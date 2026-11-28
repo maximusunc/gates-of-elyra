@@ -150,6 +150,11 @@ func _plan() -> void:
 		return _b.local_id() != "" and _has("b", "profile") and String(_heard["b"]["profile"][1]) == _a_code and _b.local_id() == _a_id)
 	_step("A's socket was closed by the server", func() -> bool: return _has("a", "disconnected") and not _a.is_active(), func() -> void:
 		_expect(_has("a", "superseded") and _a.held() == "superseded", "A was told it's playing on another device now (held: '%s')" % _a.held())
+		# "Play here" must rejoin from nothing, so the server says where the player is NOW (they may have
+		# walked on, on the other device) and not where this device last saw them.
+		_a.play_here()
+		_expect(_has("a", "identity_changed") and _a._resume_pending and _a.held() == "",
+			"Play here starts A over: the world is rebuilt and the next join asks the server where they are")
 		_forget("b", ["devices"])
 		_b.request_devices())
 	_step("B lists two devices, one of them itself", func() -> bool:

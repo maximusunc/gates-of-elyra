@@ -1003,6 +1003,19 @@ func _note_redeem() -> void:
 ## "disconnected": nothing went wrong), forget everything we knew about the old player, and say so.
 func _become(token: String) -> void:
 	_identity().adopt(token)
+	_start_over()
+
+
+## "Play here" after another device took over. The player has been somewhere else since: what this
+## device remembers (where they stood, what they carried) is stale. So start over as a fresh boot does,
+## and let the server set them down where they last were, on whichever device that was.
+func play_here() -> void:
+	_start_over()
+
+
+## Drop the socket quietly (no "disconnected": nothing went wrong), forget everything this device knew
+## about its player, ask the server to resume on the next join, and say so (identity_changed).
+func _start_over() -> void:
 	_ticket_pending = false
 	_ticket_http.cancel_request()
 	if _socket != null and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:

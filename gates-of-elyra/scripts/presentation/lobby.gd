@@ -141,7 +141,13 @@ func _on_main_pressed() -> void:
 	match _main_action:
 		"code": _open_code_entry()
 		"fresh": Net.start_fresh()
-		_: _begin_connect()
+		_:
+			# "Play here": the player has been on another device since, so rejoin from nothing and
+			# let the server say where they are now (Net.play_here), not where this device last saw them.
+			if Net.held() == "superseded":
+				Net.play_here()
+			else:
+				_begin_connect()
 
 
 func _on_second_pressed() -> void:
