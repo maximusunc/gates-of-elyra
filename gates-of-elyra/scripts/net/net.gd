@@ -333,10 +333,13 @@ func _ready() -> void:
 	# they go through the browser's fetch.
 	_ticket_http = HTTPRequest.new()
 	_ticket_http.timeout = 15.0
+	# On the web the browser has already unzipped the answer; unzipping again fails (as in AssetPacks).
+	_ticket_http.accept_gzip = not OS.has_feature("web")
 	_ticket_http.request_completed.connect(_on_ticket_answer)
 	add_child(_ticket_http)
 	_redeem_http = HTTPRequest.new()
 	_redeem_http.timeout = 15.0
+	_redeem_http.accept_gzip = not OS.has_feature("web")
 	_redeem_http.request_completed.connect(_on_redeem_answer)
 	add_child(_redeem_http)
 
