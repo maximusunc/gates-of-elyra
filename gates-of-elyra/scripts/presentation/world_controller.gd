@@ -424,7 +424,12 @@ func _build_world(cached: Dictionary) -> void:
 	# Dev-only companion/bond readout. Toggled from the gear menu's "DBG" item (and F3 on desktop).
 	_debug.setup(_companion, _player)
 	# The companion's nav-route polyline shows and hides with the same overlay.
-	_debug.visibility_changed.connect(func() -> void: _companion.debug_draw_nav = _debug.visible)
+	_debug.visibility_changed.connect(func() -> void:
+		_companion.debug_draw_nav = _debug.visible
+		DevMode.remember_debug_readout(_debug.visible))
+	# In developer mode the readout stays up across worlds (this scene is rebuilt on every hop).
+	if DevMode.on and DevMode.debug_readout:
+		_debug.visible = true
 	_companion.debug_draw_nav = _debug.visible
 
 	# Opening instruction, then let it quietly fade so the world isn't framed by UI
@@ -467,7 +472,7 @@ func _build_world(cached: Dictionary) -> void:
 	_perspective.name = "Perspective"
 	add_child(_perspective)
 	_perspective.setup(self, _world_art, _scenery, _camera, _player, _companion, data.get("view", {}), _style.entity("ambient_life"))
-	if PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside"):
+	if PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside") or (DevMode.on and DevMode.inside_view):
 		_perspective.set_on(true)
 
 
@@ -1293,6 +1298,7 @@ func _gather_gear_items() -> Array:
 	if _perspective != null:
 		items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
 	items.append({ "id": "dbg", "label": "Debug readout" })
+	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
 
 
@@ -1402,7 +1408,14 @@ func _on_gear_item(id: String) -> void:
 		"sound": open_sheet(SoundPanel.new())
 		"leave": _on_leave_pressed()
 		"dbg": _debug.toggle()
-		"perspective": _perspective.set_on(not _perspective.is_on())
+		"perspective": _toggle_inside_view()
+		"dev_mode": DevMode.toggle()
+
+
+## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
+func _toggle_inside_view() -> void:
+	_perspective.set_on(not _perspective.is_on())
+	DevMode.remember_inside_view(_perspective.is_on())
 
 
 # ============================================================================================
@@ -1647,7 +1660,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_F:
 			_fishing_dir.use_item()
 		elif event.physical_keycode == KEY_P and _perspective != null:
-			_perspective.set_on(not _perspective.is_on())
+			_toggle_inside_view()
 		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
 			_fishing_dir.select_slot(int(event.physical_keycode - KEY_1))
 
