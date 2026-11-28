@@ -182,6 +182,12 @@ func _ready() -> void:
 	Net.world_spec_received.connect(_on_world_spec_arrived)
 	Net.world_spec_unchanged.connect(_on_world_spec_unchanged)
 	Net.relocate_requested.connect(_on_relocate_requested)
+	# Whenever the gate has something to say, nothing may be drawn over it (see _uncover_gate).
+	Net.connection_failed.connect(_uncover_gate)
+	Net.disconnected.connect(_uncover_gate)
+	Net.signed_out.connect(_uncover_gate)
+	Net.superseded.connect(_uncover_gate)
+	Net.world_join_failed.connect(func(_reason: String) -> void: _uncover_gate())
 	# WHEN to build. Paint instantly from the cache ONLY when we're already in a live session — a world
 	# hop / revisit, where the server is about to re-confirm the very spec we cached and instant paint is
 	# the nice feel. On a cold, DISCONNECTED boot we must connect before we can play anyway (online-only),
@@ -2336,9 +2342,13 @@ func _enter_world_when_ready(world_id: String) -> void:
 ## Show the loading moment while AssetPacks fetches `world_id`'s packs; go in regardless of how it ends
 ## (a failed fetch just means the plainer fallback look).
 func _gather_art(world_id: String) -> void:
-	var c := _fade.color
-	c.a = 1.0
-	_fade.color = c  # cover the empty, not-yet-built scene (and the connect gate, if it's still up)
+	# Cover the empty, not-yet-built scene, but never the connect gate: the Fade is above it, so on a
+	# cold boot (the gate still up, as in _show_loading) blacking it out would hide the gate's words and
+	# its Retry if the connection then fails. The loading moment has its own backdrop when it appears.
+	if WorldRouter.pending_transition or Net.is_active():
+		var c := _fade.color
+		c.a = 1.0
+		_fade.color = c
 	var loading := PackLoading.new()
 	$Fade.add_child(loading)
 	loading.begin("")
@@ -2373,6 +2383,18 @@ func _show_loading() -> void:
 	_fade.color = c
 	_hint.text = "Entering the world…"
 	_hint.modulate.a = 1.0
+
+
+## The connection failed or dropped, so the gate (Lobby) is about to offer Retry. The Fade layer sits
+## above the gate; if it is black just then (waiting for a world's art or spec, or halfway through a
+## portal) the player would be left on a blank screen with nothing to tap. Clear it.
+func _uncover_gate() -> void:
+	if not is_inside_tree():
+		return
+	var c := _fade.color
+	c.a = 0.0
+	_fade.color = c
+	_hint.modulate.a = 0.0
 
 
 ## The server shipped a world's spec (it differed from the known_etag we sent, or we had none). Three
