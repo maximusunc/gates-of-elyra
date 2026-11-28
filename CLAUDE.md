@@ -98,7 +98,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
 > Bag / Wardrobe / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
-> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (chopping etc.) are untouched. **Right
+> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit gold (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
@@ -111,7 +111,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale or homes (`"chopping": false`),
-> and only trees that are wood. Chopping is instant for now (`chop_ms`). The **carpenter** in the bazaar (`"builds":
+> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the bazaar (`"builds":
 > "house"`, `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
 > away (a cutaway): a kitchen, a living room with a fire and a couch, a bedroom. Your keepsakes stand on display plinths

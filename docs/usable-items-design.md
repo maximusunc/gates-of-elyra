@@ -366,7 +366,7 @@ once you're close. Nothing else changed: the server still honours a catch only a
 
 Asked for by the owner (issue #141, then "go ahead and build this", 2026-11-15). What the owner decided:
 - **The axe** takes **3 driftwood and 2 stones**, both picked up on **the Riverbank**. The tinker in the bazaar makes it.
-- With the axe you can **chop trees in every world except the Vale**. Chopping is **instant for now, configurable**.
+- With the axe you can **chop trees in every world except the Vale**. A chop takes **3 seconds, configurable** (it was instant at first).
 - A tree gives **2 wood** and **grows back after 5 minutes**.
 - **The carpenter** in the bazaar builds your house for **100 wood and 300 coins**. Once paid, she shows up at your
   home working on a house in progress. It takes **10 minutes, configurable**.
@@ -380,7 +380,7 @@ Asked for by the owner (issue #141, then "go ahead and build this", 2026-11-15).
    washes back (3 minutes). Driftwood still comes up while fishing too.
 2. **The axe.** The tinker's window now lists it under the lantern: 3 driftwood + 2 river stones, **no fee**. It goes on
    your hotbar. Selected, you carry it over your shoulder (friends see it).
-3. **Chopping.** Stand beside a tree and tap **Use** (or F): you turn to it and swing, and it topples with a puff of
+3. **Chopping.** Stand beside a tree and tap **Use** (or F): you turn to it and swing for 3 seconds (walk off to stop), and it topples with a puff of
    leaves, leaving a stump; **+2 wood**. The stump is shared: everyone in that world sees it, until the tree grows back
    up out of it 5 minutes later. The use button dims when there's no tree in reach. **Not in the Vale or any home**
    (`"chopping": false`), and only trees that are wood: not Thimblewick's fence pickets (its secret's gaps) or flower
@@ -415,7 +415,7 @@ environment (`server/config/runtime.exs`):
 
 | Setting | Default | Env var |
 |---|---|---|
-| How long a chop takes (`Server.Harvest` `chop_ms`; 0 = one swing) | 0 | `CHOP_SECONDS` |
+| How long a chop takes (`Server.Harvest` `chop_ms`; 0 = one swing) | 3 s | `CHOP_SECONDS` |
 | A felled tree grows back (`tree_regrow_ms`) | 5 min | `TREE_REGROW_SECONDS` |
 | A stone / driftwood comes back (`pickup_regrow_ms`) | 3 min | `PICKUP_REGROW_SECONDS` |
 | Wood per tree (`wood_per_tree`) | 2 | `WOOD_PER_TREE` |
