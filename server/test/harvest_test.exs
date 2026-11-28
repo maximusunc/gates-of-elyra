@@ -73,7 +73,8 @@ defmodule Server.HarvestTest do
 
   test "a timed chop is honoured only on the tree you started on, once its time has passed" do
     assert Harvest.chop_ripe?(nil, "t0", 0)
-    Application.put_env(:server, Harvest, chop_ms: 2_000)
+    previous = Application.get_env(:server, Harvest, [])
+    Application.put_env(:server, Harvest, Keyword.put(previous, :chop_ms, 2_000))
 
     try do
       refute Harvest.chop_ripe?(nil, "t0", 10_000)
@@ -81,7 +82,7 @@ defmodule Server.HarvestTest do
       refute Harvest.chop_ripe?({"t0", 9_000}, "t0", 10_000)
       assert Harvest.chop_ripe?({"t0", 8_000}, "t0", 10_000)
     after
-      Application.delete_env(:server, Harvest)
+      Application.put_env(:server, Harvest, previous)
     end
   end
 

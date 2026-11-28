@@ -1,0 +1,66 @@
+extends Node
+## Developer mode: one switch, kept on this device in user://settings.json (beside the volume), so it
+## survives world changes and restarts. Registered as the "DevMode" autoload (an autoload is a node
+## Godot creates once at startup and keeps alive across scene changes, which is why its state outlives
+## the world scene being rebuilt on every portal). Deliberately no class_name, so it can't clash with
+## the singleton's own name.
+##
+## What it changes (every effect is read by whoever owns that thing, through `on` or `changed`):
+## - The bond grows at companion.json's bond.dev_time_scale instead of bond.time_scale (CompanionView).
+## - The debug readout (F3) and the inside view (P) are remembered across worlds while it's on
+##   (world_controller), instead of resetting every time the world scene is rebuilt.
+##
+## Client-only on purpose: server-enforced timings (chopping, regrowth, the house build) are left alone.
+
+signal changed(on: bool)
+
+const SETTINGS_PATH := "user://settings.json"
+
+var on := false
+## Remembered only while dev mode is on: whether the debug readout and the inside view were left up.
+var debug_readout := false
+var inside_view := false
+
+
+func _ready() -> void:
+	var s := SaveStore.load_json(SETTINGS_PATH)
+	on = bool(s.get("dev_mode", false))
+	debug_readout = bool(s.get("dev_debug_readout", false))
+	inside_view = bool(s.get("dev_inside_view", false))
+
+
+func set_on(value: bool) -> void:
+	if value == on:
+		return
+	on = value
+	_save()
+	changed.emit(on)
+
+
+func toggle() -> void:
+	set_on(not on)
+
+
+## The debug readout was shown or hidden; remember it for the next world (only while dev mode is on).
+func remember_debug_readout(visible: bool) -> void:
+	if not on or visible == debug_readout:
+		return
+	debug_readout = visible
+	_save()
+
+
+## The inside view was turned on or off by hand; remember it for the next world (only while dev mode is on).
+func remember_inside_view(value: bool) -> void:
+	if not on or value == inside_view:
+		return
+	inside_view = value
+	_save()
+
+
+## Load-modify-save, so the other keys kept in settings.json (volume, Ohmstead bests) are untouched.
+func _save() -> void:
+	var s := SaveStore.load_json(SETTINGS_PATH)
+	s["dev_mode"] = on
+	s["dev_debug_readout"] = debug_readout
+	s["dev_inside_view"] = inside_view
+	SaveStore.save_json(SETTINGS_PATH, s)

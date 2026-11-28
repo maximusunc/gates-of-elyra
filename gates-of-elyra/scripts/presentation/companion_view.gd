@@ -274,6 +274,17 @@ func setup(player: PlayerView) -> void:
 	_player = player
 
 
+## The bond's growth multiplier: companion.json's bond.time_scale (the real game), or its dev_time_scale in
+## developer mode. Written into the loaded config in place, which the brain holds by reference, so it reads
+## the new rate from its next frame. A fresh _cfg is loaded per local companion, so nothing else shares it.
+func _apply_dev_bond_rate(dev: bool) -> void:
+	var bond_cfg: Dictionary = _cfg.get("bond", {})
+	if not bond_cfg.has("normal_time_scale"):
+		bond_cfg["normal_time_scale"] = float(bond_cfg.get("time_scale", 1.0))
+	var normal := float(bond_cfg["normal_time_scale"])
+	bond_cfg["time_scale"] = float(bond_cfg.get("dev_time_scale", normal)) if dev else normal
+
+
 ## Patch the companion's tuning for THIS world, on top of the global companion.json defaults — e.g.
 ## the riverbank quietens wandering and keeps the companion at your side for the hunt, without
 ## changing how it behaves in the open Vale. A shallow overwrite of top-level keys is enough (the
@@ -438,6 +449,12 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if _is_local:
 		_cfg = WorldData.load_json(config_path)
+		# Developer mode grows the bond at the fast rate; switching it mid-session applies at once.
+		# Looked up by path, not by name: headless unit tests build companions with no autoloads.
+		var dev := get_node_or_null("/root/DevMode")
+		_apply_dev_bond_rate(dev != null and bool(dev.get("on")))
+		if dev != null:
+			dev.connect("changed", _apply_dev_bond_rate)
 	else:
 		if not _remote_cfg_cache.has(config_path):
 			_remote_cfg_cache[config_path] = WorldData.load_json(config_path)
