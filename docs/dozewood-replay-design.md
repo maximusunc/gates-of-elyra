@@ -176,6 +176,10 @@ Not chosen by the owner this round, parked here: a Lucid dream that needs **two 
 3. Odd Nights, one event at a time, starting with the Sleepwalker (pure function of the clock, cheap, memorable).
 4. Deep Night / Dream-book (layer 3), then Shared Dreams (layer 2), then the rest of the Deep dreams.
 
+> **Decided (owner, 2026-11-28):** the third pass ("living in the wood") is the right direction, and all of A to F are
+> liked. **Proximity chat stays a separate effort** (not part of this); the fire uses gestures for now. Still open:
+> build order and the finer choices below. Nothing is built yet.
+
 ## Third pass: living in the wood (owner feedback: "not short puzzles; something to live in, or hang out")
 
 The change of aim: people don't return to a place for a task, they return because **it has things to do in it
