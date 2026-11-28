@@ -105,7 +105,11 @@ layers above stay as the calm base. This pass adds a deeper, stranger side you c
 The pillar still holds ("cozy by default, challenge by choice"): the only "fail" is *waking up*, which
 costs nothing, and the surface of Dozewood stays as sleepy as ever. All of it is ⬜ Open.
 
-### 4. Depths: follow the dream down (opt-in challenge, something to do)
+> **Parked after the owner's third round ("move away from short puzzles"):** sections 4 and 6 below, the dream
+> rooms with puzzles, are set aside. Odd Nights (5) stay as optional texture. The direction is now
+> "Living in the wood", the **Third pass** further down. Section 4 is kept only so the thinking isn't lost.
+
+### 4. (Parked) Depths: follow the dream down (opt-in challenge, something to do)
 
 Every dream-lantern now has three depths. The surface is what layer 1 already is; the others are chosen.
 
@@ -172,9 +176,116 @@ Not chosen by the owner this round, parked here: a Lucid dream that needs **two 
 3. Odd Nights, one event at a time, starting with the Sleepwalker (pure function of the clock, cheap, memorable).
 4. Deep Night / Dream-book (layer 3), then Shared Dreams (layer 2), then the rest of the Deep dreams.
 
+## Third pass: living in the wood (owner feedback: "not short puzzles; something to live in, or hang out")
+
+The change of aim: people don't return to a place for a task, they return because **it has things to do in it
+that are pleasant to do for a while, alone or with others**, and because it is a little different each time. So
+this pass is about **verbs for dwelling** (sit, brew, tend, hum, make a corner your own), not goals. Nothing
+has a score, a timer or a win. The Nightly Dream (layer 1) stays, but as the day's flavour and a thing to talk about,
+not a quest. All ⬜ Open. Order is roughly smallest to biggest.
+
+### A. The Hollow Fire (somewhere to gather)
+
+A ring of logs and a low fire in the middle of the wood (a lit prop, like the Vale's lamps). It's the world's
+**hangout spot**, the way Lingerlong's fountain and seats are.
+
+- **Sitting:** Use near a log says "Sit", and you sit; friends see you seated with no new message (the existing
+  `SeatLogic`: standing still on a seat's anchor). Your companion curls up beside you.
+- **Dream-telling:** when several people are seated round the fire, each companion that has dreamed today lets
+  its dream drift up into the smoke as a little picture. Everyone seated sees the day's dreams side by side:
+  "Yours was the pond? Mine was the arch." It is the social payoff of the Nightly Dream, with no walking and no
+  reward attached.
+- **The fire is shared and slow:** it burns lower the longer nobody is there and builds when people arrive. Pure
+  function of how many are seated (presence), nothing stored.
+- **Communicating:** proximity chat is deferred (CLAUDE.md), so for now a small set of gestures near the fire
+  (a wave, a yawn, a hum) which friends see. Open question below.
+
+### B. Drowse-tea (a thing to make, carry and share)
+
+A kettle hangs over the fire. **Gather** herbs and petals as you wander (little pickups that regrow, the way
+the Riverbank's stones do), **brew** at the kettle, and carry the cup on your hotbar.
+
+- **Use** a cup while sitting: you sip (a short, warm animation, steam rising), and your companion gets a
+  small saucer. Friends see it.
+- **Pour for someone:** tap a friend's card to give them a cup. Gifting rather than selling, though cups also
+  trade, which suits the item loop (`usable-items-design.md`).
+- **What it does** (gently, never required): a cup makes your companion **drowsy faster** for the next while
+  (the nap meter fills quicker) and wraps the cup in the day's flavour (a different tea each day by the date, so the
+  same kettle is never quite the same).
+- Ingredients can be sold or traded, so a Dozewood-grown herb is a thing other worlds' players come for.
+
+### C. The Lamp Round (tending, a ritual not a chore)
+
+The wood's hanging lamps run slow and burn lower over the evening. **Lighting them is an act you can do**, not
+a duty: walk the paths with a taper and each lamp you touch glows warmer, and stays that way for the world for a
+while (shared, decays back over ~10 minutes, like the felled-tree state). A few regulars keep it lit; nobody must.
+- Lamps you've lit and their warmth leave the wood visibly *tended* when people are about, and quiet when they
+  are not.
+- Your companion trots a pace ahead, stopping at the dark ones.
+
+### D. The Night Garden (grow something together)
+
+A small bed beside the fire, and the existing Deep Night flowers (layer 3) become something you can **plant and
+tend** rather than only find. Each visitor can plant one seed in a shared bed; it takes **real hours** to open;
+by day's end the bed shows who has been (a little mossy tag per planter, anonymous names only). Everything
+flowers, wilts and gets replanted, so the bed is never the same twice. A bloom pressed into your Dream-book
+is a keepsake, as before. Server-side shared state (like `Server.Harvest`), small.
+
+### E. Hum (play something together)
+
+A rope of **hanging chimes** (and later one soft instrument, matching the "Instruments" idea in
+`usable-items-design.md`). Touch a chime and it rings a slow note from a fixed scale, so any notes sound good
+together. Friends nearby hear and see yours ring. No song to get right, no rhythm to hit; two people tapping
+at random make something pleasant. The point is that *being there together* sounds like something.
+
+### F. Your Nook (a corner that is yours)
+
+The bigger, more personal one, and the one closest to the north-star UGC line (so it is kept deliberately small
+and authored): a few **hollows** on the edge of the wood can be **claimed**, one per player, and furnished from a short
+authored list: a cushion, a hanging lamp, a hammock, a shelf for a keepsake, a pot of moss. Slots are fixed,
+nothing free-form, no building tools. Claimed nooks are visible to everyone and visitable; yours persists
+server-side. The wood becomes a village of corners over time, which is the strongest reason of all to come
+back (it is *yours*, and you see other people's).
+- Distinct from your **home** (a private place that reflects your finds): a nook is public, in the wood, and a place
+  to be seen, not to hide.
+- Capped (say 16 per world) with a plain release rule (a nook unvisited for a month is freed), open question below.
+
+### What this does to the earlier layers
+
+- **Nightly Dream** stays, minus "reward you for finding it": it feeds the fire's dream-telling and the day's flavour.
+- **Shared Dreams** (layer 2) are now naturally *the fire plus a hammock*: companions asleep together in a hollow
+  is a thing friends do, and the extra hidden glade becomes a mild surprise.
+- **Deep Night** (layer 3) is what the Night Garden and Lamp Round are for.
+- **Odd Nights** (5) become the nights the wood does something unexpected while you are all sitting there, a
+  reason to be present rather than a thing to chase.
+
+### Cost, honestly
+
+| Piece | Cost | Note |
+|---|---|---|
+| A. Fire and seats | Small | `SeatLogic` and a lit prop; the dream-in-the-smoke is a drawing of data you already have |
+| B. Tea | Medium | Pickups, one recipe, a use-while-seated item, a gift action |
+| C. Lamp Round | Small to medium | Shared decaying per-lamp state, like felled trees |
+| D. Night Garden | Medium | Shared per-bed state with real-time growth, server side |
+| E. Hum | Small | A fixed scale and a relayed note, like the wish fountain's relay |
+| F. Nooks | Large | Per-player persisted placements on fixed slots, a visiting rule; the biggest |
+
+Performance (CLAUDE.md discipline 3): all of it is presence- or event-driven, nothing needs a per-frame
+cost beyond what lamps and seats already have.
+
+### Suggested first slice
+
+**A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the
+smallest thing that makes Dozewood a place you can *be* in, with nothing to complete, and it tells us fast
+whether "hanging out" has legs here before we invest in tea, the garden or nooks.
+
 ## Open questions for the owner
 
-0. **Second-pass questions:** Is "the only fail is waking" far enough from cozy, or do you want real
+00. **Third-pass questions:** Which of A to F appeal, and in what order? Is the fire the right first slice? Are
+   gestures enough near the fire, or is proximity chat now worth un-deferring? Is Nooks (F) too close to
+   "players building" for now, or fine as authored furniture on fixed slots? Should tea be a real item that
+   crosses worlds, or stay a Dozewood-only pleasure?
+0. **(Superseded by the third pass) Second-pass questions:** Is "the only fail is waking" far enough from cozy, or do you want real
    (still opt-in) difficulty, such as scored Lucid runs? Is the Sleepwalker the right first surprise? Is a quiet
    mystery thread (12 lines) welcome, or should Odd Nights stay purely in the moment? Which landmark should pilot a
    Deep dream?
