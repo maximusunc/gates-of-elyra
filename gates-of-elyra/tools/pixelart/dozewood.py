@@ -474,6 +474,56 @@ def _p_cap_seat(c):
         c.put(x, y, CAPS[2])
 
 
+ASH = ((0.16, 0.14, 0.18), (0.30, 0.27, 0.30), (0.46, 0.42, 0.44))
+CHAR = ((0.10, 0.08, 0.10), (0.20, 0.15, 0.16), (0.36, 0.26, 0.24))
+EMBER = (1.0, 0.56, 0.30)
+
+
+def _p_fire_pit(c):
+    """THE HOLLOW FIRE's pit (docs/dozewood-replay-design.md, third pass): a ring of mossy stones round a bed of
+    ash, two charred logs crossed in it, a few embers. The flames themselves are drawn live (FireView), so the
+    pit reads as a banked fire on its own."""
+    cx, cy = c.w / 2, c.h - 8
+    # the ash bed, darkest in the middle
+    c.ellipse(cx, cy, 13, 5.2, lambda x, y, dx, dy: c.put(x, y, mix(ASH[1], ASH[0], 0.6 - 0.6 * ((dx / 13) ** 2 + (dy / 5.2) ** 2)), solid=False))
+    # two charred logs, crossed
+    for a, b in [((cx - 9, cy + 2), (cx + 7, cy - 2)), ((cx - 7, cy - 2), (cx + 9, cy + 2))]:
+        logm = set()
+        _thick(c, [a, b], 2.6, logm)
+        _bevel(c, logm, CHAR)
+    # embers glowing in the cracks
+    for x, y in [(cx - 2, cy), (cx + 3, cy + 1), (cx - 5, cy + 1), (cx + 1, cy - 1), (cx + 6, cy)]:
+        c.glow(int(x), int(y), EMBER)
+    # the ring of stones: back ones first, so the front ones overlap them
+    stones = []
+    for k in range(13):
+        a = k / 13 * math.tau + 0.2
+        stones.append((cx + math.cos(a) * 17.0, cy + math.sin(a) * 6.6, 1.9 + 0.5 * ((k * 7) % 3) / 2))
+    for x, y, r in sorted(stones, key=lambda s: s[1]):
+        c.ellipse(x, y, r + 0.6, r * 0.8, lambda xx, yy, dx, dy: c.put(xx, yy, lit(STONE, dx, dy * 1.2, r + 0.6)))
+        if y < cy:
+            c.put(x - 0.5, y - r * 0.6, MOSS[2])
+
+
+def _p_fire_log(c):
+    """A log to sit on round the Hollow Fire, room for two: a low barked log, its cut ends showing rings,
+    a pad of moss worn smooth where people sit."""
+    gy = c.h - 2
+    body = set()
+    _thick(c, [(4, gy - 3), (c.w - 5, gy - 3)], 6.0, body)
+    _bevel(c, body, WOOD)
+    for ex in (4, c.w - 5):
+        c.ellipse(ex, gy - 3, 2.6, 3.2, lambda x, y, dx, dy: c.put(x, y, WOOD[2] if (dx * dx + dy * dy) > 1.4 else WOOD[1]))
+        c.put(ex, gy - 3, WOOD[0])
+    # bark grooves along its length
+    for x in range(8, c.w - 8, 5):
+        c.put(x, gy - 2, WOOD[0])
+        c.put(x + 2, gy - 4, WOOD[0])
+    # two worn mossy pads, one per sitter
+    for mx in (c.w // 2 - 9, c.w // 2 + 9):
+        c.ellipse(mx, gy - 6, 4.2, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)), top_only=True)
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),
@@ -488,6 +538,8 @@ PROP_BUILDERS = {
     "dz_sleeper_stone": ((44, 30), _p_sleeper_stone),
     "dz_moss_stone": ((18, 14), _p_moss_stone),
     "dz_cap_seat": ((24, 18), _p_cap_seat),
+    "dz_fire_pit": ((42, 18), _p_fire_pit),
+    "dz_fire_log": ((36, 11), _p_fire_log),
 }
 
 

@@ -75,6 +75,14 @@ func gate() -> DreamGate:
 	return _gate
 
 
+## What it dreamed of this visit (the landmark's key, e.g. "crooked_arch"), or "" before it has dreamed. The
+## Hollow Fire shows the dream in its smoke when you sit round it (HangoutDirector).
+func dreamed_landmark() -> String:
+	if _gate == null or not _gate.dreamt:
+		return ""
+	return String(_reveal.get("landmark", ""))
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(_companion):
 		_companion.set_resting(false)

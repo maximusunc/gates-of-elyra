@@ -178,7 +178,8 @@ Not chosen by the owner this round, parked here: a Lucid dream that needs **two 
 
 > **Decided (owner, 2026-11-28):** the third pass ("living in the wood") is the right direction, and all of A to F are
 > liked. **Proximity chat stays a separate effort** (not part of this); the fire uses gestures for now. Still open:
-> build order and the finer choices below. Nothing is built yet.
+> build order and the finer choices below. **A (the Hollow Fire) is built** (owner's go-ahead, 2026-11-28); see "A, as
+> built" below. B to F are not.
 
 ## Third pass: living in the wood (owner feedback: "not short puzzles; something to live in, or hang out")
 
@@ -276,6 +277,56 @@ back (it is *yours*, and you see other people's).
 
 Performance (CLAUDE.md discipline 3): all of it is presence- or event-driven, nothing needs a per-frame
 cost beyond what lamps and seats already have.
+
+### A, as built (2026-11-28): every choice below OPEN for the owner's review
+
+The owner said go on A (the fire, log seats, hammocks, your companion curling up beside you, dreams in the smoke,
+a few gestures). Everything finer was decided by the builder and is listed here.
+
+**Code.** Pure `FireCircle` (`scripts/world`, 17 tests: warmth from the number of sitters, dreams taking turns);
+`HangoutDirector` (`mechanics/`) ties it to the world; `FireView` (flames, sparks, light, smoke, dreams rising);
+`GestureBar` (the buttons), `GestureFx` (the glyph over an avatar), new glyphs in `EmoteGlyphs` and icons in
+`HudIcons`. Server: `Server.Gestures` (pure, standalone test passes) and the channel's `gesture` -> `gestured` relay.
+Spec: a `hangout` block (`fire`, `gestures`), `seats`, `fences` and `sit_lines` in `tools/gen_dozewood_world.py`.
+Art: `dz_fire_pit` and `dz_fire_log` in `tools/pixelart/dozewood.py`.
+
+**Judgment calls (all open):**
+1. **Where.** At (250, 790), about 270 px north-east of where you arrive, so a newcomer walks past whoever is
+   sitting there. A clearing of 92 px was cut by dropping the 3 trees and 2 props that stood in it, after the scatter,
+   so the rest of the forest is exactly as it was.
+2. **Seats.** Three logs (north, south-west, south-east), two seats each, all facing the flames; the south is open
+   to walk up. Logs block as short capsules (like Lingerlong's benches) so you only sit by choosing to. Every
+   toadstool seat (14) and both hammocks are seats too; they don't collide, so stopping exactly on one sits you
+   (like Lingerlong's pool edge). A hammock's lore no longer says it's too small for you.
+3. **Warmth.** Embers 0.22 with nobody there, +0.26 per sitter up to 1.0; it builds in about 6 s and burns down
+   over about 45 s, so a short absence doesn't put it out. It's never out. Only the six log seats count. Every
+   screen works it out from who is drawn sitting, so two screens can differ a little; nothing is stored or sent.
+4. **Dreams in the smoke.** The Nightly Dream (layer 1) isn't built, so "what it dreamed" is **this visit's nap**
+   (today, always the Crooked Arch). Your dream is published in your identity (`dream`, a short key, the one
+   identity field added; the server keeps only a string of up to 24 bytes) so friends round the fire see it. Every
+   7 s (the first 2.5 s after someone with a dream sits) one sitter's dream rises, taking turns. All five landmark
+   pictures are listed, so the Nightly Dream drops in as data.
+5. **Words.** Sitting at the fire says one thing per visit: if your companion has dreamed, "You sit down by the
+   fire..."; if not, a nudge toward the nap ("If it had napped somewhere safe and dreamed, you might see the dream
+   drift up in it"). Then "Your companion watches the smoke..." when your dream first rises, or "somebody's companion
+   has been dreaming" for a friend's. Seats elsewhere in the wood use Dozewood's own `sit_lines` (SeatDirector used
+   to say Lingerlong's "the marble is warm" everywhere).
+6. **Gestures:** wave, yawn and hum, as round line icons in a pale pill just above the Use button, shown **only while
+   you sit** (anywhere in Dozewood, not just at the fire). Shown over your avatar for about 2 s; relayed to everyone
+   in the world, at most one per 0.9 s (server) / 1.2 s (client). Only kinds the world's spec offers are relayed.
+   No sound yet.
+7. **A yawn is catching:** if anyone (you or a friend) yawns within 160 px of your companion, it yawns too a moment
+   later (not more than once every 6 s). Waves and hums don't make it do anything yet.
+8. **Look.** Pixel flames drawn live at 15 fps (a low rate suits pixel flames), more tongues and taller as it warms;
+   sparks; a warm pool of light; lilac-grey smoke; a dream rises as a faint bubble from above the heads of whoever
+   sits behind the fire. Everything is hidden and idle while the fire is off screen.
+
+**Verified:** Godot unit suite (new `TestFireCircle`), new `smoke_hollow_fire` (seats, sitting shows the gestures,
+the fire builds and burns down, your dream is published and both dreams rise, a gesture over you and over a friend,
+a caught yawn, standing hides the gestures), every other smoke test, screenshots under Xvfb checked by eye
+(`tests/shot_hollow_fire.gd`). Elixir: `Server.Gestures`' own test passes standalone; the channel tests (relay,
+refusals) are written but unrun here (the project needs Elixir 1.15+, and only 1.14 could be installed). *Not
+checked:* two real clients, the web build's frame rate, the world-pack build, and the feel.
 
 ### Suggested first slice
 

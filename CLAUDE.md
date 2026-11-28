@@ -294,6 +294,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `CompanionView.set_resting`. Art: `gates-of-elyra/tools/gen_dozewood.py`; layout, lore and the secret:
 > `tools/gen_dozewood_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Dozewood").
+>
+> **The Hollow Fire** (2026-11, the first of Dozewood's "living in the wood" pieces, `docs/dozewood-replay-design.md`,
+> "Third pass"): a fire ringed by three logs near where you arrive, a place to sit and be together, with nothing to do
+> or complete. It burns brighter the more people sit round it and slowly back down after they go (pure `FireCircle`,
+> from who is drawn seated, so nothing is sent), and the dreams of the sitters' companions drift up in its smoke, taking
+> turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool and both hammocks are
+> seats too. While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
+> your avatar (`gesture` -> `gestured`, `Server.Gestures`, only the kinds the spec's `hangout.gestures` offers), and a
+> yawn near your companion is catching. Proximity chat is a separate, later effort. `HangoutDirector` + `FireView`,
+> `GestureBar`, `GestureFx`; spec `hangout`, `seats`, `fences`, `sit_lines`. Tests: `test_fire_circle`,
+> `smoke_hollow_fire`; look with `tests/shot_hollow_fire.gd`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

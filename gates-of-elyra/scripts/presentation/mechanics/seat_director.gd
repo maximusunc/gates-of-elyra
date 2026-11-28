@@ -29,6 +29,10 @@ var _player: PlayerView
 var _companion: CompanionView
 var _presence: PresenceDirector
 var _seats: SeatLogic = null
+## Seats (index -> true) where sitting down says nothing here: something else speaks there (the Hollow Fire).
+var quiet_seats: Dictionary = {}
+## What sitting down says, the first couple of times (a world's `sit_lines`, else SIT_LINES).
+var _sit_lines: Array = SIT_LINES
 
 var _free := -1               # the free seat in reach, last time we asked
 var _asked_at := Vector2.INF
@@ -52,6 +56,9 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, presence: P
 func configure(data: Dictionary) -> void:
 	var s := SeatLogic.from_spec(data.get("seats", []))
 	_seats = null if s.is_empty() else s
+	quiet_seats = {}
+	var lines: Variant = data.get("sit_lines", null)
+	_sit_lines = lines if lines is Array and not (lines as Array).is_empty() else SIT_LINES
 	PlayerView.seats = _seats
 	_free = -1
 	_age = INF
@@ -89,9 +96,9 @@ func sit_on(i: int) -> void:
 	_rested = false
 	_free = -1
 	_age = INF
-	if _lines < 2:   # a word the first couple of times, then just the sitting
+	if _lines < 2 and not quiet_seats.has(i):   # a word the first couple of times, then just the sitting
 		_lines += 1
-		_host.show_hint(SIT_LINES[_rng.randi() % SIT_LINES.size()])
+		_host.show_hint(String(_sit_lines[_rng.randi() % _sit_lines.size()]))
 
 
 func update(delta: float) -> void:
