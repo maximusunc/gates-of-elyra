@@ -92,6 +92,7 @@ func _layout_checks() -> void:
 func _touch_checks() -> void:
 	var ld = _ld()
 	var r: LampRound = ld.lamp_round()
+	ld._ask(true)   # the "which dim lamp is in reach?" answer is cached a quarter-second at a time: ask it now
 	var a: Dictionary = ld.place_action()
 	_check(String(a.get("verb", "")) == "Light", "beside a dim lamp, Use says Light")
 	ld.place_use()
