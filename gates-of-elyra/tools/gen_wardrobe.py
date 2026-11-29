@@ -58,7 +58,7 @@ SIZE = 32
 WALK = 8                     # walk frames, then one standing idle column
 IDLE = WALK
 SIT = WALK + 1               # sitting, facing each way (a seat's pose, SeatLogic)
-LIE = WALK + 2               # lying on your back, head to the right (hammocks, loungers)
+LIE = WALK + 2               # lying on your back, head to the left (hammocks, loungers)
 COLS, ROWS = WALK + 3, 3     # (8 walk + idle + sit + lie) x (down, side, up)
 ROW_OF = {"down": 0, "side": 1, "up": 2}
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "cosmetics"))
@@ -305,21 +305,23 @@ def layer_frame(item, view, i):
     return cells, rim
 
 
-# Lying across the screen, the head stays UPRIGHT (the face looking up out of the screen, at the sky) and
-# only the body turns: the rows from the neck down are given a quarter turn so they stretch out to the
-# left of the head. Everything at or above CHIN_ROW is the head (hair, headband and glasses with it).
-CHIN_ROW = 12
-HEAD_SHIFT = (8, 8)      # where the upright head goes: to the right of the turned body, centred on it
-
-
 def lie_frame(item, view="down"):
-    """LYING (col LIE): lying on your back, face up, eyes closed (a resting line instead of open eyes).
-    Rows down and side: across the screen, head to the RIGHT (SpriteActor flips it for a head to the
-    left). The body below the chin is the front standing frame given a quarter turn, so it lies flat
-    to the left; the head is NOT turned, so the face looks up out of the screen rather than lying on
-    its side. Moving pixels by quarter turns and shifts never resamples them, so the art stays crisp.
-    Row up: the whole figure upright, for lying along the screen with the head at the top (a lounger
-    running up the screen), which from above is the front pose, eyes shut."""
+    """LYING (col LIE): lying on your back, face up, eyes closed.
+    Rows down and side: across the screen, head to the LEFT (SpriteActor mirrors it for a head to the
+    right). It is the SIDE standing frame (facing right) given a quarter turn counter-clockwise, so the
+    person lies in profile with their front to the sky: the face, chest and toes point up the screen,
+    the near arm lies along the body, and the profile's eye, turned on its side, reads as a shut lid.
+    A quarter turn moves pixels without resampling them, so the art and its outline stay crisp.
+    Row up: the front standing frame upright with its eyes shut, for lying along the screen with the
+    head at the top (a lounger running up the screen), which from above is how that looks."""
+    if view != "up":
+        cells, rim = layer_frame(item, "side", IDLE)
+
+        def turn(p):
+            x, y = p
+            return (y, SIZE - 1 - x)
+
+        return {turn(p): ch for p, ch in cells.items()}, {turn(p) for p in rim}
     cells, rim = layer_frame(item, "down", IDLE)
     if item == "body":
         cells = dict(cells)
@@ -327,26 +329,7 @@ def lie_frame(item, view="down"):
             if ch == "E":
                 # the eye's upper row becomes skin, its lower row the closed lid's line
                 cells[(x, y)] = "3" if (x, y + 1) in cells and cells[(x, y + 1)] == "E" else "E"
-
-    if view == "up":
-        return cells, rim
-
-    def place(p):
-        x, y = p
-        if y <= CHIN_ROW:                       # the head: shifted, upright
-            return (x + HEAD_SHIFT[0], y + HEAD_SHIFT[1])
-        return (SIZE - 1 - y, x)                # the body: a quarter turn clockwise, feet to the left
-
-    out = {}
-    # the body first, then the head over it, so the head sits on top where they meet at the neck
-    for head in (False, True):
-        for p, ch in cells.items():
-            if (p[1] <= CHIN_ROW) == head:
-                q = place(p)
-                if 0 <= q[0] < SIZE and 0 <= q[1] < SIZE:
-                    out[q] = ch
-    lie_rim = {q for q in (place(p) for p in rim) if 0 <= q[0] < SIZE and 0 <= q[1] < SIZE}
-    return out, lie_rim
+    return cells, rim
 
 
 def bake_sheet(item, ink=False):

@@ -35,9 +35,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		facing = sit.get("face", facing)
 		speed = 0.0
 		if String(sit.get("pose", "sit")) == "lie":
-			# Head the way the seat faces. Across the screen it's the lie frame's first row (head right in the
-			# sheet, so mirrored for a head to the left); along it (a lounger running up the screen) its last
-			# row, the figure upright with its eyes shut, which is how someone lying there looks from above.
+			# Head the way the seat faces. Across the screen it's the lie frame's first row (lying in profile,
+			# face up, head LEFT in the sheet, so mirrored for a head to the right); along it (a lounger running
+			# up the screen) its last row, the figure upright with its eyes shut.
 			var f: Vector2 = facing if facing.length() > 0.01 else Vector2.RIGHT
 			if cfg.has("lie_frame"):
 				pose_col = int(cfg["lie_frame"])
@@ -81,7 +81,7 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	if pose_col >= 0:
 		col = clampi(pose_col, 0, cols_total - 1)
 		if lie_flat:
-			flip = facing.x < 0.0
+			flip = facing.x > 0.0
 			row = clampi(int(dirs.get("down", 0)), 0, rows_total - 1)
 
 	var region := Rect2(col * fw, row * fh, fw, fh)
