@@ -71,19 +71,16 @@ static func _draw_paper_lamp(ci: CanvasItem, c: Vector2, s: float, alpha: float)
 ## A nook's crook with a little name tag tied on, over a dip of moss (the Use button's "Make it yours" and "Arrange",
 ## Dozewood's nooks).
 static func _draw_nook(ci: CanvasItem, c: Vector2, s: float, alpha: float) -> void:
+	# a little house in a tree (Dozewood's nook cottages): a round crown over a stout trunk with a lit round door
 	var moss := Color(0.40, 0.60, 0.44, alpha)
 	var wood := Color(0.56, 0.42, 0.34, alpha)
-	var tag := Color(0.98, 0.90, 0.72, alpha)
-	ci.draw_set_transform(c + Vector2(0, 9) * s, 0.0, Vector2(1.0, 0.38))
-	ci.draw_circle(Vector2.ZERO, 11.0 * s, moss)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	ci.draw_line(c + Vector2(4, 9) * s, c + Vector2(4, -8) * s, wood, 2.2 * s, true)
-	ci.draw_line(c + Vector2(4, -8) * s, c + Vector2(0, -11) * s, wood, 2.2 * s, true)
-	ci.draw_line(c + Vector2(0, -11) * s, c + Vector2(-5, -10) * s, wood, 2.0 * s, true)
-	ci.draw_line(c + Vector2(-5, -10) * s, c + Vector2(-5, -7) * s, wood, 1.2 * s, true)
-	ci.draw_rect(Rect2(c + Vector2(-4.5, -3) * s, Vector2(8, 6) * s), tag)
-	ci.draw_rect(Rect2(c + Vector2(-4.5, -3) * s, Vector2(8, 6) * s), wood, false, 1.0 * s)
-	ci.draw_line(c + Vector2(-2.5, 0) * s, c + Vector2(1.5, 0) * s, wood, 0.9 * s, true)
+	var warm := Color(1.0, 0.82, 0.52, alpha)
+	ci.draw_rect(Rect2(c + Vector2(-7, -2) * s, Vector2(14, 13) * s), wood)
+	ci.draw_circle(c + Vector2(0, -5) * s, 9.0 * s, moss)
+	ci.draw_circle(c + Vector2(-6, -1) * s, 5.0 * s, moss)
+	ci.draw_circle(c + Vector2(6, -1) * s, 5.0 * s, moss)
+	ci.draw_rect(Rect2(c + Vector2(-2.6, 6) * s, Vector2(5.2, 5) * s), warm)
+	ci.draw_circle(c + Vector2(0, 6) * s, 2.6 * s, warm)
 
 
 ## A seedling coming up out of a little mound of soil (the Use button's "Plant", Dozewood's Night Garden).

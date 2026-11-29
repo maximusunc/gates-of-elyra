@@ -16,7 +16,8 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/dz_moon_flowers.png                  the twelve moon-flowers of Deep Night (one frame each)
   assets/sprites/dream_book.png                       the Dream-book's pictures (the journal's page: pressed + outlines)
   assets/sprites/dz_sleepwalker.png                   Odd Nights' Sleepwalker (four walking frames, then one resting)
-  assets/sprites/dz_nook.png                          Your Nook's furniture (the crook, lamps, cushions, bench, shelf, pots)
+  assets/sprites/dz_cottage.png                       Your Nook's tree-hollow cottage (trunk, crowns, lit windows, tag, cutaway)
+  assets/sprites/dz_nook.png                          Your Nook's furnishings (armchairs, bench, lamps, shelf, pots, hammock, spots)
   assets/sprites/dz_nook_made.png                     things made in a nook, to put on show (a stone, knitted pieces)
 
 Its own terrain/detail atlas and prop names (prefix dz_) mean it edits no shared art. The world's
@@ -87,6 +88,7 @@ def export_all():
     _save(art.moon_atlas(), "assets/sprites/dz_moon_flowers.png")
     _save(art.dream_book_atlas(), "assets/sprites/dream_book.png")
     _save(art.sleeper_sheet(), "assets/sprites/dz_sleepwalker.png")
+    _save(art.cottage_atlas(), "assets/sprites/dz_cottage.png")
     _save(art.nook_atlas(), "assets/sprites/dz_nook.png")
     _save(art.made_atlas(), "assets/sprites/dz_nook_made.png")
 

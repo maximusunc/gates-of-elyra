@@ -1098,18 +1098,360 @@ def _p_sleeper_gift(c):
         c.glow(cx + 4 + dx, gy - 11 + dy, (1.0, 0.92, 0.70) if (dx, dy) == (0, 0) else (0.94, 0.80, 1.0))
 
 
-# ------------------------------------------------------------------ YOUR NOOK (issue #186)
-# A small hollow on the edge of the wood that a player can make theirs. The NOOK itself is a flat prop (dz_nook): a
-# wide, soft dip in the moss, a little darker than round it, edged with moss lumps. Everything that stands in it is a
-# piece of the NOOK ATLAS (dz_nook.png): NOOK_FW x NOOK_FH frames, each drawn with the piece's GROUND POINT at
-# (NOOK_FOOT_X, NOOK_FOOT_Y) of its frame, so the game stands a frame's sprite on a point and y-sorts it there. The
-# CROOK is the nook's marker: on a free nook its hook hangs empty; once claimed a little wooden tag is tied to it,
-# and the lamp slot hangs its lamp from the same hook (the lamp frames are drawn in the crook's own coordinates).
-NOOK_W, NOOK_H = 88, 30
-NOOK_FW, NOOK_FH = 44, 40
-NOOK_FOOT_X, NOOK_FOOT_Y = 22, 37
-NOOK_FRAMES = ["crook_free", "crook_tag", "lamp_paper", "lamp_jar", "cushion_lilac", "cushion_moss", "cushion_amber",
-               "bench", "shelf", "curio", "pot_moss", "pot_sleepbud", "pot_fern"]
+# ------------------------------------------------------------------ YOUR NOOK: the tree-hollow cottages (issue #186)
+# Each nook is a COTTAGE in a great old tree on the edge of the wood: a round doorway and two small round windows in
+# its trunk, and one cosy room inside. Everything is drawn round the ROOM'S MIDDLE (the nook's point): in a cottage
+# frame (COT_FW x COT_FH) that point is pixel (COT_FX, COT_FY). The trunk is an ellipse round the room (its outer bark
+# COT_RX x COT_RY, its inner wall COT_IRX x COT_IRY) standing COT_WALL px tall before the crown takes over.
+# THE COTTAGE ATLAS (dz_cottage.png) holds COT_FRAMES side by side, all on that same point:
+#   trunk     the outside: bark, roots, the open doorway (dark inside), dark windows, an empty hook by the door
+#   canopy_*  the crown over it (three, each a different moss), lifted away in the cutaway
+#   lit       over the trunk while someone has made it theirs: warm windows, lamplight in the doorway
+#   tag       the owner's little wooden tag on the hook
+#   back      the cutaway's back: the inside of the trunk's back half, cut on a slant (tall at the back, low at the sides)
+#   strip     the cutaway's front: the front half cut low, the doorway a gap in it
+# The floor is a flat prop (dz_cottage_floor: planks, a rug, the doormat). What stands in the room (and the hammock
+# outside, slung to the next tree) is the FURNISHING ATLAS (dz_nook.png).
+COT_FW, COT_FH = 176, 204
+COT_FX, COT_FY = 88, 150
+COT_RX, COT_RY = 64, 40
+COT_IRX, COT_IRY = 56, 32
+COT_WALL = 50
+COT_CUT = 36          # how tall the cut back wall stands at its middle (inside)
+COT_STRIP = 7         # how tall the cut front wall stands
+COT_DOOR = 12         # the doorway's half width
+COT_DOOR_H = 27
+COT_WINDOWS = [(-37, 4), (37, 4)]
+COT_WINDOW_R = 5
+COT_HOOK = (21, 11)
+COT_FRAMES = ["trunk", "canopy_a", "canopy_b", "canopy_c", "lit", "tag", "back", "strip"]
+COT_CANOPIES = {"canopy_a": ("doze_deep", 1), "canopy_b": ("doze_moss", 2), "canopy_c": ("doze_fern", 3)}
+BARK = tuple(tuple(v / 255.0 for v in col) for col in trees.BARK["doze"])
+GROOVE = (0.13, 0.10, 0.14)
+HEART = ((0.40, 0.26, 0.22), (0.58, 0.40, 0.30), (0.76, 0.58, 0.42))     # the heartwood inside
+PLANK = ((0.27, 0.18, 0.17), (0.40, 0.28, 0.24), (0.54, 0.40, 0.32))
+DOORWOOD = ((0.26, 0.16, 0.22), (0.40, 0.26, 0.32), (0.56, 0.40, 0.44))
+STRAW = ((0.46, 0.36, 0.24), (0.64, 0.52, 0.34), (0.80, 0.70, 0.48))
+HOLLOW = (0.07, 0.05, 0.10)
+WARM = (1.0, 0.80, 0.50)
+DUSK_SKY = (0.50, 0.44, 0.68)
+
+
+def _arc(x, rx, ry):
+    """How far south of the middle an ellipse's front edge is at column x (0 past its side)."""
+    return ry * math.sqrt(max(0.0, 1.0 - (x / rx) ** 2))
+
+
+def _cut_h(yn):
+    """How tall the cut-away wall stands at a point of the ring: COT_STRIP at the sides and front, rising to COT_CUT at
+    the back (yn: -1 at the back .. 0 at the sides .. 1 at the front)."""
+    return COT_STRIP + (COT_CUT - COT_STRIP) * (max(0.0, min(1.0, -yn)) ** 0.8)
+
+
+def _cot_roots(c):
+    """Roots spreading from the trunk's foot into the moss: short, thick and tapering, hugging the ground, mossy on top."""
+    fx, fy = COT_FX, COT_FY
+    roots = set()
+    for (x0, dx, dy, w) in [(-60, -13, 5, 7.0), (-44, -8, 9, 6.0), (-22, -4, 10, 5.0), (26, 5, 10, 5.0), (47, 8, 8, 6.0),
+                            (61, 13, 4, 7.0)]:
+        y0 = _arc(x0, COT_RX, COT_RY) - 4
+        n = 6
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            a = (fx + x0 + dx * t0, fy + y0 + dy * t0 * t0 + t0 * 2)
+            b = (fx + x0 + dx * t1, fy + y0 + dy * t1 * t1 + t1 * 2)
+            _thick(c, [a, b], max(2.0, w * (1.0 - t0 * 0.8)), roots)
+    _bevel(c, roots, BARK)
+    rng = random.Random("dz-cottage-roots")
+    for (x, y) in sorted(roots):
+        if (x, y - 1) not in roots and rng.random() < 0.55:
+            c.put(x, y, MOSS[2] if rng.random() < 0.5 else MOSS[1])
+
+
+def _cot_face(c, top_of, seed):
+    """The bark face of the trunk's front, from the ground up to top_of(x) (an offset above the ground), lit from the
+    left, with wandering grooves."""
+    fx, fy = COT_FX, COT_FY
+    rng = random.Random(seed)
+    for x in range(-COT_RX, COT_RX + 1):
+        yb = _arc(x, COT_RX, COT_RY)
+        nx = x / COT_RX
+        for y in range(int(math.floor(yb - top_of(x))), int(round(yb)) + 1):
+            c.put(fx + x, fy + y, BARK[2] if nx < -0.45 else (BARK[0] if nx > 0.52 else BARK[1]))
+    for k in range(19):
+        gx = -COT_RX + 5 + k * (2 * COT_RX - 10) / 18.0 + rng.uniform(-1.5, 1.5)
+        ph = rng.uniform(0, math.tau)
+        yb = _arc(gx, COT_RX, COT_RY)
+        for y in range(int(yb - top_of(gx)) + 1, int(yb)):
+            x = gx + math.sin(y * 0.17 + ph) * 1.3
+            c.put(fx + x, fy + y, GROOVE)
+            if x / COT_RX < 0.35:
+                c.put(fx + x - 1, fy + y, BARK[2] if x / COT_RX < -0.2 else BARK[1])
+    # moss creeping up from the ground
+    for x in range(-COT_RX + 2, COT_RX - 1):
+        yb = _arc(x, COT_RX, COT_RY)
+        for y in range(int(yb) - 6, int(yb) + 1):
+            if rng.random() < 0.10 + 0.08 * (y - (yb - 6)):
+                c.put(fx + x, fy + y, MOSS[1] if rng.random() < 0.6 else MOSS[2])
+
+
+def _in_door(x, y, grow=0.0):
+    """Whether (x, y) (from the room's middle) is in the doorway: an arch on the trunk's front."""
+    base = _arc(0, COT_RX, COT_RY)
+    r = COT_DOOR + grow
+    top_c = base - COT_DOOR_H + COT_DOOR
+    if y > base + 0.5:
+        return False
+    if y >= top_c:
+        return abs(x) <= r
+    return x * x + (y - top_c) ** 2 <= r * r
+
+
+def _cot_trunk(c):
+    """THE OUTSIDE: a great old trunk with its roots, an open round doorway, two little round windows and a peg by the
+    door for the owner's tag."""
+    fx, fy = COT_FX, COT_FY
+    _cot_face(c, lambda x: COT_WALL, "dz-cottage-bark")
+    _cot_roots(c)
+    base = _arc(0, COT_RX, COT_RY)
+    top_c = base - COT_DOOR_H + COT_DOOR
+    # the doorway: a pale wooden frame round a dark inside
+    for y in range(int(top_c - COT_DOOR - 3), int(base) + 1):
+        for x in range(-COT_DOOR - 3, COT_DOOR + 4):
+            if _in_door(x, y):
+                c.put(fx + x, fy + y, mix(HOLLOW, BARK[0], 0.25 * max(0.0, (y - top_c) / COT_DOOR_H)))
+            elif _in_door(x, y, 2.2):
+                c.put(fx + x, fy + y, lit(HEART, x, y - top_c, COT_DOOR + 2))
+    # the door itself, standing open against the trunk on the left: plum planks with an iron ring
+    for y in range(int(top_c - 6), int(base)):
+        for x in range(-COT_DOOR - 9, -COT_DOOR - 3):
+            if y < top_c and (x + COT_DOOR + 6) ** 2 / 9.0 + (y - top_c) ** 2 / 36.0 > 1.0:
+                continue
+            c.put(fx + x, fy + y, DOORWOOD[2] if x == -COT_DOOR - 9 else (DOORWOOD[0] if x == -COT_DOOR - 4 else DOORWOOD[1]))
+    c.put(fx - COT_DOOR - 5, fy + base - 12, (0.62, 0.60, 0.66))
+    c.put(fx - COT_DOOR - 5, fy + base - 11, (0.40, 0.38, 0.46))
+    # a flat stepping stone at the door
+    c.ellipse(fx, fy + base + 3, 11, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx, dy * 2, 9)))
+    # the windows: round, a wooden frame and a cross, dark glass, a little sill with moss
+    for (wx, wy) in COT_WINDOWS:
+        c.ellipse(fx + wx, fy + wy, COT_WINDOW_R + 1.6, COT_WINDOW_R + 1.6,
+                  lambda x, y, dx, dy: c.put(x, y, lit(HEART, dx, dy, COT_WINDOW_R + 1)))
+        c.ellipse(fx + wx, fy + wy, COT_WINDOW_R, COT_WINDOW_R, lambda x, y, dx, dy: c.put(x, y, (0.13, 0.11, 0.19)))
+        for d in range(-COT_WINDOW_R, COT_WINDOW_R + 1):
+            c.put(fx + wx + d, fy + wy, HEART[0])
+            c.put(fx + wx, fy + wy + d, HEART[0])
+        for x in range(wx - 6, wx + 7):
+            c.put(fx + x, fy + wy + COT_WINDOW_R + 2, HEART[2] if x < wx else HEART[1])
+            c.put(fx + x, fy + wy + COT_WINDOW_R + 3, HEART[0])
+        for x in (wx - 4, wx - 3, wx + 2, wx + 3, wx + 4):
+            c.put(fx + x, fy + wy + COT_WINDOW_R + 1, MOSS[2] if x % 2 else MOSS[1])
+    # the peg for a tag
+    hx, hy = COT_HOOK
+    c.put(fx + hx, fy + hy, HEART[2])
+    c.put(fx + hx + 1, fy + hy, HEART[1])
+    c.put(fx + hx + 1, fy + hy + 1, HEART[0])
+
+
+def _cot_lit(c):
+    """Someone's home: the windows glow warm and lamplight fills the doorway (light, so it isn't inked)."""
+    fx, fy = COT_FX, COT_FY
+    base = _arc(0, COT_RX, COT_RY)
+    top_c = base - COT_DOOR_H + COT_DOOR
+    for (wx, wy) in COT_WINDOWS:
+        def glass(x, y, dx, dy):
+            if abs(dx) < 0.5 or abs(dy) < 0.5:
+                c.put(x, y, HEART[0])
+            else:
+                c.glow(x, y, mix(WARM, (1.0, 0.96, 0.84), 0.5 * max(0.0, 1.0 - (dx * dx + dy * dy) / 20.0)))
+        c.ellipse(fx + wx, fy + wy, COT_WINDOW_R, COT_WINDOW_R, glass)
+    for y in range(int(top_c - COT_DOOR), int(base) + 1):
+        for x in range(-COT_DOOR, COT_DOOR + 1):
+            if _in_door(x, y):
+                t = max(0.0, min(1.0, (y - (top_c - COT_DOOR)) / (COT_DOOR_H + 0.0)))
+                c.glow(fx + x, fy + y, mix((0.36, 0.22, 0.22), WARM, 0.25 + 0.6 * t))
+
+
+def _cot_tag(c):
+    """The owner's tag: a pale rounded label on twine from the peg, a name scratched on it."""
+    fx, fy = COT_FX, COT_FY
+    hx, hy = fx + COT_HOOK[0], fy + COT_HOOK[1]
+    c.put(hx + 1, hy + 1, PAPER[0])
+    c.put(hx + 1, hy + 2, PAPER[0])
+    for y in range(hy + 3, hy + 8):
+        for x in range(hx - 2, hx + 5):
+            edge = y in (hy + 3, hy + 7) or x in (hx - 2, hx + 4)
+            if edge and (x in (hx - 2, hx + 4)) and (y in (hy + 3, hy + 7)):
+                continue
+            c.put(x, y, WOOD[2] if edge else PAPER[1])
+    for x in range(hx - 1, hx + 4):
+        c.put(x, hy + 5, WOOD[1] if x % 2 else WOOD[0])
+    c.put(hx - 1, hy + 3, MOSS[2])
+
+
+def _cot_canopy(name):
+    """The crown: big soft moss clumps over the whole room, lit as spheres (the grove's own shading), a few strands of
+    hanging moss at its lower edge."""
+    foliage, seed = COT_CANOPIES[name]
+    rng = random.Random("dz-cottage-crown-%d" % seed)
+    lobes = [(88, 80, 40), (52, 94, 30), (124, 94, 30), (28, 112, 20), (148, 112, 20), (64, 54, 28), (112, 54, 28),
+             (88, 36, 26), (40, 74, 22), (136, 74, 22), (68, 122, 24), (108, 122, 24), (88, 128, 22), (22, 96, 14),
+             (154, 96, 14)]
+    lobes = [(x + rng.randint(-3, 3), y + rng.randint(-3, 2), r + rng.randint(-2, 1)) for x, y, r in lobes]
+    layout = {"size": (COT_FW, COT_FH), "lobes": lobes}
+    mask, shade = trees._sphere_canopy(layout, rng)
+    img = trees._paint_part(shade, mask, trees.FOLIAGE[foliage])
+    px = img.load()
+    dark = trees.FOLIAGE[foliage][0] + (255,)
+    mid = trees.FOLIAGE[foliage][1] + (255,)
+    for k in range(9):
+        x = 30 + k * 15 + rng.randint(-4, 4)
+        bottom = max((y for y in range(COT_FH) if mask[y][x]), default=0)
+        for y in range(bottom, bottom + rng.randint(3, 8)):
+            if 0 <= y < COT_FH:
+                px[x, y] = mid if (y - bottom) % 3 else dark
+    return img
+
+
+def _cot_back(c):
+    """THE CUTAWAY's BACK: the inside of the trunk's back half, warm heartwood, cut on a slant (tallest at the back,
+    down to the strip's height at the sides), a round window looking out at the dusk."""
+    fx, fy = COT_FX, COT_FY
+    rng = random.Random("dz-cottage-back")
+    grain = {int(-COT_IRX + 3 + k * 6 + rng.randint(-1, 1)) for k in range(19)}
+    for x in range(-COT_IRX, COT_IRX + 1):
+        yf = -_arc(x, COT_IRX, COT_IRY)
+        h = _cut_h(yf / COT_IRY)
+        t = abs(x) / COT_IRX
+        for y in range(int(math.floor(yf - h)), int(round(yf)) + 1):
+            col = mix(HEART[2], HEART[0], min(1.0, t ** 1.6 + 0.15))
+            if x in grain:
+                col = mix(col, HEART[0], 0.45)
+            if y > yf - 3:
+                col = mix(col, HEART[0], 0.5)
+            c.put(fx + x, fy + y, col)
+    # the window in the back wall, and what's outside it
+    wx, wy = 0, -COT_IRY - 21
+    c.ellipse(fx + wx, fy + wy, 7.6, 7.6, lambda x, y, dx, dy: c.put(x, y, lit(PLANK, dx, dy, 7)))
+    c.ellipse(fx + wx, fy + wy, 6, 6, lambda x, y, dx, dy: c.put(x, y, mix(DUSK_SKY, (0.32, 0.30, 0.52), max(0.0, -dy / 6.0))))
+    for d in range(-6, 7):
+        c.put(fx + wx + d, fy + wy, PLANK[0])
+        c.put(fx + wx, fy + wy + d, PLANK[0])
+    c.glow(fx + wx - 3, fy + wy - 3, (1.0, 0.98, 0.86))
+    c.put(fx + wx + 3, fy + wy + 3, (0.30, 0.44, 0.34))
+    c.put(fx + wx + 2, fy + wy + 3, (0.30, 0.44, 0.34))
+    # the cut top of the wall: a dark rind of bark outside, a pale ring of fresh wood
+    for x in range(-COT_RX, COT_RX + 1):
+        yo = -_arc(x, COT_RX, COT_RY)
+        ho = _cut_h(yo / COT_RY)
+        if abs(x) <= COT_IRX:
+            yi = -_arc(x, COT_IRX, COT_IRY)
+            hi = _cut_h(yi / COT_IRY)
+        else:
+            yi, hi = 0.0, COT_STRIP
+        top, bottom = yo - ho, yi - hi
+        for y in range(int(math.floor(top)), int(math.ceil(bottom)) + 1):
+            rind = y < top + 2 or abs(x) > COT_RX - 2
+            c.put(fx + x, fy + y, BARK[1] if rind else (PAPER[0] if y < bottom - 1 else HEART[2]))
+        if abs(x) > COT_IRX:   # the sides' outer bark, down to the floor line
+            for y in range(int(math.ceil(bottom)) + 1, int(round(yo)) + 1):
+                c.put(fx + x, fy + y, BARK[0] if x > 0 else BARK[1])
+
+
+def _cot_strip(c):
+    """THE CUTAWAY's FRONT: the trunk's front half cut down to a low wall, its top showing the rind and the pale wood,
+    the doorway a gap in it, the roots and the stepping stone as outside."""
+    fx, fy = COT_FX, COT_FY
+    _cot_face(c, lambda x: COT_STRIP, "dz-cottage-bark")
+    _cot_roots(c)
+    base = _arc(0, COT_RX, COT_RY)
+    for x in range(-COT_RX, COT_RX + 1):
+        yo = _arc(x, COT_RX, COT_RY)
+        yi = _arc(x, COT_IRX, COT_IRY) if abs(x) <= COT_IRX else 0.0
+        top, bottom = yi - COT_STRIP, yo - COT_STRIP
+        for y in range(int(math.floor(top)), int(math.ceil(bottom)) + 1):
+            c.put(fx + x, fy + y, BARK[1] if y > bottom - 2 else (PAPER[0] if y > top + 0.5 else HEART[2]))
+    # the doorway: no wall at all, just its frame's two cut posts and the threshold
+    for x in range(-COT_DOOR + 1, COT_DOOR):
+        for y in range(int(base - COT_STRIP - 9), int(base) + 1):
+            c.clear(fx + x, fy + y)
+    for x in range(-COT_DOOR + 1, COT_DOOR):
+        c.put(fx + x, fy + base, HEART[1])
+    c.ellipse(fx, fy + base + 3, 11, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx, dy * 2, 9)))
+
+
+def cottage_frame(name):
+    if name.startswith("canopy_"):
+        return _cot_canopy(name)
+    c = Canvas(COT_FW, COT_FH)
+    {"trunk": _cot_trunk, "lit": _cot_lit, "tag": _cot_tag, "back": _cot_back, "strip": _cot_strip}[name](c)
+    c.outline()
+    return c.img
+
+
+def cottage_atlas():
+    """THE COTTAGE ATLAS: COT_FRAMES side by side, COT_FW x COT_FH each (the index in COT_FRAMES is the frame)."""
+    img = Image.new("RGBA", (COT_FW * len(COT_FRAMES), COT_FH), (0, 0, 0, 0))
+    for i, name in enumerate(COT_FRAMES):
+        img.alpha_composite(cottage_frame(name), (i * COT_FW, 0))
+    return img
+
+
+FLOOR_W, FLOOR_H = 2 * COT_IRX + 4, 2 * COT_RY + 2
+DOORMAT = (0, 23, 9, 3)     # (x, y, half width, half height) from the room's middle
+
+
+def _p_cottage_floor(c):
+    """A COTTAGE's FLOOR (flat, under everything): honey planks in the round, a lilac rug in the middle, darker toward
+    the walls, and a straw doormat just inside the doorway."""
+    cx, cy = c.w / 2.0 - 0.5, c.h / 2.0 - 0.5
+    rng = random.Random("dz-cottage-floor")
+    knots = {(rng.randint(0, c.w), rng.randint(0, c.h)) for _ in range(14)}
+    for y in range(c.h):
+        for x in range(c.w):
+            e = ((x - cx) / (COT_IRX + 0.5)) ** 2 + ((y - cy) / (COT_IRY + 0.5)) ** 2
+            threshold = abs(x - cx) <= COT_DOOR and cy < y <= cy + COT_RY
+            if e > 1.0 and not threshold:
+                continue
+            e = min(e, 0.6)
+            board = (y + 1) // 5
+            seam = (y + 1) % 5 == 0 or (x + board * 13) % 37 == 0
+            col = PLANK[1] if board % 2 else mix(PLANK[1], PLANK[2], 0.35)
+            if seam:
+                col = PLANK[0]
+            if (x, y) in knots:
+                col = PLANK[0]
+            col = mix(col, PLANK[0], max(0.0, (e - 0.55) / 0.45) * 0.8)
+            c.put(x, y, col, solid=False)
+    # the rug
+    rx, ry = 22, 9
+    def rug(x, y, dx, dy):
+        e = (dx / rx) ** 2 + (dy / ry) ** 2
+        col = CLOTH[0] if e > 0.78 else (CLOTH[2] if 0.45 < e < 0.6 else CLOTH[1])
+        if e < 0.2 and (int(x) + int(y)) % 3 == 0:
+            col = CLOTH[2]
+        c.put(x, y, col, solid=False)
+    c.ellipse(cx, cy - 3, rx, ry, rug)
+    # the doormat
+    mx, my, mw, mh = DOORMAT
+    for y in range(int(cy + my - mh), int(cy + my + mh) + 1):
+        for x in range(int(cx + mx - mw), int(cx + mx + mw) + 1):
+            edge = y in (int(cy + my - mh), int(cy + my + mh))
+            c.put(x, y, STRAW[0] if edge else (STRAW[2] if (x + y) % 2 else STRAW[1]), solid=False)
+    for x in range(int(cx + mx - mw), int(cx + mx + mw) + 1, 2):
+        c.put(x, int(cy + my + mh) + 1, STRAW[1], solid=False)
+
+
+# THE FURNISHING ATLAS (dz_nook.png): NOOK_FW x NOOK_FH frames, each standing on its ground point (NOOK_FOOT_X,
+# NOOK_FOOT_Y). Inside: armchairs (three coverings) or a log bench, a lamp on the wall (paper, or a jar lantern on a
+# little bracket shelf), a wall shelf with a bell-jar (the curio in it is tinted by the game), a pot. Outside: the
+# hammock slung from the cottage to the next tree, and its front lip. And the SPOTS: soft outlines on the floor, each
+# with a small glyph (a chair, a hammock, a house for "arrange", a heart for "make it yours"), drawn pale for the game
+# to show faintly or brightly.
+NOOK_FW, NOOK_FH = 64, 52
+NOOK_FOOT_X, NOOK_FOOT_Y = 32, 48
+NOOK_FRAMES = ["armchair_lilac", "armchair_moss", "armchair_amber", "bench", "lamp_paper", "lamp_jar", "shelf", "curio",
+               "pot_moss", "pot_sleepbud", "pot_fern", "hammock", "hammock_front", "spot_sit", "spot_lie", "spot_mat",
+               "spot_claim"]
 NOOK_CUSHIONS = {
     "lilac": ((0.44, 0.34, 0.58), (0.64, 0.52, 0.80), (0.84, 0.76, 0.96)),
     "moss": ((0.20, 0.34, 0.26), (0.36, 0.54, 0.38), (0.58, 0.74, 0.50)),
@@ -1118,146 +1460,130 @@ NOOK_CUSHIONS = {
 CLAY = ((0.38, 0.22, 0.22), (0.58, 0.36, 0.30), (0.76, 0.52, 0.42))
 GLASS = ((0.52, 0.60, 0.70), (0.72, 0.80, 0.88), (0.92, 0.96, 1.00))
 JAR_GLOW = (0.86, 1.0, 0.62)
-CROOK_HOOK = (NOOK_FOOT_X - 9, NOOK_FOOT_Y - 26)    # where a lamp hangs (the end of the crook's arm)
+# The hammock outside, from its seat (the frame's ground point): its ropes run up to the cottage's trunk on the left and
+# the neighbouring tree on the right; the sleeper lies on the ground point, head to the left, on the pillow.
+NOOK_HAMMOCK_ENDS = (11, 53)          # the cloth's two ends (frame x)
+NOOK_HAMMOCK_TOP = 38                 # the cloth's top row at its ends; it sags HAMMOCK_SAG in the middle
+NOOK_HAMMOCK_TIES = ((4, 26), (59, 22))
+NOOK_PILLOW = (17, 42, 4.6, 2.2)
+SPOT_INK = (0.93, 0.91, 1.0)
+SPOT_GLYPHS = {
+    "sit": ["#....", "#....", "#####", "#...#", "#...#"],
+    "lie": ["#.....#", "##...##", ".#####.", "......."],
+    "mat": ["...#...", "..#.#..", ".#...#.", ".#.#.#.", ".#.#.#."],
+    "claim": [".##.##.", "#######", ".#####.", "..###..", "...#..."],
+}
 
 
-def _p_nook(c):
-    """YOUR NOOK: a wide, shallow hollow in the moss, a shade deeper in its bowl, edged with soft moss lumps (inked only
-    along the back, so it reads as a dip and not a pond) and a few sleepy flowers. Flat on the ground (nothing solid):
-    whoever claims it furnishes it with the atlas's pieces."""
-    cx, cy = c.w / 2 - 0.5, c.h / 2
-    rng = random.Random("dz-nook")
-    ry_in = c.h / 2 - 5.0
-    c.ellipse(cx, cy, c.w / 2 - 2, c.h / 2 - 2, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx * 0.4, dy * 1.4, 10), solid=False))
-    c.ellipse(cx, cy + 0.5, c.w / 2 - 7, ry_in,
-              lambda x, y, dx, dy: c.put(x, y, mix(MOSS[1], MOSS_DEEP[1], 0.35 + 0.45 * max(0.0, -dy / ry_in)), solid=False))
-    # a few darker hollows and paler tufts in its floor, so it reads as soft moss rather than a flat stain
-    for _ in range(26):
-        a, r = rng.uniform(0, math.tau), rng.uniform(0.15, 0.85)
-        x, y = cx + math.cos(a) * r * (c.w / 2 - 8), cy + math.sin(a) * r * (c.h / 2 - 6)
-        c.put(x, y, MOSS[2] if rng.random() < 0.6 else MOSS_DEEP[1], solid=False)
-    # the moss lip round it: soft lumps, lit from the upper left, thicker at the back
-    n = 22
-    for k in range(n):
-        a = k / n * math.tau
-        back = math.sin(a) < 0
-        x = cx + math.cos(a) * (c.w / 2 - 3.5)
-        y = cy + math.sin(a) * (c.h / 2 - 3.0)
-        lr = (2.8 if back else 2.2) + 0.5 * rng.random()
-        c.ellipse(x, y, lr, lr * 0.75, lambda xx, yy, dx, dy, b=back: c.put(xx, yy, lit(MOSS, dx, dy * 1.2, lr), solid=b))
-    for fx, fy in [(cx - 33, cy - 7), (cx + 30, cy + 6), (cx - 6, cy - 11)]:
-        c.put(fx, fy, BUD_RGB[2], solid=False)
-        c.put(fx, fy + 1, BUD_RGB[1], solid=False)
+def _hm_top(x):
+    a, b = NOOK_HAMMOCK_ENDS
+    t = (x - a) / float(b - a)
+    return int(round(NOOK_HAMMOCK_TOP + HAMMOCK_SAG * math.sin(math.pi * max(0.0, min(1.0, t)))))
 
 
-def _nook_crook(c, tag):
-    """The nook's marker: a bent stick pushed into the moss, its arm reaching left with a little hook on the end. On a
-    free nook the hook hangs empty; claimed, a small wooden tag hangs on twine from the post (the owner's)."""
+def _nook_armchair(c, ramp):
+    """A deep, cushioned armchair facing you: a tall rounded back, rolled arms, a plump seat, little wooden feet."""
     fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
-    mask = set()
-    _thick(c, [(fx, gy), (fx, gy - 20), (fx - 1, gy - 25), (fx - 4, gy - 27), (fx - 8, gy - 27)], 2.0, mask)
-    _bevel(c, mask, WOOD)
-    hx, hy = CROOK_HOOK
-    c.put(hx, hy, WOOD[1])
-    c.put(hx, hy + 1, WOOD[2])
-    c.put(hx + 1, hy + 2, WOOD[1])
-    c.ellipse(fx, gy, 4, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)) if y >= gy - 1 else None)
-    if tag:
-        # twine round the post, and the tag: a pale rounded label with a moss-green edge and a scratched name
-        c.put(fx + 1, gy - 13, PAPER[0])
-        c.put(fx + 2, gy - 12, PAPER[0])
-        for y in range(gy - 11, gy - 6):
-            for x in range(fx + 2, fx + 8):
-                edge = y in (gy - 11, gy - 7) or x in (fx + 2, fx + 7)
-                if edge and (x, y) in ((fx + 2, gy - 11), (fx + 7, gy - 11), (fx + 2, gy - 7), (fx + 7, gy - 7)):
-                    continue
-                c.put(x, y, WOOD[2] if edge else PAPER[1])
-        for x in range(fx + 3, fx + 7):
-            c.put(x, gy - 9, WOOD[1] if x % 2 else WOOD[0])
-        c.put(fx + 3, gy - 11, MOSS[2])
-        c.put(fx + 4, gy - 11, MOSS[1])
-
-
-def _nook_lamp(c, kind):
-    """A lamp hung from the crook's hook (drawn in the crook's coordinates): a round paper lamp, or a lantern in a jar
-    with a firefly's green-gold light in it."""
-    hx, hy = CROOK_HOOK
-    for y in range(hy + 2, hy + 5):
-        c.put(hx + 1, y, WOOD[2])
-    if kind == "paper":
-        lx, ly = hx + 1, hy + 10
-        c.ellipse(lx, ly, 3.8, 4.8, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4.5)))
-        c.ellipse(lx, ly, 2.0, 2.8, lambda x, y, dx, dy: c.glow(x, y, mix(LAMP_GLOW, (1, 1, 1), 0.25 * (1 - abs(dy) / 2.8))))
-        c.put(lx, ly - 5, WOOD[0])
-        for x in (lx - 1, lx, lx + 1):
-            c.put(x, ly + 5, WOOD[1])
-    else:
-        lx, ly = hx + 1, hy + 10
-        for y in range(ly - 4, ly + 5):
-            for x in range(lx - 3, lx + 4):
-                edge = x in (lx - 3, lx + 3) or y == ly + 4
-                c.put(x, y, GLASS[0] if edge else (GLASS[2] if x == lx - 2 else mix(GLASS[1], JAR_GLOW, 0.25)))
-        for x in range(lx - 2, lx + 3):     # the lid and its wire
-            c.put(x, ly - 5, WOOD[1])
-        c.ellipse(lx + 0.3, ly + 0.5, 1.6, 1.9, lambda x, y, dx, dy: c.glow(x, y, mix(JAR_GLOW, (1, 1, 1), 0.35 * (1 - abs(dx) / 1.6))))
-
-
-def _nook_cushion(c, ramp):
-    """A plump round floor cushion, buttoned in the middle."""
-    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
-    c.ellipse(fx, gy - 3, 8.5, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy * 1.5, 7)))
-    c.put(fx, gy - 4, ramp[0])
-    c.put(fx + 1, gy - 4, ramp[0])
-    for dx in (-8, 8):
-        c.put(fx + dx, gy - 3, ramp[0])
+    for x in (fx - 10, fx + 9):
+        c.put(x, gy, WOOD[0])
+        c.put(x, gy - 1, WOOD[1])
+    for y in range(gy - 25, gy - 6):
+        for x in range(fx - 11, fx + 12):
+            if y < gy - 20 and ((x - fx) / 11.5) ** 2 + ((y - (gy - 20)) / 5.0) ** 2 > 1.0:
+                continue
+            c.put(x, y, lit(ramp, (x - fx) * 0.8, (y - (gy - 18)) * 0.6, 10))
+    for x in (fx - 5, fx + 5):   # the back's buttons
+        c.put(x, gy - 17, ramp[0])
+    for y in range(gy - 9, gy - 1):
+        for x in range(fx - 12, fx + 13):
+            c.put(x, y, ramp[2] if y == gy - 9 else (ramp[0] if y >= gy - 3 else ramp[1]))
+    for sx in (-1, 1):
+        ax = fx + sx * 12
+        for y in range(gy - 13, gy - 1):
+            for x in range(ax - 2, ax + 3):
+                c.put(x, y, lit(ramp, x - ax, 0, 2.5) if y > gy - 12 else ramp[2])
+        c.ellipse(ax, gy - 13, 2.6, 1.6, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 2.6)))
 
 
 def _nook_bench(c):
-    """A log bench: half a mossy log, flat side up, on two short stumps."""
+    """A log bench: half a mossy log, flat side up, on two short stumps (wide enough to show either side of a sitter)."""
     fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
-    for sx in (fx - 9, fx + 8):
+    for sx in (fx - 13, fx + 12):
         for y in range(gy - 4, gy + 1):
             for x in range(sx - 1, sx + 2):
                 c.put(x, y, lit(WOOD, x - sx, 0, 2))
     for y in range(gy - 8, gy - 4):
-        for x in range(fx - 14, fx + 14):
+        for x in range(fx - 18, fx + 18):
             top = y == gy - 8
             c.put(x, y, WOOD[2] if top else (WOOD[0] if y == gy - 5 else WOOD[1]))
-    for x, y in [(fx - 14, gy - 7), (fx - 14, gy - 6)]:
+    for x, y in [(fx - 18, gy - 7), (fx - 18, gy - 6)]:
         c.put(x, y, WOOD[2])
-    c.ellipse(fx + 13, gy - 6, 1.2, 2, lambda x, y, dx, dy: c.put(x, y, PAPER[0]))   # the cut end's pale rings
-    for x in (fx - 10, fx - 9, fx + 3, fx + 4, fx + 5):
+    c.ellipse(fx + 17, gy - 6, 1.2, 2, lambda x, y, dx, dy: c.put(x, y, PAPER[0]))
+    for x in (fx - 14, fx - 13, fx + 7, fx + 8, fx + 9):
         c.put(x, gy - 9, MOSS[2] if x % 2 else MOSS[1])
 
 
-def _nook_shelf(c):
-    """A little shelf on a mossy stump: a short plank on a post, a glass bell-jar on it (what stands inside is the
-    curio frame, tinted by the game with the owner's find)."""
+def _nook_lamp(c, kind):
+    """A lamp on the back wall (its foot is where the wall meets the floor): a paper lamp hanging from a little bracket,
+    or a lantern in a jar on a small wall shelf, a firefly's green-gold light in it."""
     fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
-    for y in range(gy - 11, gy + 1):
-        for x in range(fx - 2, fx + 2):
-            c.put(x, y, lit(WOOD, x - fx + 0.5, 0, 2))
-    c.ellipse(fx, gy, 4.5, 1.5, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)) if y >= gy - 1 else None)
-    for y in range(gy - 13, gy - 11):
-        for x in range(fx - 8, fx + 8):
-            c.put(x, y, WOOD[2] if y == gy - 13 else WOOD[0])
-    # the bell-jar: a pale outline and a highlight, see-through (the curio shows between)
-    for y in range(gy - 24, gy - 13):
-        for x in range(fx - 5, fx + 5):
-            dx, dy = x - fx + 0.5, y - (gy - 18)
+    if kind == "paper":
+        for y in range(gy - 33, gy - 28):
+            c.put(fx - 3, y, WOOD[1])
+        for x in range(fx - 3, fx + 3):
+            c.put(x, gy - 33, WOOD[2])
+        c.put(fx + 2, gy - 32, WOOD[1])
+        lx, ly = fx + 2, gy - 25
+        c.ellipse(lx, ly, 3.8, 4.8, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4.5)))
+        c.ellipse(lx, ly, 2.0, 2.8, lambda x, y, dx, dy: c.glow(x, y, mix(LAMP_GLOW, (1, 1, 1), 0.25 * (1 - abs(dy) / 2.8))))
+        for x in (lx - 1, lx, lx + 1):
+            c.put(x, ly + 5, WOOD[1])
+    else:
+        for x in range(fx - 6, fx + 7):
+            c.put(x, gy - 19, WOOD[2] if x < fx else WOOD[1])
+            c.put(x, gy - 18, WOOD[0])
+        for x in (fx - 5, fx + 5):
+            c.put(x, gy - 17, WOOD[0])
+        lx, ly = fx, gy - 24
+        for y in range(ly - 4, ly + 5):
+            for x in range(lx - 3, lx + 4):
+                edge = x in (lx - 3, lx + 3) or y == ly + 4
+                c.put(x, y, GLASS[0] if edge else (GLASS[2] if x == lx - 2 else mix(GLASS[1], JAR_GLOW, 0.25)))
+        for x in range(lx - 2, lx + 3):
+            c.put(x, ly - 5, WOOD[1])
+        c.ellipse(lx + 0.3, ly + 0.5, 1.6, 1.9, lambda x, y, dx, dy: c.glow(x, y, mix(JAR_GLOW, (1, 1, 1), 0.35 * (1 - abs(dx) / 1.6))))
+
+
+def _nook_shelf(c):
+    """A shelf on the back wall on two brackets, a glass bell-jar on it (what stands inside is the curio frame, tinted by
+    the game with the owner's find), and a couple of tiny books."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    sy = gy - 20
+    for x in range(fx - 12, fx + 13):
+        c.put(x, sy, WOOD[2] if x < fx else WOOD[1])
+        c.put(x, sy + 1, WOOD[0])
+    for bx in (fx - 9, fx + 9):
+        for k in range(4):
+            c.put(bx - (k if bx < fx else -k) // 2, sy + 2 + k, WOOD[1])
+    for k, (bx, col) in enumerate([(fx + 7, CLOTH[1]), (fx + 9, (0.42, 0.56, 0.44)), (fx + 11, CLAY[1])]):
+        for y in range(sy - 5 + (k % 2), sy):
+            c.put(bx, y, col)
+            c.put(bx + 1, y, mix(col, (0, 0, 0), 0.3))
+    for y in range(sy - 11, sy):
+        for x in range(fx - 6, fx + 4):
+            dx, dy = x - fx + 1.5, y - (sy - 5)
             r = (dx / 5.0) ** 2 + (min(dy, 0) / 6.0) ** 2
-            if r <= 1.0 and r > 0.62:
+            if 0.62 < r <= 1.0:
                 c.put(x, y, GLASS[1], solid=False, alpha=0.85)
-    for y in range(gy - 21, gy - 16):
-        c.put(fx - 3, y, GLASS[2], solid=False)
+    for y in range(sy - 8, sy - 3):
+        c.put(fx - 4, y, GLASS[2], solid=False)
 
 
 def _nook_curio(c):
-    """What stands in the bell-jar: a small rounded keepsake shape, pale so the game can tint it with the colour of the
-    owner's find (or leave it a quiet pearl)."""
+    """What stands in the bell-jar: a small rounded keepsake shape, pale so the game can tint it."""
     fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
-    c.ellipse(fx, gy - 17, 2.8, 3.0, lambda x, y, dx, dy: c.put(x, y, lit(STEMS, dx, dy, 3)))
-    c.put(fx - 1, gy - 18, (1.0, 1.0, 1.0))
+    c.ellipse(fx - 1.5, gy - 23, 2.6, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(STEMS, dx, dy, 3)))
+    c.put(fx - 2, gy - 24, (1.0, 1.0, 1.0))
 
 
 def _nook_pot(c, plant):
@@ -1290,14 +1616,75 @@ def _nook_pot(c, plant):
                     c.put(x + (1 if ang >= 0 else -1), y, FERN_RGB[2 if k % 2 else 0])
 
 
-def nook_frame(name):
+def _nook_hammock(c):
+    """The hammock outside: a lilac sling with a pillow at the cottage end, its ropes running up to the trunk on the
+    left and the next tree's trunk on the right (whose bark hides the knots). Nothing to collide with."""
+    a, b = NOOK_HAMMOCK_ENDS
+    (lx, ly), (rx, ry) = NOOK_HAMMOCK_TIES
+    for (x0, y0), (x1, y1) in [((lx, ly), (a, _hm_top(a))), ((rx, ry), (b, _hm_top(b)))]:
+        c.line((x0, y0), (x1, y1), lambda x, y, dx, dy: c.put(x, y, PAPER[0]))
+    cloth = set()
+    for x in range(a, b + 1):
+        for dy in range(0, 4):
+            cloth.add((x, _hm_top(x) + dy))
+    for (x, y) in cloth:
+        top = (x, y - 1) not in cloth
+        bottom = (x, y + 1) not in cloth
+        c.put(x, y, CLOTH[2] if top else (CLOTH[0] if bottom else CLOTH[1]))
+    px_, py_, rx_, ry_ = NOOK_PILLOW
+    c.ellipse(px_, py_, rx_, ry_, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4)))
+    for x in range(a, b, 3):
+        c.put(x, _hm_top(x) + 4, CLOTH[0])
+
+
+def nook_hammock_front():
+    """The hammock's FRONT LIP: its lower cloth rows only (clear of the pillow), drawn just in front of whoever lies in it,
+    so they lie IN the sling."""
     c = Canvas(NOOK_FW, NOOK_FH)
-    if name.startswith("crook"):
-        _nook_crook(c, name == "crook_tag")
+    _nook_hammock(c)
+    c.outline()
+    full = c.img
+    front = Image.new("RGBA", full.size, (0, 0, 0, 0))
+    src, dst = full.load(), front.load()
+    pxc, pyc, rx, ry = NOOK_PILLOW
+    a, b = NOOK_HAMMOCK_ENDS
+    for x in range(a + 2, b - 1):
+        for y in range(_hm_top(x) + HAMMOCK_FRONT_ROWS, NOOK_FH):
+            if ((x - pxc) / (rx + 1.0)) ** 2 + ((y - pyc) / (ry + 1.0)) ** 2 <= 1.0:
+                continue
+            dst[x, y] = src[x, y]
+    return front
+
+
+def _nook_spot(c, kind):
+    """A SPOT: a soft outline on the ground with a small glyph in it (pale; the game shows it faintly, or brightly
+    under your feet). Not inked: it's a mark, not a thing."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y - 2
+    rx, ry = 12.0, 5.5
+    for y in range(int(gy - ry) - 1, int(gy + ry) + 2):
+        for x in range(int(fx - rx) - 1, int(fx + rx) + 2):
+            e = ((x - fx) / rx) ** 2 + ((y - gy) / ry) ** 2
+            if 0.66 < e <= 1.0:
+                c.put(x, y, SPOT_INK, solid=False, alpha=0.9)
+            elif e <= 0.66:
+                c.put(x, y, SPOT_INK, solid=False, alpha=0.14)
+    rows = SPOT_GLYPHS[kind]
+    gw, gh = len(rows[0]), len(rows)
+    ox, oy = fx - gw // 2, int(gy) - gh // 2
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                c.put(ox + i, oy + j, SPOT_INK, solid=False)
+
+
+def nook_frame(name):
+    if name == "hammock_front":
+        return nook_hammock_front()
+    c = Canvas(NOOK_FW, NOOK_FH)
+    if name.startswith("armchair_"):
+        _nook_armchair(c, NOOK_CUSHIONS[name[9:]])
     elif name.startswith("lamp_"):
         _nook_lamp(c, name[5:])
-    elif name.startswith("cushion_"):
-        _nook_cushion(c, NOOK_CUSHIONS[name[8:]])
     elif name == "bench":
         _nook_bench(c)
     elif name == "shelf":
@@ -1306,17 +1693,21 @@ def nook_frame(name):
         _nook_curio(c)
     elif name.startswith("pot_"):
         _nook_pot(c, name[4:])
+    elif name == "hammock":
+        _nook_hammock(c)
+    elif name.startswith("spot_"):
+        _nook_spot(c, name[5:])
+        return c.img
     c.outline()
     return c.img
 
 
 def nook_atlas():
-    """THE NOOK ATLAS: NOOK_FRAMES side by side, NOOK_FW x NOOK_FH each (the index in NOOK_FRAMES is the frame)."""
+    """THE FURNISHING ATLAS: NOOK_FRAMES side by side, NOOK_FW x NOOK_FH each (the index in NOOK_FRAMES is the frame)."""
     img = Image.new("RGBA", (NOOK_FW * len(NOOK_FRAMES), NOOK_FH), (0, 0, 0, 0))
     for i, name in enumerate(NOOK_FRAMES):
         img.alpha_composite(nook_frame(name), (i * NOOK_FW, 0))
     return img
-
 
 # ------------------------------------------------------------------ THINGS MADE IN A NOOK (Nook activities)
 # What a player knits (and, later, whittles) sitting in their nook can be put on show there: each standing on a small
@@ -1544,7 +1935,7 @@ PROP_BUILDERS = {
     "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
     "dz_moon_hollow": ((56, 22), _p_moon_hollow),
     "dz_sleeper_gift": ((20, 18), _p_sleeper_gift),
-    "dz_nook": ((NOOK_W, NOOK_H), _p_nook),
+    "dz_cottage_floor": ((FLOOR_W, FLOOR_H), _p_cottage_floor),
 }
 
 

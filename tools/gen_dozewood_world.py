@@ -491,21 +491,36 @@ for i in range(len(SLEEPER_PTS)):   # never across water
         t = max(0.0, min(1.0, ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / L2))
         assert math.hypot(ax + t * (bx - ax) - cx, ay + t * (by - ay) - cy) > pd["radius"] + 40, "the Sleepwalker would wade a pond"
 
-# ── YOUR NOOK (issue #186): small hollows on the edge of the wood a player can make theirs (one each) and furnish from
-# a short authored list (all free). Placed LAST: each nook starts from a hand-picked spot round the edge of the wood and
-# moves (rings outward) to the nearest place clear of every landmark, nap spot, pond, seat, lamp, herb, moon-flower, the
-# Moon-Hollow and the Sleepwalker's route and resting places; then the trees, ferns and moss mounds in its little
-# clearing are dropped (not one other thing moves). `NOOKS` are the hollows' centres. ───────────────────────────────────
+# ── YOUR NOOK (issue #186): fourteen TREE-HOLLOW COTTAGES on the edge of the wood, each a great old tree with a round
+# doorway, two small windows and one cosy room inside, which a player can make theirs (one each) and furnish from a short
+# authored list (all free). Placed LAST: each cottage starts from a hand-picked spot round the edge of the wood and moves
+# to the nearest place where its whole footprint (the trunk, the doorstep, the hammock and its tree, the stones by the
+# door) is clear of every landmark, nap spot, pond, seat, lamp, herb, moon-flower, the Moon-Hollow and the Sleepwalker's
+# route and resting places; then the trees, ferns and moss mounds in that footprint are dropped (not one other thing
+# moves). `NOOKS` are the rooms' middles (the nook's point). Everything below is relative to that point.
+#
+# The trunk's WALLS are fences (invisible segment solids) round an ellipse COT_RX x COT_RY (the wall's middle line,
+# COT_WALL thick: the art's inner wall is 4 px in, its bark 4 px out), with a gap COT_DOOR_GAP each side of the
+# doorway. The point is snapped to the companion's 24 px route grid (a cell's middle on the doorway's line and on the
+# room's middle row; the grid starts at the world's corner), so its routing always sees a way in through the door.
 NOOK_PREFER = [
     (-1330, -960), (-760, -1000), (-330, -1000), (620, -1000), (1360, -640), (1370, -160), (1370, 330),
     (1320, 840), (880, 1010), (-560, 1010), (-1020, 1010), (-1380, 560), (-1380, -60), (-1380, -560),
 ]
-NOOK_CLEAR = 50        # trees, ferns and moss mounds this near a nook's centre are dropped
-NOOK_KEEP = 70         # px off any other prop (lamps, seats, logs, landmarks) and seat
-NOOK_APART = 300
+COT_RX, COT_RY = 60, 36       # the wall's middle line
+COT_WALL = 8
+COT_DOOR_GAP = 19             # the walls stop this far each side of the doorway's middle
+COT_TREE = (122, 16)          # the neighbouring tree the hammock is slung to
+NAV_CELL = 24
+# The footprint: circles (dx, dy, r) round the point that must be clear of everything else, and that the trees, ferns
+# and moss mounds inside are dropped from: the trunk and its crown, the stones by the door, the doorstep and the way up
+# to it, the hammock and its tree.
+COT_ZONE = [(0, 0, 80), (-44, 36, 42), (44, 34, 40), (0, 66, 30), (100, 20, 44)]
+NOOK_APART = 340
 NOOK_DROP_TYPES = {"dz_fern_clump", "dz_moss_mound"}
 nook_fixed = [tuple(p["position"]) for p in ALL_PROPS if p["type"] not in NOOK_DROP_TYPES] + \
-             [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS]
+             [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS] + \
+             [tuple(pt["position"]) for pt in PORTALS]
 nook_soft = [tuple(h["position"]) for h in PICKUPS] + [tuple(m) for m in MOON_SPOTS] + \
             [tuple(SLEEPER_PTS[i]) for i in SLEEPER_RESTS]
 
@@ -518,66 +533,95 @@ def _seg_dist(px, py, a, b):
 
 
 def nook_clear(x, y, placed_nooks):
-    if not (BOUNDS_MIN[0] + 190 <= x <= BOUNDS_MAX[0] - 190 and BOUNDS_MIN[1] + 190 <= y <= BOUNDS_MAX[1] - 180):
+    if not (BOUNDS_MIN[0] + 110 <= x <= BOUNDS_MAX[0] - 190 and BOUNDS_MIN[1] + 170 <= y <= BOUNDS_MAX[1] - 110):
         return False
-    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] * 1.1 + 70 for pd in PONDS):
+    if math.hypot(x - MOON_HOLLOW[0], y - MOON_HOLLOW[1]) < 260 or math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 300:
         return False
-    if any(math.hypot(x - kx, y - ky) < kr + 30 for kx, ky, kr in KEEP_CLEAR):
+    if math.hypot(x - FIRE[0], y - FIRE[1]) < 300 or math.hypot(x - GARDEN[0], y - GARDEN[1]) < 260:
         return False
-    if math.hypot(x - MOON_HOLLOW[0], y - MOON_HOLLOW[1]) < 220 or math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 260:
-        return False
-    if math.hypot(x - FIRE[0], y - FIRE[1]) < 260 or math.hypot(x - GARDEN[0], y - GARDEN[1]) < 220:
-        return False
-    if any(math.hypot(x - px, y - py) < NOOK_KEEP for px, py in nook_fixed):
-        return False
-    if any(math.hypot(x - px, y - py) < 60 for px, py in nook_soft):
-        return False
-    if any(_seg_dist(x, y, SLEEPER_PTS[i], SLEEPER_PTS[(i + 1) % len(SLEEPER_PTS)]) < 70 for i in range(len(SLEEPER_PTS))):
-        return False
+    for dx, dy, r in COT_ZONE:
+        zx, zy = x + dx, y + dy
+        if any(math.hypot(zx - pd["center"][0], zy - pd["center"][1]) < pd["radius"] * 1.1 + r + 10 for pd in PONDS):
+            return False
+        if any(math.hypot(zx - kx, zy - ky) < kr + r for kx, ky, kr in KEEP_CLEAR):
+            return False
+        if any(math.hypot(zx - px, zy - py) < r + 22 for px, py in nook_fixed):
+            return False
+        if any(math.hypot(zx - px, zy - py) < r + 10 for px, py in nook_soft):
+            return False
+        if any(_seg_dist(zx, zy, SLEEPER_PTS[i], SLEEPER_PTS[(i + 1) % len(SLEEPER_PTS)]) < r + 40 for i in range(len(SLEEPER_PTS))):
+            return False
     return all(math.hypot(x - nx, y - ny) >= NOOK_APART for nx, ny in placed_nooks)
+
+
+def _snap(v, origin):
+    """The nearest route-grid cell middle to v (the grid starts at `origin`, NAV_CELL px cells)."""
+    return origin + NAV_CELL // 2 + NAV_CELL * round((v - origin - NAV_CELL // 2) / NAV_CELL)
 
 
 NOOKS = []
 for px_, py_ in NOOK_PREFER:
-    best = None
-    for rr in range(0, 320, 8):
-        for k in range(max(1, rr // 4)):
-            a = k / max(1, rr // 4) * math.tau
-            cx, cy = round(px_ + rr * math.cos(a)), round(py_ + rr * math.sin(a))
-            if nook_clear(cx, cy, NOOKS):
-                best = (cx, cy)
-                break
-        if best:
-            break
-    assert best, "no room for a nook near (%d, %d)" % (px_, py_)
+    sx, sy = _snap(px_, BOUNDS_MIN[0]), _snap(py_, BOUNDS_MIN[1])
+    cands = [(sx + i * NAV_CELL, sy + j * NAV_CELL) for i in range(-18, 19) for j in range(-18, 19)]
+    cands.sort(key=lambda p: (math.hypot(p[0] - px_, p[1] - py_), p))
+    best = next((p for p in cands if math.hypot(p[0] - px_, p[1] - py_) <= 430 and nook_clear(p[0], p[1], NOOKS)), None)
+    assert best, "no room for a cottage near (%d, %d)" % (px_, py_)
     NOOKS.append(best)
-TREES = [t for t in TREES if all(math.hypot(t[0] - nx, t[1] - ny) >= NOOK_CLEAR for nx, ny in NOOKS)]
-ALL_PROPS = [p for p in ALL_PROPS if p["type"] not in NOOK_DROP_TYPES or
-             all(math.hypot(p["position"][0] - nx, p["position"][1] - ny) >= NOOK_CLEAR - 6 for nx, ny in NOOKS)]
-# the dip itself: a flat prop (its sprite is 30 px tall, centred on the nook; a prop's sprite bottom sits 8 px below its point)
-for i, (nx, ny) in enumerate(NOOKS):
-    ALL_PROPS.append(prop("nook_%d" % (i + 1), "dz_nook", (nx, ny + 7), WHITE, "a mossy nook"))
 
-# What goes where in a nook, relative to its centre (the atlas's pieces stand on these points), and the seats its furniture
-# makes (relative to the same centre): the hammock (the wood's own hammock art, lying down, head west), the bench and the
-# cushion (sitting, facing you).
-NOOK_LAYOUT = {"crook": [34, 3], "rest": [2, -8], "shelf": [-33, -3], "cushion": [-14, 9], "pot": [15, 10]}
+
+def in_zone(x, y, nx, ny, grow=0):
+    return any(math.hypot(x - (nx + dx), y - (ny + dy)) < r + grow for dx, dy, r in COT_ZONE)
+
+
+TREES = [t for t in TREES if not any(in_zone(t[0], t[1], nx, ny) for nx, ny in NOOKS)]
+ALL_PROPS = [p for p in ALL_PROPS if p["type"] not in NOOK_DROP_TYPES or
+             not any(in_zone(p["position"][0], p["position"][1], nx, ny, 6) for nx, ny in NOOKS)]
+for nx, ny in NOOKS:
+    # the neighbouring tree, for the hammock
+    TREES.append([nx + COT_TREE[0], ny + COT_TREE[1], "oak"])
+    # the walls: the ellipse's middle line from one side of the doorway round the back to the other
+    a0 = math.acos(COT_DOOR_GAP / COT_RX)            # the doorway's right edge (y south)
+    a_from, a_to = math.pi - a0, 2 * math.pi + a0     # left edge, round through the back, to the right edge
+    n = 14
+    pts = [(nx + COT_RX * math.cos(a_from + (a_to - a_from) * k / n), ny + COT_RY * math.sin(a_from + (a_to - a_from) * k / n))
+           for k in range(n + 1)]
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        FENCES.append({"from": [round(ax, 1), round(ay, 1)], "to": [round(bx, 1), round(by, 1)], "thickness": COT_WALL})
+# the floor: a flat prop (its sprite is centred on the room; a prop's sprite bottom sits 8 px below its point)
+COT_FLOOR_H = 2 * 40 + 2
+for i, (nx, ny) in enumerate(NOOKS):
+    ALL_PROPS.append(prop("nook_%d" % (i + 1), "dz_cottage_floor", (nx, ny + COT_FLOOR_H // 2 - 8), WHITE, "a cottage floor"))
+
+# The cottage, its spots and what goes where, relative to the room's middle. The SPOTS: the doorstep (outside: make a
+# free one yours), the doormat (inside: arrange your own) and each seat's (stand on it to sit or lie down); one job each.
+NOOK_COTTAGE = {
+    "atlas": S + "dz_cottage.png", "frame": [176, 204], "foot": [88, 150],
+    "frames": {"trunk": 0, "canopy_a": 1, "canopy_b": 2, "canopy_c": 3, "lit": 4, "tag": 5, "back": 6, "strip": 7},
+    "front": 40,                   # the trunk's front edge (its sort line; the cutaway strip's too)
+    "back": -30,                   # where the back wall meets the floor (the cutaway's back, and what hangs on it)
+    "inside": [56, 33],            # the room, for the cutaway: an ellipse round the middle (the doorway counts)
+    "behind": [88, 150],           # walking behind the crown (this far each side, this far up) fades it
+    "doorstep": [0, 50], "doormat": [0, 23], "spot_r": 9,
+}
+NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24]}
 NOOK_SEATS = {
-    "hammock": {"at": [2, -7], "face": [-1, 0], "off": [2, 8], "pose": "lie", "pose_lift": HAMMOCK_LIFT},
-    "bench": {"at": [2, -12], "face": [0, 1], "off": [2, 2], "pose_lift": 2},
-    "cushion": {"at": [-14, 8], "face": [0, 1], "off": [-14, 20], "pose_lift": 1},
+    # the armchair (the "cushion" slot, so arrangements kept from the nooks still read) and the log bench, inside on the
+    # same spot; the hammock outside, slung to the next tree. `spot`: where you stand to sit (its outline).
+    "cushion": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "spot": [-30, 5], "pose_lift": 4},
+    "bench": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "spot": [-30, 5], "pose_lift": 2},
+    "hammock": {"at": [87, 24], "face": [-1, 0], "off": [87, 40], "spot": [87, 40], "pose": "lie", "pose_lift": HAMMOCK_LIFT},
 }
 NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of the `default`
-    {"key": "cushion", "name": "Cushion", "default": "moss", "choices": [
-        {"key": "lilac", "name": "Lilac"}, {"key": "moss", "name": "Moss"}, {"key": "amber", "name": "Amber"},
-        {"key": "none", "name": "None"}]},
-    {"key": "lamp", "name": "Lamp", "default": "none", "choices": [
+    {"key": "cushion", "name": "A seat", "default": "moss", "choices": [
+        {"key": "lilac", "name": "Lilac armchair"}, {"key": "moss", "name": "Moss armchair"},
+        {"key": "amber", "name": "Amber armchair"}, {"key": "bench", "name": "Log bench"}, {"key": "none", "name": "None"}]},
+    {"key": "lamp", "name": "A light", "default": "none", "choices": [
         {"key": "paper", "name": "Paper lamp"}, {"key": "jar", "name": "Lantern in a jar"}, {"key": "none", "name": "None"}]},
-    {"key": "rest", "name": "Somewhere to rest", "default": "none", "choices": [
-        {"key": "hammock", "name": "Hammock"}, {"key": "bench", "name": "Log bench"}, {"key": "none", "name": "None"}]},
+    {"key": "rest", "name": "Outside", "default": "hammock", "choices": [
+        {"key": "hammock", "name": "Hammock"}, {"key": "none", "name": "None"}]},
     {"key": "shelf", "name": "Shelf", "default": "none", "choices": [
         {"key": "shelf", "name": "A shelf for a find"}, {"key": "none", "name": "None"}]},
-    {"key": "pot", "name": "Pot", "default": "none", "choices": [
+    {"key": "pot", "name": "A plant", "default": "none", "choices": [
         {"key": "moss", "name": "Moss"}, {"key": "sleepbud", "name": "Sleepbuds"}, {"key": "fern", "name": "Fern"},
         {"key": "none", "name": "None"}]},
 ]
@@ -592,8 +636,8 @@ NOOK_ACTIVITIES = {
          "seats": ["cushion", "bench"]},
         {"key": "whittle", "name": "Whittle", "blurb": "A little figure out of a bit of wood. A few minutes' carving.",
          "seats": ["cushion", "bench"]},
-        {"key": "watch", "name": "Watch the night", "blurb": "Lean back and look up through the treetops for a while.",
-         "seats": ["cushion", "bench", "hammock"]},
+        {"key": "watch", "name": "Watch the night", "blurb": "Lie back in the hammock and look up at the sky for a while.",
+         "seats": ["hammock"]},
     ],
     # WATCHING THE NIGHT: your view (only yours) lifts `lift` px and widens to `zoom` over `ease_in` s, and the dusk
     # deepens `deep` of the way to Deep Night; it comes home over `ease_out` s when you stop or get up.
@@ -631,10 +675,10 @@ NOOK_ACTIVITIES = {
             {"key": "sleepwalker", "name": "The Sleepwalker", "label": "a little carved Sleepwalker, nightcap and all"},
         ],
     },
-    # ON SHOW: up to `spots` things you've made, each on a small flat stone along the front of your nook (`at`, from
-    # its middle), from the made-things atlas (one frame each; knitted pieces tinted with their yarn).
+    # ON SHOW: up to `spots` things you've made, each on a small flat stone outside by the door, for passers-by (`at`,
+    # from the room's middle), from the made-things atlas (one frame each; knitted pieces tinted with their yarn).
     "show": {
-        "spots": 3, "at": [[-36, 14], [-2, 17], [32, 15]],
+        "spots": 3, "at": [[-60, 42], [-45, 51], [-29, 56]],
         "atlas": "res://assets/sprites/dz_nook_made.png", "frame": [22, 22], "foot": [11, 20],
         "frames": {"stand": 0, "scarf": 1, "beanie": 2, "mittens": 3, "throw": 4, "carve_fox": 5, "carve_cat": 6,
                    "carve_rabbit": 7, "carve_bird": 8, "carve_wolf": 9, "carve_owl": 10, "carve_mushroom": 11,
@@ -735,38 +779,42 @@ HANGOUT = {
             "opened": "A flower has opened in the Night Garden.",
         },
     },
-    # YOUR NOOK (issue #186): small hollows on the edge of the wood (`nooks`, their centres). Standing in a free one, Use
-    # says "Make it yours" (or examine it): the server gives it to you (one each; claiming another lets the old one go),
-    # Server.NookWood. In your own, Use says "Arrange" (or examine it): a sheet of fixed `slots`, each a few authored
-    # choices, all free. Everyone sees every claimed nook furnished, with a little tag on its crook naming its owner, and
-    # anyone may sit in its seats (`seats`, relative to the centre). It's yours while you're in the wood, plus 3 minutes
-    # after you leave, or until you let it go (the sheet's "Let it go"); how you arranged it is remembered for next time.
-    # The pieces are frames of `atlas` (`frames`, `frame` size, standing on `foot`); `layout` is where each stands.
+    # YOUR NOOK (issue #186): fourteen tree-hollow cottages on the edge of the wood (`nooks`, the rooms' middles; `cottage`
+    # says how one is drawn and where its spots are). Standing on a free one's doorstep, Use says "Make it yours" (or
+    # examine it): the server gives it to you (one each; claiming another lets the old one go), Server.NookWood. Inside
+    # your own, standing on the doormat, Use says "Arrange": a sheet of fixed `slots`, each a few authored choices, all
+    # free. Everyone sees every claimed cottage furnished, its windows lit and its owner's tag by the door, and anyone may
+    # walk in and sit (`seats`, relative to the middle; each with the `spot` you stand on to sit). It's yours while you're
+    # in the wood, plus 3 minutes after you leave, or until you let it go (the sheet's "Let it go"); how you arranged it
+    # is remembered for next time. The furnishings are frames of `atlas` (`frames`, `frame` size, standing on `foot`);
+    # `layout` is where each stands.
     "nooks": {
-        "nooks": [{"at": list(n)} for n in NOOKS], "reach": 30, "atlas": S + "dz_nook.png", "frame": [44, 40], "foot": [22, 37],
-        "frames": {"crook_free": 0, "crook_tag": 1, "lamp_paper": 2, "lamp_jar": 3, "cushion_lilac": 4, "cushion_moss": 5,
-                   "cushion_amber": 6, "bench": 7, "shelf": 8, "curio": 9, "pot_moss": 10, "pot_sleepbud": 11, "pot_fern": 12},
-        "hammock": [S + "prop_dz_hammock_base.png", S + "prop_dz_hammock_front.png"],
+        "nooks": [{"at": list(n)} for n in NOOKS], "cottage": NOOK_COTTAGE,
+        "atlas": S + "dz_nook.png", "frame": [64, 52], "foot": [32, 48],
+        "frames": {"armchair_lilac": 0, "armchair_moss": 1, "armchair_amber": 2, "bench": 3, "lamp_paper": 4, "lamp_jar": 5,
+                   "shelf": 6, "curio": 7, "pot_moss": 8, "pot_sleepbud": 9, "pot_fern": 10, "hammock": 11,
+                   "hammock_front": 12, "spot_sit": 13, "spot_lie": 14, "spot_mat": 15, "spot_claim": 16},
         "layout": NOOK_LAYOUT, "seats": NOOK_SEATS, "slots": NOOK_SLOTS,
         "activities": NOOK_ACTIVITIES,
         "lamp_glow": {"paper": [1.0, 0.86, 0.58], "jar": [0.80, 1.0, 0.58]},
         "lines": {
-            "free": "A mossy nook, with an empty hook on its crook. Nobody's for now. You could make it yours.",
+            "free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Stand on the doorstep to make it yours.",
             "move": "You've a nook already. Make this one yours instead, and let the other go? Ask again to move.",
-            "claimed": "You hang your tag on the crook. This nook is yours: arrange it however you like.",
-            "claimed_back": "You hang your tag on the crook and set it out just the way you had it.",
-            "courtesy": "It's yours while you're here. Let it go when you leave, so someone else can curl up in it.",
-            "moved": "You take your tag from the old nook and hang it here, everything set out as you had it.",
-            "released": "You take your tag from the crook. The nook's free for someone else to curl up in.",
-            "theirs": "%s's nook, for now. Anyone may sit a while.",
+            "claimed": "You hang your tag by the door, and the windows warm. This little house is yours: stand on the doormat inside to arrange it.",
+            "claimed_back": "You hang your tag by the door and set it out just the way you had it.",
+            "courtesy": "It's yours while you're here. Let it go when you leave, so someone else can make it home.",
+            "moved": "You take your tag from the old door and hang it here, everything set out as you had it.",
+            "released": "You take your tag from the peg. The little house is free for someone else to make home.",
+            "theirs": "%s's nook, for now. Anyone may come in and sit a while.",
             "shelf": "On its shelf, under a little bell-jar: %s.",
             "shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
-            "on_show": "Set out on little stones: %s.",
-            "home": "Your companion pads round your nook once, then settles, pleased to be back.",
-            "taken": "Somebody has just made that nook theirs.",
-            "away": "Walk into the nook to make it yours.",
-            "bad": "That doesn't quite fit the nook.",
-            "friend": "%s has made a nook theirs.",
+            "on_show": "Set out on little stones by the door: %s.",
+            "home": "Your companion trots in through the round door, has a good sniff round, and settles, pleased to be home.",
+            "taken": "Somebody has just made that one theirs.",
+            "away": "Stand on the doorstep to make it yours.",
+            "bad": "That doesn't quite fit.",
+            "friend": "%s has hung their tag on a door in the wood.",
+            "far": "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home.",
         },
     },
     # DEEP NIGHT (issue #189): lie in a hammock for `lie_seconds` and YOUR sky (only yours: nothing is sent) eases to a
@@ -893,7 +941,7 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_nook"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -1093,7 +1141,7 @@ out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 # keeps it out of the glade and the resting places)
 out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]] +
                                                     [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS] +
-                                                    [[nx, ny, NOOK_CLEAR] for nx, ny in NOOKS]))
+                                                    [[nx + dx, ny + dy, r] for nx, ny in NOOKS for dx, dy, r in COT_ZONE]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -1152,11 +1200,12 @@ for pd in PONDS:
 assert len(NOOKS) == len(NOOK_PREFER) == 14
 for nx, ny in NOOKS:
     for t in d["trees"]:
-        assert math.hypot(t[0] - nx, t[1] - ny) >= NOOK_CLEAR, "a tree in a nook"
+        assert not in_zone(t[0], t[1], nx, ny) or [t[0] - nx, t[1] - ny] == list(COT_TREE), "a tree in a cottage"
     for st in d["seats"]:
-        assert math.hypot(st["at"][0] - nx, st["at"][1] - ny) >= NOOK_KEEP, "a seat in a nook"
+        assert not in_zone(st["at"][0], st["at"][1], nx, ny), "a seat in a cottage"
+    assert (nx - BOUNDS_MIN[0] - NAV_CELL // 2) % NAV_CELL == 0 and (ny - BOUNDS_MIN[1] - NAV_CELL // 2) % NAV_CELL == 0, "off the route grid"
     for pd in PONDS:
-        assert math.hypot(nx - pd["center"][0], ny - pd["center"][1]) > pd["radius"] + 60, "a nook in a pond"
+        assert math.hypot(nx - pd["center"][0], ny - pd["center"][1]) > pd["radius"] + 100, "a cottage in a pond"
     for x, y in NAP_SPOTS + [MOON_HOLLOW, ARCH, SECRET_POS]:
         assert math.hypot(nx - x, ny - y) > 150, "a nook crowds a landmark"
 print("nooks:", NOOKS)

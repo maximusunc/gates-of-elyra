@@ -2505,6 +2505,9 @@ func _scan_nearest_interactable() -> int:
 		# A world secret already picked up is gone.
 		if SecretDirector.is_taken(e):
 			continue
+		# Inside a nook's cottage, the cottage itself doesn't prompt (its doormat and seats are the things to use there).
+		if e.has("nook") and _nook_dir.is_inside(int(e["nook"])):
+			continue
 		var d := _player.position.distance_to(e["pos"])
 		if d <= best_dist:
 			best = i

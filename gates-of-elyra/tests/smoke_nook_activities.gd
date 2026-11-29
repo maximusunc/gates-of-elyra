@@ -127,7 +127,7 @@ func _setup() -> void:
 	_check(ad.active(), "Dozewood's nooks have things to do")
 	_net._dispatch("nooks", { "full": false, "nooks": [
 		{ "nook": NOOK, "by": "me", "name": "Mossy Wren", "claimed": true,
-			"arrangement": { "cushion": "moss", "lamp": "paper", "rest": "bench", "shelf": "none", "pot": "fern" }, "shelf": null },
+			"arrangement": { "cushion": "moss", "lamp": "paper", "rest": "none", "shelf": "none", "pot": "fern" }, "shelf": null },
 		{ "nook": 5, "by": "friend", "name": "Fern Hollow",
 			"arrangement": { "cushion": "lilac", "lamp": "none", "rest": "none", "shelf": "none", "pot": "none" }, "shelf": null },
 	], "freed": [] })
@@ -369,7 +369,7 @@ func _shown_checks() -> void:
 		_check(tint.is_equal_approx(_ad().activities().tint("knit:scarf:moss")), "tinted with its yarn")
 	_world._player.position = nd.rules().position_of(5) + Vector2(0, 80)
 	nd.examine(5)
-	_check(_world._hint.text.contains("Set out on little stones: a little gold throw and a pair of river mittens"), "a friend's nook names what's on show: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("Set out on little stones by the door: a little gold throw and a pair of river mittens"), "a friend's nook names what's on show: %s" % _world._hint.text)
 	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
 		"activity": "knit:throw:gold" })
 	var fx := _friend.get_node_or_null("NookActivity") as NookActivityFx
@@ -378,7 +378,12 @@ func _shown_checks() -> void:
 
 func _whittle_checks() -> void:
 	var ad = _ad()
-	_world._player.position = _nd().rules().position_of(NOOK) + Vector2(0, 30)
+	# (a log bench in the armchair's place)
+	var arr: Dictionary = (_nd().rules().claim(NOOK)["arrangement"] as Dictionary).duplicate()
+	arr["cushion"] = "bench"
+	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": NOOK, "by": "me", "name": "Mossy Wren",
+		"arrangement": arr, "shelf": null, "show": _nd().rules().claim(NOOK)["show"] }], "freed": [] })
+	_world._player.position = _nd().rules().position_of(NOOK) + Vector2(0, 10)
 	_world._seat_dir.sit_on(_nd().seat_index(NOOK, "bench"))
 	_world._player.refresh_seat()
 	ad._look()

@@ -19,16 +19,18 @@ extends SceneTree
 ## the Sleepwalker crossing the trees by the landing, you and your companion watching), "sleepwalker_rest" (it resting, its
 ## gift from the last resting place shown too), "upside_down" (an upside-down night by the ponds: lamps hanging from the
 ## ground, the sky in the water, your companion's dream upside-down), "whale" (the lantern-whale over the wood),
-## "dream_book_thread" (the Dream-book page with the quiet thread's lines), "nook_bare" (a free nook by the landing, its
-## hook empty), "nook" (your own nook furnished: a hammock with a friend lying in it, a jar lantern, a shelf with a find,
-## a fern, a lilac cushion), "nook_bench" (a friend's nook with a log bench, you sitting on it), "nook_sheet" (the arrange
-## sheet open in your own nook), "nook_far" (the sheet from across the glade: only "Let it go"), "nook_settle" (sitting on
-## your own nook's cushion, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a book open in
-## the reading panel), "nook_reading" (you reading on your cushion and a friend reading on your bench, no panel),
-## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting, a friend knitting on your bench),
-## "nook_show_sheet" (the arrange sheet with things you've made to put on show), "nook_on_show" (three things on show),
-## "nook_whittle_sheet" (the whittling sheet), "nook_whittling" (you whittling on your bench), "nook_watch" (lying in
-## your nook's hammock watching the night: the view lifted and widened, the dusk deeper).
+## "dream_book_thread" (the Dream-book page with the quiet thread's lines). YOUR NOOK's cottages: "nook_bare" (a free
+## cottage, dark, you walking up to it, its doorstep's outline faint), "nook_doorstep" (on its doorstep, the outline lit,
+## Use offering Make it yours), "nook" (your own from outside: windows lit, your tag, a friend in the hammock, two things
+## on show), "nook_pair" (yours and a free one side by side), "nook_inside" (in the room: the cutaway, the chair's and
+## the doormat's outlines), "nook_mat" (on the doormat, Arrange), "nook_sit" (in your armchair), "nook_bench" (a friend's
+## cottage, you on their log bench), "nook_hammock" (lying in your hammock outside), "nook_behind" (behind the crown, it
+## fades), "nook_sheet" (the arrange sheet, on the doormat), "nook_far" (the sheet from outside: only "Let it go"),
+## "nook_settle" (sat in your armchair, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a
+## book open in the reading panel), "nook_reading" (you reading in your armchair and a friend reading in your hammock),
+## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
+## things you've made to put on show), "nook_on_show" (three things on show by the door), "nook_whittle_sheet" (the
+## whittling sheet), "nook_whittling" (you whittling), "nook_watch" (lying in your hammock watching the night).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -363,7 +365,10 @@ func _next() -> void:
 				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
 				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
 				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
-		"nook_bare", "nook", "nook_bench", "nook_sheet", "nook_far":
+		"nook_bare", "nook_doorstep", "nook", "nook_pair", "nook_inside", "nook_mat", "nook_sit", "nook_bench", "nook_hammock", "nook_behind", "nook_sheet", "nook_far":
+			for sh in _world.get_node("UI").get_children():
+				if sh is CozySheet:
+					(sh as CozySheet).queue_free()
 			if _world._player.is_sitting():
 				_world._player.stand_up()
 			for pid in _world._presence_dir._remote_pairs.keys():
@@ -375,23 +380,48 @@ func _next() -> void:
 			var c: Vector2 = nd.rules().position_of(k)
 			var st := String(_stages[_at])
 			var list: Array = []
-			if st == "nook" or st == "nook_sheet" or st == "nook_far":
+			if st in ["nook", "nook_pair", "nook_inside", "nook_mat", "nook_sit", "nook_hammock", "nook_behind", "nook_sheet", "nook_far"]:
 				list.append({ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": { "cushion": "lilac", "lamp": "jar",
-					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] } })
+					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] },
+					"show": ["knit:scarf:moss", "whittle:fox"] })
 			elif st == "nook_bench":
-				list.append({ "nook": k, "by": "friend", "name": "Dusky Owl", "arrangement": { "cushion": "amber", "lamp": "paper",
-					"rest": "bench", "shelf": "none", "pot": "sleepbud" } })
+				list.append({ "nook": k, "by": "friend", "name": "Dusky Owl", "arrangement": { "cushion": "bench", "lamp": "paper",
+					"rest": "hammock", "shelf": "none", "pot": "sleepbud" } })
 			net._dispatch("nooks", { "full": true, "nooks": list, "freed": [] })
-			_world._player.position = c + Vector2(-46, 26)
-			_world._player.look_toward(Vector2.RIGHT)
-			_world._companion.position = c + Vector2(-62, 34)
-			if st == "nook":
-				_peer_on(seats, "nook_%d_hammock" % k, 2)
-			elif st == "nook_bench":
-				_sit_me("nook_%d_bench" % k)
-			elif st == "nook_sheet":
-				_world._player.position = c
-				nd._look(true)
+			_world._player.position = c + Vector2(30, 76)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = c + Vector2(52, 82)
+			match st:
+				"nook_doorstep":
+					_world._player.position = c + Vector2(0, 50)
+				"nook":
+					_peer_on(seats, "nook_%d_hammock" % k, 2)
+				"nook_pair":
+					var other: int = nd.rules().nook_at(Vector2(-964, 1020), 200)
+					var oc: Vector2 = nd.rules().position_of(other)
+					_world._player.position = (c + oc) * 0.5 + Vector2(0, 70)
+					_world._companion.position = _world._player.position + Vector2(24, 8)
+				"nook_inside":
+					_world._player.position = c + Vector2(10, 4)
+					_world._player.look_toward(Vector2.DOWN)
+					_world._companion.position = c + Vector2(26, 10)
+				"nook_mat", "nook_sheet":
+					_world._player.position = c + Vector2(0, 23)
+					_world._player.look_toward(Vector2.UP)
+					_world._companion.position = c + Vector2(20, 8)
+				"nook_sit":
+					_sit_me("nook_%d_cushion" % k)
+					_world._companion.position = c + Vector2(-6, 6)
+				"nook_bench":
+					_sit_me("nook_%d_bench" % k)
+					_world._companion.position = c + Vector2(-6, 6)
+				"nook_hammock":
+					_sit_me("nook_%d_hammock" % k)
+				"nook_behind":
+					_world._player.position = c + Vector2(14, -70)
+					_world._companion.position = c + Vector2(34, -64)
+			nd._look(true)
+			if st == "nook_sheet":
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
@@ -415,7 +445,7 @@ func _next() -> void:
 			var st := String(_stages[_at])
 			var shows: Array = ["knit:scarf:moss", "whittle:fox", "knit:beanie:clay"] if st == "nook_on_show" else []
 			net._dispatch("nooks", { "full": true, "nooks": [{ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": {
-				"cushion": "lilac", "lamp": "paper", "rest": "hammock" if st == "nook_watch" else "bench", "shelf": "none", "pot": "fern" },
+				"cushion": "lilac", "lamp": "paper", "rest": "hammock", "shelf": "shelf", "pot": "fern" },
 				"show": shows }], "freed": [] })
 			net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "knit:beanie:clay": 2, "knit:throw:gold": 1, "knit:mittens:river": 1, "whittle:fox": 1, "whittle:sleepwalker": 1 },
 				"wip": { "knit:mittens:violet": 60000 }, "on": null, "done_ms": 0, "need_ms": 0 })
@@ -440,17 +470,15 @@ func _next() -> void:
 					wp[0]._choose("whittle")
 			elif st == "nook_show_sheet":
 				_world._player.stand_up()
-				_world._player.position = nd.rules().position_of(k)
+				_world._player.position = nd.rules().position_of(k) + Vector2(0, 23)
 				nd._look(true)
 				nd.open_arrange(k)
 			elif st == "nook_on_show":
 				_world._player.stand_up()
-				_world._player.position = nd.rules().position_of(k) + Vector2(-60, 40)
-			elif st == "nook_knitting":
-				_peer_on(seats, "nook_%d_bench" % k, 1)
-				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "knit:throw:gold" })
+				_world._player.position = nd.rules().position_of(k) + Vector2(-36, 72)
+				_world._player.look_toward(Vector2.UP)
 			elif st == "nook_reading":
-				_peer_on(seats, "nook_%d_bench" % k, 1)
+				_peer_on(seats, "nook_%d_hammock" % k, 1)
 				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "read:moon_hollow" })
 		"herbs":
 			if _world._player.is_sitting():
