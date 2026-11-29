@@ -609,6 +609,12 @@ func peer_avatar(peer_id: String) -> Node2D:
 	return rp as Node2D if rp != null and is_instance_valid(rp) else null
 
 
+## A drawn peer's companion node, or null (out of sight, drawn LITE, or gone): a saucer of tea is set beside it.
+func peer_companion(peer_id: String) -> Node2D:
+	var rc: Variant = (_remote_pairs.get(peer_id, {}) as Dictionary).get("companion")
+	return rc as Node2D if rc != null and is_instance_valid(rc) else null
+
+
 ## What a peer's companion dreamed this visit (their identity's `dream`), or "".
 func peer_dream(peer_id: String) -> String:
 	var rec: Dictionary = _roster.get(peer_id, {})

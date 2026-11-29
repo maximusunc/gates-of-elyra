@@ -337,6 +337,19 @@ not a blocker** — pick it up if/when a shared world wants it.
 > it's a lamp and you're beside it; `LAMP_WARM_SECONDS`). Out walking, your companion now and then notices a dim one and
 > goes to look. Pure `LampRound` (`scripts/world`, tested) under `LampDirector` (`mechanics/`); the light is WorldArt's
 > (`set_prop_warm`, the art block's `prop_lights` `warm`). Spec `hangout.lamps`. Tests: `test_lamp_round`, `smoke_lamps`.
+>
+> **Drowse-tea** (#182): herbs grow wild in the wood (drowsy blossoms, moss-mint, lilac sleepbuds: 29 `pickups`, picked up
+> like the Riverbank's stones and back for everyone 3 minutes later), and a kettle hangs over the Hollow Fire (`FireView`).
+> By it, or sat on a log round the fire, with two herbs Use says "Brew" (or tap / examine the kettle): the server makes a
+> **cup of drowse-tea**, a real item (id 248, `"drink"`; herbs 245-247 sell to the fishmonger for a coin), onto your hotbar
+> (`brew_tea`, one ledgered transaction; `Server.Tea`). With the cup selected and you **sitting anywhere** (Lingerlong's
+> benches too), Use says "Sip": the server takes it (`sip_tea`, the sink) and tells everyone (`sipped`); steam rises from a
+> little cup in your hands and your companion gets a saucer. For 5 minutes after, your companion drifts off at a nap spot in
+> half the time (`DreamGate.set_fill_scale`, `TeaAlmanac.drowse_scale` over `Net.tea_until_ms`). The day's flavour (a name
+> and colour, one of seven) is a pure function of the UTC date (`TeaAlmanac`). A player's card offers **Pour them a cup**
+> (`give_tea`: someone here, near you, not blocked; ledgered both ways, `tea_poured` tells them). `TeaDirector`
+> (`mechanics/`), words and numbers in `data/tea.json` and spec `hangout.tea`. Tests: `test_tea_almanac`, `test_dream_gate`,
+> `smoke_tea`, `server/test/tea_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> tea kettle herbs`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

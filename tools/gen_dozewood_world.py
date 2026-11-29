@@ -166,7 +166,8 @@ SPECIAL += [
 # The fire's props join the list AFTER the scatter (FIRE_PROPS), so they don't move a single tree elsewhere.
 FIRE_PROPS = [prop("hollow_fire", "dz_fire_pit", FIRE, LAMP, "the Hollow Fire",
                     "The Hollow Fire. It has been burning low for as long as anyone has been coming here, and nobody remembers "
-                    "lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way.",
+                    "lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way. A kettle "
+                    "hangs over it on a crook of iron, humming to itself: bring it two herbs from the wood and it will brew you a cup.",
                     tags=["warm", "together"], solid=True, radius=14)]
 FENCES = []
 SEATS = []
@@ -279,6 +280,57 @@ PROPS = [p for p in PROPS if math.hypot(p["position"][0] - FIRE[0], p["position"
 
 ALL_PROPS = SPECIAL + FIRE_PROPS + PROPS
 
+# ── DROWSE-TEA (issue #182): herbs growing wild, to brew at the kettle over the Hollow Fire ─────────────────────────
+# Little pickups (Server.Harvest's `pickups`, like the Riverbank's stones): examine one and it's yours; it grows back a
+# few minutes later for everyone. Placed AFTER the scatter with their own random stream, so not one tree moves. Each
+# region grows the herb that suits it; a few grow by the landing so a newcomer finds some on the way to the fire.
+HERB_KINDS = {"drowsy_blossom": "by the water and the landing", "moss_mint": "in the mossy hollows",
+              "sleepbud": "under the lamps, at the quiet edges"}
+HERB_REGIONS = [   # (region, kind, how many)
+    ("drowse_landing", "drowsy_blossom", 2), ("drowse_landing", "moss_mint", 1), ("drowse_landing", "sleepbud", 1),
+    ("lullaby_water", "drowsy_blossom", 4), ("burrow_banks", "drowsy_blossom", 2),
+    ("moss_hollows", "moss_mint", 5), ("hammock_wood", "moss_mint", 4),
+    ("lampwick_reach", "sleepbud", 4), ("quiet_end", "sleepbud", 3), ("yawning_rise", "sleepbud", 3),
+]
+HERB_CLEAR = 22    # px off any tree, prop, seat or other herb
+herb_rng = random.Random(0x7EA)
+solid_pts = [(t[0], t[1]) for t in TREES] + [tuple(p["position"]) for p in ALL_PROPS] + \
+            [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS]
+
+
+def herb_clear(x, y):
+    if not (BOUNDS_MIN[0] + 180 <= x <= BOUNDS_MAX[0] - 180 and BOUNDS_MIN[1] + 180 <= y <= BOUNDS_MAX[1] - 180):
+        return False
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] * 1.1 + 18 for pd in PONDS):
+        return False
+    if math.hypot(x - FIRE[0], y - FIRE[1]) < FIRE_CLEAR - 10:
+        return False
+    if math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 60:
+        return False
+    for f in FENCES:
+        if math.hypot(x - (f["from"][0] + f["to"][0]) / 2, y - (f["from"][1] + f["to"][1]) / 2) < 30:
+            return False
+    return all(math.hypot(x - px, y - py) >= HERB_CLEAR for px, py in solid_pts) and \
+        all(math.hypot(x - h["position"][0], y - h["position"][1]) >= 60 for h in PICKUPS)
+
+
+PICKUPS = []
+herb_count = {}
+for reg, kind, n in HERB_REGIONS:
+    rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == reg)
+    if reg == "drowse_landing":   # the landing's grow between where you arrive and the fire
+        rmin, rmax = (-120, 700), (420, 1000)
+    got = 0
+    for _ in range(4000):
+        if got >= n:
+            break
+        x, y = round(herb_rng.uniform(rmin[0], rmax[0])), round(herb_rng.uniform(rmin[1], rmax[1]))
+        if herb_clear(x, y):
+            got += 1
+            herb_count[reg] = herb_count.get(reg, 0) + 1
+            PICKUPS.append({"id": "herb_%s_%d" % (reg, herb_count[reg]), "kind": kind, "position": [x, y]})
+    assert got == n, "not enough room for herbs in %s" % reg
+
 # Every toadstool seat is a real seat now ("exactly the right height for sitting"), and so is each hammock. They
 # don't collide, so stopping right on one sits you down, the way Lingerlong's pool edge does.
 for p in ALL_PROPS:
@@ -318,6 +370,17 @@ HANGOUT = {
     # the hanging chimes beside the fire (issue #185): tap one, examine it, or Use near them ("Ring")
     "chimes": {"id": "fire_chimes", "at": list(CHIMES_AT), "count": 6, "spacing": 7, "reach": 40,
                "sounds": [AUDIO + "dz_chime_%d.ogg" % i for i in range(6)], "volume_db": -14},
+    # DROWSE-TEA (issue #182): the kettle hangs over the fire (FireView draws it). Near it (or sat round the fire) Use
+    # says "Brew" with `herbs` herbs in your bag (Server.Tea picks them from your biggest stacks): one cup of drowse-tea,
+    # a real item. Sip it while seated, anywhere (data/tea.json has the day's flavour, what it does and the words).
+    "tea": {
+        "kettle": [FIRE_FLAME[0], FIRE_FLAME[1] - 22], "reach": 72, "herbs": 2,
+        "lines": {
+            "brewed": "The kettle hums, then sings. You pour a cup of %s. It's on your hotbar.",
+            "need": "The kettle hums to itself. Bring it two herbs from the wood (blossoms, moss-mint, sleepbuds) and it will brew you a cup.",
+            "first_herb": "A herb for the kettle. Two of them make a cup of drowse-tea, over by the fire.",
+        },
+    },
     # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
     # warm for everyone in the world for Server.Lamps.warm_ms (10 min), then it dims again. Your companion, out
     # walking with you, notices a dim one now and then (within `notice` px) and goes to look at it.
@@ -541,6 +604,8 @@ out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
@@ -577,10 +642,16 @@ assert sum(1 for i in seat_ids if i.startswith("fire_log_")) == 6, "six seats ro
 for st in d["seats"]:
     # nobody steps off a seat into the fire
     assert math.hypot(st["off"][0] - FIRE[0], st["off"][1] - FIRE[1]) > 14 + 8, st["id"]
+assert len(d["pickups"]) == sum(n for _, _, n in HERB_REGIONS)
+assert len({h["id"] for h in d["pickups"]}) == len(d["pickups"]), "duplicate herb ids"
+for h in d["pickups"]:
+    assert h["kind"] in HERB_KINDS
+    for pd in PONDS:
+        assert math.hypot(h["position"][0] - pd["center"][0], h["position"][1] - pd["center"][1]) > pd["radius"] + 10, h["id"]
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
-print("props:", len(d["props"]), "| trees:", kinds, "| seats:", len(d["seats"]))
+print("props:", len(d["props"]), "| trees:", kinds, "| seats:", len(d["seats"]), "| herbs:", len(d["pickups"]))
 for path in ["server/priv/world_seeds/dozewood.json", "gates-of-elyra/tests/world_fixtures/dozewood.json"]:
     open(path, "w").write(text)
 print("wrote both files")

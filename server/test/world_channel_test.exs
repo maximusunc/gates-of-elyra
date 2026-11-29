@@ -508,6 +508,140 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with Dozewood's kettle (drowse-tea) and two herbs lying about.
+  defp seed_tea_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "tea-#{System.unique_integer([:positive])}",
+        name: "Tea",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{"tea" => %{"kettle" => [0, 0], "herbs" => 2}},
+            "pickups" => [
+              %{"id" => "herb_a", "kind" => "moss_mint", "position" => [500, 0]},
+              %{"id" => "herb_b", "kind" => "sleepbud", "position" => [520, 0]}
+            ]
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  defp tea_user(token) do
+    {:ok, account} = Server.Accounts.resolve_token(token)
+    account.user_id
+  end
+
+  describe "drowse-tea (Dozewood)" do
+    setup do
+      Server.Fishing.seed_definitions()
+      Server.Harvest.seed_definitions()
+      Server.Tea.seed_definitions()
+      Server.Harvest.reset()
+      :ok
+    end
+
+    test "gather two herbs, brew at the kettle, sip: each a ledgered move" do
+      w = seed_tea_world()
+      s = join_world("tea-1", w)
+      uid = tea_user("tea-1")
+      assert_push "welcome", %{id: _}
+
+      push(s, "state", %{"p" => [505, 0], "pf" => [0, 1], "c" => [520, 10], "cl" => [0, 1]})
+      push(s, "gather", %{"id" => "herb_a"})
+      assert_push "harvested", %{id: "herb_a"}
+      assert_push "harvest_got", %{key: "moss_mint", name: "Moss-mint", total: 1}
+      push(s, "gather", %{"id" => "herb_b"})
+      assert_push "harvested", %{id: "herb_b"}
+      assert Server.Economy.owned_quantity(uid, 246) == 1
+      assert Server.Economy.owned_quantity(uid, 247) == 1
+
+      push(s, "brew_tea", %{})
+      assert_push "tea_refused", %{act: "brew", reason: "away"}
+
+      push(s, "state", %{"p" => [20, 30], "pf" => [0, 1], "c" => [40, 30], "cl" => [0, 1]})
+      push(s, "brew_tea", %{})
+      assert_push "tea_brewed", %{cups: 1, used: used}
+      assert length(used) == 2
+      assert_push "hotbar", %{slots: slots}
+      assert 248 in slots
+      assert Server.Economy.owned_quantity(uid, 246) == 0
+      assert Server.Economy.owned_quantity(uid, 248) == 1
+
+      push(s, "brew_tea", %{})
+      assert_push "tea_refused", %{act: "brew", reason: reason}
+      assert reason in ["too_soon", "not_enough"]
+
+      push(s, "sip_tea", %{})
+      assert_push "tea_sipped", %{left: 0}
+      assert_push "hotbar", %{slots: after_sip}
+      refute 248 in after_sip
+      assert Server.Economy.owned_quantity(uid, 248) == 0
+    end
+
+    test "a sip is seen by everyone else; with no cup it's refused" do
+      w = seed_tea_world()
+      s1 = join_world("tea-2", w)
+      assert_push "welcome", %{id: id1}
+      _s2 = join_world("tea-3", w)
+      assert_push "welcome", %{id: _}
+
+      push(s1, "sip_tea", %{})
+      assert_push "tea_refused", %{act: "sip", reason: "not_enough"}
+
+      {:ok, _} = Server.Economy.grant_stack(id1, Server.Tea.cup_id(), 2)
+      push(s1, "sip_tea", %{})
+      assert_push "tea_sipped", %{left: 1}
+      assert_push "sipped", %{by: ^id1}
+      push(s1, "sip_tea", %{})
+      assert_push "tea_refused", %{act: "sip", reason: "too_soon"}
+    end
+
+    test "pour a cup for someone standing near: it's theirs, and they're told" do
+      w = seed_tea_world()
+      s1 = join_world("tea-4", w)
+      a = tea_user("tea-4")
+      s2 = join_world("tea-5", w)
+      b = tea_user("tea-5")
+      {:ok, _} = Server.Economy.grant_stack(a, Server.Tea.cup_id(), 1)
+
+      push(s1, "give_tea", %{"to" => a})
+      assert_push "tea_refused", %{act: "give", reason: "self"}
+      push(s1, "give_tea", %{"to" => Ecto.UUID.generate()})
+      assert_push "tea_refused", %{act: "give", reason: "not_here"}
+
+      push(s1, "state", %{"p" => [0, 0], "pf" => [0, 1], "c" => [20, 0], "cl" => [0, 1]})
+      push(s2, "state", %{"p" => [900, 0], "pf" => [0, 1], "c" => [920, 0], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s1, "give_tea", %{"to" => b})
+      assert_push "tea_refused", %{act: "give", reason: "away"}
+
+      push(s2, "state", %{"p" => [60, 0], "pf" => [0, 1], "c" => [80, 0], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s1, "give_tea", %{"to" => b})
+      assert_push "tea_given", %{to: ^b, left: 0}
+      assert_push "tea_poured", %{from: ^a}
+      assert Server.Economy.owned_quantity(a, 248) == 0
+      assert Server.Economy.owned_quantity(b, 248) == 1
+      assert 248 in Server.Hotbar.slots(b)
+    end
+
+    test "a world without a kettle can't brew" do
+      w = seed_world()
+      s = join_world("tea-6", w)
+      assert_push "welcome", %{id: _}
+      push(s, "brew_tea", %{})
+      assert_push "tea_refused", %{act: "brew", reason: "no_kettle"}
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

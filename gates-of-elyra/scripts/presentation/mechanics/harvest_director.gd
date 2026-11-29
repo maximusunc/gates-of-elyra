@@ -22,7 +22,12 @@ const WALK_OFF := 18.0          # px you can shuffle mid-chop before you stop
 const NOT_WOOD := ["picket", "grass", "clover", "daisy", "poppy", "cosmos", "dandelion", "foxglove", "bluebell",
 	"crystal_spire", "bell_flower", "spore_stalk", "bubble_stalk", "lolli", "gumdrop", "pillar", "mound", "fungus",
 	"gw_spire", "gw_hill", "gw_boulder"]
-const PICKUP_NAMES := { "stone": "a river stone", "driftwood": "a piece of driftwood" }
+const PICKUP_NAMES := { "stone": "a river stone", "driftwood": "a piece of driftwood",
+	# Dozewood's herbs for drowse-tea (Server.Tea): two brew a cup at the kettle over the Hollow Fire
+	"drowsy_blossom": "a drowsy blossom", "moss_mint": "a sprig of moss-mint", "sleepbud": "a lilac sleepbud" }
+const HERBS := ["drowsy_blossom", "moss_mint", "sleepbud"]
+## What picking up the first herb of a visit adds (a world's `hangout.tea.lines.first_herb`), or "".
+var _herb_line := ""
 
 var _host: Node
 var _player: PlayerView
@@ -68,6 +73,7 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, scenery: Sc
 ## already down.
 func configure(data: Dictionary, interactables: Array) -> void:
 	_allowed = data.get("chopping", true) != false
+	_herb_line = String((((data.get("hangout", {}) as Dictionary).get("tea", {}) as Dictionary).get("lines", {}) as Dictionary).get("first_herb", ""))
 	_trees.clear()
 	var trees: Array = data.get("trees", [])
 	for i in trees.size():
@@ -247,6 +253,12 @@ func _on_got(info: Dictionary) -> void:
 	_companion.delight_at(_player.position)
 	if key == "wood":
 		_host.show_hint("Timber! +%d wood (you have %d)." % [n, total])
+	elif key in HERBS:
+		var said := "You pick %s (you have %d)." % [String(PICKUP_NAMES[key]), total]
+		if _herb_line != "":
+			said += " " + _herb_line
+			_herb_line = ""   # once a visit
+		_host.show_hint(said)
 	else:
 		_host.show_hint("You pick up %s %s (you have %d)." % [_article(name), name, total])
 
@@ -304,7 +316,7 @@ static func _article(word: String) -> String:
 	return "an" if word.length() > 0 and "aeiou".contains(word[0]) else "a"
 
 
-## A stone or a piece of driftwood lying on the bank: a small y-sorted node in the Scenery. Taken, it lifts
+## A stone, a piece of driftwood or a herb (Dozewood) lying about: a small y-sorted node in the Scenery. Taken, it lifts
 ## and fades; back again, it fades in.
 class PickupView extends Node2D:
 	var kind := "stone"
@@ -335,10 +347,16 @@ class PickupView extends Node2D:
 		var a := _alpha
 		var up := Vector2(0, -_lift)
 		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
-		draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, 0.16 * a))
+		draw_circle(Vector2.ZERO, 6.0 if kind in HERBS else 9.0, Color(0, 0, 0, (0.10 if kind in HERBS else 0.16) * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if kind == "driftwood":
 			ItemIcon.draw_driftwood(self, up + Vector2(0, -3), 0.9, Color(0.70, 0.60, 0.48), a)
+		elif kind in HERBS:
+			# a faint pale glow, so a herb reads as something to pick, not the moss's own litter
+			SoftGlow.draw(self, up + Vector2(0, -5), 13.0, Color(1.0, 0.96, 0.86, 0.16 * a), 0.8)
+			# a little clump: two sprigs of it, the second smaller and leaning
+			ItemIcon.draw_herb(self, kind, up + Vector2(-3, -7), 0.6, a)
+			ItemIcon.draw_herb(self, kind, up + Vector2(4, -5), 0.45, a * 0.9)
 		else:
 			# a little heap of river stones
 			ItemIcon.draw_stone(self, up + Vector2(-4, -1), 0.55, Color(0.58, 0.60, 0.62), a)

@@ -403,6 +403,68 @@ the companion notices), `Server.Lamps`'s standalone tests (12), and screenshots 
 (`shot_hollow_fire.gd -- <dir> lamps`). *Not checked:* the channel tests (written, `world_channel_test.exs` "the lamp round",
 but they need Elixir 1.15+), two real clients, how it reads on a phone at real dusk.
 
+### B. Drowse-tea, as built (2026-11-29)
+
+The owner chose (2026-11-29): tea is a **real item** (server inventory like fish, wood and driftwood: in your bag, giftable,
+tradeable through the existing trade system, and carried to other worlds). Everything finer was the builder's and is open
+for review:
+
+1. **Herbs.** Three kinds, new item definitions (materials, stackable): **Drowsy Blossom** (245), **Moss-mint** (246) and
+   **Lilac Sleepbud** (247). They are ordinary `pickups` (Server.Harvest's, like the Riverbank's stones): examine one and
+   it's yours, gone for everyone in the world until it grows back (the shared `pickup_regrow_ms`, 3 minutes). 29 in all,
+   each region growing the one that suits it (blossoms by the water and in Burrow Banks, moss-mint in the Moss Hollows and
+   Hammock Wood, sleepbuds in Lampwick Reach, the Quiet End and Yawning Rise), and four (one of each, two blossoms) between
+   where you arrive and the fire, so a newcomer finds a cup's worth on the way. Placed after the forest's scatter with
+   their own random stream (not a tree moved), at least 22 px off any tree, prop, seat or other herb's 60 px, out of the
+   ponds and the fire's clearing. Drawn as two little sprigs with a faint pale glow (so they read as something to pick,
+   not the moss's own litter); the first one of a visit says what it's for.
+2. **The kettle.** A round iron kettle on a crook of three poles over the flames (FireView, pixel rects like the flames),
+   breathing a thread of steam; it "sings" (thicker steam, a rattling lid) for 3 s when you brew a cup. Only on your own
+   screen: a friend's brew isn't relayed (nothing about the kettle is shared). Its examine entry sits just above the fire's.
+   The fire's lore now mentions it.
+3. **Brewing.** Any **two** herbs make **one cup** (`hangout.tea.herbs`), taken from your biggest stacks first (ties to the
+   lower id), so a brew never strips a kind you have little of. No coins. "Brew" on Use (rank 3, above Sit) within 72 px of
+   the kettle or sitting on a log round the fire, only with enough herbs; a tap or Examine on the kettle brews too, or says
+   two herbs make a cup. The server checks the world has a kettle, that you stand within 90 px of it, a 0.8 s pace, and
+   does it in one transaction (herbs consumed, cup granted, ledger rows under one correlation id, txn "craft"); the cup goes
+   into the first free hotbar slot. The last cup sipped or poured leaves the hotbar (`Hotbar.remove`, new), so the slot is
+   free for the next thing.
+4. **The cup.** Item 248, "Cup of Drowse-tea", category `drink` (a new "To drink" group in the bag), stackable, not sold
+   (herbs sell to the fishmonger for 1 coin each: just their `sell` price, since the buyer takes materials).
+5. **The day's tea.** Seven flavours, one a day by the UTC date (`TeaAlmanac.flavour`, `data/tea.json`): Lilac Hush, Moss
+   and Honey, Slow Clover, Lamplight Amber, Pillow Mint, Dusk Rose, Old Owl Blend. Purely the name in the words and the
+   colour of the tea in the cup and saucer: a cup is a cup, and its flavour is *today's* when you sip it, not the day it was
+   brewed (no per-cup attributes, so cups always stack and trade simply). No server twin: nothing on the server depends on it.
+6. **Sipping.** With the cup selected: standing, Use says "Sit to sip" (and a tap says to find a seat); sitting anywhere (a
+   log, a toadstool, a hammock, Lingerlong's benches) it says "Sip", over "Stand up" and "Brew". The server takes the cup
+   (txn "consume", the sink) at most once per 2.5 s, answers you and tells everyone else in the world (`sipped`, by id; the
+   only relay added). Everyone sees, for 4.5 s, a little china cup in the sipper's lap with steam curling up, lifted to the
+   lips twice, and a saucer of tea set on the ground just in front of their companion (fades after 45 s; a slow ripple
+   on it). The sip is shown when the server answers, not before. Seated-ness is the client's (the server only checks you
+   have a cup), so a modified client could sip standing; it costs only its own cup.
+7. **What it does.** For 5 minutes after a sip (a second cup never shortens a first; `Net.tea_until_ms`, so it carries
+   across a portal), your companion drifts off at a nap spot in **half** the time (`DreamGate.set_fill_scale(0.5)`, clamped
+   to 0.1..4; draining, settling and waking unchanged). In Dozewood the sip line adds "A nap spot would be very welcome
+   just now"; elsewhere it says nothing about naps. Never needed for the secret or the Nightly Dream.
+8. **Pour for someone.** There is no direct give in the game (trading has no UI yet), so a player's card gains **Pour them
+   a cup** while you carry one (not for someone you've blocked). The server checks they're in this world, not blocked
+   either way, within 180 px of you, and a 0.8 s pace, then moves one cup in one transaction (txn "gift", ledgered both
+   ways under one correlation id) onto their hotbar, and tells them ("Mossy Wren pours you a cup of ..."). Anyone nearby
+   can be poured a cup, friend or not: a gift can't hurt, and a block stops it.
+9. **Words.** In `data/tea.json` (sipping, pouring, refusals: everywhere) and the spec's `hangout.tea.lines` (by the
+   kettle). A friend's sip is told only if they're within 420 px, at most once per 20 s.
+
+*Verified:* `TestTeaAlmanac` (29 checks: the daily flavour, the drowsy window, the multiplier, the real data), the new
+`TestDreamGate` case (5 checks: half the fill time, draining unchanged, clamped), `smoke_tea` (49 checks: herbs laid out,
+drawn and picked, the kettle and "Brew" only with two herbs and near, the server's answers making the kettle sing and the
+cup land, "Sit to sip" standing and "Sip" seated, steam and a saucer, the half-time drowse and its wearing off, a friend's
+sip with their saucer, the card's pour and its words, and a sip in Lingerlong), `Server.Tea`'s standalone tests (12), and
+screenshots under Xvfb (`shot_hollow_fire.gd -- <dir> tea kettle herbs`). After looking: the cup sat on the sipper's head
+(moved to the lap and lips, raised with the seat), herbs carried a stone's big dark shadow and looked like the ground's
+litter (a smaller shadow and a faint glow), and a friend's line began "a wanderer" (capitalised). *Not checked:* the
+channel tests (written, `world_channel_test.exs` "drowse-tea (Dozewood)", but they need Elixir 1.15+), two real clients,
+the trade window (none exists yet; cups are ordinary stackable items to it), and how it feels.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

@@ -34,6 +34,12 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		_draw_chimes(ci, c, s, alpha)
 	elif key == "paper_lamp":
 		_draw_paper_lamp(ci, c, s, alpha)
+	elif key == "drowsy_blossom" or key == "moss_mint" or key == "sleepbud":
+		draw_herb(ci, key, c, s, alpha)
+	elif key == "drowse_tea":
+		draw_cup(ci, c, s, tint, alpha)
+	elif key == "kettle":
+		draw_kettle(ci, c, s, alpha)
 	elif key == "offcut" or key == "kept_offcut":
 		OffcutDraw.draw_chip(ci, c + Vector2(0, 6) * s, 1.5 * s, 0.0)   # Glintwold's secret, in the bag and the cabinet
 	elif key == "old_boot":
@@ -56,6 +62,79 @@ static func _draw_paper_lamp(ci: CanvasItem, c: Vector2, s: float, alpha: float)
 	ci.draw_circle(c + Vector2(2, 1) * s, 5.6 * s, Color(1.0, 0.93, 0.78, alpha))
 	ci.draw_circle(c + Vector2(2, 1.5) * s, 2.8 * s, Color(1.0, 0.76, 0.42, alpha))
 	ci.draw_arc(c + Vector2(2, 1) * s, 5.6 * s, 0.0, TAU, 16, Color(0.62, 0.46, 0.36, alpha), 1.0 * s, true)
+
+
+## DOZEWOOD's herbs for drowse-tea (issue #182): a drowsy blossom (pale lilac petals on a bent stem), a sprig of
+## moss-mint (round green leaves in pairs) and a lilac sleepbud (a closed bud in its cup of sepals). Also drawn on
+## the ground where they grow (HarvestDirector.PickupView).
+static func draw_herb(ci: CanvasItem, key: String, c: Vector2, s: float, alpha := 1.0) -> void:
+	var stem := Color(0.36, 0.52, 0.40, alpha)
+	if key == "drowsy_blossom":
+		ci.draw_line(c + Vector2(-1, 10) * s, c + Vector2(0, 0) * s, stem, 1.4 * s, true)
+		ci.draw_line(c + Vector2(0, 0) * s, c + Vector2(3, -3) * s, stem, 1.2 * s, true)
+		ci.draw_circle(c + Vector2(-3, 6) * s, 2.0 * s, Color(0.44, 0.62, 0.46, alpha))
+		var head := c + Vector2(4, -5) * s
+		for k in 5:
+			var a := TAU * float(k) / 5.0 + 0.3
+			ci.draw_circle(head + Vector2(cos(a), sin(a) * 0.8) * 3.6 * s, 2.6 * s, Color(0.86, 0.80, 1.0, alpha))
+		ci.draw_circle(head, 1.6 * s, Color(1.0, 0.90, 0.62, alpha))
+	elif key == "moss_mint":
+		ci.draw_line(c + Vector2(0, 10) * s, c + Vector2(0, -8) * s, stem, 1.4 * s, true)
+		var leaf := Color(0.52, 0.80, 0.62, alpha)
+		var dark := Color(0.36, 0.62, 0.48, alpha)
+		for k in 3:
+			var y := 6.0 - 6.0 * float(k)
+			var r := 3.4 - 0.6 * float(k)
+			ci.draw_circle(c + Vector2(-3.4, y) * s, r * s, dark if k == 0 else leaf)
+			ci.draw_circle(c + Vector2(3.4, y - 1.0) * s, r * s, leaf if k == 0 else dark)
+		ci.draw_circle(c + Vector2(0, -9) * s, 1.8 * s, Color(0.70, 0.90, 0.74, alpha))
+	else:
+		ci.draw_line(c + Vector2(1, 10) * s, c + Vector2(0, -1) * s, stem, 1.4 * s, true)
+		ci.draw_circle(c + Vector2(3, 5) * s, 1.8 * s, Color(0.44, 0.62, 0.46, alpha))
+		var bud := PackedVector2Array([c + Vector2(0, -12) * s, c + Vector2(4, -6) * s, c + Vector2(3, -2) * s,
+			c + Vector2(-3, -2) * s, c + Vector2(-4, -6) * s])
+		ci.draw_colored_polygon(bud, Color(0.72, 0.58, 0.90, alpha))
+		ci.draw_line(c + Vector2(0, -11) * s, c + Vector2(1, -4) * s, Color(0.88, 0.80, 1.0, alpha), 1.0 * s, true)
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -3) * s, c + Vector2(4, -3) * s, c + Vector2(0, 1) * s]), stem)
+
+
+## A cup of DROWSE-TEA: a round pale cup on a saucer, the tea's colour (`tint`, the day's flavour) inside, a wisp of
+## steam. `steam` 0 leaves the wisp off (the cup in a sipper's hands draws its own).
+static func draw_cup(ci: CanvasItem, c: Vector2, s: float, tint: Color, alpha := 1.0, steam := 1.0) -> void:
+	var china := Color(0.94, 0.92, 0.98, alpha)
+	var shade := Color(0.72, 0.68, 0.84, alpha)
+	ci.draw_set_transform(c + Vector2(0, 8) * s, 0.0, Vector2(1.0, 0.32))
+	ci.draw_circle(Vector2.ZERO, 10.0 * s, shade)
+	ci.draw_circle(Vector2(0, -1.5) * s, 9.0 * s, china)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var body := PackedVector2Array([c + Vector2(-7, -2) * s, c + Vector2(7, -2) * s, c + Vector2(5, 6) * s, c + Vector2(-5, 6) * s])
+	ci.draw_colored_polygon(body, china)
+	ci.draw_line(c + Vector2(-5, 6) * s, c + Vector2(5, 6) * s, shade, 1.0 * s, true)
+	ci.draw_arc(c + Vector2(8.5, 1.5) * s, 2.6 * s, -PI * 0.5, PI * 0.5, 8, china, 1.4 * s, true)
+	ci.draw_set_transform(c + Vector2(0, -2) * s, 0.0, Vector2(1.0, 0.36))
+	ci.draw_circle(Vector2.ZERO, 7.0 * s, shade)
+	ci.draw_circle(Vector2.ZERO, 6.0 * s, Color(tint, alpha))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if steam > 0.0:
+		var w := Color(1, 1, 1, 0.55 * alpha * steam)
+		ci.draw_line(c + Vector2(-2, -5) * s, c + Vector2(-3, -9) * s, w, 1.0 * s, true)
+		ci.draw_line(c + Vector2(-3, -9) * s, c + Vector2(-1, -12) * s, w, 1.0 * s, true)
+		ci.draw_line(c + Vector2(2, -5) * s, c + Vector2(3, -8) * s, w, 1.0 * s, true)
+
+
+## A round kettle on its hook (the use button's "Brew"): a fat belly, a spout, a lid knob, a puff of steam.
+static func draw_kettle(ci: CanvasItem, c: Vector2, s: float, alpha := 1.0) -> void:
+	var iron := Color(0.30, 0.30, 0.38, alpha)
+	var shine := Color(0.56, 0.56, 0.68, alpha)
+	ci.draw_arc(c + Vector2(0, -4) * s, 5.0 * s, PI, TAU, 10, iron, 1.4 * s, true)
+	ci.draw_line(c + Vector2(4, 2) * s, c + Vector2(11, -3) * s, iron, 2.4 * s, true)
+	ci.draw_set_transform(c + Vector2(0, 4) * s, 0.0, Vector2(1.0, 0.8))
+	ci.draw_circle(Vector2.ZERO, 8.0 * s, iron)
+	ci.draw_circle(Vector2(-3, -3) * s, 2.4 * s, shine)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_circle(c + Vector2(0, -3) * s, 1.6 * s, shine)
+	ci.draw_circle(c + Vector2(12, -7) * s, 2.4 * s, Color(1, 1, 1, 0.5 * alpha))
+	ci.draw_circle(c + Vector2(10, -11) * s, 1.8 * s, Color(1, 1, 1, 0.35 * alpha))
 
 
 ## Hanging chimes (the Use button's "Ring", Dozewood): a bar and four tubes of falling length on threads.

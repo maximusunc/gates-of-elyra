@@ -111,6 +111,15 @@ signal chimed(by: String, i: int)
 signal lamps_received(lit: Array)
 signal lamp_lit(id: String, left_ms: int, by: String)
 signal lamp_refused(id: String, reason: String)
+## DOZEWOOD's drowse-tea (Server.Tea): a cup brewed at the kettle (cups now held), a cup of ours sipped (cups left),
+## someone ELSE sipped one (by), a cup we poured (who, their name, cups left), a cup poured for us (who, their name),
+## and something refused (act "brew" / "sip" / "give", and why).
+signal tea_brewed(cups: int)
+signal tea_sipped(left: int)
+signal sipped(by: String)
+signal tea_given(to: String, name: String, left: int)
+signal tea_poured(from: String, name: String)
+signal tea_refused(act: String, reason: String)
 ## A world's spec arrived (and was cached, in memory + on disk): the display-agnostic core +
 ## presentation profiles. The world layer builds (first paint) or rebuilds (the world changed under
 ## us) from it. spec = { "core": {...}, "profiles": { "2d": {...} } }.
@@ -301,6 +310,9 @@ var _chop_ms := 0
 var _lamps_lit: Array = []
 var _lamps_at := 0
 var _house_status: Dictionary = {}
+## DROWSE-TEA: until when (server clock, unix ms) our last cup keeps our companion drowsy (TeaAlmanac); kept here so a
+## cup sipped in one world still works in the next.
+var tea_until_ms := 0
 ## Which hotbar slot is selected. Kept here, not in the world, so it survives a world hop (the world scene, and
 ## everything in it, is rebuilt on every portal).
 var hotbar_selected := 0
@@ -666,6 +678,37 @@ func send_light_lamp(id: String) -> void:
 	if not _can_send():
 		return
 	_push_event("light_lamp", { "id": id })
+
+
+## DROWSE-TEA: brew a cup at the kettle (standing by it). Answers tea_brewed (then inventory + hotbar) or tea_refused.
+func send_brew_tea() -> void:
+	if not _can_send():
+		return
+	_push_event("brew_tea", {})
+
+
+## DROWSE-TEA: sip a cup (we're sitting). Answers tea_sipped (then inventory + hotbar) or tea_refused; everyone else
+## hears sipped.
+func send_sip_tea() -> void:
+	if not _can_send():
+		return
+	_push_event("sip_tea", {})
+
+
+## DROWSE-TEA: pour player `to` a cup (they're here, near us). Answers tea_given or tea_refused; they hear tea_poured.
+func send_give_tea(to: String) -> void:
+	if not _can_send():
+		return
+	_push_event("give_tea", { "to": to })
+
+
+## How many of the item with this key we carry (0 if none, or before the server has said).
+func quantity_of(key: String) -> int:
+	var n := 0
+	for it in _inventory:
+		if it is Dictionary and String((it as Dictionary).get("key", "")) == key:
+			n += int((it as Dictionary).get("quantity", 0))
+	return n
 
 
 ## The lamps warm in this world right now ([{ id, left_ms }]), from what the join said, less the time since.
@@ -1104,6 +1147,7 @@ func _start_over() -> void:
 	_resume_pending = true
 	_resume = {}
 	hotbar_selected = 0
+	tea_until_ms = 0
 	identity_changed.emit()
 
 
@@ -1538,6 +1582,20 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 				lamp_lit.emit(lid, int(payload.get("left_ms", 0)), String(payload.get("by", "")))
 		"lamp_refused":
 			lamp_refused.emit(String(payload.get("id", "")), String(payload.get("reason", "")))
+		"tea_brewed":
+			tea_brewed.emit(int(payload.get("cups", 0)))
+		"tea_sipped":
+			tea_sipped.emit(int(payload.get("left", 0)))
+		"sipped":
+			var sby: Variant = payload.get("by", "")
+			if sby is String and sby != "":
+				sipped.emit(sby)
+		"tea_given":
+			tea_given.emit(String(payload.get("to", "")), String(payload.get("name", "")), int(payload.get("left", 0)))
+		"tea_poured":
+			tea_poured.emit(String(payload.get("from", "")), String(payload.get("name", "")))
+		"tea_refused":
+			tea_refused.emit(String(payload.get("act", "")), String(payload.get("reason", "")))
 		"chimed":
 			var cby: Variant = payload.get("by", "")
 			var ci: Variant = payload.get("i", -1)

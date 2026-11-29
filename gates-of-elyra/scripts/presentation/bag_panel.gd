@@ -9,6 +9,7 @@ const GROUPS := [
 	["tool", "Tools"],
 	["fish", "Fish"],
 	["rare_fish", "Rare fish"],
+	["drink", "To drink"],
 	["material", "Odds and ends"],
 ]
 

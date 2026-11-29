@@ -29,6 +29,9 @@ extends RefCounted
 ## by day); the dream is of the landmark of the spot it fell asleep in (`dream_spot`). With no per-spot list,
 ## every spot dreams of the one landmark it was made with.
 ##
+## DROWSE-TEA (issue #182): `set_fill_scale` multiplies how long it takes to drift off (a sip makes it 0.5 for a
+## while, TeaAlmanac.drowse_scale). Only the fill: draining, settling and waking are as ever.
+##
 ## Waking leaves a short `wake_cooldown` before it can drift off again, so a call or a step away never
 ## flickers it straight back to sleep. A call while drowsy ("note_call") just lets the drowse go.
 ##
@@ -87,6 +90,7 @@ var _still_for := 0.0
 var _yawn_cd := 0.0
 var _yawned := false           # this drowse already yawned
 var _dreaming := false
+var _fill_scale := 1.0         # DROWSE-TEA: a multiplier on fill_seconds (1 = as ever)
 
 
 ## spots: the nap spots (Vector2s, or [x, y] pairs). landmark: the place it dreams of. cfg: the secret's
@@ -154,9 +158,18 @@ func note_call() -> void:
 		_yawned = false
 
 
-## Seconds it takes a companion of this bond to drift off (useful for hints and tests).
+## DROWSE-TEA: how much longer (or, under 1, shorter) it takes to drift off. Clamped to [0.1, 4]; 1 is as ever.
+func set_fill_scale(scale: float) -> void:
+	_fill_scale = clampf(scale, 0.1, 4.0)
+
+
+func fill_scale() -> float:
+	return _fill_scale
+
+
+## Seconds it takes a companion of this bond to drift off (useful for hints and tests), after any tea.
 func fill_seconds(bond: float) -> float:
-	return lerpf(float(_cfg["fill_seconds_fresh"]), float(_cfg["fill_seconds_bonded"]), clampf(bond, 0.0, 1.0))
+	return lerpf(float(_cfg["fill_seconds_fresh"]), float(_cfg["fill_seconds_bonded"]), clampf(bond, 0.0, 1.0)) * _fill_scale
 
 
 ## Whether the safety conditions hold right now. Sets `blocker` to the first thing missing (or "").

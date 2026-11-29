@@ -26,6 +26,7 @@ static func run_all() -> int:
 	fails += _test_it_needs_you_still()
 	fails += _test_it_needs_a_calm_mood()
 	fails += _test_bond_makes_it_quicker()
+	fails += _test_tea_makes_it_drowsy_faster()
 	fails += _test_a_lapse_drains_gently_and_it_stirs()
 	fails += _test_the_dream_begins_after_a_beat()
 	fails += _test_walking_away_wakes_it()
@@ -120,6 +121,34 @@ static func _test_bond_makes_it_quicker() -> int:
 	_run(bonded, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 1.0)
 	return _ok(bonded.is_asleep() and not fresh.is_asleep() and fresh.drowse > 0.0 and is_equal_approx(fresh.fill_seconds(0.0), 10.0) and is_equal_approx(fresh.fill_seconds(1.0), 4.0),
 		"a bonded companion drifts off sooner than a fresh one")
+
+
+## DROWSE-TEA: a fill scale of 0.5 halves the time to drift off; draining is untouched; it's clamped.
+static func _test_tea_makes_it_drowsy_faster() -> int:
+	var f := 0
+	var plain := _gate()
+	var tea := _gate()
+	tea.set_fill_scale(0.5)
+	f += _ok(is_equal_approx(tea.fill_seconds(0.0), 5.0) and is_equal_approx(plain.fill_seconds(0.0), 10.0), "a cup halves the fill time")
+	plain.note_pet()
+	tea.note_pet()
+	_run(plain, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	_run(tea, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	f += _ok(tea.is_asleep() and not plain.is_asleep(), "after a cup, a fresh companion is asleep where it would still be drifting")
+	var a := _gate()
+	var b := _gate()
+	b.set_fill_scale(0.5)
+	a.drowse = 0.5
+	b.drowse = 0.5
+	_run(a, 1.0, Vector2(400, 0), Vector2(400, 0), CALM, 0.0)
+	_run(b, 1.0, Vector2(400, 0), Vector2(400, 0), CALM, 0.0)
+	f += _ok(is_equal_approx(a.drowse, b.drowse), "it drains just the same when it isn't safe")
+	var c := _gate()
+	c.set_fill_scale(0.0)
+	f += _ok(is_equal_approx(c.fill_scale(), 0.1), "the scale is clamped (it never drifts off instantly)")
+	c.set_fill_scale(1.0)
+	f += _ok(is_equal_approx(c.fill_seconds(1.0), 4.0), "back to 1, it's as ever")
+	return f
 
 
 static func _test_a_lapse_drains_gently_and_it_stirs() -> int:

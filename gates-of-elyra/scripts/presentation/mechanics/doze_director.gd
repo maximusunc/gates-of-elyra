@@ -171,6 +171,8 @@ func update(delta: float) -> void:
 	_hollow_hint_cd = maxf(0.0, _hollow_hint_cd - delta)
 
 	var was_asleep := _gate.is_asleep()
+	# DROWSE-TEA: a cup sipped a little while ago (here or in another world) makes it drift off quicker.
+	_gate.set_fill_scale(TeaAlmanac.drowse_scale(Net.server_unix_ms(), Net.tea_until_ms, TeaDirector.fill_scale()))
 	var r := _gate.update(delta, _companion.position, _player.position, _companion.mood_snapshot(), _companion.bond_value(), poked)
 	_companion.set_resting(bool(r["rest"]))
 	if bool(r["rest"]):

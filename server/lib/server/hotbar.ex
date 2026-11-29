@@ -66,6 +66,19 @@ defmodule Server.Hotbar do
     end
   end
 
+  @doc """
+  Take `item_def_id` off the bar (its slot becomes empty), e.g. once the last cup of tea is gone, so the slot is
+  free for the next thing picked up. Returns the new slots (unchanged if it wasn't there).
+  """
+  @spec remove(Ecto.UUID.t(), integer()) :: [integer() | nil]
+  def remove(user_id, item_def_id) when is_integer(item_def_id) do
+    current = slots(user_id)
+
+    if item_def_id in current,
+      do: store(user_id, Enum.map(current, &if(&1 == item_def_id, do: nil, else: &1))),
+      else: current
+  end
+
   # Write the slots (nil stored as 0) and return them as read back.
   defp store(user_id, slots) do
     %__MODULE__{}

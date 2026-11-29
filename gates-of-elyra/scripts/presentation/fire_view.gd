@@ -8,6 +8,10 @@ extends Node2D
 ## It stands in Scenery (y-sorted at the flames' foot), so someone sitting on the far log is behind the flames
 ## and someone on the near logs in front of them.
 ##
+## DROWSE-TEA (issue #182): with `set_kettle(true)` a kettle hangs over the flames from a crook of three poles,
+## breathing a thread of steam; `brew()` makes it sing (a few seconds of thicker steam from the spout and a rattle of
+## the lid) when someone brews a cup.
+##
 ## Cost: the flames are a few dozen 1-px rects, redrawn at FPS (a low frame rate suits pixel flames: they
 ## flicker rather than slide), and only while the fire is on screen (it hides and stops otherwise, ViewCull).
 
@@ -35,6 +39,13 @@ var _rng := RandomNumberGenerator.new()
 var _sparks: Array = []        # [{ p: Vector2, v: Vector2, age, life }]
 var _spark_due := 0.0
 var _dreams: Array = []        # [{ tex, age, sway }]
+var _kettle := false
+var _brew := 0.0               # s left of the kettle singing (a cup just brewed)
+const KETTLE_Y := -16.0        # the kettle's belly, above the flames' foot
+const KETTLE_TOP := -38.0      # where the poles meet
+const IRON := Color(0.26, 0.24, 0.32)
+const IRON_LIT := Color(0.52, 0.46, 0.54)
+const POLE := Color(0.36, 0.27, 0.24)
 
 
 func _ready() -> void:
@@ -64,6 +75,25 @@ func dreams_rising() -> int:
 	return _dreams.size()
 
 
+## DROWSE-TEA: hang the kettle over the fire (or take it down).
+func set_kettle(on: bool) -> void:
+	_kettle = on
+	queue_redraw()
+
+
+func has_kettle() -> bool:
+	return _kettle
+
+
+## DROWSE-TEA: someone brewed a cup: the kettle sings for a few seconds.
+func brew() -> void:
+	_brew = 3.0
+
+
+func brewing() -> bool:
+	return _brew > 0.0
+
+
 func _process(delta: float) -> void:
 	# Hide (and do nothing) while off screen; a headless run has no framing, so it always draws there.
 	_check -= delta
@@ -76,6 +106,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
+	_brew = maxf(0.0, _brew - delta)
 	_warmth += (_target - _warmth) * (1.0 - exp(-1.5 * delta))
 	_step_sparks(delta)
 	for d in _dreams:
@@ -106,7 +137,11 @@ func _draw() -> void:
 	SoftGlow.draw(self, Vector2(0, 4), (44.0 + 64.0 * w) * breathe, Color(GLOW, 0.20 + 0.36 * w), 0.55)
 	SoftGlow.draw(self, Vector2(0, -6), (14.0 + 22.0 * w) * breathe, Color(GLOW, 0.22 + 0.28 * w), 1.0)
 	_draw_smoke(w)
+	if _kettle:
+		_draw_crook()
 	_draw_flames(w)
+	if _kettle:
+		_draw_kettle()
 	for s in _sparks:
 		var t := float(s["age"]) / float(s["life"])
 		var p: Vector2 = (s["p"] as Vector2).round()
@@ -145,6 +180,53 @@ func _draw_flames(w: float) -> void:
 			# a pale core in the lower half of the middle tongues
 			if t < 0.5 and absf(u) < 0.6 and half > 1.4:
 				draw_rect(Rect2(Vector2(round(cx - half * 0.4), y), Vector2(maxf(1.0, round(half * 0.8)), 1.0)), CORE)
+
+
+## The crook: three thin poles leaning together over the fire (two seen, one behind), and the hook's chain.
+func _draw_crook() -> void:
+	var top := Vector2(0, KETTLE_TOP)
+	for foot in [Vector2(-15, 3), Vector2(15, 3), Vector2(2, -6)]:
+		var col := POLE if (foot as Vector2).y > 0.0 else POLE.darkened(0.3)
+		var n := int(absf((foot as Vector2).y - top.y))
+		for k in n + 1:
+			var p := top.lerp(foot, float(k) / float(n))
+			draw_rect(Rect2(p.round(), Vector2.ONE), col)
+	draw_rect(Rect2(Vector2(-2, KETTLE_TOP - 1), Vector2(4, 2)), POLE.darkened(0.2))   # the lashing
+	for y in range(int(KETTLE_TOP) + 1, int(KETTLE_Y) - 6):
+		draw_rect(Rect2(Vector2(0 if y % 2 == 0 else -1, y), Vector2.ONE), IRON_LIT if y % 2 == 0 else IRON)
+
+
+## The kettle: a round iron belly lit warm from below by the flames, a lid and knob, a spout to the right, a bail
+## handle; a thread of steam from the spout, thicker while it sings.
+func _draw_kettle() -> void:
+	var cy := KETTLE_Y
+	var rattle := (1.0 if fmod(_time * 14.0, 2.0) < 1.0 else 0.0) if _brew > 0.0 else 0.0
+	# the bail handle, up to the hook
+	for k in 9:
+		var a := PI + PI * float(k) / 8.0
+		draw_rect(Rect2((Vector2(cos(a) * 5.0, cy - 5.0 + sin(a) * 4.0)).round(), Vector2.ONE), IRON)
+	# belly: rows of an ellipse, 13 wide, 9 tall
+	for r in 9:
+		var t := (float(r) - 4.0) / 4.5
+		var half := roundf(6.5 * sqrt(maxf(0.0, 1.0 - t * t)))
+		var col := IRON
+		if r >= 6:
+			col = IRON.lerp(Color(0.62, 0.38, 0.30), 0.45 + 0.25 * _warmth)   # firelight on the underside
+		draw_rect(Rect2(Vector2(-half, cy - 4.0 + float(r)), Vector2(half * 2.0, 1.0)), col)
+	draw_rect(Rect2(Vector2(-4, cy - 3), Vector2(2, 2)), IRON_LIT)        # a glint
+	draw_rect(Rect2(Vector2(-3, cy - 6 - rattle), Vector2(6, 1)), IRON_LIT)   # the lid
+	draw_rect(Rect2(Vector2(-1, cy - 7 - rattle), Vector2(2, 1)), IRON_LIT)   # its knob
+	# the spout, out and up to the right
+	for k in 5:
+		draw_rect(Rect2(Vector2(6 + k, cy + 1 - k), Vector2(1, 2 if k < 4 else 1)), IRON)
+	# steam from the spout
+	var tip := Vector2(11, cy - 4)
+	var puffs := 5 if _brew > 0.0 else 2
+	for k in puffs:
+		var t := fposmod(_time * (0.5 if _brew > 0.0 else 0.25) + float(k) / float(puffs), 1.0)
+		var p := tip + Vector2(sin(_time * 1.3 + float(k) * 2.0) * 2.0 + t * 5.0, -t * (26.0 if _brew > 0.0 else 16.0))
+		var a := sin(t * PI) * (0.55 if _brew > 0.0 else 0.22)
+		SoftGlow.draw(self, p, 1.5 + 3.5 * t, Color(0.96, 0.94, 1.0, a), 1.0)
 
 
 ## Soft puffs rising from the flames, swaying, thinning out: more of them, and darker, the lower it burns.

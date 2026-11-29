@@ -227,6 +227,11 @@ func fire() -> FireCircle:
 	return _fire
 
 
+## The seats round the fire (seat index -> true): sat on one, you can reach the kettle (TeaDirector).
+func fire_seats() -> Dictionary:
+	return _fire_seats
+
+
 func update(delta: float) -> void:
 	_since_gesture += delta
 	_since_catch += delta

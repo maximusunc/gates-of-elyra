@@ -1110,7 +1110,7 @@
 		{"id": "hammock_2", "type": "dz_hammock", "position": [-1000, 800], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A lilac hammock with a pillow already in it. The pillow has a dent in it, and the dent is still warm."},
 		{"id": "sleepy_log", "type": "dz_sleepy_log", "position": [450, 300], "color": [1.0, 1.0, 1.0], "label": "a mossy log", "interactive": true, "lore": "A log so mossy it has become a sofa. Something small has been sleeping on it for a hundred years, on and off.", "solid": true, "collision_radius": 10},
 		{"id": "old_stone", "type": "dz_moss_stone", "position": [-1350, -350], "color": [1.0, 1.0, 1.0], "label": "a stone with a name worn off", "interactive": true, "lore": "Letters were cut here once. Moss has gently put them to bed.", "solid": true, "collision_radius": 6},
-		{"id": "hollow_fire", "type": "dz_fire_pit", "position": [250, 790], "color": [1.0, 0.9, 0.62], "label": "the Hollow Fire", "tags": ["warm", "together"], "interactive": true, "lore": "The Hollow Fire. It has been burning low for as long as anyone has been coming here, and nobody remembers lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way.", "solid": true, "collision_radius": 14},
+		{"id": "hollow_fire", "type": "dz_fire_pit", "position": [250, 790], "color": [1.0, 0.9, 0.62], "label": "the Hollow Fire", "tags": ["warm", "together"], "interactive": true, "lore": "The Hollow Fire. It has been burning low for as long as anyone has been coming here, and nobody remembers lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way. A kettle hangs over it on a crook of iron, humming to itself: bring it two herbs from the wood and it will brew you a cup.", "solid": true, "collision_radius": 14},
 		{"id": "fire_log_n", "type": "dz_fire_log", "position": [250, 746], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
 		{"id": "fire_log_sw", "type": "dz_fire_log", "position": [202, 820], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
 		{"id": "fire_log_se", "type": "dz_fire_log", "position": [298, 820], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
@@ -1433,6 +1433,38 @@
 		{"id": "burrow_banks_dz_cap_seat_1", "at": [1104, 693], "face": [0.0, 1.0], "off": [1104, 708], "pose_lift": 5},
 		{"id": "burrow_banks_dz_cap_seat_2", "at": [994, 639], "face": [0.0, 1.0], "off": [994, 654], "pose_lift": 5}
 	],
+	"_pickups_comment": "Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire.",
+	"pickups": [
+		{"id": "herb_drowse_landing_1", "kind": "drowsy_blossom", "position": [-56, 851]},
+		{"id": "herb_drowse_landing_2", "kind": "drowsy_blossom", "position": [156, 958]},
+		{"id": "herb_drowse_landing_3", "kind": "moss_mint", "position": [-65, 767]},
+		{"id": "herb_drowse_landing_4", "kind": "sleepbud", "position": [205, 867]},
+		{"id": "herb_lullaby_water_1", "kind": "drowsy_blossom", "position": [121, 434]},
+		{"id": "herb_lullaby_water_2", "kind": "drowsy_blossom", "position": [-296, 297]},
+		{"id": "herb_lullaby_water_3", "kind": "drowsy_blossom", "position": [-406, 477]},
+		{"id": "herb_lullaby_water_4", "kind": "drowsy_blossom", "position": [-321, -26]},
+		{"id": "herb_burrow_banks_1", "kind": "drowsy_blossom", "position": [874, 952]},
+		{"id": "herb_burrow_banks_2", "kind": "drowsy_blossom", "position": [821, 896]},
+		{"id": "herb_moss_hollows_1", "kind": "moss_mint", "position": [-636, 815]},
+		{"id": "herb_moss_hollows_2", "kind": "moss_mint", "position": [-965, -68]},
+		{"id": "herb_moss_hollows_3", "kind": "moss_mint", "position": [-1136, 418]},
+		{"id": "herb_moss_hollows_4", "kind": "moss_mint", "position": [-956, 548]},
+		{"id": "herb_moss_hollows_5", "kind": "moss_mint", "position": [-775, 680]},
+		{"id": "herb_hammock_wood_1", "kind": "moss_mint", "position": [964, 558]},
+		{"id": "herb_hammock_wood_2", "kind": "moss_mint", "position": [673, 66]},
+		{"id": "herb_hammock_wood_3", "kind": "moss_mint", "position": [997, -325]},
+		{"id": "herb_hammock_wood_4", "kind": "moss_mint", "position": [411, 348]},
+		{"id": "herb_lampwick_reach_1", "kind": "sleepbud", "position": [-915, -683]},
+		{"id": "herb_lampwick_reach_2", "kind": "sleepbud", "position": [-625, -511]},
+		{"id": "herb_lampwick_reach_3", "kind": "sleepbud", "position": [-1098, -684]},
+		{"id": "herb_lampwick_reach_4", "kind": "sleepbud", "position": [-1000, -584]},
+		{"id": "herb_quiet_end_1", "kind": "sleepbud", "position": [69, -908]},
+		{"id": "herb_quiet_end_2", "kind": "sleepbud", "position": [180, -723]},
+		{"id": "herb_quiet_end_3", "kind": "sleepbud", "position": [-93, -360]},
+		{"id": "herb_yawning_rise_1", "kind": "sleepbud", "position": [891, -950]},
+		{"id": "herb_yawning_rise_2", "kind": "sleepbud", "position": [1170, -692]},
+		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
+	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
 	"hangout": {
 		"fire": {
@@ -1493,6 +1525,19 @@
 				"res://assets/audio/dz_chime_5.ogg"
 			],
 			"volume_db": -14
+		},
+		"tea": {
+			"kettle": [
+				250,
+				760
+			],
+			"reach": 72,
+			"herbs": 2,
+			"lines": {
+				"brewed": "The kettle hums, then sings. You pour a cup of %s. It's on your hotbar.",
+				"need": "The kettle hums to itself. Bring it two herbs from the wood (blossoms, moss-mint, sleepbuds) and it will brew you a cup.",
+				"first_herb": "A herb for the kettle. Two of them make a cup of drowse-tea, over by the fire."
+			}
 		},
 		"lamps": {
 			"type": "dz_hanging_lamp",

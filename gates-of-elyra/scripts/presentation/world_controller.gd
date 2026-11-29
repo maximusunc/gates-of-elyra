@@ -98,6 +98,7 @@ var _seat_dir: SeatDirector
 var _hangout_dir: HangoutDirector
 # DOZEWOOD (hangout.lamps): the Lamp Round, lamps a touch lights for everyone (no-op without a `lamps` block).
 var _lamp_dir: LampDirector
+var _tea_dir: TeaDirector           # DOZEWOOD: drowse-tea (herbs, the kettle, a cup to sip anywhere you sit)
 var _gesture_bar: GestureBar
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
@@ -304,6 +305,7 @@ func _build_world(cached: Dictionary) -> void:
 	_seat_dir.bind_fronts(prop_fronts)          # DOZEWOOD: a hammock's front edge over whoever lies in it
 	_hangout_dir.configure(data)                # DOZEWOOD: the Hollow Fire, and gestures while you sit
 	_lamp_dir.configure(data)                   # DOZEWOOD: the Lamp Round
+	_tea_dir.configure(data, _hangout_dir.fire_view(), _hangout_dir.fire_seats())   # DOZEWOOD: drowse-tea
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
@@ -588,6 +590,12 @@ func _create_directors() -> void:
 	_lamp_dir.setup(self, _player, _companion, _world_art)
 	_lamp_dir.interactables = _interactables
 	_fishing_dir.places.append(_lamp_dir)      # "Light" by a dim lamp
+	_tea_dir = TeaDirector.new()
+	add_child(_tea_dir)
+	_tea_dir.setup(self, _player, _companion, _presence_dir, _scenery)
+	_tea_dir.interactables = _interactables
+	_fishing_dir.places.append(_tea_dir)       # "Brew" by the kettle
+	_fishing_dir.tea = _tea_dir                # "Sip" with a cup in hand
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -1290,6 +1298,7 @@ func _process(delta: float) -> void:
 	_seat_dir.update(delta)
 	_hangout_dir.update(delta)   # DOZEWOOD
 	_lamp_dir.update(delta)      # DOZEWOOD
+	_tea_dir.update(delta)       # DOZEWOOD
 	_hotbar.suppressed = _encounter_dir.is_searching()
 	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
@@ -1813,6 +1822,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 	# DOZEWOOD: a tap on a hanging lamp lights it (standing by it).
 	if _lamp_dir.on_entry(entry):
 		return
+	# DOZEWOOD: a tap on the kettle brews a cup (by it, with two herbs).
+	if _tea_dir.on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2070,6 +2082,9 @@ func _try_interact() -> void:
 		return
 	# A hanging lamp (Dozewood's Lamp Round): a touch lights it, for everyone.
 	if _lamp_dir.on_entry(entry):
+		return
+	# The kettle over the Hollow Fire (Dozewood's drowse-tea): it brews a cup.
+	if _tea_dir.on_entry(entry):
 		return
 	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
 	if entry.has("dream_gift"):

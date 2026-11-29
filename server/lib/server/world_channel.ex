@@ -23,7 +23,8 @@ defmodule Server.WorldChannel do
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
-  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
+  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
+  drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
   """
@@ -279,6 +280,15 @@ defmodule Server.WorldChannel do
 
   def handle_info({:invite_answer, guest, name, accepted}, socket) do
     push(socket, "invite_answer", %{guest: guest, name: name, accepted: accepted})
+    {:noreply, socket}
+  end
+
+  # Someone poured us a cup of drowse-tea (Server.Tea.give): it's already ours; tell our client, with what we carry.
+  def handle_info({:tea_poured, from, name}, socket) do
+    user_id = socket.assigns.user_id
+    push(socket, "tea_poured", %{from: from, name: name})
+    push(socket, "inventory", inventory_snapshot(user_id))
+    push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
     {:noreply, socket}
   end
 
@@ -590,6 +600,97 @@ defmodule Server.WorldChannel do
     end
 
     {:noreply, socket}
+  end
+
+  # ── DOZEWOOD: drowse-tea (Server.Tea, issue #182) ──
+
+  # BREW a cup at the kettle over the Hollow Fire: only in a world with one (`hangout.tea`), standing near it (our
+  # own last-known position), at a calm pace. One ledgered transaction (the herbs consumed, the cup granted and put
+  # on the hotbar). We get `tea_brewed` (cups now held, the herbs that went in) then the fresh `inventory` and
+  # `hotbar`, or `tea_refused` with act "brew" and a reason ("no_kettle", "away", "too_soon", "not_enough").
+  def handle_in("brew_tea", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    kettle = Server.Tea.kettle(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- kettle != nil || {:error, :no_kettle},
+           true <- Server.Tea.allow?(:brew, Map.get(socket.assigns, :last_brew), now) || {:error, :too_soon},
+           true <- Server.Tea.at_kettle?(kettle, my_position(socket)) || {:error, :away} do
+        Server.Tea.brew(user_id, kettle.per_cup)
+      end
+
+    case result do
+      {:ok, out} ->
+        push(socket, "tea_brewed", out)
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        {:noreply, assign(socket, :last_brew, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "brew", reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # SIP a cup (the sink), in any world: the client offers it only while you sit. We get `tea_sipped` (cups left)
+  # then the fresh `inventory` and `hotbar`; everyone ELSE in the world gets `sipped` (who), so they see the steam
+  # and the saucer. Refused: `tea_refused` with act "sip" ("too_soon", "not_enough").
+  def handle_in("sip_tea", _payload, socket) do
+    user_id = socket.assigns.user_id
+    now = System.monotonic_time(:millisecond)
+
+    result =
+      with true <- Server.Tea.allow?(:sip, Map.get(socket.assigns, :last_sip), now) || {:error, :too_soon} do
+        Server.Tea.sip(user_id)
+      end
+
+    case result do
+      {:ok, left} ->
+        push(socket, "tea_sipped", %{left: left})
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        broadcast_from!(socket, "sipped", %{by: user_id})
+        {:noreply, assign(socket, :last_sip, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "sip", reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # POUR someone a cup (their card's "Pour them a cup"): someone else in this world, standing near us (both
+  # positions the server's own), with no block either way. One ledgered transaction, the cup going onto their
+  # hotbar. We get `tea_given` (who, their name, cups we have left) then our `inventory` and `hotbar`; they get
+  # `tea_poured` (who from, our name) then theirs. Refused: `tea_refused` with act "give" ("self", "not_here",
+  # "away", "blocked", "too_soon", "not_enough").
+  def handle_in("give_tea", %{"to" => to}, socket) when is_binary(to) do
+    %{user_id: user_id, world_id: world_id} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    snapshot = World.snapshot(world_id)
+    to_p = snapshot |> Map.get(to, %{}) |> Map.get("p")
+
+    result =
+      with true <- to != user_id || {:error, :self},
+           true <- Map.has_key?(Presence.list(socket), to) || {:error, :not_here},
+           true <- not Friends.blocked_either_way?(user_id, to) || {:error, :blocked},
+           true <- Server.Tea.allow?(:give, Map.get(socket.assigns, :last_give), now) || {:error, :too_soon},
+           true <- Server.Tea.near?(my_position(socket), to_p, Server.Tea.give_reach()) || {:error, :away} do
+        Server.Tea.give(user_id, to)
+      end
+
+    case result do
+      {:ok, left} ->
+        push(socket, "tea_given", %{to: to, name: Profiles.name(to), left: left})
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        Friends.notify(to, {:tea_poured, user_id, Map.get(socket.assigns, :name, "a wanderer")})
+        {:noreply, assign(socket, :last_give, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "give", reason: to_string(reason)})
+        {:noreply, socket}
+    end
   end
 
   # ── LINGERLONG: the wishing fountain (Server.Wishes) ──
@@ -1503,7 +1604,7 @@ defmodule Server.WorldChannel do
 
   defp harvest_answer(socket, node, {:ok, item, n}) do
     user_id = socket.assigns.user_id
-    d = Enum.find(Server.Harvest.item_defs() ++ Fishing.item_defs(), &(&1.item_def_id == item))
+    d = Enum.find(Server.Harvest.item_defs() ++ Fishing.item_defs() ++ Server.Tea.item_defs(), &(&1.item_def_id == item))
 
     push(socket, "harvest_got", %{
       id: node,

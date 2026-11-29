@@ -6,7 +6,9 @@ extends SceneTree
 ## Stages: "fire" (you and three friends round the fire, burning high, a dream rising in the smoke, a friend
 ## waving, the gesture row showing), "embers" (nobody there: banked embers), "hammock" and "toadstool" (sitting on
 ## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
-## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim).
+## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim), "tea" (drowse-tea: you and a
+## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
+## the kettle, Use offering Brew), "herbs" (herbs growing by the landing).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -76,6 +78,15 @@ func _process(_delta: float) -> bool:
 				hd.chimes_view().ring(3)
 	if stage == "embers":
 		hd.fire()._cfg["fall_seconds"] = 0.3
+	if stage == "tea" and t == 128:
+		var net := root.get_node("/root/Net")
+		net._my_id = "me"
+		_world._tea_dir._sip_wait = 0.0
+		net._dispatch("tea_sipped", { "left": 0 })
+		net._dispatch("sipped", { "by": "peer-%d" % _peers })
+		hd.fire_view().brew()
+	if stage == "kettle" and t == 120:
+		root.get_node("/root/Net")._dispatch("tea_brewed", { "cups": 1 })
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -118,6 +129,24 @@ func _next() -> void:
 			_world._companion.position = Vector2(700, 660)
 		"toadstool":
 			_sit_me("landing_seat")
+		"tea":
+			_sit_me("fire_log_sw_a")
+			_peer_on(seats, "fire_log_n_b", 1)
+		"kettle":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			root.get_node("/root/Net")._dispatch("inventory", { "items": [
+				{ "item_def_id": 245, "name": "Drowsy Blossom", "category": "material", "key": "drowsy_blossom", "quantity": 2 }] })
+			_world._player.position = Vector2(256, 826)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = Vector2(290, 840)
+		"herbs":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(150, 900)
+			_world._companion.position = Vector2(120, 915)
 
 
 func _index(id: String) -> int:

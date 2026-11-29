@@ -115,7 +115,7 @@ defmodule Server.Seeds do
     seed_worlds()
 
     summary =
-      "Seeded #{length(@item_defs) + length(Server.Fishing.item_defs()) + length(Server.Crafting.item_defs()) + length(Server.Harvest.item_defs()) + length(Server.Circuit.item_defs())} item definitions, #{length(@seed_worlds)} worlds, and the demo account."
+      "Seeded #{length(@item_defs) + length(Server.Fishing.item_defs()) + length(Server.Crafting.item_defs()) + length(Server.Harvest.item_defs()) + length(Server.Circuit.item_defs()) + length(Server.Tea.item_defs())} item definitions, #{length(@seed_worlds)} worlds, and the demo account."
 
     summary
   end
@@ -129,6 +129,8 @@ defmodule Server.Seeds do
     Server.Harvest.seed_definitions()
     # The spark, what Ohmstead's Arcade pays in (Server.Circuit).
     Server.Circuit.seed_definitions()
+    # Dozewood's herbs and the cup of drowse-tea they brew into (Server.Tea).
+    Server.Tea.seed_definitions()
 
     for attrs <- @item_defs do
       %ItemDefinition{}
