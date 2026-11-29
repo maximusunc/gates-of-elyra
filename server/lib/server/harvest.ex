@@ -17,7 +17,7 @@ defmodule Server.Harvest do
   restart, which only means everything has grown back. Taking a node is a call into this process, so two
   players reaching for the same tree can't both have it.
 
-  Chopping is instant for now. `chop_ms` (config) makes it take time: the client swings for that long, and
+  A chop takes `chop_ms` (config, 3 s; 0 = one swing): the client swings for that long, and
   the server then honours a chop only that long after the player said they'd started on that very tree.
 
   Tunables (`config :server, Server.Harvest`; see config.exs and runtime.exs): `tree_regrow_ms`,
@@ -46,7 +46,7 @@ defmodule Server.Harvest do
   @tree_reach 60.0
   @pickup_reach 80.0
 
-  @defaults [tree_regrow_ms: 300_000, pickup_regrow_ms: 180_000, wood_per_tree: 2, chop_ms: 0]
+  @defaults [tree_regrow_ms: 300_000, pickup_regrow_ms: 180_000, wood_per_tree: 2, chop_ms: 3_000]
 
   @table :harvest_down
 

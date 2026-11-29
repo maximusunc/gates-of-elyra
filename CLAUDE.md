@@ -98,20 +98,23 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
 > Bag / Wardrobe / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
-> a folded **Developer** row for New Companion, the inside view and the debug readout) (`GearMenu`). **Right
+> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
-> world's own trick lit gold (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
+> world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
 > the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar. No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons).
-> `tests/shot_hud.gd` screenshots it. Design canvas: the "Gates of Elyra HUD Redesign" artifact.
+
+> **Colours: Sea Glass** (`UiStyle`, 2026-11): deep sea-blue panels and HUD tiles, foam text, sea-glass teal for
+> the one primary action, soft coral for Leave, gold kept only for treasure (coins, "Secret found", a bite). The
+> loading screens share its deep blue (`UiStyle.DEEP`, `tools/gen_loading.py`), and so does the rotate-your-device overlay.
 
 > **Home building (2026-11):** chop wood, then have a house built at home (docs/usable-items-design.md, "Home
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale or homes (`"chopping": false`),
-> and only trees that are wood. Chopping is instant for now (`chop_ms`). The **carpenter** in the bazaar (`"builds":
+> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the bazaar (`"builds":
 > "house"`, `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
 > away (a cutaway): a kitchen, a living room with a fire and a couch, a bedroom. Your keepsakes stand on display plinths
@@ -646,7 +649,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > See the design doc's "Second slice" section.
 
 > **Loading screen & welcome (2026-11):** the three things you see before the world appear as one
-> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep warm-ink
+> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep sea-blue
 > background, at the same spots on the 640×360 canvas.
 > - **Web:** the download page is a custom HTML shell (`web/shell.html`, set in the Web export preset).
 >   The fox trots over a gold progress path.
@@ -680,6 +683,27 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`Server.Packs`) and answers `GET /worlds/:id/packs`. A new world needs no wiring: add the seed, build.
 > Editor runs and native exports still bundle everything. See `docs/web-export.md` ("World packs").
 
+> **Devices and transfer codes (2026-11, issue #175, steps 1 and 2):** a player can be signed in on several
+> devices and carry their companion to a new one, with no login wall and no personal data.
+> - **Device credentials:** each device keeps its own secret token in `user://player_id.json`; the server
+>   stores only its hash (`Server.Devices`, the `devices` table; `accounts.token` is kept, unused, for one
+>   release). Before every connect the client trades the token for a 60-second **ticket** (`POST /session`)
+>   and opens the socket with that, so the long-lived token is never in a URL.
+> - **Link a device:** Menu, **Devices** (`DevicesPanel`). One device shows a code (`link_code`, 8 characters,
+>   10 minutes, one use); the new one types it in (`POST /link/redeem` with a fresh token, asked again every
+>   2 s). The first device is asked "Let it in?" (`link_request` / `link_answer`) and on yes the new device
+>   becomes that player (`PlayerIdentity.adopt`, the old token kept under `previous`). Wrong codes are rate
+>   limited (`Server.LinkThrottle`). Also offered on the welcome card and on the signed-out gate.
+> - **The device list** shows where you are signed in and signs another device out (`devices`, `device_revoke`).
+> - **Newest wins:** connecting on one device closes the other, which is told `superseded` and waits on the
+>   gate with "Play here" (`Server.Sessions`, `accounts.session_gen`). A signed-out device is told
+>   `signed_out` and offered "Enter a code" or "Start fresh". The server sends the notice, then closes the
+>   socket a second later, because Godot's `WebSocketPeer` drops a frame that arrives with the close.
+> - Pure logic: `DeviceLink`, `LinkRedeem` (`scripts/world`, tested). Tests: `test_device_link`,
+>   `smoke_devices`, `shot_devices`, and `e2e_devices` (the whole flow against a real server).
+> - **Not built:** a recovery phrase (decided against for now), so a player with ONE device still loses
+>   their companion if its storage is wiped; and email, passkey or social logins.
+
 > **Pivot note (2026-06):** Rungs 1–2 were offline-first single-player. We have since chosen to make
 > the companion a *server-resident* identity you carry across sessions/devices, which means dropping
 > solo/offline. Treat the "offline single-player core" and "solo stays first-class" language below as
@@ -703,7 +727,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 - **Proximity text chat** — deferred (was the last-named Rung-4 step, never built); pick up when a
   shared world wants it.
-- Accounts / real **authentication** beyond the local identity token.
+- **Email, passkey or social logins** (and anything that collects personal data). Devices and
+  transfer codes are built (see "Devices and transfer codes"); real accounts wait on the audience,
+  privacy and account-deletion decisions in issue #175.
 - **World-building / UGC tools** — authoring the mini-worlds ourselves is in scope; giving *players*
   tools to build worlds is the Rung-5 north star, not now.
 - 3D or VR anything.

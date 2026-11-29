@@ -185,6 +185,12 @@ func _ready() -> void:
 	Net.world_spec_received.connect(_on_world_spec_arrived)
 	Net.world_spec_unchanged.connect(_on_world_spec_unchanged)
 	Net.relocate_requested.connect(_on_relocate_requested)
+	# Whenever the gate has something to say, nothing may be drawn over it (see _uncover_gate).
+	Net.connection_failed.connect(_uncover_gate)
+	Net.disconnected.connect(_uncover_gate)
+	Net.signed_out.connect(_uncover_gate)
+	Net.superseded.connect(_uncover_gate)
+	Net.world_join_failed.connect(func(_reason: String) -> void: _uncover_gate())
 	# WHEN to build. Paint instantly from the cache ONLY when we're already in a live session — a world
 	# hop / revisit, where the server is about to re-confirm the very spec we cached and instant paint is
 	# the nice feel. On a cold, DISCONNECTED boot we must connect before we can play anyway (online-only),
@@ -423,7 +429,12 @@ func _build_world(cached: Dictionary) -> void:
 	# Dev-only companion/bond readout. Toggled from the gear menu's "DBG" item (and F3 on desktop).
 	_debug.setup(_companion, _player)
 	# The companion's nav-route polyline shows and hides with the same overlay.
-	_debug.visibility_changed.connect(func() -> void: _companion.debug_draw_nav = _debug.visible)
+	_debug.visibility_changed.connect(func() -> void:
+		_companion.debug_draw_nav = _debug.visible
+		DevMode.remember_debug_readout(_debug.visible))
+	# In developer mode the readout stays up across worlds (this scene is rebuilt on every hop).
+	if DevMode.on and DevMode.debug_readout:
+		_debug.visible = true
 	_companion.debug_draw_nav = _debug.visible
 
 	# Opening instruction, then let it quietly fade so the world isn't framed by UI
@@ -466,7 +477,7 @@ func _build_world(cached: Dictionary) -> void:
 	_perspective.name = "Perspective"
 	add_child(_perspective)
 	_perspective.setup(self, _world_art, _scenery, _camera, _player, _companion, data.get("view", {}), _style.entity("ambient_life"))
-	if PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside"):
+	if PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside") or (DevMode.on and DevMode.inside_view):
 		_perspective.set_on(true)
 
 
@@ -1287,6 +1298,7 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "return", "label": _return_item_label() })
 	if Net.is_active():
 		items.append({ "id": "friends", "label": "Friends" })
+		items.append({ "id": "devices", "label": "Devices" })
 		items.append({ "id": "journal", "label": "Journal" })
 		items.append({ "id": "bag", "label": "Bag" })
 		items.append({ "id": "wardrobe", "label": "Wardrobe" })
@@ -1297,6 +1309,7 @@ func _gather_gear_items() -> Array:
 	if _perspective != null:
 		items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
 	items.append({ "id": "dbg", "label": "Debug readout" })
+	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
 
 
@@ -1399,13 +1412,21 @@ func _on_gear_item(id: String) -> void:
 		"return": _on_return_pressed()
 		"wardrobe": _open_wardrobe()
 		"friends": _social_dir.open_friends()
+		"devices": _social_dir.open_devices(_companion.is_met())
 		"journal": _social_dir.open_journal()
 		"bag": open_sheet(BagPanel.new())
 		"welcome": _open_cards([], false)
 		"sound": open_sheet(SoundPanel.new())
 		"leave": _on_leave_pressed()
 		"dbg": _debug.toggle()
-		"perspective": _perspective.set_on(not _perspective.is_on())
+		"perspective": _toggle_inside_view()
+		"dev_mode": DevMode.toggle()
+
+
+## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
+func _toggle_inside_view() -> void:
+	_perspective.set_on(not _perspective.is_on())
+	DevMode.remember_inside_view(_perspective.is_on())
 
 
 # ============================================================================================
@@ -1429,14 +1450,18 @@ func _on_gear_item(id: String) -> void:
 ## is let go (see _open_customizer).
 func _open_creation() -> void:
 	_encounter_dir.held = true
-	_open_cards(["welcome"], true, func() -> void: _open_customizer("create"))
+	_open_cards(["welcome"], true, func() -> void: _open_customizer("create"), true)
 
 
 ## Show some of the newcomer's cards (data/welcome.json "cards"), then call `then`. An onboarding
 ## card is modal: it's read through to its button, never waved away by a stray tap. An empty `ids`
 ## is the gear menu's reread: every card in order, closeable any time.
-func _open_cards(ids: Array, onboarding: bool, then := Callable()) -> void:
+## `offer_link` shows the welcome card's small "Already have a companion? Enter a code" (issue 175), for a
+## newcomer who already plays on another device: it opens the enter-a-code card over the welcome.
+func _open_cards(ids: Array, onboarding: bool, then := Callable(), offer_link := false) -> void:
 	var panel := WelcomePanel.new()
+	panel.offer_link = offer_link
+	panel.link_pressed.connect(func() -> void: open_sheet(LinkJoinPanel.new()))
 	if ids.is_empty():
 		var data := WelcomePanel.load_data()
 		panel.card_ids = data.get("reread_order", ["welcome", "find", "explore"])
@@ -1646,7 +1671,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_F:
 			_fishing_dir.use_item()
 		elif event.physical_keycode == KEY_P and _perspective != null:
-			_perspective.set_on(not _perspective.is_on())
+			_toggle_inside_view()
 		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
 			_fishing_dir.select_slot(int(event.physical_keycode - KEY_1))
 
@@ -2347,9 +2372,13 @@ func _enter_world_when_ready(world_id: String) -> void:
 ## Show the loading moment while AssetPacks fetches `world_id`'s packs; go in regardless of how it ends
 ## (a failed fetch just means the plainer fallback look).
 func _gather_art(world_id: String) -> void:
-	var c := _fade.color
-	c.a = 1.0
-	_fade.color = c  # cover the empty, not-yet-built scene (and the connect gate, if it's still up)
+	# Cover the empty, not-yet-built scene, but never the connect gate: the Fade is above it, so on a
+	# cold boot (the gate still up, as in _show_loading) blacking it out would hide the gate's words and
+	# its Retry if the connection then fails. The loading moment has its own backdrop when it appears.
+	if WorldRouter.pending_transition or Net.is_active():
+		var c := _fade.color
+		c.a = 1.0
+		_fade.color = c
 	var loading := PackLoading.new()
 	$Fade.add_child(loading)
 	loading.begin("")
@@ -2384,6 +2413,18 @@ func _show_loading() -> void:
 	_fade.color = c
 	_hint.text = "Entering the world…"
 	_hint.modulate.a = 1.0
+
+
+## The connection failed or dropped, so the gate (Lobby) is about to offer Retry. The Fade layer sits
+## above the gate; if it is black just then (waiting for a world's art or spec, or halfway through a
+## portal) the player would be left on a blank screen with nothing to tap. Clear it.
+func _uncover_gate() -> void:
+	if not is_inside_tree():
+		return
+	var c := _fade.color
+	c.a = 0.0
+	_fade.color = c
+	_hint.modulate.a = 0.0
 
 
 ## The server shipped a world's spec (it differed from the known_etag we sent, or we had none). Three

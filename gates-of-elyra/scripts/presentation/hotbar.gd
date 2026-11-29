@@ -1,7 +1,7 @@
 class_name Hotbar
 extends Control
 ## The ITEM BAR at the bottom centre: the hotbar's 5 slots (usable items, U-9 in
-## docs/usable-items-design.md) and, at its end, the BAG. One slot is SELECTED (a gold frame, its item's
+## docs/usable-items-design.md) and, at its end, the BAG. One slot is SELECTED (a sea-glass frame, its item's
 ## name in a little pill above the bar) and the use button in the bottom-right corner uses whatever is in
 ## it; tap another slot to switch, or press 1-5 (the numbers show on a desktop). Empty slots are quiet
 ## dashed outlines, so they don't read as buttons. They show from the start, empty, so a newcomer sees
@@ -135,8 +135,8 @@ func _draw_bar() -> void:
 		var filled: bool = s is Dictionary and not (s as Dictionary).is_empty()
 		if filled or sel:
 			var box := StyleBoxFlat.new()
-			box.bg_color = Color("ffe7be") if sel else UiStyle.PILL_BG
-			box.border_color = UiStyle.GOLD if sel else UiStyle.PILL_BORDER
+			box.bg_color = UiStyle.SELECTED_BG if sel else UiStyle.PILL_BG
+			box.border_color = UiStyle.ACCENT if sel else UiStyle.PILL_BORDER
 			box.set_border_width_all(2 if not sel else 3)
 			box.set_corner_radius_all(8)
 			box.anti_aliasing = true
@@ -153,10 +153,10 @@ func _draw_bar() -> void:
 	if _slots_shown() > 0:
 		var dx := _bag_rect().position.x - SEP * 0.5 + GAP * 0.5 - 2.0
 		_bar.draw_line(Vector2(dx, tray.position.y + 10.0), Vector2(dx, tray.end.y - 12.0), UiStyle.DIVIDER, 2.0)
-	# The bag: an ink tile with a cream backpack.
+	# The bag: a lighter blue tile with a foam backpack.
 	var bag := _bag_rect()
 	var bb := StyleBoxFlat.new()
-	bb.bg_color = UiStyle.INK
+	bb.bg_color = UiStyle.PILL_BORDER
 	bb.set_corner_radius_all(8)
 	bb.anti_aliasing = true
 	_bar.draw_style_box(bb, bag)

@@ -19,7 +19,7 @@ func _build() -> void:
 	width = 320.0
 	eyebrow("The fishmonger")
 	heading("\"Let's see what you've got.\"")
-	_coins = note("", null, UiStyle.LABEL_BROWN)
+	_coins = note("", null, UiStyle.LABEL)
 	_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, minf(220.0, get_viewport_rect().size.y - 170.0))

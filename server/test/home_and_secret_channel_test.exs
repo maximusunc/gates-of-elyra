@@ -72,6 +72,21 @@ defmodule Server.HomeAndSecretChannelTest do
     assert_push "secret_found", %{id: "hedge_seed", new: false}
   end
 
+  test "the Gateway's directory marks the worlds whose secret we've found" do
+    t = "sec-dir-#{System.unique_integer([:positive])}"
+    uid = user_id(t)
+    found = seed_secret_world()
+    other = seed_secret_world()
+    {:ok, :new} = Discoveries.record(uid, "hedge_seed", found)
+    {:ok, _, socket} = subscribe_and_join(connect_as(t), "world:home:" <> uid, %{})
+
+    push(socket, "list_worlds", %{"q" => "", "req" => 3, "limit" => 100})
+    assert_push "world_list", %{req: 3, worlds: worlds}
+    by_id = Map.new(worlds, &{&1.world_id, &1.found})
+    assert by_id[found] == true
+    assert by_id[other] == false
+  end
+
   test "a claim from across the world is refused" do
     t = "sec-far-#{System.unique_integer([:positive])}"
     uid = user_id(t)

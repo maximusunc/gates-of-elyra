@@ -2,9 +2,10 @@ class_name WorldPicker
 extends Control
 ## The Gateway's world picker: a cozy, searchable list of every world you can travel to from the hub.
 ## Opened when you walk into the Vale's Gateway. A search box at the top; below it the worlds as cards
-## (accent dot · name · one-line blurb · a live "N here"), shelved Featured / All worlds while browsing
-## and as one list of matches while searching; tap a card to go. A second tab, Homes, holds your own
-## home world (and, later, friends' homes), apart from the catalog.
+## (accent dot · name, tagged "Secret found" once you've found its secret · one-line blurb · a live
+## "N here"), shelved Featured / All worlds while browsing and as one list of matches while searching;
+## tap a card to go. A second tab, Homes, holds your own home world (and, later, friends' homes), apart
+## from the catalog.
 ##
 ## A thin PRESENTATION surface over WorldDirectory (the search state: request numbering, pages,
 ## shelving). It never talks to the network: it emits `fetch_requested` and the world controller relays
@@ -115,7 +116,7 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 
-	var eyebrow := UiStyle.pixel_label("THE GREAT GATE", 7, UiStyle.ACCENT_RUST, 1)
+	var eyebrow := UiStyle.pixel_label("THE GREAT GATE", 7, UiStyle.EYEBROW, 1)
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(eyebrow)
 	var title := UiStyle.label("Where to?", 13, UiStyle.INK_STRONG, 700)
@@ -143,7 +144,7 @@ func _build_ui() -> void:
 	UiStyle.set_font(_search, 500, 10)
 	_search.add_theme_color_override("font_color", UiStyle.INK_STRONG)
 	_search.add_theme_color_override("font_placeholder_color", UiStyle.MUTED_2)
-	_search.add_theme_color_override("caret_color", UiStyle.INK)
+	_search.add_theme_color_override("caret_color", UiStyle.TEXT)
 	var field := StyleBoxFlat.new()
 	field.bg_color = UiStyle.PILL_BG
 	field.set_border_width_all(2)
@@ -155,7 +156,7 @@ func _build_ui() -> void:
 	field.content_margin_bottom = 4
 	_search.add_theme_stylebox_override("normal", field)
 	var focused := field.duplicate() as StyleBoxFlat
-	focused.border_color = UiStyle.GOLD
+	focused.border_color = UiStyle.ACCENT
 	_search.add_theme_stylebox_override("focus", focused)
 	_search.text_changed.connect(_on_search_changed)
 	box.add_child(_search)
@@ -211,7 +212,7 @@ func _render() -> void:
 		_status.text = status
 		_list.add_child(_status)
 	for section in _dir.sections():
-		var heading := UiStyle.pixel_label(String(section["title"]).to_upper(), 6, UiStyle.LABEL_BROWN, 1)
+		var heading := UiStyle.pixel_label(String(section["title"]).to_upper(), 6, UiStyle.LABEL, 1)
 		_list.add_child(heading)
 		for w in section["worlds"]:
 			_list.add_child(_card(w))
@@ -244,9 +245,9 @@ func _card(w: Dictionary) -> Button:
 	var pressed := sb.duplicate() as StyleBoxFlat
 	pressed.bg_color = UiStyle.PILL_BG.darkened(0.06)
 	var hover := sb.duplicate() as StyleBoxFlat
-	hover.border_color = UiStyle.GOLD
+	hover.border_color = UiStyle.ACCENT
 	UiStyle.set_button_boxes(card, sb, pressed)
-	# The gold hover border is a mouse nicety. On a touch screen the "mouse" is your finger, so it would
+	# The sea-glass hover border is a mouse nicety. On a touch screen the "mouse" is your finger, so it would
 	# light up every card the finger slides over while scrolling; there, hover looks like rest.
 	if not DisplayServer.is_touchscreen_available():
 		card.add_theme_stylebox_override("hover", hover)
@@ -284,9 +285,16 @@ func _card(w: Dictionary) -> Button:
 	words.add_theme_constant_override("separation", 0)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(name_row)
 	var name_label := UiStyle.label(String(w["name"]), 10, UiStyle.INK_STRONG, 700)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_child(name_label)
+	name_row.add_child(name_label)
+	# A world whose secret you've already found carries a small gold tag, so you can see where you've been.
+	if bool(w.get("found", false)):
+		name_row.add_child(_found_tag())
 	if String(w.get("blurb", "")) != "":
 		var blurb := UiStyle.label(String(w["blurb"]), 8, UiStyle.MUTED, 500)
 		blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -299,7 +307,7 @@ func _card(w: Dictionary) -> Button:
 	if not w.has("players"):
 		return card
 	var players := int(w["players"])
-	var here := UiStyle.label(WorldDirectory.presence_text(players), 8, UiStyle.INK if players > 0 else UiStyle.MUTED_2, 700)
+	var here := UiStyle.label(WorldDirectory.presence_text(players), 8, UiStyle.ACCENT if players > 0 else UiStyle.MUTED_2, 700)
 	here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	here.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if players > 0:
@@ -313,6 +321,22 @@ func _card(w: Dictionary) -> Button:
 		here.add_theme_stylebox_override("normal", pill)
 	row.add_child(here)
 	return card
+
+
+## The "Secret found" tag beside a world's name: a small gold pill, quiet enough not to shout.
+static func _found_tag() -> Label:
+	var tag := UiStyle.label("Secret found", 7, UiStyle.INK, 700)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiStyle.GEM_GOLD
+	sb.set_corner_radius_all(999)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	tag.add_theme_stylebox_override("normal", sb)
+	return tag
 
 
 # --- tap vs scroll -------------------------------------------------------------------------

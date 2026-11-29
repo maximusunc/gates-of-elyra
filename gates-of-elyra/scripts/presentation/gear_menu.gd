@@ -1,11 +1,11 @@
 class_name GearMenu
 extends Control
 ## The top-left corner and the MENU SHEET. The corner holds a round Menu button and, beside it, a little
-## chip naming where you are ("The Vale · 2 here"). The Menu button slides a cream sheet in from the right
+## chip naming where you are ("The Vale · 2 here"). The Menu button slides a deep-blue sheet in from the right
 ## edge with everything that isn't about the pet or the world: your name and friend code up top; the
-## everyday things as big tiles (Bag, Wardrobe, Journal), then Friends, Sound and the Guide; Return to
-## the Vale where a world offers it; and at the foot Leave, set apart in rust, beside a folded-away
-## Developer row (New Companion, the inside view, the debug readout).
+## everyday things as big tiles (Bag, Wardrobe, Journal), then Friends, Devices, Sound and the Guide; Return to
+## the Vale where a world offers it; and at the foot Leave, set apart in coral, beside a folded-away
+## Developer row (the Developer mode switch, New Companion, the inside view, the debug readout).
 ##
 ## (The class keeps its old name, GearMenu, from when this was a cog in the top-right corner.)
 ##
@@ -22,12 +22,12 @@ const PAD := 12.0
 const TILE_H := 58.0
 const ROW_H := 34.0
 
-## The six tiles, in order; the first three are the everyday ones and stand out.
-const GRID_ORDER := ["bag", "wardrobe", "journal", "friends", "sound", "welcome"]
+## The tiles, in order; the first three are the everyday ones and stand out.
+const GRID_ORDER := ["bag", "wardrobe", "journal", "friends", "devices", "sound", "welcome"]
 const PRIMARY := ["bag", "wardrobe", "journal"]
-const DEV := ["new_companion", "perspective", "dbg"]
+const DEV := ["dev_mode", "new_companion", "perspective", "dbg"]
 const ICONS := {
-	"bag": "bag", "wardrobe": "wardrobe", "journal": "journal", "friends": "friends", "sound": "sound",
+	"bag": "bag", "wardrobe": "wardrobe", "journal": "journal", "friends": "friends", "devices": "devices", "sound": "sound",
 	"welcome": "guide", "leave": "leave", "return": "return",
 }
 const NAMES := { "welcome": "Guide", "leave": "Leave" }
@@ -58,7 +58,7 @@ func _ready() -> void:
 	_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
 	_catcher.visible = false
 	_catcher.gui_input.connect(_on_catcher_input)
-	_catcher.draw.connect(func() -> void: _catcher.draw_rect(Rect2(Vector2.ZERO, _catcher.size), Color(0.09, 0.11, 0.07, 0.42)))
+	_catcher.draw.connect(func() -> void: _catcher.draw_rect(Rect2(Vector2.ZERO, _catcher.size), Color(0.03, 0.07, 0.11, 0.42)))
 	add_child(_catcher)
 
 	_menu_btn = HudTile.new()
@@ -232,7 +232,7 @@ func _draw_chip() -> void:
 	_chip.draw_string(bold, Vector2(28, base), _place_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiStyle.INK_SOFT)
 	if _place_count > 1:
 		var x := 28.0 + bold.get_string_size(_place_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4.0
-		_chip.draw_string(UiFonts.grotesk(500), Vector2(x, base), _here_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.LABEL_BROWN)
+		_chip.draw_string(UiFonts.grotesk(500), Vector2(x, base), _here_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.LABEL)
 
 
 # ── the sheet ──
@@ -281,7 +281,7 @@ func _build_sheet() -> void:
 	who.size = Vector2(inner - 42 - 40, 18)
 	_sheet.add_child(who)
 	if _profile_code != "":
-		var code := UiStyle.label("Friend code %s" % _profile_code, 10, UiStyle.LABEL_BROWN, 500)
+		var code := UiStyle.label("Friend code %s" % _profile_code, 10, UiStyle.LABEL, 500)
 		code.position = Vector2(PAD + 42, y + 17)
 		_sheet.add_child(code)
 	var close_btn := _tile("ghost", "close", "", Vector2(PAD + inner - 34, y), Vector2(34, 34))

@@ -96,7 +96,8 @@ defmodule Server.HarvestChannelTest do
   end
 
   test "a timed chop needs its start first" do
-    Application.put_env(:server, Harvest, chop_ms: 1)
+    previous = Application.get_env(:server, Harvest, [])
+    Application.put_env(:server, Harvest, Keyword.put(previous, :chop_ms, 1))
 
     try do
       w = seed_world(@core)
@@ -109,7 +110,7 @@ defmodule Server.HarvestChannelTest do
       push(socket, "chop", %{"tree" => 0})
       assert_push("harvest_got", %{id: "t0", count: 2})
     after
-      Application.delete_env(:server, Harvest)
+      Application.put_env(:server, Harvest, previous)
     end
   end
 

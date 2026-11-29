@@ -1,7 +1,7 @@
 class_name CozySheet
 extends Control
 ## The shared shape of the small social windows (friends, the journal, a player's card, an invite):
-## a dusky backdrop over the world and one cream card in the middle, in the same voice as the Gateway
+## a dusky backdrop over the world and one deep-blue card in the middle, in the same voice as the Gateway
 ## picker. Subclasses fill `body` in `_build()`. Tapping the backdrop or pressing Esc closes it, unless
 ## `modal` is set (an invite waiting for an answer).
 ##
@@ -28,7 +28,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.08, 0.06, 0.1, 0.55)
+	backdrop.color = Color(0.03, 0.07, 0.11, 0.55)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.gui_input.connect(_on_backdrop_input)
 	add_child(backdrop)
@@ -86,7 +86,7 @@ func _on_backdrop_input(event: InputEvent) -> void:
 # --- small builders the sheets share ---------------------------------------------------------
 
 func eyebrow(text: String) -> void:
-	var l := UiStyle.pixel_label(text.to_upper(), 7, UiStyle.ACCENT_RUST, 1)
+	var l := UiStyle.pixel_label(text.to_upper(), 7, UiStyle.EYEBROW, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(l)
 
@@ -107,7 +107,7 @@ func note(text: String, parent: Control = null, color := UiStyle.MUTED) -> Label
 
 
 func section(text: String, parent: Control = null) -> void:
-	var l := UiStyle.pixel_label(text.to_upper(), 6, UiStyle.LABEL_BROWN, 1)
+	var l := UiStyle.pixel_label(text.to_upper(), 6, UiStyle.LABEL, 1)
 	(parent if parent != null else body).add_child(l)
 
 
@@ -123,14 +123,14 @@ static func pill(text: String, on_press: Callable, gold := false, size := 9) -> 
 	return b
 
 
-## A text field in the same cream pill style as the Gateway's search box.
+## A text field in the same pill style as the Gateway's search box.
 static func field(placeholder: String) -> LineEdit:
 	var f := LineEdit.new()
 	f.placeholder_text = placeholder
 	UiStyle.set_font(f, 500, 10)
 	f.add_theme_color_override("font_color", UiStyle.INK_STRONG)
 	f.add_theme_color_override("font_placeholder_color", UiStyle.MUTED_2)
-	f.add_theme_color_override("caret_color", UiStyle.INK)
+	f.add_theme_color_override("caret_color", UiStyle.TEXT)
 	var box := StyleBoxFlat.new()
 	box.bg_color = UiStyle.PILL_BG
 	box.set_border_width_all(2)
@@ -142,7 +142,7 @@ static func field(placeholder: String) -> LineEdit:
 	box.content_margin_bottom = 4
 	f.add_theme_stylebox_override("normal", box)
 	var focused := box.duplicate() as StyleBoxFlat
-	focused.border_color = UiStyle.GOLD
+	focused.border_color = UiStyle.ACCENT
 	f.add_theme_stylebox_override("focus", focused)
 	return f
 

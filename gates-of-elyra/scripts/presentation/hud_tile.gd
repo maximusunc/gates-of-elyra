@@ -1,6 +1,6 @@
 class_name HudTile
 extends Control
-## One tappable HUD piece: a cream tile, a round button or a quiet row, holding a line icon (HudIcons),
+## One tappable HUD piece: a deep-blue tile, a round button or a quiet row, holding a line icon (HudIcons),
 ## an animal sprite (a frame of a pal sheet), a label, or a mix. Every new HUD surface (the menu sheet,
 ## the companion column, the shapes row, the bag button) is built from these, so they all press, dim
 ## and highlight alike.
@@ -10,16 +10,16 @@ extends Control
 
 signal pressed
 
-## "tile": a cream tile with an ink rim. "primary": the same, warm gold-cream with a dark rim (the
-## everyday things). "round": a cream disc. "ghost": nothing behind it until pressed (a row inside a
-## panel). "dark": an ink tile with cream marks. "danger": a cream tile with a rust rim and rust marks.
+## "tile": a deep-blue tile with a dark rim. "primary": the same, a step lighter (the
+## everyday things). "round": a deep-blue disc. "ghost": nothing behind it until pressed (a row inside a
+## panel). "dark": a foam tile with deep-blue marks. "danger": a tile with a coral rim and coral marks.
 @export var look := "tile"
 @export var icon := ""
 @export var text := ""
 @export var font_size := 11
 @export var icon_size := 18.0
 @export var radius := 10.0
-## Highlighted (the current shape, an item's selected slot): a gold ring.
+## Highlighted (the current shape, an item's selected slot): a sea-glass ring.
 var selected := false:
 	set(value):
 		if value != selected:
@@ -81,36 +81,36 @@ func _draw() -> void:
 	var round := look == "round"
 	var rad := minf(size.x, size.y) * 0.5 if round else radius
 	if selected:
-		_box(r.grow(3.0), Color(UiStyle.GOLD, 0.35), Color(0, 0, 0, 0), 0, rad + 3.0)
+		_box(r.grow(3.0), Color(UiStyle.ACCENT, 0.35), Color(0, 0, 0, 0), 0, rad + 3.0)
 	elif glow:
-		_box(r.grow(3.0), Color(UiStyle.GEM_GOLD, 0.3), Color(0, 0, 0, 0), 0, rad + 3.0)
+		_box(r.grow(3.0), Color(UiStyle.EYEBROW, 0.3), Color(0, 0, 0, 0), 0, rad + 3.0)
 	match look:
 		"tile", "round":
-			var bg := Color("fff3dc") if selected else UiStyle.HUD_BG
+			var bg := UiStyle.SELECTED_BG if selected else UiStyle.HUD_BG
 			_fill = bg.darkened(0.08) if _down else bg
-			_box(r, _fill, UiStyle.GOLD if selected else UiStyle.HUD_BORDER, 2, rad, 4)
+			_box(r, _fill, UiStyle.ACCENT if selected else UiStyle.HUD_BORDER, 2, rad, 4)
 		"primary":
-			var bg := Color("ffe7be")
+			var bg := UiStyle.PRIMARY_BG
 			_fill = bg.darkened(0.08) if _down else bg
 			_box(r, _fill, UiStyle.INK, 2, rad, 4)
 		"quiet":
-			_fill = UiStyle.PILL_BG.darkened(0.06) if _down else UiStyle.PILL_BG
+			_fill = UiStyle.PILL_BG.lightened(0.06) if _down else UiStyle.PILL_BG
 			_box(r, _fill, UiStyle.PILL_BORDER, 2, rad)
 		"dark":
-			_box(r, UiStyle.INK.lightened(0.12) if _down else UiStyle.INK, Color(0, 0, 0, 0), 0, rad)
-			ink = UiStyle.PAPER
+			_box(r, UiStyle.TAB_ON_BG.darkened(0.1) if _down else UiStyle.TAB_ON_BG, Color(0, 0, 0, 0), 0, rad)
+			ink = UiStyle.TAB_ON_TEXT
 		"danger":
-			_box(r, UiStyle.PILL_BG.darkened(0.06) if _down else UiStyle.PILL_BG, UiStyle.ACCENT_RUST, 2, rad)
-			ink = UiStyle.ACCENT_RUST
+			_box(r, UiStyle.PILL_BG.lightened(0.06) if _down else UiStyle.PILL_BG, UiStyle.DANGER, 2, rad)
+			ink = UiStyle.DANGER
 		"gold":
-			_fill = UiStyle.GOLD.darkened(0.08) if _down else UiStyle.GOLD
+			_fill = UiStyle.ACCENT.darkened(0.08) if _down else UiStyle.ACCENT
 			_box(r, _fill, UiStyle.INK, 2, rad, 4)
 			ink = UiStyle.INK
 		"ghost":
 			if _down:
-				_box(r, Color(UiStyle.INK, 0.08), Color(0, 0, 0, 0), 0, rad)
+				_box(r, Color(UiStyle.TEXT, 0.08), Color(0, 0, 0, 0), 0, rad)
 	if selected and look != "dark":
-		ink = UiStyle.INK
+		ink = UiStyle.INK if look == "gold" else UiStyle.TEXT
 
 	var font := UiFonts.grotesk(700)
 	var has_text := text != "" and font != null
