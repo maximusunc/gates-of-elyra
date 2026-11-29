@@ -1,0 +1,198 @@
+class_name NightWatchView
+extends CanvasLayer
+## DOZEWOOD's NIGHT WATCH, drawn (Your Nook, "Nook cottages, as built"): lying in your cottage's hammock and watching
+## the night, the view goes first person, looking up. A layer over the world (under the HUD), only on your own screen:
+##   * the SKY: one shader quad (assets/dz_night_sky.gdshader): stars, a milky band, the moon, slow clouds;
+##   * the TREES leaning in round its edges as dark shapes, each trunk rising from the edge of the view to its crown,
+##     a faint moonlit rim on the crowns (NookWatch.silhouette, through the look-up camera); your own cottage's great
+##     crown looms over one side;
+##   * FIREFLIES drifting and blinking close over you;
+##   * on an odd night, what's out: the lantern-whale swimming over (a LanternWhaleView of its own, on the same clock),
+##     or the Sleepwalker's vast shape passing over the treetops, dark against the sky.
+## NookActivityDirector drives it (`show_view` each frame while the look is easing or the Sleepwalker is near). Cost:
+## the sky is one quad; the trees are redrawn only while the camera tilts (the first couple of seconds) and then sway
+## by a transform; the fireflies are a dozen small dots. While it fully covers the view, the world under it isn't drawn
+## (the director hides it).
+
+const FIREFLY := Color(0.88, 1.0, 0.62)
+
+var _root: Node2D
+var _sky: ColorRect
+var _mat: ShaderMaterial
+var _trees: Node2D
+var _flies: Node2D
+var _walker: Sprite2D
+var _whale: LanternWhaleView = null
+var _cfg: Dictionary = {}
+var _sil: Array = []           # the trees' silhouettes, on the screen, from the view's middle
+var _leaf := Color(0.03, 0.04, 0.08)
+var _rim := Color(0.22, 0.20, 0.38)
+var _moon_dir := Vector2(0.24, -0.22)
+var _n_flies := 14
+var _t := 0.0
+var _size := Vector2(640, 360)
+
+
+## Build it from the spec's `hangout.nooks.activities.watch.sky` (colours, the moon, how many fireflies).
+func setup(cfg: Dictionary) -> void:
+	_cfg = cfg
+	layer = 1
+	name = "NightWatch"
+	_leaf = _col("leaf", _leaf)
+	_rim = _col("rim", _rim)
+	var ma: Variant = cfg.get("moon_at", [0.24, -0.22])
+	_moon_dir = Vector2(float(ma[0]), float(ma[1])) if ma is Array and (ma as Array).size() >= 2 else _moon_dir
+	_n_flies = clampi(int(cfg.get("fireflies", 14)), 0, 40)
+	_root = Node2D.new()
+	_root.name = "Root"
+	add_child(_root)
+	_sky = ColorRect.new()
+	_sky.name = "Sky"
+	_sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://assets/dz_night_sky.gdshader")
+	for k in ["top", "edge", "band", "moon", "cloud"]:
+		if cfg.get(k) is Array:
+			_mat.set_shader_parameter(k, _col(k, Color.WHITE))
+	_mat.set_shader_parameter("moon_at", _moon_dir)
+	_sky.material = _mat
+	_root.add_child(_sky)
+	_walker = Sprite2D.new()
+	_walker.name = "Sleepwalker"
+	_walker.visible = false
+	_walker.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_root.add_child(_walker)
+	_trees = Node2D.new()
+	_trees.name = "Trees"
+	_trees.draw.connect(_draw_trees)
+	_root.add_child(_trees)
+	_flies = Node2D.new()
+	_flies.name = "Fireflies"
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_flies.material = add
+	_flies.draw.connect(_draw_flies)
+	_root.add_child(_flies)
+	visible = false
+
+
+func _col(key: String, fallback: Color) -> Color:
+	var v: Variant = _cfg.get(key)
+	return WorldData.to_color(v) if v is Array else fallback
+
+
+## The view now: through `proj` (the look-up camera), the sky at `alpha` over the world, the look `level` of the way up;
+## `trees` the nearby trees' silhouettes, worked out only when the camera has moved (`redraw`).
+func show_view(proj: ViewProjection, alpha: float, level: float, trees: Array, redraw: bool) -> void:
+	visible = alpha > 0.0
+	if not visible:
+		return
+	_size = get_viewport().get_visible_rect().size if is_inside_tree() else _size
+	_root.modulate.a = alpha
+	_sky.size = _size
+	_mat.set_shader_parameter("aspect", _size.x / maxf(1.0, _size.y))
+	_mat.set_shader_parameter("alpha", 1.0)
+	# the sky slides down into view as the look tilts up from the treetops
+	_mat.set_shader_parameter("look", Vector2(0.0, -0.55 * (1.0 - level)))
+	_trees.position = _size * 0.5
+	_flies.position = _size * 0.5
+	if redraw:
+		_sil = []
+		for t in trees:
+			var s := NookWatch.silhouette(proj, t)
+			if not s.is_empty():
+				_sil.append(s)
+		_trees.queue_redraw()
+
+
+## Every frame while it shows: the treetops sway a little, the fireflies drift and blink.
+func tick(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	_trees.rotation = sin(_t * 0.37) * 0.006
+	_trees.scale = Vector2.ONE * (1.0 + 0.004 * sin(_t * 0.23))
+	_flies.queue_redraw()
+
+
+## The Sleepwalker passing over the treetops (or not, `at` null): `proj` puts its head `up` units high over its feet at
+## `at`; it is drawn as a vast dark shape from its sheet (`tex`, `region`), leaning in over you like the trees.
+func show_walker(proj: ViewProjection, at: Variant, up: float, tex: Texture2D, region: Rect2) -> void:
+	if at == null or tex == null:
+		_walker.visible = false
+		return
+	var c := proj.project3(at as Vector2, up)
+	if c.z <= 0.0:
+		_walker.visible = false
+		return
+	var pos := _size * 0.5 + Vector2(c.x, c.y)
+	_walker.visible = true
+	_walker.texture = tex
+	_walker.region_enabled = true
+	_walker.region_rect = region
+	_walker.position = pos
+	var out := Vector2(c.x, c.y)
+	_walker.rotation = (out.angle() + PI * 0.5) if out.length() > 1.0 else 0.0
+	_walker.scale = Vector2.ONE * clampf(c.z * 1.4, 0.3, 3.0)
+	_walker.modulate = Color(_leaf.lerp(_rim, 0.5), 0.92)
+
+
+## The lantern-whale swims over (from `start_ms` to `until_ms` on the shared clock, crossing as the world's does), or
+## `until_ms` 0: not tonight.
+func show_whale(start_ms: int, until_ms: int, cross: float) -> void:
+	if until_ms <= 0:
+		if _whale != null:
+			_whale.stop()
+		return
+	if _whale == null:
+		_whale = LanternWhaleView.new()
+		_whale.name = "Whale"
+		_root.add_child(_whale)
+		_root.move_child(_whale, _trees.get_index())   # (high over the treetops: behind their crowns)
+		_whale.z_index = 0
+	_whale.cross = cross
+	_whale.swim(start_ms, until_ms)
+
+
+func whale() -> LanternWhaleView:
+	return _whale
+
+
+func _draw_trees() -> void:
+	for s in _sil:
+		var a: Vector2 = s["from"]
+		var b: Vector2 = s["to"]
+		var side := (b - a).orthogonal().normalized() if a.distance_to(b) > 0.5 else Vector2.RIGHT
+		var w0 := float(s["w_from"]) * 0.5
+		var w1 := float(s["w_to"]) * 0.5
+		if a.distance_to(b) > 0.5:
+			_trees.draw_colored_polygon(PackedVector2Array([a + side * w0, b + side * w1, b - side * w1, a - side * w0]), _leaf.lerp(_rim, 0.18))
+	# the crowns: leafy clumps, each with a faint rim lit from the moon's side, then the dark leaves over it
+	var to_moon := _moon_dir.normalized()
+	for pass_ in 2:
+		for s in _sil:
+			var c: Vector2 = s["crown"]
+			var r := float(s["r"])
+			var col := _rim if pass_ == 0 else _leaf
+			var off := to_moon * maxf(1.0, r * 0.05) if pass_ == 0 else Vector2.ZERO
+			var seed := int(absf(c.x) * 7.0 + absf(c.y) * 13.0)
+			_trees.draw_circle(c + off, r * 0.5, col)
+			for k in 11:
+				var h := float((seed + k * 37) % 101) / 101.0
+				var ang := float(k) / 11.0 * TAU + h * 0.6
+				var dist := r * (0.45 + 0.25 * h)
+				_trees.draw_circle(c + off + Vector2.from_angle(ang) * dist, r * (0.24 + 0.14 * float((seed + k * 53) % 7) / 7.0), col)
+
+
+func _draw_flies() -> void:
+	var half := _size * 0.5
+	for i in _n_flies:
+		var fi := float(i)
+		var p := Vector2(sin(_t * (0.11 + 0.013 * fi) + fi * 1.7) * half.x * 0.85, cos(_t * (0.09 + 0.011 * fi) + fi * 2.3) * half.y * 0.8)
+		var blink := pow(maxf(0.0, sin(_t * (0.7 + 0.05 * fi) + fi * 1.3)), 3.0)
+		if blink < 0.02:
+			continue
+		var r := 1.6 + 0.6 * float(i % 3)
+		_flies.draw_circle(p, r * 3.2, Color(FIREFLY, 0.10 * blink))
+		_flies.draw_circle(p, r * 1.8, Color(FIREFLY, 0.18 * blink))
+		_flies.draw_circle(p, r, Color(FIREFLY, 0.9 * blink))

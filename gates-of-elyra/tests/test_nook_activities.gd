@@ -160,25 +160,39 @@ static func _test_whittle() -> int:
 
 static func _test_watch() -> int:
 	var f := 0
-	var w := NookWatch.from_spec({ "ease_in": 4.0, "ease_out": 2.0, "zoom": 0.7, "lift": 50, "deep": 0.4 })
-	f += _ok(not w.active() and w.level() == 0.0 and w.view(Vector2(10, 20)) == { "center": Vector2(10, 20), "zoom": 1.0 }, "at home: the ordinary view")
-	w.step(true, 2.0)
-	f += _ok(w.active() and is_equal_approx(w.level(), 0.5), "halfway up after half the ease (eased: %s)" % w.level())
+	var w := NookWatch.from_spec({ "ease_in": 2.0, "ease_out": 1.0, "eye": 10, "pitch_from": -20, "pitch_to": -80, "lens": 150, "sky_from": 0.5 })
+	f += _ok(not w.active() and w.level() == 0.0 and w.sky_alpha() == 0.0, "not watching: the ordinary view")
 	w.step(true, 1.0)
-	f += _ok(w.level() > 0.5 and w.level() < 1.0, "easing on up")
+	f += _ok(w.active() and is_equal_approx(w.level(), 0.5) and is_equal_approx(w.pitch_deg(), -50.0), "halfway: half tilted up (%.1f deg)" % w.pitch_deg())
+	f += _ok(w.full() and is_equal_approx(w.sky_alpha(), 1.0), "the sky has covered the ordinary view by then")
 	w.step(true, 10.0)
-	var v := w.view(Vector2(10, 20))
-	f += _ok(w.level() == 1.0 and v["center"] == Vector2(10, -30) and is_equal_approx(float(v["zoom"]), 0.7), "fully up: lifted and widened")
-	f += _ok(is_equal_approx(w.sky(), 0.4), "the dusk deepened its share of the way")
-	w.step(false, 1.0)
-	f += _ok(w.level() < 1.0 and w.active(), "stopping: on its way home")
+	var cam := w.camera(Vector2(100, 200), 0.3)
+	f += _ok(w.level() == 1.0 and is_equal_approx(rad_to_deg(cam.pitch), -80.0) and cam.height == 10.0 and cam.focal() == 150.0, "all the way: from your eyes, nearly straight up")
+	f += _ok(cam.center == Vector2(100, 200) and cam.back == 0.0 and cam.yaw == 0.3, "from where you lie")
+	# trees round you: picked nearest first, and drawn leaning in over you
+	var trees := [{ "at": Vector2(160, 200), "h": 70.0, "r": 26.0, "w": 9.0 }, { "at": Vector2(900, 900) },
+		{ "at": Vector2(100, 120), "h": 110.0, "r": 60.0, "w": 30.0 }, "junk"]
+	var picked := w.pick_trees(Vector2(100, 200), trees)
+	f += _ok(picked.size() == 2 and picked[0]["at"] == Vector2(160, 200), "the near trees, nearest first (%d)" % picked.size())
+	var sil := NookWatch.silhouette(cam, picked[0])
+	var to: Vector2 = sil["to"]
+	var from: Vector2 = sil["from"]
+	f += _ok(not sil.is_empty() and from.length() > to.length() and (sil["crown"] as Vector2).length() < from.length(), "a trunk comes in from the edge and leans in to its crown")
+	f += _ok(float(sil["w_from"]) > float(sil["w_to"]) and float(sil["r"]) > 0.0, "nearer is wider")
+	var big := NookWatch.silhouette(cam, picked[1])
+	f += _ok(float(big["r"]) > float(sil["r"]), "a great crown looms larger")
+	var behind := w.camera(Vector2(100, 200), 0.0)
+	behind.pitch = deg_to_rad(-10.0)
+	f += _ok(NookWatch.silhouette(behind, { "at": Vector2(100, 400), "h": 20.0, "r": 5.0 }).is_empty(), "a tree behind the eye isn't drawn")
+	w.step(false, 0.5)
+	f += _ok(w.level() < 1.0 and w.active(), "stopping: on its way back")
 	w.step(false, 5.0)
-	f += _ok(not w.active() and w.level() == 0.0 and w.sky() == 0.0, "home again")
+	f += _ok(not w.active() and w.level() == 0.0 and w.sky_alpha() == 0.0, "back again")
 	w.step(true, 1.0)
 	w.reset()
-	f += _ok(not w.active(), "reset: straight home")
-	var d := NookWatch.from_spec({ "zoom": 0.1, "deep": 3.0, "ease_in": -1 })
-	f += _ok(d.zoom == 0.4 and d.deep == 1.0 and d.ease_in > 0.0, "silly numbers are kept sensible")
+	f += _ok(not w.active(), "reset: straight back")
+	var d := NookWatch.from_spec({ "pitch_to": 30.0, "lens": -2.0, "ease_in": -1, "max_trees": 1000 })
+	f += _ok(d.pitch_to == 0.0 and d.lens >= 10.0 and d.ease_in > 0.0 and d.max_trees == 64, "silly numbers are kept sensible")
 	return f
 
 
@@ -233,6 +247,7 @@ static func _test_real_data() -> int:
 		animals = animals and not a.companion_subject(sp).is_empty()
 	f += _ok(animals and a.companion_subject("owl").is_empty(), "every animal the companion wears can be carved")
 	var watch_kinds: Array = a.offered("hammock").map(func(x: Dictionary) -> String: return x["key"])
-	f += _ok(a.has("watch") and watch_kinds.has("watch") and a.line("watch") != "", "watching the night, in the hammock too")
-	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).zoom < 1.0, "it widens the view")
+	var chair_kinds: Array = a.offered("cushion").map(func(x: Dictionary) -> String: return x["key"])
+	f += _ok(a.has("watch") and watch_kinds.has("watch") and not chair_kinds.has("watch") and a.line("watch") != "", "watching the night, from the hammock only")
+	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).pitch_to < -60.0, "it looks up")
 	return f

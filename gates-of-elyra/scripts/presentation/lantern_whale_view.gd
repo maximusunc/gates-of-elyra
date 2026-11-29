@@ -48,6 +48,11 @@ func stop() -> void:
 	set_process(false)
 
 
+## When it set off and when it's gone ([start_ms, until_ms], the server's wall clock).
+func span() -> Array:
+	return [_start, _until]
+
+
 func is_swimming() -> bool:
 	return is_processing() and visible
 

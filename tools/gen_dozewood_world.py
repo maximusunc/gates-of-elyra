@@ -639,9 +639,15 @@ NOOK_ACTIVITIES = {
         {"key": "watch", "name": "Watch the night", "blurb": "Lie back in the hammock and look up at the sky for a while.",
          "seats": ["hammock"]},
     ],
-    # WATCHING THE NIGHT: your view (only yours) lifts `lift` px and widens to `zoom` over `ease_in` s, and the dusk
-    # deepens `deep` of the way to Deep Night; it comes home over `ease_out` s when you stop or get up.
-    "watch": {"ease_in": 6.0, "ease_out": 2.5, "zoom": 0.72, "lift": 56, "deep": 0.4, "glance_every": 6.0},
+    # WATCHING THE NIGHT (from the hammock): your view (only yours) goes first person over `ease_in` s, the eye `eye`
+    # units over the hammock, tilting up from `pitch_from` to `pitch_to` degrees through a `lens` (NookWatch): a starry
+    # sky, the trees within `reach` (at most `max_trees`) leaning in round its edges. Back over `ease_out` s when you stop
+    # or get up. `sky`: the night's colours and what's in it (NightWatchView, assets/dz_night_sky.gdshader).
+    "watch": {"ease_in": 2.2, "ease_out": 1.6, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320,
+              "max_trees": 28, "sky_from": 0.55, "glance_every": 6.0,
+              "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
+                      "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],
+                      "leaf": [0.03, 0.04, 0.08], "rim": [0.22, 0.20, 0.38], "fireflies": 14}},
     # KNITTING: a piece takes `seconds` of sitting at it (kept if you stop; Server.NookActivities). The yarn's colours
     # are the wardrobe's own dye names and swatches (data/cosmetics.json, top_color).
     "knit": {
@@ -699,8 +705,8 @@ NOOK_ACTIVITIES = {
         "whittle_again": "You pick up %s again and find where the knife left off.",
         "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
         "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
-        "watch": "You lean back and look up through the treetops. Your companion settles beside you and looks up too.",
-        "watch_stop": "You bring your eyes back down to the moss.",
+        "watch": "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under the hammock.",
+        "watch_stop": "You bring your eyes back down from the stars.",
         "watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
         "watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
         "watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",

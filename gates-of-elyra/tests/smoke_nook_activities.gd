@@ -18,9 +18,10 @@ extends SceneTree
 ##     drawn with needles in their yarn;
 ##   * WHITTLING: "Whittle" offers our companion's animal as it is right now and the other subjects; carving one is like
 ##     knitting (a knife in our lap, Stop on Use, the server's finish); the carving can go on show beside the scarf;
-##   * WATCHING THE NIGHT (in the hammock): the view lifts and widens (the camera held), the dusk deepens a little, on a
-##     Sleepwalker night a word says so; Use says Stop and the view comes home, the camera the player's again; standing
-##     up does the same; a friend watching has their companion lie down and nothing in their hands.
+##   * WATCHING THE NIGHT (in the hammock only): the view goes first person, easing up into a night sky with the trees
+##     leaning in round it, the world under it not drawn; the lantern-whale and a near Sleepwalker show in it; on a
+##     Sleepwalker night a word says so; Use says Stop and it eases back, the world drawn again; standing up does the
+##     same; a friend watching has their companion lie down and nothing in their hands.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_nook_activities.gd
 
@@ -132,6 +133,7 @@ func _setup() -> void:
 			"arrangement": { "cushion": "lilac", "lamp": "none", "rest": "none", "shelf": "none", "pot": "none" }, "shelf": null },
 	], "freed": [] })
 	_world._player.position = _nd().rules().position_of(NOOK)
+	_nd()._last_home = INF   # (our companion's "home again" isn't what this tests)
 
 
 func _not_settled_checks() -> void:
@@ -450,38 +452,57 @@ func _watch_checks() -> void:
 	_check(ad.settled() == "hammock", "lying in our own hammock")
 	var offered: Array = ad.activities().offered("hammock").map(func(k: Dictionary) -> String: return k["key"])
 	_check(offered.has("watch") and offered.has("read") and not offered.has("knit"), "in the hammock: watch or read (%s)" % [offered])
+	var chair: Array = ad.activities().offered("cushion").map(func(k: Dictionary) -> String: return k["key"])
+	_check(not chair.has("watch"), "(in the armchair, under the roof, there's no watching the night)")
 	ad.odd_kind = func() -> String: return "sleepwalker"
+	# a lantern-whale swimming over the wood, and the Sleepwalker near
+	var whale = load("res://scripts/presentation/lantern_whale_view.gd").new()
+	_world.add_child(whale)
+	var now: int = _net.server_unix_ms()
+	whale.swim(now - 20000, now + 500000)
+	ad.whale_view = func() -> Node: return whale
+	var sv = load("res://scripts/presentation/sleepwalker_view.gd").new()
+	sv.setup(((_world._world_data["hangout"] as Dictionary)["odd_nights"] as Dictionary).get("sleepwalker", {}))
+	var walker_at: Vector2 = _world._player.position + Vector2(90, -60)
+	ad.walker_state = func() -> Dictionary: return { "pos": walker_at }
+	ad.walker_view = func() -> Node: return sv
 	ad.start("watch")
 	_check(ad.activity() == "watch" and _world._presence_dir.local_activity() == "watch", "watching the night, and friends are told")
 	_check(_world._player.get_node_or_null("NookActivity") == null, "nothing in our hands")
-	_check(_world._hint.text.contains("look up through the treetops") and _world._hint.text.contains("walking in its sleep"), "a word, and the Sleepwalker's out: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("Lie back") and _world._hint.text.contains("walking in its sleep"), "a word, and the Sleepwalker's out: %s" % _world._hint.text)
+	ad.update(1.0)
+	var nv = ad.night_view()
+	_check(nv != null and nv.visible and ad.watch_level() > 0.0 and ad.watch_level() < 1.0, "it eases in (%.2f)" % ad.watch_level())
 	ad.update(30.0)
-	var cam: CameraRig = _world._camera
-	_check(is_equal_approx(ad.watch_level(), 1.0) and cam.zoom.x < 0.8 and cam._cinematic, "the view lifts and widens (zoom %.2f)" % cam.zoom.x)
-	var want: Vector2 = cam._clamp_to_limits(_world._player.position + Vector2(0, -ad._watch.lift))
-	_check(cam.global_position.is_equal_approx(want), "looking up over us (as far as the wood's edge allows: %s)" % [cam.global_position])
-	_check(_world.deep_night_level() > 0.3 and _world.deep_night_level() < 0.6, "the dusk a little deeper (%.2f)" % _world.deep_night_level())
+	_check(is_equal_approx(ad.watch_level(), 1.0) and nv.visible and is_equal_approx(nv._root.modulate.a, 1.0), "all the way: the night sky, first person")
+	_check(not _world._world_art.visible and not _world._scenery.visible, "the world under it isn't drawn")
+	_check(nv._sil.size() >= 4, "trees lean in round its edges (%d)" % nv._sil.size())
+	_check(nv.whale() != null and nv.whale().is_swimming(), "the lantern-whale swims over")
+	_check(nv._walker.visible, "the Sleepwalker passes over the treetops")
+	_check(not _world._camera._cinematic, "the world's camera is left alone")
 	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
 	ad.place_use()
-	_check(ad.activity() == "" and _world._hint.text.contains("back down to the moss"), "Stop: %s" % _world._hint.text)
-	ad.update(1.0)
-	_check(ad.watch_level() > 0.0 and ad.watch_level() < 1.0, "the view on its way home")
+	_check(ad.activity() == "" and _world._hint.text.contains("back down"), "Stop: %s" % _world._hint.text)
+	ad.update(1.1)
+	_check(ad.watch_level() > 0.0 and ad.watch_level() < 1.0 and _world._world_art.visible and _world._scenery.visible, "easing back, the world shows again")
+	whale.queue_free()
+	sv.free()
+	ad.walker_state = func() -> Dictionary: return {}
 
 
 func _watch_home_checks() -> void:
 	var ad = _ad()
-	var cam: CameraRig = _world._camera
 	ad.update(10.0)
 	ad.update(0.1)
-	_check(ad.watch_level() == 0.0 and not cam._cinematic and is_equal_approx(cam.zoom.x, 1.0), "home: the camera is ours again")
-	_check(is_equal_approx(_world.deep_night_level(), 0.0), "and the dusk as it was")
+	_check(ad.watch_level() == 0.0 and not ad.night_view().visible, "back: the ordinary view")
+	_check(_world._world_art.visible and _world._scenery.visible, "the world drawn")
 	_check(_world._player.is_sitting(), "still lying in the hammock")
 	ad.start("watch")
 	ad.update(30.0)
 	_world._player.stand_up()
 	ad.update(10.0)
 	ad.update(0.1)
-	_check(ad.activity() == "" and not cam._cinematic and ad.watch_level() == 0.0, "standing up brings it home too")
+	_check(ad.activity() == "" and ad.watch_level() == 0.0 and _world._scenery.visible, "standing up brings it back too")
 	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {}, "activity": "watch" })
 	var comp = _world._presence_dir.peer_companion("friend")
 	_check(_friend.get_node_or_null("NookActivity") == null and (comp == null or comp.is_resting()), "a friend watching: nothing in their hands, their companion lying down")

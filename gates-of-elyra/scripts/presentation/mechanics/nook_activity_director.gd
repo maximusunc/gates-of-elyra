@@ -15,11 +15,11 @@ extends Node
 ##     "On show", NookDirector), for everyone to see.
 ##   * WHITTLE: the same, with a knife: a little figure of your companion's animal as it is right now, or an owl, a
 ##     toadstool or the Sleepwalker; shavings curl off into your lap.
-##   * WATCH THE NIGHT: your view (only yours: nothing is sent but the activity) slowly lifts and widens to the treetops
-##     (CameraRig.hold_view, NookWatch) and the dusk deepens a little (DeepNightDirector.set_sky_floor: the wash, the
-##     lamps, more motes), for as long as you stay; your companion lies beside you looking up. On an odd night a word
-##     says what's out there (the Sleepwalker, the upside-down lamps, the lantern-whale). Stop, or a touch of the stick,
-##     brings the view home. Friends just see you sitting there.
+##   * WATCH THE NIGHT (lying in your hammock): your view (only yours: nothing is sent but the activity) goes FIRST
+##     PERSON, tilting up from the treetops to nearly straight overhead (NookWatch, NightWatchView): a starry sky, the
+##     moon, a milky band, slow clouds, fireflies, the trees leaning in round the edges as dark shapes. On an odd night a
+##     word says what's out there, and the lantern-whale swims over, or the Sleepwalker passes over the treetops. Stop,
+##     or a touch of the stick, eases it back. Friends just see you lying there.
 ##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
 ##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
 ##     their screen draws the book in your hands and lays your companion down beside you.
@@ -67,14 +67,24 @@ var _need_ms := 0.0
 var _run_s := 0.0
 var _finish_wait := 0.0
 
-## WATCHING THE NIGHT: how far up the view is (NookWatch), and what's out tonight (OddNightDirector, via the world;
-## a test swaps in its own).
+## WATCHING THE NIGHT: how far the look has gone (NookWatch), the sky it shows (NightWatchView, made the first time),
+## and what's out tonight (OddNightDirector, via the world; a test swaps in its own).
 var _watch: NookWatch = null
 var _watch_glance := 0.0
-var _holding := false          # we have the camera (hold_view), until the view is home again
-var deep_night: DeepNightDirector = null
+var _sky: NightWatchView = null
+var _sky_cfg: Dictionary = {}
+var _sky_trees: Array = []     # the trees round the hammock, as the look-up camera draws them (NookWatch.pick_trees)
+var _sky_at := Vector2.ZERO    # where we lie
+var _sky_yaw := 0.0
+var _sky_level := -1.0         # the look's level last drawn (the trees are redrawn only while it changes)
+var _world_hidden := false     # the world under the sky isn't drawn while the sky covers it all
 var odd_kind: Callable = func() -> String: return ""
 var whale_out: Callable = func() -> bool: return false
+## The Sleepwalker, while it walks tonight ({ pos, ... } of SleepwalkerPath, or {}), and its view (for its sheet).
+var walker_state: Callable = func() -> Dictionary: return {}
+var walker_view: Callable = func() -> Node: return null
+## The lantern-whale swimming over the wood, or null.
+var whale_view: Callable = func() -> Node: return null
 
 ## How work at a piece is sent (Net; a test swaps in its own).
 var send_work: Callable = func(act: String, key: String) -> void: Net.send_nook_work(act, key)
@@ -106,7 +116,9 @@ func configure(data: Dictionary) -> void:
 		return
 	_acts = a
 	NookActivityFx.acts = a
-	_watch = NookWatch.from_spec(cfg.get("watch", {}) if cfg.get("watch") is Dictionary else {}) if a.has("watch") else null
+	var wcfg: Dictionary = cfg.get("watch", {}) if cfg.get("watch") is Dictionary else {}
+	_watch = NookWatch.from_spec(wcfg) if a.has("watch") else null
+	_sky_cfg = wcfg.get("sky", {}) if wcfg.get("sky") is Dictionary else {}
 	_books = NookBooks.load_default()
 	var m: Variant = load_marks.call()
 	_marks = _books.mark(m if m is Dictionary else {}, "", 0)
@@ -318,28 +330,109 @@ func _on_stood_up() -> void:
 
 # ── watching the night ──
 
-## Every frame while the view is up (or on its way up or home): the camera held where NookWatch says, the dusk a little
-## deeper, and now and then our companion looks up too. Once it's home, the camera is the player's again.
+## Every frame while the look is up (or on its way up or back): the first-person sky over us, drawn through NookWatch's
+## look-up camera; the world under it not drawn once it's covered; now and then our companion looks up too.
 func _watch_step(delta: float) -> void:
-	var lv := _watch.step(_activity == "watch", delta)
-	var cam := _camera()
-	if cam != null:
-		if _watch.active():
-			var v := _watch.view(_player.position)
-			cam.hold_view(v["center"], float(v["zoom"]))
-			_holding = true
-		elif _holding:
-			cam.end_hold()
-			_holding = false
-	if deep_night != null:
-		deep_night.set_sky_floor(_watch.sky())
-	if _activity == "watch" and _companion.is_met():
+	var watching := _activity == "watch"
+	if watching and not _watch.active():
+		_begin_sky()
+	var lv := _watch.step(watching, delta)
+	if _sky != null:
+		var proj := _watch.camera(_sky_at, _sky_yaw)
+		_sky.show_view(proj, _watch.sky_alpha(), lv, _sky_trees, lv != _sky_level)
+		_sky_level = lv
+		_sky.tick(delta)
+		_sky_walker(proj)
+	_hide_world(_watch.full())
+	if watching and _companion.is_met():
 		_watch_glance -= delta
 		if _watch_glance <= 0.0:
 			_watch_glance = _watch.glance_every
 			_companion.glance_toward(_player.position + Vector2(randf_range(-80.0, 80.0), -220.0))
-	if lv <= 0.0 and _activity != "watch" and deep_night != null:
-		deep_night.set_sky_floor(0.0)
+	if not _watch.active():
+		_end_sky()
+
+
+## Starting to look up: where we lie and which way our head is, the trees round us, the sky (made the first time), and
+## the lantern-whale if it's swimming.
+func _begin_sky() -> void:
+	_sky_at = _player.position
+	var seat := _player.seat_index()
+	var head := Vector2.LEFT
+	if seat >= 0 and PlayerView.seats != null and seat < PlayerView.seats.size():
+		head = PlayerView.seats.seat(seat)["face"]
+	# (looking up with your head that way, what's past your head is at the top of the view)
+	_sky_yaw = Vector2(0, -1).angle_to(-head)
+	_sky_trees = _watch.pick_trees(_sky_at, _sky_tree_list())
+	_sky_level = -1.0
+	if _sky == null:
+		_sky = NightWatchView.new()
+		_sky.setup(_sky_cfg)
+		var ui := _host.get_node_or_null("UI") if _host != null else null
+		_host.add_child(_sky)
+		if ui != null:
+			_host.move_child(_sky, ui.get_index())
+	var w: Variant = whale_view.call()
+	if w is LanternWhaleView and (w as LanternWhaleView).is_swimming():
+		var span: Array = (w as LanternWhaleView).span()
+		_sky.show_whale(int(span[0]), int(span[1]), (w as LanternWhaleView).cross)
+	else:
+		_sky.show_whale(0, 0, 0.0)
+
+
+## The trees the sky can lean in round its edges, in world units: the wood's own (by kind), its great trees, and the
+## cottages' great crowns. Seen from below they stand taller than their pictures on the moss do (a person is a third
+## of a tree here, not half), so the ones round about lean in over the edges of the view.
+func _sky_tree_list() -> Array:
+	var data: Dictionary = _host.get("_world_data") if _host != null and _host.get("_world_data") is Dictionary else {}
+	var sizes := { "round": [118.0, 34.0, 9.0], "oak": [130.0, 40.0, 11.0], "willow": [122.0, 40.0, 9.0] }
+	var out: Array = []
+	for t in data.get("trees", []):
+		if t is Array and (t as Array).size() >= 2:
+			var sz: Array = sizes.get(String(t[2]) if (t as Array).size() > 2 else "round", sizes["round"])
+			out.append({ "at": Vector2(float(t[0]), float(t[1])), "h": sz[0], "r": sz[1], "w": sz[2] })
+	for t in data.get("border_trees", []):
+		if t is Array and (t as Array).size() >= 2:
+			out.append({ "at": Vector2(float(t[0]), float(t[1])), "h": 118.0, "r": 34.0, "w": 9.0 })
+	for lm in data.get("landmarks", []):
+		if lm is Dictionary and lm.has("position"):
+			out.append({ "at": WorldData.to_vec2(lm["position"]), "h": 190.0, "r": 70.0, "w": 24.0 })
+	if _nooks != null and _nooks.active():
+		var r: NookRules = _nooks.rules()
+		for i in r.size():
+			out.append({ "at": r.position_of(i), "h": 150.0, "r": 66.0, "w": 52.0 })
+	return out
+
+
+## The Sleepwalker, if it walks tonight and is near: its vast dark shape over the treetops.
+func _sky_walker(proj: ViewProjection) -> void:
+	var st: Dictionary = walker_state.call()
+	var v: Variant = walker_view.call()
+	if st.is_empty() or not (v is SleepwalkerView) or (st["pos"] as Vector2).distance_to(_sky_at) > _watch.reach * 1.6:
+		_sky.show_walker(proj, null, 0.0, null, Rect2())
+		return
+	var sv := v as SleepwalkerView
+	var fr: Vector2 = sv._frame
+	_sky.show_walker(proj, st["pos"], 150.0, sv._sheet, Rect2(Vector2(fr.x * sv.frame(), 0), fr))
+
+
+## The world under the sky isn't drawn while the sky covers it all (it's back the moment the sky starts to go).
+func _hide_world(hide: bool) -> void:
+	if hide == _world_hidden or _host == null:
+		return
+	_world_hidden = hide
+	for n in ["_world_art", "_scenery"]:
+		var node: Variant = _host.get(n)
+		if node is CanvasItem:
+			(node as CanvasItem).visible = not hide
+
+
+## Back to the ordinary view: the sky put away.
+func _end_sky() -> void:
+	_hide_world(false)
+	if _sky != null:
+		_sky.visible = false
+		_sky.show_whale(0, 0, 0.0)
 
 
 ## A word about what's out tonight, if it's an odd night (or the lantern-whale is swimming), or "".
@@ -350,27 +443,22 @@ func _tonight_line() -> String:
 	return _acts.line("watch_" + k) if k != "" else ""
 
 
-## How far up the view is (0..1; tests).
+## How far the look has gone (0..1; tests).
 func watch_level() -> float:
 	return _watch.level() if _watch != null else 0.0
 
 
-func _camera() -> CameraRig:
-	var cam: Variant = _host.get("_camera") if _host != null and is_instance_valid(_host) else null
-	return cam as CameraRig
+## The first-person sky (tests), or null before the first watch.
+func night_view() -> NightWatchView:
+	return _sky
 
 
-## Hand the camera straight back (the world is being rebuilt or left).
+## Straight back to the ordinary view (the world is being rebuilt or left).
 func _release_view() -> void:
 	if _watch != null:
 		_watch.reset()
-	if _holding:
-		var cam := _camera()
-		if cam != null:
-			cam.end_hold()
-		_holding = false
-	if deep_night != null:
-		deep_night.set_sky_floor(0.0)
+	if _host != null and is_instance_valid(_host):
+		_end_sky()
 
 
 func _exit_tree() -> void:

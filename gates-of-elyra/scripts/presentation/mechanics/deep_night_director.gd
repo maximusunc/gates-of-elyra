@@ -54,7 +54,6 @@ var _notice_r := 220.0
 var _lines: Dictionary = {}
 var _night_lines: Dictionary = {}
 var _level := 0.0
-var _sky_floor := 0.0           # a level the sky is held at, at least (watching the night from your nook)
 var _shown := false             # the flowers can be examined
 var _was_full := false
 var _nights := 0                # nights this visit
@@ -193,7 +192,7 @@ func _set_level(lv: float) -> void:
 		_was_full = false
 		_say_night("dawn")
 	if _host.has_method("set_deep_night"):
-		_host.set_deep_night(maxf(lv, _sky_floor), _cfg)
+		_host.set_deep_night(lv, _cfg)
 	var fa := _night.flower_alpha()
 	if _view != null:
 		_view.set_alpha(fa)
@@ -201,17 +200,6 @@ func _set_level(lv: float) -> void:
 	if shown != _shown:
 		_shown = shown
 		_refresh_entries()
-
-
-## Hold the sky at least this far toward night (0..1): watching the night from your nook deepens the dusk a little.
-## Only the wash, the lamps and the motes (set_deep_night): no moon-flowers open and nothing is said.
-func set_sky_floor(v: float) -> void:
-	v = clampf(v, 0.0, 1.0)
-	if is_equal_approx(v, _sky_floor):
-		return
-	_sky_floor = v
-	if _night != null and _host.has_method("set_deep_night"):
-		_host.set_deep_night(maxf(_level, _sky_floor), _cfg)
 
 
 func _say_night(key: String) -> void:

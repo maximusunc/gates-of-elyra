@@ -30,7 +30,9 @@ extends SceneTree
 ## book open in the reading panel), "nook_reading" (you reading in your armchair and a friend reading in your hammock),
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
 ## things you've made to put on show), "nook_on_show" (three things on show by the door), "nook_whittle_sheet" (the
-## whittling sheet), "nook_whittling" (you whittling), "nook_watch" (lying in your hammock watching the night).
+## whittling sheet), "nook_whittling" (you whittling), "nook_watch" (lying in your hammock watching the night: first
+## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
+## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -123,10 +125,24 @@ func _process(_delta: float) -> bool:
 	if stage == "nook_read" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.open_book("lamp_round")
-	if stage == "nook_watch" and t == 40:
-		_world._nook_act_dir._look()
-		_world._nook_act_dir.start("watch")
-	if stage == "nook_watch" and t > 40 and t < 150:
+	if stage.begins_with("nook_watch") and t == 40:
+		var ad = _world._nook_act_dir
+		ad._look()
+		if stage == "nook_watch_whale":
+			var whale = load("res://scripts/presentation/lantern_whale_view.gd").new()
+			_world.add_child(whale)
+			var now: int = root.get_node("/root/Net").server_unix_ms()
+			whale.swim(now - 200000, now + 400000)
+			ad.whale_view = func() -> Node: return whale
+		if stage == "nook_watch_sleepwalker":
+			var sv = load("res://scripts/presentation/sleepwalker_view.gd").new()
+			sv.setup(((_world._world_data["hangout"] as Dictionary)["odd_nights"] as Dictionary).get("sleepwalker", {}))
+			var at: Vector2 = _world._player.position + Vector2(-70, -150)
+			ad.walker_state = func() -> Dictionary: return { "pos": at }
+			ad.walker_view = func() -> Node: return sv
+			ad.odd_kind = func() -> String: return "sleepwalker"
+		ad.start("watch")
+	if (stage == "nook_watch" or stage == "nook_watch_whale" or stage == "nook_watch_sleepwalker") and t > 40 and t < 150:
 		_world._nook_act_dir.update(0.1)
 	if stage == "nook_whittling" and t == 40:
 		_world._nook_act_dir._look()
@@ -425,7 +441,7 @@ func _next() -> void:
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
-		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch":
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker":
 			for sh in _world.get_node("UI").get_children():
 				if sh is CozySheet:
 					(sh as CozySheet).queue_free()
@@ -449,7 +465,7 @@ func _next() -> void:
 				"show": shows }], "freed": [] })
 			net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "knit:beanie:clay": 2, "knit:throw:gold": 1, "knit:mittens:river": 1, "whittle:fox": 1, "whittle:sleepwalker": 1 },
 				"wip": { "knit:mittens:violet": 60000 }, "on": null, "done_ms": 0, "need_ms": 0 })
-			_sit_me("nook_%d_%s" % [k, "hammock" if st == "nook_watch" else "cushion"])
+			_sit_me("nook_%d_%s" % [k, "hammock" if st.begins_with("nook_watch") else "cushion"])
 			_world._player.refresh_seat()
 			ad._look()
 			if st == "nook_settle":
