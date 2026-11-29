@@ -465,6 +465,66 @@ litter (a smaller shadow and a faint glow), and a friend's line began "a wandere
 channel tests (written, `world_channel_test.exs` "drowse-tea (Dozewood)", but they need Elixir 1.15+), two real clients,
 the trade window (none exists yet; cups are ordinary stackable items to it), and how it feels.
 
+### D. The Night Garden, as built (2026-11-29)
+
+The owner chose (2026-11-29): **a seed costs some gathered herbs** (the drowse-tea herbs), and **a planted seed opens after about
+an hour** (real time). Everything finer was the builder's and is open for review:
+
+1. **Where.** A bed of nine spots (five behind, four in front, staggered) centred at (366, 776), just east of the fire's clearing
+   (about 110 px from the flames, clear of the logs, the kettle and the chimes on the west side). Its clearing was cut after
+   everything else was placed: three trees that stood in it were dropped (the forest's scatter and the herbs are otherwise exactly
+   as they were). The bed is walkable, not solid: a low border of moss lumps round dark turned soil, a ring of loose earth at
+   each spot so the spots read as places to plant.
+2. **The seed's cost.** Any **two** herbs (the same rule and picking as a cup of tea: biggest stacks first), the spec's
+   `hangout.garden.herbs`. Ledgered as a sink (`txn_type` "plant", the world, spot and kind in its context). No coins.
+3. **One seed each a UTC day** per player, in that bed. Gentle: the bed is never filled by one person, and a newcomer can
+   always plant once. Use simply doesn't offer "Plant" once you have; examining an empty spot says "plant another tomorrow".
+4. **Planting.** Use says "Plant" (a seedling icon, rank 2 with Sit) within 30 px of a free spot, carrying two herbs, not
+   sitting, not planted today. A tap or Examine on an empty spot plants it too (or says what the spot is for, without herbs).
+   The server checks the world has a garden, the spot, that you stand within 64 px of it (its own last-known position), a 1 s
+   pace, that the spot is free and that you haven't planted today; then takes the herbs and writes the row in one transaction.
+   The sprout shows on every screen (yours too) when the server's `garden` delta arrives, springing up; nothing is guessed first.
+5. **What it becomes.** One of five night-flowers, picked at random by the server when planted (a surprise until it opens; the
+   bud shows a hint of its colour): **moonbell** (pale blue-white bells), **lilac starcup**, **lampflower** (amber, glowing from
+   inside), **hushrose** (dusky pink) and **sleepwort** (a spray of tiny mint-white florets). Each open flower has a soft light
+   of its colour under it and its own line when examined.
+6. **Timing.** Sprout for the first quarter of the hour, leafy to 60%, a bud to the hour, **open 20 hours**, **wilted 1 hour**,
+   then gone and the spot free (about a day in all, so a daily planter's flower is just going over when they come back).
+   Server config (`GARDEN_GROW_SECONDS`, `GARDEN_OPEN_SECONDS`, `GARDEN_WILT_SECONDS`). The stage is a pure function of the
+   planting time and the server's clock (`NightGarden` on the client, `Server.Garden` on the server, the same fractions), so
+   nothing is broadcast as it grows; the bed is pushed whole on join (`garden`, `full: true`, with the timings) and as one
+   planting per change.
+7. **Who has been.** Each planting has a little pale wooden tag on a twig, mossy on top, beside it. Examining any planting
+   reads it: "A sprout, with a little mossy tag beside it: Mossy Wren. It will open in about 40 minutes." The name is the
+   server's generated name for the planter **as it was when they planted** (stored on the row; a later reroll doesn't change
+   an old tag). Never anything typed.
+8. **Pressing.** Examining an open flower reads its tag and its line, and adds "It would press beautifully into a dream-book,
+   if you had one." The Dream-book isn't built; `GardenDirector.on_press` (a Callable) is its hook: when set, it is handed the
+   bloom (`{ kind, name, by, at, spot }`) and the dream-book line is left out. Nothing is taken from the bed by pressing.
+9. **Small words.** A friend's planting within 420 px says "Mossy Wren plants a seed in the Night Garden."; a flower opening
+   within 320 px of you says "A flower has opened in the Night Garden." Planting says so (the first time in a visit, a little
+   more: come back in about an hour).
+10. **Your companion.** About once a second it may notice a flower that opened within the last 30 minutes, within 160 px of you
+    (not while you sit): it looks and goes to sniff it (`glance_toward` + `notify_interaction`). At most once every 25 s, a 40%
+    chance each time, the same flower not again for 10 minutes.
+11. **Persistence.** A small table, `garden_plantings` (one row per world and spot, replaced on replanting; a new migration),
+    read lazily into `Server.GardenBed` (a GenServer that also serialises planting so two players can't take one spot) and
+    swept of wilted-away rows every 10 minutes. So a bed survives a server restart.
+12. **Look.** The bed is a WorldArt prop (flat, under everyone). Each spot is one `Sprite2D` in the depth-sorted Scenery
+    (you walk in front of or behind a flower) showing one frame of `dz_garden.png` (rows: kinds; columns: sprout, leafy, bud,
+    open, wilted), touched only when its stage changes (looked at once a second). Pixel art in `tools/pixelart/dozewood.py`.
+
+*Verified:* `TestNightGarden` (31 checks: the stages from the clock, restore and deltas, one a day, nearest free spot, gone and
+newly open), `smoke_garden` (43 checks: the bed by the fire, no "Plant" and nothing sent without herbs, "Plant" with two, the
+server's delta making the sprout spring up with its tag, one a day, leafy / bud / open (glowing) / wilted / gone from the clock,
+the open flower's tag and the dream-book hook, a friend's planting and its tag, the join's whole bed and a rebuilt world, a
+refusal's words, the companion's sniff), `Server.Garden`'s standalone tests (11), the unit suite and the Dozewood smokes, and
+screenshots under Xvfb (`shot_hollow_fire.gd -- <dir> garden garden_open garden_empty`). After looking: the tag's stake was a
+heavy dark post that drew the eye (now a small pale label on a short twig), a wilted head was cut off at the frame's edge, and
+the empty bed's spots didn't read (now each has a ring of turned earth). *Not checked:* the channel tests and
+`Server.GardenBed` (written, `world_channel_test.exs` "the night garden (Dozewood)", but they need Elixir 1.15+ and a
+database), the migration against a real database, two real clients, the web build's frame rate, and the feel of waiting an hour.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

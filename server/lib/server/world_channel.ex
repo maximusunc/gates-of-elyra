@@ -23,7 +23,8 @@ defmodule Server.WorldChannel do
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
-  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
+  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `plant_seed` → Dozewood's Night Garden
+  (`Server.GardenBed`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
@@ -201,6 +202,11 @@ defmodule Server.WorldChannel do
     # world whose spec has lamps (`hangout.lamps`).
     if Server.Lamps.lamp_type(get_in(definition.spec, ["core"])) != nil,
       do: push(socket, "lamps", %{lit: Server.Lamps.lit(world_id), warm_ms: Server.Lamps.warm_ms()})
+
+    # DOZEWOOD's Night Garden: what is growing in the bed, and how long each stage takes (Server.GardenBed). Only in
+    # a world whose spec has a garden (`hangout.garden`). Clients work each planting's stage out from `at`.
+    if Server.Garden.bed(get_in(definition.spec, ["core"])) != nil,
+      do: push(socket, "garden", garden_view(Server.GardenBed.snapshot(world_id), true))
 
     # Ohmstead's ribbon boards, as they stand right now (shared by everyone in the world; Server.Circuit).
     # Skipped in worlds without a `circuits` block.
@@ -557,6 +563,37 @@ defmodule Server.WorldChannel do
       {:error, reason} ->
         push(socket, "lamp_refused", %{id: id, reason: to_string(reason)})
         {:noreply, socket}
+    end
+  end
+
+  # PLANT a seed in the NIGHT GARDEN (Dozewood, issue #184): only in a world with a garden (`hangout.garden`), at
+  # one of its spots, standing by it (our own last-known position), at a calm pace. Server.GardenBed checks the spot
+  # is free and that we haven't planted here today, then takes the seed's herbs (a ledgered sink) and writes the
+  # planting, all at once. Everyone (us included) gets `garden` with just that planting (`full` false); we get our
+  # fresh `inventory`. Refused: `garden_refused` with the spot and a reason ("no_garden", "no_spot", "away",
+  # "too_soon", "taken", "today", "not_enough").
+  def handle_in("plant_seed", %{"spot" => spot}, socket) when is_integer(spot) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    bed = Server.Garden.bed(get_in(definition.spec, ["core"]))
+    name = Map.get(socket.assigns, :name) || Profiles.name(user_id)
+
+    result =
+      with true <- bed != nil || {:error, :no_garden},
+           true <- Server.Garden.allow?(Map.get(socket.assigns, :last_plant), now) || {:error, :too_soon},
+           {:ok, _at} <- Server.Garden.check(bed, spot, my_position(socket)) do
+        Server.GardenBed.plant(world_id, bed, spot, user_id, name)
+      end
+
+    case result do
+      {:ok, plot} ->
+        broadcast!(socket, "garden", garden_view([Server.Garden.view(plot)], false))
+        push(socket, "inventory", inventory_snapshot(user_id))
+        {:noreply, assign(socket, :last_plant, now)}
+
+      {:error, reason} ->
+        push(socket, "garden_refused", %{spot: spot, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_plant, now)}
     end
   end
 
@@ -1484,6 +1521,13 @@ defmodule Server.WorldChannel do
   # A world id as a catalog UUID (what a discovery remembers it was found in), or nil for a home.
   # LINGERLONG: where we stand, as the server last heard it: our own latest `state` (kept on the socket, free),
   # else the world's record of us.
+  # The Night Garden on the wire: the plantings (all of them on join, `full`; one on a change) and how long each
+  # stage takes, so a client can tell how far each has grown from the shared clock.
+  defp garden_view(plots, full) do
+    t = Server.Garden.timing()
+    %{full: full, plots: plots, grow_ms: t.grow_ms, open_ms: t.open_ms, wilt_ms: t.wilt_ms}
+  end
+
   defp my_position(socket) do
     case Map.get(socket.assigns, :last_p) do
       [_, _] = p -> p

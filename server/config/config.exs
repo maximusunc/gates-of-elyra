@@ -52,6 +52,10 @@ config :server, Server.Harvest,
 # DOZEWOOD's Lamp Round: how long a lamp someone lit stays warm for everyone (LAMP_WARM_SECONDS at boot).
 config :server, Server.Lamps, warm_ms: 600_000
 
+# DOZEWOOD's Night Garden: a planting opens after grow_ms, stays open open_ms, lies wilted wilt_ms, then its spot is
+# free (GARDEN_GROW_SECONDS / GARDEN_OPEN_SECONDS / GARDEN_WILT_SECONDS at boot).
+config :server, Server.Garden, grow_ms: 3_600_000, open_ms: 72_000_000, wilt_ms: 3_600_000
+
 #   build_ms   how long the carpenter takes to build a house
 #   wood/coins what she asks for it
 config :server, Server.House,

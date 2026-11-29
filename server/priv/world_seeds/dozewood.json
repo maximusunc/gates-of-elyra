@@ -558,7 +558,8 @@
 					"dz_moss_stone",
 					"dz_cap_seat",
 					"dz_fire_pit",
-					"dz_fire_log"
+					"dz_fire_log",
+					"dz_garden_bed"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -1027,16 +1028,13 @@
 		[354, 897, "round"],
 		[-335, 1055, "round"],
 		[289, 877, "round"],
-		[341, 723, "round"],
 		[-490, 858, "round"],
 		[-217, 1053, "round"],
 		[-329, 960, "round"],
 		[274, 934, "oak"],
 		[-227, 823, "oak"],
 		[446, 1052, "oak"],
-		[398, 815, "oak"],
 		[-153, 738, "willow"],
-		[427, 739, "willow"],
 		[493, 926, "willow"],
 		[263, 1039, "willow"],
 		[56, 661, "willow"],
@@ -1402,7 +1400,8 @@
 		{"id": "yawning_rise_dz_moss_stone_0", "type": "dz_moss_stone", "position": [873, -541], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_1", "type": "dz_moss_stone", "position": [380, -845], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_2", "type": "dz_moss_stone", "position": [432, -522], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
-		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6}
+		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
+		{"id": "night_garden", "type": "dz_garden_bed", "position": [366, 786], "color": [1.0, 1.0, 1.0], "label": "the Night Garden"}
 	],
 	"fences": [
 		{"from": [231, 742], "to": [269, 742], "thickness": 10},
@@ -1537,6 +1536,127 @@
 				"brewed": "The kettle hums, then sings. You pour a cup of %s. It's on your hotbar.",
 				"need": "The kettle hums to itself. Bring it two herbs from the wood (blossoms, moss-mint, sleepbuds) and it will brew you a cup.",
 				"first_herb": "A herb for the kettle. Two of them make a cup of drowse-tea, over by the fire."
+			}
+		},
+		"garden": {
+			"id": "night_garden",
+			"center": [
+				366,
+				776
+			],
+			"spots": [
+				[
+					334,
+					771
+				],
+				[
+					350,
+					771
+				],
+				[
+					366,
+					771
+				],
+				[
+					382,
+					771
+				],
+				[
+					398,
+					771
+				],
+				[
+					342,
+					784
+				],
+				[
+					358,
+					784
+				],
+				[
+					374,
+					784
+				],
+				[
+					390,
+					784
+				]
+			],
+			"herbs": 2,
+			"reach": 30,
+			"notice": 160,
+			"kinds": [
+				"moonbell",
+				"starcup",
+				"lampflower",
+				"hushrose",
+				"sleepwort"
+			],
+			"atlas": "res://assets/sprites/dz_garden.png",
+			"frame": [
+				16,
+				24
+			],
+			"foot": [
+				9,
+				21
+			],
+			"names": {
+				"moonbell": "moonbell",
+				"starcup": "lilac starcup",
+				"lampflower": "lampflower",
+				"hushrose": "hushrose",
+				"sleepwort": "sleepwort"
+			},
+			"lore": {
+				"moonbell": "Its pale bells hang down, as if it were listening for something.",
+				"starcup": "Five lilac points, and a little light pooled in the middle like a drop of dew.",
+				"lampflower": "It glows from inside, like a lamp somebody left on for you.",
+				"hushrose": "Its petals are curled in on each other, the way a sleeper curls.",
+				"sleepwort": "A spray of tiny florets, each with a speck of light. It smells faintly of clean sheets."
+			},
+			"glows": {
+				"moonbell": [
+					0.8,
+					0.88,
+					1.0
+				],
+				"starcup": [
+					0.86,
+					0.74,
+					1.0
+				],
+				"lampflower": [
+					1.0,
+					0.8,
+					0.5
+				],
+				"hushrose": [
+					1.0,
+					0.76,
+					0.84
+				],
+				"sleepwort": [
+					0.76,
+					1.0,
+					0.88
+				]
+			},
+			"lines": {
+				"empty": "An empty spot in the Night Garden, the soil turned and waiting. Two herbs from the wood make a seed; plant one, and in an hour or so it opens into a night-flower, for anyone passing.",
+				"need": "Two herbs from the wood make a seed (blossoms, moss-mint, sleepbuds). Bring a couple back and plant one here.",
+				"planted": "You press the seed into the soil and push a little tag in beside it, with your name on. It will open in about an hour.",
+				"first_planted": "You press the seed into the soil and push a little tag in beside it, with your name on. Come back in about an hour and it will be open, for whoever is passing.",
+				"today": "You've planted one today. The bed will keep it; plant another tomorrow.",
+				"taken": "Somebody has just planted there. Try another spot.",
+				"away": "Walk up to the bed to plant.",
+				"sprout": "A sprout, with a little mossy tag beside it: %s. It will open in about %s.",
+				"bud": "A bud, nearly ready, with a little mossy tag: %s. It will open in about %s.",
+				"open": "A %s, open in the dusk. The little mossy tag beside it says %s.",
+				"press": "It would press beautifully into a dream-book, if you had one.",
+				"wilted": "A %s, wilted now. Its tag says %s. Soon the spot will be free for another seed.",
+				"friend_planted": "%s plants a seed in the Night Garden.",
+				"opened": "A flower has opened in the Night Garden."
 			}
 		},
 		"lamps": {

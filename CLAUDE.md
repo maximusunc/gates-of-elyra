@@ -350,6 +350,20 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`give_tea`: someone here, near you, not blocked; ledgered both ways, `tea_poured` tells them). `TeaDirector`
 > (`mechanics/`), words and numbers in `data/tea.json` and spec `hangout.tea`. Tests: `test_tea_almanac`, `test_dream_gate`,
 > `smoke_tea`, `server/test/tea_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> tea kettle herbs`.
+>
+> **The Night Garden** (#184): a small shared bed just east of the fire (nine spots in a moss border, the prop
+> `dz_garden_bed`). By an empty spot with two herbs, Use says "Plant" (or tap / examine the spot): the server takes the herbs
+> (the seed, a ledgered sink) and records the planting (`plant_seed` -> `garden`, `Server.GardenBed`, persisted in the
+> `garden_plantings` table so it survives a restart). A sprout shows at once for everyone; it grows (leafy, a bud) and
+> **opens after an hour** into one of five night-flowers (moonbell, lilac starcup, lampflower, hushrose, sleepwort; the
+> server's pick), stays open 20 hours, wilts for one, and the spot is free. One seed each a UTC day. Each planting has a little
+> mossy tag with the planter's generated name, read by examining it. The stage is a pure function of when it was planted and
+> the server's clock (`NightGarden`, `Server.Garden`, the same fractions), so nothing is sent as it grows. An open flower
+> "would press into a dream-book": the Dream-book isn't built, and hooks in through `GardenDirector.on_press`. Your companion
+> sniffs a flower that opened lately, now and then. `GardenDirector` (`mechanics/`), `GardenView` (one `Sprite2D` per spot
+> from the `dz_garden.png` atlas, touched only when a stage changes); spec `hangout.garden`; `GARDEN_GROW_SECONDS` etc. at
+> boot. Tests: `test_night_garden`, `smoke_garden`, `server/test/garden_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> garden garden_open garden_empty`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

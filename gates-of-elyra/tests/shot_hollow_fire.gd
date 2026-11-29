@@ -8,7 +8,9 @@ extends SceneTree
 ## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
 ## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim), "tea" (drowse-tea: you and a
 ## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
-## the kettle, Use offering Brew), "herbs" (herbs growing by the landing).
+## the kettle, Use offering Brew), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
+## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
+## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -142,6 +144,32 @@ func _next() -> void:
 			_world._player.position = Vector2(256, 826)
 			_world._player.look_toward(Vector2.UP)
 			_world._companion.position = Vector2(290, 840)
+		"garden", "garden_open", "garden_empty":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var now: int = net.server_unix_ms()
+			var h := 3600000
+			var plots: Array = []
+			if String(_stages[_at]) == "garden":
+				# sprout, leafy, bud, open (two kinds), wilted ... and spot 6 free
+				var ages := [2, 25, 45, 90, 600, 21 * 60 + 20, -1, 75, 5]
+				var kinds := ["moonbell", "starcup", "lampflower", "hushrose", "sleepwort", "moonbell", "", "starcup", "lampflower"]
+				for i in ages.size():
+					if int(ages[i]) >= 0:
+						plots.append({ "spot": i, "kind": kinds[i], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Mossy Wren" })
+				net._dispatch("inventory", { "items": [
+					{ "item_def_id": 245, "name": "Drowsy Blossom", "category": "material", "key": "drowsy_blossom", "quantity": 2 }] })
+			elif String(_stages[_at]) == "garden_open":
+				var kinds := ["moonbell", "starcup", "lampflower", "hushrose", "sleepwort"]
+				for i in 9:
+					plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - (2 + i) * h, "by": "x%d" % i, "name": "Mossy Wren" })
+				_peer_standing(Vector2(398, 800), 0, Vector2.UP)
+			net._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
+			_world._player.position = Vector2(358, 798)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = Vector2(326, 806)
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

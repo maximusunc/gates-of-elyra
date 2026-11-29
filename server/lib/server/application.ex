@@ -29,6 +29,8 @@ defmodule Server.Application do
       Server.Harvest,
       # Dozewood's lamps, lit for everyone in a world until they dim (Server.Lamps).
       Server.Lamps,
+      # Dozewood's Night Garden: each world's shared bed, persisted (Server.GardenBed; the rules are Server.Garden).
+      Server.GardenBed,
       # Ohmstead's ribbon boards, shared per world (Server.Circuit).
       Server.Circuit,
       # Lingerlong's wishing fountain: every world's wish count, cached and written out (Server.Wishes).

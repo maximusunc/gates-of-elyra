@@ -89,6 +89,22 @@ FIRE_LOGS = [              # (id, centre, which way the sitters face, their lift
     ("fire_log_se", (FIRE[0] + 48, FIRE[1] + 30), "north", -1),
 ]
 
+# THE NIGHT GARDEN's bed (issue #184): just east of the fire's clearing, so it's in view of the logs. The spots match
+# the bed sprite's soil dimples (tools/pixelart/dozewood.py, GARDEN_SPOTS, relative to its centre); the bed prop
+# stands at the bed's centre + (0, half its height - 8), since a prop's sprite bottom sits 8 px below its point.
+GARDEN = (366, 776)
+GARDEN_HALF_H = 18
+GARDEN_CLEAR = 72          # trees and props this near the bed's centre are dropped (after everything else is placed)
+GARDEN_SPOTS = [[GARDEN[0] + dx, GARDEN[1] + dy + 2] for dx, dy in
+                [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]]
+GARDEN_KINDS = {   # key -> (its name, a line about it when open, the colour of its soft light)
+    "moonbell": ("moonbell", "Its pale bells hang down, as if it were listening for something.", [0.80, 0.88, 1.0]),
+    "starcup": ("lilac starcup", "Five lilac points, and a little light pooled in the middle like a drop of dew.", [0.86, 0.74, 1.0]),
+    "lampflower": ("lampflower", "It glows from inside, like a lamp somebody left on for you.", [1.0, 0.80, 0.50]),
+    "hushrose": ("hushrose", "Its petals are curled in on each other, the way a sleeper curls.", [1.0, 0.76, 0.84]),
+    "sleepwort": ("sleepwort", "A spray of tiny florets, each with a speck of light. It smells faintly of clean sheets.", [0.76, 1.0, 0.88]),
+}
+
 
 # What the other three hollows dream of, by turns (the Nightly Dream). `position` is the landmark (where you
 # and your companion stand together); `gift` where its small lantern waits (clear of the thing itself).
@@ -333,6 +349,14 @@ for reg, kind, n in HERB_REGIONS:
 
 # Every toadstool seat is a real seat now ("exactly the right height for sitting"), and so is each hammock. They
 # don't collide, so stopping right on one sits you down, the way Lingerlong's pool edge does.
+# ── THE NIGHT GARDEN (issue #184): the bed beside the fire. Its clearing is cut AFTER the herbs are placed (they
+# were laid out among the trees as they stood), so not one herb or other tree moves. ─────────────────────────────────
+for h in PICKUPS:
+    assert math.hypot(h["position"][0] - GARDEN[0], h["position"][1] - GARDEN[1]) >= GARDEN_CLEAR, "a herb in the bed"
+TREES = [t for t in TREES if math.hypot(t[0] - GARDEN[0], t[1] - GARDEN[1]) >= GARDEN_CLEAR]
+ALL_PROPS = [p for p in ALL_PROPS if math.hypot(p["position"][0] - GARDEN[0], p["position"][1] - GARDEN[1]) >= GARDEN_CLEAR - 16]
+ALL_PROPS.append(prop("night_garden", "dz_garden_bed", (GARDEN[0], GARDEN[1] + GARDEN_HALF_H - 8), WHITE, "the Night Garden"))
+
 for p in ALL_PROPS:
     x, y = p["position"]
     if p["type"] == "dz_cap_seat":
@@ -381,6 +405,34 @@ HANGOUT = {
             "first_herb": "A herb for the kettle. Two of them make a cup of drowse-tea, over by the fire.",
         },
     },
+    # THE NIGHT GARDEN (issue #184): a shared bed beside the fire. Standing by an empty spot with `herbs` herbs, Use says
+    # "Plant" (or tap / examine the spot): the server takes the herbs (the seed) and the sprout shows for everyone at
+    # once, with a little mossy tag naming who planted it. It opens after Server.Garden's grow_ms (an hour), stays
+    # open most of a day, wilts, and the spot is free again. One seed each a UTC day. `kinds` are what a seed may
+    # become (the atlas's rows, in order); the client works out each planting's stage from when it was planted.
+    "garden": {
+        "id": "night_garden", "center": list(GARDEN), "spots": GARDEN_SPOTS, "herbs": 2, "reach": 30, "notice": 160,
+        "kinds": list(GARDEN_KINDS), "atlas": S + "dz_garden.png", "frame": [16, 24], "foot": [9, 21],
+        "names": {k: v[0] for k, v in GARDEN_KINDS.items()},
+        "lore": {k: v[1] for k, v in GARDEN_KINDS.items()},
+        "glows": {k: v[2] for k, v in GARDEN_KINDS.items()},
+        "lines": {
+            "empty": "An empty spot in the Night Garden, the soil turned and waiting. Two herbs from the wood make a seed; plant one, and in an hour or so it opens into a night-flower, for anyone passing.",
+            "need": "Two herbs from the wood make a seed (blossoms, moss-mint, sleepbuds). Bring a couple back and plant one here.",
+            "planted": "You press the seed into the soil and push a little tag in beside it, with your name on. It will open in about an hour.",
+            "first_planted": "You press the seed into the soil and push a little tag in beside it, with your name on. Come back in about an hour and it will be open, for whoever is passing.",
+            "today": "You've planted one today. The bed will keep it; plant another tomorrow.",
+            "taken": "Somebody has just planted there. Try another spot.",
+            "away": "Walk up to the bed to plant.",
+            "sprout": "A sprout, with a little mossy tag beside it: %s. It will open in about %s.",
+            "bud": "A bud, nearly ready, with a little mossy tag: %s. It will open in about %s.",
+            "open": "A %s, open in the dusk. The little mossy tag beside it says %s.",
+            "press": "It would press beautifully into a dream-book, if you had one.",
+            "wilted": "A %s, wilted now. Its tag says %s. Soon the spot will be free for another seed.",
+            "friend_planted": "%s plants a seed in the Night Garden.",
+            "opened": "A flower has opened in the Night Garden.",
+        },
+    },
     # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
     # warm for everyone in the world for Server.Lamps.warm_ms (10 min), then it dims again. Your companion, out
     # walking with you, notices a dim one now and then (within `notice` px) and goes to look at it.
@@ -411,7 +463,7 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -648,6 +700,12 @@ for h in d["pickups"]:
     assert h["kind"] in HERB_KINDS
     for pd in PONDS:
         assert math.hypot(h["position"][0] - pd["center"][0], h["position"][1] - pd["center"][1]) > pd["radius"] + 10, h["id"]
+for x, y in GARDEN_SPOTS:
+    for t in d["trees"]:
+        assert math.hypot(t[0] - x, t[1] - y) > 40, "a tree in the Night Garden"
+    for st in d["seats"]:
+        assert math.hypot(st["at"][0] - x, st["at"][1] - y) > 40, "a seat in the Night Garden"
+    assert math.hypot(x - FIRE[0], y - FIRE[1]) > 80, "the Night Garden crowds the fire"
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

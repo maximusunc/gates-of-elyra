@@ -12,6 +12,7 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/prop_dz_<name>_base.png              small props, the props.py convention
   assets/sprites/prop_dz_<name>_front.png             a prop's front lip (the hammock's sling edge), drawn over a sleeper
   assets/sprites/dz_dream_<landmark>.png              the thought-bubble pictures a dozing companion sees
+  assets/sprites/dz_garden.png                        the Night Garden's plantings (rows: flower kinds; columns: stages)
 
 Its own terrain/detail atlas and prop names (prefix dz_) mean it edits no shared art. The world's
 per-world art override (server/priv/world_seeds/dozewood.json "art") points at these. Requires Pillow
@@ -77,6 +78,7 @@ def export_all():
         _save(fn(), "assets/sprites/prop_%s_front.png" % name)
     for lm in art.DREAM_LANDMARKS:
         _save(art.dream_picture(lm), "assets/sprites/dz_dream_%s.png" % lm)
+    _save(art.garden_atlas(), "assets/sprites/dz_garden.png")
 
 
 if __name__ == "__main__":

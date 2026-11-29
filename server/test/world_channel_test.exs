@@ -642,6 +642,109 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with Dozewood's Night Garden: three spots, a seed takes two herbs.
+  defp seed_garden_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "garden-#{System.unique_integer([:positive])}",
+        name: "Garden",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{
+              "garden" => %{"spots" => [[0, 0], [14, 0], [28, 0]], "herbs" => 2, "kinds" => ["moonbell", "starcup"]}
+            }
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "the night garden (Dozewood)" do
+    setup do
+      Server.Tea.seed_definitions()
+      Server.GardenBed.reset()
+      :ok
+    end
+
+    test "plant a seed with two herbs: everyone sees it, it's tagged, and a newcomer is told" do
+      w = seed_garden_world()
+      s1 = join_world("garden-1", w)
+      assert_push "welcome", %{id: id1}
+      assert_push "garden", %{full: true, plots: [], grow_ms: 3_600_000}
+      {:ok, _} = Server.Economy.grant_stack(id1, 246, 1)
+      {:ok, _} = Server.Economy.grant_stack(id1, 247, 2)
+
+      push(s1, "state", %{"p" => [14, 20], "pf" => [0, 1], "c" => [30, 20], "cl" => [0, 1]})
+      push(s1, "plant_seed", %{"spot" => 1})
+      assert_push "garden", %{full: false, plots: [%{spot: 1, by: ^id1, name: name, kind: kind, at: at}]}
+      assert is_binary(name) and name != ""
+      assert kind in ["moonbell", "starcup"]
+      assert is_integer(at)
+      assert_push "inventory", %{}
+      # two herbs, the biggest stack first
+      assert Server.Economy.owned_quantity(id1, 247) == 0
+      assert Server.Economy.owned_quantity(id1, 246) == 1
+
+      _s2 = join_world("garden-2", w)
+      assert_push "garden", %{full: true, plots: [%{spot: 1, by: ^id1, name: ^name}]}
+
+      # it survives the cache being forgotten (a restart): it's in the table
+      Server.GardenBed.reset()
+      assert [%{spot: 1, name: ^name}] = Server.GardenBed.snapshot(w)
+    end
+
+    test "refused: no herbs, too far, a taken spot, twice in a day, too fast" do
+      w = seed_garden_world()
+      s1 = join_world("garden-3", w)
+      assert_push "welcome", %{id: a}
+      s2 = join_world("garden-4", w)
+      assert_push "welcome", %{id: b}
+
+      push(s1, "plant_seed", %{"spot" => 0})
+      assert_push "garden_refused", %{spot: 0, reason: "away"}
+
+      push(s1, "state", %{"p" => [0, 10], "pf" => [0, 1], "c" => [20, 10], "cl" => [0, 1]})
+      Process.sleep(1_050)
+      push(s1, "plant_seed", %{"spot" => 0})
+      assert_push "garden_refused", %{spot: 0, reason: "not_enough"}
+      push(s1, "plant_seed", %{"spot" => 9})
+      assert_push "garden_refused", %{reason: reason}
+      assert reason in ["too_soon", "no_spot"]
+
+      {:ok, _} = Server.Economy.grant_stack(a, 245, 4)
+      {:ok, _} = Server.Economy.grant_stack(b, 245, 2)
+      Process.sleep(1_050)
+      push(s1, "plant_seed", %{"spot" => 0})
+      assert_push "garden", %{full: false, plots: [%{spot: 0, by: ^a}]}
+      Process.sleep(1_050)
+      push(s1, "plant_seed", %{"spot" => 2})
+      assert_push "garden_refused", %{spot: 2, reason: "today"}
+      assert Server.Economy.owned_quantity(a, 245) == 2
+
+      push(s2, "state", %{"p" => [0, 10], "pf" => [0, 1], "c" => [20, 10], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s2, "plant_seed", %{"spot" => 0})
+      assert_push "garden_refused", %{spot: 0, reason: "taken"}
+      assert Server.Economy.owned_quantity(b, 245) == 2
+    end
+
+    test "a world without a garden says nothing about one, and can't be planted" do
+      w = seed_world()
+      s = join_world("garden-5", w)
+      assert_push "welcome", %{id: _}
+      refute_push "garden", %{}
+      push(s, "plant_seed", %{"spot" => 0})
+      assert_push "garden_refused", %{reason: "no_garden"}
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

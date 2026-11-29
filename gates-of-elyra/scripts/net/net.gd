@@ -111,6 +111,10 @@ signal chimed(by: String, i: int)
 signal lamps_received(lit: Array)
 signal lamp_lit(id: String, left_ms: int, by: String)
 signal lamp_refused(id: String, reason: String)
+## DOZEWOOD's Night Garden (Server.GardenBed): the bed changed (on joining, `full` and every planting; else just the
+## new ones) with how long each stage takes ({ grow_ms, open_ms, wilt_ms }); and a planting of ours refused (why).
+signal garden_received(full: bool, plots: Array, timing: Dictionary)
+signal garden_refused(spot: int, reason: String)
 ## DOZEWOOD's drowse-tea (Server.Tea): a cup brewed at the kettle (cups now held), a cup of ours sipped (cups left),
 ## someone ELSE sipped one (by), a cup we poured (who, their name, cups left), a cup poured for us (who, their name),
 ## and something refused (act "brew" / "sip" / "give", and why).
@@ -309,6 +313,10 @@ var _chop_ms := 0
 # Dozewood's Lamp Round: the lamps warm in the current world as of _lamps_at (msec ticks), from the join's push.
 var _lamps_lit: Array = []
 var _lamps_at := 0
+# Dozewood's Night Garden: what grows in the current world's bed (every planting the server has told us of, by spot)
+# and how long each stage takes. Planted-at times are on the server's clock, so this needs no ageing.
+var _garden_plots: Dictionary = {}
+var _garden_timing: Dictionary = {}
 var _house_status: Dictionary = {}
 ## DROWSE-TEA: until when (server clock, unix ms) our last cup keeps our companion drowsy (TeaAlmanac); kept here so a
 ## cup sipped in one world still works in the next.
@@ -678,6 +686,24 @@ func send_light_lamp(id: String) -> void:
 	if not _can_send():
 		return
 	_push_event("light_lamp", { "id": id })
+
+
+## NIGHT GARDEN: plant a seed in spot `spot` of this world's bed (standing by it, with the herbs). Everyone (us too)
+## hears `garden` with the new planting, or we hear `garden_refused`. A no-op until joined.
+func send_plant_seed(spot: int) -> void:
+	if not _can_send():
+		return
+	_push_event("plant_seed", { "spot": spot })
+
+
+## NIGHT GARDEN: the bed as we know it ({ plots: [{ spot, kind, at, by, name }], grow_ms, open_ms, wilt_ms }), or {}
+## before the server has said (or in a world without one).
+func garden_state() -> Dictionary:
+	if _garden_timing.is_empty():
+		return {}
+	var out := _garden_timing.duplicate()
+	out["plots"] = _garden_plots.values()
+	return out
 
 
 ## DROWSE-TEA: brew a cup at the kettle (standing by it). Answers tea_brewed (then inventory + hotbar) or tea_refused.
@@ -1138,6 +1164,8 @@ func _start_over() -> void:
 	_recipes = []
 	_harvest_down = []
 	_lamps_lit = []
+	_garden_plots = {}
+	_garden_timing = {}
 	_circuit_boards = []
 	_house_status = {}
 	_my_name = ""
@@ -1277,6 +1305,8 @@ func _switch_to_world() -> void:
 	_join_in_flight = true
 	_harvest_down = []   # what's felled is per world: the new one tells us its own on join
 	_lamps_lit = []      # (and which lamps are warm)
+	_garden_plots = {}   # (and what grows in the garden)
+	_garden_timing = {}
 	_circuit_boards = []
 	_world_join_ref = _next_ref()
 	var join_payload := { "known_etag": _desired_known_etag }
@@ -1582,6 +1612,24 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 				lamp_lit.emit(lid, int(payload.get("left_ms", 0)), String(payload.get("by", "")))
 		"lamp_refused":
 			lamp_refused.emit(String(payload.get("id", "")), String(payload.get("reason", "")))
+		"garden":
+			var gp: Variant = payload.get("plots", [])
+			var full := bool(payload.get("full", false))
+			if full:
+				_garden_plots = {}
+			var got: Array = []
+			if gp is Array:
+				for p in gp:
+					if p is Dictionary and ((p as Dictionary).get("spot") is int or (p as Dictionary).get("spot") is float):
+						_garden_plots[int(p["spot"])] = p
+						got.append(p)
+			_garden_timing = {
+				"grow_ms": int(payload.get("grow_ms", 3600000)), "open_ms": int(payload.get("open_ms", 72000000)),
+				"wilt_ms": int(payload.get("wilt_ms", 3600000)),
+			}
+			garden_received.emit(full, got, _garden_timing)
+		"garden_refused":
+			garden_refused.emit(int(payload.get("spot", -1)), String(payload.get("reason", "")))
 		"tea_brewed":
 			tea_brewed.emit(int(payload.get("cups", 0)))
 		"tea_sipped":

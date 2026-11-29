@@ -532,6 +532,189 @@ def _p_fire_log(c):
         c.ellipse(mx, gy - 6, 4.2, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)), top_only=True)
 
 
+# ------------------------------------------------------------------ the Night Garden (issue #184)
+# A small shared bed beside the Hollow Fire: dark turned soil in a border of moss lumps, a dimple of soil at each
+# planting spot. What grows in it is an atlas of small sprites (garden_atlas): one row per flower kind, one column
+# per stage (sprout, leafy, bud, open, wilted), each with the planter's little mossy name-tag on a stake beside it.
+GARDEN_W, GARDEN_H = 92, 36
+# The planting spots, relative to the bed's centre (the world generator lays them out from this too).
+GARDEN_SPOTS = [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]
+SOIL = ((0.13, 0.10, 0.14), (0.23, 0.18, 0.22), (0.38, 0.30, 0.32))
+
+# The night-flowers (dark, base, light, glow): each opens pale, with a soft light at its heart.
+GARDEN_KINDS = {
+    "moonbell":   ((0.52, 0.60, 0.80), (0.80, 0.88, 1.00), (0.96, 0.98, 1.00), (0.92, 0.96, 1.00)),
+    "starcup":    ((0.46, 0.34, 0.66), (0.72, 0.58, 0.94), (0.90, 0.82, 1.00), (0.98, 0.90, 1.00)),
+    "lampflower": ((0.66, 0.42, 0.22), (0.98, 0.74, 0.40), (1.00, 0.92, 0.66), (1.00, 0.96, 0.74)),
+    "hushrose":   ((0.60, 0.32, 0.44), (0.92, 0.62, 0.72), (1.00, 0.84, 0.88), (1.00, 0.92, 0.94)),
+    "sleepwort":  ((0.34, 0.58, 0.50), (0.66, 0.92, 0.78), (0.88, 1.00, 0.92), (0.92, 1.00, 0.96)),
+}
+GARDEN_STAGES = ["sprout", "leafy", "bud", "open", "wilted"]
+GARDEN_FW, GARDEN_FH = 16, 24        # one frame of the atlas
+GARDEN_FOOT = 21                     # the plant's foot row in a frame (the sprite's offset puts it on the spot)
+LEAF = ((0.16, 0.30, 0.22), (0.30, 0.52, 0.34), (0.52, 0.74, 0.46))
+DRY = ((0.26, 0.22, 0.20), (0.44, 0.38, 0.30), (0.60, 0.54, 0.42))
+
+
+def _p_garden_bed(c):
+    """THE NIGHT GARDEN's bed: a rounded patch of dark turned soil in a border of moss lumps, a little dimple of
+    soil at each planting spot (so the spots read as places to plant), and two pale pebbles."""
+    cx, cy = c.w / 2 - 0.5, c.h / 2 - 0.5
+    rx, ry = c.w / 2 - 3, c.h / 2 - 3
+    rng = random.Random("dz-garden-bed")
+
+    def sq(x, y, ax, ay):
+        return (abs(x - cx) / ax) ** 4 + (abs(y - cy) / ay) ** 4
+
+    for y in range(c.h):
+        for x in range(c.w):
+            if sq(x, y, rx - 3, ry - 3) <= 1.0:
+                t = (y - cy) / ry
+                col = SOIL[1] if rng.random() > 0.16 else (SOIL[2] if rng.random() > 0.5 else SOIL[0])
+                c.put(x, y, mix(col, SOIL[0], max(0.0, -t) * 0.5), solid=False)
+    # the moss border: a ring of soft lumps, lit from the upper left
+    n = 30
+    for k in range(n):
+        a = k / n * math.tau
+        x = cx + math.cos(a) * (rx - 1.2)
+        y = cy + math.sin(a) * (ry - 1.0)
+        # follow the squircle rather than the ellipse, so the corners fill out
+        ca, sa = math.cos(a), math.sin(a)
+        r = (abs(ca) ** 4 + abs(sa) ** 4) ** -0.25
+        x = cx + ca * r * (rx - 1.4)
+        y = cy + sa * r * (ry - 1.2)
+        lr = 2.6 + 0.6 * rng.random()
+        c.ellipse(x, y, lr, lr * 0.8, lambda xx, yy, dx, dy: c.put(xx, yy, lit(MOSS, dx, dy * 1.2, lr)))
+    # a dimple of loose soil at each spot
+    for sx, sy in GARDEN_SPOTS:
+        px_, py_ = cx + sx, cy + sy + 2
+        # a little ring of turned earth (lit on its far lip and its near edge), dark in the middle
+        c.ellipse(px_, py_, 4.2, 2.0, lambda x, y, dx, dy: c.put(x, y, SOIL[2], solid=False))
+        c.ellipse(px_, py_ - 0.3, 2.6, 1.1, lambda x, y, dx, dy: c.put(x, y, SOIL[0], solid=False))
+    for x, y in [(cx - 42, cy + 9), (cx + 41, cy - 9)]:
+        c.ellipse(x, y, 1.6, 1.2, lambda xx, yy, dx, dy: c.put(xx, yy, lit(STONE, dx, dy, 1.6)))
+
+
+def _garden_tag(c):
+    """The planter's little mossy name-tag: a pale wooden label on a short twig, moss on its top. Small and quiet,
+    so the plant is what you see."""
+    x0, gy = 2, GARDEN_FOOT
+    for y in range(gy - 2, gy + 1):
+        c.put(x0 + 1, y, WOOD[2], solid=False)
+    for y in range(gy - 5, gy - 2):
+        for x in range(x0, x0 + 3):
+            c.put(x, y, PAPER[0] if y == gy - 3 else PAPER[1])
+    c.put(x0, gy - 5, MOSS[2])
+    c.put(x0 + 1, gy - 5, MOSS[1])
+    # the "name": a faint scratch
+    c.put(x0 + 1, gy - 4, WOOD[2])
+
+
+def _leaf(c, x, y, side, ramp, length=3):
+    for k in range(length):
+        c.put(x + side * (k + 1), y - (1 if k == length - 1 else 0), ramp[1] if k < length - 1 else ramp[2])
+    c.put(x + side, y + 1, ramp[0])
+
+
+def _stem(c, x, top, ramp, bend=0.0):
+    for y in range(top, GARDEN_FOOT + 1):
+        t = (GARDEN_FOOT - y) / max(1, GARDEN_FOOT - top)
+        c.put(round(x + bend * t * t), y, ramp[1])
+
+
+def _flower_head(c, kind, cx, cy):
+    d, b, l, g = GARDEN_KINDS[kind]
+    if kind == "moonbell":
+        # two drooping bells on a curved stalk tip
+        for bx, by in [(cx - 2, cy + 1), (cx + 3, cy)]:
+            c.ellipse(bx, by, 2.2, 2.6, lambda x, y, dx, dy: c.put(x, y, lit((d, b, l), dx, dy, 2.6)))
+            c.put(bx - 1, by + 3, l)
+            c.put(bx + 1, by + 3, l)
+            c.glow(bx, by + 2, g)
+        c.put(cx, cy - 2, LEAF[1])
+    elif kind == "starcup":
+        for a in range(5):
+            ang = a / 5 * math.tau - math.pi / 2
+            for r in (1, 2, 3):
+                c.put(round(cx + math.cos(ang) * r), round(cy + math.sin(ang) * r * 0.8), l if r == 3 else b)
+        c.put(cx, cy, d)
+        c.glow(cx, cy - 1, g)
+    elif kind == "lampflower":
+        # a round paper-pale lantern of petals, glowing from inside
+        c.ellipse(cx, cy, 3.0, 3.4, lambda x, y, dx, dy: c.put(x, y, lit((d, b, l), dx, dy, 3.4)))
+        c.ellipse(cx, cy + 0.5, 1.4, 1.8, lambda x, y, dx, dy: c.glow(x, y, g))
+        c.put(cx, cy - 4, LEAF[2])
+    elif kind == "hushrose":
+        c.disc(cx, cy, 3.2, lambda x, y, dx, dy: c.put(x, y, lit((d, b, l), dx, dy, 3.2)))
+        # the curl of petals
+        for x, y in [(cx - 1, cy - 1), (cx, cy - 1), (cx + 1, cy), (cx, cy + 1)]:
+            c.put(x, y, d)
+        c.glow(cx, cy, g)
+    else:  # sleepwort: a loose spray of tiny pale florets
+        for x, y in [(cx - 3, cy), (cx - 1, cy - 2), (cx + 1, cy - 1), (cx + 3, cy - 2), (cx, cy + 1), (cx + 2, cy + 1), (cx - 2, cy - 3)]:
+            c.put(x, y, b)
+            c.glow(x, y - 1, l)
+        c.glow(cx, cy - 1, g)
+
+
+def garden_frame(kind, stage):
+    """One frame of the Night Garden's atlas: a planting of `kind` at `stage`, with its name-tag."""
+    c = Canvas(GARDEN_FW, GARDEN_FH)
+    x = 9
+    d, b, l, g = GARDEN_KINDS[kind]
+    if stage == "sprout":
+        c.put(x, GARDEN_FOOT, LEAF[1])
+        c.put(x, GARDEN_FOOT - 1, LEAF[1])
+        c.put(x - 1, GARDEN_FOOT - 2, LEAF[2])
+        c.put(x - 2, GARDEN_FOOT - 2, LEAF[1])
+        c.put(x + 1, GARDEN_FOOT - 2, LEAF[2])
+        c.put(x + 2, GARDEN_FOOT - 3, LEAF[2])
+    elif stage == "leafy":
+        _stem(c, x, GARDEN_FOOT - 8, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 3, -1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 5, 1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 8, -1, LEAF, 2)
+        c.put(x, GARDEN_FOOT - 9, LEAF[2])
+    elif stage == "bud":
+        _stem(c, x, GARDEN_FOOT - 12, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 3, -1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 6, 1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 9, -1, LEAF, 2)
+        # a closed bud showing a hint of the flower's colour
+        c.ellipse(x, GARDEN_FOOT - 14, 1.5, 2.4, lambda xx, yy, dx, dy: c.put(xx, yy, LEAF[1] if dy > 0.5 else (d if dx > 0 else b)))
+        c.put(x, GARDEN_FOOT - 16, l)
+    elif stage == "open":
+        _stem(c, x, GARDEN_FOOT - 13, LEAF, bend=-1.0 if kind == "moonbell" else 0.0)
+        _leaf(c, x, GARDEN_FOOT - 3, -1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 6, 1, LEAF)
+        _leaf(c, x, GARDEN_FOOT - 9, -1, LEAF, 2)
+        _flower_head(c, kind, x - (1 if kind == "moonbell" else 0), GARDEN_FOOT - 16)
+    else:  # wilted: the stalk bowed over, the head faded and hanging, the leaves dry
+        for k in range(10):
+            yy = GARDEN_FOOT - k
+            xx = x + (k * k) // 18
+            c.put(xx, yy, DRY[1])
+        for k in range(3):
+            c.put(x + 4, GARDEN_FOOT - 9 + k, DRY[1])
+        faded = (mix(d, DRY[0], 0.6), mix(b, DRY[1], 0.6), mix(l, DRY[2], 0.6))
+        c.ellipse(x + 4, GARDEN_FOOT - 5, 1.8, 2.2, lambda xx, yy, dx, dy: c.put(xx, yy, lit(faded, dx, dy, 2.2)))
+        _leaf(c, x, GARDEN_FOOT - 2, -1, DRY)
+        _leaf(c, x + 1, GARDEN_FOOT - 5, 1, DRY, 2)
+    _garden_tag(c)
+    c.outline()
+    return c.img
+
+
+def garden_atlas():
+    """The Night Garden's plantings: rows are GARDEN_KINDS (in order), columns GARDEN_STAGES."""
+    kinds = list(GARDEN_KINDS)
+    img = Image.new("RGBA", (GARDEN_FW * len(GARDEN_STAGES), GARDEN_FH * len(kinds)), (0, 0, 0, 0))
+    for r, kind in enumerate(kinds):
+        for col, stage in enumerate(GARDEN_STAGES):
+            img.alpha_composite(garden_frame(kind, stage), (col * GARDEN_FW, r * GARDEN_FH))
+    return img
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),
@@ -548,6 +731,7 @@ PROP_BUILDERS = {
     "dz_cap_seat": ((24, 18), _p_cap_seat),
     "dz_fire_pit": ((42, 18), _p_fire_pit),
     "dz_fire_log": ((46, 11), _p_fire_log),
+    "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
 }
 
 

@@ -34,6 +34,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		_draw_chimes(ci, c, s, alpha)
 	elif key == "paper_lamp":
 		_draw_paper_lamp(ci, c, s, alpha)
+	elif key == "sprout":
+		_draw_sprout(ci, c, s, alpha)
 	elif key == "drowsy_blossom" or key == "moss_mint" or key == "sleepbud":
 		draw_herb(ci, key, c, s, alpha)
 	elif key == "drowse_tea":
@@ -62,6 +64,22 @@ static func _draw_paper_lamp(ci: CanvasItem, c: Vector2, s: float, alpha: float)
 	ci.draw_circle(c + Vector2(2, 1) * s, 5.6 * s, Color(1.0, 0.93, 0.78, alpha))
 	ci.draw_circle(c + Vector2(2, 1.5) * s, 2.8 * s, Color(1.0, 0.76, 0.42, alpha))
 	ci.draw_arc(c + Vector2(2, 1) * s, 5.6 * s, 0.0, TAU, 16, Color(0.62, 0.46, 0.36, alpha), 1.0 * s, true)
+
+
+## A seedling coming up out of a little mound of soil (the Use button's "Plant", Dozewood's Night Garden).
+static func _draw_sprout(ci: CanvasItem, c: Vector2, s: float, alpha: float) -> void:
+	var soil := Color(0.36, 0.28, 0.30, alpha)
+	var stem := Color(0.42, 0.68, 0.42, alpha)
+	var leaf := Color(0.58, 0.84, 0.52, alpha)
+	ci.draw_set_transform(c + Vector2(0, 8) * s, 0.0, Vector2(1.0, 0.45))
+	ci.draw_circle(Vector2.ZERO, 9.0 * s, soil)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_line(c + Vector2(0, 8) * s, c + Vector2(0, -3) * s, stem, 2.0 * s, true)
+	for side in [-1.0, 1.0]:
+		ci.draw_set_transform(c + Vector2(side * 4.6, -5.0) * s, -side * 0.5, Vector2(1.0, 0.5))
+		ci.draw_circle(Vector2.ZERO, 4.8 * s, leaf, true, -1.0, true)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_circle(c + Vector2(0, -4) * s, 1.6 * s, leaf, true, -1.0, true)
 
 
 ## DOZEWOOD's herbs for drowse-tea (issue #182): a drowsy blossom (pale lilac petals on a bent stem), a sprig of

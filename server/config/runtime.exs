@@ -42,9 +42,18 @@ lamps =
   [warm_ms: seconds.("LAMP_WARM_SECONDS")]
   |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
+garden =
+  [
+    grow_ms: seconds.("GARDEN_GROW_SECONDS"),
+    open_ms: seconds.("GARDEN_OPEN_SECONDS"),
+    wilt_ms: seconds.("GARDEN_WILT_SECONDS")
+  ]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
 if config_env() != :test do
   if harvest != [], do: config(:server, Server.Harvest, harvest)
   if lamps != [], do: config(:server, Server.Lamps, lamps)
+  if garden != [], do: config(:server, Server.Garden, garden)
   if house != [], do: config(:server, Server.House, house)
 end
 
