@@ -20,8 +20,8 @@ extends Control
 ## by tools/gen_loading.py; the LOADING LAYOUT numbers below mirror its layout constants.
 
 # LOADING LAYOUT, on the 640x360 canvas (mirrors tools/gen_loading.py):
-const BG := Color("1b1510")       # gen_loading.BG, also the boot splash's bg_color
-const BG_OVER_WORLD := Color(0.106, 0.082, 0.063, 0.82)  # after a disconnect: the world dims beneath
+const BG := UiStyle.DEEP          # gen_loading.BG, also the boot splash's bg_color
+const BG_OVER_WORLD := Color(0.051, 0.106, 0.165, 0.82)  # after a disconnect: the world dims beneath
 const WORDMARK_SIZE := 16         # gen_loading.WORDMARK_SIZE
 const BOX_TOP := 99.0 - 180.0     # the wordmark's ink starts 7px into its Label, at y=106
 const GAP := 12.0                 # puts the fox's 64px box at y=132 (gen_loading.FOX_TOP)
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 ## The gate in the shared UiStyle voice: a Silkscreen wordmark over the dark backdrop (the
 ## same pixel-caps treatment as the wardrobe's WARDROBE header), quiet paper status text,
-## and the gold primary button for Retry.
+## and the sea-glass primary button for Retry.
 func _apply_style() -> void:
 	_title.text = "GATES OF ELYRA"
 	var wordmark := UiFonts.pixel(false, 1)
@@ -94,7 +94,7 @@ func _apply_style() -> void:
 	_fox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(_fox)
 	_box.move_child(_fox, _title.get_index() + 1)
-	_title.add_theme_color_override("font_shadow_color", Color(20.0 / 255.0, 14.0 / 255.0, 8.0 / 255.0, 0.55))
+	_title.add_theme_color_override("font_shadow_color", Color(UiStyle.DEEP.darkened(0.4), 0.55))
 	_title.add_theme_constant_override("shadow_offset_x", 0)
 	_title.add_theme_constant_override("shadow_offset_y", 1)
 	UiStyle.set_font(_status, 500, 10)

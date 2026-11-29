@@ -95,7 +95,7 @@ func _show_page(i: int) -> void:
 		fox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_page.add_child(fox)
 	if String(card.get("eyebrow", "")) != "":
-		var eb := UiStyle.pixel_label(String(card["eyebrow"]).to_upper(), 7, UiStyle.ACCENT_RUST, 1)
+		var eb := UiStyle.pixel_label(String(card["eyebrow"]).to_upper(), 7, UiStyle.EYEBROW, 1)
 		eb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_page.add_child(eb)
 	var h := UiStyle.label(String(card.get("heading", "")), 13, UiStyle.INK_STRONG, 700)
@@ -120,7 +120,7 @@ func _link_button(text: String) -> LinkButton:
 	b.underline = LinkButton.UNDERLINE_MODE_ALWAYS
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	UiStyle.set_font(b, 600, 9)
-	b.add_theme_color_override("font_color", UiStyle.LABEL_BROWN)
+	b.add_theme_color_override("font_color", UiStyle.LABEL)
 	b.add_theme_color_override("font_hover_color", UiStyle.INK_STRONG)
 	b.add_theme_color_override("font_pressed_color", UiStyle.INK_STRONG)
 	b.pressed.connect(func() -> void: link_pressed.emit())
@@ -136,7 +136,7 @@ func _refresh_controls() -> void:
 			var dot := Panel.new()
 			dot.custom_minimum_size = Vector2(6, 6)
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = UiStyle.INK if i == _index else UiStyle.PILL_BORDER
+			sb.bg_color = UiStyle.TEXT if i == _index else UiStyle.PILL_BORDER
 			sb.set_corner_radius_all(999)
 			dot.add_theme_stylebox_override("panel", sb)
 			_dots.add_child(dot)

@@ -2,41 +2,48 @@ class_name UiStyle
 extends RefCounted
 ## The game's shared UI voice — the wardrobe screen's design language, lifted out as tokens
 ## plus tiny factories so every surface (HUD chips, menus, dialogs, the wardrobe itself)
-## reads as one hand: warm cream panels, hard ink lines, chunky bottom-drop buttons, gold
-## for the one primary action, Space Grotesk text with Silkscreen for tiny pixel caps.
+## reads as one hand: deep sea-blue panels, foam-white text, chunky bottom-drop buttons,
+## sea-glass teal for the one primary action, Space Grotesk text with Silkscreen for tiny
+## pixel caps. The palette is "Sea Glass" (2026-11): the same deep blue as the loading
+## screens (tools/gen_loading.py BG), so a menu reads as a piece of that night.
 ##
 ## Pure presentation helpers: no state, no scene assumptions. Screens call the factories
 ## and keep their own layout.
 
-# ---- palette (from the wardrobe reference) ----
-const INK := Color("2f2417")          # hard outlines, dark fills, primary text on gold
-const INK_STRONG := Color("33281b")   # headings on cream
-const INK_SOFT := Color("3a2c1c")     # text on the on-world (HUD) cream buttons
-const MUTED := Color("9a8b76")        # secondary text on cream
-const MUTED_2 := Color("b7a98f")      # captions on cream
-const LABEL_BROWN := Color("7c6e5b")  # small section labels on cream
-const LEGEND_TEXT := Color("8a7c65")  # legend / fine print on cream
-const PANEL_TOP := Color("f8f2e5")    # cream panel gradient top
-const PANEL_BOTTOM := Color("efe5d2") # cream panel gradient bottom
-const PILL_BG := Color("fffdf7")      # idle pill fill
-const PILL_BORDER := Color("dccca6")  # idle pill border
-const PILL_TEXT := Color("5a4a34")    # idle pill text
-const TAB_ON_BG := Color("2f2417")    # active pill / segment fill
-const TAB_ON_TEXT := Color("f6efe0")  # active pill / segment text
-const TOGGLE_TRACK := Color("e7d9bd")
-const TOGGLE_IDLE_TEXT := Color("7a6a52")
-const GOLD := Color("dfa53e")         # the primary-action button
-const DIVIDER := Color("e2d6bd")
-const ACCENT_RUST := Color("b5603a")  # tiny Silkscreen eyebrows (CUSTOMIZE)
-const PAPER := Color("f4ecda")        # light text on dark pills
-const GEM_GOLD := Color("f2c65a")
+# ---- palette: Sea Glass ----
+const DEEP := Color("0d1b2a")         # the loading screens' backdrop; the darkest blue
+const INK := Color("0b1a24")          # hard outlines and frames, text on the teal button
+const TEXT := Color("e9f1f0")         # primary text on panels (foam), and light fills/carets
+const INK_STRONG := Color("e9f1f0")   # headings on panels
+const INK_SOFT := Color("d0e0e0")     # body text on panels and on the HUD's dark buttons
+const MUTED := Color("8eaab4")        # secondary text on panels
+const MUTED_2 := Color("6a8794")      # captions, placeholders
+const LABEL := Color("9fbcc4")        # small section labels, the coin count
+const LEGEND_TEXT := Color("7d99a4")  # legend / fine print, a disabled button's text
+const PANEL_TOP := Color("13263a")    # panel fill (gradient top)
+const PANEL_BOTTOM := Color("10223a") # panel gradient bottom
+const PILL_BG := Color("1a3048")      # idle pill / tile / field fill
+const PILL_BORDER := Color("2b4a66")  # idle pill border
+const PILL_TEXT := Color("c4d6d8")    # idle pill text
+const SELECTED_BG := Color("1d4450")  # a selected tile or slot (teal-tinted)
+const TAB_ON_BG := Color("e9f1f0")    # active pill / segment fill (foam on the dark panel)
+const TAB_ON_TEXT := Color("0d1b2a")  # active pill / segment text
+const TOGGLE_TRACK := Color("0e1f31")
+const TOGGLE_IDLE_TEXT := Color("8eaab4")
+const ACCENT := Color("5ec4b6")       # sea glass: the primary-action button, focus rings, fills
+const DIVIDER := Color("22405a")
+const EYEBROW := Color("7fd6c9")      # tiny Silkscreen eyebrows (CUSTOMIZE, THE GREAT GATE)
+const PAPER := Color("e9f1f0")        # light text on dark pills
+const DANGER := Color("f0907f")       # a careful action (Leave): soft coral
+const PRIMARY_BG := Color("1f3d57")   # the everyday big tiles (Bag, Wardrobe, Journal), a step lighter
+const GEM_GOLD := Color("f2c65a")     # treasure: coins, "Secret found", a lit trick
 const BADGE_GOLD := Color("c2902f")
-# On-world (HUD) button chrome: translucent cream over the grass, soft ink border.
-const HUD_BG := Color(246.0 / 255.0, 240.0 / 255.0, 228.0 / 255.0, 0.92)
-const HUD_BORDER := Color(20.0 / 255.0, 14.0 / 255.0, 8.0 / 255.0, 0.5)
+# On-world (HUD) button chrome: translucent deep blue over the grass, a dark drop.
+const HUD_BG := Color(19.0 / 255.0, 38.0 / 255.0, 58.0 / 255.0, 0.92)
+const HUD_BORDER := Color(4.0 / 255.0, 12.0 / 255.0, 20.0 / 255.0, 0.6)
 # Dark translucent pills floating over the world (nameplates, badges).
-const DARK_PILL_BG := Color(20.0 / 255.0, 15.0 / 255.0, 10.0 / 255.0, 0.72)
-const DARK_PILL_BORDER := Color(1.0, 240.0 / 255.0, 215.0 / 255.0, 0.28)
+const DARK_PILL_BG := Color(10.0 / 255.0, 22.0 / 255.0, 34.0 / 255.0, 0.76)
+const DARK_PILL_BORDER := Color(233.0 / 255.0, 241.0 / 255.0, 240.0 / 255.0, 0.28)
 
 
 # ---- text ----
@@ -86,8 +93,8 @@ static func set_button_boxes(b: Button, sb: StyleBox, pressed: StyleBox = null) 
 
 
 # ---- boxes ----
-## The on-world button chrome (the wardrobe's back chevron): translucent cream tile with a
-## soft ink border and a chunky hard bottom drop. Also drawable directly for custom icons.
+## The on-world button chrome (the wardrobe's back chevron): translucent deep-blue tile with a
+## dark border and a chunky hard bottom drop. Also drawable directly for custom icons.
 static func hud_box(radius := 10, pressed := false, pad_h := 0.0, pad_v := 0.0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	var bg := HUD_BG
@@ -105,7 +112,7 @@ static func hud_box(radius := 10, pressed := false, pad_h := 0.0, pad_v := 0.0) 
 	return sb
 
 
-## A centred cream dialog panel (the dock's cousin): cream fill, ink border, rounded.
+## A centred dialog panel (the dock's cousin): deep-blue fill, dark border, rounded.
 static func panel_box(radius := 12, margin := 14.0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PANEL_TOP
@@ -117,7 +124,7 @@ static func panel_box(radius := 12, margin := 14.0) -> StyleBoxFlat:
 
 
 # ---- buttons ----
-## An on-world (HUD) button: cream tile, soft ink border, hard bottom drop, brown text.
+## An on-world (HUD) button: deep-blue tile, dark border, hard bottom drop, foam text.
 static func hud_button(b: Button, font_size := 11, weight := 600, radius := 10, pad_h := 12.0, pad_v := 5.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, weight, font_size)
@@ -125,14 +132,14 @@ static func hud_button(b: Button, font_size := 11, weight := 600, radius := 10, 
 	set_button_boxes(b, hud_box(radius, false, pad_h, pad_v), hud_box(radius, true, pad_h, pad_v))
 
 
-## The primary-action button (the wardrobe's Equip look): gold fill inside a hard ink
+## The primary-action button (the wardrobe's Equip look): sea-glass fill inside a hard ink
 ## frame whose thick bottom edge is the drop shadow.
 static func gold_button(b: Button, font_size := 10, radius := 8, pad_h := 12.0, pad_v := 7.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, 700, font_size)
 	set_button_text_color(b, INK)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = GOLD
+	sb.bg_color = ACCENT
 	sb.set_border_width_all(2)
 	sb.border_width_bottom = 5
 	sb.border_color = INK
@@ -142,17 +149,17 @@ static func gold_button(b: Button, font_size := 10, radius := 8, pad_h := 12.0, 
 	sb.content_margin_top = pad_v
 	sb.content_margin_bottom = pad_v
 	var pressed := sb.duplicate() as StyleBoxFlat
-	pressed.bg_color = GOLD.darkened(0.08)
+	pressed.bg_color = ACCENT.darkened(0.08)
 	set_button_boxes(b, sb, pressed)
-	# A disabled gold button greys toward the panel so it still reads but can't be pressed.
+	# A disabled teal button sinks into the panel so it still reads but can't be pressed.
 	var off := sb.duplicate() as StyleBoxFlat
-	off.bg_color = Color("cbb98d")
-	off.border_color = Color("8a7c65")
+	off.bg_color = PILL_BG
+	off.border_color = INK
 	b.add_theme_stylebox_override("disabled", off)
 	b.add_theme_color_override("font_disabled_color", LEGEND_TEXT)
 
 
-## A cream pill button (the wardrobe's idle category pill) — quiet actions on cream panels.
+## A quiet pill button (the wardrobe's idle category pill) — secondary actions on panels.
 static func pill_button(b: Button, font_size := 10, weight := 600, radius := 999, pad_h := 12.0, pad_v := 5.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, weight, font_size)
@@ -167,5 +174,5 @@ static func pill_button(b: Button, font_size := 10, weight := 600, radius := 999
 	sb.content_margin_top = pad_v
 	sb.content_margin_bottom = pad_v
 	var pressed := sb.duplicate() as StyleBoxFlat
-	pressed.bg_color = PILL_BG.darkened(0.06)
+	pressed.bg_color = PILL_BG.lightened(0.06)
 	set_button_boxes(b, sb, pressed)

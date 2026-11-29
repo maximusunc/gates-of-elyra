@@ -19,7 +19,7 @@ func _build() -> void:
 	width = 320.0
 	eyebrow("The tinker")
 	heading("\"What shall we make?\"")
-	_coins = note("", null, UiStyle.LABEL_BROWN)
+	_coins = note("", null, UiStyle.LABEL)
 	_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

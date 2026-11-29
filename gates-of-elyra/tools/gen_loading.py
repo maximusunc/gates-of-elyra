@@ -38,9 +38,9 @@ SHELL_TEMPLATE = os.path.join(HERE, "loading", "shell_template.html")
 SHELL_OUT = os.path.join(ROOT, "web", "shell.html")
 
 # --- the shared look (mirrored in lobby.gd) ---------------------------------------------------
-BG = (27, 21, 16)            # #1b1510, a deep warm ink (the UiStyle INK family, darkened)
-PAPER = (244, 236, 218)      # UiStyle.PAPER, the wordmark
-GOLD = (223, 165, 62)        # UiStyle.GOLD, the progress path
+BG = (13, 27, 42)            # #0d1b2a, Sea Glass deep blue (UiStyle.DEEP)
+PAPER = (233, 241, 240)      # UiStyle.PAPER, the wordmark
+ACCENT = (94, 196, 182)        # UiStyle.ACCENT (sea glass), the progress path
 CANVAS = (640, 360)          # the game's base viewport
 WORDMARK_TEXT = "GATES OF ELYRA"
 WORDMARK_SIZE = 16           # Silkscreen is drawn on an 8px grid; 16 keeps it pixel-crisp
@@ -186,7 +186,7 @@ def main():
     subs = {
         "__BG__": "#%02x%02x%02x" % BG,
         "__PAPER__": "#%02x%02x%02x" % PAPER,
-        "__GOLD__": "#%02x%02x%02x" % GOLD,
+        "__ACCENT__": "#%02x%02x%02x" % ACCENT,
         "__WORDMARK_SRC__": data_uri(mark),
         "__WORDMARK_W__": str(mark.width),
         "__WORDMARK_H__": str(mark.height),

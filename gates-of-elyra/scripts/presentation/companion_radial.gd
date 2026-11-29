@@ -3,7 +3,7 @@ extends Control
 ## The COMPANION COLUMN down the right edge: everything you ask of your companion, each one tap, kept
 ## off the busy bottom of the screen. From the top: the companion's portrait (the animal it's wearing
 ## right now), then its everyday actions as plain icons (Call, Pet, and Go look where there's somewhere
-## to look), then, below a little divider and lit gold, a world's own trick where that world has one
+## to look), then, below a little divider and lit sea-glass, a world's own trick where that world has one
 ## (Howl in Hollowsong, Go up in Loftreach). Tapping the portrait slides a row of the SHAPES it can take
 ## out to the left along the top edge; tap one to ask for it (the row closes), or tap the portrait or
 ## anywhere else to put it away. Tap only: no holds, no slides.

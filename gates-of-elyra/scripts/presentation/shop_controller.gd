@@ -31,15 +31,15 @@ func _ready() -> void:
 	_apply_style()
 
 
-## Dress the scene's plain nodes in the shared UiStyle voice: a cream ink-bordered dialog,
-## ink headings, and the wardrobe's cream pill for Close. Row widgets are styled as they're
+## Dress the scene's plain nodes in the shared UiStyle voice: a deep-blue dark-bordered dialog,
+## foam headings, and the wardrobe's quiet pill for Close. Row widgets are styled as they're
 ## built in _add_row.
 func _apply_style() -> void:
 	($Panel as PanelContainer).add_theme_stylebox_override("panel", UiStyle.panel_box())
 	UiStyle.set_font(_title, 700, 12)
 	_title.add_theme_color_override("font_color", UiStyle.INK_STRONG)
 	UiStyle.set_font(_balance_label, 600, 10)
-	_balance_label.add_theme_color_override("font_color", UiStyle.LABEL_BROWN)
+	_balance_label.add_theme_color_override("font_color", UiStyle.LABEL)
 	UiStyle.pill_button(_close_button, 10)
 
 

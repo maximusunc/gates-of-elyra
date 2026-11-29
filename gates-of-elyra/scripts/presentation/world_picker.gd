@@ -116,7 +116,7 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 
-	var eyebrow := UiStyle.pixel_label("THE GREAT GATE", 7, UiStyle.ACCENT_RUST, 1)
+	var eyebrow := UiStyle.pixel_label("THE GREAT GATE", 7, UiStyle.EYEBROW, 1)
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(eyebrow)
 	var title := UiStyle.label("Where to?", 13, UiStyle.INK_STRONG, 700)
@@ -144,7 +144,7 @@ func _build_ui() -> void:
 	UiStyle.set_font(_search, 500, 10)
 	_search.add_theme_color_override("font_color", UiStyle.INK_STRONG)
 	_search.add_theme_color_override("font_placeholder_color", UiStyle.MUTED_2)
-	_search.add_theme_color_override("caret_color", UiStyle.INK)
+	_search.add_theme_color_override("caret_color", UiStyle.TEXT)
 	var field := StyleBoxFlat.new()
 	field.bg_color = UiStyle.PILL_BG
 	field.set_border_width_all(2)
@@ -156,7 +156,7 @@ func _build_ui() -> void:
 	field.content_margin_bottom = 4
 	_search.add_theme_stylebox_override("normal", field)
 	var focused := field.duplicate() as StyleBoxFlat
-	focused.border_color = UiStyle.GOLD
+	focused.border_color = UiStyle.ACCENT
 	_search.add_theme_stylebox_override("focus", focused)
 	_search.text_changed.connect(_on_search_changed)
 	box.add_child(_search)
@@ -212,7 +212,7 @@ func _render() -> void:
 		_status.text = status
 		_list.add_child(_status)
 	for section in _dir.sections():
-		var heading := UiStyle.pixel_label(String(section["title"]).to_upper(), 6, UiStyle.LABEL_BROWN, 1)
+		var heading := UiStyle.pixel_label(String(section["title"]).to_upper(), 6, UiStyle.LABEL, 1)
 		_list.add_child(heading)
 		for w in section["worlds"]:
 			_list.add_child(_card(w))
@@ -245,9 +245,9 @@ func _card(w: Dictionary) -> Button:
 	var pressed := sb.duplicate() as StyleBoxFlat
 	pressed.bg_color = UiStyle.PILL_BG.darkened(0.06)
 	var hover := sb.duplicate() as StyleBoxFlat
-	hover.border_color = UiStyle.GOLD
+	hover.border_color = UiStyle.ACCENT
 	UiStyle.set_button_boxes(card, sb, pressed)
-	# The gold hover border is a mouse nicety. On a touch screen the "mouse" is your finger, so it would
+	# The sea-glass hover border is a mouse nicety. On a touch screen the "mouse" is your finger, so it would
 	# light up every card the finger slides over while scrolling; there, hover looks like rest.
 	if not DisplayServer.is_touchscreen_available():
 		card.add_theme_stylebox_override("hover", hover)
@@ -307,7 +307,7 @@ func _card(w: Dictionary) -> Button:
 	if not w.has("players"):
 		return card
 	var players := int(w["players"])
-	var here := UiStyle.label(WorldDirectory.presence_text(players), 8, UiStyle.INK if players > 0 else UiStyle.MUTED_2, 700)
+	var here := UiStyle.label(WorldDirectory.presence_text(players), 8, UiStyle.ACCENT if players > 0 else UiStyle.MUTED_2, 700)
 	here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	here.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if players > 0:
@@ -325,7 +325,7 @@ func _card(w: Dictionary) -> Button:
 
 ## The "Secret found" tag beside a world's name: a small gold pill, quiet enough not to shout.
 static func _found_tag() -> Label:
-	var tag := UiStyle.label("Secret found", 7, UiStyle.TAB_ON_BG, 700)
+	var tag := UiStyle.label("Secret found", 7, UiStyle.INK, 700)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
