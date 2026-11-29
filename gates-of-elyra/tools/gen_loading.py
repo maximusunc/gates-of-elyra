@@ -16,6 +16,9 @@ The layout numbers below are mirrored in lobby.gd (search LOADING LAYOUT); keep 
 Outputs (committed, like the other bakes):
   * assets/loading/boot_splash.png (+ .import)   the splash, 1280x720 (the canvas at 2x)
   * assets/loading/wordmark.png (+ .import)      the wordmark at 1x, for reference / reuse
+  * assets/loading/icon.png (+ .import)          the project icon, 256x256: the standing fox on a
+                                                 deep-blue rounded tile. Godot turns it into the web
+                                                 page's favicon (and the desktop window icon)
   * web/shell.html                               the HTML shell, with the wordmark and the fox strip
                                                  inlined as data URIs so it needs no extra files
 
@@ -112,6 +115,24 @@ def splash(mark, sheet):
     return canvas.convert("RGB").resize((w * SPLASH_SCALE, h * SPLASH_SCALE), Image.NEAREST)
 
 
+ICON_SIZE = 256              # the project icon; Godot scales it down for the favicon
+ICON_RADIUS = 36             # the tile's corner radius
+
+
+def icon(sheet):
+    """The standing fox, scaled up by a whole number so its pixels stay crisp, centred on a rounded
+    tile of the loading screen's deep blue. It reads at 16px because the fox fills the tile."""
+    im = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, ICON_SIZE - 1, ICON_SIZE - 1), radius=ICON_RADIUS,
+                                         fill=BG + (255,))
+    fox = fox_cell(sheet, STAND_COL)
+    fox = fox.crop(fox.getbbox())
+    k = max(1, int(ICON_SIZE * 0.82) // max(fox.size))
+    fox = fox.resize((fox.width * k, fox.height * k), Image.NEAREST)
+    im.alpha_composite(fox, ((ICON_SIZE - fox.width) // 2, (ICON_SIZE - fox.height) // 2))
+    return im
+
+
 def data_uri(im):
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)
@@ -180,6 +201,7 @@ def main():
     mark = wordmark()
     save_png(mark, "wordmark.png")
     save_png(splash(mark, sheet), "boot_splash.png")
+    save_png(icon(sheet), "icon.png")
 
     with open(SHELL_TEMPLATE) as f:
         html = f.read()
