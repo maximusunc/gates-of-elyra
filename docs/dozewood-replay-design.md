@@ -950,6 +950,64 @@ the right half (it hid you); the book moved down into the lap (it covered the fa
 checked:* the channel test (written, "nook activities: what you're doing in your nook rides your identity"; needs Elixir
 1.15+ and a database), two real clients.
 
+**Knitting** (the second commit):
+
+11. **What, and in which yarn.** "Knit" (cushion or bench, not the hammock: you'd need to sit up) turns the sheet into
+    "Knitting": four pieces (**scarf, beanie, mittens, a little throw**) and five yarns, the wardrobe's own dye names and
+    swatches (**river, clay, moss, violet, gold**, `data/cosmetics.json`'s `top_color`), each pill with a swatch. A line
+    says what it is and how long ("A moss scarf. About 3 minutes of knitting; stop whenever you like, it keeps.").
+    Whatever is furthest along is chosen when the sheet opens, and "Carry on" replaces "Start knitting" for a piece on
+    your needles already ("about half done").
+12. **How long.** **3 minutes** of sitting at it (`knit.seconds`, data). The **server counts the time**: `nook_work`
+    `start` stamps when you began (its own clock), `stop` adds the stretch in, `finish` is honoured only once the time
+    is in (3 s of slack for latency; else `not_yet` with what's left, and the client simply carries on for that long).
+    The client counts too, to grow the piece and to know when to ask. Starting or finishing needs your own nook,
+    standing (sitting) within 120 px of it, at a 250 ms pace; stopping needs nothing.
+13. **Progress is kept per piece**, not per kind: every piece you've started has its own time (`wip`: key -> ms), so
+    you can put a beanie down and start a scarf and lose nothing. At most 12 pieces on the go (the least done is let
+    go to make room, which nobody should ever reach). Stopping happens on Stop, standing up, the nook stopping being
+    yours, or your session going (NookWood already watches each world session; the running stretch is added in then).
+    A server restart mid-stretch loses only that stretch (the running stamp is kept in memory; `wip` in the table).
+14. **Use says "Stop"** while you knit (rank 4); the needles go into the yarn ("It'll keep till you're back.").
+15. **In your lap:** two needles crossed, their tips clicking (a redraw about 5 times a second, one small node), the
+    piece hanging from them in its yarn with darker rows, 2 px long at the start and 6 px when it's done, and a ball of
+    the same yarn beside you. A friend's knitting is drawn in its yarn too (`activity: "knit:<piece>:<colour>"`), its
+    length growing from when we first saw them start (nothing about progress is sent). No clicking sound: the brief made
+    it optional, and a sound that loops for three minutes needs care (it stays a later idea).
+16. **Finishing:** "You cast off: a moss scarf, soft as moss. You could put it on show in your nook (Arrange)." Your
+    companion is delighted. You stay sitting.
+17. **What you make is a thing you own, kept with your nook** (`made`: key -> how many, a new column on the `nooks` row,
+    with `wip` and `show`; migration `20261129200000_add_nook_making.exs`), **not an inventory item**. Inventory items
+    would have meant 20 knitted item definitions (and more for carvings), bag icons for each, and trading/selling rules
+    to decide; kept with the nook, they are what the owner asked for (made in your nook, shown in your nook) and touch no
+    economy. They are per world (only Dozewood has nooks). Making the same piece again counts up ("Clay beanie ×2").
+18. **On show.** The arrange sheet gains an **"On show (up to 3)"** row: a pill per thing you've made, lit when it's out
+    (toggle; at most `show.spots`, 3). Sent once with the sheet's other changes (`nook_show`; checked on both sides:
+    only things you've made, once each, as many as there are spots), and everyone gets `nooks` with the claim's new
+    `show`. Each stands on a **small flat mossy stone** along the front of the nook (`show.at`: left, middle, right), the
+    piece drawn in pale greys in the made-things atlas (`dz_nook_made.png`) and tinted with its yarn. What's on show is
+    remembered with the arrangement, so a nook you make yours again shows it too. Examining a friend's nook names it
+    ("Set out on little stones: a little gold throw and a pair of river mittens.").
+19. **The arrange sheet scrolls** now: with "On show" it ran off a 360 px-tall screen (seen in the screenshot), so its
+    slots sit in a scroll box as tall as the screen has room for, with "Let it go" and "Done" always showing. Closing it
+    sends a waiting change at once (it used to wait for the sheet to fade).
+
+*Verified (knitting):* `TestNookActivities` (66 checks: now also the pieces, yarns, keys, words, tints and frames, the
+fraction, on-show checks and toggling, a claim's `show`, and the real spec's knitting and atlas), `smoke_nook_activities`
+(72 checks: now also the knitting sheet's choices and words, starting at once with needles and the activity relayed and
+the server asked, "Stop" on Use, growing to half, asking to finish once it's in, a "not yet" carried on, the finished
+scarf ours with a word, Stop and standing up putting a piece down, carrying on from where it was; the arrange sheet's "On
+show" sending once, the scarf set out on a stone in its yarn, a friend's nook's things named, a friend knitting in gold),
+`Server.NookActivities`' standalone tests (9: the crafts from a spec, start/stop/carry on, another piece, finishing with
+slack, the 12-piece cap, on-show checks), `Server.Nooks`' (22: a claim's `show` from memory), `Server.NookWood` run with
+stubbed Repo/Endpoint/Presence (13 checks: no nook, start, too soon, stop keeping the time, another piece, a fox finished,
+mine, show checks, the snapshot, a session gone mid-knit keeping its time, a new nook showing what was on show), the unit
+suite and the Dozewood smokes, and screenshots (`nook_knit_sheet`, `nook_knitting`, `nook_show_sheet`, `nook_on_show`).
+After looking: the needles crossed the face (moved into the lap), the arrange sheet ran off the screen (it scrolls), a
+large companion lay across your legs (it now curls up just behind your side on the cushion). *Not checked:* the channel
+tests (written: "knit something, sitting in your nook, and put it on show"), the migration against a real database, two
+real clients.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

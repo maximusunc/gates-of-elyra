@@ -18,7 +18,7 @@ var reach := 30.0
 var _at: Array = []             # Vector2 per nook (its centre)
 var _slots: Array = []          # [{ key, name, default, choices: [{ key, name }] }]
 var _seats: Dictionary = {}     # kind -> { at: Vector2 (relative), face, off, pose?, pose_lift? }
-var _claims: Dictionary = {}    # nook index -> { nook, by, name, arrangement: {slot: choice}, shelf }
+var _claims: Dictionary = {}    # nook index -> { nook, by, name, arrangement: {slot: choice}, shelf, show: [made key] }
 
 
 ## A world's nooks from its spec's `hangout.nooks` block (empty if it has none).
@@ -129,10 +129,17 @@ func apply(list: Array, freed: Array) -> Array:
 				touched[j] = true
 		var arr: Variant = c.get("arrangement", {})
 		var shelf: Variant = c.get("shelf", null)
+		var show: Array = []
+		var sv: Variant = c.get("show", [])
+		if sv is Array:
+			for k in sv:
+				if k is String and NookActivities.valid(k) and not (k in show) and show.size() < 4:
+					show.append(k)
 		_claims[i] = {
 			"nook": i, "by": by, "name": String(c.get("name", "")),
 			"arrangement": arrange({}, arr if arr is Dictionary else {}),
 			"shelf": shelf if shelf is Dictionary else {},
+			"show": show,
 		}
 		touched[i] = true
 	var out := touched.keys()

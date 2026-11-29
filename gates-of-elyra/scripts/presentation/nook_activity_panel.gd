@@ -16,6 +16,14 @@ var on_choose: Callable
 var on_book: Callable
 ## Open straight onto the shelf.
 var start_on_shelf := false
+## KNITTING: what can be made (pieces, colours, labels), what's half-made (key -> ms done), and who to tell when a
+## piece is chosen (its key: "knit:<piece>:<colour>").
+var acts: NookActivities = null
+var wip: Dictionary = {}
+var on_make: Callable
+
+var _piece := ""
+var _yarn := ""
 
 var _list: VBoxContainer
 var _heading: Label
@@ -56,12 +64,15 @@ func _show_choices() -> void:
 		var b := CozySheet.pill(String(k["name"]), func() -> void: _choose(key), false, 9)
 		b.custom_minimum_size.x = 92
 		row(String(k["name"]), [b], _list, String(k.get("blurb", "")))
-		b.text = "Read" if key == "read" else "Start"
+		b.text = { "read": "Read", "knit": "Knit" }.get(key, "Start")
 
 
 func _choose(key: String) -> void:
 	if key == "read":
 		_show_shelf()
+		return
+	if key == "knit" and acts != null and acts.can_make("knit"):
+		_show_knit()
 		return
 	if on_choose.is_valid():
 		on_choose.call(key)
@@ -85,6 +96,107 @@ func _show_shelf() -> void:
 		back.alignment = BoxContainer.ALIGNMENT_CENTER
 		back.add_child(CozySheet.pill("Something else", _show_choices, false, 8))
 		_list.add_child(back)
+
+
+## KNITTING: what to knit (the pieces), in which yarn (the colours), how far along it is if it's on your needles
+## already, and "Start knitting" / "Carry on". Whatever is furthest along is chosen to begin with.
+func _show_knit() -> void:
+	_clear()
+	_heading.text = "Knitting"
+	if _piece == "":
+		_pick_default_knit()
+	section("What", _list)
+	var prow := HFlowContainer.new()
+	prow.add_theme_constant_override("h_separation", 4)
+	prow.add_theme_constant_override("v_separation", 4)
+	for p in acts.pieces("knit"):
+		var pk := String(p["key"])
+		prow.add_child(CozySheet.pill(String(p["name"]), func() -> void: _pick(pk, _yarn), pk == _piece, 9))
+	_list.add_child(prow)
+	section("Yarn", _list)
+	var crow := HFlowContainer.new()
+	crow.add_theme_constant_override("h_separation", 4)
+	crow.add_theme_constant_override("v_separation", 4)
+	for c in acts.colors():
+		var ck := String(c["key"])
+		var b := CozySheet.pill(String(c["name"]).left(1).to_upper() + String(c["name"]).substr(1), func() -> void: _pick(_piece, ck), ck == _yarn, 9)
+		var dot := ColorRect.new()
+		dot.color = c["color"]
+		dot.custom_minimum_size = Vector2(7, 7)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.position = Vector2(6, 9)
+		b.add_child(dot)
+		b.text = "   " + b.text
+		crow.add_child(b)
+	_list.add_child(crow)
+	var key := NookActivities.knit_key(_piece, _yarn)
+	var done := float(wip.get(key, -1.0))
+	var need := acts.seconds("knit") * 1000.0
+	if done >= 0.0:
+		_note.text = "On your needles already: %s. Carry on where you left off." % _how_far(done / need)
+	else:
+		var l := acts.label(key)
+		_note.text = "%s. About %s of knitting; stop whenever you like, it keeps." % [
+			(l.left(1).to_upper() + l.substr(1)) if l != "" else "", _minutes(need / 1000.0)]
+	var go := HBoxContainer.new()
+	go.alignment = BoxContainer.ALIGNMENT_CENTER
+	go.add_theme_constant_override("separation", 6)
+	if offered.size() > 1:
+		go.add_child(CozySheet.pill("Something else", _show_choices, false, 8))
+	var start := CozySheet.pill("Carry on" if done >= 0.0 else "Start knitting", func() -> void: _make(key), false, 9)
+	start.name = "StartKnit"
+	go.add_child(start)
+	_list.add_child(go)
+
+
+func _pick_default_knit() -> void:
+	var best := ""
+	var best_ms := -1.0
+	for k in wip:
+		if String(k).begins_with("knit:") and acts.makes(String(k)) and float(wip[k]) > best_ms:
+			best = String(k)
+			best_ms = float(wip[k])
+	if best != "":
+		var parts: Array = NookActivities.decode(best)["parts"]
+		_piece = String(parts[0])
+		_yarn = String(parts[1])
+		return
+	_piece = String(acts.pieces("knit")[0]["key"])
+	_yarn = String(acts.colors()[0]["key"])
+
+
+func _pick(piece: String, yarn: String) -> void:
+	_piece = piece
+	_yarn = yarn
+	_show_knit()
+
+
+func _make(key: String) -> void:
+	if on_make.is_valid():
+		on_make.call(key)
+	close()
+
+
+func _find_color(key: String) -> Dictionary:
+	for c in acts.colors():
+		if String(c["key"]) == key:
+			return c
+	return {}
+
+
+static func _how_far(f: float) -> String:
+	if f < 0.25:
+		return "just begun"
+	if f < 0.5:
+		return "about a third done"
+	if f < 0.75:
+		return "about half done"
+	return "nearly finished"
+
+
+static func _minutes(s: float) -> String:
+	var m := int(round(s / 60.0))
+	return "a minute" if m <= 1 else "%d minutes" % m
 
 
 func _book_button(bk: Dictionary) -> Button:

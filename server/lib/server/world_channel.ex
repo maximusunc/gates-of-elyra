@@ -25,7 +25,7 @@ defmodule Server.WorldChannel do
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
   `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
   Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
-  (`Server.GardenBed`); `nook_claim` / `nook_arrange` / `nook_release` → Dozewood's Nooks (`Server.NookWood`); `press_flower` → a
+  (`Server.GardenBed`); `nook_claim` / `nook_arrange` / `nook_release` / `nook_work` / `nook_show` → Dozewood's Nooks and what you make in them (`Server.NookWood`, `Server.NookActivities`); `press_flower` → a
   flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`, `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
   `Server.DreamStays`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
@@ -228,6 +228,12 @@ defmodule Server.WorldChannel do
       {views, changed} = Server.NookWood.visit(world_id, user_id, profile.name)
       msg = %{full: true, nooks: views, freed: []}
       if changed, do: broadcast!(socket, "nooks", msg), else: push(socket, "nooks", msg)
+
+      # ...and what we've made here, and what's still half-made (Your Nook's activities: knitting, whittling).
+      if Server.NookActivities.crafts(get_in(definition.spec, ["core"])) != nil do
+        mine = Server.NookWood.mine(world_id, user_id)
+        push(socket, "nook_work", %{made: mine.made, wip: mine.wip, on: nil, done_ms: 0, need_ms: 0})
+      end
     end
 
     # Ohmstead's ribbon boards, as they stand right now (shared by everyone in the world; Server.Circuit).
@@ -715,6 +721,70 @@ defmodule Server.WorldChannel do
       {:error, reason} ->
         push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
         {:noreply, assign(socket, :last_arrange, now)}
+    end
+  end
+
+  # WORK AT A PIECE IN OUR NOOK (Your Nook's activities: knitting, whittling; Server.NookActivities): `act` "start" (or
+  # carry on with) piece `key` (one the spec's lists can make), "stop" (whatever is running; its time kept), or "finish"
+  # it, which is honoured only once its time is in (the server's own clock, give or take a few seconds). Starting and
+  # finishing need our own nook, standing (sitting) in it. We get `nook_work` (made, wip, what's running and how far:
+  # `made_key` on a finish), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
+  # or "not_yet" with `left_ms`).
+  def handle_in("nook_work", %{"act" => act} = payload, socket) when act in ["start", "stop", "finish"] do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    core = get_in(definition.spec, ["core"])
+    crafts = Server.NookActivities.crafts(core)
+    key = Map.get(payload, "key")
+
+    result =
+      with true <- crafts != nil || {:error, :no_crafts},
+           true <- act == "stop" || Server.Nooks.allow?(Map.get(socket.assigns, :last_work), now, :arrange) || {:error, :too_soon},
+           :ok <- if(act == "stop", do: :ok, else: in_own_nook(socket, core)) do
+        Server.NookWood.work(world_id, crafts, user_id, act, key)
+      end
+
+    socket = assign(socket, :last_work, now)
+
+    case result do
+      {:ok, view} ->
+        push(socket, "nook_work", view)
+        {:noreply, socket}
+
+      {:error, :not_yet, left} ->
+        push(socket, "nook_work_refused", %{reason: "not_yet", left_ms: left})
+        {:noreply, socket}
+
+      {:error, reason} ->
+        push(socket, "nook_work_refused", %{reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # PUT THINGS ON SHOW IN OUR NOOK: `show` is a list of pieces we've made here (each once, as many as the spec's
+  # `show.spots`). Standing in or by our own nook. Everyone gets `nooks` with the change. Refused: `nook_refused`
+  # ("no_crafts", "no_nook", "away", "too_soon", "bad").
+  def handle_in("nook_show", %{"show" => keys}, socket) when is_list(keys) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    core = get_in(definition.spec, ["core"])
+    crafts = Server.NookActivities.crafts(core)
+
+    result =
+      with true <- crafts != nil || {:error, :no_crafts},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_show), now, :arrange) || {:error, :too_soon},
+           :ok <- in_own_nook(socket, core) do
+        Server.NookWood.show(world_id, crafts, user_id, keys)
+      end
+
+    case result do
+      {:ok, view} ->
+        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: []})
+        {:noreply, assign(socket, :last_show, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: -1, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_show, now)}
     end
   end
 
@@ -1906,6 +1976,24 @@ defmodule Server.WorldChannel do
     {:ok, fresh} = Server.DreamBook.press(user_id, Server.OddNights.page(day))
     n = Server.OddNights.count(Server.DreamBook.pages(user_id))
     {if(fresh == :new, do: Server.OddNights.line(n)), n}
+  end
+
+  # Whether we stand in (or by) our own nook here: :ok or {:error, :no_nook | :away}.
+  defp in_own_nook(socket, core) do
+    %{user_id: user_id, world_id: world_id} = socket.assigns
+    cfg = Server.Nooks.config(core)
+
+    case Enum.find(Server.NookWood.snapshot(world_id), &(&1.by == user_id)) do
+      %{nook: i} ->
+        case Server.Nooks.check_arrange(cfg, i, my_position(socket)) do
+          {:ok, _} -> :ok
+          {:error, :away} -> {:error, :away}
+          {:error, _} -> {:error, :no_nook}
+        end
+
+      nil ->
+        {:error, :no_nook}
+    end
   end
 
   defp my_position(socket) do

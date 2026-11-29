@@ -588,7 +588,34 @@ NOOK_ACTIVITIES = {
     "kinds": [
         {"key": "read", "name": "Read", "blurb": "A storybook from the little shelf, about the wood.",
          "seats": ["cushion", "bench", "hammock"]},
+        {"key": "knit", "name": "Knit", "blurb": "Something soft, a row at a time. A few minutes' knitting.",
+         "seats": ["cushion", "bench"]},
     ],
+    # KNITTING: a piece takes `seconds` of sitting at it (kept if you stop; Server.NookActivities). The yarn's colours
+    # are the wardrobe's own dye names and swatches (data/cosmetics.json, top_color).
+    "knit": {
+        "seconds": 180,
+        "pieces": [
+            {"key": "scarf", "name": "Scarf", "label": "a %s scarf"},
+            {"key": "beanie", "name": "Beanie", "label": "a %s beanie"},
+            {"key": "mittens", "name": "Mittens", "label": "a pair of %s mittens"},
+            {"key": "throw", "name": "Little throw", "label": "a little %s throw"},
+        ],
+        "colors": [
+            {"key": "river", "name": "river", "rgb": [0.196, 0.373, 0.627]},
+            {"key": "clay", "name": "clay", "rgb": [0.647, 0.216, 0.216]},
+            {"key": "moss", "name": "moss", "rgb": [0.216, 0.51, 0.294]},
+            {"key": "violet", "name": "violet", "rgb": [0.49, 0.314, 0.627]},
+            {"key": "gold", "name": "gold", "rgb": [0.784, 0.608, 0.196]},
+        ],
+    },
+    # ON SHOW: up to `spots` things you've made, each on a small flat stone along the front of your nook (`at`, from
+    # its middle), from the made-things atlas (one frame each; knitted pieces tinted with their yarn).
+    "show": {
+        "spots": 3, "at": [[-36, 14], [-2, 17], [32, 15]],
+        "atlas": "res://assets/sprites/dz_nook_made.png", "frame": [22, 22], "foot": [11, 20],
+        "frames": {"stand": 0, "scarf": 1, "beanie": 2, "mittens": 3, "throw": 4},
+    },
     "lines": {
         "settle_hint": "Your own nook. Settle in, if you'd like to stay a while.",
         "shelf": "A little shelf of storybooks, a bit dog-eared. Somebody loved these.",
@@ -596,6 +623,13 @@ NOOK_ACTIVITIES = {
         "read_again": "You find your place in %s. Your companion settles against your side.",
         "read_close": "You close the book on your finger, keeping your place.",
         "read_end": "The end. You close the book softly. Your companion sighs, content.",
+        "knit": "You cast on %s. The needles click softly; your companion watches the yarn, very interested.",
+        "knit_again": "You pick up %s where you left off. Click, click.",
+        "knit_stop": "You tuck the needles into the yarn. It'll keep till you're back.",
+        "knit_done": "You cast off: %s, soft as moss. You could put it on show in your nook (Arrange).",
+        "made_away": "Sit in your own nook to work at it.",
+        "on_show": "On show",
+        "on_show_none": "Things you knit can go on show here.",
     },
 }
 
@@ -694,6 +728,7 @@ HANGOUT = {
             "theirs": "%s's nook, for now. Anyone may sit a while.",
             "shelf": "On its shelf, under a little bell-jar: %s.",
             "shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
+            "on_show": "Set out on little stones: %s.",
             "home": "Your companion pads round your nook once, then settles, pleased to be back.",
             "taken": "Somebody has just made that nook theirs.",
             "away": "Walk into the nook to make it yours.",

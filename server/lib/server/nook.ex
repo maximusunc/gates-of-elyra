@@ -14,6 +14,11 @@ defmodule Server.Nook do
     field :name, :string
     field :arrangement, :map, default: %{}
     field :shelf, :map
+    # what they've made here (knitting, whittling: piece key -> how many), what's half-made (key -> ms done) and what's
+    # on show in their nook (Server.NookActivities)
+    field :made, :map, default: %{}
+    field :wip, :map, default: %{}
+    field :show, {:array, :string}, default: []
     timestamps(type: :utc_datetime_usec)
   end
 end

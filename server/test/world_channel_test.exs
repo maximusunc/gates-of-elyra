@@ -746,7 +746,7 @@ defmodule Server.WorldChannelTest do
   end
 
   # A world with three nooks in a row, 200 px apart (Dozewood's "Your Nook", issue #186).
-  defp seed_nook_world do
+  defp seed_nook_world(activities \\ nil) do
     world_id = Ecto.UUID.generate()
 
     {:ok, _} =
@@ -767,6 +767,7 @@ defmodule Server.WorldChannelTest do
                   %{"key" => "shelf", "choices" => [%{"key" => "none"}, %{"key" => "shelf"}], "default" => "none"}
                 ]
               }
+              |> then(&if(activities, do: Map.put(&1, "activities", activities), else: &1))
             }
           },
           "profiles" => %{"2d" => %{}}
@@ -976,6 +977,70 @@ defmodule Server.WorldChannelTest do
       refute_push "nooks", %{}
       push(s, "nook_claim", %{"nook" => 0})
       assert_push "nook_refused", %{reason: "no_nooks"}
+    end
+
+    test "nook activities: knit something, sitting in your nook, and put it on show" do
+      w = seed_nook_world(%{
+        "knit" => %{"seconds" => 1, "pieces" => [%{"key" => "scarf"}], "colors" => [%{"key" => "moss"}]},
+        "whittle" => %{"seconds" => 600, "subjects" => [%{"key" => "fox"}]},
+        "show" => %{"spots" => 2}
+      })
+
+      s1 = join_world("nook-craft-1", w)
+      assert_push "welcome", %{id: id1}
+      assert_push "nook_work", %{made: %{}, wip: %{}, on: nil}
+
+      # no nook yet
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_work", %{"act" => "start", "key" => "knit:scarf:moss"})
+      assert_push "nook_work_refused", %{reason: "no_nook"}
+
+      Process.sleep(300)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1, show: []}]}
+
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "start", "key" => "knit:throne:gold"})
+      assert_push "nook_work_refused", %{reason: "bad"}
+
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "start", "key" => "knit:scarf:moss"})
+      assert_push "nook_work", %{on: "knit:scarf:moss", need_ms: 1000}
+
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "finish", "key" => "knit:scarf:moss"})
+      assert_push "nook_work", %{made_key: "knit:scarf:moss", made: %{"knit:scarf:moss" => 1}, on: nil}
+
+      # a long one: too soon to finish, and it says how long is left
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "start", "key" => "whittle:fox"})
+      assert_push "nook_work", %{on: "whittle:fox"}
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "finish", "key" => "whittle:fox"})
+      assert_push "nook_work_refused", %{reason: "not_yet", left_ms: left}
+      assert left > 590_000
+      push(s1, "nook_work", %{"act" => "stop"})
+      assert_push "nook_work", %{on: nil, wip: %{"whittle:fox" => done}}
+      assert done > 0
+
+      # on show: only what we've made; everyone sees it
+      Process.sleep(300)
+      push(s1, "nook_show", %{"show" => ["whittle:fox"]})
+      assert_push "nook_refused", %{reason: "bad"}
+      Process.sleep(300)
+      push(s1, "nook_show", %{"show" => ["knit:scarf:moss"]})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, show: ["knit:scarf:moss"]}]}
+
+      # away from the nook: no knitting
+      stand(s1, [200, 0])
+      Process.sleep(350)
+      push(s1, "nook_work", %{"act" => "start", "key" => "knit:scarf:moss"})
+      assert_push "nook_work_refused", %{reason: "away"}
+
+      # a newcomer is told what we have on show; we're told what we've made when we come back
+      _s2 = join_world("nook-craft-2", w)
+      assert_push "nooks", %{full: true, nooks: [%{nook: 0, show: ["knit:scarf:moss"]}]}
     end
 
     test "nook activities: what you're doing in your nook rides your identity, checked" do

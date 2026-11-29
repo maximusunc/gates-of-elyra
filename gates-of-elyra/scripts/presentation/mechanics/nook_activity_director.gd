@@ -8,6 +8,11 @@ extends Node
 ##   * READ: the little shelf of storybooks (data/nook_books.json, NookBooks): choose one and it opens in
 ##     NookReadingPanel at the page you left it (bookmarks are kept on this device, user://settings.json). A little open
 ##     book is in your hands while you read (NookActivityFx); closing the book ends it, and you stay sitting.
+##   * KNIT: choose a piece (scarf, beanie, mittens, a little throw) and a yarn; the needles click and it grows in your
+##     lap. It takes a few minutes of sitting (the spec's `knit.seconds`): the SERVER counts the time (`nook_work`:
+##     start, stop, finish; Server.NookActivities) and gives you the piece when it's in. Stop (Use says "Stop") or stand
+##     up and it keeps, half-made, for next time. What you've made can be put on show in your nook (the arrange sheet's
+##     "On show", NookDirector), for everyone to see.
 ##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
 ##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
 ##     their screen draws the book in your hands and lays your companion down beside you.
@@ -18,7 +23,7 @@ extends Node
 const STEP := 0.25
 ## Where your companion curls up while you're at something, from where you sit, by the seat (beside you on a cushion,
 ## at your feet in front of the bench, under the hammock); mirrored to the side you face.
-const SNUGGLE := { "cushion": Vector2(13, 3), "bench": Vector2(12, 9), "hammock": Vector2(4, 13) }
+const SNUGGLE := { "cushion": Vector2(15, -2), "bench": Vector2(12, 9), "hammock": Vector2(4, 13) }
 const SNUGGLE_NEAR := 60.0     # it only creeps in this last bit (it came to you on its own first)
 const SETTINGS_PATH := "user://settings.json"
 const MARKS_KEY := "nook_bookmarks"
@@ -47,6 +52,16 @@ var _hinted := false
 var _sheet: CozySheet = null   # the open choice sheet or reading panel
 var _reading: NookReadingPanel = null
 var _snuggled := false         # our companion has crept in against us for this activity
+# MAKING (knitting): the piece we're at (its key, "" none), how much of it the server last said was done (ms), how long
+# it takes, how long we've been at it since (s), whether we've asked to finish it (and when to ask again).
+var _making := ""
+var _done_ms := 0.0
+var _need_ms := 0.0
+var _run_s := 0.0
+var _finish_wait := 0.0
+
+## How work at a piece is sent (Net; a test swaps in its own).
+var send_work: Callable = func(act: String, key: String) -> void: Net.send_nook_work(act, key)
 
 
 func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector, nooks: NookDirector) -> void:
@@ -56,6 +71,8 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, presence: P
 	_presence = presence
 	_nooks = nooks
 	_player.stood_up.connect(_on_stood_up)
+	Net.nook_work_received.connect(_on_work)
+	Net.nook_work_refused.connect(_on_work_refused)
 
 
 ## Read this world's `hangout.nooks.activities`. After NookDirector.configure.
@@ -63,6 +80,7 @@ func configure(data: Dictionary) -> void:
 	_acts = null
 	_settled = ""
 	_hinted = false
+	_making = ""
 	var cfg: Dictionary = ((data.get("hangout", {}) as Dictionary).get("nooks", {}) as Dictionary).get("activities", {})
 	if cfg.is_empty() or _nooks == null or not _nooks.active():
 		return
@@ -70,6 +88,7 @@ func configure(data: Dictionary) -> void:
 	if a.size() == 0:
 		return
 	_acts = a
+	NookActivityFx.acts = a
 	_books = NookBooks.load_default()
 	var m: Variant = load_marks.call()
 	_marks = _books.mark(m if m is Dictionary else {}, "", 0)
@@ -104,26 +123,44 @@ func settled() -> String:
 func update(delta: float) -> void:
 	if _acts == null:
 		return
+	if _making != "":
+		_run_s += delta
+		_finish_wait = maxf(0.0, _finish_wait - delta)
 	_acc += delta
 	if _acc < STEP:
 		return
 	_acc = 0.0
 	_look()
 	_snuggle()
+	_work_step()
+
+
+## The piece we're at ("" none), and how far through it is (0..1).
+func making() -> String:
+	return _making
+
+
+func making_fraction() -> float:
+	return NookActivities.fraction(_done_ms, _need_ms, _run_s) if _making != "" else 0.0
 
 
 # ── the use button ──
 
-## PLACE ACTION (FishingDirector.places): "Settle in" sat in our own nook (beats "Stand up").
+## PLACE ACTION (FishingDirector.places): "Settle in" sat in our own nook (beats "Stand up"); "Stop" while we're at
+## something with no sheet of its own (knitting).
 func place_action() -> Dictionary:
-	if _acts == null or _settled == "" or _activity != "" or _sheet_open():
+	if _acts == null or _settled == "" or _sheet_open():
 		return {}
+	if _activity != "":
+		return { "verb": "Stop", "icon": "nook", "rank": 4 } if _making != "" else {}
 	return { "verb": "Settle in", "icon": "nook", "rank": 4 }
 
 
 func place_use() -> void:
 	_look()
-	if _settled != "" and _activity == "":
+	if _making != "":
+		stop()
+	elif _settled != "" and _activity == "":
 		open_choices()
 
 
@@ -138,6 +175,9 @@ func open_choices(on_shelf := false) -> void:
 	p.start_on_shelf = on_shelf
 	p.on_choose = func(key: String) -> void: start(key)
 	p.on_book = func(key: String) -> void: open_book(key)
+	p.acts = _acts
+	p.wip = Net.nook_wip()
+	p.on_make = func(key: String) -> void: make(key)
 	_open(p)
 
 
@@ -170,10 +210,34 @@ func open_book(key: String) -> void:
 	_open.call_deferred(p)
 
 
-## Stop whatever we're doing (standing up, the book closed, the nook no longer ours). We stay sitting.
+## Start (or carry on with) piece `key` ("knit:<piece>:<colour>"): the needles come out at once, and the server starts
+## counting.
+func make(key: String) -> void:
+	if _acts == null or _settled == "" or not _acts.makes(key):
+		return
+	var again := Net.nook_wip().has(key)
+	_making = key
+	_done_ms = float(Net.nook_wip().get(key, 0.0))
+	_need_ms = _acts.seconds(NookActivities.decode(key)["kind"]) * 1000.0
+	_run_s = 0.0
+	_finish_wait = 0.0
+	_set_activity(key)
+	send_work.call("start", key)
+	var line := _acts.line("knit_again" if again else "knit")
+	if line.contains("%s"):
+		line = line % _acts.label(key)
+	_host.show_hint(line)
+
+
+## Stop whatever we're doing (standing up, Stop, the book closed, the nook no longer ours). We stay sitting; a piece
+## we were making keeps, half-made.
 func stop() -> void:
 	if _activity == "":
 		return
+	if _making != "":
+		_making = ""
+		send_work.call("stop", "")
+		_host.show_hint(_acts.line("knit_stop"))
 	_set_activity("")
 	if _reading != null and is_instance_valid(_reading):
 		var r := _reading
@@ -222,12 +286,68 @@ func _on_stood_up() -> void:
 	_look()
 
 
+# ── making, with the server ──
+
+## Every STEP while making: the piece in our lap grows; once its time is in, we ask the server to finish it.
+func _work_step() -> void:
+	if _making == "":
+		return
+	var f := making_fraction()
+	var fx := _player.get_node_or_null("NookActivity") as NookActivityFx
+	if fx != null:
+		fx.progress = f
+	if f >= 1.0 and _finish_wait <= 0.0:
+		_finish_wait = 4.0     # (asked again if no answer comes)
+		send_work.call("finish", _making)
+
+
+## The server's word on what we've made and what we're at (on joining, and after each `nook_work`).
+func _on_work(w: Dictionary) -> void:
+	if _acts == null:
+		return
+	var made_key := String(w.get("made_key", ""))
+	if made_key != "" and made_key == _making:
+		_making = ""
+		_set_activity("")
+		var line := _acts.line("knit_done")
+		if line.contains("%s"):
+			line = line % _acts.label(made_key)
+		_host.show_hint(line)
+		_companion.delight_at(_player.position)
+		return
+	if _making != "" and String(w.get("on", "")) == _making:
+		_done_ms = float(w.get("done_ms", _done_ms))
+		_need_ms = maxf(1.0, float(w.get("need_ms", _need_ms)))
+		_run_s = 0.0
+
+
+func _on_work_refused(reason: String, left_ms: int) -> void:
+	if _making == "":
+		return
+	if reason == "too_soon":
+		# (asked a moment too quickly after the last: ask again shortly)
+		var key := _making
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			if _making == key:
+				send_work.call("finish" if making_fraction() >= 1.0 else "start", key))
+		return
+	if reason == "not_yet":
+		# (our count ran ahead of the server's: carry on for the time it says is left)
+		_done_ms = maxf(0.0, _need_ms - float(left_ms))
+		_run_s = 0.0
+		_finish_wait = 0.0
+		return
+	_making = ""
+	_set_activity("")
+	_host.show_hint(_acts.line("made_away"))
+
+
 ## While we're at something, once our companion has come and lain down near us, it creeps in the last little way and
 ## curls up against our side (a short slide of the resting body; it gets up on its own as ever when we do).
 func _snuggle() -> void:
 	if _activity == "" or _snuggled or _settled == "" or not _companion.is_resting() or not _companion.is_met():
 		return
-	var off: Vector2 = SNUGGLE.get(_settled, Vector2(13, 3))
+	var off: Vector2 = SNUGGLE.get(_settled, Vector2(15, -2))
 	if _player.facing().x < -0.2:
 		off.x = -off.x
 	var to := _player.position + off

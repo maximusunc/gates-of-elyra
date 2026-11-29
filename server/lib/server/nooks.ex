@@ -192,7 +192,8 @@ defmodule Server.Nooks do
       true ->
         old = owned_by(claims, user_id)
         {arrangement, shelf} = remembered_layout(c, remembered)
-        row = %{nook: i, by: user_id, name: name, arrangement: arrangement, shelf: shelf}
+        show = if is_map(remembered), do: Map.get(remembered, :show, []), else: []
+        row = %{nook: i, by: user_id, name: name, arrangement: arrangement, shelf: shelf, show: show || []}
         claims = claims |> Map.delete(old) |> Map.put(i, row)
         {:ok, claims, old, row}
     end
@@ -308,7 +309,7 @@ defmodule Server.Nooks do
   @doc "A claim as the client sees it."
   @spec view(map()) :: map()
   def view(c),
-    do: %{nook: c.nook, by: c.by, name: c.name, arrangement: c.arrangement, shelf: c.shelf}
+    do: %{nook: c.nook, by: c.by, name: c.name, arrangement: c.arrangement, shelf: c.shelf, show: Map.get(c, :show, [])}
 
   @doc "Every claim as the client sees it, by nook."
   @spec views(map()) :: [map()]

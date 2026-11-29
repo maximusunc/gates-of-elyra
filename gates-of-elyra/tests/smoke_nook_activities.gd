@@ -8,7 +8,14 @@ extends SceneTree
 ##   * turning pages keeps the bookmark; closing the book ends reading, keeping our place, and we're still sitting;
 ##   * opening it again resumes at that page; standing up ends reading and closes the book;
 ##   * a friend reading: their screen (ours) draws the book in their hands and lays their companion down; when they stop,
-##     it's gone and their companion gets up.
+##     it's gone and their companion gets up;
+##   * KNITTING: "Knit" shows what to knit and in which yarn; choosing one starts at once (needles in our lap, the
+##     activity relayed, the server asked to start), Use says "Stop"; once its time is in we ask the server to finish
+##     (a "not yet" carries on for the time it says); the finished piece is ours (a word, it's in what we've made);
+##     Stop, or standing up, puts a piece down half-made; carrying on says so;
+##   * ON SHOW: the arrange sheet lists what we've made; choosing it sends it; the echo sets it out on a stone in our
+##     nook (tinted with its yarn); a friend's nook's things on show are named when we examine it; a friend knitting is
+##     drawn with needles in their yarn.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_nook_activities.gd
 
@@ -23,6 +30,8 @@ var _step := 0
 var _fails := 0
 var _saved: Array = []
 var _friend: Node2D = null
+var _work: Array = []
+var _shows: Array = []
 
 
 func _process(_delta: float) -> bool:
@@ -71,6 +80,18 @@ func _process(_delta: float) -> bool:
 			_friend_stops()
 		13:
 			_friend_stopped_checks()
+		14:
+			_knit_sheet_checks()
+		15:
+			_knitting_checks()
+		16:
+			_knit_done_checks()
+		17:
+			_knit_stop_checks()
+		18:
+			_show_checks()
+		19:
+			_shown_checks()
 			return _finish()
 	return false
 
@@ -234,6 +255,112 @@ func _friend_stopped_checks() -> void:
 	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {} })
 	var comp = pd.peer_companion("friend")
 	_check(comp == null or not comp.is_resting(), "they stop: their companion gets up")
+
+
+func _knit_sheet_checks() -> void:
+	var ad = _ad()
+	_world._player.position = _nd().rules().position_of(NOOK) + Vector2(0, 30)
+	_world._seat_dir.sit_on(_nd().seat_index(NOOK, "cushion"))
+	_world._player.refresh_seat()
+	ad._look()
+	ad.send_work = func(act: String, key: String) -> void: _work.append([act, key])
+	_check(ad.settled() == "cushion", "back on our cushion")
+	ad.open_choices()
+	var p = _sheet(NookActivityPanel)
+	_check(p != null and p.offered.map(func(k: Dictionary) -> String: return k["key"]).has("knit"), "Knit is on the sheet")
+	if p == null:
+		return
+	p._choose("knit")
+	_check(p._heading.text == "Knitting" and p._piece == "scarf" and p._yarn == "river", "Knit: what and which yarn, the first chosen (%s %s)" % [p._piece, p._yarn])
+	p._pick("scarf", "moss")
+	_check(p._note.text.contains("A moss scarf") and p._note.text.contains("3 minutes"), "it says what and how long: %s" % p._note.text)
+	_check(p.find_child("StartKnit", true, false) != null, "a Start knitting button")
+	p._make("knit:scarf:moss")
+
+
+func _knitting_checks() -> void:
+	var ad = _ad()
+	_check(ad.activity() == "knit:scarf:moss" and ad.making() == "knit:scarf:moss", "knitting: %s" % ad.activity())
+	_check(_work == [["start", "knit:scarf:moss"]], "the server is asked to start counting: %s" % [_work])
+	var fx := _world._player.get_node_or_null("NookActivity") as NookActivityFx
+	_check(fx != null and fx.kind == "knit", "needles in our lap")
+	_check(_world._presence_dir.local_activity() == "knit:scarf:moss", "friends are told")
+	_check(_world._hint.text.contains("cast on a moss scarf"), "a word: %s" % _world._hint.text)
+	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
+	_net._dispatch("nook_work", { "made": {}, "wip": { "knit:scarf:moss": 0 }, "on": "knit:scarf:moss", "done_ms": 0, "need_ms": 180000 })
+	ad._run_s = 90.0
+	ad._work_step()
+	_check(is_equal_approx(ad.making_fraction(), 0.5) and fx != null and is_equal_approx(fx.progress, 0.5), "halfway: the piece half grown")
+	_check(_work.size() == 1, "nothing more asked yet")
+	ad._run_s = 181.0
+	ad._work_step()
+	_check(_work.size() == 2 and _work[1] == ["finish", "knit:scarf:moss"], "its time in: we ask to finish it")
+	_net._dispatch("nook_work_refused", { "reason": "not_yet", "left_ms": 20000 })
+	_check(ad.making() == "knit:scarf:moss" and is_equal_approx(ad.making_fraction(), 160.0 / 180.0), "not yet: carry on for the time it says")
+	ad._run_s = 21.0
+	ad._work_step()
+	_check(_work.size() == 3 and _work[2][0] == "finish", "asked again once that's in")
+	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": {}, "on": null, "done_ms": 0, "need_ms": 0, "made_key": "knit:scarf:moss" })
+
+
+func _knit_done_checks() -> void:
+	var ad = _ad()
+	_check(ad.activity() == "" and ad.making() == "", "finished: the needles are put away")
+	_check(_world._hint.text.contains("cast off: a moss scarf"), "a word: %s" % _world._hint.text)
+	_check(_net.nook_made() == { "knit:scarf:moss": 1 }, "it's ours")
+	_check(_world._player.is_sitting(), "still sitting")
+	ad.make("knit:beanie:clay")
+	ad.place_use()
+
+
+func _knit_stop_checks() -> void:
+	var ad = _ad()
+	_check(_work[-1] == ["stop", ""] and ad.activity() == "", "Stop: the server is told, the needles put away")
+	_check(_world._hint.text.contains("It'll keep"), "it keeps: %s" % _world._hint.text)
+	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": { "knit:beanie:clay": 30000 }, "on": null, "done_ms": 0, "need_ms": 0 })
+	ad.make("knit:beanie:clay")
+	_check(_world._hint.text.contains("where you left off") and is_equal_approx(ad.making_fraction(), 30.0 / 180.0), "carrying on: from where it was")
+	_world._player.stand_up()
+	_check(_work[-1] == ["stop", ""] and ad.activity() == "", "standing up puts it down too")
+
+
+func _show_checks() -> void:
+	var nd = _nd()
+	nd.send_show = func(keys: Array) -> void: _shows.append(keys)
+	_world._player.position = nd.rules().position_of(NOOK)
+	nd._look(true)
+	nd.open_arrange(NOOK)
+	var p = _sheet(NookPanel)
+	_check(p != null and p.acts != null and p.made.has("knit:scarf:moss"), "the arrange sheet knows what we've made")
+	if p == null:
+		return
+	var pills: Array = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Moss scarf")
+	_check(pills.size() == 1, "On show: a Moss scarf pill")
+	p._toggle_show("knit:scarf:moss")
+	p.close()
+
+
+func _shown_checks() -> void:
+	var nd = _nd()
+	_check(_shows == [["knit:scarf:moss"]], "putting it on show is sent: %s" % [_shows])
+	var c: Dictionary = nd.rules().claim(NOOK)
+	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": NOOK, "by": "me", "name": "Mossy Wren",
+		"arrangement": c["arrangement"], "shelf": null, "show": ["knit:scarf:moss"] },
+		{ "nook": 5, "by": "friend", "name": "Fern Hollow", "arrangement": { "cushion": "lilac" }, "shelf": null,
+		"show": ["knit:throw:gold", "knit:mittens:river"] }], "freed": [] })
+	_check(nd.view().shown(NOOK).contains("show_knit:scarf:moss"), "the scarf on show in our nook: %s" % nd.view().shown(NOOK))
+	var stones: Array = nd.view().nodes(NOOK).filter(func(n: Node) -> bool: return String(n.get_meta("piece", "")) == "show_knit:scarf:moss")
+	_check(stones.size() == 1 and stones[0].get_child_count() == 1, "on a little stone")
+	if stones.size() == 1:
+		var tint: Color = (stones[0].get_child(0) as Sprite2D).modulate
+		_check(tint.is_equal_approx(_ad().activities().tint("knit:scarf:moss")), "tinted with its yarn")
+	_world._player.position = nd.rules().position_of(5) + Vector2(0, 80)
+	nd.examine(5)
+	_check(_world._hint.text.contains("Set out on little stones: a little gold throw and a pair of river mittens"), "a friend's nook names what's on show: %s" % _world._hint.text)
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
+		"activity": "knit:throw:gold" })
+	var fx := _friend.get_node_or_null("NookActivity") as NookActivityFx
+	_check(fx != null and fx.kind == "knit" and fx._color.is_equal_approx(_ad().activities().tint("knit:throw:gold")), "a friend knitting: needles and gold yarn")
 
 
 # ── helpers ──

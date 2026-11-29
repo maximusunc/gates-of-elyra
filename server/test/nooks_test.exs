@@ -78,7 +78,7 @@ defmodule Server.NooksTest do
   describe "claiming" do
     test "a free nook is yours, at its defaults" do
       assert {:ok, claims, nil, row} = Nooks.claim(c(), %{}, 1, "u1", "Mossy Wren")
-      assert row == %{nook: 1, by: "u1", name: "Mossy Wren", arrangement: Nooks.default_arrangement(c()), shelf: nil}
+      assert row == %{nook: 1, by: "u1", name: "Mossy Wren", arrangement: Nooks.default_arrangement(c()), shelf: nil, show: []}
       assert claims == %{1 => row}
       assert Nooks.owned_by(claims, "u1") == 1
       assert Nooks.owned_by(claims, "u2") == nil
@@ -205,8 +205,16 @@ defmodule Server.NooksTest do
       0 => %{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}}
     }
 
-    assert [%{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}}, %{nook: 2}] =
+    assert [%{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}, show: []}, %{nook: 2}] =
              Nooks.views(claims)
 
+  end
+
+  test "what was on show comes back with a claim laid out from memory" do
+    remembered = %{arrangement: %{"cushion" => "lilac"}, shelf: nil, show: ["whittle:fox"]}
+    {:ok, _claims, nil, row} = Nooks.claim(c(), %{}, 0, "u1", "A", remembered)
+    assert row.show == ["whittle:fox"]
+    assert Nooks.view(row).show == ["whittle:fox"]
+    assert Nooks.view(Map.delete(row, :show)).show == []
   end
 end

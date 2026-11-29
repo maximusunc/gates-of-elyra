@@ -41,10 +41,14 @@ var interactables: Array = []
 var send_claim: Callable = func(i: int) -> void: Net.send_nook_claim(i)
 var send_arrange: Callable = func(i: int, arr: Dictionary) -> void: Net.send_nook_arrange(i, arr)
 var send_release: Callable = func() -> void: Net.send_nook_release()
+## How what's on show is sent (Nook activities; a test swaps in its own), and what we've made (Net's, as last told).
+var send_show: Callable = func(keys: Array) -> void: Net.send_nook_show(keys)
+var made_now: Callable = func() -> Dictionary: return Net.nook_made()
 ## Who we are (Net.local_id; a test swaps in its own).
 var me: Callable = func() -> String: return Net.local_id()
 
 var _rules: NookRules = null
+var _acts: NookActivities = null   # what can be made here, and the spots to show it (the arrange sheet's "On show")
 var _view: NookView = null
 var _lines: Dictionary = {}
 var _seat_ix: Array = []       # per nook: { kind: seat index }
@@ -91,6 +95,7 @@ func configure(data: Dictionary) -> void:
 		return
 	_rules = r
 	_lines = cfg.get("lines", {})
+	_acts = NookActivities.from_spec(cfg.get("activities", {}) if cfg.get("activities") is Dictionary else {})
 	var centres: Array = []
 	for i in r.size():
 		centres.append(r.position_of(i))
@@ -208,7 +213,8 @@ func examine(i: int) -> void:
 		var who := String(c.get("name", ""))
 		var line := _line("theirs") % (who if who != "" else "Somebody")
 		var shelf := _shelf_line(c)
-		_host.show_hint(line + ((" " + shelf) if shelf != "" else ""))
+		var shown := _show_line(c)
+		_host.show_hint(line + ((" " + shelf) if shelf != "" else "") + ((" " + shown) if shown != "" else ""))
 	_companion.notify_interaction(_rules.position_of(i), "nook_%d" % i, ["soft", "made"])
 
 
@@ -243,6 +249,11 @@ func open_arrange(i: int, near := true) -> void:
 	panel.shelf = c.get("shelf", {})
 	panel.on_change = func(arr: Dictionary) -> void: arrange(i, arr)
 	panel.on_release = func() -> void: release()
+	if _acts != null and _acts.spots() > 0:
+		panel.acts = _acts
+		panel.made = made_now.call()
+		panel.show = (c.get("show", []) as Array).duplicate()
+		panel.on_show = func(keys: Array) -> void: show_made(i, keys)
 	_panel = panel
 	_companion.glance_toward(_rules.position_of(i))
 	_host.open_sheet(panel)
@@ -258,6 +269,17 @@ func arrange(i: int, arr: Dictionary) -> void:
 		_host.show_hint(_line("bad"))
 		return
 	send_arrange.call(i, ok)
+
+
+## Put `keys` (things we've made) on show in our nook `i` (checked first, as the server will).
+func show_made(i: int, keys: Array) -> void:
+	if _rules == null or _acts == null or i != mine():
+		return
+	var ok: Variant = _acts.check_show(made_now.call(), keys)
+	if ok == null:
+		_host.show_hint(_line("bad"))
+		return
+	send_show.call(ok)
 
 
 ## Let our nook go now, for someone else to curl up in (how it was arranged is remembered for next time).
@@ -300,7 +322,7 @@ func _on_nooks(full: bool, list: Array, freed: Array) -> void:
 		var by := String(c.get("by", ""))
 		if by == my_id:
 			if _panel != null and is_instance_valid(_panel) and _panel.nook == i:
-				_panel.refresh(_rules.claim(i).get("arrangement", {}), _rules.claim(i).get("shelf", {}))
+				_panel.refresh(_rules.claim(i).get("arrangement", {}), _rules.claim(i).get("shelf", {}), _rules.claim(i).get("show", []))
 			if _wait > 0.0:   # our claim, answered
 				_wait = 0.0
 				_host.show_hint(_claimed_line(c, not freed.is_empty()))
@@ -376,6 +398,23 @@ func _shelf_line(c: Dictionary) -> String:
 		return ""
 	var what := String((c.get("shelf", {}) as Dictionary).get("label", ""))
 	return _line("shelf") % what if what != "" else _line("shelf_plain")
+
+
+## What a nook has on show, in words ("Set out on little stones: a moss scarf and a little clay throw."), or "".
+func _show_line(c: Dictionary) -> String:
+	if _acts == null or _line("on_show") == "":
+		return ""
+	var names: Array = []
+	for k in c.get("show", []):
+		var l := _acts.label(String(k))
+		if l != "":
+			names.append(l)
+	if names.is_empty():
+		return ""
+	var said := String(names[0])
+	if names.size() > 1:
+		said = ", ".join(names.slice(0, names.size() - 1)) + " and " + String(names[-1])
+	return _line("on_show") % said
 
 
 func _line(key: String) -> String:

@@ -1318,6 +1318,101 @@ def nook_atlas():
     return img
 
 
+# ------------------------------------------------------------------ THINGS MADE IN A NOOK (Nook activities)
+# What a player knits (and, later, whittles) sitting in their nook can be put on show there: each standing on a small
+# flat mossy STONE (the "stand" frame, drawn as it is) with the piece on top. Knitted pieces are drawn in pale greys so
+# the game can tint them with the yarn's colour (a child sprite with a modulate; the stone stays stone). MADE_FW x
+# MADE_FH frames, each standing on its ground point (MADE_FOOT_X, MADE_FOOT_Y).
+MADE_FW, MADE_FH = 22, 22
+MADE_FOOT_X, MADE_FOOT_Y = 11, 20
+MADE_FRAMES = ["stand", "scarf", "beanie", "mittens", "throw"]
+YARN = ((0.56, 0.56, 0.62), (0.80, 0.80, 0.85), (0.97, 0.97, 1.00))
+STAND_TOP = MADE_FOOT_Y - 3     # where a piece rests on the stone
+
+
+def _made_stand(c):
+    """A small flat stone in the moss, a cushion of moss on its back edge: something to set a made thing on."""
+    fx, gy = MADE_FOOT_X, MADE_FOOT_Y
+    c.ellipse(fx, gy - 1.5, 8.5, 2.6, lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx, dy * 2.0, 8)))
+    for x in range(fx - 7, fx + 8):
+        c.put(x, gy - 3, STONE[2] if x < fx + 3 else STONE[1])
+    for x, y in [(fx - 8, gy - 2), (fx - 7, gy - 3), (fx + 7, gy - 2)]:
+        c.put(x, y, MOSS[1])
+    c.put(fx - 6, gy - 4, MOSS[2])
+
+
+def _made_scarf(c):
+    """A scarf, folded in three on the stone, its fringed ends hanging over the front edge; knit in stripes."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    for y in range(ty - 4, ty):
+        for x in range(fx - 6, fx + 6):
+            band = (y - (ty - 4)) % 2 == 0
+            c.put(x, y, YARN[2] if band else YARN[1])
+    for x in range(fx - 6, fx + 6):
+        c.put(x, ty - 4, YARN[2])
+        c.put(x, ty, YARN[0])
+    for y in range(ty - 4, ty + 1):
+        c.put(fx - 6, y, YARN[0])
+    # the two ends, hanging over the edge, with a fringe
+    for x0 in (fx + 1, fx + 4):
+        for y in range(ty, ty + 3):
+            c.put(x0, y, YARN[1])
+            c.put(x0 + 1, y, YARN[2])
+        c.put(x0, ty + 3, YARN[0])
+        c.put(x0 + 1, ty + 4, YARN[0])
+
+
+def _made_beanie(c):
+    """A knitted beanie, a turned-up ribbed brim and a pompom on top."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 4, 5.5, 5.0, lambda x, y, dx, dy: c.put(x, y, lit(YARN, dx, dy, 5)), top_only=True)
+    for x in range(fx - 6, fx + 7):
+        for y in range(ty - 3, ty + 1):
+            c.put(x, y, YARN[1] if (x % 2) else YARN[2])
+    c.disc(fx, ty - 10, 1.8, lambda x, y, dx, dy: c.put(x, y, lit(YARN, dx, dy, 2)))
+
+
+def _made_mittens(c):
+    """A pair of mittens, side by side, each with its thumb out and a ribbed cuff."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    for ox, side in ((-4, -1), (4, 1)):
+        cx = fx + ox
+        c.ellipse(cx, ty - 6, 2.6, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(YARN, dx, dy, 3)))
+        c.ellipse(cx + side * 3, ty - 5, 1.0, 1.4, lambda x, y, dx, dy: c.put(x, y, YARN[1]))
+        for y in range(ty - 3, ty + 1):
+            for x in range(cx - 2, cx + 3):
+                c.put(x, y, YARN[2] if (x % 2) else YARN[1])
+
+
+def _made_throw(c):
+    """A little throw, folded into a square stack on the stone, a fold showing and tassels at its corners."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    for y in range(ty - 6, ty + 1):
+        for x in range(fx - 8, fx + 8):
+            check = ((x // 2) + (y // 2)) % 2 == 0
+            c.put(x, y, YARN[2] if check else YARN[1])
+    for x in range(fx - 8, fx + 8):
+        c.put(x, ty - 3, YARN[0])      # the fold
+    for x, y in [(fx - 9, ty), (fx + 8, ty), (fx - 9, ty - 6), (fx + 8, ty - 6)]:
+        c.put(x, y, YARN[0])
+
+
+def made_frame(name):
+    c = Canvas(MADE_FW, MADE_FH)
+    {"stand": _made_stand, "scarf": _made_scarf, "beanie": _made_beanie, "mittens": _made_mittens,
+     "throw": _made_throw}[name](c)
+    c.outline()
+    return c.img
+
+
+def made_atlas():
+    """THE MADE-THINGS ATLAS (dz_nook_made.png): MADE_FRAMES side by side, MADE_FW x MADE_FH each."""
+    img = Image.new("RGBA", (MADE_FW * len(MADE_FRAMES), MADE_FH), (0, 0, 0, 0))
+    for i, name in enumerate(MADE_FRAMES):
+        img.alpha_composite(made_frame(name), (i * MADE_FW, 0))
+    return img
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),

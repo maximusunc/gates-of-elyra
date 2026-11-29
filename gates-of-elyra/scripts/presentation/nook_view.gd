@@ -7,7 +7,9 @@ extends RefCounted
 ##   * the CROOK, every nook's marker: an empty hook on a free nook; claimed, its owner's little tag tied on;
 ##   * the LAMP (paper or a jar) hung from the crook's hook, with a soft glow;
 ##   * a CUSHION; somewhere to REST (the wood's own hammock art, its front lip over whoever lies in it, or a log bench);
-##   * a SHELF with a bell-jar, the curio inside tinted with the colour of the owner's find; and a POT.
+##   * a SHELF with a bell-jar, the curio inside tinted with the colour of the owner's find; and a POT;
+##   * ON SHOW (Nook activities): up to three things its owner made sitting in it (a knitted scarf...), each on a small
+##     flat stone along its front, from the made-things atlas (a knitted piece tinted with its yarn).
 ## NookDirector says what each nook shows (`show_nook`). Nothing here runs per frame: a nook's sprites are rebuilt only
 ## when its claim changes, and Godot skips drawing whatever is off screen.
 
@@ -28,6 +30,11 @@ var _centres: Array = []          # Vector2 per nook
 var _nodes: Array = []            # per nook: [Node2D] standing in it
 var _fronts: Array = []           # per nook: its hammock's front lip (Sprite2D), or null
 var _shown: Array = []            # per nook: a short key of what it shows (tests, and to skip a rebuild)
+var _acts: NookActivities = null  # what can be made (labels, tints) and where things on show stand
+var _made_atlas: Texture2D
+var _made_frame := Vector2i(22, 22)
+var _made_foot := Vector2(11, 20)
+var _made_frames: Dictionary = {}
 
 
 ## Lay the nooks out (`centres`, Vector2 each) in `scenery`, from the spec's `hangout.nooks` block (`cfg`).
@@ -49,6 +56,15 @@ func setup(scenery: Node2D, cfg: Dictionary, centres: Array) -> void:
 	var hm: Array = cfg.get("hammock", [])
 	_hammock = load(hm[0]) if hm.size() > 0 and ResourceLoader.exists(String(hm[0])) else null
 	_hammock_front = load(hm[1]) if hm.size() > 1 and ResourceLoader.exists(String(hm[1])) else null
+	_acts = NookActivities.from_spec(cfg.get("activities", {}) if cfg.get("activities") is Dictionary else {})
+	var sc := _acts.show_cfg()
+	var mp := String(sc.get("atlas", ""))
+	_made_atlas = load(mp) if mp != "" and ResourceLoader.exists(mp) else null
+	var mfr: Array = sc.get("frame", [22, 22])
+	var mft: Array = sc.get("foot", [11, 20])
+	_made_frame = Vector2i(int(mfr[0]), int(mfr[1]))
+	_made_foot = Vector2(float(mft[0]), float(mft[1]))
+	_made_frames = sc.get("frames", {})
 	_centres = centres
 	for i in centres.size():
 		_nodes.append([])
@@ -101,6 +117,9 @@ func show_nook(i: int, claim: Dictionary, pop := false) -> Sprite2D:
 	var pot := String(arr.get("pot", "none"))
 	if pot != "none":
 		_piece(i, "pot_" + pot, c + _at("pot"), 0.0)
+	var show: Array = claim.get("show", [])
+	for k in range(mini(show.size(), _acts.spots() if _acts != null else 0)):
+		_made(i, String(show[k]), c + _acts.spot(k))
 	if pop:
 		var was := before.split("|")
 		for n in _nodes[i]:
@@ -150,6 +169,8 @@ static func _key(claim: Dictionary) -> String:
 	var found: Dictionary = claim.get("shelf", {})
 	if String(arr.get("shelf", "none")) != "none" and found.has("color"):
 		parts.append("curio_%s" % [found["color"]])
+	for k in claim.get("show", []):
+		parts.append("show_" + String(k))
 	return "|".join(parts)
 
 
@@ -168,6 +189,34 @@ func _piece(i: int, name: String, ground: Vector2, sort: float) -> Sprite2D:
 	sp.set_meta("understory", true)   # a small static thing (the perspective view culls it like a bush)
 	_scenery.add_child(sp)
 	_nodes[i].append(sp)
+	return sp
+
+
+## A thing its owner made, on show: a small flat stone on `ground`, the piece standing on it (tinted with its yarn).
+func _made(i: int, key: String, ground: Vector2) -> void:
+	var frame := NookActivities.frame_of(key)
+	if _made_atlas == null or frame == "" or not _made_frames.has(frame):
+		return
+	var stand := _made_sprite("stand")
+	stand.position = ground
+	stand.offset = -_made_foot
+	stand.name = "Nook%d_show_%s" % [i, key.replace(":", "_")]
+	stand.set_meta("piece", "show_" + key)
+	stand.set_meta("understory", true)
+	_scenery.add_child(stand)
+	_nodes[i].append(stand)
+	var piece := _made_sprite(frame)
+	piece.offset = stand.offset
+	piece.modulate = _acts.tint(key)
+	stand.add_child(piece)
+
+
+func _made_sprite(name: String) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = _made_atlas
+	sp.centered = false
+	sp.region_enabled = true
+	sp.region_rect = Rect2(int(_made_frames.get(name, 0)) * _made_frame.x, 0, _made_frame.x, _made_frame.y)
 	return sp
 
 

@@ -133,6 +133,11 @@ signal garden_refused(spot: int, reason: String)
 ## claim; else the claims new or rearranged, and the nooks let go of); and a claim or arrangement of ours refused (why).
 signal nooks_received(full: bool, nooks: Array, freed: Array)
 signal nook_refused(nook: int, reason: String)
+## DOZEWOOD's nook activities (Server.NookActivities): what we've made here and what's half-made, and the piece being
+## worked at ({ made, wip, on, done_ms, need_ms, made_key? }: on joining, and after each `nook_work` of ours); a
+## `nook_work` of ours refused (why; `left_ms` for "not_yet").
+signal nook_work_received(work: Dictionary)
+signal nook_work_refused(reason: String, left_ms: int)
 ## DEEP NIGHT: a flower pressed into our Dream-book (`from` "moon" or "garden"; `is_new` false if it was there already;
 ## `count` of the `of` moon-flowers now held; `complete` the moment the last goes in), or why not.
 signal flower_pressed(kind: String, from: String, is_new: bool, count: int, of: int, complete: bool)
@@ -346,6 +351,9 @@ var _garden_timing: Dictionary = {}
 # Dozewood's Nooks: the current world's claims as the server last told us (by nook), and whether it has told us at all.
 var _nooks: Dictionary = {}
 var _nooks_known := false
+# ...and what we've made in this world's nooks, and what's half-made (Your Nook's activities), as last told.
+var _nook_made: Dictionary = {}
+var _nook_wip: Dictionary = {}
 var _house_status: Dictionary = {}
 ## DROWSE-TEA: until when (server clock, unix ms) our last cup keeps our companion drowsy (TeaAlmanac); kept here so a
 ## cup sipped in one world still works in the next.
@@ -812,6 +820,31 @@ func send_nook_release() -> void:
 	if not _can_send():
 		return
 	_push_event("nook_release", {})
+
+
+## NOOK ACTIVITIES: work at piece `key` in our nook (`act` "start" / "stop" / "finish"; knitting). We hear
+## `nook_work` (what we've made, what's half-made, what's running) or `nook_work_refused`.
+func send_nook_work(act: String, key: String) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_work", { "act": act, "key": key })
+
+
+## NOOK ACTIVITIES: put `keys` (things we've made) on show in our nook. Everyone hears `nooks` with it.
+func send_nook_show(keys: Array) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_show", { "show": keys })
+
+
+## What we've made in this world's nooks (piece key -> how many), as last told.
+func nook_made() -> Dictionary:
+	return _nook_made
+
+
+## What's half-made (piece key -> ms of work done), as last told.
+func nook_wip() -> Dictionary:
+	return _nook_wip
 
 
 ## NOOKS: every claim in this world as we know it ([{ nook, by, name, arrangement, shelf }]), or null before the
@@ -1282,6 +1315,8 @@ func _start_over() -> void:
 	_garden_timing = {}
 	_nooks = {}
 	_nooks_known = false
+	_nook_made = {}
+	_nook_wip = {}
 	_circuit_boards = []
 	_house_status = {}
 	_my_name = ""
@@ -1426,6 +1461,8 @@ func _switch_to_world() -> void:
 	_garden_timing = {}
 	_nooks = {}          # (and who has which nook)
 	_nooks_known = false
+	_nook_made = {}      # (and what we've made there)
+	_nook_wip = {}
 	_circuit_boards = []
 	_world_join_ref = _next_ref()
 	var join_payload := { "known_etag": _desired_known_etag }
@@ -1791,6 +1828,14 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			nooks_received.emit(nfull, ngot, nfreed)
 		"nook_refused":
 			nook_refused.emit(int(payload.get("nook", -1)), String(payload.get("reason", "")))
+		"nook_work":
+			var mv: Variant = payload.get("made", {})
+			var wv: Variant = payload.get("wip", {})
+			_nook_made = (mv as Dictionary).duplicate() if mv is Dictionary else {}
+			_nook_wip = (wv as Dictionary).duplicate() if wv is Dictionary else {}
+			nook_work_received.emit(payload)
+		"nook_work_refused":
+			nook_work_refused.emit(String(payload.get("reason", "")), int(payload.get("left_ms", 0)))
 		"flower_pressed":
 			flower_pressed.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), bool(payload.get("new", false)),
 				int(payload.get("moon", 0)), int(payload.get("of", 0)), bool(payload.get("complete", false)))

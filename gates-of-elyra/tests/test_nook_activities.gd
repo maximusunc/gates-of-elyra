@@ -33,6 +33,8 @@ static func run_all() -> int:
 	fails += _test_bookmarks()
 	fails += _test_activities()
 	fails += _test_relayed()
+	fails += _test_making()
+	fails += _test_show()
 	fails += _test_real_data()
 	return fails
 
@@ -105,6 +107,55 @@ static func _test_relayed() -> int:
 	return f
 
 
+const MAKE := {
+	"kinds": [{ "key": "knit" }],
+	"knit": {
+		"seconds": 120,
+		"pieces": [{ "key": "scarf", "name": "Scarf", "label": "a %s scarf" }, { "key": "throw", "name": "Little throw", "label": "a little %s throw" },
+			{ "key": "Bad Key" }, { "key": "scarf" }],
+		"colors": [{ "key": "moss", "name": "moss", "rgb": [0.2, 0.5, 0.3] }, { "key": "clay", "name": "clay", "rgb": [0.6, 0.2, 0.2] }],
+	},
+	"show": { "spots": 2, "at": [[-30, 10], [30, 10], [0, 14]] },
+}
+
+
+static func _test_making() -> int:
+	var f := 0
+	var a := NookActivities.from_spec(MAKE)
+	f += _ok(a.can_make("knit") and not a.can_make("whittle"), "knitting can be done here")
+	f += _ok(a.seconds("knit") == 120.0, "a piece takes its seconds")
+	f += _ok(a.pieces("knit").size() == 2 and a.colors().size() == 2, "the pieces and the yarns (a bad key and a repeat dropped)")
+	var k := NookActivities.knit_key("scarf", "moss")
+	f += _ok(k == "knit:scarf:moss" and NookActivities.valid(k), "a piece's key is a relayable activity")
+	f += _ok(a.makes(k) and a.makes("knit:throw:clay") and not a.makes("knit:scarf:gold") and not a.makes("knit:hat:moss") \
+		and not a.makes("read:moss"), "which pieces can be made")
+	f += _ok(a.label(k) == "a moss scarf" and a.label("knit:throw:clay") == "a little clay throw", "in words")
+	f += _ok(a.short_label(k) == "Moss scarf" and a.short_label("knit:throw:clay") == "Little clay throw", "short, for a pill")
+	f += _ok(a.tint(k).is_equal_approx(Color(0.2, 0.5, 0.3)) and a.tint("knit:x:y") == Color.WHITE, "its yarn's colour")
+	f += _ok(NookActivities.frame_of(k) == "scarf" and NookActivities.frame_of("read:a") == "", "the frame it stands as")
+	f += _ok(is_equal_approx(NookActivities.fraction(30000.0, 120000.0, 30.0), 0.5), "done plus the running stretch")
+	f += _ok(NookActivities.fraction(110000.0, 120000.0, 60.0) == 1.0 and NookActivities.fraction(0.0, 0.0, 9.0) == 0.0, "never past the end")
+	f += _ok(NookActivities.from_spec({ "kinds": [{ "key": "read" }], "knit": MAKE["knit"] }).can_make("knit") == false, "no knitting unless it's an activity")
+	return f
+
+
+static func _test_show() -> int:
+	var f := 0
+	var a := NookActivities.from_spec(MAKE)
+	f += _ok(a.spots() == 2 and a.spot(1) == Vector2(30, 10) and a.spot(5) == Vector2.ZERO, "two spots on show (the third place left out)")
+	var made := { "knit:scarf:moss": 2, "knit:throw:clay": 1, "knit:scarf:clay": 0 }
+	f += _ok(a.check_show(made, ["knit:scarf:moss", "knit:throw:clay"]) == ["knit:scarf:moss", "knit:throw:clay"], "things made can go on show")
+	f += _ok(a.check_show(made, ["knit:scarf:clay"]) == null and a.check_show(made, ["knit:scarf:moss", "knit:scarf:moss"]) == null \
+		and a.check_show(made, ["knit:scarf:moss", "knit:throw:clay", "x"]) == null, "not what isn't made, twice, or too many")
+	f += _ok(a.toggle_show([], "a") == ["a"] and a.toggle_show(["a"], "a") == [] and a.toggle_show(["a", "b"], "c") == ["a", "b"], "toggling, with room")
+	var r := NookRules.from_spec({ "nooks": [{ "at": [0, 0] }], "slots": [] })
+	r.restore([{ "nook": 0, "by": "u", "show": ["knit:scarf:moss", "junk junk", "knit:scarf:moss", 7] }])
+	f += _ok(r.claim(0)["show"] == ["knit:scarf:moss"], "a claim's things on show, junk dropped")
+	r.restore([{ "nook": 0, "by": "u" }])
+	f += _ok(r.claim(0)["show"] == [], "none said: nothing on show")
+	return f
+
+
 static func _test_real_data() -> int:
 	var f := 0
 	var b := NookBooks.load_default()
@@ -122,4 +173,12 @@ static func _test_real_data() -> int:
 	var a := NookActivities.from_spec(cfg)
 	f += _ok(a.has("read") and a.offered("hammock").size() >= 1, "Dozewood's nooks offer reading, even in the hammock")
 	f += _ok(a.line("read").contains("%s") and a.line("settle_hint") != "", "with its words")
+	f += _ok(a.has("knit") and a.offered("hammock").filter(func(x: Dictionary) -> bool: return x["key"] == "knit").is_empty(), "knitting too, but not in the hammock")
+	f += _ok(a.pieces("knit").size() == 4 and a.colors().size() == 5 and a.seconds("knit") >= 60.0, "four pieces in five yarns, a few minutes each")
+	f += _ok(a.spots() == 3 and a.show_cfg().get("frames", {}).has("scarf"), "three spots on show, with the made-things atlas")
+	var frames: Dictionary = a.show_cfg().get("frames", {})
+	var all_drawn := true
+	for p in a.pieces("knit"):
+		all_drawn = all_drawn and frames.has(String(p["key"]))
+	f += _ok(all_drawn and ResourceLoader.exists(String(a.show_cfg().get("atlas", ""))), "every piece has a frame in the atlas")
 	return f

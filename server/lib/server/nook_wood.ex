@@ -22,7 +22,7 @@ defmodule Server.NookWood do
   require Logger
   import Ecto.Query, only: [from: 2]
 
-  alias Server.{Nook, Nooks, Repo}
+  alias Server.{Nook, NookActivities, Nooks, Repo}
 
   @doc false
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
@@ -60,6 +60,27 @@ defmodule Server.NookWood do
   @doc "`user_id` lets their nook in `world_id` go: `{:ok, nook}` or `{:error, :none}`."
   @spec release(String.t(), Ecto.UUID.t()) :: {:ok, integer()} | {:error, :none}
   def release(world_id, user_id), do: GenServer.call(__MODULE__, {:release, world_id, user_id})
+
+  @doc """
+  What `user_id` has made in `world_id` and what's half-made (Your Nook's activities): `%{made, wip}` (piece key -> how
+  many; piece key -> ms done).
+  """
+  @spec mine(String.t(), Ecto.UUID.t()) :: map()
+  def mine(world_id, user_id), do: GenServer.call(__MODULE__, {:mine, world_id, user_id})
+
+  @doc """
+  `user_id` works at a piece in their nook (knitting, whittling; `crafts` is `Server.NookActivities.crafts/1`): `act`
+  "start" (or carry on with) piece `key`, "stop" (whatever is running; its time kept), or "finish" it (honoured once
+  its time is in). `{:ok, %{made, wip, on, done_ms}}` (plus `made_key` on a finish), or `{:error, :no_nook | :bad |
+  :not_working}` / `{:error, :not_yet, left_ms}`.
+  """
+  @spec work(String.t(), map(), Ecto.UUID.t(), String.t(), term()) :: {:ok, map()} | {:error, term()} | {:error, term(), integer()}
+  def work(world_id, crafts, user_id, act, key),
+    do: GenServer.call(__MODULE__, {:work, world_id, crafts, user_id, act, key})
+
+  @doc "`user_id` puts `keys` (things they've made) on show in their nook: `{:ok, claim_view}` or `{:error, :no_nook | :bad}`."
+  @spec show(String.t(), map(), Ecto.UUID.t(), term()) :: {:ok, map()} | {:error, term()}
+  def show(world_id, crafts, user_id, keys), do: GenServer.call(__MODULE__, {:show, world_id, crafts, user_id, keys})
 
   @doc "Free every nook whose grace is over now (tests; the timer does this on its own)."
   def sweep, do: GenServer.call(__MODULE__, :sweep_now)
@@ -119,6 +140,11 @@ defmodule Server.NookWood do
     st = load_all(st)
     {remembered, st} = remembered(st, world_id, user_id)
 
+    # (what was on show comes back too, as long as it's still theirs)
+    remembered =
+      remembered &&
+        Map.update(remembered, :show, [], &NookActivities.keep_show(Map.get(remembered, :made, %{}), &1, 4))
+
     case Nooks.claim(cfg, claims(st, world_id), i, user_id, name, remembered) do
       {:ok, claims, released, row} ->
         case write_claim(world_id, row) do
@@ -160,6 +186,74 @@ defmodule Server.NookWood do
     end
   end
 
+  def handle_call({:mine, world_id, user_id}, _from, st) do
+    st = load_all(st)
+    {p, st} = remembered(st, world_id, user_id)
+    {:reply, %{made: Map.get(p || %{}, :made, %{}), wip: Map.get(p || %{}, :wip, %{})}, st}
+  end
+
+  def handle_call({:work, world_id, crafts, user_id, act, key}, _from, st) do
+    st = load_all(st)
+    k = {world_id, user_id}
+
+    if Nooks.owned_by(claims(st, world_id), user_id) == nil and act != "stop" do
+      {:reply, {:error, :no_nook}, st}
+    else
+      {p, st} = remembered(st, world_id, user_id)
+      p = p || %{}
+      wip = Map.get(p, :wip, %{})
+      made = Map.get(p, :made, %{})
+      running = Map.get(st.running, k)
+      now = now()
+
+      case act do
+        "start" ->
+          case NookActivities.start(crafts, wip, running, key, now) do
+            {:ok, wip, run} ->
+              st = put_making(st, world_id, user_id, %{wip: wip}) |> put_running(k, Map.put(run, :crafts, crafts))
+              {:reply, {:ok, work_view(crafts, made, wip, run, now)}, st}
+
+            {:error, reason} ->
+              {:reply, {:error, reason}, st}
+          end
+
+        "stop" ->
+          wip = NookActivities.stop(crafts, wip, running, now)
+          st = if running, do: put_making(st, world_id, user_id, %{wip: wip}), else: st
+          {:reply, {:ok, work_view(crafts, made, wip, nil, now)}, put_running(st, k, nil)}
+
+        "finish" ->
+          case NookActivities.finish(crafts, wip, running, made, key, now) do
+            {:ok, wip, made} ->
+              st = put_making(st, world_id, user_id, %{wip: wip, made: made}) |> put_running(k, nil)
+              {:reply, {:ok, Map.put(work_view(crafts, made, wip, nil, now), :made_key, key)}, st}
+
+            err ->
+              {:reply, err, st}
+          end
+
+        _ ->
+          {:reply, {:error, :bad}, st}
+      end
+    end
+  end
+
+  def handle_call({:show, world_id, crafts, user_id, keys}, _from, st) do
+    st = load_all(st)
+    claims = claims(st, world_id)
+
+    with i when is_integer(i) <- Nooks.owned_by(claims, user_id) || {:error, :no_nook},
+         {p, st} = remembered(st, world_id, user_id),
+         {:ok, keys} <- NookActivities.show(Map.get(p || %{}, :made, %{}), keys, (crafts || %{spots: 0}).spots),
+         :ok <- safely(fn -> update_row(world_id, user_id, show: keys) end) do
+      c = Map.put(claims[i], :show, keys)
+      st = st |> put_claims(world_id, Map.put(claims, i, c)) |> remember(world_id, user_id, c)
+      {:reply, {:ok, Nooks.view(c)}, st}
+    else
+      {:error, reason} -> {:reply, {:error, reason}, st}
+    end
+  end
+
   def handle_call(:sweep_now, _from, st), do: {:reply, :ok, sweep(st)}
 
   def handle_call(:reset, _from, st) do
@@ -176,7 +270,7 @@ defmodule Server.NookWood do
       {{{world_id, user_id} = key, pid}, monitors} ->
         owns? = Nooks.owned_by(claims(st, world_id), user_id) != nil
         {away, deadline} = Nooks.depart(st.away, key, pid, owns?, now(), Nooks.grace_ms())
-        st = %{st | monitors: monitors, away: away}
+        st = %{st | monitors: monitors, away: away} |> stop_running(key)
         if deadline, do: arm(deadline)
         {:noreply, st}
     end
@@ -187,13 +281,50 @@ defmodule Server.NookWood do
 
   # ── inside ──
 
-  defp fresh, do: %{worlds: %{}, prefs: %{}, away: Nooks.away_new(), monitors: %{}, loaded: false}
+  defp fresh, do: %{worlds: %{}, prefs: %{}, away: Nooks.away_new(), monitors: %{}, running: %{}, loaded: false}
 
   defp claims(st, world_id), do: Map.get(st.worlds, world_id, %{})
   defp put_claims(st, world_id, claims), do: %{st | worlds: Map.put(st.worlds, world_id, claims)}
 
-  defp remember(st, world_id, user_id, c),
-    do: %{st | prefs: Map.put(st.prefs, {world_id, user_id}, %{arrangement: c.arrangement, shelf: c.shelf})}
+  defp remember(st, world_id, user_id, c) do
+    p = %{arrangement: c.arrangement, shelf: c.shelf, show: Map.get(c, :show, [])}
+    %{st | prefs: Map.update(st.prefs, {world_id, user_id}, p, &Map.merge(&1, p))}
+  end
+
+  # What's made and half-made changed (`fields`: made, wip): in memory and the table.
+  defp put_making(st, world_id, user_id, fields) do
+    safely(fn -> update_row(world_id, user_id, Map.to_list(fields)) end)
+    %{st | prefs: Map.update(st.prefs, {world_id, user_id}, fields, &Map.merge(&1, fields))}
+  end
+
+  defp put_running(st, key, nil), do: %{st | running: Map.delete(st.running, key)}
+  defp put_running(st, key, run), do: %{st | running: Map.put(st.running, key, run)}
+
+  # A player's session went: whatever they were working at stops (its time kept, written to the table).
+  defp stop_running(st, {world_id, user_id} = key) do
+    case Map.get(st.running, key) do
+      nil ->
+        st
+
+      run ->
+        crafts = Map.get(run, :crafts)
+        {p, st} = remembered(st, world_id, user_id)
+        wip = NookActivities.stop(crafts, Map.get(p || %{}, :wip, %{}), run, now())
+        st |> put_making(world_id, user_id, %{wip: wip}) |> put_running(key, nil)
+    end
+  end
+
+  defp work_view(crafts, made, wip, run, now) do
+    on = if run, do: run.key, else: nil
+
+    %{
+      made: made,
+      wip: wip,
+      on: on,
+      done_ms: if(on, do: NookActivities.done_ms(crafts, wip, run, on, now), else: 0),
+      need_ms: if(on, do: NookActivities.need_ms(crafts, on), else: 0)
+    }
+  end
 
   # How `user_id` last had a nook in `world_id` (in memory, else their row in the table), or nil.
   defp remembered(st, world_id, user_id) do
@@ -205,7 +336,7 @@ defmodule Server.NookWood do
         p =
           try do
             case Repo.one(from(n in Nook, where: n.world_id == ^world_id and n.user_id == ^user_id)) do
-              %Nook{arrangement: a, shelf: s} -> %{arrangement: a || %{}, shelf: s}
+              %Nook{} = n -> row_prefs(n)
               nil -> nil
             end
           rescue
@@ -295,7 +426,8 @@ defmodule Server.NookWood do
 
         st =
           Enum.reduce(rows, %{st | loaded: true}, fn n, st ->
-            claim = %{nook: n.nook, by: n.user_id, name: n.name, arrangement: n.arrangement || %{}, shelf: n.shelf}
+            claim = %{nook: n.nook, by: n.user_id, name: n.name, arrangement: n.arrangement || %{}, shelf: n.shelf,
+                      show: n.show || []}
             claims = claims(st, n.world_id)
 
             if Map.has_key?(claims, n.nook) or Nooks.owned_by(claims, n.user_id) != nil do
@@ -303,7 +435,7 @@ defmodule Server.NookWood do
             else
               st
               |> put_claims(n.world_id, Map.put(claims, n.nook, claim))
-              |> remember(n.world_id, n.user_id, claim)
+              |> Map.update!(:prefs, &Map.put(&1, {n.world_id, n.user_id}, row_prefs(n)))
               |> Map.update!(:away, &Nooks.start_grace(&1, {n.world_id, n.user_id}, now, grace))
             end
           end)
@@ -344,6 +476,9 @@ defmodule Server.NookWood do
       Logger.warning("nooks: #{Exception.message(e)}")
       {:error, :store}
   end
+
+  defp row_prefs(%Nook{} = n),
+    do: %{arrangement: n.arrangement || %{}, shelf: n.shelf, made: n.made || %{}, wip: n.wip || %{}, show: n.show || []}
 
   defp update_row(world_id, user_id, fields) do
     from(n in Nook, where: n.world_id == ^world_id and n.user_id == ^user_id)

@@ -1,24 +1,34 @@
 class_name NookActivityFx
 extends Node2D
-## What a player sitting in their nook has in their hands (Dozewood, "Nook activities, as built"): an open storybook.
-## A child of the avatar (so it moves and depth-sorts with it), shown for ourselves (NookActivityDirector) and for a
-## friend (PresenceDirector, from their identity's `activity`). It draws in the avatar's lap, lifted with the seat's
-## pose like the tea cup (TeaDirector.SipFx), and on the side it faces.
+## What a player sitting in their nook has in their hands (Dozewood, "Nook activities, as built"): an open storybook, or
+## two needles and the knitting growing in their lap. A child of the avatar (so it moves and depth-sorts with it), shown
+## for ourselves (NookActivityDirector) and for a friend (PresenceDirector, from their identity's `activity`). It draws in
+## the avatar's lap, lifted with the seat's pose like the tea cup (TeaDirector.SipFx), and on the side it faces.
 ##
-## Cost: it is redrawn only while something in it moves (a page turning, a few times a minute), never every frame
-## otherwise; hidden, it doesn't process at all.
+## Cost: it is redrawn only while something in it moves: a page turning (a few times a minute), the needles' click (a
+## few times a second, while knitting). It never draws every frame.
 
-const LAP := Vector2(0, -3)        # the book, held in the lap (x a little to the side you face)
+const LAP := Vector2(0, -3)        # what's in your hands, held in the lap (x a little to the side you face)
 const TURN_EVERY := 9.0            # s between page turns (a little random)
 const TURN_FOR := 0.6
+const CLICK_EVERY := 0.18          # s between the needles' clicks (a redraw)
+const KINDS := ["read", "knit"]
 
 static var _books: NookBooks = null
+## What can be made here (the yarn's colours), set by NookActivityDirector when a world with nooks is built.
+static var acts: NookActivities = null
 
 var kind := ""
 var parts: Array = []
+## How far through the piece is (0..1): ours from NookActivityDirector; a friend's grows slowly from when we saw them
+## start (nothing about it is sent).
+var progress := -1.0
 var _color := Color(0.5, 0.5, 0.6)
 var _turn := -1.0                  # how far through a page turn (0..1), or -1
 var _next_turn := 4.0
+var _click := 0.0
+var _clicks := 0
+var _age := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -26,8 +36,9 @@ var _rng := RandomNumberGenerator.new()
 static func show_on(avatar: Node2D, activity: String) -> NookActivityFx:
 	var fx := avatar.get_node_or_null("NookActivity") as NookActivityFx
 	var d := NookActivities.decode(activity)
-	if d.is_empty() or not (String(d["kind"]) in ["read"]):
+	if d.is_empty() or not (String(d["kind"]) in KINDS):
 		if fx != null:
+			fx.name = "NookActivityDone"   # (so a new one can take the name this frame)
 			fx.queue_free()
 		return null
 	if fx == null:
@@ -50,6 +61,8 @@ func _ready() -> void:
 
 
 func set_activity(k: String, p: Array) -> void:
+	if k != kind or p != parts:
+		_age = 0.0
 	kind = k
 	parts = p
 	_color = Color(0.5, 0.5, 0.6)
@@ -57,22 +70,31 @@ func set_activity(k: String, p: Array) -> void:
 		var b := books().book(String(parts[0]))
 		if not b.is_empty():
 			_color = b["color"]
+	elif kind == "knit" and acts != null:
+		_color = acts.tint(NookActivities.encode(kind, parts))
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
-	if kind != "read":
-		return
-	if _turn >= 0.0:
-		_turn += delta / TURN_FOR
-		if _turn >= 1.0:
-			_turn = -1.0
-			_next_turn = _rng.randf_range(TURN_EVERY * 0.6, TURN_EVERY * 1.4)
-		queue_redraw()
-		return
-	_next_turn -= delta
-	if _next_turn <= 0.0:
-		_turn = 0.0
+	_age += delta
+	match kind:
+		"read":
+			if _turn >= 0.0:
+				_turn += delta / TURN_FOR
+				if _turn >= 1.0:
+					_turn = -1.0
+					_next_turn = _rng.randf_range(TURN_EVERY * 0.6, TURN_EVERY * 1.4)
+				queue_redraw()
+				return
+			_next_turn -= delta
+			if _next_turn <= 0.0:
+				_turn = 0.0
+		"knit":
+			_click += delta
+			if _click >= CLICK_EVERY:
+				_click = 0.0
+				_clicks += 1
+				queue_redraw()
 
 
 ## Where the hands are: in the lap, on the side the avatar faces, lifted with the seat it sits on.
@@ -89,8 +111,11 @@ func _lap(base: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	if kind == "read":
-		_draw_book(_lap(LAP))
+	match kind:
+		"read":
+			_draw_book(_lap(LAP))
+		"knit":
+			_draw_knitting(_lap(LAP))
 
 
 ## An open storybook: its cover showing round the edges, two cream pages with a few lines of print, and now and then a
@@ -115,3 +140,31 @@ func _draw_book(c: Vector2) -> void:
 		var pts := PackedVector2Array([c + Vector2(0, -3.5), c + Vector2(w, -3.5 - lift), c + Vector2(w, 2.5 - lift), c + Vector2(0, 2.5)])
 		draw_colored_polygon(pts, page.lightened(0.05))
 		draw_polyline(PackedVector2Array([pts[1], pts[2]]), shade, 0.6)
+
+
+## Knitting: two needles crossed over the lap, ticking against each other, the piece hanging from them, longer as it
+## grows (striped rows in the yarn's colour), and a ball of the same yarn beside you.
+func _draw_knitting(c: Vector2) -> void:
+	var f := progress if progress >= 0.0 else clampf(0.15 + _age / 240.0, 0.15, 0.85)
+	var yarn := _color
+	var row_dark := _color.darkened(0.25)
+	var needle := Color(0.86, 0.80, 0.66)
+	var tick := 0.6 if _clicks % 2 == 0 else -0.6
+	# the piece, hanging below the needles: 3..8 px long as it grows
+	var top := c + Vector2(-4, -1)
+	var length := lerpf(2.0, 6.0, f)
+	draw_rect(Rect2(top, Vector2(8, length)), yarn)
+	var y := 1.0
+	while y < length:
+		draw_line(top + Vector2(0, y), top + Vector2(8, y), row_dark, 0.5)
+		y += 2.0
+	# the needles, crossed, their tips clicking
+	draw_line(c + Vector2(-6, 1 + tick), c + Vector2(3, -3), needle, 0.9)
+	draw_line(c + Vector2(6, 1 - tick), c + Vector2(-3, -3), needle, 0.9)
+	draw_circle(c + Vector2(-6, 1 + tick), 0.8, needle.darkened(0.3))
+	draw_circle(c + Vector2(6, 1 - tick), 0.8, needle.darkened(0.3))
+	# the ball of yarn beside you, and the strand running up to the work
+	var ball := c + Vector2(9, 5)
+	draw_circle(ball, 2.4, row_dark)
+	draw_circle(ball + Vector2(-0.6, -0.6), 1.7, yarn)
+	draw_line(ball + Vector2(-1.5, -1.5), top + Vector2(8, 0), yarn.darkened(0.1), 0.5)
