@@ -11,7 +11,10 @@ extends Node
 ##     Dozewood's nap, and every friend's, from their identity's `dream`, which we publish when ours dreams);
 ##   * while you sit, a short row of GESTURES (wave, yawn, hum: GestureBar) that everyone in the world sees over
 ##     your avatar (relayed by the server, `gesture` -> `gestured`). A yawn is catching: your companion, close by,
-##     yawns too.
+##     yawns too. A hum is heard: one soft note (`hangout.hum`), the same scale as the chimes;
+##   * the CHIMES (issue #185, `hangout.chimes`): a row of tubes hanging beside the fire. Tap one, examine it, or
+##     press Use near them ("Ring") and it rings; everyone in the world hears it (`chime` -> `chimed`). One
+##     pentatonic scale, so any notes played together by anyone sound right. No tune to get right.
 ##
 ## Cost: the fire's count is taken a few times a second (a pass over the drawn peers), never per frame; the flames
 ## are FireView's, drawn only on screen. In a world with no `hangout` block nothing here runs.
@@ -21,6 +24,7 @@ const GESTURE_GAP := 1.2        # s between our own gestures (the server's limit
 const CATCH_RADIUS := 160.0     # a yawn this close to your companion makes it yawn too
 const CATCH_GAP := 6.0          # ...but not more often than this
 const COMPANION_HEAD := Vector2(4, -24)
+const CHIME_GAP := 0.12          # s between our own chimes (the server keeps a similar pace)
 
 var _host: Node
 var _player: PlayerView
@@ -45,6 +49,18 @@ var _since_gesture := INF
 var _since_catch := INF
 var _said := {}
 var _was_at_fire := false
+## The examine list (the world controller's): each chime tube is added to it, so a tap or Examine rings it.
+var interactables: Array = []
+var _chimes: ChimesView = null
+var _chime_at := Vector2.ZERO
+var _chime_reach := 40.0
+var _chime_db := -14.0
+var _hum_sounds: Array = []
+var _hum_db := -16.0
+var _next_chime := 0             # the Use button rings them in turn, low to high and back
+var _chime_dir := 1
+var _since_chime := INF
+var _rng := RandomNumberGenerator.new()
 
 
 func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector, scenery: Node2D, bar: GestureBar,
@@ -59,6 +75,8 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, presence: P
 	_bar = bar
 	_bar.gestured.connect(gesture)
 	Net.gestured.connect(_on_gestured)
+	Net.chimed.connect(_on_chimed)
+	_rng.randomize()
 
 
 ## Read this world's `hangout` block. Call AFTER SeatDirector.configure (the fire's seats are looked up among the
@@ -78,6 +96,12 @@ func configure(data: Dictionary) -> void:
 			_gestures.append(g)
 	_bar.set_gestures(_gestures)
 	_bar.set_shown(false)
+	_hum_sounds = []
+	for path in hang.get("hum", {}).get("sounds", []):
+		if ResourceLoader.exists(String(path)):
+			_hum_sounds.append(load(String(path)))
+	_hum_db = float(hang.get("hum", {}).get("volume_db", -16.0))
+	_setup_chimes(hang.get("chimes", {}))
 	var fire: Dictionary = hang.get("fire", {})
 	if fire.is_empty():
 		return
@@ -99,7 +123,100 @@ func configure(data: Dictionary) -> void:
 
 
 func active() -> bool:
-	return _fire != null or not _gestures.is_empty()
+	return _fire != null or not _gestures.is_empty() or _chimes != null
+
+
+## The chimes by the fire: the view in the scenery, and one examine entry per tube (a tap or Examine rings it).
+func _setup_chimes(c: Dictionary) -> void:
+	if is_instance_valid(_chimes):
+		_chimes.queue_free()
+	_chimes = null
+	if c.is_empty():
+		return
+	var sounds: Array = c.get("sounds", [])
+	var n := int(c.get("count", sounds.size()))
+	if n <= 0:
+		return
+	_chime_at = WorldData.to_vec2(c.get("at", [0, 0]))
+	_chime_reach = float(c.get("reach", 40.0))
+	_chime_db = float(c.get("volume_db", -14.0))
+	_chimes = ChimesView.new()
+	_chimes.name = "Chimes"
+	_chimes.position = _chime_at
+	_scenery.add_child(_chimes)
+	_chimes.setup(n, float(c.get("spacing", 7.0)), sounds)
+	for i in n:
+		interactables.append({
+			"pos": _chime_at + Vector2(_chimes.tube_x(i), -16.0), "label": "a chime", "id": "chime_%d" % i,
+			"tags": ["music", "metal"], "kind": "chime", "render_index": -1, "lore": "", "affordances": {},
+			"form_effects": {}, "flare": false, "chime": i,
+		})
+
+
+func chimes_view() -> ChimesView:
+	return _chimes
+
+
+## Ring chime `i` (yours: heard here at once, and sent so everyone else hears it too).
+func ring(i: int) -> void:
+	if _chimes == null or _since_chime < CHIME_GAP:
+		return
+	_since_chime = 0.0
+	_chimes.set_level_db(_chime_db + Music.sound_offset_db())
+	_chimes.ring(i)
+	Net.send_chime(i)
+	_companion.notify_interaction(_chime_at, "chime_%d" % i, ["music", "metal"])
+
+
+## A tap or Examine on a chime tube rings it (true: handled).
+func on_entry(entry: Dictionary) -> bool:
+	if _chimes == null or not entry.has("chime"):
+		return false
+	ring(int(entry["chime"]))
+	return true
+
+
+## PLACE ACTION (FishingDirector.places): "Ring" near the chimes, ringing them in turn, low to high and back.
+func place_action() -> Dictionary:
+	# standing by them (sitting nearby, Use stays "Stand up"; a tap on a tube still rings it)
+	if _chimes == null or _player.is_sitting() or _player.position.distance_to(_chime_at) > _chime_reach:
+		return {}
+	return { "verb": "Ring", "icon": "chimes", "rank": 1 }
+
+
+func place_use() -> void:
+	if _chimes == null:
+		return
+	ring(_next_chime)
+	if _next_chime + _chime_dir < 0 or _next_chime + _chime_dir >= _chimes.count:
+		_chime_dir = -_chime_dir
+	_next_chime += _chime_dir
+
+
+## Someone ELSE rang a chime: it rings here too.
+func _on_chimed(by: String, i: int) -> void:
+	if _chimes == null or by == Net.local_id():
+		return
+	_chimes.set_level_db(_chime_db + Music.sound_offset_db())
+	_chimes.ring(i)
+
+
+## A hum is heard: one soft note at whoever hummed, fading with distance like the chimes.
+func _hum_at(node: Node2D) -> void:
+	if _hum_sounds.is_empty() or not is_instance_valid(node):
+		return
+	var db := _hum_db + Music.sound_offset_db()
+	if db <= -60.0:
+		return
+	var p := AudioStreamPlayer2D.new()
+	p.name = "Hum"
+	p.stream = _hum_sounds[_rng.randi() % _hum_sounds.size()]
+	p.volume_db = db
+	p.max_distance = 600.0
+	p.position = Vector2(0, -24)
+	node.add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 
 func fire_view() -> FireView:
@@ -113,6 +230,7 @@ func fire() -> FireCircle:
 func update(delta: float) -> void:
 	_since_gesture += delta
 	_since_catch += delta
+	_since_chime += delta
 	if not active():
 		return
 	_bar.set_shown(not _gestures.is_empty() and _player.is_sitting())
@@ -160,6 +278,8 @@ func gesture(kind: String) -> void:
 	Net.send_gesture(kind)
 	if kind == "yawn":
 		_catch_yawn(_player.position)
+	elif kind == "hum":
+		_hum_at(_player)
 
 
 ## Someone ELSE gestured: show it over their avatar, if it's drawn here.
@@ -172,6 +292,8 @@ func _on_gestured(by: String, kind: String) -> void:
 	GestureFx.show_on(avatar, kind)
 	if kind == "yawn":
 		_catch_yawn(avatar.position)
+	elif kind == "hum":
+		_hum_at(avatar)
 
 
 ## A yawn is catching: your companion, close to whoever yawned, yawns a moment later.

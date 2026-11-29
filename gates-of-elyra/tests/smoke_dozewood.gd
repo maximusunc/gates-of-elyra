@@ -93,6 +93,28 @@ func _process(_delta: float) -> bool:
 		dd.update(0.1)
 	fails += _check(_has_secret_entry(), "after the dream, arriving together brings up the dream-lantern")
 
+	# THE NIGHTLY DREAM: the other hollows dream today's rotating landmarks; arriving at one lays a small gift
+	# lantern, and the server's yes takes it (coins, once a day).
+	var today: Array = dd.today()
+	fails += _check(today.size() == 4 and today[0] == "crooked_arch" and not today.slice(1).has("crooked_arch"),
+		"today the landing's hollow dreams of the arch, the others of the rotating places (%s)" % str(today))
+	gate.dream_spot = 1
+	gate.dreamt = true
+	gate.arrived = false
+	dd._begin_dream()
+	fails += _check(dd.dreamed_landmark() == String(today[1]), "the second hollow's dream is today's (%s)" % dd.dreamed_landmark())
+	var lm: Vector2 = gate.landmark()
+	fails += _check(lm != arch, "and it is somewhere else")
+	comp.position = lm + Vector2(20, 0)
+	player.position = lm
+	for _i in 5:
+		dd.update(0.1)
+	var gift: Dictionary = dd.gift()
+	fails += _check(not gift.is_empty() and String(gift.get("dream_gift", "")) == String(today[1]) and _world._interactables.has(gift),
+		"arriving together there lays a small lantern to examine")
+	root.get_node("/root/Net").emit_signal("dream_gift_ok", String(today[1]), 3, 120)
+	fails += _check(dd.gift().is_empty() and bool(gift.get("_taken", false)), "the server's yes takes it")
+
 	var router := root.get_node("/root/WorldRouter")
 	fails += _check(_world._return_world == router.HUB_ID and _world._return_portal == router.HUB_GATEWAY_ID, "the way home is the Vale's Gateway")
 	return _finish(fails)

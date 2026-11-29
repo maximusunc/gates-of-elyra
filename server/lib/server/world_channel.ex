@@ -22,7 +22,8 @@ defmodule Server.WorldChannel do
 
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
-  everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
+  everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
+  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
   """
@@ -500,6 +501,62 @@ defmodule Server.WorldChannel do
     else
       {:noreply, socket}
     end
+  end
+
+  # A CHIME (Dozewood's chimes by the Hollow Fire): everyone ELSE in the world hears tube `i` ring. Only a tube the
+  # world hangs, at a sane pace (Gestures.chime_allow?). Nothing is kept. The sender is server-stamped.
+  def handle_in("chime", %{"i" => i}, socket) when is_integer(i) do
+    now = System.monotonic_time(:millisecond)
+
+    if Server.Gestures.chime?(socket.assigns.definition, i) and
+         Server.Gestures.chime_allow?(Map.get(socket.assigns, :last_chime), now) do
+      broadcast_from!(socket, "chimed", %{by: socket.assigns.user_id, i: i})
+      {:noreply, assign(socket, :last_chime, now)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # A DREAM GIFT (Dozewood's Nightly Dream, issue #187): you walked with your companion to a landmark it dreamed
+  # of today, and a small lantern was waiting. Honoured only for one of TODAY's rotating dreams (never the fixed
+  # landmark, which is the secret), standing at it (our own last-known position), once per landmark per UTC day
+  # (the day's ledger row, `Server.DreamAlmanac.gift_correlation/3`). We get `dream_gift_ok` (the key, the
+  # coins, our balance) or `dream_gift_refused` ("no_dream", "not_today", "away" or "given").
+  def handle_in("dream_gift", %{"key" => key}, socket) when is_binary(key) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    day = Server.DreamAlmanac.today()
+    daily = Server.DreamAlmanac.daily(definition)
+
+    case Server.DreamAlmanac.judge(daily, key, day, Map.get(socket.assigns, :last_p)) do
+      {:error, reason} ->
+        push(socket, "dream_gift_refused", %{key: key, reason: reason})
+
+      :ok ->
+        cid = Server.DreamAlmanac.gift_correlation(user_id, key, day)
+
+        cond do
+          Economy.granted?(user_id, cid) ->
+            push(socket, "dream_gift_refused", %{key: key, reason: "given"})
+
+          daily.coins <= 0 ->
+            push(socket, "dream_gift_ok", %{key: key, amount: 0, balance: Economy.balance(user_id, @shop_currency)})
+
+          true ->
+            balance =
+              case Economy.grant_currency(user_id, @shop_currency, daily.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "dream_gift", "key" => key, "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+
+            push(socket, "dream_gift_ok", %{key: key, amount: daily.coins, balance: balance})
+        end
+    end
+
+    {:noreply, socket}
   end
 
   # ── LINGERLONG: the wishing fountain (Server.Wishes) ──

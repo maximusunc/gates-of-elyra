@@ -576,6 +576,8 @@ func _create_directors() -> void:
 	add_child(_hangout_dir)
 	_hangout_dir.setup(self, _player, _companion, _presence_dir, _scenery, _gesture_bar, _seat_dir)
 	_hangout_dir.dream_source = func() -> String: return _secret_dir.dreamed_landmark()
+	_hangout_dir.interactables = _interactables
+	_fishing_dir.places.append(_hangout_dir)   # "Ring" by the chimes
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -1794,6 +1796,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 		_secret_dir.on_ground_tap(world)   # Lanternfold: empty lit ground stands your companion in the shadows
 		return
 	var entry: Dictionary = _interactables[index]
+	# DOZEWOOD: a tap on a chime rings it (wherever you stand: you can reach a chime by tapping it).
+	if _hangout_dir.on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2045,6 +2050,14 @@ func _try_interact() -> void:
 	if String(entry["kind"]) == "secret":
 		_world_art.pulse_interactable(int(entry["render_index"]))
 		_secret_dir.examine(entry)
+		return
+	# A chime by the Hollow Fire (Dozewood): it rings, for everyone.
+	if _hangout_dir.on_entry(entry):
+		return
+	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
+	if entry.has("dream_gift"):
+		_world_art.pulse_interactable(int(entry["render_index"]))
+		_secret_dir.examine_dream_gift(entry)
 		return
 	if String(entry["kind"]) == "journal":
 		_world_art.pulse_interactable(int(entry["render_index"]))

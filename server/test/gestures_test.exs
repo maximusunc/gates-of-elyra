@@ -33,4 +33,15 @@ defmodule Server.GesturesTest do
   test "the relayed payload names who and what" do
     assert Gestures.payload("u1", "yawn") == %{by: "u1", kind: "yawn"}
   end
+
+  test "a world's chimes, and the pace of ringing them" do
+    w = %{spec: %{"core" => %{"hangout" => %{"chimes" => %{"count" => 6}}}}}
+    assert Gestures.chimes(w) == 6
+    assert Gestures.chime?(w, 0) and Gestures.chime?(w, 5)
+    refute Gestures.chime?(w, 6) or Gestures.chime?(w, -1) or Gestures.chime?(w, "2")
+    assert Gestures.chimes(%{spec: %{"core" => %{}}}) == 0
+    assert Gestures.chime_allow?(nil, 0)
+    refute Gestures.chime_allow?(1_000, 1_050)
+    assert Gestures.chime_allow?(1_000, 1_100)
+  end
 end

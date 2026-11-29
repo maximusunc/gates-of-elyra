@@ -30,6 +30,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		draw_coin(ci, c, s, alpha)
 	elif key == "seat":
 		draw_seat(ci, c, s, alpha)
+	elif key == "chimes":
+		_draw_chimes(ci, c, s, alpha)
 	elif key == "offcut" or key == "kept_offcut":
 		OffcutDraw.draw_chip(ci, c + Vector2(0, 6) * s, 1.5 * s, 0.0)   # Glintwold's secret, in the bag and the cabinet
 	elif key == "old_boot":
@@ -40,6 +42,22 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		draw_fish(ci, c, s * 1.1, tint, kind == "rare_fish", alpha)
 	else:
 		ci.draw_circle(c, 6.0 * s, Color(tint, alpha))
+
+
+## Hanging chimes (the Use button's "Ring", Dozewood): a bar and four tubes of falling length on threads.
+static func _draw_chimes(ci: CanvasItem, c: Vector2, s: float, alpha: float) -> void:
+	var wood := Color(0.46, 0.32, 0.22, alpha)
+	var metal := Color(0.80, 0.82, 0.90, alpha)
+	var dark := Color(0.40, 0.42, 0.52, alpha)
+	ci.draw_line(c + Vector2(-9, -8) * s, c + Vector2(9, -8) * s, wood, 2.2 * s, true)
+	for k in 4:
+		var x := -6.0 + 4.0 * float(k)
+		var top := c + Vector2(x, -8) * s
+		var hang := top + Vector2(0, 3) * s
+		ci.draw_line(top, hang, Color(0.9, 0.88, 0.84, 0.8 * alpha), 0.8 * s, true)
+		var length := 11.0 - 2.0 * float(k)
+		ci.draw_line(hang, hang + Vector2(0, length) * s, dark, 2.6 * s, true)
+		ci.draw_line(hang + Vector2(-0.5, 0) * s, hang + Vector2(-0.5, length) * s, metal, 1.0 * s, true)
 
 
 ## A fishing rod laid corner to corner: a cane, a little reel, a line down to a hook.

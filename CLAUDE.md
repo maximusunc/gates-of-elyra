@@ -313,6 +313,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 > yawn near your companion is catching. Proximity chat is a separate, later effort. `HangoutDirector` + `FireView`,
 > `GestureBar`, `GestureFx`; spec `hangout`, `seats`, `fences`, `sit_lines`. Tests: `test_fire_circle`,
 > `smoke_hollow_fire`; look with `tests/shot_hollow_fire.gd`.
+>
+> **The chimes** (#185): six hanging tubes west of the fire. Tap one, examine it, or Use near them ("Ring") and it rings for
+> everyone in the world (`chime` -> `chimed`, `Server.Gestures`); the hum gesture plays a soft note too. Every note is Ab major
+> pentatonic, the key of Dozewood's music, so anything played together sounds right. These are the game's first world
+> sounds: short `.ogg`s rendered by `gates-of-elyra/tools/gen_chimes.py` (numpy, like the music), played positionally
+> (`ChimesView`, `AudioStreamPlayer2D`) and following the Sound slider (`Music.sound_offset_db`). Spec `hangout.chimes`,
+> `hangout.hum`.
+>
+> **The Nightly Dream** (#187): the hollow by the landing always dreams of the Crooked Arch (the secret's place); the other
+> three dream of the Pond of Three Stones, the Lantern Log, the Toadstool Ring and the Sleeping Boulder, one each, shifting by
+> one every UTC day (pure `DreamAlmanac`, with an Elixir twin `Server.DreamAlmanac` held to the same vectors). Walk with your
+> companion to one of those and a small dream-lantern waits beside it: examine it for 3 coins, once per landmark per UTC day
+> (channel `dream_gift`; the server checks it is one of today's dreams, that you're standing at it, and finds the day's
+> ledger row by a fixed correlation id, so no table). `DreamGate.set_dreams` (each spot its own landmark), `DozeDirector`;
+> spec `secret.reveal.daily`. The fire's smoke shows whichever dream it was.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

@@ -1448,7 +1448,34 @@
 			"wave",
 			"yawn",
 			"hum"
-		]
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/dz_hum_0.ogg",
+				"res://assets/audio/dz_hum_1.ogg",
+				"res://assets/audio/dz_hum_2.ogg"
+			],
+			"volume_db": -16
+		},
+		"chimes": {
+			"id": "fire_chimes",
+			"at": [
+				172,
+				762
+			],
+			"count": 6,
+			"spacing": 7,
+			"reach": 40,
+			"sounds": [
+				"res://assets/audio/dz_chime_0.ogg",
+				"res://assets/audio/dz_chime_1.ogg",
+				"res://assets/audio/dz_chime_2.ogg",
+				"res://assets/audio/dz_chime_3.ogg",
+				"res://assets/audio/dz_chime_4.ogg",
+				"res://assets/audio/dz_chime_5.ogg"
+			],
+			"volume_db": -14
+		}
 	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Dozewood'). reveal.type 'dream': the companion only dozes off in one of reveal.spots (nap spots) when it feels safe (a welcomed pet, you still and close, a calm mood; DreamGate), dreams of the landmark at reveal.landmark_position (picture: reveal.picture), and when you and it walk there together the prop rises (DozeDirector / SecretDirector). The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
@@ -1532,7 +1559,83 @@
 				"wake_left": "It wakes as you go, and gets up to follow, still half in the dream.",
 				"yawn_ambient": "Your companion yawns, huge and slow. You find you're yawning too."
 			},
-			"reveal_line": "Your companion stops short under the arch and looks about, as if it has been here before. A paper lantern is glowing on the moss."
+			"reveal_line": "Your companion stops short under the arch and looks about, as if it has been here before. A paper lantern is glowing on the moss.",
+			"daily": {
+				"rotating": [
+					{
+						"key": "three_stones",
+						"position": [
+							1010,
+							-630
+						],
+						"gift": [
+							1045,
+							-645
+						],
+						"picture": "res://assets/sprites/dz_dream_three_stones.png",
+						"line": "Soft bubbles rise from it. In the biggest, a place: a still pond, and three smooth stones round it."
+					},
+					{
+						"key": "lantern_log",
+						"position": [
+							-1180,
+							-720
+						],
+						"gift": [
+							-1150,
+							-728
+						],
+						"picture": "res://assets/sprites/dz_dream_lantern_log.png",
+						"line": "Soft bubbles rise from it. In the biggest, a place: a hollow log with a lamp glowing inside."
+					},
+					{
+						"key": "toadstool_ring",
+						"position": [
+							-1290,
+							160
+						],
+						"gift": [
+							-1290,
+							162
+						],
+						"picture": "res://assets/sprites/dz_dream_toadstool_ring.png",
+						"line": "Soft bubbles rise from it. In the biggest, a place: a ring of small pale toadstools."
+					},
+					{
+						"key": "sleeper_stone",
+						"position": [
+							1250,
+							600
+						],
+						"gift": [
+							1226,
+							598
+						],
+						"picture": "res://assets/sprites/dz_dream_sleeper_stone.png",
+						"line": "Soft bubbles rise from it. In the biggest, a place: a great mossy boulder with one eye shut."
+					}
+				],
+				"reward": {
+					"coins": 3
+				},
+				"claim_radius": 150.0,
+				"gift": {
+					"type": "dream_lantern",
+					"color": [
+						1.0,
+						0.9,
+						0.62
+					],
+					"label": "a small dream-lantern",
+					"lore": "A little paper lantern, lit by nothing but a dream. It is warm the way a pillow is warm."
+				},
+				"lines": {
+					"found": "Your companion stops and looks about, as if it has been here before. A small lantern is glowing on the moss.",
+					"given": "The lantern's light goes out in your hands and leaves %d coins behind. It will be lit again tomorrow.",
+					"already": "This dream's lantern has already been yours today. It will be lit again tomorrow.",
+					"faded": "The lantern flickers and goes out, as dreams do."
+				}
+			}
 		},
 		"found_line": "It dreamed of this place, and you walked there together. The lantern is lit by nothing but the dream, and it goes home with you.",
 		"home_line": "Something has changed at home.",

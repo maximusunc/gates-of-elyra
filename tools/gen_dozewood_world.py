@@ -90,6 +90,24 @@ FIRE_LOGS = [              # (id, centre, which way the sitters face, their lift
 ]
 
 
+# What the other three hollows dream of, by turns (the Nightly Dream). `position` is the landmark (where you
+# and your companion stand together); `gift` where its small lantern waits (clear of the thing itself).
+DAILY_DREAMS = [
+    {"key": "three_stones", "position": [1010, -630], "gift": [1045, -645],
+     "picture": "res://assets/sprites/dz_dream_three_stones.png",
+     "line": "Soft bubbles rise from it. In the biggest, a place: a still pond, and three smooth stones round it."},
+    {"key": "lantern_log", "position": [-1180, -720], "gift": [-1150, -728],
+     "picture": "res://assets/sprites/dz_dream_lantern_log.png",
+     "line": "Soft bubbles rise from it. In the biggest, a place: a hollow log with a lamp glowing inside."},
+    {"key": "toadstool_ring", "position": [-1290, 160], "gift": [-1290, 162],
+     "picture": "res://assets/sprites/dz_dream_toadstool_ring.png",
+     "line": "Soft bubbles rise from it. In the biggest, a place: a ring of small pale toadstools."},
+    {"key": "sleeper_stone", "position": [1250, 600], "gift": [1226, 598],
+     "picture": "res://assets/sprites/dz_dream_sleeper_stone.png",
+     "line": "Soft bubbles rise from it. In the biggest, a place: a great mossy boulder with one eye shut."},
+]
+
+
 def prop(id, type, pos, color, label, lore=None, tags=None, solid=None, radius=None):
     p = {"id": id, "type": type, "position": [round(pos[0]), round(pos[1])], "color": [round(c, 2) for c in color], "label": label}
     if tags:
@@ -278,6 +296,8 @@ SIT_LINES = [
     "A good place to sit. The dusk carries on without you.",
 ]
 GESTURES = ["wave", "yawn", "hum"]
+AUDIO = "res://assets/audio/"
+CHIMES_AT = (172, 762)   # west of the fire, in its clearing (the posts' feet)
 HANGOUT = {
     "fire": {
         "id": "hollow_fire", "center": list(FIRE_FLAME), "seat_prefix": "fire_log_",
@@ -293,6 +313,11 @@ HANGOUT = {
         },
     },
     "gestures": GESTURES,
+    # the hum gesture's soft note (Ab major pentatonic, like the chimes: gates-of-elyra/tools/gen_chimes.py)
+    "hum": {"sounds": [AUDIO + "dz_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
+    # the hanging chimes beside the fire (issue #185): tap one, examine it, or Use near them ("Ring")
+    "chimes": {"id": "fire_chimes", "at": list(CHIMES_AT), "count": 6, "spacing": 7, "reach": 40,
+               "sounds": [AUDIO + "dz_chime_%d.ogg" % i for i in range(6)], "volume_db": -14},
 }
 
 
@@ -438,6 +463,23 @@ SECRET = {
             "yawn_ambient": "Your companion yawns, huge and slow. You find you're yawning too.",
         },
         "reveal_line": "Your companion stops short under the arch and looks about, as if it has been here before. A paper lantern is glowing on the moss.",
+        # THE NIGHTLY DREAM (issue #187, DreamAlmanac): the hollow by the landing (spot 0) always dreams of the arch,
+        # the secret's place; the other three hollows dream of these, one each, shifting by one every UTC day. Walk
+        # to one with your companion and a small lantern is waiting (its `gift` spot, beside the landmark): a few
+        # coins, once per landmark per day (Server.DreamAlmanac).
+        "daily": {
+            "rotating": DAILY_DREAMS,
+            "reward": {"coins": 3},
+            "claim_radius": 150.0,
+            "gift": {"type": "dream_lantern", "color": [1.0, 0.90, 0.62], "label": "a small dream-lantern",
+                     "lore": "A little paper lantern, lit by nothing but a dream. It is warm the way a pillow is warm."},
+            "lines": {
+                "found": "Your companion stops and looks about, as if it has been here before. A small lantern is glowing on the moss.",
+                "given": "The lantern's light goes out in your hands and leaves %d coins behind. It will be lit again tomorrow.",
+                "already": "This dream's lantern has already been yours today. It will be lit again tomorrow.",
+                "faded": "The lantern flickers and goes out, as dreams do.",
+            },
+        },
     },
     "found_line": "It dreamed of this place, and you walked there together. The lantern is lit by nothing but the dream, and it goes home with you.",
     "home_line": "Something has changed at home.",
@@ -503,6 +545,11 @@ for pd in PONDS:
     for sp in NAP_SPOTS + [ARCH, SECRET_POS, LANTERN_LOG, TOAD_RING, SLEEPER]:
         assert math.hypot(sp[0] - pd["center"][0], sp[1] - pd["center"][1]) > pd["radius"] + 40, "a landmark/nap spot sits in a pond"
 assert math.hypot(SECRET_POS[0] - ARCH[0], SECRET_POS[1] - ARCH[1]) < 20
+for dd in DAILY_DREAMS:
+    for pt in (dd["position"], dd["gift"]):
+        for pd in PONDS:
+            assert math.hypot(pt[0] - pd["center"][0], pt[1] - pd["center"][1]) > pd["radius"] + 10, "%s is in a pond" % dd["key"]
+    assert math.hypot(dd["gift"][0] - dd["position"][0], dd["gift"][1] - dd["position"][1]) < 60
 for t in d["trees"]:
     assert math.hypot(t[0] - FIRE[0], t[1] - FIRE[1]) >= FIRE_CLEAR, "a tree stands in the fire's clearing"
 seat_ids = [st["id"] for st in d["seats"]]

@@ -12,6 +12,9 @@ defmodule Server.Gestures do
       spray arbitrary events at the room;
     * a player may gesture at most once per `min_gap_ms` (`allow?/2`).
 
+  The CHIMES beside Dozewood's fire ride the same kind of relay: `chime` with a tube number -> `chimed` with who
+  rang it, only for a tube the world hangs (`chime?/2`), at most one per `chime_allow?/2`.
+
   Pure functions; the channel holds the socket state.
   """
 
@@ -39,6 +42,27 @@ defmodule Server.Gestures do
   @spec allow?(integer() | nil, integer()) :: boolean()
   def allow?(nil, _now_ms), do: true
   def allow?(last_ms, now_ms), do: now_ms - last_ms >= @min_gap_ms
+
+  @chime_gap_ms 100
+
+  @doc "How many chimes this world hangs (its spec's `hangout.chimes.count`, Dozewood's), or 0."
+  @spec chimes(map()) :: non_neg_integer()
+  def chimes(definition) do
+    case get_in(definition.spec, ["core", "hangout", "chimes", "count"]) do
+      n when is_integer(n) and n > 0 -> min(n, 16)
+      _ -> 0
+    end
+  end
+
+  @doc "Whether chime `i` hangs in this world."
+  @spec chime?(map(), term()) :: boolean()
+  def chime?(definition, i) when is_integer(i), do: i >= 0 and i < chimes(definition)
+  def chime?(_definition, _i), do: false
+
+  @doc "Whether a chime at `now_ms` is allowed, given this player's last (or nil): a quick run of notes, not a flood."
+  @spec chime_allow?(integer() | nil, integer()) :: boolean()
+  def chime_allow?(nil, _now_ms), do: true
+  def chime_allow?(last_ms, now_ms), do: now_ms - last_ms >= @chime_gap_ms
 
   @doc "The relayed payload: who gestured and which gesture."
   @spec payload(String.t(), String.t()) :: map()

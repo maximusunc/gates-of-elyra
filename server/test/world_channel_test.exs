@@ -370,6 +370,66 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with Dozewood's Nightly Dream: four rotating landmarks, a gift of 3 coins each, once a day.
+  defp seed_dream_world do
+    world_id = Ecto.UUID.generate()
+    keys = ["three_stones", "lantern_log", "toadstool_ring", "sleeper_stone"]
+    rot = Enum.with_index(keys, fn k, i -> %{"key" => k, "position" => [i * 1000, 0]} end)
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "dream-#{System.unique_integer([:positive])}",
+        name: "Dream",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "secret" => %{
+              "id" => "dream_lantern",
+              "position" => [0, -5000],
+              "radius" => 120,
+              "reveal" => %{
+                "type" => "dream",
+                "landmark" => "crooked_arch",
+                "spots" => [[0, 0], [1, 1], [2, 2], [3, 3]],
+                "daily" => %{"rotating" => rot, "reward" => %{"coins" => 3}, "claim_radius" => 150}
+              }
+            }
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    {world_id, keys}
+  end
+
+  describe "dream gifts (Dozewood's Nightly Dream)" do
+    test "a gift from one of today's dreams pays once, and only standing at it" do
+      {w, keys} = seed_dream_world()
+      s = join_world("dg-1", w)
+      assert_push "welcome", %{id: _}
+      todays = Server.DreamAlmanac.today(Server.DreamAlmanac.today(), 4, "crooked_arch", keys) |> Enum.drop(1)
+      [key | _] = todays
+      i = Enum.find_index(keys, &(&1 == key))
+
+      push(s, "dream_gift", %{"key" => key})
+      assert_push "dream_gift_refused", %{reason: "away"}
+
+      push(s, "state", %{"p" => [i * 1000, 20], "pf" => [0, 1], "c" => [i * 1000 + 20, 20], "cl" => [0, 1]})
+      push(s, "dream_gift", %{"key" => key})
+      assert_push "dream_gift_ok", %{key: ^key, amount: 3}
+      push(s, "dream_gift", %{"key" => key})
+      assert_push "dream_gift_refused", %{reason: "given"}
+
+      resting = Enum.find(keys, &(&1 not in todays))
+      push(s, "dream_gift", %{"key" => resting})
+      assert_push "dream_gift_refused", %{reason: "not_today"}
+      push(s, "dream_gift", %{"key" => "crooked_arch"})
+      assert_push "dream_gift_refused", %{reason: "no_dream"}
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

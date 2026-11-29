@@ -100,6 +100,12 @@ signal wished(by: String, n: int, paid: bool)
 ## Someone ELSE in our world made a GESTURE while sitting (Dozewood's Hollow Fire): a wave, a yawn, a hum. The
 ## server stamps who; HangoutDirector shows it over their avatar.
 signal gestured(by: String, kind: String)
+## DOZEWOOD's Nightly Dream: the server honoured (or refused) a dream gift we took. ok: its key, the coins it
+## gave and our balance; refused: the key and why ("no_dream", "not_today", "away", "given").
+signal dream_gift_ok(key: String, amount: int, balance: int)
+signal dream_gift_refused(key: String, reason: String)
+## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
+signal chimed(by: String, i: int)
 ## A world's spec arrived (and was cached, in memory + on disk): the display-agnostic core +
 ## presentation profiles. The world layer builds (first paint) or rebuilds (the world changed under
 ## us) from it. spec = { "core": {...}, "profiles": { "2d": {...} } }.
@@ -635,6 +641,23 @@ func send_gesture(kind: String) -> void:
 	if not _can_send():
 		return
 	_push_event("gesture", { "kind": kind })
+
+
+## Take a DREAM GIFT (Dozewood's Nightly Dream): the small lantern at a landmark our companion dreamed of today.
+## The server checks it's one of today's dreams, that we're standing at it and that we haven't had it today, and
+## answers dream_gift_ok / dream_gift_refused. A no-op until joined.
+func send_dream_gift(key: String) -> void:
+	if not _can_send():
+		return
+	_push_event("dream_gift", { "key": key })
+
+
+## Ring chime `i` (Dozewood's chimes by the Hollow Fire): everyone else in the world hears it (`chimed`). The
+## server checks the world has that chime and keeps the pace sane. Nothing is kept. A no-op until joined.
+func send_chime(i: int) -> void:
+	if not _can_send():
+		return
+	_push_event("chime", { "i": i })
 
 
 ## Ask the server for a page of the world directory (the Vale's Gateway): listed worlds matching
@@ -1470,6 +1493,15 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var wby: Variant = payload.get("by", "")
 			if wby is String:
 				wished.emit(wby, int(payload.get("n", 0)), bool(payload.get("paid", false)))
+		"dream_gift_ok":
+			dream_gift_ok.emit(String(payload.get("key", "")), int(payload.get("amount", 0)), int(payload.get("balance", 0)))
+		"dream_gift_refused":
+			dream_gift_refused.emit(String(payload.get("key", "")), String(payload.get("reason", "")))
+		"chimed":
+			var cby: Variant = payload.get("by", "")
+			var ci: Variant = payload.get("i", -1)
+			if cby is String and (ci is int or ci is float):
+				chimed.emit(cby, int(ci))
 		"gestured":
 			var gby: Variant = payload.get("by", "")
 			var gkind: Variant = payload.get("kind", "")

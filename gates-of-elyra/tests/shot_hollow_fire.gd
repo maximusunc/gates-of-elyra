@@ -70,6 +70,9 @@ func _process(_delta: float) -> bool:
 		if t == 145:
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
+			if hd.chimes_view() != null:
+				hd.chimes_view().ring(1)
+				hd.chimes_view().ring(3)
 	if stage == "embers":
 		hd.fire()._cfg["fall_seconds"] = 0.3
 	if t == 162:

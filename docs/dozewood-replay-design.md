@@ -331,6 +331,34 @@ a caught yawn, standing hides the gestures), every other smoke test, screenshots
 refusals) are written but unrun here (the project needs Elixir 1.15+, and only 1.14 could be installed). *Not
 checked:* two real clients, the web build's frame rate, the world-pack build, and the feel.
 
+### E (Hum) and the Nightly Dream, as built (2026-11-29)
+
+The owner chose (2026-11-29): the arch stays the landing hollow's dream every day and the other hollows rotate; a dream's
+landmark pays **a few coins, once per landmark per day**; the chimes hang **beside the fire**; the hum gesture plays **a soft
+note**. Everything finer was the builder's and is open for review:
+
+1. **Rotation.** Spot k (1 to 3) dreams `rotating[(day + k - 1) mod 4]`, day = UTC days since 1970: a plain shift by one
+   each day, so the three other hollows always dream three different places and one rests. Predictable over days, but you
+   only see it by napping.
+2. **The gift.** Arriving together at today's dream (the same rule as the secret: you and it within reach of it, awake)
+   lays a small dream-lantern beside the landmark (personal, only on your screen). Examining it asks the server, which pays
+   **3 coins** once per landmark per UTC day. It checks it's one of today's rotating dreams (never the arch), that you stand
+   within 150 px of it, and finds the day's ledger row by a fixed correlation id (no new table). Words: "found", "given",
+   "already", "faded" in `reveal.daily.lines`.
+3. **The secret now needs the landing's hollow.** Before, any hollow dreamed the arch. Now only spot 0 does.
+4. **A new dream is a new place.** After you arrive at one dream, napping again (anywhere) dreams again and can be walked to
+   again, so one visit can collect several of the day's gifts.
+5. **Chimes.** Six tubes on a small wooden frame west of the fire (at 172, 762), Ab4 to Ab5 in Ab major pentatonic (the key
+   of Dozewood's lullaby). Tap a tube or examine it to ring it; standing within 40 px, Use says "Ring" and rings them in
+   turn, low to high and back. Not while sitting (Use stays "Stand up"; a tap still rings). Relayed to everyone in the
+   world, at most one per 0.1 s per player. A struck tube swings and nudges its neighbours.
+6. **Hum's note.** A short closed-mouth hum, one of three low notes (Ab3, C4, Eb4) at random, at whoever hummed.
+7. **Sound.** The first world sounds in the game. Positional (fades over about 600 to 700 px), and they follow the Sound
+   slider through the same curve as the music. Chimes at -14 dB, hums at -16 dB (spec). No separate sound-effects slider.
+
+*Not checked:* how loud it really sounds against the music on a phone, two real clients, the server's channel tests
+(written, but the project needs Elixir 1.15+; the pure modules' tests pass standalone).
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

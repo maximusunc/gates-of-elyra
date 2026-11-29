@@ -105,6 +105,14 @@ func set_volume(v: float, save := true) -> void:
 		_players[_active].volume_db = _level_db()
 
 
+## How much the Sound slider shifts a world's SOUNDS (Dozewood's chimes and hums, dB): the same curve as the
+## music, so one slider sets both. -60 or less means silent (the slider is at the bottom).
+func sound_offset_db() -> float:
+	if volume <= 0.001:
+		return SILENT_DB
+	return 40.0 * log(volume / DEFAULT_VOLUME) / log(10.0)
+
+
 ## The level to play at: the world's volume_db shifted by the slider.
 func _level_db() -> float:
 	return _world_db + 40.0 * log(volume / DEFAULT_VOLUME) / log(10.0)
