@@ -129,6 +129,10 @@ signal lamp_refused(id: String, reason: String)
 ## new ones) with how long each stage takes ({ grow_ms, open_ms, wilt_ms }); and a planting of ours refused (why).
 signal garden_received(full: bool, plots: Array, timing: Dictionary)
 signal garden_refused(spot: int, reason: String)
+## DOZEWOOD's Nooks (Server.NookWood): who has which nook and how it's furnished changed (on joining, `full` and every
+## claim; else the claims new or rearranged, and the nooks let go of); and a claim or arrangement of ours refused (why).
+signal nooks_received(full: bool, nooks: Array, freed: Array)
+signal nook_refused(nook: int, reason: String)
 ## DEEP NIGHT: a flower pressed into our Dream-book (`from` "moon" or "garden"; `is_new` false if it was there already;
 ## `count` of the `of` moon-flowers now held; `complete` the moment the last goes in), or why not.
 signal flower_pressed(kind: String, from: String, is_new: bool, count: int, of: int, complete: bool)
@@ -339,6 +343,9 @@ var _dream_stays: Dictionary = {}
 # and how long each stage takes. Planted-at times are on the server's clock, so this needs no ageing.
 var _garden_plots: Dictionary = {}
 var _garden_timing: Dictionary = {}
+# Dozewood's Nooks: the current world's claims as the server last told us (by nook), and whether it has told us at all.
+var _nooks: Dictionary = {}
+var _nooks_known := false
 var _house_status: Dictionary = {}
 ## DROWSE-TEA: until when (server clock, unix ms) our last cup keeps our companion drowsy (TeaAlmanac); kept here so a
 ## cup sipped in one world still works in the next.
@@ -782,6 +789,27 @@ func garden_state() -> Dictionary:
 	var out := _garden_timing.duplicate()
 	out["plots"] = _garden_plots.values()
 	return out
+
+
+## NOOKS: make nook `nook` ours (standing in it). Everyone (us too) hears `nooks` with the claim (and the nook we let
+## go of, if we had one), or we hear `nook_refused`. A no-op until joined.
+func send_nook_claim(nook: int) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_claim", { "nook": nook })
+
+
+## NOOKS: arrange our nook (`arrangement`: slot -> one of the spec's choices; a slot left out keeps what it has).
+func send_nook_arrange(nook: int, arrangement: Dictionary) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_arrange", { "nook": nook, "arrangement": arrangement })
+
+
+## NOOKS: every claim in this world as we know it ([{ nook, by, name, arrangement, shelf }]), or null before the
+## server has said (or in a world without nooks).
+func nooks_state() -> Variant:
+	return _nooks.values() if _nooks_known else null
 
 
 ## DROWSE-TEA: brew a cup at the kettle (standing by it). Answers tea_brewed (then inventory + hotbar) or tea_refused.
@@ -1244,6 +1272,8 @@ func _start_over() -> void:
 	_lamps_lit = []
 	_garden_plots = {}
 	_garden_timing = {}
+	_nooks = {}
+	_nooks_known = false
 	_circuit_boards = []
 	_house_status = {}
 	_my_name = ""
@@ -1386,6 +1416,8 @@ func _switch_to_world() -> void:
 	_dream_stays = {}    # (and whether a lantern-whale swims over it)
 	_garden_plots = {}   # (and what grows in the garden)
 	_garden_timing = {}
+	_nooks = {}          # (and who has which nook)
+	_nooks_known = false
 	_circuit_boards = []
 	_world_join_ref = _next_ref()
 	var join_payload := { "known_etag": _desired_known_etag }
@@ -1725,6 +1757,32 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			garden_received.emit(full, got, _garden_timing)
 		"garden_refused":
 			garden_refused.emit(int(payload.get("spot", -1)), String(payload.get("reason", "")))
+		"nooks":
+			var nfull := bool(payload.get("full", false))
+			if nfull:
+				_nooks = {}
+			_nooks_known = true
+			var nfreed: Array = []
+			var fv: Variant = payload.get("freed", [])
+			if fv is Array:
+				for f in fv:
+					if f is int or f is float:
+						nfreed.append(int(f))
+						_nooks.erase(int(f))
+			var ngot: Array = []
+			var nl: Variant = payload.get("nooks", [])
+			if nl is Array:
+				for c in nl:
+					if c is Dictionary and ((c as Dictionary).get("nook") is int or (c as Dictionary).get("nook") is float):
+						var by := String((c as Dictionary).get("by", ""))
+						for k in _nooks.keys():   # one each
+							if k != int(c["nook"]) and String(_nooks[k].get("by", "")) == by:
+								_nooks.erase(k)
+						_nooks[int(c["nook"])] = c
+						ngot.append(c)
+			nooks_received.emit(nfull, ngot, nfreed)
+		"nook_refused":
+			nook_refused.emit(int(payload.get("nook", -1)), String(payload.get("reason", "")))
 		"flower_pressed":
 			flower_pressed.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), bool(payload.get("new", false)),
 				int(payload.get("moon", 0)), int(payload.get("of", 0)), bool(payload.get("complete", false)))

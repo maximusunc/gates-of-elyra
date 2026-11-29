@@ -755,6 +755,82 @@ checked:* the channel tests (written, `world_channel_test.exs` "odd nights (Doze
 two real clients seeing the creature in the same place and the whale at the same moment, the web build's frame rate (the creature
 moves one transform a frame; the whale is ~60 draw calls a frame while it swims), and how the creature feels at real walking pace.
 
+### F. Your Nook, as built (2026-11-29)
+
+The owner chose (2026-11-29): **furniture is a free set to choose from**: each slot offers a few authored choices, free; a
+place to make yours, not a shop. Kept deliberately small and authored (no free placement, no building tools: not UGC).
+Everything finer was the builder's and is open for review:
+
+1. **Where.** Fourteen nooks, one near each of fourteen hand-picked spots round the edge of the wood (about 250 px in from
+   the border: three along the north, four down each side, three along the south). Each moves (rings outward) to the
+   nearest place clear of every landmark and nap spot (+30 px on their clearings), the ponds, the Moon-Hollow (220 px),
+   the fire and the garden, every seat, lamp, log and other prop (70 px), the herbs, moon-flowers and the Sleepwalker's
+   resting places (60 px) and its route (70 px), and 300 px from each other. Placed after everything else: the trees (7),
+   ferns and moss mounds (3) within 50 px of a nook were dropped afterwards; nothing else moved. No bushes in them
+   (`understory_clear`).
+2. **The look of a nook.** A wide shallow dip in the moss (88 x 30 px, `dz_nook`, a flat prop), a shade deeper in its
+   bowl, moss lumps round its lip (inked only along the back, so it doesn't read as a pond), three sleepy flowers. Its
+   **free marker** is a bent crook pushed into the moss on its right, with an **empty hook**. Claimed, a small wooden
+   **tag** is tied to the crook (the owner's), and the lamp slot hangs its lamp from the same hook. The name is not drawn
+   in the world (the game has no in-world text anywhere); examining reads it.
+3. **Claiming.** Standing within 30 px of a free nook's middle, Use says "Make it yours" (rank 3, so it beats Sit there);
+   a tap or Examine within 46 px does the same, and from further off examining says it's free. The server checks you
+   stand within 64 px (its own last-known position), a 1 s pace, and that it's free (or lapsed). It comes **at its
+   defaults: a moss cushion and nothing else** (so a claimed nook already looks lived in). The tag appears when the
+   server answers, on every screen at once; your companion is delighted.
+4. **One each, and moving.** If you have a nook in this world already, the first ask says "You've a nook of your own
+   already. Make this one yours instead, and let the other go? Ask again to move." and Use says "Move here" for 10 s; the
+   second ask moves you. The old nook goes back to an empty hook for everyone (`freed`). There is no separate "let it go"
+   button (moving, or 30 days away, are the only ways a nook is freed). Per world, as the brief said (only Dozewood has
+   nooks).
+5. **The slots and choices** (all free, `hangout.nooks.slots`): **Cushion** lilac / moss / amber / none; **Lamp** paper lamp
+   / lantern in a jar / none; **Somewhere to rest** hammock / log bench / none; **Shelf** a shelf for a find / none; **Pot**
+   moss / sleepbuds / fern / none. Five slots, so a nook can hold up to six pieces (the lamp hangs on the crook).
+6. **The shelf.** Shows **one find**, chosen by the server when you put the shelf out: your **favourite keepsake** (the first
+   your companion chose for home), else your **newest find**, else a pale pebble ("kept for later"). It is drawn as a small
+   curio in a glass bell-jar, tinted with the find's keepsake colour, and named when examined ("On its shelf, under a little
+   bell-jar: a hedge seed."). It doesn't draw the find's own keepsake art (that is many different home props). It is picked
+   again whenever you choose the shelf, not every visit.
+7. **Arranging.** In your own nook, within 18 px of its middle, Use says "Arrange" (at its edge, by a seat, Sit has the
+   button); a tap or Examine anywhere in it opens the sheet too. `NookPanel` (a CozySheet: "Your nook", "Make it yours", a row
+   of pills per slot, the chosen one lit, "Done"). A tap changes the choice in the sheet; 0.35 s after the last tap (or on
+   closing) the whole arrangement is sent once. The world changes when the server's `nooks` delta arrives; new pieces spring
+   up. Both sides check the arrangement against the spec's list (`NookRules.arrange`, `Server.Nooks.arrange`: unknown slot
+   or choice refused; a slot left out keeps its choice). Server: 250 ms pace, within 120 px of the nook.
+8. **Seats for anyone.** The hammock (the wood's own hammock art, its front lip shown over whoever lies in it, as at the
+   wood's own hammocks), the log bench (sit facing you) and the cushion (sit facing you) are real seats. `SeatLogic` now
+   takes **added seats** (`add`, appended after the world's own so no index moves) and **off seats** (`set_enabled`; an off
+   seat is never sat on or offered). Every nook's three possible seats are added once when the world is built and switched
+   on as furnished; friends are drawn sitting or lying there with no new message (the usual rule). The nook's furniture
+   doesn't collide (like the wood's hammocks and toadstools): stopping right on a seat's anchor sits you down.
+9. **Your companion.** Walking into your own nook it is pleased (a delight and "Your companion pads round your nook once,
+   then settles, pleased to be back."), at most every 90 s. Nothing else: no resting there when idle.
+10. **Friends.** A nook claimed within 420 px of you says "<Name> has made a nook theirs."; examining someone else's reads
+    "<Name>'s nook. Anyone may sit a while." plus its shelf. The name is the owner's current generated name (refreshed on
+    their visits).
+11. **The 30-day rule.** Each nook row keeps `visited_at`: written when you claim, and when you join the world (at most once
+    an hour, or when your name has changed). Lazily, whenever a world's nooks are read (a join) or one is claimed, any whose
+    owner hasn't been back for 30 days is freed (deleted); if a join frees one, everyone is sent the whole list again.
+    `NOOK_RELEASE_DAYS` at boot. No cron.
+12. **Persistence.** A new table, `nooks` (one row per world and nook, unique per world and player; arrangement and shelf as
+    jsonb), held in memory by `Server.NookWood` (a GenServer that serialises claims). A claim (old row deleted, new written)
+    is one transaction.
+13. **Cost.** Nothing per frame: every 0.25 s, only if you've moved, "which nook am I in?" (fourteen distances). A nook's
+    sprites (Sprite2Ds in the Scenery, cut from one atlas) are rebuilt only when its claim changes. The lamps' glow is the
+    garden's GlowDot (drawn once).
+
+*Verified:* `TestNookRules` (31 checks: the spec, arranging against the list, one each, the seats, the real Dozewood spec),
+`TestSeatLogic`'s added and off seats (10 more), `smoke_nooks` (44 checks: fourteen free nooks round the edge with empty hooks;
+"Make it yours" taking the button and asking; the server's answer hanging the tag and a cushion that's a seat; "Arrange"
+opening the sheet; quick taps sent once as a whole arrangement; a choice off the list not sent; the echo furnishing it; lying in
+your own hammock under its front lip; a hammock swapped for a bench switching seats; a friend's nook arriving furnished, read by
+name and shelf, sat on; moving asking first then letting the old one go; a refusal; the join's list and a rebuilt world),
+`Server.Nooks`' standalone tests (15), the unit suite and the Dozewood smokes, and screenshots under Xvfb
+(`shot_hollow_fire.gd -- <dir> nook_bare nook nook_bench nook_sheet`). After looking: the bare dip was a dark, heavily inked
+ring that read as a pond (now a lighter bowl, inked only along its back). *Not checked:* the channel tests (written,
+`world_channel_test.exs` "nooks (Dozewood)", but they need Elixir 1.15+ and a database), `Server.NookWood` and the migration
+against a real database, two real clients, the web build's frame rate, and the pack build picking up `dz_nook.png`.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

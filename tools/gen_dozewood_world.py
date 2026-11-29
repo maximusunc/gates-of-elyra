@@ -491,6 +491,97 @@ for i in range(len(SLEEPER_PTS)):   # never across water
         t = max(0.0, min(1.0, ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / L2))
         assert math.hypot(ax + t * (bx - ax) - cx, ay + t * (by - ay) - cy) > pd["radius"] + 40, "the Sleepwalker would wade a pond"
 
+# ── YOUR NOOK (issue #186): small hollows on the edge of the wood a player can make theirs (one each) and furnish from
+# a short authored list (all free). Placed LAST: each nook starts from a hand-picked spot round the edge of the wood and
+# moves (rings outward) to the nearest place clear of every landmark, nap spot, pond, seat, lamp, herb, moon-flower, the
+# Moon-Hollow and the Sleepwalker's route and resting places; then the trees, ferns and moss mounds in its little
+# clearing are dropped (not one other thing moves). `NOOKS` are the hollows' centres. ───────────────────────────────────
+NOOK_PREFER = [
+    (-1330, -960), (-760, -1000), (-330, -1000), (620, -1000), (1360, -640), (1370, -160), (1370, 330),
+    (1320, 840), (880, 1010), (-560, 1010), (-1020, 1010), (-1380, 560), (-1380, -60), (-1380, -560),
+]
+NOOK_CLEAR = 50        # trees, ferns and moss mounds this near a nook's centre are dropped
+NOOK_KEEP = 70         # px off any other prop (lamps, seats, logs, landmarks) and seat
+NOOK_APART = 300
+NOOK_DROP_TYPES = {"dz_fern_clump", "dz_moss_mound"}
+nook_fixed = [tuple(p["position"]) for p in ALL_PROPS if p["type"] not in NOOK_DROP_TYPES] + \
+             [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS]
+nook_soft = [tuple(h["position"]) for h in PICKUPS] + [tuple(m) for m in MOON_SPOTS] + \
+            [tuple(SLEEPER_PTS[i]) for i in SLEEPER_RESTS]
+
+
+def _seg_dist(px, py, a, b):
+    (ax, ay), (bx, by) = a, b
+    L2 = (bx - ax) ** 2 + (by - ay) ** 2 or 1.0
+    t = max(0.0, min(1.0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L2))
+    return math.hypot(ax + t * (bx - ax) - px, ay + t * (by - ay) - py)
+
+
+def nook_clear(x, y, placed_nooks):
+    if not (BOUNDS_MIN[0] + 190 <= x <= BOUNDS_MAX[0] - 190 and BOUNDS_MIN[1] + 190 <= y <= BOUNDS_MAX[1] - 180):
+        return False
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] * 1.1 + 70 for pd in PONDS):
+        return False
+    if any(math.hypot(x - kx, y - ky) < kr + 30 for kx, ky, kr in KEEP_CLEAR):
+        return False
+    if math.hypot(x - MOON_HOLLOW[0], y - MOON_HOLLOW[1]) < 220 or math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 260:
+        return False
+    if math.hypot(x - FIRE[0], y - FIRE[1]) < 260 or math.hypot(x - GARDEN[0], y - GARDEN[1]) < 220:
+        return False
+    if any(math.hypot(x - px, y - py) < NOOK_KEEP for px, py in nook_fixed):
+        return False
+    if any(math.hypot(x - px, y - py) < 60 for px, py in nook_soft):
+        return False
+    if any(_seg_dist(x, y, SLEEPER_PTS[i], SLEEPER_PTS[(i + 1) % len(SLEEPER_PTS)]) < 70 for i in range(len(SLEEPER_PTS))):
+        return False
+    return all(math.hypot(x - nx, y - ny) >= NOOK_APART for nx, ny in placed_nooks)
+
+
+NOOKS = []
+for px_, py_ in NOOK_PREFER:
+    best = None
+    for rr in range(0, 320, 8):
+        for k in range(max(1, rr // 4)):
+            a = k / max(1, rr // 4) * math.tau
+            cx, cy = round(px_ + rr * math.cos(a)), round(py_ + rr * math.sin(a))
+            if nook_clear(cx, cy, NOOKS):
+                best = (cx, cy)
+                break
+        if best:
+            break
+    assert best, "no room for a nook near (%d, %d)" % (px_, py_)
+    NOOKS.append(best)
+TREES = [t for t in TREES if all(math.hypot(t[0] - nx, t[1] - ny) >= NOOK_CLEAR for nx, ny in NOOKS)]
+ALL_PROPS = [p for p in ALL_PROPS if p["type"] not in NOOK_DROP_TYPES or
+             all(math.hypot(p["position"][0] - nx, p["position"][1] - ny) >= NOOK_CLEAR - 6 for nx, ny in NOOKS)]
+# the dip itself: a flat prop (its sprite is 30 px tall, centred on the nook; a prop's sprite bottom sits 8 px below its point)
+for i, (nx, ny) in enumerate(NOOKS):
+    ALL_PROPS.append(prop("nook_%d" % (i + 1), "dz_nook", (nx, ny + 7), WHITE, "a mossy nook"))
+
+# What goes where in a nook, relative to its centre (the atlas's pieces stand on these points), and the seats its furniture
+# makes (relative to the same centre): the hammock (the wood's own hammock art, lying down, head west), the bench and the
+# cushion (sitting, facing you).
+NOOK_LAYOUT = {"crook": [34, 3], "rest": [2, -8], "shelf": [-33, -3], "cushion": [-14, 9], "pot": [15, 10]}
+NOOK_SEATS = {
+    "hammock": {"at": [2, -7], "face": [-1, 0], "off": [2, 8], "pose": "lie", "pose_lift": HAMMOCK_LIFT},
+    "bench": {"at": [2, -12], "face": [0, 1], "off": [2, 2], "pose_lift": 2},
+    "cushion": {"at": [-14, 8], "face": [0, 1], "off": [-14, 20], "pose_lift": 1},
+}
+NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of the `default`
+    {"key": "cushion", "name": "Cushion", "default": "moss", "choices": [
+        {"key": "lilac", "name": "Lilac"}, {"key": "moss", "name": "Moss"}, {"key": "amber", "name": "Amber"},
+        {"key": "none", "name": "None"}]},
+    {"key": "lamp", "name": "Lamp", "default": "none", "choices": [
+        {"key": "paper", "name": "Paper lamp"}, {"key": "jar", "name": "Lantern in a jar"}, {"key": "none", "name": "None"}]},
+    {"key": "rest", "name": "Somewhere to rest", "default": "none", "choices": [
+        {"key": "hammock", "name": "Hammock"}, {"key": "bench", "name": "Log bench"}, {"key": "none", "name": "None"}]},
+    {"key": "shelf", "name": "Shelf", "default": "none", "choices": [
+        {"key": "shelf", "name": "A shelf for a find"}, {"key": "none", "name": "None"}]},
+    {"key": "pot", "name": "Pot", "default": "none", "choices": [
+        {"key": "moss", "name": "Moss"}, {"key": "sleepbud", "name": "Sleepbuds"}, {"key": "fern", "name": "Fern"},
+        {"key": "none", "name": "None"}]},
+]
+
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [
     "You sit down. Nobody here is in a hurry, least of all the moss.",
@@ -558,6 +649,36 @@ HANGOUT = {
             "wilted": "A %s, wilted now. Its tag says %s. Soon the spot will be free for another seed.",
             "friend_planted": "%s plants a seed in the Night Garden.",
             "opened": "A flower has opened in the Night Garden.",
+        },
+    },
+    # YOUR NOOK (issue #186): small hollows on the edge of the wood (`nooks`, their centres). Standing in a free one, Use
+    # says "Make it yours" (or examine it): the server gives it to you (one each; claiming another lets the old one go),
+    # Server.NookWood. In your own, Use says "Arrange" (or examine it): a sheet of fixed `slots`, each a few authored
+    # choices, all free. Everyone sees every claimed nook furnished, with a little tag on its crook naming its owner, and
+    # anyone may sit in its seats (`seats`, relative to the centre). A nook unvisited by its owner for 30 days is freed.
+    # The pieces are frames of `atlas` (`frames`, `frame` size, standing on `foot`); `layout` is where each stands.
+    "nooks": {
+        "nooks": [{"at": list(n)} for n in NOOKS], "reach": 30, "atlas": S + "dz_nook.png", "frame": [44, 40], "foot": [22, 37],
+        "frames": {"crook_free": 0, "crook_tag": 1, "lamp_paper": 2, "lamp_jar": 3, "cushion_lilac": 4, "cushion_moss": 5,
+                   "cushion_amber": 6, "bench": 7, "shelf": 8, "curio": 9, "pot_moss": 10, "pot_sleepbud": 11, "pot_fern": 12},
+        "hammock": [S + "prop_dz_hammock_base.png", S + "prop_dz_hammock_front.png"],
+        "layout": NOOK_LAYOUT, "seats": NOOK_SEATS, "slots": NOOK_SLOTS,
+        "lamp_glow": {"paper": [1.0, 0.86, 0.58], "jar": [0.80, 1.0, 0.58]},
+        "lines": {
+            "free": "A mossy nook, with an empty hook on its crook. Nobody's yet. You could make it yours.",
+            "claim": "Make it yours? Then it's yours to arrange, for as long as you keep coming back.",
+            "move": "You've a nook of your own already. Make this one yours instead, and let the other go? Ask again to move.",
+            "claimed": "You hang your tag on the crook. This nook is yours now: arrange it however you like.",
+            "moved": "You take your tag from the old nook and hang it here. This one's yours now.",
+            "yours": "Your nook. It's just as you left it.",
+            "theirs": "%s's nook. Anyone may sit a while.",
+            "shelf": "On its shelf, under a little bell-jar: %s.",
+            "shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
+            "home": "Your companion pads round your nook once, then settles, pleased to be back.",
+            "taken": "Somebody has just made that nook theirs.",
+            "away": "Walk into the nook to make it yours.",
+            "bad": "That doesn't quite fit the nook.",
+            "friend": "%s has made a nook theirs.",
         },
     },
     # DEEP NIGHT (issue #189): lie in a hammock for `lie_seconds` and YOUR sky (only yours: nothing is sent) eases to a
@@ -684,7 +805,7 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_nook"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -880,10 +1001,11 @@ out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
-# no bushes or stumps in the Moon-Hollow or where the Sleepwalker rests (the client's understory is scattered at load; this
+# no bushes or stumps in the Moon-Hollow, where the Sleepwalker rests or in a nook (the client's understory is scattered at load; this
 # keeps it out of the glade and the resting places)
 out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]] +
-                                                    [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS]))
+                                                    [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS] +
+                                                    [[nx, ny, NOOK_CLEAR] for nx, ny in NOOKS]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -939,6 +1061,17 @@ for h in d["pickups"]:
     assert math.hypot(h["position"][0] - MOON_HOLLOW[0], h["position"][1] - MOON_HOLLOW[1]) > MOON_HOLLOW_CLEAR, "a herb in the Moon-Hollow"
 for pd in PONDS:
     assert math.hypot(MOON_HOLLOW[0] - pd["center"][0], MOON_HOLLOW[1] - pd["center"][1]) > pd["radius"] + 150
+assert len(NOOKS) == len(NOOK_PREFER) == 14
+for nx, ny in NOOKS:
+    for t in d["trees"]:
+        assert math.hypot(t[0] - nx, t[1] - ny) >= NOOK_CLEAR, "a tree in a nook"
+    for st in d["seats"]:
+        assert math.hypot(st["at"][0] - nx, st["at"][1] - ny) >= NOOK_KEEP, "a seat in a nook"
+    for pd in PONDS:
+        assert math.hypot(nx - pd["center"][0], ny - pd["center"][1]) > pd["radius"] + 60, "a nook in a pond"
+    for x, y in NAP_SPOTS + [MOON_HOLLOW, ARCH, SECRET_POS]:
+        assert math.hypot(nx - x, ny - y) > 150, "a nook crowds a landmark"
+print("nooks:", NOOKS)
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

@@ -19,7 +19,10 @@ extends SceneTree
 ## the Sleepwalker crossing the trees by the landing, you and your companion watching), "sleepwalker_rest" (it resting, its
 ## gift from the last resting place shown too), "upside_down" (an upside-down night by the ponds: lamps hanging from the
 ## ground, the sky in the water, your companion's dream upside-down), "whale" (the lantern-whale over the wood),
-## "dream_book_thread" (the Dream-book page with the quiet thread's lines).
+## "dream_book_thread" (the Dream-book page with the quiet thread's lines), "nook_bare" (a free nook by the landing, its
+## hook empty), "nook" (your own nook furnished: a hammock with a friend lying in it, a jar lantern, a shelf with a find,
+## a fern, a lilac cushion), "nook_bench" (a friend's nook with a log bench, you sitting on it), "nook_sheet" (the arrange
+## sheet open in your own nook).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -332,6 +335,36 @@ func _next() -> void:
 				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
 				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
 				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
+		"nook_bare", "nook", "nook_bench", "nook_sheet":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var nd = _world._nook_dir
+			var k: int = nd.rules().nook_at(Vector2(-560, 1010), 200)
+			var c: Vector2 = nd.rules().position_of(k)
+			var st := String(_stages[_at])
+			var list: Array = []
+			if st == "nook" or st == "nook_sheet":
+				list.append({ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": { "cushion": "lilac", "lamp": "jar",
+					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] } })
+			elif st == "nook_bench":
+				list.append({ "nook": k, "by": "friend", "name": "Dusky Owl", "arrangement": { "cushion": "amber", "lamp": "paper",
+					"rest": "bench", "shelf": "none", "pot": "sleepbud" } })
+			net._dispatch("nooks", { "full": true, "nooks": list, "freed": [] })
+			_world._player.position = c + Vector2(-46, 26)
+			_world._player.look_toward(Vector2.RIGHT)
+			_world._companion.position = c + Vector2(-62, 34)
+			if st == "nook":
+				_peer_on(seats, "nook_%d_hammock" % k, 2)
+			elif st == "nook_bench":
+				_sit_me("nook_%d_bench" % k)
+			elif st == "nook_sheet":
+				_world._player.position = c
+				nd._look(true)
+				nd.open_arrange(k)
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

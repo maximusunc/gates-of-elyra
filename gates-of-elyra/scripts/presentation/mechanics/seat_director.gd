@@ -81,6 +81,24 @@ func bind_fronts(by_id: Dictionary) -> void:
 			_fronts[i] = by_id[id]
 
 
+## The world's seats, made (empty) if it has none, so something can add seats to them at runtime (Dozewood's nooks).
+## Every avatar learns them (PlayerView.seats).
+func ensure_seats() -> SeatLogic:
+	if _seats == null:
+		_seats = SeatLogic.new()
+		PlayerView.seats = _seats
+	return _seats
+
+
+## One more seat's front lip (a hammock in a nook): shown only while someone lies there, like bind_fronts'.
+func bind_front(i: int, front: CanvasItem) -> void:
+	if front == null:
+		_fronts.erase(i)
+	else:
+		_fronts[i] = front
+	_front_acc = FRONT_STEP
+
+
 func active() -> bool:
 	return _seats != null
 

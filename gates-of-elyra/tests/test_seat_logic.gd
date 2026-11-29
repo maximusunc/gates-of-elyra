@@ -20,6 +20,7 @@ static func run_all() -> int:
 	fails += _test_seated_is_position_and_stillness()
 	fails += _test_nearest_free()
 	fails += _test_stand_point()
+	fails += _test_added_seats()
 	fails += _test_lingerlong_seats_step_off_clear()
 	return fails
 
@@ -104,4 +105,24 @@ static func _test_lingerlong_seats_step_off_clear() -> int:
 		if r.distance_to(p) > 4.0:
 			stuck.append("%s %s->%s" % [s.seat(i)["id"], p, r])
 	f += _ok(stuck.is_empty(), "every seat's step-off point is clear %s" % [stuck])
+	return f
+
+
+## Dozewood's nooks add seats after the world's own, and turn them on and off as their owners arrange them.
+static func _test_added_seats() -> int:
+	var f := 0
+	var s := SeatLogic.from_spec(SEATS)
+	var i := s.add({ "id": "nook_1_bench", "at": [400, 400], "face": [0, 1], "pose_lift": 2, "on": false })
+	f += _ok(i == 4 and s.size() == 5, "an added seat comes after the world's own (%d)" % i)
+	f += _ok(s.seat(0)["id"] == "bench_a", "the world's seats keep their indices")
+	f += _ok(s.add({ "id": "nope" }) == -1 and s.size() == 5, "a malformed added seat is refused")
+	f += _ok(s.index_of("nook_1_bench") == 4 and s.index_of("gone") == -1, "a seat is found by its id")
+	f += _ok(not s.is_enabled(4) and s.seated(Vector2(400, 400), true) == -1, "an off seat isn't sat on")
+	f += _ok(s.nearest_free(Vector2(410, 400), 30) == -1, "an off seat isn't offered")
+	s.set_enabled(4, true)
+	f += _ok(s.is_enabled(4) and s.seated(Vector2(400, 400), true) == 4, "turned on, it's sat on like any seat")
+	f += _ok(s.nearest_free(Vector2(410, 400), 30) == 4, "and offered")
+	f += _ok(s.is_enabled(0), "the world's own seats are on")
+	var j := s.add({ "id": "nook_1_hammock", "at": [400, 420], "face": [-1, 0], "pose": "lie" })
+	f += _ok(s.seat(j)["pose"] == "lie" and s.seated(Vector2(400, 420), true) == j, "an added hammock lies you down")
 	return f

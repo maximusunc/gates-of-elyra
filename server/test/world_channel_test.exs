@@ -745,6 +745,167 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with three nooks in a row, 200 px apart (Dozewood's "Your Nook", issue #186).
+  defp seed_nook_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "nooks-#{System.unique_integer([:positive])}",
+        name: "Nooks",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{
+              "nooks" => %{
+                "nooks" => [%{"at" => [0, 0]}, %{"at" => [200, 0]}, %{"at" => [400, 0]}],
+                "slots" => [
+                  %{"key" => "cushion", "choices" => [%{"key" => "moss"}, %{"key" => "lilac"}, %{"key" => "none"}], "default" => "moss"},
+                  %{"key" => "rest", "choices" => [%{"key" => "none"}, %{"key" => "hammock"}, %{"key" => "bench"}], "default" => "none"},
+                  %{"key" => "shelf", "choices" => [%{"key" => "none"}, %{"key" => "shelf"}], "default" => "none"}
+                ]
+              }
+            }
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  defp stand(socket, [x, y]),
+    do: push(socket, "state", %{"p" => [x, y], "pf" => [0, 1], "c" => [x + 20, y], "cl" => [0, 1]})
+
+  describe "nooks (Dozewood)" do
+    setup do
+      Server.NookWood.reset()
+      :ok
+    end
+
+    test "claim a free nook: everyone sees it, at its defaults, with the owner's name; a newcomer is told" do
+      w = seed_nook_world()
+      s1 = join_world("nook-1", w)
+      assert_push "welcome", %{id: id1}
+      assert_push "nooks", %{full: true, nooks: []}
+
+      stand(s1, [10, 5])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1, name: name, arrangement: arr}], freed: []}
+      assert is_binary(name) and name != ""
+      assert arr == %{"cushion" => "moss", "rest" => "none", "shelf" => "none"}
+
+      _s2 = join_world("nook-2", w)
+      assert_push "nooks", %{full: true, nooks: [%{nook: 0, by: ^id1, name: ^name}]}
+
+      # it survives the cache being forgotten (a restart): it's in the table
+      Server.NookWood.reset()
+      assert [%{nook: 0, by: ^id1}] = Server.NookWood.snapshot(w)
+    end
+
+    test "arrange it from the authored list; everyone sees the change" do
+      w = seed_nook_world()
+      s1 = join_world("nook-3", w)
+      assert_push "welcome", %{id: id1}
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+
+      push(s1, "nook_arrange", %{"nook" => 0, "arrangement" => %{"rest" => "hammock", "cushion" => "lilac"}})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1, arrangement: %{"rest" => "hammock", "cushion" => "lilac", "shelf" => "none"}}]}
+
+      Process.sleep(300)
+      push(s1, "nook_arrange", %{"nook" => 0, "arrangement" => %{"rest" => "throne"}})
+      assert_push "nook_refused", %{nook: 0, reason: "bad"}
+
+      # a shelf with nothing found yet: a plain curio (no shelf find)
+      Process.sleep(300)
+      push(s1, "nook_arrange", %{"nook" => 0, "arrangement" => %{"shelf" => "shelf"}})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, shelf: nil, arrangement: %{"shelf" => "shelf", "rest" => "hammock"}}]}
+    end
+
+    test "one each: claiming another lets the old one go, and everyone is told it's free" do
+      w = seed_nook_world()
+      s1 = join_world("nook-4", w)
+      assert_push "welcome", %{id: id1}
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+
+      stand(s1, [200, 0])
+      Process.sleep(1_050)
+      push(s1, "nook_claim", %{"nook" => 1})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 1, by: ^id1}], freed: [0]}
+      assert [%{nook: 1}] = Server.NookWood.snapshot(w)
+    end
+
+    test "refused: away, someone else's, too fast, not yours to arrange, your own already" do
+      w = seed_nook_world()
+      s1 = join_world("nook-5", w)
+      assert_push "welcome", %{id: _a}
+      s2 = join_world("nook-6", w)
+      assert_push "welcome", %{id: _b}
+
+      push(s1, "nook_claim", %{"nook" => 2})
+      assert_push "nook_refused", %{nook: 2, reason: "away"}
+
+      stand(s1, [0, 0])
+      Process.sleep(1_050)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nook_refused", %{nook: 0, reason: reason}
+      assert reason in ["too_soon", "yours"]
+      Process.sleep(1_050)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nook_refused", %{nook: 0, reason: "yours"}
+
+      stand(s2, [5, 0])
+      Process.sleep(50)
+      push(s2, "nook_claim", %{"nook" => 0})
+      assert_push "nook_refused", %{nook: 0, reason: "taken"}
+      push(s2, "nook_arrange", %{"nook" => 0, "arrangement" => %{"cushion" => "none"}})
+      assert_push "nook_refused", %{nook: 0, reason: "not_yours"}
+      push(s2, "nook_claim", %{"nook" => 7})
+      assert_push "nook_refused", %{reason: r2}
+      assert r2 in ["too_soon", "no_nook"]
+    end
+
+    test "a nook whose owner hasn't been back for 30 days is freed when someone next comes" do
+      w = seed_nook_world()
+      s1 = join_world("nook-7", w)
+      assert_push "welcome", %{id: id1}
+      assert_push "nooks", %{full: true, nooks: []}
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+
+      long_ago = System.system_time(:millisecond) - 31 * 86_400_000
+      import Ecto.Query, only: [from: 2]
+      Server.Repo.update_all(from(n in Server.Nook, where: n.user_id == ^id1), set: [visited_at: long_ago])
+      Server.NookWood.reset()
+
+      _s2 = join_world("nook-8", w)
+      assert_push "nooks", %{full: true, nooks: []}
+      assert Server.NookWood.snapshot(w) == []
+    end
+
+    test "a world without nooks says nothing about them, and can't be claimed" do
+      w = seed_world()
+      s = join_world("nook-9", w)
+      assert_push "welcome", %{id: _}
+      refute_push "nooks", %{}
+      push(s, "nook_claim", %{"nook" => 0})
+      assert_push "nook_refused", %{reason: "no_nooks"}
+    end
+  end
+
   # A world with twelve moon-flowers in a row (100 px apart) and a small garden (Dozewood's Deep Night, issue #189).
   defp seed_moon_world do
     world_id = Ecto.UUID.generate()

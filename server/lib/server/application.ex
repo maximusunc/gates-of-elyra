@@ -33,6 +33,8 @@ defmodule Server.Application do
       Server.DreamStays,
       # Dozewood's Night Garden: each world's shared bed, persisted (Server.GardenBed; the rules are Server.Garden).
       Server.GardenBed,
+      # Dozewood's Nooks: who has made which hollow theirs, and how it's furnished (Server.NookWood; rules Server.Nooks).
+      Server.NookWood,
       # Ohmstead's ribbon boards, shared per world (Server.Circuit).
       Server.Circuit,
       # Lingerlong's wishing fountain: every world's wish count, cached and written out (Server.Wishes).

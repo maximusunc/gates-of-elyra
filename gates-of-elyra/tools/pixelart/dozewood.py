@@ -1098,6 +1098,226 @@ def _p_sleeper_gift(c):
         c.glow(cx + 4 + dx, gy - 11 + dy, (1.0, 0.92, 0.70) if (dx, dy) == (0, 0) else (0.94, 0.80, 1.0))
 
 
+# ------------------------------------------------------------------ YOUR NOOK (issue #186)
+# A small hollow on the edge of the wood that a player can make theirs. The NOOK itself is a flat prop (dz_nook): a
+# wide, soft dip in the moss, a little darker than round it, edged with moss lumps. Everything that stands in it is a
+# piece of the NOOK ATLAS (dz_nook.png): NOOK_FW x NOOK_FH frames, each drawn with the piece's GROUND POINT at
+# (NOOK_FOOT_X, NOOK_FOOT_Y) of its frame, so the game stands a frame's sprite on a point and y-sorts it there. The
+# CROOK is the nook's marker: on a free nook its hook hangs empty; once claimed a little wooden tag is tied to it,
+# and the lamp slot hangs its lamp from the same hook (the lamp frames are drawn in the crook's own coordinates).
+NOOK_W, NOOK_H = 88, 30
+NOOK_FW, NOOK_FH = 44, 40
+NOOK_FOOT_X, NOOK_FOOT_Y = 22, 37
+NOOK_FRAMES = ["crook_free", "crook_tag", "lamp_paper", "lamp_jar", "cushion_lilac", "cushion_moss", "cushion_amber",
+               "bench", "shelf", "curio", "pot_moss", "pot_sleepbud", "pot_fern"]
+NOOK_CUSHIONS = {
+    "lilac": ((0.44, 0.34, 0.58), (0.64, 0.52, 0.80), (0.84, 0.76, 0.96)),
+    "moss": ((0.20, 0.34, 0.26), (0.36, 0.54, 0.38), (0.58, 0.74, 0.50)),
+    "amber": ((0.60, 0.38, 0.22), (0.86, 0.60, 0.32), (0.98, 0.82, 0.52)),
+}
+CLAY = ((0.38, 0.22, 0.22), (0.58, 0.36, 0.30), (0.76, 0.52, 0.42))
+GLASS = ((0.52, 0.60, 0.70), (0.72, 0.80, 0.88), (0.92, 0.96, 1.00))
+JAR_GLOW = (0.86, 1.0, 0.62)
+CROOK_HOOK = (NOOK_FOOT_X - 9, NOOK_FOOT_Y - 26)    # where a lamp hangs (the end of the crook's arm)
+
+
+def _p_nook(c):
+    """YOUR NOOK: a wide, shallow hollow in the moss, a shade deeper in its bowl, edged with soft moss lumps (inked only
+    along the back, so it reads as a dip and not a pond) and a few sleepy flowers. Flat on the ground (nothing solid):
+    whoever claims it furnishes it with the atlas's pieces."""
+    cx, cy = c.w / 2 - 0.5, c.h / 2
+    rng = random.Random("dz-nook")
+    ry_in = c.h / 2 - 5.0
+    c.ellipse(cx, cy, c.w / 2 - 2, c.h / 2 - 2, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx * 0.4, dy * 1.4, 10), solid=False))
+    c.ellipse(cx, cy + 0.5, c.w / 2 - 7, ry_in,
+              lambda x, y, dx, dy: c.put(x, y, mix(MOSS[1], MOSS_DEEP[1], 0.35 + 0.45 * max(0.0, -dy / ry_in)), solid=False))
+    # a few darker hollows and paler tufts in its floor, so it reads as soft moss rather than a flat stain
+    for _ in range(26):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.15, 0.85)
+        x, y = cx + math.cos(a) * r * (c.w / 2 - 8), cy + math.sin(a) * r * (c.h / 2 - 6)
+        c.put(x, y, MOSS[2] if rng.random() < 0.6 else MOSS_DEEP[1], solid=False)
+    # the moss lip round it: soft lumps, lit from the upper left, thicker at the back
+    n = 22
+    for k in range(n):
+        a = k / n * math.tau
+        back = math.sin(a) < 0
+        x = cx + math.cos(a) * (c.w / 2 - 3.5)
+        y = cy + math.sin(a) * (c.h / 2 - 3.0)
+        lr = (2.8 if back else 2.2) + 0.5 * rng.random()
+        c.ellipse(x, y, lr, lr * 0.75, lambda xx, yy, dx, dy, b=back: c.put(xx, yy, lit(MOSS, dx, dy * 1.2, lr), solid=b))
+    for fx, fy in [(cx - 33, cy - 7), (cx + 30, cy + 6), (cx - 6, cy - 11)]:
+        c.put(fx, fy, BUD_RGB[2], solid=False)
+        c.put(fx, fy + 1, BUD_RGB[1], solid=False)
+
+
+def _nook_crook(c, tag):
+    """The nook's marker: a bent stick pushed into the moss, its arm reaching left with a little hook on the end. On a
+    free nook the hook hangs empty; claimed, a small wooden tag hangs on twine from the post (the owner's)."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    mask = set()
+    _thick(c, [(fx, gy), (fx, gy - 20), (fx - 1, gy - 25), (fx - 4, gy - 27), (fx - 8, gy - 27)], 2.0, mask)
+    _bevel(c, mask, WOOD)
+    hx, hy = CROOK_HOOK
+    c.put(hx, hy, WOOD[1])
+    c.put(hx, hy + 1, WOOD[2])
+    c.put(hx + 1, hy + 2, WOOD[1])
+    c.ellipse(fx, gy, 4, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)) if y >= gy - 1 else None)
+    if tag:
+        # twine round the post, and the tag: a pale rounded label with a moss-green edge and a scratched name
+        c.put(fx + 1, gy - 13, PAPER[0])
+        c.put(fx + 2, gy - 12, PAPER[0])
+        for y in range(gy - 11, gy - 6):
+            for x in range(fx + 2, fx + 8):
+                edge = y in (gy - 11, gy - 7) or x in (fx + 2, fx + 7)
+                if edge and (x, y) in ((fx + 2, gy - 11), (fx + 7, gy - 11), (fx + 2, gy - 7), (fx + 7, gy - 7)):
+                    continue
+                c.put(x, y, WOOD[2] if edge else PAPER[1])
+        for x in range(fx + 3, fx + 7):
+            c.put(x, gy - 9, WOOD[1] if x % 2 else WOOD[0])
+        c.put(fx + 3, gy - 11, MOSS[2])
+        c.put(fx + 4, gy - 11, MOSS[1])
+
+
+def _nook_lamp(c, kind):
+    """A lamp hung from the crook's hook (drawn in the crook's coordinates): a round paper lamp, or a lantern in a jar
+    with a firefly's green-gold light in it."""
+    hx, hy = CROOK_HOOK
+    for y in range(hy + 2, hy + 5):
+        c.put(hx + 1, y, WOOD[2])
+    if kind == "paper":
+        lx, ly = hx + 1, hy + 10
+        c.ellipse(lx, ly, 3.8, 4.8, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4.5)))
+        c.ellipse(lx, ly, 2.0, 2.8, lambda x, y, dx, dy: c.glow(x, y, mix(LAMP_GLOW, (1, 1, 1), 0.25 * (1 - abs(dy) / 2.8))))
+        c.put(lx, ly - 5, WOOD[0])
+        for x in (lx - 1, lx, lx + 1):
+            c.put(x, ly + 5, WOOD[1])
+    else:
+        lx, ly = hx + 1, hy + 10
+        for y in range(ly - 4, ly + 5):
+            for x in range(lx - 3, lx + 4):
+                edge = x in (lx - 3, lx + 3) or y == ly + 4
+                c.put(x, y, GLASS[0] if edge else (GLASS[2] if x == lx - 2 else mix(GLASS[1], JAR_GLOW, 0.25)))
+        for x in range(lx - 2, lx + 3):     # the lid and its wire
+            c.put(x, ly - 5, WOOD[1])
+        c.ellipse(lx + 0.3, ly + 0.5, 1.6, 1.9, lambda x, y, dx, dy: c.glow(x, y, mix(JAR_GLOW, (1, 1, 1), 0.35 * (1 - abs(dx) / 1.6))))
+
+
+def _nook_cushion(c, ramp):
+    """A plump round floor cushion, buttoned in the middle."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    c.ellipse(fx, gy - 3, 8.5, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy * 1.5, 7)))
+    c.put(fx, gy - 4, ramp[0])
+    c.put(fx + 1, gy - 4, ramp[0])
+    for dx in (-8, 8):
+        c.put(fx + dx, gy - 3, ramp[0])
+
+
+def _nook_bench(c):
+    """A log bench: half a mossy log, flat side up, on two short stumps."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    for sx in (fx - 9, fx + 8):
+        for y in range(gy - 4, gy + 1):
+            for x in range(sx - 1, sx + 2):
+                c.put(x, y, lit(WOOD, x - sx, 0, 2))
+    for y in range(gy - 8, gy - 4):
+        for x in range(fx - 14, fx + 14):
+            top = y == gy - 8
+            c.put(x, y, WOOD[2] if top else (WOOD[0] if y == gy - 5 else WOOD[1]))
+    for x, y in [(fx - 14, gy - 7), (fx - 14, gy - 6)]:
+        c.put(x, y, WOOD[2])
+    c.ellipse(fx + 13, gy - 6, 1.2, 2, lambda x, y, dx, dy: c.put(x, y, PAPER[0]))   # the cut end's pale rings
+    for x in (fx - 10, fx - 9, fx + 3, fx + 4, fx + 5):
+        c.put(x, gy - 9, MOSS[2] if x % 2 else MOSS[1])
+
+
+def _nook_shelf(c):
+    """A little shelf on a mossy stump: a short plank on a post, a glass bell-jar on it (what stands inside is the
+    curio frame, tinted by the game with the owner's find)."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    for y in range(gy - 11, gy + 1):
+        for x in range(fx - 2, fx + 2):
+            c.put(x, y, lit(WOOD, x - fx + 0.5, 0, 2))
+    c.ellipse(fx, gy, 4.5, 1.5, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)) if y >= gy - 1 else None)
+    for y in range(gy - 13, gy - 11):
+        for x in range(fx - 8, fx + 8):
+            c.put(x, y, WOOD[2] if y == gy - 13 else WOOD[0])
+    # the bell-jar: a pale outline and a highlight, see-through (the curio shows between)
+    for y in range(gy - 24, gy - 13):
+        for x in range(fx - 5, fx + 5):
+            dx, dy = x - fx + 0.5, y - (gy - 18)
+            r = (dx / 5.0) ** 2 + (min(dy, 0) / 6.0) ** 2
+            if r <= 1.0 and r > 0.62:
+                c.put(x, y, GLASS[1], solid=False, alpha=0.85)
+    for y in range(gy - 21, gy - 16):
+        c.put(fx - 3, y, GLASS[2], solid=False)
+
+
+def _nook_curio(c):
+    """What stands in the bell-jar: a small rounded keepsake shape, pale so the game can tint it with the colour of the
+    owner's find (or leave it a quiet pearl)."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    c.ellipse(fx, gy - 17, 2.8, 3.0, lambda x, y, dx, dy: c.put(x, y, lit(STEMS, dx, dy, 3)))
+    c.put(fx - 1, gy - 18, (1.0, 1.0, 1.0))
+
+
+def _nook_pot(c, plant):
+    """A small clay pot, and what grows in it: a cushion of moss, a sleepbud (closed lilac buds) or a fern."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    for y in range(gy - 6, gy + 1):
+        half = 3 + (gy - y) * 0.25
+        for x in range(int(fx - half), int(fx + half) + 1):
+            c.put(x, y, lit(CLAY, x - fx, 0, half))
+    for x in range(fx - 5, fx + 6):
+        c.put(x, gy - 7, CLAY[2] if x < fx else CLAY[1])
+    if plant == "moss":
+        c.ellipse(fx, gy - 9, 5, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 5)), top_only=True)
+        for x, y in [(fx - 2, gy - 11), (fx + 2, gy - 10)]:
+            c.put(x, y, MOSS[2])
+    elif plant == "sleepbud":
+        for sx, top in [(-2, 15), (1, 18), (3, 13)]:
+            for y in range(gy - top, gy - 7):
+                c.put(fx + sx, y, LEAF[1])
+            c.ellipse(fx + sx, gy - top - 1, 1.4, 2.0, lambda x, y, dx, dy: c.put(x, y, lit(BUD_RGB, dx, dy, 2)))
+        c.put(fx - 3, gy - 10, LEAF[2])
+        c.put(fx + 4, gy - 9, LEAF[2])
+    else:
+        for k, (ang, ln) in enumerate([(-1.0, 10), (-0.4, 13), (0.15, 14), (0.7, 11), (1.2, 8)]):
+            for t in range(ln):
+                x = fx + math.sin(ang) * t * 0.9
+                y = gy - 7 - math.cos(ang) * t + (t * t) * 0.02 * abs(ang)
+                c.put(x, y, FERN_RGB[1])
+                if t % 2 == 0 and t > 2:
+                    c.put(x + (1 if ang >= 0 else -1), y, FERN_RGB[2 if k % 2 else 0])
+
+
+def nook_frame(name):
+    c = Canvas(NOOK_FW, NOOK_FH)
+    if name.startswith("crook"):
+        _nook_crook(c, name == "crook_tag")
+    elif name.startswith("lamp_"):
+        _nook_lamp(c, name[5:])
+    elif name.startswith("cushion_"):
+        _nook_cushion(c, NOOK_CUSHIONS[name[8:]])
+    elif name == "bench":
+        _nook_bench(c)
+    elif name == "shelf":
+        _nook_shelf(c)
+    elif name == "curio":
+        _nook_curio(c)
+    elif name.startswith("pot_"):
+        _nook_pot(c, name[4:])
+    c.outline()
+    return c.img
+
+
+def nook_atlas():
+    """THE NOOK ATLAS: NOOK_FRAMES side by side, NOOK_FW x NOOK_FH each (the index in NOOK_FRAMES is the frame)."""
+    img = Image.new("RGBA", (NOOK_FW * len(NOOK_FRAMES), NOOK_FH), (0, 0, 0, 0))
+    for i, name in enumerate(NOOK_FRAMES):
+        img.alpha_composite(nook_frame(name), (i * NOOK_FW, 0))
+    return img
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),
@@ -1117,6 +1337,7 @@ PROP_BUILDERS = {
     "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
     "dz_moon_hollow": ((56, 22), _p_moon_hollow),
     "dz_sleeper_gift": ((20, 18), _p_sleeper_gift),
+    "dz_nook": ((NOOK_W, NOOK_H), _p_nook),
 }
 
 

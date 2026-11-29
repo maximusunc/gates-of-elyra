@@ -62,11 +62,40 @@ func _add(s: Dictionary) -> void:
 		"lift": float(s.get("lift", LIFT)), "clip": int(s.get("clip", CLIP)),
 		"pose": "lie" if String(s.get("pose", "sit")) == "lie" else "sit",
 		"pose_lift": float(s.get("pose_lift", 0.0)), "pose_clip": int(s.get("pose_clip", 0)),
+		"on": bool(s.get("on", true)),
 	})
 	var c := _cell(p)
 	if not _grid.has(c):
 		_grid[c] = []
 	(_grid[c] as Array).append(i)
+
+
+## ADDED SEATS (Dozewood's nooks: furniture someone chose): add a seat after the world's own, in the same form as a
+## spec entry ({ id, at, face, off?, pose?, pose_lift?, on? }). Its index, or -1 if malformed. Seats are only ever
+## appended, so every index already handed out (the fire's seats, a hammock's front lip) stays the same.
+func add(s: Dictionary) -> int:
+	var n := _seats.size()
+	_add(s)
+	return n if _seats.size() > n else -1
+
+
+## Turn seat `i` on or off. An off seat is never sat on (`seat_at`, `nearest_free` pass it by): a nook's hammock that
+## its owner has put away.
+func set_enabled(i: int, on: bool) -> void:
+	if i >= 0 and i < _seats.size():
+		_seats[i]["on"] = on
+
+
+func is_enabled(i: int) -> bool:
+	return i >= 0 and i < _seats.size() and bool(_seats[i]["on"])
+
+
+## The index of the seat with this id, or -1.
+func index_of(id: String) -> int:
+	for i in _seats.size():
+		if String(_seats[i]["id"]) == id:
+			return i
+	return -1
 
 
 static func _cell(p: Vector2) -> Vector2i:
@@ -91,6 +120,8 @@ func seat_at(pos: Vector2, tol := SIT_TOL) -> int:
 	var best := -1
 	var best_d := tol * tol
 	for i in _near(pos, tol):
+		if not _seats[i]["on"]:
+			continue
 		var d: float = pos.distance_squared_to(_seats[i]["at"])
 		if d <= best_d:
 			best = i
@@ -109,6 +140,8 @@ func nearest_free(point: Vector2, reach: float, others: Array = []) -> int:
 	var best := -1
 	var best_d := reach * reach
 	for i in _near(point, reach):
+		if not _seats[i]["on"]:
+			continue
 		var at: Vector2 = _seats[i]["at"]
 		var d := point.distance_squared_to(at)
 		if d > best_d or _taken(at, others):

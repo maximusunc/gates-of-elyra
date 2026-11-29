@@ -561,7 +561,8 @@
 					"dz_fire_log",
 					"dz_garden_bed",
 					"dz_moon_hollow",
-					"dz_sleeper_gift"
+					"dz_sleeper_gift",
+					"dz_nook"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -657,12 +658,10 @@
 		[-734, 81, "round"],
 		[-528, 392, "round"],
 		[-789, 0, "round"],
-		[-544, 977, "round"],
 		[-1028, 275, "round"],
 		[-1044, 156, "round"],
 		[-1108, 165, "round"],
 		[-817, 367, "round"],
-		[-602, 1003, "round"],
 		[-959, 605, "round"],
 		[-1428, -94, "round"],
 		[-871, 909, "round"],
@@ -783,12 +782,10 @@
 		[-756, -816, "oak"],
 		[-956, -613, "willow"],
 		[-604, -388, "willow"],
-		[-1421, -552, "willow"],
 		[-663, -330, "willow"],
 		[-1057, -300, "willow"],
 		[-1317, -531, "willow"],
 		[-810, -779, "willow"],
-		[-1308, -955, "willow"],
 		[-1237, -625, "willow"],
 		[-1434, -197, "willow"],
 		[-818, -112, "willow"],
@@ -825,7 +822,6 @@
 		[477, 32, "round"],
 		[986, 310, "round"],
 		[762, 461, "round"],
-		[1339, -161, "round"],
 		[849, -255, "round"],
 		[837, -164, "round"],
 		[1424, 313, "round"],
@@ -898,7 +894,6 @@
 		[777, -387, "round"],
 		[1180, -377, "round"],
 		[430, -864, "round"],
-		[638, -992, "round"],
 		[1275, -495, "round"],
 		[410, -396, "round"],
 		[1281, -920, "round"],
@@ -1067,7 +1062,6 @@
 		[1177, 835, "round"],
 		[1088, 768, "round"],
 		[813, 681, "oak"],
-		[827, 1039, "oak"],
 		[1324, 770, "oak"],
 		[950, 787, "oak"],
 		[1289, 994, "oak"],
@@ -1082,7 +1076,6 @@
 		[1222, 1050, "willow"],
 		[1260, 904, "willow"],
 		[928, 925, "willow"],
-		[1330, 851, "willow"],
 		[1013, 800, "willow"],
 		[1178, 919, "willow"],
 		[1033, 908, "willow"],
@@ -1123,7 +1116,6 @@
 		{"id": "moss_hollows_dz_fern_clump_7", "type": "dz_fern_clump", "position": [-1356, 950], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_8", "type": "dz_fern_clump", "position": [-1139, 543], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_9", "type": "dz_fern_clump", "position": [-843, 576], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "moss_hollows_dz_fern_clump_10", "type": "dz_fern_clump", "position": [-1049, 1025], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_11", "type": "dz_fern_clump", "position": [-506, 183], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_12", "type": "dz_fern_clump", "position": [-667, 347], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_13", "type": "dz_fern_clump", "position": [-776, 44], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1219,7 +1211,6 @@
 		{"id": "yawning_rise_dz_fern_clump_3", "type": "dz_fern_clump", "position": [751, -1027], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_4", "type": "dz_fern_clump", "position": [979, -491], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_5", "type": "dz_fern_clump", "position": [1353, -932], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "yawning_rise_dz_fern_clump_6", "type": "dz_fern_clump", "position": [578, -991], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_7", "type": "dz_fern_clump", "position": [1446, -779], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_8", "type": "dz_fern_clump", "position": [1415, -742], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_9", "type": "dz_fern_clump", "position": [957, -461], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1242,7 +1233,6 @@
 		{"id": "quiet_end_dz_fern_clump_2", "type": "dz_fern_clump", "position": [-349, -788], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_3", "type": "dz_fern_clump", "position": [-176, -398], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_4", "type": "dz_fern_clump", "position": [113, -1051], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "quiet_end_dz_fern_clump_5", "type": "dz_fern_clump", "position": [-357, -1013], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_6", "type": "dz_fern_clump", "position": [-477, -891], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_7", "type": "dz_fern_clump", "position": [186, -929], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_8", "type": "dz_fern_clump", "position": [60, -829], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1403,7 +1393,21 @@
 		{"id": "yawning_rise_dz_moss_stone_2", "type": "dz_moss_stone", "position": [432, -522], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "night_garden", "type": "dz_garden_bed", "position": [366, 786], "color": [1.0, 1.0, 1.0], "label": "the Night Garden"},
-		{"id": "moon_hollow", "type": "dz_moon_hollow", "position": [1300, -997], "color": [1.0, 1.0, 1.0], "label": "a dip in the moss", "interactive": true, "lore": "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. Something about it makes you look up, though there's no moon in Dozewood."}
+		{"id": "moon_hollow", "type": "dz_moon_hollow", "position": [1300, -997], "color": [1.0, 1.0, 1.0], "label": "a dip in the moss", "interactive": true, "lore": "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. Something about it makes you look up, though there's no moon in Dozewood."},
+		{"id": "nook_1", "type": "dz_nook", "position": [-1330, -953], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_2", "type": "dz_nook", "position": [-760, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_3", "type": "dz_nook", "position": [-330, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_4", "type": "dz_nook", "position": [620, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_5", "type": "dz_nook", "position": [1360, -665], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_6", "type": "dz_nook", "position": [1370, -153], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_7", "type": "dz_nook", "position": [1393, 360], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_8", "type": "dz_nook", "position": [1320, 847], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_9", "type": "dz_nook", "position": [856, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_10", "type": "dz_nook", "position": [-560, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_11", "type": "dz_nook", "position": [-1020, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_12", "type": "dz_nook", "position": [-1356, 609], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_13", "type": "dz_nook", "position": [-1380, -53], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
+		{"id": "nook_14", "type": "dz_nook", "position": [-1380, -553], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"}
 	],
 	"fences": [
 		{"from": [231, 742], "to": [269, 742], "thickness": 10},
@@ -1467,7 +1471,7 @@
 		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
 	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
-	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40]],
+	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40], [-1330, -960, 50], [-760, -1000, 50], [-330, -1000, 50], [620, -1000, 50], [1360, -672, 50], [1370, -160, 50], [1393, 353, 50], [1320, 840, 50], [856, 1010, 50], [-560, 1010, 50], [-1020, 1010, 50], [-1356, 602, 50], [-1380, -60, 50], [-1380, -560, 50]],
 	"hangout": {
 		"fire": {
 			"id": "hollow_fire",
@@ -1661,6 +1665,322 @@
 				"wilted": "A %s, wilted now. Its tag says %s. Soon the spot will be free for another seed.",
 				"friend_planted": "%s plants a seed in the Night Garden.",
 				"opened": "A flower has opened in the Night Garden."
+			}
+		},
+		"nooks": {
+			"nooks": [
+				{
+					"at": [
+						-1330,
+						-960
+					]
+				},
+				{
+					"at": [
+						-760,
+						-1000
+					]
+				},
+				{
+					"at": [
+						-330,
+						-1000
+					]
+				},
+				{
+					"at": [
+						620,
+						-1000
+					]
+				},
+				{
+					"at": [
+						1360,
+						-672
+					]
+				},
+				{
+					"at": [
+						1370,
+						-160
+					]
+				},
+				{
+					"at": [
+						1393,
+						353
+					]
+				},
+				{
+					"at": [
+						1320,
+						840
+					]
+				},
+				{
+					"at": [
+						856,
+						1010
+					]
+				},
+				{
+					"at": [
+						-560,
+						1010
+					]
+				},
+				{
+					"at": [
+						-1020,
+						1010
+					]
+				},
+				{
+					"at": [
+						-1356,
+						602
+					]
+				},
+				{
+					"at": [
+						-1380,
+						-60
+					]
+				},
+				{
+					"at": [
+						-1380,
+						-560
+					]
+				}
+			],
+			"reach": 30,
+			"atlas": "res://assets/sprites/dz_nook.png",
+			"frame": [
+				44,
+				40
+			],
+			"foot": [
+				22,
+				37
+			],
+			"frames": {
+				"crook_free": 0,
+				"crook_tag": 1,
+				"lamp_paper": 2,
+				"lamp_jar": 3,
+				"cushion_lilac": 4,
+				"cushion_moss": 5,
+				"cushion_amber": 6,
+				"bench": 7,
+				"shelf": 8,
+				"curio": 9,
+				"pot_moss": 10,
+				"pot_sleepbud": 11,
+				"pot_fern": 12
+			},
+			"hammock": [
+				"res://assets/sprites/prop_dz_hammock_base.png",
+				"res://assets/sprites/prop_dz_hammock_front.png"
+			],
+			"layout": {
+				"crook": [
+					34,
+					3
+				],
+				"rest": [
+					2,
+					-8
+				],
+				"shelf": [
+					-33,
+					-3
+				],
+				"cushion": [
+					-14,
+					9
+				],
+				"pot": [
+					15,
+					10
+				]
+			},
+			"seats": {
+				"hammock": {
+					"at": [
+						2,
+						-7
+					],
+					"face": [
+						-1,
+						0
+					],
+					"off": [
+						2,
+						8
+					],
+					"pose": "lie",
+					"pose_lift": -3
+				},
+				"bench": {
+					"at": [
+						2,
+						-12
+					],
+					"face": [
+						0,
+						1
+					],
+					"off": [
+						2,
+						2
+					],
+					"pose_lift": 2
+				},
+				"cushion": {
+					"at": [
+						-14,
+						8
+					],
+					"face": [
+						0,
+						1
+					],
+					"off": [
+						-14,
+						20
+					],
+					"pose_lift": 1
+				}
+			},
+			"slots": [
+				{
+					"key": "cushion",
+					"name": "Cushion",
+					"default": "moss",
+					"choices": [
+						{
+							"key": "lilac",
+							"name": "Lilac"
+						},
+						{
+							"key": "moss",
+							"name": "Moss"
+						},
+						{
+							"key": "amber",
+							"name": "Amber"
+						},
+						{
+							"key": "none",
+							"name": "None"
+						}
+					]
+				},
+				{
+					"key": "lamp",
+					"name": "Lamp",
+					"default": "none",
+					"choices": [
+						{
+							"key": "paper",
+							"name": "Paper lamp"
+						},
+						{
+							"key": "jar",
+							"name": "Lantern in a jar"
+						},
+						{
+							"key": "none",
+							"name": "None"
+						}
+					]
+				},
+				{
+					"key": "rest",
+					"name": "Somewhere to rest",
+					"default": "none",
+					"choices": [
+						{
+							"key": "hammock",
+							"name": "Hammock"
+						},
+						{
+							"key": "bench",
+							"name": "Log bench"
+						},
+						{
+							"key": "none",
+							"name": "None"
+						}
+					]
+				},
+				{
+					"key": "shelf",
+					"name": "Shelf",
+					"default": "none",
+					"choices": [
+						{
+							"key": "shelf",
+							"name": "A shelf for a find"
+						},
+						{
+							"key": "none",
+							"name": "None"
+						}
+					]
+				},
+				{
+					"key": "pot",
+					"name": "Pot",
+					"default": "none",
+					"choices": [
+						{
+							"key": "moss",
+							"name": "Moss"
+						},
+						{
+							"key": "sleepbud",
+							"name": "Sleepbuds"
+						},
+						{
+							"key": "fern",
+							"name": "Fern"
+						},
+						{
+							"key": "none",
+							"name": "None"
+						}
+					]
+				}
+			],
+			"lamp_glow": {
+				"paper": [
+					1.0,
+					0.86,
+					0.58
+				],
+				"jar": [
+					0.8,
+					1.0,
+					0.58
+				]
+			},
+			"lines": {
+				"free": "A mossy nook, with an empty hook on its crook. Nobody's yet. You could make it yours.",
+				"claim": "Make it yours? Then it's yours to arrange, for as long as you keep coming back.",
+				"move": "You've a nook of your own already. Make this one yours instead, and let the other go? Ask again to move.",
+				"claimed": "You hang your tag on the crook. This nook is yours now: arrange it however you like.",
+				"moved": "You take your tag from the old nook and hang it here. This one's yours now.",
+				"yours": "Your nook. It's just as you left it.",
+				"theirs": "%s's nook. Anyone may sit a while.",
+				"shelf": "On its shelf, under a little bell-jar: %s.",
+				"shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
+				"home": "Your companion pads round your nook once, then settles, pleased to be back.",
+				"taken": "Somebody has just made that nook theirs.",
+				"away": "Walk into the nook to make it yours.",
+				"bad": "That doesn't quite fit the nook.",
+				"friend": "%s has made a nook theirs."
 			}
 		},
 		"deep_night": {

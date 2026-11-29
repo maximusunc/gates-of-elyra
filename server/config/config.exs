@@ -60,6 +60,10 @@ config :server, Server.DreamStays, stay_ms: 600_000
 # free (GARDEN_GROW_SECONDS / GARDEN_OPEN_SECONDS / GARDEN_WILT_SECONDS at boot).
 config :server, Server.Garden, grow_ms: 3_600_000, open_ms: 72_000_000, wilt_ms: 3_600_000
 
+# DOZEWOOD's Nooks: a nook whose owner hasn't come back to the world for release_days is freed (NOOK_RELEASE_DAYS at
+# boot).
+config :server, Server.Nooks, release_days: 30
+
 #   build_ms   how long the carpenter takes to build a house
 #   wood/coins what she asks for it
 config :server, Server.House,

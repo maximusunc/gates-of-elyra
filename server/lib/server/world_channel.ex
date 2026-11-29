@@ -25,8 +25,8 @@ defmodule Server.WorldChannel do
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
   `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
   Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
-  (`Server.GardenBed`); `press_flower` → a flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`,
-  `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
+  (`Server.GardenBed`); `nook_claim` / `nook_arrange` → Dozewood's Nooks (`Server.NookWood`); `press_flower` → a
+  flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`, `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
   `Server.DreamStays`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
@@ -219,6 +219,15 @@ defmodule Server.WorldChannel do
     # a world whose spec has a garden (`hangout.garden`). Clients work each planting's stage out from `at`.
     if Server.Garden.bed(get_in(definition.spec, ["core"])) != nil,
       do: push(socket, "garden", garden_view(Server.GardenBed.snapshot(world_id), true))
+
+    # DOZEWOOD's Nooks: who has made which hollow theirs, and how it's furnished (Server.NookWood). Only in a world whose
+    # spec has nooks (`hangout.nooks`). Coming here marks our own nook visited (a nook unvisited for 30 days is freed,
+    # lazily, right here); if that freed one or gave an owner a new name, everyone hears the whole list again.
+    if Server.Nooks.config(get_in(definition.spec, ["core"])) != nil do
+      {views, changed} = Server.NookWood.visit(world_id, user_id, profile.name)
+      msg = %{full: true, nooks: views, freed: []}
+      if changed, do: broadcast!(socket, "nooks", msg), else: push(socket, "nooks", msg)
+    end
 
     # Ohmstead's ribbon boards, as they stand right now (shared by everyone in the world; Server.Circuit).
     # Skipped in worlds without a `circuits` block.
@@ -606,6 +615,74 @@ defmodule Server.WorldChannel do
       {:error, reason} ->
         push(socket, "garden_refused", %{spot: spot, reason: to_string(reason)})
         {:noreply, assign(socket, :last_plant, now)}
+    end
+  end
+
+  # CLAIM A NOOK (Dozewood's "Your Nook", issue #186): only in a world with nooks (`hangout.nooks`), standing in the one
+  # asked for (our own last-known position), at a calm pace. Server.NookWood checks it's free (or its owner hasn't been
+  # back for 30 days), gives it to us at its default furnishings and lets go of the nook we had here, if any (one each).
+  # Everyone (us included) gets `nooks` with the new claim (`full` false) and the nook let go of in `freed`. Refused:
+  # `nook_refused` with the nook and a reason ("no_nooks", "no_nook", "away", "too_soon", "taken", "yours").
+  def handle_in("nook_claim", %{"nook" => i}, socket) when is_integer(i) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+    name = Map.get(socket.assigns, :name) || Profiles.name(user_id)
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_nook), now) || {:error, :too_soon},
+           {:ok, _at} <- Server.Nooks.check(cfg, i, my_position(socket)) do
+        Server.NookWood.claim(world_id, cfg, i, user_id, name)
+      end
+
+    case result do
+      {:ok, view, released} ->
+        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: if(released, do: [released], else: [])})
+        {:noreply, assign(socket, :last_nook, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_nook, now)}
+    end
+  end
+
+  # ARRANGE OUR NOOK: `arrangement` is slot -> choice, each one of the spec's authored (free) choices; a slot left out
+  # keeps what it had. Only our own nook, standing in or by it. Choosing a shelf puts one of our finds on it (the
+  # favourite keepsake, else the newest find; Server.Nooks.shelf_find/2). Everyone gets `nooks` with the change.
+  # Refused: `nook_refused` ("no_nooks", "no_nook", "away", "too_soon", "not_yours", "bad").
+  def handle_in("nook_arrange", %{"nook" => i, "arrangement" => asked}, socket) when is_integer(i) and is_map(asked) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_arrange), now, :arrange) || {:error, :too_soon},
+           {:ok, _at} <- Server.Nooks.check_arrange(cfg, i, my_position(socket)) do
+        shelf =
+          case Map.get(asked, "shelf") do
+            s when is_binary(s) and s != "none" ->
+              Server.Nooks.shelf_find(
+                Server.Homes.get(user_id).keepsakes,
+                Discoveries.cards(user_id, Map.get(Server.HomeWorld.template(), "legacy_cards", %{}))
+              )
+
+            _ ->
+              :keep
+          end
+
+        Server.NookWood.arrange(world_id, cfg, i, user_id, asked, shelf)
+      end
+
+    case result do
+      {:ok, view} ->
+        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: []})
+        {:noreply, assign(socket, :last_arrange, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_arrange, now)}
     end
   end
 

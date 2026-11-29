@@ -16,6 +16,7 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/dz_moon_flowers.png                  the twelve moon-flowers of Deep Night (one frame each)
   assets/sprites/dream_book.png                       the Dream-book's pictures (the journal's page: pressed + outlines)
   assets/sprites/dz_sleepwalker.png                   Odd Nights' Sleepwalker (four walking frames, then one resting)
+  assets/sprites/dz_nook.png                          Your Nook's furniture (the crook, lamps, cushions, bench, shelf, pots)
 
 Its own terrain/detail atlas and prop names (prefix dz_) mean it edits no shared art. The world's
 per-world art override (server/priv/world_seeds/dozewood.json "art") points at these. Requires Pillow
@@ -85,6 +86,7 @@ def export_all():
     _save(art.moon_atlas(), "assets/sprites/dz_moon_flowers.png")
     _save(art.dream_book_atlas(), "assets/sprites/dream_book.png")
     _save(art.sleeper_sheet(), "assets/sprites/dz_sleepwalker.png")
+    _save(art.nook_atlas(), "assets/sprites/dz_nook.png")
 
 
 if __name__ == "__main__":

@@ -36,6 +36,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		_draw_paper_lamp(ci, c, s, alpha)
 	elif key == "sprout":
 		_draw_sprout(ci, c, s, alpha)
+	elif key == "nook":
+		_draw_nook(ci, c, s, alpha)
 	elif key == "drowsy_blossom" or key == "moss_mint" or key == "sleepbud":
 		draw_herb(ci, key, c, s, alpha)
 	elif key == "drowse_tea":
@@ -64,6 +66,24 @@ static func _draw_paper_lamp(ci: CanvasItem, c: Vector2, s: float, alpha: float)
 	ci.draw_circle(c + Vector2(2, 1) * s, 5.6 * s, Color(1.0, 0.93, 0.78, alpha))
 	ci.draw_circle(c + Vector2(2, 1.5) * s, 2.8 * s, Color(1.0, 0.76, 0.42, alpha))
 	ci.draw_arc(c + Vector2(2, 1) * s, 5.6 * s, 0.0, TAU, 16, Color(0.62, 0.46, 0.36, alpha), 1.0 * s, true)
+
+
+## A nook's crook with a little name tag tied on, over a dip of moss (the Use button's "Make it yours" and "Arrange",
+## Dozewood's nooks).
+static func _draw_nook(ci: CanvasItem, c: Vector2, s: float, alpha: float) -> void:
+	var moss := Color(0.40, 0.60, 0.44, alpha)
+	var wood := Color(0.56, 0.42, 0.34, alpha)
+	var tag := Color(0.98, 0.90, 0.72, alpha)
+	ci.draw_set_transform(c + Vector2(0, 9) * s, 0.0, Vector2(1.0, 0.38))
+	ci.draw_circle(Vector2.ZERO, 11.0 * s, moss)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_line(c + Vector2(4, 9) * s, c + Vector2(4, -8) * s, wood, 2.2 * s, true)
+	ci.draw_line(c + Vector2(4, -8) * s, c + Vector2(0, -11) * s, wood, 2.2 * s, true)
+	ci.draw_line(c + Vector2(0, -11) * s, c + Vector2(-5, -10) * s, wood, 2.0 * s, true)
+	ci.draw_line(c + Vector2(-5, -10) * s, c + Vector2(-5, -7) * s, wood, 1.2 * s, true)
+	ci.draw_rect(Rect2(c + Vector2(-4.5, -3) * s, Vector2(8, 6) * s), tag)
+	ci.draw_rect(Rect2(c + Vector2(-4.5, -3) * s, Vector2(8, 6) * s), wood, false, 1.0 * s)
+	ci.draw_line(c + Vector2(-2.5, 0) * s, c + Vector2(1.5, 0) * s, wood, 0.9 * s, true)
 
 
 ## A seedling coming up out of a little mound of soil (the Use button's "Plant", Dozewood's Night Garden).
