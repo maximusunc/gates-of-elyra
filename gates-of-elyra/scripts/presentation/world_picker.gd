@@ -3,8 +3,9 @@ extends Control
 ## The Gateway's world picker: a cozy, searchable list of every world you can travel to from the hub.
 ## Opened when you walk into the Vale's Gateway. A search box at the top; below it the worlds as cards
 ## (accent dot · name, tagged "Secret found" once you've found its secret · one-line blurb · a live
-## "N here"), shelved Featured / All worlds while browsing and as one list of matches while searching; tap a card to go. A second tab, Homes, holds your own
-## home world (and, later, friends' homes), apart from the catalog.
+## "N here"), shelved Featured / All worlds while browsing and as one list of matches while searching;
+## tap a card to go. A second tab, Homes, holds your own home world (and, later, friends' homes), apart
+## from the catalog.
 ##
 ## A thin PRESENTATION surface over WorldDirectory (the search state: request numbering, pages,
 ## shelving). It never talks to the network: it emits `fetch_requested` and the world controller relays
