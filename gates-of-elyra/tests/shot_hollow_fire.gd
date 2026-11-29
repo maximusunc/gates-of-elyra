@@ -6,7 +6,7 @@ extends SceneTree
 ## Stages: "fire" (you and three friends round the fire, burning high, a dream rising in the smoke, a friend
 ## waving, the gesture row showing), "embers" (nobody there: banked embers), "hammock" and "toadstool" (sitting on
 ## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
-## exactly the prop).
+## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -105,6 +105,12 @@ func _next() -> void:
 			_world._companion.position = Vector2(220, 890)
 		"hammock":
 			_sit_me("hammock_1")
+		"lamps":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(415, 925)
+			_world._companion.position = Vector2(450, 935)
+			root.get_node("/root/Net")._dispatch("lamp_lit", { "id": "drowse_landing_dz_hanging_lamp_2", "left_ms": 600000, "by": "x" })
 		"hammock_empty":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

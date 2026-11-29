@@ -32,6 +32,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		draw_seat(ci, c, s, alpha)
 	elif key == "chimes":
 		_draw_chimes(ci, c, s, alpha)
+	elif key == "paper_lamp":
+		_draw_paper_lamp(ci, c, s, alpha)
 	elif key == "offcut" or key == "kept_offcut":
 		OffcutDraw.draw_chip(ci, c + Vector2(0, 6) * s, 1.5 * s, 0.0)   # Glintwold's secret, in the bag and the cabinet
 	elif key == "old_boot":
@@ -42,6 +44,18 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		draw_fish(ci, c, s * 1.1, tint, kind == "rare_fish", alpha)
 	else:
 		ci.draw_circle(c, 6.0 * s, Color(tint, alpha))
+
+
+## A paper lamp hanging from a crook of wood (the Use button's "Light", Dozewood's Lamp Round), glowing warm.
+static func _draw_paper_lamp(ci: CanvasItem, c: Vector2, s: float, alpha: float) -> void:
+	var wood := Color(0.52, 0.38, 0.30, alpha)
+	ci.draw_line(c + Vector2(-8, 11) * s, c + Vector2(-8, -8) * s, wood, 2.2 * s, true)
+	ci.draw_line(c + Vector2(-8, -8) * s, c + Vector2(2, -11) * s, wood, 2.2 * s, true)
+	ci.draw_line(c + Vector2(2, -11) * s, c + Vector2(2, -6) * s, Color(0.9, 0.86, 0.80, 0.8 * alpha), 0.9 * s, true)
+	ci.draw_circle(c + Vector2(2, 1) * s, 9.0 * s, Color(1.0, 0.74, 0.40, 0.22 * alpha))
+	ci.draw_circle(c + Vector2(2, 1) * s, 5.6 * s, Color(1.0, 0.93, 0.78, alpha))
+	ci.draw_circle(c + Vector2(2, 1.5) * s, 2.8 * s, Color(1.0, 0.76, 0.42, alpha))
+	ci.draw_arc(c + Vector2(2, 1) * s, 5.6 * s, 0.0, TAU, 16, Color(0.62, 0.46, 0.36, alpha), 1.0 * s, true)
 
 
 ## Hanging chimes (the Use button's "Ring", Dozewood): a bar and four tubes of falling length on threads.

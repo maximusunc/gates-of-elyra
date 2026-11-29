@@ -318,6 +318,19 @@ HANGOUT = {
     # the hanging chimes beside the fire (issue #185): tap one, examine it, or Use near them ("Ring")
     "chimes": {"id": "fire_chimes", "at": list(CHIMES_AT), "count": 6, "spacing": 7, "reach": 40,
                "sounds": [AUDIO + "dz_chime_%d.ogg" % i for i in range(6)], "volume_db": -14},
+    # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
+    # warm for everyone in the world for Server.Lamps.warm_ms (10 min), then it dims again. Your companion, out
+    # walking with you, notices a dim one now and then (within `notice` px) and goes to look at it.
+    "lamps": {
+        "type": "dz_hanging_lamp", "reach": 44, "notice": 150,
+        "lines": {
+            "first": "You touch the lamp and it wakes up, warm. It will stay that way a while, for anyone passing.",
+            "lit": ["The lamp wakes up warm under your hand.", "It glows warmer. Someone will be glad of it.",
+                    "A small warm light, where there was a sleepy one.", "The lamp brightens, and the moss round it too."],
+            "warm": "It's warm already. Your touch keeps it so a while longer.",
+            "far": "Walk up to the lamp to light it.",
+        },
+    },
 }
 
 
@@ -398,7 +411,11 @@ ART = {
         # whoever lies in it (the seat's anchor is the prop's point + 1), so they lie IN the sling
         "props": {"extra_types": PROP_TYPES, "front": {"dz_hammock": 2}},
         # the lamps' slow pale light: a soft halo that breathes
-        "prop_lights": {"dz_hanging_lamp": {"radius": 40, "y": -20, "alpha": 0.40},
+        # the lamps rest dim (still a faint glow, so the wood isn't dark) and burn warm once someone lights one
+        # (the Lamp Round): a bigger, warmer pool that flickers a little, and a bright core in the paper
+        "prop_lights": {"dz_hanging_lamp": {"radius": 28, "y": -16, "alpha": 0.20,
+                                            "warm": {"radius": 66, "alpha": 0.62, "color": [1.0, 0.70, 0.38],
+                                                     "flicker": 0.07, "core": [3, -12], "core_radius": 8}},
                         "dz_lantern_log": {"radius": 34, "y": -10, "alpha": 0.36},
                         "dz_fire_pit": {"radius": 30, "y": -8, "alpha": 0.30}},
     },

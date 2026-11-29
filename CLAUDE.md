@@ -329,6 +329,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (channel `dream_gift`; the server checks it is one of today's dreams, that you're standing at it, and finds the day's
 > ledger row by a fixed correlation id, so no table). `DreamGate.set_dreams` (each spot its own landmark), `DozeDirector`;
 > spec `secret.reveal.daily`. The fire's smoke shows whichever dream it was.
+>
+> **The Lamp Round** (#183): the wood's 51 hanging lamps rest dim (a faint glow). A touch lights one (tap or examine it,
+> or Use beside it: "Light"; nothing needed in hand), and it stays warm **for everyone in the world** for 10 minutes (a
+> bigger amber pool that flickers, the paper glowing from inside), then eases back; touching a warm one tops it up. The
+> server decides (`light_lamp` -> `lamp_lit` to everyone, `lamps` on join; `Server.Lamps`, ETS like felled trees, checks
+> it's a lamp and you're beside it; `LAMP_WARM_SECONDS`). Out walking, your companion now and then notices a dim one and
+> goes to look. Pure `LampRound` (`scripts/world`, tested) under `LampDirector` (`mechanics/`); the light is WorldArt's
+> (`set_prop_warm`, the art block's `prop_lights` `warm`). Spec `hangout.lamps`. Tests: `test_lamp_round`, `smoke_lamps`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

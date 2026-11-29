@@ -27,6 +27,8 @@ defmodule Server.Application do
       Server.HomePasses,
       # Felled trees and taken pickups, shared per world until they grow back (Server.Harvest).
       Server.Harvest,
+      # Dozewood's lamps, lit for everyone in a world until they dim (Server.Lamps).
+      Server.Lamps,
       # Ohmstead's ribbon boards, shared per world (Server.Circuit).
       Server.Circuit,
       # Lingerlong's wishing fountain: every world's wish count, cached and written out (Server.Wishes).

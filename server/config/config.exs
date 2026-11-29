@@ -49,6 +49,9 @@ config :server, Server.Harvest,
   pickup_regrow_ms: 180_000,
   wood_per_tree: 2
 
+# DOZEWOOD's Lamp Round: how long a lamp someone lit stays warm for everyone (LAMP_WARM_SECONDS at boot).
+config :server, Server.Lamps, warm_ms: 600_000
+
 #   build_ms   how long the carpenter takes to build a house
 #   wood/coins what she asks for it
 config :server, Server.House,

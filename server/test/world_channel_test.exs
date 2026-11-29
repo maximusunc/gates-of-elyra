@@ -430,6 +430,84 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with two hanging lamps (Dozewood's Lamp Round), and a hammock that isn't one.
+  defp seed_lamp_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "lamps-#{System.unique_integer([:positive])}",
+        name: "Lamps",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{"lamps" => %{"type" => "dz_hanging_lamp"}},
+            "props" => [
+              %{"id" => "lamp_a", "type" => "dz_hanging_lamp", "position" => [100, 0]},
+              %{"id" => "lamp_b", "type" => "dz_hanging_lamp", "position" => [900, 0]},
+              %{"id" => "hammock", "type" => "dz_hammock", "position" => [0, 0]}
+            ]
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "the lamp round (Dozewood)" do
+    setup do
+      Server.Lamps.reset()
+      :ok
+    end
+
+    test "a touch lights a lamp for everyone, and a newcomer is told it's warm" do
+      w = seed_lamp_world()
+      s1 = join_world("lamp-1", w)
+      assert_push "welcome", %{id: _}
+      assert_push "lamps", %{lit: [], warm_ms: 600_000}
+
+      push(s1, "state", %{"p" => [110, 10], "pf" => [0, 1], "c" => [130, 10], "cl" => [0, 1]})
+      push(s1, "light_lamp", %{"id" => "lamp_a"})
+      assert_push "lamp_lit", %{id: "lamp_a", left_ms: 600_000}
+      assert Server.Lamps.warm?(w, "lamp_a")
+
+      _s2 = join_world("lamp-2", w)
+      assert_push "lamps", %{lit: [%{id: "lamp_a", left_ms: left}]}
+      assert left > 0 and left <= 600_000
+    end
+
+    test "only a lamp of this world, standing near it, and not too fast" do
+      w = seed_lamp_world()
+      s = join_world("lamp-3", w)
+      assert_push "welcome", %{id: _}
+
+      push(s, "light_lamp", %{"id" => "lamp_a"})
+      assert_push "lamp_refused", %{id: "lamp_a", reason: "too_far"}
+
+      push(s, "state", %{"p" => [0, 0], "pf" => [0, 1], "c" => [20, 0], "cl" => [0, 1]})
+      push(s, "light_lamp", %{"id" => "hammock"})
+      assert_push "lamp_refused", %{reason: "no_lamp"}
+      push(s, "light_lamp", %{"id" => "lamp_b"})
+      assert_push "lamp_refused", %{reason: "too_far"}
+
+      push(s, "light_lamp", %{"id" => "lamp_a"})
+      assert_push "lamp_lit", %{id: "lamp_a"}
+      push(s, "light_lamp", %{"id" => "lamp_a"})
+      assert_push "lamp_refused", %{reason: "too_soon"}
+      refute Server.Lamps.warm?(w, "lamp_b")
+    end
+
+    test "a world without lamps says nothing about them" do
+      {w, _keys} = seed_dream_world()
+      _s = join_world("lamp-4", w)
+      assert_push "welcome", %{id: _}
+      refute_push "lamps", %{}
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

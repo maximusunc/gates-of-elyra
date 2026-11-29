@@ -566,9 +566,24 @@
 			},
 			"prop_lights": {
 				"dz_hanging_lamp": {
-					"radius": 40,
-					"y": -20,
-					"alpha": 0.4
+					"radius": 28,
+					"y": -16,
+					"alpha": 0.2,
+					"warm": {
+						"radius": 66,
+						"alpha": 0.62,
+						"color": [
+							1.0,
+							0.7,
+							0.38
+						],
+						"flicker": 0.07,
+						"core": [
+							3,
+							-12
+						],
+						"core_radius": 8
+					}
 				},
 				"dz_lantern_log": {
 					"radius": 34,
@@ -1478,6 +1493,22 @@
 				"res://assets/audio/dz_chime_5.ogg"
 			],
 			"volume_db": -14
+		},
+		"lamps": {
+			"type": "dz_hanging_lamp",
+			"reach": 44,
+			"notice": 150,
+			"lines": {
+				"first": "You touch the lamp and it wakes up, warm. It will stay that way a while, for anyone passing.",
+				"lit": [
+					"The lamp wakes up warm under your hand.",
+					"It glows warmer. Someone will be glad of it.",
+					"A small warm light, where there was a sleepy one.",
+					"The lamp brightens, and the moss round it too."
+				],
+				"warm": "It's warm already. Your touch keeps it so a while longer.",
+				"far": "Walk up to the lamp to light it."
+			}
 		}
 	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Dozewood'). reveal.type 'dream': the companion only dozes off in one of reveal.spots (nap spots) when it feels safe (a welcomed pet, you still and close, a calm mood; DreamGate), dreams of the landmark at reveal.landmark_position (picture: reveal.picture), and when you and it walk there together the prop rises (DozeDirector / SecretDirector). The server honours a claim only here, within 'radius' of 'position'.",

@@ -367,6 +367,42 @@ note**. Everything finer was the builder's and is open for review:
 *Not checked:* how loud it really sounds against the music on a phone, two real clients, the server's channel tests
 (written, but the project needs Elixir 1.15+; the pure modules' tests pass standalone).
 
+### C. The Lamp Round, as built (2026-11-29)
+
+The owner chose (2026-11-29): a lamp is lit by **just a touch** (walk up and tap or examine a dim one, nothing needed in
+hand), and a lit lamp stays warm **for everyone in the world for about 10 minutes**, then dims. Everything finer was the
+builder's and is open for review:
+
+1. **Which lamps.** All 51 hanging lamps (`dz_hanging_lamp`), the landing's own one included: the spec's `hangout.lamps`
+   block names the prop type, so a lamp's id and place are its prop's and nothing else had to move. The lantern log (a
+   landmark) and the fire are not lamps.
+2. **Dim and warm.** Resting, a lamp glows faintly (its halo is now smaller and fainter than before: radius 28, alpha 0.20,
+   was 40 / 0.40), so the wood is dusky but never dark. Lit, its light eases up in under a second to a bigger, warmer amber
+   pool (radius 66, alpha 0.62) that flickers a little, and the paper glows amber from inside (a small core that flutters
+   like a flame). When its time is up it eases back over about 20 s. All of it is the art block's `prop_lights` (`warm`).
+3. **A touch.** Tap or Examine a lamp, or Use beside a dim one ("Light", a little paper-lamp icon; within 44 px). From
+   further off a tap only says "Walk up to the lamp to light it." Touching a lamp that's already warm tops it back up to the
+   full 10 minutes ("It's warm already. Your touch keeps it so a while longer."). The first lamp you light in a visit says a
+   little more; after that one of four short lines.
+4. **The server decides.** A touch sends `light_lamp`; the lamp lights on every screen, yours included, only when the server
+   answers `lamp_lit` (no guess first), so nobody ever sees a lamp warm that the server doesn't. The server checks it's one of
+   this world's lamps, that you stand within 80 px of it, and paces each player to one touch per 0.4 s. A newcomer is told
+   which lamps are warm and for how long (`lamps`, on joining). State is ETS in `Server.Lamps` (like felled trees): forgotten
+   on a server restart, which only means every lamp has dimmed. `LAMP_WARM_SECONDS` sets the time at boot.
+5. **Use's place.** "Light" ranks with "Ring" (1), below "Sit" (2), and never while you sit (Use is "Stand up" then).
+6. **Your companion.** Out walking (moving at least 20 px/s, not sitting), about once a second it may notice the nearest dim
+   lamp within 150 px of you: it looks over and perks up, and its ordinary curiosity often takes it trotting over to sniff it
+   (`glance_toward` + `notify_interaction`, tags `light`, which it likes). At most once every 18 s, at a 45% chance each look,
+   and not the same lamp again for 4 minutes, so it reads as now and then, not a guide. It never lights one itself.
+7. **Nothing about who lit it.** No name over a lamp, no count, no reward: the wood just looks tended when people have been
+   about. A tally (or a quiet thanks from the wood) would be easy to add later.
+
+*Verified:* `TestLampRound` (pure state, 20 checks), `smoke_lamps` (27 checks: lamps start dim, a touch sends, the server's
+`lamp_lit` lights it and its light eases warm, it dims when its time is up, the join's push restores exactly what's warm,
+the companion notices), `Server.Lamps`'s standalone tests (12), and screenshots of a warm lamp beside a dim one
+(`shot_hollow_fire.gd -- <dir> lamps`). *Not checked:* the channel tests (written, `world_channel_test.exs` "the lamp round",
+but they need Elixir 1.15+), two real clients, how it reads on a phone at real dusk.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

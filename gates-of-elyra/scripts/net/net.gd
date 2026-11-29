@@ -106,6 +106,11 @@ signal dream_gift_ok(key: String, amount: int, balance: int)
 signal dream_gift_refused(key: String, reason: String)
 ## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
 signal chimed(by: String, i: int)
+## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
+## someone (us included) just lit (warm for left_ms), and a touch of ours the server didn't honour (and why).
+signal lamps_received(lit: Array)
+signal lamp_lit(id: String, left_ms: int, by: String)
+signal lamp_refused(id: String, reason: String)
 ## A world's spec arrived (and was cached, in memory + on disk): the display-agnostic core +
 ## presentation profiles. The world layer builds (first paint) or rebuilds (the world changed under
 ## us) from it. spec = { "core": {...}, "profiles": { "2d": {...} } }.
@@ -292,6 +297,9 @@ var _harvest_down: Array = []
 var _circuit_boards: Array = []
 var _harvest_at := 0
 var _chop_ms := 0
+# Dozewood's Lamp Round: the lamps warm in the current world as of _lamps_at (msec ticks), from the join's push.
+var _lamps_lit: Array = []
+var _lamps_at := 0
 var _house_status: Dictionary = {}
 ## Which hotbar slot is selected. Kept here, not in the world, so it survives a world hop (the world scene, and
 ## everything in it, is rebuilt on every portal).
@@ -650,6 +658,26 @@ func send_dream_gift(key: String) -> void:
 	if not _can_send():
 		return
 	_push_event("dream_gift", { "key": key })
+
+
+## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
+## when the server honours it, or we get `lamp_refused`. A no-op until joined.
+func send_light_lamp(id: String) -> void:
+	if not _can_send():
+		return
+	_push_event("light_lamp", { "id": id })
+
+
+## The lamps warm in this world right now ([{ id, left_ms }]), from what the join said, less the time since.
+func lamps_lit() -> Array:
+	var since := Time.get_ticks_msec() - _lamps_at
+	var out: Array = []
+	for d in _lamps_lit:
+		if d is Dictionary:
+			var left := int((d as Dictionary).get("left_ms", 0)) - since
+			if left > 0:
+				out.append({ "id": String((d as Dictionary).get("id", "")), "left_ms": left })
+	return out
 
 
 ## Ring chime `i` (Dozewood's chimes by the Hollow Fire): everyone else in the world hears it (`chimed`). The
@@ -1066,6 +1094,7 @@ func _start_over() -> void:
 	_has_inventory = false
 	_recipes = []
 	_harvest_down = []
+	_lamps_lit = []
 	_circuit_boards = []
 	_house_status = {}
 	_my_name = ""
@@ -1203,6 +1232,7 @@ func _switch_to_world() -> void:
 	_joined = false
 	_join_in_flight = true
 	_harvest_down = []   # what's felled is per world: the new one tells us its own on join
+	_lamps_lit = []      # (and which lamps are warm)
 	_circuit_boards = []
 	_world_join_ref = _next_ref()
 	var join_payload := { "known_etag": _desired_known_etag }
@@ -1497,6 +1527,17 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			dream_gift_ok.emit(String(payload.get("key", "")), int(payload.get("amount", 0)), int(payload.get("balance", 0)))
 		"dream_gift_refused":
 			dream_gift_refused.emit(String(payload.get("key", "")), String(payload.get("reason", "")))
+		"lamps":
+			var ll: Variant = payload.get("lit", [])
+			_lamps_lit = (ll as Array).duplicate(true) if ll is Array else []
+			_lamps_at = Time.get_ticks_msec()
+			lamps_received.emit(lamps_lit())
+		"lamp_lit":
+			var lid: Variant = payload.get("id", "")
+			if lid is String and lid != "":
+				lamp_lit.emit(lid, int(payload.get("left_ms", 0)), String(payload.get("by", "")))
+		"lamp_refused":
+			lamp_refused.emit(String(payload.get("id", "")), String(payload.get("reason", "")))
 		"chimed":
 			var cby: Variant = payload.get("by", "")
 			var ci: Variant = payload.get("i", -1)

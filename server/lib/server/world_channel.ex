@@ -196,6 +196,11 @@ defmodule Server.WorldChannel do
 
     push(socket, "house", Server.House.status(user_id))
 
+    # DOZEWOOD's Lamp Round: which lamps someone has lit, and how long until each dims (Server.Lamps). Only in a
+    # world whose spec has lamps (`hangout.lamps`).
+    if Server.Lamps.lamp_type(get_in(definition.spec, ["core"])) != nil,
+      do: push(socket, "lamps", %{lit: Server.Lamps.lit(world_id), warm_ms: Server.Lamps.warm_ms()})
+
     # Ohmstead's ribbon boards, as they stand right now (shared by everyone in the world; Server.Circuit).
     # Skipped in worlds without a `circuits` block.
     case Server.Circuit.config(get_in(definition.spec, ["core"])) do
@@ -514,6 +519,34 @@ defmodule Server.WorldChannel do
       {:noreply, assign(socket, :last_chime, now)}
     else
       {:noreply, socket}
+    end
+  end
+
+  # A LAMP lit (Dozewood's Lamp Round, issue #183): a touch on one of the wood's lamps lights it, warm for everyone
+  # in the world for Lamps.warm_ms, then it dims (touching a warm one tops it back up). Honoured only for a lamp
+  # in this world's spec, standing near it (our own last-known position), at a sane pace. Everyone, us included,
+  # gets `lamp_lit` (its id, how long it stays warm, who lit it); a touch that isn't honoured gets `lamp_refused`
+  # ("no_lamp", "too_far" or "too_soon"), so a waiting client lets it go.
+  def handle_in("light_lamp", %{"id" => id}, socket) when is_binary(id) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+
+    result =
+      with true <- Server.Lamps.allow?(Map.get(socket.assigns, :last_lamp), now) || {:error, :too_soon},
+           {:ok, _at} <-
+             Server.Lamps.check(get_in(definition.spec, ["core"]), id, Map.get(socket.assigns, :last_p)) do
+        left = Server.Lamps.light(world_id, id, Server.Lamps.warm_ms())
+        broadcast!(socket, "lamp_lit", %{id: id, left_ms: left, by: user_id})
+        :ok
+      end
+
+    case result do
+      :ok ->
+        {:noreply, assign(socket, :last_lamp, now)}
+
+      {:error, reason} ->
+        push(socket, "lamp_refused", %{id: id, reason: to_string(reason)})
+        {:noreply, socket}
     end
   end
 
