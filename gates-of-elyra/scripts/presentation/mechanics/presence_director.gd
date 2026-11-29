@@ -75,6 +75,9 @@ var _fishing: Dictionary = {}
 # What our companion dreamed this visit (a landmark key, Dozewood), relayed so friends sitting round the Hollow
 # Fire see the dream drift up in the smoke. "" until it dreams.
 var _dream := ""
+# Which nap spot our companion sleeps in right now (Dozewood, Shared Dreams), relayed so a friend's screen lays it
+# down and knows when two companions share a hollow. -1 while it's awake (and then not sent at all).
+var _rest := -1
 
 
 ## Wire up to the Net seam: publish our identity once, and react to peers joining, moving, and leaving,
@@ -196,6 +199,8 @@ func _local_identity() -> Dictionary:
 		out["fishing"] = _fishing
 	if _dream != "":
 		out["dream"] = _dream
+	if _rest >= 0:
+		out["rest"] = _rest
 	return out
 
 
@@ -220,6 +225,40 @@ func set_dream(key: String) -> void:
 
 func local_dream() -> String:
 	return _dream
+
+
+## Our companion fell asleep in nap spot `spot`, or woke (-1) (SharedDreamDirector, from Dozewood's nap): re-publish
+## our identity so friends see it asleep. Only sent when it changes.
+func set_rest(spot: int) -> void:
+	spot = maxi(-1, spot)
+	if spot == _rest:
+		return
+	_rest = spot
+	Net.set_local_identity(_local_identity())
+
+
+func local_rest() -> int:
+	return _rest
+
+
+## Which nap spot a peer's companion sleeps in (their identity's `rest`), or -1.
+func peer_rest(peer_id: String) -> int:
+	var rec: Dictionary = _roster.get(peer_id, {})
+	var v: Variant = (rec.get("ident", {}) as Dictionary).get("rest", -1)
+	return int(v) if (v is int or v is float) and float(v) >= 0.0 and float(v) < 64.0 else -1
+
+
+## Every peer in the world (drawn or not) whose companion is asleep: [{ id, spot, c }], sorted by id. `c` is where
+## their companion was last reported (Vector2), or null before any position has arrived.
+func peer_rests() -> Array:
+	var out: Array = []
+	for peer_id in _roster:
+		var spot := peer_rest(String(peer_id))
+		if spot >= 0:
+			var rec: Dictionary = _roster[peer_id]
+			out.append({ "id": String(peer_id), "spot": spot, "c": rec["c"] if bool(rec.get("seen", false)) else null })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
+	return out
 
 
 ## Our companion just changed daemon form: refresh the relayed identity so peers re-render it.

@@ -83,6 +83,9 @@
 		"moon": "Moon-flowers",
 		"garden": "From the Night Garden",
 		"thread": "Odd nights",
+		"together": "Dreamed together",
+		"together_line": "Dreamed together with %s.",
+		"hollow": "You found the Moon-Hollow, the glade from the dream, and it was really there.",
 		"complete": "All twelve moon-flowers, pressed. The wood's night is in here now.",
 		"empty_other": "Nothing pressed yet."
 	}

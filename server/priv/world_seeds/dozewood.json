@@ -559,7 +559,8 @@
 					"dz_cap_seat",
 					"dz_fire_pit",
 					"dz_fire_log",
-					"dz_garden_bed"
+					"dz_garden_bed",
+					"dz_moon_hollow"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -922,7 +923,6 @@
 		[598, -582, "oak"],
 		[612, -641, "oak"],
 		[783, -962, "oak"],
-		[1331, -991, "oak"],
 		[1304, -627, "oak"],
 		[416, -607, "oak"],
 		[503, -997, "oak"],
@@ -1401,7 +1401,8 @@
 		{"id": "yawning_rise_dz_moss_stone_1", "type": "dz_moss_stone", "position": [380, -845], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_2", "type": "dz_moss_stone", "position": [432, -522], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
-		{"id": "night_garden", "type": "dz_garden_bed", "position": [366, 786], "color": [1.0, 1.0, 1.0], "label": "the Night Garden"}
+		{"id": "night_garden", "type": "dz_garden_bed", "position": [366, 786], "color": [1.0, 1.0, 1.0], "label": "the Night Garden"},
+		{"id": "moon_hollow", "type": "dz_moon_hollow", "position": [1300, -997], "color": [1.0, 1.0, 1.0], "label": "a dip in the moss", "interactive": true, "lore": "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. Something about it makes you look up, though there's no moon in Dozewood."}
 	],
 	"fences": [
 		{"from": [231, 742], "to": [269, 742], "thickness": 10},
@@ -1465,6 +1466,7 @@
 		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
 	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
+	"understory_clear": [[1300, -1000, 70]],
 	"hangout": {
 		"fire": {
 			"id": "hollow_fire",
@@ -1484,7 +1486,8 @@
 				"three_stones": "res://assets/sprites/dz_dream_three_stones.png",
 				"lantern_log": "res://assets/sprites/dz_dream_lantern_log.png",
 				"toadstool_ring": "res://assets/sprites/dz_dream_toadstool_ring.png",
-				"sleeper_stone": "res://assets/sprites/dz_dream_sleeper_stone.png"
+				"sleeper_stone": "res://assets/sprites/dz_dream_sleeper_stone.png",
+				"moon_hollow": "res://assets/sprites/dz_dream_moon_hollow.png"
 			},
 			"lines": {
 				"sit": "You sit down by the fire. It's warm, and nobody here is in a hurry.",
@@ -1878,6 +1881,42 @@
 				"garden_pressed": "You press the %s into your Dream-book, on the Night Garden's page. Its tag stays with the bed.",
 				"away": "Walk up to it to press it.",
 				"closed": "It has closed for tonight."
+			}
+		},
+		"moon_hollow": {
+			"at": [
+				1300,
+				-1000
+			],
+			"reach": 70,
+			"companion_reach": 110,
+			"coins": 5,
+			"hold": 2.0,
+			"linger": 6.0,
+			"picture": "res://assets/sprites/dz_dream_moon_hollow.png",
+			"notice": 320,
+			"gift": {
+				"type": "dream_lantern",
+				"color": [
+					0.8,
+					0.88,
+					1.0
+				],
+				"label": "a moon-lantern",
+				"lore": "A small paper lantern with moonlight in it instead of a flame. It was left for two."
+			},
+			"lines": {
+				"shared": "The two companions breathe in time, and the bubble swells: they are dreaming the same dream. A round glade, under a moon, somewhere quiet where the wood rises.",
+				"shared_with": "Your companion and %s's are dreaming the same dream: a round glade under a moon, somewhere quiet where the wood rises, far to the north-east.",
+				"joined": "Another companion has joined the dream.",
+				"ended": "The shared dream thins and drifts apart. Somewhere in the wood, a glade is still glowing.",
+				"noted": "Your Dream-book has a new line in it: dreamed together with %s.",
+				"near": "Your companion lifts its head and looks through the trees, the way it looked in the dream.",
+				"arrive": "It's the glade from the dream, lit by a moon that isn't in the sky. A small lantern is waiting in the moss.",
+				"given": "The moon-lantern's light goes into your hands and leaves %d coins behind. There's one for whoever dreamed it with you, too.",
+				"already": "You've had the Moon-Hollow's lantern today. The glade is glad of you all the same.",
+				"faded": "The lantern dims and goes out, as dreams do.",
+				"away": "Walk down into the glade to take it."
 			}
 		},
 		"lamps": {

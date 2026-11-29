@@ -2,7 +2,8 @@ class_name DreamBookPage
 extends RefCounted
 ## THE DREAM-BOOK (Dozewood, issue #189): a page of the journal (JournalPanel's "Dream-book" tab), the flowers you
 ## have pressed. The twelve moon-flowers as a grid (a pressed one drawn, the rest a faint outline and a "?"), the Night
-## Garden's flowers in their own row, and a space for the quiet thread of odd nights (a later item: `lines`, empty
+## Garden's flowers in their own row, the dreams shared with someone ("together:<name>" pages, and "hollow:moon" once
+## the Moon-Hollow has been found: Shared Dreams), and a space for the quiet thread of odd nights (a later item: `lines`, empty
 ## until then).
 ##
 ## The book comes from the server with the journal (`dream_book: { pages: ["moon:<key>" | "garden:<kind>"], lines }`);
@@ -27,13 +28,19 @@ static func data() -> Dictionary:
 static func pressed(book: Dictionary) -> Dictionary:
 	var moon := {}
 	var garden := {}
+	var together: Array = []
+	var hollow := false
 	for p in book.get("pages", []):
 		var s := String(p)
 		if s.begins_with("moon:"):
 			moon[s.substr(5)] = true
 		elif s.begins_with("garden:"):
 			garden[s.substr(7)] = true
-	return { "moon": moon, "garden": garden }
+		elif s.begins_with("together:") and s.length() > 9:
+			together.append(s.substr(9))   # SHARED DREAMS: a dream shared with someone (by name), oldest first
+		elif s == "hollow:moon":
+			hollow = true
+	return { "moon": moon, "garden": garden, "together": together, "hollow": hollow }
 
 
 ## The page, built: a VBox ready to sit in the journal's scroll.
@@ -60,6 +67,16 @@ static func build(book: Dictionary) -> VBoxContainer:
 	var garden: Array = d.get("garden", [])
 	page.add_child(_section(String(words.get("garden", "From the Night Garden"))))
 	page.add_child(_grid(garden, got["garden"], 2, 5, "GardenGrid"))
+
+	# SHARED DREAMS (issue #188): the dreams dreamed with someone, and the glade they were of.
+	var together: Array = got["together"]
+	if not together.is_empty() or bool(got["hollow"]):
+		page.add_child(_section(String(words.get("together", "Dreamed together"))))
+		var fmt := String(words.get("together_line", "Dreamed together with %s."))
+		for who in together:
+			page.add_child(_note(fmt % String(who) if fmt.contains("%s") else fmt, UiStyle.INK_SOFT))
+		if bool(got["hollow"]):
+			page.add_child(_note(String(words.get("hollow", "")), UiStyle.GEM_GOLD))
 
 	var lines: Array = book.get("lines", [])
 	if not lines.is_empty():   # the quiet thread (Odd Nights): nothing writes here yet

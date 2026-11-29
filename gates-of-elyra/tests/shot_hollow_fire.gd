@@ -12,7 +12,10 @@ extends SceneTree
 ## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
 ## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted),
 ## "deep_night" (lying in a hammock at deep night), "moon_flower" (up again in the held night, standing by an open
-## moon-flower), "dream_book" (the journal's Dream-book page, a few flowers pressed).
+## moon-flower), "dream_book" (the journal's Dream-book page, a few flowers pressed), "shared_dream" (your companion and a
+## friend's asleep in the landing's hollow, dreaming the Moon-Hollow together), "moon_hollow" (the glade lit after a
+## shared dream, you and your companion in it, the moon-lantern waiting), "moon_hollow_dark" (the glade on an ordinary
+## night), "dream_book_together" (the Dream-book page with a shared dream and the glade in it).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -91,6 +94,15 @@ func _process(_delta: float) -> bool:
 		hd.fire_view().brew()
 	if stage == "kettle" and t == 120:
 		root.get_node("/root/Net")._dispatch("tea_brewed", { "cups": 1 })
+	if stage == "shared_dream" and t > 2:
+		# keep both companions asleep in the landing's hollow (the nap's gate would otherwise wait for a pet)
+		var g: DreamGate = _world._secret_dir.doze().gate()
+		g.phase = DreamGate.Phase.ASLEEP
+		g.drowse = 1.0
+		g.dream_spot = 0
+	if stage == "dream_book_together" and t == 150:
+		for sc in _world.find_children("*", "ScrollContainer", true, false):
+			(sc as ScrollContainer).scroll_vertical = 100000
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -194,6 +206,53 @@ func _next() -> void:
 			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
 				"moon:moonpenny", "moon:hushbell", "moon:starmoss", "moon:night_candle", "moon:drift_poppy",
 				"garden:moonbell", "garden:lampflower"], "lines": [] } })
+		"shared_dream":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			var spot := Vector2(-380, 770)
+			_world._shared_dream_dir.logic()._cfg["hold"] = 0.2
+			_world._player.position = spot + Vector2(-40, 30)
+			_world._player.look_toward(Vector2.RIGHT)
+			_world._companion.position = spot + Vector2(-12, 0)
+			_peer_standing(spot + Vector2(56, 26), 1, Vector2.LEFT)
+			var pid := "peer-%d" % _peers
+			var rc = _world._presence_dir._remote_pairs[pid]["companion"]
+			rc.position = spot + Vector2(14, 2)
+			rc.set_remote_state(spot + Vector2(14, 2), Vector2.LEFT)
+			var net := root.get_node("/root/Net")
+			net.emit_signal("state_received", pid, { "p": spot + Vector2(56, 26), "pf": Vector2.LEFT, "c": spot + Vector2(14, 2), "cl": Vector2.LEFT })
+			net.emit_signal("identity_received", pid, { "name": "Mossy Wren", "appearance": (LOOKS[1] as Dictionary).duplicate(true),
+				"companion_form": { "species": "rabbit", "variant": 0 }, "rest": 0 })
+		"moon_hollow", "moon_hollow_dark":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var sdd = _world._shared_dream_dir
+			var at: Vector2 = sdd.view().glade()
+			_world._secret_dir.doze().gate().phase = DreamGate.Phase.AWAKE
+			if not sdd.gift().is_empty():
+				sdd._take_gift("")
+				sdd._gift_done = false
+			if String(_stages[_at]) == "moon_hollow":
+				sdd.logic().had = true
+				sdd.view().set_lit(true)
+				sdd.view()._lit = 0.97
+				_world._player.position = at + Vector2(-26, 30)
+				_world._companion.position = at + Vector2(-44, 22)
+			else:
+				sdd.logic().had = false
+				sdd.view().set_lit(false)
+				_world._player.position = at + Vector2(-20, 70)
+				_world._companion.position = at + Vector2(-50, 76)
+			_world._player.look_toward(Vector2.UP)
+		"dream_book_together":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "garden:moonbell", "together:Mossy Wren", "together:Amber Finch",
+				"hollow:moon"], "lines": [] } })
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

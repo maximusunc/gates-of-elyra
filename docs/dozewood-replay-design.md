@@ -594,6 +594,71 @@ hushbell's bells ran together and the starmoss was a green lozenge (redrawn). *N
 database, two real clients, the web build's frame rate at night (the extra fireflies are the only per-frame addition), and how
 long the walk feels.
 
+### Shared Dreams and the Moon-Hollow, as built (2026-11-29)
+
+The owner chose (2026-11-29): the **Moon-Hollow is a real hidden glade** you can walk to in Dozewood; it lights up and lets you
+in only after a shared dream; walking there together leaves **a gift for each** of you. Everything finer was the builder's and is
+open for review:
+
+1. **The one wire change.** Your identity carries `rest`, the index of the nap spot your companion sleeps in, only while it is
+   asleep (not while drowsy). Published by `SharedDreamDirector` from the nap's state (polled 4 times a second, sent only when it
+   changes), not from inside DozeDirector, so the nap stays free of networking. The server lets through a whole number 0 to 63
+   (`Server.MoonHollow.rest/1`, in `activity/1`).
+2. **A friend's sleeping companion.** Their puppet lies down (`CompanionView.set_resting` now works on a puppet: pose only) with
+   z's over it (its own `DreamBubble`, "SharedDreamBubble"). No dream picture for a friend's solo nap; only a shared one shows.
+3. **When it's shared.** Your companion asleep in spot k, a friend's identity saying spot k, and (if this screen has their
+   companion's position) their companion within 1.5 x the spot's radius of it, for **2 s** together (`hold`). It stays shared while
+   anyone is still asleep there and **6 s** after the last one wakes (`linger`); it ends at once when your own companion wakes.
+   Pure `SharedDream` (`scripts/world`, 22 checks). Three or more companions in one hollow share one dream.
+4. **What it looks like.** ONE bubble per shared dream: it grows by a third, rides higher, floats over the middle of the dreamers'
+   companions, its rim turns moon-silver and doubled, with eight motes (some little stars) instead of four. Your companion's bubble
+   draws it; each friend's companion only sends its trail of thought-circles to it (on their screen it's the other way round). The
+   picture is the Moon-Hollow at night (`dz_dream_moon_hollow.png`: a big moon, stars, the glade full of moonlight, its seven stones
+   lit, two small companions curled up in it), baked in the other dream pictures' style. While shared it replaces your own dream's
+   picture; when it ends your own dream comes back (and your own dream's walk to its landmark still works).
+5. **Words.** "Your companion and <name>'s are dreaming the same dream: a round glade under a moon, somewhere quiet where the wood
+   rises, far to the north-east." (or a nameless version for three or more), "Another companion has joined the dream.", and when it
+   ends, "...Somewhere in the wood, a glade is still glowing." The direction is the only guide: no marker, no arrow.
+6. **The glade.** At (1300, -1000), the north-east corner of Yawning Rise, behind the trees; a natural gap in the scatter, cut to a
+   70 px clearing after everything else was placed (one oak dropped; nothing else moved). A flat prop, `dz_moon_hollow` (a wide dip
+   in the moss with seven pale stones half sunk in its rim), examinable on an ordinary night ("Something about it makes you look up,
+   though there's no moon in Dozewood."). Bushes and stumps are kept out of it by a new spec list, `understory_clear` (the client's
+   understory is scattered at load).
+7. **Lit.** After a shared dream (this visit, on your own screen only) `MoonHollowView` eases in: a soft shaft of moonlight, a pale
+   pool filling the dip, the seven stones glowing in slow turns, motes rising. Drawn at 12 fps, only while lit and on screen. It
+   stays lit for the rest of the visit, whatever happens to the dream.
+8. **The gift.** You within 70 px of the glade's centre and your companion within 110 px, after a shared dream this visit: a
+   moon-lantern is laid in the moss (on your screen; the dream-lantern drawing, tinted moon-blue) and your companion looks toward the
+   glade as you come within 320 px. Examine it: **5 coins** (the Nightly Dream's gift is 3), **once per UTC day** (a fixed ledger
+   correlation id per player and day, no new table), and the Moon-Hollow goes into your Dream-book. Each dreamer takes their own;
+   nobody has to arrive together, and a friend who never walks there loses nothing.
+9. **What the server checks.** `shared_dream` (with: the partners' ids): honoured only for partners in this world now whose identity
+   says the same spot as ours (Presence), at most 4, at most once a second; it notes "together:<their name>" pages in our Dream-book
+   (`shared_dream_noted` names the new ones) and remembers, for this channel join (this visit), that we shared a dream. `moon_gift`:
+   that remembered shared dream, standing in the glade (our own last-known position), the day's cap. It can't see the dream itself:
+   two players who both claim the same spot index in their identities, standing anywhere, could have it noted. Harmless (their own
+   books, 5 coins a day).
+10. **The Dream-book.** A new section, **Dreamed together**: "Dreamed together with <name>." once per person (kept by name), and a gold
+    line once you've found the glade. Pages are `together:<name>` and `hollow:moon` in the existing `dream_book_pages` table (no
+    migration).
+11. **The fire.** The Moon-Hollow's picture is in the fire's `dreams`; your companion's latest dream, if it was shared, is
+    `moon_hollow`, so it drifts up in the smoke for whoever sits round the fire.
+12. **Pays nothing else:** no dream-motes, no keepsake. "Once per pair per day" from layer 2 became once per player per day (simpler,
+    and the same for a pair of friends).
+
+*Verified:* `TestSharedDream` (22 checks: partners, the hold and the linger, a third joining, waking, different spots never sharing,
+reset; standing together at the glade), `smoke_shared_dream` (38 checks: the glade in the world, dark and idle; a friend's flag lays
+their puppet down with z's; different hollows: published, not shared, glade dark; the same hollow: shared after the hold, both
+bubbles, the server told who with, the line, the glade lit; waking ends it, the fire's dream is the Moon-Hollow, the friend waking
+gets their puppet up; near the glade no gift, in it the gift, taking it asks, the server's yes pays and says so, not laid again; the
+book's new line; the Dream-book page), `Server.MoonHollow`'s standalone tests (5 tests), the unit suite and the Dozewood smokes;
+screenshots under Xvfb (`shot_hollow_fire.gd -- <dir> shared_dream moon_hollow moon_hollow_dark dream_book_together`). After
+looking: the two companions each drew their own big bubble, overlapping (now one bubble between them, the other sending its trail
+to it); the glade's light was drawn under the ground (it now stands in the y-sorted scenery at the dip's north rim) and was too faint
+(brighter, with a softer three-layer moonbeam); bushes grew in the glade (`understory_clear`); the dream picture's glade sat too low.
+*Not checked:* the channel tests (written, `world_channel_test.exs` "shared dreams and the Moon-Hollow (Dozewood)", but they need
+Elixir 1.15+ and a database), two real clients, the web build's frame rate, and how far the walk to the corner feels.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

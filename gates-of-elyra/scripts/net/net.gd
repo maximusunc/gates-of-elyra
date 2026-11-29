@@ -104,6 +104,12 @@ signal gestured(by: String, kind: String)
 ## gave and our balance; refused: the key and why ("no_dream", "not_today", "away", "given").
 signal dream_gift_ok(key: String, amount: int, balance: int)
 signal dream_gift_refused(key: String, reason: String)
+## DOZEWOOD's Shared Dreams (issue #188): the server noted a shared dream in our Dream-book (`names`: the dreamers new
+## to it, by name); and the Moon-Hollow's gift: honoured (the coins, our balance) or refused ("no_hollow", "no_dream",
+## "away", "given", "too_soon").
+signal shared_dream_noted(names: Array)
+signal moon_gift_ok(amount: int, balance: int)
+signal moon_gift_refused(reason: String)
 ## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
 signal chimed(by: String, i: int)
 ## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
@@ -684,6 +690,23 @@ func send_dream_gift(key: String) -> void:
 	if not _can_send():
 		return
 	_push_event("dream_gift", { "key": key })
+
+
+## SHARED DREAMS: our companion is dreaming one dream with these peers' companions (`with`: their ids), asleep in the
+## same hollow. The server checks each of them is here and that their identity and ours say the same hollow, notes it
+## in our Dream-book (`shared_dream_noted`) and remembers, for this visit, that we dreamed it. A no-op until joined.
+func send_shared_dream(mates: Array) -> void:
+	if not _can_send():
+		return
+	_push_event("shared_dream", { "with": mates })
+
+
+## Take the MOON-HOLLOW's gift (after a shared dream this visit, standing in the glade). The server checks the glade,
+## the shared dream and once a UTC day, and answers moon_gift_ok / moon_gift_refused. A no-op until joined.
+func send_moon_gift() -> void:
+	if not _can_send():
+		return
+	_push_event("moon_gift", {})
 
 
 ## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
@@ -1615,6 +1638,13 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			dream_gift_ok.emit(String(payload.get("key", "")), int(payload.get("amount", 0)), int(payload.get("balance", 0)))
 		"dream_gift_refused":
 			dream_gift_refused.emit(String(payload.get("key", "")), String(payload.get("reason", "")))
+		"shared_dream_noted":
+			var sn: Variant = payload.get("names", [])
+			shared_dream_noted.emit((sn as Array).filter(func(x: Variant) -> bool: return x is String) if sn is Array else [])
+		"moon_gift_ok":
+			moon_gift_ok.emit(int(payload.get("amount", 0)), int(payload.get("balance", 0)))
+		"moon_gift_refused":
+			moon_gift_refused.emit(String(payload.get("reason", "")))
 		"lamps":
 			var ll: Variant = payload.get("lit", [])
 			_lamps_lit = (ll as Array).duplicate(true) if ll is Array else []

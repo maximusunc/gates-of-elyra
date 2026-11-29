@@ -54,6 +54,12 @@ var _today: Array = []           # today's landmark key for each spot
 var _dream_key := ""             # what it is dreaming / last dreamed of this visit
 var _gift: Dictionary = {}       # the gift lantern lying out now (its examine entry), or {}
 var _daily: Dictionary = {}
+## SHARED DREAMS (issue #188, SharedDreamDirector): the picture of a dream shared with a friend's companion, shown in
+## the bubble (bigger, moonlit) while it lasts; and whether the latest dream this visit was a shared one (so the Hollow
+## Fire's smoke shows the Moon-Hollow).
+var _shared_tex: Texture2D = null
+var _shared_key := ""
+var _last_shared := false
 
 
 func setup(host: Node, companion: CompanionView, world_art: WorldArt, player: PlayerView) -> void:
@@ -75,6 +81,9 @@ func configure(secret: Dictionary) -> void:
 	_said = {}
 	_dream_key = ""
 	_gift = {}
+	_shared_tex = null
+	_shared_key = ""
+	_last_shared = false
 	_fixed_key = String(_reveal.get("landmark", ""))
 	_dreams = { _fixed_key: { "position": landmark, "gift": landmark, "picture": String(_reveal.get("picture", "")),
 		"line": String(_lines.get("dream", "")) } }
@@ -114,9 +123,47 @@ func _refresh_day() -> void:
 	_gate.set_dreams(where)
 
 
-## What it dreamed of this visit (a landmark key), or "" before it has dreamed.
+## What it dreamed of this visit (a landmark key), or "" before it has dreamed. A dream shared with a friend's
+## companion (the latest one) is the shared dream's key ("moon_hollow").
 func dream_key() -> String:
+	if _last_shared and _shared_key != "":
+		return _shared_key
 	return _dream_key if _gate != null and _gate.dreamt else ""
+
+
+## Which nap spot it sleeps in right now, or -1 (awake, or drowsy): published to friends (SharedDreamDirector), so a
+## friend's screen lays it down and knows when two companions share a hollow.
+func rest_spot() -> int:
+	if _gate == null or not _gate.is_asleep():
+		return -1
+	return _gate.dream_spot
+
+
+## SHARED DREAMS: a dream shared with a friend's companion begins (`tex` its picture, `key` its key) or ends (null):
+## the bubble swells and shows it, or goes back to its own dream.
+func set_shared(tex: Texture2D, key := "") -> void:
+	_shared_tex = tex
+	if _bubble == null:
+		return
+	if tex != null:
+		_shared_key = key
+		_last_shared = true
+		_bubble.set_picture(tex)
+		_bubble.set_shared(true)
+	else:
+		_bubble.set_shared(false)
+		var d: Dictionary = _dreams.get(_dream_key, {})
+		var path := String(d.get("picture", ""))
+		if path != "" and ResourceLoader.exists(path):
+			_bubble.set_picture(load(path) as Texture2D)
+
+
+func is_shared() -> bool:
+	return _shared_tex != null
+
+
+func bubble() -> DreamBubble:
+	return _bubble
 
 
 ## Today's landmark key for each hollow (tests, and the smoke runs).
@@ -178,7 +225,7 @@ func update(delta: float) -> void:
 	if bool(r["rest"]):
 		_companion.postpone_form_drift(DRIFT_HOLD)
 	_bubble.set_sleep(1.0 if _gate.is_asleep() else 0.0)
-	_bubble.set_dream(1.0 if bool(r["dream"]) else 0.0)
+	_bubble.set_dream(1.0 if bool(r["dream"]) or (_shared_tex != null and _gate.is_asleep()) else 0.0)
 	for e in r["events"]:
 		_on_event(String(e), poked, was_asleep)
 	_hint_the_hollow()
@@ -217,6 +264,9 @@ func _begin_dream() -> void:
 	var spot := _gate.dream_spot
 	_dream_key = String(_today[spot]) if spot >= 0 and spot < _today.size() else _fixed_key
 	var d: Dictionary = _dreams.get(_dream_key, {})
+	if _shared_tex != null:
+		return   # dreaming together: the shared picture stays, and its words are the shared dream's
+	_last_shared = false
 	var path := String(d.get("picture", ""))
 	if path != "" and ResourceLoader.exists(path):
 		_bubble.set_picture(load(path) as Texture2D)

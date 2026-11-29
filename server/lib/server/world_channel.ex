@@ -23,7 +23,8 @@ defmodule Server.WorldChannel do
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
-  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `plant_seed` → Dozewood's Night Garden
+  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
+  Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
   (`Server.GardenBed`); `press_flower` → a flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`,
   `Server.DreamBook`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
@@ -638,6 +639,93 @@ defmodule Server.WorldChannel do
     end
 
     {:noreply, socket}
+  end
+
+  # SHARED DREAMS (Dozewood, issue #188): our companion is dreaming one dream with these players' companions, asleep in
+  # the same nap spot. The server can't see a dream, but it can see who is here and where each identity says its
+  # companion sleeps (`rest`): only partners in this world now, asleep in the same spot as ours, count
+  # (`Server.MoonHollow.partners/4`). Each goes into our Dream-book ("Dreamed together with <name>"), and this visit
+  # remembers that we shared a dream (the Moon-Hollow's gift asks). We get `shared_dream_noted` with the names that
+  # are new to the book (maybe none). Nothing at all while it's refused (not here, awake, too fast).
+  def handle_in("shared_dream", %{"with" => raw}, socket) when is_list(raw) do
+    %{user_id: user_id} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+
+    cond do
+      Server.MoonHollow.config(get_in(socket.assigns.definition.spec, ["core"])) == nil ->
+        {:noreply, socket}
+
+      not Server.MoonHollow.allow?(Map.get(socket.assigns, :last_shared_dream), now) ->
+        {:noreply, socket}
+
+      true ->
+        rests = rests_here(socket)
+        partners = Server.MoonHollow.partners(Map.get(rests, user_id), rests, user_id, raw)
+
+        if partners == [] do
+          {:noreply, assign(socket, :last_shared_dream, now)}
+        else
+          names = partners |> Profiles.names() |> Map.values() |> Enum.reject(&(&1 == "a wanderer"))
+
+          fresh =
+            Enum.filter(names, fn name ->
+              Server.DreamBook.press(user_id, Server.MoonHollow.together_page(name)) == {:ok, :new}
+            end)
+
+          push(socket, "shared_dream_noted", %{names: fresh})
+
+          {:noreply, socket |> assign(:last_shared_dream, now) |> assign(:shared_dreamt, true)}
+        end
+    end
+  end
+
+  # THE MOON-HOLLOW's gift (Dozewood's Shared Dreams): after a shared dream this visit (`shared_dream` above), standing
+  # in the glade (our own last-known position), once per UTC day (the day's ledger row,
+  # `Server.MoonHollow.gift_correlation/2`). A few coins, and the Moon-Hollow goes into our Dream-book. We get
+  # `moon_gift_ok` (the coins, our balance) or `moon_gift_refused` ("no_hollow", "no_dream", "away", "given",
+  # "too_soon"). Each dreamer takes their own: nobody has to arrive together.
+  def handle_in("moon_gift", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.MoonHollow.config(get_in(definition.spec, ["core"]))
+
+    verdict =
+      if Server.MoonHollow.allow?(Map.get(socket.assigns, :last_moon_gift), now),
+        do: Server.MoonHollow.judge(cfg, my_position(socket), Map.get(socket.assigns, :shared_dreamt, false)),
+        else: {:error, "too_soon"}
+
+    case verdict do
+      {:error, reason} ->
+        push(socket, "moon_gift_refused", %{reason: reason})
+
+      :ok ->
+        day = Server.DreamAlmanac.today()
+        cid = Server.MoonHollow.gift_correlation(user_id, day)
+        {:ok, _} = Server.DreamBook.press(user_id, Server.MoonHollow.hollow_page())
+
+        cond do
+          Economy.granted?(user_id, cid) ->
+            push(socket, "moon_gift_refused", %{reason: "given"})
+
+          cfg.coins <= 0 ->
+            push(socket, "moon_gift_ok", %{amount: 0, balance: Economy.balance(user_id, @shop_currency)})
+
+          true ->
+            balance =
+              case Economy.grant_currency(user_id, @shop_currency, cfg.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "moon_gift", "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+
+            push(socket, "moon_gift_ok", %{amount: cfg.coins, balance: balance})
+        end
+    end
+
+    {:noreply, assign(socket, :last_moon_gift, now)}
   end
 
   # PRESS a flower into the DREAM-BOOK (Dozewood's Deep Night, issue #189). `from` "moon" (the default): one of the
@@ -1812,10 +1900,26 @@ defmodule Server.WorldChannel do
 
     # What our companion dreamed this visit (Dozewood's nap: a landmark key), so friends round the Hollow Fire
     # see the dream drift up in its smoke. Display only; a short string or nothing.
-    case Map.get(payload, "dream") do
-      d when is_binary(d) and byte_size(d) in 1..24 -> Map.put(out, "dream", d)
-      _ -> out
+    out =
+      case Map.get(payload, "dream") do
+        d when is_binary(d) and byte_size(d) in 1..24 -> Map.put(out, "dream", d)
+        _ -> out
+      end
+
+    # Which nap spot our companion sleeps in right now (Dozewood's Shared Dreams): a small whole number, or nothing
+    # while it's awake. Friends' screens lay it down; `shared_dream` reads it back from Presence.
+    case Server.MoonHollow.rest(Map.get(payload, "rest")) do
+      nil -> out
+      r -> Map.put(out, "rest", r)
     end
+  end
+
+  # Each player in this world (Presence) and the nap spot their identity says their companion sleeps in (or nil).
+  defp rests_here(socket) do
+    Map.new(Presence.list(socket), fn {id, %{metas: metas}} ->
+      identity = PresenceFrames.identity_from_metas(metas)
+      {id, if(is_map(identity), do: Map.get(identity, "rest"), else: nil)}
+    end)
   end
 
   defp parse_item_def_id(id) when is_integer(id), do: {:ok, id}

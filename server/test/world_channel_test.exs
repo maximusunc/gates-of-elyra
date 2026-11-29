@@ -774,6 +774,97 @@ defmodule Server.WorldChannelTest do
     world_id
   end
 
+  # A world with Dozewood's Moon-Hollow: the glade at (1300, -1000), a gift of 5 coins.
+  defp seed_hollow_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "hollow-#{System.unique_integer([:positive])}",
+        name: "Hollow",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{"hangout" => %{"moon_hollow" => %{"at" => [1300, -1000], "reach" => 70, "coins" => 5}}},
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "shared dreams and the Moon-Hollow (Dozewood)" do
+    test "a shared dream is noted for partners here and asleep in the same hollow, and the glade's gift pays once a day" do
+      w = seed_hollow_world()
+      a = join_world("hollow-a", w)
+      assert_push "welcome", %{id: a_id}
+      b = join_world("hollow-b", w)
+      assert_push "welcome", %{id: b_id}
+
+      # The gift needs a shared dream this visit first.
+      push(a, "state", %{"p" => [1300, -990], "pf" => [0, 1], "c" => [1310, -990], "cl" => [0, 1]})
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "no_dream"}
+
+      # Asleep in different hollows: nothing is noted.
+      push(a, "identity", %{"rest" => 1})
+      push(b, "identity", %{"rest" => 2})
+      Process.sleep(80)
+      push(a, "shared_dream", %{"with" => [b_id]})
+      refute_push "shared_dream_noted", _
+
+      # The same hollow: noted, once (a junk id and ourselves are ignored).
+      push(b, "identity", %{"rest" => 1})
+      Process.sleep(1100)
+      push(a, "shared_dream", %{"with" => [b_id, a_id, "ghost"]})
+      assert_push "shared_dream_noted", %{names: [name]}
+      assert is_binary(name)
+      Process.sleep(1100)
+      push(a, "shared_dream", %{"with" => [b_id]})
+      assert_push "shared_dream_noted", %{names: []}
+
+      # Away from the glade, then in it: 5 coins, once a day; the book has the hollow and the dream.
+      Process.sleep(1100)
+      push(a, "state", %{"p" => [1000, -990], "pf" => [0, 1], "c" => [1010, -990], "cl" => [0, 1]})
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "away"}
+      Process.sleep(1100)
+      push(a, "state", %{"p" => [1300, -990], "pf" => [0, 1], "c" => [1310, -990], "cl" => [0, 1]})
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_ok", %{amount: 5}
+      Process.sleep(1100)
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "given"}
+      Process.sleep(1100)
+      push(a, "moon_gift", %{})
+      refute_push "moon_gift_ok", _
+
+      pages = Server.DreamBook.pages(a_id)
+      assert "hollow:moon" in pages
+      assert Enum.any?(pages, &String.starts_with?(&1, "together:"))
+
+      # The identity relays the rest (whole numbers only).
+      push(b, "identity", %{"rest" => 1, "appearance" => %{}})
+      assert_push "identity", %{"rest" => 1}
+    end
+
+    test "too fast, and a world without a glade" do
+      w = seed_hollow_world()
+      a = join_world("hollow-c", w)
+      assert_push "welcome", %{id: _}
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "no_dream"}
+      push(a, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "too_soon"}
+
+      plain = join_world("hollow-d", seed_world())
+      assert_push "welcome", %{id: _}
+      push(plain, "moon_gift", %{})
+      assert_push "moon_gift_refused", %{reason: "no_hollow"}
+    end
+  end
+
   describe "the dream-book (Dozewood)" do
     setup do
       Server.Tea.seed_definitions()

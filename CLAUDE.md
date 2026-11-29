@@ -330,6 +330,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > ledger row by a fixed correlation id, so no table). `DreamGate.set_dreams` (each spot its own landmark), `DozeDirector`;
 > spec `secret.reveal.daily`. The fire's smoke shows whichever dream it was.
 >
+> **Shared Dreams and the Moon-Hollow** (#188): while your companion sleeps in a hollow your identity says which (`rest`), so a
+> friend's screen lays their view of it down with z's. Two (or more) companions asleep in the SAME hollow for 2 s dream one dream:
+> one bigger, moonlit bubble between them showing the Moon-Hollow, on both screens (pure `SharedDream`; `SharedDreamDirector`,
+> `DozeDirector.set_shared`, `DreamBubble.set_shared`). The Moon-Hollow is a real glade in the north-east corner (`dz_moon_hollow`,
+> `MoonHollowView`); after a shared dream it lights up for you, and walking into it with your companion lays a moon-lantern: 5 coins
+> once a UTC day (`moon_gift`). The server notes the dream in both Dream-books ("Dreamed together with ...", `shared_dream`: only for
+> partners here whose identity says the same hollow) and gives the gift only after one this visit (`Server.MoonHollow`). The fire's
+> smoke shows it too. Spec `hangout.moon_hollow`, `understory_clear`. Tests: `test_shared_dream`, `smoke_shared_dream`.
+>
 > **The Lamp Round** (#183): the wood's 51 hanging lamps rest dim (a faint glow). A touch lights one (tap or examine it,
 > or Use beside it: "Light"; nothing needed in hand), and it stays warm **for everyone in the world** for 10 minutes (a
 > bigger amber pool that flickers, the paper glowing from inside), then eases back; touching a warm one tops it up. The

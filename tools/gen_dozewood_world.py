@@ -427,6 +427,20 @@ for key, _name, reg, _line in MOON_FLOWERS:
     else:
         raise AssertionError("no room for the %s" % key)
 
+# ── SHARED DREAMS and THE MOON-HOLLOW (issue #188): when two companions sleep in the same hollow they dream one dream,
+# of a glade that is really there: tucked away in the far north-east corner of Yawning Rise, behind the trees. On an
+# ordinary night it is just a shallow dip in the moss with seven pale stones in its rim; after a shared dream it lights
+# up for you, and walking there with your companion leaves a gift. Placed LAST: the trees and props in its clearing are
+# dropped (not one other thing moves). `MOON_HOLLOW` is the dip's centre; the prop's point is 3 px below it (a prop's
+# sprite stands 8 px below its point, and the dip's sprite is 22 px tall). ─────────────────────────────────────────────
+MOON_HOLLOW = (1300, -1000)
+MOON_HOLLOW_CLEAR = 70
+TREES = [t for t in TREES if math.hypot(t[0] - MOON_HOLLOW[0], t[1] - MOON_HOLLOW[1]) >= MOON_HOLLOW_CLEAR]
+ALL_PROPS = [p for p in ALL_PROPS if math.hypot(p["position"][0] - MOON_HOLLOW[0], p["position"][1] - MOON_HOLLOW[1]) >= MOON_HOLLOW_CLEAR - 10]
+ALL_PROPS.append(prop("moon_hollow", "dz_moon_hollow", (MOON_HOLLOW[0], MOON_HOLLOW[1] + 3), WHITE, "a dip in the moss",
+                      "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. "
+                      "Something about it makes you look up, though there's no moon in Dozewood."))
+
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [
     "You sit down. Nobody here is in a hurry, least of all the moss.",
@@ -442,7 +456,8 @@ HANGOUT = {
         "embers": 0.22, "per_sitter": 0.26, "rise_seconds": 6.0, "fall_seconds": 45.0,
         "tell_every": 7.0, "tell_first": 2.5,
         # what a companion may have dreamed of, and its picture (DozeDirector's dream; all five are baked)
-        "dreams": {lm: S + "dz_dream_%s.png" % lm for lm in ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone"]},
+        "dreams": {lm: S + "dz_dream_%s.png" % lm for lm in ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone",
+                                                             "moon_hollow"]},
         "lines": {
             "sit": "You sit down by the fire. It's warm, and nobody here is in a hurry.",
             "dream": "Your companion watches the smoke. Something it dreamed drifts up in it.",
@@ -527,6 +542,31 @@ HANGOUT = {
             "closed": "It has closed for tonight.",
         },
     },
+    # SHARED DREAMS (issue #188): your companion asleep in a hollow with a friend's companion asleep in the SAME one (their
+    # identity says where theirs sleeps, `rest`) dreams one dream with it: after `hold` s together the bubble grows and
+    # shows the Moon-Hollow (`picture`), on both screens, and stays `linger` s after the other wakes. From then on (this
+    # visit) the glade at `at` is lit for you; walk there with your companion (you within `reach`, it within
+    # `companion_reach`) and a small moon-lantern is waiting: examine it and the server gives `coins`, once a UTC day
+    # (Server.MoonHollow). The dream goes into each dreamer's Dream-book ("Dreamed together with ...").
+    "moon_hollow": {
+        "at": list(MOON_HOLLOW), "reach": 70, "companion_reach": 110, "coins": 5, "hold": 2.0, "linger": 6.0,
+        "picture": S + "dz_dream_moon_hollow.png", "notice": 320,
+        "gift": {"type": "dream_lantern", "color": [0.80, 0.88, 1.0], "label": "a moon-lantern",
+                 "lore": "A small paper lantern with moonlight in it instead of a flame. It was left for two."},
+        "lines": {
+            "shared": "The two companions breathe in time, and the bubble swells: they are dreaming the same dream. A round glade, under a moon, somewhere quiet where the wood rises.",
+            "shared_with": "Your companion and %s's are dreaming the same dream: a round glade under a moon, somewhere quiet where the wood rises, far to the north-east.",
+            "joined": "Another companion has joined the dream.",
+            "ended": "The shared dream thins and drifts apart. Somewhere in the wood, a glade is still glowing.",
+            "noted": "Your Dream-book has a new line in it: dreamed together with %s.",
+            "near": "Your companion lifts its head and looks through the trees, the way it looked in the dream.",
+            "arrive": "It's the glade from the dream, lit by a moon that isn't in the sky. A small lantern is waiting in the moss.",
+            "given": "The moon-lantern's light goes into your hands and leaves %d coins behind. There's one for whoever dreamed it with you, too.",
+            "already": "You've had the Moon-Hollow's lantern today. The glade is glad of you all the same.",
+            "faded": "The lantern dims and goes out, as dreams do.",
+            "away": "Walk down into the glade to take it.",
+        },
+    },
     # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
     # warm for everyone in the world for Server.Lamps.warm_ms (10 min), then it dims again. Your companion, out
     # walking with you, notices a dim one now and then (within `notice` px) and goes to look at it.
@@ -557,7 +597,7 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -753,6 +793,8 @@ out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+# no bushes or stumps in the Moon-Hollow (the client's understory is scattered at load; this keeps it out of the glade)
+out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -800,6 +842,14 @@ for x, y in GARDEN_SPOTS:
     for st in d["seats"]:
         assert math.hypot(st["at"][0] - x, st["at"][1] - y) > 40, "a seat in the Night Garden"
     assert math.hypot(x - FIRE[0], y - FIRE[1]) > 80, "the Night Garden crowds the fire"
+for t in d["trees"]:
+    assert math.hypot(t[0] - MOON_HOLLOW[0], t[1] - MOON_HOLLOW[1]) >= MOON_HOLLOW_CLEAR, "a tree in the Moon-Hollow"
+for k, (x, y) in zip([m[0] for m in MOON_FLOWERS], MOON_SPOTS):
+    assert math.hypot(x - MOON_HOLLOW[0], y - MOON_HOLLOW[1]) > 150, "a moon-flower in the Moon-Hollow: %s" % k
+for h in d["pickups"]:
+    assert math.hypot(h["position"][0] - MOON_HOLLOW[0], h["position"][1] - MOON_HOLLOW[1]) > MOON_HOLLOW_CLEAR, "a herb in the Moon-Hollow"
+for pd in PONDS:
+    assert math.hypot(MOON_HOLLOW[0] - pd["center"][0], MOON_HOLLOW[1] - pd["center"][1]) > pd["radius"] + 150
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
@@ -823,6 +873,9 @@ DREAM_BOOK = {
         "moon": "Moon-flowers",
         "garden": "From the Night Garden",
         "thread": "Odd nights",
+        "together": "Dreamed together",
+        "together_line": "Dreamed together with %s.",
+        "hollow": "You found the Moon-Hollow, the glade from the dream, and it was really there.",
         "complete": "All twelve moon-flowers, pressed. The wood's night is in here now.",
         "empty_other": "Nothing pressed yet.",
     },

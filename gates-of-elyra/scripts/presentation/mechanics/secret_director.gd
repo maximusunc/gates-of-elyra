@@ -559,6 +559,12 @@ func dreamed_landmark() -> String:
 	return _doze.dreamed_landmark() if is_instance_valid(_doze) else ""
 
 
+## Dozewood's nap (the DozeDirector), or null in any other world: Shared Dreams read where it sleeps and show the
+## shared dream in its bubble.
+func doze() -> DozeDirector:
+	return _doze if is_instance_valid(_doze) else null
+
+
 func _start_doze(secret: Dictionary) -> void:
 	_doze = DozeDirector.new()
 	_doze.name = "DozeDirector"

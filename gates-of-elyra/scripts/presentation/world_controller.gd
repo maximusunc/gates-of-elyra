@@ -101,6 +101,7 @@ var _lamp_dir: LampDirector
 var _tea_dir: TeaDirector           # DOZEWOOD: drowse-tea (herbs, the kettle, a cup to sip anywhere you sit)
 var _garden_dir: GardenDirector     # DOZEWOOD: the Night Garden (plant a seed, everyone sees it grow)
 var _night_dir: DeepNightDirector   # DOZEWOOD: Deep Night (lie in a hammock) and the moon-flowers for the Dream-book
+var _shared_dream_dir: SharedDreamDirector   # DOZEWOOD: Shared Dreams (two companions asleep in one hollow) and the Moon-Hollow
 var _gesture_bar: GestureBar
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
@@ -301,7 +302,7 @@ func _build_world(cached: Dictionary) -> void:
 	# Spawn the trees (hand-placed + this border ring + landmarks) into the y-sorted
 	# Scenery layer, using the same border points as the colliders so drawing matches.
 	_scenery.populate(data, border_pts, _style)
-	_scenery.add_understory(_world_art.understory_spots(), _style)
+	_scenery.add_understory(_clear_understory(_world_art.understory_spots(), data.get("understory_clear", [])), _style)
 	var prop_fronts := _scenery.add_prop_fronts(data.get("props", []), _style)   # DOZEWOOD: a hammock's sling edge
 	# Clickton's brick buildings, depth-sorted like trees; the one holding the secret gets its brick bound.
 	var building_views := _scenery.add_buildings(data.get("buildings", []), _style)
@@ -316,6 +317,7 @@ func _build_world(cached: Dictionary) -> void:
 	_tea_dir.configure(data, _hangout_dir.fire_view(), _hangout_dir.fire_seats())   # DOZEWOOD: drowse-tea
 	_garden_dir.configure(data)                 # DOZEWOOD: the Night Garden
 	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
+	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
@@ -616,6 +618,11 @@ func _create_directors() -> void:
 	_night_dir.setup(self, _player, _companion, _scenery, _seat_dir)
 	_night_dir.interactables = _interactables
 	_garden_dir.on_press = _night_dir.press_garden   # an open garden flower presses into the Dream-book too
+	_shared_dream_dir = SharedDreamDirector.new()
+	add_child(_shared_dream_dir)
+	_shared_dream_dir.setup(self, _player, _companion, _presence_dir, _scenery, _world_art)
+	_shared_dream_dir.doze_source = func() -> Variant: return _secret_dir.doze()
+	_shared_dream_dir.interactables = _interactables
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -626,6 +633,18 @@ func _create_directors() -> void:
 	add_child(_tank_dir)
 	_tank_dir.setup(self, _companion, _player, _scenery)
 	_house_dir._tank_dir = _tank_dir   # (when the house is finished, the tank moves in)
+
+
+## Bushes and stumps kept out of a world's authored clearings (the spec's `understory_clear`: [[x, y, r]]; Dozewood's
+## Moon-Hollow), so a glade reads as a glade.
+func _clear_understory(spots: Array, clear: Array) -> Array:
+	if clear.is_empty():
+		return spots
+	return spots.filter(func(sp: Dictionary) -> bool:
+		for c in clear:
+			if c is Array and (c as Array).size() >= 3 and (sp["pos"] as Vector2).distance_to(Vector2(float(c[0]), float(c[1]))) < float(c[2]):
+				return false
+		return true)
 
 
 # ── Host seam: the small set of shared-world operations the mechanic directors call back into. Kept
@@ -1357,6 +1376,7 @@ func _process(delta: float) -> void:
 	_tea_dir.update(delta)       # DOZEWOOD
 	_garden_dir.update(delta)    # DOZEWOOD
 	_night_dir.update(delta)     # DOZEWOOD
+	_shared_dream_dir.update(delta)   # DOZEWOOD
 	_hotbar.suppressed = _encounter_dir.is_searching()
 	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
@@ -1889,6 +1909,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 	# DOZEWOOD: a tap on an open moon-flower, at deep night, presses it into the Dream-book.
 	if _night_dir.on_entry(entry):
 		return
+	# DOZEWOOD: a tap on the Moon-Hollow's lantern takes it (standing in the glade).
+	if _shared_dream_dir.on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2155,6 +2178,9 @@ func _try_interact() -> void:
 		return
 	# An open moon-flower at deep night (Dozewood): press it into the Dream-book.
 	if _night_dir.on_entry(entry):
+		return
+	# The Moon-Hollow's lantern (Dozewood's Shared Dreams): a gift for each who dreamed it, once a day.
+	if _shared_dream_dir.on_entry(entry):
 		return
 	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
 	if entry.has("dream_gift"):

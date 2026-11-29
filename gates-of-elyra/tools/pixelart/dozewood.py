@@ -922,6 +922,24 @@ def dream_book_atlas():
     return img
 
 
+MOONSTONE = ((0.40, 0.44, 0.58), (0.64, 0.68, 0.82), (0.86, 0.88, 0.96))
+
+
+def _p_moon_hollow(c):
+    """SHARED DREAMS (issue #188): the Moon-Hollow, a hidden glade in a corner of the wood. On an ordinary night it is
+    only a wide, shallow dip in the moss, a little darker than the moss round it, with seven small pale stones set in
+    its rim, half sunk. Flat on the ground (nothing solid). After a shared dream it lights up (MoonHollowView draws
+    the light over it)."""
+    cx, cy = c.w / 2, c.h / 2 + 1
+    c.ellipse(cx, cy, 26, 9.5, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx * 0.5, dy * 1.4, 10), solid=False))
+    c.ellipse(cx, cy + 0.5, 21, 7.0, lambda x, y, dx, dy: c.put(x, y, mix(MOSS_DEEP[1], MOSS_DEEP[0], 0.4 + 0.6 * max(0.0, dy / 7.0)), solid=False))
+    c.ellipse(cx + 1, cy + 1, 14, 4.2, lambda x, y, dx, dy: c.put(x, y, mix(MOSS_DEEP[1], (0.16, 0.22, 0.30), 0.5), solid=False))
+    for k in range(7):
+        a = k / 7 * math.tau + 0.45
+        sx, sy = cx + math.cos(a) * 23.0, cy + math.sin(a) * 8.2
+        c.ellipse(sx, sy, 1.8, 1.1, lambda x, y, dx, dy: c.put(x, y, lit(MOONSTONE, dx, dy, 2)))
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),
@@ -939,6 +957,7 @@ PROP_BUILDERS = {
     "dz_fire_pit": ((42, 18), _p_fire_pit),
     "dz_fire_log": ((46, 11), _p_fire_log),
     "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
+    "dz_moon_hollow": ((56, 22), _p_moon_hollow),
 }
 
 
@@ -980,7 +999,7 @@ def make_prop(name):
 # What a dozing companion dreams: one small round vignette per landmark, hazed and soft at the edge so it
 # reads as remembered rather than seen. Drawn from the landmark's own sprite on a patch of moss.
 DREAM_SIZE = 56
-DREAM_LANDMARKS = ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone"]
+DREAM_LANDMARKS = ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone", "moon_hollow"]
 
 
 def _sprite(name):
@@ -992,12 +1011,19 @@ def dream_picture(landmark):
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     px = img.load()
     cx = cy = (n - 1) / 2
-    # the dream's sky: lavender at the heart, deeper violet-blue at the rim
+    # the dream's sky: lavender at the heart, deeper violet-blue at the rim (the SHARED dream, the Moon-Hollow, is a
+    # night: a deep blue sky with a moon in it)
+    night = landmark == "moon_hollow"
     for y in range(n):
         for x in range(n):
             d = math.hypot(x - cx, y - cy) / (n / 2)
-            sky = mix((0.86, 0.82, 0.98), (0.50, 0.48, 0.80), min(1.0, d))
+            if night:
+                sky = mix((0.42, 0.46, 0.78), (0.18, 0.20, 0.46), min(1.0, d * 0.8 + y / n * 0.4))
+            else:
+                sky = mix((0.86, 0.82, 0.98), (0.50, 0.48, 0.80), min(1.0, d))
             px[x, y] = tuple(int(round(v * 255)) for v in sky) + (255,)
+    if night:
+        _moon_sky(px, n)
     # the ground: a soft moss hill across the lower third
     ground_y = int(n * 0.66)
     for y in range(ground_y - 3, n):
@@ -1011,7 +1037,9 @@ def dream_picture(landmark):
     def paste(sprite, x, y):
         img.alpha_composite(sprite, (int(x), int(y)))
 
-    if landmark == "three_stones":
+    if landmark == "moon_hollow":
+        _moon_glade(img, px, n, ground_y)
+    elif landmark == "three_stones":
         pond = Image.new("RGBA", (n, n), (0, 0, 0, 0))
         ppx = pond.load()
         pcx, pcy = n / 2, ground_y + 5
@@ -1047,6 +1075,74 @@ def dream_picture(landmark):
             r, g, b, _ = px[x, y]
             px[x, y] = (r, g, b, int(round(a * 255)))
     return img
+
+
+def _moon_sky(px, n):
+    """The shared dream's sky: a big pale moon up on the left with a soft halo, and a scatter of stars."""
+    mx, my, mr = n * 0.30, n * 0.27, 6.5
+    for y in range(n):
+        for x in range(n):
+            d = math.hypot(x - mx, y - my)
+            r, g, b, a = px[x, y]
+            if d <= mr:
+                shade = 0.08 * max(0.0, (x - mx + y - my) / mr)   # a little shadow on the lower right
+                col = mix((0.98, 0.97, 0.88), (0.80, 0.82, 0.92), shade + (0.12 if (x * 7 + y * 3) % 11 == 0 and d < mr - 2 else 0))
+                px[x, y] = tuple(int(round(v * 255)) for v in col) + (255,)
+            elif d <= mr * 2.6:
+                k = (1.0 - (d - mr) / (mr * 1.6)) * 0.35
+                px[x, y] = (int(r + (250 - r) * k), int(g + (246 - g) * k), int(b + (220 - b) * k), a)
+    rng = random.Random("moon-hollow-stars")
+    for _ in range(16):
+        x, y = rng.randrange(4, n - 4), rng.randrange(4, int(n * 0.58))
+        if math.hypot(x - mx, y - my) > mr * 2.4:
+            px[x, y] = (255, 250, 214, 255) if rng.random() < 0.5 else (214, 220, 255, 255)
+
+
+def _moon_glade(img, px, n, ground_y):
+    """The shared dream's place: the Moon-Hollow's dip in the moss, filled with moonlight, its seven stones glowing,
+    and two small companions curled up asleep in it, side by side."""
+    hollow = _sprite("dz_moon_hollow")
+    hx, hy = (n - hollow.width) // 2, ground_y + 1 - hollow.height // 2
+    img.alpha_composite(hollow, (hx, hy))
+    cx, cy = n / 2, hy + hollow.height / 2 + 1
+    # moonlight pooled in the dip
+    for y in range(n):
+        for x in range(n):
+            e = ((x - cx) / 21.0) ** 2 + ((y - cy) / 7.0) ** 2
+            if e <= 1.0:
+                r, g, b, a = px[x, y]
+                k = 0.55 * (1.0 - e)
+                px[x, y] = (int(r + (226 - r) * k), int(g + (234 - g) * k), int(b + (255 - b) * k), a)
+    # the stones, lit
+    for k in range(7):
+        ang = k / 7 * math.tau + 0.45
+        sx, sy = int(round(cx + math.cos(ang) * 23.0)), int(round(cy - 1 + math.sin(ang) * 8.2))
+        if 0 <= sx < n and 0 <= sy < n:
+            px[sx, sy] = (250, 252, 255, 255)
+    # two sleepers, curled: soft lilac and soft fawn, noses tucked in
+    for (ox, col) in ((-6, (0.80, 0.74, 0.94)), (6, (0.94, 0.82, 0.70))):
+        bx, by = cx + ox, cy - 1
+        for y in range(n):
+            for x in range(n):
+                e = ((x - bx) / 4.6) ** 2 + ((y - by) / 2.8) ** 2
+                if e <= 1.0:
+                    shade = 0.78 if (y - by) > 0.8 else (1.0 if (x - bx) < 0 else 0.9)
+                    px[x, y] = tuple(int(round(v * 255 * shade)) for v in col) + (255,)
+        # the head tucked at one end, an ear
+        hx2 = bx - 3.5 if ox < 0 else bx + 3.5
+        for y in range(n):
+            for x in range(n):
+                if ((x - hx2) / 2.2) ** 2 + ((y - (by - 1.2)) / 1.9) ** 2 <= 1.0:
+                    px[x, y] = tuple(int(round(v * 255 * 1.02 if v < 0.98 else 250)) for v in col) + (255,)
+        for dx_ in (-1, 0):
+            px[int(round(hx2 + dx_ * (1 if ox < 0 else -1))), int(round(by - 1.0))] = tuple(int(round(v * 150)) for v in col) + (255,)
+        ex = int(round(hx2 + (-1 if ox < 0 else 1)))
+        if 0 <= ex < n:
+            px[ex, int(round(by - 3.2))] = tuple(int(round(v * 200)) for v in col) + (255,)
+    # one small "z" over them
+    zx, zy = int(cx) - 1, int(cy) - 11
+    for x, y in [(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)]:
+        px[zx + x, zy + y] = (244, 246, 255, 255)
 
 
 # ------------------------------------------------------------------ preview
