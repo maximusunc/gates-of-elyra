@@ -157,8 +157,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > profile walk is a true stride, with the standing pose in each wardrobe sheet's 9th column
 > (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
 > upper body lowered, its own legs: a lap and knees from the front, the seat of the trousers from behind, thigh
-> out and shin down in profile; `sit_frame: 9`) and lying on your back with eyes shut (`lie_frame: 10`: across
-> the screen, head right and mirrored for left, in the first rows; upright for a lounger running up the screen in
+> out and shin down in profile; `sit_frame: 9`) and lying on your back, face up with eyes shut (`lie_frame: 10`: across
+> the screen, the head upright and the body turned flat beside it, head right and mirrored for left, in the first rows; upright for a lounger running up the screen in
 > the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 

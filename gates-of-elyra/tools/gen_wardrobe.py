@@ -305,13 +305,21 @@ def layer_frame(item, view, i):
     return cells, rim
 
 
+# Lying across the screen, the head stays UPRIGHT (the face looking up out of the screen, at the sky) and
+# only the body turns: the rows from the neck down are given a quarter turn so they stretch out to the
+# left of the head. Everything at or above CHIN_ROW is the head (hair, headband and glasses with it).
+CHIN_ROW = 12
+HEAD_SHIFT = (8, 8)      # where the upright head goes: to the right of the turned body, centred on it
+
+
 def lie_frame(item, view="down"):
-    """LYING (col LIE): lying on your back, eyes closed (a resting line instead of open eyes).
-    Rows down and side: the front standing frame turned a quarter turn clockwise, so the figure
-    lies across the screen with its head to the RIGHT (SpriteActor flips it for a head to the
-    left). A quarter turn moves pixels without resampling them, so the art and its outline stay
-    crisp. Row up: the same figure NOT turned, for lying along the screen with the head at the
-    top (a lounger running up the screen), which from above is the front pose, eyes shut."""
+    """LYING (col LIE): lying on your back, face up, eyes closed (a resting line instead of open eyes).
+    Rows down and side: across the screen, head to the RIGHT (SpriteActor flips it for a head to the
+    left). The body below the chin is the front standing frame given a quarter turn, so it lies flat
+    to the left; the head is NOT turned, so the face looks up out of the screen rather than lying on
+    its side. Moving pixels by quarter turns and shifts never resamples them, so the art stays crisp.
+    Row up: the whole figure upright, for lying along the screen with the head at the top (a lounger
+    running up the screen), which from above is the front pose, eyes shut."""
     cells, rim = layer_frame(item, "down", IDLE)
     if item == "body":
         cells = dict(cells)
@@ -323,11 +331,22 @@ def lie_frame(item, view="down"):
     if view == "up":
         return cells, rim
 
-    def turn(p):
+    def place(p):
         x, y = p
-        return (SIZE - 1 - y, x)
+        if y <= CHIN_ROW:                       # the head: shifted, upright
+            return (x + HEAD_SHIFT[0], y + HEAD_SHIFT[1])
+        return (SIZE - 1 - y, x)                # the body: a quarter turn clockwise, feet to the left
 
-    return {turn(p): ch for p, ch in cells.items()}, {turn(p) for p in rim}
+    out = {}
+    # the body first, then the head over it, so the head sits on top where they meet at the neck
+    for head in (False, True):
+        for p, ch in cells.items():
+            if (p[1] <= CHIN_ROW) == head:
+                q = place(p)
+                if 0 <= q[0] < SIZE and 0 <= q[1] < SIZE:
+                    out[q] = ch
+    lie_rim = {q for q in (place(p) for p in rim) if 0 <= q[0] < SIZE and 0 <= q[1] < SIZE}
+    return out, lie_rim
 
 
 def bake_sheet(item, ink=False):
