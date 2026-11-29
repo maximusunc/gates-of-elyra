@@ -155,7 +155,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest; the player's
 > profile walk is a true stride, with the standing pose in each wardrobe sheet's 9th column
-> (`idle_frame: 8`).
+> (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
+> upper body lowered, its own legs: a lap and knees from the front, the seat of the trousers from behind, thigh
+> out and shin down in profile; `sit_frame: 9`) and lying on your back, face up with eyes shut (`lie_frame: 10`: across
+> the screen, the side view turned a quarter turn so you lie in profile, face and toes to the sky, head left and mirrored for right, in the first rows; upright for a lounger running up the screen in
+> the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
+> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the
@@ -302,12 +307,145 @@ not a blocker** — pick it up if/when a shared world wants it.
 > "Third pass"): a fire ringed by three logs near where you arrive, a place to sit and be together, with nothing to do
 > or complete. It burns brighter the more people sit round it and slowly back down after they go (pure `FireCircle`,
 > from who is drawn seated, so nothing is sent), and the dreams of the sitters' companions drift up in its smoke, taking
-> turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool and both hammocks are
-> seats too. While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
+> turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool is a seat too, and
+> both hammocks lie you down, in the sling (its front edge is a sprite in the scenery, shown over whoever lies there:
+> the art block's `props.front`, `Scenery.add_prop_fronts`, `SeatDirector.bind_fronts`). While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
 > your avatar (`gesture` -> `gestured`, `Server.Gestures`, only the kinds the spec's `hangout.gestures` offers), and a
 > yawn near your companion is catching. Proximity chat is a separate, later effort. `HangoutDirector` + `FireView`,
 > `GestureBar`, `GestureFx`; spec `hangout`, `seats`, `fences`, `sit_lines`. Tests: `test_fire_circle`,
 > `smoke_hollow_fire`; look with `tests/shot_hollow_fire.gd`.
+>
+> **The chimes** (#185): six hanging tubes west of the fire. Tap one, examine it, or Use near them ("Ring") and it rings for
+> everyone in the world (`chime` -> `chimed`, `Server.Gestures`); the hum gesture plays a soft note too. Every note is Ab major
+> pentatonic, the key of Dozewood's music, so anything played together sounds right. These are the game's first world
+> sounds: short `.ogg`s rendered by `gates-of-elyra/tools/gen_chimes.py` (numpy, like the music), played positionally
+> (`ChimesView`, `AudioStreamPlayer2D`) and following the Sound slider (`Music.sound_offset_db`). Spec `hangout.chimes`,
+> `hangout.hum`.
+>
+> **The Nightly Dream** (#187): the hollow by the landing always dreams of the Crooked Arch (the secret's place); the other
+> three dream of the Pond of Three Stones, the Lantern Log, the Toadstool Ring and the Sleeping Boulder, one each, shifting by
+> one every UTC day (pure `DreamAlmanac`, with an Elixir twin `Server.DreamAlmanac` held to the same vectors). Walk with your
+> companion to one of those and a small dream-lantern waits beside it: examine it for 3 coins, once per landmark per UTC day
+> (channel `dream_gift`; the server checks it is one of today's dreams, that you're standing at it, and finds the day's
+> ledger row by a fixed correlation id, so no table). `DreamGate.set_dreams` (each spot its own landmark), `DozeDirector`;
+> spec `secret.reveal.daily`. The fire's smoke shows whichever dream it was.
+>
+> **Shared Dreams and the Moon-Hollow** (#188): while your companion sleeps in a hollow your identity says which (`rest`), so a
+> friend's screen lays their view of it down with z's. Two (or more) companions asleep in the SAME hollow for 2 s dream one dream:
+> one bigger, moonlit bubble between them showing the Moon-Hollow, on both screens (pure `SharedDream`; `SharedDreamDirector`,
+> `DozeDirector.set_shared`, `DreamBubble.set_shared`). The Moon-Hollow is a real glade in the north-east corner (`dz_moon_hollow`,
+> `MoonHollowView`); after a shared dream it lights up for you, and walking into it with your companion lays a moon-lantern: 5 coins
+> once a UTC day (`moon_gift`). The server notes the dream in both Dream-books ("Dreamed together with ...", `shared_dream`: only for
+> partners here whose identity says the same hollow) and gives the gift only after one this visit (`Server.MoonHollow`). The fire's
+> smoke shows it too. Spec `hangout.moon_hollow`, `understory_clear`. Tests: `test_shared_dream`, `smoke_shared_dream`.
+>
+> **Odd Nights** (#190): about one UTC day in six is odd, never announced (exactly one day in each block of six, and which kind,
+> from a hash of the block: pure `OddNights`, with an Elixir twin `Server.OddNights` held to the same vectors). On a
+> **Sleepwalker** night a vast, gentle, sleeping creature in a nightcap (`dz_sleepwalker.png`, 4 walking frames and a resting
+> one, `tools/pixelart/dozewood.py`) crosses the wood through the trees (y-sorted in Scenery, no collision) on a loop that is a
+> pure function of the shared clock (`SleepwalkerPath` over `Net.server_unix_ms`, ~18 min a round), resting 150 s at four
+> places in open moss; when it moves on, something lies where it rested (`dz_sleeper_gift`) until it leaves the next one:
+> examine it for 4 coins once a UTC day (`sleepwalker_gift`: the server checks a Sleepwalker night, a resting place, the ledger).
+> Your companion watches it and trots alongside now and then. On an **upside-down** night the lamps hang from the ground
+> (`WorldArt.set_upside_down`), a starry night sky lies in the ponds (`UpsideSky`) and every dream picture is drawn upside-down
+> (`DreamBubble.upside_down`, read by the bubbles and `FireView`). **The quiet thread:** noticing an odd night (the creature
+> near you, or standing under an upside-down lamp) sends `odd_night_seen`; the server writes an `odd:<day>` page and the
+> Dream-book shows that many of twelve lines (`Server.OddNights.thread/0`, `dream_book.lines`) about whose dream the wood is.
+> **A dream that stays:** when a shared dream ends (`dream_ended`, honoured once after a noted `shared_dream`), a whale of paper
+> lanterns swims across the sky over the wood for everyone for 10 minutes (`Server.DreamStays`, ETS; `dream_stays` broadcast and
+> pushed on join; `LanternWhaleView` flies `OddNights.whale_at`). `OddNightDirector` (`mechanics/`), spec `hangout.odd_nights`.
+> Override: `ODD_NIGHT=sleepwalker|upside_down` on the server, `-- --odd-night=<kind>` on the client. Tests: `test_odd_nights`,
+> `smoke_odd_nights`, `server/test/odd_nights_test.exs`, `dream_stays_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> sleepwalker sleepwalker_rest upside_down whale dream_book_thread`.
+>
+> **The Lamp Round** (#183): the wood's 51 hanging lamps rest dim (a faint glow). A touch lights one (tap or examine it,
+> or Use beside it: "Light"; nothing needed in hand), and it stays warm **for everyone in the world** for 10 minutes (a
+> bigger amber pool that flickers, the paper glowing from inside), then eases back; touching a warm one tops it up. The
+> server decides (`light_lamp` -> `lamp_lit` to everyone, `lamps` on join; `Server.Lamps`, ETS like felled trees, checks
+> it's a lamp and you're beside it; `LAMP_WARM_SECONDS`). Out walking, your companion now and then notices a dim one and
+> goes to look. Pure `LampRound` (`scripts/world`, tested) under `LampDirector` (`mechanics/`); the light is WorldArt's
+> (`set_prop_warm`, the art block's `prop_lights` `warm`). Spec `hangout.lamps`. Tests: `test_lamp_round`, `smoke_lamps`.
+>
+> **Drowse-tea** (#182): herbs grow wild in the wood (drowsy blossoms, moss-mint, lilac sleepbuds: 29 `pickups`, picked up
+> like the Riverbank's stones and back for everyone 3 minutes later), and a kettle hangs over the Hollow Fire (`FireView`).
+> By it, or sat on a log round the fire, with two herbs Use says "Brew" (or tap / examine the kettle): the server makes a
+> **cup of drowse-tea**, a real item (id 248, `"drink"`; herbs 245-247 sell to the fishmonger for a coin), onto your hotbar
+> (`brew_tea`, one ledgered transaction; `Server.Tea`). With the cup selected and you **sitting anywhere** (Lingerlong's
+> benches too), Use says "Sip": the server takes it (`sip_tea`, the sink) and tells everyone (`sipped`); steam rises from a
+> little cup in your hands and your companion gets a saucer. For 5 minutes after, your companion drifts off at a nap spot in
+> half the time (`DreamGate.set_fill_scale`, `TeaAlmanac.drowse_scale` over `Net.tea_until_ms`). The day's flavour (a name
+> and colour, one of seven) is a pure function of the UTC date (`TeaAlmanac`). A player's card offers **Pour them a cup**
+> (`give_tea`: someone here, near you, not blocked; ledgered both ways, `tea_poured` tells them). `TeaDirector`
+> (`mechanics/`), words and numbers in `data/tea.json` and spec `hangout.tea`. Tests: `test_tea_almanac`, `test_dream_gate`,
+> `smoke_tea`, `server/test/tea_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> tea kettle herbs`.
+>
+> **The Night Garden** (#184): a small shared bed just east of the fire (nine spots in a moss border, the prop
+> `dz_garden_bed`). By an empty spot with two herbs, Use says "Plant" (or tap / examine the spot): the server takes the herbs
+> (the seed, a ledgered sink) and records the planting (`plant_seed` -> `garden`, `Server.GardenBed`, persisted in the
+> `garden_plantings` table so it survives a restart). A sprout shows at once for everyone; it grows (leafy, a bud) and
+> **opens after an hour** into one of five night-flowers (moonbell, lilac starcup, lampflower, hushrose, sleepwort; the
+> server's pick), stays open 20 hours, wilts for one, and the spot is free. One seed each a UTC day. Each planting has a little
+> mossy tag with the planter's generated name, read by examining it. The stage is a pure function of when it was planted and
+> the server's clock (`NightGarden`, `Server.Garden`, the same fractions), so nothing is sent as it grows. An open flower
+> presses into your Dream-book (below) through `GardenDirector.on_press`. Your companion
+> sniffs a flower that opened lately, now and then. `GardenDirector` (`mechanics/`), `GardenView` (one `Sprite2D` per spot
+> from the `dz_garden.png` atlas, touched only when a stage changes); spec `hangout.garden`; `GARDEN_GROW_SECONDS` etc. at
+> boot. Tests: `test_night_garden`, `smoke_garden`, `server/test/garden_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> garden garden_open garden_empty`.
+>
+> **Your Nook** (#186): fourteen small mossy hollows round the edge of the wood (the prop `dz_nook`, placed after
+> everything else, clear of the landmarks, the Moon-Hollow and the Sleepwalker's route), each with a crook whose hook hangs
+> empty while it's free. Standing in one, Use says "Make it yours" (or examine it): the server gives it to you, one each per
+> world; claiming another asks first, then lets the old one go (`nook_claim` -> `nooks`, `Server.NookWood`). Your tag hangs
+> on the crook. **It's held lightly** (owner's decision, 2026-11-29: a shared space): yours while you're in Dozewood, plus 3
+> minutes after you leave by any route (NookWood watches each world channel's process; a rejoin within the grace cancels it;
+> with two sessions open, only the last leaving starts it; `NOOK_GRACE_SECONDS`), then freed for everyone (`freed`). Or
+> **Let it go** yourself from the sheet (`nook_release`; examining your nook from afar opens the sheet with just that). How
+> you last arranged one is remembered (the `nooks` table is one row per world and player: the nook held now, or nil, and the
+> arrangement), so any nook you make yours again is laid out the same; after a restart every stored claim gets a fresh grace. In your own, Use says "Arrange" (or examine it): `NookPanel`, five fixed slots
+> of authored choices, **all free** (a cushion, a paper lamp or a lantern in a jar, a hammock or a log bench, a shelf
+> showing your favourite keepsake or newest find, a pot of moss, sleepbuds or a fern; `nook_arrange`, checked against the
+> spec on both sides). Not UGC: no free placement. Everyone sees every claimed nook furnished; examining one reads "<Name>'s
+> nook" and its shelf. Its hammock, bench and cushion are real seats for anyone (`SeatLogic.add` / `set_enabled`: seats
+> added at runtime, switched on as furnished). Your companion is pleased when you walk into your own. Pure `NookRules`
+> and `Server.Nooks` (rules), `NookDirector` (`mechanics/`), `NookView` (pieces of `dz_nook.png` in the Scenery, rebuilt
+> only when a claim changes); spec `hangout.nooks`. Tests: `test_nook_rules`, `smoke_nooks`, `server/test/nooks_test.exs`;
+> look with `tests/shot_hollow_fire.gd -- <dir> nook_bare nook nook_bench nook_sheet nook_far`.
+>
+> **Nook activities** (2026-11-29, the owner's "reading, knitting, whittling, and watching the night"): sat on one of your OWN
+> nook's seats, Use says **Settle in** and a sheet (`NookActivityPanel`) lists what this seat allows (the spec's
+> `hangout.nooks.activities`). **Read:** a little shelf of six storybooks about the wood's things (`data/nook_books.json`,
+> pure `NookBooks`, small drawn covers `NookBookCover`), read in `NookReadingPanel` (right half of the screen, so you stay in
+> view); your place in each is kept on the device (`user://settings.json`, `nook_bookmarks`). A small open book is in your
+> hands (`NookActivityFx`). **Knit:** a scarf, beanie, mittens or a little throw in one of five yarns (the wardrobe's dye
+> names); 3 minutes of sitting, counted by the SERVER (`nook_work` start/stop/finish, pure `Server.NookActivities`, kept per
+> piece in `Server.NookWood` and the `nooks` row's `wip`), needles clicking and the piece growing in your lap; Use says "Stop"
+> and it keeps. **Whittle:** the same with a knife: your companion's animal as it is right now, an owl, a toadstool or the
+> Sleepwalker, shavings curling into your lap. **Watch the night** (the hammock too): your view alone slowly lifts and widens to
+> the treetops (pure `NookWatch`, `CameraRig.hold_view`) and the dusk deepens a little (`DeepNightDirector.set_sky_floor`),
+> with a word on an odd night; Stop or the stick brings it home. What you make is kept with your nook (`made`), and the
+> arrange sheet's **On show** sets up to three out on little stones along its front for everyone (`nook_show`, the claim's
+> `show`, `dz_nook_made.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
+> failure; your companion curls up against your side. Friends see it: your identity's `activity` ("read:<book>",
+> "knit:scarf:moss", "watch"; pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).
+> `NookActivityDirector` (`mechanics/`). Tests: `test_nook_activities`, `smoke_nook_activities`,
+> `server/test/nook_activities_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> nook_settle nook_shelf nook_read nook_reading
+> nook_knit_sheet nook_knitting nook_show_sheet nook_on_show nook_whittle_sheet nook_whittling nook_watch`.
+>
+> **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
+> your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over
+> the day cycle), every lamp glows at least half lit, three times the motes, and the **moon-flowers** open. Get up and the night
+> holds 90 s (time to walk to one), then eases back to dusk over 20 s. Twelve kinds, each at its own spot round the wood (placed
+> after everything else), four open on any UTC day (pure `MoonAlmanac`, with an Elixir twin in `Server.MoonFlowers` held to the
+> same vectors: three-day cycles, each a fresh shuffle, so every kind opens once a cycle). Examine an open one, standing by it, and
+> it's **pressed** into your **Dream-book** (`press_flower` -> `flower_pressed` / `flower_refused`; the server checks today's four
+> and your position, then `Server.DreamBook` writes a row in the `dream_book_pages` table); an open Night Garden flower presses
+> too. The Dream-book is the journal's second tab (`DreamBookPage`, `data/dream_book.json`, its own `assets/sprites/dream_book.png`
+> so it ships in the base, not Dozewood's pack): the twelve as a grid, unpressed ones a faint outline and "?", the garden's own
+> row, a quiet line at twelve, and Odd Nights' quiet thread (`dream_book.lines`). Pure `DeepNight` (timing) over
+> `DeepNightDirector` (`mechanics/`) and `MoonFlowerView`; spec `hangout.deep_night` and `hangout.moon_flowers`. Tests:
+> `test_moon_almanac`, `smoke_deep_night`, `server/test/moon_flowers_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> deep_night moon_flower dream_book`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two
@@ -558,8 +696,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   arcs in, the jets swell for everyone near, and the fountain keeps a count for good (`Server.Wishes`, a
 >   `world_counters` table written in batches; channel `wish` -> `wish_ok` / `wished`; `WishDirector`, `CoinArc`).
 >   **Sitting:** the spec's `seats`; Use near one says "Sit". Being seated is a pure function of standing still on a
->   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the pose is the
->   standing frame lowered with the legs left out, in `SpriteActor`). Your companion rests beside you.
+>   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the wardrobe's
+>   sitting pose, raised onto a bench's cushion when you face the camera; loungers lie you down, head at the top).
+>   Your companion rests beside you.
 > - **Built for a crowd:** see `docs/scaling-design.md` (SC-2 and SC-4). The spec's `crowd` block (`cell`, `full`,
 >   `lite`) turns on interest cells for this world and sets the drawing budget.
 > - Layout, lore and the secret: `tools/gen_lingerlong_world.py`. Tests: `smoke_lingerlong`, `smoke_lingerlong_secret`,

@@ -22,7 +22,15 @@ extends RefCounted
 ##   ASLEEP  drowse full ("asleep"). After `dream_delay` more seconds the dream begins ("dream") and the
 ##           place it dreams of is remembered for the visit (`dreamt`). It wakes ("wake") if you walk
 ##           more than `wake_distance` away, or poke it (`poked`: the director passes a call).
-##   Then, awake, if you and it stand at the dreamed landmark together ("arrive", once), the secret is there.
+##   Then, awake, if you and it stand at the dreamed landmark together ("arrive", once per dream), the place
+##   gives up what it holds (the secret, or a nightly gift: the director decides).
+##
+## Each nap spot may dream of its OWN landmark (`set_dreams`: the Nightly Dream, DreamAlmanac, changes them day
+## by day); the dream is of the landmark of the spot it fell asleep in (`dream_spot`). With no per-spot list,
+## every spot dreams of the one landmark it was made with.
+##
+## DROWSE-TEA (issue #182): `set_fill_scale` multiplies how long it takes to drift off (a sip makes it 0.5 for a
+## while, TeaAlmanac.drowse_scale). Only the fill: draining, settling and waking are as ever.
 ##
 ## Waking leaves a short `wake_cooldown` before it can drift off again, so a call or a step away never
 ## flickers it straight back to sleep. A call while drowsy ("note_call") just lets the drowse go.
@@ -66,8 +74,12 @@ var arrived := false
 ## Why it isn't dozing, when it isn't: "" (it is, or no spot is near), "spot", "pet", "still", "calm".
 var blocker := ""
 
+## The nap spot it fell asleep in last (whose landmark it dreams of), or -1.
+var dream_spot := -1
+
 var _spots: Array = []         # Array[Vector2]
 var _landmark := Vector2.ZERO
+var _spot_landmarks: Array = []   # Array[Vector2], one per spot (set_dreams), or empty: every spot dreams _landmark
 var _cfg: Dictionary = {}
 var _pet_age := INF            # seconds since a welcomed pet
 var _asleep_for := 0.0
@@ -78,6 +90,7 @@ var _still_for := 0.0
 var _yawn_cd := 0.0
 var _yawned := false           # this drowse already yawned
 var _dreaming := false
+var _fill_scale := 1.0         # DROWSE-TEA: a multiplier on fill_seconds (1 = as ever)
 
 
 ## spots: the nap spots (Vector2s, or [x, y] pairs). landmark: the place it dreams of. cfg: the secret's
@@ -101,8 +114,20 @@ func is_dreaming() -> bool:
 	return _dreaming
 
 
-## The landmark it dreams of.
+## What each nap spot dreams of (Vector2s or [x, y] pairs, one per spot, in the spots' order). A list of the
+## wrong length is ignored (every spot dreams the one landmark).
+func set_dreams(landmarks: Array) -> void:
+	_spot_landmarks = []
+	if landmarks.size() != _spots.size():
+		return
+	for p in landmarks:
+		_spot_landmarks.append(p if p is Vector2 else Vector2(float(p[0]), float(p[1])))
+
+
+## The landmark it dreams of: the one of the spot it fell asleep in.
 func landmark() -> Vector2:
+	if dream_spot >= 0 and dream_spot < _spot_landmarks.size():
+		return _spot_landmarks[dream_spot]
 	return _landmark
 
 
@@ -133,9 +158,18 @@ func note_call() -> void:
 		_yawned = false
 
 
-## Seconds it takes a companion of this bond to drift off (useful for hints and tests).
+## DROWSE-TEA: how much longer (or, under 1, shorter) it takes to drift off. Clamped to [0.1, 4]; 1 is as ever.
+func set_fill_scale(scale: float) -> void:
+	_fill_scale = clampf(scale, 0.1, 4.0)
+
+
+func fill_scale() -> float:
+	return _fill_scale
+
+
+## Seconds it takes a companion of this bond to drift off (useful for hints and tests), after any tea.
 func fill_seconds(bond: float) -> float:
-	return lerpf(float(_cfg["fill_seconds_fresh"]), float(_cfg["fill_seconds_bonded"]), clampf(bond, 0.0, 1.0))
+	return lerpf(float(_cfg["fill_seconds_fresh"]), float(_cfg["fill_seconds_bonded"]), clampf(bond, 0.0, 1.0)) * _fill_scale
 
 
 ## Whether the safety conditions hold right now. Sets `blocker` to the first thing missing (or "").
@@ -194,12 +228,14 @@ func update(delta: float, companion_pos: Vector2, player_pos: Vector2, mood: Vec
 			if drowse >= 1.0:
 				phase = Phase.ASLEEP
 				_asleep_for = 0.0
+				dream_spot = spot_at(companion_pos)
 				events.append("asleep")
 		Phase.ASLEEP:
 			_asleep_for += delta
 			if not _dreaming and _asleep_for >= float(_cfg["dream_delay"]):
 				_dreaming = true
 				dreamt = true
+				arrived = false   # a new dream: a new place to walk to
 				events.append("dream")
 			if poked or companion_pos.distance_to(player_pos) > float(_cfg["wake_distance"]):
 				_wake()
@@ -207,8 +243,8 @@ func update(delta: float, companion_pos: Vector2, player_pos: Vector2, mood: Vec
 
 	# Together at the dreamed place: the secret is there.
 	if dreamt and not arrived and phase != Phase.ASLEEP \
-			and player_pos.distance_to(_landmark) <= float(_cfg["arrive_radius"]) \
-			and companion_pos.distance_to(_landmark) <= float(_cfg["companion_radius"]):
+			and player_pos.distance_to(landmark()) <= float(_cfg["arrive_radius"]) \
+			and companion_pos.distance_to(landmark()) <= float(_cfg["companion_radius"]):
 		arrived = true
 		events.append("arrive")
 

@@ -38,8 +38,41 @@ house =
   ]
   |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
+lamps =
+  [warm_ms: seconds.("LAMP_WARM_SECONDS")]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+garden =
+  [
+    grow_ms: seconds.("GARDEN_GROW_SECONDS"),
+    open_ms: seconds.("GARDEN_OPEN_SECONDS"),
+    wilt_ms: seconds.("GARDEN_WILT_SECONDS")
+  ]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+# DOZEWOOD's Nooks: NOOK_GRACE_SECONDS, how long a nook stays its owner's after they leave the world.
+nooks =
+  [grace_ms: seconds.("NOOK_GRACE_SECONDS")]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+dream_stays =
+  [stay_ms: seconds.("DREAM_STAYS_SECONDS")]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+# DOZEWOOD's Odd Nights, for looking at one: ODD_NIGHT=sleepwalker (or upside_down) makes every day that kind.
+odd_night =
+  case System.get_env("ODD_NIGHT") do
+    k when k in ["sleepwalker", "upside_down"] -> [force: k]
+    _ -> []
+  end
+
 if config_env() != :test do
+  if dream_stays != [], do: config(:server, Server.DreamStays, dream_stays)
+  if odd_night != [], do: config(:server, Server.OddNights, odd_night)
   if harvest != [], do: config(:server, Server.Harvest, harvest)
+  if lamps != [], do: config(:server, Server.Lamps, lamps)
+  if garden != [], do: config(:server, Server.Garden, garden)
+  if nooks != [], do: config(:server, Server.Nooks, nooks)
   if house != [], do: config(:server, Server.House, house)
 end
 

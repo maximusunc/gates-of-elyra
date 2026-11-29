@@ -66,6 +66,12 @@ func _process(_delta: float) -> bool:
 			Input.action_release("ui_down")
 		260:
 			_stood_checks()
+			_world._seat_dir.sit_on(_index("hammock_1"))
+		264:
+			_hammock_checks(true)
+			_world._player.stand_up()
+		268:
+			_hammock_checks(false)
 			return _finish()
 	return false
 
@@ -91,6 +97,34 @@ func _layout_checks() -> void:
 	_check(hammocks == 2 and caps >= 10, "the hammocks (%d) and toadstools (%d) are seats too" % [hammocks, caps])
 	_check(is_equal_approx(hd.fire().warmth, FireCircle.DEFAULTS["embers"]), "with nobody round it, it is banked embers")
 	_check(not _world._gesture_bar.is_shown(), "standing, no gestures")
+	# the chimes by the fire
+	var cv: ChimesView = hd.chimes_view()
+	_check(cv != null and cv.get_parent() == _world._scenery and cv.count == 6, "six chimes hang beside the fire")
+	var tubes: Array = _world._interactables.filter(func(e: Dictionary) -> bool: return e.has("chime"))
+	_check(tubes.size() == 6, "each one can be tapped or examined")
+	_world._player.position = cv.position + Vector2(0, 12)
+	_check(String(hd.place_action().get("verb", "")) == "Ring", "standing by them, Use says Ring")
+	hd._since_chime = INF
+	_check(hd.on_entry(tubes[2]) and cv.swinging(), "a tap on a tube rings it")
+	cv._swing[4] = 0.0
+	_world.get_node("/root/Net").emit_signal("chimed", "someone-else", 4)
+	_check(float(cv._swing[4]) > 0.0, "a friend's chime rings here too")
+	_world._player.position = Vector2(250, 900)
+
+
+## A hammock's front edge (Scenery.add_prop_fronts): one per hammock, shown only while someone lies in it.
+func _hammock_checks(lying: bool) -> void:
+	var fronts: Dictionary = _world._seat_dir._fronts
+	_check(fronts.size() == 2, "both hammocks have a front edge (%d)" % fronts.size())
+	var mine: CanvasItem = fronts.get(_index("hammock_1"))
+	var other: CanvasItem = fronts.get(_index("hammock_2"))
+	if lying:
+		_check(_world._player.is_sitting() and mine != null and mine.visible and mine.get_parent() == _world._scenery,
+			"lying in a hammock, its sling's front edge is drawn over you")
+		_check(mine.position.y > _world._player.position.y, "and sorts just in front of you")
+		_check(other != null and not other.visible, "the empty one shows just its own prop")
+	else:
+		_check(mine != null and not mine.visible, "up again, the hammock is just its prop")
 
 
 func _sit_down() -> void:
@@ -118,7 +152,10 @@ func _friend_arrives() -> void:
 	net.emit_signal("state_received", "friend", { "p": at, "pf": Vector2.UP, "c": at + Vector2(16, 6), "cl": Vector2.UP })
 	net.emit_signal("identity_received", "friend", { "name": "Mossy Wren", "dream": "three_stones" })
 	# our companion dreams (Dozewood's nap; forced here, the nap itself is smoke_dozewood's)
-	_world._secret_dir._doze.gate().dreamt = true
+	var doze = _world._secret_dir._doze
+	doze.gate().dreamt = true
+	doze.gate().dream_spot = 0    # the landing's hollow: the arch, every day
+	doze._begin_dream()
 
 
 func _fire_checks() -> void:
@@ -150,6 +187,10 @@ func _gesture_checks() -> void:
 	_check(_fx_count(p, "wave") == 1, "a wave shows over you")
 	hd.gesture("hum")
 	_check(_fx_count(p, "hum") == 0, "not two gestures at once")
+	hd._since_gesture = INF
+	hd.gesture("hum")
+	_check(p.get_node_or_null("Hum") is AudioStreamPlayer2D, "a hum is heard: a soft note at you")
+	_check(String(hd.place_action().get("verb", "")) == "", "sitting, Use doesn't ring the chimes")
 	hd._since_gesture = INF
 	hd.gesture("dance")
 	_check(_fx_count(p, "dance") == 0, "a gesture the world doesn't offer does nothing")

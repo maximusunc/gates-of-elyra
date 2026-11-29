@@ -4,6 +4,9 @@ extends CozySheet
 ## and the line from the moment you found it, the world it came from (with a way to go back: an
 ## invitation, never a gate), when, and the friends who were with you. Opened from the gear menu (your
 ## own), or by examining the book on its stand in a home (that home's owner's).
+##
+## Its second page is the DREAM-BOOK (Dozewood, issue #189): the flowers pressed at deep night and in the Night
+## Garden (DreamBookPage), sent with the journal. Two tabs at the top choose the page.
 
 ## The player chose to travel to a world from an entry.
 signal travel_requested(world_id: String, world_name: String)
@@ -12,12 +15,23 @@ signal travel_requested(world_id: String, world_name: String)
 var owner_id := ""
 var _list: VBoxContainer
 var _title: Label
+var _tabs: HBoxContainer
+## Which page shows: "finds" or "book".
+var page := "finds"
+var _entries: Array = []
+var _book: Dictionary = {}
+var _loaded := false
 
 
 func _build() -> void:
 	width = 360.0
 	eyebrow("Journal")
 	_title = heading("…")
+	_tabs = HBoxContainer.new()
+	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tabs.add_theme_constant_override("separation", 6)
+	body.add_child(_tabs)
+	_build_tabs()
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, minf(300.0, get_viewport_rect().size.y - 150.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -30,19 +44,67 @@ func _build() -> void:
 	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(done)
 	note("Opening the book…", _list)
+	Net.dream_book_received.connect(_on_dream_book)
 	Net.journal_received.connect(_on_journal)
 	Net.request_journal(owner_id)
+
+
+## Show page `p` ("finds" or "book").
+func show_page(p: String) -> void:
+	page = "book" if p == "book" else "finds"
+	_build_tabs()
+	if _loaded:
+		_render()
+
+
+func _build_tabs() -> void:
+	for c in _tabs.get_children():
+		c.queue_free()
+	_tabs.add_child(_tab("Finds", "finds"))
+	_tabs.add_child(_tab(String(DreamBookPage.data().get("words", {}).get("title", "Dream-book")), "book"))
+
+
+func _tab(text: String, key: String) -> Button:
+	var b := CozySheet.pill(text, show_page.bind(key), false, 9)
+	b.name = "Tab_" + key
+	if page == key:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiStyle.TAB_ON_BG
+		sb.set_corner_radius_all(999)
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 5
+		sb.content_margin_bottom = 5
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, sb)
+		UiStyle.set_button_text_color(b, UiStyle.TAB_ON_TEXT)
+	return b
+
+
+func _on_dream_book(owner: String, book: Dictionary) -> void:
+	if owner_id != "" and owner != owner_id:
+		return
+	_book = book
 
 
 func _on_journal(owner: String, owner_name: String, entries: Array) -> void:
 	if owner_id != "" and owner != owner_id:
 		return
 	_title.text = "Your journal" if owner == Net.local_id() else "%s's journal" % owner_name
+	_entries = entries
+	_loaded = true
+	_render()
+
+
+func _render() -> void:
 	for c in _list.get_children():
 		c.queue_free()
-	if entries.is_empty():
+	if page == "book":
+		_list.add_child(DreamBookPage.build(_book))
+		return
+	if _entries.is_empty():
 		note("Nothing written yet. Every world hides something; when you find it, it's written here.", _list)
-	for e in entries:
+	for e in _entries:
 		_list.add_child(_entry(e))
 
 

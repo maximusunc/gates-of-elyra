@@ -548,9 +548,21 @@ func _on_glyph_found() -> void:
 		_reveal(String((_secret["reveal"] as Dictionary).get("reveal_line", "")))
 
 
+## A Nightly Dream's gift lantern was examined (world_controller): the DozeDirector asks the server for it.
+func examine_dream_gift(entry: Dictionary) -> void:
+	if is_instance_valid(_doze):
+		_doze.examine_gift(entry)
+
+
 ## What your companion dreamed this visit (Dozewood's nap: the landmark's key), or "" (no dream, or no such world).
 func dreamed_landmark() -> String:
 	return _doze.dreamed_landmark() if is_instance_valid(_doze) else ""
+
+
+## Dozewood's nap (the DozeDirector), or null in any other world: Shared Dreams read where it sleeps and show the
+## shared dream in its bubble.
+func doze() -> DozeDirector:
+	return _doze if is_instance_valid(_doze) else null
 
 
 func _start_doze(secret: Dictionary) -> void:
@@ -558,6 +570,7 @@ func _start_doze(secret: Dictionary) -> void:
 	_doze.name = "DozeDirector"
 	add_child(_doze)
 	_doze.setup(_host, _companion, _world_art, _player)
+	_doze.interactables = _interactables
 	_doze.configure(secret)
 	_doze.place_found.connect(_on_place_found)
 

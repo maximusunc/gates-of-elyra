@@ -284,6 +284,48 @@ func add_understory(spots: Array, style: ArtStyle) -> void:
 		add_child(spr)
 
 
+## A prop's FRONT LIP (the hammock's sling edge): a small sprite of the prop's own nearest pixels, stood in the
+## depth-sorted layer just in front of the prop's seat so whoever lies there is drawn IN it (props themselves are
+## drawn flat under everyone by WorldArt). The art direction's `props.front` maps a prop type to how far below the
+## prop's point the lip sorts (its seat's anchor plus a pixel); the art is `<prefix><type>_front.png`, the same size
+## and placement as the prop's base, so on an empty prop it lands exactly on the prop's own pixels. Static: no
+## per-frame work. Each starts HIDDEN: shown only while someone lies there (SeatDirector.bind_fronts), because
+## the game's filtering blends a sprite's edge pixels, so the same edge drawn twice reads a shade darker.
+## Returns { prop id: the sprite }.
+func add_prop_fronts(props: Array, style: ArtStyle) -> Dictionary:
+	var out := {}
+	var cfg := style.entity("props")
+	var fronts: Dictionary = cfg.get("front", {})
+	if fronts.is_empty():
+		return out
+	var prefix := String(cfg.get("prefix", "res://assets/sprites/prop_"))
+	var texs := {}
+	for it in props:
+		var ty := String(it.get("type", ""))
+		if not fronts.has(ty) or not it.has("position"):
+			continue
+		if not texs.has(ty):
+			var path := prefix + ty + "_front.png"
+			texs[ty] = ResourceLoader.load(path) if ResourceLoader.exists(path) else null
+		var tex: Texture2D = texs[ty]
+		if tex == null:
+			continue
+		var sort := float(fronts[ty])
+		var spr := Sprite2D.new()
+		spr.texture = tex   # (filtered like WorldArt, which draws the prop itself, so the two match pixel for pixel)
+		spr.centered = false
+		var sz := tex.get_size()
+		# WorldArt._blit_prop_sprite puts the base's top-left at p + (-w/2, 8 - h): the same pixels, sorted at p.y + sort
+		spr.offset = Vector2(-sz.x * 0.5, 8.0 - sz.y - sort)
+		spr.position = WorldData.to_vec2(it["position"]) + Vector2(0, sort)
+		spr.set_meta("understory", true)   # a small static thing (the perspective view culls it like a bush)
+		spr.name = "Front_" + String(it.get("id", ty))
+		spr.visible = false
+		add_child(spr)
+		out[String(it.get("id", ty))] = spr
+	return out
+
+
 ## A stable pseudo-random wind phase derived from a world position, so each tree keeps
 ## the same sway offset every frame and across runs (mirrors WorldArt._phase_for).
 func _phase_for(p: Vector2) -> float:

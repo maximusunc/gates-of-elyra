@@ -5,7 +5,30 @@ extends SceneTree
 ##     --script res://tests/shot_hollow_fire.gd -- <out_dir> [stage ...]
 ## Stages: "fire" (you and three friends round the fire, burning high, a dream rising in the smoke, a friend
 ## waving, the gesture row showing), "embers" (nobody there: banked embers), "hammock" and "toadstool" (sitting on
-## the wood's other seats).
+## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
+## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim), "tea" (drowse-tea: you and a
+## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
+## the kettle, Use offering Brew), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
+## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
+## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted),
+## "deep_night" (lying in a hammock at deep night), "moon_flower" (up again in the held night, standing by an open
+## moon-flower), "dream_book" (the journal's Dream-book page, a few flowers pressed), "shared_dream" (your companion and a
+## friend's asleep in the landing's hollow, dreaming the Moon-Hollow together), "moon_hollow" (the glade lit after a
+## shared dream, you and your companion in it, the moon-lantern waiting), "moon_hollow_dark" (the glade on an ordinary
+## night), "dream_book_together" (the Dream-book page with a shared dream and the glade in it), "sleepwalker" (Odd Nights:
+## the Sleepwalker crossing the trees by the landing, you and your companion watching), "sleepwalker_rest" (it resting, its
+## gift from the last resting place shown too), "upside_down" (an upside-down night by the ponds: lamps hanging from the
+## ground, the sky in the water, your companion's dream upside-down), "whale" (the lantern-whale over the wood),
+## "dream_book_thread" (the Dream-book page with the quiet thread's lines), "nook_bare" (a free nook by the landing, its
+## hook empty), "nook" (your own nook furnished: a hammock with a friend lying in it, a jar lantern, a shelf with a find,
+## a fern, a lilac cushion), "nook_bench" (a friend's nook with a log bench, you sitting on it), "nook_sheet" (the arrange
+## sheet open in your own nook), "nook_far" (the sheet from across the glade: only "Let it go"), "nook_settle" (sitting on
+## your own nook's cushion, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a book open in
+## the reading panel), "nook_reading" (you reading on your cushion and a friend reading on your bench, no panel),
+## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting, a friend knitting on your bench),
+## "nook_show_sheet" (the arrange sheet with things you've made to put on show), "nook_on_show" (three things on show),
+## "nook_whittle_sheet" (the whittling sheet), "nook_whittling" (you whittling on your bench), "nook_watch" (lying in
+## your nook's hammock watching the night: the view lifted and widened, the dusk deeper).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -70,8 +93,53 @@ func _process(_delta: float) -> bool:
 		if t == 145:
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
+			if hd.chimes_view() != null:
+				hd.chimes_view().ring(1)
+				hd.chimes_view().ring(3)
 	if stage == "embers":
 		hd.fire()._cfg["fall_seconds"] = 0.3
+	if stage == "tea" and t == 128:
+		var net := root.get_node("/root/Net")
+		net._my_id = "me"
+		_world._tea_dir._sip_wait = 0.0
+		net._dispatch("tea_sipped", { "left": 0 })
+		net._dispatch("sipped", { "by": "peer-%d" % _peers })
+		hd.fire_view().brew()
+	if stage == "kettle" and t == 120:
+		root.get_node("/root/Net")._dispatch("tea_brewed", { "cups": 1 })
+	if stage == "shared_dream" and t > 2:
+		# keep both companions asleep in the landing's hollow (the nap's gate would otherwise wait for a pet)
+		var g: DreamGate = _world._secret_dir.doze().gate()
+		g.phase = DreamGate.Phase.ASLEEP
+		g.drowse = 1.0
+		g.dream_spot = 0
+	if stage == "upside_down" and t > 2:
+		_world._companion.position = Vector2(206, 400)
+	if (stage == "dream_book_together" or stage == "dream_book_thread") and t == 150:
+		for sc in _world.find_children("*", "ScrollContainer", true, false):
+			(sc as ScrollContainer).scroll_vertical = 100000
+	if stage == "nook_read" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.open_book("lamp_round")
+	if stage == "nook_watch" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.start("watch")
+	if stage == "nook_watch" and t > 40 and t < 150:
+		_world._nook_act_dir.update(0.1)
+	if stage == "nook_whittling" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
+		_world._nook_act_dir.make("whittle:owl")
+		_world._nook_act_dir._done_ms = 100000.0
+	if stage == "nook_knitting" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
+		_world._nook_act_dir.make("knit:scarf:moss")
+		_world._nook_act_dir._done_ms = 100000.0
+	if stage == "nook_reading" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.start("read")
+		_world._nook_act_dir._set_activity("read:hollow_fire")
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -101,8 +169,294 @@ func _next() -> void:
 			_world._companion.position = Vector2(220, 890)
 		"hammock":
 			_sit_me("hammock_1")
+		"lamps":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(415, 925)
+			_world._companion.position = Vector2(450, 935)
+			root.get_node("/root/Net")._dispatch("lamp_lit", { "id": "drowse_landing_dz_hanging_lamp_2", "left_ms": 600000, "by": "x" })
+		"hammock_empty":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(620, 640)
+			_world._companion.position = Vector2(700, 660)
 		"toadstool":
 			_sit_me("landing_seat")
+		"tea":
+			_sit_me("fire_log_sw_a")
+			_peer_on(seats, "fire_log_n_b", 1)
+		"kettle":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			root.get_node("/root/Net")._dispatch("inventory", { "items": [
+				{ "item_def_id": 245, "name": "Drowsy Blossom", "category": "material", "key": "drowsy_blossom", "quantity": 2 }] })
+			_world._player.position = Vector2(256, 826)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = Vector2(290, 840)
+		"garden", "garden_open", "garden_empty":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var now: int = net.server_unix_ms()
+			var h := 3600000
+			var plots: Array = []
+			if String(_stages[_at]) == "garden":
+				# sprout, leafy, bud, open (two kinds), wilted ... and spot 6 free
+				var ages := [2, 25, 45, 90, 600, 21 * 60 + 20, -1, 75, 5]
+				var kinds := ["moonbell", "starcup", "lampflower", "hushrose", "sleepwort", "moonbell", "", "starcup", "lampflower"]
+				for i in ages.size():
+					if int(ages[i]) >= 0:
+						plots.append({ "spot": i, "kind": kinds[i], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Mossy Wren" })
+				net._dispatch("inventory", { "items": [
+					{ "item_def_id": 245, "name": "Drowsy Blossom", "category": "material", "key": "drowsy_blossom", "quantity": 2 }] })
+			elif String(_stages[_at]) == "garden_open":
+				var kinds := ["moonbell", "starcup", "lampflower", "hushrose", "sleepwort"]
+				for i in 9:
+					plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - (2 + i) * h, "by": "x%d" % i, "name": "Mossy Wren" })
+				_peer_standing(Vector2(398, 800), 0, Vector2.UP)
+			net._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
+			_world._player.position = Vector2(358, 798)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = Vector2(326, 806)
+		"deep_night", "moon_flower":
+			var nd = _world._night_dir
+			nd.now_ms = func() -> int: return 1 * 86_400_000 + 3_600_000   # day 1: the drift poppy (10) is open
+			nd._day = -1
+			nd._check_day()
+			if String(_stages[_at]) == "deep_night":
+				_sit_me("hammock_1")
+			else:
+				if _world._player.is_sitting():
+					_world._player.stand_up()
+				_world._player.position = Vector2(562, 752)
+				_world._player.look_toward(Vector2.LEFT)
+				_world._companion.position = Vector2(590, 770)
+			nd.night()._raw = 1.0
+			nd.night()._hold = 90.0
+		"dream_book":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "moon:starmoss", "moon:night_candle", "moon:drift_poppy",
+				"garden:moonbell", "garden:lampflower"], "lines": [] } })
+		"shared_dream":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			var spot := Vector2(-380, 770)
+			_world._shared_dream_dir.logic()._cfg["hold"] = 0.2
+			_world._player.position = spot + Vector2(-40, 30)
+			_world._player.look_toward(Vector2.RIGHT)
+			_world._companion.position = spot + Vector2(-12, 0)
+			_peer_standing(spot + Vector2(56, 26), 1, Vector2.LEFT)
+			var pid := "peer-%d" % _peers
+			var rc = _world._presence_dir._remote_pairs[pid]["companion"]
+			rc.position = spot + Vector2(14, 2)
+			rc.set_remote_state(spot + Vector2(14, 2), Vector2.LEFT)
+			var net := root.get_node("/root/Net")
+			net.emit_signal("state_received", pid, { "p": spot + Vector2(56, 26), "pf": Vector2.LEFT, "c": spot + Vector2(14, 2), "cl": Vector2.LEFT })
+			net.emit_signal("identity_received", pid, { "name": "Mossy Wren", "appearance": (LOOKS[1] as Dictionary).duplicate(true),
+				"companion_form": { "species": "rabbit", "variant": 0 }, "rest": 0 })
+		"moon_hollow", "moon_hollow_dark":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var sdd = _world._shared_dream_dir
+			var at: Vector2 = sdd.view().glade()
+			_world._secret_dir.doze().gate().phase = DreamGate.Phase.AWAKE
+			if not sdd.gift().is_empty():
+				sdd._take_gift("")
+				sdd._gift_done = false
+			if String(_stages[_at]) == "moon_hollow":
+				sdd.logic().had = true
+				sdd.view().set_lit(true)
+				sdd.view()._lit = 0.97
+				_world._player.position = at + Vector2(-26, 30)
+				_world._companion.position = at + Vector2(-44, 22)
+			else:
+				sdd.logic().had = false
+				sdd.view().set_lit(false)
+				_world._player.position = at + Vector2(-20, 70)
+				_world._companion.position = at + Vector2(-50, 76)
+			_world._player.look_toward(Vector2.UP)
+		"dream_book_together":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "garden:moonbell", "together:Mossy Wren", "together:Amber Finch",
+				"hollow:moon"], "lines": [] } })
+		"sleepwalker", "sleepwalker_rest":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var odd = _world._odd_dir
+			odd.force = "sleepwalker"
+			var path: SleepwalkerPath = odd.path()
+			var want := Vector2(-120, 1004)
+			var best := 0.0
+			var bd := INF
+			for k in 4000:
+				var tt := float(k) * path.period() / 4000.0
+				var st := path.state(tt)
+				if String(_stages[_at]) == "sleepwalker_rest" and not bool(st["resting"]):
+					continue
+				var dd := (st["pos"] as Vector2).distance_to(want) if String(_stages[_at]) == "sleepwalker" else 0.0
+				if String(_stages[_at]) == "sleepwalker_rest" and int(st["rest"]) != 3:
+					continue
+				if dd < bd:
+					bd = dd
+					best = tt + (40.0 if String(_stages[_at]) == "sleepwalker_rest" else 0.0)
+			var ms := 20789 * 86_400_000 + int(fposmod(best - fposmod(20789.0 * 86400.0, path.period()), path.period()) * 1000.0)
+			odd.clock = func() -> int: return ms
+			odd.refresh()
+			var wp: Vector2 = odd.sleepwalker_state()["pos"]
+			if String(_stages[_at]) == "sleepwalker":
+				_world._player.position = wp + Vector2(150, 70)
+				_world._companion.position = wp + Vector2(110, 84)
+				_world._player.look_toward(Vector2.LEFT)
+			else:
+				_world._player.position = wp + Vector2(-130, 60)
+				_world._companion.position = wp + Vector2(-100, 76)
+				_world._player.look_toward(Vector2.RIGHT)
+		"upside_down":
+			var odd = _world._odd_dir
+			odd.force = "upside_down"
+			odd.clock = func() -> int: return 20797 * 86_400_000 + 3_600_000
+			odd.refresh()
+			_world._player.position = Vector2(250, 420)
+			_world._companion.position = Vector2(206, 400)
+			_world._player.look_toward(Vector2.LEFT)
+			var b := DreamBubble.new()
+			b.name = "ShotBubble"
+			_world._companion.add_child(b)
+			b.set_picture(load("res://assets/sprites/dz_dream_three_stones.png"))
+			b.set_sleep(1.0)
+			b.set_dream(1.0)
+			_world._companion.set_resting(true)
+		"whale":
+			var odd = _world._odd_dir
+			_world._companion.set_resting(false)
+			var sb: Node = _world._companion.get_node_or_null("ShotBubble")
+			if sb != null:
+				sb.queue_free()
+			odd.force = ""
+			var net := root.get_node("/root/Net")
+			var now: int = net.server_unix_ms()
+			odd.clock = func() -> int: return net.server_unix_ms()
+			odd.refresh()
+			_world._player.position = Vector2(100, 880)
+			_world._companion.position = Vector2(70, 895)
+			net._dispatch("dream_stays", { "start": now - 40_000, "until": now + 560_000 })
+		"dream_book_thread":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "garden:moonbell", "together:Mossy Wren"], "lines": [
+				"The wood is dreaming. You are almost sure of it now.",
+				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
+				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
+				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
+		"nook_bare", "nook", "nook_bench", "nook_sheet", "nook_far":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var nd = _world._nook_dir
+			var k: int = nd.rules().nook_at(Vector2(-560, 1010), 200)
+			var c: Vector2 = nd.rules().position_of(k)
+			var st := String(_stages[_at])
+			var list: Array = []
+			if st == "nook" or st == "nook_sheet" or st == "nook_far":
+				list.append({ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": { "cushion": "lilac", "lamp": "jar",
+					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] } })
+			elif st == "nook_bench":
+				list.append({ "nook": k, "by": "friend", "name": "Dusky Owl", "arrangement": { "cushion": "amber", "lamp": "paper",
+					"rest": "bench", "shelf": "none", "pot": "sleepbud" } })
+			net._dispatch("nooks", { "full": true, "nooks": list, "freed": [] })
+			_world._player.position = c + Vector2(-46, 26)
+			_world._player.look_toward(Vector2.RIGHT)
+			_world._companion.position = c + Vector2(-62, 34)
+			if st == "nook":
+				_peer_on(seats, "nook_%d_hammock" % k, 2)
+			elif st == "nook_bench":
+				_sit_me("nook_%d_bench" % k)
+			elif st == "nook_sheet":
+				_world._player.position = c
+				nd._look(true)
+				nd.open_arrange(k)
+			elif st == "nook_far":
+				nd.open_arrange(k, false)
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch":
+			for sh in _world.get_node("UI").get_children():
+				if sh is CozySheet:
+					(sh as CozySheet).queue_free()
+			_world._nook_act_dir._sheet = null
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var nd = _world._nook_dir
+			var ad = _world._nook_act_dir
+			ad.load_marks = func() -> Dictionary: return {}
+			ad.save_marks = func(_m: Dictionary) -> void: pass
+			ad._marks = { "lamp_round": 2, "hollow_fire": 4 }
+			var k: int = nd.rules().nook_at(Vector2(-560, 1010), 200)
+			var st := String(_stages[_at])
+			var shows: Array = ["knit:scarf:moss", "whittle:fox", "knit:beanie:clay"] if st == "nook_on_show" else []
+			net._dispatch("nooks", { "full": true, "nooks": [{ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": {
+				"cushion": "lilac", "lamp": "paper", "rest": "hammock" if st == "nook_watch" else "bench", "shelf": "none", "pot": "fern" },
+				"show": shows }], "freed": [] })
+			net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "knit:beanie:clay": 2, "knit:throw:gold": 1, "knit:mittens:river": 1, "whittle:fox": 1, "whittle:sleepwalker": 1 },
+				"wip": { "knit:mittens:violet": 60000 }, "on": null, "done_ms": 0, "need_ms": 0 })
+			_sit_me("nook_%d_%s" % [k, "hammock" if st == "nook_watch" else "cushion"])
+			_world._player.refresh_seat()
+			ad._look()
+			if st == "nook_settle":
+				ad.open_choices()
+			elif st == "nook_shelf":
+				ad.open_choices(true)
+			elif st == "nook_knit_sheet":
+				ad._settled = "cushion"
+				ad.open_choices()
+				var kp = _world.get_node("UI").get_children().filter(func(n: Node) -> bool: return n is NookActivityPanel)
+				if not kp.is_empty():
+					kp[0]._choose("knit")
+			elif st == "nook_whittle_sheet":
+				ad._settled = "cushion"
+				ad.open_choices()
+				var wp = _world.get_node("UI").get_children().filter(func(n: Node) -> bool: return n is NookActivityPanel)
+				if not wp.is_empty():
+					wp[0]._choose("whittle")
+			elif st == "nook_show_sheet":
+				_world._player.stand_up()
+				_world._player.position = nd.rules().position_of(k)
+				nd._look(true)
+				nd.open_arrange(k)
+			elif st == "nook_on_show":
+				_world._player.stand_up()
+				_world._player.position = nd.rules().position_of(k) + Vector2(-60, 40)
+			elif st == "nook_knitting":
+				_peer_on(seats, "nook_%d_bench" % k, 1)
+				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "knit:throw:gold" })
+			elif st == "nook_reading":
+				_peer_on(seats, "nook_%d_bench" % k, 1)
+				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "read:moon_hollow" })
+		"herbs":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(150, 900)
+			_world._companion.position = Vector2(120, 915)
 
 
 func _index(id: String) -> int:

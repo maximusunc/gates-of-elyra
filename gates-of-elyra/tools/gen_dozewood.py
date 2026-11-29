@@ -10,7 +10,14 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/dz_understory_<name>.png             mossy bushes and stumps
   assets/sprites/dz_pond.png                          the still ponds' seamless tile
   assets/sprites/prop_dz_<name>_base.png              small props, the props.py convention
+  assets/sprites/prop_dz_<name>_front.png             a prop's front lip (the hammock's sling edge), drawn over a sleeper
   assets/sprites/dz_dream_<landmark>.png              the thought-bubble pictures a dozing companion sees
+  assets/sprites/dz_garden.png                        the Night Garden's plantings (rows: flower kinds; columns: stages)
+  assets/sprites/dz_moon_flowers.png                  the twelve moon-flowers of Deep Night (one frame each)
+  assets/sprites/dream_book.png                       the Dream-book's pictures (the journal's page: pressed + outlines)
+  assets/sprites/dz_sleepwalker.png                   Odd Nights' Sleepwalker (four walking frames, then one resting)
+  assets/sprites/dz_nook.png                          Your Nook's furniture (the crook, lamps, cushions, bench, shelf, pots)
+  assets/sprites/dz_nook_made.png                     things made in a nook, to put on show (a stone, knitted pieces)
 
 Its own terrain/detail atlas and prop names (prefix dz_) mean it edits no shared art. The world's
 per-world art override (server/priv/world_seeds/dozewood.json "art") points at these. Requires Pillow
@@ -72,8 +79,16 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    for name, fn in art.PROP_FRONTS.items():
+        _save(fn(), "assets/sprites/prop_%s_front.png" % name)
     for lm in art.DREAM_LANDMARKS:
         _save(art.dream_picture(lm), "assets/sprites/dz_dream_%s.png" % lm)
+    _save(art.garden_atlas(), "assets/sprites/dz_garden.png")
+    _save(art.moon_atlas(), "assets/sprites/dz_moon_flowers.png")
+    _save(art.dream_book_atlas(), "assets/sprites/dream_book.png")
+    _save(art.sleeper_sheet(), "assets/sprites/dz_sleepwalker.png")
+    _save(art.nook_atlas(), "assets/sprites/dz_nook.png")
+    _save(art.made_atlas(), "assets/sprites/dz_nook_made.png")
 
 
 if __name__ == "__main__":

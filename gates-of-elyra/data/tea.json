@@ -1,0 +1,31 @@
+{
+	"_comment": "DROWSE-TEA (Dozewood, issue #182; TeaDirector + TeaAlmanac). A cup is a real item (Server.Tea): brewed from two herbs at the kettle over the Hollow Fire, carried on the hotbar, poured for friends, sipped while seated in any world. The day's flavour is a pure function of the UTC date (TeaAlmanac.flavour), so everyone's kettle brews the same tea on the same day: only its name and colour change. After a sip your companion gets drowsy faster at a nap spot (DreamGate's fill time times `fill_scale`) for `drowsy_seconds`. Never needed for anything.",
+	"drowsy_seconds": 300,
+	"fill_scale": 0.5,
+	"sip_seconds": 4.5,
+	"saucer_seconds": 45,
+	"flavours": [
+		{"name": "Lilac Hush", "color": [0.78, 0.62, 0.86]},
+		{"name": "Moss and Honey", "color": [0.80, 0.70, 0.36]},
+		{"name": "Slow Clover", "color": [0.62, 0.76, 0.48]},
+		{"name": "Lamplight Amber", "color": [0.90, 0.60, 0.30]},
+		{"name": "Pillow Mint", "color": [0.56, 0.80, 0.70]},
+		{"name": "Dusk Rose", "color": [0.88, 0.56, 0.62]},
+		{"name": "Old Owl Blend", "color": [0.62, 0.48, 0.38]}
+	],
+	"lines": {
+		"sit_first": "Find somewhere to sit first. Tea is for sitting down with.",
+		"sip": ["You sip your %s slowly. Warm all the way down. Your companion laps at its saucer.",
+			"A slow sip of %s. Your companion has its own saucer, and its eyes are half shut already.",
+			"You wrap your hands round the cup of %s and sip. Nothing needs doing."],
+		"sip_drowsy": "Your companion gives a long, slow blink. A nap spot would be very welcome just now.",
+		"sipped_friend": "%s sips a cup of tea. Their companion has a saucer too.",
+		"no_cup": "Your cup's empty. The kettle over the Hollow Fire will brew another.",
+		"given": "You pour %s a cup of %s.",
+		"poured": "%s pours you a cup of %s. It's on your hotbar, for when you sit down.",
+		"give_away": "Stand a little nearer to pour them a cup.",
+		"give_gone": "They seem to have wandered off.",
+		"brew_need": "Two herbs make a cup. The wood is full of them: blossoms, moss-mint, sleepbuds.",
+		"brew_away": "Walk up to the kettle to brew."
+	}
+}

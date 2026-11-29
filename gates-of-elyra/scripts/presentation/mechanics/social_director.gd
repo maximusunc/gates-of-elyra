@@ -4,7 +4,8 @@ extends Node
 ## small social windows and what the server tells us about other people:
 ##
 ##   * tapping another player opens their card: Befriend (or Accept, if they asked), Invite home (a
-##     one-off visit for someone who isn't a friend), Send home (if they're visiting your home), Block;
+##     one-off visit for someone who isn't a friend), Pour them a cup (if you carry drowse-tea), Send home (if
+##     they're visiting your home), Block;
 ##   * a friend request arriving is a soft line, not a popup; you answer it in Friends;
 ##   * an invite home IS a question (Go / Not now), since it's about right now. If you go, you travel
 ##     to their home, and they're brought home to meet you;
@@ -45,6 +46,9 @@ func tap_player(peer_id: String) -> void:
 		"none": choices.append({ "id": "befriend", "label": "Befriend", "gold": true })
 	if relation != "friend" and relation != "blocked":
 		choices.append({ "id": "invite", "label": "Invite home" })
+	# DROWSE-TEA: a cup of ours, poured for them (they must be standing near; the server checks)
+	if relation != "blocked" and Net.quantity_of(TeaDirector.CUP_KEY) > 0:
+		choices.append({ "id": "pour", "label": "Pour them a cup" })
 	if _host.is_in_own_home():
 		choices.append({ "id": "send_home", "label": "Send home" })
 	if relation != "blocked":
@@ -79,10 +83,11 @@ func open_friends() -> void:
 	_host.open_sheet(FriendsPanel.new())
 
 
-## Open a journal: our own ("" owner) or a home owner's.
-func open_journal(owner_id := "") -> void:
+## Open a journal: our own ("" owner) or a home owner's, at `page` ("finds", or "book": the Dream-book).
+func open_journal(owner_id := "", page := "finds") -> void:
 	var panel := JournalPanel.new()
 	panel.owner_id = owner_id
+	panel.page = page
 	panel.travel_requested.connect(func(world_id: String, world_name: String) -> void:
 		_host.travel_to(world_id, "", "You set off for %s…" % world_name))
 	_host.open_sheet(panel)
@@ -97,6 +102,8 @@ func _on_player_choice(id: String, peer_id: String) -> void:
 		"accept":
 			Net.accept_friend(peer_id)
 			_host.show_hint("You and %s are friends now." % who)
+		"pour":
+			Net.send_give_tea(peer_id)   # TeaDirector says how it went (tea_given / tea_refused)
 		"invite":
 			Net.invite_home(peer_id)
 			_host.show_hint("You invite %s home." % who)

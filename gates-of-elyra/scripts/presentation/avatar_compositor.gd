@@ -23,7 +23,7 @@ static var _sheet_cache: Dictionary = {}     # sheet path -> Texture2D (null: no
 const SHEET_CACHE_MAX := 256
 static var _flat_cache: Dictionary = {}      # the layers' texture ids -> one flattened ImageTexture
 const FLAT_CACHE_MAX := 128
-const FLAT_KEYS := ["frame", "fps", "walk_frames", "idle_frame", "dirs"]
+const FLAT_KEYS := ["frame", "fps", "walk_frames", "idle_frame", "sit_frame", "lie_frame", "dirs"]
 const OUTLINE_CUT := 0.18   # luminance below this stays the authored dark outline
 
 

@@ -373,10 +373,11 @@ func warm_bond(amount: float) -> void:
 
 ## Lie down and stay put (true), or get up (false): Dozewood's nap. The body stops where it is, sinks into
 ## a low, slowly breathing pose and dims a little; the brain keeps thinking, it just isn't obeyed. A
-## whistle, a pet or a step away is the director's cue to let go. Local only; presentation, no saved state.
+## whistle, a pet or a step away is the director's cue to let go. Presentation, no saved state. On a REMOTE puppet it
+## is the pose only (Shared Dreams: a friend's identity says their companion is asleep): its body still goes where
+## its owner's updates put it.
 func set_resting(on: bool) -> void:
-	if _is_local:
-		_rest_on = on
+	_rest_on = on
 
 
 func is_resting() -> bool:

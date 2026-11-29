@@ -26,6 +26,7 @@ static func run_all() -> int:
 	fails += _test_it_needs_you_still()
 	fails += _test_it_needs_a_calm_mood()
 	fails += _test_bond_makes_it_quicker()
+	fails += _test_tea_makes_it_drowsy_faster()
 	fails += _test_a_lapse_drains_gently_and_it_stirs()
 	fails += _test_the_dream_begins_after_a_beat()
 	fails += _test_walking_away_wakes_it()
@@ -33,6 +34,8 @@ static func run_all() -> int:
 	fails += _test_a_call_lets_the_drowse_go()
 	fails += _test_arriving_needs_the_dream_and_both_of_you()
 	fails += _test_arrive_fires_once()
+	fails += _test_each_spot_dreams_its_own_place()
+	fails += _test_a_new_dream_is_a_new_place_to_find()
 	fails += _test_an_ambient_yawn_when_you_stand_still()
 	fails += _test_data_overrides_defaults()
 	return fails
@@ -120,6 +123,34 @@ static func _test_bond_makes_it_quicker() -> int:
 		"a bonded companion drifts off sooner than a fresh one")
 
 
+## DROWSE-TEA: a fill scale of 0.5 halves the time to drift off; draining is untouched; it's clamped.
+static func _test_tea_makes_it_drowsy_faster() -> int:
+	var f := 0
+	var plain := _gate()
+	var tea := _gate()
+	tea.set_fill_scale(0.5)
+	f += _ok(is_equal_approx(tea.fill_seconds(0.0), 5.0) and is_equal_approx(plain.fill_seconds(0.0), 10.0), "a cup halves the fill time")
+	plain.note_pet()
+	tea.note_pet()
+	_run(plain, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	_run(tea, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	f += _ok(tea.is_asleep() and not plain.is_asleep(), "after a cup, a fresh companion is asleep where it would still be drifting")
+	var a := _gate()
+	var b := _gate()
+	b.set_fill_scale(0.5)
+	a.drowse = 0.5
+	b.drowse = 0.5
+	_run(a, 1.0, Vector2(400, 0), Vector2(400, 0), CALM, 0.0)
+	_run(b, 1.0, Vector2(400, 0), Vector2(400, 0), CALM, 0.0)
+	f += _ok(is_equal_approx(a.drowse, b.drowse), "it drains just the same when it isn't safe")
+	var c := _gate()
+	c.set_fill_scale(0.0)
+	f += _ok(is_equal_approx(c.fill_scale(), 0.1), "the scale is clamped (it never drifts off instantly)")
+	c.set_fill_scale(1.0)
+	f += _ok(is_equal_approx(c.fill_seconds(1.0), 4.0), "back to 1, it's as ever")
+	return f
+
+
 static func _test_a_lapse_drains_gently_and_it_stirs() -> int:
 	var g := _gate()
 	g.note_pet()
@@ -195,6 +226,47 @@ static func _test_arrive_fires_once() -> int:
 	var log: Array = []
 	_run(g, 3.0, LANDMARK, LANDMARK, CALM, 0.0, log)
 	return _ok(log.count("arrive") == 1, "arriving is announced once")
+
+
+## The Nightly Dream: each spot dreams of its own landmark; the dream is the spot's it fell asleep in.
+static func _test_each_spot_dreams_its_own_place() -> int:
+	var f := 0
+	var other := Vector2(500, 500)
+	var g := _gate()
+	g.set_dreams([LANDMARK, Vector2(-900, 0)])
+	g.note_pet()
+	_run(g, 13.0, other + Vector2(10, 0), other + Vector2(40, 0), CALM, 0.0)   # asleep and dreaming at the 2nd spot
+	f += _ok(g.dreamt and g.dream_spot == 1 and g.landmark() == Vector2(-900, 0), "it dreams of the landmark of the spot it slept in")
+	g.update(0.1, other + Vector2(10, 0), other + Vector2(40, 0), CALM, 0.0, true)   # woken
+	var log: Array = []
+	_run(g, 1.0, LANDMARK, LANDMARK, CALM, 0.0, log)
+	f += _ok(not log.has("arrive"), "another spot's landmark isn't the place")
+	_run(g, 1.0, Vector2(-900, 0), Vector2(-890, 0), CALM, 0.0, log)
+	f += _ok(log.count("arrive") == 1, "its own spot's landmark is")
+	var h := _gate()
+	h.set_dreams([LANDMARK])   # the wrong length: ignored
+	h.note_pet()
+	_run(h, 13.0, other + Vector2(10, 0), other + Vector2(40, 0), CALM, 0.0)
+	f += _ok(h.landmark() == LANDMARK, "a per-spot list of the wrong length is ignored")
+	return f
+
+
+## After arriving, a fresh dream (anywhere) can be walked to again.
+static func _test_a_new_dream_is_a_new_place_to_find() -> int:
+	var g := _gate()
+	g.note_pet()
+	_run(g, 13.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	g.update(0.1, Vector2(10, 0), Vector2(40, 0), CALM, 0.0, true)
+	var log: Array = []
+	_run(g, 1.0, LANDMARK, LANDMARK, CALM, 0.0, log)
+	# back to the hollow; past the wake cooldown, a pet, and it dreams again
+	_run(g, 6.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0)
+	g.note_pet()
+	_run(g, 13.0, Vector2(10, 0), Vector2(40, 0), CALM, 0.0, log)
+	var again := not g.arrived and log.count("dream") == 1
+	g.update(0.1, Vector2(10, 0), Vector2(40, 0), CALM, 0.0, true)
+	_run(g, 1.0, LANDMARK, LANDMARK, CALM, 0.0, log)
+	return _ok(again and log.count("arrive") == 2, "a new dream can be found again")
 
 
 static func _test_an_ambient_yawn_when_you_stand_still() -> int:

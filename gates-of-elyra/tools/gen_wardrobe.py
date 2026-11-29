@@ -7,8 +7,9 @@ re-run this, and every layer sheet regenerates in step.
 
 Per item sheet (one PNG per catalog item, like the old gen_cosmetics.py):
 
-    288 x 96 px, 32x32 cells, COLS=9 (cols 0-7 = the walk cycle, col 8 = the standing
-    idle pose — cosmetics.json's idle_frame), ROWS=3 (down, side, up).
+    352 x 96 px, 32x32 cells, COLS=11 (cols 0-7 = the walk cycle, col 8 = the standing
+    idle pose — cosmetics.json's idle_frame, col 9 = SITTING — sit_frame, col 10 = LYING —
+    lie_frame), ROWS=3 (down, side, up).
     Left-facing is the SIDE row drawn flipped at runtime (SpriteActor).
 
 The pixelart package composites a whole character and outlines the FINISHED frame;
@@ -56,7 +57,9 @@ import walk as WK      # noqa: E402
 SIZE = 32
 WALK = 8                     # walk frames, then one standing idle column
 IDLE = WALK
-COLS, ROWS = WALK + 1, 3     # (8 walk + idle) x (down, side, up)
+SIT = WALK + 1               # sitting, facing each way (a seat's pose, SeatLogic)
+LIE = WALK + 2               # lying on your back, head to the left (hammocks, loungers)
+COLS, ROWS = WALK + 3, 3     # (8 walk + idle + sit + lie) x (down, side, up)
 ROW_OF = {"down": 0, "side": 1, "up": 2}
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "cosmetics"))
 
@@ -98,6 +101,48 @@ SIDE_LEGS = [WK.side_leg_maps(i) for i in range(WALK)] + \
     [(WK.PANTS_SIDE_STAND, WK.SHOES_SIDE_STAND)]
 SIDE_ARMS = WK.SIDE_ARMS + ["neutral"]
 SIDE_BOBS = WK.SIDE_BOBS + [0]
+
+
+# --------------------------------------------------------------- sitting
+# SITTING (col SIT): the upper body (head, arms, shirt, hair, headwear) is the standing pose
+# lowered SIT_DROP px; the legs are their own maps, per view, with the feet still on the ground
+# (row 31), so a seat's art and the sitter's feet line up the same way a standing person's do.
+#   front: the hips, the thighs coming toward you (foreshortened), the knees catching the
+#          light, the feet below;
+#   back:  just the seat of the trousers; the legs go away from you, hidden by the body;
+#   side:  the thigh straight out in front, the shin hanging down, the foot forward.
+SIT_DROP = 3
+
+
+def _rows(spec):
+    """An ASCII map from {row: text}, blank elsewhere."""
+    return [spec.get(y, "." * SIZE) for y in range(SIZE)]
+
+
+SIT_LEGS = {
+    "down": (_rows({
+        26: ".........22333333333322.........",
+        27: ".........23333311333332.........",
+        28: "..........2222....2222..........",
+    }), _rows({
+        29: "..........2222....2222..........",
+        30: ".........22222....22222.........",
+        31: ".........11111....11111.........",
+    })),
+    "up": (_rows({
+        26: "...........2222222222...........",
+        27: "...........1111111111...........",
+    }), None),
+    "side": (_rows({
+        26: "...........222222222222222......",
+        27: "...........111112222222222......",
+        28: "......................2222......",
+    }), _rows({
+        29: "......................22222.....",
+        30: "......................222222....",
+        31: "......................111111....",
+    })),
+}
 
 
 # --------------------------------------------------------------- tiny grid ops
@@ -151,8 +196,16 @@ class FrameCtx:
     def __init__(self, view, i):
         self.view = view
         front = view in ("down", "up")
-        self.bob = FRONT_BOBS[i] if front else SIDE_BOBS[i]
-        pants_map, shoes_map = (FRONT_LEGS if front else SIDE_LEGS)[i]
+        if i == SIT:
+            # the upper body is the standing pose, lowered; the legs are the sitting maps
+            self.bob = SIT_DROP
+            pants_map, shoes_map = SIT_LEGS[view]
+            i = IDLE
+        else:
+            if i == LIE:
+                i = IDLE        # (unused: the lying frame is the front idle frame, turned; layer_frame)
+            self.bob = FRONT_BOBS[i] if front else SIDE_BOBS[i]
+            pants_map, shoes_map = (FRONT_LEGS if front else SIDE_LEGS)[i]
 
         if front:
             body_map = G.BODY if view == "down" else WK.BODY_UP
@@ -216,6 +269,8 @@ CTX = {v: [FrameCtx(v, i) for i in range(COLS)] for v in ("down", "side", "up")}
 # --------------------------------------------------------------- layer -> frame cells
 def layer_frame(item, view, i):
     """Returns (cells {(x,y): shade char}, rim set) for one item in one frame."""
+    if i == LIE:
+        return lie_frame(item, view)
     ctx = CTX[view][i]
     cells, rim = {}, set()
 
@@ -247,6 +302,33 @@ def layer_frame(item, view, i):
             stamp(cells, m, ctx.bob)
     else:
         raise KeyError(item)
+    return cells, rim
+
+
+def lie_frame(item, view="down"):
+    """LYING (col LIE): lying on your back, face up, eyes closed.
+    Rows down and side: across the screen, head to the LEFT (SpriteActor mirrors it for a head to the
+    right). It is the SIDE standing frame (facing right) given a quarter turn counter-clockwise, so the
+    person lies in profile with their front to the sky: the face, chest and toes point up the screen,
+    the near arm lies along the body, and the profile's eye, turned on its side, reads as a shut lid.
+    A quarter turn moves pixels without resampling them, so the art and its outline stay crisp.
+    Row up: the front standing frame upright with its eyes shut, for lying along the screen with the
+    head at the top (a lounger running up the screen), which from above is how that looks."""
+    if view != "up":
+        cells, rim = layer_frame(item, "side", IDLE)
+
+        def turn(p):
+            x, y = p
+            return (y, SIZE - 1 - x)
+
+        return {turn(p): ch for p, ch in cells.items()}, {turn(p) for p in rim}
+    cells, rim = layer_frame(item, "down", IDLE)
+    if item == "body":
+        cells = dict(cells)
+        for (x, y), ch in list(cells.items()):
+            if ch == "E":
+                # the eye's upper row becomes skin, its lower row the closed lid's line
+                cells[(x, y)] = "3" if (x, y + 1) in cells and cells[(x, y + 1)] == "E" else "E"
     return cells, rim
 
 

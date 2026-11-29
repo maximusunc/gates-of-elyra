@@ -49,6 +49,21 @@ config :server, Server.Harvest,
   pickup_regrow_ms: 180_000,
   wood_per_tree: 2
 
+# DOZEWOOD's Lamp Round: how long a lamp someone lit stays warm for everyone (LAMP_WARM_SECONDS at boot).
+config :server, Server.Lamps, warm_ms: 600_000
+
+# DOZEWOOD's Odd Nights: how long the lantern-whale left by a finished shared dream swims over the wood
+# (DREAM_STAYS_SECONDS at boot). Server.OddNights takes `force:` (ODD_NIGHT) to make every day one kind of odd night.
+config :server, Server.DreamStays, stay_ms: 600_000
+
+# DOZEWOOD's Night Garden: a planting opens after grow_ms, stays open open_ms, lies wilted wilt_ms, then its spot is
+# free (GARDEN_GROW_SECONDS / GARDEN_OPEN_SECONDS / GARDEN_WILT_SECONDS at boot).
+config :server, Server.Garden, grow_ms: 3_600_000, open_ms: 72_000_000, wilt_ms: 3_600_000
+
+# DOZEWOOD's Nooks: a claim lasts while its owner is in the world, plus grace_ms after they leave (NOOK_GRACE_SECONDS
+# at boot).
+config :server, Server.Nooks, grace_ms: 180_000
+
 #   build_ms   how long the carpenter takes to build a house
 #   wood/coins what she asks for it
 config :server, Server.House,

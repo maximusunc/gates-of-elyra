@@ -25,12 +25,27 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var facing: Vector2 = params.get("facing", Vector2.DOWN)
 	var speed: float = params.get("speed", 0.0)
 	var t: float = params.get("time", 0.0)
-	# SITTING (Lingerlong's seats, SeatLogic): the standing pose turned the seat's way, lifted onto the seat and
-	# with the legs' lowest rows left out (they'd hang below the seat's edge). No new art.
+	# SITTING or LYING on a seat (SeatLogic): the seat's facing and pose. A sheet with real pose frames
+	# (`sit_frame`, `lie_frame`: the wardrobe's) uses them; one without falls back to the standing frame
+	# lifted onto the seat with the legs' lowest rows left out (`lift`, `clip`).
 	var sit: Dictionary = params.get("sit", {})
+	var pose_col := -1          # the sheet's pose column, or -1 for the fallback
+	var lie_flat := false       # lying across the screen: the lie frame, in the first row
 	if not sit.is_empty():
 		facing = sit.get("face", facing)
 		speed = 0.0
+		if String(sit.get("pose", "sit")) == "lie":
+			# Head the way the seat faces. Across the screen it's the lie frame's first row (lying in profile,
+			# face up, head LEFT in the sheet, so mirrored for a head to the right); along it (a lounger running
+			# up the screen) its last row, the figure upright with its eyes shut.
+			var f: Vector2 = facing if facing.length() > 0.01 else Vector2.RIGHT
+			if cfg.has("lie_frame"):
+				pose_col = int(cfg["lie_frame"])
+				lie_flat = absf(f.x) >= absf(f.y)
+				if not lie_flat:
+					facing = Vector2.UP   # (picks the sheet's "up" row: the upright lying figure)
+		elif cfg.has("sit_frame"):
+			pose_col = int(cfg["sit_frame"])
 
 	var frame: Array = cfg.get("frame", [32, 32])
 	var fw := int(frame[0])
@@ -63,15 +78,21 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var col := idle_frame
 	if speed > MOVE_GATE:
 		col = int(t * fps) % walk_frames
+	if pose_col >= 0:
+		col = clampi(pose_col, 0, cols_total - 1)
+		if lie_flat:
+			flip = facing.x > 0.0
+			row = clampi(int(dirs.get("down", 0)), 0, rows_total - 1)
 
 	var region := Rect2(col * fw, row * fh, fw, fh)
 	# Anchor bottom-centre at the node origin (feet on the ground), like SpriteSlot.draw.
 	var dest := Rect2(-fw * 0.5, 8.0 - fh, fw, fh)
 	if not sit.is_empty():
-		var clip := clampi(int(sit.get("clip", 0)), 0, fh - 1)
+		var real := pose_col >= 0
+		var clip := clampi(int(sit.get("pose_clip" if real else "clip", 0)), 0, fh - 1)
 		region.size.y -= clip
 		dest.size.y -= clip
-		dest.position.y -= float(sit.get("lift", 0.0))
+		dest.position.y -= float(sit.get("pose_lift" if real else "lift", 0.0))
 	if flip:
 		# Mirror around the origin via a scale transform (reliable, unlike a negative Rect2).
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))

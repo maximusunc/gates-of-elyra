@@ -24,9 +24,12 @@ const ANSWER_WAIT := 6.0      # s to wait for the server to answer a cast or a r
 const ROD_KEY := "rod"
 const LANTERN_KEY := "lantern"
 const AXE_KEY := "axe"
+const TEA_KEY := "drowse_tea"
 
 ## Chopping with the axe (home building) is the HarvestDirector's; we hand it the axe when it's selected.
 var harvest: HarvestDirector = null
+## A cup of drowse-tea (Dozewood) is the TeaDirector's: Use sips it while you sit.
+var tea: TeaDirector = null
 
 # ── PLACE ACTIONS (Lingerlong: "Sit", "Toss a coin") ──
 ## Things the use button can do where you stand, whatever is in your hand: each an object with
@@ -177,6 +180,10 @@ func use_item() -> void:
 	if String(item.get("key", "")) == AXE_KEY:
 		if harvest != null:
 			harvest.use_axe()
+		return
+	if String(item.get("key", "")) == TEA_KEY:
+		if tea != null:
+			tea.use_cup()
 		return
 	if String(item.get("key", "")) != ROD_KEY:
 		return
@@ -429,6 +436,12 @@ func _refresh_use() -> void:
 		_use.set_verb("Chop" if can else "Find a tree")
 		_invalidate_ready()
 		return
+	if String(item.get("key", "")) == TEA_KEY:
+		var sip := tea != null and tea.can_sip()
+		_use.set_ready(sip)
+		_use.set_verb("Sip" if sip else "Sit to sip")
+		_invalidate_ready()
+		return
 	if String(item.get("key", "")) != ROD_KEY:
 		_use.set_ready(not item.is_empty())
 		_use.set_verb("" if String(item.get("key", "")) == LANTERN_KEY else "Use")
@@ -470,7 +483,8 @@ func _refresh_place() -> bool:
 	if not best.is_empty():
 		var key := String(_selected_item().get("key", ""))
 		var item_busy := (key == ROD_KEY and (_phase != "" or _last_lands)) \
-			or (key == AXE_KEY and harvest != null and harvest.can_chop())
+			or (key == AXE_KEY and harvest != null and harvest.can_chop()) \
+			or (key == TEA_KEY and tea != null and tea.can_sip())
 		if item_busy:
 			best = {}
 	_place = best

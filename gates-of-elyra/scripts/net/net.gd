@@ -100,6 +100,57 @@ signal wished(by: String, n: int, paid: bool)
 ## Someone ELSE in our world made a GESTURE while sitting (Dozewood's Hollow Fire): a wave, a yawn, a hum. The
 ## server stamps who; HangoutDirector shows it over their avatar.
 signal gestured(by: String, kind: String)
+## DOZEWOOD's Nightly Dream: the server honoured (or refused) a dream gift we took. ok: its key, the coins it
+## gave and our balance; refused: the key and why ("no_dream", "not_today", "away", "given").
+signal dream_gift_ok(key: String, amount: int, balance: int)
+signal dream_gift_refused(key: String, reason: String)
+## DOZEWOOD's Shared Dreams (issue #188): the server noted a shared dream in our Dream-book (`names`: the dreamers new
+## to it, by name); and the Moon-Hollow's gift: honoured (the coins, our balance) or refused ("no_hollow", "no_dream",
+## "away", "given", "too_soon").
+signal shared_dream_noted(names: Array)
+signal moon_gift_ok(amount: int, balance: int)
+signal moon_gift_refused(reason: String)
+## DOZEWOOD's ODD NIGHTS (issue #190): an odd night we noticed went into our Dream-book, and the quiet thread grew by
+## `line` (the `n`th of twelve); the Sleepwalker's gift was honoured (the coins, our balance, the thread's new line or "")
+## or refused ("no_walker", "not_tonight", "away", "given", "too_soon"); and A DREAM THAT STAYS: a shared dream finished
+## and the lantern-whale swims over this world from `start` to `until` (the server's wall clock, unix ms; see dream_stays()).
+signal odd_night_noted(line: String, n: int)
+signal sleepwalker_gift_ok(amount: int, balance: int, line: String)
+signal sleepwalker_gift_refused(reason: String)
+signal dream_stays_received(start_ms: int, until_ms: int)
+## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
+signal chimed(by: String, i: int)
+## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
+## someone (us included) just lit (warm for left_ms), and a touch of ours the server didn't honour (and why).
+signal lamps_received(lit: Array)
+signal lamp_lit(id: String, left_ms: int, by: String)
+signal lamp_refused(id: String, reason: String)
+## DOZEWOOD's Night Garden (Server.GardenBed): the bed changed (on joining, `full` and every planting; else just the
+## new ones) with how long each stage takes ({ grow_ms, open_ms, wilt_ms }); and a planting of ours refused (why).
+signal garden_received(full: bool, plots: Array, timing: Dictionary)
+signal garden_refused(spot: int, reason: String)
+## DOZEWOOD's Nooks (Server.NookWood): who has which nook and how it's furnished changed (on joining, `full` and every
+## claim; else the claims new or rearranged, and the nooks let go of); and a claim or arrangement of ours refused (why).
+signal nooks_received(full: bool, nooks: Array, freed: Array)
+signal nook_refused(nook: int, reason: String)
+## DOZEWOOD's nook activities (Server.NookActivities): what we've made here and what's half-made, and the piece being
+## worked at ({ made, wip, on, done_ms, need_ms, made_key? }: on joining, and after each `nook_work` of ours); a
+## `nook_work` of ours refused (why; `left_ms` for "not_yet").
+signal nook_work_received(work: Dictionary)
+signal nook_work_refused(reason: String, left_ms: int)
+## DEEP NIGHT: a flower pressed into our Dream-book (`from` "moon" or "garden"; `is_new` false if it was there already;
+## `count` of the `of` moon-flowers now held; `complete` the moment the last goes in), or why not.
+signal flower_pressed(kind: String, from: String, is_new: bool, count: int, of: int, complete: bool)
+signal flower_refused(kind: String, from: String, reason: String)
+## DOZEWOOD's drowse-tea (Server.Tea): a cup brewed at the kettle (cups now held), a cup of ours sipped (cups left),
+## someone ELSE sipped one (by), a cup we poured (who, their name, cups left), a cup poured for us (who, their name),
+## and something refused (act "brew" / "sip" / "give", and why).
+signal tea_brewed(cups: int)
+signal tea_sipped(left: int)
+signal sipped(by: String)
+signal tea_given(to: String, name: String, left: int)
+signal tea_poured(from: String, name: String)
+signal tea_refused(act: String, reason: String)
 ## A world's spec arrived (and was cached, in memory + on disk): the display-agnostic core +
 ## presentation profiles. The world layer builds (first paint) or rebuilds (the world changed under
 ## us) from it. spec = { "core": {...}, "profiles": { "2d": {...} } }.
@@ -148,6 +199,8 @@ signal invite_result(result: Dictionary)
 signal sent_home()
 ## A journal arrived (ours, or a friend's we may read): its owner, their name, and entries newest first.
 signal journal_received(owner_id: String, owner_name: String, entries: Array)
+## The Dream-book that came with a journal ({ pages: ["moon:<key>" | "garden:<kind>"], lines: [] }), just before it.
+signal dream_book_received(owner_id: String, book: Dictionary)
 ## The server answered a keepsake choice we sent.
 signal keepsakes_saved(ok: bool)
 # Usable items (docs/usable-items-design.md). What we carry, summed per item ([{ item_def_id, name, category,
@@ -286,7 +339,25 @@ var _harvest_down: Array = []
 var _circuit_boards: Array = []
 var _harvest_at := 0
 var _chop_ms := 0
+# Dozewood's Lamp Round: the lamps warm in the current world as of _lamps_at (msec ticks), from the join's push.
+var _lamps_lit: Array = []
+var _lamps_at := 0
+# Dozewood's Odd Nights: the lantern-whale swimming over the current world ({ start, until } on the server's clock), or {}.
+var _dream_stays: Dictionary = {}
+# Dozewood's Night Garden: what grows in the current world's bed (every planting the server has told us of, by spot)
+# and how long each stage takes. Planted-at times are on the server's clock, so this needs no ageing.
+var _garden_plots: Dictionary = {}
+var _garden_timing: Dictionary = {}
+# Dozewood's Nooks: the current world's claims as the server last told us (by nook), and whether it has told us at all.
+var _nooks: Dictionary = {}
+var _nooks_known := false
+# ...and what we've made in this world's nooks, and what's half-made (Your Nook's activities), as last told.
+var _nook_made: Dictionary = {}
+var _nook_wip: Dictionary = {}
 var _house_status: Dictionary = {}
+## DROWSE-TEA: until when (server clock, unix ms) our last cup keeps our companion drowsy (TeaAlmanac); kept here so a
+## cup sipped in one world still works in the next.
+var tea_until_ms := 0
 ## Which hotbar slot is selected. Kept here, not in the world, so it survives a world hop (the world scene, and
 ## everything in it, is rebuilt on every portal).
 var hotbar_selected := 0
@@ -635,6 +706,202 @@ func send_gesture(kind: String) -> void:
 	if not _can_send():
 		return
 	_push_event("gesture", { "kind": kind })
+
+
+## Take a DREAM GIFT (Dozewood's Nightly Dream): the small lantern at a landmark our companion dreamed of today.
+## The server checks it's one of today's dreams, that we're standing at it and that we haven't had it today, and
+## answers dream_gift_ok / dream_gift_refused. A no-op until joined.
+func send_dream_gift(key: String) -> void:
+	if not _can_send():
+		return
+	_push_event("dream_gift", { "key": key })
+
+
+## SHARED DREAMS: our companion is dreaming one dream with these peers' companions (`with`: their ids), asleep in the
+## same hollow. The server checks each of them is here and that their identity and ours say the same hollow, notes it
+## in our Dream-book (`shared_dream_noted`) and remembers, for this visit, that we dreamed it. A no-op until joined.
+func send_shared_dream(mates: Array) -> void:
+	if not _can_send():
+		return
+	_push_event("shared_dream", { "with": mates })
+
+
+## Take the MOON-HOLLOW's gift (after a shared dream this visit, standing in the glade). The server checks the glade,
+## the shared dream and once a UTC day, and answers moon_gift_ok / moon_gift_refused. A no-op until joined.
+func send_moon_gift() -> void:
+	if not _can_send():
+		return
+	_push_event("moon_gift", {})
+
+
+## ODD NIGHTS: we noticed tonight is odd (`kind`: what we saw). The server checks today IS an odd night and, the first
+## time today, writes the next line of the quiet thread in our Dream-book (`odd_night_noted`). A no-op until joined.
+func send_odd_night_seen(kind: String) -> void:
+	if not _can_send():
+		return
+	_push_event("odd_night_seen", { "kind": kind })
+
+
+## Take the SLEEPWALKER's gift, lying where it rested (`rest`: which resting place). The server checks tonight is a
+## Sleepwalker night, that we stand there and once a UTC day; sleepwalker_gift_ok / _refused. A no-op until joined.
+func send_sleepwalker_gift(rest: int) -> void:
+	if not _can_send():
+		return
+	_push_event("sleepwalker_gift", { "rest": rest })
+
+
+## A DREAM THAT STAYS: our shared dream has finished. After a shared dream the server noted, it lets a lantern-whale
+## swim over the wood for everyone (`dream_stays`). A no-op until joined.
+func send_dream_ended() -> void:
+	if not _can_send():
+		return
+	_push_event("dream_ended", {})
+
+
+## The lantern-whale over this world ({ start, until }: the server's wall clock, unix ms), or {} (none, or it's gone).
+func dream_stays() -> Dictionary:
+	if _dream_stays.is_empty() or int(_dream_stays.get("until", 0)) <= server_unix_ms():
+		return {}
+	return _dream_stays.duplicate()
+
+
+## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
+## when the server honours it, or we get `lamp_refused`. A no-op until joined.
+func send_light_lamp(id: String) -> void:
+	if not _can_send():
+		return
+	_push_event("light_lamp", { "id": id })
+
+
+## NIGHT GARDEN: plant a seed in spot `spot` of this world's bed (standing by it, with the herbs). Everyone (us too)
+## hears `garden` with the new planting, or we hear `garden_refused`. A no-op until joined.
+func send_plant_seed(spot: int) -> void:
+	if not _can_send():
+		return
+	_push_event("plant_seed", { "spot": spot })
+
+
+## DEEP NIGHT: press flower `kind` into our Dream-book: a moon-flower (`from` "moon", one of today's, standing by it)
+## or an open Night Garden flower ("garden"). We hear `flower_pressed` or `flower_refused`. A no-op until joined.
+func send_press_flower(kind: String, from := "moon") -> void:
+	if not _can_send():
+		return
+	_push_event("press_flower", { "kind": kind, "from": from })
+
+
+## NIGHT GARDEN: the bed as we know it ({ plots: [{ spot, kind, at, by, name }], grow_ms, open_ms, wilt_ms }), or {}
+## before the server has said (or in a world without one).
+func garden_state() -> Dictionary:
+	if _garden_timing.is_empty():
+		return {}
+	var out := _garden_timing.duplicate()
+	out["plots"] = _garden_plots.values()
+	return out
+
+
+## NOOKS: make nook `nook` ours (standing in it). Everyone (us too) hears `nooks` with the claim (and the nook we let
+## go of, if we had one), or we hear `nook_refused`. A no-op until joined.
+func send_nook_claim(nook: int) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_claim", { "nook": nook })
+
+
+## NOOKS: arrange our nook (`arrangement`: slot -> one of the spec's choices; a slot left out keeps what it has).
+func send_nook_arrange(nook: int, arrangement: Dictionary) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_arrange", { "nook": nook, "arrangement": arrangement })
+
+
+## NOOKS: let our nook go now (a claim otherwise lasts while we're here, plus 3 minutes after we leave). Everyone (us
+## too) hears `nooks` with it in `freed`; how it was arranged is remembered for the next one we make ours.
+func send_nook_release() -> void:
+	if not _can_send():
+		return
+	_push_event("nook_release", {})
+
+
+## NOOK ACTIVITIES: work at piece `key` in our nook (`act` "start" / "stop" / "finish"; knitting). We hear
+## `nook_work` (what we've made, what's half-made, what's running) or `nook_work_refused`.
+func send_nook_work(act: String, key: String) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_work", { "act": act, "key": key })
+
+
+## NOOK ACTIVITIES: put `keys` (things we've made) on show in our nook. Everyone hears `nooks` with it.
+func send_nook_show(keys: Array) -> void:
+	if not _can_send():
+		return
+	_push_event("nook_show", { "show": keys })
+
+
+## What we've made in this world's nooks (piece key -> how many), as last told.
+func nook_made() -> Dictionary:
+	return _nook_made
+
+
+## What's half-made (piece key -> ms of work done), as last told.
+func nook_wip() -> Dictionary:
+	return _nook_wip
+
+
+## NOOKS: every claim in this world as we know it ([{ nook, by, name, arrangement, shelf }]), or null before the
+## server has said (or in a world without nooks).
+func nooks_state() -> Variant:
+	return _nooks.values() if _nooks_known else null
+
+
+## DROWSE-TEA: brew a cup at the kettle (standing by it). Answers tea_brewed (then inventory + hotbar) or tea_refused.
+func send_brew_tea() -> void:
+	if not _can_send():
+		return
+	_push_event("brew_tea", {})
+
+
+## DROWSE-TEA: sip a cup (we're sitting). Answers tea_sipped (then inventory + hotbar) or tea_refused; everyone else
+## hears sipped.
+func send_sip_tea() -> void:
+	if not _can_send():
+		return
+	_push_event("sip_tea", {})
+
+
+## DROWSE-TEA: pour player `to` a cup (they're here, near us). Answers tea_given or tea_refused; they hear tea_poured.
+func send_give_tea(to: String) -> void:
+	if not _can_send():
+		return
+	_push_event("give_tea", { "to": to })
+
+
+## How many of the item with this key we carry (0 if none, or before the server has said).
+func quantity_of(key: String) -> int:
+	var n := 0
+	for it in _inventory:
+		if it is Dictionary and String((it as Dictionary).get("key", "")) == key:
+			n += int((it as Dictionary).get("quantity", 0))
+	return n
+
+
+## The lamps warm in this world right now ([{ id, left_ms }]), from what the join said, less the time since.
+func lamps_lit() -> Array:
+	var since := Time.get_ticks_msec() - _lamps_at
+	var out: Array = []
+	for d in _lamps_lit:
+		if d is Dictionary:
+			var left := int((d as Dictionary).get("left_ms", 0)) - since
+			if left > 0:
+				out.append({ "id": String((d as Dictionary).get("id", "")), "left_ms": left })
+	return out
+
+
+## Ring chime `i` (Dozewood's chimes by the Hollow Fire): everyone else in the world hears it (`chimed`). The
+## server checks the world has that chime and keeps the pace sane. Nothing is kept. A no-op until joined.
+func send_chime(i: int) -> void:
+	if not _can_send():
+		return
+	_push_event("chime", { "i": i })
 
 
 ## Ask the server for a page of the world directory (the Vale's Gateway): listed worlds matching
@@ -1043,6 +1310,13 @@ func _start_over() -> void:
 	_has_inventory = false
 	_recipes = []
 	_harvest_down = []
+	_lamps_lit = []
+	_garden_plots = {}
+	_garden_timing = {}
+	_nooks = {}
+	_nooks_known = false
+	_nook_made = {}
+	_nook_wip = {}
 	_circuit_boards = []
 	_house_status = {}
 	_my_name = ""
@@ -1052,6 +1326,7 @@ func _start_over() -> void:
 	_resume_pending = true
 	_resume = {}
 	hotbar_selected = 0
+	tea_until_ms = 0
 	identity_changed.emit()
 
 
@@ -1180,6 +1455,14 @@ func _switch_to_world() -> void:
 	_joined = false
 	_join_in_flight = true
 	_harvest_down = []   # what's felled is per world: the new one tells us its own on join
+	_lamps_lit = []      # (and which lamps are warm)
+	_dream_stays = {}    # (and whether a lantern-whale swims over it)
+	_garden_plots = {}   # (and what grows in the garden)
+	_garden_timing = {}
+	_nooks = {}          # (and who has which nook)
+	_nooks_known = false
+	_nook_made = {}      # (and what we've made there)
+	_nook_wip = {}
 	_circuit_boards = []
 	_world_join_ref = _next_ref()
 	var join_payload := { "known_etag": _desired_known_etag }
@@ -1470,6 +1753,113 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var wby: Variant = payload.get("by", "")
 			if wby is String:
 				wished.emit(wby, int(payload.get("n", 0)), bool(payload.get("paid", false)))
+		"dream_gift_ok":
+			dream_gift_ok.emit(String(payload.get("key", "")), int(payload.get("amount", 0)), int(payload.get("balance", 0)))
+		"dream_gift_refused":
+			dream_gift_refused.emit(String(payload.get("key", "")), String(payload.get("reason", "")))
+		"shared_dream_noted":
+			var sn: Variant = payload.get("names", [])
+			shared_dream_noted.emit((sn as Array).filter(func(x: Variant) -> bool: return x is String) if sn is Array else [])
+		"moon_gift_ok":
+			moon_gift_ok.emit(int(payload.get("amount", 0)), int(payload.get("balance", 0)))
+		"moon_gift_refused":
+			moon_gift_refused.emit(String(payload.get("reason", "")))
+		"odd_night_noted":
+			odd_night_noted.emit(String(payload.get("line", "")), int(payload.get("n", 0)))
+		"sleepwalker_gift_ok":
+			sleepwalker_gift_ok.emit(int(payload.get("amount", 0)), int(payload.get("balance", 0)), String(payload.get("line", "")))
+		"sleepwalker_gift_refused":
+			sleepwalker_gift_refused.emit(String(payload.get("reason", "")))
+		"dream_stays":
+			_dream_stays = { "start": int(payload.get("start", 0)), "until": int(payload.get("until", 0)) }
+			dream_stays_received.emit(int(_dream_stays["start"]), int(_dream_stays["until"]))
+		"lamps":
+			var ll: Variant = payload.get("lit", [])
+			_lamps_lit = (ll as Array).duplicate(true) if ll is Array else []
+			_lamps_at = Time.get_ticks_msec()
+			lamps_received.emit(lamps_lit())
+		"lamp_lit":
+			var lid: Variant = payload.get("id", "")
+			if lid is String and lid != "":
+				lamp_lit.emit(lid, int(payload.get("left_ms", 0)), String(payload.get("by", "")))
+		"lamp_refused":
+			lamp_refused.emit(String(payload.get("id", "")), String(payload.get("reason", "")))
+		"garden":
+			var gp: Variant = payload.get("plots", [])
+			var full := bool(payload.get("full", false))
+			if full:
+				_garden_plots = {}
+			var got: Array = []
+			if gp is Array:
+				for p in gp:
+					if p is Dictionary and ((p as Dictionary).get("spot") is int or (p as Dictionary).get("spot") is float):
+						_garden_plots[int(p["spot"])] = p
+						got.append(p)
+			_garden_timing = {
+				"grow_ms": int(payload.get("grow_ms", 3600000)), "open_ms": int(payload.get("open_ms", 72000000)),
+				"wilt_ms": int(payload.get("wilt_ms", 3600000)),
+			}
+			garden_received.emit(full, got, _garden_timing)
+		"garden_refused":
+			garden_refused.emit(int(payload.get("spot", -1)), String(payload.get("reason", "")))
+		"nooks":
+			var nfull := bool(payload.get("full", false))
+			if nfull:
+				_nooks = {}
+			_nooks_known = true
+			var nfreed: Array = []
+			var fv: Variant = payload.get("freed", [])
+			if fv is Array:
+				for f in fv:
+					if f is int or f is float:
+						nfreed.append(int(f))
+						_nooks.erase(int(f))
+			var ngot: Array = []
+			var nl: Variant = payload.get("nooks", [])
+			if nl is Array:
+				for c in nl:
+					if c is Dictionary and ((c as Dictionary).get("nook") is int or (c as Dictionary).get("nook") is float):
+						var by := String((c as Dictionary).get("by", ""))
+						for k in _nooks.keys():   # one each
+							if k != int(c["nook"]) and String(_nooks[k].get("by", "")) == by:
+								_nooks.erase(k)
+						_nooks[int(c["nook"])] = c
+						ngot.append(c)
+			nooks_received.emit(nfull, ngot, nfreed)
+		"nook_refused":
+			nook_refused.emit(int(payload.get("nook", -1)), String(payload.get("reason", "")))
+		"nook_work":
+			var mv: Variant = payload.get("made", {})
+			var wv: Variant = payload.get("wip", {})
+			_nook_made = (mv as Dictionary).duplicate() if mv is Dictionary else {}
+			_nook_wip = (wv as Dictionary).duplicate() if wv is Dictionary else {}
+			nook_work_received.emit(payload)
+		"nook_work_refused":
+			nook_work_refused.emit(String(payload.get("reason", "")), int(payload.get("left_ms", 0)))
+		"flower_pressed":
+			flower_pressed.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), bool(payload.get("new", false)),
+				int(payload.get("moon", 0)), int(payload.get("of", 0)), bool(payload.get("complete", false)))
+		"flower_refused":
+			flower_refused.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), String(payload.get("reason", "")))
+		"tea_brewed":
+			tea_brewed.emit(int(payload.get("cups", 0)))
+		"tea_sipped":
+			tea_sipped.emit(int(payload.get("left", 0)))
+		"sipped":
+			var sby: Variant = payload.get("by", "")
+			if sby is String and sby != "":
+				sipped.emit(sby)
+		"tea_given":
+			tea_given.emit(String(payload.get("to", "")), String(payload.get("name", "")), int(payload.get("left", 0)))
+		"tea_poured":
+			tea_poured.emit(String(payload.get("from", "")), String(payload.get("name", "")))
+		"tea_refused":
+			tea_refused.emit(String(payload.get("act", "")), String(payload.get("reason", "")))
+		"chimed":
+			var cby: Variant = payload.get("by", "")
+			var ci: Variant = payload.get("i", -1)
+			if cby is String and (ci is int or ci is float):
+				chimed.emit(cby, int(ci))
 		"gestured":
 			var gby: Variant = payload.get("by", "")
 			var gkind: Variant = payload.get("kind", "")
@@ -1512,6 +1902,8 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 		"sent_home":
 			sent_home.emit()
 		"journal":
+			var book: Variant = payload.get("dream_book", {})
+			dream_book_received.emit(String(payload.get("owner", "")), book if book is Dictionary else {})
 			var entries: Variant = payload.get("entries", [])
 			journal_received.emit(String(payload.get("owner", "")), String(payload.get("name", "")), entries if entries is Array else [])
 		"keepsakes_saved":

@@ -134,6 +134,15 @@ defmodule Server.Economy do
     end)
   end
 
+  @doc """
+  Whether a grant to `user_id` with this `correlation_id` is already in the ledger: how a once-only reward (a
+  dream gift, once per landmark per day) knows it has been given, with no table of its own.
+  """
+  @spec granted?(uuid(), String.t()) :: boolean()
+  def granted?(user_id, correlation_id) do
+    Repo.exists?(from(l in LedgerEntry, where: l.to_user == ^user_id and l.correlation_id == ^correlation_id))
+  end
+
   @doc "Burn currency from a user's balance (no `to_user`); rolls back if they can't afford it."
   @spec sink_currency(uuid(), String.t(), pos_integer(), keyword()) ::
           {:ok, integer()} | {:error, term()}

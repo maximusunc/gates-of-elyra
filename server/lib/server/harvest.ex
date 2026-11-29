@@ -32,8 +32,9 @@ defmodule Server.Harvest do
   @wood_id 244
   @driftwood_id 242
 
-  # What a pickup's `kind` gives.
+  # What a pickup's `kind` gives (and Dozewood's herbs, Server.Tea's: drowsy blossom, moss-mint, sleepbud).
   @pickup_items %{"stone" => @stone_id, "driftwood" => @driftwood_id}
+  defp pickup_items, do: Map.merge(@pickup_items, Server.Tea.pickup_items())
 
   # Tree kinds that aren't wood: a world's fence pickets (Thimblewick's gaps are its secret), grass and
   # flower stalks, crystal and glow growths, sweets, stone pillars and mounds, giant mushrooms, and
@@ -140,14 +141,14 @@ defmodule Server.Harvest do
   @spec pickup(map(), String.t()) :: map() | nil
   def pickup(core, id) when is_map(core) and is_binary(id) do
     Enum.find(Map.get(core, "pickups", []) || [], fn p ->
-      is_map(p) and Map.get(p, "id") == id and Map.has_key?(@pickup_items, Map.get(p, "kind"))
+      is_map(p) and Map.get(p, "id") == id and Map.has_key?(pickup_items(), Map.get(p, "kind"))
     end)
   end
 
   def pickup(_core, _id), do: nil
 
   @doc "What a pickup of this kind gives (an item definition id), or nil."
-  def pickup_item(kind), do: Map.get(@pickup_items, kind)
+  def pickup_item(kind), do: Map.get(pickup_items(), kind)
 
   @doc """
   Whether `pos` ([x, y]) is near enough to chop tree `index` of this world: it exists, it's wood, the world

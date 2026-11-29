@@ -1,0 +1,238 @@
+class_name TestNookActivities
+## Tests for the pure halves of Your Nook's activities (Dozewood, "Nook activities, as built"): NookActivities (the
+## spec's list, which seats allow what, the relayed string and the server's rule for it) and NookBooks (the storybooks
+## and their bookmarks). Also checks the real data: data/nook_books.json and the Dozewood spec.
+
+const BOOKS := {
+	"books": [
+		{ "key": "a", "title": "Book A", "color": [0.2, 0.4, 0.6], "emblem": "moon", "pages": ["one", "two", "three"] },
+		{ "key": "a", "title": "A again", "pages": ["dup"] },
+		{ "key": "b", "pages": ["only", "", 7] },
+		{ "key": "empty", "pages": [] },
+		"junk",
+		{ "title": "no key", "pages": ["x"] },
+	],
+}
+
+const ACTS := {
+	"kinds": [
+		{ "key": "read", "name": "Read", "blurb": "A story", "seats": ["cushion", "bench", "hammock"] },
+		{ "key": "knit", "name": "Knit", "seats": ["cushion", "bench", "sofa"] },
+		{ "key": "dance" },
+		{ "key": "read" },
+		{ "key": "watch" },
+	],
+	"lines": { "read": "You open %s." },
+}
+
+
+static func run_all() -> int:
+	var fails := 0
+	print("TestNookActivities")
+	fails += _test_books()
+	fails += _test_bookmarks()
+	fails += _test_activities()
+	fails += _test_relayed()
+	fails += _test_making()
+	fails += _test_show()
+	fails += _test_whittle()
+	fails += _test_watch()
+	fails += _test_real_data()
+	return fails
+
+
+static func _ok(cond: bool, label: String) -> int:
+	if cond:
+		print("  PASS  ", label)
+		return 0
+	print("  FAIL  ", label)
+	return 1
+
+
+static func _test_books() -> int:
+	var f := 0
+	var b := NookBooks.from_dict(BOOKS)
+	f += _ok(b.size() == 2, "two good books (a duplicate key, an empty book and junk are skipped)")
+	f += _ok(b.book("a")["title"] == "Book A" and b.page_count("a") == 3, "a book's title and pages")
+	f += _ok(b.page_count("b") == 1 and b.book("b")["title"] == "b", "blank and non-text pages are dropped; a title defaults to the key")
+	f += _ok((b.book("a")["color"] as Color).is_equal_approx(Color(0.2, 0.4, 0.6)) and b.book("a")["emblem"] == "moon", "its colour and emblem")
+	f += _ok(b.page("a", 1) == "two" and b.page("a", 9) == "three" and b.page("a", -2) == "one", "a page (clamped into the book)")
+	f += _ok(b.page("nope", 0) == "" and b.page_count("nope") == 0 and not b.has("nope"), "a book not on the shelf")
+	f += _ok(b.is_last("a", 2) and not b.is_last("a", 1), "the last page")
+	return f
+
+
+static func _test_bookmarks() -> int:
+	var f := 0
+	var b := NookBooks.from_dict(BOOKS)
+	f += _ok(b.resume_page({}, "a") == 0, "a book never opened opens at the start")
+	var m := b.mark({}, "a", 1)
+	f += _ok(m == { "a": 1 } and b.resume_page(m, "a") == 1, "marked at page 2, it opens there")
+	var m2 := b.mark(m, "b", 5)
+	f += _ok(m2 == { "a": 1, "b": 0 } and m == { "a": 1 }, "another book's mark, clamped; the old map untouched")
+	f += _ok(b.mark({ "gone": 3, "a": 9, "b": "x" }, "", 0) == { "a": 2 }, "marks for books no longer on the shelf (or junk) are dropped, the rest clamped")
+	f += _ok(b.resume_page({ "a": 40 }, "a") == 2 and b.resume_page({ "a": "x" }, "a") == 0, "a stored mark past the end, or junk, still opens the book")
+	f += _ok(b.progress_label({}, "a") == "" and b.progress_label({ "a": 1 }, "a") == "page 2 of 3" \
+		and b.progress_label({ "a": 2 }, "a") == "read to the end", "where you are, in words")
+	return f
+
+
+static func _test_activities() -> int:
+	var f := 0
+	var a := NookActivities.from_spec(ACTS)
+	f += _ok(a.size() == 3 and a.has("read") and a.has("knit") and a.has("watch") and not a.has("dance"), "known kinds only, once each")
+	f += _ok(a.kinds()[0]["name"] == "Read" and a.kinds()[0]["blurb"] == "A story", "a name and a line")
+	f += _ok(a.kinds()[1]["seats"] == ["cushion", "bench"], "unknown seat kinds are dropped")
+	f += _ok(a.kinds()[2]["seats"] == NookRules.SEAT_KINDS, "no seats listed: every nook seat")
+	var on_hammock := a.offered("hammock").map(func(k: Dictionary) -> String: return k["key"])
+	f += _ok(on_hammock == ["read", "watch"], "in the hammock: read and watch, not knit (%s)" % [on_hammock])
+	f += _ok(a.offered("cushion").size() == 3 and a.offered("throne").is_empty(), "on the cushion: all; on something else: none")
+	f += _ok(a.line("read") == "You open %s." and a.line("nope") == "", "its lines")
+	f += _ok(NookActivities.from_spec({}).size() == 0, "no block: nothing to do")
+	var ours := { "hammock": 30, "bench": 31, "cushion": 32 }
+	f += _ok(NookActivities.settled_on(ours, 32) == "cushion" and NookActivities.settled_on(ours, 30) == "hammock", "which of our nook's seats we sit on")
+	f += _ok(NookActivities.settled_on(ours, 5) == "" and NookActivities.settled_on(ours, -1) == "" and NookActivities.settled_on({}, 3) == "", "someone else's seat, or none: not settled")
+	return f
+
+
+static func _test_relayed() -> int:
+	var f := 0
+	f += _ok(NookActivities.encode("read", ["lamp_round"]) == "read:lamp_round" and NookActivities.encode("watch") == "watch", "encode")
+	f += _ok(NookActivities.encode("knit", ["scarf", "", "lilac"]) == "knit:scarf:lilac", "encode skips empty parts")
+	var d := NookActivities.decode("knit:scarf:lilac")
+	f += _ok(d["kind"] == "knit" and d["parts"] == ["scarf", "lilac"], "decode")
+	for good in ["read", "read:lamp_round", "knit:scarf:lilac", "whittle:fox", "watch"]:
+		f += _ok(NookActivities.valid(good), "valid: %s" % good)
+	for bad in ["", "dance", "read:", "read:a:b:c", "read:Lamp", "read:<b>", "read:" + "a".repeat(17),
+			"whittle:" + "a".repeat(16) + ":" + "b".repeat(16)]:
+		f += _ok(not NookActivities.valid(bad) and NookActivities.decode(bad).is_empty(), "not valid: %s" % bad)
+	return f
+
+
+const MAKE := {
+	"kinds": [{ "key": "knit" }],
+	"knit": {
+		"seconds": 120,
+		"pieces": [{ "key": "scarf", "name": "Scarf", "label": "a %s scarf" }, { "key": "throw", "name": "Little throw", "label": "a little %s throw" },
+			{ "key": "Bad Key" }, { "key": "scarf" }],
+		"colors": [{ "key": "moss", "name": "moss", "rgb": [0.2, 0.5, 0.3] }, { "key": "clay", "name": "clay", "rgb": [0.6, 0.2, 0.2] }],
+	},
+	"show": { "spots": 2, "at": [[-30, 10], [30, 10], [0, 14]] },
+}
+
+
+static func _test_making() -> int:
+	var f := 0
+	var a := NookActivities.from_spec(MAKE)
+	f += _ok(a.can_make("knit") and not a.can_make("whittle"), "knitting can be done here")
+	f += _ok(a.seconds("knit") == 120.0, "a piece takes its seconds")
+	f += _ok(a.pieces("knit").size() == 2 and a.colors().size() == 2, "the pieces and the yarns (a bad key and a repeat dropped)")
+	var k := NookActivities.knit_key("scarf", "moss")
+	f += _ok(k == "knit:scarf:moss" and NookActivities.valid(k), "a piece's key is a relayable activity")
+	f += _ok(a.makes(k) and a.makes("knit:throw:clay") and not a.makes("knit:scarf:gold") and not a.makes("knit:hat:moss") \
+		and not a.makes("read:moss"), "which pieces can be made")
+	f += _ok(a.label(k) == "a moss scarf" and a.label("knit:throw:clay") == "a little clay throw", "in words")
+	f += _ok(a.short_label(k) == "Moss scarf" and a.short_label("knit:throw:clay") == "Little clay throw", "short, for a pill")
+	f += _ok(a.tint(k).is_equal_approx(Color(0.2, 0.5, 0.3)) and a.tint("knit:x:y") == Color.WHITE, "its yarn's colour")
+	f += _ok(NookActivities.frame_of(k) == "scarf" and NookActivities.frame_of("read:a") == "", "the frame it stands as")
+	f += _ok(is_equal_approx(NookActivities.fraction(30000.0, 120000.0, 30.0), 0.5), "done plus the running stretch")
+	f += _ok(NookActivities.fraction(110000.0, 120000.0, 60.0) == 1.0 and NookActivities.fraction(0.0, 0.0, 9.0) == 0.0, "never past the end")
+	f += _ok(NookActivities.from_spec({ "kinds": [{ "key": "read" }], "knit": MAKE["knit"] }).can_make("knit") == false, "no knitting unless it's an activity")
+	return f
+
+
+static func _test_whittle() -> int:
+	var f := 0
+	var a := NookActivities.from_spec({ "kinds": [{ "key": "whittle" }], "whittle": { "seconds": 90, "subjects": [
+		{ "key": "fox", "name": "Fox", "label": "a little carved fox", "companion": true },
+		{ "key": "owl", "name": "Owl", "label": "a little carved owl" },
+		{ "key": "sleepwalker", "name": "The Sleepwalker", "label": "a little carved Sleepwalker" }] } })
+	f += _ok(a.can_make("whittle") and a.seconds("whittle") == 90.0 and a.subjects().size() == 3, "whittling: its subjects and time")
+	f += _ok(NookActivities.carve_key("fox") == "whittle:fox" and a.makes("whittle:fox") and not a.makes("whittle:dragon") \
+		and not a.makes("whittle:fox:red"), "a carving's key")
+	f += _ok(a.companion_subject("fox")["key"] == "fox" and a.companion_subject("owl").is_empty() \
+		and a.companion_subject("lumejelly").is_empty(), "the companion's animal, if it's one that can be carved")
+	f += _ok(a.label("whittle:owl") == "a little carved owl" and a.short_label("whittle:owl") == "Carved owl" \
+		and a.short_label("whittle:sleepwalker") == "Carved sleepwalker", "in words")
+	f += _ok(NookActivities.frame_of("whittle:fox") == "carve_fox" and a.tint("whittle:fox") == Color.WHITE, "drawn as it is, from its own frame")
+	return f
+
+
+static func _test_watch() -> int:
+	var f := 0
+	var w := NookWatch.from_spec({ "ease_in": 4.0, "ease_out": 2.0, "zoom": 0.7, "lift": 50, "deep": 0.4 })
+	f += _ok(not w.active() and w.level() == 0.0 and w.view(Vector2(10, 20)) == { "center": Vector2(10, 20), "zoom": 1.0 }, "at home: the ordinary view")
+	w.step(true, 2.0)
+	f += _ok(w.active() and is_equal_approx(w.level(), 0.5), "halfway up after half the ease (eased: %s)" % w.level())
+	w.step(true, 1.0)
+	f += _ok(w.level() > 0.5 and w.level() < 1.0, "easing on up")
+	w.step(true, 10.0)
+	var v := w.view(Vector2(10, 20))
+	f += _ok(w.level() == 1.0 and v["center"] == Vector2(10, -30) and is_equal_approx(float(v["zoom"]), 0.7), "fully up: lifted and widened")
+	f += _ok(is_equal_approx(w.sky(), 0.4), "the dusk deepened its share of the way")
+	w.step(false, 1.0)
+	f += _ok(w.level() < 1.0 and w.active(), "stopping: on its way home")
+	w.step(false, 5.0)
+	f += _ok(not w.active() and w.level() == 0.0 and w.sky() == 0.0, "home again")
+	w.step(true, 1.0)
+	w.reset()
+	f += _ok(not w.active(), "reset: straight home")
+	var d := NookWatch.from_spec({ "zoom": 0.1, "deep": 3.0, "ease_in": -1 })
+	f += _ok(d.zoom == 0.4 and d.deep == 1.0 and d.ease_in > 0.0, "silly numbers are kept sensible")
+	return f
+
+
+static func _test_show() -> int:
+	var f := 0
+	var a := NookActivities.from_spec(MAKE)
+	f += _ok(a.spots() == 2 and a.spot(1) == Vector2(30, 10) and a.spot(5) == Vector2.ZERO, "two spots on show (the third place left out)")
+	var made := { "knit:scarf:moss": 2, "knit:throw:clay": 1, "knit:scarf:clay": 0 }
+	f += _ok(a.check_show(made, ["knit:scarf:moss", "knit:throw:clay"]) == ["knit:scarf:moss", "knit:throw:clay"], "things made can go on show")
+	f += _ok(a.check_show(made, ["knit:scarf:clay"]) == null and a.check_show(made, ["knit:scarf:moss", "knit:scarf:moss"]) == null \
+		and a.check_show(made, ["knit:scarf:moss", "knit:throw:clay", "x"]) == null, "not what isn't made, twice, or too many")
+	f += _ok(a.toggle_show([], "a") == ["a"] and a.toggle_show(["a"], "a") == [] and a.toggle_show(["a", "b"], "c") == ["a", "b"], "toggling, with room")
+	var r := NookRules.from_spec({ "nooks": [{ "at": [0, 0] }], "slots": [] })
+	r.restore([{ "nook": 0, "by": "u", "show": ["knit:scarf:moss", "junk junk", "knit:scarf:moss", 7] }])
+	f += _ok(r.claim(0)["show"] == ["knit:scarf:moss"], "a claim's things on show, junk dropped")
+	r.restore([{ "nook": 0, "by": "u" }])
+	f += _ok(r.claim(0)["show"] == [], "none said: nothing on show")
+	return f
+
+
+static func _test_real_data() -> int:
+	var f := 0
+	var b := NookBooks.load_default()
+	f += _ok(b.size() == 6, "six storybooks (%d)" % b.size())
+	var ok_len := true
+	var emblems := true
+	for bk in b.books():
+		var n: int = (bk["pages"] as Array).size()
+		ok_len = ok_len and n >= 4 and n <= 8
+		emblems = emblems and String(bk["emblem"]) in ["boulder", "lamp", "flame", "arch", "nightcap", "moon"]
+	f += _ok(ok_len, "each four to eight pages")
+	f += _ok(emblems, "each with an emblem the cover can draw")
+	var spec := WorldData.load_json("res://tests/world_fixtures/dozewood.json")
+	var cfg: Dictionary = (((spec.get("hangout", {}) as Dictionary).get("nooks", {}) as Dictionary).get("activities", {}))
+	var a := NookActivities.from_spec(cfg)
+	f += _ok(a.has("read") and a.offered("hammock").size() >= 1, "Dozewood's nooks offer reading, even in the hammock")
+	f += _ok(a.line("read").contains("%s") and a.line("settle_hint") != "", "with its words")
+	f += _ok(a.has("knit") and a.offered("hammock").filter(func(x: Dictionary) -> bool: return x["key"] == "knit").is_empty(), "knitting too, but not in the hammock")
+	f += _ok(a.pieces("knit").size() == 4 and a.colors().size() == 5 and a.seconds("knit") >= 60.0, "four pieces in five yarns, a few minutes each")
+	f += _ok(a.spots() == 3 and a.show_cfg().get("frames", {}).has("scarf"), "three spots on show, with the made-things atlas")
+	var frames: Dictionary = a.show_cfg().get("frames", {})
+	var all_drawn := true
+	for p in a.pieces("knit"):
+		all_drawn = all_drawn and frames.has(String(p["key"]))
+	f += _ok(all_drawn and ResourceLoader.exists(String(a.show_cfg().get("atlas", ""))), "every piece has a frame in the atlas")
+	var carved := true
+	for sub in a.subjects():
+		carved = carved and frames.has("carve_" + String(sub["key"]))
+	f += _ok(a.has("whittle") and a.subjects().size() == 8 and carved, "eight things to whittle, each with a frame")
+	var animals := true
+	for sp in ["fox", "cat", "rabbit", "bird", "wolf"]:
+		animals = animals and not a.companion_subject(sp).is_empty()
+	f += _ok(animals and a.companion_subject("owl").is_empty(), "every animal the companion wears can be carved")
+	var watch_kinds: Array = a.offered("hammock").map(func(x: Dictionary) -> String: return x["key"])
+	f += _ok(a.has("watch") and watch_kinds.has("watch") and a.line("watch") != "", "watching the night, in the hammock too")
+	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).zoom < 1.0, "it widens the view")
+	return f

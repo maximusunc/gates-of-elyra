@@ -31,6 +31,8 @@ var _cloud_cfg: Dictionary = {}
 var _leaf_cfg: Dictionary = {}
 var _butterflies: Array = []  # [{ pos, ang, speed, rest, phase, color }]
 var _fireflies: Array = []    # [{ pos, home, phase }]
+var _night := 0.0             # Dozewood's Deep Night (set_night): more fireflies, brighter
+var _night_mult := 3.0
 var _clouds: Array = []       # [{ pos, r, lobes: [Vector2 offsets] }]
 var _leaves: Array = []       # [{ pos, ground, phase, landed, color }]
 var _bubble_cfg: Dictionary = {}
@@ -66,6 +68,12 @@ func setup(bounds: Rect2, style: ArtStyle, tree_positions: PackedVector2Array, w
 ## 0 = day .. 1 = dusk (from the world controller's day cycle).
 func set_dusk(v: float) -> void:
 	_dusk = clampf(v, 0.0, 1.0)
+
+
+## DOZEWOOD's Deep Night on your own screen (0 dusk .. 1 night): up to `mult` times the fireflies, a little brighter.
+func set_night(v: float, mult := 3.0) -> void:
+	_night = clampf(v, 0.0, 1.0)
+	_night_mult = maxf(1.0, mult)
 
 
 func _process(delta: float) -> void:
@@ -132,11 +140,12 @@ func _tick_butterflies(delta: float, vis: Rect2) -> void:
 ## ---- fireflies ----
 
 func _tick_fireflies(delta: float, vis: Rect2) -> void:
-	var want := int(float(_ff_cfg.get("count", 0)) * _quality)
+	var want := _fireflies_wanted()
 	while _fireflies.size() < want:
 		var h := _random_in(vis)
 		_fireflies.append({ "pos": h, "home": h, "phase": _rng.randf() * TAU })
-	for f in _fireflies:
+	for fi in mini(want, _fireflies.size()):   # (the extra ones of a past Deep Night rest)
+		var f: Dictionary = _fireflies[fi]
 		var home: Vector2 = f["home"]
 		if not vis.grow(80.0).has_point(home):
 			home = _random_in(vis)
@@ -147,8 +156,13 @@ func _tick_fireflies(delta: float, vis: Rect2) -> void:
 
 func _firefly_strength() -> float:
 	if bool(_ff_cfg.get("always", false)):
-		return 1.0
-	return smoothstep(0.35, 0.9, _dusk)
+		return 1.0 + 0.3 * _night
+	return maxf(smoothstep(0.35, 0.9, _dusk), _night) * (1.0 + 0.3 * _night)
+
+
+## How many fireflies there are now (more at Deep Night). Only this many are moved and drawn; the rest wait.
+func _fireflies_wanted() -> int:
+	return int(float(_ff_cfg.get("count", 0)) * _quality * lerpf(1.0, _night_mult, _night))
 
 
 ## ---- leaves ----
@@ -266,7 +280,9 @@ func _draw() -> void:
 	var ff := _firefly_strength()
 	if ff > 0.01:
 		var fc := WorldData.to_color(_ff_cfg.get("color", [0.86, 1.0, 0.52]))
-		for f in _fireflies:
+		var shown := _fireflies_wanted()
+		for fi in mini(shown, _fireflies.size()):
+			var f: Dictionary = _fireflies[fi]
 			var blink := maxf(0.0, sin(_time * 1.7 + float(f["phase"]) * 2.0))
 			var k := ff * blink * blink
 			if k < 0.02:

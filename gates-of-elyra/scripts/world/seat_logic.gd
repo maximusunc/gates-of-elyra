@@ -19,8 +19,12 @@ const CELL := 64.0
 const SIT_TOL := 3.0       # px from an anchor that counts as sitting on it
 const TAKEN_R := 8.0       # someone this close to an anchor has that seat
 const STAND_OUT := 22.0    # px in front of a seat where you step off to (the furniture's collision ends there)
-## How the seated pose is drawn (SpriteActor): the figure is lifted by `lift` px and its lowest `clip` rows
-## (the legs, below the seat's edge) are left out. A seat in the spec may give its own.
+## How a seated avatar is drawn (SpriteActor). A seat's `pose` is "sit" (the default) or "lie" (hammocks,
+## loungers: lying on your back, head the way the seat `face`s). Wardrobe sheets have real sitting and lying
+## frames; those are raised `pose_lift` px onto the seat (default 0: feet on the ground, like standing) with
+## their lowest `pose_clip` rows left out (feet in the water at a pool's edge, say). Art with NO sitting frame
+## falls back to the old fake: the standing frame lifted by `lift` with its lowest `clip` rows (the legs) left
+## out. A seat in the spec may give any of these.
 const LIFT := 6.0
 const CLIP := 6
 
@@ -56,11 +60,42 @@ func _add(s: Dictionary) -> void:
 	_seats.append({
 		"id": String(s.get("id", "seat_%d" % i)), "at": p, "face": f, "off": off,
 		"lift": float(s.get("lift", LIFT)), "clip": int(s.get("clip", CLIP)),
+		"pose": "lie" if String(s.get("pose", "sit")) == "lie" else "sit",
+		"pose_lift": float(s.get("pose_lift", 0.0)), "pose_clip": int(s.get("pose_clip", 0)),
+		"on": bool(s.get("on", true)),
 	})
 	var c := _cell(p)
 	if not _grid.has(c):
 		_grid[c] = []
 	(_grid[c] as Array).append(i)
+
+
+## ADDED SEATS (Dozewood's nooks: furniture someone chose): add a seat after the world's own, in the same form as a
+## spec entry ({ id, at, face, off?, pose?, pose_lift?, on? }). Its index, or -1 if malformed. Seats are only ever
+## appended, so every index already handed out (the fire's seats, a hammock's front lip) stays the same.
+func add(s: Dictionary) -> int:
+	var n := _seats.size()
+	_add(s)
+	return n if _seats.size() > n else -1
+
+
+## Turn seat `i` on or off. An off seat is never sat on (`seat_at`, `nearest_free` pass it by): a nook's hammock that
+## its owner has put away.
+func set_enabled(i: int, on: bool) -> void:
+	if i >= 0 and i < _seats.size():
+		_seats[i]["on"] = on
+
+
+func is_enabled(i: int) -> bool:
+	return i >= 0 and i < _seats.size() and bool(_seats[i]["on"])
+
+
+## The index of the seat with this id, or -1.
+func index_of(id: String) -> int:
+	for i in _seats.size():
+		if String(_seats[i]["id"]) == id:
+			return i
+	return -1
 
 
 static func _cell(p: Vector2) -> Vector2i:
@@ -75,7 +110,7 @@ func is_empty() -> bool:
 	return _seats.is_empty()
 
 
-## Seat `i`: { id, at, face, lift, clip }.
+## Seat `i`: { id, at, face, off, lift, clip, pose, pose_lift, pose_clip }.
 func seat(i: int) -> Dictionary:
 	return _seats[i]
 
@@ -85,6 +120,8 @@ func seat_at(pos: Vector2, tol := SIT_TOL) -> int:
 	var best := -1
 	var best_d := tol * tol
 	for i in _near(pos, tol):
+		if not _seats[i]["on"]:
+			continue
 		var d: float = pos.distance_squared_to(_seats[i]["at"])
 		if d <= best_d:
 			best = i
@@ -103,6 +140,8 @@ func nearest_free(point: Vector2, reach: float, others: Array = []) -> int:
 	var best := -1
 	var best_d := reach * reach
 	for i in _near(point, reach):
+		if not _seats[i]["on"]:
+			continue
 		var at: Vector2 = _seats[i]["at"]
 		var d := point.distance_squared_to(at)
 		if d > best_d or _taken(at, others):

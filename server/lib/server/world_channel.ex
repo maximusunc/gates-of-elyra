@@ -22,7 +22,13 @@ defmodule Server.WorldChannel do
 
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
-  everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
+  everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
+  `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
+  Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
+  (`Server.GardenBed`); `nook_claim` / `nook_arrange` / `nook_release` / `nook_work` / `nook_show` → Dozewood's Nooks and what you make in them (`Server.NookWood`, `Server.NookActivities`); `press_flower` → a
+  flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`, `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
+  `Server.DreamStays`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
+  drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
   """
@@ -195,6 +201,41 @@ defmodule Server.WorldChannel do
 
     push(socket, "house", Server.House.status(user_id))
 
+    # DOZEWOOD's Lamp Round: which lamps someone has lit, and how long until each dims (Server.Lamps). Only in a
+    # world whose spec has lamps (`hangout.lamps`).
+    if Server.Lamps.lamp_type(get_in(definition.spec, ["core"])) != nil,
+      do: push(socket, "lamps", %{lit: Server.Lamps.lit(world_id), warm_ms: Server.Lamps.warm_ms()})
+
+    # DOZEWOOD's Odd Nights: a lantern-whale still swimming over the wood from a shared dream that finished a little
+    # while ago (Server.DreamStays), so a newcomer sees it too. Only in a world with shared dreams.
+    if Server.MoonHollow.config(get_in(definition.spec, ["core"])) != nil do
+      case Server.DreamStays.current(world_id) do
+        {start, until} -> push(socket, "dream_stays", %{start: start, until: until})
+        nil -> :ok
+      end
+    end
+
+    # DOZEWOOD's Night Garden: what is growing in the bed, and how long each stage takes (Server.GardenBed). Only in
+    # a world whose spec has a garden (`hangout.garden`). Clients work each planting's stage out from `at`.
+    if Server.Garden.bed(get_in(definition.spec, ["core"])) != nil,
+      do: push(socket, "garden", garden_view(Server.GardenBed.snapshot(world_id), true))
+
+    # DOZEWOOD's Nooks: who has made which hollow theirs, and how it's furnished (Server.NookWood). Only in a world whose
+    # spec has nooks (`hangout.nooks`). Coming here (from this channel process, which NookWood watches) cancels the grace
+    # on our nook if we'd just stepped out: a claim lasts while we're here, plus 3 minutes after we leave. If it gave our
+    # nook a new name, everyone hears the whole list again.
+    if Server.Nooks.config(get_in(definition.spec, ["core"])) != nil do
+      {views, changed} = Server.NookWood.visit(world_id, user_id, profile.name)
+      msg = %{full: true, nooks: views, freed: []}
+      if changed, do: broadcast!(socket, "nooks", msg), else: push(socket, "nooks", msg)
+
+      # ...and what we've made here, and what's still half-made (Your Nook's activities: knitting, whittling).
+      if Server.NookActivities.crafts(get_in(definition.spec, ["core"])) != nil do
+        mine = Server.NookWood.mine(world_id, user_id)
+        push(socket, "nook_work", %{made: mine.made, wip: mine.wip, on: nil, done_ms: 0, need_ms: 0})
+      end
+    end
+
     # Ohmstead's ribbon boards, as they stand right now (shared by everyone in the world; Server.Circuit).
     # Skipped in worlds without a `circuits` block.
     case Server.Circuit.config(get_in(definition.spec, ["core"])) do
@@ -273,6 +314,15 @@ defmodule Server.WorldChannel do
 
   def handle_info({:invite_answer, guest, name, accepted}, socket) do
     push(socket, "invite_answer", %{guest: guest, name: name, accepted: accepted})
+    {:noreply, socket}
+  end
+
+  # Someone poured us a cup of drowse-tea (Server.Tea.give): it's already ours; tell our client, with what we carry.
+  def handle_info({:tea_poured, from, name}, socket) do
+    user_id = socket.assigns.user_id
+    push(socket, "tea_poured", %{from: from, name: name})
+    push(socket, "inventory", inventory_snapshot(user_id))
+    push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
     {:noreply, socket}
   end
 
@@ -499,6 +549,612 @@ defmodule Server.WorldChannel do
       {:noreply, assign(socket, :last_gesture, now)}
     else
       {:noreply, socket}
+    end
+  end
+
+  # A CHIME (Dozewood's chimes by the Hollow Fire): everyone ELSE in the world hears tube `i` ring. Only a tube the
+  # world hangs, at a sane pace (Gestures.chime_allow?). Nothing is kept. The sender is server-stamped.
+  def handle_in("chime", %{"i" => i}, socket) when is_integer(i) do
+    now = System.monotonic_time(:millisecond)
+
+    if Server.Gestures.chime?(socket.assigns.definition, i) and
+         Server.Gestures.chime_allow?(Map.get(socket.assigns, :last_chime), now) do
+      broadcast_from!(socket, "chimed", %{by: socket.assigns.user_id, i: i})
+      {:noreply, assign(socket, :last_chime, now)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # A LAMP lit (Dozewood's Lamp Round, issue #183): a touch on one of the wood's lamps lights it, warm for everyone
+  # in the world for Lamps.warm_ms, then it dims (touching a warm one tops it back up). Honoured only for a lamp
+  # in this world's spec, standing near it (our own last-known position), at a sane pace. Everyone, us included,
+  # gets `lamp_lit` (its id, how long it stays warm, who lit it); a touch that isn't honoured gets `lamp_refused`
+  # ("no_lamp", "too_far" or "too_soon"), so a waiting client lets it go.
+  def handle_in("light_lamp", %{"id" => id}, socket) when is_binary(id) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+
+    result =
+      with true <- Server.Lamps.allow?(Map.get(socket.assigns, :last_lamp), now) || {:error, :too_soon},
+           {:ok, _at} <-
+             Server.Lamps.check(get_in(definition.spec, ["core"]), id, Map.get(socket.assigns, :last_p)) do
+        left = Server.Lamps.light(world_id, id, Server.Lamps.warm_ms())
+        broadcast!(socket, "lamp_lit", %{id: id, left_ms: left, by: user_id})
+        :ok
+      end
+
+    case result do
+      :ok ->
+        {:noreply, assign(socket, :last_lamp, now)}
+
+      {:error, reason} ->
+        push(socket, "lamp_refused", %{id: id, reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # PLANT a seed in the NIGHT GARDEN (Dozewood, issue #184): only in a world with a garden (`hangout.garden`), at
+  # one of its spots, standing by it (our own last-known position), at a calm pace. Server.GardenBed checks the spot
+  # is free and that we haven't planted here today, then takes the seed's herbs (a ledgered sink) and writes the
+  # planting, all at once. Everyone (us included) gets `garden` with just that planting (`full` false); we get our
+  # fresh `inventory`. Refused: `garden_refused` with the spot and a reason ("no_garden", "no_spot", "away",
+  # "too_soon", "taken", "today", "not_enough").
+  def handle_in("plant_seed", %{"spot" => spot}, socket) when is_integer(spot) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    bed = Server.Garden.bed(get_in(definition.spec, ["core"]))
+    name = Map.get(socket.assigns, :name) || Profiles.name(user_id)
+
+    result =
+      with true <- bed != nil || {:error, :no_garden},
+           true <- Server.Garden.allow?(Map.get(socket.assigns, :last_plant), now) || {:error, :too_soon},
+           {:ok, _at} <- Server.Garden.check(bed, spot, my_position(socket)) do
+        Server.GardenBed.plant(world_id, bed, spot, user_id, name)
+      end
+
+    case result do
+      {:ok, plot} ->
+        broadcast!(socket, "garden", garden_view([Server.Garden.view(plot)], false))
+        push(socket, "inventory", inventory_snapshot(user_id))
+        {:noreply, assign(socket, :last_plant, now)}
+
+      {:error, reason} ->
+        push(socket, "garden_refused", %{spot: spot, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_plant, now)}
+    end
+  end
+
+  # CLAIM A NOOK (Dozewood's "Your Nook", issue #186): only in a world with nooks (`hangout.nooks`), standing in the one
+  # asked for (our own last-known position), at a calm pace. Server.NookWood checks it's free, gives it to us laid out
+  # as we last had a nook here (else at its defaults) and lets go of the nook we had here, if any (one each). It stays
+  # ours while we're in the world, plus 3 minutes after we leave, or until we let it go (`nook_release`). Everyone (us
+  # included) gets `nooks` with the new claim (`full` false, `claimed` true) and the nook let go of in `freed`. Refused:
+  # `nook_refused` with the nook and a reason ("no_nooks", "no_nook", "away", "too_soon", "taken", "yours").
+  def handle_in("nook_claim", %{"nook" => i}, socket) when is_integer(i) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+    name = Map.get(socket.assigns, :name) || Profiles.name(user_id)
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_nook), now) || {:error, :too_soon},
+           {:ok, _at} <- Server.Nooks.check(cfg, i, my_position(socket)) do
+        Server.NookWood.claim(world_id, cfg, i, user_id, name)
+      end
+
+    case result do
+      {:ok, view, released} ->
+        broadcast!(socket, "nooks", %{
+          full: false,
+          nooks: [Map.put(view, :claimed, true)],
+          freed: if(released, do: [released], else: [])
+        })
+
+        {:noreply, assign(socket, :last_nook, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_nook, now)}
+    end
+  end
+
+  # LET OUR NOOK GO (the owner's decision, 2026-11-29: "a shared space, and people can be courteous"): from anywhere in
+  # the world, at a calm pace. How it was arranged is remembered for the next nook we make ours. Everyone (us included)
+  # gets `nooks` with it in `freed`. Refused: `nook_refused` (nook -1; "no_nooks", "too_soon", "none").
+  def handle_in("nook_release", _payload, socket) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_release), now, :release) || {:error, :too_soon} do
+        Server.NookWood.release(world_id, user_id)
+      end
+
+    case result do
+      # (NookWood has told the whole world, us included, with `nooks` and the nook in `freed`)
+      {:ok, _i} ->
+        {:noreply, assign(socket, :last_release, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: -1, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_release, now)}
+    end
+  end
+
+  # ARRANGE OUR NOOK: `arrangement` is slot -> choice, each one of the spec's authored (free) choices; a slot left out
+  # keeps what it had. Only our own nook, standing in or by it. Choosing a shelf puts one of our finds on it (the
+  # favourite keepsake, else the newest find; Server.Nooks.shelf_find/2). Everyone gets `nooks` with the change.
+  # Refused: `nook_refused` ("no_nooks", "no_nook", "away", "too_soon", "not_yours", "bad").
+  def handle_in("nook_arrange", %{"nook" => i, "arrangement" => asked}, socket) when is_integer(i) and is_map(asked) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_arrange), now, :arrange) || {:error, :too_soon},
+           {:ok, _at} <- Server.Nooks.check_arrange(cfg, i, my_position(socket)) do
+        shelf =
+          case Map.get(asked, "shelf") do
+            s when is_binary(s) and s != "none" ->
+              Server.Nooks.shelf_find(
+                Server.Homes.get(user_id).keepsakes,
+                Discoveries.cards(user_id, Map.get(Server.HomeWorld.template(), "legacy_cards", %{}))
+              )
+
+            _ ->
+              :keep
+          end
+
+        Server.NookWood.arrange(world_id, cfg, i, user_id, asked, shelf)
+      end
+
+    case result do
+      {:ok, view} ->
+        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: []})
+        {:noreply, assign(socket, :last_arrange, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_arrange, now)}
+    end
+  end
+
+  # WORK AT A PIECE IN OUR NOOK (Your Nook's activities: knitting, whittling; Server.NookActivities): `act` "start" (or
+  # carry on with) piece `key` (one the spec's lists can make), "stop" (whatever is running; its time kept), or "finish"
+  # it, which is honoured only once its time is in (the server's own clock, give or take a few seconds). Starting and
+  # finishing need our own nook, standing (sitting) in it. We get `nook_work` (made, wip, what's running and how far:
+  # `made_key` on a finish), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
+  # or "not_yet" with `left_ms`).
+  def handle_in("nook_work", %{"act" => act} = payload, socket) when act in ["start", "stop", "finish"] do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    core = get_in(definition.spec, ["core"])
+    crafts = Server.NookActivities.crafts(core)
+    key = Map.get(payload, "key")
+
+    result =
+      with true <- crafts != nil || {:error, :no_crafts},
+           true <- act == "stop" || Server.Nooks.allow?(Map.get(socket.assigns, :last_work), now, :arrange) || {:error, :too_soon},
+           :ok <- if(act == "stop", do: :ok, else: in_own_nook(socket, core)) do
+        Server.NookWood.work(world_id, crafts, user_id, act, key)
+      end
+
+    socket = assign(socket, :last_work, now)
+
+    case result do
+      {:ok, view} ->
+        push(socket, "nook_work", view)
+        {:noreply, socket}
+
+      {:error, :not_yet, left} ->
+        push(socket, "nook_work_refused", %{reason: "not_yet", left_ms: left})
+        {:noreply, socket}
+
+      {:error, reason} ->
+        push(socket, "nook_work_refused", %{reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # PUT THINGS ON SHOW IN OUR NOOK: `show` is a list of pieces we've made here (each once, as many as the spec's
+  # `show.spots`). Standing in or by our own nook. Everyone gets `nooks` with the change. Refused: `nook_refused`
+  # ("no_crafts", "no_nook", "away", "too_soon", "bad").
+  def handle_in("nook_show", %{"show" => keys}, socket) when is_list(keys) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    core = get_in(definition.spec, ["core"])
+    crafts = Server.NookActivities.crafts(core)
+
+    result =
+      with true <- crafts != nil || {:error, :no_crafts},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_show), now, :arrange) || {:error, :too_soon},
+           :ok <- in_own_nook(socket, core) do
+        Server.NookWood.show(world_id, crafts, user_id, keys)
+      end
+
+    case result do
+      {:ok, view} ->
+        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: []})
+        {:noreply, assign(socket, :last_show, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: -1, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_show, now)}
+    end
+  end
+
+  # A DREAM GIFT (Dozewood's Nightly Dream, issue #187): you walked with your companion to a landmark it dreamed
+  # of today, and a small lantern was waiting. Honoured only for one of TODAY's rotating dreams (never the fixed
+  # landmark, which is the secret), standing at it (our own last-known position), once per landmark per UTC day
+  # (the day's ledger row, `Server.DreamAlmanac.gift_correlation/3`). We get `dream_gift_ok` (the key, the
+  # coins, our balance) or `dream_gift_refused` ("no_dream", "not_today", "away" or "given").
+  def handle_in("dream_gift", %{"key" => key}, socket) when is_binary(key) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    day = Server.DreamAlmanac.today()
+    daily = Server.DreamAlmanac.daily(definition)
+
+    case Server.DreamAlmanac.judge(daily, key, day, Map.get(socket.assigns, :last_p)) do
+      {:error, reason} ->
+        push(socket, "dream_gift_refused", %{key: key, reason: reason})
+
+      :ok ->
+        cid = Server.DreamAlmanac.gift_correlation(user_id, key, day)
+
+        cond do
+          Economy.granted?(user_id, cid) ->
+            push(socket, "dream_gift_refused", %{key: key, reason: "given"})
+
+          daily.coins <= 0 ->
+            push(socket, "dream_gift_ok", %{key: key, amount: 0, balance: Economy.balance(user_id, @shop_currency)})
+
+          true ->
+            balance =
+              case Economy.grant_currency(user_id, @shop_currency, daily.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "dream_gift", "key" => key, "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+
+            push(socket, "dream_gift_ok", %{key: key, amount: daily.coins, balance: balance})
+        end
+    end
+
+    {:noreply, socket}
+  end
+
+  # SHARED DREAMS (Dozewood, issue #188): our companion is dreaming one dream with these players' companions, asleep in
+  # the same nap spot. The server can't see a dream, but it can see who is here and where each identity says its
+  # companion sleeps (`rest`): only partners in this world now, asleep in the same spot as ours, count
+  # (`Server.MoonHollow.partners/4`). Each goes into our Dream-book ("Dreamed together with <name>"), and this visit
+  # remembers that we shared a dream (the Moon-Hollow's gift asks). We get `shared_dream_noted` with the names that
+  # are new to the book (maybe none). Nothing at all while it's refused (not here, awake, too fast).
+  def handle_in("shared_dream", %{"with" => raw}, socket) when is_list(raw) do
+    %{user_id: user_id} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+
+    cond do
+      Server.MoonHollow.config(get_in(socket.assigns.definition.spec, ["core"])) == nil ->
+        {:noreply, socket}
+
+      not Server.MoonHollow.allow?(Map.get(socket.assigns, :last_shared_dream), now) ->
+        {:noreply, socket}
+
+      true ->
+        rests = rests_here(socket)
+        partners = Server.MoonHollow.partners(Map.get(rests, user_id), rests, user_id, raw)
+
+        if partners == [] do
+          {:noreply, assign(socket, :last_shared_dream, now)}
+        else
+          names = partners |> Profiles.names() |> Map.values() |> Enum.reject(&(&1 == "a wanderer"))
+
+          fresh =
+            Enum.filter(names, fn name ->
+              Server.DreamBook.press(user_id, Server.MoonHollow.together_page(name)) == {:ok, :new}
+            end)
+
+          push(socket, "shared_dream_noted", %{names: fresh})
+
+          {:noreply,
+           socket |> assign(:last_shared_dream, now) |> assign(:shared_dreamt, true) |> assign(:dream_pending, true)}
+        end
+    end
+  end
+
+  # THE MOON-HOLLOW's gift (Dozewood's Shared Dreams): after a shared dream this visit (`shared_dream` above), standing
+  # in the glade (our own last-known position), once per UTC day (the day's ledger row,
+  # `Server.MoonHollow.gift_correlation/2`). A few coins, and the Moon-Hollow goes into our Dream-book. We get
+  # `moon_gift_ok` (the coins, our balance) or `moon_gift_refused` ("no_hollow", "no_dream", "away", "given",
+  # "too_soon"). Each dreamer takes their own: nobody has to arrive together.
+  def handle_in("moon_gift", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.MoonHollow.config(get_in(definition.spec, ["core"]))
+
+    verdict =
+      if Server.MoonHollow.allow?(Map.get(socket.assigns, :last_moon_gift), now),
+        do: Server.MoonHollow.judge(cfg, my_position(socket), Map.get(socket.assigns, :shared_dreamt, false)),
+        else: {:error, "too_soon"}
+
+    case verdict do
+      {:error, reason} ->
+        push(socket, "moon_gift_refused", %{reason: reason})
+
+      :ok ->
+        day = Server.DreamAlmanac.today()
+        cid = Server.MoonHollow.gift_correlation(user_id, day)
+        {:ok, _} = Server.DreamBook.press(user_id, Server.MoonHollow.hollow_page())
+
+        cond do
+          Economy.granted?(user_id, cid) ->
+            push(socket, "moon_gift_refused", %{reason: "given"})
+
+          cfg.coins <= 0 ->
+            push(socket, "moon_gift_ok", %{amount: 0, balance: Economy.balance(user_id, @shop_currency)})
+
+          true ->
+            balance =
+              case Economy.grant_currency(user_id, @shop_currency, cfg.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "moon_gift", "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+
+            push(socket, "moon_gift_ok", %{amount: cfg.coins, balance: balance})
+        end
+    end
+
+    {:noreply, assign(socket, :last_moon_gift, now)}
+  end
+
+  # A DREAM THAT STAYS (Dozewood's Odd Nights, issue #190): our shared dream has finished. Honoured only after a shared
+  # dream the server noted this visit (`shared_dream` above), once per such dream: the forest keeps a trace of it for
+  # everyone in the world, a whale of paper lanterns swimming over the wood for a while (`Server.DreamStays`). A new one
+  # is broadcast (`dream_stays`, its start and end on the server's wall clock); while one is still swimming nothing
+  # changes. Nothing comes back when it's refused.
+  def handle_in("dream_ended", _payload, socket) do
+    %{world_id: world_id} = socket.assigns
+
+    if Map.get(socket.assigns, :dream_pending, false) do
+      case Server.DreamStays.stay(world_id) do
+        {:new, {start, until}} -> broadcast!(socket, "dream_stays", %{start: start, until: until})
+        {:keep, _} -> :ok
+      end
+
+      {:noreply, assign(socket, :dream_pending, false)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # AN ODD NIGHT NOTICED (Dozewood's Odd Nights, issue #190): on an odd night we saw something (the Sleepwalker, a lamp
+  # hanging from the ground). The server can't see what we saw, but it can check that today IS an odd night
+  # (`Server.OddNights.kind/2`, the same pure date function as the client's) in a world that has them. The night goes into
+  # our Dream-book as a page ("odd:<day>", so one a day at most), and the quiet thread grows by one line: we get
+  # `odd_night_noted` (the line, how many) only when it's new. Nothing at all otherwise.
+  def handle_in("odd_night_seen", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    day = Server.DreamAlmanac.today()
+
+    cond do
+      Server.OddNights.config(get_in(definition.spec, ["core"])) == nil -> {:noreply, socket}
+      not Server.OddNights.allow?(Map.get(socket.assigns, :last_odd_seen), now) -> {:noreply, socket}
+      Server.OddNights.kind(day, Server.OddNights.force()) == nil -> {:noreply, assign(socket, :last_odd_seen, now)}
+      true ->
+        note_odd_night(socket, user_id, day)
+        {:noreply, assign(socket, :last_odd_seen, now)}
+    end
+  end
+
+  # THE SLEEPWALKER's GIFT (Dozewood's Odd Nights): where it rested, it left something when it moved on. Honoured only on
+  # a Sleepwalker night, standing at one of its resting places (our own last-known position), once per UTC day (the day's
+  # ledger row, `Server.OddNights.gift_correlation/2`). A few coins, and the night goes into our Dream-book like any
+  # noticed odd night (the line comes back with it when it's new). We get `sleepwalker_gift_ok` (the coins, our balance,
+  # the thread's new line or "") or `sleepwalker_gift_refused` ("no_walker", "not_tonight", "away", "given", "too_soon").
+  def handle_in("sleepwalker_gift", payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    day = Server.DreamAlmanac.today()
+    cfg = Server.OddNights.config(get_in(definition.spec, ["core"]))
+    kind = Server.OddNights.kind(day, Server.OddNights.force())
+
+    verdict =
+      if Server.OddNights.allow?(Map.get(socket.assigns, :last_walker_gift), now),
+        do: Server.OddNights.judge_gift(cfg, kind, Map.get(payload, "rest"), my_position(socket)),
+        else: {:error, "too_soon"}
+
+    case verdict do
+      {:error, reason} ->
+        push(socket, "sleepwalker_gift_refused", %{reason: reason})
+
+      :ok ->
+        cid = Server.OddNights.gift_correlation(user_id, day)
+
+        if Economy.granted?(user_id, cid) do
+          push(socket, "sleepwalker_gift_refused", %{reason: "given"})
+        else
+          balance =
+            if cfg.coins > 0 do
+              case Economy.grant_currency(user_id, @shop_currency, cfg.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "sleepwalker_gift", "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+            else
+              Economy.balance(user_id, @shop_currency)
+            end
+
+          {line, n} = odd_night_page(user_id, day)
+          push(socket, "sleepwalker_gift_ok", %{amount: cfg.coins, balance: balance, line: line || "", n: n})
+        end
+    end
+
+    {:noreply, assign(socket, :last_walker_gift, now)}
+  end
+
+  # PRESS a flower into the DREAM-BOOK (Dozewood's Deep Night, issue #189). `from` "moon" (the default): one of the
+  # moon-flowers that come out at deep night; the server can't see the night (it's on your screen), so it checks the
+  # kind is one of TODAY's four (`Server.MoonFlowers`, the same pure date function as the client's) and that you stand
+  # by its spot (our own last-known position). `from` "garden": an open Night Garden flower of that kind, by you. We
+  # get `flower_pressed` (the kind, where from, whether it's a new page, how many of the moon-flowers the book holds
+  # and of how many, and `complete` the moment the last of them goes in), or `flower_refused` with a reason
+  # ("no_flower", "closed", "away", "too_soon"). Pressing takes nothing from the world: the flower stays for others.
+  def handle_in("press_flower", %{"kind" => kind} = payload, socket) when is_binary(kind) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    from = if payload["from"] == "garden", do: "garden", else: "moon"
+    core = get_in(definition.spec, ["core"])
+    moon = Server.MoonFlowers.config(core)
+
+    verdict =
+      cond do
+        not Server.MoonFlowers.allow?(Map.get(socket.assigns, :last_press), now) ->
+          {:error, "too_soon"}
+
+        from == "moon" ->
+          Server.MoonFlowers.judge(moon, kind, Server.DreamAlmanac.today(), my_position(socket))
+
+        true ->
+          case Server.Garden.bed(core) do
+            nil ->
+              {:error, "no_flower"}
+
+            bed ->
+              t = Server.Garden.timing()
+              clock = System.system_time(:millisecond)
+
+              open =
+                for p <- Server.GardenBed.snapshot(world_id), Server.Garden.stage(p.at, clock, t) == :open, do: p
+
+              Server.MoonFlowers.judge_garden(bed.spots, open, kind, my_position(socket), Server.Garden.reach())
+          end
+      end
+
+    case verdict do
+      :ok ->
+        {:ok, fresh} = Server.DreamBook.press(user_id, Server.MoonFlowers.page(from, kind))
+        count = Server.MoonFlowers.pressed_count(moon, Server.DreamBook.pages(user_id))
+        of = if moon, do: length(moon.kinds), else: 0
+
+        push(socket, "flower_pressed", %{
+          kind: kind,
+          from: from,
+          new: fresh == :new,
+          moon: count,
+          of: of,
+          complete: fresh == :new and from == "moon" and of > 0 and count == of
+        })
+
+      {:error, reason} ->
+        push(socket, "flower_refused", %{kind: kind, from: from, reason: reason})
+    end
+
+    {:noreply, assign(socket, :last_press, now)}
+  end
+
+  # ── DOZEWOOD: drowse-tea (Server.Tea, issue #182) ──
+
+  # BREW a cup at the kettle over the Hollow Fire: only in a world with one (`hangout.tea`), standing near it (our
+  # own last-known position), at a calm pace. One ledgered transaction (the herbs consumed, the cup granted and put
+  # on the hotbar). We get `tea_brewed` (cups now held, the herbs that went in) then the fresh `inventory` and
+  # `hotbar`, or `tea_refused` with act "brew" and a reason ("no_kettle", "away", "too_soon", "not_enough").
+  def handle_in("brew_tea", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    kettle = Server.Tea.kettle(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- kettle != nil || {:error, :no_kettle},
+           true <- Server.Tea.allow?(:brew, Map.get(socket.assigns, :last_brew), now) || {:error, :too_soon},
+           true <- Server.Tea.at_kettle?(kettle, my_position(socket)) || {:error, :away} do
+        Server.Tea.brew(user_id, kettle.per_cup)
+      end
+
+    case result do
+      {:ok, out} ->
+        push(socket, "tea_brewed", out)
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        {:noreply, assign(socket, :last_brew, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "brew", reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # SIP a cup (the sink), in any world: the client offers it only while you sit. We get `tea_sipped` (cups left)
+  # then the fresh `inventory` and `hotbar`; everyone ELSE in the world gets `sipped` (who), so they see the steam
+  # and the saucer. Refused: `tea_refused` with act "sip" ("too_soon", "not_enough").
+  def handle_in("sip_tea", _payload, socket) do
+    user_id = socket.assigns.user_id
+    now = System.monotonic_time(:millisecond)
+
+    result =
+      with true <- Server.Tea.allow?(:sip, Map.get(socket.assigns, :last_sip), now) || {:error, :too_soon} do
+        Server.Tea.sip(user_id)
+      end
+
+    case result do
+      {:ok, left} ->
+        push(socket, "tea_sipped", %{left: left})
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        broadcast_from!(socket, "sipped", %{by: user_id})
+        {:noreply, assign(socket, :last_sip, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "sip", reason: to_string(reason)})
+        {:noreply, socket}
+    end
+  end
+
+  # POUR someone a cup (their card's "Pour them a cup"): someone else in this world, standing near us (both
+  # positions the server's own), with no block either way. One ledgered transaction, the cup going onto their
+  # hotbar. We get `tea_given` (who, their name, cups we have left) then our `inventory` and `hotbar`; they get
+  # `tea_poured` (who from, our name) then theirs. Refused: `tea_refused` with act "give" ("self", "not_here",
+  # "away", "blocked", "too_soon", "not_enough").
+  def handle_in("give_tea", %{"to" => to}, socket) when is_binary(to) do
+    %{user_id: user_id, world_id: world_id} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    snapshot = World.snapshot(world_id)
+    to_p = snapshot |> Map.get(to, %{}) |> Map.get("p")
+
+    result =
+      with true <- to != user_id || {:error, :self},
+           true <- Map.has_key?(Presence.list(socket), to) || {:error, :not_here},
+           true <- not Friends.blocked_either_way?(user_id, to) || {:error, :blocked},
+           true <- Server.Tea.allow?(:give, Map.get(socket.assigns, :last_give), now) || {:error, :too_soon},
+           true <- Server.Tea.near?(my_position(socket), to_p, Server.Tea.give_reach()) || {:error, :away} do
+        Server.Tea.give(user_id, to)
+      end
+
+    case result do
+      {:ok, left} ->
+        push(socket, "tea_given", %{to: to, name: Profiles.name(to), left: left})
+        push(socket, "inventory", inventory_snapshot(user_id))
+        push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+        Friends.notify(to, {:tea_poured, user_id, Map.get(socket.assigns, :name, "a wanderer")})
+        {:noreply, assign(socket, :last_give, now)}
+
+      {:error, reason} ->
+        push(socket, "tea_refused", %{act: "give", reason: to_string(reason)})
+        {:noreply, socket}
     end
   end
 
@@ -1151,7 +1807,13 @@ defmodule Server.WorldChannel do
 
     if Social.can_read_journal?(user_id, owner, socket.assigns.world_id) do
       legacy = Map.get(HomeWorld.template(), "legacy_cards", %{})
-      push(socket, "journal", %{owner: owner, name: Profiles.name(owner), entries: Discoveries.journal(owner, legacy)})
+      push(socket, "journal", %{
+        owner: owner,
+        name: Profiles.name(owner),
+        entries: Discoveries.journal(owner, legacy),
+        # Dozewood's Dream-book, a page of the journal: the flowers pressed, and (later) the odd nights' lines
+        dream_book: Server.DreamBook.view(owner)
+      })
     end
 
     {:noreply, socket}
@@ -1293,6 +1955,47 @@ defmodule Server.WorldChannel do
   # A world id as a catalog UUID (what a discovery remembers it was found in), or nil for a home.
   # LINGERLONG: where we stand, as the server last heard it: our own latest `state` (kept on the socket, free),
   # else the world's record of us.
+  # The Night Garden on the wire: the plantings (all of them on join, `full`; one on a change) and how long each
+  # stage takes, so a client can tell how far each has grown from the shared clock.
+  defp garden_view(plots, full) do
+    t = Server.Garden.timing()
+    %{full: full, plots: plots, grow_ms: t.grow_ms, open_ms: t.open_ms, wilt_ms: t.wilt_ms}
+  end
+
+  # ODD NIGHTS: write today's odd-night page in `user_id`'s Dream-book and tell them the thread's new line, if it's new.
+  defp note_odd_night(socket, user_id, day) do
+    case odd_night_page(user_id, day) do
+      {line, n} when is_binary(line) -> push(socket, "odd_night_noted", %{line: line, n: n})
+      _ -> :ok
+    end
+  end
+
+  # `{line, n}`: the quiet thread's line this odd night adds (nil when it was noted already, or all twelve are written)
+  # and how many odd nights the book now holds.
+  defp odd_night_page(user_id, day) do
+    {:ok, fresh} = Server.DreamBook.press(user_id, Server.OddNights.page(day))
+    n = Server.OddNights.count(Server.DreamBook.pages(user_id))
+    {if(fresh == :new, do: Server.OddNights.line(n)), n}
+  end
+
+  # Whether we stand in (or by) our own nook here: :ok or {:error, :no_nook | :away}.
+  defp in_own_nook(socket, core) do
+    %{user_id: user_id, world_id: world_id} = socket.assigns
+    cfg = Server.Nooks.config(core)
+
+    case Enum.find(Server.NookWood.snapshot(world_id), &(&1.by == user_id)) do
+      %{nook: i} ->
+        case Server.Nooks.check_arrange(cfg, i, my_position(socket)) do
+          {:ok, _} -> :ok
+          {:error, :away} -> {:error, :away}
+          {:error, _} -> {:error, :no_nook}
+        end
+
+      nil ->
+        {:error, :no_nook}
+    end
+  end
+
   defp my_position(socket) do
     case Map.get(socket.assigns, :last_p) do
       [_, _] = p -> p
@@ -1413,7 +2116,7 @@ defmodule Server.WorldChannel do
 
   defp harvest_answer(socket, node, {:ok, item, n}) do
     user_id = socket.assigns.user_id
-    d = Enum.find(Server.Harvest.item_defs() ++ Fishing.item_defs(), &(&1.item_def_id == item))
+    d = Enum.find(Server.Harvest.item_defs() ++ Fishing.item_defs() ++ Server.Tea.item_defs(), &(&1.item_def_id == item))
 
     push(socket, "harvest_got", %{
       id: node,
@@ -1510,10 +2213,34 @@ defmodule Server.WorldChannel do
 
     # What our companion dreamed this visit (Dozewood's nap: a landmark key), so friends round the Hollow Fire
     # see the dream drift up in its smoke. Display only; a short string or nothing.
-    case Map.get(payload, "dream") do
-      d when is_binary(d) and byte_size(d) in 1..24 -> Map.put(out, "dream", d)
-      _ -> out
+    out =
+      case Map.get(payload, "dream") do
+        d when is_binary(d) and byte_size(d) in 1..24 -> Map.put(out, "dream", d)
+        _ -> out
+      end
+
+    # Which nap spot our companion sleeps in right now (Dozewood's Shared Dreams): a small whole number, or nothing
+    # while it's awake. Friends' screens lay it down; `shared_dream` reads it back from Presence.
+    out =
+      case Server.MoonHollow.rest(Map.get(payload, "rest")) do
+        nil -> out
+        r -> Map.put(out, "rest", r)
+      end
+
+    # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), so friends' screens draw
+    # it. Display only: a short, well-formed string (Server.NookActivities.activity/1) or nothing.
+    case Server.NookActivities.activity(Map.get(payload, "activity")) do
+      nil -> out
+      a -> Map.put(out, "activity", a)
     end
+  end
+
+  # Each player in this world (Presence) and the nap spot their identity says their companion sleeps in (or nil).
+  defp rests_here(socket) do
+    Map.new(Presence.list(socket), fn {id, %{metas: metas}} ->
+      identity = PresenceFrames.identity_from_metas(metas)
+      {id, if(is_map(identity), do: Map.get(identity, "rest"), else: nil)}
+    end)
   end
 
   defp parse_item_def_id(id) when is_integer(id), do: {:ok, id}

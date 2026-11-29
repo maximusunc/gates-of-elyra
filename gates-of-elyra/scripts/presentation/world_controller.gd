@@ -96,6 +96,15 @@ var _wish_dir: WishDirector
 var _seat_dir: SeatDirector
 # DOZEWOOD (hangout): the Hollow Fire and the gestures you make while sitting (no-ops without a `hangout` block).
 var _hangout_dir: HangoutDirector
+# DOZEWOOD (hangout.lamps): the Lamp Round, lamps a touch lights for everyone (no-op without a `lamps` block).
+var _lamp_dir: LampDirector
+var _tea_dir: TeaDirector           # DOZEWOOD: drowse-tea (herbs, the kettle, a cup to sip anywhere you sit)
+var _garden_dir: GardenDirector     # DOZEWOOD: the Night Garden (plant a seed, everyone sees it grow)
+var _nook_dir: NookDirector         # DOZEWOOD: Your Nook (make a hollow yours, furnish it, anyone may sit)
+var _nook_act_dir: NookActivityDirector   # DOZEWOOD: Your Nook's activities (settle in and read, ...)
+var _night_dir: DeepNightDirector   # DOZEWOOD: Deep Night (lie in a hammock) and the moon-flowers for the Dream-book
+var _shared_dream_dir: SharedDreamDirector   # DOZEWOOD: Shared Dreams (two companions asleep in one hollow) and the Moon-Hollow
+var _odd_dir: OddNightDirector   # DOZEWOOD: Odd Nights (the Sleepwalker, upside-down nights, the quiet thread, the lantern-whale)
 var _gesture_bar: GestureBar
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
@@ -168,6 +177,12 @@ var _day_period := 480.0
 var _day_loop := true
 var _day_stops: Array = []  # [ { t, tint:Color, vig:Color, vstr:float } ], sorted by t
 var _day_time := 0.0
+# The wash and vignette before Deep Night deepens them (the day cycle's or the atmosphere's), and how deep it is.
+var _mood_tint := Color(1, 1, 1)
+var _mood_vig := Color(0.06, 0.05, 0.10)
+var _mood_vstr := 0.34
+var _night_level := 0.0
+var _night_cfg: Dictionary = {}
 
 # The world's walkable bounds, computed at build. Shared: the camera frames to it, the Ruin rebuilds
 # colliders against it, and the PresenceDirector clamps untrusted remote positions to it.
@@ -290,7 +305,8 @@ func _build_world(cached: Dictionary) -> void:
 	# Spawn the trees (hand-placed + this border ring + landmarks) into the y-sorted
 	# Scenery layer, using the same border points as the colliders so drawing matches.
 	_scenery.populate(data, border_pts, _style)
-	_scenery.add_understory(_world_art.understory_spots(), _style)
+	_scenery.add_understory(_clear_understory(_world_art.understory_spots(), data.get("understory_clear", [])), _style)
+	var prop_fronts := _scenery.add_prop_fronts(data.get("props", []), _style)   # DOZEWOOD: a hammock's sling edge
 	# Clickton's brick buildings, depth-sorted like trees; the one holding the secret gets its brick bound.
 	var building_views := _scenery.add_buildings(data.get("buildings", []), _style)
 	# Lingerlong's wishing fountain stands in the same depth-sorted layer (its words are a prop's, its basin a fence).
@@ -298,7 +314,16 @@ func _build_world(cached: Dictionary) -> void:
 	_setup_doorway(data)   # LINGERLONG: the Late Arch (only with a `doorway` block)
 	_wish_dir.configure(data, _fountain_view)   # LINGERLONG: toss a coin in
 	_seat_dir.configure(data)                   # LINGERLONG: somewhere to sit
+	_seat_dir.bind_fronts(prop_fronts)          # DOZEWOOD: a hammock's front edge over whoever lies in it
 	_hangout_dir.configure(data)                # DOZEWOOD: the Hollow Fire, and gestures while you sit
+	_lamp_dir.configure(data)                   # DOZEWOOD: the Lamp Round
+	_tea_dir.configure(data, _hangout_dir.fire_view(), _hangout_dir.fire_seats())   # DOZEWOOD: drowse-tea
+	_garden_dir.configure(data)                 # DOZEWOOD: the Night Garden
+	_nook_dir.configure(data)                   # DOZEWOOD: Your Nook (after the seats: it adds its own)
+	_nook_act_dir.configure(data)               # DOZEWOOD: settle in and read, in your own nook (after the nooks)
+	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
+	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
+	_odd_dir.configure(data)                    # DOZEWOOD: Odd Nights
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
@@ -576,6 +601,50 @@ func _create_directors() -> void:
 	add_child(_hangout_dir)
 	_hangout_dir.setup(self, _player, _companion, _presence_dir, _scenery, _gesture_bar, _seat_dir)
 	_hangout_dir.dream_source = func() -> String: return _secret_dir.dreamed_landmark()
+	_hangout_dir.interactables = _interactables
+	_fishing_dir.places.append(_hangout_dir)   # "Ring" by the chimes
+	_lamp_dir = LampDirector.new()
+	add_child(_lamp_dir)
+	_lamp_dir.setup(self, _player, _companion, _world_art)
+	_lamp_dir.interactables = _interactables
+	_fishing_dir.places.append(_lamp_dir)      # "Light" by a dim lamp
+	_tea_dir = TeaDirector.new()
+	add_child(_tea_dir)
+	_tea_dir.setup(self, _player, _companion, _presence_dir, _scenery)
+	_tea_dir.interactables = _interactables
+	_fishing_dir.places.append(_tea_dir)       # "Brew" by the kettle
+	_fishing_dir.tea = _tea_dir                # "Sip" with a cup in hand
+	_garden_dir = GardenDirector.new()
+	add_child(_garden_dir)
+	_garden_dir.setup(self, _player, _companion, _scenery)
+	_garden_dir.interactables = _interactables
+	_fishing_dir.places.append(_garden_dir)    # "Plant" by a free spot in the Night Garden
+	_nook_dir = NookDirector.new()
+	add_child(_nook_dir)
+	_nook_dir.setup(self, _player, _companion, _scenery, _seat_dir)
+	_nook_dir.interactables = _interactables
+	_fishing_dir.places.append(_nook_dir)      # "Make it yours" in a free nook, "Arrange" in your own
+	_nook_act_dir = NookActivityDirector.new()
+	add_child(_nook_act_dir)
+	_nook_act_dir.setup(self, _player, _companion, _presence_dir, _nook_dir)
+	_fishing_dir.places.append(_nook_act_dir)  # "Settle in" sat in your own nook
+	_night_dir = DeepNightDirector.new()
+	add_child(_night_dir)
+	_night_dir.setup(self, _player, _companion, _scenery, _seat_dir)
+	_night_dir.interactables = _interactables
+	_garden_dir.on_press = _night_dir.press_garden   # an open garden flower presses into the Dream-book too
+	_shared_dream_dir = SharedDreamDirector.new()
+	add_child(_shared_dream_dir)
+	_shared_dream_dir.setup(self, _player, _companion, _presence_dir, _scenery, _world_art)
+	_shared_dream_dir.doze_source = func() -> Variant: return _secret_dir.doze()
+	_shared_dream_dir.interactables = _interactables
+	_odd_dir = OddNightDirector.new()
+	add_child(_odd_dir)
+	_odd_dir.setup(self, _player, _companion, _scenery, _world_art)
+	_odd_dir.interactables = _interactables
+	_nook_act_dir.deep_night = _night_dir     # watching the night deepens your dusk a little
+	_nook_act_dir.odd_kind = func() -> String: return _odd_dir.kind()
+	_nook_act_dir.whale_out = func() -> bool: return _odd_dir.whale() != null and _odd_dir.whale().is_swimming()
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -586,6 +655,18 @@ func _create_directors() -> void:
 	add_child(_tank_dir)
 	_tank_dir.setup(self, _companion, _player, _scenery)
 	_house_dir._tank_dir = _tank_dir   # (when the house is finished, the tank moves in)
+
+
+## Bushes and stumps kept out of a world's authored clearings (the spec's `understory_clear`: [[x, y, r]]; Dozewood's
+## Moon-Hollow), so a glade reads as a glade.
+func _clear_understory(spots: Array, clear: Array) -> Array:
+	if clear.is_empty():
+		return spots
+	return spots.filter(func(sp: Dictionary) -> bool:
+		for c in clear:
+			if c is Array and (c as Array).size() >= 3 and (sp["pos"] as Vector2).distance_to(Vector2(float(c[0]), float(c[1]))) < float(c[2]):
+				return false
+		return true)
 
 
 # ── Host seam: the small set of shared-world operations the mechanic directors call back into. Kept
@@ -1123,12 +1204,15 @@ func _show_hint(text: String) -> void:
 func _apply_atmosphere(atmo: Dictionary) -> void:
 	if atmo.has("day_tint"):
 		_day_tint.color = WorldData.to_color(atmo["day_tint"])
+	_mood_tint = _day_tint.color
 
 	var vig: Dictionary = atmo.get("vignette", {})
+	_mood_vig = WorldData.to_color(vig.get("color", [0.06, 0.05, 0.10]))
+	_mood_vstr = float(vig.get("strength", 0.34))
 	var mat := _vignette.material as ShaderMaterial
 	if mat != null:
-		mat.set_shader_parameter("strength", float(vig.get("strength", 0.34)))
-		mat.set_shader_parameter("tint", WorldData.to_color(vig.get("color", [0.06, 0.05, 0.10])))
+		mat.set_shader_parameter("strength", _mood_vstr)
+		mat.set_shader_parameter("tint", _mood_vig)
 		# Ohmstead: faint scanlines across the whole picture, in the same full-screen pass as the vignette.
 		var scan: Dictionary = atmo.get("scanlines", {})
 		mat.set_shader_parameter("scan_strength", float(scan.get("strength", 0.0)))
@@ -1174,14 +1258,47 @@ func _apply_daycycle(u: float) -> void:
 			break
 	var span := maxf(0.0001, float(b["t"]) - float(a["t"]))
 	var k := clampf((u - float(a["t"])) / span, 0.0, 1.0)
-	_day_tint.color = (a["tint"] as Color).lerp(b["tint"], k)
+	_mood_tint = (a["tint"] as Color).lerp(b["tint"], k)
+	_mood_vig = (a["vig"] as Color).lerp(b["vig"], k)
+	_mood_vstr = lerpf(float(a["vstr"]), float(b["vstr"]), k)
 	_world_art.set_dusk(u)  # lamps warm up and the evening creatures come out as dusk deepens
 	if _ambient_life != null:
 		_ambient_life.set_dusk(u)
+	_apply_mood()
+
+
+## The wash and the vignette as they stand: the day cycle's (or the atmosphere's), deepened toward DEEP NIGHT by how
+## far your own night has come (Dozewood; 0 almost everywhere, when this is just the day cycle's colours).
+func _apply_mood() -> void:
+	var tint := _mood_tint
+	var vig := _mood_vig
+	var vstr := _mood_vstr
+	if _night_level > 0.0:
+		tint = tint.lerp(WorldData.to_color(_night_cfg.get("tint", [0.5, 0.55, 0.86])), _night_level)
+		vig = vig.lerp(WorldData.to_color(_night_cfg.get("vignette", [0.02, 0.03, 0.14])), _night_level)
+		vstr = lerpf(vstr, float(_night_cfg.get("vstrength", 0.66)), _night_level)
+	_day_tint.color = tint
 	var mat := _vignette.material as ShaderMaterial
 	if mat != null:
-		mat.set_shader_parameter("tint", (a["vig"] as Color).lerp(b["vig"], k))
-		mat.set_shader_parameter("strength", lerpf(float(a["vstr"]), float(b["vstr"]), k))
+		mat.set_shader_parameter("tint", vig)
+		mat.set_shader_parameter("strength", vstr)
+
+
+## DOZEWOOD's DEEP NIGHT (DeepNightDirector): how far YOUR sky has gone to night (0 dusk .. 1 night), with the spec's
+## `hangout.deep_night` block. Deepens the wash and the vignette, strengthens the lamps and thickens the motes. Only
+## called while the night is easing in or out; on your own screen only.
+func set_deep_night(level: float, cfg: Dictionary) -> void:
+	_night_level = clampf(level, 0.0, 1.0)
+	_night_cfg = cfg
+	_world_art.set_night(_night_level, float(cfg.get("lamp_radius", 0.45)), float(cfg.get("lamp_alpha", 0.2)))
+	if _ambient_life != null:
+		_ambient_life.set_night(_night_level, float(cfg.get("fireflies", 3.0)))
+	_apply_mood()
+
+
+## How far your own night has come (tests).
+func deep_night_level() -> float:
+	return _night_level
 
 
 func _process(delta: float) -> void:
@@ -1277,6 +1394,14 @@ func _process(delta: float) -> void:
 	_wish_dir.update(delta)   # LINGERLONG
 	_seat_dir.update(delta)
 	_hangout_dir.update(delta)   # DOZEWOOD
+	_lamp_dir.update(delta)      # DOZEWOOD
+	_tea_dir.update(delta)       # DOZEWOOD
+	_garden_dir.update(delta)    # DOZEWOOD
+	_nook_dir.update(delta)      # DOZEWOOD
+	_nook_act_dir.update(delta)  # DOZEWOOD
+	_night_dir.update(delta)     # DOZEWOOD
+	_shared_dream_dir.update(delta)   # DOZEWOOD
+	_odd_dir.update(delta)            # DOZEWOOD
 	_hotbar.suppressed = _encounter_dir.is_searching()
 	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
@@ -1794,6 +1919,30 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 		_secret_dir.on_ground_tap(world)   # Lanternfold: empty lit ground stands your companion in the shadows
 		return
 	var entry: Dictionary = _interactables[index]
+	# DOZEWOOD: a tap on a chime rings it (wherever you stand: you can reach a chime by tapping it).
+	if _hangout_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on a hanging lamp lights it (standing by it).
+	if _lamp_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on the kettle brews a cup (by it, with two herbs).
+	if _tea_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on a spot in the Night Garden plants it (or reads its tag).
+	if _garden_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on a nook claims it (free), arranges it (yours) or reads whose it is.
+	if _nook_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on an open moon-flower, at deep night, presses it into the Dream-book.
+	if _night_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on the Moon-Hollow's lantern takes it (standing in the glade).
+	if _shared_dream_dir.on_entry(entry):
+		return
+	# DOZEWOOD: a tap on what the Sleepwalker left takes it (standing by it, an odd night).
+	if _odd_dir.on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2045,6 +2194,35 @@ func _try_interact() -> void:
 	if String(entry["kind"]) == "secret":
 		_world_art.pulse_interactable(int(entry["render_index"]))
 		_secret_dir.examine(entry)
+		return
+	# A chime by the Hollow Fire (Dozewood): it rings, for everyone.
+	if _hangout_dir.on_entry(entry):
+		return
+	# A hanging lamp (Dozewood's Lamp Round): a touch lights it, for everyone.
+	if _lamp_dir.on_entry(entry):
+		return
+	# The kettle over the Hollow Fire (Dozewood's drowse-tea): it brews a cup.
+	if _tea_dir.on_entry(entry):
+		return
+	# A spot in the Night Garden (Dozewood): plant it, or read who planted what grows there.
+	if _garden_dir.on_entry(entry):
+		return
+	# A nook (Dozewood): make it yours, arrange it, or read whose it is.
+	if _nook_dir.on_entry(entry):
+		return
+	# An open moon-flower at deep night (Dozewood): press it into the Dream-book.
+	if _night_dir.on_entry(entry):
+		return
+	# The Moon-Hollow's lantern (Dozewood's Shared Dreams): a gift for each who dreamed it, once a day.
+	if _shared_dream_dir.on_entry(entry):
+		return
+	# What the Sleepwalker left where it rested (Dozewood's Odd Nights): a few coins, once a day.
+	if _odd_dir.on_entry(entry):
+		return
+	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
+	if entry.has("dream_gift"):
+		_world_art.pulse_interactable(int(entry["render_index"]))
+		_secret_dir.examine_dream_gift(entry)
 		return
 	if String(entry["kind"]) == "journal":
 		_world_art.pulse_interactable(int(entry["render_index"]))

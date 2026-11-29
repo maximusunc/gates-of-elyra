@@ -56,6 +56,15 @@ var _understory: Array = []  # [ { pos, type } ] — bush/stump spots Scenery pl
 # --- atmosphere (presentation-only mood, from the world spec's "atmosphere") ---
 var _time := 0.0
 var _dusk := 0.0   # 0 = full day .. 1 = deepest dusk (pushed by world_controller's day cycle)
+var _night := 0.0  # DOZEWOOD's Deep Night on your own screen (set_night), and how much it lifts the prop lights
+var _night_r := 0.45
+var _night_a := 0.2
+var _upside := {}   # DOZEWOOD's Odd Nights: prop types drawn hanging from the ground tonight (set_upside_down)
+# DOZEWOOD's Lamp Round: the props whose light is easing warm or back to rest (indices; see set_prop_warm), and
+# how fast (per second) a lamp wakes up and dims.
+var _warming: Array[int] = []
+const WARM_RISE := 1.4
+const WARM_FALL := 0.05
 var _wind_strength := 2.6
 var _wind_speed := 1.15
 var _glow_pulse_speed := 1.4
@@ -295,6 +304,7 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 		_scatter_grass()
 
 	_interactables.clear()
+	_warming.clear()
 	_form_highlights.clear()   # the indices they keyed just went away with the old list
 	for it in data.get("props", []):
 		_interactables.append(_interactable_entry(it))
@@ -571,6 +581,7 @@ func render_bake(data: Dictionary, style: ArtStyle, types: Dictionary) -> void:
 	_load_prop_sprites()
 	_parse_structure(data)
 	_interactables.clear()
+	_warming.clear()
 	for it in data.get("props", []):
 		if types.has(String(it.get("type", ""))) and not it.has("person"):
 			_interactables.append(_interactable_entry(it))
@@ -1211,6 +1222,27 @@ func set_form_highlights(indices: Array, color: Color) -> void:
 	queue_redraw()
 
 
+## DOZEWOOD's Lamp Round: ease the prop at `index`'s light toward warm (`to` 1) or back to its resting glow (0),
+## through its light's `warm` block (see _draw_prop_light). Rising is quick (a lamp waking up); falling is slow (it
+## dims gently once its time is up). Only the props handed here are eased each frame (_warming).
+func set_prop_warm(index: int, to: float) -> void:
+	if index < 0 or index >= _interactables.size():
+		return
+	var it: Dictionary = _interactables[index]
+	if not it.has("warm"):
+		it["warm"] = 0.0
+	it["warm_to"] = clampf(to, 0.0, 1.0)
+	if not _warming.has(index):
+		_warming.append(index)
+
+
+## How warm the prop at `index`'s light is right now (0 resting .. 1 warm).
+func prop_warmth(index: int) -> float:
+	if index < 0 or index >= _interactables.size():
+		return 0.0
+	return float(_interactables[index].get("warm", 0.0))
+
+
 ## Briefly glow the interactable at this index (called when it's touched).
 func pulse_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
@@ -1289,6 +1321,20 @@ func _process(delta: float) -> void:
 			it["pulse"] = maxf(0.0, it["pulse"] - delta * 1.5)
 		if it.get("flare", 0.0) > 0.0:
 			it["flare"] = maxf(0.0, it["flare"] - delta * FLARE_FADE)
+	# lamps easing warm or back to rest (Lamp Round); dropped from the list once they've arrived
+	var k := _warming.size() - 1
+	while k >= 0:
+		var wi: int = _warming[k]
+		if wi < _interactables.size():
+			var w: Dictionary = _interactables[wi]
+			var to := float(w["warm_to"])
+			w["warm"] = move_toward(float(w["warm"]), to, delta * (WARM_RISE if to > float(w["warm"]) else WARM_FALL))
+			if is_equal_approx(float(w["warm"]), to):
+				w["warm"] = to
+				_warming.remove_at(k)
+		else:
+			_warming.remove_at(k)
+		k -= 1
 	# The world is gently animated (wind, shimmer, breathing glow), so redraw each frame.
 	queue_redraw()
 	if _litter_under != null:
@@ -1504,6 +1550,8 @@ func _draw() -> void:
 		if pulse > 0.0:
 			draw_circle(it["pos"], 20.0 + 12.0 * pulse, Color(1, 1, 1, 0.18 * pulse))
 		_draw_prop_body(it)
+		if float(it.get("warm", 0.0)) > 0.0 or _night > 0.0:
+			_draw_warm_core(it)
 
 	# NOTE: trees and landmarks (great trees) are no longer drawn here. They're spawned
 	# as individual TreeView nodes under the y-sorted Scenery layer so the player and
@@ -1963,6 +2011,41 @@ func set_dusk(v: float) -> void:
 	_dusk = clampf(v, 0.0, 1.0)
 
 
+## How warm a lamp looks: lit by the Lamp Round, or at least half lit by your own Deep Night (NIGHT_WARM), so even the
+## dim lamps glow against the dark.
+func _warmth(it: Dictionary) -> float:
+	return maxf(float(it.get("warm", 0.0)), NIGHT_WARM * _night)
+
+
+const NIGHT_WARM := 0.55
+
+
+## DOZEWOOD's DEEP NIGHT, on your own screen (0 dusk .. 1 night): every prop light grows by `radius_gain` and
+## strengthens by `alpha_gain` toward full night, so the lamps read brighter against the darker wash.
+func set_night(v: float, radius_gain := 0.45, alpha_gain := 0.2) -> void:
+	_night = clampf(v, 0.0, 1.0)
+	_night_r = radius_gain
+	_night_a = alpha_gain
+
+
+## DOZEWOOD's UPSIDE-DOWN NIGHT (Odd Nights, issue #190): these prop types (the lamps) are drawn hanging from the
+## ground, their sprite and their light mirrored about their foot line; [] puts them right again. Presentation only.
+func set_upside_down(types: Array) -> void:
+	_upside = {}
+	for t in types:
+		_upside[String(t)] = true
+	queue_redraw()
+
+
+func is_upside_down(type: String) -> bool:
+	return _upside.has(type)
+
+
+## -1 for a prop type drawn upside-down tonight (its light's offsets flip with it), else 1.
+func _flip(type: String) -> float:
+	return -1.0 if _upside.has(type) else 1.0
+
+
 # The things that light their surroundings, and the colour of that light on the ground.
 const LIGHT_POOLS := {
 	"lantern": Color(1.0, 0.84, 0.52), "torch": Color(1.0, 0.66, 0.34), "brazier": Color(1.0, 0.62, 0.30),
@@ -2026,18 +2109,52 @@ func _draw_prop_light(it: Dictionary) -> void:
 	var breathe := 0.85 + 0.15 * sin(_time * _glow_pulse_speed + phase)
 	var r := float(cfg.get("radius", 26.0)) * breathe * (1.0 + FLARE_GROW * flare)
 	var a := float(cfg.get("alpha", 0.30)) + 0.45 * flare
+	# A LIT lamp (Dozewood's Lamp Round): a bigger, warmer pool that flickers a little, eased in by `warm`.
+	var warm := _warmth(it)
+	if warm > 0.0 and cfg.has("warm"):
+		var wc: Dictionary = cfg["warm"]
+		var flick := 1.0 + float(wc.get("flicker", 0.0)) * (0.6 * sin(_time * 7.3 + phase * 3.0) + 0.4 * sin(_time * 12.7 + phase))
+		c = c.lerp(WorldData.to_color(wc.get("color", [1.0, 0.75, 0.45])), warm)
+		r = lerpf(r, float(wc.get("radius", 50.0)) * breathe * flick, warm)
+		a = lerpf(a, float(wc.get("alpha", 0.5)) * flick, warm)
 	# A prop you've RUNG for yourself (Bobbledown's chime-bubbles, see SecretDirector) keeps shining.
 	if bool(it.get("opened", false)):
 		a += 0.22
 		r *= 1.25
+	if _night > 0.0:   # Deep Night: lamps glow stronger against the darker wash
+		r *= 1.0 + _night_r * _night
+		a = minf(1.0, a + _night_a * _night)
+	var fy := _flip(String(it["type"]))
 	SoftGlow.draw(self, p + Vector2(0, 4), r * 1.2, Color(c.r, c.g, c.b, a * 0.6), 0.42)
-	SoftGlow.draw(self, p + Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", -8.0))), r, Color(c.r, c.g, c.b, a))
+	SoftGlow.draw(self, p + Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", -8.0)) * fy + (16.0 if fy < 0.0 else 0.0)), r, Color(c.r, c.g, c.b, a))
 	var motes := int(cfg.get("motes", 0)) + (6 if flare > 0.05 else 0)
 	var lc := c.lightened(0.5)
 	for k in motes:
 		var t := fposmod(_time * (0.22 + 0.05 * float(k % 3)) + float(k) / float(maxi(1, motes)) + phase, 1.0)
 		var mp := p + Vector2(sin(t * 7.0 + float(k) * 1.7) * (4.0 + 10.0 * flare), -6.0 - t * (36.0 + 40.0 * flare))
 		draw_circle(mp, 1.3, Color(lc.r, lc.g, lc.b, (1.0 - t) * 0.85))
+
+
+## A lit lamp's paper glowing from inside (Dozewood's Lamp Round), over its sprite: a small warm core that
+## flutters like a flame, eased in with the lamp's `warm`.
+func _draw_warm_core(it: Dictionary) -> void:
+	var wc: Dictionary = (_prop_lights.get(String(it["type"]), {}) as Dictionary).get("warm", {})
+	if wc.is_empty():
+		return
+	var warm := _warmth(it)
+	if warm <= 0.0:
+		return
+	var core := WorldData.to_vec2(wc.get("core", [0, -10]))
+	if _upside.has(String(it["type"])):
+		core.y = 16.0 - core.y   # mirrored about the foot line (8 px below the prop's point)
+	var p: Vector2 = it["pos"] + core
+	var phase := _phase_for(it["pos"])
+	var flutter := 0.82 + 0.18 * sin(_time * 9.1 + phase * 2.0) * sin(_time * 3.7 + phase)
+	var col := WorldData.to_color(wc.get("color", [1.0, 0.75, 0.45]))
+	var cr := float(wc.get("core_radius", 8.0))
+	SoftGlow.draw(self, p, cr * 1.6 * flutter, Color(col.r, col.g, col.b, 0.45 * warm))
+	SoftGlow.draw(self, p, cr * flutter, Color(col.r, col.g * 0.95, col.b * 0.8, 0.95 * warm))
+	SoftGlow.draw(self, p + Vector2(0, 1), cr * 0.5 * flutter, Color(1.0, 0.96, 0.82, 0.95 * warm))
 
 
 ## Blit a baked prop's sprite, bottom-centred on its ground point `p` (feet on the ground,
@@ -2055,10 +2172,15 @@ func _blit_prop_sprite(type: String, p: Vector2, color: Color, lift := 0.0, wobb
 	# Feet at p + 8, matching the player/companion ground plane (SpriteSlot.draw), so props
 	# sit ON the ground next to the characters instead of floating a few px above it.
 	var origin := p + Vector2(-sz.x * 0.5, 8.0 - sz.y - lift)
+	var flipped := _upside.has(type)
+	if flipped:   # an upside-down night: hanging from the ground, mirrored about the foot line
+		draw_set_transform(Vector2(0.0, 2.0 * (p.y + 8.0)), 0.0, Vector2(1.0, -1.0))
 	draw_texture(base, origin)
 	var tint: Texture2D = _prop_tint.get(type)
 	if tint != null:
 		draw_texture(tint, origin, color)
+	if flipped:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The dream-lantern: a small egg of pale paper whose light breathes in and out, very slowly, like
