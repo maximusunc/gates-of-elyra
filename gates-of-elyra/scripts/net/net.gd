@@ -110,6 +110,14 @@ signal dream_gift_refused(key: String, reason: String)
 signal shared_dream_noted(names: Array)
 signal moon_gift_ok(amount: int, balance: int)
 signal moon_gift_refused(reason: String)
+## DOZEWOOD's ODD NIGHTS (issue #190): an odd night we noticed went into our Dream-book, and the quiet thread grew by
+## `line` (the `n`th of twelve); the Sleepwalker's gift was honoured (the coins, our balance, the thread's new line or "")
+## or refused ("no_walker", "not_tonight", "away", "given", "too_soon"); and A DREAM THAT STAYS: a shared dream finished
+## and the lantern-whale swims over this world from `start` to `until` (the server's wall clock, unix ms; see dream_stays()).
+signal odd_night_noted(line: String, n: int)
+signal sleepwalker_gift_ok(amount: int, balance: int, line: String)
+signal sleepwalker_gift_refused(reason: String)
+signal dream_stays_received(start_ms: int, until_ms: int)
 ## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
 signal chimed(by: String, i: int)
 ## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
@@ -325,6 +333,8 @@ var _chop_ms := 0
 # Dozewood's Lamp Round: the lamps warm in the current world as of _lamps_at (msec ticks), from the join's push.
 var _lamps_lit: Array = []
 var _lamps_at := 0
+# Dozewood's Odd Nights: the lantern-whale swimming over the current world ({ start, until } on the server's clock), or {}.
+var _dream_stays: Dictionary = {}
 # Dozewood's Night Garden: what grows in the current world's bed (every planting the server has told us of, by spot)
 # and how long each stage takes. Planted-at times are on the server's clock, so this needs no ageing.
 var _garden_plots: Dictionary = {}
@@ -707,6 +717,37 @@ func send_moon_gift() -> void:
 	if not _can_send():
 		return
 	_push_event("moon_gift", {})
+
+
+## ODD NIGHTS: we noticed tonight is odd (`kind`: what we saw). The server checks today IS an odd night and, the first
+## time today, writes the next line of the quiet thread in our Dream-book (`odd_night_noted`). A no-op until joined.
+func send_odd_night_seen(kind: String) -> void:
+	if not _can_send():
+		return
+	_push_event("odd_night_seen", { "kind": kind })
+
+
+## Take the SLEEPWALKER's gift, lying where it rested (`rest`: which resting place). The server checks tonight is a
+## Sleepwalker night, that we stand there and once a UTC day; sleepwalker_gift_ok / _refused. A no-op until joined.
+func send_sleepwalker_gift(rest: int) -> void:
+	if not _can_send():
+		return
+	_push_event("sleepwalker_gift", { "rest": rest })
+
+
+## A DREAM THAT STAYS: our shared dream has finished. After a shared dream the server noted, it lets a lantern-whale
+## swim over the wood for everyone (`dream_stays`). A no-op until joined.
+func send_dream_ended() -> void:
+	if not _can_send():
+		return
+	_push_event("dream_ended", {})
+
+
+## The lantern-whale over this world ({ start, until }: the server's wall clock, unix ms), or {} (none, or it's gone).
+func dream_stays() -> Dictionary:
+	if _dream_stays.is_empty() or int(_dream_stays.get("until", 0)) <= server_unix_ms():
+		return {}
+	return _dream_stays.duplicate()
 
 
 ## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
@@ -1342,6 +1383,7 @@ func _switch_to_world() -> void:
 	_join_in_flight = true
 	_harvest_down = []   # what's felled is per world: the new one tells us its own on join
 	_lamps_lit = []      # (and which lamps are warm)
+	_dream_stays = {}    # (and whether a lantern-whale swims over it)
 	_garden_plots = {}   # (and what grows in the garden)
 	_garden_timing = {}
 	_circuit_boards = []
@@ -1645,6 +1687,15 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			moon_gift_ok.emit(int(payload.get("amount", 0)), int(payload.get("balance", 0)))
 		"moon_gift_refused":
 			moon_gift_refused.emit(String(payload.get("reason", "")))
+		"odd_night_noted":
+			odd_night_noted.emit(String(payload.get("line", "")), int(payload.get("n", 0)))
+		"sleepwalker_gift_ok":
+			sleepwalker_gift_ok.emit(int(payload.get("amount", 0)), int(payload.get("balance", 0)), String(payload.get("line", "")))
+		"sleepwalker_gift_refused":
+			sleepwalker_gift_refused.emit(String(payload.get("reason", "")))
+		"dream_stays":
+			_dream_stays = { "start": int(payload.get("start", 0)), "until": int(payload.get("until", 0)) }
+			dream_stays_received.emit(int(_dream_stays["start"]), int(_dream_stays["until"]))
 		"lamps":
 			var ll: Variant = payload.get("lit", [])
 			_lamps_lit = (ll as Array).duplicate(true) if ll is Array else []

@@ -560,7 +560,8 @@
 					"dz_fire_pit",
 					"dz_fire_log",
 					"dz_garden_bed",
-					"dz_moon_hollow"
+					"dz_moon_hollow",
+					"dz_sleeper_gift"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -1466,7 +1467,7 @@
 		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
 	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
-	"understory_clear": [[1300, -1000, 70]],
+	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40]],
 	"hangout": {
 		"fire": {
 			"id": "hollow_fire",
@@ -1917,6 +1918,140 @@
 				"already": "You've had the Moon-Hollow's lantern today. The glade is glad of you all the same.",
 				"faded": "The lantern dims and goes out, as dreams do.",
 				"away": "Walk down into the glade to take it."
+			}
+		},
+		"odd_nights": {
+			"sleepwalker": {
+				"route": [
+					[
+						1150,
+						300
+					],
+					[
+						760,
+						-140
+					],
+					[
+						652,
+						-760
+					],
+					[
+						120,
+						-680
+					],
+					[
+						-430,
+						-840
+					],
+					[
+						-930,
+						-950
+					],
+					[
+						-1260,
+						-360
+					],
+					[
+						-980,
+						120
+					],
+					[
+						-860,
+						780
+					],
+					[
+						-220,
+						1010
+					],
+					[
+						520,
+						1000
+					],
+					[
+						1060,
+						860
+					]
+				],
+				"rests": [
+					0,
+					2,
+					5,
+					7
+				],
+				"speed": 15.0,
+				"rest_seconds": 150.0,
+				"sheet": "res://assets/sprites/dz_sleepwalker.png",
+				"frame": [
+					184,
+					124
+				],
+				"foot": [
+					92,
+					120
+				],
+				"walk_frames": 4,
+				"rest_frame": 4,
+				"fps": 1.5,
+				"notice": 360,
+				"companion_notice": 320,
+				"gift": {
+					"type": "dz_sleeper_gift",
+					"color": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"label": "something left in the moss",
+					"reach": 90,
+					"coins": 4,
+					"lore": "A curl of moss from the Sleepwalker's back, still warm, with a tuft of its soft fur caught in it and one small flower glowing."
+				},
+				"lines": {
+					"seen": "Something vast is walking through the trees, slowly, with its eyes shut. It is fast asleep.",
+					"resting": "It has stopped to rest. It settles into the moss with a sigh you can feel through your feet.",
+					"companion": "Your companion watches it, ears up, and trots a few steps alongside.",
+					"left": "It gets up and wanders on. Where it lay, something has been left in the moss.",
+					"given": "A curl of warm moss from its back. Tucked inside it: %d coins.",
+					"already": "You've had a gift from the Sleepwalker tonight. It wouldn't mind you looking, though.",
+					"faded": "It sinks back into the moss, as dreams do.",
+					"away": "Walk up to it to take it."
+				}
+			},
+			"upside_down": {
+				"lamps": [
+					"dz_hanging_lamp"
+				],
+				"notice": 70,
+				"sky": {
+					"deep": [
+						0.1,
+						0.1,
+						0.3
+					],
+					"pale": [
+						0.46,
+						0.44,
+						0.78
+					],
+					"stars": [
+						0.95,
+						0.94,
+						1.0
+					],
+					"alpha": 0.62
+				},
+				"lines": {
+					"seen": "The lamp is hanging from the ground. You look up. The sky is where it should be. Mostly."
+				}
+			},
+			"whale": {
+				"cross": 90.0,
+				"lines": {
+					"appear": "High over the wood, something made of lanterns is swimming slowly through the air. A dream, staying a while."
+				}
+			},
+			"lines": {
+				"noted": "A line writes itself in your Dream-book: \u201c%s\u201d"
 			}
 		},
 		"lamps": {

@@ -77,12 +77,14 @@
 			"name": "sleepwort"
 		}
 	],
+	"thread_lines": 12,
 	"words": {
 		"title": "Dream-book",
 		"intro": "Flowers pressed in Dozewood. The moon-flowers only open at deep night: lie a while in a hammock, and four of the twelve come out somewhere in the wood.",
 		"moon": "Moon-flowers",
 		"garden": "From the Night Garden",
 		"thread": "Odd nights",
+		"thread_intro": "Lines that wrote themselves in the book, one on each odd night you were there for. About whose dream the wood is.",
 		"together": "Dreamed together",
 		"together_line": "Dreamed together with %s.",
 		"hollow": "You found the Moon-Hollow, the glade from the dream, and it was really there.",

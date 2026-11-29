@@ -26,7 +26,8 @@ defmodule Server.WorldChannel do
   `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
   Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
   (`Server.GardenBed`); `press_flower` → a flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`,
-  `Server.DreamBook`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
+  `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
+  `Server.DreamStays`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
@@ -204,6 +205,15 @@ defmodule Server.WorldChannel do
     # world whose spec has lamps (`hangout.lamps`).
     if Server.Lamps.lamp_type(get_in(definition.spec, ["core"])) != nil,
       do: push(socket, "lamps", %{lit: Server.Lamps.lit(world_id), warm_ms: Server.Lamps.warm_ms()})
+
+    # DOZEWOOD's Odd Nights: a lantern-whale still swimming over the wood from a shared dream that finished a little
+    # while ago (Server.DreamStays), so a newcomer sees it too. Only in a world with shared dreams.
+    if Server.MoonHollow.config(get_in(definition.spec, ["core"])) != nil do
+      case Server.DreamStays.current(world_id) do
+        {start, until} -> push(socket, "dream_stays", %{start: start, until: until})
+        nil -> :ok
+      end
+    end
 
     # DOZEWOOD's Night Garden: what is growing in the bed, and how long each stage takes (Server.GardenBed). Only in
     # a world whose spec has a garden (`hangout.garden`). Clients work each planting's stage out from `at`.
@@ -674,7 +684,8 @@ defmodule Server.WorldChannel do
 
           push(socket, "shared_dream_noted", %{names: fresh})
 
-          {:noreply, socket |> assign(:last_shared_dream, now) |> assign(:shared_dreamt, true)}
+          {:noreply,
+           socket |> assign(:last_shared_dream, now) |> assign(:shared_dreamt, true) |> assign(:dream_pending, true)}
         end
     end
   end
@@ -726,6 +737,95 @@ defmodule Server.WorldChannel do
     end
 
     {:noreply, assign(socket, :last_moon_gift, now)}
+  end
+
+  # A DREAM THAT STAYS (Dozewood's Odd Nights, issue #190): our shared dream has finished. Honoured only after a shared
+  # dream the server noted this visit (`shared_dream` above), once per such dream: the forest keeps a trace of it for
+  # everyone in the world, a whale of paper lanterns swimming over the wood for a while (`Server.DreamStays`). A new one
+  # is broadcast (`dream_stays`, its start and end on the server's wall clock); while one is still swimming nothing
+  # changes. Nothing comes back when it's refused.
+  def handle_in("dream_ended", _payload, socket) do
+    %{world_id: world_id} = socket.assigns
+
+    if Map.get(socket.assigns, :dream_pending, false) do
+      case Server.DreamStays.stay(world_id) do
+        {:new, {start, until}} -> broadcast!(socket, "dream_stays", %{start: start, until: until})
+        {:keep, _} -> :ok
+      end
+
+      {:noreply, assign(socket, :dream_pending, false)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # AN ODD NIGHT NOTICED (Dozewood's Odd Nights, issue #190): on an odd night we saw something (the Sleepwalker, a lamp
+  # hanging from the ground). The server can't see what we saw, but it can check that today IS an odd night
+  # (`Server.OddNights.kind/2`, the same pure date function as the client's) in a world that has them. The night goes into
+  # our Dream-book as a page ("odd:<day>", so one a day at most), and the quiet thread grows by one line: we get
+  # `odd_night_noted` (the line, how many) only when it's new. Nothing at all otherwise.
+  def handle_in("odd_night_seen", _payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    day = Server.DreamAlmanac.today()
+
+    cond do
+      Server.OddNights.config(get_in(definition.spec, ["core"])) == nil -> {:noreply, socket}
+      not Server.OddNights.allow?(Map.get(socket.assigns, :last_odd_seen), now) -> {:noreply, socket}
+      Server.OddNights.kind(day, Server.OddNights.force()) == nil -> {:noreply, assign(socket, :last_odd_seen, now)}
+      true ->
+        note_odd_night(socket, user_id, day)
+        {:noreply, assign(socket, :last_odd_seen, now)}
+    end
+  end
+
+  # THE SLEEPWALKER's GIFT (Dozewood's Odd Nights): where it rested, it left something when it moved on. Honoured only on
+  # a Sleepwalker night, standing at one of its resting places (our own last-known position), once per UTC day (the day's
+  # ledger row, `Server.OddNights.gift_correlation/2`). A few coins, and the night goes into our Dream-book like any
+  # noticed odd night (the line comes back with it when it's new). We get `sleepwalker_gift_ok` (the coins, our balance,
+  # the thread's new line or "") or `sleepwalker_gift_refused` ("no_walker", "not_tonight", "away", "given", "too_soon").
+  def handle_in("sleepwalker_gift", payload, socket) do
+    %{user_id: user_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    day = Server.DreamAlmanac.today()
+    cfg = Server.OddNights.config(get_in(definition.spec, ["core"]))
+    kind = Server.OddNights.kind(day, Server.OddNights.force())
+
+    verdict =
+      if Server.OddNights.allow?(Map.get(socket.assigns, :last_walker_gift), now),
+        do: Server.OddNights.judge_gift(cfg, kind, Map.get(payload, "rest"), my_position(socket)),
+        else: {:error, "too_soon"}
+
+    case verdict do
+      {:error, reason} ->
+        push(socket, "sleepwalker_gift_refused", %{reason: reason})
+
+      :ok ->
+        cid = Server.OddNights.gift_correlation(user_id, day)
+
+        if Economy.granted?(user_id, cid) do
+          push(socket, "sleepwalker_gift_refused", %{reason: "given"})
+        else
+          balance =
+            if cfg.coins > 0 do
+              case Economy.grant_currency(user_id, @shop_currency, cfg.coins,
+                     txn_type: "reward",
+                     context: %{"source" => "sleepwalker_gift", "day" => day},
+                     correlation_id: cid
+                   ) do
+                {:ok, b} -> b
+                {:error, _} -> Economy.balance(user_id, @shop_currency)
+              end
+            else
+              Economy.balance(user_id, @shop_currency)
+            end
+
+          {line, n} = odd_night_page(user_id, day)
+          push(socket, "sleepwalker_gift_ok", %{amount: cfg.coins, balance: balance, line: line || "", n: n})
+        end
+    end
+
+    {:noreply, assign(socket, :last_walker_gift, now)}
   end
 
   # PRESS a flower into the DREAM-BOOK (Dozewood's Deep Night, issue #189). `from` "moon" (the default): one of the
@@ -1681,6 +1781,22 @@ defmodule Server.WorldChannel do
   defp garden_view(plots, full) do
     t = Server.Garden.timing()
     %{full: full, plots: plots, grow_ms: t.grow_ms, open_ms: t.open_ms, wilt_ms: t.wilt_ms}
+  end
+
+  # ODD NIGHTS: write today's odd-night page in `user_id`'s Dream-book and tell them the thread's new line, if it's new.
+  defp note_odd_night(socket, user_id, day) do
+    case odd_night_page(user_id, day) do
+      {line, n} when is_binary(line) -> push(socket, "odd_night_noted", %{line: line, n: n})
+      _ -> :ok
+    end
+  end
+
+  # `{line, n}`: the quiet thread's line this odd night adds (nil when it was noted already, or all twelve are written)
+  # and how many odd nights the book now holds.
+  defp odd_night_page(user_id, day) do
+    {:ok, fresh} = Server.DreamBook.press(user_id, Server.OddNights.page(day))
+    n = Server.OddNights.count(Server.DreamBook.pages(user_id))
+    {if(fresh == :new, do: Server.OddNights.line(n)), n}
   end
 
   defp my_position(socket) do

@@ -59,6 +59,7 @@ var _dusk := 0.0   # 0 = full day .. 1 = deepest dusk (pushed by world_controlle
 var _night := 0.0  # DOZEWOOD's Deep Night on your own screen (set_night), and how much it lifts the prop lights
 var _night_r := 0.45
 var _night_a := 0.2
+var _upside := {}   # DOZEWOOD's Odd Nights: prop types drawn hanging from the ground tonight (set_upside_down)
 # DOZEWOOD's Lamp Round: the props whose light is easing warm or back to rest (indices; see set_prop_warm), and
 # how fast (per second) a lamp wakes up and dims.
 var _warming: Array[int] = []
@@ -2027,6 +2028,24 @@ func set_night(v: float, radius_gain := 0.45, alpha_gain := 0.2) -> void:
 	_night_a = alpha_gain
 
 
+## DOZEWOOD's UPSIDE-DOWN NIGHT (Odd Nights, issue #190): these prop types (the lamps) are drawn hanging from the
+## ground, their sprite and their light mirrored about their foot line; [] puts them right again. Presentation only.
+func set_upside_down(types: Array) -> void:
+	_upside = {}
+	for t in types:
+		_upside[String(t)] = true
+	queue_redraw()
+
+
+func is_upside_down(type: String) -> bool:
+	return _upside.has(type)
+
+
+## -1 for a prop type drawn upside-down tonight (its light's offsets flip with it), else 1.
+func _flip(type: String) -> float:
+	return -1.0 if _upside.has(type) else 1.0
+
+
 # The things that light their surroundings, and the colour of that light on the ground.
 const LIGHT_POOLS := {
 	"lantern": Color(1.0, 0.84, 0.52), "torch": Color(1.0, 0.66, 0.34), "brazier": Color(1.0, 0.62, 0.30),
@@ -2105,8 +2124,9 @@ func _draw_prop_light(it: Dictionary) -> void:
 	if _night > 0.0:   # Deep Night: lamps glow stronger against the darker wash
 		r *= 1.0 + _night_r * _night
 		a = minf(1.0, a + _night_a * _night)
+	var fy := _flip(String(it["type"]))
 	SoftGlow.draw(self, p + Vector2(0, 4), r * 1.2, Color(c.r, c.g, c.b, a * 0.6), 0.42)
-	SoftGlow.draw(self, p + Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", -8.0))), r, Color(c.r, c.g, c.b, a))
+	SoftGlow.draw(self, p + Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", -8.0)) * fy + (16.0 if fy < 0.0 else 0.0)), r, Color(c.r, c.g, c.b, a))
 	var motes := int(cfg.get("motes", 0)) + (6 if flare > 0.05 else 0)
 	var lc := c.lightened(0.5)
 	for k in motes:
@@ -2124,7 +2144,10 @@ func _draw_warm_core(it: Dictionary) -> void:
 	var warm := _warmth(it)
 	if warm <= 0.0:
 		return
-	var p: Vector2 = it["pos"] + WorldData.to_vec2(wc.get("core", [0, -10]))
+	var core := WorldData.to_vec2(wc.get("core", [0, -10]))
+	if _upside.has(String(it["type"])):
+		core.y = 16.0 - core.y   # mirrored about the foot line (8 px below the prop's point)
+	var p: Vector2 = it["pos"] + core
 	var phase := _phase_for(it["pos"])
 	var flutter := 0.82 + 0.18 * sin(_time * 9.1 + phase * 2.0) * sin(_time * 3.7 + phase)
 	var col := WorldData.to_color(wc.get("color", [1.0, 0.75, 0.45]))
@@ -2149,10 +2172,15 @@ func _blit_prop_sprite(type: String, p: Vector2, color: Color, lift := 0.0, wobb
 	# Feet at p + 8, matching the player/companion ground plane (SpriteSlot.draw), so props
 	# sit ON the ground next to the characters instead of floating a few px above it.
 	var origin := p + Vector2(-sz.x * 0.5, 8.0 - sz.y - lift)
+	var flipped := _upside.has(type)
+	if flipped:   # an upside-down night: hanging from the ground, mirrored about the foot line
+		draw_set_transform(Vector2(0.0, 2.0 * (p.y + 8.0)), 0.0, Vector2(1.0, -1.0))
 	draw_texture(base, origin)
 	var tint: Texture2D = _prop_tint.get(type)
 	if tint != null:
 		draw_texture(tint, origin, color)
+	if flipped:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The dream-lantern: a small egg of pale paper whose light breathes in and out, very slowly, like

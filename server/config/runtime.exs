@@ -50,7 +50,20 @@ garden =
   ]
   |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
+dream_stays =
+  [stay_ms: seconds.("DREAM_STAYS_SECONDS")]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+
+# DOZEWOOD's Odd Nights, for looking at one: ODD_NIGHT=sleepwalker (or upside_down) makes every day that kind.
+odd_night =
+  case System.get_env("ODD_NIGHT") do
+    k when k in ["sleepwalker", "upside_down"] -> [force: k]
+    _ -> []
+  end
+
 if config_env() != :test do
+  if dream_stays != [], do: config(:server, Server.DreamStays, dream_stays)
+  if odd_night != [], do: config(:server, Server.OddNights, odd_night)
   if harvest != [], do: config(:server, Server.Harvest, harvest)
   if lamps != [], do: config(:server, Server.Lamps, lamps)
   if garden != [], do: config(:server, Server.Garden, garden)

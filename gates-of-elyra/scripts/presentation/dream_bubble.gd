@@ -16,6 +16,21 @@ const BUBBLE_AT := Vector2(14.0, -78.0)
 const TRAIL := [Vector2(3.0, -30.0), Vector2(7.0, -41.0), Vector2(10.0, -53.0)]
 const TRAIL_R := [2.0, 3.0, 4.4]
 
+## DOZEWOOD's UPSIDE-DOWN NIGHT (Odd Nights, issue #190): every dream picture is drawn the wrong way up (this bubble's, a
+## shared dream's, the fire's smoke's). Set by the OddNightDirector for the world; read here and by FireView.
+static var upside_down := false
+
+
+## Draw a dream picture centred on `c`, `sz` big, on `ci`: flipped top to bottom on an upside-down night.
+static func draw_picture(ci: CanvasItem, tex: Texture2D, c: Vector2, sz: Vector2, mod: Color) -> void:
+	if not upside_down:
+		ci.draw_texture_rect(tex, Rect2(c - sz * 0.5, sz), false, mod)
+		return
+	ci.draw_set_transform(c, 0.0, Vector2(1.0, -1.0))
+	ci.draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, mod)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 var _sleep_target := 0.0
 var _dream_target := 0.0
 var _sleep := 0.0
@@ -123,7 +138,7 @@ func _draw() -> void:
 	draw_circle(c, r, Color(0.96, 0.95, 1.0, 0.62 * d), true, -1.0, true)
 	if _picture != null:
 		var sz := _picture.get_size() * (r / BUBBLE_R)
-		draw_texture_rect(_picture, Rect2(c - sz * 0.5, sz), false, Color(1, 1, 1, 0.92 * d))
+		draw_picture(self, _picture, c, sz, Color(1, 1, 1, 0.92 * d))
 	# a pale sheen on the upper left, and the rim (moon-silver, doubled, when shared)
 	draw_arc(c, r - 1.0, PI * 1.05, PI * 1.55, 10, Color(1, 1, 1, 0.85 * d), 1.6, true)
 	draw_arc(c, r, 0.0, TAU, 40, Color(0.85, 0.88, 1.0, 0.8 * d).lerp(Color(0.95, 0.96, 1.0, 0.95 * d), sh), 1.2 + 0.6 * sh, true)

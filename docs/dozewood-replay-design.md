@@ -659,6 +659,102 @@ to it); the glade's light was drawn under the ground (it now stands in the y-sor
 *Not checked:* the channel tests (written, `world_channel_test.exs` "shared dreams and the Moon-Hollow (Dozewood)", but they need
 Elixir 1.15+ and a database), two real clients, the web build's frame rate, and how far the walk to the corner feels.
 
+### Odd Nights, as built (2026-11-29)
+
+The owner chose (2026-11-29) to build **all four**: the Sleepwalker, upside-down nights, the quiet thread and a dream that stays
+(the Wrong Dream is not built). Tone guard kept: strange, never frightening; nothing chases, nothing hurts, nothing jumps out.
+Everything finer was the builder's and is open for review:
+
+1. **Which nights.** Exactly **one UTC day in every block of six** is odd (a small integer hash of the block's number picks which),
+   so it's never more than ten days between two and occasionally two fall close together across a block edge. The same hash picks
+   the kind, Sleepwalker or upside-down, about half each. Pure `OddNights.kind` (client) and `Server.OddNights.kind/1` (server),
+   held to the same test vectors. Nothing is announced; the lines below are what you get for *noticing*.
+2. **The Sleepwalker.** A great round hill of soft lilac-grey fur, a blanket of moss on its back with ferns and a few small
+   glowing night-flowers in it, a big drowsy head held low, long soft ears, eyes shut in two curves, a pale snout and a blush, a
+   striped nightcap flopped forward with a glowing pom-pom, four stumpy legs and a puff of a tail (`dz_sleepwalker.png`, 184x124
+   a frame, bigger than the great trees' 132x128; four frames of a slow heavy walk at 1.5 fps, one resting frame with its legs
+   folded and its head on its paws, a slow breath). A few z's drift up from its cap. Original, and meant to read as sleepy and
+   a bit silly rather than huge and looming.
+3. **Its route.** A loop of twelve points through all eight regions, passing just north of the landing (so a newcomer may meet it
+   on arrival), never across water (asserted by the generator and the tests), at 15 px/s, resting **150 s** at four places: about
+   **18 minutes a round**, so it rests somewhere in the wood several times an hour. Its place is a pure function of the shared
+   clock (`SleepwalkerPath`, `Net.server_unix_ms`), so everyone sees it in the same spot with nothing sent. The resting places are
+   the nearest open moss (no tree within 46 px, clear of ponds, the fire and the garden) to where it would like to rest, found
+   after everything else was placed: not one tree, prop, herb or flower moved; bushes are kept out of them (`understory_clear`).
+4. **Through the trees.** It stands in the y-sorted Scenery and collides with nothing: trees in front of it hide it, it covers the
+   ones behind. No fading, no special casing.
+5. **Its gift.** When it moves on from a resting place, something lies where it lay (a curl of warm moss with a tuft of its fur
+   and one small glowing flower, `dz_sleeper_gift`) until it **leaves the next resting place** (about five minutes), so on a
+   Sleepwalker night exactly one is always lying somewhere and it only appears once it has gone. It's the same for everyone (the
+   path decides), not "only if you followed it". Examine it within 90 px: **4 coins, once per UTC day** (`sleepwalker_gift`; the
+   server checks tonight is a Sleepwalker night, that you stand at one of its resting places, and the day's ledger row by a fixed
+   correlation id). The server has no twin of the route, so it can't check that the creature has *left* that place: a modified
+   client could take the day's 4 coins at a resting place while it still rests there. Harmless. If you watched it go, a line says
+   so ("It gets up and wanders on. Where it lay, something has been left in the moss.").
+6. **Your companion** is curious: while the creature is within 320 px of it (and you), at most every 18 s and half the time, it
+   looks up at it, and more often than not trots to a spot alongside it, a little ahead, on your side ("Your companion watches it,
+   ears up, and trots a few steps alongside.", once a visit). It never follows for long.
+7. **Upside-down night.** Presentation only, cheap flags read by the existing views: every hanging lamp's sprite and light are
+   mirrored about its foot line (`WorldArt.set_upside_down`), so it hangs down from the moss; each pond holds an opaque night sky
+   (deep blue, forty-odd twinkling stars, a pale glow toward the near shore, a thin upturned moon in the biggest; `UpsideSky`, a
+   child of WorldArt, redrawn 8 times a second while on screen); every dream picture is drawn upside-down: a companion's bubble,
+   a shared dream's, a friend's, and the fire's smoke (`DreamBubble.upside_down`, a static flag, and `DreamBubble.draw_picture`).
+   The moon-flowers, the Moon-Hollow and the landmarks are untouched (the same places).
+8. **Noticing** (the quiet thread's trigger): on a Sleepwalker night, the creature within 360 px of you; on an upside-down night,
+   standing within 70 px of a lamp. Either says a line the first time in a visit ("Something vast is walking through the trees,
+   slowly, with its eyes shut. It is fast asleep." / "The lamp is hanging from the ground. You look up. The sky is where it should
+   be. Mostly.") and tells the server once a day (`odd_night_seen`). Taking the gift counts too.
+9. **The quiet thread.** The server writes an `odd:<day>` page in the Dream-book (the existing `dream_book_pages` table, no
+   migration), so one line per odd UTC day at most, and the book's `lines` are the first N of twelve (`Server.OddNights.thread/0`).
+   The new line is shown 4.5 s later (so the line about what you noticed is read first): "A line writes itself in your
+   Dream-book: “...”". The answer (owner to confirm): **the wood is the dream of the very first companion**, who came here with
+   nobody and lay down to wait, dreaming of everyone who would one day come with a companion of their own. Lines 1-12:
+   "The wood is dreaming..." / "Somebody fell asleep here, long before the moss..." / "...small, and they slept curled up..." /
+   "Nobody hung the lamps..." / "...never once woken..." / "...waiting for someone. Not worried..." / "The hollows are the shape of
+   where they curled up..." / "They dream of footsteps on the moss. Yours sound right to them." / "The Sleepwalker isn't someone
+   else. It's the dreamer, out for a walk inside their own dream." / "Every companion who naps here dreams a little of the
+   dreamer's dream..." / "The dreamer was a companion once: the very first..." / "The wood is the first companion's dream, of
+   everyone who would one day come here with a companion of their own. Tonight it dreamed of you."
+10. **The Dream-book page.** A section "Odd nights N / 12" with a one-line note, the lines quoted, the twelfth in gold. The
+    `odd:` pages themselves are left out of the journal's `pages`.
+11. **A dream that stays.** It comes when a shared dream **ends** (`SharedDreamDirector`'s "end" sends `dream_ended`). The server
+    honours it only after a `shared_dream` it noted this visit, once per such dream (`dream_pending`); if a whale is already
+    swimming in that world, nothing changes (not restarted, not extended). It lasts **10 minutes** (`Server.DreamStays`, ETS,
+    `DREAM_STAYS_SECONDS`), is broadcast to the world (`dream_stays` {start, until}, the server's wall clock) and pushed on join while
+    it lasts. It isn't tied to an odd night.
+12. **The whale.** One great paper lantern in the shape of a whale, lit from inside with its ribs showing, a sleepy shut eye and a
+    smile, two lanterns for its tail fluke, one for a fin, three dangling from its belly, motes falling (`LanternWhaleView`, drawn,
+    not baked). It is **high above**, so it swims across the *sky of the screen* the way high clouds would (a pure function of the
+    time since it began, `OddNights.whale_at`): everyone sees it at the same moment, wherever they are in the wood, crossing every
+    90 s, turning back at a different height each time, fading in over 8 s and out over the last 25 s. Drawn over the scenery
+    (absolute z 60), under the HUD. A line the first time ("High over the wood, something made of lanterns is swimming slowly
+    through the air. A dream, staying a while.").
+13. **Midnight.** The day is looked at again every 5 s, so a night that turns odd (or ordinary) at 00:00 UTC changes while you're
+    there: the creature walks in (or is simply gone), the lamps turn over.
+14. **Override.** Server `ODD_NIGHT=sleepwalker|upside_down` (`config :server, Server.OddNights, force:`); client
+    `-- --odd-night=<kind>` (or `OddNightDirector.force` in tests). No visible UI.
+15. **Pays nothing else:** no dream-motes, no keepsake, nothing at twelve lines but the gold line.
+
+*Verified:* `TestOddNights` (48 checks: the hash and the shared vectors, one odd night in every block of six, both kinds, the
+override; the route: period, walking, resting, heading, how long until, the repeat, the shared clock's big numbers; the gift: not
+while it rests, there once it leaves, there until it leaves the next, always exactly one; the whale's flight; Dozewood's spec: four
+rests, an 18-minute round, never in a pond, resting in open moss), `smoke_odd_nights` (44 checks: an ordinary night is ordinary; a
+Sleepwalker night: in the scenery, where the clock says, walking 150 px in 10 s as the path says, resting with its resting frame;
+the gift not while it rests, laid at the resting place once it leaves, on the examine list, the line when you watched; too far says
+walk up, close asks the server, the yes removes it and says the coins and the thread's line; no second gift tonight; noticing once a
+day, again on the next odd night, the line waits then shows; an upside-down night: the creature gone, lamps flipped, sky in all five
+ponds, dreams flipped, a lamp noticed with its line; back to ordinary; a finished shared dream tells the server, `dream_stays`
+brings the whale, it swims, it's gone after ten minutes; the Dream-book page), `Server.OddNights`'s standalone tests (7 tests) and
+`Server.DreamStays`'s (2 tests), the unit suite and the Dozewood smokes; screenshots under Xvfb (`shot_hollow_fire.gd -- <dir>
+sleepwalker sleepwalker_rest upside_down whale dream_book_thread`). After looking: the nightcap first read as a strap across its back
+(redrawn as a proper cone flopping forward), its ears were hidden under its head (now drawn over it, inked by their edge), the
+resting z's stacked in a column (now drift off diagonally), a flipped dream picture was drawn below its bubble (a negative-size
+rect: now a mirrored transform), the ponds' sky read as plain dark water and showed seams where ponds overlap (opaque, more and
+brighter stars), and the whale first read as a caterpillar of lanterns (now one whale-shaped lantern with a round nose). *Not
+checked:* the channel tests (written, `world_channel_test.exs` "odd nights (Dozewood)", but they need Elixir 1.15+ and a database),
+two real clients seeing the creature in the same place and the whale at the same moment, the web build's frame rate (the creature
+moves one transform a frame; the whale is ~60 draw calls a frame while it swims), and how the creature feels at real walking pace.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

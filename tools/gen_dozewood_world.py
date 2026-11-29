@@ -441,6 +441,56 @@ ALL_PROPS.append(prop("moon_hollow", "dz_moon_hollow", (MOON_HOLLOW[0], MOON_HOL
                       "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. "
                       "Something about it makes you look up, though there's no moon in Dozewood."))
 
+# ── ODD NIGHTS (issue #190): about one UTC day in six is odd (OddNights / Server.OddNights). On a SLEEPWALKER night a vast,
+# gentle creature crosses the wood along this loop, its place a pure function of the shared clock (SleepwalkerPath), so
+# everyone sees it in the same spot. It walks through the trees (it doesn't collide), never across water, and rests at
+# four places in open moss, where it leaves a small gift when it moves on. The resting places are found AFTER everything
+# else is placed (the nearest open spot to where it would like to rest): not one tree, prop, herb or flower moves. ─────────
+SLEEPER_ROUTE = [   # (x, y, rests here?)
+    (1150, 300, True), (760, -140, False), (640, -760, True), (120, -680, False), (-430, -840, False),
+    (-930, -950, True), (-1260, -360, False), (-980, 120, True), (-860, 780, False), (-220, 1010, False),
+    (520, 1000, False), (1060, 860, False),
+]
+SLEEPER_REST_CLEAR = 46     # px off any tree (its gift lies in open moss)
+walker_solids = [(t[0], t[1]) for t in TREES] + [tuple(p["position"]) for p in ALL_PROPS] + \
+                [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS] + \
+                [tuple(h["position"]) for h in PICKUPS] + [tuple(m) for m in MOON_SPOTS]
+
+
+def walker_rest_clear(x, y):
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] + 60 for pd in PONDS):
+        return False
+    if math.hypot(x - FIRE[0], y - FIRE[1]) < FIRE_CLEAR + 60 or math.hypot(x - GARDEN[0], y - GARDEN[1]) < GARDEN_CLEAR + 60:
+        return False
+    return all(math.hypot(x - px, y - py) >= SLEEPER_REST_CLEAR for px, py in walker_solids)
+
+
+SLEEPER_PTS = []
+SLEEPER_RESTS = []
+for i, (x, y, rests) in enumerate(SLEEPER_ROUTE):
+    if rests:
+        best = None
+        for rr in range(0, 260, 6):   # rings outward from where it would like to rest
+            for k in range(max(1, rr // 4)):
+                a = k / max(1, rr // 4) * math.tau
+                cx, cy = round(x + rr * math.cos(a)), round(y + rr * math.sin(a))
+                if walker_rest_clear(cx, cy):
+                    best = (cx, cy)
+                    break
+            if best:
+                break
+        assert best, "no open moss for the Sleepwalker to rest near (%d, %d)" % (x, y)
+        x, y = best
+        SLEEPER_RESTS.append(i)
+    SLEEPER_PTS.append([x, y])
+for i in range(len(SLEEPER_PTS)):   # never across water
+    (ax, ay), (bx, by) = SLEEPER_PTS[i], SLEEPER_PTS[(i + 1) % len(SLEEPER_PTS)]
+    for pd in PONDS:
+        cx, cy = pd["center"]
+        L2 = (bx - ax) ** 2 + (by - ay) ** 2
+        t = max(0.0, min(1.0, ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / L2))
+        assert math.hypot(ax + t * (bx - ax) - cx, ay + t * (by - ay) - cy) > pd["radius"] + 40, "the Sleepwalker would wade a pond"
+
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [
     "You sit down. Nobody here is in a hurry, least of all the moss.",
@@ -567,6 +617,43 @@ HANGOUT = {
             "away": "Walk down into the glade to take it.",
         },
     },
+    # ODD NIGHTS (issue #190): about one UTC day in six (OddNights / Server.OddNights, the same pure date function), never
+    # announced. A SLEEPWALKER night: the creature walks `route` at `speed` px/s, resting `rest_seconds` at each of `rests`
+    # (route indices); where it rested, a gift lies once it has moved on, until it leaves the next resting place (examine
+    # it within `gift.reach`: `gift.coins`, once a UTC day). An UPSIDE-DOWN night: the lamps (`lamps`: prop types) hang
+    # from the ground, the sky pools in the ponds, every dream picture is the wrong way up. Noticing either (the creature
+    # within `notice`, a lamp within `upside_down.notice`) writes the next of twelve lines in your Dream-book, one an odd
+    # night (Server.DreamBook). And whenever a SHARED dream finishes, a whale of paper lanterns swims over the wood for
+    # everyone for ten minutes (`whale`; Server.DreamStays).
+    "odd_nights": {
+        "sleepwalker": {
+            "route": SLEEPER_PTS, "rests": SLEEPER_RESTS, "speed": 15.0, "rest_seconds": 150.0,
+            "sheet": S + "dz_sleepwalker.png", "frame": [184, 124], "foot": [92, 120], "walk_frames": 4, "rest_frame": 4,
+            "fps": 1.5, "notice": 360, "companion_notice": 320,
+            "gift": {"type": "dz_sleeper_gift", "color": [1.0, 1.0, 1.0], "label": "something left in the moss", "reach": 90, "coins": 4,
+                     "lore": "A curl of moss from the Sleepwalker's back, still warm, with a tuft of its soft fur caught in it and one small flower glowing."},
+            "lines": {
+                "seen": "Something vast is walking through the trees, slowly, with its eyes shut. It is fast asleep.",
+                "resting": "It has stopped to rest. It settles into the moss with a sigh you can feel through your feet.",
+                "companion": "Your companion watches it, ears up, and trots a few steps alongside.",
+                "left": "It gets up and wanders on. Where it lay, something has been left in the moss.",
+                "given": "A curl of warm moss from its back. Tucked inside it: %d coins.",
+                "already": "You've had a gift from the Sleepwalker tonight. It wouldn't mind you looking, though.",
+                "faded": "It sinks back into the moss, as dreams do.",
+                "away": "Walk up to it to take it.",
+            },
+        },
+        "upside_down": {
+            "lamps": ["dz_hanging_lamp"], "notice": 70,
+            "sky": {"deep": [0.10, 0.10, 0.30], "pale": [0.46, 0.44, 0.78], "stars": [0.95, 0.94, 1.0], "alpha": 0.62},
+            "lines": {"seen": "The lamp is hanging from the ground. You look up. The sky is where it should be. Mostly."},
+        },
+        "whale": {
+            "cross": 90.0,
+            "lines": {"appear": "High over the wood, something made of lanterns is swimming slowly through the air. A dream, staying a while."},
+        },
+        "lines": {"noted": "A line writes itself in your Dream-book: \u201c%s\u201d"},
+    },
     # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
     # warm for everyone in the world for Server.Lamps.warm_ms (10 min), then it dims again. Your companion, out
     # walking with you, notices a dim one now and then (within `notice` px) and goes to look at it.
@@ -597,7 +684,7 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -793,8 +880,10 @@ out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
-# no bushes or stumps in the Moon-Hollow (the client's understory is scattered at load; this keeps it out of the glade)
-out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]]))
+# no bushes or stumps in the Moon-Hollow or where the Sleepwalker rests (the client's understory is scattered at load; this
+# keeps it out of the glade and the resting places)
+out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]] +
+                                                    [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -867,12 +956,14 @@ DREAM_BOOK = {
     "atlas": "res://assets/sprites/dream_book.png", "cell": [18, 26],
     "moon": [{"key": k, "name": n} for k, n, _r, _l in MOON_FLOWERS],
     "garden": [{"key": k, "name": v[0]} for k, v in GARDEN_KINDS.items()],
+    "thread_lines": 12,   # the quiet thread's length (Server.OddNights.thread/0 holds the lines)
     "words": {
         "title": "Dream-book",
         "intro": "Flowers pressed in Dozewood. The moon-flowers only open at deep night: lie a while in a hammock, and four of the twelve come out somewhere in the wood.",
         "moon": "Moon-flowers",
         "garden": "From the Night Garden",
         "thread": "Odd nights",
+        "thread_intro": "Lines that wrote themselves in the book, one on each odd night you were there for. About whose dream the wood is.",
         "together": "Dreamed together",
         "together_line": "Dreamed together with %s.",
         "hollow": "You found the Moon-Hollow, the glade from the dream, and it was really there.",
@@ -883,4 +974,5 @@ DREAM_BOOK = {
 open("gates-of-elyra/data/dream_book.json", "w").write(json.dumps(DREAM_BOOK, indent="\t", ensure_ascii=False) + "\n")
 for path in ["server/priv/world_seeds/dozewood.json", "gates-of-elyra/tests/world_fixtures/dozewood.json"]:
     open(path, "w").write(text)
+print("sleepwalker:", SLEEPER_PTS, "rests", SLEEPER_RESTS)
 print("wrote both files")

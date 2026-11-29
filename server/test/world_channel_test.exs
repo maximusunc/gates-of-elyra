@@ -865,6 +865,128 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  defp seed_odd_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "odd-#{System.unique_integer([:positive])}",
+        name: "Odd",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{
+              "moon_hollow" => %{"at" => [1300, -1000], "reach" => 70, "coins" => 5},
+              "odd_nights" => %{
+                "sleepwalker" => %{
+                  "route" => [[0, 0], [600, 0], [600, 600]],
+                  "rests" => [1, 2],
+                  "gift" => %{"reach" => 90, "coins" => 4}
+                }
+              }
+            }
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "odd nights (Dozewood)" do
+    setup do
+      Server.DreamStays.reset()
+      on_exit(fn -> Application.delete_env(:server, Server.OddNights) end)
+      :ok
+    end
+
+    test "on a Sleepwalker night: noticing writes the thread's first line once; the gift pays once a day, at a rest" do
+      Application.put_env(:server, Server.OddNights, force: "sleepwalker")
+      w = seed_odd_world()
+      s = join_world("odd-a", w)
+      assert_push "welcome", %{id: me}
+
+      push(s, "odd_night_seen", %{"kind" => "sleepwalker"})
+      line1 = hd(Server.OddNights.thread())
+      assert_push "odd_night_noted", %{line: ^line1, n: 1}
+      Process.sleep(1100)
+      push(s, "odd_night_seen", %{"kind" => "sleepwalker"})
+      refute_push "odd_night_noted", _
+
+      # away from its resting places, then at one
+      push(s, "state", %{"p" => [300, 300], "pf" => [0, 1], "c" => [310, 300], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_refused", %{reason: "away"}
+      Process.sleep(1100)
+      push(s, "state", %{"p" => [610, 10], "pf" => [0, 1], "c" => [620, 10], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_ok", %{amount: 4, line: "", n: 1}
+      Process.sleep(1100)
+      push(s, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_refused", %{reason: "given"}
+      push(s, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_refused", %{reason: "too_soon"}
+
+      push(s, "journal", %{})
+      assert_push "journal", %{dream_book: %{pages: pages, lines: [^line1]}}
+      refute Enum.any?(pages, &String.starts_with?(&1, "odd:"))
+      assert Server.DreamBook.lines(me) == [line1]
+    end
+
+    test "an upside-down night has no gift; an ordinary night notes nothing" do
+      Application.put_env(:server, Server.OddNights, force: "upside_down")
+      w = seed_odd_world()
+      s = join_world("odd-b", w)
+      assert_push "welcome", %{id: _}
+      push(s, "state", %{"p" => [610, 10], "pf" => [0, 1], "c" => [620, 10], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_refused", %{reason: "not_tonight"}
+      push(s, "odd_night_seen", %{})
+      assert_push "odd_night_noted", %{n: 1}
+
+      plain = join_world("odd-c", seed_world())
+      assert_push "welcome", %{id: _}
+      push(plain, "odd_night_seen", %{})
+      refute_push "odd_night_noted", _
+      Process.sleep(1100)
+      push(plain, "sleepwalker_gift", %{"rest" => 0})
+      assert_push "sleepwalker_gift_refused", %{reason: "no_walker"}
+    end
+
+    test "a dream that stays: only after a shared dream, broadcast once, pushed to a newcomer" do
+      w = seed_odd_world()
+      a = join_world("odd-d", w)
+      assert_push "welcome", %{id: _}
+      b = join_world("odd-e", w)
+      assert_push "welcome", %{id: b_id}
+
+      # no shared dream this visit: nothing
+      push(a, "dream_ended", %{})
+      refute_push "dream_stays", _
+
+      push(a, "identity", %{"rest" => 1})
+      push(b, "identity", %{"rest" => 1})
+      Process.sleep(80)
+      push(a, "shared_dream", %{"with" => [b_id]})
+      assert_push "shared_dream_noted", _
+      push(a, "dream_ended", %{})
+      assert_push "dream_stays", %{start: start, until: until}
+      assert until - start == Server.DreamStays.stay_ms()
+      # once per dream
+      push(a, "dream_ended", %{})
+      refute_push "dream_stays", _
+
+      c = join_world("odd-f", w)
+      assert_push "dream_stays", %{start: ^start, until: ^until}
+      _ = c
+    end
+  end
+
   describe "the dream-book (Dozewood)" do
     setup do
       Server.Tea.seed_definitions()

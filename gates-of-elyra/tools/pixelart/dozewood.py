@@ -940,6 +940,164 @@ def _p_moon_hollow(c):
         c.ellipse(sx, sy, 1.8, 1.1, lambda x, y, dx, dy: c.put(x, y, lit(MOONSTONE, dx, dy, 2)))
 
 
+# ------------------------------------------------------------------ ODD NIGHTS (issue #190)
+# THE SLEEPWALKER: a vast, slow, gentle creature that crosses the wood on a Sleepwalker night, fast asleep. A great round
+# hill of soft lilac-grey fur with a blanket of moss on its back (ferns, a few small night-flowers glowing in it), a big
+# drowsy head held low, long ears drooping, eyes shut in two soft curves, a pale snout, a striped nightcap flopped over
+# with a glowing pom-pom, four short stumpy legs and a puff of a tail. Facing right; the game mirrors it. Frames: four
+# of a slow, heavy walk (the legs in pairs, the body rolling a little), then one resting (legs folded under, head down on
+# its paws). Its own sheet, dz_sleepwalker.png, SLEEPER_FW x SLEEPER_FH a frame.
+SLEEPER_FW, SLEEPER_FH = 184, 124
+SLEEPER_FOOT = SLEEPER_FH - 4          # the row its feet stand on (the game puts this on its ground point)
+FUR5 = ((0.22, 0.20, 0.33), (0.31, 0.29, 0.44), (0.41, 0.39, 0.55), (0.52, 0.50, 0.66), (0.66, 0.64, 0.79))
+SNOUT5 = ((0.42, 0.38, 0.50), (0.54, 0.50, 0.62), (0.66, 0.62, 0.72), (0.76, 0.72, 0.80), (0.86, 0.83, 0.88))
+CAP_A = ((0.30, 0.34, 0.58), (0.44, 0.50, 0.76), (0.62, 0.68, 0.90))
+CAP_B = ((0.62, 0.58, 0.72), (0.80, 0.76, 0.88), (0.94, 0.92, 0.98))
+BLUSH = (0.86, 0.60, 0.70)
+SHUT = (0.14, 0.11, 0.20)
+BAYER2 = ((0.0, 0.5), (0.75, 0.25))
+
+
+def _soft(ramp5, x, y, dx, dy, rx, ry, bias=0.0):
+    """A big soft body's shade: five tones by how much it faces the upper-left light, dithered at the seams."""
+    t = (-dx / max(1.0, rx) * 0.55 - dy / max(1.0, ry) * 0.85) * 0.5 + 0.5 + bias   # 0 shade .. 1 lit
+    v = t * 4.0 + BAYER2[y % 2][x % 2] - 0.5
+    return ramp5[max(0, min(4, int(round(v))))]
+
+
+def _sleeper_frame(f):
+    c = Canvas(SLEEPER_FW, SLEEPER_FH)
+    gy = SLEEPER_FOOT
+    resting = f >= 4
+    ph = f / 4.0 * math.tau
+    roll = 0 if resting else round(math.sin(ph * 2) * 1.2)    # the body rises a little as each pair of legs plants
+    drop = 14 if resting else 0                                 # resting: folded down onto the moss
+    bx, by, brx, bry = 82, 70 + roll + drop, 64, 40
+    # the legs (behind the body's lower edge): two pairs, the far ones darker; the pairs swing in turn
+    if not resting:
+        for i, (lx, far) in enumerate(((42, True), (66, False), (104, True), (128, False))):
+            swing = math.sin(ph + (0 if i % 2 == 0 else math.pi) + (0 if i < 2 else math.pi / 2))
+            ox = round(swing * 4)
+            lift = max(0, round(math.cos(ph + (0 if i % 2 == 0 else math.pi) + (0 if i < 2 else math.pi / 2)) * 3))
+            top = by + 14
+            for y in range(top, gy - lift + 1):
+                k = (y - top) / max(1, gy - top)
+                w = 7.5 - 1.0 * k
+                for x in range(round(lx + ox * k - w), round(lx + ox * k + w) + 1):
+                    col = _soft(FUR5, x, y, x - lx, 0, 8, 8, -0.28 if far else -0.1)
+                    c.put(x, y, col)
+            # a round soft foot
+            c.ellipse(lx + ox, gy - lift - 1, 8.5, 3.2, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, 8, 3, -0.2 if far else 0.0)))
+    # the puff of a tail
+    c.ellipse(bx - brx + 4, by - 4, 11, 10, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, 11, 10, 0.1)))
+    # the great round body
+    c.ellipse(bx, by, brx, bry, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, brx, bry)))
+    # a soft fringe of fur along its belly
+    for x in range(bx - brx + 8, bx + brx - 8, 3):
+        yy = by + int(bry * math.sqrt(max(0.0, 1 - ((x - bx) / brx) ** 2)))
+        c.put(x, yy + 1, FUR5[1])
+        c.put(x + 1, yy, FUR5[1])
+    # the blanket of moss on its back, with ferns and a few small night-flowers glowing in it
+    mcx, mcy = bx - 6, by - bry + 14
+    c.ellipse(mcx, mcy, 46, 14, lambda x, y, dx, dy: c.put(x, y, _soft(tuple(MOSS[min(2, i // 2)] for i in range(5)), x, y, dx, dy, 46, 14)) if dy < 6 + 3 * math.cos(x * 0.7) else None)
+    rng = random.Random(1907)
+    for _ in range(9):
+        fx = mcx + rng.uniform(-38, 38)
+        fy = mcy - 10 + abs(fx - mcx) * 0.18 + rng.uniform(-2, 2)
+        for k in range(4):
+            c.put(fx + (k % 2) - 0.5 * k * (1 if fx > mcx else -1), fy - k, FERN_RGB[2 if k == 3 else 1])
+    for fx, fy, col in ((mcx - 22, mcy - 9, (1.0, 0.92, 0.66)), (mcx + 8, mcy - 12, (0.80, 0.86, 1.0)),
+                        (mcx + 30, mcy - 6, (0.92, 0.80, 1.0)), (mcx - 34, mcy - 2, (0.80, 1.0, 0.88))):
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
+            c.glow(fx + dx, fy + dy, col if (dx, dy) == (0, 0) else mix(col, MOSS[2], 0.35))
+    # the head, held low and a little forward (resting: down on its paws)
+    hx, hy = (150, 76 + roll) if not resting else (150, 92)
+    c.ellipse(hx, hy, 25, 21, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, 25, 21, 0.06)))
+    # the pale snout and its nose
+    c.ellipse(hx + 17, hy + 8, 12, 9, lambda x, y, dx, dy: c.put(x, y, _soft(SNOUT5, x, y, dx, dy, 12, 9)))
+    c.ellipse(hx + 26, hy + 5, 3.2, 2.4, lambda x, y, dx, dy: c.put(x, y, SHUT if dy > -1 else FUR5[0]))
+    # eyes shut: a soft downward curve, with a lash; a blush under it
+    for dx, dy in ((-3, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 0)):
+        c.put(hx + 6 + dx, hy - 2 + dy, SHUT)
+    c.put(hx + 9, hy - 3, SHUT)
+    for dx in range(-2, 3):
+        c.put(hx + 6 + dx, hy + 4, mix(BLUSH, FUR5[3], 0.35 if abs(dx) == 2 else 0.0))
+    # the ears, long and soft, drooping back from the crown along the head (the near one over it, inked by its edge)
+    for ex, ramp_i in ((-2, 0), (-12, 1)):
+        pts = [(hx + ex, hy - 15), (hx + ex - 9, hy - 12), (hx + ex - 15, hy - 3), (hx + ex - 16, hy + 7)]
+        mask = set()
+        _thick(c, pts, 6.0, mask)
+        for (x, y) in mask:
+            edge = any((x + ddx, y + ddy) not in mask for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            c.put(x, y, FUR5[0] if edge else FUR5[ramp_i + 1])
+    # the nightcap: a striped cone on the crown, its tip flopped over forward, a glowing pom-pom hanging from it
+    cap = [(hx - 12, hy - 15), (hx + 8, hy - 18), (hx + 1, hy - 36), (hx + 14, hy - 40), (hx + 22, hy - 32)]
+    capmask = set()
+    for (ax, ay), (bx2, by2), wa, wb in ((cap[0], cap[2], 8.0, 5.0), (cap[1], cap[2], 8.0, 5.0), (cap[2], cap[3], 5.0, 3.6),
+                                        (cap[3], cap[4], 3.6, 2.4)):
+        steps = int(max(abs(bx2 - ax), abs(by2 - ay))) + 1
+        for i in range(steps + 1):
+            t = i / steps
+            x0, y0 = ax + (bx2 - ax) * t, ay + (by2 - ay) * t
+            r = (wa + (wb - wa) * t) * 0.5
+            for yy in range(int(y0 - r) - 1, int(y0 + r) + 2):
+                for xx in range(int(x0 - r) - 1, int(x0 + r) + 2):
+                    if (xx - x0) ** 2 + (yy - y0) ** 2 <= r * r:
+                        capmask.add((xx, yy))
+    # fill the cone between its two base corners and the bend, so it's a cap and not two straps
+    c_pts = [cap[0], cap[1], cap[2]]
+    for yy in range(hy - 38, hy - 12):
+        for xx in range(hx - 16, hx + 12):
+            if _in_tri(xx + 0.5, yy + 0.5, c_pts):
+                capmask.add((xx, yy))
+    for (x, y) in capmask:
+        stripe = ((y - x // 2) // 4) % 2 == 0
+        ramp = CAP_A if stripe else CAP_B
+        up = (x, y - 1) not in capmask or (x - 1, y) not in capmask
+        dn = (x, y + 1) not in capmask or (x + 1, y) not in capmask
+        c.put(x, y, ramp[2] if up and not dn else (ramp[0] if dn and not up else ramp[1]))
+    for x in range(hx - 14, hx + 10):   # the cap's soft cuff
+        yy = round(hy - 15 + (x - hx + 12) * -3 / 20)
+        c.put(x, yy, CAP_B[2])
+        c.put(x, yy + 1, CAP_B[1])
+    px, py = cap[4]
+    c.ellipse(px + 1, py + 3, 3.8, 3.6, lambda x, y, dx, dy: c.glow(x, y, mix(PAPER[2], (1.0, 0.95, 0.78), 0.6 - 0.1 * (dx + dy))))
+    if resting:
+        # front paws folded under the chin
+        for ox in (-8, 10):
+            c.ellipse(hx + ox, hy + 18, 9, 4.5, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, 9, 4.5, 0.05)))
+    c.outline()
+    return c.img
+
+
+def _in_tri(x, y, pts):
+    (x1, y1), (x2, y2), (x3, y3) = pts
+    d1 = (x - x2) * (y1 - y2) - (x1 - x2) * (y - y2)
+    d2 = (x - x3) * (y2 - y3) - (x2 - x3) * (y - y3)
+    d3 = (x - x1) * (y3 - y1) - (x3 - x1) * (y - y1)
+    return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+
+
+def sleeper_sheet():
+    """The Sleepwalker's sheet: four walking frames, then one resting, side by side."""
+    img = Image.new("RGBA", (SLEEPER_FW * 5, SLEEPER_FH), (0, 0, 0, 0))
+    for f in range(5):
+        img.alpha_composite(_sleeper_frame(f), (f * SLEEPER_FW, 0))
+    return img
+
+
+def _p_sleeper_gift(c):
+    """What the Sleepwalker leaves where it rested: a curl of warm moss from its back, a tuft of lilac fur caught in it and
+    one small night-flower, still glowing."""
+    cx, gy = c.w / 2, c.h - 3
+    c.ellipse(cx, gy - 3, 8, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 6)))
+    c.ellipse(cx - 3, gy - 5, 4, 2.6, lambda x, y, dx, dy: c.put(x, y, _soft(FUR5, x, y, dx, dy, 4, 2.6, 0.2)))
+    for k in range(4):
+        c.put(cx + 3 + (k % 2), gy - 6 - k, FERN_RGB[1 if k < 3 else 2])
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
+        c.glow(cx + 4 + dx, gy - 11 + dy, (1.0, 0.92, 0.70) if (dx, dy) == (0, 0) else (0.94, 0.80, 1.0))
+
+
 PROP_BUILDERS = {
     "dz_hanging_lamp": ((16, 34), _p_hanging_lamp),
     "dz_hammock": ((42, 22), _p_hammock),
@@ -958,6 +1116,7 @@ PROP_BUILDERS = {
     "dz_fire_log": ((46, 11), _p_fire_log),
     "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
     "dz_moon_hollow": ((56, 22), _p_moon_hollow),
+    "dz_sleeper_gift": ((20, 18), _p_sleeper_gift),
 }
 
 

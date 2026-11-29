@@ -36,6 +36,8 @@ var interactables: Array = []
 ## How we tell the server (the smoke test listens in).
 var send_shared: Callable = func(mates: Array) -> void: Net.send_shared_dream(mates)
 var send_gift: Callable = func() -> void: Net.send_moon_gift()
+## A DREAM THAT STAYS (Odd Nights): the shared dream finished; the server lets a lantern-whale swim over the wood.
+var send_ended: Callable = func() -> void: Net.send_dream_ended()
 
 var _cfg: Dictionary = {}
 var _lines: Dictionary = {}
@@ -183,6 +185,7 @@ func _on_event(event: String, doze: Variant, mates: Array) -> void:
 		"end":
 			if doze != null:
 				(doze as DozeDirector).set_shared(null)
+			send_ended.call()   # Odd Nights' "a dream that stays": the forest keeps a trace of it, for everyone
 			_say_once("ended")
 
 

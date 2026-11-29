@@ -4,7 +4,8 @@ defmodule Server.DreamBook do
   pressed. Server-canonical: a page is only written by the channel's `press_flower`, after `Server.MoonFlowers` has
   judged the press. The book is shown as a page of the journal (`view/1` rides the `journal` push).
 
-  `lines/1` is where the quiet thread of odd nights will be kept (a later item); it is empty for now.
+  `lines/1` is the quiet thread of ODD NIGHTS (issue #190): each odd night you were present for is an "odd:<day>" page,
+  and the book shows that many of `Server.OddNights.thread/0`'s twelve lines, in order.
   """
   import Ecto.Query
   alias Server.{DreamPage, Repo}
@@ -32,11 +33,20 @@ defmodule Server.DreamBook do
     )
   end
 
-  @doc "The quiet thread's lines (Odd Nights, not built yet): always empty for now."
+  @doc "The quiet thread's lines (Odd Nights): one of the twelve for each odd night in the book, in order."
   @spec lines(Ecto.UUID.t()) :: [String.t()]
-  def lines(_user_id), do: []
+  def lines(user_id) when is_binary(user_id),
+    do: user_id |> pages() |> Server.OddNights.count() |> Server.OddNights.lines()
 
-  @doc "The book as the journal shows it: `%{pages: [page], lines: [line]}`."
+  @doc "The book as the journal shows it: `%{pages: [page], lines: [line]}` (the odd nights' own pages left out)."
   @spec view(Ecto.UUID.t()) :: map()
-  def view(user_id), do: %{pages: pages(user_id), lines: lines(user_id)}
+  def view(user_id) do
+    pages = pages(user_id)
+    odd = Server.OddNights.count(pages)
+
+    %{
+      pages: Enum.reject(pages, &String.starts_with?(&1, "odd:")),
+      lines: Server.OddNights.lines(odd)
+    }
+  end
 end

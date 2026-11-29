@@ -339,6 +339,25 @@ not a blocker** — pick it up if/when a shared world wants it.
 > partners here whose identity says the same hollow) and gives the gift only after one this visit (`Server.MoonHollow`). The fire's
 > smoke shows it too. Spec `hangout.moon_hollow`, `understory_clear`. Tests: `test_shared_dream`, `smoke_shared_dream`.
 >
+> **Odd Nights** (#190): about one UTC day in six is odd, never announced (exactly one day in each block of six, and which kind,
+> from a hash of the block: pure `OddNights`, with an Elixir twin `Server.OddNights` held to the same vectors). On a
+> **Sleepwalker** night a vast, gentle, sleeping creature in a nightcap (`dz_sleepwalker.png`, 4 walking frames and a resting
+> one, `tools/pixelart/dozewood.py`) crosses the wood through the trees (y-sorted in Scenery, no collision) on a loop that is a
+> pure function of the shared clock (`SleepwalkerPath` over `Net.server_unix_ms`, ~18 min a round), resting 150 s at four
+> places in open moss; when it moves on, something lies where it rested (`dz_sleeper_gift`) until it leaves the next one:
+> examine it for 4 coins once a UTC day (`sleepwalker_gift`: the server checks a Sleepwalker night, a resting place, the ledger).
+> Your companion watches it and trots alongside now and then. On an **upside-down** night the lamps hang from the ground
+> (`WorldArt.set_upside_down`), a starry night sky lies in the ponds (`UpsideSky`) and every dream picture is drawn upside-down
+> (`DreamBubble.upside_down`, read by the bubbles and `FireView`). **The quiet thread:** noticing an odd night (the creature
+> near you, or standing under an upside-down lamp) sends `odd_night_seen`; the server writes an `odd:<day>` page and the
+> Dream-book shows that many of twelve lines (`Server.OddNights.thread/0`, `dream_book.lines`) about whose dream the wood is.
+> **A dream that stays:** when a shared dream ends (`dream_ended`, honoured once after a noted `shared_dream`), a whale of paper
+> lanterns swims across the sky over the wood for everyone for 10 minutes (`Server.DreamStays`, ETS; `dream_stays` broadcast and
+> pushed on join; `LanternWhaleView` flies `OddNights.whale_at`). `OddNightDirector` (`mechanics/`), spec `hangout.odd_nights`.
+> Override: `ODD_NIGHT=sleepwalker|upside_down` on the server, `-- --odd-night=<kind>` on the client. Tests: `test_odd_nights`,
+> `smoke_odd_nights`, `server/test/odd_nights_test.exs`, `dream_stays_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> sleepwalker sleepwalker_rest upside_down whale dream_book_thread`.
+>
 > **The Lamp Round** (#183): the wood's 51 hanging lamps rest dim (a faint glow). A touch lights one (tap or examine it,
 > or Use beside it: "Light"; nothing needed in hand), and it stays warm **for everyone in the world** for 10 minutes (a
 > bigger amber pool that flickers, the paper glowing from inside), then eases back; touching a warm one tops it up. The
@@ -384,7 +403,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > and your position, then `Server.DreamBook` writes a row in the `dream_book_pages` table); an open Night Garden flower presses
 > too. The Dream-book is the journal's second tab (`DreamBookPage`, `data/dream_book.json`, its own `assets/sprites/dream_book.png`
 > so it ships in the base, not Dozewood's pack): the twelve as a grid, unpressed ones a faint outline and "?", the garden's own
-> row, a quiet line at twelve, and a place (`dream_book.lines`, empty) for Odd Nights. Pure `DeepNight` (timing) over
+> row, a quiet line at twelve, and Odd Nights' quiet thread (`dream_book.lines`). Pure `DeepNight` (timing) over
 > `DeepNightDirector` (`mechanics/`) and `MoonFlowerView`; spec `hangout.deep_night` and `hangout.moon_flowers`. Tests:
 > `test_moon_almanac`, `smoke_deep_night`, `server/test/moon_flowers_test.exs`; look with
 > `tests/shot_hollow_fire.gd -- <dir> deep_night moon_flower dream_book`.

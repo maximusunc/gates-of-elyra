@@ -15,7 +15,11 @@ extends SceneTree
 ## moon-flower), "dream_book" (the journal's Dream-book page, a few flowers pressed), "shared_dream" (your companion and a
 ## friend's asleep in the landing's hollow, dreaming the Moon-Hollow together), "moon_hollow" (the glade lit after a
 ## shared dream, you and your companion in it, the moon-lantern waiting), "moon_hollow_dark" (the glade on an ordinary
-## night), "dream_book_together" (the Dream-book page with a shared dream and the glade in it).
+## night), "dream_book_together" (the Dream-book page with a shared dream and the glade in it), "sleepwalker" (Odd Nights:
+## the Sleepwalker crossing the trees by the landing, you and your companion watching), "sleepwalker_rest" (it resting, its
+## gift from the last resting place shown too), "upside_down" (an upside-down night by the ponds: lamps hanging from the
+## ground, the sky in the water, your companion's dream upside-down), "whale" (the lantern-whale over the wood),
+## "dream_book_thread" (the Dream-book page with the quiet thread's lines).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -100,7 +104,9 @@ func _process(_delta: float) -> bool:
 		g.phase = DreamGate.Phase.ASLEEP
 		g.drowse = 1.0
 		g.dream_spot = 0
-	if stage == "dream_book_together" and t == 150:
+	if stage == "upside_down" and t > 2:
+		_world._companion.position = Vector2(206, 400)
+	if (stage == "dream_book_together" or stage == "dream_book_thread") and t == 150:
 		for sc in _world.find_children("*", "ScrollContainer", true, false):
 			(sc as ScrollContainer).scroll_vertical = 100000
 	if t == 162:
@@ -253,6 +259,79 @@ func _next() -> void:
 			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
 				"moon:moonpenny", "moon:hushbell", "garden:moonbell", "together:Mossy Wren", "together:Amber Finch",
 				"hollow:moon"], "lines": [] } })
+		"sleepwalker", "sleepwalker_rest":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var odd = _world._odd_dir
+			odd.force = "sleepwalker"
+			var path: SleepwalkerPath = odd.path()
+			var want := Vector2(-120, 1004)
+			var best := 0.0
+			var bd := INF
+			for k in 4000:
+				var tt := float(k) * path.period() / 4000.0
+				var st := path.state(tt)
+				if String(_stages[_at]) == "sleepwalker_rest" and not bool(st["resting"]):
+					continue
+				var dd := (st["pos"] as Vector2).distance_to(want) if String(_stages[_at]) == "sleepwalker" else 0.0
+				if String(_stages[_at]) == "sleepwalker_rest" and int(st["rest"]) != 3:
+					continue
+				if dd < bd:
+					bd = dd
+					best = tt + (40.0 if String(_stages[_at]) == "sleepwalker_rest" else 0.0)
+			var ms := 20789 * 86_400_000 + int(fposmod(best - fposmod(20789.0 * 86400.0, path.period()), path.period()) * 1000.0)
+			odd.clock = func() -> int: return ms
+			odd.refresh()
+			var wp: Vector2 = odd.sleepwalker_state()["pos"]
+			if String(_stages[_at]) == "sleepwalker":
+				_world._player.position = wp + Vector2(150, 70)
+				_world._companion.position = wp + Vector2(110, 84)
+				_world._player.look_toward(Vector2.LEFT)
+			else:
+				_world._player.position = wp + Vector2(-130, 60)
+				_world._companion.position = wp + Vector2(-100, 76)
+				_world._player.look_toward(Vector2.RIGHT)
+		"upside_down":
+			var odd = _world._odd_dir
+			odd.force = "upside_down"
+			odd.clock = func() -> int: return 20797 * 86_400_000 + 3_600_000
+			odd.refresh()
+			_world._player.position = Vector2(250, 420)
+			_world._companion.position = Vector2(206, 400)
+			_world._player.look_toward(Vector2.LEFT)
+			var b := DreamBubble.new()
+			b.name = "ShotBubble"
+			_world._companion.add_child(b)
+			b.set_picture(load("res://assets/sprites/dz_dream_three_stones.png"))
+			b.set_sleep(1.0)
+			b.set_dream(1.0)
+			_world._companion.set_resting(true)
+		"whale":
+			var odd = _world._odd_dir
+			_world._companion.set_resting(false)
+			var sb: Node = _world._companion.get_node_or_null("ShotBubble")
+			if sb != null:
+				sb.queue_free()
+			odd.force = ""
+			var net := root.get_node("/root/Net")
+			var now: int = net.server_unix_ms()
+			odd.clock = func() -> int: return net.server_unix_ms()
+			odd.refresh()
+			_world._player.position = Vector2(100, 880)
+			_world._companion.position = Vector2(70, 895)
+			net._dispatch("dream_stays", { "start": now - 40_000, "until": now + 560_000 })
+		"dream_book_thread":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "garden:moonbell", "together:Mossy Wren"], "lines": [
+				"The wood is dreaming. You are almost sure of it now.",
+				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
+				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
+				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

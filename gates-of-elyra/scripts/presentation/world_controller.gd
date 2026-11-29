@@ -102,6 +102,7 @@ var _tea_dir: TeaDirector           # DOZEWOOD: drowse-tea (herbs, the kettle, a
 var _garden_dir: GardenDirector     # DOZEWOOD: the Night Garden (plant a seed, everyone sees it grow)
 var _night_dir: DeepNightDirector   # DOZEWOOD: Deep Night (lie in a hammock) and the moon-flowers for the Dream-book
 var _shared_dream_dir: SharedDreamDirector   # DOZEWOOD: Shared Dreams (two companions asleep in one hollow) and the Moon-Hollow
+var _odd_dir: OddNightDirector   # DOZEWOOD: Odd Nights (the Sleepwalker, upside-down nights, the quiet thread, the lantern-whale)
 var _gesture_bar: GestureBar
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
@@ -318,6 +319,7 @@ func _build_world(cached: Dictionary) -> void:
 	_garden_dir.configure(data)                 # DOZEWOOD: the Night Garden
 	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
 	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
+	_odd_dir.configure(data)                    # DOZEWOOD: Odd Nights
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
@@ -623,6 +625,10 @@ func _create_directors() -> void:
 	_shared_dream_dir.setup(self, _player, _companion, _presence_dir, _scenery, _world_art)
 	_shared_dream_dir.doze_source = func() -> Variant: return _secret_dir.doze()
 	_shared_dream_dir.interactables = _interactables
+	_odd_dir = OddNightDirector.new()
+	add_child(_odd_dir)
+	_odd_dir.setup(self, _player, _companion, _scenery, _world_art)
+	_odd_dir.interactables = _interactables
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -1377,6 +1383,7 @@ func _process(delta: float) -> void:
 	_garden_dir.update(delta)    # DOZEWOOD
 	_night_dir.update(delta)     # DOZEWOOD
 	_shared_dream_dir.update(delta)   # DOZEWOOD
+	_odd_dir.update(delta)            # DOZEWOOD
 	_hotbar.suppressed = _encounter_dir.is_searching()
 	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
@@ -1912,6 +1919,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 	# DOZEWOOD: a tap on the Moon-Hollow's lantern takes it (standing in the glade).
 	if _shared_dream_dir.on_entry(entry):
 		return
+	# DOZEWOOD: a tap on what the Sleepwalker left takes it (standing by it, an odd night).
+	if _odd_dir.on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2181,6 +2191,9 @@ func _try_interact() -> void:
 		return
 	# The Moon-Hollow's lantern (Dozewood's Shared Dreams): a gift for each who dreamed it, once a day.
 	if _shared_dream_dir.on_entry(entry):
+		return
+	# What the Sleepwalker left where it rested (Dozewood's Odd Nights): a few coins, once a day.
+	if _odd_dir.on_entry(entry):
 		return
 	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
 	if entry.has("dream_gift"):

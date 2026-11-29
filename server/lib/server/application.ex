@@ -29,6 +29,8 @@ defmodule Server.Application do
       Server.Harvest,
       # Dozewood's lamps, lit for everyone in a world until they dim (Server.Lamps).
       Server.Lamps,
+      # Dozewood's lantern-whale, left over the wood for a while by a finished shared dream (Server.DreamStays).
+      Server.DreamStays,
       # Dozewood's Night Garden: each world's shared bed, persisted (Server.GardenBed; the rules are Server.Garden).
       Server.GardenBed,
       # Ohmstead's ribbon boards, shared per world (Server.Circuit).

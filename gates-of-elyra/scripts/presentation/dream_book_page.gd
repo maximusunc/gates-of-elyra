@@ -3,8 +3,8 @@ extends RefCounted
 ## THE DREAM-BOOK (Dozewood, issue #189): a page of the journal (JournalPanel's "Dream-book" tab), the flowers you
 ## have pressed. The twelve moon-flowers as a grid (a pressed one drawn, the rest a faint outline and a "?"), the Night
 ## Garden's flowers in their own row, the dreams shared with someone ("together:<name>" pages, and "hollow:moon" once
-## the Moon-Hollow has been found: Shared Dreams), and a space for the quiet thread of odd nights (a later item: `lines`, empty
-## until then).
+## the Moon-Hollow has been found: Shared Dreams), and the quiet thread of odd nights (`lines`: one of twelve for each odd night
+## you noticed, from the server; Odd Nights).
 ##
 ## The book comes from the server with the journal (`dream_book: { pages: ["moon:<key>" | "garden:<kind>"], lines }`);
 ## the names and pictures are `data/dream_book.json` (written by tools/gen_dozewood_world.py) and
@@ -78,11 +78,17 @@ static func build(book: Dictionary) -> VBoxContainer:
 		if bool(got["hollow"]):
 			page.add_child(_note(String(words.get("hollow", "")), UiStyle.GEM_GOLD))
 
+	# THE QUIET THREAD (Odd Nights, issue #190): one line for each odd night you were there for, twelve in all, in order;
+	# the twelfth (the answer) in gold.
 	var lines: Array = book.get("lines", [])
-	if not lines.is_empty():   # the quiet thread (Odd Nights): nothing writes here yet
-		page.add_child(_section(String(words.get("thread", "Odd nights"))))
-		for l in lines:
-			page.add_child(_note("“%s”" % String(l), UiStyle.INK_SOFT))
+	if not lines.is_empty():
+		var of := int(d.get("thread_lines", 12))
+		page.add_child(_section("%s  %d / %d" % [String(words.get("thread", "Odd nights")), lines.size(), of]))
+		if words.has("thread_intro"):
+			page.add_child(_note(String(words["thread_intro"]), UiStyle.MUTED))
+		for i in lines.size():
+			var last := i == of - 1
+			page.add_child(_note("“%s”" % String(lines[i]), UiStyle.GEM_GOLD if last else UiStyle.INK_SOFT))
 	return page
 
 

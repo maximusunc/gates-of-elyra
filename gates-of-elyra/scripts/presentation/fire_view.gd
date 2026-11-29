@@ -256,6 +256,6 @@ func _draw_dream(d: Dictionary) -> void:
 	draw_circle(c, r, Color(0.96, 0.95, 1.0, 0.28 * a), true, -1.0, true)
 	var tex: Texture2D = d["tex"]
 	var sz := tex.get_size() * (r / (tex.get_size().x * 0.5)) * 0.92
-	draw_texture_rect(tex, Rect2(c - sz * 0.5, sz), false, Color(1, 1, 1, 0.8 * a))
+	DreamBubble.draw_picture(self, tex, c, sz, Color(1, 1, 1, 0.8 * a))
 	draw_arc(c, r, 0.0, TAU, 36, Color(0.88, 0.88, 1.0, 0.7 * a), 1.0, true)
 	draw_arc(c, r - 1.0, PI * 1.05, PI * 1.5, 8, Color(1, 1, 1, 0.7 * a), 1.4, true)
