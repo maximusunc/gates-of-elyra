@@ -1,0 +1,87 @@
+{
+	"_comment": "Dozewood's storybooks, read sitting in your own nook (NookActivityDirector, the 'Read' activity; NookBooks parses this). Hand-written: the stories behind the wood's things. Keep them gentle, and never say outright what the Dream-book's quiet thread saves for its own lines (Server.OddNights.thread).",
+	"books": [
+		{
+			"key": "sleeping_boulder",
+			"title": "The Boulder Who Kept One Eye Shut",
+			"color": [0.36, 0.54, 0.38],
+			"emblem": "boulder",
+			"pages": [
+				"Long ago, before the moss, a boulder rolled down from the hills, very tired, and stopped right here.",
+				"\"Just for a moment,\" it said, and it closed one eye.",
+				"The moss came over to see who had arrived. It found the boulder so still and so warm that it climbed up, a little at a time, and tucked itself in round the boulder's brow like a blanket.",
+				"A wren asked the boulder to please move along. The boulder kept its eye shut, so the wren built her nest in the crook of its ear instead, and was very comfortable.",
+				"People say it keeps the other eye open a crack, so it won't miss anybody kind going by.",
+				"If you walk past and it seems to be breathing, it is. Tiptoe. It's having the nicest part of its dream."
+			]
+		},
+		{
+			"key": "lamp_round",
+			"title": "Who Lights the Lamps",
+			"color": [0.86, 0.60, 0.32],
+			"emblem": "lamp",
+			"pages": [
+				"Nobody hung the lamps in Dozewood. One evening they were simply there, swinging from their crooks, dim as sleepy eyes.",
+				"The first visitor to find them thought they had gone out. She felt sorry for them, so she reached up and touched one, the way you'd touch a friend's sleeve.",
+				"It woke. It glowed amber and warm, and its paper went gold from the inside, like a cheek in front of a fire.",
+				"So she went round them all, one by one, all evening long. By the time she reached the last, the first had drifted gently dim again.",
+				"\"Oh,\" she said. \"You don't want lighting. You want visiting.\" And she started round again, quite happy.",
+				"That is the Lamp Round. It never finishes, and it isn't meant to. Touch one when you pass. It's glad to see you."
+			]
+		},
+		{
+			"key": "hollow_fire",
+			"title": "Why the Fire Never Goes Out",
+			"color": [0.78, 0.36, 0.26],
+			"emblem": "flame",
+			"pages": [
+				"The Hollow Fire has been burning low for longer than anyone remembers, and nobody remembers lighting it.",
+				"It eats almost nothing. A twig now and then. A pine cone, as a treat, on a cold night.",
+				"What it really lives on is company. Sit beside it and it leans your way. Sit two together and it brightens. Sit five, and it crackles like someone laughing at a story.",
+				"When everyone goes home, it doesn't go out. It curls down small and orange under its ash, the way a cat curls round its own warmth, and listens for footsteps.",
+				"That's why the logs round it are worn smooth on top. Somebody is always coming back."
+			]
+		},
+		{
+			"key": "crooked_arch",
+			"title": "The Arch That Leaned",
+			"color": [0.58, 0.54, 0.70],
+			"emblem": "arch",
+			"pages": [
+				"The roots of three old trees grew up out of the moss and met overhead, and that was the arch.",
+				"It meant to stand straight. But a long time ago, something small fell asleep underneath it, and the arch leaned over a little to keep the dew off.",
+				"The small thing slept on and on. The arch kept leaning, so as not to wake it, until its top had slumped right over to one side.",
+				"When at last the sleeper woke and pattered away, the arch found it had forgotten how to stand up straight. It didn't mind one bit.",
+				"The moss underneath is still a little brighter than anywhere else. It remembers being slept on, and it's waiting, very patiently, to be dreamed of again."
+			]
+		},
+		{
+			"key": "sleepwalker",
+			"title": "The Walker in the Nightcap",
+			"color": [0.30, 0.34, 0.62],
+			"emblem": "nightcap",
+			"pages": [
+				"Some nights, not many, something very big walks through Dozewood with its eyes closed.",
+				"It wears a nightcap. Moss grows on its back the way it grows on boulders, and small flowers sleep there too.",
+				"It never bumps a single tree. The trees lean out of its way, politely, and lean back again once it has passed.",
+				"Every so often it stops, and rests, and breathes, and the whole wood breathes with it.",
+				"Where it rests, it leaves something behind. Nobody is sure whether it means to. It might be a present. It might just be very full of good things.",
+				"Don't wake it. Walk beside it a while, if you like. It doesn't mind company. It might even be dreaming of you."
+			]
+		},
+		{
+			"key": "moon_hollow",
+			"title": "The Hollow Under the Moon",
+			"color": [0.62, 0.70, 0.88],
+			"emblem": "moon",
+			"pages": [
+				"Up in the north-east corner of the wood there is a glade that is dark almost all the time.",
+				"It isn't sad about it. It's saving its light.",
+				"When two companions fall asleep side by side and dream the very same dream, a little of that dream spills over, and drifts away north-east, and settles in the glade.",
+				"Then the Moon-Hollow lights up, silver and soft, as if the moon had come down to sit in it for a while.",
+				"Nobody can light it alone. That is the whole of its secret, and it isn't really a secret at all.",
+				"So if you ever see it glowing, someone dreamed together tonight. Go and stand in it. It's lovely, being somewhere that was made by two."
+			]
+		}
+	]
+}

@@ -78,6 +78,9 @@ var _dream := ""
 # Which nap spot our companion sleeps in right now (Dozewood, Shared Dreams), relayed so a friend's screen lays it
 # down and knows when two companions share a hollow. -1 while it's awake (and then not sent at all).
 var _rest := -1
+# What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), relayed so friends see the book in
+# our hands and our companion lying beside us. "" while we're not (and then not sent at all).
+var _activity := ""
 
 
 ## Wire up to the Net seam: publish our identity once, and react to peers joining, moving, and leaving,
@@ -201,6 +204,8 @@ func _local_identity() -> Dictionary:
 		out["dream"] = _dream
 	if _rest >= 0:
 		out["rest"] = _rest
+	if _activity != "":
+		out["activity"] = _activity
 	return out
 
 
@@ -239,6 +244,26 @@ func set_rest(spot: int) -> void:
 
 func local_rest() -> int:
 	return _rest
+
+
+## What we're doing sitting in our nook changed (NookActivityDirector): re-publish our identity so friends see it. Only
+## sent when it changes.
+func set_nook_activity(activity: String) -> void:
+	if activity == _activity:
+		return
+	_activity = activity
+	Net.set_local_identity(_local_identity())
+
+
+func local_activity() -> String:
+	return _activity
+
+
+## What a peer is doing sitting in their nook (their identity's `activity`, checked), or "".
+func peer_activity(peer_id: String) -> String:
+	var rec: Dictionary = _roster.get(peer_id, {})
+	var v := String((rec.get("ident", {}) as Dictionary).get("activity", ""))
+	return v if NookActivities.valid(v) else ""
 
 
 ## Which nap spot a peer's companion sleeps in (their identity's `rest`), or -1.
@@ -753,6 +778,8 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	if form is Dictionary:
 		(rc as CompanionView).apply_remote_form(
 			String((form as Dictionary).get("species", "")), int((form as Dictionary).get("variant", 0)))
+	# Sitting in their nook doing something (Dozewood): the book in their hands, their companion lying beside them.
+	_apply_remote_activity(peer_id, pair, payload)
 	# What they hold and their fishing (U-13): a rod in their hand, the cast, the bite, the catch.
 	var held := String(payload.get("held", ""))
 	var rod: RodView = pair.get("rod")
@@ -783,6 +810,24 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	if axe != null:
 		axe.visible = held == "axe"
 		axe.set_process(axe.visible)
+
+
+## A FULL peer's nook activity (their identity's `activity`): what's in their hands (NookActivityFx), and their
+## companion laid down beside them while they're at it (unless it's asleep in a nap spot: Shared Dreams has it then).
+func _apply_remote_activity(peer_id: String, pair: Dictionary, payload: Dictionary) -> void:
+	var act := String(payload.get("activity", ""))
+	if not NookActivities.valid(act):
+		act = ""
+	var was := String(pair.get("activity", ""))
+	if act == was:
+		return
+	pair["activity"] = act
+	NookActivityFx.show_on(pair["player"] as Node2D, act)
+	var rc: Variant = pair.get("companion")
+	var r: Variant = payload.get("rest", -1)
+	var asleep := (r is int or r is float) and float(r) >= 0.0
+	if rc != null and is_instance_valid(rc) and not asleep:
+		(rc as CompanionView).set_resting(act != "")
 
 
 ## Keep a remote position inside the walkable world, so a peer (honest or not) can never park its

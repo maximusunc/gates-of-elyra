@@ -582,6 +582,23 @@ NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of 
         {"key": "none", "name": "None"}]},
 ]
 
+# NOOK ACTIVITIES (Dozewood, "Nook activities, as built"): sitting in your OWN nook, Use says "Settle in" and offers these
+# (`seats`: the nook seats each can be done on). Reading opens one of the storybooks in data/nook_books.json.
+NOOK_ACTIVITIES = {
+    "kinds": [
+        {"key": "read", "name": "Read", "blurb": "A storybook from the little shelf, about the wood.",
+         "seats": ["cushion", "bench", "hammock"]},
+    ],
+    "lines": {
+        "settle_hint": "Your own nook. Settle in, if you'd like to stay a while.",
+        "shelf": "A little shelf of storybooks, a bit dog-eared. Somebody loved these.",
+        "read": "You open %s. Your companion curls up against your side to listen.",
+        "read_again": "You find your place in %s. Your companion settles against your side.",
+        "read_close": "You close the book on your finger, keeping your place.",
+        "read_end": "The end. You close the book softly. Your companion sighs, content.",
+    },
+}
+
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [
     "You sit down. Nobody here is in a hurry, least of all the moss.",
@@ -664,6 +681,7 @@ HANGOUT = {
                    "cushion_amber": 6, "bench": 7, "shelf": 8, "curio": 9, "pot_moss": 10, "pot_sleepbud": 11, "pot_fern": 12},
         "hammock": [S + "prop_dz_hammock_base.png", S + "prop_dz_hammock_front.png"],
         "layout": NOOK_LAYOUT, "seats": NOOK_SEATS, "slots": NOOK_SLOTS,
+        "activities": NOOK_ACTIVITIES,
         "lamp_glow": {"paper": [1.0, 0.86, 0.58], "jar": [0.80, 1.0, 0.58]},
         "lines": {
             "free": "A mossy nook, with an empty hook on its crook. Nobody's for now. You could make it yours.",

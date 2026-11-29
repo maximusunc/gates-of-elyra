@@ -1954,6 +1954,28 @@
 					]
 				}
 			],
+			"activities": {
+				"kinds": [
+					{
+						"key": "read",
+						"name": "Read",
+						"blurb": "A storybook from the little shelf, about the wood.",
+						"seats": [
+							"cushion",
+							"bench",
+							"hammock"
+						]
+					}
+				],
+				"lines": {
+					"settle_hint": "Your own nook. Settle in, if you'd like to stay a while.",
+					"shelf": "A little shelf of storybooks, a bit dog-eared. Somebody loved these.",
+					"read": "You open %s. Your companion curls up against your side to listen.",
+					"read_again": "You find your place in %s. Your companion settles against your side.",
+					"read_close": "You close the book on your finger, keeping your place.",
+					"read_end": "The end. You close the book softly. Your companion sighs, content."
+				}
+			},
 			"lamp_glow": {
 				"paper": [
 					1.0,

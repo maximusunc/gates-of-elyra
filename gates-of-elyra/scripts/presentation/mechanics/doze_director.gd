@@ -43,6 +43,7 @@ var _spots: Array = []
 var _said := {}                 # one-time hints given this visit
 var _since_asleep := 0.0
 var _prev_behavior := ""
+var _nap_rest := false          # whether the nap has laid the companion down (set_resting is only called on a change)
 var _hollow_hint_cd := 0.0
 var _last_blocker := ""
 ## The examine list (SecretDirector's): a dream's gift lantern is added to it.
@@ -221,7 +222,10 @@ func update(delta: float) -> void:
 	# DROWSE-TEA: a cup sipped a little while ago (here or in another world) makes it drift off quicker.
 	_gate.set_fill_scale(TeaAlmanac.drowse_scale(Net.server_unix_ms(), Net.tea_until_ms, TeaDirector.fill_scale()))
 	var r := _gate.update(delta, _companion.position, _player.position, _companion.mood_snapshot(), _companion.bond_value(), poked)
-	_companion.set_resting(bool(r["rest"]))
+	# (only when the nap's say changes: between times someone else may lay it down, sitting with you in your nook)
+	if bool(r["rest"]) != _nap_rest:
+		_nap_rest = bool(r["rest"])
+		_companion.set_resting(_nap_rest)
 	if bool(r["rest"]):
 		_companion.postpone_form_drift(DRIFT_HOLD)
 	_bubble.set_sleep(1.0 if _gate.is_asleep() else 0.0)

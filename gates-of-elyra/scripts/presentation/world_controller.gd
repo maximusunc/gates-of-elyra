@@ -101,6 +101,7 @@ var _lamp_dir: LampDirector
 var _tea_dir: TeaDirector           # DOZEWOOD: drowse-tea (herbs, the kettle, a cup to sip anywhere you sit)
 var _garden_dir: GardenDirector     # DOZEWOOD: the Night Garden (plant a seed, everyone sees it grow)
 var _nook_dir: NookDirector         # DOZEWOOD: Your Nook (make a hollow yours, furnish it, anyone may sit)
+var _nook_act_dir: NookActivityDirector   # DOZEWOOD: Your Nook's activities (settle in and read, ...)
 var _night_dir: DeepNightDirector   # DOZEWOOD: Deep Night (lie in a hammock) and the moon-flowers for the Dream-book
 var _shared_dream_dir: SharedDreamDirector   # DOZEWOOD: Shared Dreams (two companions asleep in one hollow) and the Moon-Hollow
 var _odd_dir: OddNightDirector   # DOZEWOOD: Odd Nights (the Sleepwalker, upside-down nights, the quiet thread, the lantern-whale)
@@ -319,6 +320,7 @@ func _build_world(cached: Dictionary) -> void:
 	_tea_dir.configure(data, _hangout_dir.fire_view(), _hangout_dir.fire_seats())   # DOZEWOOD: drowse-tea
 	_garden_dir.configure(data)                 # DOZEWOOD: the Night Garden
 	_nook_dir.configure(data)                   # DOZEWOOD: Your Nook (after the seats: it adds its own)
+	_nook_act_dir.configure(data)               # DOZEWOOD: settle in and read, in your own nook (after the nooks)
 	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
 	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
 	_odd_dir.configure(data)                    # DOZEWOOD: Odd Nights
@@ -622,6 +624,10 @@ func _create_directors() -> void:
 	_nook_dir.setup(self, _player, _companion, _scenery, _seat_dir)
 	_nook_dir.interactables = _interactables
 	_fishing_dir.places.append(_nook_dir)      # "Make it yours" in a free nook, "Arrange" in your own
+	_nook_act_dir = NookActivityDirector.new()
+	add_child(_nook_act_dir)
+	_nook_act_dir.setup(self, _player, _companion, _presence_dir, _nook_dir)
+	_fishing_dir.places.append(_nook_act_dir)  # "Settle in" sat in your own nook
 	_night_dir = DeepNightDirector.new()
 	add_child(_night_dir)
 	_night_dir.setup(self, _player, _companion, _scenery, _seat_dir)
@@ -1389,6 +1395,7 @@ func _process(delta: float) -> void:
 	_tea_dir.update(delta)       # DOZEWOOD
 	_garden_dir.update(delta)    # DOZEWOOD
 	_nook_dir.update(delta)      # DOZEWOOD
+	_nook_act_dir.update(delta)  # DOZEWOOD
 	_night_dir.update(delta)     # DOZEWOOD
 	_shared_dream_dir.update(delta)   # DOZEWOOD
 	_odd_dir.update(delta)            # DOZEWOOD

@@ -1,0 +1,259 @@
+class_name NookActivityDirector
+extends Node
+## YOUR NOOK's ACTIVITIES (Dozewood, docs/dozewood-replay-design.md, "Nook activities, as built"): things to do, sitting
+## in your OWN nook (on its cushion, its bench, or lying in its hammock where that makes sense).
+##
+##   * SETTLE IN: sat on one of your own nook's seats, Use says "Settle in" (the first time each visit a word says so
+##     too). It opens NookActivityPanel: the activities this seat allows (the spec's `hangout.nooks.activities`).
+##   * READ: the little shelf of storybooks (data/nook_books.json, NookBooks): choose one and it opens in
+##     NookReadingPanel at the page you left it (bookmarks are kept on this device, user://settings.json). A little open
+##     book is in your hands while you read (NookActivityFx); closing the book ends it, and you stay sitting.
+##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
+##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
+##     their screen draws the book in your hands and lays your companion down beside you.
+##   * Your companion is already resting beside you while you sit (SeatDirector); starting something calls it close.
+##
+## Cost: nothing per frame but a timer; every STEP s a look at whether you're still sat in your nook (a few compares).
+
+const STEP := 0.25
+## Where your companion curls up while you're at something, from where you sit, by the seat (beside you on a cushion,
+## at your feet in front of the bench, under the hammock); mirrored to the side you face.
+const SNUGGLE := { "cushion": Vector2(13, 3), "bench": Vector2(12, 9), "hammock": Vector2(4, 13) }
+const SNUGGLE_NEAR := 60.0     # it only creeps in this last bit (it came to you on its own first)
+const SETTINGS_PATH := "user://settings.json"
+const MARKS_KEY := "nook_bookmarks"
+
+var _host: Node
+var _player: PlayerView
+var _companion: CompanionView
+var _presence: PresenceDirector
+var _nooks: NookDirector
+
+## How the bookmarks are kept (this device; a test swaps in its own).
+var load_marks: Callable = func() -> Dictionary:
+	return (SaveStore.load_json(SETTINGS_PATH).get(MARKS_KEY, {}) as Dictionary)
+var save_marks: Callable = func(marks: Dictionary) -> void:
+	var s := SaveStore.load_json(SETTINGS_PATH)
+	s[MARKS_KEY] = marks
+	SaveStore.save_json(SETTINGS_PATH, s)
+
+var _acts: NookActivities = null
+var _books: NookBooks = null
+var _marks: Dictionary = {}
+var _activity := ""            # what we're doing ("" nothing; else NookActivities.encode)
+var _settled := ""             # the kind of our nook's seat we sit on ("" when we don't)
+var _acc := 0.0
+var _hinted := false
+var _sheet: CozySheet = null   # the open choice sheet or reading panel
+var _reading: NookReadingPanel = null
+var _snuggled := false         # our companion has crept in against us for this activity
+
+
+func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector, nooks: NookDirector) -> void:
+	_host = host
+	_player = player
+	_companion = companion
+	_presence = presence
+	_nooks = nooks
+	_player.stood_up.connect(_on_stood_up)
+
+
+## Read this world's `hangout.nooks.activities`. After NookDirector.configure.
+func configure(data: Dictionary) -> void:
+	_acts = null
+	_settled = ""
+	_hinted = false
+	var cfg: Dictionary = ((data.get("hangout", {}) as Dictionary).get("nooks", {}) as Dictionary).get("activities", {})
+	if cfg.is_empty() or _nooks == null or not _nooks.active():
+		return
+	var a := NookActivities.from_spec(cfg)
+	if a.size() == 0:
+		return
+	_acts = a
+	_books = NookBooks.load_default()
+	var m: Variant = load_marks.call()
+	_marks = _books.mark(m if m is Dictionary else {}, "", 0)
+
+
+func active() -> bool:
+	return _acts != null
+
+
+func activities() -> NookActivities:
+	return _acts
+
+
+func books() -> NookBooks:
+	return _books
+
+
+## What we're doing ("" nothing).
+func activity() -> String:
+	return _activity
+
+
+func bookmarks() -> Dictionary:
+	return _marks
+
+
+## The kind of our own nook's seat we sit on ("" when we don't).
+func settled() -> String:
+	return _settled
+
+
+func update(delta: float) -> void:
+	if _acts == null:
+		return
+	_acc += delta
+	if _acc < STEP:
+		return
+	_acc = 0.0
+	_look()
+	_snuggle()
+
+
+# ── the use button ──
+
+## PLACE ACTION (FishingDirector.places): "Settle in" sat in our own nook (beats "Stand up").
+func place_action() -> Dictionary:
+	if _acts == null or _settled == "" or _activity != "" or _sheet_open():
+		return {}
+	return { "verb": "Settle in", "icon": "nook", "rank": 4 }
+
+
+func place_use() -> void:
+	_look()
+	if _settled != "" and _activity == "":
+		open_choices()
+
+
+## The "Settle in" sheet: the activities this seat allows.
+func open_choices(on_shelf := false) -> void:
+	if _acts == null or _settled == "" or _sheet_open():
+		return
+	var p := NookActivityPanel.new()
+	p.offered = _acts.offered(_settled)
+	p.books = _books
+	p.marks = _marks
+	p.start_on_shelf = on_shelf
+	p.on_choose = func(key: String) -> void: start(key)
+	p.on_book = func(key: String) -> void: open_book(key)
+	_open(p)
+
+
+## Start activity `key` (not reading: that is open_book).
+func start(key: String) -> void:
+	if _acts == null or _settled == "" or not _acts.has(key):
+		return
+	_set_activity(NookActivities.encode(key))
+
+
+## Open book `key` at its bookmark and start reading.
+func open_book(key: String) -> void:
+	if _acts == null or _settled == "" or not _books.has(key) or not _acts.has("read"):
+		return
+	var again := _marks.has(key)
+	var p := NookReadingPanel.new()
+	p.books = _books
+	p.book_key = key
+	p.page = _books.resume_page(_marks, key)
+	p.on_page = func(i: int) -> void: _bookmark(key, i)
+	p.on_close = func(i: int, last: bool) -> void: _closed_book(key, i, last)
+	_reading = p
+	_set_activity(NookActivities.encode("read", [key]))
+	_bookmark(key, p.page)
+	var line := _acts.line("read_again" if again else "read")
+	if line.contains("%s"):
+		line = line % String(_books.book(key)["title"])
+	_host.show_hint(line)
+	# (the sheet that chose the book is closing; open the book once it has gone)
+	_open.call_deferred(p)
+
+
+## Stop whatever we're doing (standing up, the book closed, the nook no longer ours). We stay sitting.
+func stop() -> void:
+	if _activity == "":
+		return
+	_set_activity("")
+	if _reading != null and is_instance_valid(_reading):
+		var r := _reading
+		_reading = null
+		r.close()
+
+
+# ── inside ──
+
+func _set_activity(s: String) -> void:
+	if s == _activity:
+		return
+	_activity = s
+	_snuggled = false
+	NookActivityFx.show_on(_player, s)
+	if _presence != null:
+		_presence.set_nook_activity(s)
+	if s != "" and not _companion.is_resting():
+		_companion.issue_command("come")
+
+
+func _bookmark(key: String, i: int) -> void:
+	_marks = _books.mark(_marks, key, i)
+	save_marks.call(_marks)
+
+
+func _closed_book(key: String, i: int, last: bool) -> void:
+	_bookmark(key, i)
+	if _reading != null:
+		_reading = null
+	if _activity.begins_with("read"):
+		_set_activity("")
+		_host.show_hint(_acts.line("read_end" if last else "read_close"))
+
+
+func _open(sheet: CozySheet) -> void:
+	_sheet = sheet
+	_host.open_sheet(sheet)
+
+
+func _sheet_open() -> bool:
+	return _sheet != null and is_instance_valid(_sheet) and not _sheet._closed
+
+
+func _on_stood_up() -> void:
+	_look()
+
+
+## While we're at something, once our companion has come and lain down near us, it creeps in the last little way and
+## curls up against our side (a short slide of the resting body; it gets up on its own as ever when we do).
+func _snuggle() -> void:
+	if _activity == "" or _snuggled or _settled == "" or not _companion.is_resting() or not _companion.is_met():
+		return
+	var off: Vector2 = SNUGGLE.get(_settled, Vector2(13, 3))
+	if _player.facing().x < -0.2:
+		off.x = -off.x
+	var to := _player.position + off
+	if _companion.position.distance_to(to) > SNUGGLE_NEAR:
+		return
+	_snuggled = true
+	_companion.velocity = Vector2.ZERO
+	var tw := _companion.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_companion, "position", to, 0.9)
+	_companion.glance_toward(_player.position)
+
+
+## Whether we sit on one of our own nook's seats; what we're doing ends when we don't.
+func _look() -> void:
+	var was := _settled
+	_settled = ""
+	var mine := _nooks.mine() if _nooks != null else -1
+	if mine >= 0 and _player.is_sitting():
+		var ours := {}
+		for kind in NookRules.SEAT_KINDS:
+			var ix := _nooks.seat_index(mine, kind)
+			if ix >= 0:
+				ours[kind] = ix
+		_settled = NookActivities.settled_on(ours, _player.seat_index())
+	if _settled == "" and _activity != "":
+		stop()
+	if _settled != "" and was == "" and not _hinted:
+		_hinted = true
+		_host.show_hint(_acts.line("settle_hint"))

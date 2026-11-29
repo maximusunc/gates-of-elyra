@@ -881,6 +881,75 @@ ring that read as a pond (now a lighter bowl, inked only along its back). *Not c
 `world_channel_test.exs` "nooks (Dozewood)", but they need Elixir 1.15+ and a database), `Server.NookWood` and the migration
 against a real database, two real clients, the web build's frame rate, and the pack build picking up `dz_nook.png`.
 
+### Nook activities, as built (2026-11-29)
+
+The owner asked (2026-11-29): *"I want reading, knitting, whittling, and watching the night. You should be able to sit in
+your nook and then choose which activity you want to do. Knitting and whittling should take a few minutes and then maybe
+you get a piece of knit clothing or a little statue thing that you can then place in your nook for people to see."*
+Decided with it: done **sitting in your own nook**; Use offers **"Settle in"** and a small sheet lists the activities;
+standing up (or Stop) ends one, never a failure; your companion settles against you; friends see what you're doing (one
+short `activity` string in your identity, whitelisted server-side). Built one activity at a time. Everything finer was the
+builder's and is open for review:
+
+**Reading** (the first commit, with the sheet):
+
+1. **When "Settle in" is offered.** Only sat on one of **your own** nook's seats (its cushion, its bench or in its
+   hammock: `NookActivities.settled_on`, from NookDirector's seat indices and the seat PlayerView says you're on). Sat in
+   someone else's nook, or standing in your own, nothing is offered. Use says "Settle in" at rank 4, so it takes the button
+   from the seat's "Stand up" (rank 0); stand up with the stick. The first time each visit you sit in your own nook, a word
+   says so ("Your own nook. Settle in, if you'd like to stay a while."). The sheet doesn't open by itself when you sit:
+   sitting is still just sitting.
+2. **The sheet** (`NookActivityPanel`, a CozySheet like the arrange sheet): "Settle in", one row per activity the seat
+   allows (a name, a short line, a button), and "Not now". Which seats allow which activity is the spec's (`kinds[].seats`;
+   reading is allowed everywhere, the hammock included).
+3. **The shelf.** "Read" turns the same sheet into "The little shelf": six books, two to a row, each a small drawn cover
+   (`NookBookCover`: a cloth cover in the book's colour, a pale panel, a simple emblem drawn once) and its title, with
+   "page 3 of 6" or "read to the end" under the ones you've opened.
+4. **The six storybooks** (`data/nook_books.json`, hand-written, 5-6 pages of 1-3 sentences each): *The Boulder Who Kept One
+   Eye Shut* (the Sleeping Boulder), *Who Lights the Lamps* (the Lamp Round: nobody hung them, they want visiting, so it
+   agrees with the quiet thread's "Nobody hung the lamps"), *Why the Fire Never Goes Out* (the Hollow Fire lives on company),
+   *The Arch That Leaned* (the Crooked Arch leaned to keep the dew off a small sleeper), *The Walker in the Nightcap* (the
+   Sleepwalker: gentle, never says who it is, only "It might even be dreaming of you", so the Dream-book's thread keeps its
+   reveal), *The Hollow Under the Moon* (the Moon-Hollow is lit by two dreaming together). The books are the base's data,
+   not Dozewood's pack (a few KB of text).
+5. **The reading panel** (`NookReadingPanel`): the cover and title, then the page in dark print on warm paper, "Back" /
+   "page 2 of 6" / "On" (the arrow keys turn pages too), and "Close the book". It sits in the **right half** of the
+   screen with a light backdrop, so you (in the middle) and your companion stay in view while you read; the first version
+   was centred and hid you. At the last page "On" reads "From the start". Closing it (the button, the backdrop, Esc)
+   ends reading at once and **you stay sitting**; Use says "Settle in" again.
+6. **Bookmarks are kept on the device** (`user://settings.json`, `nook_bookmarks`: book -> page), saved on every page
+   turn: a reading place is a device preference like the volume, and nothing about it needs the server. Opening a book
+   again goes back to its page ("You find your place in ..."). Marks for books no longer on the shelf are dropped.
+7. **In your hands:** a small open book in your lap (`NookActivityFx`, a child of the avatar, drawn like the tea cup;
+   lifted with the seat's pose, nudged toward the side you face), a page lifting over every 5-13 s. It is redrawn only
+   while a page turns.
+8. **Friends see it:** your identity carries `activity: "read:<book>"` (only while you read); the server relays it only
+   if it's a known kind with at most two `[a-z0-9_]` parts, 40 bytes at most (`Server.NookActivities.activity/1`, the
+   client's `NookActivities.valid` is the same rule). Their screen draws the book (in that book's colour) and lays your
+   companion down beside you (`CompanionView.set_resting`, unless your identity says it's asleep in a nap spot). Drawn
+   only for FULL pairs (a LITE pair has nothing in its hands, as with the rod). Which book isn't shown in words anywhere.
+9. **Your companion:** it already comes and lies down near you when you sit (SeatDirector). While you're at an activity,
+   once it's resting within 60 px it creeps in the last bit and curls up against your side (beside you on a cushion, at
+   your feet before the bench, under the hammock), a 0.9 s slide of the resting body, and glances at you. Looking at the
+   screenshots showed it never lay down at all in Dozewood: the nap (DozeDirector) re-asserted "not resting" every frame,
+   undoing SeatDirector's. **Changed:** DozeDirector now calls `set_resting` only when the nap's own say changes, so a
+   seat (or an activity) can lay it down between naps. The nap's behaviour is otherwise unchanged (smoke_dozewood,
+   smoke_shared_dream, smoke_odd_nights pass).
+10. **Ending.** Standing up ends whatever you're doing and closes the book; so does the nook stopping being yours (let go,
+    or freed). Never a failure, and your place is kept.
+
+*Verified (reading):* `TestNookActivities` (44 checks: the books' data and bookmarks, the spec's activities and which seats
+allow them, the relayed string and its rule, the real `nook_books.json` and Dozewood spec), `smoke_nook_activities` (40
+checks: nothing offered standing or sat in a friend's nook; "Settle in" on our cushion taking the button and its first-time
+word; the sheet, the shelf of six; a book opening at its start with the book in our hands and the activity in our identity;
+page turns bookmarked; closing keeps our place and leaves us sitting; reopening resumes; standing up ends it; a friend
+reading drawn with their book and their companion lying down, a junk activity ignored, their companion getting up when they
+stop), `Server.NookActivities`' standalone tests (2 tests), the unit suite and the Dozewood smokes, and screenshots
+(`shot_hollow_fire.gd -- <dir> nook_settle nook_shelf nook_read nook_reading`). After looking: the reading panel moved to
+the right half (it hid you); the book moved down into the lap (it covered the face); the companion fix above. *Not
+checked:* the channel test (written, "nook activities: what you're doing in your nook rides your identity"; needs Elixir
+1.15+ and a database), two real clients.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

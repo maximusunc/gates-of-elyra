@@ -2133,9 +2133,17 @@ defmodule Server.WorldChannel do
 
     # Which nap spot our companion sleeps in right now (Dozewood's Shared Dreams): a small whole number, or nothing
     # while it's awake. Friends' screens lay it down; `shared_dream` reads it back from Presence.
-    case Server.MoonHollow.rest(Map.get(payload, "rest")) do
+    out =
+      case Server.MoonHollow.rest(Map.get(payload, "rest")) do
+        nil -> out
+        r -> Map.put(out, "rest", r)
+      end
+
+    # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), so friends' screens draw
+    # it. Display only: a short, well-formed string (Server.NookActivities.activity/1) or nothing.
+    case Server.NookActivities.activity(Map.get(payload, "activity")) do
       nil -> out
-      r -> Map.put(out, "rest", r)
+      a -> Map.put(out, "activity", a)
     end
   end
 

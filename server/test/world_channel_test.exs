@@ -977,6 +977,23 @@ defmodule Server.WorldChannelTest do
       push(s, "nook_claim", %{"nook" => 0})
       assert_push "nook_refused", %{reason: "no_nooks"}
     end
+
+    test "nook activities: what you're doing in your nook rides your identity, checked" do
+      w = seed_nook_world()
+      a = join_world("nook-act-a", w)
+      assert_push "welcome", %{id: _}
+      b = join_world("nook-act-b", w)
+      assert_push "welcome", %{id: _}
+
+      push(b, "identity", %{"appearance" => %{}, "activity" => "read:lamp_round"})
+      assert_push "identity", %{"activity" => "read:lamp_round"}
+
+      # junk is dropped, and the identity still goes out without it
+      push(b, "identity", %{"appearance" => %{}, "activity" => "dance:<b>"})
+      assert_push "identity", payload
+      refute Map.has_key?(payload, "activity")
+      _ = a
+    end
   end
 
   # A world with twelve moon-flowers in a row (100 px apart) and a small garden (Dozewood's Deep Night, issue #189).

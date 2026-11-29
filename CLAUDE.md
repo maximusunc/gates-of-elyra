@@ -412,6 +412,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > only when a claim changes); spec `hangout.nooks`. Tests: `test_nook_rules`, `smoke_nooks`, `server/test/nooks_test.exs`;
 > look with `tests/shot_hollow_fire.gd -- <dir> nook_bare nook nook_bench nook_sheet nook_far`.
 >
+> **Nook activities** (2026-11-29, the owner's "reading, knitting, whittling, and watching the night"): sat on one of your OWN
+> nook's seats, Use says **Settle in** and a sheet (`NookActivityPanel`) lists what this seat allows (the spec's
+> `hangout.nooks.activities`). **Read:** a little shelf of six storybooks about the wood's things (`data/nook_books.json`,
+> pure `NookBooks`, small drawn covers `NookBookCover`), read in `NookReadingPanel` (right half of the screen, so you stay in
+> view); your place in each is kept on the device (`user://settings.json`, `nook_bookmarks`). A small open book is in your
+> hands (`NookActivityFx`). Standing up ends it, never a failure; your companion curls up against your side. Friends see it:
+> your identity's `activity` ("read:<book>", pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).
+> `NookActivityDirector` (`mechanics/`). Tests: `test_nook_activities`, `smoke_nook_activities`,
+> `server/test/nook_activities_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> nook_settle nook_shelf nook_read nook_reading`.
+>
 > **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
 > your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over
 > the day cycle), every lamp glows at least half lit, three times the motes, and the **moon-flowers** open. Get up and the night

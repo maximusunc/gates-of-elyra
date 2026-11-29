@@ -22,7 +22,9 @@ extends SceneTree
 ## "dream_book_thread" (the Dream-book page with the quiet thread's lines), "nook_bare" (a free nook by the landing, its
 ## hook empty), "nook" (your own nook furnished: a hammock with a friend lying in it, a jar lantern, a shelf with a find,
 ## a fern, a lilac cushion), "nook_bench" (a friend's nook with a log bench, you sitting on it), "nook_sheet" (the arrange
-## sheet open in your own nook), "nook_far" (the sheet from across the glade: only "Let it go").
+## sheet open in your own nook), "nook_far" (the sheet from across the glade: only "Let it go"), "nook_settle" (sitting on
+## your own nook's cushion, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a book open in
+## the reading panel), "nook_reading" (you reading on your cushion and a friend reading on your bench, no panel).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -112,6 +114,13 @@ func _process(_delta: float) -> bool:
 	if (stage == "dream_book_together" or stage == "dream_book_thread") and t == 150:
 		for sc in _world.find_children("*", "ScrollContainer", true, false):
 			(sc as ScrollContainer).scroll_vertical = 100000
+	if stage == "nook_read" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.open_book("lamp_round")
+	if stage == "nook_reading" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.start("read")
+		_world._nook_act_dir._set_activity("read:hollow_fire")
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -367,6 +376,36 @@ func _next() -> void:
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading":
+			for sh in _world.get_node("UI").get_children():
+				if sh is CozySheet:
+					(sh as CozySheet).queue_free()
+			_world._nook_act_dir._sheet = null
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			var nd = _world._nook_dir
+			var ad = _world._nook_act_dir
+			ad.load_marks = func() -> Dictionary: return {}
+			ad.save_marks = func(_m: Dictionary) -> void: pass
+			ad._marks = { "lamp_round": 2, "hollow_fire": 4 }
+			var k: int = nd.rules().nook_at(Vector2(-560, 1010), 200)
+			var st := String(_stages[_at])
+			net._dispatch("nooks", { "full": true, "nooks": [{ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": {
+				"cushion": "lilac", "lamp": "paper", "rest": "bench", "shelf": "none", "pot": "fern" } }], "freed": [] })
+			_sit_me("nook_%d_cushion" % k)
+			_world._player.refresh_seat()
+			ad._look()
+			if st == "nook_settle":
+				ad.open_choices()
+			elif st == "nook_shelf":
+				ad.open_choices(true)
+			elif st == "nook_reading":
+				_peer_on(seats, "nook_%d_bench" % k, 1)
+				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "read:moon_hollow" })
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()
