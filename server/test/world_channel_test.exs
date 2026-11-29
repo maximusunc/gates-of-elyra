@@ -745,6 +745,116 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world with twelve moon-flowers in a row (100 px apart) and a small garden (Dozewood's Deep Night, issue #189).
+  defp seed_moon_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "moon-#{System.unique_integer([:positive])}",
+        name: "Moon",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{
+            "hangout" => %{
+              "garden" => %{"spots" => [[0, 400], [14, 400]], "herbs" => 2, "kinds" => ["moonbell"]},
+              "moon_flowers" => %{
+                "per_day" => 4,
+                "reach" => 60,
+                "kinds" => for(i <- 0..11, do: %{"key" => "f#{i}", "at" => [i * 100, 0]})
+              }
+            }
+          },
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "the dream-book (Dozewood)" do
+    setup do
+      Server.Tea.seed_definitions()
+      Server.GardenBed.reset()
+      :ok
+    end
+
+    test "press one of today's moon-flowers, standing by it: a new page, then already; the journal shows it" do
+      w = seed_moon_world()
+      s = join_world("moon-1", w)
+      assert_push "welcome", %{id: _}
+      today = Server.MoonFlowers.open_today(Server.DreamAlmanac.today(), 12, 4)
+      [i | _] = today
+      push(s, "state", %{"p" => [i * 100 + 5, 10], "pf" => [0, 1], "c" => [i * 100, 30], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "press_flower", %{"kind" => "f#{i}"})
+      assert_push "flower_pressed", %{kind: kind, from: "moon", new: true, moon: 1, of: 12, complete: false}
+      assert kind == "f#{i}"
+      Process.sleep(550)
+      push(s, "press_flower", %{"kind" => "f#{i}"})
+      assert_push "flower_pressed", %{new: false, moon: 1}
+
+      push(s, "journal", %{})
+      assert_push "journal", %{dream_book: %{pages: pages, lines: []}}
+      assert pages == ["moon:f#{i}"]
+    end
+
+    test "refused: closed today, too far, no such flower, too fast" do
+      w = seed_moon_world()
+      s = join_world("moon-2", w)
+      assert_push "welcome", %{id: _}
+      today = Server.MoonFlowers.open_today(Server.DreamAlmanac.today(), 12, 4)
+      closed = Enum.find(0..11, &(&1 not in today))
+      push(s, "state", %{"p" => [closed * 100, 0], "pf" => [0, 1], "c" => [closed * 100, 30], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "press_flower", %{"kind" => "f#{closed}"})
+      assert_push "flower_refused", %{kind: _, reason: "closed"}
+      push(s, "press_flower", %{"kind" => "f#{hd(today)}"})
+      assert_push "flower_refused", %{reason: "too_soon"}
+      Process.sleep(550)
+      push(s, "press_flower", %{"kind" => "f#{hd(today)}"})
+      assert_push "flower_refused", %{reason: "away"}
+      Process.sleep(550)
+      push(s, "press_flower", %{"kind" => "nope"})
+      assert_push "flower_refused", %{reason: "no_flower"}
+    end
+
+    test "the twelfth page says complete" do
+      w = seed_moon_world()
+      s = join_world("moon-3", w)
+      assert_push "welcome", %{id: uid}
+      today = Server.MoonFlowers.open_today(Server.DreamAlmanac.today(), 12, 4)
+      i = hd(today)
+      for k <- 0..11, k != i, do: {:ok, :new} = Server.DreamBook.press(uid, "moon:f#{k}")
+      push(s, "state", %{"p" => [i * 100, 0], "pf" => [0, 1], "c" => [i * 100, 30], "cl" => [0, 1]})
+      Process.sleep(50)
+      push(s, "press_flower", %{"kind" => "f#{i}"})
+      assert_push "flower_pressed", %{new: true, moon: 12, of: 12, complete: true}
+    end
+
+    test "a Night Garden flower presses when it's open and you're by it" do
+      old = Application.get_env(:server, Server.Garden, [])
+      Application.put_env(:server, Server.Garden, grow_ms: 1, open_ms: 600_000, wilt_ms: 1_000)
+      on_exit(fn -> Application.put_env(:server, Server.Garden, old) end)
+      w = seed_moon_world()
+      s = join_world("moon-4", w)
+      assert_push "welcome", %{id: uid}
+      {:ok, _} = Server.Economy.grant_stack(uid, 245, 2)
+      push(s, "press_flower", %{"kind" => "moonbell", "from" => "garden"})
+      assert_push "flower_refused", %{from: "garden", reason: "no_flower"}
+      push(s, "state", %{"p" => [14, 404], "pf" => [0, 1], "c" => [30, 404], "cl" => [0, 1]})
+      Process.sleep(1_050)
+      push(s, "plant_seed", %{"spot" => 1})
+      assert_push "garden", %{full: false, plots: [%{spot: 1, kind: "moonbell"}]}
+      Process.sleep(600)
+      push(s, "press_flower", %{"kind" => "moonbell", "from" => "garden"})
+      assert_push "flower_pressed", %{kind: "moonbell", from: "garden", new: true, moon: 0, complete: false}
+      assert Server.DreamBook.pages(uid) == ["garden:moonbell"]
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

@@ -499,7 +499,7 @@ an hour** (real time). Everything finer was the builder's and is open for review
    server's generated name for the planter **as it was when they planted** (stored on the row; a later reroll doesn't change
    an old tag). Never anything typed.
 8. **Pressing.** Examining an open flower reads its tag and its line, and adds "It would press beautifully into a dream-book,
-   if you had one." The Dream-book isn't built; `GardenDirector.on_press` (a Callable) is its hook: when set, it is handed the
+   if you had one." (Since built: see "Deep Night and the Dream-book, as built".) `GardenDirector.on_press` (a Callable) is its hook: when set, it is handed the
    bloom (`{ kind, name, by, at, spot }`) and the dream-book line is left out. Nothing is taken from the bed by pressing.
 9. **Small words.** A friend's planting within 420 px says "Mossy Wren plants a seed in the Night Garden."; a flower opening
    within 320 px of you says "A flower has opened in the Night Garden." Planting says so (the first time in a visit, a little
@@ -524,6 +524,75 @@ heavy dark post that drew the eye (now a small pale label on a short twig), a wi
 the empty bed's spots didn't read (now each has a ring of turned earth). *Not checked:* the channel tests and
 `Server.GardenBed` (written, `world_channel_test.exs` "the night garden (Dozewood)", but they need Elixir 1.15+ and a
 database), the migration against a real database, two real clients, the web build's frame rate, and the feel of waiting an hour.
+
+### Deep Night and the Dream-book, as built (2026-11-29)
+
+The owner chose (2026-11-29): the night is **only on your own screen** (friends just see you lying in the hammock), and the
+**Dream-book is a section of the existing journal**, not its own book. Everything finer was the builder's and is open for review:
+
+1. **What brings the night.** Lying in a hammock (a seat whose pose is "lie"; both of the wood's hammocks), sat there on purpose
+   or stopped right on its anchor, for **4 s**. Toadstools and fire logs don't. Then the night comes down over **6 s**. Getting up
+   part way through the 4 s starts the wait again; once the night has begun, it finishes coming down even if you get up.
+2. **It lingers.** Up again (or walked off), the night **holds 90 s**, then eases back to dusk over **20 s**: about two minutes
+   to walk to a flower (you walk ~118 px/s; the nearest flower to each hammock is 180 px and ~450 px away). Lying down again
+   in the meantime brings it straight back. Leaving the world ends it. All four numbers are the spec's `hangout.deep_night`.
+3. **What the night looks like.** The wood's wash (CanvasModulate) eases to a deep blue `[0.50, 0.55, 0.86]` and the vignette
+   to a near-black blue at strength 0.66, layered over the day cycle (which keeps running underneath); every lamp glows at
+   least half lit (the Lamp Round's warm look at 55%, its paper glowing too) and every prop light 45% bigger and a little
+   stronger; up to three times the fireflies, a little brighter. A line when it comes ("The dusk deepens into night, just for
+   you. Somewhere in the wood, moon-flowers are opening.", shorter after the first time in a visit) and when it goes.
+4. **Your companion** curls up beside the hammock (SeatDirector already rests it beside any seat). At night, out walking with
+   you, it now and then (at most every 20 s, half the time, the same flower not again for 5 minutes) looks toward an open
+   moon-flower within 220 px and often goes to sniff it: a hint, not a guide.
+5. **The twelve.** Moonpenny, owl's lantern, hushbell, silver yawn, starmoss, dreamthistle, lullaby lily, night-candle,
+   mothwing, sleepy-eye, drift poppy, pillowcap: each a small pixel-art picture (18x26, `tools/pixelart/dozewood.py`,
+   `MOON_KINDS`), its own glow colour and a line when you find it. One fixed spot per kind, spread by region (one or two per
+   region), placed after everything else with their own random stream, at least 24 px off any tree, prop, seat, herb or garden
+   spot, out of the ponds, the fire's and the garden's clearings and the landmarks', and at least 260 px from each other (not one
+   existing thing moved).
+6. **Which four.** Days run in **cycles of three**; each cycle shuffles the twelve by a small integer hash of its number and
+   each day takes the next four. So every kind opens once in every three-day cycle, in different company each time: a daily
+   visitor could fill the book in three days, an occasional one over a few weeks, and nobody waits long for the last one.
+   `MoonAlmanac` (client) and `Server.MoonFlowers` (server) are held to the same test vectors.
+7. **Showing.** The four open flowers fade in late in the coming night (from about half-way) and close early in the going; in
+   between they are drawn brighter than white so they stay luminous under the dark wash, with a soft light of their colour
+   under them, rising a little as they open. While hidden they can't be examined or tapped (the examine bubble skips them),
+   so the day gives nothing away.
+8. **Pressing.** Examine or tap an open one within 60 px (the server's reach; a tap may start 14 px further and then says to
+   walk up): its line, then `press_flower`. The server checks it is one of **today's four** and that you stand by its spot;
+   it can't see the night (that's your screen only), so a modified client could press a flower by day if standing at today's
+   spot: harmless. Pressing takes nothing from the wood (it stays open for others). One row per flower in a new small table
+   `dream_book_pages` (user, page, when; a migration), `Server.DreamBook`. A second press of a kind you have says it's there
+   already. A 0.5 s pace.
+9. **The Night Garden.** An open garden flower presses into the same book (`GardenDirector.on_press` -> `press_garden`): the
+   server checks an open planting of that kind in this world's bed, within the garden's reach. Its dream-book line is said only
+   the first time; after that the garden's own line stands alone.
+10. **The Dream-book page.** The journal now has two tabs, **Finds** and **Dream-book**. The book comes with the journal
+    (`dream_book: { pages, lines }` on the `journal` push), so a friend's journal shows their book too. Moon-flowers as a 4x3
+    grid with "N / 12" (pressed: the picture and its name; not yet: a faint outline and "?"), then "From the Night Garden" (the
+    five kinds, the same way), then **Odd nights**: `lines` from the server (`Server.DreamBook.lines/1`), shown as quoted lines
+    when there are any. Nothing writes them yet; that is Odd Nights' job. Pictures from `assets/sprites/dream_book.png` (its own
+    small file, used only by the journal, so it ships in the base download rather than Dozewood's world pack); names from
+    `data/dream_book.json`, both written by the generators.
+11. **All twelve.** The twelfth press says "That's all twelve. Your Dream-book is full of the wood's night, pressed and quietly
+    glowing." and the page shows a gold line under the grid. No reward, no keepsake at home (a home keepsake would be a
+    discovery, which would put a Dozewood find in the Gateway's "found" marks): open for review.
+12. **No dream-motes.** Layer 3's "a flower also pays one dream-mote" isn't built (the mote material was never decided);
+    pressing pays nothing.
+
+*Verified:* `TestMoonAlmanac` (24 checks: the shared vectors, every kind once a cycle, an uneven cycle, the night's timing:
+the wait, the fall, the hold, lying again, the rise back, reset; the spec), `smoke_deep_night` (47 checks: twelve flowers laid
+out hidden and unexaminable, today's four; lying: dusk for 4 s, then the night with its line, the deep wash, lamps and motes
+lifted, today's four and only those showing and examinable; up: the night holds, walk-up, the press asked, the server's new /
+already / twelfth / refusal words, the garden hook; then dusk again, the flowers closed and unexaminable, the wash restored;
+the journal's Dream-book tab drawing pressed and unpressed, the garden row, the odd-nights place), `Server.MoonFlowers`'s
+standalone tests (8), the unit suite and the Dozewood smokes, and screenshots under Xvfb (`shot_hollow_fire.gd -- <dir>
+deep_night moon_flower dream_book`). After looking: the lamps hardly showed at night (the dark wash ate their faint halo, so
+every lamp is now at least half lit at night), the flowers' light was too faint to find them by (a bigger, brighter glow), the
+hushbell's bells ran together and the starmoss was a green lozenge (redrawn). *Not checked:* the channel tests (written,
+`world_channel_test.exs` "the dream-book (Dozewood)", but they need Elixir 1.15+ and a database), the migration against a real
+database, two real clients, the web build's frame rate at night (the extra fireflies are the only per-frame addition), and how
+long the walk feels.
 
 ### Suggested first slice
 

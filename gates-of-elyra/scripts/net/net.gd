@@ -115,6 +115,10 @@ signal lamp_refused(id: String, reason: String)
 ## new ones) with how long each stage takes ({ grow_ms, open_ms, wilt_ms }); and a planting of ours refused (why).
 signal garden_received(full: bool, plots: Array, timing: Dictionary)
 signal garden_refused(spot: int, reason: String)
+## DEEP NIGHT: a flower pressed into our Dream-book (`from` "moon" or "garden"; `is_new` false if it was there already;
+## `count` of the `of` moon-flowers now held; `complete` the moment the last goes in), or why not.
+signal flower_pressed(kind: String, from: String, is_new: bool, count: int, of: int, complete: bool)
+signal flower_refused(kind: String, from: String, reason: String)
 ## DOZEWOOD's drowse-tea (Server.Tea): a cup brewed at the kettle (cups now held), a cup of ours sipped (cups left),
 ## someone ELSE sipped one (by), a cup we poured (who, their name, cups left), a cup poured for us (who, their name),
 ## and something refused (act "brew" / "sip" / "give", and why).
@@ -172,6 +176,8 @@ signal invite_result(result: Dictionary)
 signal sent_home()
 ## A journal arrived (ours, or a friend's we may read): its owner, their name, and entries newest first.
 signal journal_received(owner_id: String, owner_name: String, entries: Array)
+## The Dream-book that came with a journal ({ pages: ["moon:<key>" | "garden:<kind>"], lines: [] }), just before it.
+signal dream_book_received(owner_id: String, book: Dictionary)
 ## The server answered a keepsake choice we sent.
 signal keepsakes_saved(ok: bool)
 # Usable items (docs/usable-items-design.md). What we carry, summed per item ([{ item_def_id, name, category,
@@ -694,6 +700,14 @@ func send_plant_seed(spot: int) -> void:
 	if not _can_send():
 		return
 	_push_event("plant_seed", { "spot": spot })
+
+
+## DEEP NIGHT: press flower `kind` into our Dream-book: a moon-flower (`from` "moon", one of today's, standing by it)
+## or an open Night Garden flower ("garden"). We hear `flower_pressed` or `flower_refused`. A no-op until joined.
+func send_press_flower(kind: String, from := "moon") -> void:
+	if not _can_send():
+		return
+	_push_event("press_flower", { "kind": kind, "from": from })
 
 
 ## NIGHT GARDEN: the bed as we know it ({ plots: [{ spot, kind, at, by, name }], grow_ms, open_ms, wilt_ms }), or {}
@@ -1630,6 +1644,11 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			garden_received.emit(full, got, _garden_timing)
 		"garden_refused":
 			garden_refused.emit(int(payload.get("spot", -1)), String(payload.get("reason", "")))
+		"flower_pressed":
+			flower_pressed.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), bool(payload.get("new", false)),
+				int(payload.get("moon", 0)), int(payload.get("of", 0)), bool(payload.get("complete", false)))
+		"flower_refused":
+			flower_refused.emit(String(payload.get("kind", "")), String(payload.get("from", "moon")), String(payload.get("reason", "")))
 		"tea_brewed":
 			tea_brewed.emit(int(payload.get("cups", 0)))
 		"tea_sipped":
@@ -1691,6 +1710,8 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 		"sent_home":
 			sent_home.emit()
 		"journal":
+			var book: Variant = payload.get("dream_book", {})
+			dream_book_received.emit(String(payload.get("owner", "")), book if book is Dictionary else {})
 			var entries: Variant = payload.get("entries", [])
 			journal_received.emit(String(payload.get("owner", "")), String(payload.get("name", "")), entries if entries is Array else [])
 		"keepsakes_saved":

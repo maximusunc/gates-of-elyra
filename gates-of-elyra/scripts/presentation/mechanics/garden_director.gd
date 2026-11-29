@@ -12,7 +12,7 @@ extends Node
 ##     opens after about an hour into a night-flower (one of a handful of kinds, the server's pick), stays open most of
 ##     a day, wilts, and the spot is free again.
 ##   * WHO HAS BEEN: each planting has a little mossy tag with the planter's generated name; examine it to read it.
-##   * PRESSING: examining an open flower says it would press into a dream-book. The Dream-book isn't built; it hooks
+##   * PRESSING: examining an open flower presses it into the Dream-book (Deep Night, issue #189), which hooks
 ##     in through `on_press` (a Callable taking the bloom's { kind, name, by, at }), called by `press`.
 ##   * YOUR COMPANION, near a flower that opened lately, sniffs it now and then (glance + an ordinary curiosity).
 ##
@@ -42,7 +42,7 @@ var interactables: Array = []
 var send_plant: Callable = func(spot: int) -> void: Net.send_plant_seed(spot)
 ## The clock plantings are timed by (unix ms, the server's; a test swaps in its own).
 var now_ms: Callable = func() -> int: return Net.server_unix_ms()
-## THE DREAM-BOOK HOOK: when set, `press` hands it the bloom ({ kind, name, by, at, spot }). Nothing sets it yet.
+## THE DREAM-BOOK HOOK: when set, `press` hands it the bloom ({ kind, name, by, at, spot }). DeepNightDirector.press_garden.
 var on_press: Callable
 
 var _garden: NightGarden = null
@@ -236,8 +236,8 @@ func plant(i: int) -> void:
 	_companion.notify_interaction(at, "garden_spot_%d" % i, ["soft", "small"])
 
 
-## PRESSING an open flower: today it says a line (there's no Dream-book yet); `on_press`, when the Dream-book is built,
-## records the bloom.
+## PRESSING an open flower: it says its line, and `on_press` (the Dream-book, DeepNightDirector.press_garden) records the
+## bloom; with no hook set it wishes for a dream-book instead.
 func press(i: int) -> void:
 	var p := _garden.plot(i)
 	var kind := String(p.get("kind", ""))

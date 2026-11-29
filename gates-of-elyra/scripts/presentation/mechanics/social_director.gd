@@ -83,10 +83,11 @@ func open_friends() -> void:
 	_host.open_sheet(FriendsPanel.new())
 
 
-## Open a journal: our own ("" owner) or a home owner's.
-func open_journal(owner_id := "") -> void:
+## Open a journal: our own ("" owner) or a home owner's, at `page` ("finds", or "book": the Dream-book).
+func open_journal(owner_id := "", page := "finds") -> void:
 	var panel := JournalPanel.new()
 	panel.owner_id = owner_id
+	panel.page = page
 	panel.travel_requested.connect(func(world_id: String, world_name: String) -> void:
 		_host.travel_to(world_id, "", "You set off for %s…" % world_name))
 	_host.open_sheet(panel)

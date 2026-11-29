@@ -10,7 +10,9 @@ extends SceneTree
 ## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
 ## the kettle, Use offering Brew), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
 ## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
-## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted).
+## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted),
+## "deep_night" (lying in a hammock at deep night), "moon_flower" (up again in the held night, standing by an open
+## moon-flower), "dream_book" (the journal's Dream-book page, a few flowers pressed).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -170,6 +172,28 @@ func _next() -> void:
 			_world._player.position = Vector2(358, 798)
 			_world._player.look_toward(Vector2.UP)
 			_world._companion.position = Vector2(326, 806)
+		"deep_night", "moon_flower":
+			var nd = _world._night_dir
+			nd.now_ms = func() -> int: return 1 * 86_400_000 + 3_600_000   # day 1: the drift poppy (10) is open
+			nd._day = -1
+			nd._check_day()
+			if String(_stages[_at]) == "deep_night":
+				_sit_me("hammock_1")
+			else:
+				if _world._player.is_sitting():
+					_world._player.stand_up()
+				_world._player.position = Vector2(562, 752)
+				_world._player.look_toward(Vector2.LEFT)
+				_world._companion.position = Vector2(590, 770)
+			nd.night()._raw = 1.0
+			nd.night()._hold = 90.0
+		"dream_book":
+			var net := root.get_node("/root/Net")
+			net._my_id = "me"
+			_world._social_dir.open_journal("", "book")
+			net._dispatch("journal", { "owner": "me", "name": "Me", "entries": [], "dream_book": { "pages": [
+				"moon:moonpenny", "moon:hushbell", "moon:starmoss", "moon:night_candle", "moon:drift_poppy",
+				"garden:moonbell", "garden:lampflower"], "lines": [] } })
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

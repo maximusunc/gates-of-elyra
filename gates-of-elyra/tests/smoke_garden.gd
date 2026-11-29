@@ -6,7 +6,7 @@ extends SceneTree
 ##   * with two herbs, by a free spot, Use says "Plant" and a planting asks the server (nothing grows until it says);
 ##   * the server's `garden` makes the sprout spring up, tagged with the planter's name; one seed a day;
 ##   * its stage follows the clock: leafy, a bud, open (glowing), wilted, then gone and the spot free again;
-##   * an open flower reads its tag and would press into a dream-book (and the Dream-book hook gets the bloom);
+##   * an open flower reads its tag and presses into the Dream-book (the hook gets the bloom);
 ##   * a friend's planting arrives and shows, its tag reads their name;
 ##   * the join's whole bed is exactly what grows, and a rebuilt world picks it up again;
 ##   * a refusal says why; your companion sniffs a flower that opened lately.
@@ -165,9 +165,11 @@ func _growth_checks() -> void:
 	gd._refresh(true)
 	_check(v.frame_of(1) == 3 and v.glowing(1), "after an hour it opens, glowing (frame %d)" % v.frame_of(1))
 	_check(_world._hint.text.contains("opened"), "a flower opening near you is told: %s" % _world._hint.text)
+	_check(gd.on_press.is_valid(), "the Dream-book is wired to the garden (Deep Night's press_garden)")
+	_world._night_dir.send_press = func(_k: String, _f: String) -> void: pass
 	gd.examine_spot(1)
-	_check(_world._hint.text.contains("moonbell") and _world._hint.text.contains("Mossy Wren") and _world._hint.text.contains("dream-book"),
-		"an open flower reads its tag, and would press into a dream-book: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("moonbell") and _world._hint.text.contains("Mossy Wren") and not _world._hint.text.contains("if you had one"),
+		"an open flower reads its tag (and, with a Dream-book, doesn't wish for one): %s" % _world._hint.text)
 	gd.on_press = func(bloom: Dictionary) -> void: _pressed.append(bloom)
 	gd.examine_spot(1)
 	_check(_pressed.size() == 1 and String(_pressed[0]["kind"]) == "moonbell" and String(_pressed[0]["name"]) == "Mossy Wren",

@@ -24,7 +24,8 @@ defmodule Server.WorldChannel do
   relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
   `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `plant_seed` → Dozewood's Night Garden
-  (`Server.GardenBed`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
+  (`Server.GardenBed`); `press_flower` → a flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`,
+  `Server.DreamBook`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
@@ -637,6 +638,66 @@ defmodule Server.WorldChannel do
     end
 
     {:noreply, socket}
+  end
+
+  # PRESS a flower into the DREAM-BOOK (Dozewood's Deep Night, issue #189). `from` "moon" (the default): one of the
+  # moon-flowers that come out at deep night; the server can't see the night (it's on your screen), so it checks the
+  # kind is one of TODAY's four (`Server.MoonFlowers`, the same pure date function as the client's) and that you stand
+  # by its spot (our own last-known position). `from` "garden": an open Night Garden flower of that kind, by you. We
+  # get `flower_pressed` (the kind, where from, whether it's a new page, how many of the moon-flowers the book holds
+  # and of how many, and `complete` the moment the last of them goes in), or `flower_refused` with a reason
+  # ("no_flower", "closed", "away", "too_soon"). Pressing takes nothing from the world: the flower stays for others.
+  def handle_in("press_flower", %{"kind" => kind} = payload, socket) when is_binary(kind) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    from = if payload["from"] == "garden", do: "garden", else: "moon"
+    core = get_in(definition.spec, ["core"])
+    moon = Server.MoonFlowers.config(core)
+
+    verdict =
+      cond do
+        not Server.MoonFlowers.allow?(Map.get(socket.assigns, :last_press), now) ->
+          {:error, "too_soon"}
+
+        from == "moon" ->
+          Server.MoonFlowers.judge(moon, kind, Server.DreamAlmanac.today(), my_position(socket))
+
+        true ->
+          case Server.Garden.bed(core) do
+            nil ->
+              {:error, "no_flower"}
+
+            bed ->
+              t = Server.Garden.timing()
+              clock = System.system_time(:millisecond)
+
+              open =
+                for p <- Server.GardenBed.snapshot(world_id), Server.Garden.stage(p.at, clock, t) == :open, do: p
+
+              Server.MoonFlowers.judge_garden(bed.spots, open, kind, my_position(socket), Server.Garden.reach())
+          end
+      end
+
+    case verdict do
+      :ok ->
+        {:ok, fresh} = Server.DreamBook.press(user_id, Server.MoonFlowers.page(from, kind))
+        count = Server.MoonFlowers.pressed_count(moon, Server.DreamBook.pages(user_id))
+        of = if moon, do: length(moon.kinds), else: 0
+
+        push(socket, "flower_pressed", %{
+          kind: kind,
+          from: from,
+          new: fresh == :new,
+          moon: count,
+          of: of,
+          complete: fresh == :new and from == "moon" and of > 0 and count == of
+        })
+
+      {:error, reason} ->
+        push(socket, "flower_refused", %{kind: kind, from: from, reason: reason})
+    end
+
+    {:noreply, assign(socket, :last_press, now)}
   end
 
   # ── DOZEWOOD: drowse-tea (Server.Tea, issue #182) ──
@@ -1379,7 +1440,13 @@ defmodule Server.WorldChannel do
 
     if Social.can_read_journal?(user_id, owner, socket.assigns.world_id) do
       legacy = Map.get(HomeWorld.template(), "legacy_cards", %{})
-      push(socket, "journal", %{owner: owner, name: Profiles.name(owner), entries: Discoveries.journal(owner, legacy)})
+      push(socket, "journal", %{
+        owner: owner,
+        name: Profiles.name(owner),
+        entries: Discoveries.journal(owner, legacy),
+        # Dozewood's Dream-book, a page of the journal: the flowers pressed, and (later) the odd nights' lines
+        dream_book: Server.DreamBook.view(owner)
+      })
     end
 
     {:noreply, socket}

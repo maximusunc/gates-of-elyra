@@ -657,8 +657,8 @@ def _flower_head(c, kind, cx, cy):
         c.glow(cx, cy - 1, g)
 
 
-def garden_frame(kind, stage):
-    """One frame of the Night Garden's atlas: a planting of `kind` at `stage`, with its name-tag."""
+def garden_frame(kind, stage, tag=True):
+    """One frame of the Night Garden's atlas: a planting of `kind` at `stage`, with its name-tag (unless `tag` False)."""
     c = Canvas(GARDEN_FW, GARDEN_FH)
     x = 9
     d, b, l, g = GARDEN_KINDS[kind]
@@ -700,7 +700,8 @@ def garden_frame(kind, stage):
         c.ellipse(x + 4, GARDEN_FOOT - 5, 1.8, 2.2, lambda xx, yy, dx, dy: c.put(xx, yy, lit(faded, dx, dy, 2.2)))
         _leaf(c, x, GARDEN_FOOT - 2, -1, DRY)
         _leaf(c, x + 1, GARDEN_FOOT - 5, 1, DRY, 2)
-    _garden_tag(c)
+    if tag:
+        _garden_tag(c)
     c.outline()
     return c.img
 
@@ -712,6 +713,212 @@ def garden_atlas():
     for r, kind in enumerate(kinds):
         for col, stage in enumerate(GARDEN_STAGES):
             img.alpha_composite(garden_frame(kind, stage), (col * GARDEN_FW, r * GARDEN_FH))
+    return img
+
+
+# ------------------------------------------------------------------ the moon-flowers (Deep Night, issue #189)
+# Twelve night-flowers that only show at DEEP NIGHT (lie a while in a hammock): four are open on any UTC day, each
+# kind at its own spot in the wood. One frame per kind (moon_atlas), and the Dream-book's own little atlas
+# (dream_book_atlas): the pressed pictures and their faint outlines, plus the Night Garden's open blooms.
+MOON_FW, MOON_FH = 18, 26
+MOON_FOOT = 23
+# key -> (dark, base, light, glow), in the order the world generator lists them (tools/gen_dozewood_world.py)
+MOON_KINDS = {
+    "moonpenny":    ((0.56, 0.60, 0.72), (0.84, 0.88, 0.96), (0.98, 0.99, 1.00), (0.94, 0.97, 1.00)),
+    "owl_lantern":  ((0.62, 0.50, 0.30), (0.94, 0.84, 0.56), (1.00, 0.96, 0.80), (1.00, 0.94, 0.70)),
+    "hushbell":     ((0.30, 0.40, 0.70), (0.54, 0.68, 0.96), (0.82, 0.90, 1.00), (0.80, 0.90, 1.00)),
+    "silver_yawn":  ((0.50, 0.46, 0.66), (0.78, 0.74, 0.92), (0.96, 0.94, 1.00), (0.92, 0.90, 1.00)),
+    "starmoss":     ((0.20, 0.44, 0.40), (0.52, 0.86, 0.74), (0.86, 1.00, 0.92), (0.86, 1.00, 0.92)),
+    "dreamthistle": ((0.40, 0.26, 0.58), (0.66, 0.50, 0.90), (0.88, 0.78, 1.00), (0.90, 0.80, 1.00)),
+    "lullaby_lily": ((0.52, 0.62, 0.74), (0.86, 0.92, 0.98), (1.00, 1.00, 1.00), (0.90, 0.96, 1.00)),
+    "night_candle": ((0.60, 0.54, 0.34), (0.94, 0.90, 0.66), (1.00, 0.99, 0.88), (1.00, 0.98, 0.80)),
+    "mothwing":     ((0.56, 0.40, 0.48), (0.86, 0.68, 0.76), (0.98, 0.88, 0.92), (1.00, 0.90, 0.94)),
+    "sleepy_eye":   ((0.62, 0.58, 0.36), (0.96, 0.92, 0.62), (1.00, 1.00, 0.86), (1.00, 0.98, 0.78)),
+    "drift_poppy":  ((0.62, 0.32, 0.36), (0.96, 0.62, 0.60), (1.00, 0.84, 0.80), (1.00, 0.86, 0.82)),
+    "pillowcap":    ((0.58, 0.54, 0.72), (0.88, 0.86, 0.98), (1.00, 1.00, 1.00), (0.96, 0.94, 1.00)),
+}
+NIGHT_LEAF = ((0.12, 0.24, 0.22), (0.24, 0.42, 0.34), (0.42, 0.62, 0.48))
+
+
+def _m_stem(c, x, top, bend=0.0):
+    for y in range(top, MOON_FOOT + 1):
+        t = (MOON_FOOT - y) / max(1, MOON_FOOT - top)
+        c.put(round(x + bend * t * t), y, NIGHT_LEAF[1])
+
+
+def _m_leaves(c, x, pairs):
+    for y, side, n in pairs:
+        for k in range(n):
+            c.put(x + side * (k + 1), y - (1 if k == n - 1 else 0), NIGHT_LEAF[1] if k < n - 1 else NIGHT_LEAF[2])
+        c.put(x + side, y + 1, NIGHT_LEAF[0])
+
+
+def moon_frame(kind):
+    """One moon-flower, open, on a dark stalk with a leaf or two, its heart glowing."""
+    c = Canvas(MOON_FW, MOON_FH)
+    d, b, l, g = MOON_KINDS[kind]
+    ramp = (d, b, l)
+    x, f = 9, MOON_FOOT
+
+    def blob(cx, cy, rx, ry):
+        c.ellipse(cx, cy, rx, ry, lambda xx, yy, dx, dy: c.put(xx, yy, lit(ramp, dx, dy, max(rx, ry))))
+
+    if kind == "moonpenny":       # a round flat face of pale petals, like a coin held up to the moon
+        _m_stem(c, x, f - 12)
+        _m_leaves(c, x, [(f - 3, -1, 3), (f - 6, 1, 3)])
+        blob(x, f - 16, 4.4, 4.0)
+        c.ellipse(x, f - 16, 2.2, 2.0, lambda xx, yy, dx, dy: c.put(xx, yy, l))
+        c.glow(x, f - 16, g)
+        c.glow(x - 1, f - 17, g)
+    elif kind == "owl_lantern":   # a round lantern hanging from a crook, glowing from inside
+        _m_stem(c, x - 3, f - 18)
+        for k in range(5):
+            c.put(x - 3 + k, f - 19 - (1 if 0 < k < 4 else 0), NIGHT_LEAF[1])
+        c.put(x + 2, f - 18, NIGHT_LEAF[1])
+        _m_leaves(c, x - 3, [(f - 4, -1, 3), (f - 8, 1, 2)])
+        blob(x + 2, f - 13, 3.0, 3.6)
+        c.ellipse(x + 2, f - 13, 1.4, 2.0, lambda xx, yy, dx, dy: c.glow(xx, yy, g))
+        c.put(x + 2, f - 9, d)
+    elif kind == "hushbell":      # three blue bells hanging from an arching stalk
+        _m_stem(c, x - 3, f - 16)
+        for k in range(9):
+            c.put(x - 3 + k, f - 17 - (1 if 1 < k < 7 else 0), NIGHT_LEAF[1])
+        _m_leaves(c, x - 3, [(f - 4, -1, 3), (f - 8, -1, 2)])
+        for bx, by in [(x - 1, f - 15), (x + 2, f - 15), (x + 5, f - 15)]:
+            c.put(bx, by - 1, NIGHT_LEAF[2])
+            c.put(bx, by, b)
+            for yy, w in ((by + 1, 1), (by + 2, 1), (by + 3, 2)):
+                for dx_ in range(-w, w + 1):
+                    c.put(bx + dx_, yy, l if dx_ < 0 else (d if dx_ == w else b))
+            c.glow(bx, by + 4, g)
+    elif kind == "silver_yawn":   # a trumpet opening upward, as if yawning at the sky
+        _m_stem(c, x, f - 11)
+        _m_leaves(c, x, [(f - 3, 1, 3), (f - 7, -1, 3)])
+        c.poly([(x - 1, f - 11), (x + 1, f - 11), (x + 4, f - 19), (x - 4, f - 19)],
+               lambda xx, yy, dx, dy: c.put(xx, yy, lit(ramp, dx, dy, 4)))
+        c.ellipse(x, f - 19, 4.5, 1.6, lambda xx, yy, dx, dy: c.put(xx, yy, l if dy < 0 else d))
+        c.ellipse(x, f - 19, 2.4, 0.8, lambda xx, yy, dx, dy: c.glow(xx, yy, g))
+    elif kind == "starmoss":      # a low cushion of dark moss starred with tiny lights
+        c.ellipse(x, f - 3, 6.5, 3.4, lambda xx, yy, dx, dy: c.put(xx, yy, lit(MOSS_DEEP, dx, dy, 6)))
+        for sx, sy in [(x - 4, f - 4), (x - 1, f - 6), (x + 3, f - 4), (x + 1, f - 2), (x - 3, f - 1), (x + 5, f - 6)]:
+            c.put(sx - 1, sy, b, solid=False)
+            c.put(sx + 1, sy, b, solid=False)
+            c.put(sx, sy - 1, b, solid=False)
+            c.put(sx, sy + 1, b, solid=False)
+            c.glow(sx, sy, g)
+        for sx, sy in [(x - 2, f - 10), (x + 3, f - 12), (x, f - 14)]:   # a few drifted up off it
+            c.glow(sx, sy, l)
+    elif kind == "dreamthistle":  # a soft spiky puff, like a thistle that has been asleep
+        _m_stem(c, x, f - 11)
+        _m_leaves(c, x, [(f - 3, -1, 3), (f - 5, 1, 3), (f - 8, -1, 2)])
+        c.ellipse(x, f - 11, 2.4, 1.6, lambda xx, yy, dx, dy: c.put(xx, yy, lit(NIGHT_LEAF, dx, dy, 2)))
+        for a in range(9):
+            ang = math.pi + a / 8 * math.pi
+            for r in (2, 3, 4, 5):
+                c.put(round(x + math.cos(ang) * r), round(f - 13 + math.sin(ang) * r), l if r == 5 else b)
+        c.glow(x, f - 15, g)
+    elif kind == "lullaby_lily":  # three pale petals curled back, a lit heart
+        _m_stem(c, x, f - 12, bend=1.0)
+        _m_leaves(c, x, [(f - 3, -1, 4), (f - 7, 1, 3)])
+        for ang in (-150, -90, -30):
+            a = math.radians(ang)
+            c.line((x, f - 14), (x + math.cos(a) * 5, f - 14 + math.sin(a) * 4.5),
+                   lambda xx, yy, dx, dy: c.put(xx, yy, b), width=2.4)
+            c.put(round(x + math.cos(a) * 5.5), round(f - 14 + math.sin(a) * 5), l)
+        c.glow(x, f - 15, g)
+        c.glow(x, f - 14, g)
+    elif kind == "night_candle":  # a tall spike of tiny pale florets, lit from the tip down
+        _m_stem(c, x, f - 21)
+        _m_leaves(c, x, [(f - 3, -1, 3), (f - 3, 1, 3), (f - 7, -1, 2)])
+        for k in range(9):
+            yy = f - 10 - k
+            w = 2 if k < 6 else 1
+            for dx_ in range(-w, w + 1):
+                c.put(x + dx_, yy, l if (k + dx_) % 3 == 0 else b)
+        c.glow(x, f - 20, g)
+        c.glow(x, f - 19, g)
+    elif kind == "mothwing":      # two broad dusty petals, like a moth come to rest
+        _m_stem(c, x, f - 11)
+        _m_leaves(c, x, [(f - 3, 1, 3), (f - 6, -1, 3)])
+        blob(x - 3, f - 14, 3.2, 2.6)
+        blob(x + 3, f - 14, 3.2, 2.6)
+        c.put(x - 4, f - 14, d)
+        c.put(x + 4, f - 14, d)
+        c.glow(x, f - 14, g)
+        c.glow(x, f - 13, g)
+    elif kind == "sleepy_eye":    # a daisy half shut, its dark eye heavy-lidded
+        _m_stem(c, x, f - 12)
+        _m_leaves(c, x, [(f - 3, -1, 3), (f - 6, 1, 3)])
+        for a in range(10):
+            ang = a / 10 * math.tau
+            for r in (2, 3, 4):
+                yy = f - 15 + math.sin(ang) * r * 0.55
+                c.put(round(x + math.cos(ang) * r), round(yy), l if r == 4 else b)
+        c.ellipse(x, f - 15, 1.6, 1.0, lambda xx, yy, dx, dy: c.put(xx, yy, (0.34, 0.26, 0.30)))
+        c.glow(x, f - 16, g)
+    elif kind == "drift_poppy":   # a soft cupped poppy, petals like paper
+        _m_stem(c, x, f - 12, bend=-1.0)
+        _m_leaves(c, x, [(f - 3, 1, 3), (f - 7, -1, 3)])
+        blob(x - 1, f - 15, 4.4, 3.4)
+        c.ellipse(x - 1, f - 16, 2.4, 1.2, lambda xx, yy, dx, dy: c.put(xx, yy, d))
+        c.glow(x - 1, f - 16, g)
+        c.put(x - 4, f - 18, l)
+        c.put(x + 2, f - 18, l)
+    else:  # pillowcap: a round puffy bloom like a little cloud
+        _m_stem(c, x, f - 11)
+        _m_leaves(c, x, [(f - 3, -1, 3), (f - 6, 1, 2)])
+        for bx, by, r in [(x - 2, f - 14, 2.8), (x + 2, f - 14, 2.8), (x, f - 16, 3.0)]:
+            blob(bx, by, r, r * 0.9)
+        c.glow(x - 1, f - 16, g)
+        c.glow(x, f - 16, g)
+    c.outline()
+    return c.img
+
+
+def moon_atlas():
+    """The moon-flowers in the wood: one row, one frame per kind (MOON_KINDS, in order)."""
+    kinds = list(MOON_KINDS)
+    img = Image.new("RGBA", (MOON_FW * len(kinds), MOON_FH), (0, 0, 0, 0))
+    for i, kind in enumerate(kinds):
+        img.alpha_composite(moon_frame(kind), (i * MOON_FW, 0))
+    return img
+
+
+def _faint_outline(img, rgb=(0.82, 0.84, 0.96), alpha=0.55):
+    """Only the edge of a picture's silhouette, pale and faint: a flower not pressed yet."""
+    w, h = img.size
+    src = img.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dst = out.load()
+    col = tuple(round(v * 255) for v in rgb) + (round(255 * alpha),)
+    for y in range(h):
+        for x in range(w):
+            if src[x, y][3] == 0:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < w and 0 <= ny < h) or src[nx, ny][3] == 0:
+                    dst[x, y] = col
+                    break
+    return out
+
+
+def dream_book_atlas():
+    """The DREAM-BOOK's pictures (the journal's page; its own file so it ships with the game, not Dozewood's pack).
+    Cells MOON_FW x MOON_FH. Row 0: the moon-flowers pressed; row 1: their faint outlines; row 2: the Night Garden's
+    open flowers (no tag); row 3: their outlines."""
+    kinds = list(MOON_KINDS)
+    gk = list(GARDEN_KINDS)
+    img = Image.new("RGBA", (MOON_FW * max(len(kinds), len(gk)), MOON_FH * 4), (0, 0, 0, 0))
+    for i, kind in enumerate(kinds):
+        f = moon_frame(kind)
+        img.alpha_composite(f, (i * MOON_FW, 0))
+        img.alpha_composite(_faint_outline(f), (i * MOON_FW, MOON_FH))
+    for i, kind in enumerate(gk):
+        f = garden_frame(kind, "open", tag=False)
+        ox, oy = i * MOON_FW + (MOON_FW - GARDEN_FW) // 2, (MOON_FOOT - GARDEN_FOOT)
+        img.alpha_composite(f, (ox, 2 * MOON_FH + oy))
+        img.alpha_composite(_faint_outline(f), (ox, 3 * MOON_FH + oy))
     return img
 
 

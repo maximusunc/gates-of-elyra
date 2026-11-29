@@ -39,6 +39,7 @@ var _free := -1               # the free seat in reach, last time we asked
 var _asked_at := Vector2.INF
 var _age := INF
 var _rested := false          # we laid the companion down (so we're the one to get it up)
+var _sat_on := -1             # the seat we sat down on (sit_on), while we sit
 var _lines := 0
 var _rng := RandomNumberGenerator.new()
 var _fronts := {}             # seat index -> the seat's front lip (Scenery.add_prop_fronts), shown while occupied
@@ -84,6 +85,15 @@ func active() -> bool:
 	return _seats != null
 
 
+## Whether we're lying down (a seat whose pose is "lie": a hammock): sat there on purpose, or drawn there because we
+## stopped right on its anchor. DOZEWOOD's Deep Night comes down while we do.
+func is_lying() -> bool:
+	if _seats == null:
+		return false
+	var i := _sat_on if _player.is_sitting() and _sat_on >= 0 else _player.seat_index()
+	return i >= 0 and i < _seats.size() and String(_seats.seat(i)["pose"]) == "lie"
+
+
 ## PLACE ACTION (FishingDirector.places): "Sit" by a free seat, "Stand up" while sitting. Cached.
 func place_action() -> Dictionary:
 	if _seats == null:
@@ -108,6 +118,7 @@ func place_use() -> void:
 ## Sit on seat `i` (the use button, or a test).
 func sit_on(i: int) -> void:
 	_player.sit(_seats.seat(i)["at"], _seats.stand_point(i))
+	_sat_on = i
 	_front_acc = FRONT_STEP   # the hammock's edge folds over us on the next update, not a moment later
 	_companion.issue_command("come")   # it comes to you, then settles down beside the seat (update)
 	_rested = false
@@ -153,6 +164,7 @@ func _ask(force: bool) -> void:
 
 
 func _on_stood_up() -> void:
+	_sat_on = -1
 	_get_companion_up()
 	_age = INF
 	_front_acc = FRONT_STEP

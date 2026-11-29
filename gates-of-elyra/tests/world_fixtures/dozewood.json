@@ -1659,6 +1659,227 @@
 				"opened": "A flower has opened in the Night Garden."
 			}
 		},
+		"deep_night": {
+			"lie_seconds": 4.0,
+			"fade_in": 6.0,
+			"linger": 90.0,
+			"fade_out": 20.0,
+			"tint": [
+				0.5,
+				0.55,
+				0.86
+			],
+			"vignette": [
+				0.02,
+				0.03,
+				0.14
+			],
+			"vstrength": 0.66,
+			"lamp_radius": 0.45,
+			"lamp_alpha": 0.2,
+			"fireflies": 3.0,
+			"lines": {
+				"night": "The dusk deepens into night, just for you. Somewhere in the wood, moon-flowers are opening.",
+				"night_again": "Night comes down again over the hammock.",
+				"dawn": "The night thins back into dusk. The moon-flowers close."
+			}
+		},
+		"moon_flowers": {
+			"per_day": 4,
+			"reach": 60,
+			"atlas": "res://assets/sprites/dz_moon_flowers.png",
+			"frame": [
+				18,
+				26
+			],
+			"foot": [
+				9,
+				23
+			],
+			"notice": 220,
+			"glows": {
+				"moonpenny": [
+					0.9,
+					0.94,
+					1.0
+				],
+				"owl_lantern": [
+					1.0,
+					0.86,
+					0.56
+				],
+				"hushbell": [
+					0.66,
+					0.8,
+					1.0
+				],
+				"silver_yawn": [
+					0.84,
+					0.8,
+					1.0
+				],
+				"starmoss": [
+					0.66,
+					1.0,
+					0.84
+				],
+				"dreamthistle": [
+					0.8,
+					0.64,
+					1.0
+				],
+				"lullaby_lily": [
+					0.86,
+					0.94,
+					1.0
+				],
+				"night_candle": [
+					1.0,
+					0.94,
+					0.66
+				],
+				"mothwing": [
+					1.0,
+					0.78,
+					0.86
+				],
+				"sleepy_eye": [
+					1.0,
+					0.96,
+					0.66
+				],
+				"drift_poppy": [
+					1.0,
+					0.7,
+					0.66
+				],
+				"pillowcap": [
+					0.9,
+					0.88,
+					1.0
+				]
+			},
+			"kinds": [
+				{
+					"key": "moonpenny",
+					"name": "moonpenny",
+					"at": [
+						-111,
+						821
+					],
+					"line": "A round pale face, flat as a coin, held up to where the moon would be."
+				},
+				{
+					"key": "owl_lantern",
+					"name": "owl's lantern",
+					"at": [
+						1372,
+						643
+					],
+					"line": "It hangs from its crook like a little lantern some owl forgot to take home."
+				},
+				{
+					"key": "hushbell",
+					"name": "hushbell",
+					"at": [
+						-490,
+						-228
+					],
+					"line": "A row of tiny blue bells. When the air moves they ring, too softly to hear."
+				},
+				{
+					"key": "silver_yawn",
+					"name": "silver yawn",
+					"at": [
+						-1001,
+						198
+					],
+					"line": "It opens upward, wide, exactly the way you do just before sleep."
+				},
+				{
+					"key": "starmoss",
+					"name": "starmoss",
+					"at": [
+						-1381,
+						258
+					],
+					"line": "A cushion of moss with tiny lights in it. One or two have drifted up into the air."
+				},
+				{
+					"key": "dreamthistle",
+					"name": "dreamthistle",
+					"at": [
+						-577,
+						-871
+					],
+					"line": "A thistle gone soft with sleep. Its spines are only pretending now."
+				},
+				{
+					"key": "lullaby_lily",
+					"name": "lullaby lily",
+					"at": [
+						-470,
+						-599
+					],
+					"line": "Three pale petals curled back, a little light in its throat, like a held note."
+				},
+				{
+					"key": "night_candle",
+					"name": "night-candle",
+					"at": [
+						-909,
+						-715
+					],
+					"line": "A tall spike of florets, lit from the tip down, burning nothing at all."
+				},
+				{
+					"key": "mothwing",
+					"name": "mothwing",
+					"at": [
+						809,
+						53
+					],
+					"line": "Two dusty petals, folded like the wings of a moth come to rest."
+				},
+				{
+					"key": "sleepy_eye",
+					"name": "sleepy-eye",
+					"at": [
+						545,
+						-695
+					],
+					"line": "A daisy with its eye half shut. It looks at you, then decides not to bother."
+				},
+				{
+					"key": "drift_poppy",
+					"name": "drift poppy",
+					"at": [
+						540,
+						742
+					],
+					"line": "A soft cupped poppy, its petals thin as the paper of an old letter."
+				},
+				{
+					"key": "pillowcap",
+					"name": "pillowcap",
+					"at": [
+						804,
+						-916
+					],
+					"line": "A round puffy bloom, plump as a pillow somebody has just plumped."
+				}
+			],
+			"lines": {
+				"pressed": "You press the %s between two pages of your Dream-book. It keeps its light, a little.",
+				"first_pressed": "You press the %s between two pages of your Dream-book (it's in your journal now). It keeps its light, a little.",
+				"already": "The %s is in your Dream-book already. It's lovely all the same.",
+				"count": "%d of the twelve.",
+				"complete": "That's all twelve. Your Dream-book is full of the wood's night, pressed and quietly glowing.",
+				"garden_pressed": "You press the %s into your Dream-book, on the Night Garden's page. Its tag stays with the bed.",
+				"away": "Walk up to it to press it.",
+				"closed": "It has closed for tonight."
+			}
+		},
 		"lamps": {
 			"type": "dz_hanging_lamp",
 			"reach": 44,

@@ -359,11 +359,26 @@ not a blocker** — pick it up if/when a shared world wants it.
 > server's pick), stays open 20 hours, wilts for one, and the spot is free. One seed each a UTC day. Each planting has a little
 > mossy tag with the planter's generated name, read by examining it. The stage is a pure function of when it was planted and
 > the server's clock (`NightGarden`, `Server.Garden`, the same fractions), so nothing is sent as it grows. An open flower
-> "would press into a dream-book": the Dream-book isn't built, and hooks in through `GardenDirector.on_press`. Your companion
+> presses into your Dream-book (below) through `GardenDirector.on_press`. Your companion
 > sniffs a flower that opened lately, now and then. `GardenDirector` (`mechanics/`), `GardenView` (one `Sprite2D` per spot
 > from the `dz_garden.png` atlas, touched only when a stage changes); spec `hangout.garden`; `GARDEN_GROW_SECONDS` etc. at
 > boot. Tests: `test_night_garden`, `smoke_garden`, `server/test/garden_test.exs`; look with
 > `tests/shot_hollow_fire.gd -- <dir> garden garden_open garden_empty`.
+>
+> **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
+> your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over
+> the day cycle), every lamp glows at least half lit, three times the motes, and the **moon-flowers** open. Get up and the night
+> holds 90 s (time to walk to one), then eases back to dusk over 20 s. Twelve kinds, each at its own spot round the wood (placed
+> after everything else), four open on any UTC day (pure `MoonAlmanac`, with an Elixir twin in `Server.MoonFlowers` held to the
+> same vectors: three-day cycles, each a fresh shuffle, so every kind opens once a cycle). Examine an open one, standing by it, and
+> it's **pressed** into your **Dream-book** (`press_flower` -> `flower_pressed` / `flower_refused`; the server checks today's four
+> and your position, then `Server.DreamBook` writes a row in the `dream_book_pages` table); an open Night Garden flower presses
+> too. The Dream-book is the journal's second tab (`DreamBookPage`, `data/dream_book.json`, its own `assets/sprites/dream_book.png`
+> so it ships in the base, not Dozewood's pack): the twelve as a grid, unpressed ones a faint outline and "?", the garden's own
+> row, a quiet line at twelve, and a place (`dream_book.lines`, empty) for Odd Nights. Pure `DeepNight` (timing) over
+> `DeepNightDirector` (`mechanics/`) and `MoonFlowerView`; spec `hangout.deep_night` and `hangout.moon_flowers`. Tests:
+> `test_moon_almanac`, `smoke_deep_night`, `server/test/moon_flowers_test.exs`; look with
+> `tests/shot_hollow_fire.gd -- <dir> deep_night moon_flower dream_book`.
 
 > **Steamhollow (2026-11):** a **bathhouse village lost in fog** (3200x2400): timber boardwalks, hot springs
 > breathing steam, paper lanterns and timber bathhouses, half-hidden in a drifting mist that leaves about two

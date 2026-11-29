@@ -365,6 +365,68 @@ for p in ALL_PROPS:
         # lying in the sling, head on the pillow (at its west end)
         seat(p["id"], (x, y + 1), (-1, 0), (x, y + 16), pose="lie", pose_lift=HAMMOCK_LIFT)
 
+# ── DEEP NIGHT's MOON-FLOWERS (issue #189): twelve kinds, each at its own fixed spot round the wood; four are open on
+# any UTC day (MoonAlmanac / Server.MoonFlowers), and they only show at deep night on your own screen (lie a while in
+# a hammock). Placed LAST, with their own random stream (not one tree, prop, herb or seat moves), clear of all of
+# them, of the ponds, the fire, the garden and the landmarks, and well apart from each other. The art's frames are
+# in this order (tools/pixelart/dozewood.py, MOON_KINDS). ────────────────────────────────────────────────────────────
+MOON_FLOWERS = [   # key, name, region, the line it says when you find it open
+    ("moonpenny", "moonpenny", "drowse_landing", "A round pale face, flat as a coin, held up to where the moon would be."),
+    ("owl_lantern", "owl's lantern", "burrow_banks", "It hangs from its crook like a little lantern some owl forgot to take home."),
+    ("hushbell", "hushbell", "lullaby_water", "A row of tiny blue bells. When the air moves they ring, too softly to hear."),
+    ("silver_yawn", "silver yawn", "moss_hollows", "It opens upward, wide, exactly the way you do just before sleep."),
+    ("starmoss", "starmoss", "moss_hollows", "A cushion of moss with tiny lights in it. One or two have drifted up into the air."),
+    ("dreamthistle", "dreamthistle", "lampwick_reach", "A thistle gone soft with sleep. Its spines are only pretending now."),
+    ("lullaby_lily", "lullaby lily", "quiet_end", "Three pale petals curled back, a little light in its throat, like a held note."),
+    ("night_candle", "night-candle", "lampwick_reach", "A tall spike of florets, lit from the tip down, burning nothing at all."),
+    ("mothwing", "mothwing", "hammock_wood", "Two dusty petals, folded like the wings of a moth come to rest."),
+    ("sleepy_eye", "sleepy-eye", "yawning_rise", "A daisy with its eye half shut. It looks at you, then decides not to bother."),
+    ("drift_poppy", "drift poppy", "burrow_banks", "A soft cupped poppy, its petals thin as the paper of an old letter."),
+    ("pillowcap", "pillowcap", "yawning_rise", "A round puffy bloom, plump as a pillow somebody has just plumped."),
+]
+MOON_GLOWS = {   # the soft light under each (the art's glow colours, tools/pixelart/dozewood.py MOON_KINDS)
+    "moonpenny": [0.90, 0.94, 1.0], "owl_lantern": [1.0, 0.86, 0.56], "hushbell": [0.66, 0.80, 1.0],
+    "silver_yawn": [0.84, 0.80, 1.0], "starmoss": [0.66, 1.0, 0.84], "dreamthistle": [0.80, 0.64, 1.0],
+    "lullaby_lily": [0.86, 0.94, 1.0], "night_candle": [1.0, 0.94, 0.66], "mothwing": [1.0, 0.78, 0.86],
+    "sleepy_eye": [1.0, 0.96, 0.66], "drift_poppy": [1.0, 0.70, 0.66], "pillowcap": [0.90, 0.88, 1.0],
+}
+MOON_CLEAR = 24      # px off any tree, prop, seat, herb or landmark
+MOON_APART = 260     # px between two moon-flowers
+moon_rng = random.Random(0x400F)
+moon_solids = [(t[0], t[1]) for t in TREES] + [tuple(p["position"]) for p in ALL_PROPS] + \
+              [tuple(lm["position"]) for lm in LANDMARKS] + [tuple(st["at"]) for st in SEATS] + \
+              [tuple(h["position"]) for h in PICKUPS] + [tuple(g) for g in GARDEN_SPOTS]
+MOON_SPOTS = []
+
+
+def moon_clear(x, y):
+    if not (BOUNDS_MIN[0] + 200 <= x <= BOUNDS_MAX[0] - 200 and BOUNDS_MIN[1] + 200 <= y <= BOUNDS_MAX[1] - 200):
+        return False
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] * 1.1 + 24 for pd in PONDS):
+        return False
+    if math.hypot(x - FIRE[0], y - FIRE[1]) < FIRE_CLEAR + 20 or math.hypot(x - GARDEN[0], y - GARDEN[1]) < GARDEN_CLEAR + 20:
+        return False
+    if math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 120:
+        return False
+    if any(math.hypot(x - kx, y - ky) < kr * 0.6 for kx, ky, kr in KEEP_CLEAR):
+        return False
+    for f in FENCES:
+        if math.hypot(x - (f["from"][0] + f["to"][0]) / 2, y - (f["from"][1] + f["to"][1]) / 2) < 40:
+            return False
+    return all(math.hypot(x - px, y - py) >= MOON_CLEAR for px, py in moon_solids) and \
+        all(math.hypot(x - m[0], y - m[1]) >= MOON_APART for m in MOON_SPOTS)
+
+
+for key, _name, reg, _line in MOON_FLOWERS:
+    rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == reg)
+    for _ in range(6000):
+        x, y = round(moon_rng.uniform(rmin[0], rmax[0])), round(moon_rng.uniform(rmin[1], rmax[1]))
+        if moon_clear(x, y):
+            MOON_SPOTS.append((x, y))
+            break
+    else:
+        raise AssertionError("no room for the %s" % key)
+
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [
     "You sit down. Nobody here is in a hurry, least of all the moss.",
@@ -431,6 +493,38 @@ HANGOUT = {
             "wilted": "A %s, wilted now. Its tag says %s. Soon the spot will be free for another seed.",
             "friend_planted": "%s plants a seed in the Night Garden.",
             "opened": "A flower has opened in the Night Garden.",
+        },
+    },
+    # DEEP NIGHT (issue #189): lie in a hammock for `lie_seconds` and YOUR sky (only yours: nothing is sent) eases to a
+    # deep-blue night over `fade_in` s: the wash and the vignette deepen, lamps glow stronger, more motes come out, and
+    # the moon-flowers open. Get up and it holds `linger` s (time to walk to one), then eases back to dusk over
+    # `fade_out` s. DeepNight (pure) keeps the time; DeepNightDirector draws it.
+    "deep_night": {
+        "lie_seconds": 4.0, "fade_in": 6.0, "linger": 90.0, "fade_out": 20.0,
+        "tint": [0.50, 0.55, 0.86], "vignette": [0.02, 0.03, 0.14], "vstrength": 0.66,
+        "lamp_radius": 0.45, "lamp_alpha": 0.2, "fireflies": 3.0,
+        "lines": {
+            "night": "The dusk deepens into night, just for you. Somewhere in the wood, moon-flowers are opening.",
+            "night_again": "Night comes down again over the hammock.",
+            "dawn": "The night thins back into dusk. The moon-flowers close.",
+        },
+    },
+    # THE MOON-FLOWERS (issue #189): twelve kinds, each at its own spot (`at`); `per_day` of them open each UTC day (the
+    # same for everyone, MoonAlmanac / Server.MoonFlowers), shown only at deep night. Examine an open one (within
+    # `reach`) and it's pressed into your Dream-book, a page of your journal (data/dream_book.json names them there).
+    "moon_flowers": {
+        "per_day": 4, "reach": 60, "atlas": S + "dz_moon_flowers.png", "frame": [18, 26], "foot": [9, 23],
+        "notice": 220, "glows": MOON_GLOWS,
+        "kinds": [{"key": k, "name": n, "at": list(MOON_SPOTS[i]), "line": ln} for i, (k, n, _r, ln) in enumerate(MOON_FLOWERS)],
+        "lines": {
+            "pressed": "You press the %s between two pages of your Dream-book. It keeps its light, a little.",
+            "first_pressed": "You press the %s between two pages of your Dream-book (it's in your journal now). It keeps its light, a little.",
+            "already": "The %s is in your Dream-book already. It's lovely all the same.",
+            "count": "%d of the twelve.",
+            "complete": "That's all twelve. Your Dream-book is full of the wood's night, pressed and quietly glowing.",
+            "garden_pressed": "You press the %s into your Dream-book, on the Night Garden's page. Its tag stays with the bed.",
+            "away": "Walk up to it to press it.",
+            "closed": "It has closed for tonight.",
         },
     },
     # THE LAMP ROUND (issue #183): every hanging lamp rests dim; a touch (tap, Examine, or Use: "Light") lights it,
@@ -710,6 +804,30 @@ kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
 print("props:", len(d["props"]), "| trees:", kinds, "| seats:", len(d["seats"]), "| herbs:", len(d["pickups"]))
+for k, (x, y) in zip([m[0] for m in MOON_FLOWERS], MOON_SPOTS):
+    for pd in PONDS:
+        assert math.hypot(x - pd["center"][0], y - pd["center"][1]) > pd["radius"] + 20, "a moon-flower in a pond: %s" % k
+    for t in d["trees"]:
+        assert math.hypot(t[0] - x, t[1] - y) >= MOON_CLEAR, "a tree on the %s" % k
+assert len(MOON_SPOTS) == 12
+# THE DREAM-BOOK (the journal's page, shown in any world): the moon-flowers and the Night Garden's flowers by name, in
+# the order of the pictures in assets/sprites/dream_book.png (tools/pixelart/dozewood.py, dream_book_atlas).
+DREAM_BOOK = {
+    "_comment": "Written by tools/gen_dozewood_world.py. The Dream-book page of the journal (DreamBookPage).",
+    "atlas": "res://assets/sprites/dream_book.png", "cell": [18, 26],
+    "moon": [{"key": k, "name": n} for k, n, _r, _l in MOON_FLOWERS],
+    "garden": [{"key": k, "name": v[0]} for k, v in GARDEN_KINDS.items()],
+    "words": {
+        "title": "Dream-book",
+        "intro": "Flowers pressed in Dozewood. The moon-flowers only open at deep night: lie a while in a hammock, and four of the twelve come out somewhere in the wood.",
+        "moon": "Moon-flowers",
+        "garden": "From the Night Garden",
+        "thread": "Odd nights",
+        "complete": "All twelve moon-flowers, pressed. The wood's night is in here now.",
+        "empty_other": "Nothing pressed yet.",
+    },
+}
+open("gates-of-elyra/data/dream_book.json", "w").write(json.dumps(DREAM_BOOK, indent="\t", ensure_ascii=False) + "\n")
 for path in ["server/priv/world_seeds/dozewood.json", "gates-of-elyra/tests/world_fixtures/dozewood.json"]:
     open(path, "w").write(text)
 print("wrote both files")

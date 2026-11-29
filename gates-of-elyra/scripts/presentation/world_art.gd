@@ -56,6 +56,9 @@ var _understory: Array = []  # [ { pos, type } ] — bush/stump spots Scenery pl
 # --- atmosphere (presentation-only mood, from the world spec's "atmosphere") ---
 var _time := 0.0
 var _dusk := 0.0   # 0 = full day .. 1 = deepest dusk (pushed by world_controller's day cycle)
+var _night := 0.0  # DOZEWOOD's Deep Night on your own screen (set_night), and how much it lifts the prop lights
+var _night_r := 0.45
+var _night_a := 0.2
 # DOZEWOOD's Lamp Round: the props whose light is easing warm or back to rest (indices; see set_prop_warm), and
 # how fast (per second) a lamp wakes up and dims.
 var _warming: Array[int] = []
@@ -1546,7 +1549,7 @@ func _draw() -> void:
 		if pulse > 0.0:
 			draw_circle(it["pos"], 20.0 + 12.0 * pulse, Color(1, 1, 1, 0.18 * pulse))
 		_draw_prop_body(it)
-		if float(it.get("warm", 0.0)) > 0.0:
+		if float(it.get("warm", 0.0)) > 0.0 or _night > 0.0:
 			_draw_warm_core(it)
 
 	# NOTE: trees and landmarks (great trees) are no longer drawn here. They're spawned
@@ -2007,6 +2010,23 @@ func set_dusk(v: float) -> void:
 	_dusk = clampf(v, 0.0, 1.0)
 
 
+## How warm a lamp looks: lit by the Lamp Round, or at least half lit by your own Deep Night (NIGHT_WARM), so even the
+## dim lamps glow against the dark.
+func _warmth(it: Dictionary) -> float:
+	return maxf(float(it.get("warm", 0.0)), NIGHT_WARM * _night)
+
+
+const NIGHT_WARM := 0.55
+
+
+## DOZEWOOD's DEEP NIGHT, on your own screen (0 dusk .. 1 night): every prop light grows by `radius_gain` and
+## strengthens by `alpha_gain` toward full night, so the lamps read brighter against the darker wash.
+func set_night(v: float, radius_gain := 0.45, alpha_gain := 0.2) -> void:
+	_night = clampf(v, 0.0, 1.0)
+	_night_r = radius_gain
+	_night_a = alpha_gain
+
+
 # The things that light their surroundings, and the colour of that light on the ground.
 const LIGHT_POOLS := {
 	"lantern": Color(1.0, 0.84, 0.52), "torch": Color(1.0, 0.66, 0.34), "brazier": Color(1.0, 0.62, 0.30),
@@ -2071,7 +2091,7 @@ func _draw_prop_light(it: Dictionary) -> void:
 	var r := float(cfg.get("radius", 26.0)) * breathe * (1.0 + FLARE_GROW * flare)
 	var a := float(cfg.get("alpha", 0.30)) + 0.45 * flare
 	# A LIT lamp (Dozewood's Lamp Round): a bigger, warmer pool that flickers a little, eased in by `warm`.
-	var warm := float(it.get("warm", 0.0))
+	var warm := _warmth(it)
 	if warm > 0.0 and cfg.has("warm"):
 		var wc: Dictionary = cfg["warm"]
 		var flick := 1.0 + float(wc.get("flicker", 0.0)) * (0.6 * sin(_time * 7.3 + phase * 3.0) + 0.4 * sin(_time * 12.7 + phase))
@@ -2082,6 +2102,9 @@ func _draw_prop_light(it: Dictionary) -> void:
 	if bool(it.get("opened", false)):
 		a += 0.22
 		r *= 1.25
+	if _night > 0.0:   # Deep Night: lamps glow stronger against the darker wash
+		r *= 1.0 + _night_r * _night
+		a = minf(1.0, a + _night_a * _night)
 	SoftGlow.draw(self, p + Vector2(0, 4), r * 1.2, Color(c.r, c.g, c.b, a * 0.6), 0.42)
 	SoftGlow.draw(self, p + Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", -8.0))), r, Color(c.r, c.g, c.b, a))
 	var motes := int(cfg.get("motes", 0)) + (6 if flare > 0.05 else 0)
@@ -2098,7 +2121,9 @@ func _draw_warm_core(it: Dictionary) -> void:
 	var wc: Dictionary = (_prop_lights.get(String(it["type"]), {}) as Dictionary).get("warm", {})
 	if wc.is_empty():
 		return
-	var warm := float(it["warm"])
+	var warm := _warmth(it)
+	if warm <= 0.0:
+		return
 	var p: Vector2 = it["pos"] + WorldData.to_vec2(wc.get("core", [0, -10]))
 	var phase := _phase_for(it["pos"])
 	var flutter := 0.82 + 0.18 * sin(_time * 9.1 + phase * 2.0) * sin(_time * 3.7 + phase)
