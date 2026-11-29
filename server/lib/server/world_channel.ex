@@ -21,7 +21,8 @@ defmodule Server.WorldChannel do
   transforms and save it every so often, and once more when they leave.
 
   Thereafter: `identity` → Presence.update; `state` → cast to this world's `Server.World`; `flare` →
-  relay a touched glow-plant to everyone else in the world; `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
+  relay a touched glow-plant to everyone else in the world; `gesture` → relay a wave, yawn or hum to
+  everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
   presence diffs → join/identity/leave frames. The sender id is always
   server-stamped (the player's user_id); clients never send their own id.
   """
@@ -483,6 +484,21 @@ defmodule Server.WorldChannel do
       {:noreply, assign(socket, :last_howl, now)}
     else
       _ -> {:noreply, socket}
+    end
+  end
+
+  # A GESTURE (Dozewood's Hollow Fire): a wave, a yawn or a hum, made while sitting; everyone ELSE in the world
+  # sees it over our avatar. Only a kind the world's spec offers (`hangout.gestures`), at most once per
+  # Gestures.min_gap. Nothing is kept. The sender is server-stamped.
+  def handle_in("gesture", %{"kind" => kind}, socket) do
+    now = System.monotonic_time(:millisecond)
+
+    if Server.Gestures.offered?(socket.assigns.definition, kind) and
+         Server.Gestures.allow?(Map.get(socket.assigns, :last_gesture), now) do
+      broadcast_from!(socket, "gestured", Server.Gestures.payload(socket.assigns.user_id, kind))
+      {:noreply, assign(socket, :last_gesture, now)}
+    else
+      {:noreply, socket}
     end
   end
 
@@ -1490,7 +1506,14 @@ defmodule Server.WorldChannel do
           nil
       end
 
-    if fishing, do: Map.put(held, "fishing", fishing), else: held
+    out = if fishing, do: Map.put(held, "fishing", fishing), else: held
+
+    # What our companion dreamed this visit (Dozewood's nap: a landmark key), so friends round the Hollow Fire
+    # see the dream drift up in its smoke. Display only; a short string or nothing.
+    case Map.get(payload, "dream") do
+      d when is_binary(d) and byte_size(d) in 1..24 -> Map.put(out, "dream", d)
+      _ -> out
+    end
   end
 
   defp parse_item_def_id(id) when is_integer(id), do: {:ok, id}

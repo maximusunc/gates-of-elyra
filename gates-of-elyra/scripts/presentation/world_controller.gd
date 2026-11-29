@@ -94,6 +94,9 @@ var _house_dir: HouseDirector       # your house at home: being built, then fini
 # LINGERLONG (hangout): the wishing fountain and sitting together (no-ops in a world without a fountain / seats).
 var _wish_dir: WishDirector
 var _seat_dir: SeatDirector
+# DOZEWOOD (hangout): the Hollow Fire and the gestures you make while sitting (no-ops without a `hangout` block).
+var _hangout_dir: HangoutDirector
+var _gesture_bar: GestureBar
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
 var _use_button: UseButton
@@ -295,6 +298,8 @@ func _build_world(cached: Dictionary) -> void:
 	_setup_doorway(data)   # LINGERLONG: the Late Arch (only with a `doorway` block)
 	_wish_dir.configure(data, _fountain_view)   # LINGERLONG: toss a coin in
 	_seat_dir.configure(data)                   # LINGERLONG: somewhere to sit
+	_hangout_dir.configure(data)                # DOZEWOOD: the Hollow Fire, and gestures while you sit
+	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
 	_harvest_dir.configure(data, _interactables)
@@ -567,6 +572,10 @@ func _create_directors() -> void:
 	add_child(_seat_dir)
 	_seat_dir.setup(self, _player, _companion, _presence_dir)
 	_fishing_dir.places = [_seat_dir, _wish_dir]
+	_hangout_dir = HangoutDirector.new()
+	add_child(_hangout_dir)
+	_hangout_dir.setup(self, _player, _companion, _presence_dir, _scenery, _gesture_bar, _seat_dir)
+	_hangout_dir.dream_source = func() -> String: return _secret_dir.dreamed_landmark()
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -1267,7 +1276,9 @@ func _process(delta: float) -> void:
 	_house_dir.update(delta)
 	_wish_dir.update(delta)   # LINGERLONG
 	_seat_dir.update(delta)
+	_hangout_dir.update(delta)   # DOZEWOOD
 	_hotbar.suppressed = _encounter_dir.is_searching()
+	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
 
 	# Shared presence: stream our own pair's transforms to peers at ~20 Hz (a no-op when offline).
@@ -1680,6 +1691,12 @@ func _install_item_hud() -> void:
 	# Under the companion column, so its shapes row (and its tap-away) sit over them.
 	$UI.move_child(_hotbar, _radial.get_index())
 	$UI.move_child(_use_button, _radial.get_index())
+	# The gestures you can make while sitting (Dozewood's Hollow Fire), just above the Use button.
+	_gesture_bar = GestureBar.new()
+	_gesture_bar.name = "GestureBar"
+	_gesture_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$UI.add_child(_gesture_bar)
+	$UI.move_child(_gesture_bar, _radial.get_index())
 	# The bag at the end of the item bar opens the same sheet as the menu's Bag tile.
 	_hotbar.bag_pressed.connect(func() -> void:
 		if _world_built and Net.is_active():

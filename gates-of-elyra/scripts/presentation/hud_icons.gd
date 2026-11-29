@@ -105,6 +105,24 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, size: float, color: Col
 		"up":
 			ci.draw_line(P.call(12, 20), P.call(12, 5), color, w, true)
 			_poly(ci, [P.call(7, 10), P.call(12, 5), P.call(17, 10)], color, w)
+		"wave":
+			# An open hand: a rounded palm and four raised fingers, the thumb out to the side.
+			ci.draw_arc(P.call(12, 15), 5.0 * k, 0.0, PI, 14, color, w, true)
+			for fx in [7.5, 10.5, 13.5, 16.5]:
+				var top := 5.0 if fx == 10.5 or fx == 13.5 else 6.5
+				ci.draw_line(P.call(fx, 15), P.call(fx, top), color, w, true)
+			ci.draw_line(P.call(7, 15), P.call(4.5, 11), color, w, true)
+		"yawn":
+			# A big "z" and a little one.
+			_poly(ci, [P.call(5, 8), P.call(13, 8), P.call(5, 18), P.call(13, 18)], color, w)
+			_poly(ci, [P.call(15, 4), P.call(20, 4), P.call(15, 10), P.call(20, 10)], color, w * 0.8)
+		"hum":
+			# Two music notes joined by a beam.
+			ci.draw_circle(P.call(7.5, 17.5), 2.6 * k, color)
+			ci.draw_circle(P.call(16.5, 15.5), 2.6 * k, color)
+			ci.draw_line(P.call(9.8, 17.5), P.call(9.8, 6), color, w, true)
+			ci.draw_line(P.call(18.8, 15.5), P.call(18.8, 4), color, w, true)
+			ci.draw_line(P.call(9.8, 6), P.call(18.8, 4), color, w * 1.4, true)
 
 
 ## Points along a circle on the grid (centre cx, cy, radius r) from angle a0 to a1, for rounded corners.

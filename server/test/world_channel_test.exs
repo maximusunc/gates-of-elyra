@@ -321,6 +321,55 @@ defmodule Server.WorldChannelTest do
     end
   end
 
+  # A world that offers gestures while you sit (Dozewood's Hollow Fire).
+  defp seed_gesture_world do
+    world_id = Ecto.UUID.generate()
+
+    {:ok, _} =
+      Worlds.upsert(%{
+        world_id: world_id,
+        slug: "fire-#{System.unique_integer([:positive])}",
+        name: "Fire",
+        display_types: ["2d"],
+        version: 1,
+        spec: %{
+          "core" => %{"hangout" => %{"gestures" => ["wave", "yawn", "hum"]}},
+          "profiles" => %{"2d" => %{}}
+        }
+      })
+
+    world_id
+  end
+
+  describe "gesture relay (the Hollow Fire)" do
+    test "a gesture the world offers is shown to everyone else, stamped with who made it" do
+      w = seed_gesture_world()
+      s1 = join_world("ge-1", w)
+      assert_push "welcome", %{id: id1}
+      _s2 = join_world("ge-2", w)
+      assert_push "welcome", %{id: _}
+
+      push(s1, "gesture", %{"kind" => "wave"})
+      assert_push "gestured", %{by: ^id1, kind: "wave"}
+    end
+
+    test "a gesture the world doesn't offer, or a second one straight away, is not relayed" do
+      w = seed_gesture_world()
+      s1 = join_world("ge-3", w)
+      assert_push "welcome", %{id: _}
+      _s2 = join_world("ge-4", w)
+      assert_push "welcome", %{id: _}
+
+      push(s1, "gesture", %{"kind" => "dance"})
+      push(s1, "gesture", %{"nope" => 1})
+      refute_push "gestured", %{}
+      push(s1, "gesture", %{"kind" => "hum"})
+      assert_push "gestured", %{kind: "hum"}
+      push(s1, "gesture", %{"kind" => "yawn"})
+      refute_push "gestured", %{kind: "yawn"}
+    end
+  end
+
   # A world whose spec has an echo secret (Hollowsong), and one that doesn't.
   defp seed_echo_world(type) do
     world_id = Ecto.UUID.generate()

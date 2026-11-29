@@ -548,6 +548,11 @@ func _on_glyph_found() -> void:
 		_reveal(String((_secret["reveal"] as Dictionary).get("reveal_line", "")))
 
 
+## What your companion dreamed this visit (Dozewood's nap: the landmark's key), or "" (no dream, or no such world).
+func dreamed_landmark() -> String:
+	return _doze.dreamed_landmark() if is_instance_valid(_doze) else ""
+
+
 func _start_doze(secret: Dictionary) -> void:
 	_doze = DozeDirector.new()
 	_doze.name = "DozeDirector"

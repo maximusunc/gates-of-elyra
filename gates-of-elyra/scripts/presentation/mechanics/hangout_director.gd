@@ -1,0 +1,203 @@
+class_name HangoutDirector
+extends Node
+## THE HOLLOW FIRE (Dozewood, docs/dozewood-replay-design.md, "Third pass", A): somewhere to sit and be together.
+## The world's spec has a `hangout` block: a `fire` (where it is, which seats are round it, its numbers and words)
+## and the `gestures` offered while you sit. Sitting itself is SeatDirector's (the logs, the toadstools, the
+## hammocks are ordinary seats); this adds what makes the fire a place:
+##
+##   * the fire burns brighter the more people sit round it, and slowly back down after they go (FireCircle,
+##     pure, from who is seated: a pure function of positions everyone already has, so nothing is sent);
+##   * the dreams of the sitters' companions drift up in its smoke, one at a time, taking turns (your own, from
+##     Dozewood's nap, and every friend's, from their identity's `dream`, which we publish when ours dreams);
+##   * while you sit, a short row of GESTURES (wave, yawn, hum: GestureBar) that everyone in the world sees over
+##     your avatar (relayed by the server, `gesture` -> `gestured`). A yawn is catching: your companion, close by,
+##     yawns too.
+##
+## Cost: the fire's count is taken a few times a second (a pass over the drawn peers), never per frame; the flames
+## are FireView's, drawn only on screen. In a world with no `hangout` block nothing here runs.
+
+const STEP := 0.25              # s between looks at who's sitting round the fire
+const GESTURE_GAP := 1.2        # s between our own gestures (the server's limit is a little lower)
+const CATCH_RADIUS := 160.0     # a yawn this close to your companion makes it yawn too
+const CATCH_GAP := 6.0          # ...but not more often than this
+const COMPANION_HEAD := Vector2(4, -24)
+
+var _host: Node
+var _player: PlayerView
+var _companion: CompanionView
+var _presence: PresenceDirector
+var _scenery: Node2D
+var _bar: GestureBar
+## Hands SeatDirector the fire's seats, so it leaves the words to the fire there (SeatDirector.quiet_seats).
+var _seat_dir_quiet: Callable = func(_s: Dictionary) -> void: pass
+## Where the dream we publish comes from (Dozewood's nap; "" when it hasn't dreamed). Set by the world.
+var dream_source: Callable
+
+var _fire: FireCircle = null
+var _view: FireView = null
+var _fire_seats: Dictionary = {}     # seat index -> true, for the seats round the fire
+var _pictures: Dictionary = {}       # dream key -> picture path
+var _textures: Dictionary = {}       # dream key -> Texture2D (loaded when first needed)
+var _lines: Dictionary = {}
+var _gestures: Array = []
+var _acc := 0.0
+var _since_gesture := INF
+var _since_catch := INF
+var _said := {}
+var _was_at_fire := false
+
+
+func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector, scenery: Node2D, bar: GestureBar,
+		seat_dir: SeatDirector = null) -> void:
+	_host = host
+	if seat_dir != null:
+		_seat_dir_quiet = func(s: Dictionary) -> void: seat_dir.quiet_seats = s
+	_player = player
+	_companion = companion
+	_presence = presence
+	_scenery = scenery
+	_bar = bar
+	_bar.gestured.connect(gesture)
+	Net.gestured.connect(_on_gestured)
+
+
+## Read this world's `hangout` block. Call AFTER SeatDirector.configure (the fire's seats are looked up among the
+## world's seats).
+func configure(data: Dictionary) -> void:
+	var hang: Dictionary = data.get("hangout", {})
+	if is_instance_valid(_view):
+		_view.queue_free()
+	_view = null
+	_fire = null
+	_fire_seats = {}
+	_said = {}
+	_was_at_fire = false
+	_gestures = []
+	for g in hang.get("gestures", []):
+		if g is String and g != "":
+			_gestures.append(g)
+	_bar.set_gestures(_gestures)
+	_bar.set_shown(false)
+	var fire: Dictionary = hang.get("fire", {})
+	if fire.is_empty():
+		return
+	_fire = FireCircle.new(fire)
+	_pictures = fire.get("dreams", {})
+	_lines = fire.get("lines", {})
+	var prefix := String(fire.get("seat_prefix", ""))
+	var seats := PlayerView.seats
+	if seats != null and prefix != "":
+		for i in seats.size():
+			if String(seats.seat(i)["id"]).begins_with(prefix):
+				_fire_seats[i] = true
+	_seat_dir_quiet.call(_fire_seats)
+	_view = FireView.new()
+	_view.name = "HollowFire"
+	_view.position = WorldData.to_vec2(fire.get("center", [0, 0]))
+	_scenery.add_child(_view)
+	_view.set_warmth(_fire.warmth)
+
+
+func active() -> bool:
+	return _fire != null or not _gestures.is_empty()
+
+
+func fire_view() -> FireView:
+	return _view
+
+
+func fire() -> FireCircle:
+	return _fire
+
+
+func update(delta: float) -> void:
+	_since_gesture += delta
+	_since_catch += delta
+	if not active():
+		return
+	_bar.set_shown(not _gestures.is_empty() and _player.is_sitting())
+	_acc += delta
+	if _acc < STEP:
+		return
+	var step := _acc
+	_acc = 0.0
+	# Publish what our companion dreamed, the moment it does (friends round the fire see it).
+	if dream_source.is_valid() and _presence != null:
+		_presence.set_dream(String(dream_source.call()))
+	if _fire == null:
+		return
+	# Who is sitting round the fire, and what each one's companion dreamed (us first, then peers by id).
+	var dreams: Array = []
+	var me_at_fire := _fire_seats.has(_player.seat_index()) and _player.is_sitting()
+	if me_at_fire:
+		dreams.append(_presence.local_dream() if _presence != null else "")
+	if _presence != null:
+		for s in _presence.remote_seated():
+			if _fire_seats.has(int(s["seat"])):
+				dreams.append(_presence.peer_dream(String(s["id"])))
+	_view.set_warmth(_fire.update(step, dreams.size()))
+	var shown := _fire.next_dream(step, dreams)
+	if shown != "":
+		var tex := _texture(shown)
+		if tex != null:
+			_view.tell(tex)
+			if me_at_fire:
+				var mine := _presence != null and shown == _presence.local_dream()
+				_say_once("dream" if mine else "friend_dream")
+	if me_at_fire and not _was_at_fire:
+		# Once each visit: what the fire is (and, if your companion hasn't dreamed, a nudge toward the nap).
+		var dreamt := _presence != null and _presence.local_dream() != ""
+		_say_once("sit" if dreamt else "no_dream")
+	_was_at_fire = me_at_fire
+
+
+## Make a gesture (the bar, or a test): shown over us at once, and sent for everyone else to see.
+func gesture(kind: String) -> void:
+	if not kind in _gestures or _since_gesture < GESTURE_GAP:
+		return
+	_since_gesture = 0.0
+	GestureFx.show_on(_player, kind)
+	Net.send_gesture(kind)
+	if kind == "yawn":
+		_catch_yawn(_player.position)
+
+
+## Someone ELSE gestured: show it over their avatar, if it's drawn here.
+func _on_gestured(by: String, kind: String) -> void:
+	if not kind in _gestures or by == Net.local_id() or _presence == null:
+		return
+	var avatar := _presence.peer_avatar(by)
+	if avatar == null:
+		return
+	GestureFx.show_on(avatar, kind)
+	if kind == "yawn":
+		_catch_yawn(avatar.position)
+
+
+## A yawn is catching: your companion, close to whoever yawned, yawns a moment later.
+func _catch_yawn(from: Vector2) -> void:
+	if _since_catch < CATCH_GAP or not _companion.is_met() or _companion.position.distance_to(from) > CATCH_RADIUS:
+		return
+	_since_catch = 0.0
+	var comp := _companion
+	get_tree().create_timer(0.9).timeout.connect(func() -> void:
+		if is_instance_valid(comp):
+			GestureFx.show_on(comp, "yawn", COMPANION_HEAD))
+
+
+func _texture(key: String) -> Texture2D:
+	if _textures.has(key):
+		return _textures[key]
+	var path := String(_pictures.get(key, ""))
+	var tex: Texture2D = load(path) as Texture2D if path != "" and ResourceLoader.exists(path) else null
+	_textures[key] = tex
+	return tex
+
+
+func _say_once(key: String) -> void:
+	if _said.has(key):
+		return
+	_said[key] = true
+	var line := String(_lines.get(key, ""))
+	if line != "" and _host != null:
+		_host.show_hint(line)

@@ -1,0 +1,154 @@
+extends SceneTree
+## Dev tool: screenshots of Dozewood's Hollow Fire, to LOOK at it (docs/dozewood-replay-design.md, "Third pass", A).
+## Needs a real renderer (not --headless):
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
+##     --script res://tests/shot_hollow_fire.gd -- <out_dir> [stage ...]
+## Stages: "fire" (you and three friends round the fire, burning high, a dream rising in the smoke, a friend
+## waving, the gesture row showing), "embers" (nobody there: banked embers), "hammock" and "toadstool" (sitting on
+## the wood's other seats).
+
+const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+const LOOKS := [
+	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
+	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband", "accessory": "base:glasses" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
+	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_short" }, "colors": { "top_color": "violet", "hair_color": "slate", "skin_tone": "rose", "legwear_color": "river" } },
+	{ "equipped": { "hair": "base:hair_long" }, "colors": { "top_color": "gold", "hair_color": "chestnut", "skin_tone": "golden" } },
+]
+
+var _world: Node
+var _frames := 0
+var _out := "user://"
+var _stages: Array = []
+var _at := -1
+var _start := 0
+var _peers := 0
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _world == null:
+		var args := OS.get_cmdline_user_args()
+		if args.size() > 0:
+			_out = args[0]
+		for i in range(1, args.size()):
+			_stages.append(String(args[i]))
+		if _stages.is_empty():
+			_stages = ["fire", "embers", "hammock", "toadstool"]
+		var router := root.get_node("/root/WorldRouter")
+		var net := root.get_node("/root/Net")
+		net.prime_world_spec(DOZEWOOD_ID, WorldData.load_json("res://tests/world_fixtures/dozewood.json"))
+		router.current_world = DOZEWOOD_ID
+		router.arrival_portal_id = ""
+		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
+		root.add_child(_world)
+		net.emit_signal("world_spec_unchanged", DOZEWOOD_ID)
+		paused = false
+		return false
+	paused = false
+	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
+	if gate != null and gate.visible:
+		gate.visible = false
+	if _frames < 100:
+		return false
+	if _frames == 100:
+		for n in ["DebugOverlay"]:
+			var layer := _world.get_node_or_null(n) as CanvasLayer
+			if layer != null:
+				layer.visible = false
+		if not _world._companion.is_met():
+			_world._companion.mark_met(0.0)
+		_world._companion._brain.get_self().bond = 1.0
+		_next()
+		return false
+	var t := _frames - _start
+	var stage := String(_stages[_at])
+	var hd = _world._hangout_dir
+	if stage == "fire":
+		hd.fire()._cfg["rise_seconds"] = 0.3
+		if t == 100:
+			hd.fire_view().tell(load("res://assets/sprites/dz_dream_three_stones.png"))
+		if t == 145:
+			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
+			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
+	if stage == "embers":
+		hd.fire()._cfg["fall_seconds"] = 0.3
+	if t == 162:
+		_shot(stage)
+	if t == 166:
+		if _at + 1 >= _stages.size():
+			quit(0)
+			return true
+		_next()
+	return false
+
+
+func _next() -> void:
+	_at += 1
+	_start = _frames
+	var seats: SeatLogic = PlayerView.seats
+	match String(_stages[_at]):
+		"fire":
+			_sit_me("fire_log_se_a")
+			_peer_on(seats, "fire_log_n_a", 0)
+			_peer_on(seats, "fire_log_n_b", 1)
+			_peer_on(seats, "fire_log_sw_a", 2)
+		"embers":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			for pid in _world._presence_dir._remote_pairs.keys():
+				_world._presence_dir._on_peer_left(pid)
+			_world._player.position = Vector2(250, 880)
+			_world._companion.position = Vector2(220, 890)
+		"hammock":
+			_sit_me("hammock_1")
+		"toadstool":
+			_sit_me("landing_seat")
+
+
+func _index(id: String) -> int:
+	var seats: SeatLogic = PlayerView.seats
+	for i in seats.size():
+		if String(seats.seat(i)["id"]) == id:
+			return i
+	push_error("no seat " + id)
+	return 0
+
+
+func _sit_me(id: String) -> void:
+	if _world._player.is_sitting():
+		_world._player.stand_up()
+	var i := _index(id)
+	_world._companion.position = PlayerView.seats.stand_point(i) + Vector2(-20, 6)
+	_world._seat_dir.sit_on(i)
+
+
+func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
+	var at: Vector2 = seats.seat(_index(id))["at"]
+	_peer_standing(at, look, Vector2.DOWN)
+
+
+func _peer_standing(at: Vector2, look: int, face: Vector2) -> void:
+	_peers += 1
+	var pid := "peer-%d" % _peers
+	var pd = _world._presence_dir
+	pd._on_peer_joined(pid)
+	var net := root.get_node("/root/Net")
+	net.emit_signal("state_received", pid, { "p": at, "pf": face, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
+	pd.flush_puppets()
+	var app: Dictionary = (LOOKS[look] as Dictionary).duplicate(true)
+	pd._apply_remote_identity(pid, { "appearance": app })
+	var pair: Dictionary = pd._remote_pairs[pid]
+	var rp = pair["player"]
+	rp.position = at
+	rp.set_remote_state(at, face)
+	var rc = pair["companion"]
+	rc.position = at + Vector2(26, 12)
+	rc.set_remote_state(at + Vector2(26, 12), Vector2.DOWN)
+
+
+func _shot(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var path := "%s/fire_%s.png" % [_out, tag]
+	img.save_png(path)
+	print("SHOT saved ", path)

@@ -556,7 +556,9 @@
 					"dz_lantern_log",
 					"dz_sleeper_stone",
 					"dz_moss_stone",
-					"dz_cap_seat"
+					"dz_cap_seat",
+					"dz_fire_pit",
+					"dz_fire_log"
 				]
 			},
 			"prop_lights": {
@@ -569,6 +571,11 @@
 					"radius": 34,
 					"y": -10,
 					"alpha": 0.36
+				},
+				"dz_fire_pit": {
+					"radius": 30,
+					"y": -8,
+					"alpha": 0.3
 				}
 			}
 		},
@@ -1006,19 +1013,16 @@
 		[-490, 858, "round"],
 		[-217, 1053, "round"],
 		[-329, 960, "round"],
-		[234, 856, "round"],
 		[274, 934, "oak"],
 		[-227, 823, "oak"],
 		[446, 1052, "oak"],
 		[398, 815, "oak"],
 		[-153, 738, "willow"],
 		[427, 739, "willow"],
-		[335, 804, "willow"],
 		[493, 926, "willow"],
 		[263, 1039, "willow"],
 		[56, 661, "willow"],
 		[-413, 910, "willow"],
-		[259, 714, "willow"],
 		[196, 972, "willow"],
 		[213, 662, "willow"],
 		[955, 678, "round"],
@@ -1084,10 +1088,14 @@
 		{"id": "lm_stone_3", "type": "dz_still_stone", "position": [1010, -656], "color": [1.0, 1.0, 1.0], "label": "a smooth stone", "solid": true, "collision_radius": 6},
 		{"id": "landing_seat", "type": "dz_cap_seat", "position": [130, 940], "color": [1.0, 1.0, 1.0], "label": "a toadstool seat", "interactive": true, "lore": "A flat-topped toadstool, exactly the right height for sitting. You sit. It is exactly right."},
 		{"id": "landing_lamp", "type": "dz_hanging_lamp", "position": [-150, 880], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp", "interactive": true, "lore": "A paper lamp on a crook of wood. Its light comes and goes about once a breath, if you breathe slowly."},
-		{"id": "hammock_1", "type": "dz_hammock", "position": [560, 560], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A hammock slung between two posts. It's too small for you. It sways a little when you look at it, as if it knew."},
+		{"id": "hammock_1", "type": "dz_hammock", "position": [560, 560], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A hammock slung between two posts. It sways a little when you look at it, as if it knew. There's just room for you, if you sit very still."},
 		{"id": "hammock_2", "type": "dz_hammock", "position": [-1000, 800], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A lilac hammock with a pillow already in it. The pillow has a dent in it, and the dent is still warm."},
 		{"id": "sleepy_log", "type": "dz_sleepy_log", "position": [450, 300], "color": [1.0, 1.0, 1.0], "label": "a mossy log", "interactive": true, "lore": "A log so mossy it has become a sofa. Something small has been sleeping on it for a hundred years, on and off.", "solid": true, "collision_radius": 10},
 		{"id": "old_stone", "type": "dz_moss_stone", "position": [-1350, -350], "color": [1.0, 1.0, 1.0], "label": "a stone with a name worn off", "interactive": true, "lore": "Letters were cut here once. Moss has gently put them to bed.", "solid": true, "collision_radius": 6},
+		{"id": "hollow_fire", "type": "dz_fire_pit", "position": [250, 790], "color": [1.0, 0.9, 0.62], "label": "the Hollow Fire", "tags": ["warm", "together"], "interactive": true, "lore": "The Hollow Fire. It has been burning low for as long as anyone has been coming here, and nobody remembers lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way.", "solid": true, "collision_radius": 14},
+		{"id": "fire_log_n", "type": "dz_fire_log", "position": [250, 746], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
+		{"id": "fire_log_sw", "type": "dz_fire_log", "position": [206, 820], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
+		{"id": "fire_log_se", "type": "dz_fire_log", "position": [294, 820], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
 		{"id": "moss_hollows_dz_fern_clump_0", "type": "dz_fern_clump", "position": [-836, 477], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_1", "type": "dz_fern_clump", "position": [-779, 189], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_2", "type": "dz_fern_clump", "position": [-1443, 454], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1274,7 +1282,6 @@
 		{"id": "drowse_landing_dz_fern_clump_13", "type": "dz_fern_clump", "position": [-194, 768], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_moss_mound_0", "type": "dz_moss_mound", "position": [-232, 981], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_1", "type": "dz_moss_mound", "position": [-417, 1032], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "drowse_landing_dz_moss_mound_2", "type": "dz_moss_mound", "position": [298, 744], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_3", "type": "dz_moss_mound", "position": [-227, 945], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_4", "type": "dz_moss_mound", "position": [-9, 690], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_5", "type": "dz_moss_mound", "position": [-443, 996], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
@@ -1306,7 +1313,6 @@
 		{"id": "drowse_landing_dz_hanging_lamp_1", "type": "dz_hanging_lamp", "position": [-489, 940], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
 		{"id": "drowse_landing_dz_hanging_lamp_2", "type": "dz_hanging_lamp", "position": [486, 875], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
 		{"id": "drowse_landing_dz_hanging_lamp_3", "type": "dz_hanging_lamp", "position": [343, 949], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
-		{"id": "drowse_landing_dz_hanging_lamp_4", "type": "dz_hanging_lamp", "position": [184, 757], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
 		{"id": "moss_hollows_dz_hanging_lamp_0", "type": "dz_hanging_lamp", "position": [-1412, 558], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
 		{"id": "moss_hollows_dz_hanging_lamp_1", "type": "dz_hanging_lamp", "position": [-1384, 981], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
 		{"id": "moss_hollows_dz_hanging_lamp_2", "type": "dz_hanging_lamp", "position": [-1228, 530], "color": [1.0, 0.9, 0.62], "label": "a hanging lamp"},
@@ -1380,6 +1386,70 @@
 		{"id": "yawning_rise_dz_moss_stone_2", "type": "dz_moss_stone", "position": [432, -522], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6}
 	],
+	"fences": [
+		{"from": [235, 742], "to": [265, 742], "thickness": 10},
+		{"from": [191, 816], "to": [221, 816], "thickness": 10},
+		{"from": [279, 816], "to": [309, 816], "thickness": 10}
+	],
+	"seats": [
+		{"id": "fire_log_n_a", "at": [241, 741], "face": [0.214, 0.977], "off": [241, 728]},
+		{"id": "fire_log_n_b", "at": [259, 741], "face": [-0.214, 0.977], "off": [259, 728]},
+		{"id": "fire_log_sw_a", "at": [197, 815], "face": [0.849, -0.529], "off": [197, 829]},
+		{"id": "fire_log_sw_b", "at": [215, 815], "face": [0.728, -0.686], "off": [215, 829]},
+		{"id": "fire_log_se_a", "at": [285, 815], "face": [-0.728, -0.686], "off": [285, 829]},
+		{"id": "fire_log_se_b", "at": [303, 815], "face": [-0.849, -0.529], "off": [303, 829]},
+		{"id": "landing_seat", "at": [130, 939], "face": [0.0, 1.0], "off": [130, 954], "lift": 8, "clip": 7},
+		{"id": "hammock_1", "at": [560, 561], "face": [0.0, 1.0], "off": [560, 576], "lift": 9, "clip": 8},
+		{"id": "hammock_2", "at": [-1000, 801], "face": [0.0, 1.0], "off": [-1000, 816], "lift": 9, "clip": 8},
+		{"id": "moss_hollows_dz_cap_seat_0", "at": [-673, 898], "face": [0.0, 1.0], "off": [-673, 913], "lift": 8, "clip": 7},
+		{"id": "moss_hollows_dz_cap_seat_1", "at": [-1433, 659], "face": [0.0, 1.0], "off": [-1433, 674], "lift": 8, "clip": 7},
+		{"id": "moss_hollows_dz_cap_seat_2", "at": [-630, 412], "face": [0.0, 1.0], "off": [-630, 427], "lift": 8, "clip": 7},
+		{"id": "moss_hollows_dz_cap_seat_3", "at": [-580, 441], "face": [0.0, 1.0], "off": [-580, 456], "lift": 8, "clip": 7},
+		{"id": "hammock_wood_dz_cap_seat_0", "at": [1373, 282], "face": [0.0, 1.0], "off": [1373, 297], "lift": 8, "clip": 7},
+		{"id": "hammock_wood_dz_cap_seat_1", "at": [955, -300], "face": [0.0, 1.0], "off": [955, -285], "lift": 8, "clip": 7},
+		{"id": "hammock_wood_dz_cap_seat_2", "at": [1285, 263], "face": [0.0, 1.0], "off": [1285, 278], "lift": 8, "clip": 7},
+		{"id": "hammock_wood_dz_cap_seat_3", "at": [447, 245], "face": [0.0, 1.0], "off": [447, 260], "lift": 8, "clip": 7},
+		{"id": "quiet_end_dz_cap_seat_0", "at": [-417, -546], "face": [0.0, 1.0], "off": [-417, -531], "lift": 8, "clip": 7},
+		{"id": "quiet_end_dz_cap_seat_1", "at": [-414, -893], "face": [0.0, 1.0], "off": [-414, -878], "lift": 8, "clip": 7},
+		{"id": "burrow_banks_dz_cap_seat_0", "at": [945, 986], "face": [0.0, 1.0], "off": [945, 1001], "lift": 8, "clip": 7},
+		{"id": "burrow_banks_dz_cap_seat_1", "at": [1104, 693], "face": [0.0, 1.0], "off": [1104, 708], "lift": 8, "clip": 7},
+		{"id": "burrow_banks_dz_cap_seat_2", "at": [994, 639], "face": [0.0, 1.0], "off": [994, 654], "lift": 8, "clip": 7}
+	],
+	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
+	"hangout": {
+		"fire": {
+			"id": "hollow_fire",
+			"center": [
+				250,
+				782
+			],
+			"seat_prefix": "fire_log_",
+			"embers": 0.22,
+			"per_sitter": 0.26,
+			"rise_seconds": 6.0,
+			"fall_seconds": 45.0,
+			"tell_every": 7.0,
+			"tell_first": 2.5,
+			"dreams": {
+				"crooked_arch": "res://assets/sprites/dz_dream_crooked_arch.png",
+				"three_stones": "res://assets/sprites/dz_dream_three_stones.png",
+				"lantern_log": "res://assets/sprites/dz_dream_lantern_log.png",
+				"toadstool_ring": "res://assets/sprites/dz_dream_toadstool_ring.png",
+				"sleeper_stone": "res://assets/sprites/dz_dream_sleeper_stone.png"
+			},
+			"lines": {
+				"sit": "You sit down by the fire. It's warm, and nobody here is in a hurry.",
+				"dream": "Your companion watches the smoke. Something it dreamed drifts up in it.",
+				"friend_dream": "A picture drifts up in the smoke: somebody's companion has been dreaming.",
+				"no_dream": "Your companion curls up by the fire and watches the smoke. If it had napped somewhere safe and dreamed, you might see the dream drift up in it."
+			}
+		},
+		"gestures": [
+			"wave",
+			"yawn",
+			"hum"
+		]
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Dozewood'). reveal.type 'dream': the companion only dozes off in one of reveal.spots (nap spots) when it feels safe (a welcomed pet, you still and close, a calm mood; DreamGate), dreams of the landmark at reveal.landmark_position (picture: reveal.picture), and when you and it walk there together the prop rises (DozeDirector / SecretDirector). The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "dream_lantern",

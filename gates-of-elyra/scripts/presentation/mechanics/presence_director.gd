@@ -72,6 +72,9 @@ var _bounds := Rect2()         # the world's walkable bounds, kept to CLAMP untr
 # item we hold ("rod" or "") and, while fishing, { b: [x, y], ph, n, k?, r?, c? }. Set by FishingDirector.
 var _held := ""
 var _fishing: Dictionary = {}
+# What our companion dreamed this visit (a landmark key, Dozewood), relayed so friends sitting round the Hollow
+# Fire see the dream drift up in the smoke. "" until it dreams.
+var _dream := ""
 
 
 ## Wire up to the Net seam: publish our identity once, and react to peers joining, moving, and leaving,
@@ -191,6 +194,8 @@ func _local_identity() -> Dictionary:
 	}
 	if not _fishing.is_empty():
 		out["fishing"] = _fishing
+	if _dream != "":
+		out["dream"] = _dream
 	return out
 
 
@@ -202,6 +207,19 @@ func set_activity(held: String, fishing: Dictionary) -> void:
 	_held = held
 	_fishing = fishing.duplicate(true)
 	Net.set_local_identity(_local_identity())
+
+
+## Our companion dreamed (HangoutDirector, from Dozewood's nap): re-publish our identity so friends round the
+## fire can see the dream. Only sent when it changes.
+func set_dream(key: String) -> void:
+	if key == _dream:
+		return
+	_dream = key
+	Net.set_local_identity(_local_identity())
+
+
+func local_dream() -> String:
+	return _dream
 
 
 ## Our companion just changed daemon form: refresh the relayed identity so peers re-render it.
@@ -583,6 +601,36 @@ func remote_lantern_positions() -> Array:
 func peer_position(peer_id: String) -> Variant:
 	var rp: Variant = (_remote_pairs.get(peer_id, {}) as Dictionary).get("player")
 	return (rp as Node2D).position if rp != null and is_instance_valid(rp) else null
+
+
+## A drawn peer's avatar node, or null (out of sight, or gone): a gesture is shown over it.
+func peer_avatar(peer_id: String) -> Node2D:
+	var rp: Variant = (_remote_pairs.get(peer_id, {}) as Dictionary).get("player")
+	return rp as Node2D if rp != null and is_instance_valid(rp) else null
+
+
+## What a peer's companion dreamed this visit (their identity's `dream`), or "".
+func peer_dream(peer_id: String) -> String:
+	var rec: Dictionary = _roster.get(peer_id, {})
+	if rec.is_empty():
+		return ""
+	return String((rec.get("ident", {}) as Dictionary).get("dream", ""))
+
+
+## Every drawn peer who is SITTING right now, and on which seat (PlayerView works it out from where they are
+## and whether they're still, SeatLogic): [{ id, seat }]. Sorted by id, so every screen counts them in the same
+## order.
+func remote_seated() -> Array:
+	var out: Array = []
+	for peer_id in _remote_pairs:
+		var rp: Variant = _remote_pairs[peer_id].get("player")
+		if rp == null or not is_instance_valid(rp):
+			continue
+		var i := (rp as PlayerView).seat_index()
+		if i >= 0:
+			out.append({ "id": String(peer_id), "seat": i })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
+	return out
 
 
 ## A peer's name, or "a wanderer" if their identity hasn't arrived yet.

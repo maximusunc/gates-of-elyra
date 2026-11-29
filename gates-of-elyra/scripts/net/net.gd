@@ -97,6 +97,9 @@ signal wishes_received(n: int)
 signal wish_made(n: int, paid: bool, balance: int)
 signal wish_refused(reason: String)
 signal wished(by: String, n: int, paid: bool)
+## Someone ELSE in our world made a GESTURE while sitting (Dozewood's Hollow Fire): a wave, a yawn, a hum. The
+## server stamps who; HangoutDirector shows it over their avatar.
+signal gestured(by: String, kind: String)
 ## A world's spec arrived (and was cached, in memory + on disk): the display-agnostic core +
 ## presentation profiles. The world layer builds (first paint) or rebuilds (the world changed under
 ## us) from it. spec = { "core": {...}, "profiles": { "2d": {...} } }.
@@ -623,6 +626,15 @@ func send_wish() -> void:
 	if not _can_send():
 		return
 	_push_event("wish", {})
+
+
+## Make a GESTURE (a wave, a yawn, a hum) everyone else in our world sees over our avatar. The server checks the
+## world offers it (its spec's `hangout.gestures`) and how soon after our last, then relays it as `gestured`
+## with our id. Nothing is kept. A no-op until joined.
+func send_gesture(kind: String) -> void:
+	if not _can_send():
+		return
+	_push_event("gesture", { "kind": kind })
 
 
 ## Ask the server for a page of the world directory (the Vale's Gateway): listed worlds matching
@@ -1458,6 +1470,11 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var wby: Variant = payload.get("by", "")
 			if wby is String:
 				wished.emit(wby, int(payload.get("n", 0)), bool(payload.get("paid", false)))
+		"gestured":
+			var gby: Variant = payload.get("by", "")
+			var gkind: Variant = payload.get("kind", "")
+			if gby is String and gkind is String and gkind != "":
+				gestured.emit(gby, gkind)
 		"clock":
 			var server_ms: Variant = payload.get("ms", null)
 			if server_ms is float or server_ms is int:

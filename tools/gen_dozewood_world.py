@@ -14,6 +14,11 @@ dream-lantern is waiting under it; examining it claims the secret as usual. Four
 landmarks stand elsewhere (a pond with three stones, a lantern log, a ring of toadstools, a sleeping
 boulder), so the picture is something to recognise, not just to follow.
 
+THE HOLLOW FIRE (docs/dozewood-replay-design.md, "Third pass", A): a fire ringed by logs near the landing, the
+world's place to sit and be together. The spec's `seats` (SeatLogic) are its logs, every toadstool seat and both
+hammocks; its `hangout` block holds the fire (FireCircle: it burns brighter the more people sit round it, and the
+dreams of the sitters' companions drift up in its smoke) and the gestures offered while you sit (wave, yawn, hum).
+
 Hand-authored: regions, ponds, the nap spots, the landmarks, every lore line, the art override, the
 secret. Procedural (seeded, so re-running reproduces it): the scatter of trees and props, kept clear of
 the landmarks, nap spots, ponds and the landing.
@@ -74,6 +79,16 @@ SLEEPER = (1250, 560)
 STONES = [(POND_STONES_CENTER[0] + 124 * math.cos(math.radians(a)), POND_STONES_CENTER[1] + 124 * math.sin(math.radians(a)))
           for a in (-150, -30, 90)]
 
+# ── the Hollow Fire: a place to sit together, near where you arrive ───────────────────────────────────
+FIRE = (250, 790)          # the pit's ground point; its flames stand FIRE_LIFT px above it
+FIRE_LIFT = 8
+FIRE_CLEAR = 92            # trees and scattered props are kept this far off (a clearing round the fire)
+FIRE_LOGS = [              # (id, centre, which way the sitters face, where they step off to)
+    ("fire_log_n", (FIRE[0], FIRE[1] - 44), "south"),
+    ("fire_log_sw", (FIRE[0] - 44, FIRE[1] + 30), "north"),
+    ("fire_log_se", (FIRE[0] + 44, FIRE[1] + 30), "north"),
+]
+
 
 def prop(id, type, pos, color, label, lore=None, tags=None, solid=None, radius=None):
     p = {"id": id, "type": type, "position": [round(pos[0]), round(pos[1])], "color": [round(c, 2) for c in color], "label": label}
@@ -122,7 +137,7 @@ SPECIAL += [
     prop("landing_lamp", "dz_hanging_lamp", (-150, 880), LAMP, "a hanging lamp",
          "A paper lamp on a crook of wood. Its light comes and goes about once a breath, if you breathe slowly."),
     prop("hammock_1", "dz_hammock", (560, 560), WHITE, "a hammock",
-         "A hammock slung between two posts. It's too small for you. It sways a little when you look at it, as if it knew."),
+         "A hammock slung between two posts. It sways a little when you look at it, as if it knew. There's just room for you, if you sit very still."),
     prop("hammock_2", "dz_hammock", (-1000, 800), WHITE, "a hammock",
          "A lilac hammock with a pillow already in it. The pillow has a dent in it, and the dent is still warm."),
     prop("sleepy_log", "dz_sleepy_log", (450, 300), WHITE, "a mossy log",
@@ -130,6 +145,37 @@ SPECIAL += [
     prop("old_stone", "dz_moss_stone", (-1350, -350), WHITE, "a stone with a name worn off",
          "Letters were cut here once. Moss has gently put them to bed.", solid=True, radius=6),
 ]
+# The fire's props join the list AFTER the scatter (FIRE_PROPS), so they don't move a single tree elsewhere.
+FIRE_PROPS = [prop("hollow_fire", "dz_fire_pit", FIRE, LAMP, "the Hollow Fire",
+                    "The Hollow Fire. It has been burning low for as long as anyone has been coming here, and nobody remembers "
+                    "lighting it. It burns brighter the more people sit round it. Sit down; it's better company that way.",
+                    tags=["warm", "together"], solid=True, radius=14)]
+FENCES = []
+SEATS = []
+
+
+def seat(id, at, face, off, lift=None, clip=None):
+    n = math.hypot(face[0], face[1]) or 1.0
+    s = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
+         "off": [round(off[0]), round(off[1])]}
+    if lift is not None:
+        s["lift"] = lift
+    if clip is not None:
+        s["clip"] = clip
+    SEATS.append(s)
+
+
+FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
+for log_id, (lx, ly), facing in FIRE_LOGS:
+    FIRE_PROPS.append(prop(log_id, "dz_fire_log", (lx, ly), WHITE, "a log by the fire", solid=False))
+    # The log blocks as a short capsule, so its seats can't be stood on by walking past: only sitting puts you there.
+    FENCES.append({"from": [lx - 15, ly - 4], "to": [lx + 15, ly - 4], "thickness": 10})
+    for k, dx in (("a", -9), ("b", 9)):
+        at = (lx + dx, ly - 5)
+        face = (FIRE_FLAME[0] - at[0], FIRE_FLAME[1] - at[1])
+        # you get up off the back of the log, away from the fire
+        off = (at[0], ly - 18) if facing == "south" else (at[0], ly + 9)
+        seat("%s_%s" % (log_id, k), at, face, off)
 
 placed = [(p["position"][0], p["position"][1], 30) for p in SPECIAL]
 for lm in LANDMARKS:
@@ -202,9 +248,48 @@ for reg, n in [("lampwick_reach", 3), ("yawning_rise", 3), ("moss_hollows", 3)]:
     props(reg, n, "dz_sleepy_log", "a mossy log", r=22, solid=True, radius=8)
 props("yawning_rise", 4, "dz_moss_stone", "a mossy stone", r=18, solid=True, radius=6)
 
-ALL_PROPS = SPECIAL + PROPS
-
 S = "res://assets/sprites/"
+
+# The fire's clearing: drop any scattered tree or prop that fell in it (filtered after the scatter, so the rest of
+# the forest is exactly as it was before the fire was added).
+TREES = [t for t in TREES if math.hypot(t[0] - FIRE[0], t[1] - FIRE[1]) >= FIRE_CLEAR]
+PROPS = [p for p in PROPS if math.hypot(p["position"][0] - FIRE[0], p["position"][1] - FIRE[1]) >= FIRE_CLEAR - 16]
+
+ALL_PROPS = SPECIAL + FIRE_PROPS + PROPS
+
+# Every toadstool seat is a real seat now ("exactly the right height for sitting"), and so is each hammock. They
+# don't collide, so stopping right on one sits you down, the way Lingerlong's pool edge does.
+for p in ALL_PROPS:
+    x, y = p["position"]
+    if p["type"] == "dz_cap_seat":
+        seat(p["id"], (x, y - 1), (0, 1), (x, y + 14), lift=8, clip=7)
+    elif p["type"] == "dz_hammock":
+        seat(p["id"], (x, y + 1), (0, 1), (x, y + 16), lift=9, clip=8)
+
+# What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
+SIT_LINES = [
+    "You sit down. Nobody here is in a hurry, least of all the moss.",
+    "You sit for a while. Your companion settles beside you.",
+    "A good place to sit. The dusk carries on without you.",
+]
+GESTURES = ["wave", "yawn", "hum"]
+HANGOUT = {
+    "fire": {
+        "id": "hollow_fire", "center": list(FIRE_FLAME), "seat_prefix": "fire_log_",
+        "embers": 0.22, "per_sitter": 0.26, "rise_seconds": 6.0, "fall_seconds": 45.0,
+        "tell_every": 7.0, "tell_first": 2.5,
+        # what a companion may have dreamed of, and its picture (DozeDirector's dream; all five are baked)
+        "dreams": {lm: S + "dz_dream_%s.png" % lm for lm in ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone"]},
+        "lines": {
+            "sit": "You sit down by the fire. It's warm, and nobody here is in a hurry.",
+            "dream": "Your companion watches the smoke. Something it dreamed drifts up in it.",
+            "friend_dream": "A picture drifts up in the smoke: somebody's companion has been dreaming.",
+            "no_dream": "Your companion curls up by the fire and watches the smoke. If it had napped somewhere safe and dreamed, you might see the dream drift up in it.",
+        },
+    },
+    "gestures": GESTURES,
+}
+
 
 
 def ramp(*rows):
@@ -219,7 +304,8 @@ ROUNDS = ["round_a", "round_b", "round_c"]
 OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
-              "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat"]
+              "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
+              "dz_fire_pit", "dz_fire_log"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -281,7 +367,8 @@ ART = {
         "props": {"extra_types": PROP_TYPES},
         # the lamps' slow pale light: a soft halo that breathes
         "prop_lights": {"dz_hanging_lamp": {"radius": 40, "y": -20, "alpha": 0.40},
-                        "dz_lantern_log": {"radius": 34, "y": -10, "alpha": 0.36}},
+                        "dz_lantern_log": {"radius": 34, "y": -10, "alpha": 0.36},
+                        "dz_fire_pit": {"radius": 30, "y": -8, "alpha": 0.30}},
     },
     "daycycle": {"enabled": True, "period_sec": 700, "loop": True, "stops": [
         {"t": 0.0, "tint": [0.92, 0.90, 1.0], "vignette": [0.08, 0.06, 0.18], "vstrength": 0.40},
@@ -386,6 +473,10 @@ out.append('\t"paths": [],')
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -407,10 +498,18 @@ for pd in PONDS:
     for sp in NAP_SPOTS + [ARCH, SECRET_POS, LANTERN_LOG, TOAD_RING, SLEEPER]:
         assert math.hypot(sp[0] - pd["center"][0], sp[1] - pd["center"][1]) > pd["radius"] + 40, "a landmark/nap spot sits in a pond"
 assert math.hypot(SECRET_POS[0] - ARCH[0], SECRET_POS[1] - ARCH[1]) < 20
+for t in d["trees"]:
+    assert math.hypot(t[0] - FIRE[0], t[1] - FIRE[1]) >= FIRE_CLEAR, "a tree stands in the fire's clearing"
+seat_ids = [st["id"] for st in d["seats"]]
+assert len(seat_ids) == len(set(seat_ids)), "duplicate seat ids"
+assert sum(1 for i in seat_ids if i.startswith("fire_log_")) == 6, "six seats round the fire"
+for st in d["seats"]:
+    # nobody steps off a seat into the fire
+    assert math.hypot(st["off"][0] - FIRE[0], st["off"][1] - FIRE[1]) > 14 + 8, st["id"]
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
-print("props:", len(d["props"]), "| trees:", kinds)
+print("props:", len(d["props"]), "| trees:", kinds, "| seats:", len(d["seats"]))
 for path in ["server/priv/world_seeds/dozewood.json", "gates-of-elyra/tests/world_fixtures/dozewood.json"]:
     open(path, "w").write(text)
 print("wrote both files")
