@@ -59,6 +59,7 @@ var _seat_ix: Array = []       # per nook: { kind: seat index }
 var _here := -1                # the cottage we're at (within NEAR of its middle), last time we looked
 var _spot := ""                # which of its spots we stand on ("doorstep", "doormat", "")
 var _inside := false           # whether we're in its room (the cutaway)
+var _was_sitting := false
 var _asked_at := Vector2.INF
 var _acc := 0.0
 var _clock := 0.0
@@ -188,7 +189,9 @@ func update(delta: float) -> void:
 	if _acc < STEP:
 		return
 	_acc = 0.0
-	_look()
+	var sitting := _player.is_sitting()
+	_look(sitting != _was_sitting)   # (sitting down or getting up on the spot changes which outlines show)
+	_was_sitting = sitting
 
 
 # ── the use button ──

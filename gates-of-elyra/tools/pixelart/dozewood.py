@@ -1207,10 +1207,28 @@ def _in_door(x, y, grow=0.0):
     return x * x + (y - top_c) ** 2 <= r * r
 
 
+COT_TOP_SPLIT = -36     # the trunk's top above this row (from the middle) fades with the crown; below it, it stays
+
+
+def _cot_top(c, far):
+    """The trunk's top, under the crown: dark and mossy, seen only when the crown fades as you walk behind it. Its far
+    part (`far`) goes with the crown, so it fades too and never hides you; its near part stays with the trunk and keeps
+    the room's floor out of sight."""
+    fx, fy = COT_FX, COT_FY
+    rng = random.Random("dz-cottage-top-%d" % far)
+
+    def put(x, y, dx, dy):
+        if (y < fy + COT_TOP_SPLIT) == far:
+            c.put(x, y, MOSS_DEEP[0] if rng.random() < 0.7 else MOSS_DEEP[1])
+    c.ellipse(fx, fy - COT_WALL, COT_RX, COT_RY, put)
+
+
 def _cot_trunk(c):
     """THE OUTSIDE: a great old trunk with its roots, an open round doorway, two little round windows and a peg by the
     door for the owner's tag."""
     fx, fy = COT_FX, COT_FY
+    # the near part of the trunk's top (the rest is the crown's: _cot_top)
+    _cot_top(c, False)
     _cot_face(c, lambda x: COT_WALL, "dz-cottage-bark")
     _cot_roots(c)
     base = _arc(0, COT_RX, COT_RY)
@@ -1299,7 +1317,11 @@ def _cot_canopy(name):
     lobes = [(x + rng.randint(-3, 3), y + rng.randint(-3, 2), r + rng.randint(-2, 1)) for x, y, r in lobes]
     layout = {"size": (COT_FW, COT_FH), "lobes": lobes}
     mask, shade = trees._sphere_canopy(layout, rng)
-    img = trees._paint_part(shade, mask, trees.FOLIAGE[foliage])
+    leaves = trees._paint_part(shade, mask, trees.FOLIAGE[foliage])
+    top = Canvas(COT_FW, COT_FH)
+    _cot_top(top, True)
+    img = top.img
+    img.alpha_composite(leaves)
     px = img.load()
     dark = trees.FOLIAGE[foliage][0] + (255,)
     mid = trees.FOLIAGE[foliage][1] + (255,)

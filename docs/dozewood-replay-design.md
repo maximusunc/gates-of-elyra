@@ -757,6 +757,9 @@ moves one transform a frame; the whale is ~60 draw calls a frame while it swims)
 
 ### F. Your Nook, as built (2026-11-29)
 
+*(Reshaped the same day into tree-hollow cottages, with one spot per job and a first-person night watch: see "Nook
+cottages, as built" below. Items 1, 2, 3 (where you stand), 7 (where you stand), 8 and 13 below describe the first build.)*
+
 The owner chose (2026-11-29): **furniture is a free set to choose from**: each slot offers a few authored choices, free; a
 place to make yours, not a shop. Kept deliberately small and authored (no free placement, no building tools: not UGC).
 Everything finer was the builder's and is open for review:
@@ -1035,7 +1038,7 @@ lap and Stop on Use, finished with a word, and put on show beside the scarf, unt
 carved fox). After looking: the block was held at the chin (moved down into the lap). *Not checked:* the channel test
 covers whittling only as "not yet" (written), two real clients.
 
-**Watching the night** (the fourth commit):
+**Watching the night** (the fourth commit; *replaced by the first-person watch, "Nook cottages, as built", 21-30*):
 
 24. **Where.** On the cushion, the bench **or in the hammock** (lying back and looking up is the natural way to do it).
     "Watch the night" starts straight away: no sheet of its own. Use says **"Stop"**; a touch of the stick (standing up)
@@ -1067,6 +1070,146 @@ with the Sleepwalker's word and nothing in our hands, the view lifted and widene
 standing up doing the same, a friend watching drawn with nothing in their hands and their companion lying down),
 `smoke_deep_night` and the other Dozewood smokes, and a screenshot (`nook_watch`). *Not checked:* the web build's frame
 rate with the wider view, a real odd night (the word was checked with a stand-in), two real clients.
+
+### Nook cottages, as built (2026-11-29)
+
+The owner played the nooks and said: *"I was imagining the nook as being more like a person's house, not a little circle
+in the middle of the woods. I also found it a little hard to figure out where to stand to arrange vs sit vs lay in the
+hammock. And for watching the night, what if we go FPV so the person is really watching the night."* Decided with it:
+**each nook becomes a tree-hollow cottage** (a great old tree, a round door and small windows, one cosy room; walk in and
+the roof lifts away; walls collide with a doorway gap; still 14, still fixed slots, all free, not UGC; friends see every
+claimed one furnished and can walk in and sit; the tag hangs by the door); **the claim rules stay as they were**; **one
+spot per job** (claim on the doorstep from outside, arrange on a doormat inside, a marked outline for every seat);
+**the hammock moves outside**, slung to a neighbouring tree; **watching the night goes first person**, looking up at a
+starry sky with the treetops leaning in, the whale or the Sleepwalker overhead on an odd night, only on your own screen;
+reading, knitting and whittling stay as built, from the inside seat. Everything finer was the builder's and is open for
+review:
+
+**The cottage**
+
+1. **Size and shape.** The room is an ellipse round the nook's point (the wall's middle line 120 x 72 px; the art's inner
+   wall 112 x 64, its bark 128 x 80). The trunk stands 50 px before a big crown takes over (176 x 204 px in all, a little
+   bigger than the wood's great oak), so a cottage reads as the oldest tree about, with a person a third of its trunk's
+   height. One shape for all fourteen; only the crown's moss differs (three, in turn).
+2. **The look.** The grove's own bark and moss ramps and sphere-lit crown clumps (`trees._sphere_canopy`), a few strands of
+   hanging moss, short thick roots spreading into the moss, moss creeping up the bark. A round doorway in a pale heartwood
+   frame with the plum door standing open against the trunk, a flat stepping stone, two little round cross-paned windows
+   with mossy sills, a peg by the door. **Free:** the doorway dark inside, the windows dark, the peg empty. **Claimed:** the
+   windows glow warm and lamplight fills the doorway (a `lit` overlay, unoutlined), and the owner's pale tag hangs on the
+   peg. The name is not drawn in the world (examining reads it), as before.
+3. **The cutaway.** Stepping into the doorway or the room (`NookRules.inside`: the room's ellipse, or the doorway's 30 px
+   gap), over about a third of a second the trunk fades, the crown fades and rises 16 px, and the room shows: its **back**
+   (the inside of the trunk's back half in warm heartwood, cut on a slant: 36 px tall at the back, down to 7 at the sides,
+   a pale ring of fresh wood on the cut, a round window with a star in it) and a low **front strip** (the front half cut to
+   7 px, the doorway a gap with a wooden threshold). The **floor** is a flat prop (`dz_cottage_floor`: honey planks, darker
+   toward the walls, a lilac rug, a straw doormat). Only your own screen opens up: from outside, friends inside are hidden
+   by the trunk, like the home house.
+4. **Walking behind it.** Behind the trunk under the crown (`NookRules.behind`), only the crown fades (to 45%) so you can
+   see yourself. The trunk's top under the crown is dark moss, split at the room's back wall: the far part fades with the
+   crown (so it never hides you), the near part stays with the trunk (so the room's floor never shows through). (A first
+   version faded the whole tree and showed the floor through the bark: it looked wrong.)
+5. **Walls.** Fourteen segment fences per cottage round the ellipse (8 px thick), stopping 19 px each side of the doorway, so
+   the opening is 30 px clear. The point is snapped to the companion's 24 px route grid (a cell's middle on the doorway's
+   line and on the room's middle row), so the companion's routing always sees a way in through the door (`test_nook_rules`
+   walks every cottage: in through the door from the doorstep, kept out everywhere else, every spot standable).
+6. **Where.** The same fourteen hand-picked spots round the edge, but each now needs its whole footprint clear (circles for
+   the trunk and crown, the stones by the door, the doorstep, the hammock and its tree): the nearest grid point to its spot
+   with every landmark, nap spot, pond, seat, lamp, portal and prop 22 px clear of it, herbs, moon-flowers and the
+   Sleepwalker's resting places 10 px, its route 40 px, the Moon-Hollow 260, the landing 300, the fire 300, the garden 260,
+   and 340 px between cottages. Most moved a little (one, by the north-west, about 200 px). Trees, ferns and moss mounds in
+   a footprint are dropped (the scatter itself is unchanged); no bushes in one (`understory_clear`).
+7. **The neighbouring tree** is a real spec tree (an oak), 122 px east and 16 south of the room's middle, added after the
+   scatter; the hammock is slung between it and the trunk.
+8. **Inside the room, by default.** Claimed fresh, a cottage has a **moss armchair inside and the hammock outside** (the
+   hammock is now the default for "Outside", so a new owner finds the night watch). Before, it was a cushion only.
+9. **The slots** (keys unchanged, so stored arrangements read): **A seat** (`cushion`): a lilac, moss or amber armchair, a
+   log bench, or none, all on the same spot by the west wall. **A light** (`lamp`): a paper lamp on a bracket or a lantern
+   in a jar on a little wall shelf, on the back wall, east of the window, glowing. **Outside** (`rest`): the hammock, or
+   none. A nook's old "log bench" for `rest` is no longer a choice there, so it reads as the default (the hammock):
+   **that is the whole migration**; no server change. **Shelf**: a wall shelf west of the window with the bell-jar (the
+   curio tinted with your find) and three tiny books. **A plant** (`pot`): moss, sleepbuds or a fern, on the floor by the
+   east wall. Sheet heading "Make it home"; the slot names are the spec's.
+10. **Things on show** stand on their little stones **outside, west of the door**, so passers-by see them without walking
+    in (the owner offered a windowsill inside or stones by the door; chosen for being seen). Examining reads "Set out on
+    little stones by the door: ...".
+11. **Furnishings are drawn only while the room is open** (or opening); shut, the trunk hides them, so they're hidden.
+12. **Words.** Free: "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's
+    for now. Stand on the doorstep to make it yours." Claimed: "You hang your tag by the door, and the windows warm. This
+    little house is yours: stand on the doormat inside to arrange it." Home: "Your companion trots in through the round
+    door, has a good sniff round, and settles, pleased to be home." (now when you step inside your own). The far sheet:
+    "Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home." The examine
+    label is "a little house in a tree"; the Use button's icon is a little tree with a lit door.
+13. **Examine inside.** The cottage's own examine entry (at its door) doesn't prompt while you're in its room, so the
+    "Examine" bubble doesn't sit over the room; a tap still works.
+
+**One spot per job**
+
+14. **The spots**, each a soft pale outline (24 x 11 px) with a 7 x 5 px glyph: a **heart** on a free cottage's doorstep
+    (make it yours), a little **house** on your own doormat (arrange), a **chair** on each inside seat's spot (sit), a
+    **hammock** on the hammock's (lie down). Faint (38%) while you're at the cottage, bright (95%) under your feet; hidden
+    while you sit. Which show: a free cottage, its doorstep within 120 px; inside a claimed one, its seat's outline (and
+    the doormat, in yours only); outside, the hammock's within 120 px.
+15. **Standing on one** is within 9 px of it (`spot_r`). Use offers: the doorstep "Make it yours" (or "Move here"); the
+    doormat "Arrange" (your own only); a seat's outline "Sit", or **"Lie down"** for a hammock (SeatDirector now says "Lie
+    down" for any lying seat, the wood's hammocks and Lingerlong's loungers too). Nothing anywhere else: the old
+    ambiguity (Arrange within 18 px of the middle, Sit within 30 of any seat, all in the same small dip) is gone.
+16. **Seats with a spot** (`SeatLogic`'s `spot`/`spot_r`): offered only standing on their spot (the step-off point in front
+    of the seat), not anywhere within reach of the anchor. Getting up puts you back on the spot. The world's other seats
+    are unchanged.
+17. **Examining** a free cottage on its doorstep claims it; anywhere else it describes it. Your own: on the doormat the full
+    sheet, anywhere else just "Let it go". Someone else's: read, as before.
+18. **The server is unchanged**: its reaches (claim within 64 px of the room's middle, arrange and making within 120) all
+    cover the new spots (the doorstep is 50 px out, the hammock 90).
+
+**Watching the night, first person**
+
+19. **Where.** The hammock only (lying back and looking up); not the armchair (under a roof) or the bench. Reading is still
+    offered in the hammock.
+20. **The camera** (`NookWatch`, pure, over `ViewProjection.project3`, new: a point above the ground, for any tilt): the eye
+    11 units over where you lie, tilting from 24 deg to 84 deg up over **2.2 s** (eased), a fixed lens (118); back over
+    **1.6 s**. Facing so that what's past your head is at the top of the view. The sky has covered the ordinary view by 55%
+    of the way, and from then the world under it isn't drawn (WorldArt and the Scenery hidden; back the moment it starts to
+    go).
+21. **The sky** (`assets/dz_night_sky.gdshader`, one quad): deep blue going lilac at the edges, two layers of twinkling stars
+    (more in the band), a soft milky band on a slant, the moon up and to the right with a halo, slow clouds drifting over it
+    all and lit at their edges near the moon, a soft dark round the edge. While the look tilts up, the sky slides down into
+    view. Colours in the spec (`watch.sky`).
+22. **The trees** within 320 px (at most 28, nearest first): the wood's own, its great trees and the cottages' crowns
+    (yours looms over one side), each a dark trunk rising from the edge of the view to a crown of leafy clumps with a faint
+    moonlit rim. Seen from below they stand taller than their pictures on the moss (a round tree 118, an oak 130, a great
+    tree 190, a cottage 150 units), so the ones round about lean in over the edges; at their sprite heights only the two
+    beside the hammock showed. Drawn once per camera change (only during the tilt), then swaying by a transform.
+23. **Fireflies:** fourteen, drifting slowly and blinking, warm green, additive.
+24. **Odd nights.** The lantern-whale, if it's swimming, swims over (its own LanternWhaleView on the same clock, behind the
+    trees' crowns). On a Sleepwalker night, if it's within about 500 px, its sprite passes over the treetops as a vast dark
+    shape (its current frame, 150 units up, turned to lean in like the trees). The word on starting still says what's out.
+25. **The words.** Start: "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under
+    the hammock." Stop: "You bring your eyes back down from the stars." Lying 4 s still brings Deep Night as ever (its line may
+    follow).
+26. **What's gone:** the lift-and-widen view (`CameraRig.hold_view`) and the 40% deeper dusk (`DeepNightDirector`'s sky floor,
+    removed: nothing else used it). The world's camera is left alone.
+27. **Friends** see you lying in the hammock with your companion under it (activity "watch", as before); nothing else is sent.
+28. **Cost:** nothing when not watching (the view is made the first time, then hidden). While watching: one sky quad, at most
+    28 trees (two dozen circles each) redrawn only during the 2 s tilt, fourteen fireflies redrawn each frame, and the
+    world not drawn at all once covered, which should make watching cheaper than the ordinary view. Not measured on the web
+    build.
+
+*Verified:* the unit suite (`TestNookRules`: the cottage's spots, room and crown, a seat's spot, the real spec's fourteen
+cottages walked through by Solids: in by the door, kept out elsewhere, every spot standable; `TestSeatLogic`: seats with a
+spot; `TestViewProjection`: `project3` on the ground, above it and tilted up; `TestNookActivities`: `NookWatch`'s ease,
+camera, tree picking and silhouettes), `smoke_nooks` (rewritten: the doorstep only, the cutaway, the doormat only, Sit and
+Lie down only on their outlines, the crown fading behind, a friend's cottage walked into, move, let go, the join),
+`smoke_nook_activities` (the knitting and whittling from the inside seat, the bench in the armchair's place, the first-person
+watch with the whale and the Sleepwalker, the world hidden and shown, Stop and standing up), the Dozewood smokes, and
+screenshots under Xvfb, every stage looked at (`shot_hollow_fire.gd -- <dir> nook_bare nook_doorstep nook nook_pair
+nook_inside nook_mat nook_sit nook_bench nook_hammock nook_behind nook_sheet nook_far nook_settle nook_reading nook_knitting
+nook_on_show nook_show_sheet nook_whittling nook_watch nook_watch_whale nook_watch_sleepwalker`). After looking: roots that
+read as spider legs (now short and spreading), things on show inside the room (moved outside), the "Examine" bubble over
+the room (skipped inside), the whole tree fading when you're behind it (only the crown now), a narrow bench hidden by its
+sitter (wider), outlines lingering while seated (refreshed on sitting down), crowns as flat black blobs with dark-ringed
+fireflies (leafy clumps, additive fireflies), only two trees in the sky (taller trees). *Not checked:* the web build's frame
+rate (the cutaway, the sky), two real clients, the server's channel tests (unchanged rules; they need Elixir 1.15+), the
+pack build picking up `dz_cottage.png` and `prop_dz_cottage_floor_base.png`.
 
 ### Suggested first slice
 
