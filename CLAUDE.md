@@ -794,6 +794,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   The fox trots over a gold progress path.
 > - **Boot splash:** `assets/loading/boot_splash.png`, the engine's still image; the fox stands.
 > - **Connection gate:** `lobby.gd`; the fox trots (`TrottingFox`) while connecting.
+> - **Icon / favicon:** `assets/loading/icon.png`, the standing fox on a deep-blue tile (the project icon,
+>   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
 > `tools/loading/shell_template.html`; edit the template, then re-run.
