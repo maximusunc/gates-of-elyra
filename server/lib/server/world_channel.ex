@@ -1154,7 +1154,16 @@ defmodule Server.WorldChannel do
         exclude: socket.assigns.world_id
       )
 
-    worlds = Enum.map(cards, &Map.put(&1, :players, map_size(Presence.list("world:" <> &1.world_id))))
+    # Which of them you've already found the secret of, so the picker can mark them.
+    legacy = Map.get(HomeWorld.template(), "legacy_cards", %{})
+    found = Discoveries.found_world_ids(socket.assigns.user_id, legacy)
+
+    worlds =
+      Enum.map(cards, fn card ->
+        card
+        |> Map.put(:players, map_size(Presence.list("world:" <> card.world_id)))
+        |> Map.put(:found, MapSet.member?(found, card.world_id))
+      end)
 
     push(socket, "world_list", %{
       req: payload["req"],

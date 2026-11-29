@@ -64,6 +64,25 @@ defmodule Server.Discoveries do
   end
 
   @doc """
+  The catalog worlds a player has found the secret of, as a set of world ids (the Gateway picker marks
+  them). A find recorded before it carried its world (the first hedge seeds) takes it from `legacy`.
+  """
+  @spec found_world_ids(Ecto.UUID.t(), map()) :: MapSet.t(String.t())
+  def found_world_ids(user_id, legacy \\ %{}) when is_binary(user_id) do
+    Repo.all(
+      from(d in Discovery,
+        where: d.user_id == ^user_id,
+        select: {d.discovery_id, d.world_id, d.card}
+      )
+    )
+    |> Enum.map(fn {id, world_id, card} ->
+      world_id || Map.get(card || %{}, "world_id") || get_in(legacy, [id, "world_id"])
+    end)
+    |> Enum.filter(&is_binary/1)
+    |> MapSet.new()
+  end
+
+  @doc """
   A player's JOURNAL (HS-5): every find, newest first, as entries ready to show: the keepsake and its
   found line, the world it came from (to travel back to), when, and the friends who were there.
   """
