@@ -1325,7 +1325,12 @@ def nook_atlas():
 # MADE_FH frames, each standing on its ground point (MADE_FOOT_X, MADE_FOOT_Y).
 MADE_FW, MADE_FH = 22, 22
 MADE_FOOT_X, MADE_FOOT_Y = 11, 20
-MADE_FRAMES = ["stand", "scarf", "beanie", "mittens", "throw"]
+MADE_FRAMES = ["stand", "scarf", "beanie", "mittens", "throw",
+               "carve_fox", "carve_cat", "carve_rabbit", "carve_bird", "carve_wolf", "carve_owl", "carve_mushroom",
+               "carve_sleepwalker"]
+# Whittled figures: pale fresh-cut wood with darker grain at the cuts, drawn as they are (not tinted).
+CARVE = ((0.50, 0.36, 0.24), (0.72, 0.55, 0.37), (0.90, 0.76, 0.56))
+CARVE_INK = (0.30, 0.20, 0.16)
 YARN = ((0.56, 0.56, 0.62), (0.80, 0.80, 0.85), (0.97, 0.97, 1.00))
 STAND_TOP = MADE_FOOT_Y - 3     # where a piece rests on the stone
 
@@ -1397,10 +1402,117 @@ def _made_throw(c):
         c.put(x, y, YARN[0])
 
 
+def _wood(c, r=4):
+    return lambda x, y, dx, dy: c.put(x, y, lit(CARVE, dx, dy, r))
+
+
+def _carve_fox(c):
+    """A little fox curled half round, sitting: a pointed head, two tall ears, its brush curling up its side."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 3, 4.0, 3.2, _wood(c))
+    c.ellipse(fx - 2, ty - 8, 2.6, 2.4, _wood(c))
+    for x, y in [(fx - 4, ty - 11), (fx - 4, ty - 10), (fx - 1, ty - 11), (fx - 1, ty - 10)]:
+        c.put(x, y, CARVE[1])
+    c.put(fx - 5, ty - 7, CARVE[1])           # the muzzle
+    c.ellipse(fx + 4, ty - 5, 1.6, 3.4, _wood(c))   # the brush
+    c.put(fx + 4, ty - 9, CARVE[2])
+    c.put(fx - 3, ty - 8, CARVE_INK)
+
+
+def _carve_cat(c):
+    """A sitting cat: a round body, a round head with two little ears, its tail wrapped round its feet."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 3, 3.6, 3.6, _wood(c))
+    c.disc(fx, ty - 8, 2.6, _wood(c))
+    for x, y in [(fx - 2, ty - 11), (fx + 2, ty - 11)]:
+        c.put(x, y, CARVE[1])
+    for x in range(fx - 3, fx + 5):
+        c.put(x, ty, CARVE[0])                  # the tail round its feet
+    c.put(fx - 1, ty - 8, CARVE_INK)
+    c.put(fx + 1, ty - 8, CARVE_INK)
+
+
+def _carve_rabbit(c):
+    """A rabbit sitting up: a round body, a round head, two long ears straight up."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 3, 3.8, 3.0, _wood(c))
+    c.disc(fx - 1, ty - 7, 2.4, _wood(c))
+    for x0 in (fx - 2, fx):
+        for y in range(ty - 13, ty - 8):
+            c.put(x0, y, CARVE[2] if y < ty - 11 else CARVE[1])
+    c.put(fx + 4, ty - 3, CARVE[2])             # the scut
+    c.put(fx - 2, ty - 7, CARVE_INK)
+
+
+def _carve_bird(c):
+    """A small round bird: a plump body, a round head, a short beak and a tail tipped up."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 3, 4.2, 3.0, _wood(c))
+    c.disc(fx - 3, ty - 6, 2.2, _wood(c))
+    c.put(fx - 6, ty - 6, CARVE[0])
+    for x, y in [(fx + 4, ty - 5), (fx + 5, ty - 6), (fx + 6, ty - 7)]:
+        c.put(x, y, CARVE[1])
+    c.put(fx - 3, ty - 7, CARVE_INK)
+
+
+def _carve_wolf(c):
+    """A wolf sitting with its nose to the sky: a long body, its muzzle pointing up, ears back."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx + 1, ty - 3, 4.4, 3.2, _wood(c))
+    c.ellipse(fx - 2, ty - 7, 2.2, 3.0, _wood(c))
+    for x, y in [(fx - 3, ty - 10), (fx - 3, ty - 11), (fx - 4, ty - 12)]:
+        c.put(x, y, CARVE[2])                    # the muzzle, raised
+    c.put(fx - 1, ty - 10, CARVE[1])            # an ear, laid back
+    c.ellipse(fx + 5, ty - 1, 1.4, 1.2, _wood(c))
+    c.put(fx - 2, ty - 8, CARVE_INK)
+
+
+def _carve_owl(c):
+    """An owl: an egg shape with two ear tufts and two big round eyes."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 5, 3.6, 5.0, _wood(c))
+    for x, y in [(fx - 3, ty - 10), (fx + 3, ty - 10)]:
+        c.put(x, y, CARVE[1])
+    for ex in (fx - 1.5, fx + 1.5):
+        c.put(ex, ty - 7, CARVE[2])
+        c.put(ex, ty - 7 + 0.0, CARVE[2])
+    c.put(fx - 2, ty - 7, CARVE_INK)
+    c.put(fx + 1, ty - 7, CARVE_INK)
+    c.put(fx, ty - 5, CARVE[0])                 # the beak
+
+
+def _carve_mushroom(c):
+    """A toadstool: a round cap with pale spots on a stout stem."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    for y in range(ty - 5, ty + 1):
+        for x in range(fx - 1, fx + 2):
+            c.put(x, y, CARVE[2] if x == fx - 1 else CARVE[1])
+    c.ellipse(fx, ty - 6, 5.0, 3.6, _wood(c), top_only=True)
+    for x in range(fx - 5, fx + 6):
+        c.put(x, ty - 6, CARVE[0])
+    for x, y in [(fx - 2, ty - 8), (fx + 2, ty - 9)]:
+        c.put(x, y, CARVE[2])
+
+
+def _carve_sleepwalker(c):
+    """The Sleepwalker, small: a big round sleepy body, its eyes shut, a nightcap flopping over with a bobble."""
+    fx, ty = MADE_FOOT_X, STAND_TOP
+    c.ellipse(fx, ty - 4, 5.0, 4.4, _wood(c, 5))
+    for x in (fx - 2, fx - 1, fx + 2, fx + 3):
+        c.put(x, ty - 5, CARVE_INK)             # shut eyes
+    for i, (x, y) in enumerate([(fx - 3, ty - 9), (fx - 2, ty - 9), (fx - 1, ty - 10), (fx, ty - 10), (fx + 1, ty - 11),
+                                (fx + 2, ty - 11), (fx + 3, ty - 10), (fx + 4, ty - 9), (fx + 5, ty - 8)]):
+        c.put(x, y, CARVE[1])
+        c.put(x, y + 1, CARVE[1] if i < 7 else CARVE[0])
+    c.put(fx + 6, ty - 7, CARVE[2])            # the bobble
+
+
 def made_frame(name):
     c = Canvas(MADE_FW, MADE_FH)
     {"stand": _made_stand, "scarf": _made_scarf, "beanie": _made_beanie, "mittens": _made_mittens,
-     "throw": _made_throw}[name](c)
+     "throw": _made_throw, "carve_fox": _carve_fox, "carve_cat": _carve_cat, "carve_rabbit": _carve_rabbit,
+     "carve_bird": _carve_bird, "carve_wolf": _carve_wolf, "carve_owl": _carve_owl, "carve_mushroom": _carve_mushroom,
+     "carve_sleepwalker": _carve_sleepwalker}[name](c)
     c.outline()
     return c.img
 

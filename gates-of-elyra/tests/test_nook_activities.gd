@@ -35,6 +35,7 @@ static func run_all() -> int:
 	fails += _test_relayed()
 	fails += _test_making()
 	fails += _test_show()
+	fails += _test_whittle()
 	fails += _test_real_data()
 	return fails
 
@@ -139,6 +140,23 @@ static func _test_making() -> int:
 	return f
 
 
+static func _test_whittle() -> int:
+	var f := 0
+	var a := NookActivities.from_spec({ "kinds": [{ "key": "whittle" }], "whittle": { "seconds": 90, "subjects": [
+		{ "key": "fox", "name": "Fox", "label": "a little carved fox", "companion": true },
+		{ "key": "owl", "name": "Owl", "label": "a little carved owl" },
+		{ "key": "sleepwalker", "name": "The Sleepwalker", "label": "a little carved Sleepwalker" }] } })
+	f += _ok(a.can_make("whittle") and a.seconds("whittle") == 90.0 and a.subjects().size() == 3, "whittling: its subjects and time")
+	f += _ok(NookActivities.carve_key("fox") == "whittle:fox" and a.makes("whittle:fox") and not a.makes("whittle:dragon") \
+		and not a.makes("whittle:fox:red"), "a carving's key")
+	f += _ok(a.companion_subject("fox")["key"] == "fox" and a.companion_subject("owl").is_empty() \
+		and a.companion_subject("lumejelly").is_empty(), "the companion's animal, if it's one that can be carved")
+	f += _ok(a.label("whittle:owl") == "a little carved owl" and a.short_label("whittle:owl") == "Carved owl" \
+		and a.short_label("whittle:sleepwalker") == "Carved sleepwalker", "in words")
+	f += _ok(NookActivities.frame_of("whittle:fox") == "carve_fox" and a.tint("whittle:fox") == Color.WHITE, "drawn as it is, from its own frame")
+	return f
+
+
 static func _test_show() -> int:
 	var f := 0
 	var a := NookActivities.from_spec(MAKE)
@@ -181,4 +199,12 @@ static func _test_real_data() -> int:
 	for p in a.pieces("knit"):
 		all_drawn = all_drawn and frames.has(String(p["key"]))
 	f += _ok(all_drawn and ResourceLoader.exists(String(a.show_cfg().get("atlas", ""))), "every piece has a frame in the atlas")
+	var carved := true
+	for sub in a.subjects():
+		carved = carved and frames.has("carve_" + String(sub["key"]))
+	f += _ok(a.has("whittle") and a.subjects().size() == 8 and carved, "eight things to whittle, each with a frame")
+	var animals := true
+	for sp in ["fox", "cat", "rabbit", "bird", "wolf"]:
+		animals = animals and not a.companion_subject(sp).is_empty()
+	f += _ok(animals and a.companion_subject("owl").is_empty(), "every animal the companion wears can be carved")
 	return f

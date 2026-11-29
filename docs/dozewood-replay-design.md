@@ -1008,6 +1008,33 @@ large companion lay across your legs (it now curls up just behind your side on t
 tests (written: "knit something, sitting in your nook, and put it on show"), the migration against a real database, two
 real clients.
 
+**Whittling** (the third commit):
+
+20. **What to carve.** "Whittle" (cushion or bench) offers **your companion as it is right now** ("Your companion
+    (wolf)": whichever of fox, cat, rabbit, bird or wolf it's wearing; `companion: true` subjects), then an **owl**, a
+    **toadstool** and **the Sleepwalker**, then any carving you have on the go already (so a fox begun before your
+    companion became a cat can still be finished). Not every animal at once: the owner's words were "of your
+    companion's current animal", which makes a carving a little record of a day. The server accepts any of the eight
+    (it doesn't know which animal your companion wears: a cosmetic it never sees).
+21. **The same pattern as knitting:** 3 minutes (`whittle.seconds`), counted by the server, kept per carving, Use says
+    "Stop" ("You fold the knife away and pocket the carving. It'll keep."), and the finished figure is yours ("There: a
+    little carved owl. You blow the last shavings off it.") and joins what you've made, for "On show" ("Carved owl").
+    The words per activity are the spec's `<kind>`, `<kind>_again`, `<kind>_stop`, `<kind>_done`.
+22. **In your lap:** a block of pale wood, square at first and rounding into a body with a head as it goes, the knife
+    drawing toward you in strokes, and curls of shaving dropping into your lap (three at a time, redrawn about three times
+    a second). A friend's whittling is drawn the same way.
+23. **On show:** carvings are their own small pixel figures (the made-things atlas, `carve_<subject>`), drawn as carved
+    (pale fresh wood, not tinted), each on a stone like the knitting. Three spots in all (`show.spots`), shared between
+    knitting and carving: a scarf and a carving can stand side by side.
+
+*Verified (whittling):* `TestNookActivities` (73 checks: now also the subjects, carving keys and words, the companion's
+animal, the frames, and the real spec's eight subjects with every companion animal), `smoke_nook_activities` (85 checks:
+now also the whittling sheet offering the companion's animal first and not the others, an owl begun with a knife in our
+lap and Stop on Use, finished with a word, and put on show beside the scarf, untinted), `Server.NookActivities`' tests
+(the whittle keys were in from the start), and screenshots (`nook_whittle_sheet`, `nook_whittling`, `nook_on_show` with a
+carved fox). After looking: the block was held at the chin (moved down into the lap). *Not checked:* the channel test
+covers whittling only as "not yet" (written), two real clients.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

@@ -45,6 +45,13 @@ static func from_spec(cfg: Dictionary) -> NookActivities:
 			c["color"] = WorldData.to_color(c["raw"].get("rgb", [0.8, 0.8, 0.8]))
 		if not pieces.is_empty() and not colors.is_empty():
 			out._crafts["knit"] = { "seconds": maxf(1.0, float(knit.get("seconds", 180))), "pieces": pieces, "colors": colors }
+	var wh: Variant = cfg.get("whittle", {})
+	if wh is Dictionary and out.has("whittle"):
+		var subjects := _entries((wh as Dictionary).get("subjects", []))
+		for e in subjects:
+			e["companion"] = bool(e["raw"].get("companion", false))
+		if not subjects.is_empty():
+			out._crafts["whittle"] = { "seconds": maxf(1.0, float(wh.get("seconds", 180))), "pieces": subjects }
 	var show: Variant = cfg.get("show", {})
 	if show is Dictionary:
 		out._show = show
@@ -128,6 +135,22 @@ func colors() -> Array:
 	return (_crafts.get("knit", {}) as Dictionary).get("colors", [])
 
 
+## What can be whittled: [{ key, name, label, companion }] (`companion`: an animal your companion can wear).
+func subjects() -> Array:
+	return pieces("whittle")
+
+
+## The subject your companion is wearing right now (`species`, e.g. "fox"), as { key, name, label }, or {}.
+func companion_subject(species: String) -> Dictionary:
+	var e := _find(subjects(), species)
+	return e if not e.is_empty() and bool(e.get("companion", false)) else {}
+
+
+## A carving's key: "whittle:<subject>".
+static func carve_key(subject: String) -> String:
+	return encode("whittle", [subject])
+
+
 ## A piece's key: "knit:<piece>:<colour>".
 static func knit_key(piece: String, color: String) -> String:
 	return encode("knit", [piece, color])
@@ -141,6 +164,8 @@ func makes(key: String) -> bool:
 	var parts: Array = d["parts"]
 	if String(d["kind"]) == "knit":
 		return parts.size() == 2 and _find(pieces("knit"), String(parts[0])) != {} and _find(colors(), String(parts[1])) != {}
+	if String(d["kind"]) == "whittle":
+		return parts.size() == 1 and _find(subjects(), String(parts[0])) != {}
 	return false
 
 
@@ -157,12 +182,19 @@ func label(key: String) -> String:
 			return ""
 		var l := String(p["label"])
 		return l % String(c["name"]) if l.contains("%s") else l
+	if String(d["kind"]) == "whittle" and parts.size() == 1:
+		return String(_find(subjects(), String(parts[0])).get("label", ""))
 	return ""
 
 
 ## A made thing's short name, for a pill: its words without the "a" ("Moss scarf", "Little clay throw", "River mittens").
 func short_label(key: String) -> String:
 	var l := label(key)
+	if String(NookActivities.decode(key).get("kind", "")) == "whittle":
+		var n := String(_find(subjects(), String(NookActivities.decode(key)["parts"][0])).get("name", "")).to_lower()
+		if n.begins_with("the "):
+			n = n.substr(4)
+		return ("Carved " + n) if n != "" else ""
 	for lead in ["a pair of ", "an ", "a "]:
 		if l.begins_with(lead):
 			l = l.substr(lead.length())
@@ -187,6 +219,8 @@ static func frame_of(key: String) -> String:
 	var parts: Array = d.get("parts", [])
 	if String(d.get("kind", "")) == "knit" and parts.size() == 2:
 		return String(parts[0])
+	if String(d.get("kind", "")) == "whittle" and parts.size() == 1:
+		return "carve_" + String(parts[0])
 	return ""
 
 

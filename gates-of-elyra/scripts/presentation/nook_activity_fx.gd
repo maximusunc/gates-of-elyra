@@ -12,7 +12,10 @@ const LAP := Vector2(0, -3)        # what's in your hands, held in the lap (x a 
 const TURN_EVERY := 9.0            # s between page turns (a little random)
 const TURN_FOR := 0.6
 const CLICK_EVERY := 0.18          # s between the needles' clicks (a redraw)
-const KINDS := ["read", "knit"]
+const KINDS := ["read", "knit", "whittle"]
+const WOOD := Color(0.86, 0.72, 0.52)
+const WOOD_DARK := Color(0.62, 0.46, 0.30)
+const BLADE := Color(0.82, 0.86, 0.92)
 
 static var _books: NookBooks = null
 ## What can be made here (the yarn's colours), set by NookActivityDirector when a world with nooks is built.
@@ -89,9 +92,9 @@ func _process(delta: float) -> void:
 			_next_turn -= delta
 			if _next_turn <= 0.0:
 				_turn = 0.0
-		"knit":
+		"knit", "whittle":
 			_click += delta
-			if _click >= CLICK_EVERY:
+			if _click >= CLICK_EVERY * (1.6 if kind == "whittle" else 1.0):
 				_click = 0.0
 				_clicks += 1
 				queue_redraw()
@@ -116,6 +119,8 @@ func _draw() -> void:
 			_draw_book(_lap(LAP))
 		"knit":
 			_draw_knitting(_lap(LAP))
+		"whittle":
+			_draw_whittling(_lap(LAP))
 
 
 ## An open storybook: its cover showing round the edges, two cream pages with a few lines of print, and now and then a
@@ -168,3 +173,28 @@ func _draw_knitting(c: Vector2) -> void:
 	draw_circle(ball, 2.4, row_dark)
 	draw_circle(ball + Vector2(-0.6, -0.6), 1.7, yarn)
 	draw_line(ball + Vector2(-1.5, -1.5), top + Vector2(8, 0), yarn.darkened(0.1), 0.5)
+
+
+## Whittling: a block of pale wood in one hand, rounding off as it goes (its corners cut away, a head appearing on
+## top), the knife drawing toward you in strokes, and curls of shaving dropping into your lap.
+func _draw_whittling(c: Vector2) -> void:
+	var f := progress if progress >= 0.0 else clampf(0.15 + _age / 240.0, 0.15, 0.85)
+	var stroke := _clicks % 3
+	var block := c + Vector2(-2, 1)
+	# the block: square at first, a body with a rounded head by the end
+	var w := lerpf(5.0, 4.0, f)
+	var h := lerpf(5.0, 4.0, f)
+	draw_rect(Rect2(block + Vector2(-w * 0.5, -h + 2), Vector2(w, h)), WOOD)
+	draw_line(block + Vector2(-w * 0.5, 2), block + Vector2(w * 0.5, 2), WOOD_DARK, 0.6)
+	if f > 0.35:
+		draw_circle(block + Vector2(0, -h + 1.5), lerpf(1.0, 1.9, (f - 0.35) / 0.65), WOOD)
+	# the knife, drawing toward you a little with each stroke
+	var pull := float(stroke) * 0.8
+	var tip := block + Vector2(2.0 + pull, -2.0 + pull * 0.4)
+	draw_line(tip, tip + Vector2(3, 1.5), BLADE, 0.9)
+	draw_line(tip + Vector2(3, 1.5), tip + Vector2(6, 3), WOOD_DARK.darkened(0.3), 1.4)
+	# shavings: a few little curls on their way down into the lap, a new one each stroke
+	for k in 3:
+		var t := fposmod(float(_clicks + k) / 3.0, 1.0)
+		var p := block + Vector2(3.0 + k, 1.0 + t * 5.0)
+		draw_arc(p, 0.9, 0.0, PI * 1.5, 5, Color(WOOD.lightened(0.15), 1.0 - t * 0.6), 0.6)

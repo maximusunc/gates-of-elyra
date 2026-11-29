@@ -1974,6 +1974,15 @@
 							"cushion",
 							"bench"
 						]
+					},
+					{
+						"key": "whittle",
+						"name": "Whittle",
+						"blurb": "A little figure out of a bit of wood. A few minutes' carving.",
+						"seats": [
+							"cushion",
+							"bench"
+						]
 					}
 				],
 				"knit": {
@@ -2048,6 +2057,56 @@
 						}
 					]
 				},
+				"whittle": {
+					"seconds": 180,
+					"subjects": [
+						{
+							"key": "fox",
+							"name": "Fox",
+							"label": "a little carved fox",
+							"companion": true
+						},
+						{
+							"key": "cat",
+							"name": "Cat",
+							"label": "a little carved cat",
+							"companion": true
+						},
+						{
+							"key": "rabbit",
+							"name": "Rabbit",
+							"label": "a little carved rabbit",
+							"companion": true
+						},
+						{
+							"key": "bird",
+							"name": "Bird",
+							"label": "a little carved bird",
+							"companion": true
+						},
+						{
+							"key": "wolf",
+							"name": "Wolf",
+							"label": "a little carved wolf",
+							"companion": true
+						},
+						{
+							"key": "owl",
+							"name": "Owl",
+							"label": "a little carved owl"
+						},
+						{
+							"key": "mushroom",
+							"name": "Mushroom",
+							"label": "a carved toadstool"
+						},
+						{
+							"key": "sleepwalker",
+							"name": "The Sleepwalker",
+							"label": "a little carved Sleepwalker, nightcap and all"
+						}
+					]
+				},
 				"show": {
 					"spots": 3,
 					"at": [
@@ -2078,7 +2137,15 @@
 						"scarf": 1,
 						"beanie": 2,
 						"mittens": 3,
-						"throw": 4
+						"throw": 4,
+						"carve_fox": 5,
+						"carve_cat": 6,
+						"carve_rabbit": 7,
+						"carve_bird": 8,
+						"carve_wolf": 9,
+						"carve_owl": 10,
+						"carve_mushroom": 11,
+						"carve_sleepwalker": 12
 					}
 				},
 				"lines": {
@@ -2092,9 +2159,13 @@
 					"knit_again": "You pick up %s where you left off. Click, click.",
 					"knit_stop": "You tuck the needles into the yarn. It'll keep till you're back.",
 					"knit_done": "You cast off: %s, soft as moss. You could put it on show in your nook (Arrange).",
+					"whittle": "You start on %s. Curls of wood drop into your lap; your companion sniffs one.",
+					"whittle_again": "You pick up %s again and find where the knife left off.",
+					"whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
+					"whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
 					"made_away": "Sit in your own nook to work at it.",
 					"on_show": "On show",
-					"on_show_none": "Things you knit can go on show here."
+					"on_show_none": "Things you knit or whittle can go on show here."
 				}
 			},
 			"lamp_glow": {

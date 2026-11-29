@@ -13,6 +13,8 @@ extends Node
 ##     start, stop, finish; Server.NookActivities) and gives you the piece when it's in. Stop (Use says "Stop") or stand
 ##     up and it keeps, half-made, for next time. What you've made can be put on show in your nook (the arrange sheet's
 ##     "On show", NookDirector), for everyone to see.
+##   * WHITTLE: the same, with a knife: a little figure of your companion's animal as it is right now, or an owl, a
+##     toadstool or the Sleepwalker; shavings curl off into your lap.
 ##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
 ##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
 ##     their screen draws the book in your hands and lays your companion down beside you.
@@ -177,6 +179,7 @@ func open_choices(on_shelf := false) -> void:
 	p.on_book = func(key: String) -> void: open_book(key)
 	p.acts = _acts
 	p.wip = Net.nook_wip()
+	p.species = _companion.current_form_species() if _companion.is_met() else ""
 	p.on_make = func(key: String) -> void: make(key)
 	_open(p)
 
@@ -223,7 +226,8 @@ func make(key: String) -> void:
 	_finish_wait = 0.0
 	_set_activity(key)
 	send_work.call("start", key)
-	var line := _acts.line("knit_again" if again else "knit")
+	var kind := String(NookActivities.decode(key)["kind"])
+	var line := _acts.line(kind + "_again" if again else kind)
 	if line.contains("%s"):
 		line = line % _acts.label(key)
 	_host.show_hint(line)
@@ -235,9 +239,10 @@ func stop() -> void:
 	if _activity == "":
 		return
 	if _making != "":
+		var kind := String(NookActivities.decode(_making).get("kind", "knit"))
 		_making = ""
 		send_work.call("stop", "")
-		_host.show_hint(_acts.line("knit_stop"))
+		_host.show_hint(_acts.line(kind + "_stop"))
 	_set_activity("")
 	if _reading != null and is_instance_valid(_reading):
 		var r := _reading
@@ -309,7 +314,7 @@ func _on_work(w: Dictionary) -> void:
 	if made_key != "" and made_key == _making:
 		_making = ""
 		_set_activity("")
-		var line := _acts.line("knit_done")
+		var line := _acts.line(String(NookActivities.decode(made_key).get("kind", "knit")) + "_done")
 		if line.contains("%s"):
 			line = line % _acts.label(made_key)
 		_host.show_hint(line)

@@ -590,6 +590,8 @@ NOOK_ACTIVITIES = {
          "seats": ["cushion", "bench", "hammock"]},
         {"key": "knit", "name": "Knit", "blurb": "Something soft, a row at a time. A few minutes' knitting.",
          "seats": ["cushion", "bench"]},
+        {"key": "whittle", "name": "Whittle", "blurb": "A little figure out of a bit of wood. A few minutes' carving.",
+         "seats": ["cushion", "bench"]},
     ],
     # KNITTING: a piece takes `seconds` of sitting at it (kept if you stop; Server.NookActivities). The yarn's colours
     # are the wardrobe's own dye names and swatches (data/cosmetics.json, top_color).
@@ -609,12 +611,29 @@ NOOK_ACTIVITIES = {
             {"key": "gold", "name": "gold", "rgb": [0.784, 0.608, 0.196]},
         ],
     },
+    # WHITTLING: a little figure, `seconds` of sitting at it (like knitting). `companion: true` subjects are the animals
+    # your companion can wear: the sheet offers whichever it is wearing right now ("Your companion: a fox").
+    "whittle": {
+        "seconds": 180,
+        "subjects": [
+            {"key": "fox", "name": "Fox", "label": "a little carved fox", "companion": True},
+            {"key": "cat", "name": "Cat", "label": "a little carved cat", "companion": True},
+            {"key": "rabbit", "name": "Rabbit", "label": "a little carved rabbit", "companion": True},
+            {"key": "bird", "name": "Bird", "label": "a little carved bird", "companion": True},
+            {"key": "wolf", "name": "Wolf", "label": "a little carved wolf", "companion": True},
+            {"key": "owl", "name": "Owl", "label": "a little carved owl"},
+            {"key": "mushroom", "name": "Mushroom", "label": "a carved toadstool"},
+            {"key": "sleepwalker", "name": "The Sleepwalker", "label": "a little carved Sleepwalker, nightcap and all"},
+        ],
+    },
     # ON SHOW: up to `spots` things you've made, each on a small flat stone along the front of your nook (`at`, from
     # its middle), from the made-things atlas (one frame each; knitted pieces tinted with their yarn).
     "show": {
         "spots": 3, "at": [[-36, 14], [-2, 17], [32, 15]],
         "atlas": "res://assets/sprites/dz_nook_made.png", "frame": [22, 22], "foot": [11, 20],
-        "frames": {"stand": 0, "scarf": 1, "beanie": 2, "mittens": 3, "throw": 4},
+        "frames": {"stand": 0, "scarf": 1, "beanie": 2, "mittens": 3, "throw": 4, "carve_fox": 5, "carve_cat": 6,
+                   "carve_rabbit": 7, "carve_bird": 8, "carve_wolf": 9, "carve_owl": 10, "carve_mushroom": 11,
+                   "carve_sleepwalker": 12},
     },
     "lines": {
         "settle_hint": "Your own nook. Settle in, if you'd like to stay a while.",
@@ -627,9 +646,13 @@ NOOK_ACTIVITIES = {
         "knit_again": "You pick up %s where you left off. Click, click.",
         "knit_stop": "You tuck the needles into the yarn. It'll keep till you're back.",
         "knit_done": "You cast off: %s, soft as moss. You could put it on show in your nook (Arrange).",
+        "whittle": "You start on %s. Curls of wood drop into your lap; your companion sniffs one.",
+        "whittle_again": "You pick up %s again and find where the knife left off.",
+        "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
+        "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
         "made_away": "Sit in your own nook to work at it.",
         "on_show": "On show",
-        "on_show_none": "Things you knit can go on show here.",
+        "on_show_none": "Things you knit or whittle can go on show here.",
     },
 }
 

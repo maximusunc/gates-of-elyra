@@ -15,7 +15,9 @@ extends SceneTree
 ##     Stop, or standing up, puts a piece down half-made; carrying on says so;
 ##   * ON SHOW: the arrange sheet lists what we've made; choosing it sends it; the echo sets it out on a stone in our
 ##     nook (tinted with its yarn); a friend's nook's things on show are named when we examine it; a friend knitting is
-##     drawn with needles in their yarn.
+##     drawn with needles in their yarn;
+##   * WHITTLING: "Whittle" offers our companion's animal as it is right now and the other subjects; carving one is like
+##     knitting (a knife in our lap, Stop on Use, the server's finish); the carving can go on show beside the scarf.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_nook_activities.gd
 
@@ -92,6 +94,10 @@ func _process(_delta: float) -> bool:
 			_show_checks()
 		19:
 			_shown_checks()
+		20:
+			_whittle_checks()
+		21:
+			_whittled_checks()
 			return _finish()
 	return false
 
@@ -361,6 +367,62 @@ func _shown_checks() -> void:
 		"activity": "knit:throw:gold" })
 	var fx := _friend.get_node_or_null("NookActivity") as NookActivityFx
 	_check(fx != null and fx.kind == "knit" and fx._color.is_equal_approx(_ad().activities().tint("knit:throw:gold")), "a friend knitting: needles and gold yarn")
+
+
+func _whittle_checks() -> void:
+	var ad = _ad()
+	_world._player.position = _nd().rules().position_of(NOOK) + Vector2(0, 30)
+	_world._seat_dir.sit_on(_nd().seat_index(NOOK, "bench"))
+	_world._player.refresh_seat()
+	ad._look()
+	_check(ad.settled() == "bench", "on our bench now")
+	ad.open_choices()
+	var p = _sheet(NookActivityPanel)
+	if p == null:
+		_check(false, "the sheet opens")
+		return
+	p._choose("whittle")
+	var species: String = _world._companion.current_form_species()
+	var choices: Array = p.whittle_choices()
+	var keys: Array = choices.map(func(c: Dictionary) -> String: return c["key"])
+	_check(p._heading.text == "Whittling" and keys.has("owl") and keys.has("mushroom") and keys.has("sleepwalker"), "Whittle: an owl, a toadstool, the Sleepwalker: %s" % [keys])
+	var animal := species in ["fox", "cat", "rabbit", "bird", "wolf"]
+	_check(not animal or (keys[0] == species and String(choices[0]["pill"]).begins_with("Your companion")), "our companion as it is now, first (%s)" % species)
+	_check(not (keys.has("cat") and species != "cat") and not (keys.has("wolf") and species != "wolf"), "not the animals it isn't wearing")
+	p._subject = "owl"
+	p._show_whittle()
+	_check(p._note.text.contains("A little carved owl"), "it says what: %s" % p._note.text)
+	p._make("whittle:owl")
+
+
+func _whittled_checks() -> void:
+	var ad = _ad()
+	_check(ad.activity() == "whittle:owl" and _work[-1] == ["start", "whittle:owl"], "whittling an owl, the server asked")
+	var fx := _world._player.get_node_or_null("NookActivity") as NookActivityFx
+	_check(fx != null and fx.kind == "whittle", "a knife and a bit of wood in our lap")
+	_check(_world._hint.text.contains("Curls of wood"), "a word: %s" % _world._hint.text)
+	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
+	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "whittle:owl": 1 }, "wip": {}, "on": null,
+		"done_ms": 0, "need_ms": 0, "made_key": "whittle:owl" })
+	_check(ad.activity() == "" and _world._hint.text.contains("There: a little carved owl"), "finished: %s" % _world._hint.text)
+	_world._player.stand_up()
+	var nd = _nd()
+	_world._player.position = nd.rules().position_of(NOOK)
+	nd._look(true)
+	nd.open_arrange(NOOK)
+	var p = _sheet(NookPanel)
+	if p == null:
+		_check(false, "the arrange sheet opens")
+		return
+	var pills: Array = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Carved owl")
+	_check(pills.size() == 1, "On show offers the carved owl")
+	p._toggle_show("whittle:owl")
+	p.close()
+	_check(_shows[-1] == ["knit:scarf:moss", "whittle:owl"], "the scarf and the owl, on show together: %s" % [_shows[-1]])
+	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": NOOK, "by": "me", "name": "Mossy Wren",
+		"arrangement": nd.rules().claim(NOOK)["arrangement"], "shelf": null, "show": ["knit:scarf:moss", "whittle:owl"] }], "freed": [] })
+	var owl: Array = nd.view().nodes(NOOK).filter(func(n: Node) -> bool: return String(n.get_meta("piece", "")) == "show_whittle:owl")
+	_check(owl.size() == 1 and (owl[0].get_child(0) as Sprite2D).modulate == Color.WHITE, "the owl on its stone, as carved")
 
 
 # ── helpers ──

@@ -26,7 +26,8 @@ extends SceneTree
 ## your own nook's cushion, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a book open in
 ## the reading panel), "nook_reading" (you reading on your cushion and a friend reading on your bench, no panel),
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting, a friend knitting on your bench),
-## "nook_show_sheet" (the arrange sheet with things you've made to put on show), "nook_on_show" (three things on show).
+## "nook_show_sheet" (the arrange sheet with things you've made to put on show), "nook_on_show" (three things on show),
+## "nook_whittle_sheet" (the whittling sheet), "nook_whittling" (you whittling on your bench).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -119,6 +120,11 @@ func _process(_delta: float) -> bool:
 	if stage == "nook_read" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.open_book("lamp_round")
+	if stage == "nook_whittling" and t == 40:
+		_world._nook_act_dir._look()
+		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
+		_world._nook_act_dir.make("whittle:owl")
+		_world._nook_act_dir._done_ms = 100000.0
 	if stage == "nook_knitting" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
@@ -383,7 +389,7 @@ func _next() -> void:
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
-		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show":
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling":
 			for sh in _world.get_node("UI").get_children():
 				if sh is CozySheet:
 					(sh as CozySheet).queue_free()
@@ -401,10 +407,10 @@ func _next() -> void:
 			ad._marks = { "lamp_round": 2, "hollow_fire": 4 }
 			var k: int = nd.rules().nook_at(Vector2(-560, 1010), 200)
 			var st := String(_stages[_at])
-			var shows: Array = ["knit:scarf:moss", "knit:beanie:clay", "knit:throw:gold"] if st == "nook_on_show" else []
+			var shows: Array = ["knit:scarf:moss", "whittle:fox", "knit:beanie:clay"] if st == "nook_on_show" else []
 			net._dispatch("nooks", { "full": true, "nooks": [{ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": {
 				"cushion": "lilac", "lamp": "paper", "rest": "bench", "shelf": "none", "pot": "fern" }, "show": shows }], "freed": [] })
-			net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "knit:beanie:clay": 2, "knit:throw:gold": 1, "knit:mittens:river": 1 },
+			net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "knit:beanie:clay": 2, "knit:throw:gold": 1, "knit:mittens:river": 1, "whittle:fox": 1, "whittle:sleepwalker": 1 },
 				"wip": { "knit:mittens:violet": 60000 }, "on": null, "done_ms": 0, "need_ms": 0 })
 			_sit_me("nook_%d_cushion" % k)
 			_world._player.refresh_seat()
@@ -419,6 +425,12 @@ func _next() -> void:
 				var kp = _world.get_node("UI").get_children().filter(func(n: Node) -> bool: return n is NookActivityPanel)
 				if not kp.is_empty():
 					kp[0]._choose("knit")
+			elif st == "nook_whittle_sheet":
+				ad._settled = "cushion"
+				ad.open_choices()
+				var wp = _world.get_node("UI").get_children().filter(func(n: Node) -> bool: return n is NookActivityPanel)
+				if not wp.is_empty():
+					wp[0]._choose("whittle")
 			elif st == "nook_show_sheet":
 				_world._player.stand_up()
 				_world._player.position = nd.rules().position_of(k)

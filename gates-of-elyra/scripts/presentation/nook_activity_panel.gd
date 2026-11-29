@@ -22,8 +22,12 @@ var acts: NookActivities = null
 var wip: Dictionary = {}
 var on_make: Callable
 
+## WHITTLING: the animal our companion is wearing right now (it can be carved, as well as the spec's other subjects).
+var species := ""
+
 var _piece := ""
 var _yarn := ""
+var _subject := ""
 
 var _list: VBoxContainer
 var _heading: Label
@@ -64,7 +68,7 @@ func _show_choices() -> void:
 		var b := CozySheet.pill(String(k["name"]), func() -> void: _choose(key), false, 9)
 		b.custom_minimum_size.x = 92
 		row(String(k["name"]), [b], _list, String(k.get("blurb", "")))
-		b.text = { "read": "Read", "knit": "Knit" }.get(key, "Start")
+		b.text = { "read": "Read", "knit": "Knit", "whittle": "Whittle" }.get(key, "Start")
 
 
 func _choose(key: String) -> void:
@@ -73,6 +77,9 @@ func _choose(key: String) -> void:
 		return
 	if key == "knit" and acts != null and acts.can_make("knit"):
 		_show_knit()
+		return
+	if key == "whittle" and acts != null and acts.can_make("whittle"):
+		_show_whittle()
 		return
 	if on_choose.is_valid():
 		on_choose.call(key)
@@ -147,6 +154,74 @@ func _show_knit() -> void:
 	start.name = "StartKnit"
 	go.add_child(start)
 	_list.add_child(go)
+
+
+## WHITTLING: what to carve: your companion as it is right now, the spec's other subjects (an owl, a toadstool, the
+## Sleepwalker), and anything you've a carving of on the go already; then "Start whittling" / "Carry on".
+func _show_whittle() -> void:
+	_clear()
+	_heading.text = "Whittling"
+	var choices := whittle_choices()
+	if _subject == "" or not choices.any(func(c: Dictionary) -> bool: return c["key"] == _subject):
+		_subject = _default_subject(choices)
+	section("What to carve", _list)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 4)
+	row.add_theme_constant_override("v_separation", 4)
+	for c in choices:
+		var ck := String(c["key"])
+		row.add_child(CozySheet.pill(String(c["pill"]), func() -> void:
+			_subject = ck
+			_show_whittle(), ck == _subject, 9))
+	_list.add_child(row)
+	var key := NookActivities.carve_key(_subject)
+	var done := float(wip.get(key, -1.0))
+	var need := acts.seconds("whittle") * 1000.0
+	var l := acts.label(key)
+	if done >= 0.0:
+		_note.text = "Begun already: %s, %s. Carry on where the knife left off." % [l, _how_far(done / need)]
+	else:
+		_note.text = "%s. About %s of whittling; stop whenever you like, it keeps." % [
+			(l.left(1).to_upper() + l.substr(1)) if l != "" else "", _minutes(need / 1000.0)]
+	var go := HBoxContainer.new()
+	go.alignment = BoxContainer.ALIGNMENT_CENTER
+	go.add_theme_constant_override("separation", 6)
+	if offered.size() > 1:
+		go.add_child(CozySheet.pill("Something else", _show_choices, false, 8))
+	var start := CozySheet.pill("Carry on" if done >= 0.0 else "Start whittling", func() -> void: _make(key), false, 9)
+	start.name = "StartWhittle"
+	go.add_child(start)
+	_list.add_child(go)
+
+
+## What can be carved from here: [{ key, pill }]: our companion's animal ("Your companion (fox)") first, then the other
+## subjects, then any other carving on the go.
+func whittle_choices() -> Array:
+	var out: Array = []
+	var cs := acts.companion_subject(species)
+	if not cs.is_empty():
+		out.append({ "key": String(cs["key"]), "pill": "Your companion (%s)" % String(cs["name"]).to_lower() })
+	for s in acts.subjects():
+		if not bool(s.get("companion", false)):
+			out.append({ "key": String(s["key"]), "pill": String(s["name"]) })
+	for k in wip:
+		var d := NookActivities.decode(String(k))
+		if String(d.get("kind", "")) == "whittle" and acts.makes(String(k)):
+			var sk := String(d["parts"][0])
+			if not out.any(func(c: Dictionary) -> bool: return c["key"] == sk):
+				out.append({ "key": sk, "pill": acts.short_label(String(k)) })
+	return out
+
+
+func _default_subject(choices: Array) -> String:
+	var best := ""
+	var best_ms := -1.0
+	for c in choices:
+		var ms := float(wip.get(NookActivities.carve_key(String(c["key"])), -1.0))
+		if ms > best_ms:
+			best = String(c["key"])
+			best_ms = ms
+	return best if best_ms >= 0.0 else (String(choices[0]["key"]) if not choices.is_empty() else "")
 
 
 func _pick_default_knit() -> void:
