@@ -24,8 +24,8 @@ html, body, #canvas {
 }
 
 body {
-	color: #f4ecda;
-	background-color: #1b1510;
+	color: #e9f1f0;
+	background-color: #0d1b2a;
 	overflow: hidden;
 	touch-action: none;
 }
@@ -46,7 +46,7 @@ body {
 #status {
 	position: absolute;
 	inset: 0;
-	background-color: #1b1510;
+	background-color: #0d1b2a;
 	visibility: hidden;
 	transition: opacity 0.35s ease;
 }
@@ -119,14 +119,14 @@ body {
 	height: calc(4 * var(--px));
 	transform: translateX(-50%);
 	border-radius: calc(2 * var(--px));
-	background: rgba(244, 236, 218, 0.14);
+	background: rgba(233, 241, 240, 0.14);
 	overflow: hidden;
 }
 
 #path-fill {
 	height: 100%;
 	width: 0%;
-	background: #dfa53e;
+	background: #5ec4b6;
 	border-radius: inherit;
 	transition: width 0.25s ease-out;
 }
@@ -160,7 +160,7 @@ body {
 
 #status-notice {
 	display: none;
-	color: #f2c4b0;
+	color: #f0907f;
 }
 		</style>
 		$GODOT_HEAD_INCLUDE
@@ -176,7 +176,7 @@ body {
 
 		<div id="status">
 			<div id="stage">
-				<img id="wordmark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKEAAAALCAYAAAAX1u0+AAABQElEQVR42u1XOw7CMAxNUUZGDoAYGLlcuQaXY2RAHKATYmCDpZVQqBM/x04CqqcWbMd+8ee1c6M8hsvLzch6s+8cIaENohuz0YiFY8MRqxwlZ3Mw45yV0o39n5MjheXKLbJIZfFTdW53hxPaoaFNrIMm3dv13HPP4+hI4rfKEYkbESt/YS4IlgguKSw7ZIynDuT40tKR6EqKEMlROxZrHKgilNyNBJfpd2/BgbQLIRZL2NVaXLAUj6zhj8JOsg0lW+trHf86nxjuz+P42C/sKg+7j/ccXzgnTHE3hBdwbKy4kIS7WUnrnFAzJuTOqXrxOZNlpvp7o051tWMpNRVK+Ku1gag78hSnaqH7OFyI4hm58beESw5Pt94E1Jc2tI6pim6x+0pOj3/FpUVO7jX4F+JDS6fUZKoZS6mzre8+ZfMGTSNgQh1q+xcAAAAASUVORK5CYII=" alt="Gates of Elyra">
+				<img id="wordmark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKEAAAALCAYAAAAX1u0+AAABO0lEQVR42u2XOw7CMAyGE5QdNlg4Accr1+B4nIAFJAZgYoOllVDAiX/HTlNRTzz8yp+k/updb5f77eV+2Hq58o6wOAbxTcVo9MKJ4ZjVGiW1OZpxauV8U/+XrJHScuFmm21kC8Pp3G03B/SGxjGpGzT4Hk/njluP4yPp32qNSN+IWeWL14JoieiS09Ijj/FcQU4uLR+Jr+QQImvU7sVaB+oQSvZGosvwe7BgIO2DkOolvtVaLFiLI8fIR2knmYaSqfU1jqfOE9fHc99/7Ga6KtPu43tJLpwJc+yGcAEnxoqFJOxmZa0zoWZPyJ5T58VbzPiaTGiV4x+YUKOOBkcGiqlauH0cFqI4o7T/lnQp4XTrSUC9aUPjmGKqkhnfGO+osubUdWmRyYMGfyE5tHxqPZnG7KVWbeu9z8W8ATYDhdnsjMl+AAAAAElFTkSuQmCC" alt="Gates of Elyra">
 				<div id="fox-shadow"></div>
 				<div id="fox"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAgCAYAAAD9qabkAAADYElEQVR42u2coXrqQBCFJ3zB1NRgokFgqrC8Qa9ZncfAI+rR9wmqo/IG2KswiKJjYjCYCq64bFn27iabsNkJ5PyqfLSdOXtmZjdpKBEAAAAAAAAAAAAAAAAAAACoIJkk56rXAP73kREM8BM7e3/5iam/RgHC/77qH8EAf6zm35RMkvNq/h28+Ic8gOB/e/0jGOBHOxHRcvpK2fsLLaevLLvgkAcQ/G+nP/adwGbPa8ByGr7w3z4+je9nlJLIk3NRFtEz6of/j+9/DAP8MlsI+vqTGY/HvvMY+gDyrT+Z3L9Wj+Z/jAYkr2bpsdXXs4XofC0eeQBxNqDUInI+/zn0x2hA827me3D9Tn8R0ZgwgPrXgKrvXP5z6Y9NRg2xAdXYshCkGXXs1ql1F5wtxOWrce2acg8gLv/70ID/nV4C+s+pP7Y1wJAaUI+t5uCCLfbbxydRLpxPPpwDiNt/zgZUPdytUxb/ufRHVQ0g8pNTorZF2K3Tm9/RtAFdsYmXC9Bk59X1V13juh6J28bvg/5Q/suTgtqAIfWb4of0n0t/7GIuxwT0ZUCbRdQLtw3yd9yzi4bUP3T/1ZyH5H9cdQQaagPKnwv5IAu3fm7/ORuwKItothBnec+Cw38u/SNbIfhIwOX4U9WAHLte25x9wqmfw/9LA/5cr3LoL8oiknlwxObSH/dlB+RsQHUHUGMXZRGJPDlnlAZr4j4NoJD+S80h/lTpkkdo/7n0R+qNCD2Zugc9fB5BbX8rbnuDzOcUVZ+vls95qzuk6b2msbn1c/tfldcQ/OfSH5smH+cEtOXAZUBdzr52SW793P5X5TUE/7n0j9wSON0ElK9FfqLt4Ujbw5H07+kCk0ApfrMfUwikThm/KItosx8HjU90vUMv43eJzWO1Dmzr43P31XWqMbpsflePfWvX49cNbbU2vP4/ANvuEPK6zKXI2yyAj9266w/buAy50LsfV23oHocYgE00dald99i1NhrfBKy6DtkejrSa083HPjf761NGIv/3vfJJJp8Lsj0cL1+NlcFwvXbuqun1OFVHta6LIFQc0/CxeWyqDV+5uXqs10aotXepjZDDuGlttLpJpJthunHVxYK4fqikD2Y8i24Xj021EXo9ntF36AYAAAAAAAAAAAAAANzNX+GSiVPvTd2rAAAAAElFTkSuQmCC" alt=""></div>
 				<div id="path" class="waiting"><div id="path-fill"></div></div>

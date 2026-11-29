@@ -1,6 +1,6 @@
 class_name ExaminePrompt
 extends Control
-## The diegetic "Examine" prompt: a small cream bubble with a downward caret that floats just ABOVE
+## The diegetic "Examine" prompt: a small deep-blue bubble with a downward caret that floats just ABOVE
 ## the nearby world object and points at it, instead of a fixed on-screen button. It fades in only
 ## while the player is in range of something examinable and tracks the object as the camera pans, so
 ## the affordance reads as belonging to the world, not the HUD.

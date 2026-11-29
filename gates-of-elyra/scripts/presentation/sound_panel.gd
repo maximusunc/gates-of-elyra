@@ -48,7 +48,7 @@ func _show(v: float) -> void:
 	_amount.text = "Off" if v <= 0.0 else "%d%%" % roundi(v * 100.0)
 
 
-## The slider in the cream-card palette: a soft tan track, gold where it's filled, an ink grabber.
+## The slider in the panel palette: a deep track, sea glass where it's filled, a foam grabber.
 static func _style(s: HSlider) -> void:
 	var track := StyleBoxFlat.new()
 	track.bg_color = UiStyle.TOGGLE_TRACK
@@ -56,7 +56,7 @@ static func _style(s: HSlider) -> void:
 	track.content_margin_top = 3
 	track.content_margin_bottom = 3
 	var fill := track.duplicate() as StyleBoxFlat
-	fill.bg_color = UiStyle.GOLD
+	fill.bg_color = UiStyle.ACCENT
 	s.add_theme_stylebox_override("slider", track)
 	s.add_theme_stylebox_override("grabber_area", fill)
 	s.add_theme_stylebox_override("grabber_area_highlight", fill)
@@ -64,7 +64,7 @@ static func _style(s: HSlider) -> void:
 	for y in 14:
 		for x in 14:
 			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(7, 7))
-			knob.set_pixel(x, y, UiStyle.INK if d <= 6.0 else (UiStyle.PILL_BG if d <= 7.0 else Color(0, 0, 0, 0)))
+			knob.set_pixel(x, y, UiStyle.TEXT if d <= 6.0 else (UiStyle.INK if d <= 7.0 else Color(0, 0, 0, 0)))
 	var tex := ImageTexture.create_from_image(knob)
 	s.add_theme_icon_override("grabber", tex)
 	s.add_theme_icon_override("grabber_highlight", tex)

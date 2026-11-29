@@ -1,7 +1,7 @@
 class_name AvatarCustomizer
 extends Control
 ## The dressing screen — the landscape "overlay dock" design. The world stays visible at the
-## left (dimmed toward the panel) with the hero walking in place over a soft clearing; a cream
+## left (dimmed toward the panel) with the hero walking in place over a soft clearing; a deep-blue
 ## wardrobe dock sits against the right edge. One screen, two modes:
 ##   • "create"   — the first-run pick before the world is playable; no cancel affordances.
 ##   • "wardrobe" — reopened from the gear menu any time; Equip look applies, back/✕ cancels.
@@ -38,15 +38,15 @@ const TAB_ON_BG := UiStyle.TAB_ON_BG
 const TAB_ON_TEXT := UiStyle.TAB_ON_TEXT
 const TOGGLE_TRACK := UiStyle.TOGGLE_TRACK
 const TOGGLE_IDLE_TEXT := UiStyle.TOGGLE_IDLE_TEXT
-const GOLD := UiStyle.GOLD
+const ACCENT := UiStyle.ACCENT
 const DIVIDER := UiStyle.DIVIDER
-const CELL_EQUIPPED := Color("fff6e6")
-const CELL_OWNED := Color("efe6d3")
-const CELL_LOCKED := Color("ddd1b8")
-const SILHOUETTE := Color(0.11, 0.08, 0.06, 0.92)
+const CELL_EQUIPPED := Color("2a5566")
+const CELL_OWNED := Color("1f3a52")
+const CELL_LOCKED := Color("1a3048")
+const SILHOUETTE := Color(0.03, 0.07, 0.11, 0.92)
 const LEGEND_TEXT := UiStyle.LEGEND_TEXT
-const ACCENT_RUST := UiStyle.ACCENT_RUST
-const CREAM_TEXT := UiStyle.PAPER
+const EYEBROW := UiStyle.EYEBROW
+const PAPER := UiStyle.PAPER
 const BADGE_GOLD := UiStyle.BADGE_GOLD
 const GEM_GOLD := UiStyle.GEM_GOLD
 
@@ -55,10 +55,10 @@ const DOCK_W := 240.0
 ## Rarity tiers (border + dot + legend), keyed by the catalog items' 'rarity' hint.
 const RARITY_ORDER := ["common", "uncommon", "rare", "legendary"]
 const RARITY_COLOR := {
-	"common": Color("8a8175"),
-	"uncommon": Color("4f7a4d"),
-	"rare": Color("3f6da0"),
-	"legendary": Color("c2902f"),
+	"common": Color("9aa9b0"),
+	"uncommon": Color("6fbf7a"),
+	"rare": Color("6fa6e6"),
+	"legendary": Color("e0b04a"),
 }
 
 ## Category pills in wireframe order; a tab appears only if the catalog stocks that slot.
@@ -169,9 +169,9 @@ func _build_stage() -> void:
 	_hero.add_child(pill_anchor)
 	var pill := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(20.0 / 255.0, 15.0 / 255.0, 10.0 / 255.0, 0.72)
+	sb.bg_color = UiStyle.DARK_PILL_BG
 	sb.set_border_width_all(1)
-	sb.border_color = Color(1.0, 240.0 / 255.0, 215.0 / 255.0, 0.28)
+	sb.border_color = UiStyle.DARK_PILL_BORDER
 	sb.set_corner_radius_all(999)
 	sb.content_margin_left = 4
 	sb.content_margin_right = 8
@@ -193,7 +193,7 @@ func _build_stage() -> void:
 	badge.add_theme_stylebox_override("panel", bsb)
 	badge.add_child(_pixel_label("YOU", 6, Color("241813")))
 	row.add_child(badge)
-	row.add_child(_label("Wanderer", 9, CREAM_TEXT, 600))
+	row.add_child(_label("Wanderer", 9, PAPER, 600))
 	# Centre the pill on the anchor point (a 0-size parent) and keep it centred as it sizes.
 	pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -218,16 +218,16 @@ func _build_screen_header() -> void:
 	_screen_header.add_child(col)
 
 	var title := _pixel_label("WARDROBE", 9, Color.WHITE, 1)
-	title.add_theme_color_override("font_shadow_color", Color(20.0 / 255.0, 14.0 / 255.0, 8.0 / 255.0, 0.55))
+	title.add_theme_color_override("font_shadow_color", Color(UiStyle.DEEP, 0.55))
 	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 1)
 	col.add_child(title)
 
 	var pill := PanelContainer.new()
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(20.0 / 255.0, 15.0 / 255.0, 10.0 / 255.0, 0.6)
+	psb.bg_color = Color(UiStyle.DARK_PILL_BG, 0.6)
 	psb.set_border_width_all(1)
-	psb.border_color = Color(1.0, 240.0 / 255.0, 215.0 / 255.0, 0.25)
+	psb.border_color = Color(UiStyle.DARK_PILL_BORDER, 0.25)
 	psb.set_corner_radius_all(999)
 	psb.content_margin_left = 6
 	psb.content_margin_right = 6
@@ -242,7 +242,7 @@ func _build_screen_header() -> void:
 	var gem := GemIcon.new()
 	gem.custom_minimum_size = Vector2(8, 8)
 	prow.add_child(gem)
-	_coin_label = _label("0", 8, CREAM_TEXT, 600)
+	_coin_label = _label("0", 8, PAPER, 600)
 	prow.add_child(_coin_label)
 
 
@@ -269,7 +269,7 @@ func _build_dock() -> void:
 
 	var title_row := HBoxContainer.new()
 	head_col.add_child(title_row)
-	title_row.add_child(_pixel_label("CUSTOMIZE", 8, ACCENT_RUST, 1))
+	title_row.add_child(_pixel_label("CUSTOMIZE", 8, EYEBROW, 1))
 	title_row.add_child(_spacer())
 	_close_btn = Button.new()
 	_close_btn.text = "×"
@@ -281,9 +281,9 @@ func _build_dock() -> void:
 		_close_btn.add_theme_font_override("font", cf)
 	_set_button_colors(_close_btn, TOGGLE_IDLE_TEXT)
 	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color.WHITE
+	csb.bg_color = UiStyle.PILL_BG
 	csb.set_border_width_all(2)
-	csb.border_color = Color("d8c9a8")
+	csb.border_color = UiStyle.PILL_BORDER
 	csb.set_corner_radius_all(6)
 	_set_button_boxes(_close_btn, csb)
 	_close_btn.pressed.connect(func() -> void: canceled.emit())
@@ -620,7 +620,7 @@ func _build_dyes_view() -> void:
 		brush.self_modulate = Color(1, 1, 1, 0.5)
 		brush.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		empty.add_child(brush)
-		var msg := _label("This piece has fixed colors and can't be dyed.", 9, Color("a89877"))
+		var msg := _label("This piece has fixed colors and can't be dyed.", 9, UiStyle.LEGEND_TEXT)
 		msg.autowrap_mode = TextServer.AUTOWRAP_WORD
 		msg.custom_minimum_size = Vector2(150, 0)
 		msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -638,7 +638,7 @@ func _build_dyes_view() -> void:
 		body.add_child(_vspace(13))
 		body.add_child(DashedLine.new())
 		body.add_child(_vspace(10))
-		body.add_child(_label("Skin tone", 9, Color("7c6e5b"), 600))
+		body.add_child(_label("Skin tone", 9, UiStyle.LABEL, 600))
 		body.add_child(_vspace(7))
 		body.add_child(_swatch_row(skin))
 
@@ -817,7 +817,7 @@ static func _make_clearing_texture() -> Texture2D:
 ## The world-side shadow: a horizontal wash that deepens toward the dock (the wireframe's
 ## three-stop gradient), drawn as vertex-colored bands so there's no texture to manage.
 class DimLayer extends Control:
-	const TINT := Color(24.0 / 255.0, 16.0 / 255.0, 10.0 / 255.0)
+	const TINT := Color(10.0 / 255.0, 22.0 / 255.0, 34.0 / 255.0)
 
 	func _init() -> void:
 		resized.connect(queue_redraw)
@@ -836,12 +836,12 @@ class DimLayer extends Control:
 		draw_polygon(pts, PackedColorArray([c0, c1, c1, c0]))
 
 
-## The dock chrome: rounded-left cream panel with a soft vertical gradient, an ink left
+## The dock chrome: rounded-left deep-blue panel with a soft vertical gradient, an ink left
 ## border traced around the corners, and a shadow bleeding into the world.
 class DockPanel extends Control:
 	const RADIUS := 15.0
 	const SEGS := 8
-	const SHADOW := Color(20.0 / 255.0, 14.0 / 255.0, 8.0 / 255.0, 0.35)
+	const SHADOW := Color(6.0 / 255.0, 14.0 / 255.0, 22.0 / 255.0, 0.35)
 
 	func _init() -> void:
 		resized.connect(queue_redraw)
@@ -952,7 +952,7 @@ class DyeSwatch extends Control:
 			draw_circle(c, r - 1.0, Color(color, 0.35))
 			draw_arc(c, r - 1.2, 0, TAU, 24, Color(0, 0, 0, 0.18), 1.0)
 			# A tiny padlock in the middle: shackle arc over a body.
-			var ink := Color(AvatarCustomizer.INK, 0.7)
+			var ink := Color(UiStyle.TEXT, 0.7)
 			draw_arc(c + Vector2(0, -1.0), 2.4, PI, TAU, 10, ink, 1.2)
 			draw_rect(Rect2(c.x - 3.5, c.y - 1.0, 7.0, 5.0), ink)
 			return
@@ -967,7 +967,7 @@ class DyeSwatch extends Control:
 
 ## A dashed rule (the Skin-tone separator).
 class DashedLine extends Control:
-	var color := Color("e2d6bd")
+	var color := UiStyle.DIVIDER
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(0, 1)
@@ -1001,7 +1001,7 @@ class GemIcon extends Control:
 
 ## A tiny paintbrush for the "can't be dyed" empty state (again hand-drawn, no emoji font).
 class BrushIcon extends Control:
-	var color := Color("a89877")
+	var color := UiStyle.LEGEND_TEXT
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE

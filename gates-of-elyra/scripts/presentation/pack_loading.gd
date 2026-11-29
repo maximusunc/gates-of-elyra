@@ -2,13 +2,13 @@ class_name PackLoading
 extends Control
 ## The short loading moment between worlds, while a world's art pack downloads (see AssetPacks).
 ## The same dark backdrop, wordmark and little trotting fox as the connection gate (Lobby), so it reads
-## as the same quiet place; under the fox, "Gathering <world>…" and a thin gold progress line.
+## as the same quiet place; under the fox, "Gathering <world>…" and a thin sea-glass progress line.
 ##
 ## It stays out of sight for a beat (a small pack arrives before you'd notice, and a flash of a screen
 ## is worse than none), and once it HAS appeared it stays long enough to read. Pure presentation:
 ## whoever owns it calls begin() / set_progress() / finish().
 
-const BG := Color("1b1510")         # the loading screens' backdrop (Lobby.BG, tools/gen_loading.py)
+const BG := UiStyle.DEEP           # the loading screens' backdrop (Lobby.BG, tools/gen_loading.py)
 const APPEAR_AFTER := 0.30          # seconds of waiting before the screen fades in
 const FADE := 0.20
 const MIN_VISIBLE := 0.60           # once shown, at least this long
@@ -57,7 +57,7 @@ func _init() -> void:
 	if wordmark != null:
 		title.add_theme_font_override("font", wordmark)
 	title.add_theme_font_size_override("font_size", WORDMARK_SIZE)
-	title.add_theme_color_override("font_color", Color(0.97, 0.97, 0.93))
+	title.add_theme_color_override("font_color", UiStyle.PAPER)
 	box.add_child(title)
 
 	_fox = TrottingFox.new(2)
@@ -77,7 +77,7 @@ func _init() -> void:
 	_bar_back.color = Color(1, 1, 1, 0.12)
 	bar_row.add_child(_bar_back)
 	_bar_fill = ColorRect.new()
-	_bar_fill.color = UiStyle.GOLD
+	_bar_fill.color = UiStyle.ACCENT
 	_bar_fill.size = Vector2(0.0, BAR_H)
 	_bar_back.add_child(_bar_fill)
 

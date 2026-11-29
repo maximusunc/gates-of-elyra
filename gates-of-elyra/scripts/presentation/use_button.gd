@@ -130,12 +130,12 @@ func _draw_button() -> void:
 		var pulse := 0.5 + 0.5 * sin(_t * 9.0)
 		_button.draw_circle(c, r + 2.0 + 2.0 * pulse, Color(UiStyle.GEM_GOLD, 0.45 + 0.3 * pulse))
 	if live:
-		# Ready: a warm gold disc with an ink rim and a hard drop, the one primary thing on screen.
+		# Ready: a sea-glass disc with a dark rim and a hard drop, the one primary thing on screen.
 		_button.draw_circle(c + Vector2(0, 3), r, Color(UiStyle.INK, 0.85))
 		_button.draw_circle(c, r, UiStyle.INK)
-		_button.draw_circle(c, r - 2.5, UiStyle.GOLD)
+		_button.draw_circle(c, r - 2.5, UiStyle.ACCENT)
 	else:
-		# Not now: a pale disc with a dashed rim, the picture faded.
+		# Not now: a dim disc with a dashed rim, the picture faded.
 		_button.draw_circle(c, r - 1.0, Color(UiStyle.HUD_BG, 0.8))
 		var n := 18
 		for i in n:

@@ -100,12 +100,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > Bag / Wardrobe / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
 > a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
-> world's own trick lit gold (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
+> world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
 > the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar. No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons).
-> `tests/shot_hud.gd` screenshots it. Design canvas: the "Gates of Elyra HUD Redesign" artifact.
+
+> **Colours: Sea Glass** (`UiStyle`, 2026-11): deep sea-blue panels and HUD tiles, foam text, sea-glass teal for
+> the one primary action, soft coral for Leave, gold kept only for treasure (coins, "Secret found", a bite). The
+> loading screens share its deep blue (`UiStyle.DEEP`, `tools/gen_loading.py`), and so does the rotate-your-device overlay.
 
 > **Home building (2026-11):** chop wood, then have a house built at home (docs/usable-items-design.md, "Home
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
@@ -635,7 +638,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > See the design doc's "Second slice" section.
 
 > **Loading screen & welcome (2026-11):** the three things you see before the world appear as one
-> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep warm-ink
+> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep sea-blue
 > background, at the same spots on the 640×360 canvas.
 > - **Web:** the download page is a custom HTML shell (`web/shell.html`, set in the Web export preset).
 >   The fox trots over a gold progress path.
