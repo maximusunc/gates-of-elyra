@@ -41,6 +41,15 @@ static func _test_reads_the_spec() -> int:
 	f += _ok(is_equal_approx(s.seat(2)["lift"], 3.0) and s.seat(2)["clip"] == 8, "a seat may give its own lift and clip")
 	f += _ok(is_equal_approx(s.seat(0)["lift"], SeatLogic.LIFT) and s.seat(0)["clip"] == SeatLogic.CLIP, "else the defaults")
 	f += _ok(SeatLogic.from_spec(null).is_empty() and SeatLogic.from_spec({}).is_empty(), "no seats list, no seats")
+	var p := SeatLogic.from_spec([
+		{ "id": "hammock", "at": [0, 0], "face": [-1, 0], "pose": "lie", "pose_lift": 2 },
+		{ "id": "log", "at": [10, 0], "pose_lift": -4 },
+		{ "id": "odd", "at": [20, 0], "pose": "cartwheel" },
+	])
+	f += _ok(p.seat(0)["pose"] == "lie" and is_equal_approx(p.seat(0)["pose_lift"], 2.0), "a seat may lie you down, at its own height")
+	f += _ok(p.seat(1)["pose"] == "sit" and is_equal_approx(p.seat(1)["pose_lift"], -4.0) and p.seat(1)["pose_clip"] == 0,
+		"else it sits you; the real poses' lift may be below zero, and nothing is clipped by default")
+	f += _ok(p.seat(2)["pose"] == "sit", "an unknown pose is sitting")
 	return f
 
 

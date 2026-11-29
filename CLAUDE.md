@@ -155,7 +155,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest; the player's
 > profile walk is a true stride, with the standing pose in each wardrobe sheet's 9th column
-> (`idle_frame: 8`).
+> (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
+> upper body lowered, its own legs: a lap and knees from the front, the seat of the trousers from behind, thigh
+> out and shin down in profile; `sit_frame: 9`) and lying on your back with eyes shut (`lie_frame: 10`: across
+> the screen, head right and mirrored for left, in the first rows; upright for a lounger running up the screen in
+> the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
+> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the
@@ -302,8 +307,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > "Third pass"): a fire ringed by three logs near where you arrive, a place to sit and be together, with nothing to do
 > or complete. It burns brighter the more people sit round it and slowly back down after they go (pure `FireCircle`,
 > from who is drawn seated, so nothing is sent), and the dreams of the sitters' companions drift up in its smoke, taking
-> turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool and both hammocks are
-> seats too. While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
+> turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool is a seat too, and
+> both hammocks lie you down. While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
 > your avatar (`gesture` -> `gestured`, `Server.Gestures`, only the kinds the spec's `hangout.gestures` offers), and a
 > yawn near your companion is catching. Proximity chat is a separate, later effort. `HangoutDirector` + `FireView`,
 > `GestureBar`, `GestureFx`; spec `hangout`, `seats`, `fences`, `sit_lines`. Tests: `test_fire_circle`,
@@ -558,8 +563,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   arcs in, the jets swell for everyone near, and the fountain keeps a count for good (`Server.Wishes`, a
 >   `world_counters` table written in batches; channel `wish` -> `wish_ok` / `wished`; `WishDirector`, `CoinArc`).
 >   **Sitting:** the spec's `seats`; Use near one says "Sit". Being seated is a pure function of standing still on a
->   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the pose is the
->   standing frame lowered with the legs left out, in `SpriteActor`). Your companion rests beside you.
+>   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the wardrobe's
+>   sitting pose, raised onto a bench's cushion when you face the camera; loungers lie you down, head at the top).
+>   Your companion rests beside you.
 > - **Built for a crowd:** see `docs/scaling-design.md` (SC-2 and SC-4). The spec's `crowd` block (`cell`, `full`,
 >   `lite`) turns on interest cells for this world and sets the drawing budget.
 > - Layout, lore and the secret: `tools/gen_lingerlong_world.py`. Tests: `smoke_lingerlong`, `smoke_lingerlong_secret`,

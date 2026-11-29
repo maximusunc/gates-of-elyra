@@ -247,15 +247,21 @@ def prop(id, type, pos, color, label, lore=None, tags=None, solid=None, radius=N
     return p
 
 
-def seat(id, at, face, off=None):
+def seat(id, at, face, off=None, pose=None, pose_lift=None):
     """A seat: `at` is where a sitter stands (its anchor, inside the furniture's collision), `face` the way they look,
-    `off` where they step off to when they get up (clear of the furniture; a step south of the anchor if not given)."""
+    `off` where they step off to when they get up (clear of the furniture; a step south of the anchor if not given).
+    `pose` "lie" lies you down (head the way it faces); `pose_lift` raises the sitting or lying figure (SeatLogic)."""
     fx, fy = face
     n = math.hypot(fx, fy) or 1.0
     if off is None:
         off = (at[0], at[1] + 22)
-    SEATS.append({"id": id, "at": [round(at[0]), round(at[1])], "face": [round(fx / n, 3), round(fy / n, 3)],
-                  "off": [round(off[0]), round(off[1])]})
+    st = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(fx / n, 3), round(fy / n, 3)],
+          "off": [round(off[0]), round(off[1])]}
+    if pose is not None:
+        st["pose"] = pose
+    if pose_lift is not None:
+        st["pose_lift"] = pose_lift
+    SEATS.append(st)
 
 
 def bench(id, x, y, lore=None):
@@ -267,13 +273,19 @@ def bench(id, x, y, lore=None):
     for k, dx in (("a", -12), ("b", 12)):
         # you get up off the bench's front (south), or off its back when you were facing north over it
         off_y = y - 24 if face[1] < -0.3 * math.hypot(*face) else y + 10
-        seat("%s_%s" % (id, k), (x + dx, y - 6), face, (x + dx, off_y))
+        # facing you, a sitter is raised onto the cushion; seen from behind or the side, the bench is low enough
+        seat("%s_%s" % (id, k), (x + dx, y - 6), face, (x + dx, off_y),
+             pose_lift=4 if face[1] > 0.5 * math.hypot(*face) else None)
+
+
+LOUNGER_LIFT = 4   # a lier's lift onto a lounger's cushion (tuned by eye)
 
 
 def lounger(id, x, y, face, lore=None):
     prop(id, "ll_lounger", (x, y), CUSHION, "a lounger", lore, solid=False)
     FENCES.append({"from": [x, y - 36], "to": [x, y - 10], "thickness": 18})
-    seat(id, (x, y - 20), face, (x, y + 10) if face[1] >= 0 else (x, y - 56))
+    # lying on it, head at the top end (a lounger runs up the screen: the upright lying figure, eyes shut)
+    seat(id, (x, y - 20), (0, -1), (x, y + 10) if face[1] >= 0 else (x, y - 56), pose="lie", pose_lift=LOUNGER_LIFT)
 
 
 # The court: benches ring the fountain (all but straight south, where you walk up to it), the plaque in that gap.

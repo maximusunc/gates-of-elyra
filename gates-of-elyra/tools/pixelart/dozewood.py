@@ -520,7 +520,7 @@ def _p_fire_log(c):
         c.put(x, gy - 2, WOOD[0])
         c.put(x + 2, gy - 4, WOOD[0])
     # two worn mossy pads, one per sitter
-    for mx in (c.w // 2 - 9, c.w // 2 + 9):
+    for mx in (c.w // 2 - 11, c.w // 2 + 11):
         c.ellipse(mx, gy - 6, 4.2, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 4)), top_only=True)
 
 
@@ -539,7 +539,7 @@ PROP_BUILDERS = {
     "dz_moss_stone": ((18, 14), _p_moss_stone),
     "dz_cap_seat": ((24, 18), _p_cap_seat),
     "dz_fire_pit": ((42, 18), _p_fire_pit),
-    "dz_fire_log": ((36, 11), _p_fire_log),
+    "dz_fire_log": ((46, 11), _p_fire_log),
 }
 
 

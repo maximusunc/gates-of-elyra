@@ -138,6 +138,9 @@ func _peer_standing(at: Vector2, look: int, face: Vector2) -> void:
 	var pid := "peer-%d" % _peers
 	var pd = _world._presence_dir
 	pd._on_peer_joined(pid)
+	# a puppet is only built once the peer has a position (PresenceDirector's drawing budget)
+	root.get_node("/root/Net").emit_signal("state_received", pid, { "p": at, "pf": face, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
+	pd.flush_puppets()
 	var app: Dictionary = (LOOKS[look] as Dictionary).duplicate(true)
 	pd._apply_remote_identity(pid, { "appearance": app })
 	var pair: Dictionary = pd._remote_pairs[pid]

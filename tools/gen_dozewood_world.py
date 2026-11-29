@@ -83,10 +83,10 @@ STONES = [(POND_STONES_CENTER[0] + 124 * math.cos(math.radians(a)), POND_STONES_
 FIRE = (250, 790)          # the pit's ground point; its flames stand FIRE_LIFT px above it
 FIRE_LIFT = 8
 FIRE_CLEAR = 92            # trees and scattered props are kept this far off (a clearing round the fire)
-FIRE_LOGS = [              # (id, centre, which way the sitters face, where they step off to)
-    ("fire_log_n", (FIRE[0], FIRE[1] - 44), "south"),
-    ("fire_log_sw", (FIRE[0] - 44, FIRE[1] + 30), "north"),
-    ("fire_log_se", (FIRE[0] + 44, FIRE[1] + 30), "north"),
+FIRE_LOGS = [              # (id, centre, which way the sitters face, their lift onto it: tuned by eye)
+    ("fire_log_n", (FIRE[0], FIRE[1] - 44), "south", -4),   # facing you: the log is behind the hips
+    ("fire_log_sw", (FIRE[0] - 48, FIRE[1] + 30), "north", -1),   # your back to the camera, on the log
+    ("fire_log_se", (FIRE[0] + 48, FIRE[1] + 30), "north", -1),
 ]
 
 
@@ -154,28 +154,32 @@ FENCES = []
 SEATS = []
 
 
-def seat(id, at, face, off, lift=None, clip=None):
+def seat(id, at, face, off, pose=None, pose_lift=None):
+    """A seat (SeatLogic). `pose` "lie" lies you down, head the way it faces; `pose_lift` raises the sitting or
+    lying figure onto the seat (px)."""
     n = math.hypot(face[0], face[1]) or 1.0
     s = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
          "off": [round(off[0]), round(off[1])]}
-    if lift is not None:
-        s["lift"] = lift
-    if clip is not None:
-        s["clip"] = clip
+    if pose is not None:
+        s["pose"] = pose
+    if pose_lift is not None:
+        s["pose_lift"] = pose_lift
     SEATS.append(s)
 
 
 FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
-for log_id, (lx, ly), facing in FIRE_LOGS:
+CAP_LIFT = 5          # ...onto a toadstool
+HAMMOCK_LIFT = 2      # a lier's lift into a hammock's sling
+for log_id, (lx, ly), facing, lift in FIRE_LOGS:
     FIRE_PROPS.append(prop(log_id, "dz_fire_log", (lx, ly), WHITE, "a log by the fire", solid=False))
     # The log blocks as a short capsule, so its seats can't be stood on by walking past: only sitting puts you there.
-    FENCES.append({"from": [lx - 15, ly - 4], "to": [lx + 15, ly - 4], "thickness": 10})
-    for k, dx in (("a", -9), ("b", 9)):
+    FENCES.append({"from": [lx - 19, ly - 4], "to": [lx + 19, ly - 4], "thickness": 10})
+    for k, dx in (("a", -11), ("b", 11)):
         at = (lx + dx, ly - 5)
         face = (FIRE_FLAME[0] - at[0], FIRE_FLAME[1] - at[1])
         # you get up off the back of the log, away from the fire
         off = (at[0], ly - 18) if facing == "south" else (at[0], ly + 9)
-        seat("%s_%s" % (log_id, k), at, face, off)
+        seat("%s_%s" % (log_id, k), at, face, off, pose_lift=lift)
 
 placed = [(p["position"][0], p["position"][1], 30) for p in SPECIAL]
 for lm in LANDMARKS:
@@ -262,9 +266,10 @@ ALL_PROPS = SPECIAL + FIRE_PROPS + PROPS
 for p in ALL_PROPS:
     x, y = p["position"]
     if p["type"] == "dz_cap_seat":
-        seat(p["id"], (x, y - 1), (0, 1), (x, y + 14), lift=8, clip=7)
+        seat(p["id"], (x, y - 1), (0, 1), (x, y + 14), pose_lift=CAP_LIFT)
     elif p["type"] == "dz_hammock":
-        seat(p["id"], (x, y + 1), (0, 1), (x, y + 16), lift=9, clip=8)
+        # lying in the sling, head on the pillow (at its west end)
+        seat(p["id"], (x, y + 1), (-1, 0), (x, y + 16), pose="lie", pose_lift=HAMMOCK_LIFT)
 
 # What sitting down says the first couple of times (SeatDirector; the fire's logs say the fire's own words).
 SIT_LINES = [

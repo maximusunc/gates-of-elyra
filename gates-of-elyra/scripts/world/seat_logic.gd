@@ -19,8 +19,12 @@ const CELL := 64.0
 const SIT_TOL := 3.0       # px from an anchor that counts as sitting on it
 const TAKEN_R := 8.0       # someone this close to an anchor has that seat
 const STAND_OUT := 22.0    # px in front of a seat where you step off to (the furniture's collision ends there)
-## How the seated pose is drawn (SpriteActor): the figure is lifted by `lift` px and its lowest `clip` rows
-## (the legs, below the seat's edge) are left out. A seat in the spec may give its own.
+## How a seated avatar is drawn (SpriteActor). A seat's `pose` is "sit" (the default) or "lie" (hammocks,
+## loungers: lying on your back, head the way the seat `face`s). Wardrobe sheets have real sitting and lying
+## frames; those are raised `pose_lift` px onto the seat (default 0: feet on the ground, like standing) with
+## their lowest `pose_clip` rows left out (feet in the water at a pool's edge, say). Art with NO sitting frame
+## falls back to the old fake: the standing frame lifted by `lift` with its lowest `clip` rows (the legs) left
+## out. A seat in the spec may give any of these.
 const LIFT := 6.0
 const CLIP := 6
 
@@ -56,6 +60,8 @@ func _add(s: Dictionary) -> void:
 	_seats.append({
 		"id": String(s.get("id", "seat_%d" % i)), "at": p, "face": f, "off": off,
 		"lift": float(s.get("lift", LIFT)), "clip": int(s.get("clip", CLIP)),
+		"pose": "lie" if String(s.get("pose", "sit")) == "lie" else "sit",
+		"pose_lift": float(s.get("pose_lift", 0.0)), "pose_clip": int(s.get("pose_clip", 0)),
 	})
 	var c := _cell(p)
 	if not _grid.has(c):
@@ -75,7 +81,7 @@ func is_empty() -> bool:
 	return _seats.is_empty()
 
 
-## Seat `i`: { id, at, face, lift, clip }.
+## Seat `i`: { id, at, face, off, lift, clip, pose, pose_lift, pose_clip }.
 func seat(i: int) -> Dictionary:
 	return _seats[i]
 

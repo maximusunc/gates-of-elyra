@@ -298,6 +298,9 @@ Art: `dz_fire_pit` and `dz_fire_log` in `tools/pixelart/dozewood.py`.
    to walk up. Logs block as short capsules (like Lingerlong's benches) so you only sit by choosing to. Every
    toadstool seat (14) and both hammocks are seats too; they don't collide, so stopping exactly on one sits you
    (like Lingerlong's pool edge). A hammock's lore no longer says it's too small for you.
+   *Since (#191):* seated people are drawn with real sitting poses, and a hammock lies you down (head on its
+   pillow). Each seat's height was tuned by eye: the north log's sitters face you and sit a little low, so the
+   log is behind their hips; the south logs' sitters have their backs to you.
 3. **Warmth.** Embers 0.22 with nobody there, +0.26 per sitter up to 1.0; it builds in about 6 s and burns down
    over about 45 s, so a short absence doesn't put it out. It's never out. Only the six log seats count. Every
    screen works it out from who is drawn sitting, so two screens can differ a little; nothing is stored or sent.
