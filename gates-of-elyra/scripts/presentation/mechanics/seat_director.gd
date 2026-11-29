@@ -17,6 +17,7 @@ const MOVE := 4.0            # px you move before the answer is asked again
 const RECHECK := 0.5         # s before it's asked again regardless
 const SETTLE_R := 48.0       # your companion rests once it's this close to you, and slow
 const SETTLE_SPEED := 14.0
+const FRONT_STEP := 0.25     # s between looks at who lies in a seat with a front lip (a hammock)
 const SIT_LINES := [
 	"You sit down. Nobody here is in a hurry.",
 	"You sit for a while. Your companion settles beside you.",
@@ -40,6 +41,8 @@ var _age := INF
 var _rested := false          # we laid the companion down (so we're the one to get it up)
 var _lines := 0
 var _rng := RandomNumberGenerator.new()
+var _fronts := {}             # seat index -> the seat's front lip (Scenery.add_prop_fronts), shown while occupied
+var _front_acc := 0.0
 
 
 func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector) -> void:
@@ -62,6 +65,19 @@ func configure(data: Dictionary) -> void:
 	PlayerView.seats = _seats
 	_free = -1
 	_age = INF
+
+
+## The front lips of seats that have one (a hammock's sling edge, keyed by the prop id the seat shares): each is
+## shown only while someone, us or a friend, is drawn lying there.
+func bind_fronts(by_id: Dictionary) -> void:
+	_fronts = {}
+	_front_acc = FRONT_STEP
+	if _seats == null:
+		return
+	for i in _seats.size():
+		var id := String(_seats.seat(i)["id"])
+		if by_id.has(id):
+			_fronts[i] = by_id[id]
 
 
 func active() -> bool:
@@ -92,6 +108,7 @@ func place_use() -> void:
 ## Sit on seat `i` (the use button, or a test).
 func sit_on(i: int) -> void:
 	_player.sit(_seats.seat(i)["at"], _seats.stand_point(i))
+	_front_acc = FRONT_STEP   # the hammock's edge folds over us on the next update, not a moment later
 	_companion.issue_command("come")   # it comes to you, then settles down beside the seat (update)
 	_rested = false
 	_free = -1
@@ -105,6 +122,11 @@ func update(delta: float) -> void:
 	if _seats == null:
 		return
 	_age += delta
+	if not _fronts.is_empty():
+		_front_acc += delta
+		if _front_acc >= FRONT_STEP:
+			_front_acc = 0.0
+			_show_fronts()
 	if _player.is_sitting():
 		# Your companion comes to you as it always does; once it's close and has slowed, it lies down to rest.
 		if not _rested and _companion.position.distance_to(_player.position) < SETTLE_R \
@@ -133,9 +155,24 @@ func _ask(force: bool) -> void:
 func _on_stood_up() -> void:
 	_get_companion_up()
 	_age = INF
+	_front_acc = FRONT_STEP
 
 
 func _get_companion_up() -> void:
 	if _rested:
 		_companion.set_resting(false)
 		_rested = false
+
+
+## Who lies in a seat with a front lip: us (at once, so it's there the moment we lie down) and friends.
+func _show_fronts() -> void:
+	var taken := {}
+	if _player.is_sitting():
+		taken[_player.seat_index()] = true
+	if _presence != null:
+		for s in _presence.remote_seated():
+			taken[int(s["seat"])] = true
+	for i in _fronts:
+		var f: CanvasItem = _fronts[i]
+		if is_instance_valid(f) and f.visible != taken.has(i):
+			f.visible = taken.has(i)

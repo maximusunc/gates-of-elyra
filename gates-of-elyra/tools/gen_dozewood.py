@@ -10,6 +10,7 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/dz_understory_<name>.png             mossy bushes and stumps
   assets/sprites/dz_pond.png                          the still ponds' seamless tile
   assets/sprites/prop_dz_<name>_base.png              small props, the props.py convention
+  assets/sprites/prop_dz_<name>_front.png             a prop's front lip (the hammock's sling edge), drawn over a sleeper
   assets/sprites/dz_dream_<landmark>.png              the thought-bubble pictures a dozing companion sees
 
 Its own terrain/detail atlas and prop names (prefix dz_) mean it edits no shared art. The world's
@@ -72,6 +73,8 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    for name, fn in art.PROP_FRONTS.items():
+        _save(fn(), "assets/sprites/prop_%s_front.png" % name)
     for lm in art.DREAM_LANDMARKS:
         _save(art.dream_picture(lm), "assets/sprites/dz_dream_%s.png" % lm)
 

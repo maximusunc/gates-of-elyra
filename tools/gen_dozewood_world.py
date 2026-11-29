@@ -187,7 +187,7 @@ def seat(id, at, face, off, pose=None, pose_lift=None):
 
 FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
 CAP_LIFT = 5          # ...onto a toadstool
-HAMMOCK_LIFT = 2      # a lier's lift into a hammock's sling
+HAMMOCK_LIFT = -3      # a lier's lift into a hammock's sling
 for log_id, (lx, ly), facing, lift in FIRE_LOGS:
     FIRE_PROPS.append(prop(log_id, "dz_fire_log", (lx, ly), WHITE, "a log by the fire", solid=False))
     # The log blocks as a short capsule, so its seats can't be stood on by walking past: only sitting puts you there.
@@ -394,7 +394,9 @@ ART = {
         "water": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
         "pool": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
         "river": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
-        "props": {"extra_types": PROP_TYPES},
+        # the hammock's front lip (prop_dz_hammock_front.png) stands in the depth-sorted layer just in front of
+        # whoever lies in it (the seat's anchor is the prop's point + 1), so they lie IN the sling
+        "props": {"extra_types": PROP_TYPES, "front": {"dz_hammock": 2}},
         # the lamps' slow pale light: a soft halo that breathes
         "prop_lights": {"dz_hanging_lamp": {"radius": 40, "y": -20, "alpha": 0.40},
                         "dz_lantern_log": {"radius": 34, "y": -10, "alpha": 0.36},

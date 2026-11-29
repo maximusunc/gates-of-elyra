@@ -308,7 +308,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > or complete. It burns brighter the more people sit round it and slowly back down after they go (pure `FireCircle`,
 > from who is drawn seated, so nothing is sent), and the dreams of the sitters' companions drift up in its smoke, taking
 > turns (your companion's dream, from its nap, rides your identity as `dream`). Every toadstool is a seat too, and
-> both hammocks lie you down. While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
+> both hammocks lie you down, in the sling (its front edge is a sprite in the scenery, shown over whoever lies there:
+> the art block's `props.front`, `Scenery.add_prop_fronts`, `SeatDirector.bind_fronts`). While you sit, a row of **gestures** (wave, yawn, hum) sits above the Use button; everyone sees them over
 > your avatar (`gesture` -> `gestured`, `Server.Gestures`, only the kinds the spec's `hangout.gestures` offers), and a
 > yawn near your companion is catching. Proximity chat is a separate, later effort. `HangoutDirector` + `FireView`,
 > `GestureBar`, `GestureFx`; spec `hangout`, `seats`, `fences`, `sit_lines`. Tests: `test_fire_circle`,

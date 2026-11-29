@@ -298,6 +298,18 @@ def _p_hanging_lamp(c):
     c.put(12, 20, WOOD[1])
 
 
+HAMMOCK_SAG = 7.0
+HAMMOCK_PILLOW = (13, 12, 4.4, 2.2)   # (x, y, rx, ry)
+HAMMOCK_FRONT_ROWS = 1                # the front lip starts this many rows below the cloth's top (hammock_front)
+
+
+def _hammock_cloth_top(w, x):
+    """The top row of the sling's cloth at column x (it sags HAMMOCK_SAG px in the middle)."""
+    span = w - 8
+    t = (x - 4) / span
+    return int(round(6 + HAMMOCK_SAG * math.sin(math.pi * t)))
+
+
 def _p_hammock(c):
     """Two posts and a sagging cloth hung between them, a pillow at one end. Nothing to collide with."""
     gy = c.h - 2
@@ -305,25 +317,21 @@ def _p_hammock(c):
     _thick(c, [(3, gy), (3, 4)], 2.4, posts)
     _thick(c, [(c.w - 4, gy), (c.w - 4, 4)], 2.4, posts)
     _bevel(c, posts, WOOD)
-    sag = 7.0
     span = c.w - 8
     cloth = set()
     for i in range(span + 1):
         x = 4 + i
-        t = i / span
-        y = 6 + sag * math.sin(math.pi * t)
         for dy in range(0, 4):
-            cloth.add((x, int(round(y)) + dy))
+            cloth.add((x, _hammock_cloth_top(c.w, x) + dy))
     for (x, y) in cloth:
         top = (x, y - 1) not in cloth
         bottom = (x, y + 1) not in cloth
         c.put(x, y, CLOTH[2] if top else (CLOTH[0] if bottom else CLOTH[1]))
     # a pillow resting in the dip, and the ropes
-    c.ellipse(13, 12, 4.4, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4)))
+    px_, py_, rx_, ry_ = HAMMOCK_PILLOW
+    c.ellipse(px_, py_, rx_, ry_, lambda x, y, dx, dy: c.put(x, y, lit(PAPER, dx, dy, 4)))
     for i in range(0, span, 3):
-        t = i / span
-        y = 6 + sag * math.sin(math.pi * t)
-        c.put(4 + i, int(round(y)) + 4, CLOTH[0])
+        c.put(4 + i, _hammock_cloth_top(c.w, 4 + i) + 4, CLOTH[0])
 
 
 def _p_nap_hollow(c):
@@ -541,6 +549,30 @@ PROP_BUILDERS = {
     "dz_fire_pit": ((42, 18), _p_fire_pit),
     "dz_fire_log": ((46, 11), _p_fire_log),
 }
+
+
+def hammock_front(rows=HAMMOCK_FRONT_ROWS):
+    """The hammock's FRONT LIP: the same picture as the prop, keeping only the sling's lower edge (from `rows`
+    below the cloth's top down: the lower cloth rows, its outline and the rope knots), clear of the posts and the
+    pillow. Drawn as a depth-sorted sprite just in front of whoever lies in the hammock, so they lie IN the sling;
+    on an empty hammock it lands exactly on the prop's own pixels, so nothing changes."""
+    base, _ = make_prop("dz_hammock")
+    w, h = base.size
+    front = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    src, dst = base.load(), front.load()
+    pxc, pyc, rx, ry = HAMMOCK_PILLOW
+    for x in range(6, w - 6):
+        top = _hammock_cloth_top(w, x)
+        for y in range(top + rows, h):
+            # the pillow (and its outline ring) stays under the sleeper's head
+            if ((x - pxc) / (rx + 1.0)) ** 2 + ((y - pyc) / (ry + 1.0)) ** 2 <= 1.0:
+                continue
+            dst[x, y] = src[x, y]
+    return front
+
+
+# Which props have a front lip (bake as prop_<name>_front.png), and the builder.
+PROP_FRONTS = {"dz_hammock": hammock_front}
 
 
 def make_prop(name):

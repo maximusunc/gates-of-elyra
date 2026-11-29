@@ -559,7 +559,10 @@
 					"dz_cap_seat",
 					"dz_fire_pit",
 					"dz_fire_log"
-				]
+				],
+				"front": {
+					"dz_hammock": 2
+				}
 			},
 			"prop_lights": {
 				"dz_hanging_lamp": {
@@ -1399,8 +1402,8 @@
 		{"id": "fire_log_se_a", "at": [287, 815], "face": [-0.746, -0.666], "off": [287, 829], "pose_lift": -1},
 		{"id": "fire_log_se_b", "at": [309, 815], "face": [-0.873, -0.488], "off": [309, 829], "pose_lift": -1},
 		{"id": "landing_seat", "at": [130, 939], "face": [0.0, 1.0], "off": [130, 954], "pose_lift": 5},
-		{"id": "hammock_1", "at": [560, 561], "face": [-1.0, 0.0], "off": [560, 576], "pose": "lie", "pose_lift": 2},
-		{"id": "hammock_2", "at": [-1000, 801], "face": [-1.0, 0.0], "off": [-1000, 816], "pose": "lie", "pose_lift": 2},
+		{"id": "hammock_1", "at": [560, 561], "face": [-1.0, 0.0], "off": [560, 576], "pose": "lie", "pose_lift": -3},
+		{"id": "hammock_2", "at": [-1000, 801], "face": [-1.0, 0.0], "off": [-1000, 816], "pose": "lie", "pose_lift": -3},
 		{"id": "moss_hollows_dz_cap_seat_0", "at": [-673, 898], "face": [0.0, 1.0], "off": [-673, 913], "pose_lift": 5},
 		{"id": "moss_hollows_dz_cap_seat_1", "at": [-1433, 659], "face": [0.0, 1.0], "off": [-1433, 674], "pose_lift": 5},
 		{"id": "moss_hollows_dz_cap_seat_2", "at": [-630, 412], "face": [0.0, 1.0], "off": [-630, 427], "pose_lift": 5},

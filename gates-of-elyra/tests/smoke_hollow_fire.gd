@@ -66,6 +66,12 @@ func _process(_delta: float) -> bool:
 			Input.action_release("ui_down")
 		260:
 			_stood_checks()
+			_world._seat_dir.sit_on(_index("hammock_1"))
+		264:
+			_hammock_checks(true)
+			_world._player.stand_up()
+		268:
+			_hammock_checks(false)
 			return _finish()
 	return false
 
@@ -104,6 +110,21 @@ func _layout_checks() -> void:
 	_world.get_node("/root/Net").emit_signal("chimed", "someone-else", 4)
 	_check(float(cv._swing[4]) > 0.0, "a friend's chime rings here too")
 	_world._player.position = Vector2(250, 900)
+
+
+## A hammock's front edge (Scenery.add_prop_fronts): one per hammock, shown only while someone lies in it.
+func _hammock_checks(lying: bool) -> void:
+	var fronts: Dictionary = _world._seat_dir._fronts
+	_check(fronts.size() == 2, "both hammocks have a front edge (%d)" % fronts.size())
+	var mine: CanvasItem = fronts.get(_index("hammock_1"))
+	var other: CanvasItem = fronts.get(_index("hammock_2"))
+	if lying:
+		_check(_world._player.is_sitting() and mine != null and mine.visible and mine.get_parent() == _world._scenery,
+			"lying in a hammock, its sling's front edge is drawn over you")
+		_check(mine.position.y > _world._player.position.y, "and sorts just in front of you")
+		_check(other != null and not other.visible, "the empty one shows just its own prop")
+	else:
+		_check(mine != null and not mine.visible, "up again, the hammock is just its prop")
 
 
 func _sit_down() -> void:

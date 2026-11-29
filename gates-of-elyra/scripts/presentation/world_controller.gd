@@ -291,6 +291,7 @@ func _build_world(cached: Dictionary) -> void:
 	# Scenery layer, using the same border points as the colliders so drawing matches.
 	_scenery.populate(data, border_pts, _style)
 	_scenery.add_understory(_world_art.understory_spots(), _style)
+	var prop_fronts := _scenery.add_prop_fronts(data.get("props", []), _style)   # DOZEWOOD: a hammock's sling edge
 	# Clickton's brick buildings, depth-sorted like trees; the one holding the secret gets its brick bound.
 	var building_views := _scenery.add_buildings(data.get("buildings", []), _style)
 	# Lingerlong's wishing fountain stands in the same depth-sorted layer (its words are a prop's, its basin a fence).
@@ -298,6 +299,7 @@ func _build_world(cached: Dictionary) -> void:
 	_setup_doorway(data)   # LINGERLONG: the Late Arch (only with a `doorway` block)
 	_wish_dir.configure(data, _fountain_view)   # LINGERLONG: toss a coin in
 	_seat_dir.configure(data)                   # LINGERLONG: somewhere to sit
+	_seat_dir.bind_fronts(prop_fronts)          # DOZEWOOD: a hammock's front edge over whoever lies in it
 	_hangout_dir.configure(data)                # DOZEWOOD: the Hollow Fire, and gestures while you sit
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)

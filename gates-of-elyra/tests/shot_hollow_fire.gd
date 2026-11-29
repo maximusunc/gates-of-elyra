@@ -5,7 +5,8 @@ extends SceneTree
 ##     --script res://tests/shot_hollow_fire.gd -- <out_dir> [stage ...]
 ## Stages: "fire" (you and three friends round the fire, burning high, a dream rising in the smoke, a friend
 ## waving, the gesture row showing), "embers" (nobody there: banked embers), "hammock" and "toadstool" (sitting on
-## the wood's other seats).
+## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
+## exactly the prop).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -104,6 +105,11 @@ func _next() -> void:
 			_world._companion.position = Vector2(220, 890)
 		"hammock":
 			_sit_me("hammock_1")
+		"hammock_empty":
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(620, 640)
+			_world._companion.position = Vector2(700, 660)
 		"toadstool":
 			_sit_me("landing_seat")
 

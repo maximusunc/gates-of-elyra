@@ -301,6 +301,14 @@ Art: `dz_fire_pit` and `dz_fire_log` in `tools/pixelart/dozewood.py`.
    *Since (#191):* seated people are drawn with real sitting poses, and a hammock lies you down (head on its
    pillow). Each seat's height was tuned by eye: the north log's sitters face you and sit a little low, so the
    log is behind their hips; the south logs' sitters have their backs to you.
+   *Since (2026-11-29):* you lie IN a hammock, not on top of it: the sling's front (lower) edge is baked as its own
+   sprite (`prop_dz_hammock_front.png`, the prop's own lower cloth rows, outline and rope knots, clear of the posts
+   and the pillow) and stood in the scenery just in front of the sleeper (the art block's `props.front`,
+   `Scenery.add_prop_fronts`), and the sleeper lies 3 px lower (`HAMMOCK_LIFT` -3), so the edge wraps over the
+   lower torso and legs while the head, face and feet show. The lip is shown only while someone (you or a friend)
+   lies there (`SeatDirector.bind_fronts`, a look every 0.25 s and at once when you lie down or get up): the game
+   filters sprites smoothly, so the same edge drawn twice reads a shade darker, and hidden the empty hammock is
+   exactly the prop. Open: the lift and how many rows the lip keeps (`HAMMOCK_FRONT_ROWS`) were set by eye.
 3. **Warmth.** Embers 0.22 with nobody there, +0.26 per sitter up to 1.0; it builds in about 6 s and burns down
    over about 45 s, so a short absence doesn't put it out. It's never out. Only the six log seats count. Every
    screen works it out from who is drawn sitting, so two screens can differ a little; nothing is stored or sent.
