@@ -132,4 +132,6 @@ static func _clean_card(w: Variant) -> Dictionary:
 		"accent": accent if accent is Array and (accent as Array).size() >= 3 else [],
 		"featured": d.get("featured") is bool and bool(d.get("featured")),
 		"players": int(players) if (players is int or players is float) else 0,
+		# You've already found this world's secret (the picker tags it).
+		"found": d.get("found") is bool and bool(d.get("found")),
 	}

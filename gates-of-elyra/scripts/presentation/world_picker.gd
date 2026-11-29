@@ -2,8 +2,8 @@ class_name WorldPicker
 extends Control
 ## The Gateway's world picker: a cozy, searchable list of every world you can travel to from the hub.
 ## Opened when you walk into the Vale's Gateway. A search box at the top; below it the worlds as cards
-## (accent dot · name · one-line blurb · a live "N here"), shelved Featured / All worlds while browsing
-## and as one list of matches while searching; tap a card to go. A second tab, Homes, holds your own
+## (accent dot · name, tagged "Secret found" once you've found its secret · one-line blurb · a live
+## "N here"), shelved Featured / All worlds while browsing and as one list of matches while searching; tap a card to go. A second tab, Homes, holds your own
 ## home world (and, later, friends' homes), apart from the catalog.
 ##
 ## A thin PRESENTATION surface over WorldDirectory (the search state: request numbering, pages,
@@ -284,9 +284,16 @@ func _card(w: Dictionary) -> Button:
 	words.add_theme_constant_override("separation", 0)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(name_row)
 	var name_label := UiStyle.label(String(w["name"]), 10, UiStyle.INK_STRONG, 700)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_child(name_label)
+	name_row.add_child(name_label)
+	# A world whose secret you've already found carries a small gold tag, so you can see where you've been.
+	if bool(w.get("found", false)):
+		name_row.add_child(_found_tag())
 	if String(w.get("blurb", "")) != "":
 		var blurb := UiStyle.label(String(w["blurb"]), 8, UiStyle.MUTED, 500)
 		blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -313,6 +320,22 @@ func _card(w: Dictionary) -> Button:
 		here.add_theme_stylebox_override("normal", pill)
 	row.add_child(here)
 	return card
+
+
+## The "Secret found" tag beside a world's name: a small gold pill, quiet enough not to shout.
+static func _found_tag() -> Label:
+	var tag := UiStyle.label("Secret found", 7, UiStyle.TAB_ON_BG, 700)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiStyle.GEM_GOLD
+	sb.set_corner_radius_all(999)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	tag.add_theme_stylebox_override("normal", sb)
+	return tag
 
 
 # --- tap vs scroll -------------------------------------------------------------------------

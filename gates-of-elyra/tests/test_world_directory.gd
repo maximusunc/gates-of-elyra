@@ -110,12 +110,16 @@ static func _test_junk_cards_are_dropped() -> int:
 		"not a card",
 		{ "name": "No id" },
 		{ "world_id": 42, "name": "Numeric id" },
-		{ "world_id": "ok", "players": "lots", "accent": [1, 0], "featured": "yes" },
+		{ "world_id": "ok", "players": "lots", "accent": [1, 0], "featured": "yes", "found": "yes" },
 	], false)
 	var w := d.worlds()
 	var fails := _ok(w.size() == 1 and w[0]["world_id"] == "ok", "cards without a usable world id are dropped")
 	fails += _ok(w[0]["name"] == "An unnamed world" and w[0]["players"] == 0, "missing name / bad count get safe defaults")
 	fails += _ok(w[0]["accent"] == [] and w[0]["featured"] == false, "a short accent and a non-bool featured are ignored")
+	fails += _ok(w[0]["found"] == false, "a non-bool found is ignored")
+	var e := WorldDirectory.new()
+	e.accept(e.begin_search(""), 0, [{ "world_id": "a", "found": true }, { "world_id": "b" }], false)
+	fails += _ok(e.worlds()[0]["found"] == true and e.worlds()[1]["found"] == false, "a found secret is carried through; missing means not found")
 	return fails
 
 
