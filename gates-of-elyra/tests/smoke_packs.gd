@@ -10,7 +10,8 @@ const NOCTHOLLOW_ID := "66666666-6666-6666-6666-666666666666"
 var _world: Node
 var _t := 0.0
 var _saw_loading := false
-var _loading_covered_world := false
+var _loading_frames := 0
+var _loading_uncovered := 0   # frames the loading moment was up while the unbuilt world showed through
 var _done := false
 
 
@@ -42,7 +43,9 @@ func _process(delta: float) -> bool:
 			loading = c
 	if loading != null:
 		_saw_loading = true
-		_loading_covered_world = _world.get_node("Fade/Rect").color.a >= 0.99
+		_loading_frames += 1
+		if not _world_covered(loading):
+			_loading_uncovered += 1
 
 	# Failing to connect is quick, the failure card holds 1.4 s, then it finishes: give it a few seconds.
 	if _t < 5.0:
@@ -51,7 +54,8 @@ func _process(delta: float) -> bool:
 
 	var fails := 0
 	fails += _check(_saw_loading, "the loading moment was put up while the pack was fetched")
-	fails += _check(_loading_covered_world, "…over a fully covered screen")
+	fails += _check(_loading_frames > 0 and _loading_uncovered == 0,
+		"…and the unbuilt world never shows through while it's up (%d of %d frames uncovered)" % [_loading_uncovered, _loading_frames])
 	fails += _check(loading == null, "…and is gone again once the fetch has given up")
 	fails += _check(not _world._world_built, "the world was not built before it was joined")
 
@@ -81,3 +85,16 @@ func _check(cond: bool, label: String) -> int:
 		return 0
 	print("  FAIL  ", label)
 	return 1
+
+
+## Whether the not-yet-built world is hidden right now. Any of these covers it: the black Fade (a world hop, or
+## any time we're connected), the loading moment's own deep backdrop once it has faded in, or, on a cold boot,
+## the connection gate (the Fade stays clear then, so the gate's Retry can never be hidden: world_controller's
+## _gather_art).
+func _world_covered(loading: Node) -> bool:
+	if (_world.get_node("Fade/Rect") as ColorRect).color.a >= 0.99:
+		return true
+	if (loading as CanvasItem).modulate.a >= 0.99:
+		return true
+	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
+	return gate != null and gate.is_visible_in_tree()
