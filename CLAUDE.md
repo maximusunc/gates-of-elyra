@@ -421,14 +421,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > names); 3 minutes of sitting, counted by the SERVER (`nook_work` start/stop/finish, pure `Server.NookActivities`, kept per
 > piece in `Server.NookWood` and the `nooks` row's `wip`), needles clicking and the piece growing in your lap; Use says "Stop"
 > and it keeps. **Whittle:** the same with a knife: your companion's animal as it is right now, an owl, a toadstool or the
-> Sleepwalker, shavings curling into your lap. What you make is kept with your nook (`made`), and the arrange sheet's **On show** sets up to three out on
-> little stones along its front for everyone (`nook_show`, the claim's `show`, `dz_nook_made.png`: knitting tinted with its
-> yarn, carvings as carved).
-> Standing up ends it, never a failure; your companion curls up against your side. Friends see it:
-> your identity's `activity` ("read:<book>", pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).
+> Sleepwalker, shavings curling into your lap. **Watch the night** (the hammock too): your view alone slowly lifts and widens to
+> the treetops (pure `NookWatch`, `CameraRig.hold_view`) and the dusk deepens a little (`DeepNightDirector.set_sky_floor`),
+> with a word on an odd night; Stop or the stick brings it home. What you make is kept with your nook (`made`), and the
+> arrange sheet's **On show** sets up to three out on little stones along its front for everyone (`nook_show`, the claim's
+> `show`, `dz_nook_made.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
+> failure; your companion curls up against your side. Friends see it: your identity's `activity` ("read:<book>",
+> "knit:scarf:moss", "watch"; pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).
 > `NookActivityDirector` (`mechanics/`). Tests: `test_nook_activities`, `smoke_nook_activities`,
 > `server/test/nook_activities_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> nook_settle nook_shelf nook_read nook_reading
-> nook_knit_sheet nook_knitting nook_show_sheet nook_on_show nook_whittle_sheet nook_whittling`.
+> nook_knit_sheet nook_knitting nook_show_sheet nook_on_show nook_whittle_sheet nook_whittling nook_watch`.
 >
 > **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
 > your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over

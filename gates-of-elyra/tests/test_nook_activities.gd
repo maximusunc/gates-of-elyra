@@ -36,6 +36,7 @@ static func run_all() -> int:
 	fails += _test_making()
 	fails += _test_show()
 	fails += _test_whittle()
+	fails += _test_watch()
 	fails += _test_real_data()
 	return fails
 
@@ -157,6 +158,30 @@ static func _test_whittle() -> int:
 	return f
 
 
+static func _test_watch() -> int:
+	var f := 0
+	var w := NookWatch.from_spec({ "ease_in": 4.0, "ease_out": 2.0, "zoom": 0.7, "lift": 50, "deep": 0.4 })
+	f += _ok(not w.active() and w.level() == 0.0 and w.view(Vector2(10, 20)) == { "center": Vector2(10, 20), "zoom": 1.0 }, "at home: the ordinary view")
+	w.step(true, 2.0)
+	f += _ok(w.active() and is_equal_approx(w.level(), 0.5), "halfway up after half the ease (eased: %s)" % w.level())
+	w.step(true, 1.0)
+	f += _ok(w.level() > 0.5 and w.level() < 1.0, "easing on up")
+	w.step(true, 10.0)
+	var v := w.view(Vector2(10, 20))
+	f += _ok(w.level() == 1.0 and v["center"] == Vector2(10, -30) and is_equal_approx(float(v["zoom"]), 0.7), "fully up: lifted and widened")
+	f += _ok(is_equal_approx(w.sky(), 0.4), "the dusk deepened its share of the way")
+	w.step(false, 1.0)
+	f += _ok(w.level() < 1.0 and w.active(), "stopping: on its way home")
+	w.step(false, 5.0)
+	f += _ok(not w.active() and w.level() == 0.0 and w.sky() == 0.0, "home again")
+	w.step(true, 1.0)
+	w.reset()
+	f += _ok(not w.active(), "reset: straight home")
+	var d := NookWatch.from_spec({ "zoom": 0.1, "deep": 3.0, "ease_in": -1 })
+	f += _ok(d.zoom == 0.4 and d.deep == 1.0 and d.ease_in > 0.0, "silly numbers are kept sensible")
+	return f
+
+
 static func _test_show() -> int:
 	var f := 0
 	var a := NookActivities.from_spec(MAKE)
@@ -207,4 +232,7 @@ static func _test_real_data() -> int:
 	for sp in ["fox", "cat", "rabbit", "bird", "wolf"]:
 		animals = animals and not a.companion_subject(sp).is_empty()
 	f += _ok(animals and a.companion_subject("owl").is_empty(), "every animal the companion wears can be carved")
+	var watch_kinds: Array = a.offered("hammock").map(func(x: Dictionary) -> String: return x["key"])
+	f += _ok(a.has("watch") and watch_kinds.has("watch") and a.line("watch") != "", "watching the night, in the hammock too")
+	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).zoom < 1.0, "it widens the view")
 	return f

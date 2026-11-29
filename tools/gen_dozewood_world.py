@@ -592,7 +592,12 @@ NOOK_ACTIVITIES = {
          "seats": ["cushion", "bench"]},
         {"key": "whittle", "name": "Whittle", "blurb": "A little figure out of a bit of wood. A few minutes' carving.",
          "seats": ["cushion", "bench"]},
+        {"key": "watch", "name": "Watch the night", "blurb": "Lean back and look up through the treetops for a while.",
+         "seats": ["cushion", "bench", "hammock"]},
     ],
+    # WATCHING THE NIGHT: your view (only yours) lifts `lift` px and widens to `zoom` over `ease_in` s, and the dusk
+    # deepens `deep` of the way to Deep Night; it comes home over `ease_out` s when you stop or get up.
+    "watch": {"ease_in": 6.0, "ease_out": 2.5, "zoom": 0.72, "lift": 56, "deep": 0.4, "glance_every": 6.0},
     # KNITTING: a piece takes `seconds` of sitting at it (kept if you stop; Server.NookActivities). The yarn's colours
     # are the wardrobe's own dye names and swatches (data/cosmetics.json, top_color).
     "knit": {
@@ -650,6 +655,11 @@ NOOK_ACTIVITIES = {
         "whittle_again": "You pick up %s again and find where the knife left off.",
         "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
         "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
+        "watch": "You lean back and look up through the treetops. Your companion settles beside you and looks up too.",
+        "watch_stop": "You bring your eyes back down to the moss.",
+        "watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
+        "watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
+        "watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
         "made_away": "Sit in your own nook to work at it.",
         "on_show": "On show",
         "on_show_none": "Things you knit or whittle can go on show here.",

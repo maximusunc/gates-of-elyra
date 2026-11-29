@@ -15,6 +15,11 @@ extends Node
 ##     "On show", NookDirector), for everyone to see.
 ##   * WHITTLE: the same, with a knife: a little figure of your companion's animal as it is right now, or an owl, a
 ##     toadstool or the Sleepwalker; shavings curl off into your lap.
+##   * WATCH THE NIGHT: your view (only yours: nothing is sent but the activity) slowly lifts and widens to the treetops
+##     (CameraRig.hold_view, NookWatch) and the dusk deepens a little (DeepNightDirector.set_sky_floor: the wash, the
+##     lamps, more motes), for as long as you stay; your companion lies beside you looking up. On an odd night a word
+##     says what's out there (the Sleepwalker, the upside-down lamps, the lantern-whale). Stop, or a touch of the stick,
+##     brings the view home. Friends just see you sitting there.
 ##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
 ##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
 ##     their screen draws the book in your hands and lays your companion down beside you.
@@ -62,6 +67,15 @@ var _need_ms := 0.0
 var _run_s := 0.0
 var _finish_wait := 0.0
 
+## WATCHING THE NIGHT: how far up the view is (NookWatch), and what's out tonight (OddNightDirector, via the world;
+## a test swaps in its own).
+var _watch: NookWatch = null
+var _watch_glance := 0.0
+var _holding := false          # we have the camera (hold_view), until the view is home again
+var deep_night: DeepNightDirector = null
+var odd_kind: Callable = func() -> String: return ""
+var whale_out: Callable = func() -> bool: return false
+
 ## How work at a piece is sent (Net; a test swaps in its own).
 var send_work: Callable = func(act: String, key: String) -> void: Net.send_nook_work(act, key)
 
@@ -79,6 +93,7 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, presence: P
 
 ## Read this world's `hangout.nooks.activities`. After NookDirector.configure.
 func configure(data: Dictionary) -> void:
+	_release_view()
 	_acts = null
 	_settled = ""
 	_hinted = false
@@ -91,6 +106,7 @@ func configure(data: Dictionary) -> void:
 		return
 	_acts = a
 	NookActivityFx.acts = a
+	_watch = NookWatch.from_spec(cfg.get("watch", {}) if cfg.get("watch") is Dictionary else {}) if a.has("watch") else null
 	_books = NookBooks.load_default()
 	var m: Variant = load_marks.call()
 	_marks = _books.mark(m if m is Dictionary else {}, "", 0)
@@ -128,6 +144,8 @@ func update(delta: float) -> void:
 	if _making != "":
 		_run_s += delta
 		_finish_wait = maxf(0.0, _finish_wait - delta)
+	if _watch != null and (_activity == "watch" or _watch.active()):
+		_watch_step(delta)
 	_acc += delta
 	if _acc < STEP:
 		return
@@ -154,13 +172,13 @@ func place_action() -> Dictionary:
 	if _acts == null or _settled == "" or _sheet_open():
 		return {}
 	if _activity != "":
-		return { "verb": "Stop", "icon": "nook", "rank": 4 } if _making != "" else {}
+		return { "verb": "Stop", "icon": "nook", "rank": 4 } if _making != "" or _activity == "watch" else {}
 	return { "verb": "Settle in", "icon": "nook", "rank": 4 }
 
 
 func place_use() -> void:
 	_look()
-	if _making != "":
+	if _making != "" or _activity == "watch":
 		stop()
 	elif _settled != "" and _activity == "":
 		open_choices()
@@ -184,11 +202,16 @@ func open_choices(on_shelf := false) -> void:
 	_open(p)
 
 
-## Start activity `key` (not reading: that is open_book).
+## Start activity `key` (not reading: that is open_book; not knitting or whittling: that is make).
 func start(key: String) -> void:
 	if _acts == null or _settled == "" or not _acts.has(key):
 		return
 	_set_activity(NookActivities.encode(key))
+	if key == "watch":
+		_watch_glance = 2.0
+		var line := _acts.line("watch")
+		var extra := _tonight_line()
+		_host.show_hint(line + ((" " + extra) if extra != "" else ""))
 
 
 ## Open book `key` at its bookmark and start reading.
@@ -243,6 +266,8 @@ func stop() -> void:
 		_making = ""
 		send_work.call("stop", "")
 		_host.show_hint(_acts.line(kind + "_stop"))
+	elif _activity == "watch":
+		_host.show_hint(_acts.line("watch_stop"))
 	_set_activity("")
 	if _reading != null and is_instance_valid(_reading):
 		var r := _reading
@@ -289,6 +314,67 @@ func _sheet_open() -> bool:
 
 func _on_stood_up() -> void:
 	_look()
+
+
+# ── watching the night ──
+
+## Every frame while the view is up (or on its way up or home): the camera held where NookWatch says, the dusk a little
+## deeper, and now and then our companion looks up too. Once it's home, the camera is the player's again.
+func _watch_step(delta: float) -> void:
+	var lv := _watch.step(_activity == "watch", delta)
+	var cam := _camera()
+	if cam != null:
+		if _watch.active():
+			var v := _watch.view(_player.position)
+			cam.hold_view(v["center"], float(v["zoom"]))
+			_holding = true
+		elif _holding:
+			cam.end_hold()
+			_holding = false
+	if deep_night != null:
+		deep_night.set_sky_floor(_watch.sky())
+	if _activity == "watch" and _companion.is_met():
+		_watch_glance -= delta
+		if _watch_glance <= 0.0:
+			_watch_glance = _watch.glance_every
+			_companion.glance_toward(_player.position + Vector2(randf_range(-80.0, 80.0), -220.0))
+	if lv <= 0.0 and _activity != "watch" and deep_night != null:
+		deep_night.set_sky_floor(0.0)
+
+
+## A word about what's out tonight, if it's an odd night (or the lantern-whale is swimming), or "".
+func _tonight_line() -> String:
+	if bool(whale_out.call()):
+		return _acts.line("watch_whale")
+	var k := String(odd_kind.call())
+	return _acts.line("watch_" + k) if k != "" else ""
+
+
+## How far up the view is (0..1; tests).
+func watch_level() -> float:
+	return _watch.level() if _watch != null else 0.0
+
+
+func _camera() -> CameraRig:
+	var cam: Variant = _host.get("_camera") if _host != null and is_instance_valid(_host) else null
+	return cam as CameraRig
+
+
+## Hand the camera straight back (the world is being rebuilt or left).
+func _release_view() -> void:
+	if _watch != null:
+		_watch.reset()
+	if _holding:
+		var cam := _camera()
+		if cam != null:
+			cam.end_hold()
+		_holding = false
+	if deep_night != null:
+		deep_night.set_sky_floor(0.0)
+
+
+func _exit_tree() -> void:
+	_release_view()
 
 
 # ── making, with the server ──

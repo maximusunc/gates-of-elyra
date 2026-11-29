@@ -1035,6 +1035,39 @@ lap and Stop on Use, finished with a word, and put on show beside the scarf, unt
 carved fox). After looking: the block was held at the chin (moved down into the lap). *Not checked:* the channel test
 covers whittling only as "not yet" (written), two real clients.
 
+**Watching the night** (the fourth commit):
+
+24. **Where.** On the cushion, the bench **or in the hammock** (lying back and looking up is the natural way to do it).
+    "Watch the night" starts straight away: no sheet of its own. Use says **"Stop"**; a touch of the stick (standing up)
+    ends it too.
+25. **The view** (`NookWatch`, pure): over **6 s** it eases up and out: the camera looks **56 px above you** and widens to
+    **zoom 0.72** (`CameraRig.hold_view`, as Loftreach's flight does), so the treetops, the lamps and the fireflies round
+    the nook come into view and you lie small at the bottom of it. Stopping brings it home over **2.5 s**, and then the
+    camera is the player's again (`end_hold`). Only your screen: friends see you sitting or lying there (and your
+    companion lying beside you, from the relayed `activity: "watch"`; nothing in your hands). At the wood's edge the
+    camera stops at the world's edge as everywhere (a nook on the north edge is looked at from a little south of you).
+26. **The sky deepens a little:** 40% of the way to Deep Night (the wash, the vignette, the lamps' glow and the motes:
+    `DeepNightDirector.set_sky_floor`, which holds the sky at least that deep without opening the moon-flowers or saying
+    anything). If you're lying in a hammock, the real Deep Night comes down after its 4 s as it always does, and then
+    the moon-flowers open too; the two don't fight (the sky shows the deeper of the two).
+27. **What's out tonight:** starting to watch says so on an odd night: the Sleepwalker ("Far off between the trees,
+    something very big is walking in its sleep."), an upside-down night (the lamps and the stars in the ponds), or the
+    lantern-whale while it swims. They were already there to be seen; the wider view and the word point you at them.
+28. **Your companion** lies beside you as for the other activities, and every 6 s looks up at the sky somewhere above
+    you (`glance_toward`).
+29. **Cost:** while the view is up or easing, one `hold_view` a frame (a position and a zoom) and one sky-floor push only
+    when it changes; nothing when you're not watching. The wider view draws more of the wood (about 1.9 times the area)
+    for as long as you watch; the web build's frame rate at that zoom isn't measured (open).
+
+*Verified (watching):* `TestNookActivities` (84 checks: now also `NookWatch`: home, half way, fully up lifted and
+widened, the sky's share, on its way home, home, reset, silly numbers; and the real spec's watching, in the hammock too),
+`smoke_nook_activities` (101 checks: now also lying in our own hammock offered watch and read but not knitting, starting
+with the Sleepwalker's word and nothing in our hands, the view lifted and widened with the camera held at the lifted
+(clamped) point, the dusk a little deeper, Stop on Use, on its way home, home with the camera ours and the dusk as it was,
+standing up doing the same, a friend watching drawn with nothing in their hands and their companion lying down),
+`smoke_deep_night` and the other Dozewood smokes, and a screenshot (`nook_watch`). *Not checked:* the web build's frame
+rate with the wider view, a real odd night (the word was checked with a stand-in), two real clients.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the
