@@ -775,14 +775,15 @@ Everything finer was the builder's and is open for review:
    in the world (the game has no in-world text anywhere); examining reads it.
 3. **Claiming.** Standing within 30 px of a free nook's middle, Use says "Make it yours" (rank 3, so it beats Sit there);
    a tap or Examine within 46 px does the same, and from further off examining says it's free. The server checks you
-   stand within 64 px (its own last-known position), a 1 s pace, and that it's free (or lapsed). It comes **at its
-   defaults: a moss cushion and nothing else** (so a claimed nook already looks lived in). The tag appears when the
-   server answers, on every screen at once; your companion is delighted.
-4. **One each, and moving.** If you have a nook in this world already, the first ask says "You've a nook of your own
-   already. Make this one yours instead, and let the other go? Ask again to move." and Use says "Move here" for 10 s; the
-   second ask moves you. The old nook goes back to an empty hook for everyone (`freed`). There is no separate "let it go"
-   button (moving, or 30 days away, are the only ways a nook is freed). Per world, as the brief said (only Dozewood has
-   nooks).
+   stand within 64 px (its own last-known position), a 1 s pace, and that it's free. The first time, it comes **at its
+   defaults: a moss cushion and nothing else** (so a claimed nook already looks lived in); after that, laid out the way you
+   last had one (14 below). The tag appears when the server answers, on every screen at once; your companion is delighted.
+   *(Changed 2026-11-29, owner's decision: no "lapsed" claims any more; see 11.)*
+4. **One each, and moving.** If you have a nook in this world already, the first ask says "You've a nook already. Make
+   this one yours instead, and let the other go? Ask again to move." and Use says "Move here" for 10 s; the second ask
+   moves you, your furniture coming with you (14). The old nook goes back to an empty hook for everyone (`freed`). Per
+   world, as the brief said (only Dozewood has nooks). *(Revisited 2026-11-29: kept. Claims are short now, but one each
+   still matters in a shared space, and the second ask costs nothing.)*
 5. **The slots and choices** (all free, `hangout.nooks.slots`): **Cushion** lilac / moss / amber / none; **Lamp** paper lamp
    / lantern in a jar / none; **Somewhere to rest** hammock / log bench / none; **Shelf** a shelf for a find / none; **Pot**
    moss / sleepbuds / fern / none. Five slots, so a nook can hold up to six pieces (the lamp hangs on the crook).
@@ -805,21 +806,70 @@ Everything finer was the builder's and is open for review:
    doesn't collide (like the wood's hammocks and toadstools): stopping right on a seat's anchor sits you down.
 9. **Your companion.** Walking into your own nook it is pleased (a delight and "Your companion pads round your nook once,
    then settles, pleased to be back."), at most every 90 s. Nothing else: no resting there when idle.
-10. **Friends.** A nook claimed within 420 px of you says "<Name> has made a nook theirs."; examining someone else's reads
-    "<Name>'s nook. Anyone may sit a while." plus its shelf. The name is the owner's current generated name (refreshed on
-    their visits).
-11. **The 30-day rule.** Each nook row keeps `visited_at`: written when you claim, and when you join the world (at most once
-    an hour, or when your name has changed). Lazily, whenever a world's nooks are read (a join) or one is claimed, any whose
-    owner hasn't been back for 30 days is freed (deleted); if a join frees one, everyone is sent the whole list again.
-    `NOOK_RELEASE_DAYS` at boot. No cron.
-12. **Persistence.** A new table, `nooks` (one row per world and nook, unique per world and player; arrangement and shelf as
-    jsonb), held in memory by `Server.NookWood` (a GenServer that serialises claims). A claim (old row deleted, new written)
-    is one transaction.
+10. **Friends.** A nook claimed within 420 px of you says "<Name> has made a nook theirs." (the claim's broadcast carries
+    `claimed: true`, so a rearrangement, or a claim laid out from memory, isn't mistaken for one or the other); examining
+    someone else's reads "<Name>'s nook, for now. Anyone may sit a while." plus its shelf. The name is the owner's current
+    generated name (refreshed on their visits).
+11. **While you're here, plus 3 minutes** *(2026-11-29, owner's decision, replacing the 30-day rule: "the claimed nook should
+    be for much shorter... only stay claimed for 3 minutes after the player leaves... This is a shared space and people can
+    be courteous.")*. A claim lasts while its owner is in Dozewood, plus 180 s after they leave by any route (a portal,
+    closing the game, a dropped connection). `Server.NookWood` **monitors each world channel process** that joins
+    (`visit/3` is called from it), so a crash or a socket that just vanishes counts the same as a clean leave, with no
+    reliance on `terminate`. A player may have more than one session for a moment (a newer device taking over overlaps the
+    old one); the grace starts only when the **last** of their sessions in that world goes (`Server.Nooks.arrive/depart`,
+    a list of pids per world and player). Coming back within the grace cancels it. When it ends, a timer
+    (`Process.send_after` to the soonest deadline, +50 ms) frees the nook and broadcasts `nooks` with it in `freed` to the
+    world; just before freeing, Presence is asked once more, and an owner it still lists (a session NookWood lost track of,
+    say after NookWood itself restarted) is given another grace rather than losing the nook. `NOOK_GRACE_SECONDS` at boot
+    (`grace_ms`, default 180 000). `NOOK_RELEASE_DAYS` and the visit stamping are gone.
+12. **Persistence** *(reshaped 2026-11-29)*. The `nooks` table is now **one row per world and player**: `nook` (the one they
+    hold now, or NULL), their name, and the arrangement and shelf they last had (jsonb); unique on (world, player) and on
+    (world, nook) (Postgres lets the NULLs repeat). No `visited_at`. The migration (`20261129180000_create_nooks.exs`) was
+    edited in place rather than followed by a second one: it was committed today on this unmerged branch and has never run
+    against a shared database. Claims could have lived in memory only, like the lamps, but then a deploy would free every
+    nook at once and the arrangement memory would be lost; one small row per player keeps both. On boot (and on the first
+    call if the database wasn't ready), every stored claim is loaded and given a **fresh 3-minute grace** (nobody is here
+    yet), so a claim whose owner doesn't come back is freed 3 minutes after the restart. A claim (any other row naming the
+    nook cleared, ours upserted) is one transaction; a release or a lapsed grace sets `nook` to NULL and keeps the rest.
 13. **Cost.** Nothing per frame: every 0.25 s, only if you've moved, "which nook am I in?" (fourteen distances). A nook's
     sprites (Sprite2Ds in the Scenery, cut from one atlas) are rebuilt only when its claim changes. The lamps' glow is the
-    garden's GlowDot (drawn once).
+    garden's GlowDot (drawn once). Server: one monitor per world session in a world with nooks, one timer per soonest
+    grace, no sweep while nobody is graced.
+14. **Arrangement memory** *(2026-11-29, recommended in the brief, taken)*. Your last arrangement and shelf are kept per
+    player per world (in the table, cached in NookWood), and **any** nook you make yours again (or move to) is laid out the
+    same way, checked against today's list (a choice since taken off it goes back to its default). The shelf comes back
+    as it was (it is still re-picked whenever you choose the shelf in the sheet). The claim line then says "You hang your
+    tag on the crook and set it out just the way you had it."
+15. **Let it go** *(2026-11-29, owner's decision)*. The arrange sheet has a quiet **"Let it go"** pill beside "Done" (the
+    secondary pill style, not the coral of Leave: it isn't leaving the world). **One tap, no question**: since the
+    arrangement is remembered nothing is lost, so a confirm would only nag. A last change still waiting in the sheet is
+    sent first, so it's remembered too. Examining your own nook from further off now opens the same sheet with just the
+    note and "Let it go" (heading "Your nook, for now"; "Walk over to it to change what stands in it, or let it go, so
+    someone else can curl up in it."), so you can let it go from across the glade on your way out; standing in it, Use
+    still says "Arrange". The server (`nook_release`, any position in the world, 250 ms pace) frees it and tells everyone
+    (`freed`); the answer says "You take your tag from the crook. The nook's free for someone else to curl up in." Refused:
+    `nook_refused` with nook -1 ("none", "too_soon", "no_nooks"). There is no Use verb for it: a button that frees your
+    nook shouldn't sit where "Arrange" was a moment ago.
+16. **Wording** *(2026-11-29)*. Nothing implies long ownership any more: free nooks read "Nobody's for now"; someone's reads
+    "<Name>'s nook, for now"; the sheet's note: "Everything here is free. It's yours while you're in the wood, and a little
+    after; let it go when you're done." (one note, so the sheet still fits a 360 px-tall screen with its new footer). The
+    **first claim each session** adds the courtesy line "It's yours while you're here. Let it go when you leave, so someone
+    else can curl up in it." (a static flag in NookDirector, so it isn't said on every claim). The old "claim" and "yours"
+    lines, unused, are gone.
 
-*Verified:* `TestNookRules` (31 checks: the spec, arranging against the list, one each, the seats, the real Dozewood spec),
+*Verified (2026-11-29, the shorter claims):* `TestNookRules` (34 checks, now also: a nook let go is free again, claimed again
+laid out as it was), `smoke_nooks` (62 checks, now also: the courtesy line on the first claim only, a move laid out as before,
+the far sheet with only "Let it go", "Let it go" sending once and the freed nook drawn bare and offered again, a friend's nook
+freed and drawn bare with its bench no longer a seat), `Server.Nooks`' standalone tests (21: the grace, rejoining, two
+sessions, a restart's fresh grace, release, the remembered layout), and `Server.NookWood` itself run with stubbed
+Repo/Endpoint/Presence (claim, two sessions, leave and come back within the grace, freed by its timer with the broadcast,
+release, a second claim laid out from memory). Screenshots: the sheet with its new footer (the first version, with a second
+note at the foot, ran off the bottom of a 720 px screen: now one note at the top) and the far sheet (`nook_far`). *Not
+checked:* the channel tests ("nooks (Dozewood)": leaving and coming back, the grace freeing it for whoever is still there, two
+sessions, letting go and the remembered layout; they need Elixir 1.15+ and a database), the reshaped migration against a
+real database, and two real clients.
+
+*Verified (first build):* `TestNookRules` (31 checks: the spec, arranging against the list, one each, the seats, the real Dozewood spec),
 `TestSeatLogic`'s added and off seats (10 more), `smoke_nooks` (44 checks: fourteen free nooks round the edge with empty hooks;
 "Make it yours" taking the button and asking; the server's answer hanging the tag and a cushion that's a seat; "Arrange"
 opening the sheet; quick taps sent once as a whole arrangement; a choice off the list not sent; the echo furnishing it; lying in

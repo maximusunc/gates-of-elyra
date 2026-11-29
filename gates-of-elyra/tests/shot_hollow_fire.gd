@@ -22,7 +22,7 @@ extends SceneTree
 ## "dream_book_thread" (the Dream-book page with the quiet thread's lines), "nook_bare" (a free nook by the landing, its
 ## hook empty), "nook" (your own nook furnished: a hammock with a friend lying in it, a jar lantern, a shelf with a find,
 ## a fern, a lilac cushion), "nook_bench" (a friend's nook with a log bench, you sitting on it), "nook_sheet" (the arrange
-## sheet open in your own nook).
+## sheet open in your own nook), "nook_far" (the sheet from across the glade: only "Let it go").
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -335,7 +335,7 @@ func _next() -> void:
 				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
 				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
 				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
-		"nook_bare", "nook", "nook_bench", "nook_sheet":
+		"nook_bare", "nook", "nook_bench", "nook_sheet", "nook_far":
 			if _world._player.is_sitting():
 				_world._player.stand_up()
 			for pid in _world._presence_dir._remote_pairs.keys():
@@ -347,7 +347,7 @@ func _next() -> void:
 			var c: Vector2 = nd.rules().position_of(k)
 			var st := String(_stages[_at])
 			var list: Array = []
-			if st == "nook" or st == "nook_sheet":
+			if st == "nook" or st == "nook_sheet" or st == "nook_far":
 				list.append({ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": { "cushion": "lilac", "lamp": "jar",
 					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] } })
 			elif st == "nook_bench":
@@ -365,6 +365,8 @@ func _next() -> void:
 				_world._player.position = c
 				nd._look(true)
 				nd.open_arrange(k)
+			elif st == "nook_far":
+				nd.open_arrange(k, false)
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()

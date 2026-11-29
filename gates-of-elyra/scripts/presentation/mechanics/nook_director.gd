@@ -5,15 +5,18 @@ extends Node
 ## it; on a free one the crook's hook hangs empty.
 ##
 ##   * CLAIM: standing in a free nook, Use says "Make it yours" (or examine it). We send `nook_claim`; the server gives
-##     it to us (one each per world) and tells everyone (`nooks`), us included, and that is when our tag shows on its
-##     crook. If we already have one, the first ask says so and the second moves us (the old one is let go).
+##     it to us (one each per world), laid out the way we last had one here, and tells everyone (`nooks`), us included,
+##     and that is when our tag shows on its crook. If we already have one, the first ask says so and the second moves
+##     us (the old one is let go). It's ours while we're in the wood, plus 3 minutes after we leave (the server's rule).
 ##   * ARRANGE: in our own nook, Use says "Arrange" (or examine it): NookPanel, a sheet of fixed slots, each a few
 ##     authored choices, all free. We send `nook_arrange`; everyone sees the change when the server agrees.
+##   * LET IT GO: the sheet's "Let it go" (examining our nook from further off opens the sheet with just that) sends
+##     `nook_release`; the server frees it for everyone at once.
 ##   * SEEING: every claimed nook is drawn furnished (NookView), with its owner's tag on the crook; examining it reads
 ##     "<Name>'s nook" (and what's on its shelf). Its seats (a hammock to lie in, a log bench, a cushion) are added to
 ##     the world's seats (SeatLogic.add) and turned on as furnished, so anyone may sit there.
 ##   * HOME: walking into your own nook, your companion is pleased to be back (a delight, now and then).
-## A nook whose owner hasn't been back for 30 days is freed by the server (it tells us).
+## A nook whose owner has been gone from the wood for 3 minutes is freed by the server (it tells us, `freed`).
 ##
 ## Cost: nothing per frame. Every STEP s, and only if you've moved, "which nook am I in?" (fourteen distances). Sprites
 ## are rebuilt only when a nook's claim changes.
@@ -37,6 +40,7 @@ var interactables: Array = []
 ## How a claim and an arrangement are sent (Net; a test swaps in its own).
 var send_claim: Callable = func(i: int) -> void: Net.send_nook_claim(i)
 var send_arrange: Callable = func(i: int, arr: Dictionary) -> void: Net.send_nook_arrange(i, arr)
+var send_release: Callable = func() -> void: Net.send_nook_release()
 ## Who we are (Net.local_id; a test swaps in its own).
 var me: Callable = func() -> String: return Net.local_id()
 
@@ -54,6 +58,9 @@ var _confirm_left := 0.0
 var _last_home := -INF
 var _was_home := false
 var _panel: NookPanel = null
+var _releasing := 0.0          # s we still wait for the server to free the nook we let go of
+## Whether the courtesy note has been said this session (the first claim says it; later ones don't).
+static var _courtesy_said := false
 
 
 func setup(host: Node, player: PlayerView, companion: CompanionView, scenery: Node2D, seat_dir: SeatDirector) -> void:
@@ -139,6 +146,7 @@ func update(delta: float) -> void:
 		return
 	_clock += delta
 	_wait = maxf(0.0, _wait - delta)
+	_releasing = maxf(0.0, _releasing - delta)
 	if _confirm >= 0:
 		_confirm_left -= delta
 		if _confirm_left <= 0.0:
@@ -194,10 +202,8 @@ func examine(i: int) -> void:
 		else:
 			_host.show_hint(_line("free"))
 	elif i == mine():
-		if near:
-			open_arrange(i)
-		else:
-			_host.show_hint(_line("yours"))
+		# (from further off, the sheet offers only "Let it go": arranging is done standing in it)
+		open_arrange(i, near)
 	else:
 		var who := String(c.get("name", ""))
 		var line := _line("theirs") % (who if who != "" else "Somebody")
@@ -224,17 +230,19 @@ func claim(i: int) -> void:
 	send_claim.call(i)
 
 
-## Open the arrange sheet for our nook `i`.
-func open_arrange(i: int) -> void:
+## Open the arrange sheet for our nook `i` (`near`: standing in it; from further off it offers only "Let it go").
+func open_arrange(i: int, near := true) -> void:
 	if _rules == null or i != mine() or (_panel != null and is_instance_valid(_panel)):
 		return
 	var c := _rules.claim(i)
 	var panel := NookPanel.new()
 	panel.rules = _rules
 	panel.nook = i
+	panel.can_arrange = near
 	panel.arrangement = (c.get("arrangement", {}) as Dictionary).duplicate()
 	panel.shelf = c.get("shelf", {})
 	panel.on_change = func(arr: Dictionary) -> void: arrange(i, arr)
+	panel.on_release = func() -> void: release()
 	_panel = panel
 	_companion.glance_toward(_rules.position_of(i))
 	_host.open_sheet(panel)
@@ -252,11 +260,21 @@ func arrange(i: int, arr: Dictionary) -> void:
 	send_arrange.call(i, ok)
 
 
+## Let our nook go now, for someone else to curl up in (how it was arranged is remembered for next time).
+func release() -> void:
+	if _rules == null or mine() < 0 or _releasing > 0.0:
+		return
+	_releasing = ANSWER_WAIT
+	_confirm = -1
+	send_release.call()
+
+
 # ── the server ──
 
 func _on_nooks(full: bool, list: Array, freed: Array) -> void:
 	if _rules == null:
 		return
+	var was_mine := mine()
 	var touched: Array
 	if full:
 		_rules.restore(list)
@@ -266,8 +284,13 @@ func _on_nooks(full: bool, list: Array, freed: Array) -> void:
 	var my_id := String(me.call())
 	for i in touched:
 		_show(int(i), not full)
+	if was_mine >= 0 and mine() != was_mine and _panel != null and is_instance_valid(_panel) and _panel.nook == was_mine:
+		_panel.close()
 	if full:
 		return
+	if was_mine >= 0 and mine() < 0 and was_mine in freed and _releasing > 0.0:
+		_releasing = 0.0
+		_host.show_hint(_line("released"))
 	for c in list:
 		if not (c is Dictionary):
 			continue
@@ -280,17 +303,18 @@ func _on_nooks(full: bool, list: Array, freed: Array) -> void:
 				_panel.refresh(_rules.claim(i).get("arrangement", {}), _rules.claim(i).get("shelf", {}))
 			if _wait > 0.0:   # our claim, answered
 				_wait = 0.0
-				_host.show_hint(_line("moved" if not freed.is_empty() else "claimed"))
+				_host.show_hint(_claimed_line(c, not freed.is_empty()))
 				_companion.delight_at(_rules.position_of(i))
 				_last_home = _clock
 				_was_home = true
 		elif _player.position.distance_to(_rules.position_of(i)) <= FRIEND_NEAR and freed.is_empty() \
-				and String(c.get("name", "")) != "" and _is_new_claim(c):
+				and String(c.get("name", "")) != "" and bool(c.get("claimed", false)):
 			_host.show_hint(_line("friend") % String(c["name"]))
 
 
 func _on_refused(_i: int, reason: String) -> void:
 	_wait = 0.0
+	_releasing = 0.0
 	match reason:
 		"away":
 			_host.show_hint(_line("away"))
@@ -302,10 +326,18 @@ func _on_refused(_i: int, reason: String) -> void:
 
 # ── helpers ──
 
-## A claim delta that is a fresh claim (still at the defaults, nothing on the shelf), not a rearrangement.
-func _is_new_claim(c: Dictionary) -> bool:
-	var arr: Variant = c.get("arrangement", {})
-	return arr is Dictionary and _rules.arrange({}, arr) == _rules.default_arrangement()
+## What to say when our claim is answered: the first time this session, the courtesy note; a nook laid out the way we
+## last had one says so; a move says we took the tag across.
+func _claimed_line(c: Dictionary, moved: bool) -> String:
+	var line := _line("moved") if moved else ""
+	if line == "":
+		var arr: Variant = c.get("arrangement", {})
+		var as_before := arr is Dictionary and _rules.arrange({}, arr) != _rules.default_arrangement()
+		line = _line("claimed_back" if as_before else "claimed")
+	if not _courtesy_said:
+		_courtesy_said = true
+		line += " " + _line("courtesy")
+	return line
 
 
 ## Bring nook `i`'s drawing and seats up to what we know.

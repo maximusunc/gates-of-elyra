@@ -5,6 +5,10 @@ extends CozySheet
 ## lit. Everything is free: a place to make yours, not a shop. A tap changes the nook at once on your screen's world
 ## behind the sheet once the server agrees (NookDirector sends it, a moment after your last tap, so a few quick taps
 ## go as one); everyone else sees it then too.
+##
+## A nook is held lightly: it's yours while you're in the wood, plus a little while after you leave. "Let it go" frees it
+## now, for someone else to curl up in (one tap, no question: how you arranged it is remembered for the next nook you
+## make yours). Opened from further off (examining your nook from across the glade), the sheet offers only that.
 
 ## The nook's rules (its slots), which nook, and how it's arranged now.
 var rules: NookRules
@@ -14,6 +18,10 @@ var arrangement: Dictionary = {}
 var shelf: Dictionary = {}
 ## Called with the whole arrangement when it changes (NookDirector.arrange).
 var on_change: Callable
+## Called when "Let it go" is tapped (NookDirector.release).
+var on_release: Callable
+## Whether the slots can be changed here (standing in the nook); from further off only "Let it go" is offered.
+var can_arrange := true
 
 const SEND_AFTER := 0.35   # s after the last tap
 
@@ -25,15 +33,22 @@ var _wait := 0.0
 func _build() -> void:
 	width = 320.0
 	eyebrow("Your nook")
-	heading("Make it yours")
-	note("Choose what stands in it. Everything here is free, and anyone passing may sit a while.")
+	heading("Make it yours" if can_arrange else "Your nook, for now")
+	# (one short note: the sheet is tall on a phone already)
+	if can_arrange:
+		note("Everything here is free. It's yours while you're in the wood, and a little after; let it go when you're done.")
+	else:
+		note("It's yours while you're in the wood, and a little after. Walk over to it to change what stands in it, or let it go, so someone else can curl up in it.")
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 3)
 	body.add_child(_list)
-	var done := CozySheet.pill("Done", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 8)
+	foot.add_child(CozySheet.pill("Let it go", _release, false, 9))
+	foot.add_child(CozySheet.pill("Done", close, false, 10))
+	body.add_child(foot)
 	closed.connect(_flush)
 	_fill()
 
@@ -56,7 +71,7 @@ func refresh(new_arrangement: Dictionary, new_shelf: Dictionary) -> void:
 
 
 func _fill() -> void:
-	if _list == null:
+	if _list == null or not can_arrange:
 		return
 	for c in _list.get_children():
 		c.queue_free()
@@ -83,6 +98,13 @@ func _choose(slot: String, choice: String) -> void:
 	_pending = true
 	_wait = SEND_AFTER
 	_fill()
+
+
+func _release() -> void:
+	_flush()   # (a last change still waiting goes first, so it's remembered for next time)
+	if on_release.is_valid():
+		on_release.call()
+	close()
 
 
 func _flush() -> void:

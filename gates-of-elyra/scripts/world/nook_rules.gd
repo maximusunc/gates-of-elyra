@@ -7,8 +7,9 @@ extends RefCounted
 ##
 ## This keeps what we know of who has which (`restore` from the join's `nooks`, `apply` each change after), answers
 ## "which nook am I standing in?" and "which is mine?", checks an arrangement against the authored list exactly as the
-## server does (`arrange`), and says which seats a nook's furniture makes (`seats_on`, `seat_specs`). The 30-day release
-## is the server's alone (it frees a lapsed nook and tells us). No node references: positions and plain data.
+## server does (`arrange`), and says which seats a nook's furniture makes (`seats_on`, `seat_specs`). How long a claim
+## lasts (while its owner is in the world, plus 3 minutes after they leave, or until they let it go) is the server's
+## alone: it frees the nook and tells us (`freed`). No node references: positions and plain data.
 
 ## The seats a nook's furniture can make, and which slot choice makes each.
 const SEAT_KINDS := ["hammock", "bench", "cushion"]

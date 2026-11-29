@@ -78,6 +78,11 @@ static func _test_claims() -> int:
 	f += _ok(t == [1, 2] and n.is_free(2) and n.owned_by("a") == 1, "one each, even without `freed`")
 	n.apply([{ "nook": 1, "by": "a", "name": "Mossy Wren", "arrangement": { "pot": "fern" }, "shelf": { "label": "a hedge seed" } }], [])
 	f += _ok(n.claim(1)["arrangement"]["pot"] == "fern" and n.claim(1)["shelf"]["label"] == "a hedge seed", "a rearrangement")
+	t = n.apply([], [1])
+	f += _ok(t == [1] and n.is_free(1) and n.owned_by("a") == -1, "a nook let go (or its owner gone a while) is free again")
+	f += _ok(n.apply([], [1]).is_empty(), "freeing a free nook touches nothing")
+	n.apply([{ "nook": 1, "by": "a", "name": "Mossy Wren", "arrangement": { "pot": "fern" }, "claimed": true }], [])
+	f += _ok(n.owned_by("a") == 1 and n.claim(1)["arrangement"]["pot"] == "fern", "claimed again, laid out as it was")
 	n.restore([])
 	f += _ok(n.is_free(1), "a fresh list replaces the old")
 	return f

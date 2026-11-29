@@ -50,12 +50,10 @@ garden =
   ]
   |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
-# DOZEWOOD's Nooks: NOOK_RELEASE_DAYS (a whole number of days) before an unvisited nook is freed.
+# DOZEWOOD's Nooks: NOOK_GRACE_SECONDS, how long a nook stays its owner's after they leave the world.
 nooks =
-  case Integer.parse(System.get_env("NOOK_RELEASE_DAYS") || "") do
-    {n, ""} when n > 0 -> [release_days: n]
-    _ -> []
-  end
+  [grace_ms: seconds.("NOOK_GRACE_SECONDS")]
+  |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
 dream_stays =
   [stay_ms: seconds.("DREAM_STAYS_SECONDS")]

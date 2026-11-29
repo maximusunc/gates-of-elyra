@@ -7,8 +7,10 @@ defmodule Server.Nooks do
   a shelf, a pot) offers three or four choices. Nothing is free-form and nothing is bought: a place to make yours,
   not a shop. Everyone sees every claimed nook, furnished, with a little tag naming its owner.
 
-  A nook whose owner hasn't come to the world for `release_days` (30) days is freed, lazily: whenever the world's
-  nooks are read (someone joins) or one is claimed, never on a timer.
+  A shared space, held lightly (the owner's decision, 2026-11-29): a claim lasts while its owner is in the world, plus
+  `grace_ms` (3 minutes) after they leave, so a quick trip somewhere and back keeps it; after that it is free for
+  anyone. Its owner can also let it go themselves (`release/2`). How they last had a nook here is remembered, so
+  claiming one again (any one) lays it out the same way.
 
   This module is the RULES, pure (no Ecto, no Phoenix), tested on its own (test/nooks_test.exs). The shared,
   persisted state lives in `Server.NookWood`.
@@ -16,10 +18,10 @@ defmodule Server.Nooks do
   A world opts in with its spec's `hangout.nooks` block: `nooks` ([%{"at" => [x, y]}, ...]) and `slots`
   ([%{"key", "choices" => [%{"key"}...], "default"}...]).
 
-  Tunables (`config :server, Server.Nooks`; NOOK_RELEASE_DAYS in runtime.exs): `release_days`.
+  Tunables (`config :server, Server.Nooks`; NOOK_GRACE_SECONDS in runtime.exs): `grace_ms`.
   """
 
-  @defaults [release_days: 30]
+  @defaults [grace_ms: 180_000]
 
   # How near a nook's middle you must stand to claim it (positions arrive at ~20 Hz; the client offers it nearer).
   @reach 64.0
@@ -31,16 +33,15 @@ defmodule Server.Nooks do
   @max_nooks 24
   @max_slots 8
   @max_choices 8
-  @day_ms 86_400_000
 
   # ── config ──
 
   defp cfg(key),
     do: Keyword.get(Application.get_env(:server, __MODULE__, []), key, @defaults[key])
 
-  @doc "How long (ms) a nook stays its owner's without them coming back to the world."
-  @spec release_ms() :: pos_integer()
-  def release_ms, do: cfg(:release_days) * @day_ms
+  @doc "How long (ms) a nook stays its owner's after they leave the world."
+  @spec grace_ms() :: pos_integer()
+  def grace_ms, do: cfg(:grace_ms)
 
   def reach, do: @reach
 
@@ -152,28 +153,16 @@ defmodule Server.Nooks do
   @doc "Whether `pos` is in reach of nook `i` to arrange it (a little looser than claiming)."
   def check_arrange(c, i, pos), do: check(c, i, pos, @arrange_reach)
 
-  @doc "Whether a claim at `now_ms` is allowed, given the time of this player's last one (or nil)."
-  @spec allow?(integer() | nil, integer(), :claim | :arrange) :: boolean()
+  @doc "Whether a claim (arrangement, release) at `now_ms` is allowed, given the time of this player's last one (or nil)."
+  @spec allow?(integer() | nil, integer(), :claim | :arrange | :release) :: boolean()
   def allow?(last, now, kind \\ :claim)
   def allow?(nil, _now_ms, _kind), do: true
   def allow?(last_ms, now_ms, :claim), do: now_ms - last_ms >= @claim_gap_ms
   def allow?(last_ms, now_ms, :arrange), do: now_ms - last_ms >= @arrange_gap_ms
+  def allow?(last_ms, now_ms, :release), do: now_ms - last_ms >= @arrange_gap_ms
 
   # ── who has which ──
-  # The world's claims are a map `%{nook_index => %{nook, by, name, arrangement, shelf, visited}}` (`visited`: unix ms,
-  # the owner's last time in the world).
-
-  @doc "Whether a claim has lapsed at `now`: its owner hasn't been to the world for `release_ms`."
-  @spec expired?(map(), integer(), integer()) :: boolean()
-  def expired?(%{visited: v}, now, ttl) when is_integer(v), do: now - v >= ttl
-  def expired?(_claim, _now, _ttl), do: true
-
-  @doc "The claims that still hold at `now`, and the nooks that have lapsed (to be freed): `{kept, [index]}`."
-  @spec prune(map(), integer(), integer()) :: {map(), [integer()]}
-  def prune(claims, now, ttl) do
-    {gone, kept} = Enum.split_with(claims, fn {_i, c} -> expired?(c, now, ttl) end)
-    {Map.new(kept), gone |> Enum.map(&elem(&1, 0)) |> Enum.sort()}
-  end
+  # The world's claims are a map `%{nook_index => %{nook, by, name, arrangement, shelf}}`.
 
   @doc "The nook `user_id` holds in `claims`, or nil."
   @spec owned_by(map(), String.t()) :: integer() | nil
@@ -182,35 +171,103 @@ defmodule Server.Nooks do
   end
 
   @doc """
-  `user_id` claims nook `i` at `now`: `{:ok, claims, released, row}` (`released`: the nook they let go of, or nil;
-  `row`: the new claim, at its defaults) or
-  `{:error, :taken | :yours}`. A lapsed claim on `i` doesn't stop it (it's freed). One nook per player: claiming
-  another lets the old one go.
+  `user_id` claims nook `i`: `{:ok, claims, released, row}` (`released`: the nook they let go of, or nil; `row`: the
+  new claim) or `{:error, :taken | :yours}`. One nook per player: claiming another lets the old one go.
+
+  `remembered` is how this player last had a nook here (`%{arrangement, shelf}`, or nil): the new one is laid out the
+  same way (checked against today's list; a choice since taken off it goes back to its default), else at the defaults.
   """
-  @spec claim(map(), map(), integer(), String.t(), String.t(), integer(), integer()) ::
+  @spec claim(map(), map(), integer(), String.t(), String.t(), map() | nil) ::
           {:ok, map(), integer() | nil, map()} | {:error, atom()}
-  def claim(c, claims, i, user_id, name, now, ttl) do
+  def claim(c, claims, i, user_id, name, remembered \\ nil) do
     held = Map.get(claims, i)
 
     cond do
       held != nil and held.by == user_id ->
         {:error, :yours}
 
-      held != nil and not expired?(held, now, ttl) ->
+      held != nil ->
         {:error, :taken}
 
       true ->
         old = owned_by(claims, user_id)
-        row = %{nook: i, by: user_id, name: name, arrangement: default_arrangement(c), shelf: nil, visited: now}
+        {arrangement, shelf} = remembered_layout(c, remembered)
+        row = %{nook: i, by: user_id, name: name, arrangement: arrangement, shelf: shelf}
         claims = claims |> Map.delete(old) |> Map.put(i, row)
         {:ok, claims, old, row}
     end
   end
 
-  @doc "Whether `user_id` should be marked as having come back (their nook's `visited` older than `every` ms)."
-  @spec stale_visit?(map() | nil, integer(), integer()) :: boolean()
-  def stale_visit?(%{visited: v}, now, every) when is_integer(v), do: now - v >= every
-  def stale_visit?(_claim, _now, _every), do: false
+  defp remembered_layout(c, %{arrangement: arr} = r) when is_map(arr) do
+    case arrange(c, %{}, arr) do
+      {:ok, full} -> {full, if(Map.get(full, "shelf", "none") == "none", do: nil, else: Map.get(r, :shelf))}
+      _ -> {default_arrangement(c), nil}
+    end
+  end
+
+  defp remembered_layout(c, _), do: {default_arrangement(c), nil}
+
+  @doc "`user_id` lets their nook go: `{claims, freed}` (`freed`: the nook, or nil if they had none)."
+  @spec release(map(), String.t()) :: {map(), integer() | nil}
+  def release(claims, user_id) do
+    case owned_by(claims, user_id) do
+      nil -> {claims, nil}
+      i -> {Map.delete(claims, i), i}
+    end
+  end
+
+  # ── being here, and the grace after leaving ──
+  # A claim lasts while its owner is in the world, plus `grace_ms` after they leave (another world, the game closed, a
+  # dropped connection), so a quick trip somewhere and back keeps it. `away` is `%{here: %{key => [pid]}, graces:
+  # %{key => deadline_ms}}`, `key` being `{world_id, user_id}`; a player may be here on more than one tab or device, and
+  # the grace only starts when the last of them goes.
+
+  @doc "Nobody here yet, no graces running."
+  def away_new, do: %{here: %{}, graces: %{}}
+
+  @doc "Session `pid` of `key` arrived: they're here (any grace running for them is cancelled)."
+  @spec arrive(map(), term(), term()) :: map()
+  def arrive(%{here: here, graces: graces}, key, pid) do
+    pids = Map.get(here, key, [])
+    %{here: Map.put(here, key, if(pid in pids, do: pids, else: [pid | pids])), graces: Map.delete(graces, key)}
+  end
+
+  @doc "Whether `key` has a session here."
+  def here?(%{here: here}, key), do: Map.get(here, key, []) != []
+
+  @doc """
+  Session `pid` of `key` left at `now`. If it was their last one and they hold a nook (`owns?`), their grace starts:
+  `{away, deadline | nil}`.
+  """
+  @spec depart(map(), term(), term(), boolean(), integer(), integer()) :: {map(), integer() | nil}
+  def depart(%{here: here, graces: graces}, key, pid, owns?, now, grace) do
+    pids = List.delete(Map.get(here, key, []), pid)
+    here = if pids == [], do: Map.delete(here, key), else: Map.put(here, key, pids)
+
+    if pids == [] and owns? do
+      deadline = now + grace
+      {%{here: here, graces: Map.put(graces, key, deadline)}, deadline}
+    else
+      {%{here: here, graces: graces}, nil}
+    end
+  end
+
+  @doc "A grace for `key` (nobody here) starting at `now`, e.g. for a claim found in the table after a restart."
+  @spec start_grace(map(), term(), integer(), integer()) :: map()
+  def start_grace(%{graces: graces} = away, key, now, grace) do
+    if here?(away, key), do: away, else: %{away | graces: Map.put(graces, key, now + grace)}
+  end
+
+  @doc "The graces that are over at `now` (their nooks to be freed), and `away` without them: `{[key], away}`."
+  @spec due(map(), integer()) :: {[term()], map()}
+  def due(%{graces: graces} = away, now) do
+    {over, kept} = Enum.split_with(graces, fn {_k, d} -> d <= now end)
+    {over |> Enum.map(&elem(&1, 0)) |> Enum.sort(), %{away | graces: Map.new(kept)}}
+  end
+
+  @doc "The soonest grace deadline, or nil."
+  def next_deadline(%{graces: graces}) when map_size(graces) == 0, do: nil
+  def next_deadline(%{graces: graces}), do: graces |> Map.values() |> Enum.min()
 
   # ── the shelf ──
 

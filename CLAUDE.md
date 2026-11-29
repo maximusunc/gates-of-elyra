@@ -396,17 +396,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Your Nook** (#186): fourteen small mossy hollows round the edge of the wood (the prop `dz_nook`, placed after
 > everything else, clear of the landmarks, the Moon-Hollow and the Sleepwalker's route), each with a crook whose hook hangs
 > empty while it's free. Standing in one, Use says "Make it yours" (or examine it): the server gives it to you, one each per
-> world; claiming another asks first, then lets the old one go (`nook_claim` -> `nooks`, `Server.NookWood`, persisted in the
-> `nooks` table). Your tag hangs on the crook. In your own, Use says "Arrange" (or examine it): `NookPanel`, five fixed slots
+> world; claiming another asks first, then lets the old one go (`nook_claim` -> `nooks`, `Server.NookWood`). Your tag hangs
+> on the crook. **It's held lightly** (owner's decision, 2026-11-29: a shared space): yours while you're in Dozewood, plus 3
+> minutes after you leave by any route (NookWood watches each world channel's process; a rejoin within the grace cancels it;
+> with two sessions open, only the last leaving starts it; `NOOK_GRACE_SECONDS`), then freed for everyone (`freed`). Or
+> **Let it go** yourself from the sheet (`nook_release`; examining your nook from afar opens the sheet with just that). How
+> you last arranged one is remembered (the `nooks` table is one row per world and player: the nook held now, or nil, and the
+> arrangement), so any nook you make yours again is laid out the same; after a restart every stored claim gets a fresh grace. In your own, Use says "Arrange" (or examine it): `NookPanel`, five fixed slots
 > of authored choices, **all free** (a cushion, a paper lamp or a lantern in a jar, a hammock or a log bench, a shelf
 > showing your favourite keepsake or newest find, a pot of moss, sleepbuds or a fern; `nook_arrange`, checked against the
 > spec on both sides). Not UGC: no free placement. Everyone sees every claimed nook furnished; examining one reads "<Name>'s
 > nook" and its shelf. Its hammock, bench and cushion are real seats for anyone (`SeatLogic.add` / `set_enabled`: seats
-> added at runtime, switched on as furnished). Your companion is pleased when you walk into your own. A nook whose owner
-> hasn't been to the world for 30 days is freed, lazily on the next join or claim (`NOOK_RELEASE_DAYS`). Pure `NookRules`
+> added at runtime, switched on as furnished). Your companion is pleased when you walk into your own. Pure `NookRules`
 > and `Server.Nooks` (rules), `NookDirector` (`mechanics/`), `NookView` (pieces of `dz_nook.png` in the Scenery, rebuilt
 > only when a claim changes); spec `hangout.nooks`. Tests: `test_nook_rules`, `smoke_nooks`, `server/test/nooks_test.exs`;
-> look with `tests/shot_hollow_fire.gd -- <dir> nook_bare nook nook_bench nook_sheet`.
+> look with `tests/shot_hollow_fire.gd -- <dir> nook_bare nook nook_bench nook_sheet nook_far`.
 >
 > **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
 > your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over

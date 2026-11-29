@@ -1,8 +1,9 @@
 defmodule Server.Nook do
   @moduledoc """
-  One claimed NOOK in a world (Dozewood, `Server.Nooks` / `Server.NookWood`): which hollow, whose it is (their id
-  and their generated name, kept fresh on each visit), how it is furnished (`arrangement`, slot -> choice; `shelf`,
-  the find on its shelf) and when its owner was last in the world (`visited_at`, unix ms).
+  One player's NOOK in a world (Dozewood, `Server.Nooks` / `Server.NookWood`): which hollow they hold now (`nook`, or
+  nil while they hold none), their generated name (kept fresh on each visit), and how they last furnished one there
+  (`arrangement`, slot -> choice; `shelf`, the find on its shelf), so claiming any nook again lays it out the same way.
+  A claim lasts while they're in the world, plus 3 minutes after they leave (`Server.NookWood`).
   """
   use Ecto.Schema
 
@@ -13,7 +14,6 @@ defmodule Server.Nook do
     field :name, :string
     field :arrangement, :map, default: %{}
     field :shelf, :map
-    field :visited_at, :integer
     timestamps(type: :utc_datetime_usec)
   end
 end

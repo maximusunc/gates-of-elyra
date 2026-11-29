@@ -794,14 +794,14 @@ defmodule Server.WorldChannelTest do
       stand(s1, [10, 5])
       Process.sleep(50)
       push(s1, "nook_claim", %{"nook" => 0})
-      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1, name: name, arrangement: arr}], freed: []}
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1, name: name, arrangement: arr, claimed: true}], freed: []}
       assert is_binary(name) and name != ""
       assert arr == %{"cushion" => "moss", "rest" => "none", "shelf" => "none"}
 
       _s2 = join_world("nook-2", w)
       assert_push "nooks", %{full: true, nooks: [%{nook: 0, by: ^id1, name: ^name}]}
 
-      # it survives the cache being forgotten (a restart): it's in the table
+      # it survives the memory being forgotten (a restart): it's in the table (with a fresh grace)
       Server.NookWood.reset()
       assert [%{nook: 0, by: ^id1}] = Server.NookWood.snapshot(w)
     end
@@ -876,7 +876,9 @@ defmodule Server.WorldChannelTest do
       assert r2 in ["too_soon", "no_nook"]
     end
 
-    test "a nook whose owner hasn't been back for 30 days is freed when someone next comes" do
+    test "it stays yours while you're here, and 3 minutes after you leave; coming back keeps it" do
+      Application.put_env(:server, Server.Nooks, grace_ms: 300)
+      on_exit(fn -> Application.put_env(:server, Server.Nooks, grace_ms: 180_000) end)
       w = seed_nook_world()
       s1 = join_world("nook-7", w)
       assert_push "welcome", %{id: id1}
@@ -885,15 +887,86 @@ defmodule Server.WorldChannelTest do
       Process.sleep(50)
       push(s1, "nook_claim", %{"nook" => 0})
       assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+      s2 = join_world("nook-8", w)
+      assert_push "welcome", %{id: _}
 
-      long_ago = System.system_time(:millisecond) - 31 * 86_400_000
-      import Ecto.Query, only: [from: 2]
-      Server.Repo.update_all(from(n in Server.Nook, where: n.user_id == ^id1), set: [visited_at: long_ago])
-      Server.NookWood.reset()
+      # stepping out and back in within the grace: still ours
+      Process.unlink(s1.channel_pid)
+      leave(s1)
+      Process.sleep(100)
+      assert [%{nook: 0, by: ^id1}] = Server.NookWood.snapshot(w)
+      s1b = join_world("nook-7", w)
+      assert_push "nooks", %{full: true, nooks: [%{nook: 0, by: ^id1}]}
+      Process.sleep(500)
+      assert [%{nook: 0}] = Server.NookWood.snapshot(w)
 
-      _s2 = join_world("nook-8", w)
-      assert_push "nooks", %{full: true, nooks: []}
+      # gone for good: freed once the grace is over, and everyone still here is told
+      Process.unlink(s1b.channel_pid)
+      leave(s1b)
+      Process.sleep(100)
+      assert [%{nook: 0}] = Server.NookWood.snapshot(w)
+      Process.sleep(400)
       assert Server.NookWood.snapshot(w) == []
+      assert_push "nooks", %{full: false, nooks: [], freed: [0]}
+      _ = s2
+    end
+
+    test "two sessions (a newer device taking over overlaps the old one a moment): let go only when the last leaves" do
+      Application.put_env(:server, Server.Nooks, grace_ms: 200)
+      on_exit(fn -> Application.put_env(:server, Server.Nooks, grace_ms: 180_000) end)
+      w = seed_nook_world()
+      s1 = join_world("nook-10", w)
+      assert_push "welcome", %{id: id1}
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, by: ^id1}]}
+
+      # a second session of the same player in this world (NookWood watches whichever process visits)
+      test_pid = self()
+
+      other =
+        spawn(fn ->
+          Server.NookWood.visit(w, id1, "")
+          send(test_pid, :visited)
+          receive do: (:stop -> :ok)
+        end)
+
+      assert_receive :visited
+      Process.unlink(s1.channel_pid)
+      leave(s1)
+      Process.sleep(400)
+      Server.NookWood.sweep()
+      assert [%{nook: 0}] = Server.NookWood.snapshot(w)
+
+      send(other, :stop)
+      Process.sleep(400)
+      Server.NookWood.sweep()
+      assert Server.NookWood.snapshot(w) == []
+    end
+
+    test "let it go: freed at once for everyone, and the next nook you make yours is laid out as you had it" do
+      w = seed_nook_world()
+      s1 = join_world("nook-11", w)
+      assert_push "welcome", %{id: id1}
+      stand(s1, [0, 0])
+      Process.sleep(50)
+      push(s1, "nook_claim", %{"nook" => 0})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0}]}
+      push(s1, "nook_arrange", %{"nook" => 0, "arrangement" => %{"rest" => "hammock", "cushion" => "lilac"}})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, arrangement: %{"rest" => "hammock"}}]}
+
+      push(s1, "nook_release", %{})
+      assert_push "nooks", %{full: false, nooks: [], freed: [0]}
+      assert Server.NookWood.snapshot(w) == []
+      Process.sleep(300)
+      push(s1, "nook_release", %{})
+      assert_push "nook_refused", %{nook: -1, reason: "none"}
+
+      stand(s1, [200, 0])
+      Process.sleep(1_050)
+      push(s1, "nook_claim", %{"nook" => 1})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 1, by: ^id1, arrangement: %{"rest" => "hammock", "cushion" => "lilac"}}]}
     end
 
     test "a world without nooks says nothing about them, and can't be claimed" do

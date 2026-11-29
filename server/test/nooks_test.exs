@@ -18,7 +18,6 @@ defmodule Server.NooksTest do
       }
     }
   }
-  @ttl 30 * 86_400_000
 
   defp c, do: Nooks.config(@core)
 
@@ -78,56 +77,108 @@ defmodule Server.NooksTest do
 
   describe "claiming" do
     test "a free nook is yours, at its defaults" do
-      assert {:ok, claims, nil, row} = Nooks.claim(c(), %{}, 1, "u1", "Mossy Wren", 1_000, @ttl)
-      assert row == %{nook: 1, by: "u1", name: "Mossy Wren", arrangement: Nooks.default_arrangement(c()), shelf: nil, visited: 1_000}
+      assert {:ok, claims, nil, row} = Nooks.claim(c(), %{}, 1, "u1", "Mossy Wren")
+      assert row == %{nook: 1, by: "u1", name: "Mossy Wren", arrangement: Nooks.default_arrangement(c()), shelf: nil}
       assert claims == %{1 => row}
       assert Nooks.owned_by(claims, "u1") == 1
       assert Nooks.owned_by(claims, "u2") == nil
     end
 
     test "one each: claiming another lets the old one go" do
-      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 0, "u1", "A", 1_000, @ttl)
-      {:ok, claims, nil, _} = Nooks.claim(c(), claims, 1, "u2", "B", 1_000, @ttl)
-      assert {:ok, claims, 0, _} = Nooks.claim(c(), claims, 2, "u1", "A", 2_000, @ttl)
+      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 0, "u1", "A")
+      {:ok, claims, nil, _} = Nooks.claim(c(), claims, 1, "u2", "B")
+      assert {:ok, claims, 0, _} = Nooks.claim(c(), claims, 2, "u1", "A")
       assert Map.keys(claims) |> Enum.sort() == [1, 2]
       assert claims[2].by == "u1"
     end
 
     test "someone else's, or your own, can't be claimed" do
-      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 0, "u1", "A", 1_000, @ttl)
-      assert {:error, :taken} = Nooks.claim(c(), claims, 0, "u2", "B", 2_000, @ttl)
-      assert {:error, :yours} = Nooks.claim(c(), claims, 0, "u1", "A", 2_000, @ttl)
+      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 0, "u1", "A")
+      assert {:error, :taken} = Nooks.claim(c(), claims, 0, "u2", "B")
+      assert {:error, :yours} = Nooks.claim(c(), claims, 0, "u1", "A")
     end
 
-    test "a nook whose owner hasn't been back for 30 days is free again" do
-      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 0, "u1", "A", 1_000, @ttl)
-      assert {:error, :taken} = Nooks.claim(c(), claims, 0, "u2", "B", 1_000 + @ttl - 1, @ttl)
-      assert {:ok, claims2, nil, _} = Nooks.claim(c(), claims, 0, "u2", "B", 1_000 + @ttl, @ttl)
-      assert claims2[0].by == "u2"
-      refute Nooks.expired?(claims[0], 1_000 + @ttl - 1, @ttl)
-      assert Nooks.expired?(claims[0], 1_000 + @ttl, @ttl)
+    test "a nook is laid out the way you last had one" do
+      mem = %{arrangement: %{"cushion" => "lilac", "rest" => "hammock", "pot" => "fern"}, shelf: %{"label" => "x"}}
+      assert {:ok, _, nil, row} = Nooks.claim(c(), %{}, 0, "u1", "A", mem)
+      assert row.arrangement == %{"cushion" => "lilac", "rest" => "hammock", "pot" => "fern"}
+      # (this spec has no shelf slot: nothing stands on one)
+      assert row.shelf == nil
+      # a choice since taken off the list goes back to its default; a slot it never had comes at its default
+      assert {:ok, _, nil, row} = Nooks.claim(c(), %{}, 0, "u1", "A", %{arrangement: %{"cushion" => "gold"}, shelf: nil})
+      assert row.arrangement == %{"cushion" => "moss", "rest" => "none", "pot" => "none"}
+      assert {:ok, _, nil, row} = Nooks.claim(c(), %{}, 0, "u1", "A", %{arrangement: "junk"})
+      assert row.arrangement == Nooks.default_arrangement(c())
     end
 
-    test "pruning lapsed claims" do
-      claims = %{
-        0 => %{nook: 0, by: "a", visited: 0},
-        1 => %{nook: 1, by: "b", visited: 10 * 86_400_000},
-        2 => %{nook: 2, by: "c", visited: nil}
-      }
-
-      {kept, freed} = Nooks.prune(claims, 31 * 86_400_000, @ttl)
-      assert Map.keys(kept) == [1]
-      assert freed == [0, 2]
+    test "a remembered shelf stands on the shelf again" do
+      shelf_core = put_in(@core, ["hangout", "nooks", "slots"], [%{"key" => "shelf", "choices" => ["none", "shelf"]}])
+      cfg = Nooks.config(shelf_core)
+      mem = %{arrangement: %{"shelf" => "shelf"}, shelf: %{"label" => "a hedge seed"}}
+      assert {:ok, _, nil, %{shelf: %{"label" => "a hedge seed"}}} = Nooks.claim(cfg, %{}, 0, "u1", "A", mem)
+      mem = %{arrangement: %{"shelf" => "none"}, shelf: %{"label" => "a hedge seed"}}
+      assert {:ok, _, nil, %{shelf: nil}} = Nooks.claim(cfg, %{}, 0, "u1", "A", mem)
     end
 
-    test "a visit is only written now and then" do
-      assert Nooks.stale_visit?(%{visited: 0}, 3_600_000, 3_600_000)
-      refute Nooks.stale_visit?(%{visited: 0}, 3_599_999, 3_600_000)
-      refute Nooks.stale_visit?(nil, 10, 1)
+    test "letting it go" do
+      {:ok, claims, nil, _} = Nooks.claim(c(), %{}, 1, "u1", "A")
+      assert {%{}, 1} = Nooks.release(claims, "u1")
+      assert {^claims, nil} = Nooks.release(claims, "u2")
     end
 
-    test "the release time comes from config" do
-      assert Nooks.release_ms() == 30 * 86_400_000
+    test "a calm pace for letting go" do
+      assert Nooks.allow?(1_000, 1_300, :release)
+      refute Nooks.allow?(1_000, 1_100, :release)
+    end
+  end
+
+  describe "while you're here, and 3 minutes after" do
+    @g 180_000
+    @k {"w", "u1"}
+
+    test "the grace is 3 minutes, from config" do
+      assert Nooks.grace_ms() == 180_000
+    end
+
+    test "leaving starts a grace; the nook is freed only when it's over" do
+      a = Nooks.away_new() |> Nooks.arrive(@k, :tab1)
+      assert Nooks.here?(a, @k)
+      {a, deadline} = Nooks.depart(a, @k, :tab1, true, 1_000, @g)
+      assert deadline == 1_000 + @g
+      refute Nooks.here?(a, @k)
+      assert {[], ^a} = Nooks.due(a, 1_000 + @g - 1)
+      assert Nooks.next_deadline(a) == 1_000 + @g
+      {over, a} = Nooks.due(a, 1_000 + @g)
+      assert over == [@k]
+      assert Nooks.next_deadline(a) == nil
+    end
+
+    test "coming back within the grace cancels it" do
+      {a, _} = Nooks.away_new() |> Nooks.arrive(@k, :tab1) |> Nooks.depart(@k, :tab1, true, 0, @g)
+      a = Nooks.arrive(a, @k, :tab2)
+      assert {[], _} = Nooks.due(a, 10 * @g)
+    end
+
+    test "with two tabs (or devices), the grace starts only when the last one goes" do
+      a = Nooks.away_new() |> Nooks.arrive(@k, :tab1) |> Nooks.arrive(@k, :tab2) |> Nooks.arrive(@k, :tab2)
+      {a, nil} = Nooks.depart(a, @k, :tab1, true, 0, @g)
+      assert Nooks.here?(a, @k)
+      assert {[], _} = Nooks.due(a, 10 * @g)
+      {a, d} = Nooks.depart(a, @k, :tab2, true, 5, @g)
+      assert d == 5 + @g
+      assert {[@k], _} = Nooks.due(a, 5 + @g)
+    end
+
+    test "someone without a nook leaves no grace behind" do
+      {a, nil} = Nooks.away_new() |> Nooks.arrive(@k, :tab1) |> Nooks.depart(@k, :tab1, false, 0, @g)
+      assert a == Nooks.away_new()
+    end
+
+    test "after a restart every stored claim gets a fresh grace, unless its owner is here" do
+      a = Nooks.away_new() |> Nooks.start_grace(@k, 100, @g)
+      assert {[@k], _} = Nooks.due(a, 100 + @g)
+      b = Nooks.away_new() |> Nooks.arrive({"w", "u2"}, :tab) |> Nooks.start_grace({"w", "u2"}, 100, @g)
+      assert Nooks.next_deadline(b) == nil
     end
   end
 
@@ -150,13 +201,12 @@ defmodule Server.NooksTest do
 
   test "views, by nook" do
     claims = %{
-      2 => %{nook: 2, by: "b", name: "B", arrangement: %{}, shelf: nil, visited: 5},
-      0 => %{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}, visited: 5}
+      2 => %{nook: 2, by: "b", name: "B", arrangement: %{}, shelf: nil},
+      0 => %{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}}
     }
 
     assert [%{nook: 0, by: "a", name: "A", arrangement: %{"pot" => "fern"}, shelf: %{"label" => "x"}}, %{nook: 2}] =
              Nooks.views(claims)
 
-    refute Map.has_key?(hd(Nooks.views(claims)), :visited)
   end
 end

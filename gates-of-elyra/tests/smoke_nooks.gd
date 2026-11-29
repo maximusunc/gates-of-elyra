@@ -10,6 +10,9 @@ extends SceneTree
 ##   * a friend's nook arrives drawn and furnished, examining it reads their name and what's on its shelf, and we can sit
 ##     on its bench;
 ##   * claiming another asks first, then moves us: the old nook is let go (its hook empty again) and the new one is ours;
+##   * examining our nook from across the glade opens the sheet with just "Let it go"; in it, "Let it go" asks the server
+##     once, and when it frees the nook (`freed`) it says so, the hook hangs empty and Use offers "Make it yours" again;
+##   * a friend's nook let go (or its owner gone a while: the server frees it the same way) is drawn bare again;
 ##   * the join's whole list and a rebuilt world pick it all up again; a refusal says why.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_nooks.gd
@@ -24,6 +27,7 @@ var _step := 0
 var _fails := 0
 var _claims: Array = []
 var _arranged: Array = []
+var _released := 0
 
 
 func _process(_delta: float) -> bool:
@@ -64,6 +68,12 @@ func _process(_delta: float) -> bool:
 		8:
 			_move_checks()
 		9:
+			_far_sheet_checks()
+		10:
+			_release_checks()
+		11:
+			_friend_freed_checks()
+		12:
 			_join_checks()
 			return _finish()
 	return false
@@ -97,6 +107,7 @@ func _layout_checks() -> void:
 	_check(near_edge, "they lie round the edge of the wood")
 	nd.send_claim = func(i: int) -> void: _claims.append(i)
 	nd.send_arrange = func(i: int, arr: Dictionary) -> void: _arranged.append([i, arr])
+	nd.send_release = func() -> void: _released += 1
 	_world._player.position = r.position_of(2) + Vector2(0, 2)
 
 
@@ -110,7 +121,7 @@ func _claim_checks() -> void:
 	nd.place_use()
 	_check(_claims == [2], "it asks the server for that nook")
 	_check(nd.rules().is_free(2) and nd.view().shown(2) == "crook_free", "nothing changes until the server says")
-	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": 2, "by": "me", "name": "Mossy Wren",
+	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": 2, "by": "me", "name": "Mossy Wren", "claimed": true,
 		"arrangement": { "cushion": "moss", "lamp": "none", "rest": "none", "shelf": "none", "pot": "none" }, "shelf": null }], "freed": [] })
 
 
@@ -118,7 +129,8 @@ func _claimed_checks() -> void:
 	var nd = _nd()
 	_check(nd.mine() == 2, "it's ours")
 	_check(nd.view().shown(2) == "crook_tag|cushion_moss", "our tag on the crook, a moss cushion: %s" % nd.view().shown(2))
-	_check(_world._hint.text.contains("yours now"), "it says so: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("This nook is yours"), "it says so: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("Let it go when you leave"), "the first time, with a gentle word about sharing: %s" % _world._hint.text)
 	var ci: int = nd.seat_index(2, "cushion")
 	_check(ci >= 0 and PlayerView.seats.is_enabled(ci), "the cushion is a seat")
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(2, "hammock")) and not PlayerView.seats.is_enabled(nd.seat_index(2, "bench")), "no hammock or bench yet")
@@ -205,13 +217,74 @@ func _move_checks() -> void:
 	_check(String(nd.place_action().get("verb", "")) == "Move here", "and Use says Move here")
 	nd.place_use()
 	_check(_claims == [2, 9], "asking again moves us")
-	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": 9, "by": "me", "name": "Mossy Wren",
-		"arrangement": { "cushion": "moss" }, "shelf": null }], "freed": [2] })
+	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": 9, "by": "me", "name": "Mossy Wren", "claimed": true,
+		"arrangement": { "cushion": "moss", "lamp": "jar", "rest": "bench", "shelf": "shelf", "pot": "fern" },
+		"shelf": { "label": "a hedge seed", "color": [0.4, 0.7, 0.4] } }], "freed": [2] })
 	_check(nd.mine() == 9 and nd.rules().is_free(2) and nd.view().shown(2) == "crook_free", "the old nook is let go, its hook empty again")
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(2, "bench")) and not PlayerView.seats.is_enabled(nd.seat_index(2, "cushion")), "and its seats are gone")
-	_check(_world._hint.text.contains("hang it here"), "it says so: %s" % _world._hint.text)
+	_check(_world._hint.text.contains("hang it here") and not _world._hint.text.contains("Let it go when"), "it says so (the courtesy word only the first time): %s" % _world._hint.text)
+	_check(nd.view().shown(9).contains("bench") and nd.view().shown(9).contains("pot_fern"), "laid out as we had it: %s" % nd.view().shown(9))
 	_net._dispatch("nook_refused", { "nook": 3, "reason": "taken" })
 	_check(_world._hint.text.contains("just made that nook"), "a refusal says why: %s" % _world._hint.text)
+
+
+func _sheet_buttons(panel) -> Array:
+	var out: Array = []
+	var stack: Array = [panel]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Button:
+			out.append((n as Button).text)
+		stack.append_array(n.get_children())
+	return out
+
+
+func _far_sheet_checks() -> void:
+	var nd = _nd()
+	_world._player.position = nd.rules().position_of(9) + Vector2(70, 0)
+	nd.examine(9)
+	var panel = nd._panel
+	_check(panel != null and is_instance_valid(panel) and not panel.can_arrange, "examining our nook from further off opens the sheet without the slots")
+	if panel == null:
+		return
+	var buttons := _sheet_buttons(panel)
+	_check("Let it go" in buttons and not ("Hammock" in buttons), "it offers only Let it go (and Done): %s" % [buttons])
+	panel.queue_free()   # (closing fades over 0.15 s; headless frames are quicker than real time)
+
+
+func _release_checks() -> void:
+	var nd = _nd()
+	_world._player.position = nd.rules().position_of(9)
+	nd._look(true)
+	nd.place_use()
+	var panel = nd._panel
+	_check(panel != null and is_instance_valid(panel) and panel.can_arrange, "standing in it, Arrange opens the full sheet")
+	if panel == null:
+		return
+	_check("Let it go" in _sheet_buttons(panel), "with Let it go at its foot")
+	panel._release()
+	_check(_released == 1 and _arranged.size() == 1, "one tap asks the server to let it go (nothing else sent)")
+	nd.release()
+	_check(_released == 1, "and only once while it answers")
+	_check(nd.mine() == 9, "still ours until the server says")
+	_net._dispatch("nooks", { "full": false, "nooks": [], "freed": [9] })
+	_check(nd.mine() == -1 and nd.rules().is_free(9) and nd.view().shown(9) == "crook_free", "let go: the hook hangs empty")
+	_check(_world._hint.text.contains("free for someone else"), "it says so: %s" % _world._hint.text)
+	_check(not PlayerView.seats.is_enabled(nd.seat_index(9, "bench")), "its seats are gone")
+	nd._look(true)
+	_check(String(nd.place_action().get("verb", "")) == "Make it yours", "and it's offered again: %s" % [nd.place_action()])
+
+
+func _friend_freed_checks() -> void:
+	var nd = _nd()
+	_check(not nd.rules().is_free(5), "a friend's nook is still theirs")
+	_net._dispatch("nooks", { "full": false, "nooks": [], "freed": [5] })
+	_check(nd.rules().is_free(5) and nd.view().shown(5) == "crook_free", "when they let it go (or have been gone a while), it's bare again")
+	_check(nd.view().nodes(5).size() <= 1, "its furniture gone from the scenery (%d)" % nd.view().nodes(5).size())
+	_check(not PlayerView.seats.is_enabled(nd.seat_index(5, "bench")), "and its bench no longer a seat")
+	_world._player.position = nd.rules().position_of(5) + Vector2(70, 0)
+	nd.examine(5)
+	_check(_world._hint.text.contains("Nobody's for now"), "examining it says it's free: %s" % _world._hint.text)
 
 
 func _join_checks() -> void:

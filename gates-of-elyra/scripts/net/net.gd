@@ -806,6 +806,14 @@ func send_nook_arrange(nook: int, arrangement: Dictionary) -> void:
 	_push_event("nook_arrange", { "nook": nook, "arrangement": arrangement })
 
 
+## NOOKS: let our nook go now (a claim otherwise lasts while we're here, plus 3 minutes after we leave). Everyone (us
+## too) hears `nooks` with it in `freed`; how it was arranged is remembered for the next one we make ours.
+func send_nook_release() -> void:
+	if not _can_send():
+		return
+	_push_event("nook_release", {})
+
+
 ## NOOKS: every claim in this world as we know it ([{ nook, by, name, arrangement, shelf }]), or null before the
 ## server has said (or in a world without nooks).
 func nooks_state() -> Variant:

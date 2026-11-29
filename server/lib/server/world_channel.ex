@@ -25,7 +25,7 @@ defmodule Server.WorldChannel do
   everyone else (Dozewood's Hollow Fire, `Server.Gestures`); `chime` → relay a rung chime the same way;
   `dream_gift` → a Nightly Dream's coins (`Server.DreamAlmanac`); `shared_dream` / `moon_gift` → Dozewood's Shared
   Dreams and the Moon-Hollow's gift (`Server.MoonHollow`); `plant_seed` → Dozewood's Night Garden
-  (`Server.GardenBed`); `nook_claim` / `nook_arrange` → Dozewood's Nooks (`Server.NookWood`); `press_flower` → a
+  (`Server.GardenBed`); `nook_claim` / `nook_arrange` / `nook_release` → Dozewood's Nooks (`Server.NookWood`); `press_flower` → a
   flower pressed into Dozewood's Dream-book (`Server.MoonFlowers`, `Server.DreamBook`); `odd_night_seen` / `sleepwalker_gift` / `dream_ended` → Dozewood's Odd Nights (`Server.OddNights`,
   `Server.DreamStays`); `brew_tea` / `sip_tea` / `give_tea` → Dozewood's
   drowse-tea (`Server.Tea`); `save` → persist by user_id; `list_worlds` → a `world_list` page of the directory (the Vale's Gateway);
@@ -221,8 +221,9 @@ defmodule Server.WorldChannel do
       do: push(socket, "garden", garden_view(Server.GardenBed.snapshot(world_id), true))
 
     # DOZEWOOD's Nooks: who has made which hollow theirs, and how it's furnished (Server.NookWood). Only in a world whose
-    # spec has nooks (`hangout.nooks`). Coming here marks our own nook visited (a nook unvisited for 30 days is freed,
-    # lazily, right here); if that freed one or gave an owner a new name, everyone hears the whole list again.
+    # spec has nooks (`hangout.nooks`). Coming here (from this channel process, which NookWood watches) cancels the grace
+    # on our nook if we'd just stepped out: a claim lasts while we're here, plus 3 minutes after we leave. If it gave our
+    # nook a new name, everyone hears the whole list again.
     if Server.Nooks.config(get_in(definition.spec, ["core"])) != nil do
       {views, changed} = Server.NookWood.visit(world_id, user_id, profile.name)
       msg = %{full: true, nooks: views, freed: []}
@@ -619,9 +620,10 @@ defmodule Server.WorldChannel do
   end
 
   # CLAIM A NOOK (Dozewood's "Your Nook", issue #186): only in a world with nooks (`hangout.nooks`), standing in the one
-  # asked for (our own last-known position), at a calm pace. Server.NookWood checks it's free (or its owner hasn't been
-  # back for 30 days), gives it to us at its default furnishings and lets go of the nook we had here, if any (one each).
-  # Everyone (us included) gets `nooks` with the new claim (`full` false) and the nook let go of in `freed`. Refused:
+  # asked for (our own last-known position), at a calm pace. Server.NookWood checks it's free, gives it to us laid out
+  # as we last had a nook here (else at its defaults) and lets go of the nook we had here, if any (one each). It stays
+  # ours while we're in the world, plus 3 minutes after we leave, or until we let it go (`nook_release`). Everyone (us
+  # included) gets `nooks` with the new claim (`full` false, `claimed` true) and the nook let go of in `freed`. Refused:
   # `nook_refused` with the nook and a reason ("no_nooks", "no_nook", "away", "too_soon", "taken", "yours").
   def handle_in("nook_claim", %{"nook" => i}, socket) when is_integer(i) do
     %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
@@ -638,12 +640,42 @@ defmodule Server.WorldChannel do
 
     case result do
       {:ok, view, released} ->
-        broadcast!(socket, "nooks", %{full: false, nooks: [view], freed: if(released, do: [released], else: [])})
+        broadcast!(socket, "nooks", %{
+          full: false,
+          nooks: [Map.put(view, :claimed, true)],
+          freed: if(released, do: [released], else: [])
+        })
+
         {:noreply, assign(socket, :last_nook, now)}
 
       {:error, reason} ->
         push(socket, "nook_refused", %{nook: i, reason: to_string(reason)})
         {:noreply, assign(socket, :last_nook, now)}
+    end
+  end
+
+  # LET OUR NOOK GO (the owner's decision, 2026-11-29: "a shared space, and people can be courteous"): from anywhere in
+  # the world, at a calm pace. How it was arranged is remembered for the next nook we make ours. Everyone (us included)
+  # gets `nooks` with it in `freed`. Refused: `nook_refused` (nook -1; "no_nooks", "too_soon", "none").
+  def handle_in("nook_release", _payload, socket) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    cfg = Server.Nooks.config(get_in(definition.spec, ["core"]))
+
+    result =
+      with true <- cfg != nil || {:error, :no_nooks},
+           true <- Server.Nooks.allow?(Map.get(socket.assigns, :last_release), now, :release) || {:error, :too_soon} do
+        Server.NookWood.release(world_id, user_id)
+      end
+
+    case result do
+      # (NookWood has told the whole world, us included, with `nooks` and the nook in `freed`)
+      {:ok, _i} ->
+        {:noreply, assign(socket, :last_release, now)}
+
+      {:error, reason} ->
+        push(socket, "nook_refused", %{nook: -1, reason: to_string(reason)})
+        {:noreply, assign(socket, :last_release, now)}
     end
   end
 

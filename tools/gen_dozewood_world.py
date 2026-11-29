@@ -655,7 +655,8 @@ HANGOUT = {
     # says "Make it yours" (or examine it): the server gives it to you (one each; claiming another lets the old one go),
     # Server.NookWood. In your own, Use says "Arrange" (or examine it): a sheet of fixed `slots`, each a few authored
     # choices, all free. Everyone sees every claimed nook furnished, with a little tag on its crook naming its owner, and
-    # anyone may sit in its seats (`seats`, relative to the centre). A nook unvisited by its owner for 30 days is freed.
+    # anyone may sit in its seats (`seats`, relative to the centre). It's yours while you're in the wood, plus 3 minutes
+    # after you leave, or until you let it go (the sheet's "Let it go"); how you arranged it is remembered for next time.
     # The pieces are frames of `atlas` (`frames`, `frame` size, standing on `foot`); `layout` is where each stands.
     "nooks": {
         "nooks": [{"at": list(n)} for n in NOOKS], "reach": 30, "atlas": S + "dz_nook.png", "frame": [44, 40], "foot": [22, 37],
@@ -665,13 +666,14 @@ HANGOUT = {
         "layout": NOOK_LAYOUT, "seats": NOOK_SEATS, "slots": NOOK_SLOTS,
         "lamp_glow": {"paper": [1.0, 0.86, 0.58], "jar": [0.80, 1.0, 0.58]},
         "lines": {
-            "free": "A mossy nook, with an empty hook on its crook. Nobody's yet. You could make it yours.",
-            "claim": "Make it yours? Then it's yours to arrange, for as long as you keep coming back.",
-            "move": "You've a nook of your own already. Make this one yours instead, and let the other go? Ask again to move.",
-            "claimed": "You hang your tag on the crook. This nook is yours now: arrange it however you like.",
-            "moved": "You take your tag from the old nook and hang it here. This one's yours now.",
-            "yours": "Your nook. It's just as you left it.",
-            "theirs": "%s's nook. Anyone may sit a while.",
+            "free": "A mossy nook, with an empty hook on its crook. Nobody's for now. You could make it yours.",
+            "move": "You've a nook already. Make this one yours instead, and let the other go? Ask again to move.",
+            "claimed": "You hang your tag on the crook. This nook is yours: arrange it however you like.",
+            "claimed_back": "You hang your tag on the crook and set it out just the way you had it.",
+            "courtesy": "It's yours while you're here. Let it go when you leave, so someone else can curl up in it.",
+            "moved": "You take your tag from the old nook and hang it here, everything set out as you had it.",
+            "released": "You take your tag from the crook. The nook's free for someone else to curl up in.",
+            "theirs": "%s's nook, for now. Anyone may sit a while.",
             "shelf": "On its shelf, under a little bell-jar: %s.",
             "shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
             "home": "Your companion pads round your nook once, then settles, pleased to be back.",
