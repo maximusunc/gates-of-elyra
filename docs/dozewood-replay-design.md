@@ -1211,6 +1211,31 @@ fireflies (leafy clumps, additive fireflies), only two trees in the sky (taller 
 rate (the cutaway, the sky), two real clients, the server's channel tests (unchanged rules; they need Elixir 1.15+), the
 pack build picking up `dz_cottage.png` and `prop_dz_cottage_floor_base.png`.
 
+**Fixes, 2026-11-30** (the owner played it; open for review)
+
+1. **"The trees spin fast when moving into and out of the first-person view."** The main cause: each crown's leafy clumps
+   were laid out from a number worked out from where the crown landed *on the screen*, so every frame of the tilt dealt the
+   clumps out afresh and the crowns seemed to churn and spin. Now the layout comes from where the tree stands in the world
+   (`NookWatch.seed_of`, `clumps`), the same at every tilt. Also: the ease is gentler, **3 s** up and **2.4 s** back (was 2.2
+   and 1.6), and trees fade in and out (at most a twentieth a frame) instead of appearing and vanishing in one frame. The
+   look-up camera itself was sound (a fixed bearing, the pitch eased the short way; no singularity): its trunks turn at most
+   about a third of a degree a frame.
+2. **"Some of the tree tops don't connect to their trunks."** Two causes. A crown at the very edge of the view had its trunk
+   running off the screen hidden under the crown itself, so it floated; and a crown just in front of the eye was drawn vast,
+   racing across the screen with its trunk still behind you. Now a tree is drawn only as much as its trunk shows beyond its
+   crown on the screen (`NookWatch.shown`: from 3 px of trunk showing, wholly from 14), only once its crown is 24 units in
+   front of the eye (wholly from 48), and every trunk runs up to its crown's middle (it stopped at the crown's underside).
+   The result: fewer crowns hang at the very edges, and every one on the screen sits on its trunk.
+3. **A crown fading in or out** is one shape (its clumps merged once per tree, `NookWatch.crown_outline`, kept), drawn
+   evenly see-through with its trunk clipped out from under it; overlapping see-through circles showed rings. Solid crowns
+   are drawn the same way (one polygon each rather than a dozen circles), with the rim as before.
+4. **Cost:** the trees are worked out only while the camera tilts or one is still fading (`NookWatch.settling`, a flag
+   kept from the last pass, nothing computed per frame while the look is held).
+5. **The test that would have caught it** (`TestNookActivities._test_watch_ease`): forty trees round the hammock, eight
+   bearings, every sixtieth of a second up and back down: an on-screen crown moves under 8 px a frame and its trunk turns
+   under 1 deg, nothing pops, clumps never reshuffle, and every crown has its own trunk showing. Look at it with
+   `shot_hollow_fire.gd -- <dir> nook_watch_ease` run with `--fixed-fps 60`.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

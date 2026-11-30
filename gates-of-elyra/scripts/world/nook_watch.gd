@@ -10,8 +10,8 @@ extends RefCounted
 ## covers the ordinary view (`sky_alpha`), and where each nearby tree's trunk and crown land on the screen
 ## (`pick_trees`, `silhouette`). The spec's `hangout.nooks.activities.watch` tunes it. No node references.
 
-var ease_in := 2.2
-var ease_out := 1.6
+var ease_in := 3.0
+var ease_out := 2.4
 var eye := 11.0             # the eye's height, lying in the hammock (world units, like the trees' heights)
 var pitch_from := -24.0     # deg: the look starts glancing up at the treetops...
 var pitch_to := -84.0       # ...and settles nearly straight up
@@ -22,8 +22,19 @@ var sky_from := 0.55        # the sky has covered the ordinary view by this far 
 var glance_every := 6.0     # s between your companion's looks up
 
 var _t := 0.0               # 0..1, linear
+static var _outlines := {}  # seed -> crown_outline, kept
+var _shown := {}            # tree index -> how solid it is drawn now (eased toward `shown`, so nothing pops)
+var _unsettled := false     # some tree was still fading at the last `silhouettes`
 
 const TRUNK_NEAR := 6.0     # a trunk is drawn from where it is this deep in front of the eye
+const CROWN_NEAR := 24.0    # a crown nearer the eye than this isn't drawn...
+const CROWN_SOLID := 48.0   # ...and fades in till it is this deep
+const CLUMPS := 11          # leafy clumps round a crown's middle
+const CROWN_EDGE := 0.9     # a trunk shows from this far out from its crown's middle (x the radius)...
+const STUB_MIN := 3.0       # ...and a tree is drawn only once this much of its trunk (px) shows on the screen,
+const STUB_FULL := 14.0     # wholly once this much does
+const OUTLINE_SEGMENTS := 24  # each clump's circle, as a polygon
+const FADE_RATE := 3.0      # how fast a tree comes and goes (its solidness, a second)
 
 
 static func from_spec(cfg: Dictionary) -> NookWatch:
@@ -47,6 +58,8 @@ func step(watching: bool, delta: float) -> float:
 		_t = minf(1.0, _t + delta / ease_in)
 	else:
 		_t = maxf(0.0, _t - delta / ease_out)
+	if _t <= 0.0:
+		_shown.clear()
 	return level()
 
 
@@ -98,9 +111,15 @@ func pick_trees(at: Vector2, trees: Array) -> Array:
 
 
 ## Where tree `t` ({ at: Vector2, h: its crown's middle, r: the crown's radius, w: the trunk's width }, world units)
-## lands seen through `proj`: { from, to (its trunk on the screen, from where it comes into view up to the crown),
-## w_from, w_to (the trunk's width at each end), crown: Vector2, r: float (the crown's middle and radius) }, or {} if it
-## is out of sight (its crown behind the eye).
+## lands seen through `proj`: { from, to (its trunk on the screen, from where it comes into view up to the crown's middle,
+## so the crown always sits on it), w_from, w_to (the trunk's width at each end), crown: Vector2, r: float (the crown's
+## middle and radius), a: how solid it is (0..1), seed: int (its clumps' layout, from where it stands in the world) },
+## or {} if it is out of sight.
+##
+## A tree comes in only once its crown is a fair way in front of the eye (it fades in over CROWN_NEAR..CROWN_SOLID deep):
+## a crown just in front of the eye is projected vast and races across the screen as the look tilts, and its trunk is
+## still behind you, so it would float. The clumps' layout is fixed to the tree, never to where it lands on the screen
+## (a layout seeded from the screen reshuffled every frame of the tilt: the crowns seemed to spin).
 static func silhouette(proj: ViewProjection, t: Dictionary) -> Dictionary:
 	var at: Vector2 = t["at"]
 	var h := float(t.get("h", 60.0))
@@ -108,26 +127,136 @@ static func silhouette(proj: ViewProjection, t: Dictionary) -> Dictionary:
 	var c := proj.project3(at, h)
 	if c.z <= 0.0:
 		return {}
-	# the trunk comes into view where it is TRUNK_NEAR deep: z(u) = a cos(p) - (u - eye) sin(p)
+	var depth := proj.focal() / c.z
+	var a := smoothstep(CROWN_NEAR, CROWN_SOLID, depth)
+	if a <= 0.0:
+		return {}
+	# the trunk comes into view where it is TRUNK_NEAR deep: z(u) = a cos(p) - (u - eye) sin(p), rising with u while the
+	# look is up, so with the crown's middle CROWN_NEAR deep or more, the trunk from there up to the crown is in view
 	var foot := proj.center - proj.forward() * proj.back
-	var a := (at - foot).dot(proj.forward())
+	var ahead := (at - foot).dot(proj.forward())
 	var sp := sin(proj.pitch)
-	var top := h - r * 0.5
 	var u0 := 0.0
 	if absf(sp) > 1e-4:
-		u0 = proj.height + (a * cos(proj.pitch) - TRUNK_NEAR) / sp
-	u0 = clampf(maxf(u0, 0.0), 0.0, top)
+		u0 = proj.height + (ahead * cos(proj.pitch) - TRUNK_NEAR) / sp
+	u0 = clampf(u0, 0.0, h)
 	var b0 := proj.project3(at, u0)
-	var b1 := proj.project3(at, top)
-	if b0.z <= 0.0 or b1.z <= 0.0:
-		b0 = b1
+	if b0.z <= 0.0:
+		b0 = c
 	var w := float(t.get("w", 8.0))
 	return {
-		"from": Vector2(b0.x, b0.y), "to": Vector2(b1.x, b1.y), "w_from": w * b0.z, "w_to": w * b1.z,
-		"crown": Vector2(c.x, c.y), "r": r * c.z,
+		"from": Vector2(b0.x, b0.y), "to": Vector2(c.x, c.y), "w_from": w * b0.z, "w_to": w * c.z,
+		"crown": Vector2(c.x, c.y), "r": r * c.z, "a": a, "seed": seed_of(at),
 	}
+
+
+## The trees to draw now, seen through `proj` on a screen of half-size `half`, `delta` s since the last call: each of
+## `trees` (pick_trees' list, the same list all through one look) that shows, its silhouette with `a` how solid it is.
+## That eases toward `shown` at FADE_RATE a second rather than jumping to it (a crown sliding to the edge of the view can
+## lose its last bit of showing trunk in a frame or two; it fades instead of blinking). The first call of a look starts
+## them where they are (the sky itself is fading in then).
+func silhouettes(proj: ViewProjection, trees: Array, half: Vector2, delta: float) -> Array:
+	var fresh := _shown.is_empty()
+	var out: Array = []
+	_unsettled = false
+	for i in trees.size():
+		var s := silhouette(proj, trees[i])
+		var target := shown(s, half)
+		var cur := move_toward(float(_shown.get(i, target if fresh else 0.0)), target, FADE_RATE * delta)
+		_shown[i] = cur
+		_unsettled = _unsettled or cur != target
+		if cur > 0.0 and not s.is_empty():
+			s["a"] = cur
+			out.append(s)
+	return out
+
+
+## Whether some tree was still fading in or out at the last `silhouettes` (so they want working out again even with the
+## look held still).
+func settling() -> bool:
+	return _unsettled
+
+
+## How solid tree silhouette `s` is drawn on a screen of half-size `half` (centred on the view's middle): its own fade
+## (`a`), and only as much as its trunk shows. A crown whose trunk runs off the screen hidden under the crown itself
+## (a crown at the very edge of the view, its trunk going out past the edge) would look like a cloud of leaves
+## floating on its own, so it fades out over the last STUB_FULL px of trunk showing.
+static func shown(s: Dictionary, half: Vector2) -> float:
+	if s.is_empty():
+		return 0.0
+	var stub := trunk_showing(s, half)
+	return float(s.get("a", 1.0)) * smoothstep(STUB_MIN, STUB_FULL, stub)
+
+
+## How much of silhouette `s`'s trunk (px) shows on a screen of half-size `half`: from its crown's edge out to where it
+## leaves the screen.
+static func trunk_showing(s: Dictionary, half: Vector2) -> float:
+	var c: Vector2 = s["crown"]
+	var d: Vector2 = (s["from"] as Vector2) - c
+	var n := d.length()
+	if n <= 1e-3:
+		return 0.0
+	var t0 := clampf(float(s["r"]) * CROWN_EDGE / n, 0.0, 1.0)
+	var t1 := 1.0
+	# clip the segment c + d t, t in [t0, t1], to the screen (Liang-Barsky)
+	for axis in 2:
+		var p0 := c[axis]
+		var dv := d[axis]
+		var lo := -half[axis]
+		var hi := half[axis]
+		if absf(dv) < 1e-6:
+			if p0 < lo or p0 > hi:
+				return 0.0
+			continue
+		var ta := (lo - p0) / dv
+		var tb := (hi - p0) / dv
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+	return maxf(0.0, t1 - t0) * n
+
+
+## A tree's own number, from where it stands (its crown's clumps are laid out from it).
+static func seed_of(at: Vector2) -> int:
+	return int(absf(at.x) * 7.0 + absf(at.y) * 13.0) & 0x7fffffff
+
+
+## The leafy clumps of a crown of radius 1 seeded `seed`: [{ off: Vector2 (from the crown's middle), r: float }], the
+## same for a tree at every tilt.
+static func clumps(seed: int) -> Array:
+	var out: Array = [{ "off": Vector2.ZERO, "r": 0.5 }]
+	for k in CLUMPS:
+		var hh := float((seed + k * 37) % 101) / 101.0
+		var ang := float(k) / float(CLUMPS) * TAU + hh * 0.6
+		out.append({ "off": Vector2.from_angle(ang) * (0.45 + 0.25 * hh), "r": 0.24 + 0.14 * float((seed + k * 53) % 7) / 7.0 })
+	return out
+
+
+## A crown's outline (radius 1, round its middle) seeded `seed`: its clumps merged into one shape, worked out once per
+## tree and kept. One shape rather than a dozen circles, so a crown fading in or out is evenly see-through (overlapping
+## see-through circles would show darker where they overlap).
+static func crown_outline(seed: int) -> PackedVector2Array:
+	if _outlines.has(seed):
+		return _outlines[seed]
+	var shape := PackedVector2Array()
+	for cl in clumps(seed):
+		var ring := PackedVector2Array()
+		for k in OUTLINE_SEGMENTS:
+			ring.append((cl["off"] as Vector2) + Vector2.from_angle(float(k) / float(OUTLINE_SEGMENTS) * TAU) * float(cl["r"]))
+		if shape.is_empty():
+			shape = ring
+			continue
+		var merged := Geometry2D.merge_polygons(shape, ring)
+		for m in merged:   # the outer edge (merged clumps round a middle make no holes worth keeping)
+			if not Geometry2D.is_polygon_clockwise(m) and m.size() >= 3:
+				shape = m
+				break
+	if _outlines.size() > 512:
+		_outlines.clear()
+	_outlines[seed] = shape
+	return shape
 
 
 ## Put it straight back (the world is being left).
 func reset() -> void:
 	_t = 0.0
+	_shown.clear()

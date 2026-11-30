@@ -339,7 +339,10 @@ func _watch_step(delta: float) -> void:
 	var lv := _watch.step(watching, delta)
 	if _sky != null:
 		var proj := _watch.camera(_sky_at, _sky_yaw)
-		_sky.show_view(proj, _watch.sky_alpha(), lv, _sky_trees, lv != _sky_level)
+		# the trees are worked out again only while the camera tilts or one of them is still fading in or out
+		var half := _sky.half_size()
+		var moved := lv != _sky_level or _watch.settling()
+		_sky.show_view(proj, _watch.sky_alpha(), lv, _watch.silhouettes(proj, _sky_trees, half, delta) if moved else null)
 		_sky_level = lv
 		_sky.tick(delta)
 		_sky_walker(proj)

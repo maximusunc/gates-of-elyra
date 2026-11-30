@@ -2211,8 +2211,8 @@
 					}
 				],
 				"watch": {
-					"ease_in": 2.2,
-					"ease_out": 1.6,
+					"ease_in": 3.0,
+					"ease_out": 2.4,
 					"eye": 11,
 					"pitch_from": -24,
 					"pitch_to": -84,

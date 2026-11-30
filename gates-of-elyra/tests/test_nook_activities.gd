@@ -37,6 +37,7 @@ static func run_all() -> int:
 	fails += _test_show()
 	fails += _test_whittle()
 	fails += _test_watch()
+	fails += _test_watch_ease()
 	fails += _test_real_data()
 	return fails
 
@@ -193,6 +194,77 @@ static func _test_watch() -> int:
 	f += _ok(not w.active(), "reset: straight back")
 	var d := NookWatch.from_spec({ "pitch_to": 30.0, "lens": -2.0, "ease_in": -1, "max_trees": 1000 })
 	f += _ok(d.pitch_to == 0.0 and d.lens >= 10.0 and d.ease_in > 0.0 and d.max_trees == 64, "silly numbers are kept sensible")
+	return f
+
+
+## Watching the night, frame by frame through the whole ease up and back down (the owner, 2026-11-30: "the trees spin
+## fast when moving into and out of the FPV", and "some of the tree tops don't connect to their trunks"). Every tree
+## drawn on the screen moves only a little from one sixtieth of a second to the next, its trunk turns only a little,
+## it fades in and out rather than popping, its clumps are laid out the same at every tilt, and its trunk runs up into
+## its own crown with some of it showing.
+static func _test_watch_ease() -> int:
+	var f := 0
+	var w := NookWatch.from_spec({ "ease_in": 3.0, "ease_out": 2.4, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320 })
+	var half := Vector2(320, 180)
+	var at := Vector2(500, 500)
+	var trees: Array = []
+	for i in 40:   # a wood round the hammock, every way and every distance
+		trees.append({ "at": at + Vector2.from_angle(float(i) * 2.399) * (30.0 + float((i * 53) % 290)), "h": 118.0, "r": 34.0, "w": 9.0 })
+	trees.append({ "at": at + Vector2(30, -40), "h": 150.0, "r": 66.0, "w": 52.0 })    # a cottage's great crown
+	trees.append({ "at": at + Vector2(-150, 90), "h": 190.0, "r": 70.0, "w": 24.0 })   # a landmark
+	var picked := w.pick_trees(at, trees)
+	var seeds := {}
+	for t in picked:
+		seeds[NookWatch.seed_of(t["at"])] = t
+	var move := 0.0
+	var turn := 0.0
+	var grow := 0.0
+	var fade := 0.0
+	var detached := 0
+	var drawn := 0
+	var reseeded := 0
+	for yi in 8:
+		w.reset()
+		var prev := {}
+		for fr in 400:
+			w.step(fr < 220, 1.0 / 60.0)
+			var cam := w.camera(at, float(yi) * TAU / 8.0)
+			var now := {}
+			for s in w.silhouettes(cam, picked, half, 1.0 / 60.0):
+				var sd: int = s["seed"]
+				if not seeds.has(sd):
+					reseeded += 1
+					continue
+				now[sd] = s
+				var c: Vector2 = s["crown"]
+				if absf(c.x) > half.x or absf(c.y) > half.y:
+					continue
+				drawn += 1
+				if (s["to"] as Vector2) != c or NookWatch.trunk_showing(s, half) <= 0.0 and float(s["a"]) >= 1.0:
+					detached += 1
+				if prev.has(sd) and w.sky_alpha() > 0.05:
+					var p: Dictionary = prev[sd]
+					move = maxf(move, (c - (p["crown"] as Vector2)).length())
+					grow = maxf(grow, absf(float(s["r"]) - float(p["r"])))
+					fade = maxf(fade, absf(float(s["a"]) - float(p["a"])))
+					turn = maxf(turn, absf(angle_difference(((s["from"] as Vector2) - c).angle(), ((p["from"] as Vector2) - (p["crown"] as Vector2)).angle())))
+			for sd in prev:   # a tree that went: it had faded out first (or the sky had)
+				if not now.has(sd) and w.sky_alpha() > 0.05 and absf((prev[sd]["crown"] as Vector2).x) < half.x and absf((prev[sd]["crown"] as Vector2).y) < half.y:
+					fade = maxf(fade, float(prev[sd]["a"]))
+			prev = now
+	f += _ok(drawn > 1000, "trees lean in all through the look (%d drawn)" % drawn)
+	f += _ok(move < 8.0, "a crown on the screen moves only a little from one frame to the next (at most %.1f px)" % move)
+	f += _ok(grow < 3.0, "and swells only a little (%.2f px)" % grow)
+	f += _ok(rad_to_deg(turn) < 1.0, "its trunk turns only a little: no spinning (%.2f deg)" % rad_to_deg(turn))
+	f += _ok(fade <= 0.06, "trees fade in and out, never pop (%.3f a frame)" % fade)
+	f += _ok(reseeded == 0, "each crown's clumps are laid out from where the tree stands, the same at every tilt")
+	f += _ok(NookWatch.clumps(1234) == NookWatch.clumps(1234) and NookWatch.clumps(1234) != NookWatch.clumps(4321), "the same tree, the same clumps")
+	f += _ok(detached == 0, "every trunk runs up into its own crown, some of it showing (%d floating)" % detached)
+	# a crown right at the edge, its trunk running off the screen under it: not drawn (it would float)
+	var edge := { "crown": Vector2(-300, -100), "r": 50.0, "from": Vector2(-3000, -500), "to": Vector2(-300, -100), "a": 1.0 }
+	f += _ok(NookWatch.shown(edge, half) == 0.0 and NookWatch.trunk_showing(edge, half) == 0.0, "a crown whose trunk runs off the screen under it isn't drawn")
+	var mid := { "crown": Vector2(0, -40), "r": 30.0, "from": Vector2(0, 600), "to": Vector2(0, -40), "a": 1.0 }
+	f += _ok(is_equal_approx(NookWatch.trunk_showing(mid, half), 220.0 - 27.0) and NookWatch.shown(mid, half) == 1.0, "one with its trunk in view is")
 	return f
 
 
