@@ -37,7 +37,9 @@ static func run_all() -> int:
 	fails += _test_show()
 	fails += _test_whittle()
 	fails += _test_watch()
-	fails += _test_watch_ease()
+	fails += _test_watch_eyes()
+	fails += _test_watch_stars()
+	fails += _test_watch_trees()
 	fails += _test_real_data()
 	return fails
 
@@ -161,15 +163,21 @@ static func _test_whittle() -> int:
 
 static func _test_watch() -> int:
 	var f := 0
-	var w := NookWatch.from_spec({ "ease_in": 2.0, "ease_out": 1.0, "eye": 10, "pitch_from": -20, "pitch_to": -80, "lens": 150, "sky_from": 0.5 })
-	f += _ok(not w.active() and w.level() == 0.0 and w.sky_alpha() == 0.0, "not watching: the ordinary view")
-	w.step(true, 1.0)
-	f += _ok(w.active() and is_equal_approx(w.level(), 0.5) and is_equal_approx(w.pitch_deg(), -50.0), "halfway: half tilted up (%.1f deg)" % w.pitch_deg())
-	f += _ok(w.full() and is_equal_approx(w.sky_alpha(), 1.0), "the sky has covered the ordinary view by then")
-	w.step(true, 10.0)
+	var w := NookWatch.from_spec({ "close": 0.5, "dark": 0.4, "blink": [[0.8, 0.5], [0.3, 0.5], [0.4, 1.0], [0.2, 1.0], [1.2, 0.0]],
+		"close_out": 0.6, "dark_out": 0.3, "open_out": 0.8, "focus": 4.0, "eye": 10, "pitch_to": -80, "lens": 150,
+		"star_first": [2.0, 4.0], "star_every": [15.0, 40.0], "star_dur": [0.5, 0.8] })
+	w.seed_stars(7)
+	f += _ok(not w.active() and w.lid() == 0.0 and not w.sky_on() and w.blur() == 0.0, "not watching: the ordinary view")
+	f += _ok(w.step(false, 1.0) == 0.0 and not w.active(), "not watching stays put")
+	w.step(true, 0.25)
+	f += _ok(w.active() and w.lid() > 0.2 and w.lid() < 0.8 and not w.sky_on(), "the eyes start to close on the wood (%.2f)" % w.lid())
+	w.step(true, 0.3)
+	f += _ok(w.lid() == 1.0 and w.sky_on() and is_equal_approx(w.blur(), 1.0 - smoothstep(0.0, 4.0, 0.05)) or w.blur() > 0.9, "shut: and the sky has come in behind them, out of focus")
 	var cam := w.camera(Vector2(100, 200), 0.3)
-	f += _ok(w.level() == 1.0 and is_equal_approx(rad_to_deg(cam.pitch), -80.0) and cam.height == 10.0 and cam.focal() == 150.0, "all the way: from your eyes, nearly straight up")
+	f += _ok(is_equal_approx(rad_to_deg(cam.pitch), -80.0) and cam.height == 10.0 and cam.focal() == 150.0 and w.pitch_deg() == -80.0, "looking up already: from your eyes, nearly straight up")
 	f += _ok(cam.center == Vector2(100, 200) and cam.back == 0.0 and cam.yaw == 0.3, "from where you lie")
+	w.step(true, 10.0)
+	f += _ok(w.lid() == 0.0 and w.full() and w.eyes_open() and w.blur() < 0.01, "open: the sky, sharp")
 	# trees round you: picked nearest first, and drawn leaning in over you
 	var trees := [{ "at": Vector2(160, 200), "h": 70.0, "r": 26.0, "w": 9.0 }, { "at": Vector2(900, 900) },
 		{ "at": Vector2(100, 120), "h": 110.0, "r": 60.0, "w": 30.0 }, "junk"]
@@ -185,26 +193,159 @@ static func _test_watch() -> int:
 	var behind := w.camera(Vector2(100, 200), 0.0)
 	behind.pitch = deg_to_rad(-10.0)
 	f += _ok(NookWatch.silhouette(behind, { "at": Vector2(100, 400), "h": 20.0, "r": 5.0 }).is_empty(), "a tree behind the eye isn't drawn")
-	w.step(false, 0.5)
-	f += _ok(w.level() < 1.0 and w.active(), "stopping: on its way back")
+	w.step(false, 0.3)
+	f += _ok(w.sky_on() and w.lid() > 0.0 and w.lid() < 1.0, "stopping: the eyes close on the sky")
+	w.step(false, 0.35)
+	f += _ok(not w.sky_on() and w.lid() == 1.0, "shut: the wood is back behind them")
 	w.step(false, 5.0)
-	f += _ok(not w.active() and w.level() == 0.0 and w.sky_alpha() == 0.0, "back again")
+	f += _ok(not w.active() and w.lid() == 0.0 and not w.sky_on(), "open again on the wood")
 	w.step(true, 1.0)
 	w.reset()
-	f += _ok(not w.active(), "reset: straight back")
-	var d := NookWatch.from_spec({ "pitch_to": 30.0, "lens": -2.0, "ease_in": -1, "max_trees": 1000 })
-	f += _ok(d.pitch_to == 0.0 and d.lens >= 10.0 and d.ease_in > 0.0 and d.max_trees == 64, "silly numbers are kept sensible")
+	f += _ok(not w.active() and w.lid() == 0.0 and not w.sky_on(), "reset: straight back")
+	var d := NookWatch.from_spec({ "pitch_to": 30.0, "lens": -2.0, "close": -1, "max_trees": 1000, "blink": [[0.5, 0.4], [-3, 2.0]], "star_every": [50, 10] })
+	f += _ok(d.pitch_to == 0.0 and d.lens >= 10.0 and d.close > 0.0 and d.max_trees == 12, "silly numbers are kept sensible")
+	f += _ok(d.blink.size() == 2 and float(d.blink[1][0]) > 0.0 and float(d.blink[1][1]) == 0.0 and d.star_every == Vector2(50, 50), "the blink always ends open; a range is a range")
 	return f
 
 
-## Watching the night, frame by frame through the whole ease up and back down (the owner, 2026-11-30: "the trees spin
-## fast when moving into and out of the FPV", and "some of the tree tops don't connect to their trunks"). Every tree
-## drawn on the screen moves only a little from one sixtieth of a second to the next, its trunk turns only a little,
-## it fades in and out rather than popping, its clumps are laid out the same at every tilt, and its trunk runs up into
-## its own crown with some of it showing.
-static func _test_watch_ease() -> int:
+## Watching the night, frame by frame (the owner, 2026-11-30: "instead of tilting into FPV, it's an opening your eyes kind
+## of animation"): through closing on the wood, the sky coming in, the slow first blink, fully open, and back. The lids
+## only ever move one way between two keys (one slow blink: shut, half-open, shut, open), never jump, and the sky comes
+## and goes only while they are fully shut, so it is never seen before it is set up, and nor is the wood under it.
+static func _test_watch_eyes() -> int:
 	var f := 0
-	var w := NookWatch.from_spec({ "ease_in": 3.0, "ease_out": 2.4, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320 })
+	var w := NookWatch.from_spec({ "close": 0.7, "dark": 0.45, "blink": [[0.9, 0.55], [0.35, 0.55], [0.5, 1.0], [0.25, 1.0], [1.5, 0.0]],
+		"close_out": 0.8, "dark_out": 0.3, "open_out": 1.0, "focus": 4.5 })
+	var dt := 1.0 / 60.0
+	var jump := 0.0
+	var turns := 0
+	var dir := 0
+	var bad_swap := 0
+	var swaps := 0
+	var min_blink := 1.0
+	var reopened := false
+	var shut_once := false
+	var last_lid := 0.0
+	var last_sky := false
+	var blurs: Array = []
+	for fr in 900:   # 15 s: 8 s watching, then stopping
+		var lid := w.step(fr < 480, dt)
+		jump = maxf(jump, absf(lid - last_lid))
+		var dl := signi(int(signf(lid - last_lid)))
+		if absf(lid - last_lid) > 1e-6:
+			if dir != 0 and dl != dir:
+				turns += 1
+			dir = dl
+		if w.sky_on() != last_sky:
+			swaps += 1
+			if lid < 0.999:
+				bad_swap += 1
+		if fr < 480:
+			if lid >= 0.999:
+				if reopened:
+					shut_once = true
+			elif w.sky_on() and not shut_once:
+				reopened = true
+				min_blink = minf(min_blink, lid)
+			if w.sky_on():
+				blurs.append(w.blur())
+		last_lid = lid
+		last_sky = w.sky_on()
+	f += _ok(jump < 0.05, "the lids never jump (at most %.3f a frame)" % jump)
+	f += _ok(bad_swap == 0 and swaps == 2, "the sky comes in and goes only while the eyes are shut (%d swaps, %d not shut)" % [swaps, bad_swap])
+	f += _ok(turns == 5, "shut, half open, shut again, open; then shut and open on the wood: each step one way (%d turns)" % turns)
+	f += _ok(min_blink > 0.4 and min_blink < 0.7 and shut_once, "the first blink only half opens (%.2f)" % min_blink)
+	var monotonic := true
+	for i in range(1, blurs.size()):
+		monotonic = monotonic and float(blurs[i]) <= float(blurs[i - 1])
+	f += _ok(monotonic and float(blurs[0]) > 0.95 and float(blurs[blurs.size() - 1]) < 0.05, "the sky starts out of focus and comes sharp")
+	f += _ok(not w.active() and w.lid() == 0.0 and not w.sky_on(), "back on the wood, eyes open")
+	# stopping before the lids had even shut: they open again on the wood; the sky never came
+	w.reset()
+	w.step(true, 0.3)
+	var sky_seen := false
+	for fr in 120:
+		w.step(false, dt)
+		sky_seen = sky_seen or w.sky_on()
+	f += _ok(not sky_seen and not w.active(), "stopped while they were still closing: open on the wood, no sky")
+	# watching again while closing on the sky to stop: they open on the sky again; the wood never came back
+	w.reset()
+	w.step(true, 10.0)
+	w.step(false, 0.3)
+	var wood_seen := false
+	for fr in 240:
+		w.step(true, dt)
+		wood_seen = wood_seen or not w.sky_on()
+	f += _ok(not wood_seen and w.lid() == 0.0 and w.full(), "changed your mind while closing: open on the sky again")
+	return f
+
+
+## The shooting stars: none until the eyes are open, the first soon after, then a gentle while apart; each crosses in
+## under a second, from its start along its line.
+static func _test_watch_stars() -> int:
+	var f := 0
+	var w := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85] })
+	w.seed_stars(12345)
+	var dt := 1.0 / 30.0
+	var t := 0.0
+	var opened := -1.0
+	var starts: Array = []
+	var early := 0
+	var longest := 0.0
+	var run := 0.0
+	var backwards := 0
+	var last_t := -1.0
+	for fr in 30 * 300:   # five minutes
+		w.step(true, dt)
+		t += dt
+		if opened < 0.0 and w.eyes_open():
+			opened = t
+		var st := w.star()
+		if st.is_empty():
+			run = 0.0
+			last_t = -1.0
+			continue
+		if not w.eyes_open():
+			early += 1
+		if last_t < 0.0:
+			starts.append(t)
+		elif float(st["t"]) < last_t:
+			backwards += 1
+		last_t = float(st["t"])
+		run += dt
+		longest = maxf(longest, run)
+		var dirv: Vector2 = st["dir"]
+		var fromv: Vector2 = st["from"]
+		if dirv.length() < 0.2 or dirv.length() > 0.5 or absf(fromv.x) > 0.8 or fromv.y > 0.0 or dirv.y <= 0.0:
+			backwards += 100
+	f += _ok(early == 0 and opened > 0.0, "no shooting star until the eyes are open")
+	f += _ok(starts.size() >= 7 and starts.size() == w.stars_seen(), "several over five minutes (%d)" % starts.size())
+	f += _ok(starts.size() > 0 and float(starts[0]) - opened >= 2.5 - dt and float(starts[0]) - opened <= 6.0 + dt, "the first soon after they open (%.1f s)" % (float(starts[0]) - opened))
+	var gaps_ok := true
+	for i in range(1, starts.size()):
+		var g := float(starts[i]) - float(starts[i - 1])
+		gaps_ok = gaps_ok and g >= 15.0 - dt and g <= 40.0 + 1.0
+	f += _ok(gaps_ok, "then 15 to 40 s apart")
+	f += _ok(longest < 0.9 and backwards == 0, "each crosses in under a second, onward, from the upper sky downward (%.2f s)" % longest)
+	var w2 := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85] })
+	w2.seed_stars(12345)
+	w.reset()
+	w.seed_stars(12345)
+	var same := true
+	for fr in 30 * 60:
+		w.step(true, dt)
+		w2.step(true, dt)
+		same = same and w.star() == w2.star()
+	f += _ok(same, "the same seed, the same stars")
+	return f
+
+
+## The few trees that frame the view (the owner, 2026-11-30: "I think there are too many trees"): from a wood all round the
+## hammock, only a handful are drawn, each in its own direction round the view, out toward its edge, solid, on its own
+## trunk with some of it showing; the same ones every time for the same place and facing.
+static func _test_watch_trees() -> int:
+	var f := 0
+	var w := NookWatch.from_spec({ "eye": 11, "pitch_to": -84, "lens": 118, "reach": 320, "max_trees": 5, "edge_min": 0.5 })
 	var half := Vector2(320, 180)
 	var at := Vector2(500, 500)
 	var trees: Array = []
@@ -212,59 +353,43 @@ static func _test_watch_ease() -> int:
 		trees.append({ "at": at + Vector2.from_angle(float(i) * 2.399) * (30.0 + float((i * 53) % 290)), "h": 118.0, "r": 34.0, "w": 9.0 })
 	trees.append({ "at": at + Vector2(30, -40), "h": 150.0, "r": 66.0, "w": 52.0 })    # a cottage's great crown
 	trees.append({ "at": at + Vector2(-150, 90), "h": 190.0, "r": 70.0, "w": 24.0 })   # a landmark
-	var picked := w.pick_trees(at, trees)
-	var seeds := {}
-	for t in picked:
-		seeds[NookWatch.seed_of(t["at"])] = t
-	var move := 0.0
-	var turn := 0.0
-	var grow := 0.0
-	var fade := 0.0
-	var detached := 0
-	var drawn := 0
-	var reseeded := 0
+	var near := w.pick_trees(at, trees)
+	var fewest := 99
+	var most := 0
+	var off_edge := 0
+	var floating := 0
+	var shared := 0
+	var steady := true
 	for yi in 8:
-		w.reset()
-		var prev := {}
-		for fr in 400:
-			w.step(fr < 220, 1.0 / 60.0)
-			var cam := w.camera(at, float(yi) * TAU / 8.0)
-			var now := {}
-			for s in w.silhouettes(cam, picked, half, 1.0 / 60.0):
-				var sd: int = s["seed"]
-				if not seeds.has(sd):
-					reseeded += 1
-					continue
-				now[sd] = s
-				var c: Vector2 = s["crown"]
-				if absf(c.x) > half.x or absf(c.y) > half.y:
-					continue
-				drawn += 1
-				if (s["to"] as Vector2) != c or NookWatch.trunk_showing(s, half) <= 0.0 and float(s["a"]) >= 1.0:
-					detached += 1
-				if prev.has(sd) and w.sky_alpha() > 0.05:
-					var p: Dictionary = prev[sd]
-					move = maxf(move, (c - (p["crown"] as Vector2)).length())
-					grow = maxf(grow, absf(float(s["r"]) - float(p["r"])))
-					fade = maxf(fade, absf(float(s["a"]) - float(p["a"])))
-					turn = maxf(turn, absf(angle_difference(((s["from"] as Vector2) - c).angle(), ((p["from"] as Vector2) - (p["crown"] as Vector2)).angle())))
-			for sd in prev:   # a tree that went: it had faded out first (or the sky had)
-				if not now.has(sd) and w.sky_alpha() > 0.05 and absf((prev[sd]["crown"] as Vector2).x) < half.x and absf((prev[sd]["crown"] as Vector2).y) < half.y:
-					fade = maxf(fade, float(prev[sd]["a"]))
-			prev = now
-	f += _ok(drawn > 1000, "trees lean in all through the look (%d drawn)" % drawn)
-	f += _ok(move < 8.0, "a crown on the screen moves only a little from one frame to the next (at most %.1f px)" % move)
-	f += _ok(grow < 3.0, "and swells only a little (%.2f px)" % grow)
-	f += _ok(rad_to_deg(turn) < 1.0, "its trunk turns only a little: no spinning (%.2f deg)" % rad_to_deg(turn))
-	f += _ok(fade <= 0.06, "trees fade in and out, never pop (%.3f a frame)" % fade)
-	f += _ok(reseeded == 0, "each crown's clumps are laid out from where the tree stands, the same at every tilt")
+		var cam := w.camera(at, float(yi) * TAU / 8.0)
+		var framed := w.frame_trees(cam, near, half)
+		steady = steady and framed == w.frame_trees(cam, near, half)
+		fewest = mini(fewest, framed.size())
+		most = maxi(most, framed.size())
+		var sectors := {}
+		for s in framed:
+			var c: Vector2 = s["crown"]
+			if maxf(absf(c.x) / half.x, absf(c.y) / half.y) < 0.5:
+				off_edge += 1
+			if s["to"] != c or NookWatch.shown(s, half) < 1.0 or float(s["a"]) != 1.0:
+				floating += 1
+			var sec := int(floor(fposmod(c.angle() + PI / 5.0, TAU) / TAU * 5.0)) % 5
+			if sectors.has(sec):
+				shared += 1
+			sectors[sec] = true
+	f += _ok(near.size() > 30, "a wood all round (%d near)" % near.size())
+	f += _ok(fewest >= 2 and most <= 5, "only a few frame the view (%d to %d)" % [fewest, most])
+	f += _ok(off_edge == 0, "out toward the edges, so the sky is the picture")
+	f += _ok(shared == 0, "one to a side")
+	f += _ok(floating == 0, "each solid, on its own trunk, some of it showing")
+	f += _ok(steady, "the same trees each time")
 	f += _ok(NookWatch.clumps(1234) == NookWatch.clumps(1234) and NookWatch.clumps(1234) != NookWatch.clumps(4321), "the same tree, the same clumps")
-	f += _ok(detached == 0, "every trunk runs up into its own crown, some of it showing (%d floating)" % detached)
 	# a crown right at the edge, its trunk running off the screen under it: not drawn (it would float)
 	var edge := { "crown": Vector2(-300, -100), "r": 50.0, "from": Vector2(-3000, -500), "to": Vector2(-300, -100), "a": 1.0 }
 	f += _ok(NookWatch.shown(edge, half) == 0.0 and NookWatch.trunk_showing(edge, half) == 0.0, "a crown whose trunk runs off the screen under it isn't drawn")
 	var mid := { "crown": Vector2(0, -40), "r": 30.0, "from": Vector2(0, 600), "to": Vector2(0, -40), "a": 1.0 }
 	f += _ok(is_equal_approx(NookWatch.trunk_showing(mid, half), 220.0 - 27.0) and NookWatch.shown(mid, half) == 1.0, "one with its trunk in view is")
+	f += _ok(NookWatch.from_spec({ "max_trees": 0 }).frame_trees(w.camera(at, 0.0), near, half).is_empty(), "none asked for, none drawn")
 	return f
 
 
@@ -321,7 +446,8 @@ static func _test_real_data() -> int:
 	var watch_kinds: Array = a.offered("hammock").map(func(x: Dictionary) -> String: return x["key"])
 	var chair_kinds: Array = a.offered("cushion").map(func(x: Dictionary) -> String: return x["key"])
 	f += _ok(a.has("watch") and watch_kinds.has("watch") and not chair_kinds.has("watch") and a.line("watch") != "", "watching the night, from the hammock only")
-	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).pitch_to < -60.0, "it looks up")
+	var ww := NookWatch.from_spec(cfg.get("watch", {}))
+	f += _ok(ww.pitch_to < -60.0 and ww.max_trees <= 6 and ww.blink.size() >= 3 and ww.star_every.x >= 10.0, "it looks up, through a few trees, by opening its eyes; shooting stars now and then")
 	# the progress bar's words while knitting or whittling (3 minutes of sitting for either)
 	var need := a.seconds("knit") * 1000.0
 	f += _ok(a.progress_words("knit:scarf:moss", 0.0, need) == "Moss scarf, about 3 min to go", "just cast on: %s" % a.progress_words("knit:scarf:moss", 0.0, need))

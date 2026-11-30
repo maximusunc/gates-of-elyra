@@ -639,12 +639,19 @@ NOOK_ACTIVITIES = {
         {"key": "watch", "name": "Watch the night", "blurb": "Lie back in the hammock and look up at the sky for a while.",
          "seats": ["hammock"]},
     ],
-    # WATCHING THE NIGHT (from the hammock): your view (only yours) goes first person over `ease_in` s, the eye `eye`
-    # units over the hammock, tilting up from `pitch_from` to `pitch_to` degrees through a `lens` (NookWatch): a starry
-    # sky, the trees within `reach` (at most `max_trees`) leaning in round its edges. Back over `ease_out` s when you stop
-    # or get up. `sky`: the night's colours and what's in it (NightWatchView, assets/dz_night_sky.gdshader).
-    "watch": {"ease_in": 3.0, "ease_out": 2.4, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320,
-              "max_trees": 28, "sky_from": 0.55, "glance_every": 6.0,
+    # WATCHING THE NIGHT (from the hammock): your view (only yours) goes first person, by your EYES (NookWatch): they
+    # close on the wood over `close` s, stay shut `dark` s while the sky takes over, then open by the `blink` keys ([s,
+    # how shut]: a slow first blink half-open and shut again, then fully open), the sky a little out of focus for `focus`
+    # s. You're looking up from the start: the eye `eye` units over the hammock, `pitch_to` degrees up through a `lens`; a
+    # few trees within `reach` frame the edges (the nearest in each of `max_trees` directions, crowns out past `edge_min`
+    # of the way to the edge). Stop or get up: they close over the sky (`close_out`), the wood is back while they're shut
+    # (`dark_out`) and they open on it (`open_out`). Now and then a SHOOTING STAR: the first `star_first` s after your eyes
+    # open, then every `star_every` s, each crossing in `star_dur` s. `sky`: the night's colours and what's in it
+    # (NightWatchView, assets/dz_night_sky.gdshader).
+    "watch": {"close": 0.7, "dark": 0.45, "blink": [[0.9, 0.55], [0.35, 0.55], [0.5, 1.0], [0.25, 1.0], [1.5, 0.0]],
+              "close_out": 0.8, "dark_out": 0.3, "open_out": 1.0, "focus": 4.5,
+              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85],
+              "eye": 11, "pitch_to": -84, "lens": 118, "reach": 320, "max_trees": 5, "edge_min": 0.6, "glance_every": 6.0,
               "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
                       "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],
                       "leaf": [0.03, 0.04, 0.08], "rim": [0.22, 0.20, 0.38], "fireflies": 14}},
@@ -705,8 +712,9 @@ NOOK_ACTIVITIES = {
         "whittle_again": "You pick up %s again and find where the knife left off.",
         "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
         "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
-        "watch": "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under the hammock.",
-        "watch_stop": "You bring your eyes back down from the stars.",
+        "watch": "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion curls up under the hammock.",
+        "watch_stop": "You close your eyes for a moment, and open them on the wood again.",
+        "watch_star": "A shooting star.",
         "watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
         "watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
         "watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",

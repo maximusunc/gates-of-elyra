@@ -33,8 +33,9 @@ extends SceneTree
 ## whittling sheet), "nook_whittling" (you whittling; "_start" and "_nearly" for the progress bar just begun and nearly done, as for
 ## "nook_knitting"), "nook_watch" (lying in your hammock watching the night: first
 ## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
-## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_ease" (a shot every quarter second
-## through the ease up into the night watch and back down; run with --fixed-fps 60).
+## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_eyes" (a shot every sixth of a
+## second through the eyes closing on the wood, opening on the sky with their first slow blink, and closing and opening
+## on the wood again; run with --fixed-fps 60), "nook_watch_star" (a shooting star mid-streak).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -144,20 +145,27 @@ func _process(_delta: float) -> bool:
 			ad.walker_view = func() -> Node: return sv
 			ad.odd_kind = func() -> String: return "sleepwalker"
 		ad.start("watch")
-	if (stage == "nook_watch" or stage == "nook_watch_whale" or stage == "nook_watch_sleepwalker") and t > 40 and t < 150:
+	if (stage == "nook_watch" or stage == "nook_watch_whale" or stage == "nook_watch_sleepwalker" or stage == "nook_watch_star") and t > 40 and t < 150:
 		_world._nook_act_dir.update(0.1)
-	if stage == "nook_watch_ease":
-		# the ease up from frame 40 (3 s), held, then back down from frame 260 (2.4 s); run with --fixed-fps 60 so every
-		# frame is a sixtieth of a second and the shots land at known points of the ease
+		_world._nook_act_dir.watch()._star_due = 999.0   # (no stray shooting star in these shots)
+	if stage == "nook_watch_star" and t == 156:
+		var w = _world._nook_act_dir.watch()
+		w._star = { "from": Vector2(-0.30, 0.02), "dir": Vector2(0.36, 0.16), "dur": 0.7, "age": 0.33 }
+		_world._nook_act_dir.update(0.0)
+	if stage == "nook_watch_eyes":
+		# from frame 40 the eyes close on the wood and open on the sky (about 4.6 s), then from frame 400 they close on it
+		# and open on the wood (2.1 s); run with --fixed-fps 60 so every frame is a sixtieth of a second
 		var ad = _world._nook_act_dir
 		if t == 40:
 			ad._look()
 			ad.start("watch")
-		if t == 260:
+		if t > 40:
+			ad.watch()._star_due = 999.0
+		if t == 400:
 			ad.stop()
-		if (t >= 40 and t <= 250 and (t - 40) % 15 == 0) or (t >= 260 and t <= 410 and (t - 260) % 15 == 0):
+		if (t >= 40 and t <= 360 and (t - 40) % 10 == 0) or (t >= 400 and t <= 540 and (t - 400) % 10 == 0):
 			_shot("%s_%03d" % [stage, t])
-		if t < 420:
+		if t < 550:
 			return false
 	if (stage.begins_with("nook_whittling") or stage.begins_with("nook_knitting")) and t == 40:
 		# "_start" just begun, "_nearly" nearly done, else partway (the progress bar over the item bar shows which)
@@ -172,9 +180,9 @@ func _process(_delta: float) -> bool:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.start("read")
 		_world._nook_act_dir._set_activity("read:hollow_fire")
-	if t == 162 and stage != "nook_watch_ease":
+	if t == 162 and stage != "nook_watch_eyes":
 		_shot(stage)
-	if t == 166 or (stage == "nook_watch_ease" and t == 420):
+	if (t == 166 and stage != "nook_watch_eyes") or (stage == "nook_watch_eyes" and t == 550):
 		if _at + 1 >= _stages.size():
 			quit(0)
 			return true
@@ -455,7 +463,7 @@ func _next() -> void:
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
-		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker", "nook_watch_ease", "nook_knitting_start", "nook_knitting_nearly", "nook_whittling_start", "nook_whittling_nearly":
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker", "nook_watch_eyes", "nook_watch_star", "nook_knitting_start", "nook_knitting_nearly", "nook_whittling_start", "nook_whittling_nearly":
 			for sh in _world.get_node("UI").get_children():
 				if sh is CozySheet:
 					(sh as CozySheet).queue_free()

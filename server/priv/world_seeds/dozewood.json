@@ -2211,15 +2211,52 @@
 					}
 				],
 				"watch": {
-					"ease_in": 3.0,
-					"ease_out": 2.4,
+					"close": 0.7,
+					"dark": 0.45,
+					"blink": [
+						[
+							0.9,
+							0.55
+						],
+						[
+							0.35,
+							0.55
+						],
+						[
+							0.5,
+							1.0
+						],
+						[
+							0.25,
+							1.0
+						],
+						[
+							1.5,
+							0.0
+						]
+					],
+					"close_out": 0.8,
+					"dark_out": 0.3,
+					"open_out": 1.0,
+					"focus": 4.5,
+					"star_first": [
+						2.5,
+						6.0
+					],
+					"star_every": [
+						15.0,
+						40.0
+					],
+					"star_dur": [
+						0.55,
+						0.85
+					],
 					"eye": 11,
-					"pitch_from": -24,
 					"pitch_to": -84,
 					"lens": 118,
 					"reach": 320,
-					"max_trees": 28,
-					"sky_from": 0.55,
+					"max_trees": 5,
+					"edge_min": 0.6,
 					"glance_every": 6.0,
 					"sky": {
 						"top": [
@@ -2442,8 +2479,9 @@
 					"whittle_again": "You pick up %s again and find where the knife left off.",
 					"whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
 					"whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
-					"watch": "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under the hammock.",
-					"watch_stop": "You bring your eyes back down from the stars.",
+					"watch": "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion curls up under the hammock.",
+					"watch_stop": "You close your eyes for a moment, and open them on the wood again.",
+					"watch_star": "A shooting star.",
 					"watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
 					"watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
 					"watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
