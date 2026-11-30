@@ -415,7 +415,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > shelf showing your favourite keepsake or newest find; a pot of moss, sleepbuds or a fern; `nook_arrange`, checked against
 > the spec on both sides; the slot keys are the nooks' own, so stored arrangements still read). Not UGC: no free placement.
 > Everyone sees every claimed cottage lit and furnished, and can walk in and sit; examining one reads "<Name>'s nook" and its
-> shelf. Your companion is pleased when you walk into your own. Pure `NookRules` (spots, room, crown) and `Server.Nooks`
+> shelf. A small stone-ringed **fire pit** stands in front of each, south-east of the door (a solid prop, `dz_nook_pit`,
+> `layout.pit`): cold ash while it's free, burning while it's claimed (`NookFireView`: catches when a claim lands, dies down
+> gently when it's let go, nothing runs while cold or off screen). Your companion is pleased when you walk into your own. Pure `NookRules` (spots, room, crown) and `Server.Nooks`
 > (rules), `NookDirector` (`mechanics/`), `NookView` (the cottage from `dz_cottage.png`, furnishings and spots from
 > `dz_nook.png`, in the Scenery, rebuilt only when a claim changes); spec `hangout.nooks` (`cottage`, `layout`, `seats`).
 > Tests: `test_nook_rules`, `test_seat_logic`, `smoke_nooks`, `server/test/nooks_test.exs`; look with
@@ -434,12 +436,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > long is left ("Moss scarf, about 2 min to go", `NookProgressView`, from the server's `done_ms`/`need_ms`); Use says "Stop"
 > and it keeps. **Whittle** (inside): the same with a knife: your
 > companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, shavings curling into your lap. **Watch the
-> night** (the hammock only) goes **first person**: your view alone tilts up from your own eyes over about three seconds, from
-> the treetops to nearly straight overhead (pure `NookWatch` over `ViewProjection.project3`, a look-up camera), into a
-> starry night (`NightWatchView`: one sky shader, `assets/dz_night_sky.gdshader`, with stars, the moon, a milky band and slow
-> clouds; fireflies; the trees leaning in round the edges as dark silhouettes, redrawn only while the camera tilts); on an
-> odd night the lantern-whale swims over or the Sleepwalker passes over the treetops; the world under it isn't drawn while
-> it's covered. Stop, the stick or getting up eases it back. What you make is kept with your nook (`made`), and the
+> night** (the hammock only) goes **first person**, by your **eyes** (no tilt): they close on the wood, and while they're
+> shut the view becomes the sky overhead (pure `NookWatch`: the lids' keys over time and when the sky takes over; a fixed
+> look-up camera over `ViewProjection.project3`); they open with a slow first blink, half-open and shut again, the sky a
+> little out of focus at first (`assets/dz_eyelids.gdshader`, one quad, hidden once open). A starry night (`NightWatchView`:
+> one sky shader, `assets/dz_night_sky.gdshader`, with stars, the moon, a milky band and slow clouds; fireflies; only a few
+> trees' dark crowns framing the edges, `NookWatch.frame_trees`, drawn once a look), and now and then a **shooting star**
+> (the first a few seconds after your eyes open, then every 15 to 40 s; two shader uniforms; the first each visit gets a
+> quiet word and your companion's eyes follow it). On an odd night the lantern-whale swims over or the Sleepwalker passes
+> over the treetops; the world under it isn't drawn while the sky is up. Stop, the stick or getting up: the eyes close, and
+> open on the wood again. What you make is kept with your nook (`made`), and the
 > arrange sheet's **On show** sets up to three out on little stones by the door for passers-by (`nook_show`, the claim's
 > `show`, `dz_nook_made.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
 > failure; your companion curls up against your side. Friends see it: your identity's `activity` ("read:<book>",
@@ -447,7 +453,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `NookActivityDirector` (`mechanics/`). Tests: `test_nook_activities`, `test_view_projection`, `smoke_nook_activities`,
 > `server/test/nook_activities_test.exs`; look with `tests/shot_hollow_fire.gd -- <dir> nook_settle nook_shelf nook_read nook_reading
 > nook_knit_sheet nook_knitting nook_show_sheet nook_on_show nook_whittle_sheet nook_whittling nook_watch nook_watch_whale
-> nook_watch_sleepwalker`.
+> nook_watch_sleepwalker nook_watch_star`, and `nook_watch_eyes` with `--fixed-fps 60`.
 >
 > **Deep Night and the Dream-book** (#189): lie in a hammock for 4 s and YOUR sky slides to a deep-blue night over 6 s (only on
 > your own screen: nothing is sent, friends just see you lying there): the wash and the vignette deepen (`set_deep_night` over
