@@ -302,10 +302,20 @@ func _knitting_checks() -> void:
 	_check(_world._presence_dir.local_activity() == "knit:scarf:moss", "friends are told")
 	_check(_world._hint.text.contains("cast on a moss scarf"), "a word: %s" % _world._hint.text)
 	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
+	var bar = ad.progress_view()
+	_check(bar != null and bar.visible and bar.words() == "Moss scarf, about 3 min to go" and bar.fill_px() == 0, "a progress bar: %s" % (bar.words() if bar != null else "none"))
+	_check(bar != null and bar.get_parent() == _world.get_node("UI") and bar.position.y + bar.size.y <= _world.get_viewport().get_visible_rect().size.y - 70.0
+		and _world._hint.position.y + _world._hint.size.y <= bar.position.y, "just over the item bar, the hint above it")
 	_net._dispatch("nook_work", { "made": {}, "wip": { "knit:scarf:moss": 0 }, "on": "knit:scarf:moss", "done_ms": 0, "need_ms": 180000 })
 	ad._run_s = 90.0
 	ad._work_step()
 	_check(is_equal_approx(ad.making_fraction(), 0.5) and fx != null and is_equal_approx(fx.progress, 0.5), "halfway: the piece half grown")
+	ad._refresh_progress()
+	var half_px: int = bar.fill_px()
+	_check(bar.words() == "Moss scarf, about a minute to go" and absi(half_px - int(bar._track_w() * 0.5)) <= 1, "halfway along the bar: %s (%d px)" % [bar.words(), half_px])
+	ad._run_s = 90.2
+	ad._refresh_progress()
+	_check(bar.fill_px() == half_px, "a fifth of a second on: not a pixel more, so nothing redrawn")
 	_check(_work.size() == 1, "nothing more asked yet")
 	ad._run_s = 181.0
 	ad._work_step()
@@ -315,12 +325,15 @@ func _knitting_checks() -> void:
 	ad._run_s = 21.0
 	ad._work_step()
 	_check(_work.size() == 3 and _work[2][0] == "finish", "asked again once that's in")
+	ad._refresh_progress()
+	_check(bar.words() == "Moss scarf, finishing off" and bar.fill_px() == int(floor(bar._track_w())), "full: finishing off")
 	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": {}, "on": null, "done_ms": 0, "need_ms": 0, "made_key": "knit:scarf:moss" })
 
 
 func _knit_done_checks() -> void:
 	var ad = _ad()
 	_check(ad.activity() == "" and ad.making() == "", "finished: the needles are put away")
+	_check(not ad.progress_view().visible and _world._hint_lift == 0.0, "and the progress bar goes")
 	_check(_world._hint.text.contains("cast off: a moss scarf"), "a word: %s" % _world._hint.text)
 	_check(_net.nook_made() == { "knit:scarf:moss": 1 }, "it's ours")
 	_check(_world._player.is_sitting(), "still sitting")
@@ -335,8 +348,11 @@ func _knit_stop_checks() -> void:
 	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": { "knit:beanie:clay": 30000 }, "on": null, "done_ms": 0, "need_ms": 0 })
 	ad.make("knit:beanie:clay")
 	_check(_world._hint.text.contains("where you left off") and is_equal_approx(ad.making_fraction(), 30.0 / 180.0), "carrying on: from where it was")
+	_check(ad.progress_view().visible and ad.progress_view().words() == "Clay beanie, about 3 min to go" and ad.progress_view().fill_px() == int(floor(ad.progress_view()._track_w() / 6.0)),
+		"the bar picks up where it was: %s (%d px)" % [ad.progress_view().words(), ad.progress_view().fill_px()])
 	_world._player.stand_up()
 	_check(_work[-1] == ["stop", ""] and ad.activity() == "", "standing up puts it down too")
+	_check(not ad.progress_view().visible, "the bar goes with it")
 
 
 func _show_checks() -> void:
@@ -416,6 +432,7 @@ func _whittled_checks() -> void:
 	_check(fx != null and fx.kind == "whittle", "a knife and a bit of wood in our lap")
 	_check(_world._hint.text.contains("Curls of wood"), "a word: %s" % _world._hint.text)
 	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
+	_check(ad.progress_view().visible and ad.progress_view().words() == "Carved owl, about 3 min to go", "whittling has the bar too: %s" % ad.progress_view().words())
 	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "whittle:owl": 1 }, "wip": {}, "on": null,
 		"done_ms": 0, "need_ms": 0, "made_key": "whittle:owl" })
 	_check(ad.activity() == "" and _world._hint.text.contains("There: a little carved owl"), "finished: %s" % _world._hint.text)
@@ -477,13 +494,15 @@ func _watch_checks() -> void:
 	_check(is_equal_approx(ad.watch_level(), 1.0) and nv.visible and is_equal_approx(nv._root.modulate.a, 1.0), "all the way: the night sky, first person")
 	_check(not _world._world_art.visible and not _world._scenery.visible, "the world under it isn't drawn")
 	_check(nv._sil.size() >= 4, "trees lean in round its edges (%d)" % nv._sil.size())
+	_check(nv._sil.all(func(sd: Dictionary) -> bool: return sd["to"] == sd["crown"] and NookWatch.trunk_showing(sd, nv.half_size()) > 0.0),
+		"every crown sits on its own trunk, some of it showing")
 	_check(nv.whale() != null and nv.whale().is_swimming(), "the lantern-whale swims over")
 	_check(nv._walker.visible, "the Sleepwalker passes over the treetops")
 	_check(not _world._camera._cinematic, "the world's camera is left alone")
 	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
 	ad.place_use()
 	_check(ad.activity() == "" and _world._hint.text.contains("back down"), "Stop: %s" % _world._hint.text)
-	ad.update(1.1)
+	ad.update(1.6)
 	_check(ad.watch_level() > 0.0 and ad.watch_level() < 1.0 and _world._world_art.visible and _world._scenery.visible, "easing back, the world shows again")
 	whale.queue_free()
 	sv.free()

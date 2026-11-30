@@ -643,7 +643,7 @@ NOOK_ACTIVITIES = {
     # units over the hammock, tilting up from `pitch_from` to `pitch_to` degrees through a `lens` (NookWatch): a starry
     # sky, the trees within `reach` (at most `max_trees`) leaning in round its edges. Back over `ease_out` s when you stop
     # or get up. `sky`: the night's colours and what's in it (NightWatchView, assets/dz_night_sky.gdshader).
-    "watch": {"ease_in": 2.2, "ease_out": 1.6, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320,
+    "watch": {"ease_in": 3.0, "ease_out": 2.4, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320,
               "max_trees": 28, "sky_from": 0.55, "glance_every": 6.0,
               "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
                       "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],
@@ -711,6 +711,10 @@ NOOK_ACTIVITIES = {
         "watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
         "watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
         "made_away": "Sit in your own nook to work at it.",
+        "left_min": "about %d min to go",
+        "left_one": "about a minute to go",
+        "left_soon": "nearly done",
+        "left_done": "finishing off",
         "on_show": "On show",
         "on_show_none": "Things you knit or whittle can go on show here.",
     },

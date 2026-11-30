@@ -82,12 +82,12 @@ func _col(key: String, fallback: Color) -> Color:
 
 
 ## The view now: through `proj` (the look-up camera), the sky at `alpha` over the world, the look `level` of the way up;
-## `trees` the nearby trees' silhouettes, worked out only when the camera has moved (`redraw`).
-func show_view(proj: ViewProjection, alpha: float, level: float, trees: Array, redraw: bool) -> void:
+## `sil` the nearby trees' silhouettes (NookWatch.silhouettes), given only when they have moved (else null).
+func show_view(proj: ViewProjection, alpha: float, level: float, sil: Variant) -> void:
 	visible = alpha > 0.0
 	if not visible:
 		return
-	_size = get_viewport().get_visible_rect().size if is_inside_tree() else _size
+	_size = half_size() * 2.0
 	_root.modulate.a = alpha
 	_sky.size = _size
 	_mat.set_shader_parameter("aspect", _size.x / maxf(1.0, _size.y))
@@ -96,13 +96,14 @@ func show_view(proj: ViewProjection, alpha: float, level: float, trees: Array, r
 	_mat.set_shader_parameter("look", Vector2(0.0, -0.55 * (1.0 - level)))
 	_trees.position = _size * 0.5
 	_flies.position = _size * 0.5
-	if redraw:
-		_sil = []
-		for t in trees:
-			var s := NookWatch.silhouette(proj, t)
-			if not s.is_empty():
-				_sil.append(s)
+	if sil is Array:
+		_sil = sil
 		_trees.queue_redraw()
+
+
+## Half the view's size (the trees are laid out from its middle).
+func half_size() -> Vector2:
+	return (get_viewport().get_visible_rect().size if is_inside_tree() else _size) * 0.5
 
 
 ## Every frame while it shows: the treetops sway a little, the fireflies drift and blink.
@@ -159,29 +160,39 @@ func whale() -> LanternWhaleView:
 
 
 func _draw_trees() -> void:
+	var trunk := _leaf.lerp(_rim, 0.18)
+	var outlines: Array = []
 	for s in _sil:
+		var c: Vector2 = s["crown"]
+		var r := float(s["r"])
+		var shape := Transform2D(0.0, Vector2(r, r), 0.0, c) * NookWatch.crown_outline(int(s["seed"]))
+		outlines.append(shape)
 		var a: Vector2 = s["from"]
 		var b: Vector2 = s["to"]
-		var side := (b - a).orthogonal().normalized() if a.distance_to(b) > 0.5 else Vector2.RIGHT
+		if a.distance_to(b) <= 0.5:
+			continue
+		var side := (b - a).orthogonal().normalized()
 		var w0 := float(s["w_from"]) * 0.5
 		var w1 := float(s["w_to"]) * 0.5
-		if a.distance_to(b) > 0.5:
-			_trees.draw_colored_polygon(PackedVector2Array([a + side * w0, b + side * w1, b - side * w1, a - side * w0]), _leaf.lerp(_rim, 0.18))
-	# the crowns: leafy clumps, each with a faint rim lit from the moon's side, then the dark leaves over it
+		var quad := PackedVector2Array([a + side * w0, b + side * w1, b - side * w1, a - side * w0])
+		var alpha := float(s["a"])
+		if alpha >= 1.0:
+			_trees.draw_colored_polygon(quad, trunk)
+		else:
+			# see-through: only the part outside its own crown, so the two don't double up
+			for part in Geometry2D.clip_polygons(quad, shape):
+				if not Geometry2D.is_polygon_clockwise(part):
+					_trees.draw_colored_polygon(part, Color(trunk, alpha))
+	# the crowns (laid out by the tree's own seed, so they hold still through the tilt): a faint rim lit from the moon's
+	# side, then the dark leaves over it; a crown fading in or out is just its leaves, evenly see-through
 	var to_moon := _moon_dir.normalized()
-	for pass_ in 2:
-		for s in _sil:
-			var c: Vector2 = s["crown"]
-			var r := float(s["r"])
-			var col := _rim if pass_ == 0 else _leaf
-			var off := to_moon * maxf(1.0, r * 0.05) if pass_ == 0 else Vector2.ZERO
-			var seed := int(absf(c.x) * 7.0 + absf(c.y) * 13.0)
-			_trees.draw_circle(c + off, r * 0.5, col)
-			for k in 11:
-				var h := float((seed + k * 37) % 101) / 101.0
-				var ang := float(k) / 11.0 * TAU + h * 0.6
-				var dist := r * (0.45 + 0.25 * h)
-				_trees.draw_circle(c + off + Vector2.from_angle(ang) * dist, r * (0.24 + 0.14 * float((seed + k * 53) % 7) / 7.0), col)
+	for i in _sil.size():
+		var s: Dictionary = _sil[i]
+		if float(s["a"]) >= 1.0:
+			var off := to_moon * maxf(1.0, float(s["r"]) * 0.05)
+			_trees.draw_colored_polygon(Transform2D(0.0, off) * (outlines[i] as PackedVector2Array), _rim)
+	for i in _sil.size():
+		_trees.draw_colored_polygon(outlines[i], Color(_leaf, float(_sil[i]["a"])))
 
 
 func _draw_flies() -> void:

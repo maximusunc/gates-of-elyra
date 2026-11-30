@@ -30,9 +30,11 @@ extends SceneTree
 ## book open in the reading panel), "nook_reading" (you reading in your armchair and a friend reading in your hammock),
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
 ## things you've made to put on show), "nook_on_show" (three things on show by the door), "nook_whittle_sheet" (the
-## whittling sheet), "nook_whittling" (you whittling), "nook_watch" (lying in your hammock watching the night: first
+## whittling sheet), "nook_whittling" (you whittling; "_start" and "_nearly" for the progress bar just begun and nearly done, as for
+## "nook_knitting"), "nook_watch" (lying in your hammock watching the night: first
 ## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
-## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops).
+## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_ease" (a shot every quarter second
+## through the ease up into the night watch and back down; run with --fixed-fps 60).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -144,23 +146,35 @@ func _process(_delta: float) -> bool:
 		ad.start("watch")
 	if (stage == "nook_watch" or stage == "nook_watch_whale" or stage == "nook_watch_sleepwalker") and t > 40 and t < 150:
 		_world._nook_act_dir.update(0.1)
-	if stage == "nook_whittling" and t == 40:
-		_world._nook_act_dir._look()
-		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
-		_world._nook_act_dir.make("whittle:owl")
-		_world._nook_act_dir._done_ms = 100000.0
-	if stage == "nook_knitting" and t == 40:
-		_world._nook_act_dir._look()
-		_world._nook_act_dir.send_work = func(_a: String, _k: String) -> void: pass
-		_world._nook_act_dir.make("knit:scarf:moss")
-		_world._nook_act_dir._done_ms = 100000.0
+	if stage == "nook_watch_ease":
+		# the ease up from frame 40 (3 s), held, then back down from frame 260 (2.4 s); run with --fixed-fps 60 so every
+		# frame is a sixtieth of a second and the shots land at known points of the ease
+		var ad = _world._nook_act_dir
+		if t == 40:
+			ad._look()
+			ad.start("watch")
+		if t == 260:
+			ad.stop()
+		if (t >= 40 and t <= 250 and (t - 40) % 15 == 0) or (t >= 260 and t <= 410 and (t - 260) % 15 == 0):
+			_shot("%s_%03d" % [stage, t])
+		if t < 420:
+			return false
+	if (stage.begins_with("nook_whittling") or stage.begins_with("nook_knitting")) and t == 40:
+		# "_start" just begun, "_nearly" nearly done, else partway (the progress bar over the item bar shows which)
+		var ad = _world._nook_act_dir
+		ad._look()
+		ad.send_work = func(_a: String, _k: String) -> void: pass
+		ad.make("whittle:owl" if stage.begins_with("nook_whittling") else "knit:scarf:moss")
+		ad._done_ms = 0.0 if stage.ends_with("_start") else (172000.0 if stage.ends_with("_nearly") else 100000.0)
+		ad._run_s = 0.0
+		ad._refresh_progress()
 	if stage == "nook_reading" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.start("read")
 		_world._nook_act_dir._set_activity("read:hollow_fire")
-	if t == 162:
+	if t == 162 and stage != "nook_watch_ease":
 		_shot(stage)
-	if t == 166:
+	if t == 166 or (stage == "nook_watch_ease" and t == 420):
 		if _at + 1 >= _stages.size():
 			quit(0)
 			return true
@@ -441,7 +455,7 @@ func _next() -> void:
 				nd.open_arrange(k)
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
-		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker":
+		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker", "nook_watch_ease", "nook_knitting_start", "nook_knitting_nearly", "nook_whittling_start", "nook_whittling_nearly":
 			for sh in _world.get_node("UI").get_children():
 				if sh is CozySheet:
 					(sh as CozySheet).queue_free()

@@ -2211,8 +2211,8 @@
 					}
 				],
 				"watch": {
-					"ease_in": 2.2,
-					"ease_out": 1.6,
+					"ease_in": 3.0,
+					"ease_out": 2.4,
 					"eye": 11,
 					"pitch_from": -24,
 					"pitch_to": -84,
@@ -2448,6 +2448,10 @@
 					"watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
 					"watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
 					"made_away": "Sit in your own nook to work at it.",
+					"left_min": "about %d min to go",
+					"left_one": "about a minute to go",
+					"left_soon": "nearly done",
+					"left_done": "finishing off",
 					"on_show": "On show",
 					"on_show_none": "Things you knit or whittle can go on show here."
 				}

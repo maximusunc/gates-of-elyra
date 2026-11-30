@@ -430,9 +430,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `nook_bookmarks`). A small open book is in your hands (`NookActivityFx`). **Knit** (inside): a scarf, beanie, mittens or a
 > little throw in one of five yarns (the wardrobe's dye names); 3 minutes of sitting, counted by the SERVER (`nook_work`
 > start/stop/finish, pure `Server.NookActivities`, kept per piece in `Server.NookWood` and the `nooks` row's `wip`), needles
-> clicking and the piece growing in your lap; Use says "Stop" and it keeps. **Whittle** (inside): the same with a knife: your
+> clicking and the piece growing in your lap; a small bar just over the item bar, yours only, says what it is and roughly how
+> long is left ("Moss scarf, about 2 min to go", `NookProgressView`, from the server's `done_ms`/`need_ms`); Use says "Stop"
+> and it keeps. **Whittle** (inside): the same with a knife: your
 > companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, shavings curling into your lap. **Watch the
-> night** (the hammock only) goes **first person**: your view alone tilts up from your own eyes over about two seconds, from
+> night** (the hammock only) goes **first person**: your view alone tilts up from your own eyes over about three seconds, from
 > the treetops to nearly straight overhead (pure `NookWatch` over `ViewProjection.project3`, a look-up camera), into a
 > starry night (`NightWatchView`: one sky shader, `assets/dz_night_sky.gdshader`, with stars, the moon, a milky band and slow
 > clouds; fireflies; the trees leaning in round the edges as dark silhouettes, redrawn only while the camera tilts); on an

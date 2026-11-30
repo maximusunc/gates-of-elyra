@@ -202,6 +202,45 @@ func short_label(key: String) -> String:
 	return l.left(1).to_upper() + l.substr(1)
 
 
+## What the progress bar over the item bar says while we make piece `key`, `fraction` of the way through a piece that
+## takes `need_ms` of sitting: its short name and roughly how long is left ("Moss scarf, about 2 min to go").
+func progress_words(key: String, fraction: float, need_ms: float) -> String:
+	var n := short_label(key)
+	var left := left_words(maxf(0.0, (1.0 - clampf(fraction, 0.0, 1.0)) * need_ms / 1000.0))
+	return ("%s, %s" % [n, left]) if n != "" else left.left(1).to_upper() + left.substr(1)
+
+
+## The longest thing the progress bar can say about piece `key` (so the bar can be laid out once, wide enough for all of
+## it, and not change size as the minutes count down).
+func progress_widest(key: String) -> String:
+	var widest := ""
+	for left_s in [600.0, 60.0, 10.0, 0.0]:
+		var w := progress_words(key, 1.0 - left_s / 600.0, 600000.0)
+		if w.length() > widest.length():
+			widest = w
+	return widest
+
+
+## Roughly how long is left, `left_s` seconds, in words: whole minutes while there are a couple or more ("about 3 min to
+## go"), then "about a minute to go", "nearly done" in the last half-minute, and "finishing off" once it's all in (while
+## the server is asked to finish it). The spec's lines can reword each (`left_min` with a %d, `left_one`, `left_soon`,
+## `left_done`).
+func left_words(left_s: float) -> String:
+	if left_s <= 0.0:
+		return _line_or("left_done", "finishing off")
+	if left_s <= 30.0:
+		return _line_or("left_soon", "nearly done")
+	if left_s <= 90.0:
+		return _line_or("left_one", "about a minute to go")
+	var m := _line_or("left_min", "about %d min to go")
+	return m % maxi(2, roundi(left_s / 60.0)) if m.contains("%d") else m
+
+
+func _line_or(key: String, fallback: String) -> String:
+	var l := line(key)
+	return l if l != "" else fallback
+
+
 ## The colour a made thing is drawn in (its yarn), or white.
 func tint(key: String) -> Color:
 	var d := decode(key)
