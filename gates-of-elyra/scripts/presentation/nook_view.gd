@@ -13,6 +13,8 @@ extends RefCounted
 ##     hammock slung to the next tree (its front lip over whoever lies in it); and the SPOTS, soft outlines on the floor
 ##     with a small glyph, one per job (`show_spots`).
 ##   * ON SHOW (Nook activities): up to three things its owner made, each on a small flat stone by the door.
+##   * the FIRE PIT in front (second pass): the pit is a prop (cold ash in a ring of stones); a NookFireView over it burns
+##     while the cottage is someone's, catching when a claim lands and dying down when it's let go (`layout.pit`).
 ## NookDirector says what each cottage shows (`show_nook`), whether you're in it (`set_inside`) or behind its crown
 ## (`set_behind`) and which spots to show. Nothing here runs per frame except `step` while a cottage is opening or
 ## closing (a fade over a third of a second); a cottage's sprites are rebuilt only when its claim changes, and the room's
@@ -43,6 +45,7 @@ var _front := 40.0
 var _back_y := -30.0
 var _centres: Array = []          # Vector2 per nook
 var _shells: Array = []           # per nook: { trunk, crown, lit, tag, back, strip } (Sprite2D each)
+var _fires: Array = []            # per nook: its fire pit's NookFireView, or null
 var _nodes: Array = []            # per nook: [Node2D] its furnishings and things on show
 var _fronts: Array = []           # per nook: its hammock's front lip (Sprite2D), or null
 var _shown: Array = []            # per nook: a short key of what it shows (tests, and to skip a rebuild)
@@ -102,6 +105,7 @@ func setup(scenery: Node2D, cfg: Dictionary, centres: Array) -> void:
 		_behind.append(1.0)
 		_behind_to.append(1.0)
 		_shells.append(_build_shell(i, centres[i]))
+		_fires.append(_build_fire(i, centres[i]))
 		show_nook(i, {})
 
 
@@ -146,6 +150,23 @@ func _build_shell(i: int, c: Vector2) -> Dictionary:
 	return out
 
 
+## The fire over cottage `i`'s pit (cold to start), or null where the layout has no pit.
+func _build_fire(i: int, c: Vector2) -> NookFireView:
+	if not _layout.has("pit"):
+		return null
+	var f := NookFireView.new()
+	f.name = "Cottage%d_fire" % i
+	f.position = c + _at("pit")
+	_scenery.add_child(f)
+	f.set_lit(false, true)
+	return f
+
+
+## Cottage `i`'s fire (tests), or null.
+func fire(i: int) -> NookFireView:
+	return _fires[i] if i >= 0 and i < _fires.size() else null
+
+
 ## A cottage frame drawn on the room's middle, for a sprite whose position is the middle + (0, `sort`).
 func _cot_sprite(name: String, sort: float) -> Sprite2D:
 	var sp := Sprite2D.new()
@@ -177,6 +198,10 @@ func show_nook(i: int, claim: Dictionary, pop := false) -> Sprite2D:
 	for part in ["lit", "tag"]:
 		if shell.has(part):
 			(shell[part] as Sprite2D).visible = not claim.is_empty()
+	# its fire catches the moment it's someone's, and dies down when it's let go (straight there on a fresh join)
+	var f: NookFireView = _fires[i] if i < _fires.size() else null
+	if f != null and (before == "free") != claim.is_empty():
+		f.set_lit(not claim.is_empty(), not pop)
 	if claim.is_empty():
 		return null
 	var c: Vector2 = _centres[i]
@@ -370,6 +395,10 @@ func free_all() -> void:
 		for n in rec["nodes"]:
 			if is_instance_valid(n):
 				(n as Node).queue_free()
+	for f in _fires:
+		if f != null and is_instance_valid(f):
+			(f as Node).queue_free()
+	_fires = []
 	_nodes = []
 	_fronts = []
 	_shown = []

@@ -562,7 +562,8 @@
 					"dz_garden_bed",
 					"dz_moon_hollow",
 					"dz_sleeper_gift",
-					"dz_cottage_floor"
+					"dz_cottage_floor",
+					"dz_nook_pit"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -1377,7 +1378,21 @@
 		{"id": "nook_11", "type": "dz_cottage_floor", "position": [-964, 1053], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
 		{"id": "nook_12", "type": "dz_cottage_floor", "position": [-1372, 453], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
 		{"id": "nook_13", "type": "dz_cottage_floor", "position": [-1372, -27], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
-		{"id": "nook_14", "type": "dz_cottage_floor", "position": [-1420, -531], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"}
+		{"id": "nook_14", "type": "dz_cottage_floor", "position": [-1420, -531], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_pit_1", "type": "dz_nook_pit", "position": [-1280, -954], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_2", "type": "dz_nook_pit", "position": [-800, -738], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_3", "type": "dz_nook_pit", "position": [-296, -930], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_4", "type": "dz_nook_pit", "position": [664, -930], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_5", "type": "dz_nook_pit", "position": [1432, -642], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_6", "type": "dz_nook_pit", "position": [1408, -90], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_7", "type": "dz_nook_pit", "position": [1432, 462], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_8", "type": "dz_nook_pit", "position": [1360, 894], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_9", "type": "dz_nook_pit", "position": [904, 1110], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_10", "type": "dz_nook_pit", "position": [-512, 1086], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_11", "type": "dz_nook_pit", "position": [-920, 1086], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_12", "type": "dz_nook_pit", "position": [-1328, 486], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_13", "type": "dz_nook_pit", "position": [-1328, 6], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9},
+		{"id": "nook_pit_14", "type": "dz_nook_pit", "position": [-1376, -498], "color": [1.0, 1.0, 1.0], "label": "a little fire pit", "solid": true, "collision_radius": 9}
 	],
 	"fences": [
 		{"from": [231, 742], "to": [269, 742], "thickness": 10},
@@ -1637,7 +1652,7 @@
 		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
 	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
-	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40], [-1324, -1020, 80], [-1368, -984, 42], [-1280, -986, 40], [-1324, -954, 30], [-1224, -1000, 44], [-844, -804, 80], [-888, -768, 42], [-800, -770, 40], [-844, -738, 30], [-744, -784, 44], [-340, -996, 80], [-384, -960, 42], [-296, -962, 40], [-340, -930, 30], [-240, -976, 44], [620, -996, 80], [576, -960, 42], [664, -962, 40], [620, -930, 30], [720, -976, 44], [1388, -708, 80], [1344, -672, 42], [1432, -674, 40], [1388, -642, 30], [1488, -688, 44], [1364, -156, 80], [1320, -120, 42], [1408, -122, 40], [1364, -90, 30], [1464, -136, 44], [1388, 396, 80], [1344, 432, 42], [1432, 430, 40], [1388, 462, 30], [1488, 416, 44], [1316, 828, 80], [1272, 864, 42], [1360, 862, 40], [1316, 894, 30], [1416, 848, 44], [860, 1044, 80], [816, 1080, 42], [904, 1078, 40], [860, 1110, 30], [960, 1064, 44], [-556, 1020, 80], [-600, 1056, 42], [-512, 1054, 40], [-556, 1086, 30], [-456, 1040, 44], [-964, 1020, 80], [-1008, 1056, 42], [-920, 1054, 40], [-964, 1086, 30], [-864, 1040, 44], [-1372, 420, 80], [-1416, 456, 42], [-1328, 454, 40], [-1372, 486, 30], [-1272, 440, 44], [-1372, -60, 80], [-1416, -24, 42], [-1328, -26, 40], [-1372, 6, 30], [-1272, -40, 44], [-1420, -564, 80], [-1464, -528, 42], [-1376, -530, 40], [-1420, -498, 30], [-1320, -544, 44]],
+	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40], [-1324, -1020, 80], [-1368, -984, 42], [-1280, -986, 40], [-1324, -954, 30], [-1224, -1000, 44], [-844, -804, 80], [-888, -768, 42], [-800, -770, 40], [-844, -738, 30], [-744, -784, 44], [-340, -996, 80], [-384, -960, 42], [-296, -962, 40], [-340, -930, 30], [-240, -976, 44], [620, -996, 80], [576, -960, 42], [664, -962, 40], [620, -930, 30], [720, -976, 44], [1388, -708, 80], [1344, -672, 42], [1432, -674, 40], [1388, -642, 30], [1488, -688, 44], [1364, -156, 80], [1320, -120, 42], [1408, -122, 40], [1364, -90, 30], [1464, -136, 44], [1388, 396, 80], [1344, 432, 42], [1432, 430, 40], [1388, 462, 30], [1488, 416, 44], [1316, 828, 80], [1272, 864, 42], [1360, 862, 40], [1316, 894, 30], [1416, 848, 44], [860, 1044, 80], [816, 1080, 42], [904, 1078, 40], [860, 1110, 30], [960, 1064, 44], [-556, 1020, 80], [-600, 1056, 42], [-512, 1054, 40], [-556, 1086, 30], [-456, 1040, 44], [-964, 1020, 80], [-1008, 1056, 42], [-920, 1054, 40], [-964, 1086, 30], [-864, 1040, 44], [-1372, 420, 80], [-1416, 456, 42], [-1328, 454, 40], [-1372, 486, 30], [-1272, 440, 44], [-1372, -60, 80], [-1416, -24, 42], [-1328, -26, 40], [-1372, 6, 30], [-1272, -40, 44], [-1420, -564, 80], [-1464, -528, 42], [-1376, -530, 40], [-1420, -498, 30], [-1320, -544, 44], [-1280, -954, 24], [-800, -738, 24], [-296, -930, 24], [664, -930, 24], [1432, -642, 24], [1408, -90, 24], [1432, 462, 24], [1360, 894, 24], [904, 1110, 24], [-512, 1086, 24], [-920, 1086, 24], [-1328, 486, 24], [-1328, 6, 24], [-1376, -498, 24]],
 	"hangout": {
 		"fire": {
 			"id": "hollow_fire",
@@ -2008,6 +2023,10 @@
 				"rest": [
 					87,
 					24
+				],
+				"pit": [
+					44,
+					66
 				]
 			},
 			"seats": {

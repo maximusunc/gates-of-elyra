@@ -591,6 +591,16 @@ for nx, ny in NOOKS:
 COT_FLOOR_H = 2 * 40 + 2
 for i, (nx, ny) in enumerate(NOOKS):
     ALL_PROPS.append(prop("nook_%d" % (i + 1), "dz_cottage_floor", (nx, ny + COT_FLOOR_H // 2 - 8), WHITE, "a cottage floor"))
+# THE FIRE PIT (second pass, 2026-11-30): a small ring of stones in front of each cottage, south-east of the door: clear
+# of the doorstep and the way up to it, of the hammock's spot, and inside the footprint (so nothing else was there). Cold
+# ash while the cottage is free; lit while someone has made it theirs (NookView draws the fire over it). It blocks like a
+# small prop. The few trees just outside the footprint that would stand in it are dropped (not one other thing moves).
+COT_PIT = (44, 66)
+COT_PIT_CLEAR = 24
+TREES = [t for t in TREES if not any(math.hypot(t[0] - nx - COT_PIT[0], t[1] - ny - COT_PIT[1]) < COT_PIT_CLEAR for nx, ny in NOOKS)]
+for i, (nx, ny) in enumerate(NOOKS):
+    ALL_PROPS.append(prop("nook_pit_%d" % (i + 1), "dz_nook_pit", (nx + COT_PIT[0], ny + COT_PIT[1]), WHITE, "a little fire pit",
+                          solid=True, radius=9))
 
 # The cottage, its spots and what goes where, relative to the room's middle. The SPOTS: the doorstep (outside: make a
 # free one yours), the doormat (inside: arrange your own) and each seat's (stand on it to sit or lie down); one job each.
@@ -603,7 +613,8 @@ NOOK_COTTAGE = {
     "behind": [88, 150],           # walking behind the crown (this far each side, this far up) fades it
     "doorstep": [0, 50], "doormat": [0, 23], "spot_r": 9,
 }
-NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24]}
+NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24],
+               "pit": list(COT_PIT)}
 NOOK_SEATS = {
     # the armchair (the "cushion" slot, so arrangements kept from the nooks still read) and the log bench, inside on the
     # same spot; the hammock outside, slung to the next tree. `spot`: where you stand to sit (its outline).
@@ -959,7 +970,8 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor",
+              "dz_nook_pit"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -1159,7 +1171,8 @@ out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 # keeps it out of the glade and the resting places)
 out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]] +
                                                     [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS] +
-                                                    [[nx + dx, ny + dy, r] for nx, ny in NOOKS for dx, dy, r in COT_ZONE]))
+                                                    [[nx + dx, ny + dy, r] for nx, ny in NOOKS for dx, dy, r in COT_ZONE] +
+                                                    [[nx + COT_PIT[0], ny + COT_PIT[1], COT_PIT_CLEAR] for nx, ny in NOOKS]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -1221,6 +1234,14 @@ for nx, ny in NOOKS:
         assert not in_zone(t[0], t[1], nx, ny) or [t[0] - nx, t[1] - ny] == list(COT_TREE), "a tree in a cottage"
     for st in d["seats"]:
         assert not in_zone(st["at"][0], st["at"][1], nx, ny), "a seat in a cottage"
+    px_, py_ = nx + COT_PIT[0], ny + COT_PIT[1]
+    for t in d["trees"]:
+        assert math.hypot(t[0] - px_, t[1] - py_) >= COT_PIT_CLEAR, "a tree in a cottage's fire pit"
+    for p in d["props"]:
+        if p["id"] != "nook_pit_%d" % (NOOKS.index((nx, ny)) + 1) and p["type"] not in ("dz_cottage_floor",):
+            assert math.hypot(p["position"][0] - px_, p["position"][1] - py_) >= 24, "something in a cottage's fire pit: %s" % p["id"]
+    for st in d["seats"]:
+        assert math.hypot(st["at"][0] - px_, st["at"][1] - py_) >= 30, "a seat by a cottage's fire pit"
     assert (nx - BOUNDS_MIN[0] - NAV_CELL // 2) % NAV_CELL == 0 and (ny - BOUNDS_MIN[1] - NAV_CELL // 2) % NAV_CELL == 0, "off the route grid"
     for pd in PONDS:
         assert math.hypot(nx - pd["center"][0], ny - pd["center"][1]) > pd["radius"] + 100, "a cottage in a pond"
