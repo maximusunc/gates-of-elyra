@@ -120,6 +120,12 @@ func _layout_checks() -> void:
 		all_free = all_free and r.is_free(i) and nd.view().shown(i) == "free" and sh.has("trunk") \
 			and not (sh["lit"] as CanvasItem).visible and not (sh["tag"] as CanvasItem).visible
 	_check(all_free, "all free: a dark doorway and an empty peg")
+	var cold := true
+	for i in r.size():
+		var f = nd.view().fire(i)
+		cold = cold and f != null and not f.lit() and f.warmth() == 0.0 and not f.is_processing() \
+			and f.position.distance_to(r.position_of(i) + Vector2(44, 66)) < 0.5
+	_check(cold, "a cold fire pit in front of each: no flames, nothing running")
 	var trees: Array = _world._world_data.get("trees", [])
 	var with_tree := 0
 	for i in r.size():
@@ -168,6 +174,8 @@ func _claimed_checks() -> void:
 	_check((sh["lit"] as CanvasItem).visible and (sh["tag"] as CanvasItem).visible, "its windows lit and our tag by the door")
 	_check(_world._hint.text.contains("This little house is yours"), "it says so: %s" % _world._hint.text)
 	_check(_world._hint.text.contains("Let it go when you leave"), "the first time, with a gentle word about sharing: %s" % _world._hint.text)
+	var f = nd.view().fire(2)
+	_check(f.lit() and f.warmth() > 0.0 and f.is_processing() and not nd.view().fire(3).lit(), "its fire pit catches (%.2f)" % f.warmth())
 	var ci: int = nd.seat_index(2, "cushion")
 	_check(ci >= 0 and PlayerView.seats.is_enabled(ci) and PlayerView.seats.is_enabled(nd.seat_index(2, "hammock")), "the armchair and the hammock are seats")
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(2, "bench")), "no bench")
@@ -306,6 +314,8 @@ func _move_checks() -> void:
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(2, "bench")) and not PlayerView.seats.is_enabled(nd.seat_index(2, "hammock")), "and its seats are gone")
 	_check(_world._hint.text.contains("hang it here") and not _world._hint.text.contains("Let it go when"), "it says so (the courtesy word only the first time): %s" % _world._hint.text)
 	_check(nd.view().shown(9).contains("bench") and nd.view().shown(9).contains("pot_fern"), "laid out as we had it: %s" % nd.view().shown(9))
+	var old_fire = nd.view().fire(2)
+	_check(not old_fire.lit() and old_fire.warmth() > 0.5 and nd.view().fire(9).lit(), "the old one's fire dies down gently (%.2f); the new one's catches" % old_fire.warmth())
 	_net._dispatch("nook_refused", { "nook": 3, "reason": "taken" })
 	_check(_world._hint.text.contains("just made that one"), "a refusal says why: %s" % _world._hint.text)
 
@@ -375,6 +385,7 @@ func _join_checks() -> void:
 		"arrangement": { "rest": "hammock" } }], "freed": [] })
 	_check(nd.rules().owned_by("x") == 0 and nd.rules().is_free(9) and nd.rules().is_free(5), "the join's whole list is exactly who has which")
 	_check(nd.view().shown(9) == "free" and nd.view().shown(0).contains("hammock"), "drawn so")
+	_check(nd.view().fire(0).warmth() == 1.0 and not nd.view().fire(9).lit(), "a cottage held when we arrive has its fire already burning")
 	var n_seats: int = PlayerView.seats.size()
 	nd.configure(_world._world_data)
 	_check(nd.rules().owned_by("x") == 0 and nd.view().shown(0).contains("hammock"), "a rebuilt world picks it up again")

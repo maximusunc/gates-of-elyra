@@ -168,6 +168,30 @@ static func _test_dozewood() -> int:
 			var at := Vector2(float(sp["spot"][0]), float(sp["spot"][1]))
 			spots_clear = spots_clear and Solids.resolve(at, 6.0, solids, bounds, 2.0).distance_to(at) < 0.5
 		spots_clear = spots_clear and Solids.resolve(c + Vector2(0, 50), 6.0, solids, bounds, 2.0).distance_to(c + Vector2(0, 50)) < 0.5
+	# the fire pit in front (second pass): a small solid prop, south-east of the door, clear of the doorstep, the way up to
+	# it and the hammock's spot; walking up from the south you come round it, and the companion's routing still finds a
+	# way in through the door
+	var pits := {}
+	for pr in core.get("props", []):
+		if String(pr.get("type", "")) == "dz_nook_pit":
+			pits[String(pr["id"])] = WorldData.to_vec2(pr["position"])
+	var lay: Array = (cfg.get("layout", {}) as Dictionary).get("pit", [0, 0])
+	var pit_off := Vector2(float(lay[0]), float(lay[1]))
+	var pits_ok := pits.size() == n.size()
+	var pit_blocks := true
+	var routed := true
+	var grid := NavGrid.build(solids, bounds, 6.0, 2.0, 24.0)
+	for i in n.size():
+		var c := n.position_of(i)
+		var pit: Vector2 = pits.get("nook_pit_%d" % (i + 1), Vector2.INF)
+		pits_ok = pits_ok and pit.distance_to(c + pit_off) < 0.5 and pit.distance_to(c + Vector2(0, 50)) > 30.0 \
+			and pit.distance_to(c + Vector2(87, 40)) > 30.0 and absf(pit.x - c.x) > 30.0
+		pit_blocks = pit_blocks and Solids.resolve(pit, 6.0, solids, bounds, 2.0).distance_to(pit) > 10.0
+		var path := grid.find_path(c + Vector2(0, 160), c, 6000)
+		routed = routed and not path.is_empty() and (path[path.size() - 1] as Vector2).distance_to(c) < 13.0
+	f += _ok(pits_ok, "each cottage has its fire pit, south-east of the door, clear of the doorstep and the hammock (%d)" % pits.size())
+	f += _ok(pit_blocks, "a pit is solid, like a small prop")
+	f += _ok(routed, "the companion's routing still finds the way in through the door, round the pit")
 	f += _ok(all_in, "every cottage: in through the door from the doorstep to the doormat")
 	f += _ok(walls_hold, "and its walls keep you out everywhere else")
 	f += _ok(spots_clear, "every spot (doorstep, seats) can be stood on")

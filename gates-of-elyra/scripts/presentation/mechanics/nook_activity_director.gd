@@ -16,10 +16,11 @@ extends Node
 ##   * WHITTLE: the same, with a knife: a little figure of your companion's animal as it is right now, or an owl, a
 ##     toadstool or the Sleepwalker; shavings curl off into your lap.
 ##   * WATCH THE NIGHT (lying in your hammock): your view (only yours: nothing is sent but the activity) goes FIRST
-##     PERSON, tilting up from the treetops to nearly straight overhead (NookWatch, NightWatchView): a starry sky, the
-##     moon, a milky band, slow clouds, fireflies, the trees leaning in round the edges as dark shapes. On an odd night a
-##     word says what's out there, and the lantern-whale swims over, or the Sleepwalker passes over the treetops. Stop,
-##     or a touch of the stick, eases it back. Friends just see you lying there.
+##     PERSON: your eyes close on the wood and open, slowly, with a first sleepy blink, already looking up (NookWatch,
+##     NightWatchView): a starry sky, the moon, a milky band, slow clouds, fireflies, a few trees' dark crowns framing the
+##     edges, now and then a shooting star. On an odd night a word says what's out there, and the lantern-whale swims
+##     over, or the Sleepwalker passes over the treetops. Stop, or a touch of the stick: the eyes close, and open on the
+##     wood again. Friends just see you lying there.
 ##   * Standing up (the stick) ends whatever you're doing; it is never a failure.
 ##   * FRIENDS see it: what you're doing rides your identity as one short string (`activity`, PresenceDirector), so
 ##     their screen draws the book in your hands and lays your companion down beside you.
@@ -68,16 +69,16 @@ var _need_ms := 0.0
 var _run_s := 0.0
 var _finish_wait := 0.0
 
-## WATCHING THE NIGHT: how far the look has gone (NookWatch), the sky it shows (NightWatchView, made the first time),
-## and what's out tonight (OddNightDirector, via the world; a test swaps in its own).
+## WATCHING THE NIGHT: the eyes and the sky (NookWatch), the sky drawn (NightWatchView, made the first time), and what's
+## out tonight (OddNightDirector, via the world; a test swaps in its own).
 var _watch: NookWatch = null
 var _watch_glance := 0.0
 var _sky: NightWatchView = null
 var _sky_cfg: Dictionary = {}
-var _sky_trees: Array = []     # the trees round the hammock, as the look-up camera draws them (NookWatch.pick_trees)
+var _sky_trees: Array = []     # the few trees framing the view, as the look-up camera draws them (NookWatch.frame_trees)
 var _sky_at := Vector2.ZERO    # where we lie
 var _sky_yaw := 0.0
-var _sky_level := -1.0         # the look's level last drawn (the trees are redrawn only while it changes)
+var _star_said := false        # the first shooting star has had its word (once a visit)
 var _world_hidden := false     # the world under the sky isn't drawn while the sky covers it all
 var odd_kind: Callable = func() -> String: return ""
 var whale_out: Callable = func() -> bool: return false
@@ -108,6 +109,7 @@ func configure(data: Dictionary) -> void:
 	_acts = null
 	_settled = ""
 	_hinted = false
+	_star_said = false
 	_making = ""
 	_refresh_progress()
 	var cfg: Dictionary = ((data.get("hangout", {}) as Dictionary).get("nooks", {}) as Dictionary).get("activities", {})
@@ -335,23 +337,28 @@ func _on_stood_up() -> void:
 
 # ── watching the night ──
 
-## Every frame while the look is up (or on its way up or back): the first-person sky over us, drawn through NookWatch's
-## look-up camera; the world under it not drawn once it's covered; now and then our companion looks up too.
+## Every frame while watching (or while the eyes are closing or opening): the lids over the view, the first-person sky
+## once they have shut over the wood (and the wood back once they have shut over the sky), a shooting star now and then;
+## now and then our companion looks up too.
 func _watch_step(delta: float) -> void:
 	var watching := _activity == "watch"
 	if watching and not _watch.active():
 		_begin_sky()
-	var lv := _watch.step(watching, delta)
+	var was_sky := _watch.sky_on()
+	var stars := _watch.stars_seen()
+	_watch.step(watching, delta)
 	if _sky != null:
 		var proj := _watch.camera(_sky_at, _sky_yaw)
-		# the trees are worked out again only while the camera tilts or one of them is still fading in or out
-		var half := _sky.half_size()
-		var moved := lv != _sky_level or _watch.settling()
-		_sky.show_view(proj, _watch.sky_alpha(), lv, _watch.silhouettes(proj, _sky_trees, half, delta) if moved else null)
-		_sky_level = lv
+		if _watch.sky_on() and not was_sky:
+			_sky_trees = _watch.frame_trees(proj, _watch.pick_trees(_sky_at, _sky_tree_list()), _sky.half_size())
+			_sky.set_trees(_sky_trees)
+		_sky.show_view(_watch.sky_on(), _watch.lid(), _watch.blur(), _watch.star())
 		_sky.tick(delta)
-		_sky_walker(proj)
-	_hide_world(_watch.full())
+		if _watch.sky_on():
+			_sky_walker(proj)
+	_hide_world(_watch.sky_on())
+	if _watch.stars_seen() > stars:
+		_on_star()
 	if watching and _companion.is_met():
 		_watch_glance -= delta
 		if _watch_glance <= 0.0:
@@ -361,8 +368,20 @@ func _watch_step(delta: float) -> void:
 		_end_sky()
 
 
-## Starting to look up: where we lie and which way our head is, the trees round us, the sky (made the first time), and
-## the lantern-whale if it's swimming.
+## A shooting star: the first one a visit gets a quiet word, and our companion's eyes follow it up.
+func _on_star() -> void:
+	if _companion.is_met():
+		_companion.glance_toward(_player.position + Vector2(randf_range(-60.0, 60.0), -240.0))
+		_watch_glance = _watch.glance_every
+	if not _star_said:
+		_star_said = true
+		var line := _acts.line("watch_star")
+		if line != "":
+			_host.show_hint(line)
+
+
+## Starting to watch: where we lie and which way our head is, the sky (made the first time), and the lantern-whale if
+## it's swimming. (The trees framing the view are worked out when the sky comes in, under the shut lids.)
 func _begin_sky() -> void:
 	_sky_at = _player.position
 	var seat := _player.seat_index()
@@ -371,8 +390,7 @@ func _begin_sky() -> void:
 		head = PlayerView.seats.seat(seat)["face"]
 	# (looking up with your head that way, what's past your head is at the top of the view)
 	_sky_yaw = Vector2(0, -1).angle_to(-head)
-	_sky_trees = _watch.pick_trees(_sky_at, _sky_tree_list())
-	_sky_level = -1.0
+	_watch.seed_stars(Time.get_ticks_usec())
 	if _sky == null:
 		_sky = NightWatchView.new()
 		_sky.setup(_sky_cfg)
@@ -451,9 +469,9 @@ func _tonight_line() -> String:
 	return _acts.line("watch_" + k) if k != "" else ""
 
 
-## How far the look has gone (0..1; tests).
-func watch_level() -> float:
-	return _watch.level() if _watch != null else 0.0
+## The eyes and the sky (tests), or null where there's no watching the night.
+func watch() -> NookWatch:
+	return _watch
 
 
 ## The first-person sky (tests), or null before the first watch.

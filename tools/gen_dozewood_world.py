@@ -591,6 +591,16 @@ for nx, ny in NOOKS:
 COT_FLOOR_H = 2 * 40 + 2
 for i, (nx, ny) in enumerate(NOOKS):
     ALL_PROPS.append(prop("nook_%d" % (i + 1), "dz_cottage_floor", (nx, ny + COT_FLOOR_H // 2 - 8), WHITE, "a cottage floor"))
+# THE FIRE PIT (second pass, 2026-11-30): a small ring of stones in front of each cottage, south-east of the door: clear
+# of the doorstep and the way up to it, of the hammock's spot, and inside the footprint (so nothing else was there). Cold
+# ash while the cottage is free; lit while someone has made it theirs (NookView draws the fire over it). It blocks like a
+# small prop. The few trees just outside the footprint that would stand in it are dropped (not one other thing moves).
+COT_PIT = (44, 66)
+COT_PIT_CLEAR = 24
+TREES = [t for t in TREES if not any(math.hypot(t[0] - nx - COT_PIT[0], t[1] - ny - COT_PIT[1]) < COT_PIT_CLEAR for nx, ny in NOOKS)]
+for i, (nx, ny) in enumerate(NOOKS):
+    ALL_PROPS.append(prop("nook_pit_%d" % (i + 1), "dz_nook_pit", (nx + COT_PIT[0], ny + COT_PIT[1]), WHITE, "a little fire pit",
+                          solid=True, radius=9))
 
 # The cottage, its spots and what goes where, relative to the room's middle. The SPOTS: the doorstep (outside: make a
 # free one yours), the doormat (inside: arrange your own) and each seat's (stand on it to sit or lie down); one job each.
@@ -603,7 +613,8 @@ NOOK_COTTAGE = {
     "behind": [88, 150],           # walking behind the crown (this far each side, this far up) fades it
     "doorstep": [0, 50], "doormat": [0, 23], "spot_r": 9,
 }
-NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24]}
+NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24],
+               "pit": list(COT_PIT)}
 NOOK_SEATS = {
     # the armchair (the "cushion" slot, so arrangements kept from the nooks still read) and the log bench, inside on the
     # same spot; the hammock outside, slung to the next tree. `spot`: where you stand to sit (its outline).
@@ -639,12 +650,19 @@ NOOK_ACTIVITIES = {
         {"key": "watch", "name": "Watch the night", "blurb": "Lie back in the hammock and look up at the sky for a while.",
          "seats": ["hammock"]},
     ],
-    # WATCHING THE NIGHT (from the hammock): your view (only yours) goes first person over `ease_in` s, the eye `eye`
-    # units over the hammock, tilting up from `pitch_from` to `pitch_to` degrees through a `lens` (NookWatch): a starry
-    # sky, the trees within `reach` (at most `max_trees`) leaning in round its edges. Back over `ease_out` s when you stop
-    # or get up. `sky`: the night's colours and what's in it (NightWatchView, assets/dz_night_sky.gdshader).
-    "watch": {"ease_in": 3.0, "ease_out": 2.4, "eye": 11, "pitch_from": -24, "pitch_to": -84, "lens": 118, "reach": 320,
-              "max_trees": 28, "sky_from": 0.55, "glance_every": 6.0,
+    # WATCHING THE NIGHT (from the hammock): your view (only yours) goes first person, by your EYES (NookWatch): they
+    # close on the wood over `close` s, stay shut `dark` s while the sky takes over, then open by the `blink` keys ([s,
+    # how shut]: a slow first blink half-open and shut again, then fully open), the sky a little out of focus for `focus`
+    # s. You're looking up from the start: the eye `eye` units over the hammock, `pitch_to` degrees up through a `lens`; a
+    # few trees within `reach` frame the edges (the nearest in each of `max_trees` directions, crowns out past `edge_min`
+    # of the way to the edge). Stop or get up: they close over the sky (`close_out`), the wood is back while they're shut
+    # (`dark_out`) and they open on it (`open_out`). Now and then a SHOOTING STAR: the first `star_first` s after your eyes
+    # open, then every `star_every` s, each crossing in `star_dur` s. `sky`: the night's colours and what's in it
+    # (NightWatchView, assets/dz_night_sky.gdshader).
+    "watch": {"close": 0.7, "dark": 0.45, "blink": [[0.9, 0.55], [0.35, 0.55], [0.5, 1.0], [0.25, 1.0], [1.5, 0.0]],
+              "close_out": 0.8, "dark_out": 0.3, "open_out": 1.0, "focus": 4.5,
+              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85],
+              "eye": 11, "pitch_to": -84, "lens": 118, "reach": 320, "max_trees": 5, "edge_min": 0.6, "glance_every": 6.0,
               "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
                       "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],
                       "leaf": [0.03, 0.04, 0.08], "rim": [0.22, 0.20, 0.38], "fireflies": 14}},
@@ -705,8 +723,9 @@ NOOK_ACTIVITIES = {
         "whittle_again": "You pick up %s again and find where the knife left off.",
         "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
         "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
-        "watch": "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under the hammock.",
-        "watch_stop": "You bring your eyes back down from the stars.",
+        "watch": "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion curls up under the hammock.",
+        "watch_stop": "You close your eyes for a moment, and open them on the wood again.",
+        "watch_star": "A shooting star.",
         "watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
         "watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
         "watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
@@ -951,7 +970,8 @@ OAKS = ["oak_a", "oak_b"]
 WILLOWS = ["willow_a", "willow_b", "willow_c"]
 PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
               "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor"]
+              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor",
+              "dz_nook_pit"]
 ART = {
     # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
     "palette": {
@@ -1151,7 +1171,8 @@ out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 # keeps it out of the glade and the resting places)
 out.append('\t"understory_clear": %s,' % json.dumps([[MOON_HOLLOW[0], MOON_HOLLOW[1], MOON_HOLLOW_CLEAR]] +
                                                     [[SLEEPER_PTS[i][0], SLEEPER_PTS[i][1], 40] for i in SLEEPER_RESTS] +
-                                                    [[nx + dx, ny + dy, r] for nx, ny in NOOKS for dx, dy, r in COT_ZONE]))
+                                                    [[nx + dx, ny + dy, r] for nx, ny in NOOKS for dx, dy, r in COT_ZONE] +
+                                                    [[nx + COT_PIT[0], ny + COT_PIT[1], COT_PIT_CLEAR] for nx, ny in NOOKS]))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t").replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -1213,6 +1234,14 @@ for nx, ny in NOOKS:
         assert not in_zone(t[0], t[1], nx, ny) or [t[0] - nx, t[1] - ny] == list(COT_TREE), "a tree in a cottage"
     for st in d["seats"]:
         assert not in_zone(st["at"][0], st["at"][1], nx, ny), "a seat in a cottage"
+    px_, py_ = nx + COT_PIT[0], ny + COT_PIT[1]
+    for t in d["trees"]:
+        assert math.hypot(t[0] - px_, t[1] - py_) >= COT_PIT_CLEAR, "a tree in a cottage's fire pit"
+    for p in d["props"]:
+        if p["id"] != "nook_pit_%d" % (NOOKS.index((nx, ny)) + 1) and p["type"] not in ("dz_cottage_floor",):
+            assert math.hypot(p["position"][0] - px_, p["position"][1] - py_) >= 24, "something in a cottage's fire pit: %s" % p["id"]
+    for st in d["seats"]:
+        assert math.hypot(st["at"][0] - px_, st["at"][1] - py_) >= 30, "a seat by a cottage's fire pit"
     assert (nx - BOUNDS_MIN[0] - NAV_CELL // 2) % NAV_CELL == 0 and (ny - BOUNDS_MIN[1] - NAV_CELL // 2) % NAV_CELL == 0, "off the route grid"
     for pd in PONDS:
         assert math.hypot(nx - pd["center"][0], ny - pd["center"][1]) > pd["radius"] + 100, "a cottage in a pond"

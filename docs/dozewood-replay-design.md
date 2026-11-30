@@ -1249,6 +1249,79 @@ pack build picking up `dz_cottage.png` and `prop_dz_cottage_floor_base.png`.
 8. **Its cost:** refreshed with the director's quarter-second step, redrawn only when its words change or the fill moves a
    whole pixel (about once a second for a 3-minute piece). Friends don't see it.
 
+**Changes, 2026-11-30 (second pass)** (the owner played the fixes: "That works better", and asked for four changes; open
+for review)
+
+1. **"I think there are too many trees."** The sky now shows only the few trees that **frame** it
+   (`NookWatch.frame_trees`): of the trees within 320 px (the wood's, the great trees, the cottages' crowns), only those
+   drawn whole (the old rules: crown well in front of the eye, a good stub of trunk showing, every trunk running up into
+   its crown) whose crown's middle sits out toward the edge (at least **60%** of the way from the middle to the edge, and no
+   more than 115%); the view is cut into **5** directions round its middle and each keeps one, the one sitting nearest **85%**
+   of the way out (the nearer tree on a tie). In the real wood that is **1 to 4** trees (mostly 2) per cottage, against up
+   to 28 before. A crown in the middle of the view (your own cottage's, the hammock's tree) is never drawn now, so the sky is
+   the picture. The camera no longer moves, so they're worked out **once a look**, under the shut lids, and drawn once.
+2. **"Instead of tilting into FPV, it's an opening your eyes kind of animation."** There is no tilt any more: the camera is
+   the full look-up pose from the start. **Starting:** the eyelids close over the wood (0.7 s), stay shut 0.45 s (the
+   moment the lids are fully shut the sky takes over and the wood stops being drawn), then a **slow first blink**: open to
+   about half (0.9 s), hold (0.35 s), shut again (0.5 s), a beat (0.25 s), then open fully (1.5 s): about 4.6 s in all.
+   **Stopping** (Stop, the stick, or getting up): they close over the sky (0.8 s), the wood is back while they're shut
+   (0.3 s), and they open on it (1 s). Changing your mind half way works both ways (stopping before the lids have shut
+   opens them on the wood, the sky never came; watching again while they close on the sky opens them on it again).
+   - **The lids** are one shader quad (`assets/dz_eyelids.gdshader`, in `NightWatchView`): an upper lid coming further down
+     than the lower comes up, an almond while half shut, the corners pulling back past the view's edges as they open (so
+     nothing pops when the quad is hidden); a soft edge, a faint plum warmth just inside it (light through the lids; a
+     first, redder try read like an alarm and was toned down after looking). Hidden once the eyes are open and the sky is
+     sharp: nothing per frame then.
+   - **Out of focus:** for 4.5 s after the sky comes in (it eases sharp over that time) the stars and the moon swim larger
+     and dimmer (`soft` in the sky shader) and the lids' quad lays a faint haze over the open part. The trees aren't
+     blurred (no screen read); under the half-open blink they barely show anyway.
+   - **The timing is pure** (`NookWatch`: keys of [seconds, lid] eased between; `lid`, `sky_on`, `blur`, `full`), tuned
+     by the spec's `watch` block (`close`, `dark`, `blink`, `close_out`, `dark_out`, `open_out`, `focus`). The ease test
+     from the last fix is replaced (`TestNookActivities._test_watch_eyes`, every sixtieth of a second): the lids never
+     jump (under 0.05 a frame), turn only at the keys (5 turns: shut, half open, shut, open, then shut and open on the
+     wood), the sky comes and goes only while they're fully shut, the blink only half opens, the blur only clears.
+   - The words: start "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion
+     curls up under the hammock."; stop "You close your eyes for a moment, and open them on the wood again."
+3. **"In the sky, can we do the occasional shooting star?"** Once your eyes are fully open, the first comes **2.5 to 6 s**
+   later and then one every **15 to 40 s** (random in each range, seeded per look), each crossing in **0.55 to 0.85 s**: a
+   thin bright head with a glow, a tail up to 60% of its run fading behind it, the whole streak brightening in and fading
+   out, starting in the upper sky and running down and across away from the side it starts on, about a third of the view.
+   It's drawn by the sky shader from two uniforms (`star_line`, `star_t`) set only while one crosses; behind the trees'
+   crowns. Only on your screen; nothing is sent. **The first one each visit** gets a quiet word ("A shooting star.", the
+   spec's `watch_star`) and your companion's eyes follow it up (`glance_toward`), every one. (Deep Night's word, 4 s into
+   lying in a hammock, can arrive just after it and replace it in the hint pill; left so.)
+4. **"In front of the nook, let's put a small fire pit that lights when the nook is claimed."**
+   - **Where:** 44 px east and 66 px south of the room's middle (`layout.pit`): south-east of the round door, in front of
+     the trunk's roots, 47 px from the doorstep, 50 from the hammock's spot, 44 east of the walking line up to the door,
+     inside the cottage's footprint (so it was clear already). The few trees within 24 px of a pit would be dropped (none
+     were: the forest scatter and every cottage are unchanged), and bushes kept out of it (`understory_clear`).
+   - **The pit** is a prop (`dz_nook_pit`, `nook_pit_1..14`, `tools/pixelart/dozewood.py` `_p_nook_pit`, 26 x 14): ten mossy
+     stones round a bed of grey ash with two half-burnt sticks crossed in it; **solid**, radius 9 (`collision_radius`).
+     `TestNookRules` checks each cottage has one, that it blocks, and that the companion's routing (the NavGrid, 24 px
+     cells) still finds its way from the south in through the door.
+   - **Lit** (`NookFireView`, in the Scenery on the pit, y-sorted at its foot): three small pixel tongues of flame (the Hollow
+     Fire's, smaller: up to about 18 px), the ash glowing under them, a warm pool of light on the moss (58 px, squashed),
+     a spark now and then and a thin thread of smoke. It **follows the claim** everyone already gets (`NookView.show_nook`):
+     it catches over about a second when a claim lands, dies down over about 4.5 s when it's let go (embers glowing in the
+     ash as it goes), and is simply burning for a cottage already held when you arrive. A first look had the light pool
+     too faint against the dusk; it was made bigger and warmer.
+   - **Cost:** cold, nothing runs and nothing is drawn (the prop is the picture). Lit, a dozen 1-px rects and three soft
+     glows redrawn 12 times a second, and only while it's on screen (it hides and stops off screen, as FireView does).
+     Fourteen at most, usually a few.
+5. Not changed: the claim rules, the server (the pit follows the claim it already sends), the trees' look (leafy clumps,
+   moonlit rim), the fireflies, the odd nights' whale and Sleepwalker over the sky.
+
+*Verified:* the unit suite (1915 checks; `TestNookActivities` 123: the eyes frame by frame, the shooting stars over five
+minutes, the framing trees round a wood at eight facings; `TestNookRules` 54: the pits), `smoke_nooks` (95: cold pits,
+one catching on a claim, dying down on a move, burning on a join), `smoke_nook_activities` (119: the eyes closing on the
+wood, the sky in behind the shut lids, open with 1 to 5 trees, a shooting star with its word, closing on the sky and the
+wood back), `smoke_dozewood`, `smoke_hollow_fire`, `smoke_hangout`, `smoke_deep_night`, `smoke_odd_nights`, and
+screenshots under Xvfb (`shot_hollow_fire.gd -- <dir> nook_watch nook_watch_star nook_watch_whale nook_pair
+nook_watch_eyes`, the last with `--fixed-fps 60`). *Fixed after looking:* the lids' red rim (toned to a faint plum), dark
+corners left on screen until the quad hid (the corners now pull back as the lids open), a crown in the middle of the
+sky and a big one at its top (the edge rule), a flame and light pool too small to read at dusk. *Not checked:* the web
+build's frame rate, two real clients.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

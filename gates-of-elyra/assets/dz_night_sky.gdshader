@@ -2,7 +2,9 @@ shader_type canvas_item;
 // DOZEWOOD's NIGHT WATCH sky (NightWatchView): what you see lying in your cottage's hammock looking up. One quad over
 // the whole view: a deep night going lilac at the edges, two layers of stars that twinkle, a soft milky band, the moon
 // with its halo, and slow clouds drifting across it all. `look` slides the sky as the view tilts up, so it seems to
-// come down from the treetops; `alpha` brings it in over the ordinary view.
+// come down from the treetops; `alpha` brings it in over the ordinary view. `soft` (0..1) puts it a little out of focus
+// (eyes just opened: the stars and the moon swim larger and dimmer). A SHOOTING STAR: `star_line` (from xy, travel zw,
+// sky units) and `star_t` (0..1 through its crossing; < 0 none): a thin bright head with a fading tail.
 
 uniform vec3 top : source_color = vec3(0.05, 0.06, 0.16);
 uniform vec3 edge : source_color = vec3(0.20, 0.16, 0.34);
@@ -13,6 +15,9 @@ uniform vec2 moon_at = vec2(0.24, -0.22);   // in sky units (the view's height i
 uniform vec2 look = vec2(0.0, 0.0);         // how far the sky has slid (sky units)
 uniform float aspect = 1.7778;
 uniform float alpha = 1.0;
+uniform float soft = 0.0;
+uniform vec4 star_line = vec4(0.0);
+uniform float star_t = -1.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -47,7 +52,8 @@ float stars(vec2 p, float scale, float share, float size) {
 	vec2 at = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.7 + 0.15;
 	float d = length(f - at);
 	float tw = 0.65 + 0.35 * sin(TIME * (0.8 + 2.0 * hash(c + 1.3)) + h * 40.0);
-	return smoothstep(size, 0.0, d) * tw * (0.5 + 0.5 * hash(c + 5.5));
+	float sz = size * (1.0 + 2.2 * soft);
+	return smoothstep(sz, 0.0, d) * tw * (0.5 + 0.5 * hash(c + 5.5)) / (1.0 + 2.5 * soft);
 }
 
 void fragment() {
@@ -65,7 +71,7 @@ void fragment() {
 	col += vec3(0.92, 0.92, 1.0) * s;
 	// the moon and its halo
 	float m = length(p - moon_at);
-	float disc = smoothstep(0.052, 0.046, m);
+	float disc = smoothstep(0.052 + 0.03 * soft, 0.046 - 0.02 * soft, m);
 	float shade = 0.86 + 0.14 * fbm((p - moon_at) * 40.0);
 	col = mix(col, moon * shade, disc);
 	col += moon * exp(-m * 7.5) * 0.22;
@@ -75,6 +81,26 @@ void fragment() {
 	float cover = smoothstep(0.52, 0.78, cl);
 	vec3 cc = cloud + moon * 0.20 * exp(-m * 3.0) * (1.0 - smoothstep(0.6, 0.78, cl));
 	col = mix(col, cc, cover * 0.85);
+	// a shooting star: its head runs along the line (quick, slowing a little), the tail behind it fading, the whole
+	// streak brightening in and fading out
+	if (star_t >= 0.0 && star_t <= 1.0) {
+		vec2 a = star_line.xy;
+		vec2 v = star_line.zw;
+		float run = 1.0 - (1.0 - star_t) * (1.0 - star_t);
+		vec2 head = a + v * run;
+		float len_v = length(v);
+		vec2 dir = v / max(len_v, 1e-4);
+		float tail = len_v * 0.6 * smoothstep(0.0, 0.25, star_t);
+		vec2 rel = p - head;
+		float along = -dot(rel, dir);                 // how far back along the tail (0 at the head)
+		float across = abs(dot(rel, vec2(-dir.y, dir.x)));
+		float in_tail = step(-0.004, along) * (1.0 - smoothstep(0.0, max(tail, 1e-4), along));
+		float w = 0.0022 * (1.0 + 0.6 * (1.0 - along / max(tail, 1e-4)));
+		float line = smoothstep(w, 0.0, across) * in_tail;
+		float glow_head = exp(-dot(rel, rel) * 9000.0);
+		float life = smoothstep(0.0, 0.12, star_t) * (1.0 - smoothstep(0.7, 1.0, star_t));
+		col += vec3(0.96, 0.95, 1.0) * (line * 0.95 + glow_head * 0.9) * life;
+	}
 	// a soft dark round the edge of the view
 	col *= 1.0 - 0.35 * smoothstep(0.55, 1.05, r);
 	COLOR = vec4(col, alpha);

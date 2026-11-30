@@ -513,6 +513,27 @@ def _p_fire_pit(c):
             c.put(x - 0.5, y - r * 0.6, MOSS[2])
 
 
+def _p_nook_pit(c):
+    """A COTTAGE'S FIRE PIT (Your Nook, second pass): a small ring of mossy stones in front of the door round a bed of
+    cold grey ash, with a couple of half-burnt sticks crossed in it. It is the same sprite lit or cold: while someone has
+    made the cottage theirs the flames, the glow and the sparks are drawn live over it (NookFireView)."""
+    cx, cy = c.w / 2, c.h - 8
+    c.ellipse(cx, cy, 7.5, 3.0, lambda x, y, dx, dy: c.put(x, y, mix(ASH[2], ASH[1], 0.4 + 0.5 * ((dx / 7.5) ** 2 + (dy / 3.0) ** 2)), solid=False))
+    c.ellipse(cx, cy, 3.5, 1.4, lambda x, y, dx, dy: c.put(x, y, ASH[1], solid=False))
+    for a, b in [((cx - 5, cy + 1), (cx + 4, cy - 1)), ((cx - 4, cy - 1), (cx + 5, cy + 1))]:
+        m = set()
+        _thick(c, [a, b], 1.8, m)
+        _bevel(c, m, CHAR)
+    stones = []
+    for k in range(10):
+        a = k / 10 * math.tau + 0.3
+        stones.append((cx + math.cos(a) * 10.0, cy + math.sin(a) * 4.2, 1.5 + 0.5 * ((k * 5) % 3) / 2))
+    for x, y, r in sorted(stones, key=lambda s: s[1]):
+        c.ellipse(x, y, r + 0.5, r * 0.8, lambda xx, yy, dx, dy: c.put(xx, yy, lit(STONE, dx, dy * 1.2, r + 0.5)))
+        if y < cy:
+            c.put(x - 0.5, y - r * 0.6, MOSS[2])
+
+
 def _p_fire_log(c):
     """A log to sit on round the Hollow Fire, room for two: a low barked log, its cut ends showing rings,
     a pad of moss worn smooth where people sit."""
@@ -1954,6 +1975,7 @@ PROP_BUILDERS = {
     "dz_cap_seat": ((24, 18), _p_cap_seat),
     "dz_fire_pit": ((42, 18), _p_fire_pit),
     "dz_fire_log": ((46, 11), _p_fire_log),
+    "dz_nook_pit": ((26, 14), _p_nook_pit),
     "dz_garden_bed": ((GARDEN_W, GARDEN_H), _p_garden_bed),
     "dz_moon_hollow": ((56, 22), _p_moon_hollow),
     "dz_sleeper_gift": ((20, 18), _p_sleeper_gift),

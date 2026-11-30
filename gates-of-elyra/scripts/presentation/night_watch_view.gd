@@ -1,30 +1,38 @@
 class_name NightWatchView
 extends CanvasLayer
-## DOZEWOOD's NIGHT WATCH, drawn (Your Nook, "Nook cottages, as built"): lying in your cottage's hammock and watching
-## the night, the view goes first person, looking up. A layer over the world (under the HUD), only on your own screen:
-##   * the SKY: one shader quad (assets/dz_night_sky.gdshader): stars, a milky band, the moon, slow clouds;
-##   * the TREES leaning in round its edges as dark shapes, each trunk rising from the edge of the view to its crown,
-##     a faint moonlit rim on the crowns (NookWatch.silhouette, through the look-up camera); your own cottage's great
-##     crown looms over one side;
+## DOZEWOOD's NIGHT WATCH, drawn (Your Nook, "Nook cottages, as built"; "Changes, 2026-11-30 (second pass)"): lying in
+## your cottage's hammock and watching the night, the view goes first person, looking up. A layer over the world (under
+## the HUD), only on your own screen:
+##   * the EYELIDS: one shader quad (assets/dz_eyelids.gdshader) closing over the view and opening again, soft and a
+##     little warm at their edges (light through the lids), a faint haze while the sky is still out of focus. Hidden
+##     once the eyes are open and the sky is sharp;
+##   * the SKY: one shader quad (assets/dz_night_sky.gdshader): stars, a milky band, the moon, slow clouds, a little out
+##     of focus at first, and now and then a SHOOTING STAR (a streak with a fading tail, from two uniforms);
+##   * a few TREES' dark crowns framing its edges, each on its trunk rising from the edge of the view, a faint moonlit rim
+##     on the crowns (NookWatch.frame_trees, through the look-up camera);
 ##   * FIREFLIES drifting and blinking close over you;
 ##   * on an odd night, what's out: the lantern-whale swimming over (a LanternWhaleView of its own, on the same clock),
 ##     or the Sleepwalker's vast shape passing over the treetops, dark against the sky.
-## NookActivityDirector drives it (`show_view` each frame while the look is easing or the Sleepwalker is near). Cost:
-## the sky is one quad; the trees are redrawn only while the camera tilts (the first couple of seconds) and then sway
-## by a transform; the fireflies are a dozen small dots. While it fully covers the view, the world under it isn't drawn
-## (the director hides it).
+## NookActivityDirector drives it (`show_view` each frame while watching or while the eyes close or open). Cost: the sky
+## and the lids are a quad each; the trees are drawn once a look (the camera never moves) and then sway by a transform;
+## the fireflies are a dozen small dots; a shooting star is two uniforms a frame while it crosses (under a second).
+## While the sky is up the world under it isn't drawn (the director hides it).
 
 const FIREFLY := Color(0.88, 1.0, 0.62)
 
 var _root: Node2D
 var _sky: ColorRect
 var _mat: ShaderMaterial
+var _lids: ColorRect
+var _lid_mat: ShaderMaterial
+var _lid_last := Vector2(-1, -1)   # (lid, blur) last set on the lids
+var _star_on := false
 var _trees: Node2D
 var _flies: Node2D
 var _walker: Sprite2D
 var _whale: LanternWhaleView = null
 var _cfg: Dictionary = {}
-var _sil: Array = []           # the trees' silhouettes, on the screen, from the view's middle
+var _sil: Array = []           # the framing trees' silhouettes, on the screen, from the view's middle
 var _leaf := Color(0.03, 0.04, 0.08)
 var _rim := Color(0.22, 0.20, 0.38)
 var _moon_dir := Vector2(0.24, -0.22)
@@ -73,6 +81,16 @@ func setup(cfg: Dictionary) -> void:
 	_flies.material = add
 	_flies.draw.connect(_draw_flies)
 	_root.add_child(_flies)
+	_lids = ColorRect.new()
+	_lids.name = "Eyelids"
+	_lids.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lid_mat = ShaderMaterial.new()
+	_lid_mat.shader = load("res://assets/dz_eyelids.gdshader")
+	if cfg.get("top") is Array:
+		_lid_mat.set_shader_parameter("haze", _col("top", Color.WHITE).lerp(Color(0.6, 0.56, 0.8), 0.4))
+	_lids.material = _lid_mat
+	_lids.visible = false
+	add_child(_lids)
 	visible = false
 
 
@@ -81,24 +99,58 @@ func _col(key: String, fallback: Color) -> Color:
 	return WorldData.to_color(v) if v is Array else fallback
 
 
-## The view now: through `proj` (the look-up camera), the sky at `alpha` over the world, the look `level` of the way up;
-## `sil` the nearby trees' silhouettes (NookWatch.silhouettes), given only when they have moved (else null).
-func show_view(proj: ViewProjection, alpha: float, level: float, sil: Variant) -> void:
-	visible = alpha > 0.0
+## The view now: the sky up (`sky_on`) or the wood still under the lids; the lids `lid` shut (0 open .. 1 shut); the sky
+## `blur` out of focus (1 .. 0); a shooting star crossing (`star`: NookWatch.star, or {}).
+func show_view(sky_on: bool, lid: float, blur: float, star: Dictionary) -> void:
+	visible = sky_on or lid > 0.0
 	if not visible:
 		return
-	_size = half_size() * 2.0
-	_root.modulate.a = alpha
-	_sky.size = _size
-	_mat.set_shader_parameter("aspect", _size.x / maxf(1.0, _size.y))
-	_mat.set_shader_parameter("alpha", 1.0)
-	# the sky slides down into view as the look tilts up from the treetops
-	_mat.set_shader_parameter("look", Vector2(0.0, -0.55 * (1.0 - level)))
-	_trees.position = _size * 0.5
-	_flies.position = _size * 0.5
-	if sil is Array:
-		_sil = sil
-		_trees.queue_redraw()
+	var size := half_size() * 2.0
+	if size != _size or _sky.size != size:
+		_size = size
+		_sky.size = _size
+		_lids.size = _size
+		_mat.set_shader_parameter("aspect", _size.x / maxf(1.0, _size.y))
+		_lid_mat.set_shader_parameter("aspect", _size.x / maxf(1.0, _size.y))
+		_trees.position = _size * 0.5
+		_flies.position = _size * 0.5
+	_root.visible = sky_on
+	if sky_on:
+		_set_star(star)
+	var lb := Vector2(lid, blur if sky_on else 0.0)
+	_lids.visible = lb.x > 0.0 or lb.y > 0.0
+	if _lids.visible and lb != _lid_last:
+		_lid_mat.set_shader_parameter("lid", lb.x)
+		_lid_mat.set_shader_parameter("soft", lb.y)
+		_mat.set_shader_parameter("soft", lb.y)
+	if not _lids.visible and _lid_last.y > 0.0:
+		_mat.set_shader_parameter("soft", 0.0)
+	_lid_last = lb if _lids.visible else Vector2.ZERO
+
+
+## The few trees framing the view (NookWatch.frame_trees), once a look: the camera doesn't move after.
+func set_trees(sil: Array) -> void:
+	_sil = sil
+	_trees.queue_redraw()
+
+
+## A shooting star crossing now ({ from, dir, t }) or not ({}): two uniforms while it crosses, one when it's gone.
+func _set_star(star: Dictionary) -> void:
+	if star.is_empty():
+		if _star_on:
+			_star_on = false
+			_mat.set_shader_parameter("star_t", -1.0)
+		return
+	_star_on = true
+	var from: Vector2 = star["from"]
+	var dir: Vector2 = star["dir"]
+	_mat.set_shader_parameter("star_line", Vector4(from.x, from.y, dir.x, dir.y))
+	_mat.set_shader_parameter("star_t", float(star["t"]))
+
+
+## Whether a shooting star is in the sky now (tests).
+func star_showing() -> bool:
+	return _star_on
 
 
 ## Half the view's size (the trees are laid out from its middle).
