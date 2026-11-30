@@ -1443,9 +1443,10 @@ func _gather_gear_items() -> Array:
 ## Fit the hint pill to its words and keep it centred just above the item bar. Only re-laid when the
 ## words (or the screen) change.
 var _hint_laid := ""
+var _hint_lift := 0.0   # room kept between the hint and the item bar (the nook's progress bar sits there)
 func _layout_hint() -> void:
 	var view := get_viewport().get_visible_rect().size
-	var key := _hint.text + "|" + str(view)
+	var key := _hint.text + "|" + str(view) + "|" + str(_hint_lift)
 	if key == _hint_laid:
 		return
 	_hint_laid = key
@@ -1462,7 +1463,12 @@ func _layout_hint() -> void:
 	var h := text_h + 9.0
 	_hint.custom_minimum_size = Vector2(w, h)
 	_hint.size = Vector2(w, h)
-	_hint.position = Vector2(round((view.x - w) * 0.5), round(view.y - 82.0 - h))
+	_hint.position = Vector2(round((view.x - w) * 0.5), round(view.y - 82.0 - _hint_lift - h))
+
+
+## Keep `px` of room between the hint pill and the item bar (0: none), for something shown just over the bar.
+func set_hint_lift(px: float) -> void:
+	_hint_lift = maxf(0.0, px)
 
 
 ## The corner chip's name for where we are: the catalog's name for the world ("The Vale"), or your home.

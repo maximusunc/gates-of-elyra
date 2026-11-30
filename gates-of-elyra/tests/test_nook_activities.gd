@@ -322,4 +322,13 @@ static func _test_real_data() -> int:
 	var chair_kinds: Array = a.offered("cushion").map(func(x: Dictionary) -> String: return x["key"])
 	f += _ok(a.has("watch") and watch_kinds.has("watch") and not chair_kinds.has("watch") and a.line("watch") != "", "watching the night, from the hammock only")
 	f += _ok(NookWatch.from_spec(cfg.get("watch", {})).pitch_to < -60.0, "it looks up")
+	# the progress bar's words while knitting or whittling (3 minutes of sitting for either)
+	var need := a.seconds("knit") * 1000.0
+	f += _ok(a.progress_words("knit:scarf:moss", 0.0, need) == "Moss scarf, about 3 min to go", "just cast on: %s" % a.progress_words("knit:scarf:moss", 0.0, need))
+	f += _ok(a.progress_words("knit:scarf:moss", 0.4, need) == "Moss scarf, about 2 min to go", "partway: %s" % a.progress_words("knit:scarf:moss", 0.4, need))
+	f += _ok(a.progress_words("whittle:owl", 0.6, a.seconds("whittle") * 1000.0) == "Carved owl, about a minute to go", "a carving: %s" % a.progress_words("whittle:owl", 0.6, a.seconds("whittle") * 1000.0))
+	f += _ok(a.progress_words("knit:scarf:moss", 0.9, need).ends_with("nearly done") and a.progress_words("knit:scarf:moss", 1.0, need).ends_with("finishing off"), "nearly done, then finishing off")
+	f += _ok(a.left_words(150.0) == "about 3 min to go" and a.left_words(149.0) == "about 2 min to go" and a.left_words(91.0) == "about 2 min to go"
+		and a.left_words(90.0) == "about a minute to go" and a.left_words(31.0) == "about a minute to go" and a.left_words(30.0) == "nearly done", "minutes, rounded")
+	f += _ok(NookActivities.from_spec({}).left_words(600.0) == "about 10 min to go", "with no words in the spec, its own")
 	return f

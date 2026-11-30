@@ -62,6 +62,7 @@ var _snuggled := false         # our companion has crept in against us for this 
 # MAKING (knitting): the piece we're at (its key, "" none), how much of it the server last said was done (ms), how long
 # it takes, how long we've been at it since (s), whether we've asked to finish it (and when to ask again).
 var _making := ""
+var _progress: NookProgressView = null   # the bar over the item bar while we make something (made the first time)
 var _done_ms := 0.0
 var _need_ms := 0.0
 var _run_s := 0.0
@@ -108,6 +109,7 @@ func configure(data: Dictionary) -> void:
 	_settled = ""
 	_hinted = false
 	_making = ""
+	_refresh_progress()
 	var cfg: Dictionary = ((data.get("hangout", {}) as Dictionary).get("nooks", {}) as Dictionary).get("activities", {})
 	if cfg.is_empty() or _nooks == null or not _nooks.active():
 		return
@@ -165,6 +167,7 @@ func update(delta: float) -> void:
 	_look()
 	_snuggle()
 	_work_step()
+	_refresh_progress()
 
 
 ## The piece we're at ("" none), and how far through it is (0..1).
@@ -261,6 +264,7 @@ func make(key: String) -> void:
 	_finish_wait = 0.0
 	_set_activity(key)
 	send_work.call("start", key)
+	_refresh_progress()
 	var kind := String(NookActivities.decode(key)["kind"])
 	var line := _acts.line(kind + "_again" if again else kind)
 	if line.contains("%s"):
@@ -277,6 +281,7 @@ func stop() -> void:
 		var kind := String(NookActivities.decode(_making).get("kind", "knit"))
 		_making = ""
 		send_work.call("stop", "")
+		_refresh_progress()
 		_host.show_hint(_acts.line(kind + "_stop"))
 	elif _activity == "watch":
 		_host.show_hint(_acts.line("watch_stop"))
@@ -483,6 +488,39 @@ func _work_step() -> void:
 		send_work.call("finish", _making)
 
 
+## The bar over the item bar while we make something: what it is, roughly how long is left, and how far through, from
+## the time the server counts (`_done_ms` as it last said, plus our own count since); hidden otherwise. Called every STEP
+## and whenever making starts or ends; the bar itself redraws only when its words or fill change.
+func _refresh_progress() -> void:
+	if _making == "" or _acts == null:
+		if _progress != null and is_instance_valid(_progress) and _progress.visible:
+			_progress.hide_progress()
+			_lift_hint()
+		return
+	if _progress == null or not is_instance_valid(_progress):
+		var ui := _host.get_node_or_null("UI") if _host != null else null
+		if ui == null:
+			return
+		_progress = NookProgressView.new()
+		ui.add_child(_progress)
+	var was := _progress.visible
+	var f := making_fraction()
+	_progress.show_progress(_acts.progress_words(_making, f, _need_ms), f, _acts.progress_widest(_making))
+	if not was:
+		_lift_hint()
+
+
+## The hint pill sits above the progress bar while it shows.
+func _lift_hint() -> void:
+	if _host != null and _host.has_method("set_hint_lift"):
+		_host.set_hint_lift(_progress.lift() if _progress != null and is_instance_valid(_progress) else 0.0)
+
+
+## The progress bar (tests), or null before we first made something.
+func progress_view() -> NookProgressView:
+	return _progress
+
+
 ## The server's word on what we've made and what we're at (on joining, and after each `nook_work`).
 func _on_work(w: Dictionary) -> void:
 	if _acts == null:
@@ -490,6 +528,7 @@ func _on_work(w: Dictionary) -> void:
 	var made_key := String(w.get("made_key", ""))
 	if made_key != "" and made_key == _making:
 		_making = ""
+		_refresh_progress()
 		_set_activity("")
 		var line := _acts.line(String(NookActivities.decode(made_key).get("kind", "knit")) + "_done")
 		if line.contains("%s"):
@@ -501,6 +540,7 @@ func _on_work(w: Dictionary) -> void:
 		_done_ms = float(w.get("done_ms", _done_ms))
 		_need_ms = maxf(1.0, float(w.get("need_ms", _need_ms)))
 		_run_s = 0.0
+		_refresh_progress()
 
 
 func _on_work_refused(reason: String, left_ms: int) -> void:
@@ -520,6 +560,7 @@ func _on_work_refused(reason: String, left_ms: int) -> void:
 		_finish_wait = 0.0
 		return
 	_making = ""
+	_refresh_progress()
 	_set_activity("")
 	_host.show_hint(_acts.line("made_away"))
 

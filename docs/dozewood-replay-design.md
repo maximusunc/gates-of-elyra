@@ -1236,6 +1236,19 @@ pack build picking up `dz_cottage.png` and `prop_dz_cottage_floor_base.png`.
    under 1 deg, nothing pops, clumps never reshuffle, and every crown has its own trunk showing. Look at it with
    `shot_hollow_fire.gd -- <dir> nook_watch_ease` run with `--fixed-fps 60`.
 
+6. **"When knitting or whittling, can we show a progress bar?"** A small sea-blue pill just above the item bar, only on
+   your own screen (`NookProgressView`): the piece's short name and roughly how long is left ("Moss scarf, about 3 min to
+   go", then "about 2 min", "about a minute to go" from 90 s, "nearly done" in the last 30 s, "finishing off" while the
+   server is asked to finish it; whole minutes rounded; reworded in the spec's `lines`: `left_min`, `left_one`,
+   `left_soon`, `left_done`; pure `NookActivities.progress_words`), over a thin track filling in sea-glass teal. Laid out
+   once per piece as wide as its longest wording, so it doesn't change size as the minutes count down. The hint pill moves
+   up above it while it shows (`world_controller.set_hint_lift`), so neither covers the other, your avatar or the Use button.
+7. **Where its time comes from:** what the server already sends: the piece's `wip` (picking a piece up again starts the bar
+   where it was) and each `nook_work` reply's `done_ms` and `need_ms`, plus the client's own count since (the same
+   `making_fraction` that grows the piece in your lap). Nothing was added to the server.
+8. **Its cost:** refreshed with the director's quarter-second step, redrawn only when its words change or the fill moves a
+   whole pixel (about once a second for a 3-minute piece). Friends don't see it.
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the
