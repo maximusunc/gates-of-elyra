@@ -642,9 +642,11 @@ func _create_directors() -> void:
 	add_child(_odd_dir)
 	_odd_dir.setup(self, _player, _companion, _scenery, _world_art)
 	_odd_dir.interactables = _interactables
-	_nook_act_dir.deep_night = _night_dir     # watching the night deepens your dusk a little
 	_nook_act_dir.odd_kind = func() -> String: return _odd_dir.kind()
 	_nook_act_dir.whale_out = func() -> bool: return _odd_dir.whale() != null and _odd_dir.whale().is_swimming()
+	_nook_act_dir.whale_view = func() -> Node: return _odd_dir.whale()
+	_nook_act_dir.walker_state = func() -> Dictionary: return _odd_dir.sleepwalker_state() if _odd_dir.kind() == OddNights.SLEEPWALKER else {}
+	_nook_act_dir.walker_view = func() -> Node: return _odd_dir.sleepwalker_view()
 	_circuit_dir = CircuitDirector.new()
 	add_child(_circuit_dir)
 	_circuit_dir.setup(self, _companion, _world_art, _player)
@@ -2504,6 +2506,9 @@ func _scan_nearest_interactable() -> int:
 			continue
 		# A world secret already picked up is gone.
 		if SecretDirector.is_taken(e):
+			continue
+		# Inside a nook's cottage, the cottage itself doesn't prompt (its doormat and seats are the things to use there).
+		if e.has("nook") and _nook_dir.is_inside(int(e["nook"])):
 			continue
 		var d := _player.position.distance_to(e["pos"])
 		if d <= best_dist:

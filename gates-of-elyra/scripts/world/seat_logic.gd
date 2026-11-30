@@ -19,6 +19,9 @@ const CELL := 64.0
 const SIT_TOL := 3.0       # px from an anchor that counts as sitting on it
 const TAKEN_R := 8.0       # someone this close to an anchor has that seat
 const STAND_OUT := 22.0    # px in front of a seat where you step off to (the furniture's collision ends there)
+## A seat may have a SPOT (Dozewood's cottages: a marked outline on the floor, `spot` [x, y]): then it is offered only to
+## someone standing on it (within `spot_r`, default SPOT_R), not to anyone within reach of its anchor.
+const SPOT_R := 9.0
 ## How a seated avatar is drawn (SpriteActor). A seat's `pose` is "sit" (the default) or "lie" (hammocks,
 ## loungers: lying on your back, head the way the seat `face`s). Wardrobe sheets have real sitting and lying
 ## frames; those are raised `pose_lift` px onto the seat (default 0: feet on the ground, like standing) with
@@ -63,11 +66,16 @@ func _add(s: Dictionary) -> void:
 		"pose": "lie" if String(s.get("pose", "sit")) == "lie" else "sit",
 		"pose_lift": float(s.get("pose_lift", 0.0)), "pose_clip": int(s.get("pose_clip", 0)),
 		"on": bool(s.get("on", true)),
+		"spot": _vec_or_null(s.get("spot", null)), "spot_r": float(s.get("spot_r", SPOT_R)),
 	})
 	var c := _cell(p)
 	if not _grid.has(c):
 		_grid[c] = []
 	(_grid[c] as Array).append(i)
+
+
+static func _vec_or_null(v: Variant) -> Variant:
+	return Vector2(float(v[0]), float(v[1])) if v is Array and (v as Array).size() >= 2 else null
 
 
 ## ADDED SEATS (Dozewood's nooks: furniture someone chose): add a seat after the world's own, in the same form as a
@@ -135,7 +143,7 @@ func seated(pos: Vector2, still: bool) -> int:
 
 
 ## The nearest seat whose anchor is within `reach` of `point` and that nobody in `others` (positions of other
-## avatars) is already on (within TAKEN_R of it). -1 if none.
+## avatars) is already on (within TAKEN_R of it). -1 if none. A seat with a spot is offered only standing on its spot.
 func nearest_free(point: Vector2, reach: float, others: Array = []) -> int:
 	var best := -1
 	var best_d := reach * reach
@@ -144,6 +152,9 @@ func nearest_free(point: Vector2, reach: float, others: Array = []) -> int:
 			continue
 		var at: Vector2 = _seats[i]["at"]
 		var d := point.distance_squared_to(at)
+		var spot: Variant = _seats[i]["spot"]
+		if spot != null and point.distance_to(spot) > float(_seats[i]["spot_r"]):
+			continue
 		if d > best_d or _taken(at, others):
 			continue
 		best = i

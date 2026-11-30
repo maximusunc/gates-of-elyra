@@ -89,6 +89,24 @@ func project(p: Vector2) -> Vector3:
 	return Vector3(f * b / z, shift + f * (height * cos(pitch) - a * sin(pitch)) / z, f / z)
 
 
+## Where a point `up` units ABOVE ground point p lands (a treetop, a lantern in the sky): Vector3(screen x, screen y,
+## scale), scale <= 0 meaning behind the camera. The same pinhole, for any tilt, including tilted UP (a negative
+## `pitch`: lying on your back looking at the sky, Dozewood's night watch). For up = 0 it is `project`. With
+## v = up - height (above the eye):
+##   z = a cos(pitch) - v sin(pitch)        screen = (f b / z,  shift - f (v cos(pitch) + a sin(pitch)) / z)
+func project3(p: Vector2, up: float) -> Vector3:
+	var foot := center - forward() * back
+	var rel := p - foot
+	var a := rel.dot(forward())
+	var b := rel.dot(right())
+	var v := up - height
+	var z := a * cos(pitch) - v * sin(pitch)
+	if z <= 1.0:
+		return Vector3(0, 0, 0)
+	var f := focal()
+	return Vector3(f * b / z, shift - f * (v * cos(pitch) + a * sin(pitch)) / z, f / z)
+
+
 ## The ground point seen at a screen offset, or null when that pixel is sky (at or above the horizon).
 func unproject(screen: Vector2) -> Variant:
 	var f := focal()

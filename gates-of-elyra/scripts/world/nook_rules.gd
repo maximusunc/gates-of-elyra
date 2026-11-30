@@ -1,21 +1,33 @@
 class_name NookRules
 extends RefCounted
-## YOUR NOOK (Dozewood, docs/dozewood-replay-design.md, "Third pass", F; issue #186): the pure half. A world's spec lists
-## a handful of small hollows on the edge of the wood (`hangout.nooks.nooks`, their centres) and a few fixed SLOTS of
-## furniture (`slots`: a cushion, a lamp, somewhere to rest, a shelf, a pot), each with three or four authored choices,
-## all free. A player can make one nook theirs (one each per world; the server's rule, Server.Nooks) and arrange it.
+## YOUR NOOK (Dozewood, docs/dozewood-replay-design.md, "Third pass", F and "Nook cottages"; issue #186): the pure half.
+## A world's spec lists a handful of tree-hollow COTTAGES on the edge of the wood (`hangout.nooks.nooks`, each room's
+## middle; `cottage` says where its spots are and how big its room is) and a few fixed SLOTS of furnishings (`slots`: a
+## seat, a light, a hammock outside, a shelf, a plant), each with a few authored choices, all free. A player can make one
+## nook theirs (one each per world; the server's rule, Server.Nooks) and arrange it.
+##
+## ONE SPOT PER JOB: a free cottage is made yours standing on its DOORSTEP; your own is arranged standing on its DOORMAT
+## (just inside the door); every seat has its own spot (SeatLogic's `spot`). `spot_at` says which you stand on.
 ##
 ## This keeps what we know of who has which (`restore` from the join's `nooks`, `apply` each change after), answers
-## "which nook am I standing in?" and "which is mine?", checks an arrangement against the authored list exactly as the
+## "which cottage am I at / in?" and "which is mine?", checks an arrangement against the authored list exactly as the
 ## server does (`arrange`), and says which seats a nook's furniture makes (`seats_on`, `seat_specs`). How long a claim
 ## lasts (while its owner is in the world, plus 3 minutes after they leave, or until they let it go) is the server's
 ## alone: it frees the nook and tells us (`freed`). No node references: positions and plain data.
 
 ## The seats a nook's furniture can make, and which slot choice makes each.
 const SEAT_KINDS := ["hammock", "bench", "cushion"]
+## Half the doorway's width (stepping into it opens the cutaway).
+const DOORWAY := 15.0
 
 var reach := 30.0
-var _at: Array = []             # Vector2 per nook (its centre)
+var doorstep := Vector2(0, 50)  # the spots, from the room's middle: make it yours (outside), arrange it (inside)
+var doormat := Vector2(0, 23)
+var spot_r := 9.0
+var room := Vector2(56, 33)     # the room, an ellipse round its middle (the cutaway opens while you're in it)
+var front := 40.0               # the trunk's front edge, from the middle
+var crown := Vector2(88, 150)   # the crown over it: this far each side, this far up from the middle
+var _at: Array = []             # Vector2 per nook (its room's middle)
 var _slots: Array = []          # [{ key, name, default, choices: [{ key, name }] }]
 var _seats: Dictionary = {}     # kind -> { at: Vector2 (relative), face, off, pose?, pose_lift? }
 var _claims: Dictionary = {}    # nook index -> { nook, by, name, arrangement: {slot: choice}, shelf, show: [made key] }
@@ -25,6 +37,13 @@ var _claims: Dictionary = {}    # nook index -> { nook, by, name, arrangement: {
 static func from_spec(cfg: Dictionary) -> NookRules:
 	var out := NookRules.new()
 	out.reach = float(cfg.get("reach", 30.0))
+	var cot: Dictionary = cfg.get("cottage", {}) if cfg.get("cottage") is Dictionary else {}
+	out.doorstep = _v(cot.get("doorstep"), out.doorstep)
+	out.doormat = _v(cot.get("doormat"), out.doormat)
+	out.spot_r = float(cot.get("spot_r", out.spot_r))
+	out.room = _v(cot.get("inside"), out.room)
+	out.front = float(cot.get("front", out.front))
+	out.crown = _v(cot.get("behind"), out.crown)
 	for n in cfg.get("nooks", []):
 		if n is Dictionary and (n as Dictionary).get("at") is Array and ((n as Dictionary)["at"] as Array).size() >= 2:
 			out._at.append(Vector2(float(n["at"][0]), float(n["at"][1])))
@@ -50,6 +69,10 @@ static func from_spec(cfg: Dictionary) -> NookRules:
 		if seats.get(kind) is Dictionary:
 			out._seats[kind] = seats[kind]
 	return out
+
+
+static func _v(v: Variant, fallback: Vector2) -> Vector2:
+	return Vector2(float(v[0]), float(v[1])) if v is Array and (v as Array).size() >= 2 else fallback
 
 
 func size() -> int:
@@ -178,14 +201,46 @@ func nook_at(pos: Vector2, r: float) -> int:
 	return best
 
 
+# ── the cottage: where you are ──
+
+## Which of cottage `i`'s spots `pos` stands on: "doorstep" (outside its door), "doormat" (just inside) or "".
+func spot_at(i: int, pos: Vector2) -> String:
+	if i < 0 or i >= _at.size():
+		return ""
+	var c: Vector2 = _at[i]
+	if pos.distance_to(c + doormat) <= spot_r:
+		return "doormat"
+	if pos.distance_to(c + doorstep) <= spot_r:
+		return "doorstep"
+	return ""
+
+
+## Whether `pos` is in cottage `i`'s room (its doorway included): the cutaway opens.
+func inside(i: int, pos: Vector2) -> bool:
+	if i < 0 or i >= _at.size():
+		return false
+	var d: Vector2 = pos - (_at[i] as Vector2)
+	return (d.x / room.x) * (d.x / room.x) + (d.y / room.y) * (d.y / room.y) < 1.0 \
+		or (absf(d.x - doormat.x) < DOORWAY and d.y >= 0.0 and d.y < front)
+
+
+## Whether `pos` is behind cottage `i`'s trunk, under its crown (the crown fades so you can see yourself).
+func behind(i: int, pos: Vector2) -> bool:
+	if i < 0 or i >= _at.size():
+		return false
+	var d: Vector2 = pos - (_at[i] as Vector2)
+	return absf(d.x) < crown.x and d.y < 0.0 and d.y > -crown.y and not inside(i, pos)
+
+
 # ── its seats ──
 
-## Which of a nook's seats an arrangement makes: { hammock, bench, cushion } -> bool.
+## Which of a nook's seats an arrangement makes: { hammock, bench, cushion } -> bool. Inside, the seat slot (keyed
+## "cushion", as the nooks' was) is an armchair in one of three coverings, or a log bench; the hammock hangs outside.
 static func seats_on(arrangement: Dictionary) -> Dictionary:
-	var rest := String(arrangement.get("rest", "none"))
+	var seat := String(arrangement.get("cushion", "none"))
 	return {
-		"hammock": rest == "hammock", "bench": rest == "bench",
-		"cushion": String(arrangement.get("cushion", "none")) != "none",
+		"hammock": String(arrangement.get("rest", "none")) == "hammock", "bench": seat == "bench",
+		"cushion": seat != "none" and seat != "bench",
 	}
 
 
@@ -202,6 +257,9 @@ func seat_specs(i: int) -> Array:
 			"at": _abs(c, s.get("at", [0, 0])), "face": s.get("face", [0, 1]) }
 		if s.has("off"):
 			spec["off"] = _abs(c, s["off"])
+		if s.has("spot"):
+			spec["spot"] = _abs(c, s["spot"])
+			spec["spot_r"] = spot_r
 		for k in ["pose", "pose_lift"]:
 			if s.has(k):
 				spec[k] = s[k]

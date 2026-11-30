@@ -562,7 +562,7 @@
 					"dz_garden_bed",
 					"dz_moon_hollow",
 					"dz_sleeper_gift",
-					"dz_nook"
+					"dz_cottage_floor"
 				],
 				"front": {
 					"dz_hammock": 2
@@ -663,13 +663,10 @@
 		[-1108, 165, "round"],
 		[-817, 367, "round"],
 		[-959, 605, "round"],
-		[-1428, -94, "round"],
 		[-871, 909, "round"],
 		[-538, 807, "round"],
-		[-943, 1032, "round"],
 		[-780, 960, "round"],
 		[-599, 173, "round"],
-		[-1371, 27, "round"],
 		[-647, 535, "round"],
 		[-1207, 933, "round"],
 		[-1193, 444, "round"],
@@ -698,9 +695,7 @@
 		[-913, 72, "oak"],
 		[-1286, 8, "oak"],
 		[-569, 23, "oak"],
-		[-1393, 495, "oak"],
 		[-1454, 714, "oak"],
-		[-1295, -71, "oak"],
 		[-974, 226, "oak"],
 		[-1062, 675, "oak"],
 		[-892, 323, "oak"],
@@ -712,7 +707,6 @@
 		[-1274, 488, "willow"],
 		[-1226, 1017, "willow"],
 		[-582, -68, "willow"],
-		[-1263, 424, "willow"],
 		[-1147, 1023, "willow"],
 		[-1298, 948, "willow"],
 		[-783, 839, "willow"],
@@ -724,7 +718,6 @@
 		[-630, 69, "willow"],
 		[-515, 590, "willow"],
 		[-1145, 282, "willow"],
-		[-1356, 402, "willow"],
 		[-510, 71, "willow"],
 		[-681, 397, "willow"],
 		[-913, 456, "willow"],
@@ -742,7 +735,6 @@
 		[-1039, -617, "round"],
 		[-621, -221, "round"],
 		[-811, -189, "round"],
-		[-1364, -1025, "round"],
 		[-1454, -367, "round"],
 		[-625, -715, "round"],
 		[-616, -964, "round"],
@@ -765,9 +757,7 @@
 		[-1434, -885, "round"],
 		[-930, -859, "round"],
 		[-1455, -1009, "round"],
-		[-870, -755, "round"],
 		[-942, -770, "round"],
-		[-1355, -609, "round"],
 		[-1015, -534, "oak"],
 		[-932, -220, "oak"],
 		[-1087, -191, "oak"],
@@ -776,16 +766,12 @@
 		[-1095, -878, "oak"],
 		[-677, -409, "oak"],
 		[-1191, -566, "oak"],
-		[-858, -816, "oak"],
 		[-634, -553, "oak"],
 		[-1231, -333, "oak"],
-		[-756, -816, "oak"],
 		[-956, -613, "willow"],
 		[-604, -388, "willow"],
 		[-663, -330, "willow"],
 		[-1057, -300, "willow"],
-		[-1317, -531, "willow"],
-		[-810, -779, "willow"],
 		[-1237, -625, "willow"],
 		[-1434, -197, "willow"],
 		[-818, -112, "willow"],
@@ -795,14 +781,12 @@
 		[-767, -884, "willow"],
 		[-1019, -795, "willow"],
 		[-697, -992, "willow"],
-		[-701, -782, "willow"],
 		[-530, -647, "willow"],
 		[-1007, -442, "willow"],
 		[-1236, -160, "willow"],
 		[-772, -360, "willow"],
 		[-959, -512, "willow"],
 		[-1289, -415, "willow"],
-		[-1383, -946, "willow"],
 		[-1304, -180, "willow"],
 		[-521, -266, "willow"],
 		[-576, -806, "willow"],
@@ -833,8 +817,6 @@
 		[1153, 165, "round"],
 		[1134, 385, "round"],
 		[998, -7, "round"],
-		[1367, -219, "round"],
-		[1442, 456, "round"],
 		[1147, -209, "round"],
 		[417, 191, "round"],
 		[411, -175, "round"],
@@ -844,7 +826,6 @@
 		[589, -334, "round"],
 		[423, 566, "round"],
 		[1225, -141, "round"],
-		[1451, -96, "round"],
 		[683, -3, "round"],
 		[1038, -337, "round"],
 		[1139, 236, "round"],
@@ -862,7 +843,6 @@
 		[1034, 600, "oak"],
 		[406, 87, "oak"],
 		[591, -59, "oak"],
-		[1337, -100, "oak"],
 		[422, -3, "oak"],
 		[636, 95, "oak"],
 		[1441, -203, "willow"],
@@ -909,13 +889,11 @@
 		[599, -485, "round"],
 		[1319, -544, "round"],
 		[1360, -462, "round"],
-		[1368, -767, "round"],
 		[1411, -1056, "round"],
 		[1152, -1042, "round"],
 		[699, -899, "round"],
 		[453, -776, "round"],
 		[882, -1030, "oak"],
-		[1426, -662, "oak"],
 		[598, -582, "oak"],
 		[612, -641, "oak"],
 		[783, -962, "oak"],
@@ -925,7 +903,6 @@
 		[1211, -584, "oak"],
 		[1423, -411, "willow"],
 		[818, -477, "willow"],
-		[706, -967, "willow"],
 		[710, -614, "willow"],
 		[1381, -523, "willow"],
 		[1204, -987, "willow"],
@@ -935,7 +912,6 @@
 		[605, -743, "willow"],
 		[1070, -419, "willow"],
 		[735, -767, "willow"],
-		[563, -929, "willow"],
 		[682, -685, "willow"],
 		[641, -881, "willow"],
 		[458, -440, "willow"],
@@ -952,10 +928,8 @@
 		[-140, -710, "round"],
 		[299, -616, "round"],
 		[158, -544, "round"],
-		[-354, -1059, "round"],
 		[135, -638, "round"],
 		[-73, -491, "round"],
-		[-328, -949, "round"],
 		[-66, -633, "round"],
 		[-378, -383, "round"],
 		[-270, -430, "round"],
@@ -1048,11 +1022,9 @@
 		[788, 852, "round"],
 		[1417, 1013, "round"],
 		[541, 862, "round"],
-		[1326, 918, "round"],
 		[1154, 728, "round"],
 		[1049, 685, "round"],
 		[1148, 1000, "round"],
-		[1393, 840, "round"],
 		[1111, 856, "round"],
 		[1449, 693, "round"],
 		[648, 1049, "round"],
@@ -1062,11 +1034,9 @@
 		[1177, 835, "round"],
 		[1088, 768, "round"],
 		[813, 681, "oak"],
-		[1324, 770, "oak"],
 		[950, 787, "oak"],
 		[1289, 994, "oak"],
 		[789, 778, "oak"],
-		[920, 1041, "oak"],
 		[670, 700, "oak"],
 		[557, 1001, "willow"],
 		[694, 968, "willow"],
@@ -1074,15 +1044,27 @@
 		[1436, 893, "willow"],
 		[1264, 704, "willow"],
 		[1222, 1050, "willow"],
-		[1260, 904, "willow"],
 		[928, 925, "willow"],
 		[1013, 800, "willow"],
 		[1178, 919, "willow"],
 		[1033, 908, "willow"],
 		[987, 963, "willow"],
 		[905, 732, "willow"],
-		[1264, 828, "willow"],
-		[612, 800, "willow"]
+		[612, 800, "willow"],
+		[-1202, -1004, "oak"],
+		[-722, -788, "oak"],
+		[-218, -980, "oak"],
+		[742, -980, "oak"],
+		[1510, -692, "oak"],
+		[1486, -140, "oak"],
+		[1510, 412, "oak"],
+		[1438, 844, "oak"],
+		[982, 1060, "oak"],
+		[-434, 1036, "oak"],
+		[-842, 1036, "oak"],
+		[-1250, 436, "oak"],
+		[-1250, -44, "oak"],
+		[-1298, -548, "oak"]
 	],
 	"props": [
 		{"id": "nap_1", "type": "dz_nap_hollow", "position": [-380, 770], "color": [1.0, 1.0, 1.0], "label": "a cushioned hollow", "interactive": true, "lore": "A hollow in the moss, just the size of two, with a cushion someone left. It feels like a place where it's safe to close your eyes. Your companion might think so too, with a gentle pet and some quiet."},
@@ -1108,7 +1090,6 @@
 		{"id": "fire_log_se", "type": "dz_fire_log", "position": [298, 820], "color": [1.0, 1.0, 1.0], "label": "a log by the fire", "solid": false},
 		{"id": "moss_hollows_dz_fern_clump_0", "type": "dz_fern_clump", "position": [-836, 477], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_1", "type": "dz_fern_clump", "position": [-779, 189], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "moss_hollows_dz_fern_clump_2", "type": "dz_fern_clump", "position": [-1443, 454], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_3", "type": "dz_fern_clump", "position": [-780, 114], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_4", "type": "dz_fern_clump", "position": [-524, 244], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_5", "type": "dz_fern_clump", "position": [-1271, 592], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1125,7 +1106,6 @@
 		{"id": "moss_hollows_dz_fern_clump_17", "type": "dz_fern_clump", "position": [-1108, -95], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_18", "type": "dz_fern_clump", "position": [-1090, -43], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_19", "type": "dz_fern_clump", "position": [-1384, 910], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "moss_hollows_dz_fern_clump_20", "type": "dz_fern_clump", "position": [-640, 1037], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_21", "type": "dz_fern_clump", "position": [-793, 633], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_22", "type": "dz_fern_clump", "position": [-819, 449], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "moss_hollows_dz_fern_clump_23", "type": "dz_fern_clump", "position": [-680, 236], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1172,7 +1152,6 @@
 		{"id": "lampwick_reach_dz_moss_mound_6", "type": "dz_moss_mound", "position": [-1080, -391], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "lampwick_reach_dz_moss_mound_7", "type": "dz_moss_mound", "position": [-1359, -839], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "lampwick_reach_dz_moss_mound_8", "type": "dz_moss_mound", "position": [-622, -622], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "lampwick_reach_dz_moss_mound_9", "type": "dz_moss_mound", "position": [-1218, -1014], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_fern_clump_0", "type": "dz_fern_clump", "position": [1328, -267], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_1", "type": "dz_fern_clump", "position": [1436, 615], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_2", "type": "dz_fern_clump", "position": [927, 377], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1184,7 +1163,6 @@
 		{"id": "hammock_wood_dz_fern_clump_8", "type": "dz_fern_clump", "position": [1395, -276], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_9", "type": "dz_fern_clump", "position": [725, 386], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_10", "type": "dz_fern_clump", "position": [1213, 362], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "hammock_wood_dz_fern_clump_11", "type": "dz_fern_clump", "position": [1348, 448], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_12", "type": "dz_fern_clump", "position": [520, 46], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_13", "type": "dz_fern_clump", "position": [554, -30], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "hammock_wood_dz_fern_clump_14", "type": "dz_fern_clump", "position": [829, -51], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1201,7 +1179,6 @@
 		{"id": "hammock_wood_dz_moss_mound_5", "type": "dz_moss_mound", "position": [1043, 371], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_moss_mound_6", "type": "dz_moss_mound", "position": [699, -150], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_moss_mound_7", "type": "dz_moss_mound", "position": [671, 455], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "hammock_wood_dz_moss_mound_8", "type": "dz_moss_mound", "position": [1284, -131], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_moss_mound_9", "type": "dz_moss_mound", "position": [987, -239], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_moss_mound_10", "type": "dz_moss_mound", "position": [420, 379], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "hammock_wood_dz_moss_mound_11", "type": "dz_moss_mound", "position": [367, 294], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
@@ -1212,7 +1189,6 @@
 		{"id": "yawning_rise_dz_fern_clump_4", "type": "dz_fern_clump", "position": [979, -491], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_5", "type": "dz_fern_clump", "position": [1353, -932], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_7", "type": "dz_fern_clump", "position": [1446, -779], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "yawning_rise_dz_fern_clump_8", "type": "dz_fern_clump", "position": [1415, -742], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_9", "type": "dz_fern_clump", "position": [957, -461], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_10", "type": "dz_fern_clump", "position": [517, -949], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "yawning_rise_dz_fern_clump_11", "type": "dz_fern_clump", "position": [792, -637], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1236,7 +1212,6 @@
 		{"id": "quiet_end_dz_fern_clump_6", "type": "dz_fern_clump", "position": [-477, -891], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_7", "type": "dz_fern_clump", "position": [186, -929], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_8", "type": "dz_fern_clump", "position": [60, -829], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "quiet_end_dz_fern_clump_9", "type": "dz_fern_clump", "position": [-396, -988], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_10", "type": "dz_fern_clump", "position": [98, -729], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_11", "type": "dz_fern_clump", "position": [302, -376], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "quiet_end_dz_fern_clump_12", "type": "dz_fern_clump", "position": [-182, -687], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1248,7 +1223,6 @@
 		{"id": "quiet_end_dz_moss_mound_0", "type": "dz_moss_mound", "position": [20, -368], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "quiet_end_dz_moss_mound_1", "type": "dz_moss_mound", "position": [47, -412], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "quiet_end_dz_moss_mound_2", "type": "dz_moss_mound", "position": [-413, -843], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "quiet_end_dz_moss_mound_3", "type": "dz_moss_mound", "position": [-279, -972], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "quiet_end_dz_moss_mound_4", "type": "dz_moss_mound", "position": [-26, -562], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "quiet_end_dz_moss_mound_5", "type": "dz_moss_mound", "position": [-146, -627], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "quiet_end_dz_moss_mound_6", "type": "dz_moss_mound", "position": [-401, -804], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
@@ -1281,17 +1255,14 @@
 		{"id": "drowse_landing_dz_fern_clump_5", "type": "dz_fern_clump", "position": [-98, 647], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_6", "type": "dz_fern_clump", "position": [145, 741], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_7", "type": "dz_fern_clump", "position": [-271, 1032], "color": [1.0, 1.0, 1.0], "label": "a fern"},
-		{"id": "drowse_landing_dz_fern_clump_8", "type": "dz_fern_clump", "position": [-439, 1058], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_9", "type": "dz_fern_clump", "position": [149, 660], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_10", "type": "dz_fern_clump", "position": [-386, 959], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_11", "type": "dz_fern_clump", "position": [-329, 887], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_12", "type": "dz_fern_clump", "position": [-149, 641], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_fern_clump_13", "type": "dz_fern_clump", "position": [-194, 768], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "drowse_landing_dz_moss_mound_0", "type": "dz_moss_mound", "position": [-232, 981], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "drowse_landing_dz_moss_mound_1", "type": "dz_moss_mound", "position": [-417, 1032], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_3", "type": "dz_moss_mound", "position": [-227, 945], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "drowse_landing_dz_moss_mound_4", "type": "dz_moss_mound", "position": [-9, 690], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "drowse_landing_dz_moss_mound_5", "type": "dz_moss_mound", "position": [-443, 996], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_fern_clump_0", "type": "dz_fern_clump", "position": [1027, 732], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "burrow_banks_dz_fern_clump_1", "type": "dz_fern_clump", "position": [950, 869], "color": [1.0, 1.0, 1.0], "label": "a fern"},
 		{"id": "burrow_banks_dz_fern_clump_2", "type": "dz_fern_clump", "position": [1159, 780], "color": [1.0, 1.0, 1.0], "label": "a fern"},
@@ -1310,7 +1281,6 @@
 		{"id": "burrow_banks_dz_moss_mound_1", "type": "dz_moss_mound", "position": [510, 1012], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_moss_mound_2", "type": "dz_moss_mound", "position": [507, 1059], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_moss_mound_3", "type": "dz_moss_mound", "position": [898, 789], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
-		{"id": "burrow_banks_dz_moss_mound_4", "type": "dz_moss_mound", "position": [1376, 888], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_moss_mound_5", "type": "dz_moss_mound", "position": [1433, 739], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_moss_mound_6", "type": "dz_moss_mound", "position": [1322, 1042], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
 		{"id": "burrow_banks_dz_moss_mound_7", "type": "dz_moss_mound", "position": [605, 675], "color": [1.0, 1.0, 1.0], "label": "a mound of moss", "solid": true, "collision_radius": 8},
@@ -1394,25 +1364,221 @@
 		{"id": "yawning_rise_dz_moss_stone_3", "type": "dz_moss_stone", "position": [448, -923], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 6},
 		{"id": "night_garden", "type": "dz_garden_bed", "position": [366, 786], "color": [1.0, 1.0, 1.0], "label": "the Night Garden"},
 		{"id": "moon_hollow", "type": "dz_moon_hollow", "position": [1300, -997], "color": [1.0, 1.0, 1.0], "label": "a dip in the moss", "interactive": true, "lore": "A wide dip in the moss, round as a bowl, with seven pale stones set in its rim. It is very quiet here. Something about it makes you look up, though there's no moon in Dozewood."},
-		{"id": "nook_1", "type": "dz_nook", "position": [-1330, -953], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_2", "type": "dz_nook", "position": [-760, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_3", "type": "dz_nook", "position": [-330, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_4", "type": "dz_nook", "position": [620, -993], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_5", "type": "dz_nook", "position": [1360, -665], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_6", "type": "dz_nook", "position": [1370, -153], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_7", "type": "dz_nook", "position": [1393, 360], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_8", "type": "dz_nook", "position": [1320, 847], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_9", "type": "dz_nook", "position": [856, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_10", "type": "dz_nook", "position": [-560, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_11", "type": "dz_nook", "position": [-1020, 1017], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_12", "type": "dz_nook", "position": [-1356, 609], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_13", "type": "dz_nook", "position": [-1380, -53], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"},
-		{"id": "nook_14", "type": "dz_nook", "position": [-1380, -553], "color": [1.0, 1.0, 1.0], "label": "a mossy nook"}
+		{"id": "nook_1", "type": "dz_cottage_floor", "position": [-1324, -987], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_2", "type": "dz_cottage_floor", "position": [-844, -771], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_3", "type": "dz_cottage_floor", "position": [-340, -963], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_4", "type": "dz_cottage_floor", "position": [620, -963], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_5", "type": "dz_cottage_floor", "position": [1388, -675], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_6", "type": "dz_cottage_floor", "position": [1364, -123], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_7", "type": "dz_cottage_floor", "position": [1388, 429], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_8", "type": "dz_cottage_floor", "position": [1316, 861], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_9", "type": "dz_cottage_floor", "position": [860, 1077], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_10", "type": "dz_cottage_floor", "position": [-556, 1053], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_11", "type": "dz_cottage_floor", "position": [-964, 1053], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_12", "type": "dz_cottage_floor", "position": [-1372, 453], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_13", "type": "dz_cottage_floor", "position": [-1372, -27], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"},
+		{"id": "nook_14", "type": "dz_cottage_floor", "position": [-1420, -531], "color": [1.0, 1.0, 1.0], "label": "a cottage floor"}
 	],
 	"fences": [
 		{"from": [231, 742], "to": [269, 742], "thickness": 10},
 		{"from": [183, 816], "to": [221, 816], "thickness": 10},
-		{"from": [279, 816], "to": [317, 816], "thickness": 10}
+		{"from": [279, 816], "to": [317, 816], "thickness": 10},
+		{"from": [-1343.0, -985.9], "to": [-1363.8, -993.1], "thickness": 8},
+		{"from": [-1363.8, -993.1], "to": [-1378.2, -1004.6], "thickness": 8},
+		{"from": [-1378.2, -1004.6], "to": [-1384.0, -1018.6], "thickness": 8},
+		{"from": [-1384.0, -1018.6], "to": [-1380.1, -1032.8], "thickness": 8},
+		{"from": [-1380.1, -1032.8], "to": [-1367.3, -1044.9], "thickness": 8},
+		{"from": [-1367.3, -1044.9], "to": [-1347.5, -1053.1], "thickness": 8},
+		{"from": [-1347.5, -1053.1], "to": [-1324.0, -1056.0], "thickness": 8},
+		{"from": [-1324.0, -1056.0], "to": [-1300.5, -1053.1], "thickness": 8},
+		{"from": [-1300.5, -1053.1], "to": [-1280.7, -1044.9], "thickness": 8},
+		{"from": [-1280.7, -1044.9], "to": [-1267.9, -1032.8], "thickness": 8},
+		{"from": [-1267.9, -1032.8], "to": [-1264.0, -1018.6], "thickness": 8},
+		{"from": [-1264.0, -1018.6], "to": [-1269.8, -1004.6], "thickness": 8},
+		{"from": [-1269.8, -1004.6], "to": [-1284.2, -993.1], "thickness": 8},
+		{"from": [-1284.2, -993.1], "to": [-1305.0, -985.9], "thickness": 8},
+		{"from": [-863.0, -769.9], "to": [-883.8, -777.1], "thickness": 8},
+		{"from": [-883.8, -777.1], "to": [-898.2, -788.6], "thickness": 8},
+		{"from": [-898.2, -788.6], "to": [-904.0, -802.6], "thickness": 8},
+		{"from": [-904.0, -802.6], "to": [-900.1, -816.8], "thickness": 8},
+		{"from": [-900.1, -816.8], "to": [-887.3, -828.9], "thickness": 8},
+		{"from": [-887.3, -828.9], "to": [-867.5, -837.1], "thickness": 8},
+		{"from": [-867.5, -837.1], "to": [-844.0, -840.0], "thickness": 8},
+		{"from": [-844.0, -840.0], "to": [-820.5, -837.1], "thickness": 8},
+		{"from": [-820.5, -837.1], "to": [-800.7, -828.9], "thickness": 8},
+		{"from": [-800.7, -828.9], "to": [-787.9, -816.8], "thickness": 8},
+		{"from": [-787.9, -816.8], "to": [-784.0, -802.6], "thickness": 8},
+		{"from": [-784.0, -802.6], "to": [-789.8, -788.6], "thickness": 8},
+		{"from": [-789.8, -788.6], "to": [-804.2, -777.1], "thickness": 8},
+		{"from": [-804.2, -777.1], "to": [-825.0, -769.9], "thickness": 8},
+		{"from": [-359.0, -961.9], "to": [-379.8, -969.1], "thickness": 8},
+		{"from": [-379.8, -969.1], "to": [-394.2, -980.6], "thickness": 8},
+		{"from": [-394.2, -980.6], "to": [-400.0, -994.6], "thickness": 8},
+		{"from": [-400.0, -994.6], "to": [-396.1, -1008.8], "thickness": 8},
+		{"from": [-396.1, -1008.8], "to": [-383.3, -1020.9], "thickness": 8},
+		{"from": [-383.3, -1020.9], "to": [-363.5, -1029.1], "thickness": 8},
+		{"from": [-363.5, -1029.1], "to": [-340.0, -1032.0], "thickness": 8},
+		{"from": [-340.0, -1032.0], "to": [-316.5, -1029.1], "thickness": 8},
+		{"from": [-316.5, -1029.1], "to": [-296.7, -1020.9], "thickness": 8},
+		{"from": [-296.7, -1020.9], "to": [-283.9, -1008.8], "thickness": 8},
+		{"from": [-283.9, -1008.8], "to": [-280.0, -994.6], "thickness": 8},
+		{"from": [-280.0, -994.6], "to": [-285.8, -980.6], "thickness": 8},
+		{"from": [-285.8, -980.6], "to": [-300.2, -969.1], "thickness": 8},
+		{"from": [-300.2, -969.1], "to": [-321.0, -961.9], "thickness": 8},
+		{"from": [601.0, -961.9], "to": [580.2, -969.1], "thickness": 8},
+		{"from": [580.2, -969.1], "to": [565.8, -980.6], "thickness": 8},
+		{"from": [565.8, -980.6], "to": [560.0, -994.6], "thickness": 8},
+		{"from": [560.0, -994.6], "to": [563.9, -1008.8], "thickness": 8},
+		{"from": [563.9, -1008.8], "to": [576.7, -1020.9], "thickness": 8},
+		{"from": [576.7, -1020.9], "to": [596.5, -1029.1], "thickness": 8},
+		{"from": [596.5, -1029.1], "to": [620.0, -1032.0], "thickness": 8},
+		{"from": [620.0, -1032.0], "to": [643.5, -1029.1], "thickness": 8},
+		{"from": [643.5, -1029.1], "to": [663.3, -1020.9], "thickness": 8},
+		{"from": [663.3, -1020.9], "to": [676.1, -1008.8], "thickness": 8},
+		{"from": [676.1, -1008.8], "to": [680.0, -994.6], "thickness": 8},
+		{"from": [680.0, -994.6], "to": [674.2, -980.6], "thickness": 8},
+		{"from": [674.2, -980.6], "to": [659.8, -969.1], "thickness": 8},
+		{"from": [659.8, -969.1], "to": [639.0, -961.9], "thickness": 8},
+		{"from": [1369.0, -673.9], "to": [1348.2, -681.1], "thickness": 8},
+		{"from": [1348.2, -681.1], "to": [1333.8, -692.6], "thickness": 8},
+		{"from": [1333.8, -692.6], "to": [1328.0, -706.6], "thickness": 8},
+		{"from": [1328.0, -706.6], "to": [1331.9, -720.8], "thickness": 8},
+		{"from": [1331.9, -720.8], "to": [1344.7, -732.9], "thickness": 8},
+		{"from": [1344.7, -732.9], "to": [1364.5, -741.1], "thickness": 8},
+		{"from": [1364.5, -741.1], "to": [1388.0, -744.0], "thickness": 8},
+		{"from": [1388.0, -744.0], "to": [1411.5, -741.1], "thickness": 8},
+		{"from": [1411.5, -741.1], "to": [1431.3, -732.9], "thickness": 8},
+		{"from": [1431.3, -732.9], "to": [1444.1, -720.8], "thickness": 8},
+		{"from": [1444.1, -720.8], "to": [1448.0, -706.6], "thickness": 8},
+		{"from": [1448.0, -706.6], "to": [1442.2, -692.6], "thickness": 8},
+		{"from": [1442.2, -692.6], "to": [1427.8, -681.1], "thickness": 8},
+		{"from": [1427.8, -681.1], "to": [1407.0, -673.9], "thickness": 8},
+		{"from": [1345.0, -121.9], "to": [1324.2, -129.1], "thickness": 8},
+		{"from": [1324.2, -129.1], "to": [1309.8, -140.6], "thickness": 8},
+		{"from": [1309.8, -140.6], "to": [1304.0, -154.6], "thickness": 8},
+		{"from": [1304.0, -154.6], "to": [1307.9, -168.8], "thickness": 8},
+		{"from": [1307.9, -168.8], "to": [1320.7, -180.9], "thickness": 8},
+		{"from": [1320.7, -180.9], "to": [1340.5, -189.1], "thickness": 8},
+		{"from": [1340.5, -189.1], "to": [1364.0, -192.0], "thickness": 8},
+		{"from": [1364.0, -192.0], "to": [1387.5, -189.1], "thickness": 8},
+		{"from": [1387.5, -189.1], "to": [1407.3, -180.9], "thickness": 8},
+		{"from": [1407.3, -180.9], "to": [1420.1, -168.8], "thickness": 8},
+		{"from": [1420.1, -168.8], "to": [1424.0, -154.6], "thickness": 8},
+		{"from": [1424.0, -154.6], "to": [1418.2, -140.6], "thickness": 8},
+		{"from": [1418.2, -140.6], "to": [1403.8, -129.1], "thickness": 8},
+		{"from": [1403.8, -129.1], "to": [1383.0, -121.9], "thickness": 8},
+		{"from": [1369.0, 430.1], "to": [1348.2, 422.9], "thickness": 8},
+		{"from": [1348.2, 422.9], "to": [1333.8, 411.4], "thickness": 8},
+		{"from": [1333.8, 411.4], "to": [1328.0, 397.4], "thickness": 8},
+		{"from": [1328.0, 397.4], "to": [1331.9, 383.2], "thickness": 8},
+		{"from": [1331.9, 383.2], "to": [1344.7, 371.1], "thickness": 8},
+		{"from": [1344.7, 371.1], "to": [1364.5, 362.9], "thickness": 8},
+		{"from": [1364.5, 362.9], "to": [1388.0, 360.0], "thickness": 8},
+		{"from": [1388.0, 360.0], "to": [1411.5, 362.9], "thickness": 8},
+		{"from": [1411.5, 362.9], "to": [1431.3, 371.1], "thickness": 8},
+		{"from": [1431.3, 371.1], "to": [1444.1, 383.2], "thickness": 8},
+		{"from": [1444.1, 383.2], "to": [1448.0, 397.4], "thickness": 8},
+		{"from": [1448.0, 397.4], "to": [1442.2, 411.4], "thickness": 8},
+		{"from": [1442.2, 411.4], "to": [1427.8, 422.9], "thickness": 8},
+		{"from": [1427.8, 422.9], "to": [1407.0, 430.1], "thickness": 8},
+		{"from": [1297.0, 862.1], "to": [1276.2, 854.9], "thickness": 8},
+		{"from": [1276.2, 854.9], "to": [1261.8, 843.4], "thickness": 8},
+		{"from": [1261.8, 843.4], "to": [1256.0, 829.4], "thickness": 8},
+		{"from": [1256.0, 829.4], "to": [1259.9, 815.2], "thickness": 8},
+		{"from": [1259.9, 815.2], "to": [1272.7, 803.1], "thickness": 8},
+		{"from": [1272.7, 803.1], "to": [1292.5, 794.9], "thickness": 8},
+		{"from": [1292.5, 794.9], "to": [1316.0, 792.0], "thickness": 8},
+		{"from": [1316.0, 792.0], "to": [1339.5, 794.9], "thickness": 8},
+		{"from": [1339.5, 794.9], "to": [1359.3, 803.1], "thickness": 8},
+		{"from": [1359.3, 803.1], "to": [1372.1, 815.2], "thickness": 8},
+		{"from": [1372.1, 815.2], "to": [1376.0, 829.4], "thickness": 8},
+		{"from": [1376.0, 829.4], "to": [1370.2, 843.4], "thickness": 8},
+		{"from": [1370.2, 843.4], "to": [1355.8, 854.9], "thickness": 8},
+		{"from": [1355.8, 854.9], "to": [1335.0, 862.1], "thickness": 8},
+		{"from": [841.0, 1078.1], "to": [820.2, 1070.9], "thickness": 8},
+		{"from": [820.2, 1070.9], "to": [805.8, 1059.4], "thickness": 8},
+		{"from": [805.8, 1059.4], "to": [800.0, 1045.4], "thickness": 8},
+		{"from": [800.0, 1045.4], "to": [803.9, 1031.2], "thickness": 8},
+		{"from": [803.9, 1031.2], "to": [816.7, 1019.1], "thickness": 8},
+		{"from": [816.7, 1019.1], "to": [836.5, 1010.9], "thickness": 8},
+		{"from": [836.5, 1010.9], "to": [860.0, 1008.0], "thickness": 8},
+		{"from": [860.0, 1008.0], "to": [883.5, 1010.9], "thickness": 8},
+		{"from": [883.5, 1010.9], "to": [903.3, 1019.1], "thickness": 8},
+		{"from": [903.3, 1019.1], "to": [916.1, 1031.2], "thickness": 8},
+		{"from": [916.1, 1031.2], "to": [920.0, 1045.4], "thickness": 8},
+		{"from": [920.0, 1045.4], "to": [914.2, 1059.4], "thickness": 8},
+		{"from": [914.2, 1059.4], "to": [899.8, 1070.9], "thickness": 8},
+		{"from": [899.8, 1070.9], "to": [879.0, 1078.1], "thickness": 8},
+		{"from": [-575.0, 1054.1], "to": [-595.8, 1046.9], "thickness": 8},
+		{"from": [-595.8, 1046.9], "to": [-610.2, 1035.4], "thickness": 8},
+		{"from": [-610.2, 1035.4], "to": [-616.0, 1021.4], "thickness": 8},
+		{"from": [-616.0, 1021.4], "to": [-612.1, 1007.2], "thickness": 8},
+		{"from": [-612.1, 1007.2], "to": [-599.3, 995.1], "thickness": 8},
+		{"from": [-599.3, 995.1], "to": [-579.5, 986.9], "thickness": 8},
+		{"from": [-579.5, 986.9], "to": [-556.0, 984.0], "thickness": 8},
+		{"from": [-556.0, 984.0], "to": [-532.5, 986.9], "thickness": 8},
+		{"from": [-532.5, 986.9], "to": [-512.7, 995.1], "thickness": 8},
+		{"from": [-512.7, 995.1], "to": [-499.9, 1007.2], "thickness": 8},
+		{"from": [-499.9, 1007.2], "to": [-496.0, 1021.4], "thickness": 8},
+		{"from": [-496.0, 1021.4], "to": [-501.8, 1035.4], "thickness": 8},
+		{"from": [-501.8, 1035.4], "to": [-516.2, 1046.9], "thickness": 8},
+		{"from": [-516.2, 1046.9], "to": [-537.0, 1054.1], "thickness": 8},
+		{"from": [-983.0, 1054.1], "to": [-1003.8, 1046.9], "thickness": 8},
+		{"from": [-1003.8, 1046.9], "to": [-1018.2, 1035.4], "thickness": 8},
+		{"from": [-1018.2, 1035.4], "to": [-1024.0, 1021.4], "thickness": 8},
+		{"from": [-1024.0, 1021.4], "to": [-1020.1, 1007.2], "thickness": 8},
+		{"from": [-1020.1, 1007.2], "to": [-1007.3, 995.1], "thickness": 8},
+		{"from": [-1007.3, 995.1], "to": [-987.5, 986.9], "thickness": 8},
+		{"from": [-987.5, 986.9], "to": [-964.0, 984.0], "thickness": 8},
+		{"from": [-964.0, 984.0], "to": [-940.5, 986.9], "thickness": 8},
+		{"from": [-940.5, 986.9], "to": [-920.7, 995.1], "thickness": 8},
+		{"from": [-920.7, 995.1], "to": [-907.9, 1007.2], "thickness": 8},
+		{"from": [-907.9, 1007.2], "to": [-904.0, 1021.4], "thickness": 8},
+		{"from": [-904.0, 1021.4], "to": [-909.8, 1035.4], "thickness": 8},
+		{"from": [-909.8, 1035.4], "to": [-924.2, 1046.9], "thickness": 8},
+		{"from": [-924.2, 1046.9], "to": [-945.0, 1054.1], "thickness": 8},
+		{"from": [-1391.0, 454.1], "to": [-1411.8, 446.9], "thickness": 8},
+		{"from": [-1411.8, 446.9], "to": [-1426.2, 435.4], "thickness": 8},
+		{"from": [-1426.2, 435.4], "to": [-1432.0, 421.4], "thickness": 8},
+		{"from": [-1432.0, 421.4], "to": [-1428.1, 407.2], "thickness": 8},
+		{"from": [-1428.1, 407.2], "to": [-1415.3, 395.1], "thickness": 8},
+		{"from": [-1415.3, 395.1], "to": [-1395.5, 386.9], "thickness": 8},
+		{"from": [-1395.5, 386.9], "to": [-1372.0, 384.0], "thickness": 8},
+		{"from": [-1372.0, 384.0], "to": [-1348.5, 386.9], "thickness": 8},
+		{"from": [-1348.5, 386.9], "to": [-1328.7, 395.1], "thickness": 8},
+		{"from": [-1328.7, 395.1], "to": [-1315.9, 407.2], "thickness": 8},
+		{"from": [-1315.9, 407.2], "to": [-1312.0, 421.4], "thickness": 8},
+		{"from": [-1312.0, 421.4], "to": [-1317.8, 435.4], "thickness": 8},
+		{"from": [-1317.8, 435.4], "to": [-1332.2, 446.9], "thickness": 8},
+		{"from": [-1332.2, 446.9], "to": [-1353.0, 454.1], "thickness": 8},
+		{"from": [-1391.0, -25.9], "to": [-1411.8, -33.1], "thickness": 8},
+		{"from": [-1411.8, -33.1], "to": [-1426.2, -44.6], "thickness": 8},
+		{"from": [-1426.2, -44.6], "to": [-1432.0, -58.6], "thickness": 8},
+		{"from": [-1432.0, -58.6], "to": [-1428.1, -72.8], "thickness": 8},
+		{"from": [-1428.1, -72.8], "to": [-1415.3, -84.9], "thickness": 8},
+		{"from": [-1415.3, -84.9], "to": [-1395.5, -93.1], "thickness": 8},
+		{"from": [-1395.5, -93.1], "to": [-1372.0, -96.0], "thickness": 8},
+		{"from": [-1372.0, -96.0], "to": [-1348.5, -93.1], "thickness": 8},
+		{"from": [-1348.5, -93.1], "to": [-1328.7, -84.9], "thickness": 8},
+		{"from": [-1328.7, -84.9], "to": [-1315.9, -72.8], "thickness": 8},
+		{"from": [-1315.9, -72.8], "to": [-1312.0, -58.6], "thickness": 8},
+		{"from": [-1312.0, -58.6], "to": [-1317.8, -44.6], "thickness": 8},
+		{"from": [-1317.8, -44.6], "to": [-1332.2, -33.1], "thickness": 8},
+		{"from": [-1332.2, -33.1], "to": [-1353.0, -25.9], "thickness": 8},
+		{"from": [-1439.0, -529.9], "to": [-1459.8, -537.1], "thickness": 8},
+		{"from": [-1459.8, -537.1], "to": [-1474.2, -548.6], "thickness": 8},
+		{"from": [-1474.2, -548.6], "to": [-1480.0, -562.6], "thickness": 8},
+		{"from": [-1480.0, -562.6], "to": [-1476.1, -576.8], "thickness": 8},
+		{"from": [-1476.1, -576.8], "to": [-1463.3, -588.9], "thickness": 8},
+		{"from": [-1463.3, -588.9], "to": [-1443.5, -597.1], "thickness": 8},
+		{"from": [-1443.5, -597.1], "to": [-1420.0, -600.0], "thickness": 8},
+		{"from": [-1420.0, -600.0], "to": [-1396.5, -597.1], "thickness": 8},
+		{"from": [-1396.5, -597.1], "to": [-1376.7, -588.9], "thickness": 8},
+		{"from": [-1376.7, -588.9], "to": [-1363.9, -576.8], "thickness": 8},
+		{"from": [-1363.9, -576.8], "to": [-1360.0, -562.6], "thickness": 8},
+		{"from": [-1360.0, -562.6], "to": [-1365.8, -548.6], "thickness": 8},
+		{"from": [-1365.8, -548.6], "to": [-1380.2, -537.1], "thickness": 8},
+		{"from": [-1380.2, -537.1], "to": [-1401.0, -529.9], "thickness": 8}
 	],
 	"seats": [
 		{"id": "fire_log_n_a", "at": [239, 741], "face": [0.259, 0.966], "off": [239, 728], "pose_lift": -4},
@@ -1471,7 +1637,7 @@
 		{"id": "herb_yawning_rise_3", "kind": "sleepbud", "position": [962, -417]}
 	],
 	"sit_lines": ["You sit down. Nobody here is in a hurry, least of all the moss.", "You sit for a while. Your companion settles beside you.", "A good place to sit. The dusk carries on without you."],
-	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40], [-1330, -960, 50], [-760, -1000, 50], [-330, -1000, 50], [620, -1000, 50], [1360, -672, 50], [1370, -160, 50], [1393, 353, 50], [1320, 840, 50], [856, 1010, 50], [-560, 1010, 50], [-1020, 1010, 50], [-1356, 602, 50], [-1380, -60, 50], [-1380, -560, 50]],
+	"understory_clear": [[1300, -1000, 70], [1150, 300, 40], [652, -760, 40], [-930, -950, 40], [-980, 120, 40], [-1324, -1020, 80], [-1368, -984, 42], [-1280, -986, 40], [-1324, -954, 30], [-1224, -1000, 44], [-844, -804, 80], [-888, -768, 42], [-800, -770, 40], [-844, -738, 30], [-744, -784, 44], [-340, -996, 80], [-384, -960, 42], [-296, -962, 40], [-340, -930, 30], [-240, -976, 44], [620, -996, 80], [576, -960, 42], [664, -962, 40], [620, -930, 30], [720, -976, 44], [1388, -708, 80], [1344, -672, 42], [1432, -674, 40], [1388, -642, 30], [1488, -688, 44], [1364, -156, 80], [1320, -120, 42], [1408, -122, 40], [1364, -90, 30], [1464, -136, 44], [1388, 396, 80], [1344, 432, 42], [1432, 430, 40], [1388, 462, 30], [1488, 416, 44], [1316, 828, 80], [1272, 864, 42], [1360, 862, 40], [1316, 894, 30], [1416, 848, 44], [860, 1044, 80], [816, 1080, 42], [904, 1078, 40], [860, 1110, 30], [960, 1064, 44], [-556, 1020, 80], [-600, 1056, 42], [-512, 1054, 40], [-556, 1086, 30], [-456, 1040, 44], [-964, 1020, 80], [-1008, 1056, 42], [-920, 1054, 40], [-964, 1086, 30], [-864, 1040, 44], [-1372, 420, 80], [-1416, 456, 42], [-1328, 454, 40], [-1372, 486, 30], [-1272, 440, 44], [-1372, -60, 80], [-1416, -24, 42], [-1328, -26, 40], [-1372, 6, 30], [-1272, -40, 44], [-1420, -564, 80], [-1464, -528, 42], [-1376, -530, 40], [-1420, -498, 30], [-1320, -544, 44]],
 	"hangout": {
 		"fire": {
 			"id": "hollow_fire",
@@ -1671,160 +1837,183 @@
 			"nooks": [
 				{
 					"at": [
-						-1330,
-						-960
+						-1324,
+						-1020
 					]
 				},
 				{
 					"at": [
-						-760,
-						-1000
+						-844,
+						-804
 					]
 				},
 				{
 					"at": [
-						-330,
-						-1000
+						-340,
+						-996
 					]
 				},
 				{
 					"at": [
 						620,
-						-1000
+						-996
 					]
 				},
 				{
 					"at": [
-						1360,
-						-672
+						1388,
+						-708
 					]
 				},
 				{
 					"at": [
-						1370,
-						-160
+						1364,
+						-156
 					]
 				},
 				{
 					"at": [
-						1393,
-						353
+						1388,
+						396
 					]
 				},
 				{
 					"at": [
-						1320,
-						840
+						1316,
+						828
 					]
 				},
 				{
 					"at": [
-						856,
-						1010
+						860,
+						1044
 					]
 				},
 				{
 					"at": [
-						-560,
-						1010
+						-556,
+						1020
 					]
 				},
 				{
 					"at": [
-						-1020,
-						1010
+						-964,
+						1020
 					]
 				},
 				{
 					"at": [
-						-1356,
-						602
+						-1372,
+						420
 					]
 				},
 				{
 					"at": [
-						-1380,
+						-1372,
 						-60
 					]
 				},
 				{
 					"at": [
-						-1380,
-						-560
+						-1420,
+						-564
 					]
 				}
 			],
-			"reach": 30,
+			"cottage": {
+				"atlas": "res://assets/sprites/dz_cottage.png",
+				"frame": [
+					176,
+					204
+				],
+				"foot": [
+					88,
+					150
+				],
+				"frames": {
+					"trunk": 0,
+					"canopy_a": 1,
+					"canopy_b": 2,
+					"canopy_c": 3,
+					"lit": 4,
+					"tag": 5,
+					"back": 6,
+					"strip": 7
+				},
+				"front": 40,
+				"back": -30,
+				"inside": [
+					56,
+					33
+				],
+				"behind": [
+					88,
+					150
+				],
+				"doorstep": [
+					0,
+					50
+				],
+				"doormat": [
+					0,
+					23
+				],
+				"spot_r": 9
+			},
 			"atlas": "res://assets/sprites/dz_nook.png",
 			"frame": [
-				44,
-				40
+				64,
+				52
 			],
 			"foot": [
-				22,
-				37
+				32,
+				48
 			],
 			"frames": {
-				"crook_free": 0,
-				"crook_tag": 1,
-				"lamp_paper": 2,
-				"lamp_jar": 3,
-				"cushion_lilac": 4,
-				"cushion_moss": 5,
-				"cushion_amber": 6,
-				"bench": 7,
-				"shelf": 8,
-				"curio": 9,
-				"pot_moss": 10,
-				"pot_sleepbud": 11,
-				"pot_fern": 12
+				"armchair_lilac": 0,
+				"armchair_moss": 1,
+				"armchair_amber": 2,
+				"bench": 3,
+				"lamp_paper": 4,
+				"lamp_jar": 5,
+				"shelf": 6,
+				"curio": 7,
+				"pot_moss": 8,
+				"pot_sleepbud": 9,
+				"pot_fern": 10,
+				"hammock": 11,
+				"hammock_front": 12,
+				"spot_sit": 13,
+				"spot_lie": 14,
+				"spot_mat": 15,
+				"spot_claim": 16
 			},
-			"hammock": [
-				"res://assets/sprites/prop_dz_hammock_base.png",
-				"res://assets/sprites/prop_dz_hammock_front.png"
-			],
 			"layout": {
-				"crook": [
-					34,
-					3
+				"seat": [
+					-30,
+					-12
 				],
-				"rest": [
-					2,
-					-8
+				"lamp": [
+					26,
+					-29
 				],
 				"shelf": [
-					-33,
-					-3
-				],
-				"cushion": [
-					-14,
-					9
+					-24,
+					-29
 				],
 				"pot": [
-					15,
-					10
+					40,
+					-6
+				],
+				"rest": [
+					87,
+					24
 				]
 			},
 			"seats": {
-				"hammock": {
+				"cushion": {
 					"at": [
-						2,
-						-7
-					],
-					"face": [
-						-1,
-						0
-					],
-					"off": [
-						2,
-						8
-					],
-					"pose": "lie",
-					"pose_lift": -3
-				},
-				"bench": {
-					"at": [
-						2,
+						-30,
 						-12
 					],
 					"face": [
@@ -1832,44 +2021,76 @@
 						1
 					],
 					"off": [
-						2,
-						2
+						-30,
+						5
 					],
-					"pose_lift": 2
+					"spot": [
+						-30,
+						5
+					],
+					"pose_lift": 4
 				},
-				"cushion": {
+				"bench": {
 					"at": [
-						-14,
-						8
+						-30,
+						-12
 					],
 					"face": [
 						0,
 						1
 					],
 					"off": [
-						-14,
-						20
+						-30,
+						5
 					],
-					"pose_lift": 1
+					"spot": [
+						-30,
+						5
+					],
+					"pose_lift": 2
+				},
+				"hammock": {
+					"at": [
+						87,
+						24
+					],
+					"face": [
+						-1,
+						0
+					],
+					"off": [
+						87,
+						40
+					],
+					"spot": [
+						87,
+						40
+					],
+					"pose": "lie",
+					"pose_lift": -3
 				}
 			},
 			"slots": [
 				{
 					"key": "cushion",
-					"name": "Cushion",
+					"name": "A seat",
 					"default": "moss",
 					"choices": [
 						{
 							"key": "lilac",
-							"name": "Lilac"
+							"name": "Lilac armchair"
 						},
 						{
 							"key": "moss",
-							"name": "Moss"
+							"name": "Moss armchair"
 						},
 						{
 							"key": "amber",
-							"name": "Amber"
+							"name": "Amber armchair"
+						},
+						{
+							"key": "bench",
+							"name": "Log bench"
 						},
 						{
 							"key": "none",
@@ -1879,7 +2100,7 @@
 				},
 				{
 					"key": "lamp",
-					"name": "Lamp",
+					"name": "A light",
 					"default": "none",
 					"choices": [
 						{
@@ -1898,16 +2119,12 @@
 				},
 				{
 					"key": "rest",
-					"name": "Somewhere to rest",
-					"default": "none",
+					"name": "Outside",
+					"default": "hammock",
 					"choices": [
 						{
 							"key": "hammock",
 							"name": "Hammock"
-						},
-						{
-							"key": "bench",
-							"name": "Log bench"
 						},
 						{
 							"key": "none",
@@ -1932,7 +2149,7 @@
 				},
 				{
 					"key": "pot",
-					"name": "Pot",
+					"name": "A plant",
 					"default": "none",
 					"choices": [
 						{
@@ -1987,21 +2204,65 @@
 					{
 						"key": "watch",
 						"name": "Watch the night",
-						"blurb": "Lean back and look up through the treetops for a while.",
+						"blurb": "Lie back in the hammock and look up at the sky for a while.",
 						"seats": [
-							"cushion",
-							"bench",
 							"hammock"
 						]
 					}
 				],
 				"watch": {
-					"ease_in": 6.0,
-					"ease_out": 2.5,
-					"zoom": 0.72,
-					"lift": 56,
-					"deep": 0.4,
-					"glance_every": 6.0
+					"ease_in": 2.2,
+					"ease_out": 1.6,
+					"eye": 11,
+					"pitch_from": -24,
+					"pitch_to": -84,
+					"lens": 118,
+					"reach": 320,
+					"max_trees": 28,
+					"sky_from": 0.55,
+					"glance_every": 6.0,
+					"sky": {
+						"top": [
+							0.05,
+							0.06,
+							0.16
+						],
+						"edge": [
+							0.2,
+							0.16,
+							0.34
+						],
+						"band": [
+							0.62,
+							0.58,
+							0.86
+						],
+						"moon": [
+							0.98,
+							0.95,
+							0.86
+						],
+						"moon_at": [
+							0.24,
+							-0.22
+						],
+						"cloud": [
+							0.16,
+							0.13,
+							0.26
+						],
+						"leaf": [
+							0.03,
+							0.04,
+							0.08
+						],
+						"rim": [
+							0.22,
+							0.2,
+							0.38
+						],
+						"fireflies": 14
+					}
 				},
 				"knit": {
 					"seconds": 180,
@@ -2129,16 +2390,16 @@
 					"spots": 3,
 					"at": [
 						[
-							-36,
-							14
+							-60,
+							42
 						],
 						[
-							-2,
-							17
+							-45,
+							51
 						],
 						[
-							32,
-							15
+							-29,
+							56
 						]
 					],
 					"atlas": "res://assets/sprites/dz_nook_made.png",
@@ -2181,8 +2442,8 @@
 					"whittle_again": "You pick up %s again and find where the knife left off.",
 					"whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
 					"whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
-					"watch": "You lean back and look up through the treetops. Your companion settles beside you and looks up too.",
-					"watch_stop": "You bring your eyes back down to the moss.",
+					"watch": "Lie back and look up. The treetops lean in round a sky full of stars. Your companion curls up under the hammock.",
+					"watch_stop": "You bring your eyes back down from the stars.",
 					"watch_sleepwalker": "Far off between the trees, something very big is walking in its sleep.",
 					"watch_upside_down": "The lamps hang from the moss tonight, and the ponds are full of stars.",
 					"watch_whale": "High over the wood, a whale of paper lanterns swims slowly by.",
@@ -2204,22 +2465,23 @@
 				]
 			},
 			"lines": {
-				"free": "A mossy nook, with an empty hook on its crook. Nobody's for now. You could make it yours.",
+				"free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Stand on the doorstep to make it yours.",
 				"move": "You've a nook already. Make this one yours instead, and let the other go? Ask again to move.",
-				"claimed": "You hang your tag on the crook. This nook is yours: arrange it however you like.",
-				"claimed_back": "You hang your tag on the crook and set it out just the way you had it.",
-				"courtesy": "It's yours while you're here. Let it go when you leave, so someone else can curl up in it.",
-				"moved": "You take your tag from the old nook and hang it here, everything set out as you had it.",
-				"released": "You take your tag from the crook. The nook's free for someone else to curl up in.",
-				"theirs": "%s's nook, for now. Anyone may sit a while.",
+				"claimed": "You hang your tag by the door, and the windows warm. This little house is yours: stand on the doormat inside to arrange it.",
+				"claimed_back": "You hang your tag by the door and set it out just the way you had it.",
+				"courtesy": "It's yours while you're here. Let it go when you leave, so someone else can make it home.",
+				"moved": "You take your tag from the old door and hang it here, everything set out as you had it.",
+				"released": "You take your tag from the peg. The little house is free for someone else to make home.",
+				"theirs": "%s's nook, for now. Anyone may come in and sit a while.",
 				"shelf": "On its shelf, under a little bell-jar: %s.",
 				"shelf_plain": "On its shelf, under a little bell-jar: a pale pebble, kept for later.",
-				"on_show": "Set out on little stones: %s.",
-				"home": "Your companion pads round your nook once, then settles, pleased to be back.",
-				"taken": "Somebody has just made that nook theirs.",
-				"away": "Walk into the nook to make it yours.",
-				"bad": "That doesn't quite fit the nook.",
-				"friend": "%s has made a nook theirs."
+				"on_show": "Set out on little stones by the door: %s.",
+				"home": "Your companion trots in through the round door, has a good sniff round, and settles, pleased to be home.",
+				"taken": "Somebody has just made that one theirs.",
+				"away": "Stand on the doorstep to make it yours.",
+				"bad": "That doesn't quite fit.",
+				"friend": "%s has hung their tag on a door in the wood.",
+				"far": "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home."
 			}
 		},
 		"deep_night": {

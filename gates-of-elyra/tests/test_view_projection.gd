@@ -14,11 +14,40 @@ static func run_all() -> int:
 	fails += _test_heading_turns_the_world()
 	fails += _test_pitch_raises_horizon()
 	fails += _test_visible_bounds()
+	fails += _test_project3()
 	fails += _test_rig_swings_behind()
 	fails += _test_rig_steps_back_without_flipping()
 	fails += _test_rig_sideways_is_gentle()
 	fails += _test_rig_lingers()
 	return fails
+
+
+## Points above the ground, and a camera tilted UP (Dozewood's night watch, lying on your back).
+static func _test_project3() -> int:
+	var f := 0
+	var v := ViewProjection.new().configure({ "height": 53.0, "back": 220.0, "pitch_deg": 8.0, "shift": 30.0 })
+	v.center = Vector2(40, -60)
+	v.yaw = 0.7
+	var same := true
+	for p in [Vector2(40, -60), Vector2(100, -300), Vector2(-50, -200)]:
+		same = same and v.project3(p, 0.0).is_equal_approx(v.project(p))
+	f += _check("on the ground, project3 is project", same)
+	f += _check("higher is higher up the screen", v.project3(Vector2(40, -60), 40.0).y < v.project3(Vector2(40, -60), 0.0).y)
+	# lying on your back: the eye 10 up, tilted up almost to the zenith, a fixed lens, the view centred
+	var u := ViewProjection.new().configure({ "height": 10.0, "back": 0.0, "pitch_deg": -90.0, "shift": 0.0 })
+	u.focal_override = 140.0
+	u.center = Vector2(500, 500)
+	f += _check("straight overhead is the middle of the view", u.project3(Vector2(500, 500), 80.0).is_equal_approx(Vector3(0, 0, 2.0)))
+	var near := u.project3(Vector2(560, 500), 80.0)
+	var low := u.project3(Vector2(560, 500), 30.0)
+	f += _check("a treetop beside you leans in over you: its trunk comes from further out", near.x > 0.0 and low.x > near.x)
+	f += _check("a higher treetop is smaller", u.project3(Vector2(500, 500), 160.0).z < u.project3(Vector2(500, 500), 80.0).z)
+	f += _check("below the eye is out of the view", u.project3(Vector2(560, 500), 5.0).z <= 0.0)
+	var tilt := ViewProjection.new().configure({ "height": 10.0, "back": 0.0, "pitch_deg": -45.0, "shift": 0.0 })
+	tilt.focal_override = 140.0
+	tilt.center = Vector2.ZERO
+	f += _check("tilted half up, a point straight ahead along the tilt is the middle", tilt.project3(Vector2(0, -50), 60.0).is_equal_approx(Vector3(0, 0, 140.0 / (50.0 * sqrt(2.0)))))
+	return f
 
 
 static func _check(name: String, ok: bool) -> int:

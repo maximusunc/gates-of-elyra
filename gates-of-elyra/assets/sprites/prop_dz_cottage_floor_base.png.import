@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4xq6ocej50i1"
-path="res://.godot/imported/prop_dz_nook_base.png-9048d253368edf92f983dab2007d0475.ctex"
+uid="uid://c3joa0q3a76bt"
+path="res://.godot/imported/prop_dz_cottage_floor_base.png-67a6626e862acc94ce1641a45b9bb3ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/prop_dz_nook_base.png"
-dest_files=["res://.godot/imported/prop_dz_nook_base.png-9048d253368edf92f983dab2007d0475.ctex"]
+source_file="res://assets/sprites/prop_dz_cottage_floor_base.png"
+dest_files=["res://.godot/imported/prop_dz_cottage_floor_base.png-67a6626e862acc94ce1641a45b9bb3ba.ctex"]
 
 [params]
 

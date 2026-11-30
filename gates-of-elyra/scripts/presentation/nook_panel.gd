@@ -1,14 +1,14 @@
 class_name NookPanel
 extends CozySheet
-## YOUR NOOK's sheet (Dozewood, issue #186), opened in your own nook (Use: "Arrange", or examine it). One row per fixed
-## SLOT (a cushion, a lamp, somewhere to rest, a shelf, a pot), each a few authored choices as pills, the chosen one
+## YOUR NOOK's sheet (Dozewood, issue #186), opened on your own cottage's doormat (Use: "Arrange", or examine it there).
+## One row per fixed SLOT (a seat, a light, a hammock outside, a shelf, a plant), each a few authored choices as pills, the chosen one
 ## lit. Everything is free: a place to make yours, not a shop. A tap changes the nook at once on your screen's world
 ## behind the sheet once the server agrees (NookDirector sends it, a moment after your last tap, so a few quick taps
 ## go as one); everyone else sees it then too.
 ##
 ## A nook is held lightly: it's yours while you're in the wood, plus a little while after you leave. "Let it go" frees it
 ## now, for someone else to curl up in (one tap, no question: how you arranged it is remembered for the next nook you
-## make yours). Opened from further off (examining your nook from across the glade), the sheet offers only that.
+## make yours). Opened anywhere but the doormat (examining your cottage from across the glade), it offers only that.
 
 ## The nook's rules (its slots), which nook, and how it's arranged now.
 var rules: NookRules
@@ -20,7 +20,9 @@ var shelf: Dictionary = {}
 var on_change: Callable
 ## Called when "Let it go" is tapped (NookDirector.release).
 var on_release: Callable
-## Whether the slots can be changed here (standing in the nook); from further off only "Let it go" is offered.
+## What the sheet says when it can't arrange (the spec's `lines.far`).
+var far_note := ""
+## Whether the slots can be changed here (standing on the doormat); anywhere else only "Let it go" is offered.
 var can_arrange := true
 ## ON SHOW (Nook activities): what can be made (labels; null: nothing to show), what we've made (key -> how many),
 ## what's on show now, and who to tell when it changes (NookDirector: `nook_show`).
@@ -41,12 +43,12 @@ var _wait := 0.0
 func _build() -> void:
 	width = 320.0
 	eyebrow("Your nook")
-	heading("Make it yours" if can_arrange else "Your nook, for now")
+	heading("Make it home" if can_arrange else "Your nook, for now")
 	# (one short note: the sheet is tall on a phone already)
 	if can_arrange:
 		note("Everything here is free. It's yours while you're in the wood, and a little after; let it go when you're done.")
 	else:
-		note("It's yours while you're in the wood, and a little after. Walk over to it to change what stands in it, or let it go, so someone else can curl up in it.")
+		note(far_note if far_note != "" else "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home.")
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 3)

@@ -112,13 +112,16 @@ func is_lying() -> bool:
 	return i >= 0 and i < _seats.size() and String(_seats.seat(i)["pose"]) == "lie"
 
 
-## PLACE ACTION (FishingDirector.places): "Sit" by a free seat, "Stand up" while sitting. Cached.
+## PLACE ACTION (FishingDirector.places): "Sit" by a free seat ("Lie down" by a hammock or a lounger), "Stand up"
+## while sitting. Cached.
 func place_action() -> Dictionary:
 	if _seats == null:
 		return {}
 	if _player.is_sitting():
 		return { "verb": "Stand up", "icon": "seat", "rank": 0 }
-	return { "verb": "Sit", "icon": "seat", "rank": 2 } if _free >= 0 else {}
+	if _free < 0:
+		return {}
+	return { "verb": "Lie down" if String(_seats.seat(_free)["pose"]) == "lie" else "Sit", "icon": "seat", "rank": 2 }
 
 
 func place_use() -> void:
