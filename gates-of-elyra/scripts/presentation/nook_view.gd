@@ -10,13 +10,13 @@ extends RefCounted
 ##     of the trunk's back half, sorted at the back wall) and the STRIP (its front half cut low, the doorway a gap) show.
 ##   * the FURNISHINGS (`atlas`, dz_nook.png, each frame standing on its `foot`): an armchair or a log bench, a lamp and
 ##     a shelf on the back wall (the curio in its bell-jar tinted with the owner's find), a plant pot; outside, the
-##     hammock slung to the next tree (its front lip over whoever lies in it); and the SPOTS, soft outlines on the floor
-##     with a small glyph, one per job (`show_spots`).
+##     hammock slung to the next tree (its front lip over whoever lies in it); and the little PLAN of the room pinned to
+##     the back wall (third pass: its owner taps it to arrange the place; NookDirector).
 ##   * ON SHOW (Nook activities): up to three things its owner made, each on a small flat stone by the door.
 ##   * the FIRE PIT in front (second pass): the pit is a prop (cold ash in a ring of stones); a NookFireView over it burns
 ##     while the cottage is someone's, catching when a claim lands and dying down when it's let go (`layout.pit`).
 ## NookDirector says what each cottage shows (`show_nook`), whether you're in it (`set_inside`) or behind its crown
-## (`set_behind`) and which spots to show. Nothing here runs per frame except `step` while a cottage is opening or
+## (`set_behind`). Nothing here runs per frame except `step` while a cottage is opening or
 ## closing (a fade over a third of a second); a cottage's sprites are rebuilt only when its claim changes, and the room's
 ## furnishings are hidden while its trunk is shut over them.
 
@@ -26,9 +26,6 @@ const SORT := { "seat": -4.0, "hammock": -1.0, "hammock_front": 2.0 }
 const CUT_SPEED := 3.2          # the cutaway opens / closes over about a third of a second
 const CROWN_LIFT := 16.0        # how far the crown rises as it lifts away
 const BEHIND_ALPHA := 0.45      # the crown while you're behind it
-const SPOT_FAINT := 0.38
-const SPOT_LIT := 0.95
-const SPOT_SORT := -7.0         # a spot sorts just above its outline, so whoever stands on it is drawn over it
 
 var _scenery: Node2D
 var _atlas: Texture2D
@@ -49,7 +46,6 @@ var _fires: Array = []            # per nook: its fire pit's NookFireView, or nu
 var _nodes: Array = []            # per nook: [Node2D] its furnishings and things on show
 var _fronts: Array = []           # per nook: its hammock's front lip (Sprite2D), or null
 var _shown: Array = []            # per nook: a short key of what it shows (tests, and to skip a rebuild)
-var _spots: Array = []            # per nook: { key: String, nodes: [Sprite2D] }
 var _cut: Array = []              # per nook: 0 shut .. 1 opened up (the cutaway)
 var _cut_to: Array = []           # per nook: where its cut is heading
 var _behind: Array = []           # per nook: 1 normally .. BEHIND_ALPHA while you're behind it
@@ -99,7 +95,6 @@ func setup(scenery: Node2D, cfg: Dictionary, centres: Array) -> void:
 		_nodes.append([])
 		_fronts.append(null)
 		_shown.append("")
-		_spots.append({ "key": "", "nodes": [] })
 		_cut.append(0.0)
 		_cut_to.append(0.0)
 		_behind.append(1.0)
@@ -229,6 +224,8 @@ func show_nook(i: int, claim: Dictionary, pop := false) -> Sprite2D:
 	var pot := String(arr.get("pot", "none"))
 	if pot != "none":
 		_piece(i, "pot_" + pot, c + _at("pot"), 0.0, true)
+	if _frames.has("plan") and _layout.has("plan"):
+		_piece(i, "plan", c + _at("plan"), 0.0, true)   # (every claimed cottage has its plan on the wall)
 	if String(arr.get("rest", "none")) == "hammock":
 		_hammock_at(i, c + _at("rest"))
 	var show: Array = claim.get("show", [])
@@ -340,48 +337,6 @@ func _sync_inside(i: int, force_on := false) -> void:
 			(n as CanvasItem).visible = on
 
 
-# ── the spots ──
-
-## Show cottage `i`'s spots: [{ kind: "sit" | "lie" | "mat" | "claim", at: Vector2 (world), lit: bool }] (a lit one is
-## the one you stand on); [] hides them. Rebuilt only when which spots changes; lit or not is a modulate.
-func show_spots(i: int, spots: Array) -> void:
-	if i < 0 or i >= _spots.size() or _atlas == null:
-		return
-	var rec: Dictionary = _spots[i]
-	var key := "|".join(spots.map(func(s: Dictionary) -> String: return "%s@%s" % [s["kind"], s["at"]]))
-	if key != String(rec["key"]):
-		for n in rec["nodes"]:
-			if is_instance_valid(n):
-				(n as Node).queue_free()
-		var made: Array = []
-		for s in spots:
-			var at: Vector2 = s["at"]
-			var sp := _sprite("spot_" + String(s["kind"]))
-			sp.position = at + Vector2(0, SPOT_SORT)
-			sp.offset = -_foot - Vector2(0, SPOT_SORT)
-			sp.name = "Nook%d_spot_%s" % [i, s["kind"]]
-			sp.set_meta("understory", true)
-			_scenery.add_child(sp)
-			made.append(sp)
-		rec["key"] = key
-		rec["nodes"] = made
-	for k in (rec["nodes"] as Array).size():
-		var sp: Sprite2D = rec["nodes"][k]
-		if is_instance_valid(sp):
-			sp.modulate.a = SPOT_LIT if bool(spots[k].get("lit", false)) else SPOT_FAINT
-
-
-## The spots shown at cottage `i`, as [kind, lit] pairs (tests).
-func spots_shown(i: int) -> Array:
-	if i < 0 or i >= _spots.size():
-		return []
-	var out: Array = []
-	for sp in _spots[i]["nodes"]:
-		if is_instance_valid(sp):
-			out.append([String((sp as Node).name).get_slice("_spot_", 1), (sp as CanvasItem).modulate.a > 0.5])
-	return out
-
-
 func free_all() -> void:
 	for list in _nodes:
 		for n in list:
@@ -391,10 +346,6 @@ func free_all() -> void:
 		for part in ["trunk", "back", "strip"]:
 			if (sh as Dictionary).has(part) and is_instance_valid(sh[part]):
 				(sh[part] as Node).queue_free()
-	for rec in _spots:
-		for n in rec["nodes"]:
-			if is_instance_valid(n):
-				(n as Node).queue_free()
 	for f in _fires:
 		if f != null and is_instance_valid(f):
 			(f as Node).queue_free()
@@ -404,7 +355,6 @@ func free_all() -> void:
 	_shown = []
 	_centres = []
 	_shells = []
-	_spots = []
 	_cut = []
 	_cut_to = []
 	_behind = []
@@ -418,7 +368,7 @@ static func _key(claim: Dictionary) -> String:
 	if claim.is_empty():
 		return "free"
 	var arr: Dictionary = claim.get("arrangement", {})
-	var parts := ["tag"]
+	var parts := ["tag", "plan"]
 	var seat := String(arr.get("cushion", "none"))
 	if seat == "bench":
 		parts.append("bench")

@@ -1,6 +1,7 @@
 class_name NookPanel
 extends CozySheet
-## YOUR NOOK's sheet (Dozewood, issue #186), opened on your own cottage's doormat (Use: "Arrange", or examine it there).
+## YOUR NOOK's sheet (Dozewood, issue #186), opened from the little plan on your own cottage's back wall (its bubble, or
+## Use: "Arrange").
 ## One row per fixed SLOT (a seat, a light, a hammock outside, a shelf, a plant), each a few authored choices as pills, the chosen one
 ## lit. Everything is free: a place to make yours, not a shop. A tap changes the nook at once on your screen's world
 ## behind the sheet once the server agrees (NookDirector sends it, a moment after your last tap, so a few quick taps
@@ -8,7 +9,7 @@ extends CozySheet
 ##
 ## A nook is held lightly: it's yours while you're in the wood, plus a little while after you leave. "Let it go" frees it
 ## now, for someone else to curl up in (one tap, no question: how you arranged it is remembered for the next nook you
-## make yours). Opened anywhere but the doormat (examining your cottage from across the glade), it offers only that.
+## make yours). Opened from the door (examining your cottage from outside), it offers only that.
 
 ## The nook's rules (its slots), which nook, and how it's arranged now.
 var rules: NookRules
@@ -22,7 +23,7 @@ var on_change: Callable
 var on_release: Callable
 ## What the sheet says when it can't arrange (the spec's `lines.far`).
 var far_note := ""
-## Whether the slots can be changed here (standing on the doormat); anywhere else only "Let it go" is offered.
+## Whether the slots can be changed here (from the plan, inside); from the door only "Let it go" is offered.
 var can_arrange := true
 ## ON SHOW (Nook activities): what can be made (labels; null: nothing to show), what we've made (key -> how many),
 ## what's on show now, and who to tell when it changes (NookDirector: `nook_show`).
@@ -48,7 +49,7 @@ func _build() -> void:
 	if can_arrange:
 		note("Everything here is free. It's yours while you're in the wood, and a little after; let it go when you're done.")
 	else:
-		note(far_note if far_note != "" else "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home.")
+		note(far_note if far_note != "" else "It's yours while you're in the wood, and a little after. The plan pinned up inside changes what's in it; or let it go, so someone else can make it home.")
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 3)

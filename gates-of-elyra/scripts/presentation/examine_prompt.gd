@@ -7,7 +7,8 @@ extends Control
 ##
 ## The bubble just reads "Examine" — no object name. What the thing IS should come across from how it
 ## looks in the world, and the hint line names it once you actually examine it, so spelling it out on
-## the prompt would only be noise.
+## the prompt would only be noise. A thing whose tap does one plain thing may name the ACTION instead
+## (an entry's `prompt`: a cottage's plan says "Arrange", its chair "Settle in" or "Sit").
 ##
 ## Pure presentation: the world controller tells it WHERE to point (a world position) and listens for
 ## `pressed`; it owns none of the interaction logic. Lives on a CanvasLayer (so it isn't scaled by the
@@ -35,17 +36,19 @@ func _ready() -> void:
 	visible = false
 
 	_button = Button.new()
-	_button.text = "Examine"  # constant — never names the object (see class docs)
+	_button.text = "Examine"  # never names the object; at most the action (see class docs)
 	_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	UiStyle.hud_button(_button, 10, 600, 8, 10.0, 3.0)
 	_button.pressed.connect(func() -> void: pressed.emit())
 	add_child(_button)
 
 
-## Point the prompt at a world object (the bubble text is the constant "Examine"). Fades in if it
-## wasn't already showing.
-func point_at(world_pos: Vector2) -> void:
+## Point the prompt at a world object. Fades in if it wasn't already showing. The bubble reads "Examine",
+## unless the thing names what a tap does (`text`: Dozewood's cottages, "Arrange", "Settle in", "Make it yours").
+func point_at(world_pos: Vector2, text := "Examine") -> void:
 	_target_world = world_pos
+	if _button.text != text:
+		_button.text = text
 	if not _active:
 		_active = true
 		visible = true

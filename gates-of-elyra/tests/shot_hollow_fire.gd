@@ -20,12 +20,14 @@ extends SceneTree
 ## gift from the last resting place shown too), "upside_down" (an upside-down night by the ponds: lamps hanging from the
 ## ground, the sky in the water, your companion's dream upside-down), "whale" (the lantern-whale over the wood),
 ## "dream_book_thread" (the Dream-book page with the quiet thread's lines). YOUR NOOK's cottages: "nook_bare" (a free
-## cottage, dark, you walking up to it, its doorstep's outline faint), "nook_doorstep" (on its doorstep, the outline lit,
-## Use offering Make it yours), "nook" (your own from outside: windows lit, your tag, a friend in the hammock, two things
-## on show), "nook_pair" (yours and a free one side by side), "nook_inside" (in the room: the cutaway, the chair's and
-## the doormat's outlines), "nook_mat" (on the doormat, Arrange), "nook_sit" (in your armchair), "nook_bench" (a friend's
-## cottage, you on their log bench), "nook_hammock" (lying in your hammock outside), "nook_behind" (behind the crown, it
-## fades), "nook_sheet" (the arrange sheet, on the doormat), "nook_far" (the sheet from outside: only "Let it go"),
+## cottage, dark, you walking up to it), "nook_doorstep" (by its door: the "Make it yours" bubble, and Use the same),
+## "nook" (your own from outside: windows lit, your tag, a friend in the hammock, two things on show), "nook_pair" (yours
+## and a free one side by side), "nook_inside" (in the room: the cutaway, the plan on the back wall, by the chair its
+## "Settle in" bubble), "nook_plan" (by the plan, its "Arrange" bubble), "nook_chair_tap" (the chair's bubble tapped:
+## sat down with the settle-in sheet open), "nook_sit" (in your armchair), "nook_bench" (a friend's cottage, you on their
+## log bench), "nook_friend_chair" (in a friend's cottage, by their chair: "Sit"), "nook_hammock_near" (by your hammock
+## outside: "Settle in"), "nook_hammock" (lying in your hammock outside), "nook_behind" (behind the crown, it fades),
+## "nook_sheet" (the arrange sheet, from the plan), "nook_far" (the sheet from outside: only "Let it go"),
 ## "nook_settle" (sat in your armchair, the Settle in sheet open), "nook_shelf" (its shelf of storybooks), "nook_read" (a
 ## book open in the reading panel), "nook_reading" (you reading in your armchair and a friend reading in your hammock),
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
@@ -412,7 +414,7 @@ func _next() -> void:
 				"Somebody fell asleep here, long before the moss. The moss came afterwards, to keep them warm.",
 				"Whoever it was, they were small, and they slept curled up, nose tucked under a paw.",
 				"Nobody hung the lamps. They are the dreamer, remembering what lamps were like."] } })
-		"nook_bare", "nook_doorstep", "nook", "nook_pair", "nook_inside", "nook_mat", "nook_sit", "nook_bench", "nook_hammock", "nook_behind", "nook_sheet", "nook_far":
+		"nook_bare", "nook_doorstep", "nook", "nook_pair", "nook_inside", "nook_plan", "nook_chair_tap", "nook_sit", "nook_bench", "nook_friend_chair", "nook_hammock_near", "nook_hammock", "nook_behind", "nook_sheet", "nook_far":
 			for sh in _world.get_node("UI").get_children():
 				if sh is CozySheet:
 					(sh as CozySheet).queue_free()
@@ -420,6 +422,7 @@ func _next() -> void:
 				_world._player.stand_up()
 			for pid in _world._presence_dir._remote_pairs.keys():
 				_world._presence_dir._on_peer_left(pid)
+			_world._nook_act_dir._sheet = null
 			var net := root.get_node("/root/Net")
 			net._my_id = "me"
 			var nd = _world._nook_dir
@@ -427,11 +430,11 @@ func _next() -> void:
 			var c: Vector2 = nd.rules().position_of(k)
 			var st := String(_stages[_at])
 			var list: Array = []
-			if st in ["nook", "nook_pair", "nook_inside", "nook_mat", "nook_sit", "nook_hammock", "nook_behind", "nook_sheet", "nook_far"]:
+			if st in ["nook", "nook_pair", "nook_inside", "nook_plan", "nook_chair_tap", "nook_sit", "nook_hammock_near", "nook_hammock", "nook_behind", "nook_sheet", "nook_far"]:
 				list.append({ "nook": k, "by": "me", "name": "Mossy Wren", "arrangement": { "cushion": "lilac", "lamp": "jar",
 					"rest": "hammock", "shelf": "shelf", "pot": "fern" }, "shelf": { "label": "a hedge seed", "color": [0.45, 0.75, 0.42] },
 					"show": ["knit:scarf:moss", "whittle:fox"] })
-			elif st == "nook_bench":
+			elif st == "nook_bench" or st == "nook_friend_chair":
 				list.append({ "nook": k, "by": "friend", "name": "Dusky Owl", "arrangement": { "cushion": "bench", "lamp": "paper",
 					"rest": "hammock", "shelf": "none", "pot": "sleepbud" } })
 			net._dispatch("nooks", { "full": true, "nooks": list, "freed": [] })
@@ -448,14 +451,18 @@ func _next() -> void:
 					var oc: Vector2 = nd.rules().position_of(other)
 					_world._player.position = (c + oc) * 0.5 + Vector2(0, 70)
 					_world._companion.position = _world._player.position + Vector2(24, 8)
-				"nook_inside":
-					_world._player.position = c + Vector2(10, 4)
-					_world._player.look_toward(Vector2.DOWN)
-					_world._companion.position = c + Vector2(26, 10)
-				"nook_mat", "nook_sheet":
-					_world._player.position = c + Vector2(0, 23)
+				"nook_inside", "nook_chair_tap", "nook_friend_chair":
+					_world._player.position = c + Vector2(-14, 4)
+					_world._player.look_toward(Vector2.LEFT)
+					_world._companion.position = c + Vector2(22, 10)
+				"nook_plan", "nook_sheet":
+					_world._player.position = c + Vector2(32, -10)
 					_world._player.look_toward(Vector2.UP)
-					_world._companion.position = c + Vector2(20, 8)
+					_world._companion.position = c + Vector2(4, 8)
+				"nook_hammock_near":
+					_world._player.position = c + Vector2(82, 50)
+					_world._player.look_toward(Vector2.UP)
+					_world._companion.position = c + Vector2(56, 60)
 				"nook_sit":
 					_sit_me("nook_%d_cushion" % k)
 					_world._companion.position = c + Vector2(-6, 6)
@@ -468,8 +475,13 @@ func _next() -> void:
 					_world._player.position = c + Vector2(14, -70)
 					_world._companion.position = c + Vector2(34, -64)
 			nd._look(true)
+			nd.update(1.0)
+			nd.update(1.0)
+			_world._invalidate_nearest()
+			if st == "nook_chair_tap":
+				nd.on_entry(nd.entry(k, "seat"))
 			if st == "nook_sheet":
-				nd.open_arrange(k)
+				nd.on_entry(nd.entry(k, "plan"))
 			elif st == "nook_far":
 				nd.open_arrange(k, false)
 		"nook_settle", "nook_shelf", "nook_read", "nook_reading", "nook_knit_sheet", "nook_knitting", "nook_show_sheet", "nook_on_show", "nook_whittle_sheet", "nook_whittling", "nook_watch", "nook_watch_whale", "nook_watch_sleepwalker", "nook_watch_eyes", "nook_watch_star", "nook_knitting_start", "nook_knitting_nearly", "nook_whittling_start", "nook_whittling_nearly":
@@ -517,7 +529,7 @@ func _next() -> void:
 					wp[0]._choose("whittle")
 			elif st == "nook_show_sheet":
 				_world._player.stand_up()
-				_world._player.position = nd.rules().position_of(k) + Vector2(0, 23)
+				_world._player.position = nd.rules().position_of(k) + Vector2(32, -10)
 				nd._look(true)
 				nd.open_arrange(k)
 			elif st == "nook_on_show":

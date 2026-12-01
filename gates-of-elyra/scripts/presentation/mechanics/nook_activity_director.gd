@@ -3,8 +3,9 @@ extends Node
 ## YOUR NOOK's ACTIVITIES (Dozewood, docs/dozewood-replay-design.md, "Nook activities, as built"): things to do, sitting
 ## in your OWN nook (on its cushion, its bench, or lying in its hammock where that makes sense).
 ##
-##   * SETTLE IN: sat on one of your own nook's seats, Use says "Settle in" (the first time each visit a word says so
-##     too). It opens NookActivityPanel: the activities this seat allows (the spec's `hangout.nooks.activities`).
+##   * SETTLE IN: tapping your own chair or hammock (its bubble says "Settle in"; NookDirector) sits you down and opens
+##     NookActivityPanel at once (`settle_in`): the activities this seat allows (the spec's `hangout.nooks.activities`).
+##     Sat there with nothing going on, Use says "Settle in" too, to open it again.
 ##   * READ: the little shelf of storybooks (data/nook_books.json, NookBooks): choose one and it opens in
 ##     NookReadingPanel at the page you left it (bookmarks are kept on this device, user://settings.json). A little open
 ##     book is in your hands while you read (NookActivityFx); closing the book ends it, and you stay sitting.
@@ -198,6 +199,17 @@ func place_use() -> void:
 	if _making != "" or _activity == "watch":
 		stop()
 	elif _settled != "" and _activity == "":
+		open_choices()
+
+
+## SETTLE IN from a seat's own bubble (NookDirector: a tap on our own chair or hammock has just sat us down there): the
+## sheet of what this seat allows, at once (so the "settle in" hint isn't needed this visit).
+func settle_in() -> void:
+	_look()
+	if _settled == "":
+		return
+	_hinted = true
+	if _activity == "":
 		open_choices()
 
 

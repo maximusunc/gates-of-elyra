@@ -1,9 +1,8 @@
 extends SceneTree
 ## Headless smoke test for YOUR NOOK's activities (Dozewood, docs/dozewood-replay-design.md, "Nook activities, as
 ## built"). Loads the real World scene from the fixture and, standing in for the server, checks:
-##   * standing in our own nook, or sitting in someone else's, nothing is offered; sitting on our own nook's cushion,
-##     Use says "Settle in" (it takes the button from "Stand up") and a word says so the first time;
-##   * "Settle in" opens the choice sheet; "Read" turns it into the shelf of six books; taking one opens the reading panel
+##   * standing in our own nook nothing is offered; tapping someone else's chair (its bubble: "Sit") only sits us there;
+##   * tapping our own chair (its bubble: "Settle in") sits us down AND opens the choice sheet at once; "Read" turns it into the shelf of six books; taking one opens the reading panel
 ##     at its start, a book in our hands, the activity relayed in our identity ("read:<book>"), the bookmark kept;
 ##   * turning pages keeps the bookmark; closing the book ends reading, keeping our place, and we're still sitting;
 ##   * opening it again resumes at that page; standing up ends reading and closes the book;
@@ -18,7 +17,7 @@ extends SceneTree
 ##     drawn with needles in their yarn;
 ##   * WHITTLING: "Whittle" offers our companion's animal as it is right now and the other subjects; carving one is like
 ##     knitting (a knife in our lap, Stop on Use, the server's finish); the carving can go on show beside the scarf;
-##   * WATCHING THE NIGHT (in the hammock only): the view goes first person, easing up into a night sky with the trees
+##   * WATCHING THE NIGHT (in the hammock only; tapping our own hammock lies us down with the sheet open on it): the view goes first person, easing up into a night sky with the trees
 ##     leaning in round it, the world under it not drawn; the lantern-whale and a near Sleepwalker show in it; on a
 ##     Sleepwalker night a word says so; Use says Stop and it eases back, the world drawn again; standing up does the
 ##     same; a friend watching has their companion lie down and nothing in their hands.
@@ -140,32 +139,26 @@ func _not_settled_checks() -> void:
 	var ad = _ad()
 	ad._look()
 	_check(ad.settled() == "" and ad.place_action().is_empty(), "standing in our own nook: nothing to settle into yet")
-	# sitting on someone else's nook's cushion: not ours
-	_world._seat_dir.sit_on(_nd().seat_index(5, "cushion"))
+	# tapping someone else's nook's chair: it only sits us there
+	_tap_seat(5, "seat")
 
 
 func _settle_checks() -> void:
 	var ad = _ad()
 	ad._look()
-	_check(_world._player.is_sitting() and ad.settled() == "", "sat in a friend's nook: nothing offered")
-	_check(ad.place_action().is_empty(), "...not even Settle in")
+	_check(_world._player.is_sitting() and _world._player.seat_index() == _nd().seat_index(5, "cushion") and ad.settled() == "", "a tap on a friend's chair (\"Sit\") sits us there, nothing more")
+	_check(ad.place_action().is_empty() and _sheet(NookActivityPanel) == null, "...no sheet, not even Settle in")
 	_world._player.stand_up()
-	_world._seat_dir.sit_on(_nd().seat_index(NOOK, "cushion"))
-	_world._player.refresh_seat()
+	_check(String(_nd().entry(NOOK, "seat").get("prompt", "")) == "Settle in", "our own chair's bubble says Settle in")
+	_tap_seat(NOOK, "seat")
 
 
 func _sheet_checks() -> void:
 	var ad = _ad()
 	ad._look()
-	_check(ad.settled() == "cushion", "sat on our own nook's cushion: settled (%s)" % ad.settled())
-	var a: Dictionary = ad.place_action()
-	_check(String(a.get("verb", "")) == "Settle in", "Use says Settle in: %s" % [a])
-	_world._fishing_dir._refresh_place()
-	_check(_world._fishing_dir._place_owner == ad, "it takes the use button from Stand up")
-	_check(_world._hint.text.contains("Settle in"), "the first time, a word says so: %s" % _world._hint.text)
-	ad.place_use()
+	_check(_world._player.is_sitting() and ad.settled() == "cushion", "a tap on our own chair sits us in it: settled (%s)" % ad.settled())
 	var p = _sheet(NookActivityPanel)
-	_check(p != null, "Settle in opens the choice sheet")
+	_check(p != null, "and opens the choice sheet at once")
 	if p == null:
 		return
 	_check(p.offered.size() >= 1 and p.offered[0]["key"] == "read", "Read is on it")
@@ -463,10 +456,14 @@ func _watch_checks() -> void:
 	arr["rest"] = "hammock"
 	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": NOOK, "by": "me", "name": "Mossy Wren",
 		"arrangement": arr, "shelf": null, "show": [] }], "freed": [] })
-	_world._seat_dir.sit_on(nd.seat_index(NOOK, "hammock"))
-	_world._player.refresh_seat()
-	ad._look()
-	_check(ad.settled() == "hammock", "lying in our own hammock")
+	_tap_seat(NOOK, "hammock")
+	_check(ad.settled() == "hammock" and _world._player.seat_index() == nd.seat_index(NOOK, "hammock"), "a tap on our own hammock lies us in it")
+	var hp = _sheet(NookActivityPanel)
+	var hk: Array = (hp.offered as Array).map(func(k: Dictionary) -> String: return k["key"]) if hp != null else []
+	_check(hk == ["read", "watch"], "with the sheet open on Read and Watch the night: %s" % [hk])
+	if hp != null:
+		hp.queue_free()
+	ad._sheet = null
 	var offered: Array = ad.activities().offered("hammock").map(func(k: Dictionary) -> String: return k["key"])
 	_check(offered.has("watch") and offered.has("read") and not offered.has("knit"), "in the hammock: watch or read (%s)" % [offered])
 	var chair: Array = ad.activities().offered("cushion").map(func(k: Dictionary) -> String: return k["key"])
@@ -542,6 +539,18 @@ func _watch_home_checks() -> void:
 
 
 # ── helpers ──
+
+## Walk up to cottage `i`'s chair (inside) or hammock (outside), and tap its bubble.
+func _tap_seat(i: int, part: String) -> void:
+	var nd = _nd()
+	var c: Vector2 = nd.rules().position_of(i)
+	_world._player.position = c + (Vector2(-20, 0) if part == "seat" else Vector2(87, 50))
+	nd._look(true)
+	nd.update(1.0)
+	nd.update(1.0)
+	nd.on_entry(nd.entry(i, part))
+	_world._player.refresh_seat()
+
 
 func _sheet(cls) -> Node:
 	for c in _world.get_node("UI").get_children():

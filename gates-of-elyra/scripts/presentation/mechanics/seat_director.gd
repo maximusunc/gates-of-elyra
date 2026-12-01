@@ -136,8 +136,13 @@ func place_use() -> void:
 	sit_on(_free)
 
 
-## Sit on seat `i` (the use button, or a test).
-func sit_on(i: int) -> void:
+## Whether someone else is on seat `i` already.
+func is_taken(i: int) -> bool:
+	return _seats != null and _presence != null and _seats.taken(i, _presence.remote_player_positions())
+
+
+## Sit on seat `i` (the use button, a seat's own bubble, or a test). `quiet`: say nothing (something else speaks).
+func sit_on(i: int, quiet := false) -> void:
 	_player.sit(_seats.seat(i)["at"], _seats.stand_point(i))
 	_sat_on = i
 	_front_acc = FRONT_STEP   # the hammock's edge folds over us on the next update, not a moment later
@@ -145,7 +150,7 @@ func sit_on(i: int) -> void:
 	_rested = false
 	_free = -1
 	_age = INF
-	if _lines < 2 and not quiet_seats.has(i):   # a word the first couple of times, then just the sitting
+	if _lines < 2 and not quiet and not quiet_seats.has(i):   # a word the first couple of times, then just the sitting
 		_lines += 1
 		_host.show_hint(String(_sit_lines[_rng.randi() % _sit_lines.size()]))
 

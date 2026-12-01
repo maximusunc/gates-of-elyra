@@ -1487,14 +1487,12 @@ def _p_cottage_floor(c):
 # THE FURNISHING ATLAS (dz_nook.png): NOOK_FW x NOOK_FH frames, each standing on its ground point (NOOK_FOOT_X,
 # NOOK_FOOT_Y). Inside: armchairs (three coverings) or a log bench, a lamp on the wall (paper, or a jar lantern on a
 # little bracket shelf), a wall shelf with a bell-jar (the curio in it is tinted by the game), a pot. Outside: the
-# hammock slung from the cottage to the next tree, and its front lip. And the SPOTS: soft outlines on the floor, each
-# with a small glyph (a chair, a hammock, a house for "arrange", a heart for "make it yours"), drawn pale for the game
-# to show faintly or brightly.
+# hammock slung from the cottage to the next tree, and its front lip. And the PLAN (third pass): a little paper layout of
+# the room pinned to the back wall, its owner's to tap to arrange the place.
 NOOK_FW, NOOK_FH = 64, 52
 NOOK_FOOT_X, NOOK_FOOT_Y = 32, 48
 NOOK_FRAMES = ["armchair_lilac", "armchair_moss", "armchair_amber", "bench", "lamp_paper", "lamp_jar", "shelf", "curio",
-               "pot_moss", "pot_sleepbud", "pot_fern", "hammock", "hammock_front", "spot_sit", "spot_lie", "spot_mat",
-               "spot_claim"]
+               "pot_moss", "pot_sleepbud", "pot_fern", "hammock", "hammock_front", "plan"]
 NOOK_CUSHIONS = {
     "lilac": ((0.44, 0.34, 0.58), (0.64, 0.52, 0.80), (0.84, 0.76, 0.96)),
     "moss": ((0.20, 0.34, 0.26), (0.36, 0.54, 0.38), (0.58, 0.74, 0.50)),
@@ -1509,13 +1507,8 @@ NOOK_HAMMOCK_ENDS = (11, 53)          # the cloth's two ends (frame x)
 NOOK_HAMMOCK_TOP = 38                 # the cloth's top row at its ends; it sags HAMMOCK_SAG in the middle
 NOOK_HAMMOCK_TIES = ((4, 26), (59, 22))
 NOOK_PILLOW = (17, 42, 4.6, 2.2)
-SPOT_INK = (0.93, 0.91, 1.0)
-SPOT_GLYPHS = {
-    "sit": ["#....", "#....", "#####", "#...#", "#...#"],
-    "lie": ["#.....#", "##...##", ".#####.", "......."],
-    "mat": ["...#...", "..#.#..", ".#...#.", ".#.#.#.", ".#.#.#."],
-    "claim": [".##.##.", "#######", ".#####.", "..###..", "...#..."],
-}
+PLAN_INK = (0.34, 0.30, 0.52)        # the plan's lines: a faded plum ink
+PLAN_PIN = (0.86, 0.42, 0.40)
 
 
 def _hm_top(x):
@@ -1699,25 +1692,39 @@ def nook_hammock_front():
     return front
 
 
-def _nook_spot(c, kind):
-    """A SPOT: a soft outline on the ground with a small glyph in it (pale; the game shows it faintly, or brightly
-    under your feet). Not inked: it's a mark, not a thing."""
-    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y - 2
-    rx, ry = 12.0, 5.5
-    for y in range(int(gy - ry) - 1, int(gy + ry) + 2):
-        for x in range(int(fx - rx) - 1, int(fx + rx) + 2):
-            e = ((x - fx) / rx) ** 2 + ((y - gy) / ry) ** 2
-            if 0.66 < e <= 1.0:
-                c.put(x, y, SPOT_INK, solid=False, alpha=0.9)
-            elif e <= 0.66:
-                c.put(x, y, SPOT_INK, solid=False, alpha=0.14)
-    rows = SPOT_GLYPHS[kind]
-    gw, gh = len(rows[0]), len(rows)
-    ox, oy = fx - gw // 2, int(gy) - gh // 2
-    for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
-            if ch == "#":
-                c.put(ox + i, oy + j, SPOT_INK, solid=False)
+def _nook_plan(c):
+    """THE PLAN: a little sheet of paper pinned to the back wall (its foot is where the wall meets the floor), with the
+    room drawn on it in faded ink: the round wall with a gap for the door, a chair at the left, a pot at the right, a
+    dotted line out of the door to the hammock, and a pin at the top. One corner curls."""
+    fx, gy = NOOK_FOOT_X, NOOK_FOOT_Y
+    x0, x1, y0, y1 = fx - 7, fx + 7, gy - 25, gy - 13       # the sheet (15 x 13), its bottom 13 px over the floor
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) == (x1, y1):
+                continue   # (the curled corner, below)
+            edge = x == x1 or y == y1
+            c.put(x, y, PAPER[0] if edge else (PAPER[2] if (x - x0) + (y - y0) < 5 else PAPER[1]))
+    c.put(x1 - 1, y1 - 1, PAPER[0])   # the corner curling up
+    c.put(x1, y1 - 1, PAPER[2])
+    c.put(x1 - 1, y1, PAPER[2])
+    # the room: an ellipse of ink, a gap at the bottom for the door
+    cx, cy, rx, ry = fx - 1.0, y0 + 5.0, 5.4, 3.4
+    for k in range(48):
+        a = k / 48.0 * math.tau
+        x, y = cx + math.cos(a) * rx, cy + math.sin(a) * ry
+        if abs(x - cx) < 1.0 and y > cy:
+            continue
+        c.put(round(x), round(y), PLAN_INK)
+    for x, y in [(cx - 3, cy - 1), (cx - 2, cy - 1), (cx - 3, cy), (cx - 2, cy)]:   # the chair, coloured in
+        c.put(round(x), round(y), CLOTH[1])
+    c.put(round(cx + 3), round(cy), (0.36, 0.56, 0.38))                             # the pot
+    for x, y in [(cx, cy + 5), (cx + 2, cy + 6), (cx + 4, cy + 6)]:                  # the way out, to the hammock
+        c.put(round(x), round(y), mix(PLAN_INK, PAPER[1], 0.35))
+    c.put(round(cx + 6), round(cy + 5), CLOTH[0])                                    # the hammock
+    # the pin
+    c.put(fx, y0 - 1, PLAN_PIN)
+    c.put(fx, y0, mix(PLAN_PIN, (0, 0, 0), 0.35))
+    c.put(fx - 1, y0 - 1, mix(PLAN_PIN, (1, 1, 1), 0.4))
 
 
 def nook_frame(name):
@@ -1738,9 +1745,8 @@ def nook_frame(name):
         _nook_pot(c, name[4:])
     elif name == "hammock":
         _nook_hammock(c)
-    elif name.startswith("spot_"):
-        _nook_spot(c, name[5:])
-        return c.img
+    elif name == "plan":
+        _nook_plan(c)
     c.outline()
     return c.img
 
