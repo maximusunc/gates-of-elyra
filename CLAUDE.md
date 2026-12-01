@@ -442,7 +442,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > little out of focus at first (`assets/dz_eyelids.gdshader`, one quad, hidden once open). A starry night (`NightWatchView`:
 > one sky shader, `assets/dz_night_sky.gdshader`, with stars, the moon, a milky band and slow clouds; fireflies; only a few
 > trees' dark crowns framing the edges, `NookWatch.frame_trees`, drawn once a look), and now and then a **shooting star**
-> (the first a few seconds after your eyes open, then every 15 to 40 s; two shader uniforms; the first each visit gets a
+> streaking across the whole sky, off one side to off the other at a gentle slant, in a second or so (the first a few
+> seconds after your eyes open, then every 15 to 40 s; three shader uniforms; the first each visit gets a
 > quiet word and your companion's eyes follow it). On an odd night the lantern-whale swims over or the Sleepwalker passes
 > over the treetops; the world under it isn't drawn while the sky is up. Stop, the stick or getting up: the eyes close, and
 > open on the wood again. What you make is kept with your nook (`made`), and the

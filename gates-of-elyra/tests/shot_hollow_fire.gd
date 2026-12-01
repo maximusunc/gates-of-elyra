@@ -35,7 +35,7 @@ extends SceneTree
 ## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
 ## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_eyes" (a shot every sixth of a
 ## second through the eyes closing on the wood, opening on the sky with their first slow blink, and closing and opening
-## on the wood again; run with --fixed-fps 60), "nook_watch_star" (a shooting star mid-streak).
+## on the wood again; run with --fixed-fps 60), "nook_watch_star" (a shooting star crossing the whole sky: _25, _50, _75 of the way).
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
@@ -148,10 +148,19 @@ func _process(_delta: float) -> bool:
 	if (stage == "nook_watch" or stage == "nook_watch_whale" or stage == "nook_watch_sleepwalker" or stage == "nook_watch_star") and t > 40 and t < 150:
 		_world._nook_act_dir.update(0.1)
 		_world._nook_act_dir.watch()._star_due = 999.0   # (no stray shooting star in these shots)
-	if stage == "nook_watch_star" and t == 156:
+	if stage == "nook_watch_star" and t >= 151 and t <= 159:
+		# a real shooting star (the generator's own), seen at three points of its crossing: a quarter, half way, three
+		# quarters (saved as nook_watch_star_25/_50/_75; the stage's own shot is the last again)
 		var w = _world._nook_act_dir.watch()
-		w._star = { "from": Vector2(-0.30, 0.02), "dir": Vector2(0.36, 0.16), "dur": 0.7, "age": 0.33 }
-		_world._nook_act_dir.update(0.0)
+		if t == 151:
+			w.seed_stars(4)
+			w._star_due = 0.0
+			w.step(true, 0.0)
+		var frac := { 152: 0.25, 155: 0.5, 158: 0.75 }
+		if frac.has(t) and not w._star.is_empty():
+			w._star["age"] = float(w._star["dur"]) * float(frac[t])
+			_world._nook_act_dir.update(0.0)
+			_shot("%s_%02d" % [stage, int(float(frac[t]) * 100.0)])
 	if stage == "nook_watch_eyes":
 		# from frame 40 the eyes close on the wood and open on the sky (about 4.6 s), then from frame 400 they close on it
 		# and open on the wood (2.1 s); run with --fixed-fps 60 so every frame is a sixtieth of a second

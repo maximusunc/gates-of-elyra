@@ -657,11 +657,13 @@ NOOK_ACTIVITIES = {
     # few trees within `reach` frame the edges (the nearest in each of `max_trees` directions, crowns out past `edge_min`
     # of the way to the edge). Stop or get up: they close over the sky (`close_out`), the wood is back while they're shut
     # (`dark_out`) and they open on it (`open_out`). Now and then a SHOOTING STAR: the first `star_first` s after your eyes
-    # open, then every `star_every` s, each crossing in `star_dur` s. `sky`: the night's colours and what's in it
+    # open, then every `star_every` s, each crossing the WHOLE view (off one side to off the other, `star_slant` degrees
+    # below level, a tail `star_tail` of the view's height long) in `star_dur` s. `sky`: the night's colours and what's in it
     # (NightWatchView, assets/dz_night_sky.gdshader).
     "watch": {"close": 0.7, "dark": 0.45, "blink": [[0.9, 0.55], [0.35, 0.55], [0.5, 1.0], [0.25, 1.0], [1.5, 0.0]],
               "close_out": 0.8, "dark_out": 0.3, "open_out": 1.0, "focus": 4.5,
-              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85],
+              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [1.0, 1.4], "star_tail": 0.32,
+              "star_slant": [6.0, 15.0],
               "eye": 11, "pitch_to": -84, "lens": 118, "reach": 320, "max_trees": 5, "edge_min": 0.6, "glance_every": 6.0,
               "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
                       "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],

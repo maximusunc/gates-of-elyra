@@ -1322,6 +1322,25 @@ corners left on screen until the quad hid (the corners now pull back as the lids
 sky and a big one at its top (the edge rule), a flame and light pool too small to read at dusk. *Not checked:* the web
 build's frame rate, two real clients.
 
+**Changes, 2026-12-01 (third pass)** (the owner played the second pass: "This is pretty good", and asked for two
+changes; open for review)
+
+1. **"Can you make the shooting stars go across the whole screen please?"** Each shooting star now crosses the **whole**
+   sky view: it starts just off the left or the right side (either, at random), in the upper half of the sky, and runs
+   to just past the other side, so the head enters and the tail leaves off screen (`NookWatch._step_star`, which now knows
+   the view's shape, `aspect`, set by the director from the sky's size). A **gentle diagonal**: 6 to 15 degrees below
+   level (`star_slant`), and started high enough that it leaves the far side still in the upper sky, never down behind
+   the item bar or the hint pill. Each takes **1 to 1.4 s** (`star_dur`; was 0.55 to 0.85 for a third of the sky); the
+   head runs a touch quicker at first and eases a little toward the end. The **tail** is a fixed length now, about a
+   third of the sky's height (`star_tail` 0.32, a new shader uniform; it was 60% of a short run, which on a full-width
+   run would have been half the screen), growing in over the first few hundredths and the whole streak fading out over
+   its last fifth (mostly off screen by then). The line is a hair thicker (it reads across a wide view). Unchanged: the
+   timing (the first 2.5 to 6 s after the eyes open, then every 15 to 40 s), the quiet word for the first one each visit,
+   your companion's eyes following each one, behind the trees' crowns, nothing sent. *Verified:* `TestNookActivities`
+   (five minutes of stars: each starts off one side and its tail ends off the other, slants 6 to 15 degrees, ends in the
+   upper sky, takes 1 to 1.4 s, both sides used), `smoke_nook_activities`, and screenshots of a real one a quarter, half
+   and three quarters of the way across (`shot_hollow_fire.gd -- <dir> nook_watch_star`, saved as `_25`, `_50`, `_75`).
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

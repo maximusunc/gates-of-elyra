@@ -398,6 +398,9 @@ func _begin_sky() -> void:
 		_host.add_child(_sky)
 		if ui != null:
 			_host.move_child(_sky, ui.get_index())
+	var hs := _sky.half_size()
+	if hs.y > 0.0:
+		_watch.aspect = hs.x / hs.y   # (a shooting star crosses the whole view, whatever its shape)
 	var w: Variant = whale_view.call()
 	if w is LanternWhaleView and (w as LanternWhaleView).is_swimming():
 		var span: Array = (w as LanternWhaleView).span()

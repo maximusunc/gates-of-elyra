@@ -134,7 +134,7 @@ func set_trees(sil: Array) -> void:
 	_trees.queue_redraw()
 
 
-## A shooting star crossing now ({ from, dir, t }) or not ({}): two uniforms while it crosses, one when it's gone.
+## A shooting star crossing now ({ from, dir, tail, t }) or not ({}): a few uniforms while it crosses, one when it's gone.
 func _set_star(star: Dictionary) -> void:
 	if star.is_empty():
 		if _star_on:
@@ -145,6 +145,7 @@ func _set_star(star: Dictionary) -> void:
 	var from: Vector2 = star["from"]
 	var dir: Vector2 = star["dir"]
 	_mat.set_shader_parameter("star_line", Vector4(from.x, from.y, dir.x, dir.y))
+	_mat.set_shader_parameter("star_tail", float(star.get("tail", 0.32)))
 	_mat.set_shader_parameter("star_t", float(star["t"]))
 
 
