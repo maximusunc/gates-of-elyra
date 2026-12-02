@@ -1322,6 +1322,95 @@ corners left on screen until the quad hid (the corners now pull back as the lids
 sky and a big one at its top (the edge rule), a flame and light pool too small to read at dusk. *Not checked:* the web
 build's frame rate, two real clients.
 
+**Changes, 2026-12-01 (third pass)** (the owner played the second pass: "This is pretty good", and asked for two
+changes; open for review)
+
+1. **"Can you make the shooting stars go across the whole screen please?"** Each shooting star now crosses the **whole**
+   sky view: it starts just off the left or the right side (either, at random), in the upper half of the sky, and runs
+   to just past the other side, so the head enters and the tail leaves off screen (`NookWatch._step_star`, which now knows
+   the view's shape, `aspect`, set by the director from the sky's size). A **gentle diagonal**: 6 to 15 degrees below
+   level (`star_slant`), and started high enough that it leaves the far side still in the upper sky, never down behind
+   the item bar or the hint pill. Each takes **1 to 1.4 s** (`star_dur`; was 0.55 to 0.85 for a third of the sky); the
+   head runs a touch quicker at first and eases a little toward the end. The **tail** is a fixed length now, about a
+   third of the sky's height (`star_tail` 0.32, a new shader uniform; it was 60% of a short run, which on a full-width
+   run would have been half the screen), growing in over the first few hundredths and the whole streak fading out over
+   its last fifth (mostly off screen by then). The line is a hair thicker (it reads across a wide view). Unchanged: the
+   timing (the first 2.5 to 6 s after the eyes open, then every 15 to 40 s), the quiet word for the first one each visit,
+   your companion's eyes following each one, behind the trees' crowns, nothing sent. *Verified:* `TestNookActivities`
+   (five minutes of stars: each starts off one side and its tail ends off the other, slants 6 to 15 degrees, ends in the
+   upper sky, takes 1 to 1.4 s, both sides used), `smoke_nook_activities`, and screenshots of a real one a quarter, half
+   and three quarters of the way across (`shot_hollow_fire.gd -- <dir> nook_watch_star`, saved as `_25`, `_50`, `_75`).
+
+2. **"I want to go back on how to interact with the nook. I don't want the spots you stand in, I want the same kind of
+   examine button you can click, but they describe the action."** The floor outlines and their glyphs are gone, and so is
+   the standing-on-a-spot Use logic. Every job at a cottage is now an **examine bubble naming the action** (the game's usual
+   bubble, `ExaminePrompt`, which now takes an optional text: an interactable's `prompt`, "Examine" when it has none):
+   - **The plan.** A new small pixel-art **layout plan** pinned to the back wall of every claimed cottage, east of the lamp
+     (`layout.plan`, 42 px east of the room's middle on the back wall; `dz_nook.png`'s new `plan` frame, 15 x 13 px):
+     cream paper with a curled corner and a red pin, the room drawn on it in faded plum ink as an oval with a gap for the
+     door, the chair coloured in at the left, a green dot for the pot, a dotted way out of the door to a lilac dash for the
+     hammock. In your own cottage, from inside the room, its bubble says **"Arrange"** and a tap opens the arrange sheet
+     (NookPanel, all slots). **Someone else's plan is only a picture**: it doesn't prompt; tapped anyway (a tap on the
+     world picks it), it reads "<Name>'s plan for the little house, pinned up neatly. Somebody likes things just so."
+     Free cottages have no plan.
+   - **The chair** (armchair or bench, the same place): from inside the room, in your own its bubble says **"Settle in"**:
+     a tap sits you down and opens the settle sheet for that seat at once (Read, Knit, Whittle; the first-visit "settle
+     in" hint is skipped, the sheet says it). In someone else's it says **"Sit"** and only sits you.
+   - **The hammock** follows the same pattern: from nearby outside (never from inside the room), in your own it says
+     **"Settle in"**, lies you down and opens the sheet with **Read and Watch the night** (confirmed: the existing set
+     for the hammock, `activities.kinds[].seats`); anywhere else **"Lie down"**.
+   - **Claiming**: the bubble is on the **door itself** (the cottage's existing examine point, at the doorway): a free
+     cottage's says **"Make it yours"**, and a tap claims it; after the "you've a nook already" question it says **"Move
+     here"** until the question lapses (10 s). It prompts only within 30 px of the door's point (`reach`, a new optional
+     per-interactable range in the world's nearest-thing scan), so wherever it shows, the claim is within the server's
+     reach (64 px; the client checks 60, `NookRules.CLAIM_NEAR`). A tap from further off reads "...Come up to the door to
+     make it yours." Your own cottage's door from outside says **"Examine"** and opens the sheet with just **"Let it go"**,
+     as before; someone else's reads their name and shelf, as before. (The peg was the other option: the door is bigger to
+     aim at and was already the cottage's examine point.)
+   - **One bubble at a time**, for whichever thing is nearest, as everywhere: in the room, nearest the chair you see
+     "Settle in", step toward the plan and it becomes "Arrange". The door doesn't prompt from inside its room, the plan and
+     chair only from inside, the hammock only from outside near its cottage, and **nothing prompts while you sit** (a
+     cheap `NookDirector.skip_entry`, asked by the world's cached scan, which is asked again when you go in or out, sit or
+     stand, or a claim changes). The bubbles sit **above** the things: the plan's over the back wall, the chair's caret
+     pointing into the chair's back (moved down 8 px after looking, so it covers less of the shelf above it), so none
+     covers your avatar standing in the room.
+   - **The use button mirrors the bubble**: whatever the nearest cottage thing's bubble says ("Make it yours", "Move here",
+     "Arrange", "Settle in", "Sit", "Lie down"), Use offers too, and does the same thing (`NookDirector.place_action`
+     reads the world's nearest entry). This matches the wood's other things, where Use offers the place's action (the
+     kettle's "Brew", the chimes' "Ring"), and Use never names something other than what the bubble points at. A plain
+     "Examine" (your own door, someone else's door) puts nothing on Use; nor does anything while the arrange sheet is open.
+     While you sit: SeatDirector's "Stand up", or in your own seat NookActivityDirector's "Settle in" (to open the sheet
+     again after closing it) and **"Stop"** while knitting, whittling or watching, as before.
+   - **Seats** carry `offer: false` (SeatLogic; replaces `spot` / `spot_r`, now gone): SeatDirector's ordinary "Sit" never
+     offers them, so a nook seat is sat on only through its bubble (no second "Sit" in the room). A seat tapped from more
+     than 70 px away says "Come a little closer to sit."; one somebody is on says "Somebody's sitting there already."
+     (`SeatDirector.is_taken`). Getting up still puts you on the seat's step-off point. Lingerlong's and the Hollow Fire's
+     seats are unchanged (`offer` defaults to true).
+   - **Removed:** `NookRules.spot_at`, `doorstep`, `doormat`, `spot_r` (the doorway is on the room's middle line);
+     `NookView.show_spots` / `spots_shown`; the spot glyph frames in `dz_nook.png` (`spot_sit`, `spot_lie`, `spot_mat`,
+     `spot_claim`; their slot is now `plan`); the spec's `doorstep`, `doormat`, `spot_r` and every seat's `spot`. The server
+     is unchanged (its reaches cover the bubbles: claim 64, arrange 120).
+   - **Words** (spec `lines`): free "...Come up to the door to make it yours."; claimed "...This little house is yours: its
+     plan is pinned up inside, to arrange it."; far sheet "...The plan pinned up inside changes what's in it; or let it go,
+     so someone else can make it home."; new `plan_theirs`, `plan_far` ("The little plan is pinned up inside. Step in to
+     arrange things."), `closer`, `seat_taken`.
+   - *Verified:* the unit suite (1911 checks: `TestNookRules` the plan's place, the claim reach, the real spec's seats all
+     `offer: false` with clear step-off points and a plan each; `TestSeatLogic` `offer: false` and `taken`), `smoke_nooks`
+     (102: no bubble a little off, "Make it yours" by the door and on screen, Use the same, a tap claims; the plan drawn,
+     "Settle in" nearest the chair and "Arrange" nearest the plan, the use button's Sit leaving the chair be; a tap on the
+     plan opens the sheet; a tap on the chair sits us with the sheet open on Read/Knit/Whittle; no bubbles while sitting;
+     the hammock's "Settle in" lies us down with Read/Watch; a friend's chair "Sit" with no sheet, their plan silent and
+     read as theirs, their hammock "Lie down", a far tap "come closer"; "Move here"; Let it go from the plan's sheet),
+     `smoke_nook_activities` (119: a friend's chair only sits us; our own chair's tap opens the sheet; our hammock's tap
+     opens it on Read and Watch), `smoke_dozewood`, `smoke_hollow_fire`, `smoke_hangout`, `smoke_lingerlong`,
+     `smoke_deep_night`, `smoke_odd_nights` (and `smoke_garden`, `smoke_tea`), and screenshots under Xvfb
+     (`shot_hollow_fire.gd -- <dir> nook_doorstep nook_inside nook_plan nook_chair_tap nook_hammock_near nook_friend_chair
+     nook_sheet nook_sit nook_hammock nook_far nook_watch_star`). *Fixed after looking:* the plan touched the wall's cut rim
+     at the right (moved 3 px in and 1 down), the chair's bubble hid most of the shelf (pointed lower), and the use button
+     still said "Arrange" behind the open arrange sheet (now nothing while it's open). *Not checked:* the web build, two
+     real clients, the server's channel tests (unchanged; they need Elixir 1.15+), the pack build picking up the changed
+     `dz_nook.png` (same file, same pack).
+
 ### Suggested first slice
 
 **A + a handful of gestures**: the Hollow Fire with logs and hammocks, and the day's dreams in the smoke. It's the

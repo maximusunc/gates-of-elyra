@@ -6,8 +6,10 @@ extends RefCounted
 ## seat, a light, a hammock outside, a shelf, a plant), each with a few authored choices, all free. A player can make one
 ## nook theirs (one each per world; the server's rule, Server.Nooks) and arrange it.
 ##
-## ONE SPOT PER JOB: a free cottage is made yours standing on its DOORSTEP; your own is arranged standing on its DOORMAT
-## (just inside the door); every seat has its own spot (SeatLogic's `spot`). `spot_at` says which you stand on.
+## Each thing to do at a cottage is a thing to tap (an "examine" bubble naming the action: NookDirector): the door of a
+## free one ("Make it yours"), the little PLAN pinned to your own one's back wall ("Arrange", `plan`), its chair and its
+## hammock outside ("Settle in" in your own, else "Sit" / "Lie down"; SeatLogic seats with `offer: false`, so the use
+## button's ordinary "Sit" leaves them to the bubbles).
 ##
 ## This keeps what we know of who has which (`restore` from the join's `nooks`, `apply` each change after), answers
 ## "which cottage am I at / in?" and "which is mine?", checks an arrangement against the authored list exactly as the
@@ -17,13 +19,13 @@ extends RefCounted
 
 ## The seats a nook's furniture can make, and which slot choice makes each.
 const SEAT_KINDS := ["hammock", "bench", "cushion"]
-## Half the doorway's width (stepping into it opens the cutaway).
+## Half the doorway's width (stepping into it opens the cutaway; the door is on the room's middle line).
 const DOORWAY := 15.0
+## How near the room's middle you stand to make a cottage yours (the server's reach is a little more: Server.Nooks).
+const CLAIM_NEAR := 60.0
 
 var reach := 30.0
-var doorstep := Vector2(0, 50)  # the spots, from the room's middle: make it yours (outside), arrange it (inside)
-var doormat := Vector2(0, 23)
-var spot_r := 9.0
+var plan := Vector2(46, -29)    # the plan on the back wall (where its foot meets the floor), from the room's middle
 var room := Vector2(56, 33)     # the room, an ellipse round its middle (the cutaway opens while you're in it)
 var front := 40.0               # the trunk's front edge, from the middle
 var crown := Vector2(88, 150)   # the crown over it: this far each side, this far up from the middle
@@ -38,12 +40,11 @@ static func from_spec(cfg: Dictionary) -> NookRules:
 	var out := NookRules.new()
 	out.reach = float(cfg.get("reach", 30.0))
 	var cot: Dictionary = cfg.get("cottage", {}) if cfg.get("cottage") is Dictionary else {}
-	out.doorstep = _v(cot.get("doorstep"), out.doorstep)
-	out.doormat = _v(cot.get("doormat"), out.doormat)
-	out.spot_r = float(cot.get("spot_r", out.spot_r))
 	out.room = _v(cot.get("inside"), out.room)
 	out.front = float(cot.get("front", out.front))
 	out.crown = _v(cot.get("behind"), out.crown)
+	var lay: Dictionary = cfg.get("layout", {}) if cfg.get("layout") is Dictionary else {}
+	out.plan = _v(lay.get("plan"), out.plan)
 	for n in cfg.get("nooks", []):
 		if n is Dictionary and (n as Dictionary).get("at") is Array and ((n as Dictionary)["at"] as Array).size() >= 2:
 			out._at.append(Vector2(float(n["at"][0]), float(n["at"][1])))
@@ -203,16 +204,9 @@ func nook_at(pos: Vector2, r: float) -> int:
 
 # ── the cottage: where you are ──
 
-## Which of cottage `i`'s spots `pos` stands on: "doorstep" (outside its door), "doormat" (just inside) or "".
-func spot_at(i: int, pos: Vector2) -> String:
-	if i < 0 or i >= _at.size():
-		return ""
-	var c: Vector2 = _at[i]
-	if pos.distance_to(c + doormat) <= spot_r:
-		return "doormat"
-	if pos.distance_to(c + doorstep) <= spot_r:
-		return "doorstep"
-	return ""
+## Whether `pos` is near enough cottage `i`'s middle to make it yours (from its door).
+func can_claim_from(i: int, pos: Vector2) -> bool:
+	return i >= 0 and i < _at.size() and pos.distance_to(_at[i]) <= CLAIM_NEAR
 
 
 ## Whether `pos` is in cottage `i`'s room (its doorway included): the cutaway opens.
@@ -221,7 +215,7 @@ func inside(i: int, pos: Vector2) -> bool:
 		return false
 	var d: Vector2 = pos - (_at[i] as Vector2)
 	return (d.x / room.x) * (d.x / room.x) + (d.y / room.y) * (d.y / room.y) < 1.0 \
-		or (absf(d.x - doormat.x) < DOORWAY and d.y >= 0.0 and d.y < front)
+		or (absf(d.x) < DOORWAY and d.y >= 0.0 and d.y < front)
 
 
 ## Whether `pos` is behind cottage `i`'s trunk, under its crown (the crown fades so you can see yourself).
@@ -245,7 +239,8 @@ static func seats_on(arrangement: Dictionary) -> Dictionary:
 
 
 ## Every seat nook `i` could make, in world space, in SeatLogic's spec form, each with its `kind` (ids "nook_<i>_<kind>"):
-## all of them, whatever is chosen; the caller turns on the ones `seats_on` says.
+## all of them, whatever is chosen; the caller turns on the ones `seats_on` says. (The spec's seats say `offer: false`:
+## each is sat on through its own bubble, not the use button's "Sit".)
 func seat_specs(i: int) -> Array:
 	var out: Array = []
 	var c := _at[i] as Vector2
@@ -257,10 +252,7 @@ func seat_specs(i: int) -> Array:
 			"at": _abs(c, s.get("at", [0, 0])), "face": s.get("face", [0, 1]) }
 		if s.has("off"):
 			spec["off"] = _abs(c, s["off"])
-		if s.has("spot"):
-			spec["spot"] = _abs(c, s["spot"])
-			spec["spot_r"] = spot_r
-		for k in ["pose", "pose_lift"]:
+		for k in ["pose", "pose_lift", "offer"]:
 			if s.has(k):
 				spec[k] = s[k]
 		out.append(spec)

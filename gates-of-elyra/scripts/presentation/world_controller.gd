@@ -623,11 +623,12 @@ func _create_directors() -> void:
 	add_child(_nook_dir)
 	_nook_dir.setup(self, _player, _companion, _scenery, _seat_dir)
 	_nook_dir.interactables = _interactables
-	_fishing_dir.places.append(_nook_dir)      # "Make it yours" in a free nook, "Arrange" in your own
+	_fishing_dir.places.append(_nook_dir)      # whatever the nearest cottage thing's bubble says ("Arrange", "Sit", ...)
 	_nook_act_dir = NookActivityDirector.new()
 	add_child(_nook_act_dir)
 	_nook_act_dir.setup(self, _player, _companion, _presence_dir, _nook_dir)
 	_fishing_dir.places.append(_nook_act_dir)  # "Settle in" sat in your own nook
+	_nook_dir.settle = func() -> void: _nook_act_dir.settle_in()   # a tap on your own chair or hammock
 	_night_dir = DeepNightDirector.new()
 	add_child(_night_dir)
 	_night_dir.setup(self, _player, _companion, _scenery, _seat_dir)
@@ -1323,7 +1324,8 @@ func _process(delta: float) -> void:
 	var nearest := _nearest_interactable()
 	# (no Examine bubble while the firefly cutscene plays: it would sit right over the jar)
 	if nearest >= 0 and not _firefly_dir.is_playing():
-		_examine_prompt.point_at(_interactables[nearest]["pos"])
+		var ne: Dictionary = _interactables[nearest]
+		_examine_prompt.point_at(ne["pos"], String(ne.get("prompt", "Examine")))
 	else:
 		_examine_prompt.hide_prompt()
 
@@ -2513,11 +2515,12 @@ func _scan_nearest_interactable() -> int:
 		# A world secret already picked up is gone.
 		if SecretDirector.is_taken(e):
 			continue
-		# Inside a nook's cottage, the cottage itself doesn't prompt (its doormat and seats are the things to use there).
-		if e.has("nook") and _nook_dir.is_inside(int(e["nook"])):
+		# A cottage's things prompt only where they make sense (its door from outside; its plan and chair from inside
+		# the room; its hammock from nearby outside; none while you sit).
+		if e.has("nook") and _nook_dir.skip_entry(e):
 			continue
 		var d := _player.position.distance_to(e["pos"])
-		if d <= best_dist:
+		if d <= best_dist and d <= float(e.get("reach", INTERACT_RANGE)):
 			best = i
 			best_dist = d
 	return best

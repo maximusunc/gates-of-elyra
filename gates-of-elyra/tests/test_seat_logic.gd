@@ -91,20 +91,17 @@ static func _test_stand_point() -> int:
 
 ## Every seat in the real world: the anchor is on the plaza, and its step-off point is clear of the furniture's
 ## collision (the resolver leaves it nearly where it is), so getting up never wedges you in a bench.
-## Dozewood's cottages: a seat with a SPOT (an outline on the floor) is offered only to someone standing on it.
+## Dozewood's cottages: a seat with `offer: false` (sat on through its own examine bubble) is never offered by the use
+## button, but is a seat all the same: sitting on it, and whether someone's on it.
 static func _test_spots() -> int:
 	var f := 0
-	var s := SeatLogic.from_spec([{ "id": "chair", "at": [0, -12], "face": [0, 1], "off": [0, 5], "spot": [0, 5] },
-		{ "id": "wide", "at": [100, 0], "spot": [100, 20], "spot_r": 15 }])
-	f += _ok(s.seat(0)["spot"] is Vector2 and is_equal_approx(float(s.seat(0)["spot_r"]), SeatLogic.SPOT_R), "a seat's spot is read, its reach defaulting")
-	f += _ok(s.nearest_free(Vector2(0, 5), 30) == 0, "standing on the spot, the seat is offered")
-	f += _ok(s.nearest_free(Vector2(0, 5 + SeatLogic.SPOT_R - 1), 30) == 0, "anywhere on it")
-	f += _ok(s.nearest_free(Vector2(0, -6), 30) == -1, "near the seat but off its spot: nothing")
-	f += _ok(s.nearest_free(Vector2(14, 5), 30) == -1, "beside the spot: nothing")
-	f += _ok(s.nearest_free(Vector2(100, 30), 30) == 1, "a spot can be wider")
-	f += _ok(s.nearest_free(Vector2(0, 5), 30, [Vector2(0, -12)]) == -1, "someone already on it: not offered")
+	var s := SeatLogic.from_spec([{ "id": "chair", "at": [0, -12], "face": [0, 1], "off": [0, 5], "offer": false },
+		{ "id": "bench", "at": [100, 0] }])
+	f += _ok(not bool(s.seat(0)["offer"]) and bool(s.seat(1)["offer"]), "offer is read, true by default")
+	f += _ok(s.nearest_free(Vector2(0, 0), 30) == -1, "right by it: the use button doesn't offer it")
+	f += _ok(s.nearest_free(Vector2(100, 10), 30) == 1, "an ordinary seat is offered within reach, as ever")
 	f += _ok(s.seated(Vector2(0, -12), true) == 0, "sitting is still being on the anchor")
-	f += _ok(SeatLogic.from_spec(SEATS).seat(0)["spot"] == null, "a seat without one is offered within reach, as ever")
+	f += _ok(s.taken(0, [Vector2(1, -12)]) and not s.taken(0, [Vector2(0, 20)]) and not s.taken(5, []), "someone on it: taken")
 	return f
 
 

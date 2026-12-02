@@ -4,7 +4,8 @@ shader_type canvas_item;
 // with its halo, and slow clouds drifting across it all. `look` slides the sky as the view tilts up, so it seems to
 // come down from the treetops; `alpha` brings it in over the ordinary view. `soft` (0..1) puts it a little out of focus
 // (eyes just opened: the stars and the moon swim larger and dimmer). A SHOOTING STAR: `star_line` (from xy, travel zw,
-// sky units) and `star_t` (0..1 through its crossing; < 0 none): a thin bright head with a fading tail.
+// sky units: from just off one side of the view to off the other), `star_tail` (its tail's length) and `star_t` (0..1
+// through its crossing; < 0 none): a thin bright head with a fading tail, crossing the whole sky.
 
 uniform vec3 top : source_color = vec3(0.05, 0.06, 0.16);
 uniform vec3 edge : source_color = vec3(0.20, 0.16, 0.34);
@@ -18,6 +19,7 @@ uniform float alpha = 1.0;
 uniform float soft = 0.0;
 uniform vec4 star_line = vec4(0.0);
 uniform float star_t = -1.0;
+uniform float star_tail = 0.32;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -86,19 +88,19 @@ void fragment() {
 	if (star_t >= 0.0 && star_t <= 1.0) {
 		vec2 a = star_line.xy;
 		vec2 v = star_line.zw;
-		float run = 1.0 - (1.0 - star_t) * (1.0 - star_t);
+		float run = mix(star_t, 1.0 - (1.0 - star_t) * (1.0 - star_t), 0.25);   // (a touch quicker at first)
 		vec2 head = a + v * run;
 		float len_v = length(v);
 		vec2 dir = v / max(len_v, 1e-4);
-		float tail = len_v * 0.6 * smoothstep(0.0, 0.25, star_t);
+		float tail = star_tail * smoothstep(0.0, 0.08, star_t);
 		vec2 rel = p - head;
 		float along = -dot(rel, dir);                 // how far back along the tail (0 at the head)
 		float across = abs(dot(rel, vec2(-dir.y, dir.x)));
 		float in_tail = step(-0.004, along) * (1.0 - smoothstep(0.0, max(tail, 1e-4), along));
-		float w = 0.0022 * (1.0 + 0.6 * (1.0 - along / max(tail, 1e-4)));
+		float w = 0.0026 * (1.0 + 0.6 * (1.0 - along / max(tail, 1e-4)));
 		float line = smoothstep(w, 0.0, across) * in_tail;
 		float glow_head = exp(-dot(rel, rel) * 9000.0);
-		float life = smoothstep(0.0, 0.12, star_t) * (1.0 - smoothstep(0.7, 1.0, star_t));
+		float life = smoothstep(0.0, 0.06, star_t) * (1.0 - smoothstep(0.82, 1.0, star_t));
 		col += vec3(0.96, 0.95, 1.0) * (line * 0.95 + glow_head * 0.9) * life;
 	}
 	// a soft dark round the edge of the view

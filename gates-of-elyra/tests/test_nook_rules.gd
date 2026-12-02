@@ -1,7 +1,7 @@
 class_name TestNookRules
 ## Tests for NookRules, the pure half of Dozewood's nooks: reading the spec, checking an arrangement against the
 ## authored list (the server's own rule), keeping who has which (one each), the seats a nook's furniture makes, and the
-## cottage's spots (one per job), room and crown. Also checks the real Dozewood spec: its fourteen cottages, their
+## cottage's room, crown, plan and claiming reach. Also checks the real Dozewood spec: its fourteen cottages, their
 ## slots and seats, and that their walls let you in by the door only.
 
 const CFG := {
@@ -16,9 +16,10 @@ const CFG := {
 	"seats": {
 		"hammock": { "at": [2, -7], "face": [-1, 0], "off": [2, 8], "pose": "lie", "pose_lift": -3 },
 		"bench": { "at": [2, -12], "face": [0, 1], "off": [2, 2], "pose_lift": 2 },
-		"cushion": { "at": [-14, 8], "face": [0, 1], "spot": [-14, 20] },
+		"cushion": { "at": [-14, 8], "face": [0, 1], "offer": false },
 	},
-	"cottage": { "doorstep": [0, 50], "doormat": [0, 23], "spot_r": 9, "inside": [56, 33], "front": 40, "behind": [88, 150] },
+	"cottage": { "inside": [56, 33], "front": 40, "behind": [88, 150] },
+	"layout": { "plan": [40, -30] },
 }
 
 
@@ -106,10 +107,10 @@ static func _test_seats() -> int:
 	var i := s.add(h)
 	f += _ok(i == 0 and s.seat(0)["pose"] == "lie" and s.seat(0)["pose_lift"] == -3.0, "SeatLogic takes it as it is")
 	var c: Dictionary = specs[2]
-	f += _ok(c["spot"] == [386.0, 220.0] and is_equal_approx(float(c["spot_r"]), 9.0), "a seat's spot, in world space with the cottage's spot size")
+	f += _ok(c["at"] == [386.0, 208.0] and c["offer"] == false and not c.has("spot"), "a seat sat on through its own bubble keeps offer: false")
 	var k := s.add(c)
 	s.set_enabled(k, true)
-	f += _ok(s.nearest_free(Vector2(386, 220), 30) == k and s.nearest_free(Vector2(386, 210), 30) == -1, "offered only on its spot")
+	f += _ok(s.nearest_free(Vector2(386, 214), 30) == -1 and s.seat_at(Vector2(386, 208)) == k, "the use button leaves it be; sitting on it still counts")
 	return f
 
 
@@ -117,17 +118,16 @@ static func _test_cottage() -> int:
 	var f := 0
 	var n := NookRules.from_spec(CFG)
 	var c := n.position_of(1)
-	f += _ok(n.spot_at(1, c + Vector2(0, 50)) == "doorstep" and n.spot_at(1, c + Vector2(5, 46)) == "doorstep", "on the doorstep")
-	f += _ok(n.spot_at(1, c + Vector2(0, 23)) == "doormat" and n.spot_at(1, c + Vector2(-6, 20)) == "doormat", "on the doormat")
-	f += _ok(n.spot_at(1, c + Vector2(0, 36)) == "" and n.spot_at(1, c) == "" and n.spot_at(1, c + Vector2(0, 62)) == "", "between them, or in the middle: neither")
-	f += _ok(n.spot_at(0, c + Vector2(0, 23)) == "" and n.spot_at(7, c) == "", "another cottage's spot isn't this one's")
+	f += _ok(n.can_claim_from(1, c + Vector2(0, 50)) and n.can_claim_from(1, c + Vector2(20, 54)), "made yours from by its door")
+	f += _ok(not n.can_claim_from(1, c + Vector2(0, 70)) and not n.can_claim_from(0, c + Vector2(0, 50)) and not n.can_claim_from(7, c), "not from further off, or from another's")
+	f += _ok(n.plan == Vector2(40, -30), "the plan's place on the back wall")
 	f += _ok(n.inside(1, c) and n.inside(1, c + Vector2(40, -10)) and n.inside(1, c + Vector2(0, 23)), "in the room")
 	f += _ok(n.inside(1, c + Vector2(0, 38)) and not n.inside(1, c + Vector2(30, 38)), "in the doorway counts, beside it doesn't")
 	f += _ok(not n.inside(1, c + Vector2(0, 50)) and not n.inside(1, c + Vector2(70, 0)), "on the doorstep or round the side: outside")
 	f += _ok(n.behind(1, c + Vector2(20, -60)) and n.behind(1, c + Vector2(-80, -140)), "behind the trunk, under the crown")
 	f += _ok(not n.behind(1, c + Vector2(0, -10)) and not n.behind(1, c + Vector2(0, 30)) and not n.behind(1, c + Vector2(95, -40)), "not in the room, in front, or clear of the crown")
 	var bare := NookRules.from_spec({ "nooks": [{ "at": [0, 0] }] })
-	f += _ok(bare.spot_at(0, Vector2(0, 50)) == "doorstep" and bare.inside(0, Vector2.ZERO), "a spec without a cottage block has the defaults")
+	f += _ok(bare.plan == Vector2(46, -29) and bare.inside(0, Vector2.ZERO) and bare.can_claim_from(0, Vector2(0, 50)), "a spec without a cottage block has the defaults")
 	return f
 
 
@@ -157,6 +157,7 @@ static func _test_dozewood() -> int:
 	var all_in := true
 	var walls_hold := true
 	var spots_clear := true
+	var lay0: Dictionary = cfg.get("layout", {})
 	for i in n.size():
 		var c := n.position_of(i)
 		var p: Vector2 = walk.call(c + Vector2(0, 50), c + Vector2(0, 23))
@@ -164,10 +165,13 @@ static func _test_dozewood() -> int:
 		var q: Vector2 = walk.call(c + Vector2(0, -70), c)
 		var r: Vector2 = walk.call(c + Vector2(80, 0), c)
 		walls_hold = walls_hold and not n.inside(i, q) and not n.inside(i, r)
+		# where you stand to sit (each seat's step-off point) and to claim (in front of the door) are clear, and the door's
+		# bubble is near enough the room's middle that a claim from where it shows is in the server's reach
 		for sp in n.seat_specs(i):
-			var at := Vector2(float(sp["spot"][0]), float(sp["spot"][1]))
-			spots_clear = spots_clear and Solids.resolve(at, 6.0, solids, bounds, 2.0).distance_to(at) < 0.5
-		spots_clear = spots_clear and Solids.resolve(c + Vector2(0, 50), 6.0, solids, bounds, 2.0).distance_to(c + Vector2(0, 50)) < 0.5
+			var at := Vector2(float(sp["off"][0]), float(sp["off"][1]))
+			spots_clear = spots_clear and Solids.resolve(at, 6.0, solids, bounds, 2.0).distance_to(at) < 0.5 and sp.get("offer") == false
+		spots_clear = spots_clear and Solids.resolve(c + Vector2(0, 50), 6.0, solids, bounds, 2.0).distance_to(c + Vector2(0, 50)) < 0.5 \
+			and n.can_claim_from(i, c + Vector2(0, 50)) and lay0.has("plan")
 	# the fire pit in front (second pass): a small solid prop, south-east of the door, clear of the doorstep, the way up to
 	# it and the hammock's spot; walking up from the south you come round it, and the companion's routing still finds a
 	# way in through the door
@@ -194,7 +198,7 @@ static func _test_dozewood() -> int:
 	f += _ok(routed, "the companion's routing still finds the way in through the door, round the pit")
 	f += _ok(all_in, "every cottage: in through the door from the doorstep to the doormat")
 	f += _ok(walls_hold, "and its walls keep you out everywhere else")
-	f += _ok(spots_clear, "every spot (doorstep, seats) can be stood on")
+	f += _ok(spots_clear, "where you stand to claim and to sit can be stood on; the seats are the bubbles'; each has a plan")
 	var seats := SeatLogic.from_spec(core.get("seats", []))
 	var clash := []
 	for i in n.size():

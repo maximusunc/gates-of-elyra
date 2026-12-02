@@ -280,12 +280,16 @@ static func _test_watch_eyes() -> int:
 	return f
 
 
-## The shooting stars: none until the eyes are open, the first soon after, then a gentle while apart; each crosses in
-## under a second, from its start along its line.
+## The shooting stars: none until the eyes are open, the first soon after, then a gentle while apart; each crosses the
+## WHOLE view (the owner, 2026-12-01: "go across the whole screen"), from off one side to off the other, its tail gone
+## too, at a gentle slant down, leaving still in the upper sky, in a second or so.
 static func _test_watch_stars() -> int:
 	var f := 0
-	var w := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85] })
+	var w := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [1.0, 1.4] })
 	w.seed_stars(12345)
+	w.aspect = 16.0 / 9.0
+	var half := w.aspect * 0.5
+	var sides := {}
 	var dt := 1.0 / 30.0
 	var t := 0.0
 	var opened := -1.0
@@ -316,8 +320,16 @@ static func _test_watch_stars() -> int:
 		longest = maxf(longest, run)
 		var dirv: Vector2 = st["dir"]
 		var fromv: Vector2 = st["from"]
-		if dirv.length() < 0.2 or dirv.length() > 0.5 or absf(fromv.x) > 0.8 or fromv.y > 0.0 or dirv.y <= 0.0:
+		var endv := fromv + dirv
+		var tail := float(st["tail"])
+		var slant := rad_to_deg(atan2(dirv.y, absf(dirv.x)))
+		# off one side to start; at the end its tail is off the other side, or below the view
+		var tail_end := endv - dirv.normalized() * tail
+		var gone := absf(tail_end.x) >= half
+		if absf(fromv.x) < half or fromv.y < -0.5 or fromv.y > 0.0 or signf(dirv.x) == signf(fromv.x) \
+				or not gone or slant < 5.9 or slant > 15.1 or endv.y > 0.15:
 			backwards += 100
+		sides[signf(fromv.x)] = true
 	f += _ok(early == 0 and opened > 0.0, "no shooting star until the eyes are open")
 	f += _ok(starts.size() >= 7 and starts.size() == w.stars_seen(), "several over five minutes (%d)" % starts.size())
 	f += _ok(starts.size() > 0 and float(starts[0]) - opened >= 2.5 - dt and float(starts[0]) - opened <= 6.0 + dt, "the first soon after they open (%.1f s)" % (float(starts[0]) - opened))
@@ -326,8 +338,9 @@ static func _test_watch_stars() -> int:
 		var g := float(starts[i]) - float(starts[i - 1])
 		gaps_ok = gaps_ok and g >= 15.0 - dt and g <= 40.0 + 1.0
 	f += _ok(gaps_ok, "then 15 to 40 s apart")
-	f += _ok(longest < 0.9 and backwards == 0, "each crosses in under a second, onward, from the upper sky downward (%.2f s)" % longest)
-	var w2 := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85] })
+	f += _ok(longest >= 0.99 and longest < 1.45 and backwards == 0, "each crosses the whole view, side to side, gently slanting down, onward, in about a second (%.2f s)" % longest)
+	f += _ok(sides.size() == 2, "some from the left, some from the right")
+	var w2 := NookWatch.from_spec({ "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [1.0, 1.4] })
 	w2.seed_stars(12345)
 	w.reset()
 	w.seed_stars(12345)

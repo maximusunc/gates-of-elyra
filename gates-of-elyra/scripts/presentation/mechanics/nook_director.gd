@@ -4,33 +4,40 @@ extends Node
 ## house that is yours. Fourteen TREE-HOLLOW COTTAGES on the edge of the wood (the spec's `hangout.nooks`), each a great
 ## old tree with a round doorway and one cosy room; a free one has a dark doorway and an empty peg by the door.
 ##
-## ONE SPOT PER JOB, each a soft outline on the ground with a small glyph (NookView.show_spots: faint while you're at
-## the cottage, bright under your feet):
-##   * CLAIM, on a free cottage's DOORSTEP (a heart): Use says "Make it yours" (or examine it there). We send
+## EVERY THING TO DO IS A THING TO TAP: each has its own examine bubble, naming the action (an entry's `prompt`; the
+## world controller shows one bubble at a time, for whichever is nearest), and the use button offers the same (it
+## mirrors the nearest one's bubble, as the kettle's "Brew" and the chimes' "Ring" offer the place's action):
+##   * CLAIM: a free cottage's DOOR says "Make it yours" (from outside, near enough: NookRules.CLAIM_NEAR). We send
 ##     `nook_claim`; the server gives it to us (one each per world), laid out the way we last had one here, and tells
 ##     everyone (`nooks`), us included: then its windows light and our tag hangs by the door. If we already have one,
-##     the first ask says so and the second moves us. It's ours while we're in the wood, plus 3 minutes after we leave.
-##   * ARRANGE, on our own cottage's DOORMAT just inside (a little house): Use says "Arrange" (or examine it there):
-##     NookPanel, a sheet of fixed slots, each a few authored choices, all free. We send `nook_arrange`.
-##   * SIT / LIE DOWN, on each seat's own outline (a chair inside; a hammock outside): SeatDirector's "Sit" / "Lie down"
-##     (the seats are SeatLogic seats with a `spot`). Sat on our own, NookActivityDirector offers "Settle in".
-##   * LET IT GO: the sheet's "Let it go" (examining our cottage from anywhere but its doormat opens the sheet with just
-##     that) sends `nook_release`; the server frees it for everyone at once.
+##     the first ask says so (the bubble then says "Move here") and the second moves us. It's ours while we're in the
+##     wood, plus 3 minutes after we leave.
+##   * ARRANGE: the little PLAN pinned to our own cottage's back wall says "Arrange" (from inside the room): NookPanel, a
+##     sheet of fixed slots, each a few authored choices, all free. We send `nook_arrange`. (Someone else's plan is a
+##     picture on their wall; it doesn't prompt.)
+##   * SIT / SETTLE IN: the chair inside (from inside the room) and the hammock outside (from nearby, outside) say "Sit"
+##     / "Lie down", or in our own cottage "Settle in": a tap sits us down there (SeatDirector.sit_on; the seats are
+##     SeatLogic seats with `offer: false`, so the use button's ordinary "Sit" leaves them to these bubbles), and in our
+##     own it opens NookActivityDirector's sheet at once (`settle`).
+##   * LET IT GO: the sheet's "Let it go" (our cottage's door, examined from outside, opens the sheet with just that)
+##     sends `nook_release`; the server frees it for everyone at once.
+## None of them prompts while we sit.
 ## SEEING: every claimed cottage is drawn lit and furnished (NookView); examining it reads "<Name>'s nook" (and what's
 ## on its shelf, and what's on show by the door). Walking in, its trunk and crown lift away (the cutaway) so you see the
 ## room; behind it, its crown fades. Its seats are added to the world's (SeatLogic.add), on as furnished: anyone may walk
 ## in and sit. HOME: stepping into your own, your companion is pleased (a delight, now and then).
 ##
-## Cost: every STEP s, and only if you've moved, "which cottage am I at?" (fourteen distances) and its spots; every
-## frame only while you're at one, two point-in-ellipse tests for the cutaway and the crown's fade. Sprites are rebuilt
-## only when a claim changes.
+## Cost: every STEP s, and only if you've moved, "which cottage am I at?" (fourteen distances); every frame only while
+## you're at one, two point-in-ellipse tests for the cutaway and the crown's fade. The bubbles' words are set only when a
+## claim (or a "move here?") changes; sprites are rebuilt only when a claim changes.
 
 const STEP := 0.25
 const MOVE := 3.0
 const ANSWER_WAIT := 4.0
 const CONFIRM_FOR := 10.0      # s the "move here?" question stays open
-const NEAR := 170.0            # px from a cottage's middle that you're "at" it (its spots show, its cutaway watched)
-const SPOTS_NEAR := 120.0      # px from a spot it shows (outside), faintly
+const NEAR := 170.0            # px from a cottage's middle that you're "at" it (its things prompt, its cutaway watched)
+const DOOR_REACH := 30.0       # px from the door's examine point it prompts (so a claim is always within the server's reach)
+const SEAT_REACH := 70.0       # px from a seat a tap on it sits you down (nearer than that, or step closer)
 const HOME_GAP := 90.0         # s at least between two of the companion's "home again"s
 const FRIEND_NEAR := 420.0
 
@@ -50,14 +57,16 @@ var send_show: Callable = func(keys: Array) -> void: Net.send_nook_show(keys)
 var made_now: Callable = func() -> Dictionary: return Net.nook_made()
 ## Who we are (Net.local_id; a test swaps in its own).
 var me: Callable = func() -> String: return Net.local_id()
+## Settling in, once a tap on our own chair or hammock has sat us down (NookActivityDirector.settle_in, via the world).
+var settle: Callable = func() -> void: pass
 
 var _rules: NookRules = null
 var _acts: NookActivities = null   # what can be made here, and the spots to show it (the arrange sheet's "On show")
 var _view: NookView = null
 var _lines: Dictionary = {}
 var _seat_ix: Array = []       # per nook: { kind: seat index }
+var _entries: Array = []       # per nook: { door, plan, seat, hammock } its examine entries (the same dictionaries)
 var _here := -1                # the cottage we're at (within NEAR of its middle), last time we looked
-var _spot := ""                # which of its spots we stand on ("doorstep", "doormat", "")
 var _inside := false           # whether we're in its room (the cutaway)
 var _was_sitting := false
 var _asked_at := Vector2.INF
@@ -89,12 +98,12 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, scenery: No
 func configure(data: Dictionary) -> void:
 	_rules = null
 	_here = -1
-	_spot = ""
 	_inside = false
 	_asked_at = Vector2.INF
 	_confirm = -1
 	_was_home = false
 	_seat_ix = []
+	_entries = []
 	if _view != null:
 		_view.free_all()
 		_view = null
@@ -106,14 +115,23 @@ func configure(data: Dictionary) -> void:
 	_lines = cfg.get("lines", {})
 	_acts = NookActivities.from_spec(cfg.get("activities", {}) if cfg.get("activities") is Dictionary else {})
 	var centres: Array = []
+	var seats_cfg: Dictionary = cfg.get("seats", {}) if cfg.get("seats") is Dictionary else {}
 	for i in r.size():
-		centres.append(r.position_of(i))
-		interactables.append({
-			"pos": r.position_of(i) + Vector2(0, r.front - 10.0), "label": "a little house in a tree", "id": "nook_%d" % i,
-			"tags": ["soft", "made"],
-			"kind": "nook", "render_index": -1, "lore": "", "affordances": {}, "form_effects": {}, "flare": false,
-			"nook": i,
-		})
+		var c := r.position_of(i)
+		centres.append(c)
+		# its things to tap, each with its own bubble (the words are set in _label): the door, the plan on the back wall,
+		# the chair (armchair or bench, the same place) and the hammock outside
+		var ents := {
+			"door": _entry(i, "door", c + Vector2(0, r.front - 10.0), "a little house in a tree", DOOR_REACH),
+			"plan": _entry(i, "plan", c + r.plan + Vector2(0, -6.0), "a little plan of the room", 0.0),
+		}
+		var seat_at := _rel(seats_cfg.get("cushion", {}), Vector2(-30, -12))
+		# (the chair's bubble points into its back, so it covers as little of the wall's shelf as it can)
+		ents["seat"] = _entry(i, "seat", c + seat_at + Vector2(0, 6.0), "a chair", 0.0)
+		ents["hammock"] = _entry(i, "hammock", c + _rel(seats_cfg.get("hammock", {}), Vector2(87, 24)), "a hammock", 0.0)
+		for k in ents:
+			interactables.append(ents[k])
+		_entries.append(ents)
 	_view = NookView.new()
 	_view.setup(_scenery, cfg, centres)
 	var seats := _seat_dir.ensure_seats() if _seat_dir != null else PlayerView.seats
@@ -130,6 +148,22 @@ func configure(data: Dictionary) -> void:
 		_rules.restore(st)
 	for i in r.size():
 		_show(i, false)
+
+
+static func _entry(i: int, part: String, pos: Vector2, label: String, reach: float) -> Dictionary:
+	var e := {
+		"pos": pos, "label": label, "id": "nook_%d" % i if part == "door" else "nook_%d_%s" % [i, part],
+		"tags": ["soft", "made"], "kind": "nook", "render_index": -1, "lore": "", "affordances": {}, "form_effects": {},
+		"flare": false, "nook": i, "part": part, "prompt": "Examine",
+	}
+	if reach > 0.0:
+		e["reach"] = reach
+	return e
+
+
+static func _rel(seat: Variant, fallback: Vector2) -> Vector2:
+	var v: Variant = (seat as Dictionary).get("at") if seat is Dictionary else null
+	return Vector2(float(v[0]), float(v[1])) if v is Array and (v as Array).size() >= 2 else fallback
 
 
 func active() -> bool:
@@ -151,9 +185,47 @@ func mine() -> int:
 	return _rules.owned_by(String(me.call())) if _rules != null else -1
 
 
-## Whether we're in cottage `i`'s room right now (its examine entry doesn't prompt there).
+## Whether we're in cottage `i`'s room right now.
 func is_inside(i: int) -> bool:
 	return _inside and _here == i
+
+
+## Whether one of the cottages' examine entries shouldn't prompt right now (the world's nearest-thing scan asks; the
+## answer only changes when we move, sit or stand, or a claim changes, and each of those asks the scan again): a door
+## from inside its room; the plan only from inside our own; the chair only from inside its room, furnished; the hammock
+## only from outside, near its cottage, hung; none of the others while we sit.
+func skip_entry(e: Dictionary) -> bool:
+	if _rules == null:
+		return true
+	var i := int(e.get("nook", -1))
+	var part := String(e.get("part", "door"))
+	if part == "door":
+		return is_inside(i)
+	if _here != i or _player.is_sitting():
+		return true
+	var c := _rules.claim(i)
+	match part:
+		"plan":
+			return not _inside or i != mine()
+		"seat":
+			return not _inside or c.is_empty() or _seat_of(i) < 0
+		"hammock":
+			return _inside or c.is_empty() or not bool(NookRules.seats_on(c.get("arrangement", {})).get("hammock", false))
+	return true
+
+
+## The seat index of cottage `i`'s chair (its armchair or bench, whichever it has), or -1.
+func _seat_of(i: int) -> int:
+	var on := NookRules.seats_on(_rules.claim(i).get("arrangement", {}))
+	for kind in ["cushion", "bench"]:
+		if bool(on.get(kind, false)):
+			return seat_index(i, kind)
+	return -1
+
+
+## Cottage `i`'s examine entry for `part` (door, plan, seat, hammock; tests).
+func entry(i: int, part: String) -> Dictionary:
+	return (_entries[i] as Dictionary).get(part, {}) if _rules != null and i >= 0 and i < _entries.size() else {}
 
 
 ## The seat index of nook `i`'s `kind` seat (hammock, bench, cushion), or -1 (tests).
@@ -173,9 +245,7 @@ func update(delta: float) -> void:
 		if inside != _inside:
 			_inside = inside
 			_came_in()
-			_spots()
-			if _host.has_method("_invalidate_nearest"):
-				_host._invalidate_nearest()   # (the cottage stops prompting "Examine" while we're in it)
+			_rescan()   # (inside, the door stops prompting and the plan and chair start)
 	if _view != null:
 		_view.step(delta)
 	_clock += delta
@@ -184,62 +254,79 @@ func update(delta: float) -> void:
 	if _confirm >= 0:
 		_confirm_left -= delta
 		if _confirm_left <= 0.0:
-			_confirm = -1
+			_set_confirm(-1)
 	_acc += delta
 	if _acc < STEP:
 		return
 	_acc = 0.0
 	var sitting := _player.is_sitting()
-	_look(sitting != _was_sitting)   # (sitting down or getting up on the spot changes which outlines show)
+	_look(sitting != _was_sitting)
+	if sitting != _was_sitting:
+		_rescan()   # (no cottage bubbles while we sit)
 	_was_sitting = sitting
 
 
 # ── the use button ──
 
-## PLACE ACTION (FishingDirector.places): "Make it yours" on a free cottage's doorstep; "Arrange" on our own one's
-## doormat. Each only there (one spot per job). Never while you sit.
+## PLACE ACTION (FishingDirector.places): whatever the nearest cottage thing's bubble says ("Make it yours", "Arrange",
+## "Settle in", "Sit", "Lie down"), when that's the thing the world is pointing at; nothing for a plain "Examine" (a
+## cottage that isn't free, from outside) and nothing while we sit (SeatDirector's "Stand up", or NookActivityDirector's
+## "Settle in" / "Stop", speak then).
 func place_action() -> Dictionary:
-	if _rules == null or _here < 0 or _wait > 0.0 or _player.is_sitting():
+	var e := _nearest_entry()
+	if e.is_empty() or _wait > 0.0 or (_panel != null and is_instance_valid(_panel) and not _panel._closed):
 		return {}
-	if _spot == "doorstep" and _rules.is_free(_here):
-		return { "verb": "Move here" if _confirm == _here else "Make it yours", "icon": "nook", "rank": 3 }
-	if _spot == "doormat" and _here == mine():
-		return { "verb": "Arrange", "icon": "nook", "rank": 3 }
-	return {}
+	var verb := String(e.get("prompt", "Examine"))
+	if verb == "Examine":
+		return {}
+	return { "verb": verb, "icon": "seat" if String(e["part"]) in ["seat", "hammock"] else "nook", "rank": 3 }
 
 
 func place_use() -> void:
-	if _rules == null:
-		return
-	_look(true)
-	if _here < 0:
-		return
-	if _spot == "doorstep" and _rules.is_free(_here):
-		claim(_here)
-	elif _spot == "doormat" and _here == mine():
-		open_arrange(_here)
+	var e := _nearest_entry()
+	if not e.is_empty():
+		on_entry(e)
 
 
-## A tap or Examine on a cottage (true: handled): a free one is claimed (standing on its doorstep) or described; ours
-## opens the sheet (all of it on the doormat, else just "Let it go"); someone else's is read.
+## The cottage entry the world's examine bubble points at now, or {} (none, or not a cottage's, or we sit).
+func _nearest_entry() -> Dictionary:
+	if _rules == null or _here < 0 or _player.is_sitting() or _host == null or not _host.has_method("_nearest_interactable"):
+		return {}
+	var k: int = _host._nearest_interactable()
+	if k < 0 or k >= interactables.size():
+		return {}
+	var e: Dictionary = interactables[k]
+	return e if e.has("nook") and e.has("part") else {}
+
+
+## A tap or the bubble on one of a cottage's things (true: handled).
 func on_entry(entry: Dictionary) -> bool:
 	if _rules == null or not entry.has("nook"):
 		return false
-	examine(int(entry["nook"]))
+	var i := int(entry["nook"])
+	match String(entry.get("part", "door")):
+		"plan":
+			use_plan(i)
+		"seat":
+			use_seat(i, _seat_of(i))
+		"hammock":
+			use_seat(i, seat_index(i, "hammock"))
+		_:
+			examine(i)
 	return true
 
 
+## The door: a free cottage is claimed (near enough) or, from further off, described; ours opens the sheet with just
+## "Let it go" (arranging is the plan's, inside); someone else's is read.
 func examine(i: int) -> void:
-	var spot := _rules.spot_at(i, _player.position)
 	var c := _rules.claim(i)
 	if c.is_empty():
-		if spot == "doorstep":
+		if _rules.can_claim_from(i, _player.position):
 			claim(i)
 		else:
 			_host.show_hint(_line("free"))
 	elif i == mine():
-		# (anywhere but the doormat, the sheet offers only "Let it go": arranging is done standing on it)
-		open_arrange(i, spot == "doormat")
+		open_arrange(i, false)
 	else:
 		var who := String(c.get("name", ""))
 		var line := _line("theirs") % (who if who != "" else "Somebody")
@@ -249,26 +336,61 @@ func examine(i: int) -> void:
 	_companion.notify_interaction(_rules.position_of(i), "nook_%d" % i, ["soft", "made"])
 
 
-## Ask to make cottage `i` ours (standing on its doorstep). If we have one already, the first ask says what it would
-## mean; asking again (within CONFIRM_FOR s) moves us.
+## The plan on cottage `i`'s back wall: ours (from inside) opens the arrange sheet; someone else's is read.
+func use_plan(i: int) -> void:
+	var c := _rules.claim(i)
+	if c.is_empty():
+		return
+	if i != mine():
+		var who := String(c.get("name", ""))
+		_host.show_hint(_line("plan_theirs") % (who if who != "" else "Somebody"))
+	elif not is_inside(i):
+		_host.show_hint(_line("plan_far"))
+	else:
+		open_arrange(i, true)
+
+
+## Cottage `i`'s seat `k` (its chair or its hammock): sit down on it (near enough, and nobody on it), and in our own
+## cottage settle in at once (the sheet of what to do there).
+func use_seat(i: int, k: int) -> void:
+	var seats := PlayerView.seats
+	if k < 0 or seats == null or not seats.is_enabled(k) or _seat_dir == null:
+		return
+	var ours := i == mine()
+	if _player.is_sitting():
+		if ours and _player.seat_index() == k:
+			settle.call()
+		return
+	var at: Vector2 = seats.seat(k)["at"]
+	if _player.position.distance_to(at) > SEAT_REACH:
+		_host.show_hint(_line("closer"))
+		return
+	if _seat_dir.is_taken(k):
+		_host.show_hint(_line("seat_taken"))
+		return
+	_seat_dir.sit_on(k, ours)
+	if ours:
+		settle.call()
+
+
+## Ask to make cottage `i` ours (near its door). If we have one already, the first ask says what it would mean (the
+## bubble says "Move here" for a while); asking again moves us.
 func claim(i: int) -> void:
 	if _rules == null or _wait > 0.0 or not _rules.is_free(i):
 		return
-	if _rules.spot_at(i, _player.position) != "doorstep":
+	if not _rules.can_claim_from(i, _player.position):
 		_host.show_hint(_line("away"))
 		return
 	if mine() >= 0 and _confirm != i:
-		_confirm = i
-		_confirm_left = CONFIRM_FOR
+		_set_confirm(i)
 		_host.show_hint(_line("move"))
 		return
-	_confirm = -1
+	_set_confirm(-1)
 	_wait = ANSWER_WAIT
 	send_claim.call(i)
 
 
-## Open the arrange sheet for our cottage `i` (`near`: standing on its doormat; anywhere else it offers only "Let it
-## go").
+## Open the arrange sheet for our cottage `i` (`near`: from its plan, inside; from its door it offers only "Let it go").
 func open_arrange(i: int, near := true) -> void:
 	if _rules == null or i != mine() or (_panel != null and is_instance_valid(_panel)):
 		return
@@ -320,7 +442,7 @@ func release() -> void:
 	if _rules == null or mine() < 0 or _releasing > 0.0:
 		return
 	_releasing = ANSWER_WAIT
-	_confirm = -1
+	_set_confirm(-1)
 	send_release.call()
 
 
@@ -339,7 +461,7 @@ func _on_nooks(full: bool, list: Array, freed: Array) -> void:
 	var my_id := String(me.call())
 	for i in touched:
 		_show(int(i), not full)
-	_spots()
+	_rescan()
 	if was_mine >= 0 and mine() != was_mine and _panel != null and is_instance_valid(_panel) and _panel.nook == was_mine:
 		_panel.close()
 	if full:
@@ -396,8 +518,9 @@ func _claimed_line(c: Dictionary, moved: bool) -> String:
 	return line
 
 
-## Bring nook `i`'s drawing and seats up to what we know.
+## Bring nook `i`'s drawing, seats and bubbles up to what we know.
 func _show(i: int, pop: bool) -> void:
+	_label(i)
 	var c := _rules.claim(i)
 	var front: Sprite2D = _view.show_nook(i, c, pop) if _view != null else null
 	var on := NookRules.seats_on(c.get("arrangement", {})) if not c.is_empty() else {}
@@ -410,7 +533,7 @@ func _show(i: int, pop: bool) -> void:
 		_seat_dir.bind_front(int(ix["hammock"]), front)
 
 
-## Which cottage we're at and which of its spots we stand on (only asked again once we've moved), and its spots shown.
+## Which cottage we're at (only asked again once we've moved).
 func _look(force := false) -> void:
 	var p := _player.position
 	if not force and p.distance_squared_to(_asked_at) < MOVE * MOVE:
@@ -418,15 +541,14 @@ func _look(force := false) -> void:
 	_asked_at = p
 	var was := _here
 	_here = _rules.nook_at(p, NEAR)
-	if was >= 0 and was != _here and _view != null:
-		_view.set_inside(was, false)
-		_view.set_behind(was, false)
-		_view.show_spots(was, [])
+	if was != _here:
+		if was >= 0 and _view != null:
+			_view.set_inside(was, false)
+			_view.set_behind(was, false)
 		_inside = false
-	_spot = _rules.spot_at(_here, p) if _here >= 0 else ""
-	if _confirm >= 0 and (_here != _confirm or _spot != "doorstep"):
-		_confirm = -1
-	_spots()
+		_rescan()
+	if _confirm >= 0 and _here != _confirm:
+		_set_confirm(-1)
 
 
 ## Stepping into a cottage (or out): in our own, our companion is pleased to be home, now and then.
@@ -439,34 +561,37 @@ func _came_in() -> void:
 	_was_home = home
 
 
-## The spots at the cottage we're at, each a soft outline with its glyph (bright under our feet): a free one's doorstep;
-## inside a claimed one, its seat's outline (and the doormat, in ours); outside, its hammock's. None while we sit.
-func _spots() -> void:
-	if _view == null or _here < 0:
+## What cottage `i`'s bubbles say: its door "Make it yours" while it's free ("Move here" once we've been asked), else
+## "Examine"; its plan "Arrange"; its chair and hammock "Settle in" in our own, else "Sit" / "Lie down".
+func _label(i: int) -> void:
+	if i < 0 or i >= _entries.size():
 		return
-	var p := _player.position
-	var c := _rules.position_of(_here)
-	var out: Array = []
-	if not _player.is_sitting():
-		var claim := _rules.claim(_here)
-		if claim.is_empty():
-			var at := c + _rules.doorstep
-			if p.distance_to(at) <= SPOTS_NEAR:
-				out.append({ "kind": "claim", "at": at, "lit": _spot == "doorstep" })
-		else:
-			var on := NookRules.seats_on(claim.get("arrangement", {}))
-			for sp in _rules.seat_specs(_here):
-				var kind := String(sp["kind"])
-				if not bool(on.get(kind, false)) or not sp.has("spot"):
-					continue
-				var at := Vector2(float(sp["spot"][0]), float(sp["spot"][1]))
-				var lying := kind == "hammock"
-				if lying == _inside or (lying and p.distance_to(at) > SPOTS_NEAR):
-					continue   # (the room's seats while we're in it; the hammock while we're outside, near it)
-				out.append({ "kind": "lie" if lying else "sit", "at": at, "lit": p.distance_to(at) <= _rules.spot_r })
-			if _inside and _here == mine():
-				out.append({ "kind": "mat", "at": c + _rules.doormat, "lit": _spot == "doormat" })
-	_view.show_spots(_here, out)
+	var ents: Dictionary = _entries[i]
+	var ours := i == mine()
+	var free := _rules.is_free(i)
+	ents["door"]["prompt"] = ("Move here" if _confirm == i else "Make it yours") if free else "Examine"
+	ents["plan"]["prompt"] = "Arrange"
+	ents["seat"]["prompt"] = "Settle in" if ours else "Sit"
+	ents["hammock"]["prompt"] = "Settle in" if ours else "Lie down"
+
+
+## The "move here?" question, open for cottage `i` (or none, -1): its door's bubble says so.
+func _set_confirm(i: int) -> void:
+	if i == _confirm:
+		return
+	var was := _confirm
+	_confirm = i
+	_confirm_left = CONFIRM_FOR if i >= 0 else 0.0
+	if was >= 0:
+		_label(was)
+	if i >= 0:
+		_label(i)
+
+
+## Ask the world's examine scan again (what prompts here has changed while we may not have moved).
+func _rescan() -> void:
+	if _host != null and _host.has_method("_invalidate_nearest"):
+		_host._invalidate_nearest()
 
 
 func _shelf_line(c: Dictionary) -> String:

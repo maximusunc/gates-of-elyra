@@ -13,9 +13,11 @@ extends RefCounted
 ## they're shut (`dark_out`), and they open on it (`open_out`). For a while after the sky comes in it is a little out of
 ## focus (`blur`, 1 .. 0 over `focus` s).
 ##
-## SHOOTING STARS: once the eyes are fully open, now and then a star streaks across part of the sky (`star`: where it
-## starts and goes in sky units, the view's height 1, from the middle, and how far through it is); the first `star_first`
-## s after the eyes open, then every `star_every` s (random within each range, from a seed).
+## SHOOTING STARS: once the eyes are fully open, now and then a star streaks across the WHOLE sky, from off one side of
+## the view to off the other at a gentle slant downward (`star`: where it starts and goes in sky units, the view's height
+## 1, from the middle, its tail's length, and how far through it is; the view's shape is `aspect`, width over height);
+## the first `star_first` s after the eyes open, then every `star_every` s (random within each range, from a seed), each
+## crossing in `star_dur` s.
 ##
 ## The camera is fixed (`camera`: a ViewProjection with the eye at `eye` units over where you lie, tilted up by `pitch_to`
 ## degrees, a fixed lens), and of the trees round you only a few that frame the view are drawn (`frame_trees`: the
@@ -31,7 +33,10 @@ var open_out := 1.0         # ...and opening on it
 var focus := 4.5            # s from the sky coming in until it is sharp
 var star_first := Vector2(2.0, 5.0)    # s after the eyes are open until the first shooting star
 var star_every := Vector2(15.0, 40.0)  # s between shooting stars
-var star_dur := Vector2(0.55, 0.9)     # s one takes to cross
+var star_dur := Vector2(1.0, 1.4)      # s one takes to cross the whole view
+var star_tail := 0.32                  # its tail's length (sky units: the view's height is 1)
+var star_slant := Vector2(6.0, 15.0)   # deg below level it runs (a gentle diagonal)
+var aspect := 16.0 / 9.0               # the view's width over its height (the view says; a star crosses all of it)
 var eye := 11.0             # the eye's height, lying in the hammock (world units, like the trees' heights)
 var pitch_to := -84.0       # deg: looking nearly straight up
 var lens := 150.0           # the focal length (screen px per unit at unit depth)
@@ -50,7 +55,7 @@ var _swap_to := false
 var _sky_s := 0.0           # s since the sky came in
 var _rng := RandomNumberGenerator.new()
 var _star_due := -1.0       # s of open eyes until the next shooting star (< 0: not counting)
-var _star: Dictionary = {}  # the one crossing now: { from: Vector2, dir: Vector2, dur, age }
+var _star: Dictionary = {}  # the one crossing now: { from: Vector2, dir: Vector2, tail, dur, age }
 var _stars := 0             # how many this look
 static var _outlines := {}  # seed -> crown_outline, kept
 
@@ -86,6 +91,9 @@ static func from_spec(cfg: Dictionary) -> NookWatch:
 	w.star_first = _range(cfg.get("star_first"), w.star_first, 0.0)
 	w.star_every = _range(cfg.get("star_every"), w.star_every, 1.0)
 	w.star_dur = _range(cfg.get("star_dur"), w.star_dur, 0.1)
+	w.star_tail = clampf(float(cfg.get("star_tail", w.star_tail)), 0.02, 1.0)
+	var sl := _range(cfg.get("star_slant"), w.star_slant, 0.0)
+	w.star_slant = Vector2(minf(sl.x, 45.0), minf(sl.y, 45.0))
 	w.eye = maxf(1.0, float(cfg.get("eye", w.eye)))
 	w.pitch_to = clampf(float(cfg.get("pitch_to", w.pitch_to)), -89.5, 0.0)
 	w.lens = maxf(10.0, float(cfg.get("lens", w.lens)))
@@ -181,11 +189,17 @@ func _step_star(delta: float) -> void:
 		return
 	_star_due = _rng.randf_range(star_every.x, star_every.y)
 	_stars += 1
-	# from somewhere in the upper part of the sky, down and across a third of it or so, never through the middle twice
-	var from := Vector2(_rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.42, -0.05))
-	var ang := _rng.randf_range(0.25, 0.85) * (1.0 if from.x < 0.0 else -1.0)   # away from the side it starts on
-	var dir := Vector2(signf(ang) * cos(absf(ang)), sin(absf(ang))) * _rng.randf_range(0.28, 0.46)
-	_star = { "from": from, "dir": dir, "dur": _rng.randf_range(star_dur.x, star_dur.y), "age": 0.0 }
+	# from just off one side of the view (left or right), in its upper half, across ALL of it at a gentle slant down,
+	# until its tail too is off the far side (or off the bottom, whichever it reaches first)
+	var side := -1.0 if _rng.randf() < 0.5 else 1.0          # the side it starts on
+	var half := aspect * 0.5
+	var ang := deg_to_rad(_rng.randf_range(star_slant.x, star_slant.y))
+	var span := 2.0 * half + 0.08 + star_tail * cos(ang)
+	var drop := span * tan(ang)
+	# (high enough that it leaves the far side still in the upper sky, over the HUD's bottom row)
+	var from := Vector2(side * (half + 0.04), _rng.randf_range(-0.45, maxf(-0.45, minf(-0.1, 0.1 - drop))))
+	var dir := Vector2(-side, tan(ang)) * span
+	_star = { "from": from, "dir": dir, "tail": star_tail, "dur": _rng.randf_range(star_dur.x, star_dur.y), "age": 0.0 }
 
 
 ## How shut the eyes are (0 open .. 1 shut).
@@ -218,11 +232,11 @@ func blur() -> float:
 	return 1.0 - smoothstep(0.0, focus, _sky_s) if _sky else 0.0
 
 
-## The shooting star crossing now: { from: Vector2, dir: Vector2 (sky units), t: 0..1 through its crossing }, or {}.
+## The shooting star crossing now: { from: Vector2, dir: Vector2, tail (sky units), t: 0..1 through its crossing }, or {}.
 func star() -> Dictionary:
 	if _star.is_empty():
 		return {}
-	return { "from": _star["from"], "dir": _star["dir"], "t": float(_star["age"]) / float(_star["dur"]) }
+	return { "from": _star["from"], "dir": _star["dir"], "tail": _star["tail"], "t": float(_star["age"]) / float(_star["dur"]) }
 
 
 ## How many shooting stars this look so far.

@@ -602,8 +602,9 @@ for i, (nx, ny) in enumerate(NOOKS):
     ALL_PROPS.append(prop("nook_pit_%d" % (i + 1), "dz_nook_pit", (nx + COT_PIT[0], ny + COT_PIT[1]), WHITE, "a little fire pit",
                           solid=True, radius=9))
 
-# The cottage, its spots and what goes where, relative to the room's middle. The SPOTS: the doorstep (outside: make a
-# free one yours), the doormat (inside: arrange your own) and each seat's (stand on it to sit or lie down); one job each.
+# The cottage and what goes where, relative to the room's middle. Each thing to do is a thing to tap, its examine bubble
+# naming the action (third pass, 2026-12-01): a free cottage's door ("Make it yours"), the little plan pinned to your own
+# one's back wall ("Arrange"), its chair and its hammock ("Settle in" in your own, else "Sit" / "Lie down").
 NOOK_COTTAGE = {
     "atlas": S + "dz_cottage.png", "frame": [176, 204], "foot": [88, 150],
     "frames": {"trunk": 0, "canopy_a": 1, "canopy_b": 2, "canopy_c": 3, "lit": 4, "tag": 5, "back": 6, "strip": 7},
@@ -611,16 +612,16 @@ NOOK_COTTAGE = {
     "back": -30,                   # where the back wall meets the floor (the cutaway's back, and what hangs on it)
     "inside": [56, 33],            # the room, for the cutaway: an ellipse round the middle (the doorway counts)
     "behind": [88, 150],           # walking behind the crown (this far each side, this far up) fades it
-    "doorstep": [0, 50], "doormat": [0, 23], "spot_r": 9,
 }
 NOOK_LAYOUT = {"seat": [-30, -12], "lamp": [26, -29], "shelf": [-24, -29], "pot": [40, -6], "rest": [87, 24],
-               "pit": list(COT_PIT)}
+               "pit": list(COT_PIT), "plan": [42, -27]}
 NOOK_SEATS = {
     # the armchair (the "cushion" slot, so arrangements kept from the nooks still read) and the log bench, inside on the
-    # same spot; the hammock outside, slung to the next tree. `spot`: where you stand to sit (its outline).
-    "cushion": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "spot": [-30, 5], "pose_lift": 4},
-    "bench": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "spot": [-30, 5], "pose_lift": 2},
-    "hammock": {"at": [87, 24], "face": [-1, 0], "off": [87, 40], "spot": [87, 40], "pose": "lie", "pose_lift": HAMMOCK_LIFT},
+    # same place; the hammock outside, slung to the next tree. `offer: false`: each is sat on through its own bubble, not
+    # the use button's ordinary "Sit".
+    "cushion": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 4},
+    "bench": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 2},
+    "hammock": {"at": [87, 24], "face": [-1, 0], "off": [87, 40], "offer": False, "pose": "lie", "pose_lift": HAMMOCK_LIFT},
 }
 NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of the `default`
     {"key": "cushion", "name": "A seat", "default": "moss", "choices": [
@@ -637,7 +638,7 @@ NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of 
         {"key": "none", "name": "None"}]},
 ]
 
-# NOOK ACTIVITIES (Dozewood, "Nook activities, as built"): sitting in your OWN nook, Use says "Settle in" and offers these
+# NOOK ACTIVITIES (Dozewood, "Nook activities, as built"): tapping your OWN chair or hammock ("Settle in") sits you down and offers these
 # (`seats`: the nook seats each can be done on). Reading opens one of the storybooks in data/nook_books.json.
 NOOK_ACTIVITIES = {
     "kinds": [
@@ -657,11 +658,13 @@ NOOK_ACTIVITIES = {
     # few trees within `reach` frame the edges (the nearest in each of `max_trees` directions, crowns out past `edge_min`
     # of the way to the edge). Stop or get up: they close over the sky (`close_out`), the wood is back while they're shut
     # (`dark_out`) and they open on it (`open_out`). Now and then a SHOOTING STAR: the first `star_first` s after your eyes
-    # open, then every `star_every` s, each crossing in `star_dur` s. `sky`: the night's colours and what's in it
+    # open, then every `star_every` s, each crossing the WHOLE view (off one side to off the other, `star_slant` degrees
+    # below level, a tail `star_tail` of the view's height long) in `star_dur` s. `sky`: the night's colours and what's in it
     # (NightWatchView, assets/dz_night_sky.gdshader).
     "watch": {"close": 0.7, "dark": 0.45, "blink": [[0.9, 0.55], [0.35, 0.55], [0.5, 1.0], [0.25, 1.0], [1.5, 0.0]],
               "close_out": 0.8, "dark_out": 0.3, "open_out": 1.0, "focus": 4.5,
-              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [0.55, 0.85],
+              "star_first": [2.5, 6.0], "star_every": [15.0, 40.0], "star_dur": [1.0, 1.4], "star_tail": 0.32,
+              "star_slant": [6.0, 15.0],
               "eye": 11, "pitch_to": -84, "lens": 118, "reach": 320, "max_trees": 5, "edge_min": 0.6, "glance_every": 6.0,
               "sky": {"top": [0.05, 0.06, 0.16], "edge": [0.20, 0.16, 0.34], "band": [0.62, 0.58, 0.86],
                       "moon": [0.98, 0.95, 0.86], "moon_at": [0.24, -0.22], "cloud": [0.16, 0.13, 0.26],
@@ -809,11 +812,11 @@ HANGOUT = {
         },
     },
     # YOUR NOOK (issue #186): fourteen tree-hollow cottages on the edge of the wood (`nooks`, the rooms' middles; `cottage`
-    # says how one is drawn and where its spots are). Standing on a free one's doorstep, Use says "Make it yours" (or
-    # examine it): the server gives it to you (one each; claiming another lets the old one go), Server.NookWood. Inside
-    # your own, standing on the doormat, Use says "Arrange": a sheet of fixed `slots`, each a few authored choices, all
-    # free. Everyone sees every claimed cottage furnished, its windows lit and its owner's tag by the door, and anyone may
-    # walk in and sit (`seats`, relative to the middle; each with the `spot` you stand on to sit). It's yours while you're
+    # says how one is drawn). A free one's door says "Make it yours" (its examine bubble; Use offers the same): the server
+    # gives it to you (one each; claiming another lets the old one go), Server.NookWood. Inside your own, the little plan
+    # on the back wall says "Arrange": a sheet of fixed `slots`, each a few authored choices, all free. Everyone sees
+    # every claimed cottage furnished, its windows lit and its owner's tag by the door, and anyone may walk in and sit
+    # (`seats`, relative to the middle: tap the chair, "Sit"; in your own, "Settle in"). It's yours while you're
     # in the wood, plus 3 minutes after you leave, or until you let it go (the sheet's "Let it go"); how you arranged it
     # is remembered for next time. The furnishings are frames of `atlas` (`frames`, `frame` size, standing on `foot`);
     # `layout` is where each stands.
@@ -822,14 +825,14 @@ HANGOUT = {
         "atlas": S + "dz_nook.png", "frame": [64, 52], "foot": [32, 48],
         "frames": {"armchair_lilac": 0, "armchair_moss": 1, "armchair_amber": 2, "bench": 3, "lamp_paper": 4, "lamp_jar": 5,
                    "shelf": 6, "curio": 7, "pot_moss": 8, "pot_sleepbud": 9, "pot_fern": 10, "hammock": 11,
-                   "hammock_front": 12, "spot_sit": 13, "spot_lie": 14, "spot_mat": 15, "spot_claim": 16},
+                   "hammock_front": 12, "plan": 13},
         "layout": NOOK_LAYOUT, "seats": NOOK_SEATS, "slots": NOOK_SLOTS,
         "activities": NOOK_ACTIVITIES,
         "lamp_glow": {"paper": [1.0, 0.86, 0.58], "jar": [0.80, 1.0, 0.58]},
         "lines": {
-            "free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Stand on the doorstep to make it yours.",
+            "free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Come up to the door to make it yours.",
             "move": "You've a nook already. Make this one yours instead, and let the other go? Ask again to move.",
-            "claimed": "You hang your tag by the door, and the windows warm. This little house is yours: stand on the doormat inside to arrange it.",
+            "claimed": "You hang your tag by the door, and the windows warm. This little house is yours: its plan is pinned up inside, to arrange it.",
             "claimed_back": "You hang your tag by the door and set it out just the way you had it.",
             "courtesy": "It's yours while you're here. Let it go when you leave, so someone else can make it home.",
             "moved": "You take your tag from the old door and hang it here, everything set out as you had it.",
@@ -840,10 +843,14 @@ HANGOUT = {
             "on_show": "Set out on little stones by the door: %s.",
             "home": "Your companion trots in through the round door, has a good sniff round, and settles, pleased to be home.",
             "taken": "Somebody has just made that one theirs.",
-            "away": "Stand on the doorstep to make it yours.",
+            "away": "Come up to the door to make it yours.",
+            "plan_theirs": "%s's plan for the little house, pinned up neatly. Somebody likes things just so.",
+            "plan_far": "The little plan is pinned up inside. Step in to arrange things.",
+            "closer": "Come a little closer to sit.",
+            "seat_taken": "Somebody's sitting there already.",
             "bad": "That doesn't quite fit.",
             "friend": "%s has hung their tag on a door in the wood.",
-            "far": "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home.",
+            "far": "It's yours while you're in the wood, and a little after. The plan pinned up inside changes what's in it; or let it go, so someone else can make it home.",
         },
     },
     # DEEP NIGHT (issue #189): lie in a hammock for `lie_seconds` and YOUR sky (only yours: nothing is sent) eases to a

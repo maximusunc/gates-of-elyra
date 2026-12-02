@@ -1964,16 +1964,7 @@
 				"behind": [
 					88,
 					150
-				],
-				"doorstep": [
-					0,
-					50
-				],
-				"doormat": [
-					0,
-					23
-				],
-				"spot_r": 9
+				]
 			},
 			"atlas": "res://assets/sprites/dz_nook.png",
 			"frame": [
@@ -1998,10 +1989,7 @@
 				"pot_fern": 10,
 				"hammock": 11,
 				"hammock_front": 12,
-				"spot_sit": 13,
-				"spot_lie": 14,
-				"spot_mat": 15,
-				"spot_claim": 16
+				"plan": 13
 			},
 			"layout": {
 				"seat": [
@@ -2027,6 +2015,10 @@
 				"pit": [
 					44,
 					66
+				],
+				"plan": [
+					42,
+					-27
 				]
 			},
 			"seats": {
@@ -2043,10 +2035,7 @@
 						-30,
 						5
 					],
-					"spot": [
-						-30,
-						5
-					],
+					"offer": false,
 					"pose_lift": 4
 				},
 				"bench": {
@@ -2062,10 +2051,7 @@
 						-30,
 						5
 					],
-					"spot": [
-						-30,
-						5
-					],
+					"offer": false,
 					"pose_lift": 2
 				},
 				"hammock": {
@@ -2081,10 +2067,7 @@
 						87,
 						40
 					],
-					"spot": [
-						87,
-						40
-					],
+					"offer": false,
 					"pose": "lie",
 					"pose_lift": -3
 				}
@@ -2267,8 +2250,13 @@
 						40.0
 					],
 					"star_dur": [
-						0.55,
-						0.85
+						1.0,
+						1.4
+					],
+					"star_tail": 0.32,
+					"star_slant": [
+						6.0,
+						15.0
 					],
 					"eye": 11,
 					"pitch_to": -84,
@@ -2526,9 +2514,9 @@
 				]
 			},
 			"lines": {
-				"free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Stand on the doorstep to make it yours.",
+				"free": "An old tree with a round door, and nobody home: an empty peg by the door, the windows dark. Nobody's for now. Come up to the door to make it yours.",
 				"move": "You've a nook already. Make this one yours instead, and let the other go? Ask again to move.",
-				"claimed": "You hang your tag by the door, and the windows warm. This little house is yours: stand on the doormat inside to arrange it.",
+				"claimed": "You hang your tag by the door, and the windows warm. This little house is yours: its plan is pinned up inside, to arrange it.",
 				"claimed_back": "You hang your tag by the door and set it out just the way you had it.",
 				"courtesy": "It's yours while you're here. Let it go when you leave, so someone else can make it home.",
 				"moved": "You take your tag from the old door and hang it here, everything set out as you had it.",
@@ -2539,10 +2527,14 @@
 				"on_show": "Set out on little stones by the door: %s.",
 				"home": "Your companion trots in through the round door, has a good sniff round, and settles, pleased to be home.",
 				"taken": "Somebody has just made that one theirs.",
-				"away": "Stand on the doorstep to make it yours.",
+				"away": "Come up to the door to make it yours.",
+				"plan_theirs": "%s's plan for the little house, pinned up neatly. Somebody likes things just so.",
+				"plan_far": "The little plan is pinned up inside. Step in to arrange things.",
+				"closer": "Come a little closer to sit.",
+				"seat_taken": "Somebody's sitting there already.",
 				"bad": "That doesn't quite fit.",
 				"friend": "%s has hung their tag on a door in the wood.",
-				"far": "It's yours while you're in the wood, and a little after. Stand on the doormat inside to change what's in it, or let it go, so someone else can make it home."
+				"far": "It's yours while you're in the wood, and a little after. The plan pinned up inside changes what's in it; or let it go, so someone else can make it home."
 			}
 		},
 		"deep_night": {

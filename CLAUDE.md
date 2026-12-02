@@ -400,14 +400,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > room's back wall and a low front strip); walk behind one and its crown fades. Its walls are the spec's `fences` (an
 > ellipse with a gap at the door, snapped to the companion's route grid so it follows you in); its floor is a flat prop
 > (`dz_cottage_floor`). A free one is dark, with an empty peg by the door; a claimed one has lit windows and its owner's tag.
-> **One spot per job**, each a soft outline on the ground with a small glyph (faint while you're there, bright under your
-> feet): on a free cottage's **doorstep** Use says "Make it yours" (the server gives it to you, one each per world; claiming
-> another asks first, then lets the old one go: `nook_claim` -> `nooks`, `Server.NookWood`); on your own one's **doormat**
-> just inside, "Arrange"; and on each seat's own outline, "Sit" or "Lie down" (SeatLogic seats with a `spot`). **It's held
+> **Every job is a thing to tap** (third pass, 2026-12-01): the usual examine bubble, but naming the action (an entry's
+> `prompt`, shown by `ExaminePrompt`; one at a time, for whichever is nearest; Use offers the same): a free cottage's **door**
+> says "Make it yours" (the server gives it to you, one each per world; claiming another asks first, the bubble then saying
+> "Move here", then lets the old one go: `nook_claim` -> `nooks`, `Server.NookWood`); in your own, the little **plan** pinned
+> to the back wall (`dz_nook.png`'s `plan`, `layout.plan`) says "Arrange"; the **chair** inside and the **hammock** outside
+> say "Settle in" in your own (a tap sits you down and opens the activity sheet) and "Sit" / "Lie down" anywhere else
+> (SeatLogic seats with `offer: false`, so SeatDirector's own "Sit" leaves them to their bubbles). Nothing prompts while you
+> sit; the door doesn't from inside, the plan and chair only from inside, the hammock only from outside. **It's held
 > lightly** (owner's decision, 2026-11-29: a shared space): yours while you're in Dozewood, plus 3 minutes after you leave by
 > any route (NookWood watches each world channel's process; a rejoin within the grace cancels it; with two sessions open,
 > only the last leaving starts it; `NOOK_GRACE_SECONDS`), then freed for everyone (`freed`). Or **Let it go** yourself from
-> the sheet (`nook_release`; examining your cottage anywhere but its doormat opens the sheet with just that). How you last
+> the sheet (`nook_release`; examining your cottage's door from outside opens the sheet with just that). How you last
 > arranged one is remembered (the `nooks` table is one row per world and player: the nook held now, or nil, and the
 > arrangement), so any cottage you make yours again is laid out the same; after a restart every stored claim gets a fresh
 > grace. `NookPanel`: five fixed slots of authored choices, **all free** (a seat: an armchair in lilac, moss or amber, or a
@@ -417,16 +421,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > Everyone sees every claimed cottage lit and furnished, and can walk in and sit; examining one reads "<Name>'s nook" and its
 > shelf. A small stone-ringed **fire pit** stands in front of each, south-east of the door (a solid prop, `dz_nook_pit`,
 > `layout.pit`): cold ash while it's free, burning while it's claimed (`NookFireView`: catches when a claim lands, dies down
-> gently when it's let go, nothing runs while cold or off screen). Your companion is pleased when you walk into your own. Pure `NookRules` (spots, room, crown) and `Server.Nooks`
-> (rules), `NookDirector` (`mechanics/`), `NookView` (the cottage from `dz_cottage.png`, furnishings and spots from
-> `dz_nook.png`, in the Scenery, rebuilt only when a claim changes); spec `hangout.nooks` (`cottage`, `layout`, `seats`).
+> gently when it's let go, nothing runs while cold or off screen). Your companion is pleased when you walk into your own. Pure `NookRules` (room, crown, plan, claim reach) and `Server.Nooks`
+> (rules), `NookDirector` (`mechanics/`: the bubbles, `skip_entry`), `NookView` (the cottage from `dz_cottage.png`, furnishings
+> and the plan from `dz_nook.png`, in the Scenery, rebuilt only when a claim changes); spec `hangout.nooks` (`cottage`, `layout`, `seats`).
 > Tests: `test_nook_rules`, `test_seat_logic`, `smoke_nooks`, `server/test/nooks_test.exs`; look with
-> `tests/shot_hollow_fire.gd -- <dir> nook_bare nook_doorstep nook nook_pair nook_inside nook_mat nook_sit nook_bench
-> nook_hammock nook_behind nook_sheet nook_far`.
+> `tests/shot_hollow_fire.gd -- <dir> nook_bare nook_doorstep nook nook_pair nook_inside nook_plan nook_chair_tap nook_sit
+> nook_bench nook_friend_chair nook_hammock_near nook_hammock nook_behind nook_sheet nook_far`.
 >
-> **Nook activities** (2026-11-29, the owner's "reading, knitting, whittling, and watching the night"): sat on one of your OWN
-> cottage's seats, Use says **Settle in** and a sheet (`NookActivityPanel`) lists what this seat allows (the spec's
-> `hangout.nooks.activities`). **Read** (the armchair, the bench or the hammock): a little shelf of six storybooks about the
+> **Nook activities** (2026-11-29, the owner's "reading, knitting, whittling, and watching the night"): tap your OWN
+> cottage's chair or hammock (its bubble says **Settle in**) and you sit down there with a sheet (`NookActivityPanel`,
+> `NookActivityDirector.settle_in`) listing what this seat allows (the spec's `hangout.nooks.activities`: Read, Knit and
+> Whittle in the chair; Read and Watch the night in the hammock); sat there, Use says Settle in to open it again. **Read** (the armchair, the bench or the hammock): a little shelf of six storybooks about the
 > wood's things (`data/nook_books.json`, pure `NookBooks`, small drawn covers `NookBookCover`), read in `NookReadingPanel`
 > (right half of the screen, so you stay in view); your place in each is kept on the device (`user://settings.json`,
 > `nook_bookmarks`). A small open book is in your hands (`NookActivityFx`). **Knit** (inside): a scarf, beanie, mittens or a
@@ -442,7 +447,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > little out of focus at first (`assets/dz_eyelids.gdshader`, one quad, hidden once open). A starry night (`NightWatchView`:
 > one sky shader, `assets/dz_night_sky.gdshader`, with stars, the moon, a milky band and slow clouds; fireflies; only a few
 > trees' dark crowns framing the edges, `NookWatch.frame_trees`, drawn once a look), and now and then a **shooting star**
-> (the first a few seconds after your eyes open, then every 15 to 40 s; two shader uniforms; the first each visit gets a
+> streaking across the whole sky, off one side to off the other at a gentle slant, in a second or so (the first a few
+> seconds after your eyes open, then every 15 to 40 s; three shader uniforms; the first each visit gets a
 > quiet word and your companion's eyes follow it). On an odd night the lantern-whale swims over or the Sleepwalker passes
 > over the treetops; the world under it isn't drawn while the sky is up. Stop, the stick or getting up: the eyes close, and
 > open on the wood again. What you make is kept with your nook (`made`), and the
