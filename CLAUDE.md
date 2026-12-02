@@ -913,6 +913,37 @@ If a playtester (or you) wanders the space, notices the companion, and lingers b
 feels nice to be there — that’s success. If it feels like a tech demo, we iterate on
 presence and mood, not on adding features.
 
+### The bar for every world: Dozewood's level of detail and playability
+
+**Owner's decision (2026-12):** every world should reach the level of detail and playability Dozewood now has.
+Finding the secret is the start of a world, not the end. A world should be somewhere people come back to
+again and again, to *live in* and hang out, not a puzzle that's done once it's solved. Dozewood is the
+reference: read its paragraphs above and `docs/dozewood-replay-design.md` before designing or deepening a
+world. Each world finds its own versions of these, in its own character; they're not a checklist to copy
+piece by piece:
+
+- **Places to be together:** somewhere to sit and gather that's better with friends, like the Hollow Fire.
+  Small shared gestures and sounds (the chimes) say "I'm here" without chat.
+- **Shared things that change for everyone:** server-held state that one person's touch changes for all,
+  and that fades back gently, like the Lamp Round or the Night Garden.
+- **Rhythms that bring you back:** daily and occasional things that are pure functions of the shared clock,
+  so everyone sees the same, like the Nightly Dream and Odd Nights. Some are never announced, so they're there
+  to notice.
+- **Things to do and make with your hands:** gathering, brewing, planting, knitting and whittling, with small
+  rewards (a few coins once a day, a pressed flower, a finished piece to show).
+- **A place of your own:** something you can make yours lightly and arrange from authored choices (your
+  nook), held courteously in a shared space. Not UGC.
+- **Quiet personal moments:** something just for you, like Deep Night or watching the night from the hammock.
+- **The companion in all of it:** it notices, joins in, dreams, curls up beside you. Every new thing is a
+  chance for it to be present.
+- **Fine detail:** pixel art, light, life and small animations that make the place feel inhabited, kept
+  cheap for the web build (see "Performance is always a consideration").
+
+Everything else in this file still holds: cozy, no fail states, nothing that rushes, logic separate from
+presentation with pure tested rules, and server-checked rewards. New worlds should be planned to this bar
+from the start. Existing worlds, which mostly have only their secret, should be deepened one at a time, with
+the owner choosing the ideas before anything is built, as was done for Dozewood.
+
 -----
 
 ## Architectural disciplines (hold these from day one — they’re cheap now, costly later)
