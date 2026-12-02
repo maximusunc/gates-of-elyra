@@ -475,7 +475,31 @@ def _p_board(c):
     c.poly([(0, 7), (17, 7), (15, 4), (2, 4)], lambda x, y, dx, dy: c.put(x, y, lit(INDIGO, dx, dy, 6)))
 
 
+IRON = ((0.16, 0.15, 0.17), (0.28, 0.26, 0.28), (0.44, 0.40, 0.40))
+CLAY = ((0.36, 0.20, 0.14), (0.56, 0.32, 0.22), (0.74, 0.48, 0.34))
+EMBER = ((0.70, 0.20, 0.10), (1.0, 0.52, 0.20), (1.0, 0.86, 0.50))
+BAMBOO = ((0.42, 0.36, 0.18), (0.64, 0.56, 0.30), (0.84, 0.78, 0.50))
+EGG = ((0.66, 0.54, 0.42), (0.86, 0.76, 0.62), (0.98, 0.94, 0.86))
+GLASS = ((0.50, 0.70, 0.74), (0.74, 0.90, 0.92), (0.94, 1.0, 1.0))
+
+
+def _p_brazier(c):
+    """The foot bath's charcoal brazier: a round clay pot on three iron feet, its mouth a bed of glowing coals.
+    The flames, the kettle on its crook and the light are FireView's; this is only the pot under them."""
+    gy = c.h - 2
+    cx = c.w // 2
+    for lx in (cx - 5, cx, cx + 5):
+        c.line((lx, gy - 2), (lx, gy), lambda x, y, dx, dy: c.put(x, y, IRON[1]))
+    c.ellipse(cx, gy - 5, 7.4, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(CLAY, dx, dy, 7)))
+    c.line((cx - 7, gy - 6), (cx + 7, gy - 6), lambda x, y, dx, dy: c.put(x, y, CLAY[0]))
+    c.ellipse(cx, gy - 8, 6.4, 1.8, lambda x, y, dx, dy: c.put(x, y, CLAY[2]))
+    c.ellipse(cx, gy - 8, 4.8, 1.2, lambda x, y, dx, dy: c.glow(x, y, mix(EMBER[1], EMBER[2], max(0.0, 1.0 - abs(dx) / 4.0))))
+    for x, y in [(cx - 3, gy - 8), (cx + 2, gy - 9), (cx + 4, gy - 8)]:
+        c.glow(x, y, EMBER[0])
+
+
 PROP_BUILDERS = {
+    "sh_brazier": ((18, 14), _p_brazier),
     "sh_lantern": ((16, 34), _p_lantern),
     "sh_stone_lantern": ((16, 28), _p_stone_lantern),
     "sh_bucket": ((13, 12), _p_bucket),
@@ -496,6 +520,163 @@ def make_prop(name):
     fn(c)
     c.outline()
     return c.img, (c.tint if c.has_tint else None)
+
+
+# ------------------------------------------------------------------ living in Steamhollow (docs/worlds/steamhollow.md)
+def _sprite(w, h, fn, outline=True):
+    c = Canvas(w, h)
+    fn(c)
+    if outline:
+        c.outline()
+    return c.img
+
+
+def _egg_basket(c):
+    """Today's spring eggs: a little bamboo basket set in a vent's steam to cook, four eggs showing, a rope handle."""
+    gy = c.h - 2
+    c.line((3, 5), (5, 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
+    c.line((5, 1), (11, 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
+    c.line((11, 1), (13, 5), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
+    for i, (ex, ey) in enumerate([(5, 6), (8, 5), (11, 6), (7, 7)]):
+        c.ellipse(ex, ey, 1.8, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(EGG, dx, dy, 2)))
+    c.poly([(1, 7), (15, 7), (13, gy), (3, gy)], lambda x, y, dx, dy: c.put(x, y, lit(BAMBOO, dx * 0.6, dy * 0.6, 7)))
+    for yy in (9, 11):
+        c.line((2, yy), (14, yy), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
+    for xx in (5, 8, 11):
+        c.line((xx, 8), (xx, gy - 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[2]) if (x + y) % 2 else None)
+
+
+def _lost_bell(c):
+    """A little glass wind-bell lost in the moss: a clear dome with a red-painted rim, its clapper and paper strip
+    trailing on the ground beside it."""
+    gy = c.h - 2
+    c.ellipse(8, gy - 1, 7, 2, lambda x, y, dx, dy: c.put(x, y, lit(MOSSY, dx, dy, 4)))
+    c.line((7, 1), (7, 3), lambda x, y, dx, dy: c.put(x, y, (0.80, 0.78, 0.66)))
+    c.ellipse(7, 8, 4.6, 4.8, lambda x, y, dx, dy: c.put(x, y, mix(GLASS[1], GLASS[2], max(0.0, -dx - dy) / 5.0)), top_only=True)
+    c.line((2, 8), (12, 8), lambda x, y, dx, dy: c.put(x, y, PAPER_RED[1]))
+    c.line((7, 9), (10, 11), lambda x, y, dx, dy: c.put(x, y, (0.80, 0.78, 0.66)))
+    c.poly([(10, 10), (14, 9), (15, 12), (11, 12)], lambda x, y, dx, dy: c.put(x, y, (0.96, 0.92, 0.78)))
+    c.put(5, 6, (1.0, 1.0, 1.0))
+
+
+def _float_lantern(c):
+    """A floating lantern for the Grand Soak: a paper box glowing on a small square of wood."""
+    gy = c.h - 2
+    c.poly([(1, gy - 2), (11, gy - 2), (10, gy), (2, gy)], lambda x, y, dx, dy: c.put(x, y, lit(WOOD, dx, dy, 5)))
+    c.poly([(3, 3), (9, 3), (9, gy - 3), (3, gy - 3)], lambda x, y, dx, dy: c.glow(x, y, mix(LAMP, LAMP_HOT, max(0.0, 1.0 - (abs(dx) + abs(dy)) / 4.0))))
+    c.line((3, 3), (9, 3), lambda x, y, dx, dy: c.put(x, y, PAPER_RED[0]))
+    c.line((6, 1), (6, 2), lambda x, y, dx, dy: c.put(x, y, DARKWOOD[1]))
+
+
+SPRITES = {
+    "sh_egg_basket": ((16, 14), _egg_basket),
+    "sh_lost_bell": ((16, 14), _lost_bell),
+    "sh_float_lantern": ((12, 12), _float_lantern),
+}
+
+
+def make_sprite(name):
+    (w, h), fn = SPRITES[name]
+    return _sprite(w, h, fn)
+
+
+# items: small icons for the bag, the hotbar and the ground (assets/sprites/items/<key>.png)
+def _i_yuzu(c):
+    c.disc(8, 9, 5.2, lambda x, y, dx, dy: c.put(x, y, lit(((0.70, 0.56, 0.10), (0.94, 0.80, 0.22), (1.0, 0.96, 0.56)), dx, dy, 5)))
+    for x, y in [(6, 8), (10, 11), (9, 7), (6, 12)]:
+        c.put(x, y, (0.84, 0.68, 0.16))
+    c.put(8, 3, DARKWOOD[1])
+    c.poly([(9, 3), (13, 1), (14, 3), (11, 5)], lambda x, y, dx, dy: c.put(x, y, lit(MOSSY, dx, dy, 3)))
+
+
+def _i_tea_sprig(c):
+    c.line((4, 14), (10, 3), lambda x, y, dx, dy: c.put(x, y, ((0.30, 0.38, 0.20))))
+    for lx, ly, rx in [(5, 10, 1), (8, 7, -1), (7, 9, 1), (10, 4, 1)]:
+        c.ellipse(lx + rx * 2.5, ly, 2.6, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(((0.16, 0.34, 0.18), (0.30, 0.56, 0.28), (0.56, 0.78, 0.42)), dx, dy, 3)))
+
+
+def _i_spring_egg(c):
+    c.ellipse(8, 9, 4.4, 5.4, lambda x, y, dx, dy: c.put(x, y, lit(EGG, dx, dy, 5)))
+    for x, y in [(6, 7), (10, 10), (9, 6), (7, 12)]:
+        c.put(x, y, EGG[0])
+
+
+def _i_glass_bell(c):
+    c.line((8, 1), (8, 3), lambda x, y, dx, dy: c.put(x, y, (0.80, 0.78, 0.66)))
+    c.ellipse(8, 8, 4.6, 4.6, lambda x, y, dx, dy: c.put(x, y, mix(GLASS[1], GLASS[2], max(0.0, -dx - dy) / 5.0)), top_only=True)
+    c.line((3, 8), (13, 8), lambda x, y, dx, dy: c.put(x, y, PAPER_RED[1]))
+    c.line((8, 8), (8, 11), lambda x, y, dx, dy: c.put(x, y, (0.80, 0.78, 0.66)))
+    c.poly([(7, 11), (10, 11), (10, 15), (7, 15)], lambda x, y, dx, dy: c.put(x, y, (0.96, 0.92, 0.78)))
+    c.put(6, 6, (1.0, 1.0, 1.0))
+
+
+ITEMS = {"sh_yuzu": _i_yuzu, "sh_tea_sprig": _i_tea_sprig, "sh_spring_egg": _i_spring_egg, "sh_glass_bell": _i_glass_bell}
+
+
+def make_item(key):
+    return _sprite(16, 16, ITEMS[key])
+
+
+# shapes in the steam over the Grand Soak (SteamShapes): soft white silhouettes, one per frame, drawn by the
+# client rising and fading. Drawn at 4x with plain shapes, then shrunk and blurred, so they read as steam.
+STEAM_FRAME = (32, 28)
+STEAM_SHAPES = ["fox", "cat", "rabbit", "bird", "wolf", "fish", "teapot", "bell", "moon"]
+
+
+def _steam_shape(name):
+    from PIL import ImageDraw, ImageFilter
+    k = 4
+    w, h = STEAM_FRAME
+    big = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(big)
+
+    def E(x0, y0, x1, y1):
+        d.ellipse([x0 * k, y0 * k, x1 * k, y1 * k], fill=255)
+
+    def P(*pts):
+        d.polygon([(x * k, y * k) for x, y in pts], fill=255)
+
+    if name == "fox":
+        E(8, 12, 22, 20); E(19, 7, 27, 14); P((20, 8), (21, 3), (23, 8)); P((24, 8), (26, 3), (26, 9)); P((26, 11), (30, 12), (26, 13))
+        P((9, 14), (2, 9), (1, 13), (8, 18)); E(9, 18, 12, 24); E(18, 18, 21, 24)
+    elif name == "cat":
+        E(7, 12, 21, 21); E(17, 6, 26, 14); P((18, 8), (18, 3), (21, 7)); P((23, 7), (26, 3), (26, 9))
+        d.line([(8 * k, 15 * k), (4 * k, 10 * k), (5 * k, 5 * k)], fill=255, width=3 * k); E(8, 19, 11, 25); E(17, 19, 20, 25)
+    elif name == "rabbit":
+        E(7, 13, 20, 23); E(16, 9, 24, 17); E(17, 1, 20, 11); E(20, 2, 23, 11); E(5, 15, 9, 19); E(16, 20, 22, 24)
+    elif name == "bird":
+        E(9, 11, 21, 19); E(18, 7, 25, 14); P((24, 10), (29, 11), (24, 12)); P((10, 14), (2, 10), (4, 16)); P((12, 12), (8, 2), (18, 11))
+    elif name == "wolf":
+        E(6, 10, 22, 19); E(19, 6, 27, 13); P((20, 7), (21, 1), (23, 7)); P((24, 7), (26, 2), (26, 8)); P((25, 10), (31, 11), (26, 13))
+        P((7, 12), (1, 15), (2, 17), (7, 16)); E(7, 17, 10, 25); E(17, 17, 20, 25)
+    elif name == "fish":
+        E(6, 9, 22, 19); P((6, 14), (1, 8), (1, 20)); P((12, 10), (16, 5), (18, 11))
+    elif name == "teapot":
+        E(8, 9, 22, 22); E(13, 5, 17, 9); P((21, 13), (28, 8), (29, 9), (22, 17))
+        d.arc([4 * k, 10 * k, 12 * k, 19 * k], 90, 270, fill=255, width=2 * k)
+    elif name == "bell":
+        P((7, 22), (10, 9), (15, 5), (20, 9), (23, 22)); E(6, 19, 24, 24); E(13, 22, 17, 27); E(14, 2, 16, 6)
+    elif name == "moon":
+        E(7, 4, 27, 24)
+        d.ellipse([12 * k, 1 * k, 31 * k, 21 * k], fill=0)
+    small = big.resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.8))
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = out.load()
+    sp = small.load()
+    for y in range(h):
+        for x in range(w):
+            a = sp[x, y]
+            if a > 8:
+                px[x, y] = (255, 255, 255, a)
+    return out
+
+
+def steam_shapes_atlas():
+    w, h = STEAM_FRAME
+    atlas = Image.new("RGBA", (w * len(STEAM_SHAPES), h), (0, 0, 0, 0))
+    for i, name in enumerate(STEAM_SHAPES):
+        atlas.alpha_composite(_steam_shape(name), (i * w, 0))
+    return atlas
 
 
 # ------------------------------------------------------------------ preview
