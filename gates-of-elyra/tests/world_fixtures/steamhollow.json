@@ -575,7 +575,8 @@
 					"sh_towel_rack",
 					"sh_steam_vent",
 					"sh_jizo",
-					"sh_board"
+					"sh_board",
+					"sh_brazier"
 				]
 			},
 			"prop_lights": {
@@ -586,9 +587,29 @@
 					"alpha": 0.46
 				},
 				"sh_stone_lantern": {
-					"radius": 30,
+					"radius": 22,
 					"y": -9,
-					"alpha": 0.38
+					"alpha": 0.22,
+					"warm": {
+						"radius": 60,
+						"alpha": 0.56,
+						"color": [
+							1.0,
+							0.74,
+							0.42
+						],
+						"flicker": 0.06,
+						"core": [
+							0,
+							-15
+						],
+						"core_radius": 5
+					}
+				},
+				"sh_brazier": {
+					"radius": 26,
+					"y": -8,
+					"alpha": 0.3
 				}
 			}
 		},
@@ -629,7 +650,7 @@
 			]
 		}
 	},
-	"atmosphere": {"day_tint": [0.88, 0.86, 0.95], "vignette": {"strength": 0.36, "color": [0.08, 0.09, 0.16]}, "wind": {"strength": 0.7, "speed": 0.5}, "pollen": {"amount": 14, "color": [1.0, 0.94, 0.8]}, "region_tint_alpha": 0.06, "grass": {"max": 0}, "fog": {"clear_radius": 40, "fade_radius": 150, "color": [0.8, 0.82, 0.9], "warm": [1.0, 0.8, 0.52], "density": 0.93, "swirl": 0.35, "noise_scale": 0.011, "drift": [7, 3], "fade_in": 2.5, "light_clear": 0.9, "max_lights": 8, "companion_radius": 56, "friend_radius": 46, "lit": {"prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}}, "buildings": {"radius": 40, "warm": 0.85, "x": 23, "y": -25}}}, "steam": {"color": [1.0, 0.98, 0.96], "alpha": 0.32, "rise": 38, "life": 4.5, "size": 16, "per_radius": 22, "vent_types": ["sh_steam_vent"], "vent_puffs": 3}},
+	"atmosphere": {"day_tint": [0.88, 0.86, 0.95], "vignette": {"strength": 0.36, "color": [0.08, 0.09, 0.16]}, "wind": {"strength": 0.7, "speed": 0.5}, "pollen": {"amount": 14, "color": [1.0, 0.94, 0.8]}, "region_tint_alpha": 0.06, "grass": {"max": 0}, "fog": {"clear_radius": 40, "fade_radius": 150, "color": [0.8, 0.82, 0.9], "warm": [1.0, 0.8, 0.52], "density": 0.93, "swirl": 0.35, "noise_scale": 0.011, "drift": [7, 3], "fade_in": 2.5, "light_clear": 0.9, "max_lights": 8, "companion_radius": 56, "friend_radius": 46, "lit": {"prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}, "sh_brazier": {"radius": 44, "warm": 1.0, "y": -10}}, "buildings": {"radius": 40, "warm": 0.85, "x": 23, "y": -25}}}, "steam": {"color": [1.0, 0.98, 0.96], "alpha": 0.32, "rise": 38, "life": 4.5, "size": 16, "per_radius": 22, "vent_types": ["sh_steam_vent"], "vent_puffs": 3}},
 	"player_spawn": [0, 900],
 	"companion_spawn": [-30, 930],
 	"ponds": [
@@ -799,7 +820,6 @@
 		[181, -959, "cedar"],
 		[-535, -853, "cedar"],
 		[-326, -1043, "cedar"],
-		[-486, -828, "cedar"],
 		[82, -401, "cedar"],
 		[-534, -511, "cedar"],
 		[462, -592, "cedar"],
@@ -1115,7 +1135,6 @@
 		[1267, 727, "maple"],
 		[425, 979, "maple"],
 		[346, 560, "maple"],
-		[332, 501, "maple"],
 		[629, 532, "maple"],
 		[1348, 701, "maple"],
 		[899, 944, "maple"],
@@ -1225,7 +1244,6 @@
 		{"id": "old_springs_sh_mossrock_0", "type": "sh_mossrock", "position": [558, -635], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_1", "type": "sh_mossrock", "position": [-426, -592], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_2", "type": "sh_mossrock", "position": [-98, -1058], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
-		{"id": "old_springs_sh_mossrock_3", "type": "sh_mossrock", "position": [64, -824], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_4", "type": "sh_mossrock", "position": [462, -656], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_5", "type": "sh_mossrock", "position": [350, -721], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_6", "type": "sh_mossrock", "position": [497, -634], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
@@ -1234,7 +1252,6 @@
 		{"id": "old_springs_sh_mossrock_9", "type": "sh_mossrock", "position": [38, -427], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_10", "type": "sh_mossrock", "position": [395, -425], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_11", "type": "sh_mossrock", "position": [10, -787], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
-		{"id": "old_springs_sh_mossrock_12", "type": "sh_mossrock", "position": [300, -746], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_13", "type": "sh_mossrock", "position": [-471, -788], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_steam_vent_0", "type": "sh_steam_vent", "position": [12, -930], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "old_springs_sh_steam_vent_1", "type": "sh_steam_vent", "position": [550, -738], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
@@ -1270,7 +1287,6 @@
 		{"id": "kettle_row_sh_bucket_5", "type": "sh_bucket", "position": [443, 56], "color": [1.0, 1.0, 1.0], "label": "a bucket"},
 		{"id": "kettle_row_sh_bucket_6", "type": "sh_bucket", "position": [-555, -240], "color": [1.0, 1.0, 1.0], "label": "a bucket"},
 		{"id": "kettle_row_sh_bucket_7", "type": "sh_bucket", "position": [-582, -166], "color": [1.0, 1.0, 1.0], "label": "a bucket"},
-		{"id": "kettle_row_sh_bucket_8", "type": "sh_bucket", "position": [214, 411], "color": [1.0, 1.0, 1.0], "label": "a bucket"},
 		{"id": "kettle_row_sh_bucket_9", "type": "sh_bucket", "position": [430, -95], "color": [1.0, 1.0, 1.0], "label": "a bucket"},
 		{"id": "kettle_row_sh_stool_0", "type": "sh_stool", "position": [-138, 62], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "kettle_row_sh_stool_1", "type": "sh_stool", "position": [346, 39], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
@@ -1335,7 +1351,6 @@
 		{"id": "lantern_landing_sh_stool_2", "type": "sh_stool", "position": [101, 646], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "lantern_landing_sh_stool_3", "type": "sh_stool", "position": [620, 1028], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "lantern_landing_sh_stool_4", "type": "sh_stool", "position": [1391, 910], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
-		{"id": "lantern_landing_sh_stool_5", "type": "sh_stool", "position": [250, 533], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "lantern_landing_sh_stool_6", "type": "sh_stool", "position": [-160, 511], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "lantern_landing_sh_stool_7", "type": "sh_stool", "position": [223, 906], "color": [1.0, 1.0, 1.0], "label": "a bath stool"},
 		{"id": "lantern_landing_sh_steam_vent_0", "type": "sh_steam_vent", "position": [1020, 594], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
@@ -1344,8 +1359,458 @@
 		{"id": "lantern_landing_sh_steam_vent_3", "type": "sh_steam_vent", "position": [1346, 1029], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "lantern_landing_sh_steam_vent_4", "type": "sh_steam_vent", "position": [187, 649], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "lantern_landing_sh_steam_vent_5", "type": "sh_steam_vent", "position": [257, 654], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
-		{"id": "jar_glade_bell", "type": "firefly_jar_table", "position": [-1165, -846], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little table by the bell post, its lid set beside it. A few fireflies have found their way here through the fog and stayed, as if the bell were ringing for them too. They drift lower when you come near.", "solid": true, "collision_radius": 8, "firefly_jar": true}
+		{"id": "jar_glade_bell", "type": "firefly_jar_table", "position": [-1165, -846], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little table by the bell post, its lid set beside it. A few fireflies have found their way here through the fog and stayed, as if the bell were ringing for them too. They drift lower when you come near.", "solid": true, "collision_radius": 8, "firefly_jar": true},
+		{"id": "sh_footbath_stool_w", "type": "sh_stool", "position": [238, 400], "color": [1.0, 1.0, 1.0], "label": "a stool by the foot bath"},
+		{"id": "sh_footbath_stool_sw", "type": "sh_stool", "position": [256, 444], "color": [1.0, 1.0, 1.0], "label": "a stool by the foot bath"},
+		{"id": "sh_footbath_stool_s", "type": "sh_stool", "position": [300, 462], "color": [1.0, 1.0, 1.0], "label": "a stool by the foot bath"},
+		{"id": "sh_footbath_stool_se", "type": "sh_stool", "position": [344, 444], "color": [1.0, 1.0, 1.0], "label": "a stool by the foot bath"},
+		{"id": "sh_footbath_stool_e", "type": "sh_stool", "position": [362, 400], "color": [1.0, 1.0, 1.0], "label": "a stool by the foot bath"},
+		{"id": "sh_footbath_brazier", "type": "sh_brazier", "position": [352, 362], "color": [1.0, 1.0, 1.0], "label": "the foot bath's brazier", "tags": ["warm", "together"], "interactive": true, "lore": "A clay brazier of charcoal at the head of the foot bath, ticking quietly, with a kettle over it on a crook of iron. It glows brighter the more people sit round the water. Bring the kettle two things from the village (a fallen yuzu, a sprig of wild tea) and it will brew you a cup.", "solid": true, "collision_radius": 8},
+		{"id": "sh_footbath_board", "type": "sh_board", "position": [392, 348], "color": [1.0, 1.0, 1.0], "label": "a little board by the foot bath", "interactive": true, "lore": "Chalked neatly: 'FOOT BATH. Free, and always hot. Feet only, please. Sit as long as you like; the water has nowhere to be.' Underneath, smaller: 'The glass chimes are for ringing.'", "solid": true, "collision_radius": 5},
+		{"id": "sh_soak_bench_0", "type": "sh_bench", "position": [-150, -52], "color": [1.0, 1.0, 1.0], "label": "a bench by the Grand Soak"},
+		{"id": "sh_soak_bench_1", "type": "sh_bench", "position": [-76, -52], "color": [1.0, 1.0, 1.0], "label": "a bench by the Grand Soak"},
+		{"id": "sh_soak_bench_2", "type": "sh_bench", "position": [76, -52], "color": [1.0, 1.0, 1.0], "label": "a bench by the Grand Soak"},
+		{"id": "sh_soak_bench_3", "type": "sh_bench", "position": [150, -52], "color": [1.0, 1.0, 1.0], "label": "a bench by the Grand Soak"},
+		{"id": "sh_soak_board", "type": "sh_board", "position": [-212, -8], "color": [1.0, 1.0, 1.0], "label": "the lantern-keepers' board", "interactive": true, "lore": "The lantern-keepers' board: 'The stone lanterns round the Soak go out on their own; that's what stone lanterns do. Light one as you pass. It keeps the mist back a while, for whoever comes after you.' And below, in another hand: 'Sit on the benches a while. The steam likes to be watched.'", "solid": true, "collision_radius": 5},
+		{"id": "sh_toro_0", "type": "sh_stone_lantern", "position": [-228, -120], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_1", "type": "sh_stone_lantern", "position": [228, -120], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_2", "type": "sh_stone_lantern", "position": [-228, -300], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_3", "type": "sh_stone_lantern", "position": [228, -300], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_4", "type": "sh_stone_lantern", "position": [-228, -470], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_5", "type": "sh_stone_lantern", "position": [228, -470], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_6", "type": "sh_stone_lantern", "position": [-170, -590], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_7", "type": "sh_stone_lantern", "position": [60, -800], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_8", "type": "sh_stone_lantern", "position": [310, -770], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_9", "type": "sh_stone_lantern", "position": [-470, -830], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6}
 	],
+	"items": [
+		{"id": 1320, "key": "sh_yuzu", "name": "Yuzu", "category": "material", "color": [0.96, 0.82, 0.24], "sell": 1, "pickup": "a fallen yuzu"},
+		{"id": 1321, "key": "sh_tea_sprig", "name": "Wild Tea", "category": "material", "color": [0.36, 0.62, 0.32], "sell": 1, "pickup": "a sprig of wild tea"},
+		{"id": 1322, "key": "sh_spring_egg", "name": "Spring Egg", "category": "food", "color": [0.92, 0.84, 0.7], "sell": 2},
+		{"id": 1323, "key": "sh_glass_bell", "name": "Glass Bell", "category": "trinket", "color": [0.78, 0.92, 0.94], "sell": 3}
+	],
+	"pickups": [
+		{"id": "sh_yuzu_1", "kind": "sh_yuzu", "position": [1227, 213], "regrow_seconds": 240},
+		{"id": "sh_yuzu_2", "kind": "sh_yuzu", "position": [737, -239], "regrow_seconds": 240},
+		{"id": "sh_yuzu_3", "kind": "sh_yuzu", "position": [1125, -270], "regrow_seconds": 240},
+		{"id": "sh_yuzu_4", "kind": "sh_yuzu", "position": [1317, 376], "regrow_seconds": 240},
+		{"id": "sh_yuzu_5", "kind": "sh_yuzu", "position": [874, -223], "regrow_seconds": 240},
+		{"id": "sh_yuzu_6", "kind": "sh_yuzu", "position": [1176, 385], "regrow_seconds": 240},
+		{"id": "sh_yuzu_7", "kind": "sh_yuzu", "position": [494, 471], "regrow_seconds": 240},
+		{"id": "sh_yuzu_8", "kind": "sh_yuzu", "position": [715, 478], "regrow_seconds": 240},
+		{"id": "sh_yuzu_9", "kind": "sh_yuzu", "position": [466, 387], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_1", "kind": "sh_tea_sprig", "position": [861, -554], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_2", "kind": "sh_tea_sprig", "position": [811, -873], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_3", "kind": "sh_tea_sprig", "position": [1281, -463], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_4", "kind": "sh_tea_sprig", "position": [1381, -384], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_5", "kind": "sh_tea_sprig", "position": [1373, -481], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_6", "kind": "sh_tea_sprig", "position": [866, -695], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_7", "kind": "sh_tea_sprig", "position": [-1192, 721], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_8", "kind": "sh_tea_sprig", "position": [-1249, 1013], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_9", "kind": "sh_tea_sprig", "position": [-1216, 529], "regrow_seconds": 240},
+		{"id": "sh_tea_sprig_10", "kind": "sh_tea_sprig", "position": [-734, 737], "regrow_seconds": 240}
+	],
+	"seats": [
+		{"id": "sh_footbath_w", "at": [238, 399], "face": [1.0, 0.0], "off": [220, 400], "pose_lift": 5},
+		{"id": "sh_footbath_sw", "at": [256, 443], "face": [0.707, -0.707], "off": [243, 457], "pose_lift": 5},
+		{"id": "sh_footbath_s", "at": [300, 461], "face": [0.0, -1.0], "off": [300, 480], "pose_lift": 5},
+		{"id": "sh_footbath_se", "at": [344, 443], "face": [-0.707, -0.707], "off": [357, 457], "pose_lift": 5},
+		{"id": "sh_footbath_e", "at": [362, 399], "face": [-1.0, 0.0], "off": [380, 400], "pose_lift": 5},
+		{"id": "sh_soak_bench_0", "at": [-150, -53], "face": [0.0, -1.0], "off": [-150, -34], "pose_lift": 7},
+		{"id": "sh_soak_bench_1", "at": [-76, -53], "face": [0.0, -1.0], "off": [-76, -34], "pose_lift": 7},
+		{"id": "sh_soak_bench_2", "at": [76, -53], "face": [0.0, -1.0], "off": [76, -34], "pose_lift": 7},
+		{"id": "sh_soak_bench_3", "at": [150, -53], "face": [0.0, -1.0], "off": [150, -34], "pose_lift": 7}
+	],
+	"sit_lines": ["You sit down. The steam goes by, in no hurry at all.", "You sit a while. Your companion settles against your side, warm and a little damp.", "A good place to sit. Somewhere a bucket is filling, slowly."],
+	"_hangout_comment": "Living in Steamhollow (docs/worlds/steamhollow.md), from the world kit (docs/world-kit.md): the foot bath on Kettle Row (the gathering fire re-skinned as a charcoal brazier, its stools, gestures, glass chimes, the kettle), the stone lanterns (lamps), spring eggs and the lost glass bell (daily finds).",
+	"hangout": {
+		"fire": {
+			"id": "sh_foot_bath",
+			"center": [
+				352,
+				354
+			],
+			"seat_prefix": "sh_footbath_",
+			"embers": 0.3,
+			"per_sitter": 0.24,
+			"rise_seconds": 6.0,
+			"fall_seconds": 50.0,
+			"node_name": "FootBathBrazier",
+			"look": {
+				"colors": {
+					"core": [
+						1.0,
+						0.92,
+						0.66
+					],
+					"mid": [
+						1.0,
+						0.66,
+						0.3
+					],
+					"outer": [
+						0.92,
+						0.38,
+						0.18
+					],
+					"tip": [
+						0.66,
+						0.24,
+						0.2
+					],
+					"glow": [
+						1.0,
+						0.7,
+						0.4
+					],
+					"smoke": [
+						0.92,
+						0.94,
+						0.96
+					]
+				},
+				"flames": true,
+				"sparks": true,
+				"smoke": true,
+				"scale": 0.45,
+				"glow_scale": 0.8
+			},
+			"lines": {
+				"sit": "You sit on a stool and put your feet in the foot bath. Oh. Oh, that's nice. The brazier ticks beside you."
+			}
+		},
+		"gestures": [
+			"wave",
+			"yawn",
+			"hum"
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/sh_hum_0.ogg",
+				"res://assets/audio/sh_hum_1.ogg",
+				"res://assets/audio/sh_hum_2.ogg"
+			],
+			"volume_db": -16
+		},
+		"chimes": {
+			"id": "sh_glass_chimes",
+			"at": [
+				236,
+				356
+			],
+			"count": 6,
+			"spacing": 7,
+			"reach": 40,
+			"label": "the glass chimes",
+			"sounds": [
+				"res://assets/audio/sh_chime_0.ogg",
+				"res://assets/audio/sh_chime_1.ogg",
+				"res://assets/audio/sh_chime_2.ogg",
+				"res://assets/audio/sh_chime_3.ogg",
+				"res://assets/audio/sh_chime_4.ogg",
+				"res://assets/audio/sh_chime_5.ogg"
+			],
+			"volume_db": -15,
+			"look": {
+				"wood": [
+					0.3,
+					0.21,
+					0.16
+				],
+				"wood_lit": [
+					0.5,
+					0.37,
+					0.27
+				],
+				"metal": [
+					0.8,
+					0.94,
+					0.96
+				],
+				"metal_dark": [
+					0.48,
+					0.68,
+					0.72
+				],
+				"gleam": [
+					1.0,
+					0.98,
+					0.9
+				],
+				"thread": [
+					0.88,
+					0.4,
+					0.24,
+					0.9
+				]
+			}
+		},
+		"lamps": {
+			"types": [
+				"sh_stone_lantern"
+			],
+			"reach": 40,
+			"notice": 160,
+			"warm_seconds": 600,
+			"label": "a stone lantern",
+			"verb": "Light",
+			"icon": "paper_lamp",
+			"lines": {
+				"first": "You light the stone lantern. The mist steps back from it, and will stay back a while, for anyone who passes.",
+				"lit": [
+					"The lantern catches, and the mist leans away from it.",
+					"A warm room opens in the mist round the lantern.",
+					"It glows. Someone coming this way will be glad of it."
+				],
+				"warm": "It's lit already. Your hand keeps it so a while longer.",
+				"far": "Walk up to the lantern to light it."
+			}
+		},
+		"tea": {
+			"kettle": [
+				352,
+				332
+			],
+			"reach": 72,
+			"herbs": 2,
+			"ingredients": [
+				"sh_yuzu",
+				"sh_tea_sprig"
+			],
+			"lines": {
+				"brewed": "The kettle sings. You pour a cup of %s, and the steam joins the rest. It's on your hotbar.",
+				"need": "The kettle hums over the brazier. Bring it two things from the village (a fallen yuzu, a sprig of wild tea) and it will brew you a cup.",
+				"first_herb": "Two of these make a cup at the foot bath's kettle, on Kettle Row."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "spring_eggs",
+				"spots": [
+					[
+						323,
+						-556
+					],
+					[
+						1359,
+						1033
+					],
+					[
+						-175,
+						915
+					],
+					[
+						1382,
+						-122
+					],
+					[
+						-511,
+						-456
+					],
+					[
+						905,
+						404
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 31
+				},
+				"reach": 50,
+				"coins": 3,
+				"item": "sh_spring_egg",
+				"count": 1,
+				"per": "day",
+				"label": "a basket of spring eggs",
+				"lore": "A little bamboo basket set down in the vent's breath, the eggs inside slowly cooking. Someone puts one out every morning, at a different vent each day, for anyone who comes by.",
+				"item_name": "a spring egg",
+				"look": {
+					"sprite": "res://assets/sprites/sh_egg_basket.png",
+					"foot": [
+						8,
+						12
+					]
+				},
+				"show": "always",
+				"notice": 200,
+				"icon": "sh_spring_egg",
+				"lines": {
+					"given": "You take a warm egg and leave the rest for whoever comes next. %d coins{item}.",
+					"already": "You've had your egg today. There'll be a basket out again tomorrow, at another vent.",
+					"away": "Walk up to the basket to take an egg."
+				}
+			},
+			{
+				"key": "lost_bell",
+				"spots": [
+					[
+						-652,
+						750
+					],
+					[
+						-560,
+						420
+					],
+					[
+						988,
+						347
+					],
+					[
+						430,
+						690
+					],
+					[
+						903,
+						-608
+					],
+					[
+						-420,
+						-560
+					],
+					[
+						-1180,
+						40
+					],
+					[
+						-170,
+						-310
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 47
+				},
+				"reach": 50,
+				"coins": 4,
+				"item": "sh_glass_bell",
+				"count": 1,
+				"per": "day",
+				"label": "a little glass bell",
+				"lore": "A glass wind-bell, blown off somebody's eaves and lost in the moss. It's still ringing, very faintly.",
+				"item_name": "a little glass bell",
+				"look": {
+					"sprite": "res://assets/sprites/sh_lost_bell.png",
+					"foot": [
+						8,
+						12
+					]
+				},
+				"show": "near",
+				"show_within": 64,
+				"notice": 0,
+				"icon": "sh_glass_bell",
+				"lines": {
+					"found": "There, in the moss: a little glass bell, still ringing too softly for you to hear.",
+					"given": "You pick up the little bell, and your companion stops listening, satisfied. %d coins{item}.",
+					"already": "You've found today's lost bell. Another will blow loose tomorrow; they always do.",
+					"away": "Walk up to it to pick it up."
+				}
+			}
+		]
+	},
+	"_sh_life_comment": "Steamhollow's own director (scripts/presentation/mechanics/worlds/steamhollow.gd): lit lanterns and today's finds thin the mist; the lost bell your companion listens for; the steam's shapes over the Grand Soak; the mist's odd days (thin mist, floating lanterns), never announced.",
+	"sh_life": {
+		"lamp_fog": {
+			"radius": 92,
+			"warm": 0.9,
+			"max": 3,
+			"within": 480
+		},
+		"find_fog": {
+			"radius": 30,
+			"warm": 0.7,
+			"within": 190
+		},
+		"lost_bell": {
+			"find": "lost_bell",
+			"secret": "faint_bell",
+			"listen": {
+				"hear_range_low": 300.0,
+				"hear_range_high": 560.0,
+				"settle_low": 2.0,
+				"settle_high": 0.9,
+				"near_radius": 160.0,
+				"visible_radius": 90.0,
+				"found_radius": 50.0,
+				"aim_error_low": 0.5,
+				"aim_error_high": 0.2
+			},
+			"lines": {
+				"hear": "Your companion goes still, and tilts its head. Another faint ringing, somewhere near: not the bronze bell. Something smaller.",
+				"near": "Your companion leans toward the mist, ears forward. Whatever it hears is close."
+			}
+		},
+		"steam_watch": {
+			"seat_prefix": "sh_soak_bench_",
+			"center": [
+				0,
+				-122
+			],
+			"spread": 60,
+			"settle": 6.0,
+			"gap": [
+				10.0,
+				20.0
+			],
+			"rise": 30.0,
+			"life": 6.5,
+			"scale": 2.0,
+			"alpha": 0.9,
+			"atlas": "res://assets/sprites/sh_steam_shapes.png",
+			"frame": [
+				32,
+				28
+			],
+			"shapes": [
+				"fox",
+				"cat",
+				"rabbit",
+				"bird",
+				"wolf",
+				"fish",
+				"teapot",
+				"bell",
+				"moon"
+			],
+			"pocket": {
+				"pos": [
+					0,
+					-140
+				],
+				"radius": 150,
+				"warm": 0.1
+			},
+			"lines": {
+				"sit": "You sit by the Grand Soak. The steam comes off it slowly, and the mist thins over the water while you watch.",
+				"first": "The steam gathers into a shape for a moment: your companion's own, as it happens. Then it's steam again.",
+				"first_other": "The steam gathers into a shape for a moment, and your companion watches it go."
+			}
+		},
+		"odd_days": {
+			"every": 6,
+			"salt": 23,
+			"thin": {
+				"density": 0.72,
+				"clear_radius": 72,
+				"fade_radius": 280
+			},
+			"float": {
+				"center": [
+					0,
+					-190
+				],
+				"count": 9,
+				"inner": 34,
+				"outer": 92,
+				"period": 260.0,
+				"sprite": "res://assets/sprites/sh_float_lantern.png",
+				"pocket": 30,
+				"notice": 220
+			}
+		}
+	},
 	"_firefly_glades_comment": "Where fireflies gather (usable items, crafting): beside the secret, at the end of the world. The glade has a glass jar on a little table (a 'firefly_jar' prop): examine it and a firefly drifts down into the jar for you. You carry one at a time; the tinker in the bazaar makes a lantern with one. The server honours a catch only at a jar.",
 	"firefly_glades": [
 		{"id": "glade_bell", "position": [-1183, -870], "radius": 44}
