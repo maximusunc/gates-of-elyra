@@ -113,8 +113,11 @@ for i, ang in enumerate(range(0, 360, 60)):
                         "a humming rune-stone", solid=True, radius=8,
                         lore=None if i else "The runes on this stone glow a little brighter as you come near, as if it's been expecting visitors. The air hums very softly."))
 SPECIAL += [
-    prop("starfall", "star_shard", (0, 900), GOLD, "a fallen star",
-         "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers."),
+    # THE STARFALL (docs/worlds/nocthollow.md): the circle gathers round it, and it burns brighter for the company.
+    prop("starfall", "nh_starfall", (0, 900), GOLD, "the Starfall",
+         "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer "
+         "than anyone remembers. Sit with it a while: it burns a little brighter for every person on the moss round it.",
+         tags=["warm", "together", "glow"], solid=True, radius=10),
     prop("landing_bench", "lumen_bench", (120, 990), CYAN, "a bench of pale fungus-wood",
          "A bench grown rather than built, from pale, springy fungus-wood. From here you can see the light of the Mere spilling over the hill."),
     prop("landing_moss", "glow_moss", (-110, 960), CYAN, "a cushion of starmoss",
@@ -331,6 +334,170 @@ creatures("elder_hollow", "lanternsnail", 2, 120)
 
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ LIVING ON THE PLANET (docs/worlds/nocthollow.md) ═══════════════════════════════════════════════════════════════
+# Everything below is placed AFTER the scatter, with its own random stream, so not one tree, growth, prop or creature
+# laid out above moves; where a new place needs room, the scattered things inside its clearing are dropped instead.
+# The pieces: the Starfall circle (sit, gesture, the singing crystals), the star-bed (a shared garden), the waylights
+# (lamps along the veins), things to gather, today's star-mote and the Mere's bright nights (daily finds), and lying
+# back on the Skyward Rise (the far night, with falling stars). The world's own director is
+# gates-of-elyra/scripts/presentation/mechanics/worlds/nocthollow.gd.
+living_rng = random.Random(0x0C7402)
+
+
+def clearing(center, r):
+    """Drop the scattered trees and props within r of center (hand-placed ones stay; the asserts below check them)."""
+    global TREES, PROPS
+    TREES = [t for t in TREES if math.hypot(t[0] - center[0], t[1] - center[1]) >= r]
+    PROPS = [p for p in PROPS if math.hypot(p["position"][0] - center[0], p["position"][1] - center[1]) >= r]
+
+
+def on_land(x, y, margin=12):
+    return all(math.hypot(x - pd["center"][0], y - pd["center"][1]) > pd["radius"] + margin for pd in PONDS)
+
+
+LIVING_PROPS = []
+SEATS = []
+
+
+def seat(id, at, face, off, pose=None, pose_lift=None):
+    n = math.hypot(face[0], face[1]) or 1.0
+    st = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
+          "off": [round(off[0]), round(off[1])]}
+    if pose is not None:
+        st["pose"] = pose
+    if pose_lift is not None:
+        st["pose_lift"] = pose_lift
+    SEATS.append(st)
+
+
+# ── THE STARFALL CIRCLE: six starmoss tuffets round the fallen star (the vein runs north-south through it, so the
+# tuffets sit east and west of it). The star is a gathering FIRE re-skinned as starfire: pale gold flames, sparks
+# rising like stars, no smoke. It burns brighter the more people sit round it (FireCircle, nothing sent).
+STAR = (0, 900)
+STAR_FLAME = (0, 896)              # the star-stone's middle (its sprite's centre)
+TUFFET_LIFT = 3
+clearing(STAR, 100)
+for i, ang in enumerate([5, 45, 135, 175, 215, 325]):
+    a = math.radians(ang)
+    x, y = STAR[0] + math.cos(a) * 72, STAR[1] + 4 + math.sin(a) * 42
+    LIVING_PROPS.append(prop("nh_star_seat_%d" % i, "nh_tuffet", (x, y), CYAN, "a tuffet of starmoss"))
+    out = (x - STAR[0], y - STAR[1])
+    n = math.hypot(*out)
+    seat("nh_star_seat_%d" % i, (x, y - 1), (STAR_FLAME[0] - x, STAR_FLAME[1] - y),
+         (x + out[0] / n * 16, y + out[1] / n * 12), pose_lift=TUFFET_LIFT)
+
+# ── THE SINGING CRYSTALS: five hanging crystal tubes on a fungus-wood frame, west of the circle. Tap one, examine it
+# or Use near them ("Ring") and it rings for everyone; the notes are Eb lydian, the key of Nocthollow's music.
+CHIMES_AT = (-124, 884)
+clearing(CHIMES_AT, 40)
+
+# ── THE STAR-BED: a shared garden just east of the circle, in soil the star has kept warm. Two things gathered on the
+# planet make a seed; it opens after an hour into one of five night-blooms, for everyone. The spots match the bed
+# sprite's dimples (tools/pixelart/nocthollow.py, STARBED_SPOTS); the prop stands at the centre + (0, half its height - 8).
+BED = (142, 874)
+BED_HALF_H = 18
+BED_SPOTS = [[BED[0] + dx, BED[1] + dy + 2] for dx, dy in
+             [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]]
+clearing(BED, 72)
+LIVING_PROPS.append(prop("nh_starbed", "nh_starbed", (BED[0], BED[1] + BED_HALF_H - 8), GOLD, "the star-bed"))
+BED_KINDS = {   # key -> (its name, a line about it when open, the colour of its light)
+    "starbell": ("starbell", "A pale gold bell, and inside it a little star that rings without a sound.", [1.0, 0.92, 0.62]),
+    "glass_orchid": ("glass orchid", "Three petals you can see through, and the light caught in them like water.", [0.70, 1.0, 1.0]),
+    "moonwhorl": ("moonwhorl", "It grew as a fern and opened as a flower, and never quite decided which.", [0.86, 0.78, 1.0]),
+    "lantern_pod": ("lantern-pod", "A seed-pod lit from inside. Hold your hand near it and it's warm.", [1.0, 0.66, 0.92]),
+    "skyfoam": ("skyfoam", "A froth of tiny florets, each one with its own small light.", [0.76, 1.0, 0.88]),
+}
+
+# ── LYING BACK ON THE RISE: three long moss beds on the Skyward Rise's lookout, north of its bench. Lie in one a few
+# seconds and YOUR sky comes down close (the far night: Deep Night's timing, on your own screen); stars fall, and the
+# first one each visit falls toward where today's star-mote landed.
+RISE_BEDS = [(1088, -1072), (1168, -1088), (1248, -1072)]
+for i, (x, y) in enumerate(RISE_BEDS):
+    clearing((x, y), 46)
+    LIVING_PROPS.append(prop("nh_rise_bed_%d" % i, "nh_moss_bed", (x, y), CYAN, "a bed of starmoss"))
+    # lying on your back, head on the moss pillow at its west end
+    seat("nh_rise_bed_%d" % i, (x + 1, y - 1), (-1, 0), (x, y + 16), pose="lie", pose_lift=2)
+
+# ── the benches that were always there are seats now (the Mere's is where the secret is waited for)
+for bid in ("landing_bench", "mere_bench", "rise_bench"):
+    b = next(p for p in SPECIAL if p["id"] == bid)
+    x, y = b["position"]
+    seat("nh_" + bid, (x, y - 2), (0, 1), (x, y + 14), pose_lift=5)
+
+# ── THE WAYLIGHTS: slender lantern-caps along the moss-veins, resting dim. A touch wakes one gold for everyone in the
+# world (the kit's lamps, Server.Lamps), and it lights the way a while for whoever walks the vein next.
+WAYLIGHTS = []
+SPACING, OFFSET = 300, 30
+for a, b in PATHS:
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    side = 1
+    d = 150.0
+    while d < L - 90:
+        x, y = a[0] + ux * d - uy * OFFSET * side, a[1] + uy * d + ux * OFFSET * side
+        side = -side
+        d += SPACING
+        if math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 200 or math.hypot(x - STAR[0], y - STAR[1]) < 110 \
+                or math.hypot(x - BED[0], y - BED[1]) < 90 or math.hypot(x - CHIMES_AT[0], y - CHIMES_AT[1]) < 60:
+            continue
+        if not on_land(x, y, 16) or any(math.hypot(x - w[0], y - w[1]) < 140 for w in WAYLIGHTS):
+            continue
+        if any(math.hypot(x - p["position"][0], y - p["position"][1]) < 24 for p in SPECIAL):
+            continue
+        WAYLIGHTS.append((round(x), round(y)))
+for i, (x, y) in enumerate(WAYLIGHTS):
+    clearing((x, y), 22)
+    LIVING_PROPS.append(prop("nh_waylight_%d" % i, "nh_waylight", (x, y), (0.86, 0.82, 1.0), "a waylight"))
+
+# ── THINGS TO GATHER: starmoss, glowspores and crystal slivers lie about, gone for everyone when taken and back in a
+# few minutes (the kit's pickups). Any two make a seed for the star-bed; the fishmonger buys them for a coin.
+PICKUPS = []
+GATHER = [("nh_starmoss", "the_landing", 4), ("nh_starmoss", "the_lumen_mere", 4), ("nh_starmoss", "glowcap_wood", 4),
+          ("nh_glowspore", "breathing_fen", 10), ("nh_crystal_sliver", "crystal_steppe", 6), ("nh_crystal_sliver", "skyward_rise", 4)]
+taken_spots = []
+for kind, region, n in GATHER:
+    rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == region)
+    got = 0
+    for _ in range(4000):
+        if got >= n:
+            break
+        x = living_rng.uniform(rmin[0] + 60, rmax[0] - 60)
+        y = living_rng.uniform(rmin[1] + 60, rmax[1] - 60)
+        if region == "the_landing" and not (600 < y < 1400 and math.hypot(x - STAR[0], y - STAR[1]) > 110):
+            continue   # near the circle, but not in it
+        if not clear(x, y, 14) or any(math.hypot(x - q[0], y - q[1]) < 90 for q in taken_spots):
+            continue
+        if math.hypot(x - BED[0], y - BED[1]) < 90 or math.hypot(x - CHIMES_AT[0], y - CHIMES_AT[1]) < 50:
+            continue
+        taken_spots.append((x, y))
+        placed.append((x, y, 14))
+        got += 1
+        PICKUPS.append({"id": "%s_%d" % (kind, sum(1 for q in PICKUPS if q["kind"] == kind)), "kind": kind,
+                        "position": [round(x), round(y)], "regrow_seconds": 240})
+    assert got == n, "no room for %s in %s" % (kind, region)
+for q in PICKUPS:
+    clearing(q["position"], 16)
+
+# ── TODAY'S STAR-MOTE: every UTC day one small star falls somewhere on the planet (one of ten places, freshly shuffled:
+# DayClock, the same on every screen and the server). Find it for a few coins and a pinch of stardust, once a day.
+MOTE_SPOTS = [(-1050, -520), (-1250, -1250), (-950, 1250), (1000, -450), (1750, -1150), (900, 1350), (350, -1000),
+              (-380, 720), (1850, 1250), (1850, 100)]
+MOTE_RULE = {"mode": "shuffle", "per_day": 1, "salt": 31}
+for m in MOTE_SPOTS:
+    assert on_land(*m, 30), m
+    clearing(m, 26)
+
+# ── THE MERE'S BRIGHT NIGHTS: about one UTC day in six, never announced, every lily-light on the Mere opens wide and
+# blazes (the world's director, from the same rule), and a mere-drop rolls up one of four shore places, found when you
+# and your companion walk there together.
+BRIGHT_RULE = {"mode": "rotate", "per_day": 1, "occasional": {"every": 6, "salt": 17}}
+DROP_SPOTS = [(120, -282), (-436, -566), (436, -646), (-204, -936)]
+for m in DROP_SPOTS:
+    assert on_land(*m, 16), m
+    clearing(m, 24)
+
+ALL_PROPS = SPECIAL + PROPS + LIVING_PROPS
+
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
 S = "res://assets/sprites/"
 ART = {
@@ -413,7 +580,8 @@ ART = {
         "pool": {"render": "sprite", "tile": S + "water_lumen.png", "world_tile": 64},
         "river": {"render": "sprite", "tile": S + "water_lumen.png", "world_tile": 64},
         "props": {"extra_types": ["glowcaps", "lumen_bloom", "spore_puff", "curl_fern", "moonstone", "star_shard",
-                                  "lily_light", "glow_moss", "vent", "lumen_bench"]},
+                                  "lily_light", "glow_moss", "vent", "lumen_bench",
+                                  "nh_starfall", "nh_tuffet", "nh_moss_bed", "nh_waylight", "nh_starbed"]},
         "prop_lights": {
             "lumen_bloom": {"radius": 34, "y": -12, "alpha": 0.5},
             "glowcaps": {"radius": 26, "y": -6, "alpha": 0.42},
@@ -421,10 +589,21 @@ ART = {
             "curl_fern": {"radius": 20, "y": -10, "alpha": 0.32},
             "moonstone": {"radius": 28, "y": -14, "alpha": 0.36},
             "star_shard": {"radius": 34, "y": -6, "alpha": 0.5, "motes": 2},
-            "lily_light": {"radius": 24, "y": -2, "alpha": 0.5},
+            # on the Mere's bright nights (the world's director) every lily-light opens wide and blazes
+            "lily_light": {"radius": 24, "y": -2, "alpha": 0.5,
+                           "warm": {"radius": 58, "alpha": 0.72, "color": [0.62, 1.0, 1.0], "flicker": 0.05,
+                                    "core": [-1, -4], "core_radius": 5}},
             "spore_puff": {"radius": 26, "y": -6, "alpha": 0.4, "motes": 3},
             "vent": {"radius": 30, "y": -2, "alpha": 0.42, "motes": 5},
             "lumen_bench": {"radius": 20, "y": -8, "alpha": 0.28},
+            "nh_starfall": {"radius": 30, "y": -6, "alpha": 0.34, "motes": 2},
+            "nh_tuffet": {"radius": 14, "y": -3, "alpha": 0.24},
+            "nh_moss_bed": {"radius": 18, "y": -3, "alpha": 0.24},
+            "nh_starbed": {"radius": 36, "y": -10, "alpha": 0.16},
+            # a waylight rests dim (a faint violet glow under its cap) and wakes gold at a touch (the kit's lamps)
+            "nh_waylight": {"radius": 18, "y": -13, "x": 3, "alpha": 0.22,
+                            "warm": {"radius": 68, "alpha": 0.62, "color": [1.0, 0.84, 0.48], "flicker": 0.04,
+                                     "core": [3, -13], "core_radius": 6}},
         },
     },
     "daycycle": {"enabled": True, "period_sec": 300, "loop": True, "stops": [
@@ -452,6 +631,138 @@ ATMOSPHERE = {
     "grass": {"max": 900},
     "sparkles": {"count": 1100, "colors": [list(CYAN), list(PINK), list(VIOLET), list(GOLD), list(AZURE)]},
     "footprints": {"color": [0.55, 1.0, 0.9], "life": 5.0, "spacing": 15},
+}
+
+# ══ LIVING ON THE PLANET: the spec blocks (docs/world-kit.md; docs/worlds/nocthollow.md) ════════════════════════════
+AUDIO = "res://assets/audio/"
+# The planet's own small things (item ids 1260-1279). Gathered ones sell for a coin; the finds' for two.
+ITEMS = [
+    {"id": 1260, "key": "nh_starmoss", "name": "Starmoss", "category": "material", "color": [0.50, 1.00, 0.86], "sell": 1,
+     "pickup": "a tuft of starmoss"},
+    {"id": 1261, "key": "nh_glowspore", "name": "Glowspores", "category": "material", "color": [0.84, 1.00, 0.52], "sell": 1,
+     "pickup": "a puff of glowspores"},
+    {"id": 1262, "key": "nh_crystal_sliver", "name": "Crystal Sliver", "category": "material", "color": [0.62, 0.90, 1.00],
+     "sell": 1, "pickup": "a sliver of singing crystal"},
+    {"id": 1263, "key": "nh_stardust", "name": "Stardust", "category": "trinket", "color": [1.00, 0.86, 0.48], "sell": 2},
+    {"id": 1264, "key": "nh_mere_drop", "name": "Mere-drop", "category": "trinket", "color": [0.62, 0.92, 1.00], "sell": 2},
+]
+SEED_ITEMS = ["nh_starmoss", "nh_glowspore", "nh_crystal_sliver"]
+
+SIT_LINES = [
+    "You sit down. The moss is soft, and faintly warm.",
+    "You sit a while. Your companion settles beside you, glowing quietly.",
+    "A good place to sit. The light carries on without you.",
+]
+
+HANGOUT = {
+    # THE STARFALL: a gathering fire re-skinned as the fallen star's own cold fire (FireView's `look`): pale gold flames,
+    # sparks that rise like stars, no smoke. FireCircle makes it brighter the more people sit on its tuffets.
+    "fire": {
+        "id": "nh_starfall", "center": list(STAR_FLAME), "seat_prefix": "nh_star_seat_",
+        "embers": 0.24, "per_sitter": 0.25, "rise_seconds": 6.0, "fall_seconds": 45.0, "node_name": "NhStarfire",
+        "look": {
+            "colors": {"core": [1.0, 1.0, 0.94], "mid": [1.0, 0.92, 0.62], "outer": [0.98, 0.76, 0.44],
+                       "tip": [0.72, 0.62, 1.0], "glow": [1.0, 0.86, 0.52]},
+            "flames": True, "sparks": True, "smoke": False, "scale": 0.75, "glow_scale": 1.4,
+        },
+        "lines": {"sit": "You sit on the moss by the fallen star. It's warm, and it glows a little brighter for the company."},
+    },
+    "gestures": ["wave", "yawn", "hum"],
+    # the hum gesture's soft note, Eb lydian like the music (gates-of-elyra/tools/gen_chimes.py --prefix nh)
+    "hum": {"sounds": [AUDIO + "nh_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
+    # THE SINGING CRYSTALS: tap one, examine it, or Use near them ("Ring"); it rings for everyone in the world
+    "chimes": {
+        "id": "nh_crystals", "at": list(CHIMES_AT), "count": 5, "spacing": 8, "reach": 40, "label": "the singing crystals",
+        "sounds": [AUDIO + "nh_chime_%d.ogg" % i for i in range(5)], "volume_db": -14,
+        "look": {"wood": [0.48, 0.42, 0.64], "wood_lit": [0.70, 0.66, 0.84], "metal": [0.72, 0.96, 1.0],
+                 "metal_dark": [0.40, 0.60, 0.88], "gleam": [1.0, 1.0, 1.0], "thread": [0.80, 0.92, 1.0, 0.7]},
+    },
+    # THE WAYLIGHTS: the kit's lamps. A touch wakes one gold, for everyone, for Server.Lamps' warm time (10 min).
+    "lamps": {
+        "type": "nh_waylight", "reach": 44, "notice": 160, "label": "a waylight", "verb": "Wake", "icon": "lantern",
+        "lines": {
+            "first": "The waylight wakes under your hand, gold as the fallen star. It will light the vein a while, for whoever walks it next.",
+            "lit": ["It wakes, gold.", "The cap glows gold, and the moss round its foot brightens.",
+                    "A little more light on the way, for anyone.", "It hums awake, very softly."],
+            "warm": "It's awake already. Your touch keeps it glowing a while longer.",
+            "far": "Walk up to the waylight to wake it.",
+        },
+    },
+    # THE STAR-BED: the kit's shared bed. Two gathered things (any two of SEED_ITEMS) make a seed.
+    "garden": {
+        "id": "nh_starbed", "center": list(BED), "spots": BED_SPOTS, "herbs": 2, "reach": 30, "notice": 160,
+        "seed_items": SEED_ITEMS, "label": "the star-bed",
+        "kinds": list(BED_KINDS), "atlas": S + "nh_starbed.png", "frame": [16, 24], "foot": [9, 21],
+        "names": {k: v[0] for k, v in BED_KINDS.items()},
+        "lore": {k: v[1] for k, v in BED_KINDS.items()},
+        "glows": {k: v[2] for k, v in BED_KINDS.items()},
+        "lines": {
+            "empty": "An empty spot in the star-bed. The soil is still warm from the star. Two things gathered on the planet make a seed; plant one, and in an hour or so it opens into a night-bloom, for anyone passing.",
+            "need": "Two things gathered on the planet make a seed: starmoss, glowspores, crystal slivers. Bring a couple back and plant one here.",
+            "planted": "You press the seed into the warm soil and set a little moonstone beside it, with your name scratched on. It will open in about an hour.",
+            "first_planted": "You press the seed into the warm soil and set a little moonstone beside it, with your name scratched on. Come back in about an hour and it will be open, for whoever is passing.",
+            "today": "You've planted one today. The bed will keep it; plant another tomorrow.",
+            "taken": "Somebody has just planted there. Try another spot.",
+            "away": "Walk up to the star-bed to plant.",
+            "sprout": "A sprout, glowing faintly at its tip, and a little moonstone beside it: %s. It will open in about %s.",
+            "bud": "A bud, lit from inside, nearly ready. The moonstone says %s. It will open in about %s.",
+            "open": "A %s, open and glowing. The little moonstone beside it says %s.",
+            "press": "Its light stays with you a moment after you look away.",
+            "wilted": "A %s, its light nearly gone. Its moonstone says %s. Soon the spot will be free for another seed.",
+            "friend_planted": "%s plants a seed in the star-bed.",
+            "opened": "Something has opened in the star-bed.",
+        },
+    },
+    # TODAY'S STAR-MOTE and THE MERE'S BRIGHT NIGHTS: the kit's daily finds (Server.DailyFinds checks the day's rule,
+    # that you're standing at it, and pays once a UTC day).
+    "daily_finds": [
+        {"key": "star_mote", "spots": [list(m) for m in MOTE_SPOTS], "rule": MOTE_RULE, "reach": 60,
+         "coins": 3, "item": "nh_stardust", "count": 1, "per": "day",
+         "label": "a fallen star-mote", "item_name": "a pinch of stardust",
+         "lore": "A star-mote, fallen in the night and still warm. The planet catches one every day, somewhere.",
+         "look": {"sprite": S + "nh_star_mote.png", "foot": [7, 12]}, "show": "always", "notice": 220, "verb": "Take",
+         "lines": {"given": "You lift the star-mote out of the moss. It crumbles into warm stardust in your hand. %d coins{item}.",
+                   "already": "You've found today's. Another will fall tomorrow.",
+                   "not_today": "The light has gone out of it. Today's fell somewhere else.",
+                   "away": "Walk up to the star-mote to take it."}},
+        {"key": "mere_drop", "spots": [list(m) for m in DROP_SPOTS], "rule": BRIGHT_RULE, "reach": 60,
+         "coins": 4, "item": "nh_mere_drop", "count": 1, "per": "day",
+         "label": "a mere-drop", "item_name": "a mere-drop",
+         "lore": "A bead of the Mere's own light, rolled up the shore. It hums, very quietly, like the water does.",
+         "look": {"sprite": S + "nh_mere_drop.png", "foot": [6, 11]}, "show": "together", "show_within": 120,
+         "companion_within": 150, "notice": 0, "verb": "Take",
+         "lines": {"found": "Your companion stops at the water's edge and looks down. Something bright has rolled up the shore.",
+                   "given": "You pick up the mere-drop. It's cool, and it hums. %d coins{item}.",
+                   "already": "You've had the Mere's gift tonight.",
+                   "not_today": "The Mere has taken it back.",
+                   "away": "Walk down to the water's edge to take it."}},
+    ],
+    # THE FAR NIGHT: Deep Night's timing (DeepNight, DeepNightDirector) on the Rise's moss beds, the only places you lie
+    # down here. No moon-flowers: the world's director adds the falling stars.
+    "deep_night": {
+        "lie_seconds": 4.0, "fade_in": 6.0, "linger": 45.0, "fade_out": 18.0,
+        "tint": [0.66, 0.64, 1.02], "vignette": [0.05, 0.02, 0.18], "vstrength": 0.72,
+        "lamp_radius": 0.45, "lamp_alpha": 0.2, "fireflies": 3.0,
+        "lines": {
+            "night": "You lie back in the moss. The sky comes down close: two moons, and more stars than there's dark for.",
+            "night_again": "The sky comes close again.",
+            "dawn": "The sky lifts back up to where it belongs.",
+        },
+    },
+}
+
+# The world's own director's block (gates-of-elyra/scripts/presentation/mechanics/worlds/nocthollow.gd).
+NH = {
+    # the Mere's bright nights: the same rule as the mere-drop's, so they come together
+    "bright": {"rule": BRIGHT_RULE, "lilies": "lily_light", "mere": [0, -560], "near": 520,
+               "lines": {"seen": "The Mere is brighter tonight than you've seen it. Every lily-light is open wide."}},
+    # falling stars over the far night (lying on the Rise): the first each visit falls toward today's star-mote
+    "stars": {"find": "star_mote", "first_after": 4.0, "every": [12.0, 28.0], "at_level": 0.85,
+              "lines": {"first": "A star falls, away to the %s. That's where today's has landed.",
+                        "first_found": "A star falls, away to the %s.",
+                        "again": ["Another falls.", "And another, slow as a thought.", ""]}},
+    # your companion (and a friend's) brushes the lumen-blooms as it trots past, and they light up
+    "brush": {"types": ["lumen_bloom"], "radius": 12.0, "cooldown": 25.0},
 }
 
 HEADER = ("NOCTHOLLOW - the night planet. A walk-and-wonder world (no goal, no puzzle): a night that never "
@@ -560,6 +871,13 @@ out.append('\t"paths": [\n%s\n\t],' % block(path_objs))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+# LIVING ON THE PLANET (docs/worlds/nocthollow.md): the world kit's blocks, and the world director's own.
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"nh": %s,' % json.dumps(NH, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 # This world's one SECRET (docs/home-world-and-secrets-design.md, W-2): stillness by the Mere.
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -580,6 +898,27 @@ for p in d["props"]:
         assert p.get("interactive"), "a flare prop must be touchable: %s" % p["id"]
     x, y = p["position"]
     assert BOUNDS_MIN[0] < x < BOUNDS_MAX[0] and BOUNDS_MIN[1] < y < BOUNDS_MAX[1], p["id"]
+# the living pieces stand clear of each other, the water and the growths
+for sp in d["hangout"]["garden"]["spots"]:
+    for t in d["trees"]:
+        assert math.hypot(t[0] - sp[0], t[1] - sp[1]) > 30, "a growth in the star-bed"
+    for st in d["seats"]:
+        assert math.hypot(st["at"][0] - sp[0], st["at"][1] - sp[1]) > 40, "a seat in the star-bed"
+for st in d["seats"]:
+    assert on_land(st["at"][0], st["at"][1], 10), st["id"]
+    for t in d["trees"]:
+        assert math.hypot(t[0] - st["at"][0], t[1] - st["at"][1]) > 18, "a growth on seat %s" % st["id"]
+for q in d["pickups"]:
+    assert on_land(*q["position"], 10), q["id"]
+    assert q["kind"] in {i["key"] for i in d["items"]}, q["id"]
+for f in d["hangout"]["daily_finds"]:
+    for sp in f["spots"]:
+        for t in d["trees"]:
+            assert math.hypot(t[0] - sp[0], t[1] - sp[1]) > 20, "a growth on a %s" % f["key"]
+for i in d["items"]:
+    assert 1260 <= i["id"] <= 1279 and i["key"].startswith("nh_"), i
+lamps = [p for p in d["props"] if p["type"] == "nh_waylight"]
+print("living: waylights", len(lamps), "| pickups", len(d["pickups"]), "| seats", len(d["seats"]))
 kinds = {}
 for t in d["trees"]:
     k = t[2] if len(t) > 2 else "tree"
