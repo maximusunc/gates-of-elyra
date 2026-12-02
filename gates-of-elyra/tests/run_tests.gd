@@ -75,6 +75,7 @@ func _init() -> void:
 	failures += TestGlyphNotice.run_all()
 	failures += TestGlyphMap.run_all()
 	failures += TestDeviceLink.run_all()
+	failures += TestNhSky.run_all()
 
 	print("")
 	if failures == 0:
