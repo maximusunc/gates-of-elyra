@@ -35,7 +35,7 @@ defmodule Server.TeaTest do
 
   describe "the kettle" do
     test "a world's kettle and how many herbs a cup takes" do
-      assert Tea.kettle(@core) == %{at: {250, 772}, per_cup: 2}
+      assert Tea.kettle(@core) == %{at: {250, 772}, per_cup: 2, ingredients: []}
       assert Tea.kettle(%{"hangout" => %{"tea" => %{"kettle" => [0, 0]}}}).per_cup == 2
       assert Tea.kettle(%{"hangout" => %{"tea" => %{"kettle" => [0, 0], "herbs" => 40}}}).per_cup == 6
       assert Tea.kettle(%{"hangout" => %{"tea" => %{"kettle" => [0, 0], "herbs" => 0}}}).per_cup == 1

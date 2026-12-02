@@ -152,7 +152,21 @@ defmodule Server.Seeds do
     end
   end
 
+  @doc "Every seed world's slug and spec core, as committed in priv/world_seeds (the border not yet baked)."
+  @spec seed_cores() :: [{String.t(), map()}]
+  def seed_cores do
+    for %{file: file, slug: slug} <- @seed_worlds do
+      {slug, :server |> Application.app_dir("priv/world_seeds/#{file}") |> File.read!() |> Jason.decode!()}
+    end
+  end
+
   defp seed_worlds do
+    # The world kit: each world's own items (its spec's `items`), refused if two worlds claim one id or key.
+    case Server.WorldItems.check_unique(seed_cores()) do
+      {:ok, items} -> Server.WorldItems.seed(items)
+      {:error, message} -> raise "world items: " <> message
+    end
+
     for %{file: file} = w <- @seed_worlds do
       core =
         :server

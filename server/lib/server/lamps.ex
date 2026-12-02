@@ -44,30 +44,54 @@ defmodule Server.Lamps do
 
   # ── the rules (pure) ──
 
-  @doc "The prop type a world's lamps are (its spec core's `hangout.lamps.type`), or nil for a world without."
-  @spec lamp_type(map() | nil) :: String.t() | nil
-  def lamp_type(core) when is_map(core) do
-    case get_in(core, ["hangout", "lamps", "type"]) do
-      t when is_binary(t) and t != "" -> t
-      _ -> nil
+  @doc """
+  The prop types a world's lamps are: its spec core's `hangout.lamps.type` (one, Dozewood's) and/or `types` (a list:
+  the world kit lets any world light any props it names, a brazier, a lantern, a glowing stone). [] for a world without.
+  """
+  @spec lamp_types(map() | nil) :: [String.t()]
+  def lamp_types(core) when is_map(core) do
+    cfg = get_in(core, ["hangout", "lamps"])
+
+    if is_map(cfg) do
+      one = if is_binary(cfg["type"]) and cfg["type"] != "", do: [cfg["type"]], else: []
+      many = if is_list(cfg["types"]), do: Enum.filter(cfg["types"], &(is_binary(&1) and &1 != "")), else: []
+      Enum.uniq(one ++ many)
+    else
+      []
     end
   end
 
-  def lamp_type(_core), do: nil
+  def lamp_types(_core), do: []
 
-  @doc "This world's lamps: `%{id => {x, y}}` (every prop of the lamp type), or %{} for none."
+  @doc "The (first) prop type a world's lamps are, or nil for a world without (see `lamp_types/1`)."
+  @spec lamp_type(map() | nil) :: String.t() | nil
+  def lamp_type(core), do: List.first(lamp_types(core))
+
+  @doc """
+  How long a lit lamp stays warm in this world (ms): its spec's `hangout.lamps.warm_seconds` (30 s .. 1 hour), else
+  the server's `warm_ms/0`.
+  """
+  @spec warm_ms(map() | nil) :: pos_integer()
+  def warm_ms(core) do
+    case get_in(core || %{}, ["hangout", "lamps", "warm_seconds"]) do
+      s when is_number(s) and s >= 30 and s <= 3600 -> round(s * 1000)
+      _ -> warm_ms()
+    end
+  end
+
+  @doc "This world's lamps: `%{id => {x, y}}` (every prop of a lamp type), or %{} for none."
   @spec lamps(map() | nil) :: %{String.t() => {number(), number()}}
   def lamps(core) do
-    case lamp_type(core) do
-      nil ->
+    case lamp_types(core) do
+      [] ->
         %{}
 
-      type ->
+      types ->
         (Map.get(core, "props", []) || [])
         |> Enum.flat_map(fn
-          %{"type" => ^type, "id" => id, "position" => [x, y]}
+          %{"type" => type, "id" => id, "position" => [x, y]}
           when is_binary(id) and is_number(x) and is_number(y) ->
-            [{id, {x, y}}]
+            if type in types, do: [{id, {x, y}}], else: []
 
           _ ->
             []

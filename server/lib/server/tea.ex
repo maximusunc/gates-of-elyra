@@ -105,7 +105,8 @@ defmodule Server.Tea do
             _ -> @default_per_cup
           end
 
-        %{at: {x, y}, per_cup: per}
+        # THE WORLD KIT: which items go in (item keys: the world's own, `Server.WorldItems`); [] for Dozewood's herbs.
+        %{at: {x, y}, per_cup: per, ingredients: keys(Map.get(t, "ingredients"))}
 
       _ ->
         nil
@@ -113,6 +114,18 @@ defmodule Server.Tea do
   end
 
   def kettle(_core), do: nil
+
+  @doc false
+  def keys(list) when is_list(list), do: list |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq() |> Enum.take(8)
+  def keys(_), do: []
+
+  @doc """
+  The item ids a recipe's ingredient keys stand for (the world kit's `ingredients` / `seed_items`): Dozewood's herbs
+  when there are no keys, else every key that names an item (unknown ones left out).
+  """
+  @spec ingredient_ids([String.t()]) :: [integer()]
+  def ingredient_ids([]), do: herb_ids()
+  def ingredient_ids(keys), do: keys |> Server.WorldItems.ids() |> Map.values() |> Enum.sort()
 
   @doc "Whether `pos` ([x, y]) is near enough the kettle to brew."
   @spec at_kettle?(map() | nil, list() | nil) :: boolean()
@@ -131,9 +144,10 @@ defmodule Server.Tea do
   stacks first (ties by id), so a brew never strips a rare kind while you have plenty of another. `{:ok,
   [{item_id, count}]}` (by id) or `{:error, :not_enough}`.
   """
-  @spec pick(%{integer() => integer()}, pos_integer()) :: {:ok, [{integer(), pos_integer()}]} | {:error, :not_enough}
-  def pick(holdings, n) when is_map(holdings) and is_integer(n) and n > 0 do
-    held = for id <- herb_ids(), q = max(Map.get(holdings, id, 0), 0), q > 0, do: {id, q}
+  @spec pick(%{integer() => integer()}, pos_integer(), [integer()]) ::
+          {:ok, [{integer(), pos_integer()}]} | {:error, :not_enough}
+  def pick(holdings, n, ids \\ herb_ids()) when is_map(holdings) and is_integer(n) and n > 0 do
+    held = for id <- Enum.sort(Enum.uniq(ids)), q = max(Map.get(holdings, id, 0), 0), q > 0, do: {id, q}
 
     if Enum.reduce(held, 0, fn {_, q}, acc -> acc + q end) < n do
       {:error, :not_enough}
@@ -162,13 +176,13 @@ defmodule Server.Tea do
   Brew a cup at a kettle that takes `per_cup` herbs: the herbs consumed (`pick/2`), the cup granted and put on the
   hotbar. `{:ok, %{cups, used}}` (how many cups you now hold, and which herbs went in) or `{:error, :not_enough}`.
   """
-  @spec brew(Ecto.UUID.t(), pos_integer()) :: {:ok, map()} | {:error, atom()}
-  def brew(user_id, per_cup) do
+  @spec brew(Ecto.UUID.t(), pos_integer(), [integer()]) :: {:ok, map()} | {:error, atom()}
+  def brew(user_id, per_cup, ids \\ herb_ids()) do
     correlation_id = Ecto.UUID.generate()
     opts = [txn_type: "craft", context: %{"recipe" => "drowse_tea"}, correlation_id: correlation_id]
-    holdings = Map.new(herb_ids(), &{&1, Economy.owned_quantity(user_id, &1)})
+    holdings = Map.new(ids, &{&1, Economy.owned_quantity(user_id, &1)})
 
-    with {:ok, used} <- pick(holdings, per_cup) do
+    with {:ok, used} <- pick(holdings, per_cup, ids) do
       Repo.transaction(fn ->
         for {id, n} <- used do
           case Economy.consume(user_id, id, n, opts) do

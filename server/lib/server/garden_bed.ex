@@ -70,7 +70,7 @@ defmodule Server.GardenBed do
           name: name
         }
 
-        case write(world_id, plot, bed.herbs) do
+        case write(world_id, plot, bed.herbs, Tea.ingredient_ids(Map.get(bed, :seed_items, []))) do
           {:ok, _} -> {:reply, {:ok, plot}, Map.put(beds, world_id, Map.put(plots, spot, plot))}
           {:error, reason} -> {:reply, {:error, reason}, beds}
         end
@@ -121,7 +121,7 @@ defmodule Server.GardenBed do
   end
 
   # The seed's herbs consumed and the planting written, in one transaction (the row replacing the spot's last).
-  defp write(world_id, plot, per_seed) do
+  defp write(world_id, plot, per_seed, ids) do
     correlation_id = Ecto.UUID.generate()
 
     opts = [
@@ -130,9 +130,9 @@ defmodule Server.GardenBed do
       correlation_id: correlation_id
     ]
 
-    holdings = Map.new(Tea.herb_ids(), &{&1, Economy.owned_quantity(plot.by, &1)})
+    holdings = Map.new(ids, &{&1, Economy.owned_quantity(plot.by, &1)})
 
-    with {:ok, used} <- Tea.pick(holdings, per_seed) do
+    with {:ok, used} <- Tea.pick(holdings, per_seed, ids) do
       Repo.transaction(fn ->
         for {id, n} <- used do
           case Economy.consume(plot.by, id, n, opts) do

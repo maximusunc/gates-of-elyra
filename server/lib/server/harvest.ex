@@ -140,8 +140,10 @@ defmodule Server.Harvest do
   @doc "The pickup with this id in a spec core's `pickups`, or nil."
   @spec pickup(map(), String.t()) :: map() | nil
   def pickup(core, id) when is_map(core) and is_binary(id) do
+    kinds = pickup_items(core)
+
     Enum.find(Map.get(core, "pickups", []) || [], fn p ->
-      is_map(p) and Map.get(p, "id") == id and Map.has_key?(pickup_items(), Map.get(p, "kind"))
+      is_map(p) and Map.get(p, "id") == id and Map.has_key?(kinds, Map.get(p, "kind"))
     end)
   end
 
@@ -149,6 +151,20 @@ defmodule Server.Harvest do
 
   @doc "What a pickup of this kind gives (an item definition id), or nil."
   def pickup_item(kind), do: Map.get(pickup_items(), kind)
+
+  @doc "What a pickup of this kind gives in this world: a built-in, or one of the world's own items (`Server.WorldItems`)."
+  def pickup_item(core, kind), do: Map.get(pickup_items(core), kind)
+
+  # The built-in pickups plus the world's own (its spec's `items` with a `pickup` name).
+  defp pickup_items(core), do: Map.merge(Server.WorldItems.pickup_items(core), pickup_items())
+
+  @doc """
+  How long a taken pickup stays gone (ms): its own `regrow_seconds` in the spec (5 s .. 1 day), else the shared
+  `pickup_regrow_ms`.
+  """
+  @spec pickup_regrow_ms(map()) :: pos_integer()
+  def pickup_regrow_ms(%{"regrow_seconds" => s}) when is_number(s) and s >= 5 and s <= 86_400, do: round(s * 1000)
+  def pickup_regrow_ms(_pickup), do: pickup_regrow_ms()
 
   @doc """
   Whether `pos` ([x, y]) is near enough to chop tree `index` of this world: it exists, it's wood, the world
