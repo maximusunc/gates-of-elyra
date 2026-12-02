@@ -116,8 +116,10 @@ func configure(data: Dictionary) -> void:
 				_fire_seats[i] = true
 	_seat_dir_quiet.call(_fire_seats)
 	_view = FireView.new()
-	_view.name = "HollowFire"
+	_view.name = String(fire.get("node_name", "HollowFire"))
 	_view.position = WorldData.to_vec2(fire.get("center", [0, 0]))
+	if fire.get("look", {}) is Dictionary:
+		_view.set_look(fire.get("look", {}))   # THE WORLD KIT: another world's fire (docs/world-kit.md)
 	_scenery.add_child(_view)
 	_view.set_warmth(_fire.warmth)
 
@@ -144,10 +146,13 @@ func _setup_chimes(c: Dictionary) -> void:
 	_chimes.name = "Chimes"
 	_chimes.position = _chime_at
 	_scenery.add_child(_chimes)
+	if c.get("look", {}) is Dictionary:
+		_chimes.set_look(c.get("look", {}))   # THE WORLD KIT: another world's chimes (docs/world-kit.md)
 	_chimes.setup(n, float(c.get("spacing", 7.0)), sounds)
+	var label := String(c.get("label", "a chime"))
 	for i in n:
 		interactables.append({
-			"pos": _chime_at + Vector2(_chimes.tube_x(i), -16.0), "label": "a chime", "id": "chime_%d" % i,
+			"pos": _chime_at + Vector2(_chimes.tube_x(i), -16.0), "label": label, "id": "chime_%d" % i,
 			"tags": ["music", "metal"], "kind": "chime", "render_index": -1, "lore": "", "affordances": {},
 			"form_effects": {}, "flare": false, "chime": i,
 		})
@@ -270,7 +275,7 @@ func update(delta: float) -> void:
 	if me_at_fire and not _was_at_fire:
 		# Once each visit: what the fire is (and, if your companion hasn't dreamed, a nudge toward the nap).
 		var dreamt := _presence != null and _presence.local_dream() != ""
-		_say_once("sit" if dreamt else "no_dream")
+		_say_once("sit" if dreamt or not _lines.has("no_dream") else "no_dream")   # (a world with no naps has no nudge)
 	_was_at_fire = me_at_fire
 
 

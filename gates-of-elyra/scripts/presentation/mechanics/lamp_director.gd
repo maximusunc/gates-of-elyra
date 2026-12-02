@@ -14,8 +14,10 @@ extends Node
 ##     often trots over to it (glance_toward + notify_interaction, presentation and an ordinary curiosity; it
 ##     never lights anything itself).
 ##
-## The spec's `hangout.lamps` block: `type` (which props are lamps), `reach` (how near Use offers "Light"),
-## `notice` (how near your companion notices one) and `lines`. Pure state is LampRound (scripts/world, tested).
+## The spec's `hangout.lamps` block: `type` and/or `types` (which props are lamps), `reach` (how near Use offers
+## "Light"), `notice` (how near your companion notices one), `lines`, and for other worlds (docs/world-kit.md) `label`
+## (the examine bubble's name, default "a hanging lamp"), `verb` (Use's word, default "Light") and `icon` (an ItemIcon
+## key, default "paper_lamp"). The server's warm time is `warm_seconds` (Server.Lamps). Pure state is LampRound (scripts/world, tested).
 ##
 ## Cost: nothing per frame but the cached Use answer. Every STEP s: dim what has run out, and (only when you've
 ## moved) look again for a dim lamp in reach; every NOTICE_STEP s, maybe let the companion notice one. Each is a
@@ -47,6 +49,9 @@ var _round: LampRound = null
 var _index: Dictionary = {}    # lamp id -> render index (its prop's place in the world's props: WorldArt's)
 var _reach := 44.0
 var _notice_r := 150.0
+var _label := "a hanging lamp"
+var _verb := "Light"
+var _icon := "paper_lamp"
 var _lines: Dictionary = DEFAULT_LINES
 var _lit_any := false          # we've lit one this visit (the first one says a little more)
 var _near := ""                # the dim lamp in reach, last time we asked ("" none)
@@ -84,21 +89,24 @@ func configure(data: Dictionary) -> void:
 	_lit_any = false
 	_noticed = {}
 	var cfg: Dictionary = data.get("hangout", {}).get("lamps", {})
-	var type := String(cfg.get("type", ""))
-	if type == "":
+	var types := LampRound.types_of(cfg)
+	if types.is_empty():
 		return
 	var props: Array = data.get("props", [])
-	var r := LampRound.from_props(props, type)
+	var r := LampRound.from_types(props, types)
 	if r.size() == 0:
 		return
 	_round = r
 	_reach = float(cfg.get("reach", 44.0))
 	_notice_r = float(cfg.get("notice", 150.0))
+	_label = String(cfg.get("label", "a hanging lamp"))
+	_verb = String(cfg.get("verb", "Light"))
+	_icon = String(cfg.get("icon", "paper_lamp"))
 	_lines = DEFAULT_LINES.duplicate()
 	_lines.merge(cfg.get("lines", {}), true)
 	for i in props.size():
 		var it: Dictionary = props[i]
-		if String(it.get("type", "")) == type and r.has(String(it.get("id", ""))):
+		if types.has(String(it.get("type", ""))) and r.has(String(it.get("id", ""))):
 			_index[String(it["id"])] = i
 	# On the examine list: tag the lamp's own entry where it's already examinable (it has lore), else add one.
 	var have := {}
@@ -110,7 +118,7 @@ func configure(data: Dictionary) -> void:
 		if have.has(id):
 			continue
 		interactables.append({
-			"pos": r.position_of(id), "label": "a hanging lamp", "id": id, "tags": ["light"], "kind": "prop",
+			"pos": r.position_of(id), "label": _label, "id": id, "tags": ["light"], "kind": "prop",
 			"render_index": int(_index.get(id, -1)), "lore": "", "affordances": {}, "form_effects": {}, "flare": false,
 			"lamp": id,
 		})
@@ -160,7 +168,7 @@ func touch(id: String) -> void:
 func place_action() -> Dictionary:
 	if _round == null or _near == "" or _player.is_sitting():
 		return {}
-	return { "verb": "Light", "icon": "paper_lamp", "rank": 1 }
+	return { "verb": _verb, "icon": _icon, "rank": 1 }
 
 
 func place_use() -> void:

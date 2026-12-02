@@ -15,12 +15,26 @@ extends Node2D
 const POST_H := 34.0
 const TUBE_W := 3.0
 const SWAY_FPS := 8.0
-const WOOD := Color(0.34, 0.26, 0.26)
-const WOOD_LIT := Color(0.54, 0.43, 0.38)
-const METAL := Color(0.78, 0.80, 0.88)
-const METAL_DARK := Color(0.46, 0.48, 0.58)
-const GLEAM := Color(1.0, 0.94, 0.74)
-const THREAD := Color(0.85, 0.82, 0.78, 0.8)
+# THE WORLD KIT (docs/world-kit.md, "Chimes"): `set_look` takes the spec's `hangout.chimes.look`, { wood, wood_lit, metal,
+# metal_dark, gleam, thread } as [r, g, b] (thread may have an alpha); unset, Dozewood's exactly.
+var WOOD := Color(0.34, 0.26, 0.26)
+var WOOD_LIT := Color(0.54, 0.43, 0.38)
+var METAL := Color(0.78, 0.80, 0.88)
+var METAL_DARK := Color(0.46, 0.48, 0.58)
+var GLEAM := Color(1.0, 0.94, 0.74)
+var THREAD := Color(0.85, 0.82, 0.78, 0.8)
+
+
+func set_look(look: Dictionary) -> void:
+	if look.has("wood"): WOOD = WorldData.to_color(look["wood"])
+	if look.has("wood_lit"): WOOD_LIT = WorldData.to_color(look["wood_lit"])
+	if look.has("metal"): METAL = WorldData.to_color(look["metal"])
+	if look.has("metal_dark"): METAL_DARK = WorldData.to_color(look["metal_dark"])
+	if look.has("gleam"): GLEAM = WorldData.to_color(look["gleam"])
+	if look.has("thread"):
+		var t := WorldData.to_color(look["thread"])
+		THREAD = Color(t.r, t.g, t.b, t.a if (look["thread"] as Array).size() > 3 else 0.8)
+	queue_redraw()
 
 var count := 6
 var spacing := 7.0

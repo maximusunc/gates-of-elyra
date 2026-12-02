@@ -13,13 +13,31 @@ var _until: Dictionary = {}   # id -> ms (on the caller's clock) when it dims; o
 
 ## The props of `type` in a spec's `props` list ({ id, type, position }) are the lamps.
 static func from_props(props: Array, type: String) -> LampRound:
+	return from_types(props, [] if type == "" else [type])
+
+
+## The same for several prop types (the world kit's `hangout.lamps.types`: a brazier and a glowstone both light).
+static func from_types(props: Array, types: Array) -> LampRound:
 	var r := LampRound.new()
-	if type == "":
+	if types.is_empty():
 		return r
 	for it in props:
-		if it is Dictionary and String((it as Dictionary).get("type", "")) == type and (it as Dictionary).has("position"):
+		if it is Dictionary and types.has(String((it as Dictionary).get("type", ""))) and (it as Dictionary).has("position"):
 			r.add(String(it.get("id", "")), WorldData.to_vec2(it["position"]))
 	return r
+
+
+## The lamp types a `hangout.lamps` block names: `type` and/or `types` (as the server's Server.Lamps.lamp_types/1).
+static func types_of(cfg: Dictionary) -> Array:
+	var out: Array = []
+	if String(cfg.get("type", "")) != "":
+		out.append(String(cfg["type"]))
+	var more: Variant = cfg.get("types", [])
+	if more is Array:
+		for t in more:
+			if t is String and t != "" and not out.has(t):
+				out.append(t)
+	return out
 
 
 func add(id: String, pos: Vector2) -> void:

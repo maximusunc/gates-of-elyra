@@ -38,6 +38,13 @@ static func _test_from_props() -> int:
 	f += _ok(r.has("b") and not r.has("hammock") and r.position_of("c") == Vector2(0, 300), "each where its post stands")
 	f += _ok(LampRound.from_props([{ "id": "a", "type": "x", "position": [0, 0] }], "").size() == 0, "no type, no lamps")
 	f += _ok(r.warm_ids(0).is_empty(), "every lamp starts dim")
+	# THE WORLD KIT: several types (as Server.Lamps.lamp_types/1)
+	f += _ok(LampRound.types_of({ "type": "a", "types": ["b", "a", "", 3] }) == ["a", "b"], "type and types together, once each")
+	f += _ok(LampRound.types_of({}) == [], "neither: no lamp types")
+	var props := [{ "id": "p", "type": "brazier", "position": [0, 0] }, { "id": "q", "type": "bench", "position": [9, 0] },
+		{ "id": "s", "type": "glowstone", "position": [20, 0] }]
+	var two := LampRound.from_types(props, ["brazier", "glowstone"])
+	f += _ok(two.ids() == ["p", "s"], "lamps of either type, in order")
 	return f
 
 
