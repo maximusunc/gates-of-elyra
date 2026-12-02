@@ -182,17 +182,15 @@ func _layout_checks() -> void:
 
 func _claim_checks() -> void:
 	var nd = _nd()
-	_check(_bubble() == "" and nd.place_action().is_empty(), "a little way off a free cottage: no bubble, nothing offered (%s)" % _bubble())
+	_check(_bubble() == "", "a little way off a free cottage: no bubble (%s)" % _bubble())
 	nd.examine(2)
 	_check(_claims.is_empty() and _world._hint.text.contains("Come up to the door"), "examining it from there says to come up to the door: %s" % _world._hint.text)
 	_stand(2, Vector2(0, 50))
 	_check(_bubble() == "Make it yours", "by its door the bubble says Make it yours: %s" % _bubble())
 	_world._process(0.0)
 	_check(_world._examine_prompt._button.text == "Make it yours", "the bubble on screen says so: %s" % _world._examine_prompt._button.text)
-	var a: Dictionary = nd.place_action()
-	_check(String(a.get("verb", "")) == "Make it yours" and int(a.get("rank", 0)) == 3, "Use offers the same: %s" % [a])
 	_world._fishing_dir._refresh_place()
-	_check(_world._fishing_dir._place_owner == nd, "it takes the use button")
+	_check(String(_world._fishing_dir._place.get("verb", "")) != "Make it yours", "the use button doesn't offer it too (the bubble alone)")
 	_tap()
 	_check(_claims == [2], "a tap asks the server for that cottage")
 	_check(nd.rules().is_free(2) and nd.view().shown(2) == "free", "nothing changes until the server says")
@@ -213,7 +211,7 @@ func _claimed_checks() -> void:
 	var ci: int = nd.seat_index(2, "cushion")
 	_check(ci >= 0 and PlayerView.seats.is_enabled(ci) and PlayerView.seats.is_enabled(nd.seat_index(2, "hammock")), "the armchair and the hammock are seats")
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(2, "bench")), "no bench")
-	_check(_bubble() == "Examine" and nd.place_action().is_empty(), "by the door of our own, just Examine, and nothing on Use (%s)" % _bubble())
+	_check(_bubble() == "Examine", "by the door of our own, just Examine (%s)" % _bubble())
 	# inside (and some while since the claim, so our companion notices it's home)
 	nd._last_home = -1000.0
 	nd._was_home = false
@@ -227,11 +225,13 @@ func _claimed_checks() -> void:
 	_check(plan_shown, "the plan on the back wall")
 	_check(_world._hint.text.contains("pleased to be home"), "our companion is pleased: %s" % _world._hint.text)
 	_check(_bubble() == "Settle in" and _seat_verb() == "", "in the room, nearest the chair, its bubble says Settle in (the use button's own Sit leaves it be): %s" % _bubble())
-	_check(String(nd.place_action().get("verb", "")) == "Settle in", "and Use offers the same")
+	_world._fishing_dir._refresh_place()
+	_check(String(_world._fishing_dir._place.get("verb", "")) != "Settle in", "and Use doesn't offer it too")
 	_check(nd.skip_entry(nd.entry(2, "door")) and nd.skip_entry(nd.entry(2, "hammock")), "inside, the door and the hammock don't prompt")
 	_stand(2, Vector2(30, -14))
 	_check(_bubble() == "Arrange", "nearer the plan, its bubble says Arrange: %s" % _bubble())
-	_check(String(nd.place_action().get("verb", "")) == "Arrange", "and Use offers the same")
+	_world._fishing_dir._refresh_place()
+	_check(String(_world._fishing_dir._place.get("verb", "")) != "Arrange", "and Use doesn't offer it too")
 
 
 func _arrange_checks() -> void:
@@ -282,9 +282,9 @@ func _furnished_checks() -> void:
 	var keys: Array = (_world._nook_act_dir._sheet.offered as Array).map(func(k: Dictionary) -> String: return String(k["key"]))
 	_check(keys == ["read", "knit", "whittle"], "offering what the chair allows: %s" % [keys])
 	nd._look(true)
-	_check(_bubble() != "Arrange" and _bubble() != "Settle in" and nd.place_action().is_empty(), "while we sit, no cottage bubbles (%s)" % _bubble())
+	_check(_bubble() != "Arrange" and _bubble() != "Settle in", "while we sit, no cottage bubbles (%s)" % _bubble())
 	_close_sheet()
-	_check(String(_world._nook_act_dir.place_action().get("verb", "")) == "Settle in", "sheet closed, Use still says Settle in")
+	_check(_world._nook_act_dir.place_action().is_empty(), "sheet closed, Use doesn't say Settle in")
 	_world._player.stand_up()
 	# outside, the hammock
 	_stand(2, Vector2(87, 50))
@@ -334,7 +334,7 @@ func _friend_checks() -> void:
 	_stand(5, Vector2(0, 8))
 	_check(_bubble() == "Sit", "inside, their chair's bubble says Sit: %s" % _bubble())
 	_stand(5, Vector2(30, -14))
-	_check(_bubble() != "Arrange" and nd.place_action().get("verb", "") != "Arrange", "their plan doesn't prompt (%s)" % _bubble())
+	_check(_bubble() != "Arrange", "their plan doesn't prompt (%s)" % _bubble())
 	nd.on_entry(nd.entry(5, "plan"))
 	_check(_world._hint.text.contains("Dusky Owl's plan") and (nd._panel == null or not is_instance_valid(nd._panel) or nd._panel.nook != 5), "tapped, it reads as theirs: %s" % _world._hint.text)
 	_stand(5, Vector2(-20, 0))
@@ -354,8 +354,8 @@ func _move_checks() -> void:
 	_stand(9, Vector2(0, 50))
 	_tap()
 	_check(_claims.size() == 1 and _world._hint.text.contains("let the other go"), "claiming another asks first: %s" % _world._hint.text)
-	_check(_bubble() == "Move here" and String(nd.place_action().get("verb", "")) == "Move here", "and the bubble (and Use) says Move here: %s" % _bubble())
-	nd.place_use()
+	_check(_bubble() == "Move here", "and the bubble says Move here: %s" % _bubble())
+	_tap()
 	_check(_claims == [2, 9], "asking again moves us")
 	_net._dispatch("nooks", { "full": false, "nooks": [{ "nook": 9, "by": "me", "name": "Mossy Wren", "claimed": true,
 		"arrangement": { "cushion": "bench", "lamp": "jar", "rest": "hammock", "shelf": "shelf", "pot": "fern" },
@@ -414,7 +414,7 @@ func _release_checks() -> void:
 	_check(_world._hint.text.contains("free for someone else"), "it says so: %s" % _world._hint.text)
 	_check(not PlayerView.seats.is_enabled(nd.seat_index(9, "bench")), "its seats are gone")
 	_stand(9, Vector2(0, 50))
-	_check(_bubble() == "Make it yours" and String(nd.place_action().get("verb", "")) == "Make it yours", "and its door offers it again: %s" % [nd.place_action()])
+	_check(_bubble() == "Make it yours", "and its door offers it again: %s" % _bubble())
 
 
 func _friend_freed_checks() -> void:

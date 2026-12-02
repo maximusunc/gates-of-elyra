@@ -1374,13 +1374,10 @@ changes; open for review)
      stand, or a claim changes). The bubbles sit **above** the things: the plan's over the back wall, the chair's caret
      pointing into the chair's back (moved down 8 px after looking, so it covers less of the shelf above it), so none
      covers your avatar standing in the room.
-   - **The use button mirrors the bubble**: whatever the nearest cottage thing's bubble says ("Make it yours", "Move here",
-     "Arrange", "Settle in", "Sit", "Lie down"), Use offers too, and does the same thing (`NookDirector.place_action`
-     reads the world's nearest entry). This matches the wood's other things, where Use offers the place's action (the
-     kettle's "Brew", the chimes' "Ring"), and Use never names something other than what the bubble points at. A plain
-     "Examine" (your own door, someone else's door) puts nothing on Use; nor does anything while the arrange sheet is open.
-     While you sit: SeatDirector's "Stand up", or in your own seat NookActivityDirector's "Settle in" (to open the sheet
-     again after closing it) and **"Stop"** while knitting, whittling or watching, as before.
+   - **The use button does NOT mirror the bubble** (owner's call, 2026-12-02, replacing the first build where it did):
+     "Make it yours", "Move here", "Arrange", "Settle in", "Sit" and "Lie down" live in the bubbles only, never on Use.
+     While you sit, Use offers SeatDirector's "Stand up", and NookActivityDirector's **"Stop"** while knitting,
+     whittling or watching; to open the settle-in sheet again after closing it, get up and tap the seat.
    - **Seats** carry `offer: false` (SeatLogic; replaces `spot` / `spot_r`, now gone): SeatDirector's ordinary "Sit" never
      offers them, so a nook seat is sat on only through its bubble (no second "Sit" in the room). A seat tapped from more
      than 70 px away says "Come a little closer to sit."; one somebody is on says "Somebody's sitting there already."

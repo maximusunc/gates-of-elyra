@@ -623,11 +623,10 @@ func _create_directors() -> void:
 	add_child(_nook_dir)
 	_nook_dir.setup(self, _player, _companion, _scenery, _seat_dir)
 	_nook_dir.interactables = _interactables
-	_fishing_dir.places.append(_nook_dir)      # whatever the nearest cottage thing's bubble says ("Arrange", "Sit", ...)
 	_nook_act_dir = NookActivityDirector.new()
 	add_child(_nook_act_dir)
 	_nook_act_dir.setup(self, _player, _companion, _presence_dir, _nook_dir)
-	_fishing_dir.places.append(_nook_act_dir)  # "Settle in" sat in your own nook
+	_fishing_dir.places.append(_nook_act_dir)  # "Stop" while knitting, whittling or watching the night
 	_nook_dir.settle = func() -> void: _nook_act_dir.settle_in()   # a tap on your own chair or hammock
 	_night_dir = DeepNightDirector.new()
 	add_child(_night_dir)

@@ -206,7 +206,7 @@ func _closed_checks() -> void:
 	_check(_world._presence_dir.local_activity() == "", "friends are told")
 	_check(_world._hint.text.contains("keeping your place"), "it says so: %s" % _world._hint.text)
 	_check(ad.bookmarks() == { "lamp_round": 2 }, "our place is kept")
-	_check(String(ad.place_action().get("verb", "")) == "Settle in", "Use says Settle in again")
+	_check(ad.place_action().is_empty(), "Use doesn't say Settle in (the seat's bubble does)")
 	ad.open_book("lamp_round")
 
 

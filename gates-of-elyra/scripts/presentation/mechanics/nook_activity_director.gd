@@ -5,7 +5,8 @@ extends Node
 ##
 ##   * SETTLE IN: tapping your own chair or hammock (its bubble says "Settle in"; NookDirector) sits you down and opens
 ##     NookActivityPanel at once (`settle_in`): the activities this seat allows (the spec's `hangout.nooks.activities`).
-##     Sat there with nothing going on, Use says "Settle in" too, to open it again.
+##     Use never says "Settle in" (the owner's call: the cottage's actions live in their bubbles only); to open the sheet
+##     again, get up and tap the seat.
 ##   * READ: the little shelf of storybooks (data/nook_books.json, NookBooks): choose one and it opens in
 ##     NookReadingPanel at the page you left it (bookmarks are kept on this device, user://settings.json). A little open
 ##     book is in your hands while you read (NookActivityFx); closing the book ends it, and you stay sitting.
@@ -184,22 +185,20 @@ func making_fraction() -> float:
 
 # ── the use button ──
 
-## PLACE ACTION (FishingDirector.places): "Settle in" sat in our own nook (beats "Stand up"); "Stop" while we're at
-## something with no sheet of its own (knitting).
+## PLACE ACTION (FishingDirector.places): "Stop" while we're at something with no sheet of its own (knitting,
+## whittling, watching the night; beats "Stand up"). Nothing else: "Settle in" is the seat's own bubble, not Use's.
 func place_action() -> Dictionary:
 	if _acts == null or _settled == "" or _sheet_open():
 		return {}
-	if _activity != "":
-		return { "verb": "Stop", "icon": "nook", "rank": 4 } if _making != "" or _activity == "watch" else {}
-	return { "verb": "Settle in", "icon": "nook", "rank": 4 }
+	if _making != "" or _activity == "watch":
+		return { "verb": "Stop", "icon": "nook", "rank": 4 }
+	return {}
 
 
 func place_use() -> void:
 	_look()
 	if _making != "" or _activity == "watch":
 		stop()
-	elif _settled != "" and _activity == "":
-		open_choices()
 
 
 ## SETTLE IN from a seat's own bubble (NookDirector: a tap on our own chair or hammock has just sat us down there): the

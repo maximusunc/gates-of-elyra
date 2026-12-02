@@ -5,8 +5,8 @@ extends Node
 ## old tree with a round doorway and one cosy room; a free one has a dark doorway and an empty peg by the door.
 ##
 ## EVERY THING TO DO IS A THING TO TAP: each has its own examine bubble, naming the action (an entry's `prompt`; the
-## world controller shows one bubble at a time, for whichever is nearest), and the use button offers the same (it
-## mirrors the nearest one's bubble, as the kettle's "Brew" and the chimes' "Ring" offer the place's action):
+## world controller shows one bubble at a time, for whichever is nearest). The bubbles are the ONLY way in: the use
+## button never offers a cottage's action (the owner's call, 2026-12-02):
 ##   * CLAIM: a free cottage's DOOR says "Make it yours" (from outside, near enough: NookRules.CLAIM_NEAR). We send
 ##     `nook_claim`; the server gives it to us (one each per world), laid out the way we last had one here, and tells
 ##     everyone (`nooks`), us included: then its windows light and our tag hangs by the door. If we already have one,
@@ -17,7 +17,7 @@ extends Node
 ##     picture on their wall; it doesn't prompt.)
 ##   * SIT / SETTLE IN: the chair inside (from inside the room) and the hammock outside (from nearby, outside) say "Sit"
 ##     / "Lie down", or in our own cottage "Settle in": a tap sits us down there (SeatDirector.sit_on; the seats are
-##     SeatLogic seats with `offer: false`, so the use button's ordinary "Sit" leaves them to these bubbles), and in our
+##     SeatLogic seats with `offer: false`, so the use button's ordinary "Sit" leaves them to their bubbles), and in our
 ##     own it opens NookActivityDirector's sheet at once (`settle`).
 ##   * LET IT GO: the sheet's "Let it go" (our cottage's door, examined from outside, opens the sheet with just that)
 ##     sends `nook_release`; the server frees it for everyone at once.
@@ -264,39 +264,6 @@ func update(delta: float) -> void:
 	if sitting != _was_sitting:
 		_rescan()   # (no cottage bubbles while we sit)
 	_was_sitting = sitting
-
-
-# ── the use button ──
-
-## PLACE ACTION (FishingDirector.places): whatever the nearest cottage thing's bubble says ("Make it yours", "Arrange",
-## "Settle in", "Sit", "Lie down"), when that's the thing the world is pointing at; nothing for a plain "Examine" (a
-## cottage that isn't free, from outside) and nothing while we sit (SeatDirector's "Stand up", or NookActivityDirector's
-## "Settle in" / "Stop", speak then).
-func place_action() -> Dictionary:
-	var e := _nearest_entry()
-	if e.is_empty() or _wait > 0.0 or (_panel != null and is_instance_valid(_panel) and not _panel._closed):
-		return {}
-	var verb := String(e.get("prompt", "Examine"))
-	if verb == "Examine":
-		return {}
-	return { "verb": verb, "icon": "seat" if String(e["part"]) in ["seat", "hammock"] else "nook", "rank": 3 }
-
-
-func place_use() -> void:
-	var e := _nearest_entry()
-	if not e.is_empty():
-		on_entry(e)
-
-
-## The cottage entry the world's examine bubble points at now, or {} (none, or not a cottage's, or we sit).
-func _nearest_entry() -> Dictionary:
-	if _rules == null or _here < 0 or _player.is_sitting() or _host == null or not _host.has_method("_nearest_interactable"):
-		return {}
-	var k: int = _host._nearest_interactable()
-	if k < 0 or k >= interactables.size():
-		return {}
-	var e: Dictionary = interactables[k]
-	return e if e.has("nook") and e.has("part") else {}
 
 
 ## A tap or the bubble on one of a cottage's things (true: handled).

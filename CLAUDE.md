@@ -401,7 +401,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > ellipse with a gap at the door, snapped to the companion's route grid so it follows you in); its floor is a flat prop
 > (`dz_cottage_floor`). A free one is dark, with an empty peg by the door; a claimed one has lit windows and its owner's tag.
 > **Every job is a thing to tap** (third pass, 2026-12-01): the usual examine bubble, but naming the action (an entry's
-> `prompt`, shown by `ExaminePrompt`; one at a time, for whichever is nearest; Use offers the same): a free cottage's **door**
+> `prompt`, shown by `ExaminePrompt`; one at a time, for whichever is nearest; the Use button never offers these): a free cottage's **door**
 > says "Make it yours" (the server gives it to you, one each per world; claiming another asks first, the bubble then saying
 > "Move here", then lets the old one go: `nook_claim` -> `nooks`, `Server.NookWood`); in your own, the little **plan** pinned
 > to the back wall (`dz_nook.png`'s `plan`, `layout.plan`) says "Arrange"; the **chair** inside and the **hammock** outside
@@ -431,7 +431,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Nook activities** (2026-11-29, the owner's "reading, knitting, whittling, and watching the night"): tap your OWN
 > cottage's chair or hammock (its bubble says **Settle in**) and you sit down there with a sheet (`NookActivityPanel`,
 > `NookActivityDirector.settle_in`) listing what this seat allows (the spec's `hangout.nooks.activities`: Read, Knit and
-> Whittle in the chair; Read and Watch the night in the hammock); sat there, Use says Settle in to open it again. **Read** (the armchair, the bench or the hammock): a little shelf of six storybooks about the
+> Whittle in the chair; Read and Watch the night in the hammock); to open it again, get up and tap the seat. **Read** (the armchair, the bench or the hammock): a little shelf of six storybooks about the
 > wood's things (`data/nook_books.json`, pure `NookBooks`, small drawn covers `NookBookCover`), read in `NookReadingPanel`
 > (right half of the screen, so you stay in view); your place in each is kept on the device (`user://settings.json`,
 > `nook_bookmarks`). A small open book is in your hands (`NookActivityFx`). **Knit** (inside): a scarf, beanie, mittens or a
