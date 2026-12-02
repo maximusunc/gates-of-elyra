@@ -120,6 +120,12 @@ signal sleepwalker_gift_refused(reason: String)
 signal dream_stays_received(start_ms: int, until_ms: int)
 ## DOZEWOOD's chimes: someone ELSE rang chime `i` (by: their id, stamped by the server).
 signal chimed(by: String, i: int)
+## THE WORLD KIT (docs/world-kit.md): a daily find was paid (`coins`, maybe `count` of `item`), or refused ("no_find",
+## "not_today", "away", "given", "too_soon"); and any `w:<event>` a world's own server hook sent (Server.WorldHook),
+## handed on with the "w:" taken off, for the world's own director to read.
+signal daily_find_ok(key: String, spot: int, coins: int, item: String, count: int, balance: int)
+signal daily_find_refused(key: String, spot: int, reason: String)
+signal world_event(event: String, payload: Dictionary)
 ## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
 ## someone (us included) just lit (warm for left_ms), and a touch of ours the server didn't honour (and why).
 signal lamps_received(lit: Array)
@@ -763,6 +769,22 @@ func dream_stays() -> Dictionary:
 	if _dream_stays.is_empty() or int(_dream_stays.get("until", 0)) <= server_unix_ms():
 		return {}
 	return _dream_stays.duplicate()
+
+
+## THE WORLD KIT: claim today's daily find `key` at its spot `spot` (standing at it). We hear `daily_find_ok` or
+## `daily_find_refused`. A no-op until joined.
+func send_daily_find(key: String, spot: int) -> void:
+	if not _can_send():
+		return
+	_push_event("daily_find", { "key": key, "spot": spot })
+
+
+## THE WORLD KIT: send this world's own server hook (Server.WorldHook) the event `event` (sent as "w:<event>"; a short
+## lower_snake_case name). What it answers arrives as `world_event`. A no-op until joined.
+func send_world(event: String, payload := {}) -> void:
+	if not _can_send():
+		return
+	_push_event("w:" + event, payload)
 
 
 ## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
@@ -1773,6 +1795,12 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 		"dream_stays":
 			_dream_stays = { "start": int(payload.get("start", 0)), "until": int(payload.get("until", 0)) }
 			dream_stays_received.emit(int(_dream_stays["start"]), int(_dream_stays["until"]))
+		"daily_find_ok":
+			var it: Variant = payload.get("item", "")
+			daily_find_ok.emit(String(payload.get("key", "")), int(payload.get("spot", -1)), int(payload.get("coins", 0)),
+				String(it) if it is String else "", int(payload.get("count", 0)), int(payload.get("balance", 0)))
+		"daily_find_refused":
+			daily_find_refused.emit(String(payload.get("key", "")), int(payload.get("spot", -1)), String(payload.get("reason", "")))
 		"lamps":
 			var ll: Variant = payload.get("lit", [])
 			_lamps_lit = (ll as Array).duplicate(true) if ll is Array else []
@@ -1932,6 +1960,10 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 				int(payload.get("offset", 0)) if _is_number(payload.get("offset")) else 0,
 				worlds if worlds is Array else [],
 				bool(payload.get("more", false)))
+		_:
+			# THE WORLD KIT: a world's own server hook speaks as "w:<event>" (Server.WorldHook).
+			if event.begins_with("w:") and event.length() > 2:
+				world_event.emit(event.substr(2), payload)
 
 
 ## Send one of OUR channel events on the current world topic (stable join_ref, fresh ref).

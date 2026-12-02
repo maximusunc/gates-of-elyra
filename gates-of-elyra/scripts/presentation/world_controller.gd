@@ -106,6 +106,11 @@ var _night_dir: DeepNightDirector   # DOZEWOOD: Deep Night (lie in a hammock) an
 var _shared_dream_dir: SharedDreamDirector   # DOZEWOOD: Shared Dreams (two companions asleep in one hollow) and the Moon-Hollow
 var _odd_dir: OddNightDirector   # DOZEWOOD: Odd Nights (the Sleepwalker, upside-down nights, the quiet thread, the lantern-whale)
 var _gesture_bar: GestureBar
+## THE WORLD KIT (docs/world-kit.md): its general directors (daily finds) and the world's own director, if it has one
+## (`res://scripts/presentation/mechanics/worlds/<world_id>.gd`, found by name: no line here per world).
+var _kit: WorldKit
+var _kit_dirs: Array = []
+const WORLD_DIRECTORS := "res://scripts/presentation/mechanics/worlds/%s.gd"
 var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world's fog/dark (fog.lantern_radius)
 var _hotbar: Hotbar
 var _use_button: UseButton
@@ -324,6 +329,7 @@ func _build_world(cached: Dictionary) -> void:
 	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
 	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
 	_odd_dir.configure(data)                    # DOZEWOOD: Odd Nights
+	_configure_kit(data)                        # THE WORLD KIT: daily finds, and the world's own director
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
 	# Home building: this world's trees can be chopped (unless it says not), and its stones and driftwood picked up.
@@ -658,6 +664,42 @@ func _create_directors() -> void:
 	add_child(_tank_dir)
 	_tank_dir.setup(self, _companion, _player, _scenery)
 	_house_dir._tank_dir = _tank_dir   # (when the house is finished, the tank moves in)
+
+
+## THE WORLD KIT (docs/world-kit.md): hand the kit's directors the scene, and add the world's own director if there is
+## one at WORLD_DIRECTORS (by the spec's `world_id`). Each joins the Use button's places.
+func _configure_kit(data: Dictionary) -> void:
+	_kit = WorldKit.new()
+	_kit.host = self
+	_kit.player = _player
+	_kit.companion = _companion
+	_kit.presence = _presence_dir
+	_kit.scenery = _scenery
+	_kit.world_art = _world_art
+	_kit.style = _style
+	_kit.seats = _seat_dir
+	_kit.hangout = _hangout_dir
+	_kit.interactables = _interactables
+	var dirs: Array = [DailyFindDirector.new()]
+	var path := WORLD_DIRECTORS % String(data.get("world_id", ""))
+	if String(data.get("world_id", "")) != "" and ResourceLoader.exists(path):
+		var script: Script = load(path)
+		if script != null:
+			dirs.append(script.new())
+	for d in dirs:
+		d.name = "Kit_" + String((d.get_script() as Script).resource_path.get_file().get_basename())
+		add_child(d)
+		d.kit_setup(_kit)
+		d.configure(data)
+		_kit_dirs.append(d)
+		_fishing_dir.places.append(d)
+
+
+func _kit_on_entry(entry: Dictionary) -> bool:
+	for d in _kit_dirs:
+		if d.on_entry(entry):
+			return true
+	return false
 
 
 ## Bushes and stumps kept out of a world's authored clearings (the spec's `understory_clear`: [[x, y, r]]; Dozewood's
@@ -1406,6 +1448,8 @@ func _process(delta: float) -> void:
 	_night_dir.update(delta)     # DOZEWOOD
 	_shared_dream_dir.update(delta)   # DOZEWOOD
 	_odd_dir.update(delta)            # DOZEWOOD
+	for d in _kit_dirs:
+		d.update(delta)
 	_hotbar.suppressed = _encounter_dir.is_searching()
 	_gesture_bar.suppressed = _encounter_dir.is_searching()
 	_use_button.suppressed = _encounter_dir.is_searching()
@@ -1953,6 +1997,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 	# DOZEWOOD: a tap on what the Sleepwalker left takes it (standing by it, an odd night).
 	if _odd_dir.on_entry(entry):
 		return
+	# THE WORLD KIT: a daily find, or anything the world's own director laid out.
+	if _kit_on_entry(entry):
+		return
 	# LINGERLONG: a tap on the wishing fountain, close enough, tosses a coin in.
 	if _wish_dir.on_tap(entry):
 		return
@@ -2228,6 +2275,9 @@ func _try_interact() -> void:
 		return
 	# What the Sleepwalker left where it rested (Dozewood's Odd Nights): a few coins, once a day.
 	if _odd_dir.on_entry(entry):
+		return
+	# THE WORLD KIT: a daily find, or anything the world's own director laid out.
+	if _kit_on_entry(entry):
 		return
 	# A Nightly Dream's small lantern (Dozewood): the dream's gift, a few coins once a day.
 	if entry.has("dream_gift"):
