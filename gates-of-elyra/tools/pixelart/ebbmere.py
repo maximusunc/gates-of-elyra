@@ -411,7 +411,176 @@ def _p_sand_dollar(c):
     c.put(8, gy - 5, SHELLP[0], solid=False)
 
 
+# ------------------------------------------------------------------ living on the flats (docs/worlds/ebbmere.md)
+BEACH_STONE = ((0.46, 0.45, 0.44), (0.66, 0.64, 0.60), (0.86, 0.84, 0.78))
+ASH = ((0.20, 0.18, 0.17), (0.34, 0.31, 0.29))
+CHAR = ((0.10, 0.08, 0.07), (0.20, 0.16, 0.13), (0.34, 0.27, 0.21))
+EMBER = (1.0, 0.62, 0.30)
+EMBER_SALT = (0.46, 0.92, 0.84)
+BLEACHED = ((0.54, 0.48, 0.40), (0.76, 0.70, 0.60), (0.92, 0.88, 0.80))
+DAMP = ((0.42, 0.37, 0.30), (0.52, 0.46, 0.38), (0.62, 0.56, 0.46))
+GLASS_DIM = ((0.52, 0.42, 0.26), (0.72, 0.60, 0.36), (0.90, 0.80, 0.56))
+IRON = ((0.18, 0.18, 0.20), (0.30, 0.30, 0.32), (0.46, 0.46, 0.48))
+WEED = (0.30, 0.38, 0.18)
+
+
+def _mask_bevel(c, mask, ramp):
+    """Shade a thick shape from its own mask: light on the upper-left rim, dark on the lower-right."""
+    for (x, y) in mask:
+        up = (x, y - 1) not in mask or (x - 1, y) not in mask
+        down = (x, y + 1) not in mask or (x + 1, y) not in mask
+        c.put(x, y, ramp[2] if up and not down else (ramp[0] if down and not up else ramp[1]))
+
+
+def _mask_line(c, pts, width, mask):
+    for a, b in zip(pts[:-1], pts[1:]):
+        c.line(a, b, lambda x, y, dx, dy: mask.add((x, y)), width=width)
+
+
+def _p_fire_ring(c):
+    """THE DRIFTWOOD FIRE's ring: pale beach stones round a bed of ash, two bleached sticks crossed in it, embers
+    glowing orange and, here and there, salt-green. The flames are drawn live (FireView)."""
+    cx, cy = c.w / 2, c.h - 8
+    c.ellipse(cx, cy, 13, 5.2, lambda x, y, dx, dy: c.put(x, y, mix(ASH[1], ASH[0], 0.6 - 0.6 * ((dx / 13) ** 2 + (dy / 5.2) ** 2)), solid=False))
+    for a, b in [((cx - 9, cy + 2), (cx + 7, cy - 2)), ((cx - 7, cy - 2), (cx + 9, cy + 2))]:
+        m = set()
+        _mask_line(c, [a, b], 2.6, m)
+        _mask_bevel(c, m, CHAR)
+    for x, y, col in [(cx - 2, cy, EMBER), (cx + 3, cy + 1, EMBER_SALT), (cx - 5, cy + 1, EMBER), (cx + 1, cy - 1, EMBER),
+                      (cx + 6, cy, EMBER_SALT)]:
+        c.glow(int(x), int(y), col)
+    stones = []
+    for k in range(12):
+        a = k / 12 * math.tau + 0.3
+        stones.append((cx + math.cos(a) * 17.0, cy + math.sin(a) * 6.6, 2.0 + 0.5 * ((k * 5) % 3) / 2))
+    for x, y, r in sorted(stones, key=lambda s: s[1]):
+        c.ellipse(x, y, r + 0.7, r * 0.8, lambda xx, yy, dx, dy: c.put(xx, yy, lit(BEACH_STONE, dx, dy * 1.2, r + 0.7)))
+
+
+def _p_fire_log(c):
+    """A driftwood log to sit on by the fire, room for two: bleached silver-grey, its cut ends worn round, a knot or
+    two, a pale patch worn smooth where people sit."""
+    gy = c.h - 2
+    body = set()
+    _mask_line(c, [(4, gy - 3), (c.w - 5, gy - 3)], 6.0, body)
+    _mask_bevel(c, body, BLEACHED)
+    for ex in (4, c.w - 5):
+        c.ellipse(ex, gy - 3, 2.6, 3.2, lambda x, y, dx, dy: c.put(x, y, BLEACHED[2] if (dx * dx + dy * dy) > 1.4 else BLEACHED[1]))
+        c.put(ex, gy - 3, BLEACHED[0])
+    for x in range(9, c.w - 8, 7):
+        c.put(x, gy - 3, BLEACHED[0])
+        c.put(x + 1, gy - 2, BLEACHED[0])
+    for mx in (c.w // 2 - 11, c.w // 2 + 11):
+        c.ellipse(mx, gy - 5, 4.2, 1.2, lambda x, y, dx, dy: c.put(x, y, mix(BLEACHED[2], (1.0, 1.0, 0.96), 0.4)), top_only=True)
+
+
+GARDEN_W, GARDEN_H = 92, 36
+GARDEN_SPOTS = [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]
+
+
+def _p_dune_bed(c):
+    """THE DUNE BED: a rounded patch of damp, dug-over sand in a border of short driftwood pieces and shells, a dimple
+    at each planting spot (the same layout as the world generator's GARDEN_SPOTS)."""
+    cx, cy = c.w / 2 - 0.5, c.h / 2 - 0.5
+    rx, ry = c.w / 2 - 3, c.h / 2 - 3
+    rng = random.Random("eb-dune-bed")
+
+    def sq(x, y, ax, ay):
+        return (abs(x - cx) / ax) ** 4 + (abs(y - cy) / ay) ** 4
+
+    for y in range(c.h):
+        for x in range(c.w):
+            if sq(x, y, rx - 3, ry - 3) <= 1.0:
+                col = DAMP[1] if rng.random() > 0.18 else (DAMP[2] if rng.random() > 0.5 else DAMP[0])
+                c.put(x, y, col, solid=False)
+    n = 26
+    for k in range(n):
+        a = k / n * math.tau
+        ca, sa = math.cos(a), math.sin(a)
+        r = (abs(ca) ** 4 + abs(sa) ** 4) ** -0.25
+        x = cx + ca * r * (rx - 1.4)
+        y = cy + sa * r * (ry - 1.2)
+        if k % 3 == 2:   # a shell in the border
+            c.ellipse(x, y, 2.0, 1.6, lambda xx, yy, dx, dy: c.put(xx, yy, lit(SHELLP, dx, dy * 1.2, 2.0)))
+        else:            # a short piece of driftwood, lying along the border
+            tx, ty = -sa, ca
+            m = set()
+            _mask_line(c, [(x - tx * 3.0, y - ty * 1.6), (x + tx * 3.0, y + ty * 1.6)], 2.6, m)
+            _mask_bevel(c, m, BLEACHED)
+    for sx, sy in GARDEN_SPOTS:
+        px_, py_ = cx + sx, cy + sy + 2
+        c.ellipse(px_, py_, 4.2, 2.0, lambda x, y, dx, dy: c.put(x, y, DAMP[2], solid=False))
+        c.ellipse(px_, py_ - 0.3, 2.6, 1.1, lambda x, y, dx, dy: c.put(x, y, DAMP[0], solid=False))
+
+
+def _p_watch_bench(c):
+    """THE LAMPLIGHTERS' BENCH: two thick ship's planks on stubby posts, worn pale and smooth on top, seen from the
+    landward side (you sit on it facing out to sea)."""
+    gy = c.h - 2
+    for x0 in (4, c.w - 7):
+        for y in range(gy - 7, gy + 1):
+            for x in range(x0, x0 + 3):
+                c.put(x, y, WOODC[0] if x == x0 + 2 else WOODC[1])
+        c.put(x0, gy, BARNACLE, solid=False)
+    for y, ramp_row in ((gy - 10, 2), (gy - 9, 2), (gy - 8, 1), (gy - 7, 0)):
+        for x in range(1, c.w - 1):
+            col = WOODC[ramp_row]
+            if ramp_row == 2 and (x * 7 + y) % 11 == 0:
+                col = WOODC[1]
+            c.put(x, y, col)
+    for x in range(1, c.w - 1):
+        c.put(x, gy - 11, mix(WOODC[2], (1.0, 0.98, 0.92), 0.5))
+    c.put(c.w // 2, gy - 8, WOODC[0])
+    c.put(c.w // 2, gy - 9, WOODC[0])
+
+
+WAYMARK_W, WAYMARK_H = 14, 40
+
+
+def _p_waymark(c):
+    """A WAYMARK LANTERN: a tall weathered post (barnacled to the tide line, a band of weed) with an iron arm and a
+    small glass lantern hanging from it. Its glass is dim amber; once lit, the world's prop light warms it."""
+    gy = c.h - 2
+    for y in range(9, gy + 1):
+        for x in (6, 7, 8):
+            col = WOODC[2] if x == 6 else (WOODC[0] if x == 8 else WOODC[1])
+            if y > gy - 9:
+                col = mix(col, (0.36, 0.36, 0.34), 0.35)
+            c.put(x, y, col)
+    for y in (gy - 9, gy - 10):
+        for x in (6, 7, 8):
+            c.put(x, y, WEED, solid=False)
+    for (bx, by) in [(6, gy - 2), (8, gy - 4), (7, gy - 6), (6, gy - 7), (8, gy - 1)]:
+        c.put(bx, by, BARNACLE, solid=False)
+    c.ellipse(7, gy, 4, 1.4, lambda x, y, dx, dy: c.put(x, y, DAMP[0], solid=False) if y >= gy else None)
+    # the cap of the post and the iron arm
+    for x in (5, 6, 7, 8, 9):
+        c.put(x, 8, WOODC[1])
+    for x in range(8, 13):
+        c.put(x, 9, IRON[1])
+    c.put(12, 10, IRON[0])
+    # the lantern: a little roof, a glass box with a frame, a ring at the bottom
+    lx = 11
+    c.put(lx, 11, IRON[2])
+    for x in (lx - 2, lx - 1, lx, lx + 1, lx + 2):
+        c.put(x, 12, IRON[1])
+    for y in range(13, 19):
+        for x in (lx - 2, lx - 1, lx, lx + 1, lx + 2):
+            if x in (lx - 2, lx + 2):
+                c.put(x, y, IRON[0])
+            else:
+                c.put(x, y, GLASS_DIM[2] if (x == lx - 1 and y < 16) else (GLASS_DIM[1] if y < 17 else GLASS_DIM[0]))
+    for x in (lx - 2, lx - 1, lx, lx + 1, lx + 2):
+        c.put(x, 19, IRON[1])
+    c.put(lx, 20, IRON[0])
+
+
 PROP_BUILDERS = {
+    "eb_fire_ring": ((42, 18), _p_fire_ring),
+    "eb_fire_log": ((46, 11), _p_fire_log),
+    "eb_dune_bed": ((GARDEN_W, GARDEN_H), _p_dune_bed),
+    "eb_watch_bench": ((38, 16), _p_watch_bench),
+    "eb_waymark": ((WAYMARK_W, WAYMARK_H), _p_waymark),
     "eb_rock": ((21, 17), _p_rock),
     "eb_rock_big": ((35, 26), _p_rock_big),
     "eb_shellheap": ((22, 14), _p_shellheap),
@@ -425,6 +594,200 @@ PROP_BUILDERS = {
     "eb_buoy": ((14, 20), _p_buoy),
     "eb_sand_dollar": ((18, 14), _p_sand_dollar),
 }
+
+
+# ------------------------------------------------------------------ the dune bed's plantings (kit garden atlas)
+# One row per kind (in the world generator's GARDEN_KINDS order), one column per stage, each frame 16 x 24 with the
+# plant's foot at (9, 21) and the planter's little driftwood tag beside it.
+GARDEN_KINDS = {   # (dark, base, light, glow)
+    "thrift":       ((0.70, 0.34, 0.52), (0.94, 0.58, 0.74), (1.00, 0.82, 0.90), (1.00, 0.88, 0.94)),
+    "sea_holly":    ((0.30, 0.40, 0.62), (0.50, 0.62, 0.84), (0.76, 0.84, 0.98), (0.84, 0.90, 1.00)),
+    "horned_poppy": ((0.80, 0.58, 0.14), (0.98, 0.84, 0.30), (1.00, 0.96, 0.62), (1.00, 0.96, 0.70)),
+    "sea_kale":     ((0.70, 0.72, 0.66), (0.92, 0.94, 0.88), (1.00, 1.00, 0.98), (1.00, 1.00, 0.96)),
+    "bindweed":     ((0.78, 0.46, 0.60), (0.98, 0.76, 0.86), (1.00, 0.96, 0.98), (1.00, 0.92, 0.96)),
+}
+GARDEN_STAGES = ["sprout", "leafy", "bud", "open", "wilted"]
+GARDEN_FW, GARDEN_FH = 16, 24
+GARDEN_FOOT = 21
+SEA_LEAF = ((0.26, 0.40, 0.36), (0.42, 0.60, 0.52), (0.64, 0.80, 0.70))   # the glaucous blue-green of shore plants
+DRY = ((0.40, 0.34, 0.26), (0.58, 0.50, 0.38), (0.74, 0.66, 0.52))
+
+
+def _g_leaf(c, x, y, side, length=3, ramp=SEA_LEAF):
+    for k in range(length):
+        c.put(x + side * (k + 1), y - (1 if k == length - 1 else 0), ramp[1] if k < length - 1 else ramp[2])
+    c.put(x + side, y + 1, ramp[0])
+
+
+def _g_stem(c, x, top, ramp=SEA_LEAF, bend=0.0):
+    for y in range(top, GARDEN_FOOT + 1):
+        t = (GARDEN_FOOT - y) / max(1, GARDEN_FOOT - top)
+        c.put(round(x + bend * t * t), y, ramp[1])
+
+
+def _g_tag(c):
+    """The planter's tag: a sliver of driftwood on a stake, a pale scratch for the name."""
+    x0, gy = 2, GARDEN_FOOT
+    for y in range(gy - 2, gy + 1):
+        c.put(x0 + 1, y, BLEACHED[0], solid=False)
+    for y in range(gy - 5, gy - 2):
+        for x in range(x0, x0 + 3):
+            c.put(x, y, BLEACHED[2] if y == gy - 5 else BLEACHED[1])
+    c.put(x0 + 1, gy - 4, BLEACHED[0])
+
+
+def _g_head(c, kind, cx, cy):
+    d, b, l, g = GARDEN_KINDS[kind]
+    ramp = (d, b, l)
+    if kind == "thrift":          # a round pink pompom
+        c.disc(cx, cy, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 2.8)))
+        for x, y in [(cx - 1, cy - 1), (cx + 1, cy), (cx, cy + 1)]:
+            c.put(x, y, l)
+        c.glow(cx, cy - 1, g)
+    elif kind == "sea_holly":     # a spiky blue thistle-head in a ruff of spines
+        c.ellipse(cx, cy, 1.8, 2.4, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 2.4)))
+        for a in range(6):
+            ang = a / 6 * math.tau
+            c.put(round(cx + math.cos(ang) * 3.4), round(cy + 1 + math.sin(ang) * 1.6), d)
+        c.glow(cx, cy - 1, g)
+    elif kind == "horned_poppy":  # four tissue-paper petals round a dark eye
+        c.disc(cx, cy, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 3.2)))
+        c.put(cx, cy, (0.42, 0.40, 0.20))
+        c.put(cx - 1, cy - 2, l)
+        c.glow(cx + 1, cy - 1, g)
+    elif kind == "sea_kale":      # a loose cloud of tiny white flowers
+        c.ellipse(cx, cy - 1, 3.6, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 3.6)))
+        for x, y in [(cx - 2, cy - 2), (cx + 1, cy - 1), (cx + 2, cy - 3), (cx - 1, cy + 1)]:
+            c.put(x, y, d)
+        c.glow(cx - 1, cy - 2, g)
+        c.glow(cx + 1, cy - 3, l)
+    else:                         # sea bindweed: two pink-striped trumpets
+        for bx, by in [(cx - 2, cy + 1), (cx + 3, cy)]:
+            c.ellipse(bx, by, 2.4, 2.0, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 2.4)))
+            c.put(bx, by, d)
+            c.glow(bx, by - 1, l)
+
+
+def garden_frame(kind, stage):
+    c = Canvas(GARDEN_FW, GARDEN_FH)
+    x = 9
+    d, b, l, g = GARDEN_KINDS[kind]
+    low = kind == "bindweed"      # a trailing plant: it lies along the sand
+    if stage == "sprout":
+        for dx, dy, col in [(0, 0, 1), (0, -1, 1), (-1, -2, 2), (-2, -2, 1), (1, -2, 2), (2, -3, 2)]:
+            c.put(x + dx, GARDEN_FOOT + dy, SEA_LEAF[col])
+    elif stage == "leafy":
+        _g_stem(c, x, GARDEN_FOOT - (4 if low else 8))
+        _g_leaf(c, x, GARDEN_FOOT - 2, -1, 4 if low else 3)
+        _g_leaf(c, x, GARDEN_FOOT - 4, 1, 4 if low else 3)
+        if not low:
+            _g_leaf(c, x, GARDEN_FOOT - 7, -1, 2)
+        c.put(x, GARDEN_FOOT - (5 if low else 9), SEA_LEAF[2])
+    elif stage == "bud":
+        top = GARDEN_FOOT - (6 if low else 12)
+        _g_stem(c, x, top)
+        _g_leaf(c, x, GARDEN_FOOT - 2, -1, 4 if low else 3)
+        _g_leaf(c, x, GARDEN_FOOT - 4, 1, 4 if low else 3)
+        if not low:
+            _g_leaf(c, x, GARDEN_FOOT - 8, -1, 2)
+        c.ellipse(x, top - 2, 1.5, 2.2, lambda xx, yy, dx, dy: c.put(xx, yy, SEA_LEAF[1] if dy > 0.5 else (d if dx > 0 else b)))
+        c.put(x, top - 4, l)
+    elif stage == "open":
+        top = GARDEN_FOOT - (6 if low else 13)
+        _g_stem(c, x, top)
+        _g_leaf(c, x, GARDEN_FOOT - 2, -1, 4 if low else 3)
+        _g_leaf(c, x, GARDEN_FOOT - 4, 1, 4 if low else 3)
+        if not low:
+            _g_leaf(c, x, GARDEN_FOOT - 8, -1, 2)
+            _g_leaf(c, x, GARDEN_FOOT - 10, 1, 2)
+        _g_head(c, kind, x, top - 3)
+    else:   # wilted: the stalk bowed over, the head faded, the leaves gone to straw
+        for k in range(9):
+            c.put(x + (k * k) // 16, GARDEN_FOOT - k, DRY[1])
+        faded = (mix(d, DRY[0], 0.6), mix(b, DRY[1], 0.6), mix(l, DRY[2], 0.6))
+        c.ellipse(x + 4, GARDEN_FOOT - 5, 1.8, 2.0, lambda xx, yy, dx, dy: c.put(xx, yy, lit(faded, dx, dy, 2.0)))
+        _g_leaf(c, x, GARDEN_FOOT - 2, -1, 3, DRY)
+        _g_leaf(c, x + 1, GARDEN_FOOT - 4, 1, 2, DRY)
+    _g_tag(c)
+    c.outline()
+    return c.img
+
+
+def garden_atlas():
+    kinds = list(GARDEN_KINDS)
+    img = Image.new("RGBA", (GARDEN_FW * len(GARDEN_STAGES), GARDEN_FH * len(kinds)), (0, 0, 0, 0))
+    for r, kind in enumerate(kinds):
+        for col, stage in enumerate(GARDEN_STAGES):
+            img.alpha_composite(garden_frame(kind, stage), (col * GARDEN_FW, r * GARDEN_FH))
+    return img
+
+
+# ------------------------------------------------------------------ the strand bottle (a daily find) and item icons
+BOTTLE_GREEN = ((0.16, 0.36, 0.30), (0.30, 0.56, 0.46), (0.62, 0.84, 0.74))
+CORK = ((0.46, 0.34, 0.22), (0.66, 0.50, 0.34), (0.82, 0.68, 0.48))
+NOTE = ((0.80, 0.74, 0.60), (0.94, 0.90, 0.80), (1.0, 0.98, 0.92))
+
+
+def bottle():
+    """THE STRAND BOTTLE: a green glass bottle lying in a scrap of wrack, half in the sand, corked, a rolled note
+    inside. Its foot (the find's ground point) is (8, 9)."""
+    c = Canvas(18, 12)
+    gy = 9
+    c.ellipse(9, gy, 8, 1.6, lambda x, y, dx, dy: c.put(x, y, WRACKP[1] if (x + y) % 3 else WRACKP[2], solid=False))
+    body = set()
+    _mask_line(c, [(4, gy - 2), (11, gy - 4)], 4.4, body)
+    for (x, y) in body:
+        up = (x, y - 1) not in body
+        c.put(x, y, BOTTLE_GREEN[2] if up else (BOTTLE_GREEN[0] if (x, y + 1) not in body else BOTTLE_GREEN[1]))
+    neck = set()
+    _mask_line(c, [(11, gy - 4), (14, gy - 5)], 2.0, neck)
+    for (x, y) in neck:
+        c.put(x, y, BOTTLE_GREEN[1])
+    c.put(15, gy - 5, CORK[1])
+    c.put(15, gy - 6, CORK[2])
+    c.put(16, gy - 5, CORK[0])
+    for x in range(5, 10):   # the rolled note inside
+        c.put(x, gy - 3 - (x - 5) // 3, NOTE[1] if x % 2 else NOTE[2], solid=False)
+    c.glow(6, gy - 4, (0.86, 0.98, 0.92))
+    c.outline()
+    return c.img
+
+
+def item_icon(key):
+    """A world item's small picture (16 x 16), drawn by ItemIcon in the bag, on the hotbar and on the ground."""
+    c = Canvas(16, 16)
+    if key == "eb_cockle":
+        c.ellipse(8, 9, 5.6, 4.8, lambda x, y, dx, dy: c.put(x, y, lit(SHELLP, dx, dy * 1.2, 5.6)))
+        for k in range(-2, 3):
+            for y in range(6, 13):
+                if (y + k) % 2 == 0:
+                    c.put(8 + k * 2, y, SHELLP[0], solid=False)
+        c.ellipse(8, 13, 2.2, 1.2, lambda x, y, dx, dy: c.put(x, y, SHELLP[1]))
+        c.put(6, 6, (1.0, 0.98, 0.94), solid=False)
+    elif key == "eb_sea_pink":
+        for x0, top in [(6, 6), (8, 4), (10, 7)]:
+            for y in range(top + 2, 15):
+                c.put(x0 + (1 if y > 11 and x0 == 6 else 0), y, SEA_LEAF[1])
+            c.disc(x0, top, 2.0, lambda x, y, dx, dy: c.put(x, y, lit(((0.70, 0.34, 0.52), (0.94, 0.58, 0.74), (1.0, 0.82, 0.90)), dx, dy, 2.0)))
+        for x in range(4, 13):
+            c.put(x, 14, SEA_LEAF[0 if x % 2 else 2])
+    elif key == "eb_samphire":
+        stem = [(8, 14), (8, 10), (7, 6), (7, 3)]
+        m = set()
+        _mask_line(c, stem, 2.2, m)
+        for br in ([(8, 11), (11, 8), (12, 5)], [(7, 8), (4, 5), (4, 3)], [(8, 12), (5, 10)]):
+            _mask_line(c, br, 2.0, m)
+        _mask_bevel(c, m, ((0.30, 0.48, 0.24), (0.46, 0.68, 0.34), (0.66, 0.84, 0.48)))
+    else:   # eb_sea_glass: a soft-cornered pebble of frosted teal glass
+        c.poly([(3, 9), (5, 5), (10, 4), (13, 7), (12, 11), (7, 13), (4, 12)],
+               lambda x, y, dx, dy: c.put(x, y, lit(((0.30, 0.62, 0.58), (0.52, 0.82, 0.76), (0.80, 0.96, 0.92)), dx, dy, 5)))
+        c.glow(6, 6, (0.94, 1.0, 0.98))
+        c.glow(7, 6, (0.86, 1.0, 0.96))
+    c.outline()
+    return c.img
+
+
+ITEM_KEYS = ["eb_cockle", "eb_sea_pink", "eb_samphire", "eb_sea_glass"]
 
 
 def make_prop(name):
