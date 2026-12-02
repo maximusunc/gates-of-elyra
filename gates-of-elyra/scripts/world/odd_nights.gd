@@ -35,11 +35,9 @@ static func mix(b: int) -> int:
 static func kind(day: int, force := "") -> String:
 	if force in KINDS:
 		return force
-	var b := floori(float(day) / float(BLOCK)) if day < 0 else day / BLOCK
-	var h := mix(b)
-	if posmod(day, BLOCK) != h % BLOCK:
-		return ""
-	return SLEEPWALKER if (h >> 8) & 1 == 0 else UPSIDE_DOWN
+	# The world kit's general "one day in N" rule (DayClock), with Dozewood's numbers: the same vectors.
+	var i := DayClock.occasional(day, BLOCK, KINDS.size(), 0)
+	return "" if i < 0 else String(KINDS[i])
 
 
 ## THE LANTERN-WHALE: where it swims `age` s after a shared dream finished, of `life` s in all. It is high above the

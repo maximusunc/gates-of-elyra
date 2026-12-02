@@ -65,12 +65,10 @@ defmodule Server.OddNights do
   @doc "What kind of odd night UTC `day` is: \"sleepwalker\", \"upside_down\", or nil (an ordinary night)."
   @spec kind(integer()) :: String.t() | nil
   def kind(day) when is_integer(day) do
-    h = mix(Integer.floor_div(day, @block))
-
-    cond do
-      Integer.mod(day, @block) != rem(h, @block) -> nil
-      Bitwise.band(Bitwise.bsr(h, 8), 1) == 0 -> "sleepwalker"
-      true -> "upside_down"
+    # The world kit's general "one day in N" rule (Server.DayClock), with Dozewood's numbers: the same vectors.
+    case Server.DayClock.occasional(day, @block, length(@kinds), 0) do
+      -1 -> nil
+      i -> Enum.at(@kinds, i)
     end
   end
 
