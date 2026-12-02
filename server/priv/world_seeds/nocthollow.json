@@ -602,7 +602,12 @@
 					"lily_light",
 					"glow_moss",
 					"vent",
-					"lumen_bench"
+					"lumen_bench",
+					"nh_starfall",
+					"nh_tuffet",
+					"nh_moss_bed",
+					"nh_waylight",
+					"nh_starbed"
 				]
 			},
 			"prop_lights": {
@@ -640,7 +645,22 @@
 				"lily_light": {
 					"radius": 24,
 					"y": -2,
-					"alpha": 0.5
+					"alpha": 0.5,
+					"warm": {
+						"radius": 58,
+						"alpha": 0.72,
+						"color": [
+							0.62,
+							1.0,
+							1.0
+						],
+						"flicker": 0.05,
+						"core": [
+							-1,
+							-4
+						],
+						"core_radius": 5
+					}
 				},
 				"spore_puff": {
 					"radius": 26,
@@ -658,6 +678,48 @@
 					"radius": 20,
 					"y": -8,
 					"alpha": 0.28
+				},
+				"nh_starfall": {
+					"radius": 30,
+					"y": -6,
+					"alpha": 0.34,
+					"motes": 2
+				},
+				"nh_tuffet": {
+					"radius": 14,
+					"y": -3,
+					"alpha": 0.24
+				},
+				"nh_moss_bed": {
+					"radius": 18,
+					"y": -3,
+					"alpha": 0.24
+				},
+				"nh_starbed": {
+					"radius": 36,
+					"y": -10,
+					"alpha": 0.16
+				},
+				"nh_waylight": {
+					"radius": 18,
+					"y": -13,
+					"x": 3,
+					"alpha": 0.22,
+					"warm": {
+						"radius": 68,
+						"alpha": 0.62,
+						"color": [
+							1.0,
+							0.84,
+							0.48
+						],
+						"flicker": 0.04,
+						"core": [
+							3,
+							-13
+						],
+						"core_radius": 6
+					}
 				}
 			}
 		},
@@ -1231,7 +1293,6 @@
 		[1268, -1220, "crystal_spire"],
 		[1644, -1136, "crystal_spire"],
 		[783, -978, "crystal_spire"],
-		[1168, -1110, "crystal_spire"],
 		[1753, -1352, "crystal_spire"],
 		[1062, -1230, "crystal_spire"],
 		[1796, -971, "crystal_spire"],
@@ -1251,7 +1312,6 @@
 		[1562, -920, "crystal_spire"],
 		[1916, -1270, "crystal_spire"],
 		[1223, -1010, "crystal_spire"],
-		[1283, -1076, "crystal_spire"],
 		[954, -1134, "crystal_spire"],
 		[1246, -1448, "crystal_spire"],
 		[1395, -1508, "crystal_spire"],
@@ -1259,7 +1319,6 @@
 		[842, -1075, "crystal_spire"],
 		[769, -1330, "crystal_spire"],
 		[1783, -1445, "crystal_spire"],
-		[1064, -1037],
 		[869, -1371],
 		[1801, -1080],
 		[1814, -1149],
@@ -1404,7 +1463,6 @@
 		[-235, 1154],
 		[484, 1600],
 		[-330, 938],
-		[168, 915],
 		[-201, 697],
 		[308, 1091],
 		[-282, 1381],
@@ -1437,7 +1495,7 @@
 		{"id": "landing_stone_3", "type": "moonstone", "position": [-130, 1104], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
 		{"id": "landing_stone_4", "type": "moonstone", "position": [0, 1058], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
 		{"id": "landing_stone_5", "type": "moonstone", "position": [130, 1104], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
-		{"id": "starfall", "type": "star_shard", "position": [0, 900], "color": [1.0, 0.86, 0.48], "label": "a fallen star", "interactive": true, "lore": "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers."},
+		{"id": "starfall", "type": "nh_starfall", "position": [0, 900], "color": [1.0, 0.86, 0.48], "label": "the Starfall", "tags": ["warm", "together", "glow"], "interactive": true, "lore": "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers. Sit with it a while: it burns a little brighter for every person on the moss round it.", "solid": true, "collision_radius": 10},
 		{"id": "landing_bench", "type": "lumen_bench", "position": [120, 990], "color": [0.5, 1.0, 0.92], "label": "a bench of pale fungus-wood", "interactive": true, "lore": "A bench grown rather than built, from pale, springy fungus-wood. From here you can see the light of the Mere spilling over the hill."},
 		{"id": "landing_moss", "type": "glow_moss", "position": [-110, 960], "color": [0.5, 1.0, 0.92], "label": "a cushion of starmoss", "interactive": true, "lore": "Starmoss: soft as a pillow and faintly warm. Every footstep across it leaves a little print of light behind."},
 		{"id": "mere_stone", "type": "moonstone", "position": [330, -230], "color": [0.56, 0.78, 1.0], "label": "a shore-stone", "interactive": true, "lore": "The water here never ripples on its own. It glows from somewhere deep down, steady as a held breath.", "solid": true, "collision_radius": 8},
@@ -2006,7 +2064,6 @@
 		{"id": "skyward_rise_star_shard_16", "type": "star_shard", "position": [1591, -1201], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_17", "type": "star_shard", "position": [1524, -1290], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_18", "type": "star_shard", "position": [1748, -1241], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
-		{"id": "skyward_rise_star_shard_19", "type": "star_shard", "position": [1729, -1146], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_20", "type": "star_shard", "position": [1639, -1258], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_21", "type": "star_shard", "position": [1097, -1305], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_22", "type": "star_shard", "position": [822, -1465], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
@@ -2201,7 +2258,6 @@
 		{"id": "the_lumen_mere_glowcaps_1", "type": "glowcaps", "position": [609, -445], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_2", "type": "glowcaps", "position": [635, -314], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_3", "type": "glowcaps", "position": [562, -681], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
-		{"id": "the_lumen_mere_glowcaps_4", "type": "glowcaps", "position": [373, -1012], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_5", "type": "glowcaps", "position": [224, -932], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_6", "type": "glowcaps", "position": [606, -203], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_7", "type": "glowcaps", "position": [-119, -195], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
@@ -2222,7 +2278,6 @@
 		{"id": "the_lumen_mere_glowcaps_22", "type": "glowcaps", "position": [429, -713], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_23", "type": "glowcaps", "position": [393, -243], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "landing_bloom_0", "type": "lumen_bloom", "position": [-236, 569], "color": [0.56, 0.78, 1.0], "label": "a lumen-bloom", "interactive": true, "lore": "It flares at your touch. Everyone nearby will see the light.", "flare": true},
-		{"id": "landing_bloom_1", "type": "lumen_bloom", "position": [54, 832], "color": [1.0, 0.56, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_2", "type": "lumen_bloom", "position": [333, 837], "color": [0.56, 0.78, 1.0], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_3", "type": "lumen_bloom", "position": [143, 653], "color": [0.56, 0.78, 1.0], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_4", "type": "lumen_bloom", "position": [-361, 1238], "color": [1.0, 0.56, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
@@ -2235,7 +2290,6 @@
 		{"id": "landing_bloom_11", "type": "lumen_bloom", "position": [-381, 1330], "color": [0.5, 1.0, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_12", "type": "lumen_bloom", "position": [-122, 1500], "color": [1.0, 0.56, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_13", "type": "lumen_bloom", "position": [420, 609], "color": [1.0, 0.56, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
-		{"id": "landing_bloom_14", "type": "lumen_bloom", "position": [-92, 902], "color": [0.5, 1.0, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_15", "type": "lumen_bloom", "position": [372, 1277], "color": [0.5, 1.0, 0.92], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_16", "type": "lumen_bloom", "position": [300, 1594], "color": [0.56, 0.78, 1.0], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
 		{"id": "landing_bloom_17", "type": "lumen_bloom", "position": [-375, 751], "color": [0.56, 0.78, 1.0], "label": "a lumen-bloom", "interactive": true, "lore": "It blazes up at your touch, then settles back into a soft glow.", "flare": true},
@@ -2274,7 +2328,6 @@
 		{"id": "the_landing_glow_moss_28", "type": "glow_moss", "position": [-518, 1225], "color": [0.7, 0.56, 1.0], "label": "a patch of glow-moss"},
 		{"id": "the_landing_glow_moss_29", "type": "glow_moss", "position": [497, 565], "color": [0.5, 1.0, 0.92], "label": "a patch of glow-moss"},
 		{"id": "the_landing_glow_moss_30", "type": "glow_moss", "position": [337, 1570], "color": [0.7, 0.56, 1.0], "label": "a patch of glow-moss"},
-		{"id": "the_landing_glow_moss_31", "type": "glow_moss", "position": [164, 821], "color": [0.7, 0.56, 1.0], "label": "a patch of glow-moss"},
 		{"id": "the_landing_glow_moss_32", "type": "glow_moss", "position": [-492, 823], "color": [0.7, 0.56, 1.0], "label": "a patch of glow-moss"},
 		{"id": "the_landing_glow_moss_33", "type": "glow_moss", "position": [-169, 849], "color": [0.5, 1.0, 0.92], "label": "a patch of glow-moss"},
 		{"id": "the_landing_glow_moss_34", "type": "glow_moss", "position": [-242, 828], "color": [0.5, 1.0, 0.92], "label": "a patch of glow-moss"},
@@ -2288,7 +2341,6 @@
 		{"id": "the_landing_glowcaps_2", "type": "glowcaps", "position": [-93, 631], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_landing_glowcaps_3", "type": "glowcaps", "position": [371, 1318], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "the_landing_glowcaps_4", "type": "glowcaps", "position": [247, 666], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
-		{"id": "the_landing_glowcaps_5", "type": "glowcaps", "position": [112, 841], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_landing_glowcaps_6", "type": "glowcaps", "position": [-77, 835], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "the_landing_glowcaps_7", "type": "glowcaps", "position": [102, 1484], "color": [1.0, 0.56, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_landing_glowcaps_8", "type": "glowcaps", "position": [-514, 1588], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
@@ -2320,8 +2372,564 @@
 		{"id": "the_landing_curl_fern_10", "type": "curl_fern", "position": [-397, 1298], "color": [0.5, 1.0, 0.92], "label": "a curl-fern"},
 		{"id": "the_landing_curl_fern_11", "type": "curl_fern", "position": [189, 1444], "color": [0.78, 1.0, 0.56], "label": "a curl-fern"},
 		{"id": "the_landing_curl_fern_12", "type": "curl_fern", "position": [-439, 1191], "color": [0.78, 1.0, 0.56], "label": "a curl-fern"},
-		{"id": "the_landing_curl_fern_13", "type": "curl_fern", "position": [374, 732], "color": [0.5, 1.0, 0.92], "label": "a curl-fern"}
+		{"id": "the_landing_curl_fern_13", "type": "curl_fern", "position": [374, 732], "color": [0.5, 1.0, 0.92], "label": "a curl-fern"},
+		{"id": "nh_star_seat_0", "type": "nh_tuffet", "position": [72, 908], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_star_seat_1", "type": "nh_tuffet", "position": [51, 934], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_star_seat_2", "type": "nh_tuffet", "position": [-51, 934], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_star_seat_3", "type": "nh_tuffet", "position": [-72, 908], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_star_seat_4", "type": "nh_tuffet", "position": [-59, 880], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_star_seat_5", "type": "nh_tuffet", "position": [59, 880], "color": [0.5, 1.0, 0.92], "label": "a tuffet of starmoss"},
+		{"id": "nh_starbed", "type": "nh_starbed", "position": [142, 884], "color": [1.0, 0.86, 0.48], "label": "the star-bed"},
+		{"id": "nh_rise_bed_0", "type": "nh_moss_bed", "position": [1088, -1072], "color": [0.5, 1.0, 0.92], "label": "a bed of starmoss"},
+		{"id": "nh_rise_bed_1", "type": "nh_moss_bed", "position": [1168, -1088], "color": [0.5, 1.0, 0.92], "label": "a bed of starmoss"},
+		{"id": "nh_rise_bed_2", "type": "nh_moss_bed", "position": [1248, -1072], "color": [0.5, 1.0, 0.92], "label": "a bed of starmoss"},
+		{"id": "nh_waylight_0", "type": "nh_waylight", "position": [-60, 499], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_1", "type": "nh_waylight", "position": [-279, 286], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_2", "type": "nh_waylight", "position": [-399, 4], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_3", "type": "nh_waylight", "position": [110, 534], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_4", "type": "nh_waylight", "position": [231, 253], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_5", "type": "nh_waylight", "position": [452, 40], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_6", "type": "nh_waylight", "position": [-669, -155], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_7", "type": "nh_waylight", "position": [-971, -106], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_8", "type": "nh_waylight", "position": [-1343, -303], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_9", "type": "nh_waylight", "position": [-1446, -591], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_10", "type": "nh_waylight", "position": [-1432, -896], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_11", "type": "nh_waylight", "position": [688, -103], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_12", "type": "nh_waylight", "position": [991, -149], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_13", "type": "nh_waylight", "position": [1288, -75], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_14", "type": "nh_waylight", "position": [1437, -248], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_15", "type": "nh_waylight", "position": [1390, -551], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_16", "type": "nh_waylight", "position": [1464, -848], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_17", "type": "nh_waylight", "position": [-152, 987], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_18", "type": "nh_waylight", "position": [-444, 1081], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_19", "type": "nh_waylight", "position": [-748, 1056], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_20", "type": "nh_waylight", "position": [-1040, 1150], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_21", "type": "nh_waylight", "position": [451, 1020], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_22", "type": "nh_waylight", "position": [742, 1113], "color": [0.86, 0.82, 1.0], "label": "a waylight"},
+		{"id": "nh_waylight_23", "type": "nh_waylight", "position": [1047, 1086], "color": [0.86, 0.82, 1.0], "label": "a waylight"}
 	],
+	"items": [
+		{"id": 1260, "key": "nh_starmoss", "name": "Starmoss", "category": "material", "color": [0.5, 1.0, 0.86], "sell": 1, "pickup": "a tuft of starmoss"},
+		{"id": 1261, "key": "nh_glowspore", "name": "Glowspores", "category": "material", "color": [0.84, 1.0, 0.52], "sell": 1, "pickup": "a puff of glowspores"},
+		{"id": 1262, "key": "nh_crystal_sliver", "name": "Crystal Sliver", "category": "material", "color": [0.62, 0.9, 1.0], "sell": 1, "pickup": "a sliver of singing crystal"},
+		{"id": 1263, "key": "nh_stardust", "name": "Stardust", "category": "trinket", "color": [1.0, 0.86, 0.48], "sell": 2},
+		{"id": 1264, "key": "nh_mere_drop", "name": "Mere-drop", "category": "trinket", "color": [0.62, 0.92, 1.0], "sell": 2}
+	],
+	"pickups": [
+		{"id": "nh_starmoss_0", "kind": "nh_starmoss", "position": [-341, 800], "regrow_seconds": 240},
+		{"id": "nh_starmoss_1", "kind": "nh_starmoss", "position": [225, 704], "regrow_seconds": 240},
+		{"id": "nh_starmoss_2", "kind": "nh_starmoss", "position": [399, 1344], "regrow_seconds": 240},
+		{"id": "nh_starmoss_3", "kind": "nh_starmoss", "position": [-369, 1361], "regrow_seconds": 240},
+		{"id": "nh_starmoss_4", "kind": "nh_starmoss", "position": [404, -739], "regrow_seconds": 240},
+		{"id": "nh_starmoss_5", "kind": "nh_starmoss", "position": [-297, -245], "regrow_seconds": 240},
+		{"id": "nh_starmoss_6", "kind": "nh_starmoss", "position": [511, -436], "regrow_seconds": 240},
+		{"id": "nh_starmoss_7", "kind": "nh_starmoss", "position": [-350, -919], "regrow_seconds": 240},
+		{"id": "nh_starmoss_8", "kind": "nh_starmoss", "position": [-1698, 460], "regrow_seconds": 240},
+		{"id": "nh_starmoss_9", "kind": "nh_starmoss", "position": [-1776, -81], "regrow_seconds": 240},
+		{"id": "nh_starmoss_10", "kind": "nh_starmoss", "position": [-1624, -735], "regrow_seconds": 240},
+		{"id": "nh_starmoss_11", "kind": "nh_starmoss", "position": [-2074, -776], "regrow_seconds": 240},
+		{"id": "nh_glowspore_0", "kind": "nh_glowspore", "position": [-1964, 816], "regrow_seconds": 240},
+		{"id": "nh_glowspore_1", "kind": "nh_glowspore", "position": [-1447, 1558], "regrow_seconds": 240},
+		{"id": "nh_glowspore_2", "kind": "nh_glowspore", "position": [-650, 1591], "regrow_seconds": 240},
+		{"id": "nh_glowspore_3", "kind": "nh_glowspore", "position": [-1429, 1373], "regrow_seconds": 240},
+		{"id": "nh_glowspore_4", "kind": "nh_glowspore", "position": [-1736, 1145], "regrow_seconds": 240},
+		{"id": "nh_glowspore_5", "kind": "nh_glowspore", "position": [-846, 1474], "regrow_seconds": 240},
+		{"id": "nh_glowspore_6", "kind": "nh_glowspore", "position": [-954, 1003], "regrow_seconds": 240},
+		{"id": "nh_glowspore_7", "kind": "nh_glowspore", "position": [-791, 1604], "regrow_seconds": 240},
+		{"id": "nh_glowspore_8", "kind": "nh_glowspore", "position": [-1140, 921], "regrow_seconds": 240},
+		{"id": "nh_glowspore_9", "kind": "nh_glowspore", "position": [-1100, 1263], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_0", "kind": "nh_crystal_sliver", "position": [922, 85], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_1", "kind": "nh_crystal_sliver", "position": [1270, 243], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_2", "kind": "nh_crystal_sliver", "position": [2096, -496], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_3", "kind": "nh_crystal_sliver", "position": [1526, 38], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_4", "kind": "nh_crystal_sliver", "position": [805, 430], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_5", "kind": "nh_crystal_sliver", "position": [1091, -234], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_6", "kind": "nh_crystal_sliver", "position": [766, -1286], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_7", "kind": "nh_crystal_sliver", "position": [1788, -1197], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_8", "kind": "nh_crystal_sliver", "position": [1609, -1023], "regrow_seconds": 240},
+		{"id": "nh_crystal_sliver_9", "kind": "nh_crystal_sliver", "position": [1051, -1079], "regrow_seconds": 240}
+	],
+	"seats": [
+		{"id": "nh_star_seat_0", "at": [72, 907], "face": [-0.987, -0.16], "off": [88, 909], "pose_lift": 3},
+		{"id": "nh_star_seat_1", "at": [51, 933], "face": [-0.804, -0.595], "off": [64, 940], "pose_lift": 3},
+		{"id": "nh_star_seat_2", "at": [-51, 933], "face": [0.804, -0.595], "off": [-64, 940], "pose_lift": 3},
+		{"id": "nh_star_seat_3", "at": [-72, 907], "face": [0.987, -0.16], "off": [-88, 909], "pose_lift": 3},
+		{"id": "nh_star_seat_4", "at": [-59, 879], "face": [0.965, 0.263], "off": [-74, 876], "pose_lift": 3},
+		{"id": "nh_star_seat_5", "at": [59, 879], "face": [-0.965, 0.263], "off": [74, 876], "pose_lift": 3},
+		{"id": "nh_rise_bed_0", "at": [1089, -1073], "face": [-1.0, 0.0], "off": [1088, -1056], "pose": "lie", "pose_lift": 2},
+		{"id": "nh_rise_bed_1", "at": [1169, -1089], "face": [-1.0, 0.0], "off": [1168, -1072], "pose": "lie", "pose_lift": 2},
+		{"id": "nh_rise_bed_2", "at": [1249, -1073], "face": [-1.0, 0.0], "off": [1248, -1056], "pose": "lie", "pose_lift": 2},
+		{"id": "nh_landing_bench", "at": [120, 988], "face": [0.0, 1.0], "off": [120, 1004], "pose_lift": 5},
+		{"id": "nh_mere_bench", "at": [-300, -202], "face": [0.0, 1.0], "off": [-300, -186], "pose_lift": 5},
+		{"id": "nh_rise_bench", "at": [1150, -1002], "face": [0.0, 1.0], "off": [1150, -986], "pose_lift": 5}
+	],
+	"sit_lines": ["You sit down. The moss is soft, and faintly warm.", "You sit a while. Your companion settles beside you, glowing quietly.", "A good place to sit. The light carries on without you."],
+	"hangout": {
+		"fire": {
+			"id": "nh_starfall",
+			"center": [
+				0,
+				896
+			],
+			"seat_prefix": "nh_star_seat_",
+			"embers": 0.24,
+			"per_sitter": 0.25,
+			"rise_seconds": 6.0,
+			"fall_seconds": 45.0,
+			"node_name": "NhStarfire",
+			"look": {
+				"colors": {
+					"core": [
+						1.0,
+						1.0,
+						0.94
+					],
+					"mid": [
+						1.0,
+						0.92,
+						0.62
+					],
+					"outer": [
+						0.98,
+						0.76,
+						0.44
+					],
+					"tip": [
+						0.72,
+						0.62,
+						1.0
+					],
+					"glow": [
+						1.0,
+						0.86,
+						0.52
+					]
+				},
+				"flames": true,
+				"sparks": true,
+				"smoke": false,
+				"scale": 0.75,
+				"glow_scale": 1.4
+			},
+			"lines": {
+				"sit": "You sit on the moss by the fallen star. It's warm, and it glows a little brighter for the company."
+			}
+		},
+		"gestures": [
+			"wave",
+			"yawn",
+			"hum"
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/nh_hum_0.ogg",
+				"res://assets/audio/nh_hum_1.ogg",
+				"res://assets/audio/nh_hum_2.ogg"
+			],
+			"volume_db": -16
+		},
+		"chimes": {
+			"id": "nh_crystals",
+			"at": [
+				-124,
+				884
+			],
+			"count": 5,
+			"spacing": 8,
+			"reach": 40,
+			"label": "the singing crystals",
+			"sounds": [
+				"res://assets/audio/nh_chime_0.ogg",
+				"res://assets/audio/nh_chime_1.ogg",
+				"res://assets/audio/nh_chime_2.ogg",
+				"res://assets/audio/nh_chime_3.ogg",
+				"res://assets/audio/nh_chime_4.ogg"
+			],
+			"volume_db": -14,
+			"look": {
+				"wood": [
+					0.48,
+					0.42,
+					0.64
+				],
+				"wood_lit": [
+					0.7,
+					0.66,
+					0.84
+				],
+				"metal": [
+					0.72,
+					0.96,
+					1.0
+				],
+				"metal_dark": [
+					0.4,
+					0.6,
+					0.88
+				],
+				"gleam": [
+					1.0,
+					1.0,
+					1.0
+				],
+				"thread": [
+					0.8,
+					0.92,
+					1.0,
+					0.7
+				]
+			}
+		},
+		"lamps": {
+			"type": "nh_waylight",
+			"reach": 44,
+			"notice": 160,
+			"label": "a waylight",
+			"verb": "Wake",
+			"icon": "lantern",
+			"lines": {
+				"first": "The waylight wakes under your hand, gold as the fallen star. It will light the vein a while, for whoever walks it next.",
+				"lit": [
+					"It wakes, gold.",
+					"The cap glows gold, and the moss round its foot brightens.",
+					"A little more light on the way, for anyone.",
+					"It hums awake, very softly."
+				],
+				"warm": "It's awake already. Your touch keeps it glowing a while longer.",
+				"far": "Walk up to the waylight to wake it."
+			}
+		},
+		"garden": {
+			"id": "nh_starbed",
+			"center": [
+				142,
+				874
+			],
+			"spots": [
+				[
+					110,
+					869
+				],
+				[
+					126,
+					869
+				],
+				[
+					142,
+					869
+				],
+				[
+					158,
+					869
+				],
+				[
+					174,
+					869
+				],
+				[
+					118,
+					882
+				],
+				[
+					134,
+					882
+				],
+				[
+					150,
+					882
+				],
+				[
+					166,
+					882
+				]
+			],
+			"herbs": 2,
+			"reach": 30,
+			"notice": 160,
+			"seed_items": [
+				"nh_starmoss",
+				"nh_glowspore",
+				"nh_crystal_sliver"
+			],
+			"label": "the star-bed",
+			"kinds": [
+				"starbell",
+				"glass_orchid",
+				"moonwhorl",
+				"lantern_pod",
+				"skyfoam"
+			],
+			"atlas": "res://assets/sprites/nh_starbed.png",
+			"frame": [
+				16,
+				24
+			],
+			"foot": [
+				9,
+				21
+			],
+			"names": {
+				"starbell": "starbell",
+				"glass_orchid": "glass orchid",
+				"moonwhorl": "moonwhorl",
+				"lantern_pod": "lantern-pod",
+				"skyfoam": "skyfoam"
+			},
+			"lore": {
+				"starbell": "A pale gold bell, and inside it a little star that rings without a sound.",
+				"glass_orchid": "Three petals you can see through, and the light caught in them like water.",
+				"moonwhorl": "It grew as a fern and opened as a flower, and never quite decided which.",
+				"lantern_pod": "A seed-pod lit from inside. Hold your hand near it and it's warm.",
+				"skyfoam": "A froth of tiny florets, each one with its own small light."
+			},
+			"glows": {
+				"starbell": [
+					1.0,
+					0.92,
+					0.62
+				],
+				"glass_orchid": [
+					0.7,
+					1.0,
+					1.0
+				],
+				"moonwhorl": [
+					0.86,
+					0.78,
+					1.0
+				],
+				"lantern_pod": [
+					1.0,
+					0.66,
+					0.92
+				],
+				"skyfoam": [
+					0.76,
+					1.0,
+					0.88
+				]
+			},
+			"lines": {
+				"empty": "An empty spot in the star-bed. The soil is still warm from the star. Two things gathered on the planet make a seed; plant one, and in an hour or so it opens into a night-bloom, for anyone passing.",
+				"need": "Two things gathered on the planet make a seed: starmoss, glowspores, crystal slivers. Bring a couple back and plant one here.",
+				"planted": "You press the seed into the warm soil and set a little moonstone beside it, with your name scratched on. It will open in about an hour.",
+				"first_planted": "You press the seed into the warm soil and set a little moonstone beside it, with your name scratched on. Come back in about an hour and it will be open, for whoever is passing.",
+				"today": "You've planted one today. The bed will keep it; plant another tomorrow.",
+				"taken": "Somebody has just planted there. Try another spot.",
+				"away": "Walk up to the star-bed to plant.",
+				"sprout": "A sprout, glowing faintly at its tip, and a little moonstone beside it: %s. It will open in about %s.",
+				"bud": "A bud, lit from inside, nearly ready. The moonstone says %s. It will open in about %s.",
+				"open": "A %s, open and glowing. The little moonstone beside it says %s.",
+				"press": "Its light stays with you a moment after you look away.",
+				"wilted": "A %s, its light nearly gone. Its moonstone says %s. Soon the spot will be free for another seed.",
+				"friend_planted": "%s plants a seed in the star-bed.",
+				"opened": "Something has opened in the star-bed."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "star_mote",
+				"spots": [
+					[
+						-1050,
+						-520
+					],
+					[
+						-1250,
+						-1250
+					],
+					[
+						-950,
+						1250
+					],
+					[
+						1000,
+						-450
+					],
+					[
+						1750,
+						-1150
+					],
+					[
+						900,
+						1350
+					],
+					[
+						350,
+						-1000
+					],
+					[
+						-380,
+						720
+					],
+					[
+						1850,
+						1250
+					],
+					[
+						1850,
+						100
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 31
+				},
+				"reach": 60,
+				"coins": 3,
+				"item": "nh_stardust",
+				"count": 1,
+				"per": "day",
+				"label": "a fallen star-mote",
+				"item_name": "a pinch of stardust",
+				"lore": "A star-mote, fallen in the night and still warm. The planet catches one every day, somewhere.",
+				"look": {
+					"sprite": "res://assets/sprites/nh_star_mote.png",
+					"foot": [
+						7,
+						12
+					]
+				},
+				"show": "always",
+				"notice": 220,
+				"verb": "Take",
+				"lines": {
+					"given": "You lift the star-mote out of the moss. It crumbles into warm stardust in your hand. %d coins{item}.",
+					"already": "You've found today's. Another will fall tomorrow.",
+					"not_today": "The light has gone out of it. Today's fell somewhere else.",
+					"away": "Walk up to the star-mote to take it."
+				}
+			},
+			{
+				"key": "mere_drop",
+				"spots": [
+					[
+						120,
+						-282
+					],
+					[
+						-436,
+						-566
+					],
+					[
+						436,
+						-646
+					],
+					[
+						-204,
+						-936
+					]
+				],
+				"rule": {
+					"mode": "rotate",
+					"per_day": 1,
+					"occasional": {
+						"every": 6,
+						"salt": 17
+					}
+				},
+				"reach": 60,
+				"coins": 4,
+				"item": "nh_mere_drop",
+				"count": 1,
+				"per": "day",
+				"label": "a mere-drop",
+				"item_name": "a mere-drop",
+				"lore": "A bead of the Mere's own light, rolled up the shore. It hums, very quietly, like the water does.",
+				"look": {
+					"sprite": "res://assets/sprites/nh_mere_drop.png",
+					"foot": [
+						6,
+						11
+					]
+				},
+				"show": "together",
+				"show_within": 120,
+				"companion_within": 150,
+				"notice": 0,
+				"verb": "Take",
+				"lines": {
+					"found": "Your companion stops at the water's edge and looks down. Something bright has rolled up the shore.",
+					"given": "You pick up the mere-drop. It's cool, and it hums. %d coins{item}.",
+					"already": "You've had the Mere's gift tonight.",
+					"not_today": "The Mere has taken it back.",
+					"away": "Walk down to the water's edge to take it."
+				}
+			}
+		],
+		"deep_night": {
+			"lie_seconds": 4.0,
+			"fade_in": 6.0,
+			"linger": 45.0,
+			"fade_out": 18.0,
+			"tint": [
+				0.66,
+				0.64,
+				1.02
+			],
+			"vignette": [
+				0.05,
+				0.02,
+				0.18
+			],
+			"vstrength": 0.72,
+			"lamp_radius": 0.45,
+			"lamp_alpha": 0.2,
+			"fireflies": 3.0,
+			"lines": {
+				"night": "You lie back in the moss. The sky comes down close: two moons, and more stars than there's dark for.",
+				"night_again": "The sky comes close again.",
+				"dawn": "The sky lifts back up to where it belongs."
+			}
+		}
+	},
+	"nh": {
+		"bright": {
+			"rule": {
+				"mode": "rotate",
+				"per_day": 1,
+				"occasional": {
+					"every": 6,
+					"salt": 17
+				}
+			},
+			"lilies": "lily_light",
+			"mere": [
+				0,
+				-560
+			],
+			"near": 520,
+			"lines": {
+				"seen": "The Mere is brighter tonight than you've seen it. Every lily-light is open wide."
+			}
+		},
+		"stars": {
+			"find": "star_mote",
+			"first_after": 4.0,
+			"every": [
+				12.0,
+				28.0
+			],
+			"at_level": 0.85,
+			"lines": {
+				"first": "A star falls, away to the %s. That's where today's has landed.",
+				"first_found": "A star falls, away to the %s.",
+				"again": [
+					"Another falls.",
+					"And another, slow as a thought.",
+					""
+				]
+			}
+		},
+		"brush": {
+			"types": [
+				"lumen_bloom"
+			],
+			"radius": 12.0,
+			"cooldown": 25.0
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, W-2). 'reveal' says how it becomes findable (see SecretDirector / Server.SecretReveal); the server honours a claim only here, within 'radius' of 'position', and only once the reveal's condition holds.",
 	"secret": {
 		"id": "mere_pearl",
