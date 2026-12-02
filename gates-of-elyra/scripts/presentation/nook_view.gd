@@ -452,7 +452,13 @@ func _sprite(name: String) -> Sprite2D:
 	sp.texture = _atlas
 	sp.centered = false
 	sp.region_enabled = true
-	var f := int(_frames.get(name, 0))
+	if not _frames.has(name):
+		# A frame the spec doesn't name draws nothing. (Falling back to frame 0 drew the lilac armchair wherever a
+		# client and server disagreed on the frames, e.g. a faint armchair in every doorway.)
+		push_warning("NookView: no frame '%s' in the nook atlas" % name)
+		sp.region_rect = Rect2()
+		return sp
+	var f := int(_frames[name])
 	sp.region_rect = Rect2(f * _frame.x, 0, _frame.x, _frame.y)
 	return sp
 
