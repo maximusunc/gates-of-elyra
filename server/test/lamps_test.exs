@@ -58,8 +58,9 @@ defmodule Server.LampsTest do
   end
 
   describe "the shared state" do
+    # The app already runs Server.Lamps under `mix test`; standalone (no app) it is started here.
     setup do
-      start_supervised!(Lamps)
+      if Process.whereis(Lamps), do: Lamps.reset(), else: start_supervised!(Lamps)
       :ok
     end
 
