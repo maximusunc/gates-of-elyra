@@ -35,8 +35,6 @@ defmodule Server.LingerlongLivingTest do
     socket
   end
 
-  defp stand(s, [x, y]), do: stand(s, x, y)
-
   defp stand(s, x, y) do
     push(s, "state", %{"p" => [x, y], "pf" => [0, 1], "c" => [x + 15, y], "cl" => [0, 1]})
     Process.sleep(40)
