@@ -1571,70 +1571,6 @@ def p_place_card(b, t, g, cx, foot, ov):
     bd.capsule(ov, cx + 6.9, foot - 7.0, cx + 6.9, foot - 7.0, 0.9, ROSE, gloss=0, alpha=0.9)
 
 
-# ------------------------------------------------------------------------- living there (docs/worlds/lingerlong.md)
-# THE PRISMS: a slender brass stand holding a cut-glass prism up to the afternoon. Each colour is its own prop type
-# (its turned light, prop_lights.<type>.warm, is that colour), so the glass is baked in, not tinted.
-PRISM_GLASS = {
-    "rose": (1.00, 0.66, 0.78),
-    "mint": (0.56, 0.92, 0.80),
-    "lilac": (0.74, 0.66, 1.00),
-    "gold": (1.00, 0.84, 0.48),
-}
-PRISM_LIGHT_Y = 31       # the glass's middle, world px above the foot line
-
-
-def _prism(glass):
-    def build(b, t, g, cx, foot, ov):
-        lathe(b, cx, foot - 9 * K, [(0, 9), (3, 9.2), (5, 6), (8, 3.6), (34, 3.0), (37, 4.6), (39, 5.4)], cap=True,
-              gloss=0.6, bands=[(30, 40, BRASS, MAT_METAL, 0.95)])
-        top = foot - 9 * K - 39
-        col = np.array(glass)
-        # a tall cut crystal standing on the cup: a lit left facet, a middle facet, a shaded right facet, a pointed cap
-        L, M0, M1, R = cx - 9, cx - 3, cx + 4, cx + 9
-        y0, y1, ya = top + 2, top - 30, top - 42
-        faces = [
-            ([(L, y0 - 3), (M0, y0), (M0, y1), (L, y1 + 3)], 1.18),
-            ([(M0, y0), (M1, y0), (M1, y1), (M0, y1)], 1.0),
-            ([(M1, y0), (R, y0 - 3), (R, y1 + 3), (M1, y1)], 0.78),
-            ([(L, y1 + 3), (M0, y1), (cx + 0.5, ya)], 1.25),
-            ([(M0, y1), (M1, y1), (cx + 0.5, ya)], 1.1),
-            ([(M1, y1), (R, y1 + 3), (cx + 0.5, ya)], 0.86),
-        ]
-        for pts, k in faces:
-            m = b.mask_poly(pts)
-            c = np.clip(col * k * 0.88 + (1 - col) * 0.10 * k, 0, 1)
-            # a little depth in the glass: paler toward the top of each facet
-            grad = np.clip((b.Y - y1) / (y0 - y1), 0, 1)[..., None]
-            cc = c[None, None, :] * (0.92 + 0.12 * (1 - grad)) + 0.10 * (1 - grad)
-            b.put_full(m, FRONT, np.clip(cc, 0, 1), mat=MAT_EMIT, gloss=0.0, vein=0.0)
-        # gleams: a bright edge down the lit facet, a spark at the cap, a faint spectrum along the right edge
-        bd.capsule(ov, M0 - 0.6, y0 - 2, M0 - 0.6, y1 + 2, 0.7, (1, 1, 1), gloss=0, alpha=0.75)
-        bd.capsule(ov, L + 2, y1 + 1, cx, ya + 4, 0.6, (1, 1, 1), gloss=0, alpha=0.6)
-        for i, sc in enumerate([(1.0, 0.55, 0.6), (1.0, 0.85, 0.5), (0.6, 0.95, 0.7), (0.55, 0.75, 1.0), (0.75, 0.6, 1.0)]):
-            y = y0 - 6 - i * 4.2
-            bd.capsule(ov, R - 1.2, y, R - 1.2, y - 3.6, 0.65, sc, gloss=0, alpha=0.55)
-        bd.flat_ellipse(ov, cx - 3, y1 + 6, 1.6, 1.6, (1, 1, 1), 0.85)
-    return build
-
-
-# THE VASES at the Nobodies' plinths: a glazed porcelain vase (tint: its glaze) with a brass foot and lip. What grows in
-# it is the garden atlas (vase_flowers), drawn over it; its mouth is VASE_MOUTH world px above the foot line.
-VASE_MOUTH = 20
-
-
-def p_vase(b, t, g, cx, foot, ov):
-    cy = foot - 7 * K
-    lathe(b, cx, cy, [(0, 7.5), (2.5, 7.8), (4, 6.0)], alb=BRASS, mat=MAT_METAL, gloss=0.9, vein=0, cap=False)
-    lathe(t, cx, cy, [(4, 6.2), (8, 9.0), (16, 11.5), (24, 11.0), (30, 8.0), (35, 5.4), (37, 5.2)], alb=(1, 1, 1),
-          mat=MAT_MATTE, gloss=0.5, vein=0, cap=False)
-    _ring(b, cx, cy - 38, 7.2, 4.6, K, gloss=0.9, alb=BRASS, mat=MAT_METAL)
-    inside = b.mask_ellipse(cx, cy - 38, 4.6, 4.6 * K)
-    b.put_full(inside, FRONT, (0.46, 0.40, 0.58), mat=MAT_MATTE, gloss=0.0, vein=0)
-    # the glaze's gloss: a soft vertical streak on the lit side
-    bd.capsule(ov, cx - 6, cy - 12, cx - 5, cy - 26, 1.3, (1, 1, 1), gloss=0, alpha=0.45)
-    bd.flat_ellipse(ov, cx - 6.5, cy - 19, 1.0, 2.0, (1, 1, 1), 0.7)
-
-
 # name: ((world w, world h of the thing), builder, has_tint, has_gloss_overlay, shadow (rx, ry, alpha) @2x)
 PROPS = {
     "bench": ((56, 28), p_bench, True, (54, 6, 0.16)),
@@ -1649,11 +1585,6 @@ PROPS = {
     "chair": ((20, 30), p_chair, True, (16, 4, 0.14)),
     "cushion": ((22, 12), p_cushion, True, (22, 4, 0.14)),
     "place_card": ((12, 10), p_place_card, False, (10, 2.5, 0.16)),
-    "prism_rose": ((20, 48), _prism(PRISM_GLASS["rose"]), False, (10, 3, 0.14)),
-    "prism_mint": ((20, 48), _prism(PRISM_GLASS["mint"]), False, (10, 3, 0.14)),
-    "prism_lilac": ((20, 48), _prism(PRISM_GLASS["lilac"]), False, (10, 3, 0.14)),
-    "prism_gold": ((20, 48), _prism(PRISM_GLASS["gold"]), False, (10, 3, 0.14)),
-    "vase": ((16, 24), p_vase, True, (12, 3.5, 0.16)),
 }
 
 
@@ -1777,22 +1708,6 @@ def tall_sprites():
 # Everything below is 1x (supersampled, smooth), except the cake table and the balloon (@2x, drawn at half size by the
 # world director). docs/worlds/lingerlong.md says what each is for.
 
-# FLOWERS FOR THE NOBODIES: the vases' atlas, a row per kind, a column per stage (sprout, leafy, bud, open, wilted),
-# VASE_FRAME at 1x, the vase's foot at VASE_FOOT, its mouth VASE_MOUTH above that. Drawn over the vase prop: only the
-# stems and flowers standing out of it, and a little card on a thread at its neck (the arranger's name).
-VASE_FRAME = (28, 46)
-VASE_FOOT = (14, 44)
-VASE_KINDS = {
-    "peony": (1.00, 0.70, 0.80),
-    "sweet_pea": (0.80, 0.68, 1.00),
-    "ranunculus": (1.00, 0.76, 0.58),
-    "hydrangea": (0.64, 0.78, 1.00),
-    "freesia": (1.00, 0.92, 0.56),
-}
-STEM = (0.40, 0.70, 0.52)
-LEAF = (0.46, 0.80, 0.60)
-
-
 def _poly_mask(cv, pts):
     im = Image.new("L", (cv.W, cv.H), 0)
     ImageDraw.Draw(im).polygon([(x * bd.SS, y * bd.SS) for x, y in pts], fill=255)
@@ -1803,126 +1718,7 @@ def _fill(cv, mask, color, alpha=1.0):
     cv.over(np.broadcast_to(np.array(color, float), cv.rgb.shape), mask.astype(float) * alpha)
 
 
-def _stems(cv, cx, mouth, tips, alpha=1.0, droop=0.0):
-    for (dx, h) in tips:
-        x1 = cx + dx + droop * (1 if dx >= 0 else -1) * 3
-        y1 = mouth - h + droop * h * 0.35
-        bd.capsule(cv, cx + dx * 0.25, mouth + 1, x1, y1, 0.55, STEM, gloss=0.2, alpha=alpha)
-
-
-def _leaves(cv, cx, mouth, n=4, alpha=1.0, droop=0.0):
-    for i in range(n):
-        side = -1 if i % 2 == 0 else 1
-        y = mouth - 2 - (i // 2) * 4
-        bd.sphere(cv, cx + side * (3.5 + i * 0.6), y + droop * 3, 3.0, 1.3, LEAF, gloss=0.2, rot=side * (0.5 + droop),
-                  alpha=alpha)
-
-
-def _bloom(cv, kind, x, y, s=1.0, alpha=1.0):
-    col = VASE_KINDS[kind]
-    deep = tuple(c * 0.86 for c in col)
-    if kind == "peony":
-        bd.sphere(cv, x, y, 3.6 * s, 3.2 * s, deep, gloss=0.3, flat=0.3, alpha=alpha)
-        for a in range(5):
-            ang = a / 5 * math.tau
-            bd.sphere(cv, x + math.cos(ang) * 1.6 * s, y + math.sin(ang) * 1.3 * s, 1.9 * s, 1.7 * s, col, gloss=0.2,
-                      flat=0.4, alpha=alpha)
-        bd.sphere(cv, x, y - 0.4, 1.4 * s, 1.2 * s, (1.0, 0.86, 0.90), gloss=0.2, flat=0.4, alpha=alpha)
-    elif kind == "sweet_pea":
-        for k in range(3):
-            bd.sphere(cv, x + (k - 1) * 1.8 * s, y + abs(k - 1) * 1.2 * s, 1.8 * s, 1.6 * s, col if k != 1 else deep,
-                      gloss=0.2, flat=0.5, alpha=alpha)
-    elif kind == "ranunculus":
-        for r in (3.2, 2.4, 1.6, 0.9):
-            c = col if r > 1.0 else (0.95, 0.62, 0.40)
-            c = tuple(min(1.0, v * (1.0 + (3.2 - r) * 0.04)) for v in c)
-            bd.sphere(cv, x, y + (3.2 - r) * 0.15, r * s, r * 0.85 * s, c, gloss=0.25, flat=0.35, alpha=alpha)
-    elif kind == "hydrangea":
-        for k in range(7):
-            ang = k / 7 * math.tau
-            rr = 0 if k == 0 else 2.2
-            bd.sphere(cv, x + math.cos(ang) * rr * s, y + math.sin(ang) * rr * 0.8 * s, 1.5 * s, 1.4 * s,
-                      col if k % 2 else deep, gloss=0.2, flat=0.4, alpha=alpha)
-    else:   # freesia: a slanting row of little trumpets
-        for k in range(4):
-            bd.sphere(cv, x - 2.4 * s + k * 1.7 * s, y - k * 0.9 * s, 1.5 * s * (1 - k * 0.12), 1.3 * s, col, gloss=0.3,
-                      flat=0.3, alpha=alpha)
-
-
-def _bud(cv, kind, x, y, alpha=1.0):
-    col = VASE_KINDS[kind]
-    bd.sphere(cv, x, y, 1.3, 1.8, tuple(0.55 * c + 0.45 * l for c, l in zip(col, LEAF)), gloss=0.2, alpha=alpha)
-    bd.flat_ellipse(cv, x, y - 1.2, 0.9, 0.8, col, 0.9 * alpha)
-
-
-def _vase_tag(cv, cx, mouth):
-    # a thread from the lip, and a little cream card with a line of writing
-    bd.capsule(cv, cx + 4, mouth + 1, cx + 7, mouth + 5, 0.25, (0.75, 0.62, 0.40), gloss=0)
-    m = (np.abs(cv.X - (cx + 8.5)) <= 2.6) & (np.abs(cv.Y - (mouth + 7)) <= 1.8)
-    _fill(cv, m, (1.0, 0.97, 0.92))
-    bd.capsule(cv, cx + 7.0, mouth + 7, cx + 10, mouth + 7, 0.25, (0.55, 0.44, 0.68), gloss=0, alpha=0.9)
-
-
-BLOOM_AT = [(-5, 15), (5, 16), (0, 21), (-8, 9), (8, 10), (-2, 12), (3, 7)]
-
-
-def vase_cell(kind, stage):
-    w, h = VASE_FRAME
-    cx, foot = VASE_FOOT
-    mouth = foot - VASE_MOUTH
-    cv = bd.Canvas(w, h)
-    if stage == 0:      # just arranged: a few green stems and the blossoms you brought (white, small)
-        _stems(cv, cx, mouth, [(-3, 9), (2, 11), (0, 13)])
-        _leaves(cv, cx, mouth, 2)
-        for (x, y) in [(-3, 9), (2, 11), (0, 13)]:
-            bd.sphere(cv, cx + x, mouth - y, 1.4, 1.2, (1.0, 0.97, 0.90), gloss=0.3, flat=0.4)
-            bd.flat_ellipse(cv, cx + x, mouth - y, 0.5, 0.5, (1.0, 0.85, 0.45), 0.9)
-    elif stage == 1:    # leafy: fuller green, stems reaching up
-        _stems(cv, cx, mouth, [(-5, 13), (5, 14), (0, 19), (-8, 8), (8, 9)])
-        _leaves(cv, cx, mouth, 6)
-    elif stage == 2:    # buds: the kind's colour just showing
-        _stems(cv, cx, mouth, [(x, y) for x, y in BLOOM_AT[:5]])
-        _leaves(cv, cx, mouth, 6)
-        for (x, y) in BLOOM_AT[:5]:
-            _bud(cv, kind, cx + x, mouth - y)
-    elif stage == 3:    # open: a full arrangement
-        _stems(cv, cx, mouth, [(x, y) for x, y in BLOOM_AT])
-        _leaves(cv, cx, mouth, 6)
-        for i, (x, y) in enumerate(BLOOM_AT):
-            _bloom(cv, kind, cx + x, mouth - y, 1.0 if i < 5 else 0.8)
-        bd.sparkles(cv, [(cx - 9, mouth - 19), (cx + 10, mouth - 16)], 0.5, 0.8)
-    else:               # wilted: heads nodding, a couple of petals fallen beside the vase
-        _stems(cv, cx, mouth, [(x, y * 0.8) for x, y in BLOOM_AT[:5]], alpha=0.85, droop=1.0)
-        _leaves(cv, cx, mouth, 4, alpha=0.8, droop=1.0)
-        for (x, y) in BLOOM_AT[:5]:
-            _bloom(cv, kind, cx + x * 1.3, mouth - y * 0.75 + 2, 0.7, alpha=0.6)
-        col = VASE_KINDS[kind]
-        for (x, y) in [(-9, foot - 1), (8, foot)]:
-            bd.flat_ellipse(cv, cx + x, y, 1.6, 0.8, col, 0.6, rot=0.4)
-    _vase_tag(cv, cx, mouth)
-    return cv.finish()
-
-
-def vase_atlas():
-    w, h = VASE_FRAME
-    kinds = list(VASE_KINDS)
-    sheet = Image.new("RGBA", (w * 5, h * len(kinds)), (0, 0, 0, 0))
-    for r, k in enumerate(kinds):
-        for st in range(5):
-            sheet.paste(vase_cell(k, st), (st * w, r * h))
-    return sheet
-
-
-# Item icons (the bag, the hotbar, a pickup on the floor) and two Use-button icons: 1x, 20 x 20.
-def _frangipani(cv, cx, cy, s=1.0):
-    for k in range(5):
-        a = k / 5 * math.tau - math.pi / 2 + 0.3
-        bd.sphere(cv, cx + math.cos(a) * 3.6 * s, cy + math.sin(a) * 3.6 * s, 3.2 * s, 2.0 * s, (1.0, 0.98, 0.94),
-                  gloss=0.3, flat=0.4, rot=a)
-    bd.sphere(cv, cx, cy, 2.4 * s, 2.4 * s, (1.0, 0.84, 0.42), gloss=0.2, flat=0.5)
-    bd.flat_ellipse(cv, cx, cy, 1.0 * s, 1.0 * s, (1.0, 0.70, 0.36), 0.9)
-
-
+# Item icons (the bag, the hotbar) and the saved seat's Use-button icon: 1x, 20 x 20.
 def _reserved(cv, cx, foot, s=1.0):
     """A little folded card standing on its foot line: cream, a gilt edge, RESERVED in a tiny lilac hand."""
     fm = _poly_mask(cv, [(cx - 6 * s, foot - 8 * s), (cx + 6 * s, foot - 8 * s), (cx + 7 * s, foot), (cx - 7 * s, foot)])
@@ -1937,37 +1733,19 @@ def _reserved(cv, cx, foot, s=1.0):
 
 def item_icon(key):
     cv = bd.Canvas(20, 20)
-    if key == "ll_frangipani":
-        _frangipani(cv, 10, 10, 1.15)
-    elif key == "ll_jasmine":
-        bd.capsule(cv, 4, 17, 15, 4, 0.6, STEM, gloss=0.2)
-        for (x, y, r) in [(6, 14, 0.6), (11, 8, -0.5)]:
-            bd.sphere(cv, x + 2.5, y + 1, 3.0, 1.4, LEAF, gloss=0.2, rot=r)
-        for (x, y) in [(15, 4), (12, 6), (9, 10), (13, 10)]:
-            for k in range(5):
-                a = k / 5 * math.tau
-                bd.sphere(cv, x + math.cos(a) * 1.4, y + math.sin(a) * 1.4, 1.2, 0.8, (1, 1, 0.98), gloss=0.2, rot=a,
-                          flat=0.4)
-            bd.flat_ellipse(cv, x, y, 0.5, 0.5, (1.0, 0.86, 0.55), 1.0)
-    elif key == "ll_cake_slice":
+    if key == "ll_cake_slice":
         # a wedge of sponge with pink icing on the top and a cherry
         side = _poly_mask(cv, [(4, 11), (17, 8), (17, 15), (4, 17)])
         _fill(cv, side, (1.0, 0.92, 0.78))
         _fill(cv, side & (np.abs(cv.Y - (13.2 - (cv.X - 4) * 0.2)) < 0.8), (0.95, 0.55, 0.66))
         _fill(cv, _poly_mask(cv, [(3, 9), (16, 6), (17, 8), (4, 11)]), (1.0, 0.76, 0.84))
         bd.sphere(cv, 12, 6.5, 2.0, 2.0, (0.90, 0.24, 0.36), gloss=1.0)
-    elif key == "ll_prism":
-        # the Use button's "Turn": a small prism with a fan of colour
-        for i, c in enumerate([(1.0, 0.55, 0.6), (1.0, 0.85, 0.5), (0.6, 0.95, 0.7), (0.55, 0.75, 1.0), (0.75, 0.6, 1.0)]):
-            bd.capsule(cv, 10, 11, 18, 6 + i * 2.2, 0.8, c, gloss=0, alpha=0.8)
-        _fill(cv, _poly_mask(cv, [(10, 2), (14, 16), (4, 16)]), (0.86, 0.92, 1.0), 0.95)
-        bd.capsule(cv, 9.4, 4, 6.0, 15, 0.5, (1, 1, 1), gloss=0, alpha=0.9)
     elif key == "ll_reserved":
         _reserved(cv, 10, 15)
     return cv.finish()
 
 
-ITEM_ICONS = ["ll_frangipani", "ll_jasmine", "ll_cake_slice", "ll_prism", "ll_reserved"]
+ITEM_ICONS = ["ll_cake_slice", "ll_reserved"]
 
 
 def reserved_card():

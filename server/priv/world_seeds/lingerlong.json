@@ -377,12 +377,7 @@
 					"ll_table_set",
 					"ll_chair",
 					"ll_cushion",
-					"ll_place_card",
-					"ll_prism_rose",
-					"ll_prism_mint",
-					"ll_prism_lilac",
-					"ll_prism_gold",
-					"ll_vase"
+					"ll_place_card"
 				],
 				"unseen": [
 					"ll_fountain",
@@ -400,12 +395,7 @@
 					"ll_table_set": 8.0,
 					"ll_chair": 8.0,
 					"ll_cushion": 8.0,
-					"ll_place_card": 8.0,
-					"ll_prism_rose": 8.0,
-					"ll_prism_mint": 8.0,
-					"ll_prism_lilac": 8.0,
-					"ll_prism_gold": 8.0,
-					"ll_vase": 8.0
+					"ll_place_card": 8.0
 				},
 				"float": {
 					"ll_ball": {
@@ -425,90 +415,6 @@
 					"radius": 30,
 					"y": -24,
 					"alpha": 0.3
-				},
-				"ll_prism_rose": {
-					"radius": 8,
-					"y": -31.0,
-					"alpha": 0.1,
-					"saturate": true,
-					"warm": {
-						"radius": 64,
-						"alpha": 0.46,
-						"color": [
-							1.0,
-							0.42,
-							0.62
-						],
-						"flicker": 0.03,
-						"core": [
-							0,
-							-31.0
-						],
-						"core_radius": 6
-					}
-				},
-				"ll_prism_mint": {
-					"radius": 8,
-					"y": -31.0,
-					"alpha": 0.1,
-					"saturate": true,
-					"warm": {
-						"radius": 64,
-						"alpha": 0.46,
-						"color": [
-							0.3,
-							0.88,
-							0.7
-						],
-						"flicker": 0.03,
-						"core": [
-							0,
-							-31.0
-						],
-						"core_radius": 6
-					}
-				},
-				"ll_prism_lilac": {
-					"radius": 8,
-					"y": -31.0,
-					"alpha": 0.1,
-					"saturate": true,
-					"warm": {
-						"radius": 64,
-						"alpha": 0.46,
-						"color": [
-							0.6,
-							0.46,
-							1.0
-						],
-						"flicker": 0.03,
-						"core": [
-							0,
-							-31.0
-						],
-						"core_radius": 6
-					}
-				},
-				"ll_prism_gold": {
-					"radius": 8,
-					"y": -31.0,
-					"alpha": 0.1,
-					"saturate": true,
-					"warm": {
-						"radius": 64,
-						"alpha": 0.46,
-						"color": [
-							1.0,
-							0.76,
-							0.3
-						],
-						"flicker": 0.03,
-						"core": [
-							0,
-							-31.0
-						],
-						"core_radius": 6
-					}
 				}
 			}
 		},
@@ -726,225 +632,13 @@
 		{"id": "terrace_cushion", "at": [-16, -1888], "face": [-1.0, 0.0], "off": [-16, -1866]}
 	],
 	"items": [
-		{"id": 1200, "key": "ll_frangipani", "name": "Frangipani Blossom", "category": "material", "color": [1.0, 0.95, 0.82], "sell": 1, "pickup": "a frangipani blossom"},
-		{"id": 1201, "key": "ll_jasmine", "name": "Jasmine Sprig", "category": "material", "color": [0.96, 0.98, 0.92], "sell": 1, "pickup": "a sprig of jasmine"},
 		{"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84], "sell": 1}
 	],
-	"pickups": [
-		{"id": "ll_frangipani_1", "kind": "ll_frangipani", "position": [-860, 120], "regrow_seconds": 300},
-		{"id": "ll_frangipani_2", "kind": "ll_frangipani", "position": [860, 360], "regrow_seconds": 300},
-		{"id": "ll_frangipani_3", "kind": "ll_frangipani", "position": [-680, 600], "regrow_seconds": 300},
-		{"id": "ll_frangipani_4", "kind": "ll_frangipani", "position": [680, 200], "regrow_seconds": 300},
-		{"id": "ll_frangipani_5", "kind": "ll_frangipani", "position": [-760, -130], "regrow_seconds": 300},
-		{"id": "ll_frangipani_6", "kind": "ll_frangipani", "position": [300, 860], "regrow_seconds": 300},
-		{"id": "ll_frangipani_7", "kind": "ll_frangipani", "position": [-600, -404], "regrow_seconds": 300},
-		{"id": "ll_frangipani_8", "kind": "ll_frangipani", "position": [600, -420], "regrow_seconds": 300},
-		{"id": "ll_frangipani_9", "kind": "ll_frangipani", "position": [-1020, 560], "regrow_seconds": 300},
-		{"id": "ll_frangipani_10", "kind": "ll_frangipani", "position": [-1280, 80], "regrow_seconds": 300},
-		{"id": "ll_frangipani_11", "kind": "ll_frangipani", "position": [1000, 520], "regrow_seconds": 300},
-		{"id": "ll_frangipani_12", "kind": "ll_frangipani", "position": [1290, 300], "regrow_seconds": 300},
-		{"id": "ll_jasmine_1", "kind": "ll_jasmine", "position": [-696, 874], "regrow_seconds": 360},
-		{"id": "ll_jasmine_2", "kind": "ll_jasmine", "position": [-496, 874], "regrow_seconds": 360},
-		{"id": "ll_jasmine_3", "kind": "ll_jasmine", "position": [496, 874], "regrow_seconds": 360},
-		{"id": "ll_jasmine_4", "kind": "ll_jasmine", "position": [696, 874], "regrow_seconds": 360},
-		{"id": "ll_jasmine_5", "kind": "ll_jasmine", "position": [676, -266], "regrow_seconds": 360},
-		{"id": "ll_jasmine_6", "kind": "ll_jasmine", "position": [-676, -266], "regrow_seconds": 360},
-		{"id": "ll_jasmine_7", "kind": "ll_jasmine", "position": [-1326, 14], "regrow_seconds": 360},
-		{"id": "ll_jasmine_8", "kind": "ll_jasmine", "position": [-1326, 514], "regrow_seconds": 360},
-		{"id": "ll_jasmine_9", "kind": "ll_jasmine", "position": [-1036, -406], "regrow_seconds": 360},
-		{"id": "ll_jasmine_10", "kind": "ll_jasmine", "position": [1036, -406], "regrow_seconds": 360}
-	],
 	"hangout": {
-		"fire": {
-			"id": "ll_fountain_glow",
-			"center": [
-				0,
-				226
-			],
-			"seat_prefix": "fountain_bench_",
-			"embers": 0.0,
-			"per_sitter": 0.2,
-			"rise_seconds": 5.0,
-			"fall_seconds": 50.0,
-			"node_name": "LLFountainGlow",
-			"look": {
-				"colors": {
-					"glow": [
-						1.0,
-						0.84,
-						0.52
-					]
-				},
-				"flames": false,
-				"sparks": false,
-				"smoke": false,
-				"scale": 1.0,
-				"glow_scale": 2.3
-			},
-			"lines": {
-				"sit": "You sit by the fountain. When people gather round it, the water seems to catch more of the sun."
-			}
-		},
 		"gestures": [
 			"wave",
-			"yawn",
-			"hum"
+			"yawn"
 		],
-		"hum": {
-			"sounds": [
-				"res://assets/audio/ll_hum_0.ogg",
-				"res://assets/audio/ll_hum_1.ogg",
-				"res://assets/audio/ll_hum_2.ogg"
-			],
-			"volume_db": -16
-		},
-		"lamps": {
-			"types": [
-				"ll_prism_rose",
-				"ll_prism_mint",
-				"ll_prism_lilac",
-				"ll_prism_gold"
-			],
-			"reach": 40,
-			"notice": 150,
-			"warm_seconds": 600,
-			"label": "a prism",
-			"verb": "Turn",
-			"icon": "ll_prism",
-			"lines": {
-				"first": "You turn the prism to the sun. Colour spills across the marble, and anyone in the plaza can see it from across the way.",
-				"lit": [
-					"Colour spills across the floor.",
-					"It catches the afternoon and throws it down in colour.",
-					"Someone on the far side of the plaza will see that.",
-					"A pool of colour, just here. Someone's here."
-				],
-				"warm": "It's throwing colour already. Your nudge keeps it a while longer.",
-				"far": "Walk up to the prism to turn it."
-			}
-		},
-		"garden": {
-			"id": "ll_nobody_vases",
-			"center": [
-				1140,
-				290
-			],
-			"label": "a vase at the Nobodies' feet",
-			"spots": [
-				[
-					1012,
-					176
-				],
-				[
-					1068,
-					176
-				],
-				[
-					1212,
-					176
-				],
-				[
-					1268,
-					176
-				],
-				[
-					1012,
-					416
-				],
-				[
-					1068,
-					416
-				],
-				[
-					1212,
-					416
-				],
-				[
-					1268,
-					416
-				]
-			],
-			"herbs": 2,
-			"seed_items": [
-				"ll_frangipani",
-				"ll_jasmine"
-			],
-			"reach": 26,
-			"notice": 170,
-			"kinds": [
-				"peony",
-				"sweet_pea",
-				"ranunculus",
-				"hydrangea",
-				"freesia"
-			],
-			"atlas": "res://assets/sprites/ll_vase_flowers.png",
-			"frame": [
-				28,
-				46
-			],
-			"foot": [
-				14,
-				44
-			],
-			"names": {
-				"peony": "peonies",
-				"sweet_pea": "sweet peas",
-				"ranunculus": "ranunculus",
-				"hydrangea": "hydrangeas",
-				"freesia": "freesias"
-			},
-			"lore": {
-				"peony": "Peonies, round as cushions, the colour of the court's tiles.",
-				"sweet_pea": "Sweet peas, ruffled and lilac, smelling of somebody's grandmother's garden.",
-				"ranunculus": "Ranunculus, petals packed tight as a rose's, peach going to apricot at the heart.",
-				"hydrangea": "A hydrangea, a whole blue cloud of tiny flowers on one stem.",
-				"freesia": "Freesias, a row of butter-yellow trumpets leaning toward the sun."
-			},
-			"glows": {
-				"peony": [
-					1.0,
-					0.78,
-					0.86
-				],
-				"sweet_pea": [
-					0.86,
-					0.78,
-					1.0
-				],
-				"ranunculus": [
-					1.0,
-					0.84,
-					0.68
-				],
-				"hydrangea": [
-					0.74,
-					0.84,
-					1.0
-				],
-				"freesia": [
-					1.0,
-					0.94,
-					0.66
-				]
-			},
-			"lines": {
-				"empty": "An empty vase at the foot of a bust. Nobody ever brings the Nobodies flowers. Two blossoms would make a start.",
-				"need": "Two blossoms make a start (frangipani drifts in round the edges of the plaza; jasmine grows by the planters).",
-				"planted": "You arrange the blossoms in the vase and tuck in a little card with your name on it. In about an hour it will come into flower.",
-				"first_planted": "You arrange the blossoms in the vase and tuck in a little card with your name on it. Come back in about an hour: it will have come into flower, for anyone passing.",
-				"today": "You've done a vase today. The Nobodies will keep it; do another tomorrow.",
-				"taken": "Somebody has just filled that one. Try another vase.",
-				"away": "Walk up to the vase to arrange something in it.",
-				"sprout": "A few stems in a vase, freshly arranged. The card says %s. It will come into flower in about %s.",
-				"bud": "Buds, nearly open, in a vase. The card says %s. They will open in about %s.",
-				"open": "Some %s, at the foot of a bust that is nobody in particular. The card says %s.",
-				"press": "",
-				"wilted": "The %s have gone over now. The card still says %s. Soon the vase will be free again.",
-				"friend_planted": "%s brings the Nobodies some flowers.",
-				"opened": "Something has come into flower in the Gallery of Nobodies."
-			}
-		},
 		"daily_finds": [
 			{
 				"key": "ll_saved_seat",
@@ -1100,7 +794,15 @@
 	},
 	"lingerlong": {
 		"fountain": {
-			"swell": 1.3
+			"seat_prefix": "fountain_bench_",
+			"per_sitter": 0.25,
+			"rise": 5.0,
+			"fall": 50.0,
+			"swell": 1.3,
+			"lines": {
+				"sit": "You sit by the fountain. When people sit round it together, the jets stand taller.",
+				"company": "Somebody's sitting with you. The fountain stands up a little taller for it."
+			}
 		},
 		"wave": {
 			"window": 8.0,
@@ -1406,9 +1108,6 @@
 		{"id": "pool_rail_e", "type": "ll_pool_rail", "position": [220, -466], "color": [0.86, 0.9, 0.96], "label": "a chrome rail", "solid": false},
 		{"id": "deck_planter_1", "type": "ll_planter", "position": [-1060, -400], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
 		{"id": "deck_planter_2", "type": "ll_planter", "position": [1060, -400], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
-		{"id": "ll_prism_7", "type": "ll_prism_mint", "position": [-820, -340], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_9", "type": "ll_prism_gold", "position": [820, -340], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_8", "type": "ll_prism_rose", "position": [0, -336], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
 		{"id": "deck_lounger_1w", "type": "ll_lounger", "position": [-984, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "deck_lounger_1e", "type": "ll_lounger", "position": [-916, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "deck_lounger_2w", "type": "ll_lounger", "position": [-454, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
@@ -1417,10 +1116,6 @@
 		{"id": "deck_lounger_3e", "type": "ll_lounger", "position": [454, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "interactive": true, "lore": "A lounger facing the water. From here the pool runs all the way to the sky and stops.", "solid": false},
 		{"id": "deck_lounger_4w", "type": "ll_lounger", "position": [916, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "deck_lounger_4e", "type": "ll_lounger", "position": [984, -318], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
-		{"id": "ll_prism_3", "type": "ll_prism_lilac", "position": [-450, -284], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_4", "type": "ll_prism_gold", "position": [450, -284], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_1", "type": "ll_prism_rose", "position": [-150, -282], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "interactive": true, "lore": "A prism of cut glass on a brass stand, turned to the sun. Turn it and colour spills across the marble: the plaza's way of saying 'someone's here', for anyone to see from across the way.", "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_2", "type": "ll_prism_mint", "position": [150, -282], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
 		{"id": "court_planter_nw", "type": "ll_planter", "position": [-700, -260], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
 		{"id": "court_planter_ne", "type": "ll_planter", "position": [700, -260], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "interactive": true, "lore": "Ferns, very green and very content. Somebody waters them. You have never seen who.", "solid": true, "collision_radius": 15},
 		{"id": "palm_fern_1", "type": "ll_fern_pot", "position": [-1210, -52], "color": [0.965, 0.937, 0.902], "label": "a fern in a pot", "solid": true, "collision_radius": 8},
@@ -1436,28 +1131,18 @@
 		{"id": "fountain_bench_7", "type": "ll_bench", "position": [106, 144], "color": [0.949, 0.608, 0.71], "label": "a bench", "solid": false},
 		{"id": "bust_a", "type": "ll_bust_lore", "position": [1040, 172], "color": [0.965, 0.937, 0.902], "label": "a bust: The First to Arrive", "tags": ["statue", "old"], "interactive": true, "lore": "THE FIRST TO ARRIVE, says the plinth. A calm face with a laurel. Early, and not the least bit smug about it. It has been keeping an eye on the door for everyone else.", "solid": false},
 		{"id": "bust_b", "type": "ll_bust_lore", "position": [1240, 172], "color": [0.965, 0.937, 0.902], "label": "a bust: Whoever Waved Back", "tags": ["statue", "old"], "interactive": true, "lore": "WHOEVER WAVED BACK. A face under a sun hat, eyes closed, mid-smile. You waved at someone across a square once, and they waved back, and neither of you ever found out who the other was. This is them. Or it's you.", "solid": false},
-		{"id": "ll_vase_1", "type": "ll_vase", "position": [1012, 176], "color": [0.953, 0.788, 0.827], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_2", "type": "ll_vase", "position": [1068, 176], "color": [0.749, 0.902, 0.847], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_3", "type": "ll_vase", "position": [1212, 176], "color": [0.851, 0.804, 0.961], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_4", "type": "ll_vase", "position": [1268, 176], "color": [0.984, 0.851, 0.749], "label": "a vase", "solid": true, "collision_radius": 5},
 		{"id": "palm_lounger_1w", "type": "ll_lounger", "position": [-1202, 180], "color": [0.949, 0.608, 0.71], "label": "a lounger", "interactive": true, "lore": "A lounger under a pink parasol. It is exactly the right amount of shade.", "solid": false},
 		{"id": "palm_lounger_1e", "type": "ll_lounger", "position": [-1078, 180], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "wishing_fountain", "type": "ll_fountain", "position": [0, 240], "color": [0.965, 0.937, 0.902], "label": "the wishing fountain", "tags": ["water", "old", "wishes"], "interactive": true, "lore": "The wishing fountain. The water is warm and very clear, and the bottom of the basin glitters with coins from everywhere. It remembers every wish. It has never told anyone a single one.", "solid": false},
 		{"id": "fountain_bench_4", "type": "ll_bench", "position": [-150, 250], "color": [0.949, 0.608, 0.71], "label": "a bench", "solid": false},
 		{"id": "fountain_bench_1", "type": "ll_bench", "position": [150, 250], "color": [0.949, 0.608, 0.71], "label": "a bench", "solid": false},
-		{"id": "ll_prism_5", "type": "ll_prism_gold", "position": [-1140, 285], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
 		{"id": "gallery_urn_1", "type": "ll_urn", "position": [940, 290], "color": [0.965, 0.937, 0.902], "label": "an urn", "solid": true, "collision_radius": 8},
-		{"id": "ll_prism_6", "type": "ll_prism_rose", "position": [1140, 290], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
 		{"id": "palm_court_sign", "type": "ll_plaque", "position": [-1000, 300], "color": [0.914, 0.769, 0.416], "label": "a little brass sign", "interactive": true, "lore": "THE PALM COURT. 'Please take your time.' Underneath, smaller: 'You can't not, here.'", "solid": true, "collision_radius": 6},
 		{"id": "fountain_bench_3", "type": "ll_bench", "position": [-106, 356], "color": [0.949, 0.608, 0.71], "label": "a bench", "solid": false},
 		{"id": "fountain_bench_2", "type": "ll_bench", "position": [106, 356], "color": [0.949, 0.608, 0.71], "label": "a bench", "interactive": true, "lore": "A good bench for waiting. It knows. It has done a great deal of waiting with people.", "solid": false},
 		{"id": "brass_plaque", "type": "ll_plaque", "position": [0, 392], "color": [0.914, 0.769, 0.416], "label": "a brass plaque", "tags": ["brass", "words"], "interactive": true, "lore": "A brass plaque, polished by a great many thumbs. It says: 'LINGERLONG. Built as the place to meet. Five doors, and every one of them leads here. One of them leads here later.'", "solid": true, "collision_radius": 6},
 		{"id": "bust_c", "type": "ll_bust_lore", "position": [1040, 412], "color": [0.965, 0.937, 0.902], "label": "a bust: Someone's Friend", "tags": ["statue", "old"], "interactive": true, "lore": "SOMEONE'S FRIEND. A scarf, a kind face. Not anybody's friend in particular. Everybody has one of these, and the plaza thought they deserved a statue.", "solid": false},
 		{"id": "bust_d", "type": "ll_bust_lore", "position": [1240, 412], "color": [0.965, 0.937, 0.902], "label": "a bust: The One Who Saved a Seat", "tags": ["statue", "old"], "interactive": true, "lore": "THE ONE WHO SAVED A SEAT. A small fox-like creature, ears up, eyes closed, perfectly patient. Your companion looks at it for a long moment, then sits down very straight beside the plinth.", "solid": false},
-		{"id": "ll_vase_5", "type": "ll_vase", "position": [1012, 416], "color": [0.953, 0.788, 0.827], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_6", "type": "ll_vase", "position": [1068, 416], "color": [0.749, 0.902, 0.847], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_7", "type": "ll_vase", "position": [1212, 416], "color": [0.851, 0.804, 0.961], "label": "a vase", "solid": true, "collision_radius": 5},
-		{"id": "ll_vase_8", "type": "ll_vase", "position": [1268, 416], "color": [0.984, 0.851, 0.749], "label": "a vase", "solid": true, "collision_radius": 5},
 		{"id": "palm_lounger_2w", "type": "ll_lounger", "position": [-1202, 450], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "palm_lounger_2e", "type": "ll_lounger", "position": [-1078, 450], "color": [0.949, 0.608, 0.71], "label": "a lounger", "solid": false},
 		{"id": "palm_planter_3", "type": "ll_planter", "position": [-1350, 520], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
@@ -1466,9 +1151,7 @@
 		{"id": "promenade_urn_w", "type": "ll_urn", "position": [-120, 880], "color": [0.965, 0.937, 0.902], "label": "an urn", "solid": true, "collision_radius": 8},
 		{"id": "promenade_urn_e", "type": "ll_urn", "position": [120, 880], "color": [0.965, 0.937, 0.902], "label": "an urn", "solid": true, "collision_radius": 8},
 		{"id": "court_planter_3", "type": "ll_planter", "position": [520, 880], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
-		{"id": "court_planter_4", "type": "ll_planter", "position": [720, 880], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15},
-		{"id": "ll_prism_10", "type": "ll_prism_lilac", "position": [-110, 1046], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5},
-		{"id": "ll_prism_11", "type": "ll_prism_mint", "position": [110, 1046], "color": [0.965, 0.937, 0.902], "label": "a prism", "tags": ["glass", "light"], "solid": true, "collision_radius": 5}
+		{"id": "court_planter_4", "type": "ll_planter", "position": [720, 880], "color": [0.965, 0.937, 0.902], "label": "a planter of ferns", "solid": true, "collision_radius": 15}
 	],
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Lingerlong'). reveal.type 'doorway': the Late Arch in the pool (the 'doorway' block) runs a little late, and once it opens on the evening the plaza has been saving, walking through it sets you on the evening terrace, where the place card waits on the table for two. The arch, the evening and the crossing all happen on the player's own screen, so the server only checks 'this world, standing at it'.",
 	"secret": {

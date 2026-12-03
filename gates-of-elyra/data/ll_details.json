@@ -213,46 +213,6 @@
 			"base"
 		]
 	},
-	"ll_prism_gold": {
-		"foot": 8,
-		"w": 20,
-		"h": 56,
-		"layers": [
-			"base",
-			"gloss"
-		],
-		"light_y": 31
-	},
-	"ll_prism_lilac": {
-		"foot": 8,
-		"w": 20,
-		"h": 56,
-		"layers": [
-			"base",
-			"gloss"
-		],
-		"light_y": 31
-	},
-	"ll_prism_mint": {
-		"foot": 8,
-		"w": 20,
-		"h": 56,
-		"layers": [
-			"base",
-			"gloss"
-		],
-		"light_y": 31
-	},
-	"ll_prism_rose": {
-		"foot": 8,
-		"w": 20,
-		"h": 56,
-		"layers": [
-			"base",
-			"gloss"
-		],
-		"light_y": 31
-	},
 	"ll_table_set": {
 		"foot": 8,
 		"w": 48,
@@ -274,16 +234,5 @@
 		"layers": [
 			"base"
 		]
-	},
-	"ll_vase": {
-		"foot": 8,
-		"w": 16,
-		"h": 32,
-		"layers": [
-			"base",
-			"tint",
-			"gloss"
-		],
-		"mouth": 20
 	}
 }
