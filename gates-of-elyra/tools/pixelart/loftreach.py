@@ -734,10 +734,15 @@ def below_world(w=480, h=320, seed="lr-below"):
             if abs(xx - village[0]) <= 1 and village[1] - 12 < yy < village[1] + 1:
                 col = (0.62, 0.60, 0.64) if yy > village[1] - 10 else (0.80, 0.40, 0.30)
             col = mix(col, haze, 0.30)
-            # fade out at the edges, dithered, so it melts into the sky
-            e = min(xx, w - 1 - xx, yy, h - 1 - yy) / 56.0
-            if e < 1.0 and BAYER[yy % 4][xx % 4] / 16.0 > e:
-                continue
+            # seen through a gap in the cloud: a soft, lumpy oval, hazing then dithering out at its rim
+            dx, dy = (xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)
+            ang = math.atan2(dy, dx)
+            rim = 1.0 + 0.07 * math.sin(5 * ang + 1.0) + 0.05 * math.sin(9 * ang + 2.3) - 0.06
+            e = (1.0 - math.hypot(dx, dy) / rim) / 0.34
+            if e < 1.0:
+                if e <= 0.0 or BAYER[yy % 4][xx % 4] / 16.0 > e:
+                    continue
+                col = mix(col, haze, (1.0 - e) * 0.55)
             px[xx, yy] = (int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255)
     return img
 
