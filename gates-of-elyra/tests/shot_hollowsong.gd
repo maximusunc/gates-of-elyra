@@ -2,9 +2,8 @@ extends SceneTree
 ## Dev tool: screenshots of LIVING IN HOLLOWSONG (docs/worlds/hollowsong.md), to LOOK at it. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_hollowsong.gd -- <out_dir> [stage ...]
-## Stages: "choir" (you and two friends on the Choir's ledges, the Sounding Stone warm, a hum coming back off the walls),
-## "harps" (by a wind-harp while all seven sing: strings shimmering, the canyon's chord rippling back), "cairns" (the
-## cairn field at every stage), "cairns_open" (every cairn finished, all five kinds), "kept" (a call answered from the
+## Stages: "choir" (you and two friends on the ledges facing the Answering Wall, humming together, the wall giving it
+## back), "harps" (by a wind-harp while all seven sing: strings shimmering, the canyon's chord rippling back), "kept" (a call answered from the
 ## ground where today's song-pebble lies), "dusk" (lying back on a sunset slab while the canyon gives you back your
 ## day), "swifts" (swifts wheeling under the north rim), "gather" (flat stones along the dry riverbed).
 
@@ -61,13 +60,13 @@ func _process(_delta: float) -> bool:
 	var t := _frames - _start
 	var stage := String(_stages[_at])
 	var own = _own()
-	var hd = _world._hangout_dir
-	if stage == "choir":
-		hd.fire()._cfg["rise_seconds"] = 0.3
-		if t == 128:
-			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
-			GestureFx.show_on(_world._player, "hum")
-			own.hear(_world._player.position, "hum")
+	if stage == "choir" and t == 80:
+		var friend: Node2D = _world._presence_dir.peer_avatar("peer-1")
+		GestureFx.show_on(friend, "hum")
+		GestureFx.show_on(_world._player, "hum")
+		own.hear(_world._player.position, "hum")
+		own.wall_hum("me", _world._player.position)
+		own.wall_hum("peer-1", friend.position)
 	if stage == "harps" and t == 120:
 		own.canyon_sings()
 	if stage == "kept" and t == 120:
@@ -127,23 +126,6 @@ func _next() -> void:
 			_world._player.position = Vector2(-700, -440)
 			_world._player.look_toward(Vector2.UP)
 			_world._companion.position = Vector2(-740, -436)
-		"cairns", "cairns_open":
-			var now: int = net.server_unix_ms()
-			var h := 3600000
-			var plots: Array = []
-			var kinds := ["feather", "ochre", "balanced", "bell", "sage"]
-			if String(_stages[_at]) == "cairns":
-				var ages := [2, 25, 45, 90, 600, 21 * 60 + 20, -1, 75, 5]
-				for i in ages.size():
-					if int(ages[i]) >= 0:
-						plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Amber Wren" })
-			else:
-				for i in 9:
-					plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - (2 + i) * h, "by": "x%d" % i, "name": "Amber Wren" })
-			net._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
-			_world._player.position = Vector2(-1290, 226)
-			_world._player.look_toward(Vector2.UP)
-			_world._companion.position = Vector2(-1330, 232)
 		"kept":
 			var at: Vector2 = own.kept_today()
 			_world._player.position = at + Vector2(-110, 50)

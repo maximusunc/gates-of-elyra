@@ -1,13 +1,15 @@
 extends WorldKitDirector
 ## HOLLOWSONG's own director: LIVING IN THE CANYON (docs/worlds/hollowsong.md). One idea runs through it: in Hollowsong
-## every sound comes back. Most of the pieces are the world kit, switched on from the spec (the Choir's ledges round the
-## Sounding Stone, the hum, the wind-harps as the kit's lamps, the cairn field as its shared bed, the things to gather,
-## what the canyon kept as a daily find, the sunset slabs' dusk as Deep Night). This adds what makes them Hollowsong's,
-## from the spec's `hs` block and the pure HsCanyon (scripts/world, tested). Nothing here is sent: every screen works
-## the same things out from what everyone already shares (the harps' state, the relayed hums and howls, the clock).
+## every sound comes back. Some of the pieces are the world kit, switched on from the spec (seats and the hum, the
+## wind-harps as the kit's lamps, the things to gather, what the canyon kept as a daily find, the sunset slabs' dusk as
+## Deep Night). This adds what makes them Hollowsong's, from the spec's `hs` block and the pure HsCanyon (scripts/world,
+## tested). Nothing here is sent: every screen works the same things out from what everyone already shares (the harps'
+## state, the relayed hums and howls, the clock).
 ##
-##   * EVERY SOUND COMES BACK (`echo`): a hum on the ledges (yours or a friend's) and a harp waking come back off the
-##     canyon's walls as soft gold ripples, the howl's own EchoField with a shorter reach (EchoRipples draws them);
+##   * EVERY SOUND COMES BACK (`echo`): a hum (yours or a friend's) and a harp waking come back off the canyon's walls as
+##     soft gold ripples, the howl's own EchoField with a shorter reach (EchoRipples draws them);
+##   * THE ANSWERING WALL (`wall`): ledges facing the Choir's tallest cliff. Hum there and the wall hums back; two or
+##     more people humming within a few seconds of each other are given back together, as one chord;
 ##   * THE WIND-HARPS (`harps`): each plays its note where it stands when it wakes (the server's `lamp_lit`, so everyone
 ##     hears it), and its strings shimmer while it sings; when all seven sing at once the canyon sings, a chord on
 ##     every screen at the same moment, and your companion lifts its head and sings along;
@@ -65,6 +67,14 @@ var _recall_wait := -1.0
 var _recalled := 0
 var _was_low := true
 
+# the answering wall
+var _wall: Dictionary = {}
+var _wall_face := Vector2.ZERO
+var _hums: Array = []             # [{ by, t }] heard at the wall, within its window
+var _hum_notes: Array = []        # the hum's AudioStreams (the spec's hangout.hum)
+var _togethers := 0
+var _last_together := -100.0
+
 # own howls (HowlDirector's guide counts them)
 var _howls_seen := 0
 
@@ -101,6 +111,16 @@ func configure(data: Dictionary) -> void:
 	kit.host.add_child(_ripples)
 	_ripples.configure(reveal)
 	_setup_harps(data)
+	# the answering wall
+	_wall = _cfg.get("wall", {})
+	_wall_face = WorldData.to_vec2(_wall.get("face", [0, 0]))
+	_hums = []
+	_togethers = 0
+	_last_together = -100.0
+	_hum_notes = []
+	for s in ((data.get("hangout", {}) as Dictionary).get("hum", {}) as Dictionary).get("sounds", []):
+		if ResourceLoader.exists(String(s)):
+			_hum_notes.append(load(String(s)))
 	# what the canyon kept: the kit's daily find of that key
 	var kept: Dictionary = _cfg.get("kept", {})
 	_kept_key = String(kept.get("find", ""))
@@ -182,6 +202,10 @@ func answers() -> int:
 	return _answers
 
 
+func togethers() -> int:
+	return _togethers
+
+
 func voices() -> Array:
 	return _log
 
@@ -245,6 +269,16 @@ func update(delta: float) -> void:
 	_acc = 0.0
 	_look_for_own_howl()
 	_refresh_harps()
+	if not _said.has("wall:sit") and kit.player.is_sitting() and _on_wall_ledge():
+		_say_once("wall", "sit")
+
+
+func _on_wall_ledge() -> bool:
+	var prefix := String(_wall.get("seat_prefix", ""))
+	var i := kit.player.seat_index()
+	if prefix == "" or i < 0 or i >= PlayerView.seats.size():
+		return false
+	return String(PlayerView.seats.seat(i).get("id", "")).begins_with(prefix)
 
 
 func _later(seconds: float, fn: Callable) -> void:
@@ -331,6 +365,7 @@ func _kept_answers(at: Vector2) -> void:
 func _on_own_gesture(kind: String) -> void:
 	if kind == "hum" and kit.player.is_sitting():
 		hear(kit.player.position, "hum")
+		wall_hum(Net.local_id(), kit.player.position)
 
 
 func _on_gestured(by: String, kind: String) -> void:
@@ -339,6 +374,30 @@ func _on_gestured(by: String, kind: String) -> void:
 	var a := kit.presence.peer_avatar(by)
 	if a != null:
 		hear(a.position, "hum")
+		wall_hum(by, a.position)
+
+
+## A hum by `by` at `at`. Near the Answering Wall, it joins the wall's window; when two or more different voices are in
+## it, the wall gives them back together a moment later: their notes as one chord, the wall's face rippling, and your
+## companion looking up at it. Once per window, so a round of humming makes one answer, not several.
+func wall_hum(by: String, at: Vector2) -> void:
+	if _wall.is_empty() or at.distance_to(_wall_face) > float(_wall.get("reach", 260.0)):
+		return
+	var window := float(_wall.get("window", 3.0))
+	_hums.append({ "by": by, "t": _clock })
+	var n := HsCanyon.together(_hums, _clock, window)
+	if n < 2 or _clock - _last_together < window:
+		return
+	_last_together = _clock
+	_later(float(_wall.get("delay", 0.9)), func() -> void:
+		_togethers += 1
+		for i in mini(n, _hum_notes.size()):
+			_play_flat(_hum_notes[i], -17.0)
+		if kit.player.position.distance_to(_wall_face) < 1000.0:
+			_echo(_wall_face + Vector2(0, 60), kit.player.position, false)   # just in front of the face
+		if kit.companion.is_met():
+			kit.companion.glance_toward(_wall_face)
+		_say_once("wall", "together"))
 
 
 ## A friend's howl: HowlDirector draws its answer; we add the rest.

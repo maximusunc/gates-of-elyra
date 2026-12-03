@@ -2,11 +2,11 @@ extends SceneTree
 ## Headless smoke test for LIVING IN HOLLOWSONG (docs/worlds/hollowsong.md): the world kit's pieces switched on from
 ## Hollowsong's spec, and the world's own director (mechanics/worlds/hollowsong.gd). Loads the real World scene from the
 ## fixture and checks:
-##   * the Choir: the Sounding Stone (the fire re-skinned: no flames, no smoke), its six ledges, warmer with someone
-##     sat there; wave, yawn, hum; a hum comes back off the walls and the canyon remembers it;
+##   * no fire and no garden bed; the Answering Wall: six ledges facing a cliff; wave, yawn, hum; a hum comes back off
+##     the walls and the canyon remembers it; two voices close together come back as one, once per window;
 ##   * the wind-harps: seven lamps by the world's word ("Pluck"); one waking shimmers its strings and is heard; all seven
 ##     at once and the canyon sings (once), your companion singing along;
-##   * things to gather and the cairn field: Use says "Stack" with two of them;
+##   * things to gather;
 ##   * what the canyon kept: today's spot is the server's rule, hidden until you come near, and a call near it is
 ##     answered from the ground, with the way named;
 ##   * the Long Echo: a sound comes back a second time;
@@ -101,31 +101,42 @@ func _kit_checks() -> void:
 
 func _choir_checks() -> void:
 	var hd = _world._hangout_dir
-	var fv: FireView = hd.fire_view()
-	_check(fv != null and fv.name == "HsSoundingStone", "the Sounding Stone glows, by its own name")
-	_check(fv != null and not fv._smoke_on and not fv._flames_on, "no flames and no smoke: only the light in its bowl")
-	_check(hd.fire_seats().size() == 6, "six ledges round it (%d)" % hd.fire_seats().size())
+	_check(hd.fire() == null and _world._garden_dir.active() == false, "no fire and no garden bed: the canyon's own places")
+	var ledges := 0
+	for k in PlayerView.seats.size():
+		if String(PlayerView.seats.seat(k)["id"]).begins_with("hs_choir_ledge_"):
+			ledges += 1
+			_check((PlayerView.seats.seat(k)["face"] as Vector2).y < -0.4, "ledge %d faces the wall" % k)
+	_check(ledges == 6, "six ledges facing the Answering Wall (%d)" % ledges)
 	_check(hd._gestures == ["wave", "yawn", "hum"], "wave, yawn and hum while seated")
 	var i := _seat("hs_choir_ledge_2")
-	_check(i >= 0, "a ledge is a seat")
 	_world._seat_dir.sit_on(i)
-	hd.fire()._cfg["rise_seconds"] = 0.05
 
 
 func _choir_warm_checks() -> void:
-	var hd = _world._hangout_dir
 	_check(_world._player.is_sitting(), "sat on a ledge")
-	for k in 3:
-		hd._acc = 1.0
-		hd.update(0.0)
-	_check(hd.fire().warmth > 0.4, "the stone glows warmer with someone sat by it (%.2f)" % hd.fire().warmth)
-	_check(_world._hint.text.contains("Choir"), "and says so, once: %s" % _world._hint.text)
 	var own = _own()
+	own._acc = 1.0
+	own.update(0.01)
+	_check(_world._hint.text.contains("tallest wall"), "and says what it is, once: %s" % _world._hint.text)
 	var n: int = own.ripples().active_count()
 	var v: int = own.voices().size()
 	own._on_own_gesture("hum")
 	_check(own.ripples().active_count() > n, "a hum on the ledges comes back off the walls")
 	_check(own.voices().size() == v + 1 and String(own.voices().back()["kind"]) == "hum", "and the canyon remembers it")
+	own.update(1.5)
+	_check(own.togethers() == 0, "one voice alone is just an echo")
+	# a friend on the next ledge hums a moment later: the wall gives both back as one
+	own.wall_hum("friend", _world._player.position + Vector2(30, 0))
+	own.update(1.2)
+	_check(own.togethers() == 1, "two voices close together come back as one (%d)" % own.togethers())
+	_check(_world._hint.text.contains("together"), "and says so: %s" % _world._hint.text)
+	own.wall_hum("friend", _world._player.position + Vector2(30, 0))
+	own.update(1.2)
+	_check(own.togethers() == 1, "not again within the same breath")
+	own.wall_hum("far", Vector2(-1400, 600))
+	own.update(4.0)
+	_check(own.togethers() == 1, "a hum far from the wall isn't part of it")
 	_world._player.stand_up()
 
 
@@ -165,17 +176,6 @@ func _gather_checks() -> void:
 	_check(stones.size() == 12 and String(stones[0]["label"]) == "a flat red stone", "flat stones along the riverbed (%d)" % stones.size())
 	var all: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup") and String(x["id"]).begins_with("hs_"))
 	_check(all.size() == 30, "stones, feathers and sage (%d)" % all.size())
-	var gd = _world._garden_dir
-	_check(gd._seed_keys == ["hs_flat_stone", "hs_wren_feather", "hs_sage"], "the cairn field takes any of the three")
-	var bed: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("garden_spot"))
-	_check(bed.size() == 9 and String(bed[0]["label"]) == "the cairn field", "nine places in the cairn field")
-	_net._dispatch("inventory", { "items": [
-		{ "item_def_id": 1160, "name": "Flat Stone", "category": "material", "key": "hs_flat_stone", "quantity": 1 },
-		{ "item_def_id": 1161, "name": "Wren Feather", "category": "material", "key": "hs_wren_feather", "quantity": 1 }] })
-	_world._player.position = (bed[0]["pos"] as Vector2) + Vector2(0, 6)
-	gd._ask(true)
-	var a: Dictionary = gd.place_action()
-	_check(String(a.get("verb", "")) == "Stack", "by a free place with two things, Use says Stack: %s" % [a])
 
 
 func _secret_checks() -> void:
