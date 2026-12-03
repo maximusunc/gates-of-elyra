@@ -81,6 +81,7 @@ func _init() -> void:
 	failures += TestNhLight.run_all()
 	failures += TestSteamAlmanac.run_all()
 	failures += TestSteamShapes.run_all()
+	failures += TestSteamVillage.run_all()
 	failures += TestUrAlmanac.run_all()
 	failures += TestStillLake.run_all()
 	failures += TestLingerAlmanac.run_all()

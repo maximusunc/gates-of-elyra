@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8qn1nei1tyrd"
-path="res://.godot/imported/prop_sh_brazier_base.png-ff6f3510a961e3919d5db0d544526361.ctex"
+uid="uid://c85mk236i2uxa"
+path="res://.godot/imported/prop_sh_bell_frame_base.png-ee5ffc9abe4e2e98b6e4655a02f74225.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/prop_sh_brazier_base.png"
-dest_files=["res://.godot/imported/prop_sh_brazier_base.png-ff6f3510a961e3919d5db0d544526361.ctex"]
+source_file="res://assets/sprites/prop_sh_bell_frame_base.png"
+dest_files=["res://.godot/imported/prop_sh_bell_frame_base.png-ee5ffc9abe4e2e98b6e4655a02f74225.ctex"]
 
 [params]
 

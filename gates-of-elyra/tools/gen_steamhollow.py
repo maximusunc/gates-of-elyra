@@ -78,8 +78,8 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
-    # living in Steamhollow (docs/worlds/steamhollow.md): today's finds, the floating lanterns, the steam's shapes,
-    # and the world's own items (the world kit's assets/sprites/items/<key>.png)
+    # living in Steamhollow (docs/worlds/steamhollow.md): the fog bell, sandals, the lost bell, the floating lanterns,
+    # the steam's shapes and the world's own item (the world kit's assets/sprites/items/<key>.png)
     for name in art.SPRITES:
         _save(art.make_sprite(name), "assets/sprites/%s.png" % name)
     _save(art.steam_shapes_atlas(), "assets/sprites/sh_steam_shapes.png")

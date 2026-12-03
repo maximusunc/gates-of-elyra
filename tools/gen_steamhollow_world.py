@@ -329,26 +329,24 @@ for g in FIREFLY_GLADES:
 
 
 # ══ LIVING IN STEAMHOLLOW (docs/worlds/steamhollow.md) ═════════════════════════════════════════════════════════
-# The pieces that make it a place to come back to: the foot bath on Kettle Row (stools round a hot pool, a brazier with
-# the kettle, glass chimes), the stone lanterns anyone can light (each opens a room in the mist for everyone a while),
-# spring eggs cooking at one vent a day, a lost glass bell a day that only your companion hears (once you've heard
-# the bronze one), the steam's shapes over the Grand Soak, and the mist's odd days. Placed AFTER the scatter, so not
-# one tree or prop elsewhere moves: the scatter's trees and loose props are cleared from round each new place instead,
-# and the few random choices below use their own seeded stream.
-rng2 = random.Random(0x5EA75)
+# What living in a bathhouse village lost in fog is like: you find each other by warmth and by sound. The Grand Soak
+# you get INTO (the mist lifts over it the more people soak, and you come out steaming); your companion hearing the
+# people you can't see; the fog bell anyone can ring so the lost can find their way; the stone lanterns on the old way
+# north that hold the mist back for whoever comes after; the little glass bell lost each day that only your companion
+# hears; and the mist's own odd days. Placed AFTER the scatter, so not one tree or prop elsewhere moves: the scatter's
+# trees and loose props are cleared from round each new place instead.
 S = "res://assets/sprites/"
-FOOT_BATH = (300, 400)           # the east foot bath (a pond above)
-FB_SEAT_R = 62
-BRAZIER = (352, 362)             # the brazier's foot; the flames sit on its coals
-FLAME = (BRAZIER[0], BRAZIER[1] - 8)
-CHIMES_AT = (236, 356)           # glass chimes on a little frame, west of the foot bath (the posts' feet)
-SOAK = (0, -190)                 # the Grand Soak
-SOAK_BENCH_Y = -52               # benches on the north edge of its south boardwalk, facing the water
-SOAK_BENCH_XS = (-150, -76, 76, 150)
-STOOL_LIFT = 5                   # a sitter's lift onto a stool...
-BENCH_LIFT = 7                   # ...and onto a bench
+AUDIO = "res://assets/audio/"
+SOAK = (0, -190)                 # the Grand Soak (a pond above, radius 120)
+SOAK_R = 120
+SOAK_SEAT_R = 100                # where a soaker sits, in the water...
+SOAK_OFF_R = 142                 # ...and where they climb out, on the warm stones
+SOAK_ANGLES = (0, 60, 90, 120, 180, 210, 240, 270, 300, 330)   # degrees, y down: the north arc faces you
+SOAK_LIFT = -9                   # sunk into the water to the chest...
+SOAK_CLIP = 11                   # ...the rows under the waterline left out
+FOG_BELL = (100, 386)            # the fog bell's frame on Kettle Row, by the spine (its posts' feet)
 TORO = [(-228, -120), (228, -120), (-228, -300), (228, -300), (-228, -470), (228, -470),
-        (-170, -590), (60, -800), (310, -770), (-470, -830)]
+        (-170, -590), (60, -800), (310, -770), (-470, -830)]   # the way-lights on the old way north
 ORIGINAL_IDS = {p["id"] for p in SPECIAL + LANTERNS}
 
 
@@ -362,53 +360,38 @@ def clear_round(x, y, r):
 
 
 SEATS = []
-
-
-def seat(id, at, face, off, pose_lift=None):
-    n = math.hypot(face[0], face[1]) or 1.0
-    s = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
-         "off": [round(off[0]), round(off[1])]}
-    if pose_lift is not None:
-        s["pose_lift"] = pose_lift
-    SEATS.append(s)
-
-
 NEW_PROPS = []
-# the foot bath: five stools round the pool, each facing the water; the brazier at its head
-clear_round(FOOT_BATH[0], FOOT_BATH[1] + 10, 140)
-for name, ang in (("w", 180), ("sw", 135), ("s", 90), ("se", 45), ("e", 0)):
+# THE GRAND SOAK: ten places in the water round its rim, each facing the middle; you climb out onto the warm stones
+for k, ang in enumerate(SOAK_ANGLES):
     a = math.radians(ang)
-    sx, sy = FOOT_BATH[0] + math.cos(a) * FB_SEAT_R, FOOT_BATH[1] + math.sin(a) * FB_SEAT_R
-    NEW_PROPS.append(prop("sh_footbath_stool_" + name, "sh_stool", (sx, sy), WHITE, "a stool by the foot bath"))
-    seat("sh_footbath_" + name, (sx, sy - 1), (FOOT_BATH[0] - sx, FOOT_BATH[1] - sy),
-         (sx + math.cos(a) * 18, sy + math.sin(a) * 18), pose_lift=STOOL_LIFT)
-NEW_PROPS.append(prop("sh_footbath_brazier", "sh_brazier", BRAZIER, WHITE, "the foot bath's brazier",
-                      "A clay brazier of charcoal at the head of the foot bath, ticking quietly, with a kettle over it on a "
-                      "crook of iron. It glows brighter the more people sit round the water. Bring the kettle two things "
-                      "from the village (a fallen yuzu, a sprig of wild tea) and it will brew you a cup.",
-                      tags=["warm", "together"], solid=True, radius=8))
-NEW_PROPS.append(prop("sh_footbath_board", "sh_board", (FOOT_BATH[0] + 92, FOOT_BATH[1] - 52), WHITE, "a little board by the foot bath",
-                      "Chalked neatly: 'FOOT BATH. Free, and always hot. Feet only, please. Sit as long as you like; the "
-                      "water has nowhere to be.' Underneath, smaller: 'The glass chimes are for ringing.'", solid=True, radius=5))
-# the Grand Soak: benches facing the water, and a board that says what the stone lanterns are for
-clear_round(SOAK[0], SOAK_BENCH_Y, 60)
-for i, bx in enumerate(SOAK_BENCH_XS):
-    NEW_PROPS.append(prop("sh_soak_bench_%d" % i, "sh_bench", (bx, SOAK_BENCH_Y), WHITE, "a bench by the Grand Soak"))
-    seat("sh_soak_bench_%d" % i, (bx, SOAK_BENCH_Y - 1), (0, -1), (bx, SOAK_BENCH_Y + 18), pose_lift=BENCH_LIFT)
-    clear_round(bx, SOAK_BENCH_Y, 40)
-NEW_PROPS.append(prop("sh_soak_board", "sh_board", (-212, -8), WHITE, "the lantern-keepers' board",
-                      "The lantern-keepers' board: 'The stone lanterns round the Soak go out on their own; that's what "
-                      "stone lanterns do. Light one as you pass. It keeps the mist back a while, for whoever comes after "
-                      "you.' And below, in another hand: 'Sit on the benches a while. The steam likes to be watched.'",
-                      solid=True, radius=5))
+    ax, ay = SOAK[0] + math.cos(a) * SOAK_SEAT_R, SOAK[1] + math.sin(a) * SOAK_SEAT_R
+    ox, oy = SOAK[0] + math.cos(a) * SOAK_OFF_R, SOAK[1] + math.sin(a) * SOAK_OFF_R
+    clear_round(ox, oy, 30)
+    SEATS.append({"id": "sh_soak_%d" % k, "at": [round(ax), round(ay)],
+                  "face": [round(-math.cos(a), 3), round(-math.sin(a), 3)], "off": [round(ox), round(oy)],
+                  "pose_lift": SOAK_LIFT, "pose_clip": SOAK_CLIP})
+NEW_PROPS.append(prop("sh_soak_board", "sh_board", (-212, -8), WHITE, "the bathkeepers' board",
+                      "The bathkeepers' board: 'THE GRAND SOAK. Free, and always hot. Leave your sandals on the edge so "
+                      "people know you're in. The mist keeps off the water while there's company in it.' And below, in "
+                      "another hand: 'The stone lanterns on the old way north go out on their own. Light one as you pass. "
+                      "It keeps the mist back a while, for whoever comes after you.'", solid=True, radius=5))
 clear_round(-212, -8, 30)
+# THE FOG BELL: a bronze bell on a roofed frame where the spine meets Kettle Row, and a board saying what it's for
+clear_round(FOG_BELL[0], FOG_BELL[1], 44)
+NEW_PROPS.append(prop("sh_fog_bell_frame", "sh_bell_frame", FOG_BELL, WHITE, "the fog bell", solid=True, radius=10))
+NEW_PROPS.append(prop("sh_fog_bell_board", "sh_board", (FOG_BELL[0] + 40, FOG_BELL[1] + 6), WHITE, "a board by the fog bell",
+                      "Painted on the board: 'FOG BELL. If you are lost in the mist, stand still and listen for it. If "
+                      "somebody is lost, ring it.' Underneath, chalked: 'Companions hear it best. Ours always turns its "
+                      "head before we do.'", solid=True, radius=5))
+# THE WAY-LIGHTS: stone lanterns from the Soak up the old way into the Old Springs
 for i, (tx, ty) in enumerate(TORO):
     clear_round(tx, ty, 30)
     NEW_PROPS.append(prop("sh_toro_%d" % i, "sh_stone_lantern", (tx, ty), WHITE, "a stone lantern", solid=True, radius=6))
-clear_round(CHIMES_AT[0], CHIMES_AT[1] - 12, 34)
 ALL_PROPS += NEW_PROPS
 for p in NEW_PROPS:
     placed.append((p["position"][0], p["position"][1], 20))
+for s_ in SEATS:
+    placed.append((s_["off"][0], s_["off"][1], 24))
 
 
 def nudge(x, y, r=10, step=8, limit=120):
@@ -422,143 +405,99 @@ def nudge(x, y, r=10, step=8, limit=120):
     raise AssertionError("no clear spot near %s" % ((x, y),))
 
 
-# items the world adds (the world kit: Server.WorldItems; icons in assets/sprites/items/)
+# the world's own item (the world kit: Server.WorldItems; its icon in assets/sprites/items/)
 ITEMS = [
-    {"id": 1320, "key": "sh_yuzu", "name": "Yuzu", "category": "material", "color": [0.96, 0.82, 0.24], "sell": 1,
-     "pickup": "a fallen yuzu"},
-    {"id": 1321, "key": "sh_tea_sprig", "name": "Wild Tea", "category": "material", "color": [0.36, 0.62, 0.32], "sell": 1,
-     "pickup": "a sprig of wild tea"},
-    {"id": 1322, "key": "sh_spring_egg", "name": "Spring Egg", "category": "food", "color": [0.92, 0.84, 0.70], "sell": 2},
     {"id": 1323, "key": "sh_glass_bell", "name": "Glass Bell", "category": "trinket", "color": [0.78, 0.92, 0.94], "sell": 3},
 ]
-# things lying about that grow back: yuzu by the terraces' pools and Kettle Row's east end, wild tea on the Maple Bank
-# and the Drying Green
-PICKUPS = []
-
-
-def pickups(kind, n, x0, y0, x1, y1, regrow):
-    for _ in range(4000):
-        if sum(1 for p in PICKUPS if p["kind"] == kind and p.get("_area") == (x0, y0)) >= n:
-            break
-        x, y = rng2.uniform(x0, x1), rng2.uniform(y0, y1)
-        if clear(x, y, 12):
-            placed.append((x, y, 26))
-            PICKUPS.append({"id": "%s_%d" % (kind, len([p for p in PICKUPS if p["kind"] == kind]) + 1), "kind": kind,
-                            "position": [round(x), round(y)], "regrow_seconds": regrow, "_area": (x0, y0)})
-
-
-pickups("sh_yuzu", 6, 640, -280, 1400, 480, 240)
-pickups("sh_yuzu", 3, 420, 320, 1000, 520, 240)
-pickups("sh_tea_sprig", 6, 640, -1100, 1500, -340, 240)
-pickups("sh_tea_sprig", 4, -1500, 520, -640, 1100, 240)
-for p in PICKUPS:
-    del p["_area"]
-
-# spring eggs: one vent a day has a basket cooking in its breath. Six vents spread round the village (greedy
-# farthest-point from the old basin's vent), never in the bell's thicket.
-vents = [p for p in ALL_PROPS if p["type"] == "sh_steam_vent" and math.hypot(p["position"][0] - BELL[0], p["position"][1] - BELL[1]) > 700]
-egg_vents = [next(p for p in vents if p["id"] == "springs_vent")]
-while len(egg_vents) < 6:
-    egg_vents.append(max((v for v in vents if v not in egg_vents),
-                         key=lambda v: min(math.hypot(v["position"][0] - e["position"][0], v["position"][1] - e["position"][1]) for e in egg_vents)))
-EGG_SPOTS = [[v["position"][0] + 13, v["position"][1] + 4] for v in egg_vents]
 # the lost glass bell: one of eight places round the village a day (never near the bronze bell)
 LOST_SPOTS = [list(nudge(x, y)) for x, y in [(-640, 760), (-560, 420), (980, 300), (430, 690), (880, -600),
-                                              (-420, -560), (-1180, 40), (-170, -310)]]
+                                              (-420, -560), (-1180, 40), (-170, -340)]]
 for x, y in LOST_SPOTS:
     placed.append((x, y, 20))
 
-AUDIO = "res://assets/audio/"
-SIT_LINES = [
-    "You sit down. The steam goes by, in no hurry at all.",
-    "You sit a while. Your companion settles against your side, warm and a little damp.",
-    "A good place to sit. Somewhere a bucket is filling, slowly.",
-]
 HANGOUT = {
-    # THE FOOT BATH (the world kit's gathering fire, re-skinned): a charcoal brazier at the head of the east foot bath,
-    # its stools round the water. It glows brighter the more people sit (FireCircle, from who is drawn seated).
-    "fire": {
-        "id": "sh_foot_bath", "center": list(FLAME), "seat_prefix": "sh_footbath_",
-        "embers": 0.3, "per_sitter": 0.24, "rise_seconds": 6.0, "fall_seconds": 50.0, "node_name": "FootBathBrazier",
-        "look": {"colors": {"core": [1.0, 0.92, 0.66], "mid": [1.0, 0.66, 0.30], "outer": [0.92, 0.38, 0.18],
-                            "tip": [0.66, 0.24, 0.20], "glow": [1.0, 0.70, 0.40], "smoke": [0.92, 0.94, 0.96]},
-                 "flames": True, "sparks": True, "smoke": True, "scale": 0.45, "glow_scale": 0.8},
-        "lines": {"sit": "You sit on a stool and put your feet in the foot bath. Oh. Oh, that's nice. The brazier ticks beside you."},
-    },
-    "gestures": ["wave", "yawn", "hum"],
-    # the hum gesture's note (D minor pentatonic, the key of Steamhollow's music: gen_chimes.py --prefix sh)
-    "hum": {"sounds": [AUDIO + "sh_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
-    # glass chimes by the foot bath: anyone's ring is heard by everyone in the world
-    "chimes": {"id": "sh_glass_chimes", "at": list(CHIMES_AT), "count": 6, "spacing": 7, "reach": 40, "label": "the glass chimes",
-               "sounds": [AUDIO + "sh_chime_%d.ogg" % i for i in range(6)], "volume_db": -15,
-               "look": {"wood": [0.30, 0.21, 0.16], "wood_lit": [0.50, 0.37, 0.27], "metal": [0.80, 0.94, 0.96],
-                        "metal_dark": [0.48, 0.68, 0.72], "gleam": [1.0, 0.98, 0.90], "thread": [0.88, 0.40, 0.24, 0.9]}},
-    # THE STONE LANTERNS: every stone toro rests as an ember; a touch lights it warm for everyone in the world for ten
-    # minutes, and (the world's own director) a lit one holds a room of clear air round it in the mist
+    # THE WAY-LIGHTS (the world kit's lamps): every stone lantern rests as an ember; a touch lights it for everyone in the
+    # world for ten minutes, and (the world's own director) a lit one holds a room of clear air round it in the mist
     "lamps": {
         "types": ["sh_stone_lantern"], "reach": 40, "notice": 160, "warm_seconds": 600,
         "label": "a stone lantern", "verb": "Light", "icon": "paper_lamp",
-        "lines": {"first": "You light the stone lantern. The mist steps back from it, and will stay back a while, for anyone who passes.",
-                  "lit": ["The lantern catches, and the mist leans away from it.", "A warm room opens in the mist round the lantern.",
-                          "It glows. Someone coming this way will be glad of it."],
-                  "warm": "It's lit already. Your hand keeps it so a while longer.",
+        "lines": {"first": "You light the stone lantern, and the mist steps back from it. It will hold back a while, for whoever comes this way next.",
+                  "lit": ["The lantern catches, and the mist leans away from it.", "A room of clear air opens round the lantern.",
+                          "Someone coming this way will see it from further off now."],
+                  "warm": "It's lit already. Your hand keeps the mist back a while longer.",
                   "far": "Walk up to the lantern to light it."},
     },
-    # a cup at the foot bath's kettle, from two things gathered round the village
-    "tea": {"kettle": [FLAME[0], FLAME[1] - 22], "reach": 72, "herbs": 2, "ingredients": ["sh_yuzu", "sh_tea_sprig"],
-            "lines": {"brewed": "The kettle sings. You pour a cup of %s, and the steam joins the rest. It's on your hotbar.",
-                      "need": "The kettle hums over the brazier. Bring it two things from the village (a fallen yuzu, a sprig of wild tea) and it will brew you a cup.",
-                      "first_herb": "Two of these make a cup at the foot bath's kettle, on Kettle Row."}},
+    # THE LOST BELL (a kit daily find, for its server-checked payout): the companion's hearing is the director's
     "daily_finds": [
-        {"key": "spring_eggs", "spots": EGG_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 31},
-         "reach": 50, "coins": 3, "item": "sh_spring_egg", "count": 1, "per": "day",
-         "label": "a basket of spring eggs",
-         "lore": "A little bamboo basket set down in the vent's breath, the eggs inside slowly cooking. Someone puts one out every morning, at a different vent each day, for anyone who comes by.",
-         "item_name": "a spring egg", "look": {"sprite": S + "sh_egg_basket.png", "foot": [8, 12]},
-         "show": "always", "notice": 200, "icon": "sh_spring_egg",
-         "lines": {"given": "You take a warm egg and leave the rest for whoever comes next. %d coins{item}.",
-                   "already": "You've had your egg today. There'll be a basket out again tomorrow, at another vent.",
-                   "away": "Walk up to the basket to take an egg."}},
         {"key": "lost_bell", "spots": LOST_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 47},
          "reach": 50, "coins": 4, "item": "sh_glass_bell", "count": 1, "per": "day",
          "label": "a little glass bell",
-         "lore": "A glass wind-bell, blown off somebody's eaves and lost in the moss. It's still ringing, very faintly.",
+         "lore": "A glass wind-bell, blown off somebody's eaves and lost in the moss. Close to, you can just hear it.",
          "item_name": "a little glass bell", "look": {"sprite": S + "sh_lost_bell.png", "foot": [8, 12]},
          "show": "near", "show_within": 64, "notice": 0, "icon": "sh_glass_bell",
-         "lines": {"found": "There, in the moss: a little glass bell, still ringing too softly for you to hear.",
+         "lines": {"found": "There, in the moss: a little glass bell, still ringing. Now you can hear it too.",
                    "given": "You pick up the little bell, and your companion stops listening, satisfied. %d coins{item}.",
                    "already": "You've found today's lost bell. Another will blow loose tomorrow; they always do.",
                    "away": "Walk up to it to pick it up."}},
     ],
 }
 
-# The world's own director's block (scripts/presentation/mechanics/worlds/steamhollow.gd); every number is here.
+# The world's own director's block (scripts/presentation/mechanics/worlds/steamhollow.gd); every number is here. The
+# server reads `fog_bell` too (server/lib/server/worlds/steamhollow.ex).
 SH_LIFE = {
-    # a lit stone lantern's room in the mist (nearest few, eased with its warmth)
-    "lamp_fog": {"radius": 92, "warm": 0.9, "max": 3, "within": 480},
-    # today's finds glint through the mist as you come near
-    "find_fog": {"radius": 30, "warm": 0.7, "within": 190},
-    # THE LOST BELL: once you've heard the bronze bell, your companion hears the day's lost glass bell the same way
+    # THE GRAND SOAK: sat in the water, the mist lifts over the pool, wider for every soaker (yours and friends', from who
+    # is drawn seated, so nothing is sent); sandals on the edge by everyone in; out after `warm_after` s and you steam
+    "soak": {"seat_prefix": "sh_soak_", "center": list(SOAK),
+             "pocket": {"base": 96, "per": 44, "max": 250, "rise": 4.0, "fall": 40.0, "warm": 0.18},
+             "warm_after": 20.0, "steam_seconds": 120.0,
+             "sandals": S + "sh_sandals.png",
+             "lines": {"in": "You leave your sandals on the edge and slide into the Grand Soak, up to your chin. Oh. Your companion lies down on the warm stones beside you.",
+                       "company": "Someone else is in the water with you. Over the Soak, the mist draws back so you can see each other.",
+                       "out": "You climb out pink and warm. You're steaming a little in the cool air."}},
+    # STEAM-WATCHING: in the Soak a while, the steam over the water makes shapes now and then; the first is your
+    # companion's own animal. Only on your screen.
+    "steam_watch": {"center": list(SOAK), "toward": 0.55, "spread": 26,
+                    "settle": 7.0, "gap": [10.0, 20.0], "rise": 34.0, "life": 7.0, "scale": 2.4, "alpha": 0.95,
+                    "atlas": S + "sh_steam_shapes.png", "frame": [32, 28],
+                    "shapes": ["fox", "cat", "rabbit", "bird", "wolf", "fish", "teapot", "bell", "moon"],
+                    "lines": {"first": "The steam gathers into a shape for a moment: your companion's own, as it happens. Then it's steam again.",
+                              "first_other": "The steam gathers into a shape for a moment, and your companion watches it go."}},
+    # HEARING EACH OTHER: someone in the world you can't see (further than `sight`); settled beside you, your companion
+    # hears them in the mist and turns its head their way (the bronze bell's ListenGuide, pointed at a person)
+    "hearing": {"sight": 170.0, "meet": 80.0,
+                "listen": {"hear_range_low": 420.0, "hear_range_high": 900.0, "settle_low": 2.2, "settle_high": 1.0,
+                           "near_radius": 200.0, "visible_radius": 1.0, "found_radius": 0.0,
+                           "aim_error_low": 0.55, "aim_error_high": 0.2},
+                "lines": {"hear": "Your companion lifts its head and turns it, slowly. Someone is out there in the mist, and it can hear them.",
+                          "meet": "There they are. Your companion knew which way all along."}},
+    # THE FOG BELL: anyone may ring it (Use, or tap it); the server tells everyone in the world; everyone hears it, carried
+    # across the whole village, every companion turns toward it, and the mist shivers back from it a while
+    "fog_bell": {"at": [FOG_BELL[0], FOG_BELL[1]], "reach": 50, "gap_ms": 6000,
+                 "bell": S + "sh_fog_bell.png", "hang": [-4, -27],
+                 "sound": AUDIO + "sh_fog_chime_0.ogg", "volume_db": -4.0, "max_distance": 3400.0,
+                 "ripple": {"radius": 240.0, "seconds": 7.0, "warm": 0.35}, "listen_seconds": 6.0,
+                 "label": "the fog bell", "prompt": "Ring",
+                 "lore": "A bronze bell as big as a bucket, under a little roof, with a log to swing at it. Its note carries further than any lantern shows.",
+                 "lines": {"rang": "You swing the log. The note goes out into the mist, low and long, to everyone who's out there.",
+                           "heard": "Somewhere off in the mist, the fog bell. Your companion turns toward it.",
+                           "too_soon": "It's still ringing. Let it carry.",
+                           "away": "Walk up to the fog bell to ring it."}},
+    # THE WAY-LIGHTS: a lit stone lantern's room in the mist (the nearest few, eased with its warmth)
+    "lamp_fog": {"radius": 118, "warm": 0.9, "max": 4, "within": 560},
+    # THE LOST BELL: once you've heard the bronze bell, your companion hears the day's lost glass bell the same way; close
+    # to it you hear it too (a faint tinkle now and then)
     "lost_bell": {"find": "lost_bell", "secret": "faint_bell",
                   "listen": {"hear_range_low": 300.0, "hear_range_high": 560.0, "settle_low": 2.0, "settle_high": 0.9,
                              "near_radius": 160.0, "visible_radius": 90.0, "found_radius": 50.0, "aim_error_low": 0.5,
                              "aim_error_high": 0.2},
+                  "sounds": [AUDIO + "sh_glass_chime_0.ogg", AUDIO + "sh_glass_chime_1.ogg"],
+                  "ring_within": 120.0, "ring_every": [2.5, 5.0], "volume_db": -14.0,
                   "lines": {"hear": "Your companion goes still, and tilts its head. Another faint ringing, somewhere near: not the bronze bell. Something smaller.",
                             "near": "Your companion leans toward the mist, ears forward. Whatever it hears is close."}},
-    # STEAM-WATCHING: sat on a bench by the Grand Soak, the steam over the water makes shapes now and then; the first is
-    # your companion's own animal. Only on your screen.
-    "steam_watch": {"seat_prefix": "sh_soak_bench_", "center": [SOAK[0], SOAK[1] + 68], "spread": 60,
-                    "settle": 6.0, "gap": [10.0, 20.0], "rise": 30.0, "life": 6.5, "scale": 2.0, "alpha": 0.9,
-                    "atlas": S + "sh_steam_shapes.png", "frame": [32, 28],
-                    "shapes": ["fox", "cat", "rabbit", "bird", "wolf", "fish", "teapot", "bell", "moon"],
-                    "pocket": {"pos": [SOAK[0], SOAK[1] + 50], "radius": 150, "warm": 0.1},
-                    "lines": {"sit": "You sit by the Grand Soak. The steam comes off it slowly, and the mist thins over the water while you watch.",
-                              "first": "The steam gathers into a shape for a moment: your companion's own, as it happens. Then it's steam again.",
-                              "first_other": "The steam gathers into a shape for a moment, and your companion watches it go."}},
     # THE MIST's ODD DAYS (never announced): one UTC day in every `every` is odd (DayClock.occasional, 2 kinds)
     "odd_days": {"every": 6, "salt": 23,
                  "thin": {"density": 0.72, "clear_radius": 72, "fade_radius": 280},
-                 "float": {"center": list(SOAK), "count": 9, "inner": 34, "outer": 92, "period": 260.0,
+                 "float": {"center": list(SOAK), "count": 9, "inner": 30, "outer": 84, "period": 260.0,
                            "sprite": S + "sh_float_lantern.png", "pocket": 30, "notice": 220}},
 }
 
@@ -690,7 +629,7 @@ ART = {
         "building": {"render": "sprite", "wall": S + "sh_wall.png", "roof": S + "sh_roof.png", "slope": S + "sh_slope.png"},
         "plate": {"render": "sprite", "flat": S + "sh_boards.png", "road": S + "sh_boards_v.png", "stud": S + "sh_boards.png"},
         "props": {"extra_types": ["sh_lantern", "sh_stone_lantern", "sh_bucket", "sh_stool", "sh_mossrock", "sh_bench",
-                                  "sh_towel_rack", "sh_steam_vent", "sh_jizo", "sh_board", "sh_brazier"]},
+                                  "sh_towel_rack", "sh_steam_vent", "sh_jizo", "sh_board", "sh_bell_frame"]},
         "prop_lights": {
             "sh_lantern": {"radius": 40, "x": 3.5, "y": -13.5, "alpha": 0.46},
             # the stone lanterns rest as an ember, and burn warm once someone lights one (the lamps): a bigger pool
@@ -698,7 +637,6 @@ ART = {
             "sh_stone_lantern": {"radius": 22, "y": -9, "alpha": 0.22,
                                  "warm": {"radius": 60, "alpha": 0.56, "color": [1.0, 0.74, 0.42], "flicker": 0.06,
                                           "core": [0, -15], "core_radius": 5}},
-            "sh_brazier": {"radius": 26, "y": -8, "alpha": 0.30},
         },
     },
     # held at lamplit dusk: the lanterns are always lit
@@ -720,7 +658,7 @@ ATMOSPHERE = {
         "density": 0.93, "swirl": 0.35, "noise_scale": 0.011, "drift": [7, 3], "fade_in": 2.5,
         "light_clear": 0.9, "max_lights": 8, "companion_radius": 56, "friend_radius": 46,
         "lit": {
-            "prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}, "sh_brazier": {"radius": 44, "warm": 1.0, "y": -10}},
+            "prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}},
             "buildings": {"radius": 40, "warm": 0.85, "x": 23, "y": -25},
         },
     },
@@ -808,12 +746,10 @@ out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
-out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
-out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
-out.append('\t"_hangout_comment": %s,' % json.dumps("Living in Steamhollow (docs/worlds/steamhollow.md), from the world kit (docs/world-kit.md): the foot bath on Kettle Row (the gathering fire re-skinned as a charcoal brazier, its stools, gestures, glass chimes, the kettle), the stone lanterns (lamps), spring eggs and the lost glass bell (daily finds)."))
+out.append('\t"_hangout_comment": %s,' % json.dumps("Living in Steamhollow (docs/worlds/steamhollow.md): from the world kit (docs/world-kit.md) only the stone lanterns on the old way north (lamps: a lit one holds the mist back for everyone) and the lost glass bell's server-checked payout (a daily find). Everything else is the world's own, in sh_life."))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
-out.append('\t"_sh_life_comment": %s,' % json.dumps("Steamhollow's own director (scripts/presentation/mechanics/worlds/steamhollow.gd): lit lanterns and today's finds thin the mist; the lost bell your companion listens for; the steam's shapes over the Grand Soak; the mist's odd days (thin mist, floating lanterns), never announced."))
+out.append('\t"_sh_life_comment": %s,' % json.dumps("Steamhollow's own director (scripts/presentation/mechanics/worlds/steamhollow.gd) and server hook (server/lib/server/worlds/steamhollow.ex): the Grand Soak (the mist lifts over it with company, sandals on the edge, steaming after), shapes in the steam, your companion hearing people you can't see, the fog bell, the way-lights' rooms in the mist, the lost glass bell, and the mist's odd days (thin mist, floating lanterns), never announced."))
 out.append('\t"sh_life": %s,' % json.dumps(SH_LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_firefly_glades_comment": %s,' % json.dumps("Where fireflies gather (usable items, crafting): beside the secret, at the end of the world. The glade has a glass jar on a little table (a 'firefly_jar' prop): examine it and a firefly drifts down into the jar for you. You carry one at a time; the tinker in the bazaar makes a lantern with one. The server honours a catch only at a jar."))
 out.append('\t"firefly_glades": [\n%s\n\t],' % block(FIREFLY_GLADES))
@@ -842,11 +778,14 @@ for p in d["props"]:
         assert can_reach(seen, p["position"][0], p["position"][1], slack=8), "unreachable lore prop " + p["id"]
 for s_ in d["seats"]:
     assert can_reach(seen, s_["off"][0], s_["off"][1], slack=2), "a seat you can't step off: " + s_["id"]
-for p in d["pickups"]:
-    assert can_reach(seen, p["position"][0], p["position"][1], slack=2), "an unreachable pickup " + p["id"]
+for s_ in d["seats"]:
+    ax, ay = s_["at"]
+    assert math.hypot(ax - SOAK[0], ay - SOAK[1]) < SOAK_R - 12, "a soak seat out of the water: " + s_["id"]
+assert can_reach(seen, FOG_BELL[0], FOG_BELL[1] + 24, slack=2), "the fog bell can't be reached"
 for f in d["hangout"]["daily_finds"]:
     for x, y in f["spots"]:
         assert can_reach(seen, x, y, slack=3), "an unreachable %s spot %s" % (f["key"], (x, y))
+        assert math.hypot(x - SOAK[0], y - SOAK[1]) > SOAK_OFF_R + 20, "a lost-bell spot on the Soak's edge"
 assert len({i["id"] for i in d["items"]}) == len(d["items"]) and all(1320 <= i["id"] <= 1339 and i["key"].startswith("sh_") for i in d["items"])
 kinds = {}
 for t in d["trees"]:

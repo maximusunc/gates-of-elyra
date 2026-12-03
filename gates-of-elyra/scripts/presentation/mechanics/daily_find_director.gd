@@ -40,6 +40,13 @@ const DEFAULT_LINES := {
 ## Finds taken today, kept across world hops this session: "<world>:<key>:<day>" (and ":<spot>" for per-spot finds).
 static var _had: Dictionary = {}
 
+
+## Whether a find was taken (or refused as already had) today this session: `world` is the spec's short name, `day`
+## the UTC day (and `spot` for a per-spot find). For a world's own director that follows one of its finds.
+static func had_today(world: String, key: String, day: int, spot: int = -1) -> bool:
+	var k := "%s:%s:%d" % [world, key, day]
+	return _had.has(k + (":%d" % spot) if spot >= 0 else k)
+
 ## How a claim is sent (a smoke test swaps in its own).
 var send_claim: Callable = func(key: String, spot: int) -> void: Net.send_daily_find(key, spot)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5jl1oj33daou"
-path="res://.godot/imported/sh_tea_sprig.png-a207622efcf765e1ed307e04ba691f99.ctex"
+uid="uid://c7r1y4fkmt57v"
+path="res://.godot/imported/sh_fog_bell.png-e28b68c6c3e55ab6530039e1f782b1d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/items/sh_tea_sprig.png"
-dest_files=["res://.godot/imported/sh_tea_sprig.png-a207622efcf765e1ed307e04ba691f99.ctex"]
+source_file="res://assets/sprites/sh_fog_bell.png"
+dest_files=["res://.godot/imported/sh_fog_bell.png-e28b68c6c3e55ab6530039e1f782b1d4.ctex"]
 
 [params]
 

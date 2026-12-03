@@ -1,8 +1,9 @@
 defmodule Server.SteamhollowTest do
   @moduledoc """
-  LIVING IN STEAMHOLLOW (docs/worlds/steamhollow.md), from the committed seed: the village's own items, the stone
-  lanterns, the kettle at the foot bath, and the two daily finds (a basket of spring eggs, and the lost glass bell).
-  All of it is the world kit's; this holds the seed to it, then plays a little of it through the channel.
+  LIVING IN STEAMHOLLOW (docs/worlds/steamhollow.md), from the committed seed: the village's one item (the lost glass
+  bell), the way-lights (the kit's lamps), the lost bell (the kit's daily find), and the world's own hook
+  (`Server.Worlds.Steamhollow`): ringing the fog bell for everyone. The Grand Soak, hearing each other and the steam
+  are client-side (being seated is a pure function of standing on a seat), so nothing of them is here.
   """
   use Server.ChannelCase, async: false
   alias Server.{DailyFinds, Economy, Lamps, UserSocket, WorldItems, Worlds}
@@ -42,88 +43,100 @@ defmodule Server.SteamhollowTest do
   end
 
   defp prop(id), do: Enum.find(core()["props"], &(&1["id"] == id))
+  defp bell, do: core()["sh_life"]["fog_bell"]
 
   setup do
     WorldItems.seed(WorldItems.from_core(core()))
-    Server.Tea.seed_definitions()
-    Server.Harvest.reset()
     Lamps.reset()
     :ok
   end
 
   describe "the seed" do
-    test "the village's four items: its own ids and keys, unique across every world" do
+    test "one item of its own, the lost glass bell; nothing to pick up, no tea, no fire, no chimes" do
       items = WorldItems.from_core(core())
-      assert Enum.map(items, & &1.id) == [1320, 1321, 1322, 1323]
-      assert Enum.all?(items, &String.starts_with?(&1.key, "sh_"))
-      assert WorldItems.pickup_items(core()) == %{"sh_yuzu" => 1320, "sh_tea_sprig" => 1321}
+      assert Enum.map(items, & &1.id) == [1323]
+      assert Enum.map(items, & &1.key) == ["sh_glass_bell"]
+      assert WorldItems.pickup_items(core()) == %{}
       assert {:ok, _} = WorldItems.check_unique(Server.Seeds.seed_cores())
+      h = core()["hangout"]
+      for k <- ["fire", "gestures", "hum", "chimes", "tea"], do: refute(Map.has_key?(h, k))
+      assert (core()["pickups"] || []) == []
     end
 
-    test "the stone lanterns stay warm ten minutes" do
+    test "the way-lights stay lit ten minutes" do
       lamps = Lamps.lamps(core())
       assert map_size(lamps) == 15
       assert Map.has_key?(lamps, "sh_toro_0") and Map.has_key?(lamps, "cedar_toro_0")
       assert Lamps.warm_ms(core()) == 600_000
     end
 
-    test "two daily finds, one spot a day each, small rewards" do
-      [eggs, bell] = DailyFinds.config(core())
-      assert eggs.key == "spring_eggs" and eggs.coins == 3 and eggs.item == "sh_spring_egg"
-      assert bell.key == "lost_bell" and bell.coins == 4 and bell.item == "sh_glass_bell"
-      for f <- [eggs, bell], day <- 20_786..20_800 do
-        assert [_] = DailyFinds.today(f, day)
-      end
+    test "one daily find, the lost bell, one spot a day" do
+      [lost] = DailyFinds.config(core())
+      assert lost.key == "lost_bell" and lost.coins == 4 and lost.item == "sh_glass_bell"
+      for day <- 20_786..20_800, do: assert([_] = DailyFinds.today(lost, day))
+    end
+
+    test "the hook is found by the world's name, and the bell's frame stands where the spec says" do
+      assert Server.WorldHook.for_core(core()) == Server.Worlds.Steamhollow
+      [bx, by] = bell()["at"]
+      [fx, fy] = prop("sh_fog_bell_frame")["position"]
+      assert abs(bx - fx) < 1 and abs(by - fy) < 40
     end
   end
 
   describe "the channel" do
-    test "pick a yuzu and some wild tea, and brew a cup at the foot bath's kettle" do
+    test "ring the fog bell: everyone hears it; not from afar, not twice at once" do
       w = seed_world()
       s = join_world("steam-1", w)
       assert_push "welcome", %{id: uid}
-      [yuzu, sprig] =
-        for kind <- ["sh_yuzu", "sh_tea_sprig"], do: Enum.find(core()["pickups"], &(&1["kind"] == kind))
+      [bx, by] = bell()["at"]
 
-      stand(s, yuzu["position"])
-      push(s, "gather", %{"id" => yuzu["id"]})
-      assert_push "harvest_got", %{key: "sh_yuzu", total: 1}
-      Process.sleep(1_050)
-      stand(s, sprig["position"])
-      push(s, "gather", %{"id" => sprig["id"]})
-      assert_push "harvest_got", %{key: "sh_tea_sprig", total: 1}
+      stand(s, bx + 400, by)
+      push(s, "w:ring", %{})
+      assert_push "w:ring_refused", %{reason: "away"}
 
-      [kx, ky] = core()["hangout"]["tea"]["kettle"]
-      stand(s, kx, ky + 20)
-      push(s, "brew_tea", %{})
-      assert_push "tea_brewed", %{cups: 1}
-      assert Economy.owned_quantity(uid, 1320) == 0
-      assert Economy.owned_quantity(uid, 1321) == 0
+      stand(s, bx + 20, by + 10)
+      push(s, "w:ring", %{})
+      assert_broadcast "w:rang", %{by: ^uid}
+      assert_push "w:rang", _
+
+      push(s, "w:ring", %{})
+      assert_push "w:ring_refused", %{reason: "too_soon"}
     end
 
-    test "light a stone lantern for everyone" do
+    test "a friend hears it too" do
       w = seed_world()
-      s = join_world("steam-2", w)
+      s1 = join_world("steam-2", w)
+      assert_push "welcome", %{id: uid}
+      _s2 = join_world("steam-3", w)
+      [bx, by] = bell()["at"]
+      stand(s1, bx, by + 20)
+      push(s1, "w:ring", %{})
+      assert_broadcast "w:rang", %{by: ^uid}
+    end
+
+    test "light a way-light for everyone" do
+      w = seed_world()
+      s = join_world("steam-4", w)
       assert_push "lamps", %{warm_ms: 600_000}
       stand(s, prop("sh_toro_3")["position"])
       push(s, "light_lamp", %{"id" => "sh_toro_3"})
       assert_push "lamp_lit", %{id: "sh_toro_3", left_ms: 600_000}
     end
 
-    test "today's spring eggs: three coins and an egg, once a day" do
+    test "today's lost bell: four coins and the glass bell, once a day" do
       w = seed_world()
-      s = join_world("steam-3", w)
+      s = join_world("steam-5", w)
       assert_push "welcome", %{id: uid}
-      [eggs, _] = DailyFinds.config(core())
-      day = Server.DayClock.today()
-      [spot] = DailyFinds.today(eggs, day)
-      f = Enum.find(core()["hangout"]["daily_finds"], &(&1["key"] == "spring_eggs"))
+      [lost] = DailyFinds.config(core())
+      [spot] = DailyFinds.today(lost, Server.DayClock.today())
+      f = Enum.find(core()["hangout"]["daily_finds"], &(&1["key"] == "lost_bell"))
       stand(s, Enum.at(f["spots"], spot))
-      push(s, "daily_find", %{"key" => "spring_eggs", "spot" => spot})
-      assert_push "daily_find_ok", %{key: "spring_eggs", coins: 3, item: "sh_spring_egg", count: 1}
-      assert Economy.owned_quantity(uid, 1322) == 1
+      push(s, "daily_find", %{"key" => "lost_bell", "spot" => spot})
+      assert_push "daily_find_ok", %{key: "lost_bell", coins: 4, item: "sh_glass_bell", count: 1}
+      assert Economy.owned_quantity(uid, 1323) == 1
       Process.sleep(1_050)
-      push(s, "daily_find", %{"key" => "spring_eggs", "spot" => spot})
+      push(s, "daily_find", %{"key" => "lost_bell", "spot" => spot})
       assert_push "daily_find_refused", %{reason: "given"}
     end
   end

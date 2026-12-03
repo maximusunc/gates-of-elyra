@@ -73,6 +73,7 @@ var _lantern_fade := 330.0
 var _lamp := 0.0
 var _lamp_target := 0.0
 var _enabled := true
+var _more: Array = []          # more sources of moving pockets, added after setup (add_pockets)
 
 
 func _init() -> void:
@@ -211,6 +212,26 @@ func lamp() -> float:
 	return _lamp
 
 
+## Another source of moving pockets after setup (a world's own director): a Callable returning the same
+## [{ pos, radius, warm }] as setup's `extra`. Asked every frame, after `extra`.
+func add_pockets(source: Callable) -> void:
+	if source.is_valid():
+		_more.append(source)
+
+
+## Change how far you see after setup (a world's own odd day: the mist drawing back): the clear circle round you,
+## where the mist reaches full density, and how thick it gets at most.
+func set_reach(clear_radius: float, fade_radius: float, density: float) -> void:
+	_clear = clear_radius
+	_fade = fade_radius
+	if _mat == null:
+		return
+	var e := smoothstep(0.0, 1.0, _lamp)
+	_mat.set_shader_parameter("clear_r", lerpf(_clear, _lantern_clear, e))
+	_mat.set_shader_parameter("fade_r", lerpf(_fade, _lantern_fade, e))
+	_mat.set_shader_parameter("density", density)
+
+
 func static_light_count() -> int:
 	return _static.size()
 
@@ -274,6 +295,13 @@ func _gather() -> Array:
 			return out
 	if _extra.is_valid():
 		for e in _extra.call():
+			out.append(_pocket(e["pos"], float(e["radius"]), float(e.get("warm", 1.0))))
+			if out.size() >= _max_lights:
+				return out
+	for src in _more:
+		if not (src as Callable).is_valid():
+			continue
+		for e in (src as Callable).call():
 			out.append(_pocket(e["pos"], float(e["radius"]), float(e.get("warm", 1.0))))
 			if out.size() >= _max_lights:
 				return out
