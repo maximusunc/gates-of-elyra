@@ -43,7 +43,7 @@ void fragment() {
 	// frozen bubbles, in loose columns
 	vec2 cell = floor(p / 11.0);
 	float h = hash(cell);
-	if (h > 0.72) {
+	if (h > 0.87) {
 		vec2 at = cell * 11.0 + vec2(2.0 + h * 7.0, 2.0 + fract(h * 37.0) * 7.0);
 		float r = 0.8 + fract(h * 91.0) * 1.6;
 		float d = distance(p, at);
@@ -71,7 +71,7 @@ void fragment() {
 		float body = (lq.x / 7.0) * (lq.x / 7.0) + ((lq.y - wig) / 2.4) * ((lq.y - wig) / 2.4);
 		float tail = (lq.x < -6.0 && lq.x > -10.0 && abs(lq.y - wig) < (-6.0 - lq.x) * 0.9) ? 1.0 : 0.0;
 		if (body < 1.0 || tail > 0.0) {
-			col = mix(col, vec3(0.02, 0.05, 0.10), 0.6);
+			col = mix(col, vec3(0.30, 0.40, 0.46), 0.7);
 			a = max(a, alpha + 0.12);
 		}
 	}

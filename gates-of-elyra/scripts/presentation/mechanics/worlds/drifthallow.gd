@@ -376,6 +376,9 @@ func _update_trail(delta: float) -> void:
 
 
 func _update_notice(delta: float) -> void:
+	if _arrived:
+		_release_point()
+		return
 	var n := _guide.notice(delta, kit.player.position, kit.companion.bond_value())
 	if n["point"]:
 		kit.companion.point_at(n["target"], 1.0)
@@ -1038,7 +1041,7 @@ class SnowMarks extends Node2D:
 
 	func _dent(p: Vector2, r: Vector2, a: float) -> void:
 		draw_set_transform(p, 0.0, Vector2(1.0, r.y / r.x))
-		draw_circle(Vector2(0.4, 0.6), r.x, Color(_shade.r, _shade.g, _shade.b, 0.55 * a))
+		draw_circle(Vector2(0.4, 0.6), r.x, Color(_shade.r, _shade.g, _shade.b, 0.75 * a))
 		draw_set_transform(p + Vector2(-r.x * 0.2, -r.y * 0.55), 0.0, Vector2(1.0, 0.35))
 		draw_circle(Vector2.ZERO, r.x * 0.62, Color(_rim.r, _rim.g, _rim.b, 0.5 * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1046,13 +1049,13 @@ class SnowMarks extends Node2D:
 	## A snow angel, head up the screen: a head, the fanned wings the arms swept (wider as `sw` goes 0..1), and the
 	## skirt the legs swept. The shadow first, then a pale lip along the upper-left of each part.
 	func _angel(p: Vector2, a: float, sw: float) -> void:
-		var shade := Color(_shade.r, _shade.g, _shade.b, 0.5 * a)
-		var lip := Color(_rim.r, _rim.g, _rim.b, 0.45 * a)
+		var shade := Color(_shade.r, _shade.g, _shade.b, 0.62 * a)
+		var lip := Color(_rim.r, _rim.g, _rim.b, 0.6 * a)
 		var head := p + Vector2(0, -15)
 		var chest := p + Vector2(0, -8)
 		var hip := p + Vector2(0, 2)
 		# wings: a fan from each shoulder, swept from the arms-down pose up to above the head
-		var reach := 13.0
+		var reach := 19.0
 		for s in [-1.0, 1.0]:
 			var pts := PackedVector2Array([chest])
 			var a0 := deg_to_rad(80.0)
@@ -1064,7 +1067,7 @@ class SnowMarks extends Node2D:
 			var top: Vector2 = chest + Vector2(cos(a1) * s * reach, sin(a1) * reach * 0.8)
 			draw_line(chest + Vector2(s * 2.0, -2.0), top, lip, 1.0)
 		# skirt: the legs swept apart
-		var spread := lerpf(3.0, 10.0, sw)
+		var spread := lerpf(4.0, 13.0, sw)
 		draw_colored_polygon(PackedVector2Array([hip + Vector2(-4, -2), hip + Vector2(4, -2), hip + Vector2(spread, 11),
 			hip + Vector2(-spread, 11)]), shade)
 		draw_line(hip + Vector2(-4, -2), hip + Vector2(-spread, 11), lip, 1.0)
@@ -1076,13 +1079,13 @@ class SnowMarks extends Node2D:
 		draw_arc(head, 4.6, deg_to_rad(180), deg_to_rad(280), 6, lip, 1.0)
 
 	func _wings(p: Vector2, a: float, sw: float, scale: float) -> void:
-		var shade := Color(_shade.r, _shade.g, _shade.b, 0.5 * a)
-		var lip := Color(_rim.r, _rim.g, _rim.b, 0.45 * a)
+		var shade := Color(_shade.r, _shade.g, _shade.b, 0.75 * a)
+		var lip := Color(_rim.r, _rim.g, _rim.b, 0.6 * a)
 		for s in [-1.0, 1.0]:
 			for k in 5:
 				var ang := deg_to_rad(lerpf(20.0, -40.0 * sw - 10.0, k / 4.0))
 				var e := p + Vector2(cos(ang) * s, sin(ang) * 0.7) * 16.0 * scale
-				draw_line(p + Vector2(s * 1.5, 0), e, shade, 1.4)
+				draw_line(p + Vector2(s * 1.5, 0), e, shade, 2.0)
 			draw_line(p + Vector2(s * 1.5, -1), p + Vector2(cos(deg_to_rad(-50.0 * sw)) * s, sin(deg_to_rad(-50.0 * sw)) * 0.7) * 16.0 * scale, lip, 1.0)
 		_dent(p, Vector2(2.6, 1.6), a)
 
@@ -1134,6 +1137,7 @@ class IceCrack extends Node2D:
 	func set_t(t: float) -> void:
 		_t = t
 		_fade = 1.0
+		visible = true
 		queue_redraw()
 
 	func fade(delta: float) -> void:
@@ -1155,8 +1159,8 @@ class IceCrack extends Node2D:
 			var p0: Vector2 = _pts[i]
 			var p1: Vector2 = _pts[i + 1]
 			var end := p0.lerp(p1, clampf(upto - i, 0.0, 1.0))
-			draw_line(p0, end, Color(0.80, 0.92, 1.0, 0.22 * a), 4.0)
-			draw_line(p0, end, Color(0.96, 1.0, 1.0, 0.85 * a), 1.0)
+			draw_line(p0, end, Color(0.80, 0.92, 1.0, 0.3 * a), 5.0)
+			draw_line(p0, end, Color(0.98, 1.0, 1.0, 0.95 * a), 1.5)
 			var mid := (p0 + end) * 0.5 + (p1 - p0).orthogonal().normalized() * 4.0
 			draw_line(mid, mid + (p1 - p0).orthogonal().normalized() * 5.0, Color(0.9, 0.97, 1.0, 0.5 * a), 1.0)
 
@@ -1229,21 +1233,37 @@ class LookBackTrail extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		_line(_me, 2.2, 3.0)
-		_line(_comp, 1.6, 2.2)
+		_line(_me, 3.6, 4.0)
+		_line(_comp, 2.6, 3.0)
 
 	func _line(pts: Array, size: float, side: float) -> void:
 		if pts.size() < 2:
 			return
 		var t0 := float(pts[0]["t"])
 		var span := maxf(1.0, _now - t0)
+		# The walked line is sampled every quarter second; prints are laid along it a stride apart, big enough to read
+		# from the drawn-out view (seen at about half zoom).
+		var stride := 13.0
+		var k := 0
+		var carry := 0.0
 		for i in range(1, pts.size()):
-			var p: Vector2 = pts[i]["pos"]
-			var d: Vector2 = (p - (pts[i - 1]["pos"] as Vector2)).normalized()
-			var fresh := clampf((float(pts[i]["t"]) - t0) / span, 0.0, 1.0)
-			var a := _a * (0.25 + 0.75 * fresh)
-			var q := p + Vector2(0, 6) + d.orthogonal() * (side if i % 2 == 0 else -side)
-			draw_set_transform(q, 0.0, Vector2(1.0, 0.62))
-			draw_circle(Vector2(0.5, 0.7), size, Color(_shade.r, _shade.g, _shade.b, 0.6 * a))
-			draw_circle(Vector2(-0.4, -0.6), size * 0.6, Color(_rim.r, _rim.g, _rim.b, 0.5 * a))
+			var p0: Vector2 = pts[i - 1]["pos"]
+			var p1: Vector2 = pts[i]["pos"]
+			var seg := p0.distance_to(p1)
+			if seg < 0.01:
+				continue
+			var d := (p1 - p0) / seg
+			var f0 := clampf((float(pts[i - 1]["t"]) - t0) / span, 0.0, 1.0)
+			var f1 := clampf((float(pts[i]["t"]) - t0) / span, 0.0, 1.0)
+			var s := carry
+			while s < seg:
+				var u := s / seg
+				var a := _a * (0.3 + 0.7 * lerpf(f0, f1, u))
+				var q := p0 + d * s + Vector2(0, 6) + d.orthogonal() * (side if k % 2 == 0 else -side)
+				draw_set_transform(q, 0.0, Vector2(1.0, 0.62))
+				draw_circle(Vector2(0.6, 0.8), size, Color(_shade.r, _shade.g, _shade.b, 0.75 * a))
+				draw_circle(Vector2(-0.5, -0.7), size * 0.6, Color(_rim.r, _rim.g, _rim.b, 0.6 * a))
+				k += 1
+				s += stride
+			carry = s - seg
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

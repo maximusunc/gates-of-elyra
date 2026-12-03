@@ -1058,8 +1058,8 @@
 		{"id": "rime_spikes", "type": "ice_spikes", "position": [800, -700], "color": [1.0, 1.0, 1.0], "label": "frozen drips", "interactive": true, "lore": "Frozen drips, each one a note held very long. In the wind they chime, if you stand still and let them.", "solid": true, "collision_radius": 6},
 		{"id": "field_rock", "type": "snow_rock", "position": [-100, -420], "color": [1.0, 1.0, 1.0], "label": "a lone rock", "interactive": true, "lore": "A lone rock in the middle of all that white. Every direction you look from here looks exactly as good.", "solid": true, "collision_radius": 8},
 		{"id": "south_cairn", "type": "snow_cairn", "position": [900, 920], "color": [1.0, 1.0, 1.0], "label": "a small cairn", "interactive": true, "lore": "Three stones and a lot of snow. Whoever built it did a careful, unhurried job.", "solid": true, "collision_radius": 7},
-		{"id": "dh_angel_bank_a", "type": "dh_snow_bank", "position": [290, 994], "color": [1.0, 1.0, 1.0], "label": "a bank of soft snow", "interactive": true, "lore": "A long soft bank of untouched snow: the Lying Field. Lie back here and the cold is somehow gentle. Every shape made here is filled in by morning."},
-		{"id": "dh_angel_bank_b", "type": "dh_snow_bank", "position": [372, 994], "color": [1.0, 1.0, 1.0], "label": "a bank of soft snow"},
+		{"id": "dh_angel_bank_a", "type": "dh_snow_bank", "position": [290, 978], "color": [1.0, 1.0, 1.0], "label": "a bank of soft snow", "interactive": true, "lore": "A long soft bank of untouched snow: the Lying Field. Lie back here and the cold is somehow gentle. Every shape made here is filled in by morning."},
+		{"id": "dh_angel_bank_b", "type": "dh_snow_bank", "position": [372, 978], "color": [1.0, 1.0, 1.0], "label": "a bank of soft snow"},
 		{"id": "pine_hollow_snow_drift_0", "type": "snow_drift", "position": [-623, -92], "color": [1.0, 1.0, 1.0], "label": "a drift"},
 		{"id": "pine_hollow_snow_drift_1", "type": "snow_drift", "position": [-820, 113], "color": [1.0, 1.0, 1.0], "label": "a drift"},
 		{"id": "pine_hollow_snow_drift_2", "type": "snow_drift", "position": [-514, 597], "color": [1.0, 1.0, 1.0], "label": "a drift"},
@@ -1317,7 +1317,7 @@
 				"notice_hold": 2.2
 			},
 			"print_life": 120.0,
-			"print_size": 1.8,
+			"print_size": 2.2,
 			"show_within": 60.0,
 			"play_interval": 14.0,
 			"trails": [
@@ -1353,8 +1353,8 @@
 						]
 					],
 					"tint": [
-						0.86,
-						0.94,
+						0.5,
+						0.82,
 						1.0
 					],
 					"sprite": "res://assets/sprites/dh_end_hare.png",
@@ -1396,8 +1396,8 @@
 					],
 					"tint": [
 						1.0,
-						0.82,
-						0.66
+						0.58,
+						0.3
 					],
 					"sprite": "res://assets/sprites/dh_end_squirrel.png",
 					"foot": [
@@ -1437,8 +1437,8 @@
 						]
 					],
 					"tint": [
-						0.92,
-						0.84,
+						0.72,
+						0.52,
 						1.0
 					],
 					"sprite": "res://assets/sprites/dh_end_owl.png",
@@ -1479,9 +1479,9 @@
 						]
 					],
 					"tint": [
-						0.8,
-						0.96,
-						0.86
+						0.4,
+						0.88,
+						0.58
 					],
 					"sprite": "res://assets/sprites/dh_end_deer.png",
 					"foot": [
@@ -1526,8 +1526,8 @@
 					],
 					"tint": [
 						1.0,
-						0.78,
-						0.8
+						0.42,
+						0.5
 					],
 					"sprite": "res://assets/sprites/dh_end_stoat.png",
 					"foot": [
@@ -1557,6 +1557,10 @@
 		},
 		"angels": {
 			"seat_prefix": "dh_angel_",
+			"offset": [
+				0,
+				-8
+			],
 			"press_after": 2.0,
 			"sweep": 1.4,
 			"life": 420.0,

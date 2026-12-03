@@ -31,35 +31,35 @@ ITEMS = [
 TRACK_DEFS = [
     {"key": "hare", "who": "a hare", "item": "dh_hare_tuft", "item_name": "a tuft of white fur",
      "start": (640, 880), "coarse": [(780, 820), (900, 900), (1060, 840), (1180, 930)], "end": (1300, 860),
-     "tint": [0.86, 0.94, 1.0], "sprite": "dh_end_hare", "foot": [11, 7],
+     "tint": [0.50, 0.82, 1.0], "sprite": "dh_end_hare", "foot": [11, 7],
      "sign": "Prints in the snow, in fours: two long, two small, then a gap. Something went bounding east in the night.",
      "label": "a hare's form",
      "lore": "The oval a hare lay in all night, pressed smooth. A tuft of white fur is caught at its rim.",
      "took": "You pick the tuft of fur off the rim of the form. Softer than snow."},
     {"key": "squirrel", "who": "a red squirrel", "item": "dh_pinecone", "item_name": "a pine cone",
      "start": (-640, 860), "coarse": [(-760, 760), (-900, 820), (-1020, 720)], "end": (-1150, 780),
-     "tint": [1.0, 0.82, 0.66], "sprite": "dh_end_squirrel", "foot": [9, 7],
+     "tint": [1.0, 0.58, 0.30], "sprite": "dh_end_squirrel", "foot": [9, 7],
      "sign": "Small paired prints, hop, hop, from tree to tree, as if the ground were the hard part.",
      "label": "a squirrel's table",
      "lore": "A stripped cone core under the pines, and its scales scattered all round: somebody's breakfast. One cone is still whole.",
      "took": "You take the one cone nobody finished. It smells of resin and cold."},
     {"key": "owl", "who": "an owl", "item": "dh_owl_feather", "item_name": "an owl's feather",
      "start": (220, -740), "coarse": [(150, -830), (190, -940), (90, -1010)], "end": (20, -1060),
-     "tint": [0.92, 0.84, 1.0], "sprite": "dh_end_owl", "foot": [17, 8],
+     "tint": [0.72, 0.52, 1.0], "sprite": "dh_end_owl", "foot": [17, 8],
      "sign": "Tiny mouse prints, and a thin line where a tail dragged. They wander off north, in no hurry.",
      "label": "a wing-print",
      "lore": "The mouse prints end where two great wings touched the snow, every feather pressed in. Then the mouse prints go on again, quicker, into a tuft. Everybody got away. A feather is lying in the print.",
      "took": "You lift the feather out of the wing-print. It weighs nothing at all."},
     {"key": "deer", "who": "a deer", "item": "dh_birch_curl", "item_name": "a curl of birch bark",
      "start": (1000, 560), "coarse": [(1110, 430), (1260, 360), (1330, 200)], "end": (1400, 60),
-     "tint": [0.80, 0.96, 0.86], "sprite": "dh_end_deer", "foot": [15, 8],
+     "tint": [0.40, 0.88, 0.58], "sprite": "dh_end_deer", "foot": [15, 8],
      "sign": "Slots in the snow, sharp and paired, a long stride apart. Something tall and careful walked here.",
      "label": "a deer's bed",
      "lore": "A long hollow melted into the snow where a deer lay down for the night, out of the wind. A curl of birch bark it was nibbling lies by its head.",
      "took": "You take the curl of birch bark. It's papery, and pink on the inside."},
     {"key": "stoat", "who": "a stoat", "item": "dh_rosehips", "item_name": "a few rosehips",
      "start": (690, -520), "coarse": [(800, -700), (760, -860), (840, -980)], "end": (920, -1040),
-     "tint": [1.0, 0.78, 0.80], "sprite": "dh_end_stoat", "foot": [9, 7],
+     "tint": [1.0, 0.42, 0.50], "sprite": "dh_end_stoat", "foot": [9, 7],
      "sign": "A quick, looping line of little prints that dives under the snow and comes up again further on.",
      "label": "a stoat's door",
      "lore": "A small dark hole going down under the snow: a stoat's way in. Three rosehips are laid by the door, very neatly.",
@@ -90,7 +90,7 @@ for _t in TRACK_DEFS:
 ANGEL_CENTER = (330, 1000)
 ANGEL_SEATS = [{"id": "dh_angel_%d" % i, "at": [250 + 40 * i, 1012], "face": [0, -1], "off": [250 + 40 * i, 1040],
                 "pose": "lie"} for i in range(5)]
-ANGEL_BANKS = [(290, 994), (372, 994)]
+ANGEL_BANKS = [(290, 978), (372, 978)]
 SIT_LINES = ["You lie back in the deep snow. It holds you like it was waiting to."]
 
 # ── Glasswater: the lake's three ponds (indices into PONDS), and the cracks its song runs along ─────────
@@ -111,7 +111,7 @@ LIFE = {
                   "print_spacing": 18.0, "waypoint_patience": 12.0,
                   "notice_range_low": 220.0, "notice_range_high": 520.0,
                   "notice_cooldown_low": 20.0, "notice_cooldown_high": 8.0, "notice_hold": 2.2},
-        "print_life": 120.0, "print_size": 1.8, "show_within": 60.0, "play_interval": 14.0,
+        "print_life": 120.0, "print_size": 2.2, "show_within": 60.0, "play_interval": 14.0,
         "trails": [{"key": t["key"], "who": t["who"], "item": t["item"], "item_name": t["item_name"],
                     "start": list(t["start"]), "trail": [list(p) for p in t["trail"]], "tint": t["tint"],
                     "sprite": S + "%s.png" % t["sprite"], "foot": t["foot"],
@@ -132,7 +132,7 @@ LIFE = {
         },
     },
     "angels": {
-        "seat_prefix": "dh_angel_", "press_after": 2.0, "sweep": 1.4, "life": 420.0, "companion_life": 300.0,
+        "seat_prefix": "dh_angel_", "offset": [0, -8], "press_after": 2.0, "sweep": 1.4, "life": 420.0, "companion_life": 300.0,
         "row_gap": 60.0, "row_window": 120.0,
         "lines": {
             "lie": "You lie back and sweep your arms and legs through the snow, slowly, the way you always did.",
