@@ -516,7 +516,15 @@
 					"ur_lantern",
 					"ur_sprout",
 					"ur_door",
-					"ur_cairn"
+					"ur_cairn",
+					"ur_folk_door",
+					"ur_waymark_n",
+					"ur_waymark_s",
+					"ur_waymark_e",
+					"ur_waymark_w",
+					"ur_blanket",
+					"ur_blanket_b",
+					"ur_flatstone"
 				]
 			},
 			"prop_lights": {
@@ -533,6 +541,26 @@
 				"ur_sprout": {
 					"radius": 18,
 					"y": -4,
+					"alpha": 0.3
+				},
+				"ur_waymark_n": {
+					"radius": 14,
+					"y": -5,
+					"alpha": 0.3
+				},
+				"ur_waymark_s": {
+					"radius": 14,
+					"y": -5,
+					"alpha": 0.3
+				},
+				"ur_waymark_e": {
+					"radius": 14,
+					"y": -5,
+					"alpha": 0.3
+				},
+				"ur_waymark_w": {
+					"radius": 14,
+					"y": -5,
 					"alpha": 0.3
 				}
 			}
@@ -574,7 +602,7 @@
 			]
 		}
 	},
-	"atmosphere": {"day_tint": [0.84, 0.88, 0.96], "vignette": {"strength": 0.4, "color": [0.02, 0.03, 0.06]}, "wind": {"strength": 0.2, "speed": 0.3}, "pollen": {"amount": 8, "color": [0.7, 1.0, 0.86]}, "region_tint_alpha": 0.05, "grass": {"max": 0}, "fog": {"clear_radius": 52, "fade_radius": 175, "color": [0.015, 0.02, 0.04], "warm": [0.5, 0.95, 0.72], "density": 0.97, "swirl": 0.06, "noise_scale": 0.016, "drift": [1.5, 0.7], "fade_in": 2.5, "light_clear": 0.93, "max_lights": 8, "companion_radius": 76, "friend_radius": 60, "lit": {"prop_types": {"ur_glowmoss": {"radius": 64, "warm": 0.95, "x": 0, "y": 3}, "firefly_jar_table": {"radius": 36, "warm": 1.0, "x": 0, "y": -24}, "ur_glowcap": {"radius": 54, "warm": 0.9, "x": 0, "y": -3}, "ur_sprout": {"radius": 30, "warm": 0.8, "x": 0, "y": -4}}}}},
+	"atmosphere": {"day_tint": [0.84, 0.88, 0.96], "vignette": {"strength": 0.4, "color": [0.02, 0.03, 0.06]}, "wind": {"strength": 0.2, "speed": 0.3}, "pollen": {"amount": 8, "color": [0.7, 1.0, 0.86]}, "region_tint_alpha": 0.05, "grass": {"max": 0}, "fog": {"clear_radius": 52, "fade_radius": 175, "color": [0.015, 0.02, 0.04], "warm": [0.5, 0.95, 0.72], "density": 0.97, "swirl": 0.06, "noise_scale": 0.016, "drift": [1.5, 0.7], "fade_in": 2.5, "light_clear": 0.93, "max_lights": 8, "companion_radius": 76, "friend_radius": 60, "lit": {"prop_types": {"ur_glowmoss": {"radius": 64, "warm": 0.95, "x": 0, "y": 3}, "firefly_jar_table": {"radius": 36, "warm": 1.0, "x": 0, "y": -24}, "ur_glowcap": {"radius": 54, "warm": 0.9, "x": 0, "y": -3}, "ur_sprout": {"radius": 30, "warm": 0.8, "x": 0, "y": -4}, "ur_waymark_n": {"radius": 26, "warm": 0.6, "x": 0, "y": -5}, "ur_waymark_s": {"radius": 26, "warm": 0.6, "x": 0, "y": -5}, "ur_waymark_e": {"radius": 26, "warm": 0.6, "x": 0, "y": -5}, "ur_waymark_w": {"radius": 26, "warm": 0.6, "x": 0, "y": -5}}}}},
 	"player_spawn": [0, 840],
 	"companion_spawn": [-30, 868],
 	"ponds": [
@@ -736,7 +764,6 @@
 		[718, 84, "pillar"],
 		[809, -715, "mound"],
 		[831, 85, "pillar"],
-		[966, -596, "pillar"],
 		[943, -133, "fungus"],
 		[1113, -689, "fungus"],
 		[1105, -137, "pillar"],
@@ -771,7 +798,6 @@
 		{"id": "moss_5", "type": "ur_glowmoss", "position": [-1220, 363], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_6", "type": "ur_glowmoss", "position": [-1207, 730], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_7", "type": "ur_glowmoss", "position": [-1067, -819], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_8", "type": "ur_glowmoss", "position": [-1073, -243], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "cap_9", "type": "ur_glowcap", "position": [-1107, 10], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "cap_10", "type": "ur_glowcap", "position": [-1095, 158], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_11", "type": "ur_glowmoss", "position": [-1090, 336], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
@@ -799,9 +825,7 @@
 		{"id": "cap_33", "type": "ur_glowcap", "position": [-611, -838], "color": [0.46, 0.96, 0.78], "label": "a few glowcaps"},
 		{"id": "moss_34", "type": "ur_glowmoss", "position": [-609, -575], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "moss_35", "type": "ur_glowmoss", "position": [-600, 0], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_36", "type": "ur_glowmoss", "position": [-593, 595], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_37", "type": "ur_glowmoss", "position": [-580, 855], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
-		{"id": "moss_38", "type": "ur_glowmoss", "position": [-476, -371], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_39", "type": "ur_glowmoss", "position": [-482, -123], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "stone_40", "type": "ur_stone", "position": [-450, 630], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "moss_41", "type": "ur_glowmoss", "position": [-351, -828], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
@@ -813,7 +837,6 @@
 		{"id": "cap_47", "type": "ur_glowcap", "position": [-352, 697], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_48", "type": "ur_glowmoss", "position": [-252, -834], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_49", "type": "ur_glowmoss", "position": [-282, -761], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_50", "type": "ur_glowmoss", "position": [-250, 359], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_51", "type": "ur_glowmoss", "position": [-232, 695], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_52", "type": "ur_glowmoss", "position": [-223, 835], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "moss_53", "type": "ur_glowmoss", "position": [-126, -362], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
@@ -827,21 +850,17 @@
 		{"id": "moss_61", "type": "ur_glowmoss", "position": [-15, -256], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "moss_62", "type": "ur_glowmoss", "position": [36, 101], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_63", "type": "ur_glowmoss", "position": [-1, 249], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_64", "type": "ur_glowmoss", "position": [-16, 456], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "stone_65", "type": "ur_stone", "position": [-30, 510], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "drip_66", "type": "ur_drip", "position": [93, -495], "color": [1.0, 1.0, 1.0], "label": "a dripping stone", "solid": true, "collision_radius": 6},
 		{"id": "moss_67", "type": "ur_glowmoss", "position": [89, 41], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "cap_68", "type": "ur_glowcap", "position": [105, 461], "color": [0.46, 0.96, 0.78], "label": "a few glowcaps"},
 		{"id": "stone_69", "type": "ur_stone", "position": [90, 510], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "moss_70", "type": "ur_glowmoss", "position": [100, 605], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "moss_71", "type": "ur_glowmoss", "position": [245, -835], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_72", "type": "ur_glowmoss", "position": [230, -712], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_73", "type": "ur_glowmoss", "position": [240, -505], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "cap_74", "type": "ur_glowcap", "position": [215, -217], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_75", "type": "ur_glowmoss", "position": [274, -110], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "cap_76", "type": "ur_glowcap", "position": [246, 95], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_77", "type": "ur_glowmoss", "position": [225, 222], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
-		{"id": "moss_78", "type": "ur_glowmoss", "position": [239, 597], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_79", "type": "ur_glowmoss", "position": [218, 745], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "stone_80", "type": "ur_stone", "position": [390, -570], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "moss_81", "type": "ur_glowmoss", "position": [356, -105], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
@@ -857,7 +876,6 @@
 		{"id": "cap_91", "type": "ur_glowcap", "position": [595, -19], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_92", "type": "ur_glowmoss", "position": [599, 112], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_93", "type": "ur_glowmoss", "position": [593, 371], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_94", "type": "ur_glowmoss", "position": [604, 600], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_95", "type": "ur_glowmoss", "position": [611, 856], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_96", "type": "ur_glowmoss", "position": [735, -831], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_97", "type": "ur_glowmoss", "position": [732, -758], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
@@ -871,23 +889,674 @@
 		{"id": "moss_105", "type": "ur_glowmoss", "position": [831, 227], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "stone_106", "type": "ur_stone", "position": [930, -450], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "moss_107", "type": "ur_glowmoss", "position": [960, 385], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
-		{"id": "moss_108", "type": "ur_glowmoss", "position": [974, 719], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
-		{"id": "moss_109", "type": "ur_glowmoss", "position": [1055, -701], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
 		{"id": "moss_110", "type": "ur_glowmoss", "position": [1067, -478], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_111", "type": "ur_glowmoss", "position": [1074, -366], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "moss_112", "type": "ur_glowmoss", "position": [1060, 632], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "moss_113", "type": "ur_glowmoss", "position": [1184, -856], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "cap_114", "type": "ur_glowcap", "position": [1224, -833], "color": [0.78, 0.62, 1.0], "label": "a few glowcaps"},
 		{"id": "moss_115", "type": "ur_glowmoss", "position": [1192, -95], "color": [1.0, 0.82, 0.46], "label": "a patch of glow-moss"},
-		{"id": "moss_116", "type": "ur_glowmoss", "position": [1203, 230], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
 		{"id": "stone_117", "type": "ur_stone", "position": [1230, 270], "color": [1.0, 1.0, 1.0], "label": "a mossy stone", "solid": true, "collision_radius": 8},
 		{"id": "moss_118", "type": "ur_glowmoss", "position": [1196, 827], "color": [0.46, 0.96, 0.78], "label": "a patch of glow-moss"},
-		{"id": "jar_glade_heartwood", "type": "firefly_jar_table", "position": [-992, -536], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little round table at the edge of the Heartwood, its lid set beside it. Fireflies drift here in the warm dark by the root-heart, the only ones in all the caves. They drift lower when you come near, as if one of them wanted to come along.", "solid": true, "collision_radius": 8, "firefly_jar": true}
+		{"id": "jar_glade_heartwood", "type": "firefly_jar_table", "position": [-992, -536], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little round table at the edge of the Heartwood, its lid set beside it. Fireflies drift here in the warm dark by the root-heart, the only ones in all the caves. They drift lower when you come near, as if one of them wanted to come along.", "solid": true, "collision_radius": 8, "firefly_jar": true},
+		{"id": "ur_lantern_blanket_0", "type": "ur_blanket", "position": [886, -678], "color": [1.0, 1.0, 1.0], "label": "a folded blanket"},
+		{"id": "ur_lantern_blanket_1", "type": "ur_blanket_b", "position": [908, -634], "color": [1.0, 1.0, 1.0], "label": "a folded blanket"},
+		{"id": "ur_lantern_blanket_2", "type": "ur_blanket", "position": [950, -618], "color": [1.0, 1.0, 1.0], "label": "a folded blanket"},
+		{"id": "ur_lantern_blanket_3", "type": "ur_blanket_b", "position": [992, -634], "color": [1.0, 1.0, 1.0], "label": "a folded blanket"},
+		{"id": "ur_lantern_blanket_4", "type": "ur_blanket", "position": [1014, -678], "color": [1.0, 1.0, 1.0], "label": "a folded blanket"},
+		{"id": "ur_flatstone_0", "type": "ur_flatstone", "position": [780, 693], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_1", "type": "ur_flatstone", "position": [816, 699], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_2", "type": "ur_flatstone", "position": [852, 693], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_3", "type": "ur_flatstone", "position": [888, 699], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_4", "type": "ur_flatstone", "position": [924, 693], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_5", "type": "ur_flatstone", "position": [960, 699], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_6", "type": "ur_flatstone", "position": [996, 693], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_7", "type": "ur_flatstone", "position": [1032, 699], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_flatstone_8", "type": "ur_flatstone", "position": [1068, 693], "color": [1.0, 1.0, 1.0], "label": "a flat stone"},
+		{"id": "ur_folk_door_0", "type": "ur_folk_door", "position": [214, 600], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. The step is swept so clean it shines. A note pinned to the door says 'Back soon', and it has been pinned there a long time.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_1", "type": "ur_folk_door", "position": [574, 600], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. Three pairs of boots no longer than your thumb stand by the door, smallest to biggest, toes in a neat row.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_2", "type": "ur_folk_door", "position": [1200, 216], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. There's a little trough by the door, and the faint, busy smell of beetles. Whoever lives here is out walking them.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_3", "type": "ur_folk_door", "position": [1200, -864], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. A row of chipped thimbles sits along the sill, each one mended with a hair of gold.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_4", "type": "ur_folk_door", "position": [-26, 480], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. You'd swear you heard humming behind the door, but when you listen it's only the roots, creaking.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_5", "type": "ur_folk_door", "position": [214, -720], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. A very small clock ticks somewhere inside, a little slower than yours. Down here it's probably right.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_6", "type": "ur_folk_door", "position": [-626, 600], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. The bootscraper is worn to a curl. Somebody comes and goes here a great deal, and wipes their feet every time.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_7", "type": "ur_folk_door", "position": [-240, 384], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. Pale moths rest on the lintel, folded like little letters. They don't mind you looking.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_8", "type": "ur_folk_door", "position": [-454, -360], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. Someone has scratched the start of a story by the door, 'Once, under the great tree', and stopped, to keep you wanting.", "solid": true, "collision_radius": 8},
+		{"id": "ur_folk_door_9", "type": "ur_folk_door", "position": [-1054, -240], "color": [1.0, 1.0, 1.0], "label": "a small round door", "tags": ["small", "old", "made"], "interactive": true, "lore": "A small round door at the end of the tunnel, with a round window beside it, dark. The door is so old the root has grown round it like a hug. The knob is polished by a great many small hands.", "solid": true, "collision_radius": 8},
+		{"id": "ur_waymark_0", "type": "ur_waymark_e", "position": [-812, -736], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_1", "type": "ur_waymark_e", "position": [148, 720], "color": [1.0, 0.82, 0.46], "label": "a way-mark to Cairn Row", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, three dots one on another: this way to Cairn Row.", "prompt": "Follow"},
+		{"id": "ur_waymark_2", "type": "ur_waymark_e", "position": [148, 736], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_3", "type": "ur_waymark_s", "position": [240, 748], "color": [1.0, 0.82, 0.46], "label": "a way-mark to Cairn Row", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, three dots one on another: this way to Cairn Row.", "prompt": "Follow"},
+		{"id": "ur_waymark_4", "type": "ur_waymark_w", "position": [212, 736], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_5", "type": "ur_waymark_s", "position": [224, 748], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_6", "type": "ur_waymark_s", "position": [976, 748], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_7", "type": "ur_waymark_n", "position": [960, 820], "color": [1.0, 0.82, 0.46], "label": "a way-mark to Cairn Row", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, three dots one on another: this way to Cairn Row.", "prompt": "Follow"},
+		{"id": "ur_waymark_8", "type": "ur_waymark_w", "position": [932, 856], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_9", "type": "ur_waymark_n", "position": [976, 820], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_10", "type": "ur_waymark_e", "position": [1108, -616], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_11", "type": "ur_waymark_s", "position": [1096, -92], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_12", "type": "ur_waymark_e", "position": [1108, -104], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_13", "type": "ur_waymark_w", "position": [1052, 496], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_14", "type": "ur_waymark_n", "position": [1096, 460], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_15", "type": "ur_waymark_s", "position": [1216, -572], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_16", "type": "ur_waymark_w", "position": [1172, -616], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_17", "type": "ur_waymark_s", "position": [1216, -212], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_18", "type": "ur_waymark_n", "position": [1216, -260], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"},
+		{"id": "ur_waymark_19", "type": "ur_waymark_w", "position": [1172, -104], "color": [0.74, 1.0, 0.78], "label": "a way-mark to the Rootfall", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale.", "prompt": "Follow"},
+		{"id": "ur_waymark_20", "type": "ur_waymark_n", "position": [1216, -140], "color": [0.8, 0.66, 1.0], "label": "a way-mark to the Lantern Room", "tags": ["made", "old", "small"], "interactive": true, "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room.", "prompt": "Follow"}
 	],
 	"_firefly_glades_comment": "Where fireflies gather (usable items, crafting): beside the secret, at the end of the world. The glade has a glass jar on a little table (a 'firefly_jar' prop): examine it and a firefly drifts down into the jar for you. You carry one at a time; the tinker in the bazaar makes a lantern with one. The server honours a catch only at a jar.",
 	"firefly_glades": [
 		{"id": "glade_heartwood", "position": [-1010, -560], "radius": 44}
 	],
+	"items": [
+		{"id": 1400, "key": "ur_pebble", "name": "Cave Pebble", "category": "material", "color": [0.62, 0.64, 0.7], "sell": 1, "pickup": "a smooth cave pebble"},
+		{"id": 1401, "key": "ur_seed_cake", "name": "Seed-cake", "category": "food", "color": [0.86, 0.66, 0.38], "sell": 2},
+		{"id": 1402, "key": "ur_thimble_lantern", "name": "Thimble Lantern", "category": "trinket", "color": [1.0, 0.82, 0.46], "sell": 3}
+	],
+	"pickups": [
+		{"id": "ur_pebble_1", "kind": "ur_pebble", "position": [351, 483], "regrow_seconds": 300},
+		{"id": "ur_pebble_2", "kind": "ur_pebble", "position": [342, 739], "regrow_seconds": 300},
+		{"id": "ur_pebble_3", "kind": "ur_pebble", "position": [365, 337], "regrow_seconds": 300},
+		{"id": "ur_pebble_4", "kind": "ur_pebble", "position": [1075, 822], "regrow_seconds": 300},
+		{"id": "ur_pebble_5", "kind": "ur_pebble", "position": [1223, 338], "regrow_seconds": 300},
+		{"id": "ur_pebble_6", "kind": "ur_pebble", "position": [487, 609], "regrow_seconds": 300},
+		{"id": "ur_pebble_7", "kind": "ur_pebble", "position": [1209, 468], "regrow_seconds": 300},
+		{"id": "ur_pebble_8", "kind": "ur_pebble", "position": [220, 827], "regrow_seconds": 300},
+		{"id": "ur_pebble_9", "kind": "ur_pebble", "position": [1224, -381], "regrow_seconds": 300},
+		{"id": "ur_pebble_10", "kind": "ur_pebble", "position": [606, 730], "regrow_seconds": 300},
+		{"id": "ur_pebble_11", "kind": "ur_pebble", "position": [716, -248], "regrow_seconds": 300},
+		{"id": "ur_pebble_12", "kind": "ur_pebble", "position": [587, -18], "regrow_seconds": 300},
+		{"id": "ur_pebble_13", "kind": "ur_pebble", "position": [1189, 1], "regrow_seconds": 300},
+		{"id": "ur_pebble_14", "kind": "ur_pebble", "position": [603, 109], "regrow_seconds": 300},
+		{"id": "ur_pebble_15", "kind": "ur_pebble", "position": [854, 236], "regrow_seconds": 300},
+		{"id": "ur_pebble_16", "kind": "ur_pebble", "position": [1181, 578], "regrow_seconds": 300}
+	],
+	"seats": [
+		{"id": "ur_lantern_seat_0", "at": [886, -682], "face": [0.936, -0.351], "off": [867, -668], "pose_lift": 2},
+		{"id": "ur_lantern_seat_1", "at": [908, -638], "face": [0.525, -0.851], "off": [895, -624], "pose_lift": 2},
+		{"id": "ur_lantern_seat_2", "at": [950, -622], "face": [0.0, -1.0], "off": [950, -602], "pose_lift": 2},
+		{"id": "ur_lantern_seat_3", "at": [992, -638], "face": [-0.525, -0.851], "off": [1005, -624], "pose_lift": 2},
+		{"id": "ur_lantern_seat_4", "at": [1014, -682], "face": [-0.936, -0.351], "off": [1033, -668], "pose_lift": 2}
+	],
+	"sit_lines": ["You sit down in the dark. It's very quiet, and quite all right.", "You sit a while. Your companion settles against you, warm in the cool of the cave."],
+	"_hangout_comment": "Living in Underroot (docs/worlds/underroot.md), from the world kit (docs/world-kit.md): gestures and a hum, cairns on Cairn Row (the shared bed), the small folk's seed-cakes and Lamplight nights' lanterns (daily finds). The world's own director reads ur_life.",
+	"hangout": {
+		"gestures": [
+			"wave",
+			"yawn",
+			"hum"
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/ur_hum_0.ogg",
+				"res://assets/audio/ur_hum_1.ogg",
+				"res://assets/audio/ur_hum_2.ogg"
+			],
+			"volume_db": -16
+		},
+		"garden": {
+			"id": "ur_cairn_row",
+			"center": [
+				924,
+				693
+			],
+			"label": "a flat stone on Cairn Row",
+			"spots": [
+				[
+					780,
+					690
+				],
+				[
+					816,
+					696
+				],
+				[
+					852,
+					690
+				],
+				[
+					888,
+					696
+				],
+				[
+					924,
+					690
+				],
+				[
+					960,
+					696
+				],
+				[
+					996,
+					690
+				],
+				[
+					1032,
+					696
+				],
+				[
+					1068,
+					690
+				]
+			],
+			"herbs": 2,
+			"seed_items": [
+				"ur_pebble"
+			],
+			"reach": 30,
+			"notice": 160,
+			"kinds": [
+				"river",
+				"slate",
+				"leaning",
+				"mossy",
+				"tall"
+			],
+			"atlas": "res://assets/sprites/ur_cairns.png",
+			"frame": [
+				16,
+				26
+			],
+			"foot": [
+				8,
+				23
+			],
+			"names": {
+				"river": "a cairn of river stones",
+				"slate": "a cairn of slate",
+				"leaning": "a leaning cairn",
+				"mossy": "a mossy cairn",
+				"tall": "a tall cairn"
+			},
+			"lore": {
+				"river": "Round grey stones, one on another.",
+				"slate": "Flat slates, stacked as neat as plates.",
+				"leaning": "It leans, and doesn't fall. Cairns down here are like that.",
+				"mossy": "The moss has started on it already.",
+				"tall": "Taller than it should stand, and standing."
+			},
+			"glows": {
+				"river": [
+					0.66,
+					1.0,
+					0.82
+				],
+				"slate": [
+					0.66,
+					1.0,
+					0.82
+				],
+				"leaning": [
+					0.66,
+					1.0,
+					0.82
+				],
+				"mossy": [
+					0.66,
+					1.0,
+					0.82
+				],
+				"tall": [
+					0.66,
+					1.0,
+					0.82
+				]
+			},
+			"lines": {
+				"empty": "A flat stone on Cairn Row. Travellers leave cairns here for company. Two pebbles from the tunnels would start one.",
+				"need": "Bring two pebbles from the tunnels to start a cairn here.",
+				"first_planted": "You set one pebble on another, and push a little bark tag in beside them with your name on it. Whoever comes by next will know someone was here.",
+				"planted": "You start another cairn and tag it with your name.",
+				"today": "You've left a cairn today. Leave another tomorrow.",
+				"taken": "Someone's cairn stands there already.",
+				"away": "Walk up to the flat stone to start a cairn.",
+				"sprout": "Two stones, one on the other, and a tag: %s left this. In %s or so it will have grown, and something will come to live on it.",
+				"bud": "A cairn of four stones. %s left it. Something should come to live on it in %s or so.",
+				"open": "%s, left by %s. A glow-worm has come to live on the top stone and lights the row a little.",
+				"wilted": "%s, left by %s, mossed over now. The glow-worm has moved on.",
+				"opened": "A glow-worm has come to live on one of the cairns.",
+				"friend_planted": "%s has started a cairn on Cairn Row."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "small_folk",
+				"spots": [
+					[
+						234,
+						610
+					],
+					[
+						594,
+						610
+					],
+					[
+						1210,
+						232
+					],
+					[
+						1210,
+						-848
+					],
+					[
+						-6,
+						490
+					],
+					[
+						234,
+						-710
+					],
+					[
+						-606,
+						610
+					],
+					[
+						-230,
+						368
+					],
+					[
+						-474,
+						-350
+					],
+					[
+						-1074,
+						-230
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 53
+				},
+				"reach": 48,
+				"coins": 3,
+				"item": "ur_seed_cake",
+				"count": 1,
+				"per": "day",
+				"label": "a seed-cake on the step",
+				"lore": "A seed-cake on a leaf, set out on the step for whoever came all this way. The window's lit; someone's home, though they're not answering. You hear a kettle.",
+				"item_name": "a seed-cake",
+				"look": {
+					"sprite": "res://assets/sprites/ur_seed_cake.png",
+					"foot": [
+						7,
+						8
+					]
+				},
+				"show": "always",
+				"notice": 0,
+				"icon": "ur_seed_cake",
+				"lines": {
+					"given": "You take the seed-cake, and say thank you to the door. %d coins{item}.",
+					"already": "You've had today's seed-cake. Someone else will be home tomorrow.",
+					"away": "Walk up to the step to take it."
+				}
+			},
+			{
+				"key": "lamplight",
+				"spots": [
+					[
+						220,
+						580
+					],
+					[
+						580,
+						580
+					],
+					[
+						1182,
+						219
+					],
+					[
+						1182,
+						-861
+					],
+					[
+						-20,
+						460
+					],
+					[
+						220,
+						-740
+					],
+					[
+						-620,
+						580
+					],
+					[
+						-258,
+						387
+					],
+					[
+						-460,
+						-380
+					],
+					[
+						-1060,
+						-260
+					]
+				],
+				"rule": {
+					"mode": "every",
+					"occasional": {
+						"every": 7,
+						"salt": 61
+					}
+				},
+				"reach": 44,
+				"coins": 4,
+				"item": "ur_thimble_lantern",
+				"count": 1,
+				"per": "day",
+				"label": "a thimble lantern",
+				"lore": "A lantern no bigger than a thimble, hung on a twig beside the door. They've hung out plenty tonight, for visitors.",
+				"item_name": "a thimble lantern",
+				"look": {
+					"sprite": "res://assets/sprites/ur_tiny_lantern.png",
+					"foot": [
+						2,
+						13
+					]
+				},
+				"show": "always",
+				"notice": 0,
+				"icon": "ur_thimble_lantern",
+				"lines": {
+					"given": "You take one of the little lanterns. It's warm. %d coins{item}.",
+					"already": "You've taken a lantern tonight. Leave the rest for the others.",
+					"away": "Walk up to the door to take one."
+				}
+			}
+		]
+	},
+	"ur_life": {
+		"lantern_room": {
+			"seat_prefix": "ur_lantern_seat_",
+			"rect": [
+				660,
+				-780,
+				480,
+				240
+			],
+			"center": [
+				950,
+				-672
+			],
+			"base": 0.45,
+			"per_sitter": 0.2,
+			"rise": 14.0,
+			"fall": 40.0,
+			"swell": 0.6,
+			"swell_fall": 4.0,
+			"dim_companion": 0.65,
+			"glance_gap": [
+				6.0,
+				14.0
+			],
+			"lines": {
+				"sit": "You sit down on a blanket by the cold lantern, and put your light down. The dark comes close, and stays kind.",
+				"worms": "There: one, then three, then more than you can count. Glow-worms, coming out on the roots overhead, the way they do when it's quiet and there's company.",
+				"friend": "Someone is sitting in the Lantern Room. The glow-worms have come out."
+			}
+		},
+		"doors": [
+			{
+				"pos": [
+					214,
+					600
+				],
+				"who": "Old Mother Burrow",
+				"cake": [
+					234,
+					610
+				],
+				"lantern": [
+					220,
+					580
+				]
+			},
+			{
+				"pos": [
+					574,
+					600
+				],
+				"who": "the Twigwhistles",
+				"cake": [
+					594,
+					610
+				],
+				"lantern": [
+					580,
+					580
+				]
+			},
+			{
+				"pos": [
+					1200,
+					216
+				],
+				"who": "a beetle-keeper",
+				"cake": [
+					1210,
+					232
+				],
+				"lantern": [
+					1182,
+					219
+				]
+			},
+			{
+				"pos": [
+					1200,
+					-864
+				],
+				"who": "a mender of cups",
+				"cake": [
+					1210,
+					-848
+				],
+				"lantern": [
+					1182,
+					-861
+				]
+			},
+			{
+				"pos": [
+					-26,
+					480
+				],
+				"who": "someone who sings",
+				"cake": [
+					-6,
+					490
+				],
+				"lantern": [
+					-20,
+					460
+				]
+			},
+			{
+				"pos": [
+					214,
+					-720
+				],
+				"who": "a keeper of the time",
+				"cake": [
+					234,
+					-710
+				],
+				"lantern": [
+					220,
+					-740
+				]
+			},
+			{
+				"pos": [
+					-626,
+					600
+				],
+				"who": "the Pennyroots",
+				"cake": [
+					-606,
+					610
+				],
+				"lantern": [
+					-620,
+					580
+				]
+			},
+			{
+				"pos": [
+					-240,
+					384
+				],
+				"who": "a moth-grower",
+				"cake": [
+					-230,
+					368
+				],
+				"lantern": [
+					-258,
+					387
+				]
+			},
+			{
+				"pos": [
+					-454,
+					-360
+				],
+				"who": "a teller of stories",
+				"cake": [
+					-474,
+					-350
+				],
+				"lantern": [
+					-460,
+					-380
+				]
+			},
+			{
+				"pos": [
+					-1054,
+					-240
+				],
+				"who": "the very oldest",
+				"cake": [
+					-1074,
+					-230
+				],
+				"lantern": [
+					-1060,
+					-260
+				]
+			}
+		],
+		"window": [
+			4,
+			-11
+		],
+		"sense": {
+			"notice_range_low": 280.0,
+			"notice_range_high": 560.0,
+			"notice_cooldown_low": 22.0,
+			"notice_cooldown_high": 10.0,
+			"notice_hold": 2.5
+		},
+		"window_pocket": {
+			"radius": 46,
+			"warm": 1.0,
+			"within": 700
+		},
+		"lamplight": {
+			"every": 7,
+			"salt": 61
+		},
+		"cairn_pocket": {
+			"radius": 44,
+			"warm": 0.35,
+			"within": 520,
+			"max": 4
+		},
+		"door_lines": {
+			"home": "The round window's lit, and there's a seed-cake on the step. Someone's home today: %s.",
+			"sense": "Your companion stops and looks into the roots, at something warm a long way off. A window, lit, somewhere down there.",
+			"lamplight": "Every little window in the roots is lit tonight. Everyone's home."
+		},
+		"marks": {
+			"ur_waymark_0": "home",
+			"ur_waymark_1": "cairns",
+			"ur_waymark_2": "lantern",
+			"ur_waymark_3": "cairns",
+			"ur_waymark_4": "home",
+			"ur_waymark_5": "lantern",
+			"ur_waymark_6": "home",
+			"ur_waymark_7": "cairns",
+			"ur_waymark_8": "home",
+			"ur_waymark_9": "lantern",
+			"ur_waymark_10": "home",
+			"ur_waymark_11": "home",
+			"ur_waymark_12": "lantern",
+			"ur_waymark_13": "home",
+			"ur_waymark_14": "lantern",
+			"ur_waymark_15": "home",
+			"ur_waymark_16": "lantern",
+			"ur_waymark_17": "home",
+			"ur_waymark_18": "lantern",
+			"ur_waymark_19": "home",
+			"ur_waymark_20": "lantern"
+		},
+		"dests": {
+			"home": {
+				"target": [
+					0,
+					790
+				],
+				"name": "the Rootfall"
+			},
+			"cairns": {
+				"target": [
+					924,
+					664
+				],
+				"name": "Cairn Row"
+			},
+			"lantern": {
+				"target": [
+					950,
+					-656
+				],
+				"name": "the Lantern Room"
+			}
+		},
+		"lead": {
+			"reach_low": 9000.0,
+			"reach_high": 9000.0,
+			"pace_low": 80.0,
+			"pace_high": 100.0,
+			"wait_low": 150.0,
+			"wait_high": 190.0,
+			"resume_distance": 90.0,
+			"give_up_distance": 900.0,
+			"waypoint_reach": 26.0,
+			"waypoint_patience": 14.0,
+			"ahead_margin_low": 80.0,
+			"ahead_margin_high": 120.0,
+			"ahead_lateral": 75.0,
+			"ahead_look": 700.0,
+			"ahead_patience_low": 8.0,
+			"ahead_patience_high": 14.0,
+			"arrive_player": 110.0,
+			"arrive_companion": 150.0,
+			"lead_light_radius": 120.0
+		},
+		"lead_lines": {
+			"ask": "Your companion sniffs the scratches, and sets off toward %s. Follow its light.",
+			"here": "You're already here.",
+			"arrived": "Your companion stops and looks back at you: %s.",
+			"let_go": "Your companion gives up the lead and comes to walk beside you. Tap a way-mark again and let it go first.",
+			"called": "Your companion comes back to you.",
+			"busy": "Your companion is already leading you somewhere.",
+			"no_way": "Your companion sniffs the mark, and looks round, and can't find the way from here."
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Underroot'). reveal.type 'follow': a seed glowing deep in the tangle of tunnels. You ask your companion to Go look and FOLLOW its light (FollowGuide / FollowDirector): it leads along a route planned through the tunnels at a pace that grows with bond, waits when you fall behind, holds back (then lets go) if you push ahead of it, and loses the scent after 'reach' px if the bond is young (ask again). When you and it have both arrived (arrive_*), the heart rises. The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "root_heart",
