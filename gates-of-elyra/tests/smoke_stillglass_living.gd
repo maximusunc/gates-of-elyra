@@ -156,7 +156,8 @@ func _boat_checks() -> void:
 	var on_route := false
 	for p in route:
 		on_route = on_route or (info["pos"] as Vector2).distance_to(p) < 400.0
-	_check(on_route and sg._mirror.boat_pos == info["pos"], "it is drawn on the lake, on its route")
+	# the drawn place follows within a fifth of a pixel (it isn't redrawn for less), so allow a pixel
+	_check(on_route and sg._mirror.boat_pos.distance_to(info["pos"]) < 1.0, "it is drawn on the lake, on its route")
 	for k in 2:
 		var e: Dictionary = sg.lily_entry(k)
 		_check(bool(e["_taken"]) == (int(st["moored"]) != k), "post %d's lily is out only while the boat lies there" % k)
