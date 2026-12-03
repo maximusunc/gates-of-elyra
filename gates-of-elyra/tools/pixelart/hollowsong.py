@@ -406,7 +406,220 @@ def _p_board(c):
     c.poly([(0, 7), (17, 7), (15, 4), (2, 4)], lambda x, y, dx, dy: c.put(x, y, lit(CLOTH_RED, dx, dy, 6)))
 
 
+# ------------------------------------------------------------------ living in the canyon (docs/worlds/hollowsong.md)
+GOLD = (1.0, 0.86, 0.52)
+STRING = (0.98, 0.92, 0.78)
+SLICK = ((0.62, 0.44, 0.32), (0.84, 0.66, 0.50), (0.96, 0.86, 0.70))     # sun-warmed slickrock
+COPPER = ((0.46, 0.24, 0.14), (0.74, 0.44, 0.24), (0.96, 0.72, 0.44))
+FEATHER = ((0.30, 0.22, 0.18), (0.56, 0.42, 0.32), (0.86, 0.76, 0.62))
+SAGEP = ((0.34, 0.44, 0.38), (0.54, 0.66, 0.58), (0.78, 0.88, 0.80))
+OCHRE_PAINT = (0.80, 0.30, 0.18)
+WHITE_PAINT = (0.96, 0.92, 0.84)
+
+
+def _p_sounding_stone(c):
+    """THE SOUNDING STONE at the heart of the Choir: a broad drum of banded red rock, worn smooth on top into a
+    shallow bowl that holds the last of the light. Its middle (the bowl) is the gathering's glow."""
+    gy = c.h - 2
+    cx = c.w // 2
+    top = gy - 12
+    for y in range(top, gy):
+        band = RED if ((y - top) // 3) % 2 == 0 else CREAM
+        w = 15 - (1 if y > gy - 3 else 0)
+        for x in range(cx - w, cx + w + 1):
+            c.put(x, y, lit(band, (x - cx) * 0.9, 0.0, w))
+    c.ellipse(cx, top, 15, 5, lambda x, y, dx, dy: c.put(x, y, lit(CREAM, dx, dy * 1.5, 12)))
+    c.ellipse(cx, top, 9, 3, lambda x, y, dx, dy: c.put(x, y, RED[0] if dy < 0 else RED[1]))      # the bowl
+    c.ellipse(cx, top + 0.6, 6, 1.6, lambda x, y, dx, dy: c.glow(x, y, mix(GOLD, (1.0, 0.98, 0.9), 0.3) if dx < 1 else GOLD))
+    for x in (cx - 12, cx - 4, cx + 7):   # a few wind-cut grooves down the side
+        c.line((x, top + 4), (x + 1, gy - 2), lambda x_, y_, dx, dy: c.put(x_, y_, RED[0]) if y_ % 2 else None)
+
+
+def _p_ledge(c):
+    """A flat sandstone ledge to sit on, warm from the sun, with a darker edge where it was cut by water."""
+    gy = c.h - 2
+    cx = c.w // 2
+    c.poly([(1, gy - 1), (2, gy - 5), (cx, gy - 7), (c.w - 3, gy - 5), (c.w - 2, gy - 1), (cx, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(SLICK, dx * 0.5, dy * 1.4, 7)))
+    c.line((3, gy - 1), (c.w - 4, gy - 1), lambda x, y, dx, dy: c.put(x, y, SLICK[0]))
+    c.put(cx - 4, gy - 4, SLICK[2])
+    c.put(cx + 3, gy - 5, SLICK[2])
+
+
+def _p_harp(c):
+    """A WIND-HARP: two weathered juniper posts with a crossbar, five strings of gut between them, a strip of red
+    cloth tied on for the wind, and a stone at each foot. The strings are light (not inked), so they read thin."""
+    gy = c.h - 2
+    lx, rx = 3, c.w - 5
+    for px in (lx, rx):
+        c.poly([(px, 5), (px + 2, 4), (px + 2, gy), (px, gy)], lambda x, y, dx, dy: c.put(x, y, lit(DRYWOOD, dx * 1.6, 0.0, 2)))
+        c.ellipse(px + 1, gy - 1, 3, 1.6, lambda x, y, dx, dy: c.put(x, y, lit(RED, dx, dy, 3)))
+    c.line((lx - 1, 5), (rx + 3, 3), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[1]), width=2.0)
+    c.line((lx, 6), (rx + 2, 4), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[0]))
+    for i in range(5):   # the strings, slanting a little with the crossbar
+        sx = lx + 4 + i * 2
+        c.line((sx, 6 - i * 0.4), (sx, gy - 5), lambda x, y, dx, dy: c.glow(x, y, mix(STRING, GOLD, 0.25 * (i % 2))))
+    c.line((lx + 3, gy - 5), (rx - 1, gy - 5), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[0]))     # the bottom bar
+    c.poly([(rx + 2, 4), (rx + 4, 5), (rx + 5, 11), (rx + 3, 9)], lambda x, y, dx, dy: c.put(x, y, lit(CLOTH_RED, dx, dy, 3)))
+
+
+CAIRN_SPOTS = [(-40, -6), (-20, -6), (0, -6), (20, -6), (40, -6), (-30, 7), (-10, 7), (10, 7), (30, 7)]
+FIELD_W, FIELD_H, FIELD_CY = 124, 38, 18   # the cairn field's image, and the row its spots are measured from
+
+
+def _p_cairn_field(c):
+    """THE CAIRN FIELD: a flat terrace of pale slickrock with a low border of red stones, and nine smoothed places
+    where cairns are stacked (CAIRN_SPOTS, from its middle)."""
+    cx, cy = c.w // 2, FIELD_CY
+    c.ellipse(cx, cy, 58, 15, lambda x, y, dx, dy: c.put(x, y, lit(SLICK, dx * 0.2, dy * 1.2, 30), solid=False))
+    rng = random.Random(9)
+    for _ in range(40):   # hairline cracks and grit
+        x, y = rng.randint(cx - 52, cx + 52), rng.randint(cy - 11, cy + 11)
+        if ((x - cx) / 56.0) ** 2 + ((y - cy) / 14.0) ** 2 < 1.0:
+            c.put(x, y, SLICK[0], solid=False)
+    for (dx, dy) in CAIRN_SPOTS:
+        c.ellipse(cx + dx, cy + dy, 5, 2, lambda x, y, ex, ey: c.put(x, y, mix(SLICK[1], SLICK[0], 0.45) if ey > 0 else SLICK[2], solid=False))
+    for k in range(34):   # the border of stones
+        a = k / 34.0 * math.tau
+        x, y = cx + math.cos(a) * 59, cy + math.sin(a) * 16 + 1
+        r = 1.6 if k % 3 else 2.2
+        ramp = RED if k % 4 else CREAM
+        c.ellipse(x, y, r + 0.4, r * 0.8, lambda x_, y_, dx, dy: c.put(x_, y_, lit(ramp, dx, dy, r)))
+
+
+def _p_slab(c):
+    """A long slab of slickrock on the Red Stair, tilted to the sunset, the warmest place in the canyon to lie
+    back on. Its upper (west) end is a little raised, like a pillow."""
+    gy = c.h - 2
+    c.poly([(1, gy - 2), (3, gy - 9), (c.w - 4, gy - 8), (c.w - 2, gy - 2), (c.w - 5, gy), (3, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(SLICK, dx * 0.15, dy * 1.6, 9)))
+    c.ellipse(6, gy - 7, 4, 2.2, lambda x, y, dx, dy: c.put(x, y, SLICK[2] if dy < 0 else SLICK[1]))
+    c.line((4, gy - 1), (c.w - 6, gy - 1), lambda x, y, dx, dy: c.put(x, y, SLICK[0]))
+    for x in (12, 21, 29):
+        c.put(x, gy - 5, SLICK[0])
+
+
+# ---- the cairn field's cairns: a row per kind, a column per stage (the kit's shared bed, re-skinned)
+CAIRN_KINDS = ["feather", "ochre", "balanced", "bell", "sage"]
+CAIRN_STAGES = ["sprout", "leafy", "bud", "open", "wilted"]
+CAIRN_FW, CAIRN_FH = 16, 24
+CAIRN_FOOT = (8, 21)
+
+
+def _stone(c, x, y, rx, ry, ramp, painted=None):
+    c.ellipse(x, y, rx, ry, lambda x_, y_, dx, dy: c.put(x_, y_, lit(ramp, dx, dy * 1.2, max(rx, ry))))
+    if painted is not None:
+        c.line((x - rx + 1, y), (x + rx - 1, y), lambda x_, y_, dx, dy: c.put(x_, y_, painted))
+
+
+def cairn_frame(kind, stage):
+    """One cairn at one stage. The foot (CAIRN_FOOT) is where it stands. Sprout: one stone set; leafy: two; bud:
+    three; open: the finished cairn with its kind's crown; wilted: toppled by the wind, its stones scattered."""
+    c = Canvas(CAIRN_FW, CAIRN_FH)
+    fx, fy = CAIRN_FOOT
+    ramps = [CREAM, RED, CREAM, RED]
+    paint = OCHRE_PAINT if kind == "ochre" else None
+    paint2 = WHITE_PAINT if kind == "ochre" else None
+    if stage == "wilted":
+        _stone(c, fx - 4, fy - 1, 2.6, 1.4, CREAM)
+        _stone(c, fx + 2, fy - 1, 3.2, 1.6, RED)
+        _stone(c, fx + 5, fy - 3, 1.6, 1.2, CREAM)
+        if kind == "feather":
+            c.line((fx - 6, fy - 4), (fx - 2, fy - 6), lambda x, y, dx, dy: c.put(x, y, FEATHER[1]))
+        if kind == "bell":
+            c.ellipse(fx - 1, fy - 4, 1.4, 1.4, lambda x, y, dx, dy: c.put(x, y, COPPER[1]))
+        c.outline()
+        return c.img
+    n = {"sprout": 1, "leafy": 2, "bud": 3, "open": 4}[stage]
+    layers = [(5.0, 2.2), (4.0, 1.9), (3.0, 1.7), (2.2, 1.4)]
+    if kind == "balanced":
+        layers = [(3.0, 1.8), (4.6, 2.2), (2.4, 1.4), (4.0, 2.0)]   # big on small, tipping and holding
+    y = fy - 2
+    tops = []
+    for i in range(n):
+        rx, ry = layers[i]
+        off = (1 if i % 2 else -1) * (1 if kind == "balanced" else 0)
+        _stone(c, fx + off, y, rx, ry, ramps[i], paint if i % 2 == 0 else paint2)
+        tops.append((fx + off, y - ry))
+        y -= ry * 2 - 0.6
+    if stage == "open":
+        tx, ty = tops[-1]
+        if kind == "feather":
+            c.line((tx, ty), (tx + 2, ty - 7), lambda x, y_, dx, dy: c.put(x, y_, FEATHER[1]))
+            c.line((tx + 1, ty - 1), (tx + 3, ty - 6), lambda x, y_, dx, dy: c.put(x, y_, FEATHER[2]))
+            c.put(tx + 2, ty - 7, FEATHER[0])
+        elif kind == "ochre":
+            c.put(tx, ty - 1, OCHRE_PAINT)   # a dab of ochre on the crown
+        elif kind == "bell":
+            c.line((tx, ty), (tx, ty - 3), lambda x, y_, dx, dy: c.put(x, y_, DRYWOOD[1]))
+            c.line((tx, ty - 3), (tx + 4, ty - 4), lambda x, y_, dx, dy: c.put(x, y_, DRYWOOD[1]))
+            c.ellipse(tx + 4, ty - 1.5, 1.4, 1.6, lambda x, y_, dx, dy: c.put(x, y_, lit(COPPER, dx, dy, 1.6)))
+        elif kind == "sage":
+            for a in (-0.6, 0.0, 0.6):
+                c.line((tx, ty), (tx + math.sin(a) * 3, ty - 4), lambda x, y_, dx, dy: c.put(x, y_, SAGEP[1 if a else 2]))
+        else:   # balanced: one small pebble perched on top
+            _stone(c, tx, ty - 1, 1.4, 1.0, CREAM)
+    c.outline()
+    return c.img
+
+
+def cairn_atlas():
+    img = Image.new("RGBA", (CAIRN_FW * len(CAIRN_STAGES), CAIRN_FH * len(CAIRN_KINDS)), (0, 0, 0, 0))
+    for r, kind in enumerate(CAIRN_KINDS):
+        for col, stage in enumerate(CAIRN_STAGES):
+            img.alpha_composite(cairn_frame(kind, stage), (col * CAIRN_FW, r * CAIRN_FH))
+    return img
+
+
+# ---- what the canyon kept today (a daily find): a song-pebble, worn through by the wind, glinting in the dust
+def kept_pebble():
+    """A small pale pebble with a hole worn through it, half in the dust, a glint on it. Foot (6, 9)."""
+    c = Canvas(13, 12)
+    gy = 9
+    c.ellipse(6, gy, 5.5, 1.4, lambda x, y, dx, dy: c.put(x, y, (0.70, 0.52, 0.38), solid=False, alpha=0.6))
+    c.ellipse(6, gy - 3, 4.4, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(CREAM, dx, dy, 4)))
+    c.disc(7, gy - 3, 1.1, lambda x, y, dx, dy: c.put(x, y, RED[0]))
+    c.glow(4, gy - 5, (1.0, 0.98, 0.9))
+    c.outline()
+    return c.img
+
+
+def item_icon(key):
+    """A world item's small picture (16 x 16), drawn by ItemIcon in the bag, on the hotbar and on the ground."""
+    c = Canvas(16, 16)
+    if key == "hs_flat_stone":
+        c.ellipse(8, 10, 6.4, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(RED, dx, dy * 1.4, 6)))
+        c.line((3, 10), (13, 10), lambda x, y, dx, dy: c.put(x, y, CREAM[2]) if x % 2 else None)
+        c.put(5, 8, RED[2])
+    elif key == "hs_wren_feather":
+        c.line((4, 14), (11, 2), lambda x, y, dx, dy: c.put(x, y, FEATHER[0]))
+        for i in range(2, 11):
+            t = i / 11.0
+            x0, y0 = 4 + 7 * t, 14 - 12 * t
+            w = 2.6 * math.sin(t * math.pi)
+            c.line((x0, y0), (x0 - w, y0 - w * 0.4), lambda x, y, dx, dy: c.put(x, y, FEATHER[2] if i % 3 == 0 else FEATHER[1]))
+            c.line((x0, y0), (x0 + w, y0 + w * 0.3), lambda x, y, dx, dy: c.put(x, y, FEATHER[1] if i % 2 else FEATHER[0]))
+    elif key == "hs_sage":
+        c.line((8, 14), (8, 4), lambda x, y, dx, dy: c.put(x, y, SAGEP[0]))
+        for y0, side in [(5, -1), (7, 1), (9, -1), (11, 1), (4, 1)]:
+            c.ellipse(8 + side * 2.2, y0, 2.0, 1.1, lambda x, y, dx, dy: c.put(x, y, lit(SAGEP, dx, dy, 2)))
+    else:   # hs_song_pebble: a pale pebble with a wind-worn hole, a glint
+        c.ellipse(8, 9, 5.6, 4.6, lambda x, y, dx, dy: c.put(x, y, lit(CREAM, dx, dy, 5)))
+        c.disc(9, 9, 1.4, lambda x, y, dx, dy: c.put(x, y, RED[0]))
+        c.glow(5, 6, (1.0, 0.98, 0.92))
+    c.outline()
+    return c.img
+
+
+ITEM_KEYS = ["hs_flat_stone", "hs_wren_feather", "hs_sage", "hs_song_pebble"]
+
+
 PROP_BUILDERS = {
+    "hs_sounding_stone": ((34, 22), _p_sounding_stone),
+    "hs_ledge": ((22, 10), _p_ledge),
+    "hs_harp": ((22, 38), _p_harp),
+    "hs_cairn_field": ((FIELD_W, FIELD_H), _p_cairn_field),
+    "hs_slab": ((38, 14), _p_slab),
     "hs_boulder": ((25, 18), _p_boulder),
     "hs_cairn": ((15, 20), _p_cairn),
     "hs_hoodoo": ((19, 46), _p_hoodoo),
