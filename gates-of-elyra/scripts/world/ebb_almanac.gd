@@ -1,16 +1,49 @@
 class_name EbbAlmanac
 extends RefCounted
 ## EBBMERE's small rules for living on the flats (docs/worlds/ebbmere.md), pure and tested (tests/test_ebb_almanac.gd).
-## No nodes: numbers in, numbers out. The world's own director (mechanics/worlds/ebbmere.gd) draws from them.
+## No nodes: numbers in, numbers out. Everything here is a function of the SHARED TIDE (TideClock: the same water on
+## every screen) and the baked seabed's elevations, so what one player sees, everyone sees, with nothing sent. The
+## world's own director (mechanics/worlds/ebbmere.gd) draws from them; the server hook (Server.Worlds.Ebbmere) has
+## twins of the ones it judges (hash01, pool_rare, wash_in_s), held to the same vectors.
 ##
-##   * SEA-SPARKLE: about one UTC day in `every` (exactly one in each block, which one hashed by `salt`: the world
-##     kit's DayClock.occasional) the wet sand lights where anyone steps. The same on every screen; never announced.
-##   * THE NOTE IN TODAY'S BOTTLE: the notes come round in turn, one a UTC day, the same for everyone, so a note is
-##     read again only once every note has been.
-##   * WET SAND: whether a place is under the water or in the glossy band just behind it, from its seabed elevation
-##     and the tide's level (TideField / TideClock).
-##   * THE LAMPLIGHTERS' BENCH: how far the view has drifted out to sea (0 home .. 1 out), easing toward where it
-##     should be, and where the camera looks from there.
+##   * FOOTPRINTS: a print on the tide's sand stays until the water reaches it.
+##   * SEA-SPARKLE: about one UTC day in `every` the wet sand lights where anyone steps (DayClock.occasional).
+##   * SANDCASTLES: how long until the rising water reaches a castle's sand, and how far it has slumped.
+##   * THE TIDE POOLS: what each high water leaves in every pool (hashed from the tide's cycle and the pool).
+##   * THE LITTLE BOATS: how far the ebb has carried a boat set afloat at high water.
+##   * THE LAMPLIGHTERS' BENCH: how far the view has drifted out to sea, and where the camera looks.
+
+
+# ------------------------------------------------------------------------------------------------ hashing
+## Integer mix to 32 bits (multipliers small enough that no product leaves 63 bits). Elixir twin: Server.Worlds.Ebbmere.
+static func _mix32(h: int) -> int:
+	h = ((((h >> 16) ^ h) & 0xFFFFFFFF) * 0x45d9f3b) & 0xFFFFFFFF
+	h = ((((h >> 16) ^ h) & 0xFFFFFFFF) * 0x45d9f3b) & 0xFFFFFFFF
+	return ((h >> 16) ^ h) & 0xFFFFFFFF
+
+
+## A stable 0..1 from three integers (FNV-1a over them, then mixed).
+static func hash01(a: int, b: int, salt: int) -> float:
+	var h := 2166136261
+	for v in [a, b, salt]:
+		h = ((h ^ (int(v) & 0xFFFFFFFF)) * 16777619) & 0xFFFFFFFF
+	return float(_mix32(h)) / 4294967296.0
+
+
+# --------------------------------------------------------------------------------------------- footprints
+## Whether a footprint at elevation `elev` is still there with the tide at `level`: the water takes it once it reaches it.
+static func print_kept(elev: float, level: float) -> bool:
+	return elev > level
+
+
+## Whether sand at `elev` is the tide's (it holds a print until the water comes), not the dry dunes' (the wind fills it).
+static func tide_sand(elev: float, high: float) -> bool:
+	return elev < high
+
+
+## Whether sand at elevation `elev` is wet with the tide at `level`: under the water, or within `band` above it.
+static func on_wet_sand(elev: float, level: float, band: float) -> bool:
+	return elev <= level + maxf(0.0, band)
 
 
 ## Whether UTC `day` is a sea-sparkle day, by the spec's `ebbmere.sparkle` block ({ every, salt }).
@@ -21,18 +54,123 @@ static func is_sparkle_day(day: int, cfg: Dictionary) -> bool:
 	return DayClock.occasional(day, every, 1, int(cfg.get("salt", 0))) >= 0
 
 
-## Which of `count` notes is in the bottle on UTC `day` (-1 when there are none).
-static func note_index(day: int, count: int, salt := 0) -> int:
-	if count <= 0:
+# -------------------------------------------------------------------------------------------- sandcastles
+## Seconds until the tide next reaches elevation `elev` at `now_ms`: 0 when the water is on it now, -1 when it never
+## will (it stands over the highest water). The rising water reaches it at the flood's crossing of that level.
+static func wash_in_s(tide: Dictionary, elev: float, now_ms: int) -> float:
+	var lo := float(tide.get("level_low", TideClock.DEFAULTS["level_low"]))
+	var hi := float(tide.get("level_high", TideClock.DEFAULTS["level_high"]))
+	var per := float(tide.get("period_s", TideClock.DEFAULTS["period_s"]))
+	if elev >= hi:
+		return -1.0
+	if elev <= lo or TideClock.level(tide, now_ms) >= elev:
+		return 0.0
+	var c := 2.0 * (elev - lo) / (hi - lo) - 1.0
+	var flood := 1.0 - acos(clampf(c, -1.0, 1.0)) / TAU
+	var d := flood - TideClock.phase(tide, now_ms)
+	if d < 0.0:
+		d += 1.0
+	return d * per
+
+
+## How far a castle at `elev` has slumped with the water at `level` (0 standing .. 1 at the water's edge): the sea
+## starts to lap at it `band` below its sand.
+static func slump(elev: float, level: float, band: float) -> float:
+	return smoothstep(elev - maxf(0.001, band), elev, level)
+
+
+## Which of `designs` a castle is (from where it stands and the tide that will take it), and which `n_features` words it has.
+static func castle_design(spot: int, wash_cycle: int, designs: int) -> int:
+	return mini(designs - 1, int(hash01(wash_cycle, spot, 31) * float(maxi(1, designs))))
+
+
+static func castle_features(spot: int, wash_cycle: int, n_features: int, count := 2) -> Array:
+	var out: Array = []
+	if n_features <= 0:
+		return out
+	var k := 0
+	while out.size() < mini(count, n_features) and k < 12:
+		var f := int(hash01(wash_cycle, spot, 32 + k) * float(n_features)) % n_features
+		if not out.has(f):
+			out.append(f)
+		k += 1
+	return out
+
+
+# -------------------------------------------------------------------------------------------- tide pools
+## Whether a pool is cut off from the sea (you can see in): the water is under its rim.
+static func pool_cut_off(level: float, rim: float, margin: float) -> bool:
+	return level < rim - margin
+
+
+## Which rare thing (an index into `n_rare`) this tide left in `pool`, or -1. Server twin: Server.Worlds.Ebbmere.pool_rare.
+static func pool_rare(cycle: int, pool: int, chance: float, n_rare: int) -> int:
+	if n_rare <= 0 or hash01(cycle, pool, 11) >= chance:
 		return -1
-	return posmod(day + salt, count)
+	return mini(n_rare - 1, int(hash01(cycle, pool, 12) * float(n_rare)))
 
 
-## Whether sand at elevation `elev` is wet with the tide at `level`: under the water, or within `band` above it.
-static func on_wet_sand(elev: float, level: float, band: float) -> bool:
-	return elev <= level + maxf(0.0, band)
+## The common things this tide left in `pool`: up to `most` indices into `n_common` (sometimes none).
+static func pool_commons(cycle: int, pool: int, n_common: int, most := 3) -> Array:
+	var out: Array = []
+	if n_common <= 0:
+		return out
+	var count := int(hash01(cycle, pool, 13) * float(most + 1))   # 0 .. most
+	for k in count:
+		out.append(int(hash01(cycle, pool, 20 + k) * float(n_common)) % n_common)
+	return out
 
 
+## Where the `k`th thing in a pool of radius `r` lies, from its middle (within the always-wet half of the pool).
+static func pool_offset(cycle: int, pool: int, k: int, r: float) -> Vector2:
+	var a := hash01(cycle, pool, 40 + k) * TAU
+	var d := sqrt(hash01(cycle, pool, 60 + k)) * r * 0.45
+	return Vector2(cos(a), sin(a) * 0.8) * d
+
+
+# ------------------------------------------------------------------------------------------ little boats
+## How far the ebb has carried a boat set afloat at `launch_ms` by `now_ms`: 0 riding at the slip, 1 out past the bars,
+## over 1 gone. It rides at the slip while the water is still rising; once the tide turns it drifts as the level drops
+## (fastest at half tide), and it is out to sea before the lowest water. `reach` stretches it (1.15 leaves the path
+## a little before the lowest).
+static func boat_progress(tide: Dictionary, launch_ms: int, now_ms: int, reach := 1.15) -> float:
+	if now_ms <= launch_ms:
+		return 0.0
+	var lo := float(tide.get("level_low", TideClock.DEFAULTS["level_low"]))
+	var hi := float(tide.get("level_high", TideClock.DEFAULTS["level_high"]))
+	var c0 := TideClock.cycle(tide, launch_ms)
+	var c1 := TideClock.cycle(tide, now_ms)
+	if c1 > c0 + 1:
+		return 2.0
+	var p0 := TideClock.phase(tide, launch_ms)
+	var p1 := TideClock.phase(tide, now_ms)
+	# the ebb that carries it is over once the lowest water is past
+	if p1 >= 0.5 and (c1 > c0 or p0 < 0.5):
+		return 2.0
+	var l0 := TideClock.level(tide, launch_ms)
+	var l1 := TideClock.level(tide, now_ms)
+	var peak := hi if c1 > c0 else maxf(l0, l1)
+	return maxf(0.0, (peak - l1) / maxf(0.001, peak - lo) * reach)
+
+
+## A point `s` (0..1) of the way along a polyline, and its heading.
+static func along(path: PackedVector2Array, s: float) -> Dictionary:
+	if path.size() < 2:
+		return { "pos": path[0] if path.size() == 1 else Vector2.ZERO, "dir": Vector2.UP }
+	var total := 0.0
+	for i in path.size() - 1:
+		total += path[i].distance_to(path[i + 1])
+	var want := clampf(s, 0.0, 1.0) * total
+	for i in path.size() - 1:
+		var seg := path[i].distance_to(path[i + 1])
+		if want <= seg or i == path.size() - 2:
+			var t := 0.0 if seg <= 0.0 else clampf(want / seg, 0.0, 1.0)
+			return { "pos": path[i].lerp(path[i + 1], t), "dir": (path[i + 1] - path[i]).normalized() }
+		want -= seg
+	return { "pos": path[path.size() - 1], "dir": Vector2.UP }
+
+
+# ----------------------------------------------------------------------------------- the lamplighters' bench
 ## The bench's view: `v` (0..1) eased toward 1 while `out` (sat on the bench with the evening come down), else
 ## toward 0, over about `secs` s. Snaps the last little bit, so it settles exactly at 0 and 1.
 static func ease_view(v: float, out: bool, delta: float, secs: float) -> float:
@@ -49,3 +187,8 @@ static func ease_view(v: float, out: bool, delta: float, secs: float) -> float:
 static func view_at(home: Vector2, look: Vector2, zoom: float, v: float) -> Dictionary:
 	var e := smoothstep(0.0, 1.0, clampf(v, 0.0, 1.0))
 	return { "center": home + look * e, "zoom": lerpf(1.0, zoom, e) }
+
+
+## The lighthouse beam's bearing (radians) at `t` seconds, turning once every `period` s.
+static func beam_angle(t: float, period: float) -> float:
+	return fposmod(t / maxf(0.1, period), 1.0) * TAU
