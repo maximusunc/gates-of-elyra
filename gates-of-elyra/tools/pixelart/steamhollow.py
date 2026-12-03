@@ -476,30 +476,30 @@ def _p_board(c):
 
 
 IRON = ((0.16, 0.15, 0.17), (0.28, 0.26, 0.28), (0.44, 0.40, 0.40))
-CLAY = ((0.36, 0.20, 0.14), (0.56, 0.32, 0.22), (0.74, 0.48, 0.34))
-EMBER = ((0.70, 0.20, 0.10), (1.0, 0.52, 0.20), (1.0, 0.86, 0.50))
-BAMBOO = ((0.42, 0.36, 0.18), (0.64, 0.56, 0.30), (0.84, 0.78, 0.50))
-EGG = ((0.66, 0.54, 0.42), (0.86, 0.76, 0.62), (0.98, 0.94, 0.86))
+BRONZE = ((0.40, 0.24, 0.12), (0.66, 0.44, 0.22), (0.90, 0.70, 0.42))
 GLASS = ((0.50, 0.70, 0.74), (0.74, 0.90, 0.92), (0.94, 1.0, 1.0))
+ROPE = (0.80, 0.70, 0.52)
 
 
-def _p_brazier(c):
-    """The foot bath's charcoal brazier: a round clay pot on three iron feet, its mouth a bed of glowing coals.
-    The flames, the kettle on its crook and the light are FireView's; this is only the pot under them."""
+def _p_bell_frame(c):
+    """The FOG BELL's frame on Kettle Row: two stout posts, a crossbeam under a little tiled roof, and a hanging
+    striker log on two ropes. The bell itself is a separate sprite (sh_fog_bell) the director hangs and swings."""
     gy = c.h - 2
-    cx = c.w // 2
-    for lx in (cx - 5, cx, cx + 5):
-        c.line((lx, gy - 2), (lx, gy), lambda x, y, dx, dy: c.put(x, y, IRON[1]))
-    c.ellipse(cx, gy - 5, 7.4, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(CLAY, dx, dy, 7)))
-    c.line((cx - 7, gy - 6), (cx + 7, gy - 6), lambda x, y, dx, dy: c.put(x, y, CLAY[0]))
-    c.ellipse(cx, gy - 8, 6.4, 1.8, lambda x, y, dx, dy: c.put(x, y, CLAY[2]))
-    c.ellipse(cx, gy - 8, 4.8, 1.2, lambda x, y, dx, dy: c.glow(x, y, mix(EMBER[1], EMBER[2], max(0.0, 1.0 - abs(dx) / 4.0))))
-    for x, y in [(cx - 3, gy - 8), (cx + 2, gy - 9), (cx + 4, gy - 8)]:
-        c.glow(x, y, EMBER[0])
+    for lx in (3, c.w - 6):
+        c.poly([(lx, 9), (lx + 3, 9), (lx + 3, gy), (lx, gy)], lambda x, y, dx, dy: c.put(x, y, lit(DARKWOOD, dx * 1.4, dy * 0.1, 3)))
+        c.ellipse(lx + 1.5, gy, 3, 1.2, lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx, dy, 3)))
+    c.poly([(2, 9), (c.w - 2, 9), (c.w - 2, 12), (2, 12)], lambda x, y, dx, dy: c.put(x, y, lit(WOOD, dx * 0.2, dy * 2, 4)))
+    c.poly([(0, 9), (c.w, 9), (c.w - 5, 2), (5, 2)], lambda x, y, dx, dy: c.put(x, y, lit(((0.22, 0.26, 0.32), (0.32, 0.38, 0.46), (0.48, 0.56, 0.64)), dx, dy, 8)))
+    c.line((5, 2), (c.w - 5, 2), lambda x, y, dx, dy: c.put(x, y, (0.58, 0.64, 0.70)))
+    # the striker: a short log slung on two ropes beside where the bell hangs
+    for rx in (c.w - 14, c.w - 10):
+        c.line((rx, 12), (rx, 20), lambda x, y, dx, dy: c.put(x, y, ROPE))
+    c.poly([(c.w - 16, 20), (c.w - 8, 20), (c.w - 8, 23), (c.w - 16, 23)], lambda x, y, dx, dy: c.put(x, y, lit(WOOD, dx * 0.3, dy * 1.5, 4)))
+    c.line((c.w - 16, 23), (c.w - 8, 23), lambda x, y, dx, dy: c.put(x, y, DARKWOOD[1]))
 
 
 PROP_BUILDERS = {
-    "sh_brazier": ((18, 14), _p_brazier),
+    "sh_bell_frame": ((36, 40), _p_bell_frame),
     "sh_lantern": ((16, 34), _p_lantern),
     "sh_stone_lantern": ((16, 28), _p_stone_lantern),
     "sh_bucket": ((13, 12), _p_bucket),
@@ -531,19 +531,26 @@ def _sprite(w, h, fn, outline=True):
     return c.img
 
 
-def _egg_basket(c):
-    """Today's spring eggs: a little bamboo basket set in a vent's steam to cook, four eggs showing, a rope handle."""
-    gy = c.h - 2
-    c.line((3, 5), (5, 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
-    c.line((5, 1), (11, 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
-    c.line((11, 1), (13, 5), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
-    for i, (ex, ey) in enumerate([(5, 6), (8, 5), (11, 6), (7, 7)]):
-        c.ellipse(ex, ey, 1.8, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(EGG, dx, dy, 2)))
-    c.poly([(1, 7), (15, 7), (13, gy), (3, gy)], lambda x, y, dx, dy: c.put(x, y, lit(BAMBOO, dx * 0.6, dy * 0.6, 7)))
-    for yy in (9, 11):
-        c.line((2, yy), (14, yy), lambda x, y, dx, dy: c.put(x, y, BAMBOO[0]))
-    for xx in (5, 8, 11):
-        c.line((xx, 8), (xx, gy - 1), lambda x, y, dx, dy: c.put(x, y, BAMBOO[2]) if (x + y) % 2 else None)
+def _fog_bell(c):
+    """The fog bell itself: a bronze bell as big as a bucket, banded, with a bright lip, hung from its crown by a
+    rope. Swung by the director when someone rings it."""
+    cx = c.w // 2
+    c.line((cx, 0), (cx, 2), lambda x, y, dx, dy: c.put(x, y, ROPE))
+    c.disc(cx, 4, 2.0, lambda x, y, dx, dy: c.put(x, y, lit(BRONZE, dx, dy, 2)))
+    c.poly([(cx - 4, 5), (cx + 4, 5), (cx + 5, 7), (cx + 5, 13), (cx + 6, 15), (cx - 6, 15), (cx - 5, 13), (cx - 5, 7)],
+           lambda x, y, dx, dy: c.put(x, y, lit(BRONZE, dx * 1.3, dy * 0.4, 6)))
+    c.line((cx - 5, 9), (cx + 5, 9), lambda x, y, dx, dy: c.put(x, y, BRONZE[0]))
+    c.ellipse(cx, 15, 6.6, 1.6, lambda x, y, dx, dy: c.put(x, y, BRONZE[2] if dy < 0.3 else BRONZE[0]))
+    c.put(cx - 3, 7, (1.0, 0.92, 0.70))
+
+
+def _sandals(c):
+    """A pair of wooden bath sandals left neatly side by side on the edge of the Grand Soak (somebody's in the
+    water), red thongs on pale wood."""
+    for x0 in (1, 7):
+        c.poly([(x0, 1), (x0 + 4, 1), (x0 + 4, 7), (x0, 7)], lambda x, y, dx, dy: c.put(x, y, lit(((0.56, 0.42, 0.28), (0.78, 0.62, 0.42), (0.92, 0.80, 0.60)), dx, dy * 0.5, 3)))
+        c.line((x0 + 1, 2), (x0 + 2, 3), lambda x, y, dx, dy: c.put(x, y, PAPER_RED[1]))
+        c.line((x0 + 3, 2), (x0 + 2, 3), lambda x, y, dx, dy: c.put(x, y, PAPER_RED[1]))
 
 
 def _lost_bell(c):
@@ -569,7 +576,8 @@ def _float_lantern(c):
 
 
 SPRITES = {
-    "sh_egg_basket": ((16, 14), _egg_basket),
+    "sh_fog_bell": ((14, 17), _fog_bell),
+    "sh_sandals": ((13, 9), _sandals),
     "sh_lost_bell": ((16, 14), _lost_bell),
     "sh_float_lantern": ((12, 12), _float_lantern),
 }
@@ -581,26 +589,6 @@ def make_sprite(name):
 
 
 # items: small icons for the bag, the hotbar and the ground (assets/sprites/items/<key>.png)
-def _i_yuzu(c):
-    c.disc(8, 9, 5.2, lambda x, y, dx, dy: c.put(x, y, lit(((0.70, 0.56, 0.10), (0.94, 0.80, 0.22), (1.0, 0.96, 0.56)), dx, dy, 5)))
-    for x, y in [(6, 8), (10, 11), (9, 7), (6, 12)]:
-        c.put(x, y, (0.84, 0.68, 0.16))
-    c.put(8, 3, DARKWOOD[1])
-    c.poly([(9, 3), (13, 1), (14, 3), (11, 5)], lambda x, y, dx, dy: c.put(x, y, lit(MOSSY, dx, dy, 3)))
-
-
-def _i_tea_sprig(c):
-    c.line((4, 14), (10, 3), lambda x, y, dx, dy: c.put(x, y, ((0.30, 0.38, 0.20))))
-    for lx, ly, rx in [(5, 10, 1), (8, 7, -1), (7, 9, 1), (10, 4, 1)]:
-        c.ellipse(lx + rx * 2.5, ly, 2.6, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(((0.16, 0.34, 0.18), (0.30, 0.56, 0.28), (0.56, 0.78, 0.42)), dx, dy, 3)))
-
-
-def _i_spring_egg(c):
-    c.ellipse(8, 9, 4.4, 5.4, lambda x, y, dx, dy: c.put(x, y, lit(EGG, dx, dy, 5)))
-    for x, y in [(6, 7), (10, 10), (9, 6), (7, 12)]:
-        c.put(x, y, EGG[0])
-
-
 def _i_glass_bell(c):
     c.line((8, 1), (8, 3), lambda x, y, dx, dy: c.put(x, y, (0.80, 0.78, 0.66)))
     c.ellipse(8, 8, 4.6, 4.6, lambda x, y, dx, dy: c.put(x, y, mix(GLASS[1], GLASS[2], max(0.0, -dx - dy) / 5.0)), top_only=True)
@@ -610,7 +598,7 @@ def _i_glass_bell(c):
     c.put(6, 6, (1.0, 1.0, 1.0))
 
 
-ITEMS = {"sh_yuzu": _i_yuzu, "sh_tea_sprig": _i_tea_sprig, "sh_spring_egg": _i_spring_egg, "sh_glass_bell": _i_glass_bell}
+ITEMS = {"sh_glass_bell": _i_glass_bell}
 
 
 def make_item(key):
@@ -659,14 +647,17 @@ def _steam_shape(name):
     elif name == "moon":
         E(7, 4, 27, 24)
         d.ellipse([12 * k, 1 * k, 31 * k, 21 * k], fill=0)
-    small = big.resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.8))
+    small = big.resize((w, h), Image.LANCZOS)
+    core = small.filter(ImageFilter.GaussianBlur(0.45))
+    halo = small.filter(ImageFilter.GaussianBlur(1.8))
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = out.load()
-    sp = small.load()
+    cp = core.load()
+    hp = halo.load()
     for y in range(h):
         for x in range(w):
-            a = sp[x, y]
-            if a > 8:
+            a = max(cp[x, y], int(hp[x, y] * 0.55))
+            if a > 6:
                 px[x, y] = (255, 255, 255, a)
     return out
 
