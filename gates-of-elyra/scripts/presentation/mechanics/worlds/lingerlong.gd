@@ -1,0 +1,377 @@
+extends WorldKitDirector
+## LINGERLONG's own director: LIVING THERE (docs/worlds/lingerlong.md). Most of what makes the plaza a place to live
+## in is the world kit, switched on from the spec (the fountain's glow round the bench ring, the gestures and the hum,
+## the prisms, the blossoms and the Nobodies' vases, the saved seat, the birthday cake). This adds what is Lingerlong's
+## own, all from the spec's `lingerlong` block and the pure LingerAlmanac (scripts/world, tested):
+##
+##   * THE FOUNTAIN LIGHTS UP FOR COMPANY (`fountain`): the kit's fire is only a pool of light here, lying under
+##     everyone; this keeps the fountain's jets standing taller the warmer it glows, so friends sitting round the
+##     fountain together make it rise.
+##   * WAVING BACK (`wave`): a wave from anyone in the plaza within a few seconds of yours (either way round) is
+##     waving back. A line says so, and your companion looks toward whoever it was.
+##   * SOMEBODY'S BIRTHDAY (`birthday`): on the birthday cake's day (its daily-find rule, so the server agrees, about
+##     one day in eight, never announced) the plaza is decorated: a cake on a little table by the plaque, balloons tied
+##     at the fountain benches, bunting across the promenade. Your companion decides it's its party.
+##   * LETTING THE AFTERNOON GO (`sunset`): sit at the pool's edge a while and, on your screen only, the plaza lets
+##     the evening come (PlazaGround.hold_evening: the sky goes rose and violet, stars come out, the sun reddens) and
+##     the view drifts out toward the edge of the world. Get up and it holds a little, then the afternoon comes back.
+##     Timing is the shared DeepNight's, fed "sat at the pool's edge" instead of "in a hammock".
+##
+## Cost: a timer per frame, real work every STEP s (a couple of float reads for the fountain). The sunset steps a
+## DeepNight (a few float ops) and touches the ground and the camera only while they're changing. The decorations
+## exist only on a birthday; the balloons sway in a shader and the bunting is drawn once.
+
+const STEP := 0.25
+const DAY_CHECK := 30.0
+const LOOK_GAP := 24.0             # s between the companion's glances at the balloons, on a birthday
+const COMPANION_LINE_DELAY := 4.0
+const BALLOON := "res://assets/sprites/ll_balloon@2x.png"
+const CAKE_TABLE := "res://assets/sprites/ll_cake_table@2x.png"
+const BALLOON_SHADER := "res://assets/ll_balloon.gdshader"
+
+## Said once a session each (the birthday's first line, the first evening at the pool).
+static var _said: Dictionary = {}
+
+var _cfg: Dictionary = {}
+var _clock := 0.0
+var _acc := 0.0
+var _day_acc := 0.0
+var _later_in := -1.0
+var _later := ""
+
+# the fountain
+var _swell_k := 1.3
+
+# waving
+var _window := 8.0
+var _gap := 20.0
+var _mine := -INF
+var _theirs := -INF
+var _their_by := ""
+var _last_line := -INF
+
+# the birthday
+var _bday: Dictionary = {}
+var _bday_rule: Dictionary = {}
+var _bday_n := 0
+var _birthday := false
+var _party: Array = []             # the nodes put up for it
+var _balloon_at: Array = []        # Vector2 where each balloon is tied
+var _look_acc := 0.0
+
+# the sunset
+var _sunset: Dictionary = {}
+var _sunset_seats: Dictionary = {}  # seat index -> true
+var _night: DeepNight
+var _level := 0.0
+var _view := 0.0
+var _holding := false
+var _evenings := 0
+var _companion_in := -1.0
+
+
+func kit_setup(k: WorldKit) -> void:
+	super.kit_setup(k)
+	Net.gestured.connect(_on_gestured)
+	# our own gestures come from the gesture bar the hangout listens to (only the hangout holds it)
+	var bar: Variant = k.hangout.get("_bar") if k.hangout != null else null
+	if bar is Object and (bar as Object).has_signal("gestured"):
+		(bar as Object).connect("gestured", _on_my_gesture)
+
+
+func configure(data: Dictionary) -> void:
+	_cfg = data.get("lingerlong", {}) if data.get("lingerlong", {}) is Dictionary else {}
+	if _cfg.is_empty():
+		return
+	_swell_k = float((_cfg.get("fountain", {}) as Dictionary).get("swell", 1.3))
+	var wave: Dictionary = _cfg.get("wave", {})
+	_window = float(wave.get("window", 8.0))
+	_gap = float(wave.get("gap", 20.0))
+	# the fountain's glow lies on the floor, under everyone and under the fountain itself: it moves from the y-sorted
+	# Scenery onto the flat layer, after the floor and the benches (it keeps its place in the world)
+	var fv: Variant = kit.hangout.fire_view() if kit.hangout != null else null
+	if fv is Node2D and kit.world_art != null and (fv as Node2D).get_parent() != kit.world_art:
+		(fv as Node2D).reparent(kit.world_art)
+	_setup_birthday(data)
+	_setup_sunset()
+	_day_acc = DAY_CHECK
+
+
+func update(delta: float) -> void:
+	if delta <= 0.0 or _cfg.is_empty():
+		return
+	_clock += delta
+	if _later_in >= 0.0:
+		_later_in -= delta
+		if _later_in < 0.0:
+			kit.hint(_later)
+	_acc += delta
+	if _acc >= STEP:
+		_step_fountain()
+		_step_birthday(_acc)
+		_acc = 0.0
+	_day_acc += delta
+	if _day_acc >= DAY_CHECK:
+		_day_acc = 0.0
+		set_birthday(LingerAlmanac.is_birthday(kit.today(), _bday_rule, _bday_n))
+	_update_sunset(delta)
+
+
+func _say_later(text: String, delay: float) -> void:
+	if text == "":
+		return
+	_later = text
+	_later_in = delay
+
+
+# ------------------------------------------------------------------------------------ the fountain's company
+func _step_fountain() -> void:
+	var fire: Variant = kit.hangout.fire_view() if kit.hangout != null else null
+	var fountain: Variant = kit.host.fountain_view() if kit.host != null and kit.host.has_method("fountain_view") else null
+	if not fire is FireView or not fountain is FountainView:
+		return
+	var want := LingerAlmanac.swell_for((fire as FireView).warmth(), _swell_k)
+	var now := (fountain as FountainView).swelling()
+	if want > now + 0.01:
+		(fountain as FountainView).swell(want - now)
+
+
+# ------------------------------------------------------------------------------------------------- waving back
+func _on_my_gesture(kind: String) -> void:
+	if kind != "wave":
+		return
+	_mine = _clock
+	if LingerAlmanac.waved_back(_theirs, _mine, _window):
+		_answered(String((_cfg.get("wave", {}) as Dictionary).get("lines", {}).get("you_back", "")))
+
+
+func _on_gestured(by: String, kind: String) -> void:
+	if kind != "wave" or _cfg.is_empty():
+		return
+	_theirs = _clock
+	_their_by = by
+	if LingerAlmanac.waved_back(_mine, _theirs, _window):
+		_answered(String((_cfg.get("wave", {}) as Dictionary).get("lines", {}).get("back", "")))
+
+
+## How many times a wave has been answered this visit (tests).
+var answered := 0
+
+
+func _answered(line: String) -> void:
+	if _clock - _last_line < _gap:
+		return
+	_last_line = _clock
+	answered += 1
+	kit.hint(line)
+	var who: Variant = kit.presence.peer_avatar(_their_by) if kit.presence != null and _their_by != "" else null
+	if who is Node2D and kit.companion.is_met():
+		kit.companion.glance_toward((who as Node2D).position + Vector2(0, -14))
+
+
+# ---------------------------------------------------------------------------------------- somebody's birthday
+func _setup_birthday(data: Dictionary) -> void:
+	_bday = _cfg.get("birthday", {})
+	var key := String(_bday.get("find", ""))
+	for f in (data.get("hangout", {}) as Dictionary).get("daily_finds", []):
+		if f is Dictionary and String(f.get("key", "")) == key:
+			_bday_rule = f.get("rule", {})
+			_bday_n = (f.get("spots", []) as Array).size()
+
+
+## Whether today is somebody's birthday here (tests).
+func birthday() -> bool:
+	return _birthday
+
+
+func party_nodes() -> Array:
+	return _party
+
+
+## Put the decorations up (or take them down): the day's rule decides; a test may force it.
+func set_birthday(on: bool) -> void:
+	if on == _birthday:
+		return
+	_birthday = on
+	for n in _party:
+		if is_instance_valid(n):
+			if (n as Node).get_parent() != null:
+				(n as Node).get_parent().remove_child(n)   # out of the tree now, so a new decoration can take its name
+			(n as Node).queue_free()
+	_party.clear()
+	_balloon_at.clear()
+	if on:
+		_decorate()
+
+
+func _decorate() -> void:
+	var tints: Array = _bday.get("tints", [[1, 1, 1]])
+	var tex: Texture2D = load(BALLOON) if ResourceLoader.exists(BALLOON) else null
+	var mat: ShaderMaterial = null
+	if ResourceLoader.exists(BALLOON_SHADER):
+		mat = ShaderMaterial.new()
+		mat.shader = load(BALLOON_SHADER)
+	if tex != null:
+		for b in _bday.get("balloons", []):
+			if not b is Array or (b as Array).size() < 2:
+				continue
+			var sp := Sprite2D.new()
+			sp.name = "LLBalloon%d" % _party.size()
+			sp.texture = tex
+			sp.centered = false
+			sp.offset = Vector2(-tex.get_width() * 0.5, -tex.get_height())
+			sp.scale = Vector2(0.5, 0.5)
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			sp.position = Vector2(float(b[0]), float(b[1]))
+			var tint: Variant = tints[int(b[2]) % tints.size()] if (b as Array).size() > 2 and not tints.is_empty() else [1, 1, 1]
+			sp.modulate = WorldData.to_color(tint)
+			sp.material = mat
+			kit.scenery.add_child(sp)
+			_party.append(sp)
+			_balloon_at.append(sp.position)
+	var table_tex: Texture2D = load(CAKE_TABLE) if ResourceLoader.exists(CAKE_TABLE) else null
+	if table_tex != null and _bday.has("table"):
+		var t := Sprite2D.new()
+		t.name = "LLCakeTable"
+		t.texture = table_tex
+		t.centered = false
+		t.offset = Vector2(-table_tex.get_width() * 0.5, -table_tex.get_height() + 16.0)   # its foot, 8 world px up
+		t.scale = Vector2(0.5, 0.5)
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		t.position = WorldData.to_vec2(_bday["table"])
+		kit.scenery.add_child(t)
+		_party.append(t)
+	if not (_bday.get("bunting", []) as Array).is_empty():
+		var bunting := LLBunting.new()
+		bunting.name = "LLBunting"
+		bunting.setup(_bday)
+		kit.host.add_child(bunting)
+		kit.host.move_child(bunting, kit.scenery.get_index() + 1)
+		_party.append(bunting)
+
+
+func _step_birthday(dt: float) -> void:
+	if not _birthday or kit.player == null:
+		return
+	var near := WorldData.to_vec2(_bday.get("near", [0, 0]))
+	var inside := kit.player.position.distance_to(near) < float(_bday.get("near_radius", 600.0))
+	if not inside:
+		return
+	var lines: Dictionary = _bday.get("lines", {})
+	var said_key := "birthday:%d" % kit.today()
+	if not _said.has(said_key):
+		_said[said_key] = true
+		kit.hint(String(lines.get("first", "")))
+		if kit.companion.is_met():
+			kit.companion.delight_at(kit.companion.position + Vector2(8, -4))
+		_say_later(String(lines.get("companion", "")), COMPANION_LINE_DELAY)
+	_look_acc += dt
+	if _look_acc >= LOOK_GAP and not _balloon_at.is_empty() and kit.companion.is_met():
+		_look_acc = 0.0
+		var best: Vector2 = _balloon_at[0]
+		for p in _balloon_at:
+			if (p as Vector2).distance_squared_to(kit.companion.position) < best.distance_squared_to(kit.companion.position):
+				best = p
+		if best.distance_to(kit.companion.position) < 260.0:
+			kit.companion.glance_toward(best + Vector2(0, -40))
+
+
+# --------------------------------------------------------------------------------- letting the afternoon go
+func _setup_sunset() -> void:
+	_sunset = _cfg.get("sunset", {})
+	_night = DeepNight.from_spec({ "lie_seconds": _sunset.get("sit_seconds", 5.0), "fade_in": _sunset.get("fade_in", 9.0),
+		"linger": _sunset.get("linger", 25.0), "fade_out": _sunset.get("fade_out", 14.0) })
+	_sunset_seats = {}
+	if PlayerView.seats != null:
+		for id in _sunset.get("seats", []):
+			var i := PlayerView.seats.index_of(String(id))
+			if i >= 0:
+				_sunset_seats[i] = true
+
+
+## Whether we're sitting at the pool's edge (sat there with Use, or drawn sitting because we stopped on its anchor).
+func at_pool_edge() -> bool:
+	return not _sunset_seats.is_empty() and kit.player != null and _sunset_seats.has(kit.player.seat_index())
+
+
+## How far our own evening has come (0 afternoon .. 1 evening), and how far the view has drifted out (tests).
+func evening() -> float:
+	return _level
+
+
+func view() -> float:
+	return _view
+
+
+func _update_sunset(delta: float) -> void:
+	if _night == null or _sunset_seats.is_empty():
+		return
+	var sat := at_pool_edge()
+	var lv := _night.step(sat, delta)
+	if not is_equal_approx(lv, _level) or (lv == 0.0 and _level != 0.0):
+		var was := _level
+		_level = lv
+		var lines: Dictionary = _sunset.get("lines", {})
+		if was == 0.0 and lv > 0.0:
+			_evenings += 1
+			kit.hint(String(lines.get("evening" if _evenings == 1 else "again", "")))
+			_companion_in = COMPANION_LINE_DELAY if _evenings == 1 else -1.0
+		elif lv == 0.0 and was > 0.0 and not sat:
+			kit.hint(String(lines.get("back", "")))
+		var ground: Variant = kit.world_art.plaza_ground() if kit.world_art != null else null
+		if ground is PlazaGround:
+			(ground as PlazaGround).hold_evening(lv)
+	if _companion_in >= 0.0:
+		_companion_in -= delta
+		if _companion_in < 0.0 and sat:
+			kit.hint(String((_sunset.get("lines", {}) as Dictionary).get("companion", "")))
+			if kit.companion.is_met():
+				kit.companion.glance_toward(kit.player.position + Vector2(0, -400))
+	# the view drifts out over the pool toward the edge while you sit there in the evening, and home when you get up
+	var nv := LingerAlmanac.ease_view(_view, sat and _level > 0.0, delta, float(_sunset.get("ease", 1.4)))
+	if nv == _view and not (_holding and nv > 0.0):
+		return
+	_view = nv
+	var cam: Variant = kit.host.get("_camera") if kit.host != null else null
+	if not cam is CameraRig:
+		return
+	if _view > 0.0:
+		var v := LingerAlmanac.view_at(kit.player.position, WorldData.to_vec2(_sunset.get("look", [260, -250])),
+			float(_sunset.get("zoom", 0.86)), _view)
+		(cam as CameraRig).hold_view(v["center"], float(v["zoom"]))
+		_holding = true
+	elif _holding:
+		(cam as CameraRig).end_hold()
+		_holding = false
+
+
+## The birthday's bunting, strung across the promenade: drawn once (strings and little pastel flags), over everyone
+## walking under it.
+class LLBunting extends Node2D:
+	var _strings: Array = []       # [[Vector2 ...]]
+	var _flags: Array = []
+
+	func setup(cfg: Dictionary) -> void:
+		var h := float(cfg.get("bunting_height", 64.0))
+		var sag := float(cfg.get("sag", 16.0))
+		var spacing := float(cfg.get("flag_spacing", 14.0))
+		for s in cfg.get("bunting", []):
+			if not s is Array or (s as Array).size() < 2:
+				continue
+			var a := WorldData.to_vec2(s[0]) - Vector2(0, h)
+			var b := WorldData.to_vec2(s[1]) - Vector2(0, h)
+			_strings.append(LingerAlmanac.bunting(a, b, sag, spacing))
+		for c in cfg.get("flags", [[1, 0.7, 0.8]]):
+			_flags.append(WorldData.to_color(c))
+		queue_redraw()
+
+	func _draw() -> void:
+		var line := Color(0.62, 0.50, 0.66, 0.85)
+		for pts in _strings:
+			var arr := PackedVector2Array(pts)
+			draw_polyline(arr, line, 1.0, true)
+			for i in range(1, arr.size() - 1):
+				var p := arr[i]
+				var c: Color = _flags[i % _flags.size()] if not _flags.is_empty() else Color.WHITE
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-3.5, 0), p + Vector2(3.5, 0), p + Vector2(0, 8)]), c)
+				draw_line(p + Vector2(-3.5, 0), p + Vector2(0, 8), c.darkened(0.12), 1.0, true)
