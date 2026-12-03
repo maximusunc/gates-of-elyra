@@ -346,9 +346,9 @@ SHORE = [{"id": "shore_%d" % i, "type": "sg_shore", "position": [round(x), round
 print("shore wall:", len(SHORE), "solid posts")
 
 # ── LIVING BY THE LAKE (docs/worlds/stillglass.md) ───────────────────────────────────────────────────
-# Laid AFTER the scatter (so nothing elsewhere moves): what stands where these go is dropped (CLEARINGS). Two kit
-# pieces (docs/world-kit.md: the world's items and pickups, seats and gestures, one daily find) and the rest is the
-# lake's own, in its world director (scripts/presentation/mechanics/worlds/stillglass.gd) and server hook
+# Laid AFTER the scatter (so nothing elsewhere moves): what stands where these go is dropped (CLEARINGS). From the
+# world kit (docs/world-kit.md) only plain parts: the lake's items, skipping stones to pick up, places to sit, and the
+# hum. Everything else is the lake's own, in its world director (scripts/presentation/mechanics/worlds/stillglass.gd) and server hook
 # (server/lib/server/worlds/stillglass.ex), which both read the `stillglass` block below.
 AUDIO = "res://assets/audio/"
 SPR = "res://assets/sprites/"
@@ -358,7 +358,6 @@ ITEMS = [   # the lake's own small things (ids 1340-1359)
      "pickup": "a flat skipping stone"},
     {"id": 1341, "key": "sg_mirror_pebble", "name": "Mirror Pebble", "category": "trinket", "color": [0.86, 0.92, 0.98], "sell": 2},
     {"id": 1342, "key": "sg_lily", "name": "Dry Water-Lily", "category": "trinket", "color": [0.96, 0.94, 0.98], "sell": 2},
-    {"id": 1343, "key": "sg_silver_feather", "name": "Silver Feather", "category": "trinket", "color": [0.84, 0.88, 0.96], "sell": 2},
 ]
 
 
@@ -439,15 +438,8 @@ for a, b in zip(BOAT_ROUTE[:-1], BOAT_ROUTE[1:]):
         q = (a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10)
         assert is_water(q) and is_water((q[0], q[1] + 20)), ("the boat runs aground", q)
 
-# THE SILVER FEATHER: a feather on the north bank, left by one of the lake's other animals (a daily find that shows
-# only when you and your companion come by together).
-FEATHER_SPOTS = []
-for x in (-930, -640, -260, 40, 330, 760, 1040):
-    FEATHER_SPOTS.append([x, round(waterline(x) - 34)])
-
 LIFE_PLACED = ([(x, y, 18) for _, x, y in STEP_SEATS] + [(LOOK_AT[0], LOOK_AT[1], 24)]
-               + [(lg["at"][0], lg["at"][1], 26) for lg in LEDGES] + [(g[0], g[1], 16) for g in (bp["gift"] for bp in BOAT_POSTS)]
-               + [(x, y, 16) for x, y in FEATHER_SPOTS])
+               + [(lg["at"][0], lg["at"][1], 26) for lg in LEDGES] + [(g[0], g[1], 16) for g in (bp["gift"] for bp in BOAT_POSTS)])
 CLEARINGS = ([(STEP_X, STEP_WL - 30, 110), (LOOK_AT[0], LOOK_AT[1], 70)] + [(lg["at"][0], lg["at"][1], 60) for lg in LEDGES]
              + [(bp["gift"][0], bp["gift"][1], 40) for bp in BOAT_POSTS])
 
@@ -532,21 +524,8 @@ SIT_LINES = ["You sit at the water's edge. Down in the lake, you sit down too.",
              "You sit very still. The lake keeps still with you."]
 
 HANGOUT = {
-    "gestures": ["wave", "yawn", "hum"],
+    "gestures": ["hum"],        # sat on the steps, a hum is the one thing to do (the lake hums back)
     "hum": {"sounds": [AUDIO + "sg_hum_%d.ogg" % i for i in range(3)], "volume_db": -15},
-    "daily_finds": [
-        {"key": "sg_feather", "spots": FEATHER_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 53},
-         "reach": 60, "coins": 3, "item": "sg_silver_feather", "count": 1, "per": "day",
-         "show": "together", "show_within": 150, "companion_within": 170, "notice": 210,
-         "label": "a silver feather", "item_name": "a silver feather", "verb": "Take",
-         "lore": "A long feather, silver-grey and perfectly dry, lying on the bank. No bird like it has ever stood on this shore. "
-                 "Something walked along the water here, on the other side.",
-         "look": {"icon": "sg_silver_feather", "size": 14, "glow": [0.88, 0.94, 1.0]},
-         "lines": {"found": "Your companion stops and stares at the bank. There's a feather there that wasn't a moment ago.",
-                   "given": "You pick up the feather. It's lighter than a feather should be. %d coins{item}.",
-                   "already": "You've found today's feather. Another will be left tomorrow, somewhere along the bank.",
-                   "away": "Walk up to the feather to take it."}},
-    ],
 }
 
 LIFE = {
@@ -604,8 +583,6 @@ LIFE = {
     },
 }
 assert is_water(LIFE["night"]["moon"])
-for x, y in FEATHER_SPOTS:
-    assert not is_water((x, y)) and is_water((x, y + 50)), (x, y)
 
 ALL_PROPS = SPECIAL + PROPS + LIFE_PROPS + SHORE
 

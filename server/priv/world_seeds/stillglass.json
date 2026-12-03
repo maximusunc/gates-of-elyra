@@ -1521,8 +1521,7 @@
 	"items": [
 		{"id": 1340, "key": "sg_skip_stone", "name": "Skipping Stone", "category": "material", "color": [0.74, 0.78, 0.84], "sell": 1, "pickup": "a flat skipping stone"},
 		{"id": 1341, "key": "sg_mirror_pebble", "name": "Mirror Pebble", "category": "trinket", "color": [0.86, 0.92, 0.98], "sell": 2},
-		{"id": 1342, "key": "sg_lily", "name": "Dry Water-Lily", "category": "trinket", "color": [0.96, 0.94, 0.98], "sell": 2},
-		{"id": 1343, "key": "sg_silver_feather", "name": "Silver Feather", "category": "trinket", "color": [0.84, 0.88, 0.96], "sell": 2}
+		{"id": 1342, "key": "sg_lily", "name": "Dry Water-Lily", "category": "trinket", "color": [0.96, 0.94, 0.98], "sell": 2}
 	],
 	"pickups": [
 		{"id": "sg_skip_stone_1", "kind": "sg_skip_stone", "position": [655, 652], "regrow_seconds": 300},
@@ -1555,8 +1554,6 @@
 	"sit_lines": ["You sit at the water's edge. Down in the lake, you sit down too.", "You sit very still. The lake keeps still with you."],
 	"hangout": {
 		"gestures": [
-			"wave",
-			"yawn",
 			"hum"
 		],
 		"hum": {
@@ -1566,75 +1563,7 @@
 				"res://assets/audio/sg_hum_2.ogg"
 			],
 			"volume_db": -15
-		},
-		"daily_finds": [
-			{
-				"key": "sg_feather",
-				"spots": [
-					[
-						-930,
-						-183
-					],
-					[
-						-640,
-						-312
-					],
-					[
-						-260,
-						-350
-					],
-					[
-						40,
-						-330
-					],
-					[
-						330,
-						-307
-					],
-					[
-						760,
-						-173
-					],
-					[
-						1040,
-						-9
-					]
-				],
-				"rule": {
-					"mode": "shuffle",
-					"per_day": 1,
-					"salt": 53
-				},
-				"reach": 60,
-				"coins": 3,
-				"item": "sg_silver_feather",
-				"count": 1,
-				"per": "day",
-				"show": "together",
-				"show_within": 150,
-				"companion_within": 170,
-				"notice": 210,
-				"label": "a silver feather",
-				"item_name": "a silver feather",
-				"verb": "Take",
-				"lore": "A long feather, silver-grey and perfectly dry, lying on the bank. No bird like it has ever stood on this shore. Something walked along the water here, on the other side.",
-				"look": {
-					"icon": "sg_silver_feather",
-					"size": 14,
-					"glow": [
-						0.88,
-						0.94,
-						1.0
-					]
-				},
-				"lines": {
-					"found": "Your companion stops and stares at the bank. There's a feather there that wasn't a moment ago.",
-					"given": "You pick up the feather. It's lighter than a feather should be. %d coins{item}.",
-					"already": "You've found today's feather. Another will be left tomorrow, somewhere along the bank.",
-					"away": "Walk up to the feather to take it."
-				}
-			}
-		]
+		}
 	},
 	"stillglass": {
 		"skip": {

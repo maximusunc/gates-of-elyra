@@ -2,7 +2,7 @@ defmodule Server.StillglassLivingTest do
   @moduledoc """
   STILLGLASS's "living by the lake" (docs/worlds/stillglass.md), read from the committed seed: the world kit pieces
   its spec switches on (the lake's own items, skipping stones to pick up, the listening steps and the looking stone
-  to sit on, the silver feather), its own hook's pure rules (the reflected boat, held to the client's vectors; how a
+  to sit on, the hum), its own hook's pure rules (the reflected boat, held to the client's vectors; how a
   skip goes), then the channel on a copy of the real world: skip stones from a ledge (a stone taken each time, every
   skip told to the world, the first odd skip of the day paid once) and take the boat's lily while it is in.
   """
@@ -55,7 +55,7 @@ defmodule Server.StillglassLivingTest do
   describe "the seed" do
     test "the lake's own things, in Stillglass's own range" do
       items = WorldItems.from_core(core())
-      assert Enum.map(items, & &1.key) == ["sg_skip_stone", "sg_mirror_pebble", "sg_lily", "sg_silver_feather"]
+      assert Enum.map(items, & &1.key) == ["sg_skip_stone", "sg_mirror_pebble", "sg_lily"]
       assert Enum.all?(items, &(&1.id in 1340..1359))
       assert WorldItems.pickup_items(core()) |> Map.keys() == ["sg_skip_stone"]
       assert length(core()["pickups"]) >= 14
@@ -65,12 +65,12 @@ defmodule Server.StillglassLivingTest do
       assert Server.WorldHook.for_core(core()) == Stillglass
     end
 
-    test "seats: five steps and the looking stone; and the feather is a small daily find" do
+    test "seats: five steps and the looking stone; a hum; no daily find" do
       ids = Enum.map(core()["seats"], & &1["id"])
       assert length(Enum.filter(ids, &String.starts_with?(&1, "sg_step_"))) == 5
       assert "sg_looking_stone" in ids
-      [feather] = DailyFinds.config(core())
-      assert feather.key == "sg_feather" and feather.coins == 3 and feather.item == "sg_silver_feather"
+      assert DailyFinds.config(core()) == []
+      assert core()["hangout"]["gestures"] == ["hum"]
     end
 
     test "the spec's boat runs on the same clock as these tests" do

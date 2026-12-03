@@ -2,7 +2,7 @@ extends WorldKitDirector
 ## STILLGLASS's own director: LIVING BY THE LAKE (docs/worlds/stillglass.md). The lake keeps a second copy of
 ## everything, and does not always copy faithfully; everything here grows out of that. The world kit gives the
 ## lake's own items, the skipping stones lying about, somewhere to sit (the listening steps, the looking stone) and
-## the silver feather (a daily find). This adds what is the lake's own, all from the spec's `stillglass` block and
+## the hum. This adds what is the lake's own, all from the spec's `stillglass` block and
 ## the pure StillLake (scripts/world, tested), with a server hook (Server.Worlds.Stillglass) for what it must decide:
 ##
 ##   * SKIPPING STONES (`skip`): from a ledge, Use ("Skip") throws a stone across the water; the server takes one,

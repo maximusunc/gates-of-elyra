@@ -1,8 +1,8 @@
 extends SceneTree
 ## Headless smoke test for STILLGLASS's "living by the lake" (docs/worlds/stillglass.md). Loads the real World scene from
 ## the fixture and checks every piece is up:
-##   * the world kit's pieces, from the spec: the lake's own items, skipping stones lying along the shore, the listening
-##     steps and the looking stone to sit on, the silver feather (a daily find);
+##   * the world kit's plain parts, from the spec: the lake's own items, skipping stones lying along the shore, the
+##     listening steps and the looking stone to sit on, and the hum;
 ##   * Stillglass's own director (mechanics/worlds/stillglass.gd): skip a stone from a ledge (Use says "Skip", the hook
 ##     is asked, the server's word starts a flight whose touches ring the water, and an odd one ends with the gift's
 ##     line); hum on the steps and, when two hum together, the lake hums back; the reflected boat is where the clock says
@@ -71,7 +71,7 @@ func _kit_checks() -> void:
 	_check(sg != null, "Stillglass's own director is there")
 	sg.send_world = func(e: String, p: Dictionary) -> void: _sent.append([e, p])
 	var keys: Array = (_spec["items"] as Array).map(func(i: Dictionary) -> String: return String(i["key"]))
-	_check(keys == ["sg_skip_stone", "sg_mirror_pebble", "sg_lily", "sg_silver_feather"], "the lake's own things: %s" % [keys])
+	_check(keys == ["sg_skip_stone", "sg_mirror_pebble", "sg_lily"], "the lake's own things: %s" % [keys])
 	var ids_ok := true
 	for i in _spec["items"]:
 		ids_ok = ids_ok and int(i["id"]) >= 1340 and int(i["id"]) <= 1359
@@ -79,8 +79,7 @@ func _kit_checks() -> void:
 	var picks: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup"))
 	_check(picks.size() == (_spec["pickups"] as Array).size() and picks.size() >= 14, "skipping stones lie along the shore (%d)" % picks.size())
 	_check(PlayerView.seats.index_of("sg_step_0") >= 0 and PlayerView.seats.index_of("sg_looking_stone") >= 0, "the steps and the looking stone are seats")
-	var finds: Array = _spec["hangout"]["daily_finds"]
-	_check(finds.size() == 1 and String(finds[0]["key"]) == "sg_feather" and String(finds[0]["show"]) == "together", "the silver feather shows only to the two of you together")
+	_check(not (_spec["hangout"] as Dictionary).has("daily_finds") and _spec["hangout"]["gestures"] == ["hum"], "no daily find; sat down, the one gesture is a hum")
 	_check(sg._layer != null and sg._night_mat != null and sg._mirror.visible, "the lake's night and the mirror are drawn through the water's own bitmap")
 
 

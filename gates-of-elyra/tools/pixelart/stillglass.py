@@ -445,25 +445,17 @@ def item_icon(key):
         for k in range(3):             # a sky-bright streak across it, the way a mirror holds the light
             c.put(5 + k, 7 + k, (1.0, 1.0, 1.0), solid=False)
         c.put(10, 11, MIR[0])
-    elif key == "sg_lily":
+    else:   # sg_lily
         PET = ((0.78, 0.78, 0.86), (0.94, 0.94, 0.98), (1.0, 1.0, 1.0))
         c.ellipse(8, 11, 6.4, 2.4, lambda x, y, dx, dy: c.put(x, y, lit(((0.42, 0.52, 0.46), (0.58, 0.68, 0.60), (0.76, 0.84, 0.76)), dx, dy, 5)))
         for (x, y, r) in ((5, 8, 2.0), (11, 8, 2.0), (8, 6, 2.4), (6, 5, 1.6), (10, 5, 1.6), (8, 9, 1.8)):
             c.disc(x, y, r, lambda xx, yy, dx, dy: c.put(xx, yy, lit(PET, dx, dy, r)))
         c.put(8, 7, (1.0, 0.90, 0.56), solid=False)
-    else:   # sg_silver_feather: a long pale feather lying on the slant, a dark quill
-        FEA = ((0.56, 0.62, 0.74), (0.80, 0.85, 0.94), (0.96, 0.98, 1.0))
-        for k in range(11):
-            x, y = 3 + k, 13 - k
-            for w in range(-2, 3):
-                if abs(w) <= (2 if 2 < k < 9 else 1):
-                    c.put(x + (1 if w > 0 else 0), y + w, FEA[2] if w < 0 else (FEA[1] if w == 0 else FEA[0]))
-        c.line((2, 14), (13, 3), lambda x, y, dx, dy: c.put(x, y, (0.40, 0.44, 0.54)))
     c.outline()
     return c.img
 
 
-ITEM_KEYS = ["sg_skip_stone", "sg_mirror_pebble", "sg_lily", "sg_silver_feather"]
+ITEM_KEYS = ["sg_skip_stone", "sg_mirror_pebble", "sg_lily"]
 
 
 PROP_BUILDERS = {
