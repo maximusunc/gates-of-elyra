@@ -12,6 +12,7 @@ static func run_all() -> int:
 	fails += _test_long_echo()
 	fails += _test_kept()
 	fails += _test_singing()
+	fails += _test_together()
 	fails += _test_recall()
 	fails += _test_swifts()
 	fails += _test_compass()
@@ -66,6 +67,19 @@ static func _test_singing() -> int:
 	fails += _ok(not HsCanyon.all_singing({ "a": 200, "b": 300, "c": 150 }, ids, 160), "one has fallen quiet")
 	fails += _ok(not HsCanyon.all_singing({ "a": 200, "b": 300 }, ids, 100), "one never plucked")
 	fails += _ok(not HsCanyon.all_singing({}, [], 0), "no harps, no chord")
+	return fails
+
+
+static func _test_together() -> int:
+	var fails := 0
+	var hums: Array = [{ "by": "a", "t": 1.0 }]
+	fails += _ok(HsCanyon.together(hums, 1.5, 3.0) == 1, "one voice is just an echo")
+	hums.append({ "by": "a", "t": 2.0 })
+	fails += _ok(HsCanyon.together(hums, 2.2, 3.0) == 1, "humming twice yourself is still one voice")
+	hums.append({ "by": "b", "t": 3.5 })
+	fails += _ok(HsCanyon.together(hums, 3.6, 3.0) == 2, "a friend joining in: two voices, as one")
+	fails += _ok(HsCanyon.together(hums, 5.5, 3.0) == 1 and hums.size() == 1, "the old ones drop out of the window")
+	fails += _ok(HsCanyon.together(hums, 20.0, 3.0) == 0 and hums.is_empty(), "and in the end the wall is quiet")
 	return fails
 
 

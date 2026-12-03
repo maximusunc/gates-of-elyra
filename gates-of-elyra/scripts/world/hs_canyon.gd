@@ -7,6 +7,7 @@ extends RefCounted
 ##   * the LONG ECHO: about one UTC day in `every`, never announced, everything comes back twice (DayClock.occasional);
 ##   * WHAT THE CANYON KEPT answering a call: a sound made within `hear` of today's spot gets a small bright answer from
 ##     the ground there, late (there and back at the sound's speed, plus a beat), fainter the further off;
+##   * the ANSWERING WALL: how many different voices hummed at its ledges within a few seconds (two or more: as one);
 ##   * the WIND-HARPS all singing at once (the canyon's chord), from the kit's lamp state;
 ##   * the VOICES the canyon gives back while you lie on the sunset slabs: what you heard this visit, oldest first,
 ##     then the old voices it has always kept;
@@ -40,6 +41,18 @@ static func all_singing(until: Dictionary, ids: Array, now: int) -> bool:
 		if int(until.get(id, 0)) <= now:
 			return false
 	return true
+
+
+## THE ANSWERING WALL: hums heard at its ledges (`hums` of { by, t }), the newest last. Drops the ones older than
+## `window` s before `now`, then returns how many DIFFERENT voices are still in it: two or more and the wall gives them
+## back together, as one.
+static func together(hums: Array, now: float, window: float) -> int:
+	while not hums.is_empty() and now - float((hums[0] as Dictionary).get("t", 0.0)) > window:
+		hums.pop_front()
+	var by := {}
+	for h in hums:
+		by[String((h as Dictionary).get("by", ""))] = true
+	return by.size()
 
 
 ## Remember a voice the canyon heard (`log` of { pos, kind }), keeping the newest `keep`. Returns the log.
