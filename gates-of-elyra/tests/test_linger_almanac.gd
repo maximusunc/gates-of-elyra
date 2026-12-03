@@ -56,9 +56,18 @@ static func _test_wave() -> int:
 
 static func _test_swell() -> int:
 	var f := 0
-	f += _ok(is_zero_approx(LingerAlmanac.swell_for(0.0, 1.3)), "nobody round the fountain: the jets as they are")
-	f += _ok(is_equal_approx(LingerAlmanac.swell_for(0.5, 1.3), 0.65), "half warm, half the rise")
-	f += _ok(is_equal_approx(LingerAlmanac.swell_for(4.0, 1.3), 1.3), "never past full warmth")
+	f += _ok(is_zero_approx(LingerAlmanac.swell_for(0.0, 1.3)), "no company: the jets as they are")
+	f += _ok(is_equal_approx(LingerAlmanac.swell_for(0.5, 1.3), 0.65), "half the company, half the rise")
+	f += _ok(is_equal_approx(LingerAlmanac.swell_for(4.0, 1.3), 1.3), "never past full company")
+	f += _ok(is_zero_approx(LingerAlmanac.company_for(0, 0.25)) and is_equal_approx(LingerAlmanac.company_for(2, 0.25), 0.5),
+		"each sitter adds a quarter")
+	f += _ok(is_equal_approx(LingerAlmanac.company_for(9, 0.25), 1.0), "a full ring is full company, no more")
+	var c := 0.0
+	for i in 50:
+		c = LingerAlmanac.ease_company(c, 1.0, 0.1, 5.0, 50.0)
+	f += _ok(is_equal_approx(c, 1.0), "company comes up over the rise")
+	c = LingerAlmanac.ease_company(c, 0.0, 5.0, 5.0, 50.0)
+	f += _ok(is_equal_approx(c, 0.9), "and goes down slowly after they leave (%.2f)" % c)
 	return f
 
 

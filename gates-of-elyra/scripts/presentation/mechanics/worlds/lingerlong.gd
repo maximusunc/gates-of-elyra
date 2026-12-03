@@ -1,12 +1,12 @@
 extends WorldKitDirector
-## LINGERLONG's own director: LIVING THERE (docs/worlds/lingerlong.md). Most of what makes the plaza a place to live
-## in is the world kit, switched on from the spec (the fountain's glow round the bench ring, the gestures and the hum,
-## the prisms, the blossoms and the Nobodies' vases, the saved seat, the birthday cake). This adds what is Lingerlong's
-## own, all from the spec's `lingerlong` block and the pure LingerAlmanac (scripts/world, tested):
+## LINGERLONG's own director: LIVING THERE (docs/worlds/lingerlong.md), the place that waited for everyone who ran
+## late. The one world-kit piece here is the daily finds (the saved seat, the birthday cake), switched on from the
+## spec. The rest is Lingerlong's own, from the spec's `lingerlong` block and the pure LingerAlmanac (scripts/world,
+## tested):
 ##
-##   * THE FOUNTAIN LIGHTS UP FOR COMPANY (`fountain`): the kit's fire is only a pool of light here, lying under
-##     everyone; this keeps the fountain's jets standing taller the warmer it glows, so friends sitting round the
-##     fountain together make it rise.
+##   * THE FOUNTAIN RISES FOR COMPANY (`fountain`): who is drawn seated on the bench ring round the fountain (you,
+##     and friends by where they sit, so nothing is sent) makes company; the jets stand taller with it, so friends
+##     sitting round the fountain together make it rise, and it settles slowly after they go.
 ##   * WAVING BACK (`wave`): a wave from anyone in the plaza within a few seconds of yours (either way round) is
 ##     waving back. A line says so, and your companion looks toward whoever it was.
 ##   * SOMEBODY'S BIRTHDAY (`birthday`): on the birthday cake's day (its daily-find rule, so the server agrees, about
@@ -17,7 +17,7 @@ extends WorldKitDirector
 ##     the view drifts out toward the edge of the world. Get up and it holds a little, then the afternoon comes back.
 ##     Timing is the shared DeepNight's, fed "sat at the pool's edge" instead of "in a hammock".
 ##
-## Cost: a timer per frame, real work every STEP s (a couple of float reads for the fountain). The sunset steps a
+## Cost: a timer per frame, real work every STEP s (the friends drawn seated, a few float ops for the fountain). The sunset steps a
 ## DeepNight (a few float ops) and touches the ground and the camera only while they're changing. The decorations
 ## exist only on a birthday; the balloons sway in a shader and the bunting is drawn once.
 
@@ -40,7 +40,12 @@ var _later_in := -1.0
 var _later := ""
 
 # the fountain
+var _fountain: Dictionary = {}
 var _swell_k := 1.3
+var _ring: Dictionary = {}         # seat index -> true, the benches round the fountain
+var _company := 0.0
+var _was_at_ring := false
+var _sitters := 0
 
 # waving
 var _window := 8.0
@@ -83,15 +88,17 @@ func configure(data: Dictionary) -> void:
 	_cfg = data.get("lingerlong", {}) if data.get("lingerlong", {}) is Dictionary else {}
 	if _cfg.is_empty():
 		return
-	_swell_k = float((_cfg.get("fountain", {}) as Dictionary).get("swell", 1.3))
+	_fountain = _cfg.get("fountain", {})
+	_swell_k = float(_fountain.get("swell", 1.3))
 	var wave: Dictionary = _cfg.get("wave", {})
 	_window = float(wave.get("window", 8.0))
 	_gap = float(wave.get("gap", 20.0))
-	# the fountain's glow lies on the floor, under everyone and under the fountain itself: it moves from the y-sorted
-	# Scenery onto the flat layer, after the floor and the benches (it keeps its place in the world)
-	var fv: Variant = kit.hangout.fire_view() if kit.hangout != null else null
-	if fv is Node2D and kit.world_art != null and (fv as Node2D).get_parent() != kit.world_art:
-		(fv as Node2D).reparent(kit.world_art)
+	_ring = {}
+	var prefix := String(_fountain.get("seat_prefix", "fountain_bench_"))
+	if PlayerView.seats != null:
+		for i in PlayerView.seats.size():
+			if String(PlayerView.seats.seat(i).get("id", "")).begins_with(prefix):
+				_ring[i] = true
 	_setup_birthday(data)
 	_setup_sunset()
 	_day_acc = DAY_CHECK
@@ -107,7 +114,7 @@ func update(delta: float) -> void:
 			kit.hint(_later)
 	_acc += delta
 	if _acc >= STEP:
-		_step_fountain()
+		_step_fountain(_acc)
 		_step_birthday(_acc)
 		_acc = 0.0
 	_day_acc += delta
@@ -115,6 +122,14 @@ func update(delta: float) -> void:
 		_day_acc = 0.0
 		set_birthday(LingerAlmanac.is_birthday(kit.today(), _bday_rule, _bday_n))
 	_update_sunset(delta)
+
+
+## A line said once a session (by key).
+func _say_once(key: String, text: String) -> void:
+	if text == "" or _said.has(key):
+		return
+	_said[key] = true
+	kit.hint(text)
 
 
 func _say_later(text: String, delay: float) -> void:
@@ -125,12 +140,37 @@ func _say_later(text: String, delay: float) -> void:
 
 
 # ------------------------------------------------------------------------------------ the fountain's company
-func _step_fountain() -> void:
-	var fire: Variant = kit.hangout.fire_view() if kit.hangout != null else null
-	var fountain: Variant = kit.host.fountain_view() if kit.host != null and kit.host.has_method("fountain_view") else null
-	if not fire is FireView or not fountain is FountainView:
+## How many are sitting round the fountain (us and friends drawn seated on the ring), and the company they make (tests).
+func sitters() -> int:
+	return _sitters
+
+
+func company() -> float:
+	return _company
+
+
+func _step_fountain(dt: float) -> void:
+	if _ring.is_empty() or kit.player == null:
 		return
-	var want := LingerAlmanac.swell_for((fire as FireView).warmth(), _swell_k)
+	var me := kit.player.is_sitting() and _ring.has(kit.player.seat_index())
+	var n := 1 if me else 0
+	if kit.presence != null and kit.presence.has_method("remote_seated"):
+		for s in kit.presence.remote_seated():
+			if _ring.has(int(s["seat"])):
+				n += 1
+	var lines: Dictionary = _fountain.get("lines", {})
+	if me and not _was_at_ring:
+		_say_once("fountain_sit", String(lines.get("sit", "")))
+	elif me and n > 1 and _sitters <= 1:
+		_say_once("fountain_company", String(lines.get("company", "")))
+	_was_at_ring = me
+	_sitters = n
+	var target := LingerAlmanac.company_for(n, float(_fountain.get("per_sitter", 0.25)))
+	_company = LingerAlmanac.ease_company(_company, target, dt, float(_fountain.get("rise", 5.0)), float(_fountain.get("fall", 50.0)))
+	var fountain: Variant = kit.host.fountain_view() if kit.host != null and kit.host.has_method("fountain_view") else null
+	if not fountain is FountainView or _company <= 0.0:
+		return
+	var want := LingerAlmanac.swell_for(_company, _swell_k)
 	var now := (fountain as FountainView).swelling()
 	if want > now + 0.01:
 		(fountain as FountainView).swell(want - now)

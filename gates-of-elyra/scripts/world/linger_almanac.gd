@@ -6,7 +6,8 @@ extends RefCounted
 ##   * SOMEBODY'S BIRTHDAY: whether a UTC day is one, by the birthday cake's own daily-find rule (DayClock.pick), so the
 ##     decorations, the cake and the server always agree. About one day in eight; never announced.
 ##   * WAVING BACK: a wave answers another when it comes within `window` s after it (either of you first).
-##   * THE FOUNTAIN'S JETS: how high they should stand for a glow of `warmth` (more company, a taller plume).
+##   * THE FOUNTAIN RISES FOR COMPANY: how much company is sitting round it (each sitter adds some, up to 1), eased up
+##     quickly and back down slowly, and how high the jets should stand for it.
 ##   * BUNTING: the points along a string hung between two posts, sagging in the middle, a flag every `spacing` px.
 ##   * LETTING THE AFTERNOON GO: how far the view has drifted out over the pool toward the edge (0 home .. 1 out),
 ##     easing toward where it should be, and where the camera looks from there.
@@ -24,9 +25,22 @@ static func waved_back(earlier: float, later: float, window: float) -> bool:
 	return later >= earlier and later - earlier <= maxf(0.0, window)
 
 
-## How far the fountain's jets should be swelled for the glow's `warmth` (0..1), at `k` per unit of warmth.
-static func swell_for(warmth: float, k: float) -> float:
-	return clampf(warmth, 0.0, 1.0) * maxf(0.0, k)
+## How much company `sitters` people sitting round the fountain make (0..1), `per` each.
+static func company_for(sitters: int, per: float) -> float:
+	return clampf(float(maxi(sitters, 0)) * maxf(0.0, per), 0.0, 1.0)
+
+
+## Company `c` eased toward `target` over `delta` s: up over about `rise` s, back down over about `fall` s (people
+## leaving, the fountain settles slowly). Lands exactly on the target at the end.
+static func ease_company(c: float, target: float, delta: float, rise: float, fall: float) -> float:
+	var secs := rise if target > c else fall
+	var n := move_toward(c, target, delta / maxf(0.01, secs))
+	return clampf(n, 0.0, 1.0)
+
+
+## How far the fountain's jets should be swelled for `company` (0..1), at `k` per unit of it.
+static func swell_for(company: float, k: float) -> float:
+	return clampf(company, 0.0, 1.0) * maxf(0.0, k)
 
 
 ## Points along a string hung from `a` to `b`, sagging `sag` px at its middle (a parabola), one every about
