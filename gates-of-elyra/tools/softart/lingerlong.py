@@ -1702,3 +1702,117 @@ def tall_sprites():
     out["ll_fountain_base"] = (fountain_base(), FOUNT_FOOT // 2)
     out["ll_fountain_top"] = (fountain_top(), FOUNT_FOOT // 2)
     return out
+
+
+# ================================================================================ living there: small things
+# Everything below is 1x (supersampled, smooth), except the cake table and the balloon (@2x, drawn at half size by the
+# world director). docs/worlds/lingerlong.md says what each is for.
+
+def _poly_mask(cv, pts):
+    im = Image.new("L", (cv.W, cv.H), 0)
+    ImageDraw.Draw(im).polygon([(x * bd.SS, y * bd.SS) for x, y in pts], fill=255)
+    return np.asarray(im) > 127
+
+
+def _fill(cv, mask, color, alpha=1.0):
+    cv.over(np.broadcast_to(np.array(color, float), cv.rgb.shape), mask.astype(float) * alpha)
+
+
+# Item icons (the bag, the hotbar) and the saved seat's Use-button icon: 1x, 20 x 20.
+def _reserved(cv, cx, foot, s=1.0):
+    """A little folded card standing on its foot line: cream, a gilt edge, RESERVED in a tiny lilac hand."""
+    fm = _poly_mask(cv, [(cx - 6 * s, foot - 8 * s), (cx + 6 * s, foot - 8 * s), (cx + 7 * s, foot), (cx - 7 * s, foot)])
+    bd.shadow(cv, cx + 1, foot, 7 * s, 1.6 * s, 0.25)
+    back = (np.abs(cv.X - cx) <= 5.5 * s) & (cv.Y >= foot - 9.5 * s) & (cv.Y < foot - 8 * s)
+    _fill(cv, back, (0.93, 0.89, 0.86))
+    _fill(cv, fm, (1.0, 0.98, 0.95))
+    _fill(cv, fm & (cv.Y > foot - 1.0 * s), (0.91, 0.75, 0.38))
+    bd.capsule(cv, cx - 4 * s, foot - 4.6 * s, cx + 4 * s, foot - 4.6 * s, 0.45 * s, (0.56, 0.44, 0.70), gloss=0, alpha=0.9)
+    bd.capsule(cv, cx - 2.5 * s, foot - 2.6 * s, cx + 2.5 * s, foot - 2.6 * s, 0.3 * s, (0.56, 0.44, 0.70), gloss=0, alpha=0.6)
+
+
+def item_icon(key):
+    cv = bd.Canvas(20, 20)
+    if key == "ll_cake_slice":
+        # a wedge of sponge with pink icing on the top and a cherry
+        side = _poly_mask(cv, [(4, 11), (17, 8), (17, 15), (4, 17)])
+        _fill(cv, side, (1.0, 0.92, 0.78))
+        _fill(cv, side & (np.abs(cv.Y - (13.2 - (cv.X - 4) * 0.2)) < 0.8), (0.95, 0.55, 0.66))
+        _fill(cv, _poly_mask(cv, [(3, 9), (16, 6), (17, 8), (4, 11)]), (1.0, 0.76, 0.84))
+        bd.sphere(cv, 12, 6.5, 2.0, 2.0, (0.90, 0.24, 0.36), gloss=1.0)
+    elif key == "ll_reserved":
+        _reserved(cv, 10, 15)
+    return cv.finish()
+
+
+ITEM_ICONS = ["ll_cake_slice", "ll_reserved"]
+
+
+def reserved_card():
+    """THE SAVED SEAT's card, standing on a bench's seat: 1x 16 x 26, the card in the top 12 px (the find's foot is
+    the bench's foot line; the card stands on the cushion, 13 px above it)."""
+    cv = bd.Canvas(16, 26)
+    _reserved(cv, 8, 12)
+    return cv.finish()
+
+
+def cake_slice_find():
+    """SOMEBODY'S BIRTHDAY: a slice of cake on a little plate, on the cake table's edge (1x 18 x 30; its foot is the
+    floor in front of the table, the plate 17 px up, on the table top)."""
+    cv = bd.Canvas(18, 30)
+    bd.flat_ellipse(cv, 9, 12.5, 7.5, 2.6, (0.98, 0.97, 0.99), 1.0)
+    bd.flat_ellipse(cv, 9, 12.0, 5.5, 1.8, (0.90, 0.88, 0.96), 0.7)
+    ic = item_icon("ll_cake_slice").resize((12, 12), Image.LANCZOS)
+    a = np.asarray(ic).astype(float) / 255.0
+    big = np.zeros((cv.h, cv.w, 4))
+    big[1:13, 3:15] = a
+    up = np.repeat(np.repeat(big, bd.SS, 0), bd.SS, 1)
+    cv.over(up[..., :3], up[..., 3])
+    return cv.finish()
+
+
+def cake_table():
+    """SOMEBODY'S BIRTHDAY: a little marble side table with a whole pink cake and one candle (@2x 64 x 108: 32 x 54
+    world, its foot 8 world px above the bottom, like a prop)."""
+    w, h = 64, 108
+    foot = h - FOOT_PROP
+    cx = w / 2
+    gb = GB(w, h, seed=121)
+    lathe(gb, cx, foot - 10 * K, [(0, 10), (2, 10.5), (4, 6), (6, 3.5), (26, 3.0), (28, 4)], gloss=0.6)
+    ty = foot - 32
+    slab(gb, gb.mask_ellipse(cx, ty + 3, 24, 24 * K), radius=1.0, gloss=0.6)
+    slab(gb, gb.mask_ellipse(cx, ty, 24, 24 * K), face=UP, radius=1.5, edge=0.8, gloss=0.75)
+    # the cake: a two-tier drum, pink icing, cream piping, a candle
+    lathe(gb, cx, ty - 1, [(0, 15), (12, 15), (13, 14)], alb=(1.0, 0.80, 0.86), mat=MAT_MATTE, gloss=0.35, vein=0)
+    lathe(gb, cx, ty - 13, [(0, 9.5), (9, 9.5), (10, 8.8)], alb=(1.0, 0.92, 0.94), mat=MAT_MATTE, gloss=0.35, vein=0)
+    tube(gb, [(cx, ty - 23), (cx, ty - 31)], 1.0, alb=(0.75, 0.85, 1.0), mat=MAT_MATTE, gloss=0.4)
+    flame = gb.mask_poly([(cx, ty - 39), (cx + 1.6, ty - 35), (cx + 1.2, ty - 32.5), (cx - 1.2, ty - 32.5),
+                          (cx - 1.6, ty - 35)])
+    emit(gb, flame, (1.0, 0.86, 0.50))
+    cv = gb.render()
+    for k in range(9):
+        a = k / 9 * math.pi
+        bd.flat_ellipse(cv, cx - math.cos(a) * 14.0, ty - 12 + math.sin(a) * 3.5, 1.5, 1.2, (1.0, 0.98, 0.95), 0.95)
+    for k, c in enumerate([(0.9, 0.3, 0.4), (0.6, 0.8, 1.0), (1.0, 0.85, 0.4), (0.7, 0.9, 0.7)]):
+        bd.flat_ellipse(cv, cx - 9 + k * 6, ty - 6 + (k % 2), 0.9, 0.9, c, 1.0)
+    glow(cv, cx, ty - 35, 7, GLOBE_LIT, 0.5)
+    return bake_floor(cv.finish(), foot, REFLECT_PROP, shadow=(cx + 2, foot - 1.5, 22, 5, 0.16))
+
+
+CAKE_TABLE_FOOT = FOOT_PROP // 2
+
+
+def balloon():
+    """SOMEBODY'S BIRTHDAY: one balloon on its string, white (the director tints it), @2x 28 x 96 (14 x 48 world); the
+    string's end, where it's tied, is the bottom centre."""
+    w, h = 28, 96
+    gb = GB(w, h, seed=131)
+    sphere(gb, w / 2, 16, 11, 13, alb=(1, 1, 1), mat=MAT_MATTE, gloss=0.8, vein=0)
+    knot = gb.mask_poly([(w / 2 - 2, 31), (w / 2 + 2, 31), (w / 2 + 1, 28), (w / 2 - 1, 28)])
+    gb.put_full(knot, FRONT, (0.96, 0.96, 0.96), mat=MAT_MATTE, gloss=0.2, vein=0)
+    cv = gb.render(neutral=True)
+    pts = [(w / 2 + 2.2 * math.sin(i * 0.35), 31 + i * 1.0) for i in range(0, 65)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        bd.capsule(cv, x0, y0, x1, y1, 0.45, (0.82, 0.80, 0.86), gloss=0, alpha=0.9)
+    bd.flat_ellipse(cv, w / 2 - 4.5, 10, 2.6, 3.8, (1, 1, 1), 0.7, rot=0.4)
+    return cv.finish()

@@ -631,6 +631,371 @@
 		{"id": "terrace_chair", "at": [-96, -1892], "face": [1.0, 0.0], "off": [-96, -1870]},
 		{"id": "terrace_cushion", "at": [-16, -1888], "face": [-1.0, 0.0], "off": [-16, -1866]}
 	],
+	"items": [
+		{"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84], "sell": 1}
+	],
+	"hangout": {
+		"gestures": [
+			"wave",
+			"yawn"
+		],
+		"daily_finds": [
+			{
+				"key": "ll_saved_seat",
+				"spots": [
+					[
+						-984,
+						-320
+					],
+					[
+						-916,
+						-320
+					],
+					[
+						-454,
+						-320
+					],
+					[
+						-386,
+						-320
+					],
+					[
+						386,
+						-320
+					],
+					[
+						454,
+						-320
+					],
+					[
+						916,
+						-320
+					],
+					[
+						984,
+						-320
+					],
+					[
+						0,
+						100
+					],
+					[
+						-106,
+						144
+					],
+					[
+						106,
+						144
+					],
+					[
+						-1202,
+						178
+					],
+					[
+						-1078,
+						178
+					],
+					[
+						-150,
+						250
+					],
+					[
+						150,
+						250
+					],
+					[
+						-106,
+						356
+					],
+					[
+						106,
+						356
+					],
+					[
+						-1202,
+						448
+					],
+					[
+						-1078,
+						448
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 31
+				},
+				"reach": 56,
+				"coins": 3,
+				"per": "day",
+				"show": "together",
+				"show_within": 120,
+				"companion_within": 150,
+				"notice": 170,
+				"label": "a little reserved card",
+				"verb": "Take",
+				"icon": "ll_reserved",
+				"lore": "A little folded card on the seat. RESERVED, it says, in very neat handwriting, and under it, smaller: 'for whoever gets here next. Take all the time you like.'",
+				"look": {
+					"sprite": "res://assets/sprites/ll_reserved.png",
+					"foot": [
+						8,
+						25
+					]
+				},
+				"lines": {
+					"found": "Your companion hops up and noses at something on the seat: a little card. Somebody saved a seat.",
+					"given": "You take the card. Tucked inside: %d coins, and 'Saved you a seat.'",
+					"already": "You've had today's saved seat. The plaza will save another tomorrow.",
+					"away": "Walk up to the seat to take the card."
+				}
+			},
+			{
+				"key": "ll_birthday_cake",
+				"spots": [
+					[
+						84,
+						424
+					]
+				],
+				"rule": {
+					"occasional": {
+						"every": 8,
+						"salt": 120
+					}
+				},
+				"reach": 60,
+				"coins": 4,
+				"item": "ll_cake_slice",
+				"count": 1,
+				"per": "day",
+				"show": "always",
+				"notice": 0,
+				"label": "a slice of birthday cake",
+				"item_name": "a slice of cake",
+				"verb": "Take",
+				"icon": "ll_cake_slice",
+				"lore": "A cake with pink icing and one candle, and a card: 'HAPPY BIRTHDAY, WHOEVER YOU ARE.' A slice has been cut and set on a plate, as if somebody knew you'd come.",
+				"look": {
+					"sprite": "res://assets/sprites/ll_cake_slice.png",
+					"foot": [
+						9,
+						30
+					]
+				},
+				"lines": {
+					"given": "You take the slice. Under the plate, %d coins{item}, and a note: 'Many happy returns.'",
+					"already": "You've had your slice. The plaza saved one for everybody.",
+					"not_today": "The party's over. The plaza says thank you for coming.",
+					"away": "Walk up to the table to take the slice."
+				}
+			}
+		]
+	},
+	"lingerlong": {
+		"fountain": {
+			"seat_prefix": "fountain_bench_",
+			"per_sitter": 0.25,
+			"rise": 5.0,
+			"fall": 50.0,
+			"swell": 1.3,
+			"lines": {
+				"sit": "You sit by the fountain. When people sit round it together, the jets stand taller.",
+				"company": "Somebody's sitting with you. The fountain stands up a little taller for it."
+			}
+		},
+		"wave": {
+			"window": 8.0,
+			"gap": 20.0,
+			"lines": {
+				"back": "Somebody waved back.",
+				"you_back": "You wave back. Whoever it was, they saw."
+			}
+		},
+		"birthday": {
+			"find": "ll_birthday_cake",
+			"table": [
+				80,
+				422
+			],
+			"balloons": [
+				[
+					180,
+					248,
+					0
+				],
+				[
+					136,
+					354,
+					1
+				],
+				[
+					-136,
+					354,
+					2
+				],
+				[
+					-180,
+					248,
+					3
+				],
+				[
+					-136,
+					142,
+					4
+				],
+				[
+					30,
+					98,
+					0
+				],
+				[
+					136,
+					142,
+					1
+				],
+				[
+					68,
+					412,
+					2
+				],
+				[
+					90,
+					414,
+					3
+				],
+				[
+					98,
+					416,
+					4
+				]
+			],
+			"tints": [
+				[
+					1.0,
+					0.62,
+					0.74
+				],
+				[
+					0.62,
+					0.86,
+					1.0
+				],
+				[
+					1.0,
+					0.86,
+					0.48
+				],
+				[
+					0.66,
+					0.92,
+					0.78
+				],
+				[
+					0.8,
+					0.7,
+					1.0
+				]
+			],
+			"bunting": [
+				[
+					[
+						-200,
+						450
+					],
+					[
+						200,
+						450
+					]
+				],
+				[
+					[
+						-200,
+						710
+					],
+					[
+						200,
+						710
+					]
+				],
+				[
+					[
+						-200,
+						950
+					],
+					[
+						200,
+						950
+					]
+				]
+			],
+			"bunting_height": 64,
+			"sag": 16,
+			"flag_spacing": 14,
+			"flags": [
+				[
+					1.0,
+					0.62,
+					0.74
+				],
+				[
+					0.62,
+					0.86,
+					1.0
+				],
+				[
+					1.0,
+					0.88,
+					0.5
+				],
+				[
+					0.66,
+					0.92,
+					0.78
+				],
+				[
+					0.82,
+					0.72,
+					1.0
+				]
+			],
+			"near": [
+				0,
+				560
+			],
+			"near_radius": 620,
+			"lines": {
+				"first": "Bunting, balloons, a cake with one candle. It must be somebody's birthday. Nobody knows whose. The plaza celebrates anyway, in case it's yours.",
+				"companion": "Your companion is beside itself. It has decided the party is for it."
+			}
+		},
+		"sunset": {
+			"seats": [
+				"pool_edge_1",
+				"pool_edge_2",
+				"pool_edge_3",
+				"pool_edge_4",
+				"pool_edge_5",
+				"pool_edge_6"
+			],
+			"sit_seconds": 5.0,
+			"fade_in": 9.0,
+			"linger": 25.0,
+			"fade_out": 14.0,
+			"look": [
+				260,
+				-250
+			],
+			"zoom": 0.55,
+			"ease": 1.4,
+			"lines": {
+				"evening": "You sit with your feet in the water. Just for you, the plaza lets the afternoon go a little.",
+				"again": "The plaza lets the evening come again, just for you.",
+				"companion": "Your companion leans against you and watches the sun go down over the edge of everything.",
+				"back": "The afternoon comes back. It waited for you."
+			}
+		}
+	},
 	"ponds": [],
 	"paths": [],
 	"fences": [
