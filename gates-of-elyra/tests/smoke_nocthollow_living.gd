@@ -1,29 +1,33 @@
 extends SceneTree
-## Headless smoke test for LIVING IN NOCTHOLLOW (docs/worlds/nocthollow.md): the world kit's pieces switched on from
-## Nocthollow's spec, and the world's own director (mechanics/worlds/nocthollow.gd). Loads the real World scene from the
-## fixture and checks:
-##   * the Starfall circle: the fire re-skinned as starfire (no smoke, its own node), its six tuffets, burning brighter
-##     with someone sat round it; the gestures; the singing crystals;
-##   * the waylights: every one a lamp, by the world's name and word ("Wake");
-##   * things to gather (the planet's own items) and the star-bed that takes any two of them;
-##   * today's star-mote: one of its spots, the same as the server's rule, Use says Take, a claim is sent and paid;
-##   * the Mere's bright nights: the mere-drop's spots come only on a bright night, the lily-lights blaze when it is;
-##   * lying back on the Rise: the far night comes down, and a star falls toward today's star-mote, named by its way;
-##   * a companion brushing a lumen-bloom lights it;
-##   * the secret (stillness by the Mere) is still there, and the Mere's bench is a seat.
+## Headless smoke test for LIVING IN NOCTHOLLOW (docs/worlds/nocthollow.md): the world's own director
+## (mechanics/worlds/nocthollow.gd) on the real World scene, loaded from the fixture. Checks:
+##   * none of Dozewood's furniture is switched on (no fire, chimes, lamps, garden, kettle, daily finds, pickups);
+##     the benches are plain seats, and the secret (stillness by the Mere) is still there;
+##   * the answering blooms: a touch is answered by the blooms round it, a ring at a time, said once; a friend's
+##     relayed touch answers too, and where the two meet the blooms turn gold, then settle; a creature caught in an
+##     answer blinks back;
+##   * far lights: a friend's touch out of sight shows as a glint at the edge of the view, named by its way;
+##   * starfall: at a fall, a star crosses the sky toward where it lands and lies there glowing; beside it Use says
+##     Take, a claim is sent, the answer pays and says so; when its time is up it goes out;
+##   * your way, remembered: stand still and the way you came lights up again;
+##   * a companion brushing a bloom lights it and starts a small answer;
+##   * bright nights: the lily-lights blaze, noticed once;
+##   * a lanternsnail leaves a trail of shimmer.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_nocthollow_living.gd
 
 const NOCTHOLLOW_ID := "66666666-6666-6666-6666-666666666666"
 const FIXTURE := "res://tests/world_fixtures/nocthollow.json"
+const PERIOD_MS := 360000
 
 var _world: Node
 var _net: Node
 var _frames := 0
 var _step := 0
 var _fails := 0
-var _claims: Array = []
+var _sent: Array = []
 var _lily := -1
+var _star_pos := Vector2.ZERO
 
 
 func _process(_delta: float) -> bool:
@@ -48,23 +52,24 @@ func _process(_delta: float) -> bool:
 			if not _world._companion.is_met():
 				_world._companion.mark_met(0.0)
 			_net._my_id = "me"
-			_kit_checks()
-			_lamp_checks()
-			_circle_checks()
-			_gather_checks()
-			_secret_checks()
-		4:
-			_circle_warm_checks()
-			_mote_checks()
-		6:
-			_mote_answer_checks()
-			_bright_checks()
-		12:
-			_bright_lit_checks()
+			_own().send_world = func(e: String, p: Dictionary) -> void: _sent.append([e, p])
+			_plain_checks()
+			_answer_checks()
+			_meet_checks()
+			_creature_checks()
+		3:
+			_far_checks()
+			_star_checks()
+		5:
+			_star_take_checks()
+		7:
+			_star_out_checks()
+			_remember_checks()
 			_brush_checks()
-			_far_night_checks()
-		14:
-			_far_night_star_checks()
+			_bright_checks()
+		9:
+			_bright_lit_checks()
+			_snail_checks()
 			return _finish()
 	return false
 
@@ -72,13 +77,6 @@ func _process(_delta: float) -> bool:
 func _own():
 	for d in _world._kit_dirs:
 		if (d.get_script() as Script).resource_path.ends_with("mechanics/worlds/nocthollow.gd"):
-			return d
-	return null
-
-
-func _daily():
-	for d in _world._kit_dirs:
-		if d.has_method("live"):
 			return d
 	return null
 
@@ -91,163 +89,284 @@ func _seat(id: String) -> int:
 	return -1
 
 
-func _kit_checks() -> void:
-	_check(_own() != null, "the world's own director is found by its name")
-	_check(_daily() != null and _daily().active(), "the kit's daily finds are on")
+## The ripple index of the meadow's first bloom with at least `n` blooms within `r` px, and one of them `d` px off.
+func _bloom_with_neighbours(n: int, r: float) -> int:
+	var rp: NhRipples = _own().ripples()
+	for b in rp.size():
+		var c := 0
+		for j in rp.size():
+			if j != b and rp.point(j).distance_to(rp.point(b)) <= r:
+				c += 1
+		if c >= n:
+			return b
+	return -1
 
 
-func _circle_checks() -> void:
+func _quiet_blooms() -> void:
+	var own = _own()
+	for b in own.ripples().size():
+		_world._world_art._interactables[own.bloom_render_index(b)]["flare"] = 0.0
+
+
+func _plain_checks() -> void:
+	var own = _own()
+	_check(own != null, "the world's own director is found by its name")
 	var hd = _world._hangout_dir
-	var fv: FireView = hd.fire_view()
-	_check(fv != null and fv.name == "NhStarfire", "the Starfall burns, by its own name")
-	_check(fv != null and not fv._smoke_on and fv._sparks_on and fv._flames_on, "starfire: flames and rising sparks, no smoke")
-	_check(hd.fire_seats().size() == 6, "six tuffets round it (%d)" % hd.fire_seats().size())
-	_check(hd._gestures == ["wave", "yawn", "hum"], "wave, yawn and hum while seated")
-	var cv: ChimesView = hd.chimes_view()
-	_check(cv != null and cv.METAL.is_equal_approx(Color(0.72, 0.96, 1.0)), "the singing crystals take the planet's look")
-	var ch: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("chime"))
-	_check(ch.size() == 5 and String(ch[0]["label"]) == "the singing crystals", "five crystals, by their name")
-	var i := _seat("nh_star_seat_3")
-	_check(i >= 0, "a tuffet is a seat")
-	_world._seat_dir.sit_on(i)
-	hd.fire()._cfg["rise_seconds"] = 0.05
-
-
-func _circle_warm_checks() -> void:
-	var hd = _world._hangout_dir
-	_check(_world._player.is_sitting(), "sat on a tuffet")
-	for k in 3:
-		hd._acc = 1.0
-		hd.update(0.0)
-	_check(hd.fire().warmth > 0.4, "the star burns brighter with someone sat by it (%.2f)" % hd.fire().warmth)
-	_check(_world._hint.text.contains("fallen star"), "and says so, once: %s" % _world._hint.text)
-	_world._player.stand_up()
-
-
-func _lamp_checks() -> void:
-	var ld = _world._lamp_dir
-	_check(ld.active() and ld.lamp_round().size() >= 20, "the waylights are lamps (%d)" % ld.lamp_round().size())
-	var e: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("lamp"))
-	_check(not e.is_empty() and String(e[0]["label"]) == "a waylight", "each on the examine list, as a waylight")
-	_world._player.position = (e[0]["pos"] as Vector2) + Vector2(0, 18)
-	ld._ask(true)
-	var a: Dictionary = ld.place_action()
-	_check(String(a.get("verb", "")) == "Wake", "beside one, Use says Wake: %s" % [a])
-
-
-func _gather_checks() -> void:
-	var moss: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup") and String(x["id"]).begins_with("nh_starmoss"))
-	_check(moss.size() == 12 and String(moss[0]["label"]) == "a tuft of starmoss", "starmoss to gather (%d)" % moss.size())
-	var all: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup") and String(x["id"]).begins_with("nh_"))
-	_check(all.size() == 32, "starmoss, glowspores and crystal slivers (%d)" % all.size())
-	_check(_world._garden_dir._seed_keys == ["nh_starmoss", "nh_glowspore", "nh_crystal_sliver"], "the star-bed takes any of the three")
-	var bed: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("garden_spot"))
-	_check(bed.size() == 9 and String(bed[0]["label"]) == "the star-bed", "nine spots in the star-bed")
-	_net._dispatch("inventory", { "items": [
-		{ "item_def_id": 1260, "name": "Starmoss", "category": "material", "key": "nh_starmoss", "quantity": 1 },
-		{ "item_def_id": 1262, "name": "Crystal Sliver", "category": "material", "key": "nh_crystal_sliver", "quantity": 1 }] })
-	_check(_world._garden_dir._herbs == 2, "one of each counts as two (%d)" % _world._garden_dir._herbs)
-
-
-func _secret_checks() -> void:
-	_check(_seat("nh_mere_bench") >= 0, "the Mere's bench is a seat now")
+	_check(hd.fire() == null and hd.chimes_view() == null, "no gathering fire, no chimes")
+	_check(not _world._lamp_dir.active(), "no lamps to light")
+	var kit_entries: Array = _world._interactables.filter(func(x: Dictionary) -> bool:
+		return x.has("garden_spot") or x.has("pickup") or x.has("kettle") or x.has("chime") or x.has("lamp") or x.has("daily_find"))
+	_check(kit_entries.is_empty(), "no garden, pickups, kettle, chimes, lamps or daily finds (%d)" % kit_entries.size())
+	_check(_seat("nh_landing_bench") >= 0 and _seat("nh_mere_bench") >= 0 and _seat("nh_rise_bench") >= 0 and PlayerView.seats.size() == 3,
+		"three plain benches to sit on")
 	var secret: Dictionary = _world._world_data.get("secret", {})
 	_check(String((secret.get("reveal", {}) as Dictionary).get("type", "")) == "stillness", "the secret is still stillness by the Mere")
+	_check(own.ripples() != null and own.ripples().size() == 113, "every lumen-bloom answers (%d)" % own.ripples().size())
 
 
-func _mote_checks() -> void:
-	var dd = _daily()
-	dd.send_claim = func(key: String, spot: int) -> void: _claims.append([key, spot])
-	var today := DayClock.day_of(_net.server_unix_ms())
-	var spots: Array = ((_world._world_data["hangout"] as Dictionary)["daily_finds"] as Array)[0]["spots"]
-	var want: Array = DayClock.pick(today, spots.size(), { "mode": "shuffle", "per_day": 1, "salt": 31 })
-	var motes: Array = dd.live().filter(func(l: Dictionary) -> bool: return l["key"] == "star_mote")
-	_check(motes.size() == 1 and int(motes[0]["spot"]) == int(want[0]), "today's star-mote, where the server says (%s)" % [motes])
-	_check(motes.size() == 1 and bool(motes[0]["shown"]), "it shows from afar: a gold glint in the dark")
-	_check(_own().mote_today() == WorldData.to_vec2(spots[int(want[0])]), "the director knows where it lies")
-	var at: Vector2 = motes[0]["pos"]
-	_world._player.position = at + Vector2(0, 20)
-	dd._asked_at = Vector2.INF
-	dd._acc = 1.0
-	dd.update(0.0)
-	_check(String(dd.place_action().get("verb", "")) == "Take", "beside it, Use says Take")
-	dd.place_use()
-	_check(_claims == [["star_mote", int(want[0])]], "Use sends the claim (%s)" % [_claims])
+func _answer_checks() -> void:
+	var own = _own()
+	var b := _bloom_with_neighbours(4, 160.0)
+	_check(b >= 0, "a bloom with neighbours to answer it")
+	var rp: NhRipples = own.ripples()
+	_world._player.position = rp.point(b) + Vector2(0, 16)
+	_quiet_blooms()
+	var entry: Dictionary = {}
+	for e in _world._interactables:
+		if own.bloom_of(String(e.get("id", ""))) == b:
+			entry = e
+	_check(not entry.is_empty() and own.on_entry(entry) == false, "a touch on a bloom is answered here, and still flared and sent by the world")
+	_check(rp.pending() >= 4, "the blooms round it are due to answer (%d)" % rp.pending())
+	own.update(0.4)
+	var lit := 0
+	for j in rp.size():
+		if j != b and float(_world._world_art._interactables[own.bloom_render_index(j)]["flare"]) > 0.9:
+			lit += 1
+	own.update(2.0)
+	var lit2 := 0
+	for j in rp.size():
+		if j != b and float(_world._world_art._interactables[own.bloom_render_index(j)]["flare"]) > 0.5:
+			lit2 += 1
+	_check(lit2 >= 4 and lit2 > lit, "they answer one after another, out across the moss (%d, then %d)" % [lit, lit2])
+	_check(_world._hint.text.contains("answer"), "said once: %s" % _world._hint.text)
 
 
-func _mote_answer_checks() -> void:
-	var spot := int(_claims[0][1]) if not _claims.is_empty() else 0
-	_net._dispatch("daily_find_ok", { "key": "star_mote", "spot": spot, "coins": 3, "item": "nh_stardust", "count": 1, "balance": 9 })
+func _meet_checks() -> void:
+	var own = _own()
+	var rp: NhRipples = own.ripples()
+	own.update(5.0)
+	# a pair of blooms 140..190 px apart, with one between them: you touch one, a friend the other
+	var a := -1
+	var c := -1
+	for i in rp.size():
+		for j in rp.size():
+			var d := rp.point(i).distance_to(rp.point(j))
+			if d > 140.0 and d < 190.0:
+				for k in rp.size():
+					if k != i and k != j and rp.point(k).distance_to(rp.point(i)) < d and rp.point(k).distance_to(rp.point(j)) < d:
+						a = i
+						c = j
+						break
+			if a >= 0:
+				break
+		if a >= 0:
+			break
+	_check(a >= 0, "two blooms with one between them")
+	_world._player.position = rp.point(a) + Vector2(0, 16)
+	own.answer_from(a)
+	var cid := ""
+	for e in _world._interactables:
+		if own.bloom_of(String(e.get("id", ""))) == c:
+			cid = String(e["id"])
+	_net.prop_flared.emit(cid)
+	for k in 10:
+		own.update(0.2)
+	_check(not own.gold_blooms().is_empty(), "where the two answers met, blooms turn gold (%d)" % own.gold_blooms().size())
+	var ri := int(own.gold_blooms()[0]) if not own.gold_blooms().is_empty() else -1
+	_check(ri >= 0 and float(_world._world_art._interactables[ri].get("warm_to", 0.0)) == 1.0, "with the bloom's gold light")
+	_check(_world._hint.text.contains("gold"), "said once: %s" % _world._hint.text)
+	for k in 8:
+		own.update(1.0)
+	_check(own.gold_blooms().is_empty() and ri >= 0 and float(_world._world_art._interactables[ri].get("warm_to", 1.0)) == 0.0,
+		"then they settle back")
+
+
+func _creature_checks() -> void:
+	var own = _own()
+	own._refresh_creatures()
+	var e: Dictionary = {}
+	for x in _world._interactables:
+		if String(x.get("kind", "")) == "creature":
+			e = x
+			break
+	_check(not e.is_empty(), "the planet's creatures are on the examine list")
+	if e.is_empty():
+		return
+	var view: PalView = e["view"]
+	var rp: NhRipples = own.ripples()
+	var b := _bloom_with_neighbours(3, 150.0)
+	var j := -1
+	for k in rp.size():
+		if k != b and rp.point(k).distance_to(rp.point(b)) <= 150.0:
+			j = k
+			break
+	view.position = rp.point(j) + Vector2(10, 0)
+	view._pulse = 0.0
+	_world._player.position = rp.point(b)
+	own.answer_from(b)
+	for k in 8:
+		own.update(0.25)
+	_check(view._pulse > 0.0, "a creature caught in an answer blinks back (%.2f)" % view._pulse)
+
+
+func _far_checks() -> void:
+	var own = _own()
+	_world._player.position = Vector2(0, 1150)
+	var props: Array = _world._world_data["props"]
+	var id := ""
+	for p in props:
+		if String(p["id"]) == "wood_ring":
+			id = "wood_ring"
+	own._far_at = -1000.0          # (the headless camera lags the teleports above, so the meeting may have glinted)
+	own._said.erase("far")
+	var before: int = own.glints()
+	_net.prop_flared.emit(id)
+	_check(own.glints() == before + 1, "a friend's touch far off shows as a glint at the edge of the view")
+	_check(_world._hint.text.contains("away to the north-west"), "named by its way, once: %s" % _world._hint.text)
+	_net.prop_flared.emit(id)
+	_check(own.glints() == before + 1, "not a crowd of them at once")
+
+
+func _star_checks() -> void:
+	var own = _own()
+	var now := int(_net.server_unix_ms())
+	var target := (now / PERIOD_MS + 1) * PERIOD_MS + 1000
+	_net._clock_offset_ms += float(target - now)
+	own._star_acc = 1.0
+	own.update(0.0)
+	var s: Dictionary = own.star_now()
+	_check(bool(s.get("lying", false)) and int(s.get("since_ms", 99999)) < 4000, "a star has just fallen")
+	_check(own.stars_seen >= 1, "it falls across the sky")
+	var air: Node = _world._scenery.get_node_or_null("NhAir")
+	_check(air != null and not air._streaks.is_empty(), "drawn as a streak of light")
+	_check(_world._hint.text.contains("star"), "and said: %s" % _world._hint.text)
+	_star_pos = s.get("pos", Vector2.ZERO)
+	var view: Node2D = _world._scenery.get_node_or_null("NhFallenStar")
+	_check(view != null and view.visible and view.position == _star_pos, "it lies glowing where it landed")
+	var want := NhSky.star_at(int(_net.server_unix_ms()), _world._world_data["nh"]["starfall"])
+	_check(want["pos"] == _star_pos, "where the shared rule says, for everyone")
+	_world._player.position = _star_pos + Vector2(0, 20)
+	own._star_acc = 1.0
+	own.update(0.0)
+	_check(String(own.place_action().get("verb", "")) == "Take", "beside it, Use says Take")
+	own.place_use()
+	_check(_sent.size() == 1 and String(_sent[0][0]) == "star_gift", "Use sends the claim (%s)" % [_sent])
+
+
+func _star_take_checks() -> void:
+	var own = _own()
+	_net.world_event.emit("star_gift_ok", { "coins": 3, "item": "nh_stardust", "balance": 12 })
 	_check(_world._hint.text.contains("3 coins and a pinch of stardust"), "it pays a little: %s" % _world._hint.text)
+	_check(own.place_action().is_empty(), "and isn't offered again today")
+	var e: Dictionary = {}
+	for x in _world._interactables:
+		if x.has("nh_star"):
+			e = x
+	own.on_entry(e)
+	_check(_world._hint.text.contains("had a star today") and _sent.size() == 1, "examined again: %s" % _world._hint.text)
 
 
-func _bright_checks() -> void:
+func _star_out_checks() -> void:
 	var own = _own()
-	var dd = _daily()
-	var today := DayClock.day_of(_net.server_unix_ms())
-	var bright := NhSky.bright(today, { "occasional": { "every": 6, "salt": 17 }, "mode": "rotate", "per_day": 1 })
-	var drops: Array = dd.live().filter(func(l: Dictionary) -> bool: return l["key"] == "mere_drop")
-	_check(own.is_bright() == bright, "tonight is bright exactly when the rule says (%s)" % bright)
-	_check(drops.size() == (1 if bright else 0), "the mere-drop is out only on a bright night (%d)" % drops.size())
-	_check(drops.is_empty() or not bool(drops[0]["shown"]), "and waits to be found together")
-	_check(own.lilies().size() == 10, "the Mere's ten lily-lights (%d)" % own.lilies().size())
-	_lily = int(own.lilies()[0])
-	own.set_bright(true)
-	_world._player.position = Vector2(0, -260)
-	own._said_bright = false
-	own._seen_acc = 2.0
+	_net._clock_offset_ms += 302000.0
+	own._star_acc = 1.0
+	own.update(0.0)
+	var view: Node2D = _world._scenery.get_node_or_null("NhFallenStar")
+	_check(view != null and not view.visible, "its time up, it goes out")
+	var e: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("nh_star"))
+	_check(e.size() == 1 and bool(e[0]["_taken"]), "and is off the examine list")
 
 
-func _bright_lit_checks() -> void:
+func _remember_checks() -> void:
 	var own = _own()
-	var it: Dictionary = _world._world_art._interactables[_lily]
-	_check(float(it.get("warm_to", 0.0)) == 1.0 and _world._world_art.prop_warmth(_lily) > 0.0, "on a bright night the lily-lights blaze (%.2f, rising)" % _world._world_art.prop_warmth(_lily))
-	_check(_world._hint.text.contains("brighter tonight"), "noticed once, quietly: %s" % _world._hint.text)
-	own.set_bright(false)
+	var start := Vector2(300, 400)
+	for k in 30:
+		_world._player.position = start + Vector2(k * 12, sin(k * 0.4) * 30.0)
+		_world._companion.position = _world._player.position + Vector2(-14, 10)
+		own.update(0.11)
+	_check(not own.way().is_running(), "walking, nothing yet")
+	for k in 10:
+		own.update(1.0)
+	_check(own.way().is_running(), "stand still a while and the way you came lights up")
+	own.update(0.3)
+	_check(own.way().lit_points() > 0, "from your feet back (%d prints lit)" % own.way().lit_points())
+	_check(_world._hint.text.contains("the way you came"), "said once: %s" % _world._hint.text)
+	for k in 12:
+		own.update(1.0)
+	_check(not own.way().is_running(), "then it fades")
+	for k in 12:
+		own.update(1.0)
+	_check(not own.way().is_running(), "and not again until you've walked on")
 
 
 func _brush_checks() -> void:
 	var own = _own()
-	var props: Array = _world._world_data["props"]
-	var ri := -1
-	for i in props.size():
-		if String(props[i]["type"]) == "lumen_bloom" and bool(props[i].get("flare", false)):
-			ri = i
-			break
-	var p := WorldData.to_vec2(props[ri]["position"])
-	_world._world_art._interactables[ri]["flare"] = 0.0
-	_world._companion.position = p + Vector2(3, 0)
+	var rp: NhRipples = own.ripples()
+	var b := _bloom_with_neighbours(2, 70.0)
+	var ri: int = own.bloom_render_index(b)
+	_quiet_blooms()
+	_world._player.position = rp.point(b) + Vector2(0, 60)
+	_world._companion.position = rp.point(b) + Vector2(3, 0)
 	own._acc = 1.0
 	own.update(0.0)
 	_check(float(_world._world_art._interactables[ri]["flare"]) > 0.9, "a companion trotting past a lumen-bloom lights it")
+	_check(rp.pending() > 0, "and the blooms close by answer it")
 	_world._world_art._interactables[ri]["flare"] = 0.0
 	own._acc = 1.0
 	own.update(0.0)
 	_check(float(_world._world_art._interactables[ri]["flare"]) < 0.1, "...and not again while it rests")
 
 
-func _far_night_checks() -> void:
-	var i := _seat("nh_rise_bed_1")
-	_check(i >= 0 and String(PlayerView.seats.seat(i)["pose"]) == "lie", "the Rise's moss beds lie you down")
-	_check(_world._night_dir.active(), "the far night is on (Deep Night's timing)")
-	_world._seat_dir.sit_on(i)
-	var nd = _world._night_dir
-	nd.night()._raw = 1.0
-	nd.night()._hold = 45.0
-	nd.update(0.01)
-	_check(_world.deep_night_level() > 0.9, "lying back, your sky comes down close (%.2f)" % _world.deep_night_level())
+func _bright_checks() -> void:
 	var own = _own()
-	own._star_wait = 0.0
-	own.update(0.05)
+	var today := DayClock.day_of(_net.server_unix_ms())
+	var bright := NhSky.bright(today, { "occasional": { "every": 6, "salt": 17 } })
+	_check(own.is_bright() == bright, "tonight is bright exactly when the rule says (%s)" % bright)
+	_check(own.lilies().size() == 10, "the Mere's ten lily-lights (%d)" % own.lilies().size())
+	_lily = int(own.lilies()[0])
+	own.set_bright(true)
+	_world._player.position = Vector2(0, -260)
+	own._said.erase("bright")
+	own._seen_acc = 2.0
 
 
-func _far_night_star_checks() -> void:
+func _bright_lit_checks() -> void:
 	var own = _own()
-	_check(own.stars_seen() >= 1, "a star falls")
-	_check(_world._scenery.get_node_or_null("NhFallingStar") != null, "drawn across the sky")
-	var mote: Variant = own.mote_today()
-	var way := NhSky.compass(_world._player.position, mote) if mote != null else ""
-	_check(way != "" and _world._hint.text.contains(way), "the first falls toward today's star-mote: %s" % _world._hint.text)
+	var it: Dictionary = _world._world_art._interactables[_lily]
+	_check(float(it.get("warm_to", 0.0)) == 1.0 and _world._world_art.prop_warmth(_lily) > 0.0, "on a bright night the lily-lights blaze")
+	_check(_world._hint.text.contains("brighter tonight"), "noticed once, quietly: %s" % _world._hint.text)
+	own.set_bright(false)
+
+
+func _snail_checks() -> void:
+	var own = _own()
+	own._refresh_creatures()
+	var e: Dictionary = {}
+	for x in _world._interactables:
+		if String(x.get("kind", "")) == "creature" and is_instance_valid(x["view"]) and (x["view"] as PalView).species_name() == "lanternsnail":
+			e = x
+			break
+	_check(not e.is_empty(), "a lanternsnail")
+	if e.is_empty():
+		return
+	var view: PalView = e["view"]
+	var base := view.position
+	_world._player.position = base + Vector2(0, 40)
+	for k in 6:
+		view.position = base + Vector2(k * 8, 0)
+		own._snail_acc = 1.0
+		own.update(0.0)
+	_check(own.snail_marks() >= 5, "it leaves a trail of shimmer on the moss (%d)" % own.snail_marks())
 
 
 func _finish() -> bool:
