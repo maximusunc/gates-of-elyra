@@ -315,6 +315,149 @@ props("cottonwood_bend", 3, "hs_yucca", "a yucca", r=14)
 
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ LIVING IN THE CANYON (docs/worlds/hollowsong.md) ════════════════════════════════════════════════════════════════
+# One idea runs through all of it: in Hollowsong every sound comes back. Everything below is placed AFTER the scatter,
+# with its own random stream, so nothing laid out above moves; where a new place needs room, the scattered trees and
+# props inside its clearing are dropped instead. The pieces: the Answering Wall (ledges facing a cliff: sit, hum, and
+# the wall hums back, several voices together as one), seven wind-harps strung across the canyon (the kit's lamps: a
+# touch sets one singing for everyone a while; all seven at once and the canyon sings), things to gather, what the
+# canyon kept today (a daily find that answers your call), the Long Echo
+# (an unannounced day when everything comes back twice) and the sunset slabs (lie back and the canyon gives you back
+# your day). The world's own director is gates-of-elyra/scripts/presentation/mechanics/worlds/hollowsong.gd.
+living_rng = random.Random(0x4011B)
+
+
+def clearing(center, r):
+    """Drop the scattered trees and props within r of center (hand-placed ones stay; the asserts below check them)."""
+    global TREES, PROPS
+    TREES = [t for t in TREES if math.hypot(t[0] - center[0], t[1] - center[1]) >= r]
+    PROPS = [p for p in PROPS if math.hypot(p["position"][0] - center[0], p["position"][1] - center[1]) >= r]
+
+
+def open_ground(x, y, margin=30):
+    """Not in a cliff (or the strip it paints to the north), a pond or the slot."""
+    for b in CLIFFS:
+        rx, ry, rw, rh = b["rect"]
+        if _rect_dist(x, y, b["rect"]) < margin or (rx - 10 < x < rx + rw + 10 and ry - 80 < y < ry):
+            return False
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] + margin for pd in PONDS):
+        return False
+    return _rect_dist(x, y, SLOT_CLEAR) > margin and math.hypot(x - STONE[0], y - STONE[1]) > 160
+
+
+LIVING_PROPS = []
+SEATS = []
+
+
+def seat(id, at, face, off, pose=None, pose_lift=None):
+    n = math.hypot(face[0], face[1]) or 1.0
+    st = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
+          "off": [round(off[0]), round(off[1])]}
+    if pose is not None:
+        st["pose"] = pose
+    if pose_lift is not None:
+        st["pose_lift"] = pose_lift
+    SEATS.append(st)
+
+
+# ── THE ANSWERING WALL: six flat sandstone ledges in a shallow arc, all facing the Choir's tallest cliff face (the
+# south face of butte_choir), like seats facing a stage that is a wall. Nothing in the middle: the wall IS the thing.
+# Sat here you can wave, yawn or hum; the wall hums every voice back, and when two or more people hum within a few
+# seconds of each other it gives them back TOGETHER, as one chord (the world's director, HsCanyon.together).
+WALL_FOOT = (400, -600)             # the middle of the cliff face's foot
+WALL_R = 132                        # the arc's radius round it
+WALL_MID = (WALL_FOOT[0], WALL_FOOT[1] + WALL_R)
+clearing(WALL_MID, 100)
+for i, ang in enumerate([57, 71, 84, 96, 109, 123]):
+    a = math.radians(ang)
+    x, y = WALL_FOOT[0] + math.cos(a) * WALL_R, WALL_FOOT[1] + math.sin(a) * WALL_R
+    assert open_ground(x, y, 20), "ledge %d is on rock" % i
+    LIVING_PROPS.append(prop("hs_choir_ledge_%d" % i, "hs_ledge", (x, y), WHITE, "a sandstone ledge"))
+    seat("hs_choir_ledge_%d" % i, (x, y - 1), (WALL_FOOT[0] - x, WALL_FOOT[1] - y), (x, y + 16), pose_lift=3)
+
+# ── THE WIND-HARPS: seven harps strung across the canyon, one note each, low in the west to high in the east (E minor
+# pentatonic, in the music's key). The kit's lamps: a touch sets one singing for everyone for a while (Server.Lamps),
+# then the wind lets it go. When all seven are singing at once, the canyon sings (the world's director).
+HARPS = [(-1290, 600), (-1430, -190), (-700, -480), (260, -110), (700, 720), (1000, -560), (1620, 760)]
+for i, (x, y) in enumerate(HARPS):
+    assert open_ground(x, y, 34), "harp %d is on rock or water" % i
+    assert math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) > 180, "harp %d is on the landing" % i
+    clearing((x, y), 36)
+    LIVING_PROPS.append(prop("hs_harp_%d" % i, "hs_harp", (x, y), WHITE, "a wind-harp", solid=True, radius=7))
+
+# ── THE SUNSET SLABS: three long slabs of slickrock high on the Red Stair, tilted to the west. Lie back on one and YOUR
+# canyon goes to dusk (Deep Night's timing, on your own screen), and the canyon gives you back your day, voice by voice.
+SLABS = [(-1440, -900), (-1350, -924), (-1260, -900)]
+for i, (x, y) in enumerate(SLABS):
+    assert open_ground(x, y, 30), "slab %d" % i
+    clearing((x, y), 76)
+    LIVING_PROPS.append(prop("hs_sunset_slab_%d" % i, "hs_slab", (x, y), WHITE, "a slab of warm slickrock"))
+    seat("hs_sunset_slab_%d" % i, (x + 1, y - 1), (-1, 0), (x, y + 16), pose="lie", pose_lift=2)
+SLAB_LOOK = (-1350, -760)   # where the evening view drifts to (the canyon, from up on the stair)
+
+# the old fire ring at the landing is a place to sit too
+for i, (dx, dy) in enumerate([(-22, 6), (22, 6)]):
+    x, y = -1440 + dx, 470 + dy
+    seat("hs_ring_seat_%d" % i, (x, y), (-dx, -6), (x + dx * 0.6, y + 14))
+
+# ── THINGS TO GATHER: flat stones along the dry riverbed, wren feathers under the junipers, sprigs of sage. Each is gone
+# for everyone when taken and back in a few minutes (the kit's pickups). The fishmonger buys them.
+PICKUPS = []
+GATHER = [("hs_flat_stone", "vein", 12, 300), ("hs_wren_feather", "red_stair", 3, 360), ("hs_wren_feather", "whisper_walls", 3, 360),
+          ("hs_wren_feather", "the_hush", 3, 360), ("hs_sage", "sundown_landing", 3, 240), ("hs_sage", "dry_run", 3, 240),
+          ("hs_sage", "hoodoo_flats", 3, 240)]
+taken_spots = []
+for kind, region, n, regrow in GATHER:
+    if region == "vein":
+        vx, vy, vw, vh = VEIN["rect"]
+        rmin, rmax = (vx + 40, vy + 14), (vx + vw - 40, vy + vh - 14)
+    else:
+        rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == region)
+        rmin, rmax = (rmin[0] + 80, rmin[1] + 80), (rmax[0] - 80, rmax[1] - 80)
+    got = 0
+    for _ in range(6000):
+        if got >= n:
+            break
+        x = living_rng.uniform(rmin[0], rmax[0])
+        y = living_rng.uniform(rmin[1], rmax[1])
+        if not open_ground(x, y, 26) or math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) < 120:
+            continue
+        if any(math.hypot(x - q[0], y - q[1]) < (200 if region == "vein" else 110) for q in taken_spots):
+            continue
+        if math.hypot(x - WALL_MID[0], y - WALL_MID[1]) < 100:
+            continue
+        if any(math.hypot(x - h[0], y - h[1]) < 50 for h in HARPS) or any(math.hypot(x - p["position"][0], y - p["position"][1]) < 30 for p in SPECIAL):
+            continue
+        if kind == "hs_wren_feather" and not any(t[2] == "juniper" and 14 < math.hypot(x - t[0], y - t[1]) < 60 for t in TREES):
+            continue   # under a juniper, where the wrens are
+        taken_spots.append((x, y))
+        got += 1
+        PICKUPS.append({"id": "%s_%d" % (kind, sum(1 for q in PICKUPS if q["kind"] == kind)), "kind": kind,
+                        "position": [round(x), round(y)], "regrow_seconds": regrow})
+    assert got == n, "no room for %s in %s" % (kind, region)
+for q in PICKUPS:
+    TREES = [t for t in TREES if math.hypot(t[0] - q["position"][0], t[1] - q["position"][1]) >= 14]
+    PROPS = [p for p in PROPS if math.hypot(p["position"][0] - q["position"][0], p["position"][1] - q["position"][1]) >= 20]
+
+# ── WHAT THE CANYON KEPT: every UTC day the canyon keeps one small thing (a song-pebble, worn through by the wind) at
+# one of eight places, the same for everyone (DayClock). Call out near it (a wolf's howl, a hum, a harp) and a small
+# bright answer comes back from the ground where it lies; walk there and it shows. 3 coins and the pebble, once a day.
+KEPT_SPOTS = [(-1640, -620), (-960, -930), (-260, -500), (620, -880), (1700, -700), (1250, 60), (420, 985), (-420, 980)]
+KEPT_RULE = {"mode": "shuffle", "per_day": 1, "salt": 23}
+for m in KEPT_SPOTS:
+    assert open_ground(*m, 30), m
+    clearing(m, 26)
+# THE LONG ECHO: about one UTC day in five, never announced, everything comes back twice.
+LONG_ECHO_RULE = {"every": 5, "salt": 41}
+
+# ── SWIFTS: a few small flocks wheel over the canyon at sunset, where the cliffs are tallest (pure HsCanyon.swift_at
+# over the shared clock, so everyone sees the same birds in the same places).
+SWIFT_FLOCKS = [{"center": [320, -690], "radius": [180, 60], "count": 7, "period": 23.0},
+                {"center": [1200, -420], "radius": [150, 60], "count": 5, "period": 19.0},
+                {"center": [-1300, -560], "radius": [160, 60], "count": 6, "period": 27.0}]
+
+ALL_PROPS = SPECIAL + PROPS + LIVING_PROPS
+
 # ── walkability: flood-fill the ground from the spawn and prove it reaches everything that matters ───
 CELL = 12
 BODY = 15
@@ -444,9 +587,14 @@ ART = {
         "river": {"render": "sprite", "tile": S + "hs_pool.png", "world_tile": 64},
         # a cliff is a CliffView: rock grain tinted in strata bands, a sandy top
         "building": {"render": "sprite", "wall": S + "hs_rock.png", "roof": S + "hs_top.png", "slope": S + "hs_top.png"},
-        "props": {"extra_types": ["hs_boulder", "hs_cairn", "hs_hoodoo", "hs_log", "hs_agave", "hs_yucca", "hs_ring", "hs_board"]},
+        "props": {"extra_types": ["hs_boulder", "hs_cairn", "hs_hoodoo", "hs_log", "hs_agave", "hs_yucca", "hs_ring", "hs_board",
+                                  "hs_ledge", "hs_harp", "hs_slab"]},
         "prop_lights": {
             "hs_ring": {"radius": 34, "y": -5, "alpha": 0.34},
+            # a wind-harp rests with a faint gleam on its strings, and glows gold while it sings (the kit's lamps)
+            "hs_harp": {"radius": 14, "y": -16, "alpha": 0.12,
+                        "warm": {"radius": 54, "alpha": 0.46, "color": [1.0, 0.82, 0.50], "flicker": 0.03,
+                                 "core": [0, -18], "core_radius": 6}},
         },
     },
     # held at a long gold sunset
@@ -462,6 +610,97 @@ ATMOSPHERE = {
     "pollen": {"amount": 18, "color": [1.0, 0.84, 0.56]},
     "region_tint_alpha": 0.06,
     "grass": {"max": 0},
+}
+
+# ══ LIVING IN THE CANYON: the spec blocks (docs/world-kit.md; docs/worlds/hollowsong.md) ═══════════════════════════
+AUDIO = "res://assets/audio/"
+# The canyon's own small things (item ids 1160-1179). Gathered ones sell for a coin; the kept pebble for two.
+ITEMS = [
+    {"id": 1160, "key": "hs_flat_stone", "name": "Flat Stone", "category": "material", "color": [0.78, 0.42, 0.30], "sell": 1,
+     "pickup": "a flat red stone"},
+    {"id": 1161, "key": "hs_wren_feather", "name": "Wren Feather", "category": "material", "color": [0.62, 0.48, 0.36], "sell": 1,
+     "pickup": "a canyon wren's feather"},
+    {"id": 1162, "key": "hs_sage", "name": "Sprig of Sage", "category": "material", "color": [0.62, 0.74, 0.64], "sell": 1,
+     "pickup": "a sprig of sage"},
+    {"id": 1163, "key": "hs_song_pebble", "name": "Song-pebble", "category": "trinket", "color": [0.94, 0.84, 0.68], "sell": 2},
+]
+
+SIT_LINES = [
+    "You sit down. The rock is still warm from the day.",
+    "You sit a while and listen. The canyon is listening back.",
+    "A good place to sit. Somewhere a wren is singing, and somewhere else it sings again.",
+]
+
+HANGOUT = {
+    # sat anywhere (the Answering Wall's ledges, the slabs, the old fire ring), you can wave, yawn or hum
+    "gestures": ["wave", "yawn", "hum"],
+    # the hum gesture's soft note, E minor pentatonic like the music (gates-of-elyra/tools/gen_hollowsong_sounds.py)
+    "hum": {"sounds": [AUDIO + "hs_hum_%d.ogg" % i for i in range(3)], "volume_db": -15},
+    # THE WIND-HARPS: the kit's lamps. A touch sets one singing, for everyone, for 8 minutes.
+    "lamps": {
+        "type": "hs_harp", "reach": 44, "notice": 170, "warm_seconds": 480, "label": "a wind-harp", "verb": "Pluck", "icon": "hs_wren_feather",
+        "lines": {
+            "first": "You pluck the harp and the wind takes the note and keeps it. It will sing a while now, for anyone in the canyon.",
+            "lit": ["The harp takes up its note.", "The wind leans on the strings, and the note keeps going.",
+                    "It sings, and the nearest wall sings it back.", "One more voice in the canyon."],
+            "warm": "It's singing already. Your touch gives it a little longer.",
+            "far": "Walk up to the harp to pluck it.",
+        },
+    },
+    # WHAT THE CANYON KEPT: the kit's daily find (Server.DailyFinds checks the day's rule, that you're standing at it,
+    # and pays once a UTC day). It shows when you come near; the world's director makes it answer your call.
+    "daily_finds": [
+        {"key": "hs_kept", "spots": [list(m) for m in KEPT_SPOTS], "rule": KEPT_RULE, "reach": 60,
+         "coins": 3, "item": "hs_song_pebble", "count": 1, "per": "day",
+         "label": "a song-pebble", "item_name": "a song-pebble",
+         "lore": "A pale pebble with a hole worn through it by the wind. Hold it up and it whistles, very faintly. The canyon keeps one somewhere every day.",
+         "look": {"sprite": S + "hs_kept_pebble.png", "foot": [6, 9]}, "show": "near", "show_within": 150,
+         "notice": 200, "verb": "Take",
+         "lines": {"found": "Something small glints in the dust here.",
+                   "given": "You pick up the song-pebble. The wind finds the hole in it and it whistles. %d coins{item}.",
+                   "already": "You've had what the canyon kept today. It will keep something else tomorrow.",
+                   "not_today": "Only a pebble. Today's is somewhere else.",
+                   "away": "Walk up to it to pick it up."}},
+    ],
+    # THE SUNSET SLABS: Deep Night's timing on the Red Stair's slabs (the only places you lie down here). No
+    # moon-flowers: the world's director gives you back your day.
+    "deep_night": {
+        "lie_seconds": 4.0, "fade_in": 7.0, "linger": 40.0, "fade_out": 18.0,
+        "tint": [0.84, 0.70, 0.90], "vignette": [0.22, 0.06, 0.18], "vstrength": 0.62,
+        "lamp_radius": 0.4, "lamp_alpha": 0.18, "fireflies": 0.0,
+        "lines": {
+            "night": "You lie back on the warm rock. The sky over the canyon goes violet, and the first star comes out.",
+            "night_again": "The canyon goes to dusk again.",
+            "dawn": "The evening lifts, and the canyon is gold again.",
+        },
+    },
+}
+
+# The world's own director's block (gates-of-elyra/scripts/presentation/mechanics/worlds/hollowsong.gd).
+HS = {
+    # everything that sounds near you comes back off the walls: hums, harps (the howl's own EchoField, shorter reach)
+    "echo": {"near": 900.0, "path": 1100.0, "bond": 0.5},
+    # the harps' notes, west to east, and what happens when all seven sing at once
+    "harps": {"type": "hs_harp", "sounds": [AUDIO + "hs_harp_%d.ogg" % i for i in range(7)], "volume_db": -12.0,
+              "max_distance": 1100.0,
+              "lines": {"sing": "Every harp in the canyon is singing at once. The walls take it up, and for a moment the whole canyon is one long chord.",
+                        "companion": "Your companion lifts its head and sings along."}},
+    # the Answering Wall: its ledges, the wall's face, and two or more hums close together given back as one
+    "wall": {"seat_prefix": "hs_choir_ledge_", "face": [WALL_FOOT[0], WALL_FOOT[1] - 40], "reach": 260.0,
+             "window": 3.0, "delay": 0.9,
+             "lines": {"sit": "You sit on a ledge facing the Choir's tallest wall. Hum, and it hums back.",
+                       "together": "The wall gives your voices back together, as one."}},
+    # the Long Echo: about one day in five, never announced, everything comes back twice
+    "long_echo": {"rule": LONG_ECHO_RULE, "delay": 1.6, "lines": {"first": "The canyon is slow today. Everything comes back twice."}},
+    # what the canyon kept answers a call made near it, from the ground where it lies
+    "kept": {"find": "hs_kept", "hear": 750.0, "speed": 600.0,
+             "lines": {"answer": "Something small answers from the ground, away to the %s."}},
+    # lying on the sunset slabs, the canyon gives you back the voices it heard while you were here
+    "recall": {"at_level": 0.85, "first_after": 3.0, "every": [6.0, 10.0], "keep": 12,
+               "old_voices": [[-900, -620], [-300, -880], [520, -760], [-1600, -240], [-700, -300]],
+               "lines": {"first": "The canyon starts giving back your day, quietly, one voice at a time.",
+                         "old": "Older voices now, from before you came. The canyon keeps everyone's."}},
+    "swifts": SWIFT_FLOCKS,
 }
 
 REVEAL = {
@@ -559,6 +798,13 @@ out.append('\t"buildings": [\n%s\n\t],' % block(CLIFFS))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+# LIVING IN THE CANYON (docs/worlds/hollowsong.md): the world kit's blocks, and the world director's own.
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"hs": %s,' % json.dumps(HS, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -585,6 +831,27 @@ for p in d["props"]:
         assert can_reach(seen, p["position"][0], p["position"][1], slack=8), "unreachable lore prop " + p["id"]
 # the cave's mouth must stay out of the reveal radius of the slot's mouth: you walk IN to open it
 assert math.hypot(CAVE_MOUTH[0] - CAVE_X, CAVE_MOUTH[1] - (SLOT_MOUTH_Y + 30)) > REVEAL["reveal_radius"] + 20
+# the living pieces stand clear of each other and the trees, and you can walk to every one
+assert "fire" not in d["hangout"] and "garden" not in d["hangout"] and "chimes" not in d["hangout"]
+for st in d["seats"]:
+    assert open_ground(st["at"][0], st["at"][1], 10), st["id"]
+    for t in d["trees"]:
+        assert math.hypot(t[0] - st["at"][0], t[1] - st["at"][1]) > 18, "a tree on seat %s" % st["id"]
+    assert can_reach(seen, st["off"][0], st["off"][1], slack=3), "can't step off seat %s" % st["id"]
+for q in d["pickups"]:
+    assert q["kind"] in {i["key"] for i in d["items"]}, q["id"]
+    assert can_reach(seen, *q["position"], slack=3), "unreachable pickup %s" % q["id"]
+for f in d["hangout"]["daily_finds"]:
+    for sp in f["spots"]:
+        assert can_reach(seen, *sp, slack=3), "unreachable find %s" % sp
+        for t in d["trees"]:
+            assert math.hypot(t[0] - sp[0], t[1] - sp[1]) > 20, "a tree on a %s" % f["key"]
+for h in HARPS:
+    assert can_reach(seen, h[0], h[1] + 24, slack=3), "unreachable harp %s" % (h,)
+assert can_reach(seen, WALL_MID[0], WALL_MID[1] - 30, slack=4), "can't reach the Answering Wall"
+for i in d["items"]:
+    assert 1160 <= i["id"] <= 1179 and i["key"].startswith("hs_"), i
+print("living: harps", len(HARPS), "| pickups", len(d["pickups"]), "| seats", len(d["seats"]))
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

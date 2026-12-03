@@ -83,6 +83,7 @@ func _init() -> void:
 	failures += TestUrAlmanac.run_all()
 	failures += TestStillLake.run_all()
 	failures += TestLingerAlmanac.run_all()
+	failures += TestHsCanyon.run_all()
 
 	print("")
 	if failures == 0:
