@@ -457,132 +457,11 @@ def _p_driftwood_arch(c):
 
 
 # ------------------------------------------------- living on the planet (docs/worlds/nocthollow.md)
-# The Starfall circle, the waylights, the star-bed and the moss beds on the Rise. Same materials, same light.
-GOLDS = ((0.62, 0.44, 0.20), (0.96, 0.78, 0.40), (1.00, 0.94, 0.70))     # the fallen star's stone
+# A fallen star (STARFALL) and what it crumbles into in your hand. Same materials, same light.
+GOLDS = ((0.62, 0.44, 0.20), (0.96, 0.78, 0.40), (1.00, 0.94, 0.70))     # a fallen star's stone
 STARGLOW = (1.00, 0.97, 0.84)
-LOAM = ((0.07, 0.05, 0.13), (0.12, 0.09, 0.20), (0.20, 0.15, 0.30))      # the star-warmed soil
-PALE = ((0.52, 0.50, 0.70), (0.72, 0.72, 0.88), (0.90, 0.90, 1.00))      # pale moonstone pebbles
-
-
-def _p_nh_starfall(c):
-    """THE STARFALL: the piece of fallen star the circle gathers round, sunk in a shallow crater whose rim
-    still glows gold. The star-stone itself is the TINT (its colour is data), its cracks are light."""
-    cx, gy = c.w / 2 - 0.5, c.h - 3
-    # the crater: a ring of scorched, lit rock round a dark bowl
-    c.ellipse(cx, gy - 2, 16, 5.2, lambda x, y, dx, dy: c.put(x, y, lit(ROCK, dx, dy * 1.6, 16)))
-    c.ellipse(cx, gy - 2.4, 12.5, 3.6, lambda x, y, dx, dy: c.put(x, y, mix(LOAM[0], GOLDS[0], 0.25 if dy < 0 else 0.1)))
-    for k in range(22):   # the crater's lip, catching the star's light on its far side
-        a = k / 22 * math.tau
-        x, y = cx + math.cos(a) * 13.2, gy - 2.4 + math.sin(a) * 4.0
-        if math.sin(a) < 0.3:
-            c.glow(round(x), round(y), mix(GOLDS[1], ROCK[2], 0.35 + 0.3 * max(0.0, math.sin(a))))
-    # the star-stone: a tilted, five-pointed chunk, broad and low, half-buried
-    pts = []
-    for k in range(10):
-        a = k / 10 * math.tau - math.pi / 2 + 0.25
-        r = 9.5 if k % 2 == 0 else 4.2
-        pts.append((cx + math.cos(a) * r * 1.15, gy - 9 + math.sin(a) * r * 0.85))
-    c.poly(pts, lambda x, y, dx, dy: c.tint_px(x, y, _role(dx, dy * 1.2, 8)))
-    # the bowl hides its lower edge: the star is sunk in the moss
-    c.ellipse(cx, gy - 1.6, 9.5, 1.6, lambda x, y, dx, dy: c.put(x, y, LOAM[1]) if dy > -0.4 else None)
-    # cracks of light through it
-    for a, b in [((cx - 4, gy - 13), (cx + 1, gy - 8)), ((cx + 1, gy - 8), (cx + 5, gy - 10)), ((cx + 1, gy - 8), (cx - 1, gy - 4))]:
-        c.line(a, b, lambda x, y, dx, dy: c.glow(x, y, STARGLOW))
-
-
-def _p_nh_tuffet(c):
-    """A tuffet of starmoss, plump enough to sit on: the Starfall circle's seats."""
-    cx, gy = c.w / 2 - 0.5, c.h - 2
-    c.ellipse(cx, gy - 3.4, 7.6, 4.6, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy * 1.4, 7)))
-    c.ellipse(cx - 1.5, gy - 5.6, 4.2, 1.6, lambda x, y, dx, dy: c.put(x, y, mix(MOSS[2], (0.5, 0.9, 0.84), 0.25)))
-    for px, py in [(cx - 4, gy - 4), (cx + 2, gy - 6), (cx + 5, gy - 3), (cx - 1, gy - 2), (cx + 3, gy - 1), (cx - 5, gy - 2)]:
-        c.tint_px(px, py, "3")
-
-
-def _p_nh_moss_bed(c):
-    """A long, low bed of starmoss on the Skyward Rise, with a plumper lump at its west end for a pillow: lie
-    back here and look up."""
-    gy = c.h - 2
-    c.ellipse(c.w / 2 + 1, gy - 3.2, c.w / 2 - 2.5, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy * 2.0, 12)))
-    c.ellipse(6.5, gy - 4.6, 4.8, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx + 1, dy * 1.4, 5)))
-    c.ellipse(5.5, gy - 6.4, 2.6, 1.0, lambda x, y, dx, dy: c.put(x, y, mix(MOSS[2], (0.5, 0.9, 0.84), 0.3)))
-    for k, px in enumerate(range(5, c.w - 3, 3)):
-        c.tint_px(px, gy - 3 - (k % 3 == 0) - (k % 2), "3" if k % 2 else "2")
-
-
-def _p_nh_waylight(c):
-    """A WAYLIGHT: a slender pale stalk that curls over at the top into a hanging lantern-cap. They stand
-    along the moss-veins; the cap (the TINT) wakes gold at a touch and lights the way for a while."""
-    gy = c.h - 2
-    x0 = 5
-    c.ellipse(x0 + 1, gy, 3.2, 1.2, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy, 3)))
-    top = 8
-    for y in range(top, gy + 1):
-        lean = round(1.2 * math.sin((gy - y) / (gy - top) * math.pi * 0.5))
-        c.put(x0 + lean, y, STALK[2])
-        c.put(x0 + 1 + lean, y, STALK[1])
-        if y > gy - 6:
-            c.put(x0 + 2 + lean, y, STALK[0])
-    # the crook over the top
-    for x, y in [(6, 7), (7, 6), (8, 5), (9, 5), (10, 5), (11, 6), (12, 7)]:
-        c.put(x, y, STALK[2])
-        c.put(x, y + 1, STALK[1])
-    # the hanging cap: a round little lantern of a mushroom, its gills lit
-    c.ellipse(12.5, 12.0, 4.4, 3.4, lambda x, y, dx, dy: c.tint_px(x, y, _role(dx, dy, 4)), top_only=True)
-    for x in range(9, 17):
-        c.tint_px(x, 12, "2")
-    for x in range(10, 16):
-        c.glow(x, 13, STARGLOW if 11 <= x <= 14 else mix(STARGLOW, GOLDS[1], 0.5))
-    # a drop of light hanging under it
-    c.glow(12, 15, STARGLOW)
-    c.glow(13, 15, STARGLOW)
-    c.glow(12, 16, mix(STARGLOW, GOLDS[1], 0.4))
-    # a few glowing spots up the stalk
-    for y, dx in ((18, 2), (23, 1), (27, 2)):
-        c.tint_px(x0 + dx, y, "2")
-
-
-STARBED_W, STARBED_H = 92, 36
-# The planting spots, relative to the bed's centre (the world generator lays them out from this too).
-STARBED_SPOTS = [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]
-
-
-def _p_nh_starbed(c):
-    """THE STAR-BED: a rounded patch of dark, star-warmed loam with motes of light in it, ringed by pale
-    moonstone pebbles and tufts of moss, a little dimple at each planting spot."""
-    import random
-    cx, cy = c.w / 2 - 0.5, c.h / 2 - 0.5
-    rx, ry = c.w / 2 - 3, c.h / 2 - 3
-    rng = random.Random("nh-starbed")
-
-    def sq(x, y, ax, ay):
-        return (abs(x - cx) / ax) ** 4 + (abs(y - cy) / ay) ** 4
-
-    for y in range(c.h):
-        for x in range(c.w):
-            if sq(x, y, rx - 3, ry - 3) <= 1.0:
-                t = (y - cy) / ry
-                col = LOAM[1] if rng.random() > 0.16 else (LOAM[2] if rng.random() > 0.5 else LOAM[0])
-                c.put(x, y, mix(col, LOAM[0], max(0.0, -t) * 0.5), solid=False)
-                if rng.random() < 0.025:
-                    c.tint_px(x, y, "2")   # a mote of the star's light, caught in the soil
-    n = 30
-    for k in range(n):
-        a = k / n * math.tau
-        ca, sa = math.cos(a), math.sin(a)
-        r = (abs(ca) ** 4 + abs(sa) ** 4) ** -0.25
-        x = cx + ca * r * (rx - 1.4)
-        y = cy + sa * r * (ry - 1.2)
-        if k % 3 == 0:
-            lr = 2.0 + 0.4 * rng.random()
-            c.ellipse(x, y, lr, lr * 0.75, lambda xx, yy, dx, dy: c.put(xx, yy, lit(PALE, dx, dy * 1.2, lr)))
-        else:
-            lr = 2.5 + 0.6 * rng.random()
-            c.ellipse(x, y, lr, lr * 0.8, lambda xx, yy, dx, dy: c.put(xx, yy, lit(MOSS, dx, dy * 1.2, lr)))
-    for sx, sy in STARBED_SPOTS:
-        px_, py_ = cx + sx, cy + sy + 2
-        c.ellipse(px_, py_, 4.2, 2.0, lambda x, y, dx, dy: c.put(x, y, LOAM[2], solid=False))
-        c.ellipse(px_, py_ - 0.3, 2.6, 1.1, lambda x, y, dx, dy: c.put(x, y, LOAM[0], solid=False))
+LOAM = ((0.07, 0.05, 0.13), (0.12, 0.09, 0.20), (0.20, 0.15, 0.30))      # scorched moss under it
+PALE = ((0.52, 0.50, 0.70), (0.72, 0.72, 0.88), (0.90, 0.90, 1.00))      # pale moss-paper
 
 
 PROP_BUILDERS = {
@@ -596,147 +475,11 @@ PROP_BUILDERS = {
     "glow_moss": ((21, 9), _p_glow_moss),
     "vent": ((25, 12), _p_vent),
     "lumen_bench": ((30, 18), _p_driftwood_arch),
-    "nh_starfall": ((36, 24), _p_nh_starfall),
-    "nh_tuffet": ((18, 12), _p_nh_tuffet),
-    "nh_moss_bed": ((38, 12), _p_nh_moss_bed),
-    "nh_waylight": ((19, 34), _p_nh_waylight),
-    "nh_starbed": ((STARBED_W, STARBED_H), _p_nh_starbed),
 }
 
 
-# ------------------------------------------------------------------- the star-bed's plantings
-# Five night-blooms the star-bed may grow (dark, base, light, glow). Rows of the atlas, in this order; columns are
-# the stages. Stems here are pale fungal stalks, not green: nothing on this planet is green.
-STARBED_KINDS = {
-    "starbell":     ((0.60, 0.46, 0.22), (0.98, 0.84, 0.46), (1.00, 0.96, 0.76), (1.00, 0.94, 0.66)),
-    "glass_orchid": ((0.30, 0.52, 0.66), (0.56, 0.86, 0.96), (0.86, 1.00, 1.00), (0.70, 1.00, 1.00)),
-    "moonwhorl":    ((0.44, 0.34, 0.70), (0.70, 0.60, 0.96), (0.90, 0.86, 1.00), (0.86, 0.78, 1.00)),
-    "lantern_pod":  ((0.62, 0.26, 0.48), (0.96, 0.52, 0.80), (1.00, 0.80, 0.94), (1.00, 0.66, 0.92)),
-    "skyfoam":      ((0.30, 0.56, 0.46), (0.60, 0.94, 0.80), (0.88, 1.00, 0.94), (0.76, 1.00, 0.88)),
-}
-BED_STAGES = ["sprout", "leafy", "bud", "open", "wilted"]
-BED_FW, BED_FH = 16, 24
-BED_FOOT = 21
-SPROUT = ((0.30, 0.26, 0.48), (0.50, 0.46, 0.70), (0.72, 0.70, 0.90))   # pale stalk and frond
-DRYNH = ((0.18, 0.16, 0.24), (0.30, 0.27, 0.38), (0.44, 0.40, 0.52))
-
-
-def _bed_leaf(c, x, y, side, ramp, length=3):
-    for k in range(length):
-        c.put(x + side * (k + 1), y - (1 if k == length - 1 else 0), ramp[1] if k < length - 1 else ramp[2])
-    c.put(x + side, y + 1, ramp[0])
-
-
-def _bed_stem(c, x, top, ramp):
-    for y in range(top, BED_FOOT + 1):
-        c.put(x, y, ramp[1])
-
-
-def _bed_tag(c):
-    """The planter's tag: a little pale moonstone pebble set by the stem, a glowing scratch on it for a name."""
-    x0, gy = 2, BED_FOOT
-    c.ellipse(x0 + 1.5, gy - 1, 2.0, 1.6, lambda x, y, dx, dy: c.put(x, y, lit(PALE, dx, dy, 2)))
-    c.glow(x0 + 1, gy - 1, (0.70, 1.00, 0.94))
-
-
-def _bed_head(c, kind, cx, cy):
-    d, b, l, g = STARBED_KINDS[kind]
-    ramp = (d, b, l)
-    if kind == "starbell":
-        # a bell hanging from a crook, a star-shaped mouth glowing at its rim
-        c.ellipse(cx + 2, cy + 1, 2.6, 3.0, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 3)))
-        for x in (cx, cx + 2, cx + 4):
-            c.glow(x, cy + 4, g)
-        c.put(cx, cy - 2, SPROUT[2])
-        c.put(cx + 1, cy - 2, SPROUT[2])
-    elif kind == "glass_orchid":
-        # three clear petals and a lip, see-through pale with a bright edge
-        for ang in (-2.2, -0.9, 0.4):
-            for r in (1, 2, 3):
-                c.put(round(cx + math.cos(ang) * r), round(cy + math.sin(ang) * r), l if r == 3 else b)
-        c.put(cx, cy + 1, d)
-        c.put(cx, cy + 2, b)
-        c.glow(cx, cy, g)
-    elif kind == "moonwhorl":
-        # a flat spiral of petals, like a fern that decided to be a flower
-        for i in range(14):
-            t = i / 13.0
-            a = t * 4.4
-            r = 0.6 + 3.2 * t
-            c.put(round(cx + math.cos(a) * r), round(cy + math.sin(a) * r * 0.8), l if i > 10 else (b if i > 4 else d))
-        c.glow(cx, cy, g)
-    elif kind == "lantern_pod":
-        # a round lantern of a seed-pod, lit from inside, a little cap on top
-        c.ellipse(cx, cy, 3.0, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 3.6)))
-        c.ellipse(cx, cy + 0.5, 1.4, 2.0, lambda x, y, dx, dy: c.glow(x, y, g))
-        c.put(cx - 1, cy - 4, SPROUT[2])
-        c.put(cx, cy - 4, SPROUT[2])
-        c.put(cx + 1, cy - 4, SPROUT[1])
-    else:  # skyfoam: a loose cloud of tiny glowing florets
-        for x, y in [(cx - 3, cy), (cx - 1, cy - 2), (cx + 1, cy - 1), (cx + 3, cy - 2), (cx, cy + 1), (cx + 2, cy + 1),
-                     (cx - 2, cy - 3), (cx + 1, cy - 4), (cx - 3, cy - 2)]:
-            c.put(x, y, b)
-            c.glow(x, y - 1, l)
-        c.glow(cx, cy - 1, g)
-
-
-def starbed_frame(kind, stage, tag=True):
-    """One frame of the star-bed's atlas: a planting of `kind` at `stage`, with its moonstone tag."""
-    c = Canvas(BED_FW, BED_FH)
-    x = 9
-    d, b, l, g = STARBED_KINDS[kind]
-    f = BED_FOOT
-    if stage == "sprout":
-        for xx, yy, col in [(x, f, 1), (x, f - 1, 1), (x - 1, f - 2, 2), (x - 2, f - 2, 1), (x + 1, f - 2, 2), (x + 2, f - 3, 2)]:
-            c.put(xx, yy, SPROUT[col])
-        c.glow(x, f - 3, mix(g, (1, 1, 1), 0.3))
-    elif stage == "leafy":
-        _bed_stem(c, x, f - 8, SPROUT)
-        _bed_leaf(c, x, f - 3, -1, SPROUT)
-        _bed_leaf(c, x, f - 5, 1, SPROUT)
-        _bed_leaf(c, x, f - 8, -1, SPROUT, 2)
-        c.glow(x, f - 9, g)
-    elif stage == "bud":
-        _bed_stem(c, x, f - 12, SPROUT)
-        _bed_leaf(c, x, f - 3, -1, SPROUT)
-        _bed_leaf(c, x, f - 6, 1, SPROUT)
-        _bed_leaf(c, x, f - 9, -1, SPROUT, 2)
-        c.ellipse(x, f - 14, 1.5, 2.4, lambda xx, yy, dx, dy: c.put(xx, yy, SPROUT[1] if dy > 0.5 else (d if dx > 0 else b)))
-        c.glow(x, f - 16, l)
-    elif stage == "open":
-        _bed_stem(c, x, f - 13, SPROUT)
-        _bed_leaf(c, x, f - 3, -1, SPROUT)
-        _bed_leaf(c, x, f - 6, 1, SPROUT)
-        _bed_leaf(c, x, f - 9, -1, SPROUT, 2)
-        _bed_head(c, kind, x - (2 if kind == "starbell" else 0), f - 16)
-    else:  # wilted: the stalk bowed, the head faded and hanging, its light all but gone
-        for k in range(10):
-            c.put(x + (k * k) // 18, f - k, DRYNH[1])
-        for k in range(3):
-            c.put(x + 4, f - 9 + k, DRYNH[1])
-        faded = (mix(d, DRYNH[0], 0.6), mix(b, DRYNH[1], 0.6), mix(l, DRYNH[2], 0.6))
-        c.ellipse(x + 4, f - 5, 1.8, 2.2, lambda xx, yy, dx, dy: c.put(xx, yy, lit(faded, dx, dy, 2.2)))
-        _bed_leaf(c, x, f - 2, -1, DRYNH)
-        _bed_leaf(c, x + 1, f - 5, 1, DRYNH, 2)
-    if tag:
-        _bed_tag(c)
-    c.outline()
-    return c.img
-
-
-def starbed_atlas():
-    """The star-bed's plantings: rows are STARBED_KINDS (in order), columns BED_STAGES."""
-    kinds = list(STARBED_KINDS)
-    img = Image.new("RGBA", (BED_FW * len(BED_STAGES), BED_FH * len(kinds)), (0, 0, 0, 0))
-    for r, kind in enumerate(kinds):
-        for col, stage in enumerate(BED_STAGES):
-            img.alpha_composite(starbed_frame(kind, stage), (col * BED_FW, r * BED_FH))
-    return img
-
-
-# ------------------------------------------------------------------- small finds and items
 def star_mote():
-    """TODAY'S STAR-MOTE: a little fallen star, no bigger than a thumbnail, in a dimple it scorched in the moss,
+    """A FALLEN STAR (STARFALL): a little star, no bigger than a thumbnail, in a dimple it scorched in the moss,
     a glint of light round it. Foot at (7, 12)."""
     c = Canvas(15, 14)
     c.ellipse(7, 11, 6, 2.0, lambda x, y, dx, dy: c.put(x, y, mix(LOAM[1], GOLDS[0], 0.3 if dy < 0 else 0.1)))
@@ -753,41 +496,11 @@ def star_mote():
     return c.img
 
 
-def mere_drop():
-    """A MERE-DROP: a bead of the Mere's own light, rolled up the shore on a bright night. Foot at (6, 11)."""
-    c = Canvas(13, 13)
-    c.ellipse(6, 11, 4.5, 1.2, lambda x, y, dx, dy: c.put(x, y, SHADOW, solid=False, alpha=0.4))
-    c.disc(6, 6.5, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(((0.30, 0.56, 0.76), (0.56, 0.86, 1.00), (0.88, 1.00, 1.00)), dx, dy, 4)))
-    c.glow(5, 5, (1, 1, 1))
-    c.glow(6, 7, (0.7, 1.0, 1.0))
-    c.outline()
-    return c.img
-
-
 def _icon(draw):
     c = Canvas(16, 16)
     draw(c)
     c.outline()
     return c.img
-
-
-def _i_starmoss(c):
-    c.ellipse(8, 10, 6.4, 4.0, lambda x, y, dx, dy: c.put(x, y, lit(MOSS, dx, dy * 1.4, 6)))
-    for x, y in [(5, 9), (8, 7), (11, 9), (7, 11), (10, 12), (4, 11)]:
-        c.glow(x, y, (0.62, 1.00, 0.86))
-
-
-def _i_glowspore(c):
-    for cx, cy, r in [(6, 9, 3.4), (10, 7, 2.6), (10, 11.5, 2.2)]:
-        c.disc(cx, cy, r, lambda x, y, dx, dy, r=r: c.put(x, y, lit(((0.56, 0.66, 0.24), (0.82, 0.96, 0.46), (0.96, 1.00, 0.78)), dx, dy, r)))
-    for x, y in [(5, 8), (10, 6), (3, 4), (13, 4), (12, 14)]:
-        c.glow(x, y, (0.86, 1.00, 0.60))
-
-
-def _i_crystal_sliver(c):
-    c.poly([(5, 14), (7, 2), (10, 13)], lambda x, y, dx, dy: c.put(x, y, (0.86, 1.00, 1.00) if dx < 0 else (0.50, 0.86, 1.00)))
-    c.poly([(9, 14), (12, 6), (13, 14)], lambda x, y, dx, dy: c.put(x, y, (0.60, 0.74, 1.00) if dx < 0 else (0.38, 0.52, 0.90)))
-    c.glow(7, 5, (1, 1, 1))
 
 
 def _i_stardust(c):
@@ -804,19 +517,8 @@ def _i_stardust(c):
         c.glow(x, y, (1.0, 0.92, 0.6))
 
 
-def _i_mere_drop(c):
-    c.disc(8, 8.5, 5.0, lambda x, y, dx, dy: c.put(x, y, lit(((0.30, 0.56, 0.76), (0.56, 0.86, 1.00), (0.88, 1.00, 1.00)), dx, dy, 5)))
-    c.glow(6, 6, (1, 1, 1))
-    c.glow(7, 6, (0.9, 1, 1))
-    c.glow(9, 10, (0.7, 1.0, 1.0))
-
-
 ITEM_ICONS = {
-    "nh_starmoss": _i_starmoss,
-    "nh_glowspore": _i_glowspore,
-    "nh_crystal_sliver": _i_crystal_sliver,
     "nh_stardust": _i_stardust,
-    "nh_mere_drop": _i_mere_drop,
 }
 
 
