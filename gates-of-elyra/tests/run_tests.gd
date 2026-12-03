@@ -78,6 +78,7 @@ func _init() -> void:
 	failures += TestDeviceLink.run_all()
 	failures += TestBobbledown.run_all()
 	failures += TestNhSky.run_all()
+	failures += TestHsCanyon.run_all()
 
 	print("")
 	if failures == 0:
