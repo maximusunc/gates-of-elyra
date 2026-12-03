@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7hdyupykkl4u"
-path="res://.godot/imported/prop_eb_waymark_base.png-dab2846159313fef10a8eac305285bd0.ctex"
+uid="uid://c27lwlpoog1yl"
+path="res://.godot/imported/prop_eb_slipway_base.png-40a0eaadcd9b5eda1435164b8e14d9d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/prop_eb_waymark_base.png"
-dest_files=["res://.godot/imported/prop_eb_waymark_base.png-dab2846159313fef10a8eac305285bd0.ctex"]
+source_file="res://assets/sprites/prop_eb_slipway_base.png"
+dest_files=["res://.godot/imported/prop_eb_slipway_base.png-40a0eaadcd9b5eda1435164b8e14d9d6.ctex"]
 
 [params]
 

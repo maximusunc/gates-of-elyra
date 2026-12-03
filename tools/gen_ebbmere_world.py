@@ -367,54 +367,12 @@ props("far_bars", 3, "eb_buoy", "a stranded buoy", r=16, min_e=0.4)
 
 
 # ── LIVING ON THE FLATS (docs/worlds/ebbmere.md) ─────────────────────────────────────────────────────
-# Everything below is laid AFTER the scatter, so no tree or prop elsewhere moves: what stands where these go is
-# dropped instead (CLEARINGS). All of it is the world kit (docs/world-kit.md) plus the world's own director
-# (scripts/presentation/mechanics/worlds/ebbmere.gd), which reads the `ebbmere` block.
-AUDIO = "res://assets/audio/"
+# Everything here grows out of the TIDE: what it covers and uncovers, what it brings and takes, what you leave on its
+# sand and what it does with it. All of it is read by the world's own director (scripts/presentation/mechanics/worlds/
+# ebbmere.gd) from the `ebbmere` block, over the pure EbbAlmanac, and the shared parts are judged by the world's own
+# server hook (server/lib/server/worlds/ebbmere.ex) on the same clock (Server.Tide). Everything is laid AFTER the
+# scatter, so no tree or prop elsewhere moves: scattered things standing where these go are dropped (CLEARINGS).
 SPR = "res://assets/sprites/"
-LAMPLIGHT = (1.0, 0.86, 0.6)
-ITEMS = [   # the world's own small things (ids 1080-1099)
-    {"id": 1080, "key": "eb_cockle", "name": "Cockle Shell", "category": "material", "color": [0.94, 0.86, 0.76], "sell": 1,
-     "pickup": "a cockle shell"},
-    {"id": 1081, "key": "eb_sea_pink", "name": "Sea Pinks", "category": "material", "color": [0.95, 0.60, 0.74], "sell": 1,
-     "pickup": "a tuft of sea pinks"},
-    {"id": 1082, "key": "eb_samphire", "name": "Samphire", "category": "material", "color": [0.52, 0.72, 0.40], "sell": 1,
-     "pickup": "a sprig of samphire"},
-    {"id": 1083, "key": "eb_sea_glass", "name": "Sea-Glass", "category": "trinket", "color": [0.56, 0.86, 0.80], "sell": 2},
-]
-
-# THE DRIFTWOOD FIRE, at the top of the beach above the highest tide, a short walk from where you arrive.
-FIRE = (-1060, 930)          # the ring's ground point; the flames stand FIRE_LIFT above it
-FIRE_LIFT = 8
-FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
-FIRE_LOGS = [                # (id, centre, which way its sitters face, their lift onto it)
-    ("eb_fire_log_n", (FIRE[0], FIRE[1] - 44), "south", -4),
-    ("eb_fire_log_sw", (FIRE[0] - 48, FIRE[1] + 30), "north", -1),
-    ("eb_fire_log_se", (FIRE[0] + 48, FIRE[1] + 30), "north", -1),
-]
-CHIMES_AT = (-1160, 922)     # the shell chime's frame, west of the fire
-GARDEN = (-916, 912)         # THE DUNE BED, east of the fire
-GARDEN_SPOTS = [[GARDEN[0] + dx, GARDEN[1] + dy + 2] for dx, dy in
-                [(-32, -7), (-16, -7), (0, -7), (16, -7), (32, -7), (-24, 6), (-8, 6), (8, 6), (24, 6)]]
-GARDEN_KINDS = {   # key -> (its name, what Examine says when it's open, its soft light)
-    "thrift": ("sea thrift", "Pink pompoms on wiry stems, nodding at the sea as if they'd been told a joke.", [1.0, 0.84, 0.90]),
-    "sea_holly": ("sea holly", "Blue-grey and prickly, and very sure of itself. Bees love it anyway.", [0.82, 0.90, 1.0]),
-    "horned_poppy": ("horned poppy", "A yellow poppy with petals like tissue paper. It looks surprised to be growing in sand.", [1.0, 0.94, 0.66]),
-    "sea_kale": ("sea kale", "Big frilled leaves and a cloud of small white flowers that smell of honey.", [0.96, 0.98, 0.94]),
-    "bindweed": ("sea bindweed", "Pink-and-white trumpets lying flat on the sand, all turned toward the light.", [1.0, 0.88, 0.94]),
-}
-
-# THE LAMPLIGHTERS' WAY: a line of old lantern posts across the flats from the landing to the lighthouse point. Anyone
-# can light one; it burns a whole tide for everyone, then gutters back down (kit lamps).
-WAY = [(-1150, 650), (-720, 470), (-260, 300), (180, 170), (640, 40), (1000, -60), (1230, -150)]
-WAY_STEP = 205.0
-# THE LAMPLIGHTERS' BENCH on the point, facing out to sea: sit a while and your own evening comes down.
-BENCH = (1310, -238)
-BENCH_SEATS = [(BENCH[0] - 9, BENCH[1] - 3), (BENCH[0] + 9, BENCH[1] - 3)]
-
-LIFE_PLACED = [(FIRE[0], FIRE[1], 30), (CHIMES_AT[0], CHIMES_AT[1], 14), (GARDEN[0], GARDEN[1], 50),
-               (BENCH[0], BENCH[1], 26)] + [(lx, ly, 22) for _, (lx, ly), _, _ in FIRE_LOGS]
-CLEARINGS = [(FIRE[0], FIRE[1], 96), (CHIMES_AT[0], CHIMES_AT[1], 34), (GARDEN[0], GARDEN[1], 66), (BENCH[0], BENCH[1] - 10, 62)]
 
 
 def creek_dist(p):
@@ -425,37 +383,75 @@ def pool_edge(p):
     return min(math.hypot(p[0] - px, p[1] - py) - pr for px, py, pr in POOLS)
 
 
-def free_of(p, r, extra=()):
-    """No scattered tree, prop, dig spot or thing of ours within r (each thing's own size added)."""
-    for t in TREES:
-        if math.hypot(p[0] - t[0], p[1] - t[1]) < r + 12:
-            return False
-    for q in SPECIAL + PROPS:
-        if math.hypot(p[0] - q["position"][0], p[1] - q["position"][1]) < r + 12:
-            return False
-    for s in DIG_SPOTS:
-        if math.hypot(p[0] - s["position"][0], p[1] - s["position"][1]) < r + 40:
-            return False
-    for x, y, pr in LIFE_PLACED + list(extra):
-        if math.hypot(p[0] - x, p[1] - y) < r + pr:
-            return False
-    return True
+# THE LAMPLIGHTERS' BENCH on the point, facing out to sea: sit a while and your own evening comes down.
+BENCH = (1310, -238)
+BENCH_SEATS = [(BENCH[0] - 9, BENCH[1] - 3), (BENCH[0] + 9, BENCH[1] - 3)]
+
+# THE BUILDING SANDS: firm sand running down the flats from the groynes toward the sea, good for castles. Each spot
+# stands a little lower than the last, so where you build is how long it stands: the highest is reached only near the
+# top of the tide, the lowest a minute or so after the water turns.
+CASTLE_ELEVS = [0.745, 0.725, 0.705, 0.685, 0.665, 0.645, 0.625, 0.605, 0.585, 0.565, 0.545, 0.525]
+CASTLE_START = (-470, 470)
 
 
-def find_near(target, ok, rng, reach=70.0, tries=400):
-    """The nearest acceptable point to `target` (a seeded spiral search), or None."""
-    best = None
-    for k in range(tries):
-        a = rng.uniform(0, math.tau)
-        d = reach * math.sqrt(k / tries)
-        p = (round(target[0] + math.cos(a) * d), round(target[1] + math.sin(a) * d))
-        if ok(p):
-            if best is None or math.hypot(p[0] - target[0], p[1] - target[1]) < math.hypot(best[0] - target[0], best[1] - target[1]):
-                best = p
-    return best
+def castle_spots():
+    """One spot per target height, each the nearest good sand to the last, so they run down the flats in a loose line."""
+    out = []
+    prev = CASTLE_START
+    for target in CASTLE_ELEVS:
+        best, best_d = None, 1e9
+        for y in range(480, -420, -4):
+            for x in range(-760, -260, 4):
+                p = (x, y)
+                if abs(field_elev(*p) - target) > 0.004:
+                    continue
+                d = math.hypot(x - prev[0], y - prev[1])
+                if d >= best_d or d < 50:
+                    continue
+                ok = (creek_dist(p) > CREEK_HALF + 40 and pool_edge(p) > 40 and not near_posts(p, 60)
+                      and all(math.hypot(x - q["position"][0], y - q["position"][1]) > 70 for q in DIG_SPOTS)
+                      and all(math.hypot(x - q["position"][0], y - q["position"][1]) > 34 for q in SPECIAL)
+                      and all(math.hypot(x - o[0], y - o[1]) > 50 for o in out))
+                if ok:
+                    best, best_d = p, d
+        assert best, "no building sand at %.3f" % target
+        out.append(best)
+        prev = best
+    return out
 
 
-# drop what stands in the clearings (scattered trees and props only: the authored ones stay where they are)
+CASTLES = castle_spots()
+SPADE = (CASTLES[0][0] - 46, CASTLES[0][1] + 18)
+
+# THE OLD SLIPWAY at the head of the west creek: worn steps the high water comes right up to. Whatever you set afloat
+# here at high water rides there until the tide turns, then the ebb takes it down the creek and out past the bars.
+SLIP_ELEV = 0.70
+CREEK_HEAD = CREEKS[0][0]
+
+
+def slipway():
+    x = CREEK_HEAD[0]
+    for y in range(int(CREEK_HEAD[1]), int(CREEK_HEAD[1]) + 260, 2):
+        if field_elev(x, y) >= SLIP_ELEV:
+            return (x, y)
+    raise AssertionError("no slipway")
+
+
+SLIP = slipway()
+BOAT_PATH = [list(SLIP), [CREEK_HEAD[0], CREEK_HEAD[1] + 12]] + [list(p) for p in CREEKS[0][1:]] + [[-770, -1010], [-750, -1240]]
+
+# THE TIDE POOLS: what each high water leaves in them. A pool is cut off from the sea while the water is under its
+# rim (the lowest point round its edge); the moment the rising tide spills over that, the pool is the sea's again.
+POOL_INFO = []
+for px, py, pr in POOLS:
+    rim = min(field_elev(px + math.cos(a) * pr * 1.55, py + math.sin(a) * pr * 1.55) for a in [math.tau * k / 36 for k in range(36)])
+    POOL_INFO.append({"at": [px, py], "r": pr, "rim": round(rim, 4)})
+    assert field_elev(px, py) < TIDE["level_low"], "a pool that runs dry: %s" % ((px, py),)
+
+LIFE_PLACED = [(BENCH[0], BENCH[1], 26), (SLIP[0], SLIP[1], 30), (SPADE[0], SPADE[1], 14)] + [(x, y, 24) for x, y in CASTLES]
+CLEARINGS = [(BENCH[0], BENCH[1] - 10, 62), (SLIP[0], SLIP[1], 44), (SPADE[0], SPADE[1], 22)] + [(x, y, 30) for x, y in CASTLES]
+
+
 def _in_clearing(x, y):
     return any(math.hypot(x - cx, y - cy) < cr for cx, cy, cr in CLEARINGS)
 
@@ -463,34 +459,20 @@ def _in_clearing(x, y):
 TREES[:] = [t for t in TREES if not _in_clearing(t[0], t[1])]
 PROPS[:] = [p for p in PROPS if not _in_clearing(*p["position"])]
 
-rng_life = random.Random(0xEBB1)
-WAYMARKS = []
-_way_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(WAY[:-1], WAY[1:]))
-_n_marks = int(_way_len // WAY_STEP) + 1
-for k in range(_n_marks):
-    d = k * _way_len / max(1, _n_marks - 1)
-    for a, b in zip(WAY[:-1], WAY[1:]):
-        seg = math.hypot(b[0] - a[0], b[1] - a[1])
-        if d <= seg + 1e-6:
-            target = (a[0] + (b[0] - a[0]) * d / seg, a[1] + (b[1] - a[1]) * d / seg)
-            break
-        d -= seg
-
-    def _ok_mark(p):
-        e = field_elev(*p)
-        return (0.44 <= e <= 0.86 and not is_deep(*p) and creek_dist(p) > CREEK_HALF + 26 and pool_edge(p) > 28
-                and not near_posts(p, 40) and free_of(p, 22, [(x, y, 60) for x, y in WAYMARKS]))
-    p = find_near(target, _ok_mark, rng_life)
-    if p is not None:
-        WAYMARKS.append(p)
-assert len(WAYMARKS) >= 10, "too few waymarks: %d" % len(WAYMARKS)
-LIFE_PLACED += [(x, y, 20) for x, y in WAYMARKS]
-
-LIFE_PROPS = [prop("eb_fire", "eb_fire_ring", FIRE, LAMPLIGHT, "the driftwood fire",
-                   "A ring of beach stones round a fire of driftwood. There is salt in the wood, so the flames go blue and green "
-                   "at the tips. Somebody keeps it banked; nobody remembers who. It burns brighter the more people sit round it.",
-                   tags=["warm", "together", "salt"], solid=True, radius=13)]
-FENCES = []
+LIFE_PROPS = [
+    prop("eb_watch_bench", "eb_watch_bench", BENCH, WHITE, "the lamplighters' bench",
+         "A bench of old ship's planks, worn smooth, facing out to sea. The lamplighters sat here between lighting the lamp "
+         "and putting it out. Sit a while, and the evening comes sooner here.", tags=["quiet", "salt"]),
+    prop("eb_spade", "eb_spade", SPADE, WHITE, "a wooden spade",
+         "A child's wooden spade, stuck upright in the sand by the groynes, for anyone. The sand from here down is the good "
+         "kind: it holds a wall. Build high and the tide is a long time coming for it; build low and you can watch it come.",
+         tags=["sand", "together"], solid=True, radius=4),
+    prop("eb_slipway", "eb_slipway", SLIP, WHITE, "the old slipway",
+         "Worn stone steps going down into the head of the creek. At high water the sea comes right up to them. Whatever "
+         "you set afloat here rides at the steps until the tide turns, then the ebb takes it down the creek and out to sea.",
+         tags=["salt", "old"]),
+]
+FENCES = [{"from": [BENCH[0] - 16, BENCH[1] - 2], "to": [BENCH[0] + 16, BENCH[1] - 2], "thickness": 8}]
 SEATS = []
 
 
@@ -503,91 +485,8 @@ def seat(id, at, face, off, pose_lift=None):
     SEATS.append(s)
 
 
-for log_id, (lx, ly), facing, lift in FIRE_LOGS:
-    LIFE_PROPS.append(prop(log_id, "eb_fire_log", (lx, ly), WHITE, "a driftwood log by the fire", solid=False))
-    # the log blocks as a short capsule, so only sitting puts you on it
-    FENCES.append({"from": [lx - 19, ly - 4], "to": [lx + 19, ly - 4], "thickness": 10})
-    for k, dx in (("a", -11), ("b", 11)):
-        at = (lx + dx, ly - 5)
-        off = (at[0], ly - 18) if facing == "south" else (at[0], ly + 9)
-        seat("%s_%s" % (log_id, k), at, (FIRE_FLAME[0] - at[0], FIRE_FLAME[1] - at[1]), off, pose_lift=lift)
-
-LIFE_PROPS.append(prop("eb_dune_bed", "eb_dune_bed", GARDEN, WHITE, "the dune bed",
-                       "A bed of damp sand in a ring of driftwood and shells, above the reach of the tide. Things the flats give up "
-                       "grow here, if somebody plants them: two of them make a seed.", tags=["green", "together"]))
-LIFE_PROPS.append(prop("eb_watch_bench", "eb_watch_bench", BENCH, WHITE, "the lamplighters' bench",
-                       "A bench of old ship's planks, worn smooth, facing out to sea. The lamplighters sat here between lighting the lamp "
-                       "and putting it out. Sit a while, and the evening comes sooner here.", tags=["quiet", "salt"]))
-FENCES.append({"from": [BENCH[0] - 16, BENCH[1] - 2], "to": [BENCH[0] + 16, BENCH[1] - 2], "thickness": 8})
 for i, (sx, sy) in enumerate(BENCH_SEATS):
     seat("eb_watch_%s" % "ab"[i], (sx, sy), (0, -1), (sx, BENCH[1] + 12), pose_lift=-2)
-for i, (x, y) in enumerate(WAYMARKS):
-    LIFE_PROPS.append(prop("eb_waymark_%02d" % i, "eb_waymark", (x, y), LAMPLIGHT, "a waymark lantern", solid=True, radius=4))
-LIFE_PROPS[-len(WAYMARKS)]["interactive"] = True
-LIFE_PROPS[-len(WAYMARKS)]["lore"] = (
-    "The first of the waymarks: lantern posts the lamplighters set out across the flats, so whoever walked to the lighthouse "
-    "at low water could find the way back. Light one and it burns a whole tide, for anyone out on the sand.")
-
-
-# BEACHCOMBING: things lying about that anyone can pick up; the tide brings more (kit pickups)
-def pickups(kind, n, region_test, ok, regrow, salt):
-    rng = random.Random(salt)
-    out, tries = [], 0
-    while len(out) < n and tries < 20000:
-        tries += 1
-        p = (round(rng.uniform(-1700, 1700)), round(rng.uniform(-700, 1100)))
-        if not region_test(p) or not ok(p) or not free_of(p, 14, [(x, y, 46) for x, y in out]):
-            continue
-        out.append(p)
-    assert len(out) == n, "too few %s pickups: %d" % (kind, len(out))
-    LIFE_PLACED.extend((x, y, 10) for x, y in out)
-    return [{"id": "%s_%d" % (kind, i + 1), "kind": kind, "position": [x, y], "regrow_seconds": regrow} for i, (x, y) in enumerate(out)]
-
-
-PICKUPS = []
-# sea pinks on the dunes round the landing and the fire
-PICKUPS += pickups("eb_sea_pink", 10, lambda p: -1600 <= p[0] <= -700 and 700 <= p[1] <= 1060,
-                   lambda p: field_elev(*p) >= 0.86, 600, 0x51)
-# cockles out on the ridge and the terrace: the tide brings more each time it goes out
-PICKUPS += pickups("eb_cockle", 12, lambda p: -1500 <= p[0] <= 700 and -420 <= p[1] <= 520,
-                   lambda p: 0.44 <= field_elev(*p) <= 0.74 and creek_dist(p) > 60 and pool_edge(p) > 24, 360, 0x52)
-# samphire at the edges of the creeks and pools
-PICKUPS += pickups("eb_samphire", 9, lambda p: -1600 <= p[0] <= 1500 and -560 <= p[1] <= 480,
-                   lambda p: field_elev(*p) >= 0.38 and (CREEK_HALF + 16 <= creek_dist(p) <= CREEK_HALF + 50 or 10 <= pool_edge(p) <= 34),
-                   480, 0x53)
-
-
-# THE STRAND BOTTLE: one bottle a day, washed up on the high-water line (somewhere along it); a note inside.
-def strand_spot(x):
-    for y in range(300, 900, 4):
-        if field_elev(x, y) >= 0.80:
-            return (x, y + 6)
-    return None
-
-
-BOTTLE_SPOTS = []
-for x in (-1520, -1180, -820, -420, 0, 380, 760, 1180, 1560):
-    def _ok_bottle(p):
-        return field_elev(*p) >= 0.78 and free_of(p, 16)
-    t = strand_spot(x)
-    p = find_near(t, _ok_bottle, rng_life, reach=60) if t else None
-    if p is not None:
-        BOTTLE_SPOTS.append(p)
-assert len(BOTTLE_SPOTS) >= 7, "too few bottle spots: %d" % len(BOTTLE_SPOTS)
-LIFE_PLACED += [(x, y, 14) for x, y in BOTTLE_SPOTS]
-
-# SEA-GLASS: one piece a day, at the edge of a pool, found only when you and your companion come by together.
-GLASS_SPOTS = []
-for px, py, pr in sorted(POOLS, key=lambda q: q[0]):
-    if len(GLASS_SPOTS) >= 8 or not (-1300 <= px <= 1300 and -420 <= py <= 380):
-        continue
-
-    def _ok_glass(p):
-        return field_elev(*p) >= 0.42 and 6 <= pool_edge(p) <= 26 and free_of(p, 14)
-    p = find_near((px, py + pr + 14), _ok_glass, rng_life, reach=50)
-    if p is not None:
-        GLASS_SPOTS.append(p)
-assert len(GLASS_SPOTS) >= 5, "too few sea-glass spots: %d" % len(GLASS_SPOTS)
 
 ALL_PROPS = SPECIAL + PROPS + LIFE_PROPS + SHORE
 
@@ -664,13 +563,7 @@ ART = {
         "lighthouse": {"render": "sprite", "sway": 0.0, "variants": [{"trunk": S + "eb_lighthouse_trunk.png", "canopy": S + "eb_lighthouse_canopy.png"}]},
         "props": {"unseen": ["eb_shore"], "extra_types": ["eb_rock", "eb_rock_big", "eb_shellheap", "eb_driftwood", "eb_wrack", "eb_rowboat",
                                                            "eb_groyne", "eb_tide_stone", "eb_cairn", "eb_marram", "eb_buoy", "eb_sand_dollar",
-                                                           "eb_fire_ring", "eb_fire_log", "eb_dune_bed", "eb_watch_bench", "eb_waymark"]},
-        # the waymark lanterns rest dim (a faint glow, so you can see the way) and burn warm once someone lights one
-        "prop_lights": {"eb_waymark": {"radius": 22, "y": -16, "alpha": 0.16,
-                                       "warm": {"radius": 62, "alpha": 0.56, "color": [1.0, 0.74, 0.42],
-                                                "flicker": 0.06, "core": [4, -16], "core_radius": 5}},
-                        "eb_fire_ring": {"radius": 30, "y": -6, "alpha": 0.26}},
-    },
+                                                           "eb_watch_bench", "eb_spade", "eb_slipway"]}},
     "daycycle": {"enabled": True, "period_sec": 720, "loop": True, "stops": [
         {"t": 0.0, "tint": [1.0, 0.97, 0.92], "vignette": [0.52, 0.46, 0.40], "vstrength": 0.22},
         {"t": 0.5, "tint": [1.0, 0.92, 0.88], "vignette": [0.56, 0.44, 0.40], "vstrength": 0.26},
@@ -756,127 +649,97 @@ SECRET = {
     },
 }
 
-# ── LIVING ON THE FLATS: the kit's blocks (docs/world-kit.md) ─────────────────────────────────────────
+# ── LIVING ON THE FLATS: the `ebbmere` block (docs/worlds/ebbmere.md) ────────────────────────────────────
 SIT_LINES = [
     "You sit down. The sea is busy going somewhere, and you needn't.",
     "You sit a while and watch the water come and go. Your companion settles beside you.",
     "A good place to sit. The wind does the talking.",
 ]
-BOTTLE_NOTES = [   # the note in today's bottle: one a day, in turn (EbbAlmanac.note_index), the same for everyone
-    "If you are reading this, the tide brought it to you, and I am glad it did.",
-    "I came here every day one summer. The sea never once told me to hurry.",
-    "Look down. The sky is in the sand again.",
-    "My companion found a starfish here and was very proud of it. I thought you should know.",
-    "Whoever lit the lanterns last night: thank you. I found my way back.",
-    "It goes out, it comes back. So will whatever you're missing.",
-    "I buried a cockle shell for luck and then forgot where. Keep it, if you find it.",
-    "Today I walked to the lighthouse and back before the sea did. I won.",
-    "Nothing to say. I just wanted to send something out and see where it went. Here, it seems.",
-    "Sit by the fire a while. Somebody always comes.",
-    "The best shells are the ones with a little hole in them. You can wear those.",
-    "Dear finder: the sea is very big and you are doing fine.",
-    "I left a lantern lit at the end of the way. If it's gone out, would you light it for me?",
-    "Low tide, early. A pink sky in every puddle. I wish you'd been here. Maybe you were.",
-]
-HANGOUT = {
-    "fire": {
-        "id": "eb_fire", "center": list(FIRE_FLAME), "seat_prefix": "eb_fire_log_",
-        "embers": 0.24, "per_sitter": 0.26, "rise_seconds": 6.0, "fall_seconds": 45.0, "node_name": "DriftwoodFire",
-        # salt in the driftwood: the flames go blue and green at the tips
-        "look": {"colors": {"core": [1.0, 0.96, 0.84], "mid": [1.0, 0.74, 0.40], "outer": [0.96, 0.50, 0.30],
-                            "tip": [0.40, 0.84, 0.76], "glow": [1.0, 0.76, 0.50], "smoke": [0.80, 0.82, 0.86]},
-                 "flames": True, "sparks": True, "smoke": True, "scale": 1.05, "glow_scale": 1.1},
-        "lines": {"sit": "You sit down by the driftwood fire. The salt in the wood turns the flames blue at the tips."},
+POOL_COMMON = ["a shrimp", "a blenny", "a beadlet anemone", "a starfish", "a hermit crab", "a periwinkle", "a goby", "a prawn"]
+POOL_RARE = ["a seahorse", "a little octopus", "a moon jelly", "a pipefish"]
+# The world's own director (mechanics/worlds/ebbmere.gd) and server hook (Server.Worlds.Ebbmere) read this block.
+LIFE = {
+    # FOOTPRINTS THE TIDE TAKES: on the tide's sand (under the highest water) a print stays where it was made until the
+    # water reaches it; up on the dry dunes the wind fills it in after a little while. Only on your screen.
+    "prints": {
+        "spacing": 12.0, "max": 520, "dry_life": 16.0, "high": TIDE["level_high"] + 0.01,
+        "color": [0.42, 0.36, 0.28], "rim": [0.98, 0.95, 0.88],
+        "lines": {"first": "Your footprints stay where you put them on the wet sand. The tide will come for them in its own time."},
     },
-    "gestures": ["wave", "yawn", "hum"],
-    # the hum's note: A major pentatonic, the key of Ebbmere's music (gates-of-elyra/tools/gen_chimes.py --prefix eb)
-    "hum": {"sounds": [AUDIO + "eb_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
-    # THE SHELL CHIME by the fire: razor shells and whelks on fishing line, hung from a driftwood frame
-    "chimes": {"id": "eb_shell_chime", "at": list(CHIMES_AT), "count": 5, "spacing": 7, "reach": 40, "label": "a shell chime",
-               "sounds": [AUDIO + "eb_chime_%d.ogg" % i for i in range(5)], "volume_db": -15,
-               "look": {"wood": [0.62, 0.56, 0.48], "wood_lit": [0.86, 0.80, 0.70], "metal": [0.96, 0.92, 0.86],
-                        "metal_dark": [0.78, 0.66, 0.62], "gleam": [1.0, 0.94, 0.92], "thread": [0.86, 0.86, 0.80, 0.8]}},
-    # THE LAMPLIGHTERS' WAY: a touch lights a waymark, and it burns a whole tide for everyone on the flats
-    "lamps": {
-        "types": ["eb_waymark"], "reach": 44, "notice": 150, "warm_seconds": int(TIDE["period_s"]),
-        "label": "a waymark lantern", "verb": "Light", "icon": "paper_lamp",
-        "lines": {"first": "The lantern catches. It will burn a whole tide, for anyone out on the sand.",
-                  "lit": ["The lantern catches and burns warm.", "It glows. Someone out on the flats will be glad of it.",
-                          "A small warm light on the way to the lighthouse.", "The lantern wakes, and the wet sand round it holds the light."],
-                  "warm": "It's burning already. Your touch keeps it going a while longer.",
-                  "far": "Walk up to the lantern to light it."},
+    # SEA-SPARKLE: about one day in five, never announced, the wet sand lights where anyone steps on it, then the light
+    # goes out of the print and leaves it plain
+    "sparkle": {
+        "every": 5, "salt": 23, "band": 0.10, "color": [0.46, 1.0, 0.86], "glow_life": 9.0,
+        "lines": {"first": "Where you step, the wet sand lights up blue-green, then fades. The flats are full of sea-sparkle today.",
+                  "companion": "Your companion pounces on its own glowing pawprints."},
     },
-    # THE DUNE BED: plant two things from the flats, and in an hour something opens for everyone
-    "garden": {
-        "id": "eb_dune_bed", "center": list(GARDEN), "label": "the dune bed", "spots": GARDEN_SPOTS, "herbs": 2,
-        "seed_items": ["eb_sea_pink", "eb_samphire", "eb_cockle"], "reach": 30, "notice": 160,
-        "kinds": list(GARDEN_KINDS), "atlas": SPR + "eb_garden.png", "frame": [16, 24], "foot": [9, 21],
-        "names": {k: v[0] for k, v in GARDEN_KINDS.items()},
-        "lore": {k: v[1] for k, v in GARDEN_KINDS.items()},
-        "glows": {k: v[2] for k, v in GARDEN_KINDS.items()},
+    # THE BUILDING SANDS: build a castle anyone can see; the tide comes for it when the water reaches its sand
+    "castles": {
+        "spots": [{"at": [x, y], "elev": round(field_elev(x, y), 4)} for x, y in CASTLES],
+        "reach": 40, "margin": 0.004, "moat_reach": 150, "slump": 0.035, "mound_s": 24.0,
         "lines": {
-            "empty": "An empty spot in the dune bed, the sand dug over and damp. Two things from the flats make a seed; plant one, and in an hour or so it opens, for anyone passing.",
-            "need": "Two things from the flats make a seed (sea pinks, samphire, cockle shells). Bring a couple back and plant one here.",
-            "planted": "You press the seed into the damp sand and push a little driftwood tag in beside it, with your name on. It will open in about an hour.",
-            "first_planted": "You press the seed into the damp sand and push a little driftwood tag in beside it, with your name on. Come back in about an hour and it will be open, for whoever is passing.",
-            "today": "You've planted one today. The bed will keep it; plant another tomorrow.",
-            "taken": "Somebody has just planted there. Try another spot.",
-            "away": "Walk up to the bed to plant.",
-            "sprout": "A sprout, with a little driftwood tag beside it: %s. It will open in about %s.",
-            "bud": "A bud, nearly ready, with a little driftwood tag: %s. It will open in about %s.",
-            "open": "A %s, open in the sea wind. The little driftwood tag beside it says %s.",
-            "press": "",
-            "wilted": "A %s, gone over now. Its tag says %s. Soon the spot will be free for another seed.",
-            "friend_planted": "%s plants a seed in the dune bed.",
-            "opened": "Something has opened in the dune bed.",
+            "free": "Firm, damp sand, patted smooth. Good for a castle. The tide reaches it in about %s.",
+            "free_wet": "The sea is over this sand just now. Wait for it to go back out.",
+            "standing": "%s, with %s. The tide will have it in about %s.",
+            "standing_anon": "A sandcastle, with %s. The tide will have it in about %s.",
+            "built": "You heap up the sand, pat it firm and shape the towers.",
+            "moat": "Your companion digs a moat all the way round.",
+            "first": "A castle on the flats. The sea will come for it in about %s, and everyone here can see it till then.",
+            "wet": "The sea is over that sand just now. Wait for it to go back out.",
+            "away": "Walk up to the sand to build.",
+            "standing_refused": "There's a castle there already. The tide will clear the sand for another.",
+            "friend": "%s builds a castle on the flats.",
+            "washed": "The sea reaches the castle and takes it, one wall at a time. Your companion watches it go.",
+            "mound": "A soft heap of sand where a castle was. The sea had it.",
+        },
+        "features": ["a shell over the gate", "a feather for a flag", "a ring of pebbles", "a seaweed banner", "a whelk on every tower", "a crooked tower"],
+    },
+    # THE TIDE POOLS: each high water leaves something new in every pool, the same for everyone (EbbAlmanac.pool_life over
+    # the tide's cycle); while the water is under a pool's rim you can see in. Once a day, finding something rare pays a
+    # few coins (the server checks the same cycle, the pool's rim and where you stand).
+    "pools": {
+        "list": POOL_INFO, "reach": 40, "margin": 0.006, "rare_chance": 0.2, "coins": 4, "see": 70,
+        "common": POOL_COMMON, "rare": POOL_RARE,
+        "lines": {
+            "look": "In the pool: %s.",
+            "empty": "Clear water, and sand ripples on the bottom. Nothing in this one, this tide.",
+            "covered": "The sea is over the pool now. Whatever was in it has gone back out; the next tide will leave something else.",
+            "rare_first": "Your companion goes very still and looks into the water: %s! %d coins for finding it.",
+            "rare_again": "Your companion goes very still and looks into the water: %s.",
+            "peer": "Your companion peers into the pool.",
+            "first": "Each high water leaves something new in the pools. Look in while the tide is out.",
         },
     },
-    "daily_finds": [
-        # THE STRAND BOTTLE: one washes up each day, somewhere along the high-water line, with a note in it (the director
-        # reads it out: the `ebbmere.notes` block)
-        {"key": "eb_bottle", "spots": [list(p) for p in BOTTLE_SPOTS], "rule": {"mode": "shuffle", "per_day": 1, "salt": 41},
-         "reach": 60, "coins": 3, "per": "day", "show": "near", "show_within": 220, "notice": 200,
-         "label": "a bottle in the wrack", "verb": "Open", "icon": "coin",
-         "lore": "A green glass bottle, corked, lying in the wrack where the last high water left it. There's a rolled-up note inside.",
-         "look": {"sprite": SPR + "eb_bottle.png", "foot": [8, 9]},
-         "lines": {"given": "You work the cork out and shake the note loose. Tucked in with it: %d coins.",
-                   "already": "You've had today's bottle. The sea will bring another tomorrow, somewhere along the strand.",
-                   "away": "Walk up to the bottle to open it."}},
-        # SEA-GLASS: one piece a day by the edge of a pool, found when you and your companion come by together
-        {"key": "eb_glass", "spots": [list(p) for p in GLASS_SPOTS], "rule": {"mode": "shuffle", "per_day": 1, "salt": 42},
-         "reach": 60, "coins": 2, "item": "eb_sea_glass", "count": 1, "per": "day",
-         "show": "together", "show_within": 130, "companion_within": 150, "notice": 170,
-         "label": "a glint of sea-glass", "item_name": "a piece of sea-glass", "verb": "Take",
-         "lore": "A piece of sea-glass, worn soft as a sweet by the tide, at the edge of the pool.",
-         "look": {"icon": "eb_sea_glass", "size": 12, "glow": [0.7, 1.0, 0.92]},
-         "lines": {"found": "Your companion noses at something by the pool's edge: a glint of sea-glass.",
-                   "given": "You pocket the sea-glass, still wet. %d coins{item}.",
-                   "already": "You've had today's sea-glass. The tide will leave another tomorrow, by some other pool.",
-                   "away": "Walk up to it to take it."}},
-    ],
-}
-# The world's own director (mechanics/worlds/ebbmere.gd) reads this block.
-LIFE = {
+    # THE OLD SLIPWAY: set a little driftwood boat afloat at high water; it rides at the steps until the tide turns, then the
+    # ebb carries it down the creek and out past the bars, for everyone to watch
+    "boats": {
+        "slip": {"at": list(SLIP), "elev": SLIP_ELEV}, "reach": 46, "grace": 0.02, "life_s": 300.0, "path": BOAT_PATH,
+        "sails": [[0.96, 0.92, 0.84], [0.92, 0.56, 0.50], [0.50, 0.78, 0.74], [0.96, 0.80, 0.42], [0.62, 0.66, 0.90], [0.88, 0.66, 0.80]],
+        "lines": {
+            "launched": "You set a little driftwood boat on the water. It will ride here till the tide turns, then the ebb will take it out.",
+            "launched_ebb": "You set a little driftwood boat on the water, and the ebb takes it at once.",
+            "low": "The water is a long way down from the steps. Come back at high water.",
+            "already": "Your boat is already on its way. Launch another next high water.",
+            "away": "Walk down to the steps to launch.",
+            "friend": "%s sets a little boat on the water.",
+            "going": "The tide has turned, and the ebb takes your boat. Your companion watches it all the way down the creek.",
+            "label": "a little driftwood boat", "label_named": "%s's little boat",
+            "lore": "A boat of driftwood with a scrap of sail, going out on the ebb.",
+        },
+    },
     # THE LAMPLIGHTERS' BENCH: sit on it a few seconds and YOUR evening comes down (only your screen), the view drifts out
-    # over the water, and every lit lantern on the flats shines back; get up and it holds a little, then eases back.
+    # over the water and the lighthouse beam starts to turn across the flats; get up and it holds a little, then eases back.
     "watch": {
         "seats": ["eb_watch_a", "eb_watch_b"], "sit_seconds": 4.0, "fade_in": 7.0, "linger": 20.0, "fade_out": 12.0,
         "look": [-150, -40], "zoom": 0.84, "ease": 1.2,
         "tint": [0.70, 0.72, 0.98], "vignette": [0.10, 0.10, 0.30], "vstrength": 0.5,
         "lamp_radius": 0.6, "lamp_alpha": 0.25, "fireflies": 0.0,
-        "lines": {"evening": "The light goes long and blue over the flats. Out on the sand, every lantern somebody lit shines back at you.",
-                  "again": "The evening comes down over the water again.",
-                  "companion": "Your companion leans against you and watches the lighthouse lamp."},
+        "beam": {"from": [LIGHT_BASE[0], LIGHT_BASE[1] - 121], "period": 16.0, "length": 1100.0, "spread": 0.13,
+                 "color": [1.0, 0.94, 0.74], "alpha": 0.26},
+        "lines": {"evening": "The light goes long and blue over the flats. Up in the lighthouse the lamp wakes, and its beam begins to turn across the sand.",
+                  "again": "The evening comes down over the water again, and the beam turns.",
+                  "companion": "Your companion leans against you and watches the beam go round."},
     },
-    # SEA-SPARKLE: about one day in five, never announced, the wet sand lights where anyone steps on it
-    "sparkle": {
-        "every": 5, "salt": 23, "band": 0.10,
-        "footprints": {"style": "glow", "color": [0.46, 1.0, 0.86], "life": 6.0, "spacing": 12.0, "max_prints": 260},
-        "lines": {"first": "Where you step, the wet sand lights up blue-green, then fades. The flats are full of sea-sparkle today.",
-                  "companion": "Your companion pounces on its own glowing pawprints."},
-    },
-    # THE NOTE IN TODAY'S BOTTLE
-    "notes": {"find": "eb_bottle", "salt": 5, "delay": 3.5, "lines": BOTTLE_NOTES},
 }
 
 HEADER = ("EBBMERE - the tidal flats. A walk-and-wonder world: wet sand that holds the sky, tide pools, creeks, shell ridges and a "
@@ -923,12 +786,9 @@ out.append('\t"paths": [],')
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
-out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
-out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
-out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"ebbmere": %s,' % json.dumps(LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -955,15 +815,17 @@ for s in DIG_SPOTS:
 assert field_elev(*PLAYER_SPAWN) > TIDE["level_high"] + 0.05, "the landing floods"
 assert field_elev(*GAUGE) > TIDE["level_high"] + 0.05
 assert field_elev(*LIGHT_BASE) > TIDE["level_high"] + 0.05
-# living on the flats: the fire, the bed and the bench stand dry at the highest tide; nothing is in the deep sea
-for p in [FIRE, GARDEN, BENCH, CHIMES_AT] + [tuple(s["at"]) for s in SEATS]:
+# living on the flats: the bench and the slipway's top stand dry at the highest tide; the building sands run from high
+# to low; every pool holds water at the lowest tide; nothing is in the deep sea
+for p in [BENCH] + [tuple(s["at"]) for s in SEATS]:
     assert field_elev(*p) > TIDE["level_high"] + 0.05, "floods at high water: %s" % (p,)
-for p in WAYMARKS + BOTTLE_SPOTS + GLASS_SPOTS + [tuple(q["position"]) for q in PICKUPS]:
+elevs = [field_elev(*c) for c in CASTLES]
+assert all(TIDE["level_low"] + 0.1 < e < TIDE["level_high"] - 0.02 for e in elevs) and elevs == sorted(elevs, reverse=True)
+assert TIDE["level_low"] + 0.2 < SLIP_ELEV < TIDE["level_high"] - 0.04
+for p in CASTLES + [SLIP, SPADE]:
     assert not is_deep(*p), "in the deep sea: %s" % (p,)
-assert len({i["id"] for i in ITEMS}) == len(ITEMS) and all(1080 <= i["id"] <= 1099 and i["key"].startswith("eb_") for i in ITEMS)
-assert len({q["id"] for q in PICKUPS}) == len(PICKUPS)
-print("living: %d waymarks, %d pickups, %d bottle spots, %d glass spots, %d seats" % (
-    len(WAYMARKS), len(PICKUPS), len(BOTTLE_SPOTS), len(GLASS_SPOTS), len(SEATS)))
+print("living: %d castle spots (%.3f..%.3f), %d pools (rims %.3f..%.3f), slipway %s, %d seats" % (
+    len(CASTLES), elevs[-1], elevs[0], len(POOL_INFO), min(q["rim"] for q in POOL_INFO), max(q["rim"] for q in POOL_INFO), SLIP, len(SEATS)))
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

@@ -534,39 +534,10 @@
 					"eb_marram",
 					"eb_buoy",
 					"eb_sand_dollar",
-					"eb_fire_ring",
-					"eb_fire_log",
-					"eb_dune_bed",
 					"eb_watch_bench",
-					"eb_waymark"
+					"eb_spade",
+					"eb_slipway"
 				]
-			},
-			"prop_lights": {
-				"eb_waymark": {
-					"radius": 22,
-					"y": -16,
-					"alpha": 0.16,
-					"warm": {
-						"radius": 62,
-						"alpha": 0.56,
-						"color": [
-							1.0,
-							0.74,
-							0.42
-						],
-						"flicker": 0.06,
-						"core": [
-							4,
-							-16
-						],
-						"core_radius": 5
-					}
-				},
-				"eb_fire_ring": {
-					"radius": 30,
-					"y": -6,
-					"alpha": 0.26
-				}
 			}
 		},
 		"daycycle": {
@@ -635,6 +606,7 @@
 		[-811, 928, "dune_pine"],
 		[-1282, 1056, "dune_pine"],
 		[-1476, 991, "dune_pine"],
+		[-917, 962, "dune_pine"],
 		[-623, 793, "dune_pine"],
 		[-960, 1004, "dune_pine"],
 		[-807, 1136, "dune_pine"],
@@ -763,13 +735,16 @@
 		{"id": "dune_landing_eb_marram_0", "type": "eb_marram", "position": [-1444, 1049], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_1", "type": "eb_marram", "position": [-1234, 1168], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_2", "type": "eb_marram", "position": [-1334, 1171], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
+		{"id": "dune_landing_eb_marram_3", "type": "eb_marram", "position": [-867, 932], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_4", "type": "eb_marram", "position": [-697, 963], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_5", "type": "eb_marram", "position": [-1684, 894], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
+		{"id": "dune_landing_eb_marram_6", "type": "eb_marram", "position": [-991, 933], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_7", "type": "eb_marram", "position": [-1215, 1062], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_8", "type": "eb_marram", "position": [-1013, 1050], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_9", "type": "eb_marram", "position": [-1564, 1014], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_10", "type": "eb_marram", "position": [-1635, 1041], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_11", "type": "eb_marram", "position": [-1390, 1002], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
+		{"id": "dune_landing_eb_marram_12", "type": "eb_marram", "position": [-880, 876], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_13", "type": "eb_marram", "position": [-719, 909], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_14", "type": "eb_marram", "position": [-1709, 1182], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_15", "type": "eb_marram", "position": [-658, 886], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
@@ -777,7 +752,9 @@
 		{"id": "dune_landing_eb_marram_17", "type": "eb_marram", "position": [-1625, 1185], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_18", "type": "eb_marram", "position": [-744, 1139], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_19", "type": "eb_marram", "position": [-1124, 1130], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
+		{"id": "dune_landing_eb_marram_20", "type": "eb_marram", "position": [-1042, 976], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_21", "type": "eb_marram", "position": [-1140, 1200], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
+		{"id": "dune_landing_eb_marram_22", "type": "eb_marram", "position": [-1034, 937], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_23", "type": "eb_marram", "position": [-696, 1013], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_24", "type": "eb_marram", "position": [-912, 831], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
 		{"id": "dune_landing_eb_marram_25", "type": "eb_marram", "position": [-954, 1066], "color": [1.0, 1.0, 1.0], "label": "a tuft of marram grass"},
@@ -835,6 +812,7 @@
 		{"id": "dune_landing_eb_driftwood_1", "type": "eb_driftwood", "position": [-610, 1180], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
 		{"id": "dune_landing_eb_driftwood_2", "type": "eb_driftwood", "position": [-748, 801], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
 		{"id": "dune_landing_eb_driftwood_3", "type": "eb_driftwood", "position": [-1042, 1157], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
+		{"id": "dune_landing_eb_driftwood_4", "type": "eb_driftwood", "position": [-934, 910], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
 		{"id": "dune_landing_eb_driftwood_5", "type": "eb_driftwood", "position": [-1510, 1032], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
 		{"id": "wrack_line_eb_driftwood_0", "type": "eb_driftwood", "position": [-112, 987], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
 		{"id": "wrack_line_eb_driftwood_1", "type": "eb_driftwood", "position": [1112, 1031], "color": [1.0, 1.0, 1.0], "label": "a bleached log"},
@@ -971,25 +949,9 @@
 		{"id": "far_bars_eb_buoy_0", "type": "eb_buoy", "position": [931, -299], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
 		{"id": "far_bars_eb_buoy_1", "type": "eb_buoy", "position": [-1302, -226], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
 		{"id": "far_bars_eb_buoy_2", "type": "eb_buoy", "position": [-1704, -536], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
-		{"id": "eb_fire", "type": "eb_fire_ring", "position": [-1060, 930], "color": [1.0, 0.86, 0.6], "label": "the driftwood fire", "tags": ["warm", "together", "salt"], "interactive": true, "lore": "A ring of beach stones round a fire of driftwood. There is salt in the wood, so the flames go blue and green at the tips. Somebody keeps it banked; nobody remembers who. It burns brighter the more people sit round it.", "solid": true, "collision_radius": 13},
-		{"id": "eb_fire_log_n", "type": "eb_fire_log", "position": [-1060, 886], "color": [1.0, 1.0, 1.0], "label": "a driftwood log by the fire", "solid": false},
-		{"id": "eb_fire_log_sw", "type": "eb_fire_log", "position": [-1108, 960], "color": [1.0, 1.0, 1.0], "label": "a driftwood log by the fire", "solid": false},
-		{"id": "eb_fire_log_se", "type": "eb_fire_log", "position": [-1012, 960], "color": [1.0, 1.0, 1.0], "label": "a driftwood log by the fire", "solid": false},
-		{"id": "eb_dune_bed", "type": "eb_dune_bed", "position": [-916, 912], "color": [1.0, 1.0, 1.0], "label": "the dune bed", "tags": ["green", "together"], "interactive": true, "lore": "A bed of damp sand in a ring of driftwood and shells, above the reach of the tide. Things the flats give up grow here, if somebody plants them: two of them make a seed."},
 		{"id": "eb_watch_bench", "type": "eb_watch_bench", "position": [1310, -238], "color": [1.0, 1.0, 1.0], "label": "the lamplighters' bench", "tags": ["quiet", "salt"], "interactive": true, "lore": "A bench of old ship's planks, worn smooth, facing out to sea. The lamplighters sat here between lighting the lamp and putting it out. Sit a while, and the evening comes sooner here."},
-		{"id": "eb_waymark_00", "type": "eb_waymark", "position": [-1150, 650], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4, "interactive": true, "lore": "The first of the waymarks: lantern posts the lamplighters set out across the flats, so whoever walked to the lighthouse at low water could find the way back. Light one and it burns a whole tide, for anyone out on the sand."},
-		{"id": "eb_waymark_01", "type": "eb_waymark", "position": [-957, 569], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_02", "type": "eb_waymark", "position": [-763, 488], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_03", "type": "eb_waymark", "position": [-568, 414], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_04", "type": "eb_waymark", "position": [-385, 382], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_05", "type": "eb_waymark", "position": [-219, 300], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_06", "type": "eb_waymark", "position": [28, 215], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_07", "type": "eb_waymark", "position": [216, 153], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_08", "type": "eb_waymark", "position": [431, 99], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_09", "type": "eb_waymark", "position": [621, 51], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_10", "type": "eb_waymark", "position": [834, -14], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_11", "type": "eb_waymark", "position": [1082, -56], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
-		{"id": "eb_waymark_12", "type": "eb_waymark", "position": [1230, -150], "color": [1.0, 0.86, 0.6], "label": "a waymark lantern", "solid": true, "collision_radius": 4},
+		{"id": "eb_spade", "type": "eb_spade", "position": [-566, 490], "color": [1.0, 1.0, 1.0], "label": "a wooden spade", "tags": ["sand", "together"], "interactive": true, "lore": "A child's wooden spade, stuck upright in the sand by the groynes, for anyone. The sand from here down is the good kind: it holds a wall. Build high and the tide is a long time coming for it; build low and you can watch it come.", "solid": true, "collision_radius": 4},
+		{"id": "eb_slipway", "type": "eb_slipway", "position": [-900, 388], "color": [1.0, 1.0, 1.0], "label": "the old slipway", "tags": ["salt", "old"], "interactive": true, "lore": "Worn stone steps going down into the head of the creek. At high water the sea comes right up to them. Whatever you set afloat here rides at the steps until the tide turns, then the ebb takes it down the creek and out to sea."},
 		{"id": "shore_0", "type": "eb_shore", "position": [-414, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_1", "type": "eb_shore", "position": [-402, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_2", "type": "eb_shore", "position": [-390, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
@@ -1327,474 +1289,409 @@
 		{"id": "shore_334", "type": "eb_shore", "position": [-1506, -778], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_335", "type": "eb_shore", "position": [-1494, -778], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8}
 	],
-	"items": [
-		{"id": 1080, "key": "eb_cockle", "name": "Cockle Shell", "category": "material", "color": [0.94, 0.86, 0.76], "sell": 1, "pickup": "a cockle shell"},
-		{"id": 1081, "key": "eb_sea_pink", "name": "Sea Pinks", "category": "material", "color": [0.95, 0.6, 0.74], "sell": 1, "pickup": "a tuft of sea pinks"},
-		{"id": 1082, "key": "eb_samphire", "name": "Samphire", "category": "material", "color": [0.52, 0.72, 0.4], "sell": 1, "pickup": "a sprig of samphire"},
-		{"id": 1083, "key": "eb_sea_glass", "name": "Sea-Glass", "category": "trinket", "color": [0.56, 0.86, 0.8], "sell": 2}
-	],
-	"pickups": [
-		{"id": "eb_sea_pink_1", "kind": "eb_sea_pink", "position": [-767, 1028], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_2", "kind": "eb_sea_pink", "position": [-1249, 1001], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_3", "kind": "eb_sea_pink", "position": [-1113, 1022], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_4", "kind": "eb_sea_pink", "position": [-975, 1047], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_5", "kind": "eb_sea_pink", "position": [-1198, 842], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_6", "kind": "eb_sea_pink", "position": [-1046, 847], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_7", "kind": "eb_sea_pink", "position": [-789, 909], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_8", "kind": "eb_sea_pink", "position": [-1530, 910], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_9", "kind": "eb_sea_pink", "position": [-929, 784], "regrow_seconds": 600},
-		{"id": "eb_sea_pink_10", "kind": "eb_sea_pink", "position": [-1441, 929], "regrow_seconds": 600},
-		{"id": "eb_cockle_1", "kind": "eb_cockle", "position": [-593, -71], "regrow_seconds": 360},
-		{"id": "eb_cockle_2", "kind": "eb_cockle", "position": [-30, 172], "regrow_seconds": 360},
-		{"id": "eb_cockle_3", "kind": "eb_cockle", "position": [-486, -154], "regrow_seconds": 360},
-		{"id": "eb_cockle_4", "kind": "eb_cockle", "position": [-442, 171], "regrow_seconds": 360},
-		{"id": "eb_cockle_5", "kind": "eb_cockle", "position": [-291, 103], "regrow_seconds": 360},
-		{"id": "eb_cockle_6", "kind": "eb_cockle", "position": [-418, 402], "regrow_seconds": 360},
-		{"id": "eb_cockle_7", "kind": "eb_cockle", "position": [673, 427], "regrow_seconds": 360},
-		{"id": "eb_cockle_8", "kind": "eb_cockle", "position": [18, -40], "regrow_seconds": 360},
-		{"id": "eb_cockle_9", "kind": "eb_cockle", "position": [-1057, 70], "regrow_seconds": 360},
-		{"id": "eb_cockle_10", "kind": "eb_cockle", "position": [-721, -285], "regrow_seconds": 360},
-		{"id": "eb_cockle_11", "kind": "eb_cockle", "position": [-489, 359], "regrow_seconds": 360},
-		{"id": "eb_cockle_12", "kind": "eb_cockle", "position": [-722, -85], "regrow_seconds": 360},
-		{"id": "eb_samphire_1", "kind": "eb_samphire", "position": [437, 298], "regrow_seconds": 480},
-		{"id": "eb_samphire_2", "kind": "eb_samphire", "position": [-853, 343], "regrow_seconds": 480},
-		{"id": "eb_samphire_3", "kind": "eb_samphire", "position": [-625, -402], "regrow_seconds": 480},
-		{"id": "eb_samphire_4", "kind": "eb_samphire", "position": [-901, 392], "regrow_seconds": 480},
-		{"id": "eb_samphire_5", "kind": "eb_samphire", "position": [-553, -289], "regrow_seconds": 480},
-		{"id": "eb_samphire_6", "kind": "eb_samphire", "position": [-898, 73], "regrow_seconds": 480},
-		{"id": "eb_samphire_7", "kind": "eb_samphire", "position": [-439, -154], "regrow_seconds": 480},
-		{"id": "eb_samphire_8", "kind": "eb_samphire", "position": [-471, 0], "regrow_seconds": 480},
-		{"id": "eb_samphire_9", "kind": "eb_samphire", "position": [921, 71], "regrow_seconds": 480}
-	],
 	"seats": [
-		{"id": "eb_fire_log_n_a", "at": [-1071, 881], "face": [0.259, 0.966], "off": [-1071, 868], "pose_lift": -4},
-		{"id": "eb_fire_log_n_b", "at": [-1049, 881], "face": [-0.259, 0.966], "off": [-1049, 868], "pose_lift": -4},
-		{"id": "eb_fire_log_sw_a", "at": [-1119, 955], "face": [0.873, -0.488], "off": [-1119, 969], "pose_lift": -1},
-		{"id": "eb_fire_log_sw_b", "at": [-1097, 955], "face": [0.746, -0.666], "off": [-1097, 969], "pose_lift": -1},
-		{"id": "eb_fire_log_se_a", "at": [-1023, 955], "face": [-0.746, -0.666], "off": [-1023, 969], "pose_lift": -1},
-		{"id": "eb_fire_log_se_b", "at": [-1001, 955], "face": [-0.873, -0.488], "off": [-1001, 969], "pose_lift": -1},
 		{"id": "eb_watch_a", "at": [1301, -241], "face": [0.0, -1.0], "off": [1301, -226], "pose_lift": -2},
 		{"id": "eb_watch_b", "at": [1319, -241], "face": [0.0, -1.0], "off": [1319, -226], "pose_lift": -2}
 	],
 	"sit_lines": ["You sit down. The sea is busy going somewhere, and you needn't.", "You sit a while and watch the water come and go. Your companion settles beside you.", "A good place to sit. The wind does the talking."],
 	"fences": [
-		{"from": [-1079, 882], "to": [-1041, 882], "thickness": 10},
-		{"from": [-1127, 956], "to": [-1089, 956], "thickness": 10},
-		{"from": [-1031, 956], "to": [-993, 956], "thickness": 10},
 		{"from": [1294, -240], "to": [1326, -240], "thickness": 8}
 	],
-	"hangout": {
-		"fire": {
-			"id": "eb_fire",
-			"center": [
-				-1060,
-				922
+	"ebbmere": {
+		"prints": {
+			"spacing": 12.0,
+			"max": 520,
+			"dry_life": 16.0,
+			"high": 0.79,
+			"color": [
+				0.42,
+				0.36,
+				0.28
 			],
-			"seat_prefix": "eb_fire_log_",
-			"embers": 0.24,
-			"per_sitter": 0.26,
-			"rise_seconds": 6.0,
-			"fall_seconds": 45.0,
-			"node_name": "DriftwoodFire",
-			"look": {
-				"colors": {
-					"core": [
-						1.0,
-						0.96,
-						0.84
-					],
-					"mid": [
-						1.0,
-						0.74,
-						0.4
-					],
-					"outer": [
-						0.96,
-						0.5,
-						0.3
-					],
-					"tip": [
-						0.4,
-						0.84,
-						0.76
-					],
-					"glow": [
-						1.0,
-						0.76,
-						0.5
-					],
-					"smoke": [
-						0.8,
-						0.82,
-						0.86
-					]
-				},
-				"flames": true,
-				"sparks": true,
-				"smoke": true,
-				"scale": 1.05,
-				"glow_scale": 1.1
-			},
+			"rim": [
+				0.98,
+				0.95,
+				0.88
+			],
 			"lines": {
-				"sit": "You sit down by the driftwood fire. The salt in the wood turns the flames blue at the tips."
+				"first": "Your footprints stay where you put them on the wet sand. The tide will come for them in its own time."
 			}
 		},
-		"gestures": [
-			"wave",
-			"yawn",
-			"hum"
-		],
-		"hum": {
-			"sounds": [
-				"res://assets/audio/eb_hum_0.ogg",
-				"res://assets/audio/eb_hum_1.ogg",
-				"res://assets/audio/eb_hum_2.ogg"
+		"sparkle": {
+			"every": 5,
+			"salt": 23,
+			"band": 0.1,
+			"color": [
+				0.46,
+				1.0,
+				0.86
 			],
-			"volume_db": -16
-		},
-		"chimes": {
-			"id": "eb_shell_chime",
-			"at": [
-				-1160,
-				922
-			],
-			"count": 5,
-			"spacing": 7,
-			"reach": 40,
-			"label": "a shell chime",
-			"sounds": [
-				"res://assets/audio/eb_chime_0.ogg",
-				"res://assets/audio/eb_chime_1.ogg",
-				"res://assets/audio/eb_chime_2.ogg",
-				"res://assets/audio/eb_chime_3.ogg",
-				"res://assets/audio/eb_chime_4.ogg"
-			],
-			"volume_db": -15,
-			"look": {
-				"wood": [
-					0.62,
-					0.56,
-					0.48
-				],
-				"wood_lit": [
-					0.86,
-					0.8,
-					0.7
-				],
-				"metal": [
-					0.96,
-					0.92,
-					0.86
-				],
-				"metal_dark": [
-					0.78,
-					0.66,
-					0.62
-				],
-				"gleam": [
-					1.0,
-					0.94,
-					0.92
-				],
-				"thread": [
-					0.86,
-					0.86,
-					0.8,
-					0.8
-				]
-			}
-		},
-		"lamps": {
-			"types": [
-				"eb_waymark"
-			],
-			"reach": 44,
-			"notice": 150,
-			"warm_seconds": 360,
-			"label": "a waymark lantern",
-			"verb": "Light",
-			"icon": "paper_lamp",
+			"glow_life": 9.0,
 			"lines": {
-				"first": "The lantern catches. It will burn a whole tide, for anyone out on the sand.",
-				"lit": [
-					"The lantern catches and burns warm.",
-					"It glows. Someone out on the flats will be glad of it.",
-					"A small warm light on the way to the lighthouse.",
-					"The lantern wakes, and the wet sand round it holds the light."
-				],
-				"warm": "It's burning already. Your touch keeps it going a while longer.",
-				"far": "Walk up to the lantern to light it."
+				"first": "Where you step, the wet sand lights up blue-green, then fades. The flats are full of sea-sparkle today.",
+				"companion": "Your companion pounces on its own glowing pawprints."
 			}
 		},
-		"garden": {
-			"id": "eb_dune_bed",
-			"center": [
-				-916,
-				912
-			],
-			"label": "the dune bed",
+		"castles": {
 			"spots": [
-				[
-					-948,
-					907
+				{
+					"at": [
+						-520,
+						472
+					],
+					"elev": 0.7466
+				},
+				{
+					"at": [
+						-524,
+						416
+					],
+					"elev": 0.7288
+				},
+				{
+					"at": [
+						-504,
+						320
+					],
+					"elev": 0.7089
+				},
+				{
+					"at": [
+						-508,
+						248
+					],
+					"elev": 0.6889
+				},
+				{
+					"at": [
+						-532,
+						204
+					],
+					"elev": 0.6645
+				},
+				{
+					"at": [
+						-508,
+						160
+					],
+					"elev": 0.6471
+				},
+				{
+					"at": [
+						-556,
+						144
+					],
+					"elev": 0.622
+				},
+				{
+					"at": [
+						-600,
+						120
+					],
+					"elev": 0.6031
+				},
+				{
+					"at": [
+						-576,
+						76
+					],
+					"elev": 0.5889
+				},
+				{
+					"at": [
+						-520,
+						-8
+					],
+					"elev": 0.569
+				},
+				{
+					"at": [
+						-560,
+						-188
+					],
+					"elev": 0.5487
+				},
+				{
+					"at": [
+						-584,
+						-232
+					],
+					"elev": 0.5268
+				}
+			],
+			"reach": 40,
+			"margin": 0.004,
+			"moat_reach": 150,
+			"slump": 0.035,
+			"mound_s": 24.0,
+			"lines": {
+				"free": "Firm, damp sand, patted smooth. Good for a castle. The tide reaches it in about %s.",
+				"free_wet": "The sea is over this sand just now. Wait for it to go back out.",
+				"standing": "%s, with %s. The tide will have it in about %s.",
+				"standing_anon": "A sandcastle, with %s. The tide will have it in about %s.",
+				"built": "You heap up the sand, pat it firm and shape the towers.",
+				"moat": "Your companion digs a moat all the way round.",
+				"first": "A castle on the flats. The sea will come for it in about %s, and everyone here can see it till then.",
+				"wet": "The sea is over that sand just now. Wait for it to go back out.",
+				"away": "Walk up to the sand to build.",
+				"standing_refused": "There's a castle there already. The tide will clear the sand for another.",
+				"friend": "%s builds a castle on the flats.",
+				"washed": "The sea reaches the castle and takes it, one wall at a time. Your companion watches it go.",
+				"mound": "A soft heap of sand where a castle was. The sea had it."
+			},
+			"features": [
+				"a shell over the gate",
+				"a feather for a flag",
+				"a ring of pebbles",
+				"a seaweed banner",
+				"a whelk on every tower",
+				"a crooked tower"
+			]
+		},
+		"pools": {
+			"list": [
+				{
+					"at": [
+						-163,
+						-218
+					],
+					"r": 40,
+					"rim": 0.4635
+				},
+				{
+					"at": [
+						-1497,
+						-336
+					],
+					"r": 36,
+					"rim": 0.4058
+				},
+				{
+					"at": [
+						283,
+						-141
+					],
+					"r": 71,
+					"rim": 0.3273
+				},
+				{
+					"at": [
+						-1639,
+						408
+					],
+					"r": 69,
+					"rim": 0.5774
+				},
+				{
+					"at": [
+						896,
+						-215
+					],
+					"r": 70,
+					"rim": 0.4152
+				},
+				{
+					"at": [
+						-619,
+						-325
+					],
+					"r": 45,
+					"rim": 0.4718
+				},
+				{
+					"at": [
+						31,
+						-412
+					],
+					"r": 58,
+					"rim": 0.382
+				},
+				{
+					"at": [
+						667,
+						-14
+					],
+					"r": 51,
+					"rim": 0.5115
+				},
+				{
+					"at": [
+						-1159,
+						69
+					],
+					"r": 44,
+					"rim": 0.5617
+				},
+				{
+					"at": [
+						-744,
+						56
+					],
+					"r": 51,
+					"rim": 0.5549
+				},
+				{
+					"at": [
+						1577,
+						155
+					],
+					"r": 63,
+					"rim": 0.574
+				},
+				{
+					"at": [
+						-1166,
+						-284
+					],
+					"r": 50,
+					"rim": 0.4093
+				},
+				{
+					"at": [
+						-38,
+						18
+					],
+					"r": 44,
+					"rim": 0.5161
+				},
+				{
+					"at": [
+						-403,
+						-70
+					],
+					"r": 70,
+					"rim": 0.5249
+				},
+				{
+					"at": [
+						389,
+						242
+					],
+					"r": 63,
+					"rim": 0.4999
+				}
+			],
+			"reach": 40,
+			"margin": 0.006,
+			"rare_chance": 0.2,
+			"coins": 4,
+			"see": 70,
+			"common": [
+				"a shrimp",
+				"a blenny",
+				"a beadlet anemone",
+				"a starfish",
+				"a hermit crab",
+				"a periwinkle",
+				"a goby",
+				"a prawn"
+			],
+			"rare": [
+				"a seahorse",
+				"a little octopus",
+				"a moon jelly",
+				"a pipefish"
+			],
+			"lines": {
+				"look": "In the pool: %s.",
+				"empty": "Clear water, and sand ripples on the bottom. Nothing in this one, this tide.",
+				"covered": "The sea is over the pool now. Whatever was in it has gone back out; the next tide will leave something else.",
+				"rare_first": "Your companion goes very still and looks into the water: %s! %d coins for finding it.",
+				"rare_again": "Your companion goes very still and looks into the water: %s.",
+				"peer": "Your companion peers into the pool.",
+				"first": "Each high water leaves something new in the pools. Look in while the tide is out."
+			}
+		},
+		"boats": {
+			"slip": {
+				"at": [
+					-900,
+					388
 				],
+				"elev": 0.7
+			},
+			"reach": 46,
+			"grace": 0.02,
+			"life_s": 300.0,
+			"path": [
 				[
-					-932,
-					907
-				],
-				[
-					-916,
-					907
+					-900,
+					388
 				],
 				[
 					-900,
-					907
+					342
 				],
 				[
-					-884,
-					907
+					-950,
+					40
 				],
 				[
-					-940,
-					920
+					-800,
+					-240
 				],
 				[
-					-924,
-					920
+					-860,
+					-520
 				],
 				[
-					-908,
-					920
+					-790,
+					-820
 				],
 				[
-					-892,
-					920
+					-770,
+					-1010
+				],
+				[
+					-750,
+					-1240
 				]
 			],
-			"herbs": 2,
-			"seed_items": [
-				"eb_sea_pink",
-				"eb_samphire",
-				"eb_cockle"
-			],
-			"reach": 30,
-			"notice": 160,
-			"kinds": [
-				"thrift",
-				"sea_holly",
-				"horned_poppy",
-				"sea_kale",
-				"bindweed"
-			],
-			"atlas": "res://assets/sprites/eb_garden.png",
-			"frame": [
-				16,
-				24
-			],
-			"foot": [
-				9,
-				21
-			],
-			"names": {
-				"thrift": "sea thrift",
-				"sea_holly": "sea holly",
-				"horned_poppy": "horned poppy",
-				"sea_kale": "sea kale",
-				"bindweed": "sea bindweed"
-			},
-			"lore": {
-				"thrift": "Pink pompoms on wiry stems, nodding at the sea as if they'd been told a joke.",
-				"sea_holly": "Blue-grey and prickly, and very sure of itself. Bees love it anyway.",
-				"horned_poppy": "A yellow poppy with petals like tissue paper. It looks surprised to be growing in sand.",
-				"sea_kale": "Big frilled leaves and a cloud of small white flowers that smell of honey.",
-				"bindweed": "Pink-and-white trumpets lying flat on the sand, all turned toward the light."
-			},
-			"glows": {
-				"thrift": [
-					1.0,
-					0.84,
+			"sails": [
+				[
+					0.96,
+					0.92,
+					0.84
+				],
+				[
+					0.92,
+					0.56,
+					0.5
+				],
+				[
+					0.5,
+					0.78,
+					0.74
+				],
+				[
+					0.96,
+					0.8,
+					0.42
+				],
+				[
+					0.62,
+					0.66,
 					0.9
 				],
-				"sea_holly": [
-					0.82,
-					0.9,
-					1.0
-				],
-				"horned_poppy": [
-					1.0,
-					0.94,
-					0.66
-				],
-				"sea_kale": [
-					0.96,
-					0.98,
-					0.94
-				],
-				"bindweed": [
-					1.0,
+				[
 					0.88,
-					0.94
+					0.66,
+					0.8
 				]
-			},
+			],
 			"lines": {
-				"empty": "An empty spot in the dune bed, the sand dug over and damp. Two things from the flats make a seed; plant one, and in an hour or so it opens, for anyone passing.",
-				"need": "Two things from the flats make a seed (sea pinks, samphire, cockle shells). Bring a couple back and plant one here.",
-				"planted": "You press the seed into the damp sand and push a little driftwood tag in beside it, with your name on. It will open in about an hour.",
-				"first_planted": "You press the seed into the damp sand and push a little driftwood tag in beside it, with your name on. Come back in about an hour and it will be open, for whoever is passing.",
-				"today": "You've planted one today. The bed will keep it; plant another tomorrow.",
-				"taken": "Somebody has just planted there. Try another spot.",
-				"away": "Walk up to the bed to plant.",
-				"sprout": "A sprout, with a little driftwood tag beside it: %s. It will open in about %s.",
-				"bud": "A bud, nearly ready, with a little driftwood tag: %s. It will open in about %s.",
-				"open": "A %s, open in the sea wind. The little driftwood tag beside it says %s.",
-				"press": "",
-				"wilted": "A %s, gone over now. Its tag says %s. Soon the spot will be free for another seed.",
-				"friend_planted": "%s plants a seed in the dune bed.",
-				"opened": "Something has opened in the dune bed."
+				"launched": "You set a little driftwood boat on the water. It will ride here till the tide turns, then the ebb will take it out.",
+				"launched_ebb": "You set a little driftwood boat on the water, and the ebb takes it at once.",
+				"low": "The water is a long way down from the steps. Come back at high water.",
+				"already": "Your boat is already on its way. Launch another next high water.",
+				"away": "Walk down to the steps to launch.",
+				"friend": "%s sets a little boat on the water.",
+				"going": "The tide has turned, and the ebb takes your boat. Your companion watches it all the way down the creek.",
+				"label": "a little driftwood boat",
+				"label_named": "%s's little boat",
+				"lore": "A boat of driftwood with a scrap of sail, going out on the ebb."
 			}
 		},
-		"daily_finds": [
-			{
-				"key": "eb_bottle",
-				"spots": [
-					[
-						-1520,
-						758
-					],
-					[
-						-1180,
-						594
-					],
-					[
-						-820,
-						574
-					],
-					[
-						-420,
-						630
-					],
-					[
-						0,
-						654
-					],
-					[
-						380,
-						634
-					],
-					[
-						760,
-						786
-					],
-					[
-						1180,
-						330
-					],
-					[
-						1560,
-						662
-					]
-				],
-				"rule": {
-					"mode": "shuffle",
-					"per_day": 1,
-					"salt": 41
-				},
-				"reach": 60,
-				"coins": 3,
-				"per": "day",
-				"show": "near",
-				"show_within": 220,
-				"notice": 200,
-				"label": "a bottle in the wrack",
-				"verb": "Open",
-				"icon": "coin",
-				"lore": "A green glass bottle, corked, lying in the wrack where the last high water left it. There's a rolled-up note inside.",
-				"look": {
-					"sprite": "res://assets/sprites/eb_bottle.png",
-					"foot": [
-						8,
-						9
-					]
-				},
-				"lines": {
-					"given": "You work the cork out and shake the note loose. Tucked in with it: %d coins.",
-					"already": "You've had today's bottle. The sea will bring another tomorrow, somewhere along the strand.",
-					"away": "Walk up to the bottle to open it."
-				}
-			},
-			{
-				"key": "eb_glass",
-				"spots": [
-					[
-						-1166,
-						-220
-					],
-					[
-						-1158,
-						134
-					],
-					[
-						-725,
-						117
-					],
-					[
-						-619,
-						-266
-					],
-					[
-						-403,
-						14
-					],
-					[
-						-163,
-						-164
-					],
-					[
-						-38,
-						76
-					],
-					[
-						31,
-						-340
-					]
-				],
-				"rule": {
-					"mode": "shuffle",
-					"per_day": 1,
-					"salt": 42
-				},
-				"reach": 60,
-				"coins": 2,
-				"item": "eb_sea_glass",
-				"count": 1,
-				"per": "day",
-				"show": "together",
-				"show_within": 130,
-				"companion_within": 150,
-				"notice": 170,
-				"label": "a glint of sea-glass",
-				"item_name": "a piece of sea-glass",
-				"verb": "Take",
-				"lore": "A piece of sea-glass, worn soft as a sweet by the tide, at the edge of the pool.",
-				"look": {
-					"icon": "eb_sea_glass",
-					"size": 12,
-					"glow": [
-						0.7,
-						1.0,
-						0.92
-					]
-				},
-				"lines": {
-					"found": "Your companion noses at something by the pool's edge: a glint of sea-glass.",
-					"given": "You pocket the sea-glass, still wet. %d coins{item}.",
-					"already": "You've had today's sea-glass. The tide will leave another tomorrow, by some other pool.",
-					"away": "Walk up to it to take it."
-				}
-			}
-		]
-	},
-	"ebbmere": {
 		"watch": {
 			"seats": [
 				"eb_watch_a",
@@ -1824,52 +1721,26 @@
 			"lamp_radius": 0.6,
 			"lamp_alpha": 0.25,
 			"fireflies": 0.0,
-			"lines": {
-				"evening": "The light goes long and blue over the flats. Out on the sand, every lantern somebody lit shines back at you.",
-				"again": "The evening comes down over the water again.",
-				"companion": "Your companion leans against you and watches the lighthouse lamp."
-			}
-		},
-		"sparkle": {
-			"every": 5,
-			"salt": 23,
-			"band": 0.1,
-			"footprints": {
-				"style": "glow",
-				"color": [
-					0.46,
-					1.0,
-					0.86
+			"beam": {
+				"from": [
+					1400,
+					-281
 				],
-				"life": 6.0,
-				"spacing": 12.0,
-				"max_prints": 260
+				"period": 16.0,
+				"length": 1100.0,
+				"spread": 0.13,
+				"color": [
+					1.0,
+					0.94,
+					0.74
+				],
+				"alpha": 0.26
 			},
 			"lines": {
-				"first": "Where you step, the wet sand lights up blue-green, then fades. The flats are full of sea-sparkle today.",
-				"companion": "Your companion pounces on its own glowing pawprints."
+				"evening": "The light goes long and blue over the flats. Up in the lighthouse the lamp wakes, and its beam begins to turn across the sand.",
+				"again": "The evening comes down over the water again, and the beam turns.",
+				"companion": "Your companion leans against you and watches the beam go round."
 			}
-		},
-		"notes": {
-			"find": "eb_bottle",
-			"salt": 5,
-			"delay": 3.5,
-			"lines": [
-				"If you are reading this, the tide brought it to you, and I am glad it did.",
-				"I came here every day one summer. The sea never once told me to hurry.",
-				"Look down. The sky is in the sand again.",
-				"My companion found a starfish here and was very proud of it. I thought you should know.",
-				"Whoever lit the lanterns last night: thank you. I found my way back.",
-				"It goes out, it comes back. So will whatever you're missing.",
-				"I buried a cockle shell for luck and then forgot where. Keep it, if you find it.",
-				"Today I walked to the lighthouse and back before the sea did. I won.",
-				"Nothing to say. I just wanted to send something out and see where it went. Here, it seems.",
-				"Sit by the fire a while. Somebody always comes.",
-				"The best shells are the ones with a little hole in them. You can wear those.",
-				"Dear finder: the sea is very big and you are doing fine.",
-				"I left a lantern lit at the end of the way. If it's gone out, would you light it for me?",
-				"Low tide, early. A pink sky in every puddle. I wish you'd been here. Maybe you were."
-			]
 		}
 	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Ebbmere'). reveal.type 'tide': at the lowest tide the far bar at 'position' is bare; a companion in a form that can dig (dig.affordances) sent to the dig spot 'bar_dollar' brings up the sand-dollar, but only while the shared tide (TideClock; the same clock Server.Tide checks) is in its low window. The server honours the claim only inside that window plus 'grace_s', within 'radius' of 'position'.",

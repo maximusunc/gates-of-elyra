@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c37f8u8ct2a2g"
-path="res://.godot/imported/eb_garden.png-5db44ba83808c786057982b8cbc2f2a3.ctex"
+uid="uid://c70bh0vpblung"
+path="res://.godot/imported/eb_castles.png-ccd72ec19662d6c25ef81509b87f0d21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/eb_garden.png"
-dest_files=["res://.godot/imported/eb_garden.png-5db44ba83808c786057982b8cbc2f2a3.ctex"]
+source_file="res://assets/sprites/eb_castles.png"
+dest_files=["res://.godot/imported/eb_castles.png-ccd72ec19662d6c25ef81509b87f0d21.ctex"]
 
 [params]
 
