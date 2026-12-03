@@ -1,9 +1,9 @@
 defmodule Server.LingerlongLivingTest do
   @moduledoc """
   LINGERLONG's "living there" (docs/worlds/lingerlong.md), read from the committed seed: the world kit pieces the
-  spec switches on (the plaza's own items and pickups, the prisms, the Nobodies' vases, the saved seat and the
-  birthday cake), then the channel on a copy of the real world: pick a blossom, turn a prism, put flowers in a vase
-  and take today's saved seat.
+  spec switches on (the one kit piece, the daily finds: the saved seat and the birthday cake, and nothing of
+  Dozewood's set-up re-skinned), then the channel on a copy of the real world: take today's saved seat, and the cake
+  when it's a birthday.
   """
   use Server.ChannelCase, async: false
   alias Server.{DailyFinds, Economy, Lamps, UserSocket, WorldItems, Worlds}
@@ -46,33 +46,21 @@ defmodule Server.LingerlongLivingTest do
 
   setup do
     WorldItems.seed(WorldItems.from_core(core()))
-    Server.Harvest.reset()
-    Lamps.reset()
-    Server.GardenBed.reset()
     :ok
   end
 
   describe "the seed" do
-    test "the plaza's own things, in Lingerlong's own range" do
+    test "the plaza's own thing, in Lingerlong's own range" do
       items = WorldItems.from_core(core())
-      assert Enum.map(items, & &1.key) == ["ll_frangipani", "ll_jasmine", "ll_cake_slice"]
+      assert Enum.map(items, & &1.key) == ["ll_cake_slice"]
       assert Enum.all?(items, &(&1.id in 1200..1219))
-      picks = WorldItems.pickup_items(core())
-      assert Map.keys(picks) |> Enum.sort() == ["ll_frangipani", "ll_jasmine"]
-      assert length(core()["pickups"]) >= 20
     end
 
-    test "eleven prisms, throwing colour for ten minutes" do
-      assert Lamps.lamp_types(core()) == ["ll_prism_rose", "ll_prism_mint", "ll_prism_lilac", "ll_prism_gold"]
-      assert map_size(Lamps.lamps(core())) == 11
-      assert Lamps.warm_ms(core()) == 600_000
-    end
-
-    test "the Nobodies' vases take blossoms and jasmine" do
-      bed = Server.Garden.bed(core())
-      assert length(bed.spots) == 8
-      assert bed.seed_items == ["ll_frangipani", "ll_jasmine"]
-      assert bed.kinds == ["peony", "sweet_pea", "ranunculus", "hydrangea", "freesia"]
+    test "none of Dozewood's set-up, re-skinned: no lamps, bed or pickups" do
+      assert Lamps.lamp_types(core()) == []
+      refute Map.has_key?(core(), "pickups")
+      refute Map.has_key?(core()["hangout"], "garden")
+      assert core()["hangout"]["gestures"] == ["wave", "yawn"]
     end
 
     test "the saved seat every day, the birthday cake about one day in eight" do
@@ -92,31 +80,10 @@ defmodule Server.LingerlongLivingTest do
   end
 
   describe "the channel" do
-    test "pick a blossom, turn a prism, fill a vase, take today's saved seat" do
+    test "take today's saved seat, and the cake on a birthday" do
       w = seed_copy()
       s = join_world("ll-1", w)
       assert_push "welcome", %{id: uid}
-      assert_push "lamps", %{warm_ms: 600_000}
-
-      bloom = Enum.find(core()["pickups"], &(&1["kind"] == "ll_frangipani"))
-      stand(s, bloom["position"])
-      push(s, "gather", %{"id" => bloom["id"]})
-      assert_push "harvested", %{left_ms: 300_000}
-      assert_push "harvest_got", %{key: "ll_frangipani", total: 1}
-      assert Economy.owned_quantity(uid, 1200) == 1
-
-      prism = Enum.find(core()["props"], &String.starts_with?(&1["type"], "ll_prism_"))
-      [px, py] = prism["position"]
-      stand(s, px + 10, py + 10)
-      push(s, "light_lamp", %{"id" => prism["id"]})
-      assert_push "lamp_lit", %{left_ms: 600_000}
-
-      {:ok, _} = Economy.grant_stack(uid, 1201, 1)
-      [vx, vy] = hd(core()["hangout"]["garden"]["spots"])
-      stand(s, vx, vy + 10)
-      push(s, "plant_seed", %{"spot" => 0})
-      assert_push "garden", %{full: false, plots: [%{spot: 0}]}
-      assert Economy.owned_quantity(uid, 1200) + Economy.owned_quantity(uid, 1201) == 0
 
       seat = Enum.find(DailyFinds.config(core()), &(&1.key == "ll_saved_seat"))
       [spot] = DailyFinds.today(seat, today())
@@ -127,6 +94,20 @@ defmodule Server.LingerlongLivingTest do
       push(s, "daily_find", %{"key" => "ll_saved_seat", "spot" => spot})
       assert_push "daily_find_ok", %{key: "ll_saved_seat", coins: 3, balance: bal}
       assert bal == before + 3
+
+      cake = Enum.find(DailyFinds.config(core()), &(&1.key == "ll_birthday_cake"))
+      [cx, cy] = core()["hangout"]["daily_finds"] |> Enum.at(1) |> Map.get("spots") |> hd()
+      Process.sleep(1_050)
+      stand(s, cx, cy + 6)
+      push(s, "daily_find", %{"key" => "ll_birthday_cake", "spot" => 0})
+
+      if DailyFinds.today(cake, today()) != [] do
+        assert_push "daily_find_ok", %{key: "ll_birthday_cake", coins: 4}
+        assert Economy.owned_quantity(uid, 1202) == 1
+      else
+        refute_push "daily_find_ok", %{key: "ll_birthday_cake"}
+        assert Economy.owned_quantity(uid, 1202) == 0
+      end
     end
   end
 end

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Headless smoke test for LINGERLONG's "living there" (docs/worlds/lingerlong.md). Loads the real World scene from
 ## the fixture and checks every piece is up:
-##   * the world kit's pieces, from the spec: the fountain's glow round the bench ring and the gestures, the prisms to
-##     turn, the blossoms and the Nobodies' vases, the saved seat and the birthday cake;
+##   * the one world-kit piece, from the spec: the daily finds (the saved seat and the birthday cake), and the
+##     gestures; and none of Dozewood's set-up re-skinned;
 ##   * Lingerlong's own director (mechanics/worlds/lingerlong.gd): the fountain's jets rise with company, a wave
 ##     answered is waving back, a birthday puts up the decorations (and takes them down), and sitting at the pool's
 ##     edge lets the evening come and the view drift out, then home again.
@@ -73,63 +73,42 @@ func _daily():
 func _kit_checks() -> void:
 	_check(_ll() != null and _daily() != null, "Lingerlong's own director and the kit's daily finds are both there")
 	var keys: Array = (_spec["items"] as Array).map(func(i: Dictionary) -> String: return String(i["key"]))
-	_check(keys == ["ll_frangipani", "ll_jasmine", "ll_cake_slice"], "the plaza's own things: %s" % [keys])
-	var ids_ok := true
-	for i in _spec["items"]:
-		ids_ok = ids_ok and int(i["id"]) >= 1200 and int(i["id"]) <= 1219
-	_check(ids_ok, "in Lingerlong's own item range")
-	var picks: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup"))
-	_check(picks.size() == (_spec["pickups"] as Array).size() and picks.size() >= 20, "blossoms and jasmine lie by the planters (%d)" % picks.size())
-	var fv: FireView = _world._hangout_dir.fire_view()
-	_check(fv != null, "the fountain has its glow")
-	_check(fv != null and fv.get_parent() == _world._world_art, "...lying on the floor, under everyone")
-	var benches := 0
-	for s in _spec["seats"]:
-		if String(s["id"]).begins_with("fountain_bench_"):
-			benches += 1
-	_check(benches >= 10, "the fountain benches ring it (%d places)" % benches)
-	var ld = _world._lamp_dir
-	_check(ld.active() and ld.lamp_round().size() == 11, "eleven prisms on their stands (%d)" % ld.lamp_round().size())
-	var lamps: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("lamp"))
-	_check(lamps.size() == 11, "each one a prism to turn")
-	_check(_world._garden_dir._seed_keys.has("ll_frangipani") and _world._garden_dir._seed_keys.has("ll_jasmine"),
-		"the Nobodies' vases take blossoms and jasmine")
-	var bed: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("garden_spot"))
-	_check(bed.size() == 8, "a vase by every Nobody (%d)" % bed.size())
-	var finds: Array = _spec["hangout"]["daily_finds"]
+	_check(keys == ["ll_cake_slice"], "the plaza's own thing, a slice of cake: %s" % [keys])
+	_check(int(_spec["items"][0]["id"]) == 1202, "in Lingerlong's own item range")
+	# none of Dozewood's set-up, re-skinned: no fire, chimes, lamps, garden bed or things to pick up
+	var hang: Dictionary = _spec["hangout"]
+	_check(not hang.has("fire") and not hang.has("chimes") and not hang.has("lamps") and not hang.has("garden")
+		and not _spec.has("pickups"), "no gathering fire, chimes, lamps, bed or pickups here")
+	_check(_world._hangout_dir.fire_view() == null and not _world._lamp_dir.active(), "...and none built")
+	var finds: Array = hang["daily_finds"]
 	var fk: Array = finds.map(func(f: Dictionary) -> String: return String(f["key"]))
 	_check(fk == ["ll_saved_seat", "ll_birthday_cake"], "the saved seat and the birthday cake are the finds")
 	for f in finds:
 		var c := int(f.get("coins", 0))
 		_check(c >= 3 and c <= 5, "%s pays a few coins (%d)" % [f["key"], c])
-	var gestures: Array = _spec["hangout"]["gestures"]
-	_check(gestures.has("wave") and gestures.has("hum"), "you can wave and hum while you sit")
+	_check((finds[0]["spots"] as Array).size() >= 12, "any bench round the fountain or lounger by the pool can be saved")
+	_check(hang["gestures"] == ["wave", "yawn"], "you can wave and yawn while you sit")
 
 
 func _fountain_checks() -> void:
 	var ll = _ll()
 	var fountain: FountainView = _world.fountain_view()
 	_check(fountain != null, "the wishing fountain is there")
-	var fire: FireView = _world._hangout_dir.fire_view()
-	# (the glow only works while it's on screen: stand by it)
-	fire._check = 999.0
-	fire.visible = true
-	# nobody round it: the glow dies away to nothing
-	fire.set_warmth(0.0)
-	for _k in 120:
-		fire._process(0.05)
-	for _k in 200:
+	for _k in 400:
 		fountain._process(0.05)
-	var before := fountain.swelling()
-	_check(fire.warmth() < 0.01 and before < 0.01, "with nobody round it, no glow and the jets as they are")
-	# three sitting round it (what the hangout sets from who is drawn seated on the bench ring)
-	fire.set_warmth(0.6)
-	for _k in 60:
-		fire._process(0.05)
-	for _k in 8:
+	_check(ll.sitters() == 0 and ll.company() == 0.0 and fountain.swelling() == 0.0, "nobody round it: the jets as they are")
+	var i: int = PlayerView.seats.index_of("fountain_bench_2_a")
+	_world._seat_dir.sit_on(i)
+	for _k in 120:
 		ll.update(0.05)
-	_check(fire.warmth() > 0.0, "with company round it the glow comes up (%.2f)" % fire.warmth())
-	_check(fountain.swelling() > before, "and the jets stand taller with it (%.2f -> %.2f)" % [before, fountain.swelling()])
+	_check(ll.sitters() == 1, "sat on the bench ring, you count")
+	_check(is_equal_approx(ll.company(), 0.25), "one sitter is a quarter of the company (%.2f)" % ll.company())
+	_check(fountain.swelling() > 0.2, "and the jets stand taller for it (%.2f)" % fountain.swelling())
+	_check(ll._said.has("fountain_sit"), "the fountain is explained once")
+	_world._player.stand_up()
+	for _k in 40:
+		ll.update(0.05)
+	_check(ll.sitters() == 0 and ll.company() > 0.1, "up again: the fountain settles slowly, not all at once (%.2f)" % ll.company())
 
 
 func _wave_checks() -> void:
