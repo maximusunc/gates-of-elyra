@@ -142,6 +142,15 @@ SPECIAL = [
          "Three stones and a lot of snow. Whoever built it did a careful, unhurried job.", solid=True, radius=7),
 ]
 
+# ── LIVING IN DRIFTHALLOW: its data is in tools/drifthallow_living.py (own random stream) ────────────
+import drifthallow_living as L  # noqa: E402
+
+SPECIAL += [
+    prop("dh_angel_bank_a", "dh_snow_bank", L.ANGEL_BANKS[0], WHITE, "a bank of soft snow",
+         "A long soft bank of untouched snow: the Lying Field. Lie back here and the cold is somehow gentle. Every shape made here is filled in by morning."),
+    prop("dh_angel_bank_b", "dh_snow_bank", L.ANGEL_BANKS[1], WHITE, "a bank of soft snow"),
+]
+
 placed = [(p["position"][0], p["position"][1], 24) for p in SPECIAL]
 for lm in LANDMARKS:
     placed.append((lm["position"][0], lm["position"][1], 70))
@@ -159,6 +168,14 @@ def clear(x, y, r):
         return False
     if math.hypot(x - DEN[0], y - DEN[1]) < 90 + r or math.hypot(x - START[0], y - START[1]) < 90 + r:
         return False
+    # the Lying Field, and each night creature's line (a fox leads you along it), with room at each end
+    if abs(x - L.ANGEL_CENTER[0]) < 170 + r and abs(y - L.ANGEL_CENTER[1]) < 70 + r:
+        return False
+    for t in L.TRACKS:
+        if any(_seg_dist((x, y), a, b) < 50 + r for a, b in zip(t["line"][:-1], t["line"][1:])):
+            return False
+        if math.hypot(x - t["end"][0], y - t["end"][1]) < 70 + r or math.hypot(x - t["start"][0], y - t["start"][1]) < 60 + r:
+            return False
     return all(math.hypot(x - px, y - py) >= r + pr for px, py, pr in placed)
 
 
@@ -296,7 +313,7 @@ ART = {
         "water": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
         "pool": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
         "river": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
-        "props": {"extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den"]},
+        "props": {"extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den", "dh_snow_bank"]},
     },
     # blue hour, held and slowly breathing between a blue and a violet-blue
     "daycycle": {"enabled": True, "period_sec": 420, "loop": True, "stops": [
@@ -400,6 +417,15 @@ out.append('\t"paths": [],')
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"_living_comment": %s,' % json.dumps(
+    "Living in Drifthallow (docs/worlds/drifthallow.md): the snow keeps a record of who passed, for a little while. "
+    "'items' are what last night's tracks lead to; 'seats' are the Lying Field (lie back and make an angel); 'dh_life' is "
+    "read by the world's own director (mechanics/worlds/drifthallow.gd, pure DhSnow) and, for the tracks' finds, its "
+    "server hook (Server.Worlds.Drifthallow). Data: tools/drifthallow_living.py."))
+out.append('\t"items": [\n%s\n\t],' % block(L.ITEMS))
+out.append('\t"seats": [\n%s\n\t],' % block(L.ANGEL_SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(L.SIT_LINES))
+out.append('\t"dh_life": %s,' % json.dumps(L.LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -419,6 +445,17 @@ for a, b in zip(TRAIL_LINE[:-1], TRAIL_LINE[1:]):
     assert math.hypot(b[0] - a[0], b[1] - a[1]) < 230, "trail leg too long for a nose to hold"
     for pd in PONDS:
         assert _seg_dist(pd["center"], a, b) > pd["radius"] + 40, "the trail runs through a pond"
+for t in L.TRACKS:
+    for a, b in zip(t["line"][:-1], t["line"][1:]):
+        assert math.hypot(b[0] - a[0], b[1] - a[1]) < 200, "night trail leg too long: %s" % t["key"]
+        for pd in PONDS:
+            assert _seg_dist(pd["center"], a, b) > pd["radius"] + 40, "a night trail runs through a pond: %s" % t["key"]
+    for q in t["line"]:
+        assert all(_seg_dist(q, sa, sb) > 140 for sa, sb in zip(TRAIL_LINE[:-1], TRAIL_LINE[1:])), "too near the hare's trail: %s" % t["key"]
+        assert BOUNDS_MIN[0] + 160 < q[0] < BOUNDS_MAX[0] - 160 and BOUNDS_MIN[1] + 130 < q[1] < BOUNDS_MAX[1] - 130, t["key"]
+for c in L.CRACKS:
+    for x, y in c:
+        assert any(math.hypot(x - PONDS[i]["center"][0], y - PONDS[i]["center"][1]) < PONDS[i]["radius"] - 12 for i in L.GLASS_PONDS), "crack off the ice"
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
