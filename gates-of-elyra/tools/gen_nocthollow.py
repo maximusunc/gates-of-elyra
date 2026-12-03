@@ -8,9 +8,8 @@ Writes, each with a .import sidecar (lossless, nearest-friendly — same as the 
   assets/sprites/noct_<growth>_<variant>.png                 tall y-sorted growths (spires, bells, stalks)
   assets/sprites/prop_<name>_base.png (+ _tint.png)          small props, the props.py convention
   assets/pals/<species>_<variant>.png                        the planet's creatures, PalView sheets
-  assets/sprites/nh_starbed.png                              the star-bed's plantings (kinds x stages)
-  assets/sprites/nh_star_mote.png, nh_mere_drop.png          the daily finds on the ground
-  assets/sprites/items/nh_<item>.png                         the planet's own items (bag, hotbar, pickups)
+  assets/sprites/nh_star_mote.png                            a fallen star, lying where it landed (STARFALL)
+  assets/sprites/items/nh_<item>.png                         the planet's own item (stardust, in the bag)
 
 The ART lives in tools/pixelart/nocthollow.py; this tool only bakes it. The world's per-world art
 override (server/priv/world_seeds/nocthollow.json "art") and data/pals.json point at these files.
@@ -72,9 +71,7 @@ def export_all():
         _save(base, SPRITES, "prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, SPRITES, "prop_%s_tint.png" % name)
-    _save(art.starbed_atlas(), SPRITES, "nh_starbed.png")
     _save(art.star_mote(), SPRITES, "nh_star_mote.png")
-    _save(art.mere_drop(), SPRITES, "nh_mere_drop.png")
     os.makedirs(ITEMS, exist_ok=True)
     for key in art.ITEM_ICONS:
         _save(art.item_icon(key), ITEMS, "%s.png" % key)

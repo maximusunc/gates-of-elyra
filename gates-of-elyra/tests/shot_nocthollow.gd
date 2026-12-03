@@ -2,17 +2,16 @@ extends SceneTree
 ## Dev tool: screenshots of LIVING IN NOCTHOLLOW (docs/worlds/nocthollow.md), to LOOK at it. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_nocthollow.gd -- <out_dir> [stage ...]
-## Stages: "circle" (you and two friends on the Starfall's tuffets, the star burning high, a friend waving, the crystals
-## ringing), "circle_empty" (nobody there: the star resting low), "bed" (the star-bed beside the circle, its spots at every
-## stage), "bed_open" (every spot open, all five kinds), "waylights" (a vein with two waylights woken gold and one dim),
-## "mote" (today's star-mote, your companion looking at it), "bright" (a bright night on the Mere: every lily-light
-## blazing, and the mere-drop up the shore), "far_night" (lying back on the Rise under the far night, a star falling),
-## "gather" (starmoss to pick up by the circle).
+## Saved at the game's own 640x360 (it draws at that size and scales up), so they stay small.
+## Stages: "answer" (you touch a bloom in the meadow and a friend touches another; the answers run out and meet in
+## gold), "far" (a friend's light far off, a glint at the edge of the view), "star_fall" (a star crossing the sky),
+## "star" (the fallen star lying in the moss, your companion delighted by it), "remember" (standing still, the way you
+## and your companion came lit up again), "bright" (a bright night on the Mere), "snails" (lanternsnails' shimmer).
 
 const NOCTHOLLOW_ID := "66666666-6666-6666-6666-666666666666"
+const PERIOD_MS := 360000
 const LOOKS := [
 	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
-	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband", "accessory": "base:glasses" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
 ]
 
 var _world: Node
@@ -21,7 +20,10 @@ var _out := "user://"
 var _stages: Array = []
 var _at := -1
 var _start := 0
-var _peers := 0
+var _mark := -1.0      # the director's clock when this stage's moment began
+var _shot_at := -1.0   # ...and how long after it to take the picture
+var _taken := false
+var _walk: Array = []
 
 
 func _process(_delta: float) -> bool:
@@ -33,7 +35,7 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			_stages.append(String(args[i]))
 		if _stages.is_empty():
-			_stages = ["circle", "bed", "waylights", "far_night"]
+			_stages = ["answer", "far", "star_fall", "star", "remember", "bright", "snails"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		net.prime_world_spec(NOCTHOLLOW_ID, WorldData.load_json("res://tests/world_fixtures/nocthollow.json"))
@@ -57,42 +59,21 @@ func _process(_delta: float) -> bool:
 		if not _world._companion.is_met():
 			_world._companion.mark_met(0.0)
 		_world._companion._brain.get_self().bond = 1.0
+		_own().send_world = func(_e: String, _p: Dictionary) -> void: pass
 		_next()
 		return false
 	var t := _frames - _start
+	var own = _own()
 	var stage := String(_stages[_at])
-	var hd = _world._hangout_dir
-	if stage == "circle":
-		hd.fire()._cfg["rise_seconds"] = 0.3
-		if t == 140:
-			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
-			if hd.chimes_view() != null:
-				hd.chimes_view().ring(1)
-				hd.chimes_view().ring(3)
-	if stage == "circle_empty":
-		hd.fire()._cfg["fall_seconds"] = 0.3
-	if stage == "far_night":
-		var nd = _world._night_dir
-		nd.night()._raw = 1.0
-		nd.night()._hold = 45.0
-		if t < 150:
-			_own()._star_wait = 999.0   # the shot's star is the visit's first (the one that points the way)
-		if t == 150:
-			var own = _own()
-			own._star_wait = 0.0
-		if t == 155:
-			pass
-	if stage == "mote" and t > 2 and t < 150:
-		var dd = _daily()
-		if dd != null:
-			var l: Array = dd.live().filter(func(x: Dictionary) -> bool: return x["key"] == "star_mote")
-			if not l.is_empty():
-				_world._companion.glance_toward(l[0]["pos"])
-	if t == 157 and stage == "far_night":
+	if t == 120:
+		_begin(stage)
+	if stage == "remember" and t < 120 and not _walk.is_empty():
+		var k := clampi(t, 0, _walk.size() - 1)
+		_world._player.position = _walk[k]
+	if _mark >= 0.0 and not _taken and own._clock - _mark >= _shot_at:
+		_taken = true
 		_shot(stage)
-	elif t == 162 and stage != "far_night":
-		_shot(stage)
-	if t == 166:
+	if _taken and own._clock - _mark >= _shot_at + 0.3:
 		if _at + 1 >= _stages.size():
 			quit(0)
 			return true
@@ -107,125 +88,135 @@ func _own():
 	return null
 
 
-func _daily():
-	for d in _world._kit_dirs:
-		if d.has_method("live"):
-			return d
-	return null
-
-
 func _next() -> void:
 	_at += 1
 	_start = _frames
-	var seats: SeatLogic = PlayerView.seats
+	_mark = -1.0
+	_taken = false
+	_walk = []
 	var net := root.get_node("/root/Net")
 	net._my_id = "me"
-	if _world._player.is_sitting():
-		_world._player.stand_up()
-	_world.show_hint("")   # each shot shows only its own line
+	_world.show_hint("")
 	for pid in _world._presence_dir._remote_pairs.keys():
 		_world._presence_dir._on_peer_left(pid)
+	var own = _own()
+	var rp: NhRipples = own.ripples()
 	match String(_stages[_at]):
-		"circle":
-			_sit_me("nh_star_seat_2")
-			_peer_on(seats, "nh_star_seat_0", 0)
-			_peer_on(seats, "nh_star_seat_5", 1)
-		"circle_empty":
-			_world._player.position = Vector2(40, 990)
-			_world._companion.position = Vector2(70, 1000)
-		"bed", "bed_open":
-			var now: int = net.server_unix_ms()
-			var h := 3600000
-			var plots: Array = []
-			var kinds := ["starbell", "glass_orchid", "moonwhorl", "lantern_pod", "skyfoam"]
-			if String(_stages[_at]) == "bed":
-				var ages := [2, 25, 45, 90, 600, 21 * 60 + 20, -1, 75, 5]
-				for i in ages.size():
-					if int(ages[i]) >= 0:
-						plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Quiet Lantern" })
-			else:
-				for i in 9:
-					plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - (2 + i) * h, "by": "x%d" % i, "name": "Quiet Lantern" })
-			net._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
-			_world._player.position = Vector2(150, 914)
+		"answer", "snails":
+			var b := _meadow_bloom()
+			_world._player.position = rp.point(b) + Vector2(-6, 22)
 			_world._player.look_toward(Vector2.UP)
-			_world._companion.position = Vector2(110, 924)
-		"waylights":
-			var lamps: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("lamp"))
-			var ids: Array = []
-			for e in lamps:
-				ids.append(String(e["lamp"]))
-			ids.sort()
-			# the vein from the Mere's south shore east toward the steppe: wake two, leave the next dim
-			var near: Array = lamps.filter(func(x: Dictionary) -> bool: return (x["pos"] as Vector2).distance_to(Vector2(420, 260)) < 400)
-			near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).y < (b["pos"] as Vector2).y)
-			for k in mini(2, near.size()):
-				net._dispatch("lamp_lit", { "id": String(near[k]["lamp"]), "left_ms": 600000, "by": "x" })
-			var mid: Vector2 = (near[0]["pos"] as Vector2) if not near.is_empty() else Vector2(400, 200)
-			_world._player.position = mid + Vector2(-40, 90)
-			_world._companion.position = mid + Vector2(-70, 100)
-		"mote":
-			var dd = _daily()
-			var l: Array = dd.live().filter(func(x: Dictionary) -> bool: return x["key"] == "star_mote")
-			var at: Vector2 = l[0]["pos"] if not l.is_empty() else Vector2.ZERO
-			_world._player.position = at + Vector2(-50, 30)
-			_world._companion.position = at + Vector2(-20, 34)
+			_world._companion.position = rp.point(b) + Vector2(-34, 26)
+			if String(_stages[_at]) == "answer":
+				_peer_at(rp.point(_partner(b)) + Vector2(10, 20))
+		"far":
+			_world._player.position = Vector2(60, 1060)
+			_world._companion.position = Vector2(30, 1074)
+		"star_fall", "star":
+			var now: int = net.server_unix_ms()
+			var next := (now / PERIOD_MS + 1) * PERIOD_MS
+			net._clock_offset_ms += float(next - 1500 - now)   # the next star falls a moment from now
+			var s := NhSky.star_at(next + 1000, _world._world_data["nh"]["starfall"])
+			var at: Vector2 = s["pos"]
+			if String(_stages[_at]) == "star":
+				_world._player.position = at + Vector2(-46, 26)
+				_world._companion.position = at + Vector2(-22, 34)
+			else:
+				_world._player.position = at + Vector2(-180, 150)
+				_world._companion.position = at + Vector2(-206, 160)
+		"remember":
+			var from := Vector2(1080, 960)
+			for k in 120:
+				_walk.append(from + Vector2(-k * 4.0, sin(k * 0.06) * 60.0 - k * 1.2))
+			_world._player.position = _walk[0]
+			_world._companion.position = _walk[0] + Vector2(20, 14)
 		"bright":
-			var own = _own()
 			own.set_bright(true)
-			# the mere-drop at its south-shore spot, shown as if you'd walked there together
-			var dd = _daily()
-			var f: Dictionary = {}
-			for fi in dd._finds.size():
-				if dd._finds[fi]["key"] == "mere_drop":
-					var e := { "pos": dd._finds[fi]["spots"][0], "label": "a mere-drop", "id": "daily_mere_drop_0", "_taken": true }
-					var view = dd.DailyFindView.new()
-					view.position = e["pos"]
-					view.setup(dd._finds[fi]["look"], "nh_mere_drop")
-					_world._scenery.add_child(view)
 			_world._player.position = Vector2(90, -250)
 			_world._player.look_toward(Vector2.UP)
 			_world._companion.position = Vector2(126, -268)
-		"far_night":
-			_sit_me("nh_rise_bed_1")
-		"gather":
-			var moss: Array = _world._interactables.filter(func(x: Dictionary) -> bool: return x.has("pickup") and String(x["id"]).begins_with("nh_starmoss"))
-			moss.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).distance_to(Vector2(0, 900)) < (b["pos"] as Vector2).distance_to(Vector2(0, 900)))
-			_world._player.position = (moss[0]["pos"] as Vector2) + Vector2(10, 44)
-			_world._companion.position = (moss[0]["pos"] as Vector2) + Vector2(-24, 50)
 
 
-func _index(id: String) -> int:
-	var seats: SeatLogic = PlayerView.seats
-	for i in seats.size():
-		if String(seats.seat(i)["id"]) == id:
-			return i
-	push_error("no seat " + id)
-	return 0
+func _begin(stage: String) -> void:
+	var own = _own()
+	_mark = own._clock
+	var rp: NhRipples = own.ripples()
+	match stage:
+		"answer":
+			var b := _meadow_bloom()
+			_world._world_art.flare_interactable(own.bloom_render_index(b))
+			own.answer_from(b)
+			var c := _partner(b)
+			own._on_prop_flared(_bloom_id(c))
+			_world._world_art.flare_interactable(own.bloom_render_index(c))
+			_shot_at = 1.35
+		"far":
+			own._far_at = -1000.0
+			own._on_prop_flared("wood_ring")
+			_shot_at = 0.9
+		"star_fall":
+			_shot_at = 1.9
+		"star":
+			_shot_at = 3.0
+		"remember":
+			own.remember_way()
+			_shot_at = 1.2
+		"bright":
+			_shot_at = 2.0
+		"snails":
+			var b := _meadow_bloom()
+			var base := rp.point(b) + Vector2(40, -20)
+			for k in 40:
+				own._snail_trails.note("a", base + Vector2(k * 3.0, sin(k * 0.2) * 10.0), own._clock - (40 - k) * 0.35)
+				own._snail_trails.note("b", base + Vector2(-60 - k * 2.0, 40 + k * 2.0), own._clock - (40 - k) * 0.35)
+			_shot_at = 0.6
 
 
-func _sit_me(id: String) -> void:
-	var i := _index(id)
-	_world._companion.position = PlayerView.seats.stand_point(i) + Vector2(-20, 6)
-	_world._seat_dir.sit_on(i)
+func _meadow_bloom() -> int:
+	var rp: NhRipples = _own().ripples()
+	var best := -1
+	var most := 0
+	for b in rp.size():
+		if rp.point(b).x < 700.0:
+			continue
+		var c := 0
+		for j in rp.size():
+			if rp.point(j).distance_to(rp.point(b)) < 190.0:
+				c += 1
+		if c > most:
+			most = c
+			best = b
+	return best
 
 
-func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
-	var s: Dictionary = seats.seat(_index(id))
-	var at: Vector2 = s["at"]
-	_peers += 1
-	var pid := "peer-%d" % _peers
+## A bloom 150..190 px from `b`, for the friend.
+func _partner(b: int) -> int:
+	var rp: NhRipples = _own().ripples()
+	for j in rp.size():
+		var d := rp.point(j).distance_to(rp.point(b))
+		if d > 150.0 and d < 190.0 and rp.point(j).x > rp.point(b).x:
+			return j
+	return b
+
+
+func _bloom_id(b: int) -> String:
+	for e in _world._interactables:
+		if _own().bloom_of(String(e.get("id", ""))) == b:
+			return String(e["id"])
+	return ""
+
+
+func _peer_at(at: Vector2) -> void:
+	var pid := "peer-1"
 	var pd = _world._presence_dir
 	pd._on_peer_joined(pid)
 	var net := root.get_node("/root/Net")
-	var face: Vector2 = s.get("face", Vector2.DOWN)
-	net.emit_signal("state_received", pid, { "p": at, "pf": face, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
+	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.UP, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "appearance": (LOOKS[0] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
-	var rp = pair["player"]
-	rp.position = at
-	rp.set_remote_state(at, face)
+	pair["player"].position = at
+	pair["player"].set_remote_state(at, Vector2.UP)
 	var rc = pair.get("companion")
 	if rc != null:
 		rc.position = at + Vector2(26, 12)
@@ -235,6 +226,7 @@ func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/nocthollow_%s.png" % [_out, tag]
+	img.resize(640, 360, Image.INTERPOLATE_NEAREST)
+	var path := "%s/%s.png" % [_out, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
