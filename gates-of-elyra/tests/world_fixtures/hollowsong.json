@@ -572,7 +572,12 @@
 					"hs_agave",
 					"hs_yucca",
 					"hs_ring",
-					"hs_board"
+					"hs_board",
+					"hs_sounding_stone",
+					"hs_ledge",
+					"hs_harp",
+					"hs_cairn_field",
+					"hs_slab"
 				]
 			},
 			"prop_lights": {
@@ -580,6 +585,31 @@
 					"radius": 34,
 					"y": -5,
 					"alpha": 0.34
+				},
+				"hs_sounding_stone": {
+					"radius": 30,
+					"y": -14,
+					"alpha": 0.22
+				},
+				"hs_harp": {
+					"radius": 14,
+					"y": -16,
+					"alpha": 0.12,
+					"warm": {
+						"radius": 54,
+						"alpha": 0.46,
+						"color": [
+							1.0,
+							0.82,
+							0.5
+						],
+						"flicker": 0.03,
+						"core": [
+							0,
+							-18
+						],
+						"core_radius": 6
+					}
 				}
 			}
 		},
@@ -699,7 +729,6 @@
 		[-1273, -789, "juniper"],
 		[-1377, -758, "juniper"],
 		[-1553, -536, "juniper"],
-		[-1656, -614, "juniper"],
 		[-1367, -827, "juniper"],
 		[-1476, -938, "juniper"],
 		[-1258, -841, "juniper"],
@@ -709,7 +738,6 @@
 		[-1348, -344, "sage"],
 		[-1555, -845, "sage"],
 		[-1615, -594, "sage"],
-		[-1348, -904, "sage"],
 		[-1564, -391, "sage"],
 		[-1520, -609, "sage"],
 		[-1491, -672, "sage"],
@@ -720,10 +748,8 @@
 		[-1365, -981, "sage"],
 		[-1642, -890, "sage"],
 		[-1547, -951, "sage"],
-		[-1401, -189, "juniper"],
 		[-1309, 902, "juniper"],
 		[-1636, 276, "juniper"],
-		[-1323, 240, "juniper"],
 		[-1639, 1015, "juniper"],
 		[-1233, 911, "juniper"],
 		[-1631, 726, "juniper"],
@@ -752,7 +778,6 @@
 		[-1473, 791, "cottonwood"],
 		[-1232, 995, "cottonwood"],
 		[-1499, -104, "cottonwood"],
-		[-1252, 190, "cottonwood"],
 		[-1579, 640, "cottonwood"],
 		[-928, -690, "juniper"],
 		[-889, -832, "juniper"],
@@ -773,7 +798,6 @@
 		[-379, -456, "juniper"],
 		[-449, -489, "juniper"],
 		[-506, -465, "juniper"],
-		[-707, -471, "juniper"],
 		[-432, -930, "juniper"],
 		[-988, -401, "juniper"],
 		[-608, -429, "sage"],
@@ -896,7 +920,6 @@
 		[1222, -313, "juniper"],
 		[1176, -478, "sage"],
 		[1650, -407, "sage"],
-		[990, -526, "sage"],
 		[1061, -466, "sage"],
 		[1463, -347, "sage"],
 		[1612, -924, "sage"],
@@ -960,7 +983,6 @@
 		[-864, 183, "dryw"],
 		[-659, 347, "dryw"],
 		[-253, 323, "dryw"],
-		[1651, 764, "dryw"],
 		[911, 680, "dryw"],
 		[1052, 407, "dryw"],
 		[1485, 158, "dryw"],
@@ -986,8 +1008,6 @@
 		{"id": "bend_yucca", "type": "hs_yucca", "position": [1150, 460], "color": [1.0, 1.0, 1.0], "label": "a flowering yucca", "interactive": true, "lore": "A yucca in bloom, a tall white stalk of bells. Moths come for it at night. By day it just stands there looking proud of itself."},
 		{"id": "hush_cairn", "type": "hs_cairn", "position": [1150, -560], "color": [1.0, 1.0, 1.0], "label": "a cairn by the slot", "interactive": true, "lore": "A cairn at the slot's mouth. The stones are all slightly warm, and slightly out of tune with each other, and you decide not to ask.", "solid": true, "collision_radius": 5},
 		{"id": "red_stair_hs_boulder_0", "type": "hs_boulder", "position": [-1591, -706], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
-		{"id": "red_stair_hs_boulder_1", "type": "hs_boulder", "position": [-1454, -870], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
-		{"id": "red_stair_hs_boulder_2", "type": "hs_boulder", "position": [-1436, -918], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_3", "type": "hs_boulder", "position": [-1514, -312], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_4", "type": "hs_boulder", "position": [-1583, -790], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_5", "type": "hs_boulder", "position": [-1498, -889], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
@@ -1062,7 +1082,6 @@
 		{"id": "the_choir_hs_boulder_4", "type": "hs_boulder", "position": [190, -805], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "the_choir_hs_boulder_5", "type": "hs_boulder", "position": [864, 152], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "the_choir_hs_boulder_6", "type": "hs_boulder", "position": [88, 334], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
-		{"id": "the_choir_hs_boulder_7", "type": "hs_boulder", "position": [327, -377], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "the_choir_hs_hoodoo_0", "type": "hs_hoodoo", "position": [485, -126], "color": [1.0, 1.0, 1.0], "label": "a hoodoo", "solid": true, "collision_radius": 9},
 		{"id": "the_choir_hs_hoodoo_1", "type": "hs_hoodoo", "position": [90, -568], "color": [1.0, 1.0, 1.0], "label": "a hoodoo", "solid": true, "collision_radius": 9},
 		{"id": "the_choir_hs_agave_0", "type": "hs_agave", "position": [47, -519], "color": [1.0, 1.0, 1.0], "label": "an agave"},
@@ -1136,8 +1155,503 @@
 		{"id": "sundown_landing_hs_yucca_2", "type": "hs_yucca", "position": [-1181, 434], "color": [1.0, 1.0, 1.0], "label": "a yucca"},
 		{"id": "cottonwood_bend_hs_yucca_0", "type": "hs_yucca", "position": [1629, -168], "color": [1.0, 1.0, 1.0], "label": "a yucca"},
 		{"id": "cottonwood_bend_hs_yucca_1", "type": "hs_yucca", "position": [1306, -200], "color": [1.0, 1.0, 1.0], "label": "a yucca"},
-		{"id": "cottonwood_bend_hs_yucca_2", "type": "hs_yucca", "position": [1277, 654], "color": [1.0, 1.0, 1.0], "label": "a yucca"}
+		{"id": "cottonwood_bend_hs_yucca_2", "type": "hs_yucca", "position": [1277, 654], "color": [1.0, 1.0, 1.0], "label": "a yucca"},
+		{"id": "hs_sounding_stone", "type": "hs_sounding_stone", "position": [360, -324], "color": [1.0, 1.0, 1.0], "label": "the Sounding Stone", "tags": ["warm", "together", "stone", "music"], "interactive": true, "lore": "A broad drum of banded rock, worn into a bowl on top that holds the last of the light. Hum near it and the whole Choir hums back. It glows a little warmer for every person sitting round it.", "solid": true, "collision_radius": 14},
+		{"id": "hs_choir_ledge_0", "type": "hs_ledge", "position": [424, -324], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_choir_ledge_1", "type": "hs_ledge", "position": [401, -293], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_choir_ledge_2", "type": "hs_ledge", "position": [319, -293], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_choir_ledge_3", "type": "hs_ledge", "position": [296, -324], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_choir_ledge_4", "type": "hs_ledge", "position": [319, -355], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_choir_ledge_5", "type": "hs_ledge", "position": [401, -355], "color": [1.0, 1.0, 1.0], "label": "a sandstone ledge"},
+		{"id": "hs_harp_0", "type": "hs_harp", "position": [-1290, 600], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_1", "type": "hs_harp", "position": [-1430, -190], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_2", "type": "hs_harp", "position": [-700, -480], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_3", "type": "hs_harp", "position": [260, -110], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_4", "type": "hs_harp", "position": [700, 720], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_5", "type": "hs_harp", "position": [1000, -560], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_harp_6", "type": "hs_harp", "position": [1620, 760], "color": [1.0, 1.0, 1.0], "label": "a wind-harp", "solid": true, "collision_radius": 7},
+		{"id": "hs_cairn_field", "type": "hs_cairn_field", "position": [-1290, 188], "color": [1.0, 1.0, 1.0], "label": "the cairn field"},
+		{"id": "hs_sunset_slab_0", "type": "hs_slab", "position": [-1440, -900], "color": [1.0, 1.0, 1.0], "label": "a slab of warm slickrock"},
+		{"id": "hs_sunset_slab_1", "type": "hs_slab", "position": [-1350, -924], "color": [1.0, 1.0, 1.0], "label": "a slab of warm slickrock"},
+		{"id": "hs_sunset_slab_2", "type": "hs_slab", "position": [-1260, -900], "color": [1.0, 1.0, 1.0], "label": "a slab of warm slickrock"}
 	],
+	"items": [
+		{"id": 1160, "key": "hs_flat_stone", "name": "Flat Stone", "category": "material", "color": [0.78, 0.42, 0.3], "sell": 1, "pickup": "a flat red stone"},
+		{"id": 1161, "key": "hs_wren_feather", "name": "Wren Feather", "category": "material", "color": [0.62, 0.48, 0.36], "sell": 1, "pickup": "a canyon wren's feather"},
+		{"id": 1162, "key": "hs_sage", "name": "Sprig of Sage", "category": "material", "color": [0.62, 0.74, 0.64], "sell": 1, "pickup": "a sprig of sage"},
+		{"id": 1163, "key": "hs_song_pebble", "name": "Song-pebble", "category": "trinket", "color": [0.94, 0.84, 0.68], "sell": 2}
+	],
+	"pickups": [
+		{"id": "hs_flat_stone_0", "kind": "hs_flat_stone", "position": [1195, 78], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_1", "kind": "hs_flat_stone", "position": [1578, 77], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_2", "kind": "hs_flat_stone", "position": [229, 66], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_3", "kind": "hs_flat_stone", "position": [-1641, 101], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_4", "kind": "hs_flat_stone", "position": [772, 106], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_5", "kind": "hs_flat_stone", "position": [-932, 86], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_6", "kind": "hs_flat_stone", "position": [478, 55], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_7", "kind": "hs_flat_stone", "position": [-580, 45], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_8", "kind": "hs_flat_stone", "position": [-187, 63], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_9", "kind": "hs_flat_stone", "position": [-1155, 112], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_10", "kind": "hs_flat_stone", "position": [-1366, 100], "regrow_seconds": 300},
+		{"id": "hs_flat_stone_11", "kind": "hs_flat_stone", "position": [993, 64], "regrow_seconds": 300},
+		{"id": "hs_wren_feather_0", "kind": "hs_wren_feather", "position": [-1584, -837], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_1", "kind": "hs_wren_feather", "position": [-1207, -818], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_2", "kind": "hs_wren_feather", "position": [-1557, -683], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_3", "kind": "hs_wren_feather", "position": [-1005, -663], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_4", "kind": "hs_wren_feather", "position": [-843, -917], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_5", "kind": "hs_wren_feather", "position": [-468, -558], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_6", "kind": "hs_wren_feather", "position": [1512, -648], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_7", "kind": "hs_wren_feather", "position": [1289, -538], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_8", "kind": "hs_wren_feather", "position": [1052, -399], "regrow_seconds": 360},
+		{"id": "hs_sage_0", "kind": "hs_sage", "position": [-1271, -177], "regrow_seconds": 240},
+		{"id": "hs_sage_1", "kind": "hs_sage", "position": [-1643, 332], "regrow_seconds": 240},
+		{"id": "hs_sage_2", "kind": "hs_sage", "position": [-1419, 993], "regrow_seconds": 240},
+		{"id": "hs_sage_3", "kind": "hs_sage", "position": [-507, 325], "regrow_seconds": 240},
+		{"id": "hs_sage_4", "kind": "hs_sage", "position": [-515, 999], "regrow_seconds": 240},
+		{"id": "hs_sage_5", "kind": "hs_sage", "position": [-636, 347], "regrow_seconds": 240},
+		{"id": "hs_sage_6", "kind": "hs_sage", "position": [499, 879], "regrow_seconds": 240},
+		{"id": "hs_sage_7", "kind": "hs_sage", "position": [99, 930], "regrow_seconds": 240},
+		{"id": "hs_sage_8", "kind": "hs_sage", "position": [199, 593], "regrow_seconds": 240}
+	],
+	"seats": [
+		{"id": "hs_choir_ledge_0", "at": [424, -325], "face": [-0.996, -0.093], "off": [440, -323], "pose_lift": 3},
+		{"id": "hs_choir_ledge_1", "at": [401, -294], "face": [-0.747, -0.665], "off": [413, -285], "pose_lift": 3},
+		{"id": "hs_choir_ledge_2", "at": [319, -294], "face": [0.747, -0.665], "off": [307, -285], "pose_lift": 3},
+		{"id": "hs_choir_ledge_3", "at": [296, -325], "face": [0.996, -0.093], "off": [280, -323], "pose_lift": 3},
+		{"id": "hs_choir_ledge_4", "at": [319, -356], "face": [0.858, 0.514], "off": [305, -361], "pose_lift": 3},
+		{"id": "hs_choir_ledge_5", "at": [401, -356], "face": [-0.858, 0.514], "off": [415, -361], "pose_lift": 3},
+		{"id": "hs_sunset_slab_0", "at": [-1439, -901], "face": [-1.0, 0.0], "off": [-1440, -884], "pose": "lie", "pose_lift": 2},
+		{"id": "hs_sunset_slab_1", "at": [-1349, -925], "face": [-1.0, 0.0], "off": [-1350, -908], "pose": "lie", "pose_lift": 2},
+		{"id": "hs_sunset_slab_2", "at": [-1259, -901], "face": [-1.0, 0.0], "off": [-1260, -884], "pose": "lie", "pose_lift": 2},
+		{"id": "hs_ring_seat_0", "at": [-1462, 476], "face": [0.965, -0.263], "off": [-1475, 490]},
+		{"id": "hs_ring_seat_1", "at": [-1418, 476], "face": [-0.965, -0.263], "off": [-1405, 490]}
+	],
+	"sit_lines": ["You sit down. The rock is still warm from the day.", "You sit a while and listen. The canyon is listening back.", "A good place to sit. Somewhere a wren is singing, and somewhere else it sings again."],
+	"hangout": {
+		"fire": {
+			"id": "hs_sounding_stone",
+			"center": [
+				360,
+				-332
+			],
+			"seat_prefix": "hs_choir_ledge_",
+			"embers": 0.22,
+			"per_sitter": 0.26,
+			"rise_seconds": 6.0,
+			"fall_seconds": 50.0,
+			"node_name": "HsSoundingStone",
+			"look": {
+				"colors": {
+					"core": [
+						1.0,
+						0.96,
+						0.84
+					],
+					"mid": [
+						1.0,
+						0.84,
+						0.52
+					],
+					"outer": [
+						0.96,
+						0.66,
+						0.4
+					],
+					"tip": [
+						0.9,
+						0.56,
+						0.42
+					],
+					"glow": [
+						1.0,
+						0.8,
+						0.5
+					]
+				},
+				"flames": false,
+				"sparks": true,
+				"smoke": false,
+				"scale": 0.6,
+				"glow_scale": 1.5
+			},
+			"lines": {
+				"sit": "You sit on a ledge in the Choir. Every wall here is listening, and the stone in the middle holds the last of the light."
+			}
+		},
+		"gestures": [
+			"wave",
+			"yawn",
+			"hum"
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/hs_hum_0.ogg",
+				"res://assets/audio/hs_hum_1.ogg",
+				"res://assets/audio/hs_hum_2.ogg"
+			],
+			"volume_db": -15
+		},
+		"lamps": {
+			"type": "hs_harp",
+			"reach": 44,
+			"notice": 170,
+			"warm_seconds": 480,
+			"label": "a wind-harp",
+			"verb": "Pluck",
+			"icon": "hs_wren_feather",
+			"lines": {
+				"first": "You pluck the harp and the wind takes the note and keeps it. It will sing a while now, for anyone in the canyon.",
+				"lit": [
+					"The harp takes up its note.",
+					"The wind leans on the strings, and the note keeps going.",
+					"It sings, and the nearest wall sings it back.",
+					"One more voice in the canyon."
+				],
+				"warm": "It's singing already. Your touch gives it a little longer.",
+				"far": "Walk up to the harp to pluck it."
+			}
+		},
+		"garden": {
+			"id": "hs_cairn_field",
+			"center": [
+				-1290,
+				176
+			],
+			"spots": [
+				[
+					-1330,
+					170
+				],
+				[
+					-1310,
+					170
+				],
+				[
+					-1290,
+					170
+				],
+				[
+					-1270,
+					170
+				],
+				[
+					-1250,
+					170
+				],
+				[
+					-1320,
+					183
+				],
+				[
+					-1300,
+					183
+				],
+				[
+					-1280,
+					183
+				],
+				[
+					-1260,
+					183
+				]
+			],
+			"herbs": 2,
+			"reach": 30,
+			"notice": 160,
+			"seed_items": [
+				"hs_flat_stone",
+				"hs_wren_feather",
+				"hs_sage"
+			],
+			"label": "the cairn field",
+			"verb": "Stack",
+			"icon": "hs_flat_stone",
+			"kinds": [
+				"feather",
+				"ochre",
+				"balanced",
+				"bell",
+				"sage"
+			],
+			"atlas": "res://assets/sprites/hs_cairns.png",
+			"frame": [
+				16,
+				24
+			],
+			"foot": [
+				8,
+				21
+			],
+			"names": {
+				"feather": "feather cairn",
+				"ochre": "painted cairn",
+				"balanced": "balancing cairn",
+				"bell": "bell cairn",
+				"sage": "sage cairn"
+			},
+			"lore": {
+				"feather": "A wren's feather stands in its top stone, turning in the wind.",
+				"ochre": "Every other stone banded with ochre and white, the old way.",
+				"balanced": "A big stone on a small one, leaning, and not falling. Nobody quite knows how.",
+				"bell": "A little copper bell hangs off its top on a twist of juniper, and rings when the wind is right.",
+				"sage": "A sprig of sage tucked into its crown. It smells of rain that hasn't come yet."
+			},
+			"glows": {
+				"feather": [
+					1.0,
+					0.86,
+					0.6
+				],
+				"ochre": [
+					1.0,
+					0.86,
+					0.6
+				],
+				"balanced": [
+					1.0,
+					0.86,
+					0.6
+				],
+				"bell": [
+					1.0,
+					0.86,
+					0.6
+				],
+				"sage": [
+					1.0,
+					0.86,
+					0.6
+				]
+			},
+			"lines": {
+				"empty": "A smoothed place in the cairn field. Two things from the canyon (flat stones, wren feathers, sage) start a cairn here, and the echoes stack the rest.",
+				"need": "Two things from the canyon start a cairn: flat stones from the riverbed, wren feathers from under the junipers, sprigs of sage. Bring a couple back.",
+				"planted": "You set the first stone and scratch your name on it. Every echo that passes will add another.",
+				"first_planted": "You set the first stone and scratch your name on it. Travellers say every echo that passes adds a stone; come back in about an hour and see.",
+				"today": "You've started a cairn today. Start another tomorrow.",
+				"taken": "Somebody has just started one there. Try another place.",
+				"away": "Walk up to the cairn field to stack a cairn.",
+				"sprout": "One stone, with a name scratched on it: %s. It will stand finished in about %s.",
+				"bud": "Three stones high now, and leaning into the wind. The foot-stone says %s. Finished in about %s.",
+				"open": "A %s. The foot-stone says %s.",
+				"press": "",
+				"wilted": "A %s the wind has taken down. Its foot-stone still says %s. Soon the place will be free for another.",
+				"friend_planted": "%s sets a stone in the cairn field.",
+				"opened": "A cairn in the field has its last stone now."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "hs_kept",
+				"spots": [
+					[
+						-1640,
+						-620
+					],
+					[
+						-960,
+						-930
+					],
+					[
+						-260,
+						-500
+					],
+					[
+						620,
+						-880
+					],
+					[
+						1700,
+						-700
+					],
+					[
+						1250,
+						60
+					],
+					[
+						420,
+						985
+					],
+					[
+						-420,
+						980
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 23
+				},
+				"reach": 60,
+				"coins": 3,
+				"item": "hs_song_pebble",
+				"count": 1,
+				"per": "day",
+				"label": "a song-pebble",
+				"item_name": "a song-pebble",
+				"lore": "A pale pebble with a hole worn through it by the wind. Hold it up and it whistles, very faintly. The canyon keeps one somewhere every day.",
+				"look": {
+					"sprite": "res://assets/sprites/hs_kept_pebble.png",
+					"foot": [
+						6,
+						9
+					]
+				},
+				"show": "near",
+				"show_within": 150,
+				"notice": 200,
+				"verb": "Take",
+				"lines": {
+					"found": "Something small glints in the dust here.",
+					"given": "You pick up the song-pebble. The wind finds the hole in it and it whistles. %d coins{item}.",
+					"already": "You've had what the canyon kept today. It will keep something else tomorrow.",
+					"not_today": "Only a pebble. Today's is somewhere else.",
+					"away": "Walk up to it to pick it up."
+				}
+			}
+		],
+		"deep_night": {
+			"lie_seconds": 4.0,
+			"fade_in": 7.0,
+			"linger": 40.0,
+			"fade_out": 18.0,
+			"tint": [
+				0.84,
+				0.7,
+				0.9
+			],
+			"vignette": [
+				0.22,
+				0.06,
+				0.18
+			],
+			"vstrength": 0.62,
+			"lamp_radius": 0.4,
+			"lamp_alpha": 0.18,
+			"fireflies": 0.0,
+			"lines": {
+				"night": "You lie back on the warm rock. The sky over the canyon goes violet, and the first star comes out.",
+				"night_again": "The canyon goes to dusk again.",
+				"dawn": "The evening lifts, and the canyon is gold again."
+			}
+		}
+	},
+	"hs": {
+		"echo": {
+			"near": 900.0,
+			"path": 1100.0,
+			"bond": 0.5
+		},
+		"harps": {
+			"type": "hs_harp",
+			"sounds": [
+				"res://assets/audio/hs_harp_0.ogg",
+				"res://assets/audio/hs_harp_1.ogg",
+				"res://assets/audio/hs_harp_2.ogg",
+				"res://assets/audio/hs_harp_3.ogg",
+				"res://assets/audio/hs_harp_4.ogg",
+				"res://assets/audio/hs_harp_5.ogg",
+				"res://assets/audio/hs_harp_6.ogg"
+			],
+			"volume_db": -12.0,
+			"max_distance": 1100.0,
+			"lines": {
+				"sing": "Every harp in the canyon is singing at once. The walls take it up, and for a moment the whole canyon is one long chord.",
+				"companion": "Your companion lifts its head and sings along."
+			}
+		},
+		"long_echo": {
+			"rule": {
+				"every": 5,
+				"salt": 41
+			},
+			"delay": 1.6,
+			"lines": {
+				"first": "The canyon is slow today. Everything comes back twice."
+			}
+		},
+		"kept": {
+			"find": "hs_kept",
+			"hear": 750.0,
+			"speed": 600.0,
+			"lines": {
+				"answer": "Something small answers from the ground, away to the %s."
+			}
+		},
+		"recall": {
+			"at_level": 0.85,
+			"first_after": 3.0,
+			"every": [
+				6.0,
+				10.0
+			],
+			"keep": 12,
+			"old_voices": [
+				[
+					-900,
+					-620
+				],
+				[
+					-300,
+					-880
+				],
+				[
+					520,
+					-760
+				],
+				[
+					-1600,
+					-240
+				],
+				[
+					-700,
+					-300
+				]
+			],
+			"lines": {
+				"first": "The canyon starts giving back your day, quietly, one voice at a time.",
+				"old": "Older voices now, from before you came. The canyon keeps everyone's."
+			}
+		},
+		"swifts": [
+			{
+				"center": [
+					320,
+					-820
+				],
+				"radius": [
+					180,
+					70
+				],
+				"count": 7,
+				"period": 23.0
+			},
+			{
+				"center": [
+					1200,
+					-420
+				],
+				"radius": [
+					150,
+					60
+				],
+				"count": 5,
+				"period": 19.0
+			},
+			{
+				"center": [
+					-1300,
+					-560
+				],
+				"radius": [
+					160,
+					60
+				],
+				"count": 6,
+				"period": 27.0
+			}
+		]
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Hollowsong'). reveal.type 'echo': in wolf form the companion howls on command; EchoField bounces the howl off the authored 'walls' and draws the returning ripples. One answer comes late and violet from reveal.cave.origin, where there is no wall. Walking within reveal_radius of cave.mouth opens the crack in the cliff and shows the answering stone. The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "answering_stone",
