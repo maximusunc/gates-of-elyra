@@ -11,6 +11,9 @@ extends Node2D
 ##     put on the screen while the clouds slide a little and the sun slides most of the way;
 ##   * EVENING: 1 while you are on (or near) the evening terrace, 0 in the plaza, eased over about 1.5 s and
 ##     written only while it is changing;
+##   * A HELD EVENING (hold_evening): a level the world's own director asks for on your screen only (Lingerlong's
+##     sunset at the pool's edge, docs/worlds/lingerlong.md); while it is above the terrace's own evening it is
+##     shown exactly as given (the director eases it).
 ##   * WADING RINGS: when someone takes a step in the pool, a ring is written into a small buffer (no prints on
 ##     the marble, which is far too polished to keep them).
 ## Pure presentation: nothing here is networked or collided with (PlazaRealm fences the plaza).
@@ -33,6 +36,7 @@ var _pool := Rect2()
 var _evening_rect := Rect2()
 var _evening_from_y := -INF
 var _evening := 0.0
+var _held := 0.0                # an evening asked for from outside (0 = none), already eased by whoever asks
 var _view_center := Vector2(INF, INF)
 var _step_clock := 0.0
 const STEP_EVERY := 0.1         # how often the wading feet are looked at (a step takes a quarter second or more)
@@ -135,6 +139,11 @@ func evening() -> float:
 	return _evening
 
 
+## Hold the evening at `level` (0..1) on this screen, whatever the place (0 lets go). Eased by the caller.
+func hold_evening(level: float) -> void:
+	_held = clampf(level, 0.0, 1.0)
+
+
 ## Snap the evening straight to where the watched player stands (an arrival, not a walk: no easing).
 func settle_evening() -> void:
 	if _watch != null and is_instance_valid(_watch):
@@ -164,7 +173,11 @@ func _process(delta: float) -> void:
 			_mat.set_shader_parameter("view_center", c)
 	if _watch != null and is_instance_valid(_watch):
 		var target := 1.0 if is_evening_at(_watch.position) else 0.0
-		if not is_equal_approx(_evening, target):
+		if _held > 0.0 and _held > target:
+			if not is_equal_approx(_evening, _held):
+				_evening = _held
+				_mat.set_shader_parameter("evening", _held)
+		elif not is_equal_approx(_evening, target):
 			_evening = move_toward(_evening, target, delta / EVENING_EASE)
 			var eased := _evening * _evening * (3.0 - 2.0 * _evening)
 			_mat.set_shader_parameter("evening", eased)
