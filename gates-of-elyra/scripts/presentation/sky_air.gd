@@ -122,15 +122,15 @@ func _draw_kite(k: Dictionary, vis: Rect2, cull: bool) -> void:
 	var col := WorldData.to_color(k.get("color", [0.96, 0.36, 0.3]))
 	var size := float(k.get("size", 14.0))
 	# a kite on a stake flies only while someone has let it out (Loftreach's kites); folded, it lies by its stake
-	var up := 1.0
+	var let_out := 1.0
 	if k.has("stake"):
-		up = float(_kite_up.get(String(k["stake"]), 0.0))
-		if up < 0.04:
+		let_out = float(_kite_up.get(String(k["stake"]), 0.0))
+		if let_out < 0.04:
 			if not cull or vis.grow(30.0).has_point(anchor):
 				_draw_folded_kite(anchor, col, size)
 			return
 	# the way the wind goes (up and to the right, the way everything here leans), with its swing and bob
-	var tip := LrSky.kite_tip(anchor, length, _wind, up, _time, ph)
+	var tip := LrSky.kite_tip(anchor, length, _wind, let_out, _time, ph)
 	if cull and not vis.grow(60.0).intersects(Rect2(anchor, Vector2.ZERO).expand(tip).grow(30.0)):
 		return
 	# the line: a sagging curve down to the stake
