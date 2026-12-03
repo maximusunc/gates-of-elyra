@@ -91,6 +91,8 @@ SIZES = {
     "ll_bench": (56, 28), "ll_lounger": (28, 52), "ll_planter": (36, 36), "ll_fern_pot": (24, 30),
     "ll_plaque": (22, 26), "ll_urn": (22, 30), "ll_pool_rail": (20, 26), "ll_ball": (20, 20),
     "ll_table_set": (48, 40), "ll_chair": (20, 30), "ll_cushion": (22, 12), "ll_place_card": (12, 10),
+    "ll_prism_rose": (20, 48), "ll_prism_mint": (20, 48), "ll_prism_lilac": (20, 48), "ll_prism_gold": (20, 48),
+    "ll_vase": (16, 24),
 }
 DETAILS_PATH = "gates-of-elyra/data/ll_details.json"
 DETAILS = json.load(open(DETAILS_PATH)) if os.path.exists(DETAILS_PATH) else {}
@@ -387,6 +389,186 @@ seat("terrace_cushion", (TABLE[0] + 40, TABLE[1] + 2), (-1, 0))
 for x in (-150, 150):
     prop("terrace_fern_%s" % ("w" if x < 0 else "e"), "ll_fern_pot", (x, -1940), MARBLE, "a fern in a pot", solid=True, radius=8)
 
+# ── LIVING THERE (docs/worlds/lingerlong.md) ────────────────────────────────────────────────────────────
+# The place to meet, lived in. Everything here is the world kit (docs/world-kit.md) switched on from the spec, in
+# Lingerlong's own shape, plus the `lingerlong` block its own director reads (mechanics/worlds/lingerlong.gd):
+#   * the fountain lights up for company (the kit's gathering fire, re-skinned as glow only, round the bench ring);
+#   * waving across the plaza (the kit's gestures; "somebody waved back");
+#   * the prisms (the kit's lamps): turn one and colour spills over the marble for everyone, then fades;
+#   * flowers for the Nobodies (pickups + the kit's shared bed): arrange blossoms in a vase at a bust's plinth;
+#   * the saved seat (a daily find your companion finds with you): every day the plaza saves somebody a seat;
+#   * somebody's birthday (an occasional daily find + decorations): never announced, about one day in eight;
+#   * letting the afternoon go (your own evening, at the pool's edge).
+AUDIO = "res://assets/audio/"
+
+ITEMS = [   # the world's own small things (ids 1200-1219)
+    {"id": 1200, "key": "ll_frangipani", "name": "Frangipani Blossom", "category": "material", "color": [1.0, 0.95, 0.82],
+     "sell": 1, "pickup": "a frangipani blossom"},
+    {"id": 1201, "key": "ll_jasmine", "name": "Jasmine Sprig", "category": "material", "color": [0.96, 0.98, 0.92],
+     "sell": 1, "pickup": "a sprig of jasmine"},
+    {"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84],
+     "sell": 1},
+]
+
+# Blossoms drift in from nowhere (there is nothing but sky round the plaza) and land at its edges; jasmine grows in
+# the planters, and a sprig or two always hangs over the rim.
+FRANGIPANI = [(-860, 120), (860, 360), (-680, 600), (680, 200), (-760, -130), (300, 860), (-600, -404), (600, -420),
+              (-1020, 560), (-1280, 80), (1000, 520), (1290, 300)]
+PLANTERS_FOR_JASMINE = [(-720, 880), (-520, 880), (520, 880), (720, 880), (700, -260), (-700, -260), (-1350, 20),
+                        (-1350, 520), (-1060, -400), (1060, -400)]
+PICKUPS = [{"id": "ll_frangipani_%d" % (i + 1), "kind": "ll_frangipani", "position": list(p), "regrow_seconds": 300}
+           for i, p in enumerate(FRANGIPANI)]
+PICKUPS += [{"id": "ll_jasmine_%d" % (i + 1), "kind": "ll_jasmine", "position": [x + (24 if x < 0 else -24), y - 6],
+             "regrow_seconds": 360} for i, (x, y) in enumerate(PLANTERS_FOR_JASMINE)]
+
+# THE PRISMS: cut glass on brass stands, round the edges of everything. Each colour is its own prop type (its turned
+# light is that colour); the kit's lamps treat every one as a lamp.
+PRISM_COLOURS = {"rose": [1.0, 0.42, 0.62], "mint": [0.30, 0.88, 0.70], "lilac": [0.60, 0.46, 1.0], "gold": [1.0, 0.76, 0.30]}
+PRISMS = [("rose", (-150, -282)), ("mint", (150, -282)), ("lilac", (-450, -284)), ("gold", (450, -284)),
+          ("gold", (-1140, 285)), ("rose", (1140, 290)),
+          ("mint", (-820, -340)), ("rose", (0, -336)), ("gold", (820, -340)),
+          ("lilac", (-110, 1046)), ("mint", (110, 1046))]
+PRISM_LORE = ("A prism of cut glass on a brass stand, turned to the sun. Turn it and colour spills across the marble: "
+              "the plaza's way of saying 'someone's here', for anyone to see from across the way.")
+for i, (c, pos) in enumerate(PRISMS):
+    prop("ll_prism_%d" % (i + 1), "ll_prism_" + c, pos, MARBLE, "a prism", PRISM_LORE if i == 0 else None,
+         tags=["glass", "light"], solid=True, radius=5)
+
+# FLOWERS FOR THE NOBODIES: a glazed vase either side of every bust's plinth. The Nobodies are nobody in particular,
+# so nobody ever brought them flowers. The vases are the bed (each a spot of the kit's garden).
+GLAZES = [ROSE, MINT, LILAC, PEACH]
+VASE_SPOTS = []
+for kind, (bx, by) in BUSTS:
+    for dx in (-28, 28):
+        VASE_SPOTS.append([bx + dx, by + 6])
+for i, (x, y) in enumerate(VASE_SPOTS):
+    prop("ll_vase_%d" % (i + 1), "ll_vase", (x, y), GLAZES[i % 4], "a vase", solid=True, radius=5)
+GALLERY_MIDDLE = (1140, 290)
+VASE_KINDS = {   # name, lore, glow
+    "peony": ("peonies", "Peonies, round as cushions, the colour of the court's tiles.", [1.0, 0.78, 0.86]),
+    "sweet_pea": ("sweet peas", "Sweet peas, ruffled and lilac, smelling of somebody's grandmother's garden.", [0.86, 0.78, 1.0]),
+    "ranunculus": ("ranunculus", "Ranunculus, petals packed tight as a rose's, peach going to apricot at the heart.", [1.0, 0.84, 0.68]),
+    "hydrangea": ("hydrangeas", "A hydrangea, a whole blue cloud of tiny flowers on one stem.", [0.74, 0.84, 1.0]),
+    "freesia": ("freesias", "Freesias, a row of butter-yellow trumpets leaning toward the sun.", [1.0, 0.94, 0.66]),
+}
+
+# THE SAVED SEAT: every day the plaza saves somebody a seat: a little RESERVED card, on one bench or lounger. It shows
+# when you come by with your companion (it hops up and noses it).
+SAVED_SPOTS = []
+for p in PROPS:
+    if p["type"] == "ll_bench" and p["id"].startswith("fountain_bench_"):
+        SAVED_SPOTS.append(list(p["position"]))
+    elif p["type"] == "ll_lounger":
+        SAVED_SPOTS.append([p["position"][0], p["position"][1] - 2])
+SAVED_SPOTS.sort(key=lambda q: (q[1], q[0]))
+
+# SOMEBODY'S BIRTHDAY: about one UTC day in eight, never announced. A cake on a little table by the plaque, balloons
+# tied at the fountain benches, bunting across the promenade. Nobody knows whose birthday it is.
+CAKE_TABLE = (80, 422)
+CAKE_SPOT = [CAKE_TABLE[0] + 4, CAKE_TABLE[1] + 2]
+BIRTHDAY_RULE = {"occasional": {"every": 8, "salt": 120}}
+BALLOON_TINTS = [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.86, 0.48], [0.66, 0.92, 0.78], [0.80, 0.70, 1.0]]
+BALLOONS = []
+for i, p in enumerate(sorted((q for q in PROPS if q["id"].startswith("fountain_bench_")), key=lambda q: q["id"])):
+    bx, by = p["position"]
+    BALLOONS.append([bx + (30 if bx >= 0 else -30), by - 2, i % len(BALLOON_TINTS)])
+for k, dx in enumerate((-12, 10, 18)):
+    BALLOONS.append([CAKE_TABLE[0] + dx, CAKE_TABLE[1] - 10 + k * 2, (k + 2) % len(BALLOON_TINTS)])
+BUNTING = [[[-200, y], [200, y]] for y in (450, 710, 950)]
+
+HANGOUT = {
+    # THE FOUNTAIN LIGHTS UP FOR COMPANY: the kit's gathering fire round the bench ring, with no flames, sparks or smoke,
+    # only its pool of light: a warm gold that spreads over the water and the benches as people sit down together
+    "fire": {
+        "id": "ll_fountain_glow", "center": [FOUNTAIN_C[0], FOUNTAIN_C[1] - 14], "seat_prefix": "fountain_bench_",
+        "embers": 0.0, "per_sitter": 0.2, "rise_seconds": 5.0, "fall_seconds": 50.0, "node_name": "LLFountainGlow",
+        "look": {"colors": {"glow": [1.0, 0.84, 0.52]}, "flames": False, "sparks": False, "smoke": False,
+                 "scale": 1.0, "glow_scale": 2.3},
+        "lines": {"sit": "You sit by the fountain. When people gather round it, the water seems to catch more of the sun."},
+    },
+    "gestures": ["wave", "yawn", "hum"],
+    # the hum's note: D major pentatonic, the key of Lingerlong's music (gen_chimes.py --prefix ll --notes none)
+    "hum": {"sounds": [AUDIO + "ll_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
+    "lamps": {
+        "types": ["ll_prism_" + c for c in PRISM_COLOURS], "reach": 40, "notice": 150, "warm_seconds": 600,
+        "label": "a prism", "verb": "Turn", "icon": "ll_prism",
+        "lines": {"first": "You turn the prism to the sun. Colour spills across the marble, and anyone in the plaza can see it from across the way.",
+                  "lit": ["Colour spills across the floor.", "It catches the afternoon and throws it down in colour.",
+                          "Someone on the far side of the plaza will see that.", "A pool of colour, just here. Someone's here."],
+                  "warm": "It's throwing colour already. Your nudge keeps it a while longer.",
+                  "far": "Walk up to the prism to turn it."},
+    },
+    "garden": {
+        "id": "ll_nobody_vases", "center": list(GALLERY_MIDDLE), "label": "a vase at the Nobodies' feet", "spots": VASE_SPOTS,
+        "herbs": 2, "seed_items": ["ll_frangipani", "ll_jasmine"], "reach": 26, "notice": 170,
+        "kinds": list(VASE_KINDS), "atlas": S + "ll_vase_flowers.png", "frame": [28, 46], "foot": [14, 44],
+        "names": {k: v[0] for k, v in VASE_KINDS.items()},
+        "lore": {k: v[1] for k, v in VASE_KINDS.items()},
+        "glows": {k: v[2] for k, v in VASE_KINDS.items()},
+        "lines": {
+            "empty": "An empty vase at the foot of a bust. Nobody ever brings the Nobodies flowers. Two blossoms would make a start.",
+            "need": "Two blossoms make a start (frangipani drifts in round the edges of the plaza; jasmine grows by the planters).",
+            "planted": "You arrange the blossoms in the vase and tuck in a little card with your name on it. In about an hour it will come into flower.",
+            "first_planted": "You arrange the blossoms in the vase and tuck in a little card with your name on it. Come back in about an hour: it will have come into flower, for anyone passing.",
+            "today": "You've done a vase today. The Nobodies will keep it; do another tomorrow.",
+            "taken": "Somebody has just filled that one. Try another vase.",
+            "away": "Walk up to the vase to arrange something in it.",
+            "sprout": "A few stems in a vase, freshly arranged. The card says %s. It will come into flower in about %s.",
+            "bud": "Buds, nearly open, in a vase. The card says %s. They will open in about %s.",
+            "open": "Some %s, at the foot of a bust that is nobody in particular. The card says %s.",
+            "press": "",
+            "wilted": "The %s have gone over now. The card still says %s. Soon the vase will be free again.",
+            "friend_planted": "%s brings the Nobodies some flowers.",
+            "opened": "Something has come into flower in the Gallery of Nobodies.",
+        },
+    },
+    "daily_finds": [
+        {"key": "ll_saved_seat", "spots": SAVED_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 31},
+         "reach": 56, "coins": 3, "per": "day", "show": "together", "show_within": 120, "companion_within": 150, "notice": 170,
+         "label": "a little reserved card", "verb": "Take", "icon": "ll_reserved",
+         "lore": "A little folded card on the seat. RESERVED, it says, in very neat handwriting, and under it, smaller: "
+                 "'for whoever gets here next. Take all the time you like.'",
+         "look": {"sprite": S + "ll_reserved.png", "foot": [8, 25]},
+         "lines": {"found": "Your companion hops up and noses at something on the seat: a little card. Somebody saved a seat.",
+                   "given": "You take the card. Tucked inside: %d coins, and 'Saved you a seat.'",
+                   "already": "You've had today's saved seat. The plaza will save another tomorrow.",
+                   "away": "Walk up to the seat to take the card."}},
+        {"key": "ll_birthday_cake", "spots": [CAKE_SPOT], "rule": BIRTHDAY_RULE,
+         "reach": 60, "coins": 4, "item": "ll_cake_slice", "count": 1, "per": "day", "show": "always", "notice": 0,
+         "label": "a slice of birthday cake", "item_name": "a slice of cake", "verb": "Take", "icon": "ll_cake_slice",
+         "lore": "A cake with pink icing and one candle, and a card: 'HAPPY BIRTHDAY, WHOEVER YOU ARE.' A slice has been cut "
+                 "and set on a plate, as if somebody knew you'd come.",
+         "look": {"sprite": S + "ll_cake_slice.png", "foot": [9, 30]},
+         "lines": {"given": "You take the slice. Under the plate, %d coins{item}, and a note: 'Many happy returns.'",
+                   "already": "You've had your slice. The plaza saved one for everybody.",
+                   "not_today": "The party's over. The plaza says thank you for coming.",
+                   "away": "Walk up to the table to take the slice."}},
+    ],
+}
+
+LIFE = {
+    # the fountain's jets rise with the glow (FountainView.swell, kept topped up from the glow's warmth)
+    "fountain": {"swell": 1.3},
+    # waving: anyone's wave within `window` s of yours (either way round) is waving back
+    "wave": {"window": 8.0, "gap": 20.0,
+             "lines": {"back": "Somebody waved back.", "you_back": "You wave back. Whoever it was, they saw."}},
+    # somebody's birthday: the find's rule decides the day (so the server agrees); these are the decorations
+    "birthday": {"find": "ll_birthday_cake", "table": list(CAKE_TABLE), "balloons": BALLOONS, "tints": BALLOON_TINTS,
+                 "bunting": BUNTING, "bunting_height": 64, "sag": 16, "flag_spacing": 14,
+                 "flags": [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.88, 0.50], [0.66, 0.92, 0.78], [0.82, 0.72, 1.0]],
+                 "near": [0, 560], "near_radius": 620,
+                 "lines": {"first": "Bunting, balloons, a cake with one candle. It must be somebody's birthday. Nobody knows whose. "
+                                    "The plaza celebrates anyway, in case it's yours.",
+                           "companion": "Your companion is beside itself. It has decided the party is for it."}},
+    # letting the afternoon go: sit at the pool's edge a while and, on your screen only, the evening comes
+    "sunset": {"seats": ["pool_edge_%d" % i for i in range(1, 7)], "sit_seconds": 5.0, "fade_in": 9.0, "linger": 25.0,
+               "fade_out": 14.0, "look": [260, -250], "zoom": 0.55, "ease": 1.4,
+               "lines": {"evening": "You sit with your feet in the water. Just for you, the plaza lets the afternoon go a little.",
+                         "again": "The plaza lets the evening come again, just for you.",
+                         "companion": "Your companion leans against you and watches the sun go down over the edge of everything.",
+                         "back": "The afternoon comes back. It waited for you."}},
+}
+
 PROPS.sort(key=lambda p: (p["position"][1], p["position"][0]))   # WorldArt draws props in order: far ones first
 
 # ── the secret: the place card on the table for two ────────────────────────────────────────────────
@@ -419,6 +601,7 @@ SECRET = {
 
 # ── the look ────────────────────────────────────────────────────────────────────────────────────────
 F = {stem: foot(stem) for stem in SIZES}
+PRISM_LIGHT_Y = float(DETAILS.get("ll_prism_rose", {}).get("light_y", 31))
 
 
 def palm_kind(v):
@@ -467,16 +650,23 @@ ENTITIES = {
                  "water": [0.78, 0.94, 0.98], "jet_height": 46.0, "spout_y": -112.0},
     "props": {
         "extra_types": ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail", "ll_ball",
-                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"],
+                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card",
+                        "ll_prism_rose", "ll_prism_mint", "ll_prism_lilac", "ll_prism_gold", "ll_vase"],
         # drawn by something else: the fountain by FountainView, a bust by its tree (these are only its words)
         "unseen": ["ll_fountain", "ll_bust_lore"],
         "foot": {t: F[t] for t in ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail",
-                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"]},
+                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card",
+                                   "ll_prism_rose", "ll_prism_mint", "ll_prism_lilac", "ll_prism_gold", "ll_vase"]},
         # the beach ball bobs on the water; the place card sits up on the table top (a float that doesn't bob)
         "float": {"ll_ball": {"height": 0, "bob": 1.5, "period": 3.6},
                   "ll_place_card": {"height": 21, "bob": 0, "period": 1.0}},
     },
-    "prop_lights": {"ll_table_set": {"radius": 30, "y": -24, "alpha": 0.30}},
+    "prop_lights": dict({"ll_table_set": {"radius": 30, "y": -24, "alpha": 0.30}}, **{
+        # a prism at rest: a faint glint in its glass; turned (the kit's lamps), a pool of its colour on the marble
+        "ll_prism_" + c: {"radius": 8, "y": -PRISM_LIGHT_Y, "alpha": 0.10, "saturate": True,
+                          "warm": {"radius": 64, "alpha": 0.46, "color": col, "flicker": 0.03, "core": [0, -PRISM_LIGHT_Y],
+                                   "core_radius": 6}}
+        for c, col in PRISM_COLOURS.items()}),
 }
 ART = {
     "palette": {
@@ -557,6 +747,10 @@ out.append('\t"fountain": %s,' % json.dumps(FOUNTAIN))
 out.append('\t"doorway": %s,' % json.dumps(DOORWAY))
 out.append('\t"crowd": %s,' % json.dumps(CROWD))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"hangout": %s,' % pretty(HANGOUT))
+out.append('\t"lingerlong": %s,' % pretty(LIFE))
 out.append('\t"ponds": [],')
 out.append('\t"paths": [],')
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
@@ -626,7 +820,28 @@ for t in d["trees"] + [p["position"] for p in d["props"]]:
 court = sorted((t[0], t[1], t[2]) for t in d["trees"] if on_ground(t[0], t[1], [FLOORS[0][1], FLOORS[1][1]]))
 mirrored = sorted((-x, y, k) for x, y, k in court)
 assert [(x, y) for x, y, _ in court] == [(x, y) for x, y, _ in mirrored], "the court is symmetric"
+# living there: everything stands on the plaza, clear of everything else, and nothing in the open floor
+assert all(1200 <= it["id"] <= 1219 and it["key"].startswith("ll_") for it in d["items"]), "the world's own item block"
+_things = [(t[0], t[1]) for t in d["trees"]] + [tuple(lm["position"]) for lm in d["landmarks"]]
+_solid_props = [(p["id"], tuple(p["position"])) for p in d["props"] if p.get("solid")]
+for pk in d["pickups"]:
+    x, y = pk["position"]
+    assert on_floor(x, y) and not on_ground(x, y, OPEN), "a pickup lies on the floor, out of the open middle: %s" % pk["id"]
+    assert all(math.hypot(x - a, y - b) >= 20 for a, b in _things), "a pickup clear of the trees: %s" % pk["id"]
+    assert all(math.hypot(x - a, y - b) >= 20 for _, (a, b) in _solid_props), "a pickup clear of the props: %s" % pk["id"]
+for p in d["props"]:
+    if p["type"].startswith("ll_prism_") or p["type"] == "ll_vase":
+        x, y = p["position"]
+        assert all(math.hypot(x - a, y - b) >= 26 for a, b in _things), "%s stands clear of the trees" % p["id"]
+        assert all(math.hypot(x - a, y - b) >= 24 for i, (a, b) in _solid_props if i != p["id"]), "%s clear of props" % p["id"]
+_seat_ids = {st["id"] for st in d["seats"]}
+assert all(sid in _seat_ids for sid in LIFE["sunset"]["seats"]), "the sunset's seats exist"
+assert all(on_ground(*q) for q in SAVED_SPOTS) and len(SAVED_SPOTS) >= 12, "the saved seats are seats on the plaza"
+assert on_floor(*CAKE_TABLE) and on_floor(*CAKE_SPOT), "the cake stands on the floor"
+assert all(on_floor(b[0], b[1]) for b in BALLOONS), "every balloon is tied on the floor"
+assert sum(1 for p in d["props"] if p["type"].startswith("ll_prism_")) == len(PRISMS)
 print("props:", len(d["props"]), "| trees:", len(d["trees"]), "| seats:", len(d["seats"]), "| fences:", len(d["fences"]))
+print("living there: %d pickups, %d prisms, %d vases, %d saved seats" % (len(d["pickups"]), len(PRISMS), len(VASE_SPOTS), len(SAVED_SPOTS)))
 if GUESSED:
     print("NOTE: no %s yet, foot lines guessed for %d sprites; re-run once the art lands" % (DETAILS_PATH, len(set(GUESSED))))
 for path in ["server/priv/world_seeds/lingerlong.json", "gates-of-elyra/tests/world_fixtures/lingerlong.json"]:
