@@ -616,7 +616,8 @@ class Swifts extends Node2D:
 				var d := (q - p).normalized()
 				var side := d.orthogonal()
 				var flap := 0.5 + 0.5 * sin(t * 14.0 + float(i) * 2.0)
-				var w := 3.0 + 1.5 * flap
-				var col := Color(0.20, 0.10, 0.12, 0.85)
-				draw_line(p - d * 1.0 + side * w, p, col, 1.4)
-				draw_line(p - d * 1.0 - side * w, p, col, 1.4)
+				var w := 4.0 + 2.0 * flap
+				var col := Color(0.18, 0.08, 0.10, 0.9)
+				draw_line(p - d * 1.5 + side * w, p, col, 1.8)
+				draw_line(p - d * 1.5 - side * w, p, col, 1.8)
+				draw_line(p, p + d * 2.0, col, 1.8)

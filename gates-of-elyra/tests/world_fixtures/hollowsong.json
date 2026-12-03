@@ -722,7 +722,6 @@
 		[-1628, -968, "juniper"],
 		[-1451, -701, "juniper"],
 		[-1111, -869, "juniper"],
-		[-1317, -854, "juniper"],
 		[-1564, -625, "juniper"],
 		[-1469, -384, "juniper"],
 		[-1147, -341, "juniper"],
@@ -730,11 +729,8 @@
 		[-1377, -758, "juniper"],
 		[-1553, -536, "juniper"],
 		[-1367, -827, "juniper"],
-		[-1476, -938, "juniper"],
-		[-1258, -841, "juniper"],
 		[-1522, -804, "juniper"],
 		[-1109, -805, "juniper"],
-		[-1194, -871, "juniper"],
 		[-1348, -344, "sage"],
 		[-1555, -845, "sage"],
 		[-1615, -594, "sage"],
@@ -743,9 +739,7 @@
 		[-1491, -672, "sage"],
 		[-1175, -764, "sage"],
 		[-1639, -796, "sage"],
-		[-1394, -949, "sage"],
 		[-1634, -467, "sage"],
-		[-1365, -981, "sage"],
 		[-1642, -890, "sage"],
 		[-1547, -951, "sage"],
 		[-1309, 902, "juniper"],
@@ -1010,7 +1004,6 @@
 		{"id": "red_stair_hs_boulder_0", "type": "hs_boulder", "position": [-1591, -706], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_3", "type": "hs_boulder", "position": [-1514, -312], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_4", "type": "hs_boulder", "position": [-1583, -790], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
-		{"id": "red_stair_hs_boulder_5", "type": "hs_boulder", "position": [-1498, -889], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_6", "type": "hs_boulder", "position": [-1629, -748], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_boulder_7", "type": "hs_boulder", "position": [-1309, -711], "color": [1.0, 1.0, 1.0], "label": "a red boulder", "solid": true, "collision_radius": 9},
 		{"id": "red_stair_hs_hoodoo_0", "type": "hs_hoodoo", "position": [-1604, -508], "color": [1.0, 1.0, 1.0], "label": "a hoodoo", "solid": true, "collision_radius": 9},
@@ -1019,7 +1012,6 @@
 		{"id": "red_stair_hs_agave_1", "type": "hs_agave", "position": [-1560, -452], "color": [1.0, 1.0, 1.0], "label": "an agave"},
 		{"id": "red_stair_hs_agave_2", "type": "hs_agave", "position": [-1147, -935], "color": [1.0, 1.0, 1.0], "label": "an agave"},
 		{"id": "red_stair_hs_agave_3", "type": "hs_agave", "position": [-1472, -312], "color": [1.0, 1.0, 1.0], "label": "an agave"},
-		{"id": "red_stair_hs_agave_4", "type": "hs_agave", "position": [-1454, -970], "color": [1.0, 1.0, 1.0], "label": "an agave"},
 		{"id": "red_stair_hs_agave_5", "type": "hs_agave", "position": [-1314, -398], "color": [1.0, 1.0, 1.0], "label": "an agave"},
 		{"id": "red_stair_hs_agave_6", "type": "hs_agave", "position": [-1309, -780], "color": [1.0, 1.0, 1.0], "label": "an agave"},
 		{"id": "red_stair_hs_agave_7", "type": "hs_agave", "position": [-1391, -662], "color": [1.0, 1.0, 1.0], "label": "an agave"},
@@ -1195,7 +1187,7 @@
 		{"id": "hs_flat_stone_10", "kind": "hs_flat_stone", "position": [-1366, 100], "regrow_seconds": 300},
 		{"id": "hs_flat_stone_11", "kind": "hs_flat_stone", "position": [993, 64], "regrow_seconds": 300},
 		{"id": "hs_wren_feather_0", "kind": "hs_wren_feather", "position": [-1584, -837], "regrow_seconds": 360},
-		{"id": "hs_wren_feather_1", "kind": "hs_wren_feather", "position": [-1207, -818], "regrow_seconds": 360},
+		{"id": "hs_wren_feather_1", "kind": "hs_wren_feather", "position": [-1236, -810], "regrow_seconds": 360},
 		{"id": "hs_wren_feather_2", "kind": "hs_wren_feather", "position": [-1557, -683], "regrow_seconds": 360},
 		{"id": "hs_wren_feather_3", "kind": "hs_wren_feather", "position": [-1005, -663], "regrow_seconds": 360},
 		{"id": "hs_wren_feather_4", "kind": "hs_wren_feather", "position": [-843, -917], "regrow_seconds": 360},
@@ -1272,7 +1264,7 @@
 				"sparks": true,
 				"smoke": false,
 				"scale": 0.6,
-				"glow_scale": 1.5
+				"glow_scale": 2.0
 			},
 			"lines": {
 				"sit": "You sit on a ledge in the Choir. Every wall here is listening, and the stone in the middle holds the last of the light."
@@ -1617,11 +1609,11 @@
 			{
 				"center": [
 					320,
-					-820
+					-690
 				],
 				"radius": [
 					180,
-					70
+					60
 				],
 				"count": 7,
 				"period": 23.0

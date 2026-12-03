@@ -412,7 +412,7 @@ CAIRN_KINDS = {   # key -> (its name, a line about it when finished)
 SLABS = [(-1440, -900), (-1350, -924), (-1260, -900)]
 for i, (x, y) in enumerate(SLABS):
     assert open_ground(x, y, 30), "slab %d" % i
-    clearing((x, y), 44)
+    clearing((x, y), 76)
     LIVING_PROPS.append(prop("hs_sunset_slab_%d" % i, "hs_slab", (x, y), WHITE, "a slab of warm slickrock"))
     seat("hs_sunset_slab_%d" % i, (x + 1, y - 1), (-1, 0), (x, y + 16), pose="lie", pose_lift=2)
 SLAB_LOOK = (-1350, -760)   # where the evening view drifts to (the canyon, from up on the stair)
@@ -474,7 +474,7 @@ LONG_ECHO_RULE = {"every": 5, "salt": 41}
 
 # ── SWIFTS: a few small flocks wheel over the canyon at sunset, where the cliffs are tallest (pure HsCanyon.swift_at
 # over the shared clock, so everyone sees the same birds in the same places).
-SWIFT_FLOCKS = [{"center": [320, -820], "radius": [180, 70], "count": 7, "period": 23.0},
+SWIFT_FLOCKS = [{"center": [320, -690], "radius": [180, 60], "count": 7, "period": 23.0},
                 {"center": [1200, -420], "radius": [150, 60], "count": 5, "period": 19.0},
                 {"center": [-1300, -560], "radius": [160, 60], "count": 6, "period": 27.0}]
 
@@ -664,7 +664,7 @@ HANGOUT = {
         "look": {
             "colors": {"core": [1.0, 0.96, 0.84], "mid": [1.0, 0.84, 0.52], "outer": [0.96, 0.66, 0.40],
                        "tip": [0.90, 0.56, 0.42], "glow": [1.0, 0.80, 0.50]},
-            "flames": False, "sparks": True, "smoke": False, "scale": 0.6, "glow_scale": 1.5,
+            "flames": False, "sparks": True, "smoke": False, "scale": 0.6, "glow_scale": 2.0,
         },
         "lines": {"sit": "You sit on a ledge in the Choir. Every wall here is listening, and the stone in the middle holds the last of the light."},
     },
