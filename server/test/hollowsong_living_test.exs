@@ -1,9 +1,8 @@
 defmodule Server.HollowsongLivingTest do
   @moduledoc """
   HOLLOWSONG's "living in the canyon" (docs/worlds/hollowsong.md), read from the committed seed: the world kit pieces
-  the spec switches on (the canyon's own items and pickups, the wind-harps, the cairn field, what the canyon kept),
-  then the channel on a copy of the real world: pick up a flat stone, pluck a harp, stack a cairn with things from the
-  canyon, and take today's song-pebble.
+  the spec switches on (the canyon's own items and pickups, the wind-harps, what the canyon kept; no fire, chimes or
+  bed), then the channel on a copy of the real world: pick up a flat stone, pluck a harp and take today's song-pebble.
   """
   use Server.ChannelCase, async: false
   alias Server.{DailyFinds, Economy, Lamps, UserSocket, WorldItems, Worlds}
@@ -48,7 +47,6 @@ defmodule Server.HollowsongLivingTest do
     WorldItems.seed(WorldItems.from_core(core()))
     Server.Harvest.reset()
     Lamps.reset()
-    Server.GardenBed.reset()
     :ok
   end
 
@@ -70,11 +68,13 @@ defmodule Server.HollowsongLivingTest do
       assert Lamps.warm_ms(core()) == 480_000
     end
 
-    test "the cairn field takes the canyon's things as stones" do
-      bed = Server.Garden.bed(core())
-      assert length(bed.spots) == 9
-      assert bed.seed_items == ["hs_flat_stone", "hs_wren_feather", "hs_sage"]
-      assert bed.kinds == ["feather", "ochre", "balanced", "bell", "sage"]
+    test "no fire, no chimes, no garden bed: the canyon's own places instead" do
+      hang = core()["hangout"]
+      refute Map.has_key?(hang, "fire")
+      refute Map.has_key?(hang, "chimes")
+      refute Map.has_key?(hang, "garden")
+      ledges = Enum.filter(core()["seats"], &String.starts_with?(&1["id"], "hs_choir_ledge_"))
+      assert length(ledges) == 6
     end
 
     test "what the canyon kept: a few coins and a song-pebble once a UTC day" do
@@ -91,7 +91,7 @@ defmodule Server.HollowsongLivingTest do
   end
 
   describe "the channel" do
-    test "pick up a stone, pluck a harp, stack a cairn, take today's song-pebble" do
+    test "pick up a stone, pluck a harp, take today's song-pebble" do
       w = seed_copy()
       s = join_world("hs-1", w)
       assert_push "welcome", %{id: uid}
@@ -109,13 +109,6 @@ defmodule Server.HollowsongLivingTest do
       stand(s, hx + 10, hy + 10)
       push(s, "light_lamp", %{"id" => harp["id"]})
       assert_push "lamp_lit", %{left_ms: 480_000}
-
-      {:ok, _} = Economy.grant_stack(uid, 1162, 1)
-      [sx, sy] = hd(core()["hangout"]["garden"]["spots"])
-      stand(s, sx, sy + 10)
-      push(s, "plant_seed", %{"spot" => 0})
-      assert_push "garden", %{full: false, plots: [%{spot: 0}]}
-      assert Economy.owned_quantity(uid, 1160) + Economy.owned_quantity(uid, 1162) == 0
 
       [kept] = DailyFinds.config(core())
       [spot | _] = DailyFinds.today(kept, today())
