@@ -35,6 +35,38 @@ var _dir := Vector2.RIGHT
 var _stretch := 0.0          # current stretch (spring position) ...
 var _stretch_v := 0.0        # ... and its velocity
 
+## DOUBLE BUBBLES (Bobbledown's world director, BubbleJoin): the bubbles this one has joined, in its actor's local
+## space: [{ "c": Vector2 (the other's centre), "r": float, "ends": [Vector2, Vector2] (the shared wall's ends),
+## "wall": bool (this half draws the wall) }]. The film isn't drawn inside a joined bubble, so the two read as one
+## double bubble with one wall between them. Empty (the default) draws exactly as before.
+var joins: Array = []
+
+## Every back half that's in the tree (so a world director can find them all without walking the scene).
+static var _live: Array = []
+
+
+static func live() -> Array:
+	return _live
+
+
+func _enter_tree() -> void:
+	if not front:
+		_live.append(self)
+
+
+func _exit_tree() -> void:
+	_live.erase(self)
+
+
+## This bubble's centre in world space, and its radius (as drawn at rest).
+func world_center() -> Vector2:
+	return (get_parent() as Node2D).global_position + Vector2(0, center_y) if get_parent() is Node2D else global_position
+
+
+## A little jiggle (a join letting go): kicks the spring as if it had just stopped short.
+func jiggle(amount := 1.0) -> void:
+	_stretch_v += 6.0 * amount
+
 
 ## Give `actor` its bubble: `cfg` is the look's `bubble` block, `size` scales it (a companion's is
 ## smaller than its person's). A companion (size < 1) uses the block's own `companion` radius and y
@@ -105,14 +137,52 @@ func _draw() -> void:
 	var p := Vector2(-d.y, d.x)
 	var x_axis := (d * d.x * along + p * p.x * across) * s
 	var y_axis := (d * d.y * along + p * p.y * across) * s
-	draw_set_transform_matrix(Transform2D(x_axis, y_axis, c))
+	_xf = Transform2D(x_axis, y_axis, c)
+	draw_set_transform_matrix(_xf)
 	if front:
 		_draw_front()
 	else:
 		_draw_back()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if front and s > 0.5:
+		for j in joins:
+			if bool(j.get("wall", false)):
+				_draw_wall(j["ends"])
 	if front and _age >= 0.0 and _age < 0.7:
 		_draw_pop_drops(c)
+
+
+var _xf := Transform2D.IDENTITY
+
+
+## Whether a point of this bubble (in its own unstretched space) falls inside a bubble it has joined: there the two
+## share one wall instead, so its film isn't drawn.
+func _hidden(q: Vector2) -> bool:
+	if joins.is_empty():
+		return false
+	var lp := _xf * q
+	for j in joins:
+		if BubbleJoin.inside(lp, j["c"], float(j["r"])):
+			return true
+	return false
+
+
+## The wall two joined bubbles share: a thin flat film between the points where their rims cross, catching the same
+## slow rainbow as the rims, with a bright thread down its middle.
+func _draw_wall(ends: Array) -> void:
+	if ends.size() < 2:
+		return
+	var a: Vector2 = ends[0]
+	var b: Vector2 = ends[1]
+	var steps := 6
+	for i in steps:
+		var t0 := float(i) / float(steps)
+		var t1 := float(i + 1) / float(steps)
+		var hue := fposmod(t0 * 0.5 + _time * 0.08, 1.0)
+		var film := tint.lerp(Color.from_hsv(hue, 0.45, 1.0), 0.35)
+		film.a = 0.42
+		draw_line(a.lerp(b, t0), a.lerp(b, t1), film, 1.4, true)
+	draw_line(a.lerp(b, 0.3), a.lerp(b, 0.55), Color(1, 1, 1, 0.45), 0.8, true)
 
 
 ## The far side: a faint tint through the bubble, and the back of the film.
@@ -126,9 +196,11 @@ func _draw_back() -> void:
 func _draw_front() -> void:
 	var r := radius
 	_draw_film(r, 0.5, 1.2)
-	draw_arc(Vector2.ZERO, r * 0.74, PI * 1.08, PI * 1.42, 12, Color(1, 1, 1, 0.75), maxf(1.2, r * 0.09), true)
-	draw_circle(Vector2(-r * 0.36, -r * 0.62), r * 0.06, Color(1, 1, 1, 0.8), true, -1.0, true)
-	draw_circle(Vector2(r * 0.52, r * 0.5), r * 0.05, Color(1, 1, 1, 0.55), true, -1.0, true)
+	if not _hidden(Vector2(-r * 0.5, -r * 0.5)):
+		draw_arc(Vector2.ZERO, r * 0.74, PI * 1.08, PI * 1.42, 12, Color(1, 1, 1, 0.75), maxf(1.2, r * 0.09), true)
+		draw_circle(Vector2(-r * 0.36, -r * 0.62), r * 0.06, Color(1, 1, 1, 0.8), true, -1.0, true)
+	if not _hidden(Vector2(r * 0.52, r * 0.5)):
+		draw_circle(Vector2(r * 0.52, r * 0.5), r * 0.05, Color(1, 1, 1, 0.55), true, -1.0, true)
 
 
 ## The thin film's colours, sliding slowly round the rim: mostly the bubble's own tint, with a hint of
@@ -137,6 +209,8 @@ func _draw_film(r: float, alpha: float, width: float) -> void:
 	var segs := 28
 	for i in segs:
 		var a0 := float(i) / float(segs) * TAU
+		if _hidden(Vector2.from_angle(a0 + PI / float(segs)) * r):
+			continue
 		var hue := fposmod(float(i) / float(segs) + _time * 0.08, 1.0)
 		var film := tint.lerp(Color.from_hsv(hue, 0.45, 1.0), 0.35)
 		film.a = alpha

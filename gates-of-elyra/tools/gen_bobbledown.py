@@ -75,12 +75,11 @@ def export_all(only=None):
             if gloss is not None:
                 _save(gloss, SPRITES, "prop_%s_gloss@2x.png" % name)
     if only in (None, "life"):
-        # Living in Bobbledown (docs/worlds/bobbledown.md): the Breathing Bed's atlas, the daily finds, the bubble-
-        # gazing bubble and the world's own item icons. 1x, smooth (the world director draws them linearly filtered).
+        # Living in Bobbledown (docs/worlds/bobbledown.md): the Burbler's breaths' atlas, the rock sugar, the big
+        # bubble (gazing, and a breath aloft) and the world's own item icon. 1x, smooth (the world director draws them
+        # linearly filtered).
         os.makedirs(ITEMS, exist_ok=True)
-        _save(art.warmbreath(), SPRITES, "bd_warmbreath@2x.png")
-        _save(art.bed_atlas(), SPRITES, "bd_bed.png")
-        _save(art.stray_breath(), SPRITES, "bd_stray_breath.png")
+        _save(art.breath_atlas(), SPRITES, "bd_breath@2x.png")
         _save(art.rock_sugar(), SPRITES, "bd_rock_sugar_find.png")
         _save(art.gaze_bubble(), SPRITES, "bd_gaze_bubble.png")
         for key in art.ITEM_ICONS:

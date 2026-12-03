@@ -2,11 +2,12 @@ extends SceneTree
 ## Dev tool: screenshots of LIVING IN BOBBLEDOWN (docs/worlds/bobbledown.md), to LOOK at it. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_bobbledown.gd -- <out_dir> [stage ...]
-## Stages: "lawn" (the Shore Lawn: you and two friends on the Warmbreath's cushions, a friend waving, the Breathing Bed
-## growing, a bubble-lamp blown awake), "bed" (the Breathing Bed close, every kind popped and a few still bubbles),
-## "lullaby" (the lullaby just played through: the Warmbreath's big bubble rising), "gaze" (lying on a dreaming pillow,
-## the bubbles drifting over), "sugar" (a sugar-rain day in Gumdrop Hills, rock sugar lying about), "stray" (a stray
-## breath your companion has just found), "lamps" (a path at the Green: one bubble-lamp warm, its neighbours dim).
+## Stages: "together" (you, two friends and your companions on the Green, bubbles joined into a little foam),
+## "rise" (the Fizzwell letting out a breath, from the south shore), "drift" (a breath drifting over, your companion
+## looking up), "settled" (the newest breath come down, your companion showing you), "popped" (just popped: what it
+## became, and the trail of earlier ones), "lullaby" (the lullaby just played through at the stand: the Burbler's
+## sigh), "gaze" (lying on a dreaming pillow, the bubbles drifting over), "bench" (sitting on a candy bench by the
+## Fizzwell), "sugar" (a sugar-rain day in Gumdrop Hills, rock sugar lying about).
 
 const BOBBLEDOWN_ID := "77777777-7777-7777-7777-777777777777"
 const LOOKS := [
@@ -22,6 +23,7 @@ var _stages: Array = []
 var _at := -1
 var _start := 0
 var _peers := 0
+var _hold := Vector2.INF
 
 
 func _process(_delta: float) -> bool:
@@ -33,7 +35,7 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			_stages.append(String(args[i]))
 		if _stages.is_empty():
-			_stages = ["lawn", "bed", "lullaby", "gaze", "sugar", "stray", "lamps"]
+			_stages = ["together", "rise", "drift", "settled", "popped", "lullaby", "gaze", "bench", "sugar"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		net.prime_world_spec(BOBBLEDOWN_ID, WorldData.load_json("res://tests/world_fixtures/bobbledown.json"))
@@ -58,17 +60,21 @@ func _process(_delta: float) -> bool:
 			_world._companion.mark_met(0.0)
 		_world._companion._brain.get_self().bond = 1.0
 		root.get_node("/root/Net")._my_id = "me"
+		_own().send_flare = func(_id: String) -> void: pass
+		_own().send_pop = func() -> void: pass
 		_next()
 		return false
 	var t := _frames - _start
 	var stage := String(_stages[_at])
-	if stage == "lawn" and t == 110:
-		GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
-		_world._world_art.flare_interactable(_ri("bd_note_4"))
-	if stage == "lullaby" and t == 20:
+	if _hold != Vector2.INF:
+		_world._companion.position = _hold
+	if stage == "lullaby" and t == 110:
 		_own()._sung()
+	if stage == "popped" and t == 100:
+		var e := _newest_entry()
+		_own().on_entry(e)
 	if stage == "gaze" and t > 2:
-		_world._companion.position = Vector2(1404, 975)
+		_world._companion.position = Vector2(1404, 990)
 	if t == WAIT:
 		_shot(stage)
 	if t == WAIT + 4:
@@ -93,63 +99,88 @@ func _daily():
 	return null
 
 
-func _ri(id: String) -> int:
+func _newest_entry() -> Dictionary:
 	for e in _world._interactables:
-		if String(e.get("id", "")) == id:
-			return int(e.get("render_index", -1))
-	return -1
+		if e.has("bd_spot") and bool(e.get("bd_newest", false)) and not bool(e.get("_taken", true)):
+			return e
+	return {}
+
+
+## Shift the game's clock so it's `s` seconds into a breath (the next one to start, so it's always ahead of now).
+func _breath_time(s: float) -> int:
+	var net := root.get_node("/root/Net")
+	var b: BurblerBreath = _own().breath()
+	var real := int(Time.get_unix_time_from_system() * 1000.0)
+	var k := b.index_at(real) + 1
+	var want := k * b.period_ms() + int(s * 1000.0)
+	net._clock_offset_ms = float(want - real)
+	return k
 
 
 func _next() -> void:
 	_at += 1
 	_start = _frames
+	_hold = Vector2.INF
 	if _world._player.is_sitting():
 		_world._player.stand_up()
 	for pid in _world._presence_dir._remote_pairs.keys():
 		_world._presence_dir._on_peer_left(pid)
-	var net := root.get_node("/root/Net")
-	var now: int = net.server_unix_ms()
-	var h := 3600000
+	var own = _own()
+	var b: BurblerBreath = own.breath()
 	match String(_stages[_at]):
-		"lawn":
-			_sit_me("bd_warm_seat_s")
-			_peer_on("bd_warm_seat_w", 0)
-			_peer_on("bd_warm_seat_se", 1)
-			_garden(now, h, [5, 40, 50, 120, 300, -1, 21 * 60 + 30], ["gumdrop", "puffling", "lollipop", "bubblebloom", "jellydome", "", "gumdrop"])
-			net._dispatch("lamp_lit", { "id": "bd_lamp_1", "left_ms": 600000, "by": "x" })
-		"bed":
-			_garden(now, h, [130, 150, 200, 240, 300, 20, 45], ["gumdrop", "puffling", "lollipop", "bubblebloom", "jellydome", "puffling", "lollipop"])
-			_world._player.position = Vector2(124, 372)
+		"together":
+			_breath_time(200.0)
+			_world._player.position = Vector2(180, 760)
+			_world._player.look_toward(Vector2.DOWN)
+			_world._companion.position = Vector2(150, 772)
+			_peer_at(Vector2(214, 752), Vector2(-1, 0.3), 0, Vector2(244, 770))
+			_peer_at(Vector2(196, 728), Vector2(0, 1), 1, Vector2(420, 640))
+			_hold = Vector2(150, 772)
+		"rise":
+			_breath_time(19.0)
+			_world._player.position = Vector2(40, -96)
 			_world._player.look_toward(Vector2.UP)
-			_world._companion.position = Vector2(96, 378)
+			_world._companion.position = Vector2(8, -90)
+		"drift":
+			var k := _breath_time(96.0)
+			var a := b.aloft(k * b.period_ms() + 96000)
+			_world._player.position = (a["ground"] as Vector2) + Vector2(-30, -10)
+			_world._player.look_toward(Vector2.UP)
+			_world._companion.position = (a["ground"] as Vector2) + Vector2(-64, 2)
+			own._breath_look = 0.0
+		"settled":
+			var k := _breath_time(170.0)
+			var at := b.spot_pos(k)
+			_world._player.position = at + Vector2(70, 50)
+			_world._player.look_toward(Vector2(-1, -0.6))
+			_world._companion.position = at + Vector2(40, 46)
+			own._shown_k = -1
+		"popped":
+			var k := _breath_time(200.0)
+			var at := b.spot_pos(k)
+			_world._player.position = at + Vector2(26, 18)
+			_world._player.look_toward(Vector2(-1, -0.4))
+			_world._companion.position = at + Vector2(-34, 20)
 		"lullaby":
-			_world._player.position = Vector2(-60, 360)
+			_breath_time(200.0)
+			_world._player.position = own._stand_at + Vector2(60, -60)
 			_world._player.look_toward(Vector2.UP)
-			_world._companion.position = Vector2(-90, 372)
+			_world._companion.position = own._stand_at + Vector2(30, -50)
 		"gaze":
-			var own = _own()
-			own._gaze.after = 0.3
-			own._gaze.fade_in = 0.5
-			own._gaze.every = 0.6
+			var own2 = _own()
+			own2._gaze.after = 0.3
+			own2._gaze.fade_in = 0.5
+			own2._gaze.every = 0.6
 			_sit_me("bd_pillow_1")
+		"bench":
+			_breath_time(60.0)
+			_sit_me("fizz_bench_a")
+			_hold = Vector2(352, -48)
 		"sugar":
 			_world._player.position = Vector2(-1180, -1200)
 			_world._companion.position = Vector2(-1210, -1185)
-			_own().set_sugar(true)
+			own.set_sugar(true)
 			_force_find("rock_sugar")
-		"stray":
-			var dd = _daily()
-			_force_find("stray_breath")
-			var spot: Vector2 = dd.live().filter(func(l: Dictionary) -> bool: return l["key"] == "stray_breath")[0]["pos"]
-			_world._player.position = spot + Vector2(30, 24)
-			_world._companion.position = spot + Vector2(-22, 10)
-			dd._asked_at = Vector2.INF
-			dd._look_round(_world._player.position)
-		"lamps":
-			_own().set_sugar(false)
-			_world._player.position = Vector2(-10, 850)
-			_world._companion.position = Vector2(-40, 862)
-			net._dispatch("lamp_lit", { "id": "bd_lamp_13", "left_ms": 600000, "by": "x" })
 
 
 ## Show every spot of a daily find today (a shot can't wait for its day to come round).
@@ -161,14 +192,6 @@ func _force_find(key: String) -> void:
 			f["show"] = "always"
 	dd._day = -2147483648
 	dd._refresh_day()
-
-
-func _garden(now: int, h: int, ages: Array, kinds: Array) -> void:
-	var plots: Array = []
-	for i in ages.size():
-		if int(ages[i]) >= 0:
-			plots.append({ "spot": i, "kind": kinds[i], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Mossy Wren" })
-	root.get_node("/root/Net")._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
 
 
 func _index(id: String) -> int:
@@ -186,21 +209,19 @@ func _sit_me(id: String) -> void:
 	_world._seat_dir.sit_on(i)
 
 
-func _peer_on(id: String, look: int) -> void:
-	var seat: Dictionary = PlayerView.seats.seat(_index(id))
+func _peer_at(at: Vector2, face: Vector2, look: int, comp: Vector2) -> void:
 	_peers += 1
 	var pid := "peer-%d" % _peers
 	var pd = _world._presence_dir
 	pd._on_peer_joined(pid)
-	var at: Vector2 = seat["at"]
-	root.get_node("/root/Net").emit_signal("state_received", pid, { "p": at, "pf": seat["face"], "c": at + Vector2(22, 14), "cl": Vector2.DOWN })
+	root.get_node("/root/Net").emit_signal("state_received", pid, { "p": at, "pf": face, "c": comp, "cl": Vector2.DOWN })
 	pd.flush_puppets()
 	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
-	pair["player"].set_remote_state(at, seat["face"])
-	pair["companion"].position = at + Vector2(22, 14)
-	pair["companion"].set_remote_state(at + Vector2(22, 14), Vector2.DOWN)
+	pair["player"].set_remote_state(at, face)
+	pair["companion"].position = comp
+	pair["companion"].set_remote_state(comp, Vector2.DOWN)
 
 
 func _shot(tag: String) -> void:
