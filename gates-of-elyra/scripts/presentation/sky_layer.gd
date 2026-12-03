@@ -38,6 +38,17 @@ var _shadow_color := Color(0.28, 0.40, 0.62, 0.30)
 var _depth := 58.0
 var _time := 0.0
 var _air: SkyAir = null
+# Living in Loftreach (docs/worlds/loftreach.md), set by its world director; without one, the sky is as it was:
+var _cloud_shift := Vector2.ZERO   # how far the cloud sea has drifted (accumulated, so the drift can change smoothly)
+var _drift_to := Vector2.ZERO      # the drift it is easing toward (set_drift); ZERO until set: keep the spec's
+var _below: Texture2D = null       # the world far below the clouds (over the drop)
+var _below_anchor := Vector2.ZERO
+var _below_par := 0.3
+var _below_amount := 0.0           # 0 closed .. 1 the cloud wide open over it
+var _below_radius := 330.0
+var _below_alpha := 0.92
+var _feet: Array = []              # walkers' positions this frame (bridges give under them)
+var _give := { "depth": 0.0, "sigma": 46.0, "reach": 18.0 }
 
 
 func _ready() -> void:
@@ -80,6 +91,57 @@ func build(sky: Dictionary, bounds: Rect2) -> void:
 
 func air() -> SkyAir:
 	return _air
+
+
+## The cloud sea's drift (px/s): it eases there, so a turned wind brings the clouds round slowly.
+func set_drift(d: Vector2) -> void:
+	_drift_to = d
+
+
+func drift() -> Vector2:
+	return _drift
+
+
+## Over the drop: the world far below (`tex`), laid at `anchor` (the view at its fullest), sliding `parallax` as much
+## as the ground does; the cloud sea parts round it as far as `amount` (0 .. 1), `radius` across.
+func set_below(tex: Texture2D, anchor: Vector2, parallax: float, amount: float, radius: float, alpha: float = 0.92) -> void:
+	_below = tex
+	_below_anchor = anchor
+	_below_par = parallax
+	_below_amount = clampf(amount, 0.0, 1.0)
+	_below_radius = radius
+	_below_alpha = alpha
+
+
+func below_amount() -> float:
+	return _below_amount
+
+
+## Bridges that give: who is standing where this frame, and how much a foot pulls the deck down
+## ({ depth, sigma, reach }: depth 0 turns it off).
+func set_feet(feet: Array, give: Dictionary) -> void:
+	_feet = feet
+	_give = give
+
+
+## How far the deck of bridge `id` dips at `s` px along it right now (tests and the director).
+func bridge_dip_at(id: String, s: float) -> float:
+	for b in _bridges:
+		if String(b["id"]) == id:
+			return LrSky.bridge_dip(s, float(b["length"]), _feet_on(b), float(_give.get("depth", 0.0)), float(_give.get("sigma", 46.0)))
+	return 0.0
+
+
+func _feet_on(b: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if _feet.is_empty() or float(_give.get("depth", 0.0)) <= 0.0 or float(b["reveal"]) < 0.99:
+		return out
+	var hw := float(b["hw"]) + float(_give.get("reach", 18.0))
+	for f in _feet:
+		var s := LrSky.along(f, b["a"], b["b"], hw)
+		if s >= 0.0:
+			out.append(s)
+	return out
 
 
 func _load(path: String) -> Texture2D:
@@ -341,6 +403,9 @@ func bridge_front(id: String) -> Vector2:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _drift_to != Vector2.ZERO and not _drift.is_equal_approx(_drift_to):
+		_drift = _drift.lerp(_drift_to, 1.0 - exp(-0.25 * delta))
+	_cloud_shift += _drift * delta
 	queue_redraw()
 
 
@@ -352,6 +417,7 @@ func _draw() -> void:
 
 	if _sky_tex != null:
 		draw_texture_rect(_sky_tex, _bounds.grow(200.0), false)
+	_draw_below(center)
 	_draw_clouds(vis, cull, center)
 	# every shadow on the cloud sea first, so none of them falls across an island or a bridge
 	for isl in _islands:
@@ -377,19 +443,34 @@ func _draw_clouds(vis: Rect2, cull: bool, center: Vector2) -> void:
 	if _clouds.is_empty():
 		return
 	var field := _cloud_field
+	var gap := LrSky.below_center(_below_anchor, center, _below_par) if _below_amount > 0.0 else Vector2.INF
 	for c in _clouds:
 		var par: float = c["par"]
 		var t: Texture2D = _cloud_tex[int(c["tex"])]
 		var sc: float = c["scale"]
 		var size := t.get_size() * sc
 		var p: Vector2 = c["pos"]
-		var wx := field.position.x + fposmod(p.x - field.position.x + _drift.x * _time * float(c["speed"]), field.size.x)
-		var wy := field.position.y + fposmod(p.y - field.position.y + _drift.y * _time * float(c["speed"]), field.size.y)
+		var wx := field.position.x + fposmod(p.x - field.position.x + _cloud_shift.x * float(c["speed"]), field.size.x)
+		var wy := field.position.y + fposmod(p.y - field.position.y + _cloud_shift.y * float(c["speed"]), field.size.y)
 		var pos := Vector2(wx, wy) + center * (1.0 - par)
 		var r := Rect2(pos - size * 0.5, size)
 		if cull and not vis.intersects(r):
 			continue
-		draw_texture_rect(t, r, false, Color(1, 1, 1, float(c["alpha"]) * _cloud_alpha))
+		var k := 1.0
+		if gap.is_finite():
+			k = LrSky.part_alpha(pos.distance_to(gap), _below_radius, _below_amount)
+			if k <= 0.01:
+				continue
+		draw_texture_rect(t, r, false, Color(1, 1, 1, float(c["alpha"]) * _cloud_alpha * k))
+
+
+## Over the drop: the world far below, under the cloud sea, showing only as the clouds part over it.
+func _draw_below(center: Vector2) -> void:
+	if _below == null or _below_amount <= 0.01:
+		return
+	var at := LrSky.below_center(_below_anchor, center, _below_par)
+	var size := _below.get_size()
+	draw_texture_rect(_below, Rect2(at - size * 0.5, size), false, Color(1, 1, 1, _below_alpha * smoothstep(0.0, 0.6, _below_amount)))
 
 
 func _draw_island(isl: Dictionary) -> void:
@@ -439,11 +520,17 @@ func _draw_bridge(b: Dictionary) -> void:
 	var hidden: bool = b["hidden"]
 	# planks, chunk by chunk as it unspools
 	var front := length * reveal
+	var feet := _feet_on(b)
+	var depth := float(_give.get("depth", 0.0))
+	var sigma := float(_give.get("sigma", 46.0))
 	for ch in b["chunks"]:
 		if float(ch["from"]) >= front:
 			break
 		var k := clampf((front - float(ch["from"])) / 28.0, 0.0, 1.0)
-		draw_mesh(ch["mesh"], null, Transform2D.IDENTITY, Color(1, 1, 1, k))
+		var xf := Transform2D.IDENTITY
+		if not feet.is_empty():
+			xf.origin = Vector2(0.0, LrSky.bridge_dip((float(ch["from"]) + float(ch["to"])) * 0.5, length, feet, depth, sigma))
+		draw_mesh(ch["mesh"], null, xf, Color(1, 1, 1, k))
 	var shown := front
 	# rails: ropes hung between posts, a little slack and a little sway
 	var sway := sin(_time * 1.3 + a.x * 0.01) * 1.4
@@ -453,7 +540,8 @@ func _draw_bridge(b: Dictionary) -> void:
 		for s in steps + 1:
 			var d := minf(shown, float(s) * 40.0) if s < steps else shown
 			var sag := sin(PI * fposmod(d, 40.0) / 40.0) * 3.0 if s < steps else 0.0
-			pts.append(a + u * d + n * hw * side + Vector2(0.0, -13.0 + sag * 0.0))
+			var dip := LrSky.bridge_dip(d, length, feet, depth, sigma) if not feet.is_empty() else 0.0
+			pts.append(a + u * d + n * hw * side + Vector2(0.0, -13.0 + sag * 0.0 + dip))
 		if pts.size() >= 2 and shown > 4.0:
 			# slack: draw each span as a sagging polyline
 			for s in pts.size() - 1:

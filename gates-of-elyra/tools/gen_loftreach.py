@@ -67,13 +67,19 @@ def export_all():
     for name, spec in art.UNDERSTORY.items():
         trunk, canopy = art.tree_parts(spec)
         _save(_composite(trunk, canopy), "assets/sprites/lr_understory_%s.png" % name)
-    for name in list(art.CLOUD_LOW) + list(art.CLOUD_HIGH):
+    for name in list(art.CLOUD_LOW) + list(art.CLOUD_HIGH) + list(art.CLOUD_PUFF):
         _save(art.cloud_sprite(name), "assets/sprites/%s.png" % name)
     for name in art.PROP_BUILDERS:
         base, tint = art.make_prop(name)
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    # living in Loftreach (docs/worlds/loftreach.md): the finds, their item icons, and the world below the clouds
+    _save(art.lost_kite(), "assets/sprites/lr_lost_kite.png")
+    _save(art.cloudwool_tuft(), "assets/sprites/lr_cloudwool_tuft.png")
+    _save(art.lost_kite_icon(), "assets/sprites/items/lr_lost_kite.png")
+    _save(art.cloudwool_icon(), "assets/sprites/items/lr_cloudwool.png")
+    _save(art.below_world(), "assets/sprites/lr_below.png")
 
 
 if __name__ == "__main__":
