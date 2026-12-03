@@ -336,6 +336,15 @@ def _p_hare_den(c):
         c.put(x, y, ICEC[2])
 
 
+def _p_dh_snow_bank(c):
+    """The Lying Field's pillow: a long low bank of smooth snow to lie back against, lit along its top."""
+    gy = c.h - 2
+    c.ellipse(c.w / 2, gy - 3, c.w / 2 - 1, 5.5, lambda x, y, dx, dy: _snow(c, x, y, dx * 0.5, dy * 1.6, 9))
+    for cx in (12, 30, 50):
+        c.ellipse(cx, gy - 5, 9, 3.4, lambda x, y, dx, dy: _snow(c, x, y, dx, dy * 1.4, 7))
+    c.ellipse(c.w / 2, gy, c.w / 2 - 2, 1.6, lambda x, y, dx, dy: c.put(x, y, SNOW_SHADE[1]) if y >= gy else None)
+
+
 PROP_BUILDERS = {
     "snow_drift": ((30, 14), _p_snow_drift),
     "snow_rock": ((21, 17), _p_snow_rock),
@@ -344,6 +353,7 @@ PROP_BUILDERS = {
     "snow_cairn": ((16, 24), _p_snow_cairn),
     "hare_hollow": ((22, 12), _p_hare_hollow),
     "hare_den": ((30, 22), _p_hare_den),
+    "dh_snow_bank": ((64, 14), _p_dh_snow_bank),
 }
 
 
@@ -355,6 +365,155 @@ def make_prop(name):
     fn(c)
     c.outline()
     return c.img, (c.tint if c.has_tint else None)
+
+
+# ------------------------------------------------------------------ last night's tracks (docs/worlds/drifthallow.md)
+# Flat things lying ON the snow (no outline): where a creature's line begins, and what it left where it ends.
+FEATHER = ((0.42, 0.34, 0.28), (0.66, 0.56, 0.44), (0.88, 0.82, 0.70))
+CONE_C = ((0.30, 0.20, 0.14), (0.46, 0.32, 0.22), (0.66, 0.50, 0.36))
+FUR = ((0.74, 0.76, 0.82), (0.90, 0.92, 0.96), (1.00, 1.00, 1.00))
+HIP = ((0.52, 0.10, 0.12), (0.80, 0.20, 0.18), (1.00, 0.52, 0.42))
+BIRCH = ((0.56, 0.50, 0.46), (0.86, 0.82, 0.78), (0.98, 0.96, 0.92))
+LEAF_G = ((0.18, 0.26, 0.24), (0.28, 0.38, 0.34), (0.40, 0.50, 0.46))
+
+
+def _dent(c, cx, cy, rx, ry, deep=0):
+    """A soft shadowed hollow in the snow with a pale lip on its lit (upper-left) side."""
+    c.ellipse(cx, cy, rx, ry, lambda x, y, dx, dy: c.put(x, y, mix(SNOW_SHADE[1], SNOW_SHADE[0], 0.45 + 0.45 * (dy / ry)), solid=False))
+    if deep:
+        c.ellipse(cx + 0.5, cy + 0.6, rx * 0.6, ry * 0.55, lambda x, y, dx, dy: c.put(x, y, SNOW_SHADE[0], solid=False))
+    c.ellipse(cx - rx * 0.25, cy - ry * 0.75, rx * 0.6, max(0.8, ry * 0.28), lambda x, y, dx, dy: c.put(x, y, SNOW[2], solid=False))
+
+
+def _sign(c):
+    """Where a night creature's line starts: a little scuffle, and its first prints going off."""
+    _dent(c, 6, 6, 5, 2.6, deep=1)
+    for i, (x, y) in enumerate([(12, 4), (15, 6), (18, 3), (21, 5)]):
+        c.ellipse(x, y, 1.3, 0.9, lambda px, py, dx, dy: c.put(px, py, SNOW_SHADE[0], solid=False))
+    for x, y in [(3, 9), (9, 2), (11, 8)]:
+        c.put(x, y, SNOW[2], solid=False)
+
+
+def _end_owl(c):
+    """Where an owl came down to the snow and lifted off again: two fanned wing-prints, and a feather in them."""
+    cx, cy = c.w // 2, c.h // 2 + 1
+    for side in (-1, 1):
+        for k in range(6):
+            a = math.radians(200 + k * 14) if side < 0 else math.radians(-20 - k * 14)
+            ex, ey = cx + math.cos(a) * 15, cy + math.sin(a) * 6 - 1
+            c.line((cx + side * 2, cy), (ex, ey), lambda x, y, dx, dy: c.put(x, y, SNOW_SHADE[0 if k % 2 else 1], solid=False), width=1.4)
+    _dent(c, cx, cy + 1, 4, 2.4, deep=1)
+    c.line((cx - 3, cy + 4), (cx + 6, cy - 1), lambda x, y, dx, dy: c.put(x, y, FEATHER[1]), width=1.6)
+    c.line((cx - 2, cy + 4), (cx + 5, cy), lambda x, y, dx, dy: c.put(x, y, FEATHER[2], solid=False), width=0.8)
+    for x, y in [(cx - 1, cy + 3), (cx + 2, cy + 1), (cx + 4, cy)]:
+        c.put(x, y, FEATHER[0])
+
+
+def _end_squirrel(c):
+    """A red squirrel's table: a stripped cone core, and its scales scattered on the snow round it."""
+    _dent(c, 9, 6, 8, 3)
+    c.ellipse(9, 5, 2.2, 4.0, lambda x, y, dx, dy: c.put(x, y, lit(CONE_C, dx, dy, 3)))
+    for x, y in [(2, 7), (4, 3), (14, 8), (16, 4), (6, 9), (13, 2), (17, 7)]:
+        c.put(x, y, CONE_C[1])
+        c.put(x + 1, y, CONE_C[0])
+
+
+def _end_hare(c):
+    """A hare's form: the oval it lay in all night, pressed smooth, and a tuft of white fur caught at its rim."""
+    _dent(c, 11, 6, 9.5, 3.6, deep=1)
+    c.ellipse(17, 3.5, 2.6, 1.8, lambda x, y, dx, dy: c.put(x, y, lit(FUR, dx, dy, 2.5)))
+    c.put(19, 2, FUR[2], solid=False)
+
+
+def _end_deer(c):
+    """Where a deer lay down for the night: a long bed melted into the snow, and a curl of birch bark it nibbled."""
+    _dent(c, 15, 7, 13, 4.6, deep=1)
+    c.ellipse(9, 5, 3.6, 1.6, lambda x, y, dx, dy: c.put(x, y, lit(BIRCH, dx, dy, 3)))
+    for x in (7, 9, 11):
+        c.put(x, 5, BIRCH[0])
+    for x, y in [(23, 2), (25, 4), (4, 11), (27, 10)]:
+        c.put(x, y, SNOW_SHADE[0], solid=False)
+
+
+def _end_stoat(c):
+    """A stoat's way in under the snow, a small dark hole, and the rosehips it kept by the door."""
+    _dent(c, 9, 6, 7, 3.2)
+    c.ellipse(9, 6, 2.6, 2.0, lambda x, y, dx, dy: c.put(x, y, EARTH[1] if dy < 0 else EARTH[0]))
+    for x, y in [(14, 5), (16, 7), (15, 3)]:
+        c.disc(x, y, 1.3, lambda px, py, dx, dy: c.put(px, py, lit(HIP, dx, dy, 1.3)))
+    c.line((14, 4), (17, 1), lambda x, y, dx, dy: c.put(x, y, LEAF_G[1]), width=0.8)
+
+
+TRACK_SPRITES = {
+    "dh_track_sign": ((24, 12), _sign),
+    "dh_end_owl": ((34, 14), _end_owl),
+    "dh_end_squirrel": ((19, 12), _end_squirrel),
+    "dh_end_hare": ((22, 11), _end_hare),
+    "dh_end_deer": ((30, 13), _end_deer),
+    "dh_end_stoat": ((19, 12), _end_stoat),
+}
+
+
+def make_flat(name):
+    """One of the flat things lying on the snow (lightly outlined only where it is solid: the find)."""
+    (w, h), fn = TRACK_SPRITES[name]
+    c = Canvas(w, h)
+    fn(c)
+    c.outline()
+    return c.img
+
+
+def _i_feather(c):
+    c.line((3, 13), (12, 2), lambda x, y, dx, dy: c.put(x, y, FEATHER[1]), width=2.6)
+    c.line((4, 12), (11, 3), lambda x, y, dx, dy: c.put(x, y, FEATHER[2]), width=0.9)
+    for x, y in [(6, 9), (8, 7), (10, 5)]:
+        c.put(x + 1, y + 1, FEATHER[0])
+    c.line((2, 14), (4, 12), lambda x, y, dx, dy: c.put(x, y, FEATHER[0]), width=0.8)
+
+
+def _i_pinecone(c):
+    c.ellipse(8, 8, 3.2, 5.6, lambda x, y, dx, dy: c.put(x, y, lit(CONE_C, dx, dy, 4)))
+    for y in range(4, 13, 2):
+        for x in range(6, 11, 2):
+            c.put(x + (y // 2) % 2, y, CONE_C[0])
+    c.line((8, 2), (8, 3), lambda x, y, dx, dy: c.put(x, y, CONE_C[0]))
+
+
+def _i_hare_tuft(c):
+    for cx, cy, r in [(6, 9, 3.2), (10, 8, 3.4), (8, 6, 3.0), (11, 11, 2.4)]:
+        c.disc(cx, cy, r, lambda x, y, dx, dy: c.put(x, y, lit(FUR, dx, dy, r)))
+    c.put(12, 4, FUR[2])
+    c.put(4, 6, FUR[2])
+
+
+def _i_birch_curl(c):
+    c.ellipse(8, 8, 6, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(BIRCH, dx, dy, 5)))
+    c.ellipse(8, 8.5, 3.6, 1.6, lambda x, y, dx, dy: c.put(x, y, BIRCH[0]))
+    for x in (4, 7, 10, 12):
+        c.put(x, 6, (0.20, 0.18, 0.20))
+
+
+def _i_rosehips(c):
+    c.line((3, 3), (12, 12), lambda x, y, dx, dy: c.put(x, y, (0.30, 0.22, 0.18)), width=0.9)
+    for cx, cy in [(5, 7), (9, 6), (10, 11), (6, 11)]:
+        c.disc(cx, cy, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(HIP, dx, dy, 2.2)))
+    c.line((11, 3), (13, 1), lambda x, y, dx, dy: c.put(x, y, LEAF_G[1]))
+
+
+ITEM_ICONS = {
+    "dh_owl_feather": _i_feather,
+    "dh_pinecone": _i_pinecone,
+    "dh_hare_tuft": _i_hare_tuft,
+    "dh_birch_curl": _i_birch_curl,
+    "dh_rosehips": _i_rosehips,
+}
+
+
+def make_item(name):
+    c = Canvas(16, 16)
+    ITEM_ICONS[name](c)
+    c.outline()
+    return c.img
 
 
 # ------------------------------------------------------------------ preview
@@ -370,6 +529,10 @@ def preview(path, scale=3):
         items.append(im)
     for name in PROP_BUILDERS:
         items.append(make_prop(name)[0])
+    for name in TRACK_SPRITES:
+        items.append(make_flat(name))
+    for name in ITEM_ICONS:
+        items.append(make_item(name))
     atlas, _ = detail_atlas()
     items.append(atlas)
     items.append(ice_tile())
