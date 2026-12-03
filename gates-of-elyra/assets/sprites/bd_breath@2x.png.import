@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7sb7u2xu7172"
-path="res://.godot/imported/bd_bed.png-e390c0a2051a3ce45f11a9291334595f.ctex"
+uid="uid://c3tvvuqvi0k2w"
+path="res://.godot/imported/bd_breath@2x.png-6ff095176de9e68f13e30a8328df3d1e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/bd_bed.png"
-dest_files=["res://.godot/imported/bd_bed.png-e390c0a2051a3ce45f11a9291334595f.ctex"]
+source_file="res://assets/sprites/bd_breath@2x.png"
+dest_files=["res://.godot/imported/bd_breath@2x.png-6ff095176de9e68f13e30a8328df3d1e.ctex"]
 
 [params]
 
