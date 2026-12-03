@@ -24,7 +24,7 @@ defmodule Server.WorldHook do
 
   It returns a list of actions, done in order: `{:push, event, map}` (to this player), `{:broadcast, event, map}`
   (everyone in the world, this player too), `{:broadcast_from, event, map}` (everyone else), `{:state, map}` (replace
-  `state`). Every pushed event goes out as `"w:<event>"`, which the client hands to `Net.world_event`. Anything that
+  `state`), `:inventory` (push this player's bag again, after a hook took or gave an item). Every pushed event goes out as `"w:<event>"`, which the client hands to `Net.world_event`. Anything that
   pays goes through `Server.Economy` with a correlation id (see `Server.DailyFinds` for the pattern), and every handler
   should pace itself (keep the last time in `state`).
 
@@ -37,6 +37,7 @@ defmodule Server.WorldHook do
           | {:broadcast, String.t(), map()}
           | {:broadcast_from, String.t(), map()}
           | {:state, map()}
+          | :inventory
 
   @callback world() :: String.t()
   @callback handle(event :: String.t(), payload :: map(), ctx :: map()) :: [action]
