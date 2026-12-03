@@ -678,7 +678,6 @@ LIFE = {
         "spots": [{"at": [x, y], "elev": round(field_elev(x, y), 4)} for x, y in CASTLES],
         "reach": 40, "margin": 0.004, "moat_reach": 150, "slump": 0.035, "mound_s": 24.0,
         "lines": {
-            "free": "Firm, damp sand, patted smooth. Good for a castle. The tide reaches it in about %s.",
             "free_wet": "The sea is over this sand just now. Wait for it to go back out.",
             "standing": "%s, with %s. The tide will have it in about %s.",
             "standing_anon": "A sandcastle, with %s. The tide will have it in about %s.",
@@ -706,7 +705,6 @@ LIFE = {
             "covered": "The sea is over the pool now. Whatever was in it has gone back out; the next tide will leave something else.",
             "rare_first": "Your companion goes very still and looks into the water: %s! %d coins for finding it.",
             "rare_again": "Your companion goes very still and looks into the water: %s.",
-            "peer": "Your companion peers into the pool.",
             "first": "Each high water leaves something new in the pools. Look in while the tide is out.",
         },
     },
@@ -723,8 +721,6 @@ LIFE = {
             "away": "Walk down to the steps to launch.",
             "friend": "%s sets a little boat on the water.",
             "going": "The tide has turned, and the ebb takes your boat. Your companion watches it all the way down the creek.",
-            "label": "a little driftwood boat", "label_named": "%s's little boat",
-            "lore": "A boat of driftwood with a scrap of sail, going out on the ebb.",
         },
     },
     # THE LAMPLIGHTERS' BENCH: sit on it a few seconds and YOUR evening comes down (only your screen), the view drifts out
