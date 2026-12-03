@@ -344,7 +344,270 @@ def shore_chain(spacing=14.0, inset=-2.0):
 SHORE = [{"id": "shore_%d" % i, "type": "sg_shore", "position": [round(x), round(y)], "color": [1.0, 1.0, 1.0], "label": "", "solid": True, "collision_radius": 8}
          for i, (x, y) in enumerate(shore_chain())]
 print("shore wall:", len(SHORE), "solid posts")
-ALL_PROPS = SPECIAL + PROPS + SHORE
+
+# ── LIVING BY THE LAKE (docs/worlds/stillglass.md) ───────────────────────────────────────────────────
+# Laid AFTER the scatter (so nothing elsewhere moves): what stands where these go is dropped (CLEARINGS). Two kit
+# pieces (docs/world-kit.md: the world's items and pickups, seats and gestures, one daily find) and the rest is the
+# lake's own, in its world director (scripts/presentation/mechanics/worlds/stillglass.gd) and server hook
+# (server/lib/server/worlds/stillglass.ex), which both read the `stillglass` block below.
+AUDIO = "res://assets/audio/"
+SPR = "res://assets/sprites/"
+rng_life = random.Random(0x57113)
+ITEMS = [   # the lake's own small things (ids 1340-1359)
+    {"id": 1340, "key": "sg_skip_stone", "name": "Skipping Stone", "category": "material", "color": [0.74, 0.78, 0.84], "sell": 1,
+     "pickup": "a flat skipping stone"},
+    {"id": 1341, "key": "sg_mirror_pebble", "name": "Mirror Pebble", "category": "trinket", "color": [0.86, 0.92, 0.98], "sell": 2},
+    {"id": 1342, "key": "sg_lily", "name": "Dry Water-Lily", "category": "trinket", "color": [0.96, 0.94, 0.98], "sell": 2},
+    {"id": 1343, "key": "sg_silver_feather", "name": "Silver Feather", "category": "trinket", "color": [0.84, 0.88, 0.96], "sell": 2},
+]
+
+
+def point_x(x0, x1):
+    """The x in [x0, x1] where the north bank juts furthest out into the lake (the waterline's lowest point)."""
+    best = None
+    for x in range(x0, x1 + 1, 2):
+        y = waterline(x)
+        if y is not None and (best is None or y > best[1]):
+            best = (x, y)
+    return best
+
+
+# THE LISTENING STEPS: flat stones laid down to the water on the little point mid-way along the north bank, a place
+# to sit side by side (the reflected boat rows past in front of them) and watch your reflections sit with you. Hum together and the lake hums back.
+STEP_X, STEP_WL = point_x(-120, 20)
+STEP_SEATS = []
+for k, dx in enumerate((-88, -66, -44, -22, 0)):
+    x = STEP_X + dx
+    STEP_SEATS.append(("sg_step_%d" % k, x, waterline(x) - 20))
+STEPS_CENTER = (STEP_X - 44, round(STEP_WL + 80))    # the water in front of the steps, where the lake answers
+assert is_water(STEPS_CENTER)
+
+# THE LOOKING STONE: one smooth stone at the Quiet End, past where the walk ends. Sit still on it and the lake forgets
+# it is day: only the water goes to night, full of stars, with you and your companion reflected in it.
+LOOK_X = 1012
+LOOK_WL = waterline(LOOK_X)
+LOOK_AT = (LOOK_X, round(LOOK_WL - 20))
+LOOK_FACE = (-0.5, 0.866)
+
+# THE SKIPPING LEDGES: flat rocks at the water's edge, each throwing out across open water.
+LEDGES = []
+
+
+def ledge_on_south(x):
+    y = 1100
+    while not is_water((x, y)):
+        y -= 2
+    return (x, y + 16)
+
+
+def ledge_on_west(y):
+    x = -1300
+    while not is_water((x, y)):
+        x += 2
+    return (x - 16, y)
+
+
+for lid, at, d in (("sg_ledge_west", ledge_on_west(260), (1.0, -0.12)),
+                   ("sg_ledge_south", ledge_on_south(-40), (0.1, -1.0)),
+                   ("sg_ledge_north", (180, round(waterline(180) - 16)), (-0.15, 1.0))):
+    n = math.hypot(*d)
+    LEDGES.append({"id": lid, "at": [round(at[0]), round(at[1])], "dir": [round(d[0] / n, 3), round(d[1] / n, 3)]})
+for lg in LEDGES:
+    ax, ay = lg["at"]
+    assert not is_water((ax, ay)), lg
+    for k in range(1, 9):   # the whole flight lies over open water
+        assert is_water((ax + lg["dir"][0] * 44 * k, ay + lg["dir"][1] * 44 * k)), ("flight leaves the water", lg["id"], k)
+
+# THE REFLECTED BOAT: a little rowing boat that is only ever in the water, never on it. It lies moored below the two
+# old posts in turn and rows itself across between them, on a loop that is a pure function of the shared clock.
+POSTS = [p for p in SPECIAL if p["id"] in ("old_post", "old_post_2")]
+BOAT_POSTS = []
+for p in POSTS:
+    px = p["position"][0]
+    wl = waterline(px + 26)
+    moor = (px + 26, round(wl + 22))
+    gift = (px + 6, round(waterline(px + 6) - 14))
+    assert is_water(moor) and not is_water(gift)
+    BOAT_POSTS.append({"post": list(p["position"]), "moor": list(moor), "gift": list(gift)})
+BOAT_ROUTE = [BOAT_POSTS[0]["moor"]]
+for x in range(BOAT_POSTS[0]["moor"][0] + 90, BOAT_POSTS[1]["moor"][0] - 40, 90):
+    y = max(waterline(x) + 70, (BOAT_POSTS[0]["moor"][1] + BOAT_POSTS[1]["moor"][1]) / 2 - 20)
+    BOAT_ROUTE.append([x, round(y)])
+BOAT_ROUTE.append(BOAT_POSTS[1]["moor"])
+for a, b in zip(BOAT_ROUTE[:-1], BOAT_ROUTE[1:]):
+    for k in range(11):
+        q = (a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10)
+        assert is_water(q) and is_water((q[0], q[1] + 20)), ("the boat runs aground", q)
+
+# THE SILVER FEATHER: a feather on the north bank, left by one of the lake's other animals (a daily find that shows
+# only when you and your companion come by together).
+FEATHER_SPOTS = []
+for x in (-930, -640, -260, 40, 330, 760, 1040):
+    FEATHER_SPOTS.append([x, round(waterline(x) - 34)])
+
+LIFE_PLACED = ([(x, y, 18) for _, x, y in STEP_SEATS] + [(LOOK_AT[0], LOOK_AT[1], 24)]
+               + [(lg["at"][0], lg["at"][1], 26) for lg in LEDGES] + [(g[0], g[1], 16) for g in (bp["gift"] for bp in BOAT_POSTS)]
+               + [(x, y, 16) for x, y in FEATHER_SPOTS])
+CLEARINGS = ([(STEP_X, STEP_WL - 30, 110), (LOOK_AT[0], LOOK_AT[1], 70)] + [(lg["at"][0], lg["at"][1], 60) for lg in LEDGES]
+             + [(bp["gift"][0], bp["gift"][1], 40) for bp in BOAT_POSTS])
+
+
+def _in_clearing(x, y):
+    return any(math.hypot(x - cx, y - cy) < cr for cx, cy, cr in CLEARINGS)
+
+
+TREES[:] = [t for t in TREES if not _in_clearing(t[0], t[1])]
+PROPS[:] = [p for p in PROPS if not _in_clearing(*p["position"])]
+
+
+def free_of(p, r, extra=()):
+    for t in TREES:
+        if math.hypot(p[0] - t[0], p[1] - t[1]) < r + 14:
+            return False
+    for q in SPECIAL + PROPS:
+        if math.hypot(p[0] - q["position"][0], p[1] - q["position"][1]) < r + 12:
+            return False
+    for x, y, pr in LIFE_PLACED + list(extra):
+        if math.hypot(p[0] - x, p[1] - y) < r + pr:
+            return False
+    if math.hypot(p[0] - PLAYER_SPAWN[0], p[1] - PLAYER_SPAWN[1]) < 40:
+        return False
+    return True
+
+
+LIFE_PROPS = []
+SEATS = []
+for sid, x, y in STEP_SEATS:
+    LIFE_PROPS.append(prop(sid, "sg_step", (x, waterline(x) - 6), WHITE, "a step down to the water"))
+    SEATS.append({"id": sid, "at": [x, round(y)], "face": [0, 1], "off": [x, round(y) - 16], "pose_lift": -2})
+LIFE_PROPS[0]["interactive"] = True
+LIFE_PROPS[0]["lore"] = ("Flat stones laid down the bank to the water, worn hollow in the middle by people sitting. Sit here with someone "
+                         "and the lake has two of you each. Hum, and see what it does.")
+LIFE_PROPS[0]["label"] = "the listening steps"
+LIFE_PROPS.append(prop("sg_looking_stone", "sg_looking_stone", (LOOK_AT[0], LOOK_AT[1] + 2), WHITE, "the looking stone",
+                       "A smooth stone on the point, just big enough for one and a companion. It is cold, and the lake in front of it is "
+                       "darker than the rest, as if it were remembering something. Sit, and keep still a while.", tags=["quiet", "odd"]))
+SEATS.append({"id": "sg_looking_stone", "at": [LOOK_AT[0], LOOK_AT[1]], "face": list(LOOK_FACE), "off": [LOOK_AT[0] + 8, LOOK_AT[1] - 16],
+              "pose_lift": -3})
+for lg in LEDGES:
+    LIFE_PROPS.append(prop(lg["id"], "sg_ledge", lg["at"], WHITE, "a skipping ledge",
+                           "A flat rock at the very edge of the water, the right height for skipping stones. Whatever you throw in here, "
+                           "the lake throws a second one back, upside down, and now and then it does not stop when yours does.",
+                           tags=["water", "play"]))
+
+# SKIPPING STONES lying along the shore, back for everyone a few minutes after you take one (kit pickups).
+PICKUPS = []
+
+
+def stone_spots(n, test, salt):
+    rng = random.Random(salt)
+    out, tries = [], 0
+    while len(out) < n and tries < 40000:
+        tries += 1
+        p = (round(rng.uniform(-1300, 1300)), round(rng.uniform(-700, 900)))
+        if is_water(p) or not test(p) or not free_of(p, 12, [(x, y, 52) for x, y in out]):
+            continue
+        out.append(p)
+    assert len(out) == n, "too few skipping stones: %d" % len(out)
+    LIFE_PLACED.extend((x, y, 10) for x, y in out)
+    return out
+
+
+def near_water(p, lo, hi):
+    """Dry, with water between lo and hi px away in some direction."""
+    for a in range(0, 360, 20):
+        dx, dy = math.cos(math.radians(a)), math.sin(math.radians(a))
+        if any(is_water((p[0] + dx * d, p[1] + dy * d)) for d in range(lo, hi + 1, 6)) and not any(
+                is_water((p[0] + dx * d, p[1] + dy * d)) for d in range(0, lo, 4)):
+            return True
+    return False
+
+
+for i, (x, y) in enumerate(stone_spots(9, lambda p: p[1] > 400 and near_water(p, 20, 60), 0x5161)
+                           + stone_spots(5, lambda p: p[0] < -900 and near_water(p, 20, 60), 0x5162)
+                           + stone_spots(4, lambda p: p[1] < 0 and dist_to_path(p) > 50 and near_water(p, 40, 90), 0x5163)):
+    PICKUPS.append({"id": "sg_skip_stone_%d" % (i + 1), "kind": "sg_skip_stone", "position": [x, y], "regrow_seconds": 300})
+
+SIT_LINES = ["You sit at the water's edge. Down in the lake, you sit down too.",
+             "You sit very still. The lake keeps still with you."]
+
+HANGOUT = {
+    "gestures": ["wave", "yawn", "hum"],
+    "hum": {"sounds": [AUDIO + "sg_hum_%d.ogg" % i for i in range(3)], "volume_db": -15},
+    "daily_finds": [
+        {"key": "sg_feather", "spots": FEATHER_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 53},
+         "reach": 60, "coins": 3, "item": "sg_silver_feather", "count": 1, "per": "day",
+         "show": "together", "show_within": 150, "companion_within": 170, "notice": 210,
+         "label": "a silver feather", "item_name": "a silver feather", "verb": "Take",
+         "lore": "A long feather, silver-grey and perfectly dry, lying on the bank. No bird like it has ever stood on this shore. "
+                 "Something walked along the water here, on the other side.",
+         "look": {"icon": "sg_silver_feather", "size": 14, "glow": [0.88, 0.94, 1.0]},
+         "lines": {"found": "Your companion stops and stares at the bank. There's a feather there that wasn't a moment ago.",
+                   "given": "You pick up the feather. It's lighter than a feather should be. %d coins{item}.",
+                   "already": "You've found today's feather. Another will be left tomorrow, somewhere along the bank.",
+                   "away": "Walk up to the feather to take it."}},
+    ],
+}
+
+LIFE = {
+    "skip": {
+        "ledges": LEDGES, "reach": 56, "item": "sg_skip_stone", "gap_ms": 2500, "odd_every": 4, "sure_after": 2,
+        "gift": {"coins": 3, "item": "sg_mirror_pebble"},
+        "flight": {"first": 70, "shrink": 0.78, "height": 0.32, "speed": 230.0, "odd_hops": 3, "odd_step": 40.0, "lift": 14.0},
+        "lines": {
+            "need": "You'll need a flat stone. They lie along the shore, by the water.",
+            "far": "Walk up to the ledge to skip a stone from it.",
+            "first": "The stone skips across the lake. Under it, upside down, its reflection skips too.",
+            "odd": "Your stone sinks. Its reflection doesn't: it skips on alone, three more, very neat.",
+            "gift": "Something comes back across the water and lands at your feet: a pebble, dry, polished like a mirror. %d coins.",
+            "companion": "Your companion watches the water where the stone went in, ears up.",
+        },
+    },
+    "steps": {
+        "seats": [s[0] for s in STEP_SEATS], "center": list(STEPS_CENTER), "reach": 140.0, "window": 5.0, "cooldown": 14.0,
+        "sounds": [AUDIO + "sg_chime_0.ogg", AUDIO + "sg_chime_1.ogg"], "volume_db": -10,
+        "lines": {"hum": "Rings spread out on the water from where your reflection sits.",
+                  "answer": "The lake hums back: one low note, from somewhere out in the middle.",
+                  "again": "The lake hums back."},
+    },
+    "boat": {
+        "posts": BOAT_POSTS, "route": BOAT_ROUTE, "moor_s": 150, "cross_s": 110, "offset_s": 37,
+        "sprite": SPR + "sg_boat.png", "foot": [18, 19],
+        "gift": {"coins": 4, "item": "sg_lily", "reach": 62, "sprite": SPR + "sg_lily_gift.png"},
+        "notice": 300.0,
+        "lines": {
+            "notice": "Your companion has seen something in the water: a little boat, upside down, with nobody in it. Nobody on top of it, either.",
+            "moored": "The boat in the water has come in under the old post, as if someone had tied it up.",
+            "gift_label": "a dry water-lily",
+            "gift_lore": "A water-lily on the bank by the post, white and dry as paper. There are no lilies on this lake. The boat brought it.",
+            "given": "You pick up the lily. It smells of a summer somewhere else. %d coins.",
+            "already": "You've had a lily today. The boat comes back and forth; tomorrow it will bring another.",
+            "gone": "The boat has slipped its mooring. It'll be back.",
+            "far": "Walk up to the lily to take it.",
+        },
+    },
+    "kept_night": {
+        "every": 5, "salt": 23, "level": 0.62,
+        "lines": {"first": "The stars are out, down in the water. Only in the water: the sky is the same pale silver as ever.",
+                  "companion": "Your companion stands at the edge and looks down into the night for a long while."},
+    },
+    "looking": {
+        "seats": ["sg_looking_stone"], "sit_seconds": 4.0, "fade_in": 9.0, "linger": 15.0, "fade_out": 10.0,
+        "look": [-90, 150], "zoom": 0.86, "ease": 0.9,
+        "lines": {"evening": "The lake forgets it is day. Down in the water the stars come out round your reflection, and a moon rises.",
+                  "again": "Down in the water, the stars come out again.",
+                  "companion": "Your companion lays its head against you. In the water, its reflection does the same."},
+    },
+    "night": {
+        "moon": [820, 160], "moon_radius": 13,
+        "deep": [0.06, 0.09, 0.20], "high": [0.16, 0.22, 0.40], "star": [0.94, 0.96, 1.0], "density": 0.022,
+    },
+}
+assert is_water(LIFE["night"]["moon"])
+for x, y in FEATHER_SPOTS:
+    assert not is_water((x, y)) and is_water((x, y + 50)), (x, y)
+
+ALL_PROPS = SPECIAL + PROPS + LIFE_PROPS + SHORE
 
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
 S = "res://assets/sprites/"
@@ -420,7 +683,8 @@ ART = {
         "water": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
         "pool": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
         "river": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
-        "props": {"unseen": ["sg_shore"], "extra_types": ["sg_boulder", "sg_flat_stone", "sg_cairn", "sg_driftlog", "sg_reedclump", "sg_post", "sg_sign_stone"]},
+        "props": {"unseen": ["sg_shore"], "extra_types": ["sg_boulder", "sg_flat_stone", "sg_cairn", "sg_driftlog", "sg_reedclump", "sg_post", "sg_sign_stone",
+                                                           "sg_step", "sg_looking_stone", "sg_ledge"]},
     },
     "daycycle": {"enabled": True, "period_sec": 480, "loop": True, "stops": [
         {"t": 0.0, "tint": [0.95, 0.98, 1.02], "vignette": [0.50, 0.58, 0.66], "vstrength": 0.28},
@@ -531,6 +795,12 @@ out.append('\t"paths": [],')
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"stillglass": %s,' % json.dumps(LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
