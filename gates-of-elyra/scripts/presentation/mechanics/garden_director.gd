@@ -32,8 +32,6 @@ const FRIEND_NEAR := 420.0     # a friend's planting this near you is told
 const HERB_KEYS := ["drowsy_blossom", "moss_mint", "sleepbud"]
 var _seed_keys: Array = HERB_KEYS.duplicate()   # what a seed is made of (spec `seed_items`; Dozewood's herbs by default)
 var _label := "the Night Garden"
-var _verb := "Plant"     # Use's word by a free spot (spec `verb`; a cairn is stacked, not planted)
-var _icon := "sprout"    # ...and its ItemIcon key (spec `icon`)
 const DEFAULT_GLOW := Color(0.92, 0.94, 1.0)
 
 var _host: Node
@@ -110,8 +108,6 @@ func configure(data: Dictionary) -> void:
 	if _seed_keys.is_empty():
 		_seed_keys = HERB_KEYS.duplicate()
 	_label = String(cfg.get("label", "the Night Garden"))
-	_verb = String(cfg.get("verb", "Plant"))
-	_icon = String(cfg.get("icon", "sprout"))
 	if Net.has_inventory():
 		_on_inventory(Net.inventory())
 	var kinds: Array = cfg.get("kinds", [])
@@ -187,7 +183,7 @@ func place_action() -> Dictionary:
 		return {}
 	if _garden.planted_today(Net.local_id(), _now()):
 		return {}
-	return { "verb": _verb, "icon": _icon, "rank": 2 }
+	return { "verb": "Plant", "icon": "sprout", "rank": 2 }
 
 
 func place_use() -> void:
