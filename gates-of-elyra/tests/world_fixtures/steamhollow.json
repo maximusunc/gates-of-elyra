@@ -1498,7 +1498,6 @@
 			},
 			"warm_after": 20.0,
 			"steam_seconds": 120.0,
-			"steam_pocket": 30.0,
 			"sandals": "res://assets/sprites/sh_sandals.png",
 			"lines": {
 				"in": "You leave your sandals on the edge and slide into the Grand Soak, up to your chin. Oh. Your companion lies down on the warm stones beside you.",

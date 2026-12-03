@@ -449,7 +449,7 @@ SH_LIFE = {
     # is drawn seated, so nothing is sent); sandals on the edge by everyone in; out after `warm_after` s and you steam
     "soak": {"seat_prefix": "sh_soak_", "center": list(SOAK),
              "pocket": {"base": 96, "per": 44, "max": 250, "rise": 4.0, "fall": 40.0, "warm": 0.18},
-             "warm_after": 20.0, "steam_seconds": 120.0, "steam_pocket": 30.0,
+             "warm_after": 20.0, "steam_seconds": 120.0,
              "sandals": S + "sh_sandals.png",
              "lines": {"in": "You leave your sandals on the edge and slide into the Grand Soak, up to your chin. Oh. Your companion lies down on the warm stones beside you.",
                        "company": "Someone else is in the water with you. Over the Soak, the mist draws back so you can see each other.",
