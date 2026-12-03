@@ -68,12 +68,10 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
-    # living on the flats (docs/worlds/ebbmere.md): the dune bed's plantings, the strand bottle, the world's items
-    _save(art.garden_atlas(), "assets/sprites/eb_garden.png")
-    _save(art.bottle(), "assets/sprites/eb_bottle.png")
-    os.makedirs(os.path.join(ROOT, "assets", "sprites", "items"), exist_ok=True)
-    for key in art.ITEM_KEYS:
-        _save(art.item_icon(key), "assets/sprites/items/%s.png" % key)
+    # living on the flats (docs/worlds/ebbmere.md): sandcastles, the pools' life, the little boats
+    _save(art.castle_atlas(), "assets/sprites/eb_castles.png")
+    _save(art.pool_life_atlas(), "assets/sprites/eb_pool_life.png")
+    _save(art.boat_atlas(), "assets/sprites/eb_boat.png")
 
 
 if __name__ == "__main__":

@@ -3,21 +3,22 @@ extends SceneTree
 ## real renderer (not --headless):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_ebbmere.gd -- <out_dir> [stage ...]
-## Stages: "fire" (you and two friends round the driftwood fire, burning high, a friend waving, the shell chime ringing),
-## "embers" (nobody there), "garden" (the dune bed with plantings at every stage, standing by a free spot with two
-## things from the flats), "garden_open" (every spot in flower), "waymarks" (out on the Lamplighters' Way at half tide,
-## two lanterns lit), "waymarks_high" (the same at high water), "bench" (sat on the lamplighters' bench, the evening
-## come down and the view drifted out, lanterns lit on the flats), "sparkle" (a sea-sparkle day: walking over the wet
-## sand at low tide, your prints and your companion's glowing), "bottle" (by today's strand bottle), "glass" (you and
-## your companion by today's sea-glass), "pickups" (cockles and samphire out on the flats).
+## Stages: "castles" (low water on the Building Sands, castles standing, yours with a moat your companion dug, a friend
+## beside it), "castles_tide" (the flood coming up the sands: the lowest castles slumping into mounds), "pools" (low water
+## by a tide pool something rare was left in), "pools_high" (the same pool under the sea), "boats" (just after high water,
+## little boats carried down the creek by the ebb, one still at the slipway), "slipway" (high water at the slipway: Use
+## says Launch), "prints" (walking up the flats: your prints and your companion's), "sparkle" (a sea-sparkle day at the
+## water's edge), "bench" (sat on the lamplighters' bench, the evening come down, the beam turning).
 
 const EBBMERE_ID := "14141414-1414-1414-1414-141414141414"
+const P := 360000
 const LOOKS := [
 	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
 	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
 ]
 
 var _world: Node
+var _net: Node
 var _frames := 0
 var _out := "user://"
 var _stages: Array = []
@@ -25,6 +26,8 @@ var _at := -1
 var _start := 0
 var _peers := 0
 var _walk := Vector2.ZERO
+var _spec: Dictionary
+var _base := 0
 
 
 func _process(_delta: float) -> bool:
@@ -36,15 +39,16 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			_stages.append(String(args[i]))
 		if _stages.is_empty():
-			_stages = ["fire", "garden", "waymarks", "bench", "sparkle", "bottle"]
+			_stages = ["castles", "castles_tide", "pools", "boats", "slipway", "prints", "sparkle", "bench"]
 		var router := root.get_node("/root/WorldRouter")
-		var net := root.get_node("/root/Net")
-		net.prime_world_spec(EBBMERE_ID, WorldData.load_json("res://tests/world_fixtures/ebbmere.json"))
+		_net = root.get_node("/root/Net")
+		_spec = WorldData.load_json("res://tests/world_fixtures/ebbmere.json")
+		_net.prime_world_spec(EBBMERE_ID, _spec)
 		router.current_world = EBBMERE_ID
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 		root.add_child(_world)
-		net.emit_signal("world_spec_unchanged", EBBMERE_ID)
+		_net.emit_signal("world_spec_unchanged", EBBMERE_ID)
 		paused = false
 		return false
 	paused = false
@@ -60,23 +64,13 @@ func _process(_delta: float) -> bool:
 		if not _world._companion.is_met():
 			_world._companion.mark_met(0.0)
 		_world._companion._brain.get_self().bond = 1.0
+		_net._my_id = "me"
+		_base = int(_net.server_unix_ms() / P) + 2
 		_next()
 		return false
 	var t := _frames - _start
 	var stage := String(_stages[_at])
-	var hd = _world._hangout_dir
-	var eb = _ebb()
-	if stage == "fire":
-		hd.fire()._cfg["rise_seconds"] = 0.3
-		if t == 145:
-			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
-			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
-			if hd.chimes_view() != null:
-				hd.chimes_view().ring(1)
-				hd.chimes_view().ring(3)
-	if stage == "embers":
-		hd.fire()._cfg["fall_seconds"] = 0.3
-	if stage == "sparkle" and t < 150:
+	if stage in ["prints", "sparkle"] and t < 150:
 		_world._player.position += _walk
 		_world._companion.position += _walk
 	if t == 162:
@@ -89,19 +83,19 @@ func _process(_delta: float) -> bool:
 	return false
 
 
-func _ebb() -> Node:
+func _ebb():
 	for d in _world._kit_dirs:
-		if d.has_method("on_bench"):
+		if d.has_method("castle_spots"):
 			return d
 	return null
 
 
-func _tide_at(secs: float) -> void:
-	# phase 0 is high water, half a period the lowest (TideClock); pick a moment in this very cycle
-	var td = _world._secret_dir.tide_director()
-	var now: int = root.get_node("/root/Net").server_unix_ms()
-	var period := 360000
-	td.debug_set_time_ms(now - (now % period) + int(secs * 1000.0))
+## Both the tide's director and ours read `phase` of the way through tide `cycle`.
+func _tide(cycle: int, phase: float) -> void:
+	var ms := cycle * P + int(phase * P)
+	_world._secret_dir.tide_director().debug_set_time_ms(ms)
+	_world._secret_dir.tide_director().update(0.016)
+	_ebb().debug_set_time_ms(ms)
 
 
 func _stand(at: Vector2, comp: Vector2) -> void:
@@ -115,123 +109,98 @@ func _next() -> void:
 	_at += 1
 	_start = _frames
 	_walk = Vector2.ZERO
-	var seats: SeatLogic = PlayerView.seats
-	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/ebbmere.json")
-	var net := root.get_node("/root/Net")
+	var eb = _ebb()
+	var ebc: Dictionary = _spec["ebbmere"]
 	match String(_stages[_at]):
-		"fire":
-			_tide_at(0.0)
-			_sit_me("eb_fire_log_se_a")
-			_peer_on(seats, "eb_fire_log_n_a", 0)
-			_peer_on(seats, "eb_fire_log_sw_b", 1)
-		"embers":
-			for pid in _world._presence_dir._remote_pairs.keys():
-				_world._presence_dir._on_peer_left(pid)
-			_stand(Vector2(-1060, 1000), Vector2(-1090, 1010))
-		"garden", "garden_open":
-			net._my_id = "me"
-			var now: int = net.server_unix_ms()
-			var h := 3600000
-			var plots: Array = []
-			var kinds := ["thrift", "sea_holly", "horned_poppy", "sea_kale", "bindweed"]
-			if String(_stages[_at]) == "garden":
-				var ages := [2, 25, 45, 90, 600, 21 * 60 + 20, -1, 75, 5]
-				for i in ages.size():
-					if int(ages[i]) >= 0:
-						plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - int(ages[i]) * 60000, "by": "x%d" % i, "name": "Salt Wren" })
-				net._dispatch("inventory", { "items": [
-					{ "item_def_id": 1081, "name": "Sea Pinks", "category": "material", "key": "eb_sea_pink", "quantity": 1 },
-					{ "item_def_id": 1080, "name": "Cockle Shell", "category": "material", "key": "eb_cockle", "quantity": 1 }] })
+		"castles", "castles_tide":
+			var spots: Array = eb.castle_spots()
+			var tide_stage := String(_stages[_at]) == "castles_tide"
+			_tide(_base, 0.5)
+			for i in [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]:
+				var left := int(EbbAlmanac.wash_in_s(_spec["tide"], float(spots[i]["elev"]), eb.now_ms()) * 1000.0)
+				eb.add_castle(i, left, i in [2, 7, 9], "me" if i == 2 else "x%d" % i, "", false)
+			if tide_stage:
+				# the flood just over spot 9's sand
+				var e9 := float(spots[9]["elev"])
+				var secs := EbbAlmanac.wash_in_s(_spec["tide"], e9, eb.now_ms()) + 1.5
+				_tide(_base, 0.5 + secs * 1000.0 / P)
+				var p: Vector2 = spots[8]["pos"]
+				_stand(p + Vector2(60, 10), p + Vector2(84, 22))
 			else:
-				for i in 9:
-					plots.append({ "spot": i, "kind": kinds[i % 5], "at": now - (2 + i) * h, "by": "x%d" % i, "name": "Salt Wren" })
-			net._dispatch("garden", { "full": true, "plots": plots, "grow_ms": h, "open_ms": 20 * h, "wilt_ms": h })
-			var g: Array = spec["hangout"]["garden"]["center"]
-			_stand(Vector2(float(g[0]) - 8, float(g[1]) + 28), Vector2(float(g[0]) - 50, float(g[1]) + 30))
-			_world._player.look_toward(Vector2.UP)
-		"waymarks", "waymarks_high":
-			_tide_at(0.0 if String(_stages[_at]) == "waymarks_high" else 110.0)
-			var marks := _marks(spec)
-			var a: Vector2 = marks[3]
-			_stand(a + Vector2(-30, 30), a + Vector2(-60, 40))
-			net._dispatch("lamp_lit", { "id": "eb_waymark_03", "left_ms": 300000, "by": "x" })
-			net._dispatch("lamp_lit", { "id": "eb_waymark_04", "left_ms": 300000, "by": "x" })
+				var p: Vector2 = spots[2]["pos"]
+				_stand(p + Vector2(-34, 22), p + Vector2(22, 26))
+				_peer_at(spots[3]["pos"] + Vector2(30, 18), 0)
+			_world._companion.instruct_form("fox")
+		"pools", "pools_high":
+			var cfg: Dictionary = ebc["pools"]
+			var c := _base
+			var ri := -1
+			while ri < 0:
+				for i in eb.pools().size():
+					var r := EbbAlmanac.pool_rare(c, i, float(cfg["rare_chance"]), (cfg["rare"] as Array).size())
+					if r >= 0 and (EbbAlmanac.pool_commons(c, i, (cfg["common"] as Array).size()) as Array).size() >= 2:
+						ri = i
+						break
+				if ri < 0:
+					c += 1
+			_tide(c, 0.5 if String(_stages[_at]) == "pools" else 1.0)
+			var p: Dictionary = eb.pools()[ri]
+			_stand(p["pos"] + Vector2(-float(p["r"]) - 18, 20), p["pos"] + Vector2(-float(p["r"]) - 10, -12))
+		"boats":
+			var c := _base + 2
+			var t0 := c * P + int(0.97 * P)
+			for k in 5:
+				eb.add_boat("x%d" % k, t0, "x%d" % k, "", false)
+			_tide(c + 1, 0.16)
+			eb.add_boat("me", eb.now_ms() - 2000, "me", "", false)
+			eb.update(0.05)
+			var path: Array = ebc["boats"]["path"]
+			var mid := WorldData.to_vec2(path[2]).lerp(WorldData.to_vec2(path[3]), 0.55)
+			_stand(mid + Vector2(70, 40), mid + Vector2(96, 50))
+		"slipway":
+			_tide(_base + 4, 0.0)
+			var s := WorldData.to_vec2(ebc["boats"]["slip"]["at"])
+			_stand(s + Vector2(10, 22), s + Vector2(40, 30))
+		"prints", "sparkle":
+			var sp := String(_stages[_at]) == "sparkle"
+			_tide(_base + 6, 0.5 if not sp else 0.3)
+			eb.set_sparkle(sp)
+			var td = _world._secret_dir.tide_director()
+			var y := 700.0
+			var x := -300.0
+			var want: float = td.level() + (0.01 if sp else 0.12)
+			while y > -700.0 and td.field().elev_at(Vector2(x, y)) > want:
+				y -= 4.0
+			_stand(Vector2(x - 60, y), Vector2(x - 90, y + 16))
+			_walk = Vector2(1.0, 0.0)
 		"bench":
-			_tide_at(140.0)
-			for id in ["eb_waymark_10", "eb_waymark_11", "eb_waymark_12", "eb_waymark_09"]:
-				net._dispatch("lamp_lit", { "id": id, "left_ms": 300000, "by": "x" })
-			var eb = _ebb()
+			eb.set_sparkle(false)
+			_tide(_base + 8, 0.35)
 			eb._night.lie_for = 0.2
 			eb._night.fade_in = 0.8
+			eb._beam_t = 2.0
 			_sit_me("eb_watch_a")
-		"sparkle":
-			_tide_at(100.0)
-			var eb = _ebb()
-			eb.set_sparkle(true)
-			# walk along the water's edge at half tide: up the flats from x = -420 until the sand is just under it
-			var td = _world._secret_dir.tide_director()
-			td.update(0.016)
-			var y := 600.0
-			while y > -600.0 and td.field().elev_at(Vector2(-420, y)) > td.level() - 0.015:
-				y -= 4.0
-			_stand(Vector2(-480, y), Vector2(-510, y + 14))
-			_walk = Vector2(1.0, 0.0)
-		"bottle", "glass":
-			var key := "eb_bottle" if String(_stages[_at]) == "bottle" else "eb_glass"
-			for d in _world._kit_dirs:
-				if d.has_method("live"):
-					for l in d.live():
-						if String(l["key"]) == key:
-							var p: Vector2 = l["pos"]
-							_stand(p + Vector2(-26, 14), p + Vector2(-46, 26) if key == "eb_bottle" else p + Vector2(22, 8))
-		"pickups":
-			_tide_at(150.0)
-			var pk: Array = spec["pickups"]
-			for q in pk:
-				if String(q["kind"]) == "eb_cockle":
-					var p := WorldData.to_vec2(q["position"])
-					_stand(p + Vector2(-30, 20), p + Vector2(-60, 30))
-					break
-
-
-func _marks(spec: Dictionary) -> Array:
-	var out: Array = []
-	for p in spec["props"]:
-		if String(p["type"]) == "eb_waymark":
-			out.append(WorldData.to_vec2(p["position"]))
-	return out
-
-
-func _index(id: String) -> int:
-	var seats: SeatLogic = PlayerView.seats
-	for i in seats.size():
-		if String(seats.seat(i)["id"]) == id:
-			return i
-	push_error("no seat " + id)
-	return 0
 
 
 func _sit_me(id: String) -> void:
 	if _world._player.is_sitting():
 		_world._player.stand_up()
-	var i := _index(id)
+	var i: int = PlayerView.seats.index_of(id)
 	_world._companion.position = PlayerView.seats.stand_point(i) + Vector2(-20, 6)
 	_world._seat_dir.sit_on(i)
 
 
-func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
-	var at: Vector2 = seats.seat(_index(id))["at"]
+func _peer_at(at: Vector2, look: int) -> void:
 	_peers += 1
 	var pid := "peer-%d" % _peers
 	var pd = _world._presence_dir
 	pd._on_peer_joined(pid)
-	var net := root.get_node("/root/Net")
-	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
+	_net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
 	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
-	pair["player"].set_remote_state(at, Vector2.DOWN)
+	pair["player"].set_remote_state(at, Vector2.LEFT)
 	pair["companion"].position = at + Vector2(26, 12)
 	pair["companion"].set_remote_state(at + Vector2(26, 12), Vector2.DOWN)
 

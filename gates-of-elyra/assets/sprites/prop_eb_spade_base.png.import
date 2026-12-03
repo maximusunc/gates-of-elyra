@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1pifjpvftseo"
-path="res://.godot/imported/eb_bottle.png-31eff2e599dd0106882581e9ed7711c8.ctex"
+uid="uid://c3jbag0nldbx2"
+path="res://.godot/imported/prop_eb_spade_base.png-675579713ac9e96de440a06fcffb7023.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/eb_bottle.png"
-dest_files=["res://.godot/imported/eb_bottle.png-31eff2e599dd0106882581e9ed7711c8.ctex"]
+source_file="res://assets/sprites/prop_eb_spade_base.png"
+dest_files=["res://.godot/imported/prop_eb_spade_base.png-675579713ac9e96de440a06fcffb7023.ctex"]
 
 [params]
 

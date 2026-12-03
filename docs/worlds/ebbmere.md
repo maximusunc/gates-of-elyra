@@ -1,83 +1,104 @@
 # Ebbmere: living on the flats
 
 Ebbmere's secret is the sand-dollar on the far bar at the lowest tide. These pieces make the flats somewhere to come
-back to after that. Most of them are the world kit (`docs/world-kit.md`) switched on from the spec. Three are
-Ebbmere's own, in its world director. Everything lives on the land the highest tide never reaches, or goes out onto
-the flats with the tide. The generator checks both: nothing sits in the deep sea, and the fire, the dune bed, the
-chime and the bench all stay dry at high water. Layout, words and numbers are in `tools/gen_ebbmere_world.py`. The
-art is in `gates-of-elyra/tools/pixelart/ebbmere.py`, baked by `gen_ebbmere.py`. Shots are in `shots/ebbmere/`.
+back to after that. Every one of them grows out of the thing only Ebbmere has: **the shared tide** over a baked
+**seabed**. The tide is a pure function of the clock (`TideClock`, with its Elixir twin `Server.Tide`), so everyone
+sees the same water; the seabed (`TideField`) says how high every patch of sand stands. What the water covers and
+uncovers, brings and takes, is what there is to do here. None of it is the world kit's furniture: no fire circle,
+chimes, garden, lamp trail, pickups or daily finds.
 
-**The Driftwood Fire and the shell chime.** Just south-east of where you arrive, among the dune pines, a driftwood
-fire burns in a ring of beach stones. Three bleached logs stand round it, with two places on each. Sit down and the
-salt in the wood turns the flames blue at the tips. The fire burns brighter the more people sit round it, and slowly
-back down after they go. While you sit you can wave, yawn or hum, and the hum is a soft note. West of
-the fire hang five shells and bits of sea-glass on cords. Tap one, examine it, or press Use near them and it rings for
-everyone in the world. The notes are A major pentatonic, rendered by
-`gen_chimes.py --prefix eb --notes 69,71,73,76,78 --hums 57,61,64 --bell 2.6`.
-- Spec: `hangout.fire` (`eb_fire`, seat prefix `eb_fire_log_`), `seats`, `fences`, `sit_lines`, `hangout.gestures`,
-  `hangout.hum`, `hangout.chimes` (`eb_shell_chime`).
-- Art: `prop_eb_fire_ring`, `prop_eb_fire_log`, `assets/audio/eb_chime_*.ogg`, `eb_hum_*.ogg`.
+Layout, words and numbers are the spec's `ebbmere` block, written by `tools/gen_ebbmere_world.py`, which also checks
+the layout against the seabed (castle spots stand between the low and high water, highest first; the bench stays dry
+at high water; nothing sits in the deep sea). The art is in `gates-of-elyra/tools/pixelart/ebbmere.py`, baked by
+`gen_ebbmere.py`. The rules are the pure `EbbAlmanac` (`scripts/world/ebb_almanac.gd`). The shared parts go through
+the world's own server hook, `Server.Worlds.Ebbmere` (`server/lib/server/worlds/ebbmere.ex`, `w:` events). The client
+is `mechanics/worlds/ebbmere.gd` (the director) and `ebbmere_views.gd` (its drawing). Shots are in `shots/ebbmere/`.
 
-**The Lamplighters' Way.** Thirteen old waymark posts mark a way from the dunes by the landing out across the flats
-to Lantern Point. Each post has a little lantern. They stand dim until somebody touches one: tap it, examine it, or
-press Use beside it ("Light"). It then burns warm for everyone in the world for six minutes, then eases back. At high
-tide the outer posts stand in the water and their lights lie on it. The server checks the post and that you're beside
-it (`Server.Lamps`). Out walking, your companion now and then notices a dim one and goes to look.
-- Spec: `hangout.lamps` (types `["eb_waymark"]`, `warm_seconds` 360, label "a waymark lantern"), and the art block's
-  `prop_lights.eb_waymark` (dim, plus its `warm` pool).
-- Art: `prop_eb_waymark`.
+**Footprints the tide takes.** Walk across the tide's sand and your prints stay there, and so do your companion's
+and every friend's, until the water reaches them: the flood comes up the flats and wipes them out from the bottom up,
+on everyone's screen at the same moment, because it's the same tide. Up on the dry dunes the wind fills a print in
+after a few seconds. Wading leaves none. *Why only here:* nowhere else does the ground know how high the water will
+come; a print's life is its elevation against the shared tide (`EbbAlmanac.print_kept`, `tide_sand`).
+- Spec: `ebbmere.prints` (`spacing`, `max`, `dry_life`, `high`, colours, the first-time line).
+- Client: `Prints` in `ebbmere_views.gd`, one node over the tide layer; it redraws at most ten times a second and only
+  while something changed or the view has moved past what it last drew.
 
-**Beachcombing and the Dune Bed.** Three things lie about to be picked up, and each grows back for everyone after a
-while:
-- cockle shells on the shell ridges (item 1080, back after 6 minutes);
-- sea pinks on the dunes (1081, 10 minutes);
-- samphire along the creek and pool edges (1082, 8 minutes).
+**Sea-sparkle.** About one UTC day in five, never announced, the prints on wet sand bloom blue-green as they're made
+and fade over a few seconds: you, your companion and friends leave glowing trails along the water's edge. Only the
+sand under the water or in the glossy band just behind it sparkles, so the sparkle moves in and out with the tide.
+The first time, your companion pounces on its own glowing pawprints. *Why only here:* it is the prints' own glow,
+and the wet band is the tide's. Calendar: `DayClock.occasional` (`EbbAlmanac.is_sparkle_day`), the same for everyone.
+- Spec: `ebbmere.sparkle` (`every`, `salt`, `band`, `color`, `glow_life`, `lines`).
 
-Every one sells to the fishmonger for a coin. A ring of stones by the fire holds the Dune Bed, nine spots in the sand.
-By a free spot with two things from the flats, Use says "Plant". The server takes them as the seed and something
-sprouts at once for everyone. An hour later it opens into one of five dune flowers: thrift, sea holly, horned poppy,
-sea kale or bindweed. It stays open for most of a day, wilts, and frees the spot. Each planting carries the planter's
-name. Your companion sniffs a flower that opened lately.
-- Spec: `items`, `pickups` (with `regrow_seconds`), and `hangout.garden` (`eb_dune_bed`, `seed_items` of the three,
-  atlas `eb_garden.png`).
-- Server: `Server.Harvest`, `Server.Garden`.
-- Art: `prop_eb_dune_bed`, `eb_garden.png`, item icons in `assets/sprites/items/eb_*.png`.
+**The Building Sands.** Twelve patches of firm, damp sand step down the flats south-west of the landing, from high
+sand the sea barely reaches to low sand it takes quickly; an old wooden spade stands by the top one. On a dry patch,
+Use says **Build** (or tap the patch): a sandcastle rises there for everyone in the world. If your companion is in a
+form that can dig (fox, rabbit or wolf, as for the buried spots) and close by, it runs over and digs a moat round it.
+The castle stands until the rising water reaches its sand. It's yours meanwhile, examined as "<name>'s sandcastle"
+with two of its features and "the tide will have it in about four minutes". As the flood comes up it laps at the
+walls, slumps and sinks into a soft mound, then smooth sand again, and your companion watches it go. Build on the
+high sand and it lasts the tide; build low and you can sit and watch the sea take it. *Why only here:* the castle's
+whole life is set by where it stands on the seabed and when the shared flood crosses that height.
+- Server: `castle_build {spot, moat}` checks the spot, that you're beside it and that its sand is dry now, and that
+  nothing stands there; it keeps `eb_castle:<spot>` (and the moat) until the water reaches it, in the generic
+  "warm until" store of `Server.Lamps` (its public API, unchanged), and broadcasts `castle {spot, left_ms, moat, by,
+  name}`. Newcomers get what stands in `flats`.
+- Rules: `EbbAlmanac.wash_in_s` (when the flood reaches a height; twin `wash_ms`), `slump`, `castle_design`,
+  `castle_features`.
+- Spec: `ebbmere.castles` (`spots [{at, elev}]`, `reach`, `margin`, `moat_reach`, `slump`, `mound_s`, `features`,
+  `lines`). Art: `eb_castles.png` (four designs, four stages each), `prop_eb_spade`.
 
-**The Strand Bottle and the sea-glass.** Each UTC day a bottle washes up at one of nine places along the strand line.
-It is the same place for everyone, chosen by the world kit's daily finds, and you see it once you come near. Use says
-"Open": it's 3 coins, once a day. A moment later the day's **note** is read out. There are fourteen short notes from
-the lamplighters, sailors and children who left them. They come round in turn, one a day, the same for everyone
-(`EbbAlmanac.note_index`). Somewhere by the pools lies a piece of sea-glass that only shows when you and your
-companion come by together. It's 2 coins and the sea-glass itself (item 1083, a trinket that sells for 2).
-- Spec: `hangout.daily_finds` (`eb_bottle`, `eb_glass`) and `ebbmere.notes`.
-- Server: `Server.DailyFinds`.
-- Client: the kit's daily-find director, plus `mechanics/worlds/ebbmere.gd` for the note.
-- Art: `eb_bottle.png`.
+**The tide pools.** Every high water leaves something new in each of the fifteen pools: a shrimp, a blenny, a beadlet
+anemone, a hermit crab, sometimes nothing. While the sea is under a pool's rim you can see them through the water,
+drifting and twitching, and tap the pool to hear what's in it. Once the flood is over the rim, the pool is the sea's;
+next tide, something else. About one pool in five holds something rare (a seahorse, a little octopus, a moon jelly or
+a pipefish): your companion goes very still and looks into the water as you come by, and finding one pays 4 coins,
+once a UTC day. What's in every pool is a hash of the tide's cycle number and the pool, so everyone sees the same
+creatures with nothing sent. *Why only here:* the pools only exist as pools between two tides, and each tide restocks
+them.
+- Server: `pool_look {pool}` checks you're at it, that the water is under its rim (now and a moment ago), and that this
+  tide left something rare (`pool_rare`, the twin of the client's); then the coins once a day (ledgered, a fixed
+  correlation id per player, world and day). Replies `pool_ok` or `pool_refused`.
+- Rules: `EbbAlmanac.pool_cut_off`, `pool_rare`, `pool_commons`, `pool_offset`, `hash01`.
+- Spec: `ebbmere.pools` (`list [{at, r, rim}]`, the rim being the seabed's lowest point round the pool; `reach`,
+  `margin`, `rare_chance`, `coins`, `see`, `common`, `rare`, `lines`). Art: `eb_pool_life.png` (twelve creatures),
+  drawn by `PoolLife` UNDER the tide layer, so you see them through the water.
 
-**Sea-sparkle.** About one UTC day in five, never announced, the wet sand lights up where anyone steps on it. Teal
-glowing prints follow you, your companion and friends across the flats and along the water's edge, then fade. They
-show only on wet sand: under the water, or in the glossy band just behind it. That comes from the tide's own seabed
-field and level, so the sparkle moves in and out with the tide. The first time you walk out onto it, your companion
-pounces on its own glowing prints. The sparkle calendar is `DayClock.occasional`, the same on every screen
-(`EbbAlmanac.is_sparkle_day`). The trail is the shared `GlowTrail`, fed only the walkers on wet sand. It exists only on
-a sparkle day.
-- Spec: `ebbmere.sparkle` (`every`, `salt`, `band`, `footprints`, `lines`).
+**The old slipway.** At the head of the first creek a flight of worn stone steps goes down into the flats. At high
+water, Use there says **Launch** (or tap the steps): you set a little driftwood boat with a scrap of sail on the
+water. It rides at the steps while the tide is still rising; once it turns, the ebb carries it down the creek and out
+past the bars, faster at half tide, and it's gone before the lowest water. Everyone in the world sees every boat, each
+with its own sail and line; your companion watches yours all the way down. One boat each, per tide. *Why only here:*
+the boat is carried by the shared ebb, and where it is is a function of the tide since you launched it.
+- Server: `boat_launch` checks you're at the steps and the water is up to them, once per tide; broadcasts `boat {id,
+  at, by, name}`. Newcomers get the boats still afloat in `flats`.
+- Rules: `EbbAlmanac.boat_progress`, `along`.
+- Spec: `ebbmere.boats` (`slip {at, elev}`, `reach`, `grace`, `life_s`, `path`, `sails`, `lines`). Art: `eb_boat.png`,
+  `prop_eb_slipway`.
 
-**The Lamplighters' Bench.** On Lantern Point, beside the lighthouse, stands an old bench facing the sea. Sit there
-for a few seconds and *your* evening comes down slowly. It's only on your screen, and nothing is sent: friends just
-see you sitting. The light goes lilac-blue, the view drifts out over the water, and any waymark somebody lit shines
-across the sand. Your companion leans against you and watches the lighthouse lamp. Get up and the evening holds about
-twenty seconds, then eases back. The timing is the pure `DeepNight`, fed "sat on the bench" instead of "in a
-hammock". The wash is the host's `set_deep_night`, and the view is `EbbAlmanac.ease_view` / `view_at` through
-`CameraRig.hold_view`.
-- Spec: `ebbmere.watch` (`seats`, `sit_seconds`, `fade_in`, `linger`, `fade_out`, `look`, `zoom`, `tint`, `lines`).
-- Art: `prop_eb_watch_bench`.
+**The Lamplighters' Bench.** On Lantern Point, beside the lighthouse, stands an old bench facing the sea. Sit there a
+few seconds and *your* evening comes down: the light goes long and blue, the view drifts out over the water, and up
+in the lighthouse the lamp wakes and its beam starts to turn, sweeping slowly across the sand and the water. It's
+only on your screen, and nothing is sent: friends just see you sitting. Your companion leans against you and watches
+the beam go round. Get up and the evening holds about twenty seconds, then eases back. *Why only here:* it is the
+lighthouse's own beam, over the flats it once watched for the lamplighters.
+- Timing: the pure `DeepNight`, fed "sat on the bench". The wash is the host's `set_deep_night`; the view is
+  `EbbAlmanac.ease_view` / `view_at` through the viewport's `CameraRig.hold_view`; the beam is `EbbAlmanac.beam_angle`
+  drawn by `Beam` (additive).
+- Spec: `ebbmere.watch` (`seats`, `sit_seconds`, `fade_in`, `linger`, `fade_out`, `look`, `zoom`, `tint`, `beam`,
+  `lines`). Art: `prop_eb_watch_bench`.
+
+**Cost.** One cosine a frame for the level; the prints node checks the four or so walkers a frame. Use, the examine
+entries, castles' slump, the pools and the companion's noticing run on a quarter-second tick. Castles redraw only when
+something changes or animates; pools at 8 fps while one with life is on screen; boats only while one is afloat.
 
 **Tests.**
-- `tests/test_ebb_almanac.gd` (sparkle days, notes, wet sand, the bench's view).
-- `tests/smoke_ebbmere_living.gd`: every piece is up, the bench's evening comes and goes, only walkers on wet sand
-  sparkle, and the bottle reads its note.
-- `server/test/ebbmere_living_test.exs`: the committed seed's items, lamps, bed and finds, then the channel picking a
-  cockle, lighting a waymark, planting and opening today's bottle.
-- To look at it: `tests/shot_ebbmere.gd -- <dir> fire embers garden garden_open waymarks waymarks_high sparkle bottle
-  glass pickups bench`. Put `bench` last, because its evening lingers.
+- `tests/test_ebb_almanac.gd`: the hash (vectors shared with the server), prints, sparkle days, castles' wash time and
+  slump, pools, boats, the bench's view.
+- `tests/smoke_ebbmere_living.gd`: none of the kit's furniture; prints laid on the tide's sand, glowing on wet sand on
+  a sparkle day, taken by the high water; Build, a castle for everyone, slumped and gone; a rare pool judged and named;
+  Launch at high water only, and the ebb carrying the boat out; the bench's evening, view and beam, and home again.
+- `server/test/ebbmere_test.exs`: the committed seed, the pure twins, then the channel at chosen moments of the tide
+  (castles, boats and pools, refusals, the join push, the coins once a day).
+- To look at it: `tests/shot_ebbmere.gd -- <dir> castles castles_tide pools pools_high boats slipway prints sparkle
+  bench`. Put `bench` last, because its evening lingers.
