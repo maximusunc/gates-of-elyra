@@ -98,6 +98,10 @@ func _next() -> void:
 	var net := root.get_node("/root/Net")
 	if _world._player.is_sitting():
 		_world._player.stand_up()
+	if _at > 0 and String(_stages[_at - 1]) == "steaming":
+		var st: Node = _world._player.get_node_or_null("BatherSteam")
+		if st != null:
+			st.queue_free()
 	for pid in _world._presence_dir._remote_pairs.keys():
 		_world._presence_dir._on_peer_left(pid)
 	match String(_stages[_at]):
