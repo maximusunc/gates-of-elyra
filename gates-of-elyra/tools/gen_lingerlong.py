@@ -16,6 +16,13 @@ Writes, each with a .import sidecar:
   assets/sprites/ll_{marble,caustics,clouds}.png    tileable shader textures (NOT @2x)
   data/ll_details.json                              per sprite: foot, w, h (world px) and, for props, layers
 
+and, for living there (docs/worlds/lingerlong.md; target "life" makes only these and the new props):
+
+  assets/sprites/ll_vase_flowers.png                the vases' atlas (Flowers for the Nobodies), 1x
+  assets/sprites/ll_reserved.png, ll_cake_slice.png the saved seat's card and the birthday slice (daily finds), 1x
+  assets/sprites/ll_cake_table@2x.png, ll_balloon@2x.png   the birthday's table and a balloon (the world director)
+  assets/sprites/items/ll_*.png                     the world's item icons (and the Use button's prism and card)
+
 ll_details.json is keyed by file name without "@2x.png" (props by their bare name, e.g. "ll_bench", whose
 files are ll_bench_<layer>@2x.png). `w` and `h` are the whole image in world px (half its pixel size); `foot`
 is world px from the image's bottom edge up to the foot line, where the thing meets the floor. The fountain's
@@ -39,11 +46,13 @@ from gen_pals import import_text  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SPRITES = os.path.join(ROOT, "assets", "sprites")
+ITEMS = os.path.join(SPRITES, "items")
+LIFE_PROPS = ["prism_rose", "prism_mint", "prism_lilac", "prism_gold", "vase"]
 DETAILS = os.path.join(ROOT, "data", "ll_details.json")
 
 
-def _save(img, name):
-    path = os.path.join(SPRITES, name)
+def _save(img, name, folder=SPRITES):
+    path = os.path.join(folder, name)
     img.save(path, optimize=True)
     rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
     with open(path + ".import", "w") as f:
@@ -71,8 +80,10 @@ def export_all(only=None):
         for stem in ("ll_lamp", "ll_lamp_lit"):
             details[stem]["light_y"] = art.LAMP_LIGHT_Y
         details["ll_arch"]["door"] = {"w": art.ARCH_DOOR_W, "h": art.ARCH_DOOR_H}
-    if only in (None, "props"):
+    if only in (None, "props", "life"):
         for name in art.PROPS:
+            if only == "life" and name not in LIFE_PROPS:
+                continue
             base, tint, gloss, layers = art.make_prop(name)
             _save(base, "ll_%s_base@2x.png" % name)
             if tint is not None:
@@ -80,7 +91,22 @@ def export_all(only=None):
             if gloss is not None:
                 _save(gloss, "ll_%s_gloss@2x.png" % name)
             details["ll_" + name] = dict(_entry(base, art.FOOT_PROP // 2), layers=layers)
-        details["ll_table_set"]["light_y"] = art.TABLE_LIGHT_Y
+        if "ll_table_set" in details:
+            details["ll_table_set"]["light_y"] = art.TABLE_LIGHT_Y
+        for c in art.PRISM_GLASS:
+            details["ll_prism_" + c]["light_y"] = art.PRISM_LIGHT_Y
+        details["ll_vase"]["mouth"] = art.VASE_MOUTH
+    if only in (None, "life"):
+        _save(art.vase_atlas(), "ll_vase_flowers.png")
+        _save(art.reserved_card(), "ll_reserved.png")
+        _save(art.cake_slice_find(), "ll_cake_slice.png")
+        img = art.cake_table()
+        _save(img, "ll_cake_table@2x.png")
+        details["ll_cake_table"] = _entry(img, art.CAKE_TABLE_FOOT)
+        _save(art.balloon(), "ll_balloon@2x.png")
+        os.makedirs(ITEMS, exist_ok=True)
+        for key in art.ITEM_ICONS:
+            _save(art.item_icon(key), "%s.png" % key, ITEMS)
     if only in (None, "textures"):
         _save(art.tex_marble(), "ll_marble.png")
         _save(art.tex_caustics(), "ll_caustics.png")
