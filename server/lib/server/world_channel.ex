@@ -2094,6 +2094,11 @@ defmodule Server.WorldChannel do
       {:state, %{} = state}, sock ->
         assign(sock, :hook_state, state)
 
+      # a hook that took or gave an item: this player's bag, as the server now has it (the usual `inventory` push)
+      :inventory, sock ->
+        push(sock, "inventory", inventory_snapshot(sock.assigns.user_id))
+        sock
+
       other, sock ->
         Logger.warning("world hook: ignored action #{inspect(other)}")
         sock

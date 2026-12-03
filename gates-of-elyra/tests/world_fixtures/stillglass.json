@@ -576,7 +576,10 @@
 					"sg_driftlog",
 					"sg_reedclump",
 					"sg_post",
-					"sg_sign_stone"
+					"sg_sign_stone",
+					"sg_step",
+					"sg_looking_stone",
+					"sg_ledge"
 				]
 			}
 		},
@@ -1006,7 +1009,6 @@
 		[1121, 39, "round"],
 		[1218, 494, "round"],
 		[-27, 684, "willow"],
-		[-78, 647, "willow"],
 		[-593, 628, "willow"],
 		[1020, 537, "willow"],
 		[829, 713, "willow"],
@@ -1134,6 +1136,15 @@
 		{"id": "east_shallows_sg_reedclump_13", "type": "sg_reedclump", "position": [1484, 641], "color": [1.0, 1.0, 1.0], "label": "a clump of reeds"},
 		{"id": "east_shallows_sg_reedclump_14", "type": "sg_reedclump", "position": [1232, 633], "color": [1.0, 1.0, 1.0], "label": "a clump of reeds"},
 		{"id": "east_shallows_sg_reedclump_15", "type": "sg_reedclump", "position": [1444, 188], "color": [1.0, 1.0, 1.0], "label": "a clump of reeds"},
+		{"id": "sg_step_0", "type": "sg_step", "position": [-144, -250], "color": [1.0, 1.0, 1.0], "label": "the listening steps", "interactive": true, "lore": "Flat stones laid down the bank to the water, worn hollow in the middle by people sitting. Sit here with someone and the lake has two of you each. Hum, and see what it does."},
+		{"id": "sg_step_1", "type": "sg_step", "position": [-122, -233], "color": [1.0, 1.0, 1.0], "label": "a step down to the water"},
+		{"id": "sg_step_2", "type": "sg_step", "position": [-100, -218], "color": [1.0, 1.0, 1.0], "label": "a step down to the water"},
+		{"id": "sg_step_3", "type": "sg_step", "position": [-78, -204], "color": [1.0, 1.0, 1.0], "label": "a step down to the water"},
+		{"id": "sg_step_4", "type": "sg_step", "position": [-56, -191], "color": [1.0, 1.0, 1.0], "label": "a step down to the water"},
+		{"id": "sg_looking_stone", "type": "sg_looking_stone", "position": [1012, -11], "color": [1.0, 1.0, 1.0], "label": "the looking stone", "tags": ["quiet", "odd"], "interactive": true, "lore": "A smooth stone on the point, just big enough for one and a companion. It is cold, and the lake in front of it is darker than the rest, as if it were remembering something. Sit, and keep still a while."},
+		{"id": "sg_ledge_west", "type": "sg_ledge", "position": [-1040, 260], "color": [1.0, 1.0, 1.0], "label": "a skipping ledge", "tags": ["water", "play"], "interactive": true, "lore": "A flat rock at the very edge of the water, the right height for skipping stones. Whatever you throw in here, the lake throws a second one back, upside down, and now and then it does not stop when yours does."},
+		{"id": "sg_ledge_south", "type": "sg_ledge", "position": [-40, 624], "color": [1.0, 1.0, 1.0], "label": "a skipping ledge", "tags": ["water", "play"], "interactive": true, "lore": "A flat rock at the very edge of the water, the right height for skipping stones. Whatever you throw in here, the lake throws a second one back, upside down, and now and then it does not stop when yours does."},
+		{"id": "sg_ledge_north", "type": "sg_ledge", "position": [180, -374], "color": [1.0, 1.0, 1.0], "label": "a skipping ledge", "tags": ["water", "play"], "interactive": true, "lore": "A flat rock at the very edge of the water, the right height for skipping stones. Whatever you throw in here, the lake throws a second one back, upside down, and now and then it does not stop when yours does."},
 		{"id": "shore_0", "type": "sg_shore", "position": [-567, 558], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_1", "type": "sg_shore", "position": [-581, 561], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_2", "type": "sg_shore", "position": [-596, 564], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
@@ -1507,6 +1518,303 @@
 		{"id": "shore_370", "type": "sg_shore", "position": [1137, 197], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_371", "type": "sg_shore", "position": [1132, 213], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8}
 	],
+	"items": [
+		{"id": 1340, "key": "sg_skip_stone", "name": "Skipping Stone", "category": "material", "color": [0.74, 0.78, 0.84], "sell": 1, "pickup": "a flat skipping stone"},
+		{"id": 1341, "key": "sg_mirror_pebble", "name": "Mirror Pebble", "category": "trinket", "color": [0.86, 0.92, 0.98], "sell": 2},
+		{"id": 1342, "key": "sg_lily", "name": "Dry Water-Lily", "category": "trinket", "color": [0.96, 0.94, 0.98], "sell": 2}
+	],
+	"pickups": [
+		{"id": "sg_skip_stone_1", "kind": "sg_skip_stone", "position": [655, 652], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_2", "kind": "sg_skip_stone", "position": [-1022, 451], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_3", "kind": "sg_skip_stone", "position": [346, 623], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_4", "kind": "sg_skip_stone", "position": [818, 580], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_5", "kind": "sg_skip_stone", "position": [-702, 615], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_6", "kind": "sg_skip_stone", "position": [-441, 724], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_7", "kind": "sg_skip_stone", "position": [-554, 581], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_8", "kind": "sg_skip_stone", "position": [244, 694], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_9", "kind": "sg_skip_stone", "position": [545, 697], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_10", "kind": "sg_skip_stone", "position": [-1017, 476], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_11", "kind": "sg_skip_stone", "position": [-1069, -80], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_12", "kind": "sg_skip_stone", "position": [-1051, 187], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_13", "kind": "sg_skip_stone", "position": [-1024, 311], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_14", "kind": "sg_skip_stone", "position": [-964, -143], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_15", "kind": "sg_skip_stone", "position": [375, -298], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_16", "kind": "sg_skip_stone", "position": [436, -267], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_17", "kind": "sg_skip_stone", "position": [-917, -243], "regrow_seconds": 300},
+		{"id": "sg_skip_stone_18", "kind": "sg_skip_stone", "position": [-869, -336], "regrow_seconds": 300}
+	],
+	"seats": [
+		{"id": "sg_step_0", "at": [-144, -257], "face": [0, 1], "off": [-144, -273], "pose_lift": -2},
+		{"id": "sg_step_1", "at": [-122, -240], "face": [0, 1], "off": [-122, -256], "pose_lift": -2},
+		{"id": "sg_step_2", "at": [-100, -225], "face": [0, 1], "off": [-100, -241], "pose_lift": -2},
+		{"id": "sg_step_3", "at": [-78, -211], "face": [0, 1], "off": [-78, -227], "pose_lift": -2},
+		{"id": "sg_step_4", "at": [-56, -198], "face": [0, 1], "off": [-56, -214], "pose_lift": -2},
+		{"id": "sg_looking_stone", "at": [1012, -13], "face": [-0.5, 0.866], "off": [1020, -29], "pose_lift": -3}
+	],
+	"sit_lines": ["You sit at the water's edge. Down in the lake, you sit down too.", "You sit very still. The lake keeps still with you."],
+	"hangout": {
+		"gestures": [
+			"hum"
+		],
+		"hum": {
+			"sounds": [
+				"res://assets/audio/sg_hum_0.ogg",
+				"res://assets/audio/sg_hum_1.ogg",
+				"res://assets/audio/sg_hum_2.ogg"
+			],
+			"volume_db": -15
+		}
+	},
+	"stillglass": {
+		"skip": {
+			"ledges": [
+				{
+					"id": "sg_ledge_west",
+					"at": [
+						-1040,
+						260
+					],
+					"dir": [
+						0.993,
+						-0.119
+					]
+				},
+				{
+					"id": "sg_ledge_south",
+					"at": [
+						-40,
+						624
+					],
+					"dir": [
+						0.1,
+						-0.995
+					]
+				},
+				{
+					"id": "sg_ledge_north",
+					"at": [
+						180,
+						-374
+					],
+					"dir": [
+						-0.148,
+						0.989
+					]
+				}
+			],
+			"reach": 56,
+			"item": "sg_skip_stone",
+			"gap_ms": 2500,
+			"odd_every": 4,
+			"sure_after": 2,
+			"gift": {
+				"coins": 3,
+				"item": "sg_mirror_pebble"
+			},
+			"flight": {
+				"first": 70,
+				"shrink": 0.78,
+				"height": 0.32,
+				"speed": 230.0,
+				"odd_hops": 3,
+				"odd_step": 40.0,
+				"lift": 14.0
+			},
+			"lines": {
+				"need": "You'll need a flat stone. They lie along the shore, by the water.",
+				"far": "Walk up to the ledge to skip a stone from it.",
+				"first": "The stone skips across the lake. Under it, upside down, its reflection skips too.",
+				"odd": "Your stone sinks. Its reflection doesn't: it skips on alone, three more, very neat.",
+				"gift": "Something comes back across the water and lands at your feet: a pebble, dry, polished like a mirror. %d coins.",
+				"companion": "Your companion watches the water where the stone went in, ears up."
+			}
+		},
+		"steps": {
+			"seats": [
+				"sg_step_0",
+				"sg_step_1",
+				"sg_step_2",
+				"sg_step_3",
+				"sg_step_4"
+			],
+			"center": [
+				-100,
+				-105
+			],
+			"reach": 140.0,
+			"window": 5.0,
+			"cooldown": 14.0,
+			"sounds": [
+				"res://assets/audio/sg_chime_0.ogg",
+				"res://assets/audio/sg_chime_1.ogg"
+			],
+			"volume_db": -10,
+			"lines": {
+				"hum": "Rings spread out on the water from where your reflection sits.",
+				"answer": "The lake hums back: one low note, from somewhere out in the middle.",
+				"again": "The lake hums back."
+			}
+		},
+		"boat": {
+			"posts": [
+				{
+					"post": [
+						-420,
+						-358
+					],
+					"moor": [
+						-394,
+						-268
+					],
+					"gift": [
+						-414,
+						-286
+					]
+				},
+				{
+					"post": [
+						560,
+						-304
+					],
+					"moor": [
+						586,
+						-202
+					],
+					"gift": [
+						566,
+						-229
+					]
+				}
+			],
+			"route": [
+				[
+					-394,
+					-268
+				],
+				[
+					-304,
+					-253
+				],
+				[
+					-214,
+					-223
+				],
+				[
+					-124,
+					-159
+				],
+				[
+					-34,
+					-149
+				],
+				[
+					56,
+					-238
+				],
+				[
+					146,
+					-255
+				],
+				[
+					236,
+					-255
+				],
+				[
+					326,
+					-208
+				],
+				[
+					416,
+					-127
+				],
+				[
+					506,
+					-103
+				],
+				[
+					586,
+					-202
+				]
+			],
+			"moor_s": 150,
+			"cross_s": 110,
+			"offset_s": 37,
+			"sprite": "res://assets/sprites/sg_boat.png",
+			"foot": [
+				18,
+				19
+			],
+			"gift": {
+				"coins": 4,
+				"item": "sg_lily",
+				"reach": 62,
+				"sprite": "res://assets/sprites/sg_lily_gift.png"
+			},
+			"notice": 300.0,
+			"lines": {
+				"notice": "Your companion has seen something in the water: a little boat, upside down, with nobody in it. Nobody on top of it, either.",
+				"moored": "The boat in the water has come in under the old post, as if someone had tied it up.",
+				"gift_label": "a dry water-lily",
+				"gift_lore": "A water-lily on the bank by the post, white and dry as paper. There are no lilies on this lake. The boat brought it.",
+				"given": "You pick up the lily. It smells of a summer somewhere else. %d coins.",
+				"already": "You've had a lily today. The boat comes back and forth; tomorrow it will bring another.",
+				"gone": "The boat has slipped its mooring. It'll be back.",
+				"far": "Walk up to the lily to take it."
+			}
+		},
+		"kept_night": {
+			"every": 5,
+			"salt": 23,
+			"level": 0.62,
+			"lines": {
+				"first": "The stars are out, down in the water. Only in the water: the sky is the same pale silver as ever.",
+				"companion": "Your companion stands at the edge and looks down into the night for a long while."
+			}
+		},
+		"looking": {
+			"seats": [
+				"sg_looking_stone"
+			],
+			"sit_seconds": 4.0,
+			"fade_in": 9.0,
+			"linger": 15.0,
+			"fade_out": 10.0,
+			"look": [
+				-90,
+				150
+			],
+			"zoom": 0.86,
+			"ease": 0.9,
+			"lines": {
+				"evening": "The lake forgets it is day. Down in the water the stars come out round your reflection, and a moon rises.",
+				"again": "Down in the water, the stars come out again.",
+				"companion": "Your companion lays its head against you. In the water, its reflection does the same."
+			}
+		},
+		"night": {
+			"moon": [
+				820,
+				160
+			],
+			"moon_radius": 13,
+			"deep": [
+				0.06,
+				0.09,
+				0.2
+			],
+			"high": [
+				0.16,
+				0.22,
+				0.4
+			],
+			"star": [
+				0.94,
+				0.96,
+				1.0
+			],
+			"density": 0.022
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Stillglass'). reveal.type 'reflection': stand the companion at the water's edge by 'start' and, once it settles, its reflection turns into a different animal (picked from 'species_pool', never the one worn) and walks the shore along 'trail' (waterline waypoints, the last is where the stone surfaces), waiting when the player falls behind (ReflectionWalker / ReflectionDirector); at the end the prop rises. The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "mirror_stone",

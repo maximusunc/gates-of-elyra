@@ -76,6 +76,12 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    # living by the lake (docs/worlds/stillglass.md): the reflected boat, its lily, the world's items
+    _save(art.boat(), "assets/sprites/sg_boat.png")
+    _save(art.lily_gift(), "assets/sprites/sg_lily_gift.png")
+    os.makedirs(os.path.join(ROOT, "assets", "sprites", "items"), exist_ok=True)
+    for key in art.ITEM_KEYS:
+        _save(art.item_icon(key), "assets/sprites/items/%s.png" % key)
 
 
 if __name__ == "__main__":
