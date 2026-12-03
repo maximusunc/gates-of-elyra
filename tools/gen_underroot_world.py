@@ -380,6 +380,277 @@ for g in FIREFLY_GLADES:
     ALL_PROPS[-1]["firefly_jar"] = True
 
 
+# ══ LIVING IN UNDERROOT (docs/worlds/underroot.md) ═══════════════════════════════════════════════════════════════
+# People who come down here leave light and company for whoever comes after. The pieces: sitting in the dark in the
+# Lantern Room (put your light down and the glow-worms come out, more of them the more of you there are); the small
+# folk's doors at the dead ends (one of them is home each day, its window lit and a seed-cake on the step, and your
+# companion senses the light through the roots); Lamplight nights (about one day in seven, never announced, everyone's
+# home); cairns for company on Cairn Row (the world kit's shared bed, as stacked stones); and way-marks scratched at
+# the turnings, which your companion will follow for you if you ask. Placed AFTER the scatter, so nothing else moves:
+# the scatter's own trees and loose props are cleared from round each new place instead.
+ORIGINAL_IDS = {p["id"] for p in SPECIAL}
+LIVING = []
+
+
+def clear_round(x, y, r):
+    """Drop the scatter's trees and loose props (never a hand-placed one) within r of (x, y)."""
+    global TREES, ALL_PROPS
+    TREES = [t for t in TREES if math.hypot(t[0] - x, t[1] - y) >= r]
+    ALL_PROPS = [p for p in ALL_PROPS if p["id"] in ORIGINAL_IDS or p.get("firefly_jar")
+                 or math.hypot(p["position"][0] - x, p["position"][1] - y) >= r]
+
+
+SEATS = []
+
+
+def seat(id, at, face, off, pose_lift=None):
+    n = math.hypot(face[0], face[1]) or 1.0
+    s = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
+         "off": [round(off[0]), round(off[1])]}
+    if pose_lift is not None:
+        s["pose_lift"] = pose_lift
+    SEATS.append(s)
+
+
+# ── the Lantern Room: blankets round the cold lantern, where people sit in the dark ───────────────────────────
+LANTERN = next(p["position"] for p in SPECIAL if p["id"] == "lantern_room_lantern")
+LR_CENTER = (LANTERN[0], LANTERN[1] + 34)
+LR_RECT = [X0 + 16 * P, Y0 + 1 * P, 4 * P, 2 * P]          # the chamber, for the glow-worms overhead
+clear_round(LR_CENTER[0], LR_CENTER[1], 120)
+for k, (dx, dy) in enumerate([(-64, -10), (-42, 34), (0, 50), (42, 34), (64, -10)]):
+    sx, sy = LR_CENTER[0] + dx, LR_CENTER[1] + dy
+    LIVING.append(prop("ur_lantern_blanket_%d" % k, "ur_blanket" if k % 2 == 0 else "ur_blanket_b", (sx, sy + 4), WHITE,
+                       "a folded blanket"))
+    seat("ur_lantern_seat_%d" % k, (sx, sy), (LANTERN[0] - sx, LANTERN[1] - sy),
+         (sx + dx * 0.3, sy + max(14, dy * 0.4)), pose_lift=2)
+
+# ── Cairn Row: nine flat stones in a row, somewhere to leave a cairn ──────────────────────────────────────────
+CAIRN_SPOTS = [[780 + 36 * k, 690 + (6 if k % 2 else 0)] for k in range(9)]
+for k, (x, y) in enumerate(CAIRN_SPOTS):
+    clear_round(x, y, 30)
+    LIVING.append(prop("ur_flatstone_%d" % k, "ur_flatstone", (x, y + 3), WHITE, "a flat stone"))
+CAIRN_LABEL = "a flat stone on Cairn Row"
+
+# ── pebbles to stack, in the tunnels between the Rootfall and Cairn Row, and round the Old Stair ──────────────
+rng3 = random.Random(0xCA1F)
+PICKUPS = []
+pebble_cells = sorted(c for c in OPEN if chamber_of(*c) is None and DIST[c] <= 22 and c[0] >= 9)
+rng3.shuffle(pebble_cells)
+for (i, j) in pebble_cells[:16]:
+    cx, cy = cell_center(i, j)
+    x, y = cx + rng3.uniform(-24, 24), cy + rng3.uniform(-24, 24)
+    PICKUPS.append({"id": "ur_pebble_%d" % (len(PICKUPS) + 1), "kind": "ur_pebble", "position": [round(x), round(y)],
+                    "regrow_seconds": 300})
+
+# ── the small folk's doors, at the dead ends ───────────────────────────────────────────────────────────────────
+FOLK = [  # (dead-end cell, who lives there)
+    ((12, 12), "Old Mother Burrow", "The step is swept so clean it shines. A note pinned to the door says 'Back soon', and it has been pinned there a long time."),
+    ((15, 12), "the Twigwhistles", "Three pairs of boots no longer than your thumb stand by the door, smallest to biggest, toes in a neat row."),
+    ((20, 9), "a beetle-keeper", "There's a little trough by the door, and the faint, busy smell of beetles. Whoever lives here is out walking them."),
+    ((20, 0), "a mender of cups", "A row of chipped thimbles sits along the sill, each one mended with a hair of gold."),
+    ((10, 11), "someone who sings", "You'd swear you heard humming behind the door, but when you listen it's only the roots, creaking."),
+    ((12, 1), "a keeper of the time", "A very small clock ticks somewhere inside, a little slower than yours. Down here it's probably right."),
+    ((5, 12), "the Pennyroots", "The bootscraper is worn to a curl. Somebody comes and goes here a great deal, and wipes their feet every time."),
+    ((8, 10), "a moth-grower", "Pale moths rest on the lintel, folded like little letters. They don't mind you looking."),
+    ((6, 4), "a teller of stories", "Someone has scratched the start of a story by the door, 'Once, under the great tree', and stopped, to keep you wanting."),
+    ((1, 5), "the very oldest", "The door is so old the root has grown round it like a hug. The knob is polished by a great many small hands."),
+]
+DOORS = []
+for (i, j), who, lore in FOLK:
+    assert (i, j) in OPEN and len(OPEN[(i, j)]) == 1 and chamber_of(i, j) is None, "not a dead end: %s" % ((i, j),)
+    (ni, nj), = OPEN[(i, j)]
+    ox, oy = ni - i, nj - j                  # the way out of the dead end
+    cx, cy = cell_center(i, j)
+    door = (cx - ox * 26, cy - oy * 24)
+    side = (oy, -ox) if ox else (1, 0)      # beside the door, across the tunnel
+    clear_round(door[0], door[1], 44)
+    k = len(DOORS)
+    LIVING.append(prop("ur_folk_door_%d" % k, "ur_folk_door", door, WHITE, "a small round door",
+                       "%s %s" % ("A small round door at the end of the tunnel, with a round window beside it, dark.", lore),
+                       tags=["small", "old", "made"], solid=True, radius=8))
+    DOORS.append({"pos": [round(door[0]), round(door[1])], "who": who,
+                  "cake": [round(door[0] + ox * 20 + (0 if ox else 10)), round(door[1] + oy * 16 + (10 if ox else 0))],
+                  "lantern": [round(door[0] - 18), round(door[1] + 3)] if oy else [round(door[0] + ox * 6), round(door[1] - 20)]})
+
+# ── way-marks at the turnings: home, Cairn Row, the Lantern Room (and home from the Heartwood) ─────────────────
+DESTS = {
+    "home": {"cell": ENTRANCE, "target": [0, 790], "color": (0.74, 1.0, 0.78), "name": "the Rootfall",
+             "lore": "An arrow scratched into a flat stone, glow-moss pressed into the scratches so it can be read in the dark. Beside it, a little root drawn coming down from above: the way back to the Rootfall, and up into the Vale."},
+    "cairns": {"cell": (17, 12), "target": [924, 664], "color": (1.0, 0.82, 0.46), "name": "Cairn Row",
+               "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, three dots one on another: this way to Cairn Row."},
+    "lantern": {"cell": (18, 1), "target": [LR_CENTER[0], LR_CENTER[1] + 16], "color": (0.80, 0.66, 1.0), "name": "the Lantern Room",
+                "lore": "An arrow scratched into a flat stone and filled with glow-moss. Beside it, a little lantern, drawn with care: this way to the Lantern Room."},
+}
+
+
+def bfs_parents(src):
+    par = {src: None}
+    q = deque([src])
+    while q:
+        c = q.popleft()
+        for n in sorted(OPEN[c]):
+            if n not in par:
+                par[n] = c
+                q.append(n)
+    return par
+
+
+def path_between(a, b):
+    par = bfs_parents(a)
+    out = [b]
+    while out[-1] != a:
+        out.append(par[out[-1]])
+    return out[::-1]
+
+
+MARKS = {}   # (cell, dest) -> the neighbour it points to
+for dest in ("cairns", "lantern"):
+    route = path_between(ENTRANCE, DESTS[dest]["cell"])
+    for k in range(len(route) - 1):
+        c, nxt = route[k], route[k + 1]
+        here, there = chamber_of(*c), chamber_of(*nxt)
+        if here == there and len(OPEN[c]) < 3:
+            continue                         # a plain stretch of tunnel: nothing to choose
+        if here is not None and here == there:
+            continue                         # inside a chamber
+        if here == "rootfall" or len(OPEN[c]) >= 3:
+            MARKS[(c, dest)] = nxt
+        if here != "rootfall" and len(OPEN[c]) >= 3 and k > 0:
+            MARKS[(c, "home")] = route[k - 1]
+    # at the destination's door, a mark pointing home
+    for k in range(len(route) - 1, 0, -1):
+        if chamber_of(*route[k]) != chamber_of(*route[-1]):
+            break
+        entry = route[k]
+    MARKS[(entry, "home")] = route[route.index(entry) - 1]
+# home from the Heartwood: at its way out
+hroute = path_between(HEART_CELL, ENTRANCE)
+for k in range(len(hroute) - 1):
+    if chamber_of(*hroute[k + 1]) != "heartwood":
+        MARKS[(hroute[k], "home")] = hroute[k + 1]
+        break
+
+WAYMARKS = []
+OFFS = {"home": -16, "cairns": 0, "lantern": 16}
+for ((i, j), dest), (ni, nj) in sorted(MARKS.items()):
+    dx, dy = ni - i, nj - j
+    d = {(0, -1): "n", (0, 1): "s", (1, 0): "e", (-1, 0): "w"}[(dx, dy)]
+    cx, cy = cell_center(i, j)
+    px, py = -dy, dx
+    x, y = cx + dx * 28 + px * OFFS[dest], cy + dy * 28 + py * OFFS[dest]
+    if dy == -1:
+        y += 8                               # a mark pointing north sits a little back from the wall
+    D = DESTS[dest]
+    k = len(WAYMARKS)
+    WAYMARKS.append({"id": "ur_waymark_%d" % k, "dest": dest})
+    LIVING.append(prop("ur_waymark_%d" % k, "ur_waymark_" + d, (x, y), D["color"],
+                       "a way-mark to %s" % D["name"], D["lore"], tags=["made", "old", "small"]))
+    LIVING[-1]["prompt"] = "Follow"
+
+ALL_PROPS += LIVING
+for p in LIVING:
+    placed.append((p["position"][0], p["position"][1], 16))
+
+ITEMS = [
+    {"id": 1400, "key": "ur_pebble", "name": "Cave Pebble", "category": "material", "color": [0.62, 0.64, 0.70], "sell": 1,
+     "pickup": "a smooth cave pebble"},
+    {"id": 1401, "key": "ur_seed_cake", "name": "Seed-cake", "category": "food", "color": [0.86, 0.66, 0.38], "sell": 2},
+    {"id": 1402, "key": "ur_thimble_lantern", "name": "Thimble Lantern", "category": "trinket", "color": [1.0, 0.82, 0.46], "sell": 3},
+]
+AUDIO = "res://assets/audio/"
+SIT_LINES = [
+    "You sit down in the dark. It's very quiet, and quite all right.",
+    "You sit a while. Your companion settles against you, warm in the cool of the cave.",
+]
+LAMPLIGHT_RULE = {"every": 7, "salt": 61}
+HANGOUT = {
+    # sit anywhere, and wave, yawn or hum (C# minor, Underroot's key: gen_chimes.py --prefix ur)
+    "gestures": ["wave", "yawn", "hum"],
+    "hum": {"sounds": [AUDIO + "ur_hum_%d.ogg" % i for i in range(3)], "volume_db": -16},
+    # CAIRNS FOR COMPANY (the kit's shared bed, as stacked stones): two pebbles start one with your name on its tag;
+    # it grows a stone at a time, and in about an hour a glow-worm comes to live on top
+    "garden": {
+        "id": "ur_cairn_row", "center": [924, 693], "label": CAIRN_LABEL,
+        "spots": CAIRN_SPOTS, "herbs": 2, "seed_items": ["ur_pebble"], "reach": 30, "notice": 160,
+        "kinds": ["river", "slate", "leaning", "mossy", "tall"],
+        "atlas": "res://assets/sprites/ur_cairns.png", "frame": [16, 26], "foot": [8, 23],
+        "names": {"river": "a cairn of river stones", "slate": "a cairn of slate", "leaning": "a leaning cairn",
+                  "mossy": "a mossy cairn", "tall": "a tall cairn"},
+        "lore": {"river": "Round grey stones, one on another.", "slate": "Flat slates, stacked as neat as plates.",
+                 "leaning": "It leans, and doesn't fall. Cairns down here are like that.",
+                 "mossy": "The moss has started on it already.", "tall": "Taller than it should stand, and standing."},
+        "glows": {k: [0.66, 1.0, 0.82] for k in ["river", "slate", "leaning", "mossy", "tall"]},
+        "lines": {"empty": "A flat stone on Cairn Row. Travellers leave cairns here for company. Two pebbles from the tunnels would start one.",
+                  "need": "Bring two pebbles from the tunnels to start a cairn here.",
+                  "first_planted": "You set one pebble on another, and push a little bark tag in beside them with your name on it. Whoever comes by next will know someone was here.",
+                  "planted": "You start another cairn and tag it with your name.",
+                  "today": "You've left a cairn today. Leave another tomorrow.",
+                  "taken": "Someone's cairn stands there already.",
+                  "away": "Walk up to the flat stone to start a cairn.",
+                  "sprout": "Two stones, one on the other, and a tag: %s left this. In %s or so it will have grown, and something will come to live on it.",
+                  "bud": "A cairn of four stones. %s left it. Something should come to live on it in %s or so.",
+                  "open": "%s, left by %s. A glow-worm has come to live on the top stone and lights the row a little.",
+                  "wilted": "%s, left by %s, mossed over now. The glow-worm has moved on.",
+                  "opened": "A glow-worm has come to live on one of the cairns.",
+                  "friend_planted": "%s has started a cairn on Cairn Row."},
+    },
+    "daily_finds": [
+        {"key": "small_folk", "spots": [d["cake"] for d in DOORS], "rule": {"mode": "shuffle", "per_day": 1, "salt": 53},
+         "reach": 48, "coins": 3, "item": "ur_seed_cake", "count": 1, "per": "day",
+         "label": "a seed-cake on the step",
+         "lore": "A seed-cake on a leaf, set out on the step for whoever came all this way. The window's lit; someone's home, though they're not answering. You hear a kettle.",
+         "item_name": "a seed-cake", "look": {"sprite": "res://assets/sprites/ur_seed_cake.png", "foot": [7, 8]},
+         "show": "always", "notice": 0, "icon": "ur_seed_cake",
+         "lines": {"given": "You take the seed-cake, and say thank you to the door. %d coins{item}.",
+                   "already": "You've had today's seed-cake. Someone else will be home tomorrow.",
+                   "away": "Walk up to the step to take it."}},
+        {"key": "lamplight", "spots": [d["lantern"] for d in DOORS], "rule": {"mode": "every", "occasional": LAMPLIGHT_RULE},
+         "reach": 44, "coins": 4, "item": "ur_thimble_lantern", "count": 1, "per": "day",
+         "label": "a thimble lantern",
+         "lore": "A lantern no bigger than a thimble, hung on a twig beside the door. They've hung out plenty tonight, for visitors.",
+         "item_name": "a thimble lantern", "look": {"sprite": "res://assets/sprites/ur_tiny_lantern.png", "foot": [2, 13]},
+         "show": "always", "notice": 0, "icon": "ur_thimble_lantern",
+         "lines": {"given": "You take one of the little lanterns. It's warm. %d coins{item}.",
+                   "already": "You've taken a lantern tonight. Leave the rest for the others.",
+                   "away": "Walk up to the door to take one."}},
+    ],
+}
+
+# The world's own director's block (scripts/presentation/mechanics/worlds/underroot.gd); every number is here.
+UR_LIFE = {
+    "lantern_room": {
+        "seat_prefix": "ur_lantern_seat_", "rect": LR_RECT, "center": list(LR_CENTER),
+        "base": 0.45, "per_sitter": 0.2, "rise": 14.0, "fall": 40.0, "swell": 0.6, "swell_fall": 4.0,
+        "dim_companion": 0.65, "glance_gap": [6.0, 14.0],
+        "lines": {"sit": "You sit down on a blanket by the cold lantern, and put your light down. The dark comes close, and stays kind.",
+                  "worms": "There: one, then three, then more than you can count. Glow-worms, coming out on the roots overhead, the way they do when it's quiet and there's company.",
+                  "friend": "Someone is sitting in the Lantern Room. The glow-worms have come out."},
+    },
+    "doors": DOORS, "window": [4, -11],
+    "sense": {"notice_range_low": 280.0, "notice_range_high": 560.0, "notice_cooldown_low": 22.0, "notice_cooldown_high": 10.0,
+              "notice_hold": 2.5},
+    "window_pocket": {"radius": 46, "warm": 1.0, "within": 700},
+    "lamplight": LAMPLIGHT_RULE,
+    "cairn_pocket": {"radius": 44, "warm": 0.35, "within": 520, "max": 4},
+    "door_lines": {"home": "The round window's lit, and there's a seed-cake on the step. Someone's home today: %s.",
+                   "sense": "Your companion stops and looks into the roots, at something warm a long way off. A window, lit, somewhere down there.",
+                   "lamplight": "Every little window in the roots is lit tonight. Everyone's home."},
+    "marks": {m["id"]: m["dest"] for m in WAYMARKS},
+    "dests": {k: {"target": v["target"], "name": v["name"]} for k, v in DESTS.items()},
+    "lead": {"reach_low": 9000.0, "reach_high": 9000.0, "pace_low": 80.0, "pace_high": 100.0, "wait_low": 150.0, "wait_high": 190.0,
+             "resume_distance": 90.0, "give_up_distance": 900.0, "waypoint_reach": 26.0, "waypoint_patience": 14.0,
+             "ahead_margin_low": 80.0, "ahead_margin_high": 120.0, "ahead_lateral": 75.0, "ahead_look": 700.0,
+             "ahead_patience_low": 8.0, "ahead_patience_high": 14.0, "arrive_player": 110.0, "arrive_companion": 150.0,
+             "lead_light_radius": 120.0},
+    "lead_lines": {"ask": "Your companion sniffs the scratches, and sets off toward %s. Follow its light.",
+                   "here": "You're already here.",
+                   "arrived": "Your companion stops and looks back at you: %s.",
+                   "let_go": "Your companion gives up the lead and comes to walk beside you. Tap a way-mark again and let it go first.",
+                   "called": "Your companion comes back to you.",
+                   "busy": "Your companion is already leading you somewhere.",
+                   "no_way": "Your companion sniffs the mark, and looks round, and can't find the way from here."},
+}
+
 # ── checks: nothing solid may block a tunnel (leave at least ~56 px of the 90 clear) ──────────────────
 def solid_discs():
     out = [(t[0], t[1], 7) for t in TREES]
@@ -506,6 +777,14 @@ ATMOSPHERE = {
     },
 }
 
+# living in Underroot: the new props, and what of them shines through the dark (way-marks faintly, so the turnings read)
+ART["entities"]["props"]["extra_types"] += ["ur_folk_door", "ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w",
+                                            "ur_blanket", "ur_blanket_b", "ur_flatstone"]
+ART["entities"]["prop_lights"].update({t: {"radius": 14, "y": -5, "alpha": 0.30} for t in
+                                       ["ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w"]})
+ATMOSPHERE["fog"]["lit"]["prop_types"].update({t: {"radius": 26, "warm": 0.6, "x": 0, "y": -5} for t in
+                                               ["ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w"]})
+
 HEADER = ("UNDERROOT - the caves beneath the great tree. A walk-and-wonder cave (no goal, no enemies, no fail states): "
           "twisting root tunnels and nine chambers in the dark, where you see only a small soft circle round yourself "
           "(atmosphere.fog, MistVeil as a darkness) and glow-moss, glowcaps and your companion's own light thin it into "
@@ -612,6 +891,13 @@ out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"_firefly_glades_comment": %s,' % json.dumps("Where fireflies gather (usable items, crafting): beside the secret, at the end of the world. The glade has a glass jar on a little table (a 'firefly_jar' prop): examine it and a firefly drifts down into the jar for you. You carry one at a time; the tinker in the bazaar makes a lantern with one. The server honours a catch only at a jar."))
 out.append('\t"firefly_glades": [\n%s\n\t],' % block(FIREFLY_GLADES))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"_hangout_comment": %s,' % json.dumps("Living in Underroot (docs/worlds/underroot.md), from the world kit (docs/world-kit.md): gestures and a hum, cairns on Cairn Row (the shared bed), the small folk's seed-cakes and Lamplight nights' lanterns (daily finds). The world's own director reads ur_life."))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"ur_life": %s,' % json.dumps(UR_LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -628,6 +914,17 @@ for p in d["props"]:
     assert BOUNDS_MIN[0] < x < BOUNDS_MAX[0] and BOUNDS_MIN[1] < y < BOUNDS_MAX[1], p["id"]
 assert len(DIST) == COLS * ROWS, "some cell is unreachable"
 assert 50 <= ROUTE_CELLS <= 62
+assert len({i["id"] for i in d["items"]}) == len(d["items"]) and all(1400 <= i["id"] <= 1419 and i["key"].startswith("ur_") for i in d["items"])
+for f in d["hangout"]["daily_finds"]:
+    assert len(f["spots"]) == len(DOORS)
+for p in d["pickups"]:   # a pebble lies in a tunnel, never in a wall or a pool
+    x, y = p["position"]
+    i, j = int((x - X0) // P), int((y - Y0) // P)
+    cx, cy = cell_center(i, j)
+    assert max(abs(x - cx), abs(y - cy)) <= 30 and pond_clear(x, y, 6), p["id"]
+for x, y in CAIRN_SPOTS:
+    assert pond_clear(x, y, 10)
+print("living: %d seats, %d doors, %d way-marks, %d pebbles, %d cairn spots" % (len(SEATS), len(DOORS), len(WAYMARKS), len(PICKUPS), len(CAIRN_SPOTS)))
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

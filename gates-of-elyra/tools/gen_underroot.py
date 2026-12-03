@@ -73,6 +73,13 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    # living in Underroot (docs/worlds/underroot.md): the lit window, the gifts on the step, the cairns, the items
+    for name in art.SPRITES:
+        _save(art.make_sprite(name), "assets/sprites/%s.png" % name)
+    _save(art.cairn_atlas(), "assets/sprites/ur_cairns.png")
+    os.makedirs(os.path.join(ROOT, "assets", "sprites", "items"), exist_ok=True)
+    for key in art.ITEMS:
+        _save(art.make_item(key), "assets/sprites/items/%s.png" % key)
 
 
 if __name__ == "__main__":
