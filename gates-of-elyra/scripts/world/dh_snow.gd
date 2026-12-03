@@ -87,8 +87,10 @@ static func row(angels: Array, now: float, gap: float, window: float) -> int:
 
 
 ## Keep a walked line: append `pos` at time `t` if it's `spacing` px from the last point, and drop points older than
-## `window` s (and beyond `max_points`). Returns the same array.
+## `window` s (and beyond `max_points`). A jump of more than 8 spacings starts the line again. Returns the same array.
 static func record(points: Array, pos: Vector2, t: float, spacing: float, window: float, max_points: int) -> Array:
+	if not points.is_empty() and (points.back()["pos"] as Vector2).distance_to(pos) > spacing * 8.0:
+		points.clear()   # a jump (a portal, a set-down) is not a walk: start the line again
 	if points.is_empty() or (points.back()["pos"] as Vector2).distance_to(pos) >= spacing:
 		points.append({ "pos": pos, "t": t })
 	while not points.is_empty() and (t - float(points[0]["t"]) > window or points.size() > max_points):

@@ -110,6 +110,8 @@ static func _test_look_back() -> int:
 	for i in 10:
 		DhSnow.record(short, Vector2(i * 15.0, 0), float(i), 12.0, 150.0, 400)
 	f += _ok(not bool(DhSnow.look_back(short, 9.0, Vector2(640, 360), cfg)["ok"]), "a short stroll: nothing to look back on")
-	DhSnow.record(pts, Vector2(900, 0), 300.0, 12.0, 150.0, 400)
+	DhSnow.record(pts, Vector2(905, 0), 300.0, 12.0, 150.0, 400)
 	f += _ok(pts.size() == 1, "the line forgets what's older than its window")
+	DhSnow.record(pts, Vector2(2000, 0), 301.0, 12.0, 150.0, 400)
+	f += _ok(pts.size() == 1 and (pts[0]["pos"] as Vector2).x == 2000.0, "a jump starts the line again")
 	return f
