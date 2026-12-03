@@ -378,7 +378,7 @@ STEP_X, STEP_WL = point_x(-120, 20)
 STEP_SEATS = []
 for k, dx in enumerate((-88, -66, -44, -22, 0)):
     x = STEP_X + dx
-    STEP_SEATS.append(("sg_step_%d" % k, x, waterline(x) - 20))
+    STEP_SEATS.append(("sg_step_%d" % k, x, waterline(x) - 13))   # sat on the step's top, feet on its face
 STEPS_CENTER = (STEP_X - 44, round(STEP_WL + 80))    # the water in front of the steps, where the lake answers
 assert is_water(STEPS_CENTER)
 

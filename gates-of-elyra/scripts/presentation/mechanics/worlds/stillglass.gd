@@ -43,6 +43,7 @@ var send_world: Callable = func(event: String, payload: Dictionary) -> void: Net
 ## silvered, rippling).
 class Mirror extends Node2D:
 	const STONE := Color(0.62, 0.66, 0.72)
+	const EDGE := Color(0.30, 0.34, 0.42)
 	var boat_tex: Texture2D
 	var boat_foot := Vector2(18, 19)
 	var boat_pos := Vector2.INF
@@ -64,21 +65,28 @@ class Mirror extends Node2D:
 				for k in 4:
 					draw_circle(lp, 2.0 + k * 3.0, Color(1.0, 0.86, 0.56, lantern * (0.5 - k * 0.11)))
 		for s in stones:
-			var p: Vector2 = (s["pos"] as Vector2) + Vector2(0.0, float(s["h"]))
-			draw_rect(Rect2(p + Vector2(-1.5, -1.0), Vector2(3, 2)), STONE)
+			var p: Vector2 = ((s["pos"] as Vector2) + Vector2(0.0, float(s["h"]))).floor()
+			draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 3)), EDGE)
+			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(2, 2)), STONE)
 
 
 ## The stones in the air (above the water: not clipped, not silvered).
 class Air extends Node2D:
 	const STONE := Color(0.62, 0.66, 0.72)
 	const LIT := Color(0.86, 0.90, 0.95)
+	const EDGE := Color(0.26, 0.29, 0.36)
+	const SHADOW := Color(0.30, 0.36, 0.46, 0.35)
 	var stones: Array = []       # [{ pos, h }]
 
 	func _draw() -> void:
 		for s in stones:
-			var p: Vector2 = (s["pos"] as Vector2) - Vector2(0.0, float(s["h"]))
-			draw_rect(Rect2(p + Vector2(-1.5, -1.0), Vector2(3, 2)), STONE)
-			draw_rect(Rect2(p + Vector2(-1.5, -1.0), Vector2(1, 1)), LIT)
+			# a flat stone, 4 by 3 with a dark edge so it reads against the pale water, and its shadow on the water
+			var g: Vector2 = (s["pos"] as Vector2).floor()
+			var p: Vector2 = ((s["pos"] as Vector2) - Vector2(0.0, float(s["h"]))).floor()
+			draw_rect(Rect2(g + Vector2(-1, 0), Vector2(3, 1)), SHADOW)
+			draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 3)), EDGE)
+			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(2, 2)), STONE)
+			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(1, 1)), LIT)
 
 
 # the spec

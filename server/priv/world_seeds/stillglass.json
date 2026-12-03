@@ -1545,11 +1545,11 @@
 		{"id": "sg_skip_stone_18", "kind": "sg_skip_stone", "position": [-869, -336], "regrow_seconds": 300}
 	],
 	"seats": [
-		{"id": "sg_step_0", "at": [-144, -264], "face": [0, 1], "off": [-144, -280], "pose_lift": -2},
-		{"id": "sg_step_1", "at": [-122, -247], "face": [0, 1], "off": [-122, -263], "pose_lift": -2},
-		{"id": "sg_step_2", "at": [-100, -232], "face": [0, 1], "off": [-100, -248], "pose_lift": -2},
-		{"id": "sg_step_3", "at": [-78, -218], "face": [0, 1], "off": [-78, -234], "pose_lift": -2},
-		{"id": "sg_step_4", "at": [-56, -205], "face": [0, 1], "off": [-56, -221], "pose_lift": -2},
+		{"id": "sg_step_0", "at": [-144, -257], "face": [0, 1], "off": [-144, -273], "pose_lift": -2},
+		{"id": "sg_step_1", "at": [-122, -240], "face": [0, 1], "off": [-122, -256], "pose_lift": -2},
+		{"id": "sg_step_2", "at": [-100, -225], "face": [0, 1], "off": [-100, -241], "pose_lift": -2},
+		{"id": "sg_step_3", "at": [-78, -211], "face": [0, 1], "off": [-78, -227], "pose_lift": -2},
+		{"id": "sg_step_4", "at": [-56, -198], "face": [0, 1], "off": [-56, -214], "pose_lift": -2},
 		{"id": "sg_looking_stone", "at": [1012, -13], "face": [-0.5, 0.866], "off": [1020, -29], "pose_lift": -3}
 	],
 	"sit_lines": ["You sit at the water's edge. Down in the lake, you sit down too.", "You sit very still. The lake keeps still with you."],
