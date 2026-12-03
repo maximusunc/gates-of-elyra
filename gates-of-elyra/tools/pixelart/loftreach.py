@@ -198,7 +198,47 @@ CLOUD_HIGH = {   # the high clouds that make the picture: brighter, warmer under
 }
 
 
+CLOUD_PUFF = {   # one round puff of high cloud: the day's pictures are drawn in lines of these (docs/worlds/loftreach.md)
+    "lr_hicloud_puff": (40, 34, 23),
+}
+
+
+def _puff(w, h, seed):
+    """A round puff of cloud: a few overlapping lobes clustered on a ball, lit from the top left, dithered edge."""
+    rng = random.Random(seed)
+    cx, cy = w * 0.5, h * 0.54
+    lobes = [(cx, cy, h * 0.40)]
+    for k in range(5):
+        a = math.tau * k / 5 + rng.uniform(-0.3, 0.3)
+        r = h * rng.uniform(0.22, 0.30)
+        d = h * 0.24
+        lobes.append((cx + math.cos(a) * d * 1.25, cy + math.sin(a) * d * 0.85 - 2, r))
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    top, mid, bot = (255, 255, 255), (244, 247, 255), (206, 220, 246)
+    for y in range(h):
+        for x in range(w):
+            best = None
+            for (lx, ly, r) in lobes:
+                d = ((x - lx) ** 2 + (y - ly) ** 2) / (r * r)
+                if d <= 1.0 and (best is None or (1.0 - d) > best[0]):
+                    best = (1.0 - d, lx, ly, r)
+            if best is None:
+                continue
+            inside, lx, ly, r = best
+            if inside < 0.14 and BAYER[y % 4][x % 4] / 16.0 > inside * 7.0:
+                continue
+            # lit from the upper left, over the whole ball and each lobe
+            t = 0.6 * (y - (cy - h * 0.4)) / (h * 0.8) + 0.4 * (y - (ly - r)) / (2.0 * r) + 0.12 * (x - cx) / w
+            col = top if t < 0.40 else (mid if t < 0.70 else bot)
+            px[x, y] = (col[0], col[1], col[2], 255)
+    return img
+
+
 def cloud_sprite(name):
+    if name in CLOUD_PUFF:
+        w, h, seed = CLOUD_PUFF[name]
+        return _puff(w, h, "lr-%s-%d" % (name, seed))
     if name in CLOUD_LOW:
         w, h, seed = CLOUD_LOW[name]
         return _cloud(w, h, "lr-%s-%d" % (name, seed), (252, 253, 255), (222, 235, 250), (186, 208, 238))
@@ -367,20 +407,18 @@ def _p_kite_stake(c):
 
 
 def _p_vane(c):
-    """A weathervane: a tall iron pole, the four letters' crossbar, and an arrow that points up and to the right
-    (every vane in Loftreach points the same way, whichever way the wind blows)."""
+    """A weathervane: a tall iron pole and the four letters' crossbar, with a gold finial at the top. Its ARROW is
+    drawn by the client (the world director), so it can swing in the wind and, one day in six, turn right round.
+    The arrow's pivot is pixel (11, 8) of this 26 x 46 sprite."""
     gy = c.h - 2
-    for y in range(12, gy):
+    for y in range(9, gy):
         c.put(10, y, IRON[1])
         c.put(11, y, IRON[2] if y % 3 else IRON[1])
     for x in range(5, 18):
         c.put(x, 16, IRON[1])
     for (x, y) in [(5, 15), (17, 15), (11, 12), (11, 20)]:
         c.put(x, y, GOLD[1])
-    # the arrow, pointing right and a little up
-    c.line((5, 8), (20, 4), lambda x, y, dx, dy: c.put(x, y, GOLD[1]))
-    c.poly([(20, 1), (24, 4), (20, 7)], lambda x, y, dx, dy: c.put(x, y, GOLD[2]))
-    c.poly([(5, 6), (2, 4), (3, 10), (6, 10)], lambda x, y, dx, dy: c.put(x, y, GOLD[0]))
+    c.disc(11, 8, 1.6, lambda x, y, dx, dy: c.put(x, y, GOLD[2] if dx + dy < 0 else GOLD[1]))
     c.ellipse(10, gy, 6, 1.6, lambda x, y, dx, dy: c.put(x, y, STONE[0]) if y >= gy else None)
 
 
@@ -540,6 +578,168 @@ def make_prop(name):
     fn(c)
     c.outline()
     return c.img, (c.tint if c.has_tint else None)
+
+
+# ------------------------------------------------------------------ living in Loftreach (docs/worlds/loftreach.md)
+KITE_RED = ((0.62, 0.20, 0.18), (0.94, 0.40, 0.32), (1.00, 0.70, 0.58))
+KITE_YEL = ((0.74, 0.54, 0.12), (0.98, 0.80, 0.26), (1.00, 0.94, 0.62))
+CLOUDW = ((0.74, 0.80, 0.92), (0.92, 0.95, 1.00), (1.00, 1.00, 1.00))
+
+
+def _lost_kite(c, ox=0, oy=0, k=1.0):
+    """A diamond kite lying tilted in the grass, red and yellow quarters, its tail in a loose tangle."""
+    top, right, bot, left = (ox + 9 * k, oy + 1 * k), (ox + 19 * k, oy + 7 * k), (ox + 13 * k, oy + 19 * k), (ox + 2 * k, oy + 10 * k)
+    mid = (ox + 11 * k, oy + 9 * k)
+    c.poly([top, right, mid], lambda x, y, dx, dy: c.put(x, y, KITE_RED[2] if dy < -1 else KITE_RED[1]))
+    c.poly([right, bot, mid], lambda x, y, dx, dy: c.put(x, y, KITE_YEL[1]))
+    c.poly([bot, left, mid], lambda x, y, dx, dy: c.put(x, y, KITE_RED[0]))
+    c.poly([left, top, mid], lambda x, y, dx, dy: c.put(x, y, KITE_YEL[2]))
+    c.line(top, bot, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    c.line(left, right, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    # the tail, looping off through the grass, with little bows
+    pts = [bot]
+    for i in range(1, 7):
+        pts.append((bot[0] + i * 2.0 * k + math.sin(i * 1.7) * 2.0 * k, bot[1] + math.cos(i * 1.3) * 1.5 * k + 1))
+    for a, b in zip(pts, pts[1:]):
+        c.line(a, b, lambda x, y, dx, dy: c.put(x, y, WASH[1], solid=False))
+    for i, p in enumerate(pts[2::2]):
+        col = (KITE_YEL if i % 2 else KITE_RED)[1]
+        c.put(int(p[0]), int(p[1]), col)
+        c.put(int(p[0]) + 1, int(p[1]), col)
+
+
+def lost_kite():
+    """The kite the turned wind brought down (a daily find's sprite: 28 x 24, foot (14, 22))."""
+    c = Canvas(28, 24)
+    c.ellipse(14, 22, 11, 1.6, lambda x, y, dx, dy: c.put(x, y, (0.30, 0.50, 0.30), solid=False) if y >= 22 else None)
+    _lost_kite(c, 3, 1)
+    for (x, y) in [(4, 21), (6, 20), (21, 21), (24, 20), (9, 22)]:
+        c.put(x, y, (0.42, 0.68, 0.36), solid=False)
+        c.put(x, y - 1, (0.66, 0.86, 0.46), solid=False)
+    c.outline()
+    return c.img
+
+
+def lost_kite_icon():
+    c = Canvas(18, 18)
+    _lost_kite(c, 0, 0, 0.8)
+    c.outline()
+    return c.img
+
+
+def _wool(c, cx, cy, w, h, seed):
+    rng = random.Random(seed)
+    lobes = [(cx + rng.uniform(-w * 0.32, w * 0.32), cy + rng.uniform(-h * 0.2, h * 0.15), rng.uniform(h * 0.32, h * 0.5)) for _ in range(5)]
+    for y in range(c.h):
+        for x in range(c.w):
+            best = None
+            for (lx, ly, r) in lobes:
+                d = ((x - lx) ** 2 + (y - ly) ** 2) / (r * r)
+                if d <= 1.0 and (best is None or 1 - d > best):
+                    best = 1 - d
+            if best is None:
+                continue
+            if best < 0.18 and BAYER[y % 4][x % 4] / 16.0 > best * 5.0:
+                continue
+            t = (y - (cy - h * 0.5)) / h
+            c.put(x, y, CLOUDW[2] if t < 0.38 else (CLOUDW[1] if t < 0.72 else CLOUDW[0]))
+
+
+def cloudwool_tuft():
+    """A tuft of cloud come down into the grass (22 x 15, foot (11, 13)): soft, white, with a little blade or two
+    of grass poking through it."""
+    c = Canvas(22, 15)
+    c.ellipse(11, 13, 9, 1.4, lambda x, y, dx, dy: c.put(x, y, (0.36, 0.56, 0.40), solid=False) if y >= 13 else None)
+    _wool(c, 11, 8, 18, 10, "lr-wool-tuft")
+    for (x, y) in [(5, 11), (5, 10), (15, 10), (16, 9), (16, 8)]:
+        c.put(x, y, (0.42, 0.70, 0.38), solid=False)
+    c.outline()
+    return c.img
+
+
+def cloudwool_icon():
+    c = Canvas(16, 16)
+    _wool(c, 8, 8, 10, 10, "lr-wool-icon")
+    c.outline()
+    return c.img
+
+
+def below_world(w=480, h=320, seed="lr-below"):
+    """THE WORLD BELOW (docs/worlds/loftreach.md, "Over the drop"): seen through a gap in the cloud from a hammock,
+    very far down. A patchwork of fields with hedgerows, two little woods, a river winding to a lake, a road, and a
+    village of tiny roofs round a spire. Hazed toward the sky's blue (it is a long way off) and fading out at its
+    edges, dithered, so it melts into the sky round it. RGBA, drawn at world scale by SkyLayer."""
+    rng = random.Random(seed)
+    haze = (0.70, 0.82, 0.96)
+    fields_c = [(0.50, 0.70, 0.36), (0.62, 0.76, 0.38), (0.80, 0.74, 0.40), (0.86, 0.80, 0.50), (0.56, 0.62, 0.34),
+                (0.66, 0.54, 0.38), (0.44, 0.64, 0.38), (0.74, 0.82, 0.48)]
+    seeds = [(rng.uniform(0, w), rng.uniform(0, h), rng.choice(fields_c), rng.randint(0, 2)) for _ in range(120)]
+    river = []
+    x, y = -10.0, h * 0.30
+    while x < w + 10:
+        river.append((x, y))
+        x += 6
+        y += math.sin(x * 0.021) * 2.6 + math.sin(x * 0.007 + 1.3) * 1.4
+    lake = (w * 0.70, h * 0.62, 34.0, 20.0)
+    village = (w * 0.36, h * 0.56)
+    woods = [(w * 0.16, h * 0.70, 30.0), (w * 0.82, h * 0.24, 26.0), (w * 0.55, h * 0.18, 18.0)]
+    road = [(w * 0.02, h * 0.86), (w * 0.20, h * 0.74), village, (w * 0.52, h * 0.48), (w * 0.62, h * 0.40), (w * 1.0, h * 0.42)]
+
+    def seg_d(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / max(1e-9, dx * dx + dy * dy)))
+        return math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t))
+
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    for yy in range(h):
+        for xx in range(w):
+            # the two nearest field seeds: a hedge where they meet
+            d1 = d2 = 1e9
+            f = None
+            for (sx, sy, col, stripe) in seeds:
+                d = (xx - sx) ** 2 + ((yy - sy) * 1.3) ** 2
+                if d < d1:
+                    d2, d1, f = d1, d, (col, stripe, sx, sy)
+                elif d < d2:
+                    d2 = d
+            col, stripe, sx, sy = f
+            if stripe == 1 and (xx + yy) % 4 == 0:
+                col = mix(col, (0.30, 0.40, 0.22), 0.25)
+            elif stripe == 2 and yy % 3 == 0:
+                col = mix(col, (1.0, 0.95, 0.75), 0.18)
+            if math.sqrt(d2) - math.sqrt(d1) < 1.4:
+                col = (0.26, 0.42, 0.24)
+            p = (xx, yy)
+            for (wx, wy, wr) in woods:
+                dd = math.hypot(xx - wx, (yy - wy) * 1.2)
+                if dd < wr and (dd < wr * 0.7 or BAYER[yy % 4][xx % 4] / 16.0 < (wr - dd) / (wr * 0.3)):
+                    col = (0.20, 0.38, 0.22) if (xx * 3 + yy * 5) % 7 else (0.34, 0.54, 0.30)
+            if min(seg_d(p, a, b) for a, b in zip(road, road[1:])) < 1.0:
+                col = (0.86, 0.78, 0.60)
+            lx = (xx - lake[0]) / lake[2]
+            ly = (yy - lake[1]) / lake[3]
+            rd = min(seg_d(p, a, b) for a, b in zip(river, river[1:]) if abs(a[0] - xx) < 12)
+            if lx * lx + ly * ly < 1.0 or rd < 2.2:
+                col = (0.44, 0.66, 0.86) if (xx + yy * 2) % 9 else (0.80, 0.90, 1.0)
+            vd = math.hypot(xx - village[0], (yy - village[1]) * 1.3)
+            if vd < 26:
+                # little houses on a loose grid: two rows of roof (red or slate) over a row of white wall
+                gx, gy2 = xx // 5, yy // 4
+                h2 = (gx * 7919 + gy2 * 104729) % 7
+                lx2, ly2 = xx % 5, yy % 4
+                if h2 < 4 and lx2 < 4 and ly2 < 3 and vd < 26 - h2 * 2:
+                    roof = (0.80, 0.36, 0.28) if h2 % 2 else (0.52, 0.54, 0.62)
+                    col = roof if ly2 < 2 else (0.96, 0.94, 0.88)
+            if abs(xx - village[0]) <= 1 and village[1] - 12 < yy < village[1] + 1:
+                col = (0.62, 0.60, 0.64) if yy > village[1] - 10 else (0.80, 0.40, 0.30)
+            col = mix(col, haze, 0.30)
+            # fade out at the edges, dithered, so it melts into the sky
+            e = min(xx, w - 1 - xx, yy, h - 1 - yy) / 56.0
+            if e < 1.0 and BAYER[yy % 4][xx % 4] / 16.0 > e:
+                continue
+            px[xx, yy] = (int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255)
+    return img
 
 
 # ------------------------------------------------------------------ preview
