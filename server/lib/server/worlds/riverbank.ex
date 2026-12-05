@@ -40,7 +40,7 @@ defmodule Server.Worlds.Riverbank do
   def floater(slot, cfg) when is_integer(slot) do
     salt = int(cfg["salt"], 0)
     kinds = cfg["kinds"] || []
-    weights = Enum.map(kinds, &max(0, int(&1["weight"], 1)))
+    weights = kind_weights(slot * period_ms(cfg), cfg)
     total = Enum.sum(weights)
 
     kind =
@@ -77,6 +77,23 @@ defmodule Server.Worlds.Riverbank do
       t_arr: t0 + travel,
       spot: if(spots == [], do: -1, else: Integer.mod(slot, length(spots)))
     }
+  end
+
+  @doc """
+  The kinds' weights for something launched at `unix_ms`: each kind's own `weight`, except on a windfall day (about one
+  UTC day in `windfall.every`, never announced), when `windfall.weights` overrides some. The twin of RbRiver.kind_weights.
+  """
+  def kind_weights(unix_ms, cfg) do
+    over = if windfall?(DayClock.day_of(unix_ms), cfg), do: get_in(cfg, ["windfall", "weights"]) || %{}, else: %{}
+    for k <- cfg["kinds"] || [], do: max(0, int(Map.get(over, k["key"], k["weight"]), 1))
+  end
+
+  @doc "Whether UTC `day` is a windfall day (an orchard upstream has let go of its apples). The twin of RbRiver.is_windfall."
+  def windfall?(day, cfg) do
+    case cfg["windfall"] do
+      %{} = wf when map_size(wf) > 0 -> DayClock.occasional(day, int(wf["every"], 6), 1, int(wf["salt"], 0)) == 0
+      _ -> false
+    end
   end
 
   @doc "Where a floater is at `unix_ms`: `{x, y}`, or nil while it isn't on the river. The twin of RbRiver.floater_pos."

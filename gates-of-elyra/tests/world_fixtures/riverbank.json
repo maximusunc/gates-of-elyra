@@ -1076,7 +1076,16 @@
 			"gift": {
 				"coins": 3
 			},
+			"windfall": {
+				"every": 6,
+				"salt": 23,
+				"weights": {
+					"apple": 90,
+					"leaf": 24
+				}
+			},
 			"lines": {
+				"windfall": "Apples, all the way down the river. An orchard somewhere upstream must have let them go.",
 				"notice": "Your companion has seen something coming down the river.",
 				"ducks": "A duck and her ducklings ride the current past. Your companion can hardly keep still.",
 				"caught": "You scoop %s out of the current.",

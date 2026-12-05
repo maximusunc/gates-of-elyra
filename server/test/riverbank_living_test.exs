@@ -143,6 +143,14 @@ defmodule Server.RiverbankLivingTest do
       assert Riverbank.floater_pos(b, b.t_arr, cfg) == nil
     end
 
+    test "windfall days: the client's vectors" do
+      cfg = current()
+      assert Enum.filter(20_360..20_379, &Riverbank.windfall?(&1, cfg)) == [20_362, 20_369, 20_375, 20_378]
+      assert %{key: "apple"} = Riverbank.floater(43_981_925, cfg)
+      apples = Enum.count(43_981_920..43_982_019, &(Riverbank.floater(&1, cfg).key == "apple"))
+      assert apples > 35
+    end
+
     test "the Wash: catchable things lie there life_s after they arrive; ducks never do" do
       cfg = current()
       r = Riverbank.floater(44_000_123, cfg)

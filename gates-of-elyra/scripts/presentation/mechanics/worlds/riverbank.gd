@@ -430,7 +430,24 @@ func _look_current(now: int) -> void:
 		kit.invalidate_nearest()
 	if _near_wash >= 0:
 		_say_once("first_wash", String((_current.get("lines", {}) as Dictionary).get("first_wash", "")))
+	_notice_windfall(now)
 	_companion_current()
+
+
+## On a windfall day (never announced), the first time you see the river full of apples, you're told, quietly, and
+## your companion can hardly believe it.
+func _notice_windfall(now: int) -> void:
+	if _said.has("windfall") or not RbRiver.is_windfall(DayClock.day_of(now), _current):
+		return
+	var seen: Array = []
+	for e in _live:
+		if String(_kind(e["f"]).get("key", "")) == "apple" and _near_view(e["pos"]):
+			seen.append(e["pos"])
+	if seen.size() < 2:
+		return
+	_say_once("windfall", String((_current.get("lines", {}) as Dictionary).get("windfall", "")))
+	if kit.companion != null and kit.companion.is_met():
+		kit.companion.delight_at(seen[0])
 
 
 ## Your companion sees what's coming down before you do: something you could catch, upstream of it and within its

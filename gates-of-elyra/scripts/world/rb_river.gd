@@ -23,14 +23,15 @@ extends RefCounted
 static func floater(slot: int, cfg: Dictionary) -> Dictionary:
 	var salt := int(cfg.get("salt", 0))
 	var kinds: Array = cfg.get("kinds", [])
+	var weights := kind_weights(slot * period_ms(cfg), cfg)
 	var total := 0
-	for k in kinds:
-		total += maxi(0, int((k as Dictionary).get("weight", 1)))
+	for w in weights:
+		total += int(w)
 	var kind := -1
 	if total > 0:
 		var r := DayClock.mix(slot, salt) % total
-		for i in kinds.size():
-			r -= maxi(0, int((kinds[i] as Dictionary).get("weight", 1)))
+		for i in weights.size():
+			r -= int(weights[i])
 			if r < 0:
 				kind = i
 				break
@@ -47,6 +48,28 @@ static func floater(slot: int, cfg: Dictionary) -> Dictionary:
 		"t0": t0, "lane": lane, "speed": speed, "travel_ms": travel, "t_arr": t0 + travel,
 		"spot": posmod(slot, spots.size()) if not spots.is_empty() else -1,
 	}
+
+
+## The weights of the kinds for something launched at `unix_ms`: each kind's own `weight`, except on a WINDFALL day
+## (about one UTC day in `windfall.every`, never announced; DayClock.occasional), when `windfall.weights` overrides some.
+static func kind_weights(unix_ms: int, cfg: Dictionary) -> Array:
+	var kinds: Array = cfg.get("kinds", [])
+	var over: Dictionary = {}
+	if is_windfall(DayClock.day_of(unix_ms), cfg):
+		over = (cfg.get("windfall", {}) as Dictionary).get("weights", {})
+	var out: Array = []
+	for k in kinds:
+		var key := String((k as Dictionary).get("key", ""))
+		out.append(maxi(0, int(over.get(key, (k as Dictionary).get("weight", 1)))))
+	return out
+
+
+## Whether UTC `day` is a windfall day: an orchard somewhere upstream has let go of its apples.
+static func is_windfall(day: int, cfg: Dictionary) -> bool:
+	var wf: Dictionary = cfg.get("windfall", {})
+	if wf.is_empty():
+		return false
+	return DayClock.occasional(day, int(wf.get("every", 6)), 1, int(wf.get("salt", 0))) == 0
 
 
 static func period_ms(cfg: Dictionary) -> int:

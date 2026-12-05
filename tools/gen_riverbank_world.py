@@ -99,7 +99,11 @@ CURRENT = {
     "kinds": KINDS,
     "wash": {"spots": WASH, "life_s": 360, "reach": 30},
     "gift": {"coins": 3},
+    # WINDFALL DAYS: about one UTC day in six, never announced, an orchard somewhere upstream lets go of its apples and
+    # the river is full of them for the day.
+    "windfall": {"every": 6, "salt": 23, "weights": {"apple": 90, "leaf": 24}},
     "lines": {
+        "windfall": "Apples, all the way down the river. An orchard somewhere upstream must have let them go.",
         "notice": "Your companion has seen something coming down the river.",
         "ducks": "A duck and her ducklings ride the current past. Your companion can hardly keep still.",
         "caught": "You scoop %s out of the current.",

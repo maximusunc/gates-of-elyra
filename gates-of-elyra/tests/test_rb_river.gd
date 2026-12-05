@@ -41,6 +41,20 @@ static func _test_floater_vectors() -> int:
 	f += _ok(_is(RbRiver.floater(7, cur), 2, "ducks", 64.28, 10.4, 267308, 7), "slot 7: ducks, slow")
 	f += _ok(_is(RbRiver.floater(44000000, cur), 5, "branch", 74.66, 10.376, 267926, 0), "slot 44000000: a branch")
 	f += _ok(_is(RbRiver.floater(44000123, cur), 8, "float", 98.24, 13.08, 212538, 3), "slot 44000123: a red float")
+	# windfall days: about one in six, never announced, the river full of apples (the server checks the same)
+	var days: Array = []
+	for d in range(20360, 20380):
+		if RbRiver.is_windfall(d, cur):
+			days.append(d)
+	f += _ok(days == [20362, 20369, 20375, 20378], "windfall days: one in each block of six (%s)" % [days])
+	f += _ok(String(RbRiver.floater(43981925, cur)["key"]) == "apple", "slot 43981925, on day 20362: an apple")
+	var apples := 0
+	var plain := 0
+	for s in range(43981920, 43982020):
+		apples += 1 if String(RbRiver.floater(s, cur)["key"]) == "apple" else 0
+	for s in range(44000000, 44000100):
+		plain += 1 if String(RbRiver.floater(s, cur)["key"]) == "apple" else 0
+	f += _ok(apples > 40 and plain < 30 and apples > plain * 2, "on a windfall day apples are most of what comes down (%d in 100, %d on another day)" % [apples, plain])
 	var fl := RbRiver.floater(44000000, cur)
 	var p := RbRiver.floater_pos(fl, 44000000 * 40000 + 100000, cur)
 	f += _ok(absf(p.x - 1682.4) < 0.01 and absf(p.y - 74.66) < 0.001, "100 s after launch it is at (1682.4, 74.66)")
