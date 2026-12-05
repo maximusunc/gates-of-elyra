@@ -18,9 +18,11 @@ Writes, each with a .import sidecar:
   assets/gw_shard_<0..8>.png, gw_heart_whole.png,      the Unfinished, cut into nine shards, whole,
   assets/gw_heart_shadow.png                           and its shadow on the Turning Floor
   data/gw_heartstone.json                              where each shard sits in the whole stone
+  assets/sprites/gw_set_glint@2x.png                   a glint set in a socket (grey; tinted in the game)
+  assets/sprites/items/gw_*.png                        bag icons: the rough shard and the four glints
 
 Requires Pillow + numpy (tools-only). After regenerating, run `godot --headless --path gates-of-elyra --import`.
-Run from anywhere:  python3 gates-of-elyra/tools/gen_glintwold.py [trees|props|creatures|heart]
+Run from anywhere:  python3 gates-of-elyra/tools/gen_glintwold.py [trees|props|creatures|heart|living]
 """
 
 import json
@@ -87,6 +89,17 @@ def export_heart():
     print("wrote data/gw_heartstone.json")
 
 
+def export_living():
+    """Living in the light (docs/worlds/glintwold.md): the glint set in a socket (grey, tinted in the game) and the bag
+    icons for the world's own items (20 px, shrunk from a 40 px render)."""
+    from PIL import Image
+    _save(art.set_glint(), SPRITES, "gw_set_glint@2x.png")
+    items = os.path.join(SPRITES, "items")
+    os.makedirs(items, exist_ok=True)
+    for key in art.ITEM_KEYS:
+        _save(art.item_icon(key).resize((20, 20), Image.LANCZOS), items, key + ".png")
+
+
 def export_all(only=None):
     os.makedirs(SPRITES, exist_ok=True)
     os.makedirs(PALS, exist_ok=True)
@@ -121,6 +134,8 @@ def export_all(only=None):
                 _save(art.creature_sheet(species, v), PALS, "%s_%d@2x.png" % (species, v))
     if only in (None, "heart"):
         export_heart()
+    if only in (None, "living"):
+        export_living()
 
 
 if __name__ == "__main__":
