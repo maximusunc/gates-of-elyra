@@ -37,6 +37,12 @@ extends Node2D
 ##   path         { ink, bg }                    the colours a path is written in
 ##   print        { chars, dark, light, vivid }  the dense letters visitors are set in, their contrast and colour boost
 ##   type_in      1.6              seconds the page takes to be written in on arrival (0: at once)
+##
+## THE OVERLAY (GLYPHFALL's living pieces, docs/worlds/glyphfall.md): what is written on the page after it was made.
+## A director writes named LAYERS of cells (`write_layer`): a character, its ink, a tint, a line through it, the thing
+## underneath hidden, and how strongly it shows. They are composed (the highest `prio` wins a cell) into one more small
+## texture the shader reads like the page's own, uploaded only when a layer changed. Nothing is read back from the
+## screen and nothing is marked in the picture: the overlay is data, like the page.
 
 const SHADER := preload("res://assets/glyph_page.gdshader")
 const ATLAS := "res://assets/sprites/gf_glyphs.png"
@@ -58,6 +64,16 @@ var _watch_trees := false
 var _tree_clock := 0.0
 var _cell_img: Image
 var _actor_mat: ShaderMaterial   # the visitors' shared fine-print material (OtherworldLook's)
+var _sentences: Array = []
+# the overlay
+var _over_img: Image
+var _over_tex: ImageTexture
+var _over_pal_img: Image
+var _over_pal_tex: ImageTexture
+var _over_colors := {}           # html -> overlay palette place
+var _over_dirty := false
+var _over_pal_dirty := false
+var _layers := {}                # name -> { prio, cells: { Vector2i: entry } }
 
 
 func _init() -> void:
@@ -104,6 +120,15 @@ func setup(data: Dictionary, scenery: Node = null) -> void:
 	_mat.set_shader_parameter("map_origin", Vector2(_map.origin))
 	_mat.set_shader_parameter("map_size", Vector2(_map.width, _map.height))
 	_push_map()
+	_over_img = Image.create_empty(_map.width, _map.height, false, Image.FORMAT_RGBA8)
+	_over_tex = ImageTexture.create_from_image(_over_img)
+	_over_pal_img = Image.create_empty(256, 1, false, Image.FORMAT_RGB8)
+	_over_pal_tex = ImageTexture.create_from_image(_over_pal_img)
+	_over_colors = {}
+	_layers = {}
+	_mat.set_shader_parameter("over_tex", _over_tex)
+	_mat.set_shader_parameter("over_pal", _over_pal_tex)
+	_mat.set_shader_parameter("over_on", 0.0)
 	_watch_trees = bool(data.get("chopping", true)) and scenery != null
 	# The page draws every tree and the portal itself, so their sprites are made see-through: a visitor
 	# walking "behind" one would otherwise be hidden by a thing nobody can see. (Not `visible`: Scenery's
@@ -203,6 +228,7 @@ func _push_map() -> void:
 func _set_sentences(lines: Array) -> void:
 	if lines.is_empty():
 		return
+	_sentences = lines.duplicate()
 	var width := 1
 	for l in lines:
 		width = maxi(width, String(l).length())
@@ -216,6 +242,105 @@ func _set_sentences(lines: Array) -> void:
 	_mat.set_shader_parameter("text_tex", ImageTexture.create_from_image(img))
 	_mat.set_shader_parameter("text_size", Vector2(width, lines.size()))
 	_mat.set_shader_parameter("text_on", 1.0)
+
+
+## Write `text` into line `row` of the sentences the paths are written in (GLYPHFALL's "today's line"). Returns
+## whether it changed.
+func set_sentence(row: int, text: String) -> bool:
+	if row < 0 or row >= _sentences.size() or String(_sentences[row]) == text or text == "":
+		return false
+	_sentences[row] = text
+	_set_sentences(_sentences)
+	return true
+
+
+func sentence(row: int) -> String:
+	return String(_sentences[row]) if row >= 0 and row < _sentences.size() else ""
+
+
+## Whether the atlas can write `ch`.
+func has_char(ch: String) -> bool:
+	return _places.has(ch)
+
+
+## Write (or rewrite) the overlay layer `layer`: `cells` maps a cell (Vector2i) to an entry
+## { ch (or ""), ink: Color, fill: Color (alpha 0: none), strike: bool, dotted: bool, blank: bool, level: 0..1 }.
+## An empty `cells` removes the layer. Only the cells it covered or covers are recomposed.
+func write_layer(layer: String, cells: Dictionary, prio := 0) -> void:
+	if _over_img == null:
+		return
+	var old: Dictionary = (_layers.get(layer, {}) as Dictionary).get("cells", {})
+	if cells.is_empty():
+		_layers.erase(layer)
+	else:
+		_layers[layer] = { "prio": prio, "cells": cells }
+	for c in old:
+		_recompose(c)
+	for c in cells:
+		if not old.has(c):
+			_recompose(c)
+
+
+func clear_layer(layer: String) -> void:
+	write_layer(layer, {})
+
+
+func has_layer(layer: String) -> bool:
+	return _layers.has(layer)
+
+
+## The overlay entry showing in a cell, or {} (for tests).
+func overlay_at(cell: Vector2i) -> Dictionary:
+	var best: Dictionary = {}
+	var best_p := -2147483648
+	for l in _layers.values():
+		var cs: Dictionary = l["cells"]
+		if cs.has(cell) and int(l["prio"]) >= best_p:
+			best = cs[cell]
+			best_p = int(l["prio"])
+	return best
+
+
+func _recompose(c: Vector2i) -> void:
+	var x := c.x - _map.origin.x
+	var y := c.y - _map.origin.y
+	if x < 0 or y < 0 or x >= _map.width or y >= _map.height:
+		return
+	var e := overlay_at(c)
+	var px := Color(0, 0, 0, 0)
+	if not e.is_empty():
+		var ch := String(e.get("ch", ""))
+		var r := int(_places.get(ch, 0)) if ch != "" else 0
+		var fill: Color = e.get("fill", Color(0, 0, 0, 0))
+		var flags := (1 if bool(e.get("strike", false)) else 0) | (2 if bool(e.get("blank", false)) else 0) \
+			| (clampi(roundi(float(e.get("level", 1.0)) * 31.0), 0, 31) << 2) | (128 if bool(e.get("dotted", false)) else 0)
+		px = Color(r / 255.0, _over_color(e.get("ink", Color.WHITE)) / 255.0, (_over_color(fill) if fill.a > 0.0 else 0) / 255.0, flags / 255.0)
+	_over_img.set_pixel(x, y, px)
+	_over_dirty = true
+
+
+func _over_color(c: Color) -> int:
+	var key := c.to_html(false)
+	if _over_colors.has(key):
+		return int(_over_colors[key])
+	var n := _over_colors.size() + 1
+	if n > 255:
+		return 255
+	_over_colors[key] = n
+	_over_pal_img.set_pixel(n, 0, Color(c.r, c.g, c.b))
+	_over_pal_dirty = true
+	return n
+
+
+## Upload the overlay if a layer changed (once a frame at most).
+func flush_overlay() -> void:
+	if _over_pal_dirty:
+		_over_pal_dirty = false
+		_over_pal_tex.update(_over_pal_img)
+	if _over_dirty:
+		_over_dirty = false
+		_over_tex.update(_over_img)
+		_mat.set_shader_parameter("over_on", 1.0 if not _layers.is_empty() else 0.0)
 
 
 ## The atlas place of a character (the wrong glyph's "&"), or -1 if the atlas has no such character.
@@ -265,6 +390,7 @@ func _process(delta: float) -> void:
 	if not _enabled or _mat == null:
 		return
 	_time += delta
+	flush_overlay()
 	if _watch_trees:
 		_tree_clock += delta
 		if _tree_clock >= TREE_CHECK:
