@@ -1852,16 +1852,6 @@
 					]
 				},
 				{
-					"id": "hose_works",
-					"name": "the Hose Works",
-					"rect": [
-						600,
-						-620,
-						900,
-						760
-					]
-				},
-				{
 					"id": "button_meadow",
 					"name": "Button Meadow",
 					"rect": [

@@ -407,16 +407,15 @@ TEA = {
 
 # 3. THE WATERING: every ten minutes on the shared clock, the gardener nobody sees comes round with the can and waters
 # one bed of the garden (which, from the clock: everyone sees the same rain at the same moment). First the can's
-# shadow, then great drops for forty seconds, then drips off every leaf. Under a clover leaf you keep dry.
+# shadow, then great drops for forty seconds, then drips off every leaf. Under a clover leaf you keep dry. (Only beds
+# with clover in them get watered: the Hose Works, all metal and sun, has none to shelter under.)
 SHOWER_BEDS = [
     {"id": "clover_commons", "name": "Clover Commons", "rect": [-1500, -620, 900, 760]},
     {"id": "dew_run", "name": "the Dew Run", "rect": [-500, -620, 1000, 460]},
-    {"id": "hose_works", "name": "the Hose Works", "rect": [600, -620, 900, 760]},
     {"id": "button_meadow", "name": "Button Meadow", "rect": [-1500, 260, 900, 840]},
     {"id": "doorstep", "name": "the Doorstep", "rect": [-500, 560, 1000, 560]},
     {"id": "peg_corner", "name": "Peg Corner", "rect": [600, 260, 900, 840]},
 ]
-CLOVER_SPOTS = [[t[0], t[1]] for t in TREES if t[2] == "clover" and t[1] > FENCE_Y]
 SHOWER = {
     "period_s": 600, "start_s": 150, "shadow_s": 7.0, "rain_s": 40.0, "drip_s": 30.0, "salt": 1383,
     "beds": SHOWER_BEDS, "shelter": 22.0, "drops": 90, "fall": 0.55,
@@ -743,6 +742,9 @@ for pk in d["pickups"]:
     assert math.hypot(x - TEACUP[0], y - TEACUP[1]) > 170 and y > FENCE_Y + 40, pk
 assert all(1380 <= it["id"] <= 1399 and it["key"].startswith("tw_") for it in d["items"])
 assert all(len(picture(t["picture"])) <= TEA["leaves"] for t in THINGS)
+for b in SHOWER_BEDS:
+    x0, y0, w, h = b["rect"]
+    assert sum(1 for t in d["trees"] if t[2] == "clover" and x0 <= t[0] < x0 + w and y0 <= t[1] < y0 + h) >= 4, b["id"]
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
