@@ -341,7 +341,8 @@ func _in_paddock(p: Vector2, margin := 0.0) -> bool:
 func start_hide() -> void:
 	var seed := int(Time.get_ticks_usec()) + _round * 7919
 	_hide = HzMeadow.hide_spot(_stacks, kit.player.position, _last_stack, seed, float(_hay_cfg.get("off", 24.0)),
-		float(_hay_cfg.get("near", 80.0)), float(_hay_cfg.get("far", 420.0)))
+		float(_hay_cfg.get("near", 80.0)), float(_hay_cfg.get("far", 420.0)),
+		PerspectiveView.active.eye() if PerspectiveView.active != null else Vector2.INF)
 	var lines: Dictionary = _hay_cfg.get("lines", {})
 	if int(_hide["index"]) < 0:
 		kit.hint(String(lines.get("none", "")))
@@ -352,7 +353,9 @@ func start_hide() -> void:
 	_hide_t = 0.0
 	_peeked = false
 	kit.hint(String(lines.get("start", "")))
-	kit.companion.issue_command("guide", _hide["spot"], { "hold": false, "speed": 130.0 })
+	# a "visit" first: it retargets any visit still running (to a kite, say), which would otherwise outrank the
+	# guide; the guide then takes over from the next tick and holds it still behind the stack
+	kit.companion.issue_command("visit", _hide["spot"])
 
 
 func _hay_tick(dt: float) -> void:
@@ -425,7 +428,11 @@ func _walk_tick() -> void:
 	if seated != _looking_back and pv != null:
 		_looking_back = seated
 		if seated:
-			pv.set_magnet(true, p, PI, float(_walk_cfg.get("look_back", {}).get("back", 220.0)))
+			# through your own eyes: the view's eye a step in front of you (so neither you nor the keep behind you is
+			# drawn), looking south down the whole road
+			var lb: Dictionary = _walk_cfg.get("look_back", {})
+			var back := float(lb.get("back", 220.0))
+			pv.set_magnet(true, p + Vector2(0, back + float(lb.get("ahead", 30.0))), PI, back)
 			_say_once("look_back", String(lines.get("look_back", "")))
 		else:
 			pv.set_magnet(false)

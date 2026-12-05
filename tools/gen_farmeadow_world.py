@@ -426,7 +426,7 @@ LIVING = {
         "start": list(WALK_START), "start_reach": 200.0, "keep": list(KEEP_DOOR), "keep_reach": 120.0,
         "min_seconds": 18.0, "coins": 4, "ahead": 420.0, "seats": [s["id"] for s in SEATS],
         "door": {"label": "the keep's door frame", "pos": [KEEP_DOOR[0], KEEP_DOOR[1] - 4]},
-        "look_back": {"back": 220.0},
+        "look_back": {"back": 220.0, "ahead": 30.0},
         "lines": {"ahead": "Your companion runs on ahead, up the last of the road to the keep.",
                   "arrived": "You've walked the whole road. You scratch your name into the door frame with the others. %d coins.",
                   "given": "You've walked it today already. It's still a good walk.",

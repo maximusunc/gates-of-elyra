@@ -130,7 +130,9 @@ static func kite_pose(post: Vector2, unix_ms: int, wind: Vector2, index: int, to
 ## Where your companion hides: behind one of `stacks` (haystack positions), on the far side of it from `from` (where
 ## you stand), at `off` from its middle. Only a stack at least `near` and at most `far` from you will do, and never
 ## the one it hid behind last time (`last`); `seed` picks among the rest. { index, spot }, or index -1 if none fits.
-static func hide_spot(stacks: Array, from: Vector2, last: int, seed: int, off := 24.0, near := 80.0, far := 420.0) -> Dictionary:
+## `look_from`, when given, is where the view is seen from (the perspective camera's eye, a way behind you): it hides
+## on the far side from THAT, so the stack truly stands between the screen and it.
+static func hide_spot(stacks: Array, from: Vector2, last: int, seed: int, off := 24.0, near := 80.0, far := 420.0, look_from := Vector2.INF) -> Dictionary:
 	var ok: Array = []
 	for i in stacks.size():
 		var d := (stacks[i] as Vector2).distance_to(from)
@@ -140,7 +142,7 @@ static func hide_spot(stacks: Array, from: Vector2, last: int, seed: int, off :=
 		return { "index": -1, "spot": from }
 	var i: int = ok[DayClock.mix(seed, 31) % ok.size()]
 	var st: Vector2 = stacks[i]
-	var dir := (st - from).normalized()
+	var dir := (st - (from if look_from == Vector2.INF else look_from)).normalized()
 	return { "index": i, "spot": st + dir * off }
 
 

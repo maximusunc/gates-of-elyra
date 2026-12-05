@@ -19,8 +19,8 @@ class KiteView extends TreeView:
 	var colors: Array = [Color(0.86, 0.29, 0.25), Color(0.96, 0.78, 0.33)]
 	var flutter := 0.0                # the tail's wave, advanced by the director
 
-	const KITE := 15.0                # world units across
-	const MIN_SCREEN := 0.32          # a kite is never drawn smaller than this scale (so a far one stays a speck)
+	const KITE := 22.0                # world units across
+	const MIN_SCREEN := 0.45          # a kite is never drawn smaller than this scale (so a far one stays a speck)
 
 	func set_pose(g: Vector2, h: float, t: float, wave: float) -> void:
 		ground = g
