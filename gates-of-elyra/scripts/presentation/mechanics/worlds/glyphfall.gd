@@ -265,7 +265,7 @@ func _rev_layer(cycle: int, th: Dictionary, p: int, now: int) -> String:
 				# "stet" in the margin, beside the dotted line
 				var word := "stet"
 				for i in word.length():
-					cells[Vector2i(x1 + 4 + i, row)] = { "ch": word[i], "ink": ink, "level": 1.0 }
+					cells[Vector2i(x1 + 3 + i, row)] = { "ch": word[i], "ink": ink, "level": 1.0 }
 		GfWriter.PHASE_REVISED:
 			for c in foot:
 				cells[c["cell"]] = { "ch": "", "blank": true, "level": 1.0 }
@@ -477,6 +477,24 @@ func _update_linger(dt: float) -> void:
 	_settle_companion(my_line_done, me)
 
 
+## A fading sentence about any of these people lying where a new one about them would go (their group broke up and
+## some stayed) gives way to it, so two sentences never lie over each other.
+func _clear_fading_near(ids: Array, at: Vector2i) -> void:
+	var w := int(_linger.get("width", 30))
+	for k in _lines.keys():
+		# (a person is in one group at a time, so any other sentence about them is from a group that has broken up,
+		# whether or not it has turned to the past tense yet this tick)
+		var ln: Dictionary = _lines[k]
+		var c: Vector2i = ln["cell"]
+		if absi(c.x - at.x) > w or absi(c.y - at.y) > 8:
+			continue
+		for id in String(k).split(","):
+			if ids.has(id):
+				_page.clear_layer("line:" + String(k))
+				_lines.erase(k)
+				break
+
+
 static func _group(people: Array, reach: float) -> Array:
 	var groups: Array = []
 	var used := {}
@@ -521,6 +539,7 @@ func _start_line(key: String, g: Array) -> void:
 		if all_in:
 			_page.clear_layer("line:" + String(k2))
 			_lines.erase(k2)
+	_clear_fading_near(Array(ids), _gm.cell_of(centre))
 	var place := _place_of(centre)
 	var seed := GfWriter.seed_of(key)
 	_line_prio += 1
@@ -574,6 +593,10 @@ func _draw_line(key: String, ln: Dictionary) -> void:
 		var row := String(rows[r])
 		var x0 := cell.x - row.length() / 2
 		var y := cell.y + 2 + r
+		if idx < typed:
+			# a blank cell either side, so a sentence never runs on into a path's words
+			cells[Vector2i(x0 - 1, y)] = { "ch": " ", "ink": ink, "fill": fill, "level": level }
+			cells[Vector2i(x0 + row.length(), y)] = { "ch": " ", "ink": ink, "fill": fill, "level": level }
 		for i in row.length():
 			if idx < typed:
 				cells[Vector2i(x0 + i, y)] = { "ch": row[i] if _page.has_char(row[i]) else "?", "ink": ink, "fill": fill, "level": level }

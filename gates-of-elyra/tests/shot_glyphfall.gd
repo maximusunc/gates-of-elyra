@@ -130,7 +130,10 @@ func _next() -> void:
 			_peer_at(at + Vector2(40, 0))
 			_stand(at, at + Vector2(-22, 14))
 		"past":
-			_world._player.position += Vector2(90, 40)
+			# both walk on (the friend leaves): the sentence turns to the past tense and starts to fade
+			gf._linger["still_s"] = 60.0
+			_drop_peer()
+			_world._player.position += Vector2(120, 90)
 		"words":
 			_drop_peer()
 			for q in _spec["pickups"]:
