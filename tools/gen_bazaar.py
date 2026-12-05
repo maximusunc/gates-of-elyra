@@ -366,6 +366,14 @@ carpenter.update({"type": "carpenter", "label": "the carpenter", "builds": "hous
                   "lore": "\"A house of your own? Bring me a hundred pieces of wood and three hundred coins, and I'll "
                           "build you one at home. Wood you'll have to chop yourself: the tinker can make you an axe.\""})
 
+# ── living in the Bazaar (docs/worlds/bazaar.md): its data is in tools/bazaar_living.py (own random streams) ──────
+# Converted after the layout is made, so nothing in the lane moves: the four empty stalls become the travellers'
+# pitches (type and label only), and the fountain's rim gets four places to sit.
+import os, sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bazaar_living as BL  # noqa: E402
+BZ, RIM_SEATS = BL.build(stalls, holders, special, SQ_C, walkable)
+
 # ── checks ────────────────────────────────────────────────────────────────────────────────────────────
 all_props = special + lanterns + stalls + holders + rugs + alley
 ids = [p["id"] for p in all_props]
@@ -483,6 +491,11 @@ out.append('\t"roofs": [\n%s\n\t],' % block(roofs))
 out.append('\t"garlands": [\n%s\n\t],' % block(garlands))
 out.append('\t"props": [\n%s\n\t],' % block(all_props))
 out.append('\t"npc_companion": { "position": %s, "look": { "ear_rest": 7.0, "bounce_base": 2.4, "wag_life": 3.5, "eye_lift": 2.5, "coat_warm": 0.35, "body_scale": 1.12 } },' % json.dumps(NPC_COMPANION))
+out.append('\t"seats": [\n%s\n\t],' % block(RIM_SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(["You sit on the fountain's rim. The water behind you catches every lantern.",
+                                              "You sit a while on the rim and watch the lane go by."]))
+out.append('\t"_bazaar_comment": %s,' % json.dumps("LIVING IN THE BAZAAR (docs/worlds/bazaar.md): market talk, fresh in, crying the wares, the travellers' pitches, the fountain's rim. Data from tools/bazaar_living.py; read by mechanics/worlds/bazaar.gd and Server.Worlds.Bazaar."))
+out.append('\t"bazaar": %s,' % json.dumps(BZ, ensure_ascii=False, separators=(", ", ": ")))
 out.append('\t"_secret_comment": %s,' % json.dumps("This world's one SECRET (docs/home-world-and-secrets-design.md, W-5): no puzzle, a small shiny treasure found only by wandering, at the end of the forgotten alley off the west lane. The server honours a claim only here, within 'radius' of 'position'."))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_walkers_comment": %s,' % json.dumps("Walking traffic: server-simulated like any ambient pal (shared, so everyone sees the same crowd; the walls keep them in the lane), drawn by the client as people from each 'person' appearance."))
