@@ -96,7 +96,9 @@
 					"gw_plinth",
 					"gw_arch",
 					"gw_shardbed",
-					"offcut"
+					"offcut",
+					"gw_setting",
+					"gw_cutter"
 				]
 			},
 			"prop_lights": {
@@ -1097,22 +1099,22 @@
 	],
 	"props": [
 		{"id": "landing_sign", "type": "gw_sign", "position": [110, 960], "color": [0.92, 0.85, 0.65], "label": "a cut-stone sign", "interactive": true, "lore": "GLINTWOLD, says the sign, cut into one clean face of stone. Underneath, smaller: \"Mind the light. It's still working.\"", "solid": true, "collision_radius": 6},
-		{"id": "landing_bench", "type": "gw_bench", "position": [-140, 900], "color": [0.92, 0.85, 0.65], "label": "a bench looking north", "interactive": true, "lore": "From this bench you can just see the Unfinished, far up the path, catching the light in pieces.", "solid": true, "collision_radius": 10},
+		{"id": "landing_bench", "type": "gw_bench", "position": [-140, 900], "color": [0.92, 0.85, 0.65], "label": "a bench looking north", "interactive": true, "lore": "From this bench you can just see the Unfinished, far up the path, catching the light in pieces.", "solid": false},
 		{"id": "landing_cairn", "type": "gw_cairn", "position": [150, 1150], "color": [0.73, 0.71, 0.78], "label": "a cairn of flat stones", "interactive": true, "lore": "Flat stones stacked by someone who liked flat stones. Here, that's everyone.", "solid": true, "collision_radius": 7},
 		{"id": "story_cairn", "type": "gw_cairn", "position": [64, 420], "color": [0.73, 0.71, 0.78], "label": "an old story-cairn", "interactive": true, "lore": "Scratched on the top stone: \"Once the whole wold was one dull stone, lying in the dark. Then a light found it, and began, very slowly, to turn round it. Wherever it touched, a face was cut.\"", "solid": true, "collision_radius": 7},
 		{"id": "heart_plinth", "type": "gw_plinth", "position": [-64, 14], "color": [0.98, 0.82, 0.86], "label": "a carved plinth", "interactive": true, "lore": "Carved into the plinth in small, careful letters: \"It only looks whole from two places at once.\"", "solid": true, "collision_radius": 8},
 		{"id": "heart_sign", "type": "gw_sign", "position": [70, -540], "color": [0.92, 0.85, 0.65], "label": "a sign at the floor's edge", "interactive": true, "lore": "THE UNFINISHED. The cutting stopped one face short, and here it hangs, in pieces that won't sit still. They drift apart when nobody's looking, and a little when somebody is.", "solid": true, "collision_radius": 6},
-		{"id": "heart_bench", "type": "gw_bench", "position": [270, 30], "color": [0.92, 0.85, 0.65], "label": "a bench facing the stone", "interactive": true, "lore": "Folk sit here to watch the Unfinished turn its pieces in the light. It never quite closes. Not on its own.", "solid": true, "collision_radius": 10},
-		{"id": "cutwater_bench", "type": "gw_bench", "position": [740, 655], "color": [0.92, 0.85, 0.65], "label": "a bench by the water", "interactive": true, "lore": "The lake holds the sky in bands, like a stack of coloured glass. Every so often one face of it flashes white, and then a different one.", "solid": true, "collision_radius": 10},
+		{"id": "heart_bench", "type": "gw_bench", "position": [270, 30], "color": [0.92, 0.85, 0.65], "label": "a bench facing the stone", "interactive": true, "lore": "Folk sit here to watch the Unfinished turn its pieces in the light. It never quite closes. Not on its own.", "solid": false},
+		{"id": "cutwater_bench", "type": "gw_bench", "position": [740, 655], "color": [0.92, 0.85, 0.65], "label": "a bench by the water", "interactive": true, "lore": "The lake holds the sky in bands, like a stack of coloured glass. Every so often one face of it flashes white, and then a different one.", "solid": false},
 		{"id": "cutwater_sign", "type": "gw_sign", "position": [640, -60], "color": [0.92, 0.85, 0.65], "label": "a sign by the shore", "interactive": true, "lore": "CUTWATER. The water was cut too, they say, the same as everything. That's why the little waves come in dead straight.", "solid": true, "collision_radius": 6},
 		{"id": "tines_cairn", "type": "gw_cairn", "position": [130, -900], "color": [0.73, 0.71, 0.78], "label": "a cairn among the spires", "interactive": true, "lore": "Up among the spires the air rings, very faintly, as the light turns. Folk came up here to listen, and left a stone each.", "solid": true, "collision_radius": 7},
 		{"id": "tines_gem", "type": "gw_gem", "position": [-120, -1000], "color": [0.56, 0.88, 0.9], "label": "a gem cluster", "interactive": true, "lore": "A cluster of gems no bigger than your fist. Each flat face is a glint. This one has more glints than anyone has ever bothered to count."},
 		{"id": "pinefold_sign", "type": "gw_sign", "position": [-900, -720], "color": [0.92, 0.85, 0.65], "label": "a sign under the pines", "interactive": true, "lore": "THE PINEFOLD. Every pine here was cut in one go, top to toe, in the time it takes the light to cross a hand.", "solid": true, "collision_radius": 6},
 		{"id": "pinefold_cairn", "type": "gw_cairn", "position": [-1160, -700], "color": [0.73, 0.71, 0.78], "label": "a cairn by the great pine", "interactive": true, "lore": "The great pine was one of the first things the light cut, after the hills. It took longer than the rest. You can tell: it has more faces.", "solid": true, "collision_radius": 7},
-		{"id": "goldhanger_bench", "type": "gw_bench", "position": [-1140, 330], "color": [0.92, 0.85, 0.65], "label": "a bench under round trees", "interactive": true, "lore": "The round trees here catch the light low and hold on to it. Gold on one side, rose on the other, and both change while you watch.", "solid": true, "collision_radius": 10},
+		{"id": "goldhanger_bench", "type": "gw_bench", "position": [-1140, 330], "color": [0.92, 0.85, 0.65], "label": "a bench under round trees", "interactive": true, "lore": "The round trees here catch the light low and hold on to it. Gold on one side, rose on the other, and both change while you watch.", "solid": false},
 		{"id": "brokeback_sign", "type": "gw_sign", "position": [1100, -880], "color": [0.92, 0.85, 0.65], "label": "a sign between the hills", "interactive": true, "lore": "THE BROKEBACK. Hills with their corners left on. Walk round behind one and the whole wold goes quiet for a step or two.", "solid": true, "collision_radius": 6},
 		{"id": "shardfield_cairn", "type": "gw_cairn", "position": [1230, 1010], "color": [0.73, 0.71, 0.78], "label": "a cairn in the shards", "interactive": true, "lore": "Loose shards everywhere, the bits the light trimmed off. Nobody sweeps them up. They're good luck, and they catch the evening.", "solid": true, "collision_radius": 7},
-		{"id": "tarns_bench", "type": "gw_bench", "position": [-1080, 900], "color": [0.92, 0.85, 0.65], "label": "a bench between the tarns", "interactive": true, "lore": "Two small tarns, so still they keep whole faces of the sky. Lean over and you're cut into faces too, a little.", "solid": true, "collision_radius": 10},
+		{"id": "tarns_bench", "type": "gw_bench", "position": [-1080, 900], "color": [0.92, 0.85, 0.65], "label": "a bench between the tarns", "interactive": true, "lore": "Two small tarns, so still they keep whole faces of the sky. Lean over and you're cut into faces too, a little.", "solid": false},
 		{"id": "tarns_cairn", "type": "gw_cairn", "position": [-620, 1080], "color": [0.73, 0.71, 0.78], "label": "a cairn of round-ish stones", "solid": true, "collision_radius": 7},
 		{"id": "tines_arch", "type": "gw_arch", "position": [-30, -800], "color": [0.73, 0.71, 0.78], "label": "a low stone arch", "interactive": true, "lore": "A stone arch cut from three blocks. Step through it and the light on your shoulders changes colour, just slightly.", "solid": false},
 		{"id": "brokeback_arch", "type": "gw_arch", "position": [810, -575], "color": [0.73, 0.71, 0.78], "label": "a low stone arch", "solid": false},
@@ -1244,8 +1246,312 @@
 		{"id": "the_landing_gw_gem_0", "type": "gw_gem", "position": [465, 770], "color": [0.93, 0.56, 0.63], "label": "a gem cluster"},
 		{"id": "the_landing_gw_gem_1", "type": "gw_gem", "position": [267, 984], "color": [0.95, 0.76, 0.31], "label": "a gem cluster"},
 		{"id": "the_landing_gw_gem_2", "type": "gw_gem", "position": [-136, 759], "color": [0.95, 0.76, 0.31], "label": "a gem cluster"},
-		{"id": "the_landing_gw_gem_3", "type": "gw_gem", "position": [200, 916], "color": [0.93, 0.56, 0.63], "label": "a gem cluster"}
+		{"id": "the_landing_gw_gem_3", "type": "gw_gem", "position": [200, 916], "color": [0.93, 0.56, 0.63], "label": "a gem cluster"},
+		{"id": "gw_cutter", "type": "gw_cutter", "position": [656, 880], "color": [0.73, 0.71, 0.78], "label": "the cutter's stone", "interactive": true, "lore": "The cutter's stone. Its top was cut flat to hold a shard up to the light. Hold a rough one here and the light cuts a face on it as it passes, in whatever colour it's wearing: gold from the north-west, teal from the north-east, rose from the south-east, violet from the south-west.", "solid": true, "collision_radius": 11},
+		{"id": "gw_setting_0", "type": "gw_setting", "position": [242, -160], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_1", "type": "gw_setting", "position": [100, -18], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_2", "type": "gw_setting", "position": [-100, -18], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_3", "type": "gw_setting", "position": [-242, -160], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_4", "type": "gw_setting", "position": [-242, -360], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_5", "type": "gw_setting", "position": [-100, -502], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_6", "type": "gw_setting", "position": [100, -502], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "gw_setting_7", "type": "gw_setting", "position": [242, -360], "color": [0.73, 0.71, 0.78], "label": "a setting on the rim", "interactive": true, "lore": "A setting, cut to hold one glint. Set one here and it throws the light at the stone whenever the light comes round behind it.", "solid": true, "collision_radius": 5},
+		{"id": "tines_bench", "type": "gw_bench", "position": [-200, -960], "color": [0.92, 0.85, 0.65], "label": "a bench among the spires", "interactive": true, "lore": "Somebody carried a bench all the way up here, so as to sit among the spires and listen. Sit still a while and you'll hear why.", "solid": false}
 	],
+	"items": [
+		{"id": 1120, "key": "gw_rough", "name": "Rough Shard", "category": "material", "color": [0.73, 0.71, 0.78], "sell": 1, "pickup": "a rough shard"},
+		{"id": 1121, "key": "gw_glint_gold", "name": "Gold Glint", "category": "trinket", "color": [0.95, 0.76, 0.31], "sell": 2},
+		{"id": 1122, "key": "gw_glint_teal", "name": "Teal Glint", "category": "trinket", "color": [0.29, 0.72, 0.69], "sell": 2},
+		{"id": 1123, "key": "gw_glint_rose", "name": "Rose Glint", "category": "trinket", "color": [0.93, 0.56, 0.63], "sell": 2},
+		{"id": 1124, "key": "gw_glint_violet", "name": "Violet Glint", "category": "trinket", "color": [0.72, 0.65, 0.94], "sell": 2}
+	],
+	"pickups": [
+		{"id": "gw_rough_sf_0", "kind": "gw_rough", "position": [1420, 1089], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_1", "kind": "gw_rough", "position": [921, 960], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_2", "kind": "gw_rough", "position": [1350, 1039], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_3", "kind": "gw_rough", "position": [792, 936], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_4", "kind": "gw_rough", "position": [893, 1104], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_5", "kind": "gw_rough", "position": [1034, 988], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_6", "kind": "gw_rough", "position": [1270, 1094], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_7", "kind": "gw_rough", "position": [1466, 1032], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_8", "kind": "gw_rough", "position": [770, 1068], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_9", "kind": "gw_rough", "position": [1273, 881], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_10", "kind": "gw_rough", "position": [1354, 1112], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_11", "kind": "gw_rough", "position": [980, 1045], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_12", "kind": "gw_rough", "position": [1113, 992], "regrow_seconds": 360},
+		{"id": "gw_rough_sf_13", "kind": "gw_rough", "position": [1081, 1060], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_0", "kind": "gw_rough", "position": [-92, -989], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_1", "kind": "gw_rough", "position": [-303, -1018], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_2", "kind": "gw_rough", "position": [290, -982], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_3", "kind": "gw_rough", "position": [-62, -1109], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_4", "kind": "gw_rough", "position": [38, -1108], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_5", "kind": "gw_rough", "position": [133, -1076], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_6", "kind": "gw_rough", "position": [312, -912], "regrow_seconds": 360},
+		{"id": "gw_rough_tn_7", "kind": "gw_rough", "position": [13, -972], "regrow_seconds": 360},
+		{"id": "gw_rough_bb_0", "kind": "gw_rough", "position": [1385, -907], "regrow_seconds": 360},
+		{"id": "gw_rough_bb_1", "kind": "gw_rough", "position": [1092, -1135], "regrow_seconds": 360},
+		{"id": "gw_rough_bb_2", "kind": "gw_rough", "position": [1314, -994], "regrow_seconds": 360},
+		{"id": "gw_rough_bb_3", "kind": "gw_rough", "position": [1304, -1094], "regrow_seconds": 360}
+	],
+	"seats": [
+		{"id": "landing_bench_a", "at": [-147, 898], "face": [0, 1], "off": [-147, 912], "pose_lift": 3},
+		{"id": "landing_bench_b", "at": [-133, 898], "face": [0, 1], "off": [-133, 912], "pose_lift": 3},
+		{"id": "heart_bench_a", "at": [263, 28], "face": [0, 1], "off": [263, 42], "pose_lift": 3},
+		{"id": "heart_bench_b", "at": [277, 28], "face": [0, 1], "off": [277, 42], "pose_lift": 3},
+		{"id": "cutwater_bench_a", "at": [733, 653], "face": [0, 1], "off": [733, 667], "pose_lift": 3},
+		{"id": "cutwater_bench_b", "at": [747, 653], "face": [0, 1], "off": [747, 667], "pose_lift": 3},
+		{"id": "goldhanger_bench_a", "at": [-1147, 328], "face": [0, 1], "off": [-1147, 342], "pose_lift": 3},
+		{"id": "goldhanger_bench_b", "at": [-1133, 328], "face": [0, 1], "off": [-1133, 342], "pose_lift": 3},
+		{"id": "tarns_bench_a", "at": [-1087, 898], "face": [0, 1], "off": [-1087, 912], "pose_lift": 3},
+		{"id": "tarns_bench_b", "at": [-1073, 898], "face": [0, 1], "off": [-1073, 912], "pose_lift": 3},
+		{"id": "tines_bench_a", "at": [-207, -962], "face": [0, 1], "off": [-207, -948], "pose_lift": 3},
+		{"id": "tines_bench_b", "at": [-193, -962], "face": [0, 1], "off": [-193, -948], "pose_lift": 3}
+	],
+	"sit_lines": ["You sit down. The light keeps turning, and the shadows go round with it.", "You sit a while and watch the faces change colour."],
+	"glintwold": {
+		"cutter": {
+			"id": "gw_cutter",
+			"reach": 48,
+			"hold_s": 1.6,
+			"rough": "gw_rough",
+			"glints": [
+				"gw_glint_gold",
+				"gw_glint_teal",
+				"gw_glint_rose",
+				"gw_glint_violet"
+			],
+			"names": [
+				"gold",
+				"teal",
+				"rose",
+				"violet"
+			],
+			"colors": [
+				[
+					0.95,
+					0.76,
+					0.31
+				],
+				[
+					0.29,
+					0.72,
+					0.69
+				],
+				[
+					0.93,
+					0.56,
+					0.63
+				],
+				[
+					0.72,
+					0.65,
+					0.94
+				]
+			],
+			"dial_y": -15,
+			"lines": {
+				"start": "You hold the shard up to the light. Hold still.",
+				"broken": "You lower the shard. The light will still be here.",
+				"cut": "The light crosses the shard and cuts a face on it as it goes: a %s glint.",
+				"need": "Hold a rough shard up here and the light will cut it. There are plenty lying about the Shardfield, and up among the spires.",
+				"first_rough": "A rough shard, a bit the light trimmed off. Hold it up at the cutter's stone, by the Shardfield, and the light will finish it."
+			}
+		},
+		"settings": {
+			"ids": [
+				"gw_setting_0",
+				"gw_setting_1",
+				"gw_setting_2",
+				"gw_setting_3",
+				"gw_setting_4",
+				"gw_setting_5",
+				"gw_setting_6",
+				"gw_setting_7"
+			],
+			"spots": [
+				[
+					242,
+					-160
+				],
+				[
+					100,
+					-18
+				],
+				[
+					-100,
+					-18
+				],
+				[
+					-242,
+					-160
+				],
+				[
+					-242,
+					-360
+				],
+				[
+					-100,
+					-502
+				],
+				[
+					100,
+					-502
+				],
+				[
+					242,
+					-360
+				]
+			],
+			"center": [
+				0,
+				-260
+			],
+			"reach": 44,
+			"life_s": 1200,
+			"fade_s": 240,
+			"floor": 0.16,
+			"power": 4.0,
+			"beam_end": 40,
+			"glint_y": -10,
+			"lines": {
+				"set": "You set the %s glint. When the light comes round behind it, it will throw a ray at the stone, for anyone here.",
+				"need": "An empty setting. A cut glint would sit in it; the cutter's stone by the Shardfield makes them.",
+				"lit": "A %s glint, set here by %s. It throws the light at the stone whenever the light comes round behind it.",
+				"taken": "That setting holds a glint already. Another one is free.",
+				"away": "Walk up to the setting.",
+				"full": "Every setting holds a glint. The light comes at the stone from all round at once, and every piece of it shines.",
+				"first_ray": "A ray of coloured light runs across the Turning Floor to the stone. Someone set a glint here."
+			}
+		},
+		"marks": {
+			"pairs": [
+				{
+					"you": [
+						-121,
+						-146
+					],
+					"companion": [
+						152,
+						-335
+					]
+				},
+				{
+					"you": [
+						-152,
+						-305
+					],
+					"companion": [
+						159,
+						-229
+					]
+				},
+				{
+					"you": [
+						-72,
+						-404
+					],
+					"companion": [
+						50,
+						-103
+					]
+				},
+				{
+					"you": [
+						52,
+						-407
+					],
+					"companion": [
+						-32,
+						-111
+					]
+				},
+				{
+					"you": [
+						161,
+						-288
+					],
+					"companion": [
+						-136,
+						-159
+					]
+				},
+				{
+					"you": [
+						103,
+						-145
+					],
+					"companion": [
+						-39,
+						-417
+					]
+				},
+				{
+					"you": [
+						4,
+						-107
+					],
+					"companion": [
+						-57,
+						-402
+					]
+				}
+			],
+			"salt": 11,
+			"find": "gw_sliver",
+			"lines": {
+				"turned": "The stone has turned a little since you were last here. Its two places are somewhere else today."
+			}
+		},
+		"spires": {
+			"kinds": [
+				"gw_spire"
+			],
+			"range": 230,
+			"window": 0.9985,
+			"gap_s": 1.1,
+			"cooldown_s": 16,
+			"volume_db": -21,
+			"sounds": [
+				"res://assets/audio/gw_chime_0.ogg",
+				"res://assets/audio/gw_chime_1.ogg",
+				"res://assets/audio/gw_chime_2.ogg",
+				"res://assets/audio/gw_chime_3.ogg",
+				"res://assets/audio/gw_chime_4.ogg",
+				"res://assets/audio/gw_chime_5.ogg"
+			],
+			"lines": {
+				"first": "A spire flashes as the light catches one of its faces, and rings, very faintly.",
+				"still": "Sit still among the spires and they play: a note each time the light finds a face that looks your way."
+			}
+		}
+	},
+	"hangout": {
+		"daily_finds": [
+			{
+				"key": "gw_sliver",
+				"spots": [
+					[
+						0,
+						-260
+					]
+				],
+				"reach": 200,
+				"coins": 4,
+				"item": "gw_rough",
+				"count": 1,
+				"per": "day",
+				"show": "hidden",
+				"notice": 0,
+				"label": "the stone's sliver",
+				"item_name": "a rough shard",
+				"lines": {
+					"given": "The pieces close, and a sliver drops at the stone's foot with the light still on it. %d coins{item}.",
+					"already": "The stone has closed for you today. Tomorrow it will have turned again.",
+					"away": "Stand on the Turning Floor to take what falls."
+				}
+			}
+		]
+	},
 	"fences": [
 		{"from": [754, -938], "to": [894, -938], "thickness": 44},
 		{"from": [1262, -953], "to": [1402, -953], "thickness": 44},
@@ -1266,7 +1572,13 @@
 		{"from": [-1268, -41], "to": [-1128, -41], "thickness": 44},
 		{"from": [-1254, -256], "to": [-1114, -256], "thickness": 44},
 		{"from": [1299, 841], "to": [1439, 841], "thickness": 44},
-		{"from": [1269, 1033], "to": [1409, 1033], "thickness": 44}
+		{"from": [1269, 1033], "to": [1409, 1033], "thickness": 44},
+		{"from": [-154, 894], "to": [-126, 894], "thickness": 10},
+		{"from": [256, 24], "to": [284, 24], "thickness": 10},
+		{"from": [726, 649], "to": [754, 649], "thickness": 10},
+		{"from": [-1154, 324], "to": [-1126, 324], "thickness": 10},
+		{"from": [-1094, 894], "to": [-1066, 894], "thickness": 10},
+		{"from": [-214, -966], "to": [-186, -966], "thickness": 10}
 	],
 	"heartstone": {"position": [0, -260], "marks": {"you": [-140, -155], "companion": [150, -355]}, "reach": 320, "tolerance": 16, "hold_s": 2.0, "floor_radius": 230},
 	"_secret_comment": "This world's one SECRET (issue #160). reveal.type 'facets': the Unfinished (the 'heartstone' block) hangs in pieces; half answer to where the player stands, half to where the companion stands, and each half slides home only when its viewer stands on its own mark ('heartstone.marks', within 'tolerance'). Both home and held 'hold_s': the stone closes and the offcut falls at 'position'. Any actor on a mark counts, so two friends can close it too. It all happens on the players' screens, so the server honours a claim only here, within 'radius' of 'position'.",
@@ -1299,7 +1611,8 @@
 				"notice": "Your companion stops and looks across the Turning Floor, at one particular spot, as if it can see the stone from there.",
 				"stand": "Your companion stands where you showed it, and looks up at the stone.",
 				"go_look": "Your companion trots round the Turning Floor, looking up at the stone, and settles somewhere on the far side.",
-				"closing": "The pieces slide together. Hold still."
+				"closing": "The pieces slide together. Hold still.",
+				"again": "The pieces close again, and for a moment the stone is whole."
 			},
 			"reveal_line": "The pieces close with a flash, and for a moment the Unfinished is whole. Light runs over every face. Something small and bright drops at its foot."
 		},
