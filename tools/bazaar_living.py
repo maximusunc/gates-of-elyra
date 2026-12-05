@@ -77,6 +77,15 @@ GOODS = {
              "look": {"shape": "pots", "colors": [[0.72, 0.42, 0.28], [0.62, 0.50, 0.36], [0.36, 0.52, 0.58]]}},
 }
 GOODS_OF_LABEL = {g["from"]: k for k, g in GOODS.items()}
+# What a fresh-in basket is heaped with (the director draws it by the stall).
+HEAPS = {"spice": [[0.86, 0.40, 0.18], [0.94, 0.70, 0.20], [0.62, 0.30, 0.16]],
+         "pepper": [[0.24, 0.20, 0.18], [0.44, 0.58, 0.24], [0.70, 0.18, 0.14]],
+         "saffron": [[0.92, 0.38, 0.10], [0.98, 0.56, 0.16]],
+         "tea": [[0.34, 0.40, 0.20], [0.44, 0.30, 0.18], [0.28, 0.32, 0.16]],
+         "figs": [[0.46, 0.24, 0.34], [0.96, 0.62, 0.24], [0.56, 0.30, 0.40]],
+         "sweets": [[0.92, 0.72, 0.36], [0.98, 0.86, 0.60], [0.80, 0.52, 0.24]]}
+for _k, _g in GOODS.items():
+    _g["heap"] = HEAPS.get(_k) or _g["look"]["colors"]
 
 # ── market talk: what the lane is saying about everywhere else ───────────────────────────────────────────────
 ALWAYS = [
@@ -297,7 +306,7 @@ def build(stalls, holders, special, sq_center, walkable):
             "lines": {
                 "market_day": "It's market day. Every stall's out and the lane is full.",
                 "noticed": "Your companion has caught a smell: %s.",
-                "fresh_holder": "“%s! Fresh in today, for you or anyone.”",
+                "fresh_holder": "“%s. Have a look, there's plenty.”",
                 "board": "A little chalk board: %s.",
             },
         },
