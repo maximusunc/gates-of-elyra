@@ -182,8 +182,19 @@ def cairn(id, pos, label, lore=None):
     return prop(id, "gw_cairn", pos, STONE, label, lore, solid=True, radius=7)
 
 
+BENCH_FENCES = []
+SEATS = []
+
+
 def bench(id, pos, label, lore=None):
-    return prop(id, "gw_bench", pos, SAND, label, lore, solid=True, radius=10)
+    """A bench you can sit on (living in the light): it collides as a short capsule along its back, like Lingerlong's,
+    so its two seats in front can be sat on; you step off to the south."""
+    x, y = round(pos[0]), round(pos[1])
+    BENCH_FENCES.append({"from": [x - 14, y - 6], "to": [x + 14, y - 6], "thickness": 10})
+    for k, dx in (("a", -7), ("b", 7)):
+        SEATS.append({"id": "%s_%s" % (id, k), "at": [x + dx, y - 2], "face": [0, 1], "off": [x + dx, y + 12],
+                      "pose_lift": 3})
+    return prop(id, "gw_bench", pos, SAND, label, lore, solid=False)
 
 
 def sign(id, pos, label, lore=None):
@@ -383,12 +394,176 @@ creatures("cutwater", "foldwing", 4, 240)
 creatures("the_shardfield", "cobblet", 4, 200)
 creatures("the_shardfield", "foldwing", 2, 200)
 
-ALL_PROPS = SPECIAL + PROPS
+
+# ── LIVING IN THE TURNING LIGHT (docs/worlds/glintwold.md) ──────────────────────────────────────────────
+# Everything below is placed AFTER the procedural scatter with its own random stream, so the wold that was already
+# here (every tree, prop and creature) stays exactly where it was. Four pieces, all the one turning light:
+#   * THE CUTTER'S STONE: rough shards lie about (pickups); hold one up at the cutter's stone and the light cuts a
+#     face on it in the colour of the quarter of the sky it stands in (server: `cut`, Server.Worlds.Glintwold).
+#   * THE SETTINGS: eight sockets on the Turning Floor's rim; a glint set in one throws the light at the stone when the
+#     light comes round behind it, for everyone, for a while (server: `set` -> `glint_set`, Server.Lamps' table).
+#   * THE STONE'S TWO PLACES: once the offcut is home, the Unfinished answers to a different pair of places each UTC
+#     day; closing it lets a sliver fall (the kit's daily find `gw_sliver`, hidden plumbing).
+#   * THE SINGING SPIRES: a spire's face flashes and rings when the light glances off it toward you (client only).
+LIVE = random.Random(0x6117E)
+TREE_PTS = [(t[0], t[1]) for t in TREES] + [tuple(lm["position"]) for lm in LANDMARKS]
+
+
+def free_spot(x, y, need=30, path_min=26, path_max=None, prop_need=34):
+    if any(math.hypot(x - tx, y - ty) < need for tx, ty in TREE_PTS):
+        return False
+    if any(math.hypot(x - p["position"][0], y - p["position"][1]) < prop_need for p in SPECIAL + PROPS):
+        return False
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] * 1.15 + 16 for pd in PONDS):
+        return False
+    if math.hypot(x - HEART[0], y - HEART[1]) < FLOOR_R + 40:
+        return False
+    d = path_dist((x, y))
+    return d >= path_min and (path_max is None or d <= path_max)
+
+
+def nearest_free(x0, y0, step=8, **kw):
+    for r in range(0, 400, step):
+        n = max(1, r // 4)
+        for k in range(n):
+            a = k * math.tau / n
+            x, y = round(x0 + math.cos(a) * r), round(y0 + math.sin(a) * r)
+            if free_spot(x, y, **kw):
+                return (x, y)
+    raise SystemExit("no free spot near %s" % ((x0, y0),))
+
+
+GLINT_KEYS = ["gw_glint_gold", "gw_glint_teal", "gw_glint_rose", "gw_glint_violet"]
+GLINT_NAMES = ["gold", "teal", "rose", "violet"]
+GLINT_COLORS = [list(GOLD), list(TEAL), list(ROSE), list(SPIRE)]
+ITEMS = [
+    {"id": 1120, "key": "gw_rough", "name": "Rough Shard", "category": "material", "color": list(STONE), "sell": 1,
+     "pickup": "a rough shard"},
+] + [{"id": 1121 + i, "key": k, "name": "%s Glint" % GLINT_NAMES[i].capitalize(), "category": "trinket",
+      "color": GLINT_COLORS[i], "sell": 2} for i, k in enumerate(GLINT_KEYS)]
+
+# The cutter's stone, at the Shardfield's near edge by the path, where the light trimmed off the most.
+CUTTER_AT = nearest_free(640, 880, need=40, path_min=30, path_max=80, prop_need=44)
+CUTTER = prop("gw_cutter", "gw_cutter", CUTTER_AT, STONE, "the cutter's stone",
+              "The cutter's stone. Its top was cut flat to hold a shard up to the light. Hold a rough one here and the "
+              "light cuts a face on it as it passes, in whatever colour it's wearing: gold from the north-west, teal "
+              "from the north-east, rose from the south-east, violet from the south-west.", solid=True, radius=11)
+LIVING_PROPS = [CUTTER]
+
+# The settings: eight sockets round the Turning Floor, just outside its ring of path, between the four ways in.
+SETTING_R = 262
+SETTINGS = []
+for k in range(8):
+    a = math.radians(22.5 + 45 * k)
+    at = (round(HEART[0] + math.cos(a) * SETTING_R), round(HEART[1] + math.sin(a) * SETTING_R))
+    SETTINGS.append(at)
+    LIVING_PROPS.append(prop("gw_setting_%d" % k, "gw_setting", at, STONE, "a setting on the rim",
+                             "A setting, cut to hold one glint. Set one here and it throws the light at the stone "
+                             "whenever the light comes round behind it.", solid=True, radius=5))
+
+# A bench among the spires, where the most spires stand round you: sit still and they play.
+best = None
+for gx in range(-420, 421, 20):
+    for gy in range(-1180, -760, 20):
+        if not free_spot(gx, gy, need=34, path_min=40):
+            continue
+        n = sum(1 for t in TREES if t[2] == "gw_spire" and 50 < math.hypot(t[0] - gx, t[1] - gy) < 200)
+        if best is None or n > best[0]:
+            best = (n, gx, gy)
+LISTEN_AT = (best[1], best[2])
+LIVING_PROPS.append(bench("tines_bench", LISTEN_AT, "a bench among the spires",
+                          "Somebody carried a bench all the way up here, so as to sit among the spires and listen. "
+                          "Sit still a while and you'll hear why."))
+
+# Rough shards: the bits the light trimmed off, lying in the Shardfield and up among the spires.
+PICKUPS = []
+
+
+def rough(region, n, prefix):
+    rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == region)
+    got = 0
+    for _ in range(4000):
+        if got >= n:
+            break
+        x, y = round(LIVE.uniform(rmin[0] + 160, rmax[0] - 160)), round(LIVE.uniform(rmin[1] + 160, rmax[1] - 160))
+        if not free_spot(x, y, need=22, path_min=14, prop_need=26) or any(
+                math.hypot(x - q["position"][0], y - q["position"][1]) < 60 for q in PICKUPS + [{"position": CUTTER_AT}]):
+            continue
+        PICKUPS.append({"id": "%s_%d" % (prefix, got), "kind": "gw_rough", "position": [x, y], "regrow_seconds": 360})
+        got += 1
+
+
+rough("the_shardfield", 14, "gw_rough_sf")
+rough("the_tines", 8, "gw_rough_tn")
+rough("the_brokeback", 4, "gw_rough_bb")
+
+# The stone's two places by day: seven pairs of marks round the Turning Floor, on opposite sides of the stone.
+DAY_PAIRS = []
+for k in range(7):
+    ay = math.radians(140 + k * 360 / 7 + LIVE.uniform(-12, 12))
+    ac = ay + math.radians(180 + LIVE.uniform(-28, 28))
+    ry, rc = LIVE.uniform(150, 168), LIVE.uniform(150, 170)
+    DAY_PAIRS.append({"you": [round(HEART[0] + math.cos(ay) * ry), round(HEART[1] + math.sin(ay) * ry)],
+                      "companion": [round(HEART[0] + math.cos(ac) * rc), round(HEART[1] + math.sin(ac) * rc)]})
+
+GLINTWOLD = {
+    "cutter": {
+        "id": "gw_cutter", "reach": 48, "hold_s": 1.6, "rough": "gw_rough", "glints": GLINT_KEYS, "names": GLINT_NAMES,
+        "colors": GLINT_COLORS, "dial_y": -15,
+        "lines": {
+            "start": "You hold the shard up to the light. Hold still.",
+            "broken": "You lower the shard. The light will still be here.",
+            "cut": "The light crosses the shard and cuts a face on it as it goes: a %s glint.",
+            "need": "Hold a rough shard up here and the light will cut it. There are plenty lying about the Shardfield, and up among the spires.",
+            "first_rough": "A rough shard, a bit the light trimmed off. Hold it up at the cutter's stone, by the Shardfield, and the light will finish it.",
+        },
+    },
+    "settings": {
+        "ids": ["gw_setting_%d" % k for k in range(8)], "spots": [list(a) for a in SETTINGS], "center": list(HEART),
+        "reach": 44, "life_s": 1200, "fade_s": 240, "floor": 0.16, "power": 4.0, "beam_end": 40, "glint_y": -10,
+        "lines": {
+            "set": "You set the %s glint. When the light comes round behind it, it will throw a ray at the stone, for anyone here.",
+            "need": "An empty setting. A cut glint would sit in it; the cutter's stone by the Shardfield makes them.",
+            "lit": "A %s glint, set here by %s. It throws the light at the stone whenever the light comes round behind it.",
+            "taken": "That setting holds a glint already. Another one is free.",
+            "away": "Walk up to the setting.",
+            "full": "Every setting holds a glint. The light comes at the stone from all round at once, and every piece of it shines.",
+            "first_ray": "A ray of coloured light runs across the Turning Floor to the stone. Someone set a glint here.",
+        },
+    },
+    "marks": {
+        "pairs": DAY_PAIRS, "salt": 11, "find": "gw_sliver",
+        "lines": {
+            "turned": "The stone has turned a little since you were last here. Its two places are somewhere else today.",
+        },
+    },
+    "spires": {
+        "kinds": ["gw_spire"], "range": 230, "window": 0.9985, "gap_s": 1.1, "cooldown_s": 16, "volume_db": -21,
+        "sounds": ["res://assets/audio/gw_chime_%d.ogg" % i for i in range(6)],
+        "lines": {
+            "first": "A spire flashes as the light catches one of its faces, and rings, very faintly.",
+            "still": "Sit still among the spires and they play: a note each time the light finds a face that looks your way.",
+        },
+    },
+}
+HANGOUT = {
+    "daily_finds": [{
+        "key": "gw_sliver", "spots": [list(HEART)], "reach": 200, "coins": 4, "item": "gw_rough", "count": 1, "per": "day",
+        "show": "hidden", "notice": 0, "label": "the stone's sliver", "item_name": "a rough shard",
+        "lines": {"given": "The pieces close, and a sliver drops at the stone's foot with the light still on it. %d coins{item}.",
+                  "already": "The stone has closed for you today. Tomorrow it will have turned again.",
+                  "away": "Stand on the Turning Floor to take what falls."},
+    }],
+}
+SIT_LINES = ["You sit down. The light keeps turning, and the shadows go round with it.",
+             "You sit a while and watch the faces change colour."]
+
+ALL_PROPS = SPECIAL + PROPS + LIVING_PROPS
 
 # ── the world's own ART OVERRIDE: a small fallback, with the two fragments deep-merged over it ───────
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOWPOLY = os.path.join(HERE, "..", "gates-of-elyra", "tools", "lowpoly")
-PROP_TYPES = ["gw_gem", "gw_lamp", "gw_bench", "gw_sign", "gw_cairn", "gw_plinth", "gw_arch", "gw_shardbed", "offcut"]
+PROP_TYPES = ["gw_gem", "gw_lamp", "gw_bench", "gw_sign", "gw_cairn", "gw_plinth", "gw_arch", "gw_shardbed", "offcut", "gw_setting", "gw_cutter"]
 FALLBACK_ART = {
     "palette": {
         "ground_top": list(hexc("#A6DB93")), "ground_bottom": list(hexc("#7DC27E")),
@@ -511,9 +686,16 @@ out.append('\t"paths": [\n%s\n\t],' % block(path_objs))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"glintwold": %s,' % json.dumps(GLINTWOLD, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 # A hill's tree point is its front edge and the mound lies behind it, so the tree radius alone lets you walk
 # through its body. One silent fence segment per hill (fences draw nothing) is what actually stops you.
 FENCES = [{"from": [x - 70, y - 26], "to": [x + 70, y - 26], "thickness": 44} for x, y, kind in TREES if kind == "gw_hill"]
+FENCES += BENCH_FENCES
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
 out.append('\t"heartstone": %s,' % json.dumps(HEARTSTONE, separators=(", ", ": ")))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
@@ -555,6 +737,30 @@ assert math.hypot(SECRET_POS[0] - HEART[0], SECRET_POS[1] - HEART[1]) < 80
 for pd in PONDS:
     for s in (PLAYER_SPAWN, PORTALS[0]["position"], SECRET_POS, HEART):
         assert math.hypot(s[0] - pd["center"][0], s[1] - pd["center"][1]) > pd["radius"] + 60
+# living in the light
+assert len({it["id"] for it in d["items"]}) == len(d["items"]) and all(1120 <= it["id"] <= 1139 for it in d["items"])
+assert all(it["key"].startswith("gw_") for it in d["items"])
+for k, at in enumerate(SETTINGS):
+    assert abs(math.hypot(at[0] - HEART[0], at[1] - HEART[1]) - SETTING_R) < 2
+    assert path_dist(at) >= 20, "a setting stands on the ring path"
+    others = [p for p in d["props"] if p["id"] != "gw_setting_%d" % k]
+    near = min(math.hypot(at[0] - p["position"][0], at[1] - p["position"][1]) for p in others)
+    assert near >= 30, "setting %d crowds a prop (%d)" % (k, near)
+for pr in DAY_PAIRS:
+    mu, mc = pr["you"], pr["companion"]
+    ru = math.hypot(mu[0] - HEART[0], mu[1] - HEART[1])
+    rc = math.hypot(mc[0] - HEART[0], mc[1] - HEART[1])
+    assert 145 <= ru <= 172 and 145 <= rc <= 172, "a day mark is off the floor (%d, %d)" % (ru, rc)
+    cs = ((mu[0] - HEART[0]) * (mc[0] - HEART[0]) + (mu[1] - HEART[1]) * (mc[1] - HEART[1])) / (ru * rc)
+    assert cs < -0.5, "a day's two marks are on different sides of the stone"
+for pk in d["pickups"]:
+    x, y = pk["position"]
+    assert all(math.hypot(x - t[0], y - t[1]) >= 22 for t in d["trees"]), pk["id"]
+assert len(d["pickups"]) == 26, len(d["pickups"])
+seat_ids = [st["id"] for st in d["seats"]]
+assert len(seat_ids) == len(set(seat_ids))
+print("living: cutter", CUTTER_AT, "| listening bench", LISTEN_AT, "(%d spires round it)" % best[0],
+      "| pickups", len(d["pickups"]), "| seats", len(d["seats"]))
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
