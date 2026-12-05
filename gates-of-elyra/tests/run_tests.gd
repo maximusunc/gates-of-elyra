@@ -74,6 +74,7 @@ func _init() -> void:
 	failures += TestCrowdBudget.run_all()
 	failures += TestFacetJoin.run_all()
 	failures += TestFacetLight.run_all()
+	failures += TestGwAlmanac.run_all()
 	failures += TestGlyphNotice.run_all()
 	failures += TestGlyphMap.run_all()
 	failures += TestDeviceLink.run_all()
