@@ -49,6 +49,10 @@ var _sync_t := 0.0
 var _release_in := -1.0                 # seconds until the standing is let go after the gap is filled
 var _last_fit := 0.0
 var _lift := 0.0                        # the camera's eased upward offset (px)
+## Optional: a world's own say in where the companion settles when it is stood on the stage (Lanternfold's nightly
+## bill helps the right animal onto tonight's part, as the guide helps a bird onto the gap). Called as
+## settle_hook.call(species, want, at) -> Vector2, where `at` is where the mural's guide would put it.
+var settle_hook: Callable
 
 
 func setup(host: Node, companion: CompanionView, world_art: WorldArt, player: PlayerView) -> void:
@@ -174,7 +178,10 @@ func on_ground_tap(world: Vector2) -> bool:
 
 ## Where it stands now: the tapped place, settled onto the spot if it is the right animal near enough.
 func _stand_at() -> Vector2:
-	return _guide.settle_target(_companion.current_form_species(), _pose_want)
+	var at := _guide.settle_target(_companion.current_form_species(), _pose_want)
+	if settle_hook.is_valid():
+		at = settle_hook.call(_companion.current_form_species(), _pose_want, at)
+	return at
 
 
 func _issue(at: Vector2) -> void:
