@@ -1,0 +1,158 @@
+extends RefCounted
+## The Hedge Maze's own views (docs/worlds/maze.md), used by its director (maze.gd). Each draws only when what it shows
+## changes: nothing here redraws every frame.
+
+
+## THE TWINE: every strand of garden twine lying in the maze, each person's in their own colour, laid on the ground
+## under everyone. Its points come from the server; the last two minutes of a point's life it fades.
+class TwineView extends Node2D:
+	const FADE_MS := 120000.0
+	var colors: Array = []
+	var _points: Dictionary = {}     # "<by>:<seq>" -> { by, seq, x, y, b, c, until }
+	var _strands: Array = []         # [{ pts: PackedVector2Array, alphas: PackedFloat32Array, color }]
+	var _ends: Array = []            # [{ pos, color }]: the newest end of each person's twine
+	var _thick := 1.0
+
+	func add_point(p: Dictionary, now_ms: int) -> void:
+		var key := "%s:%d" % [String(p.get("by", "")), int(p.get("seq", 0))]
+		_points[key] = { "by": String(p.get("by", "")), "seq": int(p.get("seq", 0)), "x": float(p.get("x", 0)),
+			"y": float(p.get("y", 0)), "b": bool(p.get("b", false)), "c": int(p.get("c", 0)),
+			"until": now_ms + int(p.get("left_ms", 0)) }
+
+	## Line width multiplier (the Mount's risen view thickens the twine so it still reads from above). Redraws only
+	## when it changes by a visible amount.
+	func set_thickness(t: float) -> void:
+		if absf(t - _thick) < 0.08 and not (t == 1.0 and _thick != 1.0):
+			return
+		_thick = t
+		queue_redraw()
+
+	func clear_points() -> void:
+		_points.clear()
+
+	func point_count() -> int:
+		return _points.size()
+
+	## Drop what's been gathered up; true if anything is fading or went (so it's worth a redraw).
+	func prune(now_ms: int) -> bool:
+		var changed := false
+		for k in _points.keys():
+			var left: int = int(_points[k]["until"]) - now_ms
+			if left <= 0:
+				_points.erase(k)
+				changed = true
+			elif left < FADE_MS:
+				changed = true
+		return changed
+
+	## Every point, for the companion's nose and the strands: [{ by, seq, x, y, b }].
+	func points() -> Array:
+		return _points.values()
+
+	## Each person's newest point: { by: Vector2 }.
+	func newest() -> Dictionary:
+		var best: Dictionary = {}
+		for p in _points.values():
+			var by: String = p["by"]
+			if not best.has(by) or int(p["seq"]) > int(best[by]["seq"]):
+				best[by] = p
+		var out := {}
+		for by in best:
+			out[by] = Vector2(float(best[by]["x"]), float(best[by]["y"]))
+		return out
+
+	func rebuild(now_ms: int) -> void:
+		_strands.clear()
+		_ends.clear()
+		var runs := MzMaze.runs(_points.values())
+		for who in runs:
+			var color := Color(0.86, 0.72, 0.48)
+			var last := Vector2.ZERO
+			for run in runs[who]:
+				var pts := PackedVector2Array()
+				var alphas := PackedFloat32Array()
+				for p in run:
+					pts.append(Vector2(float(p["x"]), float(p["y"])))
+					alphas.append(clampf(float(int(p["until"]) - now_ms) / FADE_MS, 0.0, 1.0))
+					var ci := int(p["c"])
+					if ci >= 0 and ci < colors.size():
+						var c: Array = colors[ci]
+						color = Color(float(c[0]), float(c[1]), float(c[2]))
+				_strands.append({ "pts": pts, "alphas": alphas, "color": color })
+				last = pts[pts.size() - 1]
+			_ends.append({ "pos": last, "color": color })
+		queue_redraw()
+
+	func _draw() -> void:
+		var shadow := Color(0.05, 0.08, 0.04, 0.35)
+		for s in _strands:
+			var pts: PackedVector2Array = s["pts"]
+			var alphas: PackedFloat32Array = s["alphas"]
+			var col: Color = s["color"]
+			if pts.size() == 1:
+				draw_circle(pts[0], 1.6 * _thick, Color(col, alphas[0]))
+				continue
+			for j in range(1, pts.size()):
+				var a := minf(alphas[j - 1], alphas[j])
+				if a <= 0.01:
+					continue
+				var p0 := pts[j - 1]
+				var p1 := pts[j]
+				# a little slack in the twine: it sags off the straight line between two points
+				var mid := (p0 + p1) * 0.5 + (p1 - p0).orthogonal().normalized() * (1.5 if j % 2 == 0 else -1.5)
+				draw_polyline(PackedVector2Array([p0 + Vector2(1, 1), mid + Vector2(1, 1), p1 + Vector2(1, 1)]), Color(shadow, shadow.a * a), 1.6 * _thick)
+				draw_polyline(PackedVector2Array([p0, mid, p1]), Color(col, a), 1.4 * _thick)
+		for e in _ends:
+			var c: Color = e["color"]
+			var p: Vector2 = e["pos"]
+			# the loose end: a little loop of twine
+			draw_arc(p + Vector2(0, -1), 2.4 * _thick, 0.0, TAU, 10, c, 1.2 * _thick)
+			draw_line(p + Vector2(1.5, 1) * _thick, p + Vector2(4, 4) * _thick, c, 1.2 * _thick)
+
+
+## A dead end's TOPIARY: one frame of the atlas (shape x stage), standing in the Scenery so you walk round it.
+class TopiaryView extends Sprite2D:
+	const FW := 48
+	const FH := 60
+	const SHAPES := ["block", "cat", "fox", "rabbit", "bird", "wolf"]
+	var shape := "block"
+	var stage := 2
+
+	func setup(tex: Texture2D) -> void:
+		texture = tex
+		centered = false
+		region_enabled = true
+		offset = Vector2(-24, -56 + 8)
+		show_as(-1, "block")
+
+	## stage: MzMaze.Stage (-1 overgrown: the block).
+	func show_as(st: int, sh: String) -> void:
+		shape = sh if st >= 0 else "block"
+		stage = 2 if st < 0 else st
+		var col := maxi(0, SHAPES.find(shape))
+		region_rect = Rect2(col * FW, stage * FH, FW, FH)
+
+
+## THE HEDGE'S WEEK: what grows out of the hedge tops, for one patch of the maze (the maze is cut into patches so the
+## renderer can leave the ones off screen alone). Redrawn only when the week turns.
+class BloomPatch extends Node2D:
+	var tex: Texture2D
+	var spots: Array = []    # [{ pos, seed }]
+	var _stage := 0
+	var shown := 0
+
+	func set_stage(st: int) -> void:
+		_stage = st
+		queue_redraw()
+
+	func _draw() -> void:
+		shown = 0
+		if tex == null:
+			return
+		for s in spots:
+			var fr := MzMaze.sprig_frame(int(s["seed"]), _stage)
+			if fr < 0:
+				continue
+			shown += 1
+			var p: Vector2 = s["pos"]
+			draw_texture_rect_region(tex, Rect2(p - Vector2(5, 9), Vector2(10, 10)), Rect2(fr * 10, 0, 10, 10))

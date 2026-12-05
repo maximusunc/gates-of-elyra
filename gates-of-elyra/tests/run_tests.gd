@@ -30,6 +30,7 @@ func _init() -> void:
 	failures += TestTide.run_all()
 	failures += TestEbbAlmanac.run_all()
 	failures += TestCkAlmanac.run_all()
+	failures += TestMzMaze.run_all()
 	failures += TestCircuit.run_all()
 	failures += TestSkyRealm.run_all()
 	failures += TestPlazaRealm.run_all()
