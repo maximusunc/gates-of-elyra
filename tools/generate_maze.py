@@ -264,11 +264,190 @@ MAZE_SECRET = {
 }
 
 
+# ── LIVING IN THE MAZE (docs/worlds/maze.md) ─────────────────────────────────────────────────────────────
+# The maze is somewhere to lose each other on purpose and find each other again, and its walls are alive and kept by
+# whoever walks them. Read by the world's own director (gates-of-elyra/scripts/presentation/mechanics/worlds/maze.gd)
+# and its server hook (server/lib/server/worlds/maze.ex). Nothing here moves a hedge: the route to the heart, the
+# secret and the guide are exactly as before.
+DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+TOPIARY_COUNT = 12
+SHAPES = ["cat", "fox", "rabbit", "bird", "wolf"]
+
+
+def cell_center(cx, cy):
+    return (center_of(2 * cx + 1), center_of(2 * cy + 1))
+
+
+def open_dirs(grid, cx, cy):
+    out = []
+    for dx, dy in DIRS4:
+        nx, ny = cx + dx, cy + dy
+        if 0 <= nx < CELLS and 0 <= ny < CELLS and not grid[2 * cx + 1 + dx][2 * cy + 1 + dy]:
+            out.append((dx, dy))
+    return out
+
+
+def topiary_spots(grid):
+    """TOPIARY_COUNT of the maze's dead ends, spread out (farthest-point, seeded): an overgrown block of hedge stands
+    against each one's closed end. Never the entrance, never beside the heart."""
+    plaza = range(CENTER - PLAZA_RADIUS - 1, CENTER + PLAZA_RADIUS + 2)
+    dead = []
+    for cx in range(CELLS):
+        for cy in range(CELLS):
+            if cx in plaza and cy in plaza:
+                continue
+            if abs(cx - CENTER) + abs(cy - (CELLS - 1)) <= 2:
+                continue  # leave the gate's own corridors plain
+            od = open_dirs(grid, cx, cy)
+            if len(od) == 1:
+                dead.append((cx, cy, od[0]))
+    rng = random.Random(SEED ^ 0x70B1)
+    chosen = [rng.choice(dead)]
+    while len(chosen) < min(TOPIARY_COUNT, len(dead)):
+        best = max((d for d in dead if d not in chosen),
+                   key=lambda d: min(abs(d[0] - c[0]) + abs(d[1] - c[1]) for c in chosen))
+        chosen.append(best)
+    chosen.sort(key=lambda d: (d[1], d[0]))
+    spots = []
+    for i, (cx, cy, (dx, dy)) in enumerate(chosen):
+        x, y = cell_center(cx, cy)
+        # against the closed end: away from the one way in
+        px, py = x - dx * 18.0, y - dy * 18.0
+        spots.append({"id": "mz_top_%d" % i, "at": [round(px, 1), round(py, 1)], "cell": [cx, cy],
+                      "open": [dx, dy]})
+    return spots
+
+
+def living(grid):
+    """The `mz_life` block, the props, seats, items and art the living maze needs."""
+    gx, gy = cell_center(CENTER, CELLS - 1)          # the gate's corridor (where you arrive)
+    hx, hy = cell_center(CENTER, CENTER)             # the heart
+    ne = cell_center(CENTER + 1, CENTER - 1)         # the plaza's north-east corner: closed to the maze outside
+    se = cell_center(CENTER + 1, CENTER + 1)         # ...and its south-east corner
+    assert open_dirs(grid, CENTER + 1, CENTER - 1) == [(-1, 0), (0, 1)], "the Mount's corner must be closed outside"
+    assert set(open_dirs(grid, CENTER + 1, CENTER + 1)) == {(-1, 0), (0, -1)}, "the benches' corner must be closed"
+    reel = [round(gx - 27, 1), round(gy + 10, 1)]
+    board = [round(gx + 27, 1), round(gy + 22, 1)]
+    mount = [round(ne[0], 1), round(ne[1] + 22, 1)]              # the mound (a flat prop: its foot line is +8 below)
+    top = [mount[0], round(ne[1] + 2, 1)]                          # its summit, where you stand to see over the hedges
+    tops = topiary_spots(grid)
+
+    def prop(id, type, pos, label, lore=None, solid=None, radius=None):
+        p = {"id": id, "type": type, "position": [round(pos[0], 1), round(pos[1], 1)], "color": [1.0, 1.0, 1.0],
+             "label": label}
+        if lore:
+            p["interactive"] = True
+            p["lore"] = lore
+        if solid is not None:
+            p["solid"] = solid
+        if radius is not None:
+            p["collision_radius"] = radius
+        return p
+
+    props = [
+        prop("mz_gate_board", "mz_board", board, "the gardeners' board",
+             "The gardeners' board, in chalk: 'Take the twine if you like: whoever comes after can follow it to you. "
+             "The hedges at the dead ends are for clipping. From the Mount at the heart you can see who is lost.' "
+             "Below, in another hand: 'There is no wrong turn. There are only more hedges.'", solid=True, radius=5),
+        # the reel is a director's entry (Take the twine / Let go); this is its post, solid and drawn
+        prop("mz_twine_reel", "mz_reel", reel, "a reel of garden twine", solid=True, radius=5),
+        prop("mz_mount", "mz_mount", mount, "the Mount",
+             "A grassy mound at the heart, with a path winding up it the way the old gardens had them. From the top "
+             "you can see over the hedges.", solid=False),
+        # benches are seats, not walls (you sit ON them), so they aren't solid
+        prop("mz_mount_bench", "mz_bench", [top[0], top[1] - 6], "a bench on the Mount", solid=False),
+        prop("mz_heart_bench_a", "mz_bench", [se[0] - 18, se[1] + 18], "a bench at the heart", solid=False),
+        prop("mz_heart_bench_b", "mz_bench", [se[0] + 18, se[1] + 18], "a bench at the heart", solid=False),
+    ]
+    # the topiary: drawn by the director (WorldArt leaves the type alone: `unseen`), solid here so you can't walk in
+    for t in tops:
+        props.append(prop(t["id"], "mz_topiary", t["at"], "a block of hedge", solid=True, radius=11))
+
+    seats = [
+        {"id": "mz_mount_seat", "at": [top[0], top[1] - 4], "face": [0, 1], "off": [top[0], top[1] + 16]},
+        {"id": "mz_heart_seat_a", "at": [se[0] - 18, se[1] + 14], "face": [0, -1], "off": [se[0] - 18, se[1] - 6]},
+        {"id": "mz_heart_seat_b", "at": [se[0] + 18, se[1] + 14], "face": [0, -1], "off": [se[0] + 18, se[1] - 6]},
+    ]
+    for s in seats:
+        for k in ("at", "off"):
+            s[k] = [round(s[k][0], 1), round(s[k][1], 1)]
+
+    life = {
+        "_comment": ("LIVING IN THE MAZE (docs/worlds/maze.md). twine: Ariadne's thread, laid from where the SERVER "
+                     "last saw you, for everyone, gathered up after life_s. topiary: the dead ends' blocks of hedge, "
+                     "clipped into your companion's shape for everyone, growing back over life_s (re-clippable after "
+                     "fresh_s). mount: stand on its top and the view rises over the hedges; Use there sends your "
+                     "companion to fetch somebody lost. week: the hedges grow through the UTC week (MzMaze.week_stage)."),
+        "heart": {"center": [round(hx, 1), round(hy, 1)], "radius": 150},
+        "twine": {
+            "reel": reel, "reach": 46, "life_s": 1200, "cap": 240, "step": 24, "send_every": 0.3,
+            "colors": [[0.86, 0.72, 0.48], [0.86, 0.34, 0.30], [0.42, 0.58, 0.90], [0.96, 0.94, 0.84],
+                       [0.96, 0.80, 0.30], [0.78, 0.58, 0.90]],
+            "sniff_every": 40, "sniff_reach": 26,
+            "lines": {
+                "take": "You take the end of the twine. It pays out behind you as you go, for whoever comes after.",
+                "again": "You take a fresh end of twine.",
+                "drop": "You let the twine go. It will lie where you laid it a while.",
+                "tied": "You tie your twine off at the heart. Anyone who finds the end at the gate can follow it here.",
+                "empty": "The reel has run out. Your twine lies where you laid it.",
+                "away": "Walk up to the reel to take the twine.",
+                "sniff": "Your companion sniffs at %s's twine, and looks the way it goes.",
+                "own_sniff": "Your companion noses along your own twine, very pleased you were here before.",
+                "label_end": "%s's twine",
+            },
+        },
+        "topiary": {
+            "spots": tops, "reach": 50, "life_s": 72000, "fresh_s": 14400, "coins": 3, "item": "mz_clippings",
+            "shapes": SHAPES, "fallback": "cat",
+            "names": {"cat": "a cat", "fox": "a fox", "rabbit": "a rabbit", "bird": "a bird", "wolf": "a wolf"},
+            "lines": {
+                "block": "A dead end, and at the end of it a block of hedge grown shaggy. Anyone may clip it.",
+                "clip": "Snip, snip. You clip the hedge into %s, the shape your companion is wearing.",
+                "paid": "Snip, snip. You clip the hedge into %s. The gardeners leave %d coins and the clippings.",
+                "fresh": "Freshly clipped. Let it grow a while before it's clipped again.",
+                "away": "Walk up to it to clip it.",
+                "crisp": "%s, clipped out of the hedge by %s. Crisp as anything.",
+                "soft": "%s, clipped out of the hedge by %s, going a little soft round the edges.",
+                "shaggy": "Something clipped out of the hedge once, by %s. It might have been %s. It's grown shaggy.",
+                "itself": "Your companion stops and looks up at the hedge %s, the very shape it's wearing.",
+                "proud": "Your companion sits beside it and looks very pleased with itself.",
+            },
+        },
+        "mount": {
+            "at": mount, "top": top, "radius": 26, "zoom": 0.46, "ease": 1.6,
+            "fetch": {"pace": 128, "lead_pace_low": 74, "lead_pace_high": 96, "gap_ms": 8000, "arrive": 140},
+            "lines": {
+                "up": "From the top of the Mount you can see over the hedges.",
+                "fetch": "Your companion bounds off the Mount and into the maze, to fetch %s.",
+                "found": "Your companion has found %s, and is bringing them to the heart.",
+                "brought": "Your companion brought %s to the heart.",
+                "lost": "Your companion lost track of them, and comes back to you.",
+                "no_way": "Your companion can't find a way to them from here.",
+                "called": "Your companion comes back to you.",
+                "coming": "%s saw you from the Mount, and sent their companion to bring you to the heart. Follow it.",
+                "nobody": "From up here you can see over the hedges. Nobody is lost just now.",
+            },
+        },
+        "week": {
+            "salt": 3, "spacing": 22, "sniff_every": 70,
+            "lines": {"sniff": "Your companion pushes its nose into the flowering hedge."},
+        },
+    }
+
+    items = [{"id": 1240, "key": "mz_clippings", "name": "Hedge Clippings", "category": "material",
+              "color": [0.42, 0.62, 0.34], "sell": 1}]
+    art = {
+        "props": {"extra_types": ["mz_board", "mz_reel", "mz_mount", "mz_bench"], "unseen": ["mz_topiary"]},
+    }
+    return life, props, seats, items, art
+
+
 def main():
     passages = carve_maze()
     grid = build_wall_grid(passages)
     hedges = emit_hedges(grid)
     guide = build_guide(grid)
+    life, life_props, seats, items, art = living(grid)
 
     cx_world = center_of(2 * CENTER + 1)
     cy_world = center_of(2 * CENTER + 1)
@@ -319,7 +498,17 @@ def main():
             [round(cx_world + 32, 1), round(cy_world + 20, 1), 0.92, 0.62, 0.30],
             [round(cx_world - 18, 1), round(cy_world - 30, 1), 0.70, 0.55, 0.85],
         ],
-        "props": [],
+        "props": life_props,
+        "items": items,
+        "seats": seats,
+        "sit_lines": [
+            "You sit a while. Somewhere in the maze someone takes a wrong turn, and laughs.",
+            "You sit down. The hedges keep the wind off.",
+            "You sit and listen to the hedges growing, which is very quiet.",
+        ],
+        "hangout": {"gestures": ["wave"]},
+        "art": art,
+        "mz_life": life,
         "_goal_comment": (
             "reach_center: detected client-side (within 'radius' of 'center'); the reward "
             "is decided + minted SERVER-side, gated on this goal type (world_channel.ex)."
