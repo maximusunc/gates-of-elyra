@@ -1611,7 +1611,8 @@
 				"notice": "Your companion stops and looks across the Turning Floor, at one particular spot, as if it can see the stone from there.",
 				"stand": "Your companion stands where you showed it, and looks up at the stone.",
 				"go_look": "Your companion trots round the Turning Floor, looking up at the stone, and settles somewhere on the far side.",
-				"closing": "The pieces slide together. Hold still."
+				"closing": "The pieces slide together. Hold still.",
+				"again": "The pieces close again, and for a moment the stone is whole."
 			},
 			"reveal_line": "The pieces close with a flash, and for a moment the Unfinished is whole. Light runs over every face. Something small and bright drops at its foot."
 		},

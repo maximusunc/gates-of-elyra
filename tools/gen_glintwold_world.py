@@ -640,6 +640,8 @@ SECRET = {
             "stand": "Your companion stands where you showed it, and looks up at the stone.",
             "go_look": "Your companion trots round the Turning Floor, looking up at the stone, and settles somewhere on the far side.",
             "closing": "The pieces slide together. Hold still.",
+            # a return visit (living in the light): the stone answers to the day's two places, and a sliver falls
+            "again": "The pieces close again, and for a moment the stone is whole.",
         },
         "reveal_line": "The pieces close with a flash, and for a moment the Unfinished is whole. Light runs over every face. Something small and bright drops at its foot.",
     },
