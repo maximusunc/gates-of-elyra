@@ -665,7 +665,8 @@
 					"snail_shell",
 					"seed_packet",
 					"bottle_cap",
-					"dewdrop"
+					"dewdrop",
+					"tw_teaspoon"
 				]
 			}
 		},
@@ -1547,6 +1548,7 @@
 		{"id": "dew_3", "type": "dewdrop", "position": [-300, -430], "color": [1.0, 1.0, 1.0], "label": "a bead of dew", "tags": ["watery", "shiny"], "interactive": true, "lore": "A cold, clear bead. Everything in it is the wrong way up and quite beautiful."},
 		{"id": "saucer_dew", "type": "dewdrop", "position": [-150, 252], "color": [1.0, 1.0, 1.0], "label": "a drop on the saucer rim", "tags": ["watery", "made"], "interactive": true, "lore": "Cold tea, a lake of it, in a cup larger than a barn, and a saucer you could hold a feast on. It smells of bergamot and of someone who sat here once and forgot to finish."},
 		{"id": "teacup", "type": "teacup", "position": [0, 150], "color": [1.0, 1.0, 1.0], "label": "a teacup"},
+		{"id": "tw_teaspoon", "type": "tw_teaspoon", "position": [4, 300], "color": [1.0, 1.0, 1.0], "label": "a teaspoon", "tags": ["made", "metal", "shiny"], "interactive": true, "lore": "A teaspoon as long as a rowing boat, lying across the saucer where somebody put it down. There is still a drop of tea in the bowl. Lean on it and it would go round."},
 		{"id": "far_side_flagstone_0", "type": "flagstone", "position": [947, -800], "color": [1.0, 1.0, 1.0], "label": "a flagstone"},
 		{"id": "far_side_flagstone_1", "type": "flagstone", "position": [-113, -930], "color": [1.0, 1.0, 1.0], "label": "a flagstone"},
 		{"id": "far_side_flagstone_2", "type": "flagstone", "position": [763, -1028], "color": [1.0, 1.0, 1.0], "label": "a flagstone"},
@@ -1612,6 +1614,320 @@
 		{"id": "peg_corner_dewdrop_2", "type": "dewdrop", "position": [986, 218], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"},
 		{"id": "peg_corner_dewdrop_3", "type": "dewdrop", "position": [846, 353], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"}
 	],
+	"items": [
+		{"id": 1380, "key": "tw_sequin", "name": "Sequin", "category": "trinket", "color": [0.96, 0.78, 0.26], "sell": 2},
+		{"id": 1381, "key": "tw_needle", "name": "Sewing Needle", "category": "trinket", "color": [0.8, 0.84, 0.9], "sell": 2},
+		{"id": 1382, "key": "tw_safety_pin", "name": "Safety Pin", "category": "trinket", "color": [0.82, 0.84, 0.88], "sell": 2},
+		{"id": 1383, "key": "tw_marble", "name": "Glass Marble", "category": "trinket", "color": [0.32, 0.64, 0.72], "sell": 2},
+		{"id": 1384, "key": "tw_doll_cup", "name": "Doll's Teacup", "category": "trinket", "color": [0.96, 0.92, 0.94], "sell": 2},
+		{"id": 1385, "key": "tw_brass_key", "name": "Little Brass Key", "category": "trinket", "color": [0.86, 0.66, 0.22], "sell": 2},
+		{"id": 1386, "key": "tw_ribbon", "name": "Curl of Ribbon", "category": "trinket", "color": [0.96, 0.56, 0.72], "sell": 2},
+		{"id": 1387, "key": "tw_clock", "name": "Dandelion Clock", "category": "material", "color": [0.96, 0.97, 1.0], "sell": 1, "pickup": "a dandelion clock"}
+	],
+	"pickups": [
+		{"id": "tw_clock_0", "kind": "tw_clock", "position": [-811, 770], "regrow_seconds": 600},
+		{"id": "tw_clock_1", "kind": "tw_clock", "position": [-1278, 248], "regrow_seconds": 600},
+		{"id": "tw_clock_2", "kind": "tw_clock", "position": [-657, 539], "regrow_seconds": 600},
+		{"id": "tw_clock_3", "kind": "tw_clock", "position": [81, -268], "regrow_seconds": 600},
+		{"id": "tw_clock_4", "kind": "tw_clock", "position": [1305, 80], "regrow_seconds": 600},
+		{"id": "tw_clock_5", "kind": "tw_clock", "position": [-961, 295], "regrow_seconds": 600},
+		{"id": "tw_clock_6", "kind": "tw_clock", "position": [277, -498], "regrow_seconds": 600},
+		{"id": "tw_clock_7", "kind": "tw_clock", "position": [148, -495], "regrow_seconds": 600},
+		{"id": "tw_clock_8", "kind": "tw_clock", "position": [-738, 1002], "regrow_seconds": 600},
+		{"id": "tw_clock_9", "kind": "tw_clock", "position": [800, -605], "regrow_seconds": 600},
+		{"id": "tw_clock_10", "kind": "tw_clock", "position": [877, -552], "regrow_seconds": 600},
+		{"id": "tw_clock_11", "kind": "tw_clock", "position": [1427, -582], "regrow_seconds": 600},
+		{"id": "tw_clock_12", "kind": "tw_clock", "position": [250, -170], "regrow_seconds": 600},
+		{"id": "tw_clock_13", "kind": "tw_clock", "position": [-995, 692], "regrow_seconds": 600}
+	],
+	"seats": [
+		{"id": "tw_saucer_0", "at": [-142, 150], "face": [1.0, -0.0], "off": [-162, 150]},
+		{"id": "tw_saucer_1", "at": [-100, 50], "face": [0.71, 0.71], "off": [-115, 35]},
+		{"id": "tw_saucer_2", "at": [0, 8], "face": [0.0, 1.0], "off": [0, -12]},
+		{"id": "tw_saucer_3", "at": [100, 50], "face": [-0.71, 0.71], "off": [115, 35]},
+		{"id": "tw_saucer_4", "at": [142, 150], "face": [-1.0, -0.0], "off": [162, 150]},
+		{"id": "tw_saucer_5", "at": [-100, 250], "face": [0.71, -0.71], "off": [-115, 265]}
+	],
+	"sit_lines": ["You sit on the saucer's edge with your feet over the tea.", "You sit on the rim of the saucer. The china is warm from the sun."],
+	"hangout": {
+		"lamps": {
+			"types": [
+				"tw_teaspoon"
+			],
+			"reach": 46,
+			"notice": 0,
+			"warm_seconds": 150,
+			"label": "a teaspoon",
+			"verb": "Stir",
+			"icon": "tw_teaspoon",
+			"lines": {
+				"first": "You lean on the spoon and walk it round. The tea goes round with it, slow and heavy, and the leaves with it.",
+				"lit": [
+					"You lean on the spoon and walk it round. The tea goes round with it, slow and heavy, and the leaves with it."
+				],
+				"warm": "You give it another turn. The tea goes round again.",
+				"far": "Walk up to the spoon to stir."
+			}
+		}
+	},
+	"thimblewick": {
+		"lost": {
+			"gaps": [
+				"gap_roots",
+				"gap_hollow",
+				"gap_stoop",
+				"gap_corner"
+			],
+			"gap_names": {
+				"gap_roots": "the old gap at the far west end of the fence",
+				"gap_hollow": "the gap between the two leaning pickets, west of the middle",
+				"gap_stoop": "the gap where a picket fell, north of the garden path",
+				"gap_corner": "the corner gap, far to the east"
+			},
+			"things": [
+				{
+					"key": "tw_sequin",
+					"label": "a sequin",
+					"lore": "A sequin as wide as a shield, gold on one side and silver on the other. It came off something that went to a party.",
+					"drop": "It comes back through the gap with a gold sequin held up like a shield, and sets it at your feet, very pleased.",
+					"picture": [
+						"..###..",
+						".#...#.",
+						"#..#..#",
+						".#...#.",
+						"..###.."
+					]
+				},
+				{
+					"key": "tw_needle",
+					"label": "a sewing needle",
+					"lore": "A sewing needle, long as a lance. Its eye is big enough to climb through, and a whisker of red cotton is still in it.",
+					"drop": "It brings back a needle, carried crossways very carefully, and lays it down point away from you.",
+					"picture": [
+						"......##",
+						".....#.#",
+						"....##..",
+						"...#....",
+						"..#.....",
+						".#......",
+						"#......."
+					]
+				},
+				{
+					"key": "tw_safety_pin",
+					"label": "a safety pin",
+					"lore": "A safety pin, shut tight. Something was pinned with it once, and came loose, and went on without it.",
+					"drop": "It trots out with a safety pin, shut, swinging from its mouth, and drops it at your feet with a clink.",
+					"picture": [
+						"#########",
+						"#.......#",
+						".########"
+					]
+				},
+				{
+					"key": "tw_marble",
+					"label": "a glass marble",
+					"lore": "A glass marble with an orange twist in it. The whole garden is curved in it, and you, very small.",
+					"drop": "It comes back rolling a glass marble in front of it with its nose, all the way to you.",
+					"picture": [
+						"..##..",
+						".#..#.",
+						"#.##.#",
+						"#.##.#",
+						".#..#.",
+						"..##.."
+					]
+				},
+				{
+					"key": "tw_doll_cup",
+					"label": "a doll's teacup",
+					"lore": "A doll's teacup, pink-banded, with a handle. At your size it is simply a teacup, which feels like coming home.",
+					"drop": "It brings back a doll's teacup, carried by the handle, and sets it down without spilling a thing.",
+					"picture": [
+						"#####..",
+						"#...###",
+						"#...#.#",
+						"#...###",
+						".###..."
+					]
+				},
+				{
+					"key": "tw_brass_key",
+					"label": "a little brass key",
+					"lore": "A little brass key, the sort that winds a clock or opens a diary. Somebody in the house is looking for it.",
+					"drop": "It comes back with a little brass key and sits on it until you look.",
+					"picture": [
+						".##......",
+						"#..######",
+						".##...#.#"
+					]
+				},
+				{
+					"key": "tw_ribbon",
+					"label": "a curl of ribbon",
+					"lore": "A curl of pink ribbon, untied from a parcel. It is still curly from being wound round something.",
+					"drop": "It comes out trailing a pink ribbon behind it like a banner, and lets it fall in loops at your feet.",
+					"picture": [
+						"#...#...#",
+						".#.#.#.#.",
+						"..#...#.."
+					]
+				}
+			],
+			"salt_gap": 1381,
+			"salt_thing": 1387,
+			"coins": 3,
+			"reach": 900.0,
+			"take_reach": 60.0,
+			"notice": 520.0,
+			"lines": {
+				"near": "Your companion's nose is going. Something has come over the fence near here today, something from the house.",
+				"near_far": "Your companion keeps looking along the fence. Something has come over it today, somewhere along there.",
+				"given": "You take it. %d coins, and a thing from the house to keep.",
+				"already": "You've had today's. Tomorrow something else will come over the fence.",
+				"far": "Walk over to it to take it.",
+				"lying": "It lies where your companion set it down, waiting for you."
+			}
+		},
+		"tea": {
+			"spoon": "tw_teaspoon",
+			"center": [
+				0,
+				150
+			],
+			"radius": 86.0,
+			"leaves": 30,
+			"cell": 8.0,
+			"offset": 26.0,
+			"warm_seconds": 150,
+			"spin_seconds": 9.0,
+			"spin": 2.6,
+			"settle_from": 11.0,
+			"settle_to": 26.0,
+			"loosen": 30.0,
+			"seats": [
+				"tw_saucer_0",
+				"tw_saucer_1",
+				"tw_saucer_2",
+				"tw_saucer_3",
+				"tw_saucer_4",
+				"tw_saucer_5"
+			],
+			"watch": 240.0,
+			"lines": {
+				"stir": "You lean on the spoon and walk it round. The tea goes round with it, slow and heavy, and the leaves with it.",
+				"settling": "The leaves are settling. Sit on the saucer's edge and you could read them.",
+				"read": "The leaves have settled into %s, lying toward the fence: %s.",
+				"read_again": "%s, still, lying toward %s.",
+				"loose": "The leaves are drifting about. Somebody would have to stir it first.",
+				"companion": "Your companion puts its front paws on the rim and peers in."
+			}
+		},
+		"shower": {
+			"period_s": 600,
+			"start_s": 150,
+			"shadow_s": 7.0,
+			"rain_s": 40.0,
+			"drip_s": 30.0,
+			"salt": 1383,
+			"beds": [
+				{
+					"id": "clover_commons",
+					"name": "Clover Commons",
+					"rect": [
+						-1500,
+						-620,
+						900,
+						760
+					]
+				},
+				{
+					"id": "dew_run",
+					"name": "the Dew Run",
+					"rect": [
+						-500,
+						-620,
+						1000,
+						460
+					]
+				},
+				{
+					"id": "hose_works",
+					"name": "the Hose Works",
+					"rect": [
+						600,
+						-620,
+						900,
+						760
+					]
+				},
+				{
+					"id": "button_meadow",
+					"name": "Button Meadow",
+					"rect": [
+						-1500,
+						260,
+						900,
+						840
+					]
+				},
+				{
+					"id": "doorstep",
+					"name": "the Doorstep",
+					"rect": [
+						-500,
+						560,
+						1000,
+						560
+					]
+				},
+				{
+					"id": "peg_corner",
+					"name": "Peg Corner",
+					"rect": [
+						600,
+						260,
+						900,
+						840
+					]
+				}
+			],
+			"shelter": 22.0,
+			"drops": 90,
+			"fall": 0.55,
+			"lines": {
+				"shadow": "A great shadow slides over the flowers, and the air smells of rain. Somebody is coming round with the can.",
+				"rain": "Rain! Drops as big as your head, and every one of them a splash. Under a clover leaf you'd keep dry.",
+				"shelter": "You duck under a clover leaf. The rain drums on it.",
+				"together": "Someone else is under here with you. The rain drums on the leaf over both of you.",
+				"wet": "You're soaked through, and it's warm, and it doesn't matter at all.",
+				"after": "It stops as suddenly as it started. Every leaf is dripping and the whole bed glitters.",
+				"companion_shake": "Your companion shakes itself off, all over you."
+			}
+		},
+		"wishes": {
+			"item": "tw_clock",
+			"gap_ms": 3000,
+			"seeds": 22,
+			"drift_s": 16.0,
+			"wind": [
+				1.0,
+				-0.3
+			],
+			"speed": 24.0,
+			"lines": {
+				"first": "You fill your lungs and blow. The seeds go up all at once, every one of them a wish, and the breeze takes them over the flowers.",
+				"again": [
+					"Off they go, over the stalks.",
+					"The seeds lift and turn and sail away.",
+					"Whatever you wished, it's on its way."
+				],
+				"need": "You'd need a dandelion clock. They lie in the grass under the dandelions that have gone to seed.",
+				"friend": "Somebody's wish goes sailing over.",
+				"companion": "Your companion goes bounding after the seeds, snapping at the air."
+			}
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Thimblewick'). reveal.type 'fetch': in a shape from reveal.species (a rabbit) the companion, sent with Go look, squeezes through the nearest of reveal.gaps (mouth: outside the fence; inside: behind it; cache: where the finds lie), is gone a few seconds and brings back the best entry of that gap's 'finds' whose min_bond the bond has reached (FetchTrip / FetchDirector). The thimble is dropped at the PLAYER's feet wherever they stand, so the server honours a claim anywhere in this world (radius covers it); 'position' is only where it comes from.",
 	"secret": {
 		"id": "silver_thimble",

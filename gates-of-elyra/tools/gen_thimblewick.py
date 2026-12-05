@@ -76,6 +76,8 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    for name in art.ITEM_BUILDERS:
+        _save(art.make_item(name), "assets/sprites/items/%s.png" % name)
 
 
 if __name__ == "__main__":

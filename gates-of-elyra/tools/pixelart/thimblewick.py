@@ -844,6 +844,19 @@ def _p_teacup(c):
                 c.put(x, y, CHINA[2] if k > 0.3 else (CHINA[0] if k < -0.3 else CHINA[1]), solid=False)
 
 
+def _p_teaspoon(c):
+    """A silver teaspoon lying across the saucer, as long as a rowing boat: a round bowl at one end, a handle with
+    a little engraved end at the other. You'd lean your whole weight on it to stir."""
+    cy = c.h / 2 + 1
+    c.line((24, cy), (c.w - 6, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[2] if y < cy - 1 else SILVER[1]), width=3.2)
+    c.line((26, cy + 1.4), (c.w - 6, cy - 0.6), lambda x, y, dx, dy: c.put(x, y, SILVER[0]), width=1.0)
+    c.ellipse(c.w - 6, cy - 2, 4.2, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, dx, dy, 4)))
+    c.ellipse(13, cy, 11.5, 6.0, lambda x, y, dx, dy: c.put(x, y, SILVER[0]))
+    c.ellipse(13, cy - 0.5, 10.5, 5.2, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, -dx * 0.8, -dy, 10)))
+    c.ellipse(10, cy - 2, 4.0, 1.4, lambda x, y, dx, dy: c.put(x, y, (1.0, 1.0, 1.0)))
+    c.ellipse(15, cy + 2, 3.0, 1.0, lambda x, y, dx, dy: c.put(x, y, (0.52, 0.34, 0.18)))   # a last drop of tea
+
+
 PROP_BUILDERS = {
     "lost_button": ((38, 28), _p_lost_button),
     "coiled_hose": ((80, 50), _p_coiled_hose),
@@ -858,7 +871,118 @@ PROP_BUILDERS = {
     "bottle_cap": ((40, 22), _p_bottle_cap),
     "seed_packet": ((34, 44), _p_seed_packet),
     "flagstone": ((54, 30), _p_flagstone),
+    "tw_teaspoon": ((70, 16), _p_teaspoon),
 }
+
+
+# ======================================================================= ITEM ICONS
+# The things that come over the fence from the house (Over the fence), the dandelion clocks you blow (wishes), and
+# the teaspoon's Use icon. Small (10-22 px); ItemIcon draws them in the bag, the hotbar and on the ground, and
+# FindDraw draws them over the companion's head while it carries one home.
+def _i_sequin(c):
+    cx, cy = c.w / 2, c.h / 2
+    c.ellipse(cx, cy, 6, 6, lambda x, y, dx, dy: c.put(x, y, lit(GOLD, dx, dy, 6)))
+    for a in range(12):
+        ang = a / 12 * math.tau
+        c.put(cx + math.cos(ang) * 4.2, cy + math.sin(ang) * 4.2, GOLD[2] if a % 3 == 0 else GOLD[1])
+    c.ellipse(cx, cy, 1.4, 1.4, lambda x, y, dx, dy: c.clear(x, y))
+    c.put(cx - 3, cy - 3, (1.0, 1.0, 0.92))
+
+
+def _i_needle(c):
+    c.line((3, c.h - 4), (c.w - 4, 3), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.6)
+    c.line((4, c.h - 4), (c.w - 4, 4), lambda x, y, dx, dy: c.put(x, y, SILVER[2]), width=0.8)
+    c.ellipse(c.w - 5, 4, 1.8, 1.8, lambda x, y, dx, dy: c.put(x, y, SILVER[0]))
+    c.put(c.w - 5, 4, (0.2, 0.2, 0.24))
+    for x, y in [(c.w - 4, 6), (c.w - 3, 8), (c.w - 4, 10), (c.w - 6, 11)]:
+        c.put(x, y, THREAD[1])
+
+
+def _i_safety_pin(c):
+    cy = c.h / 2
+    c.line((4, cy - 2), (c.w - 5, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[2]), width=1.0)
+    c.line((4, cy + 2), (c.w - 5, cy + 1), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.0)
+    c.ellipse(3.5, cy, 2.4, 2.6, lambda x, y, dx, dy: c.put(x, y, SILVER[1]) if abs(dx) > 1 or abs(dy) > 1.4 else None)
+    c.poly([(c.w - 7, cy - 4), (c.w - 2, cy - 4), (c.w - 2, cy + 3), (c.w - 7, cy + 3)], lambda x, y, dx, dy: c.put(x, y, lit(SILVER, dx, dy, 3)))
+
+
+def _i_marble(c):
+    cx, cy = c.w / 2, c.h / 2
+    c.ellipse(cx, cy, 6, 6, lambda x, y, dx, dy: c.put(x, y, mix((0.36, 0.70, 0.78), (0.12, 0.30, 0.40), max(0.0, min(1.0, (dx + dy) / 12 + 0.4)))))
+    for i in range(14):
+        t = i / 13
+        c.put(cx - 4 + t * 8, cy + math.sin(t * 5.0) * 2.4, (0.96, 0.52, 0.30))
+    c.ellipse(cx - 2.4, cy - 2.6, 1.6, 1.1, lambda x, y, dx, dy: c.put(x, y, (1.0, 1.0, 1.0)))
+
+
+def _i_doll_cup(c):
+    cx = c.w / 2 - 1
+    gy = c.h - 3
+    c.ellipse(cx, gy, 7, 2.2, lambda x, y, dx, dy: c.put(x, y, CHINA[0]))
+    c.poly([(cx - 5.5, gy - 8), (cx + 5.5, gy - 8), (cx + 4, gy - 1), (cx - 4, gy - 1)], lambda x, y, dx, dy: c.put(x, y, CHINA[2] if dx < -1 else CHINA[1]))
+    for x in range(int(cx - 5), int(cx + 6)):
+        c.put(x, gy - 5, PINK[1])
+    c.ellipse(cx, gy - 8, 5.5, 1.5, lambda x, y, dx, dy: c.put(x, y, (0.52, 0.32, 0.14)))
+    c.ellipse(cx + 7, gy - 5, 2.2, 2.4, lambda x, y, dx, dy: c.put(x, y, CHINA[1]) if abs(dx) > 1 or abs(dy) > 1.2 else None)
+
+
+def _i_brass_key(c):
+    cy = c.h / 2
+    c.ellipse(4.5, cy, 3.4, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(BRASS, dx, dy, 3)) if abs(dx) > 1.2 or abs(dy) > 1.2 else None)
+    c.line((8, cy), (c.w - 2, cy), lambda x, y, dx, dy: c.put(x, y, BRASS[1]), width=1.6)
+    for x in (c.w - 3, c.w - 6):
+        c.put(x, cy + 1, BRASS[0])
+        c.put(x, cy + 2, BRASS[1])
+    c.put(4, cy - 2, BRASS[2])
+
+
+def _i_ribbon(c):
+    for i in range(40):
+        t = i / 39
+        x = 2 + t * (c.w - 4)
+        y = c.h / 2 + math.sin(t * 7.0) * 3.6
+        c.put(x, y - 1, (0.98, 0.62, 0.74))
+        c.put(x, y, PINK[1])
+        c.put(x, y + 1, PINK[0])
+
+
+def _i_clock(c):
+    cx = c.w / 2
+    r = c.w / 2 - 2
+    cy = r + 2
+    c.line((cx, c.h - 1), (cx + 1, cy), lambda x, y, dx, dy: c.put(x, y, STEM[1]), width=1.4)
+    c.ellipse(cx, cy, r, r, lambda x, y, dx, dy: c.put(x, y, mix(FLUFF[2], FLUFF[0], max(0.0, min(1.0, (dx + dy) / (2 * r) + 0.2)))))
+    for a in range(16):
+        ang = a / 16 * math.tau
+        c.line((cx, cy), (cx + math.cos(ang) * r, cy + math.sin(ang) * r), lambda x, y, dx, dy: c.put(x, y, FLUFF[0]) if (int(x) + int(y)) % 3 == 0 else None)
+    c.ellipse(cx, cy, 1.6, 1.6, lambda x, y, dx, dy: c.put(x, y, (0.60, 0.56, 0.36)))
+
+
+def _i_teaspoon(c):
+    cy = c.h / 2
+    c.line((8, cy), (c.w - 2, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.6)
+    c.ellipse(5, cy, 4, 3, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, -dx, -dy, 4)))
+
+
+ITEM_BUILDERS = {
+    "tw_sequin": ((14, 14), _i_sequin),
+    "tw_needle": ((18, 18), _i_needle),
+    "tw_safety_pin": ((20, 12), _i_safety_pin),
+    "tw_marble": ((14, 14), _i_marble),
+    "tw_doll_cup": ((18, 14), _i_doll_cup),
+    "tw_brass_key": ((20, 10), _i_brass_key),
+    "tw_ribbon": ((20, 14), _i_ribbon),
+    "tw_clock": ((16, 22), _i_clock),
+    "tw_teaspoon": ((20, 10), _i_teaspoon),
+}
+
+
+def make_item(name):
+    (w, h), fn = ITEM_BUILDERS[name]
+    c = Canvas(w, h)
+    fn(c)
+    c.outline()
+    return c.img
 
 
 def teacup_image():
