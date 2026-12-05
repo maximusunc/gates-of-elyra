@@ -245,6 +245,104 @@ for i, (x, y) in enumerate(ROAD[:-1]):
         ox, oy = -(ny - y) / L * 34, (nx - x) / L * 34
         PROPS.append(prop("road_%d_%d" % (i, j), "lf_lantern_post", (px + ox, py + oy), LAMP, "a paper lantern", solid=True, radius=3))
 
+# ── LIVING BY THE LANTERN (docs/worlds/lanternfold.md) ───────────────────────────────────────────────────
+# Everything here grows out of the one thing Lanternfold does: the great lantern throws whatever stands in its light
+# onto the cliff. The director is gates-of-elyra/scripts/presentation/mechanics/worlds/lanternfold.gd (over the pure
+# LfStage), the server hook server/lib/server/worlds/lanternfold.ex. Item ids 1180-1199.
+CUTOUT_NAMES = {"lf_cut_moth": ("Paper Moth", "a paper moth"), "lf_cut_whale": ("Paper Whale", "a paper whale"),
+                "lf_cut_ship": ("Paper Ship", "a paper ship"), "lf_cut_heron": ("Paper Heron", "a paper heron"),
+                "lf_cut_stag": ("Paper Stag", "a paper stag")}
+ITEMS = [
+    {"id": 1180, "key": "lf_offcut", "name": "Paper Offcut", "category": "material", "color": [0.96, 0.84, 0.62],
+     "sell": 1, "pickup": "a paper offcut"},
+    {"id": 1181, "key": "lf_playbill", "name": "Playbill", "category": "trinket", "color": [0.92, 0.40, 0.28], "sell": 2},
+]
+for i, (key, (name, _a)) in enumerate(CUTOUT_NAMES.items()):
+    ITEMS.append({"id": 1182 + i, "key": key, "name": name, "category": "trinket", "color": [0.70, 0.28, 0.18], "sell": 3})
+
+# Paper offcuts blow about the lanes where people cut things out: the village, Marionette Lane, the landing.
+PICKUPS = []
+for reg, n in [("marionette_lane", 6), ("cutout_village", 5), ("paper_landing", 3), ("long_shadow", 3)]:
+    for j, (x, y) in enumerate(scatter(reg, n, 14)):
+        PICKUPS.append({"id": "lf_offcut_%s_%d" % (reg, j), "kind": "lf_offcut", "position": [x, y], "regrow_seconds": 300})
+
+# TONIGHT'S BILL: once the flock is whole, the theatre puts on a play a night, in turn, each with one part for a
+# companion: a gap at the foot of the mural where its shadow belongs. x is where on the face, s how big (so how near
+# the lantern it must stand). Its ground spot is the inverse projection (ShadowCast.ground_for).
+PLAYS = [
+    {"key": "fox_moon", "title": "The Fox Who Borrowed the Moon", "species": "fox", "x": -90.0, "s": 2.2,
+     "blurb": "A fox wanted the moon for a lamp, and only meant to borrow it."},
+    {"key": "hare_hill", "title": "The Hare and the Hill", "species": "rabbit", "x": 40.0, "s": 2.6,
+     "blurb": "A hare who thought the hill was asleep, and was right."},
+    {"key": "wolf_stars", "title": "The Wolf Who Sang to the Stars", "species": "wolf", "x": -150.0, "s": 1.6,
+     "blurb": "A wolf sang so softly that the stars leaned down to hear."},
+    {"key": "cat_lamps", "title": "The Cat Who Kept the Lamps", "species": "cat", "x": 75.0, "s": 1.8,
+     "blurb": "A cat who went round the village every dusk, minding every window."},
+]
+for pl in PLAYS:
+    d = D / pl["s"]
+    pl["spot"] = [round(LANTERN[0] + (pl["x"] - LANTERN[0]) / pl["s"], 1), round(LANTERN[1] - d, 1)]
+SPECIES_WORD = {"fox": "a fox", "rabbit": "a hare", "wolf": "a wolf", "cat": "a cat", "bird": "a bird"}
+
+LANTERNFOLD = {
+    "bill": {
+        "find": "lf_bill", "notice": "stage_board", "settle_radius": 30.0, "place_tol": 22.0, "size_tol": 0.25,
+        "fill_threshold": 0.8, "hold_low": 2.0, "hold_high": 1.0, "still_speed": 12.0,
+        "notice_range_low": 300.0, "notice_range_high": 600.0, "notice_cooldown_low": 20.0, "notice_cooldown_high": 9.0,
+        "notice_hold": 2.0,
+        "plays": PLAYS, "species_words": SPECIES_WORD,
+        "board_before": "'TONIGHT: THE CROSSING. A flock of birds against the moon. (One is missing. The painter said it would come when it was ready.)' Under it, in smaller letters: 'When the flock is whole, the theatre opens. A play a night, and a part in each for a companion.'",
+        "board": "'TONIGHT: %s.' %s Under it, in smaller letters: 'WANTED, one part: %s, to stand in the light where its shadow belongs. The cast take a playbill home.'",
+        "lines": {
+            "open": "The painted notice has changed. Tonight's play is '%s', and there's a part in it for %s.",
+            "gap": "There's a pale gap at the foot of the cliff, the shape of %s. A part waiting for its actor.",
+            "close": "Its shadow is nearly in the part.",
+            "wrong": "Right place, wrong shape. The part is written for %s.",
+            "done": "Your companion has played tonight's part. Its shadow stays in the play till morning.",
+        },
+    },
+    "keep": {
+        "need": 2.5, "life_s": 900, "gap_s": 20, "max": 12, "ink": 0.5, "companion_within": 140.0, "verb": "Hold still",
+        "lines": {
+            "start": "You hold still in the light. The cliff is looking at you.",
+            "kept": "The cliff keeps your shadow. It will stay a while, for anyone who comes by.",
+            "kept_pair": "The cliff keeps your shadow and your companion's, side by side. They'll stay a while, for anyone who comes by.",
+            "broken": "You moved, and the cliff let it go. Stand still as paper and try again.",
+            "too_soon": "The cliff is still holding the last one. Give it a moment.",
+            "away": "Step into the lantern's light first.",
+            "first_other": "Shadows are kept on the cliff where nobody stands. Somebody held still here not long ago.",
+        },
+    },
+    "slides": {
+        "cart": "puppeteer_cart", "cart_reach": 56.0, "offcuts": 3, "lantern_reach": 64.0, "life_s": 45, "gap_s": 8,
+        "size": 44.0, "ink": 0.42, "cutouts": {k: v[1] for k, v in CUTOUT_NAMES.items()},
+        "outlines": "res://data/lf_cutouts.json",
+        "lines": {
+            "cut": "At the puppeteer's little stage you cut %s out of the offcuts. Hold it up to the great lantern and see.",
+            "need": "Three paper offcuts would make a cut-out here. They blow about the lanes and the village.",
+            "first_offcut": "A paper offcut. The puppeteer's cart, west of the village, has scissors for three of them.",
+            "hold": "You hold %s up to the great lantern, and its shadow sails across the whole cliff.",
+            "busy": "Someone's shadow is crossing the cliff already. When it has gone, the lantern is yours.",
+            "away": "Walk up to the great lantern to hold it up.",
+            "other": "A great shadow sails across the cliff. Someone is holding a cut-out up to the lantern.",
+        },
+    },
+    "meet": {"apart": 80.0, "touch": 6.0, "gap_s": 12.0, "lines": {
+        "first": "Your shadows meet on the cliff, though you're nowhere near each other. The light brought them together.",
+        "own": "Your shadow and your companion's meet on the cliff, from all the way over there.",
+    }},
+}
+HANGOUT = {
+    "daily_finds": [{
+        "key": "lf_bill", "spots": [pl["spot"] for pl in PLAYS], "rule": {"mode": "rotate", "per_day": 1},
+        "reach": 200, "coins": 3, "item": "lf_playbill", "count": 1, "per": "day", "show": "hidden", "notice": 0,
+        "label": "tonight's part", "item_name": "a playbill",
+        "lines": {"given": "Your companion's shadow takes its place in tonight's play, and the paper creaks like a full house. %d coins{item}.",
+                  "already": "Your companion has played tonight's part. Tomorrow there's another play.",
+                  "not_today": "That part isn't in tonight's play.",
+                  "away": "Stand by the stage to take your bow together."},
+    }],
+}
 ALL_PROPS = SPECIAL + PROPS
 
 S = "res://assets/sprites/"
@@ -440,6 +538,10 @@ out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"lanternfold": %s,' % json.dumps(LANTERNFOLD, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
 out.append("}")
 text = "\n".join(out) + "\n"
@@ -474,6 +576,14 @@ for t in d["trees"]:
 for pd in PONDS:
     for sp in [SPOT, SECRET_POS, LANTERN]:
         assert math.hypot(sp[0] - pd["center"][0], sp[1] - pd["center"][1]) > pd["radius"] + 40, "a landmark sits in a pond"
+# tonight's bill: every part's spot is on the lit stage, clear of the lantern, and its shadow fits the face and misses the door
+for pl in PLAYS:
+    sx, sy = pl["spot"]
+    assert in_stage(sx, sy) and LANTERN[1] - sy > 30 and sy > BASE_Y + 18, pl["key"]
+    assert -FACE_HW + 30 < pl["x"] < FACE_HW - 30, pl["key"]
+    assert abs(pl["x"] - DOOR["x"]) > DOOR["w"] / 2 + 16 * pl["s"], "a part stands in the door: %s" % pl["key"]
+for pk in PICKUPS:
+    assert not in_stage(*pk["position"], 20), pk["id"]
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
