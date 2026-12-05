@@ -23,6 +23,9 @@ var _spec: Dictionary
 var _sent: Array = []
 
 
+const PINNED_MS := 1796511750000
+var _base := 0
+
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _world == null:
@@ -45,6 +48,9 @@ func _process(_delta: float) -> bool:
 			if not _world._companion.is_met():
 				_world._companion.mark_met(0.0)
 			_net._my_id = "me"
+			# pin the river's clock to a moment known to pass, so the run never depends on when it's run
+			_base = PINNED_MS - (_rb().now_ms() - _rb().time_offset_ms)
+			_rb().time_offset_ms = _base
 			_kit_checks()
 		2:
 			_current_checks()
@@ -144,7 +150,7 @@ func _wash_checks() -> void:
 	while not RbRiver.catchable(RbRiver.floater(s, cur), cur) or int(RbRiver.floater(s, cur)["spot"]) < 0 or rb._taken.has(s):
 		s -= 1
 	var f := RbRiver.floater(s, cur)
-	rb.time_offset_ms = int(f["t_arr"]) + 6000 - now
+	rb.time_offset_ms += int(f["t_arr"]) + 6000 - now
 	var spot: Vector2 = WorldData.to_vec2(cur["wash"]["spots"][int(f["spot"])])
 	_world._player.position = spot + Vector2(0, -8)
 	_tick(rb, 0.3)
@@ -158,7 +164,7 @@ func _wash_checks() -> void:
 	_check(_sent.size() == 1 and int(_sent[0][1]["slot"]) == s, "the hook is asked for it")
 	_net._dispatch("w:take_ok", { "slot": s, "item": "", "coins": 0, "balance": 12, "where": "wash" })
 	_check(_world._hint.text.contains("Wash"), "picked up from the Wash: %s" % _world._hint.text)
-	rb.time_offset_ms = 0
+	rb.time_offset_ms = _base
 
 
 func _stick_checks() -> void:
@@ -186,7 +192,7 @@ func _stick_checks() -> void:
 	_check(named, "the first out from under the bridge is named: %s" % _world._hint.text)
 	_tick(rb, 2.0)
 	_check(not rb._brook.tail.is_empty(), "and the river takes them on")
-	rb.time_offset_ms = 0
+	rb.time_offset_ms = _base
 
 
 func _sun_checks() -> void:
@@ -216,7 +222,7 @@ func _sun_checks() -> void:
 	_check(int(rb.sun_state()["out"]) == int(st["count"]), "all of them, one by one")
 	_check(not rb._sun.lizards.is_empty() and rb._sun.warm_at != Vector2.INF, "drawn sunning in the warm light")
 	_world._player.stand_up()
-	rb.time_offset_ms = 0
+	rb.time_offset_ms = _base
 
 
 func _windfall_checks() -> void:
@@ -233,7 +239,7 @@ func _windfall_checks() -> void:
 		_world._player.position = (apples[0]["pos"] as Vector2) + Vector2(0, -60)
 		_tick(rb, 0.3)
 		_check(_world._hint.text.contains("Apples"), "and you notice: %s" % _world._hint.text)
-	rb.time_offset_ms = 0
+	rb.time_offset_ms = _base
 
 
 ## Run the director's frames, its clock moving with them.
