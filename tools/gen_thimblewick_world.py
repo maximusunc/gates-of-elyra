@@ -445,7 +445,7 @@ WISHES = {
         "again": ["Off they go, over the stalks.", "The seeds lift and turn and sail away.", "Whatever you wished, it's on its way."],
         "need": "You'd need a dandelion clock. They lie in the grass under the dandelions that have gone to seed.",
         "friend": "Somebody's wish goes sailing over.",
-        "companion": "Your companion goes bounding after the seeds, snapping at the air.",
+        "companion": "Your companion watches the seeds go, ears up, leaning after them as if it might jump.",
     },
 }
 
