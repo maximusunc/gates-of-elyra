@@ -26,7 +26,7 @@ extends WorldKitDirector
 const SILHOUETTE := preload("res://assets/silhouette.gdshader")
 const INK := Color(0.19, 0.085, 0.07)
 const SEPIA := Color(0.36, 0.17, 0.09)
-const GHOST := Color(1.0, 0.80, 0.42)
+const GHOST := Color(0.98, 0.56, 0.20)
 const STEP := 0.25
 const MEET_STEP := 0.15
 
@@ -65,6 +65,7 @@ var _claim_pending := false
 var _ghost: Figure = null
 var _role_ink: Figure = null
 var _ghost_fit := 0.0
+var _ghost_glow: HoldGlow = null
 var _point_t := 0.0
 var _applause: Applause = null
 
@@ -156,15 +157,18 @@ func _bind() -> void:
 		_layer = Node2D.new()
 		_layer.name = "LfStageLayer"
 		_screen.add_child(_layer)
+		_screen.move_child(_layer, 0)      # under the flock, the door and the live shadows
 		_hold_glow = HoldGlow.new()
 		_hold_glow.visible = false
 		_layer.add_child(_hold_glow)
+		# the hearts and the confetti are not shadows: over everything on the face
 		_hearts = Hearts.new()
-		_layer.add_child(_hearts)
+		_hearts.name = "LfHearts"
+		_screen.add_child(_hearts)
 		_applause = Applause.new()
 		_applause.face = _face
 		_applause.origin = _screen.position
-		_layer.add_child(_applause)
+		_screen.add_child(_applause)
 
 
 func _mat(col: Color, clip: Vector4) -> ShaderMaterial:
@@ -234,11 +238,12 @@ func _set_bill() -> void:
 	_play = LfStage.play_of(_day, _plays().size()) if _open else -1
 	_role = null
 	_claim_pending = false
-	for n in [_ghost, _role_ink]:
+	for n in [_ghost, _role_ink, _ghost_glow]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_ghost = null
 	_role_ink = null
+	_ghost_glow = null
 	_set_board()
 	if _play < 0 or _layer == null:
 		return
@@ -262,12 +267,20 @@ func _set_bill() -> void:
 		_place(f, float(pl["x"]), 0.0, float(pl["s"]))
 		_layer.add_child(f)
 		_layer.move_child(f, 0)
+	# lamplight through the gap: a warm glow behind the part, brighter as an actor nears it
+	_ghost_glow = HoldGlow.new()
+	_ghost_glow.position = Vector2(float(pl["x"]) - _screen.position.x, -11.0 * float(pl["s"]))
+	_ghost_glow.size = 13.0 * float(pl["s"])
+	_layer.add_child(_ghost_glow)
+	_layer.move_child(_ghost_glow, 0)
 	_show_role()
 
 
 func _show_role() -> void:
 	if _ghost != null:
 		_ghost.visible = not _filled
+	if _ghost_glow != null:
+		_ghost_glow.visible = not _filled
 	if _role_ink != null:
 		_role_ink.visible = _filled
 
@@ -301,7 +314,10 @@ func _update_bill(delta: float) -> void:
 	var r := _role.update(delta, c.current_form_species(), c.position, c.velocity.length(), kit.player.position, c.bond_value())
 	_ghost_fit = move_toward(_ghost_fit, float(r["fit"]), delta * 3.0)
 	if _ghost != null:
-		_ghost.modulate.a = 0.5 + 0.5 * _ghost_fit + 0.08 * sin(Time.get_ticks_msec() * 0.003)
+		_ghost.modulate.a = 0.5 + 0.4 * _ghost_fit + 0.1 * sin(Time.get_ticks_msec() * 0.003)
+	if _ghost_glow != null and absf(_ghost_glow.amount - _ghost_fit) > 0.02:
+		_ghost_glow.amount = _ghost_fit
+		_ghost_glow.queue_redraw()
 	for e in r["events"]:
 		match String(e):
 			"notice":
@@ -631,6 +647,7 @@ func _look_for_meetings() -> void:
 
 func _on_meet(a: Dictionary, b: Dictionary) -> void:
 	var at := LfStage.meet_point(a, b)
+	_screen.move_child(_hearts, -1)        # over every shadow, even one that came after it
 	_hearts.add(Vector2(at.x - _screen.position.x, -at.y))
 	if bool(a["mine"]) or bool(b["mine"]):
 		var own: bool = bool(a["mine"]) and bool(b["mine"])
@@ -818,7 +835,7 @@ class Hearts extends Node2D:
 		var keep: Array = []
 		for h in _items:
 			h["t"] = float(h["t"]) + delta
-			if float(h["t"]) < 2.2:
+			if float(h["t"]) < 3.0:
 				keep.append(h)
 		_items = keep
 		if _items.is_empty():
@@ -828,9 +845,9 @@ class Hearts extends Node2D:
 	func _draw() -> void:
 		for h in _items:
 			var t := float(h["t"])
-			var a := clampf(t / 0.2, 0.0, 1.0) * (1.0 - smoothstep(1.4, 2.2, t))
-			var p: Vector2 = h["at"] + Vector2(sin(t * 3.0 + float(h["sway"])) * 3.0, -t * 12.0)
-			var s := 2.2 + minf(t, 0.4)
+			var a := clampf(t / 0.2, 0.0, 1.0) * (1.0 - smoothstep(2.0, 3.0, t))
+			var p: Vector2 = h["at"] + Vector2(sin(t * 3.0 + float(h["sway"])) * 3.0, -t * 10.0)
+			var s := 6.0 + minf(t, 0.4) * 3.0
 			var pts := PackedVector2Array()
 			for i in 16:
 				var u := float(i) / 16.0 * TAU

@@ -1297,6 +1297,9 @@
 		{"id": 1186, "key": "lf_cut_stag", "name": "Paper Stag", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3}
 	],
 	"pickups": [
+		{"id": "lf_offcut_cart_0", "kind": "lf_offcut", "position": [-1014, 210], "regrow_seconds": 300},
+		{"id": "lf_offcut_cart_1", "kind": "lf_offcut", "position": [-940, 206], "regrow_seconds": 300},
+		{"id": "lf_offcut_cart_2", "kind": "lf_offcut", "position": [-1042, 234], "regrow_seconds": 300},
 		{"id": "lf_offcut_marionette_lane_0", "kind": "lf_offcut", "position": [-601, 107], "regrow_seconds": 300},
 		{"id": "lf_offcut_marionette_lane_1", "kind": "lf_offcut", "position": [-1362, -284], "regrow_seconds": 300},
 		{"id": "lf_offcut_marionette_lane_2", "kind": "lf_offcut", "position": [-787, -73], "regrow_seconds": 300},
@@ -1467,8 +1470,8 @@
 			"lantern_reach": 64.0,
 			"life_s": 45,
 			"gap_s": 8,
-			"size": 44.0,
-			"ink": 0.42,
+			"size": 70.0,
+			"ink": 0.5,
 			"cutouts": {
 				"lf_cut_moth": "a paper moth",
 				"lf_cut_whale": "a paper whale",

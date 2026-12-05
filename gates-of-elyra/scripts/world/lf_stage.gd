@@ -83,11 +83,11 @@ static func meeting(a: Dictionary, b: Dictionary, apart: float = 80.0, touch: fl
 
 
 ## Where two meeting shadows touch, on the face (world px: x, and v up the foot): halfway between their facing edges,
-## at their heads' height (`head` px above the feet at scale 1).
+## at the smaller one's head height (`head` px above the feet at scale 1).
 static func meet_point(a: Dictionary, b: Dictionary, head: float = 14.0) -> Vector2:
 	var left := a if float(a["x"]) <= float(b["x"]) else b
 	var right := b if float(a["x"]) <= float(b["x"]) else a
 	var xe := float(left["x"]) + float(left["w"]) * float(left["s"])
 	var xr := float(right["x"]) - float(right["w"]) * float(right["s"])
-	var v := maxf(float(a["v"]) + head * float(a["s"]), float(b["v"]) + head * float(b["s"]))
+	var v := minf(float(a["v"]) + head * float(a["s"]), float(b["v"]) + head * float(b["s"]))
 	return Vector2((xe + xr) * 0.5, v)

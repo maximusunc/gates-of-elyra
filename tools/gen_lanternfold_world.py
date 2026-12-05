@@ -262,6 +262,9 @@ for i, (key, (name, _a)) in enumerate(CUTOUT_NAMES.items()):
 
 # Paper offcuts blow about the lanes where people cut things out: the village, Marionette Lane, the landing.
 PICKUPS = []
+# ...and a few the puppeteer left lying by the cart, so the first cut-out is never far away
+for j, (dx, dy) in enumerate([(-34, 30), (40, 26), (-62, 54)]):
+    PICKUPS.append({"id": "lf_offcut_cart_%d" % j, "kind": "lf_offcut", "position": [-980 + dx, 180 + dy], "regrow_seconds": 300})
 for reg, n in [("marionette_lane", 6), ("cutout_village", 5), ("paper_landing", 3), ("long_shadow", 3)]:
     for j, (x, y) in enumerate(scatter(reg, n, 14)):
         PICKUPS.append({"id": "lf_offcut_%s_%d" % (reg, j), "kind": "lf_offcut", "position": [x, y], "regrow_seconds": 300})
@@ -315,7 +318,7 @@ LANTERNFOLD = {
     },
     "slides": {
         "cart": "puppeteer_cart", "cart_reach": 56.0, "offcuts": 3, "lantern_reach": 64.0, "life_s": 45, "gap_s": 8,
-        "size": 44.0, "ink": 0.42, "cutouts": {k: v[1] for k, v in CUTOUT_NAMES.items()},
+        "size": 70.0, "ink": 0.5, "cutouts": {k: v[1] for k, v in CUTOUT_NAMES.items()},
         "outlines": "res://data/lf_cutouts.json",
         "lines": {
             "cut": "At the puppeteer's little stage you cut %s out of the offcuts. Hold it up to the great lantern and see.",
