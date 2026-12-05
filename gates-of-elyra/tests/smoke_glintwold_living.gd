@@ -241,7 +241,10 @@ func _spire_checks() -> void:
 	gw._spire_at = _world._player.position
 	gw._update_spires(0.1)
 	_check(rang[0] == 0, "off the mirror angle the face stays dark")
-	# the light comes round to it
+	# the light comes round to it (another face, or another spire, may have rung meanwhile: clear the rests)
+	gw._near_spires = [s]
+	s["cd"] = 0.0
+	gw._since_ring = 99.0
 	gw._angle = a0
 	gw._update_spires(0.1)
 	_check(rang[0] == 1, "the light comes round, the face flashes and rings")
