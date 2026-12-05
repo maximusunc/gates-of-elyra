@@ -226,7 +226,11 @@ func _spire_checks() -> void:
 	var l := FacetLight.direction(gw._angle)
 	var v := (2.0 * l.dot(n) * n - l).normalized()   # the mirror of the light about the face
 	var rang := [0]
-	gw.rang.connect(func(_at: Vector2) -> void: rang[0] += 1)
+	# only this spire's rings count: with the real clock's light, another spire may happen to catch your eye too
+	var spire_pos: Vector2 = s["pos"]
+	gw.rang.connect(func(at: Vector2) -> void:
+		if at.distance_to(spire_pos) < 1.0:
+			rang[0] += 1)
 	for c in gw._near_spires:
 		c["cd"] = 0.0
 	gw._since_ring = 99.0
