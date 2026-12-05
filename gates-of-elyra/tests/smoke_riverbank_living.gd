@@ -140,7 +140,8 @@ func _wash_checks() -> void:
 	var now: int = rb.now_ms()
 	var p := RbRiver.period_ms(cur)
 	var s := floori(float(now) / float(p))
-	while not RbRiver.catchable(RbRiver.floater(s, cur), cur):
+	# (and not one the checks above already caught, which would never reach the Wash)
+	while not RbRiver.catchable(RbRiver.floater(s, cur), cur) or int(RbRiver.floater(s, cur)["spot"]) < 0 or rb._taken.has(s):
 		s -= 1
 	var f := RbRiver.floater(s, cur)
 	rb.time_offset_ms = int(f["t_arr"]) + 6000 - now
