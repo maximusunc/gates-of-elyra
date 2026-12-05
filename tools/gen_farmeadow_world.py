@@ -138,6 +138,20 @@ for x, y, f in WINDMILLS:
     placed.append((x, y, 60))
 TREES.append([70, 1080, "signpost", 180])
 
+# ── LIVING IN THE MEADOW (docs/worlds/farmeadow.md): placed before the copses so the groves keep clear of them ──
+# Kite Hill: five posts in a loose arc on the top of Windmill Rise, between the two mills, where the wind gets up.
+KITE_POSTS = [(1170, -560), (1215, -530), (1262, -545), (1305, -510), (1350, -540)]
+for x, y in KITE_POSTS:
+    placed.append((x, y, 70))      # room round each for its line, and nothing tall in the way of the kites
+placed.append((1260, -540, 150))
+# The keep's steps: three fallen blocks at its south foot, facing back down the road (the end of the long walk).
+KEEP_STEPS = [(KEEP[0] - 38, KEEP[1] + 52), (KEEP[0], KEEP[1] + 58), (KEEP[0] + 38, KEEP[1] + 52)]
+for x, y in KEEP_STEPS:
+    TREES.append([x, y, "hz_step_stone"])
+    placed.append((x, y, 30))
+KEEP_DOOR = (KEEP[0], KEEP[1] + 40)
+WALK_START = (20, 1150)
+
 # ── THE SECRET: the skylark picture ──────────────────────────────────────────────────────────────────
 # A little farmyard stands in the field south of SPOT: an old barn wall, a scarecrow, straw bales and a stretch of
 # dry-stone wall, each at its own distance. A skylark and a ring for the sun are painted across their fronts, and
@@ -350,9 +364,76 @@ ART = {
         "haystack": {"render": "sprite", "sprite": S + "hz_haystack.png", "sway": 0.0},
         **{b["id"]: {"render": "sprite", "sprite": b["sprite"], "back": b["back"], "sway": 0.0, "card": True}
            for b in json.load(open("gates-of-elyra/data/hz_skylark.json"))["objects"]},
+        "hz_step_stone": {"render": "sprite", "sway": 0.0,
+                          "variants": [{"sprite": S + "hz_step_stone_%d.png" % i} for i in range(3)]},
         # wooden_lark: the secret's prop stands up as the landed LarkFlight here; drawn flat it'd be a smear
         "props": {"unseen": ["hz_examine", "wooden_lark"]},
     },
+}
+
+# ── LIVING IN THE MEADOW: the world's own items, seats and the `farmeadow` block (its director and server hook) ──
+WORLD_ITEMS = [
+    {"id": 1100, "key": "hz_egg", "name": "Hen's Egg", "category": "food", "color": [0.84, 0.68, 0.5], "sell": 2},
+    {"id": 1101, "key": "hz_horseshoe", "name": "Old Horseshoe", "category": "trinket", "color": [0.55, 0.55, 0.6], "sell": 2},
+    {"id": 1102, "key": "hz_corn_dolly", "name": "Corn Dolly", "category": "trinket", "color": [0.87, 0.73, 0.4], "sell": 2},
+    {"id": 1103, "key": "hz_feather", "name": "Skylark Feather", "category": "trinket", "color": [0.62, 0.48, 0.34], "sell": 2},
+]
+SEATS = [{"id": "hz_keep_step_%d" % i, "at": [x, y - 2], "face": [0, 1], "off": [x, y + 14], "pose_lift": -3}
+         for i, (x, y) in enumerate(KEEP_STEPS)]
+SIT_LINES = ["You sit on a stone that used to be part of the keep. It's warm.",
+             "You sit a while at the end of the road."]
+PADDOCK_HAY = [t[:2] for t in TREES if t[2] == "haystack"
+               and PADDOCK[0][0] < t[0] < PADDOCK[1][0] and PADDOCK[0][1] < t[1] < PADDOCK[1][1]]
+LIVING = {
+    "wind": {"base_deg": 235.0, "day_swing": 50.0, "veer_deg": 35.0, "veer_period_s": 5400.0, "gust_period_s": 310.0,
+             "lull_every_s": 900.0, "lull_s": 110.0, "lull_floor": 0.05, "still_below": 0.15, "salt": 15,
+             "lines": {"gust": "The wind gets up. Your companion lifts its nose into it.",
+                       "lull": "The wind drops. Every sail in the meadow slows, and stops."}},
+    "mills": {"kind": "windmill", "turn_deg_per_s": 5.0, "sail_rate": 1.5, "unseen_rate": 0.35,
+              "frames": [["res://assets/sprites/hz_windmill_%d.png" % k for k in range(8)]] +
+                        [["res://assets/sprites/hz_windmill_%d_s%d.png" % (k, p) for k in range(8)] for p in (1, 2, 3)]},
+    "kites": {
+        "posts": [{"at": [x, y]} for x, y in KITE_POSTS],
+        "reach": 52.0, "warm_seconds": 600, "gap_ms": 1500,
+        "line": [60.0, 120.0], "height": [44.0, 200.0], "sway": 24.0, "sway_period_s": 7.0,
+        "colors": [[[0.86, 0.29, 0.25], [0.96, 0.78, 0.33]], [[0.27, 0.49, 0.78], [0.95, 0.94, 0.88]],
+                   [[0.36, 0.62, 0.36], [0.96, 0.6, 0.27]], [[0.6, 0.35, 0.66], [0.98, 0.86, 0.5]],
+                   [[0.95, 0.95, 0.9], [0.86, 0.29, 0.25]]],
+        "label": "a kite post", "verb": "Fly a kite",
+        "lore": "A weathered post with a reel of line on a peg. On Kite Hill the wind always has somewhere to go.",
+        "lines": {"up": "You let the line run. The kite climbs and climbs, and leans out over the meadow on the wind.",
+                  "theirs": "%s's kite is up. Look at it go.",
+                  "mine": "You let out a little more line. It'll fly a while longer.",
+                  "far": "Walk up to the post to fly a kite.",
+                  "lull": "There's hardly a breath of wind. It goes up anyway, low and lazy.",
+                  "first_seen": "Kites over Kite Hill, away to the east: somebody's up there."}},
+    "hay": {
+        "rect": [list(PADDOCK[0]), list(PADDOCK[1])], "stacks": PADDOCK_HAY,
+        "off": 24.0, "near": 80.0, "far": 420.0, "found_reach": 46.0, "peek_after_s": 50.0,
+        "coins": 3, "salt": 23,
+        "finds": [{"item": "hz_egg", "line": "It was hiding by a hen's egg, laid in the hay and forgotten."},
+                  {"item": "hz_horseshoe", "line": "It was sitting on an old horseshoe it had dug out of the hay."},
+                  {"item": "hz_corn_dolly", "line": "It was hiding beside a corn dolly somebody tucked into the stack."},
+                  {"item": "hz_feather", "line": "It was hiding with a skylark's feather in its mouth, very pleased."}],
+        "verb": "Hide and seek",
+        "lines": {"start": "Your companion bounds off into the hay. Give it a moment, then go and find it.",
+                  "found": "There it is! It comes tumbling out of the hay, delighted with itself.",
+                  "peek": "Something rustles behind one of the haystacks.",
+                  "given": "You've had today's find from the hay. It still loves the game.",
+                  "called": "You call it, and it comes bounding out of the hay.",
+                  "none": "It looks round the paddock, then at you. Try from the middle of the field."}},
+    "walk": {
+        "start": list(WALK_START), "start_reach": 200.0, "keep": list(KEEP_DOOR), "keep_reach": 120.0,
+        "min_seconds": 18.0, "coins": 4, "ahead": 420.0, "seats": [s["id"] for s in SEATS],
+        "door": {"label": "the keep's door frame", "pos": [KEEP_DOOR[0], KEEP_DOOR[1] - 4]},
+        "look_back": {"back": 220.0},
+        "lines": {"ahead": "Your companion runs on ahead, up the last of the road to the keep.",
+                  "arrived": "You've walked the whole road. You scratch your name into the door frame with the others. %d coins.",
+                  "given": "You've walked it today already. It's still a good walk.",
+                  "walked": "%s has walked the long road to the keep.",
+                  "door_none": "The door frame is scratched all over with names, years and years of them. Nobody has added one today yet.",
+                  "door_some": "Scratched into the door frame today: %s.",
+                  "look_back": "From the keep the road runs all the way back toward where you came in, into the haze. It's further than it felt."}},
 }
 
 # ── how it's seen: the perspective view, and what hangs round its horizon ─────────────────────────────
@@ -417,6 +498,11 @@ out.append('\t"_fences_comment": "Invisible walls along each run of fence panels
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES + FARMYARD_WALLS))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"ambient_pals": [\n%s\n\t],' % block(AMBIENT_PALS))
+out.append('\t"items": [\n%s\n\t],' % block(WORLD_ITEMS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES))
+out.append('\t"_farmeadow_comment": "Living in the meadow (docs/worlds/farmeadow.md): the shared wind and the mills that turn into it, Kite Hill, hide and seek in the hay paddock, and the long walk to the keep. Read by mechanics/worlds/farmeadow.gd (over the pure HzMeadow) and Server.Worlds.Farmeadow.",')
+out.append('\t"farmeadow": %s,' % json.dumps(LIVING, ensure_ascii=False))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -437,6 +523,13 @@ road_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ROAD[:-1], R
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1
+assert all(1100 <= it["id"] <= 1119 and it["key"].startswith("hz_") for it in d["items"])
+assert len(PADDOCK_HAY) >= 5, PADDOCK_HAY
+for x, y in KITE_POSTS:
+    assert not _near_road((x, y), 40), (x, y)
+    for t in d["trees"]:
+        assert math.hypot(t[0] - x, t[1] - y) > 40, ("something stands on a kite post", t)
+print("kite posts:", len(KITE_POSTS), "| paddock haystacks:", len(PADDOCK_HAY))
 print("fences:", len(d["fences"]), "| props:", len(d["props"]), "| trees:", kinds, "| road: %d px" % road_len)
 for path in ["server/priv/world_seeds/farmeadow.json", "gates-of-elyra/tests/world_fixtures/farmeadow.json"]:
     open(path, "w").write(text)

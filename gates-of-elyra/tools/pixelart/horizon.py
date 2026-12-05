@@ -239,9 +239,11 @@ def _plant(sp, cx, half, base_y, arc, wall_at, seed, grass=True):
     return foot
 
 
-def windmill_frames(n=8):
+def windmill_frames(n=8, sail_phase=0.0):
     """A white tower windmill seen from n bearings round it. Frame k: the viewer has turned k steps clockwise from
-    looking straight at its front (where the door and the sails are), so the mill appears turned the other way."""
+    looking straight at its front (where the door and the sails are), so the mill appears turned the other way.
+    `sail_phase` (0..1 of a quarter turn) turns the sails: Farmeadow's director steps through a few of these so the
+    sails go round in the wind (phase 0 is the original set)."""
     frames = []
     W_, H_ = 64, 96
     wall = (232, 226, 210)
@@ -282,7 +284,7 @@ def windmill_frames(n=8):
         def sails(dim):
             c_sail = _mix(sail, (120, 120, 130), 0.25) if dim else sail
             c_frame = _mix(frame_c, (60, 60, 70), 0.3) if dim else frame_c
-            for a in (0.5, 0.5 + math.pi / 2, 0.5 + math.pi, 0.5 + 1.5 * math.pi):
+            for a in [0.5 + sail_phase * math.pi / 2 + q * math.pi / 2 for q in range(4)]:
                 for r in range(2, 27):
                     x = hub[0] + math.cos(a) * r * math.cos(th)
                     y = hub[1] + math.sin(a) * r
@@ -416,6 +418,155 @@ def haystack():
                 if (x * 3 + y * 7) % 11 == 0:
                     c = _mix(c, (150, 120, 60), 0.4)
                 sp.put(x, y, c)
+    return sp.outline()
+
+
+# ------------------------------------------------------------------------------ living in the meadow (Farmeadow)
+
+def kite_post():
+    """A kite post on Kite Hill: a weathered stake with a wooden reel of line on a peg, and a tuft of grass. The kite
+    itself is drawn by the game (it flies wherever the wind takes it); this is what stays on the ground."""
+    sp = Sprite(16, 34)
+    wood = (138, 100, 66)
+    sp.rect(7, 4, 3, 30, wood)
+    sp.rect(7, 4, 1, 30, _mix(wood, (255, 240, 220), 0.22))
+    sp.rect(9, 4, 1, 30, _mix(wood, (40, 30, 30), 0.2))
+    sp.rect(6, 3, 5, 2, _mix(wood, (40, 30, 30), 0.12))   # its worn cap
+    # the reel, on a peg: two discs with the line wound between
+    reel = (170, 128, 84)
+    for y in range(13, 22):
+        for x in range(3, 14):
+            if (x - 8.5) ** 2 / 30.0 + (y - 17.5) ** 2 / 20.0 <= 1.0:
+                sp.put(x, y, reel)
+    for y in range(15, 20):
+        for x in range(5, 12):
+            sp.put(x, y, (232, 222, 196) if (x + y) % 3 else (206, 194, 168))   # the wound line
+    sp.put(8, 17, (90, 64, 44))
+    greens = [(76, 120, 60), (98, 146, 70), (62, 100, 52)]
+    rnd = random.Random(21)
+    for x in range(3, 14):
+        if rnd.random() < 0.7:
+            for y in range(33 - rnd.choice([1, 2, 3]), 34):
+                sp.put(x, y, rnd.choice(greens))
+    return sp.outline()
+
+
+def step_stone(seed=0):
+    """A fallen block from the keep, lying in the grass at its foot, flat enough to sit on (a keep step)."""
+    sp = Sprite(30, 16)
+    rnd = random.Random(60 + seed)
+    stone = (168, 160, 148)
+    for y in range(4, 14):
+        for x in range(2, 28):
+            if y == 4 and (x < 4 or x > 25):
+                continue
+            t = (x - 15) / 13.0 * 0.9 + (0.6 if y > 10 else -0.5 if y < 7 else 0.0) + _bayer(x, y) * 0.3
+            c = _shade3(stone, t)
+            if (x * 5 + y * 3 + seed) % 23 == 0:
+                c = _mix(c, (90, 86, 82), 0.4)
+            sp.put(x, y, c)
+    for _ in range(14):   # moss on the top
+        x, y = rnd.randint(4, 25), rnd.randint(4, 6)
+        sp.put(x, y, rnd.choice([(92, 132, 70), (110, 150, 78)]))
+    greens = [(76, 120, 60), (98, 146, 70), (62, 100, 52)]
+    for x in range(1, 29):
+        if rnd.random() < 0.6:
+            for y in range(15 - rnd.choice([1, 2]), 16):
+                sp.put(x, y, rnd.choice(greens))
+    return sp.outline()
+
+
+def _icon(w=18, h=18):
+    return Sprite(w, h)
+
+
+def egg_icon():
+    """A brown hen's egg in a twist of straw."""
+    sp = _icon()
+    shell = (214, 172, 126)
+    for y in range(2, 15):
+        for x in range(3, 15):
+            u = (x - 9) / 5.2
+            v = (y - 9) / (6.5 if y > 8 else 7.0)
+            if u * u + v * v <= 1.0:
+                sp.put(x, y, _shade3(shell, u * 0.9 - v * 0.3 + _bayer(x, y) * 0.3))
+    sp.put(7, 5, (246, 226, 196))
+    sp.put(7, 6, (240, 216, 182))
+    for x in range(2, 16):
+        sp.put(x, 15 + (x % 3 == 0), (214, 182, 104))
+        if x % 2:
+            sp.put(x, 16, (190, 156, 84))
+    return sp.outline()
+
+
+def horseshoe_icon():
+    """An old iron horseshoe, worn bright where it touched the road."""
+    sp = _icon()
+    iron = (128, 128, 136)
+    for y in range(2, 16):
+        for x in range(2, 16):
+            d = math.hypot(x - 8.5, y - 8.0)
+            if 3.4 <= d <= 6.6 and not (y > 9 and abs(x - 8.5) < 3.0):
+                sp.put(x, y, _shade3(iron, (x - 8.5) / 6.0 + (y - 8) / 12.0))
+    for (x, y) in ((4, 6), (13, 6), (3, 10), (14, 10)):
+        sp.put(x, y, (52, 50, 56))   # nail holes
+    sp.put(6, 3, (220, 220, 226))
+    sp.put(7, 3, (200, 200, 208))
+    return sp.outline()
+
+
+def corn_dolly_icon():
+    """A corn dolly: straw plaited into a little figure, with a red ribbon round its middle."""
+    sp = _icon()
+    straw = (222, 186, 100)
+    for y in range(2, 7):                       # the head
+        for x in range(7, 11):
+            sp.put(x, y, _shade3(straw, (x - 8.5) / 2.0))
+    for y in range(7, 16):                      # the plaited skirt, wider toward the foot
+        half = 1.5 + (y - 7) * 0.5
+        for x in range(int(8.5 - half), int(8.5 + half) + 1):
+            c = straw if (x + y) % 2 else _mix(straw, (160, 120, 50), 0.4)
+            sp.put(x, y, c)
+    for x in range(5, 13):                      # the arms
+        sp.put(x, 8, _mix(straw, (160, 120, 50), 0.25))
+    for x in range(7, 11):
+        sp.put(x, 10, (196, 58, 52))            # the ribbon
+    sp.put(11, 11, (196, 58, 52))
+    sp.put(12, 12, (170, 44, 40))
+    return sp.outline()
+
+
+def feather_icon():
+    """A skylark's feather: streaky brown, pale at the edge."""
+    sp = _icon()
+    for i in range(14):
+        x, y = 4 + i * 0.7, 15 - i
+        sp.put(x, y, (110, 82, 56))             # the quill
+        if i > 2:
+            w = min(3, i // 2, (15 - i) // 2 + 1)
+            for k in range(1, w + 1):
+                c = (168, 128, 86) if (i + k) % 3 else (98, 72, 50)
+                sp.put(x - k, y + 0.4 * k, c)
+                sp.put(x + k, y - 0.2 * k, _mix(c, (236, 220, 190), 0.3))
+    return sp.outline()
+
+
+def kite_icon():
+    """A diamond kite with a tail of bows (the Use button's picture for flying one)."""
+    sp = _icon()
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(sp.img)
+    d.polygon([(9, 1), (15, 7), (9, 13), (3, 7)], fill=(214, 72, 62, 255))
+    d.polygon([(9, 1), (15, 7), (9, 7)], fill=(244, 198, 82, 255))
+    d.polygon([(9, 7), (3, 7), (9, 13)], fill=(244, 198, 82, 255))
+    d.line([(9, 1), (9, 13)], fill=(110, 70, 50, 255))
+    d.line([(3, 7), (15, 7)], fill=(110, 70, 50, 255))
+    sp.px = sp.img.load()
+    for i, (x, y) in enumerate([(9, 14), (8, 15), (9, 16), (10, 17)]):
+        sp.put(x, y, (232, 222, 196))
+        if i % 2 == 0:
+            sp.put(x - 1, y, (90, 150, 200))
+            sp.put(x + 1, y, (90, 150, 200))
     return sp.outline()
 
 
