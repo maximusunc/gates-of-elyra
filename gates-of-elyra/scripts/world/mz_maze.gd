@@ -87,6 +87,21 @@ static func flowering(stage: int) -> bool:
 ## The twine's points ([{ by, seq, x, y, b }]) as strands per person: { by: [PackedVector2Array, ...] }, in the order
 ## they were laid. A point with `b` true starts a new strand (a fresh end taken at the reel).
 static func strands(points: Array) -> Dictionary:
+	var out: Dictionary = {}
+	var r := runs(points)
+	for who in r:
+		var list: Array = []
+		for run in r[who]:
+			var pts := PackedVector2Array()
+			for p in run:
+				pts.append(Vector2(float(p["x"]), float(p["y"])))
+			list.append(pts)
+		out[who] = list
+	return out
+
+
+## The same, keeping each point's own dictionary: { by: [[point, ...], ...] }.
+static func runs(points: Array) -> Dictionary:
 	var by: Dictionary = {}
 	for p in points:
 		var who := String(p.get("by", ""))
@@ -97,20 +112,20 @@ static func strands(points: Array) -> Dictionary:
 	for who in by:
 		var list: Array = by[who]
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["seq"]) < int(b["seq"]))
-		var runs: Array = []
-		var cur := PackedVector2Array()
+		var found: Array = []
+		var cur: Array = []
 		var last_seq := -2
 		for p in list:
 			var s := int(p["seq"])
 			# a new end, or a gap where points were gathered up: start again
-			if (bool(p.get("b", false)) or s != last_seq + 1) and cur.size() > 0:
-				runs.append(cur)
-				cur = PackedVector2Array()
-			cur.append(Vector2(float(p["x"]), float(p["y"])))
+			if (bool(p.get("b", false)) or s != last_seq + 1) and not cur.is_empty():
+				found.append(cur)
+				cur = []
+			cur.append(p)
 			last_seq = s
-		if cur.size() > 0:
-			runs.append(cur)
-		out[who] = runs
+		if not cur.is_empty():
+			found.append(cur)
+		out[who] = found
 	return out
 
 

@@ -356,8 +356,9 @@ def living(grid):
              "you can see over the hedges.", solid=False),
         # benches are seats, not walls (you sit ON them), so they aren't solid
         prop("mz_mount_bench", "mz_bench", [top[0], top[1] - 6], "a bench on the Mount", solid=False),
-        prop("mz_heart_bench_a", "mz_bench", [se[0] - 18, se[1] + 18], "a bench at the heart", solid=False),
-        prop("mz_heart_bench_b", "mz_bench", [se[0] + 18, se[1] + 18], "a bench at the heart", solid=False),
+        # (clear of the south hedge, which is drawn lifted 14 px: any further south and they sit on its top)
+        prop("mz_heart_bench_a", "mz_bench", [se[0] - 18, se[1] + 6], "a bench at the heart", solid=False),
+        prop("mz_heart_bench_b", "mz_bench", [se[0] + 18, se[1] + 6], "a bench at the heart", solid=False),
     ]
     # the topiary: drawn by the director (WorldArt leaves the type alone: `unseen`), solid here so you can't walk in
     for t in tops:
@@ -365,8 +366,8 @@ def living(grid):
 
     seats = [
         {"id": "mz_mount_seat", "at": [top[0], top[1] - 4], "face": [0, 1], "off": [top[0], top[1] + 16]},
-        {"id": "mz_heart_seat_a", "at": [se[0] - 18, se[1] + 14], "face": [0, -1], "off": [se[0] - 18, se[1] - 6]},
-        {"id": "mz_heart_seat_b", "at": [se[0] + 18, se[1] + 14], "face": [0, -1], "off": [se[0] + 18, se[1] - 6]},
+        {"id": "mz_heart_seat_a", "at": [se[0] - 18, se[1] + 2], "face": [0, -1], "off": [se[0] - 18, se[1] - 18]},
+        {"id": "mz_heart_seat_b", "at": [se[0] + 18, se[1] + 2], "face": [0, -1], "off": [se[0] + 18, se[1] - 18]},
     ]
     for s in seats:
         for k in ("at", "off"):
@@ -410,7 +411,6 @@ def living(grid):
                 "soft": "%s, clipped out of the hedge by %s, going a little soft round the edges.",
                 "shaggy": "Something clipped out of the hedge once, by %s. It might have been %s. It's grown shaggy.",
                 "itself": "Your companion stops and looks up at the hedge %s, the very shape it's wearing.",
-                "proud": "Your companion sits beside it and looks very pleased with itself.",
             },
         },
         "mount": {
@@ -436,10 +436,13 @@ def living(grid):
 
     items = [{"id": 1240, "key": "mz_clippings", "name": "Hedge Clippings", "category": "material",
               "color": [0.42, 0.62, 0.34], "sell": 1}]
-    art = {
+    art = {"entities": {
         "props": {"extra_types": ["mz_board", "mz_reel", "mz_mount", "mz_bench"], "unseen": ["mz_topiary"]},
-    }
-    return life, props, seats, items, art
+    }}
+    # keep the understory's bushes off the Mount, the benches, the reel and the topiary
+    clear = [[mount[0], mount[1] - 18, 46], [se[0], se[1] + 14, 34], [reel[0], reel[1], 26], [board[0], board[1], 22]]
+    clear += [[t["at"][0], t["at"][1], 30] for t in tops]
+    return life, props, seats, items, art, clear
 
 
 def main():
@@ -447,7 +450,7 @@ def main():
     grid = build_wall_grid(passages)
     hedges = emit_hedges(grid)
     guide = build_guide(grid)
-    life, life_props, seats, items, art = living(grid)
+    life, life_props, seats, items, art, clear = living(grid)
 
     cx_world = center_of(2 * CENTER + 1)
     cy_world = center_of(2 * CENTER + 1)
@@ -508,6 +511,7 @@ def main():
         ],
         "hangout": {"gestures": ["wave"]},
         "art": art,
+        "understory_clear": [[round(v, 1) for v in c] for c in clear],
         "mz_life": life,
         "_goal_comment": (
             "reach_center: detected client-side (within 'radius' of 'center'); the reward "
