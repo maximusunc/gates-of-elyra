@@ -2485,8 +2485,7 @@
 				"empty": "The reel has run out. Your twine lies where you laid it.",
 				"away": "Walk up to the reel to take the twine.",
 				"sniff": "Your companion sniffs at %s's twine, and looks the way it goes.",
-				"own_sniff": "Your companion noses along your own twine, very pleased you were here before.",
-				"label_end": "%s's twine"
+				"own_sniff": "Your companion noses along your own twine, very pleased you were here before."
 			}
 		},
 		"topiary": {
@@ -2724,7 +2723,7 @@
 				"arrive": 140
 			},
 			"lines": {
-				"up": "From the top of the Mount you can see over the hedges.",
+				"up": "From the top of the Mount you can see over the hedges, and somebody still out in the maze.",
 				"fetch": "Your companion bounds off the Mount and into the maze, to fetch %s.",
 				"found": "Your companion has found %s, and is bringing them to the heart.",
 				"brought": "Your companion brought %s to the heart.",

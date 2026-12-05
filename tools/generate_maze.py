@@ -394,7 +394,6 @@ def living(grid):
                 "away": "Walk up to the reel to take the twine.",
                 "sniff": "Your companion sniffs at %s's twine, and looks the way it goes.",
                 "own_sniff": "Your companion noses along your own twine, very pleased you were here before.",
-                "label_end": "%s's twine",
             },
         },
         "topiary": {
@@ -417,7 +416,7 @@ def living(grid):
             "at": mount, "top": top, "radius": 26, "zoom": 0.46, "ease": 1.6,
             "fetch": {"pace": 128, "lead_pace_low": 74, "lead_pace_high": 96, "gap_ms": 8000, "arrive": 140},
             "lines": {
-                "up": "From the top of the Mount you can see over the hedges.",
+                "up": "From the top of the Mount you can see over the hedges, and somebody still out in the maze.",
                 "fetch": "Your companion bounds off the Mount and into the maze, to fetch %s.",
                 "found": "Your companion has found %s, and is bringing them to the heart.",
                 "brought": "Your companion brought %s to the heart.",

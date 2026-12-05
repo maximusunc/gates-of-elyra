@@ -405,7 +405,7 @@ func _update_view(delta: float) -> void:
 		return
 	if not _held:
 		_held = true
-		_say("up", _line(_mount_cfg, "up"))
+		_say("up", _line(_mount_cfg, "up" if _fetch_target() != "" else "nobody"))
 	var k := _view * _view * (3.0 - 2.0 * _view)
 	var z := lerpf(1.0, float(_mount_cfg.get("zoom", 0.46)), k)
 	cam.hold_view(kit.player.position.lerp(_heart, 0.3 * k), z)
