@@ -92,6 +92,7 @@ func _init() -> void:
 	failures += TestDhSnow.run_all()
 	failures += TestLrSky.run_all()
 	failures += TestHzMeadow.run_all()
+	failures += TestOhMachine.run_all()
 
 	print("")
 	if failures == 0:
