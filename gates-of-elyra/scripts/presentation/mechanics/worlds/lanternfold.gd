@@ -83,6 +83,7 @@ var _offcuts := 0
 var _cutouts: Array = []            # keys of the cut-outs we carry
 var _next_cut := 0
 var _near_cart := false
+var _cart_entry: Dictionary = {}
 var _near_lantern := false
 var _slide: Dictionary = {}         # { item, dir, t0, life_ms, node }
 var _gaze_t := 0.0
@@ -116,6 +117,7 @@ func configure(data: Dictionary) -> void:
 	_lantern = WorldData.to_vec2(reveal.get("lantern", [0, 0]))
 	_outlines = _load_outlines(String(_slides.get("outlines", "")))
 	var cart := _entry_by_id(String(_slides.get("cart", "puppeteer_cart")))
+	_cart_entry = cart
 	if not cart.is_empty() and _slides.has("lines"):
 		cart["lore"] = String(cart.get("lore", "")) + " " + String((_slides["lines"] as Dictionary).get("need", ""))
 	_bind()
@@ -210,8 +212,7 @@ func update(delta: float) -> void:
 func _look_round() -> void:
 	var p := kit.player.position
 	_in_light = not _face.is_empty() and ShadowCast.in_cone(_face, _lantern, p)
-	var cart := _entry_by_id(String(_slides.get("cart", "puppeteer_cart")))
-	_near_cart = not cart.is_empty() and p.distance_to(cart["pos"]) <= float(_slides.get("cart_reach", 56.0))
+	_near_cart = not _cart_entry.is_empty() and p.distance_to(_cart_entry["pos"]) <= float(_slides.get("cart_reach", 56.0))
 	_near_lantern = p.distance_to(_lantern) <= float(_slides.get("lantern_reach", 64.0))
 	var day := kit.today()
 	var open: bool = _shadow != null and _shadow.has_method("mural_complete") and bool(_shadow.mural_complete())

@@ -203,6 +203,14 @@ func _meet_checks() -> void:
 	lf.debug_meet(a, b)
 	_check(lf.hearts() == 1, "a paper heart flutters up between them")
 	_check(_world._hint.text.contains("meet"), "and the first time, a word: %s" % _world._hint.text)
+	# what it costs a frame, on the stage with the bill open (desktop, headless; the web build is several times slower)
+	_world._player.position = Vector2(10, -880)
+	var t0 := Time.get_ticks_usec()
+	for _k in 600:
+		lf.update(0.016)
+	var per := float(Time.get_ticks_usec() - t0) / 600.0
+	print("  (the director costs %.1f us a frame on the stage)" % per)
+	_check(per < 400.0, "cheap a frame (%.1f us)" % per)
 
 
 func _entry(id: String) -> Dictionary:
