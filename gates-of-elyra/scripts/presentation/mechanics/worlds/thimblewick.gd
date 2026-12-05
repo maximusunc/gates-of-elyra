@@ -28,8 +28,9 @@ const LOOK_STEP := 0.25
 const CLOCK_STEP := 0.1
 const DAY_CHECK := 20.0
 const VIEW_HALF := Vector2(380, 230)     # a little more than half the view, in world px
-const LEAF := Color(0.24, 0.13, 0.06)
-const LEAF_LIT := Color(0.42, 0.26, 0.12)
+const LEAF := Color(0.13, 0.11, 0.04)
+const LEAF_LIT := Color(0.40, 0.36, 0.16)
+const FROTH := Color(0.93, 0.80, 0.56, 0.42)
 
 ## The shared clock's ms, when a test holds it still (-1: the real one).
 var now_override := -1
@@ -43,12 +44,15 @@ class Leaves extends Node2D:
 	var rot := 0.0
 
 	func _draw() -> void:
+		# a pale ring of tea-froth round each leaf first, so they read against the tea's dark bands
+		for p in pts:
+			draw_circle(p, 4.6, FROTH)
 		for i in pts.size():
 			var p: Vector2 = pts[i]
 			var a := rot + float(i) * 1.9
 			var d := Vector2(cos(a), sin(a))
 			var n := Vector2(-d.y, d.x)
-			draw_colored_polygon(PackedVector2Array([p - d * 3.0, p + n * 1.4, p + d * 3.0, p - n * 1.4]), LEAF)
+			draw_colored_polygon(PackedVector2Array([p - d * 3.6, p + n * 1.6, p + d * 3.6, p - n * 1.6]), LEAF)
 			draw_rect(Rect2((p - n * 0.6).floor(), Vector2(1, 1)), LEAF_LIT)
 
 

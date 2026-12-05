@@ -392,7 +392,7 @@ for k, ang in enumerate([180, 225, 270, 315, 0, 135]):
     face = [round(-math.cos(a), 2), round(-math.sin(a), 2)]
     TEA_SEATS.append({"id": "tw_saucer_%d" % k, "at": at, "face": face, "off": off})
 TEA = {
-    "spoon": "tw_teaspoon", "center": list(TEACUP), "radius": 86.0, "leaves": 30, "cell": 8.0, "offset": 26.0,
+    "spoon": "tw_teaspoon", "center": list(TEACUP), "radius": 86.0, "leaves": 30, "cell": 10.0, "offset": 26.0,
     "warm_seconds": 150, "spin_seconds": 9.0, "spin": 2.6, "settle_from": 11.0, "settle_to": 26.0, "loosen": 30.0,
     "seats": [s["id"] for s in TEA_SEATS], "watch": 240.0,
     "lines": {

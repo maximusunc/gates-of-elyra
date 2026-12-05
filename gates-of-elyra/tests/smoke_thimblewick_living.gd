@@ -152,7 +152,7 @@ func _tea_checks() -> void:
 	var pic: Array = tw._picture
 	var drawn := true
 	for i in pic.size():
-		drawn = drawn and (pts[i] as Vector2).distance_to(tw._pic_center + Vector2(float(pic[i][0]), float(pic[i][1])) * 8.0) < 0.5
+		drawn = drawn and (pts[i] as Vector2).distance_to(tw._pic_center + Vector2(float(pic[i][0]), float(pic[i][1])) * float(tw._tea["cell"])) < 0.5
 	_check(pic.size() >= 8 and drawn, "into today's picture (%d leaves)" % pic.size())
 	_check(tw._pic_center.distance_to(c) > 20.0 and tw._pic_center.x < c.x and tw._pic_center.y < c.y, "lying toward today's gap (north-west)")
 	_check(_world._hint.text.contains("Sit"), "standing near: a nudge to sit and read: %s" % _world._hint.text)
