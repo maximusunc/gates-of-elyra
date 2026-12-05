@@ -60,6 +60,7 @@ var _kept_spots: Array = []
 var _kept_rule: Dictionary = {}
 var _kept_key := ""
 var _answers := 0
+var _kept_quiet := false   # tests: hush the kept pebble, wherever today's lies
 
 # voices: what the canyon heard this visit, given back on the slabs
 var _log: Array = []
@@ -235,6 +236,11 @@ func kept_today() -> Variant:
 
 
 ## Force the Long Echo on or off (tests; the day's rule sets it otherwise).
+## Tests only: the kept pebble doesn't answer while this is on (today's spot moves with the date).
+func set_kept_quiet(on: bool) -> void:
+	_kept_quiet = on
+
+
 func set_long_echo(on: bool) -> void:
 	_long_echo = on
 
@@ -337,7 +343,7 @@ func _echo(at: Vector2, listener: Vector2, faint: bool) -> void:
 
 func _kept_answers(at: Vector2) -> void:
 	var spot: Variant = kept_today()
-	if spot == null:
+	if spot == null or _kept_quiet:
 		return
 	if DailyFindDirector._had.has("%s:%s:%d" % [_world, _kept_key, kit.today()]):
 		return   # already found today

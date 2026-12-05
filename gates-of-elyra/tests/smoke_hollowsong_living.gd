@@ -48,6 +48,8 @@ func _process(_delta: float) -> bool:
 			if not _world._companion.is_met():
 				_world._companion.mark_met(0.0)
 			_net._my_id = "me"
+			_own().set_kept_quiet(true)   # today's spot moves with the date; only the kept checks listen for it
+			_own().set_long_echo(false)   # and today may really be a Long Echo day; its own checks turn it on
 			_kit_checks()
 			_harp_checks()
 			_gather_checks()
@@ -197,6 +199,7 @@ func _kept_checks() -> void:
 	_check(own.kept_today() == at, "the director knows where it lies")
 	_world._player.position = at + Vector2(-300, 0)
 	own.set_long_echo(false)
+	own.set_kept_quiet(false)
 	own.hear(at + Vector2(-300, 0), "hum")
 	own.update(3.0)
 
@@ -213,6 +216,7 @@ func _kept_answer_checks() -> void:
 
 func _long_echo_checks() -> void:
 	var own = _own()
+	own.set_kept_quiet(true)
 	own.set_long_echo(true)
 	_world._player.position = Vector2(360, -260)
 	own.hear(Vector2(360, -260), "hum")
