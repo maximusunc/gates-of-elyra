@@ -33,7 +33,7 @@ FONT = os.environ.get("GLYPH_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans
 CELL_W, CELL_H = 32, 48          # one character, 4x the 8 x 12 world px it is drawn at
 COLS = 16
 # Place 0 is the space. Then all of printable ASCII, then the few others the world is drawn with.
-CHARS = [" "] + [chr(c) for c in range(33, 127)] + list("♣♠▲║│─┌┐└┘╔═╗╚╝╵╨☼→✿❀Ω•≈·°◊")
+CHARS = [" "] + [chr(c) for c in range(33, 127)] + list("♣♠▲║│─┌┐└┘╔═╗╚╝╵╨☼→✿❀Ω•≈·°◊▌")
 JOINED = set("║│─┌┐└┘╔═╗╚╝╵╨")   # line-drawing characters, which must reach the edges of their cell
 assert len(CHARS) == len(set(CHARS)) and len(CHARS) <= 255
 
@@ -79,7 +79,28 @@ def glyph_atlas():
     return atlas, rows
 
 
+# The loose WORDS (docs/worlds/glyphfall.md, "Words into things"): each is an item, and its icon in the bag is the
+# word itself on a slip of paper, set in the same font. Keep in step with tools/gen_glyphfall_world.py's WORDS.
+WORDS = ["tree", "pine", "blossom", "flowers", "bench", "lamp"]
+SLIP, SLIP_EDGE, SLIP_INK = (238, 226, 196, 255), (150, 128, 96, 255), (40, 30, 22, 255)
+
+
+def word_icon(word, ink=SLIP_INK):
+    font = ImageFont.truetype(FONT, 11)
+    w = int(round(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(word, font=font)))
+    img = Image.new("RGBA", (w + 6, 14), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w + 5, 13], fill=SLIP, outline=SLIP_EDGE)
+    d.fontmode = "1"   # crisp, no grey edges: it is drawn scaled up, nearest
+    d.text((3, 0), word, font=font, fill=ink)
+    return img
+
+
 def export_all():
+    for w in WORDS:
+        _save(word_icon(w), "assets/sprites/items/gf_word_%s.png" % w)
+    # the Use button's icon for saying stet (not an item): the word in red pencil
+    _save(word_icon("stet", (196, 52, 40, 255)), "assets/sprites/items/gf_stet.png")
     atlas, rows = glyph_atlas()
     _save(atlas, "assets/sprites/gf_glyphs.png")
     layout = {"cols": COLS, "rows": rows, "cell": [CELL_W, CELL_H], "chars": CHARS}
