@@ -249,6 +249,16 @@ building([-182, -165, 96, 72], 132, RED, DKGREY, id="clock_tower", door=True, do
 building([-320, 676, 40, 36], 108, WHITE, RED, id="lighthouse", windows=True, door=False,
          tiers=[{"inset": 8, "h": 30, "wall": RED, "roof": DKGREY}, {"inset": 6, "h": 18, "wall": YELLOW, "roof": RED}])
 
+# ── LIVING IN CLICKTON: the Lot (docs/worlds/clickton.md) ─────────────────────────────────────────────
+# Two shops on the Quay Lane, straight north of where you arrive, were never built: their plot is the Lot, a plain
+# baseplate where whatever's on the plan gets built, a step at a time, by whoever is there. (Dropped AFTER the rows are
+# filled, so the seeded layout of everything else is unchanged.)
+LOT = (40, 335, 248, 445)
+BUILDINGS = [b for b in BUILDINGS if not (b["rect"][0] < LOT[2] and b["rect"][0] + b["rect"][2] > LOT[0]
+                                          and b["rect"][1] < LOT[3] and b["rect"][1] + b["rect"][3] > LOT[1])]
+plate(*LOT, "stud", c(178, 184, 176), nogo=True)
+plate(LOT[0] + 6, LOT[3] - 4, LOT[2] - 6, LOT[3], "flat", c(150, 156, 150), nogo=False)
+
 # ── props ─────────────────────────────────────────────────────────────────────────────────────────
 PROPS = []
 TREES = []
@@ -379,6 +389,11 @@ for i, (x, y) in enumerate([(-560, 508), (560, 508), (-560, 168), (560, 168)]):
     prop("lane_planter_%d" % i, "brick_planter", (x, y), BROWN, "a planter",
          "A box of bricks with flowers made of smaller bricks, which need no water and are never any trouble." if i == 0 else None, solid=True, r=14)
 
+# The Lot's sign and cones; the Harbour Wall takes the two western bollards' places.
+prop("lot_sign", "brick_sign", (LOT[0] + 14, LOT[3] - 10), YELLOW, "a sign on the Lot",
+     "THE LOT. \"Whatever's on the plan, anyone may build. One step at a time. Put them back when you're done.\" Somebody has added, in smaller studs: \"OR DON'T. IT'S NICE TO LOOK AT.\"", solid=True, r=6)
+prop("lot_cone_e", "brick_cone", (LOT[2] - 10, LOT[3] - 8), ORANGE, "a traffic cone", solid=True, r=5)
+PROPS = [p for p in PROPS if p["id"] not in ("quay_bollard_0", "quay_bollard_1")]
 PROPS = [p for p in PROPS if not in_building(p["position"][0], p["position"][1], 4)]
 for p in PROPS:
     PLACED.append((p["position"][0], p["position"][1], 18))
@@ -478,6 +493,93 @@ ATMOSPHERE = {
     "region_tint_alpha": 0.0, "grass": {"max": 0}, "pollen": {"amount": 4, "color": [1.0, 1.0, 1.0, 0.5]},
 }
 
+# ── LIVING IN CLICKTON (docs/worlds/clickton.md) ───────────────────────────────────────────────────
+# Read the baked models (gates-of-elyra/tools/gen_clickton.py living writes them): the server needs each model's step count.
+MODELS_INDEX = json.load(open("gates-of-elyra/data/ck_models.json"))
+YARD_AT = [144, 404]          # the build plate's front-centre, on the ground
+FENCES = []
+YARD = {
+    "at": YARD_AT, "plan": [84, 418], "bin": [206, 420], "reach": 62,
+    "models": [{k: m[k] for k in ("key", "name", "steps", "labels", "atlas", "frame", "foot")} for m in MODELS_INDEX["models"]],
+    "idle_s": 360, "apart_s": 20, "stand_s": 600, "fin_apart_s": 12, "breather_s": 30, "coins": 4,
+    "lines": {
+        "first": "The Lot: anyone can click the next step on. Friends make it go quicker.",
+        "plan": "The plan for %s. Step %d of %d is %s.",
+        "plan_bare": "The plan, open at the first page: %s, in %d steps.",
+        "plan_done": "%s, finished. The plan's next page is %s.",
+        "added": "Click, click, click. Step %d: %s.",
+        "friend": "%s clicks on %s.",
+        "finished": "Finished: %s. Everyone who clicked a step on can stand back and look.",
+        "finished_far": "Somebody's finished %s on the Lot.",
+        "paid": "The Lot says thank you: %d coins.",
+        "given": "You've had the Lot's thanks today. It's lovely all the same.",
+        "taken": "Click. %s comes off, and the bricks go back in the bin.",
+        "breather": "It's only just finished. Give it a moment to be looked at.",
+        "apart": "Nobody's touched it for a while. It's going back in the bin, a step at a time.",
+        "away": "Walk up to the plate to build.",
+        "built_by": "%s, built by %s.",
+        "standing": "%s, half built: %d of %d steps. Anyone can click the next one on.",
+        "bin": "A bin of loose bricks: every one that's ever come off a model, sorted by colour, more or less. Mostly less.",
+        "companion": "Your companion noses through the bin for the next piece.",
+    },
+}
+FENCES.append({"from": [YARD_AT[0] - 38, YARD_AT[1] - 12], "to": [YARD_AT[0] + 38, YARD_AT[1] - 12], "thickness": 22})
+FENCES.append({"from": [YARD["plan"][0] - 6, YARD["plan"][1] - 2], "to": [YARD["plan"][0] + 6, YARD["plan"][1] - 2], "thickness": 8})
+FENCES.append({"from": [YARD["bin"][0] - 12, YARD["bin"][1] - 5], "to": [YARD["bin"][0] + 12, YARD["bin"][1] - 5], "thickness": 12})
+
+# The Harbour Wall: a low wall of single pale bricks along the water's edge, west of the pier; every brick is a slot
+# someone can set a brick of their own colour into (the server chooses WHICH slot, so nobody draws pictures with it).
+HB = MODELS_INDEX["harbour"]
+HARBOUR_X0 = -960
+HARBOUR_FOOT = 636
+COUNTER_CX = -430
+PICK_N = len(MODELS_INDEX["pick"])
+HARBOUR = {
+    "x0": HARBOUR_X0, "foot": HARBOUR_FOOT, "cols": HB["cols"], "rows": HB["rows"], "stud": HB["stud"], "course": HB["course"],
+    "life_days": 7, "reach": 40,
+    "counter": {"at": [COUNTER_CX, HARBOUR_FOOT], "bins": [[COUNTER_CX - PICK_N * 8 + 8 + 16 * i, HARBOUR_FOOT - 12] for i in range(PICK_N)]},
+    "colors": MODELS_INDEX["pick"],
+    "lines": {
+        "first": "The Harbour Wall. Pick a brick at the counter and set it in: it keeps it a week, and it's yours to change.",
+        "counter": "The Pick-a-Brick counter: an open bin of every colour, help yourself.",
+        "picked": "You pick out a %s brick.",
+        "picked_first": "You pick out a %s brick. The Harbour Wall has a place for it.",
+        "wall": "The Harbour Wall. %d bricks in it, each set there by somebody who's been here.",
+        "wall_empty": "The Harbour Wall, waiting for its first coloured brick.",
+        "theirs": "%s's brick, in %s.",
+        "yours": "Your brick, in %s. It's been here %s.",
+        "set": "Click. Your %s brick is in the Harbour Wall, for anyone walking the quay.",
+        "changed": "Click. Your brick in the wall is %s now.",
+        "need": "Pick a brick at the counter first.",
+        "away": "Walk up to the wall to set it in.",
+        "companion": "Your companion finds your brick in the wall and sits down beside it.",
+    },
+}
+FENCES.append({"from": [HARBOUR_X0 - 2, HARBOUR_FOOT - 6], "to": [COUNTER_CX + PICK_N * 8 + 2, HARBOUR_FOOT - 6], "thickness": 10})
+
+# Rebuilt overnight: every UTC day a few buildings have been rebuilt in another colour (CkAlmanac.rebuilt_color; never
+# announced). Front rows choose from the bright colours, back rows and the skyline's works from the plain ones. The
+# cottage with the secret, the clock tower and the lighthouse are never touched.
+NAMED_BRIGHT = [("red", RED), ("orange", ORANGE), ("yellow", YELLOW), ("green", GREEN), ("blue", BLUE), ("white", WHITE),
+                ("tan", TAN), ("lavender", LAVENDER), ("pink", PINK), ("teal", TEAL), ("sky blue", SKY), ("lime", LIME)]
+NAMED_PLAIN = [("grey", GREY), ("tan", TAN), ("orange", ORANGE), ("white", WHITE), ("sky blue", SKY), ("lime", LIME),
+               ("terracotta", c(200, 120, 90)), ("red", RED), ("blue", BLUE)]
+REBUILD = {"rate": 0.06, "look_back": 40, "notice": 120, "max_notices": 3,
+           "palettes": {"bright": [{"name": n, "color": col} for n, col in NAMED_BRIGHT],
+                        "plain": [{"name": n, "color": col} for n, col in NAMED_PLAIN]},
+           "buildings": {},
+           "lines": {"notice": "Your companion stares up at the %s building. It's quite sure it was %s.",
+                     "notice_first": "Your companion stares up at the %s building. It's quite sure it was %s. Clickton does that: it rebuilds itself while nobody's looking."}}
+for b in BUILDINGS:
+    if b["id"] in ("crooked_cottage", "clock_tower", "lighthouse"):
+        continue
+    REBUILD["buildings"][b["id"]] = "bright" if b.get("door") or b.get("awning") else "plain"
+
+CLICKTON = {"yard": YARD, "harbour": HARBOUR, "rebuild": REBUILD,
+            "rebuild_burst": {"bricks": 14, "seconds": 0.7, "colors": [RED, YELLOW, BLUE, GREEN, ORANGE, WHITE]},
+            "click": {"sounds": ["res://assets/audio/ck_click_%d.ogg" % i for i in range(4)],
+                      "pops": ["res://assets/audio/ck_pop_%d.ogg" % i for i in range(2)], "volume_db": -12}}
+
 # ── assemble ──────────────────────────────────────────────────────────────────────────────────────
 ALL_PROPS = PROPS
 HEADER = ("CLICKTON - the little city made entirely of small colourful bricks. The ground is a studded baseplate, the roads and "
@@ -519,6 +621,9 @@ out.append('\t"buildings": [\n%s\n\t],' % block(BUILDINGS))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
+out.append('\t"_clickton_comment": %s,' % json.dumps("LIVING IN CLICKTON (docs/worlds/clickton.md): the Lot (yard), the Harbour Wall (harbour), rebuilt overnight (rebuild), the companion rebuilding itself (rebuild_burst) and the click. Read by mechanics/worlds/clickton.gd and Server.Worlds.Clickton."))
+out.append('\t"clickton": %s,' % json.dumps(CLICKTON, ensure_ascii=False))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
