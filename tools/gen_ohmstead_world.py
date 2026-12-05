@@ -65,6 +65,20 @@ DAY_ORIGIN = (-224, 448)
 DAY_COLS, DAY_ROWS = 7, 4       # (four rows: a board has to fit a 360-high view with room round it)
 
 
+# ── living in the machine (docs/worlds/ohmstead.md) ─────────────────────────────────────────────────
+# THE DRAFT: a patch of floor in the Arcade's south where the cells you walk over with the pen down keep your light.
+DRAFT_ORIGIN = (-576, 832)       # its top-left corner, on a cell line
+DRAFT_COLS, DRAFT_ROWS = 12, 8
+DRAFT_RECT = (DRAFT_ORIGIN[0], DRAFT_ORIGIN[1], DRAFT_ORIGIN[0] + DRAFT_COLS * CELL, DRAFT_ORIGIN[1] + DRAFT_ROWS * CELL)
+DRAFT_TERMINAL = (-640, 944)
+# THE LINES OUT: a patch panel at the east end of the Bus, one line per world in the catalog, running out of the world.
+PANEL_X = 1152
+PANEL_Y0 = -248
+PANEL_SPACING = 24
+PANEL_SLOTS = 22
+PANEL_RECT = (PANEL_X - 160,PANEL_Y0 - 40, 1600, PANEL_Y0 + (PANEL_SLOTS - 1) * PANEL_SPACING + 40)
+
+
 def board_rect(origin, cols, rows, pad=0):
     return (origin[0] - pad, origin[1] - pad, origin[0] + (cols - 1) * NODE + pad, origin[1] + (rows - 1) * NODE + pad)
 
@@ -161,6 +175,85 @@ CIRCUITS = {
     },
 }
 
+
+# ── LIVING IN THE MACHINE: the spec's `ohmstead` block (docs/worlds/ohmstead.md) ─────────────────────
+# Every piece grows out of the grid: the bright lines, the light on them, the clock that keeps them, the runners.
+# Read by the world director (mechanics/worlds/ohmstead.gd, over the pure OhMachine) and the server hook
+# (Server.Worlds.Ohmstead).
+PICTURES = [
+    # the Draft's pictures: X lit, . unlit (inside the picture's own box). Small, so a picture is a short walk.
+    {"key": "heart", "name": "a heart", "rows": [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."]},
+    {"key": "spark", "name": "a spark", "rows": ["..X..", ".XXX.", "XX.XX", ".XXX.", "..X.."]},
+    {"key": "loop", "name": "a closed loop", "rows": ["XXXX", "X..X", "X..X", "XXXX"]},
+    {"key": "house", "name": "a house of lines", "rows": ["..X..", ".X.X.", "XXXXX", "X...X", "XX.XX"]},
+    {"key": "smile", "name": "a smile", "rows": [".X.X.", ".....", "X...X", ".XXX."]},
+    {"key": "note", "name": "a note of music", "rows": ["..XX", "..X.", "..X.", "XXX.", "XXX."]},
+    {"key": "paw", "name": "a paw print", "rows": ["X.X.X", ".....", ".XXX.", "XXXXX", ".XXX."]},
+    {"key": "pine", "name": "a pine", "rows": ["..X..", ".XXX.", "..X..", ".XXX.", "XXXXX", "..X.."]},
+    {"key": "arrow", "name": "an arrow pointing home", "rows": ["..X..", ".X...", "XXXXX", ".X...", "..X.."]},
+    {"key": "runner", "name": "a runner", "rows": [".XX..", "XXXX.", ".XXXX", "X..X."]},
+]
+OHMSTEAD = {
+    # IN CIRCUIT: anyone standing on the same bright line is in circuit with whoever is next along it.
+    "current": {
+        "major": BIG, "tol": 9.0, "max_len": 768.0, "foot": 6.0,
+        "join_after": 2.6, "join_gap": [44.0, 76.0], "loop_span": 768.0,
+        "lines": {
+            "first": "You're standing on one of the bright lines. Anyone else on it is in circuit with you.",
+            "join": "Your companion comes and stands on the line with you. The current runs between you.",
+            "friend": "{name} is on your line. The current runs between you.",
+            "loop": "Four of you on the corners of one square of lines: the loop closes, and the square fills with light.",
+        },
+    },
+    # THE LINES OUT: one line for every world in the catalog (the live directory, so a new world gets a line by
+    # itself), running east out of Ohmstead. A packet runs out along each for every person in that world now.
+    "lines_out": {
+        "panel": [PANEL_X, PANEL_Y0], "spacing": PANEL_SPACING, "slots": PANEL_SLOTS, "edge": 1600,
+        "reach": 20.0, "notice": 520.0, "refresh_s": 40.0, "warm_seconds": 1800, "max_stacks": 5,
+        "packet_speed": 70.0, "packet_max": 6, "gap_ms": 2000,
+        "label": "the line to {name}",
+        "lines": {
+            "near": "The Lines Out. Every world has a line from here, and a packet runs out along it for everyone who is there now.",
+            "lore_some": "The line to {name}. {n} there now: a packet runs out along it for each.",
+            "lore_one": "The line to {name}. One person there now: a packet runs out along it for them.",
+            "lore_none": "The line to {name}. Nobody there just now. It keeps its light anyway, ready.",
+            "kept": " Kept bright by {names}.",
+            "sent": "Your spark runs out along the line to {name}, and the whole line brightens. It'll stay bright a while, for anyone here to see.",
+            "sent_other": "{who} sends a spark down the line to {name}.",
+            "no_spark": "You have no sparks. The Arcade pays in them.",
+            "away": "Walk up to its plug to send a spark down it.",
+            "verb": "Send a spark",
+        },
+    },
+    # THE DRAFT: walk with the pen and the floor keeps your light. Today's picture (one a UTC day, the same for
+    # everyone) is taken by the machine when it's on the floor, and everyone who drew part of it is thanked.
+    "draft": {
+        "origin": list(DRAFT_ORIGIN), "cols": DRAFT_COLS, "rows": DRAFT_ROWS, "cell": CELL,
+        "fade_seconds": 1200, "reach": 44.0, "coins": 3, "salt": 23, "terminal": list(DRAFT_TERMINAL),
+        "pictures": PICTURES,
+        "lines": {
+            "near": "The Draft. Use the pen, then walk: every cell you cross keeps your light.",
+            "draw": "Pen down. Every cell you walk over takes your light.",
+            "rub": "Rubbing out. Every cell you walk over goes dark again.",
+            "lift": "Pen up.",
+            "today": "Today the machine has {name} in mind.",
+            "kept": "The machine takes the picture off the floor: {name}, drawn by {names}. It runs it out along the lines.",
+            "paid": "The machine says thank you: {coins} coins.",
+            "given": "The machine took your picture. It has thanked you for today already.",
+            "verbs": {"draw": "Draw", "rub": "Rub out", "lift": "Lift pen"},
+        },
+    },
+    # THE CLOCK BREATHES: every few minutes, on the shared clock, a pulse climbs the clock's beam and a ring of light
+    # runs out across the whole grid. Everyone sees the same breath at the same moment.
+    "breath": {
+        "origin": [0, -96], "period_s": 150, "rise_s": 1.6, "speed": 300.0, "width": 60.0, "strength": 0.55,
+        "lines": {"first": "The clock breathes in. A ring of light runs out across every line in Ohmstead."},
+    },
+    # RUNNING WITH THE RUNNERS: now and then your companion falls in beside a passing runner for a stretch.
+    "runners": {"gap": [40.0, 90.0], "near": 96.0, "ahead": 150.0,
+                "lines": {"first": "Your companion falls in beside a runner and lopes along with it a little way."}},
+}
+
 LANDMARKS = [
     {"type": "great_tree", "position": [-1184, -832]},
     {"type": "great_tree", "position": [1216, 736]},
@@ -223,7 +316,7 @@ SPECIAL = [
          "stops in front of you it is only waiting for you to pass. They are very polite, and a little shy.'", solid=True, radius=6),
     prop("relay_west", "oh_tower", (-832, -96), CYAN, "a relay tower",
          "A lattice tower with a little dish. It hums one note, slightly flat. Your companion tilts its head at it.", solid=True, radius=8),
-    prop("relay_east", "oh_tower", (1280, 32), CYAN, "a relay tower",
+    prop("relay_east", "oh_tower", (1344, -352), CYAN, "a relay tower",
          "Another relay, pointed at the first one, far to the west. Whatever they are saying to each other, they have been "
          "saying it for a long time.", solid=True, radius=8),
 ]
@@ -234,6 +327,11 @@ CABIN_LORE = [
     "A house the machine drew and then kept. The door glows amber. On the step, a tiny cube, like a parcel nobody has collected.",
 ]
 CABIN_SPOTS = [(-448, -352), (-256, -480), (-96, -384), (224, -416), (384, -544), (-352, -608)]
+SPECIAL.append(prop("draft_terminal", "oh_terminal", DRAFT_TERMINAL, WHITE, "a drafting terminal",
+                    "'THE DRAFT. Where the machine tries a thing out before it sends it to a world. Use the pen and walk: every cell "
+                    "you cross takes your light, and keeps it a while. If what is on the floor is what the machine has in mind today, "
+                    "it will take it, and thank whoever drew it.' Under that, smaller: 'Anyone may draw. Nothing here is wrong.'",
+                    solid=True, radius=6))
 for i, pos in enumerate(CABIN_SPOTS):
     SPECIAL.append(prop("cabin_%d" % (i + 1), "oh_cabin", pos, WHITE, "a house of lines",
                         CABIN_LORE[i] if i < len(CABIN_LORE) else None, solid=True, radius=16))
@@ -243,7 +341,7 @@ for i, pos in enumerate(PYLONS):
                         solid=True, radius=4))
 
 # lamps along the Bus (the broad way west to east), and from the inlet up to it
-LAMP_SPOTS = [(x, 64) for x in range(-1408, 1472, 256)] + [(x, -32) for x in range(-1280, 1472, 256)]
+LAMP_SPOTS = [(x, 64) for x in range(-1408, 1100, 256)] + [(x, -32) for x in range(-1280, 1100, 256)]   # (not past the Lines Out's panel)
 LAMP_SPOTS += [(-1120, 720), (-1120, 528), (-1120, 336), (-896, 656), (-896, 448)]
 LAMP_SPOTS += [(576, -288), (608, -608), (704, -928), (1280, -384)]
 for i, pos in enumerate(LAMP_SPOTS):
@@ -260,6 +358,8 @@ KEEP_RECTS = [
     board_rect(DAY_ORIGIN, DAY_COLS, DAY_ROWS, 110),
     (-1600, -64, 1600, 96),
     (-110, -200, 110, 10),
+    (DRAFT_RECT[0] - 90, DRAFT_RECT[1] - 60, DRAFT_RECT[2] + 60, DRAFT_RECT[3] + 60),
+    PANEL_RECT,
 ]
 
 
@@ -329,7 +429,7 @@ RUNNER_ROUTES = [
     loop((512, -256), (512, -1024), (640, -1024), (640, -256)),                       # past the dark sector, the long way round
     loop((512, 256), (1408, 256), (1408, 1024), (512, 1024)),                         # the cache
     loop((-1408, -256), (-640, -256), (-640, -1024), (-1408, -1024)),                 # the heap
-    loop((-768, 256), (256, 256), (256, 896), (-768, 896)),                           # round the Arcade
+    loop((-768, 256), (256, 256), (256, 768), (-768, 768)),                           # round the Arcade (north of the Draft)
     loop((1280, -256), (1408, -256), (1408, -1024), (1280, -1024)),                   # east of the dark sector
 ]
 RUNNERS = {"speed": 42.0, "per_route": 2, "sheet": "res://assets/sprites/oh_runner.png", "frame": 16, "frames": 4, "fps": 8,
@@ -469,6 +569,7 @@ out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"runners": %s,' % json.dumps(RUNNERS, separators=(", ", ": ")))
+out.append('\t"ohmstead": %s,' % json.dumps(OHMSTEAD, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"circuits": %s,' % json.dumps(CIRCUITS, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -510,10 +611,23 @@ for route in RUNNER_ROUTES:
         assert ax == bx or ay == by, "a runner's route turns only at right angles"
         assert ax % BIG == 0 and ay % BIG == 0, "a runner's route follows the bright lines"
         for x0, y0, x1, y1 in [(sx0, sy0, sx0 + sw, sy0 + sh), board_rect(TABLE_ORIGIN, TABLE_COLS, TABLE_ROWS, 20),
-                               board_rect(DAY_ORIGIN, DAY_COLS, DAY_ROWS, 20)]:
+                               board_rect(DAY_ORIGIN, DAY_COLS, DAY_ROWS, 20), DRAFT_RECT]:
             lo_x, hi_x, lo_y, hi_y = min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)
             assert not (lo_x < x1 and hi_x > x0 and lo_y < y1 and hi_y > y0) or (hi_x == lo_x and (lo_x <= x0 or lo_x >= x1)) \
                 or (hi_y == lo_y and (lo_y <= y0 or lo_y >= y1)), "a runner's route crosses a board"
+# the Draft: on the grid's cells, every picture fits it, and nothing stands on it
+assert DRAFT_ORIGIN[0] % CELL == 0 and DRAFT_ORIGIN[1] % CELL == 0, "the Draft sits on the grid's cells"
+for pic in PICTURES:
+    w = len(pic["rows"][0])
+    assert all(len(r) == w for r in pic["rows"]) and w <= DRAFT_COLS and len(pic["rows"]) <= DRAFT_ROWS, pic["key"]
+    assert all(set(r) <= {"X", "."} for r in pic["rows"]), pic["key"]
+for p in d["props"]:
+    px, py = p["position"]
+    assert not (DRAFT_RECT[0] - 16 <= px <= DRAFT_RECT[2] + 16 and DRAFT_RECT[1] - 16 <= py <= DRAFT_RECT[3] + 16), "a prop on the Draft: " + p["id"]
+    assert not (PANEL_RECT[0] + 40 <= px <= PANEL_RECT[2] and PANEL_RECT[1] + 20 <= py <= PANEL_RECT[3] - 20), "a prop on the Lines Out: " + p["id"]
+for t in d["trees"]:
+    assert not (DRAFT_RECT[0] - 24 <= t[0] <= DRAFT_RECT[2] + 24 and DRAFT_RECT[1] - 24 <= t[1] <= DRAFT_RECT[3] + 24), "a tree on the Draft"
+    assert not (PANEL_RECT[0] <= t[0] <= PANEL_RECT[2] and PANEL_RECT[1] <= t[1] <= PANEL_RECT[3]), "a tree on the Lines Out"
 print("props:", len(d["props"]), "| trees:", len(d["trees"]), "| sector board:", SECTOR_BOARD, "| secret at:", SECRET_POS)
 for path in ["server/priv/world_seeds/ohmstead.json", "gates-of-elyra/tests/world_fixtures/ohmstead.json"]:
     open(path, "w").write(text)
