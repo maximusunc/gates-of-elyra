@@ -1287,6 +1287,219 @@
 			}
 		}
 	},
+	"items": [
+		{"id": 1180, "key": "lf_offcut", "name": "Paper Offcut", "category": "material", "color": [0.96, 0.84, 0.62], "sell": 1, "pickup": "a paper offcut"},
+		{"id": 1181, "key": "lf_playbill", "name": "Playbill", "category": "trinket", "color": [0.92, 0.4, 0.28], "sell": 2},
+		{"id": 1182, "key": "lf_cut_moth", "name": "Paper Moth", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3},
+		{"id": 1183, "key": "lf_cut_whale", "name": "Paper Whale", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3},
+		{"id": 1184, "key": "lf_cut_ship", "name": "Paper Ship", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3},
+		{"id": 1185, "key": "lf_cut_heron", "name": "Paper Heron", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3},
+		{"id": 1186, "key": "lf_cut_stag", "name": "Paper Stag", "category": "trinket", "color": [0.7, 0.28, 0.18], "sell": 3}
+	],
+	"pickups": [
+		{"id": "lf_offcut_cart_0", "kind": "lf_offcut", "position": [-1014, 210], "regrow_seconds": 300},
+		{"id": "lf_offcut_cart_1", "kind": "lf_offcut", "position": [-940, 206], "regrow_seconds": 300},
+		{"id": "lf_offcut_cart_2", "kind": "lf_offcut", "position": [-1042, 234], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_0", "kind": "lf_offcut", "position": [-601, 107], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_1", "kind": "lf_offcut", "position": [-1362, -284], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_2", "kind": "lf_offcut", "position": [-787, -73], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_3", "kind": "lf_offcut", "position": [-354, -75], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_4", "kind": "lf_offcut", "position": [-971, 51], "regrow_seconds": 300},
+		{"id": "lf_offcut_marionette_lane_5", "kind": "lf_offcut", "position": [-394, -118], "regrow_seconds": 300},
+		{"id": "lf_offcut_cutout_village_0", "kind": "lf_offcut", "position": [-296, -163], "regrow_seconds": 300},
+		{"id": "lf_offcut_cutout_village_1", "kind": "lf_offcut", "position": [87, -155], "regrow_seconds": 300},
+		{"id": "lf_offcut_cutout_village_2", "kind": "lf_offcut", "position": [-183, -19], "regrow_seconds": 300},
+		{"id": "lf_offcut_cutout_village_3", "kind": "lf_offcut", "position": [65, -386], "regrow_seconds": 300},
+		{"id": "lf_offcut_cutout_village_4", "kind": "lf_offcut", "position": [93, -547], "regrow_seconds": 300},
+		{"id": "lf_offcut_paper_landing_0", "kind": "lf_offcut", "position": [-568, 958], "regrow_seconds": 300},
+		{"id": "lf_offcut_paper_landing_1", "kind": "lf_offcut", "position": [-1044, 426], "regrow_seconds": 300},
+		{"id": "lf_offcut_paper_landing_2", "kind": "lf_offcut", "position": [-1230, 695], "regrow_seconds": 300},
+		{"id": "lf_offcut_long_shadow_0", "kind": "lf_offcut", "position": [556, 799], "regrow_seconds": 300},
+		{"id": "lf_offcut_long_shadow_1", "kind": "lf_offcut", "position": [180, 514], "regrow_seconds": 300},
+		{"id": "lf_offcut_long_shadow_2", "kind": "lf_offcut", "position": [424, 876], "regrow_seconds": 300}
+	],
+	"hangout": {
+		"daily_finds": [
+			{
+				"key": "lf_bill",
+				"spots": [
+					[
+						-40.9,
+						-878.2
+					],
+					[
+						15.4,
+						-867.7
+					],
+					[
+						-93.8,
+						-903.8
+					],
+					[
+						41.7,
+						-893.3
+					]
+				],
+				"rule": {
+					"mode": "rotate",
+					"per_day": 1
+				},
+				"reach": 200,
+				"coins": 3,
+				"item": "lf_playbill",
+				"count": 1,
+				"per": "day",
+				"show": "hidden",
+				"notice": 0,
+				"label": "tonight's part",
+				"item_name": "a playbill",
+				"lines": {
+					"given": "Your companion's shadow takes its place in tonight's play, and the paper creaks like a full house. %d coins{item}.",
+					"already": "Your companion has played tonight's part. Tomorrow there's another play.",
+					"not_today": "That part isn't in tonight's play.",
+					"away": "Stand by the stage to take your bow together."
+				}
+			}
+		]
+	},
+	"lanternfold": {
+		"bill": {
+			"find": "lf_bill",
+			"notice": "stage_board",
+			"settle_radius": 30.0,
+			"place_tol": 22.0,
+			"size_tol": 0.25,
+			"fill_threshold": 0.8,
+			"hold_low": 2.0,
+			"hold_high": 1.0,
+			"still_speed": 12.0,
+			"notice_range_low": 300.0,
+			"notice_range_high": 600.0,
+			"notice_cooldown_low": 20.0,
+			"notice_cooldown_high": 9.0,
+			"notice_hold": 2.0,
+			"plays": [
+				{
+					"key": "fox_moon",
+					"title": "The Fox Who Borrowed the Moon",
+					"species": "fox",
+					"x": -90.0,
+					"s": 2.2,
+					"blurb": "A fox wanted the moon for a lamp, and only meant to borrow it.",
+					"spot": [
+						-40.9,
+						-878.2
+					]
+				},
+				{
+					"key": "hare_hill",
+					"title": "The Hare and the Hill",
+					"species": "rabbit",
+					"x": 40.0,
+					"s": 2.6,
+					"blurb": "A hare who thought the hill was asleep, and was right.",
+					"spot": [
+						15.4,
+						-867.7
+					]
+				},
+				{
+					"key": "wolf_stars",
+					"title": "The Wolf Who Sang to the Stars",
+					"species": "wolf",
+					"x": -150.0,
+					"s": 1.6,
+					"blurb": "A wolf sang so softly that the stars leaned down to hear.",
+					"spot": [
+						-93.8,
+						-903.8
+					]
+				},
+				{
+					"key": "cat_lamps",
+					"title": "The Cat Who Kept the Lamps",
+					"species": "cat",
+					"x": 75.0,
+					"s": 1.8,
+					"blurb": "A cat who went round the village every dusk, minding every window.",
+					"spot": [
+						41.7,
+						-893.3
+					]
+				}
+			],
+			"species_words": {
+				"fox": "a fox",
+				"rabbit": "a hare",
+				"wolf": "a wolf",
+				"cat": "a cat",
+				"bird": "a bird"
+			},
+			"board_before": "'TONIGHT: THE CROSSING. A flock of birds against the moon. (One is missing. The painter said it would come when it was ready.)' Under it, in smaller letters: 'When the flock is whole, the theatre opens. A play a night, and a part in each for a companion.'",
+			"board": "'TONIGHT: %s.' %s Under it, in smaller letters: 'WANTED, one part: %s, to stand in the light where its shadow belongs. The cast take a playbill home.'",
+			"lines": {
+				"open": "The painted notice has changed. Tonight's play is '%s', and there's a part in it for %s.",
+				"gap": "There's a pale gap at the foot of the cliff, the shape of %s. A part waiting for its actor.",
+				"close": "Its shadow is nearly in the part.",
+				"wrong": "Right place, wrong shape. The part is written for %s.",
+				"done": "Your companion has played tonight's part. Its shadow stays in the play till morning."
+			}
+		},
+		"keep": {
+			"need": 2.5,
+			"life_s": 900,
+			"gap_s": 20,
+			"max": 12,
+			"ink": 0.5,
+			"companion_within": 140.0,
+			"verb": "Hold still",
+			"lines": {
+				"start": "You hold still in the light. The cliff is looking at you.",
+				"kept": "The cliff keeps your shadow. It will stay a while, for anyone who comes by.",
+				"kept_pair": "The cliff keeps your shadow and your companion's, side by side. They'll stay a while, for anyone who comes by.",
+				"broken": "You moved, and the cliff let it go. Stand still as paper and try again.",
+				"too_soon": "The cliff is still holding the last one. Give it a moment.",
+				"away": "Step into the lantern's light first.",
+				"first_other": "Shadows are kept on the cliff where nobody stands. Somebody held still here not long ago."
+			}
+		},
+		"slides": {
+			"cart": "puppeteer_cart",
+			"cart_reach": 56.0,
+			"offcuts": 3,
+			"lantern_reach": 64.0,
+			"life_s": 45,
+			"gap_s": 8,
+			"size": 70.0,
+			"ink": 0.5,
+			"cutouts": {
+				"lf_cut_moth": "a paper moth",
+				"lf_cut_whale": "a paper whale",
+				"lf_cut_ship": "a paper ship",
+				"lf_cut_heron": "a paper heron",
+				"lf_cut_stag": "a paper stag"
+			},
+			"outlines": "res://data/lf_cutouts.json",
+			"lines": {
+				"cut": "At the puppeteer's little stage you cut %s out of the offcuts. Hold it up to the great lantern and see.",
+				"need": "Three paper offcuts would make a cut-out here. They blow about the lanes and the village.",
+				"first_offcut": "A paper offcut. The puppeteer's cart, west of the village, has scissors for three of them.",
+				"hold": "You hold %s up to the great lantern, and its shadow sails across the whole cliff.",
+				"busy": "Someone's shadow is crossing the cliff already. When it has gone, the lantern is yours.",
+				"away": "Walk up to the great lantern to hold it up.",
+				"other": "A great shadow sails across the cliff. Someone is holding a cut-out up to the lantern."
+			}
+		},
+		"meet": {
+			"apart": 80.0,
+			"touch": 6.0,
+			"gap_s": 12.0,
+			"lines": {
+				"first": "Your shadows meet on the cliff, though you're nowhere near each other. The light brought them together.",
+				"own": "Your shadow and your companion's meet on the cliff, from all the way over there."
+			}
+		}
+	},
 	"portals": [
 		{"id": "lanternfold_way_home", "type": "portal", "position": [-1172, 900], "color": [1.0, 0.78, 0.42], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
 	]

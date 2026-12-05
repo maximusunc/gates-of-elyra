@@ -11,6 +11,8 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/lf_pool.png                           the ink-pool's seamless still-water tile
   assets/sprites/lf_face.png                           the screen's limestone-and-paper face (greyscale, tinted warm)
   assets/sprites/prop_lf_<name>_base.png               small props, the props.py convention
+  assets/sprites/items/lf_<key>.png, data/lf_cutouts.json  the world's items (offcuts, the playbill, the
+                                                       cut-outs) and the cut-outs' outlines (their giant shadows)
 
 Its own terrain/detail atlas, tiles and prop names (prefix lf_) mean it edits no shared art. The world's
 per-world art override (server/priv/world_seeds/lanternfold.json "art") points at these. Requires Pillow
@@ -73,6 +75,11 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    for key in art.ITEM_KEYS:
+        _save(art.item_icon(key), "assets/sprites/items/%s.png" % key)
+    with open(os.path.join(ROOT, "data", "lf_cutouts.json"), "w") as f:
+        f.write(json.dumps({k: [[[round(x, 3), round(y, 3)] for x, y in poly] for poly in v] for k, v in art.CUTOUTS.items()}) + "\n")
+    print("wrote data/lf_cutouts.json")
 
 
 if __name__ == "__main__":
