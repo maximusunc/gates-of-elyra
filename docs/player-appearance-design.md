@@ -161,6 +161,44 @@ The paper-doll seam is now a working, playable loop:
   live via the existing identity relay. `AvatarPreview` mirrors the real render path so the portrait is
   exactly what you become in the world.
 
+## 🔶 Player revamp — one rig, many looks (2026-12, design)
+
+The player art is being redesigned. Nothing in the game has changed yet: this records the decisions
+so far. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The
+drawing tool is `gates-of-elyra/tools/charart/` (see its README).
+
+**Decided:**
+- **No single look.** Players should look however they want, more freely than picking stock people.
+  Every look is drawn from **one rig**:
+  - **sliders** for the body (height, build, head size, belly, leg length);
+  - **layered features** (hair, ears, eyes, mouth, beard, glasses, horns, antennae, tails, clothes);
+  - a **kind**, which swaps the head, ears, tail and markings: person, critter, dino, alien, robot.
+- **Everyone starts as a person.** Other kinds and skins are unlocked or bought later.
+- **Players choose their style too.** A style is how the same parts are drawn. There are five so far:
+  - **Starters**, which anyone can pick: **Soft** (warm outlines, cel shading), **Pixel** (today's
+    look, grown up) and **Button** (no outlines, a big round head, toylike).
+  - **Unlockable:** **Storybook** (thin sketchy lines, pencil hatching) and **Inked** (heavy comic
+    lines, halftone).
+- **A kind works in every style.** A dino bought once is a dino whichever style you wear (checked
+  for the dino, alien, robot and critter in all five).
+- **Pixel sprites use a 40-pixel cell.** A typical player stands about 28 to 33 pixels inside it,
+  close to today's 32-pixel players. The extra room is for tall players, horns and antennae.
+  - The pixel style is generated, not hand-placed: the rig is drawn at game size with hard edges
+    and outlined. Every slider value and kind gets pixel art for free, and an artist touches up
+    parts rather than every player.
+- **Turnaround and walk:** front, side (mirrored for the other way) and back, each with an 8-frame
+  walk.
+
+**Open:**
+- The diagonal facings (today's sheets have five rows).
+- How the rig becomes game art:
+  - baked sheets per player, or per part, as the wardrobe does today;
+  - how dyes, the `PlayerAppearance` schema and the creator UI change;
+  - how the server stores the style, kind and sliders.
+- What unlocks or costs what.
+- How a world's own art style meets a player's chosen style: issue #200, which plans an art style
+  for each world.
+
 ## ⬜ Deferred (future rungs — the architecture above means none force a rewrite)
 
 - **Server-economy cosmetics** — buying *new* clothing/accessories (not just colors) still needs the

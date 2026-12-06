@@ -1,0 +1,38 @@
+"""A cast built from the one rig, to show its range.
+
+Each entry is a set of rig.person() arguments; render.py draws them."""
+
+CAST = {
+ "sweater":  dict(),
+ "tall_elf": dict(height=1.3, build=0.85, head=0.86, legs_len=1.2, skin="#f3d6c2", ear="pointy", hair="long",
+                  hair_color="#c8c4d4", eyes_style="calm", top="coat", top_color="#4c628f", accent="#f2c65a",
+                  bottom="trousers", bottom_color="#3a3a4c", shoes="#3e2818", blush=False, nose=True),
+ "round_bear": dict(kind="critter", height=0.88, build=1.3, belly=0.8, head=1.08, skin="#a0703f", ear="bear", hair="none",
+                    eyes_style="dot", mouth_style="cat", top="sweater", top_color="#6f8a45", accent="#f4e6cc",
+                    bottom="trousers", bottom_color="#6b4630", shoes="#4a2f1f", tail="stub", blush=True),
+ "dino": dict(kind="dino", skin="#7fb069", spots="#4f8a4a", ear="none", hair="none", eyes_style="round", mouth_style="fang",
+              top="tee", top_color="#f2c14e", accent="#f2c14e", bottom="shorts", bottom_color="#4f6a8a",
+              shoes="#e4574e", tail="dino", head=1.05, belly_color=None),
+ "alien": dict(kind="alien", skin="#b8a6e0", ear="none", hair="none", eyes_style="big", mouth_style="smile",
+               antennae="#f2c65a", top="dress", top_color="#4f9a94", accent="#f2c65a", bottom="none",
+               shoes="#2f2a40", height=1.05, head=1.1, blush=True),
+ "afro_glasses": dict(skin="#7a4a2e", hair="curly", hair_color="#2a2228", eyes_style="round", glasses="#c2902f",
+                      top="overalls", top_color="#f7ede0", bottom_color="#c9603d", bottom="trousers",
+                      shoes="#f7ede0", accent="#f7ede0", nose=True, mouth_style="open", build=1.05),
+ "grandpa": dict(skin="#e8b896", hair="short", hair_color="#e8e6ef", beard="#e8e6ef", eyes_style="happy",
+                 top="sweater", top_color="#7d4c7a", accent="#e8dcc0", bottom_color="#6e4e36", height=0.96,
+                 build=1.15, belly=0.5, nose=True, scarf="#d6a23c"),
+ "fox_kid": dict(kind="critter", skin="#d8783a", ear="cat", hair="none", eyes_style="round", mouth_style="cat",
+                 top="tee", top_color="#4f9a94", bottom="shorts", bottom_color="#e8dcc0", shoes="#6b4630",
+                 tail="fluffy", height=0.8, head=1.1, accent="#4f9a94"),
+ "robot": dict(kind="robot", skin="#9fb4c4", hair="none", top="coat", top_color="#c9603d", accent="#f2c65a",
+               bottom_color="#3a3a4c", shoes="#3a3a4c", height=1.05, build=1.1, head=0.96),
+ "horned": dict(skin="#d97a6a", horns="#f4e6cc", hair="bun", hair_color="#3a2a4a", eyes_style="dot", ear="pointy",
+                top="tee", top_color="#2f3a4c", accent="#2f3a4c", bottom="trousers", bottom_color="#6f8a45",
+                shoes="#2f2a30", freckles=True, mouth_style="fang"),
+ "braids": dict(skin="#a8704a", hair="braids", hair_color="#2a2228", accent="#e4574e", eyes_style="round",
+                top="dress", top_color="#e0a646", bottom="none", shoes="#7a5236", height=0.9, nose=False),
+ "mohawk": dict(skin="#f6d3b8", hair="mohawk", hair_color="#e4574e", eyes_style="calm", ear="round", top="coat",
+                top_color="#2f2a30", accent="#c0c4cc", bottom_color="#4f6a8a", shoes="#2f2a30",
+                height=1.15, build=0.95, nose=True, freckles=True, mouth_style="flat"),
+}
