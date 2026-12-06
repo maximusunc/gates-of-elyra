@@ -133,6 +133,30 @@ defmodule Server.FishingChannelTest do
     assert Enum.all?(Fishing.catches(), &(Economy.owned_quantity(uid, &1.id) == 0))
   end
 
+  test "a world with holes in the ice: cast only at one, and its own fish come up" do
+    w =
+      seed_world(%{
+        "items" => [%{"id" => 9921, "key" => "kt_hole_fish", "name" => "Hole Fish", "category" => "fish", "color" => [0.6, 0.7, 0.8], "sell" => 2}],
+        "fishing" => %{"holes" => [[300.0, 300.0]], "reach" => 40, "keep" => [],
+                       "catches" => [%{"item" => "kt_hole_fish", "weight" => 1}]}
+      })
+
+    Server.WorldItems.seed(Server.WorldItems.from_core(%{"items" => [%{"id" => 9921, "key" => "kt_hole_fish", "name" => "Hole Fish", "category" => "fish", "sell" => 2}]}))
+    {socket, uid} = join_world(token(), w)
+    {:ok, _} = Economy.grant_item(uid, Fishing.rod_id())
+
+    stand_at(socket, w, uid, [100.0, 100.0])
+    push(socket, "cast", %{})
+    assert_push "fish_refused", %{reason: "no_water"}
+
+    stand_at(socket, w, uid, [320.0, 300.0])
+    push(socket, "cast", %{})
+    assert_push "fish_hooked", %{wait_ms: 0}
+    push(socket, "reel", %{"landed" => true})
+    assert_push "fish_caught", %{item_def_id: 9921, key: "kt_hole_fish", kind: "fish", count: 1}
+    assert Economy.owned_quantity(uid, 9921) == 1
+  end
+
   test "casts too close together are refused" do
     w = seed_world()
     {socket, uid} = join_world(token(), w)

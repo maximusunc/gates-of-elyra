@@ -10,7 +10,9 @@ defmodule Server.WorldItems do
 
     * `id`: an item definition id from the world's own block (docs/world-kit.md lists them; 1000..9999, never a
       built-in's). `key`: lower_snake_case, unique across every world (prefix it with the world's two letters).
-    * `category`: "material" (a thing to gather, brew, plant or sell), "trinket" or "food".
+    * `category`: "material" (a thing to gather, brew, plant or sell), "trinket" or "food"; or "fish" / "rare_fish" for
+      a world's own catch (its spec's `fishing.catches`, `Server.Fishing.catches_for/1`): a fish sells to the
+      fishmonger, a rare fish goes in the tank at home.
     * `color`: [r, g, b] 0..1, the item's tint (its icon, and the pickup lying on the ground).
     * `sell`: what the fishmonger pays for one (0 or missing: she won't buy it).
     * `pickup`: what the thing is called lying on the ground; with it, the world's `pickups` may use the key as a
@@ -26,7 +28,7 @@ defmodule Server.WorldItems do
 
   @min_id 1000
   @max_id 9999
-  @categories ~w(material trinket food)
+  @categories ~w(material trinket food fish rare_fish)
   @max_items 32
 
   @doc "The items a spec core declares, validated (bad entries are dropped): `[%{id, key, name, category, color, sell, pickup}]`."
