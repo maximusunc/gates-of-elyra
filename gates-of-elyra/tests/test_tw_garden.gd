@@ -25,6 +25,8 @@ static func run_all() -> int:
 	fails += _test_compass()
 	fails += _test_shower()
 	fails += _test_drops_and_seeds()
+	fails += _test_house()
+	fails += _test_picnic()
 	return fails
 
 
@@ -152,4 +154,56 @@ static func _test_drops_and_seeds() -> int:
 	fails += _ok((s0["pos"] as Vector2).distance_to(o) < 8.0 and float(s0["alpha"]) == 1.0, "a seed starts at the mouth")
 	fails += _ok((s8["pos"] as Vector2).x > o.x + 60.0, "and sails off downwind")
 	fails += _ok(float(s16["alpha"]) == 0.0, "and is gone by the end")
+	return fails
+
+
+static func _test_house() -> int:
+	var fails := 0
+	var cfg := { "period_s": 80, "chance": 0.55, "salt": 1391, "kinds": 4 }
+	var base := 1764979200000   # 2025-12-06 00:00 UTC, a slot boundary
+	var a := TwGarden.house_at(base + 1000, cfg)
+	var b := TwGarden.house_at(base + 79000, cfg)
+	fails += _ok(int(a["slot"]) == int(b["slot"]) and a["kind"] == b["kind"] and a["start_ms"] == b["start_ms"],
+		"one sound (or none) a slot, the same all through it")
+	var heard := 0
+	var kinds := {}
+	var inside := true
+	for k in 400:
+		var h := TwGarden.house_at(base + k * 80000 + 5, cfg)
+		inside = inside and int(h["start_ms"]) >= base + k * 80000 and int(h["start_ms"]) <= base + k * 80000 + 70000
+		if int(h["kind"]) >= 0:
+			heard += 1
+			kinds[int(h["kind"])] = true
+	fails += _ok(heard > 160 and heard < 280, "about half the slots have a sound in them (%d of 400)" % heard)
+	fails += _ok(kinds.size() == 4, "every kind comes round")
+	fails += _ok(inside, "each starts inside its slot, with time to finish")
+	fails += _ok(int(TwGarden.house_at(base, { "kinds": 0 })["kind"]) == -1, "a house with no sounds is quiet")
+	return fails
+
+
+static func _test_picnic() -> int:
+	var fails := 0
+	fails += _ok(TwGarden.picnic_reading(20425, ["me"], 8) == -1, "alone, the leaves make nothing much")
+	var r := TwGarden.picnic_reading(20425, ["me", "you"], 8)
+	fails += _ok(r >= 0 and r < 8 and r == TwGarden.picnic_reading(20425, ["you", "me"], 8), "together: one reading, the same on both screens")
+	var days := {}
+	for d in 40:
+		days[TwGarden.picnic_reading(20425 + d, ["me", "you"], 8)] = true
+	fails += _ok(days.size() >= 5, "a different one most days (%d of 8 over 40 days)" % days.size())
+	var pairs := {}
+	for k in 20:
+		pairs[TwGarden.picnic_reading(20425, ["me", "friend%d" % k], 8)] = true
+	fails += _ok(pairs.size() >= 4, "and with different company")
+	fails += _ok(TwGarden.fnv("") == 0x011C9DC5 and TwGarden.fnv("a") == TwGarden.fnv("a") and TwGarden.fnv("a") != TwGarden.fnv("b"),
+		"the hash is FNV-1a, steady")
+	var crumb := Vector2(0, 0)
+	var nest := Vector2(100, 0)
+	var out := TwGarden.ant_at(0, 0.0, 8, crumb, nest, 20.0)
+	var back := TwGarden.ant_at(0, 5.0, 8, crumb, nest, 20.0)
+	fails += _ok((out["pos"] as Vector2).distance_to(nest) < 3.0 and not out["carrying"], "an ant sets out from the nest empty")
+	fails += _ok((back["pos"] as Vector2).distance_to(crumb) < 3.0 and back["carrying"] == true, "and turns for home at the crumb, carrying")
+	var spread := 0.0
+	for i in 8:
+		spread += (TwGarden.ant_at(i, 2.0, 8, crumb, nest, 20.0)["pos"] as Vector2).x
+	fails += _ok(absf(spread / 8.0 - 50.0) < 12.0, "the line is spread out along the way")
 	return fails

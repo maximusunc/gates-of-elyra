@@ -12,6 +12,9 @@ extends RefCounted
 ##   * THE WATERING: which bed the gardener is watering at a moment, and how far along (`shower_at`); whether a spot is
 ##     under a clover leaf (`sheltered`); where each great drop is (`drop_at`).
 ##   * WISHES: where each seed of a blown dandelion clock has drifted to (`seed_at`).
+##   * THE HOUSE: which of its far-off everyday sounds (if any) is heard in a slot of the shared clock (`house_at`).
+##   * THE PICNIC: what the leaves in the picnickers' cups make together today (`picnic_reading`), and where each ant
+##     carrying crumbs off the handkerchief is (`ant_at`).
 
 
 # ---------------------------------------------------------------------------------------------- over the fence
@@ -174,6 +177,60 @@ static func seed_at(origin: Vector2, i: int, t: float, cfg: Dictionary) -> Dicti
 	var lift := 10.0 + minf(t, 3.0) * 12.0 * (0.6 + _unit(i, 21)) + sin(t * 0.9 + float(i) * 0.7) * 4.0
 	var alpha := 1.0 - smoothstep(drift * 0.65, drift, t)
 	return { "pos": pos, "lift": lift, "alpha": alpha }
+
+
+# ------------------------------------------------------------------------------------------------- the house
+## The house's everyday sounds (a door, the clock, crockery, somebody whistling) for a `house` block ({ period_s,
+## chance, salt, kinds }): at most one in every `period_s` slot of the shared clock, so everyone in the garden hears the
+## same door shut at the same moment with nothing sent. { slot, kind (0..kinds-1, or -1: a quiet slot), start_ms (when
+## the sound begins, unix ms) }.
+static func house_at(unix_ms: int, cfg: Dictionary) -> Dictionary:
+	var period := maxi(10, int(cfg.get("period_s", 80))) * 1000
+	var slot := floori(float(unix_ms) / float(period)) if unix_ms < 0 else unix_ms / period
+	var kinds := int(cfg.get("kinds", 4))
+	var salt := int(cfg.get("salt", 0))
+	var kind := -1
+	if kinds > 0 and _unit(slot, salt) < float(cfg.get("chance", 0.5)):
+		kind = DayClock.mix(slot, salt + 1) % kinds
+	var start := slot * period + int(_unit(slot, salt + 2) * float(period - mini(period / 2, 10000)))
+	return { "slot": slot, "kind": kind, "start_ms": start }
+
+
+# ------------------------------------------------------------------------------------------------- the picnic
+## What the leaves at the bottom of the picnickers' cups make together, for the sorted-or-not `ids` of everyone sat at
+## the picnic on UTC `day`: an index into `n` authored readings, or -1 when there's only one of you (tea leaves like
+## company). The same on every screen, because it's only the day and who is sat there.
+static func picnic_reading(day: int, ids: Array, n: int, salt := 0) -> int:
+	if ids.size() < 2 or n <= 0:
+		return -1
+	var sorted := ids.duplicate()
+	sorted.sort()
+	var h := fnv(",".join(PackedStringArray(sorted)))
+	return DayClock.mix(day ^ h, salt) % n
+
+
+## FNV-1a over a string's UTF-8 bytes (31 bits, so it stays positive): the same on every screen.
+static func fnv(text: String) -> int:
+	var h := 0x811C9DC5
+	for b in text.to_utf8_buffer():
+		h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+	return h & 0x7FFFFFFF
+
+
+## Ant `i` of a line of `n` going between `from` (a crumb) and `to` (the nest) at `t` seconds, at `speed` px/s:
+## { pos, carrying (bringing a crumb home), dir }. Each ant walks out empty, picks up a crumb and walks home with it,
+## evenly spaced along the line and wiggling a little side to side.
+static func ant_at(i: int, t: float, n: int, from: Vector2, to: Vector2, speed: float) -> Dictionary:
+	var length := maxf(1.0, from.distance_to(to))
+	var lap := 2.0 * length / maxf(1.0, speed)
+	var u := fposmod(t / lap + float(i) / float(maxi(1, n)), 1.0)
+	var going_home := u >= 0.5
+	var k := (u - 0.5) * 2.0 if going_home else u * 2.0
+	var a := to if not going_home else from
+	var b := from if not going_home else to
+	var dir := (b - a) / length
+	var side := Vector2(-dir.y, dir.x) * sin(t * 9.0 + float(i) * 2.3) * 1.2 + Vector2(-dir.y, dir.x) * (1.5 if going_home else -1.5)
+	return { "pos": a.lerp(b, k) + side, "carrying": going_home, "dir": dir }
 
 
 static func _unit(i: int, salt: int) -> float:
