@@ -297,7 +297,8 @@
 					"lr_pennant",
 					"lr_perch",
 					"lr_standing_stone",
-					"lr_hammock"
+					"lr_hammock",
+					"lr_kite_table"
 				]
 			}
 		},
@@ -2341,11 +2342,14 @@
 		{"id": "kite_lr_barrel_1", "type": "lr_barrel", "position": [352, 936], "color": [1.0, 1.0, 1.0], "label": "a barrel", "solid": true, "collision_radius": 7},
 		{"id": "kite_stake_e", "type": "lr_kite_stake", "position": [386, 892], "color": [1.0, 1.0, 1.0], "label": "a kite stake", "interactive": true, "lore": "A stake on its own at the Green's south end, where the wind comes clean off the edge."},
 		{"id": "kite_stake_f", "type": "lr_kite_stake", "position": [155, 806], "color": [1.0, 1.0, 1.0], "label": "a kite stake", "interactive": true, "lore": "A stake with two spools: one for the kite, one, it says on a tag, 'for the next person'."},
-		{"id": "pasture_hammock", "type": "lr_hammock", "position": [958, 557], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A hammock slung right at the edge, so that lying in it you are over nothing at all. Somebody has tied a ribbon to one post. It points the way the wind goes."}
+		{"id": "pasture_hammock", "type": "lr_hammock", "position": [958, 557], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A hammock slung right at the edge, so that lying in it you are over nothing at all. Somebody has tied a ribbon to one post. It points the way the wind goes."},
+		{"id": "lr_kite_table", "type": "lr_kite_table", "position": [316, 847], "color": [1.0, 1.0, 1.0], "label": "the kite-maker's table", "interactive": true, "lore": "A trestle table weighted with stones: paper in every colour the sky has, spars, reels of ribbon, and a tin with a note on it. 'Kites, 5 coins in the tin. Paper birds, free. Mind the wind, it has opinions.'", "solid": true, "collision_radius": 11}
 	],
 	"items": [
 		{"id": 1220, "key": "lr_cloudwool", "name": "Cloudwool", "category": "material", "color": [0.95, 0.97, 1.0], "sell": 1},
-		{"id": 1221, "key": "lr_lost_kite", "name": "Lost Kite", "category": "trinket", "color": [0.98, 0.56, 0.42], "sell": 2}
+		{"id": 1221, "key": "lr_lost_kite", "name": "Lost Kite", "category": "trinket", "color": [0.98, 0.56, 0.42], "sell": 2},
+		{"id": 1222, "key": "lr_kite", "name": "Your Kite", "category": "trinket", "color": [0.96, 0.36, 0.3]},
+		{"id": 1223, "key": "lr_paper_bird", "name": "Paper Bird", "category": "trinket", "color": [0.97, 0.95, 0.9]}
 	],
 	"seats": [
 		{"id": "lr_kite_hammock", "at": [100, 888], "face": [-1, 0], "off": [100, 904], "pose": "lie", "pose_lift": -4},
@@ -2494,6 +2498,51 @@
 		"kites": {
 			"stakes": ["kite_stake_a", "kite_stake_b", "kite_stake_c", "kite_stake_d", "kite_stake_e", "kite_stake_f"],
 			"lines": {"up": "Your companion watches the kite climb, its head going back and back."}
+		},
+		"own_kite": {
+			"_comment": "Your own kite (docs/worlds/loftreach.md): make it at `table` (`cost` coins in the tin, once; restyling free), its look one of each of `shapes`, `colors`, `tails` (indices, kept on the item as 's.c.t'). In hand, Use flies it from your hand on a line `line.short` long, `line.long` when the ground `line.probe` px downwind is open sky. Server: kite_make / kite_fly; everyone is told who is flying what (Server.Lamps 'lr_fly:<id>:<look>').",
+			"table": "lr_kite_table",
+			"reach": 52,
+			"cost": 5,
+			"shapes": [
+				{"key": "diamond", "name": "Diamond"},
+				{"key": "delta", "name": "Delta"},
+				{"key": "swallow", "name": "Swallow"},
+				{"key": "moon", "name": "Moon"}
+			],
+			"colors": [
+				{"key": "poppy", "name": "Poppy", "main": [0.94, 0.36, 0.3], "accent": [1.0, 0.86, 0.52]},
+				{"key": "sunflower", "name": "Sunflower", "main": [0.98, 0.78, 0.22], "accent": [0.92, 0.46, 0.2]},
+				{"key": "sky", "name": "Sky", "main": [0.3, 0.62, 0.96], "accent": [0.98, 0.98, 1.0]},
+				{"key": "plum", "name": "Plum", "main": [0.58, 0.38, 0.84], "accent": [1.0, 0.8, 0.42]},
+				{"key": "meadow", "name": "Meadow", "main": [0.34, 0.76, 0.48], "accent": [1.0, 0.96, 0.7]},
+				{"key": "rose", "name": "Rose", "main": [0.98, 0.56, 0.72], "accent": [0.52, 0.3, 0.62]}
+			],
+			"tails": [
+				{"key": "bows", "name": "Bows"},
+				{"key": "ribbon", "name": "A long ribbon"},
+				{"key": "streamers", "name": "Twin streamers"},
+				{"key": "tassel", "name": "A tassel"}
+			],
+			"line": {"short": 150, "long": 230, "probe": 130, "climb": 3.0, "fall": 1.6, "size": 13},
+			"companion": {"bird_after": 3.0, "bird_low": 10.0, "bird_high": 22.0, "circle": 26.0, "chase_every": 2.6, "chase_secs": 1.8, "chase_reach": 220.0, "chase_speed": 118.0},
+			"lines": {"table": "The kite-maker's table. Paper, spars, ribbon, and a tin for coins.", "made": "You fold the paper over the spars and tie on the tail. Your own kite. %d coins in the tin.", "restyled": "You re-dress your kite. It looks pleased with itself.", "coins": "A kite is %d coins in the tin. You haven't quite got them.", "away": "Walk up to the table to make your kite.", "fly": "You let the line run out and your kite climbs into the wind.", "over_drop": "Out over the drop, the wind takes it higher than anywhere.", "reel": "You reel your kite in and tuck it under your arm.", "bridge": "Not on a bridge: your line would be all over the ropes. Step onto the grass.", "no_kite": "You'll need a kite first. There's a table on Kite Green.", "friend": "%s's kite goes up over the island.", "bird_up": "Your companion lifts off and flies up beside your kite, wing to wing with it.", "bird_down": "Your companion glides back down to you, windswept.", "chase": "Your companion races about under the kite, snapping at the shadow of its tail.", "in_bag": "Your item bar is full, so your kite is in your bag."}
+		},
+		"paper_bird": {
+			"_comment": "A paper bird (docs/worlds/loftreach.md): fold one at `table` (free, up to `max_held` in hand), in today's paper (`papers`, DayClock.shuffle with `salt`: the same colour for everyone). In hand, Use lets it go: the wind carries it off (LrKite.bird_at, the same on every screen from where it was let go, the wind and the server's `seed`), over the edge and down into the cloud sea, or up into the high clouds after `life` s. Server: bird_fold / bird_release.",
+			"table": "lr_kite_table",
+			"reach": 52,
+			"max_held": 3,
+			"salt": 1223,
+			"papers": [
+				{"key": "cream", "name": "cream", "color": [0.97, 0.95, 0.88]},
+				{"key": "sky", "name": "sky blue", "color": [0.72, 0.86, 1.0]},
+				{"key": "rose", "name": "rose", "color": [1.0, 0.78, 0.84]},
+				{"key": "lemon", "name": "lemon", "color": [1.0, 0.94, 0.62]},
+				{"key": "mint", "name": "mint", "color": [0.76, 0.96, 0.82]}
+			],
+			"flight": {"life": 22.0, "speed": 34.0, "rise": 46.0, "sway": 18.0, "sink": 34.0, "step": 0.25},
+			"lines": {"folded": "You fold a paper bird from today's %s paper. (%d in hand.)", "full": "Three paper birds is plenty to carry. Let one go first.", "away": "Walk up to the table to fold one.", "release": "You hold it up, and the wind takes it.", "over_drop": "It slips out over the edge and goes gliding down toward the clouds.", "high": "It climbs and climbs, into the high clouds, and is gone.", "friend": "A paper bird goes by on the wind: %s let it go.", "companion": "Your companion watches it all the way.", "chase": "Your companion bounds after it, but it's already too high.", "bird": "Your companion flies alongside it a little way, then lets it go on alone."}
 		}
 	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Loftreach'). reveal.type 'skyview': shift the companion into a bird (reveal.species) and tell it to Go up; the camera rises with it and, from the 'vantage', the high clouds ('sky.picture') show an arrow toward the nest. When the bird has looked at every one of 'targets' from high enough for 'see_secs' (SkyView), the hidden bridge 'bridge' (sky.bridges) appears and can be walked to the nest, which is the secret's prop. The server honours a claim only here, within 'radius' of 'position'.",
