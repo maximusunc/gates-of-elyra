@@ -1341,6 +1341,13 @@ func set_deep_night(level: float, cfg: Dictionary) -> void:
 	_apply_mood()
 
 
+## A world's own light sets the scene's colour wash (GLINTWOLD: the turning light's colour, FacetLight.wash, from its
+## director a few times a second). For a world whose day cycle is off; Deep Night still deepens it as usual.
+func set_light_wash(tint: Color) -> void:
+	_mood_tint = tint
+	_apply_mood()
+
+
 ## How far your own night has come (tests).
 func deep_night_level() -> float:
 	return _night_level
