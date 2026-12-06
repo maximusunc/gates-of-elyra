@@ -339,12 +339,355 @@ props("orchard", 3, "lr_planter", "a planter", r=18)
 props("kite", 2, "lr_barrel", "a barrel", r=14, solid=True, radius=7)
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ LIVING IN LOFTREACH (docs/worlds/loftreach.md) ═══════════════════════════════════════════════════════════
+# Everything below is placed AFTER the scatter, with its own random stream, so not one tree or prop above moves.
+# The idea that holds it together: up here everything is the WIND's and the SKY's. The kites go where the wind
+# goes; the vanes point where it points (and one day in six it turns); the high clouds draw a new picture every
+# day that only a bird can read; the bridges give under every foot; and under the hammock, far below, there is
+# a whole world nobody up here ever talks about.
+LR = random.Random(0x1220)
+ISLAND_NAME = {i[0]: i[1] for i in ISLANDS}
+WALKABLE = [i[0] for i in ISLANDS if i[0] != NEST_ISLE]
+
+
+def clear_soft(cid, x, y, r, edge_margin):
+    """Like clear_ok, but a small thing may lie nearer a bridge's mouth or the arrival spot (not ON them)."""
+    if not in_poly((x, y), POLYS[cid]) or edge_dist((x, y), cid) < edge_margin + r:
+        return False
+    if any(math.hypot(x - m[0], y - m[1]) < 70 + r for m in MOUTHS):
+        return False
+    if any(math.hypot(x - s[0], y - s[1]) < 60 + r for s in SPAWNS):
+        return False
+    return all(math.hypot(x - px, y - py) >= r + pr for px, py, pr in placed)
+
+
+def free_spot(cid, near, r, edge_margin=40, tries=600, spread=90.0, ok=None):
+    """A clear spot on island `cid`, as near `near` as it can find (its own random stream)."""
+    ok = ok or clear_ok
+    best = None
+    for k in range(tries):
+        s = spread * (0.2 + k / tries * 1.6)
+        x = near[0] + LR.uniform(-s, s)
+        y = near[1] + LR.uniform(-s, s)
+        if ok(cid, x, y, r, edge_margin):
+            d = math.hypot(x - near[0], y - near[1])
+            if best is None or d < best[0]:
+                best = (d, x, y)
+            if d < s * 0.3:
+                break
+    assert best is not None, "no room on %s near %s" % (cid, near)
+    placed.append((best[1], best[2], r))
+    return (round(best[1]), round(best[2]))
+
+
+def edge_point(cid, ang_deg, inset):
+    """The point `inset` px in from island `cid`'s edge along the ray from its centre at `ang_deg` (0 east, 90 south)."""
+    c = ICENTER[cid]
+    a = math.radians(ang_deg)
+    e = ray_exit(c, (c[0] + math.cos(a) * 1000, c[1] + math.sin(a) * 1000), cid)
+    d = math.hypot(e[0] - c[0], e[1] - c[1])
+    return (c[0] + math.cos(a) * (d - inset), c[1] + math.sin(a) * (d - inset))
+
+
+ITEMS = [
+    {"id": 1220, "key": "lr_cloudwool", "name": "Cloudwool", "category": "material", "color": [0.95, 0.97, 1.0], "sell": 1},
+    {"id": 1221, "key": "lr_lost_kite", "name": "Lost Kite", "category": "trinket", "color": [0.98, 0.56, 0.42], "sell": 2},
+    # the owner's yes of 2026-12-06: your own kite (kept, its look on the item) and a paper bird (made, let go, gone).
+    # Neither sells: the kite is yours, and a paper bird is for the wind.
+    {"id": 1222, "key": "lr_kite", "name": "Your Kite", "category": "trinket", "color": [0.96, 0.36, 0.30]},
+    {"id": 1223, "key": "lr_paper_bird", "name": "Paper Bird", "category": "trinket", "color": [0.97, 0.95, 0.90]},
+]
+
+# ── 1. KITES ON KITE GREEN: every stake is a kite anyone can let out (the kit's lamps as plumbing: one touch flies
+# it for everyone for a while, then it comes gently down). Two more stakes, so a few friends can fly together.
+for sid, (dx, dy), lore in [
+        ("kite_stake_e", (150, 120), "A stake on its own at the Green's south end, where the wind comes clean off the edge."),
+        ("kite_stake_f", (-150, -10), "A stake with two spools: one for the kite, one, it says on a tag, 'for the next person'.")]:
+    p = free_spot("kite", at("kite", dx, dy), 18)
+    ALL_PROPS.append(prop(sid, "lr_kite_stake", p, "a kite stake", lore))
+STAKES = ["kite_stake_%s" % s for s in "abcdef"]
+
+# ── 2. WHAT THE CLOUDS DREW: each UTC day the high clouds draw one picture over one island (the same for everyone),
+# readable only from far up (a bird, Go up). Under it, a tuft of cloud has drifted down into the grass.
+CLOUD_SCALE = 300.0      # px per unit of a shape
+
+
+def _stroke_pts(pts, step):
+    out = []
+    for (a, b) in zip(pts, pts[1:]):
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, int(round(ln / step)))
+        for i in range(n):
+            t = i / n
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    out.append(pts[-1])
+    return out
+
+
+def _arc(cx, cy, rx, ry, a0, a1, n=24):
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+SHAPES = {
+    "whale": ("a whale", [
+        _arc(0.0, 0.08, 0.85, 0.42, 180, 360), _arc(0.0, 0.08, 0.85, 0.26, 0, 180),
+        [(-0.85, 0.08), (-1.15, -0.22)], [(-0.85, 0.08), (-1.15, 0.36)],
+        [(0.42, -0.30), (0.42, -0.62)], [(0.42, -0.58), (0.26, -0.74)], [(0.42, -0.58), (0.58, -0.74)],
+        [(0.52, 0.0), (0.54, 0.0)]]),
+    "teapot": ("a teapot", [
+        _arc(0.0, 0.12, 0.48, 0.42, 0, 360, 28), [(-0.22, -0.30), (0.22, -0.30)], [(0.0, -0.32), (0.0, -0.46)],
+        [(0.44, 0.16), (0.70, -0.02), (0.86, -0.28)], _arc(-0.56, 0.10, 0.20, 0.22, 90, 270, 10)]),
+    "flower": ("a flower", [_arc(0.0, -0.30, 0.13, 0.13, 0, 360, 8)]
+               + [_arc(0.30 * math.cos(math.radians(a)), -0.30 + 0.30 * math.sin(math.radians(a)), 0.15, 0.15, 0, 360, 9)
+                  for a in range(0, 360, 60)]
+               + [[(0.0, 0.02), (0.04, 0.40), (0.0, 0.80)], _arc(0.20, 0.50, 0.18, 0.08, 150, 390, 10)]),
+    "boat": ("a sailing boat", [
+        [(-0.80, 0.36), (0.80, 0.36), (0.56, 0.60), (-0.56, 0.60), (-0.80, 0.36)], [(0.0, 0.36), (0.0, -0.76)],
+        [(0.04, -0.66), (0.62, 0.24), (0.04, 0.24)], [(-0.04, -0.52), (-0.50, 0.24), (-0.04, 0.24)], [(0.0, -0.76), (0.22, -0.70)]]),
+    "snail": ("a snail", [
+        [(0.06 + 0.46 * (1 - i / 40.0) * math.cos(i * 0.32), -0.02 + 0.40 * (1 - i / 40.0) * math.sin(i * 0.32)) for i in range(41)],
+        [(-0.80, 0.44), (0.66, 0.44), (0.86, 0.10)], [(0.80, 0.10), (0.74, -0.18)], [(0.88, 0.10), (0.98, -0.16)]]),
+    "kite": ("a kite", [
+        [(0.0, -0.76), (0.42, -0.18), (0.0, 0.30), (-0.42, -0.18), (0.0, -0.76)], [(0.0, -0.76), (0.0, 0.30)],
+        [(-0.42, -0.18), (0.42, -0.18)],
+        [(0.0, 0.30), (0.18, 0.44), (0.10, 0.58), (0.30, 0.70), (0.24, 0.84)]]),
+    "key": ("a key", [
+        _arc(-0.62, 0.0, 0.26, 0.26, 0, 360, 16), [(-0.36, 0.0), (0.82, 0.0)], [(0.50, 0.0), (0.50, 0.24)],
+        [(0.70, 0.0), (0.70, 0.30)]]),
+    "fish": ("a fish", [
+        _arc(0.10, 0.0, 0.62, 0.36, 0, 360, 26), [(-0.50, 0.0), (-0.92, -0.34), (-0.92, 0.34), (-0.50, 0.0)],
+        [(0.42, -0.08), (0.44, -0.08)], _arc(0.30, 0.0, 0.10, 0.30, 270, 450, 8)]),
+}
+SHAPE_ORDER = list(SHAPES)
+
+
+def shape_puffs(strokes):
+    """A picture's puffs, relative to its centre: [dx, dy, variant, scale]. Dense enough to read as a line."""
+    out = []
+    for s in strokes:
+        pts = [(x * CLOUD_SCALE, y * CLOUD_SCALE) for (x, y) in s]
+        for k, (x, y) in enumerate(_stroke_pts(pts, 24.0)):
+            if any(math.hypot(x - q[0], y - q[1]) < 15 for q in out):
+                continue
+            out.append([round(x), round(y), 0, round(0.95 + 0.12 * math.sin(len(out) * 2.1), 2)])
+    return out
+
+
+PICTURES = [{"key": k, "name": SHAPES[k][0], "puffs": shape_puffs(SHAPES[k][1])} for k in SHAPE_ORDER]
+CLOUD_SPOTS = []
+CLOUD_CENTERS = []
+for cid in WALKABLE:
+    c = ICENTER[cid]
+    CLOUD_SPOTS.append(list(free_spot(cid, (c[0] + 30, c[1] + 40), 14, spread=150.0, ok=clear_soft)))
+    CLOUD_CENTERS.append([round(c[0]), round(c[1] - 30)])
+CLOUDS = {
+    "_comment": "What the clouds drew (docs/worlds/loftreach.md): each UTC day `find.rule` picks one island (the same for "
+                "everyone, and the server's), and `pictures[DayClock.shuffle(day, n, 1, shape_salt)]` hangs over it in the high "
+                "clouds, at `centers[i]`. Once the hidden bridge is down (the arrow has done its work), Go up flies the bird to "
+                "it; when it has held the picture in view (`see_alt`, `see_secs`, `margin`) the tuft at `find.spots[i]` shows, on "
+                "your screen only. The server pays it once a UTC day (hook `cloud_gift`, judged like a daily find).",
+    "find": {"key": "lr_cloudwool", "spots": CLOUD_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 1220},
+             "reach": 60, "coins": 3, "item": "lr_cloudwool", "count": 1},
+    "islands": [ISLAND_NAME[c] for c in WALKABLE],
+    "centers": CLOUD_CENTERS,
+    "pictures": PICTURES,
+    "shape_salt": 1221,
+    "see_alt": 0.72, "see_secs": 1.2, "margin": 40.0,
+    "label": "a tuft of cloudwool",
+    "lore": "A wisp of cloud, caught in the grass and not yet melted. It is cool to the touch and weighs nothing at all.",
+    "look": {"sprite": "res://assets/sprites/lr_cloudwool_tuft.png", "foot": [11, 13]},
+    "notice": 170.0,
+    "lines": {
+        "waiting": "Your companion keeps glancing up at the high clouds.",
+        "seen": "From up here, the high clouds over %s have drawn %s.",
+        "landed": "Your companion comes down and keeps looking toward %s. Something drifted down there.",
+        "found": "A tuft of cloud has come down into the grass, just under where the picture was.",
+        "given": "You gather up the cloudwool. %d coins, and a tuft of cloudwool.",
+        "already": "You've had today's. The clouds will draw something else tomorrow.",
+        "away": "Walk up to it to take it.",
+    },
+}
+
+# ── 3. THE WIND TURNS: about one UTC day in six, never announced, the wind comes round. Every vane swings to point at
+# the same new far thing, the kites stream that way and the cloud sea drifts with it: a kite somebody lost, blown
+# down at the edge of one island. (The kit's daily finds pay for it; the director turns the vanes from the same rule.)
+LOST = [("kite", 10), ("orchard", 200), ("perch", 250), ("pasture", 20), ("vane", 300), ("landing", 120)]
+LOST_SPOTS = []
+for cid, ang in LOST:
+    p = edge_point(cid, ang, 62)
+    LOST_SPOTS.append(list(free_spot(cid, p, 16, edge_margin=36, spread=60.0, ok=clear_soft)))
+LOST_RULE = {"mode": "shuffle", "per_day": 1, "salt": 1222, "occasional": {"every": 6, "salt": 1223}}
+WIND = {
+    "_comment": "The wind turns (docs/worlds/loftreach.md): on the days `hangout.daily_finds` `lr_lost_kite`'s rule is live "
+                "(DayClock.pick), every vane points at the live spot, the kites and the cloud sea lean that way. `normal` is "
+                "the usual wind (up and to the right, toward the Rookery). Force it with `-- --lr-wind=turned|still`.",
+    "find": "lr_lost_kite",
+    "normal": [round(math.cos(LEAN), 3), round(math.sin(LEAN), 3)],
+    "swing": 0.10, "settle": 0.6, "notice": 160.0,
+    "lines": {
+        "first": "The vanes have all swung round today. Whatever they're pointing at, it isn't the usual thing.",
+        "companion": "Your companion lifts its nose into the wind, the new way.",
+    },
+}
+LOST_FIND = {
+    "key": "lr_lost_kite", "spots": LOST_SPOTS, "rule": LOST_RULE, "reach": 60, "coins": 4, "item": "lr_lost_kite", "count": 1,
+    "per": "day", "label": "a kite, come down", "item_name": "the lost kite",
+    "lore": "A kite somebody lost, blown all the way here on the turned wind and caught in the grass. Its string is tied to nothing.",
+    "look": {"sprite": "res://assets/sprites/lr_lost_kite.png", "foot": [14, 22]}, "show": "always", "notice": 220,
+    "verb": "Take", "icon": "lr_lost_kite",
+    "lines": {"given": "You wind up the lost kite's string. %d coins{item}.",
+              "already": "You've had today's. The wind will turn again some other day.",
+              "not_today": "The wind has gone back round.", "away": "Walk up to it to take it."},
+}
+
+# ── 4. OVER THE DROP: lie in a hammock a while and, on your screen only, the clouds below part, and far, far down
+# there are fields, a river and a little town. Get up and they close over.
+SEATS = []
+
+
+def seat(id, at_, face, off, pose=None, pose_lift=None):
+    st = {"id": id, "at": [round(at_[0]), round(at_[1])], "face": list(face), "off": [round(off[0]), round(off[1])]}
+    if pose:
+        st["pose"] = pose
+    if pose_lift is not None:
+        st["pose_lift"] = pose_lift
+    SEATS.append(st)
+
+
+HAMMOCKS = []
+for p in ALL_PROPS:
+    if p["type"] == "lr_hammock":
+        HAMMOCKS.append(p)
+hp = edge_point("pasture", 96, 46)
+hp = free_spot("pasture", hp, 20, edge_margin=24, spread=40.0, ok=clear_soft)
+ALL_PROPS.append(prop("pasture_hammock", "lr_hammock", hp, "a hammock",
+                      "A hammock slung right at the edge, so that lying in it you are over nothing at all. Somebody has tied a "
+                      "ribbon to one post. It points the way the wind goes."))
+HAMMOCKS.append(ALL_PROPS[-1])
+for h in HAMMOCKS:
+    x, y = h["position"]
+    seat("lr_" + h["id"], (x, y - 2), [-1, 0], (x, y + 14), pose="lie", pose_lift=-4)
+SIT_LINES = ["You lie back. The hammock sways over the drop, and the wind does the rest.",
+             "The ropes creak. Below you there is nothing but cloud."]
+DROP = {
+    "_comment": "Over the drop (docs/worlds/loftreach.md): lie in one of `seats` for `sit_seconds` and the view drifts out "
+                "`look` px past the hammock (zoom `zoom`), the cloud sea parts round it (`part_radius`) and `below` shows "
+                "through, far down (`parallax`). DeepNight's timing (`fade_in`, `linger`, `fade_out`). Only your screen.",
+    "seats": ["lr_" + h["id"] for h in HAMMOCKS],
+    "sit_seconds": 3.5, "fade_in": 6.0, "linger": 8.0, "fade_out": 6.0,
+    "look": [0, 230], "zoom": 0.82, "ease": 0.9,
+    "below": {"texture": "res://assets/sprites/lr_below.png", "parallax": 0.30, "scale": 1.0, "part_radius": 330.0, "alpha": 0.92},
+    "lines": {
+        "lie": "You lie back in the hammock, over the long drop. The clouds below are thinning.",
+        "open": "Far down, through a gap in the cloud: fields, a river, a little town. A whole world, the size of your hand.",
+        "companion": "Your companion curls up against you and looks down too.",
+        "again": "The clouds part for you again.",
+        "close": "The clouds close over, softly.",
+    },
+}
+
+# ── 5. BRIDGES THAT GIVE: every rope bridge dips under each foot on it (yours, your companion's, a friend's across
+# the gap), the planks and rails sagging most in the middle. Display only.
+BRIDGE_GIVE = {"depth": 6.0, "sigma": 46.0, "reach": 18.0}
+
+# ── 6. YOUR OWN KITE and 7. A PAPER BIRD (the owner's yes of 2026-12-06): a kite-maker's table on Kite Green, with paper,
+# spars, reels of ribbon and an honesty tin. Make a kite there (a few coins in the tin, once), choosing its shape, colour
+# and tail from short authored lists; restyle it there any time, free. It's an item: in hand (the hotbar), Use flies it
+# on a line from your hand, downwind (the shared wind, turned days too), highest when you let it out over the drop.
+# Everyone sees it, in its own look. The same table's paper folds into a paper bird (free, one simple step, today's paper
+# colour for everyone): in hand, Use lets it go and the wind carries it off for everyone to watch, over the edge and
+# down into the cloud sea, or up into the high clouds. Gone. Placed last, with the living stream, so nothing above moves.
+TABLE_POS = free_spot("kite", at("kite", 70, 60), 18)
+ALL_PROPS.append(prop("lr_kite_table", "lr_kite_table", TABLE_POS, "the kite-maker's table",
+                      "A trestle table weighted with stones: paper in every colour the sky has, spars, reels of ribbon, and a tin "
+                      "with a note on it. 'Kites, 5 coins in the tin. Paper birds, free. Mind the wind, it has opinions.'",
+                      solid=True, radius=11))
+OWN_KITE = {
+    "_comment": "Your own kite (docs/worlds/loftreach.md): make it at `table` (`cost` coins in the tin, once; restyling free), "
+                "its look one of each of `shapes`, `colors`, `tails` (indices, kept on the item as 's.c.t'). In hand, Use flies it "
+                "from your hand on a line `line.short` long, `line.long` when the ground `line.probe` px downwind is open sky. "
+                "Server: kite_make / kite_fly; everyone is told who is flying what (Server.Lamps 'lr_fly:<id>:<look>').",
+    "table": "lr_kite_table", "reach": 52, "cost": 5,
+    "shapes": [{"key": "diamond", "name": "Diamond"}, {"key": "delta", "name": "Delta"},
+               {"key": "swallow", "name": "Swallow"}, {"key": "moon", "name": "Moon"}],
+    "colors": [{"key": "poppy", "name": "Poppy", "main": [0.94, 0.36, 0.30], "accent": [1.0, 0.86, 0.52]},
+               {"key": "sunflower", "name": "Sunflower", "main": [0.98, 0.78, 0.22], "accent": [0.92, 0.46, 0.20]},
+               {"key": "sky", "name": "Sky", "main": [0.30, 0.62, 0.96], "accent": [0.98, 0.98, 1.0]},
+               {"key": "plum", "name": "Plum", "main": [0.58, 0.38, 0.84], "accent": [1.0, 0.80, 0.42]},
+               {"key": "meadow", "name": "Meadow", "main": [0.34, 0.76, 0.48], "accent": [1.0, 0.96, 0.70]},
+               {"key": "rose", "name": "Rose", "main": [0.98, 0.56, 0.72], "accent": [0.52, 0.30, 0.62]}],
+    "tails": [{"key": "bows", "name": "Bows"}, {"key": "ribbon", "name": "A long ribbon"},
+              {"key": "streamers", "name": "Twin streamers"}, {"key": "tassel", "name": "A tassel"}],
+    "line": {"short": 150, "long": 230, "probe": 130, "climb": 3.0, "fall": 1.6, "size": 13},
+    "companion": {"bird_after": 3.0, "bird_low": 10.0, "bird_high": 22.0, "circle": 26.0,
+                  "chase_every": 2.6, "chase_secs": 1.8, "chase_reach": 220.0, "chase_speed": 118.0},
+    "lines": {
+        "table": "The kite-maker's table. Paper, spars, ribbon, and a tin for coins.",
+        "made": "You fold the paper over the spars and tie on the tail. Your own kite. %d coins in the tin.",
+        "restyled": "You re-dress your kite. It looks pleased with itself.",
+        "coins": "A kite is %d coins in the tin. You haven't quite got them.",
+        "away": "Walk up to the table to make your kite.",
+        "fly": "You let the line run out and your kite climbs into the wind.",
+        "over_drop": "Out over the drop, the wind takes it higher than anywhere.",
+        "reel": "You reel your kite in and tuck it under your arm.",
+        "bridge": "Not on a bridge: your line would be all over the ropes. Step onto the grass.",
+        "no_kite": "You'll need a kite first. There's a table on Kite Green.",
+        "friend": "%s's kite goes up over the island.",
+        "bird_up": "Your companion lifts off and flies up beside your kite, wing to wing with it.",
+        "bird_down": "Your companion glides back down to you, windswept.",
+        "chase": "Your companion races about under the kite, snapping at the shadow of its tail.",
+        "in_bag": "Your item bar is full, so your kite is in your bag.",
+    },
+}
+PAPER_BIRD = {
+    "_comment": "A paper bird (docs/worlds/loftreach.md): fold one at `table` (free, up to `max_held` in hand), in today's paper "
+                "(`papers`, DayClock.shuffle with `salt`: the same colour for everyone). In hand, Use lets it go: the wind carries "
+                "it off (LrKite.bird_at, the same on every screen from where it was let go, the wind and the server's `seed`), over "
+                "the edge and down into the cloud sea, or up into the high clouds after `life` s. Server: bird_fold / bird_release.",
+    "table": "lr_kite_table", "reach": 52, "max_held": 3, "salt": 1223,
+    "papers": [{"key": "cream", "name": "cream", "color": [0.97, 0.95, 0.88]}, {"key": "sky", "name": "sky blue", "color": [0.72, 0.86, 1.0]},
+               {"key": "rose", "name": "rose", "color": [1.0, 0.78, 0.84]}, {"key": "lemon", "name": "lemon", "color": [1.0, 0.94, 0.62]},
+               {"key": "mint", "name": "mint", "color": [0.76, 0.96, 0.82]}],
+    "flight": {"life": 22.0, "speed": 34.0, "rise": 46.0, "sway": 18.0, "sink": 34.0, "step": 0.25},
+    "lines": {
+        "folded": "You fold a paper bird from today's %s paper. (%d in hand.)",
+        "full": "Three paper birds is plenty to carry. Let one go first.",
+        "away": "Walk up to the table to fold one.",
+        "release": "You hold it up, and the wind takes it.",
+        "over_drop": "It slips out over the edge and goes gliding down toward the clouds.",
+        "high": "It climbs and climbs, into the high clouds, and is gone.",
+        "friend": "A paper bird goes by on the wind: %s let it go.",
+        "companion": "Your companion watches it all the way.",
+        "chase": "Your companion bounds after it, but it's already too high.",
+        "bird": "Your companion flies alongside it a little way, then lets it go on alone.",
+    },
+}
+
+LIFE = {"clouds": CLOUDS, "wind": WIND, "drop": DROP, "bridges": BRIDGE_GIVE,
+        "kites": {"stakes": STAKES, "lines": {"up": "Your companion watches the kite climb, its head going back and back."}},
+        "own_kite": OWN_KITE, "paper_bird": PAPER_BIRD}
+HANGOUT = {
+    "lamps": {
+        "type": "lr_kite_stake", "reach": 40, "notice": 170, "warm_seconds": 480,
+        "label": "a kite stake", "verb": "Let out", "icon": "lr_lost_kite",
+        "lines": {
+            "first": "You let the line out and the kite climbs, the way the wind goes. It will fly a while, for anyone on the Green.",
+            "lit": ["Up it goes.", "The kite climbs, and the line sings.", "Out it goes, and up."],
+            "warm": "It's flying already. You let out a little more line, so it stays up longer.",
+            "far": "Walk up to the stake to let the kite out.",
+        },
+    },
+    "daily_finds": [LOST_FIND],
+}
+
 # ── the kites: bright diamonds on long lines, flying up and to the right (the way everything leans) ──
 KITE_COLORS = [[0.96, 0.36, 0.30], [0.98, 0.78, 0.22], [0.30, 0.62, 0.96], [0.62, 0.40, 0.86], [0.34, 0.80, 0.52], [0.98, 0.56, 0.74]]
 KITES = []
-for i, pid in enumerate(["kite_stake_a", "kite_stake_b", "kite_stake_c", "kite_stake_d"]):
-    pp = next(p for p in SPECIAL if p["id"] == pid)
-    KITES.append({"anchor": [pp["position"][0], pp["position"][1] - 6], "len": [190, 240, 150, 110][i], "color": KITE_COLORS[i % 6], "phase": i * 1.7, "size": [14, 16, 13, 10][i]})
+for i, pid in enumerate(STAKES):
+    pp = next(p for p in ALL_PROPS if p["id"] == pid)
+    # a stake's kite flies only while someone has let it out (the kit's lamps: `stake` names the prop)
+    KITES.append({"anchor": [pp["position"][0], pp["position"][1] - 6], "len": [190, 240, 150, 110, 210, 170][i], "color": KITE_COLORS[[0, 1, 2, 3, 5, 4][i]],
+                  "phase": i * 1.7, "size": [14, 16, 13, 10, 14, 12][i], "stake": pid})
 for i, (cid, dx, dy, ln) in enumerate([("pasture", 40, -20, 200), ("pennant", 90, 40, 170), ("orchard", 100, 40, 140)]):
     cc = at(cid, dx, dy)
     KITES.append({"anchor": [round(cc[0]), round(cc[1])], "len": ln, "color": KITE_COLORS[(i + 4) % 6], "phase": 3 + i * 2.1, "size": 12, "free": True})
@@ -400,7 +743,8 @@ ART = {
         "great_apple": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_apple"])},
         "great_oak": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_oak"])},
         "props": {"extra_types": ["lr_windmill", "lr_kite_stake", "lr_vane", "lr_sign", "lr_boulder", "lr_barrel", "lr_haystack", "lr_planter",
-                                  "lr_lamp", "lr_bench", "lr_pennant", "lr_perch", "lr_standing_stone", "lr_hammock"]},
+                                  "lr_lamp", "lr_bench", "lr_pennant", "lr_perch", "lr_standing_stone", "lr_hammock",
+                                  "lr_kite_table"]},
     },
     "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "stops": [
         {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.40, 0.58, 0.86], "vstrength": 0.12},
@@ -487,6 +831,16 @@ def line(obj):
     return "\t\t" + json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
 
+def tidy(v, depth):
+    """A block two levels deep, one key (or one list entry) per line, the rest compact: readable, not 2000 lines."""
+    pad = "\t" * (depth + 1)
+    if depth <= 2 and isinstance(v, dict):
+        return "{\n" + ",\n".join(pad + json.dumps(k) + ": " + tidy(x, depth + 1) for k, x in v.items()) + "\n" + "\t" * depth + "}"
+    if depth <= 3 and isinstance(v, list) and v and isinstance(v[0], dict):
+        return "[\n" + ",\n".join(pad + json.dumps(x, separators=(", ", ": "), ensure_ascii=False) for x in v) + "\n" + "\t" * depth + "]"
+    return json.dumps(v, separators=(", ", ": "), ensure_ascii=False)
+
+
 def block(items):
     return ",\n".join(line(x) for x in items)
 
@@ -510,6 +864,11 @@ out.append('\t"sky": %s,' % json.dumps(SKY, indent="\t", ensure_ascii=False, sep
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"loftreach": %s,' % tidy(LIFE, 1))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -539,6 +898,18 @@ assert in_poly(NEST, POLYS[NEST_ISLE]), "the nest is on the Rookery"
 assert edge_dist(NEST, NEST_ISLE) > 60
 for tgt in d["secret"]["reveal"]["targets"]:
     assert abs(tgt[0] - VANTAGE[0]) < 760 and abs(tgt[1] - VANTAGE[1]) < 420, "a target is out of the bond-0 view: %s" % tgt
+# living in Loftreach: everything on solid ground, clear of the edge, and nothing of Dozewood's set-up
+for sp in CLOUD_SPOTS + LOST_SPOTS:
+    home = next((c for c in ids if in_poly(tuple(sp), POLYS[c])), None)
+    assert home is not None and edge_dist(tuple(sp), home) > 30, "a find off its island: %s" % sp
+for st in d["seats"]:
+    assert any(in_poly(tuple(st["at"]), POLYS[c]) for c in ids), "a seat in the sky: %s" % st["id"]
+assert "fire" not in d["hangout"] and "garden" not in d["hangout"] and "chimes" not in d["hangout"]
+assert len(CLOUD_SPOTS) == len(CLOUD_CENTERS) == len(d["loftreach"]["clouds"]["islands"]) == 8
+for i in d["items"]:
+    assert 1220 <= i["id"] <= 1239 and i["key"].startswith("lr_")
+print("living: stakes", len(STAKES), "| cloud spots", len(CLOUD_SPOTS), "| lost-kite spots", len(LOST_SPOTS),
+      "| hammocks", len(SEATS), "| pictures", [(p["key"], len(p["puffs"])) for p in PICTURES])
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

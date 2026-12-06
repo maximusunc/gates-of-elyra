@@ -1420,6 +1420,537 @@
 		{"id": "pal_gf_6", "home": [1120, 700], "roam_radius": 110, "region": "gf", "species": "rabbit", "variant": 0, "look": {"ear_rest": 2.0, "bounce_base": 2.6, "wag_life": 2.2, "body_scale": 0.86}},
 		{"id": "pal_gf_7", "home": [-760, 980], "roam_radius": 140, "region": "gf", "species": "bird", "variant": 1, "look": {"ear_rest": 2.0, "bounce_base": 2.6, "wag_life": 2.2, "body_scale": 0.86}}
 	],
+	"items": [
+		{"id": 1140, "key": "gf_word_tree", "name": "Loose word: tree", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'tree'"},
+		{"id": 1141, "key": "gf_word_pine", "name": "Loose word: pine", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'pine'"},
+		{"id": 1142, "key": "gf_word_blossom", "name": "Loose word: blossom", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'blossom'"},
+		{"id": 1143, "key": "gf_word_flowers", "name": "Loose word: flowers", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'flowers'"},
+		{"id": 1144, "key": "gf_word_bench", "name": "Loose word: bench", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'bench'"},
+		{"id": 1145, "key": "gf_word_lamp", "name": "Loose word: lamp", "category": "material", "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, 'lamp'"}
+	],
+	"pickups": [
+		{"id": "gf_word_0", "kind": "gf_word_tree", "position": [-38, -340], "regrow_seconds": 300},
+		{"id": "gf_word_1", "kind": "gf_word_pine", "position": [-873, 186], "regrow_seconds": 300},
+		{"id": "gf_word_2", "kind": "gf_word_blossom", "position": [-119, 84], "regrow_seconds": 300},
+		{"id": "gf_word_3", "kind": "gf_word_flowers", "position": [389, 92], "regrow_seconds": 300},
+		{"id": "gf_word_4", "kind": "gf_word_bench", "position": [651, -178], "regrow_seconds": 300},
+		{"id": "gf_word_5", "kind": "gf_word_lamp", "position": [1273, 168], "regrow_seconds": 300},
+		{"id": "gf_word_6", "kind": "gf_word_tree", "position": [918, 81], "regrow_seconds": 300},
+		{"id": "gf_word_7", "kind": "gf_word_pine", "position": [-732, 173], "regrow_seconds": 300},
+		{"id": "gf_word_8", "kind": "gf_word_blossom", "position": [44, -471], "regrow_seconds": 300},
+		{"id": "gf_word_9", "kind": "gf_word_flowers", "position": [44, 701], "regrow_seconds": 300},
+		{"id": "gf_word_10", "kind": "gf_word_bench", "position": [889, 311], "regrow_seconds": 300},
+		{"id": "gf_word_11", "kind": "gf_word_lamp", "position": [754, -329], "regrow_seconds": 300},
+		{"id": "gf_word_12", "kind": "gf_word_tree", "position": [699, 170], "regrow_seconds": 300},
+		{"id": "gf_word_13", "kind": "gf_word_pine", "position": [208, 81], "regrow_seconds": 300},
+		{"id": "gf_word_14", "kind": "gf_word_blossom", "position": [-36, 482], "regrow_seconds": 300},
+		{"id": "gf_word_15", "kind": "gf_word_flowers", "position": [921, 679], "regrow_seconds": 300},
+		{"id": "gf_word_16", "kind": "gf_word_bench", "position": [913, 509], "regrow_seconds": 300},
+		{"id": "gf_word_17", "kind": "gf_word_lamp", "position": [630, 40], "regrow_seconds": 300},
+		{"id": "gf_word_18", "kind": "gf_word_tree", "position": [-35, 276], "regrow_seconds": 300},
+		{"id": "gf_word_19", "kind": "gf_word_pine", "position": [-1264, 88], "regrow_seconds": 300},
+		{"id": "gf_word_20", "kind": "gf_word_blossom", "position": [35, -101], "regrow_seconds": 300},
+		{"id": "gf_word_21", "kind": "gf_word_flowers", "position": [-41, 815], "regrow_seconds": 300},
+		{"id": "gf_word_22", "kind": "gf_word_bench", "position": [75, 176], "regrow_seconds": 300},
+		{"id": "gf_word_23", "kind": "gf_word_lamp", "position": [-894, 391], "regrow_seconds": 300},
+		{"id": "gf_word_24", "kind": "gf_word_tree", "position": [-403, 174], "regrow_seconds": 300},
+		{"id": "gf_word_25", "kind": "gf_word_pine", "position": [-584, 174], "regrow_seconds": 300},
+		{"id": "gf_word_26", "kind": "gf_word_blossom", "position": [-1137, 181], "regrow_seconds": 300},
+		{"id": "gf_word_27", "kind": "gf_word_flowers", "position": [1132, 181], "regrow_seconds": 300},
+		{"id": "gf_word_28", "kind": "gf_word_bench", "position": [-1001, 90], "regrow_seconds": 300},
+		{"id": "gf_word_29", "kind": "gf_word_lamp", "position": [-35, -618], "regrow_seconds": 300}
+	],
+	"glyphfall": {
+		"revise": {
+			"period_s": 360,
+			"travel_s": 75,
+			"live_cycles": 2,
+			"hold_cycles": 5,
+			"salt": 19,
+			"reach": 56,
+			"notice": 170,
+			"coins": 3,
+			"things": [
+				[
+					81,
+					-784,
+					"blossom",
+					"tree"
+				],
+				[
+					-114,
+					-783,
+					"blossom",
+					"tree"
+				],
+				[
+					-95,
+					-647,
+					"blossom",
+					"tree"
+				],
+				[
+					95,
+					-647,
+					"blossom",
+					"tree"
+				],
+				[
+					98,
+					-540,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					95,
+					-446,
+					"blossom",
+					"tree"
+				],
+				[
+					-67,
+					-439,
+					"blossom",
+					"tree"
+				],
+				[
+					72,
+					-336,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					957,
+					-293,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					149,
+					-241,
+					"tree",
+					"pine"
+				],
+				[
+					823,
+					-144,
+					"tree",
+					"blossom"
+				],
+				[
+					759,
+					-42,
+					"mushrooms",
+					"wildflowers"
+				],
+				[
+					393,
+					-14,
+					"tree",
+					"pine"
+				],
+				[
+					-1011,
+					-9,
+					"mushrooms",
+					"wildflowers"
+				],
+				[
+					-488,
+					-5,
+					"tree",
+					"pine"
+				],
+				[
+					-393,
+					-2,
+					"tree",
+					"pine"
+				],
+				[
+					-256,
+					13,
+					"tree",
+					"blossom"
+				],
+				[
+					-1380,
+					30,
+					"pine",
+					"tree"
+				],
+				[
+					-1284,
+					30,
+					"pine",
+					"tree"
+				],
+				[
+					-1188,
+					30,
+					"pine",
+					"tree"
+				],
+				[
+					1396,
+					37,
+					"tree",
+					"blossom"
+				],
+				[
+					155,
+					61,
+					"tree",
+					"pine"
+				],
+				[
+					-1454,
+					94,
+					"tree",
+					"blossom"
+				],
+				[
+					1448,
+					145,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					-935,
+					205,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					1168,
+					210,
+					"tree",
+					"blossom"
+				],
+				[
+					-1272,
+					221,
+					"tree",
+					"blossom"
+				],
+				[
+					328,
+					228,
+					"tree",
+					"pine"
+				],
+				[
+					1337,
+					234,
+					"tree",
+					"pine"
+				],
+				[
+					422,
+					266,
+					"tree",
+					"pine"
+				],
+				[
+					1035,
+					267,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					-1016,
+					277,
+					"pine",
+					"tree"
+				],
+				[
+					-204,
+					282,
+					"tree",
+					"blossom"
+				],
+				[
+					781,
+					329,
+					"tree",
+					"blossom"
+				],
+				[
+					-110,
+					337,
+					"tree",
+					"blossom"
+				],
+				[
+					-1032,
+					372,
+					"tree",
+					"blossom"
+				],
+				[
+					-851,
+					400,
+					"pine",
+					"tree"
+				],
+				[
+					123,
+					400,
+					"tree",
+					"pine"
+				],
+				[
+					-875,
+					487,
+					"tree",
+					"blossom"
+				],
+				[
+					760,
+					654,
+					"tree",
+					"blossom"
+				],
+				[
+					-114,
+					664,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					1029,
+					700,
+					"tree",
+					"pine"
+				],
+				[
+					150,
+					760,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					1006,
+					792,
+					"wildflowers",
+					"mushrooms"
+				],
+				[
+					-150,
+					800,
+					"bench",
+					"log"
+				]
+			],
+			"names": {
+				"tree": "a tree",
+				"pine": "a pine",
+				"blossom": "a blossom tree",
+				"wildflowers": "some flowers",
+				"mushrooms": "some mushrooms",
+				"bench": "a bench",
+				"log": "a log"
+			},
+			"notes": {
+				"pine": "a pine?",
+				"tree": "an oak, perhaps?",
+				"blossom": "in flower?",
+				"mushrooms": "mushrooms here?",
+				"wildflowers": "flowers instead?",
+				"log": "a log?"
+			},
+			"ink": [
+				1.0,
+				0.478,
+				0.42
+			],
+			"caret": [
+				1.0,
+				0.965,
+				0.847
+			],
+			"caret_glow": [
+				0.227,
+				0.2,
+				0.125
+			],
+			"beside": [
+				28,
+				-30
+			],
+			"lines": {
+				"label": "%s, crossed out",
+				"lore": "The writer has drawn a line through it. In the margin, in pencil: '%s'",
+				"kept_lore": "It was crossed out, and somebody said stet. It stands.",
+				"revised_label": "%s (for now)",
+				"revised_lore": "The writer's second thought. The first one is still there underneath, if you look.",
+				"stet": "Stet. You let it stand. The line through it turns to dots.",
+				"stet_friend": "%s said stet. It stands.",
+				"paid": "Stet. You let it stand. The writer leaves %d coins in the margin for you.",
+				"kept": "Somebody has already said stet. It stands.",
+				"late": "The writer has already made up their mind about that one.",
+				"away": "Walk up to it to say stet.",
+				"first": "Something moves across the page: a cursor. The writer is still at work."
+			}
+		},
+		"linger": {
+			"still_s": 5.0,
+			"type_rate": 18.0,
+			"width": 30,
+			"together": 80.0,
+			"fade_s": 28.0,
+			"water_near": 44.0,
+			"ink": [
+				0.91,
+				0.875,
+				0.784
+			],
+			"past_ink": [
+				0.663,
+				0.624,
+				0.549
+			],
+			"fill": [
+				0.071,
+				0.078,
+				0.11
+			],
+			"max": 6,
+			"places": {
+				"path": "on the path",
+				"water": "by the water",
+				"the_margin": "in the margin",
+				"footnotes": "among the footnotes",
+				"the_inkwell": "by the inkwell",
+				"first_lines": "in the first lines",
+				"paragraph_wood": "between the paragraphs",
+				"the_heading": "under the heading",
+				"the_unwritten": "out where nothing is written yet"
+			},
+			"lines": {
+				"first": "The page has noticed you. It is writing you in."
+			}
+		},
+		"write": {
+			"rect": [
+				[
+					560,
+					-1120
+				],
+				[
+					1540,
+					-190
+				]
+			],
+			"keep": [
+				[
+					1068.0,
+					-642.0,
+					130
+				],
+				[
+					860,
+					-400,
+					50
+				],
+				[
+					1360,
+					-980,
+					40
+				]
+			],
+			"spacing": 26,
+			"max": 60,
+			"life_s": 2700,
+			"type_s": 1.2,
+			"become_s": 2.4,
+			"fade_s": 60.0,
+			"coins": 3,
+			"reach": 36,
+			"words": {
+				"gf_word_tree": {
+					"word": "tree",
+					"stamp": "tree",
+					"label": "a tree",
+					"lore": "A tree, because somebody wrote 'tree' here."
+				},
+				"gf_word_pine": {
+					"word": "pine",
+					"stamp": "pine",
+					"label": "a pine",
+					"lore": "A pine, because somebody wrote 'pine' here."
+				},
+				"gf_word_blossom": {
+					"word": "blossom",
+					"stamp": "blossom",
+					"label": "a blossom tree",
+					"lore": "A tree in blossom, because somebody wrote 'blossom' here."
+				},
+				"gf_word_flowers": {
+					"word": "flowers",
+					"stamp": "wildflowers",
+					"label": "some flowers",
+					"lore": "Flowers, because somebody wrote 'flowers' here."
+				},
+				"gf_word_bench": {
+					"word": "bench",
+					"stamp": "bench",
+					"label": "a bench",
+					"lore": "A bench, because somebody wrote 'bench' here."
+				},
+				"gf_word_lamp": {
+					"word": "lamp",
+					"stamp": "lantern",
+					"label": "a lamp",
+					"lore": "A lamp, because somebody wrote 'lamp' here."
+				}
+			},
+			"ink": [
+				1.0,
+				0.941,
+				0.761
+			],
+			"lines": {
+				"written": "You write '%s' in the empty grass. The page takes it.",
+				"paid": "You write '%s' in the empty grass. The page takes it, and %d coins turn up in the margin.",
+				"friend": "%s wrote something out in the Unwritten.",
+				"first_word": "A word that slipped off a sentence. Out in the Unwritten, there is room to write it.",
+				"outside": "There's no room to write here. Out in the Unwritten there is.",
+				"kept": "Not here. This bit is being kept.",
+				"crowded": "Something is already written just here. Step along a little.",
+				"full": "The Unwritten is full of words just now. Some will fade soon.",
+				"need": "You have no words to write.",
+				"lore_by": "It was %s."
+			}
+		},
+		"today": {
+			"row": 1,
+			"after": "somebody small lives under the hedge and is not to be bothered. ",
+			"lines": [
+				"today the wind came from the inkwell side. ",
+				"a bird sat on the signpost and read it twice. ",
+				"the water was very slightly too blue again. ",
+				"someone left a bench warm. ",
+				"the heading is still too short. i like it. ",
+				"there were more commas than usual today. ",
+				"a rabbit went into the wood and did not explain. ",
+				"the grass leaned the other way, for a change. ",
+				"i crossed out three trees and put two back. ",
+				"it rained for one line only. ",
+				"the footnotes were busy. ",
+				"a fox looked at me as if it knew. ",
+				"nothing happened, beautifully. ",
+				"the path was walked on and liked it. ",
+				"i almost wrote a mountain. not yet. ",
+				"the lamp was lit, though it was not dark. ",
+				"the long sentence got a little longer. ",
+				"two people stood still and i wrote them down. ",
+				"a word went missing and turned up later. ",
+				"the blossom held on another day. ",
+				"i left room at the end, as promised. "
+			]
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Glyphfall'). reveal.type 'misprint': the character cell holding 'position' shows reveal.glyph (an ampersand) in place of grass, in the grass's own colour. As the player passes within the notice range (wider with bond) the companion stops and looks at it for 'notice_hold' seconds, again after a cooldown (shorter with bond, and nearer). Once it has noticed and the player comes within 'find_radius', the glyph catches the light and can be examined (GlyphNotice / MisprintDirector). The prop's type is 'unseen': the page draws it, not WorldArt. The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "stray_ampersand",

@@ -335,7 +335,133 @@ def _p_sign_stone(c):
     c.ellipse(7, gy, 7, 1.6, lambda x, y, dx, dy: c.put(x, y, STONE_PALE[0]) if y >= gy else None)
 
 
+# ------------------------------------------------------------------ living by the lake (docs/worlds/stillglass.md)
+MOSS = ((0.30, 0.40, 0.36), (0.44, 0.56, 0.50), (0.62, 0.74, 0.66))
+WET = ((0.40, 0.46, 0.54), (0.58, 0.64, 0.72), (0.78, 0.84, 0.92))
+
+
+def _p_step(c):
+    """One of the listening steps: a broad flat slab laid on the bank, worn hollow in the middle by sitting, its
+    lower lip dark and wet where the water laps it."""
+    gy = c.h - 2
+    c.ellipse(12, gy - 3, 11, 3.8, lambda x, y, dx, dy: c.put(x, y, lit(STONE_PALE, dx * 0.7, dy * 1.4, 8)))
+    c.ellipse(12, gy - 3, 5.5, 1.4, lambda x, y, dx, dy: c.put(x, y, STONE_PALE[0], solid=False) if dy > -0.5 else None)
+    for x in range(3, 22):
+        c.put(x, gy, WET[0] if x % 3 else WET[1])
+    for x in (4, 7, 18):
+        c.put(x, gy - 6, MOSS[1])
+
+
+def _p_looking_stone(c):
+    """The looking stone: a smooth rounded boulder with a dished top, just big enough for one and a companion,
+    worn pale where people have sat, a thread of moss down its shaded side."""
+    gy = c.h - 2
+    c.ellipse(9, gy - 5, 8.4, 6.0, lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx * 0.9, dy * 0.8, 8)))
+    c.ellipse(9, gy - 9, 5.2, 1.6, lambda x, y, dx, dy: c.put(x, y, STONE_PALE[2] if dx < 1 else STONE_PALE[1]))
+    for k in range(4):
+        c.put(14 + k // 2, gy - 6 + k, MOSS[1 if k % 2 else 0])
+    c.ellipse(9, gy, 8, 1.2, lambda x, y, dx, dy: c.put(x, y, WET[0]) if y >= gy else None)
+
+
+def _p_ledge(c):
+    """A skipping ledge: a flat shelf of rock jutting at the water's edge, a little lip at its front and a
+    scatter of skimmers left on top."""
+    gy = c.h - 2
+    c.poly([(1, gy), (2, gy - 5), (8, gy - 7), (20, gy - 7), (26, gy - 4), (25, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(STONE, dx * 0.6, dy * 1.4, 8)))
+    for x in range(3, 25):
+        c.put(x, gy - 6, STONE_PALE[2] if x % 4 else STONE_PALE[1])
+        c.put(x, gy, WET[0])
+    for (x, y) in ((9, gy - 4), (16, gy - 5), (19, gy - 3)):
+        c.put(x, y, STONE_PALE[1])
+        c.put(x + 1, y, STONE_PALE[2])
+
+
+BOAT = ((0.30, 0.32, 0.40), (0.50, 0.52, 0.60), (0.72, 0.74, 0.82))
+BOAT_TRIM = ((0.56, 0.62, 0.76), (0.72, 0.78, 0.90), (0.90, 0.94, 1.0))
+
+
+def boat():
+    """THE REFLECTED BOAT, drawn upright (the game flips it about its waterline, row BOAT_FOOT[1]): a small clinker
+    rowing boat seen side-on from a little above, pointed bow to the left, square stern to the right, two oars shipped
+    across the thwarts with their blades out over the side, and a lantern on a crook at the stern. Nobody in it."""
+    c = Canvas(36, 22)
+    wl = 19
+    # the outside of the hull: sheer line curving up to the bow, two strakes, a dark keel line at the water
+    hull = [(2, wl - 9), (6, wl - 5), (12, wl - 3), (24, wl - 3), (31, wl - 5), (32, wl - 9), (28, wl - 8), (18, wl - 8), (8, wl - 9)]
+    c.poly(hull, lambda x, y, dx, dy: c.put(x, y, BOAT[1] if y < wl - 5 else BOAT[0]))
+    for x in range(4, 32):
+        y = wl - 8 + (1 if 8 <= x <= 28 else 0) - (1 if x < 5 else 0)
+        c.put(x, y, BOAT_TRIM[2])                      # the gunwale catching the light
+        if 7 <= x <= 29:
+            c.put(x, y + 3, BOAT[2] if x % 4 else BOAT[1])   # the strake line
+    # the inside, seen over the far gunwale
+    c.poly([(6, wl - 9), (12, wl - 11), (26, wl - 11), (31, wl - 10), (28, wl - 9), (8, wl - 9)],
+           lambda x, y, dx, dy: c.put(x, y, BOAT[0]))
+    for x in range(8, 31):
+        c.put(x, wl - 11, BOAT_TRIM[1])
+    for x in (14, 22):          # the thwarts
+        c.put(x, wl - 10, WOOD[1])
+        c.put(x, wl - 9, WOOD[1])
+    # the oars, shipped: looms across the boat, blades out over the far side
+    c.line((10, wl - 10), (27, wl - 13), lambda x, y, dx, dy: c.put(x, y, WOOD[2]))
+    c.ellipse(28, wl - 13, 2.2, 1.0, lambda x, y, dx, dy: c.put(x, y, WOOD[1]))
+    # the lantern on its crook at the stern
+    for y in range(wl - 18, wl - 9):
+        c.put(31, y, WOOD[0])
+    c.put(30, wl - 18, WOOD[0])
+    c.put(29, wl - 18, WOOD[0])
+    c.ellipse(29, wl - 15, 1.6, 2.2, lambda x, y, dx, dy: c.glow(x, y, (1.0, 0.92, 0.70) if abs(dx) < 1 else (0.92, 0.78, 0.52)))
+    c.outline()
+    return c.img
+
+
+BOAT_FOOT = (18, 19)
+
+
+def lily_gift():
+    """The boat's gift on the bank: a single dry white water-lily lying on its flat leaf. Foot (7, 7)."""
+    c = Canvas(14, 9)
+    c.ellipse(7, 6, 6, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(((0.42, 0.52, 0.46), (0.58, 0.68, 0.60), (0.76, 0.84, 0.76)), dx, dy, 5)))
+    c.put(9, 6, (0.30, 0.38, 0.34))
+    PET = ((0.80, 0.80, 0.86), (0.94, 0.94, 0.98), (1.0, 1.0, 1.0))
+    for (x, y, r) in ((5, 4, 1.6), (9, 4, 1.6), (7, 3, 1.8), (6, 2, 1.2), (8, 2, 1.2)):
+        c.disc(x, y, r, lambda xx, yy, dx, dy: c.put(xx, yy, lit(PET, dx, dy, r)))
+    c.put(7, 3, (1.0, 0.92, 0.62), solid=False)
+    c.outline()
+    return c.img
+
+
+def item_icon(key):
+    """A world item's small picture (16 x 16), drawn by ItemIcon in the bag, on the hotbar and on the ground."""
+    c = Canvas(16, 16)
+    if key == "sg_skip_stone":
+        c.ellipse(8, 9, 6.2, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(STONE_PALE, dx, dy * 1.6, 6)))
+        c.ellipse(8, 11, 5.4, 1.4, lambda x, y, dx, dy: c.put(x, y, STONE[1]) if dy > 0 else None)
+        c.put(5, 8, (0.98, 1.0, 1.0), solid=False)
+    elif key == "sg_mirror_pebble":
+        MIR = ((0.52, 0.60, 0.72), (0.78, 0.86, 0.94), (0.96, 0.99, 1.0))
+        c.ellipse(8, 9, 5.4, 4.4, lambda x, y, dx, dy: c.put(x, y, lit(MIR, dx, dy, 5)))
+        for k in range(3):             # a sky-bright streak across it, the way a mirror holds the light
+            c.put(5 + k, 7 + k, (1.0, 1.0, 1.0), solid=False)
+        c.put(10, 11, MIR[0])
+    else:   # sg_lily
+        PET = ((0.78, 0.78, 0.86), (0.94, 0.94, 0.98), (1.0, 1.0, 1.0))
+        c.ellipse(8, 11, 6.4, 2.4, lambda x, y, dx, dy: c.put(x, y, lit(((0.42, 0.52, 0.46), (0.58, 0.68, 0.60), (0.76, 0.84, 0.76)), dx, dy, 5)))
+        for (x, y, r) in ((5, 8, 2.0), (11, 8, 2.0), (8, 6, 2.4), (6, 5, 1.6), (10, 5, 1.6), (8, 9, 1.8)):
+            c.disc(x, y, r, lambda xx, yy, dx, dy: c.put(xx, yy, lit(PET, dx, dy, r)))
+        c.put(8, 7, (1.0, 0.90, 0.56), solid=False)
+    c.outline()
+    return c.img
+
+
+ITEM_KEYS = ["sg_skip_stone", "sg_mirror_pebble", "sg_lily"]
+
+
 PROP_BUILDERS = {
+    "sg_step": ((24, 10), _p_step),
+    "sg_looking_stone": ((18, 15), _p_looking_stone),
+    "sg_ledge": ((28, 11), _p_ledge),
     "sg_boulder": ((21, 17), _p_boulder),
     "sg_flat_stone": ((22, 10), _p_flat_stone),
     "sg_cairn": ((16, 24), _p_cairn),

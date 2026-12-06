@@ -158,6 +158,10 @@ SPECIAL += [
     prop("saucer_dew", "dewdrop", (-150, 252), WHITE, "a drop on the saucer rim",
          "Cold tea, a lake of it, in a cup larger than a barn, and a saucer you could hold a feast on. It smells of bergamot and of someone who sat here once and forgot to finish.", tags=["watery", "made"]),
     prop("teacup", "teacup", TEACUP, WHITE, "a teacup"),
+    # LIVING IN THIMBLEWICK: the teaspoon lying across the saucer (the kit's lamp state: a stir is shared, and settles)
+    prop("tw_teaspoon", "tw_teaspoon", (TEACUP[0] + 4, TEACUP[1] + 150), WHITE, "a teaspoon",
+         "A teaspoon as long as a rowing boat, lying across the saucer where somebody put it down. There is still a "
+         "drop of tea in the bowl. Lean on it and it would go round.", tags=["made", "metal", "shiny"]),
 ]
 
 placed = [(p["position"][0], p["position"][1], 24) for p in SPECIAL if p["type"] != "teacup"]
@@ -295,6 +299,273 @@ props("peg_corner", 4, "dewdrop", "a bead of dew")
 
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ THE PICNIC (docs/worlds/thimblewick.md, "The picnic") ════════════════════════════════════════════════════════════
+# Somebody's handkerchief has come down flat on Teacup Green, just east of the cup, with a clover leaf standing behind
+# it, and somebody has set out a picnic on it at your size: a crumb of cake as big as a hay bale, a green bottle top
+# brimming with elderflower cordial, and a doll's teacup for whoever sits down. Four places round the edge (the kit's
+# seats); ants carry the crumbs off to a nest in the grass. Laid out AFTER the seeded scatter (so nothing else in the
+# garden moves): whatever the scatter put on the cloth, in its way or just south of it (a stalk there would rise
+# straight up over it) is cleared.
+PICNIC_C = (335, 186)
+HANKY_W, HANKY_H = 136, 80                 # the sprite; props sit with their feet 8 px below their point
+PICNIC_RECT = (PICNIC_C[0] - 64, PICNIC_C[1] - 36, 128, 72)
+PICNIC_CREST = (315, 120)                  # the clover leaf standing behind it, kept
+PICNIC_NEST = (432, 236)
+PICNIC_CRUMB = (318, 190)
+
+
+def _in_clear(x, y, grow):
+    x0, y0, w, h = PICNIC_RECT
+    return x0 - grow <= x <= x0 + w + grow and y0 - grow <= y <= y0 + h + grow
+
+
+def _over_cloth(x, y):
+    """A stalk standing just south of the cloth would rise straight up over it (and whoever sits on its far side)."""
+    x0, y0, w, h = PICNIC_RECT
+    return x0 - 30 <= x <= x0 + w + 30 and y0 + h <= y <= y0 + h + 150
+
+
+TREES[:] = [t for t in TREES if (t[0], t[1]) == PICNIC_CREST or not (_in_clear(t[0], t[1], 26) or _over_cloth(t[0], t[1]))]
+TREES[:] = [t for t in TREES if math.hypot(t[0] - PICNIC_NEST[0], t[1] - PICNIC_NEST[1]) > 22]
+ALL_PROPS[:] = [p for p in ALL_PROPS if not _in_clear(p["position"][0], p["position"][1], 20)]
+PICNIC_PROPS = [
+    prop("tw_picnic_hanky", "tw_hanky", (PICNIC_C[0], PICNIC_C[1] + HANKY_H // 2 - 8 - 5), WHITE, "a handkerchief",
+         "Somebody's handkerchief, come down off the line and lying flat on the lawn like a field of snow, with a blue "
+         "border and a forget-me-not stitched in one corner. Somebody small has set out a picnic on it.", tags=["made", "soft"]),
+    prop("tw_picnic_crumb", "tw_crumb", (PICNIC_CRUMB[0], PICNIC_CRUMB[1] + 1), WHITE, "a crumb of cake",
+         "A crumb of cake as big as a hay bale, golden and full of holes, smelling of butter. Somebody has been at it "
+         "already: the ants.", tags=["food", "sweet"]),
+    prop("tw_picnic_cordial", "tw_cordial_cap", (356, 185), WHITE, "a bottle top of cordial",
+         "A green bottle top filled to the brim with elderflower cordial, gold and still. Enough for everyone, many "
+         "times over.", tags=["made", "watery", "sweet"]),
+    prop("tw_picnic_nest", "tw_anthill", PICNIC_NEST, WHITE, "an ants' nest",
+         "A little mound of fine sifted earth with a doorway in the top. Every ant that goes in is carrying something.",
+         tags=["earth", "small"]),
+]
+ALL_PROPS += PICNIC_PROPS
+PICNIC_SEATS = [
+    {"id": "tw_picnic_w", "at": [PICNIC_C[0] - 50, PICNIC_C[1] + 2], "face": [1, 0], "off": [PICNIC_C[0] - 76, PICNIC_C[1] + 4]},
+    {"id": "tw_picnic_e", "at": [PICNIC_C[0] + 50, PICNIC_C[1] + 2], "face": [-1, 0], "off": [PICNIC_C[0] + 76, PICNIC_C[1] + 4]},
+    {"id": "tw_picnic_n", "at": [PICNIC_C[0] + 4, PICNIC_C[1] - 24], "face": [0, 1], "off": [PICNIC_C[0] + 30, PICNIC_C[1] - 46]},
+    {"id": "tw_picnic_s", "at": [PICNIC_C[0] - 4, PICNIC_C[1] + 26], "face": [0, -1], "off": [PICNIC_C[0] - 4, PICNIC_C[1] + 50]},
+]
+
+# ══ LIVING IN THIMBLEWICK (docs/worlds/thimblewick.md) ═══════════════════════════════════════════════════════
+# The garden belongs to a house you never see. Its everyday things are giant to you, and they keep arriving: things
+# drop over the fence, the tea in the cup goes on being stirred, the gardener comes round with the watering can, the
+# dandelions go to seed. Four pieces, all from what the game already does: the secret's own fetch (FetchTrip), the
+# kit's lamp state (for the spoon), pickups, seats, the shared clock (DayClock), the world director
+# (mechanics/worlds/thimblewick.gd) over the pure TwGarden, and one server hook (Server.Worlds.Thimblewick).
+
+WORLD_ITEMS = [
+    {"id": 1380, "key": "tw_sequin", "name": "Sequin", "category": "trinket", "color": [0.96, 0.78, 0.26], "sell": 2},
+    {"id": 1381, "key": "tw_needle", "name": "Sewing Needle", "category": "trinket", "color": [0.80, 0.84, 0.90], "sell": 2},
+    {"id": 1382, "key": "tw_safety_pin", "name": "Safety Pin", "category": "trinket", "color": [0.82, 0.84, 0.88], "sell": 2},
+    {"id": 1383, "key": "tw_marble", "name": "Glass Marble", "category": "trinket", "color": [0.32, 0.64, 0.72], "sell": 2},
+    {"id": 1384, "key": "tw_doll_cup", "name": "Doll's Teacup", "category": "trinket", "color": [0.96, 0.92, 0.94], "sell": 2},
+    {"id": 1385, "key": "tw_brass_key", "name": "Little Brass Key", "category": "trinket", "color": [0.86, 0.66, 0.22], "sell": 2},
+    {"id": 1386, "key": "tw_ribbon", "name": "Curl of Ribbon", "category": "trinket", "color": [0.96, 0.56, 0.72], "sell": 2},
+    {"id": 1387, "key": "tw_clock", "name": "Dandelion Clock", "category": "material", "color": [0.96, 0.97, 1.0], "sell": 1,
+     "pickup": "a dandelion clock"},
+]
+
+
+def picture(rows):
+    """An ASCII picture (# = a tea leaf) as points in grid cells, centred on (0, 0)."""
+    pts = []
+    h = len(rows)
+    w = max(len(r) for r in rows)
+    for j, r in enumerate(rows):
+        for i, ch in enumerate(r):
+            if ch == "#":
+                pts.append([round(i - (w - 1) / 2, 1), round(j - (h - 1) / 2, 1)])
+    return pts
+
+
+# 1. OVER THE FENCE: each UTC day something from the house comes over the fence by one of the four ordinary gaps (never
+# the thimble's). Only a rabbit-shaped companion can fetch it; it brings it back like any find and sets it at your feet.
+# Take it: 3 coins and the thing itself, once a day (the server checks the day's gap and thing, and that you are by it).
+LOST_GAPS = ["gap_roots", "gap_hollow", "gap_stoop", "gap_corner"]
+GAP_NAMES = {
+    "gap_roots": "the old gap at the far west end of the fence",
+    "gap_hollow": "the gap between the two leaning pickets, west of the middle",
+    "gap_stoop": "the gap where a picket fell, north of the garden path",
+    "gap_corner": "the corner gap, far to the east",
+}
+THINGS = [
+    {"key": "tw_sequin", "label": "a sequin", "lore": "A sequin as wide as a shield, gold on one side and silver on the other. It came off something that went to a party.",
+     "drop": "It comes back through the gap with a gold sequin held up like a shield, and sets it at your feet, very pleased.",
+     "picture": ["..###..", ".#...#.", "#..#..#", ".#...#.", "..###.."]},
+    {"key": "tw_needle", "label": "a sewing needle", "lore": "A sewing needle, long as a lance. Its eye is big enough to climb through, and a whisker of red cotton is still in it.",
+     "drop": "It brings back a needle, carried crossways very carefully, and lays it down point away from you.",
+     "picture": ["......##", ".....#.#", "....##..", "...#....", "..#.....", ".#......", "#......."]},
+    {"key": "tw_safety_pin", "label": "a safety pin", "lore": "A safety pin, shut tight. Something was pinned with it once, and came loose, and went on without it.",
+     "drop": "It trots out with a safety pin, shut, swinging from its mouth, and drops it at your feet with a clink.",
+     "picture": ["#########", "#.......#", ".########"]},
+    {"key": "tw_marble", "label": "a glass marble", "lore": "A glass marble with an orange twist in it. The whole garden is curved in it, and you, very small.",
+     "drop": "It comes back rolling a glass marble in front of it with its nose, all the way to you.",
+     "picture": ["..##..", ".#..#.", "#.##.#", "#.##.#", ".#..#.", "..##.."]},
+    {"key": "tw_doll_cup", "label": "a doll's teacup", "lore": "A doll's teacup, pink-banded, with a handle. At your size it is simply a teacup, which feels like coming home.",
+     "drop": "It brings back a doll's teacup, carried by the handle, and sets it down without spilling a thing.",
+     "picture": ["#####..", "#...###", "#...#.#", "#...###", ".###..."]},
+    {"key": "tw_brass_key", "label": "a little brass key", "lore": "A little brass key, the sort that winds a clock or opens a diary. Somebody in the house is looking for it.",
+     "drop": "It comes back with a little brass key and sits on it until you look.",
+     "picture": [".##......", "#..######", ".##...#.#"]},
+    {"key": "tw_ribbon", "label": "a curl of ribbon", "lore": "A curl of pink ribbon, untied from a parcel. It is still curly from being wound round something.",
+     "drop": "It comes out trailing a pink ribbon behind it like a banner, and lets it fall in loops at your feet.",
+     "picture": ["#...#...#", ".#.#.#.#.", "..#...#.."]},
+]
+assert len(THINGS) == 7
+gap_by_id = {g["id"]: g for g in GAPS}
+LOST = {
+    "gaps": LOST_GAPS, "gap_names": GAP_NAMES, "things": THINGS,
+    "salt_gap": 1381, "salt_thing": 1387,
+    "coins": 3, "reach": 900.0, "take_reach": 60.0, "notice": 520.0,
+    "lines": {
+        "near": "Your companion's nose is going. Something has come over the fence near here today, something from the house.",
+        "near_far": "Your companion keeps looking along the fence. Something has come over it today, somewhere along there.",
+        "given": "You take it. %d coins, and a thing from the house to keep.",
+        "already": "You've had today's. Tomorrow something else will come over the fence.",
+        "far": "Walk over to it to take it.",
+        "lying": "It lies where your companion set it down, waiting for you.",
+    },
+}
+
+# 2. THE TEASPOON AND THE LEAVES: the spoon on the saucer is the kit's lamp state (one person's stir is everyone's,
+# and it settles back). Stirred, the tea goes round, slowing; then the leaves settle into a picture of today's thing,
+# lying toward today's gap; then over the last half minute they drift loose again. Sit on the saucer's edge to read them.
+TEA_SEATS = []
+for k, ang in enumerate([180, 225, 270, 315, 0, 135]):
+    a = math.radians(ang)
+    r = 142
+    at = [round(TEACUP[0] + math.cos(a) * r), round(TEACUP[1] + math.sin(a) * r)]
+    off = [round(TEACUP[0] + math.cos(a) * (r + 20)), round(TEACUP[1] + math.sin(a) * (r + 20))]
+    face = [round(-math.cos(a), 2), round(-math.sin(a), 2)]
+    TEA_SEATS.append({"id": "tw_saucer_%d" % k, "at": at, "face": face, "off": off})
+TEA = {
+    "spoon": "tw_teaspoon", "center": list(TEACUP), "radius": 86.0, "leaves": 30, "cell": 10.0, "offset": 26.0,
+    "warm_seconds": 150, "spin_seconds": 9.0, "spin": 2.6, "settle_from": 11.0, "settle_to": 26.0, "loosen": 30.0,
+    "seats": [s["id"] for s in TEA_SEATS], "watch": 240.0,
+    "lines": {
+        "stir": "You lean on the spoon and walk it round. The tea goes round with it, slow and heavy, and the leaves with it.",
+        "settling": "The leaves are settling. Sit on the saucer's edge and you could read them.",
+        "read": "The leaves have settled into %s, lying toward the fence: %s.",
+        "read_again": "%s, still, lying toward %s.",
+        "loose": "The leaves are drifting about. Somebody would have to stir it first.",
+        "companion": "Your companion puts its front paws on the rim and peers in.",
+    },
+}
+
+# 3. THE WATERING: every ten minutes on the shared clock, the gardener nobody sees comes round with the can and waters
+# one bed of the garden (which, from the clock: everyone sees the same rain at the same moment). First the can's
+# shadow, then great drops for forty seconds, then drips off every leaf. Under a clover leaf you keep dry. (Only beds
+# with clover in them get watered: the Hose Works, all metal and sun, has none to shelter under.)
+SHOWER_BEDS = [
+    {"id": "clover_commons", "name": "Clover Commons", "rect": [-1500, -620, 900, 760]},
+    {"id": "dew_run", "name": "the Dew Run", "rect": [-500, -620, 1000, 460]},
+    {"id": "button_meadow", "name": "Button Meadow", "rect": [-1500, 260, 900, 840]},
+    {"id": "doorstep", "name": "the Doorstep", "rect": [-500, 560, 1000, 560]},
+    {"id": "peg_corner", "name": "Peg Corner", "rect": [600, 260, 900, 840]},
+]
+SHOWER = {
+    "period_s": 600, "start_s": 150, "shadow_s": 7.0, "rain_s": 40.0, "drip_s": 30.0, "salt": 1383,
+    "beds": SHOWER_BEDS, "shelter": 22.0, "drops": 90, "fall": 0.55,
+    "lines": {
+        "shadow": "A great shadow slides over the flowers, and the air smells of rain. Somebody is coming round with the can.",
+        "rain": "Rain! Drops as big as your head, and every one of them a splash. Under a clover leaf you'd keep dry.",
+        "shelter": "You duck under a clover leaf. The rain drums on it.",
+        "together": "Someone else is under here with you. The rain drums on the leaf over both of you.",
+        "wet": "You're soaked through, and it's warm, and it doesn't matter at all.",
+        "after": "It stops as suddenly as it started. Every leaf is dripping and the whole bed glitters.",
+        "companion_shake": "Your companion shakes itself off, all over you.",
+    },
+}
+
+# 4. DANDELION CLOCKS: the dandelions have gone to seed, and clocks lie in the grass under them (pickups, back for
+# everyone after ten minutes). With one in your bag, Use says Blow: the server takes it and tells the whole garden, and
+# everyone sees your seeds lift and sail away on the breeze. Your companion goes bounding after them.
+DANDELIONS = [t for t in TREES if t[2] == "dandelion"]
+random.shuffle(DANDELIONS)
+PICKUPS = []
+for k, t in enumerate(DANDELIONS[:14]):
+    PICKUPS.append({"id": "tw_clock_%d" % k, "kind": "tw_clock", "position": [t[0] + 18, t[1] + 8], "regrow_seconds": 600})
+WISHES = {
+    "item": "tw_clock", "gap_ms": 3000, "seeds": 22, "drift_s": 16.0, "wind": [1.0, -0.3], "speed": 24.0,
+    "lines": {
+        "first": "You fill your lungs and blow. The seeds go up all at once, every one of them a wish, and the breeze takes them over the flowers.",
+        "again": ["Off they go, over the stalks.", "The seeds lift and turn and sail away.", "Whatever you wished, it's on its way."],
+        "need": "You'd need a dandelion clock. They lie in the grass under the dandelions that have gone to seed.",
+        "friend": "Somebody's wish goes sailing over.",
+        "companion": "Your companion watches the seeds go, ears up, leaning after them as if it might jump.",
+    },
+}
+
+# 5. THE PICNIC: four places on the handkerchief. Sat there, your companion settles beside you, a doll's teacup of
+# cordial is in your hands, and the ants carry crumbs off to their nest (one line always; another for each more of
+# you, since more of you drop more crumbs). Better together, worked out on every screen from who is drawn sat there,
+# so nothing new is sent: when somebody sits down with you, you both lift your cups (a clink); and after a little
+# while together the leaves at the bottom of your cups make one picture between you (TwGarden.picnic_reading: the
+# day and who's there, so it's the same on both screens). Alone, they make nothing much.
+PICNIC = {
+    "center": list(PICNIC_C), "seats": [s["id"] for s in PICNIC_SEATS], "crumb": list(PICNIC_CRUMB),
+    "nest": list(PICNIC_NEST), "near": 460.0,
+    "ants": {"per_line": 9, "speed": 8.0, "lines_max": 3},
+    "cup": {"china": [0.97, 0.95, 0.96], "band": [0.94, 0.56, 0.70], "drink": [0.92, 0.84, 0.46]},
+    "toast_s": 1.6, "read_after": 7.0, "salt": 1393, "watch_every": 22.0,
+    "readings": [
+        "a little boat with two in it. Somewhere to go together, then.",
+        "two birds on one twig, and neither in a hurry to fly.",
+        "a key and a door. Something will open for you both.",
+        "a ladder leaning on the fence. A long look over it, one day.",
+        "a teapot. There is more where this came from.",
+        "two paths meeting at a gate. You'll be glad you came this way.",
+        "a sunflower, turned toward you both. A long afternoon.",
+        "a snail, taking its time. So should you.",
+    ],
+    "lines": {
+        "sit": "You sit down on the handkerchief. Somebody has set out a picnic: a crumb of cake as big as a hay bale, a bottle top of cordial, and a doll's teacup to drink it from.",
+        "alone": "There are a few leaves at the bottom of your cup, but they don't make anything much. Tea leaves like company.",
+        "together": "You both look into your cups. The leaves at the bottom have made one picture between them: %s",
+        "toast": "Somebody sits down with you. You both lift your cups.",
+        "join": "You sit down with them, and you both lift your cups.",
+        "ants": "A line of ants has found the crumb. They're carrying it off, a piece at a time, to a nest in the grass.",
+        "ants_more": "More of you, more crumbs: another line of ants has started.",
+        "companion": "Your companion settles beside you and watches the ants go by, very seriously.",
+        "watering": "Over in %s the watering is going by. You can hear it from here, and you're dry.",
+    },
+}
+
+# 6. SOUNDS FOR THE GARDEN (gates-of-elyra/tools/gen_thimblewick_sounds.py; F major pentatonic, the waltz's key). Each
+# plays once, positionally where it happens, at the Sound slider's level, and only on events every screen already
+# has: a stir (the lamp state), the watering (the clock), a wish (the server's `blown`), your own companion at the
+# fence, a passing bee (yours alone), sitting down together at the picnic (who's drawn sat), and the house's far-off
+# everyday sounds (one at most every slot of the shared clock, so everyone in the garden hears the same door). `db` is
+# set from each file's measured loudness so they all sit well under the music (-16 LUFS files played at -22 dB).
+A = "res://assets/audio/tw_%s_%d.ogg"
+SOUNDS = {
+    "max_distance": 640.0,
+    "spoon": {"files": [A % ("spoon", i) for i in range(3)], "db": -26.0, "again": [1.4, 3.3]},
+    "drop": {"files": [A % ("drop", i) for i in range(4)], "db": -32.0, "every": [0.2, 0.55]},
+    "leaf": {"files": [A % ("leaf", i) for i in range(3)], "db": -28.0, "every": [0.16, 0.4]},
+    "seeds": {"files": [A % ("seeds", i) for i in range(2)], "db": -21.0},
+    "rustle": {"files": [A % ("rustle", i) for i in range(2)], "db": -28.0},
+    "bee": {"files": [A % ("bee", i) for i in range(2)], "db": -38.0, "every": [45.0, 110.0], "span": 300.0, "seconds": 3.4},
+    "clink": {"files": [A % ("clink", i) for i in range(2)], "db": -26.0},
+    "house": {"files": [A % ("house", i) for i in range(4)], "db": [-28.0, -33.0, -36.0, -39.0],
+              "period_s": 80, "chance": 0.55, "salt": 1391, "kinds": 4},
+}
+
+LIFE = {"lost": LOST, "tea": TEA, "shower": SHOWER, "wishes": WISHES, "picnic": PICNIC, "sounds": SOUNDS}
+HANGOUT = {
+    "lamps": {
+        "types": ["tw_teaspoon"], "reach": 46, "notice": 0, "warm_seconds": TEA["warm_seconds"],
+        "label": "a teaspoon", "verb": "Stir", "icon": "tw_teaspoon",
+        "lines": {"first": TEA["lines"]["stir"], "lit": [TEA["lines"]["stir"]],
+                  "warm": "You give it another turn. The tea goes round again.", "far": "Walk up to the spoon to stir."},
+    },
+}
+SIT_LINES = ["You sit on the saucer's edge with your feet over the tea.", "You sit on the rim of the saucer. The china is warm from the sun."]
+
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
 S = "res://assets/sprites/"
 
@@ -315,7 +586,8 @@ PICKET_NAMES = ["picket_plain_0", "picket_plain_1", "picket_plain_0", "picket_pl
 GRASS_NAMES = ["grass0", "grass1", "grass2"]
 CLOVER_NAMES = ["clover0", "clover0", "clover1"]
 PROP_TYPES = ["gap_worn", "red_thread", "cotton_reel", "flagstone", "clothes_peg", "lost_button", "watering_can", "coiled_hose",
-              "tipped_pot", "snail_shell", "seed_packet", "bottle_cap", "dewdrop"]
+              "tipped_pot", "snail_shell", "seed_packet", "bottle_cap", "dewdrop", "tw_teaspoon",
+              "tw_hanky", "tw_crumb", "tw_cordial_cap", "tw_anthill"]
 
 
 def flower(name, sway=0.3):
@@ -528,6 +800,12 @@ out.append('\t"paths": [\n%s\n\t],' % block([{"from": list(a), "to": list(b), "c
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+out.append('\t"items": [\n%s\n\t],' % block(WORLD_ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"seats": [\n%s\n\t],' % block(TEA_SEATS + PICNIC_SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
+out.append('\t"thimblewick": %s,' % json.dumps(LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -559,6 +837,31 @@ for t in d["trees"]:
     if t[2] != "picket":
         for g in GAPS:
             assert math.hypot(t[0] - g["mouth"][0], t[1] - g["mouth"][1]) > 50, "a tree stands at gap %s's mouth" % g["id"]
+# living in Thimblewick: the lost things' gaps are ordinary ones; the seats sit on the saucer, clear of the tea; the
+# clocks lie clear of every stalk and the pond; the items are in Thimblewick's own block
+assert all(gid in gap_by_id and gid != THIMBLE_GAP for gid in LOST_GAPS)
+for s in TEA_SEATS:
+    r = math.hypot(s["at"][0] - TEACUP[0], s["at"][1] - TEACUP[1])
+    assert PONDS[0]["radius"] + 14 < r < 160, s
+for pk in d["pickups"]:
+    x, y = pk["position"]
+    assert all(math.hypot(x - t[0], y - t[1]) > 12 for t in d["trees"]), pk
+    assert math.hypot(x - TEACUP[0], y - TEACUP[1]) > 170 and y > FENCE_Y + 40, pk
+assert all(1380 <= it["id"] <= 1399 and it["key"].startswith("tw_") for it in d["items"])
+assert all(len(picture(t["picture"])) <= TEA["leaves"] for t in THINGS)
+for b in SHOWER_BEDS:
+    x0, y0, w, h = b["rect"]
+    assert sum(1 for t in d["trees"] if t[2] == "clover" and x0 <= t[0] < x0 + w and y0 <= t[1] < y0 + h) >= 4, b["id"]
+# the picnic: on dry lawn (no watering bed), clear of every stalk and the teacup; seats on the cloth
+x0, y0, w, h = PICNIC_RECT
+assert not any(b["rect"][0] <= PICNIC_C[0] < b["rect"][0] + b["rect"][2] and b["rect"][1] <= PICNIC_C[1] < b["rect"][1] + b["rect"][3] for b in SHOWER_BEDS)
+for s_ in PICNIC_SEATS:
+    assert x0 <= s_["at"][0] <= x0 + w and y0 <= s_["at"][1] <= y0 + h, s_
+    for pt in (s_["at"], s_["off"]):
+        assert all(math.hypot(pt[0] - t[0], pt[1] - t[1]) > 16 for t in d["trees"]), (s_["id"], pt)
+assert math.hypot(PICNIC_C[0] - TEACUP[0], PICNIC_C[1] - TEACUP[1]) > 160 + 70
+assert all(not _in_clear(p["position"][0], p["position"][1], 0) or p["id"].startswith("tw_picnic") for p in d["props"])
+assert len(PICNIC["readings"]) == 8
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

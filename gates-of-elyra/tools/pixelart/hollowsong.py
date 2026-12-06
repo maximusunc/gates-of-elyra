@@ -406,7 +406,101 @@ def _p_board(c):
     c.poly([(0, 7), (17, 7), (15, 4), (2, 4)], lambda x, y, dx, dy: c.put(x, y, lit(CLOTH_RED, dx, dy, 6)))
 
 
+# ------------------------------------------------------------------ living in the canyon (docs/worlds/hollowsong.md)
+GOLD = (1.0, 0.86, 0.52)
+STRING = (0.98, 0.92, 0.78)
+SLICK = ((0.62, 0.44, 0.32), (0.84, 0.66, 0.50), (0.96, 0.86, 0.70))     # sun-warmed slickrock
+FEATHER = ((0.30, 0.22, 0.18), (0.56, 0.42, 0.32), (0.86, 0.76, 0.62))
+SAGEP = ((0.34, 0.44, 0.38), (0.54, 0.66, 0.58), (0.78, 0.88, 0.80))
+
+
+def _p_ledge(c):
+    """A flat sandstone ledge to sit on, warm from the sun, with a darker edge where it was cut by water."""
+    gy = c.h - 2
+    cx = c.w // 2
+    c.poly([(1, gy - 1), (2, gy - 5), (cx, gy - 7), (c.w - 3, gy - 5), (c.w - 2, gy - 1), (cx, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(SLICK, dx * 0.5, dy * 1.4, 7)))
+    c.line((3, gy - 1), (c.w - 4, gy - 1), lambda x, y, dx, dy: c.put(x, y, SLICK[0]))
+    c.put(cx - 4, gy - 4, SLICK[2])
+    c.put(cx + 3, gy - 5, SLICK[2])
+
+
+def _p_harp(c):
+    """A WIND-HARP: two weathered juniper posts with a crossbar, five strings of gut between them, a strip of red
+    cloth tied on for the wind, and a stone at each foot. The strings are light (not inked), so they read thin."""
+    gy = c.h - 2
+    lx, rx = 3, c.w - 5
+    for px in (lx, rx):
+        c.poly([(px, 5), (px + 2, 4), (px + 2, gy), (px, gy)], lambda x, y, dx, dy: c.put(x, y, lit(DRYWOOD, dx * 1.6, 0.0, 2)))
+        c.ellipse(px + 1, gy - 1, 3, 1.6, lambda x, y, dx, dy: c.put(x, y, lit(RED, dx, dy, 3)))
+    c.line((lx - 1, 5), (rx + 3, 3), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[1]), width=2.0)
+    c.line((lx, 6), (rx + 2, 4), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[0]))
+    for i in range(5):   # the strings, slanting a little with the crossbar
+        sx = lx + 4 + i * 2
+        c.line((sx, 6 - i * 0.4), (sx, gy - 5), lambda x, y, dx, dy: c.glow(x, y, mix(STRING, GOLD, 0.25 * (i % 2))))
+    c.line((lx + 3, gy - 5), (rx - 1, gy - 5), lambda x, y, dx, dy: c.put(x, y, DRYWOOD[0]))     # the bottom bar
+    c.poly([(rx + 2, 4), (rx + 4, 5), (rx + 5, 11), (rx + 3, 9)], lambda x, y, dx, dy: c.put(x, y, lit(CLOTH_RED, dx, dy, 3)))
+
+
+def _p_slab(c):
+    """A long slab of slickrock on the Red Stair, tilted to the sunset, the warmest place in the canyon to lie
+    back on. Its upper (west) end is a little raised, like a pillow."""
+    gy = c.h - 2
+    c.poly([(1, gy - 2), (3, gy - 9), (c.w - 4, gy - 8), (c.w - 2, gy - 2), (c.w - 5, gy), (3, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(SLICK, dx * 0.15, dy * 1.6, 9)))
+    c.ellipse(6, gy - 7, 4, 2.2, lambda x, y, dx, dy: c.put(x, y, SLICK[2] if dy < 0 else SLICK[1]))
+    c.line((4, gy - 1), (c.w - 6, gy - 1), lambda x, y, dx, dy: c.put(x, y, SLICK[0]))
+    for x in (12, 21, 29):
+        c.put(x, gy - 5, SLICK[0])
+
+
+# ---- what the canyon kept today (a daily find): a song-pebble, worn through by the wind, glinting in the dust
+def kept_pebble():
+    """A small pale pebble with a hole worn through it, half in the dust, a glint on it. Foot (6, 9)."""
+    c = Canvas(13, 12)
+    gy = 9
+    c.ellipse(6, gy, 5.5, 1.4, lambda x, y, dx, dy: c.put(x, y, (0.70, 0.52, 0.38), solid=False, alpha=0.6))
+    c.ellipse(6, gy - 3, 4.4, 3.2, lambda x, y, dx, dy: c.put(x, y, lit(CREAM, dx, dy, 4)))
+    c.disc(7, gy - 3, 1.1, lambda x, y, dx, dy: c.put(x, y, RED[0]))
+    c.glow(4, gy - 5, (1.0, 0.98, 0.9))
+    c.outline()
+    return c.img
+
+
+def item_icon(key):
+    """A world item's small picture (16 x 16), drawn by ItemIcon in the bag, on the hotbar and on the ground."""
+    c = Canvas(16, 16)
+    if key == "hs_flat_stone":
+        c.ellipse(8, 10, 6.4, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(RED, dx, dy * 1.4, 6)))
+        c.line((3, 10), (13, 10), lambda x, y, dx, dy: c.put(x, y, CREAM[2]) if x % 2 else None)
+        c.put(5, 8, RED[2])
+    elif key == "hs_wren_feather":
+        c.line((4, 14), (11, 2), lambda x, y, dx, dy: c.put(x, y, FEATHER[0]))
+        for i in range(2, 11):
+            t = i / 11.0
+            x0, y0 = 4 + 7 * t, 14 - 12 * t
+            w = 2.6 * math.sin(t * math.pi)
+            c.line((x0, y0), (x0 - w, y0 - w * 0.4), lambda x, y, dx, dy: c.put(x, y, FEATHER[2] if i % 3 == 0 else FEATHER[1]))
+            c.line((x0, y0), (x0 + w, y0 + w * 0.3), lambda x, y, dx, dy: c.put(x, y, FEATHER[1] if i % 2 else FEATHER[0]))
+    elif key == "hs_sage":
+        c.line((8, 14), (8, 4), lambda x, y, dx, dy: c.put(x, y, SAGEP[0]))
+        for y0, side in [(5, -1), (7, 1), (9, -1), (11, 1), (4, 1)]:
+            c.ellipse(8 + side * 2.2, y0, 2.0, 1.1, lambda x, y, dx, dy: c.put(x, y, lit(SAGEP, dx, dy, 2)))
+    else:   # hs_song_pebble: a pale pebble with a wind-worn hole, a glint
+        c.ellipse(8, 9, 5.6, 4.6, lambda x, y, dx, dy: c.put(x, y, lit(CREAM, dx, dy, 5)))
+        c.disc(9, 9, 1.4, lambda x, y, dx, dy: c.put(x, y, RED[0]))
+        c.glow(5, 6, (1.0, 0.98, 0.92))
+    c.outline()
+    return c.img
+
+
+ITEM_KEYS = ["hs_flat_stone", "hs_wren_feather", "hs_sage", "hs_song_pebble"]
+
+
 PROP_BUILDERS = {
+    "hs_ledge": ((22, 10), _p_ledge),
+    "hs_harp": ((22, 38), _p_harp),
+    "hs_slab": ((38, 14), _p_slab),
     "hs_boulder": ((25, 18), _p_boulder),
     "hs_cairn": ((15, 20), _p_cairn),
     "hs_hoodoo": ((19, 46), _p_hoodoo),

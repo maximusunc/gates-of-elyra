@@ -30,6 +30,8 @@ const NEW_BLOOM_MS := 1800000  # a flower that opened within this long is "new" 
 const OPENED_NEAR := 320.0     # a flower opening this near you is told
 const FRIEND_NEAR := 420.0     # a friend's planting this near you is told
 const HERB_KEYS := ["drowsy_blossom", "moss_mint", "sleepbud"]
+var _seed_keys: Array = HERB_KEYS.duplicate()   # what a seed is made of (spec `seed_items`; Dozewood's herbs by default)
+var _label := "the Night Garden"
 const DEFAULT_GLOW := Color(0.92, 0.94, 1.0)
 
 var _host: Node
@@ -101,6 +103,13 @@ func configure(data: Dictionary) -> void:
 	_names = cfg.get("names", {})
 	_lore = cfg.get("lore", {})
 	_lines = cfg.get("lines", {})
+	# THE WORLD KIT: what a seed is made of (item keys; the server's Server.Garden reads the same) and the bed's name.
+	_seed_keys = (cfg.get("seed_items", []) as Array).duplicate() if cfg.get("seed_items", []) is Array else []
+	if _seed_keys.is_empty():
+		_seed_keys = HERB_KEYS.duplicate()
+	_label = String(cfg.get("label", "the Night Garden"))
+	if Net.has_inventory():
+		_on_inventory(Net.inventory())
 	var kinds: Array = cfg.get("kinds", [])
 	var atlas_path := String(cfg.get("atlas", ""))
 	var atlas: Texture2D = load(atlas_path) if atlas_path != "" and ResourceLoader.exists(atlas_path) else null
@@ -118,7 +127,7 @@ func configure(data: Dictionary) -> void:
 		_view.setup(_scenery, atlas, Vector2i(int(fr[0]), int(fr[1])), Vector2(float(ft[0]), float(ft[1])), spots, kinds, glows)
 	for i in g.size():
 		interactables.append({
-			"pos": g.position_of(i), "label": "the Night Garden", "id": "garden_spot_%d" % i, "tags": ["soft", "small"],
+			"pos": g.position_of(i), "label": _label, "id": "garden_spot_%d" % i, "tags": ["soft", "small"],
 			"kind": "garden", "render_index": -1, "lore": "", "affordances": {}, "form_effects": {}, "flare": false,
 			"garden_spot": i,
 		})
@@ -301,7 +310,7 @@ func _on_refused(_spot: int, reason: String) -> void:
 func _on_inventory(items: Array) -> void:
 	_herbs = 0
 	for it in items:
-		if it is Dictionary and String((it as Dictionary).get("key", "")) in HERB_KEYS:
+		if it is Dictionary and String((it as Dictionary).get("key", "")) in _seed_keys:
 			_herbs += int((it as Dictionary).get("quantity", 0))
 
 

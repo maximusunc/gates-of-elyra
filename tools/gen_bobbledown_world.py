@@ -157,7 +157,7 @@ SPECIAL += [
 # Gumdrop Hills, the Puffwood, Jellybottom, Lollipop Grove, the Bubblefield, the Pillow Dunes.
 SPECIAL += [
     prop("hills_stone", "marsh_stone", (-1000, -1150), STRAWBERRY, "a sugared stone", solid=True, radius=9,
-         lore="The gumdrops grow a little every time it rains. It rains sugar here, about once a year, and everyone goes outside with their mouths open."),
+         lore="The gumdrops grow a little every time it rains. It rains sugar here every so often, never on a day anyone expects, and everyone goes outside with their mouths open."),
     prop("puff_bench", "candy_bench", (-1050, 300), BUBBLEGUM, "a bench in the Puffwood",
          "The puff-trees are softer than they look, and they look very soft. Some of the puffkins live inside them."),
     prop("jelly_stone", "marsh_stone", (-900, 1150), SKY, "a stone by the pools", solid=True, radius=9,
@@ -185,6 +185,66 @@ CHIMES = [
 ]
 for cid, pos, col in CHIMES:
     SPECIAL.append(prop(cid, "chime_bubble", pos, col, "a chime-bubble", CHIME_LORE, tags=["chime", "music", "round"], flare=True))
+
+# ── LIVING IN BOBBLEDOWN (docs/worlds/bobbledown.md) ───────────────────────────────────────────────────
+# The secret is the start. Everything here grows out of the world's one idea: it was BREATHED, and it still is.
+# The world's own director (gates-of-elyra/scripts/presentation/mechanics/worlds/bobbledown.gd) and server hook
+# (server/lib/server/worlds/bobbledown.ex) compose them from what the game already does:
+#   * DOUBLE BUBBLES: every visitor walks about in a soap bubble, and two that come close join the way real ones do,
+#     with one shared wall between them (a friend, your companion; three of you make a little foam). The look's
+#     `bubble` block, and the director's `bobbledown.join` numbers.
+#   * THE BURBLER'S BREATHING: every few minutes the Fizzwell heaves and lets out one big breath. It rises, drifts out
+#     over the world on a way that's a pure function of the clock (everyone sees the same breath in the same place),
+#     and settles at one of the breath spots, where it lies in its bubble until somebody pops it (a flare, so everyone
+#     near sees) or the next one settles. Then it's the little thing it was always going to be, for a while.
+#   * THE LULLABY STAND on the Fizzwell's south shore: seven note-bubbles anyone can play, heard by everyone; play the
+#     lullaby through and the Burbler sighs in its sleep.
+#   * SUGAR RAIN on an odd, unannounced day; the DREAMING PILLOWS in the Pillow Dunes (lie back, watch the dreams go
+#     over); and the old candy benches, now somewhere to sit.
+
+# The Lullaby Stand: seven note-bubbles in a gentle arc on the south shore, west of where the first breath rises,
+# lowest on the left. Each rings one note of the lullaby (Bb major pentatonic, the key of the world's music) for
+# everyone in the world: a flare, relayed.
+NOTE_NAMES = ["the lowest", "the second", "the third", "the middle", "the fifth", "the sixth", "the highest"]
+NOTE_COLS = [STRAWBERRY, PEACH, LEMON, MINT, SKY, LILAC, BUBBLEGUM]
+STAND = []
+STAND_AT = (-214, -36)
+for i in range(7):
+    u = (i - 3) / 3.0
+    pos = (STAND_AT[0] - 48 + 16 * i, STAND_AT[1] + round(8 * u * u))
+    nid = "bd_note_%d" % i
+    STAND.append(nid)
+    SPECIAL.append(prop(nid, "bd_note_bubble", pos, NOTE_COLS[i], "a note-bubble",
+                        "It rings %s note of the lullaby." % NOTE_NAMES[i], tags=["music", "round", "small"], flare=True))
+SPECIAL.append(prop("bd_stand_sign", "sign_bubble", (STAND_AT[0] + 2, STAND_AT[1] + 42), LILAC, "a little round sign",
+                    "THE LULLABY, says the sign. Seven notes, the lowest on the left. The Burbler's lullaby starts at the top "
+                    "and comes down them one at a time, like a sigh. Underneath, smaller: \"It can hear you from here.\""))
+# where the Burbler's sigh rises when the lullaby is played through: the near water, in view of the stand
+SIGH_AT = [-150, -196]
+
+# The Dreaming Pillows: three long cloud-pillows lying in the Pillow Dunes, to lie back on and watch the sky.
+PILLOWS = []
+SEATS = []
+for i, (x, y) in enumerate([(1376, 972), (1450, 1004), (1520, 966)]):
+    pid = "bd_pillow_%d" % i
+    PILLOWS.append(pid)
+    SPECIAL.append(prop(pid, "bd_dune_pillow", (x, y), [PEACH, CREAM, BUBBLEGUM][i], "a dreaming pillow",
+                        "A long cloud-pillow, sun-warm, with a dent where a head goes. Lie back on it a while and watch the "
+                        "sky: the Fizzwell's bubbles drift over the dunes, and it's easier to see what they're dreaming of.",
+                        tags=["soft", "round", "quiet"]))
+    # you lie along it, head to the plump end on the left
+    SEATS.append({"id": pid, "at": [x + 2, y - 8], "face": [-1.0, 0.0], "off": [x, y + 18], "pose": "lie", "pose_lift": 3})
+
+# The candy benches (they were always there): now you can sit on them, two to a bench, facing out.
+BENCHES = [("green_bench", (-140, 940)), ("fizz_bench", (330, -60)), ("hush_bench", (0, -940)), ("puff_bench", (-1050, 300))]
+for bid, (bx, by) in BENCHES:
+    for k, dx in (("a", -10), ("b", 10)):
+        SEATS.append({"id": "%s_%s" % (bid, k), "at": [bx + dx, by - 6], "face": [0.0, 1.0], "off": [bx + dx, by + 12],
+                      "pose_lift": 4})
+
+SIT_LINES = ["You sit down. Everything here is soft, including the bench.",
+             "You sit a while. Somewhere a bubble pops, very small and very far away.",
+             "A good place to sit. Your companion settles beside you, a little round at the edges."]
 
 # ── procedural scatter ──────────────────────────────────────────────────────────────────────────────
 placed = []
@@ -336,6 +396,112 @@ creatures("pillow_dunes", "puffkin", 3, 220)
 
 ALL_PROPS = SPECIAL + PROPS
 
+def open_spot(x, y, tree_gap=30, prop_gap=18):
+    """The nearest place to (x, y), searched outward in rings, that's clear of trees, props, ponds and paths: where a
+    breath can settle, or a lump of rock sugar lie, in plain sight."""
+    for ring in range(0, 40):
+        for k in range(max(1, ring * 6)):
+            a = k / max(1, ring * 6) * math.tau
+            px, py = round(x + math.cos(a) * ring * 8), round(y + math.sin(a) * ring * 8)
+            if any(math.hypot(px - t[0], py - t[1]) < tree_gap for t in TREES):
+                continue
+            if any(math.hypot(px - lm["position"][0], py - lm["position"][1]) < 60 for lm in LANDMARKS):
+                continue
+            if any(math.hypot(px - p["position"][0], py - p["position"][1]) < prop_gap for p in ALL_PROPS):
+                continue
+            if any(math.hypot(px - pd["center"][0], py - pd["center"][1]) < pd["radius"] + 20 for pd in PONDS):
+                continue
+            if any(_seg_dist((px, py), a2, b2) < 24 for a2, b2 in PATHS):
+                continue
+            return [px, py]
+    raise SystemExit("no open spot near %s" % ((x, y),))
+
+
+# ── the world's own items: only what a sugar-rain day leaves in the hills ────────────────────────────────
+ITEMS = [
+    {"id": 1002, "key": "bd_rock_sugar", "name": "Rock Sugar", "category": "trinket", "color": [1.0, 0.92, 0.96],
+     "sell": 2},
+]
+
+# ── THE BURBLER'S BREATHING: where its breaths settle ───────────────────────────────────────────────────
+# Twelve open places round the world, one or two a region, well away from the lagoon: a breath drifts a long way
+# before it comes down. Each is an unseen, touchable prop (`bd_breath_spot`, flare: true) so a pop is relayed to
+# everyone near by the server's ordinary flare relay; the director draws the breath, and hides every spot but the ones
+# holding a breath or what one became.
+BREATH_HINTS = [(-330, 720), (330, 780), (-980, 520), (-1380, -120), (-1080, -820), (-330, -1220), (330, -1010),
+                (1000, -1020), (880, 300), (1420, 80), (-820, 1300), (900, 1060)]
+BREATH_SPOTS = []
+for i, (hx, hy) in enumerate(BREATH_HINTS):
+    pos = open_spot(hx, hy, tree_gap=34, prop_gap=26)
+    p = prop("bd_breath_%d" % i, "bd_breath_spot", pos, CREAM, "a breath, just settled",
+             "One of the Old Burbler's breaths, come down to rest.", tags=["round", "breath"], flare=True)
+    BREATH_SPOTS.append(p)
+    ALL_PROPS.append(p)
+
+BREATH = {
+    "spots": [p["id"] for p in BREATH_SPOTS],
+    "positions": [p["position"] for p in BREATH_SPOTS],
+    # one breath every `period` s, all the world's clock: it SWELLS in the water, RISES out of it, DRIFTS to its spot,
+    # and comes DOWN there at `land` s; it lies there until the next one lands, then is what it became for `keep` more
+    "period": 240, "swell": 6, "rise": 24, "drift": 150, "land": 162, "keep": 5,
+    "from": [20, -176], "height": 50, "radius": 26, "salt": 23,
+    # what a breath becomes (the bd_breath atlas's rows); about one breath in `rare_every` becomes a bobbling instead
+    "kinds": ["gumdrop", "puffling", "lollipop", "bubblebloom", "jellydome"], "rare": "bobbling", "rare_every": 24,
+    "names": {"gumdrop": "little gumdrop", "puffling": "puffling", "lollipop": "baby lollipop",
+              "bubblebloom": "bubble-bloom", "jellydome": "jelly-dome", "bobbling": "brand-new bobbling"},
+    "lore": {"gumdrop": "A gumdrop no bigger than your thumb, sugared all over. It will be a hill one day, if it's patient.",
+             "puffling": "A puff-tree small enough to cup in your hands. It sways when nobody's looking.",
+             "lollipop": "A lollipop on a stick, the swirl still going round, very slowly.",
+             "bubblebloom": "A bubble-bloom with one tiny bubble on top. It wobbles when you breathe near it.",
+             "jellydome": "A little jelly-dome, with a bubble caught in it like a thought.",
+             "bobbling": "A bobbling, brand new, blinking at everything. It looks at you as if you're the roundest thing it's ever seen."},
+    # the pop is the server's to pay: once a UTC day, standing by the breath that has settled (Server.Worlds.Bobbledown)
+    "reach": 64, "server_reach": 90, "coins": 3,
+    "lines": {"first_rise": "The Fizzwell heaves, and lets out one big, slow breath. It drifts off over Bobbledown.",
+              "settled": "Your companion has seen where the breath came down.",
+              "popped": "It pops, softly, and there's a %s where it was, blinking in the light.",
+              "paid": "It pops, softly, and there's a %s where it was. Tucked in beside it: %d coins.",
+              "seen": "A %s, just breathed. %s",
+              "older": "A %s, breathed a little while ago. %s",
+              "away": "Walk up to it to pop it."},
+}
+
+# ── the hangout: only the world kit's daily-find payout, behind SUGAR RAIN's rock sugar ─────────────────
+HANGOUT = {
+    "daily_finds": [
+        {"key": "rock_sugar",
+         "spots": [open_spot(x, y) for x, y in [(-1520, -1150), (-1180, -1240), (-860, -980), (-1560, -700), (-1080, -560),
+                                                (-760, -760), (-1400, -900), (-920, -1300)]],
+         "rule": {"mode": "shuffle", "per_day": 3, "salt": 29, "occasional": {"every": 9, "salt": 61}},
+         "reach": 56, "coins": 4, "item": "bd_rock_sugar", "count": 1, "per": "day",
+         "label": "some rock sugar", "lore": "Sugar from the sky, set hard into little crystals where it landed. It tastes of pink.",
+         "item_name": "a lump of rock sugar", "look": {"sprite": "res://assets/sprites/bd_rock_sugar_find.png", "foot": [12, 21]},
+         "show": "always", "notice": 220, "verb": "Take",
+         "lines": {"given": "You pick up the rock sugar. %d coins{item}.",
+                   "already": "You've had your share of today's sugar. Leave some for the bobblings.",
+                   "not_today": "The sugar's all melted away.",
+                   "away": "Walk up to it to pick it up."}},
+    ],
+}
+
+# The world's own director's block (mechanics/worlds/bobbledown.gd): double bubbles, the Burbler's breathing, the
+# lullaby's notes, sugar rain, bubble-gazing. The server hook reads `breath` too (the same numbers on both sides).
+OWN = {
+    # two bubbles join when their centres come within (r1 + r2) * `join`, and let go past (r1 + r2) * `part`
+    "join": {"join": 0.92, "part": 1.02, "plip_after": 1.5},
+    "breath": BREATH,
+    "notes": ["res://assets/audio/bd_chime_%d.ogg" % i for i in range(7)],
+    "note_db": -12,
+    # each chime-bubble out in the world (the secret's seven) rings one note of the lullaby, the same as the stand's
+    "chimes": {cid: i for i, (cid, _, _) in enumerate(CHIMES)},
+    "stand": {"notes": STAND, "lullaby": [6, 5, 4, 3, 2, 1, 0], "gap": 12.0, "sigh": SIGH_AT, "near": 360,
+              "line": "The last note settles. Down in the Fizzwell, the Old Burbler sighs in its sleep, and one big slow bubble rises."},
+    "sugar_rain": {"find": "rock_sugar", "gumdrop_grow": 1.08,
+                   "line": "Something sparkles on your sleeve. Sugar. It's raining sugar."},
+    "gaze": {"seats": PILLOWS, "after": 4.0, "fade_in": 5.0, "fade_out": 3.0, "every": 2.6, "max": 7,
+             "line": "You lie back on the pillow. The Fizzwell's bubbles drift over the dunes, and each one has a dream in it."},
+}
+
 # ── the world's own ART OVERRIDE ────────────────────────────────────────────────────────────────────
 S = "res://assets/sprites/"
 ART = {
@@ -378,11 +544,15 @@ ART = {
         "pool": {"render": "soft"},
         "river": {"render": "soft"},
         "props": {"extra_types": ["marsh_stone", "bubble_bloom", "jellybeans", "puff_bush", "fizz_spring", "candy_bench",
-                                  "chime_bubble", "bubble_lamp", "pebble_pops", "cloud_cushion", "sign_bubble"]},
+                                  "chime_bubble", "bubble_lamp", "pebble_pops", "cloud_cushion", "sign_bubble",
+                                  "bd_note_bubble", "bd_dune_pillow"],
+                  # where the Burbler's breaths settle: touchable, but the world director draws the breath itself
+                  "unseen": ["bd_breath_spot"]},
         "prop_lights": {
             "chime_bubble": {"radius": 40, "y": -44, "alpha": 0.34, "motes": 4, "size": 1.6,
                              "saturate": True, "ripple": True},
             "bubble_lamp": {"radius": 26, "y": -27, "alpha": 0.26},
+            "bd_note_bubble": {"radius": 12, "y": -15, "alpha": 0.18, "saturate": True},
             "bubble_bloom": {"radius": 14, "y": -15, "alpha": 0.14},
             "fizz_spring": {"radius": 16, "y": -4, "alpha": 0.16, "motes": 3},
         },
@@ -491,6 +661,11 @@ out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
 out.append('\t"companion_spawn": %s,' % json.dumps(COMPANION_SPAWN))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES))
+out.append('\t"hangout": %s,' % json.dumps(HANGOUT, separators=(", ", ": "), ensure_ascii=False))
+out.append('\t"bobbledown": %s,' % json.dumps(OWN, separators=(", ", ": "), ensure_ascii=False))
 out.append('\t"ponds": [\n%s\n\t],' % block(PONDS))
 out.append('\t"paths": [\n%s\n\t],' % block(path_objs))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
@@ -524,6 +699,29 @@ for cid, pos, _ in CHIMES:
     assert region, cid
     assert abs(pos[0]) < BOUNDS_MAX[0] - 250 and abs(pos[1]) < BOUNDS_MAX[1] - 200, "%s is too near the edge" % cid
     assert all(math.hypot(pos[0] - pd["center"][0], pos[1] - pd["center"][1]) > pd["radius"] + 30 for pd in PONDS), cid
+# living in Bobbledown
+for it in d["items"]:
+    assert 1000 <= it["id"] <= 1019 and it["key"].startswith("bd_"), it
+seat_ids = [s["id"] for s in d["seats"]]
+assert len(seat_ids) == len(set(seat_ids)) == 3 + 2 * len(BENCHES)
+assert all(sid in seat_ids for sid in OWN["gaze"]["seats"])
+assert all(by_id[n].get("flare") for n in OWN["stand"]["notes"])
+assert sorted(OWN["stand"]["lullaby"]) == list(range(7)) and len(OWN["chimes"]) == 7
+for p in d["props"]:
+    if p["type"] in ("bd_note_bubble", "bd_dune_pillow", "sign_bubble"):
+        x, y = p["position"]
+        assert all(math.hypot(x - pd["center"][0], y - pd["center"][1]) > pd["radius"] + 12 for pd in PONDS), p["id"]
+# every breath spot is touchable (a pop is a relayed flare), well out from the lagoon, and the spots are apart
+fx, fy = BREATH["from"]
+for i, p in enumerate(BREATH_SPOTS):
+    assert by_id[p["id"]].get("flare") and by_id[p["id"]].get("interactive"), p["id"]
+    assert math.hypot(p["position"][0] - fx, p["position"][1] - fy) > 500, p["id"]
+    for q in BREATH_SPOTS[i + 1:]:
+        assert math.hypot(p["position"][0] - q["position"][0], p["position"][1] - q["position"][1]) > 300, (p["id"], q["id"])
+assert BREATH["swell"] < BREATH["rise"] < BREATH["drift"] < BREATH["land"] < BREATH["period"]
+assert set(BREATH["names"]) == set(BREATH["kinds"]) | {BREATH["rare"]} == set(BREATH["lore"])
+for f in HANGOUT["daily_finds"]:
+    assert len({tuple(s) for s in f["spots"]}) == len(f["spots"]), f["key"]
 kinds = {}
 for t in d["trees"]:
     k = t[2] if len(t) > 2 else "tree"

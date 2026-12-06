@@ -30,6 +30,13 @@ uniform float hills = 0.65;          // the share of a corner's height that is t
 uniform float hill_scale = 380.0;    // how wide the hills are
 uniform float light_angle = -2.356;  // the direction TOWARD the light, on the ground (radians, y down)
 uniform float light_height = 0.85;   // the light's height (lower = a raking light, more contrast)
+// THE LIGHT'S COLOUR (FacetLight.tint, pushed with the angle): it moves through gold, sea-green, rose and violet as the
+// light comes round. A facet turned toward the light takes more of it than one turned away; the water, which holds
+// the sky, takes it most; the sky past the edge takes it too. (The whole scene's gentle wash is the CanvasModulate.)
+uniform vec3 light_tint = vec3(1.0);
+uniform float tint_lit = 0.45;       // how much of the colour a facet facing the light takes (one turned away: none)
+uniform float tint_water = 0.3;
+uniform float tint_sky = 0.5;
 uniform float contrast = 1.6;        // how far a slope moves a facet along its ramp
 uniform float grain = 0.18;          // a little per-facet scatter, so a flat field isn't one colour
 uniform float now = 0.0;
@@ -202,7 +209,7 @@ void fragment() {
 		if (cen.y > hi.y && cen.y < hi.y + cliff && cen.x > lo.x - cell && cen.x < hi.x + cell) {
 			col = RAMP(stone, stone_n, clamp(0.5 + lit * contrast + (fh - 0.5) * grain, 0.0, 0.999));
 		} else {
-			col = sky_at(wpos);
+			col = sky_at(wpos) * mix(vec3(1.0), light_tint, tint_sky);
 		}
 		COLOR = vec4(col, 1.0);
 	} else {
@@ -244,6 +251,9 @@ void fragment() {
 				col = mix(col, region_tints[i].rgb, region_tints[i].a * w);
 			}
 		}
+		// the light's colour: on the water most (it holds the sky), on land by how squarely a facet faces the light
+		float face = (m.g > 0.5) ? tint_water : tint_lit * clamp(0.35 + lit * contrast * 2.5, 0.0, 1.0);
+		col *= mix(vec3(1.0), light_tint, face);
 		// footsteps: the facet underfoot flashes and settles; a faint ring runs out over the facets round it
 		float k = 0.0;
 		for (int i = 0; i < 12; i++) {

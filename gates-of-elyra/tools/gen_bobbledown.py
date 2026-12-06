@@ -31,6 +31,7 @@ from gen_pals import import_text  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SPRITES = os.path.join(ROOT, "assets", "sprites")
 PALS = os.path.join(ROOT, "assets", "pals")
+ITEMS = os.path.join(SPRITES, "items")
 
 GROWTHS = {
     "gumdrop": (art.gumdrop, list(art.GUMDROP_VARIANTS)),
@@ -63,14 +64,26 @@ def export_all(only=None):
         for name, (fn, variants) in GROWTHS.items():
             for v in variants:
                 _save(fn(v), SPRITES, "bd_%s_%s@2x.png" % (name, v))
-    if only in (None, "props"):
+    if only in (None, "props", "life"):
         for name in art.PROP_BUILDERS:
+            if only == "life" and not name.startswith("bd_"):
+                continue
             base, tint, gloss = art.make_prop(name)
             _save(base, SPRITES, "prop_%s_base@2x.png" % name)
             if tint is not None:
                 _save(tint, SPRITES, "prop_%s_tint@2x.png" % name)
             if gloss is not None:
                 _save(gloss, SPRITES, "prop_%s_gloss@2x.png" % name)
+    if only in (None, "life"):
+        # Living in Bobbledown (docs/worlds/bobbledown.md): the Burbler's breaths' atlas, the rock sugar, the big
+        # bubble (gazing, and a breath aloft) and the world's own item icon. 1x, smooth (the world director draws them
+        # linearly filtered).
+        os.makedirs(ITEMS, exist_ok=True)
+        _save(art.breath_atlas(), SPRITES, "bd_breath@2x.png")
+        _save(art.rock_sugar(), SPRITES, "bd_rock_sugar_find.png")
+        _save(art.gaze_bubble(), SPRITES, "bd_gaze_bubble.png")
+        for key in art.ITEM_ICONS:
+            _save(art.item_icon(key), ITEMS, "%s.png" % key)
     if only in (None, "creatures"):
         for species, variants in art.CREATURE_VARIANTS.items():
             for v in range(len(variants)):

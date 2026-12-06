@@ -26,6 +26,8 @@ var _next := 0
 var _last: Dictionary = {}     # instance_id -> the feet's last pulse position
 var _sectors: Array[Vector4] = []
 var _power := PackedFloat32Array()
+var _draft_img: Image = null     # THE DRAFT (docs/worlds/ohmstead.md): one pixel a cell
+var _draft_tex: ImageTexture = null
 
 
 ## True if the art direction asks for the grid ground.
@@ -80,6 +82,44 @@ func set_sector(index: int, rect: Rect2, power: float) -> void:
 	_sectors[index] = Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y)
 	_power[index] = clampf(power, 0.0, 1.0)
 	_push_sectors()
+
+
+## THE DRAFT (docs/worlds/ohmstead.md): a `cols` x `rows` patch of floor at `rect` whose cells can keep a light.
+func set_draft(rect: Rect2, cols: int, rows: int) -> void:
+	if _mat == null or cols <= 0 or rows <= 0:
+		return
+	_draft_img = Image.create(cols, rows, false, Image.FORMAT_RGBA8)
+	_draft_img.fill(Color(0, 0, 0, 0))
+	_draft_tex = ImageTexture.create_from_image(_draft_img)
+	_mat.set_shader_parameter("draft_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+	_mat.set_shader_parameter("draft_cells", Vector2(cols, rows))
+	_mat.set_shader_parameter("draft_tex", _draft_tex)
+
+
+## Light (or put out) one of the Draft's cells. `companion` draws it amber; `life` (0..1) is how much of its time is
+## left (a fading cell dims). Call draft_commit() once after a batch.
+func set_draft_cell(c: int, r: int, lit: bool, companion := false, life := 1.0) -> void:
+	if _draft_img == null or c < 0 or r < 0 or c >= _draft_img.get_width() or r >= _draft_img.get_height():
+		return
+	_draft_img.set_pixel(c, r, Color(1.0 if lit else 0.0, 1.0 if companion else 0.0, clampf(life, 0.0, 1.0), 1.0))
+
+
+func draft_commit() -> void:
+	if _draft_tex != null:
+		_draft_tex.update(_draft_img)
+
+
+## Whether a Draft cell is lit (tests).
+func draft_lit(c: int, r: int) -> bool:
+	if _draft_img == null or c < 0 or r < 0 or c >= _draft_img.get_width() or r >= _draft_img.get_height():
+		return false
+	return _draft_img.get_pixel(c, r).r > 0.5
+
+
+## THE CLOCK BREATHES: the ring's centre and radius (< 0: no ring) and width. Written only while a ring is out.
+func set_breath(origin: Vector2, radius: float, width: float) -> void:
+	if _mat != null:
+		_mat.set_shader_parameter("breath", Vector4(origin.x, origin.y, radius, maxf(1.0, width)))
 
 
 func sector_power(index: int) -> float:

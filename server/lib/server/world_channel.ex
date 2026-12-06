@@ -203,8 +203,12 @@ defmodule Server.WorldChannel do
 
     # DOZEWOOD's Lamp Round: which lamps someone has lit, and how long until each dims (Server.Lamps). Only in a
     # world whose spec has lamps (`hangout.lamps`).
-    if Server.Lamps.lamp_type(get_in(definition.spec, ["core"])) != nil,
-      do: push(socket, "lamps", %{lit: Server.Lamps.lit(world_id), warm_ms: Server.Lamps.warm_ms()})
+    if Server.Lamps.lamp_types(get_in(definition.spec, ["core"])) != [],
+      do:
+        push(socket, "lamps", %{
+          lit: Server.Lamps.lit(world_id),
+          warm_ms: Server.Lamps.warm_ms(get_in(definition.spec, ["core"]))
+        })
 
     # DOZEWOOD's Odd Nights: a lantern-whale still swimming over the wood from a shared dream that finished a little
     # while ago (Server.DreamStays), so a newcomer sees it too. Only in a world with shared dreams.
@@ -281,7 +285,21 @@ defmodule Server.WorldChannel do
     wards = if ward_defs(definition) == [], do: [], else: World.wards(world_id)
     if wards != [], do: push(socket, "ward_state", %{wards: wards})
 
-    {:noreply, assign(socket, :known, known)}
+    # THE WORLD KIT: a world's own server hook (Server.WorldHook) tells a newcomer what is shared right now.
+    socket = assign(socket, :known, known)
+
+    socket =
+      case Server.WorldHook.for_core(get_in(definition.spec, ["core"])) do
+        nil ->
+          socket
+
+        hook ->
+          if function_exported?(hook, :join, 1),
+            do: run_hook_actions(socket, hook.join(hook_ctx(socket))),
+            else: socket
+      end
+
+    {:noreply, socket}
   end
 
   # (Live transforms and the ambient pals no longer pass through here: since SC-3 the world process
@@ -579,7 +597,7 @@ defmodule Server.WorldChannel do
       with true <- Server.Lamps.allow?(Map.get(socket.assigns, :last_lamp), now) || {:error, :too_soon},
            {:ok, _at} <-
              Server.Lamps.check(get_in(definition.spec, ["core"]), id, Map.get(socket.assigns, :last_p)) do
-        left = Server.Lamps.light(world_id, id, Server.Lamps.warm_ms())
+        left = Server.Lamps.light(world_id, id, Server.Lamps.warm_ms(get_in(definition.spec, ["core"])))
         broadcast!(socket, "lamp_lit", %{id: id, left_ms: left, by: user_id})
         :ok
       end
@@ -1082,7 +1100,7 @@ defmodule Server.WorldChannel do
       with true <- kettle != nil || {:error, :no_kettle},
            true <- Server.Tea.allow?(:brew, Map.get(socket.assigns, :last_brew), now) || {:error, :too_soon},
            true <- Server.Tea.at_kettle?(kettle, my_position(socket)) || {:error, :away} do
-        Server.Tea.brew(user_id, kettle.per_cup)
+        Server.Tea.brew(user_id, kettle.per_cup, Server.Tea.ingredient_ids(kettle.ingredients))
       end
 
     case result do
@@ -1155,6 +1173,54 @@ defmodule Server.WorldChannel do
       {:error, reason} ->
         push(socket, "tea_refused", %{act: "give", reason: to_string(reason)})
         {:noreply, socket}
+    end
+  end
+
+  # ── THE WORLD KIT (docs/world-kit.md) ──
+
+  # A DAILY FIND (Server.DailyFinds): something small waiting at one of today's spots of a find the world's spec
+  # declares (`hangout.daily_finds`), worth a few coins and/or one of the world's items once a UTC day. Honoured only
+  # for a find here, at a spot that is live today, standing at it (our own last-known position), once per day (the
+  # day's ledger row, `Server.DailyFinds.correlation/5`), at a calm pace. We get `daily_find_ok` (key, spot, coins,
+  # item, count, balance) then our `inventory` when an item came, or `daily_find_refused` (key, spot, reason:
+  # "no_find", "not_today", "away", "given", "too_soon").
+  def handle_in("daily_find", %{"key" => key, "spot" => spot}, socket) when is_binary(key) do
+    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    day = Server.DayClock.today()
+    find = Server.DailyFinds.find(Server.DailyFinds.config(get_in(definition.spec, ["core"])), key)
+    spot = if is_integer(spot), do: spot, else: -1
+
+    verdict =
+      if Server.DailyFinds.allow?(Map.get(socket.assigns, :last_daily_find), now),
+        do: Server.DailyFinds.judge(find, spot, day, my_position(socket)),
+        else: {:error, "too_soon"}
+
+    with :ok <- verdict,
+         cid = Server.DailyFinds.correlation(user_id, world_id, find, day, spot),
+         {:ok, paid} <-
+           Server.DailyFinds.claim(user_id, find, cid, @shop_currency, %{"key" => key, "spot" => spot, "day" => day}) do
+      push(socket, "daily_find_ok", Map.merge(paid, %{key: key, spot: spot}))
+      if paid.item, do: push(socket, "inventory", inventory_snapshot(user_id))
+    else
+      {:error, :given} -> push(socket, "daily_find_refused", %{key: key, spot: spot, reason: "given"})
+      {:error, reason} when is_binary(reason) -> push(socket, "daily_find_refused", %{key: key, spot: spot, reason: reason})
+      {:error, _} -> push(socket, "daily_find_refused", %{key: key, spot: spot, reason: "no_find"})
+    end
+
+    {:noreply, assign(socket, :last_daily_find, now)}
+  end
+
+  # A WORLD'S OWN EVENT (Server.WorldHook): `w:<name>` goes to the hook module this world's spec names (its core's
+  # `world_id`), which answers with actions (push / broadcast / broadcast_from / state). Nothing at all in a world
+  # without a hook, or for a malformed name.
+  def handle_in("w:" <> event, payload, socket) do
+    hook = Server.WorldHook.for_core(get_in(socket.assigns.definition.spec, ["core"]))
+
+    if hook != nil and Server.WorldHook.valid_event?(event) and is_map(payload) do
+      {:noreply, run_hook_actions(socket, hook.handle(event, payload, hook_ctx(socket)))}
+    else
+      {:noreply, socket}
     end
   end
 
@@ -1267,6 +1333,11 @@ defmodule Server.WorldChannel do
         push(socket, "fish_refused", %{reason: "no_fishing"})
         {:noreply, socket}
 
+      # A world that says where you can fish (its `fishing.holes`: Drifthallow's holes in the ice): only there.
+      not Fishing.at_hole?(core, World.snapshot(socket.assigns.world_id) |> Map.get(user_id, %{}) |> Map.get("p")) ->
+        push(socket, "fish_refused", %{reason: "no_water"})
+        {:noreply, socket}
+
       last != nil and now - last < Fishing.min_cast_gap_ms() ->
         push(socket, "fish_refused", %{reason: "too_soon"})
         {:noreply, socket}
@@ -1276,12 +1347,12 @@ defmodule Server.WorldChannel do
         {:noreply, socket}
 
       true ->
-        haul = Fishing.roll(:rand.uniform())
+        haul = Fishing.roll(:rand.uniform(), Fishing.catches_for(core))
         wait = Fishing.wait_ms(:rand.uniform())
         push(socket, "fish_hooked", Fishing.hook_payload(haul, wait))
 
         {:noreply,
-         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, cast_at: now, wait_ms: wait}})}
+         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
     end
   end
 
@@ -1299,7 +1370,7 @@ defmodule Server.WorldChannel do
     with %{id: id, cast_at: cast_at, wait_ms: wait} <- hook,
          true <- landed,
          true <- Fishing.reel_in_time?(cast_at, wait, now),
-         %{} = haul <- Fishing.find_catch(id),
+         %{} = haul <- Map.get(hook, :haul) || Fishing.find_catch(id),
          {:ok, _stack} <-
            Economy.grant_stack(user_id, id, 1, txn_type: "reward", context: %{"source" => "fishing"}) do
       push(socket, "fish_caught", Fishing.caught_payload(haul, Economy.owned_quantity(user_id, id)))
@@ -1461,8 +1532,9 @@ defmodule Server.WorldChannel do
     result =
       with {:ok, p} <- Server.Harvest.check_pickup(core, id, pos),
            item when is_integer(item) <-
-             Server.Harvest.pickup_item(p["kind"]) || {:error, :no_pickup},
-           :ok <- Server.Harvest.take(world_id, id, Server.Harvest.pickup_regrow_ms()) do
+             Server.Harvest.pickup_item(core, p["kind"]) || {:error, :no_pickup},
+           regrow = Server.Harvest.pickup_regrow_ms(p),
+           :ok <- Server.Harvest.take(world_id, id, regrow) do
         {:ok, _} =
           Economy.grant_stack(user_id, item, 1,
             txn_type: "gather",
@@ -1471,7 +1543,7 @@ defmodule Server.WorldChannel do
 
         broadcast!(socket, "harvested", %{
           id: id,
-          left_ms: Server.Harvest.pickup_regrow_ms(),
+          left_ms: regrow,
           by: user_id
         })
 
@@ -1996,6 +2068,55 @@ defmodule Server.WorldChannel do
     end
   end
 
+  # What a world hook is told (Server.WorldHook): who, where (the server's own last-known position), its own state.
+  defp hook_ctx(socket) do
+    %{
+      user_id: socket.assigns.user_id,
+      world_id: socket.assigns.world_id,
+      core: get_in(socket.assigns.definition.spec, ["core"]) || %{},
+      name: Map.get(socket.assigns, :name, "a wanderer"),
+      pos: my_position(socket),
+      state: Map.get(socket.assigns, :hook_state, %{}),
+      now: System.monotonic_time(:millisecond)
+    }
+  end
+
+  # Do a world hook's actions, in order. Every event goes out as "w:<event>" (the client's Net.world_event).
+  defp run_hook_actions(socket, actions) when is_list(actions) do
+    Enum.reduce(actions, socket, fn
+      {:push, event, %{} = payload}, sock when is_binary(event) ->
+        push(sock, "w:" <> event, payload)
+        sock
+
+      {:broadcast, event, %{} = payload}, sock when is_binary(event) ->
+        broadcast!(sock, "w:" <> event, payload)
+        sock
+
+      {:broadcast_from, event, %{} = payload}, sock when is_binary(event) ->
+        broadcast_from!(sock, "w:" <> event, payload)
+        sock
+
+      {:state, %{} = state}, sock ->
+        assign(sock, :hook_state, state)
+
+      # a hook that took or gave an item: this player's bag, as the server now has it (the usual `inventory` push)
+      :inventory, sock ->
+        push(sock, "inventory", inventory_snapshot(sock.assigns.user_id))
+        sock
+
+      # a hook that put an item on (or took one off) the hotbar (Server.Hotbar): the bar as the server now has it
+      :hotbar, sock ->
+        push(sock, "hotbar", %{slots: Hotbar.slots(sock.assigns.user_id)})
+        sock
+
+      other, sock ->
+        Logger.warning("world hook: ignored action #{inspect(other)}")
+        sock
+    end)
+  end
+
+  defp run_hook_actions(socket, _), do: socket
+
   defp my_position(socket) do
     case Map.get(socket.assigns, :last_p) do
       [_, _] = p -> p
@@ -2116,7 +2237,13 @@ defmodule Server.WorldChannel do
 
   defp harvest_answer(socket, node, {:ok, item, n}) do
     user_id = socket.assigns.user_id
-    d = Enum.find(Server.Harvest.item_defs() ++ Fishing.item_defs() ++ Server.Tea.item_defs(), &(&1.item_def_id == item))
+    world_items = Enum.map(Server.WorldItems.from_core(get_in(socket.assigns.definition.spec, ["core"])), &Server.WorldItems.item_def/1)
+
+    d =
+      Enum.find(
+        Server.Harvest.item_defs() ++ Fishing.item_defs() ++ Server.Tea.item_defs() ++ world_items,
+        &(&1.item_def_id == item)
+      )
 
     push(socket, "harvest_got", %{
       id: node,

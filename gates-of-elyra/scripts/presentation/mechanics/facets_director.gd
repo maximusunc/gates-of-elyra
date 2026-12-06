@@ -110,6 +110,11 @@ func set_found() -> void:
 	_found = true
 
 
+## Whether the offcut is already at home (Glintwold's own director then gives the stone the day's two places).
+func is_found() -> bool:
+	return _found
+
+
 ## The offcut has been taken: let the companion go.
 func finish() -> void:
 	_posing = false

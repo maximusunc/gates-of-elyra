@@ -23,6 +23,7 @@ extends Node
 const DATA_PATH := "res://data/tea.json"
 const CUP_KEY := "drowse_tea"
 const HERB_KEYS := ["drowsy_blossom", "moss_mint", "sleepbud"]
+var _ingredients: Array = HERB_KEYS.duplicate()   # what goes in the pot (spec `hangout.tea.ingredients`)
 const ANSWER_WAIT := 4.0        # s before we stop waiting on the server's answer
 const FRIEND_LINE_GAP := 20.0   # s between "a friend sips" lines
 const FRIEND_LINE_NEAR := 420.0 # ...and only for someone this near
@@ -106,6 +107,11 @@ func configure(data: Dictionary, fire: FireView, fire_seats: Dictionary) -> void
 		_kettle = WorldData.to_vec2(tea["kettle"])
 		_reach = float(tea.get("reach", 72.0))
 		_per_cup = maxi(1, int(tea.get("herbs", 2)))
+		# THE WORLD KIT: what goes in the pot (item keys; Server.Tea reads the same). The cup stays drowse-tea.
+		var ing: Variant = tea.get("ingredients", [])
+		_ingredients = (ing as Array).duplicate() if ing is Array and not (ing as Array).is_empty() else HERB_KEYS.duplicate()
+		if Net.has_inventory():
+			_on_inventory(Net.inventory())
 		if _fire != null:
 			_fire.set_kettle(true)
 		interactables.append({
@@ -321,7 +327,7 @@ func _on_inventory(items: Array) -> void:
 			continue
 		var key := String((it as Dictionary).get("key", ""))
 		var q := int((it as Dictionary).get("quantity", 0))
-		if key in HERB_KEYS:
+		if key in _ingredients:
 			_herbs += q
 		elif key == CUP_KEY:
 			_cups += q

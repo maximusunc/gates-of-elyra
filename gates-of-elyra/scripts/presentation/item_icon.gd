@@ -53,7 +53,28 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 	elif kind == "fish" or kind == "rare_fish":
 		draw_fish(ci, c, s * 1.1, tint, kind == "rare_fish", alpha)
 	else:
-		ci.draw_circle(c, 6.0 * s, Color(tint, alpha))
+		var tex := item_texture(key)
+		if tex != null:
+			# THE WORLD KIT: a world's own item draws its picture, `res://assets/sprites/items/<key>.png`, scaled to fit.
+			var k := size / maxf(tex.get_width(), tex.get_height())
+			var sz := Vector2(tex.get_width(), tex.get_height()) * k
+			ci.draw_texture_rect(tex, Rect2(c - sz * 0.5, sz), false, Color(1, 1, 1, alpha))
+		else:
+			ci.draw_circle(c, 6.0 * s, Color(tint, alpha))
+
+
+const ITEM_SPRITES := "res://assets/sprites/items/%s.png"
+static var _textures: Dictionary = {}   # key -> Texture2D, or null when there's none (looked up once)
+
+
+## A world's own item picture (docs/world-kit.md, "Items a world adds"), or null. Cached: a lookup per key, ever.
+static func item_texture(key: String) -> Texture2D:
+	if _textures.has(key):
+		return _textures[key]
+	var path := ITEM_SPRITES % key
+	var tex: Texture2D = load(path) if key != "" and ResourceLoader.exists(path) else null
+	_textures[key] = tex
+	return tex
 
 
 ## A paper lamp hanging from a crook of wood (the Use button's "Light", Dozewood's Lamp Round), glowing warm.

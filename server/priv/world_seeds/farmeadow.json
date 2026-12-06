@@ -85,6 +85,21 @@
 				"sway": 0.0,
 				"card": true
 			},
+			"hz_step_stone": {
+				"render": "sprite",
+				"sway": 0.0,
+				"variants": [
+					{
+						"sprite": "res://assets/sprites/hz_step_stone_0.png"
+					},
+					{
+						"sprite": "res://assets/sprites/hz_step_stone_1.png"
+					},
+					{
+						"sprite": "res://assets/sprites/hz_step_stone_2.png"
+					}
+				]
+			},
 			"props": {
 				"unseen": [
 					"hz_examine",
@@ -127,6 +142,9 @@
 		[-1180, 760, "windmill", 90],
 		[760, -1500, "windmill", 200],
 		[70, 1080, "signpost", 180],
+		[2, -1828, "hz_step_stone"],
+		[40, -1822, "hz_step_stone"],
+		[78, -1828, "hz_step_stone"],
 		[267.64, -770.0, "hz_barnwall", 0],
 		[368.0, -930.0, "hz_scarecrow", 0],
 		[337.0, -910.0, "hz_bales", 0],
@@ -492,6 +510,20 @@
 		{"id": "pal_fm_7", "home": [-100, -1500], "roam_radius": 160, "region": "fm", "species": "bird", "variant": 1, "look": {"ear_rest": 2.0, "bounce_base": 2.6, "wag_life": 2.2, "body_scale": 0.86}},
 		{"id": "pal_fm_8", "home": [-760, 120], "roam_radius": 90, "region": "fm", "species": "cat", "variant": 2, "look": {"ear_rest": 2.0, "bounce_base": 2.6, "wag_life": 2.2, "body_scale": 0.86}}
 	],
+	"items": [
+		{"id": 1100, "key": "hz_egg", "name": "Hen's Egg", "category": "food", "color": [0.84, 0.68, 0.5], "sell": 2},
+		{"id": 1101, "key": "hz_horseshoe", "name": "Old Horseshoe", "category": "trinket", "color": [0.55, 0.55, 0.6], "sell": 2},
+		{"id": 1102, "key": "hz_corn_dolly", "name": "Corn Dolly", "category": "trinket", "color": [0.87, 0.73, 0.4], "sell": 2},
+		{"id": 1103, "key": "hz_feather", "name": "Skylark Feather", "category": "trinket", "color": [0.62, 0.48, 0.34], "sell": 2}
+	],
+	"seats": [
+		{"id": "hz_keep_step_0", "at": [2, -1830], "face": [0, 1], "off": [2, -1814], "pose_lift": -3},
+		{"id": "hz_keep_step_1", "at": [40, -1824], "face": [0, 1], "off": [40, -1808], "pose_lift": -3},
+		{"id": "hz_keep_step_2", "at": [78, -1830], "face": [0, 1], "off": [78, -1814], "pose_lift": -3}
+	],
+	"sit_lines": ["You sit on a stone that used to be part of the keep. It's warm.", "You sit a while at the end of the road."],
+	"_farmeadow_comment": "Living in the meadow (docs/worlds/farmeadow.md): the shared wind and the mills that turn into it, Kite Hill, hide and seek in the hay paddock, and the long walk to the keep. Read by mechanics/worlds/farmeadow.gd (over the pure HzMeadow) and Server.Worlds.Farmeadow.",
+	"farmeadow": {"wind": {"base_deg": 235.0, "day_swing": 50.0, "veer_deg": 35.0, "veer_period_s": 5400.0, "gust_period_s": 310.0, "lull_every_s": 900.0, "lull_s": 110.0, "lull_floor": 0.05, "still_below": 0.15, "salt": 15, "lines": {"gust": "The wind gets up. Your companion lifts its nose into it.", "lull": "The wind drops. Every sail in the meadow slows, and stops."}}, "mills": {"kind": "windmill", "turn_deg_per_s": 5.0, "sail_rate": 1.5, "unseen_rate": 0.35, "frames": [["res://assets/sprites/hz_windmill_0.png", "res://assets/sprites/hz_windmill_1.png", "res://assets/sprites/hz_windmill_2.png", "res://assets/sprites/hz_windmill_3.png", "res://assets/sprites/hz_windmill_4.png", "res://assets/sprites/hz_windmill_5.png", "res://assets/sprites/hz_windmill_6.png", "res://assets/sprites/hz_windmill_7.png"], ["res://assets/sprites/hz_windmill_0_s1.png", "res://assets/sprites/hz_windmill_1_s1.png", "res://assets/sprites/hz_windmill_2_s1.png", "res://assets/sprites/hz_windmill_3_s1.png", "res://assets/sprites/hz_windmill_4_s1.png", "res://assets/sprites/hz_windmill_5_s1.png", "res://assets/sprites/hz_windmill_6_s1.png", "res://assets/sprites/hz_windmill_7_s1.png"], ["res://assets/sprites/hz_windmill_0_s2.png", "res://assets/sprites/hz_windmill_1_s2.png", "res://assets/sprites/hz_windmill_2_s2.png", "res://assets/sprites/hz_windmill_3_s2.png", "res://assets/sprites/hz_windmill_4_s2.png", "res://assets/sprites/hz_windmill_5_s2.png", "res://assets/sprites/hz_windmill_6_s2.png", "res://assets/sprites/hz_windmill_7_s2.png"], ["res://assets/sprites/hz_windmill_0_s3.png", "res://assets/sprites/hz_windmill_1_s3.png", "res://assets/sprites/hz_windmill_2_s3.png", "res://assets/sprites/hz_windmill_3_s3.png", "res://assets/sprites/hz_windmill_4_s3.png", "res://assets/sprites/hz_windmill_5_s3.png", "res://assets/sprites/hz_windmill_6_s3.png", "res://assets/sprites/hz_windmill_7_s3.png"]]}, "kites": {"posts": [{"at": [1170, -560]}, {"at": [1215, -530]}, {"at": [1262, -545]}, {"at": [1305, -510]}, {"at": [1350, -540]}], "reach": 52.0, "warm_seconds": 600, "gap_ms": 1500, "line": [60.0, 120.0], "height": [44.0, 200.0], "sway": 24.0, "sway_period_s": 7.0, "colors": [[[0.86, 0.29, 0.25], [0.96, 0.78, 0.33]], [[0.27, 0.49, 0.78], [0.95, 0.94, 0.88]], [[0.36, 0.62, 0.36], [0.96, 0.6, 0.27]], [[0.6, 0.35, 0.66], [0.98, 0.86, 0.5]], [[0.95, 0.95, 0.9], [0.86, 0.29, 0.25]]], "label": "a kite post", "verb": "Fly a kite", "lore": "A weathered post with a reel of line on a peg. On Kite Hill the wind always has somewhere to go.", "lines": {"up": "You let the line run. The kite climbs and climbs, and leans out over the meadow on the wind.", "theirs": "%s's kite is up. Look at it go.", "mine": "You let out a little more line. It'll fly a while longer.", "far": "Walk up to the post to fly a kite.", "lull": "There's hardly a breath of wind. It goes up anyway, low and lazy.", "first_seen": "Kites over Kite Hill, away to the east: somebody's up there."}}, "hay": {"rect": [[260, 260], [720, 700]], "stacks": [[521, 431], [418, 460], [636, 428], [571, 340], [378, 542], [554, 574], [467, 585]], "off": 24.0, "near": 80.0, "far": 420.0, "found_reach": 46.0, "peek_after_s": 50.0, "coins": 3, "salt": 23, "finds": [{"item": "hz_egg", "line": "It was hiding by a hen's egg, laid in the hay and forgotten."}, {"item": "hz_horseshoe", "line": "It was sitting on an old horseshoe it had dug out of the hay."}, {"item": "hz_corn_dolly", "line": "It was hiding beside a corn dolly somebody tucked into the stack."}, {"item": "hz_feather", "line": "It was hiding with a skylark's feather in its mouth, very pleased."}], "verb": "Hide and seek", "lines": {"start": "Your companion bounds off into the hay. Give it a moment, then go and find it.", "found": "There it is! It comes tumbling out of the hay, delighted with itself.", "peek": "Something rustles behind one of the haystacks.", "given": "You've had today's find from the hay. It still loves the game.", "called": "You call it, and it comes bounding out of the hay.", "none": "It looks round the paddock, then at you. Try from the middle of the field."}}, "walk": {"start": [20, 1150], "start_reach": 200.0, "keep": [40, -1840], "keep_reach": 120.0, "min_seconds": 18.0, "coins": 4, "ahead": 420.0, "seats": ["hz_keep_step_0", "hz_keep_step_1", "hz_keep_step_2"], "door": {"label": "the keep's door frame", "pos": [40, -1844]}, "look_back": {"back": 220.0, "ahead": 30.0}, "lines": {"ahead": "Your companion runs on ahead, up the last of the road to the keep.", "arrived": "You've walked the whole road. You scratch your name into the door frame with the others. %d coins.", "given": "You've walked it today already. It's still a good walk.", "walked": "%s has walked the long road to the keep.", "door_none": "The door frame is scratched all over with names, years and years of them. Nobody has added one today yet.", "door_some": "Scratched into the door frame today: %s.", "look_back": "From the keep the road runs all the way back toward where you came in, into the haze. It's further than it felt."}}},
 	"_secret_comment": "This world's one SECRET. reveal.type 'align': the paint on the farmyard (tree kinds hz_barnwall, hz_scarecrow, hz_bales, hz_drywall) only joins up into the skylark picture from 'spot' looking 'facing_deg' (south) with this world's perspective camera. Standing still there facing near enough south captures the view (PerspectiveView.set_magnet), it settles exactly, and held for 'hold_seconds' the painted lark lifts off and flutters down at your feet as the prop (AlignGate / AlignDirector). The server only checks 'this world, standing at it'.",
 	"secret": {
 		"id": "wooden_lark",

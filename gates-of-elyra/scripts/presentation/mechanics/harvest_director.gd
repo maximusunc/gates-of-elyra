@@ -38,6 +38,8 @@ var _axe: AxeView
 var _allowed := true
 var _trees: Array = []          # [{ index, pos, wood }] (the spec's trees, in order)
 var _pickups: Dictionary = {}   # id -> { view: PickupView, entry: Dictionary }
+## THE WORLD KIT: this world's own pickup kinds (its spec `items` with a `pickup` label): key -> { label, color }.
+var _world_kinds: Dictionary = {}
 var _regrow: Dictionary = {}    # node id -> seconds until it grows back
 var _held := false              # whether the axe is the selected item
 
@@ -82,22 +84,31 @@ func configure(data: Dictionary, interactables: Array) -> void:
 			continue
 		var kind := String(t[2]) if (t as Array).size() > 2 else "tree"
 		_trees.append({ "index": i, "pos": WorldData.to_vec2(t), "wood": not NOT_WOOD.has(kind) })
+	_world_kinds = {}
+	for it in data.get("items", []):
+		if it is Dictionary and String((it as Dictionary).get("pickup", "")) != "" and String((it as Dictionary).get("key", "")) != "":
+			var col: Variant = (it as Dictionary).get("color", [0.8, 0.8, 0.8])
+			_world_kinds[String(it["key"])] = { "label": String(it["pickup"]),
+				"color": WorldData.to_color(col) if col is Array and (col as Array).size() >= 3 else Color(0.8, 0.8, 0.8) }
 	for p in data.get("pickups", []):
 		if not (p is Dictionary):
 			continue
 		var kind := String(p.get("kind", ""))
-		if not PICKUP_NAMES.has(kind):
+		if not PICKUP_NAMES.has(kind) and not _world_kinds.has(kind):
 			continue
 		var id := String(p.get("id", ""))
 		var pos := WorldData.to_vec2(p.get("position", [0, 0]))
 		var view := PickupView.new()
 		view.kind = kind
+		if _world_kinds.has(kind):
+			view.world_kind = true
+			view.tint = _world_kinds[kind]["color"]
 		view.position = pos
 		view.name = "Pickup_%s" % id
 		view.set_meta("understory", true)   # cleared with the scenery on a rebuild
 		_scenery.add_child(view)
 		var entry := {
-			"pos": pos, "label": String(PICKUP_NAMES[kind]), "id": id, "tags": ["pickup", kind], "kind": "pickup",
+			"pos": pos, "label": String(PICKUP_NAMES[kind]) if PICKUP_NAMES.has(kind) else String(_world_kinds[kind]["label"]), "id": id, "tags": ["pickup", kind], "kind": "pickup",
 			"render_index": -1, "lore": "", "affordances": {}, "pickup": id,
 		}
 		interactables.append(entry)
@@ -259,6 +270,12 @@ func _on_got(info: Dictionary) -> void:
 			said += " " + _herb_line
 			_herb_line = ""   # once a visit
 		_host.show_hint(said)
+	elif _world_kinds.has(key):
+		var said := "You pick up %s (you have %d)." % [String(_world_kinds[key]["label"]), total]
+		if _herb_line != "":
+			said += " " + _herb_line
+			_herb_line = ""   # once a visit
+		_host.show_hint(said)
 	else:
 		_host.show_hint("You pick up %s %s (you have %d)." % [_article(name), name, total])
 
@@ -320,6 +337,8 @@ static func _article(word: String) -> String:
 ## and fades; back again, it fades in.
 class PickupView extends Node2D:
 	var kind := "stone"
+	var world_kind := false             # a world's own item (docs/world-kit.md): its picture, or a tinted little clump
+	var tint := Color(0.8, 0.8, 0.8)
 	var _alpha := 1.0
 	var _target := 1.0
 	var _lift := 0.0
@@ -347,9 +366,13 @@ class PickupView extends Node2D:
 		var a := _alpha
 		var up := Vector2(0, -_lift)
 		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
-		draw_circle(Vector2.ZERO, 6.0 if kind in HERBS else 9.0, Color(0, 0, 0, (0.10 if kind in HERBS else 0.16) * a))
+		var small := world_kind or kind in HERBS
+		draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if kind == "driftwood":
+		if world_kind:
+			SoftGlow.draw(self, up + Vector2(0, -5), 13.0, Color(1.0, 0.96, 0.86, 0.14 * a), 0.8)
+			ItemIcon.draw(self, kind, "material", up + Vector2(0, -6), 14.0, tint, a)
+		elif kind == "driftwood":
 			ItemIcon.draw_driftwood(self, up + Vector2(0, -3), 0.9, Color(0.70, 0.60, 0.48), a)
 		elif kind in HERBS:
 			# a faint pale glow, so a herb reads as something to pick, not the moss's own litter

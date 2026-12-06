@@ -307,6 +307,29 @@ def p_offcut():
     return [chip], []
 
 
+def p_setting():
+    """A setting on the Turning Floor's rim: a short cut-stone post with a little cup on top, made to hold one glint."""
+    base = frustum(6, 5.2, 4.4, 0, 2.2, STONE, rot=0.2).jitter(0.25, 31, keep_z_below=0)
+    post = frustum(5, 3.4, 2.8, 2.0, 9.5, STONE, rot=0.55).jitter((0.25, 0.25, 0.15), 32, keep_z_below=2.1)
+    cup = frustum(6, 2.6, 3.8, 9.4, 11.2, ramp("#9993AD", "#B9B4C7", "#D8D4E2", "#ECEAF2"), rot=0.1).jitter(0.15, 33)
+    return [base, post, cup], []
+
+
+def p_cutter():
+    """The cutter's stone: a waist-high six-sided block with its top cut clean and slanted toward the sky, where a
+    shard is held up to the light. A few rough pieces lie at its foot."""
+    block = frustum(6, 11.5, 9.0, 0, 11.5, STONE, rot=0.35).jitter((0.9, 0.7, 0.5), 41, keep_z_below=0)
+    top = frustum(6, 9.2, 8.2, 11.3, 13.0, ramp("#B9B4C7", "#CFCADB", "#E3DFEB", "#F3F1F7"), rot=0.35).jitter(0.25, 42)
+    top.rot_x(0.2, about=(0, 0, 12))
+    bits = []
+    rng = np.random.default_rng(44)
+    for i, (x, y, r, h, mat) in enumerate([(13, 6, 1.9, 2.6, SPIRE), (-14, 5, 1.7, 2.2, AQUA), (10, 10, 1.4, 1.8, HEART),
+                                            (-9, 10, 1.2, 1.4, STONE)]):
+        c = crystal(4, r, h * 0.5, mat, tip=h * 0.6, rot=rng.uniform(0, 1)).jitter(0.15, 45 + i, keep_z_below=0)
+        bits.append(c.rot_y(rng.uniform(-1.0, 1.0)).move(x, y, 0.1))
+    return [block, top] + bits, []
+
+
 PROP_BUILDERS = {
     "gw_gem": ((56, 68), p_gem),
     "gw_lamp": ((44, 112), p_lamp),
@@ -317,7 +340,40 @@ PROP_BUILDERS = {
     "gw_arch": ((112, 116), p_arch),
     "gw_shardbed": ((96, 48), p_shardbed),
     "offcut": ((32, 48), p_offcut),
+    "gw_setting": ((44, 60), p_setting),
+    "gw_cutter": ((76, 84), p_cutter),
 }
+
+
+# ---------------------------------------------------------------- living in the light: glints and their icons
+GLINT_MATS = {"gold": GOLD, "teal": TEAL, "rose": ROSE, "violet": SPIRE}
+
+
+def _glint_crystal(mat, r, h, rot=0.4, lean=0.35):
+    """A cut glint: a six-sided crystal pointed at both ends, leaning a little so its faces catch the light."""
+    return crystal(6, r, h, mat, tip=h * 0.9, base_tip=h * 0.9, rot=rot).move(0, 0, h * 0.9).rot_y(lean, about=(0, 0, h))
+
+
+def set_glint():
+    """The glint set in a socket, in plain grey (the game tints it the glint's colour): a small crystal on its point."""
+    return render(28, 40, [_glint_crystal(GREY, 2.4, 3.6, lean=0.2)], (14, 34), shadow=False, lo=-0.4, hi=1.0)
+
+
+def item_icon(key):
+    """A bag icon (40 px, shrunk to 20 by the baker): a rough shard, or a cut glint of one colour."""
+    if key == "gw_rough":
+        rng = np.random.default_rng(7)
+        lump = icosphere(0, STONE, 6.4, 5.2, 4.0, jitter=0.22, seed=12).move(0, 0, 3.6)
+        bits = []
+        for i, (x, y, r, h, rx) in enumerate([(-2, -1, 2.2, 3.6, -0.4), (2.6, 0, 1.8, 3.0, 0.5), (0.4, 2.2, 1.5, 2.2, 0.1)]):
+            c = crystal(4, r, h * 0.5, SPIRE if i != 1 else AQUA, tip=h * 0.7, rot=rng.uniform(0, 1))
+            bits.append(c.rot_y(rx).move(x, y, 6.0))
+        return render(40, 40, [lump] + bits, (20, 33), shadow=False)
+    mat = GLINT_MATS[key.replace("gw_glint_", "")]
+    return render(40, 40, [_glint_crystal(mat, 4.6, 6.0, lean=0.45)], (20, 37), shadow=False, lo=-0.5, hi=1.0)
+
+
+ITEM_KEYS = ["gw_rough", "gw_glint_gold", "gw_glint_teal", "gw_glint_rose", "gw_glint_violet"]
 
 
 def make_prop(name):

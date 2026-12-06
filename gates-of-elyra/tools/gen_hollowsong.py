@@ -74,6 +74,10 @@ def export_all():
         _save(base, "assets/sprites/prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, "assets/sprites/prop_%s_tint.png" % name)
+    # living in the canyon (docs/worlds/hollowsong.md): today's kept pebble, item icons
+    _save(art.kept_pebble(), "assets/sprites/hs_kept_pebble.png")
+    for key in art.ITEM_KEYS:
+        _save(art.item_icon(key), "assets/sprites/items/%s.png" % key)
 
 
 if __name__ == "__main__":

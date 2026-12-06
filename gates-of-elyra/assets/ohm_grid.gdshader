@@ -31,6 +31,16 @@ uniform vec4 pulses[12];
 // x, y, w, h of each sector; power 0..1 in sector_power
 uniform vec4 sectors[4];
 uniform float sector_power[4];
+// THE DRAFT (docs/worlds/ohmstead.md): a patch of floor whose cells keep the light of whoever walked over them with the
+// pen. x, y, w, h in world units (w 0: none); draft_tex is one texel a cell (r: lit, g: by a companion, b: how much
+// of its life is left).
+uniform vec4 draft_rect = vec4(0.0);
+uniform vec2 draft_cells = vec2(1.0);
+uniform sampler2D draft_tex : filter_nearest;
+// THE CLOCK BREATHES: a ring of light running out from the clock. x, y the clock, z the ring's radius (< 0: none),
+// w its width.
+uniform vec4 breath = vec4(0.0, 0.0, -1.0, 60.0);
+uniform float breath_strength = 0.55;
 
 varying vec2 wpos;
 
@@ -91,8 +101,34 @@ void fragment() {
 	rgb = mix(dead_rgb, rgb, power);
 	a = mix(dead_a, a, power);
 
-	// footsteps
 	float on_line = max(minor_line, major_line);
+	// the clock's breath: the lines it passes over brighten, and a faint wash rides with it
+	if (breath.z >= 0.0) {
+		float bd = distance(wpos, breath.xy) - breath.z;
+		float bk = exp(-(bd * bd) / (breath.w * breath.w)) * breath_strength;
+		// and its leading edge is a thin ring of its own, fading as it runs out
+		float edge_k = exp(-(bd * bd) / 9.0) * breath_strength * clamp(1.0 - breath.z / 2600.0, 0.0, 1.0);
+		a = max(a, max(bk * (on_line * 0.95 + 0.12), edge_k));
+		rgb = mix(rgb, vec3(1.0), max(bk * on_line * 0.6, edge_k * 0.5));
+	}
+	// the Draft: a lit cell is filled with the drawer's colour, its outline brighter
+	if (draft_rect.z > 0.0) {
+		vec2 u = (wpos - draft_rect.xy) / draft_rect.zw;
+		if (u.x >= 0.0 && u.y >= 0.0 && u.x < 1.0 && u.y < 1.0) {
+			vec4 t = texture(draft_tex, u);
+			if (t.r > 0.5) {
+				vec2 cp = fract(u * draft_cells);
+				float edge_c = 1.0 - step(0.09, cp.x) * step(cp.x, 0.91) * step(0.09, cp.y) * step(cp.y, 0.91);
+				vec3 dc = mix(step_color.rgb, paw_color.rgb, t.g);
+				// the cell takes the drawer's colour outright (mixing it with the cyan line colour greys it)
+				float dk = (0.30 + 0.62 * edge_c) * (0.55 + 0.45 * t.b);
+				rgb = mix(dc, vec3(1.0), edge_c * 0.25);
+				a = dk;
+			}
+		}
+	}
+
+	// footsteps
 	for (int i = 0; i < 12; i++) {
 		vec4 p = pulses[i];
 		float age = now - p.z;

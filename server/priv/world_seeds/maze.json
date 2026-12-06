@@ -1966,7 +1966,783 @@
 			0.85
 		]
 	],
-	"props": [],
+	"props": [
+		{
+			"id": "mz_gate_board",
+			"type": "mz_board",
+			"position": [
+				27.0,
+				922.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "the gardeners' board",
+			"interactive": true,
+			"lore": "The gardeners' board, in chalk: 'Take the twine if you like: whoever comes after can follow it to you. The hedges at the dead ends are for clipping. From the Mount at the heart you can see who is lost.' Below, in another hand: 'There is no wrong turn. There are only more hedges.'",
+			"solid": true,
+			"collision_radius": 5
+		},
+		{
+			"id": "mz_twine_reel",
+			"type": "mz_reel",
+			"position": [
+				-27.0,
+				910.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a reel of garden twine",
+			"solid": true,
+			"collision_radius": 5
+		},
+		{
+			"id": "mz_mount",
+			"type": "mz_mount",
+			"position": [
+				100.0,
+				-78.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "the Mount",
+			"interactive": true,
+			"lore": "A grassy mound at the heart, with a path winding up it the way the old gardens had them. From the top you can see over the hedges.",
+			"solid": false
+		},
+		{
+			"id": "mz_mount_bench",
+			"type": "mz_bench",
+			"position": [
+				100.0,
+				-104.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a bench on the Mount",
+			"solid": false
+		},
+		{
+			"id": "mz_heart_bench_a",
+			"type": "mz_bench",
+			"position": [
+				82.0,
+				106.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a bench at the heart",
+			"solid": false
+		},
+		{
+			"id": "mz_heart_bench_b",
+			"type": "mz_bench",
+			"position": [
+				118.0,
+				106.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a bench at the heart",
+			"solid": false
+		},
+		{
+			"id": "mz_top_0",
+			"type": "mz_topiary",
+			"position": [
+				-182.0,
+				-800.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_1",
+			"type": "mz_topiary",
+			"position": [
+				900.0,
+				-782.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_2",
+			"type": "mz_topiary",
+			"position": [
+				382.0,
+				-700.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_3",
+			"type": "mz_topiary",
+			"position": [
+				-900.0,
+				-482.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_4",
+			"type": "mz_topiary",
+			"position": [
+				18.0,
+				-300.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_5",
+			"type": "mz_topiary",
+			"position": [
+				-400.0,
+				-18.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_6",
+			"type": "mz_topiary",
+			"position": [
+				700.0,
+				118.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_7",
+			"type": "mz_topiary",
+			"position": [
+				282.0,
+				300.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_8",
+			"type": "mz_topiary",
+			"position": [
+				18.0,
+				500.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_9",
+			"type": "mz_topiary",
+			"position": [
+				-682.0,
+				700.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_10",
+			"type": "mz_topiary",
+			"position": [
+				218.0,
+				800.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		},
+		{
+			"id": "mz_top_11",
+			"type": "mz_topiary",
+			"position": [
+				582.0,
+				900.0
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a block of hedge",
+			"solid": true,
+			"collision_radius": 11
+		}
+	],
+	"items": [
+		{
+			"id": 1240,
+			"key": "mz_clippings",
+			"name": "Hedge Clippings",
+			"category": "material",
+			"color": [
+				0.42,
+				0.62,
+				0.34
+			],
+			"sell": 1
+		}
+	],
+	"seats": [
+		{
+			"id": "mz_mount_seat",
+			"at": [
+				100.0,
+				-102.0
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				100.0,
+				-82.0
+			]
+		},
+		{
+			"id": "mz_heart_seat_a",
+			"at": [
+				82.0,
+				102.0
+			],
+			"face": [
+				0,
+				-1
+			],
+			"off": [
+				82.0,
+				82.0
+			]
+		},
+		{
+			"id": "mz_heart_seat_b",
+			"at": [
+				118.0,
+				102.0
+			],
+			"face": [
+				0,
+				-1
+			],
+			"off": [
+				118.0,
+				82.0
+			]
+		}
+	],
+	"sit_lines": [
+		"You sit a while. Somewhere in the maze someone takes a wrong turn, and laughs.",
+		"You sit down. The hedges keep the wind off.",
+		"You sit and listen to the hedges growing, which is very quiet."
+	],
+	"hangout": {
+		"gestures": [
+			"wave"
+		]
+	},
+	"art": {
+		"entities": {
+			"props": {
+				"extra_types": [
+					"mz_board",
+					"mz_reel",
+					"mz_mount",
+					"mz_bench"
+				],
+				"unseen": [
+					"mz_topiary"
+				]
+			}
+		}
+	},
+	"understory_clear": [
+		[
+			100.0,
+			-96.0,
+			46
+		],
+		[
+			100.0,
+			114.0,
+			34
+		],
+		[
+			-27.0,
+			910.0,
+			26
+		],
+		[
+			27.0,
+			922.0,
+			22
+		],
+		[
+			-182.0,
+			-800.0,
+			30
+		],
+		[
+			900.0,
+			-782.0,
+			30
+		],
+		[
+			382.0,
+			-700.0,
+			30
+		],
+		[
+			-900.0,
+			-482.0,
+			30
+		],
+		[
+			18.0,
+			-300.0,
+			30
+		],
+		[
+			-400.0,
+			-18.0,
+			30
+		],
+		[
+			700.0,
+			118.0,
+			30
+		],
+		[
+			282.0,
+			300.0,
+			30
+		],
+		[
+			18.0,
+			500.0,
+			30
+		],
+		[
+			-682.0,
+			700.0,
+			30
+		],
+		[
+			218.0,
+			800.0,
+			30
+		],
+		[
+			582.0,
+			900.0,
+			30
+		]
+	],
+	"mz_life": {
+		"_comment": "LIVING IN THE MAZE (docs/worlds/maze.md). twine: Ariadne's thread, laid from where the SERVER last saw you, for everyone, gathered up after life_s. topiary: the dead ends' blocks of hedge, clipped into your companion's shape for everyone, growing back over life_s (re-clippable after fresh_s). mount: stand on its top and the view rises over the hedges; Use there sends your companion to fetch somebody lost. week: the hedges grow through the UTC week (MzMaze.week_stage).",
+		"heart": {
+			"center": [
+				0.0,
+				0.0
+			],
+			"radius": 150
+		},
+		"twine": {
+			"reel": [
+				-27.0,
+				910.0
+			],
+			"reach": 46,
+			"life_s": 1200,
+			"cap": 240,
+			"step": 24,
+			"send_every": 0.3,
+			"colors": [
+				[
+					0.86,
+					0.72,
+					0.48
+				],
+				[
+					0.86,
+					0.34,
+					0.3
+				],
+				[
+					0.42,
+					0.58,
+					0.9
+				],
+				[
+					0.96,
+					0.94,
+					0.84
+				],
+				[
+					0.96,
+					0.8,
+					0.3
+				],
+				[
+					0.78,
+					0.58,
+					0.9
+				]
+			],
+			"sniff_every": 40,
+			"sniff_reach": 26,
+			"lines": {
+				"take": "You take the end of the twine. It pays out behind you as you go, for whoever comes after.",
+				"again": "You take a fresh end of twine.",
+				"drop": "You let the twine go. It will lie where you laid it a while.",
+				"tied": "You tie your twine off at the heart. Anyone who finds the end at the gate can follow it here.",
+				"empty": "The reel has run out. Your twine lies where you laid it.",
+				"away": "Walk up to the reel to take the twine.",
+				"sniff": "Your companion sniffs at %s's twine, and looks the way it goes.",
+				"own_sniff": "Your companion noses along your own twine, very pleased you were here before."
+			}
+		},
+		"topiary": {
+			"spots": [
+				{
+					"id": "mz_top_0",
+					"at": [
+						-182.0,
+						-800.0
+					],
+					"cell": [
+						7,
+						1
+					],
+					"open": [
+						-1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_1",
+					"at": [
+						900.0,
+						-782.0
+					],
+					"cell": [
+						18,
+						1
+					],
+					"open": [
+						0,
+						-1
+					]
+				},
+				{
+					"id": "mz_top_2",
+					"at": [
+						382.0,
+						-700.0
+					],
+					"cell": [
+						13,
+						2
+					],
+					"open": [
+						1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_3",
+					"at": [
+						-900.0,
+						-482.0
+					],
+					"cell": [
+						0,
+						4
+					],
+					"open": [
+						0,
+						-1
+					]
+				},
+				{
+					"id": "mz_top_4",
+					"at": [
+						18.0,
+						-300.0
+					],
+					"cell": [
+						9,
+						6
+					],
+					"open": [
+						-1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_5",
+					"at": [
+						-400.0,
+						-18.0
+					],
+					"cell": [
+						5,
+						9
+					],
+					"open": [
+						0,
+						1
+					]
+				},
+				{
+					"id": "mz_top_6",
+					"at": [
+						700.0,
+						118.0
+					],
+					"cell": [
+						16,
+						10
+					],
+					"open": [
+						0,
+						-1
+					]
+				},
+				{
+					"id": "mz_top_7",
+					"at": [
+						282.0,
+						300.0
+					],
+					"cell": [
+						12,
+						12
+					],
+					"open": [
+						1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_8",
+					"at": [
+						18.0,
+						500.0
+					],
+					"cell": [
+						9,
+						14
+					],
+					"open": [
+						-1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_9",
+					"at": [
+						-682.0,
+						700.0
+					],
+					"cell": [
+						2,
+						16
+					],
+					"open": [
+						-1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_10",
+					"at": [
+						218.0,
+						800.0
+					],
+					"cell": [
+						11,
+						17
+					],
+					"open": [
+						-1,
+						0
+					]
+				},
+				{
+					"id": "mz_top_11",
+					"at": [
+						582.0,
+						900.0
+					],
+					"cell": [
+						15,
+						18
+					],
+					"open": [
+						1,
+						0
+					]
+				}
+			],
+			"reach": 50,
+			"life_s": 72000,
+			"fresh_s": 14400,
+			"coins": 3,
+			"item": "mz_clippings",
+			"shapes": [
+				"cat",
+				"fox",
+				"rabbit",
+				"bird",
+				"wolf"
+			],
+			"fallback": "cat",
+			"names": {
+				"cat": "a cat",
+				"fox": "a fox",
+				"rabbit": "a rabbit",
+				"bird": "a bird",
+				"wolf": "a wolf"
+			},
+			"lines": {
+				"block": "A dead end, and at the end of it a block of hedge grown shaggy. Anyone may clip it.",
+				"clip": "Snip, snip. You clip the hedge into %s, the shape your companion is wearing.",
+				"paid": "Snip, snip. You clip the hedge into %s. The gardeners leave %d coins and the clippings.",
+				"fresh": "Freshly clipped. Let it grow a while before it's clipped again.",
+				"away": "Walk up to it to clip it.",
+				"crisp": "%s, clipped out of the hedge by %s. Crisp as anything.",
+				"soft": "%s, clipped out of the hedge by %s, going a little soft round the edges.",
+				"shaggy": "Something clipped out of the hedge once, by %s. It might have been %s. It's grown shaggy.",
+				"itself": "Your companion stops and looks up at the hedge %s, the very shape it's wearing."
+			}
+		},
+		"mount": {
+			"at": [
+				100.0,
+				-78.0
+			],
+			"top": [
+				100.0,
+				-98.0
+			],
+			"radius": 26,
+			"zoom": 0.46,
+			"ease": 1.6,
+			"fetch": {
+				"pace": 128,
+				"lead_pace_low": 74,
+				"lead_pace_high": 96,
+				"gap_ms": 8000,
+				"arrive": 140
+			},
+			"lines": {
+				"up": "From the top of the Mount you can see over the hedges, and somebody still out in the maze.",
+				"fetch": "Your companion bounds off the Mount and into the maze, to fetch %s.",
+				"found": "Your companion has found %s, and is bringing them to the heart.",
+				"brought": "Your companion brought %s to the heart.",
+				"lost": "Your companion lost track of them, and comes back to you.",
+				"no_way": "Your companion can't find a way to them from here.",
+				"called": "Your companion comes back to you.",
+				"coming": "%s saw you from the Mount, and sent their companion to bring you to the heart. Follow it.",
+				"nobody": "From up here you can see over the hedges. Nobody is lost just now."
+			}
+		},
+		"week": {
+			"salt": 3,
+			"spacing": 22,
+			"sniff_every": 70,
+			"lines": {
+				"sniff": "Your companion pushes its nose into the flowering hedge."
+			}
+		}
+	},
 	"_goal_comment": "reach_center: detected client-side (within 'radius' of 'center'); the reward is decided + minted SERVER-side, gated on this goal type (world_channel.ex).",
 	"goal": {
 		"type": "reach_center",

@@ -212,6 +212,102 @@ defmodule Server.Fishing do
 
   defp near_prop?(_core, _pos, _key, _value), do: false
 
+  # ── a world's own fishing (its spec core's `fishing` block, when that is a map) ──
+  #
+  #   "fishing": {"holes": [[x, y], ...], "reach": 70,
+  #               "catches": [{"item": "dh_glass_char", "weight": 20, "ring": {"window": 0.13, "speed": 1.1}}],
+  #               "keep": ["minnow", "perch", ...]}
+  #
+  # `holes`: the only places you can fish there (Drifthallow's holes in the ice), within `reach` of one. `catches`:
+  # the world's own items (`Server.WorldItems`, category fish, rare_fish or material) joining what comes up.
+  # `keep`: which of the default catches still come up there (all, if missing). Without a block, nothing changes.
+
+  @hole_reach 70.0
+
+  @doc """
+  What can come up in this world: the default catches (only those in its `fishing.keep`, if it says), then its own
+  `fishing.catches` (each a world item of category fish, rare_fish or material, with a `weight` and a `ring`).
+  """
+  @spec catches_for(map() | nil) :: [map()]
+  def catches_for(core) do
+    case block(core) do
+      nil ->
+        @catches
+
+      b ->
+        keep = b["keep"]
+        base = if is_list(keep), do: Enum.filter(@catches, &(&1.key in keep)), else: @catches
+        items = Map.new(Server.WorldItems.from_core(core), &{&1.key, &1})
+
+        own =
+          for c <- List.wrap(b["catches"]), is_map(c), %{} = it <- [items[c["item"]]],
+              it.category in ["fish", "rare_fish", "material"], is_number(c["weight"]) and c["weight"] > 0 do
+            ring = if is_map(c["ring"]), do: c["ring"], else: %{}
+
+            %{id: it.id, key: it.key, name: it.name, kind: it.category, weight: c["weight"] * 1.0,
+              sell: if(it.category == "rare_fish", do: nil, else: it.sell), color: it.color,
+              ring: %{window: num(ring["window"], 0.13, 0.05, 0.3), speed: num(ring["speed"], 1.1, 0.5, 2.0)}}
+          end
+
+        case base ++ own do
+          [] -> @catches
+          list -> list
+        end
+    end
+  end
+
+  @doc "Whether `pos` is somewhere you can fish in this world: anywhere, unless its `fishing.holes` say where."
+  @spec at_hole?(map() | nil, list() | nil) :: boolean()
+  def at_hole?(core, pos) do
+    holes =
+      case block(core) do
+        nil -> []
+        b -> for [x, y] <- List.wrap(b["holes"]), is_number(x) and is_number(y), do: {x, y}
+      end
+
+    reach =
+      case block(core) do
+        %{"reach" => r} when is_number(r) and r > 0 -> min(r * 1.0, 200.0)
+        _ -> @hole_reach
+      end
+
+    case {holes, pos} do
+      {[], _} -> true
+      {_, [x, y]} when is_number(x) and is_number(y) -> Enum.any?(holes, fn {hx, hy} -> :math.sqrt((x - hx) * (x - hx) + (y - hy) * (y - hy)) <= reach end)
+      _ -> false
+    end
+  end
+
+  @doc "Roll what's on the line from a list of catches (`catches_for/1`), like `roll/1` does from the defaults."
+  @spec roll(float(), [map()]) :: map()
+  def roll(uniform, catches) when is_list(catches) and catches != [] do
+    total = Enum.reduce(catches, 0.0, &(&1.weight + &2))
+    target = min(max(uniform * 1.0, 0.0), 0.999_999) * total
+
+    Enum.reduce_while(catches, 0.0, fn c, acc ->
+      acc = acc + c.weight
+      if target < acc, do: {:halt, c}, else: {:cont, acc}
+    end)
+    |> case do
+      %{} = c -> c
+      _ -> List.last(catches)
+    end
+  end
+
+  def roll(uniform, _catches), do: roll(uniform)
+
+  defp block(core) when is_map(core) do
+    case Map.get(core, "fishing") do
+      %{} = b -> b
+      _ -> nil
+    end
+  end
+
+  defp block(_core), do: nil
+
+  defp num(v, _d, lo, hi) when is_number(v), do: v |> max(lo) |> min(hi) |> Kernel.*(1.0)
+  defp num(_v, d, _lo, _hi), do: d
+
   @doc "What the client needs to play the ring for a hook: the wait and the ring's difficulty."
   def hook_payload(haul, wait_ms) do
     %{wait_ms: wait_ms, window: haul.ring.window, speed: haul.ring.speed}

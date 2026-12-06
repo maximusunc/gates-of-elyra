@@ -297,7 +297,8 @@
 					"lr_pennant",
 					"lr_perch",
 					"lr_standing_stone",
-					"lr_hammock"
+					"lr_hammock",
+					"lr_kite_table"
 				]
 			}
 		},
@@ -1847,7 +1848,8 @@
 					0.3
 				],
 				"phase": 0.0,
-				"size": 14
+				"size": 14,
+				"stake": "kite_stake_a"
 			},
 			{
 				"anchor": [
@@ -1861,7 +1863,8 @@
 					0.22
 				],
 				"phase": 1.7,
-				"size": 16
+				"size": 16,
+				"stake": "kite_stake_b"
 			},
 			{
 				"anchor": [
@@ -1875,7 +1878,8 @@
 					0.96
 				],
 				"phase": 3.4,
-				"size": 13
+				"size": 13,
+				"stake": "kite_stake_c"
 			},
 			{
 				"anchor": [
@@ -1889,7 +1893,38 @@
 					0.86
 				],
 				"phase": 5.1,
-				"size": 10
+				"size": 10,
+				"stake": "kite_stake_d"
+			},
+			{
+				"anchor": [
+					386,
+					886
+				],
+				"len": 210,
+				"color": [
+					0.98,
+					0.56,
+					0.74
+				],
+				"phase": 6.8,
+				"size": 14,
+				"stake": "kite_stake_e"
+			},
+			{
+				"anchor": [
+					155,
+					800
+				],
+				"len": 170,
+				"color": [
+					0.34,
+					0.8,
+					0.52
+				],
+				"phase": 8.5,
+				"size": 12,
+				"stake": "kite_stake_f"
 			},
 			{
 				"anchor": [
@@ -2304,8 +2339,212 @@
 		{"id": "orchard_lr_planter_1", "type": "lr_planter", "position": [-1342, 98], "color": [1.0, 1.0, 1.0], "label": "a planter"},
 		{"id": "orchard_lr_planter_2", "type": "lr_planter", "position": [-1217, 188], "color": [1.0, 1.0, 1.0], "label": "a planter"},
 		{"id": "kite_lr_barrel_0", "type": "lr_barrel", "position": [177, 944], "color": [1.0, 1.0, 1.0], "label": "a barrel", "solid": true, "collision_radius": 7},
-		{"id": "kite_lr_barrel_1", "type": "lr_barrel", "position": [352, 936], "color": [1.0, 1.0, 1.0], "label": "a barrel", "solid": true, "collision_radius": 7}
+		{"id": "kite_lr_barrel_1", "type": "lr_barrel", "position": [352, 936], "color": [1.0, 1.0, 1.0], "label": "a barrel", "solid": true, "collision_radius": 7},
+		{"id": "kite_stake_e", "type": "lr_kite_stake", "position": [386, 892], "color": [1.0, 1.0, 1.0], "label": "a kite stake", "interactive": true, "lore": "A stake on its own at the Green's south end, where the wind comes clean off the edge."},
+		{"id": "kite_stake_f", "type": "lr_kite_stake", "position": [155, 806], "color": [1.0, 1.0, 1.0], "label": "a kite stake", "interactive": true, "lore": "A stake with two spools: one for the kite, one, it says on a tag, 'for the next person'."},
+		{"id": "pasture_hammock", "type": "lr_hammock", "position": [958, 557], "color": [1.0, 1.0, 1.0], "label": "a hammock", "interactive": true, "lore": "A hammock slung right at the edge, so that lying in it you are over nothing at all. Somebody has tied a ribbon to one post. It points the way the wind goes."},
+		{"id": "lr_kite_table", "type": "lr_kite_table", "position": [316, 847], "color": [1.0, 1.0, 1.0], "label": "the kite-maker's table", "interactive": true, "lore": "A trestle table weighted with stones: paper in every colour the sky has, spars, reels of ribbon, and a tin with a note on it. 'Kites, 5 coins in the tin. Paper birds, free. Mind the wind, it has opinions.'", "solid": true, "collision_radius": 11}
 	],
+	"items": [
+		{"id": 1220, "key": "lr_cloudwool", "name": "Cloudwool", "category": "material", "color": [0.95, 0.97, 1.0], "sell": 1},
+		{"id": 1221, "key": "lr_lost_kite", "name": "Lost Kite", "category": "trinket", "color": [0.98, 0.56, 0.42], "sell": 2},
+		{"id": 1222, "key": "lr_kite", "name": "Your Kite", "category": "trinket", "color": [0.96, 0.36, 0.3]},
+		{"id": 1223, "key": "lr_paper_bird", "name": "Paper Bird", "category": "trinket", "color": [0.97, 0.95, 0.9]}
+	],
+	"seats": [
+		{"id": "lr_kite_hammock", "at": [100, 888], "face": [-1, 0], "off": [100, 904], "pose": "lie", "pose_lift": -4},
+		{"id": "lr_pasture_hammock", "at": [958, 555], "face": [-1, 0], "off": [958, 571], "pose": "lie", "pose_lift": -4}
+	],
+	"sit_lines": ["You lie back. The hammock sways over the drop, and the wind does the rest.", "The ropes creak. Below you there is nothing but cloud."],
+	"hangout": {
+		"lamps": {
+			"type": "lr_kite_stake",
+			"reach": 40,
+			"notice": 170,
+			"warm_seconds": 480,
+			"label": "a kite stake",
+			"verb": "Let out",
+			"icon": "lr_lost_kite",
+			"lines": {
+				"first": "You let the line out and the kite climbs, the way the wind goes. It will fly a while, for anyone on the Green.",
+				"lit": [
+					"Up it goes.",
+					"The kite climbs, and the line sings.",
+					"Out it goes, and up."
+				],
+				"warm": "It's flying already. You let out a little more line, so it stays up longer.",
+				"far": "Walk up to the stake to let the kite out."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "lr_lost_kite",
+				"spots": [
+					[
+						514,
+						830
+					],
+					[
+						-1441,
+						54
+					],
+					[
+						-531,
+						-1159
+					],
+					[
+						1215,
+						447
+					],
+					[
+						-128,
+						-520
+					],
+					[
+						-1366,
+						873
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 1222,
+					"occasional": {
+						"every": 6,
+						"salt": 1223
+					}
+				},
+				"reach": 60,
+				"coins": 4,
+				"item": "lr_lost_kite",
+				"count": 1,
+				"per": "day",
+				"label": "a kite, come down",
+				"item_name": "the lost kite",
+				"lore": "A kite somebody lost, blown all the way here on the turned wind and caught in the grass. Its string is tied to nothing.",
+				"look": {
+					"sprite": "res://assets/sprites/lr_lost_kite.png",
+					"foot": [
+						14,
+						22
+					]
+				},
+				"show": "always",
+				"notice": 220,
+				"verb": "Take",
+				"icon": "lr_lost_kite",
+				"lines": {
+					"given": "You wind up the lost kite's string. %d coins{item}.",
+					"already": "You've had today's. The wind will turn again some other day.",
+					"not_today": "The wind has gone back round.",
+					"away": "Walk up to it to take it."
+				}
+			}
+		]
+	},
+	"loftreach": {
+		"clouds": {
+			"_comment": "What the clouds drew (docs/worlds/loftreach.md): each UTC day `find.rule` picks one island (the same for everyone, and the server's), and `pictures[DayClock.shuffle(day, n, 1, shape_salt)]` hangs over it in the high clouds, at `centers[i]`. Once the hidden bridge is down (the arrow has done its work), Go up flies the bird to it; when it has held the picture in view (`see_alt`, `see_secs`, `margin`) the tuft at `find.spots[i]` shows, on your screen only. The server pays it once a UTC day (hook `cloud_gift`, judged like a daily find).",
+			"find": {"key": "lr_cloudwool", "spots": [[-1265, 726], [-530, 611], [285, 838], [-1241, 112], [-217, -222], [605, -365], [1010, 396], [-453, -922]], "rule": {"mode": "shuffle", "per_day": 1, "salt": 1220}, "reach": 60, "coins": 3, "item": "lr_cloudwool", "count": 1},
+			"islands": ["Anchor Landing", "Millstone Lea", "Kite Green", "Cloud Orchard", "Vane Hill", "Pennant Crag", "Lantern Pasture", "High Perch"],
+			"centers": [[-1300, 730], [-560, 530], [240, 750], [-1250, 50], [-250, -290], [560, -410], [980, 330], [-480, -990]],
+			"pictures": [
+				{"key": "whale", "name": "a whale", "puffs": [[-255, 24, 0, 0.95], [-253, 8, 0, 1.05], [-246, -9, 0, 0.85], [-236, -24, 0, 0.95], [-221, -39, 0, 1.05], [-202, -53, 0, 0.84], [-180, -65, 0, 0.95], [-155, -76, 0, 1.05], [-128, -85, 0, 0.84], [-98, -92, 0, 0.96], [-66, -98, 0, 1.05], [-33, -101, 0, 0.84], [0, -102, 0, 0.96], [33, -101, 0, 1.05], [66, -98, 0, 0.84], [98, -92, 0, 0.96], [128, -85, 0, 1.05], [155, -76, 0, 0.84], [180, -65, 0, 0.96], [202, -53, 0, 1.05], [221, -39, 0, 0.84], [236, -24, 0, 0.96], [246, -9, 0, 1.05], [253, 8, 0, 0.84], [255, 24, 0, 0.97], [246, 44, 0, 1.04], [221, 63, 0, 0.84], [202, 71, 0, 0.97], [180, 79, 0, 1.04], [155, 86, 0, 0.84], [128, 92, 0, 0.97], [98, 96, 0, 1.04], [66, 99, 0, 0.84], [33, 101, 0, 0.97], [0, 102, 0, 1.04], [-33, 101, 0, 0.84], [-66, 99, 0, 0.97], [-98, 96, 0, 1.04], [-127, 92, 0, 0.84], [-155, 86, 0, 0.98], [-180, 79, 0, 1.04], [-202, 71, 0, 0.84], [-221, 63, 0, 0.98], [-236, 54, 0, 1.04], [-273, 6, 0, 0.83], [-291, -12, 0, 0.98], [-309, -30, 0, 1.04], [-327, -48, 0, 0.83], [-345, -66, 0, 0.98], [-273, 41, 0, 1.03], [-291, 58, 0, 0.83], [-309, 74, 0, 0.98], [-327, 91, 0, 1.03], [-345, 108, 0, 0.83], [126, -114, 0, 0.99], [126, -138, 0, 1.03], [126, -162, 0, 0.83], [126, -186, 0, 0.99], [110, -190, 0, 1.03], [94, -206, 0, 0.83], [78, -222, 0, 0.99], [142, -190, 0, 1.03], [158, -206, 0, 0.83], [174, -222, 0, 0.99], [156, 0, 0, 1.03]]},
+				{"key": "teapot", "name": "a teapot", "puffs": [[144, 36, 0, 0.95], [140, 64, 0, 1.05], [130, 91, 0, 0.85], [113, 115, 0, 0.95], [90, 135, 0, 1.05], [62, 150, 0, 0.84], [32, 159, 0, 0.95], [0, 162, 0, 1.05], [-32, 159, 0, 0.84], [-62, 150, 0, 0.96], [-90, 135, 0, 1.05], [-113, 115, 0, 0.84], [-130, 91, 0, 0.96], [-140, 64, 0, 1.05], [-144, 36, 0, 0.84], [-140, 8, 0, 0.96], [-130, -19, 0, 1.05], [-113, -43, 0, 0.84], [-90, -63, 0, 0.96], [-62, -78, 0, 1.05], [-32, -87, 0, 0.84], [0, -90, 0, 0.96], [32, -87, 0, 1.05], [62, -78, 0, 0.84], [90, -63, 0, 0.97], [113, -43, 0, 1.04], [130, -19, 0, 0.84], [140, 8, 0, 0.97], [0, -117, 0, 1.04], [0, -138, 0, 0.84], [132, 48, 0, 0.97], [171, 21, 0, 1.04], [190, 8, 0, 0.84], [210, -6, 0, 0.97], [222, -26, 0, 1.04], [234, -45, 0, 0.84], [246, -65, 0, 0.97], [258, -84, 0, 1.04], [-168, 96, 0, 0.84], [-187, 93, 0, 0.98], [-203, 83, 0, 1.04], [-217, 69, 0, 0.84], [-225, 50, 0, 0.98], [-228, 30, 0, 1.04], [-225, 10, 0, 0.83], [-217, -9, 0, 0.98], [-203, -23, 0, 1.04], [-187, -33, 0, 0.83], [-168, -36, 0, 0.98]]},
+				{"key": "flower", "name": "a flower", "puffs": [[39, -90, 0, 0.95], [28, -62, 0, 1.05], [0, -51, 0, 0.85], [-28, -62, 0, 0.95], [-39, -90, 0, 1.05], [-28, -118, 0, 0.84], [0, -129, 0, 0.95], [28, -118, 0, 1.05], [135, -90, 0, 0.84], [124, -61, 0, 0.96], [98, -46, 0, 1.05], [68, -51, 0, 0.84], [48, -75, 0, 0.96], [48, -105, 0, 1.05], [67, -129, 0, 0.84], [98, -134, 0, 0.96], [124, -119, 0, 1.05], [90, -12, 0, 0.84], [79, 17, 0, 0.96], [53, 32, 0, 1.05], [23, 27, 0, 0.84], [3, 3, 0, 0.96], [3, -27, 0, 1.05], [53, -56, 0, 0.84], [79, -41, 0, 0.97], [0, -12, 0, 1.04], [-11, 17, 0, 0.84], [-37, 32, 0, 0.97], [-67, 27, 0, 1.04], [-87, 3, 0, 0.84], [-87, -27, 0, 0.97], [-68, -51, 0, 1.04], [-56, -61, 0, 0.84], [-82, -46, 0, 0.97], [-112, -51, 0, 1.04], [-132, -75, 0, 0.84], [-132, -105, 0, 0.97], [-113, -129, 0, 1.04], [-82, -134, 0, 0.84], [-56, -119, 0, 0.98], [0, -168, 0, 1.04], [-68, -129, 0, 0.84], [-87, -153, 0, 0.98], [-87, -183, 0, 1.04], [-68, -207, 0, 0.83], [-37, -212, 0, 0.98], [-11, -197, 0, 1.04], [90, -168, 0, 0.83], [79, -139, 0, 0.98], [53, -124, 0, 1.03], [3, -153, 0, 0.83], [3, -183, 0, 0.98], [22, -207, 0, 1.03], [53, -212, 0, 0.83], [79, -197, 0, 0.99], [2, 29, 0, 1.03], [5, 52, 0, 0.83], [7, 74, 0, 0.99], [10, 97, 0, 1.03], [12, 120, 0, 0.83], [10, 144, 0, 0.99], [7, 168, 0, 1.03], [5, 192, 0, 0.83], [2, 216, 0, 0.99], [0, 240, 0, 1.03], [38, 128, 0, 0.83], [60, 126, 0, 0.99], [82, 128, 0, 1.02], [100, 134, 0, 0.83], [114, 153, 0, 1.0]]},
+				{"key": "boat", "name": "a sailing boat", "puffs": [[-240, 108, 0, 0.95], [-216, 108, 0, 1.05], [-192, 108, 0, 0.85], [-168, 108, 0, 0.95], [-144, 108, 0, 1.05], [-120, 108, 0, 0.84], [-96, 108, 0, 0.95], [-72, 108, 0, 1.05], [-48, 108, 0, 0.84], [-24, 108, 0, 0.96], [0, 108, 0, 1.05], [24, 108, 0, 0.84], [48, 108, 0, 0.96], [72, 108, 0, 1.05], [96, 108, 0, 0.84], [120, 108, 0, 0.96], [144, 108, 0, 1.05], [168, 108, 0, 0.84], [192, 108, 0, 0.96], [216, 108, 0, 1.05], [240, 108, 0, 0.84], [222, 126, 0, 0.96], [204, 144, 0, 1.05], [186, 162, 0, 0.84], [168, 180, 0, 0.97], [144, 180, 0, 1.04], [120, 180, 0, 0.84], [96, 180, 0, 0.97], [72, 180, 0, 1.04], [48, 180, 0, 0.84], [24, 180, 0, 0.97], [0, 180, 0, 1.04], [-24, 180, 0, 0.84], [-48, 180, 0, 0.97], [-72, 180, 0, 1.04], [-96, 180, 0, 0.84], [-120, 180, 0, 0.97], [-144, 180, 0, 1.04], [-168, 180, 0, 0.84], [-186, 162, 0, 0.98], [-204, 144, 0, 1.04], [-222, 126, 0, 0.84], [0, 84, 0, 0.98], [0, 60, 0, 1.04], [0, 36, 0, 0.83], [0, 12, 0, 0.98], [0, -12, 0, 1.04], [0, -36, 0, 0.83], [0, -60, 0, 0.98], [0, -84, 0, 1.03], [0, -108, 0, 0.83], [0, -132, 0, 0.98], [0, -156, 0, 1.03], [0, -180, 0, 0.83], [0, -204, 0, 0.99], [0, -228, 0, 1.03], [25, -177, 0, 0.83], [39, -156, 0, 0.99], [52, -136, 0, 1.03], [66, -115, 0, 0.83], [79, -94, 0, 0.99], [92, -73, 0, 1.03], [106, -53, 0, 0.83], [119, -32, 0, 0.99], [132, -11, 0, 1.03], [146, 10, 0, 0.83], [159, 30, 0, 0.99], [173, 51, 0, 1.02], [186, 72, 0, 0.83], [161, 72, 0, 1.0], [136, 72, 0, 1.02], [111, 72, 0, 0.83], [87, 72, 0, 1.0], [62, 72, 0, 1.02], [37, 72, 0, 0.83], [12, 72, 0, 1.0], [-25, -135, 0, 1.02], [-37, -115, 0, 0.83], [-50, -94, 0, 1.0], [-62, -73, 0, 1.02], [-75, -52, 0, 0.83], [-87, -32, 0, 1.0], [-100, -11, 0, 1.02], [-112, 10, 0, 0.83], [-125, 31, 0, 1.0], [-137, 51, 0, 1.01], [-150, 72, 0, 0.83], [-127, 72, 0, 1.01], [-104, 72, 0, 1.01], [-81, 72, 0, 0.83], [-58, 72, 0, 1.01], [-35, 72, 0, 1.01], [-12, 72, 0, 0.83], [22, -222, 0, 1.01], [44, -216, 0, 1.01], [66, -210, 0, 0.83]]},
+				{"key": "snail", "name": "a snail", "puffs": [[156, -6, 0, 0.95], [151, 12, 0, 1.05], [146, 31, 0, 0.85], [134, 46, 0, 0.95], [123, 62, 0, 1.05], [107, 74, 0, 0.84], [91, 85, 0, 0.95], [72, 91, 0, 1.05], [54, 97, 0, 0.84], [34, 98, 0, 0.96], [14, 99, 0, 1.05], [-4, 94, 0, 0.84], [-22, 90, 0, 0.96], [-53, 72, 0, 1.05], [-74, 47, 0, 0.84], [-85, 18, 0, 0.96], [-85, -11, 0, 1.05], [-75, -38, 0, 0.84], [-56, -60, 0, 0.96], [-31, -75, 0, 1.05], [-3, -82, 0, 0.84], [26, -81, 0, 0.96], [51, -72, 0, 1.05], [71, -58, 0, 0.84], [84, -39, 0, 0.97], [89, -19, 0, 1.04], [87, 1, 0, 0.84], [77, 18, 0, 0.97], [63, 31, 0, 1.04], [46, 39, 0, 0.84], [28, 41, 0, 0.97], [10, 39, 0, 1.04], [-4, 32, 0, 0.84], [-19, 10, 0, 0.97], [-16, -11, 0, 1.04], [-1, -23, 0, 0.84], [16, -24, 0, 0.97], [26, -12, 0, 1.04], [-240, 132, 0, 0.84], [-216, 132, 0, 0.98], [-191, 132, 0, 1.04], [-167, 132, 0, 0.84], [-143, 132, 0, 0.98], [-118, 132, 0, 1.04], [-94, 132, 0, 0.83], [-70, 132, 0, 0.98], [-45, 132, 0, 1.04], [-21, 132, 0, 0.83], [3, 132, 0, 0.98], [28, 132, 0, 1.03], [52, 132, 0, 0.83], [76, 132, 0, 0.98], [101, 132, 0, 1.03], [125, 132, 0, 0.83], [149, 132, 0, 0.99], [174, 132, 0, 1.03], [198, 132, 0, 0.83], [210, 112, 0, 0.99], [222, 91, 0, 1.03], [234, 71, 0, 0.83], [246, 50, 0, 0.99], [258, 30, 0, 1.03], [240, 30, 0, 0.83], [236, 9, 0, 0.99], [231, -12, 0, 1.03], [226, -33, 0, 0.83], [222, -54, 0, 0.99], [274, 4, 0, 1.02], [284, -22, 0, 0.83], [294, -48, 0, 1.0]]},
+				{"key": "kite", "name": "a kite", "puffs": [[0, -228, 0, 0.95], [14, -209, 0, 1.05], [28, -189, 0, 0.85], [42, -170, 0, 0.95], [56, -151, 0, 1.05], [70, -131, 0, 0.84], [84, -112, 0, 0.95], [98, -93, 0, 1.05], [112, -73, 0, 0.84], [126, -54, 0, 0.96], [110, -36, 0, 1.05], [94, -18, 0, 0.84], [79, 0, 0, 0.96], [63, 18, 0, 1.05], [47, 36, 0, 0.84], [32, 54, 0, 0.96], [16, 72, 0, 1.05], [0, 90, 0, 0.84], [-16, 72, 0, 0.96], [-32, 54, 0, 1.05], [-47, 36, 0, 0.84], [-63, 18, 0, 0.96], [-79, 0, 0, 1.05], [-94, -18, 0, 0.84], [-110, -36, 0, 0.97], [-126, -54, 0, 1.04], [-112, -73, 0, 0.84], [-98, -93, 0, 0.97], [-84, -112, 0, 1.04], [-70, -131, 0, 0.84], [-56, -151, 0, 0.97], [-42, -170, 0, 1.04], [-28, -189, 0, 0.84], [-14, -209, 0, 0.97], [0, -204, 0, 1.04], [0, -179, 0, 0.84], [0, -155, 0, 0.97], [0, -130, 0, 1.04], [0, -106, 0, 0.84], [0, -81, 0, 0.98], [0, -57, 0, 1.04], [0, -32, 0, 0.84], [0, -8, 0, 0.98], [0, 17, 0, 1.04], [0, 41, 0, 0.83], [0, 66, 0, 0.98], [-101, -54, 0, 1.04], [-76, -54, 0, 0.83], [-50, -54, 0, 0.98], [-25, -54, 0, 1.03], [25, -54, 0, 0.83], [50, -54, 0, 0.98], [76, -54, 0, 1.03], [101, -54, 0, 0.83], [18, 104, 0, 0.99], [36, 118, 0, 1.03], [54, 132, 0, 0.83], [42, 153, 0, 0.99], [30, 174, 0, 1.03], [50, 186, 0, 0.83], [70, 198, 0, 0.99], [90, 210, 0, 1.03], [81, 231, 0, 0.83], [72, 252, 0, 0.99]]},
+				{"key": "key", "name": "a key", "puffs": [[-108, 0, 0, 0.95], [-114, 30, 0, 1.05], [-131, 55, 0, 0.85], [-156, 72, 0, 0.95], [-186, 78, 0, 1.05], [-216, 72, 0, 0.84], [-241, 55, 0, 0.95], [-258, 30, 0, 1.05], [-264, 0, 0, 0.84], [-258, -30, 0, 0.96], [-241, -55, 0, 1.05], [-216, -72, 0, 0.84], [-186, -78, 0, 0.96], [-156, -72, 0, 1.05], [-131, -55, 0, 0.84], [-114, -30, 0, 0.96], [-84, 0, 0, 1.05], [-61, 0, 0, 0.84], [-37, 0, 0, 0.96], [-14, 0, 0, 1.05], [10, 0, 0, 0.84], [34, 0, 0, 0.96], [57, 0, 0, 1.05], [81, 0, 0, 0.84], [104, 0, 0, 0.97], [128, 0, 0, 1.04], [152, 0, 0, 0.84], [175, 0, 0, 0.97], [199, 0, 0, 1.04], [222, 0, 0, 0.84], [246, 0, 0, 0.97], [150, 24, 0, 1.04], [150, 48, 0, 0.84], [150, 72, 0, 0.97], [210, 22, 0, 1.04], [210, 45, 0, 0.84], [210, 68, 0, 0.97], [210, 90, 0, 1.04]]},
+				{"key": "fish", "name": "a fish", "puffs": [[216, 0, 0, 0.95], [211, 26, 0, 1.05], [195, 50, 0, 0.85], [169, 72, 0, 0.95], [152, 80, 0, 1.05], [136, 89, 0, 0.84], [116, 95, 0, 0.95], [96, 101, 0, 1.05], [74, 104, 0, 0.84], [52, 107, 0, 0.96], [30, 107, 0, 1.05], [8, 107, 0, 0.84], [-14, 104, 0, 0.96], [-36, 101, 0, 1.05], [-56, 95, 0, 0.84], [-76, 89, 0, 0.96], [-92, 80, 0, 1.05], [-109, 72, 0, 0.84], [-135, 50, 0, 0.96], [-151, 26, 0, 1.05], [-156, 0, 0, 0.84], [-151, -26, 0, 0.96], [-135, -50, 0, 1.05], [-109, -72, 0, 0.84], [-92, -80, 0, 0.97], [-76, -89, 0, 1.04], [-56, -95, 0, 0.84], [-36, -101, 0, 0.97], [-14, -104, 0, 1.04], [8, -107, 0, 0.84], [30, -107, 0, 0.97], [52, -107, 0, 1.04], [74, -104, 0, 0.84], [96, -101, 0, 0.97], [116, -95, 0, 1.04], [136, -89, 0, 0.84], [152, -80, 0, 0.97], [169, -72, 0, 1.04], [195, -50, 0, 0.84], [211, -26, 0, 0.98], [-168, -15, 0, 1.04], [-186, -29, 0, 0.84], [-204, -44, 0, 0.98], [-222, -58, 0, 1.04], [-240, -73, 0, 0.83], [-258, -87, 0, 0.98], [-276, -102, 0, 1.04], [-276, -79, 0, 0.83], [-276, -57, 0, 0.98], [-276, -34, 0, 1.03], [-276, -11, 0, 0.83], [-276, 11, 0, 0.98], [-276, 34, 0, 1.03], [-276, 57, 0, 0.83], [-276, 79, 0, 0.99], [-276, 102, 0, 1.03], [-258, 87, 0, 0.83], [-240, 73, 0, 0.99], [-222, 58, 0, 1.03], [-204, 44, 0, 0.83], [-186, 29, 0, 0.99], [-168, 15, 0, 1.03], [126, -24, 0, 0.83], [101, -83, 0, 0.99], [111, -64, 0, 1.03], [120, 0, 0, 0.83], [118, 34, 0, 0.99], [111, 64, 0, 1.02], [101, 83, 0, 0.83]]}
+			],
+			"shape_salt": 1221,
+			"see_alt": 0.72,
+			"see_secs": 1.2,
+			"margin": 40.0,
+			"label": "a tuft of cloudwool",
+			"lore": "A wisp of cloud, caught in the grass and not yet melted. It is cool to the touch and weighs nothing at all.",
+			"look": {"sprite": "res://assets/sprites/lr_cloudwool_tuft.png", "foot": [11, 13]},
+			"notice": 170.0,
+			"lines": {"waiting": "Your companion keeps glancing up at the high clouds.", "seen": "From up here, the high clouds over %s have drawn %s.", "landed": "Your companion comes down and keeps looking toward %s. Something drifted down there.", "found": "A tuft of cloud has come down into the grass, just under where the picture was.", "given": "You gather up the cloudwool. %d coins, and a tuft of cloudwool.", "already": "You've had today's. The clouds will draw something else tomorrow.", "away": "Walk up to it to take it."}
+		},
+		"wind": {
+			"_comment": "The wind turns (docs/worlds/loftreach.md): on the days `hangout.daily_finds` `lr_lost_kite`'s rule is live (DayClock.pick), every vane points at the live spot, the kites and the cloud sea lean that way. `normal` is the usual wind (up and to the right, toward the Rookery). Force it with `-- --lr-wind=turned|still`.",
+			"find": "lr_lost_kite",
+			"normal": [0.934, -0.356],
+			"swing": 0.1,
+			"settle": 0.6,
+			"notice": 160.0,
+			"lines": {"first": "The vanes have all swung round today. Whatever they're pointing at, it isn't the usual thing.", "companion": "Your companion lifts its nose into the wind, the new way."}
+		},
+		"drop": {
+			"_comment": "Over the drop (docs/worlds/loftreach.md): lie in one of `seats` for `sit_seconds` and the view drifts out `look` px past the hammock (zoom `zoom`), the cloud sea parts round it (`part_radius`) and `below` shows through, far down (`parallax`). DeepNight's timing (`fade_in`, `linger`, `fade_out`). Only your screen.",
+			"seats": ["lr_kite_hammock", "lr_pasture_hammock"],
+			"sit_seconds": 3.5,
+			"fade_in": 6.0,
+			"linger": 8.0,
+			"fade_out": 6.0,
+			"look": [0, 230],
+			"zoom": 0.82,
+			"ease": 0.9,
+			"below": {"texture": "res://assets/sprites/lr_below.png", "parallax": 0.3, "scale": 1.0, "part_radius": 330.0, "alpha": 0.92},
+			"lines": {"lie": "You lie back in the hammock, over the long drop. The clouds below are thinning.", "open": "Far down, through a gap in the cloud: fields, a river, a little town. A whole world, the size of your hand.", "companion": "Your companion curls up against you and looks down too.", "again": "The clouds part for you again.", "close": "The clouds close over, softly."}
+		},
+		"bridges": {
+			"depth": 6.0,
+			"sigma": 46.0,
+			"reach": 18.0
+		},
+		"kites": {
+			"stakes": ["kite_stake_a", "kite_stake_b", "kite_stake_c", "kite_stake_d", "kite_stake_e", "kite_stake_f"],
+			"lines": {"up": "Your companion watches the kite climb, its head going back and back."}
+		},
+		"own_kite": {
+			"_comment": "Your own kite (docs/worlds/loftreach.md): make it at `table` (`cost` coins in the tin, once; restyling free), its look one of each of `shapes`, `colors`, `tails` (indices, kept on the item as 's.c.t'). In hand, Use flies it from your hand on a line `line.short` long, `line.long` when the ground `line.probe` px downwind is open sky. Server: kite_make / kite_fly; everyone is told who is flying what (Server.Lamps 'lr_fly:<id>:<look>').",
+			"table": "lr_kite_table",
+			"reach": 52,
+			"cost": 5,
+			"shapes": [
+				{"key": "diamond", "name": "Diamond"},
+				{"key": "delta", "name": "Delta"},
+				{"key": "swallow", "name": "Swallow"},
+				{"key": "moon", "name": "Moon"}
+			],
+			"colors": [
+				{"key": "poppy", "name": "Poppy", "main": [0.94, 0.36, 0.3], "accent": [1.0, 0.86, 0.52]},
+				{"key": "sunflower", "name": "Sunflower", "main": [0.98, 0.78, 0.22], "accent": [0.92, 0.46, 0.2]},
+				{"key": "sky", "name": "Sky", "main": [0.3, 0.62, 0.96], "accent": [0.98, 0.98, 1.0]},
+				{"key": "plum", "name": "Plum", "main": [0.58, 0.38, 0.84], "accent": [1.0, 0.8, 0.42]},
+				{"key": "meadow", "name": "Meadow", "main": [0.34, 0.76, 0.48], "accent": [1.0, 0.96, 0.7]},
+				{"key": "rose", "name": "Rose", "main": [0.98, 0.56, 0.72], "accent": [0.52, 0.3, 0.62]}
+			],
+			"tails": [
+				{"key": "bows", "name": "Bows"},
+				{"key": "ribbon", "name": "A long ribbon"},
+				{"key": "streamers", "name": "Twin streamers"},
+				{"key": "tassel", "name": "A tassel"}
+			],
+			"line": {"short": 150, "long": 230, "probe": 130, "climb": 3.0, "fall": 1.6, "size": 13},
+			"companion": {"bird_after": 3.0, "bird_low": 10.0, "bird_high": 22.0, "circle": 26.0, "chase_every": 2.6, "chase_secs": 1.8, "chase_reach": 220.0, "chase_speed": 118.0},
+			"lines": {"table": "The kite-maker's table. Paper, spars, ribbon, and a tin for coins.", "made": "You fold the paper over the spars and tie on the tail. Your own kite. %d coins in the tin.", "restyled": "You re-dress your kite. It looks pleased with itself.", "coins": "A kite is %d coins in the tin. You haven't quite got them.", "away": "Walk up to the table to make your kite.", "fly": "You let the line run out and your kite climbs into the wind.", "over_drop": "Out over the drop, the wind takes it higher than anywhere.", "reel": "You reel your kite in and tuck it under your arm.", "bridge": "Not on a bridge: your line would be all over the ropes. Step onto the grass.", "no_kite": "You'll need a kite first. There's a table on Kite Green.", "friend": "%s's kite goes up over the island.", "bird_up": "Your companion lifts off and flies up beside your kite, wing to wing with it.", "bird_down": "Your companion glides back down to you, windswept.", "chase": "Your companion races about under the kite, snapping at the shadow of its tail.", "in_bag": "Your item bar is full, so your kite is in your bag."}
+		},
+		"paper_bird": {
+			"_comment": "A paper bird (docs/worlds/loftreach.md): fold one at `table` (free, up to `max_held` in hand), in today's paper (`papers`, DayClock.shuffle with `salt`: the same colour for everyone). In hand, Use lets it go: the wind carries it off (LrKite.bird_at, the same on every screen from where it was let go, the wind and the server's `seed`), over the edge and down into the cloud sea, or up into the high clouds after `life` s. Server: bird_fold / bird_release.",
+			"table": "lr_kite_table",
+			"reach": 52,
+			"max_held": 3,
+			"salt": 1223,
+			"papers": [
+				{"key": "cream", "name": "cream", "color": [0.97, 0.95, 0.88]},
+				{"key": "sky", "name": "sky blue", "color": [0.72, 0.86, 1.0]},
+				{"key": "rose", "name": "rose", "color": [1.0, 0.78, 0.84]},
+				{"key": "lemon", "name": "lemon", "color": [1.0, 0.94, 0.62]},
+				{"key": "mint", "name": "mint", "color": [0.76, 0.96, 0.82]}
+			],
+			"flight": {"life": 22.0, "speed": 34.0, "rise": 46.0, "sway": 18.0, "sink": 34.0, "step": 0.25},
+			"lines": {"folded": "You fold a paper bird from today's %s paper. (%d in hand.)", "full": "Three paper birds is plenty to carry. Let one go first.", "away": "Walk up to the table to fold one.", "release": "You hold it up, and the wind takes it.", "over_drop": "It slips out over the edge and goes gliding down toward the clouds.", "high": "It climbs and climbs, into the high clouds, and is gone.", "friend": "A paper bird goes by on the wind: %s let it go.", "companion": "Your companion watches it all the way.", "chase": "Your companion bounds after it, but it's already too high.", "bird": "Your companion flies alongside it a little way, then lets it go on alone."}
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Loftreach'). reveal.type 'skyview': shift the companion into a bird (reveal.species) and tell it to Go up; the camera rises with it and, from the 'vantage', the high clouds ('sky.picture') show an arrow toward the nest. When the bird has looked at every one of 'targets' from high enough for 'see_secs' (SkyView), the hidden bridge 'bridge' (sky.bridges) appears and can be walked to the nest, which is the secret's prop. The server honours a claim only here, within 'radius' of 'position'.",
 	"secret": {
 		"id": "sky_nest",

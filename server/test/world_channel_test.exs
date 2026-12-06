@@ -487,7 +487,8 @@ defmodule Server.WorldChannelTest do
       push(s, "light_lamp", %{"id" => "lamp_a"})
       assert_push "lamp_refused", %{id: "lamp_a", reason: "too_far"}
 
-      push(s, "state", %{"p" => [0, 0], "pf" => [0, 1], "c" => [20, 0], "cl" => [0, 1]})
+      # 40 px from lamp_a (within its 80 px reach), far from lamp_b, beside the hammock
+      push(s, "state", %{"p" => [40, 0], "pf" => [0, 1], "c" => [60, 0], "cl" => [0, 1]})
       push(s, "light_lamp", %{"id" => "hammock"})
       assert_push "lamp_refused", %{reason: "no_lamp"}
       push(s, "light_lamp", %{"id" => "lamp_b"})
@@ -570,8 +571,8 @@ defmodule Server.WorldChannelTest do
       push(s, "brew_tea", %{})
       assert_push "tea_brewed", %{cups: 1, used: used}
       assert length(used) == 2
-      assert_push "hotbar", %{slots: slots}
-      assert 248 in slots
+      # (the join pushed an empty "hotbar" earlier, so read the bar itself)
+      assert 248 in Server.Hotbar.slots(uid)
       assert Server.Economy.owned_quantity(uid, 246) == 0
       assert Server.Economy.owned_quantity(uid, 248) == 1
 
@@ -581,8 +582,7 @@ defmodule Server.WorldChannelTest do
 
       push(s, "sip_tea", %{})
       assert_push "tea_sipped", %{left: 0}
-      assert_push "hotbar", %{slots: after_sip}
-      refute 248 in after_sip
+      refute 248 in Server.Hotbar.slots(uid)
       assert Server.Economy.owned_quantity(uid, 248) == 0
     end
 
@@ -688,9 +688,9 @@ defmodule Server.WorldChannelTest do
       assert kind in ["moonbell", "starcup"]
       assert is_integer(at)
       assert_push "inventory", %{}
-      # two herbs, the biggest stack first
-      assert Server.Economy.owned_quantity(id1, 247) == 0
-      assert Server.Economy.owned_quantity(id1, 246) == 1
+      # two herbs, one at a time from the biggest stack (ties to the lower id): 247 (2), then 246 (1) over 247 (1)
+      assert Server.Economy.owned_quantity(id1, 247) == 1
+      assert Server.Economy.owned_quantity(id1, 246) == 0
 
       _s2 = join_world("garden-2", w)
       assert_push "garden", %{full: true, plots: [%{spot: 1, by: ^id1, name: ^name}]}
@@ -1293,6 +1293,8 @@ defmodule Server.WorldChannelTest do
       push(a, "dream_ended", %{})
       assert_push "dream_stays", %{start: start, until: until}
       assert until - start == Server.DreamStays.stay_ms()
+      # (both sockets are this test process, so the broadcast arrives twice: once for b too)
+      assert_push "dream_stays", %{start: ^start}
       # once per dream
       push(a, "dream_ended", %{})
       refute_push "dream_stays", _

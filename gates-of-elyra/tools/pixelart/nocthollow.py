@@ -456,6 +456,14 @@ def _p_driftwood_arch(c):
         c.tint_px(x, gy - 10 - int(round(2.5 * math.sin((x - 1) / 27.0 * math.pi))), "3")
 
 
+# ------------------------------------------------- living on the planet (docs/worlds/nocthollow.md)
+# A fallen star (STARFALL) and what it crumbles into in your hand. Same materials, same light.
+GOLDS = ((0.62, 0.44, 0.20), (0.96, 0.78, 0.40), (1.00, 0.94, 0.70))     # a fallen star's stone
+STARGLOW = (1.00, 0.97, 0.84)
+LOAM = ((0.07, 0.05, 0.13), (0.12, 0.09, 0.20), (0.20, 0.15, 0.30))      # scorched moss under it
+PALE = ((0.52, 0.50, 0.70), (0.72, 0.72, 0.88), (0.90, 0.90, 1.00))      # pale moss-paper
+
+
 PROP_BUILDERS = {
     "glowcaps": ((22, 14), _p_glowcaps),
     "lumen_bloom": ((22, 24), _p_lumen_bloom),
@@ -468,6 +476,54 @@ PROP_BUILDERS = {
     "vent": ((25, 12), _p_vent),
     "lumen_bench": ((30, 18), _p_driftwood_arch),
 }
+
+
+def star_mote():
+    """A FALLEN STAR (STARFALL): a little star, no bigger than a thumbnail, in a dimple it scorched in the moss,
+    a glint of light round it. Foot at (7, 12)."""
+    c = Canvas(15, 14)
+    c.ellipse(7, 11, 6, 2.0, lambda x, y, dx, dy: c.put(x, y, mix(LOAM[1], GOLDS[0], 0.3 if dy < 0 else 0.1)))
+    pts = []
+    for k in range(10):
+        a = k / 10 * math.tau - math.pi / 2
+        r = 4.6 if k % 2 == 0 else 2.0
+        pts.append((7 + math.cos(a) * r, 7.5 + math.sin(a) * r))
+    c.poly(pts, lambda x, y, dx, dy: c.put(x, y, lit(GOLDS, dx, dy, 4)))
+    c.glow(7, 7, STARGLOW)
+    for x, y in [(1, 3), (13, 2), (12, 9)]:
+        c.glow(x, y, (1.0, 0.92, 0.6))
+    c.outline()
+    return c.img
+
+
+def _icon(draw):
+    c = Canvas(16, 16)
+    draw(c)
+    c.outline()
+    return c.img
+
+
+def _i_stardust(c):
+    # a pinch of star in a little twist of moss-paper
+    c.ellipse(8, 11, 5.6, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(PALE, dx, dy * 1.4, 5)))
+    pts = []
+    for k in range(10):
+        a = k / 10 * math.tau - math.pi / 2
+        r = 4.2 if k % 2 == 0 else 1.8
+        pts.append((8 + math.cos(a) * r, 7 + math.sin(a) * r))
+    c.poly(pts, lambda x, y, dx, dy: c.put(x, y, lit(GOLDS, dx, dy, 4)))
+    c.glow(8, 7, STARGLOW)
+    for x, y in [(2, 3), (14, 4), (13, 10)]:
+        c.glow(x, y, (1.0, 0.92, 0.6))
+
+
+ITEM_ICONS = {
+    "nh_stardust": _i_stardust,
+}
+
+
+def item_icon(key):
+    return _icon(ITEM_ICONS[key])
 
 
 def make_prop(name):

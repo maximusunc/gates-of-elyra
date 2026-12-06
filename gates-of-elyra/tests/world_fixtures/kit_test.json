@@ -1,0 +1,426 @@
+{
+ "_comment": "THE WORLD KIT's throwaway test world (docs/world-kit.md): every spec-driven piece switched on in a small meadow. Used by tests/smoke_world_kit.gd; the server's twin is server/test/world_kit_test.exs. Not a real world: it is never seeded.",
+ "world_id": "kit_test",
+ "bounds": {
+  "min": [
+   -400,
+   -300
+  ],
+  "max": [
+   400,
+   300
+  ]
+ },
+ "border": {
+  "ring": false
+ },
+ "collision": {
+  "tree_radius": 7,
+  "great_tree_radius": 16,
+  "pond_blocks": false,
+  "body_radius": 6,
+  "margin": 2
+ },
+ "ground_color": [
+  0.55,
+  0.6,
+  0.42
+ ],
+ "player_spawn": [
+  0,
+  40
+ ],
+ "companion_spawn": [
+  20,
+  60
+ ],
+ "trees": [
+  [
+   -300,
+   -200
+  ],
+  [
+   300,
+   -200
+  ],
+  [
+   -300,
+   200
+  ]
+ ],
+ "paths": [],
+ "portals": [
+  {
+   "id": "kit_entry",
+   "type": "portal",
+   "position": [
+    -200,
+    120
+   ],
+   "color": [
+    0.66,
+    0.8,
+    0.96
+   ],
+   "label": "the portal home",
+   "target_world": "11111111-1111-1111-1111-111111111111",
+   "target_portal": "vale_gateway"
+  }
+ ],
+ "items": [
+  {
+   "id": 9901,
+   "key": "kt_petal",
+   "name": "Kit Petal",
+   "category": "material",
+   "color": [
+    0.95,
+    0.6,
+    0.7
+   ],
+   "sell": 1,
+   "pickup": "a fallen petal"
+  },
+  {
+   "id": 9902,
+   "key": "kt_shell",
+   "name": "Kit Shell",
+   "category": "trinket",
+   "color": [
+    0.92,
+    0.86,
+    0.76
+   ]
+  }
+ ],
+ "pickups": [
+  {
+   "id": "kt_petal_1",
+   "kind": "kt_petal",
+   "position": [
+    60,
+    40
+   ],
+   "regrow_seconds": 60
+  },
+  {
+   "id": "kt_petal_2",
+   "kind": "kt_petal",
+   "position": [
+    -60,
+    40
+   ]
+  },
+  {
+   "id": "kt_stone_1",
+   "kind": "stone",
+   "position": [
+    0,
+    120
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "kt_brazier_0",
+   "type": "lantern",
+   "position": [
+    100,
+    -40
+   ],
+   "color": [
+    1.0,
+    0.8,
+    0.5
+   ]
+  },
+  {
+   "id": "kt_brazier_1",
+   "type": "lantern",
+   "position": [
+    -100,
+    -40
+   ],
+   "color": [
+    1.0,
+    0.8,
+    0.5
+   ]
+  },
+  {
+   "id": "kt_glow_0",
+   "type": "crystal",
+   "position": [
+    0,
+    -120
+   ],
+   "color": [
+    0.6,
+    0.8,
+    1.0
+   ]
+  }
+ ],
+ "seats": [
+  {
+   "id": "kit_fire_a",
+   "at": [
+    180,
+    60
+   ],
+   "face": [
+    0,
+    -1
+   ],
+   "off": [
+    180,
+    74
+   ]
+  },
+  {
+   "id": "kit_fire_b",
+   "at": [
+    220,
+    60
+   ],
+   "face": [
+    0,
+    -1
+   ],
+   "off": [
+    220,
+    74
+   ]
+  }
+ ],
+ "hangout": {
+  "fire": {
+   "id": "kit_fire",
+   "center": [
+    200,
+    30
+   ],
+   "seat_prefix": "kit_fire_",
+   "node_name": "KitBrazier",
+   "look": {
+    "colors": {
+     "core": [
+      0.9,
+      1.0,
+      1.0
+     ],
+     "mid": [
+      0.5,
+      0.85,
+      1.0
+     ],
+     "outer": [
+      0.3,
+      0.55,
+      0.95
+     ],
+     "tip": [
+      0.3,
+      0.3,
+      0.8
+     ],
+     "glow": [
+      0.55,
+      0.8,
+      1.0
+     ]
+    },
+    "smoke": false,
+    "scale": 0.8
+   },
+   "lines": {
+    "sit": "The blue fire hums to itself."
+   }
+  },
+  "gestures": [
+   "wave",
+   "hum"
+  ],
+  "chimes": {
+   "at": [
+    -200,
+    -20
+   ],
+   "count": 3,
+   "spacing": 8,
+   "reach": 40,
+   "label": "a shell chime",
+   "sounds": [
+    "res://assets/audio/dz_chime_0.ogg",
+    "res://assets/audio/dz_chime_2.ogg",
+    "res://assets/audio/dz_chime_4.ogg"
+   ],
+   "look": {
+    "wood": [
+     0.5,
+     0.45,
+     0.4
+    ],
+    "metal": [
+     0.95,
+     0.9,
+     0.85
+    ],
+    "metal_dark": [
+     0.7,
+     0.62,
+     0.6
+    ]
+   }
+  },
+  "lamps": {
+   "types": [
+    "lantern",
+    "crystal"
+   ],
+   "reach": 44,
+   "notice": 150,
+   "warm_seconds": 120,
+   "label": "a brazier",
+   "verb": "Kindle",
+   "icon": "coin",
+   "lines": {}
+  },
+  "tea": {
+   "kettle": [
+    200,
+    10
+   ],
+   "reach": 72,
+   "herbs": 2,
+   "ingredients": [
+    "kt_petal"
+   ],
+   "lines": {}
+  },
+  "garden": {
+   "id": "kit_bed",
+   "center": [
+    -120,
+    160
+   ],
+   "spots": [
+    [
+     -140,
+     160
+    ],
+    [
+     -120,
+     160
+    ],
+    [
+     -100,
+     160
+    ]
+   ],
+   "herbs": 2,
+   "reach": 30,
+   "seed_items": [
+    "kt_petal"
+   ],
+   "label": "the petal bed",
+   "kinds": [
+    "moonbell"
+   ],
+   "names": {
+    "moonbell": "sea pink"
+   },
+   "lore": {},
+   "lines": {}
+  },
+  "daily_finds": [
+   {
+    "key": "shell_heap",
+    "spots": [
+     [
+      120,
+      160
+     ],
+     [
+      160,
+      200
+     ],
+     [
+      200,
+      240
+     ]
+    ],
+    "reach": 60,
+    "rule": {
+     "mode": "rotate",
+     "per_day": 1
+    },
+    "coins": 2,
+    "item": "kt_shell",
+    "count": 1,
+    "label": "a heap of shells",
+    "lore": "Shells, left in a small neat heap.",
+    "item_name": "a shell",
+    "lines": {
+     "given": "You take the shells. %d coins{item}."
+    }
+   },
+   {
+    "key": "hidden",
+    "spots": [
+     [
+      -300,
+      0
+     ]
+    ],
+    "reach": 60,
+    "coins": 1,
+    "show": "together",
+    "show_within": 120,
+    "label": "a small something",
+    "lines": {
+     "found": "Your companion found something."
+    }
+   }
+  ]
+ },
+ "art": {
+  "entities": {
+   "prop_lights": {
+    "lantern": {
+     "radius": 28,
+     "y": -10,
+     "alpha": 0.2,
+     "warm": {
+      "radius": 60,
+      "alpha": 0.6,
+      "color": [
+       1.0,
+       0.7,
+       0.38
+      ],
+      "core": [
+       0,
+       -10
+      ],
+      "core_radius": 6
+     }
+    },
+    "crystal": {
+     "radius": 24,
+     "y": -8,
+     "alpha": 0.2,
+     "warm": {
+      "radius": 50,
+      "alpha": 0.5,
+      "color": [
+       0.6,
+       0.8,
+       1.0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

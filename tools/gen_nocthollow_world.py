@@ -113,8 +113,10 @@ for i, ang in enumerate(range(0, 360, 60)):
                         "a humming rune-stone", solid=True, radius=8,
                         lore=None if i else "The runes on this stone glow a little brighter as you come near, as if it's been expecting visitors. The air hums very softly."))
 SPECIAL += [
+    # THE STARFALL: the fallen star everything here still glows with. Stars still fall (docs/worlds/nocthollow.md).
     prop("starfall", "star_shard", (0, 900), GOLD, "a fallen star",
-         "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers."),
+         "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer "
+         "than anyone remembers. Every few minutes another comes down, somewhere on the planet."),
     prop("landing_bench", "lumen_bench", (120, 990), CYAN, "a bench of pale fungus-wood",
          "A bench grown rather than built, from pale, springy fungus-wood. From here you can see the light of the Mere spilling over the hill."),
     prop("landing_moss", "glow_moss", (-110, 960), CYAN, "a cushion of starmoss",
@@ -331,6 +333,65 @@ creatures("elder_hollow", "lanternsnail", 2, 120)
 
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ LIVING ON THE PLANET (docs/worlds/nocthollow.md) ═══════════════════════════════════════════════════════════════
+# The idea: light is how everything here talks. A touched bloom is answered by the blooms round it, and where two
+# answers meet they turn gold; a light touched far off shows at the edge of your view; stars still fall, for everyone
+# at once, and lie glowing where they land; stand still and the way you and your companion came lights up behind you.
+# Nearly all of it is the world's own director (gates-of-elyra/scripts/presentation/mechanics/worlds/nocthollow.gd)
+# over the touch-flare the blooms already had, plus one small server hook for the fallen stars
+# (server/lib/server/worlds/nocthollow.ex). Everything here is placed AFTER the scatter, so not one tree, growth, prop
+# or creature laid out above moves; where a place needs room, the scattered things inside its clearing are dropped.
+
+
+def clearing(center, r):
+    """Drop the scattered trees and props within r of center (hand-placed ones stay; the asserts below check them)."""
+    global TREES, PROPS
+    TREES = [t for t in TREES if math.hypot(t[0] - center[0], t[1] - center[1]) >= r]
+    PROPS = [p for p in PROPS if math.hypot(p["position"][0] - center[0], p["position"][1] - center[1]) >= r]
+
+
+def on_land(x, y, margin=12):
+    return all(math.hypot(x - pd["center"][0], y - pd["center"][1]) > pd["radius"] + margin for pd in PONDS)
+
+
+SEATS = []
+
+
+def seat(id, at, face, off, pose=None, pose_lift=None):
+    n = math.hypot(face[0], face[1]) or 1.0
+    st = {"id": id, "at": [round(at[0]), round(at[1])], "face": [round(face[0] / n, 3), round(face[1] / n, 3)],
+          "off": [round(off[0]), round(off[1])]}
+    if pose is not None:
+        st["pose"] = pose
+    if pose_lift is not None:
+        st["pose_lift"] = pose_lift
+    SEATS.append(st)
+
+
+# ── plain places to sit: the benches that were always there (the Mere's is where the secret is waited for)
+for bid in ("landing_bench", "mere_bench", "rise_bench"):
+    b = next(p for p in SPECIAL if p["id"] == bid)
+    x, y = b["position"]
+    seat("nh_" + bid, (x, y - 2), (0, 1), (x, y + 14), pose_lift=5)
+
+# ── STARFALL: where a falling star may come down. One falls every few minutes (a pure function of the shared clock:
+# NhSky.star_at on the client, Server.Worlds.Nocthollow.star_at on the server), lands on one of these, freshly
+# shuffled each fall, and lies glowing there a while for anyone to find. On the Mere's bright nights they all come down
+# on its shore instead (MERE_STAR_SPOTS), so a bright night gathers everyone at the water.
+STAR_SPOTS = [(-1050, -520), (-1250, -1250), (-950, 1250), (1000, -450), (1750, -1150), (900, 1350), (350, -1000),
+              (-380, 720), (1850, 1250), (1850, 100)]
+MERE_STAR_SPOTS = [(120, -282), (-436, -566), (436, -646), (-204, -936)]
+for m in STAR_SPOTS:
+    assert on_land(*m, 30), m
+    clearing(m, 30)
+for m in MERE_STAR_SPOTS:
+    assert on_land(*m, 16), m
+    clearing(m, 26)
+# about one UTC day in six, never announced, the Mere is bright (every lily-light open wide)
+BRIGHT_RULE = {"occasional": {"every": 6, "salt": 17}}
+
+ALL_PROPS = SPECIAL + PROPS
+
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
 S = "res://assets/sprites/"
 ART = {
@@ -415,13 +476,19 @@ ART = {
         "props": {"extra_types": ["glowcaps", "lumen_bloom", "spore_puff", "curl_fern", "moonstone", "star_shard",
                                   "lily_light", "glow_moss", "vent", "lumen_bench"]},
         "prop_lights": {
-            "lumen_bloom": {"radius": 34, "y": -12, "alpha": 0.5},
+            # where two answers meet in the blooms (the world's director) they turn gold a few seconds
+            "lumen_bloom": {"radius": 34, "y": -12, "alpha": 0.5,
+                            "warm": {"radius": 54, "alpha": 0.7, "color": [1.0, 0.86, 0.46], "flicker": 0.03,
+                                     "core": [0, -12], "core_radius": 4}},
             "glowcaps": {"radius": 26, "y": -6, "alpha": 0.42},
             "glow_moss": {"radius": 26, "y": -2, "alpha": 0.36},
             "curl_fern": {"radius": 20, "y": -10, "alpha": 0.32},
             "moonstone": {"radius": 28, "y": -14, "alpha": 0.36},
             "star_shard": {"radius": 34, "y": -6, "alpha": 0.5, "motes": 2},
-            "lily_light": {"radius": 24, "y": -2, "alpha": 0.5},
+            # on the Mere's bright nights (the world's director) every lily-light opens wide and blazes
+            "lily_light": {"radius": 24, "y": -2, "alpha": 0.5,
+                           "warm": {"radius": 58, "alpha": 0.72, "color": [0.62, 1.0, 1.0], "flicker": 0.05,
+                                    "core": [-1, -4], "core_radius": 5}},
             "spore_puff": {"radius": 26, "y": -6, "alpha": 0.4, "motes": 3},
             "vent": {"radius": 30, "y": -2, "alpha": 0.42, "motes": 5},
             "lumen_bench": {"radius": 20, "y": -8, "alpha": 0.28},
@@ -452,6 +519,61 @@ ATMOSPHERE = {
     "grass": {"max": 900},
     "sparkles": {"count": 1100, "colors": [list(CYAN), list(PINK), list(VIOLET), list(GOLD), list(AZURE)]},
     "footprints": {"color": [0.55, 1.0, 0.9], "life": 5.0, "spacing": 15},
+}
+
+# ══ LIVING ON THE PLANET: the spec blocks (docs/worlds/nocthollow.md) ═══════════════════════════════════════════
+# The planet's own small thing (item ids 1260-1279): what a fallen star crumbles into in your hand.
+ITEMS = [
+    {"id": 1260, "key": "nh_stardust", "name": "Stardust", "category": "trinket", "color": [1.00, 0.86, 0.48], "sell": 2},
+]
+
+SIT_LINES = [
+    "You sit down. The moss is soft, and faintly warm.",
+    "You sit a while. Your companion settles beside you, glowing quietly.",
+    "A good place to sit. The light carries on without you.",
+]
+
+# The world's own director's block (gates-of-elyra/scripts/presentation/mechanics/worlds/nocthollow.gd), and the
+# server hook's (server/lib/server/worlds/nocthollow.ex reads `starfall`).
+NH = {
+    # THE ANSWERING BLOOMS: a touched bloom is answered by the blooms round it, a ring at a time (`speed` px/s, out to
+    # `reach`), worked out on every screen from the flare the server already relays. Where two answers from different
+    # places (`apart` px or more) reach a bloom within `window` s of each other, it turns gold for `gold_seconds`.
+    # The planet's creatures caught in an answer blink back.
+    "answer": {"types": ["lumen_bloom"], "reach": 190, "speed": 120, "window": 0.9, "apart": 80, "gold_seconds": 5.0,
+               "creature_reach": 90, "creature_rest": 8.0, "near": 1100,
+               "lines": {"first": "The blooms round it answer, one after another, out across the moss.",
+                         "meet": "Where the two answers met, the blooms have turned gold."}},
+    # your companion (and a friend's) brushes the lumen-blooms as it trots past; they light, and answer a little way
+    "brush": {"types": ["lumen_bloom"], "radius": 12.0, "cooldown": 25.0, "reach": 80},
+    # FAR LIGHTS: someone touches a light you can't see, and a glint shows at the edge of your view, the way it lies
+    "far": {"margin": 30, "inset": 20, "seconds": 3.2, "gap": 1.2, "max": 3000,
+            "lines": {"first": "Somebody's light, away to the %s. Touch one back, and they'll see yours."}},
+    # STARFALL: a star falls every `period_s` (on the shared clock), lands on one of `spots` (on a bright night, on
+    # `mere_spots`), and lies glowing there `lie_s`. Take one a UTC day for `coins` and a pinch of stardust.
+    "starfall": {"period_s": 360, "lie_s": 300, "salt": 31, "bright": BRIGHT_RULE,
+                 "spots": [list(m) for m in STAR_SPOTS], "mere_spots": [list(m) for m in MERE_STAR_SPOTS],
+                 "reach": 56, "notice": 260, "burst": 140, "fall_seconds": 1.4, "coins": 3, "item": "nh_stardust",
+                 "sprite": "res://assets/sprites/nh_star_mote.png", "foot": [7, 12],
+                 "label": "a fallen star",
+                 "lore": "A star, fallen only a little while ago, still warm in the dimple it pressed into the moss.",
+                 "lines": {"fall": "A star falls, away to the %s.",
+                           "fall_near": "A star comes down, just there.",
+                           "fall_mere": "A star falls toward the Mere.",
+                           "given": "You lift the star out of the moss. It crumbles into warm stardust in your hand. %d coins and a pinch of stardust.",
+                           "already": "You've had a star today. This one can wait for somebody else.",
+                           "gone": "Its light has gone out.",
+                           "far": "Walk up to it to take it."}},
+    # YOUR WAY, REMEMBERED: stand still `still_seconds` and the prints you and your companion left this visit light up
+    # again, running back from your feet along the way you came (yours in the prints' colour, its in `companion`).
+    "remember": {"still_seconds": 9.0, "spacing": 22.0, "cap": 520, "speed": 260.0, "life": 5.5, "rearm": 160.0,
+                 "color": [0.55, 1.0, 0.9], "companion": [1.0, 0.84, 0.56],
+                 "lines": {"first": "You stand still, and the way you came lights up behind you, your companion's beside it."}},
+    # the Mere's bright nights (never announced): every lily-light opens wide and blazes
+    "bright": {"rule": BRIGHT_RULE, "lilies": "lily_light", "mere": [0, -560], "near": 520,
+               "lines": {"seen": "The Mere is brighter tonight than you've seen it. Every lily-light is open wide."}},
+    # lanternsnails leave a ribbon of shimmer on the moss, like your own prints but slower to fade
+    "snails": {"species": "lanternsnail", "spacing": 6.0, "life": 16.0, "near": 760, "color": [0.62, 1.0, 0.92]},
 }
 
 HEADER = ("NOCTHOLLOW - the night planet. A walk-and-wonder world (no goal, no puzzle): a night that never "
@@ -560,6 +682,11 @@ out.append('\t"paths": [\n%s\n\t],' % block(path_objs))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
+# LIVING ON THE PLANET (docs/worlds/nocthollow.md): its one item, its benches, and the world director's own block.
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES))
+out.append('\t"nh": %s,' % json.dumps(NH, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 # This world's one SECRET (docs/home-world-and-secrets-design.md, W-2): stillness by the Mere.
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -580,6 +707,20 @@ for p in d["props"]:
         assert p.get("interactive"), "a flare prop must be touchable: %s" % p["id"]
     x, y = p["position"]
     assert BOUNDS_MIN[0] < x < BOUNDS_MAX[0] and BOUNDS_MIN[1] < y < BOUNDS_MAX[1], p["id"]
+# the living pieces stand clear of the water and the growths
+for st in d["seats"]:
+    assert on_land(st["at"][0], st["at"][1], 10), st["id"]
+    for t in d["trees"]:
+        assert math.hypot(t[0] - st["at"][0], t[1] - st["at"][1]) > 18, "a growth on seat %s" % st["id"]
+for sp in d["nh"]["starfall"]["spots"] + d["nh"]["starfall"]["mere_spots"]:
+    for t in d["trees"]:
+        assert math.hypot(t[0] - sp[0], t[1] - sp[1]) > 22, "a growth where a star lands %s" % sp
+    for p in d["props"]:
+        assert math.hypot(p["position"][0] - sp[0], p["position"][1] - sp[1]) > 18, "a prop where a star lands %s" % sp
+for i in d["items"]:
+    assert 1260 <= i["id"] <= 1279 and i["key"].startswith("nh_"), i
+print("living: seats", len(d["seats"]), "| star spots", len(d["nh"]["starfall"]["spots"]), "+",
+      len(d["nh"]["starfall"]["mere_spots"]), "| blooms", sum(1 for p in d["props"] if p["type"] == "lumen_bloom"))
 kinds = {}
 for t in d["trees"]:
     k = t[2] if len(t) > 2 else "tree"

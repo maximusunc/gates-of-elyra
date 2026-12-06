@@ -410,7 +410,206 @@ def _p_cairn(c):
     c.ellipse(5, gy - 6, 2.0, 1.2, lambda x, y, dx, dy: c.put(x, y, lit(ROCK, dx, dy, 2)))
 
 
+# ------------------------------------------------------------------ living in Underroot (docs/worlds/underroot.md)
+WOOL = ((0.36, 0.22, 0.24), (0.56, 0.36, 0.34), (0.74, 0.54, 0.48))      # a folded blanket, rust-red
+WOOL2 = ((0.22, 0.28, 0.36), (0.36, 0.44, 0.54), (0.54, 0.62, 0.70))     # ...and a blue-grey one
+WINDOW_DARK = (0.08, 0.09, 0.12)
+WINDOW_LIT = ((0.96, 0.66, 0.30), (1.0, 0.84, 0.50), (1.0, 0.96, 0.78))
+SLATE = ((0.20, 0.21, 0.26), (0.32, 0.34, 0.40), (0.48, 0.50, 0.56))
+CLAY_F = ((0.46, 0.30, 0.16), (0.70, 0.50, 0.28), (0.88, 0.70, 0.44))
+GLOWWORM = (0.66, 1.0, 0.82)
+FOLK_WINDOW = (18, 9)     # the round window's centre on the door sprite, from its top-left
+
+
+def _p_folk_door(c):
+    """A small folk's front door at the end of a tunnel: a round door in a knuckle of root, a round window beside it
+    (dark: whoever lives here is out), a brass knob, a worn step and a bootscraper. The lit window is a separate
+    sprite the world's director lays over FOLK_WINDOW on the day they're home."""
+    gy = c.h - 2
+    c.poly([(1, gy), (2, 7), (6, 2), (12, 0), (19, 1), (24, 5), (25, gy)],
+           lambda x, y, dx, dy: c.put(x, y, lit(BARK_D, dx, dy * 0.4, 12)))
+    c.ellipse(9, gy - 6, 4.2, 6.4, lambda x, y, dx, dy: c.put(x, y, lit(DOORWOOD, dx * 1.2, dy * 0.3, 5)))
+    for x in (7, 11):
+        c.line((x, gy - 11), (x, gy - 1), lambda xx, yy, dx, dy: c.put(xx, yy, DOORWOOD[0]))
+    c.put(11, gy - 6, BRASS)
+    wx, wy = FOLK_WINDOW
+    c.disc(wx, wy, 2.6, lambda x, y, dx, dy: c.put(x, y, DOORWOOD[2] if dx * dx + dy * dy > 3.2 else WINDOW_DARK))
+    c.put(wx, wy, DOORWOOD[1])
+    c.ellipse(9, gy, 6, 1.4, lambda x, y, dx, dy: c.put(x, y, lit(ROCK, dx, dy, 5)))
+    c.line((18, gy - 2), (21, gy - 2), lambda x, y, dx, dy: c.put(x, y, IRON[2]))
+    for x, y in [(4, 4), (14, 2), (22, 4), (3, 11)]:
+        c.put(x, y, MOSSY[2])
+
+
+def _window_lit():
+    """The round window of a small folk's door, lit from inside (laid over the door on the day they're home)."""
+    c = Canvas(7, 7)
+    c.disc(3, 3, 2.7, lambda x, y, dx, dy: c.glow(x, y, WINDOW_LIT[2] if dx * dx + dy * dy < 1.2 else (WINDOW_LIT[1] if dy < 0.5 else WINDOW_LIT[0])))
+    c.glow(3, 4, (0.70, 0.46, 0.22))     # the window's bar, dark against the light
+    return c.img
+
+
+def _waymark(d):
+    def fn(c):
+        """A way-mark: a flat stone with an arrow scratched into it and glow-moss pressed into the scratches, so it reads
+        in the dark (the tint layer: the moss, coloured per destination)."""
+        gy = c.h - 2
+        c.poly([(1, gy), (1, 4), (4, 1), (11, 1), (14, 4), (14, gy)], lambda x, y, dx, dy: c.put(x, y, lit(SLATE, dx, dy * 0.7, 8)))
+        cx, cy = 7.5, 5.5
+        ux, uy = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0)}[d]
+        if uy != 0:
+            cy = 5.0
+        px, py = -uy, ux
+        for k in range(-3, 4):
+            c.tint_px(round(cx + ux * k), round(cy + uy * k * 0.8), "3" if k > 0 else "2")
+        for k in (1, 2):
+            c.tint_px(round(cx + ux * (3 - k) + px * k), round(cy + uy * (3 - k) * 0.8 + py * k * 0.8), "2")
+            c.tint_px(round(cx + ux * (3 - k) - px * k), round(cy + uy * (3 - k) * 0.8 - py * k * 0.8), "2")
+    return fn
+
+
+def _blanket(ramp):
+    def fn(c):
+        """A folded blanket on the floor, for sitting on in the dark."""
+        gy = c.h - 2
+        c.poly([(1, gy), (2, 3), (14, 2), (15, gy)], lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy, 8)))
+        for y in (5, 8):
+            c.line((2, y), (14, y), lambda x, yy, dx, dy: c.put(x, yy, ramp[0]))
+        c.line((3, 2), (13, 2), lambda x, y, dx, dy: c.put(x, y, ramp[2]))
+    return fn
+
+
+def _p_flatstone(c):
+    """A flat stone set in the clay of Cairn Row: somewhere to leave a cairn."""
+    gy = c.h - 2
+    c.ellipse(8, gy - 2, 7.4, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(SLATE, dx, dy * 1.4, 6)))
+    c.put(4, gy - 3, MOSSY[2])
+    c.put(12, gy - 1, MOSSY[1])
+
+
+PEBBLE = ((0.30, 0.30, 0.36), (0.50, 0.50, 0.56), (0.72, 0.72, 0.76))
+PEBBLE2 = ((0.36, 0.28, 0.24), (0.58, 0.46, 0.38), (0.78, 0.66, 0.56))
+PEBBLE3 = ((0.22, 0.30, 0.30), (0.38, 0.50, 0.48), (0.60, 0.72, 0.68))
+CAIRN_FW, CAIRN_FH = 16, 26
+CAIRN_FOOT = 23
+CAIRN_KINDS = {   # kind -> the stones' ramps, bottom to top, and how the stack leans
+    "river": ([PEBBLE, PEBBLE2, PEBBLE, PEBBLE3, PEBBLE2], 0.0),
+    "slate": ([SLATE, SLATE, SLATE, SLATE, SLATE], 0.0),
+    "leaning": ([PEBBLE2, PEBBLE, PEBBLE3, PEBBLE, PEBBLE2], 0.6),
+    "mossy": ([PEBBLE3, PEBBLE3, PEBBLE, PEBBLE3, PEBBLE], 0.0),
+    "tall": ([PEBBLE, PEBBLE, PEBBLE2, PEBBLE, PEBBLE3], -0.4),
+}
+CAIRN_STAGES = ["sprout", "leafy", "bud", "open", "wilted"]
+
+
+def cairn_frame(kind, stage):
+    """One frame of a cairn: two stones (sprout), three (leafy), four (bud), five with a glow-worm come to live on the
+    top (open), then mossed over with the glow-worm gone (wilted). A little bark tag with the stacker's name at its foot."""
+    ramps, lean = CAIRN_KINDS[kind]
+    c = Canvas(CAIRN_FW, CAIRN_FH)
+    n = {"sprout": 2, "leafy": 3, "bud": 4, "open": 5, "wilted": 5}[stage]
+    y = float(CAIRN_FOOT)
+    flat = kind == "slate"
+    tall = kind == "tall"
+    for i in range(n):
+        rx = (5.4 if flat else 4.8) - i * (0.45 if flat else (0.55 if tall else 0.7))
+        ry = (1.3 if flat else 1.9) - i * 0.1
+        cx = 8 + lean * i
+        ramp = ramps[i]
+        if stage == "wilted" and i % 2 == 0:
+            ramp = tuple(mix(ramp[k], MOSSY[k], 0.5) for k in range(3))
+        c.ellipse(cx, y - ry, rx, ry, lambda x, yy, dx, dy, rr=rx, rp=ramp: c.put(x, yy, lit(rp, dx, dy * 1.3, rr)))
+        y -= ry * 2 - 0.5
+    if kind == "mossy" or stage == "wilted":
+        for x, yy in [(5, CAIRN_FOOT - 2), (10, CAIRN_FOOT - 4), (7, CAIRN_FOOT - 7)]:
+            c.put(x, yy, MOSSY[2])
+    if stage == "open":
+        top = int(round(y))
+        tx = int(round(8 + lean * (n - 1)))
+        c.glow(tx, top, GLOWWORM)
+        c.glow(tx + 1, top, (0.46, 0.86, 0.66))
+    c.put(14, CAIRN_FOOT, DOORWOOD[0])
+    c.put(14, CAIRN_FOOT - 1, DOORWOOD[0])
+    c.put(13, CAIRN_FOOT - 2, (0.86, 0.80, 0.66))
+    c.put(14, CAIRN_FOOT - 2, (0.86, 0.80, 0.66))
+    c.outline()
+    return c.img
+
+
+def cairn_atlas():
+    kinds = list(CAIRN_KINDS)
+    img = Image.new("RGBA", (CAIRN_FW * len(CAIRN_STAGES), CAIRN_FH * len(kinds)), (0, 0, 0, 0))
+    for r, kind in enumerate(kinds):
+        for col, stage in enumerate(CAIRN_STAGES):
+            img.alpha_composite(cairn_frame(kind, stage), (col * CAIRN_FW, r * CAIRN_FH))
+    return img
+
+
+def _seed_cake():
+    """A small folk's seed-cake, left on the step on a leaf for whoever came all this way. Foot (7, 8)."""
+    c = Canvas(14, 10)
+    c.ellipse(7, 7, 6.2, 2.0, lambda x, y, dx, dy: c.put(x, y, MOSSY[1] if dy < 0.6 else MOSSY[0]))
+    c.ellipse(7, 5, 4.0, 2.6, lambda x, y, dx, dy: c.put(x, y, lit(CLAY_F, dx, dy, 4)))
+    for x, y in [(5, 4), (8, 3), (9, 5), (6, 6)]:
+        c.put(x, y, (0.96, 0.90, 0.66))
+    c.outline()
+    return c.img
+
+
+def _tiny_lantern():
+    """A thimble-sized lantern hung on a twig beside a small folk's door, on the nights everyone's home. Foot (2, 13)."""
+    c = Canvas(9, 15)
+    c.line((1, 13), (1, 1), lambda x, y, dx, dy: c.put(x, y, DOORWOOD[1]))
+    c.line((1, 1), (5, 1), lambda x, y, dx, dy: c.put(x, y, DOORWOOD[1]))
+    c.put(5, 2, IRON[2])
+    c.poly([(3, 3), (7, 3), (7, 8), (3, 8)], lambda x, y, dx, dy: c.glow(x, y, WINDOW_LIT[1] if 4 <= x <= 6 and 4 <= y <= 7 else BRASS))
+    c.glow(5, 5, WINDOW_LIT[2])
+    c.put(5, 9, BRASS)
+    c.outline()
+    return c.img
+
+
+SPRITES = {"ur_window_lit": _window_lit, "ur_seed_cake": _seed_cake, "ur_tiny_lantern": _tiny_lantern}
+
+
+def make_sprite(name):
+    return SPRITES[name]()
+
+
+ITEMS = ["ur_pebble", "ur_seed_cake", "ur_thimble_lantern"]
+
+
+def make_item(key):
+    """A world item's small picture (16 x 16): ItemIcon draws it in the bag, on the hotbar and on the ground."""
+    c = Canvas(16, 16)
+    if key == "ur_pebble":
+        c.ellipse(8, 9, 5.4, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(PEBBLE, dx, dy * 1.2, 5.4)))
+        c.glow(6, 8, GLOWWORM)       # a fleck of glow in it
+        c.put(10, 11, PEBBLE[0])
+    elif key == "ur_seed_cake":
+        c.ellipse(8, 9, 6.0, 4.0, lambda x, y, dx, dy: c.put(x, y, lit(CLAY_F, dx, dy, 6)))
+        for x, y in [(5, 7), (8, 6), (11, 8), (7, 10), (10, 10)]:
+            c.put(x, y, (0.96, 0.90, 0.66))
+    else:   # the thimble lantern
+        c.put(8, 1, IRON[2])
+        c.put(8, 2, IRON[2])
+        c.poly([(5, 3), (11, 3), (11, 12), (5, 12)], lambda x, y, dx, dy: c.glow(x, y, WINDOW_LIT[1] if 6 <= x <= 10 and 4 <= y <= 11 else BRASS))
+        c.glow(8, 7, WINDOW_LIT[2])
+        c.glow(8, 8, WINDOW_LIT[2])
+        c.poly([(4, 13), (12, 13), (12, 14), (4, 14)], lambda x, y, dx, dy: c.put(x, y, BRASS))
+    c.outline()
+    return c.img
+
+
 PROP_BUILDERS = {
+    "ur_folk_door": ((27, 22), _p_folk_door),
+    "ur_waymark_n": ((16, 12), _waymark("n")),
+    "ur_waymark_s": ((16, 12), _waymark("s")),
+    "ur_waymark_e": ((16, 12), _waymark("e")),
+    "ur_waymark_w": ((16, 12), _waymark("w")),
+    "ur_blanket": ((16, 12), _blanket(WOOL)),
+    "ur_blanket_b": ((16, 12), _blanket(WOOL2)),
+    "ur_flatstone": ((17, 9), _p_flatstone),
     "ur_glowmoss": ((22, 10), _p_glowmoss),
     "ur_glowcap": ((18, 16), _p_glowcap),
     "ur_drip": ((16, 26), _p_drip),
@@ -457,6 +656,7 @@ def preview(path, scale=3):
                         tp[x, y] = (round(120 * k + 100 * k), round(255 * k), round(190 * k), 255)
             im.alpha_composite(tinted)
         items.append(im)
+    items += [make_sprite(n) for n in SPRITES] + [make_item(k) for k in ITEMS] + [cairn_atlas()]
     atlas, _ = detail_atlas()
     items += [atlas, pool_tile().resize((64, 64), Image.NEAREST), root_wall_tile(), root_wall_tile().crop((0, 0, 32, 32))]
     pad = 8

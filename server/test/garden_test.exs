@@ -13,7 +13,7 @@ defmodule Server.GardenTest do
 
   describe "the bed" do
     test "a world's bed: its spots, what a seed costs and what it may become" do
-      assert Garden.bed(@core) == %{spots: [{100, 200}, {114, 200}, {128, 200}], herbs: 2, kinds: ["moonbell", "starcup"]}
+      assert Garden.bed(@core) == %{spots: [{100, 200}, {114, 200}, {128, 200}], herbs: 2, kinds: ["moonbell", "starcup"], seed_items: []}
     end
 
     test "defaults and bounds" do

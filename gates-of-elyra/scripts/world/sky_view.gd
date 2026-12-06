@@ -88,6 +88,12 @@ func vantage() -> Vector2:
 	return _vantage
 
 
+## Fly the next flights somewhere else (Loftreach's day picture, once the arrow has done its work). Takes effect at
+## the next launch; a flight under way keeps going where it was going.
+func set_vantage(v: Vector2) -> void:
+	_vantage = v
+
+
 func target() -> Vector2:
 	return _target
 

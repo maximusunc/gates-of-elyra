@@ -463,6 +463,185 @@ SECRET = {
 }
 
 
+# ── LIVING IN THE PAGE (docs/worlds/glyphfall.md) ────────────────────────────────────────────────────────────────────
+# The valley is a description that is still being written. Four pieces, all of them the page's own: the writer at work
+# (a caret that wanders the valley on the shared clock, crossing things out, and readers who say "stet"), today's
+# line (one new sentence a day in the Long Sentence), written in (stand still and the page writes a sentence about
+# you), and words into things (loose words that slipped off the sentences, written into the Unwritten, where they
+# become what they name). Drawn by GlyphPage's overlay; rules in the pure GfWriter; the director is
+# scripts/presentation/mechanics/worlds/glyphfall.gd and the server hook server/lib/server/worlds/glyphfall.ex.
+# Its own seeded random, so the rest of the layout above is unchanged.
+LIV = random.Random(0x6F11)
+RED_PENCIL = hx("ff7a6b")
+PENCIL = hx("e8dfc8")
+PAST = hx("a99f8c")
+WORD_INK = hx("fff0c2")
+
+# The words that have slipped off the sentences: each one an item, its icon the word on a slip of paper
+# (gates-of-elyra/tools/gen_glyphfall.py WORDS), and the stamp it becomes when written into the Unwritten.
+WORDS = [
+    # word, item id, stamp it becomes, what the thing is called, its lore once written
+    ("tree", 1140, "tree", "a tree", "A tree, because somebody wrote 'tree' here."),
+    ("pine", 1141, "pine", "a pine", "A pine, because somebody wrote 'pine' here."),
+    ("blossom", 1142, "blossom", "a blossom tree", "A tree in blossom, because somebody wrote 'blossom' here."),
+    ("flowers", 1143, "wildflowers", "some flowers", "Flowers, because somebody wrote 'flowers' here."),
+    ("bench", 1144, "bench", "a bench", "A bench, because somebody wrote 'bench' here."),
+    ("lamp", 1145, "lantern", "a lamp", "A lamp, because somebody wrote 'lamp' here."),
+]
+ITEMS = [{"id": iid, "key": "gf_word_%s" % w, "name": "Loose word: %s" % w, "category": "material",
+          "color": [0.93, 0.88, 0.76], "sell": 1, "pickup": "a loose word, '%s'" % w} for w, iid, _s, _l, _o in WORDS]
+
+
+def _near_path_point(seg_index, t, side, off):
+    (ax, ay), (bx, by) = PATH_SEGS[seg_index]
+    dx, dy = bx - ax, by - ay
+    ln = max(1e-6, math.hypot(dx, dy))
+    nx, ny = -dy / ln * side, dx / ln * side
+    return ax + dx * t + nx * off, ay + dy * t + ny * off
+
+
+PICKUPS = []
+_word_spots = []
+for _i in range(600):
+    if len(PICKUPS) >= 30:
+        break
+    _seg = LIV.randrange(len(PATH_SEGS))
+    x, y = _near_path_point(_seg, LIV.uniform(0.15, 0.85), LIV.choice([-1, 1]), LIV.uniform(34, 46))
+    if not (BOUNDS_MIN[0] + 160 < x < BOUNDS_MAX[0] - 160 and BOUNDS_MIN[1] + 160 < y < BOUNDS_MAX[1] - 160):
+        continue
+    if any(math.hypot(x - px, y - py) < pr + 10 for px, py, pr in placed):
+        continue
+    if any(math.hypot(x - pd["center"][0], y - pd["center"][1]) < pd["radius"] + 24 for pd in PONDS):
+        continue
+    if any(math.hypot(x - wx, y - wy) < 140 for wx, wy in _word_spots):
+        continue
+    if any(_seg_dist((x, y), a, b) < 30 for a, b in PATH_SEGS):
+        continue
+    if math.hypot(x - GLYPH[0], y - GLYPH[1]) < 200:
+        continue
+    _word_spots.append((x, y))
+    _w = WORDS[len(PICKUPS) % len(WORDS)][0]
+    PICKUPS.append({"id": "gf_word_%d" % len(PICKUPS), "kind": "gf_word_%s" % _w, "position": [round(x), round(y)],
+                    "regrow_seconds": 300})
+
+# THE WRITER AT WORK: the things the writer may revise (ones you'd pass), and their second thoughts.
+ALT = {"tree": ["pine", "blossom"], "pine": ["tree"], "blossom": ["tree"], "wildflowers": ["mushrooms"],
+       "mushrooms": ["wildflowers"], "bench": ["log"]}
+NAMES = {"tree": "a tree", "pine": "a pine", "blossom": "a blossom tree", "wildflowers": "some flowers", "mushrooms": "some mushrooms",
+         "bench": "a bench", "log": "a log"}
+NOTES = {"pine": "a pine?", "tree": "an oak, perhaps?", "blossom": "in flower?", "mushrooms": "mushrooms here?",
+         "wildflowers": "flowers instead?", "log": "a log?"}
+
+
+def _revisable():
+    cands = [(t[0], t[1], t[2]) for t in TREES]
+    for p in ALL_PROPS:
+        if p["type"] in ("wildflowers", "mushrooms", "bench"):
+            cands.append((p["position"][0], p["position"][1], p["type"]))
+    out = []
+    for x, y, kind in cands:
+        if kind not in ALT:
+            continue
+        d = min(_seg_dist((x, y), a, b) for a, b in PATH_SEGS)
+        if d > 150 or math.hypot(x - GLYPH[0], y - GLYPH[1]) < 160:
+            continue
+        out.append((x, y, kind))
+    LIV.shuffle(out)
+    chosen = []
+    for x, y, kind in out:
+        if all(math.hypot(x - cx, y - cy) > 90 for cx, cy, _k, _a in chosen):
+            chosen.append((x, y, kind, LIV.choice(ALT[kind])))
+        if len(chosen) >= 64:
+            break
+    chosen.sort(key=lambda c: (c[1], c[0]))
+    return [[round(x), round(y), k, a] for x, y, k, a in chosen]
+
+
+REVISE = {
+    "period_s": 360, "travel_s": 75, "live_cycles": 2, "hold_cycles": 5, "salt": 19,
+    "reach": 56, "notice": 170, "coins": 3,
+    "things": _revisable(),
+    "names": NAMES, "notes": NOTES,
+    "ink": RED_PENCIL, "caret": hx("fff6d8"), "caret_glow": hx("3a3320"), "beside": [28, -30],
+    "lines": {
+        "label": "%s, crossed out",
+        "lore": "The writer has drawn a line through it. In the margin, in pencil: '%s'",
+        "kept_lore": "It was crossed out, and somebody said stet. It stands.",
+        "revised_label": "%s (for now)",
+        "revised_lore": "The writer's second thought. The first one is still there underneath, if you look.",
+        "stet": "Stet. You let it stand. The line through it turns to dots.",
+        "stet_friend": "%s said stet. It stands.",
+        "paid": "Stet. You let it stand. The writer leaves %d coins in the margin for you.",
+        "kept": "Somebody has already said stet. It stands.",
+        "late": "The writer has already made up their mind about that one.",
+        "away": "Walk up to it to say stet.",
+        "first": "Something moves across the page: a cursor. The writer is still at work.",
+    },
+}
+
+LINGER = {
+    "still_s": 5.0, "type_rate": 18.0, "width": 30, "together": 80.0, "fade_s": 28.0, "water_near": 44.0,
+    "ink": PENCIL, "past_ink": PAST, "fill": hx("12141c"), "max": 6,
+    "places": {"path": "on the path", "water": "by the water", "the_margin": "in the margin",
+               "footnotes": "among the footnotes", "the_inkwell": "by the inkwell",
+               "first_lines": "in the first lines", "paragraph_wood": "between the paragraphs",
+               "the_heading": "under the heading", "the_unwritten": "out where nothing is written yet"},
+    "lines": {"first": "The page has noticed you. It is writing you in."},
+}
+
+_ur = next((a, b) for rid, a, b, _ in REGIONS if rid == "the_unwritten")
+WRITE = {
+    "rect": [[_ur[0][0] + 60, _ur[0][1] + 80], [_ur[1][0] - 60, _ur[1][1] - 40]],
+    "keep": [[GLYPH[0], GLYPH[1], 130], [PATH_END[0], PATH_END[1], 50], [1360, -980, 40]],
+    "spacing": 26, "max": 60, "life_s": 2700, "type_s": 1.2, "become_s": 2.4, "fade_s": 60.0, "coins": 3,
+    "reach": 36,
+    "words": {"gf_word_%s" % w: {"word": w, "stamp": st, "label": lb, "lore": lo} for w, _i, st, lb, lo in WORDS},
+    "ink": WORD_INK,
+    "lines": {
+        "written": "You write '%s' in the empty grass. The page takes it.",
+        "paid": "You write '%s' in the empty grass. The page takes it, and %d coins turn up in the margin.",
+        "friend": "%s wrote something out in the Unwritten.",
+        "first_word": "A word that slipped off a sentence. Out in the Unwritten, there is room to write it.",
+        "outside": "There's no room to write here. Out in the Unwritten there is.",
+        "kept": "Not here. This bit is being kept.",
+        "crowded": "Something is already written just here. Step along a little.",
+        "full": "The Unwritten is full of words just now. Some will fade soon.",
+        "need": "You have no words to write.",
+        "lore_by": "It was %s.",
+    },
+}
+
+TODAY = {
+    "row": 1,
+    "after": SENTENCES[(1 + 4) % len(SENTENCES)],
+    "lines": [
+        "today the wind came from the inkwell side. ",
+        "a bird sat on the signpost and read it twice. ",
+        "the water was very slightly too blue again. ",
+        "someone left a bench warm. ",
+        "the heading is still too short. i like it. ",
+        "there were more commas than usual today. ",
+        "a rabbit went into the wood and did not explain. ",
+        "the grass leaned the other way, for a change. ",
+        "i crossed out three trees and put two back. ",
+        "it rained for one line only. ",
+        "the footnotes were busy. ",
+        "a fox looked at me as if it knew. ",
+        "nothing happened, beautifully. ",
+        "the path was walked on and liked it. ",
+        "i almost wrote a mountain. not yet. ",
+        "the lamp was lit, though it was not dark. ",
+        "the long sentence got a little longer. ",
+        "two people stood still and i wrote them down. ",
+        "a word went missing and turned up later. ",
+        "the blossom held on another day. ",
+        "i left room at the end, as promised. ",
+    ],
+}
+
+LIVING = {"revise": REVISE, "linger": LINGER, "write": WRITE, "today": TODAY}
+
+
 def line(obj):
     return "\t\t" + json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
@@ -494,6 +673,9 @@ out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"ambient_pals": [\n%s\n\t],' % block(AMBIENT_PALS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
+out.append('\t"glyphfall": %s,' % json.dumps(LIVING, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"portals": [\n%s\n\t]' % block(PORTALS))
@@ -525,6 +707,15 @@ assert all(math.hypot(gx - t[0], gy - t[1]) > 120 for t in d["trees"]), "a tree 
 assert all(_seg_dist(GLYPH, a, b) > 150 for a, b in PATH_SEGS), "the wrong glyph is on a path"
 rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == "the_unwritten")
 assert rmin[0] < gx < rmax[0] and rmin[1] < gy < rmax[1]
+for k in list(ALT) + [a for v in ALT.values() for a in v] + [st for _w, _i, st, _l, _o in WORDS]:
+    assert k in STAMPS, "no stamp for %r" % k
+for txt in TODAY["lines"] + [TODAY["after"]]:
+    assert set(txt) <= allowed and len(txt + TODAY["after"]) <= 128, txt
+for v in NOTES.values():
+    assert set(v) <= atlas, v
+assert len(REVISE["things"]) >= 40, len(REVISE["things"])
+assert all(1140 <= it["id"] <= 1159 for it in ITEMS)
+print("words:", len(PICKUPS), "| revisable:", len(REVISE["things"]))
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

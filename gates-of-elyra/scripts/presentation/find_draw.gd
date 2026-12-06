@@ -18,7 +18,15 @@ static func draw(ci: CanvasItem, kind: String, p: Vector2, k: float, t: float) -
 		"bead": _bead(ci, p, k)
 		"button": _button(ci, p, k)
 		"thimble": _thimble(ci, p, k, t)
-		_: _pebble(ci, p, k)
+		_:
+			# a world's own item (Thimblewick's things from over the fence): its item picture, standing on its feet
+			var tex := ItemIcon.item_texture(kind)
+			if tex == null:
+				_pebble(ci, p, k)
+				return
+			var sz := Vector2(tex.get_width(), tex.get_height()) * k
+			_shadow(ci, p, sz.x * 0.45, 1.0)
+			ci.draw_texture_rect(tex, Rect2(p - Vector2(sz.x * 0.5, sz.y), sz), false)
 
 
 ## An item standing in for itself on a spool of red cotton: the thimble's keepsake at home.

@@ -466,6 +466,158 @@ def p_sign_bubble(b, t, g, cx, feet):
         capsule(g, cx - 6, feet - 33 + k * 3.2, cx + 6 - (k == 2) * 4, feet - 33 + k * 3.2, 0.9, INK, gloss=0, alpha=0.5)
 
 
+# ---------------------------------------------------------------------- living in Bobbledown (2026-12)
+def p_bd_note_bubble(b, t, g, cx, feet):
+    """One of the LULLABY STAND's seven little note-bubbles: a smaller chime-bubble on a short curl, one note each."""
+    shadow(b, cx, feet, 9, 3, 0.22)
+    sphere(b, cx, feet - 2, 7, 3, CREAM, gloss=0.4, flat=0.5)
+    pts = [(cx + 3 * math.sin(s * 5.0), feet - 3 - s * 16) for s in np.linspace(0, 1, 8)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        capsule(b, x0, y0, x1, y1, 1.6, CREAM, gloss=0.5)
+    sphere(t, cx - 1.5, feet - 28, 2.8, 2.2, (1, 1, 1), gloss=0, rot=-0.4)
+    capsule(t, cx + 1.0, feet - 29, cx + 1.6, feet - 37, 0.8, (1, 1, 1), gloss=0)
+    sphere(t, cx, feet - 30, 11, 11, (1, 1, 1), gloss=0, alpha=0.18)
+    bubble(g, cx, feet - 30, 11)
+
+
+def p_bd_dune_pillow(b, t, g, cx, feet):
+    """A DREAMING PILLOW in the Pillow Dunes: a long, low cloud-pillow LYING on the sand, seen from above and a little
+    in front (wide and shallow, not standing up), with a plumper lump at its left end for your head and a soft dent
+    along the middle where you lie."""
+    shadow(b, cx + 2, feet - 1, 60, 9, 0.22)
+    body_y = feet - 13
+    # soft lumps round the rim, then one long plump body over them, flattened like a cushion
+    for k in range(16):
+        a = k / 16 * math.tau
+        sphere(t, cx + math.cos(a) * 46, body_y + math.sin(a) * 9, 11, 8, (1, 1, 1), gloss=0, flat=0.55)
+    sphere(t, cx, body_y, 54, 14, (1, 1, 1), gloss=0, flat=0.8)
+    # the dent along the middle: a faint shade, then a lighter rim below it
+    flat_ellipse(b, cx + 6, body_y - 2, 34, 5, (0.42, 0.30, 0.48), 0.0)
+    flat_ellipse(g, cx + 6, body_y - 1, 32, 4.5, (0.55, 0.42, 0.62), 0.13, soft=0.8)
+    # the head-pillow: a plumper, lighter lump at the left end
+    sphere(t, cx - 42, body_y - 4, 15, 11, (1.0, 1.0, 1.0), gloss=0, flat=0.3)
+    flat_ellipse(g, cx - 47, body_y - 10, 7, 2.4, (1, 1, 1), 0.65, rot=-0.15)
+    flat_ellipse(g, cx + 14, body_y - 10, 18, 2.0, (1, 1, 1), 0.4, rot=-0.04)
+    sparkles(g, [(cx + 44, body_y - 8), (cx - 24, body_y + 9)], 1.1, 0.6)
+
+
+# ------------------------------------------------------ small 1x sprites (finds, item icons, the breath atlas)
+def rock_sugar():
+    """ROCK SUGAR (a sugar-rain find): a little cluster of pastel crystals. 1x, 24 x 24, foot at (12, 21)."""
+    cv = Canvas(24, 24)
+    shadow(cv, 12, 21, 9, 2.4, 0.2)
+    for (x, y, rx, ry, col, rot) in [(-5, 17, 3.2, 6, (1.0, 0.80, 0.88), -0.35), (5, 17, 3.0, 5.5, (0.80, 0.92, 1.0), 0.4),
+                                     (0, 14, 3.6, 8, (1.0, 0.98, 1.0), 0.0), (2, 19, 2.4, 3.6, (1.0, 0.94, 0.70), 0.9)]:
+        sphere(cv, 12 + x, y, rx, ry, col, gloss=1.0, spec_size=0.8, flat=0.5, rot=rot)
+    sparkles(cv, [(10, 7), (17, 12), (6, 13)], 0.8, 0.95)
+    return cv.finish()
+
+
+def item_icon(kind):
+    """The bag/hotbar icons of Bobbledown's own items: 1x, 20 x 20."""
+    cv = Canvas(20, 20)
+    if kind == "bd_rock_sugar":
+        for (x, y, rx, ry, col, rot) in [(-4, 13, 2.8, 5, (1.0, 0.80, 0.88), -0.35), (4, 13, 2.6, 4.6, (0.80, 0.92, 1.0), 0.4),
+                                         (0, 10, 3.0, 7, (1.0, 0.98, 1.0), 0.0)]:
+            sphere(cv, 10 + x, y, rx, ry, col, gloss=1.0, spec_size=0.8, flat=0.5, rot=rot)
+        sparkles(cv, [(8, 4), (14, 8)], 0.7, 0.95)
+    return cv.finish()
+
+
+ITEM_ICONS = ["bd_rock_sugar"]
+
+
+def gaze_bubble():
+    """A big clear soap bubble, 1x 64 x 64 (drawn scaled, linear): bubble-gazing's, and the Burbler's breaths aloft."""
+    cv = Canvas(64, 64)
+    bubble(cv, 32, 32, 30)
+    return cv.finish()
+
+
+# THE BURBLER'S BREATHS (the `bd_breath@2x` atlas): a row per thing a breath can become, three columns, each 40 x 48 world
+# px (drawn @2x), the foot at (20, 44). Column 0: SETTLED, the breath sitting on the ground in its bubble with a faint shape of what
+# it's going to be inside; column 1: POPPED, there it is, newly breathed; column 2: SOFTENING, sinking back into the
+# ground a while later, a little puddle of its colour. (The rare breath that becomes a bobbling uses the creature's
+# own sprite, so it has no row.)
+BREATH_FRAME = (40, 48)
+BREATH_FOOT = (20, 44)
+BREATH_KINDS = {
+    "gumdrop": (1.0, 0.52, 0.62),
+    "puffling": (0.77, 0.66, 1.00),
+    "lollipop": (1.0, 0.89, 0.50),
+    "bubblebloom": (0.58, 0.82, 1.00),
+    "jellydome": (0.56, 0.92, 0.78),
+}
+
+
+def _breath_thing(cv, kind, cx, foot, s=1.0, alpha=1.0):
+    """The little thing a breath becomes, standing at (cx, foot), scaled `s`."""
+    col = BREATH_KINDS[kind]
+    if kind == "gumdrop":
+        tmp = Canvas(cv.w, cv.h)
+        sphere(tmp, cx, foot, 7 * s, 11 * s, col, gloss=0.9, spec_size=2.0)
+        keep = tmp.Y <= foot + 0.5
+        cv.over(tmp.rgb / np.maximum(tmp.a, 1e-6)[..., None], tmp.a * keep * alpha)
+        sparkles(cv, [(cx - 2 * s, foot - 7 * s), (cx + 3 * s, foot - 4 * s)], 0.5, 0.8 * alpha)
+    elif kind == "puffling":
+        capsule(cv, cx, foot - 1, cx, foot - 7 * s, 1.4 * s, CARAMEL, gloss=0.4, alpha=alpha)
+        for (x, y, r) in [(-3.5, -9, 3.6), (3.5, -9, 3.6), (0, -12.5, 4.2)]:
+            sphere(cv, cx + x * s, foot + y * s, r * s, r * s * 0.92, col, gloss=0.35, flat=0.15, alpha=alpha)
+    elif kind == "lollipop":
+        capsule(cv, cx, foot - 1, cx, foot - 9 * s, 0.9 * s, CREAM, gloss=0.5, alpha=alpha)
+        tmp = Canvas(cv.w, cv.h)
+        swirl(tmp, cx, foot - 13 * s, 5.2 * s, col, CREAM)
+        cv.over(tmp.rgb / np.maximum(tmp.a, 1e-6)[..., None], tmp.a * alpha)
+    elif kind == "bubblebloom":
+        capsule(cv, cx, foot - 1, cx + 0.5, foot - 10 * s, 0.9 * s, (0.56, 0.84, 0.66), gloss=0.3, alpha=alpha)
+        sphere(cv, cx - 3 * s, foot - 3 * s, 3 * s, 1.3 * s, (0.62, 0.90, 0.70), gloss=0.3, rot=0.5, alpha=alpha)
+        for k in range(5):
+            a = k / 5 * math.tau - math.pi / 2
+            sphere(cv, cx + math.cos(a) * 3 * s, foot - 13 * s + math.sin(a) * 3 * s, 2.4 * s, 2.4 * s, col, gloss=0, alpha=alpha)
+        bubble(cv, cx, foot - 13 * s, 2.8 * s, alpha=alpha)
+    elif kind == "jellydome":
+        tmp = Canvas(cv.w, cv.h)
+        sphere(tmp, cx, foot, 8 * s, 9 * s, col, gloss=1.0, spec_size=1.2)
+        keep = tmp.Y <= foot + 0.5
+        cv.over(tmp.rgb / np.maximum(tmp.a, 1e-6)[..., None], tmp.a * keep * 0.8 * alpha)
+        bubble(cv, cx - 2 * s, foot - 4 * s, 1.4 * s, alpha=alpha)
+
+
+def breath_cell(kind, stage):
+    """One cell of the atlas, @2x: drawn at twice the world size (Z) and shown at half, linearly filtered."""
+    z = 2
+    w, h = BREATH_FRAME
+    cx, foot = BREATH_FOOT[0] * z, BREATH_FOOT[1] * z
+    cv = Canvas(w * z, h * z)
+    col = BREATH_KINDS[kind]
+    if stage == 0:     # settled: a big bubble resting on the ground, a faint shape of what it will be inside
+        flat_ellipse(cv, cx, foot - 2 * z, 15 * z, 4 * z, col, 0.28, soft=0.9)
+        shadow(cv, cx, foot, 12 * z, 3 * z, 0.2)
+        _breath_thing(cv, kind, cx, foot - 6 * z, 1.1 * z, alpha=0.55)
+        bubble(cv, cx, foot - 17 * z, 17 * z, alpha=0.95, tint=col)
+        sparkles(cv, [(cx - 12 * z, foot - 29 * z), (cx + 13 * z, foot - 9 * z), (cx + 6 * z, foot - 33 * z)], 0.7 * z, 0.85)
+    elif stage == 1:   # popped: there it is
+        shadow(cv, cx, foot, 10 * z, 2.6 * z, 0.18)
+        _breath_thing(cv, kind, cx, foot, 1.5 * z)
+        sparkles(cv, [(cx - 12 * z, foot - 22 * z), (cx + 11 * z, foot - 25 * z), (cx - 13 * z, foot - 6 * z),
+                      (cx + 10 * z, foot - 10 * z)], 0.8 * z, 0.9)
+    else:              # softening back into the ground, a little puddle of its colour
+        flat_ellipse(cv, cx, foot - 1 * z, 11 * z, 3.4 * z, col, 0.55, soft=0.5)
+        _breath_thing(cv, kind, cx, foot, 0.8 * z, alpha=0.45)
+    return cv.finish()
+
+
+def breath_atlas():
+    w, h = BREATH_FRAME[0] * 2, BREATH_FRAME[1] * 2
+    kinds = list(BREATH_KINDS)
+    sheet = Image.new("RGBA", (w * 3, h * len(kinds)), (0, 0, 0, 0))
+    for r, k in enumerate(kinds):
+        for s in range(3):
+            sheet.paste(breath_cell(k, s), (s * w, r * h))
+    return sheet
+
+
+
 PROP_BUILDERS = {
     "marsh_stone": ((44, 52), p_marsh_stone),
     "bubble_bloom": ((36, 56), p_bubble_bloom),
@@ -478,6 +630,8 @@ PROP_BUILDERS = {
     "pebble_pops": ((36, 32), p_pebble_pops),
     "cloud_cushion": ((56, 36), p_cloud_cushion),
     "sign_bubble": ((36, 60), p_sign_bubble),
+    "bd_note_bubble": ((28, 64), p_bd_note_bubble),
+    "bd_dune_pillow": ((132, 52), p_bd_dune_pillow),
 }
 
 

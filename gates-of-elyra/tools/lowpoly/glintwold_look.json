@@ -1,5 +1,5 @@
 {
- "_comment": "Glintwold's LOOK fragment (the ground, the water, the visitors, the light). Deep-merged by the world generator into the spec's art block, with glintwold_art.json. Ramps are darkest first; the water's runs far (north) bank to near (south). Read by FacetGround (assets/gw_facet.gdshader) and OtherworldLook's facet look (assets/facet_actor.gdshader).",
+ "_comment": "Glintwold's LOOK fragment (the ground, the water, the visitors, the light). Deep-merged by the world generator into the spec's art block, with glintwold_art.json. Ramps are darkest first; the water's runs far (north) bank to near (south). Read by FacetGround (assets/gw_facet.gdshader) and OtherworldLook's facet look (assets/facet_actor.gdshader). The turning light also carries COLOUR (ground light_tints, FacetLight.tint): gold, sea-green, rose, violet by quarter; the ground and visitors take it on their lit faces (tint_lit, tint_water, tint_sky, actor_tint_*), and the whole scene's wash takes light_wash of it (the Glintwold director), so the local daycycle is off.",
  "entities": {
   "ground": {
    "render": "facet",
@@ -181,7 +181,36 @@
    "step_amount": 0.5,
    "ring_speed": 60,
    "lip_cut": 0.75,
-   "lip_dark": 0.06
+   "lip_dark": 0.06,
+   "light_tints": [
+    [
+     1.06,
+     0.98,
+     0.84
+    ],
+    [
+     0.9,
+     1.02,
+     0.96
+    ],
+    [
+     1.05,
+     0.91,
+     0.93
+    ],
+    [
+     0.9,
+     0.92,
+     1.06
+    ]
+   ],
+   "light_tint_hold": 0.4,
+   "tint_lit": 0.45,
+   "tint_water": -0.25,
+   "tint_sky": 0.5,
+   "light_wash": 0.75,
+   "actor_tint_lit": 0.5,
+   "actor_tint_base": 0.15
   },
   "portal": {
    "frame_tint": [
@@ -212,38 +241,6 @@
   }
  },
  "daycycle": {
-  "enabled": true,
-  "period_sec": 900,
-  "loop": true,
-  "stops": [
-   {
-    "t": 0.0,
-    "tint": [
-     1.02,
-     1.0,
-     0.95
-    ],
-    "vignette": [
-     0.42,
-     0.3,
-     0.2
-    ],
-    "vstrength": 0.16
-   },
-   {
-    "t": 1.0,
-    "tint": [
-     1.05,
-     0.97,
-     0.88
-    ],
-    "vignette": [
-     0.48,
-     0.3,
-     0.18
-    ],
-    "vstrength": 0.22
-   }
-  ]
+  "enabled": false
  }
 }

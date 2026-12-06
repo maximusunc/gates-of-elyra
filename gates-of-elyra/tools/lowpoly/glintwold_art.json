@@ -197,7 +197,9 @@
     "gw_plinth",
     "gw_arch",
     "gw_shardbed",
-    "offcut"
+    "offcut",
+    "gw_setting",
+    "gw_cutter"
    ]
   },
   "prop_lights": {

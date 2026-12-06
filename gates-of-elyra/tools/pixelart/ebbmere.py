@@ -411,7 +411,95 @@ def _p_sand_dollar(c):
     c.put(8, gy - 5, SHELLP[0], solid=False)
 
 
+# ------------------------------------------------------------------ living on the flats (docs/worlds/ebbmere.md)
+DAMP = ((0.42, 0.37, 0.30), (0.52, 0.46, 0.38), (0.62, 0.56, 0.46))
+SANDC = ((0.56, 0.48, 0.36), (0.72, 0.64, 0.50), (0.88, 0.82, 0.68))     # damp building sand
+SANDW = ((0.44, 0.38, 0.30), (0.56, 0.50, 0.40), (0.68, 0.62, 0.50))     # the same sand, soaked by the sea
+STONE = ((0.36, 0.36, 0.36), (0.54, 0.53, 0.50), (0.72, 0.70, 0.66))
+WEED = (0.30, 0.38, 0.18)
+
+
+def _mask_bevel(c, mask, ramp):
+    """Shade a thick shape from its own mask: light on the upper-left rim, dark on the lower-right."""
+    for (x, y) in mask:
+        up = (x, y - 1) not in mask or (x - 1, y) not in mask
+        down = (x, y + 1) not in mask or (x + 1, y) not in mask
+        c.put(x, y, ramp[2] if up and not down else (ramp[0] if down and not up else ramp[1]))
+
+
+def _mask_line(c, pts, width, mask):
+    for a, b in zip(pts[:-1], pts[1:]):
+        c.line(a, b, lambda x, y, dx, dy: mask.add((x, y)), width=width)
+
+
+def _p_watch_bench(c):
+    """THE LAMPLIGHTERS' BENCH: two thick ship's planks on stubby posts, worn pale and smooth on top, seen from the
+    landward side (you sit on it facing out to sea)."""
+    gy = c.h - 2
+    for x0 in (4, c.w - 7):
+        for y in range(gy - 7, gy + 1):
+            for x in range(x0, x0 + 3):
+                c.put(x, y, WOODC[0] if x == x0 + 2 else WOODC[1])
+        c.put(x0, gy, BARNACLE, solid=False)
+    for y, ramp_row in ((gy - 10, 2), (gy - 9, 2), (gy - 8, 1), (gy - 7, 0)):
+        for x in range(1, c.w - 1):
+            col = WOODC[ramp_row]
+            if ramp_row == 2 and (x * 7 + y) % 11 == 0:
+                col = WOODC[1]
+            c.put(x, y, col)
+    for x in range(1, c.w - 1):
+        c.put(x, gy - 11, mix(WOODC[2], (1.0, 0.98, 0.92), 0.5))
+    c.put(c.w // 2, gy - 8, WOODC[0])
+    c.put(c.w // 2, gy - 9, WOODC[0])
+
+
+def _p_spade(c):
+    """A CHILD'S WOODEN SPADE stuck upright in the sand by the groynes: a short handle with a crossbar grip, the
+    blade half buried, a little heap of dug sand at its foot."""
+    gy = c.h - 2
+    cx = c.w // 2
+    c.ellipse(cx, gy - 1, 5.5, 2.2, lambda x, y, dx, dy: c.put(x, y, lit(SANDC, dx, dy * 1.6, 5)))
+    for y in range(gy - 9, gy - 1):
+        for x in range(cx - 2, cx + 3):
+            c.put(x, y, WOODC[2] if x == cx - 2 else (WOODC[0] if x == cx + 2 else WOODC[1]))
+    for y in range(4, gy - 9):
+        c.put(cx, y, WOODC[1])
+        c.put(cx - 1, y, WOODC[2])
+    for x in range(cx - 3, cx + 3):
+        c.put(x, 3, WOODC[1])
+        c.put(x, 2, WOODC[2])
+    c.ellipse(cx + 3, gy - 1, 2.2, 1.2, lambda x, y, dx, dy: c.put(x, y, SANDC[2], solid=False))
+
+
+def _p_slipway(c):
+    """THE OLD SLIPWAY, from above: worn stone steps going north down into the head of the creek, the lower ones
+    green with weed (the high water's line), barnacles where the sea sits longest."""
+    steps = 6
+    for k in range(steps):
+        y0 = 2 + k * 5
+        inset = (steps - 1 - k) * 1
+        for y in range(y0, y0 + 5):
+            for x in range(2 + inset, c.w - 2 - inset):
+                lower = k < 3
+                col = STONE[1]
+                if y == y0:
+                    col = STONE[0]                       # the drop to the step below (north)
+                elif y == y0 + 1:
+                    col = STONE[2]                       # the worn front edge
+                if lower and (x * 3 + y * 5) % 7 == 0:
+                    col = WEED
+                if (x + k * 3) % 9 == 0 and y > y0:
+                    col = STONE[0]                       # the joint between two blocks
+                c.put(x, y, col)
+        if k < 2:
+            for bx in range(4 + inset, c.w - 4 - inset, 5):
+                c.put(bx, y0 + 3, BARNACLE, solid=False)
+
+
 PROP_BUILDERS = {
+    "eb_watch_bench": ((38, 16), _p_watch_bench),
+    "eb_spade": ((14, 24), _p_spade),
+    "eb_slipway": ((34, 34), _p_slipway),
     "eb_rock": ((21, 17), _p_rock),
     "eb_rock_big": ((35, 26), _p_rock_big),
     "eb_shellheap": ((22, 14), _p_shellheap),
@@ -425,6 +513,266 @@ PROP_BUILDERS = {
     "eb_buoy": ((14, 20), _p_buoy),
     "eb_sand_dollar": ((18, 14), _p_sand_dollar),
 }
+
+
+# ------------------------------------------------------------------ sandcastles (the Building Sands)
+# eb_castles.png: one row per design, one column per stage: 0 standing, 1 the sea at its foot, 2 slumping, 3 a soft
+# mound. Each frame CASTLE_W x CASTLE_H, the castle's foot (its middle, on the sand) at CASTLE_FOOT.
+CASTLE_W, CASTLE_H = 30, 28
+CASTLE_FOOT = (15, 24)
+CASTLE_DESIGNS = [
+    # towers: (x offset, height, radius), then a flag on tower k (or -1), then decorations
+    {"towers": [(0, 12, 4.5)], "flag": 0, "gate": True},
+    {"towers": [(-6, 8, 3.5), (6, 8, 3.5), (0, 13, 4.0)], "flag": 2, "gate": True},
+    {"towers": [(-8, 7, 3.2), (0, 10, 3.8), (8, 7, 3.2)], "flag": -1, "gate": True, "shells": True},
+    {"towers": [(-4, 9, 4.0), (5, 14, 3.6)], "flag": 1, "gate": False, "shells": True},
+]
+FLAG = ((0.62, 0.20, 0.18), (0.86, 0.36, 0.30), (0.98, 0.62, 0.52))
+FEATHER = ((0.70, 0.70, 0.70), (0.90, 0.90, 0.88), (1.0, 1.0, 0.98))
+
+
+def _castle(c, design, stage):
+    fx, fy = CASTLE_FOOT
+    ramp = SANDC if stage == 0 else SANDW
+    if stage == 3:
+        c.ellipse(fx, fy - 2, 9.5, 3.6, lambda x, y, dx, dy: c.put(x, y, lit(SANDW, dx, dy * 1.4, 9)))
+        c.ellipse(fx - 2, fy - 3, 3.0, 1.2, lambda x, y, dx, dy: c.put(x, y, SANDW[2], solid=False))
+        return
+    melt = {0: 0.0, 1: 0.25, 2: 0.6}[stage]
+    # the base: a broad patted mound the towers stand on
+    c.ellipse(fx, fy - 2, 12.0 + melt * 2, 4.2, lambda x, y, dx, dy: c.put(x, y, lit(ramp, dx, dy * 1.4, 11)))
+    for (ox, hgt, r) in design["towers"]:
+        h = max(2, int(round(hgt * (1.0 - melt))))
+        tx = fx + ox
+        top = fy - 3 - h
+        rr = r + melt * 1.5
+        for y in range(top, fy - 1):
+            for x in range(int(tx - rr), int(tx + rr) + 1):
+                u = (x - (tx - rr)) / max(1.0, 2 * rr)
+                if stage == 2 and y < top + 3 and abs(x - tx) > rr - 1 - (y - top):
+                    continue                              # slumped: the shoulders are gone
+                c.put(x, y, ramp[2 if u < 0.3 else (0 if u > 0.75 else 1)])
+        if stage == 0:
+            for x in range(int(tx - rr), int(tx + rr) + 1, 2):   # crenellations
+                c.put(x, top - 1, ramp[2])
+            c.put(int(tx), top + 3, SANDC[0], solid=False)        # a window poked with a finger
+    if design.get("gate") and stage < 2:
+        for y in range(fy - 5, fy - 1):
+            for x in range(fx - 1, fx + 2):
+                c.put(x, y, SANDC[0] if stage == 0 else SANDW[0])
+    if stage == 0:
+        k = design.get("flag", -1)
+        if k >= 0:
+            ox, hgt, r = design["towers"][k]
+            tx, top = fx + ox, fy - 3 - hgt
+            for y in range(top - 7, top - 1):
+                c.put(tx, y, WOODC[0])
+            for (x, y) in [(tx + 1, top - 7), (tx + 2, top - 7), (tx + 1, top - 6), (tx + 2, top - 6), (tx + 3, top - 6), (tx + 1, top - 5)]:
+                c.put(x, y, FEATHER[1] if k % 2 else FLAG[1])
+        if design.get("shells"):
+            for (x, y) in [(fx - 9, fy - 2), (fx - 4, fy - 1), (fx + 3, fy - 1), (fx + 9, fy - 2)]:
+                c.put(x, y, SHELLP[2], solid=False)
+                c.put(x + 1, y, (0.84, 0.62, 0.60), solid=False)
+
+
+def castle_atlas():
+    atlas = Image.new("RGBA", (CASTLE_W * 4, CASTLE_H * len(CASTLE_DESIGNS)), (0, 0, 0, 0))
+    for row, design in enumerate(CASTLE_DESIGNS):
+        for stage in range(4):
+            c = Canvas(CASTLE_W, CASTLE_H)
+            _castle(c, design, stage)
+            c.outline()
+            atlas.paste(c.img, (stage * CASTLE_W, row * CASTLE_H), c.img)
+    return atlas
+
+
+# ------------------------------------------------------------------ the pools' life
+# eb_pool_life.png: one 16 x 16 cell per creature, in the order of the spec's `pools.common` then `pools.rare`, seen
+# from above through the water, each centred in its cell.
+POOL_CELL = 16
+SHRIMP = ((0.62, 0.52, 0.46), (0.82, 0.72, 0.64), (0.96, 0.90, 0.84))
+BLENNY = ((0.30, 0.28, 0.22), (0.48, 0.44, 0.34), (0.66, 0.62, 0.48))
+ANEMONE = ((0.50, 0.08, 0.12), (0.78, 0.18, 0.22), (0.96, 0.46, 0.44))
+STARP = ((0.62, 0.30, 0.18), (0.86, 0.48, 0.28), (0.98, 0.72, 0.48))
+HERMIT = ((0.48, 0.38, 0.30), (0.70, 0.56, 0.42), (0.90, 0.78, 0.62))
+WINKLE = ((0.18, 0.20, 0.22), (0.30, 0.32, 0.34), (0.48, 0.50, 0.52))
+GOBY = ((0.38, 0.36, 0.30), (0.58, 0.56, 0.46), (0.78, 0.76, 0.64))
+PRAWN = ((0.60, 0.62, 0.62), (0.80, 0.84, 0.84), (0.96, 0.98, 0.98))
+SEAHORSE = ((0.66, 0.42, 0.10), (0.92, 0.68, 0.24), (1.0, 0.88, 0.52))
+OCTO = ((0.50, 0.20, 0.26), (0.74, 0.36, 0.40), (0.94, 0.62, 0.62))
+JELLY = ((0.70, 0.74, 0.90), (0.84, 0.88, 0.98), (0.98, 0.98, 1.0))
+PIPE = ((0.36, 0.42, 0.22), (0.56, 0.64, 0.34), (0.78, 0.84, 0.54))
+
+POOL_SPRITES = {
+    "a shrimp": (SHRIMP, ["", "...3.", "..322..", ".32221.", "3222211", ".1.1.1.", ""]),
+    "a blenny": (BLENNY, ["", ".....3...", "..33222..", ".322221122", "3212222211", ".1122211..", "....11..."]),
+    "a beadlet anemone": (ANEMONE, [".3.3.3.", "3232323", ".22222.", "3221223", ".22122.", "..222..", ".3.3.3."]),
+    "a starfish": (STARP, ["...3...", "...2...", "3322233", ".22322.", "..222..", ".22.22.", ".2...2."]),
+    "a hermit crab": (HERMIT, ["..333..", ".32222.", "3221122", ".22112.", "1.222.1", ".1.1.1."]),
+    "a periwinkle": (WINKLE, [".33.", "3222", "2212", ".11."]),
+    "a goby": (GOBY, ["......3..", "..3322222", ".32222211.", "3222221...", ".1111....."]),
+    "a prawn": (PRAWN, ["3.......3", ".3.....3.", "..32222..", ".3222221.", "..22221..", "...1.1..."]),
+    "a seahorse": (SEAHORSE, ["..33.", ".3223", "..22.", ".222.", "3221.", ".22..", "..21.", "...2.", "..21.", ".11.."]),
+    "a little octopus": (OCTO, ["..333..", ".32222.", "3223222", "2222222", ".21212.", "2.2.2.2", "1.1.1.1"]),
+    "a moon jelly": (JELLY, ["..333..", ".32323.", "3222222", "2232322", ".22222.", ".2.2.2.", "..2.2.."]),
+    "a pipefish": (PIPE, ["3............", ".322222222222", "..1111111112."]),
+}
+POOL_ORDER = ["a shrimp", "a blenny", "a beadlet anemone", "a starfish", "a hermit crab", "a periwinkle", "a goby", "a prawn",
+              "a seahorse", "a little octopus", "a moon jelly", "a pipefish"]
+
+
+def pool_life_atlas():
+    atlas = Image.new("RGBA", (POOL_CELL * len(POOL_ORDER), POOL_CELL), (0, 0, 0, 0))
+    for i, name in enumerate(POOL_ORDER):
+        ramp, rows = POOL_SPRITES[name]
+        rows = [r for r in rows if r] or ["2"]
+        w = max(len(r) for r in rows)
+        c = Canvas(POOL_CELL, POOL_CELL)
+        ox = (POOL_CELL - w) // 2
+        oy = (POOL_CELL - len(rows)) // 2
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch in "123":
+                    c.put(ox + x, oy + y, ramp[int(ch) - 1])
+        c.outline()
+        atlas.paste(c.img, (i * POOL_CELL, 0), c.img)
+    return atlas
+
+
+# ------------------------------------------------------------------ the little boats (the old slipway)
+# eb_boat.png: two 16 x 16 frames: 0 the driftwood hull and its mast, 1 the sail alone in white (the view tints it).
+BOAT_FOOT = (8, 12)
+
+
+def boat_atlas():
+    atlas = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+    c = Canvas(16, 16)
+    hull = [(2, 10), (14, 10), (12, 13), (4, 13)]
+    c.poly(hull, lambda x, y, dx, dy: c.put(x, y, lit(WOODC, dx * 0.6, dy * 1.4, 6)))
+    for x in range(3, 14):
+        c.put(x, 10, WOODC[2])
+    for y in range(2, 10):
+        c.put(8, y, WOODC[0])
+    c.outline()
+    atlas.paste(c.img, (0, 0), c.img)
+    s = Canvas(16, 16)
+    s.poly([(9, 2), (9, 9), (14, 9)], lambda x, y, dx, dy: s.put(x, y, (1.0, 1.0, 1.0) if dx < 1 else (0.82, 0.82, 0.82)))
+    s.poly([(7, 3), (7, 9), (3, 9)], lambda x, y, dx, dy: s.put(x, y, (0.9, 0.9, 0.9)))
+    s.outline()
+    atlas.paste(s.img, (16, 0), s.img)
+    return atlas
+
+
+
+# ------------------------------------------------------------------ message bottles (docs/worlds/ebbmere.md)
+GLASS = ((0.20, 0.42, 0.38), (0.36, 0.62, 0.54), (0.66, 0.88, 0.80))
+CORK = ((0.46, 0.32, 0.20), (0.66, 0.48, 0.30), (0.84, 0.68, 0.46))
+NOTE = ((0.78, 0.72, 0.58), (0.92, 0.87, 0.74), (1.0, 0.98, 0.90))
+INK = (0.26, 0.20, 0.16)
+
+
+def _bottle(c, a, b, note=True):
+    """A stoppered glass bottle from its base `a` to its neck `b` (a cork beyond), with a note curled up inside."""
+    ax, ay = a
+    bx, by = b
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    body = (ax + ux * L * 0.62, ay + uy * L * 0.62)
+    mask = set()
+    c.line(a, body, lambda x, y, dx, dy: mask.add((x, y)), width=4.6)
+    c.line(body, b, lambda x, y, dx, dy: mask.add((x, y)), width=2.2)
+    for (x, y) in mask:
+        up = (x, y - 1) not in mask or (x - 1, y) not in mask
+        down = (x, y + 1) not in mask or (x + 1, y) not in mask
+        c.put(x, y, GLASS[2] if up and not down else (GLASS[0] if down and not up else GLASS[1]))
+    if note:   # the note: a little curl of paper seen through the glass
+        for t in (0.22, 0.32, 0.42, 0.52):
+            c.put(ax + ux * L * t, ay + uy * L * t, NOTE[1])
+        c.put(ax + ux * L * 0.32 - uy, ay + uy * L * 0.32 + ux, NOTE[0])
+    # a gleam down the glass, and the cork
+    c.put(ax + ux * L * 0.25 + uy * 1.4, ay + uy * L * 0.25 - ux * 1.4, (0.94, 1.0, 0.96), solid=False)
+    c.put(ax + ux * L * 0.4 + uy * 1.4, ay + uy * L * 0.4 - ux * 1.4, (0.94, 1.0, 0.96), solid=False)
+    c.line((bx, by), (bx + ux * 2.0, by + uy * 2.0), lambda x, y, dx, dy: c.put(x, y, CORK[1]), width=2.0)
+    c.put(bx + ux * 2.0, by + uy * 2.0 - 1, CORK[2])
+
+
+def bottle_icon():
+    """assets/sprites/items/eb_bottle.png: the bag's and the hotbar's bottle."""
+    c = Canvas(16, 16)
+    _bottle(c, (3.5, 12.5), (10.5, 5.5))
+    c.outline()
+    return c.img
+
+
+def bottle_atlas():
+    """eb_bottle.png: 0 a bottle lying in the wrack on the strandline (a damp patch, a strand of weed); 1 a bottle afloat,
+    bobbing neck up as the ebb takes it; each 20 x 16, its foot at (10, 12)."""
+    atlas = Image.new("RGBA", (40, 16), (0, 0, 0, 0))
+    c = Canvas(20, 16)
+    c.ellipse(10, 12, 8.5, 2.6, lambda x, y, dx, dy: c.put(x, y, DAMP[1] if dy < 0.5 else DAMP[0], solid=False, alpha=0.55))
+    c.line((2, 13), (7, 12), lambda x, y, dx, dy: c.put(x, y, WRACKP[1], solid=False))
+    c.line((13, 13), (18, 12), lambda x, y, dx, dy: c.put(x, y, WRACKP[0], solid=False))
+    _bottle(c, (4.0, 11.0), (14.0, 8.5))
+    c.outline()
+    atlas.paste(c.img, (0, 0), c.img)
+    f = Canvas(20, 16)
+    _bottle(f, (8.0, 12.0), (12.5, 3.5))
+    f.outline()
+    atlas.paste(f.img, (20, 0), f.img)
+    return atlas
+
+
+def doodle_atlas():
+    """eb_doodles.png: the little drawings you can add to a message, in ink, 16 x 16 each: none, a shell, a star, a
+    little boat, a wave, a heart."""
+    atlas = Image.new("RGBA", (16 * 6, 16), (0, 0, 0, 0))
+
+    def pen(c):
+        return lambda x, y, dx, dy: c.put(x, y, INK, solid=False)
+
+    cells = [Canvas(16, 16)]       # none
+    c = Canvas(16, 16)             # a scallop shell: a fan of ribs from the hinge
+    for k in range(7):
+        ang = math.pi * (0.12 + 0.76 * k / 6.0)
+        c.line((8, 13), (8 - math.cos(ang) * 7, 13 - math.sin(ang) * 9), pen(c))
+    for k in range(15):
+        ang = math.pi * (0.1 + 0.8 * k / 14.0)
+        c.put(8 - math.cos(ang) * 7, 13 - math.sin(ang) * 9, INK, solid=False)
+    c.line((6, 14), (10, 14), pen(c))
+    cells.append(c)
+    c = Canvas(16, 16)             # a five-pointed star, drawn in one go
+    pts = [(8 + math.cos(-math.pi / 2 + k * 4 * math.pi / 5) * 6.5, 8.5 + math.sin(-math.pi / 2 + k * 4 * math.pi / 5) * 6.5) for k in range(6)]
+    for a, b in zip(pts[:-1], pts[1:]):
+        c.line(a, b, pen(c))
+    cells.append(c)
+    c = Canvas(16, 16)             # a little boat with a sail, on a line of water
+    for a, b in (((2, 10), (14, 10)), ((2, 10), (4, 13)), ((14, 10), (12, 13)), ((4, 13), (12, 13)), ((8, 10), (8, 2)),
+                 ((8, 2), (13, 9)), ((9, 9), (13, 9))):
+        c.line(a, b, pen(c))
+    for x in range(1, 16, 2):
+        c.put(x, 15, INK, solid=False)
+    cells.append(c)
+    c = Canvas(16, 16)             # waves: two rows of them
+    for row in (6, 11):
+        prev = None
+        for k in range(31):
+            t = k / 30.0
+            p = (1 + t * 14, row - math.sin(t * math.tau * 2.0) * 1.6)
+            if prev:
+                c.line(prev, p, pen(c))
+            prev = p
+    cells.append(c)
+    c = Canvas(16, 16)             # a heart
+    for k in range(48):
+        t = k / 48.0 * math.tau
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        c.put(8 + x * 0.38, 7.5 - y * 0.38, INK, solid=False)
+    cells.append(c)
+    for i, cell in enumerate(cells):
+        atlas.paste(cell.img, (i * 16, 0), cell.img)
+    return atlas
+
 
 
 def make_prop(name):

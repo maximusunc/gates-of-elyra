@@ -12,6 +12,11 @@ extends Node2D
 ## breathing a thread of steam; `brew()` makes it sing (a few seconds of thicker steam from the spout and a rattle of
 ## the lid) when someone brews a cup.
 ##
+## THE WORLD KIT (docs/world-kit.md, "A gathering fire"): `set_look(look)` re-skins it from the spec's
+## `hangout.fire.look`: `colors` { core, mid, outer, tip, glow, smoke } ([r, g, b]), `flames` / `sparks` / `smoke`
+## (false leaves that part out: a brazier of embers, a glowing stone with no smoke), `scale` (how big the flames
+## burn, 1 = Dozewood's) and `glow_scale` (the pool of light). Unset, it's the Hollow Fire exactly.
+##
 ## Cost: the flames are a few dozen 1-px rects, redrawn at FPS (a low frame rate suits pixel flames: they
 ## flicker rather than slide), and only while the fire is on screen (it hides and stops otherwise, ViewCull).
 
@@ -23,12 +28,17 @@ const DREAM_R := 22.0          # its bubble's radius when fully grown
 const MAX_DREAMS := 3
 
 # the flame's colours, base to tip (warm, a little rosy, to sit in Dozewood's lilac dusk)
-const CORE := Color(1.0, 0.95, 0.74)
-const MID := Color(1.0, 0.76, 0.36)
-const OUTER := Color(0.96, 0.46, 0.26)
-const TIP := Color(0.78, 0.28, 0.32)
-const GLOW := Color(1.0, 0.72, 0.42)
-const SMOKE := Color(0.78, 0.74, 0.90)
+var CORE := Color(1.0, 0.95, 0.74)
+var MID := Color(1.0, 0.76, 0.36)
+var OUTER := Color(0.96, 0.46, 0.26)
+var TIP := Color(0.78, 0.28, 0.32)
+var GLOW := Color(1.0, 0.72, 0.42)
+var SMOKE := Color(0.78, 0.74, 0.90)
+var _flames_on := true
+var _sparks_on := true
+var _smoke_on := true
+var _scale := 1.0
+var _glow_scale := 1.0
 
 var _target := 0.22
 var _warmth := 0.22
@@ -54,6 +64,23 @@ func _ready() -> void:
 
 
 ## How warm it burns, 0..1 (eased).
+## Re-skin it (the spec's `hangout.fire.look`; see the top of this file). Call before it's drawn.
+func set_look(look: Dictionary) -> void:
+	var c: Dictionary = look.get("colors", {}) if look.get("colors", {}) is Dictionary else {}
+	if c.has("core"): CORE = WorldData.to_color(c["core"])
+	if c.has("mid"): MID = WorldData.to_color(c["mid"])
+	if c.has("outer"): OUTER = WorldData.to_color(c["outer"])
+	if c.has("tip"): TIP = WorldData.to_color(c["tip"])
+	if c.has("glow"): GLOW = WorldData.to_color(c["glow"])
+	if c.has("smoke"): SMOKE = WorldData.to_color(c["smoke"])
+	_flames_on = look.get("flames", true) != false
+	_sparks_on = look.get("sparks", true) != false
+	_smoke_on = look.get("smoke", true) != false
+	_scale = clampf(float(look.get("scale", 1.0)), 0.3, 3.0)
+	_glow_scale = clampf(float(look.get("glow_scale", 1.0)), 0.3, 3.0)
+	queue_redraw()
+
+
 func set_warmth(w: float) -> void:
 	_target = clampf(w, 0.0, 1.0)
 
@@ -108,7 +135,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	_brew = maxf(0.0, _brew - delta)
 	_warmth += (_target - _warmth) * (1.0 - exp(-1.5 * delta))
-	_step_sparks(delta)
+	if _sparks_on:
+		_step_sparks(delta)
 	for d in _dreams:
 		d["age"] = float(d["age"]) + delta
 	_dreams = _dreams.filter(func(d: Dictionary) -> bool: return float(d["age"]) < DREAM_LIFE)
@@ -134,12 +162,14 @@ func _draw() -> void:
 	var w := _warmth
 	# The pool of light on the moss round the fire, breathing with the flames.
 	var breathe := 1.0 + 0.05 * sin(_time * 2.3) + 0.03 * sin(_time * 5.1)
-	SoftGlow.draw(self, Vector2(0, 4), (44.0 + 64.0 * w) * breathe, Color(GLOW, 0.20 + 0.36 * w), 0.55)
-	SoftGlow.draw(self, Vector2(0, -6), (14.0 + 22.0 * w) * breathe, Color(GLOW, 0.22 + 0.28 * w), 1.0)
-	_draw_smoke(w)
+	SoftGlow.draw(self, Vector2(0, 4), (44.0 + 64.0 * w) * breathe * _glow_scale, Color(GLOW, 0.20 + 0.36 * w), 0.55)
+	SoftGlow.draw(self, Vector2(0, -6), (14.0 + 22.0 * w) * breathe * _glow_scale, Color(GLOW, 0.22 + 0.28 * w), 1.0)
+	if _smoke_on:
+		_draw_smoke(w)
 	if _kettle:
 		_draw_crook()
-	_draw_flames(w)
+	if _flames_on:
+		_draw_flames(w)
 	if _kettle:
 		_draw_kettle()
 	for s in _sparks:
@@ -154,15 +184,15 @@ func _draw() -> void:
 ## flicker on their own phase; warmth sets how many there are and how tall.
 func _draw_flames(w: float) -> void:
 	var tongues := 3 + int(round(w * 3.0))
-	var max_h := 5.0 + 17.0 * w
+	var max_h := (5.0 + 17.0 * w) * _scale
 	for i in tongues:
 		var u := (float(i) / maxf(1.0, float(tongues - 1))) * 2.0 - 1.0   # -1..1 across the pit
 		var ph := float(i) * 1.7
 		var flick := 0.72 + 0.18 * sin(_time * 7.3 + ph) + 0.10 * sin(_time * 13.1 + ph * 2.0)
 		var h := max_h * flick * (1.0 - 0.45 * u * u)
-		var x0 := u * (5.0 + 3.0 * w)
+		var x0 := u * (5.0 + 3.0 * w) * _scale
 		var lean := sin(_time * 2.1 + ph) * 2.0
-		var base_w := 2.6 + 1.6 * w * (1.0 - 0.5 * absf(u))
+		var base_w := (2.6 + 1.6 * w * (1.0 - 0.5 * absf(u))) * _scale
 		var rows := int(ceil(h))
 		for r in rows:
 			var t := float(r) / maxf(1.0, h)          # 0 at the base, 1 at the tip

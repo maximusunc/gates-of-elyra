@@ -61,6 +61,13 @@ var _was_moving := true      # so the seat is looked up only when we stop (not e
 var _sitting := false        # LOCAL: sat down on purpose (held in place, no collision until we get up)
 var _stand_to := Vector2.ZERO
 
+## SLIPPERY GROUND (Drifthallow's skating): while set, the avatar glides instead of walking. { accel, speed, fps }:
+## `accel` (low: speed builds slowly and carries on when you let go) and `speed` replace the walk's, and `fps` is the
+## stride's frame rate (long slow pushes); coasting with the stick let go shows the standing pose. A world's own
+## director sets it (for a friend's puppet too, for the pose) and clears it; empty is ordinary walking.
+var glide: Dictionary = {}
+var _coasting := false
+
 
 ## Mark this avatar a REMOTE puppet. MUST be called after instantiate() and before add_child(),
 ## so the flag is set before _ready runs (no input wiring, no local save load).
@@ -220,10 +227,16 @@ func _process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			return
 		stand_up()
-	var desired := dir * speed
+	var spd := speed
+	var acc := accel
+	if not glide.is_empty():
+		spd = float(glide.get("speed", speed))
+		acc = float(glide.get("accel", accel))
+		_coasting = dir.length() < 0.2
+	var desired := dir * spd
 	# Exponential smoothing -> snappy but not robotic. (1 - e^(-k*dt)) is a
 	# framerate-independent lerp weight.
-	velocity = velocity.lerp(desired, 1.0 - exp(-accel * delta))
+	velocity = velocity.lerp(desired, 1.0 - exp(-acc * delta))
 	var before := position
 	position += velocity * delta
 	# Keep out of barriers; reconcile velocity to the real (possibly slid) displacement
@@ -290,9 +303,9 @@ func _redraw_if_pose_changed() -> void:
 	elif absf(f.x) > 0.35:
 		dir = 1 if f.x > 0.0 else 2
 	var frame := -1
-	if velocity.length() > SpriteActor.MOVE_GATE:
+	if velocity.length() > SpriteActor.MOVE_GATE and not (_coasting and not glide.is_empty()):
 		var cfg: Dictionary = _avatar_layers[0].get("cfg", {})
-		frame = int(_time * float(cfg.get("fps", 8.0)))
+		frame = int(_time * float(glide.get("fps", cfg.get("fps", 8.0))))
 	var key := dir * 1000003 + frame + 1
 	if key != _pose_key:
 		_pose_key = key

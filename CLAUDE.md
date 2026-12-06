@@ -879,6 +879,43 @@ not a blocker** — pick it up if/when a shared world wants it.
 > solo/offline. Treat the "offline single-player core" and "solo stays first-class" language below as
 > historical — superseded by the online-only model.
 
+> **Living in every world (2026-12):** every destination world now has its own "living" pieces, built to the
+> Dozewood bar (see "The bar for every world" below) but each grown from that world's own mechanic and lore. The owner's
+> rule: no re-skinned Dozewood furniture, so `docs/world-kit.md` is plumbing, not a menu. Each world has a director at
+> `scripts/presentation/mechanics/worlds/<world_id>.gd`, usually a server hook in `server/lib/server/worlds/`, pure rules
+> in `scripts/world`, a `smoke_<world>_living` test, and a note in `docs/worlds/<world>.md` (screenshots in
+> `docs/worlds/shots/<world>/`). **Read the world's note before touching that world.**
+>
+> - **The Bazaar:** market talk (true news from every other world, louder from the fountain's rim), what is fresh in today and market day, crying a stall's wares (a crowd gathers), the travellers' pitches (a display of things from other worlds), stallholders who turn to watch you. Added since (the owner's yeses): named stallholders with routines on a 20-minute round, and Nim the pedlar, who comes one day in four with three curios. `docs/worlds/bazaar.md`.
+> - **Bobbledown:** double bubbles (bubbles that join), the Burbler's breathing (a big breath every four minutes you can pop), the lullaby sounded out loud and the Lullaby Stand, sugar rain, bubble-gazing on the dune pillows, paired candy benches. `docs/worlds/bobbledown.md`.
+> - **Clickton:** the Lot (a model built step by step, together, and taken apart), the Harbour Wall (set one brick in a colour you pick), rebuilt overnight (buildings recoloured each day), a companion that rebuilds itself when it shifts, the click sounds. `docs/worlds/clickton.md`.
+> - **Drifthallow:** last night's tracks, the Lying Field (lie down in the snow), shapes your companion makes in the snow, Glasswater (the lake ice sings), looking back along your own prints. Added since: a snowman built in steps together, skating on the swept round of Glasswater, and ice fishing at four holes (Glass Char, Starfin). `docs/worlds/drifthallow.md`.
+> - **Ebbmere:** footprints the tide takes, sea-sparkle days, the Building Sands (sandcastles for everyone), the tide pools, the old slipway (launching boats), the Lamplighters' Bench. Added since: message bottles, sent on the ebb from authored phrases and found by another player on a later tide (the `eb_bottles` table). `docs/worlds/ebbmere.md`.
+> - **Farmeadow:** the wind and the mills, Kite Hill, hide and seek in the haystacks, the long walk (your name scratched on the keep's door frame). `docs/worlds/farmeadow.md`.
+> - **Glintwold:** the cutter's stone (shards cut into glints), the settings round the stone, the stone's two places by day, the singing spires, benches that seat two. Added since: the turning light tints the whole wold (gold, sea-green, rose, violet-blue, one per quarter of the turn). `docs/worlds/glintwold.md`.
+> - **Glyphfall:** the writer at work (a cursor that strikes things out), today's line, written in (the page writes a sentence about you), words into things. `docs/worlds/glyphfall.md`.
+> - **Hollowsong:** the Answering Wall, the wind-harps, gathering (stones, feathers, sage), what the canyon kept (a daily song-pebble), the Long Echo, the sunset slabs, swifts. `docs/worlds/hollowsong.md`.
+> - **Lanternfold:** tonight's bill (a play each day once the flock is whole), the cliff keeps your shadow, paper cut-outs and lantern slides, shadows that meet. `docs/worlds/lanternfold.md`.
+> - **Lingerlong:** the fountain rising for company, waving back, the saved seat, somebody's birthday, letting the afternoon go. `docs/worlds/lingerlong.md`.
+> - **Loftreach:** kites on Kite Green, what the clouds drew, the wind turns, hammocks over the drop, bridges that give underfoot. Added since: your own kite (made at the kite-maker's table from authored shapes, colours and tails) and paper birds let go on the wind. `docs/worlds/loftreach.md`.
+> - **The Maze:** the twine (a thread you lay that leads friends to you), topiary clipped into your companion's shape, the Mount (a lookout; "Fetch" sends your companion for a lost friend), the hedge's week. `docs/worlds/maze.md`.
+> - **Nocthollow:** answering blooms, companions brushing the blooms, far lights, starfall, your way remembered, bright nights on the Mere, lanternsnails' shimmer, benches. `docs/worlds/nocthollow.md`.
+> - **Ohmstead:** in circuit (a current between people on the same bright line), the Lines Out (a line for every world, carrying its crowd), the Draft (a page of floor to draw on), the clock breathes, running with the runners; sparks finally have a use. `docs/worlds/ohmstead.md`.
+> - **Riverbank:** the current (things float down for everyone), the Wash, stick races at the Brook Bridge, the warm stone, windfall days. `docs/worlds/riverbank.md`.
+> - **The Ruin:** its dark restored, keeping the lamps (your companion carries flame to the sconces), rubbings, the Procession, the light moving in the grove, the Warden's post and the Tally. `docs/worlds/the-ruin.md`.
+> - **Steamhollow:** the Grand Soak, steam-watching, hearing each other in the mist, the fog bell, way-lights, the Lost Bell, the mist's odd days (thin and float). `docs/worlds/steamhollow.md`.
+> - **Stillglass:** skipping stones, the lake hums back, the reflected boat, a kept night, the looking stone. `docs/worlds/stillglass.md`.
+> - **Thimblewick:** over the fence (a daily lost thing), the teaspoon and the leaves, the watering, dandelion wishes. Added since: the garden's sounds, and the picnic on Teacup Green. `docs/worlds/thimblewick.md`.
+> - **Underroot:** the Lantern Room, the small folk's doors, lamplight nights, cairns on Cairn Row, way-marks for "Go look". `docs/worlds/underroot.md`.
+>
+> Worth knowing across worlds:
+> - Several worlds keep shared timed state (lamps, kites, castles, felled marks, clippings, lilies and more) in `Server.Lamps`.
+>   It is in memory, so it is lost on a server restart.
+> - A smoke test that depends on the shared clock must pin it, or it will pass or fail by the hour (see
+>   `tests/smoke_riverbank_living.gd`, which pins the river's clock).
+> - The Ruin's day cycle is now off (`daycycle.enabled: false` in its seed's `art` block), so its descent gloom works again.
+> - Held-back ideas that need the owner's yes are collected in `docs/worlds/ideas-needing-a-yes.md`.
+
 ### In scope now (the exploratory next direction)
 
 - The proven shared online world — companion, movement, camera, cozy interactions, the

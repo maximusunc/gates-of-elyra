@@ -201,6 +201,34 @@ func _lay(pos: Vector2, look: Dictionary) -> void:
 			fill[i] = _color(fillmap[ch]) if fillmap.has(ch) else base_fill
 
 
+## The cells a stamp `look` covers when set with its bottom row on cell `at`, as GlyphMap lays it: [{ cell, ch, ink,
+## fill }] (ink and fill as Colors; fill's alpha is 0 where the look has none). For things laid over the page later
+## (GLYPHFALL's revisions and written words, drawn by GlyphPage's overlay).
+static func stamp_cells(at: Vector2i, look: Dictionary) -> Array:
+	var out: Array = []
+	var rows: Array = look.get("rows", [])
+	var n := rows.size()
+	var fg := _rgb(look.get("fg", [1, 1, 1]))
+	var map: Dictionary = look.get("map", {})
+	var base_fill := _rgb(look["fill"]) if look.has("fill") else Color(0, 0, 0, 0)
+	var fillmap: Dictionary = look.get("fillmap", {})
+	for r in n:
+		var text := String(rows[r])
+		var x0 := at.x - text.length() / 2
+		var cy := at.y - (n - 1) + r
+		for k in text.length():
+			var ch := text[k]
+			if ch == " ":
+				continue
+			out.append({ "cell": Vector2i(x0 + k, cy), "ch": ch, "ink": _rgb(map[ch]) if map.has(ch) else fg,
+				"fill": _rgb(fillmap[ch]) if fillmap.has(ch) else base_fill })
+	return out
+
+
+static func _rgb(v: Variant) -> Color:
+	return Color(float(v[0]), float(v[1]), float(v[2]))
+
+
 ## The palette place of a colour given as [r, g, b] (added if new; 255 colours at most, then the last).
 func _color(rgb: Variant) -> int:
 	var c := Color(float(rgb[0]), float(rgb[1]), float(rgb[2]))

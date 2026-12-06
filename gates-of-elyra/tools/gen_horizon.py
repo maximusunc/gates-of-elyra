@@ -46,6 +46,16 @@ def main():
     _save(clouds, "assets/sprites/hz_clouds.png")
     for k, frame in enumerate(art.windmill_frames()):
         _save(frame, "assets/sprites/hz_windmill_%d.png" % k)
+    # the sails a quarter of a quarter turn on, and on (Farmeadow's director steps through them in the wind)
+    for p in (1, 2, 3):
+        for k, frame in enumerate(art.windmill_frames(sail_phase=p / 4.0)):
+            _save(frame, "assets/sprites/hz_windmill_%d_s%d.png" % (k, p))
+    _save(art.kite_post(), "assets/sprites/hz_kite_post.png")
+    for i in range(3):
+        _save(art.step_stone(i), "assets/sprites/hz_step_stone_%d.png" % i)
+    for key, fn in (("hz_egg", art.egg_icon), ("hz_horseshoe", art.horseshoe_icon), ("hz_corn_dolly", art.corn_dolly_icon),
+                    ("hz_feather", art.feather_icon), ("hz_kite", art.kite_icon)):
+        _save(fn(), "assets/sprites/items/%s.png" % key)
     _save(art.ruin_keep(), "assets/sprites/hz_keep.png")
     _save(art.fence_panel(), "assets/sprites/hz_fence.png")
     _save(art.signpost(), "assets/sprites/hz_signpost.png")

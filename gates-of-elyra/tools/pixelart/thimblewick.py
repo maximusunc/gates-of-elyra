@@ -844,7 +844,127 @@ def _p_teacup(c):
                 c.put(x, y, CHINA[2] if k > 0.3 else (CHINA[0] if k < -0.3 else CHINA[1]), solid=False)
 
 
+def _p_teaspoon(c):
+    """A silver teaspoon lying across the saucer, as long as a rowing boat: a round bowl at one end, a handle with
+    a little engraved end at the other. You'd lean your whole weight on it to stir."""
+    cy = c.h / 2 + 1
+    c.line((24, cy), (c.w - 6, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[2] if y < cy - 1 else SILVER[1]), width=3.2)
+    c.line((26, cy + 1.4), (c.w - 6, cy - 0.6), lambda x, y, dx, dy: c.put(x, y, SILVER[0]), width=1.0)
+    c.ellipse(c.w - 6, cy - 2, 4.2, 2.8, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, dx, dy, 4)))
+    c.ellipse(13, cy, 11.5, 6.0, lambda x, y, dx, dy: c.put(x, y, SILVER[0]))
+    c.ellipse(13, cy - 0.5, 10.5, 5.2, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, -dx * 0.8, -dy, 10)))
+    c.ellipse(10, cy - 2, 4.0, 1.4, lambda x, y, dx, dy: c.put(x, y, (1.0, 1.0, 1.0)))
+    c.ellipse(15, cy + 2, 3.0, 1.0, lambda x, y, dx, dy: c.put(x, y, (0.52, 0.34, 0.18)))   # a last drop of tea
+
+
+# ---- the picnic (docs/worlds/thimblewick.md, "The picnic"): somebody's handkerchief come down flat on the lawn by
+# the teacup, a crumb of cake, a bottle top of elderflower cordial, and the ants' nest in the grass beside it.
+HANKY = ((0.80, 0.80, 0.84), (0.95, 0.95, 0.96), (1.0, 1.0, 1.0))
+HANKY_BLUE = ((0.30, 0.42, 0.70), (0.46, 0.60, 0.86), (0.70, 0.80, 0.96))
+CAKE = ((0.62, 0.40, 0.16), (0.88, 0.70, 0.36), (0.98, 0.88, 0.58))
+CORDIAL = ((0.70, 0.62, 0.26), (0.90, 0.84, 0.46), (1.0, 0.97, 0.74))
+CAP_GREEN = ((0.10, 0.34, 0.20), (0.18, 0.54, 0.30), (0.46, 0.78, 0.50))
+
+
+def _p_hanky(c):
+    """A cotton handkerchief come down flat on the lawn, big as a meadow to you: white, a blue border with a thin
+    inner line, a forget-me-not stitched in one corner, a corner folded over, soft creases where it was folded. It
+    lies a little askew, the way a thing that blew off a line lands. Walk-over (flat)."""
+    w, h = c.w, c.h
+    cx, cy = w / 2, h / 2 + 5             # low in the sprite, so the prop's contact shadow lies under the cloth
+    hw, hh = w / 2 - 7, h / 2 - 7
+    ang = math.radians(-3.0)
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def local(x, y):   # a pixel -> the cloth's own frame (u across, v down)
+        dx, dy = x - cx, y - cy
+        return dx * ca + dy * sa, -dx * sa + dy * ca
+
+    fold = 15
+    for y in range(h):
+        for x in range(w):
+            u, v = local(x + 0.5, y + 0.5)
+            du, dv = u - (hw - fold), (-hh + fold) - v    # inside the top-right corner square: both in 0..fold
+            if 0 <= du <= fold and 0 <= dv <= fold:
+                if du + dv > fold:
+                    continue   # the corner itself is folded under...
+                # ...and lies on top here, mirrored across the fold: its underside, its blue border at the cut edges
+                if du + dv > fold - 1.3:
+                    col = HANKY[0]
+                elif du < 3.5 or dv < 3.5:
+                    col = HANKY_BLUE[0]
+                else:
+                    col = mix(HANKY[0], HANKY_BLUE[2], 0.3)
+                c.put(x, y, col, solid=False)
+                continue
+            if abs(u) > hw or abs(v) > hh:
+                continue
+            e = min(hw - abs(u), hh - abs(v))
+            col = HANKY[1]
+            if abs(u) < 0.7 or abs(v) < 0.6:
+                col = mix(HANKY[0], HANKY[1], 0.45)   # where it was folded in four
+            elif u < -hw * 0.2 and v < -hh * 0.25 and int(u - v) % 9 == 0:
+                col = HANKY[2]                         # a little sheen
+            if e < 4.5:
+                col = HANKY_BLUE[1] if e >= 1.2 else HANKY_BLUE[0]
+            elif e < 5.6:
+                col = HANKY[1]
+            elif e < 6.6:
+                col = HANKY_BLUE[2]
+            c.put(x, y, col, solid=False)
+    # a forget-me-not stitched in the opposite corner
+    sx, sy = cx - hw + 13, cy + hh - 12
+    for a in range(5):
+        an = a / 5 * math.tau - math.pi / 2
+        c.ellipse(sx + math.cos(an) * 3.0, sy + math.sin(an) * 3.0, 1.7, 1.7, lambda x, y, dx, dy: c.put(x, y, HANKY_BLUE[1], solid=False))
+    c.put(sx, sy, YELLOW[1], solid=False)
+    for k in range(4):
+        c.put(sx + 4 + k, sy + 4 + (k % 2), LEAF[1], solid=False)
+
+
+def _p_crumb(c):
+    """A crumb of cake as big as a hay bale: golden sponge full of holes, a browner crust on one side, little crumbs
+    round it where it's been nibbled."""
+    cx, cy = c.w / 2 - 1, c.h / 2
+    c.ellipse(cx, cy + 2, 8.5, 5.0, lambda x, y, dx, dy: c.put(x, y, CAKE[0]))
+    c.poly([(cx - 8, cy + 1), (cx - 5, cy - 5), (cx + 3, cy - 6), (cx + 8, cy - 2), (cx + 8, cy + 3), (cx - 6, cy + 4)],
+           lambda x, y, dx, dy: c.put(x, y, lit(CAKE, dx * 0.8, dy * 1.2, 7)))
+    c.poly([(cx + 3, cy - 6), (cx + 8, cy - 2), (cx + 8, cy + 3), (cx + 5, cy + 1)], lambda x, y, dx, dy: c.put(x, y, mix(CAKE[0], SOIL[1], 0.4)))
+    for hx, hy in [(cx - 4, cy - 2), (cx - 1, cy + 1), (cx + 1, cy - 3), (cx - 5, cy + 2)]:
+        c.put(hx, hy, CAKE[0])
+    for px, py in [(cx - 11, cy + 4), (cx + 11, cy + 5), (cx + 10, cy + 2), (cx - 9, cy + 6)]:
+        c.put(px, py, CAKE[1])
+
+
+def _p_cordial_cap(c):
+    """A bottle top, a green one, brimming with elderflower cordial: gold and still, a bubble at the edge."""
+    cx, cy = c.w / 2, c.h / 2 + 1
+    rx, ry = c.w / 2 - 2, c.h / 2 - 2
+    c.ellipse(cx, cy + 2, rx, ry, lambda x, y, dx, dy: c.put(x, y, CAP_GREEN[0]))
+    c.ellipse(cx, cy, rx, ry, lambda x, y, dx, dy: c.put(x, y, lit(CAP_GREEN, dx * 0.7, dy * 1.4, rx)))
+    for i in range(18):
+        a = i / 18 * math.tau
+        c.put(cx + math.cos(a) * rx, cy + math.sin(a) * ry, CAP_GREEN[2] if i % 2 else CAP_GREEN[0])
+    c.ellipse(cx, cy, rx - 3.5, ry - 2.6, lambda x, y, dx, dy: c.put(x, y, mix(CORDIAL[1], CORDIAL[0], max(0.0, dy / ry))))
+    c.ellipse(cx - 3, cy - 1.5, 3.4, 1.3, lambda x, y, dx, dy: c.put(x, y, CORDIAL[2]))
+    c.put(cx + rx - 6, cy + 1, (1.0, 1.0, 1.0))
+
+
+def _p_anthill(c):
+    """A little ants' nest in the grass: a low mound of fine sifted earth with a dark doorway in the top."""
+    cx, cy = c.w / 2, c.h / 2 + 2
+    c.ellipse(cx, cy + 1, c.w / 2 - 2, c.h / 2 - 3, lambda x, y, dx, dy: c.put(x, y, SOIL[0], solid=False))
+    c.ellipse(cx, cy, c.w / 2 - 3, c.h / 2 - 4, lambda x, y, dx, dy: c.put(x, y, lit(SOIL, dx * 0.6, dy * 1.6, 8), solid=False))
+    for k in range(14):
+        c.put(cx - 9 + (k * 7) % 19, cy - 2 + (k * 5) % 6, SOIL[2] if k % 3 else SOIL[0], solid=False)
+    c.ellipse(cx + 1, cy - 2, 2.2, 1.2, lambda x, y, dx, dy: c.put(x, y, (0.08, 0.05, 0.03), solid=False))
+
+
 PROP_BUILDERS = {
+    "tw_hanky": ((136, 80), _p_hanky),
+    "tw_crumb": ((26, 18), _p_crumb),
+    "tw_cordial_cap": ((36, 22), _p_cordial_cap),
+    "tw_anthill": ((30, 16), _p_anthill),
     "lost_button": ((38, 28), _p_lost_button),
     "coiled_hose": ((80, 50), _p_coiled_hose),
     "watering_can": ((56, 50), _p_watering_can),
@@ -858,7 +978,118 @@ PROP_BUILDERS = {
     "bottle_cap": ((40, 22), _p_bottle_cap),
     "seed_packet": ((34, 44), _p_seed_packet),
     "flagstone": ((54, 30), _p_flagstone),
+    "tw_teaspoon": ((70, 16), _p_teaspoon),
 }
+
+
+# ======================================================================= ITEM ICONS
+# The things that come over the fence from the house (Over the fence), the dandelion clocks you blow (wishes), and
+# the teaspoon's Use icon. Small (10-22 px); ItemIcon draws them in the bag, the hotbar and on the ground, and
+# FindDraw draws them over the companion's head while it carries one home.
+def _i_sequin(c):
+    cx, cy = c.w / 2, c.h / 2
+    c.ellipse(cx, cy, 6, 6, lambda x, y, dx, dy: c.put(x, y, lit(GOLD, dx, dy, 6)))
+    for a in range(12):
+        ang = a / 12 * math.tau
+        c.put(cx + math.cos(ang) * 4.2, cy + math.sin(ang) * 4.2, GOLD[2] if a % 3 == 0 else GOLD[1])
+    c.ellipse(cx, cy, 1.4, 1.4, lambda x, y, dx, dy: c.clear(x, y))
+    c.put(cx - 3, cy - 3, (1.0, 1.0, 0.92))
+
+
+def _i_needle(c):
+    c.line((3, c.h - 4), (c.w - 4, 3), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.6)
+    c.line((4, c.h - 4), (c.w - 4, 4), lambda x, y, dx, dy: c.put(x, y, SILVER[2]), width=0.8)
+    c.ellipse(c.w - 5, 4, 1.8, 1.8, lambda x, y, dx, dy: c.put(x, y, SILVER[0]))
+    c.put(c.w - 5, 4, (0.2, 0.2, 0.24))
+    for x, y in [(c.w - 4, 6), (c.w - 3, 8), (c.w - 4, 10), (c.w - 6, 11)]:
+        c.put(x, y, THREAD[1])
+
+
+def _i_safety_pin(c):
+    cy = c.h / 2
+    c.line((4, cy - 2), (c.w - 5, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[2]), width=1.0)
+    c.line((4, cy + 2), (c.w - 5, cy + 1), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.0)
+    c.ellipse(3.5, cy, 2.4, 2.6, lambda x, y, dx, dy: c.put(x, y, SILVER[1]) if abs(dx) > 1 or abs(dy) > 1.4 else None)
+    c.poly([(c.w - 7, cy - 4), (c.w - 2, cy - 4), (c.w - 2, cy + 3), (c.w - 7, cy + 3)], lambda x, y, dx, dy: c.put(x, y, lit(SILVER, dx, dy, 3)))
+
+
+def _i_marble(c):
+    cx, cy = c.w / 2, c.h / 2
+    c.ellipse(cx, cy, 6, 6, lambda x, y, dx, dy: c.put(x, y, mix((0.36, 0.70, 0.78), (0.12, 0.30, 0.40), max(0.0, min(1.0, (dx + dy) / 12 + 0.4)))))
+    for i in range(14):
+        t = i / 13
+        c.put(cx - 4 + t * 8, cy + math.sin(t * 5.0) * 2.4, (0.96, 0.52, 0.30))
+    c.ellipse(cx - 2.4, cy - 2.6, 1.6, 1.1, lambda x, y, dx, dy: c.put(x, y, (1.0, 1.0, 1.0)))
+
+
+def _i_doll_cup(c):
+    cx = c.w / 2 - 1
+    gy = c.h - 3
+    c.ellipse(cx, gy, 7, 2.2, lambda x, y, dx, dy: c.put(x, y, CHINA[0]))
+    c.poly([(cx - 5.5, gy - 8), (cx + 5.5, gy - 8), (cx + 4, gy - 1), (cx - 4, gy - 1)], lambda x, y, dx, dy: c.put(x, y, CHINA[2] if dx < -1 else CHINA[1]))
+    for x in range(int(cx - 5), int(cx + 6)):
+        c.put(x, gy - 5, PINK[1])
+    c.ellipse(cx, gy - 8, 5.5, 1.5, lambda x, y, dx, dy: c.put(x, y, (0.52, 0.32, 0.14)))
+    c.ellipse(cx + 7, gy - 5, 2.2, 2.4, lambda x, y, dx, dy: c.put(x, y, CHINA[1]) if abs(dx) > 1 or abs(dy) > 1.2 else None)
+
+
+def _i_brass_key(c):
+    cy = c.h / 2
+    c.ellipse(4.5, cy, 3.4, 3.4, lambda x, y, dx, dy: c.put(x, y, lit(BRASS, dx, dy, 3)) if abs(dx) > 1.2 or abs(dy) > 1.2 else None)
+    c.line((8, cy), (c.w - 2, cy), lambda x, y, dx, dy: c.put(x, y, BRASS[1]), width=1.6)
+    for x in (c.w - 3, c.w - 6):
+        c.put(x, cy + 1, BRASS[0])
+        c.put(x, cy + 2, BRASS[1])
+    c.put(4, cy - 2, BRASS[2])
+
+
+def _i_ribbon(c):
+    for i in range(40):
+        t = i / 39
+        x = 2 + t * (c.w - 4)
+        y = c.h / 2 + math.sin(t * 7.0) * 3.6
+        c.put(x, y - 1, (0.98, 0.62, 0.74))
+        c.put(x, y, PINK[1])
+        c.put(x, y + 1, PINK[0])
+
+
+def _i_clock(c):
+    cx = c.w / 2
+    r = c.w / 2 - 2
+    cy = r + 2
+    c.line((cx, c.h - 1), (cx + 1, cy), lambda x, y, dx, dy: c.put(x, y, STEM[1]), width=1.4)
+    c.ellipse(cx, cy, r, r, lambda x, y, dx, dy: c.put(x, y, mix(FLUFF[2], FLUFF[0], max(0.0, min(1.0, (dx + dy) / (2 * r) + 0.2)))))
+    for a in range(16):
+        ang = a / 16 * math.tau
+        c.line((cx, cy), (cx + math.cos(ang) * r, cy + math.sin(ang) * r), lambda x, y, dx, dy: c.put(x, y, FLUFF[0]) if (int(x) + int(y)) % 3 == 0 else None)
+    c.ellipse(cx, cy, 1.6, 1.6, lambda x, y, dx, dy: c.put(x, y, (0.60, 0.56, 0.36)))
+
+
+def _i_teaspoon(c):
+    cy = c.h / 2
+    c.line((8, cy), (c.w - 2, cy - 2), lambda x, y, dx, dy: c.put(x, y, SILVER[1]), width=1.6)
+    c.ellipse(5, cy, 4, 3, lambda x, y, dx, dy: c.put(x, y, lit(SILVER, -dx, -dy, 4)))
+
+
+ITEM_BUILDERS = {
+    "tw_sequin": ((14, 14), _i_sequin),
+    "tw_needle": ((18, 18), _i_needle),
+    "tw_safety_pin": ((20, 12), _i_safety_pin),
+    "tw_marble": ((14, 14), _i_marble),
+    "tw_doll_cup": ((18, 14), _i_doll_cup),
+    "tw_brass_key": ((20, 10), _i_brass_key),
+    "tw_ribbon": ((20, 14), _i_ribbon),
+    "tw_clock": ((16, 22), _i_clock),
+    "tw_teaspoon": ((20, 10), _i_teaspoon),
+}
+
+
+def make_item(name):
+    (w, h), fn = ITEM_BUILDERS[name]
+    c = Canvas(w, h)
+    fn(c)
+    c.outline()
+    return c.img
 
 
 def teacup_image():

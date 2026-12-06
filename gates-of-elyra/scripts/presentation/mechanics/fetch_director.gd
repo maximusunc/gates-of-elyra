@@ -27,6 +27,9 @@ extends Node
 ## fence is data only.
 
 signal thimble_dropped(pos: Vector2, line: String)
+## A find in `kept_items` was set down (a world's own director lays it, e.g. Thimblewick's "Over the fence"); it is
+## not laid here. `gap` is the gap's id.
+signal world_find_dropped(item_id: String, pos: Vector2, gap: String)
 
 const MAX_LYING := 3        # ordinary finds lying about; the oldest is taken away when another is set down
 
@@ -50,7 +53,9 @@ var _lying: Array = []          # [{ entry, render_index }] ordinary finds on th
 var _drops := 0
 var _more_cd := 0
 var _next_id := 0
-var _lift := 0.0                # the camera's eased upward look (px) while the companion is behind the fence
+var _lift := 0.0
+## Item ids the world's own director lays itself (see world_find_dropped). Empty: every find is laid here.
+var kept_items: Dictionary = {}                # the camera's eased upward look (px) while the companion is behind the fence
 
 
 func setup(host: Node, companion: CompanionView, world_art: WorldArt, player: PlayerView) -> void:
@@ -272,6 +277,10 @@ func _on_drop(drop: Dictionary) -> void:
 				line = (line + " " + more).strip_edges()
 			_more_cd = 3
 		_more_cd -= 1
+	if kept_items.has(item_id):
+		_companion.delight_at(pos)
+		world_find_dropped.emit(item_id, pos, String(drop.get("gap", "")))
+		return
 	if item_id == "thimble" and not _found:
 		# the secret: hand it to the SecretDirector (its prop, its claim on examine, its own reveal line)
 		_companion.delight_at(pos)

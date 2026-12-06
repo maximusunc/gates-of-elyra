@@ -10,6 +10,16 @@ right with each other and with the music. The synth is numpy only, like gen_musi
 libvorbis) makes the .ogg. The .ogg files are committed, so the game never needs Python.
 
 Run from anywhere:  python3 gates-of-elyra/tools/gen_chimes.py [--wav]
+
+Another world's chimes (docs/world-kit.md, "Chimes"): pick notes from that world's own music's key and give
+the files its own prefix, e.g. for Ebbmere in D major pentatonic:
+
+  python3 gates-of-elyra/tools/gen_chimes.py --prefix eb --notes 62,64,66,69,71,74 --hums 50,54,57
+
+  --prefix P    files are P_chime_<i>.ogg and P_hum_<i>.ogg (default dz)
+  --notes A,B   the chimes' MIDI notes, low to high (default Dozewood's)
+  --hums A,B    the hums' MIDI notes (default Dozewood's); --hums none for no hums
+  --bell S      a chime's ring, in seconds (default 3.2)
 """
 import os
 import subprocess
@@ -75,13 +85,33 @@ def write(name, y, keep_wav):
     print("wrote", os.path.relpath(ogg, os.path.join(HERE, "..")))
 
 
+def _opt(argv, name, default):
+    if name in argv:
+        i = argv.index(name)
+        if i + 1 < len(argv):
+            return argv[i + 1]
+    return default
+
+
+def _notes(text, default):
+    if text is None:
+        return default
+    if text == "none":
+        return []
+    return [int(n) for n in text.split(",") if n.strip() != ""]
+
+
 def main(argv):
     keep_wav = "--wav" in argv
+    prefix = _opt(argv, "--prefix", "dz")
+    chimes = _notes(_opt(argv, "--notes", None), CHIMES)
+    hums = _notes(_opt(argv, "--hums", None), HUMS)
+    bell = float(_opt(argv, "--bell", "3.2"))
     os.makedirs(OUT, exist_ok=True)
-    for i, m in enumerate(CHIMES):
-        write("dz_chime_%d" % i, chime(m), keep_wav)
-    for i, m in enumerate(HUMS):
-        write("dz_hum_%d" % i, hum(m), keep_wav)
+    for i, m in enumerate(chimes):
+        write("%s_chime_%d" % (prefix, i), chime(m, bell), keep_wav)
+    for i, m in enumerate(hums):
+        write("%s_hum_%d" % (prefix, i), hum(m), keep_wav)
 
 
 if __name__ == "__main__":

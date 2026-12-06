@@ -79,9 +79,15 @@ defmodule Server.Garden do
             _ -> []
           end
 
+        # THE WORLD KIT: which items a seed is made of (item keys, `seed_items`); [] for Dozewood's herbs.
         if at == [],
           do: nil,
-          else: %{spots: at, herbs: herbs, kinds: if(kinds == [], do: @default_kinds, else: kinds)}
+          else: %{
+            spots: at,
+            herbs: herbs,
+            kinds: if(kinds == [], do: @default_kinds, else: kinds),
+            seed_items: item_keys(Map.get(g, "seed_items"))
+          }
 
       _ ->
         nil
@@ -89,6 +95,11 @@ defmodule Server.Garden do
   end
 
   def bed(_core), do: nil
+
+  defp item_keys(list) when is_list(list),
+    do: list |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq() |> Enum.take(8)
+
+  defp item_keys(_), do: []
 
   @doc "Whether `pos` ([x, y]) may plant spot `spot` of `bed`: `{:ok, {x, y}}` or `{:error, :no_spot | :away}`."
   @spec check(map() | nil, term(), list() | nil) :: {:ok, tuple()} | {:error, atom()}

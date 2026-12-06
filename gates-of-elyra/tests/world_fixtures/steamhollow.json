@@ -575,7 +575,8 @@
 					"sh_towel_rack",
 					"sh_steam_vent",
 					"sh_jizo",
-					"sh_board"
+					"sh_board",
+					"sh_bell_frame"
 				]
 			},
 			"prop_lights": {
@@ -586,9 +587,24 @@
 					"alpha": 0.46
 				},
 				"sh_stone_lantern": {
-					"radius": 30,
+					"radius": 22,
 					"y": -9,
-					"alpha": 0.38
+					"alpha": 0.22,
+					"warm": {
+						"radius": 60,
+						"alpha": 0.56,
+						"color": [
+							1.0,
+							0.74,
+							0.42
+						],
+						"flicker": 0.06,
+						"core": [
+							0,
+							-15
+						],
+						"core_radius": 5
+					}
 				}
 			}
 		},
@@ -799,7 +815,6 @@
 		[181, -959, "cedar"],
 		[-535, -853, "cedar"],
 		[-326, -1043, "cedar"],
-		[-486, -828, "cedar"],
 		[82, -401, "cedar"],
 		[-534, -511, "cedar"],
 		[462, -592, "cedar"],
@@ -1225,7 +1240,6 @@
 		{"id": "old_springs_sh_mossrock_0", "type": "sh_mossrock", "position": [558, -635], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_1", "type": "sh_mossrock", "position": [-426, -592], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_2", "type": "sh_mossrock", "position": [-98, -1058], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
-		{"id": "old_springs_sh_mossrock_3", "type": "sh_mossrock", "position": [64, -824], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_4", "type": "sh_mossrock", "position": [462, -656], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_5", "type": "sh_mossrock", "position": [350, -721], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_6", "type": "sh_mossrock", "position": [497, -634], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
@@ -1234,7 +1248,6 @@
 		{"id": "old_springs_sh_mossrock_9", "type": "sh_mossrock", "position": [38, -427], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_10", "type": "sh_mossrock", "position": [395, -425], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_11", "type": "sh_mossrock", "position": [10, -787], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
-		{"id": "old_springs_sh_mossrock_12", "type": "sh_mossrock", "position": [300, -746], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_mossrock_13", "type": "sh_mossrock", "position": [-471, -788], "color": [1.0, 1.0, 1.0], "label": "a mossy rock", "solid": true, "collision_radius": 8},
 		{"id": "old_springs_sh_steam_vent_0", "type": "sh_steam_vent", "position": [12, -930], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "old_springs_sh_steam_vent_1", "type": "sh_steam_vent", "position": [550, -738], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
@@ -1344,8 +1357,299 @@
 		{"id": "lantern_landing_sh_steam_vent_3", "type": "sh_steam_vent", "position": [1346, 1029], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "lantern_landing_sh_steam_vent_4", "type": "sh_steam_vent", "position": [187, 649], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
 		{"id": "lantern_landing_sh_steam_vent_5", "type": "sh_steam_vent", "position": [257, 654], "color": [1.0, 1.0, 1.0], "label": "a steam vent"},
-		{"id": "jar_glade_bell", "type": "firefly_jar_table", "position": [-1165, -846], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little table by the bell post, its lid set beside it. A few fireflies have found their way here through the fog and stayed, as if the bell were ringing for them too. They drift lower when you come near.", "solid": true, "collision_radius": 8, "firefly_jar": true}
+		{"id": "jar_glade_bell", "type": "firefly_jar_table", "position": [-1165, -846], "color": [1.0, 1.0, 1.0], "label": "a glass jar on a little table", "tags": ["made", "light"], "interactive": true, "lore": "A glass jar on a little table by the bell post, its lid set beside it. A few fireflies have found their way here through the fog and stayed, as if the bell were ringing for them too. They drift lower when you come near.", "solid": true, "collision_radius": 8, "firefly_jar": true},
+		{"id": "sh_soak_board", "type": "sh_board", "position": [-212, -8], "color": [1.0, 1.0, 1.0], "label": "the bathkeepers' board", "interactive": true, "lore": "The bathkeepers' board: 'THE GRAND SOAK. Free, and always hot. Leave your sandals on the edge so people know you're in. The mist keeps off the water while there's company in it.' And below, in another hand: 'The stone lanterns on the old way north go out on their own. Light one as you pass. It keeps the mist back a while, for whoever comes after you.'", "solid": true, "collision_radius": 5},
+		{"id": "sh_fog_bell_frame", "type": "sh_bell_frame", "position": [100, 386], "color": [1.0, 1.0, 1.0], "label": "the fog bell", "solid": true, "collision_radius": 10},
+		{"id": "sh_fog_bell_board", "type": "sh_board", "position": [140, 392], "color": [1.0, 1.0, 1.0], "label": "a board by the fog bell", "interactive": true, "lore": "Painted on the board: 'FOG BELL. If you are lost in the mist, stand still and listen for it. If somebody is lost, ring it.' Underneath, chalked: 'Companions hear it best. Ours always turns its head before we do.'", "solid": true, "collision_radius": 5},
+		{"id": "sh_toro_0", "type": "sh_stone_lantern", "position": [-228, -120], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_1", "type": "sh_stone_lantern", "position": [228, -120], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_2", "type": "sh_stone_lantern", "position": [-228, -300], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_3", "type": "sh_stone_lantern", "position": [228, -300], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_4", "type": "sh_stone_lantern", "position": [-228, -470], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_5", "type": "sh_stone_lantern", "position": [228, -470], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_6", "type": "sh_stone_lantern", "position": [-170, -590], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_7", "type": "sh_stone_lantern", "position": [60, -800], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_8", "type": "sh_stone_lantern", "position": [310, -770], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6},
+		{"id": "sh_toro_9", "type": "sh_stone_lantern", "position": [-470, -830], "color": [1.0, 1.0, 1.0], "label": "a stone lantern", "solid": true, "collision_radius": 6}
 	],
+	"items": [
+		{"id": 1323, "key": "sh_glass_bell", "name": "Glass Bell", "category": "trinket", "color": [0.78, 0.92, 0.94], "sell": 3}
+	],
+	"seats": [
+		{"id": "sh_soak_0", "at": [100, -190], "face": [-1.0, -0.0], "off": [142, -190], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_1", "at": [50, -103], "face": [-0.5, -0.866], "off": [71, -67], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_2", "at": [0, -90], "face": [-0.0, -1.0], "off": [0, -48], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_3", "at": [-50, -103], "face": [0.5, -0.866], "off": [-71, -67], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_4", "at": [-100, -190], "face": [1.0, -0.0], "off": [-142, -190], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_5", "at": [-87, -240], "face": [0.866, 0.5], "off": [-123, -261], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_6", "at": [-50, -277], "face": [0.5, 0.866], "off": [-71, -313], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_7", "at": [0, -290], "face": [0.0, 1.0], "off": [0, -332], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_8", "at": [50, -277], "face": [-0.5, 0.866], "off": [71, -313], "pose_lift": -9, "pose_clip": 11},
+		{"id": "sh_soak_9", "at": [87, -240], "face": [-0.866, 0.5], "off": [123, -261], "pose_lift": -9, "pose_clip": 11}
+	],
+	"_hangout_comment": "Living in Steamhollow (docs/worlds/steamhollow.md): from the world kit (docs/world-kit.md) only the stone lanterns on the old way north (lamps: a lit one holds the mist back for everyone) and the lost glass bell's server-checked payout (a daily find). Everything else is the world's own, in sh_life.",
+	"hangout": {
+		"lamps": {
+			"types": [
+				"sh_stone_lantern"
+			],
+			"reach": 40,
+			"notice": 160,
+			"warm_seconds": 600,
+			"label": "a stone lantern",
+			"verb": "Light",
+			"icon": "paper_lamp",
+			"lines": {
+				"first": "You light the stone lantern, and the mist steps back from it. It will hold back a while, for whoever comes this way next.",
+				"lit": [
+					"The lantern catches, and the mist leans away from it.",
+					"A room of clear air opens round the lantern.",
+					"Someone coming this way will see it from further off now."
+				],
+				"warm": "It's lit already. Your hand keeps the mist back a while longer.",
+				"far": "Walk up to the lantern to light it."
+			}
+		},
+		"daily_finds": [
+			{
+				"key": "lost_bell",
+				"spots": [
+					[
+						-652,
+						750
+					],
+					[
+						-560,
+						420
+					],
+					[
+						988,
+						347
+					],
+					[
+						430,
+						690
+					],
+					[
+						903,
+						-608
+					],
+					[
+						-420,
+						-560
+					],
+					[
+						-1180,
+						40
+					],
+					[
+						-162,
+						-337
+					]
+				],
+				"rule": {
+					"mode": "shuffle",
+					"per_day": 1,
+					"salt": 47
+				},
+				"reach": 50,
+				"coins": 4,
+				"item": "sh_glass_bell",
+				"count": 1,
+				"per": "day",
+				"label": "a little glass bell",
+				"lore": "A glass wind-bell, blown off somebody's eaves and lost in the moss. Close to, you can just hear it.",
+				"item_name": "a little glass bell",
+				"look": {
+					"sprite": "res://assets/sprites/sh_lost_bell.png",
+					"foot": [
+						8,
+						12
+					]
+				},
+				"show": "near",
+				"show_within": 64,
+				"notice": 0,
+				"icon": "sh_glass_bell",
+				"lines": {
+					"found": "There, in the moss: a little glass bell, still ringing. Now you can hear it too.",
+					"given": "You pick up the little bell, and your companion stops listening, satisfied. %d coins{item}.",
+					"already": "You've found today's lost bell. Another will blow loose tomorrow; they always do.",
+					"away": "Walk up to it to pick it up."
+				}
+			}
+		]
+	},
+	"_sh_life_comment": "Steamhollow's own director (scripts/presentation/mechanics/worlds/steamhollow.gd) and server hook (server/lib/server/worlds/steamhollow.ex): the Grand Soak (the mist lifts over it with company, sandals on the edge, steaming after), shapes in the steam, your companion hearing people you can't see, the fog bell, the way-lights' rooms in the mist, the lost glass bell, and the mist's odd days (thin mist, floating lanterns), never announced.",
+	"sh_life": {
+		"soak": {
+			"seat_prefix": "sh_soak_",
+			"center": [
+				0,
+				-190
+			],
+			"pocket": {
+				"base": 96,
+				"per": 44,
+				"max": 250,
+				"rise": 4.0,
+				"fall": 40.0,
+				"warm": 0.18
+			},
+			"warm_after": 20.0,
+			"steam_seconds": 120.0,
+			"sandals": "res://assets/sprites/sh_sandals.png",
+			"lines": {
+				"in": "You leave your sandals on the edge and slide into the Grand Soak, up to your chin. Oh. Your companion lies down on the warm stones beside you.",
+				"company": "Someone else is in the water with you. Over the Soak, the mist draws back so you can see each other.",
+				"out": "You climb out pink and warm. You're steaming a little in the cool air."
+			}
+		},
+		"steam_watch": {
+			"center": [
+				0,
+				-190
+			],
+			"toward": 0.55,
+			"spread": 26,
+			"settle": 7.0,
+			"gap": [
+				10.0,
+				20.0
+			],
+			"rise": 34.0,
+			"life": 7.0,
+			"scale": 2.4,
+			"alpha": 0.95,
+			"atlas": "res://assets/sprites/sh_steam_shapes.png",
+			"frame": [
+				32,
+				28
+			],
+			"shapes": [
+				"fox",
+				"cat",
+				"rabbit",
+				"bird",
+				"wolf",
+				"fish",
+				"teapot",
+				"bell",
+				"moon"
+			],
+			"lines": {
+				"first": "The steam gathers into a shape for a moment: your companion's own, as it happens. Then it's steam again.",
+				"first_other": "The steam gathers into a shape for a moment, and your companion watches it go."
+			}
+		},
+		"hearing": {
+			"sight": 170.0,
+			"meet": 80.0,
+			"listen": {
+				"hear_range_low": 420.0,
+				"hear_range_high": 900.0,
+				"settle_low": 2.2,
+				"settle_high": 1.0,
+				"near_radius": 200.0,
+				"visible_radius": 1.0,
+				"found_radius": 0.0,
+				"aim_error_low": 0.55,
+				"aim_error_high": 0.2
+			},
+			"lines": {
+				"hear": "Your companion lifts its head and turns it, slowly. Someone is out there in the mist, and it can hear them.",
+				"meet": "There they are. Your companion knew which way all along."
+			}
+		},
+		"fog_bell": {
+			"at": [
+				100,
+				386
+			],
+			"reach": 50,
+			"gap_ms": 6000,
+			"bell": "res://assets/sprites/sh_fog_bell.png",
+			"hang": [
+				-4,
+				-27
+			],
+			"sound": "res://assets/audio/sh_fog_chime_0.ogg",
+			"volume_db": -4.0,
+			"max_distance": 3400.0,
+			"ripple": {
+				"radius": 240.0,
+				"seconds": 7.0,
+				"warm": 0.35
+			},
+			"listen_seconds": 6.0,
+			"label": "the fog bell",
+			"prompt": "Ring",
+			"lore": "A bronze bell as big as a bucket, under a little roof, with a log to swing at it. Its note carries further than any lantern shows.",
+			"lines": {
+				"rang": "You swing the log. The note goes out into the mist, low and long, to everyone who's out there.",
+				"heard": "Somewhere off in the mist, the fog bell. Your companion turns toward it.",
+				"too_soon": "It's still ringing. Let it carry.",
+				"away": "Walk up to the fog bell to ring it."
+			}
+		},
+		"lamp_fog": {
+			"radius": 118,
+			"warm": 0.9,
+			"max": 4,
+			"within": 560
+		},
+		"lost_bell": {
+			"find": "lost_bell",
+			"secret": "faint_bell",
+			"listen": {
+				"hear_range_low": 300.0,
+				"hear_range_high": 560.0,
+				"settle_low": 2.0,
+				"settle_high": 0.9,
+				"near_radius": 160.0,
+				"visible_radius": 90.0,
+				"found_radius": 50.0,
+				"aim_error_low": 0.5,
+				"aim_error_high": 0.2
+			},
+			"sounds": [
+				"res://assets/audio/sh_glass_chime_0.ogg",
+				"res://assets/audio/sh_glass_chime_1.ogg"
+			],
+			"ring_within": 120.0,
+			"ring_every": [
+				2.5,
+				5.0
+			],
+			"volume_db": -14.0,
+			"lines": {
+				"hear": "Your companion goes still, and tilts its head. Another faint ringing, somewhere near: not the bronze bell. Something smaller.",
+				"near": "Your companion leans toward the mist, ears forward. Whatever it hears is close."
+			}
+		},
+		"odd_days": {
+			"every": 6,
+			"salt": 23,
+			"thin": {
+				"density": 0.72,
+				"clear_radius": 72,
+				"fade_radius": 280
+			},
+			"float": {
+				"center": [
+					0,
+					-190
+				],
+				"count": 9,
+				"inner": 30,
+				"outer": 84,
+				"period": 260.0,
+				"sprite": "res://assets/sprites/sh_float_lantern.png",
+				"pocket": 30,
+				"notice": 220
+			}
+		}
+	},
 	"_firefly_glades_comment": "Where fireflies gather (usable items, crafting): beside the secret, at the end of the world. The glade has a glass jar on a little table (a 'firefly_jar' prop): examine it and a firefly drifts down into the jar for you. You carry one at a time; the tinker in the bazaar makes a lantern with one. The server honours a catch only at a jar.",
 	"firefly_glades": [
 		{"id": "glade_bell", "position": [-1183, -870], "radius": 44}

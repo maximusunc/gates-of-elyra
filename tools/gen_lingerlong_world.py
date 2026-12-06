@@ -387,6 +387,98 @@ seat("terrace_cushion", (TABLE[0] + 40, TABLE[1] + 2), (-1, 0))
 for x in (-150, 150):
     prop("terrace_fern_%s" % ("w" if x < 0 else "e"), "ll_fern_pot", (x, -1940), MARBLE, "a fern in a pot", solid=True, radius=8)
 
+# ── LIVING THERE (docs/worlds/lingerlong.md) ────────────────────────────────────────────────────────────
+# The place to meet, lived in: the place that waited for everyone who ran late. Mostly Lingerlong's own, in the
+# `lingerlong` block its director reads (mechanics/worlds/lingerlong.gd); the one kit piece is the daily finds:
+#   * the fountain rises for company (the jets stand taller the more people sit round it together);
+#   * waving across the plaza (the gestures; "somebody waved back");
+#   * the saved seat (a daily find your companion finds with you): every day the plaza saves somebody a seat;
+#   * somebody's birthday (an occasional daily find + decorations): never announced, about one day in eight;
+#   * letting the afternoon go (your own evening, at the pool's edge).
+
+ITEMS = [   # the world's own small things (ids 1200-1219)
+    {"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84],
+     "sell": 1},
+]
+
+# THE SAVED SEAT: every day the plaza saves somebody a seat: a little RESERVED card, on one bench or lounger. It shows
+# when you come by with your companion (it hops up and noses it).
+SAVED_SPOTS = []
+for p in PROPS:
+    if p["type"] == "ll_bench" and p["id"].startswith("fountain_bench_"):
+        SAVED_SPOTS.append(list(p["position"]))
+    elif p["type"] == "ll_lounger":
+        SAVED_SPOTS.append([p["position"][0], p["position"][1] - 2])
+SAVED_SPOTS.sort(key=lambda q: (q[1], q[0]))
+
+# SOMEBODY'S BIRTHDAY: about one UTC day in eight, never announced. A cake on a little table by the plaque, balloons
+# tied at the fountain benches, bunting across the promenade. Nobody knows whose birthday it is.
+CAKE_TABLE = (80, 422)
+CAKE_SPOT = [CAKE_TABLE[0] + 4, CAKE_TABLE[1] + 2]
+BIRTHDAY_RULE = {"occasional": {"every": 8, "salt": 120}}
+BALLOON_TINTS = [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.86, 0.48], [0.66, 0.92, 0.78], [0.80, 0.70, 1.0]]
+BALLOONS = []
+for i, p in enumerate(sorted((q for q in PROPS if q["id"].startswith("fountain_bench_")), key=lambda q: q["id"])):
+    bx, by = p["position"]
+    BALLOONS.append([bx + (30 if bx >= 0 else -30), by - 2, i % len(BALLOON_TINTS)])
+for k, dx in enumerate((-12, 10, 18)):
+    BALLOONS.append([CAKE_TABLE[0] + dx, CAKE_TABLE[1] - 10 + k * 2, (k + 2) % len(BALLOON_TINTS)])
+BUNTING = [[[-200, y], [200, y]] for y in (450, 710, 950)]
+
+HANGOUT = {
+    # the gestures, offered while you sit anywhere: a wave across the plaza is how you say "I'm here, over here"
+    "gestures": ["wave", "yawn"],
+    "daily_finds": [
+        {"key": "ll_saved_seat", "spots": SAVED_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 31},
+         "reach": 56, "coins": 3, "per": "day", "show": "together", "show_within": 120, "companion_within": 150, "notice": 170,
+         "label": "a little reserved card", "verb": "Take", "icon": "ll_reserved",
+         "lore": "A little folded card on the seat. RESERVED, it says, in very neat handwriting, and under it, smaller: "
+                 "'for whoever gets here next. Take all the time you like.'",
+         "look": {"sprite": S + "ll_reserved.png", "foot": [8, 25]},
+         "lines": {"found": "Your companion hops up and noses at something on the seat: a little card. Somebody saved a seat.",
+                   "given": "You take the card. Tucked inside: %d coins, and 'Saved you a seat.'",
+                   "already": "You've had today's saved seat. The plaza will save another tomorrow.",
+                   "away": "Walk up to the seat to take the card."}},
+        {"key": "ll_birthday_cake", "spots": [CAKE_SPOT], "rule": BIRTHDAY_RULE,
+         "reach": 60, "coins": 4, "item": "ll_cake_slice", "count": 1, "per": "day", "show": "always", "notice": 0,
+         "label": "a slice of birthday cake", "item_name": "a slice of cake", "verb": "Take", "icon": "ll_cake_slice",
+         "lore": "A cake with pink icing and one candle, and a card: 'HAPPY BIRTHDAY, WHOEVER YOU ARE.' A slice has been cut "
+                 "and set on a plate, as if somebody knew you'd come.",
+         "look": {"sprite": S + "ll_cake_slice.png", "foot": [9, 30]},
+         "lines": {"given": "You take the slice. Under the plate, %d coins{item}, and a note: 'Many happy returns.'",
+                   "already": "You've had your slice. The plaza saved one for everybody.",
+                   "not_today": "The party's over. The plaza says thank you for coming.",
+                   "away": "Walk up to the table to take the slice."}},
+    ],
+}
+
+LIFE = {
+    # the fountain rises for company: who is drawn seated on the bench ring (us, and friends by their seats), each
+    # adding `per_sitter` of "company", eased up over `rise` s and back down over `fall` s; the jets stand
+    # `swell` x company taller (FountainView.swell). Nothing is sent.
+    "fountain": {"seat_prefix": "fountain_bench_", "per_sitter": 0.25, "rise": 5.0, "fall": 50.0, "swell": 1.3,
+                 "lines": {"sit": "You sit by the fountain. When people sit round it together, the jets stand taller.",
+                           "company": "Somebody's sitting with you. The fountain stands up a little taller for it."}},
+    # waving: anyone's wave within `window` s of yours (either way round) is waving back
+    "wave": {"window": 8.0, "gap": 20.0,
+             "lines": {"back": "Somebody waved back.", "you_back": "You wave back. Whoever it was, they saw."}},
+    # somebody's birthday: the find's rule decides the day (so the server agrees); these are the decorations
+    "birthday": {"find": "ll_birthday_cake", "table": list(CAKE_TABLE), "balloons": BALLOONS, "tints": BALLOON_TINTS,
+                 "bunting": BUNTING, "bunting_height": 64, "sag": 16, "flag_spacing": 14,
+                 "flags": [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.88, 0.50], [0.66, 0.92, 0.78], [0.82, 0.72, 1.0]],
+                 "near": [0, 560], "near_radius": 620,
+                 "lines": {"first": "Bunting, balloons, a cake with one candle. It must be somebody's birthday. Nobody knows whose. "
+                                    "The plaza celebrates anyway, in case it's yours.",
+                           "companion": "Your companion is beside itself. It has decided the party is for it."}},
+    # letting the afternoon go: sit at the pool's edge a while and, on your screen only, the evening comes
+    "sunset": {"seats": ["pool_edge_%d" % i for i in range(1, 7)], "sit_seconds": 5.0, "fade_in": 9.0, "linger": 25.0,
+               "fade_out": 14.0, "look": [260, -250], "zoom": 0.55, "ease": 1.4,
+               "lines": {"evening": "You sit with your feet in the water. Just for you, the plaza lets the afternoon go a little.",
+                         "again": "The plaza lets the evening come again, just for you.",
+                         "companion": "Your companion leans against you and watches the sun go down over the edge of everything.",
+                         "back": "The afternoon comes back. It waited for you."}},
+}
+
 PROPS.sort(key=lambda p: (p["position"][1], p["position"][0]))   # WorldArt draws props in order: far ones first
 
 # ── the secret: the place card on the table for two ────────────────────────────────────────────────
@@ -557,6 +649,9 @@ out.append('\t"fountain": %s,' % json.dumps(FOUNTAIN))
 out.append('\t"doorway": %s,' % json.dumps(DOORWAY))
 out.append('\t"crowd": %s,' % json.dumps(CROWD))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"hangout": %s,' % pretty(HANGOUT))
+out.append('\t"lingerlong": %s,' % pretty(LIFE))
 out.append('\t"ponds": [],')
 out.append('\t"paths": [],')
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
@@ -626,7 +721,16 @@ for t in d["trees"] + [p["position"] for p in d["props"]]:
 court = sorted((t[0], t[1], t[2]) for t in d["trees"] if on_ground(t[0], t[1], [FLOORS[0][1], FLOORS[1][1]]))
 mirrored = sorted((-x, y, k) for x, y, k in court)
 assert [(x, y) for x, y, _ in court] == [(x, y) for x, y, _ in mirrored], "the court is symmetric"
+# living there: everything stands on the plaza, clear of everything else, and nothing in the open floor
+assert all(1200 <= it["id"] <= 1219 and it["key"].startswith("ll_") for it in d["items"]), "the world's own item block"
+_seat_ids = {st["id"] for st in d["seats"]}
+assert all(sid in _seat_ids for sid in LIFE["sunset"]["seats"]), "the sunset's seats exist"
+assert sum(1 for sid in _seat_ids if sid.startswith(LIFE["fountain"]["seat_prefix"])) >= 10, "the fountain's bench ring"
+assert all(on_ground(*q) for q in SAVED_SPOTS) and len(SAVED_SPOTS) >= 12, "the saved seats are seats on the plaza"
+assert on_floor(*CAKE_TABLE) and on_floor(*CAKE_SPOT), "the cake stands on the floor"
+assert all(on_floor(b[0], b[1]) for b in BALLOONS), "every balloon is tied on the floor"
 print("props:", len(d["props"]), "| trees:", len(d["trees"]), "| seats:", len(d["seats"]), "| fences:", len(d["fences"]))
+print("living there: %d saved seats, %d balloons" % (len(SAVED_SPOTS), len(BALLOONS)))
 if GUESSED:
     print("NOTE: no %s yet, foot lines guessed for %d sprites; re-run once the art lands" % (DETAILS_PATH, len(set(GUESSED))))
 for path in ["server/priv/world_seeds/lingerlong.json", "gates-of-elyra/tests/world_fixtures/lingerlong.json"]:

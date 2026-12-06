@@ -3,65 +3,520 @@
 	"world_id": "riverbank",
 	"_regions_comment": "Two stretches of the bank, for the companion's new-area discovery bond and a faint underfoot tint. Same scheme as the Vale (world_id:region_id).",
 	"regions": [
-		{ "id": "upper_run", "min": [-160, -230], "max": [1200, 170], "tint": [0.62, 0.78, 0.66] },
-		{ "id": "lower_run", "min": [1200, -230], "max": [2600, 170], "tint": [0.56, 0.74, 0.78] }
+		{
+			"id": "upper_run",
+			"min": [
+				-160,
+				-230
+			],
+			"max": [
+				1200,
+				170
+			],
+			"tint": [
+				0.62,
+				0.78,
+				0.66
+			]
+		},
+		{
+			"id": "lower_run",
+			"min": [
+				1200,
+				-230
+			],
+			"max": [
+				2600,
+				170
+			],
+			"tint": [
+				0.56,
+				0.74,
+				0.78
+			]
+		}
 	],
 	"_bounds_comment": "A wide strip, taller than the 360px viewport so the camera never reveals void at the edges: woods + dry bank up top, river along the bottom. Long to walk down; the camera tracks sideways as you go.",
-	"bounds": { "min": [-160, -230], "max": [2600, 170] },
-	"music": { "track": "res://assets/music/riverbank.ogg", "volume_db": -22 },
-	"border": { "ring": false },
-	"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": false, "body_radius": 6, "margin": 2 },
-	"ground_color": [0.55, 0.60, 0.42],
-	"_river_comment": "The river: a long water band filling the lower part of the world, drawn by world_art with a lit bank-side edge and slow ripples drifting downstream. Presentation-only — it doesn't block movement this rung, so you can wade to the waterline rocks; the bounds keep you in the world.",
-	"river": { "rect": [-200, 30, 3000, 320], "color": [0.34, 0.52, 0.62], "rim": [0.78, 0.86, 0.88] },
-	"atmosphere": {
-		"day_tint": [1.0, 0.99, 0.94],
-		"vignette": { "strength": 0.30, "color": [0.05, 0.06, 0.10] },
-		"wind": { "strength": 1.2, "speed": 0.7 },
-		"ground_noise": { "contrast": 0.10, "tint": [0.34, 0.42, 0.28] },
-		"pollen": { "amount": 16, "color": [0.95, 0.97, 0.82] },
-		"glow": { "pulse_speed": 1.4 }
+	"bounds": {
+		"min": [
+			-160,
+			-230
+		],
+		"max": [
+			2600,
+			170
+		]
 	},
-	"player_spawn": [70, -70],
-	"companion_spawn": [10, -40],
+	"music": {
+		"track": "res://assets/music/riverbank.ogg",
+		"volume_db": -22
+	},
+	"border": {
+		"ring": false
+	},
+	"collision": {
+		"tree_radius": 7,
+		"great_tree_radius": 16,
+		"pond_blocks": false,
+		"body_radius": 6,
+		"margin": 2
+	},
+	"ground_color": [
+		0.55,
+		0.6,
+		0.42
+	],
+	"_river_comment": "The river: a long water band filling the lower part of the world, drawn by world_art with a lit bank-side edge and slow ripples drifting downstream. Presentation-only — it doesn't block movement this rung, so you can wade to the waterline rocks; the bounds keep you in the world.",
+	"river": {
+		"rect": [
+			-200,
+			30,
+			3000,
+			320
+		],
+		"color": [
+			0.34,
+			0.52,
+			0.62
+		],
+		"rim": [
+			0.78,
+			0.86,
+			0.88
+		]
+	},
+	"atmosphere": {
+		"day_tint": [
+			1.0,
+			0.99,
+			0.94
+		],
+		"vignette": {
+			"strength": 0.3,
+			"color": [
+				0.05,
+				0.06,
+				0.1
+			]
+		},
+		"wind": {
+			"strength": 1.2,
+			"speed": 0.7
+		},
+		"ground_noise": {
+			"contrast": 0.1,
+			"tint": [
+				0.34,
+				0.42,
+				0.28
+			]
+		},
+		"pollen": {
+			"amount": 16,
+			"color": [
+				0.95,
+				0.97,
+				0.82
+			]
+		},
+		"glow": {
+			"pulse_speed": 1.4
+		}
+	},
+	"player_spawn": [
+		70,
+		-70
+	],
+	"companion_spawn": [
+		10,
+		-40
+	],
 	"_trees_comment": "A treeline of woods backing the bank along the top edge, plus a few scattered mid-bank for depth, so the place feels enclosed on the land side and open onto the water.",
 	"trees": [
-		[-120, -190], [20, -200], [160, -180], [300, -205], [440, -178], [580, -195],
-		[720, -185], [860, -205], [1000, -180], [1140, -198], [1280, -176], [1420, -205],
-		[1560, -185], [1700, -198], [1840, -178], [1980, -205], [2120, -182], [2260, -198],
-		[2400, -180], [2540, -200],
-		[400, -110], [1100, -120], [1700, -100], [2300, -96]
+		[
+			-120,
+			-190
+		],
+		[
+			20,
+			-200
+		],
+		[
+			160,
+			-180
+		],
+		[
+			300,
+			-205
+		],
+		[
+			440,
+			-178
+		],
+		[
+			580,
+			-195
+		],
+		[
+			720,
+			-185
+		],
+		[
+			860,
+			-205
+		],
+		[
+			1000,
+			-180
+		],
+		[
+			1140,
+			-198
+		],
+		[
+			1280,
+			-176
+		],
+		[
+			1420,
+			-205
+		],
+		[
+			1560,
+			-185
+		],
+		[
+			1700,
+			-198
+		],
+		[
+			1840,
+			-178
+		],
+		[
+			1980,
+			-205
+		],
+		[
+			2120,
+			-182
+		],
+		[
+			2260,
+			-198
+		],
+		[
+			2400,
+			-180
+		],
+		[
+			2540,
+			-200
+		],
+		[
+			400,
+			-110
+		],
+		[
+			1100,
+			-120
+		],
+		[
+			1700,
+			-100
+		],
+		[
+			2300,
+			-96
+		]
 	],
 	"paths": [
-		{ "from": [40, -44], "to": [820, -52], "color": [0.62, 0.58, 0.44] },
-		{ "from": [820, -52], "to": [1640, -40], "color": [0.62, 0.58, 0.44] },
-		{ "from": [1640, -40], "to": [2480, -50], "color": [0.62, 0.58, 0.44] }
+		{
+			"from": [
+				40,
+				-44
+			],
+			"to": [
+				820,
+				-52
+			],
+			"color": [
+				0.62,
+				0.58,
+				0.44
+			]
+		},
+		{
+			"from": [
+				820,
+				-52
+			],
+			"to": [
+				1640,
+				-40
+			],
+			"color": [
+				0.62,
+				0.58,
+				0.44
+			]
+		},
+		{
+			"from": [
+				1640,
+				-40
+			],
+			"to": [
+				2480,
+				-50
+			],
+			"color": [
+				0.62,
+				0.58,
+				0.44
+			]
+		}
 	],
 	"flowers": [
-		[220, -120, 0.92, 0.78, 0.40], [520, -130, 0.70, 0.58, 0.86], [880, -118, 0.95, 0.85, 0.42],
-		[1240, -126, 0.92, 0.62, 0.34], [1600, -120, 0.70, 0.55, 0.85], [1980, -128, 0.95, 0.85, 0.40],
-		[2340, -116, 0.86, 0.46, 0.58]
+		[
+			220,
+			-120,
+			0.92,
+			0.78,
+			0.4
+		],
+		[
+			520,
+			-130,
+			0.7,
+			0.58,
+			0.86
+		],
+		[
+			880,
+			-118,
+			0.95,
+			0.85,
+			0.42
+		],
+		[
+			1240,
+			-126,
+			0.92,
+			0.62,
+			0.34
+		],
+		[
+			1600,
+			-120,
+			0.7,
+			0.55,
+			0.85
+		],
+		[
+			1980,
+			-128,
+			0.95,
+			0.85,
+			0.4
+		],
+		[
+			2340,
+			-116,
+			0.86,
+			0.46,
+			0.58
+		]
 	],
 	"_rocks_comment": "Candidate rock positions along the waterline and into the shallows. Contents are assigned randomly at load by SalamanderHunt — there must be at least goal.count + goal.decoy_count of them.",
 	"rocks": [
-		[140, 60], [250, 10], [360, 90], [470, 40], [600, 80], [720, 5],
-		[840, 95], [960, 30], [1080, 75], [1200, 15], [1320, 100], [1440, 45],
-		[1560, 85], [1680, 20], [1800, 95], [1920, 35], [2040, 80], [2160, 10],
-		[2280, 100], [2400, 45], [180, 130], [900, 125], [1500, 135], [2100, 128]
+		[
+			140,
+			60
+		],
+		[
+			250,
+			10
+		],
+		[
+			360,
+			90
+		],
+		[
+			470,
+			40
+		],
+		[
+			600,
+			80
+		],
+		[
+			720,
+			5
+		],
+		[
+			840,
+			95
+		],
+		[
+			960,
+			30
+		],
+		[
+			1080,
+			75
+		],
+		[
+			1200,
+			15
+		],
+		[
+			1320,
+			100
+		],
+		[
+			1440,
+			45
+		],
+		[
+			1560,
+			85
+		],
+		[
+			1680,
+			20
+		],
+		[
+			1800,
+			95
+		],
+		[
+			1920,
+			35
+		],
+		[
+			2040,
+			80
+		],
+		[
+			2160,
+			10
+		],
+		[
+			2280,
+			100
+		],
+		[
+			2400,
+			45
+		],
+		[
+			180,
+			130
+		],
+		[
+			900,
+			125
+		],
+		[
+			1500,
+			135
+		],
+		[
+			2100,
+			128
+		]
 	],
 	"_pickups_comment": "Loose things lying on the bank by the water's edge (home building; Server.Harvest): river stones and driftwood, picked up by examining them, with nothing needed in hand. The tinker in the bazaar makes an axe from three pieces of driftwood and two stones. Each is shared: once someone takes it, it's gone for everyone here until it washes back (a few minutes).",
 	"pickups": [
-		{"id": "rb_stone_1", "kind": "stone", "position": [330, 12]},
-		{"id": "rb_stone_2", "kind": "stone", "position": [640, 8]},
-		{"id": "rb_stone_3", "kind": "stone", "position": [910, 10]},
-		{"id": "rb_stone_4", "kind": "stone", "position": [1560, 12]},
-		{"id": "rb_stone_5", "kind": "stone", "position": [2010, 10]},
-		{"id": "rb_stone_6", "kind": "stone", "position": [2440, 14]},
-		{"id": "rb_driftwood_1", "kind": "driftwood", "position": [180, 16]},
-		{"id": "rb_driftwood_2", "kind": "driftwood", "position": [520, 14]},
-		{"id": "rb_driftwood_3", "kind": "driftwood", "position": [1080, 12]},
-		{"id": "rb_driftwood_4", "kind": "driftwood", "position": [1760, 14]},
-		{"id": "rb_driftwood_5", "kind": "driftwood", "position": [2300, 16]}
+		{
+			"id": "rb_stone_1",
+			"kind": "stone",
+			"position": [
+				330,
+				12
+			]
+		},
+		{
+			"id": "rb_stone_2",
+			"kind": "stone",
+			"position": [
+				640,
+				8
+			]
+		},
+		{
+			"id": "rb_stone_3",
+			"kind": "stone",
+			"position": [
+				910,
+				10
+			]
+		},
+		{
+			"id": "rb_stone_4",
+			"kind": "stone",
+			"position": [
+				1560,
+				12
+			]
+		},
+		{
+			"id": "rb_stone_5",
+			"kind": "stone",
+			"position": [
+				2010,
+				10
+			]
+		},
+		{
+			"id": "rb_stone_6",
+			"kind": "stone",
+			"position": [
+				2440,
+				14
+			]
+		},
+		{
+			"id": "rb_driftwood_1",
+			"kind": "driftwood",
+			"position": [
+				180,
+				16
+			]
+		},
+		{
+			"id": "rb_driftwood_2",
+			"kind": "driftwood",
+			"position": [
+				520,
+				14
+			]
+		},
+		{
+			"id": "rb_driftwood_3",
+			"kind": "driftwood",
+			"position": [
+				1080,
+				12
+			]
+		},
+		{
+			"id": "rb_driftwood_4",
+			"kind": "driftwood",
+			"position": [
+				1760,
+				14
+			]
+		},
+		{
+			"id": "rb_driftwood_5",
+			"kind": "driftwood",
+			"position": [
+				2300,
+				16
+			]
+		}
 	],
 	"_goal_comment": "The hunt: hide `count` salamanders (these count) and `decoy_count` decoys (these don't) among the rocks; the rest are empty. Decoys are tagged so the companion appraises them too (see companion.json 'appraisal'). flip_budget caps how many rocks you may turn over before the hunt ends (re-tapping a flipped rock is free) — so the skill is reading your companion's 'tell' (companion.json 'detector') to spend flips on real salamanders, not flipping every rock. Find all `count` within budget for a win (flawless = a 'perfect hunt'); run out and every rock flips face-up dimmed so you see what you missed, then the way home opens and you can come back for a fresh shuffle. Set flip_budget to 0 to disable the budget (unlimited flips).",
 	"goal": {
@@ -70,12 +525,46 @@
 		"flip_budget": 15,
 		"decoy_count": 6,
 		"decoys": [
-			{ "label": "a smooth blue river-glass", "tags": ["shiny", "odd"] },
-			{ "label": "a heron's grey feather", "tags": ["odd"] },
-			{ "label": "a snail curled in its spiral shell", "tags": ["odd", "still"] },
-			{ "label": "an old brass button", "tags": ["shiny", "made"] },
-			{ "label": "a little fish-shaped pebble", "tags": ["stone", "odd"] },
-			{ "label": "a sleepy river beetle", "tags": ["odd"] }
+			{
+				"label": "a smooth blue river-glass",
+				"tags": [
+					"shiny",
+					"odd"
+				]
+			},
+			{
+				"label": "a heron's grey feather",
+				"tags": [
+					"odd"
+				]
+			},
+			{
+				"label": "a snail curled in its spiral shell",
+				"tags": [
+					"odd",
+					"still"
+				]
+			},
+			{
+				"label": "an old brass button",
+				"tags": [
+					"shiny",
+					"made"
+				]
+			},
+			{
+				"label": "a little fish-shaped pebble",
+				"tags": [
+					"stone",
+					"odd"
+				]
+			},
+			{
+				"label": "a sleepy river beetle",
+				"tags": [
+					"odd"
+				]
+			}
 		]
 	},
 	"_companion_comment": "Per-world companion tuning, merged over companion.json by world_controller (shallow top-level overwrite). The riverbank makes the bond contrast DRAMATIC, so the relationship is what you feel: a FRESH companion lives its own life and wanders the whole strip (these low-bond knobs sit at the global defaults — follow_near_low wide, follow_eager_low 0, wander_score_low high, roam_radius wide), while a BONDED one practically sticks to your side the whole time (the high-bond end is tightened hard). follow_near: snug 38px at-your-side distance when bonded. follow_deadzone: shrunk to 60 (from 220) so Follow pulls firmly just past the comfort distance instead of letting it mill in a wide bubble — the key 'bonded still wandered' fix. wander_min_radius: 80 (from 300) so even a rare bonded excursion is tiny. wander_score_high 0.4 + follow_eager_high 11 + follow_leash 14: bonded Follow dominates Wander. This keeps the bonded companion near the rocks as you walk, which is also what lets the detector keep stopping it to point. The Vale (world.json) has no such block, keeping its cozy bonded-pottering. Tune to taste; remove the block for global behavior.",
@@ -93,7 +582,22 @@
 	},
 	"_portals_comment": "Doorways between worlds (walk through them). The entry portal here, beside where you arrive, returns to the Vale, setting you down at its Gateway. A second 'all ten found' portal is created at runtime nearby when the hunt completes.",
 	"portals": [
-		{ "id": "riverbank_entry", "type": "portal", "position": [-30, -90], "color": [0.66, 0.80, 0.96], "label": "the portal home", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway" }
+		{
+			"id": "riverbank_entry",
+			"type": "portal",
+			"position": [
+				-30,
+				-90
+			],
+			"color": [
+				0.66,
+				0.8,
+				0.96
+			],
+			"label": "the portal home",
+			"target_world": "11111111-1111-1111-1111-111111111111",
+			"target_portal": "vale_gateway"
+		}
 	],
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, W-3). 'reveal' says how it becomes findable (see SecretDirector / Server.SecretReveal); the server honours a claim only here, within 'radius' of 'position', and only once the reveal's condition holds.",
 	"secret": {
@@ -142,6 +646,638 @@
 				"energy": 0.65,
 				"clinginess": 0.4
 			}
+		}
+	},
+	"_living_comment": "LIVING BY THE RIVER (docs/worlds/riverbank.md; written by tools/gen_riverbank_world.py, which keeps everything above as it was). The current is a pure function of the shared clock: what it carries, where, and what washes up at the Wash (riverbank.current). Stick races off the Brook Bridge (riverbank.brook). The sun walks down the river from one sunning stone to the next, and salamanders bask on the warm one (riverbank.sun).",
+	"items": [
+		{
+			"id": 1300,
+			"key": "rb_windfall_apple",
+			"name": "Windfall Apple",
+			"category": "food",
+			"color": [
+				0.86,
+				0.34,
+				0.26
+			],
+			"sell": 1
+		},
+		{
+			"id": 1301,
+			"key": "rb_heron_feather",
+			"name": "Heron's Feather",
+			"category": "material",
+			"color": [
+				0.72,
+				0.76,
+				0.8
+			],
+			"sell": 1
+		},
+		{
+			"id": 1302,
+			"key": "rb_red_float",
+			"name": "Lost Red Float",
+			"category": "trinket",
+			"color": [
+				0.9,
+				0.24,
+				0.2
+			],
+			"sell": 2
+		}
+	],
+	"props": [
+		{
+			"id": "rb_sun_stone_0",
+			"type": "rb_sun_stone",
+			"position": [
+				2380,
+				-14
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a sunning stone",
+			"tags": [
+				"stone",
+				"warm"
+			],
+			"interactive": true,
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+		},
+		{
+			"id": "rb_sun_stone_1",
+			"type": "rb_sun_stone",
+			"position": [
+				1900,
+				-16
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a sunning stone",
+			"tags": [
+				"stone",
+				"warm"
+			],
+			"interactive": true,
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+		},
+		{
+			"id": "rb_sun_stone_2",
+			"type": "rb_sun_stone",
+			"position": [
+				1480,
+				-12
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a sunning stone",
+			"tags": [
+				"stone",
+				"warm"
+			],
+			"interactive": true,
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+		},
+		{
+			"id": "rb_sun_stone_3",
+			"type": "rb_sun_stone",
+			"position": [
+				1000,
+				-14
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a sunning stone",
+			"tags": [
+				"stone",
+				"warm"
+			],
+			"interactive": true,
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+		},
+		{
+			"id": "rb_sun_stone_4",
+			"type": "rb_sun_stone",
+			"position": [
+				430,
+				-12
+			],
+			"color": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"label": "a sunning stone",
+			"tags": [
+				"stone",
+				"warm"
+			],
+			"interactive": true,
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+		}
+	],
+	"seats": [
+		{
+			"id": "rb_sun_seat_0",
+			"at": [
+				2368,
+				-15
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				2368,
+				-28
+			],
+			"pose_lift": -3
+		},
+		{
+			"id": "rb_sun_seat_1",
+			"at": [
+				1888,
+				-17
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				1888,
+				-30
+			],
+			"pose_lift": -3
+		},
+		{
+			"id": "rb_sun_seat_2",
+			"at": [
+				1468,
+				-13
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				1468,
+				-26
+			],
+			"pose_lift": -3
+		},
+		{
+			"id": "rb_sun_seat_3",
+			"at": [
+				988,
+				-15
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				988,
+				-28
+			],
+			"pose_lift": -3
+		},
+		{
+			"id": "rb_sun_seat_4",
+			"at": [
+				418,
+				-13
+			],
+			"face": [
+				0,
+				1
+			],
+			"off": [
+				418,
+				-26
+			],
+			"pose_lift": -3
+		}
+	],
+	"sit_lines": [
+		"You sit on the warm stone and watch the river go by.",
+		"You sit a while. The river doesn't stop for anyone, and that's restful."
+	],
+	"art": {
+		"entities": {
+			"props": {
+				"extra_types": [
+					"rb_sun_stone"
+				]
+			}
+		}
+	},
+	"riverbank": {
+		"current": {
+			"period_s": 40,
+			"salt": 31,
+			"from_x": 2720,
+			"to_x": -60,
+			"lanes": [
+				44,
+				104
+			],
+			"speed": [
+				10.0,
+				14.0
+			],
+			"reach": 28,
+			"slack": 24,
+			"sway": 3.0,
+			"notice": [
+				170,
+				380
+			],
+			"visit_bond": 0.45,
+			"sprite": "res://assets/sprites/rb_drift.png",
+			"kinds": [
+				{
+					"key": "foam",
+					"weight": 14,
+					"label": "a raft of foam",
+					"frame": [
+						0,
+						0,
+						32,
+						16
+					],
+					"lore": "A raft of foam from the weir upstream, turning slowly as it goes."
+				},
+				{
+					"key": "leaf",
+					"weight": 14,
+					"label": "a yellow leaf",
+					"frame": [
+						32,
+						0,
+						32,
+						16
+					],
+					"lore": "One leaf from a long way up the river, riding the current like a little boat."
+				},
+				{
+					"key": "ducks",
+					"weight": 8,
+					"label": "a duck and her ducklings",
+					"frame": [
+						64,
+						0,
+						32,
+						16
+					],
+					"watch": true,
+					"lore": "A brown duck letting the current do the work, her ducklings strung out behind her in a line."
+				},
+				{
+					"key": "dragonfly",
+					"weight": 8,
+					"label": "a twig with a dragonfly on it",
+					"frame": [
+						96,
+						0,
+						32,
+						16
+					],
+					"lore": "A blue dragonfly riding a twig down the river, as if it had paid for the trip."
+				},
+				{
+					"key": "lily",
+					"weight": 6,
+					"label": "a lily pad with a frog on it",
+					"frame": [
+						128,
+						0,
+						32,
+						16
+					],
+					"watch": true,
+					"lore": "A frog sitting on a lily pad that has come loose, going wherever the river goes."
+				},
+				{
+					"key": "branch",
+					"weight": 18,
+					"label": "a branch, bobbing",
+					"frame": [
+						160,
+						0,
+						32,
+						16
+					],
+					"item": "driftwood",
+					"item_name": "a piece of driftwood",
+					"lore": "A branch the river has been carrying a while, smooth and pale already. Good driftwood."
+				},
+				{
+					"key": "apple",
+					"weight": 12,
+					"label": "a windfall apple",
+					"frame": [
+						192,
+						0,
+						32,
+						16
+					],
+					"item": "rb_windfall_apple",
+					"item_name": "a windfall apple",
+					"lore": "An apple from an orchard somewhere upstream, bobbing red in the water."
+				},
+				{
+					"key": "feather",
+					"weight": 10,
+					"label": "a heron's grey feather",
+					"frame": [
+						224,
+						0,
+						32,
+						16
+					],
+					"item": "rb_heron_feather",
+					"item_name": "a heron's feather",
+					"lore": "A long grey feather, so light it barely touches the water."
+				},
+				{
+					"key": "float",
+					"weight": 10,
+					"label": "a lost red float",
+					"frame": [
+						256,
+						0,
+						32,
+						16
+					],
+					"item": "rb_red_float",
+					"item_name": "a red float",
+					"lore": "An angler's red-topped float, its line long gone. Somebody upstream lost this."
+				}
+			],
+			"wash": {
+				"spots": [
+					[
+						-128,
+						26
+					],
+					[
+						-107,
+						24
+					],
+					[
+						-86,
+						22
+					],
+					[
+						-65,
+						19
+					],
+					[
+						-44,
+						17
+					],
+					[
+						-23,
+						15
+					],
+					[
+						-2,
+						15
+					],
+					[
+						19,
+						15
+					],
+					[
+						40,
+						16
+					],
+					[
+						61,
+						18
+					]
+				],
+				"life_s": 360,
+				"reach": 30
+			},
+			"gift": {
+				"coins": 3
+			},
+			"windfall": {
+				"every": 6,
+				"salt": 23,
+				"weights": {
+					"apple": 90,
+					"leaf": 24
+				}
+			},
+			"lines": {
+				"windfall": "Apples, all the way down the river. An orchard somewhere upstream must have let them go.",
+				"notice": "Your companion has seen something coming down the river.",
+				"ducks": "A duck and her ducklings ride the current past. Your companion can hardly keep still.",
+				"caught": "You scoop %s out of the current.",
+				"caught_coins": "You scoop %s out of the current. The river's been kind today: %d coins.",
+				"washed": "You pick up %s from the Wash.",
+				"far": "Wade out and meet it as it comes past.",
+				"gone": "The river has it now.",
+				"taken": "Somebody got to it first.",
+				"first_wash": "Whatever nobody catches, the river leaves here at the Wash for a while.",
+				"washed_label": "%s, washed up"
+			}
+		},
+		"brook": {
+			"path": [
+				[
+					796,
+					-232
+				],
+				[
+					790,
+					-198
+				],
+				[
+					798,
+					-166
+				],
+				[
+					791,
+					-132
+				],
+				[
+					786,
+					-100
+				],
+				[
+					792,
+					-74
+				],
+				[
+					791,
+					-58
+				],
+				[
+					790,
+					-40
+				],
+				[
+					788,
+					-20
+				],
+				[
+					784,
+					2
+				],
+				[
+					786,
+					37
+				]
+			],
+			"race": [
+				[
+					791,
+					-61
+				],
+				[
+					791,
+					-58
+				],
+				[
+					790,
+					-40
+				],
+				[
+					788,
+					-20
+				],
+				[
+					784,
+					2
+				],
+				[
+					786,
+					37
+				]
+			],
+			"length": 98.5,
+			"tail": [
+				[
+					786,
+					37
+				],
+				[
+					770,
+					60
+				],
+				[
+					600,
+					66
+				],
+				[
+					420,
+					70
+				]
+			],
+			"tail_speed": 12.0,
+			"bridge": [
+				790,
+				-48
+			],
+			"reach": 22,
+			"speed": 20.0,
+			"window_s": 6.0,
+			"sprite": "res://assets/sprites/rb_brook.png",
+			"sprite_at": [
+				770,
+				-236
+			],
+			"bridge_sprite": "res://assets/sprites/rb_bridge.png",
+			"bridge_front": "res://assets/sprites/rb_bridge_front.png",
+			"bridge_at": [
+				773,
+				-60
+			],
+			"watch": [
+				800,
+				14
+			],
+			"label": "the Brook Bridge",
+			"lore": "A plank bridge over the brook, its rails worn smooth by elbows. Drop a stick off the upstream side and look over the other.",
+			"lines": {
+				"verb": "Drop a stick",
+				"first": "You drop a stick off the upstream side. Now look over the other.",
+				"solo_out": "Out it comes from under the bridge, and the river takes it.",
+				"won_me": "Your stick came out first!",
+				"won_other": "%s's stick came out first.",
+				"companion": "Your companion runs to the other side to watch for it.",
+				"far": "Stand on the bridge to drop one."
+			}
+		},
+		"sun": {
+			"stones": [
+				[
+					2380,
+					-14
+				],
+				[
+					1900,
+					-16
+				],
+				[
+					1480,
+					-12
+				],
+				[
+					1000,
+					-14
+				],
+				[
+					430,
+					-12
+				]
+			],
+			"stone_s": 180,
+			"offset_s": 0,
+			"salt": 7,
+			"count": [
+				2,
+				4
+			],
+			"shy": 44,
+			"return_s": 10.0,
+			"every_s": 2.5,
+			"glow": [
+				1.0,
+				0.86,
+				0.52
+			],
+			"lines": {
+				"first": "Salamanders, sunning themselves on the warm stone.",
+				"flee": "They slip into the water. Sit still nearby and they'll come back.",
+				"back": "One by one, they come back up into the sun.",
+				"companion": "Your companion lies down beside you and watches them, very still.",
+				"cold_lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+				"warm_lore": "A long flat stone, warm from the sun. The salamanders that aren't hiding today like it here."
+			},
+			"seats": [
+				"rb_sun_seat_0",
+				"rb_sun_seat_1",
+				"rb_sun_seat_2",
+				"rb_sun_seat_3",
+				"rb_sun_seat_4"
+			]
 		}
 	}
 }

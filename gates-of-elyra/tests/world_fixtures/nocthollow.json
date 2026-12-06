@@ -609,7 +609,22 @@
 				"lumen_bloom": {
 					"radius": 34,
 					"y": -12,
-					"alpha": 0.5
+					"alpha": 0.5,
+					"warm": {
+						"radius": 54,
+						"alpha": 0.7,
+						"color": [
+							1.0,
+							0.86,
+							0.46
+						],
+						"flicker": 0.03,
+						"core": [
+							0,
+							-12
+						],
+						"core_radius": 4
+					}
 				},
 				"glowcaps": {
 					"radius": 26,
@@ -640,7 +655,22 @@
 				"lily_light": {
 					"radius": 24,
 					"y": -2,
-					"alpha": 0.5
+					"alpha": 0.5,
+					"warm": {
+						"radius": 58,
+						"alpha": 0.72,
+						"color": [
+							0.62,
+							1.0,
+							1.0
+						],
+						"flicker": 0.05,
+						"core": [
+							-1,
+							-4
+						],
+						"core_radius": 5
+					}
 				},
 				"spore_puff": {
 					"radius": 26,
@@ -1437,7 +1467,7 @@
 		{"id": "landing_stone_3", "type": "moonstone", "position": [-130, 1104], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
 		{"id": "landing_stone_4", "type": "moonstone", "position": [0, 1058], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
 		{"id": "landing_stone_5", "type": "moonstone", "position": [130, 1104], "color": [0.5, 1.0, 0.92], "label": "a humming rune-stone", "solid": true, "collision_radius": 8},
-		{"id": "starfall", "type": "star_shard", "position": [0, 900], "color": [1.0, 0.86, 0.48], "label": "a fallen star", "interactive": true, "lore": "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers."},
+		{"id": "starfall", "type": "star_shard", "position": [0, 900], "color": [1.0, 0.86, 0.48], "label": "a fallen star", "interactive": true, "lore": "A piece of fallen star, half-buried in the moss and still warm. The rocks around it have been glowing gold for longer than anyone remembers. Every few minutes another comes down, somewhere on the planet."},
 		{"id": "landing_bench", "type": "lumen_bench", "position": [120, 990], "color": [0.5, 1.0, 0.92], "label": "a bench of pale fungus-wood", "interactive": true, "lore": "A bench grown rather than built, from pale, springy fungus-wood. From here you can see the light of the Mere spilling over the hill."},
 		{"id": "landing_moss", "type": "glow_moss", "position": [-110, 960], "color": [0.5, 1.0, 0.92], "label": "a cushion of starmoss", "interactive": true, "lore": "Starmoss: soft as a pillow and faintly warm. Every footstep across it leaves a little print of light behind."},
 		{"id": "mere_stone", "type": "moonstone", "position": [330, -230], "color": [0.56, 0.78, 1.0], "label": "a shore-stone", "interactive": true, "lore": "The water here never ripples on its own. It glows from somewhere deep down, steady as a held breath.", "solid": true, "collision_radius": 8},
@@ -2006,7 +2036,6 @@
 		{"id": "skyward_rise_star_shard_16", "type": "star_shard", "position": [1591, -1201], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_17", "type": "star_shard", "position": [1524, -1290], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_18", "type": "star_shard", "position": [1748, -1241], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
-		{"id": "skyward_rise_star_shard_19", "type": "star_shard", "position": [1729, -1146], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_20", "type": "star_shard", "position": [1639, -1258], "color": [0.7, 0.56, 1.0], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_21", "type": "star_shard", "position": [1097, -1305], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
 		{"id": "skyward_rise_star_shard_22", "type": "star_shard", "position": [822, -1465], "color": [1.0, 0.86, 0.48], "label": "a star-shard"},
@@ -2201,7 +2230,6 @@
 		{"id": "the_lumen_mere_glowcaps_1", "type": "glowcaps", "position": [609, -445], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_2", "type": "glowcaps", "position": [635, -314], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_3", "type": "glowcaps", "position": [562, -681], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
-		{"id": "the_lumen_mere_glowcaps_4", "type": "glowcaps", "position": [373, -1012], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_5", "type": "glowcaps", "position": [224, -932], "color": [0.5, 1.0, 0.92], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_6", "type": "glowcaps", "position": [606, -203], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
 		{"id": "the_lumen_mere_glowcaps_7", "type": "glowcaps", "position": [-119, -195], "color": [0.56, 0.78, 1.0], "label": "a cluster of glowcaps"},
@@ -2322,6 +2350,194 @@
 		{"id": "the_landing_curl_fern_12", "type": "curl_fern", "position": [-439, 1191], "color": [0.78, 1.0, 0.56], "label": "a curl-fern"},
 		{"id": "the_landing_curl_fern_13", "type": "curl_fern", "position": [374, 732], "color": [0.5, 1.0, 0.92], "label": "a curl-fern"}
 	],
+	"items": [
+		{"id": 1260, "key": "nh_stardust", "name": "Stardust", "category": "trinket", "color": [1.0, 0.86, 0.48], "sell": 2}
+	],
+	"seats": [
+		{"id": "nh_landing_bench", "at": [120, 988], "face": [0.0, 1.0], "off": [120, 1004], "pose_lift": 5},
+		{"id": "nh_mere_bench", "at": [-300, -202], "face": [0.0, 1.0], "off": [-300, -186], "pose_lift": 5},
+		{"id": "nh_rise_bench", "at": [1150, -1002], "face": [0.0, 1.0], "off": [1150, -986], "pose_lift": 5}
+	],
+	"sit_lines": ["You sit down. The moss is soft, and faintly warm.", "You sit a while. Your companion settles beside you, glowing quietly.", "A good place to sit. The light carries on without you."],
+	"nh": {
+		"answer": {
+			"types": [
+				"lumen_bloom"
+			],
+			"reach": 190,
+			"speed": 120,
+			"window": 0.9,
+			"apart": 80,
+			"gold_seconds": 5.0,
+			"creature_reach": 90,
+			"creature_rest": 8.0,
+			"near": 1100,
+			"lines": {
+				"first": "The blooms round it answer, one after another, out across the moss.",
+				"meet": "Where the two answers met, the blooms have turned gold."
+			}
+		},
+		"brush": {
+			"types": [
+				"lumen_bloom"
+			],
+			"radius": 12.0,
+			"cooldown": 25.0,
+			"reach": 80
+		},
+		"far": {
+			"margin": 30,
+			"inset": 20,
+			"seconds": 3.2,
+			"gap": 1.2,
+			"max": 3000,
+			"lines": {
+				"first": "Somebody's light, away to the %s. Touch one back, and they'll see yours."
+			}
+		},
+		"starfall": {
+			"period_s": 360,
+			"lie_s": 300,
+			"salt": 31,
+			"bright": {
+				"occasional": {
+					"every": 6,
+					"salt": 17
+				}
+			},
+			"spots": [
+				[
+					-1050,
+					-520
+				],
+				[
+					-1250,
+					-1250
+				],
+				[
+					-950,
+					1250
+				],
+				[
+					1000,
+					-450
+				],
+				[
+					1750,
+					-1150
+				],
+				[
+					900,
+					1350
+				],
+				[
+					350,
+					-1000
+				],
+				[
+					-380,
+					720
+				],
+				[
+					1850,
+					1250
+				],
+				[
+					1850,
+					100
+				]
+			],
+			"mere_spots": [
+				[
+					120,
+					-282
+				],
+				[
+					-436,
+					-566
+				],
+				[
+					436,
+					-646
+				],
+				[
+					-204,
+					-936
+				]
+			],
+			"reach": 56,
+			"notice": 260,
+			"burst": 140,
+			"fall_seconds": 1.4,
+			"coins": 3,
+			"item": "nh_stardust",
+			"sprite": "res://assets/sprites/nh_star_mote.png",
+			"foot": [
+				7,
+				12
+			],
+			"label": "a fallen star",
+			"lore": "A star, fallen only a little while ago, still warm in the dimple it pressed into the moss.",
+			"lines": {
+				"fall": "A star falls, away to the %s.",
+				"fall_near": "A star comes down, just there.",
+				"fall_mere": "A star falls toward the Mere.",
+				"given": "You lift the star out of the moss. It crumbles into warm stardust in your hand. %d coins and a pinch of stardust.",
+				"already": "You've had a star today. This one can wait for somebody else.",
+				"gone": "Its light has gone out.",
+				"far": "Walk up to it to take it."
+			}
+		},
+		"remember": {
+			"still_seconds": 9.0,
+			"spacing": 22.0,
+			"cap": 520,
+			"speed": 260.0,
+			"life": 5.5,
+			"rearm": 160.0,
+			"color": [
+				0.55,
+				1.0,
+				0.9
+			],
+			"companion": [
+				1.0,
+				0.84,
+				0.56
+			],
+			"lines": {
+				"first": "You stand still, and the way you came lights up behind you, your companion's beside it."
+			}
+		},
+		"bright": {
+			"rule": {
+				"occasional": {
+					"every": 6,
+					"salt": 17
+				}
+			},
+			"lilies": "lily_light",
+			"mere": [
+				0,
+				-560
+			],
+			"near": 520,
+			"lines": {
+				"seen": "The Mere is brighter tonight than you've seen it. Every lily-light is open wide."
+			}
+		},
+		"snails": {
+			"species": "lanternsnail",
+			"spacing": 6.0,
+			"life": 16.0,
+			"near": 760,
+			"color": [
+				0.62,
+				1.0,
+				0.92
+			]
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, W-2). 'reveal' says how it becomes findable (see SecretDirector / Server.SecretReveal); the server honours a claim only here, within 'radius' of 'position', and only once the reveal's condition holds.",
 	"secret": {
 		"id": "mere_pearl",

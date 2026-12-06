@@ -14,15 +14,26 @@ const REACH_MAX := 96.0     # the farthest
 const STEP := 6.0           # how finely a cast's line is searched
 const SETTLE := 12.0        # how much further in the bobber settles past the first water it finds
 const SWEEP_DIRS := 16      # directions tried when there's no water straight ahead
+const HOLE_R := 12.0        # a hole in the ice's radius, unless the world's `fishing.hole_radius` says
 
 var _circles: Array = []    # [{ "c": Vector2, "r": float (nominal radius), "seed": float (NAN: truly round) }]
 var _rects: Array = []      # [Rect2]
 var _extra := Callable()    # optional (Vector2) -> bool, for water that comes and goes
 
 
-## The water in a world spec's core (its `pond`, `ponds` and `river`).
+## The water in a world spec's core (its `pond`, `ponds` and `river`). A world whose `fishing` block lists `holes`
+## (Drifthallow's holes in the ice: [[x, y], ...], each `hole_radius` px across, default HOLE_R) is fished only there:
+## its frozen ponds are not water to a rod.
 static func from_world(data: Dictionary) -> FishingWater:
 	var w := FishingWater.new()
+	var fishing: Variant = data.get("fishing")
+	if fishing is Dictionary and (fishing as Dictionary).get("holes") is Array:
+		var hr := float((fishing as Dictionary).get("hole_radius", HOLE_R))
+		for h in (fishing as Dictionary)["holes"]:
+			if h is Array and (h as Array).size() >= 2:
+				# a hole is truly round, and all water to its rim (so the inset is undone here)
+				w._circles.append({ "c": Vector2(float(h[0]), float(h[1])), "r": hr / POND_INSET, "seed": NAN })
+		return w
 	var organic := PondShape.organic_in(data)
 	if data.get("pond") is Dictionary:
 		w._add_pond(data["pond"], organic)

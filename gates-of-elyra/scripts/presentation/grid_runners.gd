@@ -20,6 +20,12 @@ var _shy := 46.0
 var _trail := 22.0
 var _walkers: Callable
 var _color := Color(0.49, 1.0, 0.69)
+var _breath := Vector3(0.0, 0.0, -1.0)   # the clock's breath (docs/worlds/ohmstead.md): x, y and its ring's radius
+
+
+## THE CLOCK BREATHES: a runner the ring is passing over gives a little hop. radius < 0: no ring out.
+func set_breath(origin: Vector2, radius: float) -> void:
+	_breath = Vector3(origin.x, origin.y, radius)
 
 
 ## cfg is the spec's `runners` block. walkers: a Callable returning the actors present (as GlowTrail's).
@@ -85,6 +91,9 @@ func _draw() -> void:
 				if s.length_squared() > lean.length_squared():
 					lean = s
 			var p := pos + lean
+			if _breath.z >= 0.0:
+				var bd := pos.distance_to(Vector2(_breath.x, _breath.y)) - _breath.z
+				p.y -= 4.0 * exp(-(bd * bd) / 900.0)
 			# the streak it leaves on the line
 			draw_line(pos - dir * 6.0, pos - dir * (6.0 + _trail * 0.5), Color(_color.r, _color.g, _color.b, 0.55), 1.0)
 			draw_line(pos - dir * (6.0 + _trail * 0.5), pos - dir * (6.0 + _trail), Color(_color.r, _color.g, _color.b, 0.22), 1.0)

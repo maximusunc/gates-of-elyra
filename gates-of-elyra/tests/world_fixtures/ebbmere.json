@@ -533,7 +533,10 @@
 					"eb_cairn",
 					"eb_marram",
 					"eb_buoy",
-					"eb_sand_dollar"
+					"eb_sand_dollar",
+					"eb_watch_bench",
+					"eb_spade",
+					"eb_slipway"
 				]
 			}
 		},
@@ -714,9 +717,7 @@
 		[903, 940, "tamarisk"],
 		[1450, -266, "thorn"],
 		[1385, -266, "thorn"],
-		[1301, -206, "thorn"],
-		[1490, -247, "thorn"],
-		[1330, -261, "thorn"]
+		[1490, -247, "thorn"]
 	],
 	"props": [
 		{"id": "landing_stone", "type": "eb_tide_stone", "position": [-1170, 810], "color": [1.0, 1.0, 1.0], "label": "a stone with waves cut in it", "interactive": true, "lore": "Wavy lines are cut into the face of the stone, row on row, and under them a few words in a careful hand: 'It goes out, it comes back. Go down to the flats while the water is away. Your companion has a nose for what it leaves behind. Lowest of all, the far bars show, and what is under them rises.'", "solid": true, "collision_radius": 8},
@@ -948,6 +949,9 @@
 		{"id": "far_bars_eb_buoy_0", "type": "eb_buoy", "position": [931, -299], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
 		{"id": "far_bars_eb_buoy_1", "type": "eb_buoy", "position": [-1302, -226], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
 		{"id": "far_bars_eb_buoy_2", "type": "eb_buoy", "position": [-1704, -536], "color": [1.0, 1.0, 1.0], "label": "a stranded buoy"},
+		{"id": "eb_watch_bench", "type": "eb_watch_bench", "position": [1310, -238], "color": [1.0, 1.0, 1.0], "label": "the lamplighters' bench", "tags": ["quiet", "salt"], "interactive": true, "lore": "A bench of old ship's planks, worn smooth, facing out to sea. The lamplighters sat here between lighting the lamp and putting it out. Sit a while, and the evening comes sooner here."},
+		{"id": "eb_spade", "type": "eb_spade", "position": [-566, 490], "color": [1.0, 1.0, 1.0], "label": "a wooden spade", "tags": ["sand", "together"], "interactive": true, "lore": "A child's wooden spade, stuck upright in the sand by the groynes, for anyone. The sand from here down is the good kind: it holds a wall. Build high and the tide is a long time coming for it; build low and you can watch it come.", "solid": true, "collision_radius": 4},
+		{"id": "eb_slipway", "type": "eb_slipway", "position": [-900, 388], "color": [1.0, 1.0, 1.0], "label": "the old slipway", "tags": ["salt", "old"], "interactive": true, "lore": "Worn stone steps going down into the head of the creek. At high water the sea comes right up to them. Whatever you set afloat here rides at the steps until the tide turns, then the ebb takes it down the creek and out to sea."},
 		{"id": "shore_0", "type": "eb_shore", "position": [-414, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_1", "type": "eb_shore", "position": [-402, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_2", "type": "eb_shore", "position": [-390, -994], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
@@ -1285,6 +1289,630 @@
 		{"id": "shore_334", "type": "eb_shore", "position": [-1506, -778], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8},
 		{"id": "shore_335", "type": "eb_shore", "position": [-1494, -778], "color": [1.0, 1.0, 1.0], "label": "", "solid": true, "collision_radius": 8}
 	],
+	"seats": [
+		{"id": "eb_watch_a", "at": [1301, -241], "face": [0.0, -1.0], "off": [1301, -226], "pose_lift": -2},
+		{"id": "eb_watch_b", "at": [1319, -241], "face": [0.0, -1.0], "off": [1319, -226], "pose_lift": -2}
+	],
+	"sit_lines": ["You sit down. The sea is busy going somewhere, and you needn't.", "You sit a while and watch the water come and go. Your companion settles beside you.", "A good place to sit. The wind does the talking."],
+	"fences": [
+		{"from": [1294, -240], "to": [1326, -240], "thickness": 8}
+	],
+	"items": [
+		{"id": 1080, "key": "eb_bottle", "name": "Bottle", "category": "trinket", "color": [0.62, 0.84, 0.76]}
+	],
+	"ebbmere": {
+		"prints": {
+			"spacing": 12.0,
+			"max": 520,
+			"dry_life": 16.0,
+			"high": 0.79,
+			"color": [
+				0.42,
+				0.36,
+				0.28
+			],
+			"rim": [
+				0.98,
+				0.95,
+				0.88
+			],
+			"lines": {
+				"first": "Your footprints stay where you put them on the wet sand. The tide will come for them in its own time."
+			}
+		},
+		"sparkle": {
+			"every": 5,
+			"salt": 23,
+			"band": 0.1,
+			"color": [
+				0.46,
+				1.0,
+				0.86
+			],
+			"glow_life": 9.0,
+			"lines": {
+				"first": "Where you step, the wet sand lights up blue-green, then fades. The flats are full of sea-sparkle today.",
+				"companion": "Your companion pounces on its own glowing pawprints."
+			}
+		},
+		"castles": {
+			"spots": [
+				{
+					"at": [
+						-520,
+						472
+					],
+					"elev": 0.7466
+				},
+				{
+					"at": [
+						-524,
+						416
+					],
+					"elev": 0.7288
+				},
+				{
+					"at": [
+						-504,
+						320
+					],
+					"elev": 0.7089
+				},
+				{
+					"at": [
+						-508,
+						248
+					],
+					"elev": 0.6889
+				},
+				{
+					"at": [
+						-532,
+						204
+					],
+					"elev": 0.6645
+				},
+				{
+					"at": [
+						-508,
+						160
+					],
+					"elev": 0.6471
+				},
+				{
+					"at": [
+						-556,
+						144
+					],
+					"elev": 0.622
+				},
+				{
+					"at": [
+						-600,
+						120
+					],
+					"elev": 0.6031
+				},
+				{
+					"at": [
+						-576,
+						76
+					],
+					"elev": 0.5889
+				},
+				{
+					"at": [
+						-520,
+						-8
+					],
+					"elev": 0.569
+				},
+				{
+					"at": [
+						-560,
+						-188
+					],
+					"elev": 0.5487
+				},
+				{
+					"at": [
+						-584,
+						-232
+					],
+					"elev": 0.5268
+				}
+			],
+			"reach": 40,
+			"margin": 0.004,
+			"moat_reach": 150,
+			"slump": 0.035,
+			"mound_s": 24.0,
+			"lines": {
+				"free_wet": "The sea is over this sand just now. Wait for it to go back out.",
+				"standing": "%s, with %s. The tide will have it in about %s.",
+				"standing_anon": "A sandcastle, with %s. The tide will have it in about %s.",
+				"built": "You heap up the sand, pat it firm and shape the towers.",
+				"moat": "Your companion digs a moat all the way round.",
+				"first": "A castle on the flats. The sea will come for it in about %s, and everyone here can see it till then.",
+				"wet": "The sea is over that sand just now. Wait for it to go back out.",
+				"away": "Walk up to the sand to build.",
+				"standing_refused": "There's a castle there already. The tide will clear the sand for another.",
+				"friend": "%s builds a castle on the flats.",
+				"washed": "The sea reaches the castle and takes it, one wall at a time. Your companion watches it go.",
+				"mound": "A soft heap of sand where a castle was. The sea had it."
+			},
+			"features": [
+				"a shell over the gate",
+				"a feather for a flag",
+				"a ring of pebbles",
+				"a seaweed banner",
+				"a whelk on every tower",
+				"a crooked tower"
+			]
+		},
+		"pools": {
+			"list": [
+				{
+					"at": [
+						-163,
+						-218
+					],
+					"r": 40,
+					"rim": 0.4635
+				},
+				{
+					"at": [
+						-1497,
+						-336
+					],
+					"r": 36,
+					"rim": 0.4058
+				},
+				{
+					"at": [
+						283,
+						-141
+					],
+					"r": 71,
+					"rim": 0.3273
+				},
+				{
+					"at": [
+						-1639,
+						408
+					],
+					"r": 69,
+					"rim": 0.5774
+				},
+				{
+					"at": [
+						896,
+						-215
+					],
+					"r": 70,
+					"rim": 0.4152
+				},
+				{
+					"at": [
+						-619,
+						-325
+					],
+					"r": 45,
+					"rim": 0.4718
+				},
+				{
+					"at": [
+						31,
+						-412
+					],
+					"r": 58,
+					"rim": 0.382
+				},
+				{
+					"at": [
+						667,
+						-14
+					],
+					"r": 51,
+					"rim": 0.5115
+				},
+				{
+					"at": [
+						-1159,
+						69
+					],
+					"r": 44,
+					"rim": 0.5617
+				},
+				{
+					"at": [
+						-744,
+						56
+					],
+					"r": 51,
+					"rim": 0.5549
+				},
+				{
+					"at": [
+						1577,
+						155
+					],
+					"r": 63,
+					"rim": 0.574
+				},
+				{
+					"at": [
+						-1166,
+						-284
+					],
+					"r": 50,
+					"rim": 0.4093
+				},
+				{
+					"at": [
+						-38,
+						18
+					],
+					"r": 44,
+					"rim": 0.5161
+				},
+				{
+					"at": [
+						-403,
+						-70
+					],
+					"r": 70,
+					"rim": 0.5249
+				},
+				{
+					"at": [
+						389,
+						242
+					],
+					"r": 63,
+					"rim": 0.4999
+				}
+			],
+			"reach": 40,
+			"margin": 0.006,
+			"rare_chance": 0.2,
+			"coins": 4,
+			"see": 70,
+			"common": [
+				"a shrimp",
+				"a blenny",
+				"a beadlet anemone",
+				"a starfish",
+				"a hermit crab",
+				"a periwinkle",
+				"a goby",
+				"a prawn"
+			],
+			"rare": [
+				"a seahorse",
+				"a little octopus",
+				"a moon jelly",
+				"a pipefish"
+			],
+			"lines": {
+				"look": "In the pool: %s.",
+				"empty": "Clear water, and sand ripples on the bottom. Nothing in this one, this tide.",
+				"covered": "The sea is over the pool now. Whatever was in it has gone back out; the next tide will leave something else.",
+				"rare_first": "Your companion goes very still and looks into the water: %s! %d coins for finding it.",
+				"rare_again": "Your companion goes very still and looks into the water: %s.",
+				"first": "Each high water leaves something new in the pools. Look in while the tide is out."
+			}
+		},
+		"boats": {
+			"slip": {
+				"at": [
+					-900,
+					388
+				],
+				"elev": 0.7
+			},
+			"reach": 46,
+			"grace": 0.02,
+			"life_s": 300.0,
+			"path": [
+				[
+					-900,
+					388
+				],
+				[
+					-900,
+					342
+				],
+				[
+					-950,
+					40
+				],
+				[
+					-800,
+					-240
+				],
+				[
+					-860,
+					-520
+				],
+				[
+					-790,
+					-820
+				],
+				[
+					-770,
+					-1010
+				],
+				[
+					-750,
+					-1240
+				]
+			],
+			"sails": [
+				[
+					0.96,
+					0.92,
+					0.84
+				],
+				[
+					0.92,
+					0.56,
+					0.5
+				],
+				[
+					0.5,
+					0.78,
+					0.74
+				],
+				[
+					0.96,
+					0.8,
+					0.42
+				],
+				[
+					0.62,
+					0.66,
+					0.9
+				],
+				[
+					0.88,
+					0.66,
+					0.8
+				]
+			],
+			"lines": {
+				"launched": "You set a little driftwood boat on the water. It will ride here till the tide turns, then the ebb will take it out.",
+				"launched_ebb": "You set a little driftwood boat on the water, and the ebb takes it at once.",
+				"low": "The water is a long way down from the steps. Come back at high water.",
+				"already": "Your boat is already on its way. Launch another next high water.",
+				"away": "Walk down to the steps to launch.",
+				"friend": "%s sets a little boat on the water.",
+				"going": "The tide has turned, and the ebb takes your boat. Your companion watches it all the way down the creek."
+			}
+		},
+		"watch": {
+			"seats": [
+				"eb_watch_a",
+				"eb_watch_b"
+			],
+			"sit_seconds": 4.0,
+			"fade_in": 7.0,
+			"linger": 20.0,
+			"fade_out": 12.0,
+			"look": [
+				-150,
+				-40
+			],
+			"zoom": 0.84,
+			"ease": 1.2,
+			"tint": [
+				0.7,
+				0.72,
+				0.98
+			],
+			"vignette": [
+				0.1,
+				0.1,
+				0.3
+			],
+			"vstrength": 0.5,
+			"lamp_radius": 0.6,
+			"lamp_alpha": 0.25,
+			"fireflies": 0.0,
+			"beam": {
+				"from": [
+					1400,
+					-281
+				],
+				"period": 16.0,
+				"length": 1100.0,
+				"spread": 0.13,
+				"color": [
+					1.0,
+					0.94,
+					0.74
+				],
+				"alpha": 0.26
+			},
+			"lines": {
+				"evening": "The light goes long and blue over the flats. Up in the lighthouse the lamp wakes, and its beam begins to turn across the sand.",
+				"again": "The evening comes down over the water again, and the beam turns.",
+				"companion": "Your companion leans against you and watches the beam go round."
+			}
+		},
+		"bottles": {
+			"spots": [
+				{
+					"at": [
+						-1150,
+						420
+					],
+					"elev": 0.7489
+				},
+				{
+					"at": [
+						-940,
+						435
+					],
+					"elev": 0.7509
+				},
+				{
+					"at": [
+						-730,
+						423
+					],
+					"elev": 0.7468
+				},
+				{
+					"at": [
+						-460,
+						447
+					],
+					"elev": 0.7483
+				},
+				{
+					"at": [
+						-250,
+						420
+					],
+					"elev": 0.748
+				},
+				{
+					"at": [
+						-40,
+						480
+					],
+					"elev": 0.7465
+				},
+				{
+					"at": [
+						170,
+						537
+					],
+					"elev": 0.7472
+				},
+				{
+					"at": [
+						380,
+						501
+					],
+					"elev": 0.7464
+				},
+				{
+					"at": [
+						590,
+						543
+					],
+					"elev": 0.7476
+				},
+				{
+					"at": [
+						800,
+						555
+					],
+					"elev": 0.7463
+				}
+			],
+			"per_tide": 3,
+			"reach": 40,
+			"margin": 0.004,
+			"notice": 220,
+			"ebb": [
+				0.04,
+				0.46
+			],
+			"edge": {
+				"below": 0.012,
+				"above": 0.04
+			},
+			"per_day": 2,
+			"at_sea": 4,
+			"cap": 500,
+			"max_held": 3,
+			"coins": 3,
+			"item": "eb_bottle",
+			"slots": [
+				{
+					"label": "Hello",
+					"phrases": [
+						"Hello from the flats.",
+						"To whoever finds this:",
+						"Good tide to you.",
+						"Hello, stranger.",
+						"Dear beachcomber,",
+						"If this reaches you, hello."
+					]
+				},
+				{
+					"label": "News",
+					"phrases": [
+						"My companion and I built a castle on the high sand.",
+						"We watched the sea take our footprints.",
+						"There was a seahorse in one of the pools.",
+						"We sat on the old bench until the evening came.",
+						"I set a little boat on the ebb today.",
+						"The sand lit up blue-green where we walked.",
+						"It's very quiet here, and I like it.",
+						"My companion chased the waves and lost.",
+						"I'm still looking for whatever the lowest tide hides.",
+						"I hope today has been kind to you."
+					]
+				},
+				{
+					"label": "A wish",
+					"phrases": [
+						"May your castles last the tide.",
+						"Look in the pools for me.",
+						"Come and walk the flats some day.",
+						"The sea says hello too.",
+						"Keep the bottle, and send it on.",
+						"Wave at the lighthouse for me.",
+						"Be gentle with yourself.",
+						"See you at low water."
+					]
+				}
+			],
+			"doodles": [
+				"none",
+				"shell",
+				"star",
+				"boat",
+				"wave",
+				"heart"
+			],
+			"doodle_names": [
+				"no drawing",
+				"a shell",
+				"a star",
+				"a little boat",
+				"a wave",
+				"a heart"
+			],
+			"lines": {
+				"label": "a bottle in the wrack",
+				"notice": "Your companion has spotted something glinting at the tide line.",
+				"message": "A bottle, stoppered with a cork, with a note curled up inside.",
+				"empty": "A bottle, washed up and empty: just a cork and a little light inside. Somebody could write in it.",
+				"first_empty": "Choose what to say, then send it out from the water's edge while the tide is going out.",
+				"full": "You already carry three bottles, so you leave this one for someone else.",
+				"had": "You've had this tide's bottle. The sea will leave another next tide.",
+				"covered": "The water is over the tide line just now.",
+				"away": "Walk up to it.",
+				"flood": "The tide is coming in, so a bottle set on it now would only come back. Send it on the ebb.",
+				"edge": "Walk down to the water's edge to send it.",
+				"none": "You haven't a bottle to send. The tide leaves them along the strandline.",
+				"sent": "You push the cork in tight and set the bottle on the ebb. It bobs, turns, and goes.",
+				"sent_companion": "Your companion watches it go, all the way out.",
+				"today": "You've sent two bottles today. The sea has enough to carry.",
+				"at_sea": "Four of your bottles are still out at sea. Wait till someone finds one.",
+				"friend": "%s sets a bottle on the ebb.",
+				"coins": "The first message you've read today: %d coins.",
+				"news_one": "A bottle you sent out has been found, by %s.",
+				"news_many": "Bottles you sent out have been found, by %s.",
+				"companion": "Your companion sniffs the cork, then sits close while you read."
+			}
+		}
+	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Ebbmere'). reveal.type 'tide': at the lowest tide the far bar at 'position' is bare; a companion in a form that can dig (dig.affordances) sent to the dig spot 'bar_dollar' brings up the sand-dollar, but only while the shared tide (TideClock; the same clock Server.Tide checks) is in its low window. The server honours the claim only inside that window plus 'grace_s', within 'radius' of 'position'.",
 	"secret": {
 		"id": "sand_dollar",

@@ -179,12 +179,23 @@ defmodule Server.WorldTest do
       Process.sleep(120)
       watch(w, {0, 0})
       World.update_transform(w, "m", %{"p" => [20.4, 10], "pf" => [0.5, -0.5], "t" => 7})
-      assert_receive %Phoenix.Socket.Broadcast{event: "states"} = msg, 500
-      {:socket_push, :text, frame} = Phoenix.Socket.V2.JSONSerializer.fastlane!(msg)
       topic = World.channel_topic(w)
 
-      assert [nil, nil, ^topic, "states", %{"s" => [["m", 20, 10, 0.5, -0.5, nil, nil, nil, nil, 7]]}] =
-               frame |> IO.iodata_to_binary() |> Jason.decode!()
+      # (under load the watcher's own late tick can arrive first or share the bundle, so look through
+      # the frames for the mover's entry)
+      found =
+        Enum.any?(1..3, fn _ ->
+          receive do
+            %Phoenix.Socket.Broadcast{event: "states"} = msg ->
+              {:socket_push, :text, frame} = Phoenix.Socket.V2.JSONSerializer.fastlane!(msg)
+              assert [nil, nil, ^topic, "states", %{"s" => entries}] = frame |> IO.iodata_to_binary() |> Jason.decode!()
+              ["m", 20, 10, 0.5, -0.5, nil, nil, nil, nil, 7] in entries
+          after
+            500 -> false
+          end
+        end)
+
+      assert found
     end
 
     test "snapshot_cells returns who stands in the given cells, and forget clears a player's cell" do

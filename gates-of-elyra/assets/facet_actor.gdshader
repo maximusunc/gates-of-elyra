@@ -32,6 +32,9 @@ uniform float rim = 0.12;              // how much darker an edge facet is (a hi
 uniform float min_taps = 2.0;          // of 4: how many must land on the figure for the facet to be drawn
 uniform float keep_eyes = 1.0;
 uniform float saturation = 1.06;
+uniform vec3 light_tint = vec3(1.0);   // the turning light's colour of the moment (FacetLight.tint, from FacetGround)
+uniform float tint_lit = 0.5;          // how much of it a facet facing the light takes (turned away: a little)
+uniform float tint_base = 0.15;
 
 varying vec4 vcol;
 
@@ -112,6 +115,7 @@ void fragment() {
 			float v = clamp(lit * 3.0, -1.0, 1.0);
 			v = floor(v * steps + 0.5) / steps;
 			col *= 1.0 + v * shade;
+			col *= mix(vec3(1.0), light_tint, tint_base + tint_lit * max(v, 0.0));
 			float l = luma(col);
 			col = mix(vec3(l), col, saturation);
 			// an eye: a dark texel here with colour on every side of it (an outline has dark along it)
