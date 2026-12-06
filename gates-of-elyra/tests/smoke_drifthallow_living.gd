@@ -59,6 +59,14 @@ func _process(_delta: float) -> bool:
 			_ice_checks()
 		32:
 			_look_checks()
+		33:
+			_snowman_checks()
+		34:
+			_skate_checks()
+		35:
+			_fish_start()
+		45:
+			_fish_checks()
 			return _finish()
 	return false
 
@@ -217,6 +225,145 @@ func _look_checks() -> void:
 	for k in 40:
 		own.update(0.1)
 	_check(own.look_level() == 0.0, "the view comes home")
+
+
+# ── the owner's three yeses ──
+
+func _snowman_checks() -> void:
+	var w = _own().winter()
+	var comp: CompanionView = _world._companion
+	var p = _world._player
+	var sent: Array = []
+	var paid: Array = []
+	w.send_snowman = func(i: int, form: String) -> void: sent.append([i, form])
+	w.send_paid = func(i: int) -> void: paid.append(i)
+	_check(w.spot_count() == 4 and ItemIcon.item_texture("dh_snowball") != null, "four patches of good snow, and the Use button's snowball")
+	var at: Vector2 = w.spot_at(0)
+	_check(w.snowman_view(0).get_parent() == _world._scenery and w.snowman_view(0).stage == 0, "an untouched patch, standing in the scenery")
+	p.position = at + Vector2(-20, 4)
+	comp.instruct_form("fox")
+	comp.position = at + Vector2(-40, 10)
+	_check(String(_own().place_action().get("verb", "")) == "Roll a snowball", "by the patch, Use says Roll a snowball")
+	_own().place_use()
+	_check(w.is_rolling() and sent.is_empty(), "you roll it a moment first")
+	for _k in 16:
+		_own().update(0.1)
+	_check(sent == [[0, "fox"]], "then the step is asked of the server (%s)" % [sent])
+	var me: String = _net.local_id()
+	var list := func(steps: int, left: int, topper: String) -> Array:
+		var out: Array = [{ "spot": 0, "steps": steps, "left_ms": left, "topper": topper }]
+		for k in range(1, 4):
+			out.append({ "spot": k, "steps": 0, "left_ms": 0, "topper": "" })
+		return out
+	_net.emit_signal("world_event", "snowman", { "snowmen": list.call(1, 600_000, ""), "spot": 0, "kind": "step", "by": me, "name": "" })
+	_check(int(w.snowman_state(0)["stage"]) == 1 and w.snowman_view(0).stage == 1 and String(w.snowman_entry(0)["prompt"]) == "Roll it bigger",
+		"everyone sees a snowball; next it wants rolling bigger")
+	_net.emit_signal("world_event", "snowman", { "snowmen": list.call(5, 1_500_000, "fox"), "spot": 0, "kind": "step", "by": "friend", "name": "Friend" })
+	_check(w.snowman_view(0).stage == 5 and w.snowman_view(0).topper == "fox" and String(w.snowman_state(0)["action"]) == "none",
+		"a friend finished it: a snowman with fox ears, and it just wants looking at")
+	_check(paid == [0], "we helped, so we ask for our share (%s)" % [paid])
+	_check(_own().place_action().is_empty(), "nothing for Use to do by a standing snowman")
+	w.age_snowmen(1500.0 - 120.0)
+	_check(String(w.snowman_state(0)["action"]) == "pat" and w.snowman_view(0).slump > 0.3 and String(_own().place_action().get("verb", "")) == "Pat it back up",
+		"near its end it slumps; Use pats it back up (%.2f)" % w.snowman_view(0).slump)
+	w.age_snowmen(200.0)
+	_check(w.snowman_view(0).stage == 0 and String(w.snowman_entry(0)["prompt"]) == "Roll a snowball", "and then it's gone, an untouched patch again")
+	_net.emit_signal("world_event", "snowmen", { "snowmen": list.call(3, 300_000, "") })
+	_check(w.snowman_view(0).stage == 3, "a newcomer sees the snowmen as they are")
+
+
+func _skate_checks() -> void:
+	var own = _own()
+	var w = own.winter()
+	var p = _world._player
+	var skate: Dictionary = _spec["dh_life"]["skate"]
+	var rc := WorldData.to_vec2(skate["rink"]["center"])
+	own.set_clear_ice(0)
+	p.position = rc
+	w.update(0.016)
+	_check(w.on_ice() and not p.glide.is_empty() and float(p.glide["speed"]) > p.speed, "on the swept round your feet glide")
+	var n0: int = w.blades().count()
+	p.velocity = Vector2(120, 0)
+	for _k in 12:
+		p.position += Vector2(6, 0)
+		w.update(0.05)
+	_check(w.blades().count() > n0, "and the blades leave lines (%d)" % w.blades().count())
+	var gt: GlowTrail = _world._world_art.get_node_or_null("GlowTrail")
+	_check(gt != null and gt.skip.is_valid() and bool(gt.skip.call(rc)) and not bool(gt.skip.call(Vector2(140, 800))), "no footprints on the ice; prints in the snow")
+	p.position = rc
+	w._wobble_cd = 0.0
+	p.velocity = Vector2(130, 0)
+	Input.action_press("ui_up")
+	Input.action_press("ui_left")
+	w.update(0.05)
+	Input.action_release("ui_up")
+	_check(w._wobbles == 1, "a sharp turn at speed: a wobble, arms out, and you stay up")
+	w._wobble_cd = 0.0
+	p.velocity = Vector2(130, 0)
+	w.update(0.05)
+	Input.action_release("ui_left")
+	_check(w._wobbles == 1 and p.velocity.length() < 60.0, "a hard turn back: a stop in a spray of ice")
+	# a friend skates up beside you and you link hands
+	p.position = rc
+	p.velocity = Vector2(40, 0)
+	_net.emit_signal("peer_joined", "skater")
+	_net.emit_signal("state_received", "skater", { "p": rc + Vector2(20, 0), "pf": Vector2.RIGHT, "c": rc + Vector2(30, 20), "cl": Vector2.RIGHT })
+	_world._presence_dir.flush_puppets()
+	var their: Node2D = _world._presence_dir.peer_avatar("skater")
+	if their != null:
+		their.position = rc + Vector2(20, 0)
+	for _k in 6:
+		w.update(0.25)
+	_check(their != null and w.linked_with() == "skater" and (their as PlayerView).glide.has("fps"), "a friend close by on the ice: you hold hands, and they glide too")
+	p.position = Vector2(140, 800)
+	w.update(0.05)
+	_check(not w.on_ice() and p.glide.is_empty() and w.linked_with() == "", "off the ice into the snow: walking again")
+	own.set_clear_ice(1)
+	p.position = Vector2(-260, 120)
+	w.update(0.05)
+	_check(w.on_ice(), "on a clear-ice day all of Glasswater is for skating")
+	p.position = Vector2(140, 800)
+	w.update(0.05)
+	own.set_clear_ice(0)
+	_net.emit_signal("peer_left", "skater")
+
+
+func _fish_start() -> void:
+	var fd = _world._fishing_dir
+	var holes: Array = _spec["fishing"]["holes"]
+	var h0 := WorldData.to_vec2(holes[0])
+	_check(fd._allowed and fd._water.cast_point(h0 - Vector2(24, 0), Vector2.RIGHT) != null, "you may fish here, through a hole")
+	var lake := WorldData.to_vec2(_spec["ponds"][0]["center"])
+	_check(fd._water.cast_point(Vector2(-40, 230), Vector2.RIGHT) == null and fd._water.cast_point(lake + Vector2(0, -40), Vector2.DOWN) == null,
+		"but not anywhere else on the frozen lake")
+	var w = _own().winter()
+	var i := _seat("dh_hole_stool_0")
+	_check(i >= 0 and w.stool_seats().has(i) and _world._seat_dir.quiet_seats.has(i), "a stool by each hole, which says its own word")
+	_world._player.position = PlayerView.seats.seat(i)["at"]
+	_world._seat_dir.sit_on(i)
+
+
+func _fish_checks() -> void:
+	var own = _own()
+	var fd = _world._fishing_dir
+	for _k in 3:
+		own.step(0.25)
+	_check(_world._player.is_sitting() and own._said.has("fish_sit"), "sat by the hole, looking into it")
+	_check(fd._water.cast_point(_world._player.position, _world._player.facing()) != null, "a cast from the stool lands in the hole")
+	_net._dispatch("inventory", { "items": [{ "item_def_id": 10, "name": "Fishing Rod", "category": "tool", "key": "rod", "quantity": 1 }] })
+	_net._dispatch("hotbar", { "slots": [10, null, null, null, null] })
+	fd.select_slot(0)
+	own.step(0.25)
+	_check(String(own.place_action().get("verb", "")) == "Cast", "sat by the hole with the rod, Use says Cast (not Stand up)")
+	own.place_use()
+	_check(fd._phase == "cast" and _world._player.is_sitting(), "and casts, still sitting")
+	fd._reel_in_quietly(false)
+	var w = own.winter()
+	_net.emit_signal("fish_caught", { "key": "minnow", "name": "Silver Minnow", "kind": "fish", "color": [0.8, 0.8, 0.9] })
+	_check(w.last_catch_line == "", "an ordinary catch is the fishing's own")
+	_net.emit_signal("fish_caught", { "key": "dh_starfin", "name": "Starfin", "kind": "rare_fish", "color": [0.22, 0.3, 0.58] })
+	_check(w.last_catch_line.begins_with("Up out of the dark"), "a starfin gets its own word")
+	_world._player.stand_up()
 
 
 func _check(cond: bool, label: String) -> void:
