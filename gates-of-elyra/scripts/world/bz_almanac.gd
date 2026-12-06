@@ -165,6 +165,28 @@ static func describe_wares(items: Array, pitches: Dictionary) -> String:
 	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + String(parts[-1])
 
 
+## THE PEDLAR: which road Nim came by on UTC `day` (an index into `pedlar.roads`), or -1 when she isn't here. One day in
+## every `every`, the road a hashed kind (DayClock.occasional). The server's twin is Server.Worlds.Bazaar.pedlar_road.
+static func pedlar_road(day: int, pedlar: Dictionary) -> int:
+	var roads: Array = pedlar.get("roads", [])
+	if roads.is_empty():
+		return -1
+	return DayClock.occasional(day, maxi(1, int(pedlar.get("every", 4))), roads.size(), int(pedlar.get("salt", 0)))
+
+
+## Whether the pedlar is due tomorrow (and isn't here today): what the lane says the day before.
+static func pedlar_due(day: int, pedlar: Dictionary) -> bool:
+	return pedlar_road(day, pedlar) < 0 and pedlar_road(day + 1, pedlar) >= 0
+
+
+## The keys of the curios on the pedlar's barrow on UTC `day` (none when she isn't here).
+static func pedlar_stock(day: int, pedlar: Dictionary) -> Array:
+	var r := pedlar_road(day, pedlar)
+	if r < 0:
+		return []
+	return ((pedlar.get("roads", []) as Array)[r] as Dictionary).get("stock", []).duplicate()
+
+
 ## The colour of a pitch's cloth, from who holds it (an index into `n` cloths), so a friend's pitch is always theirs.
 static func cloth_of(owner: String, n: int) -> int:
 	if n <= 0:
