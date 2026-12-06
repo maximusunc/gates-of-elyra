@@ -37,6 +37,7 @@ var _gloom := 0.0
 var _gloom_rect := Rect2()
 var _gloom_ward: Dictionary = {}
 var _region_glooms: Array = []  # [ { rect: Rect2, gloom: float } ] — per-region ambient darkness
+var _region_ease := {}          # region id -> how much its gloom is eased (lit sconces; set_region_ease)
 var _base_day_tint := Color.WHITE
 
 
@@ -87,6 +88,7 @@ func _setup_ruin(data: Dictionary) -> void:
 	_base_day_tint = _day_tint.color
 	# Per-region ambient gloom (the descent dimmer): cache each region's rect + declared darkness.
 	_region_glooms.clear()
+	_region_ease.clear()
 	for r in data.get("regions", []):
 		if r.has("gloom"):
 			var mn := WorldData.to_vec2(r["min"])
@@ -479,6 +481,14 @@ func _lift_gloom(region_id: String, value: float) -> void:
 	for rg in _region_glooms:
 		if String(rg.get("id", "")) == region_id:
 			rg["gloom"] = value
+			rg["lifted"] = true
+
+
+## KEEPING THE SANCTUARY (mechanics/worlds/the-ruin.gd): ease a region's ambient gloom by `amount` (the sconces kept lit
+## in it). Never below 0; a region the Waking has lifted keeps the Waking's value, and the Cistern's dark-until-kindled
+## still wins (it is applied on top, in _update_gloom). With nothing set, the gloom is exactly as before.
+func set_region_ease(region_id: String, amount: float) -> void:
+	_region_ease[region_id] = maxf(0.0, amount)
 
 
 ## The Waking bloom: a warm, full-screen wash that swells then fades — light flooding back the moment the
@@ -534,7 +544,9 @@ func _update_gloom(delta: float) -> void:
 func _region_gloom_at(pos: Vector2) -> float:
 	for rg in _region_glooms:
 		if (rg["rect"] as Rect2).has_point(pos):
-			return float(rg["gloom"])
+			if bool(rg.get("lifted", false)):
+				return float(rg["gloom"])
+			return maxf(0.0, float(rg["gloom"]) - float(_region_ease.get(String(rg["id"]), 0.0)))
 	return 0.0
 
 
