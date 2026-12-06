@@ -25,6 +25,9 @@ ITEMS = [
     {"id": 1062, "key": "dh_hare_tuft", "name": "Tuft of Hare Fur", "category": "material", "color": [0.94, 0.95, 0.98], "sell": 1},
     {"id": 1063, "key": "dh_birch_curl", "name": "Curl of Birch Bark", "category": "material", "color": [0.90, 0.86, 0.82], "sell": 1},
     {"id": 1064, "key": "dh_rosehips", "name": "Frozen Rosehips", "category": "food", "color": [0.82, 0.22, 0.20], "sell": 1},
+    # ice fishing's own catches (the spec's `fishing.catches`): a common fish the fishmonger buys, a rare one for the tank
+    {"id": 1065, "key": "dh_glass_char", "name": "Glass Char", "category": "fish", "color": [0.70, 0.80, 0.90], "sell": 4},
+    {"id": 1066, "key": "dh_starfin", "name": "Starfin", "category": "rare_fish", "color": [0.22, 0.30, 0.58]},
 ]
 
 # ── last night's tracks ─────────────────────────────────────────────────────────────────────────────────
@@ -102,6 +105,25 @@ CRACKS = [
     [[-120, 0], [-90, 90], [-130, 170], [-90, 260], [-40, 360]],
 ]
 
+# ── the owner's three yeses (2026-12-06): a snowman to build, skating, ice fishing ─────────────────────
+# Snowmen: four authored patches of good snow round where you arrive and on Glasswater's south shore.
+SNOWMAN_SPOTS = [(140, 800), (-160, 830), (-130, 530), (320, 760)]
+# Skating: a round of Glasswater swept clear every night (every day), and the whole lake on clear-ice days.
+RINK = {"center": [-40, 230], "radius": 115}
+BROOM = (40, 428)
+# Ice fishing: four holes cut through the ice, each with a little stool on its west side (you sit facing it).
+HOLES = [(-330, 130), (-220, 20), (-110, 30), (130, 330)]
+STOOL_OFF = (-24, 0)
+STOOL_SEATS = [{"id": "dh_hole_stool_%d" % i, "at": [x + STOOL_OFF[0], y + STOOL_OFF[1]], "face": [1, 0],
+                "off": [x + STOOL_OFF[0] - 14, y + 14], "pose_lift": 3} for i, (x, y) in enumerate(HOLES)]
+# `reach`: how far from a hole the server lets a cast land in it; as far as the client's cast reaches (96 + the hole).
+FISHING = {
+    "holes": [list(h) for h in HOLES], "hole_radius": 12, "reach": 110,
+    "keep": ["minnow", "perch", "loach", "old_boot", "driftwood", "sea_glass"],
+    "catches": [{"item": "dh_glass_char", "weight": 30, "ring": {"window": 0.13, "speed": 1.1}},
+                {"item": "dh_starfin", "weight": 3, "ring": {"window": 0.095, "speed": 1.45}}],
+}
+
 LIFE = {
     "tracks": {
         "rule": {"mode": "shuffle", "per_day": 1, "salt": 61},
@@ -167,5 +189,89 @@ LIFE = {
         "min_zoom": 0.55, "margin": 70.0, "ease": 1.4, "max_points": 400,
         "lines": ["You stop and look back. Two lines of prints come all the way across the snow to here: yours, fairly straight, and one that wanders off and comes back, and off and back again.",
                   "You look back along the way you came. The snow is already filling it in, from the far end first."],
+    },
+    # ── A SNOWMAN TO BUILD: five steps at an authored patch, by anyone; it stands a long while, then slumps back into
+    # the snow. The server holds each one (Server.Worlds.Drifthallow, `snowman`); the rules are DhSnowman's (twins).
+    "snowmen": {
+        "spots": [{"id": "dh_snowman_%d" % i, "at": list(p)} for i, p in enumerate(SNOWMAN_SPOTS)],
+        "steps": 5, "reach": 44, "idle_s": 600, "stand_s": 1500, "fade_s": 240, "gap_s": 2.5, "coins": 3,
+        "roll_s": 1.4, "help_near": 90,
+        "sprite": S + "dh_snowman.png", "frame": [32, 48], "foot": [16, 46],
+        "topper_sprite": S + "dh_snowman_toppers.png", "topper_frame": [20, 14], "topper_at": [10, 13],
+        "verbs": ["Roll a snowball", "Roll it bigger", "Lift the middle on", "Add a head", "Give it a face"],
+        "labels": ["a good patch of snow", "a snowball", "a big snowball", "half a snowman", "a snowman with no face", "a snowman"],
+        "lore": [
+            "Deep, soft, sticky snow, and nobody has touched it. It's the right snow for a snowman.",
+            "A snowball, waiting to be rolled bigger.",
+            "A big round snowball with a trail behind it where it was rolled. It wants a middle.",
+            "Two snowballs, one on the other. It wants a head.",
+            "Three snowballs, stacked. It's looking at nothing yet. It wants a face.",
+            "A snowman, with stones for eyes, a pine-cone nose and birch-twig arms. It looks very pleased to be here.",
+        ],
+        "lines": {
+            "steps": [
+                "You pack a snowball and set it rolling. It picks up snow as it goes.",
+                "You roll it round and round until it's as big as it will go. It leaves a bare green-blue stripe behind it.",
+                "You roll a middle and heave it up on top. It sits there, wobbling slightly, then settles.",
+                "A small round head, set on carefully. It's starting to look like somebody.",
+                "Two stones for eyes, a pine cone for a nose, two birch twigs for arms. There. A snowman.",
+            ],
+            "together": "Two of you at it: it goes up twice as fast, and it's twice as lopsided.",
+            "companion": "Your companion pushes at the snowball with its nose, helping, it thinks.",
+            "pat": "You pat its sides back into shape. It'll stand a while longer.",
+            "standing": "It's finished. It just wants looking at.",
+            "slumping": "It's slumping, softly, back into the snow. Pat it back into shape?",
+            "away": "Walk up to it first.",
+            "paid": "%d coins, for a snowman well made.",
+            "friend": "Someone is building a snowman.",
+        },
+        # what your companion gives the snowman as you finish it, by its shape (and what it does about it)
+        "toppers": {"fox": "fox", "rabbit": "rabbit", "cat": "cat", "wolf": "wolf", "bird": "bird"},
+        "topper_lines": {
+            "fox": "Your fox looks at the snowman, then at you. The snowman has fox ears now. It sits beside it, very proud.",
+            "rabbit": "Your rabbit stands up tall beside it. The snowman has two long ears now, for company.",
+            "cat": "Your cat sniffs the snowman and decides it may stay. It has two small pointed ears now.",
+            "wolf": "Your wolf leans against the snowman. It has a wolf's ears now, and looks a little wilder.",
+            "bird": "Your bird flutters up and perches on the snowman's head, and leaves a twig there like a little crest.",
+            "sprig": "You give it a sprig of pine for a hat.",
+        },
+    },
+    # ── SKATING: the swept round of Glasswater every day, and the whole lake on clear-ice days. On it you glide (low
+    # friction, long slow strides, a coast when you let go); you never fall. Two skaters close together link hands.
+    "skate": {
+        "rink": RINK, "lake_inset": 14, "rink_alpha": 0.34,
+        "glide": {"accel": 1.5, "speed": 150.0, "fps": 3.0},
+        "mark_life": 150.0, "mark_step": 7.0,
+        "pair": {"near": 36.0, "hold": 1.0, "pull": 1.6},
+        "wobble": {"speed": 95.0, "turn": -0.55, "cooldown": 6.0},
+        "companion": {"gap": [2.6, 4.4], "ways": {"fox": "skid", "wolf": "skid", "rabbit": "slide", "bird": "skim", "cat": "watch"}},
+        "broom": BROOM,
+        "lines": {
+            "first": "Your boots find the swept ice and slide. You push off, and glide.",
+            "clear": "The whole of Glasswater is clear today. You could skate all the way across.",
+            "off": "You glide off the swept ice into the snow, and stop.",
+            "pair": "You and %s skate hand in hand, round and round.",
+            "wobble": ["Your feet go two ways at once. You wobble, arms out, and stay up.",
+                       "A wobble, a windmill of arms, and you're still up. Nobody saw. Your companion saw."],
+            "stop": "You dig your blades in and stop in a spray of ice.",
+            "companion": {
+                "skid": "Your companion runs out after you, skids, spins half round, and comes back for more.",
+                "slide": "Your rabbit hops onto the ice and slides along on its belly, ears flat, delighted.",
+                "skim": "Your bird skims along beside you, a hand's width over the ice.",
+                "watch": "Your cat puts one paw on the ice, takes it back, and sits down at the edge to watch you.",
+            },
+        },
+    },
+    # ── ICE FISHING: the holes and what comes up through them are the spec's `fishing` block (Server.Fishing); this is
+    # what the world says about it, and the stools beside the holes (`seats`).
+    "ice_fishing": {
+        "seat_prefix": "dh_hole_stool_",
+        "lines": {
+            "sit": "You sit on the little stool by the hole. The water in it is black and very still, and breathes a thread of steam.",
+            "no_rod": "A good place to fish, with a rod. There's one on a post by the little pond in the Vale.",
+            "companion": "Your companion settles beside you and stares into the hole, as if something might come up and say hello.",
+            "dh_glass_char": "A glass char, pale as the ice it came up through. It's cold enough to hurt your fingers.",
+            "dh_starfin": "Up out of the dark comes a starfin, deep blue and freckled with tiny lights. A rare one: it would look lovely in your tank.",
+        },
     },
 }
