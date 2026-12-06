@@ -20,6 +20,10 @@ import json
 import math
 import os
 import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bazaar_keepers as BK  # noqa: E402
 
 LRNG = random.Random(0xB1440)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -118,6 +122,10 @@ BAZAAR_TALK = [
     "The fishmonger knows everybody. Everybody's fish, anyway.",
     "That alley off the west lane? Nobody goes down it. Nobody I know.",
     "Every road ends up here, sooner or later. Every road and everybody on it.",
+    "Oren goes to the fountain for water now and then. Wait at his stall: he always comes running.",
+    "Grandmother Ottoline sits by the fountain every so often and tells anyone who'll listen how it used to be a puddle.",
+    "Tamsin's always borrowing Bryony's tools. Bryony pretends to mind.",
+    "Nim the pedlar comes up the far road every few days. Never the same road twice running, some say.",
 ]
 REMARKS = {
     "bd": "Something from Bobbledown! Not a corner on it, look.",
@@ -142,13 +150,14 @@ REMARKS = {
     "tw": "From Thimblewick! Look how small. Look how small!",
     "ur": "From Underroot, under the great tree. Mind, it's not used to light.",
     "va": "From the Vale! Home, that is.",
+    "bz": "Something off Nim's barrow! From the far road, that is. Beyond every map.",
     "fish": "A rare one! That deserves a tank, not my barrel. Don't tell the fishmonger.",
 }
 WORLDS = {"bd": "Bobbledown", "ck": "Clickton", "dz": "Dozewood", "dh": "Drifthallow", "eb": "Ebbmere",
           "hz": "Farmeadow", "gw": "Glintwold", "gf": "Glyphfall", "hs": "Hollowsong", "lf": "Lanternfold",
           "ll": "Lingerlong", "lr": "Loftreach", "mz": "the Maze", "nh": "Nocthollow", "oh": "Ohmstead",
           "rb": "the Riverbank", "sh": "Steamhollow", "sg": "Stillglass", "ru": "the Ruin", "tw": "Thimblewick",
-          "ur": "Underroot", "va": "the Vale"}
+          "ur": "Underroot", "va": "the Vale", "bz": "the far road"}
 # built-in items that belong to one world (no prefix of their own)
 KEYS = {"drowsy_blossom": "dz", "moss_mint": "dz", "sleepbud": "dz", "drowse_tea": "dz", "spark": "oh"}
 
@@ -248,6 +257,12 @@ def person(r):
 
 
 def build(stalls, holders, special, sq_center, walkable):
+    """See build_all: kept for callers that want only the market's own block and seats."""
+    block, seats, _items = build_all(stalls, holders, special, sq_center, walkable)
+    return block, seats
+
+
+def build_all(stalls, holders, special, sq_center, walkable):
     """The `bazaar` block, the fountain-rim `seats`, and the four empty stalls turned into travellers' pitches (their
     type and label only: they stay exactly where they were). `stalls`/`holders` are the generator's prop dicts."""
     def dist(a, b):
@@ -350,4 +365,10 @@ def build(stalls, holders, special, sq_center, walkable):
         "turn": {"near": 46.0, "far": 64.0},
         "shoppers": shoppers,
     }
-    return block, seats
+    # The keepers (names and rounds) and the visiting pedlar: tools/bazaar_keepers.py.
+    spot = {"at": [round(sq_center[0] - 150), round(sq_center[1] - 10)],
+            "barrow": [round(sq_center[0] - 150), round(sq_center[1] - 38)]}
+    keepers, pedlar, items = BK.build(stalls, holders, special, minded, GOODS, sq_center, walkable, LRNG, spot)
+    block["keepers"] = keepers
+    block["pedlar"] = pedlar
+    return block, seats, items

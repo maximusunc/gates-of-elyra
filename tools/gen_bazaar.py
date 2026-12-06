@@ -372,7 +372,7 @@ carpenter.update({"type": "carpenter", "label": "the carpenter", "builds": "hous
 import os, sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bazaar_living as BL  # noqa: E402
-BZ, RIM_SEATS = BL.build(stalls, holders, special, SQ_C, walkable)
+BZ, RIM_SEATS, BZ_ITEMS = BL.build_all(stalls, holders, special, SQ_C, walkable)
 
 # ── checks ────────────────────────────────────────────────────────────────────────────────────────────
 all_props = special + lanterns + stalls + holders + rugs + alley
@@ -496,6 +496,8 @@ out.append('\t"sit_lines": %s,' % json.dumps(["You sit on the fountain's rim. Th
                                               "You sit a while on the rim and watch the lane go by."]))
 out.append('\t"_bazaar_comment": %s,' % json.dumps("LIVING IN THE BAZAAR (docs/worlds/bazaar.md): market talk, fresh in, crying the wares, the travellers' pitches, the fountain's rim. Data from tools/bazaar_living.py; read by mechanics/worlds/bazaar.gd and Server.Worlds.Bazaar."))
 out.append('\t"bazaar": %s,' % json.dumps(BZ, ensure_ascii=False, separators=(", ", ": ")))
+out.append('\t"_items_comment": %s,' % json.dumps("The world's own items (docs/world-kit.md, ids 1440-1459): the curios on Nim the pedlar's barrow (tools/bazaar_keepers.py)."))
+out.append('\t"items": [\n%s\n\t],' % block(BZ_ITEMS))
 out.append('\t"_secret_comment": %s,' % json.dumps("This world's one SECRET (docs/home-world-and-secrets-design.md, W-5): no puzzle, a small shiny treasure found only by wandering, at the end of the forgotten alley off the west lane. The server honours a claim only here, within 'radius' of 'position'."))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_walkers_comment": %s,' % json.dumps("Walking traffic: server-simulated like any ambient pal (shared, so everyone sees the same crowd; the walls keep them in the lane), drawn by the client as people from each 'person' appearance."))
