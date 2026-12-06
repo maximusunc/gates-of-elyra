@@ -54,3 +54,36 @@
 >
 > Tests: `test_gw_almanac` (shared quarter vectors), `smoke_glintwold_living`, `server/test/glintwold_living_test.exs`;
 > look with `tests/shot_glintwold.gd -- <dir> cutter hold rim rose marks spires bench`.
+
+## The owner's yes (2026-12): the turning light tints the whole wold
+
+> **The light's colour.** The light now carries colour as it comes round, the same for everyone at the same moment:
+> **warm gold** while it stands in the north-west, **pale sea-green** in the north-east, **rose** in the south-east and
+> **cool violet-blue** in the south-west. Each colour holds round its quarter's middle and eases into the next across the
+> quarter's edge (`FacetLight.tint`, a pure function of the same angle, so of the shared clock; `light_tint_hold` 0.4), so
+> a ten-minute turn is four slow moods and the wold looks different depending on when you arrive. The quarters are the
+> cutter's stone's, so the colour the whole place is washed in is the colour a shard held up right now is cut in: a gold
+> glint is literally cut under the gold light, with no new server state.
+>
+> **Where it lands.** Everything takes it, as one light:
+> - **the ground** (`gw_facet.gdshader`'s `light_tint`): a facet takes more of the colour the more squarely it faces the
+>   light (`tint_lit`), so the colour rakes across the hills with the shading; the sky past the edge takes it too
+>   (`tint_sky`). The **water** is held back a little against the scene's wash (`tint_water` is negative), so the lake stays
+>   water-blue in the gold and the rose instead of turning to grass;
+> - **the visitors** (`facet_actor.gdshader`, the one shared material): their lit triangles catch the colour
+>   (`actor_tint_lit`, `actor_tint_base`), so outfits and animals stay their own colours;
+> - **everything else** (trees, spires, hills, props, the stone's shards, creatures, rays): the scene's CanvasModulate wash,
+>   `FacetLight.wash(atmosphere.day_tint, tint, light_wash)` with `light_wash` 0.75, written by the world's director four
+>   times a second through the world controller's new `set_light_wash`. The HUD is on its own layer and never tinted.
+>
+> The old local, per-player day cycle (a faint warm drift) is off for Glintwold (`daycycle.enabled: false`), since the
+> shared light now does that job. Cost: one more uniform on each of the two shaders a frame (FacetGround already wrote the
+> angle) and one colour write four times a second; `FacetGround._process` measures about 5 µs a frame headless.
+>
+> All the numbers are in `gates-of-elyra/tools/lowpoly/glintwold_look.json` (ground `light_tints`, `light_tint_hold`,
+> `tint_lit`, `tint_water`, `tint_sky`, `light_wash`, `actor_tint_*`), merged into the spec by `tools/gen_glintwold_world.py`.
+> Tests: `test_facet_light` (colours by quarter, hold and ease, no seam where the turn wraps, shared, gentle, the wash),
+> `smoke_glintwold_look` (pins the clock at the four quarters: the ground, the visitors and the scene's wash all take the
+> quarter's colour). Look with `tests/shot_glintwold.gd -- <dir> tint_0 tint_0.25 tint_0.5 tint_0.75 lake_0 lake_0.5`
+> (`tint_<f>` by the stone with a friend, `lake_<f>` on Cutwater's shore, `f` how far through the turn). Shots:
+> `shots/glintwold/glintwold_light_turn.png` and `glintwold_light_lake.png` (gold, sea-green / rose, violet).

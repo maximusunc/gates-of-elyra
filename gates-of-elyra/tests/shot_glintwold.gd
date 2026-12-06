@@ -6,7 +6,8 @@ extends SceneTree
 ## Stages: "cutter" (the cutter's stone and its dial, rough shards about), "hold" (holding a shard up to the light),
 ## "rim" (three glints set on the rim, their rays to the stone), "rose" (every setting full), "marks" (a return visit:
 ## you and your companion on today's two places, the stone closing), "spires" (sitting on the bench among the spires,
-## a face flashing), "bench" (sitting on the bench facing the stone, a friend beside you).
+## a face flashing), "bench" (sitting on the bench facing the stone, a friend beside you), "tint_<f>" / "lake_<f>"
+## (the turning light's colour f of the way through a turn, by the stone with a friend / on Cutwater's shore).
 
 const GW_ID := "17171717-1717-1717-1717-171717171717"
 const LOOK := { "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "moss", "hair_color": "wheat", "skin_tone": "umber" } }
@@ -19,6 +20,7 @@ var _at := -1
 var _start := 0
 var _spec: Dictionary
 var _hold_at := Vector2.INF
+var pd_has_peer := false
 
 
 func _process(_delta: float) -> bool:
@@ -149,6 +151,23 @@ func _next() -> void:
 			var seats: SeatLogic = _world._seat_dir._seats
 			_world._seat_dir.sit_on(seats.index_of("tines_bench_a"), true)
 			gw._spire_at = Vector2.INF
+		_ when String(_stages[_at]).begins_with("tint_") or String(_stages[_at]).begins_with("lake_"):
+			# THE LIGHT'S COLOUR at a point of the turn: "tint_<f>" by the stone, "lake_<f>" on Cutwater's shore,
+			# f = how far through the turn (0 gold .. 0.25 sea-green .. 0.5 rose .. 0.75 violet). The UI stays up.
+			var parts := String(_stages[_at]).split("_")
+			var f := float(parts[1])
+			var target := 1_764_000_000_000 - (1_764_000_000_000 % 600_000) + int(f * 600_000.0)
+			net._clock_offset_ms = float(target) - Time.get_unix_time_from_system() * 1000.0
+			var ui := _world.get_node_or_null("UI") as CanvasLayer
+			if ui != null:
+				ui.visible = true
+			if parts[0] == "tint":
+				_stand(hs + Vector2(-150, 60), hs + Vector2(-115, 75))
+				if not pd_has_peer:
+					pd_has_peer = true
+					_peer_at(hs + Vector2(-190, 50))
+			else:
+				_stand(Vector2(700, 480), Vector2(735, 492))
 		"bench":
 			var b: Vector2 = _entry("heart_bench")["pos"]
 			_world._player.position = b + Vector2(0, 14)

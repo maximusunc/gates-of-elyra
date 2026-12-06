@@ -101,6 +101,41 @@ func _process(_delta: float) -> bool:
 	ground._process(0.016)
 	fails += _check(absf(angle_difference(la, ground.light_angle())) > 1.0, "the light angle follows the clock and config")
 
+	# the light carries COLOUR: pinned to four points of a turn, the ground, the visitors and the whole scene's wash
+	# all take the same colour, the quarter's own (gold, sea-green, rose, violet), from the shared clock
+	ground._cfg["light_start"] = -135.0
+	var net := root.get_node("/root/Net")
+	var gw: Node = null
+	for d in _world._kit_dirs:
+		if d.has_method("light_color"):
+			gw = d
+	fails += _check(gw != null, "Glintwold's director is here to wash the scene")
+	fails += _check(not _world.is_daycycle_enabled(), "the local day cycle is off (the light's colour is the wash)")
+	var turn0 := 1_764_000_000_000 - (1_764_000_000_000 % 600_000)
+	var seen: Array = []
+	for q in 4:
+		net._clock_offset_ms = float(turn0 + q * 150_000) - Time.get_unix_time_from_system() * 1000.0
+		ground._process(0.016)
+		var want := FacetLight.tint_from_config(ground._cfg, net.server_unix_ms())
+		var got: Color = ground.light_tint()
+		var gv: Vector3 = (ground.material as ShaderMaterial).get_shader_parameter("light_tint")
+		var av: Vector3 = pm.get_shader_parameter("light_tint") if pm != null else Vector3.ZERO
+		fails += _check(absf(got.r - want.r) + absf(got.g - want.g) + absf(got.b - want.b) < 0.01
+			and gv.is_equal_approx(Vector3(got.r, got.g, got.b)) and av.is_equal_approx(gv),
+			"quarter %d: the ground and the visitors take the light's colour from the clock" % q)
+		if gw != null:
+			gw._turn()
+			var wash := FacetLight.wash(WorldData.to_color(spec["atmosphere"]["day_tint"]), got,
+				float(spec["art"]["entities"]["ground"].get("light_wash", 0.0)))
+			var dt: Color = _world._day_tint.color
+			fails += _check(absf(dt.r - wash.r) + absf(dt.g - wash.g) + absf(dt.b - wash.b) < 0.01,
+				"quarter %d: the whole scene (trees, spires, creatures) is washed with it" % q)
+		seen.append(got)
+	fails += _check(seen.size() == 4 and (seen[0] as Color).r > (seen[0] as Color).b and (seen[3] as Color).b > (seen[3] as Color).r
+		and (seen[1] as Color).g > (seen[1] as Color).r and (seen[2] as Color).r > (seen[2] as Color).g,
+		"gold, then sea-green, then rose, then violet")
+	net._clock_offset_ms = 0.0
+
 	# a step flashes the facet underfoot
 	var before: int = ground._next
 	ground.add_pulse(Vector2(10, 10))

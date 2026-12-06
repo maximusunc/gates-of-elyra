@@ -50,6 +50,9 @@ var _acc := 0.0
 var _said := {}
 var _angle := FacetLight.DEFAULT_START
 var _quarter := -1
+var _base_tint := Color(1, 1, 1)  # the world's own wash (atmosphere.day_tint), coloured by the light
+var _wash := 0.0                  # how far the light's colour reaches the whole scene (ground `light_wash`)
+var _light := Color(1, 1, 1)      # the light's colour now (FacetLight.tint)
 
 # the bag
 var _rough := 0
@@ -110,6 +113,8 @@ func configure(data: Dictionary) -> void:
 	_marks = gw.get("marks", {})
 	_spire_cfg = gw.get("spires", {})
 	_ground = ((data.get("art", {}) as Dictionary).get("entities", {}) as Dictionary).get("ground", {})
+	_base_tint = WorldData.to_color((data.get("atmosphere", {}) as Dictionary).get("day_tint", [1.0, 1.0, 1.0]))
+	_wash = float(_ground.get("light_wash", 0.0))
 	_names = _cut.get("names", ["gold", "teal", "rose", "violet"])
 	_glint_keys = _cut.get("glints", ["gw_glint_gold", "gw_glint_teal", "gw_glint_rose", "gw_glint_violet"])
 	_colors = []
@@ -142,10 +147,16 @@ func update(delta: float) -> void:
 		_spire_acc = 0.0
 
 
-## Where the light stands now (the ground's own angle, so the dial and the rays agree with every shaded face).
+## Where the light stands now (the ground's own angle, so the dial and the rays agree with every shaded face), and
+## its colour, which washes the whole scene gently (trees, spires, creatures, props: the CanvasModulate) while the
+## ground and the visitors take it on their lit faces (their shaders, fed by FacetGround).
 func _turn() -> void:
 	var fg: FacetGround = kit.world_art.facet_ground() if kit != null and kit.world_art != null else null
 	_angle = fg.light_angle() if fg != null else FacetLight.from_config(_ground, kit.now_ms() if kit != null else 0)
+	_light = fg.light_tint() if fg != null else FacetLight.tint(_angle, FacetLight.tints_from_config(_ground),
+		float(_ground.get("light_tint_hold", FacetLight.DEFAULT_HOLD)))
+	if _wash > 0.0 and kit != null and kit.host != null and kit.host.has_method("set_light_wash"):
+		kit.host.set_light_wash(FacetLight.wash(_base_tint, _light, _wash))
 	var q := GwAlmanac.quarter(_angle)
 	if q != _quarter:
 		_quarter = q
@@ -156,6 +167,11 @@ func _turn() -> void:
 
 func light_quarter() -> int:
 	return _quarter
+
+
+## The turning light's colour now (for the checks).
+func light_color() -> Color:
+	return _light
 
 
 func _look_round() -> void:
