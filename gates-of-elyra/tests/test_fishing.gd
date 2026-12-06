@@ -20,6 +20,7 @@ static func run_all() -> int:
 	fails += _test_no_water_in_reach_means_no_cast()
 	fails += _test_water_a_world_adds_counts()
 	fails += _test_far_water_is_skipped_but_near_water_found()
+	fails += _test_holes_in_the_ice_are_the_only_water()
 	return fails
 
 
@@ -130,3 +131,15 @@ static func _test_far_water_is_skipped_but_near_water_found() -> int:
 	var dry: Variant = w.cast_point(Vector2(1000, 1000), Vector2.DOWN)
 	return _ok(near is Vector2 and w.is_water(near) and river is Vector2 and w.is_water(river) and dry == null,
 		"a cast only looks at water in reach, and still finds it at the far edge of reach")
+
+
+## A world that fishes through holes in the ice (Drifthallow): only the holes are water, never its frozen ponds, and
+## a cast from the stool beside one lands in it.
+static func _test_holes_in_the_ice_are_the_only_water() -> int:
+	var w := FishingWater.from_world({ "ponds": [{ "center": [0, 0], "radius": 200 }],
+		"fishing": { "holes": [[40, 0]], "hole_radius": 12 } })
+	var p: Variant = w.cast_point(Vector2(16, 0), Vector2.RIGHT)
+	return _ok(w.is_water(Vector2(40, 0)) and w.is_water(Vector2(51, 0)) and not w.is_water(Vector2(54, 0))
+		and not w.is_water(Vector2(-60, 0)) and p != null and (p as Vector2).distance_to(Vector2(40, 0)) <= 12.0
+		and w.cast_point(Vector2(-100, 0), Vector2.LEFT) == null and (FishingWater.from_world({}).has_water() == false),
+		"holes in the ice are the only water, and a cast from beside one lands in it")
