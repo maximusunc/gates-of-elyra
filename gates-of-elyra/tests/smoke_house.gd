@@ -11,7 +11,8 @@ extends SceneTree
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_house.gd
 
 const OWNER := "owner-under-test"  # the fixture's home.owner_id
-const BUILD_MS := 3000
+# Long enough that a slow load on a busy machine still catches the house mid-build.
+const BUILD_MS := 9000
 
 var _world: Node
 var _net: Node
@@ -157,14 +158,13 @@ func _process(_delta: float) -> bool:
 			_ok(_world.hint_text().contains("minute") or _world.hint_text().contains("frame"), "she says how it's going: %s" % _world.hint_text())
 			# No axe at home.
 			_ok(not _world._harvest_dir._allowed, "no chopping at home")
-			_wait = 0
+			_wait = Time.get_ticks_msec()
 			_step = 1
 		1:
-			_wait += 1
 			if view.built:
 				_ok(true, "the time's up: it's finished")
 				_step = 2
-			elif _wait > 3000:
+			elif Time.get_ticks_msec() - _wait > BUILD_MS + 6000:
 				_ok(false, "the time's up: it's finished")
 				_step = 9
 		2:
