@@ -300,15 +300,16 @@ props("peg_corner", 4, "dewdrop", "a bead of dew")
 ALL_PROPS = SPECIAL + PROPS
 
 # ══ THE PICNIC (docs/worlds/thimblewick.md, "The picnic") ════════════════════════════════════════════════════════════
-# Somebody's handkerchief has come down flat on Teacup Green, just east of the cup, under the clover that stands over
-# it like a parasol, and somebody has set out a picnic on it at your size: a crumb of cake as big as a hay bale, a green
-# bottle top brimming with elderflower cordial, a doll's teacup at every place. Four places round the edge (the kit's
+# Somebody's handkerchief has come down flat on Teacup Green, just east of the cup, with a clover leaf standing behind
+# it, and somebody has set out a picnic on it at your size: a crumb of cake as big as a hay bale, a green bottle top
+# brimming with elderflower cordial, and a doll's teacup for whoever sits down. Four places round the edge (the kit's
 # seats); ants carry the crumbs off to a nest in the grass. Laid out AFTER the seeded scatter (so nothing else in the
-# garden moves): whatever the scatter put on the cloth or in its way is cleared.
+# garden moves): whatever the scatter put on the cloth, in its way or just south of it (a stalk there would rise
+# straight up over it) is cleared.
 PICNIC_C = (335, 186)
 HANKY_W, HANKY_H = 136, 80                 # the sprite; props sit with their feet 8 px below their point
 PICNIC_RECT = (PICNIC_C[0] - 64, PICNIC_C[1] - 36, 128, 72)
-PICNIC_CREST = (315, 120)                  # the clover over it, kept: its parasol
+PICNIC_CREST = (315, 120)                  # the clover leaf standing behind it, kept
 PICNIC_NEST = (432, 236)
 PICNIC_CRUMB = (318, 190)
 
@@ -522,7 +523,7 @@ PICNIC = {
         "a snail, taking its time. So should you.",
     ],
     "lines": {
-        "sit": "You sit down on the handkerchief. Somebody has set out a picnic: a crumb of cake as big as a hay bale, a bottle top of cordial, and a doll's teacup at every place.",
+        "sit": "You sit down on the handkerchief. Somebody has set out a picnic: a crumb of cake as big as a hay bale, a bottle top of cordial, and a doll's teacup to drink it from.",
         "alone": "There are a few leaves at the bottom of your cup, but they don't make anything much. Tea leaves like company.",
         "together": "You both look into your cups. The leaves at the bottom have made one picture between them: %s",
         "toast": "Somebody sits down with you. You both lift your cups.",
