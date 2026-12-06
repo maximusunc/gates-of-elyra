@@ -2,6 +2,17 @@
 
 This is one list of the ideas the world notes held back, left unbuilt, or marked as needing the owner's yes, gathered in one place and grouped by world. None of them is built or agreed; each waits for the owner to choose before anything is made.
 
+## Decided (owner, 2026-12-06)
+**Yes, to be built:**
+- The Bazaar: a visiting trader; named stallholders with routines.
+- Drifthallow: a snowman to build; skating; ice fishing.
+- Ebbmere: message bottles.
+- Glintwold: the turning light tinting the wold.
+- Loftreach: your own kite; a paper bird.
+- Thimblewick: sounds for the garden; a picnic spot.
+
+**Passed on:** everything else below. It is kept as a record, not a to-do list.
+
 ## The Bazaar
 - Selling from a pitch, so the travellers' display becomes a real stall (touches the trade, which was left alone).
 - A visiting trader who comes on certain days.
