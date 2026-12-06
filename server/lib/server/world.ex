@@ -114,6 +114,13 @@ defmodule Server.World do
   @spec wards(String.t()) :: [map()]
   def wards(world_id), do: GenServer.call(via(world_id), :wards)
 
+  @doc """
+  Read-only: the distinct players whose companions (or wedges) weight any plate of ward `ward_id` in `world_id` right
+  now (the Ruin's Tally asks whether the Paired Hall was opened by two pairs). Changes nothing.
+  """
+  @spec ward_holders(String.t(), String.t()) :: [String.t()]
+  def ward_holders(world_id, ward_id), do: GenServer.call(via(world_id), {:ward_holders, to_string(ward_id)})
+
   @doc "The channel topic every player in `world_id` is joined to (where the tick's bundles go)."
   @spec channel_topic(String.t()) :: String.t()
   def channel_topic(world_id), do: "world:" <> world_id
@@ -267,6 +274,13 @@ defmodule Server.World do
   def handle_call({:snapshot_cells, cells}, _from, state), do: {:reply, in_cells(state, cells), state}
 
   def handle_call(:wards, _from, state), do: {:reply, Server.RuinMechanisms.to_list(state.wards), state}
+
+  def handle_call({:ward_holders, id}, _from, state) do
+    holders =
+      for {{^id, _plate}, set} <- state.occupants, user <- set, uniq: true, do: user
+
+    {:reply, holders, state}
+  end
 
   def handle_call(:ambient, _from, state), do: {:reply, Server.AmbientPals.to_list(state.ambient), state}
 
