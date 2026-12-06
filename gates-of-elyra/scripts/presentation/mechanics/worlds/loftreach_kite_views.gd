@@ -120,7 +120,7 @@ class Draw extends RefCounted:
 		var fwd := look.normalized() if look.length() > 0.01 else Vector2.RIGHT
 		if absf(fwd.y) > 0.9:
 			fwd = Vector2(signf(fwd.x) if fwd.x != 0.0 else 1.0, fwd.y * 0.4).normalized()
-		var s := 5.0 * scale
+		var s := 6.5 * scale
 		var dir := Vector2(signf(fwd.x) if absf(fwd.x) > 0.05 else 1.0, 0.0)
 		var nose := p + dir * s * 1.4 + Vector2(0.0, fwd.y * s * 0.6)
 		var tail := p - dir * s * 1.2

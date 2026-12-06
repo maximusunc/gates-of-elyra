@@ -15,7 +15,8 @@ From the world kit (`docs/world-kit.md`) there is only plumbing:
 There is no fire, no chimes, no garden bed and no gestures. Everything else is Loftreach's own:
 - the world director, `scripts/presentation/mechanics/worlds/loftreach.gd`;
 - the pure `LrSky`, `scripts/world/lr_sky.gd`, which it reads;
-- a server hook for the one reward the server must judge itself, `server/lib/server/worlds/loftreach.ex`;
+- a server hook for what the server must judge itself (the cloud tuft, your own kite, paper birds),
+  `server/lib/server/worlds/loftreach.ex`;
 - small additive hooks on the sky's own drawing, `SkyAir`, `SkyLayer` and `SkyView`. Only worlds with a `sky` block
   use these, and their defaults draw the sky exactly as before.
 
@@ -148,12 +149,91 @@ like rope.
   - `SkyLayer.set_feet`, fed each frame from the world's walkers.
   - The planks and rails are drawn with the dip; collision and walking are unchanged.
 
+## Your own kite
+
+(The owner's yes of 2026-12-06.) A kite-maker's table stands on Kite Green, among the stakes: paper, spars, ribbon
+and a tin for coins. Tap it, or Use beside it ("Make a kite"), and a sheet opens. Pick your kite's shape (diamond,
+delta, swallow, moon), colour (six, each with its own accent) and tail (bows, a ribbon, streamers, a tassel), with ‹ ›
+on short authored lists and a live picture of it. There is no free drawing. Making it puts 5 coins in the tin, once.
+After that the table re-dresses it for free, as often as you like. The look is kept on the kite itself on the server,
+so it is the same kite every visit.
+
+The kite goes onto the item bar (or into the bag if the bar is full). With it in hand, Use says "Fly". It climbs over
+about three seconds on a line from your hand, downwind in the world's shared wind, so on a turned day it streams
+toward the lost kite with everything else. Where the ground runs out downwind it takes a longer line, out over the
+drop. Use says "Reel in" while it's up, and putting it away or sitting down reels it in too. It can't go up from a
+rope bridge, and you get a line saying why. Everyone in the world sees it in its own look, from your hand, and a
+newcomer is told who is flying what. Re-dressing a kite while it's up shows the new look to everyone.
+
+Your companion joins in. As a bird it waits a few seconds, then flies up beside your kite and wheels round it, longer
+with the bond (10 to 22 s), then glides back down. In any other shape it races about under the kite after the
+shadow of its tail, then stops and looks up at it. A Call always brings it home, and then it leaves the kite alone a
+while.
+
+It could only be here because the kites are Loftreach's own, and the Green's stake kites belong to everybody. This is
+the one that's yours.
+
+- Spec:
+  - `items` (`lr_kite` 1222, a trinket, not sellable);
+  - the `lr_kite_table` prop;
+  - `loftreach.own_kite`: `table`, `reach`, `cost` 5, `shapes`, `colours`, `tails`, `line` (`short`, `long`, `probe`,
+    `climb`, `fall`, `size`), `companion` (`bird_after`, `bird_low`, `bird_high`, `circle`, `chase_*`) and `lines`.
+- Server, in the world hook (`Server.Worlds.Loftreach`, rules in `Server.Worlds.LrKite`):
+  - `kite_make` `%{look: [s, c, t]}`: checks the look against the lists and that you're at the table, by the server's
+    own position. Making one sinks the coins and grants the kite with `attributes.look` in one ledgered transaction,
+    then puts it on the item bar. Answers `kite_made` `%{look, made, coins, balance}` or `kite_refused` `%{reason}`
+    ("away", "bad", "coins", "too_soon").
+  - `kite_fly` `%{on}`: broadcasts `kite_flying` `%{by, look}` (the look from the item, never the client's word) or
+    `kite_landed` `%{by}`. Who is flying what is kept in `Server.Lamps` (`lr_fly:<user>:<look>`, 20 minutes), so it
+    is lost on a server restart. Joining the world puts out a kite you left flying and pushes `kites_up`
+    `%{kites, mine}`.
+- Client:
+  - `mechanics/worlds/loftreach_kites.gd` (run by the director);
+  - `loftreach_kite_views.gd` (the sky node that draws every flying kite and paper bird in one redraw, the sheet, and
+    the preview);
+  - the pure `LrKite` (`scripts/world/lr_kite.gd`): look encoding, let out, line length, the hand, and the tip over
+    `LrSky.kite_tip`.
+- Art: `prop_lr_kite_table_base.png`, `items/lr_kite.png`. The kites themselves are drawn, so every combination costs
+  nothing.
+
+![Your own kite and a friend's over Kite Green](shots/loftreach/loftreach_own_kite.png)
+![The kite-maker's table](shots/loftreach/loftreach_kite_sheet.png)
+
+## A paper bird
+
+At the same table, "Fold a paper bird" folds one from the day's paper, free. You can hold three at most. The paper
+colour (cream, sky blue, rose, lemon or mint) is a pure function of the UTC day, the same for everyone, and every
+colour comes round in turn. With a bird in hand, Use says "Let it go". The wind takes it from where you stand, and it
+drifts, sways and climbs. If it crosses an island's edge it glides down into the cloud sea and fades. If it stays over
+land it climbs into the high clouds and is gone. Either way it lasts at most 22 seconds, and then it is gone for good.
+Everyone in the world watches the same flight, because it is a pure function of where it was let go, the wind, a seed
+from the server and the time. A friend's bird going by gets a quiet line with their name. Your companion bounds after
+it (or, as a bird, flies alongside it a little way) and its head follows it all the way.
+
+It could only be here because a paper thing given to the wind needs a wind, and a long drop to fall into.
+
+- Spec: `items` (`lr_paper_bird` 1223, a trinket, not sellable); `loftreach.paper_bird` (`table`, `reach`,
+  `max_held` 3, `salt`, `papers`, `flight`, `lines`).
+- Server:
+  - `bird_fold` grants one (ledger `craft`) and puts it on the bar. Answers `bird_folded` `%{held, paper}` or
+    `bird_refused` ("away", "full", "too_soon").
+  - `bird_release` consumes one (ledger `release`; the bar's slot frees with the last). It broadcasts `bird_flown`
+    `%{by, name, at, seed, paper, t}`, or refuses with "none" or "too_soon".
+- Client: `LrKite.paper_today`, `bird_ground`, `bird_edge_time`, `bird_end` and `bird_at`.
+- Art: `items/lr_paper_bird.png`. The bird in the air is three drawn triangles.
+
+![Paper birds let go on the wind](shots/loftreach/loftreach_paper_bird.png)
+
 ## Cost
 
 Per frame, the director does three cheap things:
 - reads six warmths for the kites;
 - hands a few walker positions to the sky (the sky layer redraws every frame anyway);
 - eases the drop only while you lie there or it is fading.
+
+Your own kite and the paper birds cost almost nothing while none are up. Use is worked out on a quarter-second tick.
+While a kite or bird is up, each frame does one position each (a few sines) and one redraw of one node, which is
+culled to the view. The open-sky probe that sets the line length runs twice a second per kite.
 
 Everything else is throttled or limited:
 - the vanes redraw at about 12 fps, only while one is on screen;
@@ -171,12 +251,26 @@ Everything else is throttled or limited:
   - the day's picture hangs over its island;
   - once read, the tuft shows, Use says Take, the hook is asked, and the server's word puts it away;
   - the hammock opens the drop and getting up closes it;
-  - a bridge gives under a foot and springs back.
+  - a bridge gives under a foot and springs back;
+  - your own kite:
+    - the table's action and sheet;
+    - making it (the hook asked, the server's word);
+    - on the bar, Use says Fly;
+    - it climbs from your hand, downwind;
+    - a friend's kite from theirs;
+    - the companion chasing, or as a bird flying up beside it;
+    - reeling it in;
+  - a paper bird: folded, let go, carried off, and gone, and a friend's going by.
+- `tests/test_lr_kite.gd`: the look encoding, let out, the line, today's paper, and a paper bird's flight, edge and
+  end.
 - `tests/smoke_loftreach.gd` (the secret) still passes unchanged.
 - `server/test/loftreach_living_test.exs`:
   - the committed seed: items in range, kites as lamps, the lost kite about one day in six, the hammocks, none of
     Dozewood's furniture;
   - the cloud island rule;
-  - the channel taking the tuft: only today's island, only standing by it, paced, once a day.
+  - the channel taking the tuft: only today's island, only standing by it, paced, once a day;
+  - your own kite and paper birds: the look vectors (the same as the client's), today's paper, the seed, making,
+    re-dressing, flying and landing, folding three at most, letting go, all ledgered and paced.
 - To look at it: `tests/shot_loftreach.gd -- <dir> green turned lost_kite vanes picture tuft bridge drop`. Put `drop`
-  last, because it lingers.
+  last, because it lingers. The kite and paper-bird stages run in this order:
+  `own_kite kite_bird kite_sheet paper_bird`.
