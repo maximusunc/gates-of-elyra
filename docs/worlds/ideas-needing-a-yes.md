@@ -3,7 +3,7 @@
 This is one list of the ideas the world notes held back, left unbuilt, or marked as needing the owner's yes, gathered in one place and grouped by world. None of them is built or agreed; each waits for the owner to choose before anything is made.
 
 ## Decided (owner, 2026-12-06)
-**Yes, to be built:**
+**Yes, and now built (see each world's note):**
 - The Bazaar: a visiting trader; named stallholders with routines.
 - Drifthallow: a snowman to build; skating; ice fishing.
 - Ebbmere: message bottles.
