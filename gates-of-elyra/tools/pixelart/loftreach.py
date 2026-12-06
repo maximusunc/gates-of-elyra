@@ -553,6 +553,36 @@ def _p_hammock(c):
     c.ellipse(27, gy, 4, 1.4, lambda x, y, dx, dy: c.put(x, y, STONE[0]) if y >= gy else None)
 
 
+def _p_kite_table(c):
+    """The kite-maker's table (your own kite, a paper bird): a trestle table weighted with stones, a stack of paper in sky
+    colours, a half-made diamond kite lying on it, reels of ribbon and the honesty tin (34 x 26)."""
+    gy = c.h - 2
+    # trestle legs
+    for x0 in (4, 27):
+        c.line((x0, gy), (x0 + 2, 12), lambda x, y, dx, dy: c.put(x, y, WOOD[0]))
+        c.line((x0 + 3, gy), (x0 + 1, 12), lambda x, y, dx, dy: c.put(x, y, WOOD[1]))
+    # the top, seen a little from above
+    c.poly([(1, 13), (4, 8), (32, 8), (32, 13)], lambda x, y, dx, dy: c.put(x, y, lit(WOOD_PALE, dx * 0.2, dy * 0.9, 5)))
+    for x in range(1, 33):
+        c.put(x, 13, WOOD[0])
+    # a stack of paper, in the sky's colours
+    for i, col in enumerate([SKY_BLUE[2], (1.0, 0.80, 0.84), (1.0, 0.94, 0.64), (0.80, 0.96, 0.84)]):
+        c.poly([(5, 11 - i), (7, 9 - i), (14, 9 - i), (12, 11 - i)], lambda x, y, dx, dy, col=col: c.put(x, y, col))
+    c.put(9, 5, STONE[1])
+    c.put(10, 5, STONE[2])
+    # a half-made diamond kite: red paper on its cross of spars
+    top, right, bot, left = (21, 3), (26, 7), (21, 11), (16, 7)
+    c.poly([top, right, bot, left], lambda x, y, dx, dy: c.put(x, y, KITE_RED[2] if dy < 0 else KITE_RED[1]))
+    c.line(top, bot, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    c.line(left, right, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    # reels of ribbon and the tin
+    c.disc(29, 10, 1.6, lambda x, y, dx, dy: c.put(x, y, KITE_YEL[1]))
+    c.disc(29, 7, 1.4, lambda x, y, dx, dy: c.put(x, y, (0.58, 0.38, 0.84)))
+    c.poly([(2, 12), (2, 9), (5, 9), (5, 12)], lambda x, y, dx, dy: c.put(x, y, IRON[2] if dx < 0 else IRON[1]))
+    c.put(3, 9, GOLD[2])
+    c.ellipse(16, gy, 15, 1.6, lambda x, y, dx, dy: c.put(x, y, STONE[0]) if y >= gy else None)
+
+
 PROP_BUILDERS = {
     "lr_windmill": ((64, 110), _p_windmill),
     "lr_kite_stake": ((18, 26), _p_kite_stake),
@@ -568,6 +598,7 @@ PROP_BUILDERS = {
     "lr_perch": ((22, 36), _p_perch),
     "lr_standing_stone": ((16, 28), _p_standing_stone),
     "lr_hammock": ((30, 24), _p_hammock),
+    "lr_kite_table": ((34, 26), _p_kite_table),
 }
 
 
@@ -787,3 +818,40 @@ def preview(path, scale=3):
     sheet = sheet.resize((sheet.width * scale // 1, sheet.height * scale // 1), Image.NEAREST)
     sheet.save(path)
     print("wrote preview", path)
+
+
+# ------------------------------------------------------------------ your own kite and a paper bird (the owner's yes, 2026-12-06)
+def kite_icon():
+    """Your kite in the bag and on the item bar (18 x 18): a diamond in two colours on its spars, a bowed tail. Its
+    real look (shape, colour, tail) is drawn in the sky by the client from the item's chosen look."""
+    c = Canvas(18, 18)
+    top, right, bot, left = (8, 1), (14, 6), (8, 12), (2, 6)
+    mid = (8, 6)
+    c.poly([top, right, mid], lambda x, y, dx, dy: c.put(x, y, KITE_RED[2]))
+    c.poly([right, bot, mid], lambda x, y, dx, dy: c.put(x, y, KITE_RED[1]))
+    c.poly([bot, left, mid], lambda x, y, dx, dy: c.put(x, y, KITE_RED[0]))
+    c.poly([left, top, mid], lambda x, y, dx, dy: c.put(x, y, KITE_YEL[2]))
+    c.line(top, bot, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    c.line(left, right, lambda x, y, dx, dy: c.put(x, y, WOOD[1], solid=False))
+    pts = [bot, (9, 14), (11, 15), (13, 16), (15, 16)]
+    for a, b in zip(pts, pts[1:]):
+        c.line(a, b, lambda x, y, dx, dy: c.put(x, y, WASH[1], solid=False))
+    for (x, y) in [(9, 14), (13, 16)]:
+        c.put(x, y, KITE_YEL[1])
+        c.put(x + 1, y, KITE_YEL[1])
+    c.outline()
+    return c.img
+
+
+def paper_bird_icon():
+    """A folded paper bird (16 x 16): a dart of creased paper, wings up, cream with a shaded fold."""
+    c = Canvas(16, 16)
+    paper = ((0.70, 0.68, 0.62), (0.90, 0.88, 0.82), (1.00, 0.99, 0.95))
+    c.poly([(1, 9), (13, 4), (8, 10)], lambda x, y, dx, dy: c.put(x, y, paper[2]))      # near wing
+    c.poly([(8, 10), (13, 4), (11, 12)], lambda x, y, dx, dy: c.put(x, y, paper[1]))    # body fold
+    c.poly([(4, 3), (13, 4), (8, 8)], lambda x, y, dx, dy: c.put(x, y, paper[0]))        # far wing, up and back
+    c.line((1, 9), (13, 4), lambda x, y, dx, dy: c.put(x, y, paper[2]))
+    c.put(14, 4, paper[1])
+    c.put(15, 3, paper[1])
+    c.outline()
+    return c.img

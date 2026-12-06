@@ -20,6 +20,9 @@ extends WorldKitDirector
 ##     parts and far, far down there are fields, a river and a little town (SkyLayer.set_below). DeepNight's timing.
 ##   * BRIDGES THAT GIVE: every rope bridge dips under each foot on it, yours, your companion's, a friend's across the
 ##     gap (SkyLayer.set_feet, LrSky.bridge_dip).
+##   * YOUR OWN KITE and A PAPER BIRD (the owner's yes of 2026-12-06): a kite-maker's table on Kite Green; a kite of
+##     your own, in a look you choose from short lists, flown on a line from your hand for everyone to see; paper birds
+##     folded there and let go on the wind. Run by loftreach_kites.gd (pure rules LrKite; server Server.Worlds.LrKite).
 ##
 ## Cost: per frame, six warmth reads for the kites and the feet of whoever is here handed to the sky (a handful of
 ## positions); the sky layer redraws every frame anyway. The vanes redraw at ~12 fps and only while one is on screen.
@@ -32,6 +35,7 @@ const VANE_FPS := 12.0
 const VANE_PIVOT := Vector2(-2.0, -30.0)   # from a vane prop's position to its arrow's pivot (prop_lr_vane: px (11, 8))
 const PUFF := "res://assets/sprites/lr_hicloud_puff.png"
 const LAND_LOOK := 3.5
+const KitesRun := preload("res://scripts/presentation/mechanics/worlds/loftreach_kites.gd")
 
 ## How a message reaches the world's hook (a smoke test swaps in its own).
 var send_world: Callable = func(event: String, payload: Dictionary) -> void: Net.send_world(event, payload)
@@ -127,6 +131,12 @@ var _drop_companion_in := -1.0
 # bridges
 var _give: Dictionary = {}
 
+# your own kite, paper birds
+var _kites: KitesRun = null
+var _use_kites := false
+var _note := ""
+var _note_in := -1.0
+
 
 func kit_setup(k: WorldKit) -> void:
 	super.kit_setup(k)
@@ -201,6 +211,26 @@ func configure(data: Dictionary) -> void:
 	kit.scenery.add_child(_tuft_view)
 	_day_acc = DAY_CHECK
 	_check_day()
+	_kites = KitesRun.new(self, kit)
+	_kites.configure(data, _cfg.get("own_kite", {}), _cfg.get("paper_bird", {}))
+
+
+## Your own kite and paper birds' runner (tests).
+func kites() -> KitesRun:
+	return _kites
+
+
+## Which way the wind blows at `p` (the usual way, or toward the lost kite on a turned day).
+func wind_at(p: Vector2) -> Vector2:
+	return LrSky.wind_dir(_normal, _turned_at, p)
+
+
+## A quiet line a little later (after the one just said has been read).
+func say_later(text: String, delay: float) -> void:
+	if text == "":
+		return
+	_note = text
+	_note_in = delay
 
 
 # ------------------------------------------------------------------------------------------------- per frame
@@ -222,6 +252,12 @@ func update(delta: float) -> void:
 	_update_vanes(delta)
 	_update_clouds(delta)
 	_update_drop(delta)
+	if _kites != null:
+		_kites.update(delta)
+	if _note_in >= 0.0:
+		_note_in -= delta
+		if _note_in < 0.0:
+			kit.hint(_note)
 	_acc += delta
 	if _acc >= STEP:
 		_acc = 0.0
@@ -529,6 +565,8 @@ func _update_drop(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if _kites != null:
+		_kites.finish()
 	if _holding and kit != null and kit.host != null:
 		var cam: Variant = kit.host.get("_camera")
 		if cam is CameraRig:
@@ -576,6 +614,8 @@ func _say_once(key: String, line: String) -> void:
 
 # ------------------------------------------------------------------------------------------------- taking the tuft
 func on_entry(entry: Dictionary) -> bool:
+	if _kites != null and _kites.on_entry(entry):
+		return true
 	if not entry.has("lr_tuft"):
 		return false
 	if not tuft_shown():
@@ -588,6 +628,13 @@ func on_entry(entry: Dictionary) -> bool:
 
 
 func place_action() -> Dictionary:
+	var k: Dictionary = _kites.action() if _kites != null else {}
+	var t := _tuft_action()
+	_use_kites = not k.is_empty() and (t.is_empty() or int(k.get("rank", 0)) > int(t.get("rank", 0)))
+	return k if _use_kites else t
+
+
+func _tuft_action() -> Dictionary:
 	if not tuft_shown() or _wait > 0.0 or kit.player.is_sitting():
 		return {}
 	if kit.player.position.distance_to(_tuft["pos"]) > float((_clouds.get("find", {}) as Dictionary).get("reach", 60)) - 6.0:
@@ -596,6 +643,9 @@ func place_action() -> Dictionary:
 
 
 func place_use() -> void:
+	if _use_kites and _kites != null:
+		_kites.place_use()
+		return
 	if tuft_shown():
 		_claim()
 
@@ -608,6 +658,8 @@ func _claim() -> void:
 
 
 func _on_world_event(event: String, payload: Dictionary) -> void:
+	if _kites != null and _kites.on_event(event, payload):
+		return
 	var lines: Dictionary = _clouds.get("lines", {})
 	match event:
 		"cloud_gift_ok":

@@ -8,7 +8,9 @@ extends SceneTree
 ## Kite Green's own edge, the kites streaming to it), "vanes" (Vane Hill on a turned day, every arrow toward it),
 ## "picture" (up with the bird over today's cloud picture), "tuft" (landed: the tuft of cloudwool in the grass),
 ## "drop" (lying in the hammock: the cloud parted on the world far below), "bridge" (you and your companion on a rope
-## bridge, giving under you).
+## bridge, giving under you), "own_kite" (your own kite and a friend's flying from your hands on Kite Green, your
+## companion after the tail), "kite_bird" (your companion as a bird, up beside your kite), "kite_sheet" (the kite-maker's
+## table's sheet), "paper_bird" (paper birds let go on the wind).
 
 const LR_ID := "12121212-1212-1212-1212-121212121212"
 
@@ -93,7 +95,44 @@ func _next() -> void:
 	_at += 1
 	_start = _frames
 	var lr = _lr()
+	var ui := _world.get_node_or_null("UI") as CanvasLayer
+	if ui != null:
+		ui.visible = String(_stages[_at]) == "kite_sheet"
 	match String(_stages[_at]):
+		"own_kite":
+			lr.set_turned(-1)
+			var k = lr.kites()
+			_stand(k.table_pos() + Vector2(70, 40), k.table_pos() + Vector2(40, 54))
+			_hold_kite()
+			_net().call("_dispatch", "w:kites_up", { "kites": [], "mine": "1.2.3" })
+			k.fly()
+			_net().call("_dispatch", "w:kite_flying", { "by": "me", "look": "1.2.3" })
+			_peer_at("pal", k.table_pos() + Vector2(-40, 100))
+			_net().call("_dispatch", "w:kite_flying", { "by": "pal", "look": "3.0.2" })
+			for id in k.fliers():
+				k.fliers()[id]["up"] = 1.0
+			_world._companion.instruct_form("fox")
+		"kite_bird":
+			var k = lr.kites()
+			_world._companion.instruct_form("bird")
+			k._stay = 60.0
+			k._start_aloft(func() -> Dictionary: return k.kite_of("me"))
+		"kite_sheet":
+			var k = lr.kites()
+			k.land_companion()
+			_world._companion.position = _world._player.position + Vector2(-30, 12)
+			k.open_table()
+		"paper_bird":
+			var k = lr.kites()
+			k._close_sheet()
+			_net().call("_dispatch", "w:kite_landed", { "by": "pal" })
+			_net().call("_dispatch", "w:kite_landed", { "by": "me" })
+			var at: Vector2 = _world._player.position
+			var seeds := [11, 4242, 977]
+			var ages := [0.0, 0.7, 1.4]
+			for i in 3:
+				_net().call("_dispatch", "w:bird_flown", { "by": "pal" if i > 0 else "me", "name": "Moss Wren", "at": [at.x - 30.0 * i, at.y + 20.0 * i], "seed": seeds[i], "paper": i * 2, "t": 0 })
+				k.birds()[k.birds().size() - 1]["t0"] -= ages[i]
 		"green":
 			lr.set_turned(-1)
 			_let_out(4)
@@ -149,6 +188,29 @@ func _next() -> void:
 			var a := WorldData.to_vec2(b["a"])
 			var e := WorldData.to_vec2(b["b"])
 			_stand(a.lerp(e, 0.45), a.lerp(e, 0.62))
+
+
+func _net() -> Node:
+	return root.get_node("/root/Net")
+
+
+## Your kite on the item bar and in hand.
+func _hold_kite() -> void:
+	_net().call("_dispatch", "inventory", { "items": [{ "item_def_id": 1222, "name": "Your Kite", "category": "trinket", "key": "lr_kite", "quantity": 1 }] })
+	_net().call("_dispatch", "hotbar", { "slots": [1222, null, null, null, null] })
+	_world._fishing_dir.select_slot(0)
+
+
+## A friend standing at `at` (drawn by the real presence code).
+func _peer_at(pid: String, at: Vector2) -> void:
+	var pd = _world._presence_dir
+	pd._on_peer_joined(pid)
+	_net().emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(20, 10), "cl": Vector2.DOWN })
+	pd.flush_puppets()
+	var pair: Dictionary = pd._remote_pairs[pid]
+	pair["player"].position = at
+	pair["player"].set_remote_state(at, Vector2.DOWN)
+	pair["companion"].position = at + Vector2(20, 10)
 
 
 ## Let out the first `n` kites (as if someone had, for everyone).

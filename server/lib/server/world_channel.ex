@@ -2104,6 +2104,11 @@ defmodule Server.WorldChannel do
         push(sock, "inventory", inventory_snapshot(sock.assigns.user_id))
         sock
 
+      # a hook that put an item on (or took one off) the hotbar (Server.Hotbar): the bar as the server now has it
+      :hotbar, sock ->
+        push(sock, "hotbar", %{slots: Hotbar.slots(sock.assigns.user_id)})
+        sock
+
       other, sock ->
         Logger.warning("world hook: ignored action #{inspect(other)}")
         sock

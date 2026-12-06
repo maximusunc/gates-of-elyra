@@ -392,6 +392,10 @@ def edge_point(cid, ang_deg, inset):
 ITEMS = [
     {"id": 1220, "key": "lr_cloudwool", "name": "Cloudwool", "category": "material", "color": [0.95, 0.97, 1.0], "sell": 1},
     {"id": 1221, "key": "lr_lost_kite", "name": "Lost Kite", "category": "trinket", "color": [0.98, 0.56, 0.42], "sell": 2},
+    # the owner's yes of 2026-12-06: your own kite (kept, its look on the item) and a paper bird (made, let go, gone).
+    # Neither sells: the kite is yours, and a paper bird is for the wind.
+    {"id": 1222, "key": "lr_kite", "name": "Your Kite", "category": "trinket", "color": [0.96, 0.36, 0.30]},
+    {"id": 1223, "key": "lr_paper_bird", "name": "Paper Bird", "category": "trinket", "color": [0.97, 0.95, 0.90]},
 ]
 
 # ── 1. KITES ON KITE GREEN: every stake is a kite anyone can let out (the kit's lamps as plumbing: one touch flies
@@ -586,8 +590,82 @@ DROP = {
 # the gap), the planks and rails sagging most in the middle. Display only.
 BRIDGE_GIVE = {"depth": 6.0, "sigma": 46.0, "reach": 18.0}
 
+# ── 6. YOUR OWN KITE and 7. A PAPER BIRD (the owner's yes of 2026-12-06): a kite-maker's table on Kite Green, with paper,
+# spars, reels of ribbon and an honesty tin. Make a kite there (a few coins in the tin, once), choosing its shape, colour
+# and tail from short authored lists; restyle it there any time, free. It's an item: in hand (the hotbar), Use flies it
+# on a line from your hand, downwind (the shared wind, turned days too), highest when you let it out over the drop.
+# Everyone sees it, in its own look. The same table's paper folds into a paper bird (free, one simple step, today's paper
+# colour for everyone): in hand, Use lets it go and the wind carries it off for everyone to watch, over the edge and
+# down into the cloud sea, or up into the high clouds. Gone. Placed last, with the living stream, so nothing above moves.
+TABLE_POS = free_spot("kite", at("kite", 70, 60), 18)
+ALL_PROPS.append(prop("lr_kite_table", "lr_kite_table", TABLE_POS, "the kite-maker's table",
+                      "A trestle table weighted with stones: paper in every colour the sky has, spars, reels of ribbon, and a tin "
+                      "with a note on it. 'Kites, 5 coins in the tin. Paper birds, free. Mind the wind, it has opinions.'",
+                      solid=True, radius=11))
+OWN_KITE = {
+    "_comment": "Your own kite (docs/worlds/loftreach.md): make it at `table` (`cost` coins in the tin, once; restyling free), "
+                "its look one of each of `shapes`, `colors`, `tails` (indices, kept on the item as 's.c.t'). In hand, Use flies it "
+                "from your hand on a line `line.short` long, `line.long` when the ground `line.probe` px downwind is open sky. "
+                "Server: kite_make / kite_fly; everyone is told who is flying what (Server.Lamps 'lr_fly:<id>:<look>').",
+    "table": "lr_kite_table", "reach": 52, "cost": 5,
+    "shapes": [{"key": "diamond", "name": "Diamond"}, {"key": "delta", "name": "Delta"},
+               {"key": "swallow", "name": "Swallow"}, {"key": "moon", "name": "Moon"}],
+    "colors": [{"key": "poppy", "name": "Poppy", "main": [0.94, 0.36, 0.30], "accent": [1.0, 0.86, 0.52]},
+               {"key": "sunflower", "name": "Sunflower", "main": [0.98, 0.78, 0.22], "accent": [0.92, 0.46, 0.20]},
+               {"key": "sky", "name": "Sky", "main": [0.30, 0.62, 0.96], "accent": [0.98, 0.98, 1.0]},
+               {"key": "plum", "name": "Plum", "main": [0.58, 0.38, 0.84], "accent": [1.0, 0.80, 0.42]},
+               {"key": "meadow", "name": "Meadow", "main": [0.34, 0.76, 0.48], "accent": [1.0, 0.96, 0.70]},
+               {"key": "rose", "name": "Rose", "main": [0.98, 0.56, 0.72], "accent": [0.52, 0.30, 0.62]}],
+    "tails": [{"key": "bows", "name": "Bows"}, {"key": "ribbon", "name": "A long ribbon"},
+              {"key": "streamers", "name": "Twin streamers"}, {"key": "tassel", "name": "A tassel"}],
+    "line": {"short": 150, "long": 230, "probe": 130, "climb": 3.0, "fall": 1.6, "size": 13},
+    "companion": {"bird_after": 3.0, "bird_low": 10.0, "bird_high": 22.0, "circle": 26.0,
+                  "chase_every": 2.6, "chase_secs": 1.8, "chase_reach": 220.0, "chase_speed": 118.0},
+    "lines": {
+        "table": "The kite-maker's table. Paper, spars, ribbon, and a tin for coins.",
+        "made": "You fold the paper over the spars and tie on the tail. Your own kite. %d coins in the tin.",
+        "restyled": "You re-dress your kite. It looks pleased with itself.",
+        "coins": "A kite is %d coins in the tin. You haven't quite got them.",
+        "away": "Walk up to the table to make your kite.",
+        "fly": "You let the line run out and your kite climbs into the wind.",
+        "over_drop": "Out over the drop, the wind takes it higher than anywhere.",
+        "reel": "You reel your kite in and tuck it under your arm.",
+        "bridge": "Not on a bridge: your line would be all over the ropes. Step onto the grass.",
+        "no_kite": "You'll need a kite first. There's a table on Kite Green.",
+        "friend": "%s's kite goes up over the island.",
+        "bird_up": "Your companion lifts off and flies up beside your kite, wing to wing with it.",
+        "bird_down": "Your companion glides back down to you, windswept.",
+        "chase": "Your companion races about under the kite, snapping at the shadow of its tail.",
+        "in_bag": "Your item bar is full, so your kite is in your bag.",
+    },
+}
+PAPER_BIRD = {
+    "_comment": "A paper bird (docs/worlds/loftreach.md): fold one at `table` (free, up to `max_held` in hand), in today's paper "
+                "(`papers`, DayClock.shuffle with `salt`: the same colour for everyone). In hand, Use lets it go: the wind carries "
+                "it off (LrKite.bird_at, the same on every screen from where it was let go, the wind and the server's `seed`), over "
+                "the edge and down into the cloud sea, or up into the high clouds after `life` s. Server: bird_fold / bird_release.",
+    "table": "lr_kite_table", "reach": 52, "max_held": 3, "salt": 1223,
+    "papers": [{"key": "cream", "name": "cream", "color": [0.97, 0.95, 0.88]}, {"key": "sky", "name": "sky blue", "color": [0.72, 0.86, 1.0]},
+               {"key": "rose", "name": "rose", "color": [1.0, 0.78, 0.84]}, {"key": "lemon", "name": "lemon", "color": [1.0, 0.94, 0.62]},
+               {"key": "mint", "name": "mint", "color": [0.76, 0.96, 0.82]}],
+    "flight": {"life": 22.0, "speed": 34.0, "rise": 46.0, "sway": 18.0, "sink": 34.0, "step": 0.25},
+    "lines": {
+        "folded": "You fold a paper bird from today's %s paper. (%d in hand.)",
+        "full": "Three paper birds is plenty to carry. Let one go first.",
+        "away": "Walk up to the table to fold one.",
+        "release": "You hold it up, and the wind takes it.",
+        "over_drop": "It slips out over the edge and goes gliding down toward the clouds.",
+        "high": "It climbs and climbs, into the high clouds, and is gone.",
+        "friend": "A paper bird goes by on the wind: %s let it go.",
+        "companion": "Your companion watches it all the way.",
+        "chase": "Your companion bounds after it, but it's already too high.",
+        "bird": "Your companion flies alongside it a little way, then lets it go on alone.",
+    },
+}
+
 LIFE = {"clouds": CLOUDS, "wind": WIND, "drop": DROP, "bridges": BRIDGE_GIVE,
-        "kites": {"stakes": STAKES, "lines": {"up": "Your companion watches the kite climb, its head going back and back."}}}
+        "kites": {"stakes": STAKES, "lines": {"up": "Your companion watches the kite climb, its head going back and back."}},
+        "own_kite": OWN_KITE, "paper_bird": PAPER_BIRD}
 HANGOUT = {
     "lamps": {
         "type": "lr_kite_stake", "reach": 40, "notice": 170, "warm_seconds": 480,
@@ -665,7 +743,8 @@ ART = {
         "great_apple": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_apple"])},
         "great_oak": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_oak"])},
         "props": {"extra_types": ["lr_windmill", "lr_kite_stake", "lr_vane", "lr_sign", "lr_boulder", "lr_barrel", "lr_haystack", "lr_planter",
-                                  "lr_lamp", "lr_bench", "lr_pennant", "lr_perch", "lr_standing_stone", "lr_hammock"]},
+                                  "lr_lamp", "lr_bench", "lr_pennant", "lr_perch", "lr_standing_stone", "lr_hammock",
+                                  "lr_kite_table"]},
     },
     "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "stops": [
         {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.40, 0.58, 0.86], "vstrength": 0.12},

@@ -80,6 +80,9 @@ def export_all():
     _save(art.lost_kite_icon(), "assets/sprites/items/lr_lost_kite.png")
     _save(art.cloudwool_icon(), "assets/sprites/items/lr_cloudwool.png")
     _save(art.below_world(), "assets/sprites/lr_below.png")
+    # your own kite and a paper bird: their item icons (the kites and birds in the sky are drawn by the client)
+    _save(art.kite_icon(), "assets/sprites/items/lr_kite.png")
+    _save(art.paper_bird_icon(), "assets/sprites/items/lr_paper_bird.png")
 
 
 if __name__ == "__main__":
