@@ -81,10 +81,68 @@ dandelion clock is a tree to you, and blowing one is the most garden thing there
   clock is taken through `Economy.consume`.
 - Pure: `TwGarden.seed_at`. Art: `items/tw_clock.png`.
 
-**Tests.** `test_tw_garden` (the lost-thing vectors, shared with the server; tea, pictures, shower, seeds),
-`smoke_thimblewick_living` (the four pieces in the real world scene), `smoke_thimblewick` (the secret, unchanged), and
+## Added with the owner's yes (2026-12)
+
+Two more pieces, from `docs/worlds/ideas-needing-a-yes.md` ("Yes, to be built"). Neither sends anything new over the
+network, pays anything or keeps anything: they are presentation over things every screen already knows.
+
+**Sounds for the garden.** The garden had only its waltz. Now it has its own small sounds, the garden's and the house's,
+heard from down in the grass. Each one plays once (nothing loops), positionally where it happens (`AudioStreamPlayer2D`,
+heard out to 640 px), at the Sound slider's level (`Music.sound_offset_db`), and nothing plays or runs while nothing is
+sounding (four idle players, streams loaded on first use). Every pitched sound is in F major pentatonic, the key of the
+waltz (`tools/music/scores/thimblewick.score`):
+- **The spoon on the china:** when anyone stirs (the kit's `lamp_lit` for the spoon, which everyone already gets), a
+  bright china knock at the spoon, then twice more, softer, as it goes round (`tw_spoon_*`).
+- **The watering:** while it rains on a bed near you (the shared clock, so nobody needs telling), great drops plink round
+  you a few times a second (`tw_drop_*`); under a clover leaf you hear them drum on the leaf instead, low and round
+  (`tw_leaf_*`), and a friend under it with you hears the same; from a bed nearby you hear it fainter, from its edge; the
+  drips after thin out. Sat at the picnic during a watering you're told it's going by.
+- **A wish:** a soft breath and the seeds lifting off in a little rising shimmer, at the clock (the server's `blown`,
+  so friends near enough hear yours) (`tw_seeds_*`).
+- **The fence:** the long grass rustles when your own companion squeezes through a gap and when it comes back
+  (`tw_rustle_*`; only for yours: a friend's trip is not on your screen).
+- **A bee going over** now and then (every 45 to 110 s), passing across the view, its pitch dropping as it goes; yours
+  alone (`tw_bee_*`).
+- **Two cups clinking** at the picnic (below) (`tw_clink_*`).
+- **The house:** muffled and far off, a door shutting, the hall clock striking three, the cups being put away, somebody
+  whistling a bit of the garden's own tune. At most one in each 80 s slot of the shared clock, about half of them
+  (`TwGarden.house_at`), so everyone in the garden hears the same door at the same moment (`tw_house_*`, not positional).
+- **Levels:** each file's `db` in the spec is set from its measured loudness so they all land 6 to 14 dB under the music
+  (the waltz is a -16 LUFS file played at -22 dB); the house quietest, the drops quieter than the spoon.
+- Spec: `thimblewick.sounds` (`files`, `db`, `every`, ...). Rendered by `gates-of-elyra/tools/gen_thimblewick_sounds.py`
+  (numpy, reusing `gen_chimes.py`'s writer). Pure: `TwGarden.house_at`.
+
+**The picnic.** Somebody's handkerchief has come down flat on Teacup Green, just east of the cup, and somebody has set
+out a picnic on it at your size: a crumb of cake as big as a hay bale, a green bottle top brimming with elderflower
+cordial, and an ants' nest in the grass beside it. Four places round the edge (the kit's `seats`, ground-sitting). Sit
+there and a doll's teacup of cordial is in your hands (drawn on your avatar, and on any friend sat there), your companion
+settles beside you (SeatDirector) and now and then watches the ants go by, and a line of ants carries the crumbs off to
+the nest. Alone, after a while: "There are a few leaves at the bottom of your cup, but they don't make anything much. Tea
+leaves like company." What makes it better with a friend, all worked out on every screen from who is drawn sat there
+(SeatLogic), so nothing is sent:
+- when somebody sits down with you, you both **lift your cups**, and they clink;
+- more of you drop more crumbs: **another line of ants** starts for each more picnicker (up to three);
+- a while together (7 s), the **leaves at the bottom of your cups** make one picture between you: one of eight authored
+  readings ("a little boat with two in it. Somewhere to go together, then."), picked by `TwGarden.picnic_reading` from
+  the UTC day and who is sat there, so both of you are told the same, and a different one most days and with different
+  company. It grows from the teacup's own leaves.
+- Spec: `props` (`tw_picnic_hanky`, `tw_picnic_crumb`, `tw_picnic_cordial`, `tw_picnic_nest`), `seats`
+  (`tw_picnic_w/e/n/s`, marked quiet so the saucer's sit lines aren't said there), `thimblewick.picnic` (`center`,
+  `seats`, `crumb`, `nest`, `near`, `ants`, `cup`, `toast_s`, `read_after`, `readings`, `lines`). Laid out after the
+  seeded scatter, so nothing else in the garden moved (one clover and one daisy were cleared from it).
+- Pure: `TwGarden.picnic_reading`, `fnv`, `ant_at`. Drawn by a `Cup` on each picnicker (redrawn only while lifted) and one
+  `Ants` node on the flat layer (12 fps, only within 460 px of the cloth). Art: `prop_tw_{hanky,crumb,cordial_cap,anthill}`.
+
+Choices the owner may want to revisit: the readings' words; whether the cloth wants cups drawn at the empty places; the
+house's sounds (which, and how often); whether the bee should be on the shared clock too.
+
+**Tests.** `test_tw_garden` (the lost-thing vectors, shared with the server; tea, pictures, shower, seeds; the house's
+slots, the picnic's readings and ants), `smoke_thimblewick_living` (every piece in the real world scene, the picnic alone
+and with a friend drawn sat there, and each sound on its event), `smoke_thimblewick` (the secret, unchanged), and
 `server/test/thimblewick_living_test.exs` (the seed, the twin's vectors, taking today's thing, blowing a clock, the
-stir). Look at it with `tests/shot_thimblewick.gd -- <dir> leaves spin shadow rain shelter drip lost carry wish clocks`.
+stir, the picnic's places, every sound file there and quiet). Look at it with
+`tests/shot_thimblewick.gd -- <dir> leaves spin shadow rain shelter drip lost carry wish clocks picnic_empty picnic
+picnic_pair`; shots in `shots/thimblewick/` (`picnic.png`, `picnic_together.png`).
 
 **Shared files touched.** `tests/run_tests.gd` (one line), and, for the secret's own fetch (only Thimblewick uses it):
 `FetchDirector` gained `kept_items` and the `world_find_dropped` signal, and `FindDraw` draws any other item by its icon.
