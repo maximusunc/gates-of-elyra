@@ -17,8 +17,8 @@ extends Node2D
 ## The shader reads the mask at each triangle's centroid, so a path is a ribbon of whole sand triangles and a
 ## pond is a sharp-edged zig-zag. The drawn shore follows the same organic outline as pond collision.
 ##
-## Cost: one quad; two uniform writes a frame (the clock and the light), plus the shared visitor material's
-## light. The footstep list is rewritten only when someone takes a step. Pure presentation.
+## Cost: one quad; three uniform writes a frame (the clock, the light and its colour), plus the shared visitor
+## material's light and colour. The footstep list is rewritten only when someone takes a step. Pure presentation.
 
 const MAX_PULSES := 12
 const MAX_REGIONS := 12
@@ -35,6 +35,10 @@ var _pulses: Array[Vector4] = []
 var _next := 0
 var _last: Dictionary = {}     # instance_id -> the feet's last step position
 var _angle := FacetLight.DEFAULT_START
+var _tint := Color(1, 1, 1)
+var _tints: Array = FacetLight.DEFAULT_TINTS
+var _tint_hold := FacetLight.DEFAULT_HOLD
+var _actor_tuned: ShaderMaterial = null   # the visitors' material once it has been handed how much colour to take
 
 # the mask bake's flat channels
 var _mw := 0
@@ -66,7 +70,7 @@ func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	_mat.shader = load("res://assets/gw_facet.gdshader")
 	for key in ["cell", "jitter", "relief", "hills", "hill_scale", "light_height", "contrast", "grain", "path_cut",
 			"shore_cut", "water_relief", "lip_cut", "lip_dark", "band_wobble", "glint_share", "glint_period", "glint_alpha", "cliff",
-			"sky_reach", "cloud_cell", "cloud_speed", "region_feather", "step_life", "step_amount", "ring_speed"]:
+			"sky_reach", "cloud_cell", "cloud_speed", "region_feather", "step_life", "step_amount", "ring_speed", "tint_lit", "tint_water", "tint_sky"]:
 		if _cfg.has(key):
 			_mat.set_shader_parameter(key, float(_cfg[key]))
 	_mat.set_shader_parameter("jitter", clampf(float(_cfg.get("jitter", 0.3)), 0.0, 0.45))
@@ -79,6 +83,9 @@ func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	if disc.size() >= 3:
 		_mat.set_shader_parameter("floor_disc", Vector3(float(disc[0]), float(disc[1]), float(disc[2])))
 	_mat.set_shader_parameter("bounds", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
+	_tints = FacetLight.tints_from_config(_cfg)
+	_tint_hold = float(_cfg.get("light_tint_hold", FacetLight.DEFAULT_HOLD))
+	_actor_tuned = null
 	_spacing = maxf(8.0, float(_cfg.get("step_spacing", 22.0)))
 	_pulses.clear()
 	for i in MAX_PULSES:
@@ -108,6 +115,11 @@ func add_pulse(pos: Vector2) -> void:
 ## The light's angle right now (radians, toward the light, screen space). See FacetLight.
 func light_angle() -> float:
 	return _angle
+
+
+## The light's colour right now (a gentle multiplier, FacetLight.tint): gold, sea-green, rose or violet by the quarter.
+func light_tint() -> Color:
+	return _tint
 
 
 ## What the mask says at a world point: { path, water, band } (for tests and for anything that wants to match).
@@ -162,10 +174,19 @@ func _push_pulses() -> void:
 
 func _turn_light() -> void:
 	_angle = FacetLight.from_config(_cfg, _clock_ms())
+	_tint = FacetLight.tint(_angle, _tints, _tint_hold)
+	var tv := Vector3(_tint.r, _tint.g, _tint.b)
 	_mat.set_shader_parameter("light_angle", _angle)
+	_mat.set_shader_parameter("light_tint", tv)
 	var actors := OtherworldLook.facet_material()
 	if actors != null:
 		actors.set_shader_parameter("light_angle", _angle)
+		actors.set_shader_parameter("light_tint", tv)
+		if actors != _actor_tuned:   # (once: the visitors' material may only appear after the ground is built)
+			_actor_tuned = actors
+			for key in ["actor_tint_lit", "actor_tint_base"]:
+				if _cfg.has(key):
+					actors.set_shader_parameter(key.trim_prefix("actor_"), float(_cfg[key]))
 
 
 ## The shared clock (Net.server_unix_ms, so everyone sees the same light). Looked up by path, not by the
