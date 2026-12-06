@@ -448,8 +448,40 @@ for px, py, pr in POOLS:
     POOL_INFO.append({"at": [px, py], "r": pr, "rim": round(rim, 4)})
     assert field_elev(px, py) < TIDE["level_low"], "a pool that runs dry: %s" % ((px, py),)
 
+# MESSAGE BOTTLES (the owner's yes, 2026-12-06): spots along the STRANDLINE, the line the high water reaches, where an ebb
+# leaves a bottle. Each stands just under the highest water, so the flood covers it at the top of every tide (when the
+# tide's cycle number steps on and a fresh few spots are picked: EbbAlmanac.bottle_spots) and the ebb uncovers it soon
+# after. They run east from the landing along the wrack line, a good stride apart.
+BOTTLE_ELEV = (0.746, 0.762)
+
+
+def bottle_spots():
+    out = []
+    for x in range(-1150, 1320, 6):
+        if out and x - out[-1][0] < 210:
+            continue
+        best = None
+        for y in range(420, 760, 3):
+            e = field_elev(x, y)
+            if not (BOTTLE_ELEV[0] <= e <= BOTTLE_ELEV[1]):
+                continue
+            p = (x, y)
+            if (creek_dist(p) > CREEK_HALF + 40 and pool_edge(p) > 40 and not near_posts(p, 60)
+                    and all(math.hypot(x - q["position"][0], y - q["position"][1]) > 50 for q in SPECIAL + DIG_SPOTS)
+                    and all(math.hypot(x - c[0], y - c[1]) > 60 for c in CASTLES + [SPADE, SLIP])):
+                best = p
+                break
+        if best:
+            out.append(best)
+    assert len(out) >= 9, "too few strandline spots: %d" % len(out)
+    return out[:10]
+
+
+BOTTLES = bottle_spots()
+
 LIFE_PLACED = [(BENCH[0], BENCH[1], 26), (SLIP[0], SLIP[1], 30), (SPADE[0], SPADE[1], 14)] + [(x, y, 24) for x, y in CASTLES]
 CLEARINGS = [(BENCH[0], BENCH[1] - 10, 62), (SLIP[0], SLIP[1], 44), (SPADE[0], SPADE[1], 22)] + [(x, y, 30) for x, y in CASTLES]
+CLEARINGS += [(x, y, 22) for x, y in BOTTLES]
 
 
 def _in_clearing(x, y):
@@ -736,7 +768,62 @@ LIFE = {
                   "again": "The evening comes down over the water again, and the beam turns.",
                   "companion": "Your companion leans against you and watches the beam go round."},
     },
+    # MESSAGE BOTTLES (the owner's yes, 2026-12-06): bottles the ebb leaves along the strandline, carrying a message from
+    # another player, and a way to send your own out. No words are typed: a message is three choices from these lists and
+    # a little drawing, signed with your generated name, and the server checks every choice against them. The TIDE does
+    # the rest: each tide's ebb leaves a bottle at `per_tide` of the `spots` (EbbAlmanac.bottle_spots over the tide's cycle,
+    # the same for everyone), lying on the sand once the water is off it; you send one out only on the EBB, standing at
+    # the water's edge, and it is out at sea for at least one high water before it can wash in for someone else. Every
+    # bottle you pick up is yours to keep empty (`max_held` at most), so the bottles go round. Server: Server.Worlds.Ebbmere
+    # (`bottle_take`, `bottle_send`) over the `eb_bottles` table (Server.Worlds.EbBottles): oldest first, never your own,
+    # never from someone either of you has blocked, `cap` kept at most (oldest dropped).
+    "bottles": {
+        "spots": [{"at": [x, y], "elev": round(field_elev(x, y), 4)} for x, y in BOTTLES],
+        "per_tide": 3, "reach": 40, "margin": 0.004, "notice": 220, "ebb": [0.04, 0.46], "edge": {"below": 0.012, "above": 0.04},
+        "per_day": 2, "at_sea": 4, "cap": 500, "max_held": 3, "coins": 3, "item": "eb_bottle",
+        "slots": [
+            {"label": "Hello", "phrases": ["Hello from the flats.", "To whoever finds this:", "Good tide to you.", "Hello, stranger.",
+                                           "Dear beachcomber,", "If this reaches you, hello."]},
+            {"label": "News", "phrases": ["My companion and I built a castle on the high sand.", "We watched the sea take our footprints.",
+                                          "There was a seahorse in one of the pools.", "We sat on the old bench until the evening came.",
+                                          "I set a little boat on the ebb today.", "The sand lit up blue-green where we walked.",
+                                          "It's very quiet here, and I like it.", "My companion chased the waves and lost.",
+                                          "I'm still looking for whatever the lowest tide hides.", "I hope today has been kind to you."]},
+            {"label": "A wish", "phrases": ["May your castles last the tide.", "Look in the pools for me.", "Come and walk the flats some day.",
+                                            "The sea says hello too.", "Keep the bottle, and send it on.", "Wave at the lighthouse for me.",
+                                            "Be gentle with yourself.", "See you at low water."]},
+        ],
+        "doodles": ["none", "shell", "star", "boat", "wave", "heart"],
+        "doodle_names": ["no drawing", "a shell", "a star", "a little boat", "a wave", "a heart"],
+        "lines": {
+            "label": "a bottle in the wrack",
+            "notice": "Your companion has spotted something glinting at the tide line.",
+            "message": "A bottle, stoppered with a cork, with a note curled up inside.",
+            "empty": "A bottle, washed up and empty: just a cork and a little light inside. Somebody could write in it.",
+            "first_empty": "Choose what to say, then send it out from the water's edge while the tide is going out.",
+            "full": "You already carry three bottles, so you leave this one for someone else.",
+            "had": "You've had this tide's bottle. The sea will leave another next tide.",
+            "covered": "The water is over the tide line just now.",
+            "away": "Walk up to it.",
+            "flood": "The tide is coming in, so a bottle set on it now would only come back. Send it on the ebb.",
+            "edge": "Walk down to the water's edge to send it.",
+            "none": "You haven't a bottle to send. The tide leaves them along the strandline.",
+            "sent": "You push the cork in tight and set the bottle on the ebb. It bobs, turns, and goes.",
+            "sent_companion": "Your companion watches it go, all the way out.",
+            "today": "You've sent two bottles today. The sea has enough to carry.",
+            "at_sea": "Four of your bottles are still out at sea. Wait till someone finds one.",
+            "friend": "%s sets a bottle on the ebb.",
+            "coins": "The first message you've read today: %d coins.",
+            "news_one": "A bottle you sent out has been found, by %s.",
+            "news_many": "Bottles you sent out have been found, by %s.",
+            "companion": "Your companion sniffs the cork, then sits close while you read.",
+        },
+    },
 }
+
+ITEMS = [
+    {"id": 1080, "key": "eb_bottle", "name": "Bottle", "category": "trinket", "color": [0.62, 0.84, 0.76]},
+]
 
 HEADER = ("EBBMERE - the tidal flats. A walk-and-wonder world: wet sand that holds the sky, tide pools, creeks, shell ridges and a "
           "lighthouse. The TIDE goes out and comes back on a shared clock (tide: a pure function of UTC time, TideClock / Server.Tide); "
@@ -785,6 +872,7 @@ out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
 out.append('\t"ebbmere": %s,' % json.dumps(LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -820,6 +908,11 @@ assert all(TIDE["level_low"] + 0.1 < e < TIDE["level_high"] - 0.02 for e in elev
 assert TIDE["level_low"] + 0.2 < SLIP_ELEV < TIDE["level_high"] - 0.04
 for p in CASTLES + [SLIP, SPADE]:
     assert not is_deep(*p), "in the deep sea: %s" % (p,)
+bys = [field_elev(*b) for b in BOTTLES]
+assert all(TIDE["level_high"] - 0.04 < e < TIDE["level_high"] - 0.015 for e in bys), "a strandline spot the flood misses or covers too long"
+for p in BOTTLES:
+    assert not is_deep(*p)
+print("bottles: %d strandline spots (%.3f..%.3f) %s" % (len(BOTTLES), min(bys), max(bys), BOTTLES))
 print("living: %d castle spots (%.3f..%.3f), %d pools (rims %.3f..%.3f), slipway %s, %d seats" % (
     len(CASTLES), elevs[-1], elevs[0], len(POOL_INFO), min(q["rim"] for q in POOL_INFO), max(q["rim"] for q in POOL_INFO), SLIP, len(SEATS)))
 kinds = {}

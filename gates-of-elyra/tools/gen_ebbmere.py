@@ -9,6 +9,8 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/eb_understory_<name>.png              bushes and a stump
   assets/sprites/eb_lighthouse_{trunk,canopy}.png      the lighthouse, a landmark you can walk behind
   assets/sprites/prop_eb_<name>_{base,tint}.png        small props, the props.py convention
+  assets/sprites/eb_castles.png, eb_pool_life.png, eb_boat.png         living on the flats
+  assets/sprites/items/eb_bottle.png, eb_bottle.png, eb_doodles.png    message bottles
 
 Its own terrain/detail atlas, trees and prop names (prefix eb_) means it edits no shared art. The world's
 per-world art override (server/priv/world_seeds/ebbmere.json "art") points at these. Requires Pillow
@@ -72,6 +74,10 @@ def export_all():
     _save(art.castle_atlas(), "assets/sprites/eb_castles.png")
     _save(art.pool_life_atlas(), "assets/sprites/eb_pool_life.png")
     _save(art.boat_atlas(), "assets/sprites/eb_boat.png")
+    # message bottles: the bottle in the bag, lying in the wrack and afloat, and the drawings for a message
+    _save(art.bottle_icon(), "assets/sprites/items/eb_bottle.png")
+    _save(art.bottle_atlas(), "assets/sprites/eb_bottle.png")
+    _save(art.doodle_atlas(), "assets/sprites/eb_doodles.png")
 
 
 if __name__ == "__main__":

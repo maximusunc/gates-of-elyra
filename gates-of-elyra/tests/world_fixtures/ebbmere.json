@@ -1297,6 +1297,9 @@
 	"fences": [
 		{"from": [1294, -240], "to": [1326, -240], "thickness": 8}
 	],
+	"items": [
+		{"id": 1080, "key": "eb_bottle", "name": "Bottle", "category": "trinket", "color": [0.62, 0.84, 0.76]}
+	],
 	"ebbmere": {
 		"prints": {
 			"spacing": 12.0,
@@ -1735,6 +1738,178 @@
 				"evening": "The light goes long and blue over the flats. Up in the lighthouse the lamp wakes, and its beam begins to turn across the sand.",
 				"again": "The evening comes down over the water again, and the beam turns.",
 				"companion": "Your companion leans against you and watches the beam go round."
+			}
+		},
+		"bottles": {
+			"spots": [
+				{
+					"at": [
+						-1150,
+						420
+					],
+					"elev": 0.7489
+				},
+				{
+					"at": [
+						-940,
+						435
+					],
+					"elev": 0.7509
+				},
+				{
+					"at": [
+						-730,
+						423
+					],
+					"elev": 0.7468
+				},
+				{
+					"at": [
+						-460,
+						447
+					],
+					"elev": 0.7483
+				},
+				{
+					"at": [
+						-250,
+						420
+					],
+					"elev": 0.748
+				},
+				{
+					"at": [
+						-40,
+						480
+					],
+					"elev": 0.7465
+				},
+				{
+					"at": [
+						170,
+						537
+					],
+					"elev": 0.7472
+				},
+				{
+					"at": [
+						380,
+						501
+					],
+					"elev": 0.7464
+				},
+				{
+					"at": [
+						590,
+						543
+					],
+					"elev": 0.7476
+				},
+				{
+					"at": [
+						800,
+						555
+					],
+					"elev": 0.7463
+				}
+			],
+			"per_tide": 3,
+			"reach": 40,
+			"margin": 0.004,
+			"notice": 220,
+			"ebb": [
+				0.04,
+				0.46
+			],
+			"edge": {
+				"below": 0.012,
+				"above": 0.04
+			},
+			"per_day": 2,
+			"at_sea": 4,
+			"cap": 500,
+			"max_held": 3,
+			"coins": 3,
+			"item": "eb_bottle",
+			"slots": [
+				{
+					"label": "Hello",
+					"phrases": [
+						"Hello from the flats.",
+						"To whoever finds this:",
+						"Good tide to you.",
+						"Hello, stranger.",
+						"Dear beachcomber,",
+						"If this reaches you, hello."
+					]
+				},
+				{
+					"label": "News",
+					"phrases": [
+						"My companion and I built a castle on the high sand.",
+						"We watched the sea take our footprints.",
+						"There was a seahorse in one of the pools.",
+						"We sat on the old bench until the evening came.",
+						"I set a little boat on the ebb today.",
+						"The sand lit up blue-green where we walked.",
+						"It's very quiet here, and I like it.",
+						"My companion chased the waves and lost.",
+						"I'm still looking for whatever the lowest tide hides.",
+						"I hope today has been kind to you."
+					]
+				},
+				{
+					"label": "A wish",
+					"phrases": [
+						"May your castles last the tide.",
+						"Look in the pools for me.",
+						"Come and walk the flats some day.",
+						"The sea says hello too.",
+						"Keep the bottle, and send it on.",
+						"Wave at the lighthouse for me.",
+						"Be gentle with yourself.",
+						"See you at low water."
+					]
+				}
+			],
+			"doodles": [
+				"none",
+				"shell",
+				"star",
+				"boat",
+				"wave",
+				"heart"
+			],
+			"doodle_names": [
+				"no drawing",
+				"a shell",
+				"a star",
+				"a little boat",
+				"a wave",
+				"a heart"
+			],
+			"lines": {
+				"label": "a bottle in the wrack",
+				"notice": "Your companion has spotted something glinting at the tide line.",
+				"message": "A bottle, stoppered with a cork, with a note curled up inside.",
+				"empty": "A bottle, washed up and empty: just a cork and a little light inside. Somebody could write in it.",
+				"first_empty": "Choose what to say, then send it out from the water's edge while the tide is going out.",
+				"full": "You already carry three bottles, so you leave this one for someone else.",
+				"had": "You've had this tide's bottle. The sea will leave another next tide.",
+				"covered": "The water is over the tide line just now.",
+				"away": "Walk up to it.",
+				"flood": "The tide is coming in, so a bottle set on it now would only come back. Send it on the ebb.",
+				"edge": "Walk down to the water's edge to send it.",
+				"none": "You haven't a bottle to send. The tide leaves them along the strandline.",
+				"sent": "You push the cork in tight and set the bottle on the ebb. It bobs, turns, and goes.",
+				"sent_companion": "Your companion watches it go, all the way out.",
+				"today": "You've sent two bottles today. The sea has enough to carry.",
+				"at_sea": "Four of your bottles are still out at sea. Wait till someone finds one.",
+				"friend": "%s sets a bottle on the ebb.",
+				"coins": "The first message you've read today: %d coins.",
+				"news_one": "A bottle you sent out has been found, by %s.",
+				"news_many": "Bottles you sent out have been found, by %s.",
+				"companion": "Your companion sniffs the cork, then sits close while you read."
 			}
 		}
 	},
