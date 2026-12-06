@@ -299,6 +299,57 @@ props("peg_corner", 4, "dewdrop", "a bead of dew")
 
 ALL_PROPS = SPECIAL + PROPS
 
+# ══ THE PICNIC (docs/worlds/thimblewick.md, "The picnic") ════════════════════════════════════════════════════════════
+# Somebody's handkerchief has come down flat on Teacup Green, just east of the cup, with a clover leaf standing behind
+# it, and somebody has set out a picnic on it at your size: a crumb of cake as big as a hay bale, a green bottle top
+# brimming with elderflower cordial, and a doll's teacup for whoever sits down. Four places round the edge (the kit's
+# seats); ants carry the crumbs off to a nest in the grass. Laid out AFTER the seeded scatter (so nothing else in the
+# garden moves): whatever the scatter put on the cloth, in its way or just south of it (a stalk there would rise
+# straight up over it) is cleared.
+PICNIC_C = (335, 186)
+HANKY_W, HANKY_H = 136, 80                 # the sprite; props sit with their feet 8 px below their point
+PICNIC_RECT = (PICNIC_C[0] - 64, PICNIC_C[1] - 36, 128, 72)
+PICNIC_CREST = (315, 120)                  # the clover leaf standing behind it, kept
+PICNIC_NEST = (432, 236)
+PICNIC_CRUMB = (318, 190)
+
+
+def _in_clear(x, y, grow):
+    x0, y0, w, h = PICNIC_RECT
+    return x0 - grow <= x <= x0 + w + grow and y0 - grow <= y <= y0 + h + grow
+
+
+def _over_cloth(x, y):
+    """A stalk standing just south of the cloth would rise straight up over it (and whoever sits on its far side)."""
+    x0, y0, w, h = PICNIC_RECT
+    return x0 - 30 <= x <= x0 + w + 30 and y0 + h <= y <= y0 + h + 150
+
+
+TREES[:] = [t for t in TREES if (t[0], t[1]) == PICNIC_CREST or not (_in_clear(t[0], t[1], 26) or _over_cloth(t[0], t[1]))]
+TREES[:] = [t for t in TREES if math.hypot(t[0] - PICNIC_NEST[0], t[1] - PICNIC_NEST[1]) > 22]
+ALL_PROPS[:] = [p for p in ALL_PROPS if not _in_clear(p["position"][0], p["position"][1], 20)]
+PICNIC_PROPS = [
+    prop("tw_picnic_hanky", "tw_hanky", (PICNIC_C[0], PICNIC_C[1] + HANKY_H // 2 - 8 - 5), WHITE, "a handkerchief",
+         "Somebody's handkerchief, come down off the line and lying flat on the lawn like a field of snow, with a blue "
+         "border and a forget-me-not stitched in one corner. Somebody small has set out a picnic on it.", tags=["made", "soft"]),
+    prop("tw_picnic_crumb", "tw_crumb", (PICNIC_CRUMB[0], PICNIC_CRUMB[1] + 1), WHITE, "a crumb of cake",
+         "A crumb of cake as big as a hay bale, golden and full of holes, smelling of butter. Somebody has been at it "
+         "already: the ants.", tags=["food", "sweet"]),
+    prop("tw_picnic_cordial", "tw_cordial_cap", (356, 185), WHITE, "a bottle top of cordial",
+         "A green bottle top filled to the brim with elderflower cordial, gold and still. Enough for everyone, many "
+         "times over.", tags=["made", "watery", "sweet"]),
+    prop("tw_picnic_nest", "tw_anthill", PICNIC_NEST, WHITE, "an ants' nest",
+         "A little mound of fine sifted earth with a doorway in the top. Every ant that goes in is carrying something.",
+         tags=["earth", "small"]),
+]
+ALL_PROPS += PICNIC_PROPS
+PICNIC_SEATS = [
+    {"id": "tw_picnic_w", "at": [PICNIC_C[0] - 50, PICNIC_C[1] + 2], "face": [1, 0], "off": [PICNIC_C[0] - 76, PICNIC_C[1] + 4]},
+    {"id": "tw_picnic_e", "at": [PICNIC_C[0] + 50, PICNIC_C[1] + 2], "face": [-1, 0], "off": [PICNIC_C[0] + 76, PICNIC_C[1] + 4]},
+    {"id": "tw_picnic_n", "at": [PICNIC_C[0] + 4, PICNIC_C[1] - 24], "face": [0, 1], "off": [PICNIC_C[0] + 30, PICNIC_C[1] - 46]},
+    {"id": "tw_picnic_s", "at": [PICNIC_C[0] - 4, PICNIC_C[1] + 26], "face": [0, -1], "off": [PICNIC_C[0] - 4, PICNIC_C[1] + 50]},
+]
+
 # ══ LIVING IN THIMBLEWICK (docs/worlds/thimblewick.md) ═══════════════════════════════════════════════════════
 # The garden belongs to a house you never see. Its everyday things are giant to you, and they keep arriving: things
 # drop over the fence, the tea in the cup goes on being stirred, the gardener comes round with the watering can, the
@@ -449,7 +500,62 @@ WISHES = {
     },
 }
 
-LIFE = {"lost": LOST, "tea": TEA, "shower": SHOWER, "wishes": WISHES}
+# 5. THE PICNIC: four places on the handkerchief. Sat there, your companion settles beside you, a doll's teacup of
+# cordial is in your hands, and the ants carry crumbs off to their nest (one line always; another for each more of
+# you, since more of you drop more crumbs). Better together, worked out on every screen from who is drawn sat there,
+# so nothing new is sent: when somebody sits down with you, you both lift your cups (a clink); and after a little
+# while together the leaves at the bottom of your cups make one picture between you (TwGarden.picnic_reading: the
+# day and who's there, so it's the same on both screens). Alone, they make nothing much.
+PICNIC = {
+    "center": list(PICNIC_C), "seats": [s["id"] for s in PICNIC_SEATS], "crumb": list(PICNIC_CRUMB),
+    "nest": list(PICNIC_NEST), "near": 460.0,
+    "ants": {"per_line": 9, "speed": 8.0, "lines_max": 3},
+    "cup": {"china": [0.97, 0.95, 0.96], "band": [0.94, 0.56, 0.70], "drink": [0.92, 0.84, 0.46]},
+    "toast_s": 1.6, "read_after": 7.0, "salt": 1393, "watch_every": 22.0,
+    "readings": [
+        "a little boat with two in it. Somewhere to go together, then.",
+        "two birds on one twig, and neither in a hurry to fly.",
+        "a key and a door. Something will open for you both.",
+        "a ladder leaning on the fence. A long look over it, one day.",
+        "a teapot. There is more where this came from.",
+        "two paths meeting at a gate. You'll be glad you came this way.",
+        "a sunflower, turned toward you both. A long afternoon.",
+        "a snail, taking its time. So should you.",
+    ],
+    "lines": {
+        "sit": "You sit down on the handkerchief. Somebody has set out a picnic: a crumb of cake as big as a hay bale, a bottle top of cordial, and a doll's teacup to drink it from.",
+        "alone": "There are a few leaves at the bottom of your cup, but they don't make anything much. Tea leaves like company.",
+        "together": "You both look into your cups. The leaves at the bottom have made one picture between them: %s",
+        "toast": "Somebody sits down with you. You both lift your cups.",
+        "join": "You sit down with them, and you both lift your cups.",
+        "ants": "A line of ants has found the crumb. They're carrying it off, a piece at a time, to a nest in the grass.",
+        "ants_more": "More of you, more crumbs: another line of ants has started.",
+        "companion": "Your companion settles beside you and watches the ants go by, very seriously.",
+        "watering": "Over in %s the watering is going by. You can hear it from here, and you're dry.",
+    },
+}
+
+# 6. SOUNDS FOR THE GARDEN (gates-of-elyra/tools/gen_thimblewick_sounds.py; F major pentatonic, the waltz's key). Each
+# plays once, positionally where it happens, at the Sound slider's level, and only on events every screen already
+# has: a stir (the lamp state), the watering (the clock), a wish (the server's `blown`), your own companion at the
+# fence, a passing bee (yours alone), sitting down together at the picnic (who's drawn sat), and the house's far-off
+# everyday sounds (one at most every slot of the shared clock, so everyone in the garden hears the same door). `db` is
+# set from each file's measured loudness so they all sit well under the music (-16 LUFS files played at -22 dB).
+A = "res://assets/audio/tw_%s_%d.ogg"
+SOUNDS = {
+    "max_distance": 640.0,
+    "spoon": {"files": [A % ("spoon", i) for i in range(3)], "db": -26.0, "again": [1.4, 3.3]},
+    "drop": {"files": [A % ("drop", i) for i in range(4)], "db": -32.0, "every": [0.2, 0.55]},
+    "leaf": {"files": [A % ("leaf", i) for i in range(3)], "db": -28.0, "every": [0.16, 0.4]},
+    "seeds": {"files": [A % ("seeds", i) for i in range(2)], "db": -21.0},
+    "rustle": {"files": [A % ("rustle", i) for i in range(2)], "db": -28.0},
+    "bee": {"files": [A % ("bee", i) for i in range(2)], "db": -38.0, "every": [45.0, 110.0], "span": 300.0, "seconds": 3.4},
+    "clink": {"files": [A % ("clink", i) for i in range(2)], "db": -26.0},
+    "house": {"files": [A % ("house", i) for i in range(4)], "db": [-28.0, -33.0, -36.0, -39.0],
+              "period_s": 80, "chance": 0.55, "salt": 1391, "kinds": 4},
+}
+
+LIFE = {"lost": LOST, "tea": TEA, "shower": SHOWER, "wishes": WISHES, "picnic": PICNIC, "sounds": SOUNDS}
 HANGOUT = {
     "lamps": {
         "types": ["tw_teaspoon"], "reach": 46, "notice": 0, "warm_seconds": TEA["warm_seconds"],
@@ -480,7 +586,8 @@ PICKET_NAMES = ["picket_plain_0", "picket_plain_1", "picket_plain_0", "picket_pl
 GRASS_NAMES = ["grass0", "grass1", "grass2"]
 CLOVER_NAMES = ["clover0", "clover0", "clover1"]
 PROP_TYPES = ["gap_worn", "red_thread", "cotton_reel", "flagstone", "clothes_peg", "lost_button", "watering_can", "coiled_hose",
-              "tipped_pot", "snail_shell", "seed_packet", "bottle_cap", "dewdrop", "tw_teaspoon"]
+              "tipped_pot", "snail_shell", "seed_packet", "bottle_cap", "dewdrop", "tw_teaspoon",
+              "tw_hanky", "tw_crumb", "tw_cordial_cap", "tw_anthill"]
 
 
 def flower(name, sway=0.3):
@@ -695,7 +802,7 @@ out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"items": [\n%s\n\t],' % block(WORLD_ITEMS))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
-out.append('\t"seats": [\n%s\n\t],' % block(TEA_SEATS))
+out.append('\t"seats": [\n%s\n\t],' % block(TEA_SEATS + PICNIC_SEATS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
 out.append('\t"hangout": %s,' % json.dumps(HANGOUT, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"thimblewick": %s,' % json.dumps(LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
@@ -745,6 +852,16 @@ assert all(len(picture(t["picture"])) <= TEA["leaves"] for t in THINGS)
 for b in SHOWER_BEDS:
     x0, y0, w, h = b["rect"]
     assert sum(1 for t in d["trees"] if t[2] == "clover" and x0 <= t[0] < x0 + w and y0 <= t[1] < y0 + h) >= 4, b["id"]
+# the picnic: on dry lawn (no watering bed), clear of every stalk and the teacup; seats on the cloth
+x0, y0, w, h = PICNIC_RECT
+assert not any(b["rect"][0] <= PICNIC_C[0] < b["rect"][0] + b["rect"][2] and b["rect"][1] <= PICNIC_C[1] < b["rect"][1] + b["rect"][3] for b in SHOWER_BEDS)
+for s_ in PICNIC_SEATS:
+    assert x0 <= s_["at"][0] <= x0 + w and y0 <= s_["at"][1] <= y0 + h, s_
+    for pt in (s_["at"], s_["off"]):
+        assert all(math.hypot(pt[0] - t[0], pt[1] - t[1]) > 16 for t in d["trees"]), (s_["id"], pt)
+assert math.hypot(PICNIC_C[0] - TEACUP[0], PICNIC_C[1] - TEACUP[1]) > 160 + 70
+assert all(not _in_clear(p["position"][0], p["position"][1], 0) or p["id"].startswith("tw_picnic") for p in d["props"])
+assert len(PICNIC["readings"]) == 8
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

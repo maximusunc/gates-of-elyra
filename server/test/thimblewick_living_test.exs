@@ -3,7 +3,7 @@ defmodule Server.ThimblewickLivingTest do
   THIMBLEWICK's "living in the garden" (docs/worlds/thimblewick.md), read from the committed seed: the kit pieces its
   spec switches on (the garden's own items, dandelion clocks to pick up, the saucer's seats, the teaspoon as the
   kit's lamp state) and no fire, chimes, bed or daily find; its hook's pure rule (today's lost thing, held to the
-  client's vectors); then the channel on a copy of the real world: a newcomer told whether today's thing is theirs,
+  client's vectors); the picnic's places and things, and the garden's sounds (every file there, quiet); then the channel on a copy of the real world: a newcomer told whether today's thing is theirs,
   taking it (by today's gap, once a day), stirring the tea, and blowing a clock (one taken, everyone told).
   """
   use Server.ChannelCase, async: false
@@ -71,15 +71,44 @@ defmodule Server.ThimblewickLivingTest do
       assert Server.WorldHook.for_core(core()) == Thimblewick
     end
 
-    test "seats on the saucer, the teaspoon is the lamp, and no fire, chimes, bed or daily find" do
+    test "seats on the saucer and at the picnic, the teaspoon is the lamp, and no fire, chimes, bed or daily find" do
       ids = Enum.map(core()["seats"], & &1["id"])
-      assert length(ids) == 6 and Enum.all?(ids, &String.starts_with?(&1, "tw_saucer_"))
+      assert Enum.count(ids, &String.starts_with?(&1, "tw_saucer_")) == 6
+      assert Enum.count(ids, &String.starts_with?(&1, "tw_picnic_")) == 4
+      assert length(ids) == 10
       assert core()["hangout"]["lamps"]["types"] == ["tw_teaspoon"]
       assert Enum.any?(core()["props"], &(&1["type"] == "tw_teaspoon"))
       refute Map.has_key?(core()["hangout"], "fire")
       refute Map.has_key?(core()["hangout"], "chimes")
       refute Map.has_key?(core()["hangout"], "garden")
       assert DailyFinds.config(core()) == []
+    end
+
+    test "the picnic: its places, its things on the handkerchief, and nothing for the server to hold" do
+      picnic = core()["thimblewick"]["picnic"]
+      seat_ids = Enum.map(core()["seats"], & &1["id"])
+      assert Enum.all?(picnic["seats"], &(&1 in seat_ids))
+      types = Enum.map(core()["props"], & &1["type"])
+      for t <- ["tw_hanky", "tw_crumb", "tw_cordial_cap", "tw_anthill"], do: assert(t in types)
+      assert length(picnic["readings"]) == 8
+      # it pays nothing and keeps nothing: no hook event, no daily find, no new item
+      assert length(WorldItems.from_core(core())) == 8
+      refute Map.has_key?(core()["hangout"], "gestures")
+    end
+
+    test "the garden's sounds: every file is there, and they sit well under the music" do
+      sounds = core()["thimblewick"]["sounds"]
+      root = Path.expand("../../gates-of-elyra", __DIR__)
+
+      for {_kind, %{"files" => files} = c} <- sounds do
+        for f <- files do
+          assert File.exists?(Path.join(root, String.replace_prefix(f, "res://", ""))), f
+        end
+
+        for db <- List.wrap(c["db"]), do: assert(db <= -20)
+      end
+
+      assert core()["music"]["volume_db"] == -22
     end
 
     test "today's thing comes over an ordinary gap, never the thimble's" do
