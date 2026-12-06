@@ -31,6 +31,9 @@ var _scent_life := 60.0
 var _scent_size := 2.2
 var _prints: Array = []        # [ { pos: Vector2, age: float, size: float, kind: String, dir: Vector2 } ]
 var _last: Dictionary = {}     # instance_id -> { pos: Vector2, foot: int }
+## Optional (Vector2) -> bool: a world's own "no footprint here" (Drifthallow: the swept ice, where skates leave lines
+## instead). Asked only when a print is about to be laid.
+var skip := Callable()
 
 
 ## cfg is the atmosphere's "footprints" block: { style, color, rim, life, spacing, max_prints, scent }
@@ -85,6 +88,9 @@ func _process(delta: float) -> void:
 			continue
 		# Big jumps (a world-hop arrival, a puppet snapping to its first packet) aren't steps.
 		if step.length() > _spacing * 6.0:
+			rec["pos"] = feet
+			continue
+		if skip.is_valid() and bool(skip.call(feet)):
 			rec["pos"] = feet
 			continue
 		var side := step.normalized().orthogonal() * (3.0 if int(rec["foot"]) == 0 else -3.0)
