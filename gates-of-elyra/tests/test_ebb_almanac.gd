@@ -1,7 +1,7 @@
 class_name TestEbbAlmanac
 ## Tests for EBBMERE's small rules for living on the flats (EbbAlmanac): the hash its server hook twins, footprints the
 ## tide takes, sea-sparkle days, sandcastles' time and slump, what each tide leaves in the pools, the little boats on the
-## ebb, and the lamplighters' bench view.
+## ebb, the lamplighters' bench view, and message bottles.
 
 
 static func run_all() -> int:
@@ -15,6 +15,7 @@ static func run_all() -> int:
 	fails += _test_boats()
 	fails += _test_wet()
 	fails += _test_view()
+	fails += _test_bottles()
 	return fails
 
 
@@ -165,4 +166,42 @@ static func _test_boats() -> int:
 	var path := PackedVector2Array([Vector2(0, 0), Vector2(0, -100), Vector2(100, -100)])
 	var m := EbbAlmanac.along(path, 0.75)
 	f += _ok((m["pos"] as Vector2).is_equal_approx(Vector2(50, -100)) and (m["dir"] as Vector2).is_equal_approx(Vector2.RIGHT), "along the way")
+	return f
+
+
+static func _test_bottles() -> int:
+	var f := 0
+	# the server's twin is held to these (server/test/ebbmere_test.exs, "bottle_spots")
+	f += _ok(EbbAlmanac.bottle_spots(4900000, 10, 3) == [0, 4, 7], "bottle_spots: the vector the server twins")
+	f += _ok(EbbAlmanac.bottle_spots(4900001, 10, 3) == [1, 3, 9], "and the next tide's")
+	f += _ok(EbbAlmanac.bottle_spots(-3, 10, 3) == [0, 2, 9], "and a tide before the epoch")
+	var distinct := true
+	var counts := {}
+	for c in range(1000, 1400):
+		var s := EbbAlmanac.bottle_spots(c, 10, 3)
+		distinct = distinct and s.size() == 3 and s[0] < s[1] and s[1] < s[2] and s[0] >= 0 and s[2] < 10
+		for i in s:
+			counts[i] = int(counts.get(i, 0)) + 1
+	f += _ok(distinct, "three different spots every tide, in order")
+	var spread := true
+	for i in 10:
+		spread = spread and int(counts.get(i, 0)) > 70 and int(counts.get(i, 0)) < 170
+	f += _ok(spread, "every spot gets its share over many tides (%s)" % str(counts))
+	f += _ok(EbbAlmanac.bottle_spots(5, 2, 3) == [0, 1] and EbbAlmanac.bottle_spots(5, 0, 3).is_empty(), "never more than there are spots")
+	f += _ok(EbbAlmanac.bottle_ashore(0.76, 0.70, 0.004) and not EbbAlmanac.bottle_ashore(0.76, 0.758, 0.004), "a bottle lies on the sand once the water is off it")
+	f += _ok(EbbAlmanac.ebbing(0.2) and EbbAlmanac.ebbing(0.45) and not EbbAlmanac.ebbing(0.01) and not EbbAlmanac.ebbing(0.6)
+		and not EbbAlmanac.ebbing(0.98), "the ebb: going out, not at the turn or on the flood")
+	f += _ok(EbbAlmanac.at_waters_edge(0.55, 0.54, 0.012, 0.04) and EbbAlmanac.at_waters_edge(0.535, 0.54, 0.012, 0.04)
+		and not EbbAlmanac.at_waters_edge(0.6, 0.54, 0.012, 0.04) and not EbbAlmanac.at_waters_edge(0.5, 0.54, 0.012, 0.04),
+		"the water's edge: just above it or just in it")
+	var sizes := [6, 10, 8]
+	f += _ok(EbbAlmanac.bottle_valid([0, 9, 7], 5, sizes, 6) and EbbAlmanac.bottle_valid([2.0, 3.0, 1.0], 0.0, sizes, 6),
+		"a message made of the lists (JSON numbers too)")
+	f += _ok(not EbbAlmanac.bottle_valid([0, 10, 7], 0, sizes, 6) and not EbbAlmanac.bottle_valid([0, 1], 0, sizes, 6)
+		and not EbbAlmanac.bottle_valid([0, 1, -1], 0, sizes, 6) and not EbbAlmanac.bottle_valid([0, 1.5, 1], 0, sizes, 6)
+		and not EbbAlmanac.bottle_valid(["hello", 1, 1], 0, sizes, 6) and not EbbAlmanac.bottle_valid([0, 1, 1], 6, sizes, 6)
+		and not EbbAlmanac.bottle_valid("hi", 0, sizes, 6), "anything else is refused: out of range, short, fractional, words")
+	var slots := [["Hello."], ["We built a castle.", "We saw a seahorse."], ["Bye."]]
+	f += _ok(EbbAlmanac.bottle_words([0, 1, 0], slots) == ["Hello.", "We saw a seahorse.", "Bye."], "a message's words")
+	f += _ok(EbbAlmanac.bottle_words([0, 7, 0], slots) == ["Hello.", "Bye."], "a choice the lists no longer have is left out")
 	return f
