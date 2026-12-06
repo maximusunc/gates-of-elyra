@@ -6,7 +6,8 @@ extends SceneTree
 ## Stages: "arrive" (where you come in), "lane" (stalls and their goods), "square" (the square and the fountain),
 ## "fresh" (one of today's fresh-in stalls), "talk" (market talk over a stallholder and a walker), "cry" (you've called
 ## out at a stall and a crowd has gathered), "pitch" (your things set out on a traveller's pitch, with the HUD),
-## "rim" (sat on the fountain's rim).
+## "rim" (sat on the fountain's rim). The keepers and the pedlar: "fountain_round" (two keepers out at the fountain),
+## "visit" (Tamsin at Bryony's stall), "sweep" (Kasimir beating a rug), "pedlar" (Nim and her barrow), "pedlar_sheet".
 
 const BAZAAR_ID := "33333333-3333-3333-3333-333333333333"
 
@@ -113,6 +114,39 @@ func _next() -> void:
 		"rim":
 			if bz != null and bz.has_method("debug_rim"):
 				bz.debug_rim()
+		"fountain_round":
+			# the keepers' round at 440 s: Old Benedek and Grandmother Ottoline both at the fountain
+			if bz != null and bz.has_method("debug_round_at"):
+				bz.debug_round_at(440.0)
+			_place(Vector2(190, 70), Vector2(170, 85))
+		"visit":
+			# Tamsin borrowing a tool from Bryony, two stalls along
+			if bz != null and bz.has_method("debug_round_at"):
+				bz.debug_round_at(452.0)
+			_place(Vector2(740, 372), Vector2(720, 380))
+		"sweep":
+			# Kasimir beating a rug in the arch lane
+			if bz != null and bz.has_method("debug_round_at"):
+				bz.debug_round_at(760.0)
+			_place(Vector2(-420, -330), Vector2(-440, -320))
+		"pedlar":
+			if bz != null and bz.has_method("debug_pedlar_day"):
+				bz._talk_wait = 999.0  # keep market talk from covering her barrow
+				var at4: Vector2 = bz.debug_pedlar_day(2)
+				bz._pedlar_said = { "arrive": true, "greet": true, "smell": true }  # her greeting would hide the barrow
+				_place(at4 + Vector2(40, 46), at4 + Vector2(10, 52))
+		"pedlar_sheet":
+			_ui = true
+			if bz != null and bz.has_method("debug_pedlar_day"):
+				var at5: Vector2 = bz.debug_pedlar_day(0)
+				_place(at5 + Vector2(10, 30), at5 + Vector2(-16, 34))
+				var stock := []
+				var p: Dictionary = (bz._pcfg as Dictionary)
+				var road: Dictionary = (p["roads"] as Array)[0]
+				for k in road["stock"]:
+					stock.append({ "key": k, "name": String(k).trim_prefix("bz_").replace("_", " ").capitalize(), "cat": "trinket",
+						"color": [0.8, 0.7, 0.5], "price": int(p["prices"][k]), "owned": k == "bz_salt_star" })
+				bz._on_world_event("pedlar_stock", { "here": true, "road": 0, "items": stock, "balance": 24 })
 
 
 func _shot(tag: String) -> void:

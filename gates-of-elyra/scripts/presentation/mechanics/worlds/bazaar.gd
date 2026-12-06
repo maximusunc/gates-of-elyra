@@ -16,10 +16,20 @@ extends WorldKitDirector
 ##   * THE TRAVELLERS' PITCHES (`pitches`): four empty stalls. Use ("Set out") lays out what you've brought from other
 ##     worlds, chosen by the server from what you carry, under your name for a while; the neighbours recognise it.
 ##   * The stallholders turn to watch you go by.
+##   * THE KEEPERS (`keepers`, tools/bazaar_keepers.py): every stallholder has a name, and twelve of them have a round
+##     on a 20-minute shared cycle (pure BzKeepers over the server's clock, so everyone sees the same): a stroll to the
+##     fountain, a visit to a neighbour's stall, sweeping, beating a rug, crying their wares, along baked paths. The
+##     four trade keepers (fishmonger, tinker, carpenter, colour merchant) come straight back to their stall when you
+##     come near it (on your own screen), and their stalls serve wherever they are: the trade handlers run before
+##     this director. Lines come from the keeper's own words.
+##   * THE PEDLAR (`pedlar`): Nim comes in from the far road one UTC day in four (BzAlmanac.pedlar_road, a DayClock
+##     twin on the server) with a barrow of three curios from that road; "Browse" opens PedlarSheet and the server sells
+##     them (`w:pedlar_open`, `w:pedlar_buy`: a ledgered coin sink, one of each per player). Market talk tells of her.
 ##
 ## Cost: a 0.25 s tick (the day, the crowds' and pitches' time, the talk timer, the fresh stalls' noticing, Use's cache,
-## and, only after you've moved, the stallholders near you); the goods are drawn once, again only when the day or a pitch
-## changes; a speech bubble follows its speaker only while it shows.
+## the keepers' round states and the pedlar's noticing, and, only after you've moved, the stallholders near you); per
+## frame only a keeper who is walking is moved; the goods are drawn once, again only when the day or a pitch changes; a
+## speech bubble follows its speaker only while it shows.
 
 const Views := preload("res://scripts/presentation/mechanics/worlds/bazaar_views.gd")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
@@ -75,6 +85,22 @@ var _action: Dictionary = {}
 var _action_kind := ""
 var _action_id := ""
 
+# the keepers: names, and the twelve with a round of their own (BzKeepers)
+var _kcfg: Dictionary = {}
+var _names: Dictionary = {}       # prop id -> { name, role }
+var _keepers: Array = []          # [{ id, data, node, entry, state, recall: {} or { from, at_ms, path }, said_leg }]
+var _keeper_i: Dictionary = {}    # prop id -> index into _keepers
+var _moving: Array = []           # indices of keepers walking or pacing now (moved every frame, nothing else is)
+
+# the pedlar
+var _pcfg: Dictionary = {}
+var _pedlar_road := -1
+var _pedlar_node: PlayerView
+var _barrow: Sprite2D
+var _pedlar_entry: Dictionary = {}
+var _pedlar_sheet: Node = null
+var _pedlar_said: Dictionary = {}
+
 
 func kit_setup(k: WorldKit) -> void:
 	super.kit_setup(k)
@@ -98,6 +124,8 @@ func configure(data: Dictionary) -> void:
 		_stalls.append(st)
 	_build_goods()
 	_build_pitches()
+	_build_keepers()
+	_build_pedlar()
 	_bubbles = Views.Bubbles.new()
 	_bubbles.name = "BzTalk"
 	_bubbles.layer = 1
@@ -114,6 +142,12 @@ func now_ms() -> int:
 
 func debug_shift_ms(ms: int) -> void:
 	_shift_ms += ms
+	_acc = TICK
+
+
+## Pin the shared clock to `ms` (a test, or a screenshot).
+func debug_pin_ms(ms: int) -> void:
+	_shift_ms = ms - kit.now_ms()
 	_acc = TICK
 
 
@@ -134,6 +168,8 @@ func update(delta: float) -> void:
 	_acc += delta
 	_talk_wait -= delta
 	_notice_wait -= delta
+	if not _moving.is_empty():
+		_move_keepers(_moving)
 	if _acc < TICK:
 		return
 	_acc = 0.0
@@ -144,6 +180,8 @@ func update(delta: float) -> void:
 		_new_day(day)
 	if _market and not _said.has("market_day") and _talk_wait < 4.0:
 		_say_once("market_day", _line("fresh", "market_day"))
+	_tick_keepers()
+	_tick_pedlar()
 	_tick_crowds()
 	_tick_pitches()
 	_tick_fresh()
@@ -164,6 +202,7 @@ func _new_day(day: int) -> void:
 	if _goods_view != null:
 		_goods_view.fresh = _fresh
 		_goods_view.queue_redraw()
+	_set_pedlar_day(day)
 
 
 ## Today's fresh stalls (indices into the stalls), and whether it's market day.
@@ -225,6 +264,8 @@ func _find_people() -> void:
 			var id := nm.substr("StandingPerson_".length())
 			if _holder_i.has(id):
 				_holders[id] = n
+			if _keeper_i.has(id):
+				_keepers[int(_keeper_i[id])]["node"] = n
 	_people_found = not _holders.is_empty()
 
 
@@ -254,12 +295,19 @@ func _talk() -> void:
 	for n in _walkers:
 		if is_instance_valid(n) and (n as Node2D).visible and (n as Node2D).position.distance_to(me) < near:
 			options.append([n, -1])
+	# the trade keepers and the colour merchant talk too (they aren't among the minded stalls)
+	for k in _keepers:
+		var kn: Node2D = k["node"]
+		if kn != null and is_instance_valid(kn) and not _holder_i.has(String(k["id"])) and kn.position.distance_to(me) < hold_near:
+			options.append([kn, -1])
 	if options.is_empty():
 		_talk_wait = minf(_talk_wait, 2.0)
 		return
 	var pick: Array = options[_rng.randi() % options.size()]
 	var who: Node2D = pick[0]
-	var line := _line_for(int(pick[1]), who)
+	var line := _keeper_line_of(who)
+	if line == "":
+		line = _line_for(int(pick[1]), who)
 	if line == "":
 		return
 	_bubbles.say(who, Vector2.ZERO, line, float(talk.get("show_s", 5.0)))
@@ -592,6 +640,412 @@ func debug_pitch() -> Vector2:
 	return _pitches[id]["at"]
 
 
+# --------------------------------------------------------------------------------------------- the keepers' rounds
+## Everyone who minds a stall has a name ("Hessa the spice-seller", in the examine bubble); twelve of them have a round
+## of their own on the shared clock (BzKeepers.state_at). The trade keepers' stalls serve whether they're there or not
+## (the stall is where the trade happens); if one of them is off on their round when you walk up to their stall, they
+## come back (on your screen: a courtesy, not shared state).
+func _build_keepers() -> void:
+	_kcfg = _cfg.get("keepers", {}) if _cfg.get("keepers", {}) is Dictionary else {}
+	_names = _kcfg.get("names", {}) if _kcfg.get("names", {}) is Dictionary else {}
+	for e in kit.interactables:
+		var id := String(e.get("id", ""))
+		if _names.has(id):
+			e["label"] = keeper_label(id)
+	for k in _kcfg.get("keepers", []):
+		if not (k is Dictionary):
+			continue
+		var id := String(k.get("id", ""))
+		var entry: Dictionary = {}
+		for e in kit.interactables:
+			if String(e.get("id", "")) == id:
+				entry = e
+				break
+		_keeper_i[id] = _keepers.size()
+		_keepers.append({ "id": id, "data": k, "node": null, "entry": entry, "state": {}, "recall": {}, "said_leg": "",
+			"home_entry": (entry.get("pos", Vector2.ZERO) as Vector2) if not entry.is_empty() else Vector2.ZERO })
+
+
+## "Hessa the spice-seller" (or "" for somebody without a name).
+func keeper_label(id: String) -> String:
+	var n: Dictionary = _names.get(id, {})
+	if n.is_empty():
+		return ""
+	return "%s the %s" % [String(n.get("name", "")), String(n.get("role", "stallholder"))]
+
+
+func keeper_name(id: String) -> String:
+	return String((_names.get(id, {}) as Dictionary).get("name", ""))
+
+
+func _keeper_t_s() -> float:
+	return float(now_ms()) / 1000.0
+
+
+## Where keeper `i` is now (its round, or walking home when called back).
+func _keeper_state(i: int) -> Dictionary:
+	var k: Dictionary = _keepers[i]
+	var st := BzKeepers.state_at(k["data"], _keeper_t_s(), float(_kcfg.get("cycle_s", 1200.0)), float(_kcfg.get("speed", 34.0)), _market)
+	var rc: Dictionary = k["recall"]
+	if not rc.is_empty():
+		if String(st["do"]) == "mind":
+			k["recall"] = {}   # the round's caught up: back to it
+			return st
+		var home := BzKeepers.walk_home(rc["path"], float(rc["from"]), float(now_ms() - int(rc["at_ms"])) / 1000.0, float(_kcfg.get("speed", 34.0)))
+		var data: Dictionary = k["data"]
+		return { "do": "back_to_stall", "beat": -1, "leg": "home" if home[2] else "back", "pos": home[0],
+			"face": (home[1] as Vector2) if not home[2] else BzKeepers._v(data.get("face", [0, 1])), "moving": not home[2], "progress": 0.0 }
+	return st
+
+
+## Whether keeper `id` is off their stall now (on a round, or walking back to it).
+func keeper_away(id: String) -> bool:
+	if not _keeper_i.has(id):
+		return false
+	var st: Dictionary = _keepers[int(_keeper_i[id])]["state"]
+	return not st.is_empty() and String(st.get("leg", "home")) != "home"
+
+
+func keeper_state(id: String) -> Dictionary:
+	return _keepers[int(_keeper_i[id])]["state"] if _keeper_i.has(id) else {}
+
+
+func keeper_ids() -> Array:
+	return _keeper_i.keys()
+
+
+func keeper_node(id: String) -> Node2D:
+	return _keepers[int(_keeper_i[id])]["node"] if _keeper_i.has(id) else null
+
+
+## Every tick: everyone's place on their round; what changed (leaving, arriving, home again) is said and shown once.
+func _tick_keepers() -> void:
+	if _keepers.is_empty():
+		return
+	var me := kit.player.position if kit.player != null else Vector2.INF
+	var near := float(_kcfg.get("recall_near", 90.0))
+	_moving.clear()
+	for i in _keepers.size():
+		var k: Dictionary = _keepers[i]
+		var data: Dictionary = k["data"]
+		# a trade keeper off on their round comes back when you walk up to their stall
+		if bool(data.get("trade", false)) and (k["recall"] as Dictionary).is_empty() and me != Vector2.INF \
+				and me.distance_to(BzKeepers._v(data.get("stall_at", data.get("home", [0, 0])))) < near:
+			var pure := BzKeepers.state_at(data, _keeper_t_s(), float(_kcfg.get("cycle_s", 1200.0)), float(_kcfg.get("speed", 34.0)), _market)
+			if String(pure["leg"]) != "home":
+				var beat: Dictionary = (data.get("beats", []) as Array)[int(pure["beat"])]
+				k["recall"] = { "path": beat.get("path", []), "from": float(pure["progress"]), "at_ms": now_ms() }
+				var who := k["node"] as Node2D
+				var back := String((data.get("lines", {}) as Dictionary).get("back", ""))
+				if who != null and back != "":
+					_bubbles.say(who, Vector2.ZERO, back, 4.0)
+		var st := _keeper_state(i)
+		var was: Dictionary = k["state"]
+		k["state"] = st
+		if bool(st["moving"]):
+			_moving.append(i)
+		var leg := String(st["leg"])
+		if was.is_empty() or String(was.get("leg", "")) != leg or int(was.get("beat", -1)) != int(st["beat"]):
+			_keeper_changed(i, was, st)
+	if not _moving.is_empty():
+		_move_keepers(_moving)
+
+
+## Put the keepers who are walking where their round has them now (every frame, only for those).
+func _move_keepers(which: Array) -> void:
+	for i in which:
+		var k: Dictionary = _keepers[int(i)]
+		var n := k["node"] as PlayerView
+		if n == null or not is_instance_valid(n):
+			continue
+		var st := _keeper_state(int(i))
+		n.set_remote_state(st["pos"], st["face"])
+
+
+## A keeper set off, arrived, or got home: face the right way, move what you'd tap to where they are, say something.
+func _keeper_changed(i: int, was: Dictionary, st: Dictionary) -> void:
+	var k: Dictionary = _keepers[i]
+	var data: Dictionary = k["data"]
+	var id := String(k["id"])
+	var n := k["node"] as PlayerView
+	if n != null and is_instance_valid(n):
+		n.set_remote_state(st["pos"], st["face"])
+	_turned.erase(id)
+	var leg := String(st["leg"])
+	# what you'd tap follows an ordinary keeper about; a trade keeper's stays at the stall, which always serves
+	var e: Dictionary = k["entry"]
+	if not e.is_empty() and not bool(data.get("trade", false)):
+		e["pos"] = (st["pos"] as Vector2) if leg == "there" else (k["home_entry"] as Vector2)
+		kit.invalidate_nearest()
+	# a visit over: the neighbour turns back to the lane
+	if String(was.get("leg", "")) == "there" and int(was.get("beat", -1)) >= 0:
+		var left: Dictionary = (data.get("beats", []) as Array)[int(was["beat"])]
+		var w0 := String(left.get("with", ""))
+		var h0: Node2D = _holders.get(w0, keeper_node(w0)) if w0 != "" else null
+		if h0 is PlayerView and is_instance_valid(h0) and not keeper_away(w0):
+			var f0: Vector2 = BzKeepers._v(_stalls[int(_holder_i[w0])]["face"]) if _holder_i.has(w0) else Vector2.DOWN
+			(h0 as PlayerView).set_remote_state(h0.position, f0)
+	if leg != "there" or was.is_empty():
+		return
+	var beat: Dictionary = (data.get("beats", []) as Array)[int(st["beat"])]
+	var with := String(beat.get("with", ""))
+	# a neighbour visited at their stall turns to them, and they have a word
+	if with != "" and not keeper_away(with):
+		var host: Node2D = _holders.get(with, keeper_node(with))
+		if host != null and is_instance_valid(host) and host is PlayerView:
+			(host as PlayerView).set_remote_state(host.position, (st["pos"] as Vector2) - host.position)
+	if kit.player != null and n != null and n.position.distance_to(kit.player.position) < 180.0:
+		var line := _beat_line(data, String(st["do"]))
+		if line != "":
+			_bubbles.say(n, Vector2.ZERO, line, 4.5)
+		if with != "" and _keeper_i.has(with):
+			var reply := _beat_line(_keepers[int(_keeper_i[with])]["data"], "visited")
+			var host2: Node2D = _holders.get(with, keeper_node(with))
+			if reply != "" and host2 != null:
+				get_tree().create_timer(2.4).timeout.connect(func() -> void:
+					if is_instance_valid(host2) and _bubbles != null:
+						_bubbles.say(host2, Vector2.ZERO, reply, 4.0))
+
+
+func _beat_line(data: Dictionary, what: String) -> String:
+	var lines: Variant = (data.get("lines", {}) as Dictionary).get(what, [])
+	if lines is Array and not (lines as Array).is_empty():
+		return String(lines[_rng.randi() % (lines as Array).size()])
+	return ""
+
+
+## What a keeper says in passing: from where they are on their round, or "" (anyone else's talk).
+func _keeper_line_of(who: Node2D) -> String:
+	for k in _keepers:
+		if k["node"] != who:
+			continue
+		var st: Dictionary = k["state"]
+		var do := String(st.get("do", "mind"))
+		if do != "mind" and do != "back_to_stall" and _rng.randf() < 0.85:
+			return _beat_line(k["data"], do)
+		if _rng.randf() < 0.45:
+			return _beat_line(k["data"], "home")
+		return ""
+	if who == _pedlar_node and _pedlar_road >= 0:
+		return _pedlar_greet()
+	return ""
+
+
+## Examining a keeper with a round: their name and a line from wherever they are.
+func _examine_keeper(id: String, entry: Dictionary) -> bool:
+	if not _keeper_i.has(id):
+		return false
+	var k: Dictionary = _keepers[int(_keeper_i[id])]
+	var st: Dictionary = k["state"]
+	var do := String(st.get("do", "mind"))
+	var line := _beat_line(k["data"], do if do != "mind" and do != "back_to_stall" else "home")
+	if line == "":
+		return false
+	kit.hint("%s: %s" % [keeper_name(id), line])
+	var n := k["node"] as Node2D
+	if n != null:
+		_bubbles.say(n, Vector2.ZERO, line, 4.0)
+	if kit.companion != null:
+		kit.companion.notify_interaction(entry["pos"], id, entry.get("tags", []))
+	return true
+
+
+## Stand the keepers' clock at `t_s` into their round (a screenshot) and settle everyone there.
+func debug_round_at(t_s: float) -> void:
+	var cyc := float(_kcfg.get("cycle_s", 1200.0))
+	var now_s := float(kit.now_ms()) / 1000.0
+	_shift_ms = int((t_s - fposmod(now_s, cyc)) * 1000.0)
+	_find_people()
+	_acc = TICK
+	update(0.01)
+
+
+# ----------------------------------------------------------------------------------------------------- the pedlar
+## One day in four Nim comes up the far road with a barrow and sets up in the square (BzAlmanac.pedlar_road, the same
+## for everyone). Her curios are the world's own items; the server sells them (Server.Worlds.Bazaar, `pedlar_open`,
+## `pedlar_buy`), one each.
+func _build_pedlar() -> void:
+	_pcfg = _cfg.get("pedlar", {}) if _cfg.get("pedlar", {}) is Dictionary else {}
+	if _pcfg.is_empty():
+		return
+	var words: Dictionary = _pcfg.get("words", {})
+	var tex := load("res://assets/sprites/bz_pedlar_barrow.png") as Texture2D
+	_barrow = Sprite2D.new()
+	_barrow.name = "BzPedlarBarrow"
+	_barrow.texture = tex
+	_barrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_barrow.centered = true
+	if tex != null:
+		_barrow.offset = Vector2(0, -(float(tex.get_height()) * 0.5 - 3.0))
+	_barrow.position = WorldData.to_vec2(_pcfg.get("barrow", [0, 0]))
+	_barrow.visible = false
+	kit.scenery.add_child(_barrow)
+	_pedlar_node = PLAYER_SCENE.instantiate() as PlayerView
+	_pedlar_node.set_remote()
+	_pedlar_node.name = "BzPedlar"
+	_pedlar_node.set_style(kit.style)
+	kit.scenery.add_child(_pedlar_node)
+	_pedlar_node.apply_identity(_pcfg.get("look", {}))
+	var at := WorldData.to_vec2(_pcfg.get("at", [0, 0]))
+	_pedlar_node.position = at
+	_pedlar_node.set_remote_state(at, WorldData.to_vec2(_pcfg.get("face", [0, 1])))
+	_pedlar_node.visible = false
+	_pedlar_entry = { "pos": at, "label": String(words.get("label", "the pedlar")), "id": "bz_pedlar", "tags": ["person", "market"],
+		"kind": "prop", "render_index": -1, "lore": "", "affordances": {}, "form_effects": {}, "flare": false,
+		"reach": float(_pcfg.get("reach", 56.0)), "prompt": "Browse", "bz_pedlar": true, "_taken": true }
+	kit.interactables.append(_pedlar_entry)
+
+
+func _set_pedlar_day(day: int) -> void:
+	if _pcfg.is_empty():
+		return
+	_pedlar_road = BzAlmanac.pedlar_road(day, _pcfg)
+	var here := _pedlar_road >= 0
+	if _barrow != null:
+		_barrow.visible = here
+		_pedlar_node.visible = here
+	_pedlar_entry["_taken"] = not here
+	_pedlar_said.clear()
+	var words: Dictionary = _pcfg.get("words", {})
+	# the lane talks about her: she's here, or due tomorrow
+	var extra: Array = words.get("here", []) if here else (words.get("due", []) if BzAlmanac.pedlar_due(day, _pcfg) else [])
+	if not extra.is_empty():
+		_rumours.append(String(extra[posmod(DayClock.mix(day, 31), extra.size())]))
+	if not here and _pedlar_sheet != null and is_instance_valid(_pedlar_sheet):
+		_pedlar_sheet.close()
+	kit.invalidate_nearest()
+
+
+func pedlar_here() -> bool:
+	return _pedlar_road >= 0
+
+
+func pedlar_road_index() -> int:
+	return _pedlar_road
+
+
+func pedlar_node() -> Node2D:
+	return _pedlar_node
+
+
+func barrow() -> Node2D:
+	return _barrow
+
+
+func _road() -> Dictionary:
+	var roads: Array = _pcfg.get("roads", [])
+	return roads[_pedlar_road] if _pedlar_road >= 0 and _pedlar_road < roads.size() else {}
+
+
+func _pedlar_greet() -> String:
+	var r := _road()
+	var pool: Array = (r.get("tales", []) as Array) + ((_pcfg.get("words", {}) as Dictionary).get("greet", []) as Array)
+	return String(pool[_rng.randi() % pool.size()]) if not pool.is_empty() else ""
+
+
+## Noticing her: a word as you come into the square, a greeting up close, your companion's nose.
+func _tick_pedlar() -> void:
+	if _pedlar_road < 0 or kit.player == null:
+		return
+	var words: Dictionary = _pcfg.get("words", {})
+	var at: Vector2 = _pedlar_entry["pos"]
+	var d := kit.player.position.distance_to(at)
+	if d < float(_pcfg.get("notice", 220.0)) and not _pedlar_said.has("arrive"):
+		_pedlar_said["arrive"] = true
+		kit.hint(String(words.get("arrive", "")) % String(_road().get("tag", "up the far road")))
+	if d < 80.0 and not _pedlar_said.has("greet"):
+		_pedlar_said["greet"] = true
+		_bubbles.say(_pedlar_node, Vector2.ZERO, _pedlar_greet(), 5.0)
+	if d < 120.0 and not _pedlar_said.has("smell") and kit.companion != null and kit.companion.is_met():
+		_pedlar_said["smell"] = true
+		var barrow_at: Vector2 = _barrow.position if _barrow != null else at
+		kit.companion.glance_toward(barrow_at)
+		kit.companion.issue_command("visit", barrow_at + Vector2(-30, 14))
+		get_tree().create_timer(2.5).timeout.connect(func() -> void:
+			if is_instance_valid(self) and _pedlar_road >= 0:
+				kit.hint(String(words.get("smell", ""))))
+
+
+## Look at what's on the barrow: the server says what's there today and what it costs.
+func open_pedlar() -> void:
+	if _pedlar_road < 0:
+		return
+	if kit.player != null and kit.player.position.distance_to(_pedlar_entry["pos"]) > float(_pcfg.get("reach", 56.0)) + 16.0:
+		kit.hint(String((_pcfg.get("words", {}) as Dictionary).get("far", "")))
+		return
+	send_world.call("pedlar_open", {})
+
+
+func buy_curio(key: String) -> void:
+	send_world.call("pedlar_buy", { "key": key })
+
+
+func _on_pedlar_stock(p: Dictionary) -> void:
+	var words: Dictionary = _pcfg.get("words", {})
+	if not bool(p.get("here", false)):
+		kit.hint(String(words.get("gone", "")))
+		return
+	kit.wallet(int(p.get("balance", 0)))
+	var items: Array = []
+	for it in p.get("items", []):
+		if it is Dictionary:
+			var row: Dictionary = (it as Dictionary).duplicate()
+			row["line"] = String((_pcfg.get("lines", {}) as Dictionary).get(String(row.get("key", "")), ""))
+			items.append(row)
+	if _pedlar_sheet != null and is_instance_valid(_pedlar_sheet):
+		_pedlar_sheet.refresh(items, int(p.get("balance", 0)))
+		return
+	var sheet := Views.PedlarSheet.new()
+	sheet.title = String(words.get("label", "the pedlar"))
+	sheet.road = String(_road().get("name", "the far road"))
+	sheet.tale = _pedlar_greet()
+	sheet.items = items
+	sheet.balance = int(p.get("balance", 0))
+	sheet.buy = buy_curio
+	_pedlar_sheet = sheet
+	sheet.closed.connect(func() -> void: _pedlar_sheet = null)
+	if kit.host != null and kit.host.has_method("open_sheet"):
+		kit.host.open_sheet(sheet)
+	if kit.companion != null:
+		kit.companion.notify_interaction(_pedlar_entry["pos"], "bz_pedlar", ["person", "market"])
+
+
+func pedlar_sheet() -> Node:
+	return _pedlar_sheet
+
+
+func _on_pedlar_sold(p: Dictionary) -> void:
+	var words: Dictionary = _pcfg.get("words", {})
+	var bal := int(p.get("balance", 0))
+	kit.wallet(bal)
+	kit.hint(String(words.get("bought", "")) % [String(p.get("name", "")).to_lower(), int(p.get("coins", 0))])
+	if kit.companion != null and kit.companion.is_met():
+		kit.companion.delight_at(_pedlar_entry["pos"])
+	if _pedlar_sheet != null and is_instance_valid(_pedlar_sheet):
+		_pedlar_sheet.mark_owned(String(p.get("key", "")), bal)
+
+
+func _on_pedlar_refused(p: Dictionary) -> void:
+	var words: Dictionary = _pcfg.get("words", {})
+	var line := String(words.get({ "have": "have", "coins": "coins", "gone": "gone", "away": "far" }.get(String(p.get("reason", "")), ""), ""))
+	if line != "":
+		kit.hint(line)
+	if _pedlar_sheet != null and is_instance_valid(_pedlar_sheet):
+		_pedlar_sheet.unbusy()
+
+
+## Stand the clock on a day the pedlar is in, on her road `road` (a test, or a screenshot); returns where she stands.
+func debug_pedlar_day(road := -1) -> Vector2:
+	var day := DayClock.day_of(now_ms())
+	for k in 64:
+		var r := BzAlmanac.pedlar_road(day + k, _pcfg)
+		if r >= 0 and (road < 0 or r == road):
+			_shift_ms += k * 86400000
+			_new_day(day + k)
+			break
+	return _pedlar_entry.get("pos", Vector2.ZERO)
+
+
 # ------------------------------------------------------------------------------------- the stallholders turn to look
 func _tick_turn() -> void:
 	if kit.player == null or _holders.is_empty():
@@ -605,7 +1059,7 @@ func _tick_turn() -> void:
 	var far := float(turn.get("far", 64.0))
 	for id in _holders:
 		var n: PlayerView = _holders[id]
-		if not is_instance_valid(n):
+		if not is_instance_valid(n) or keeper_away(id):
 			continue
 		var d := n.position.distance_to(me)
 		if d < near:
@@ -636,8 +1090,16 @@ func on_entry(entry: Dictionary) -> bool:
 	if entry.has("bz_pitch"):
 		_use_pitch(String(entry["bz_pitch"]))
 		return true
-	# a stallholder whose stall has something fresh in today says so
+	if entry.has("bz_pedlar"):
+		open_pedlar()
+		return true
+	# a stallholder whose stall has something fresh in today says so (unless they're off on their round)
 	var id := String(entry.get("id", ""))
+	# (the trade keepers are never claimed here: a tap on them is their stall's, wherever they are)
+	if _keeper_i.has(id) and bool((_keepers[int(_keeper_i[id])]["data"] as Dictionary).get("trade", false)):
+		return false
+	if keeper_away(id):
+		return _examine_keeper(id, entry)
 	if _holder_i.has(id) and int(_holder_i[id]) in _fresh:
 		var st: Dictionary = _stalls[int(_holder_i[id])]
 		var g: Dictionary = _goods.get(String(st["goods"]), {})
@@ -649,6 +1111,9 @@ func on_entry(entry: Dictionary) -> bool:
 		if kit.companion != null:
 			kit.companion.notify_interaction(entry["pos"], id, entry.get("tags", []))
 		return true
+	# a keeper with a round of their own has their own words
+	if _keeper_i.has(id):
+		return _examine_keeper(id, entry)
 	return false
 
 
@@ -659,6 +1124,10 @@ func _refresh_action() -> void:
 	if kit.player == null or kit.player.is_sitting():
 		return
 	var me := kit.player.position
+	if _pedlar_road >= 0 and me.distance_to(_pedlar_entry["pos"]) < float(_pcfg.get("reach", 56.0)):
+		_action = { "verb": "Browse", "icon": "coin", "rank": 4 }
+		_action_kind = "pedlar"
+		return
 	var pid := _pitch_near(me)
 	if pid != "":
 		var by := String(_pitches[pid]["by"])
@@ -684,6 +1153,8 @@ func place_use() -> void:
 			_use_pitch(_action_id)
 		"cry":
 			cry()
+		"pedlar":
+			open_pedlar()
 
 
 # -------------------------------------------------------------------------------------------------- the server
@@ -713,3 +1184,14 @@ func _on_world_event(event: String, p: Dictionary) -> void:
 			var key: String = { "taken": "taken", "nothing": "nothing", "away": "far" }.get(String(p.get("reason", "")), "")
 			if key != "":
 				kit.hint(_line("pitches", key))
+		"pedlar_stock":
+			_on_pedlar_stock(p)
+		"pedlar_sold":
+			_on_pedlar_sold(p)
+		"pedlar_refused":
+			_on_pedlar_refused(p)
+		"pedlar_bought":
+			# somebody else buys from her: said if you're by the barrow
+			if kit.player != null and _pedlar_road >= 0 and kit.player.position.distance_to(_pedlar_entry["pos"]) < 200.0:
+				kit.hint(String((_pcfg.get("words", {}) as Dictionary).get("bought_friend", "")) % [String(p.get("name", "Somebody")),
+					String(p.get("item", "curio")).to_lower()])

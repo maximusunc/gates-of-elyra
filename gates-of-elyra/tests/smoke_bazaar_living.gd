@@ -9,12 +9,20 @@ extends SceneTree
 ##     more for two voices, and they go when the voices fade (the clock, nothing sent);
 ##   * the travellers' pitches: Use says Set out by an empty one; the server's answer lays your things out; Use then says
 ##     Pack up; a friend's pitch reads aloud; it frees itself when its time is up;
-##   * the stallholders turn to watch you go by.
+##   * the stallholders turn to watch you go by;
+##   * the keepers have names, and twelve have rounds on the shared clock (pinned here: PINNED_MS): Oren the fishmonger
+##     off to the fountain while his stall still serves, back when you walk up to it; Old Benedek resting at the fountain
+##     (tap him there); Tamsin borrowing from Bryony; nobody leaves on market day;
+##   * the pedlar: on one of her days the barrow is in the square, Use says Browse and asks the server what's on it; her
+##     window lists it, a Buy is sent, the sale is marked; on other days she's gone and the lane says when she's due.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_bazaar_living.gd
 
 const BAZAAR_ID := "33333333-3333-3333-3333-333333333333"
 const FIXTURE := "res://tests/world_fixtures/bazaar.json"
+## The keepers' clock, pinned: 2026-12-07 00:00 UTC (a Monday, not market day; the pedlar's day, on the sea road), so the
+## rounds are where the checks expect whatever the hour.
+const PINNED_MS := 20794 * 86400000
 
 var _world: Node
 var _net: Node
@@ -65,6 +73,10 @@ func _process(_delta: float) -> bool:
 			_pitch_checks()
 		7:
 			_turn_checks()
+		8:
+			_keeper_checks()
+		9:
+			_pedlar_checks()
 			return _finish()
 	return false
 
@@ -237,3 +249,113 @@ func _turn_checks() -> void:
 	_check(_bz.turned().has(String(st["holder"])), "the stallholder you pass turns to look")
 	_at(Vector2(-375, 290))
 	_check(not _bz.turned().has(String(st["holder"])), "and turns back to the lane when you've gone")
+
+
+## Stand the keepers' clock at `t_s` seconds into their round (from the pinned day) and tick once.
+func _round(t_s: float) -> void:
+	_bz.debug_pin_ms(PINNED_MS + int(t_s * 1000.0))
+	_bz._acc = 1.0
+	_bz.update(0.01)
+
+
+func _keeper_checks() -> void:
+	print("the keepers: names and rounds")
+	var fish := _entry(func(e: Dictionary) -> bool: return String(e.get("buys", "")) == "fish")
+	var tinker := _entry(func(e: Dictionary) -> bool: return bool(e.get("crafts", false)))
+	var shop := _entry(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "shopkeeper")
+	_check(String(fish.get("label", "")) == "Oren the fishmonger" and String(tinker.get("label", "")) == "Tamsin the tinker"
+		and String(shop.get("label", "")) == "Ilse the colour merchant", "the trade keepers have names: %s, %s, %s" % [fish.get("label"), tinker.get("label"), shop.get("label")])
+	var named := 0
+	for e in _world._interactables:
+		if String(e.get("id", "")).begins_with("holder_") and String(e.get("label", "")).contains(" the "):
+			named += 1
+	_check(named >= 45, "and so does everyone minding a stall (%d)" % named)
+	_check((_bz.keeper_ids() as Array).size() == 12, "twelve have rounds of their own")
+	_check(_bz.keeper_node("holder_9") != null, "each is the person standing at their stall")
+	_at(Vector2(-375, 290))
+	# Oren's round: out to the fountain (t 40 s), there from ~64 s to ~134 s, back by ~157 s
+	_round(20.0)
+	_check(not _bz.keeper_away("holder_9"), "at 20 s Oren is at his stall")
+	_round(50.0)
+	_check(String(_bz.keeper_state("holder_9").get("leg", "")) == "out" and _bz._moving.size() > 0, "at 50 s he's walking to the fountain")
+	_round(100.0)
+	var st: Dictionary = _bz.keeper_state("holder_9")
+	_check(String(st.get("do", "")) == "fountain" and String(st.get("leg", "")) == "there"
+		and (st["pos"] as Vector2).distance_to(Vector2(190, -20)) < 70.0, "at 100 s he's at the fountain (%s)" % st.get("pos"))
+	_check((fish["pos"] as Vector2).distance_to(Vector2(844, 331)) < 1.0 and not _bz.on_entry(fish),
+		"and his stall still serves: what you tap stays at it, and it's still the stall's")
+	# walk up to his stall: he comes back
+	_at(Vector2(844, 360))
+	var st2: Dictionary = _bz.keeper_state("holder_9")
+	_check(String(st2.get("do", "")) == "back_to_stall" and String(st2.get("leg", "")) == "back", "walk up to his stall and he heads back")
+	_check(_bz.bubbles().texts().any(func(t: String) -> bool: return t.contains("Coming")), "saying so")
+	_bz.debug_shift_ms(30000)
+	_bz._acc = 1.0
+	_bz.update(0.01)
+	_check(String(_bz.keeper_state("holder_9").get("leg", "")) == "home", "and he's home again")
+	_at(Vector2(-375, 290))
+	_round(300.0)
+	_check(String(_bz.keeper_state("holder_9").get("do", "")) == "mind", "the round goes on once it's caught up")
+	# Old Benedek rests his feet at the fountain (t 363 s, there from ~384 s); what you tap goes with him
+	_round(430.0)
+	var ben := _entry(func(e: Dictionary) -> bool: return String(e.get("id", "")) == "holder_2")
+	var bst: Dictionary = _bz.keeper_state("holder_2")
+	_check(String(bst.get("do", "")) == "fountain" and (ben["pos"] as Vector2).distance_to(bst["pos"]) < 1.0, "Old Benedek is at the fountain, and you can tap him there")
+	_check(_bz.on_entry(ben) and _hint().begins_with("Old Benedek:"), "he says so: \"%s\"" % _hint())
+	_round(800.0)
+	_check((ben["pos"] as Vector2).distance_to(Vector2(524, 439)) < 1.0, "and back at his stall later")
+	# Tamsin pops over to Bryony's (t 429 s, a short walk)
+	# (standing well off the tinker's stall: by it, she'd come back to serve you)
+	_at(Vector2(730, 370))
+	_round(450.0)
+	var tst: Dictionary = _bz.keeper_state("holder_10")
+	_check(String(tst.get("do", "")) == "visit" and (tst["pos"] as Vector2).distance_to(Vector2(770, 419)) < 2.0, "Tamsin's round to borrow from Bryony")
+	_at(Vector2(-375, 290))
+	# market day: nobody leaves their stall
+	_bz._market = true
+	_round(100.0)
+	_check(not _bz.keeper_away("holder_9") and not _bz.keeper_away("holder_2"), "on market day nobody leaves their stall")
+	_bz._market = false
+
+
+func _pedlar_checks() -> void:
+	print("the pedlar")
+	_bz.debug_pin_ms(PINNED_MS + 3600000)
+	_bz._new_day(20794)
+	_check(_bz.pedlar_here() and _bz.pedlar_road_index() == 2, "on her day she's here, up the sea road")
+	_check(_bz.barrow().visible and _bz.pedlar_node().visible and _bz.barrow().get_parent() == _world._scenery, "her barrow stands in the square")
+	var e := _entry(func(x: Dictionary) -> bool: return x.has("bz_pedlar"))
+	_check(not e.is_empty() and not bool(e.get("_taken", false)) and String(e.get("label", "")) == "Nim the pedlar", "and you can walk up to her")
+	_check((_bz.rumours() as Array).any(func(r: String) -> bool: return r.contains("pedlar") or r.contains("Nim")), "the lane says she's in")
+	var at: Vector2 = e["pos"]
+	_at(at + Vector2(0, 20))
+	_check(_hint().contains("Nim the pedlar has come along the sea road"), "you notice her: \"%s\"" % _hint())
+	_check(String(_bz.place_action().get("verb", "")) == "Browse", "Use says Browse by her barrow")
+	_sent.clear()
+	_bz.place_use()
+	_check(_sent.size() == 1 and _sent[0][0] == "pedlar_open", "and asks the server what's on it")
+	var items := [{ "key": "bz_bottled_ship", "name": "Ship in a Bottle", "cat": "trinket", "color": [0.5, 0.7, 0.6], "price": 18, "owned": false },
+		{ "key": "bz_pink_conch", "name": "Pink Conch", "cat": "trinket", "color": [0.9, 0.7, 0.6], "price": 10, "owned": true },
+		{ "key": "bz_woven_star", "name": "Woven Star", "cat": "trinket", "color": [0.8, 0.7, 0.4], "price": 8, "owned": false }]
+	_bz._on_world_event("pedlar_stock", { "here": true, "road": 2, "items": items, "balance": 30 })
+	var sheet: Node = _bz.pedlar_sheet()
+	_check(sheet != null and sheet.row_count() == 3, "her window lists today's three curios")
+	_sent.clear()
+	sheet._buy("bz_woven_star")
+	_check(_sent.size() == 1 and _sent[0][0] == "pedlar_buy" and String(_sent[0][1]["key"]) == "bz_woven_star", "Buy asks the server")
+	_bz._on_world_event("pedlar_sold", { "key": "bz_woven_star", "name": "Woven Star", "coins": 8, "balance": 22 })
+	_check(_hint().contains("woven star") and _hint().contains("8 coins"), "the sale: \"%s\"" % _hint())
+	var owned := false
+	for it in sheet.items:
+		if String(it["key"]) == "bz_woven_star":
+			owned = bool(it["owned"])
+	_check(owned and sheet.balance == 22, "and her window marks it yours")
+	_bz._on_world_event("pedlar_refused", { "reason": "have", "key": "bz_pink_conch" })
+	_check(_hint().contains("one of those already"), "one each: \"%s\"" % _hint())
+	sheet.close()
+	# the day before she comes, the lane says so; on the day after, she's gone
+	_bz._new_day(20793)
+	_check(not _bz.pedlar_here() and not _bz.barrow().visible and bool(e.get("_taken", false)), "on other days the barrow's gone")
+	_check((_bz.rumours() as Array).any(func(r: String) -> bool: return r.contains("tomorrow")), "and the day before, the lane says she's due")
+	_bz._new_day(20795)
+	_check(not (_bz.rumours() as Array).any(func(r: String) -> bool: return r.contains("pedlar") and r.contains("tomorrow")), "but not when she isn't")

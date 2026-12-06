@@ -11,6 +11,8 @@ static func run_all() -> int:
 	fails += _test_talk()
 	fails += _test_crowd()
 	fails += _test_pitches()
+	fails += _test_pedlar()
+	fails += _test_keepers()
 	return fails
 
 
@@ -137,4 +139,64 @@ static func _test_pitches() -> int:
 	f += _ok(BzAlmanac.describe_wares([], p) == "", "nothing set out, nothing said")
 	f += _ok(BzAlmanac.cloth_of("someone", 6) == BzAlmanac.cloth_of("someone", 6) and BzAlmanac.cloth_of("x", 6) in range(6),
 		"a pitch's cloth is always its holder's")
+	return f
+
+
+## THE PEDLAR's days (shared vectors with server/test/bazaar_living_test.exs: keep them equal).
+static func _test_pedlar() -> int:
+	var f := 0
+	var p := { "every": 4, "salt": 1447, "roads": [{ "stock": ["bz_a", "bz_b"] }, { "stock": ["bz_c"] }, { "stock": ["bz_d", "bz_e", "bz_f"] }] }
+	var got := []
+	for d in [20793, 20794, 20799, 20800, 20806, 20810, 20811]:
+		got.append(BzAlmanac.pedlar_road(d, p))
+	f += _ok(got == [-1, 2, 0, 2, 0, 1, -1], "the pedlar's days and roads (shared vector; got %s)" % [got])
+	var seen := 0
+	for d in range(20000, 20400):
+		if BzAlmanac.pedlar_road(d, p) >= 0:
+			seen += 1
+	f += _ok(seen == 100, "she comes exactly one day in every four (got %d in 400)" % seen)
+	f += _ok(BzAlmanac.pedlar_due(20793, p) and not BzAlmanac.pedlar_due(20794, p) and not BzAlmanac.pedlar_due(20795, p),
+		"the lane says she's due the day before she comes")
+	f += _ok(BzAlmanac.pedlar_stock(20794, p) == ["bz_d", "bz_e", "bz_f"] and BzAlmanac.pedlar_stock(20793, p) == [],
+		"what's on her barrow is her road's")
+	f += _ok(BzAlmanac.pedlar_road(20794, {}) == -1, "no pedlar without the block")
+	return f
+
+
+## THE KEEPERS' rounds (BzKeepers): a pure function of the shared clock.
+static func _test_keepers() -> int:
+	var f := 0
+	var path := [[0, 0], [30, 0], [30, 40]]
+	f += _ok(is_equal_approx(BzKeepers.length_of(path), 70.0), "a path's length")
+	var a: Array = BzKeepers.point_along(path, 45.0)
+	f += _ok((a[0] as Vector2).is_equal_approx(Vector2(30, 15)) and (a[1] as Vector2).is_equal_approx(Vector2(0, 1)), "a point along it, and its heading")
+	f += _ok((BzKeepers.point_along(path, 500.0)[0] as Vector2).is_equal_approx(Vector2(30, 40)), "clamped to its end")
+	var k := { "home": [0, 0], "face": [0, 1], "beats": [
+		{ "do": "fountain", "at": 100, "stay": 50, "path": path, "face": [1, 0] },
+		{ "do": "sweep", "at": 500, "stay": 10, "path": [[0, 0], [0, 10]], "face": [0, -1], "pace": [[-10, 10], [10, 10]], "pace_s": 2.5 }] }
+	# speed 10 px/s: 7 s out, 50 there, 7 back
+	var s0 := BzKeepers.state_at(k, 50.0, 1200.0, 10.0)
+	f += _ok(String(s0["do"]) == "mind" and String(s0["leg"]) == "home" and (s0["pos"] as Vector2) == Vector2.ZERO, "at their stall between beats")
+	var s1 := BzKeepers.state_at(k, 103.0, 1200.0, 10.0)
+	f += _ok(String(s1["leg"]) == "out" and (s1["pos"] as Vector2).is_equal_approx(Vector2(30, 0)) and bool(s1["moving"]), "walking out along the way")
+	var s2 := BzKeepers.state_at(k, 130.0, 1200.0, 10.0)
+	f += _ok(String(s2["do"]) == "fountain" and String(s2["leg"]) == "there" and (s2["pos"] as Vector2).is_equal_approx(Vector2(30, 40))
+		and (s2["face"] as Vector2) == Vector2(1, 0) and not bool(s2["moving"]), "there, facing the way the beat says")
+	var s3 := BzKeepers.state_at(k, 161.0, 1200.0, 10.0)
+	f += _ok(String(s3["leg"]) == "back" and (s3["pos"] as Vector2).is_equal_approx(Vector2(30, 0)), "walking back the same way")
+	f += _ok(String(BzKeepers.state_at(k, 165.0, 1200.0, 10.0)["leg"]) == "home", "and home again")
+	f += _ok(String(BzKeepers.state_at(k, 1330.0, 1200.0, 10.0)["do"]) == "fountain", "every round the same: the clock wraps")
+	f += _ok(String(BzKeepers.state_at(k, 130.0, 1200.0, 10.0, true)["do"]) == "mind", "on market day nobody leaves their stall")
+	# pacing: starting in the middle, out to each end and back, in the middle again at the end of a whole number of turns
+	var p0 := BzKeepers.state_at(k, 501.0, 1200.0, 10.0)
+	f += _ok(String(p0["leg"]) == "there" and (p0["pos"] as Vector2).is_equal_approx(Vector2(0, 10)) and bool(p0["moving"]), "pacing starts in the middle")
+	var p1 := BzKeepers.state_at(k, 501.0 + 1.25, 1200.0, 10.0)
+	f += _ok((p1["pos"] as Vector2).is_equal_approx(Vector2(10, 10)), "out to one end (got %s)" % p1["pos"])
+	var p2 := BzKeepers.state_at(k, 501.0 + 3.75, 1200.0, 10.0)
+	f += _ok((p2["pos"] as Vector2).is_equal_approx(Vector2(-10, 10)), "and the other (got %s)" % p2["pos"])
+	f += _ok(BzKeepers.state_at(k, 140.0, 1200.0, 10.0) == BzKeepers.state_at(k, 140.0, 1200.0, 10.0), "the same moment, the same place")
+	# called back: walking home from where they were
+	var h: Array = BzKeepers.walk_home(path, 70.0, 2.0, 10.0)
+	f += _ok((h[0] as Vector2).is_equal_approx(Vector2(30, 20)) and (h[1] as Vector2).is_equal_approx(Vector2(0, -1)) and not bool(h[2]), "called back, they walk home the way they came")
+	f += _ok(bool(BzKeepers.walk_home(path, 70.0, 8.0, 10.0)[2]), "and get there")
 	return f
