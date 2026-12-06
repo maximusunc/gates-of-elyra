@@ -19,6 +19,16 @@ extends WorldKitDirector
 ##     with you. Your companion runs to you, and shakes itself off after. Nothing is sent: it is the clock.
 ##   * WISHES (`wishes`): dandelion clocks lie under the dandelions (kit pickups). With one, Use says Blow: the server
 ##     takes it and tells the whole garden, and everyone sees your seeds lift and sail away downwind.
+##   * THE PICNIC (`picnic`): a handkerchief on Teacup Green with a picnic on it at your size, four places round it
+##     (the kit's seats). Sat there you hold a doll's teacup and your companion settles beside you and watches the ants
+##     carry the crumbs off (a line of them always, another for each more of you). When somebody sits down with you,
+##     you both lift your cups; a while together and the leaves in your cups make one picture between you, the same
+##     on both screens (TwGarden.picnic_reading). All from who is drawn sat there: nothing is sent.
+##   * SOUNDS (`sounds`): the garden's own small sounds (gen_thimblewick_sounds.py), each played once, positionally,
+##     at the Sound slider's level, only on what every screen already knows: the spoon on the china when anyone
+##     stirs, the watering's drops (on a clover leaf over you if you shelter), a wish's seeds, your companion in the
+##     fence's long grass, a bee going over, cups clinking at the picnic, and the house's far-off everyday sounds
+##     (TwGarden.house_at: the shared clock, so everyone in the garden hears the same door shut).
 ##
 ## Drawing: one node for the leaves (on the flat layer, over the tea), one for the rain and one for the seeds (over the
 ## scenery). Each redraws only while what it draws moves and is near the view. Per frame: a timer; the real looks run
@@ -132,6 +142,73 @@ class Seeds extends Node2D:
 				draw_line(q, q + Vector2(cos(ang), sin(ang) * 0.7) * 3.0, Color(1, 1, 1, 0.9 * a), 1.0)
 
 
+## A doll's teacup of cordial in a picnicker's hands (a child of their avatar, so it moves and sorts with them).
+## Redrawn only while it's being lifted.
+class Cup extends Node2D:
+	const LAP := Vector2(5, -3)
+	const LIPS := Vector2(3, -10)
+	const UP := Vector2(7, -15)      # facing away: held up beside the head, so the lift still shows
+	var china := Color(0.97, 0.95, 0.96)
+	var band := Color(0.94, 0.56, 0.70)
+	var drink := Color(0.92, 0.84, 0.46)
+	var face := Vector2(0, 1)
+	var lift := 0.0                  # 0 in the lap .. 1 raised
+	var _t := -1.0
+	var _len := 1.6
+
+	func raise(seconds: float) -> void:
+		_t = 0.0
+		_len = maxf(0.4, seconds)
+		set_process(true)
+
+	func is_raised() -> bool:
+		return _t >= 0.0
+
+	func _ready() -> void:
+		set_process(false)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= _len:
+			_t = -1.0
+			lift = 0.0
+			set_process(false)
+		else:
+			lift = sin(PI * clampf(_t / _len, 0.0, 1.0))
+		queue_redraw()
+
+	func _draw() -> void:
+		var side := -1.0 if face.x < -0.3 else 1.0
+		var away := face.y < -0.5
+		if away and lift <= 0.05:
+			return                   # in their lap, behind them
+		var to := UP if away else LIPS
+		var at := LAP.lerp(to, lift)
+		var p := Vector2(at.x * side, at.y).floor()
+		draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 3)), china)
+		draw_rect(Rect2(p + Vector2(-2, 1), Vector2(4, 1)), band)
+		draw_rect(Rect2(p + Vector2(-1, 0), Vector2(2, 1)), drink)
+		draw_rect(Rect2(p + Vector2(2 * side if side > 0 else -3, 1), Vector2(1, 1)), china)
+		draw_rect(Rect2(p + Vector2(-1, 3), Vector2(2, 1)), Color(china.r * 0.8, china.g * 0.8, china.b * 0.85))
+
+
+## The ants carrying crumbs off the handkerchief: tiny dark bodies, a pale crumb held over the ones going home.
+class Ants extends Node2D:
+	var ants: Array = []         # [{ pos, carrying, dir }]
+
+	func _draw() -> void:
+		for a in ants:
+			var p: Vector2 = (a["pos"] as Vector2).floor()
+			var d: Vector2 = a["dir"]
+			var mid := (p - d * 1.2).floor()
+			var back := (p - d * 2.6).floor()
+			draw_rect(Rect2(p, Vector2(1, 1)), Color(0.12, 0.07, 0.05))
+			draw_rect(Rect2(mid, Vector2(1, 1)), Color(0.10, 0.06, 0.04))
+			draw_rect(Rect2(back, Vector2(2, 1)), Color(0.16, 0.08, 0.05))
+			if bool(a["carrying"]):
+				draw_rect(Rect2(p + Vector2(0, -2), Vector2(2, 2)), Color(0.98, 0.86, 0.52))
+
+
 # the spec
 var _lost: Dictionary = {}
 var _tea: Dictionary = {}
@@ -178,6 +255,40 @@ var _clocks := 0
 var _puffs: Array = []               # [{ origin, t, mine }]
 var _blown := 0
 var _dewed := -1                     # the watering whose dewdrops have glinted
+
+# the picnic
+var _picnic: Dictionary = {}
+var _picnic_seats: Dictionary = {}   # seat index -> true
+var _picnic_c := Vector2.ZERO
+var _ants: Ants
+var _ant_lines: Array = []           # [[from, to]]
+var _ant_acc := 0.0
+var _cups: Dictionary = {}           # sitter id -> Cup
+var _sitters: Array = []             # [{ id, seat }] sat at the picnic, sorted by id
+var _together_t := 0.0
+var _alone_t := 0.0
+var _read_key := ""
+var _watch_t := 0.0
+
+# sounds
+var _snd: Dictionary = {}
+var _players: Array = []             # a small pool of AudioStreamPlayer2D
+var _pi := 0
+var _house_player: AudioStreamPlayer
+var _bee_player: AudioStreamPlayer2D
+var _streams: Dictionary = {}        # res path -> AudioStream
+var _rng := RandomNumberGenerator.new()
+var _later: Array = []               # [{ in, kind, pos, db }] sounds still to come (the spoon going round)
+var _drop_cd := 0.0
+var _house_slot := -1
+var _bee_cd := -1.0
+var _bee_t := -1.0
+var _bee_from := Vector2.ZERO
+var _bee_to := Vector2.ZERO
+var _fence_hidden := false
+var _spoon_at := Vector2.INF
+## Every sound asked for, newest last ([kind, pos]; tests read it). Capped.
+var sound_log: Array = []
 
 
 func kit_setup(k: WorldKit) -> void:
@@ -233,6 +344,11 @@ func configure(data: Dictionary) -> void:
 		_seeds.name = "TwSeeds"
 		_seeds.z_index = 41
 		kit.scenery.add_child(_seeds)
+	for p in props:
+		if String(p.get("id", "")) == String(_tea.get("spoon", "tw_teaspoon")):
+			_spoon_at = WorldData.to_vec2(p["position"])
+	_configure_picnic(cfg.get("picnic", {}))
+	_configure_sounds(cfg.get("sounds", {}))
 	_on_lamps(Net.lamps_lit())
 
 
@@ -251,13 +367,18 @@ func update(delta: float) -> void:
 		_find_fetch()
 		_look_lost()
 		_look_tea()
+		_look_fence()
+		_look_picnic()
 	_clock_acc += delta
 	if _clock_acc >= CLOCK_STEP:
 		_update_shower(_clock_acc)
+		_look_house()
 		_clock_acc = 0.0
 	_update_leaves(delta)
 	_update_rain(delta)
 	_update_seeds(delta)
+	_update_ants(delta)
+	_update_sounds(delta)
 
 
 func _check_day() -> void:
@@ -434,6 +555,7 @@ func _on_lamp_lit(id: String, left_ms: int, by: String) -> void:
 		return
 	_stir_until = Time.get_ticks_msec() + left_ms
 	var c := WorldData.to_vec2(_tea.get("center", [0, 150]))
+	_stir_sound()
 	if kit.player.position.distance_to(c) < float(_tea.get("watch", 240.0)) and kit.companion.is_met():
 		kit.companion.glance_toward(c)
 		if by == Net.local_id():
@@ -544,6 +666,10 @@ func _update_shower(step: float) -> void:
 	if bi >= 0 and phase != "dry":
 		in_bed = (_beds[bi]["r"] as Rect2).has_point(kit.player.position)
 	var cycle := int(_shower_now["cycle"])
+	if phase == "rain" and bi >= 0 and at_picnic():
+		var wl := String((_picnic.get("lines", {}) as Dictionary).get("watering", ""))
+		if wl.contains("%s"):
+			_say_cycle("picnic_watering", cycle, wl % String(_beds[bi]["name"]))
 	if not in_bed:
 		if _was_in_rain and phase == "drip":
 			_after_rain(cycle)
@@ -682,6 +808,7 @@ func blow() -> void:
 func start_puff(by: String, origin: Vector2) -> void:
 	var mine := by == Net.local_id()
 	_puffs.append({ "origin": origin, "t": 0.0, "mine": mine })
+	play("seeds", origin)
 	var lines: Dictionary = _wishes.get("lines", {})
 	if mine:
 		_blown += 1
@@ -729,6 +856,419 @@ func _update_seeds(delta: float) -> void:
 	_puffs = alive
 	_seeds.seeds = out
 	_seeds.queue_redraw()
+
+
+# ------------------------------------------------------------------------------------------------------ the picnic
+func _configure_picnic(cfg: Dictionary) -> void:
+	_picnic = cfg
+	if cfg.is_empty():
+		return
+	_picnic_c = WorldData.to_vec2(cfg.get("center", [0, 0]))
+	if PlayerView.seats != null:
+		for id in cfg.get("seats", []):
+			var i := PlayerView.seats.index_of(String(id))
+			if i >= 0:
+				_picnic_seats[i] = true
+				if kit.seats != null:
+					kit.seats.quiet_seats[i] = true   # the garden's own words there, not the saucer's
+	_ant_lines = [[WorldData.to_vec2(cfg.get("crumb", [0, 0])), WorldData.to_vec2(cfg.get("nest", [0, 0]))]]
+	if kit.world_art != null:
+		_ants = Ants.new()
+		_ants.name = "TwAnts"
+		kit.world_art.add_child(_ants)
+
+
+## Whether we're sat at the picnic.
+func at_picnic() -> bool:
+	return _picnic_seats.has(kit.player.seat_index())
+
+
+## Who is drawn sat at the picnic right now ([{ id, seat }], sorted by id), us included.
+func picnic_sitters() -> Array:
+	return _sitters
+
+
+func picnic_cups() -> Dictionary:
+	return _cups
+
+
+func ant_lines() -> Array:
+	return _ant_lines
+
+
+func _look_picnic() -> void:
+	if _picnic.is_empty():
+		return
+	var near := kit.player.position.distance_to(_picnic_c) < float(_picnic.get("near", 460.0))
+	if not near and _sitters.is_empty():
+		return
+	var me := Net.local_id()
+	var now: Array = []
+	var mine := kit.player.seat_index()
+	if _picnic_seats.has(mine):
+		now.append({ "id": me, "seat": mine })
+	if kit.presence != null:
+		for r in kit.presence.remote_seated():
+			if _picnic_seats.has(int(r["seat"])):
+				now.append(r)
+	now.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
+	var before := {}
+	for s in _sitters:
+		before[String(s["id"])] = true
+	var joined: Array = []
+	var ids: Array = []
+	for s in now:
+		ids.append(String(s["id"]))
+		if not before.has(String(s["id"])):
+			joined.append(String(s["id"]))
+	for id in before:
+		if not ids.has(id):
+			_drop_cup(String(id))
+	_sitters = now
+	for s in now:
+		_ensure_cup(String(s["id"]), int(s["seat"]))
+	var lines: Dictionary = _picnic.get("lines", {})
+	var i_sit := ids.has(me)
+	if not joined.is_empty():
+		if joined.has(me) and now.size() == 1:
+			_say_once("picnic_sit", String(lines.get("sit", "")))
+		elif joined.has(me):
+			_said["picnic_sit"] = true
+		if now.size() >= 2 and before.size() >= 1:
+			_toast(joined.has(me), i_sit)
+	_set_ant_lines(now)
+	if not i_sit:
+		_together_t = 0.0
+		_alone_t = 0.0
+		_watch_t = 0.0
+		return
+	# sat there: the companion watches the ants now and then; the leaves are read once you've sat a while
+	_watch_t -= LOOK_STEP
+	if _watch_t <= 0.0 and kit.companion.is_met():
+		_watch_t = float(_picnic.get("watch_every", 22.0))
+		kit.companion.glance_toward(WorldData.to_vec2(_picnic.get("nest", [0, 0])))
+	var read_after := float(_picnic.get("read_after", 7.0))
+	if now.size() >= 2:
+		_alone_t = 0.0
+		_together_t += LOOK_STEP
+		if _together_t >= 3.0 and _ant_lines.size() > 1:
+			_say_once("picnic_ants_more", String(lines.get("ants_more", "")))
+		var key := ",".join(PackedStringArray(ids))
+		if _together_t >= read_after and key != _read_key:
+			_read_key = key
+			read_cups(ids)
+	else:
+		_together_t = 0.0
+		_alone_t += LOOK_STEP
+		if _alone_t >= 3.0:
+			_say_once("picnic_ants", String(lines.get("ants", "")))
+		if _alone_t >= read_after:
+			_say_once("picnic_alone", String(lines.get("alone", "")))
+		if _alone_t >= read_after * 2.0 and kit.companion.is_met():
+			_say_once("picnic_companion", String(lines.get("companion", "")))
+
+
+## Somebody sat down with somebody: every cup at the picnic lifts, and they clink.
+func _toast(i_joined: bool, i_sit: bool) -> void:
+	for id in _cups:
+		var cup: Cup = _cups[id]
+		if is_instance_valid(cup):
+			cup.raise(float(_picnic.get("toast_s", 1.6)))
+	play("clink", _picnic_c)
+	if i_sit:
+		var lines: Dictionary = _picnic.get("lines", {})
+		kit.hint(String(lines.get("join" if i_joined else "toast", "")))
+
+
+## What the leaves at the bottom of the picnickers' cups make together (the same on every screen).
+func read_cups(ids: Array) -> void:
+	var readings: Array = _picnic.get("readings", [])
+	var k := TwGarden.picnic_reading(_today_day(), ids, readings.size(), int(_picnic.get("salt", 0)))
+	if k < 0:
+		return
+	var t := String((_picnic.get("lines", {}) as Dictionary).get("together", "%s"))
+	kit.hint(t % String(readings[k]) if t.contains("%s") else t)
+
+
+func _ensure_cup(id: String, seat: int) -> void:
+	var node: Node2D = kit.player if id == Net.local_id() else (kit.presence.peer_avatar(id) if kit.presence != null else null)
+	if node == null:
+		return
+	var cup: Cup = _cups.get(id)
+	if cup != null and is_instance_valid(cup) and cup.get_parent() == node:
+		return
+	if cup != null and is_instance_valid(cup):
+		cup.queue_free()
+	cup = Cup.new()
+	cup.name = "TwCup"
+	var c: Dictionary = _picnic.get("cup", {})
+	cup.china = _col(c.get("china", null), cup.china)
+	cup.band = _col(c.get("band", null), cup.band)
+	cup.drink = _col(c.get("drink", null), cup.drink)
+	cup.face = PlayerView.seats.seat(seat)["face"] if PlayerView.seats != null else Vector2(0, 1)
+	node.add_child(cup)
+	_cups[id] = cup
+
+
+func _drop_cup(id: String) -> void:
+	var cup: Variant = _cups.get(id)
+	if cup != null and is_instance_valid(cup):
+		(cup as Node).queue_free()
+	_cups.erase(id)
+
+
+static func _col(v: Variant, fallback: Color) -> Color:
+	if v is Array and (v as Array).size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return fallback
+
+
+## One line of ants to the crumb always; another from beside each more picnicker (more of you, more crumbs).
+func _set_ant_lines(now: Array) -> void:
+	var crumb := WorldData.to_vec2(_picnic.get("crumb", [0, 0]))
+	var nest := WorldData.to_vec2(_picnic.get("nest", [0, 0]))
+	var ants: Dictionary = _picnic.get("ants", {})
+	var lines: Array = [[crumb, nest]]
+	var n := mini(now.size(), int(ants.get("lines_max", 3)))
+	for k in range(1, n):
+		var at: Vector2 = PlayerView.seats.seat(int(now[k]["seat"]))["at"]
+		lines.append([at.lerp(_picnic_c, 0.3) + Vector2(0, 4), nest])
+	_ant_lines = lines
+
+
+func _update_ants(delta: float) -> void:
+	if _ants == null:
+		return
+	if kit.player.position.distance_to(_picnic_c) > float(_picnic.get("near", 460.0)):
+		if not _ants.ants.is_empty():
+			_ants.ants = []
+			_ants.queue_redraw()
+		return
+	_ant_acc += delta
+	if _ant_acc < 1.0 / 12.0:
+		return
+	_ant_acc = 0.0
+	var cfg: Dictionary = _picnic.get("ants", {})
+	var n := int(cfg.get("per_line", 9))
+	var speed := float(cfg.get("speed", 8.0))
+	var out: Array = []
+	for k in _ant_lines.size():
+		var l: Array = _ant_lines[k]
+		for i in n:
+			out.append(TwGarden.ant_at(i, _time + float(k) * 3.7, n, l[0], l[1], speed))
+	_ants.ants = out
+	_ants.queue_redraw()
+
+
+# -------------------------------------------------------------------------------------------------------- sounds
+func _configure_sounds(cfg: Dictionary) -> void:
+	_snd = cfg
+	if cfg.is_empty() or kit.scenery == null:
+		return
+	_rng.randomize()
+	for i in 4:
+		var p := AudioStreamPlayer2D.new()
+		p.name = "TwSound%d" % i
+		p.max_distance = float(cfg.get("max_distance", 640.0))
+		kit.scenery.add_child(p)
+		_players.append(p)
+	_bee_player = AudioStreamPlayer2D.new()
+	_bee_player.name = "TwBee"
+	_bee_player.max_distance = float(cfg.get("max_distance", 640.0))
+	kit.scenery.add_child(_bee_player)
+	_house_player = AudioStreamPlayer.new()
+	_house_player.name = "TwHouse"
+	kit.scenery.add_child(_house_player)
+	var bee: Dictionary = cfg.get("bee", {})
+	var every: Array = bee.get("every", [45.0, 110.0])
+	_bee_cd = _rng.randf_range(float(every[0]) * 0.5, float(every[1]) * 0.5)
+
+
+## The Sound slider's shift (dB), 0 when there's no music player (tests).
+func _offset_db() -> float:
+	var music := kit.host.get_node_or_null("/root/Music") if kit.host != null and kit.host.is_inside_tree() else null
+	if music != null and music.has_method("sound_offset_db"):
+		return float(music.sound_offset_db())
+	return 0.0
+
+
+func _stream(path: String) -> AudioStream:
+	if _streams.has(path):
+		return _streams[path]
+	var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	_streams[path] = s
+	return s
+
+
+## Play one of a kind's files at `pos` (once; a free player from the pool), `db_add` quieter or louder.
+func play(kind: String, pos: Vector2, db_add := 0.0, which := -1) -> void:
+	var c: Dictionary = _snd.get(kind, {})
+	var files: Array = c.get("files", [])
+	if files.is_empty():
+		return
+	var i := which if which >= 0 and which < files.size() else _rng.randi() % files.size()
+	sound_log.append([kind, pos])
+	if sound_log.size() > 40:
+		sound_log.pop_front()
+	var db := _db(c, i) + db_add + _offset_db()
+	if db <= -60.0 or _players.is_empty():
+		return
+	var s := _stream(String(files[i]))
+	if s == null:
+		return
+	var p: AudioStreamPlayer2D = _players[_pi % _players.size()]
+	_pi += 1
+	p.stream = s
+	p.position = pos
+	p.volume_db = db
+	p.pitch_scale = _rng.randf_range(0.97, 1.03)
+	p.play()
+
+
+static func _db(c: Dictionary, i: int) -> float:
+	var d: Variant = c.get("db", -30.0)
+	if d is Array:
+		return float(d[i]) if i < (d as Array).size() else -30.0
+	return float(d)
+
+
+## Someone stirred: the spoon knocks on the china, and twice more as it goes round, softer.
+func _stir_sound() -> void:
+	if _spoon_at == Vector2.INF:
+		return
+	play("spoon", _spoon_at)
+	var again: Array = (_snd.get("spoon", {}) as Dictionary).get("again", [])
+	for k in again.size():
+		_later.append({ "in": float(again[k]), "kind": "spoon", "pos": _spoon_at, "db": -4.0 * float(k + 1) })
+
+
+func _update_sounds(delta: float) -> void:
+	if _snd.is_empty():
+		return
+	if not _later.is_empty():
+		var keep: Array = []
+		for l in _later:
+			l["in"] = float(l["in"]) - delta
+			if float(l["in"]) <= 0.0:
+				play(String(l["kind"]), l["pos"], float(l["db"]))
+			else:
+				keep.append(l)
+		_later = keep
+	_rain_sounds(delta)
+	_update_bee(delta)
+
+
+## The watering heard: drops landing near you (on the clover leaf over you if you're under one), and from a bed
+## nearby, fainter, if you're not in it. Nothing while it's dry.
+func _rain_sounds(delta: float) -> void:
+	var phase := String(_shower_now.get("phase", "dry"))
+	var bi := int(_shower_now.get("bed", -1))
+	if (phase != "rain" and phase != "drip") or bi < 0:
+		return
+	_drop_cd -= delta
+	if _drop_cd > 0.0:
+		return
+	var bed: Rect2 = _beds[bi]["r"]
+	var me := kit.player.position
+	var near := Vector2(clampf(me.x, bed.position.x, bed.end.x), clampf(me.y, bed.position.y, bed.end.y))
+	var far := near.distance_to(me)
+	if far > float(_snd.get("max_distance", 640.0)):
+		_drop_cd = 1.0
+		return
+	var drip := phase == "drip"
+	var c: Dictionary = _snd.get("drop", {})
+	var every: Array = c.get("every", [0.2, 0.55])
+	_drop_cd = _rng.randf_range(float(every[0]), float(every[1])) * (3.0 if drip else 1.0) * (1.0 + far / 200.0)
+	if drip and _rng.randf() > clampf(1.0 - float(_shower_now.get("t", 0.0)) / maxf(1.0, float(_shower.get("drip_s", 30.0))), 0.0, 1.0):
+		return   # the drips thin out
+	if far <= 0.0 and phase == "rain" and is_sheltered():
+		var lc: Dictionary = _snd.get("leaf", {})
+		var le: Array = lc.get("every", [0.16, 0.4])
+		_drop_cd = _rng.randf_range(float(le[0]), float(le[1]))
+		play("leaf", me + Vector2(_rng.randf_range(-6, 6), -12))
+		return
+	var at := near if far > 0.0 else me + Vector2(_rng.randf_range(-150, 150), _rng.randf_range(-90, 90))
+	play("drop", at, -3.0 if drip else 0.0)
+
+
+## A bee going over now and then: there and gone, across the view (yours alone).
+func _update_bee(delta: float) -> void:
+	if _bee_player == null:
+		return
+	var c: Dictionary = _snd.get("bee", {})
+	if _bee_t >= 0.0:
+		_bee_t += delta
+		var secs := float(c.get("seconds", 3.4))
+		_bee_player.position = _bee_from.lerp(_bee_to, clampf(_bee_t / secs, 0.0, 1.0))
+		if _bee_t >= secs:
+			_bee_t = -1.0
+		return
+	_bee_cd -= delta
+	if _bee_cd > 0.0:
+		return
+	var every: Array = c.get("every", [45.0, 110.0])
+	_bee_cd = _rng.randf_range(float(every[0]), float(every[1]))
+	var span := float(c.get("span", 300.0))
+	var a := _rng.randf() * TAU
+	var d := Vector2(cos(a), sin(a) * 0.6)
+	var mid := kit.player.position + Vector2(_rng.randf_range(-60, 60), _rng.randf_range(-50, 20))
+	_bee_from = mid - d * span * 0.5
+	_bee_to = mid + d * span * 0.5
+	var files: Array = c.get("files", [])
+	sound_log.append(["bee", mid])
+	if files.is_empty():
+		return
+	var db := _db(c, 0) + _offset_db()
+	var s := _stream(String(files[_rng.randi() % files.size()]))
+	if s == null or db <= -60.0:
+		return
+	_bee_t = 0.0
+	_bee_player.position = _bee_from
+	_bee_player.stream = s
+	_bee_player.volume_db = db
+	_bee_player.play()
+
+
+## The house's far-off everyday sounds: one at most each slot of the shared clock, the same for everyone here.
+func _look_house() -> void:
+	var c: Dictionary = _snd.get("house", {})
+	if c.is_empty():
+		return
+	var now := now_override if now_override >= 0 else kit.now_ms()
+	var h := TwGarden.house_at(now, c)
+	var kind := int(h["kind"])
+	if kind < 0 or int(h["slot"]) == _house_slot or now < int(h["start_ms"]) or now - int(h["start_ms"]) > 3000:
+		return
+	_house_slot = int(h["slot"])
+	var files: Array = c.get("files", [])
+	sound_log.append(["house", Vector2(kind, 0)])
+	if kind >= files.size() or _house_player == null:
+		return
+	var db := _db(c, kind) + _offset_db()
+	var s := _stream(String(files[kind]))
+	if s == null or db <= -60.0:
+		return
+	_house_player.stream = s
+	_house_player.volume_db = db
+	_house_player.play()
+
+
+## Your companion squeezing through the fence, and back out: the long grass behind it rustles.
+func _look_fence() -> void:
+	if _fetch == null or not is_instance_valid(_fetch):
+		return
+	var trip: Variant = _fetch.call("trip")
+	if trip == null:
+		return
+	var hidden := (trip as FetchTrip).is_hidden()
+	if hidden == _fence_hidden:
+		return
+	_fence_hidden = hidden
+	var gi := (trip as FetchTrip).current_gap()
+	var gaps: Array = (trip as FetchTrip).gaps()
+	if gi >= 0 and gi < gaps.size():
+		var m: Variant = gaps[gi]["mouth"]
+		play("rustle", (m if m is Vector2 else WorldData.to_vec2(m)) + Vector2(0, -30))
 
 
 # --------------------------------------------------------------------------------------------- the kit seam

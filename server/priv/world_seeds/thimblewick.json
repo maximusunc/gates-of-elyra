@@ -666,7 +666,11 @@
 					"seed_packet",
 					"bottle_cap",
 					"dewdrop",
-					"tw_teaspoon"
+					"tw_teaspoon",
+					"tw_hanky",
+					"tw_crumb",
+					"tw_cordial_cap",
+					"tw_anthill"
 				]
 			}
 		},
@@ -1337,7 +1341,6 @@
 		[-394, 260, "grass"],
 		[445, 6, "grass"],
 		[513, 275, "clover"],
-		[409, 199, "clover"],
 		[120, 446, "clover"],
 		[271, 490, "clover"],
 		[542, 41, "clover"],
@@ -1346,7 +1349,6 @@
 		[473, 141, "clover"],
 		[315, 120, "clover"],
 		[26, 439, "clover"],
-		[377, 275, "daisy"],
 		[500, 205, "daisy"],
 		[-436, 169, "daisy"],
 		[-143, 380, "daisy"],
@@ -1612,7 +1614,11 @@
 		{"id": "peg_corner_dewdrop_0", "type": "dewdrop", "position": [691, 459], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"},
 		{"id": "peg_corner_dewdrop_1", "type": "dewdrop", "position": [1441, 387], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"},
 		{"id": "peg_corner_dewdrop_2", "type": "dewdrop", "position": [986, 218], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"},
-		{"id": "peg_corner_dewdrop_3", "type": "dewdrop", "position": [846, 353], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"}
+		{"id": "peg_corner_dewdrop_3", "type": "dewdrop", "position": [846, 353], "color": [1.0, 1.0, 1.0], "label": "a bead of dew"},
+		{"id": "tw_picnic_hanky", "type": "tw_hanky", "position": [335, 213], "color": [1.0, 1.0, 1.0], "label": "a handkerchief", "tags": ["made", "soft"], "interactive": true, "lore": "Somebody's handkerchief, come down off the line and lying flat on the lawn like a field of snow, with a blue border and a forget-me-not stitched in one corner. Somebody small has set out a picnic on it."},
+		{"id": "tw_picnic_crumb", "type": "tw_crumb", "position": [318, 191], "color": [1.0, 1.0, 1.0], "label": "a crumb of cake", "tags": ["food", "sweet"], "interactive": true, "lore": "A crumb of cake as big as a hay bale, golden and full of holes, smelling of butter. Somebody has been at it already: the ants."},
+		{"id": "tw_picnic_cordial", "type": "tw_cordial_cap", "position": [356, 185], "color": [1.0, 1.0, 1.0], "label": "a bottle top of cordial", "tags": ["made", "watery", "sweet"], "interactive": true, "lore": "A green bottle top filled to the brim with elderflower cordial, gold and still. Enough for everyone, many times over."},
+		{"id": "tw_picnic_nest", "type": "tw_anthill", "position": [432, 236], "color": [1.0, 1.0, 1.0], "label": "an ants' nest", "tags": ["earth", "small"], "interactive": true, "lore": "A little mound of fine sifted earth with a doorway in the top. Every ant that goes in is carrying something."}
 	],
 	"items": [
 		{"id": 1380, "key": "tw_sequin", "name": "Sequin", "category": "trinket", "color": [0.96, 0.78, 0.26], "sell": 2},
@@ -1646,7 +1652,11 @@
 		{"id": "tw_saucer_2", "at": [0, 8], "face": [0.0, 1.0], "off": [0, -12]},
 		{"id": "tw_saucer_3", "at": [100, 50], "face": [-0.71, 0.71], "off": [115, 35]},
 		{"id": "tw_saucer_4", "at": [142, 150], "face": [-1.0, -0.0], "off": [162, 150]},
-		{"id": "tw_saucer_5", "at": [-100, 250], "face": [0.71, -0.71], "off": [-115, 265]}
+		{"id": "tw_saucer_5", "at": [-100, 250], "face": [0.71, -0.71], "off": [-115, 265]},
+		{"id": "tw_picnic_w", "at": [285, 188], "face": [1, 0], "off": [259, 190]},
+		{"id": "tw_picnic_e", "at": [385, 188], "face": [-1, 0], "off": [411, 190]},
+		{"id": "tw_picnic_n", "at": [339, 162], "face": [0, 1], "off": [365, 140]},
+		{"id": "tw_picnic_s", "at": [331, 212], "face": [0, -1], "off": [331, 236]}
 	],
 	"sit_lines": ["You sit on the saucer's edge with your feet over the tea.", "You sit on the rim of the saucer. The china is warm from the sun."],
 	"hangout": {
@@ -1915,6 +1925,166 @@
 				"need": "You'd need a dandelion clock. They lie in the grass under the dandelions that have gone to seed.",
 				"friend": "Somebody's wish goes sailing over.",
 				"companion": "Your companion watches the seeds go, ears up, leaning after them as if it might jump."
+			}
+		},
+		"picnic": {
+			"center": [
+				335,
+				186
+			],
+			"seats": [
+				"tw_picnic_w",
+				"tw_picnic_e",
+				"tw_picnic_n",
+				"tw_picnic_s"
+			],
+			"crumb": [
+				318,
+				190
+			],
+			"nest": [
+				432,
+				236
+			],
+			"near": 460.0,
+			"ants": {
+				"per_line": 9,
+				"speed": 8.0,
+				"lines_max": 3
+			},
+			"cup": {
+				"china": [
+					0.97,
+					0.95,
+					0.96
+				],
+				"band": [
+					0.94,
+					0.56,
+					0.7
+				],
+				"drink": [
+					0.92,
+					0.84,
+					0.46
+				]
+			},
+			"toast_s": 1.6,
+			"read_after": 7.0,
+			"salt": 1393,
+			"watch_every": 22.0,
+			"readings": [
+				"a little boat with two in it. Somewhere to go together, then.",
+				"two birds on one twig, and neither in a hurry to fly.",
+				"a key and a door. Something will open for you both.",
+				"a ladder leaning on the fence. A long look over it, one day.",
+				"a teapot. There is more where this came from.",
+				"two paths meeting at a gate. You'll be glad you came this way.",
+				"a sunflower, turned toward you both. A long afternoon.",
+				"a snail, taking its time. So should you."
+			],
+			"lines": {
+				"sit": "You sit down on the handkerchief. Somebody has set out a picnic: a crumb of cake as big as a hay bale, a bottle top of cordial, and a doll's teacup at every place.",
+				"alone": "There are a few leaves at the bottom of your cup, but they don't make anything much. Tea leaves like company.",
+				"together": "You both look into your cups. The leaves at the bottom have made one picture between them: %s",
+				"toast": "Somebody sits down with you. You both lift your cups.",
+				"join": "You sit down with them, and you both lift your cups.",
+				"ants": "A line of ants has found the crumb. They're carrying it off, a piece at a time, to a nest in the grass.",
+				"ants_more": "More of you, more crumbs: another line of ants has started.",
+				"companion": "Your companion settles beside you and watches the ants go by, very seriously.",
+				"watering": "Over in %s the watering is going by. You can hear it from here, and you're dry."
+			}
+		},
+		"sounds": {
+			"max_distance": 640.0,
+			"spoon": {
+				"files": [
+					"res://assets/audio/tw_spoon_0.ogg",
+					"res://assets/audio/tw_spoon_1.ogg",
+					"res://assets/audio/tw_spoon_2.ogg"
+				],
+				"db": -26.0,
+				"again": [
+					1.4,
+					3.3
+				]
+			},
+			"drop": {
+				"files": [
+					"res://assets/audio/tw_drop_0.ogg",
+					"res://assets/audio/tw_drop_1.ogg",
+					"res://assets/audio/tw_drop_2.ogg",
+					"res://assets/audio/tw_drop_3.ogg"
+				],
+				"db": -32.0,
+				"every": [
+					0.2,
+					0.55
+				]
+			},
+			"leaf": {
+				"files": [
+					"res://assets/audio/tw_leaf_0.ogg",
+					"res://assets/audio/tw_leaf_1.ogg",
+					"res://assets/audio/tw_leaf_2.ogg"
+				],
+				"db": -28.0,
+				"every": [
+					0.16,
+					0.4
+				]
+			},
+			"seeds": {
+				"files": [
+					"res://assets/audio/tw_seeds_0.ogg",
+					"res://assets/audio/tw_seeds_1.ogg"
+				],
+				"db": -21.0
+			},
+			"rustle": {
+				"files": [
+					"res://assets/audio/tw_rustle_0.ogg",
+					"res://assets/audio/tw_rustle_1.ogg"
+				],
+				"db": -28.0
+			},
+			"bee": {
+				"files": [
+					"res://assets/audio/tw_bee_0.ogg",
+					"res://assets/audio/tw_bee_1.ogg"
+				],
+				"db": -38.0,
+				"every": [
+					45.0,
+					110.0
+				],
+				"span": 300.0,
+				"seconds": 3.4
+			},
+			"clink": {
+				"files": [
+					"res://assets/audio/tw_clink_0.ogg",
+					"res://assets/audio/tw_clink_1.ogg"
+				],
+				"db": -26.0
+			},
+			"house": {
+				"files": [
+					"res://assets/audio/tw_house_0.ogg",
+					"res://assets/audio/tw_house_1.ogg",
+					"res://assets/audio/tw_house_2.ogg",
+					"res://assets/audio/tw_house_3.ogg"
+				],
+				"db": [
+					-28.0,
+					-33.0,
+					-36.0,
+					-39.0
+				],
+				"period_s": 80,
+				"chance": 0.55,
+				"salt": 1391,
+				"kinds": 4
 			}
 		}
 	},

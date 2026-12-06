@@ -5,7 +5,8 @@ extends SceneTree
 ##     --script res://tests/shot_thimblewick.gd -- <out_dir> [scene ...]
 ## Scenes: leaves (settled into today's picture, someone sat on the saucer), spin (just stirred), shadow, rain, shelter,
 ## drip (the watering), lost (today's thing set down at your feet), carry (the companion bringing it), wish (seeds sailing),
-## clocks (dandelion clocks lying under the dandelions). Default: all of them.
+## clocks (dandelion clocks lying under the dandelions), picnic_empty (the handkerchief, nobody there), picnic (sat there
+## alone: a cup in your hands, the ants), picnic_pair (a friend sat across from you, both cups lifted). Default: all of them.
 
 const ID := "13131313-1313-1313-1313-131313131313"
 const DAY := 20425
@@ -31,7 +32,8 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			_scenes.append(String(args[i]))
 		if _scenes.is_empty():
-			_scenes = ["leaves", "spin", "shadow", "rain", "shelter", "drip", "lost", "carry", "wish", "clocks"]
+			_scenes = ["leaves", "spin", "shadow", "rain", "shelter", "drip", "lost", "carry", "wish", "clocks",
+				"picnic_empty", "picnic", "picnic_pair"]
 		_net = root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/thimblewick.json")
 		_net.prime_world_spec(ID, _spec)
@@ -62,6 +64,9 @@ func _process(_delta: float) -> bool:
 		_next()
 		return false
 	var t := _frames - _start
+	if t == SETTLE - 12 and String(_scenes[_at]) == "picnic_pair":
+		for cup in _tw().picnic_cups().values():
+			cup.raise(4.0)
 	if t == SETTLE:
 		_shot(String(_scenes[_at]))
 	if t == SETTLE + 4:
@@ -129,6 +134,25 @@ func _next() -> void:
 		"wish":
 			_place(Vector2(-640, 640), Vector2(-610, 660))
 			tw.start_puff("me", Vector2(-640, 636))
+		"picnic_empty", "picnic", "picnic_pair":
+			var pc := WorldData.to_vec2(_spec["thimblewick"]["picnic"]["center"])
+			var seats: Array = _spec["thimblewick"]["picnic"]["seats"]
+			if String(_scenes[_at]) == "picnic_empty":
+				_place(pc + Vector2(-110, 70), pc + Vector2(-130, 80))
+			else:
+				_place(pc + Vector2(-76, 4), pc + Vector2(-90, 30))
+				_world._seat_dir.sit_on(PlayerView.seats.index_of(String(seats[0])))
+				_world._camera.position = pc
+			if String(_scenes[_at]) == "picnic_pair":
+				var pd = _world._presence_dir
+				var at: Vector2 = PlayerView.seats.seat(PlayerView.seats.index_of(String(seats[1])))["at"]
+				pd._on_peer_joined("friend_a")
+				_net.emit_signal("state_received", "friend_a", { "p": at, "pf": Vector2.LEFT, "c": at + Vector2(22, 26), "cl": Vector2.LEFT })
+				pd.flush_puppets()
+				var peer = pd.peer_avatar("friend_a")
+				if peer != null:
+					peer.refresh_seat()
+					peer._settle_remote()
 		"clocks":
 			var pk: Dictionary = _spec["pickups"][3]
 			var p := WorldData.to_vec2(pk["position"])

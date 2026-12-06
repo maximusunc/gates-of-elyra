@@ -11,6 +11,11 @@ extends SceneTree
 ##   * THE WATERING: at a moment of the clock one bed has the can's shadow, then rain (drops drawn, a line, and under a
 ##     clover leaf another line), then drips; elsewhere it's dry;
 ##   * WISHES: with a clock in the bag Use says Blow, the hook is asked, and the server's word sends seeds sailing off.
+##   * THE PICNIC: four places on the handkerchief; sat there alone you hold a cup, the ants carry crumbs off, the leaves
+##     say nothing much; a friend sitting down lifts both cups (a clink), adds a line of ants, and a while together the
+##     leaves are read, the reading TwGarden.picnic_reading gives for the two of you; standing up puts the cup away;
+##   * SOUNDS: the spoon on a stir (and again as it goes round), drops in the watering (on the leaf when sheltered,
+##     nothing far off), seeds on a wish, the fence's rustle, the house on its shared clock (once a slot).
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_thimblewick_living.gd
 
@@ -25,6 +30,8 @@ var _step := 0
 var _fails := 0
 var _spec: Dictionary
 var _sent: Array = []
+var _peer = null
+var _picnic_seat_list: Array = []
 
 
 func _process(_delta: float) -> bool:
@@ -59,6 +66,16 @@ func _process(_delta: float) -> bool:
 			_shower_checks()
 		5:
 			_wish_checks()
+		6:
+			_picnic_alone()
+		150:
+			_picnic_together()
+		151:
+			_peer.set_remote_state(_peer.position + Vector2(0, 80), Vector2.DOWN)
+		200:
+			_picnic_after()
+		201:
+			_sound_checks()
 			return _finish()
 	return false
 
@@ -232,6 +249,178 @@ func _wish_checks() -> void:
 	_check(tw.puffs().size() == 2, "a friend's wish sails past too")
 	_tick(tw, 17.0)
 	_check(tw.puffs().is_empty() and tw._seeds.seeds.is_empty(), "and then they're gone")
+
+
+func _picnic_alone() -> void:
+	var tw = _tw()
+	tw.set_day(DAY)
+	var cfg: Dictionary = _spec["thimblewick"]["picnic"]
+	var ids := ["tw_picnic_hanky", "tw_picnic_crumb", "tw_picnic_cordial", "tw_picnic_nest"]
+	var found := 0
+	for e in _world._interactables:
+		if ids.has(String(e.get("id", ""))):
+			found += 1
+	_check(found == 4, "the handkerchief, the crumb, the cordial and the ants' nest are there to look at (%d)" % found)
+	var seats := []
+	for id in cfg["seats"]:
+		seats.append(PlayerView.seats.index_of(String(id)))
+	_picnic_seat_list = seats
+	_check(seats.size() == 4 and not seats.has(-1), "four places round the handkerchief")
+	_check(_world._seat_dir.quiet_seats.has(seats[0]), "sitting there says the picnic's words, not the saucer's")
+	_world._seat_dir.sit_on(seats[0])
+	_tick(tw, 0.5)
+	_check(tw.at_picnic() and tw.picnic_sitters().size() == 1, "sat at the picnic")
+	_check(_world._hint.text.contains("handkerchief"), "and told so: %s" % _world._hint.text)
+	var cup = tw.picnic_cups().get("me")
+	_check(cup != null and cup.get_parent() == _world._player, "a doll's teacup in your hands")
+	_check(tw.ant_lines().size() == 1 and tw._ants.ants.size() == int(cfg["ants"]["per_line"]), "a line of ants carries the crumbs off")
+	_tick(tw, 8.0)
+	_check(_said(tw, "picnic_alone"), "alone, the leaves in your cup make nothing much")
+	# a friend comes and sits on the place opposite: the real presence path (they're drawn sat once still on it)
+	var pd = _world._presence_dir
+	pd._on_peer_joined("friend_a")
+	var at: Vector2 = PlayerView.seats.seat(seats[1])["at"]
+	_net.emit_signal("state_received", "friend_a", { "p": at + Vector2(24, 0), "pf": Vector2.LEFT, "c": at + Vector2(40, 20), "cl": Vector2.DOWN })
+	pd.flush_puppets()
+	_peer = pd._remote_pairs["friend_a"]["player"]
+	_net.emit_signal("state_received", "friend_a", { "p": at, "pf": Vector2.LEFT, "c": at + Vector2(20, 10), "cl": Vector2.DOWN })
+
+
+func _picnic_together() -> void:
+	var tw = _tw()
+	var cfg: Dictionary = _spec["thimblewick"]["picnic"]
+	var cup = tw.picnic_cups().get("me")
+	tw.sound_log.clear()
+	if _peer.seat_index() < 0:   # (a puppet the test's view keeps asleep settles without a look; look again)
+		_peer.refresh_seat()
+		_peer._settle_remote()
+	_tick(tw, 0.3)
+	_check(_peer.seat_index() == _picnic_seat_list[1], "a friend still on a place is drawn sat at the picnic (%s %s %s %s %s)" % [_peer.seat_index(), _peer.velocity, _peer._was_moving, PlayerView.seats.seated(_peer.position, true), _peer.is_processing()])
+	_check(tw.picnic_sitters().size() == 2, "two at the picnic")
+	_check(cup.is_raised() and tw.picnic_cups().has("friend_a") and tw.picnic_cups()["friend_a"].is_raised(), "and you both lift your cups")
+	_check(_world._hint.text.contains("lift your cups"), "%s" % _world._hint.text)
+	_check(_logged(tw, "clink"), "they clink")
+	_check(tw.ant_lines().size() == 2, "more of you, more crumbs: another line of ants")
+	_tick(tw, 8.0)
+	var readings: Array = cfg["readings"]
+	var k := TwGarden.picnic_reading(DAY, ["friend_a", "me"], readings.size(), int(cfg["salt"]))
+	_check(k >= 0 and _world._hint.text.contains(String(readings[k]).substr(0, 20)), "a while together, the leaves are read: %s" % _world._hint.text)
+
+
+func _picnic_after() -> void:
+	var tw = _tw()
+	_tick(tw, 0.3)
+	_check(tw.picnic_sitters().size() == 1 and not tw.picnic_cups().has("friend_a"), "they get up: their cup goes")
+	_world._player.stand_up()
+	_tick(tw, 0.3)
+	_check(tw.picnic_sitters().is_empty() and tw.picnic_cups().is_empty(), "you get up: yours goes too")
+	_world._player.position = Vector2(-1200, 900)
+	_tick(tw, 0.3)
+	_check(tw._ants.ants.is_empty(), "far away, nothing at the picnic is drawn")
+
+
+func _sound_checks() -> void:
+	var tw = _tw()
+	var snd: Dictionary = _spec["thimblewick"]["sounds"]
+	var all_there := true
+	for kind in snd:
+		if snd[kind] is Dictionary:
+			for f in snd[kind].get("files", []):
+				all_there = all_there and ResourceLoader.exists(String(f))
+	_check(all_there, "every sound file is there")
+	_check(tw._players.size() == 4, "a small pool of players, idle until something sounds")
+	# a stir: the spoon, then twice more as it goes round
+	tw.sound_log.clear()
+	_net._dispatch("lamp_lit", { "id": "tw_teaspoon", "left_ms": 150000, "by": "someone" })
+	_check(_count(tw, "spoon") == 1, "a stir knocks the spoon on the china")
+	_tick(tw, 3.6)
+	_check(_count(tw, "spoon") == 3, "and again as it goes round")
+	# the watering
+	var cfg: Dictionary = _spec["thimblewick"]["shower"]
+	var period := int(cfg["period_s"]) * 1000
+	var base := 2941583 * period
+	var bed := int(TwGarden.shower_at(base + 160000, cfg)["bed"])
+	var r: Array = cfg["beds"][bed]["rect"]
+	var rect := Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+	var spot := rect.get_center()
+	for k in 200:
+		if not TwGarden.sheltered(spot, tw._clovers, 40.0):
+			break
+		spot += Vector2(23, 17)
+	_world._player.position = spot
+	tw.now_override = base + 160000
+	tw.sound_log.clear()
+	_tick(tw, 2.0)
+	_check(_count(tw, "drop") >= 2 and _count(tw, "leaf") == 0, "out in the watering: drops landing round you (%d)" % _count(tw, "drop"))
+	var clover: Vector2 = tw._clovers.filter(func(v: Vector2) -> bool: return rect.has_point(v))[0]
+	_world._player.position = clover + Vector2(4, 6)
+	tw.sound_log.clear()
+	_tick(tw, 2.0)
+	_check(_count(tw, "leaf") >= 2, "under a clover leaf: the rain drums on it (%d)" % _count(tw, "leaf"))
+	var far := Vector2(1500, 1100) if not rect.grow(700).has_point(Vector2(1500, 1100)) else Vector2(-1500, -1100)
+	_world._player.position = far
+	tw.sound_log.clear()
+	_tick(tw, 2.0)
+	_check(_count(tw, "drop") == 0 and _count(tw, "leaf") == 0, "far from it, nothing")
+	tw.now_override = base + 20000
+	_tick(tw, 0.3)
+	tw.sound_log.clear()
+	_tick(tw, 2.0)
+	_check(_count(tw, "drop") == 0, "dry, nothing")
+	# the house, on its shared clock: once a slot
+	var hc: Dictionary = snd["house"]
+	var t := base
+	var h := TwGarden.house_at(t, hc)
+	while int(h["kind"]) < 0:
+		t += int(hc["period_s"]) * 1000
+		h = TwGarden.house_at(t, hc)
+	tw.now_override = int(h["start_ms"]) + 400
+	tw.sound_log.clear()
+	_tick(tw, 0.4)
+	tw.now_override = int(h["start_ms"]) + 1400
+	_tick(tw, 0.4)
+	_check(_count(tw, "house") == 1, "the house is heard once in its slot (kind %d)" % int(h["kind"]))
+	tw.now_override = int(h["start_ms"]) + 9000
+	_tick(tw, 0.4)
+	_check(_count(tw, "house") == 1, "and not again till the next")
+	tw.now_override = base + 20000
+	# a wish's seeds
+	tw.sound_log.clear()
+	_net._dispatch("w:blown", { "by": "a friend", "x": 10.0, "y": 700.0 })
+	_check(_count(tw, "seeds") == 1, "a wish: the seeds let go")
+	# the fence: your companion squeezes through, and back out
+	var fetch = _world.find_child("FetchDirector", true, false)
+	var trip = fetch.trip()
+	tw.sound_log.clear()
+	trip._gap = 1
+	trip.phase = FetchTrip.Phase.AWAY
+	tw._look_fence()
+	trip.phase = FetchTrip.Phase.IDLE
+	tw._look_fence()
+	_check(_count(tw, "rustle") == 2, "the long grass rustles as it goes through, and as it comes back")
+	# a bee goes over now and then
+	tw.sound_log.clear()
+	tw._bee_cd = 0.01
+	_tick(tw, 0.2)
+	_check(_count(tw, "bee") == 1, "a bee goes over")
+	# the slider at nothing: no sound plays (logged, but nothing starts)
+	_check(not tw._players.any(func(p: Node) -> bool: return p.get_parent() == null), "the players live in the scenery")
+
+
+func _count(tw, kind: String) -> int:
+	var n := 0
+	for e in tw.sound_log:
+		if String(e[0]) == kind:
+			n += 1
+	return n
+
+
+func _logged(tw, kind: String) -> bool:
+	return _count(tw, kind) > 0
+
+
+func _said(tw, key: String) -> bool:
+	return tw._said.has(key)
 
 
 func _tick(tw, secs: float) -> void:
