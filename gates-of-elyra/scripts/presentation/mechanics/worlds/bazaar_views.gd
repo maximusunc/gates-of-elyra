@@ -241,6 +241,86 @@ class Bubbles extends CanvasLayer:
 		root.queue_redraw()
 
 
+## The pedlar's barrow, looked over: the stall windows' own shape (a CozySheet of BagPanel rows, like the tinker's and the
+## fishmonger's), listing today's curios with their price and a Buy button. The sale is the server's: `buy` asks, and
+## the director marks a row bought (or frees it again) when the answer comes.
+class PedlarSheet extends CozySheet:
+	var title := "the pedlar"
+	var road := "the far road"
+	var tale := ""
+	var items: Array = []          # [{ key, name, cat, color, price, owned, line }]
+	var balance := 0
+	var buy: Callable
+	var _list: VBoxContainer
+	var _coins: Label
+	var _busy := false
+
+	func _build() -> void:
+		width = 320.0
+		eyebrow(title.substr(0, 1).to_upper() + title.substr(1))
+		heading("Things from %s" % road)
+		if tale != "":
+			var t := note(tale)
+			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_coins = note("", null, UiStyle.LABEL)
+		_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_list = VBoxContainer.new()
+		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list.add_theme_constant_override("separation", 6)
+		body.add_child(_list)
+		var done := CozySheet.pill("Done", close, false, 10)
+		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(done)
+		_fill()
+
+	func refresh(new_items: Array, new_balance: int) -> void:
+		items = new_items
+		balance = new_balance
+		_busy = false
+		_fill()
+
+	func mark_owned(key: String, new_balance: int) -> void:
+		balance = new_balance
+		for it in items:
+			if String(it.get("key", "")) == key:
+				it["owned"] = true
+		_busy = false
+		_fill()
+
+	func unbusy() -> void:
+		_busy = false
+		_fill()
+
+	func row_count() -> int:
+		return items.size()
+
+	func _fill() -> void:
+		if _list == null:
+			return
+		_coins.text = "You have %d coins." % balance
+		for c in _list.get_children():
+			c.queue_free()
+		if items.is_empty():
+			note("“Sold right out. Come and see me next time.”", _list)
+			return
+		for it in items:
+			var key := String(it.get("key", ""))
+			var price := int(it.get("price", 0))
+			var owned := bool(it.get("owned", false))
+			var b := CozySheet.pill("Yours" if owned else "Buy", func() -> void: _buy(key), not owned, 10)
+			b.disabled = owned or _busy or balance < price
+			var sub := ("%d coins" % price) + ("" if String(it.get("line", "")) == "" else "  ·  " + String(it.get("line", "")))
+			var r := BagPanel.item_row({ "key": key, "category": it.get("cat", "trinket"), "color": it.get("color"),
+				"name": it.get("name", "something"), "quantity": 1 }, [b], sub)
+			_list.add_child(r)
+
+	func _buy(key: String) -> void:
+		if _busy or not buy.is_valid():
+			return
+		_busy = true
+		buy.call(key)
+
+
 ## A bubble's root: draws the little tail from the bubble down to the speaker.
 class _Tail extends Control:
 	var panel: PanelContainer
