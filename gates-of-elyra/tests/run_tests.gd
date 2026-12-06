@@ -96,6 +96,7 @@ func _init() -> void:
 	failures += TestDhSnow.run_all()
 	failures += TestDhSnowman.run_all()
 	failures += TestLrSky.run_all()
+	failures += TestLrKite.run_all()
 	failures += TestHzMeadow.run_all()
 	failures += TestOhMachine.run_all()
 	failures += TestBzAlmanac.run_all()
