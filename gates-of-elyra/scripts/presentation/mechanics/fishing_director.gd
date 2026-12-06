@@ -116,7 +116,8 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, presence: P
 func configure(data: Dictionary) -> void:
 	_water = FishingWater.from_world(data)
 	_invalidate_ready()
-	_allowed = data.get("fishing", true) != false
+	var opt: Variant = data.get("fishing", true)
+	_allowed = not (opt is bool and opt == false)   # a block (holes and catches) still lets you fish
 	for it in data.get("props", []):
 		if it is Dictionary and String((it as Dictionary).get("gives", "")) == ROD_KEY:
 			_post_pos = WorldData.to_vec2(it["position"])

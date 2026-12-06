@@ -240,6 +240,25 @@ trees("hares_reach", 20, "pine", 26)
 props("hares_reach", 16, "snow_drift", "a drift")
 props("hares_reach", 6, "frozen_stump", "a snowy stump")
 
+# ── the owner's three yeses: snowmen, the swept ice, holes in the ice (data in tools/drifthallow_living.py) ──
+# Added after the scatter, so nothing else moves: the few scattered things standing where they go are dropped.
+YES_CLEAR = [(x, y, 40) for x, y in L.SNOWMAN_SPOTS] + [(L.BROOM[0], L.BROOM[1], 26)]
+_before = (len(TREES), len(PROPS))
+TREES = [t for t in TREES if all(math.hypot(t[0] - x, t[1] - y) >= r for x, y, r in YES_CLEAR)]
+PROPS = [p for p in PROPS if all(math.hypot(p["position"][0] - x, p["position"][1] - y) >= r for x, y, r in YES_CLEAR)]
+print("dropped for the snowmen and the broom: %d trees, %d props" % (_before[0] - len(TREES), _before[1] - len(PROPS)))
+SPECIAL += [
+    prop("dh_rink_broom", "dh_rink_broom", L.BROOM, WHITE, "a birch broom",
+         "A birch broom stuck in the snow at the edge of the ice. Somebody sweeps a round of Glasswater clear every night, "
+         "and nobody has ever seen who. The swept ice is for skating on."),
+]
+for _i, (_x, _y) in enumerate(L.HOLES):
+    SPECIAL.append(prop("dh_ice_hole_%d" % _i, "dh_ice_hole", (_x, _y), WHITE, "a hole in the ice",
+                        "A round hole cut through the ice. The water in it is black and very still, and something down "
+                        "there is awake. With a rod, sit on the stool and fish."))
+    _s = L.STOOL_SEATS[_i]["at"]
+    SPECIAL.append(prop("dh_hole_stool_%d" % _i, "dh_ice_stool", (_s[0], _s[1] + 1), WHITE, "a little stool"))
+
 ALL_PROPS = SPECIAL + PROPS
 
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
@@ -313,7 +332,8 @@ ART = {
         "water": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
         "pool": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
         "river": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
-        "props": {"extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den", "dh_snow_bank"]},
+        "props": {"extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den", "dh_snow_bank",
+                                    "dh_ice_hole", "dh_ice_stool", "dh_rink_broom"]},
     },
     # blue hour, held and slowly breathing between a blue and a violet-blue
     "daycycle": {"enabled": True, "period_sec": 420, "loop": True, "stops": [
@@ -406,7 +426,9 @@ out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/drifthallow.ogg", "volume_db": -22 },')  # tools/music/scores/drifthallow.score
 out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 34, "rows": 2, "row_gap": 60 },')
-out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": true, "body_radius": 6, "margin": 2 },')
+# Every pond here is frozen: you (and your companion) can walk out onto the ice, to skate and to fish through it.
+out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
+out.append('\t"fishing": %s,' % json.dumps(L.FISHING, separators=(", ", ": ")))
 out.append('\t"ground_color": [0.62, 0.70, 0.84],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
@@ -423,7 +445,7 @@ out.append('\t"_living_comment": %s,' % json.dumps(
     "read by the world's own director (mechanics/worlds/drifthallow.gd, pure DhSnow) and, for the tracks' finds, its "
     "server hook (Server.Worlds.Drifthallow). Data: tools/drifthallow_living.py."))
 out.append('\t"items": [\n%s\n\t],' % block(L.ITEMS))
-out.append('\t"seats": [\n%s\n\t],' % block(L.ANGEL_SEATS))
+out.append('\t"seats": [\n%s\n\t],' % block(L.ANGEL_SEATS + L.STOOL_SEATS))
 out.append('\t"sit_lines": %s,' % json.dumps(L.SIT_LINES))
 out.append('\t"dh_life": %s,' % json.dumps(L.LIFE, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
 out.append('\t"_secret_comment": %s,' % json.dumps(SECRET_COMMENT))
@@ -456,6 +478,21 @@ for t in L.TRACKS:
 for c in L.CRACKS:
     for x, y in c:
         assert any(math.hypot(x - PONDS[i]["center"][0], y - PONDS[i]["center"][1]) < PONDS[i]["radius"] - 12 for i in L.GLASS_PONDS), "crack off the ice"
+def _on_lake(x, y, inset):
+    return any(math.hypot(x - PONDS[i]["center"][0], y - PONDS[i]["center"][1]) < PONDS[i]["radius"] - inset for i in L.GLASS_PONDS)
+
+
+rc, rr = L.RINK["center"], L.RINK["radius"]
+assert all(_on_lake(rc[0] + rr * math.cos(a / 8 * math.pi), rc[1] + rr * math.sin(a / 8 * math.pi), 8) for a in range(16)), "the rink is off the ice"
+for hx, hy in L.HOLES:
+    assert _on_lake(hx, hy, 30) and _on_lake(hx + L.STOOL_OFF[0] - 14, hy + 14, 10), "a hole (or its stool) off the ice"
+    assert math.hypot(hx - rc[0], hy - rc[1]) > rr + 40, "a hole on the swept ice"
+for x, y in L.SNOWMAN_SPOTS:
+    assert not _on_lake(x, y, -60), "a snowman on the lake"
+    assert all(math.hypot(x - t[0], y - t[1]) >= 40 for t in d["trees"]), "a tree on a snowman's patch"
+    assert all(math.hypot(x - p["position"][0], y - p["position"][1]) >= 40 for p in d["props"]), "a prop on a snowman's patch"
+    assert math.hypot(x - PLAYER_SPAWN[0], y - PLAYER_SPAWN[1]) > 100 and math.hypot(x - PORTALS[0]["position"][0], y - PORTALS[0]["position"][1]) > 90
+assert not _on_lake(L.BROOM[0], L.BROOM[1], -4), "the broom is on the ice"
 kinds = {}
 for t in d["trees"]:
     kinds[t[2]] = kinds.get(t[2], 0) + 1

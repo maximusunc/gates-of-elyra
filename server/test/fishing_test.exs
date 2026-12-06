@@ -75,6 +75,52 @@ defmodule Server.FishingTest do
     end
   end
 
+  describe "a world's own fishing (its `fishing` block)" do
+    @ice %{
+      "items" => [
+        %{"id" => 9911, "key" => "kt_ice_fish", "name" => "Ice Fish", "category" => "fish", "color" => [0.7, 0.8, 0.9], "sell" => 3},
+        %{"id" => 9912, "key" => "kt_ice_rare", "name" => "Ice Rare", "category" => "rare_fish", "color" => [0.2, 0.3, 0.6], "sell" => 9},
+        %{"id" => 9913, "key" => "kt_pebble", "name" => "Pebble", "category" => "trinket"}
+      ],
+      "fishing" => %{
+        "holes" => [[100, 100], [400, 100]],
+        "reach" => 50,
+        "keep" => ["minnow", "perch"],
+        "catches" => [
+          %{"item" => "kt_ice_fish", "weight" => 10, "ring" => %{"window" => 0.12, "speed" => 1.2}},
+          %{"item" => "kt_ice_rare", "weight" => 2, "ring" => %{"window" => 0.5, "speed" => 9}},
+          %{"item" => "kt_pebble", "weight" => 5},
+          %{"item" => "nobody", "weight" => 5}
+        ]
+      }
+    }
+
+    test "without a block every water gives the default set, anywhere" do
+      assert Fishing.catches_for(%{}) == Fishing.catches()
+      assert Fishing.catches_for(%{"fishing" => true}) == Fishing.catches()
+      assert Fishing.at_hole?(%{}, [9999.0, 9999.0])
+      assert Fishing.at_hole?(nil, nil)
+    end
+
+    test "the world's own catches join the defaults it keeps; a rare one never sells; rings are kept sane" do
+      list = Fishing.catches_for(@ice)
+      assert Enum.map(list, & &1.key) == ["minnow", "perch", "kt_ice_fish", "kt_ice_rare"]
+      fish = Enum.find(list, &(&1.key == "kt_ice_fish"))
+      assert %{id: 9911, kind: "fish", sell: 3, weight: 10.0, ring: %{window: 0.12, speed: 1.2}} = fish
+      rare = Enum.find(list, &(&1.key == "kt_ice_rare"))
+      assert %{kind: "rare_fish", sell: nil, ring: %{window: 0.3, speed: 2.0}} = rare
+      assert Fishing.roll(0.999_999, list).key == "kt_ice_rare"
+      assert Fishing.roll(0.0, list).key == "minnow"
+    end
+
+    test "only at its holes" do
+      assert Fishing.at_hole?(@ice, [120.0, 110.0])
+      assert Fishing.at_hole?(@ice, [440.0, 90.0])
+      refute Fishing.at_hole?(@ice, [250.0, 100.0])
+      refute Fishing.at_hole?(@ice, nil)
+    end
+  end
+
   describe "the item definitions" do
     test "the rod is a usable tool; catches stack; only common fish and materials sell" do
       defs = Map.new(Fishing.item_defs(), &{&1.item_def_id, &1})

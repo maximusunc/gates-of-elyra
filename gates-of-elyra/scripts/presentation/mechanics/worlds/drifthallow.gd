@@ -20,10 +20,15 @@ extends WorldKitDirector
 ##   * LOOKING BACK: stop after a long walk and the view drifts out to show your line of prints behind you, and your
 ##     companion's, wandering off and back (on your screen only).
 ##
+## And the owner's three yeses (2026-12-06), kept in their own file beside this one (drifthallow_winter.gd): A SNOWMAN
+## TO BUILD at four patches of good snow, together; SKATING on the swept round of Glasswater (all of it on a clear
+## day); and ICE FISHING from a stool by one of four holes. This director makes it, feeds it and hands it what's its.
+##
 ## Cost: per frame, the fresh trail's guide while you're near it, the crack while the ice sings, the view while you
 ## look back; everything else on a 0.25 s timer. The marks redraw at 4 fps (every frame only while one is being made).
 
 const STEP := 0.25
+const Winter := preload("res://scripts/presentation/mechanics/worlds/drifthallow_winter.gd")
 const DAY_CHECK := 30.0
 const TRACK_NEAR := 900.0          # the fresh trail's guide only runs when you're this near its line
 
@@ -98,6 +103,11 @@ var _look_cd := 0.0
 var _looks := 0
 var _trail_view: LookBackTrail = null
 
+# the owner's three yeses: snowmen, skating, ice fishing
+var _winter: Winter = null
+var _place_from: Object = null
+var _prints_bound := false
+
 
 func kit_setup(k: WorldKit) -> void:
 	super.kit_setup(k)
@@ -128,6 +138,10 @@ func configure(data: Dictionary) -> void:
 	_play_in = _gap()
 	_configure_ice(data)
 	_lb = _cfg.get("look_back", {})
+	_winter = Winter.new()
+	_winter.name = "DhWinter"
+	add_child(_winter)
+	_winter.setup(kit, self, data, _cfg, _circles)
 	_refresh_day()
 
 
@@ -208,6 +222,21 @@ func step(delta: float) -> void:
 	update(delta)
 
 
+func winter() -> Winter:
+	return _winter
+
+
+## The swept round of Glasswater: the clear-ice quad over just that circle, a little paler (Winter asks for it).
+func make_rink(center: Vector2, r: float, alpha: float) -> Node2D:
+	var v := ClearIce.new()
+	v.name = "DhRink"
+	var cfg: Dictionary = (_ice.get("clear", {}) as Dictionary).duplicate()
+	cfg["alpha"] = alpha
+	v.setup(Rect2(center - Vector2(r, r), Vector2(r, r) * 2.0), [Vector3(center.x, center.y, r)], center, cfg)
+	kit.world_art.add_child(v)
+	return v
+
+
 # ── per frame ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 func update(delta: float) -> void:
@@ -222,6 +251,10 @@ func update(delta: float) -> void:
 	_update_song(delta)
 	_update_play(delta)
 	_update_look(delta)
+	if _winter != null:
+		_winter.update(delta)
+		if not _prints_bound:
+			_bind_prints()
 	_acc += delta
 	if _acc >= STEP:
 		var dt := _acc
@@ -229,6 +262,15 @@ func update(delta: float) -> void:
 		_update_angels(dt)
 		_update_clear(dt)
 		_record(dt)
+
+
+## Footprints aren't left on the lake (it's ice): the world's GlowTrail is made after this director, so it's found
+## here, once, on the first frame.
+func _bind_prints() -> void:
+	_prints_bound = true
+	var gt := kit.world_art.get_node_or_null("GlowTrail") as GlowTrail if kit.world_art != null else null
+	if gt != null:
+		gt.skip = _winter.on_lake
 
 
 func _refresh_day() -> void:
@@ -246,6 +288,8 @@ func _refresh_day() -> void:
 		_clear = force_clear == 1
 	if _clear_view != null:
 		_clear_view.visible = false
+	if _winter != null:
+		_winter.set_clear(_clear)
 
 
 # ── last night's tracks ──────────────────────────────────────────────────────────────────────────────────────────
@@ -437,6 +481,8 @@ func _secret_leading() -> bool:
 
 
 func on_entry(entry: Dictionary) -> bool:
+	if _winter != null and _winter.on_entry(entry):
+		return true
 	match String(entry.get("dh_track", "")):
 		"sign":
 			kit.hint(String(entry.get("lore", "")))
@@ -462,18 +508,27 @@ var send_find: Callable = func(i: int) -> void: Net.send_world("track_find", { "
 
 
 func place_action() -> Dictionary:
-	if _end_entry.is_empty() or _end_entry.get("_taken", true):
-		return {}
-	if kit.player.position.distance_to(_end_entry["pos"]) > float(_end_entry.get("reach", 60.0)):
-		return {}
-	return { "verb": "Take", "icon": "coin", "rank": 3 }
+	_place_from = null
+	if not _end_entry.is_empty() and not _end_entry.get("_taken", true) \
+			and kit.player.position.distance_to(_end_entry["pos"]) <= float(_end_entry.get("reach", 60.0)):
+		_place_from = self
+		return { "verb": "Take", "icon": "coin", "rank": 3 }
+	var w: Dictionary = _winter.place_action() if _winter != null else {}
+	if not w.is_empty():
+		_place_from = _winter
+	return w
 
 
 func place_use() -> void:
-	take_find()
+	if _place_from == _winter and _winter != null:
+		_winter.place_use()
+	elif _place_from == self:
+		take_find()
 
 
 func _on_world_event(event: String, payload: Dictionary) -> void:
+	if _winter != null and _winter.on_world_event(event, payload):
+		return
 	match event:
 		"track_find_ok":
 			var i := int(payload.get("trail", -1))
@@ -828,6 +883,11 @@ func _update_clear(_dt: float) -> void:
 		return
 	var c: Dictionary = _ice.get("clear", {})
 	var near := kit.player.position.distance_to(_lake_center) < _lake_r + float(c.get("near", 520.0))
+	var rink: Variant = _winter.rink_view() if _winter != null else null
+	if rink != null:
+		(rink as ClearIce).visible = near and not _clear
+		if near and not _clear:
+			(rink as ClearIce).set_time(float(kit.now_ms() % 3_600_000) / 1000.0)
 	_clear_view.visible = _clear and near
 	if not _clear_view.visible:
 		return

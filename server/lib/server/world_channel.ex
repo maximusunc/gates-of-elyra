@@ -1333,6 +1333,11 @@ defmodule Server.WorldChannel do
         push(socket, "fish_refused", %{reason: "no_fishing"})
         {:noreply, socket}
 
+      # A world that says where you can fish (its `fishing.holes`: Drifthallow's holes in the ice): only there.
+      not Fishing.at_hole?(core, World.snapshot(socket.assigns.world_id) |> Map.get(user_id, %{}) |> Map.get("p")) ->
+        push(socket, "fish_refused", %{reason: "no_water"})
+        {:noreply, socket}
+
       last != nil and now - last < Fishing.min_cast_gap_ms() ->
         push(socket, "fish_refused", %{reason: "too_soon"})
         {:noreply, socket}
@@ -1342,12 +1347,12 @@ defmodule Server.WorldChannel do
         {:noreply, socket}
 
       true ->
-        haul = Fishing.roll(:rand.uniform())
+        haul = Fishing.roll(:rand.uniform(), Fishing.catches_for(core))
         wait = Fishing.wait_ms(:rand.uniform())
         push(socket, "fish_hooked", Fishing.hook_payload(haul, wait))
 
         {:noreply,
-         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, cast_at: now, wait_ms: wait}})}
+         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
     end
   end
 
@@ -1365,7 +1370,7 @@ defmodule Server.WorldChannel do
     with %{id: id, cast_at: cast_at, wait_ms: wait} <- hook,
          true <- landed,
          true <- Fishing.reel_in_time?(cast_at, wait, now),
-         %{} = haul <- Fishing.find_catch(id),
+         %{} = haul <- Map.get(hook, :haul) || Fishing.find_catch(id),
          {:ok, _stack} <-
            Economy.grant_stack(user_id, id, 1, txn_type: "reward", context: %{"source" => "fishing"}) do
       push(socket, "fish_caught", Fishing.caught_payload(haul, Economy.owned_quantity(user_id, id)))

@@ -345,6 +345,48 @@ def _p_dh_snow_bank(c):
     c.ellipse(c.w / 2, gy, c.w / 2 - 2, 1.6, lambda x, y, dx, dy: c.put(x, y, SNOW_SHADE[1]) if y >= gy else None)
 
 
+# ------------------------------------------------------------------ the owner's three yeses (2026-12-06)
+WATER_D = ((0.03, 0.05, 0.12), (0.06, 0.10, 0.20), (0.14, 0.22, 0.36))
+WOOD = ((0.30, 0.22, 0.18), (0.48, 0.36, 0.28), (0.66, 0.52, 0.40))
+TWIG = ((0.30, 0.24, 0.22), (0.50, 0.44, 0.40), (0.86, 0.82, 0.78))
+
+
+def _p_dh_ice_hole(c):
+    """A round hole cut through the ice: black water with a thin bright rim of cut ice, and the shavings heaped
+    beside it. The hole's middle is the sprite's middle (the prop's point)."""
+    cx, cy = c.w / 2, c.h / 2
+    c.ellipse(cx, cy + 0.5, 12, 5.6, lambda x, y, dx, dy: c.put(x, y, mix(ICEC[1], ICEC[2], 0.4 - 0.4 * dy / 5.6), solid=False))
+    c.ellipse(cx, cy + 0.5, 10, 4.2, lambda x, y, dx, dy: c.put(x, y, WATER_D[1] if dy > -1.5 else WATER_D[0], solid=False))
+    # a glint on the water, and the lit lip of the cut along the far edge
+    for x in (cx - 3, cx - 2):
+        c.put(x, cy, WATER_D[2], solid=False)
+    for k in range(-7, 8):
+        c.put(cx + k, cy - 4 + (abs(k) // 5), ICEC[2], solid=False)
+    # the heap of shavings to the east
+    c.ellipse(cx + 10, cy + 4, 3.6, 1.8, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 3))
+
+
+def _p_dh_ice_stool(c):
+    """A little three-legged wooden stool, its seat dusted with snow."""
+    gy = c.h - 2
+    for x0, x1 in [(2, 3), (9, 8), (6, 6)]:
+        c.line((x0, gy), (x1, 4), lambda x, y, dx, dy: c.put(x, y, WOOD[0] if x0 == 6 else WOOD[1]), width=1.0)
+    c.ellipse(6, 3.5, 5, 1.8, lambda x, y, dx, dy: c.put(x, y, lit(WOOD, dx, dy, 4)))
+    c.ellipse(5.5, 3, 3.4, 1.0, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 3))
+
+
+def _p_dh_rink_broom(c):
+    """A birch broom stuck bristles-up in the snow at the edge of the swept ice."""
+    gy = c.h - 2
+    c.line((6, gy), (6, 10), lambda x, y, dx, dy: c.put(x, y, BARK[1] if x == 6 else BARK[2]), width=1.6)
+    # a fan of loose birch twigs, bound at the bottom, splaying out and up
+    for k, x in enumerate(range(0, 13, 2)):
+        top = 1 + abs(x - 6) // 3 + (k % 2)
+        c.line((6 + (x - 6) * 0.3, 11), (x, top), lambda px, py, dx, dy: c.put(px, py, TWIG[2] if k % 3 == 1 else TWIG[1]), width=0.8)
+    c.line((4, 11), (8, 11), lambda x, y, dx, dy: c.put(x, y, SCARF[0]), width=1.0)
+    c.ellipse(6, gy, 5, 1.4, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 4))
+
+
 PROP_BUILDERS = {
     "snow_drift": ((30, 14), _p_snow_drift),
     "snow_rock": ((21, 17), _p_snow_rock),
@@ -354,6 +396,9 @@ PROP_BUILDERS = {
     "hare_hollow": ((22, 12), _p_hare_hollow),
     "hare_den": ((30, 22), _p_hare_den),
     "dh_snow_bank": ((64, 14), _p_dh_snow_bank),
+    "dh_ice_hole": ((30, 16), _p_dh_ice_hole),
+    "dh_ice_stool": ((12, 10), _p_dh_ice_stool),
+    "dh_rink_broom": ((12, 28), _p_dh_rink_broom),
 }
 
 
@@ -500,12 +545,19 @@ def _i_rosehips(c):
     c.line((11, 3), (13, 1), lambda x, y, dx, dy: c.put(x, y, LEAF_G[1]))
 
 
+def _i_snowball(c):
+    """Not a thing you carry: the Use button's picture by a snowman's patch (a snowball with a little trail)."""
+    c.ellipse(5, 12, 4, 1.4, lambda x, y, dx, dy: c.put(x, y, SNOW[0]))
+    c.disc(9, 9, 5.0, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 5.0))
+
+
 ITEM_ICONS = {
     "dh_owl_feather": _i_feather,
     "dh_pinecone": _i_pinecone,
     "dh_hare_tuft": _i_hare_tuft,
     "dh_birch_curl": _i_birch_curl,
     "dh_rosehips": _i_rosehips,
+    "dh_snowball": _i_snowball,
 }
 
 
@@ -514,6 +566,119 @@ def make_item(name):
     ITEM_ICONS[name](c)
     c.outline()
     return c.img
+
+
+# ------------------------------------------------------------------ a snowman to build
+# One row, six frames of SNOWMAN_FRAME: an untouched patch, a snowball, a big one, two stacked, three stacked, and the
+# finished snowman (stone eyes and buttons, a pine-cone nose, birch-twig arms, a scarf). The feet are at SNOWMAN_FOOT.
+SNOWMAN_FRAME = (32, 48)
+SNOWMAN_FOOT = (16, 46)
+SNOWMAN_HEAD_TOP = (16, 8)   # where a topper sits (its own TOPPER_AT)
+SCARF = ((0.46, 0.12, 0.16), (0.70, 0.22, 0.24), (0.90, 0.42, 0.40))
+STONE = ((0.12, 0.12, 0.16), (0.20, 0.20, 0.26), (0.34, 0.34, 0.42))
+
+
+def _ball(c, cx, cy, r):
+    c.disc(cx, cy, r, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, r))
+
+
+def _snowman_frame(stage):
+    c = Canvas(*SNOWMAN_FRAME)
+    fx, fy = SNOWMAN_FOOT
+    if stage == 0:
+        # a smooth patch of untouched snow, a little raised, with a bright lip: the right snow for a snowman
+        c.ellipse(fx, fy - 2, 13, 3.4, lambda x, y, dx, dy: c.put(x, y, mix(SNOW[1], SNOW[2], 0.5 - 0.5 * dy / 3.4), solid=False))
+        c.ellipse(fx - 3, fy - 3.5, 7, 1.1, lambda x, y, dx, dy: c.put(x, y, SNOW[2], solid=False))
+        return c.img   # no outline: it lies on the snow
+    # the shadow it stands in
+    c.ellipse(fx, fy - 0.5, 12, 2.2, lambda x, y, dx, dy: c.put(x, y, SNOW_SHADE[0], solid=False))
+    if stage == 1:
+        _ball(c, fx, fy - 5, 5)
+    else:
+        _ball(c, fx, fy - 10, 10)
+    if stage >= 3:
+        _ball(c, fx, fy - 23, 7.5)
+    if stage >= 4:
+        _ball(c, fx, fy - 33, 5.5)
+    if stage >= 5:
+        # birch-twig arms, out and up from the middle
+        for side in (-1, 1):
+            c.line((fx + side * 6, fy - 25), (fx + side * 13, fy - 31), lambda x, y, dx, dy: c.put(x, y, TWIG[1]), width=1.0)
+            c.line((fx + side * 11, fy - 29), (fx + side * 13, fy - 27), lambda x, y, dx, dy: c.put(x, y, TWIG[0]), width=1.0)
+        # a scarf at the neck, one end hanging
+        c.ellipse(fx, fy - 27.5, 5.6, 1.5, lambda x, y, dx, dy: c.put(x, y, lit(SCARF, dx, dy, 4)))
+        c.line((fx + 3, fy - 27), (fx + 4, fy - 22), lambda x, y, dx, dy: c.put(x, y, SCARF[1]), width=1.6)
+        # stone eyes, a pine-cone nose, stone buttons
+        for x in (fx - 2, fx + 1):
+            c.put(x, fy - 34, STONE[0])
+        c.put(fx, fy - 32, (0.86, 0.52, 0.26))
+        c.put(fx + 1, fy - 32, (0.70, 0.38, 0.18))
+        c.put(fx + 2, fy - 32, CONE_C[1])
+        c.put(fx - 1, fy - 31, STONE[0])   # a small smile of pebbles
+        c.put(fx, fy - 30, STONE[0])
+        c.put(fx + 1, fy - 30, STONE[0])
+        c.put(fx + 2, fy - 31, STONE[0])
+        for y in (fy - 24, fy - 20, fy - 13):
+            c.put(fx, y, STONE[1])
+    c.outline()
+    return c.img
+
+
+def snowman_atlas():
+    w, h = SNOWMAN_FRAME
+    img = Image.new("RGBA", (w * 6, h), (0, 0, 0, 0))
+    for s in range(6):
+        img.alpha_composite(_snowman_frame(s), (w * s, 0))
+    return img
+
+
+# What a companion gives the snowman as it is finished, one frame each (TOPPER_FRAME), drawn with TOPPER_AT on the
+# snowman's SNOWMAN_HEAD_TOP: snow ears shaped like its own (their insides its colour), a twig crest from a bird, a
+# pine sprig for a hat otherwise. In this order: fox, rabbit, cat, wolf, bird, sprig.
+TOPPER_FRAME = (20, 14)
+TOPPER_AT = (10, 13)
+TOPPERS = ["fox", "rabbit", "cat", "wolf", "bird", "sprig"]
+INNER = {"fox": (0.86, 0.46, 0.24), "rabbit": (0.94, 0.66, 0.70), "cat": (0.56, 0.56, 0.62), "wolf": (0.46, 0.52, 0.64)}
+
+
+def _ear(c, base_l, base_r, tip, inner):
+    c.poly([base_l, tip, base_r], lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 3))
+    mx, my = (base_l[0] + base_r[0]) / 2, (base_l[1] + base_r[1]) / 2
+    c.poly([(mx - 1, my), ((mx + tip[0]) / 2 + (tip[0] - mx) * 0.2, (my + tip[1]) / 2), (mx + 1, my)],
+           lambda x, y, dx, dy: c.put(x, y, inner))
+
+
+def _topper(kind):
+    c = Canvas(*TOPPER_FRAME)
+    ax, ay = TOPPER_AT
+    if kind in ("fox", "cat", "wolf"):
+        h, w = {"fox": (7, 3), "cat": (5, 2.5), "wolf": (8, 3.4)}[kind]
+        for side in (-1, 1):
+            bx = ax + side * 3.5
+            _ear(c, (bx - w, ay), (bx + w, ay), (bx + side * 1.2, ay - h), INNER[kind])
+    elif kind == "rabbit":
+        for side in (-1, 1):
+            bx = ax + side * 2.5
+            c.ellipse(bx + side * 0.8, ay - 6, 1.8, 6.4, lambda x, y, dx, dy: _snow(c, x, y, dx, dy, 3))
+            c.ellipse(bx + side * 0.8, ay - 5.5, 0.7, 4.4, lambda x, y, dx, dy: c.put(x, y, INNER["rabbit"]))
+    elif kind == "bird":
+        for k, (dx_, top) in enumerate([(-3, 6), (0, 9), (3, 7)]):
+            c.line((ax, ay), (ax + dx_, ay - top), lambda x, y, dx, dy: c.put(x, y, TWIG[1] if k != 1 else TWIG[2]), width=0.9)
+    else:
+        c.line((ax - 6, ay - 1), (ax + 5, ay - 3), lambda x, y, dx, dy: c.put(x, y, BARK[1]), width=1.0)
+        for k in range(5):
+            x0 = ax - 5 + k * 2.4
+            c.line((x0, ay - 1.5 - k * 0.2), (x0 + 1.5, ay - 4.5 - k * 0.2), lambda x, y, dx, dy: c.put(x, y, LEAF_G[1 + (k % 2)]), width=1.0)
+    c.outline()
+    return c.img
+
+
+def topper_atlas():
+    w, h = TOPPER_FRAME
+    img = Image.new("RGBA", (w * len(TOPPERS), h), (0, 0, 0, 0))
+    for i, k in enumerate(TOPPERS):
+        img.alpha_composite(_topper(k), (w * i, 0))
+    return img
 
 
 # ------------------------------------------------------------------ preview

@@ -12,6 +12,7 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/prop_<name>_base.png                 small props, the props.py convention
   assets/sprites/dh_track_sign.png, dh_end_<who>.png  last night's tracks: where a line starts, what it left
   assets/sprites/items/dh_<item>.png                  the five things the tracks lead to (bag icons)
+  assets/sprites/dh_snowman.png, dh_snowman_toppers.png  a snowman's six stages, and the ears/crest/sprig it's given
 
 Its own terrain/detail atlas and prop names (prefix dh_ / unique prop names) mean it edits no shared
 art. The world's per-world art override (server/priv/world_seeds/drifthallow.json "art") points at
@@ -77,6 +78,9 @@ def export_all():
         _save(art.make_flat(name), "assets/sprites/%s.png" % name)
     for name in art.ITEM_ICONS:
         _save(art.make_item(name), "assets/sprites/items/%s.png" % name)
+    # a snowman to build: its six stages, and what a companion gives it as it's finished
+    _save(art.snowman_atlas(), "assets/sprites/dh_snowman.png")
+    _save(art.topper_atlas(), "assets/sprites/dh_snowman_toppers.png")
 
 
 if __name__ == "__main__":
