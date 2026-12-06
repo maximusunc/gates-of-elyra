@@ -26,6 +26,68 @@ defmodule Server.Worlds.Bazaar do
   @currency "coins"
   @cry_gap_ms 2500
   @pitch_gap_ms 800
+  @pedlar_open_gap_ms 400
+  @pedlar_buy_gap_ms 600
+
+  @doc "The shared clock (unix ms), shifted in tests by `config :server, #{inspect(__MODULE__)}, shift_ms: n`."
+  def now_ms,
+    do: System.system_time(:millisecond) + Keyword.get(Application.get_env(:server, __MODULE__, []), :shift_ms, 0)
+
+  @doc """
+  THE PEDLAR (BzAlmanac.pedlar_road's twin, held to the same vectors): which road Nim came by on UTC `day`, an index
+  into the `pedlar` block's `roads`, or -1 when she isn't here. One day in every `every` (DayClock.occasional).
+  """
+  def pedlar_road(day, pedlar) when is_map(pedlar) do
+    case List.wrap(pedlar["roads"]) do
+      [] -> -1
+      roads -> Server.DayClock.occasional(day, max(1, trunc(num(pedlar, "every", 4))), length(roads), trunc(num(pedlar, "salt", 0)))
+    end
+  end
+
+  def pedlar_road(_day, _pedlar), do: -1
+
+  @doc "The keys of the curios on the pedlar's barrow on UTC `day` ([] when she isn't here)."
+  def pedlar_stock(day, pedlar) do
+    case pedlar_road(day, pedlar) do
+      r when r >= 0 -> pedlar |> Map.get("roads", []) |> Enum.at(r, %{}) |> Map.get("stock", []) |> List.wrap()
+      _ -> []
+    end
+  end
+
+  # What the barrow shows this player now: here or not, the road, each curio with its price and whether they have one.
+  defp stock_view(ctx) do
+    p = block(ctx.core, "pedlar")
+    day = Server.DayClock.day_of(now_ms())
+    road = pedlar_road(day, p)
+    items = Map.new(Server.WorldItems.from_core(ctx.core), &{&1.key, &1})
+    prices = Map.get(p, "prices", %{})
+
+    stock =
+      for key <- pedlar_stock(day, p), it = items[key], it != nil do
+        %{key: key, name: it.name, cat: it.category, color: it.color, price: trunc(num(prices, key, 0)),
+          owned: Economy.owned_quantity(ctx.user_id, it.id) > 0}
+      end
+
+    %{here: road >= 0, road: road, items: stock, balance: Economy.balance(ctx.user_id, @currency)}
+  end
+
+  # One curio for `price` coins: the coins sunk and the curio granted in one transaction, both ledgered.
+  defp buy(user_id, item_def_id, price, day) do
+    opts = [txn_type: "purchase", context: %{"source" => "bz_pedlar", "day" => day}, correlation_id: Ecto.UUID.generate()]
+
+    Server.Repo.transaction(fn ->
+      balance =
+        case Economy.sink_currency(user_id, @currency, price, opts) do
+          {:ok, b} -> b
+          {:error, reason} -> Server.Repo.rollback(reason)
+        end
+
+      case Economy.grant_stack(user_id, item_def_id, 1, opts) do
+        {:ok, _} -> balance
+        {:error, reason} -> Server.Repo.rollback(reason)
+      end
+    end)
+  end
 
   # ── the pure rules (the client's BzAlmanac twins, held to the same vectors) ──
 
@@ -228,6 +290,53 @@ defmodule Server.Worlds.Bazaar do
         [{:broadcast, "pitch", %{stall: id, by: "", name: "", items: [], left_ms: 0}}]
     end
   end
+
+  # ── the pedlar ──
+
+  def handle("pedlar_open", _p, ctx) do
+    if too_soon?(ctx, :last_pedlar_open, @pedlar_open_gap_ms) do
+      []
+    else
+      [{:push, "pedlar_stock", stock_view(ctx)}, {:state, Map.put(ctx.state, :last_pedlar_open, ctx.now)}]
+    end
+  end
+
+  def handle("pedlar_buy", %{"key" => key}, ctx) when is_binary(key) do
+    p = block(ctx.core, "pedlar")
+    day = Server.DayClock.day_of(now_ms())
+    items = Map.new(Server.WorldItems.from_core(ctx.core), &{&1.key, &1})
+    price = p |> Map.get("prices", %{}) |> num(key, 0) |> trunc()
+
+    cond do
+      too_soon?(ctx, :last_pedlar_buy, @pedlar_buy_gap_ms) -> [{:push, "pedlar_refused", %{reason: "too_soon"}}]
+      pedlar_road(day, p) < 0 -> [{:push, "pedlar_refused", %{reason: "gone"}}]
+      key not in pedlar_stock(day, p) or not Map.has_key?(items, key) or price < 1 or price > 30 ->
+        [{:push, "pedlar_refused", %{reason: "no_such"}}]
+      not Server.WorldHook.near?(ctx.pos, xy(p["at"]) || {0, 0}, num(p, "reach", 56) + 24) -> [{:push, "pedlar_refused", %{reason: "away"}}]
+      Economy.owned_quantity(ctx.user_id, items[key].id) > 0 -> [{:push, "pedlar_refused", %{reason: "have", key: key}}]
+      true ->
+        paced = {:state, Map.put(ctx.state, :last_pedlar_buy, ctx.now)}
+        it = items[key]
+
+        case buy(ctx.user_id, it.id, price, day) do
+          {:ok, balance} ->
+            [
+              {:push, "pedlar_sold", %{key: key, name: it.name, coins: price, balance: balance}},
+              :inventory,
+              {:broadcast_from, "pedlar_bought", %{by: ctx.user_id, name: ctx.name, key: key, item: it.name}},
+              paced
+            ]
+
+          {:error, :insufficient_funds} ->
+            [{:push, "pedlar_refused", %{reason: "coins"}}, paced]
+
+          {:error, _} ->
+            [{:push, "pedlar_refused", %{reason: "no_such"}}, paced]
+        end
+    end
+  end
+
+  def handle("pedlar_buy", _p, _ctx), do: [{:push, "pedlar_refused", %{reason: "no_such"}}]
 
   def handle("pitch_set", _p, _ctx), do: [{:push, "pitch_refused", %{reason: "no_pitch"}}]
   def handle("pitch_pack", _p, _ctx), do: [{:push, "pitch_refused", %{reason: "no_pitch"}}]

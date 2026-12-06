@@ -113,6 +113,39 @@ defmodule Server.BazaarLivingTest do
     end
   end
 
+  describe "the keepers and the pedlar (the seed)" do
+    test "the pedlar's days and roads (shared vector with tests/test_bz_almanac.gd)" do
+      p = %{"every" => 4, "salt" => 1447, "roads" => [%{"stock" => ["bz_a", "bz_b"]}, %{"stock" => ["bz_c"]}, %{"stock" => ["bz_d", "bz_e", "bz_f"]}]}
+      assert Enum.map([20793, 20794, 20799, 20800, 20806, 20810, 20811], &Bazaar.pedlar_road(&1, p)) == [-1, 2, 0, 2, 0, 1, -1]
+      assert Enum.count(20000..20399, &(Bazaar.pedlar_road(&1, p) >= 0)) == 100
+      assert Bazaar.pedlar_stock(20794, p) == ["bz_d", "bz_e", "bz_f"] and Bazaar.pedlar_stock(20793, p) == []
+      assert Bazaar.pedlar_road(20794, %{}) == -1
+    end
+
+    test "her curios are the world's own items, in its block; every road has three, priced small" do
+      items = Server.WorldItems.from_core(core())
+      assert length(items) == 9
+      assert Enum.all?(items, &(&1.id in 1440..1459 and String.starts_with?(&1.key, "bz_") and &1.category == "trinket" and &1.sell == nil))
+      p = core()["bazaar"]["pedlar"]
+      keys = MapSet.new(items, & &1.key)
+      assert length(p["roads"]) == 3
+      for r <- p["roads"], do: assert(length(r["stock"]) == 3 and Enum.all?(r["stock"], &MapSet.member?(keys, &1)))
+      assert Enum.all?(p["prices"], fn {_k, v} -> v in 8..18 end)
+      assert {:ok, _} = Server.WorldItems.check_unique(Server.Seeds.seed_cores())
+    end
+
+    test "the keepers: twelve rounds, every walk inside one round of the shared clock" do
+      k = core()["bazaar"]["keepers"]
+      assert length(k["keepers"]) == 12
+      assert map_size(k["names"]) == 49
+      for kp <- k["keepers"], b <- kp["beats"], do: assert(b["at"] >= 0 and b["at"] < k["cycle_s"] and length(b["path"]) >= 2)
+      # the trade keepers are among them, and their stalls are still where the trade is
+      ids = MapSet.new(k["keepers"], & &1["id"])
+      trade = for p <- core()["props"], p["buys"] == "fish" or p["crafts"] == true or p["builds"] == "house" or p["type"] == "shopkeeper", do: p["id"]
+      assert Enum.all?(trade, &MapSet.member?(ids, &1))
+    end
+  end
+
   describe "the channel" do
     test "calling out: a crowd for everyone, bigger with two voices; thanked once a UTC day" do
       w = seed_copy()
@@ -157,6 +190,77 @@ defmodule Server.BazaarLivingTest do
       _s3 = join_world("bz-cry-3", w)
       assert_push "w:crowds", %{crowds: [%{stall: ^sid, criers: 2}]}
       _ = uid2
+    end
+
+    test "the pedlar: on her day, her curios for coins, one each, ledgered; gone on other days" do
+      seed_items(["bazaar"])
+      p = core()["bazaar"]["pedlar"]
+      today = Server.DayClock.today()
+      on = Enum.find(today..(today + 8), &(Bazaar.pedlar_road(&1, p) >= 0))
+      off = Enum.find(today..(today + 8), &(Bazaar.pedlar_road(&1, p) < 0))
+      shift_to = fn day -> Application.put_env(:server, Bazaar, shift_ms: day * 86_400_000 + 3_600_000 - System.system_time(:millisecond)) end
+      on_exit(fn -> Application.delete_env(:server, Bazaar) end)
+      shift_to.(on)
+      stock = Bazaar.pedlar_stock(on, p)
+      assert length(stock) == 3
+
+      w = seed_copy()
+      s1 = join_world("bz-pedlar-1", w)
+      assert_push "welcome", %{id: uid}
+      push(s1, "w:pedlar_open", %{})
+      assert_push "w:pedlar_stock", %{here: true, items: items, balance: bal0}
+      assert Enum.map(items, & &1.key) == stock
+      assert Enum.all?(items, &(&1.price >= 8 and &1.price <= 18 and &1.owned == false))
+
+      [k1, k2 | _] = stock
+      price = p["prices"][k1]
+      # from across the square: walk up to her
+      stand(s1, [600, 400])
+      push(s1, "w:pedlar_buy", %{"key" => k1})
+      assert_push "w:pedlar_refused", %{reason: "away"}
+      stand(s1, p["at"])
+      Process.sleep(650)
+      # short of coins: nothing moves
+      if bal0 < price do
+        push(s1, "w:pedlar_buy", %{"key" => k1})
+        assert_push "w:pedlar_refused", %{reason: "coins"}
+        Process.sleep(650)
+      end
+
+      {:ok, _} = Economy.grant_currency(uid, "coins", 40)
+      before = Economy.balance(uid, "coins")
+      push(s1, "w:pedlar_buy", %{"key" => k1})
+      assert_push "w:pedlar_sold", %{key: ^k1, coins: ^price, balance: bal}
+      assert bal == before - price and Economy.balance(uid, "coins") == bal
+      assert_push "inventory", %{items: [_ | _]}
+      id1 = Enum.find(Server.WorldItems.from_core(core()), &(&1.key == k1)).id
+      assert Economy.owned_quantity(uid, id1) == 1
+      # paced
+      push(s1, "w:pedlar_buy", %{"key" => k2})
+      assert_push "w:pedlar_refused", %{reason: "too_soon"}
+
+      # one each
+      Process.sleep(650)
+      push(s1, "w:pedlar_buy", %{"key" => k1})
+      assert_push "w:pedlar_refused", %{reason: "have"}
+      # not on today's barrow
+      Process.sleep(650)
+      other = Enum.find(Map.keys(p["prices"]), &(&1 not in stock))
+      push(s1, "w:pedlar_buy", %{"key" => other})
+      assert_push "w:pedlar_refused", %{reason: "no_such"}
+
+      Process.sleep(450)
+      push(s1, "w:pedlar_open", %{})
+      assert_push "w:pedlar_stock", %{here: true, items: items2}
+      assert Enum.find(items2, &(&1.key == k1)).owned
+
+      # another day: she's gone on
+      shift_to.(off)
+      Process.sleep(650)
+      push(s1, "w:pedlar_buy", %{"key" => k2})
+      assert_push "w:pedlar_refused", %{reason: "gone"}
+      push(s1, "w:pedlar_open", %{})
+      assert_push "w:pedlar_stock", %{here: false, items: []}
     end
 
     test "the pitches: set out what you've brought, one each, held under your name; nothing taken" do
