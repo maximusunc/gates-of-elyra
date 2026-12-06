@@ -4,7 +4,7 @@ extends RefCounted
 ## No nodes: numbers in, numbers out. Everything here is a function of the SHARED TIDE (TideClock: the same water on
 ## every screen) and the baked seabed's elevations, so what one player sees, everyone sees, with nothing sent. The
 ## world's own director (mechanics/worlds/ebbmere.gd) draws from them; the server hook (Server.Worlds.Ebbmere) has
-## twins of the ones it judges (hash01, pool_rare, wash_in_s), held to the same vectors.
+## twins of the ones it judges (hash01, pool_rare, wash_in_s, bottle_spots, ebbing, at_waters_edge, bottle_valid), held to the same vectors.
 ##
 ##   * FOOTPRINTS: a print on the tide's sand stays until the water reaches it.
 ##   * SEA-SPARKLE: about one UTC day in `every` the wet sand lights where anyone steps (DayClock.occasional).
@@ -12,6 +12,8 @@ extends RefCounted
 ##   * THE TIDE POOLS: what each high water leaves in every pool (hashed from the tide's cycle and the pool).
 ##   * THE LITTLE BOATS: how far the ebb has carried a boat set afloat at high water.
 ##   * THE LAMPLIGHTERS' BENCH: how far the view has drifted out to sea, and where the camera looks.
+##   * MESSAGE BOTTLES: which strandline spots this tide's ebb leaves a bottle at, whether one lies on the sand, when
+##     and where one can be sent out (the ebb, the water's edge), and whether a message is made of the authored lists.
 
 
 # ------------------------------------------------------------------------------------------------ hashing
@@ -192,3 +194,63 @@ static func view_at(home: Vector2, look: Vector2, zoom: float, v: float) -> Dict
 ## The lighthouse beam's bearing (radians) at `t` seconds, turning once every `period` s.
 static func beam_angle(t: float, period: float) -> float:
 	return fposmod(t / maxf(0.1, period), 1.0) * TAU
+
+
+# ------------------------------------------------------------------------------------------- message bottles
+## Which of `n` spots along the strandline this tide's ebb leaves a bottle at: `per_tide` of them, freshly picked every
+## tide (sorted by a hash of the tide's cycle and the spot), in ascending order. Server twin: Server.Worlds.Ebbmere.
+static func bottle_spots(cycle: int, n: int, per_tide: int) -> Array:
+	var order: Array = []
+	for i in maxi(0, n):
+		order.append([hash01(cycle, i, 71), i])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var out: Array = []
+	for k in mini(maxi(0, per_tide), order.size()):
+		out.append(int(order[k][1]))
+	out.sort()
+	return out
+
+
+## Whether a bottle at elevation `elev` lies on the sand: the water has gone back down off it by `margin`.
+static func bottle_ashore(elev: float, level: float, margin: float) -> bool:
+	return level < elev - margin
+
+
+## Whether the tide is going out at `phase` (0 high water .. 0.5 lowest): a bottle set on the water now is carried away.
+static func ebbing(phase: float, from := 0.04, to := 0.46) -> bool:
+	var p := fposmod(phase, 1.0)
+	return p >= from and p <= to
+
+
+## Whether sand at `elev` is the water's edge with the tide at `level`: no more than `below` under the water, and no
+## more than `above` over it.
+static func at_waters_edge(elev: float, level: float, below: float, above: float) -> bool:
+	return elev >= level - below and elev <= level + above
+
+
+## Whether a message is made of the authored lists: one whole-number choice per slot, each within its list (`sizes`),
+## and a doodle within `n_doodles`. Nothing else can be written in a bottle.
+static func bottle_valid(parts: Variant, doodle: Variant, sizes: Array, n_doodles: int) -> bool:
+	if not (parts is Array) or (parts as Array).size() != sizes.size() or sizes.is_empty():
+		return false
+	for k in sizes.size():
+		var v: Variant = parts[k]
+		if not (v is int or (v is float and float(v) == floorf(float(v)))):
+			return false
+		if int(v) < 0 or int(v) >= int(sizes[k]):
+			return false
+	if not (doodle is int or (doodle is float and float(doodle) == floorf(float(doodle)))):
+		return false
+	return int(doodle) >= 0 and int(doodle) < n_doodles
+
+
+## A message's words, from its choices and the authored lists (`slots`: one Array of phrases per slot); a choice the
+## lists no longer have is left out.
+static func bottle_words(parts: Array, slots: Array) -> Array:
+	var out: Array = []
+	for k in mini(parts.size(), slots.size()):
+		var list: Array = slots[k]
+		var i := int(parts[k])
+		if i >= 0 and i < list.size():
+			out.append(String(list[i]))
+	return out

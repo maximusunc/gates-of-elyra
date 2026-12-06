@@ -664,6 +664,116 @@ def boat_atlas():
 
 
 
+# ------------------------------------------------------------------ message bottles (docs/worlds/ebbmere.md)
+GLASS = ((0.20, 0.42, 0.38), (0.36, 0.62, 0.54), (0.66, 0.88, 0.80))
+CORK = ((0.46, 0.32, 0.20), (0.66, 0.48, 0.30), (0.84, 0.68, 0.46))
+NOTE = ((0.78, 0.72, 0.58), (0.92, 0.87, 0.74), (1.0, 0.98, 0.90))
+INK = (0.26, 0.20, 0.16)
+
+
+def _bottle(c, a, b, note=True):
+    """A stoppered glass bottle from its base `a` to its neck `b` (a cork beyond), with a note curled up inside."""
+    ax, ay = a
+    bx, by = b
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    body = (ax + ux * L * 0.62, ay + uy * L * 0.62)
+    mask = set()
+    c.line(a, body, lambda x, y, dx, dy: mask.add((x, y)), width=4.6)
+    c.line(body, b, lambda x, y, dx, dy: mask.add((x, y)), width=2.2)
+    for (x, y) in mask:
+        up = (x, y - 1) not in mask or (x - 1, y) not in mask
+        down = (x, y + 1) not in mask or (x + 1, y) not in mask
+        c.put(x, y, GLASS[2] if up and not down else (GLASS[0] if down and not up else GLASS[1]))
+    if note:   # the note: a little curl of paper seen through the glass
+        for t in (0.22, 0.32, 0.42, 0.52):
+            c.put(ax + ux * L * t, ay + uy * L * t, NOTE[1])
+        c.put(ax + ux * L * 0.32 - uy, ay + uy * L * 0.32 + ux, NOTE[0])
+    # a gleam down the glass, and the cork
+    c.put(ax + ux * L * 0.25 + uy * 1.4, ay + uy * L * 0.25 - ux * 1.4, (0.94, 1.0, 0.96), solid=False)
+    c.put(ax + ux * L * 0.4 + uy * 1.4, ay + uy * L * 0.4 - ux * 1.4, (0.94, 1.0, 0.96), solid=False)
+    c.line((bx, by), (bx + ux * 2.0, by + uy * 2.0), lambda x, y, dx, dy: c.put(x, y, CORK[1]), width=2.0)
+    c.put(bx + ux * 2.0, by + uy * 2.0 - 1, CORK[2])
+
+
+def bottle_icon():
+    """assets/sprites/items/eb_bottle.png: the bag's and the hotbar's bottle."""
+    c = Canvas(16, 16)
+    _bottle(c, (3.5, 12.5), (10.5, 5.5))
+    c.outline()
+    return c.img
+
+
+def bottle_atlas():
+    """eb_bottle.png: 0 a bottle lying in the wrack on the strandline (a damp patch, a strand of weed); 1 a bottle afloat,
+    bobbing neck up as the ebb takes it; each 20 x 16, its foot at (10, 12)."""
+    atlas = Image.new("RGBA", (40, 16), (0, 0, 0, 0))
+    c = Canvas(20, 16)
+    c.ellipse(10, 12, 8.5, 2.6, lambda x, y, dx, dy: c.put(x, y, DAMP[1] if dy < 0.5 else DAMP[0], solid=False, alpha=0.55))
+    c.line((2, 13), (7, 12), lambda x, y, dx, dy: c.put(x, y, WRACKP[1], solid=False))
+    c.line((13, 13), (18, 12), lambda x, y, dx, dy: c.put(x, y, WRACKP[0], solid=False))
+    _bottle(c, (4.0, 11.0), (14.0, 8.5))
+    c.outline()
+    atlas.paste(c.img, (0, 0), c.img)
+    f = Canvas(20, 16)
+    _bottle(f, (8.0, 12.0), (12.5, 3.5))
+    f.outline()
+    atlas.paste(f.img, (20, 0), f.img)
+    return atlas
+
+
+def doodle_atlas():
+    """eb_doodles.png: the little drawings you can add to a message, in ink, 16 x 16 each: none, a shell, a star, a
+    little boat, a wave, a heart."""
+    atlas = Image.new("RGBA", (16 * 6, 16), (0, 0, 0, 0))
+
+    def pen(c):
+        return lambda x, y, dx, dy: c.put(x, y, INK, solid=False)
+
+    cells = [Canvas(16, 16)]       # none
+    c = Canvas(16, 16)             # a scallop shell: a fan of ribs from the hinge
+    for k in range(7):
+        ang = math.pi * (0.12 + 0.76 * k / 6.0)
+        c.line((8, 13), (8 - math.cos(ang) * 7, 13 - math.sin(ang) * 9), pen(c))
+    for k in range(15):
+        ang = math.pi * (0.1 + 0.8 * k / 14.0)
+        c.put(8 - math.cos(ang) * 7, 13 - math.sin(ang) * 9, INK, solid=False)
+    c.line((6, 14), (10, 14), pen(c))
+    cells.append(c)
+    c = Canvas(16, 16)             # a five-pointed star, drawn in one go
+    pts = [(8 + math.cos(-math.pi / 2 + k * 4 * math.pi / 5) * 6.5, 8.5 + math.sin(-math.pi / 2 + k * 4 * math.pi / 5) * 6.5) for k in range(6)]
+    for a, b in zip(pts[:-1], pts[1:]):
+        c.line(a, b, pen(c))
+    cells.append(c)
+    c = Canvas(16, 16)             # a little boat with a sail, on a line of water
+    for a, b in (((2, 10), (14, 10)), ((2, 10), (4, 13)), ((14, 10), (12, 13)), ((4, 13), (12, 13)), ((8, 10), (8, 2)),
+                 ((8, 2), (13, 9)), ((9, 9), (13, 9))):
+        c.line(a, b, pen(c))
+    for x in range(1, 16, 2):
+        c.put(x, 15, INK, solid=False)
+    cells.append(c)
+    c = Canvas(16, 16)             # waves: two rows of them
+    for row in (6, 11):
+        prev = None
+        for k in range(31):
+            t = k / 30.0
+            p = (1 + t * 14, row - math.sin(t * math.tau * 2.0) * 1.6)
+            if prev:
+                c.line(prev, p, pen(c))
+            prev = p
+    cells.append(c)
+    c = Canvas(16, 16)             # a heart
+    for k in range(48):
+        t = k / 48.0 * math.tau
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        c.put(8 + x * 0.38, 7.5 - y * 0.38, INK, solid=False)
+    cells.append(c)
+    for i, cell in enumerate(cells):
+        atlas.paste(cell.img, (i * 16, 0), cell.img)
+    return atlas
+
+
 
 def make_prop(name):
     """(base, tint_or_None) for an Ebbmere prop. None has a tint layer: their colours are fixed."""

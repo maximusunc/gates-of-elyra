@@ -88,17 +88,53 @@ lighthouse's own beam, over the flats it once watched for the lamplighters.
 - Spec: `ebbmere.watch` (`seats`, `sit_seconds`, `fade_in`, `linger`, `fade_out`, `look`, `zoom`, `tint`, `beam`,
   `lines`). Art: `prop_eb_watch_bench`.
 
+**Message bottles.** Every tide the ebb leaves three bottles lying in the wrack along the strandline, just under high
+water, at three of ten fixed spots (which three is a hash of the tide's cycle number, so everyone sees the same ones,
+and they lie there only while the water is off them). Your companion spots one glinting from a little way off. Beside
+one, Use says **Pick up** (or tap it): if somebody else's message has washed in since, you read it as a scrap of
+paper, three lines and maybe a little drawing, signed with their generated name. The first you read each UTC day pays
+3 coins. Either way you keep the bottle (up to three in the bag). One a tide: the others are left for someone else.
+To send one: on the **ebb**, at the **water's edge**, with a bottle in your bag, Use says **Send a bottle**. You pick
+one line from each of three authored lists (a hello, some news of the flats, a wish) and one of six little drawings;
+there is nowhere to type. You set it on the water and it bobs away down the channel for everyone in the world, and your
+companion watches it go. It washes in on a later tide, for one person who isn't you and hasn't blocked you (or been
+blocked by you); next time you come to Ebbmere you hear who found yours. *Why only here:* the tide decides it all: when
+you can send (only the ebb carries a bottle out), where (the edge of the water, read off the seabed), and when and where
+it comes back (the strandline, on a later tide).
+- Server: `bottle_take` checks the spot is one of this tide's, the water is off it, you're beside it and haven't had
+  one this tide, then hands you the oldest unread message sent on an earlier tide by someone neither side has blocked
+  (`Server.Worlds.EbBottles.take`, a guarded update so two finders can't share one); otherwise an empty bottle. The
+  coins are once a UTC day, ledgered with a fixed correlation id. `bottle_send` checks the choices against the spec's
+  lists (`bottle_valid?`), the ebb, the water's edge under your feet (`EbField`, an Elixir reading of the same seabed)
+  and the bottle in your bag, then takes the bottle (a ledgered sink) and stores the message; at most 2 a UTC day and
+  4 still at sea each. Broadcasts `bottle_sent {by, name, at}`; replies `bottle_found` / `bottle_refused`; the join
+  push `bottle_news` says who found yours.
+- Storage: the `eb_bottles` table (migration `20261206120000_create_eb_bottles`), so messages outlive a restart. It
+  holds only list indices, the doodle, the sender's generated name and who found it. Capped at 500; the oldest are
+  dropped when a new one is sent. Deleting an account deletes its bottles.
+- Rules: `EbbAlmanac.bottle_spots`, `bottle_ashore`, `ebbing`, `at_waters_edge`, `bottle_valid`, `bottle_words` (each
+  with a twin in `Server.Worlds.Ebbmere`, held to the same vectors).
+- Spec: `ebbmere.bottles` (`spots`, `per_tide`, `reach`, `margin`, `notice`, `ebb`, `edge`, `per_day`, `at_sea`,
+  `cap`, `max_held`, `coins`, `slots`, `doodles`, `lines`), and the spec's `items` (the bottle, id 1080). Art:
+  `eb_bottle.png` (lying, afloat), `eb_doodles.png`, `items/eb_bottle.png`. Client: `ebbmere_bottles.gd` under the
+  director; `Bottles`, `ComposeSheet`, `NoteSheet` in `ebbmere_views.gd`.
+
 **Cost.** One cosine a frame for the level; the prints node checks the four or so walkers a frame. Use, the examine
 entries, castles' slump, the pools and the companion's noticing run on a quarter-second tick. Castles redraw only when
 something changes or animates; pools at 8 fps while one with life is on screen; boats only while one is afloat.
+Bottles redraw at 6 fps while one in the wrack is on screen and 15 while one is afloat; a sent bottle's way down the
+channel is worked out once, when it's sent.
 
 **Tests.**
 - `tests/test_ebb_almanac.gd`: the hash (vectors shared with the server), prints, sparkle days, castles' wash time and
-  slump, pools, boats, the bench's view.
+  slump, pools, boats, the bench's view, the bottles (spots per tide, the ebb, the edge, valid choices).
 - `tests/smoke_ebbmere_living.gd`: none of the kit's furniture; prints laid on the tide's sand, glowing on wet sand on
   a sparkle day, taken by the high water; Build, a castle for everyone, slumped and gone; a rare pool judged and named;
-  Launch at high water only, and the ebb carrying the boat out; the bench's evening, view and beam, and home again.
-- `server/test/ebbmere_test.exs`: the committed seed, the pure twins, then the channel at chosen moments of the tide
-  (castles, boats and pools, refusals, the join push, the coins once a day).
+  Launch at high water only, and the ebb carrying the boat out; this tide's bottles on the strandline, Pick up, a
+  message as paper, Send a bottle only on the ebb at the edge with a bottle in the bag, nowhere to type, the bottle
+  carried seaward; the bench's evening, view and beam, and home again.
+- `server/test/ebbmere_test.exs`: the committed seed, the pure twins (and the seabed reading), then the channel at
+  chosen moments of the tide (castles, boats and pools, refusals, the join push, the coins once a day; bottles sent,
+  refused, found by someone else on a later tide, never across a block, capped, and the sender's news).
 - To look at it: `tests/shot_ebbmere.gd -- <dir> castles castles_tide pools pools_high boats slipway prints sparkle
-  bench`. Put `bench` last, because its evening lingers.
+  bottles bottle_note bottle_write bottle_afloat bench`. Put `bench` last, because its evening lingers.

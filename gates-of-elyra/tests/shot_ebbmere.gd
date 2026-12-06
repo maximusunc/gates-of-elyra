@@ -8,7 +8,10 @@ extends SceneTree
 ## by a tide pool something rare was left in), "pools_high" (the same pool under the sea), "boats" (just after high water,
 ## little boats carried down the creek by the ebb, one still at the slipway), "slipway" (high water at the slipway: Use
 ## says Launch), "prints" (walking up the flats: your prints and your companion's), "sparkle" (a sea-sparkle day at the
-## water's edge), "bench" (sat on the lamplighters' bench, the evening come down, the beam turning).
+## water's edge), "bench" (sat on the lamplighters' bench, the evening come down, the beam turning), "bottles" (the ebb
+## has left bottles in the wrack along the strandline; your companion has spotted one), "bottle_note" (a message you
+## found, open as paper), "bottle_write" (at the water's edge on the ebb, writing one from the lists), "bottle_afloat"
+## (yours and a friend's bobbing away on the ebb).
 
 const EBBMERE_ID := "14141414-1414-1414-1414-141414141414"
 const P := 360000
@@ -111,6 +114,9 @@ func _next() -> void:
 	_walk = Vector2.ZERO
 	var eb = _ebb()
 	var ebc: Dictionary = _spec["ebbmere"]
+	for sh in [eb.bottles().sheet(), eb.bottles().note_sheet()]:
+		if sh != null and is_instance_valid(sh):
+			sh.queue_free()
 	match String(_stages[_at]):
 		"castles", "castles_tide":
 			var spots: Array = eb.castle_spots()
@@ -173,6 +179,45 @@ func _next() -> void:
 				y -= 4.0
 			_stand(Vector2(x - 60, y), Vector2(x - 90, y + 16))
 			_walk = Vector2(1.0, 0.0)
+		"bottles", "bottle_note":
+			var bt = eb.bottles()
+			var c := _base
+			while EbbAlmanac.bottle_spots(c, 10, 3).size() < 3 or absi(int(EbbAlmanac.bottle_spots(c, 10, 3)[1]) - int(EbbAlmanac.bottle_spots(c, 10, 3)[0])) != 1:
+				c += 1
+			var live := EbbAlmanac.bottle_spots(c, 10, 3)
+			_tide(c, 0.22)
+			var a: Vector2 = bt.spots()[live[0]]["pos"]
+			var b: Vector2 = bt.spots()[live[1]]["pos"]
+			var mid := a.lerp(b, 0.5)
+			_stand(mid + Vector2(-30, 40), mid + Vector2(-6, 30))
+			_world._companion.instruct_form("fox")
+			eb.update(0.3)
+			if String(_stages[_at]) == "bottle_note":
+				_stand(a + Vector2(-10, 12), a + Vector2(16, 18))
+				_net._dispatch("w:bottle_found", { "spot": live[0], "kept": true, "coins": 3, "balance": 24,
+					"message": { "parts": [0, 0, 3], "doodle": 3, "name": "Quiet Heron" } })
+		"bottle_write", "bottle_afloat":
+			var td = _world._secret_dir.tide_director()
+			_tide(_base + 3, 0.25)
+			var x := 260.0
+			var y := 700.0
+			while y > -700.0 and td.field().elev_at(Vector2(x, y)) > td.level() + 0.012:
+				y -= 4.0
+			_stand(Vector2(x, y), Vector2(x - 26, y + 10))
+			_world._companion.instruct_form("rabbit")
+			_net._dispatch("inventory", { "items": [{ "key": "eb_bottle", "quantity": 2, "name": "Bottle", "category": "trinket", "item_def_id": 1080 }] })
+			eb.update(0.3)
+			if String(_stages[_at]) == "bottle_write":
+				eb.place_use()
+				var sh = eb.bottles().sheet()
+				if sh != null:
+					sh.parts = [1, 0, 1]
+					sh.pick_doodle(1)
+			else:
+				_net._dispatch("w:bottle_sent", { "by": "me", "name": "Me", "at": [x, y] })
+				_net._dispatch("w:bottle_sent", { "by": "x1", "name": "", "at": [x + 90, y + 6] })
+				var bv = _world._world_art.get_node("EbbBottles")
+				bv.afloat[1]["t"] = 3.0
 		"bench":
 			eb.set_sparkle(false)
 			_tide(_base + 8, 0.35)

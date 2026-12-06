@@ -16,12 +16,16 @@ extends WorldKitDirector
 ##     then the ebb carries it down the creek and out, on every screen.
 ##   * THE LAMPLIGHTERS' BENCH (`watch`): sit a while and your own evening comes down, the view drifts out over the
 ##     water and the lighthouse beam turns across the flats (only your screen).
+##   * MESSAGE BOTTLES (`bottles`, the owner's yes of 2026-12-06): each tide's ebb leaves a few bottles along the
+##     strandline carrying other players' messages (made only of authored choices); send your own out on the ebb from the
+##     water's edge. Run by ebbmere_bottles.gd; kept by the server (Server.Worlds.EbBottles).
 ##
 ## Cost: the tide's level once a frame (a cosine); the prints node checks four or so walkers a frame; everything else
 ## (Use, entries, castles' slump, pools, the companion's noticing) runs on a 0.25 s tick. Views redraw only on change or
 ## while something on screen moves.
 
 const Views := preload("res://scripts/presentation/mechanics/worlds/ebbmere_views.gd")
+const BottlesRun := preload("res://scripts/presentation/mechanics/worlds/ebbmere_bottles.gd")
 const TICK := 0.25
 const DAY_CHECK := 30.0
 ## The forms that can dig a moat (the same as dig at a buried spot: TideDirector).
@@ -49,6 +53,7 @@ var _castle_view: Views.Castles
 var _pool_view: Views.PoolLife
 var _boat_view: Views.Boats
 var _beam: Views.Beam
+var _bottles: BottlesRun
 
 var _castle_spots: Array = []      # [{ pos, elev }]
 var _castles: Dictionary = {}      # spot -> { wash_ms, moat, design, features, name, built_s, mound }
@@ -104,6 +109,8 @@ func configure(data: Dictionary) -> void:
 				_watch_seats[i] = true
 	_level = TideClock.level(_tide, now_ms())
 	_build_views()
+	_bottles = BottlesRun.new(self, kit)
+	_bottles.configure(cfg.get("bottles", {}))
 	_build_castles()
 	_build_pools()
 	for p in _boat_cfg.get("path", []):
@@ -126,6 +133,28 @@ func debug_set_time_ms(ms: int) -> void:
 
 func level() -> float:
 	return _level
+
+
+func field() -> TideField:
+	return _field
+
+
+## The message bottles' runner (tests).
+func bottles() -> BottlesRun:
+	return _bottles
+
+
+## Hold the companion's pointing for `secs` (then it looks away again).
+func point_for(secs: float) -> void:
+	_point_left = maxf(_point_left, secs)
+
+
+## A line in the hint pill `delay` s from now.
+func say_later(text: String, delay: float) -> void:
+	if text == "":
+		return
+	_note = text
+	_note_in = delay
 
 
 func _build_views() -> void:
@@ -205,6 +234,7 @@ func update(delta: float) -> void:
 		_refill_pools()
 	_tick_castles(now)
 	_tick_pools()
+	_bottles.tick(now, _level, _tide, _field)
 	_refresh_action()
 
 
@@ -559,6 +589,8 @@ func _refresh_action() -> void:
 			_action = { "verb": "Build", "icon": "stone", "rank": 1, "kind": "castle", "spot": i }
 	if _action.is_empty() and pp.distance_to(_slip_pos()) <= float(_boat_cfg.get("reach", 46)) and _water_at_slip():
 		_action = { "verb": "Launch", "icon": "driftwood", "rank": 1, "kind": "boat" }
+	if _action.is_empty():
+		_action = _bottles.action()
 
 
 func place_action() -> Dictionary:
@@ -573,6 +605,8 @@ func place_use() -> void:
 			_try_build(int(_action["spot"]))
 		"boat":
 			send_world.call("boat_launch", {})
+		_:
+			_bottles.use(_action)
 
 
 func on_entry(entry: Dictionary) -> bool:
@@ -588,6 +622,8 @@ func on_entry(entry: Dictionary) -> bool:
 	if entry.has("eb_pool"):
 		_look_in(int(entry["eb_pool"]))
 		return true
+	if _bottles.on_entry(entry):
+		return true
 	if String(entry.get("id", "")) == "eb_slipway" and _water_at_slip() \
 			and kit.player.position.distance_to(_slip_pos()) <= float(_boat_cfg.get("reach", 46)) + 20.0:
 		send_world.call("boat_launch", {})
@@ -596,6 +632,8 @@ func on_entry(entry: Dictionary) -> bool:
 
 
 func _on_world_event(event: String, payload: Dictionary) -> void:
+	if _bottles != null and _bottles.on_event(event, payload):
+		return
 	match event:
 		"castle":
 			add_castle(int(payload.get("spot", -1)), int(payload.get("left_ms", 0)), bool(payload.get("moat", false)),
