@@ -103,6 +103,7 @@ func _init() -> void:
 	failures += TestRuGroveLight.run_all()
 	failures += TestRuProcession.run_all()
 	failures += TestRuKeeping.run_all()
+	failures += TestRig.run_all()
 
 	print("")
 	if failures == 0:
