@@ -61,6 +61,9 @@ signal disconnected()        # an established link dropped (server quit / we lef
 ## Our server-canonical save arrived after joining a world: our companion + wardrobe to adopt. Either
 ## value is null for a brand-new player. Untyped so null passes.
 signal save_loaded(companion, appearance)
+## Our look for the rig (PlayerLook), as the server keeps it: on load, and after set_look (failed: the server
+## couldn't store it, and this is the look it still has).
+signal look_received(look: Dictionary, failed: bool)
 ## The economy snapshot arrived after joining a world (per-user, same in every world): our wallet and
 ## the shop's color stock, each color flagged owned. currency is the spend currency's name (e.g.
 ## "coins"); colors is an Array of { item_def_id, name, color_slot, ramp, swatch, price, owned }.
@@ -327,6 +330,8 @@ var _heartbeat_accum: float = 0.0
 var _local_identity: Dictionary = {}
 # In-session mirror of our server-canonical save; survives world-scene reloads (Net is an autoload).
 var _session_save: Dictionary = {}
+## Our look as the server keeps it (Server.Look); empty until the first load.
+var _look: Dictionary = {}
 # Cached world specs by world_id: { world_id: { "etag": String, "version": int, "spec": Dictionary } }.
 # Kept across world hops and reconnects (and, via the on-disk mirror in CACHE_DIR, across sessions) so
 # revisits skip the download — the server is asked only to confirm the cached etag is still current.
@@ -635,6 +640,19 @@ func push_save(companion: Dictionary, appearance: Dictionary) -> void:
 	if not _can_send():
 		return
 	_push_event("save", { "companion": companion, "appearance": appearance })
+
+
+## Our look for the rig, as the server keeps it (empty before the first load).
+func look() -> Dictionary:
+	return _look
+
+
+## Set our look. Cleaned here by the same rules as the server (PlayerLook), which cleans it again, stores it
+## and answers with look_received; everyone else sees the server's copy. A no-op until joined.
+func set_look(look_: Dictionary) -> void:
+	if not _can_send():
+		return
+	_push_event("set_look", { "look": PlayerLook.clean(look_) })
 
 
 ## Ask the server to BUY a color from the shop. The purchase is server-authoritative (it sinks the
@@ -1518,6 +1536,7 @@ func _reset_socket() -> void:
 	_heartbeat_accum = 0.0
 	# A new session reloads the companion from the server; don't carry it across a reconnect.
 	_session_save = {}
+	_look = {}
 	# Keep _desired_world (so a reconnect rejoins the same world), _local_identity, and _world_specs.
 
 
@@ -1651,6 +1670,15 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			if appearance is Dictionary:
 				_session_save["appearance"] = appearance
 			save_loaded.emit(companion, appearance)
+			var look_: Variant = payload.get("look")
+			if look_ is Dictionary:
+				_look = look_
+				look_received.emit(_look, false)
+		"look":
+			var kept: Variant = payload.get("look")
+			if kept is Dictionary:
+				_look = kept
+				look_received.emit(_look, bool(payload.get("failed", false)))
 		"economy":
 			var colors: Variant = payload.get("colors", [])
 			economy_loaded.emit(

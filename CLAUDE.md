@@ -172,7 +172,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > its fixed shapes, styles and a sample cast are data (`data/rig/`, edited by hand), and
 > `scripts/presentation/rig/` builds and draws it (`RigPerson` builds a pose's shapes, sitting and lying
 > included; `RigPainter` turns them into one triangle list). Look at it with `tests/shot_rig.gd`. Nothing
-> has to carry over from today's wardrobe. Next: the look stored on the server, then drawing players with it.
+> has to carry over from today's wardrobe. The look is stored and checked by the server: one flat map, cleaned by the rules in
+> `data/rig/options.json` on both sides (`PlayerLook`, `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`),
+> kept in `player_looks`, sent with `load` and `set_look`; any colour; everything free for now (`look_unlocks`, empty).
+> Next: drawing players with it, and retiring the paper-doll wardrobe and the dye shop.
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the

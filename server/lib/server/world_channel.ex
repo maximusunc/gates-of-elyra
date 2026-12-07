@@ -179,7 +179,10 @@ defmodule Server.WorldChannel do
     push(socket, "welcome", %{id: user_id, peers: peers})
 
     save = Saves.load(user_id)
-    push(socket, "load", %{companion: save.companion, appearance: save.appearance})
+    # The look (the rig's, Server.Look) is the server's: cleaned when it's set, and what everyone else is shown.
+    look = Server.Look.get(user_id)
+    socket = assign(socket, :look, look)
+    push(socket, "load", %{companion: save.companion, appearance: save.appearance, look: look})
 
     # The economy snapshot — our wallet + the shop's color stock, each flagged owned. A per-USER
     # concern (same in every world); the bazaar's shop reads it, every other world just ignores it.
@@ -474,6 +477,8 @@ defmodule Server.WorldChannel do
       |> Map.take(["appearance", "companion_look", "companion_form"])
       |> Map.merge(activity(payload))
       |> Map.put("name", Map.get(socket.assigns, :name, "a wanderer"))
+      # The look is the server's own (Server.Look), never the client's word for it.
+      |> Map.put("look", Map.get(socket.assigns, :look) || Server.Look.defaults())
 
     # Remember how our companion looks, for the stand-in that naps at home while we're away (FR-5).
     Homes.set_resident(socket.assigns.user_id, identity)
@@ -1256,6 +1261,27 @@ defmodule Server.WorldChannel do
           do: broadcast_from!(socket, "wished", %{by: user_id, n: n, paid: paid})
 
         {:noreply, assign(socket, :last_wish, now)}
+    end
+  end
+
+  # Set our look (the rig's, docs/player-appearance-design.md "Player revamp"). The server cleans it by the rules
+  # (Server.Look: unknown choices and bad colours fall back, sliders clamp, a locked kind or style needs its unlock),
+  # stores it, answers with the look as kept, and shows that to everyone here.
+  def handle_in("set_look", %{"look" => look}, socket) do
+    case Server.Look.put(socket.assigns.user_id, look) do
+      {:ok, kept} ->
+        push(socket, "look", %{look: kept})
+
+        {:ok, _ref} =
+          Presence.update(socket, socket.assigns.user_id, fn meta ->
+            Map.update(meta, :identity, %{"look" => kept}, &Map.put(&1, "look", kept))
+          end)
+
+        {:noreply, assign(socket, :look, kept)}
+
+      {:error, _} ->
+        push(socket, "look", %{look: socket.assigns.look, failed: true})
+        {:noreply, socket}
     end
   end
 

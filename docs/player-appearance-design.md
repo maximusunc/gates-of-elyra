@@ -199,9 +199,11 @@ with `tests/shot_rig.gd`.
   1. ✅ A spike: can Godot draw the rig well and fast enough? (Yes; below.)
   2. ✅ The rig's definition as data, ported to GDScript, with sitting and lying. The Python tool is
      retired: the game's rig is the only one (owner's decision, 2026-12).
-  3. The look as data: stored and checked by the server, with ownership of kinds, styles and items.
+  3. ✅ The look as data: stored and checked by the server, with ownership of kinds and styles.
   4. Drawing players in the game: sheets built when a look is first seen and cached, time-sliced;
-     then retuning seats, held items and the worlds that restyle visitors.
+     then retuning seats, held items and the worlds that restyle visitors. The old paper-doll
+     wardrobe and the dye shop go here (owner's decision, 2026-12: buying comes back in step 6 as
+     kinds, styles and items).
   5. The creator screen.
   6. Unlocking and buying kinds and styles.
 
@@ -231,9 +233,29 @@ than all at once. Godot's output matched the Python renders closely. Not yet mea
   at edges. `TestRig` checks paths, colours, and that every kind and feature draws in every style and
   pose. `tests/shot_rig.gd` draws the cast as a sheet per style (Pixel at its real 40 px, outlined).
 
+**Step 3, built (2026-12):** the look is one flat map (kind, style, the five sliders, features,
+clothes, colours), the same one `RigPerson` draws.
+- **The rules are data:** `data/rig/options.json` lists each field's choices, the sliders' ranges,
+  which fields are colours (any `#rrggbb`; owner's decision, 2026-12: a free picker with suggested
+  swatches, the server only checks it is a colour), which colours may be none, the flags, the
+  defaults (the rig's own) and the kinds and styles that need an unlock. That list is empty:
+  **everything is free for now** (owner's decision, 2026-12), the checks are built for step 6.
+- **Cleaned the same way on both sides:** the client's `PlayerLook` (`scripts/world`) and the
+  server's `Server.Look` turn any look into a valid one: an unknown choice, a bad colour or a missing
+  field takes its default, sliders clamp, a locked kind or style needs its unlock, unknown fields are
+  dropped. Both are held to the same vectors (`tests/world_fixtures/look_vectors.json`); the server
+  keeps an identical copy of the rules (`server/priv/rig/options.json`), held equal by a test.
+- **Stored by the server:** `player_looks` (one cleaned look per player) and `look_unlocks` (one row
+  per owned kind or style, "kind:dino"; empty until step 6). The old appearance blob stays until
+  step 4 switches drawing over; nothing carries over from it.
+- **On the wire:** `load` carries `look`; `set_look` sends one, and the server cleans and stores it
+  and answers `look` with what it kept (`Net.set_look`, `Net.look()`, `look_received`). The look in
+  everyone's identity is the server's stored one, never the client's word for it.
+- Tests: `TestPlayerLook` (the vectors; the defaults are the rig's; every choice draws in every
+  style; every slider's ends paint cleanly sitting and lying and stay on the canvas) and
+  `server/test/look_test.exs`.
+
 **Open:**
-- How the server stores and checks a look (step 3). Nothing has to carry over from today's wardrobe
-  (owner's decision, 2026-12: the game isn't live), so the step can start clean.
 - What unlocks or costs what (before step 6).
 - How a world's own art style meets a player's chosen style: issue #200, which plans an art style
   for each world.
