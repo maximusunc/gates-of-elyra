@@ -164,8 +164,10 @@ The paper-doll seam is now a working, playable loop:
 ## 🔶 Player revamp — one rig, many looks (2026-12, design)
 
 The player art is being redesigned. Players in the game still use the old wardrobe: the rig is in
-the code but nothing draws players with it yet. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The
-drawing tool is `gates-of-elyra/tools/charart/` (see its README).
+the code but nothing draws players with it yet. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The rig was
+designed in a Python tool (`tools/charart/`, retired once the game's port matched it; it's in the
+git history). The rig now lives only in the game: `scripts/presentation/rig/`, and you look at it
+with `tests/shot_rig.gd`.
 
 **Decided:**
 - **No single look.** Players should look however they want, more freely than picking stock people.
@@ -195,7 +197,8 @@ drawing tool is `gates-of-elyra/tools/charart/` (see its README).
 - **The rig itself goes into the game, drawn live** (not baked sheets): the game isn't live, so it's
   done the right way for the end vision rather than in steps that would be thrown away. In order:
   1. ✅ A spike: can Godot draw the rig well and fast enough? (Yes; below.)
-  2. ✅ The rig's definition as data, ported to GDScript, with sitting and lying.
+  2. ✅ The rig's definition as data, ported to GDScript, with sitting and lying. The Python tool is
+     retired: the game's rig is the only one (owner's decision, 2026-12).
   3. The look as data: stored and checked by the server, with ownership of kinds, styles and items.
   4. Drawing players in the game: sheets built when a look is first seen and cached, time-sliced;
      then retuning seats, held items and the worlds that restyle visitors.
@@ -215,23 +218,23 @@ A crowd averaged 45 ms of CPU per new look on the web, so sheets are built a few
 than all at once. Godot's output matched the Python renders closely. Not yet measured on a real phone.
 
 **Step 2, built (2026-12):** `scripts/presentation/rig/`.
-- `data/rig/parts.json` (the fixed head-space shapes) and `data/rig/styles.json` (the five styles, and
-  which are starters) are written from the Python tool by `tools/charart/export_parts.py`.
+- `data/rig/parts.json` (the fixed head-space shapes), `data/rig/styles.json` (the five styles, and
+  which are starters) and `data/rig/cast.json` (twelve sample players). Edited by hand.
 - `RigPerson` is a line-by-line port of the Python rig: `front(look, style, phase, back, pose)` and
   `side(look, style, phase, pose)` return a `RigCanvas` (the shapes in drawing order, with the style's
   treatment). Shapes that move with the sliders are built as numbers (`RigPath`); text is parsed only
   for the data file's shapes, once.
 - `RigPainter` turns a canvas into one triangle list: curves flattened, shading clipped to its shape,
   lines widened, Storybook's hatching and Inked's dots laid as geometry.
-- `tools/charart/parity.py` draws the cast both ways (600 poses: every style, view, walk, sit and lie)
-  and compares: 0.7% of pixels differ on average, 2.5% at worst (pencil hatching), all at edges.
-  `TestRig` checks paths, colours, and that every kind and feature draws in every style and pose.
+- Before the Python tool was retired, a parity check drew the cast both ways (600 poses: every style,
+  view, walk, sit and lie): 0.7% of pixels differed on average, 2.5% at worst (pencil hatching), all
+  at edges. `TestRig` checks paths, colours, and that every kind and feature draws in every style and
+  pose. `tests/shot_rig.gd` draws the cast as a sheet per style (Pixel at its real 40 px, outlined).
 
 **Open:**
-- How the server stores and checks a look (step 3), and how today's wardrobe items and dyes map onto it.
+- How the server stores and checks a look (step 3). Nothing has to carry over from today's wardrobe
+  (owner's decision, 2026-12: the game isn't live), so the step can start clean.
 - What unlocks or costs what (before step 6).
-- Whether the Python rig stays as the design tool, kept in step by `parity.py`, or is retired once the
-  game's rig is the only one.
 - How a world's own art style meets a player's chosen style: issue #200, which plans an art style
   for each world.
 

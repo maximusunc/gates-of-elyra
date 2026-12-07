@@ -1,5 +1,5 @@
 {
- "_comment": "Head-space shapes for the character rig (head centre 0,0, radius 100), as SVG path text. Written by tools/charart/export_parts.py; scripts/presentation/rig/rig_person.gd draws them.",
+ "_comment": "Head-space shapes for the character rig (head centre 0,0, radius 100), as SVG path text, parsed once at load. RigPerson draws them; shapes that move with the sliders are built in rig_person.gd. Edit by hand.",
  "head_widths": {
   "round": 1.0,
   "wide": 1.12,

@@ -5,10 +5,10 @@ extends RefCounted
 ## side() the profile facing right; both return a RigCanvas, the shapes in drawing order,
 ## which RigPainter turns into pixels.
 ##
-## A line-by-line port of tools/charart/rig.py (person) and rig_side.py (side), which stay
-## the design tool: change a shape there first, then here, and check them against each other
-## with tools/charart/parity (see the README). Shapes that move with the sliders are built
-## as numbers here; fixed head-space shapes come from data/rig/parts.json.
+## This is the rig's only definition (a Python design tool came first and is retired). Shapes
+## that move with the sliders are built as numbers here; fixed head-space shapes come from
+## data/rig/parts.json, the styles from data/rig/styles.json. Look at changes with
+## tests/shot_rig.gd, which draws the sample cast (data/rig/cast.json) in every pose.
 ##
 ## A POSE: "" (standing, or walking at a phase 0..1), "sit" (on a seat: the upper body lowered,
 ## the legs their own drawing) or "lie" (on your back, eyes shut: side() lies across the screen

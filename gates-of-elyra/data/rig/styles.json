@@ -1,5 +1,5 @@
 {
- "_comment": "Drawing styles for the character rig: how the same parts are drawn. Written by tools/charart/export_parts.py from rig.STYLES.",
+ "_comment": "Drawing styles for the character rig: how the same parts are drawn (RigCanvas reads them). Edit by hand.",
  "starters": [
   "soft",
   "pixel",

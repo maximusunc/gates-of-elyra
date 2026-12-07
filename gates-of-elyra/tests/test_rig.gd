@@ -1,7 +1,7 @@
 class_name TestRig
 ## Tests for the character rig (scripts/presentation/rig/): paths kept as numbers, the style's
-## colour treatment, and that every look in every style draws completely. Whether it looks the
-## same as the Python design tool is checked by eye with tools/charart/parity.py.
+## colour treatment, and that every look in every style draws completely. How it looks is checked
+## by eye with tests/shot_rig.gd.
 
 
 static func run_all() -> int:
