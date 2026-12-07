@@ -19,6 +19,9 @@ extends Node
 ##   finishing shader into a plain viewport that keeps the picture. Nothing is read back to the CPU. Once a
 ##   sheet is whole, the poses' triangles and the drawing viewport are freed:
 ##   a sheet in use costs one plain texture.
+## - STILLS (acquire_still): one standing pose, facing you, at a chosen resolution, for the creator screen's big
+##   preview and its little pictures. Built the same way, ahead of the crowd's walks; a still nobody holds any more
+##   is dropped before it's built (dragging a slider asks for many, and only the last matters).
 ## - Looks the game itself dresses people in (the Bazaar's crowd, the carpenter) are baked ahead into PNGs
 ##   (tests/bake_npc_sheets.gd, BAKED_DIR) and loaded, never built.
 ##
@@ -31,6 +34,8 @@ const SMOOTH_SCALE := 2        # smooth styles are drawn at this many texels a g
 const FOOT := 3                # game pixels of cell below the feet (the sprite's origin)
 const BUDGET_USEC := 3000      # CPU per frame spent building poses (at least one pose a frame)
 const KEEP_SPARE := 12         # sheets nobody uses any more, kept in case they come back (each ~0.85 MB of VRAM)
+const SPARE_STILL_BYTES := 6 * 1024 * 1024  # stills nobody uses, kept up to this much VRAM (a tile's ~0.1 MB, the big
+                                             # preview's up to 1.6 MB), so flicking between tabs costs nothing
 const RIG_H := 580.0           # the rig's canvas height (and the lying canvas' width)
 const RIG_FEET := 40.0         # the rig's feet stand this far above its canvas' bottom
 ## Where sitting and lying sit in the cell, in game pixels, matched to the old wardrobe sheets that every seat's
@@ -46,10 +51,13 @@ static var use_baked := true
 ## [row, col, view, phase, pose]: the order poses are built in (each in two steps: shapes, then triangles). Standing first (one per facing), then the
 ## side walk (the walk seen most), the front and back walks, sitting, lying.
 static var ORDER: Array = _order()
+## A still's one pose: standing, facing you.
+const STILL_ORDER := [[0, 0, 0, -1.0, ""]]
 
 static var _node: RigSheets = null
 static var _sheets: Dictionary = {}        # key -> Sheet
 static var _spare: Array[String] = []      # keys of sheets nobody holds, oldest first
+static var _spare_stills: Array[String] = []
 var _queue_first: Array = []               # [Sheet, pose index] for standing poses
 var _queue_rest: Array = []                # [Sheet, pose index] for everything else
 
@@ -72,6 +80,11 @@ class Sheet extends RefCounted:
 	var standing := false
 	var complete := false
 	var users := 0
+	## A still (acquire_still): one standing pose, facing you, in a one-cell texture.
+	var still := false
+	## Texels per game pixel (2 for a smooth style's sheet, 1 for Pixel; a still's own choice).
+	var px := 2
+	var poses: Array = []
 	## The figure's anchors in game pixels above the feet (RigPerson.anchors): hand, shoulder, top, sit.
 	var anchors: Dictionary = {}
 	var _vp: SubViewport = null          # the poses are drawn here (freed once the sheet is whole)
@@ -79,11 +92,12 @@ class Sheet extends RefCounted:
 	var _root: Node2D = null
 	var _items: Array[RID] = []
 	var _done := 0                       # poses built so far
+	var _dead := false                   # freed (its jobs still waiting are skipped)
 	var _st: Dictionary = {}
 
 	## What SpriteActor needs to draw this sheet, for what is built so far.
 	func cfg() -> Dictionary:
-		var k := SMOOTH_SCALE if smooth else 1
+		var k := px
 		var c := {
 			"frame": [CELL * k, CELL * k], "scale": 1.0 / k, "below": FOOT,
 			"fps": 10.0, "walk_frames": 8, "idle_frame": 8,
@@ -111,6 +125,8 @@ static func acquire(look: Dictionary, style: String = "", first := false) -> She
 		s.look = clean
 		s.style = style
 		s.smooth = style != "pixel"
+		s.px = SMOOTH_SCALE if s.smooth else 1
+		s.poses = ORDER
 		var a := RigPerson.anchors(clean, style)
 		for k in a:
 			s.anchors[k] = float(a[k]) * CELL / RIG_H
@@ -129,6 +145,36 @@ static func acquire(look: Dictionary, style: String = "", first := false) -> She
 	return s
 
 
+## A STILL of this look: one standing pose facing you, drawn at `px` texels a game pixel (smooth styles; Pixel is
+## always drawn at 1, to be shown crisp), in a texture one cell (40 game px) square, the feet FOOT px above its
+## bottom. Built ahead of everyone's walks; `first` ahead of the other stills too (the big preview). Hold it like a
+## sheet: release() it when done.
+static func acquire_still(look: Dictionary, style: String = "", px := 4, first := false) -> Sheet:
+	var clean := PlayerLook.clean(look)
+	if style == "":
+		style = String(clean.get("style", "soft"))
+	var smooth := style != "pixel"
+	var k := px if smooth else 1
+	var key := "still%d|%s|%s" % [k, style, JSON.stringify(clean, "", true)]
+	var s: Sheet = _sheets.get(key)
+	if s == null:
+		s = Sheet.new()
+		s.key = key
+		s.look = clean
+		s.style = style
+		s.smooth = smooth
+		s.still = true
+		s.px = k
+		s.poses = STILL_ORDER
+		_sheets[key] = s
+		s._st = RigParts.style(style)
+		_instance()._start(s, first)
+	elif s.users == 0:
+		_spare_stills.erase(key)
+	s.users += 1
+	return s
+
+
 ## Where a sheet baked ahead for this key lives.
 static func baked_path(key: String) -> String:
 	return BAKED_DIR + key.sha256_text().substr(0, 16) + ".png"
@@ -141,11 +187,30 @@ static func release(s: Sheet) -> void:
 	s.users -= 1
 	if s.users > 0:
 		return
+	if s.still:
+		_spare_stills.append(s.key)
+		var bytes := 0
+		for k in _spare_stills:
+			bytes += _bytes(_sheets.get(k))
+		while bytes > SPARE_STILL_BYTES and not _spare_stills.is_empty():
+			var old: Sheet = _sheets.get(_spare_stills.pop_front())
+			bytes -= _bytes(old)
+			if old != null and old.users == 0:
+				_instance()._free(old)
+		return
 	_spare.append(s.key)
 	while _spare.size() > KEEP_SPARE:
 		var old: Sheet = _sheets.get(_spare.pop_front())
 		if old != null and old.users == 0:
 			_instance()._free(old)
+
+
+## About how much VRAM a still holds (its one finished cell; nothing before it's built).
+static func _bytes(s: Sheet) -> int:
+	if s == null or s._vp == null and s._out_vp == null:
+		return 0
+	var side := CELL * s.px
+	return side * side * 4
 
 
 ## How many sheets are being built or held (for tests and the debug readout).
@@ -197,9 +262,33 @@ func _ready() -> void:
 	process_priority = -100   # build before the things that draw this frame
 
 
+## Queue a sheet's poses. Its viewports are made when its first pose is built (_open), so a still that is dropped
+## unbuilt (a slider moved on) never costs a GPU texture.
 func _start(s: Sheet, first: bool) -> void:
-	var k := SMOOTH_SCALE if s.smooth else 1
+	if s.still:
+		if first:
+			_queue_first.push_front([s, 0])
+		else:
+			_queue_first.append([s, 0])
+		return
+	for i in ORDER.size():
+		var job := [s, i]
+		if i < ROWS:
+			if first:
+				_queue_first.insert(i, job)
+			else:
+				_queue_first.append(job)
+		elif first:
+			_queue_rest.insert(i - ROWS, job)
+		else:
+			_queue_rest.append(job)
+
+
+func _open(s: Sheet) -> void:
+	var k := s.px
 	var size := Vector2i(CELL * k * COLS, CELL * k * ROWS)
+	if s.still:
+		size = Vector2i(CELL * k, CELL * k)
 	s._vp = _viewport(size)
 	s._root = Node2D.new()
 	s._vp.add_child(s._root)
@@ -215,17 +304,6 @@ func _start(s: Sheet, first: bool) -> void:
 	s._out_vp.add_child(copy)
 	add_child(s._out_vp)
 	s.texture = s._out_vp.get_texture()
-	for i in ORDER.size():
-		var job := [s, i]
-		if i < ROWS:
-			if first:
-				_queue_first.insert(i, job)
-			else:
-				_queue_first.append(job)
-		elif first:
-			_queue_rest.insert(i - ROWS, job)
-		else:
-			_queue_rest.append(job)
 
 
 static func _viewport(size: Vector2i) -> SubViewport:
@@ -252,18 +330,26 @@ func _step() -> void:
 	var q := _queue_first if not _queue_first.is_empty() else _queue_rest
 	var job: Array = q[0]
 	var s: Sheet = job[0]
-	if s._out_vp == null:   # freed while waiting
+	if s._dead:   # freed while waiting
 		q.pop_front()
+		return
+	if s.still and s.users == 0 and s._done == 0:
+		# Nobody wants this still any more (a slider moved on): drop it unbuilt.
+		q.pop_front()
+		_spare_stills.erase(s.key)
+		_free(s)
 		return
 	# Each pose is two steps, its shapes then its triangles, so the smallest piece of work a frame can be
 	# handed is half a pose (on the web build a whole one can be several milliseconds).
 	if job.size() < 3:
-		job.append(_shapes(s, ORDER[job[1]]))
+		if s._vp == null:
+			_open(s)
+		job.append(_shapes(s, s.poses[job[1]]))
 		return
 	q.pop_front()
-	_paint(s, ORDER[job[1]], job[2])
+	_paint(s, s.poses[job[1]], job[2])
 	s._done += 1
-	if s._done == ROWS or s._done == ORDER.size():
+	if s._done == mini(ROWS, s.poses.size()) or s._done == s.poses.size():
 		_draw(s)
 
 
@@ -276,7 +362,7 @@ func _shapes(s: Sheet, pose: Array) -> RigCanvas:
 
 ## A pose's triangles (RigPainter), placed in its cell and handed to the GPU.
 func _paint(s: Sheet, pose: Array, canvas: RigCanvas) -> void:
-	var k := SMOOTH_SCALE if s.smooth else 1
+	var k := s.px
 	var cell := float(CELL * k)
 	var sc := cell / RIG_H
 	# feet on a whole texel, FOOT game pixels above the cell's bottom
@@ -293,7 +379,7 @@ func _paint(s: Sheet, pose: Array, canvas: RigCanvas) -> void:
 		dy += SIT_DROP * k
 	var at := Vector2(pose[1] * cell + (cell - w * sc) / 2.0 + dx, pose[0] * cell + dy)
 	var p := RigPainter.new()
-	p.seg_px = 1.5 if s.smooth else 1.0
+	p.seg_px = 0.75 * k if s.smooth else 1.0   # curves about as smooth on screen at any resolution
 	p.min_stroke = 1.0
 	p.pattern_min_px = 3.0
 	p.paint(canvas, Transform2D(0.0, Vector2(sc, sc), 0.0, at))
@@ -309,7 +395,7 @@ func _paint(s: Sheet, pose: Array, canvas: RigCanvas) -> void:
 ## Draw what's built into the sheet: the poses this frame, the finished copy the next, then tell whoever
 ## uses it. Once the sheet is whole, the poses' triangles and the drawing viewport go.
 func _draw(s: Sheet) -> void:
-	var whole := s._done >= ORDER.size()
+	var whole := s._done >= s.poses.size()
 	s._vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await get_tree().process_frame
 	if s._out_vp == null:   # freed meanwhile
@@ -343,6 +429,7 @@ static func _free_items(s: Sheet) -> void:
 
 
 func _free(s: Sheet) -> void:
+	s._dead = true
 	_sheets.erase(s.key)
 	_free_items(s)
 	for vp in [s._vp, s._out_vp]:

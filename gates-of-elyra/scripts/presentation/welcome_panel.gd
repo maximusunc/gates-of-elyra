@@ -3,7 +3,7 @@ extends CozySheet
 ## The newcomer's CARDS: a few short, warm pages that tell someone what Gates of Elyra is and what to do
 ## next. Each is one named card from data/welcome.json, and a panel plays any sequence of them:
 ##   * "welcome"  right after the connection gate, for a brand-new player, with a live portrait of
-##                their starting look (choosing a look comes with the creator screen)
+##                their starting look (the creator screen follows it, to make yourself)
 ##   * "find"     as the search for their companion begins
 ##   * "explore"  after bonding, once the Gateway has appeared
 ##   * all three  again from the gear menu's Welcome (a reread: no search)

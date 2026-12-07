@@ -97,7 +97,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
-> Bag / Journal as the big tiles (a look tile comes back with the creator screen), Friends / Sound / Guide, Return where offered, Leave set apart, and
+> Bag / Look / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
 > a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
@@ -182,9 +182,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **The game's own people** (the Bazaar's crowd and keepers, the carpenter) wear rig looks in Soft
 >   (`tools/rig_people.py`, through `gen_bazaar.py` and `gen_home_house.py`), baked ahead into
 >   `assets/sprites/rig_baked/` by `tests/bake_npc_sheets.gd` (re-run it when the rig or those looks change).
+> - **The creator screen (step 5, built):** `CreatorScreen` over the pure `LookEditor`, laid out by
+>   `data/rig/creator.json` (tabs Style, Body, Face, Hair, Clothes, Extras; their sections, words and suggested
+>   swatches). You stand large on the left; the tabs on the right hold little pictures of you with each choice,
+>   colour dots with a "+" for any colour (`ColourPickerSheet`, one HSV shader), sliders and switches. Done draws you
+>   at once and sends the look (`PresenceDirector.apply_local_look` -> `Net.set_look`). A newcomer meets it after
+>   the welcome card (the search for their companion waits); after that it's the menu's **Look** tile. Every picture
+>   is a STILL (`RigSheets.acquire_still`: one standing pose at the resolution its place on screen needs, drawn by
+>   `RigThumb`); stills are built inside the sheets' budget, the preview first, dropped unbuilt when a slider has
+>   moved on, and kept as spares up to 6 MB. Look with `tests/shot_creator.gd`.
 > - **Retired:** the paper-doll wardrobe (catalog, compositor, customizer, its art) and the Bazaar's dye shop (Ilse
->   still minds her stall and talks colour). Until the creator screen (step 5), everyone is the starter look in Soft
->   and the menu has no look tile.
+>   still minds her stall and talks colour).
 > - Look at sheets with `tests/shot_rig_sheets.gd`, held items with `tests/shot_held.gd`; `tests/bench_rig.gd`
 >   times a pose per style; `tests/perf_crowd.gd` gives every bot its own look and says how long the sheets took.
 
@@ -857,12 +865,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
 > words in `data/welcome.json`):
-> 1. The **welcome** card, with a portrait of their starting look.
-> 2. The **find** card, as the search for their companion begins. The search is held until now.
->    (Choosing a look between the two comes back with the creator screen.)
-> 3. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
+> 1. The **welcome** card, with a portrait of their starting look; its button is "Make yourself".
+> 2. The **creator screen** (`CreatorScreen`): Done sends their look to the server.
+> 3. The **find** card, as the search for their companion begins. The search is held until now.
+> 4. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
 >    into being (`PortalView.pop_in`), and back.
-> 4. The **explore** card.
+> 5. The **explore** card.
 >
 > The Gateway is out of the world, on your own screen only, until your companion is met. **New
 > Companion** (a debugging aid) replays the whole path from step 1 on the same account, keeping your

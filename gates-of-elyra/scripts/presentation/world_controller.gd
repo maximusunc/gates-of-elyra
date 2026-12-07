@@ -1469,7 +1469,7 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "devices", "label": "Devices" })
 		items.append({ "id": "journal", "label": "Journal" })
 		items.append({ "id": "bag", "label": "Bag" })
-		# (Wardrobe comes back as the creator screen: the player revamp's step 5.)
+		items.append({ "id": "wardrobe", "label": "Look" })
 		items.append({ "id": "welcome", "label": "Welcome" })
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
@@ -1588,6 +1588,7 @@ func _on_gear_item(id: String) -> void:
 		"devices": _social_dir.open_devices(_companion.is_met())
 		"journal": _social_dir.open_journal()
 		"bag": open_sheet(BagPanel.new())
+		"wardrobe": open_creator()
 		"welcome": _open_cards([], false)
 		"sound": open_sheet(SoundPanel.new())
 		"leave": _on_leave_pressed()
@@ -1605,7 +1606,7 @@ func _toggle_inside_view() -> void:
 # ============================================================================================
 # ONBOARDING — a newcomer's first minutes, as one path:
 #   1. the "welcome" card (it shows their starting look)        <- needs_creation (_open_creation)
-#   2. (making your look: the creator screen, the player revamp's step 5, will go here)
+#   2. making yourself: the creator screen (CreatorScreen), its Done sends the look to the server
 #   3. the search for their companion begins, with the "find" card  <- _on_search_started
 #      (the search is HELD until now, so the flock appears with the card, not under the welcome)
 #   4. the bonding ceremony (EncounterDirector), then the Gateway breathes itself into being: the
@@ -1618,12 +1619,31 @@ func _toggle_inside_view() -> void:
 # them out.
 # ============================================================================================
 
-## A brand-new player (no companion saved yet): hold the search and welcome them; the search is let go
-## once they've read the card. (Making your look comes back as the creator screen, a later step of the
-## player revamp: docs/player-appearance-design.md.)
+## A brand-new player (no companion saved yet): hold the search, welcome them, let them make themselves; the
+## search is let go once they're done.
 func _open_creation() -> void:
 	_encounter_dir.held = true
-	_open_cards(["welcome"], true, func() -> void: _encounter_dir.held = false, true)
+	_open_cards(["welcome"], true, func() -> void:
+		open_creator(func() -> void: _encounter_dir.held = false), true)
+
+
+## The creator screen over everything, starting from the look you have; Done draws you with the new look at
+## once and sends it to the server (which keeps it and shows it to everyone), then calls `then`.
+func open_creator(then := Callable()) -> void:
+	var screen := CreatorScreen.new()
+	screen.setup(_player.look())
+	screen.done.connect(func(look: Dictionary) -> void:
+		if look != _player.look():
+			_presence_dir.apply_local_look(look)
+		if then.is_valid():
+			then.call())
+	_open_sheets += 1
+	_set_menu_open(true)
+	screen.closed.connect(func() -> void:
+		_open_sheets -= 1
+		if _open_sheets <= 0 and _picker == null:
+			_set_menu_open(false))
+	$UI.add_child(screen)
 
 
 ## Show some of the newcomer's cards (data/welcome.json "cards"), then call `then`. An onboarding

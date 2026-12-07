@@ -204,7 +204,7 @@ with `tests/shot_rig.gd`.
      then retuning seats, held items and the worlds that restyle visitors. The old paper-doll
      wardrobe and the dye shop go here (owner's decision, 2026-12: buying comes back in step 6 as
      kinds, styles and items).
-  5. The creator screen.
+  5. ✅ The creator screen.
   6. Unlocking and buying kinds and styles.
 
 **The spike (2026-12):** a throwaway Godot project drew the rig's shapes as triangles (one draw call
@@ -256,7 +256,7 @@ clothes, colours), the same one `RigPerson` draws.
   `server/test/look_test.exs`.
 
 **Step 4, built (2026-12):** players are drawn from the rig; the paper-doll wardrobe and the dye shop are gone.
-- **Owner's choices for this step:** until the creator screen (step 5) everyone is the starter look in Soft, and the
+- **Owner's choices for this step:** until the creator screen (step 5, since built) everyone is the starter look in Soft, and the
   menu's Wardrobe tile and onboarding's wardrobe step are gone (the welcome card no longer offers to change your
   look). The game's own people are drawn in **Soft**, from sheets **baked ahead**. Ilse, the colour merchant, keeps
   her stall, her round and her lines, with no shop: examining her reads one of her own lines.
@@ -298,6 +298,39 @@ clothes, colours), the same one `RigPerson` draws.
   definitions, `Economy.purchase` and the channel's `buy` (`RetireWardrobe` migration). `load` no longer carries an
   appearance and `save` stores only the companion.
 
+**Step 5, built (2026-12):** the creator screen.
+- **Owner's choices for this step:** you on the left, large, and **tabs on the right** (the round-5 mock's layout,
+  fitted to the game's 640x360); option tiles are **little pictures of you** wearing each choice; colours are
+  **suggested swatches plus a "+"** that opens a picker for any colour. The extras offered (a Surprise me button,
+  turning and walking the preview, undo and cancel, your companion beside you) were not chosen, so none is built.
+- **Where it opens:** a newcomer meets it after the welcome card (whose button is now "Make yourself"), and the search
+  for their companion waits until Done; New Companion replays it. After that, the menu's **Look** tile. It sits over
+  everything; you stand still while it's up. Done draws you with the look at once and sends it to the server
+  (`PresenceDirector.apply_local_look` -> `Net.set_look`), which cleans and keeps it and shows it to everyone. Done
+  with no change sends nothing. There is no way to back out without keeping your changes (cancel wasn't chosen).
+- **The layout is data:** `data/rig/creator.json` lists the tabs (Style, Body, Face, Hair, Clothes, Extras), each
+  tab's sections (tiles, a colour row, a slider, switches), their words, each tile row's crop (the whole figure, the
+  head, or hips down) and each colour's suggested swatches. Every field of the look can be changed from somewhere
+  (`TestLookEditor` holds that, and that its words name real choices).
+- **Code:** `LookEditor` (`scripts/world`, pure: the working look, always clean; what each field may be) under
+  `CreatorScreen` (`scripts/presentation`); `ColourPickerSheet` (a saturation/brightness square and a hue strip, one
+  small shader, `assets/ui_hsv.gdshader`); `RigThumb` (`scripts/presentation/rig`) draws one picture.
+- **Every picture is a STILL** (`RigSheets.acquire_still`): one standing pose, facing you, drawn at as many texels a
+  game pixel as its place on screen needs through the screen's own stretch (so the big preview is sharp on a big
+  monitor; Pixel is always drawn at 1 and shown crisp). Built for the web build:
+  - stills are built in the sheets' queue and budget (half a pose a step), ahead of everyone's walks, the preview
+    ahead of the tiles; about 3.4 ms of desktop CPU each, whatever its resolution;
+  - a still nobody holds any more is dropped before it's built, and its viewports are only made at its first step,
+    so dragging a slider never piles up work or GPU textures; while dragging, the preview follows at most ten times
+    a second;
+  - only the open tab's tiles are drawn, and a change only re-points their pictures (no nodes rebuilt); spare
+    stills are kept up to 6 MB of VRAM, so flicking between tabs is instant;
+  - measured headless on desktop: a tab's pictures are all built in 2 to 16 frames.
+- **Known gaps:** the stills face you, so a stub tail can't be seen on its tile or on the preview (only in the world,
+  from the side); Storybook and Inked are offered like the starters, as everything is free for now
+  (the mock's UNLOCK badges come with step 6).
+- Tests: `TestLookEditor`, `smoke_creator`; look with `tests/shot_creator.gd -- <dir> [pixel]`.
+
 **Open:**
 - What unlocks or costs what (before step 6).
 - How a world's own art style meets a player's chosen style: issue #200, which plans an art style
@@ -320,7 +353,9 @@ clothes, colours), the same one `RigPerson` draws.
 - `data/rig/` — the rig's shapes, styles, sample cast and the look's rules (`options.json`).
 - `scripts/world/player_look.gd` — `PlayerLook` (clean a look; the server's `Server.Look` is its twin).
 - `scripts/presentation/rig/` — `RigPerson` (a pose's shapes, and `anchors`), `RigPainter` (triangles),
-  `RigSheets` (sheets per look and style), `RigPortrait` (a look in a panel).
+  `RigSheets` (sheets per look and style, and stills), `RigPortrait` (a look in a panel), `RigThumb` (a still).
+- `data/rig/creator.json`, `scripts/world/look_editor.gd`, `scripts/presentation/creator_screen.gd`,
+  `scripts/presentation/colour_picker_sheet.gd` — the creator screen.
 - `scripts/presentation/player_controller.gd` — `PlayerView.apply_look`, `anchor_y`.
 - `tools/rig_people.py`, `tests/bake_npc_sheets.gd`, `assets/sprites/rig_baked/` — the game's own people.
 - Tests and tools: `test_rig`, `test_player_look`, `shot_rig`, `shot_rig_sheets`, `shot_held`, `bench_rig`,

@@ -4,19 +4,19 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
-vec4 solid(sampler2D t, vec2 uv) {
-	vec4 c = texture(t, uv);
+// (Takes the sampled colour, not the texture: passing the built-in TEXTURE into a function isn't portable.)
+vec4 solid(vec4 c) {
 	return c.a > 0.63 ? vec4(c.rgb / max(c.a, 0.001), 1.0) : vec4(0.0);
 }
 
 void fragment() {
-	vec4 c = solid(TEXTURE, UV);
+	vec4 c = solid(texture(TEXTURE, UV));
 	if (c.a == 0.0) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		vec4 best = vec4(9.0);
 		vec2 dirs[4] = vec2[](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
 		for (int i = 0; i < 4; i++) {
-			vec4 n = solid(TEXTURE, UV + dirs[i] * px);
+			vec4 n = solid(texture(TEXTURE, UV + dirs[i] * px));
 			if (n.a > 0.0 && n.r + n.g + n.b < best.r + best.g + best.b) {
 				best = n;
 			}
