@@ -10,7 +10,7 @@ extends SceneTree
 ## stone, the lake's night down and the view drifted out), "pickups" (skipping stones on the south shore).
 
 const SG_ID := "ffffffff-ffff-ffff-ffff-ffffffffffff"
-const LOOK := { "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "moss", "hair_color": "wheat", "skin_tone": "umber" } }
+const LOOK := { "hair": "long", "top": "tee", "top_color": "#6f8a4a", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
 
 var _world: Node
 var _frames := 0
@@ -199,7 +199,7 @@ func _peer_on(id: String) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": LOOK.duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": LOOK.duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)

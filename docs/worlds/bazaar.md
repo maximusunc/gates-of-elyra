@@ -1,7 +1,8 @@
 # Living in the Bazaar
 
 > **Living in the market (2026-12):** the Bazaar is the game's working marketplace: the fishmonger, the tinker, the
-> carpenter and the colour merchant trade here, and players trade with each other. That trade is left exactly as it was
+> carpenter and the colour merchant trade here (her colour shop was retired with the paper-doll wardrobe in 2026-12; she
+> still minds her stall, keeps her round and talks colour), and players trade with each other. That trade is left exactly as it was
 > (no price, recipe, stock or stall position changed; no new shop panel or item effect). What it gains is the idea that
 > holds a real market together: **every road ends up here**, so it is where the things and the news of every other world
 > are seen, cried, smelled and talked over, and where a day and a week have their rhythm. None of the world kit's

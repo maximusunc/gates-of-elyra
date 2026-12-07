@@ -11,6 +11,13 @@ extends RefCounted
 var points := PackedVector2Array()
 var colors := PackedColorArray()
 var indices := PackedInt32Array()
+## Per point: (0, 0) for a plain fill; a pattern's area carries its pattern-space position, offset by
+## PATTERN_HATCH or PATTERN_DOTS, and RigSheets' bake shader draws the hatching or dots per pixel. Far
+## cheaper than laying them as geometry (which `geometry_patterns` still does, for big pictures).
+var uvs := PackedVector2Array()
+var geometry_patterns := false
+## The patterns' tile is at least this many output pixels (at game size the rig's own tile is about one).
+var pattern_min_px := 0.0
 var seg_px := 2.0         # curves become segments about this long, in output pixels
 var min_stroke := 0.0     # thinnest line drawn, in output pixels (the pixel style: 1)
 var failed := 0           # polygons the triangulator refused (should stay 0)
@@ -18,12 +25,15 @@ var failed := 0           # polygons the triangulator refused (should stay 0)
 const HATCH_COLOR := Color(0x3b / 255.0, 0x26 / 255.0, 0x47 / 255.0, 0.38)
 const DOT_COLOR := Color(0x14 / 255.0, 0x10 / 255.0, 0x14 / 255.0, 0.55)
 const TILE := 7.0         # the patterns' tile, in the shape's own units (as the SVG patterns)
+const PATTERN_HATCH := 10000.0
+const PATTERN_DOTS := 20000.0
 
 
 func clear() -> void:
 	points.clear()
 	colors.clear()
 	indices.clear()
+	uvs.clear()
 	failed = 0
 
 
@@ -96,6 +106,15 @@ func _pattern(s: RigShape, subs: Array, clips: Array, xf: Transform2D) -> void:
 	var rot := Transform2D(deg_to_rad(40.0 if hatch else 45.0), Vector2.ZERO)
 	var to_out := xf * rot              # pattern space -> output
 	var to_pat := to_out.affine_inverse()
+	if not geometry_patterns:
+		# One fill per area; the shader draws the pattern. Positions in tiles, the tile kept at least
+		# pattern_min_px output pixels across.
+		var grow := maxf(1.0, pattern_min_px / maxf(TILE * _scale(to_out), 0.0001))
+		var to_tiles := Transform2D(0.0, Vector2.ONE / (TILE * grow), 0.0, Vector2.ZERO) * to_pat
+		var offset := Vector2(PATTERN_HATCH if hatch else PATTERN_DOTS, 0.0)
+		for area in areas:
+			_fill_uv(area, HATCH_COLOR if hatch else DOT_COLOR, to_tiles, offset)
+		return
 	for area in areas:
 		# the area's bounds in pattern space, then one primitive per tile across it
 		var lo := Vector2(INF, INF)
@@ -283,10 +302,28 @@ static func _area(poly: PackedVector2Array) -> float:
 func _append(poly: PackedVector2Array, tri: PackedInt32Array, col: Color) -> void:
 	var base := points.size()
 	points.append_array(poly)
-	for _v in poly.size():
-		colors.append(col)
+	var n := poly.size()
+	var c0 := colors.size()
+	colors.resize(c0 + n)
+	uvs.resize(c0 + n)   # new entries are (0, 0): a plain fill
+	for v in n:
+		colors[c0 + v] = col
 	for ix in tri:
 		indices.append(base + ix)
+
+
+## A pattern's area: filled, each point carrying its pattern-space position (plus the pattern's offset).
+func _fill_uv(poly: PackedVector2Array, col: Color, to_tiles: Transform2D, offset: Vector2) -> void:
+	poly = _clean(poly)
+	if poly.size() < 3:
+		return
+	var tri := Geometry2D.triangulate_polygon(poly)
+	if tri.is_empty():
+		return
+	var base := points.size()
+	_append(poly, tri, col)
+	for v in poly.size():
+		uvs[base + v] = to_tiles * poly[v] + offset
 
 
 ## A polyline widened into polygons with round joins and caps. A closed loop is cut into

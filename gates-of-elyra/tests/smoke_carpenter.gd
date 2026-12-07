@@ -113,7 +113,7 @@ func _process(_delta: float) -> bool:
 		3:
 			var p := _panel("carpenter_panel.gd")
 			var t := " ".join(_texts(p)) if p != null else ""
-			_ok(_world._shop_dir.balance() == 200, "she's paid")
+			_ok(_world._merchant_dir.balance() == 200, "she's paid")
 			_ok(t.contains("10 minutes") and _button(p, "Build my house") == null, "her window says the build is under way")
 			_ok(_world.hint_text().contains("start right away"), "and she says she's off to start")
 			# The tinker makes an axe now too.

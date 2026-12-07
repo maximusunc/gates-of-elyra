@@ -11,9 +11,9 @@ extends SceneTree
 const LINGERLONG_ID := "18181818-1818-1818-1818-181818181818"
 const FIXTURE := "res://tests/world_fixtures/lingerlong.json"
 const LOOKS := [
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
-	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_short" }, "colors": { "top_color": "violet", "hair_color": "slate", "skin_tone": "rose" } },
+	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
+	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "scarf": "#d0a33a" },
+	{ "hair": "short", "top": "tee", "top_color": "#7a5a96", "hair_color": "#5a5470", "skin": "#f0bfa4" },
 ]
 
 var _world: Node
@@ -148,7 +148,7 @@ func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)

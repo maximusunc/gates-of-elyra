@@ -40,10 +40,10 @@ ROOMS = [
 GAP = (130, 178)               # the doorway in each partition (y range)
 
 # The carpenter's look: the same one she wears in the bazaar (tools/gen_bazaar.py, CARPENTER_LOOK).
-CARPENTER_LOOK = {"equipped": {"body": "base:body", "legwear": "base:pants", "outfit": "base:tee",
-                               "footwear": "base:shoes", "hair": "base:hair_long", "headwear": "base:headband"},
-                  "colors": {"skin_tone": "umber", "hair_color": "chestnut", "top_color": "clay",
-                             "legwear_color": "stone", "footwear_color": "clay", "headwear_color": "gold"}}
+import os as _os, sys as _sys  # noqa: E402
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import rig_people  # noqa: E402
+CARPENTER_LOOK = rig_people.CARPENTER
 
 WOOD = [0.60, 0.42, 0.26]
 WOOD_LIGHT = [0.72, 0.54, 0.34]
@@ -224,7 +224,7 @@ house = {
     "chimney_x": 280,
     "colors": {"plaster": [0.93, 0.88, 0.78], "timber": [0.42, 0.28, 0.18], "roof": [0.58, 0.30, 0.22],
                "stone": [0.62, 0.60, 0.56], "door": [0.44, 0.58, 0.40], "inside": [0.96, 0.90, 0.80]},
-    "carpenter": {"appearance": CARPENTER_LOOK,
+    "carpenter": {"look": CARPENTER_LOOK,
                   # where she works, in order: round the outside by the front (so she never walks through a wall)
                   # and in through the door
                   "work_spots": [[120, 246], [280, 238], [280, 120], [280, 238], [440, 246], [586, 246], [586, 110],

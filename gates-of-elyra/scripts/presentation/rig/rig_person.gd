@@ -60,6 +60,25 @@ static func _light(c: String, t: float = 0.25) -> String:
 
 # ================================================================== front and back
 
+## Where things are on this look's standing front figure, in rig units ABOVE THE GROUND: the hands, the
+## shoulders and the top of the head; and `sit`, how far sitting lowers all but the legs. The same arithmetic as
+## front(), done alone so held items (a rod, a lantern, an axe) find the hand without building any shapes.
+static func anchors(look: Dictionary, style_name: String = "soft") -> Dictionary:
+	var st := RigParts.style(style_name)
+	var o := with_defaults(look)
+	var height: float = float(o.height) * float(st.get("hk", 1.0))
+	var r := 74.0 * float(o.head) * float(st.get("headk", 1.0))
+	var leg := 96.0 * height * float(o.legs_len)
+	var torso := 112.0 * height
+	var shoulder := 16.0 + leg + torso
+	return {
+		"hand": shoulder - torso * 0.92 - 8.0,
+		"shoulder": shoulder,
+		"top": shoulder + r * 1.82,
+		"sit": leg * RigParts.sit_drop(),
+	}
+
+
 static func front(look: Dictionary, style_name: String = "soft", phase: float = -1.0, back: bool = false,
 		pose: String = "") -> RigCanvas:
 	var st := RigParts.style(style_name)

@@ -16,12 +16,29 @@ extends RefCounted
 const MOVE_GATE := 8.0   # matches PlayerView's walk gate (player_controller.gd)
 
 
+## A player's drawable layers (PlayerView.avatar_layers(): the look's sheet, or nothing while it's built),
+## drawn in a pose: for the things that draw a player again elsewhere (shadows, reflections, figures).
+static func draw_layers(ci: CanvasItem, layers: Array, params: Dictionary) -> void:
+	if not layers.is_empty():
+		draw(ci, layers[0]["tex"], params, layers[0]["cfg"])
+
+
 ## cfg keys (from art.json's character entry):
 ##   frame:[w,h], fps:float, walk_frames:int, idle_frame:int, dirs:{down,side,up -> row}
-## `raw` draws `tex` as given, skipping the brick rebuild (AvatarCompositor hands in an already-bricked stack).
+##   scale (game pixels a texel; 0.5 for a sheet drawn at twice the size, the rig's smooth styles; default 1),
+##   below (game pixels of the cell under the feet; default 8), still (show the standing pose even when moving:
+##   a rig sheet whose walk isn't built yet). Seats' lift and clip are in game pixels.
+## `raw` draws `tex` as given, skipping the brick rebuild (portraits in panels).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary, raw := false) -> void:
-	if not raw:
-		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]))   # a brick world draws everyone rebuilt out of bricks
+	if not raw and ci.has_meta("brick_cell"):
+		# A brick world draws everyone rebuilt out of bricks, at game size (a 2x sheet is brought down first).
+		var shrink := roundi(1.0 / float(cfg.get("scale", 1.0)))
+		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), shrink)
+		if shrink > 1:
+			cfg = cfg.duplicate()
+			var f: Array = cfg.get("frame", [32, 32])
+			cfg["frame"] = [int(f[0]) / shrink, int(f[1]) / shrink]
+			cfg["scale"] = 1.0
 	var facing: Vector2 = params.get("facing", Vector2.DOWN)
 	var speed: float = params.get("speed", 0.0)
 	var t: float = params.get("time", 0.0)
@@ -76,7 +93,7 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var idle_frame := clampi(int(cfg.get("idle_frame", 0)), 0, cols_total - 1)
 	var fps: float = cfg.get("fps", 8.0)
 	var col := idle_frame
-	if speed > MOVE_GATE:
+	if speed > MOVE_GATE and not cfg.get("still", false):
 		col = int(t * fps) % walk_frames
 	if pose_col >= 0:
 		col = clampi(pose_col, 0, cols_total - 1)
@@ -86,11 +103,14 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 
 	var region := Rect2(col * fw, row * fh, fw, fh)
 	# Anchor bottom-centre at the node origin (feet on the ground), like SpriteSlot.draw.
-	var dest := Rect2(-fw * 0.5, 8.0 - fh, fw, fh)
+	var k: float = cfg.get("scale", 1.0)
+	var dw := fw * k
+	var dh := fh * k
+	var dest := Rect2(-dw * 0.5, float(cfg.get("below", 8.0)) - dh, dw, dh)
 	if not sit.is_empty():
 		var real := pose_col >= 0
-		var clip := clampi(int(sit.get("pose_clip" if real else "clip", 0)), 0, fh - 1)
-		region.size.y -= clip
+		var clip := clampf(float(sit.get("pose_clip" if real else "clip", 0)), 0.0, dh - 1.0)
+		region.size.y -= clip / k
 		dest.size.y -= clip
 		dest.position.y -= float(sit.get("pose_lift" if real else "lift", 0.0))
 	if flip:

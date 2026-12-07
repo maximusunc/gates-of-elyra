@@ -121,8 +121,8 @@ def prop(id, type, pos, color, label, tags, solid=None, r=None, lore=None, **ext
     if lore is not None: e["lore"] = lore
     e.update(extra)
     # A prop opts into being examinable only if Examining it does something: it reads out a 'lore'
-    # line, or it's the shopkeeper (opens the shop). Everything else stays scenery.
-    if lore is not None or type == "shopkeeper": e["interactive"] = True
+    # line. Everything else stays scenery.
+    if lore is not None: e["interactive"] = True
     return e
 
 
@@ -139,7 +139,11 @@ special = [
     prop("great_arch", "great_arch", ARCH, (0.82, 0.64, 0.44), "the great arch", ["made", "landmark"], False,
          lore="The great arch at the end of the lane, carved with knots that never quite meet. Beyond it, the way home."),
     prop("shop_stall", "stall", (SQ[0] + 150, SQ[1] + 46), (0.74, 0.56, 0.86), "the dye-maker's shop", ["made", "market"], True, 18),
-    prop("color_merchant", "shopkeeper", (SQ[0] + 150, SQ[1] + 92), (0.86, 0.62, 0.46), "the color merchant", ["person", "made"]),
+    # Ilse, the colour merchant: her shop is retired (players' colours are free now, docs/player-appearance-design.md,
+    # "Player revamp"), so she minds her stall and talks colour like any stallholder. Still type "shopkeeper": it's
+    # how she's drawn and named (tools/bazaar_keepers.py).
+    prop("color_merchant", "shopkeeper", (SQ[0] + 150, SQ[1] + 92), (0.86, 0.62, 0.46), "the color merchant", ["person", "made"],
+         lore="\u201cEvery colour the evening's got, and a few it hasn't.\u201d"),
     prop("wet_boots_man", "wanderer", (SQ[2] - 50, SQ[1] + 60), (0.34, 0.36, 0.42), "a man with wet boots", ["person"],
          lore="His boots are wet, though it hasn't rained here in living memory. He smiles like he knows where the water went, and asks only one thing: have you seen it too?"),
 ]
@@ -274,22 +278,13 @@ for corner in [(SQ[0] + 8, SQ[1] + 8), (SQ[2] - 8, SQ[1] + 8), (SQ[0] + 8, SQ[3]
     garlands.append({"from": list(corner), "to": [SQ_C[0], SQ_C[1] - 70], "sag": 46, "kind": "bunting"})
 
 # ── walking traffic: people strolling the lane (server-simulated ambient pals, drawn as people) ────────
-HAIR = ["base:hair_short", "base:hair_long", "base:hair_spiky"]
-TOPS = ["base:tee", "base:tank"]
-SKIN = ["golden", "umber", "rose", "fair"]
-HAIR_COLORS = ["bark", "chestnut", "wheat", "slate", "ember"]
-CLOTH = ["river", "clay", "moss", "violet", "stone", "gold"]
+import os as _os, sys as _sys  # noqa: E402
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import rig_people  # noqa: E402
 
 
 def random_person(r=None):
-    r = r or rng
-    equipped = {"body": "base:body", "legwear": "base:pants", "outfit": r.choice(TOPS),
-                "footwear": "base:shoes", "hair": r.choice(HAIR)}
-    if r.random() < 0.3:
-        equipped["headwear"] = "base:headband"
-    colors = {"skin_tone": r.choice(SKIN), "hair_color": r.choice(HAIR_COLORS), "top_color": r.choice(CLOTH),
-              "legwear_color": r.choice(CLOTH), "footwear_color": r.choice(CLOTH), "headwear_color": r.choice(CLOTH)}
-    return {"equipped": equipped, "colors": colors}
+    return rig_people.person(r or rng)
 
 
 walkers = []
@@ -299,18 +294,18 @@ for i in range(30):
     hx = rng.uniform(x0 + 70, x1 - 70)
     hy = rng.uniform(y0 + 70, y1 - 70)
     walkers.append({"id": "walker_%d" % (i + 1), "home": [round(hx), round(hy)], "roam_radius": 110,
-                    "person": {"appearance": random_person()}})
+                    "person": {"look": random_person()}})
 
 # Stallholders are real people too: each stands at their stall dressed like the walkers (the client
 # draws them as a still remote PlayerView facing the lane). Their own random stream, so adding them
 # moved nothing else.
 holder_rng = random.Random(9137)
 for h in holders:
-    h["person"] = {"appearance": random_person(holder_rng)}
-# ...and so is the colour merchant, minding the shop's stall (still type "shopkeeper": Examine opens the shop).
+    h["person"] = {"look": random_person(holder_rng)}
+# ...and so is the colour merchant, minding her stall.
 for p in special:
     if p["id"] == "color_merchant":
-        p["person"] = {"appearance": random_person(holder_rng)}
+        p["person"] = {"look": random_person(holder_rng)}
         p["facing"] = [0, 1]
 
 # ── the fish buyer (usable items, step 2; docs/usable-items-design.md) ──────────────────────────────────
@@ -352,17 +347,14 @@ tinker.update({"type": "crafter", "label": "the tinker", "crafts": True, "intera
 # 300 coins and she'll build you a house at home (Server.House). She wears a fixed look, the same one she wears
 # when she turns up at your home to work on it (priv/home/home.json's house.carpenter, tools/gen_home_house.py).
 # Converted after the layout is made, so nothing else in the lane moves.
-CARPENTER_LOOK = {"equipped": {"body": "base:body", "legwear": "base:pants", "outfit": "base:tee",
-                               "footwear": "base:shoes", "hair": "base:hair_long", "headwear": "base:headband"},
-                  "colors": {"skin_tone": "umber", "hair_color": "chestnut", "top_color": "clay",
-                             "legwear_color": "stone", "footwear_color": "clay", "headwear_color": "gold"}}
+CARPENTER_LOOK = rig_people.CARPENTER
 _with_stall = [h for h in holders if h is not fish_buyer and h is not tinker
                and any(_dist(h, st) <= 31 for st in stalls)]
 carpenter = min(_with_stall, key=lambda h: _dist(h, tinker))
 carpenter_stall = min(stalls, key=lambda st: _dist(st, carpenter))
 carpenter_stall.update({"type": "carpenter_stall", "label": "the carpenter's stall", "color": [0.62, 0.44, 0.26]})
 carpenter.update({"type": "carpenter", "label": "the carpenter", "builds": "house", "interactive": True,
-                  "person": {"appearance": CARPENTER_LOOK},
+                  "person": {"look": CARPENTER_LOOK},
                   "lore": "\"A house of your own? Bring me a hundred pieces of wood and three hundred coins, and I'll "
                           "build you one at home. Wood you'll have to chop yourself: the tinker can make you an axe.\""})
 
@@ -500,7 +492,7 @@ out.append('\t"_items_comment": %s,' % json.dumps("The world's own items (docs/w
 out.append('\t"items": [\n%s\n\t],' % block(BZ_ITEMS))
 out.append('\t"_secret_comment": %s,' % json.dumps("This world's one SECRET (docs/home-world-and-secrets-design.md, W-5): no puzzle, a small shiny treasure found only by wandering, at the end of the forgotten alley off the west lane. The server honours a claim only here, within 'radius' of 'position'."))
 out.append('\t"secret": %s,' % json.dumps(SECRET, indent="\t", ensure_ascii=False).replace("\n", "\n\t"))
-out.append('\t"_walkers_comment": %s,' % json.dumps("Walking traffic: server-simulated like any ambient pal (shared, so everyone sees the same crowd; the walls keep them in the lane), drawn by the client as people from each 'person' appearance."))
+out.append('\t"_walkers_comment": %s,' % json.dumps("Walking traffic: server-simulated like any ambient pal (shared, so everyone sees the same crowd; the walls keep them in the lane), drawn by the client as people from each 'person' look (a rig look, always in the Soft style)."))
 out.append('\t"ambient_pals": [\n%s\n\t],' % block(walkers))
 out.append('\t"portals": [')
 out.append('\t\t{ "id": "bazaar_entry", "type": "portal", "position": %s, "color": [0.96, 0.82, 0.50], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway" },' % json.dumps(list(ENTRY)))
@@ -515,7 +507,7 @@ assert sum(1 for i in d["props"] if i.get("buys") == "fish") == 1, "exactly one 
 assert sum(1 for i in d["props"] if i.get("crafts")) == 1, "exactly one tinker"
 assert sum(1 for i in d["props"] if i.get("builds") == "house") == 1, "exactly one carpenter"
 for i in d["props"]:
-    want = bool(i.get("lore")) or i["type"] == "shopkeeper"
+    want = bool(i.get("lore"))
     assert bool(i.get("interactive", False)) == want, "interactive flag mismatch on %s" % i["id"]
 for path in ["server/priv/world_seeds/bazaar.json", "gates-of-elyra/tests/world_fixtures/bazaar.json"]:
     open(path, "w").write(text)

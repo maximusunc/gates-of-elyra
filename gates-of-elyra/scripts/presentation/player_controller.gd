@@ -10,29 +10,24 @@ extends Node2D
 @export var speed := 118.0
 @export var accel := 11.0
 @export var joystick_path: NodePath
-@export var cosmetics_path := "res://data/cosmetics.json"
-
-const APPEARANCE_SAVE_PATH := "user://player_appearance.json"
 # How fast a REMOTE puppet eases toward its latest received transform. Remote state lands ~20 Hz;
 # we render at 60 fps by lerping toward the newest sample, so a friend's avatar glides, not steps.
 const REMOTE_LERP_RATE := 14.0
 # A remote update this far from where the puppet stands is a jump (the owner was set down somewhere else in
 # the world), not a walk: the puppet is put there at once instead of sliding across the map.
 const REMOTE_SNAP_DIST := 256.0
-# Every remote puppet shares one wardrobe catalog, read once, instead of each parsing the file as it spawns.
-static var _remote_catalog: CosmeticsCatalog = null
 
 var velocity := Vector2.ZERO
 var _joystick: Node = null
 var _time := 0.0
 var _facing := Vector2.DOWN  # eased toward the movement direction, held when still
 var _style: ArtStyle
-# The player's persistent LOOK (owned wardrobe + worn loadout) and the shared catalog it
-# resolves against — the inventory/customization seam. The avatar is composited from the
-# worn layers (AvatarCompositor); _avatar_layers caches the loaded textures so _draw
-# doesn't re-resolve every frame, refreshed only when the loadout changes.
-var _catalog: CosmeticsCatalog
-var _appearance: PlayerAppearance
+# The player's LOOK (PlayerLook: kind, style, sliders, features, clothes, colours) and the sheet it is drawn
+# from (RigSheets: built a few poses a frame, shared by everyone who looks the same). _avatar_layers is that
+# sheet as the one drawable layer the drawing code takes ({tex, cfg}), empty until its standing poses are
+# drawn; it's refreshed only when the sheet changes, never per frame.
+var _look: Dictionary = {}
+var _sheet: RigSheets.Sheet = null
 var _avatar_layers: Array = []
 var _solids: Array = []
 var _bounds := Rect2()
@@ -42,11 +37,10 @@ var _collide := false
 # Networked PUPPET mode. A locally-controlled avatar (_is_local, the default) reads input and
 # collides. A REMOTE puppet (set via set_remote() before it enters the tree) runs NEITHER: it's
 # driven purely by transforms arriving over Net and smoothed toward here, never reads input, and
-# never touches the local save — its look comes from the friend's identity packet (apply_identity).
+# never touches the local save — its look comes from the friend's identity packet (apply_look).
 var _is_local := true
 var _target_pos := Vector2.ZERO       # latest position received from the owner (remote only)
 var _target_facing := Vector2.DOWN    # latest facing received from the owner (remote only)
-var _applied_identity: Dictionary = {}  # the look last applied from a friend's identity (remote only)
 # Whether this remote puppet is near the screen (PresenceDirector decides, a few times a second). Off it, the
 # puppet does no work at all: it is placed straight at each update and its node stops processing.
 var _remote_awake := true
@@ -84,30 +78,37 @@ func facing() -> Vector2:
 	return _facing
 
 
-## A plain, JSON-ready snapshot of the worn look, for the world's identity packet. The mirror
-## of apply_identity below — what one client sends, the other rebuilds.
-func appearance_dict() -> Dictionary:
-	if _appearance == null:
-		return {}
-	return _appearance.to_dict()
+## The look this avatar is drawn with (empty before one is applied).
+func look() -> Dictionary:
+	return _look
 
 
-## Render this puppet as the friend's actual avatar. The incoming dict is UNTRUSTED: from_dict
-## rebuilds from defaults and validates every owned/equipped id against the local catalog,
-## silently dropping anything unknown — so a malformed or hostile packet can never break the
-## avatar. Remote only; the local avatar owns its look from its own save.
-func apply_identity(appearance: Dictionary) -> void:
-	# A friend re-sends their whole identity whenever anything in it changes (what they hold, their companion's
-	# shape), so the same look often arrives again: rebuilding it would cost a crowd dearly for nothing.
-	if _appearance != null and appearance == _applied_identity:
+## Draw this avatar with a look (the local player's from the server, a friend's from their identity, a
+## townsperson's from the world spec). The look is cleaned (PlayerLook), so a malformed or hostile one
+## can never break the avatar. The same look arriving again costs nothing: a friend re-sends their whole
+## identity whenever anything in it changes (what they hold, their companion's shape).
+## `style` draws it in another style than its own (the townsfolk are all Soft).
+func apply_look(look: Dictionary, style := "") -> void:
+	var clean := PlayerLook.clean(look)
+	if style != "":
+		clean["style"] = style
+	if _sheet != null and clean == _look:
 		return
-	_applied_identity = appearance.duplicate(true)
-	if _catalog == null:
-		if _remote_catalog == null:
-			_remote_catalog = CosmeticsCatalog.load_catalog(cosmetics_path)
-		_catalog = _remote_catalog
-	_appearance = PlayerAppearance.from_dict(appearance, _catalog)
+	_look = clean
+	var old := _sheet
+	# The local player's own sheet is built ahead of everyone else's.
+	_sheet = RigSheets.acquire(_look, "", _is_local)
+	_sheet.changed.connect(_refresh_avatar)
+	if old != null:
+		old.changed.disconnect(_refresh_avatar)
+		RigSheets.release(old)
 	_refresh_avatar()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _sheet != null:
+		RigSheets.release(_sheet)
+		_sheet = null
 
 
 ## Feed a remote puppet the owner's latest transform. We only STORE it here; _process eases the
@@ -120,6 +121,9 @@ func set_remote_state(pos: Vector2, face: Vector2) -> void:
 	_target_pos = pos
 	if jump or not _remote_awake:
 		_settle_remote()
+	elif position == pos:
+		# Already there (just spawned on its spot): look the seat up now, not a frame later.
+		_redraw_if_pose_changed()
 	if _remote_awake:
 		set_process(true)
 
@@ -161,58 +165,27 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if joystick_path != NodePath(""):
 		_joystick = get_node_or_null(joystick_path)
-	if _style == null:
-		_style = ArtStyle.load_style()
-	# Load the wardrobe catalog and the player's saved look (or a fresh default that owns and
-	# wears the base set), then resolve the worn loadout into drawable layers once. Mirrors how
-	# CompanionView loads its saved self — appearance is the player's portable, persisted self.
-	if _is_local:
-		_catalog = CosmeticsCatalog.load_catalog(cosmetics_path)
-	else:
-		if _remote_catalog == null:
-			_remote_catalog = CosmeticsCatalog.load_catalog(cosmetics_path)
-		_catalog = _remote_catalog
-	# The worn look lives on the SERVER now (online-only). Start on the default; the local
-	# avatar adopts the server's wardrobe via apply_appearance once it loads, and a remote
-	# puppet is overwritten by the friend's identity packet — so neither reads a local save.
-	# A remote puppet dressed before it entered the tree (PresenceDirector does, from the identity it holds)
-	# keeps that look instead of building the default first.
-	if _appearance == null:
-		_appearance = PlayerAppearance.make_default(_catalog)
-		_refresh_avatar()
+	# (No art style of its own: the rig draws the person. Loading one here cost every townsperson a parse of
+	# art.json.) The look lives on the SERVER (Server.Look): the world applies ours once it's loaded, a friend's puppet
+	# takes theirs from their identity, a townsperson theirs from the world. Nothing is built before that,
+	# so no sheet is made for a default look that's about to be replaced.
 
 
-## Re-resolve the worn loadout into drawable layers. Cheap; call it once at load and again
-## whenever the equipped items or colors change (a future wardrobe screen), not every frame.
+## The sheet changed (its standing poses are drawn, or all of it is, or there's a new look): take it up as
+## the one drawable layer. Never per frame.
 func _refresh_avatar() -> void:
-	if _appearance == null or _catalog == null:
-		_avatar_layers = []
-		return
-	_avatar_layers = AvatarCompositor.load_layers(_appearance.resolved_layers(_catalog))
-	if not _is_local:
-		# Someone in the crowd: their outfit as one picture, so they cost one draw call, not one per layer.
-		_avatar_layers = AvatarCompositor.flattened(_avatar_layers)
-	_pose_key = -1  # a new outfit is a new picture
+	_avatar_layers = []
+	if _sheet != null and _sheet.standing and _sheet.texture != null:
+		_avatar_layers = [{ "tex": _sheet.texture, "cfg": _sheet.cfg(), "palette": "" }]
+		# Smooth styles are drawn at twice the size and shown at half: filtered. Pixel stays crisp.
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _sheet.smooth and not has_meta("brick_cell") else CanvasItem.TEXTURE_FILTER_NEAREST
+	_pose_key = -1  # a new picture
 	queue_redraw()
 
 
-## Hand the avatar its shared art direction (palette + light). Called by the world. The
-## sprite layers now come from the cosmetics catalog (the wardrobe); style still drives the
-## procedural fallback's colors below.
+## Hand the avatar its shared art direction (palette + light). Called by the world.
 func set_style(style: ArtStyle) -> void:
 	_style = style
-
-
-## Adopt the server's canonical wardrobe on the LOCAL avatar (on connect / world hop). The
-## mirror of apply_identity, which does the same for a remote puppet: rebuild from the
-## (untrusted) dict against the catalog and re-composite the worn layers.
-func apply_appearance(appearance: Dictionary) -> void:
-	if appearance.is_empty():
-		return
-	if _catalog == null:
-		_catalog = CosmeticsCatalog.load_catalog(cosmetics_path)
-	_appearance = PlayerAppearance.from_dict(appearance, _catalog)
-	_refresh_avatar()
 
 
 func _process(delta: float) -> void:
@@ -288,9 +261,8 @@ func _redraw_if_pose_changed() -> void:
 	elif _was_moving:
 		_seat = seats.seated(position, true) if seats != null else -1
 	_was_moving = moving
-	if not AvatarCompositor.has_drawable(_avatar_layers):
-		queue_redraw()
-		return
+	if _avatar_layers.is_empty():
+		return   # nothing to draw yet (the sheet is still being built): a redraw comes when it's ready
 	if _seat >= 0:
 		if _pose_key != -2 - _seat:
 			_pose_key = -2 - _seat
@@ -332,6 +304,17 @@ func stand_up() -> void:
 	_was_moving = true
 	_redraw_if_pose_changed()
 	stood_up.emit()
+
+
+## How high one of the figure's anchors is above the feet, in game pixels, as a NEGATIVE y (up): "hand",
+## "shoulder" or "top" (of the head). Lowered while sat on a seat in a sitting pose. Held items hang off these, so
+## they follow tall and short looks. Before a look is set: the old body's numbers.
+func anchor_y(name: String) -> float:
+	var a: Dictionary = _sheet.anchors if _sheet != null else {}
+	var y: float = a.get(name, {"hand": 9.0, "shoulder": 10.0, "top": 23.0}.get(name, 0.0))
+	if _seat >= 0 and seats != null and _seat < seats.size() and String(seats.seat(_seat).get("pose", "sit")) == "sit":
+		y -= float(a.get("sit", 0.0))
+	return -y
 
 
 func is_sitting() -> bool:
@@ -384,31 +367,20 @@ func _input_direction() -> Vector2:
 
 
 func _draw() -> void:
-	var cfg := _style.character("player")
-	if AvatarCompositor.has_drawable(_avatar_layers):
-		# Composite the worn wardrobe: a base body now, with hats/hair/outfits stacking on
-		# top once obtained. A single base layer here is identical to the old single-sheet draw.
-		AvatarCompositor.draw(self, _avatar_layers, {
-			"facing": _facing,
-			"speed": velocity.length(),
-			"time": _time,
-			"sit": seats.seat(_seat) if _seat >= 0 and seats != null and _seat < seats.size() else {},
-		})
+	# One draw: the look's sheet, in this pose. (Nothing at all for the moment the sheet is being built.)
+	if _avatar_layers.is_empty():
 		return
-	VectorActor.draw(self, _style, {
+	var layer: Dictionary = _avatar_layers[0]
+	SpriteActor.draw(self, layer["tex"], {
 		"facing": _facing,
 		"speed": velocity.length(),
 		"time": _time,
-		"body_color": WorldData.to_color(cfg.get("body", [0.86, 0.52, 0.40])),
-		"accent_color": WorldData.to_color(cfg.get("accent", [0.96, 0.81, 0.67])),
-		"radius": 10.0,
-		"head": true,
-		"width": float(cfg.get("width", 1.0)),
-	})
+		"sit": seats.seat(_seat) if _seat >= 0 and seats != null and _seat < seats.size() else {},
+	}, layer["cfg"])
 
 
-## The worn wardrobe as loaded drawable layers (AvatarCompositor.load_layers), read-only: for things that draw
-## this avatar again elsewhere (Lanternfold's shadow on the screen).
+## The look's sheet as the drawable layers ([{tex, cfg}], or empty while it's built), read-only: for things that
+## draw this avatar again elsewhere (Lanternfold's shadow on the screen).
 func avatar_layers() -> Array:
 	return _avatar_layers
 

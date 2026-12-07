@@ -1,5 +1,9 @@
 # Pixel Character & Daemon Generator
 
+> **Note (2026-12):** the game's players are no longer drawn from the paper-doll layers here: they're drawn from the
+> rig (`scripts/presentation/rig/`, docs/player-appearance-design.md "Player revamp"), and `gen_wardrobe.py` is
+> gone. The animals (`animals.py`, `gait.py`, ...) still build on `generator.py` and `walk.py`.
+
 A procedural pixel-art system for a 2D top-down game: customizable player
 characters (paper-doll layers + palette swaps), daemon companions in the
 spirit of His Dark Materials (fixed appearance, multiple animal forms),

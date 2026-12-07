@@ -163,8 +163,8 @@ The paper-doll seam is now a working, playable loop:
 
 ## 🔶 Player revamp — one rig, many looks (2026-12, design)
 
-The player art is being redesigned. Players in the game still use the old wardrobe: the rig is in
-the code but nothing draws players with it yet. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The rig was
+The player art is being redesigned. Since step 4 every player is drawn with the rig (the paper-doll wardrobe
+described in the sections above is retired, kept here as history). The rounds of options are on the "Player Character Revamp" design canvas (artifact). The rig was
 designed in a Python tool (`tools/charart/`, retired once the game's port matched it; it's in the
 git history). The rig now lives only in the game: `scripts/presentation/rig/`, and you look at it
 with `tests/shot_rig.gd`.
@@ -200,7 +200,7 @@ with `tests/shot_rig.gd`.
   2. ✅ The rig's definition as data, ported to GDScript, with sitting and lying. The Python tool is
      retired: the game's rig is the only one (owner's decision, 2026-12).
   3. ✅ The look as data: stored and checked by the server, with ownership of kinds and styles.
-  4. Drawing players in the game: sheets built when a look is first seen and cached, time-sliced;
+  4. ✅ Drawing players in the game: sheets built when a look is first seen and cached, time-sliced;
      then retuning seats, held items and the worlds that restyle visitors. The old paper-doll
      wardrobe and the dye shop go here (owner's decision, 2026-12: buying comes back in step 6 as
      kinds, styles and items).
@@ -255,6 +255,49 @@ clothes, colours), the same one `RigPerson` draws.
   style; every slider's ends paint cleanly sitting and lying and stay on the canvas) and
   `server/test/look_test.exs`.
 
+**Step 4, built (2026-12):** players are drawn from the rig; the paper-doll wardrobe and the dye shop are gone.
+- **Owner's choices for this step:** until the creator screen (step 5) everyone is the starter look in Soft, and the
+  menu's Wardrobe tile and onboarding's wardrobe step are gone (the welcome card no longer offers to change your
+  look). The game's own people are drawn in **Soft**, from sheets **baked ahead**. Ilse, the colour merchant, keeps
+  her stall, her round and her lines, with no shop: examining her reads one of her own lines.
+- **One sheet per look and style** (`RigSheets`, `scripts/presentation/rig/`), shared by everyone who looks the
+  same, in the layout every character sheet uses (`SpriteActor`): rows front, side, back; columns 0-7 the walk, 8
+  standing, 9 sitting, 10 lying. A 40 px cell, the feet 3 px above its bottom; smooth styles are drawn at 2x and
+  shown at half with filtering, Pixel at 1x, hard-edged.
+- **Built for the web build** (GDScript several times slower, no threads):
+  - built a step at a time within ~3 ms a frame, each pose in two steps (its shapes, then its triangles), so a slow
+    frame is never handed more than half a pose; every waiting sheet gets its three standing poses before any
+    sheet gets its walk, so a crowd appears quickly (walking shows the standing pose until the walk is built,
+    `still`) and fills in;
+  - patterns (Storybook's hatching, Inked's dots) are drawn per pixel by a shader (`assets/rig_bake.gdshader`), not
+    as geometry; curves are flattened coarser at sheet size; together a pose went from ~2-6 ms to ~1-2.7 ms on desktop
+    (`tests/bench_rig.gd`);
+  - drawn by the GPU into a viewport, then copied once through a finishing shader into a plain viewport that keeps
+    the picture (Pixel's outline, `rig_pixel_outline.gdshader`; for smooth styles, taking the coverage back out so
+    the sheet blends with no dark rim, `rig_unpremul.gdshader`). Nothing is read back to the CPU. Once whole, the
+    poses' triangles and the drawing viewport are freed: a sheet in use is one texture (~0.85 MB for a smooth one,
+    ~0.2 MB for Pixel); up to 12 unused ones are kept for whoever comes back;
+  - the game's own people (the Bazaar's walkers, keepers, shoppers and pedlar, the carpenter; `tools/rig_people.py`)
+    are baked into PNGs ahead (`tests/bake_npc_sheets.gd` writes `assets/sprites/rig_baked/`, ~1.1 MB for 92 sheets)
+    and loaded, never built, so the Bazaar costs nothing to dress.
+  - Measured (`tests/perf_crowd.gd`, every bot its own look, desktop under a software renderer): once the sheets are
+    built, a crowd of 50 costs the same script time as the old wardrobe did (~4.6 ms a frame).
+- **Seats** needed no retuning: the sitting and lying columns are placed where the old sheets had them (a seated
+  figure 3 px lower than standing; lying centred 3.5 px left of the cell and 8.5 px above the feet' line), and
+  every seat's `pose_lift` was tuned against those.
+- **Held items** (the rod, slung and in hand, the lantern, the axe) hang off the body's own anchors,
+  `PlayerView.anchor_y("hand" | "shoulder" | "top")`, worked out from the look (`RigPerson.anchors`), so they
+  follow tall and short bodies and drop when seated. Look with `tests/shot_held.gd`.
+- **Worlds that restyle visitors** work on the rig sheet unchanged (Nocthollow's glow, Ohmstead's wire, Glyphfall's
+  print, Glintwold's facets, shadows and reflections). Clickton's bricks are built from a 1x copy of a smooth sheet,
+  so they're the same size as everyone's and cost a quarter of the work.
+- **Retired:** `PlayerAppearance`, `CosmeticsCatalog`, `AvatarCompositor`, `AvatarCustomizer`, `AvatarPreview`,
+  `data/cosmetics.json`, the wardrobe art and its generator, the old `player.png`, the shop window and
+  `ShopDirector` (the wallet it held is `MerchantDirector`'s now, with the colour merchant's companion). On the server:
+  `Server.Appearance` and the `player_appearances` table, `Server.Wardrobe` and its table, the colours' item
+  definitions, `Economy.purchase` and the channel's `buy` (`RetireWardrobe` migration). `load` no longer carries an
+  appearance and `save` stores only the companion.
+
 **Open:**
 - What unlocks or costs what (before step 6).
 - How a world's own art style meets a player's chosen style: issue #200, which plans an art style
@@ -274,21 +317,17 @@ clothes, colours), the same one `RigPerson` draws.
 
 ## Code touchpoints (built now)
 
-- `data/cosmetics.json` — the catalog (slots, color slots, items; base set + one placeholder).
-- `scripts/world/cosmetics_catalog.gd` — `CosmeticsCatalog` (pure loader/queries).
-- `scripts/world/player_appearance.gd` — `PlayerAppearance` (owned/equipped/colors, grant/
-  equip/resolve, save round-trip).
-- `scripts/presentation/avatar_compositor.gd` — `AvatarCompositor` (load + draw layers).
-- `scripts/presentation/player_controller.gd` — `PlayerView` now composites the worn loadout
-  (was a single sheet); persists appearance on session end.
-- `tests/test_player_appearance.gd` — schema + invariants (default look, grant/equip
-  validation, z-order, required-slot fallback, color validation, round-trip, stale-save
-  recovery, shipped-catalog base set).
+- `data/rig/` — the rig's shapes, styles, sample cast and the look's rules (`options.json`).
+- `scripts/world/player_look.gd` — `PlayerLook` (clean a look; the server's `Server.Look` is its twin).
+- `scripts/presentation/rig/` — `RigPerson` (a pose's shapes, and `anchors`), `RigPainter` (triangles),
+  `RigSheets` (sheets per look and style), `RigPortrait` (a look in a panel).
+- `scripts/presentation/player_controller.gd` — `PlayerView.apply_look`, `anchor_y`.
+- `tools/rig_people.py`, `tests/bake_npc_sheets.gd`, `assets/sprites/rig_baked/` — the game's own people.
+- Tests and tools: `test_rig`, `test_player_look`, `shot_rig`, `shot_rig_sheets`, `shot_held`, `bench_rig`,
+  `perf_crowd`.
 
 ## Notes / conventions
-- Keep `PlayerAppearance`/`CosmeticsCatalog` presentation-agnostic and headless-safe
-  (no `SceneTree`/render deps), per CLAUDE.md — only the compositor/`PlayerView` touch art.
-- Data-driven: items, slots, and color ramps live in `data/cosmetics.json`; adding content is
-  a data edit, not a code change.
-- `art.json`'s `characters.player` block now feeds only the procedural fallback's colors; the
-  player's sprite layers come from the catalog.
+- Keep `PlayerLook` presentation-agnostic and headless-safe (no `SceneTree`/render deps), per CLAUDE.md — only
+  `scripts/presentation/rig/` and `PlayerView` touch art.
+- Data-driven: the rig's shapes, styles and the look's rules live in `data/rig/`; adding a choice is a data edit
+  (and a drawing in `RigPerson` for a new shape).

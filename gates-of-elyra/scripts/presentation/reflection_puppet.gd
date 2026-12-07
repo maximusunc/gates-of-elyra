@@ -1,9 +1,9 @@
 class_name ReflectionPuppet
 extends Node2D
-## One mirrored actor on Stillglass's lake: a node that draws a player (the worn wardrobe layers) or an
+## One mirrored actor on Stillglass's lake: a node that draws a player (their look's sheet) or an
 ## animal (a pal sheet: your companion's, a friend's, or the odd one the lake shows instead) the way that
 ## actor draws itself, but UPSIDE DOWN: the node is flipped (scale.y = -1) about the waterline, so the same
-## drawing code (AvatarCompositor / PalSprite) that draws the real actor draws its image, no copy of the
+## drawing code (SpriteActor / PalSprite) that draws the real actor draws its image, no copy of the
 ## art and no render target. Its ShaderMaterial (assets/reflect.gdshader) clips it to the water, silvers it
 ## and ripples it. Presentation only; ReflectionLayer places and feeds it every frame.
 
@@ -45,7 +45,7 @@ func _draw() -> void:
 	if _kind == "player":
 		var layers: Array = _pose.get("layers", [])
 		if not layers.is_empty():
-			AvatarCompositor.draw(self, layers, { "facing": _pose.get("facing", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) })
+			SpriteActor.draw_layers(self, layers, { "facing": _pose.get("facing", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) })
 	elif _kind == "pal" and _pose.get("tex") != null:
 		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) },
 			_pose.get("sheet", {}))

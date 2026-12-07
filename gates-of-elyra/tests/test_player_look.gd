@@ -91,7 +91,7 @@ static func _test_net_keeps_the_servers_look() -> int:
 	net.look_received.connect(func(l: Dictionary, failed: bool) -> void: heard.append([l, failed]))
 	var f := _ok(net.look().is_empty(), "no look before the first load")
 	var first := PlayerLook.clean({"kind": "alien"})
-	net._dispatch("load", {"companion": null, "appearance": null, "look": first})
+	net._dispatch("load", {"companion": null, "look": first})
 	f += _ok(net.look() == first and heard.size() == 1 and not heard[0][1], "load gives our look")
 	var kept := PlayerLook.clean({"kind": "robot"})
 	net._dispatch("look", {"look": kept, "failed": true})

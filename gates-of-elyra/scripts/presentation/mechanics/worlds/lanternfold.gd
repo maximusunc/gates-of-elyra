@@ -76,7 +76,7 @@ var _hold_t := 0.0
 var _hold_glow: HoldGlow = null
 var _kept: Dictionary = {}          # id -> { by, left_ms, life_ms, t0, nodes: [Figure] }
 var _kept_acc := 0.0
-var _default_layers: Array = []
+var _default_sheet: RigSheets.Sheet = null   # the starting look, for a keeper who has gone
 
 # cut-outs and slides
 var _offcuts := 0
@@ -503,11 +503,11 @@ func _layers_of(by: String) -> Array:
 			var l: Array = av.avatar_layers()
 			if not l.is_empty():
 				return l
-	if _default_layers.is_empty():
-		var cat := CosmeticsCatalog.load_catalog(kit.player.cosmetics_path)
-		if cat != null:
-			_default_layers = AvatarCompositor.load_layers(PlayerAppearance.make_default(cat).resolved_layers(cat))
-	return _default_layers
+	if _default_sheet == null:
+		_default_sheet = RigSheets.acquire(PlayerLook.starter())
+	if _default_sheet.standing and _default_sheet.texture != null:
+		return [{ "tex": _default_sheet.texture, "cfg": _default_sheet.cfg(), "palette": "" }]
+	return []
 
 
 # ═══════════════════════════════════════════════════════════════════════════════════════ cut-outs and slides
@@ -790,8 +790,8 @@ class Figure extends Node2D:
 	func _draw() -> void:
 		if tex != null:
 			PalSprite.draw(self, tex, { "look": look, "speed": 0.0, "time": 0.0 }, sheet)
-		elif AvatarCompositor.has_drawable(layers):
-			AvatarCompositor.draw(self, layers, { "facing": look, "speed": 0.0, "time": 0.0 })
+		elif not layers.is_empty():
+			SpriteActor.draw_layers(self, layers, { "facing": look, "speed": 0.0, "time": 0.0 })
 
 
 ## A cut-out's giant shadow: its outline polygons in shape units, drawn once; the director moves, turns and scales it.

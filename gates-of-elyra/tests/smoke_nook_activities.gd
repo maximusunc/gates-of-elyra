@@ -233,7 +233,7 @@ func _friend_arrives() -> void:
 	pd.flush_puppets()
 	_friend = pd._remote_pairs["friend"]["player"]
 	_world._player.position = at + Vector2(40, 0)
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {},
 		"activity": "read:moon_hollow" })
 
 
@@ -245,14 +245,14 @@ func _friend_checks() -> void:
 	var comp = pd.peer_companion("friend")
 	_check(comp == null or comp.is_resting(), "their companion lies down beside them (drawn: %s)" % str(comp != null))
 	# junk in a friend's identity is ignored
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {},
 		"activity": "read:<script>" })
 
 
 func _friend_stops() -> void:
 	var pd = _world._presence_dir
 	_check(_friend.get_node_or_null("NookActivity") == null and pd.peer_activity("friend") == "", "a junk activity draws nothing")
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {},
 		"activity": "read:sleepwalker" })
 
 
@@ -260,7 +260,7 @@ func _friend_stopped_checks() -> void:
 	var pd = _world._presence_dir
 	var fx := _friend.get_node_or_null("NookActivity") as NookActivityFx
 	_check(fx != null and fx.parts == ["sleepwalker"], "another book")
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {} })
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {} })
 	var comp = pd.peer_companion("friend")
 	_check(comp == null or not comp.is_resting(), "they stop: their companion gets up")
 
@@ -381,7 +381,7 @@ func _shown_checks() -> void:
 	_world._player.position = nd.rules().position_of(5) + Vector2(0, 80)
 	nd.examine(5)
 	_check(_world._hint.text.contains("Set out on little stones by the door: a little gold throw and a pair of river mittens"), "a friend's nook names what's on show: %s" % _world._hint.text)
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {},
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {},
 		"activity": "knit:throw:gold" })
 	var fx := _friend.get_node_or_null("NookActivity") as NookActivityFx
 	_check(fx != null and fx.kind == "knit" and fx._color.is_equal_approx(_ad().activities().tint("knit:throw:gold")), "a friend knitting: needles and gold yarn")
@@ -533,7 +533,7 @@ func _watch_home_checks() -> void:
 	ad.update(10.0)
 	ad.update(0.1)
 	_check(ad.activity() == "" and not ad.watch().active() and _world._scenery.visible, "standing up brings it back too")
-	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "appearance": {}, "activity": "watch" })
+	_net.emit_signal("identity_received", "friend", { "name": "Fern Hollow", "companion_look": {}, "look": {}, "activity": "watch" })
 	var comp = _world._presence_dir.peer_companion("friend")
 	_check(_friend.get_node_or_null("NookActivity") == null and (comp == null or comp.is_resting()), "a friend watching: nothing in their hands, their companion lying down")
 

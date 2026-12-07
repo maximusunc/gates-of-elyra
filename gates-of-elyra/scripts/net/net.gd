@@ -60,18 +60,13 @@ signal connection_failed()   # we never reached the server (bad URL / refused / 
 signal disconnected()        # an established link dropped (server quit / we left)
 ## Our server-canonical save arrived after joining a world: our companion + wardrobe to adopt. Either
 ## value is null for a brand-new player. Untyped so null passes.
-signal save_loaded(companion, appearance)
+signal save_loaded(companion)
 ## Our look for the rig (PlayerLook), as the server keeps it: on load, and after set_look (failed: the server
 ## couldn't store it, and this is the look it still has).
 signal look_received(look: Dictionary, failed: bool)
-## The economy snapshot arrived after joining a world (per-user, same in every world): our wallet and
-## the shop's color stock, each color flagged owned. currency is the spend currency's name (e.g.
-## "coins"); colors is an Array of { item_def_id, name, color_slot, ramp, swatch, price, owned }.
-signal economy_loaded(currency: String, balance: int, colors: Array)
-## A shop purchase resolved. On success: the bought color's id + our new balance (the color is now
-## owned). On failure: the id we tried + a short reason string (insufficient_funds, already_owned, …).
-signal purchase_succeeded(item_def_id: int, balance: int)
-signal purchase_failed(item_def_id: int, reason: String)
+## The economy snapshot arrived after joining a world (per-user, same in every world): our wallet.
+## currency is the spend currency's name (e.g. "coins").
+signal economy_loaded(currency: String, balance: int)
 ## The server resolved a salamander-hunt reward claim: how many we found, the coins it paid out (the
 ## SERVER decides the amount; 0 below the reward threshold), and our new wallet balance.
 signal hunt_reward(found: int, amount: int, balance: int)
@@ -634,12 +629,13 @@ func broadcast_state(payload: Dictionary) -> void:
 	_push_event("state", _encode_state(payload))
 
 
-## Persist our companion + wardrobe to the server (per-user, the SOLE save). Mirrors in-session too.
-func push_save(companion: Dictionary, appearance: Dictionary) -> void:
-	_session_save = { "companion": companion, "appearance": appearance }
+## Persist our companion to the server (per-user, the SOLE save). Mirrors in-session too. (Our look is set
+## on its own, set_look, and checked by the server.)
+func push_save(companion: Dictionary) -> void:
+	_session_save = { "companion": companion }
 	if not _can_send():
 		return
-	_push_event("save", { "companion": companion, "appearance": appearance })
+	_push_event("save", { "companion": companion })
 
 
 ## Our look for the rig, as the server keeps it (empty before the first load).
@@ -653,15 +649,6 @@ func set_look(look_: Dictionary) -> void:
 	if not _can_send():
 		return
 	_push_event("set_look", { "look": PlayerLook.clean(look_) })
-
-
-## Ask the server to BUY a color from the shop. The purchase is server-authoritative (it sinks the
-## price and grants the color atomically); the outcome arrives back as purchase_succeeded /
-## purchase_failed. A no-op until we've joined a world (the server stamps our id from the socket).
-func buy_color(item_def_id: int) -> void:
-	if not _can_send():
-		return
-	_push_event("buy", { "item_def_id": item_def_id })
 
 
 ## Tell the server we finished the salamander hunt, reporting how many of the ten we found. The reward
@@ -1664,27 +1651,21 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 					state_received.emit(pair[0], pair[1])
 		"load":
 			var companion: Variant = payload.get("companion")
-			var appearance: Variant = payload.get("appearance")
 			if companion is Dictionary:
 				_session_save["companion"] = companion
-			if appearance is Dictionary:
-				_session_save["appearance"] = appearance
-			save_loaded.emit(companion, appearance)
+			# our look first, so we're dressed before anything reacts to the save
 			var look_: Variant = payload.get("look")
 			if look_ is Dictionary:
 				_look = look_
 				look_received.emit(_look, false)
+			save_loaded.emit(companion)
 		"look":
 			var kept: Variant = payload.get("look")
 			if kept is Dictionary:
 				_look = kept
 				look_received.emit(_look, bool(payload.get("failed", false)))
 		"economy":
-			var colors: Variant = payload.get("colors", [])
-			economy_loaded.emit(
-				String(payload.get("currency", "")),
-				int(payload.get("balance", 0)),
-				colors if colors is Array else [])
+			economy_loaded.emit(String(payload.get("currency", "")), int(payload.get("balance", 0)))
 		"inventory":
 			var items: Variant = payload.get("items", [])
 			_inventory = (items as Array).duplicate(true) if items is Array else []
@@ -1764,10 +1745,6 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			firefly_caught.emit(int(payload.get("count", 0)))
 		"firefly_refused":
 			firefly_refused.emit(String(payload.get("reason", "")))
-		"bought":
-			purchase_succeeded.emit(int(payload.get("item_def_id", 0)), int(payload.get("balance", 0)))
-		"buy_failed":
-			purchase_failed.emit(int(payload.get("item_def_id", 0)), String(payload.get("reason", "")))
 		"hunt_reward":
 			hunt_reward.emit(
 				int(payload.get("found", 0)),

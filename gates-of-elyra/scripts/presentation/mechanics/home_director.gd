@@ -93,7 +93,7 @@ func _start_when_ready() -> void:
 		_host.show_hint("%s's home." % owner_name)
 
 
-func _on_save_arrived(_companion_data, _appearance) -> void:
+func _on_save_arrived(_companion_data) -> void:
 	if not _active or _started:
 		return
 	if Net.local_id() != "" and _owner_id == Net.local_id() and not _companion.is_met():

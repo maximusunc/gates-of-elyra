@@ -97,13 +97,13 @@ defmodule Server.LookTest do
     assert Look.get(uid) == kept
 
     # The identity we send can't claim another look: the server puts its own in.
-    push(socket, "identity", %{"look" => %{"kind" => "robot"}, "appearance" => %{}})
+    push(socket, "identity", %{"look" => %{"kind" => "robot"}, "companion_form" => %{"species" => "fox"}})
 
     wait = fn wait, n ->
       meta = Presence.list("world:" <> w)[uid].metas |> hd()
 
       cond do
-        get_in(meta, [:identity, "appearance"]) == %{} -> meta
+        get_in(meta, [:identity, "companion_form"]) == %{"species" => "fox"} -> meta
         n == 0 -> flunk("identity never landed")
         true -> Process.sleep(10) && wait.(wait, n - 1)
       end

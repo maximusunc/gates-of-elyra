@@ -130,7 +130,7 @@ func _process(_delta: float) -> bool:
 			_net._dispatch("hotbar", { "slots": [10, 4, null, null, null] })
 			_step = 3
 		3:
-			_ok(_world._shop_dir.balance() == 30 and _labels(_panel("crafter_panel.gd")).has("You have 30 coins."), "crafted: the fee is paid")
+			_ok(_world._merchant_dir.balance() == 30 and _labels(_panel("crafter_panel.gd")).has("You have 30 coins."), "crafted: the fee is paid")
 			_ok(_world.hint_text().contains("lantern") and _world.hint_text().contains("hotbar"), "a hint says it's on your hotbar")
 			_panel("crafter_panel.gd").close()
 			var fish = _world._fishing_dir

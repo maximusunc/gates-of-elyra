@@ -68,5 +68,5 @@ func _draw() -> void:
 		PalSprite.draw(self, tex, { "look": look, "speed": spd, "time": _time }, _sheet["sheet"])
 	else:
 		var layers: Array = caster.avatar_layers()
-		if AvatarCompositor.has_drawable(layers):
-			AvatarCompositor.draw(self, layers, { "facing": look, "speed": _speed, "time": _time })
+		if not layers.is_empty():
+			SpriteActor.draw_layers(self, layers, { "facing": look, "speed": _speed, "time": _time })

@@ -130,10 +130,8 @@ ROADS = [
      "tales": ["“Three islands, two boats and one very seasick pedlar. Worth it.”",
                "“On the islands the children weave you a star when you leave, so you'll find your way back.”"]},
 ]
-PEDLAR_LOOK = {"equipped": {"body": "base:body", "legwear": "base:pants", "outfit": "base:tee", "footwear": "base:shoes",
-                            "hair": "base:hair_long", "headwear": "base:headband"},
-               "colors": {"skin_tone": "golden", "hair_color": "slate", "top_color": "violet",
-                          "legwear_color": "clay", "footwear_color": "stone", "headwear_color": "gold"}}
+import rig_people  # noqa: E402
+PEDLAR_LOOK = rig_people.PEDLAR
 
 
 def _dist(a, b):

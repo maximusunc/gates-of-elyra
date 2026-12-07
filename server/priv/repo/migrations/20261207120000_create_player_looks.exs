@@ -5,7 +5,7 @@ defmodule Server.Repo.Migrations.CreatePlayerLooks do
   server (`Server.Look`) before it is stored: what's in `data` is always a clean look.
 
   `look_unlocks` holds what a player owns, one row each ("kind:dino", "style:inked"). Nothing is locked yet, so it
-  stays empty until unlocking and buying (step 6). `player_appearances` stays until drawing switches over (step 4).
+  stays empty until unlocking and buying (step 6). `player_appearances` was dropped when drawing switched over (step 4, RetireWardrobe).
   """
   use Ecto.Migration
 

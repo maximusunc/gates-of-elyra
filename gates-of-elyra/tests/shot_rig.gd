@@ -100,6 +100,7 @@ func _process(_delta: float) -> bool:
 	var k := float(CELL) / 580.0 if style == "pixel" else 2.0 * SMOOTH_CELL / 580.0
 	var p := RigPainter.new()
 	p.seg_px = 1.0
+	p.geometry_patterns = true   # big previews: the patterns as real geometry
 	p.min_stroke = 1.0 if style == "pixel" else 0.0
 	p.paint(canvas, Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO))
 	_vp.size = Vector2i(ceili(canvas.w * k), ceili(canvas.h * k))
