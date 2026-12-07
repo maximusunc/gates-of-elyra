@@ -80,7 +80,8 @@
    "round": "pixel",
    "dot": "pixel",
    "calm": "pixel",
-   "comic": "pixel"
+   "comic": "pixel",
+   "shut": "pixel_shut"
   },
   "pixel": true
  }

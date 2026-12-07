@@ -19,6 +19,7 @@ parts = {
     "_comment": "Head-space shapes for the character rig (head centre 0,0, radius 100), as SVG path text. "
                 "Written by tools/charart/export_parts.py; scripts/presentation/rig/rig_person.gd draws them.",
     "head_widths": {"round": 1.0, "wide": 1.12, "oval": 0.9, "square": 1.04},
+    "sit_drop": rig.SIT_DROP,   # sitting lowers the upper body by this much of the leg
     "front": {
         "face": {
             "person": "M-100,0 C-100,-62 -54,-100 0,-100 C54,-100 100,-62 100,0 C100,58 58,96 0,96 C-58,96 -100,58 -100,0 Z",

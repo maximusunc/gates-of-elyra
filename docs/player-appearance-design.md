@@ -163,8 +163,8 @@ The paper-doll seam is now a working, playable loop:
 
 ## 🔶 Player revamp — one rig, many looks (2026-12, design)
 
-The player art is being redesigned. Nothing in the game has changed yet: this records the decisions
-so far. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The
+The player art is being redesigned. Players in the game still use the old wardrobe: the rig is in
+the code but nothing draws players with it yet. The rounds of options are on the "Player Character Revamp" design canvas (artifact). The
 drawing tool is `gates-of-elyra/tools/charart/` (see its README).
 
 **Decided:**
@@ -186,16 +186,52 @@ drawing tool is `gates-of-elyra/tools/charart/` (see its README).
   - The pixel style is generated, not hand-placed: the rig is drawn at game size with hard edges
     and outlined. Every slider value and kind gets pixel art for free, and an artist touches up
     parts rather than every player.
-- **Turnaround and walk:** front, side (mirrored for the other way) and back, each with an 8-frame
-  walk.
+- **Turnaround and poses:** front, side (mirrored for the other way) and back, the same three rows as
+  today's sheets, each with an 8-frame walk, plus **sitting** and **lying** as today's seats expect:
+  - sitting lowers the upper body (0.4 of the leg) and gives the legs their own drawing: a lap and two
+    knees from the front, just the seat of the trousers from behind, thigh out and shin down in profile;
+  - lying is the profile given a quarter turn (face and toes to the sky, head left, eyes shut) for
+    the front and side rows, and the front view with eyes shut for the back row.
+- **The rig itself goes into the game, drawn live** (not baked sheets): the game isn't live, so it's
+  done the right way for the end vision rather than in steps that would be thrown away. In order:
+  1. ✅ A spike: can Godot draw the rig well and fast enough? (Yes; below.)
+  2. ✅ The rig's definition as data, ported to GDScript, with sitting and lying.
+  3. The look as data: stored and checked by the server, with ownership of kinds, styles and items.
+  4. Drawing players in the game: sheets built when a look is first seen and cached, time-sliced;
+     then retuning seats, held items and the worlds that restyle visitors.
+  5. The creator screen.
+  6. Unlocking and buying kinds and styles.
+
+**The spike (2026-12):** a throwaway Godot project drew the rig's shapes as triangles (one draw call
+per sheet), from 27 poses a sheet (3 facings x 9 poses):
+
+| A whole sheet | Desktop | Web (headless Chromium) |
+|---|---|---|
+| Pixel | 20 to 28 ms | 35 to 48 ms |
+| Soft (drawn at 2x, averaged down) | 42 to 56 ms | 57 to 83 ms |
+| Reading the sheet back to an image | under 1 ms | 13 to 23 ms (software graphics) |
+
+A crowd averaged 45 ms of CPU per new look on the web, so sheets are built a few poses a frame rather
+than all at once. Godot's output matched the Python renders closely. Not yet measured on a real phone.
+
+**Step 2, built (2026-12):** `scripts/presentation/rig/`.
+- `data/rig/parts.json` (the fixed head-space shapes) and `data/rig/styles.json` (the five styles, and
+  which are starters) are written from the Python tool by `tools/charart/export_parts.py`.
+- `RigPerson` is a line-by-line port of the Python rig: `front(look, style, phase, back, pose)` and
+  `side(look, style, phase, pose)` return a `RigCanvas` (the shapes in drawing order, with the style's
+  treatment). Shapes that move with the sliders are built as numbers (`RigPath`); text is parsed only
+  for the data file's shapes, once.
+- `RigPainter` turns a canvas into one triangle list: curves flattened, shading clipped to its shape,
+  lines widened, Storybook's hatching and Inked's dots laid as geometry.
+- `tools/charart/parity.py` draws the cast both ways (600 poses: every style, view, walk, sit and lie)
+  and compares: 0.7% of pixels differ on average, 2.5% at worst (pencil hatching), all at edges.
+  `TestRig` checks paths, colours, and that every kind and feature draws in every style and pose.
 
 **Open:**
-- The diagonal facings (today's sheets have five rows).
-- How the rig becomes game art:
-  - baked sheets per player, or per part, as the wardrobe does today;
-  - how dyes, the `PlayerAppearance` schema and the creator UI change;
-  - how the server stores the style, kind and sliders.
-- What unlocks or costs what.
+- How the server stores and checks a look (step 3), and how today's wardrobe items and dyes map onto it.
+- What unlocks or costs what (before step 6).
+- Whether the Python rig stays as the design tool, kept in step by `parity.py`, or is retired once the
+  game's rig is the only one.
 - How a world's own art style meets a player's chosen style: issue #200, which plans an art style
   for each world.
 

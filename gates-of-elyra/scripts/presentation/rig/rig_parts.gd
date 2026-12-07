@@ -49,3 +49,8 @@ static func has(view: String, group: String, key: String) -> bool:
 static func head_width(shape: String) -> float:
 	var hw: Dictionary = parts()["head_widths"]
 	return hw.get(shape, 1.0)
+
+
+## Sitting lowers everything but the legs by this much of the leg's length.
+static func sit_drop() -> float:
+	return float(parts().get("sit_drop", 0.4))

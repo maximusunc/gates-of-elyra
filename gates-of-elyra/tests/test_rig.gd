@@ -14,6 +14,7 @@ static func run_all() -> int:
 	fails += _test_back_and_walk()
 	fails += _test_sliders_move_things()
 	fails += _test_same_look_same_drawing()
+	fails += _test_sit_and_lie()
 	return fails
 
 
@@ -140,4 +141,37 @@ static func _test_same_look_same_drawing() -> int:
 	var b := RigPainter.new()
 	b.paint(RigPerson.side({"hair": "curly"}, "button", 0.3), Transform2D.IDENTITY)
 	f += _ok(a.points == b.points and a.colors == b.colors, "the same look draws the same, every time")
+	return f
+
+
+static func _bounds(c: RigCanvas) -> Rect2:
+	var p := RigPainter.new()
+	p.paint(c, Transform2D.IDENTITY)
+	var r := Rect2(p.points[0], Vector2.ZERO)
+	for v in p.points:
+		r = r.expand(v)
+	return r
+
+
+static func _test_sit_and_lie() -> int:
+	var f := 0
+	var bad := []
+	for st in ["soft", "pixel", "storybook"]:
+		for look in _looks():
+			for c in [RigPerson.front(look, st, -1.0, false, "sit"), RigPerson.front(look, st, -1.0, true, "sit"),
+					RigPerson.side(look, st, 0.0, "sit"), RigPerson.side(look, st, 0.0, "lie"),
+					RigPerson.front(look, st, -1.0, false, "lie")]:
+				if not _draws(c):
+					bad.append("%s %s" % [st, look])
+	f += _ok(bad.is_empty(), "sitting and lying draw for every kind" + ("" if bad.is_empty() else " %s" % [bad]))
+	var stand := _bounds(RigPerson.side({}, "soft"))
+	var sit := _bounds(RigPerson.side({}, "soft", 0.0, "sit"))
+	f += _ok(sit.position.y > stand.position.y + 20.0, "sitting lowers the head")
+	f += _ok(absf(sit.end.y - stand.end.y) < 2.0, "a sitter's feet stay on the ground")
+	var front_sit := _bounds(RigPerson.front({}, "soft", -1.0, false, "sit"))
+	f += _ok(absf(front_sit.end.y - _bounds(RigPerson.front({}, "soft")).end.y) < 2.0, "from the front too")
+	var lie := RigPerson.side({}, "soft", 0.0, "lie")
+	var lb := _bounds(lie)
+	f += _ok(lie.w == 580.0 and lb.size.x > lb.size.y * 2.0, "lying is across the screen, on a square canvas")
+	f += _ok(Rect2(0, 0, 580, 580).encloses(lb), "lying fits its canvas")
 	return f

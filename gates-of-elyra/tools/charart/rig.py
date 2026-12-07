@@ -28,7 +28,7 @@ STYLES = {
                       headk=1.05, hk=0.96, eyes={"round": "comic", "dot": "comic", "calm": "comic"},
                       pattern="dots"),
     "pixel":     dict(line=False, lw=1.0, tint=None, shade=True, mute=-0.05, feature="#241a20",
-                      headk=1.2, hk=0.9, eyes={"round": "pixel", "dot": "pixel", "calm": "pixel", "comic": "pixel"},
+                      headk=1.2, hk=0.9, eyes={"round": "pixel", "dot": "pixel", "calm": "pixel", "comic": "pixel", "shut": "pixel_shut"},
                       pixel=True),
 }
 S = dict(STYLES["soft"])
@@ -183,6 +183,12 @@ def eyes(p, style, tf, iris="#2a2030"):
         elif style == "screen":
             p.blob(E(x, 8, 12, 14), "#7ff0e0", tf=tf)
             p.blob(E(x, 8, 7, 9), "#e6fffb", tf=tf)
+        elif style == "shut":      # asleep (lying down): a closed lid
+            p.stroke(f"M{x-12},14 Q{x},22 {x+12},14", w=4, tf=tf)
+        elif style == "pixel_shut":   # a lid chunky enough to survive at game size
+            p.blob(f"M{x-11},12 h22 v12 h-22 Z", iris, tf=tf)
+        elif style == "screen_shut":
+            p.stroke(f"M{x-10},10 L{x+10},10", color="#7ff0e0", w=4, tf=tf)
 
 def mouth(p, style, tf):
     if style == "smile":
@@ -200,6 +206,38 @@ def mouth(p, style, tf):
     elif style == "screen":
         p.stroke("M-16,46 Q0,56 16,46", color="#7ff0e0", w=4, tf=tf)
 
+# ------------------------------------------------------------ sitting
+SIT_DROP = 0.4   # sitting lowers the upper body by this much of the leg (the old sheets: 3 px of 32)
+
+def sit_legs_front(p, cx, G, hip, hy, lw_, shoe_h, shin_fill, lap_fill, shoes, back):
+    """The legs of someone sitting, seen from the front (or from behind, back=True). hy is where
+    the hips sit (the feet stay on the ground, G). From the front the thighs come toward you,
+    foreshortened into a lap with two knees catching the light, the shins below; from behind
+    the legs go away from you, so only the seat of the trousers shows under the body."""
+    lxl, lxr = cx - hip * 0.46, cx + hip * 0.46
+    x0, x1 = lxl - lw_ - 3, lxr + lw_ + 3
+    if back:
+        b = hy + 14
+        p.shape(f"M{x0},{hy-8} H{x1} V{b-8} Q{x1},{b} {x1-10},{b} H{x0+10} Q{x0},{b} {x0},{b-8} Z", lap_fill,
+                shade=f"M{cx+hip*0.2},{hy-20} h100 v60 h-100 Z", sfill=dark(lap_fill))
+        return
+    knee = hy + 22
+    for s in (-1, 1):
+        lx = lxl if s < 0 else lxr
+        top = knee - 10
+        p.shape(f"M{lx-lw_},{top} h{2*lw_} v{G-shoe_h-6-top} h{-2*lw_} Z", shin_fill,
+                shade=f"M{lx+lw_*0.3},{top-4} h{lw_*2} v{G-top} h{-lw_*2} Z", sfill=dark(shin_fill))
+        tr, tl = (10 if s > 0 else 0), (10 if s < 0 else 0)
+        p.shape(f"M{lx-lw_-2},{G-shoe_h-4} Q{lx},{G-shoe_h-10} {lx+lw_+2},{G-shoe_h-4} "
+                f"L{lx+lw_+2+tr},{G-4} Q{lx+lw_+tr},{G} {lx+lw_-6+tr},{G} "
+                f"L{lx-lw_+6-tl},{G} Q{lx-lw_-tl},{G} {lx-lw_-2-tl},{G-4} Z",
+                shoes, shade=f"M{lx-60},{G-7} H{lx+60} V{G+10} H{lx-60} Z", sfill=dark(shoes, 0.35))
+    knees = "".join(f'<path d="{E(lx, knee - 4, lw_ * 0.7, 6)}" fill="{light(lap_fill, 0.2)}"/>' for lx in (lxl, lxr))
+    p.shape(f"M{x0},{hy-8} H{x1} V{knee-6} Q{x1},{knee+4} {lxr},{knee+4} Q{lxr-lw_},{knee+4} {cx},{knee-4} "
+            f"Q{lxl+lw_},{knee+4} {lxl},{knee+4} Q{x0},{knee+4} {x0},{knee-6} Z", lap_fill,
+            shade=f"M{lxr+lw_*0.3},{hy-20} h60 v60 h-60 Z", sfill=dark(lap_fill), extra=knees)
+
+
 # ------------------------------------------------------------ the character
 def person(
     height=1.0, build=1.0, head=1.0, belly=0.0, legs_len=1.0,
@@ -209,8 +247,11 @@ def person(
     horns=None, antennae=False, tail=None, spots=None,
     top="sweater", top_color="#c9603d", bottom="trousers", bottom_color="#4f6a8a",
     shoes="#6b4630", accent="#f4e6cc", scarf=None, belly_color=None,
-    W=300, H=580, crop=None, view="front", phase=None,
+    W=300, H=580, crop=None, view="front", phase=None, pose=None,
 ):
+    """pose: None (standing or walking), "sit" (on a seat: the upper body lowered, the legs
+    their own drawing) or "lie" (on your back: here, the upright view with the eyes shut; see
+    rig_side.side for lying across the screen)."""
     head *= S.get("headk", 1.0); height *= S.get("hk", 1.0)
     eyes_style = S.get("eyes", {}).get(eyes_style, eyes_style)
     nose = nose or S.get("nose", False)
@@ -227,6 +268,11 @@ def person(
     hy = sh_y - R * 0.82
     hw = {"round": 1.0, "wide": 1.12, "oval": 0.9, "square": 1.04}[head_shape]
     tf = f"translate({cx},{hy}) scale({R/100*hw},{R/100})"
+    if pose:
+        phase = None
+    drop = leg * SIT_DROP if pose == "sit" else 0   # sitting lowers everything but the legs
+    if pose == "lie":
+        eyes_style = S.get("eyes", {}).get("shut", "shut")
 
     p.add(f'<ellipse cx="{cx}" cy="{G+4}" rx="{sw+50}" ry="11" fill="#1b2a1a" opacity=".16"/>')
     import math
@@ -240,21 +286,22 @@ def person(
         lifts, swing, bob = {-1: 0, 1: 0}, 0, 0
     if back:   # seen from behind, the left and right swap
         lifts = {-1: lifts[1], 1: lifts[-1]}
-    p.add(f'<g transform="translate(0,{-bob:.2f})">')
+    p.add(f'<g transform="translate(0,{drop - bob:.2f})">')
+    tG = G - drop   # a tail that reaches the ground still does
 
     # tail behind everything (in front, from behind)
     def draw_tail():
       if tail == "dino":
         if back:
-            p.shape(f"M{cx-22},{hip_y-20} C{cx-20},{hip_y+40} {cx+20},{G-30} {cx+70},{G-6} C{cx+40},{G+4} {cx-10},{G-20} {cx-30},{hip_y+30} "
+            p.shape(f"M{cx-22},{hip_y-20} C{cx-20},{hip_y+40} {cx+20},{tG-30} {cx+70},{tG-6} C{cx+40},{tG+4} {cx-10},{tG-20} {cx-30},{hip_y+30} "
                     f"C{cx-34},{hip_y+10} {cx-34},{hip_y-10} {cx-22},{hip_y-20} Z", skin, sfill=dark(skin, 0.2))
             for i in range(4):
                 tx, ty = cx - 26 + i * 14, hip_y - 10 + i * 30
                 p.shape(f"M{tx},{ty} l-14,-6 l8,16 Z", spots or dark(skin, 0.3), lw=2.5)
             return
-        p.shape(f"M{cx+hip-10},{hip_y-30} C{cx+hip+60},{hip_y-20} {cx+hip+90},{hip_y+30} {cx+hip+110},{G-10} "
-                f"C{cx+hip+70},{G-14} {cx+hip+20},{hip_y+40} {cx+hip-14},{hip_y+10} Z", skin,
-                shade=f"M{cx},{hip_y+10} L{cx+hip+120},{G} V{G+40} H{cx} Z", sfill=dark(skin, 0.2))
+        p.shape(f"M{cx+hip-10},{hip_y-30} C{cx+hip+60},{hip_y-20} {cx+hip+90},{hip_y+30} {cx+hip+110},{tG-10} "
+                f"C{cx+hip+70},{tG-14} {cx+hip+20},{hip_y+40} {cx+hip-14},{hip_y+10} Z", skin,
+                shade=f"M{cx},{hip_y+10} L{cx+hip+120},{tG} V{tG+40} H{cx} Z", sfill=dark(skin, 0.2))
         for i in range(4):
             tx, ty = cx + hip + 18 + i * 22, hip_y - 16 + i * 26
             p.shape(f"M{tx},{ty} l12,-14 l6,18 Z", spots or dark(skin, 0.3), lw=2.5)
@@ -283,7 +330,12 @@ def person(
     lw_ = 15 * build ** 0.5 + 2
     leg_fill = bottom_color if bottom == "trousers" else skin
     G0 = G
-    for s in (-1, 1):
+    if pose == "sit":
+        p.add(f'<g transform="translate(0,{-drop:.2f})">')   # the legs stay on the ground
+        sit_legs_front(p, cx, G, hip, hip_y + drop, lw_, shoe_h, leg_fill,
+                       bottom_color if bottom in ("trousers", "shorts") else skin, shoes, back)
+        p.add('</g>')
+    for s in ((-1, 1) if pose != "sit" else ()):
         G = G0 - lifts[s]
         lx = cx + s * (hip * 0.46)
         p.shape(f"M{lx-lw_},{hip_y-6} h{2*lw_} v{leg - lifts[s]} h{-2*lw_} Z", leg_fill,
@@ -440,7 +492,7 @@ def person(
 
     # face features
     if kind == "robot":
-        eyes(p, "screen", tf); mouth(p, "screen", tf)
+        eyes(p, "screen_shut" if pose == "lie" else "screen", tf); mouth(p, "screen", tf)
     else:
         if blush:
             for s in (-1, 1):

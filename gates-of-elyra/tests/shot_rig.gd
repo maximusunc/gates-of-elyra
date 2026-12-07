@@ -3,7 +3,7 @@ extends SceneTree
 ## as a PNG, to compare against the Python design tool (tools/charart/parity.py runs this). Needs
 ## a real renderer (not --headless):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --script res://tests/shot_rig.gd -- <jobs.json>
-## jobs.json: {"scale": 2, "jobs": [{"look": {...}, "style": "soft", "view": "front", "phase": -1, "out": "/abs/x.png"}]}
+## jobs.json: {"scale": 2, "jobs": [{"look": {...}, "style": "soft", "view": "front", "phase": -1, "pose": "", "out": "/abs/x.png"}]}
 ## Each pose is drawn on its rig canvas (300 x 580, 340 x 580 in profile) times scale, transparent.
 
 var _jobs: Array = []
@@ -51,9 +51,9 @@ func _process(_delta: float) -> bool:
 	var t := Time.get_ticks_usec()
 	var canvas: RigCanvas
 	if job.view == "side":
-		canvas = RigPerson.side(job.look, job.style, maxf(0.0, job.get("phase", 0.0)))
+		canvas = RigPerson.side(job.look, job.style, maxf(0.0, job.get("phase", 0.0)), job.get("pose", ""))
 	else:
-		canvas = RigPerson.front(job.look, job.style, job.get("phase", -1.0), job.view == "back")
+		canvas = RigPerson.front(job.look, job.style, job.get("phase", -1.0), job.view == "back", job.get("pose", ""))
 	var p := RigPainter.new()
 	p.seg_px = 1.0
 	p.paint(canvas, Transform2D(0.0, Vector2(_scale, _scale), 0.0, Vector2.ZERO))

@@ -162,12 +162,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
-> **Player revamp (2026-12, design only, nothing in the game yet):** the player art is being redesigned
+> **Player revamp (2026-12, in progress; players still use the old wardrobe):** the player art is being redesigned
 > as one parametric rig (body sliders, layered features, a **kind**: person, critter, dino, alien, robot)
 > drawn in a **style** the player chooses. Soft, Pixel and Button are starters; Storybook and Inked unlock.
 > Everyone starts as a person, and other kinds are unlocked or bought. Pixel sprites use a 40 px cell. The
 > drawing tool is `gates-of-elyra/tools/charart/`. Decisions and open questions are in
 > `docs/player-appearance-design.md` ("Player revamp"). World art styles are planned separately (#200).
+> The rig itself goes into the game, drawn live: its shapes are data (`data/rig/`, written by
+> `tools/charart/export_parts.py`) and `scripts/presentation/rig/` is a GDScript port (`RigPerson` builds
+> a pose's shapes, sitting and lying included; `RigPainter` turns them into one triangle list), checked
+> against the Python tool by `tools/charart/parity.py`. Next: the look stored on the server, then drawing
+> players with it.
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the

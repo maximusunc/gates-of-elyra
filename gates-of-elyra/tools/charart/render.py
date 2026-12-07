@@ -4,6 +4,7 @@
     python render.py walk    OUT [names] [--style pixel]     8-frame walk in each facing, a GIF per player
     python render.py kinds   OUT                             dino, alien, robot and fox in every style
     python render.py pixel   OUT [names] [--tall 40]         game-size pixel sprites (front, side, back)
+    python render.py poses   OUT [names] [--style soft]      sitting (front, side, back) and lying (across, along)
 
 Names come from cast.CAST (default: all of them). Pixel sprites are drawn at --tall pixels
 (40 by default: the size chosen for players in the game) with hard edges, then outlined.
@@ -23,10 +24,42 @@ GRASS = (179, 204, 147, 255)
 PIXEL_TALL = 40
 
 
-def svg_for(kw, view, phase=None):
+def svg_for(kw, view, phase=None, pose=None):
     if view == "side":
-        return rig_side.side(**kw, phase=phase or 0.0)
-    return rig.person(**kw, view=view, phase=phase)
+        return rig_side.side(**kw, phase=phase or 0.0, pose=pose)
+    return rig.person(**kw, view=view, phase=phase, pose=pose)
+
+
+POSES = [("front", "sit"), ("side", "sit"), ("back", "sit"), ("side", "lie"), ("front", "lie")]
+
+
+def poses(out, names, style, tall):
+    """Each player sitting (front, side, back) and lying (across the screen, then along it), in a row."""
+    rig.set_style(style)
+    jobs = []
+    for n in names:
+        for v, ps in POSES:
+            svg = svg_for(CAST[n], v, pose=ps)
+            if style == "pixel":
+                svg = re.sub(r'width="(\d+)" height="580"',
+                             lambda m: f'width="{round(int(m.group(1)) * tall / 580)}" height="{tall}" shape-rendering="crispEdges"',
+                             svg, count=1)
+            jobs.append((svg, os.path.join(out, f"{n}_{style}_{v}_{ps}.png"), 1))
+    rig.set_style("soft")
+    shoot(jobs, out)
+    k = 6 if style == "pixel" else 1
+    cell = (tall + 2) * k if style == "pixel" else 300
+    sheet = Image.new("RGBA", (cell * len(POSES), cell * len(names)), GRASS)
+    for r, n in enumerate(names):
+        for c, (v, ps) in enumerate(POSES):
+            im = Image.open(os.path.join(out, f"{n}_{style}_{v}_{ps}.png")).convert("RGBA")
+            if style == "pixel":
+                im = outline(im)
+                im = im.resize((im.width * k, im.height * k), Image.NEAREST)
+            else:
+                im.thumbnail((cell, cell * 580 // max(im.width, 580)))
+            sheet.alpha_composite(im, (c * cell + (cell - im.width) // 2, r * cell + (cell - im.height) // 2))
+    sheet.save(os.path.join(out, f"poses_{style}.png"))
 
 
 def at_size(svg, tall):
@@ -164,7 +197,7 @@ def kinds(out, tall):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["stills", "walk", "kinds", "pixel"])
+    ap.add_argument("what", choices=["stills", "walk", "kinds", "pixel", "poses"])
     ap.add_argument("out")
     ap.add_argument("names", nargs="*")
     ap.add_argument("--style", default=None, choices=STYLES)
@@ -176,6 +209,8 @@ if __name__ == "__main__":
         stills(a.out, names, a.style or "soft")
     elif a.what == "pixel":
         pixel(a.out, names, a.tall)
+    elif a.what == "poses":
+        poses(a.out, names, a.style or "soft", a.tall)
     elif a.what == "walk":
         walk(a.out, names, a.style or "soft", a.tall)
     else:

@@ -38,10 +38,17 @@ def side(
     horns=None, antennae=False, tail=None, spots=None,
     top="sweater", top_color="#c9603d", bottom="trousers", bottom_color="#4f6a8a",
     shoes="#6b4630", accent="#f4e6cc", scarf=None, belly_color=None,
-    W=340, H=580, phase=0.0, **_):
+    W=340, H=580, phase=0.0, pose=None, **_):
+    """pose: None (standing or walking), "sit" (on a seat: the thigh straight out, the shin
+    down) or "lie" (on your back, eyes shut: this view given a quarter turn, so you lie across
+    the screen in profile, face and toes to the sky, head to the left, on a 580 x 580 canvas)."""
     head *= S.get("headk", 1.0); height *= S.get("hk", 1.0)
     eyes_style = S.get("eyes", {}).get(eyes_style, eyes_style)
-    p = Pic(W, H)
+    if pose:
+        phase = 0.0
+    if pose == "lie":
+        eyes_style = S.get("eyes", {}).get("shut", "shut")
+    p = Pic(H if pose == "lie" else W, H)
     cx, G = W / 2 + 2, H - 40
     R = 74 * head
     shoe_h = 16
@@ -56,8 +63,13 @@ def side(
     tf = f"translate({cx + R*0.08},{hy}) scale({R/100*hw},{R/100})"
     a = 26 * math.sin(2 * math.pi * phase)
     drop = (leg + shoe_h) * (1 - math.cos(math.radians(abs(a))))
-    p.add(f'<ellipse cx="{cx}" cy="{G+4}" rx="{d+46}" ry="11" fill="#1b2a1a" opacity=".16"/>')
-    p.add(f'<g transform="translate(0,{drop:.2f})">')
+    sd = leg * rig.SIT_DROP if pose == "sit" else 0   # sitting lowers everything but the legs
+    tG = G - sd
+    if pose == "lie":   # a quarter turn about the middle of a square canvas
+        p.add(f'<g transform="rotate(-90 {H/2} {H/2}) translate({(H - W) / 2},0)">')
+    else:
+        p.add(f'<ellipse cx="{cx}" cy="{G+4}" rx="{d+46}" ry="11" fill="#1b2a1a" opacity=".16"/>')
+    p.add(f'<g transform="translate(0,{drop + sd:.2f})">')
     lw_ = 15 * build ** 0.5 + 2
     leg_fill = bottom_color if bottom == "trousers" else skin
     arm_len = torso * 0.92
@@ -96,9 +108,9 @@ def side(
     # behind: far arm, tail, long hair, far leg
     arm_at(a * 0.8, True)
     if tail == "dino":
-        p.shape(f"M{cx-d+6},{hip_y-40} C{cx-d-50},{hip_y-30} {cx-d-90},{hip_y+30} {cx-d-120},{G-8} "
-                f"C{cx-d-80},{G-12} {cx-d-30},{hip_y+40} {cx-d+10},{hip_y+10} Z", skin, sfill=dark(skin, 0.2),
-                shade=f"M{cx-200},{hip_y+20} H{cx} V{G+20} H{cx-200} Z")
+        p.shape(f"M{cx-d+6},{hip_y-40} C{cx-d-50},{hip_y-30} {cx-d-90},{hip_y+30} {cx-d-120},{tG-8} "
+                f"C{cx-d-80},{tG-12} {cx-d-30},{hip_y+40} {cx-d+10},{hip_y+10} Z", skin, sfill=dark(skin, 0.2),
+                shade=f"M{cx-200},{hip_y+20} H{cx} V{tG+20} H{cx-200} Z")
         for i in range(4):
             tx, ty = cx - d - 20 - i * 24, hip_y - 26 + i * 26
             p.shape(f"M{tx},{ty} l-12,-14 l-4,18 Z", spots or dark(skin, 0.3), lw=2.5)
@@ -110,8 +122,32 @@ def side(
         p.shape(E(cx - d - 6, hip_y - 6, 16, 14), light(skin, 0.3))
     if hair == "long" and kind != "robot":
         pass
-    leg_at(-a, True)
-    leg_at(a, False)
+    def sit_leg(far):
+        k = 0.22 if far else 0.0
+        ox = -8 if far else 0
+        lf = dark(leg_fill, k) if k else leg_fill
+        th = bottom_color if bottom in ("trousers", "shorts") else skin
+        th = dark(th, k) if k else th
+        sc = dark(shoes, k) if k else shoes
+        hy = hip_y + sd
+        kx = cx + leg * 0.5 + ox
+        top_ = G - shoe_h - 4
+        p.shape(f"M{kx-lw_},{hy} h{2*lw_} v{top_-hy} h{-2*lw_} Z", lf,
+                shade=f"M{kx+lw_*0.3},{hy-10} h{lw_*2} v{leg+20} h{-lw_*2} Z", sfill=dark(lf))
+        p.shape(f"M{kx-lw_-2},{top_-4} Q{kx},{top_-10} {kx+lw_+2},{top_-4} L{kx+lw_+14},{top_+shoe_h-8} "
+                f"Q{kx+lw_+18},{top_+shoe_h} {kx+lw_+8},{top_+shoe_h} L{kx-lw_},{top_+shoe_h} Q{kx-lw_-4},{top_+shoe_h} {kx-lw_-2},{top_+shoe_h-4} Z",
+                sc, shade=f"M{kx-60},{top_+shoe_h-4} h120 v20 h-120 Z", sfill=dark(sc, 0.35))
+        p.shape(f"M{cx-lw_+ox},{hy-lw_} H{kx} Q{kx+lw_},{hy-lw_} {kx+lw_},{hy} Q{kx+lw_},{hy+lw_} {kx},{hy+lw_} H{cx-lw_+ox} Z", th,
+                shade=f"M{cx-60},{hy+lw_*0.3} h200 v40 h-200 Z", sfill=dark(th))
+
+    if pose == "sit":   # the legs stay on the ground
+        p.add(f'<g transform="translate(0,{-sd:.2f})">')
+        sit_leg(True)
+        sit_leg(False)
+        p.add('</g>')
+    else:
+        leg_at(-a, True)
+        leg_at(a, False)
 
     # torso
     hem = hip_y + (leg * 0.45 if top == "coat" else leg * 0.55 if top == "dress" else 6)
@@ -181,7 +217,10 @@ def side(
     # face
     if kind == "robot":
         p.shape("M30,-62 L84,-62 L84,64 L30,64 Z", "#1d2c3a", tf=tf, lw=3)
-        p.blob(E(64, 2, 9, 12), "#7ff0e0", tf=tf)
+        if pose == "lie":
+            p.stroke("M56,4 L72,4", color="#7ff0e0", w=4, tf=tf)
+        else:
+            p.blob(E(64, 2, 9, 12), "#7ff0e0", tf=tf)
         p.stroke("M54,40 Q64,48 74,40", color="#7ff0e0", w=4, tf=tf)
         for i in range(3):
             p.stroke(f"M-60,{-30 + i*22} L-10,{-30 + i*22}", color=dark(skin, 0.35), w=4, tf=tf)
@@ -211,6 +250,10 @@ def side(
             p.shape(E(ex, ey + 6, 12, 19), "#fff", tf=tf, lw=3); p.blob(E(ex + 4, ey + 10, 7, 11), "#2a2030", tf=tf)
         elif st == "pixel":
             p.blob(f"M{ex-6},{ey-4} h14 v32 h-14 Z", "#2a2030", tf=tf); p.blob(f"M{ex+1},{ey-4} h7 v10 h-7 Z", "#fff", tf=tf)
+        elif st == "pixel_shut":
+            p.blob(f"M{ex-6},{ey+6} h14 v12 h-14 Z", "#2a2030", tf=tf)
+        elif st == "shut":
+            p.stroke(f"M{ex-9},{ey+8} Q{ex},{ey+15} {ex+9},{ey+8}", w=4, tf=tf)
         if kind == "critter":
             p.shape("M118,22 Q132,24 134,34 Q126,40 118,36 Z", "#3a2a2a", tf=tf, lw=2)
             p.stroke("M110,52 Q118,58 124,52", w=3.5, tf=tf)
@@ -246,4 +289,6 @@ def side(
         p.stroke(E(58, 12, 16, 20), color=glasses, w=3.5, tf=tf)
         p.stroke("M42,8 L-14,4", color=glasses, w=3.5, tf=tf)
     p.add('</g>')
+    if pose == "lie":
+        p.add('</g>')
     return p.svg()

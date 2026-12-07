@@ -10,6 +10,10 @@ extends RefCounted
 ## with tools/charart/parity (see the README). Shapes that move with the sliders are built
 ## as numbers here; fixed head-space shapes come from data/rig/parts.json.
 ##
+## A POSE: "" (standing, or walking at a phase 0..1), "sit" (on a seat: the upper body lowered,
+## the legs their own drawing) or "lie" (on your back, eyes shut: side() lies across the screen
+## on a 580 x 580 canvas, head to the left; front() is the upright view for lying along it).
+##
 ## Colours are hex strings. An empty string means "none" for the optional features
 ## (beard, glasses, horns, antennae, tail, spots, scarf, belly_color).
 
@@ -56,7 +60,8 @@ static func _light(c: String, t: float = 0.25) -> String:
 
 # ================================================================== front and back
 
-static func front(look: Dictionary, style_name: String = "soft", phase: float = -1.0, back: bool = false) -> RigCanvas:
+static func front(look: Dictionary, style_name: String = "soft", phase: float = -1.0, back: bool = false,
+		pose: String = "") -> RigCanvas:
 	var st := RigParts.style(style_name)
 	var o := with_defaults(look)
 	var p := RigCanvas.new(st, 300.0, 580.0)
@@ -98,6 +103,12 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 	var hy := sh_y - R * 0.82
 	var hw := RigParts.head_width(o.head_shape)
 	var tf := Transform2D(0.0, Vector2(R / 100.0 * hw, R / 100.0), 0.0, Vector2(cx, hy))
+	if pose != "":
+		phase = -1.0
+	var drop := leg * RigParts.sit_drop() if pose == "sit" else 0.0   # sitting lowers all but the legs
+	if pose == "lie":
+		eyes_style = eyes_map.get("shut", "shut")
+	var tG := G - drop   # a tail that reaches the ground still does
 
 	# the walk: each foot lifts in turn, the arms swing, the body bobs
 	var lifts := [0.0, 0.0]   # [left (s = -1), right (s = 1)]
@@ -110,11 +121,11 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 		bob = absf(cos(TAU * phase)) * 5.0
 	if back:   # seen from behind, the left and right swap
 		lifts = [lifts[1], lifts[0]]
-	p.push(Transform2D(0.0, Vector2(0.0, -bob)))
+	p.push(Transform2D(0.0, Vector2(0.0, drop - bob)))
 
 	# tail behind everything (in front, from behind)
 	if not back:
-		_front_tail(p, tail, skin, spots, cx, hip, hip_y, G, back)
+		_front_tail(p, tail, skin, spots, cx, hip, hip_y, tG, back)
 
 	# back hair (behind the body for long hair)
 	if RigParts.has("front", "hair_back", hair) and kind != "robot" and not back:
@@ -130,7 +141,12 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 	# legs
 	var lw_ := 15.0 * sqrt(build) + 2.0
 	var leg_fill := bottom_color if bottom == "trousers" else skin
-	for i in 2:
+	if pose == "sit":
+		p.push(Transform2D(0.0, Vector2(0.0, -drop)))   # the legs stay on the ground
+		_sit_legs_front(p, cx, G, hip, hip_y + drop, lw_, shoe_h, leg_fill,
+				bottom_color if bottom in ["trousers", "shorts"] else skin, shoes, back)
+		p.pop()
+	for i in (2 if pose != "sit" else 0):
 		var s := -1.0 if i == 0 else 1.0
 		var lift: float = lifts[i]
 		var g := G - lift
@@ -211,7 +227,7 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 				.habs(cx + 200.0).vabs(sh_y - 10.0).z(),
 			_dark(top_color), true, 3.5, extra)
 	if back:
-		_front_tail(p, tail, skin, spots, cx, hip, hip_y, G, back)
+		_front_tail(p, tail, skin, spots, cx, hip, hip_y, tG, back)
 	if top in ["sweater", "tee", "dress", "overalls"] and not back:
 		p.shape(_p().m(cx - 20.0, sh_y + 1.0).q(cx, sh_y + 16.0, cx + 20.0, sh_y + 1.0).z(),
 				accent if top != "tee" else _dark(top_color, 0.1), null, "", true, 3.0)
@@ -260,7 +276,7 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 
 	# face features
 	if kind == "robot":
-		_eyes(p, "screen", tf)
+		_eyes(p, "screen_shut" if pose == "lie" else "screen", tf)
 		_mouth(p, "screen", tf)
 	else:
 		if o.blush:
@@ -291,6 +307,41 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 		p.stroke(RigPath.parse("M-14,8 Q0,2 14,8"), gl, 3.5, tf)
 	p.pop()
 	return p
+
+
+## The legs of someone sitting, from the front (or from behind, back = true). hy is where the
+## hips sit; the feet stay on the ground (G). From the front the thighs come toward you,
+## foreshortened into a lap with two knees catching the light, the shins below; from behind the
+## legs go away from you, so only the seat of the trousers shows under the body.
+static func _sit_legs_front(p: RigCanvas, cx: float, G: float, hip: float, hy: float, lw_: float, shoe_h: float,
+		shin_fill: String, lap_fill: String, shoes: String, back: bool) -> void:
+	var lxl := cx - hip * 0.46
+	var lxr := cx + hip * 0.46
+	var x0 := lxl - lw_ - 3.0
+	var x1 := lxr + lw_ + 3.0
+	if back:
+		var b := hy + 14.0
+		p.shape(_p().m(x0, hy - 8.0).habs(x1).vabs(b - 8.0).q(x1, b, x1 - 10.0, b).habs(x0 + 10.0).q(x0, b, x0, b - 8.0).z(),
+				lap_fill, _rect(cx + hip * 0.2, hy - 20.0, 100.0, 60.0), _dark(lap_fill))
+		return
+	var knee := hy + 22.0
+	for s in [-1.0, 1.0]:
+		var lx := lxl if s < 0.0 else lxr
+		var top := knee - 10.0
+		p.shape(_rect(lx - lw_, top, 2.0 * lw_, G - shoe_h - 6.0 - top), shin_fill,
+				_rect(lx + lw_ * 0.3, top - 4.0, lw_ * 2.0, G - top), _dark(shin_fill))
+		var tr := 10.0 if s > 0.0 else 0.0
+		var tl := 10.0 if s < 0.0 else 0.0
+		p.shape(_p().m(lx - lw_ - 2.0, G - shoe_h - 4.0).q(lx, G - shoe_h - 10.0, lx + lw_ + 2.0, G - shoe_h - 4.0)
+				.l(lx + lw_ + 2.0 + tr, G - 4.0).q(lx + lw_ + tr, G, lx + lw_ - 6.0 + tr, G)
+				.l(lx - lw_ + 6.0 - tl, G).q(lx - lw_ - tl, G, lx - lw_ - 2.0 - tl, G - 4.0).z(),
+				shoes, _p().m(lx - 60.0, G - 7.0).habs(lx + 60.0).vabs(G + 10.0).habs(lx - 60.0).z(), _dark(shoes, 0.35))
+	var knees: Array = []
+	for lx in [lxl, lxr]:
+		knees.append(RigCanvas.raw(RigPath.oval(lx, knee - 4.0, lw_ * 0.7, 6.0), _light(lap_fill, 0.2)))
+	p.shape(_p().m(x0, hy - 8.0).habs(x1).vabs(knee - 6.0).q(x1, knee + 4.0, lxr, knee + 4.0).q(lxr - lw_, knee + 4.0, cx, knee - 4.0)
+			.q(lxl + lw_, knee + 4.0, lxl, knee + 4.0).q(x0, knee + 4.0, x0, knee - 6.0).z(), lap_fill,
+			_rect(lxr + lw_ * 0.3, hy - 20.0, 60.0, 60.0), _dark(lap_fill), true, 3.5, knees)
 
 
 static func _shine(view: String, hair_color: String, tf: Transform2D) -> RigShape:
@@ -419,6 +470,12 @@ static func _eyes(p: RigCanvas, style: String, tf: Transform2D) -> void:
 			"screen":
 				p.blob(RigPath.oval(x, 8.0, 12.0, 14.0), SCREEN, tf)
 				p.blob(RigPath.oval(x, 8.0, 7.0, 9.0), "#e6fffb", tf)
+			"shut":   # asleep (lying down): a closed lid
+				p.stroke(_p().m(x - 12.0, 14.0).q(x, 22.0, x + 12.0, 14.0), RigCanvas.LINE, 4.0, tf)
+			"pixel_shut":   # a lid chunky enough to survive at game size
+				p.blob(_rect(x - 11.0, 12.0, 22.0, 12.0), IRIS, tf)
+			"screen_shut":
+				p.stroke(_p().m(x - 10.0, 10.0).l(x + 10.0, 10.0), SCREEN, 4.0, tf)
 
 
 static func _mouth(p: RigCanvas, style: String, tf: Transform2D) -> void:
@@ -441,15 +498,19 @@ static func _mouth(p: RigCanvas, style: String, tf: Transform2D) -> void:
 
 # ================================================================== profile
 
-static func side(look: Dictionary, style_name: String = "soft", phase: float = 0.0) -> RigCanvas:
+static func side(look: Dictionary, style_name: String = "soft", phase: float = 0.0, pose: String = "") -> RigCanvas:
 	var st := RigParts.style(style_name)
 	var o := with_defaults(look)
-	var p := RigCanvas.new(st, 340.0, 580.0)
+	var p := RigCanvas.new(st, 580.0 if pose == "lie" else 340.0, 580.0)
+	if pose != "":
+		phase = 0.0
 
 	var height: float = float(o.height) * float(st.get("hk", 1.0))
 	var head: float = float(o.head) * float(st.get("headk", 1.0))
 	var eyes_map: Dictionary = st.get("eyes", {})
 	var eyes_style: String = eyes_map.get(o.eyes_style, o.eyes_style)
+	if pose == "lie":
+		eyes_style = eyes_map.get("shut", "shut")
 	var build: float = o.build
 	var belly: float = o.belly
 	var kind: String = o.kind
@@ -468,7 +529,7 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 	var tail: String = o.tail
 	var ear: String = o.ear
 
-	var cx := p.w / 2.0 + 2.0
+	var cx := 340.0 / 2.0 + 2.0
 	var G := p.h - 40.0
 	var R := 74.0 * head
 	var shoe_h := 16.0
@@ -483,21 +544,26 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 	var tf := Transform2D(0.0, Vector2(R / 100.0 * hw, R / 100.0), 0.0, Vector2(cx + R * 0.08, hy))
 	var a := 26.0 * sin(TAU * phase)
 	var drop := (leg + shoe_h) * (1.0 - cos(deg_to_rad(absf(a))))
-	p.push(Transform2D(0.0, Vector2(0.0, drop)))
+	var sd := leg * RigParts.sit_drop() if pose == "sit" else 0.0   # sitting lowers all but the legs
+	var tG := G - sd
+	if pose == "lie":   # a quarter turn about the middle of a square canvas: face and toes to the sky
+		p.push(RigCanvas.rotate_about(-90.0, p.h / 2.0, p.h / 2.0) * Transform2D(0.0, Vector2((p.h - 340.0) / 2.0, 0.0)))
+	p.push(Transform2D(0.0, Vector2(0.0, drop + sd)))
 	var arm_len := torso * 0.92
 	var limbs := {
 		"cx": cx, "hip_y": hip_y, "sh_y": sh_y, "leg": leg, "shoe_h": shoe_h, "arm_len": arm_len,
 		"lw": 15.0 * sqrt(build) + 2.0, "leg_fill": bottom_color if o.bottom == "trousers" else skin,
 		"bottom": o.bottom, "bottom_color": bottom_color, "shoes": o.shoes, "skin": skin,
-		"top_color": top_color, "sleeve": top in ["sweater", "coat"],
+		"top_color": top_color, "sleeve": top in ["sweater", "coat"], "G": G, "sd": sd,
+		"thigh": bottom_color if o.bottom in ["trousers", "shorts"] else skin,
 	}
 
 	# behind: far arm, tail, far leg
 	_side_arm(p, limbs, a * 0.8, true)
 	if tail == "dino":
-		p.shape(_p().m(cx - d + 6.0, hip_y - 40.0).c(cx - d - 50.0, hip_y - 30.0, cx - d - 90.0, hip_y + 30.0, cx - d - 120.0, G - 8.0)
-				.c(cx - d - 80.0, G - 12.0, cx - d - 30.0, hip_y + 40.0, cx - d + 10.0, hip_y + 10.0).z(), skin,
-				_p().m(cx - 200.0, hip_y + 20.0).habs(cx).vabs(G + 20.0).habs(cx - 200.0).z(), _dark(skin, 0.2))
+		p.shape(_p().m(cx - d + 6.0, hip_y - 40.0).c(cx - d - 50.0, hip_y - 30.0, cx - d - 90.0, hip_y + 30.0, cx - d - 120.0, tG - 8.0)
+				.c(cx - d - 80.0, tG - 12.0, cx - d - 30.0, hip_y + 40.0, cx - d + 10.0, hip_y + 10.0).z(), skin,
+				_p().m(cx - 200.0, hip_y + 20.0).habs(cx).vabs(tG + 20.0).habs(cx - 200.0).z(), _dark(skin, 0.2))
 		for i in 4:
 			var tx := cx - d - 20.0 - i * 24.0
 			var ty := hip_y - 26.0 + i * 26.0
@@ -508,8 +574,14 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 				null, "", true, 3.5, [RigCanvas.raw(RigPath.oval(cx - d - 34.0, hip_y - 138.0, 22.0, 20.0), _light(skin, 0.6))])
 	elif tail == "stub":
 		p.shape(RigPath.oval(cx - d - 6.0, hip_y - 6.0, 16.0, 14.0), _light(skin, 0.3))
-	_side_leg(p, limbs, -a, true)
-	_side_leg(p, limbs, a, false)
+	if pose == "sit":   # the legs stay on the ground
+		p.push(Transform2D(0.0, Vector2(0.0, -sd)))
+		_side_sit_leg(p, limbs, true)
+		_side_sit_leg(p, limbs, false)
+		p.pop()
+	else:
+		_side_leg(p, limbs, -a, true)
+		_side_leg(p, limbs, a, false)
 
 	# torso
 	var hem := hip_y + (leg * 0.45 if top == "coat" else (leg * 0.55 if top == "dress" else 6.0))
@@ -582,7 +654,10 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 	# face
 	if kind == "robot":
 		p.shape(RigPath.parse("M30,-62 L84,-62 L84,64 L30,64 Z"), "#1d2c3a", null, "", true, 3.0, [], tf)
-		p.blob(RigPath.oval(64.0, 2.0, 9.0, 12.0), SCREEN, tf)
+		if pose == "lie":
+			p.stroke(RigPath.parse("M56,4 L72,4"), SCREEN, 4.0, tf)
+		else:
+			p.blob(RigPath.oval(64.0, 2.0, 9.0, 12.0), SCREEN, tf)
 		p.stroke(RigPath.parse("M54,40 Q64,48 74,40"), SCREEN, 4.0, tf)
 		for i in 3:
 			p.stroke(_p().m(-60.0, -30.0 + i * 22.0).l(-10.0, -30.0 + i * 22.0), _dark(skin, 0.35), 4.0, tf)
@@ -638,6 +713,8 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 		p.stroke(RigPath.oval(58.0, 12.0, 16.0, 20.0), gl, 3.5, tf)
 		p.stroke(RigPath.parse("M42,8 L-14,4"), gl, 3.5, tf)
 	p.pop()
+	if pose == "lie":
+		p.pop()
 	return p
 
 
@@ -662,6 +739,31 @@ static func _side_leg(p: RigCanvas, k: Dictionary, angle: float, far: bool) -> v
 			.l(cx - lw_, top_ + shoe_h).q(cx - lw_ - 4.0, top_ + shoe_h, cx - lw_ - 2.0, top_ + shoe_h - 4.0).z(),
 			sc, _rect(cx - 60.0, top_ + shoe_h - 4.0, 120.0, 20.0), _dark(sc, 0.35))
 	p.pop()
+
+
+## A seated leg in profile: the thigh straight out from the hip, the shin hanging down to the
+## shoe. Drawn in ground space (the feet on G); the far leg a little back and darker.
+static func _side_sit_leg(p: RigCanvas, k: Dictionary, far: bool) -> void:
+	var cx: float = k.cx
+	var leg: float = k.leg
+	var lw_: float = k.lw
+	var shoe_h: float = k.shoe_h
+	var G: float = k.G
+	var t := 0.22 if far else 0.0
+	var ox := -8.0 if far else 0.0
+	var lf: String = _dark(k.leg_fill, t) if far else k.leg_fill
+	var th: String = _dark(k.thigh, t) if far else k.thigh
+	var sc: String = _dark(k.shoes, t) if far else k.shoes
+	var hy: float = float(k.hip_y) + float(k.sd)
+	var kx := cx + leg * 0.5 + ox
+	var top_ := G - shoe_h - 4.0
+	p.shape(_rect(kx - lw_, hy, 2.0 * lw_, top_ - hy), lf, _rect(kx + lw_ * 0.3, hy - 10.0, lw_ * 2.0, leg + 20.0), _dark(lf))
+	p.shape(_p().m(kx - lw_ - 2.0, top_ - 4.0).q(kx, top_ - 10.0, kx + lw_ + 2.0, top_ - 4.0)
+			.l(kx + lw_ + 14.0, top_ + shoe_h - 8.0).q(kx + lw_ + 18.0, top_ + shoe_h, kx + lw_ + 8.0, top_ + shoe_h)
+			.l(kx - lw_, top_ + shoe_h).q(kx - lw_ - 4.0, top_ + shoe_h, kx - lw_ - 2.0, top_ + shoe_h - 4.0).z(),
+			sc, _rect(kx - 60.0, top_ + shoe_h - 4.0, 120.0, 20.0), _dark(sc, 0.35))
+	p.shape(_p().m(cx - lw_ + ox, hy - lw_).habs(kx).q(kx + lw_, hy - lw_, kx + lw_, hy).q(kx + lw_, hy + lw_, kx, hy + lw_)
+			.habs(cx - lw_ + ox).z(), th, _rect(cx - 60.0, hy + lw_ * 0.3, 200.0, 40.0), _dark(th))
 
 
 static func _side_arm(p: RigCanvas, k: Dictionary, angle: float, far: bool) -> void:
@@ -729,3 +831,7 @@ static func _side_eye(p: RigCanvas, st: String, ex: float, ey: float, tf: Transf
 		"pixel":
 			p.blob(_rect(ex - 6.0, ey - 4.0, 14.0, 32.0), IRIS, tf)
 			p.blob(_rect(ex + 1.0, ey - 4.0, 7.0, 10.0), "#fff", tf)
+		"pixel_shut":
+			p.blob(_rect(ex - 6.0, ey + 6.0, 14.0, 12.0), IRIS, tf)
+		"shut":
+			p.stroke(_p().m(ex - 9.0, ey + 8.0).q(ex, ey + 15.0, ex + 9.0, ey + 8.0), RigCanvas.LINE, 4.0, tf)

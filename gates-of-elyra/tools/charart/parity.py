@@ -19,7 +19,8 @@ from render import shoot, STYLES
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.normpath(os.path.join(HERE, "..", ".."))
 COLOR_KEYS = ("beard", "glasses", "horns", "antennae", "tail", "spots", "scarf", "belly_color")
-POSES = [("front", None), ("back", None), ("side", 0.0), ("front", 0.25), ("side", 0.25)]
+POSES = [("front", None, None), ("back", None, None), ("side", 0.0, None), ("front", 0.25, None), ("side", 0.25, None),
+         ("front", None, "sit"), ("back", None, "sit"), ("side", None, "sit"), ("side", None, "lie"), ("front", None, "lie")]
 SCALE = 2
 
 
@@ -33,8 +34,9 @@ def game_look(kw):
     return out
 
 
-def svg(kw, view, phase):
-    s = rig_side.side(**kw, phase=phase or 0.0) if view == "side" else rig.person(**kw, view=view, phase=phase)
+def svg(kw, view, phase, pose):
+    s = (rig_side.side(**kw, phase=phase or 0.0, pose=pose) if view == "side"
+         else rig.person(**kw, view=view, phase=phase, pose=pose))
     return re.sub(r'<ellipse[^>]*fill="#1b2a1a"[^>]*/>', "", s, count=1)   # the ground shadow isn't the rig's
 
 
@@ -65,10 +67,11 @@ def main():
     for st in styles:
         rig.set_style(st)
         for n in names:
-            for view, ph in POSES:
-                tag = f"{n}_{st}_{view}" + ("" if ph is None or (view == "side" and ph == 0.0) else f"_{ph}")
-                jobs.append((svg(CAST[n], view, ph), os.path.join(out, tag + "_py.png"), SCALE))
-                gd.append({"look": game_look(CAST[n]), "style": st, "view": view,
+            for view, ph, pose in POSES:
+                tag = (f"{n}_{st}_{view}" + ("" if ph is None or (view == "side" and ph == 0.0) else f"_{ph}")
+                       + (f"_{pose}" if pose else ""))
+                jobs.append((svg(CAST[n], view, ph, pose), os.path.join(out, tag + "_py.png"), SCALE))
+                gd.append({"look": game_look(CAST[n]), "style": st, "view": view, "pose": pose or "",
                            "phase": -1 if ph is None else ph, "out": os.path.join(out, tag + "_gd.png"), "tag": tag})
     rig.set_style("soft")
     shoot(jobs, out)
