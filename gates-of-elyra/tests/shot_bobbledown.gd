@@ -11,8 +11,8 @@ extends SceneTree
 
 const BOBBLEDOWN_ID := "77777777-7777-7777-7777-777777777777"
 const LOOKS := [
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
-	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband", "accessory": "base:glasses" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
+	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
+	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "glasses": "#2b211c", "scarf": "#d0a33a" },
 ]
 const WAIT := 150
 
@@ -216,7 +216,7 @@ func _peer_at(at: Vector2, face: Vector2, look: int, comp: Vector2) -> void:
 	pd._on_peer_joined(pid)
 	root.get_node("/root/Net").emit_signal("state_received", pid, { "p": at, "pf": face, "c": comp, "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, face)

@@ -36,9 +36,9 @@ func _draw() -> void:
 	var side := 1.0
 	if absf(f.x) > 0.35:
 		side = signf(f.x)
-	var hand := Vector2(6.0 * side, -8.0)
+	var hand := Vector2(6.0 * side, (parent as PlayerView).anchor_y("hand") + 1.0 if parent is PlayerView else -8.0)
 	if f.y < -0.5:
-		hand = Vector2(-6.0, -10.0)
+		hand = Vector2(-6.0, hand.y - 2.0)
 	var breathe := 0.75 + 0.25 * sin(_t * 2.2)
 	# the warm pool of light on the ground round you (two soft rings, faint, so it reads as light not paint)
 	draw_circle(Vector2(0, -2), GLOW_RADIUS, Color(1.0, 0.82, 0.46, 0.06 * breathe))

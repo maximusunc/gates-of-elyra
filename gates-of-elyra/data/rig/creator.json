@@ -1,0 +1,92 @@
+{
+  "_comment": "The creator screen (CreatorScreen over LookEditor; docs/player-appearance-design.md, 'Player revamp', step 5). Its tabs, in order, and each tab's sections, top to bottom. A section edits one field of the look (data/rig/options.json says what it may be). 'tiles': a picture of you with each choice ('crop': full, head or lower; 'names' are the words read out under it and by the screen reader); 'colour': suggested swatches and a '+' for any colour (an optional colour also offers None); 'slider': the field's range from options.json, 'ends' its two words; 'toggles': on/off flags. A choice missing from 'names' shows its own id, capitalised. Edit by hand.",
+  "eyebrow": "Make yourself",
+  "heading": "Who are you today?",
+  "done": "Done",
+  "picker": { "heading": "Any colour", "done": "Use this colour" },
+  "tabs": [
+    {
+      "id": "style", "label": "Style",
+      "sections": [
+        { "type": "tiles", "field": "style", "label": "How you're drawn", "crop": "full",
+          "names": { "soft": "Soft", "pixel": "Pixel", "button": "Button", "storybook": "Storybook", "inked": "Inked" } },
+        { "type": "tiles", "field": "kind", "label": "Kind", "crop": "full",
+          "names": { "person": "Person", "critter": "Critter", "dino": "Dino", "alien": "Alien", "robot": "Robot" } }
+      ]
+    },
+    {
+      "id": "body", "label": "Body",
+      "sections": [
+        { "type": "colour", "field": "skin", "label": "Skin",
+          "swatches": ["#f6d7bf", "#eec3a1", "#d9a07a", "#b97a53", "#8d5a3b", "#5e3b28", "#9cc9a3", "#a9b8e0"] },
+        { "type": "slider", "field": "height", "label": "Height", "ends": ["Short", "Tall"] },
+        { "type": "slider", "field": "build", "label": "Build", "ends": ["Slight", "Sturdy"] },
+        { "type": "slider", "field": "head", "label": "Head", "ends": ["Small", "Big"] },
+        { "type": "slider", "field": "legs_len", "label": "Legs", "ends": ["Short", "Long"] },
+        { "type": "slider", "field": "belly", "label": "Belly", "ends": ["Flat", "Round"] }
+      ]
+    },
+    {
+      "id": "face", "label": "Face",
+      "sections": [
+        { "type": "tiles", "field": "head_shape", "label": "Head", "crop": "head",
+          "names": { "round": "Round", "wide": "Wide", "oval": "Oval", "square": "Square" } },
+        { "type": "tiles", "field": "eyes_style", "label": "Eyes", "crop": "head",
+          "names": { "round": "Round", "dot": "Dots", "calm": "Calm", "happy": "Happy", "big": "Big" } },
+        { "type": "tiles", "field": "mouth_style", "label": "Mouth", "crop": "head",
+          "names": { "smile": "Smile", "open": "Open", "cat": "Cat", "flat": "Flat", "fang": "Fang" } },
+        { "type": "tiles", "field": "ear", "label": "Ears", "crop": "head",
+          "names": { "round": "Round", "pointy": "Pointy", "cat": "Cat", "bear": "Bear", "floppy": "Floppy", "none": "None" } },
+        { "type": "toggles", "label": "Details", "fields": ["nose", "blush", "freckles"],
+          "names": { "nose": "Nose", "blush": "Blush", "freckles": "Freckles" } }
+      ]
+    },
+    {
+      "id": "hair", "label": "Hair",
+      "sections": [
+        { "type": "tiles", "field": "hair", "label": "Hair", "crop": "head",
+          "names": { "none": "None", "short": "Short", "bob": "Bob", "long": "Long", "bun": "Bun", "curly": "Curly", "braids": "Braids", "mohawk": "Mohawk" } },
+        { "type": "colour", "field": "hair_color", "label": "Hair colour",
+          "swatches": ["#2a2228", "#3a2a4a", "#7a4a2e", "#d36b3a", "#e3be6e", "#c8c4d4", "#3f8c86", "#e4574e"] },
+        { "type": "colour", "field": "beard", "label": "Beard",
+          "swatches": ["#2a2228", "#7a4a2e", "#d36b3a", "#e3be6e", "#c8c4d4"] }
+      ]
+    },
+    {
+      "id": "clothes", "label": "Clothes",
+      "sections": [
+        { "type": "tiles", "field": "top", "label": "Top", "crop": "full",
+          "names": { "sweater": "Sweater", "tee": "Tee", "coat": "Coat", "dress": "Dress", "overalls": "Overalls" } },
+        { "type": "colour", "field": "top_color", "label": "Top colour",
+          "swatches": ["#c9603d", "#e2a23b", "#6f9a4e", "#3f8c86", "#4f6a8a", "#7b5aa6", "#d77a9a", "#e9e2d0"] },
+        { "type": "tiles", "field": "bottom", "label": "Bottom", "crop": "lower",
+          "names": { "trousers": "Trousers", "shorts": "Shorts", "none": "None" } },
+        { "type": "colour", "field": "bottom_color", "label": "Bottom colour",
+          "swatches": ["#4f6a8a", "#2f3a4a", "#6b4630", "#8a8f5a", "#c9603d", "#3f8c86", "#a7a2b8", "#e9e2d0"] },
+        { "type": "colour", "field": "shoes", "label": "Shoes",
+          "swatches": ["#6b4630", "#2f2a2a", "#8a5a3c", "#c9603d", "#4f6a8a", "#e9e2d0"] },
+        { "type": "colour", "field": "accent", "label": "Trim",
+          "swatches": ["#f4e6cc", "#f2c65a", "#e4574e", "#5ec4b6", "#2f2a2a", "#ffffff"] },
+        { "type": "colour", "field": "scarf", "label": "Scarf",
+          "swatches": ["#e4574e", "#f2c65a", "#5ec4b6", "#7b5aa6", "#e9e2d0", "#4f6a8a"] }
+      ]
+    },
+    {
+      "id": "extras", "label": "Extras",
+      "sections": [
+        { "type": "colour", "field": "glasses", "label": "Glasses",
+          "swatches": ["#2f2a2a", "#8a5a3c", "#c9a24a", "#e4574e", "#5ec4b6"] },
+        { "type": "colour", "field": "horns", "label": "Horns",
+          "swatches": ["#f4e6cc", "#c9a27a", "#6b4630", "#e4574e", "#7b5aa6"] },
+        { "type": "colour", "field": "antennae", "label": "Antennae",
+          "swatches": ["#2f2a2a", "#6f9a4e", "#5ec4b6", "#e4574e", "#f2c65a"] },
+        { "type": "tiles", "field": "tail", "label": "Tail", "crop": "full",
+          "names": { "": "None", "stub": "Stub", "fluffy": "Fluffy", "dino": "Dino" } },
+        { "type": "colour", "field": "spots", "label": "Spots",
+          "swatches": ["#5e3b28", "#e9e2d0", "#e4574e", "#6f9a4e", "#7b5aa6"] },
+        { "type": "colour", "field": "belly_color", "label": "Belly patch",
+          "swatches": ["#f4e6cc", "#f6d7bf", "#e3be6e", "#a9d0c8", "#d77a9a"] }
+      ]
+    }
+  ]
+}

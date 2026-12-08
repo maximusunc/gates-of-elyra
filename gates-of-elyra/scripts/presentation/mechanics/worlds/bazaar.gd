@@ -484,7 +484,7 @@ func _fill_crowd(id: String) -> void:
 		pp.name = "BzShopper_%s_%d" % [id, k]
 		pp.set_style(kit.style)
 		kit.scenery.add_child(pp)
-		pp.apply_identity(looks[(int(c["seed"]) + k) % looks.size()])
+		pp.apply_look(looks[(int(c["seed"]) + k) % looks.size()], "soft")
 		var spot: Vector2 = spots[k]
 		var from := spot - toward.normalized() * 50.0 + Vector2(_rng.randf_range(-30, 30), 0)
 		pp.position = from
@@ -885,7 +885,7 @@ func _build_pedlar() -> void:
 	_pedlar_node.name = "BzPedlar"
 	_pedlar_node.set_style(kit.style)
 	kit.scenery.add_child(_pedlar_node)
-	_pedlar_node.apply_identity(_pcfg.get("look", {}))
+	_pedlar_node.apply_look(_pcfg.get("look", {}), "soft")
 	var at := WorldData.to_vec2(_pcfg.get("at", [0, 0]))
 	_pedlar_node.position = at
 	_pedlar_node.set_remote_state(at, WorldData.to_vec2(_pcfg.get("face", [0, 1])))

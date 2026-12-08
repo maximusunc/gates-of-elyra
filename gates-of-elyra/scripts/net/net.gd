@@ -60,15 +60,13 @@ signal connection_failed()   # we never reached the server (bad URL / refused / 
 signal disconnected()        # an established link dropped (server quit / we left)
 ## Our server-canonical save arrived after joining a world: our companion + wardrobe to adopt. Either
 ## value is null for a brand-new player. Untyped so null passes.
-signal save_loaded(companion, appearance)
-## The economy snapshot arrived after joining a world (per-user, same in every world): our wallet and
-## the shop's color stock, each color flagged owned. currency is the spend currency's name (e.g.
-## "coins"); colors is an Array of { item_def_id, name, color_slot, ramp, swatch, price, owned }.
-signal economy_loaded(currency: String, balance: int, colors: Array)
-## A shop purchase resolved. On success: the bought color's id + our new balance (the color is now
-## owned). On failure: the id we tried + a short reason string (insufficient_funds, already_owned, …).
-signal purchase_succeeded(item_def_id: int, balance: int)
-signal purchase_failed(item_def_id: int, reason: String)
+signal save_loaded(companion)
+## Our look for the rig (PlayerLook), as the server keeps it: on load, and after set_look (failed: the server
+## couldn't store it, and this is the look it still has).
+signal look_received(look: Dictionary, failed: bool)
+## The economy snapshot arrived after joining a world (per-user, same in every world): our wallet.
+## currency is the spend currency's name (e.g. "coins").
+signal economy_loaded(currency: String, balance: int)
 ## The server resolved a salamander-hunt reward claim: how many we found, the coins it paid out (the
 ## SERVER decides the amount; 0 below the reward threshold), and our new wallet balance.
 signal hunt_reward(found: int, amount: int, balance: int)
@@ -169,6 +167,12 @@ signal world_spec_unchanged(world_id: String)
 ## reason "unknown_world"; usually the server hasn't been seeded). The lobby surfaces this instead of
 ## hanging on "loading".
 signal world_join_failed(reason: String)
+# The server's side of the world we're in broke while the connection stayed up (see ChannelRecovery).
+# lost: we're quietly trying to rejoin once. restored: that worked. broken: we gave up; the player is told
+# and offered Back to the Vale / Try again (rejoin_world). Until restored, nothing we send reaches the world.
+signal world_link_lost(world_id: String)
+signal world_link_restored(world_id: String)
+signal world_link_broken(world_id: String, world_name: String)
 ## Our first join this run asked to RESUME where we left off, and the server says we were last in a
 ## DIFFERENT world (one we can still enter): it refused this join so we can go there instead. Not a
 ## failure — the not-yet-built world just re-targets (see world_controller).
@@ -317,6 +321,10 @@ var _join_in_flight: bool = false
 var _ref: int = 0
 # The join_ref of our current world channel (reused as join_ref on its frames, phoenix.js-style).
 var _world_join_ref: String = ""
+# The server's side of our current world died (phx_error / phx_close for our join): there's no channel to
+# leave, and what to do next is ChannelRecovery's call.
+var _world_dead := false
+var _recovery := ChannelRecovery.new()
 # The world we WANT to be in (persists across a reconnect so we rejoin it) and the one we're CURRENTLY
 # joined to. Both are world_ids (strings). "" = none.
 var _desired_world: String = ""
@@ -327,6 +335,8 @@ var _heartbeat_accum: float = 0.0
 var _local_identity: Dictionary = {}
 # In-session mirror of our server-canonical save; survives world-scene reloads (Net is an autoload).
 var _session_save: Dictionary = {}
+## Our look as the server keeps it (Server.Look); empty until the first load.
+var _look: Dictionary = {}
 # Cached world specs by world_id: { world_id: { "etag": String, "version": int, "spec": Dictionary } }.
 # Kept across world hops and reconnects (and, via the on-disk mirror in CACHE_DIR, across sessions) so
 # revisits skip the download — the server is asked only to confirm the cached etag is still current.
@@ -437,6 +447,8 @@ func _process(delta: float) -> void:
 				# Join whatever world the world layer asked for (queued before we were open).
 				_switch_to_world()
 			_pump_heartbeat(delta)
+			if _recovery.state == ChannelRecovery.REJOINING and _recovery.timed_out(Time.get_ticks_msec()):
+				_give_up_world()
 			while _socket.get_available_packet_count() > 0:
 				_handle_frame(_socket.get_packet().get_string_from_utf8())
 		WebSocketPeer.STATE_CLOSING:
@@ -564,12 +576,14 @@ func enter_world(world_id: String, known_etag: String = "") -> void:
 
 ## Leave the current world without dropping the socket (rarely needed directly; travel uses enter_world).
 func leave_world() -> void:
-	if _current_world != "":
+	if _current_world != "" and not _world_dead:
 		_send_raw([_world_join_ref, _next_ref(), _world_topic(_current_world), "phx_leave", {}])
 	_current_world = ""
 	_desired_world = ""
 	_joined = false
 	_join_in_flight = false
+	_world_dead = false
+	_recovery.reset()
 
 
 ## The cached spec for a world (its { core, profiles }), or {} if we haven't fetched it this session.
@@ -629,21 +643,26 @@ func broadcast_state(payload: Dictionary) -> void:
 	_push_event("state", _encode_state(payload))
 
 
-## Persist our companion + wardrobe to the server (per-user, the SOLE save). Mirrors in-session too.
-func push_save(companion: Dictionary, appearance: Dictionary) -> void:
-	_session_save = { "companion": companion, "appearance": appearance }
+## Persist our companion to the server (per-user, the SOLE save). Mirrors in-session too. (Our look is set
+## on its own, set_look, and checked by the server.)
+func push_save(companion: Dictionary) -> void:
+	_session_save = { "companion": companion }
 	if not _can_send():
 		return
-	_push_event("save", { "companion": companion, "appearance": appearance })
+	_push_event("save", { "companion": companion })
 
 
-## Ask the server to BUY a color from the shop. The purchase is server-authoritative (it sinks the
-## price and grants the color atomically); the outcome arrives back as purchase_succeeded /
-## purchase_failed. A no-op until we've joined a world (the server stamps our id from the socket).
-func buy_color(item_def_id: int) -> void:
+## Our look for the rig, as the server keeps it (empty before the first load).
+func look() -> Dictionary:
+	return _look
+
+
+## Set our look. Cleaned here by the same rules as the server (PlayerLook), which cleans it again, stores it
+## and answers with look_received; everyone else sees the server's copy. A no-op until joined.
+func set_look(look_: Dictionary) -> void:
 	if not _can_send():
 		return
-	_push_event("buy", { "item_def_id": item_def_id })
+	_push_event("set_look", { "look": PlayerLook.clean(look_) })
 
 
 ## Tell the server we finished the salamander hunt, reporting how many of the ten we found. The reward
@@ -1453,6 +1472,49 @@ func _world_topic(world_id: String) -> String:
 	return "world:" + world_id
 
 
+## The server's side of our current world is gone (see ChannelRecovery): stop sending to it, then either
+## rejoin quietly or give up and let the player choose.
+func _on_world_lost() -> void:
+	_joined = false
+	_join_in_flight = false
+	_world_dead = true
+	var wid := _current_world
+	if _recovery.lost(Time.get_ticks_msec()) == "rejoin":
+		world_link_lost.emit(wid)
+		_switch_to_world()
+	else:
+		world_link_broken.emit(wid, world_name(wid))
+
+
+## A rejoin took too long. Stop waiting for it (a late welcome would put us back in a world the player was
+## just told is broken), and let the player choose.
+func _give_up_world() -> void:
+	if _join_in_flight and _current_world != "":
+		_send_raw([_world_join_ref, _next_ref(), _world_topic(_current_world), "phx_leave", {}])
+	_join_in_flight = false
+	_joined = false
+	_world_dead = true
+	world_link_broken.emit(_current_world, world_name(_current_world))
+
+
+## Try again, from the "Something went wrong" card: one more rejoin of the same world.
+func rejoin_world() -> void:
+	if _current_world == "":
+		return
+	_recovery.retry(Time.get_ticks_msec())
+	_desired_world = _current_world
+	_joined = false
+	_join_in_flight = false
+	_world_dead = true
+	_switch_to_world()
+
+
+## A world's name as the server last told us ("" if we never had its spec).
+func world_name(world_id: String) -> String:
+	var entry: Variant = _world_specs.get(world_id, {})
+	return String((entry as Dictionary).get("name", "")) if entry is Dictionary else ""
+
+
 func _can_send() -> bool:
 	return is_active() and _joined and _current_world != ""
 
@@ -1470,9 +1532,12 @@ func _switch_to_world() -> void:
 	# connect gate ("Connected! Loading…").
 	if _current_world == wid and (_joined or _join_in_flight):
 		return
-	# Leave the old world channel (using ITS join_ref) before switching.
-	if _current_world != "" and _current_world != wid:
+	if _current_world != wid:
+		_recovery.reset()   # another world on purpose: whatever broke in the last one is behind us
+	# Leave the old world channel (using ITS join_ref) before switching. A dead one has nothing to leave.
+	if _current_world != "" and _current_world != wid and not _world_dead:
 		_send_raw([_world_join_ref, _next_ref(), _world_topic(_current_world), "phx_leave", {}])
+	_world_dead = false
 	_current_world = wid
 	_joined = false
 	_join_in_flight = true
@@ -1515,9 +1580,12 @@ func _reset_socket() -> void:
 	_ref = 0
 	_world_join_ref = ""
 	_current_world = ""
+	_world_dead = false
+	_recovery.reset()
 	_heartbeat_accum = 0.0
 	# A new session reloads the companion from the server; don't carry it across a reconnect.
 	_session_save = {}
+	_look = {}
 	# Keep _desired_world (so a reconnect rejoins the same world), _local_identity, and _world_specs.
 
 
@@ -1551,6 +1619,11 @@ func _handle_frame(text: String) -> void:
 		payload = {}
 	if event == "phx_reply":
 		_handle_reply(arr, payload)
+	elif event == "phx_error" or event == "phx_close":
+		# The server's side of a channel ended: phx_error when it crashed, phx_close when it was closed
+		# (the world channel never closes itself). Only our CURRENT join matters; an old world's is history.
+		if _current_world != "" and String(arr[2]) == _world_topic(_current_world) and str(arr[0]) == _world_join_ref:
+			_on_world_lost()
 	else:
 		_dispatch(event, payload)
 
@@ -1561,12 +1634,22 @@ func _handle_frame(text: String) -> void:
 func _handle_reply(arr: Array, payload: Dictionary) -> void:
 	if String(payload.get("status", "")) != "error":
 		return
-	if String(arr[1]) != _world_join_ref:
-		return
 	var response: Variant = payload.get("response", {})
 	var reason := "join_failed"
 	if response is Dictionary:
 		reason = String((response as Dictionary).get("reason", reason))
+	if String(arr[1]) != _world_join_ref:
+		# "unmatched topic": we sent to our world and the server has no channel there any more (it died and
+		# its phx_error went astray). Belt and braces: treat it as lost too.
+		if reason == "unmatched topic" and _joined and _current_world != "" and String(arr[2]) == _world_topic(_current_world):
+			_on_world_lost()
+		return
+	if reason != "relocate" and _recovery.join_failed():
+		_joined = false
+		_join_in_flight = false
+		_world_dead = true
+		world_link_broken.emit(_current_world, world_name(_current_world))
+		return
 	_joined = false
 	_join_in_flight = false
 	if reason == "relocate":
@@ -1609,6 +1692,8 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			_resume_pending = false
 			_join_in_flight = false
 			_flush_identity()
+			if _recovery.joined():
+				world_link_restored.emit(_current_world)
 			var peers: Variant = payload.get("peers", [])
 			if peers is Array:
 				for peer in peers:
@@ -1645,18 +1730,21 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 					state_received.emit(pair[0], pair[1])
 		"load":
 			var companion: Variant = payload.get("companion")
-			var appearance: Variant = payload.get("appearance")
 			if companion is Dictionary:
 				_session_save["companion"] = companion
-			if appearance is Dictionary:
-				_session_save["appearance"] = appearance
-			save_loaded.emit(companion, appearance)
+			# our look first, so we're dressed before anything reacts to the save
+			var look_: Variant = payload.get("look")
+			if look_ is Dictionary:
+				_look = look_
+				look_received.emit(_look, false)
+			save_loaded.emit(companion)
+		"look":
+			var kept: Variant = payload.get("look")
+			if kept is Dictionary:
+				_look = kept
+				look_received.emit(_look, bool(payload.get("failed", false)))
 		"economy":
-			var colors: Variant = payload.get("colors", [])
-			economy_loaded.emit(
-				String(payload.get("currency", "")),
-				int(payload.get("balance", 0)),
-				colors if colors is Array else [])
+			economy_loaded.emit(String(payload.get("currency", "")), int(payload.get("balance", 0)))
 		"inventory":
 			var items: Variant = payload.get("items", [])
 			_inventory = (items as Array).duplicate(true) if items is Array else []
@@ -1736,10 +1824,6 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			firefly_caught.emit(int(payload.get("count", 0)))
 		"firefly_refused":
 			firefly_refused.emit(String(payload.get("reason", "")))
-		"bought":
-			purchase_succeeded.emit(int(payload.get("item_def_id", 0)), int(payload.get("balance", 0)))
-		"buy_failed":
-			purchase_failed.emit(int(payload.get("item_def_id", 0)), String(payload.get("reason", "")))
 		"hunt_reward":
 			hunt_reward.emit(
 				int(payload.get("found", 0)),

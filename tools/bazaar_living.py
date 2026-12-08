@@ -244,16 +244,8 @@ def rumours():
 
 
 def person(r):
-    hair = ["base:hair_short", "base:hair_long", "base:hair_spiky"]
-    tops = ["base:tee", "base:tank"]
-    skin = ["golden", "umber", "rose", "fair"]
-    hair_c = ["bark", "chestnut", "wheat", "slate", "ember"]
-    cloth = ["river", "clay", "moss", "violet", "stone", "gold"]
-    eq = {"body": "base:body", "legwear": "base:pants", "outfit": r.choice(tops), "footwear": "base:shoes", "hair": r.choice(hair)}
-    if r.random() < 0.3:
-        eq["headwear"] = "base:headband"
-    return {"equipped": eq, "colors": {"skin_tone": r.choice(skin), "hair_color": r.choice(hair_c), "top_color": r.choice(cloth),
-                                       "legwear_color": r.choice(cloth), "footwear_color": r.choice(cloth), "headwear_color": r.choice(cloth)}}
+    import rig_people
+    return rig_people.person(r)
 
 
 def build(stalls, holders, special, sq_center, walkable):

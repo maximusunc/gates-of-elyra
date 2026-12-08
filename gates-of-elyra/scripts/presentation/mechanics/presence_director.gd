@@ -16,9 +16,8 @@ extends Node
 ## and building or freeing puppets is spread over frames, so a crowd arriving, or a walk past many people,
 ## never stalls a frame. A puppet away from the screen sleeps (no processing at all) until it comes near.
 
-## A brand-new player (no appearance stored on the server yet) needs to CREATE their look before the
-## world seeds their save. The world listens for this to open the first-run customizer; on confirm it
-## calls apply_local_look(), which is the first push_save that makes the chosen look canonical.
+## A brand-new player (no companion saved on the server yet): the world shows the welcome card, and the
+## search for their companion begins after it.
 signal needs_creation
 
 const NET_SEND_INTERVAL := 1.0 / 20.0  # how often we broadcast our pair's transforms while they change (~20 Hz)
@@ -100,7 +99,12 @@ func setup(player: PlayerView, companion: CompanionView, scenery: Node2D, style:
 	Net.identity_received.connect(_on_identity_received)
 	Net.state_received.connect(_on_state_received)
 	Net.save_loaded.connect(_on_save_loaded)
+	Net.look_received.connect(_on_look_received)
 	Net.disconnected.connect(_on_disconnected)
+	# The server's side of this world broke (Net / ChannelRecovery): the others there are gone from our view
+	# too (they'd only freeze), and a rejoin's welcome brings back whoever is still here.
+	Net.world_link_lost.connect(func(_w: String) -> void: _on_disconnected())
+	Net.world_link_broken.connect(func(_w: String, _n: String) -> void: _on_disconnected())
 
 
 ## Hand over the world's walkable bounds (computed during the build) so remote positions can be clamped.
@@ -119,9 +123,16 @@ func set_crowd(block: Variant) -> void:
 ## Re-dress from the in-session save the server already gave us: hopping between worlds reloads the scene
 ## with a fresh placeholder companion, so if we're already connected we adopt the held save at once.
 func apply_session_save_if_any() -> void:
+	# Our look: the server's, held since we joined; or, with no server (offline runs, smoke tests), the
+	# starting look.
+	var look := Net.look()
+	if not look.is_empty():
+		_player.apply_look(look)
+	elif not Net.is_active():
+		_player.apply_look(PlayerLook.starter())
 	if Net.has_session_save():
 		var s := Net.session_save()
-		_apply_server_save(s.get("companion"), s.get("appearance"))
+		_apply_server_save(s.get("companion"))
 
 
 ## How many other players are in this world with us, drawn or not (the place chip's "N here", the Ruin's
@@ -176,9 +187,9 @@ func push_save_periodic(delta: float) -> void:
 	push_save()
 
 
-## Send the current companion self + worn wardrobe up as the canonical save.
+## Send the current companion self up as the canonical save.
 func push_save() -> void:
-	Net.push_save(_companion.self_dict(), _player.appearance_dict())
+	Net.push_save(_companion.self_dict())
 
 
 ## Persist on the ways a session can end (window close, app backgrounded, world hop / quit), if connected.
@@ -193,7 +204,6 @@ func flush_save_on_exit() -> void:
 func _local_identity() -> Dictionary:
 	var out := {
 		"name": "Friend",
-		"appearance": _player.appearance_dict(),
 		"companion_look": _companion.resting_look_payload(),
 		"companion_form": _companion.companion_form_payload(),
 		"held": _held,
@@ -292,38 +302,33 @@ func _on_local_form_changed() -> void:
 
 
 ## Our canonical save arrived from the server (or nulls for a brand-new player).
-func _on_save_loaded(companion, appearance) -> void:
-	_apply_server_save(companion, appearance)
+func _on_save_loaded(companion) -> void:
+	_apply_server_save(companion)
 
 
-## Adopt a loaded save. A returning player's stored companion + look are applied and re-broadcast.
-## A brand-new player (no appearance stored yet) is instead sent through first-run CREATION: we hold
-## off seeding the server and raise needs_creation, and the world drives apply_local_look() on confirm
-## — so the FIRST thing saved is the look the player actually chose, not a silent default.
-func _apply_server_save(companion, appearance) -> void:
+## Our look, as the server keeps it (on joining, and after we set one): what we're drawn with.
+func _on_look_received(look: Dictionary, _failed: bool) -> void:
+	_player.apply_look(look)
+
+
+## Adopt a loaded save. A returning player's stored companion is applied and our identity re-broadcast.
+## A brand-new player (no companion saved yet) is welcomed first (needs_creation): the world shows the
+## welcome card and the search for their companion begins after it; the companion is saved from then on.
+func _apply_server_save(companion) -> void:
 	var had_companion := companion is Dictionary and not (companion as Dictionary).is_empty()
-	var had_appearance := appearance is Dictionary and not (appearance as Dictionary).is_empty()
 	if had_companion:
 		_companion.replace_self(companion)
-	if had_appearance:
-		_player.apply_appearance(appearance)
-	if not had_appearance:
-		# Brand-new player: let the world run creation; it will apply_local_look() (first push_save).
-		needs_creation.emit()
-		return
-	# Our relayed presentation identity may have changed (loaded look) — refresh it for peers.
 	Net.set_local_identity(_local_identity())
 	if not had_companion:
-		push_save()  # rare partial save: seed the companion self we started with
+		needs_creation.emit()
+		push_save()  # seed the companion self we start with
 
 
-## Adopt a look the player just chose (first-run creation OR a wardrobe change): dress the live avatar,
-## re-broadcast our identity so friends re-render us, and persist it to the server as the canonical save.
-## The single write path both entry points share.
+## Set our look (the creator screen, later): drawn at once, then sent to the server, which checks it, keeps
+## it and shows it to everyone (its answer comes back through look_received).
 func apply_local_look(look: Dictionary) -> void:
-	_player.apply_appearance(look)
-	Net.set_local_identity(_local_identity())
-	push_save()
+	_player.apply_look(look)
+	Net.set_look(look)
 
 
 # --- The roster: everyone in the world, as data -------------------------------------------------------
@@ -523,10 +528,10 @@ func _spawn_pair(peer_id: String, tier: int) -> void:
 	rp.set_style(_style)
 	rp.position = rec["p"]
 	rp.set_remote_state(rec["p"], rec["pf"])
-	# Dressed before it enters the tree, so it never builds the default look first.
-	var appearance: Variant = (rec["ident"] as Dictionary).get("appearance")
-	if appearance is Dictionary:
-		rp.apply_identity(appearance)
+	# Dressed before it enters the tree, so no sheet is built for a look about to be replaced.
+	# (A peer whose identity hasn't come yet is drawn as the starter look until it does.)
+	var look: Variant = (rec["ident"] as Dictionary).get("look")
+	rp.apply_look(look if look is Dictionary and not (look as Dictionary).is_empty() else PlayerLook.starter())
 	_scenery.add_child(rp)
 	# On a world that re-lights its visitors (Nocthollow), friends wear the planet's light too.
 	OtherworldLook.apply(rp, _style.actor_look())
@@ -765,15 +770,15 @@ func remote_actors() -> Array:
 ## only when drawn FULL.
 func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	var pair: Dictionary = _remote_pairs[peer_id]
-	var appearance: Variant = payload.get("appearance", {})
-	if appearance is Dictionary:
-		(pair["player"] as PlayerView).apply_identity(appearance)
+	var look: Variant = payload.get("look")
+	if look is Dictionary:
+		(pair["player"] as PlayerView).apply_look(look)
 	var rc: Variant = pair.get("companion")
 	if rc == null:
 		return
-	var look: Variant = payload.get("companion_look", {})
-	if look is Dictionary:
-		(rc as CompanionView).apply_remote_look(look)
+	var clook: Variant = payload.get("companion_look", {})
+	if clook is Dictionary:
+		(rc as CompanionView).apply_remote_look(clook)
 	var form: Variant = payload.get("companion_form", {})
 	if form is Dictionary:
 		(rc as CompanionView).apply_remote_form(

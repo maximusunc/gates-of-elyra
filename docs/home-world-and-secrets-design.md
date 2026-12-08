@@ -1081,7 +1081,7 @@ claim). Code: pure `ReflectionWalker`, `MirrorGeometry` and `WaterMask` (`script
 **The reflection layer (`atmosphere.reflections`).** The camera looks from above and a little in front, so the image of
 something on the north bank hangs straight down the screen from its feet: the waterline is the axis. So:
 - **Actors** (you, your companion, friends and their companions) are each a `ReflectionPuppet`: a node flipped upside down
-  (`scale.y = -1`) that runs the actor's OWN drawing code (`AvatarCompositor` / `PalSprite`) with the actor's pose, so it is
+  (`scale.y = -1`) that runs the actor's OWN drawing code (`SpriteActor` / `PalSprite`) with the actor's pose, so it is
   never a copy of the art; read through two small appended read-only accessors, `PlayerView.reflection_pose()` and
   `CompanionView.reflection_pose()`. Only actors within `reach` (110 px) of the waterline show, fading with distance.
 - **Trees** within `tree_reach` (150 px) of the water are baked once into `Chunk` nodes of 512 px, each drawn as two flipped

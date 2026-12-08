@@ -55,10 +55,13 @@ defmodule Server.MixProject do
       {:websock_adapter, "~> 0.5"},
       {:plug, "~> 1.16"},
       {:jason, "~> 1.4"},
-      {:phoenix_pubsub, "~> 2.1"},
+      # 2.4 for `subscribe(..., sender: ...)`, which crowd worlds' interest cells use (Server.WorldChannel);
+      # an older one ignores the option and the channel crashes on the first states bundle.
+      {:phoenix_pubsub, "~> 2.4"},
       # Phoenix Channels (the client transport), plus Phoenix.Presence (the CRDT roster) and a
       # socket-only Endpoint served over Bandit (Bandit.PhoenixAdapter). No HTML/view layer.
-      {:phoenix, "~> 1.7"},
+      # 1.8.16 is the first whose channels are a PubSub sender (the fastlane for those cell topics).
+      {:phoenix, "~> 1.8.16"},
       # Server-canonical persistence of the companion/wardrobe (jsonb keyed by the player's token).
       {:ecto_sql, "~> 3.12"},
       {:postgrex, ">= 0.0.0"}

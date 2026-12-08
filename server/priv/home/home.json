@@ -2107,23 +2107,38 @@
    ]
   },
   "carpenter": {
-   "appearance": {
-    "equipped": {
-     "body": "base:body",
-     "legwear": "base:pants",
-     "outfit": "base:tee",
-     "footwear": "base:shoes",
-     "hair": "base:hair_long",
-     "headwear": "base:headband"
-    },
-    "colors": {
-     "skin_tone": "umber",
-     "hair_color": "chestnut",
-     "top_color": "clay",
-     "legwear_color": "stone",
-     "footwear_color": "clay",
-     "headwear_color": "gold"
-    }
+   "look": {
+    "kind": "person",
+    "style": "soft",
+    "height": 1.04,
+    "build": 1.12,
+    "head": 1.0,
+    "belly": 0.0,
+    "legs_len": 1.0,
+    "skin": "#8a5a3c",
+    "head_shape": "round",
+    "eyes_style": "calm",
+    "mouth_style": "smile",
+    "nose": true,
+    "blush": false,
+    "freckles": false,
+    "ear": "round",
+    "hair": "bun",
+    "hair_color": "#4a3020",
+    "beard": "",
+    "glasses": "",
+    "horns": "",
+    "antennae": "",
+    "tail": "",
+    "spots": "",
+    "top": "overalls",
+    "top_color": "#c9603d",
+    "bottom": "trousers",
+    "bottom_color": "#8a8278",
+    "shoes": "#6b4630",
+    "accent": "#f0d8a0",
+    "scarf": "#d0a33a",
+    "belly_color": ""
    },
    "work_spots": [
     [

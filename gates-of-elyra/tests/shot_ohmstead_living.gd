@@ -10,8 +10,8 @@ extends SceneTree
 
 const OHMSTEAD_ID := "16161616-1616-1616-1616-161616161616"
 const LOOKS := [
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
-	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
+	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
+	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "scarf": "#d0a33a" },
 ]
 const WORLDS := [
 	{ "slug": "the-ruin", "name": "The Ruin", "accent": [0.55, 0.7, 0.55], "players": 1 },
@@ -177,7 +177,7 @@ func _peer(at: Vector2, co: Vector2, look: int) -> void:
 	pd._on_peer_joined(pid)
 	_net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": co, "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	var rp = pair["player"]
 	rp.position = at

@@ -21,10 +21,11 @@ RUN mix local.hex --force && mix local.rebar --force
 
 ENV MIX_ENV=prod
 
-# Dependencies first, so this layer is cached unless mix.exs changes.
-# (No mix.lock is committed yet; `mix deps.get` resolves it here. Commit server/mix.lock after a
-# local `mix deps.get` for fully reproducible builds.)
-COPY mix.exs ./
+# Dependencies first, so this layer is cached unless mix.exs or mix.lock changes. The lock MUST come
+# in with mix.exs: without it this step resolved its own versions once and kept them in the cache, so
+# a server could run years-old dependencies the code no longer works with (Lingerlong's crowd cells
+# need phoenix_pubsub 2.4 and crashed on an older one).
+COPY mix.exs mix.lock ./
 RUN mix deps.get --only prod
 RUN mix deps.compile
 

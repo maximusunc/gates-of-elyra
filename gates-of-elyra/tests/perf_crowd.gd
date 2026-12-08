@@ -29,6 +29,7 @@ extends SceneTree
 ## are not. Walkers circle their spot at an easy walking pace and send 20 states a second (by wall time);
 ## standers send one. Compare runs on the same machine only: the numbers are relative.
 
+var _build_frames := 0
 const WARMUP := 150      # frames to settle after a crowd arrives (lazy spawns, first redraws)
 const MEASURE := 240     # frames measured per crowd size
 const SPREAD := 700.0    # radius of the disc the crowd stands in
@@ -121,6 +122,14 @@ func _process(_delta: float) -> bool:
 
 	var t := _frames - _phase_frame
 	var now := Time.get_ticks_usec()
+	# Players' sheets (RigSheets) are built a few poses a frame: measure once they're all done, and say how
+	# many frames that took (the time a crowd's new looks spend filling in).
+	if RigSheets.busy():
+		_phase_frame = _frames - mini(t, WARMUP)
+		_build_frames += 1
+		_script_us.clear()
+		_last_usec = now
+		return false
 	if t > WARMUP:
 		for us in _script_us:
 			_sample("script", float(us) / 1000.0)
@@ -146,6 +155,9 @@ func _next_size() -> void:
 	_peers.clear()
 	_at += 1
 	_phase_frame = _frames
+	if _at > 0:
+		print("  sheets for crowd %d built over %d frames" % [_sizes[_at - 1], _build_frames])
+	_build_frames = 0
 	_samples = {}
 	_rng.seed = 1234
 	var n: int = _sizes[_at]
@@ -162,7 +174,9 @@ func _next_size() -> void:
 		_net.emit_signal("peer_joined", id)
 		_net.emit_signal("identity_received", id, {
 			"name": "Bot %d" % i,
-			"appearance": {},
+			# Everyone looks different (the worst case for RigSheets: a sheet each, built a few poses a frame).
+			"look": { "top_color": "#%06x" % (_rng.randi() & 0xffffff), "height": 0.8 + _rng.randf() * 0.5,
+					"hair": ["short", "bob", "long", "bun", "curly"][i % 5] },
 			"companion_look": {},
 			"companion_form": { "species": SPECIES[i % SPECIES.size()], "variant": 0 },
 			"held": "",

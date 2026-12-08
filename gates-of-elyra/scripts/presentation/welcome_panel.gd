@@ -3,10 +3,10 @@ extends CozySheet
 ## The newcomer's CARDS: a few short, warm pages that tell someone what Gates of Elyra is and what to do
 ## next. Each is one named card from data/welcome.json, and a panel plays any sequence of them:
 ##   * "welcome"  right after the connection gate, for a brand-new player, with a live portrait of
-##                their starting look; its button leads into the wardrobe
+##                their starting look (the creator screen follows it, to make yourself)
 ##   * "find"     as the search for their companion begins
 ##   * "explore"  after bonding, once the Gateway has appeared
-##   * all three  again from the gear menu's Welcome (a reread: no wardrobe, no search)
+##   * all three  again from the gear menu's Welcome (a reread: no search)
 ## The world controller decides when each plays; this script only lays the words out. Pure
 ## presentation.
 
@@ -22,9 +22,8 @@ const PAGE_MIN_HEIGHT := 190.0  # keeps the card from jumping in size between pa
 var card_ids: Array = []
 ## The last card's button label. "" uses that card's own "button".
 var final_button := ""
-## For a card with show_avatar: the player's look, and the catalog it resolves against.
-var avatar: PlayerAppearance = null
-var catalog: CosmeticsCatalog = null
+## For a card with show_avatar: the player's look (PlayerLook).
+var look: Dictionary = {}
 ## Show a card's "link" line, if it has one (only on a newcomer's first welcome, not a reread).
 var offer_link := false
 
@@ -82,14 +81,15 @@ func _show_page(i: int) -> void:
 		c.queue_free()
 	var card: Dictionary = _cards[_index]
 	# The welcome shows YOU ("this is you"); the other cards keep the loading screen's little fox.
-	if bool(card.get("show_avatar", false)) and avatar != null and catalog != null:
-		var portrait := AvatarPreview.new()
-		portrait.pixel_scale = 2.0
-		portrait.custom_minimum_size = Vector2(80, 84)  # feet sit 8px*scale below centre
+	if bool(card.get("show_avatar", false)) and not look.is_empty():
+		var portrait := RigPortrait.new()
+		portrait.zoom = 2.0
+		portrait.walk = true
+		portrait.custom_minimum_size = Vector2(80, 84)
 		portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_page.add_child(portrait)
-		portrait.show_appearance(avatar, catalog)
+		portrait.show_look(look)
 	else:
 		var fox := TrottingFox.new(1)
 		fox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

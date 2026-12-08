@@ -1,0 +1,16 @@
+{
+	"_comment": "Looks in, cleaned looks out, by data/rig/options.json. The client's PlayerLook (tests/test_player_look.gd) and the server's Server.Look (server/test/look_test.exs) are both held to these. 'unlocks' are what the player owns; 'locked' overrides the rules' lock list for that case (so the lock check is tested while nothing is locked). 'want' lists only the fields that case checks.",
+	"cases": [
+		{"name": "empty is the default", "look": {}, "want": {"kind": "person", "style": "soft", "height": 1.0, "hair": "bob", "skin": "#eec3a1", "beard": "", "blush": true}},
+		{"name": "not a map", "look": "dino", "want": {"kind": "person"}},
+		{"name": "good choices kept", "look": {"kind": "dino", "style": "pixel", "hair": "mohawk", "tail": "dino", "ear": "none"}, "want": {"kind": "dino", "style": "pixel", "hair": "mohawk", "tail": "dino", "ear": "none"}},
+		{"name": "unknown choices fall back", "look": {"kind": "dragon", "style": "neon", "hair": 3, "top": "cape", "tail": "spiky"}, "want": {"kind": "person", "style": "soft", "hair": "bob", "top": "sweater", "tail": ""}},
+		{"name": "sliders clamp", "look": {"height": 9, "build": 0.1, "head": 1.1, "belly": -2, "legs_len": "long"}, "want": {"height": 1.3, "build": 0.8, "head": 1.1, "belly": 0.0, "legs_len": 1.0}},
+		{"name": "any colour, lower-cased", "look": {"skin": "#AbCdEf", "top_color": "#123456", "hair_color": "red", "shoes": "#12345", "accent": "#gggggg"}, "want": {"skin": "#abcdef", "top_color": "#123456", "hair_color": "#7a4a2e", "shoes": "#6b4630", "accent": "#f4e6cc"}},
+		{"name": "optional colours may be none", "look": {"beard": "#FFFFFF", "glasses": "", "horns": "gold", "scarf": 5}, "want": {"beard": "#ffffff", "glasses": "", "horns": "", "scarf": ""}},
+		{"name": "flags must be true or false", "look": {"nose": true, "blush": "no", "freckles": 1}, "want": {"nose": true, "blush": true, "freckles": false}},
+		{"name": "unknown fields dropped", "look": {"crown": "gold", "kind": "alien"}, "want": {"kind": "alien"}, "absent": ["crown"]},
+		{"name": "a locked kind needs its unlock", "look": {"kind": "dino", "style": "inked"}, "locked": {"kind": ["dino"], "style": ["inked"]}, "unlocks": [], "want": {"kind": "person", "style": "soft"}},
+		{"name": "an unlock opens it", "look": {"kind": "dino", "style": "inked"}, "locked": {"kind": ["dino"], "style": ["inked"]}, "unlocks": ["kind:dino"], "want": {"kind": "dino", "style": "soft"}}
+	]
+}

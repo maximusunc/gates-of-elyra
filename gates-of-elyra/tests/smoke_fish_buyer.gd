@@ -116,7 +116,7 @@ func _process(_delta: float) -> bool:
 			_step = 2
 		2:
 			var labels := _labels(_panel)
-			_ok(labels.has("You have 56 coins.") and _world._shop_dir.balance() == 56, "sold: the coin line and the wallet update")
+			_ok(labels.has("You have 56 coins.") and _world._merchant_dir.balance() == 56, "sold: the coin line and the wallet update")
 			_ok(not labels.any(func(t: String) -> bool: return t.begins_with("Silver Minnow")), "the minnows are gone from the list")
 			_ok(_world.hint_text() == "Sold 3 for 6 coins.", "a hint says what it fetched")
 			_panel.close()

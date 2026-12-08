@@ -80,7 +80,7 @@ func _basics(pres) -> void:
 		_ok((pair["player"] as Node2D).position == near, "it appears where it stands, not where we do")
 
 	# An identity packet dresses the existing puppet (no crash on a valid payload).
-	pres._on_identity_received("peer_a", { "appearance": {}, "companion_look": {} })
+	pres._on_identity_received("peer_a", { "look": {}, "companion_look": {} })
 
 	# A live-state packet moves the puppet, clamped to the world bounds. A wildly out-of-bounds x is
 	# pulled back inside; a valid y is kept.
@@ -91,7 +91,7 @@ func _basics(pres) -> void:
 		_ok((pair["player"] as Node2D).position == pres._roster["peer_a"]["p"], "a big jump snaps the puppet")
 
 	# An identity that races ahead of a peer's join is stashed, then kept on join.
-	pres._on_identity_received("peer_b", { "appearance": {}, "companion_look": {}, "name": "Bea" })
+	pres._on_identity_received("peer_b", { "look": {}, "companion_look": {}, "name": "Bea" })
 	_ok(pres._pending_identity.has("peer_b"), "an early identity is stashed until the peer joins")
 	pres._on_peer_joined("peer_b")
 	_ok(not pres._pending_identity.has("peer_b") and not pres._roster["peer_b"]["ident"].is_empty(), "the stashed identity is kept on join")
@@ -119,7 +119,7 @@ func _crowd_arrives(pres) -> void:
 		var at := Vector2(-500, 100) if i < 200 else Vector2(600, 100)
 		at += Vector2(rng.randf_range(-140, 140), rng.randf_range(-140, 140))
 		pres._on_peer_joined(id)
-		pres._on_identity_received(id, { "name": "C%d" % i, "appearance": {}, "companion_form": { "species": "fox", "variant": 0 }, "held": "lantern" })
+		pres._on_identity_received(id, { "name": "C%d" % i, "look": {}, "companion_form": { "species": "fox", "variant": 0 }, "held": "lantern" })
 		pres._on_state_received(id, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(-20, 10), "cl": Vector2.DOWN })
 	_ok(pres.peer_count() == 300, "the roster holds all 300")
 	# One budget pass, then one frame of work with no time to spare: only one puppet is built.

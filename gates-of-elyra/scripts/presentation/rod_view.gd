@@ -196,6 +196,8 @@ func _draw_fx() -> void:
 const BACK_DROP := 9.0
 
 func _draw_on_back() -> void:
+	# the tip stands 8 px over the head, whatever the height of the one carrying it
+	var top := _anchor("top", -23.0) - 8.0
 	var butt := Vector2(-12, -3)
 	var tip := Vector2(11, -31)
 	match _pose:
@@ -209,14 +211,20 @@ func _draw_on_back() -> void:
 			butt = Vector2(3, -3)
 			tip = Vector2(13, -31)
 	butt.y += BACK_DROP
-	tip.y += BACK_DROP
+	tip.y = top + BACK_DROP
 	var grip := butt.lerp(tip, 0.25)
 	draw_line(butt, tip, Color(0.46, 0.32, 0.18), 1.6, true)
 	draw_line(butt, grip, Color(0.30, 0.20, 0.12), 2.2, true)
 	draw_circle(butt.lerp(tip, 0.18) + (tip - butt).orthogonal().normalized() * 1.6, 1.3, Color(0.72, 0.74, 0.78))
 	if _pose == 1:
 		# the sash from one shoulder down to the rod, holding it on
-		draw_line(Vector2(6, -10), butt.lerp(tip, 0.3), Color(0.36, 0.26, 0.18), 1.0, true)
+		draw_line(Vector2(6, _anchor("shoulder", -10.0)), butt.lerp(tip, 0.3), Color(0.36, 0.26, 0.18), 1.0, true)
+
+
+## One of the holder's anchors (PlayerView.anchor_y), or `fallback` held by something else.
+func _anchor(name: String, fallback: float) -> float:
+	var p := get_parent()
+	return (p as PlayerView).anchor_y(name) if p is PlayerView else fallback
 
 
 func _draw_rod_and_line() -> void:
@@ -224,9 +232,9 @@ func _draw_rod_and_line() -> void:
 	var side := 1.0
 	if absf(f.x) > 0.35:
 		side = signf(f.x)
-	var hand := Vector2(5.0 * side, -9.0)
+	var hand := Vector2(5.0 * side, _anchor("hand", -9.0))
 	if f.y < -0.5:
-		hand = Vector2(-6.0, -11.0)
+		hand = Vector2(-6.0, hand.y - 2.0)
 	var fishing := _phase in ["cast", "wait", "bite"]
 	var bob_local := PerspectiveView.local_of(self, _bobber)
 	var tip: Vector2

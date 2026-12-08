@@ -52,12 +52,12 @@ server* (Elixir/Phoenix, Bandit + WebSock) that assigns ids and relays presence.
 the roster now runs on **Phoenix.Presence** (a CRDT — robust crash/disconnect detection, multi-node
 ready); the server adapts Presence diffs into the unchanged client wire protocol, so the Godot
 client was untouched. **Step 3 ✅ (a deliberate pivot):** the game is now **online-only** — the
-companion's grown self and the wardrobe live **server-side** (PostgreSQL via Ecto), keyed by a local
+companion's grown self and the player's look live **server-side** (PostgreSQL via Ecto), keyed by a local
 identity *token* (`user://player_id.json`); there is **no local game save and no solo/offline mode**.
 Connecting to a server is required to play. Since then the shared world has *grown* well past the
 original "minimal server" scope: **several worlds** (the Vale plus authored destinations), the
 **Ruin** — a companion-as-actor co-op puzzle world with server-authoritative shared state — a
-**bazaar/economy with player trading**, server-side **inventory/wardrobe**, and
+**bazaar/economy with player trading**, server-side **inventory**, and
 **server-authoritative ambient pals**. The FEEL-first philosophy still governs.
 
 **Next — an exploratory direction (not yet a locked rung):** author more **cozy shared
@@ -97,7 +97,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
-> Bag / Wardrobe / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
+> Bag / Look / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
 > a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
@@ -147,20 +147,54 @@ not a blocker** — pick it up if/when a shared world wants it.
 > no client-side ring generation. It's atmosphere only: no bonding, no interaction. The companion
 > "finding" beat (bonding to one of them) remains out of scope.
 
-> **Pixel-art pipeline (2026-07):** player wardrobe art and ambient-pal sprites are now generated
+> **Pixel-art pipeline (2026-07):** ambient-pal sprites are generated
 > from the hand-authored ASCII pixel maps in `gates-of-elyra/tools/pixelart/` (see its README — Pillow is a
-> tools-only dependency; PNGs stay committed). `tools/gen_wardrobe.py` exports per-layer 8-frame dye
-> sheets for the paper-doll wardrobe; `tools/gen_pals.py` bakes real animal species (cat/fox/rabbit/
+> tools-only dependency; PNGs stay committed). (The players' paper-doll wardrobe sheets were made here too,
+> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/fox/rabbit/
 > bird/wolf) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
-> leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest; the player's
-> profile walk is a true stride, with the standing pose in each wardrobe sheet's 9th column
-> (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
+> leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
+> rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
 > upper body lowered, its own legs: a lap and knees from the front, the seat of the trousers from behind, thigh
 > out and shin down in profile; `sit_frame: 9`) and lying on your back, face up with eyes shut (`lie_frame: 10`: across
 > the screen, the side view turned a quarter turn so you lie in profile, face and toes to the sky, head left and mirrored for right, in the first rows; upright for a lounger running up the screen in
 > the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
+
+> **Player revamp (2026-12, in progress):** players are drawn from one parametric rig (body sliders, layered
+> features, a **kind**: person, critter, dino, alien, robot) in a **style** the player chooses. Soft, Pixel and Button
+> are starters; Storybook and Inked unlock. Everyone starts as a person, and other kinds are unlocked or bought.
+> Decisions and open questions are in `docs/player-appearance-design.md` ("Player revamp"). World art styles are
+> planned separately (#200).
+> - **The rig** is data (`data/rig/`, edited by hand) built and drawn by `scripts/presentation/rig/`: `RigPerson`
+>   builds a pose's shapes (sitting and lying included), `RigPainter` turns them into one triangle list. Look at it
+>   with `tests/shot_rig.gd`. The Python design tool is retired.
+> - **The look** is one flat map, cleaned by the rules in `data/rig/options.json` on both sides (`PlayerLook`,
+>   `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`), kept in `player_looks`, sent with `load`
+>   and `set_look`, and in everyone's identity as the server's own copy. Any colour; everything free for now
+>   (`look_unlocks`, empty).
+> - **Drawing (step 4, built):** `RigSheets` builds ONE sprite sheet per look and style (the usual 11x3 layout, a
+>   40 px cell; smooth styles at 2x shown at half), shared by everyone who looks the same. It is built half a pose at
+>   a time within ~3 ms a frame (every sheet's standing poses first), drawn by the GPU into a viewport, finished
+>   through a shader (Pixel's outline, or taking the coverage back out) into a plain viewport, and never read back.
+>   `PlayerView.apply_look(look, style)`; held items hang off `PlayerView.anchor_y` (hand, shoulder, head top), so
+>   they follow tall and short bodies. Sitting and lying sit where the old sheets did, so seats needed no retuning.
+> - **The game's own people** (the Bazaar's crowd and keepers, the carpenter) wear rig looks in Soft
+>   (`tools/rig_people.py`, through `gen_bazaar.py` and `gen_home_house.py`), baked ahead into
+>   `assets/sprites/rig_baked/` by `tests/bake_npc_sheets.gd` (re-run it when the rig or those looks change).
+> - **The creator screen (step 5, built):** `CreatorScreen` over the pure `LookEditor`, laid out by
+>   `data/rig/creator.json` (tabs Style, Body, Face, Hair, Clothes, Extras; their sections, words and suggested
+>   swatches). You stand large on the left; the tabs on the right hold little pictures of you with each choice,
+>   colour dots with a "+" for any colour (`ColourPickerSheet`, one HSV shader), sliders and switches. Done draws you
+>   at once and sends the look (`PresenceDirector.apply_local_look` -> `Net.set_look`). A newcomer meets it after
+>   the welcome card (the search for their companion waits); after that it's the menu's **Look** tile. Every picture
+>   is a STILL (`RigSheets.acquire_still`: one standing pose at the resolution its place on screen needs, drawn by
+>   `RigThumb`); stills are built inside the sheets' budget, the preview first, dropped unbuilt when a slider has
+>   moved on, and kept as spares up to 6 MB. Look with `tests/shot_creator.gd`.
+> - **Retired:** the paper-doll wardrobe (catalog, compositor, customizer, its art) and the Bazaar's dye shop (Ilse
+>   still minds her stall and talks colour).
+> - Look at sheets with `tests/shot_rig_sheets.gd`, held items with `tests/shot_held.gd`; `tests/bench_rig.gd`
+>   times a pose per style; `tests/perf_crowd.gd` gives every bot its own look and says how long the sheets took.
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the
@@ -435,7 +469,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > wood's things (`data/nook_books.json`, pure `NookBooks`, small drawn covers `NookBookCover`), read in `NookReadingPanel`
 > (right half of the screen, so you stay in view); your place in each is kept on the device (`user://settings.json`,
 > `nook_bookmarks`). A small open book is in your hands (`NookActivityFx`). **Knit** (inside): a scarf, beanie, mittens or a
-> little throw in one of five yarns (the wardrobe's dye names); 3 minutes of sitting, counted by the SERVER (`nook_work`
+> little throw in one of five yarns; 3 minutes of sitting, counted by the SERVER (`nook_work`
 > start/stop/finish, pure `Server.NookActivities`, kept per piece in `Server.NookWood` and the `nooks` row's `wip`), needles
 > clicking and the piece growing in your lap; a small bar just over the item bar, yours only, says what it is and roughly how
 > long is left ("Moss scarf, about 2 min to go", `NookProgressView`, from the server's `done_ms`/`need_ms`); Use says "Stop"
@@ -725,7 +759,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   arcs in, the jets swell for everyone near, and the fountain keeps a count for good (`Server.Wishes`, a
 >   `world_counters` table written in batches; channel `wish` -> `wish_ok` / `wished`; `WishDirector`, `CoinArc`).
 >   **Sitting:** the spec's `seats`; Use near one says "Sit". Being seated is a pure function of standing still on a
->   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the wardrobe's
+>   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the rig's
 >   sitting pose, raised onto a bench's cushion when you face the camera; loungers lie you down, head at the top).
 >   Your companion rests beside you.
 > - **Built for a crowd:** see `docs/scaling-design.md` (SC-2 and SC-4). The spec's `crowd` block (`cell`, `full`,
@@ -831,8 +865,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
 > words in `data/welcome.json`):
-> 1. The **welcome** card, with a portrait of their starting look.
-> 2. The wardrobe.
+> 1. The **welcome** card, with a portrait of their starting look; its button is "Make yourself".
+> 2. The **creator screen** (`CreatorScreen`): Done sends their look to the server.
 > 3. The **find** card, as the search for their companion begins. The search is held until now.
 > 4. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
 >    into being (`PortalView.pop_in`), and back.
@@ -843,7 +877,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > name, friends, journal and coins. The gear menu's **Welcome** rereads all three cards.
 
 > **World packs (2026-11):** the web build no longer ships every world's art in one download. The base
-> `.pck` holds the Vale, homes, wardrobe, companion animals, UI, fonts, shaders and portals; every other
+> `.pck` holds the Vale, homes, companion animals, UI, fonts, shaders and portals; every other
 > world's own art is a separate pack, fetched the first time a player goes there (`AssetPacks`, behind a
 > short `PackLoading` moment, *before* joining the world's channel). `gates-of-elyra/tools/packs/build_packs.py`
 > (run by `server/build-web.sh`) builds each world headless to **measure** which art it loads, plans the
@@ -873,6 +907,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `smoke_devices`, `shot_devices`, and `e2e_devices` (the whole flow against a real server).
 > - **Not built:** a recovery phrase (decided against for now), so a player with ONE device still loses
 >   their companion if its storage is wiped; and email, passkey or social logins.
+
+> **When a world breaks (2026-12):** the server runs one channel process per player per world. If it crashes,
+> the connection stays up and only that world goes deaf (you can still walk about, but nothing reaches the server and
+> friends freeze). Phoenix says so with `phx_error` (or `phx_close`) for our join, and answers anything sent after with
+> "unmatched topic"; `Net` now treats either as the world lost. Pure `ChannelRecovery` decides: the first loss is
+> rejoined quietly ("Lost touch with the server. Reconnecting…", the others there cleared until the welcome brings them
+> back); a second loss within a minute, a refused rejoin or one that takes over 10 s pauses the world under the gate:
+> "Something went wrong in <world>", **Back to the Vale** / **Try again** (only Try again in the Vale). Signals
+> `world_link_lost` / `restored` / `broken`; `Net.rejoin_world`. Tests: `test_channel_recovery`, `smoke_world_link`.
 
 > **Pivot note (2026-06):** Rungs 1–2 were offline-first single-player. We have since chosen to make
 > the companion a *server-resident* identity you carry across sessions/devices, which means dropping
@@ -1021,7 +1064,7 @@ for 3D/VR worlds — all without a rewrite.
 ## Tech stack
 
 - **Engine / client:** Godot 4.x, **GDScript**. Target mobile + desktop (and web later).
-- **Persistence:** **server-canonical** — the companion self + wardrobe live in **PostgreSQL** (Ecto,
+- **Persistence:** **server-canonical** — the companion self and the player's look live in **PostgreSQL** (Ecto,
   jsonb), keyed by a client-generated identity token. The only thing in `user://` is that token
   (`player_id.json`); there is no local game save. (Rungs 1–2 used local `user://` saves — now retired.)
 - **Networking (current — Rung 4):**
@@ -1029,7 +1072,7 @@ for 3D/VR worlds — all without a rewrite.
   - raw WebSockets + JSON between the client and a **minimal authoritative
     Elixir/Phoenix server** (Bandit + `Phoenix.PubSub`) — id assignment + presence relay only.
   - Deepen the server: **Phoenix Presence** (proper roster) + **PostgreSQL** via Ecto for a
-    server-canonical companion/wardrobe.
+    server-canonical companion and look.
 
 -----
 
@@ -1087,7 +1130,7 @@ for 3D/VR worlds — all without a rewrite.
    authoritative Elixir/Phoenix server (step 1), Phoenix.Presence roster (step 2), and Postgres
    persistence of a now **server-resident companion** — which made the game **online-only** (step 3).
    Since grown well past "minimal": several worlds, the Ruin co-op puzzle world, a bazaar/economy +
-   trading, server-side inventory/wardrobe, ambient pals.
+   trading, server-side inventory, ambient pals.
 1. **[EXPLORING now — precedes the north star below]** Cozy shared **mini-worlds** (authored, like
    the Ruin) + a **directed-and-delegated, shape-shifting companion form system**. Authored content
    and companion capability on the shared-world foundation — *not* UGC tooling. Broken into

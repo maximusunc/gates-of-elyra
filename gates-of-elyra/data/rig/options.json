@@ -1,0 +1,40 @@
+{
+	"_comment": "What a player's look may be (docs/player-appearance-design.md, 'Player revamp', step 3). The client and the server clean every look by these rules (PlayerLook, Server.Look): an unknown choice, a bad colour or a missing field falls back to its default, sliders are clamped to their range, and a locked kind or style the player doesn't own falls back to the default. 'choices' lists what each field may be; '' means none. 'colours' must be '#rrggbb'; 'optional_colours' may also be '' (none). 'locked' lists the kinds and styles that need an unlock (empty: everything is free for now; step 6 fills it). The server keeps an identical copy in server/priv/rig/options.json, held equal by a test. Edit by hand, then copy it there.",
+	"version": 1,
+	"choices": {
+		"kind": ["person", "critter", "dino", "alien", "robot"],
+		"style": ["soft", "pixel", "button", "storybook", "inked"],
+		"head_shape": ["round", "wide", "oval", "square"],
+		"eyes_style": ["round", "dot", "calm", "happy", "big"],
+		"mouth_style": ["smile", "open", "cat", "flat", "fang"],
+		"ear": ["round", "pointy", "cat", "bear", "floppy", "none"],
+		"hair": ["none", "short", "bob", "long", "bun", "curly", "braids", "mohawk"],
+		"top": ["sweater", "tee", "coat", "dress", "overalls"],
+		"bottom": ["trousers", "shorts", "none"],
+		"tail": ["", "stub", "fluffy", "dino"]
+	},
+	"sliders": {
+		"height": [0.8, 1.3],
+		"build": [0.8, 1.3],
+		"head": [0.85, 1.15],
+		"belly": [0.0, 1.0],
+		"legs_len": [0.8, 1.25]
+	},
+	"colours": ["skin", "hair_color", "top_color", "bottom_color", "shoes", "accent"],
+	"optional_colours": ["beard", "glasses", "horns", "antennae", "spots", "scarf", "belly_color"],
+	"flags": ["nose", "blush", "freckles"],
+	"defaults": {
+		"kind": "person", "style": "soft",
+		"height": 1.0, "build": 1.0, "head": 1.0, "belly": 0.0, "legs_len": 1.0,
+		"skin": "#eec3a1", "head_shape": "round",
+		"eyes_style": "round", "mouth_style": "smile", "nose": false, "blush": true, "freckles": false,
+		"ear": "round", "hair": "bob", "hair_color": "#7a4a2e", "beard": "", "glasses": "",
+		"horns": "", "antennae": "", "tail": "", "spots": "",
+		"top": "sweater", "top_color": "#c9603d", "bottom": "trousers", "bottom_color": "#4f6a8a",
+		"shoes": "#6b4630", "accent": "#f4e6cc", "scarf": "", "belly_color": ""
+	},
+	"locked": {
+		"kind": [],
+		"style": []
+	}
+}

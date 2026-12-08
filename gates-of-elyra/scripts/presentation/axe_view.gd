@@ -68,7 +68,8 @@ func _spray() -> void:
 
 func _draw() -> void:
 	var side := _side()
-	var hand := Vector2(5.0 * side, -9.0)
+	var parent := get_parent()
+	var hand := Vector2(5.0 * side, (parent as PlayerView).anchor_y("hand") if parent is PlayerView else -9.0)
 	# Resting: over the shoulder, head up behind you. Swinging: raised, then down in front, then back.
 	var rest := -0.9 * side
 	var angle := rest

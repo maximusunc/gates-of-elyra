@@ -35,7 +35,8 @@ var _fox: TrottingFox
 # The signed-out state's second button ("Start fresh", or "Back" while it asks to be sure), beside Retry.
 var _buttons: HBoxContainer
 var _second_button: Button
-# What the main button does right now: "retry" (also "Play here"), "code" or "fresh" (confirmed).
+# What the main button does right now: "retry" (also "Play here"), "code", "fresh" (confirmed), or, when
+# the world broke under us, "vale" (Back to the Vale) or "rejoin" (Try again).
 var _main_action := "retry"
 
 
@@ -50,6 +51,8 @@ func _ready() -> void:
 	Net.disconnected.connect(_on_disconnected)
 	Net.save_loaded.connect(_on_save_loaded)
 	Net.world_join_failed.connect(_on_world_join_failed)
+	Net.world_link_broken.connect(_on_world_link_broken)
+	Net.world_link_restored.connect(_on_world_link_restored)
 	# The lobby is the world-ENTRY gate, and it owns the one switch that decides whether the world is
 	# playable: get_tree().paused. While the gate is up the whole world tree is frozen (Net is the lone
 	# exception — PROCESS_MODE_ALWAYS — so the socket keeps pumping), so nothing can move, no portal can
@@ -141,6 +144,8 @@ func _on_main_pressed() -> void:
 	match _main_action:
 		"code": _open_code_entry()
 		"fresh": Net.start_fresh()
+		"vale": _back_to_vale()
+		"rejoin": _rejoin()
 		_:
 			# "Play here": the player has been on another device since, so rejoin from nothing and
 			# let the server say where they are now (Net.play_here), not where this device last saw them.
@@ -151,7 +156,9 @@ func _on_main_pressed() -> void:
 
 
 func _on_second_pressed() -> void:
-	if _main_action == "fresh":
+	if _main_action == "vale":
+		_rejoin()   # "Try again", beside Back to the Vale
+	elif _main_action == "fresh":
 		_show_held()   # "Back": not starting fresh after all
 	else:
 		_ask_start_fresh()
@@ -212,7 +219,7 @@ func _on_connected() -> void:
 
 ## Our companion + wardrobe are here (or we're a brand-new player). Fade the gate away and let the
 ## player be in the world — connected-and-alone is the normal way to play.
-func _on_save_loaded(_companion, _appearance) -> void:
+func _on_save_loaded(_companion) -> void:
 	if _is_stale():
 		return
 	# Officially in the world now — this is the ONE place the world becomes playable. Unfreeze before the
@@ -243,6 +250,45 @@ func _on_world_join_failed(reason: String) -> void:
 		_status.text = "The server refused entry to the world (%s)." % reason
 	_offer("Retry", "retry")
 	_fox.trotting = false
+
+
+## The server's side of the world we're in broke and a quiet rejoin didn't fix it (Net / ChannelRecovery).
+## The connection is fine, but nothing we do here reaches the server, so the world pauses under the gate and
+## the player chooses: Back to the Vale (another world, a fresh channel), or Try again here.
+func _on_world_link_broken(world_id: String, world_name: String) -> void:
+	if _is_stale():
+		return
+	var where := world_name if world_name != "" else "this world"
+	_status.text = "Something went wrong in %s, and it can't hear you right now. What you did just now may not have counted." % where
+	_reshow()
+	if world_id == WorldRouter.HUB_ID:
+		_offer("Try again", "rejoin")
+	else:
+		_offer("Back to the Vale", "vale", "Try again")
+
+
+## A rejoin (Try again) worked: back into the world.
+func _on_world_link_restored(_world_id: String) -> void:
+	if _is_stale() or not visible:
+		return
+	_on_save_loaded(null)
+
+
+func _rejoin() -> void:
+	_status.text = "Trying again…"
+	_retry_button.visible = false
+	_second_button.visible = false
+	_fox.trotting = true
+	Net.rejoin_world()
+
+
+func _back_to_vale() -> void:
+	_status.text = "Back to the Vale…"
+	_retry_button.visible = false
+	_second_button.visible = false
+	_fox.trotting = true
+	WorldRouter.gateway_departure = {}
+	WorldRouter.go_to(WorldRouter.HUB_ID, WorldRouter.HUB_GATEWAY_ID)
 
 
 ## The link dropped. With no offline mode, the player returns to the gate to reconnect.

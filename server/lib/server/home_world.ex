@@ -237,7 +237,7 @@ defmodule Server.HomeWorld do
         "chimney_x" => ox + t["chimney_x"],
         "colors" => t["colors"],
         "carpenter" => %{
-          "appearance" => get_in(t, ["carpenter", "appearance"]),
+          "look" => get_in(t, ["carpenter", "look"]),
           "work_spots" => Enum.map(get_in(t, ["carpenter", "work_spots"]), abs)
         }
       }
