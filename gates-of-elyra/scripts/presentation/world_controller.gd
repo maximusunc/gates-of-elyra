@@ -169,7 +169,14 @@ var _nearest_cache := -1
 var _nearest_anchor := Vector2.ZERO
 var _nearest_dirty := true
 const NEAREST_RECALC_DIST := 6.0  # px of player travel before we rescan (examine range is 60px)
-var _intro_tween: Tween  # fades the opening "how to move" hint away after a few seconds
+var _intro_tween: Tween  # fades the hint pill out once its reading time is up
+## Seconds the hint pill has left before it fades (a reading time scaled to its length, see _hint_hold_for);
+## below zero, nothing is counting: either it has already faded, or it is a STICKY line that stays until
+## something replaces it (Reconnecting…).
+var _hint_hold := -1.0
+## Whether this world is seen in the perspective view on its own (its spec asks, or `-- --inside`), so turning
+## Developer mode off can put the view back to the world's own.
+var _perspective_by_default := false
 var _style: ArtStyle
 var _day_enabled := false
 var _day_hold := -1.0  # a held day-cycle point (0 day .. 1 dusk), or -1 to let it run
@@ -209,7 +216,7 @@ func _ready() -> void:
 	Net.world_link_broken.connect(func(_w: String, _n: String) -> void: _uncover_gate())
 	# The server's side of this world broke and Net is quietly rejoining once (ChannelRecovery): say so, so a
 	# player who acts in the meantime knows why nothing answers. If it doesn't come back, the gate takes over.
-	Net.world_link_lost.connect(func(_w: String) -> void: _show_hint("Lost touch with the server. Reconnecting…"))
+	Net.world_link_lost.connect(func(_w: String) -> void: _show_hint("Lost touch with the server. Reconnecting…", HINT_STICKY))
 	Net.world_link_restored.connect(_on_world_link_restored)
 	# WHEN to build. Paint instantly from the cache ONLY when we're already in a live session — a world
 	# hop / revisit, where the server is about to re-confirm the very spec we cached and instant paint is
@@ -482,9 +489,7 @@ func _build_world(cached: Dictionary) -> void:
 	else:
 		_hint.text = "Wander with arrows / WASD or drag.  Step up to something and Examine to look closer."
 	_hint.modulate.a = 1.0
-	_intro_tween = create_tween()
-	_intro_tween.tween_interval(5.0)
-	_intro_tween.tween_property(_hint, "modulate:a", 0.0, 1.4)
+	_hint_hold = maxf(5.0, _hint_hold_for(_hint.text))
 
 	# Shared presence: hand Net our identity once, and listen for peers arriving/moving/leaving.
 	# Everything here is a no-op until the player actually Hosts/Joins via the lobby. This also
@@ -508,8 +513,12 @@ func _build_world(cached: Dictionary) -> void:
 	_perspective.name = "Perspective"
 	add_child(_perspective)
 	_perspective.setup(self, _world_art, _scenery, _camera, _player, _companion, data.get("view", {}), _style.entity("ambient_life"))
-	if PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside") or (DevMode.on and DevMode.inside_view):
+	_perspective_by_default = PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside")
+	if _perspective_by_default or (DevMode.on and DevMode.inside_view):
 		_perspective.set_on(true)
+	# Switching Developer mode off puts its tools away: the readout closes, the view goes back to the world's own.
+	if not DevMode.changed.is_connected(_on_dev_mode_changed):
+		DevMode.changed.connect(_on_dev_mode_changed)
 
 
 ## Create the per-mechanic directors as children of this node and hand each the scene refs it drives.
@@ -795,9 +804,10 @@ func is_in_own_home() -> bool:
 	return Net.local_id() != "" and WorldRouter.current_world == WorldRouter.home_id(Net.local_id())
 
 
-## Show a hint at full opacity (the directors' one channel to the hint line).
-func show_hint(text: String) -> void:
-	_show_hint(text)
+## Show a hint at full opacity (the directors' one channel to the hint line). It fades by itself once it has
+## been up long enough to read; pass HINT_STICKY for a line that must stay until something replaces it.
+func show_hint(text: String, hold := -1.0) -> void:
+	_show_hint(text, hold)
 
 
 ## Set the goal HUD label's text (the hunt's progress / the maze's banner).
@@ -1229,17 +1239,44 @@ func _setup_reflections(data: Dictionary) -> void:
 ## Show a hint at full opacity, cancelling the opening fade if it's still running, so
 ## prompts (and the reset message) are always readable even after the intro faded out.
 func _on_world_link_restored(_world_id: String) -> void:
-	_show_hint("Back in touch.")
-	_intro_tween = create_tween()
-	_intro_tween.tween_interval(1.5)
-	_intro_tween.tween_property(_hint, "modulate:a", 0.0, 1.0)
+	_show_hint("Back in touch.", 1.5)
 
 
-func _show_hint(text: String) -> void:
+## A hold for _show_hint: the line stays until another replaces it (no fade).
+const HINT_STICKY := 0.0
+## Reading time for a line in the pill: about 18 characters a second plus a moment to notice it, never so
+## short it flickers past and never so long it sits over the world (the intro gets at least 5 s).
+const HINT_HOLD_MIN := 3.5
+const HINT_HOLD_MAX := 14.0
+const HINT_FADE := 1.2
+
+
+static func _hint_hold_for(text: String) -> float:
+	return clampf(1.5 + text.length() * 0.055, HINT_HOLD_MIN, HINT_HOLD_MAX)
+
+
+## Show `text` in the hint pill at full opacity, cancelling any fade under way. It fades out after `hold`
+## seconds (below zero: a reading time from its length; HINT_STICKY: never, until replaced). Saying the same
+## line again while it's up just restarts its clock, so a director that repeats itself costs nothing.
+func _show_hint(text: String, hold := -1.0) -> void:
 	if _intro_tween != null and _intro_tween.is_valid():
 		_intro_tween.kill()
 	_hint.text = text
 	_hint.modulate.a = 1.0
+	if hold == HINT_STICKY:
+		_hint_hold = -1.0
+	else:
+		_hint_hold = hold if hold > 0.0 else _hint_hold_for(text)
+
+
+## Count the pill's reading time down, then fade it (the text stays, only hidden, so tests and the layout keep it).
+func _tick_hint(delta: float) -> void:
+	if _hint_hold < 0.0:
+		return
+	_hint_hold -= delta
+	if _hint_hold < 0.0:
+		_intro_tween = create_tween()
+		_intro_tween.tween_property(_hint, "modulate:a", 0.0, HINT_FADE)
 
 
 ## Push the world's presentation-only mood knobs into the scene nodes that render
@@ -1403,6 +1440,7 @@ func _process(delta: float) -> void:
 	_gear.set_place(_place_name(), _presence_dir.peer_count() + 1)
 	_gear.set_profile(Net.my_name(), Net.friend_code())
 	_layout_hint()
+	_tick_hint(delta)
 
 	# Native creatures: keep each examinable one's spot current (the server walks them about), and let
 	# them notice whoever is near — a shy one shrinks back, a friendly one turns and bobs.
@@ -1485,10 +1523,12 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "welcome", "label": "Welcome" })
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
-	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same).
-	if _perspective != null:
-		items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
-	items.append({ "id": "dbg", "label": "Debug readout" })
+	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), and the
+	# debug readout (F3). Developer tools, so only offered while Developer mode is on.
+	if DevMode.on:
+		if _perspective != null:
+			items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
+		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
 
@@ -1607,6 +1647,15 @@ func _on_gear_item(id: String) -> void:
 		"dbg": _debug.toggle()
 		"perspective": _toggle_inside_view()
 		"dev_mode": DevMode.toggle()
+
+
+## Developer mode was switched. Turning it off puts the developer tools away (P and F3 stop answering too).
+func _on_dev_mode_changed(on: bool) -> void:
+	if on:
+		return
+	_debug.visible = false
+	if _perspective != null and _perspective.is_on() != _perspective_by_default:
+		_perspective.set_on(_perspective_by_default)
 
 
 ## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
@@ -1833,8 +1882,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The hotbar (U-9): 1-5 pick a slot, F uses what's selected.
 		elif event.physical_keycode == KEY_F:
 			_fishing_dir.use_item()
-		elif event.physical_keycode == KEY_P and _perspective != null:
-			_toggle_inside_view()
+		elif event.physical_keycode == KEY_P and _perspective != null and DevMode.on:
+			_toggle_inside_view()   # a developer's tool: P does nothing unless Developer mode is on
 		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
 			_fishing_dir.select_slot(int(event.physical_keycode - KEY_1))
 
@@ -2634,8 +2683,7 @@ func _show_loading() -> void:
 	var c := _fade.color
 	c.a = 1.0
 	_fade.color = c
-	_hint.text = "Entering the world…"
-	_hint.modulate.a = 1.0
+	_show_hint("Entering the world…", HINT_STICKY)
 
 
 ## The connection failed or dropped, so the gate (Lobby) is about to offer Retry. The Fade layer sits
@@ -2647,6 +2695,7 @@ func _uncover_gate() -> void:
 	var c := _fade.color
 	c.a = 0.0
 	_fade.color = c
+	_hint_hold = -1.0
 	_hint.modulate.a = 0.0
 
 
