@@ -11,7 +11,7 @@ extends SceneTree
 ## a line in the water, a friend at the next hole).
 
 const ID := "99999999-9999-9999-9999-999999999999"
-const LOOK := { "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } }
+const LOOK := { "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
 
 var _world: Node
 var _frames := 0
@@ -217,7 +217,7 @@ func _peer_on_at(at: Vector2) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.UP, "c": at + Vector2(22, 14), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": LOOK.duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": LOOK.duplicate(true) })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.UP)

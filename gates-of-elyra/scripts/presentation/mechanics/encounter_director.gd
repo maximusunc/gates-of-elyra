@@ -68,7 +68,7 @@ func setup(host: Node, player: Node2D, companion: CompanionView, scenery: Node2D
 ## The server's canonical save arrived (a returning player's companion, or nulls for a brand-new
 ## one): is_met() is now trustworthy, so update() may act on it. A bound method — not a lambda —
 ## so the connection is auto-dropped with this node on a world hop, like every director's.
-func _on_save_loaded(_companion_save: Variant, _appearance: Variant) -> void:
+func _on_save_loaded(_companion_save: Variant) -> void:
 	_save_settled = true
 
 

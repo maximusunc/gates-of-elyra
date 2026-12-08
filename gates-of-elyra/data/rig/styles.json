@@ -1,0 +1,88 @@
+{
+ "_comment": "Drawing styles for the character rig: how the same parts are drawn (RigCanvas reads them). Edit by hand.",
+ "starters": [
+  "soft",
+  "pixel",
+  "button"
+ ],
+ "soft": {
+  "line": true,
+  "lw": 1.0,
+  "tint": null,
+  "shade": true,
+  "mute": 0.0,
+  "feature": "#33251f",
+  "headk": 1.0,
+  "hk": 1.0,
+  "eyes": {}
+ },
+ "button": {
+  "line": false,
+  "lw": 1.0,
+  "tint": null,
+  "shade": true,
+  "mute": -0.08,
+  "feature": "#3a2a2a",
+  "headk": 1.24,
+  "hk": 0.8,
+  "eyes": {
+   "round": "dot",
+   "calm": "dot",
+   "big": "big",
+   "happy": "happy"
+  },
+  "sheen": true
+ },
+ "storybook": {
+  "line": true,
+  "lw": 0.6,
+  "tint": 0.6,
+  "shade": true,
+  "mute": 0.16,
+  "feature": "#4a3434",
+  "headk": 0.78,
+  "hk": 1.22,
+  "eyes": {
+   "round": "calm",
+   "dot": "calm"
+  },
+  "nose": true,
+  "pattern": "hatch",
+  "sketch": true,
+  "paper": true
+ },
+ "inked": {
+  "line": true,
+  "lw": 1.7,
+  "tint": null,
+  "shade": true,
+  "mute": -0.2,
+  "feature": "#141014",
+  "headk": 1.05,
+  "hk": 0.96,
+  "eyes": {
+   "round": "comic",
+   "dot": "comic",
+   "calm": "comic"
+  },
+  "pattern": "dots"
+ },
+ "pixel": {
+  "line": false,
+  "lw": 1.0,
+  "tint": null,
+  "shade": true,
+  "mute": -0.05,
+  "feature": "#241a20",
+  "headk": 1.2,
+  "hk": 0.9,
+  "eyes": {
+   "round": "pixel",
+   "dot": "pixel",
+   "calm": "pixel",
+   "comic": "pixel",
+   "shut": "pixel_shut"
+  },
+  "pixel": true
+ }
+}

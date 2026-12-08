@@ -3,7 +3,7 @@ extends Control
 ## The top-left corner and the MENU SHEET. The corner holds a round Menu button and, beside it, a little
 ## chip naming where you are ("The Vale · 2 here"). The Menu button slides a deep-blue sheet in from the right
 ## edge with everything that isn't about the pet or the world: your name and friend code up top; the
-## everyday things as big tiles (Bag, Wardrobe, Journal), then Friends, Devices, Sound and the Guide; Return to
+## everyday things as big tiles (Bag, Look, Journal), then Friends, Devices, Sound and the Guide; Return to
 ## the Vale where a world offers it; and at the foot Leave, set apart in coral, beside a folded-away
 ## Developer row (the Developer mode switch, New Companion, the inside view, the debug readout).
 ##

@@ -11,7 +11,7 @@ defmodule Server.WorldChannel do
     * deliver the world SPEC — `world_spec` with the catalog's spec + content `etag`, UNLESS the client
       passed a matching `known_etag` (then `world_spec_unchanged`, so cached specs aren't re-sent),
     * `Presence.track` ourselves on this world's topic and push `welcome` (this world's roster),
-    * push `load` (our canonical companion + appearance — a per-USER concern, same in every world),
+    * push `load` (our canonical companion + look — a per-USER concern, same in every world),
     * replay the world's transform `snapshot` so peers already moving appear at once.
 
   A cold boot joins with `resume: true` (Server.Whereabouts): if the player was last in ANOTHER world
@@ -36,7 +36,7 @@ defmodule Server.WorldChannel do
   require Logger
   alias Server.{Discoveries, Economy, Fishing, Friends, HomePasses, Homes, HomeWorld, Hotbar, Interest, Presence, PresenceFrames, Profiles, Saves, Social, Whereabouts, World, Worlds}
 
-  # The currency the shop charges in. One place to name it so the join push and the buy handler agree.
+  # The spend currency: the wallet the join pushes, and what rewards and the traders pay in.
   @shop_currency "coins"
 
   # What the riverbank salamander hunt pays out, keyed by how many of the ten were found. Fewer than
@@ -179,7 +179,10 @@ defmodule Server.WorldChannel do
     push(socket, "welcome", %{id: user_id, peers: peers})
 
     save = Saves.load(user_id)
-    push(socket, "load", %{companion: save.companion, appearance: save.appearance})
+    # The look (the rig's, Server.Look) is the server's: cleaned when it's set, and what everyone else is shown.
+    look = Server.Look.get(user_id)
+    socket = assign(socket, :look, look)
+    push(socket, "load", %{companion: save.companion, look: look})
 
     # The economy snapshot — our wallet + the shop's color stock, each flagged owned. A per-USER
     # concern (same in every world); the bazaar's shop reads it, every other world just ignores it.
@@ -471,9 +474,11 @@ defmodule Server.WorldChannel do
     # generated name, so nobody can wear someone else's.
     identity =
       payload
-      |> Map.take(["appearance", "companion_look", "companion_form"])
+      |> Map.take(["companion_look", "companion_form"])
       |> Map.merge(activity(payload))
       |> Map.put("name", Map.get(socket.assigns, :name, "a wanderer"))
+      # The look is the server's own (Server.Look), never the client's word for it.
+      |> Map.put("look", Map.get(socket.assigns, :look) || Server.Look.defaults())
 
     # Remember how our companion looks, for the stand-in that naps at home while we're away (FR-5).
     Homes.set_resident(socket.assigns.user_id, identity)
@@ -1259,31 +1264,29 @@ defmodule Server.WorldChannel do
     end
   end
 
-  def handle_in("save", payload, socket) do
-    Saves.store(socket.assigns.user_id, payload["companion"], payload["appearance"])
-    {:noreply, socket}
+  # Set our look (the rig's, docs/player-appearance-design.md "Player revamp"). The server cleans it by the rules
+  # (Server.Look: unknown choices and bad colours fall back, sliders clamp, a locked kind or style needs its unlock),
+  # stores it, answers with the look as kept, and shows that to everyone here.
+  def handle_in("set_look", %{"look" => look}, socket) do
+    case Server.Look.put(socket.assigns.user_id, look) do
+      {:ok, kept} ->
+        push(socket, "look", %{look: kept})
+
+        {:ok, _ref} =
+          Presence.update(socket, socket.assigns.user_id, fn meta ->
+            Map.update(meta, :identity, %{"look" => kept}, &Map.put(&1, "look", kept))
+          end)
+
+        {:noreply, assign(socket, :look, kept)}
+
+      {:error, _} ->
+        push(socket, "look", %{look: socket.assigns.look, failed: true})
+        {:noreply, socket}
+    end
   end
 
-  # Buy a color from the shop. The purchase is server-authoritative (sink + grant, atomic, ledgered);
-  # we just relay the outcome. On success the client updates its wallet + marks the color owned; on
-  # failure it surfaces the reason. `item_def_id` may arrive as a number or a string (JSON).
-  def handle_in("buy", %{"item_def_id" => raw_id}, socket) do
-    user_id = socket.assigns.user_id
-
-    case parse_item_def_id(raw_id) do
-      :error ->
-        push(socket, "buy_failed", %{item_def_id: raw_id, reason: "bad_item"})
-
-      {:ok, item_def_id} ->
-        case Economy.purchase(user_id, item_def_id) do
-          {:ok, %{balance: balance}} ->
-            push(socket, "bought", %{item_def_id: item_def_id, balance: balance, currency: @shop_currency})
-
-          {:error, reason} ->
-            push(socket, "buy_failed", %{item_def_id: item_def_id, reason: to_string(reason)})
-        end
-    end
-
+  def handle_in("save", payload, socket) do
+    Saves.store(socket.assigns.user_id, payload["companion"])
     {:noreply, socket}
   end
 
@@ -2174,27 +2177,9 @@ defmodule Server.WorldChannel do
     end
   end
 
-  # The wallet + shop stock for a user: balance of the shop currency, and every color definition with
-  # an `owned` flag, flattened from its `base_attributes` into the flat shape the client renders.
+  # The wallet for a user: the balance of the spend currency.
   defp economy_snapshot(user_id) do
-    owned = MapSet.new(Economy.wardrobe_def_ids(user_id))
-
-    colors =
-      for d <- Economy.color_catalog() do
-        attrs = d.base_attributes || %{}
-
-        %{
-          item_def_id: d.item_def_id,
-          name: d.name,
-          color_slot: Map.get(attrs, "color_slot"),
-          ramp: Map.get(attrs, "ramp"),
-          swatch: Map.get(attrs, "swatch"),
-          price: Map.get(attrs, "price"),
-          owned: MapSet.member?(owned, d.item_def_id)
-        }
-      end
-
-    %{currency: @shop_currency, balance: Economy.balance(user_id, @shop_currency), colors: colors}
+    %{currency: @shop_currency, balance: Economy.balance(user_id, @shop_currency)}
   end
 
   # Tell the gatherer what they got (and the fresh inventory), or why not.

@@ -2,8 +2,7 @@ class_name BrickLook
 extends RefCounted
 ## Rebuilds a character sheet out of BRICKS (Clickton, the city made of bricks). A world whose actor_look
 ## carries a `brick` block marks every player and companion node with a `brick_cell` meta
-## (OtherworldLook.apply); the sheet drawers (SpriteActor, PalSprite, CompanionSprite, and AvatarCompositor
-## for a whole paper-doll avatar) then draw the brick version of the sheet instead of the raw one.
+## (OtherworldLook.apply); the sheet drawers (SpriteActor, PalSprite, CompanionSprite) then draw the brick version of the sheet instead of the raw one.
 ##
 ## The picture is cut into small square bricks (`cell` texels, 2 by default) and each brick that is mostly
 ## filled takes ONE colour. It's built to stay STEADY while the figure animates, so the bricks don't churn:
@@ -16,8 +15,6 @@ extends RefCounted
 ##     rimmed by darkening its own edge bricks instead), inside it takes the neighbouring bricks' colour,
 ##     and small dark details wholly inside the figure (eyes, a mouth, glasses) are kept as a PRINT on the bricks;
 ##   * every brick carries a lit stud texel in its top-left corner.
-## A paper-doll avatar is flattened into one picture first (for_stack), so its layers become one figure
-## of bricks rather than several brick figures stacked on top of each other.
 ##
 ## Done once per sheet on the CPU and cached, rather than in a shader, so it looks identical on every
 ## renderer. Pure presentation.
@@ -45,44 +42,26 @@ static var _cache := {}
 
 ## `tex` as this actor should draw it: the brick version if the node is marked, else the sheet itself.
 ## `frame` is the sheet's frame size ([w, h], as the art cfg gives it): the grid is anchored per frame.
-static func for_actor(ci: CanvasItem, tex: Texture2D, frame: Array = [32, 32]) -> Texture2D:
+## `shrink`: see brickify.
+static func for_actor(ci: CanvasItem, tex: Texture2D, frame: Array = [32, 32], shrink := 1) -> Texture2D:
 	if tex == null or not ci.has_meta("brick_cell"):
 		return tex
-	return brickify(tex, int(ci.get_meta("brick_cell")), float(ci.get_meta("brick_quantize", 0.3)), _frame_size(frame))
+	return brickify(tex, int(ci.get_meta("brick_cell")), float(ci.get_meta("brick_quantize", 0.3)), _frame_size(frame), shrink)
 
 
-## A whole paper-doll stack (same-sized sheets, back to front) flattened into one picture and rebuilt out
-## of bricks as one figure. Cached by the stack, so it's built once per outfit.
-static func for_stack(ci: CanvasItem, texs: Array, frame: Array = [32, 32]) -> Texture2D:
-	if texs.is_empty():
-		return null
-	var cell := int(ci.get_meta("brick_cell", 2))
-	var quantize := float(ci.get_meta("brick_quantize", 0.3))
-	var key := "S"
-	for t in texs:
-		key += "|%d" % (t as Texture2D).get_instance_id()
-	key += "|%d|%.3f" % [cell, quantize]
-	if _cache.has(key):
-		return _cache[key]
-	var base := _rgba((texs[0] as Texture2D).get_image())
-	if base == null:
-		return texs[0]
-	var flat := Image.create(base.get_width(), base.get_height(), false, Image.FORMAT_RGBA8)
-	var rect := Rect2i(Vector2i.ZERO, flat.get_size())
-	for t in texs:
-		var img := _rgba((t as Texture2D).get_image())
-		if img != null:
-			flat.blend_rect(img, rect, Vector2i.ZERO)   # alpha "over", back to front
-	return _store(key, ImageTexture.create_from_image(_build(flat, cell, quantize, _frame_size(frame))))
-
-
-static func brickify(tex: Texture2D, cell: int = 2, quantize: float = 0.3, frame := Vector2i(32, 32)) -> Texture2D:
-	var key := "%d|%d|%.3f|%d|%d" % [tex.get_instance_id(), cell, quantize, frame.x, frame.y]
+## `shrink` (2 for the rig's smooth sheets, drawn at twice the size): the sheet is brought down to game size
+## first, so the bricks come out the same size as everyone else's and the build does a quarter of the work.
+## The returned sheet is then at game size: draw it with the frame divided by `shrink` and a scale of 1.
+static func brickify(tex: Texture2D, cell: int = 2, quantize: float = 0.3, frame := Vector2i(32, 32), shrink := 1) -> Texture2D:
+	var key := "%d|%d|%.3f|%d|%d|%d" % [tex.get_instance_id(), cell, quantize, frame.x, frame.y, shrink]
 	if _cache.has(key):
 		return _cache[key]
 	var img := _rgba(tex.get_image())
 	if img == null:
 		return tex
+	if shrink > 1:
+		img.resize(img.get_width() / shrink, img.get_height() / shrink, Image.INTERPOLATE_NEAREST)
+		frame = Vector2i(maxi(1, frame.x / shrink), maxi(1, frame.y / shrink))
 	return _store(key, ImageTexture.create_from_image(_build(img, cell, quantize, frame)))
 
 

@@ -957,7 +957,7 @@ checked:* the channel test (written, "nook activities: what you're doing in your
 
 11. **What, and in which yarn.** "Knit" (cushion or bench, not the hammock: you'd need to sit up) turns the sheet into
     "Knitting": four pieces (**scarf, beanie, mittens, a little throw**) and five yarns, the wardrobe's own dye names and
-    swatches (**river, clay, moss, violet, gold**, `data/cosmetics.json`'s `top_color`), each pill with a swatch. A line
+    swatches (**river, clay, moss, violet, gold**, the old wardrobe's `top_color` names), each pill with a swatch. A line
     says what it is and how long ("A moss scarf. About 3 minutes of knitting; stop whenever you like, it keeps.").
     Whatever is furthest along is chosen when the sheet opens, and "Carry on" replaces "Start knitting" for a piece on
     your needles already ("about half done").

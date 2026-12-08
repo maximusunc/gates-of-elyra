@@ -263,7 +263,7 @@ func _spawn_carpenter() -> void:
 	_carpenter.name = "Carpenter"
 	_carpenter.set_style(_style)
 	_scenery.add_child(_carpenter)
-	_carpenter.apply_identity(cfg.get("appearance", {}))
+	_carpenter.apply_look(cfg.get("look", {}), "soft")
 	_carpenter.position = _spots[0]
 	_walk = _spots[0]
 	_carpenter.set_remote_state(_spots[0], Vector2.UP)

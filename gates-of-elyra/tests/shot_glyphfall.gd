@@ -10,7 +10,7 @@ extends SceneTree
 ## the Unwritten: a word just written, and others already become what they name).
 
 const GF_ID := "19191919-1919-1919-1919-191919191919"
-const LOOK := { "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "moss", "hair_color": "wheat", "skin_tone": "umber" } }
+const LOOK := { "hair": "long", "top": "tee", "top_color": "#6f8a4a", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
 const CYCLE := 4909000
 
 var _world: Node
@@ -162,7 +162,7 @@ func _peer_at(at: Vector2) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "appearance": LOOK.duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": LOOK.duplicate(true) })
 	pd._peer_names[pid] = "Quiet Heron"
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at

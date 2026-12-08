@@ -124,7 +124,7 @@ func _market_checks() -> void:
 	var fish := _entry(func(e: Dictionary) -> bool: return String(e.get("buys", "")) == "fish")
 	var tinker := _entry(func(e: Dictionary) -> bool: return bool(e.get("crafts", false)))
 	var carp := _entry(func(e: Dictionary) -> bool: return String(e.get("builds", "")) == "house")
-	var shop := _entry(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "shopkeeper")
+	var shop := _entry(func(e: Dictionary) -> bool: return String(e.get("id", "")) == "color_merchant")
 	_check(not fish.is_empty() and not tinker.is_empty() and not carp.is_empty() and not shop.is_empty(),
 		"the fishmonger, the tinker, the carpenter and the colour merchant are all still there")
 	_check(not fish.is_empty() and (fish["pos"] as Vector2).distance_to(Vector2(844, 331)) < 1.0, "the fishmonger hasn't moved")
@@ -262,7 +262,7 @@ func _keeper_checks() -> void:
 	print("the keepers: names and rounds")
 	var fish := _entry(func(e: Dictionary) -> bool: return String(e.get("buys", "")) == "fish")
 	var tinker := _entry(func(e: Dictionary) -> bool: return bool(e.get("crafts", false)))
-	var shop := _entry(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "shopkeeper")
+	var shop := _entry(func(e: Dictionary) -> bool: return String(e.get("id", "")) == "color_merchant")
 	_check(String(fish.get("label", "")) == "Oren the fishmonger" and String(tinker.get("label", "")) == "Tamsin the tinker"
 		and String(shop.get("label", "")) == "Ilse the colour merchant", "the trade keepers have names: %s, %s, %s" % [fish.get("label"), tinker.get("label"), shop.get("label")])
 	var named := 0

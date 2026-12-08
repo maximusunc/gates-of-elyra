@@ -52,7 +52,6 @@ func _init() -> void:
 	failures += TestCompanionAttention.run_all()
 	failures += TestWorldAreas.run_all()
 	failures += TestCompanionAppraisal.run_all()
-	failures += TestPlayerAppearance.run_all()
 	failures += TestCompanionLook.run_all()
 	failures += TestCompanionForm.run_all()
 	failures += TestFormAffordance.run_all()
@@ -103,6 +102,9 @@ func _init() -> void:
 	failures += TestRuGroveLight.run_all()
 	failures += TestRuProcession.run_all()
 	failures += TestRuKeeping.run_all()
+	failures += TestRig.run_all()
+	failures += TestPlayerLook.run_all()
+	failures += TestLookEditor.run_all()
 
 	print("")
 	if failures == 0:

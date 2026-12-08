@@ -48,7 +48,7 @@ func spawn_pals(data: Dictionary) -> void:
 			continue
 		var home := WorldData.to_vec2(d.get("home", [0, 0]))
 		# A PERSON (the Bazaar's walking traffic): the same remote puppet another player gets, dressed
-		# from its 'person' appearance. The server walks it about like any pal.
+		# from its 'person' look (a rig look, drawn in Soft). The server walks it about like any pal.
 		var person: Variant = d.get("person", null)
 		if person is Dictionary:
 			var pp := PLAYER_SCENE.instantiate() as PlayerView
@@ -56,7 +56,7 @@ func spawn_pals(data: Dictionary) -> void:
 			pp.name = "AmbientPerson_%s" % id
 			pp.set_style(_style)
 			_scenery.add_child(pp)
-			pp.apply_identity((person as Dictionary).get("appearance", {}))
+			pp.apply_look((person as Dictionary).get("look", {}), "soft")
 			pp.position = home
 			pp.set_remote_state(home, Vector2.DOWN)
 			_pals[id] = pp
@@ -105,7 +105,7 @@ func spawn_standing_people(data: Dictionary) -> void:
 		pp.name = "StandingPerson_%s" % String(it.get("id", ""))
 		pp.set_style(_style)
 		_scenery.add_child(pp)
-		pp.apply_identity((it["person"] as Dictionary).get("appearance", {}))
+		pp.apply_look((it["person"] as Dictionary).get("look", {}), "soft")
 		pp.position = pos
 		pp.set_remote_state(pos, face)
 

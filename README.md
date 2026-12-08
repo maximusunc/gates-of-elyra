@@ -5,7 +5,7 @@ mobile-friendly from the start.
 
 > **Status — Rung 4 in progress:** two players share a space and see each other’s bonded companion
 > (WebSockets + an authoritative Elixir/Phoenix server, with a Phoenix.Presence roster). The
-> companion’s grown self + wardrobe now live **server-side** (PostgreSQL), keyed by a local identity
+> companion’s grown self + the player’s look now live **server-side** (PostgreSQL), keyed by a local identity
 > token — so the game is **online-only** (no offline/solo mode; connecting to a server is required).
 > Remaining Rung-4 step: proximity text chat. Still a test of FEEL, not features.
 > See [`CLAUDE.md`](CLAUDE.md) for the full vision and the staged roadmap.
@@ -63,7 +63,7 @@ Android (no Mac, fastest) walkthroughs. Export presets for both ship in
 
 ## The server
 
-Everything shared — the roster, presence relay, and the **server-canonical companion + wardrobe**
+Everything shared — the roster, presence relay, and the **server-canonical companion + look**
 (PostgreSQL) — lives in [`server/`](server/), an Elixir/Phoenix app. Each player is keyed by a
 local identity token (`user://player_id.json`); there are no accounts yet. See
 [`server/README.md`](server/README.md) for how it works and [`server/DEPLOYMENT.md`](server/DEPLOYMENT.md)

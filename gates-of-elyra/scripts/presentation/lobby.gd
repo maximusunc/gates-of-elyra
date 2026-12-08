@@ -212,7 +212,7 @@ func _on_connected() -> void:
 
 ## Our companion + wardrobe are here (or we're a brand-new player). Fade the gate away and let the
 ## player be in the world — connected-and-alone is the normal way to play.
-func _on_save_loaded(_companion, _appearance) -> void:
+func _on_save_loaded(_companion) -> void:
 	if _is_stale():
 		return
 	# Officially in the world now — this is the ONE place the world becomes playable. Unfreeze before the

@@ -25,10 +25,6 @@ func _companion_save() -> Dictionary:
 	return s.to_dict()
 
 
-func _appearance() -> Dictionary:
-	return { "equipped": { "body": "base:body", "legwear": "base:pants", "footwear": "base:shoes" }, "colors": {} }
-
-
 func _build() -> void:
 	var router := root.get_node("/root/WorldRouter")
 	var net := root.get_node("/root/Net")
@@ -51,7 +47,7 @@ func _arrive_knowing() -> void:
 	if _phase == 1:
 		# Warm: connected already, our id and save known before we walk in.
 		net._my_id = OWNER
-		net._session_save = { "companion": _companion_save(), "appearance": _appearance() }
+		net._session_save = { "companion": _companion_save() }
 	else:
 		# Cold: nothing known yet when the world is built.
 		net._my_id = ""
@@ -79,8 +75,8 @@ func _process(_delta: float) -> bool:
 		# Now the welcome and our save arrive, as they do after a join.
 		net._my_id = OWNER
 		var save := _companion_save()
-		net._session_save = { "companion": save, "appearance": _appearance() }
-		net.emit_signal("save_loaded", save, _appearance())
+		net._session_save = { "companion": save }
+		net.emit_signal("save_loaded", save)
 		_phase = 3
 		_frames = 0
 		return false

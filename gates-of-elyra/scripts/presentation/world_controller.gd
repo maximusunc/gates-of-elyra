@@ -67,7 +67,6 @@ const MOMENT_FADE_OUT := 1.2
 @onready var _pollen: CPUParticles2D = $Camera2D/Pollen
 @onready var _goal_label: Label = $UI/GoalLabel
 @onready var _fade: ColorRect = $Fade/Rect
-@onready var _shop: ShopController = $UI/ShopPanel
 
 # Per-mechanic directors, created in _build_world. Each owns one self-contained world mechanic so this
 # controller can stay a conductor — it builds the world and drives the directors, rather than being
@@ -77,7 +76,7 @@ var _maze_dir: MazeDirector
 var _secret_dir: SecretDirector
 var _social_dir: SocialDirector
 var _home_dir: HomeDirector
-var _shop_dir: ShopDirector
+var _merchant_dir: MerchantDirector
 var _presence_dir: PresenceDirector
 var _ambient_dir: AmbientPalDirector
 var _ruin: RuinController
@@ -115,10 +114,6 @@ var _lantern_radius := 220.0  # the pocket a FRIEND's lantern clears in a world'
 var _hotbar: Hotbar
 var _use_button: UseButton
 
-# The dressing-room overlay (first-run creation + gear-menu wardrobe), created on demand. The shared
-# cosmetics catalog is loaded once and reused for both. See scripts/presentation/avatar_customizer.gd.
-var _cosmetics: CosmeticsCatalog
-var _customizer: AvatarCustomizer
 
 var _interactables: Array = []  # examinable things: [ { pos, label, id, tags, kind, render_index, hunt_index? } ]
 var _portals: Array = []  # walk-through doorways: [ { id, pos, target_world, target_portal, render_index, armed, gateway? } ]
@@ -385,9 +380,9 @@ func _build_world(cached: Dictionary) -> void:
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
 
-	# The bazaar's shopkeeper keeps their bonded companion at their side — spawn it as a stationary
+	# The bazaar's colour merchant keeps her bonded companion at her side — spawn it as a stationary
 	# puppet (no-op in worlds without one).
-	_shop_dir.spawn_npc(data)
+	_merchant_dir.spawn_npc(data)
 
 	# Ambient pals: spawn the world's set-dressing creatures as puppets the server then drives (no-op in
 	# worlds without an "ambient_pals" block).
@@ -539,9 +534,9 @@ func _create_directors() -> void:
 	_secret_dir.setup(self, _companion, _world_art, _player, _interactables)
 	_hunt_dir.hunt_won.connect(_secret_dir.on_hunt_won)
 
-	_shop_dir = ShopDirector.new()
-	add_child(_shop_dir)
-	_shop_dir.setup(self, _companion, _world_art, _scenery, _shop, _style)
+	_merchant_dir = MerchantDirector.new()
+	add_child(_merchant_dir)
+	_merchant_dir.setup(_scenery, _style)
 
 	_presence_dir = PresenceDirector.new()
 	add_child(_presence_dir)
@@ -773,8 +768,7 @@ func open_sheet(sheet: CozySheet) -> void:
 	_set_menu_open(true)
 	sheet.closed.connect(func() -> void:
 		_open_sheets -= 1
-		# (Not while the wardrobe is up: the first-run welcome hands straight over to it.)
-		if _open_sheets <= 0 and _picker == null and _customizer == null:
+		if _open_sheets <= 0 and _picker == null:
 			_set_menu_open(false))
 	$UI.add_child(sheet)
 
@@ -817,18 +811,14 @@ func bounce_goal() -> void:
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_goal_label, "scale", Vector2.ONE, 0.28)
 
 
-## Adopt a new wallet balance pushed by a server reward (so the shop is current next time it opens).
+## Adopt a new wallet balance pushed by a server reward (so the traders' panels are current).
 func set_wallet_balance(balance: int) -> void:
-	_shop_dir.set_balance(balance)
+	_merchant_dir.set_balance(balance)
 
 
-## Read / raw-set the hint line (no fade) — the shop uses this to clear its greeting on close.
+## The hint line as it reads now (tests).
 func hint_text() -> String:
 	return _hint.text
-
-
-func set_hint_text(text: String) -> void:
-	_hint.text = text
 
 
 ## How many remote pairs are present (the Ruin's paired-hall waking reads this to tier its payoff).
@@ -973,17 +963,15 @@ func _setup_contents(data: Dictionary, arrival_id: String) -> void:
 	var poi_meta: Array = []
 	for i in combined.size():
 		var it: Dictionary = combined[i]
-		# A prop is examinable only if it opts in with "interactive": true (it has a lore line, opens
-		# the shop, or is a Ruin ward piece). Everything else is static scenery: world_art still draws
+		# A prop is examinable only if it opts in with "interactive": true (it has a lore line, or is a
+		# Ruin ward piece). Everything else is static scenery: world_art still draws
 		# it (by 'type') and Solids still blocks movement, but it stays out of the examine scan and the
 		# companion's POIs — it conveys what it is by appearance alone. Skipping it here leaves its
 		# render index (== i) intact for world_art.
 		if not bool(it.get("interactive", false)):
 			continue
 		var prop_id := String(it.get("id", it.get("type", "prop_%d" % i)))
-		# A "shopkeeper" prop is examinable like any other, but Examining it opens the shop window
-		# instead of the cozy examine beat — keyed off this kind in _try_interact.
-		var kind := "shopkeeper" if String(it.get("type", "")) == "shopkeeper" else "prop"
+		var kind := "prop"
 		if it.has("secret"):
 			kind = "secret"
 		elif bool(it.get("journal", false)):
@@ -1481,7 +1469,7 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "devices", "label": "Devices" })
 		items.append({ "id": "journal", "label": "Journal" })
 		items.append({ "id": "bag", "label": "Bag" })
-		items.append({ "id": "wardrobe", "label": "Wardrobe" })
+		items.append({ "id": "wardrobe", "label": "Look" })
 		items.append({ "id": "welcome", "label": "Welcome" })
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
@@ -1596,11 +1584,11 @@ func _on_gear_item(id: String) -> void:
 	match id:
 		"new_companion": _on_reset_pressed()
 		"return": _on_return_pressed()
-		"wardrobe": _open_wardrobe()
 		"friends": _social_dir.open_friends()
 		"devices": _social_dir.open_devices(_companion.is_met())
 		"journal": _social_dir.open_journal()
 		"bag": open_sheet(BagPanel.new())
+		"wardrobe": open_creator()
 		"welcome": _open_cards([], false)
 		"sound": open_sheet(SoundPanel.new())
 		"leave": _on_leave_pressed()
@@ -1618,7 +1606,7 @@ func _toggle_inside_view() -> void:
 # ============================================================================================
 # ONBOARDING — a newcomer's first minutes, as one path:
 #   1. the "welcome" card (it shows their starting look)        <- needs_creation (_open_creation)
-#   2. the wardrobe, in "create" mode                           <- the welcome's button
+#   2. making yourself: the creator screen (CreatorScreen), its Done sends the look to the server
 #   3. the search for their companion begins, with the "find" card  <- _on_search_started
 #      (the search is HELD until now, so the flock appears with the card, not under the welcome)
 #   4. the bonding ceremony (EncounterDirector), then the Gateway breathes itself into being: the
@@ -1631,12 +1619,31 @@ func _toggle_inside_view() -> void:
 # them out.
 # ============================================================================================
 
-## A brand-new player (no look stored yet): hold the search, welcome them, and let them dress. On the
-## wardrobe's confirm, PresenceDirector.apply_local_look performs the first push_save, and the search
-## is let go (see _open_customizer).
+## A brand-new player (no companion saved yet): hold the search, welcome them, let them make themselves; the
+## search is let go once they're done.
 func _open_creation() -> void:
 	_encounter_dir.held = true
-	_open_cards(["welcome"], true, func() -> void: _open_customizer("create"), true)
+	_open_cards(["welcome"], true, func() -> void:
+		open_creator(func() -> void: _encounter_dir.held = false), true)
+
+
+## The creator screen over everything, starting from the look you have; Done draws you with the new look at
+## once and sends it to the server (which keeps it and shows it to everyone), then calls `then`.
+func open_creator(then := Callable()) -> void:
+	var screen := CreatorScreen.new()
+	screen.setup(_player.look())
+	screen.done.connect(func(look: Dictionary) -> void:
+		if look != _player.look():
+			_presence_dir.apply_local_look(look)
+		if then.is_valid():
+			then.call())
+	_open_sheets += 1
+	_set_menu_open(true)
+	screen.closed.connect(func() -> void:
+		_open_sheets -= 1
+		if _open_sheets <= 0 and _picker == null:
+			_set_menu_open(false))
+	$UI.add_child(screen)
 
 
 ## Show some of the newcomer's cards (data/welcome.json "cards"), then call `then`. An onboarding
@@ -1655,17 +1662,10 @@ func _open_cards(ids: Array, onboarding: bool, then := Callable(), offer_link :=
 	else:
 		panel.card_ids = ids
 	panel.modal = onboarding
-	panel.catalog = _ensure_cosmetics()
-	panel.avatar = PlayerAppearance.from_dict(_player.appearance_dict(), panel.catalog)
+	panel.look = _player.look()
 	if then.is_valid():
 		panel.finished.connect(then)
 	open_sheet(panel)
-
-
-func _ensure_cosmetics() -> CosmeticsCatalog:
-	if _cosmetics == null:
-		_cosmetics = CosmeticsCatalog.load_catalog(_player.cosmetics_path)
-	return _cosmetics
 
 
 ## Keep the Gateway's presence in step with the companion: out of the world while it isn't met yet
@@ -1730,41 +1730,6 @@ func _end_gateway_reveal() -> void:
 	_open_cards(["explore"], true)
 
 
-## Reopen the wardrobe from the gear menu to restyle mid-play. Same overlay, "wardrobe" mode: Done applies
-## + persists (and friends re-render us via the identity relay), Cancel backs out with no change.
-func _open_wardrobe() -> void:
-	_open_customizer("wardrobe")
-
-
-func _open_customizer(mode: String) -> void:
-	if _customizer != null:
-		return  # already dressing
-	_ensure_cosmetics()
-	# Seed from the live look. In "create" mode that live look is the fresh default (nothing saved yet).
-	var start := PlayerAppearance.from_dict(_player.appearance_dict(), _cosmetics)
-	_customizer = AvatarCustomizer.new()
-	_customizer.process_mode = Node.PROCESS_MODE_ALWAYS   # still works if the lobby gate pauses the tree
-	_customizer.setup(_cosmetics, start, mode,
-		_shop_dir.balance() if _shop_dir != null else 0,
-		_shop_dir.owned_dyes() if _shop_dir != null else {})
-	_customizer.confirmed.connect(func(look: Dictionary) -> void:
-		_presence_dir.apply_local_look(look)
-		_close_customizer()
-		_encounter_dir.held = false)  # dressed (or restyled): the search for a companion may begin
-	if mode == "wardrobe":
-		_customizer.canceled.connect(_close_customizer)
-	$UI.add_child(_customizer)
-	_set_menu_open(true)
-
-
-func _close_customizer() -> void:
-	if _customizer == null:
-		return
-	_set_menu_open(false)
-	_customizer.queue_free()
-	_customizer = null
-
-
 ## A menu (the wardrobe, the Gateway's picker) is up over the world. The world is SHARED, so it never
 ## pauses behind a menu — friends keep walking past, your companion keeps sitting by you, the pals keep
 ## wandering. Only YOUR control stands down: no steering (keys typed into a search box, a held stick),
@@ -1800,11 +1765,11 @@ func _on_return_pressed() -> void:
 ## Start a fresh companion (immediate, no confirm — the item only appears once you have a fully bonded
 ## companion to start over from, and drops out of the gear menu again the next frame after reset).
 ## A debugging aid: it replays the whole newcomer's path (see ONBOARDING) on this same account. The
-## fresh self is UNMET, so once the welcome and the wardrobe are done the search plays again (a new
+## fresh self is UNMET, so once the welcome is read the search plays again (a new
 ## partner is found, never just issued), and the Gateway hides until the cutscene brings it back.
 func _on_reset_pressed() -> void:
 	_companion.reset()
-	_open_creation()  # holds the search until you've dressed, exactly as for a brand-new player
+	_open_creation()  # holds the search until the welcome is read, exactly as for a brand-new player
 
 
 ## The first-meeting search just began: the world empties down to the meeting itself. The ambient
@@ -1835,7 +1800,7 @@ func _on_companion_found(ceremonial: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Input does nothing until the world is built (the lobby owns the screen until then), or while a
 	# menu is up over it (see _set_menu_open).
-	if not _world_built or _customizer != null or _picker != null:
+	if not _world_built or _picker != null:
 		return
 	if event.is_action_pressed("ui_accept"):
 		_try_interact()
@@ -2202,9 +2167,6 @@ func _try_interact() -> void:
 	if String(entry["kind"]) == "encounter_pal":
 		_encounter_dir.examine_pal(entry)
 		return
-	if String(entry["kind"]) == "shopkeeper":
-		_shop_dir.open_shop(entry)
-		return
 	# The starter rod's post: take the rod (the FishingDirector asks the server), or read the empty post.
 	if String(entry.get("gives", "")) == "rod":
 		_world_art.pulse_interactable(int(entry["render_index"]))
@@ -2236,7 +2198,7 @@ func _try_interact() -> void:
 		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
 		var carpenter := CarpenterPanel.new()
 		carpenter.host = self
-		carpenter.balance = _shop_dir.balance()
+		carpenter.balance = _merchant_dir.balance()
 		open_sheet(carpenter)
 		return
 	# The tinker: open her window to craft.
@@ -2244,7 +2206,7 @@ func _try_interact() -> void:
 		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
 		var tinker := CrafterPanel.new()
 		tinker.host = self
-		tinker.balance = _shop_dir.balance()
+		tinker.balance = _merchant_dir.balance()
 		open_sheet(tinker)
 		return
 	# The fishmonger: open their window to sell what you've caught.
@@ -2252,7 +2214,7 @@ func _try_interact() -> void:
 		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
 		var buyer := FishBuyerPanel.new()
 		buyer.host = self
-		buyer.balance = _shop_dir.balance()
+		buyer.balance = _merchant_dir.balance()
 		open_sheet(buyer)
 		return
 	if String(entry["kind"]) == "secret":

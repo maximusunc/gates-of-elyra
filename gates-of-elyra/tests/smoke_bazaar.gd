@@ -1,9 +1,8 @@
 extends SceneTree
-## Headless smoke test for the Bazaar world (the colour shop). Points WorldRouter at the bazaar, loads
-## the real World scene, and checks the shop mechanism wires up: the merchant's stationary companion
-## puppet spawns, the shopkeeper is an examinable interactable, an economy snapshot from the server is
-## adopted, examining the merchant opens the shop with that stock, and a purchase echo marks a colour
-## owned. Proves the shop mechanism runs without errors. Run on its own:
+## Headless smoke test for the Bazaar world. Points WorldRouter at the bazaar, loads the real World scene,
+## and checks: the colour merchant's stationary companion puppet spawns, she is examinable for her line (her
+## shop is retired), an economy snapshot from the server adopts the wallet, and the secret is in the world
+## once. Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_bazaar.gd
 
 var _world: Node
@@ -50,35 +49,17 @@ func _process(_delta: float) -> bool:
 
 	var fails := 0
 
-	# The merchant's bonded companion stands beside them as a stationary puppet.
-	fails += _check(_world._shop_dir._npc_companion != null, "the merchant's companion puppet spawned")
+	# The merchant's bonded companion stands beside her as a stationary puppet.
+	fails += _check(_world._merchant_dir._npc_companion != null, "the merchant's companion puppet spawned")
 
-	# The shopkeeper is an examinable interactable (Examining it opens the shop, not a cozy beat).
-	var keeper := _shopkeeper_entry()
-	fails += _check(not keeper.is_empty(), "the shopkeeper is an examinable interactable")
+	# Ilse is examinable for her line, like any stallholder: her shop is retired.
+	var keeper := _merchant_entry()
+	fails += _check(not keeper.is_empty() and String(keeper.get("kind", "")) == "prop", "the colour merchant is an ordinary examinable")
+	fails += _check(String(keeper.get("lore", "")).contains("colour"), "and has her line (got '%s')" % String(keeper.get("lore", "")))
 
-	# An economy snapshot from the server is adopted (wallet + colour stock).
-	var stock := [
-		{ "item_def_id": 1, "name": "Dawn", "swatch": [0.9, 0.6, 0.5], "price": 10, "owned": false },
-		{ "item_def_id": 2, "name": "Moss", "swatch": [0.4, 0.6, 0.4], "price": 12, "owned": false },
-	]
-	_world._shop_dir._on_economy_loaded("coins", 50, stock)
-	fails += _check(_world._shop_dir._shop_balance == 50, "the wallet balance was adopted (got %d)" % _world._shop_dir._shop_balance)
-	fails += _check(_world._shop_dir._shop_colors.size() == 2, "the colour stock was adopted (got %d)" % _world._shop_dir._shop_colors.size())
-
-	# Examining the merchant opens the shop window with that stock.
-	if not keeper.is_empty():
-		_world._shop_dir.open_shop(keeper)
-		fails += _check(_world._shop.is_open(), "examining the merchant opens the shop")
-
-	# A purchase echo from the server marks the colour owned and adopts the new balance.
-	_world._shop_dir._on_purchase_succeeded(1, 40)
-	fails += _check(_world._shop_dir._shop_balance == 40, "a purchase adopts the new balance (got %d)" % _world._shop_dir._shop_balance)
-	var owned := false
-	for c in _world._shop_dir._shop_colors:
-		if int(c.get("item_def_id", 0)) == 1:
-			owned = bool(c.get("owned", false))
-	fails += _check(owned, "the purchased colour is marked owned")
+	# An economy snapshot from the server adopts the wallet.
+	_world._merchant_dir._on_economy_loaded("coins", 50)
+	fails += _check(_world._merchant_dir.balance() == 50, "the wallet balance was adopted (got %d)" % _world._merchant_dir.balance())
 
 	# The world's secret (the river-drop) is in the examine list exactly once, and laying the world out
 	# didn't write into the shared cached spec (it used to, so a second build doubled the secret).
@@ -120,9 +101,9 @@ func _cached_props() -> int:
 	return (root.get_node("/root/Net").cached_spec_core(router.BAZAAR_ID).get("props", []) as Array).size()
 
 
-func _shopkeeper_entry() -> Dictionary:
+func _merchant_entry() -> Dictionary:
 	for e in _world._interactables:
-		if String(e.get("kind", "")) == "shopkeeper":
+		if String(e.get("id", "")) == "color_merchant":
 			return e
 	return {}
 

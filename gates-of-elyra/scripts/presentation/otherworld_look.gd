@@ -52,6 +52,8 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 		var bcfg: Dictionary = look["brick"]
 		actor.set_meta("brick_cell", int(bcfg.get("cell", 2)))
 		actor.set_meta("brick_quantize", float(bcfg.get("quantize", 0.3)))
+		if actor is CanvasItem:
+			(actor as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # bricks are hard-edged
 		actor.queue_redraw()
 		return
 	# Ohmstead: a `wire` look redraws the actor as glowing linework (assets/wire_actor.gdshader), a person in one

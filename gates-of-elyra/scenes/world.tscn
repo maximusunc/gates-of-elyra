@@ -10,7 +10,6 @@
 [ext_resource type="Shader" path="res://assets/vignette.gdshader" id="8"]
 [ext_resource type="Script" path="res://scripts/presentation/scenery.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/presentation/lobby.gd" id="10"]
-[ext_resource type="PackedScene" path="res://scenes/shop_panel.tscn" id="11"]
 [ext_resource type="Script" path="res://scripts/presentation/examine_prompt.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/presentation/companion_radial.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/presentation/gear_menu.gd" id="14"]
@@ -165,9 +164,6 @@ text = ""
 [node name="RetryButton" type="Button" parent="UI/Lobby/Box"]
 theme_override_font_sizes/font_size = 20
 text = "Retry"
-visible = false
-
-[node name="ShopPanel" parent="UI" instance=ExtResource("11")]
 visible = false
 
 [node name="Fade" type="CanvasLayer" parent="."]

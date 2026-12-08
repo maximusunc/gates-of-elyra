@@ -189,7 +189,7 @@ func _friend_arrives() -> void:
 	pd.flush_puppets()
 	_friend = pd._remote_pairs["friend"]["player"]
 	_net.emit_signal("state_received", "friend", { "p": at, "pf": Vector2.UP, "c": at + Vector2(16, 6), "cl": Vector2.UP })
-	_net.emit_signal("identity_received", "friend", { "name": "Mossy Wren", "companion_look": {}, "appearance": {} })
+	_net.emit_signal("identity_received", "friend", { "name": "Mossy Wren", "companion_look": {}, "look": {} })
 
 
 func _friend_checks() -> void:

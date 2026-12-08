@@ -41,10 +41,10 @@ extends SceneTree
 
 const DOZEWOOD_ID := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 const LOOKS := [
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_long" }, "colors": { "top_color": "clay", "hair_color": "wheat", "skin_tone": "umber" } },
-	{ "equipped": { "hair": "base:hair_spiky", "headwear": "base:headband", "accessory": "base:glasses" }, "colors": { "top_color": "moss", "hair_color": "ember", "skin_tone": "fair" } },
-	{ "equipped": { "outfit": "base:tank", "hair": "base:hair_short" }, "colors": { "top_color": "violet", "hair_color": "slate", "skin_tone": "rose", "legwear_color": "river" } },
-	{ "equipped": { "hair": "base:hair_long" }, "colors": { "top_color": "gold", "hair_color": "chestnut", "skin_tone": "golden" } },
+	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
+	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "glasses": "#2b211c", "scarf": "#d0a33a" },
+	{ "hair": "short", "top": "tee", "top_color": "#7a5a96", "hair_color": "#5a5470", "skin": "#f0bfa4", "bottom_color": "#4f6a8a" },
+	{ "hair": "long", "top_color": "#d0a33a", "hair_color": "#7a4a2e", "skin": "#e0a66f" },
 ]
 
 var _world: Node
@@ -309,7 +309,7 @@ func _next() -> void:
 			rc.set_remote_state(spot + Vector2(14, 2), Vector2.LEFT)
 			var net := root.get_node("/root/Net")
 			net.emit_signal("state_received", pid, { "p": spot + Vector2(56, 26), "pf": Vector2.LEFT, "c": spot + Vector2(14, 2), "cl": Vector2.LEFT })
-			net.emit_signal("identity_received", pid, { "name": "Mossy Wren", "appearance": (LOOKS[1] as Dictionary).duplicate(true),
+			net.emit_signal("identity_received", pid, { "name": "Mossy Wren", "look": (LOOKS[1] as Dictionary).duplicate(true),
 				"companion_form": { "species": "rabbit", "variant": 0 }, "rest": 0 })
 		"moon_hollow", "moon_hollow_dark":
 			if _world._player.is_sitting():
@@ -538,7 +538,7 @@ func _next() -> void:
 				_world._player.look_toward(Vector2.UP)
 			elif st == "nook_reading":
 				_peer_on(seats, "nook_%d_hammock" % k, 1)
-				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "appearance": LOOKS[1], "activity": "read:moon_hollow" })
+				_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "look": LOOKS[1], "activity": "read:moon_hollow" })
 		"herbs":
 			if _world._player.is_sitting():
 				_world._player.stand_up()
@@ -577,7 +577,7 @@ func _peer_standing(at: Vector2, look: int, face: Vector2) -> void:
 	net.emit_signal("state_received", pid, { "p": at, "pf": face, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
 	var app: Dictionary = (LOOKS[look] as Dictionary).duplicate(true)
-	pd._apply_remote_identity(pid, { "appearance": app })
+	pd._apply_remote_identity(pid, { "look": app })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	var rp = pair["player"]
 	rp.position = at
