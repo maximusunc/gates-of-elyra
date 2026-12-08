@@ -101,6 +101,10 @@ func setup(player: PlayerView, companion: CompanionView, scenery: Node2D, style:
 	Net.save_loaded.connect(_on_save_loaded)
 	Net.look_received.connect(_on_look_received)
 	Net.disconnected.connect(_on_disconnected)
+	# The server's side of this world broke (Net / ChannelRecovery): the others there are gone from our view
+	# too (they'd only freeze), and a rejoin's welcome brings back whoever is still here.
+	Net.world_link_lost.connect(func(_w: String) -> void: _on_disconnected())
+	Net.world_link_broken.connect(func(_w: String, _n: String) -> void: _on_disconnected())
 
 
 ## Hand over the world's walkable bounds (computed during the build) so remote positions can be clamped.

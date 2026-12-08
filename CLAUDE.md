@@ -908,6 +908,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Not built:** a recovery phrase (decided against for now), so a player with ONE device still loses
 >   their companion if its storage is wiped; and email, passkey or social logins.
 
+> **When a world breaks (2026-12):** the server runs one channel process per player per world. If it crashes,
+> the connection stays up and only that world goes deaf (you can still walk about, but nothing reaches the server and
+> friends freeze). Phoenix says so with `phx_error` (or `phx_close`) for our join, and answers anything sent after with
+> "unmatched topic"; `Net` now treats either as the world lost. Pure `ChannelRecovery` decides: the first loss is
+> rejoined quietly ("Lost touch with the server. Reconnecting…", the others there cleared until the welcome brings them
+> back); a second loss within a minute, a refused rejoin or one that takes over 10 s pauses the world under the gate:
+> "Something went wrong in <world>", **Back to the Vale** / **Try again** (only Try again in the Vale). Signals
+> `world_link_lost` / `restored` / `broken`; `Net.rejoin_world`. Tests: `test_channel_recovery`, `smoke_world_link`.
+
 > **Pivot note (2026-06):** Rungs 1–2 were offline-first single-player. We have since chosen to make
 > the companion a *server-resident* identity you carry across sessions/devices, which means dropping
 > solo/offline. Treat the "offline single-player core" and "solo stays first-class" language below as

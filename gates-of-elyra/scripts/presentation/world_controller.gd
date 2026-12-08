@@ -206,6 +206,11 @@ func _ready() -> void:
 	Net.signed_out.connect(_uncover_gate)
 	Net.superseded.connect(_uncover_gate)
 	Net.world_join_failed.connect(func(_reason: String) -> void: _uncover_gate())
+	Net.world_link_broken.connect(func(_w: String, _n: String) -> void: _uncover_gate())
+	# The server's side of this world broke and Net is quietly rejoining once (ChannelRecovery): say so, so a
+	# player who acts in the meantime knows why nothing answers. If it doesn't come back, the gate takes over.
+	Net.world_link_lost.connect(func(_w: String) -> void: _show_hint("Lost touch with the server. Reconnecting…"))
+	Net.world_link_restored.connect(_on_world_link_restored)
 	# WHEN to build. Paint instantly from the cache ONLY when we're already in a live session — a world
 	# hop / revisit, where the server is about to re-confirm the very spec we cached and instant paint is
 	# the nice feel. On a cold, DISCONNECTED boot we must connect before we can play anyway (online-only),
@@ -1223,6 +1228,13 @@ func _setup_reflections(data: Dictionary) -> void:
 
 ## Show a hint at full opacity, cancelling the opening fade if it's still running, so
 ## prompts (and the reset message) are always readable even after the intro faded out.
+func _on_world_link_restored(_world_id: String) -> void:
+	_show_hint("Back in touch.")
+	_intro_tween = create_tween()
+	_intro_tween.tween_interval(1.5)
+	_intro_tween.tween_property(_hint, "modulate:a", 0.0, 1.0)
+
+
 func _show_hint(text: String) -> void:
 	if _intro_tween != null and _intro_tween.is_valid():
 		_intro_tween.kill()
