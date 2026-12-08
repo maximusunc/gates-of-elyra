@@ -2086,6 +2086,32 @@
 				"salt": 1391,
 				"kinds": 4
 			}
+		},
+		"long_grass": {
+			"rect": [
+				-1600,
+				-1200,
+				3200,
+				496
+			],
+			"light": [
+				0.34,
+				0.62,
+				0.22
+			],
+			"dark": [
+				0.2,
+				0.46,
+				0.18
+			],
+			"spacing": 4.4,
+			"row_step": 5.0,
+			"height": [
+				24.0,
+				40.0
+			],
+			"sway": 1.6,
+			"wind": 1.2
 		}
 	},
 	"_secret_comment": "This world's one SECRET (docs/home-world-and-secrets-design.md, 'Thimblewick'). reveal.type 'fetch': in a shape from reveal.species (a rabbit) the companion, sent with Go look, squeezes through the nearest of reveal.gaps (mouth: outside the fence; inside: behind it; cache: where the finds lie), is gone a few seconds and brings back the best entry of that gap's 'finds' whose min_bond the bond has reached (FetchTrip / FetchDirector). The thimble is dropped at the PLAYER's feet wherever they stand, so the server honours a claim anywhere in this world (radius covers it); 'position' is only where it comes from.",

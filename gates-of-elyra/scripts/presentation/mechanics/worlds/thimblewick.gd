@@ -66,6 +66,15 @@ class Leaves extends Node2D:
 			draw_rect(Rect2((p - n * 0.6).floor(), Vector2(1, 1)), LEAF_LIT)
 
 
+## The long grass behind the fence: one quad, its blades worked out by a shader (assets/tw_long_grass.gdshader).
+class LongGrass extends Node2D:
+	var rect := Rect2()
+	var reach := 40.0            # the tallest blade: the quad reaches this far above the back row
+
+	func _draw() -> void:
+		draw_rect(Rect2(rect.position - Vector2(4, reach + 4), rect.size + Vector2(8, reach + 6)), Color.WHITE)
+
+
 ## The watering: the can's shadow, the great drops and their splashes, drips off the clover leaves.
 class Rain extends Node2D:
 	var shadow := -1.0           # 0..1 across the bed while the can passes over; < 0 none
@@ -330,6 +339,7 @@ func configure(data: Dictionary) -> void:
 		var r: Array = b["rect"]
 		_beds.append({ "name": String(b.get("name", "")), "rect": r, "r": Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])) })
 	_homes = TwGarden.leaf_homes(int(_tea.get("leaves", 30)))
+	_configure_long_grass(cfg.get("long_grass", {}))
 	if kit.world_art != null:
 		_leaves = Leaves.new()
 		_leaves.name = "TwLeaves"
@@ -856,6 +866,40 @@ func _update_seeds(delta: float) -> void:
 	_puffs = alive
 	_seeds.seeds = out
 	_seeds.queue_redraw()
+
+
+# -------------------------------------------------------------------------------------------------- the long grass
+## The Far Side is long grass, the grass the rustle shivers when your companion is back there. Over the flat layer
+## (so under everything standing, and under the fence, which hides its front rows).
+func _configure_long_grass(cfg: Dictionary) -> void:
+	if cfg.is_empty() or kit.world_art == null:
+		return
+	var r: Array = cfg.get("rect", [])
+	if r.size() < 4:
+		return
+	var h: Array = cfg.get("height", [24.0, 40.0])
+	var grass := LongGrass.new()
+	grass.name = "TwLongGrass"
+	grass.rect = Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+	grass.reach = float(h[1]) + float(cfg.get("sway", 1.6)) + 4.0
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/tw_long_grass.gdshader")
+	var light: Array = cfg.get("light", [0.34, 0.62, 0.22])
+	var dark: Array = cfg.get("dark", [0.20, 0.46, 0.18])
+	mat.set_shader_parameter("light_col", Color(float(light[0]), float(light[1]), float(light[2])))
+	mat.set_shader_parameter("dark_col", Color(float(dark[0]), float(dark[1]), float(dark[2])))
+	mat.set_shader_parameter("top", grass.rect.position.y)
+	mat.set_shader_parameter("front", grass.rect.end.y)
+	mat.set_shader_parameter("left", grass.rect.position.x)
+	mat.set_shader_parameter("right", grass.rect.end.x)
+	mat.set_shader_parameter("spacing", float(cfg.get("spacing", 4.4)))
+	mat.set_shader_parameter("row_step", float(cfg.get("row_step", 5.0)))
+	mat.set_shader_parameter("h_min", float(h[0]))
+	mat.set_shader_parameter("h_max", float(h[1]))
+	mat.set_shader_parameter("sway", float(cfg.get("sway", 1.6)))
+	mat.set_shader_parameter("wind", float(cfg.get("wind", 1.2)))
+	grass.material = mat
+	kit.world_art.add_child(grass)
 
 
 # ------------------------------------------------------------------------------------------------------ the picnic
