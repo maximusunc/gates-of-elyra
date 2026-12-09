@@ -54,18 +54,23 @@ func set_sprite(tex: Texture2D, region: Rect2, scale_px: float) -> void:
 	queue_redraw()
 
 
+## Any finger works, not just the first (see TapInput): pressed on the way down, fired on the way up inside.
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_down = true
-			queue_redraw()
-			accept_event()
-		elif _down:
-			_down = false
-			queue_redraw()
-			accept_event()
-			if Rect2(Vector2.ZERO, size).has_point(event.position):
-				pressed.emit()
+	if TapInput.is_touch_twin(event):
+		accept_event()
+		return
+	if TapInput.press_at(event) != null:
+		_down = true
+		queue_redraw()
+		accept_event()
+		return
+	var up: Variant = TapInput.release_at(event)
+	if up != null and _down:
+		_down = false
+		queue_redraw()
+		accept_event()
+		if Rect2(Vector2.ZERO, size).has_point(up):
+			pressed.emit()
 
 
 func _notification(what: int) -> void:

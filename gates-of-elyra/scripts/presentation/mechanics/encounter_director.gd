@@ -169,8 +169,9 @@ func _begin_search() -> void:
 	# The real companion steps backstage: invisible, mind paused, shadowing the flock.
 	_companion.visible = false
 	_companion.set_process(false)
+	# The search's one instruction stays up (sticky) until a creature answers it, so a newcomer never loses it.
 	_host.show_hint(String(_cfg.get("hint_search",
-		"Wild creatures wander here, shifting shape as they go. One of them is waiting for you — walk up and Examine them.")))
+		"Wild creatures wander here, shifting shape as they go. One of them is waiting for you — walk up and Examine them.")), 0.0)
 	search_started.emit()
 
 

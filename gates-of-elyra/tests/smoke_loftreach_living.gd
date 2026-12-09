@@ -16,6 +16,9 @@ extends SceneTree
 
 const LOFTREACH_ID := "12121212-1212-1212-1212-121212121212"
 const FIXTURE := "res://tests/world_fixtures/loftreach.json"
+## The shared clock is pinned here (2026-12-06 15:00 UTC), so today's cloud picture, the wind and the kites are the
+## same whenever the test runs. (On a day the picture lands on Kite Green the kite table's Use outranks the tuft's.)
+const PINNED_MS := 1796569200000
 
 var _world: Node
 var _net: Node
@@ -34,6 +37,7 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		_net = root.get_node("/root/Net")
 		_spec = WorldData.load_json(FIXTURE)
+		_net._clock_offset_ms = float(PINNED_MS) - Time.get_unix_time_from_system() * 1000.0
 		_net.prime_world_spec(LOFTREACH_ID, _spec)
 		router.current_world = LOFTREACH_ID
 		router.arrival_portal_id = ""

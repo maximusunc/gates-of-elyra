@@ -155,8 +155,10 @@ static func _test_go_look_by_bond() -> int:
 	var fresh := j.go_look_target(0.0, 1.0).distance_to(m)
 	var deep := j.go_look_target(1.0, 1.0).distance_to(m)
 	var far_out := j.go_look_target(0.0, PI).distance_to(j.center) <= j.cfg("floor_radius")
-	return _check("Go look lands well off the mark fresh (%.0f px) and inside tolerance when deep (%.0f px), on the floor" % [fresh, deep],
-		fresh > 40.0 and deep < j.cfg("tolerance") and far_out)
+	# Fresh, it lands off the mark (not home on its own) but inside the settle radius, so a tap where it stands
+	# puts it right on; deep, it lands home by itself.
+	return _check("Go look lands off the mark fresh (%.0f px, but a tap there settles it) and inside tolerance when deep (%.0f px), on the floor" % [fresh, deep],
+		fresh > j.cfg("tolerance") and fresh <= j.cfg("settle_radius") and deep < j.cfg("tolerance") and far_out)
 
 
 static func _test_glance_by_bond() -> int:

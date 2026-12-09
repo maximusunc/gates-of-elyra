@@ -26,6 +26,9 @@ var final_button := ""
 var look: Dictionary = {}
 ## Show a card's "link" line, if it has one (only on a newcomer's first welcome, not a reread).
 var offer_link := false
+## Whether this browser will forget the player when it closes (a private window: Godot can't keep user://
+## there). The newcomer's welcome card then says so, gently, once (its "private_note").
+var storage_forgets := WelcomePanel.browser_forgets()
 
 var _cards: Array = []
 var _index := 0
@@ -65,6 +68,11 @@ func _build() -> void:
 
 ## The cards' words, from data/welcome.json. An empty dictionary if the file is missing or broken
 ## (a panel then shows a single fallback line rather than nothing).
+## True on the web when the browser won't keep this site's storage (a private or incognito window).
+static func browser_forgets() -> bool:
+	return OS.has_feature("web") and not OS.is_userfs_persistent()
+
+
 static func load_data() -> Dictionary:
 	var text := FileAccess.get_file_as_string(DATA_PATH)
 	var parsed: Variant = JSON.parse_string(text) if text != "" else null
@@ -107,6 +115,8 @@ func _show_page(i: int) -> void:
 		l.add_theme_font_size_override("font_size", 10)
 	if String(card.get("tip", "")) != "":
 		note(String(card["tip"]), _page)
+	if modal and storage_forgets and String(card.get("private_note", "")) != "":
+		note(String(card["private_note"]), _page, UiStyle.EYEBROW)
 	if offer_link and String(card.get("link", "")) != "":
 		_page.add_child(_link_button(String(card["link"])))
 	_refresh_controls()

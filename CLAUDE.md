@@ -98,13 +98,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
 > Bag / Look / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
-> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds; server timings (the 3 s chop etc.) are untouched. **Right
+> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away; server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
 > the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
-> bar. No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons).
+> bar, which fades once it has been up long enough to read (`_show_hint`: about 18 characters a second, 3.5 to 14 s;
+> `HINT_STICKY` keeps a line, like Reconnecting…, until another replaces it). No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons). **One-time names** (pure `HudTips`): once the companion is met and nothing is over the world, the column
+> names its portrait ("Tap its picture to ask for a shape.", 8 s or until tapped) and each icon beside it (4 s), once per
+> device (`user://settings.json`, `hud_tips_seen`); an icon that turns up later (Howl, Go up) is named the first time. A newcomer
+> in a private browser window is told on the welcome card that it will forget them (`WelcomePanel.browser_forgets`), and the web
+> shell asks the browser to keep the site's storage (`navigator.storage.persist`). Tests: `test_hud_tips`, `smoke_hud_tips`.
 
 > **Colours: Sea Glass** (`UiStyle`, 2026-11): deep sea-blue panels and HUD tiles, foam text, sea-glass teal for
 > the one primary action, soft coral for Leave, gold kept only for treasure (coins, "Secret found", a bite). The
@@ -916,6 +921,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > back); a second loss within a minute, a refused rejoin or one that takes over 10 s pauses the world under the gate:
 > "Something went wrong in <world>", **Back to the Vale** / **Try again** (only Try again in the Vale). Signals
 > `world_link_lost` / `restored` / `broken`; `Net.rejoin_world`. Tests: `test_channel_recovery`, `smoke_world_link`.
+>
+> **When the whole connection drops (2026-12):** a dropped socket (a phone asleep, the wifi changing, a server restart) no longer
+> throws up the gate at once. The world pauses with a soft line in the hint pill ("Lost touch for a moment. Reconnecting…") and the
+> gate (`Lobby`) reconnects quietly up to three times (pure `ReconnectPlan`: 1, 3, 8 s); it comes back with "Back in touch.", and only
+> if every try fails does the gate show ("Lost touch with Elyra…", **Try again**, which on the web reloads the page and so picks up a
+> new build). A link that dies without closing is noticed by its heartbeat going unanswered for 10 s (pure `HeartbeatWatch` in `Net`)
+> and dropped the same way. The menu's Leave says "You've left Elyra…" with **Come back** (`Net.left_on_purpose`). Tests:
+> `test_reconnect`, `smoke_reconnect`, and `e2e_reconnect` (against a real server).
 
 > **Pivot note (2026-06):** Rungs 1–2 were offline-first single-player. We have since chosen to make
 > the companion a *server-resident* identity you carry across sessions/devices, which means dropping

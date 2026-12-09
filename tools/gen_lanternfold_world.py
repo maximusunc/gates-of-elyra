@@ -485,7 +485,7 @@ SECRET = {
             "shadow": "Its shadow is on the screen now, and moves when it moves. Nearer the lantern it grows; off to one side it slides.",
             "notice": "Your companion stops and looks up at the mural. A flock of birds, and one of them missing.",
             "close": "The gap in the flock glows. A bird's shadow, nearly where it belongs.",
-            "wrong": "Its shadow stands on the ground. The missing bird is in the air. It would need wings.",
+            "wrong": "Its shadow stands on the ground. The missing bird is in the air. It would need wings. Tap your companion's picture to ask for its Bird shape.",
             "holding": "The shadow holds still in the gap, and the paper warms round it.",
             "called": "Your companion trots back to you. Tap the lit ground to stand it in the light again.",
             "let_go": "Your companion lets the stage go and comes to walk with you again.",

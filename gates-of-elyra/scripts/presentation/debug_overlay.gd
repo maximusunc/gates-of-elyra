@@ -26,7 +26,8 @@ func toggle() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+	# A developer's tool: F3 does nothing unless Developer mode is on.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3 and DevMode.on:
 		toggle()
 
 

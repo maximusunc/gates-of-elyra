@@ -881,7 +881,7 @@ arm, `can_go_look`, `go_look`), and the radial's "Go look" entry in `world_contr
 3. **Waiting.** If you fall more than `wait` behind (150 px at zero bond, 190 at full) it stops, facing you, until you are
    within 90 px. Beyond 900 px it lets the lead go. Both numbers are kept inside the reach of its light so you can
    see it while you follow.
-4. **Bond.** All are low..high pairs blended by bond: **reach** (route px one ask can lead: 1000 at zero bond, 7000,
+4. **Bond.** All are low..high pairs blended by bond: **reach** (route px one ask can lead: 3000 at zero bond (retuned from 1000 in 2026-12 for the real bond rate), 7000,
    a whole route, at full; when it runs out it loses the scent, stops, and waits for you to ask again), **pace**
    (74 to 100 px/s; you walk at 118, so a bonded companion is easier to keep up with but you can still overtake
    it), **wait**, **ahead margin and patience** (above), and **notice** range (300 to 620 px) and cooldown (18 s to
@@ -1469,6 +1469,8 @@ item), `FindDraw` (the finds, drawn procedurally so the ground, the carry and th
    these thresholds are tuned to `time_scale` 145. At the real rate (`1.0`, about ten hours to a close bond) the trips' own
    warmth is the only fast source (call 8), so the thimble would take far longer; the thresholds are data, to be retuned with
    the scale.
+   **Retuned for the real rate (2026-12, before the first playtest):** the thread gap is now **0.22 / 0.32**, so a fresh
+   pair (bond 0.12) gets pebble, pebble, then buttons, and the thimble on about the sixth trip from the trips' own warmth.
 8. **Each trip warms the bond.** `warm` 0.06 (bond units, not time-scaled) the first trip to a gap, times 0.8 for every
    earlier trip there, never under 0.008, so it cannot be farmed.
 9. **Timing.** Go at 100 px/s (128 beyond 240 px from the gap); a patience of 10 s plus 1.6 times the travel time (a fresh
@@ -1780,7 +1782,7 @@ Design" artifact.
     answer to where you stand and five to where your companion stands; each half slides home only when its viewer is on
     its own unmarked mark. Both home and held 2 seconds: it closes, and one chip falls at its foot.
 12. **Direct and delegate.** A tap on the floor stands the companion there (within 34 px of its mark it settles onto
-    it). "Go look" sends it to find its mark by itself: 70 px off with a fresh bond, 6 px with a deep one.
+    it). "Go look" sends it to find its mark by itself: 24 px off with a fresh bond (retuned from 70 in 2026-12, so a tap where it stands settles it on its mark), 6 px with a deep one.
 13. **Anyone can stand in.** Each mark is served by whoever is nearest, so two friends can close it with no companion
     directing. One body never serves both marks while someone else is there.
 14. **The marks are not drawn.** You find yours by watching your shards close up. The companion glances at its own by

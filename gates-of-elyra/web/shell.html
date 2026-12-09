@@ -191,6 +191,14 @@ const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
 
+// Ask the browser to keep this site's storage for good. The key that makes this device YOU (your companion
+// lives on the server; the key is user://player_id.json, in the browser's IndexedDB) is lost if the browser
+// clears the site to free space, and then this device starts again as a stranger. A browser may still say
+// no; nothing here depends on the answer.
+if (navigator.storage && navigator.storage.persist) {
+	navigator.storage.persist().catch(() => {});
+}
+
 (function () {
 	const statusOverlay = document.getElementById('status');
 	const path = document.getElementById('path');

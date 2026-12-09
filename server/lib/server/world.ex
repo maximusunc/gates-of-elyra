@@ -417,30 +417,45 @@ defmodule Server.World do
   end
 
   # A player's companion uncovered a plate (its search nosed it out).
+  # Ward ids and plates come straight from the client, so anything that isn't a string or an integer is
+  # ignored (to_string/1 on a map or list would raise and take this whole world's process down with it).
   defp apply_ward_intent(state, _user_id, %{"kind" => "uncover", "ward" => id}) do
-    %{state | wards: Server.RuinMechanisms.uncover(state.wards, to_string(id))}
+    case ward_key(id) do
+      nil -> state
+      id -> %{state | wards: Server.RuinMechanisms.uncover(state.wards, id)}
+    end
   end
 
   # A player's companion (or a wedge) stepped onto / off a plate. occupants is the live set of user_ids
   # per {ward, plate} — "plate" selects which plate of a PAIRED ward (the Paired Hall) and is "" for a
   # single ward. The plate bears weight while any companion stands on it; a paired door opens only when
-  # all its plates do at once.
+  # all its plates do at once. Only a ward this world has is tracked, so made-up ids can't grow the map.
   defp apply_ward_intent(state, user_id, %{"kind" => "occupy", "ward" => id} = payload) do
-    id = to_string(id)
-    plate = to_string(Map.get(payload, "plate", ""))
-    on = Map.get(payload, "on", false) == true
-    key = {id, plate}
-    set0 = Map.get(state.occupants, key, MapSet.new())
-    set = if on, do: MapSet.put(set0, user_id), else: MapSet.delete(set0, user_id)
+    id = ward_key(id)
+    plate = ward_key(Map.get(payload, "plate") || "")
 
-    %{
+    if id == nil or plate == nil or not Map.has_key?(state.wards, id) do
       state
-      | occupants: Map.put(state.occupants, key, set),
-        wards: Server.RuinMechanisms.set_occupancy(state.wards, id, plate, MapSet.size(set) > 0)
-    }
+    else
+      on = Map.get(payload, "on", false) == true
+      key = {id, plate}
+      set0 = Map.get(state.occupants, key, MapSet.new())
+      set = if on, do: MapSet.put(set0, user_id), else: MapSet.delete(set0, user_id)
+
+      %{
+        state
+        | occupants: Map.put(state.occupants, key, set),
+          wards: Server.RuinMechanisms.set_occupancy(state.wards, id, plate, MapSet.size(set) > 0)
+      }
+    end
   end
 
   defp apply_ward_intent(state, _user_id, _payload), do: state
+
+  # A ward id or plate as the client sent it, as a short string; nil for anything else.
+  defp ward_key(v) when is_binary(v) and byte_size(v) <= 64, do: v
+  defp ward_key(v) when is_integer(v), do: Integer.to_string(v)
+  defp ward_key(_), do: nil
 
   # Fan the shared ward state out to every channel in this world (which push "ward_state" to clients).
   # No-op in worlds without a Ruin, so the common case costs nothing.

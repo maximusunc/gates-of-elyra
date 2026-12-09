@@ -81,6 +81,8 @@ func _init() -> void:
 	failures += TestGfWriter.run_all()
 	failures += TestDeviceLink.run_all()
 	failures += TestChannelRecovery.run_all()
+	failures += TestReconnect.run_all()
+	failures += TestHudTips.run_all()
 	failures += TestBobbledown.run_all()
 	failures += TestNhSky.run_all()
 	failures += TestNhLight.run_all()

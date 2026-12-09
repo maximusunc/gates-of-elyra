@@ -220,7 +220,7 @@ func _check_gate() -> void:
 	lobby.visible = false   # as if we were in the world
 	_net._dispatch("superseded", {})
 	_check(lobby.visible and paused, "playing elsewhere brings the gate back over a frozen world")
-	_check(lobby._status.text == "You're playing on another device now." and lobby._retry_button.text == "Play here"
+	_check(lobby._status.text == "You're playing in another tab or on another device now." and lobby._retry_button.text == "Play here"
 		and not lobby._second_button.visible, "…saying so, with Play here")
 	_net.disconnected.emit()   # the server then closes the socket
 	_check(lobby._retry_button.text == "Play here", "the drop that follows doesn't turn it into a plain Retry")

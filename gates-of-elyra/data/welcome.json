@@ -9,6 +9,7 @@
         "This is you, for now. Next, make yourself however you like."
       ],
       "show_avatar": true,
+      "private_note": "You're in a private window, so this browser will forget you when it closes. Play in a normal window to keep your companion.",
       "link": "Already have a companion? Enter a code",
       "button": "Make yourself"
     },

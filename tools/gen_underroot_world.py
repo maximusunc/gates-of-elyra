@@ -810,7 +810,7 @@ SECRET = {
     "lore": "A seed the size of an egg, held in a cradle of roots and glowing from inside, slowly, like something with a pulse. The whole cave seems to lean in round it. Your companion sits very close, as though it had known where to come all along.",
     "reveal": {
         "type": "follow",
-        "reach_low": 1000.0, "reach_high": 7000.0,
+        "reach_low": 3000.0, "reach_high": 7000.0,
         "pace_low": 74.0, "pace_high": 100.0,
         "wait_low": 150.0, "wait_high": 190.0, "resume_distance": 90.0, "give_up_distance": 900.0,
         "waypoint_reach": 26.0, "waypoint_patience": 14.0,
@@ -873,7 +873,7 @@ for k in (2, 5, 8):
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "underroot",')
-out.append('\t"intro": %s,' % json.dumps("Under the great tree the roots go down a long way. It is very dark and perfectly quiet, and you can see only as far as your own feet and the glow of the moss. Somewhere in the tangle something is glowing. Tap your companion and choose Go look, then follow its light."))
+out.append('\t"intro": %s,' % json.dumps("Under the great tree the roots go down a long way. It is very dark and perfectly quiet, and you can see only as far as your own feet and the glow of the moss. Somewhere in the tangle something is glowing. Tap Go look beside your companion's picture, then follow its light."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/underroot.ogg", "volume_db": -22 },')  # tools/music/scores/underroot.score

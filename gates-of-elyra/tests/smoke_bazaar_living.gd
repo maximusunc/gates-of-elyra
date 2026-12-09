@@ -39,6 +39,9 @@ func _process(_delta: float) -> bool:
 	if _world == null:
 		var router := root.get_node("/root/WorldRouter")
 		_net = root.get_node("/root/Net")
+		# Pin the shared clock (Net.server_unix_ms) to PINNED_MS, so the day's fresh stalls, market day and the
+		# keepers' rounds are the same whenever the test runs (they read the real clock otherwise).
+		_net._clock_offset_ms = float(PINNED_MS) - Time.get_unix_time_from_system() * 1000.0
 		_spec = WorldData.load_json(FIXTURE)
 		_net.prime_world_spec(BAZAAR_ID, _spec)
 		router.current_world = BAZAAR_ID

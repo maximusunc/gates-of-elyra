@@ -91,4 +91,29 @@ defmodule Server.WorldWardTest do
     World.apply_ward(w, "u1", %{"kind" => "occupy", "ward" => "door", "plate" => "b", "on" => true})
     assert [%{id: "door", open: true}] = World.wards(w)
   end
+
+  # --- MALFORMED INTENTS: the client can send anything; none of it may crash the world's process ---
+
+  test "malformed ward ids and plates are ignored, and the world keeps running" do
+    w = wid()
+    World.ensure_started(w, defs())
+    World.update_transform(w, "u1", %{})
+    pid = GenServer.whereis({:via, Registry, {Server.WorldRegistry, w}})
+
+    for bad <- [%{}, [1, 2], nil, 1.5, %{"x" => 1}, String.duplicate("g", 500)] do
+      World.apply_ward(w, "u1", %{"kind" => "uncover", "ward" => bad})
+      World.apply_ward(w, "u1", %{"kind" => "occupy", "ward" => bad, "on" => true})
+      World.apply_ward(w, "u1", %{"kind" => "occupy", "ward" => "gate", "plate" => bad, "on" => true})
+    end
+
+    World.apply_ward(w, "u1", %{"kind" => "occupy", "ward" => "no_such_ward", "on" => true})
+
+    assert [%{id: "gate", found: false}] = World.wards(w)
+    assert GenServer.whereis({:via, Registry, {Server.WorldRegistry, w}}) == pid
+
+    # A real intent still works afterwards.
+    World.apply_ward(w, "u1", %{"kind" => "uncover", "ward" => "gate"})
+    World.apply_ward(w, "u1", %{"kind" => "occupy", "ward" => "gate", "on" => true})
+    assert [%{id: "gate", found: true, open: true}] = World.wards(w)
+  end
 end

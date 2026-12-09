@@ -116,8 +116,11 @@ func _process(delta: float) -> void:
 	_button.queue_redraw()
 
 
+## Any finger works, not just the first, so Use answers while the other thumb holds the joystick (TapInput).
 func _on_button_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if TapInput.is_touch_twin(event):
+		_button.accept_event()
+	elif TapInput.press_at(event) != null:
 		used.emit()
 		_button.accept_event()
 
