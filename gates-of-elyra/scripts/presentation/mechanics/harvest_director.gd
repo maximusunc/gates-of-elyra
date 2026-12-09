@@ -116,7 +116,7 @@ func configure(data: Dictionary, interactables: Array) -> void:
 	_apply_down()
 
 
-## The axe is (or isn't) the selected item: carried over your shoulder, or put away.
+## The axe is (or isn't) the selected item: carried at your side, or put away.
 func set_held(held: bool) -> void:
 	_held = held
 	_axe.visible = held
@@ -131,14 +131,15 @@ func use_axe() -> void:
 	if not _allowed:
 		_host.show_hint("The trees here are for keeping. Try another world.")
 		return
-	var i := _target()
+	var i := _target(true)
 	if i < 0:
-		_host.show_hint("Walk up to a tree and tap Use to chop it.")
+		# Nothing choppable in reach: say why (a gumdrop or a crystal isn't wood; otherwise there's no tree).
+		if _target(false) >= 0:
+			_host.show_hint("That's not something to take an axe to.")
+		else:
+			_host.show_hint("Walk up to a tree and tap Use to chop it.")
 		return
 	var t: Dictionary = _trees[i]
-	if not bool(t["wood"]):
-		_host.show_hint("That's not something to take an axe to.")
-		return
 	_player.look_toward((t["pos"] as Vector2) - _player.position)
 	_axe.swing()
 	var tv := _scenery.spec_tree(int(t["index"]))
@@ -167,8 +168,10 @@ func can_chop() -> bool:
 		return _ready >= 0
 	_ready_pos = pos
 	_ready_age = 0.0
-	_ready = _target()
-	return _ready >= 0 and bool(_trees[_ready]["wood"])
+	# Only wood counts, here and in use_axe alike: the cached answer and a fresh one must agree, or the
+	# button flips between "Chop" and "Find a tree" every few frames beside a tree that isn't wood.
+	_ready = _target(true)
+	return _ready >= 0
 
 
 ## Examining a stone or a piece of driftwood: pick it up.
@@ -297,14 +300,18 @@ func _on_refused(_node_id: String, reason: String) -> void:
 
 # ── helpers ──
 
-## The tree to swing at: the nearest standing one in reach, preferring one in the way you face.
-func _target() -> int:
+## The tree to swing at: the nearest standing one in reach, preferring one in the way you face. With
+## `wood_only`, growths that aren't wood (Bobbledown's gumdrops and lollies, a crystal) are passed over, so
+## one standing nearer never hides a real tree behind it.
+func _target(wood_only: bool) -> int:
 	var pos := _player.position
 	var face := _player.facing()
 	var best := -1
 	var best_score := INF
 	for i in _trees.size():
 		var t: Dictionary = _trees[i]
+		if wood_only and not bool(t["wood"]):
+			continue
 		var to: Vector2 = (t["pos"] as Vector2) - pos
 		var d := to.length()
 		if d > CHOP_REACH:

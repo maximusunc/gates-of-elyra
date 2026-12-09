@@ -12,7 +12,8 @@ extends RefCounted
 ##
 ## A POSE: "" (standing, or walking at a phase 0..1), "sit" (on a seat: the upper body lowered,
 ## the legs their own drawing) or "lie" (on your back, eyes shut: side() lies across the screen
-## on a 580 x 580 canvas, head to the left; front() is the upright view for lying along it).
+## on a 580 x 580 canvas, head to the left; front() is the upright view for lying along it) or "hold"
+## (standing, both hands up holding something out: a fishing rod while the line is out; anchors()' grip).
 ##
 ## Colours are hex strings. An empty string means "none" for the optional features
 ## (beard, glasses, horns, antennae, tail, spots, scarf, belly_color).
@@ -60,6 +61,14 @@ static func _light(c: String, t: float = 0.25) -> String:
 
 # ================================================================== front and back
 
+## HOLDING something out in both hands (pose "hold": a fishing rod while the line is out). From the front the
+## hands meet before the chest, HOLD_GRIP_DOWN of an arm below the shoulders and HOLD_GRIP_X right of the middle;
+## from the side both arms swing forward and up (degrees; negative is forward), the near one a little higher.
+const HOLD_GRIP_DOWN := 0.52
+const HOLD_GRIP_X := 20.0
+const HOLD_NEAR_ARM := -64.0
+const HOLD_FAR_ARM := -54.0
+
 ## Where things are on this look's standing front figure, in rig units ABOVE THE GROUND: the hands, the
 ## shoulders and the top of the head; and `sit`, how far sitting lowers all but the legs. The same arithmetic as
 ## front(), done alone so held items (a rod, a lantern, an axe) find the hand without building any shapes.
@@ -71,11 +80,19 @@ static func anchors(look: Dictionary, style_name: String = "soft") -> Dictionary
 	var leg := 96.0 * height * float(o.legs_len)
 	var torso := 112.0 * height
 	var shoulder := 16.0 + leg + torso
+	var arm_len := torso * 0.92
+	var reach := arm_len - 5.0   # the side arm's pivot to its hand
 	return {
 		"hand": shoulder - torso * 0.92 - 8.0,
 		"shoulder": shoulder,
 		"top": shoulder + r * 1.82,
 		"sit": leg * RigParts.sit_drop(),
+		# HOLDING (pose "hold"): where the hands meet on the grip. From the front, up before the chest and off
+		# to the right; from the side, out in front of you.
+		"grip": shoulder - arm_len * HOLD_GRIP_DOWN,
+		"grip_x": HOLD_GRIP_X,
+		"grip_side": shoulder - 12.0 - reach * cos(deg_to_rad(HOLD_NEAR_ARM)),
+		"grip_fwd": 2.0 + reach * sin(deg_to_rad(-HOLD_NEAR_ARM)),
 	}
 
 
@@ -183,10 +200,13 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 				.l(lx - lw_ + 6.0 - tl, g).q(lx - lw_ - tl, g, lx - lw_ - 2.0 - tl, g - 4.0).z()
 		p.shape(shoe, shoes, _p().m(lx - 60.0, g - 7.0).habs(lx + 60.0).vabs(g + 10.0).habs(lx - 60.0).z(), _dark(shoes, 0.35))
 
-	# arms (behind the torso's edge, hanging slightly out)
+	# arms (behind the torso's edge, hanging slightly out). Holding, they're drawn after the torso, raised in
+	# front of it; from behind, only the upper arms show, reaching forward past the torso.
 	var arm_len := torso * 0.92
 	var sleeve := top in ["sweater", "coat", "hoodie"]
-	for s in [-1.0, 1.0]:
+	if pose == "hold":
+		arm_len *= 0.5 if back else 0.0
+	for s in ([] if arm_len <= 0.0 else [-1.0, 1.0]):
 		var ax: float = cx + s * (sw - 4.0)
 		var hx: float = cx + s * (sw + 12.0 + belly * 18.0)
 		p.push(RigCanvas.rotate_about(swing * s * (-1.0 if back else 1.0), ax, sh_y + 10.0))
@@ -204,8 +224,10 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 					.l(hx - s * 14.0, sh_y + arm_len * 0.4)
 					.c(ax - s * 4.0, sh_y + arm_len * 0.2, ax - s * 8.0, sh_y + 20.0, ax - s * 18.0, sh_y + 24.0).z(),
 					top_color, null, _dark(top_color))
-		p.shape(RigPath.oval(hx - s * 4.0, sh_y + arm_len + 8.0, 13.0, 12.0), skin)
+		if pose != "hold":
+			p.shape(RigPath.oval(hx - s * 4.0, sh_y + arm_len + 8.0, 13.0, 12.0), skin)
 		p.pop()
+	arm_len = torso * 0.92
 
 	# torso
 	var hem := hip_y + (leg * 0.45 if top == "coat" else (leg * 0.55 if top == "dress" else 6.0))
@@ -258,6 +280,9 @@ static func front(look: Dictionary, style_name: String = "soft", phase: float = 
 				scarf, _rect(cx + 10.0, sh_y - 20.0, 60.0, 40.0), _dark(scarf))
 		p.shape(_p().m(cx - sw * 0.5, sh_y + 6.0).l(cx - sw * 0.56, sh_y + 70.0).l(cx - sw * 0.2, sh_y + 72.0).l(cx - sw * 0.18, sh_y + 10.0).z(),
 				scarf, null, _dark(scarf))
+
+	if pose == "hold" and not back:
+		_front_hold_arms(p, cx, sh_y, sw, arm_len, top_color if sleeve else skin, top_color, skin)
 
 	# ---------------- head
 	_ears(p, "none" if kind == "robot" else str(o.ear), skin, tf)
@@ -578,7 +603,7 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 	}
 
 	# behind: far arm, tail, far leg
-	_side_arm(p, limbs, a * 0.8, true)
+	_side_arm(p, limbs, HOLD_FAR_ARM if pose == "hold" else a * 0.8, true)
 	if tail == "dino":
 		p.shape(_p().m(cx - d + 6.0, hip_y - 40.0).c(cx - d - 50.0, hip_y - 30.0, cx - d - 90.0, hip_y + 30.0, cx - d - 120.0, tG - 8.0)
 				.c(cx - d - 80.0, tG - 12.0, cx - d - 30.0, hip_y + 40.0, cx - d + 10.0, hip_y + 10.0).z(), skin,
@@ -637,7 +662,7 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 				scarf, null, _dark(scarf))
 		p.shape(_p().m(cx - d + 2.0, sh_y + 2.0).l(cx - d - 30.0, sh_y + 60.0).l(cx - d - 12.0, sh_y + 68.0).l(cx - d + 16.0, sh_y + 8.0).z(),
 				scarf, null, _dark(scarf))
-	_side_arm(p, limbs, -a * 0.8, false)
+	_side_arm(p, limbs, HOLD_NEAR_ARM if pose == "hold" else -a * 0.8, false)
 
 	# head
 	if hair == "bun" and kind != "robot":
@@ -783,6 +808,29 @@ static func _side_sit_leg(p: RigCanvas, k: Dictionary, far: bool) -> void:
 			sc, _rect(kx - 60.0, top_ + shoe_h - 4.0, 120.0, 20.0), _dark(sc, 0.35))
 	p.shape(_p().m(cx - lw_ + ox, hy - lw_).habs(kx).q(kx + lw_, hy - lw_, kx + lw_, hy).q(kx + lw_, hy + lw_, kx, hy + lw_)
 			.habs(cx - lw_ + ox).z(), th, _rect(cx - 60.0, hy + lw_ * 0.3, 200.0, 40.0), _dark(th))
+
+
+## Both arms raised before the chest, holding a grip in both hands (pose "hold", from the front): each upper arm
+## out from the shoulder to an elbow by the side, each forearm in to the grip, the hands one over the other.
+static func _front_hold_arms(p: RigCanvas, cx: float, sh_y: float, sw: float, arm_len: float, fore: String,
+		upper: String, skin: String) -> void:
+	var gx := cx + HOLD_GRIP_X
+	var gy := sh_y + arm_len * HOLD_GRIP_DOWN
+	for s in [-1.0, 1.0]:
+		var sh := Vector2(cx + s * (sw - 6.0), sh_y + 12.0)
+		var elbow := Vector2(cx + s * (sw + 8.0) + (6.0 if s > 0.0 else 0.0), sh_y + arm_len * 0.62)
+		var hand := Vector2(gx + (6.0 if s > 0.0 else -8.0), gy + (6.0 if s > 0.0 else -6.0))
+		_limb(p, sh, elbow, 22.0, upper)
+		_limb(p, elbow, hand, 20.0, fore)
+		p.shape(RigPath.oval(hand.x, hand.y, 13.0, 12.0), skin)
+
+
+## A straight limb from `a` to `b`, `w` thick, with rounded ends.
+static func _limb(p: RigCanvas, a: Vector2, b: Vector2, w: float, col: String) -> void:
+	var n := (b - a).orthogonal().normalized() * (w * 0.5)
+	p.shape(_p().m(a.x + n.x, a.y + n.y).l(b.x + n.x, b.y + n.y).l(b.x - n.x, b.y - n.y).l(a.x - n.x, a.y - n.y).z(),
+			col, null, _dark(col))
+	p.shape(RigPath.oval(b.x, b.y, w * 0.5, w * 0.5), col, null, _dark(col))
 
 
 static func _side_arm(p: RigCanvas, k: Dictionary, angle: float, far: bool) -> void:

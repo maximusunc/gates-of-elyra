@@ -13,6 +13,7 @@ const ITEMS := ["rod_back", "rod_hand", "lantern", "axe"]
 var _out := "user://"
 var _vp: SubViewport
 var _frames := 0
+var _settle := 0
 
 
 func _initialize() -> void:
@@ -56,6 +57,11 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames < 20 or RigSheets.busy():
+		_settle = 0
+		return false
+	# a sheet's last poses are marked done a couple of frames after the queue empties
+	_settle += 1
+	if _settle < 6:
 		return false
 	var img := _vp.get_texture().get_image()
 	img.save_png(_out.path_join("held.png"))

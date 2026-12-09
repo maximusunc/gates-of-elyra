@@ -178,7 +178,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`), kept in `player_looks`, sent with `load`
 >   and `set_look`, and in everyone's identity as the server's own copy. Any colour; everything free for now
 >   (`look_unlocks`, empty).
-> - **Drawing (step 4, built):** `RigSheets` builds ONE sprite sheet per look and style (the usual 11x3 layout, a
+> - **Drawing (step 4, built):** `RigSheets` builds ONE sprite sheet per look and style (12x3: the walk, standing, sitting, lying, and **holding** (col 11, `hold_frame`: both hands up on a grip, used
+>   while your fishing line is out, `PlayerView.set_holding`, the grip at `anchor_grip`; sheets baked with 11 columns just
+>   skip it), a
 >   40 px cell; smooth styles at 2x shown at half), shared by everyone who looks the same. It is built half a pose at
 >   a time within ~3 ms a frame (every sheet's standing poses first), drawn by the GPU into a viewport, finished
 >   through a shader (Pixel's outline, or taking the coverage back out) into a plain viewport, and never read back.

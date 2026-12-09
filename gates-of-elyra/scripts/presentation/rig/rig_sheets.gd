@@ -27,7 +27,7 @@ extends Node
 ##
 ## A Node: it lives under the scene tree's root (one, made on first use), because viewports only draw there.
 
-const COLS := 11
+const COLS := 12
 const ROWS := 3
 const CELL := 40               # a cell in game pixels
 const SMOOTH_SCALE := 2        # smooth styles are drawn at this many texels a game pixel
@@ -49,7 +49,7 @@ const BAKED_DIR := "res://assets/sprites/rig_baked/"
 static var use_baked := true
 
 ## [row, col, view, phase, pose]: the order poses are built in (each in two steps: shapes, then triangles). Standing first (one per facing), then the
-## side walk (the walk seen most), the front and back walks, sitting, lying.
+## side walk (the walk seen most), the front and back walks, sitting, lying, holding.
 static var ORDER: Array = _order()
 ## A still's one pose: standing, facing you.
 const STILL_ORDER := [[0, 0, 0, -1.0, ""]]
@@ -106,6 +106,9 @@ class Sheet extends RefCounted:
 		if complete:
 			c["sit_frame"] = 9
 			c["lie_frame"] = 10
+			# (a sheet baked before the holding pose has 11 columns: it simply holds nothing up)
+			if texture == null or texture.get_width() >= CELL * px * COLS:
+				c["hold_frame"] = 11
 		else:
 			c["still"] = true   # no walk yet: show the standing pose while moving
 		return c
@@ -253,6 +256,8 @@ static func _order() -> Array:
 	o.append([0, 10, 1, 0.0, "lie"])
 	o.append([1, 10, 1, 0.0, "lie"])
 	o.append([2, 10, 0, -1.0, "lie"])
+	for row in ROWS:
+		o.append([row, 11, row, -1.0, "hold"])
 	return o
 
 

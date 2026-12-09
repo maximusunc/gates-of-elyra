@@ -278,7 +278,7 @@ func _redraw_if_pose_changed() -> void:
 	if velocity.length() > SpriteActor.MOVE_GATE and not (_coasting and not glide.is_empty()):
 		var cfg: Dictionary = _avatar_layers[0].get("cfg", {})
 		frame = int(_time * float(glide.get("fps", cfg.get("fps", 8.0))))
-	var key := dir * 1000003 + frame + 1
+	var key := dir * 1000003 + frame + 1 + (500000 if _holding else 0)
 	if key != _pose_key:
 		_pose_key = key
 		queue_redraw()
@@ -376,7 +376,34 @@ func _draw() -> void:
 		"speed": velocity.length(),
 		"time": _time,
 		"sit": seats.seat(_seat) if _seat >= 0 and seats != null and _seat < seats.size() else {},
+		"hold": _holding,
 	}, layer["cfg"])
+
+
+## HOLDING something out in both hands (RodView, while the line is out): drawn in the sheet's holding pose
+## (hands up on the grip, anchor_grip()) while standing still.
+var _holding := false
+
+
+func set_holding(on: bool) -> void:
+	if on != _holding:
+		_holding = on
+		_pose_key = -1
+		_redraw_if_pose_changed()
+
+
+func is_holding() -> bool:
+	return _holding and velocity.length() <= SpriteActor.MOVE_GATE and _seat < 0 \
+			and not _avatar_layers.is_empty() and (_avatar_layers[0].get("cfg", {}) as Dictionary).has("hold_frame")
+
+
+## Where the hands meet on the grip in the holding pose, in game pixels from the feet, for a figure facing
+## `dir` (down, up or to a side; x is to the figure's right from the front, forward from the side).
+func anchor_grip(side_on: bool) -> Vector2:
+	var a: Dictionary = _sheet.anchors if _sheet != null else {}
+	if side_on:
+		return Vector2(float(a.get("grip_fwd", 9.0)), -float(a.get("grip_side", 11.0)))
+	return Vector2(float(a.get("grip_x", 1.4)), -float(a.get("grip", 11.0)))
 
 
 ## The look's sheet as the drawable layers ([{tex, cfg}], or empty while it's built), read-only: for things that
