@@ -146,3 +146,13 @@ picnic_pair`; shots in `shots/thimblewick/` (`picnic.png`, `picnic_together.png`
 
 **Shared files touched.** `tests/run_tests.gd` (one line), and, for the secret's own fetch (only Thimblewick uses it):
 `FetchDirector` gained `kept_items` and the `world_find_dropped` signal, and `FindDraw` draws any other item by its icon.
+
+**The long grass.** The whole Far Side, behind the fence, is long grass: the same grass that rustles when your companion
+squeezes through a gap (`FetchFx`), in the same two greens, so the rustle reads as that stretch of meadow shivering. It
+is one quad over the flat layer, its blades worked out by a shader (`assets/tw_long_grass.gdshader`): rows of tall
+blades one behind another, leaning a little, swaying in a slow wind, in lighter and darker patches. The fence hides its
+front rows; the flowers and clumps back there stand up out of it. Nothing on the CPU per frame.
+- Spec: `thimblewick.long_grass` (`rect` where the blades are rooted, `light`, `dark`, `spacing`, `row_step`,
+  `height`, `sway`, `wind`).
+- Client: the director's `LongGrass` node (`_configure_long_grass`).
+- Shot: `shots/thimblewick/long_grass.png`.

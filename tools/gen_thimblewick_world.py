@@ -555,7 +555,18 @@ SOUNDS = {
               "period_s": 80, "chance": 0.55, "salt": 1391, "kinds": 4},
 }
 
-LIFE = {"lost": LOST, "tea": TEA, "shower": SHOWER, "wishes": WISHES, "picnic": PICNIC, "sounds": SOUNDS}
+# THE LONG GRASS: the whole Far Side, behind the fence, is long grass, the same grass the rustle shivers when your
+# companion is back there (FetchFx): one shader over one quad (assets/tw_long_grass.gdshader), drawn over the flat
+# layer, under everything standing. `rect` is where the blades are rooted ([x, y, w, h]: the back row on the north
+# edge, the front row just behind the pickets).
+LONG_GRASS = {
+    "rect": [BOUNDS_MIN[0], BOUNDS_MIN[1], BOUNDS_MAX[0] - BOUNDS_MIN[0], FENCE_Y - 4 - BOUNDS_MIN[1]],
+    "light": [0.34, 0.62, 0.22], "dark": [0.20, 0.46, 0.18],
+    "spacing": 4.4, "row_step": 5.0, "height": [24.0, 40.0], "sway": 1.6, "wind": 1.2,
+}
+
+LIFE = {"lost": LOST, "tea": TEA, "shower": SHOWER, "wishes": WISHES, "picnic": PICNIC, "sounds": SOUNDS,
+        "long_grass": LONG_GRASS}
 HANGOUT = {
     "lamps": {
         "types": ["tw_teaspoon"], "reach": 46, "notice": 0, "warm_seconds": TEA["warm_seconds"],
