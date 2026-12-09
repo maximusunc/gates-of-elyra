@@ -57,6 +57,9 @@ func set_held(on: bool) -> void:
 		_held = on
 		if not on:
 			clear_fishing()
+			var parent := get_parent()
+			if parent is PlayerView:
+				(parent as PlayerView).set_holding(false)
 		_redraw()
 
 
@@ -145,6 +148,10 @@ func _process(delta: float) -> void:
 	# In your hand it's behind you while you face away; on your back it's behind you unless you face away
 	# (then your back, and the rod on it, faces us).
 	show_behind_parent = (pose == 1) == _in_hand()
+	# Both hands up on the rod while the line is out (the holder's sheet's holding pose).
+	var parent := get_parent()
+	if parent is PlayerView:
+		(parent as PlayerView).set_holding(_held and _in_hand())
 
 
 ## Which way the avatar faces, bucketed the way its sprite is (down 0, up 1, right 2, left 3): the rod is
@@ -224,25 +231,50 @@ func _anchor(name: String, fallback: float) -> float:
 	return (p as PlayerView).anchor_y(name) if p is PlayerView else fallback
 
 
+## The rod in your hands, held out toward the water, its tip raised (ROD_OUT along the way to the bobber,
+## ROD_SIDE out to the side from the front or behind, ROD_UP up). Standing still while fishing, the holder is
+## drawn in its holding pose, both hands up on the grip (PlayerView.anchor_grip); otherwise (walking off, a
+## look with no holding pose) it's held low in one hand.
+const ROD_OUT := 21.0
+const ROD_SIDE := 15.0
+const ROD_UP := 19.0
+
 func _draw_rod_and_line() -> void:
 	var f := _facing()
-	var side := 1.0
-	if absf(f.x) > 0.35:
-		side = signf(f.x)
+	var side_on := absf(f.x) > 0.35
+	var side := signf(f.x) if side_on else 1.0
 	var hand := Vector2(5.0 * side, _anchor("hand", -9.0))
 	if f.y < -0.5:
 		hand = Vector2(-6.0, hand.y - 2.0)
+	var p := get_parent()
+	var holding := p is PlayerView and (p as PlayerView).is_holding()
+	if holding:
+		hand = (p as PlayerView).anchor_grip(side_on)
+		hand.x *= side
 	var fishing := _phase in ["cast", "wait", "bite"]
 	var bob_local := PerspectiveView.local_of(self, _bobber)
+	var out := Vector2(side, 0)
+	if fishing and bob_local.distance_to(hand) > 1.0:
+		out = (bob_local - hand).normalized()
 	var tip: Vector2
-	if fishing:
-		var dir := (bob_local - hand).normalized() if bob_local.distance_to(hand) > 1.0 else Vector2(side, 0)
-		tip = hand + dir * 11.0 + Vector2(0, -15)
+	if side_on:
+		out = Vector2(side, out.y * 0.4).normalized()   # out ahead, whatever the slant to the bobber
+		tip = hand + out * ROD_OUT + Vector2(0, -ROD_UP)
 	else:
-		tip = hand + Vector2(8.0 * side, -17.0)
-	# the rod: a cane with a darker grip
-	draw_line(hand + (hand - tip).normalized() * 4.0, tip, Color(0.46, 0.32, 0.18), 1.6, true)
-	draw_line(hand + (hand - tip).normalized() * 4.0, hand + (tip - hand) * 0.25, Color(0.30, 0.20, 0.12), 2.2, true)
+		# from the front or behind the rod points mostly toward or away from us: lean it out to the grip side
+		tip = hand + Vector2(ROD_SIDE, 0) + out * (ROD_OUT * 0.35) + Vector2(0, -ROD_UP)
+	# the rod: a cane with a darker grip, its butt just behind the hands
+	var back := hand + (hand - tip).normalized() * 4.0
+	draw_line(back, tip, Color(0.46, 0.32, 0.18), 1.4, true)
+	draw_line(back, hand + (tip - hand) * 0.18, Color(0.30, 0.20, 0.12), 2.0, true)
+	draw_circle(hand + (tip - hand) * 0.24 + (tip - hand).orthogonal().normalized() * 1.2, 1.0, Color(0.72, 0.74, 0.78))
+	if holding and f.y >= -0.5:
+		# the hands closed over the grip, one above the other (from behind, the body hides them)
+		var skin := Color.html(String((p as PlayerView).look().get("skin", "#eec3a1")))
+		var along := (tip - hand).normalized()
+		for k in [-1.3, 1.3]:
+			draw_circle(hand + along * k, 1.5, skin.darkened(0.45))
+			draw_circle(hand + along * k, 1.0, skin)
 	if not fishing:
 		return
 	# the line and the bobber

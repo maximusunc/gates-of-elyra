@@ -63,6 +63,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 					facing = Vector2.UP   # (picks the sheet's "up" row: the upright lying figure)
 		elif cfg.has("sit_frame"):
 			pose_col = int(cfg["sit_frame"])
+	elif params.get("hold", false) and cfg.has("hold_frame") and float(params.get("speed", 0.0)) <= MOVE_GATE:
+		# HOLDING something out in both hands (a fishing rod while the line is out), standing still
+		pose_col = int(cfg["hold_frame"])
 
 	var frame: Array = cfg.get("frame", [32, 32])
 	var fw := int(frame[0])
