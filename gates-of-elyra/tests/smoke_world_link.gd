@@ -101,7 +101,7 @@ func _check_flow() -> void:
 	_crash(OTHER)
 	_check(seen["lost"] == 1 and seen["broken"] == 0, "the first crash is retried quietly")
 	_check(not _net._joined and not _net._can_send(), "…and nothing is sent to the dead world meanwhile")
-	_check(hint.text.begins_with("Lost touch with the server") and hint.modulate.a > 0.9, "…saying so")
+	_check(hint.text.begins_with("Lost touch for a moment") and hint.modulate.a > 0.9, "…saying so")
 	_check(had_friend and not presence._roster.has("friend-1"), "…the others there are cleared, not left frozen")
 	_check(not lobby.visible and not paused, "…and the world stays live")
 

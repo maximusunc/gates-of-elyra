@@ -917,6 +917,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > back); a second loss within a minute, a refused rejoin or one that takes over 10 s pauses the world under the gate:
 > "Something went wrong in <world>", **Back to the Vale** / **Try again** (only Try again in the Vale). Signals
 > `world_link_lost` / `restored` / `broken`; `Net.rejoin_world`. Tests: `test_channel_recovery`, `smoke_world_link`.
+>
+> **When the whole connection drops (2026-12):** a dropped socket (a phone asleep, the wifi changing, a server restart) no longer
+> throws up the gate at once. The world pauses with a soft line in the hint pill ("Lost touch for a moment. Reconnecting…") and the
+> gate (`Lobby`) reconnects quietly up to three times (pure `ReconnectPlan`: 1, 3, 8 s); it comes back with "Back in touch.", and only
+> if every try fails does the gate show ("Lost touch with Elyra…", **Try again**, which on the web reloads the page and so picks up a
+> new build). A link that dies without closing is noticed by its heartbeat going unanswered for 10 s (pure `HeartbeatWatch` in `Net`)
+> and dropped the same way. The menu's Leave says "You've left Elyra…" with **Come back** (`Net.left_on_purpose`). Tests:
+> `test_reconnect`, `smoke_reconnect`, and `e2e_reconnect` (against a real server).
 
 > **Pivot note (2026-06):** Rungs 1–2 were offline-first single-player. We have since chosen to make
 > the companion a *server-resident* identity you carry across sessions/devices, which means dropping

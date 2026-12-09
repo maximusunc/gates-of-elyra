@@ -11,6 +11,12 @@ extends Control
 ##   * playing on another device now (newest wins): "Play here" takes it back;
 ##   * this device was signed out: "Enter a code" (bring your companion back with a code from another
 ##     device) or "Start fresh" (after a confirm, this device begins again as a new player).
+##
+## DROPS. When the link drops by itself (a phone slept, the wifi changed, the server restarted, or Net's
+## heartbeat went unanswered), the gate does NOT come up at once: the world pauses with a soft line in the
+## hint pill and the gate reconnects quietly a few times (ReconnectPlan). Only if those fail does it show,
+## with Try again (which on the web reloads the page, picking up a newly deployed build too). Leaving on
+## purpose (the menu's Leave) says so, with Come back.
 ## When this device becomes someone else (a code linked it, or Start fresh), Net says identity_changed and
 ## the gate rebuilds the whole world from scratch, which connects as the new player.
 ##
@@ -38,6 +44,12 @@ var _second_button: Button
 # What the main button does right now: "retry" (also "Play here"), "code", "fresh" (confirmed), or, when
 # the world broke under us, "vale" (Back to the Vale) or "rejoin" (Try again).
 var _main_action := "retry"
+# The quiet tries after a drop (see DROPS above).
+var _plan := ReconnectPlan.new()
+
+## The world says what the quiet reconnect is doing: "trying" (a soft line while it tries), "back" (it
+## worked). If it gives up, the gate shows instead, and the world clears its hints for that anyway.
+signal reconnecting(state: String)
 
 
 func _ready() -> void:
@@ -124,8 +136,8 @@ func _begin_connect() -> void:
 	_fox.trotting = true
 	var err := Net.connect_to(Net.default_server_url())
 	if err != OK:
-		_status.text = "Couldn't start connecting (error %d)." % err
-		_offer("Retry", "retry")
+		_status.text = "Couldn't connect just now."
+		_offer("Try again", "retry")
 		_fox.trotting = false
 		return
 	_status.text = "Connecting…"
@@ -146,11 +158,15 @@ func _on_main_pressed() -> void:
 		"fresh": Net.start_fresh()
 		"vale": _back_to_vale()
 		"rejoin": _rejoin()
+		"come_back": _begin_connect()
 		_:
 			# "Play here": the player has been on another device since, so rejoin from nothing and
 			# let the server say where they are now (Net.play_here), not where this device last saw them.
 			if Net.held() == "superseded":
 				Net.play_here()
+			elif OS.has_feature("web"):
+				# A fresh page: a clean start, and the newest build if one went out while they were away.
+				JavaScriptBridge.eval("location.reload()")
 			else:
 				_begin_connect()
 
@@ -176,10 +192,11 @@ func _show_held() -> void:
 	var why := Net.held()
 	if why == "":
 		return
+	_plan.succeeded()   # held: nothing reconnects by itself
 	if not visible or not get_tree().paused:
 		_reshow()   # we were in the world: freeze it under the gate again
 	if why == "superseded":
-		_status.text = "You're playing on another device now."
+		_status.text = "You're playing in another tab or on another device now."
 		_offer("Play here", "retry")
 	else:
 		_status.text = "This device was signed out."
@@ -226,6 +243,11 @@ func _on_save_loaded(_companion) -> void:
 	# fade so the player can move the instant the gate clears. (The fade itself animates while we're
 	# transitioning out of pause because this Control is PROCESS_MODE_ALWAYS.)
 	get_tree().paused = false
+	if _plan.trying():
+		_plan.succeeded()
+		reconnecting.emit.call_deferred("back")
+		if not visible:
+			return   # a quiet reconnect: the gate never came up
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func() -> void: visible = false)
@@ -234,8 +256,17 @@ func _on_save_loaded(_companion) -> void:
 func _on_connection_failed() -> void:
 	if _is_stale():
 		return
-	_status.text = "Couldn't reach the server. Check that it's running, then retry."
-	_offer("Retry", "retry")
+	var was_dropped := _plan.trying()   # we were in the world and the quiet tries ran out
+	if was_dropped and _try_quietly():
+		return
+	_plan.succeeded()
+	if not visible or modulate.a < 1.0:
+		_reshow()
+	if was_dropped:
+		_status.text = "Lost touch with Elyra. Try again when you're back online."
+	else:
+		_status.text = "Couldn't reach Elyra. Check your connection and try again."
+	_offer("Try again", "retry")
 	_fox.trotting = false
 
 
@@ -245,10 +276,15 @@ func _on_world_join_failed(reason: String) -> void:
 	if _is_stale():
 		return
 	if reason == "unknown_world":
-		_status.text = "The server has no world to enter yet. Seed it: mix run priv/repo/seeds.exs"
+		push_warning("The server has no world to enter yet. Seed it: mix run priv/repo/seeds.exs")
+		_status.text = "Elyra isn't quite ready yet. Please try again in a little while."
 	else:
-		_status.text = "The server refused entry to the world (%s)." % reason
-	_offer("Retry", "retry")
+		push_warning("The server refused entry to the world (%s)." % reason)
+		_status.text = "Couldn't get into the world just now. Please try again."
+	_plan.succeeded()
+	if not visible or modulate.a < 1.0:
+		_reshow()
+	_offer("Try again", "retry")
 	_fox.trotting = false
 
 
@@ -291,15 +327,56 @@ func _back_to_vale() -> void:
 	WorldRouter.go_to(WorldRouter.HUB_ID, WorldRouter.HUB_GATEWAY_ID)
 
 
-## The link dropped. With no offline mode, the player returns to the gate to reconnect.
+## The link dropped. Held (another device, signed out): say so. Left on purpose: say so, with Come back.
+## Otherwise reconnect quietly a few times before the gate shows (see DROPS above).
 func _on_disconnected() -> void:
 	if _is_stale():
 		return
 	if Net.held() != "":
 		_show_held()
 		return
-	_status.text = "Disconnected from the server. Reconnect to keep playing."
+	if Net.left_on_purpose():
+		_plan.succeeded()
+		_reshow()
+		_status.text = "You've left Elyra. Your companion will be here when you come back."
+		_offer("Come back", "come_back")
+		return
+	if _try_quietly():
+		return
+	_plan.succeeded()
 	_reshow()
+	_status.text = "Lost touch with Elyra. Try again when you're back online."
+	_offer("Try again", "retry")
+
+
+## The next quiet try, if there's one left: pause the world (nothing may count while we're off), leave the
+## gate down, say so softly, and connect after a short wait. False when the tries are used up.
+func _try_quietly() -> bool:
+	var delay := _plan.next_delay()
+	if delay < 0.0:
+		return false
+	get_tree().paused = true
+	_say_trying.call_deferred()
+	if visible and modulate.a >= 1.0:
+		# Still on the gate (it dropped while the companion was loading): say it there.
+		_status.text = "Reconnecting…"
+		_retry_button.visible = false
+		_second_button.visible = false
+		_fox.trotting = true
+	# The timer runs while paused (process_always), and checks we're still the live gate when it fires.
+	get_tree().create_timer(delay, true).timeout.connect(func() -> void:
+		if _is_stale() or not _plan.trying() or Net.is_active() or Net.held() != "" or Net.left_on_purpose():
+			return
+		if Net.connect_to(Net.default_server_url()) != OK:
+			_on_connection_failed())
+	return true
+
+
+## Deferred, so it lands after the world has cleared its hints for the drop; and only while a quiet try is
+## still under way with the gate down (by then the tries may have run out and the gate come up).
+func _say_trying() -> void:
+	if not _is_stale() and _plan.trying() and (not visible or modulate.a < 1.0):
+		reconnecting.emit("trying")
 
 
 func _reshow() -> void:
@@ -309,7 +386,7 @@ func _reshow() -> void:
 	_backdrop.color = BG_OVER_WORLD
 	visible = true
 	modulate.a = 1.0
-	_offer("Retry", "retry")
+	_offer("Try again", "retry")
 	_fox.trotting = false
 
 

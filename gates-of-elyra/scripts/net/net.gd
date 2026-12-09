@@ -331,6 +331,8 @@ var _desired_world: String = ""
 var _desired_known_etag: String = ""
 var _current_world: String = ""
 var _heartbeat_accum: float = 0.0
+var _hb := HeartbeatWatch.new()   # notices a link that died without closing (see HeartbeatWatch)
+var _left_on_purpose := false     # the player chose Leave: the gate says so instead of reconnecting
 # Our own identity packet, stashed so we can (re)send it the moment we've joined a world.
 var _local_identity: Dictionary = {}
 # In-session mirror of our server-canonical save; survives world-scene reloads (Net is an autoload).
@@ -449,8 +451,12 @@ func _process(delta: float) -> void:
 			_pump_heartbeat(delta)
 			if _recovery.state == ChannelRecovery.REJOINING and _recovery.timed_out(Time.get_ticks_msec()):
 				_give_up_world()
-			while _socket.get_available_packet_count() > 0:
+			while _socket != null and _socket.get_available_packet_count() > 0:
 				_handle_frame(_socket.get_packet().get_string_from_utf8())
+			# After reading what came in, so a tab woken from the background isn't dropped for a reply that
+			# was sitting there unread.
+			if _socket != null and _hb.dead(Time.get_ticks_msec()):
+				_drop_dead_link()
 		WebSocketPeer.STATE_CLOSING:
 			# The server is closing: read what it said just before. It says "superseded" / "signed_out" and
 			# then closes, and those words must not be lost. (Godot lets go of unread frames once the socket
@@ -499,6 +505,7 @@ func take_resume_position(world_id: String) -> Variant:
 func connect_to(base_url: String = DEFAULT_SERVER_URL) -> int:
 	_reset_socket()
 	_held = ""
+	_left_on_purpose = false
 	_base_url = base_url
 	var http := DeviceLink.http_base(base_url)
 	if http == "" or _ticket_http == null:
@@ -550,9 +557,15 @@ func held() -> String:
 	return _held
 
 
+## Whether the last drop was the player's own Leave (cleared by the next connect).
+func left_on_purpose() -> bool:
+	return _left_on_purpose
+
+
 ## Tear the whole link down (e.g. "Leave"). Graceful close if open, so a final queued frame flushes
 ## and the drop surfaces through disconnected() exactly like a server-side drop.
 func leave() -> void:
+	_left_on_purpose = true
 	if _ticket_pending:
 		_ticket_pending = false
 		_ticket_http.cancel_request()
@@ -1568,7 +1581,19 @@ func _pump_heartbeat(delta: float) -> void:
 	_heartbeat_accum += delta
 	if _heartbeat_accum >= HEARTBEAT_INTERVAL:
 		_heartbeat_accum = 0.0
-		_send_raw([null, _next_ref(), "phoenix", "heartbeat", {}])
+		var ref := _next_ref()
+		_hb.sent(ref, Time.get_ticks_msec())
+		_send_raw([null, ref, "phoenix", "heartbeat", {}])
+
+
+## A heartbeat went unanswered: the socket still says "open" but nothing gets through. Close it at once
+## (code -1: no goodbye, the other end can't hear it) and report the drop like any other, so the gate
+## reconnects quietly.
+func _drop_dead_link() -> void:
+	if _socket != null:
+		_socket.close(-1)
+	_reset_socket()
+	disconnected.emit()
 
 
 func _reset_socket() -> void:
@@ -1583,6 +1608,7 @@ func _reset_socket() -> void:
 	_world_dead = false
 	_recovery.reset()
 	_heartbeat_accum = 0.0
+	_hb.reset()
 	# A new session reloads the companion from the server; don't carry it across a reconnect.
 	_session_save = {}
 	_look = {}
@@ -1632,6 +1658,7 @@ func _handle_frame(text: String) -> void:
 ## only act on a FAILED join of our current world channel (its ref is our world join_ref), so a hang
 ## becomes a visible error rather than an endless "loading".
 func _handle_reply(arr: Array, payload: Dictionary) -> void:
+	_hb.replied(str(arr[1]))
 	if String(payload.get("status", "")) != "error":
 		return
 	var response: Variant = payload.get("response", {})

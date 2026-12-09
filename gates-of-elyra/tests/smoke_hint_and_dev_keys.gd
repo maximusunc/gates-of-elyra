@@ -59,7 +59,7 @@ func _run() -> int:
 	fails += _ok(w._hint_hold_for(long_line) > w._hint_hold_for("Hi."), "a long line is given longer to read")
 	fails += _ok(w._hint_hold_for(long_line) <= w.HINT_HOLD_MAX, "but never more than %.0f s" % w.HINT_HOLD_MAX)
 
-	w.show_hint("Lost touch with the server. Reconnecting…", w.HINT_STICKY)
+	w.show_hint("Lost touch for a moment. Reconnecting…", w.HINT_STICKY)
 	w._tick_hint(120.0)
 	fails += _ok(is_equal_approx(hint.modulate.a, 1.0), "a sticky line stays up")
 	w.show_hint("Back in touch.", 1.5)

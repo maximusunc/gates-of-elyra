@@ -216,7 +216,11 @@ func _ready() -> void:
 	Net.world_link_broken.connect(func(_w: String, _n: String) -> void: _uncover_gate())
 	# The server's side of this world broke and Net is quietly rejoining once (ChannelRecovery): say so, so a
 	# player who acts in the meantime knows why nothing answers. If it doesn't come back, the gate takes over.
-	Net.world_link_lost.connect(func(_w: String) -> void: _show_hint("Lost touch with the server. Reconnecting…", HINT_STICKY))
+	Net.world_link_lost.connect(func(_w: String) -> void: _show_hint(RECONNECTING_LINE, HINT_STICKY))
+	# The whole link dropped and the gate is reconnecting quietly (Lobby, ReconnectPlan): the same soft line.
+	var lobby := get_node_or_null("UI/Lobby")
+	if lobby != null and lobby.has_signal("reconnecting"):
+		lobby.reconnecting.connect(_on_quiet_reconnect)
 	Net.world_link_restored.connect(_on_world_link_restored)
 	# WHEN to build. Paint instantly from the cache ONLY when we're already in a live session — a world
 	# hop / revisit, where the server is about to re-confirm the very spec we cached and instant paint is
@@ -1240,6 +1244,18 @@ func _setup_reflections(data: Dictionary) -> void:
 ## prompts (and the reset message) are always readable even after the intro faded out.
 func _on_world_link_restored(_world_id: String) -> void:
 	_show_hint("Back in touch.", 1.5)
+
+
+const RECONNECTING_LINE := "Lost touch for a moment. Reconnecting…"
+
+
+func _on_quiet_reconnect(state: String) -> void:
+	if not is_inside_tree():
+		return
+	if state == "trying":
+		_show_hint(RECONNECTING_LINE, HINT_STICKY)
+	elif state == "back":
+		_show_hint("Back in touch.", 1.5)
 
 
 ## A hold for _show_hint: the line stays until another replaces it (no fade).
