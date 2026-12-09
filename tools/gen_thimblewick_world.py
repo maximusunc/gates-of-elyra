@@ -70,7 +70,7 @@ GAPS_SPEC = [
     ("gap_roots", -1180, -90, [("pebble", 0.0), ("acorn", 0.45)]),
     ("gap_hollow", -560, 70, [("pebble", 0.0), ("feather", 0.40)]),
     ("gap_stoop", 40, -40, [("pebble", 0.0), ("bead", 0.40)]),
-    ("gap_thread", 640, 80, [("pebble", 0.0), ("button", 0.40), ("thimble", 0.65)]),   # THE thimble gap
+    ("gap_thread", 640, 80, [("pebble", 0.0), ("button", 0.22), ("thimble", 0.32)]),   # THE thimble gap (a fresh pair: ~6 trips)
     ("gap_corner", 1200, 60, [("pebble", 0.0), ("feather", 0.35), ("acorn", 0.65)]),
 ]
 THIMBLE_GAP = "gap_thread"

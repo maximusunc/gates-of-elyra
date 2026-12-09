@@ -810,7 +810,7 @@ SECRET = {
     "lore": "A seed the size of an egg, held in a cradle of roots and glowing from inside, slowly, like something with a pulse. The whole cave seems to lean in round it. Your companion sits very close, as though it had known where to come all along.",
     "reveal": {
         "type": "follow",
-        "reach_low": 1000.0, "reach_high": 7000.0,
+        "reach_low": 3000.0, "reach_high": 7000.0,
         "pace_low": 74.0, "pace_high": 100.0,
         "wait_low": 150.0, "wait_high": 190.0, "resume_distance": 90.0, "give_up_distance": 900.0,
         "waypoint_reach": 26.0, "waypoint_patience": 14.0,

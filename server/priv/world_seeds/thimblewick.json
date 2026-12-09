@@ -2242,11 +2242,11 @@
 						},
 						{
 							"item": "button",
-							"min_bond": 0.4
+							"min_bond": 0.22
 						},
 						{
 							"item": "thimble",
-							"min_bond": 0.65
+							"min_bond": 0.32
 						}
 					]
 				},
