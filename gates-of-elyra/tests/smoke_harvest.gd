@@ -107,7 +107,7 @@ func _process(_delta: float) -> bool:
 			_net._dispatch("inventory", { "items": [_item(11, "Axe", "tool", "axe", 1)] })
 			var fish = _world._fishing_dir
 			fish.select_slot(0)
-			_ok(fish.held_key() == "axe" and _world._player.get_node("Axe").visible, "select the axe: it's over your shoulder")
+			_ok(fish.held_key() == "axe" and _world._player.get_node("Axe").visible, "select the axe: it's in your hand")
 			_ok(_world._presence_dir._held == "axe", "friends are told you carry an axe")
 			var tree: Vector2 = sc.spec_tree(20).position
 			_world._player.position = tree + Vector2(200, 60)
@@ -116,6 +116,16 @@ func _process(_delta: float) -> bool:
 			_world._player.position = tree + Vector2(0, 20)
 			hv._invalidate_ready()
 			_ok(hv.can_chop(), "beside a tree the axe is ready")
+			# Something nearer that isn't wood (Bobbledown's gumdrops, lollies): passed over, and the answer holds
+			# steady from one call to the next (the cached answer once ignored wood, so the button flickered).
+			hv._trees.append({ "index": 20, "pos": _world._player.position + Vector2(0, -2), "wood": false })
+			hv._invalidate_ready()
+			var steady := true
+			for k in 4:
+				steady = steady and hv.can_chop()
+			_ok(steady and hv._target(true) == 20, "a nearer growth that isn't wood doesn't hide the tree")
+			hv._trees.pop_back()
+			hv._invalidate_ready()
 			fish.use_item()
 			_ok(_world._player.get_node("Axe").is_swinging(), "Use: you swing")
 			# The server's answer: the tree is down, and the wood is ours.
@@ -126,7 +136,7 @@ func _process(_delta: float) -> bool:
 			_ok(sc.spec_tree(20).felled, "the tree topples")
 			_ok(_world.hint_text().contains("+2 wood"), "and you have two pieces of wood")
 			hv._invalidate_ready()
-			_ok(not hv.can_chop() or hv._target() != 20, "a stump can't be chopped again")
+			_ok(not hv.can_chop() or hv._target(true) != 20, "a stump can't be chopped again")
 			# A friend with an axe.
 			_net.emit_signal("peer_joined", "friend")
 			# Puppets are built once a position arrives and the drawing budget has run (SC-2): settle it now.

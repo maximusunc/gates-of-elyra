@@ -189,36 +189,33 @@ func _draw_fx() -> void:
 		_draw_pop(_fx)
 
 
-## The rod slung corner to corner across your back at its first slant (the grip by one side, the tip up past
-## the other shoulder), sitting low so it crosses the middle of the back. From the front (and the side) it's
-## behind you, peeking out; from behind it lies across your back on a sash. Coordinates match the avatar
-## sheet (feet at 0, shoulders at about -10, the head's top at about -23).
-const BACK_DROP := 9.0
-
+## The rod slung corner to corner across your back (the grip by one hip, the tip up past the other shoulder).
+## From the front it's behind you, peeking out at the hip and over the shoulder; from the side it lies along
+## your back, close in, so it never hangs off you in the air; from behind it lies across your back on a sash.
+## Every point comes from the holder's own anchors (PlayerView.anchor_y: feet at 0, the hand by the hip, the
+## shoulders, the top of the head), so it sits the same on short and tall bodies.
 func _draw_on_back() -> void:
-	# the tip stands 8 px over the head, whatever the height of the one carrying it
-	var top := _anchor("top", -23.0) - 8.0
-	var butt := Vector2(-12, -3)
-	var tip := Vector2(11, -31)
+	var hip := _anchor("hand", -9.0) + 2.0     # the grip, just under where the hand hangs
+	var top := _anchor("top", -23.0) - 5.0     # the tip, a little over the head
+	var butt := Vector2(-6, hip)
+	var tip := Vector2(9, top)
 	match _pose:
 		1:  # facing away: we see the back it's slung on
-			butt = Vector2(12, -3)
-			tip = Vector2(-11, -31)
-		2:  # facing right: the back is to the left, the rod leans back over it
-			butt = Vector2(-3, -3)
-			tip = Vector2(-13, -31)
+			butt = Vector2(6, hip)
+			tip = Vector2(-9, top)
+		2:  # facing right: the back is to the left, the rod lies along it
+			butt = Vector2(-2, hip)
+			tip = Vector2(-8, top)
 		3:
-			butt = Vector2(3, -3)
-			tip = Vector2(13, -31)
-	butt.y += BACK_DROP
-	tip.y = top + BACK_DROP
-	var grip := butt.lerp(tip, 0.25)
-	draw_line(butt, tip, Color(0.46, 0.32, 0.18), 1.6, true)
-	draw_line(butt, grip, Color(0.30, 0.20, 0.12), 2.2, true)
-	draw_circle(butt.lerp(tip, 0.18) + (tip - butt).orthogonal().normalized() * 1.6, 1.3, Color(0.72, 0.74, 0.78))
+			butt = Vector2(2, hip)
+			tip = Vector2(8, top)
+	var grip := butt.lerp(tip, 0.22)
+	draw_line(butt, tip, Color(0.46, 0.32, 0.18), 1.4, true)
+	draw_line(butt, grip, Color(0.30, 0.20, 0.12), 2.0, true)
+	draw_circle(butt.lerp(tip, 0.16) + (tip - butt).orthogonal().normalized() * 1.4, 1.1, Color(0.72, 0.74, 0.78))
 	if _pose == 1:
 		# the sash from one shoulder down to the rod, holding it on
-		draw_line(Vector2(6, _anchor("shoulder", -10.0)), butt.lerp(tip, 0.3), Color(0.36, 0.26, 0.18), 1.0, true)
+		draw_line(Vector2(5, _anchor("shoulder", -10.0)), butt.lerp(tip, 0.45), Color(0.36, 0.26, 0.18), 1.0, true)
 
 
 ## One of the holder's anchors (PlayerView.anchor_y), or `fallback` held by something else.
