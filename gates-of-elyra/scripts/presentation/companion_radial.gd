@@ -27,6 +27,22 @@ const SHAPE := 38.0
 ## shape) is a world's own trick and goes below the divider.
 const CORE := ["call", "pet", "seek"]
 const ICONS := { "call": "call", "pet": "pet", "seek": "look", "howl": "howl", "up": "up" }
+## ONE-TIME TIPS (HudTips): the first time each thing appears it is named beside it, once, on this device.
+const PORTRAIT_TIP := "Tap its picture to ask for a shape."
+const TIP_HOLD := 4.0           # an icon's name
+const PORTRAIT_TIP_HOLD := 8.0  # the portrait's line (or until the portrait is tapped)
+const TIPS_KEY := "hud_tips_seen"
+const SETTINGS_PATH := "user://settings.json"
+
+## Whether tips may show now: the controller turns this off while a card, a sheet or a cutscene is up, so a
+## name never appears under something and goes unseen.
+var tips_allowed := false:
+	set(v):
+		if v == tips_allowed:
+			return
+		tips_allowed = v
+		if v:
+			_maybe_tips()
 
 var _catcher: Control
 var _column: Control
@@ -37,6 +53,9 @@ var _signature := ""
 var _open := false
 var _current_form := ""
 var _sheets: Dictionary = {}  # species -> { tex, region } for the shape buttons
+var _tips: HudTips
+var _button_y := {}           # action id -> its row's y in the column (for a tip beside it)
+var _portrait_tip: Control
 
 
 func _ready() -> void:
@@ -68,6 +87,8 @@ func _ready() -> void:
 	_shapes.draw.connect(_draw_shapes)
 	add_child(_shapes)
 
+	_tips = HudTips.new(Array(SaveStore.load_json(SETTINGS_PATH).get(TIPS_KEY, [])))
+	visibility_changed.connect(_maybe_tips)
 	_layout.call_deferred()
 
 
@@ -121,6 +142,7 @@ func _layout() -> void:
 	for c in _column.get_children():
 		if c != _portrait:
 			c.queue_free()
+	_button_y.clear()
 	var core: Array = []
 	var tricks: Array = []
 	for a in _actions:
@@ -150,9 +172,11 @@ func _layout() -> void:
 	_column.queue_redraw()
 	if _open:
 		_build_shapes()
+	_maybe_tips()
 
 
 func _action_button(id: String, label: String, at: Vector2, trick: bool) -> void:
+	_button_y[id] = at.y + ACTION * 0.5
 	var b := HudTile.new()
 	b.look = "gold" if trick else "ghost"
 	b.icon = String(ICONS.get(id, ""))
@@ -181,6 +205,9 @@ func _draw_column() -> void:
 # ── the shapes row ──
 
 func _toggle() -> void:
+	if _portrait_tip != null and is_instance_valid(_portrait_tip):
+		_portrait_tip.queue_free()   # they've found it
+		_portrait_tip = null
 	if _open:
 		_close()
 	else:
@@ -276,3 +303,64 @@ func _on_catcher_input(event: InputEvent) -> void:
 ## The interactive Controls the joystick must exclude.
 func tap_targets() -> Array:
 	return [_column, _catcher]
+
+
+# ── one-time tips ──
+
+## Show whatever is due (HudTips), beside the column, once each; remember it on this device.
+func _maybe_tips() -> void:
+	if not tips_allowed or not is_visible_in_tree() or _tips == null or _column == null:
+		return
+	var labels := {}
+	for a in _actions:
+		labels[String(a["id"])] = String(a["label"])
+	var due := _tips.due(_button_y.keys(), not _shape_ids().is_empty())
+	if due.is_empty():
+		return
+	for id in due:
+		if id == HudTips.PORTRAIT:
+			_portrait_tip = _tip(PORTRAIT_TIP, PAD + PORTRAIT * 0.5, PORTRAIT_TIP_HOLD)
+		else:
+			_tip(String(labels.get(id, id)), float(_button_y[id]), TIP_HOLD)
+	_tips.mark(due)
+	var s := SaveStore.load_json(SETTINGS_PATH)
+	s[TIPS_KEY] = _tips.seen
+	SaveStore.save_json(SETTINGS_PATH, s)
+
+
+## A small dark pill to the left of the column, centred on `row_y` (a y in the column), that fades in,
+## stays `hold` seconds and fades away.
+func _tip(text: String, row_y: float, hold: float) -> Control:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = UiStyle.DARK_PILL_BG
+	pill.set_corner_radius_all(10)
+	pill.content_margin_left = 10
+	pill.content_margin_right = 10
+	pill.content_margin_top = 3
+	pill.content_margin_bottom = 4
+	pill.anti_aliasing = true
+	l.add_theme_stylebox_override("normal", pill)
+	l.add_theme_color_override("font_color", UiStyle.PAPER)
+	UiStyle.set_font(l, 600, 10)
+	add_child(l)
+	l.size = l.get_combined_minimum_size()
+	l.position = Vector2(_column.position.x - 6.0 - l.size.x, _column.position.y + row_y - l.size.y * 0.5)
+	l.modulate.a = 0.0
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(hold)
+	tw.tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(l.queue_free)
+	return l
+
+
+## The tips on screen now (for tests).
+func tips_showing() -> Array:
+	var out: Array = []
+	for c in get_children():
+		if c is Label and is_instance_valid(c) and not c.is_queued_for_deletion():
+			out.append((c as Label).text)
+	return out

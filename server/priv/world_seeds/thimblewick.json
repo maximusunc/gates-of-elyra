@@ -1528,7 +1528,7 @@
 	"props": [
 		{"id": "worn_gap_roots", "type": "gap_worn", "position": [-1176, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "A gap in the fence where a picket has rotted clean away: ten fingers wide, if you had fingers that size. You couldn't get a shoulder through it. Something smaller and quicker might."},
 		{"id": "worn_gap_hollow", "type": "gap_worn", "position": [-564, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "A gap between two leaning pickets, worn smooth at the bottom by small feet. You'd stick fast. A rabbit would not."},
-		{"id": "worn_gap_stoop", "type": "gap_worn", "position": [36, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "Here a picket has fallen and a bit of the dust has been scooped into a dip. It leads somewhere you cannot follow. Tap your companion and choose Go look, and in the right shape it might."},
+		{"id": "worn_gap_stoop", "type": "gap_worn", "position": [36, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "Here a picket has fallen and a bit of the dust has been scooped into a dip. It leads somewhere you cannot follow. Tap Go look beside your companion's picture, and in the right shape it might."},
 		{"id": "worn_gap_thread", "type": "gap_worn", "position": [636, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "A thread of red cotton snagged on the picket runs through this gap, as if someone small once dragged something heavy through it. You cannot follow. Your companion, if it were small and quick, could."},
 		{"id": "worn_gap_corner", "type": "gap_worn", "position": [1200, -666], "color": [1.0, 1.0, 1.0], "label": "a gap in the fence", "tags": ["fence", "small", "odd"], "interactive": true, "lore": "A gap by the corner post, half-hidden in grass. On the far side you can see a little worn path, no wider than a rabbit."},
 		{"id": "thread_trail", "type": "red_thread", "position": [640, -682], "color": [1.0, 1.0, 1.0], "label": "a trail of red cotton", "tags": ["thread", "made"], "interactive": true, "lore": "Red cotton, snagged on a picket and trailing out across the dust. It is not quite the colour of anything else in the garden."},
@@ -2351,7 +2351,7 @@
 			"lines": {
 				"notice": "Your companion stops and stares at the fence. There is a gap there, a very small one.",
 				"set_off": "Off it trots to the fence, to see what is on the other side.",
-				"too_big": "It nudges at the gap and cannot fit. A gap this size wants something small and quick: a rabbit's shape, perhaps.",
+				"too_big": "It nudges at the gap and cannot fit. A gap this size wants something small and quick: a rabbit's shape, perhaps. Tap your companion's picture to ask for its Rabbit shape.",
 				"gave_up_big": "It gives up with a sigh and a flop. Tap it and pick a smaller shape, then ask again.",
 				"lost_way": "It couldn't find a way to the gap from here. Try again from nearer the fence.",
 				"called_off": "You whistle, and it turns back from the fence.",

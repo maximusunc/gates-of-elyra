@@ -873,7 +873,7 @@ for k in (2, 5, 8):
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "underroot",')
-out.append('\t"intro": %s,' % json.dumps("Under the great tree the roots go down a long way. It is very dark and perfectly quiet, and you can see only as far as your own feet and the glow of the moss. Somewhere in the tangle something is glowing. Tap your companion and choose Go look, then follow its light."))
+out.append('\t"intro": %s,' % json.dumps("Under the great tree the roots go down a long way. It is very dark and perfectly quiet, and you can see only as far as your own feet and the glow of the moss. Somewhere in the tangle something is glowing. Tap Go look beside your companion's picture, then follow its light."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/underroot.ogg", "volume_db": -22 },')  # tools/music/scores/underroot.score

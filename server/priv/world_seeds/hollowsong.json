@@ -2521,7 +2521,7 @@
 			"streak_length": 900.0,
 			"lines": {
 				"arrive": "Warm stone, long shadows, and a wind that remembers. This canyon gives back everything you say to it. A wolf's voice carries furthest.",
-				"not_wolf": "Your companion tries, but only a thin little sound comes out. A wolf's voice would carry down this canyon.",
+				"not_wolf": "Your companion tries, but only a thin little sound comes out. A wolf's voice would carry down this canyon. Tap your companion's picture to ask for its Wolf shape.",
 				"first_echo": "The canyon takes the call and gives it back, wall by wall. Watch the ripples come home.",
 				"silence": "Nothing comes back. There is too much open air here. Try nearer the cliffs.",
 				"wrong": "One of those came back violet, and late, from where there is no wall at all. Stand somewhere else and call again: where the two lines cross is where it lives.",

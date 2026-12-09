@@ -486,7 +486,7 @@ func _build_world(cached: Dictionary) -> void:
 		_hint.text = WorldRouter.arrival_hint
 		WorldRouter.arrival_hint = ""
 	elif _ruin.has_wards():
-		_hint.text = "An old slab bars the way deeper.  Tap your companion and choose Go look to send it searching."
+		_hint.text = "An old slab bars the way deeper.  Tap Go look beside your companion's picture to send it searching."
 	elif data.has("intro"):
 		# A world may greet you in its own words (Nocthollow's first breath of another planet).
 		_hint.text = String(data["intro"])
@@ -1485,6 +1485,9 @@ func _process(delta: float) -> void:
 		_radial.visible = false
 	elif not _radial.visible:
 		_radial.visible = true
+	# The column's one-time names (HudTips) wait until nothing is over the world: no card, sheet, picker or cutscene.
+	_radial.tips_allowed = _open_sheets <= 0 and _picker == null and not _gateway_revealing \
+		and not _encounter_dir.is_searching() and _companion.is_met() and not _transitioning and not _lobby_up()
 
 	# Fishing: the line, the bite and the timing ring; and the hotbar / use button stay out of sight, like
 	# the radial, while the first-meeting search runs.
@@ -2702,6 +2705,12 @@ func _show_loading() -> void:
 	c.a = 1.0
 	_fade.color = c
 	_show_hint("Entering the world…", HINT_STICKY)
+
+
+## Whether the connection gate (Lobby) is over the world.
+func _lobby_up() -> bool:
+	var lobby := get_node_or_null("UI/Lobby") as Control
+	return lobby != null and lobby.visible
 
 
 ## The connection failed or dropped, so the gate (Lobby) is about to offer Retry. The Fade layer sits

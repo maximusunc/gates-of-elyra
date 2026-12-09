@@ -113,7 +113,7 @@ WHITE = (1.0, 1.0, 1.0)
 GAP_LORE = {
     "gap_roots": "A gap in the fence where a picket has rotted clean away: ten fingers wide, if you had fingers that size. You couldn't get a shoulder through it. Something smaller and quicker might.",
     "gap_hollow": "A gap between two leaning pickets, worn smooth at the bottom by small feet. You'd stick fast. A rabbit would not.",
-    "gap_stoop": "Here a picket has fallen and a bit of the dust has been scooped into a dip. It leads somewhere you cannot follow. Tap your companion and choose Go look, and in the right shape it might.",
+    "gap_stoop": "Here a picket has fallen and a bit of the dust has been scooped into a dip. It leads somewhere you cannot follow. Tap Go look beside your companion's picture, and in the right shape it might.",
     "gap_thread": "A thread of red cotton snagged on the picket runs through this gap, as if someone small once dragged something heavy through it. You cannot follow. Your companion, if it were small and quick, could.",
     "gap_corner": "A gap by the corner post, half-hidden in grass. On the far side you can see a little worn path, no wider than a rabbit.",
 }
@@ -746,7 +746,7 @@ SECRET = {
         "lines": {
             "notice": "Your companion stops and stares at the fence. There is a gap there, a very small one.",
             "set_off": "Off it trots to the fence, to see what is on the other side.",
-            "too_big": "It nudges at the gap and cannot fit. A gap this size wants something small and quick: a rabbit's shape, perhaps.",
+            "too_big": "It nudges at the gap and cannot fit. A gap this size wants something small and quick: a rabbit's shape, perhaps. Tap your companion's picture to ask for its Rabbit shape.",
             "gave_up_big": "It gives up with a sigh and a flop. Tap it and pick a smaller shape, then ask again.",
             "lost_way": "It couldn't find a way to the gap from here. Try again from nearer the fence.",
             "called_off": "You whistle, and it turns back from the fence.",

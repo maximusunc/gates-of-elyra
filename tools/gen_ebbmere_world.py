@@ -644,7 +644,7 @@ DIG = {
     "lines": {
         "sniff": "Your companion stops, nose to the sand. Something is buried there.",
         "sign": "A little ring of bubbles in the wet sand: something is under there. Tap it to send your companion to dig.",
-        "cant_dig": "Your companion pats at the sand, but this shape cannot dig. A fox, a rabbit or a wolf could.",
+        "cant_dig": "Your companion pats at the sand, but this shape cannot dig. A fox, a rabbit or a wolf could. Tap your companion's picture to change its shape.",
         "dug": "Already dug. The sea will have the hole filled in by the next tide.",
         "dig_shell": "Your companion digs up a %s and drops it at your feet.",
         "dig_crab": "A crab! It had been asleep under there, and is now very much awake. It scuttles for the sea.",

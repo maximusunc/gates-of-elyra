@@ -105,7 +105,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar, which fades once it has been up long enough to read (`_show_hint`: about 18 characters a second, 3.5 to 14 s;
-> `HINT_STICKY` keeps a line, like Reconnecting…, until another replaces it). No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons).
+> `HINT_STICKY` keeps a line, like Reconnecting…, until another replaces it). No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons). **One-time names** (pure `HudTips`): once the companion is met and nothing is over the world, the column
+> names its portrait ("Tap its picture to ask for a shape.", 8 s or until tapped) and each icon beside it (4 s), once per
+> device (`user://settings.json`, `hud_tips_seen`); an icon that turns up later (Howl, Go up) is named the first time. A newcomer
+> in a private browser window is told on the welcome card that it will forget them (`WelcomePanel.browser_forgets`), and the web
+> shell asks the browser to keep the site's storage (`navigator.storage.persist`). Tests: `test_hud_tips`, `smoke_hud_tips`.
 
 > **Colours: Sea Glass** (`UiStyle`, 2026-11): deep sea-blue panels and HUD tiles, foam text, sea-glass teal for
 > the one primary action, soft coral for Leave, gold kept only for treasure (coins, "Secret found", a bite). The
