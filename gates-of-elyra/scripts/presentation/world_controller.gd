@@ -1963,8 +1963,10 @@ func _install_world_tap_catcher() -> void:
 func _on_world_catcher_input(event: InputEvent) -> void:
 	if not _world_built:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_on_world_tap(event.position)
+	# Any finger is an order, not just the first (the joystick usually holds that one; see TapInput).
+	var at: Variant = TapInput.press_at(event)
+	if at != null:
+		_on_world_tap(at)
 
 
 ## A companion ORDER: the player tapped somewhere in the world. Snap to the nearest interactable

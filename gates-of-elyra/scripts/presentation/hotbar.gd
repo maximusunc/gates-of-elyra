@@ -107,19 +107,25 @@ func _bag_rect() -> Rect2:
 	return Rect2(Vector2(_bar.size.x - PAD - SLOT, _tray_top() + PAD), Vector2(SLOT, SLOT))
 
 
+## Any finger works, not just the first, so a slot can be picked while the other thumb holds the joystick
+## (TapInput). The mouse twin of a finger is swallowed where the finger was handled, never acted on twice.
 func _on_bar_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var p: Vector2 = event.position
-		if p.y < _tray_top():
-			# Above the tray (the name pill's row): let it through to the world.
-			return
+	var twin := TapInput.is_touch_twin(event) and (event as InputEventMouseButton).pressed
+	var at: Variant = event.position if twin else TapInput.press_at(event)
+	if at == null:
+		return
+	var p: Vector2 = at
+	if p.y < _tray_top():
+		# Above the tray (the name pill's row): let it through to the world.
+		return
+	if not twin:
 		if _bag_rect().grow(GAP * 0.5).has_point(p):
 			bag_pressed.emit()
 		else:
 			for i in _slots_shown():
 				if _slot_rect(i).grow(GAP * 0.5).has_point(p):
 					slot_selected.emit(i)
-		_bar.accept_event()
+	_bar.accept_event()
 
 
 func _draw_bar() -> void:

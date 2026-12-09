@@ -109,6 +109,7 @@ godot --headless --path gates-of-elyra --script res://tests/smoke_harvest.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_carpenter.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_house.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_hint_and_dev_keys.gd   # the hint pill fades; P/F3 only in Developer mode
+godot --headless --path gates-of-elyra --script res://tests/smoke_multitouch.gd   # a second finger works the HUD while the stick is held
 
 # The web build's world-pack planner (Python):
 python3 -m unittest discover -s gates-of-elyra/tools/packs
