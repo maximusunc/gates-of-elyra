@@ -177,11 +177,12 @@ defmodule Server.WorldChannel do
     peers = PresenceFrames.peers(Presence.list(topic), user_id)
     known = MapSet.new(peers, & &1.id)
     push(socket, "welcome", %{id: user_id, peers: peers})
+    Server.Milestones.log(:joined, user_id, world: definition.name)
 
     save = Saves.load(user_id)
     # The look (the rig's, Server.Look) is the server's: cleaned when it's set, and what everyone else is shown.
     look = Server.Look.get(user_id)
-    socket = assign(socket, :look, look)
+    socket = assign(socket, %{look: look, met: companion_met?(save.companion)})
     push(socket, "load", %{companion: save.companion, look: look})
 
     # The economy snapshot — our wallet + the shop's color stock, each flagged owned. A per-USER
@@ -385,6 +386,12 @@ defmodule Server.WorldChannel do
 
   # We were sent out of a home (the owner sent us, closed it, removed or blocked us). Only acted on if
   # we're actually standing in that home; the client walks back to the Gateway.
+  # An admin unstuck us (Server.Admin.unstick/1): back to the Vale's Gateway, wherever we are.
+  def handle_info(:admin_to_gateway, socket) do
+    push(socket, "sent_home", %{})
+    {:noreply, socket}
+  end
+
   def handle_info({:evicted, world_id}, socket) do
     if socket.assigns[:world_id] == world_id, do: push(socket, "sent_home", %{})
     {:noreply, socket}
@@ -449,9 +456,11 @@ defmodule Server.WorldChannel do
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   @impl true
-  def terminate(_reason, socket) do
+  def terminate(reason, socket) do
     case socket.assigns do
       %{world_id: world_id, user_id: user_id} ->
+        Server.Milestones.log(:left_world, user_id, world: world_name(socket), how: Server.Milestones.ended(reason))
+
         # A failed last write (the database briefly away) mustn't stop us leaving the world cleanly.
         try do
           save_whereabouts(socket)
@@ -1271,6 +1280,7 @@ defmodule Server.WorldChannel do
     case Server.Look.put(socket.assigns.user_id, look) do
       {:ok, kept} ->
         push(socket, "look", %{look: kept})
+        Server.Milestones.log(:look_made, socket.assigns.user_id)
 
         {:ok, _ref} =
           Presence.update(socket, socket.assigns.user_id, fn meta ->
@@ -1287,7 +1297,11 @@ defmodule Server.WorldChannel do
 
   def handle_in("save", payload, socket) do
     Saves.store(socket.assigns.user_id, payload["companion"])
-    {:noreply, socket}
+
+    # The newcomer's path, as the server sees it: the first save that says the companion was met.
+    met = companion_met?(payload["companion"])
+    if met and not Map.get(socket.assigns, :met, true), do: Server.Milestones.log(:companion_met, socket.assigns.user_id)
+    {:noreply, assign(socket, :met, met)}
   end
 
   # ── Fishing (the pilot usable item; Server.Fishing has the rules) ──
@@ -1733,6 +1747,7 @@ defmodule Server.WorldChannel do
         Discoveries.record(user_id, secret_id, catalog_id(world_id), together: together, with_ids: with_ids, card: card)
 
       with_names = with_ids |> Profiles.names() |> Map.values() |> Enum.sort()
+      if outcome == :new, do: Server.Milestones.log(:secret_found, user_id, world: definition.name, secret: secret_id)
       push(socket, "secret_found", %{id: secret_id, new: outcome == :new, with: with_names})
     else
       push(socket, "secret_refused", %{id: secret_id})
@@ -2372,4 +2387,11 @@ defmodule Server.WorldChannel do
     Enum.each(frames, fn {event, payload} -> push(socket, event, payload) end)
     {:noreply, assign(socket, :known, known)}
   end
+
+  # Whether a companion blob says it has been met (the newcomer's search is over).
+  defp companion_met?(%{"met" => met}), do: met == true
+  defp companion_met?(_), do: false
+
+  defp world_name(%{assigns: %{definition: %{name: name}}}), do: name
+  defp world_name(%{assigns: %{world_id: world_id}}), do: world_id
 end

@@ -93,6 +93,25 @@ docker compose up -d --build     # builds + runs, published on :4000
 
 Common actions are also wrapped in the `Makefile` (`make release`, `make compose-up`, …; `make help`).
 
+## Looking after a playtest
+
+The log has one `milestone=` line for each moment worth knowing, keyed by the player's id and nothing else
+about them (`Server.Milestones`): `new_player`, `joined` (with the world), `look_made`, `companion_met`,
+`secret_found`, `left_world` (`how=left|dropped|crashed`). Follow a session with
+`docker compose logs -f relay | grep milestone=`.
+
+`Server.Admin` has a few console helpers. Name a player by their generated name, friend code or id:
+
+```bash
+bin/server rpc 'Server.Admin.online()'                      # who's playing, and where
+bin/server rpc 'Server.Admin.find("Mossy Lantern")'         # id, code, coins, where they last were
+bin/server rpc 'Server.Admin.grant_coins("K7M2QX", 50)'
+bin/server rpc 'Server.Admin.reconnect("Mossy Lantern")'    # drop their connection; their game reconnects
+bin/server rpc 'Server.Admin.unstick("Mossy Lantern")'      # back to the Vale's Gateway; forget where they stood
+```
+
+(In Docker, run them as `docker compose exec relay server/bin/server rpc '...'`. In development, call them from `iex -S mix phx.server`.)
+
 ## Run the tests
 
 ```sh

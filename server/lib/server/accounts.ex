@@ -65,6 +65,7 @@ defmodule Server.Accounts do
       {:ok, {account, device}} ->
         # Best-effort welcome gift; a currency hiccup must never cost the player their account.
         Economy.grant_currency(account.user_id, "coins", @starting_coins)
+        Server.Milestones.log(:new_player, account.user_id)
         {:ok, account, device}
 
       {:error, :race} ->
