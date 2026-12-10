@@ -31,7 +31,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [0, 900]
 COMPANION_SPAWN = [-30, 930]
 PORTALS = [
-    {"id": "drifthallow_way_home", "type": "portal", "position": [-72, 900], "color": [0.66, 0.80, 1.0], "label": "the way back to the Vale",
+    {"id": "drifthallow_way_home", "type": "portal", "position": [160, 900], "color": [0.66, 0.80, 1.0], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

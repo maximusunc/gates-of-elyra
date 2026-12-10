@@ -3,7 +3,9 @@ extends SceneTree
 ## tells the gate (Lobby) the link dropped. Checks:
 ##   * a drop doesn't bring up the gate: the world pauses with a soft "Lost touch for a moment" line;
 ##   * the companion arriving again steps back into the world ("Back in touch."), with no gate;
-##   * when every quiet try fails, the gate shows: "Lost touch with Elyra", Try again;
+##   * when every quiet try fails, the gate shows, still trying by itself (a server restart can take a
+##     minute or two), with Try again; only when every patient try fails too does it stop and say so;
+##   * a first connect that fails keeps trying the same way, without blaming the player's connection;
 ##   * leaving on purpose says so, with Come back (and doesn't reconnect by itself);
 ##   * Net counts a heartbeat's answer (HeartbeatWatch), so a live link isn't dropped.
 ## Run on its own:
@@ -51,8 +53,11 @@ func _process(_delta: float) -> bool:
 		3: _check_back()
 		4: _drop_for_good()
 		5: _check_gate()
-		6: _leave()
-		7: _check_heartbeat()
+		6: _give_up()
+		7: _check_gave_up()
+		8: _cold_fail()
+		9: _leave()
+		10: _check_heartbeat()
 		_:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(ID_PATH))
 			print("ALL RECONNECT SMOKE CHECKS PASSED" if _fails == 0 else "RECONNECT SMOKE FAILED: %d" % _fails)
@@ -110,10 +115,32 @@ func _drop_for_good() -> void:
 
 func _check_gate() -> void:
 	_check(_lobby.visible and paused, "when every quiet try fails, the gate shows over the paused world")
-	_check(String(_lobby._status.text).begins_with("Lost touch with Elyra"), "…saying what happened (%s)" % _lobby._status.text)
+	_check(String(_lobby._status.text) == _lobby.STILL_TRYING_DROPPED, "…saying it's still trying (%s)" % _lobby._status.text)
+	_check(_lobby._plan.trying() and not _lobby._plan.quiet() and _lobby._fox.trotting, "…and it is, by itself")
 	_check(_lobby._retry_button.visible and _lobby._retry_button.text == "Try again" and not _lobby._second_button.visible,
-		"…with Try again")
+		"…with Try again for sooner")
 	_check(_hint.modulate.a == 0.0, "…and the soft line is gone from over it")
+
+
+func _give_up() -> void:
+	for i in ReconnectPlan.PATIENT_DELAYS.size():
+		_net.connection_failed.emit()
+
+
+func _check_gave_up() -> void:
+	_check(_lobby.visible and String(_lobby._status.text) == _lobby.GAVE_UP,
+		"when every patient try fails too, it stops and says so (%s)" % _lobby._status.text)
+	_check(not _lobby._plan.trying() and not _lobby._fox.trotting, "…trying no more")
+	_check(_lobby._retry_button.visible and _lobby._retry_button.text == "Try again", "…until Try again")
+
+
+## As if the very first connect (or a Try again) failed.
+func _cold_fail() -> void:
+	_net.connection_failed.emit()
+	_check(String(_lobby._status.text) == _lobby.STILL_TRYING_COLD and _lobby._plan.trying(),
+		"a connect that fails keeps trying by itself (%s)" % _lobby._status.text)
+	_check(not "your connection" in String(_lobby._status.text).to_lower(), "…without blaming the player's connection")
+	_lobby._plan.succeeded()
 
 
 func _leave() -> void:

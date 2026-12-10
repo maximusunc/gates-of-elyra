@@ -43,7 +43,7 @@ ENTRANCE = (10, 13)                   # the cell the way in stands in (inside th
 PLAYER_SPAWN = [0, 840]
 COMPANION_SPAWN = [-30, 868]
 PORTALS = [
-    {"id": "underroot_way_home", "type": "portal", "position": [-86, 840], "color": [0.70, 0.92, 0.66], "label": "the way back to the Vale",
+    {"id": "underroot_way_home", "type": "portal", "position": [140, 760], "color": [0.70, 0.92, 0.66], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 
@@ -773,6 +773,8 @@ ATMOSPHERE = {
                 "ur_glowcap": {"radius": 54, "warm": 0.9, "x": 0, "y": -3},
                 "ur_sprout": {"radius": 30, "warm": 0.8, "x": 0, "y": -4},
             },
+            # the way home glows through, so it shows from where you arrive (MistVeil, "portals")
+            "portals": {"radius": 56, "warm": 0.3, "x": 0, "y": -18},
         },
     },
 }

@@ -130,8 +130,10 @@ SQ = RECTS["the_square"]
 SQ_C = ((SQ[0] + SQ[2]) / 2, (SQ[1] + SQ[3]) / 2)
 ENTRY = (1030, 385)
 ARCH = (-435, -460)
-PLAYER_SPAWN = [955, 385]
-COMPANION_SPAWN = [925, 405]
+# You arrive a little west of the way home (ENTRY), so it stands in view but a couple of seconds' walk off:
+# a step or two the wrong way never sends a newcomer straight back to the Vale.
+PLAYER_SPAWN = [870, 385]
+COMPANION_SPAWN = [840, 405]
 
 special = [
     prop("the_fountain", "fountain", SQ_C, (0.74, 0.62, 0.48), "the fountain", ["water", "made", "rest"], True, 34,
@@ -313,7 +315,7 @@ for p in special:
 # world_art as "fish_stall". Its stallholder becomes the fish buyer ("buys": "fish"): Examine them to sell
 # common fish and reeled-up materials (never rare ones). Converted after the layout is made, so nothing else in
 # the lane moves.
-FISH_SPOT = (PLAYER_SPAWN[0] - 100, PLAYER_SPAWN[1] - 80)
+FISH_SPOT = (855, 305)   # by the old arrival spot (955, 385); the stall stays where it was
 def _holder_of(stall):
     sx, sy = stall["position"]
     near = [h for h in holders if math.hypot(h["position"][0] - sx, h["position"][1] - sy) <= 31]

@@ -36,7 +36,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [0, 1010]
 COMPANION_SPAWN = [-34, 1036]
 PORTALS = [
-    {"id": "lingerlong_way_home", "type": "portal", "position": [0, 1080], "color": [0.98, 0.78, 0.86], "label": "the way back to the Vale",
+    {"id": "lingerlong_way_home", "type": "portal", "position": [-160, 1010], "color": [0.98, 0.78, 0.86], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 
