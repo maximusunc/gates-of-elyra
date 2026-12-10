@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11), all open; see the section below.
+   L-11); L-1 is built, the rest are open; see the section below.
 2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is now proposed as L-7.)
 
@@ -352,8 +352,8 @@ In rough priority order for the cozy stage:
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: every item here is open.** Nothing is decided or built. The owner chooses which
-to take, one at a time, before any of it is designed in detail.
+**Status: L-1 is built; every other item is open.** The owner chooses which to take, one
+at a time, before any of it is designed in detail.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
 reacts well, moment to moment. What it lacks is a memory of specific moments, a model of
@@ -384,23 +384,51 @@ learning that feeds the existing loop: new facts for perception, new considerati
 - **Private.** What it learns about one player stays in that player's companion. Friends
   see only the behaviour that results.
 
-### L-1 ⬜ Form as feeling
+### L-1 ✅ Form as feeling (built 2026-12; tune by playtest)
 
-**Idea:** its shape says how it feels. Today the autonomous drift fires on a random timer
-and, as bond grows, leans toward one signature species nearest its temperament
-(`CompanionForm`). Let the *moment* choose too: mood, the place, and what you are doing.
+**Idea:** its shape says how it feels. Before, the autonomous drift fired on a random timer
+and, as bond grew, leaned toward one signature species nearest its temperament. Now the
+*moment* chooses.
 
-- **What you'd see:** small and close (a cat, a rabbit) when you sit or linger; a bird or
-  fox when you set off at a run or arrive somewhere new; a wolf at your side in the dark
-  of Underroot. A shift happens *at* a change of feeling, not on a clock.
-- **How:** score each drawable species against the current mood (valence, arousal) and a
-  few context facts, using the existing `species_profiles` plus a small authored table;
-  shift when the best fit has differed from the worn form for a while. The signature bias
-  and the directed hold stay as they are.
-- **Fits:** `CompanionForm` (pure), `daemon_form` in `companion.json`. Nothing new saved.
-- **Risks:** worlds whose secret needs a form (fox, bird, wolf, rabbit) must never be made
-  harder; a directed form always wins. Too-frequent shifting reads as noise.
-- **Open:** should a world be able to hint at forms (its spec naming what suits it)?
+**Decided by the owner (2026-12-10):**
+
+1. **When:** it shifts at a change of feeling, never within 40 s of its last shift. If
+   nothing changes for a long time the slow random drift still happens.
+2. **Which animal:** calm and close (you've stopped, or sat down) is a cat or rabbit;
+   lively (you've just arrived, or set off after a rest) is a bird or fox; guarding (a dark
+   or foggy place, or it has been apart from you) is the wolf.
+3. **The signature is its resting shape:** when the feeling is neutral it goes back to its
+   signature animal, more surely with bond; a clear feeling overrides it while it lasts.
+4. **Worlds:** a world may add a mood, and never nudges toward the shape its secret needs.
+
+**How it works:**
+
+- **`FormFeeling`** (`scripts/world`, pure) turns a few plain facts (your speed, how far
+  apart the pair is, whether you're sitting) into three strengths, calm, lively and
+  guarding. The strongest over a threshold wins; a rival must beat it by a margin, and a
+  change must last 3 s before it counts. Lively is an impulse that fades (about 35 s from an
+  arrival), so a long steady walk comes back to neutral.
+- **`CompanionForm.update`** takes the feeling. A clear feeling the worn animal doesn't
+  answer shifts it to one that does. Neutral for 20 s, it returns to its signature with a
+  chance of 20% (fresh) to 90% (fully bonded). The old 45 to 120 s drift still fires: within
+  the feeling's animals while one holds, as before while neutral.
+- **What always wins:** a shape you asked for (its hold, plus 40 s after), and any world
+  beat that holds the shape (`postpone_drift`).
+- **A world's say:** the spec's `form_mood` block. `feelings` adds to a strength
+  (Underroot and Steamhollow add 0.5 to guarding, so it is a wolf while you walk and
+  something small when you stop to rest). `avoid` keeps species out of a feeling's choice
+  there: fox in Drifthallow, wolf in Hollowsong, bird in Loftreach and Lanternfold, rabbit
+  in Thimblewick. The signature and the plain drift are untouched by it, as before.
+- **Tuning:** `daemon_form.feeling` in `data/companion.json` (`enabled: false` restores the
+  old clock alone). The debug readout (F3 in developer mode) shows the feeling and the
+  three strengths.
+- **Tests:** `test_form_feeling` (the feeling, and the form answering it).
+
+**Not done, left for tuning after play:**
+
+- A moment of discovery doesn't yet count as lively.
+- Only Underroot and Steamhollow carry a mood. Nocthollow and the Ruin's descent could.
+- Friends see the shifts (the form is already relayed), but with no new cue for *why*.
 
 ### L-2 ⬜ A model of you (habits and anticipation)
 
@@ -573,7 +601,7 @@ would care about, phrase sets for L-9, taste profiles for L-8.
 
 ### Suggested order
 
-1. **L-1 Form as feeling.** Smallest change, most visible, no new saved state.
+1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** Unlocks favourite places, and feeds L-6, L-8 and L-10.
 4. **L-6 Wants.** The autonomy half; better once it has places to want to go.
@@ -583,7 +611,7 @@ Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. Which item first? (Suggested: L-1.)
+1. ~~Which item first?~~ L-1, built. Which next? (Suggested: L-2 and L-3 together.)
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. May it remember sour moments as well as good ones (L-7)?
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?

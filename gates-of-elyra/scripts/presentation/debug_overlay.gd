@@ -53,6 +53,14 @@ func _format(d: Dictionary) -> String:
 		int(round(float(d.get("speed", 0.0)))),
 	])
 
+	if d.has("form_feeling"):
+		var ff: Dictionary = d["form_feeling"]
+		var fs: Dictionary = ff.get("strengths", {})
+		lines.append("shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+			str(ff.get("feeling", "")) if str(ff.get("feeling", "")) != "" else "neutral",
+			float(fs.get("calm", 0.0)), float(fs.get("lively", 0.0)), float(fs.get("guarding", 0.0)),
+		])
+
 	var t: Dictionary = d.get("traits", {})
 	lines.append("dispos  cur %.2f  ene %.2f  cli %.2f" % [
 		float(t.get("curiosity", 0.0)),

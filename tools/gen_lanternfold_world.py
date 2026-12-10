@@ -522,6 +522,9 @@ region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "lanternfold",')
+# The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
+# (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
+out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["bird"]}, separators=(", ", ": ")))
 out.append('\t"intro": %s,' % json.dumps("A world cut from paper, and lit by one great lantern. Everything throws a shadow here, and the cliff keeps them. Follow the lit posts north, to where the light gathers."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))

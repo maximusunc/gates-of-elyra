@@ -395,6 +395,9 @@ func _build_world(cached: Dictionary) -> void:
 	for r in data.get("regions", []):
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
+	# The place's say in the companion's shape (L-1): a mood it adds, and shapes a feeling leaves alone here.
+	var form_mood: Variant = data.get("form_mood", {})
+	_companion.set_world_form_mood(form_mood if form_mood is Dictionary else {})
 
 	# The bazaar's colour merchant keeps her bonded companion at her side — spawn it as a stationary
 	# puppet (no-op in worlds without one).

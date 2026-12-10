@@ -222,6 +222,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > companion draw identically). It IS relayed over the identity packet so a shared world stays coherent
 > (friends see the same animal). Tuned by `daemon_form` in `data/companion.json` (`enabled:false`
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
+>
+> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape now answers the moment, not only a
+> clock. Pure `FormFeeling` (`scripts/world`) reads calm (you've stopped or sat down: cat, rabbit), lively (you've
+> just arrived, or set off after a rest: bird, fox; it fades) and guarding (apart from you a while, or a dark place:
+> wolf); `CompanionForm.update` takes the feeling, shifts to an animal that answers it (never within 40 s of its last
+> shift), and when the feeling is neutral goes back to its signature animal, more surely with bond. A shape you asked
+> for and a world's `postpone_form_drift` still win. A world's spec can carry `form_mood`: `feelings` adds to a
+> strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
+> feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
+> old clock alone); the debug readout shows the feeling. Tests: `test_form_feeling`.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

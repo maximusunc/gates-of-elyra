@@ -71,6 +71,11 @@ var _sprite_tex: Texture2D = null  # set if the user dropped in their own compan
 # broadcast (apply_remote_form). _form_tex non-null means "draw as this animal" and takes precedence
 # over the procedural rig. _form_sheet caches that species' sheet layout for PalSprite.
 var _form: CompanionForm = null
+# Form as feeling (L-1): the pure FormFeeling reads the moment (you still, just arrived, apart, the
+# place's own mood) and the form answers it. null when the config turns it off (the old clock alone).
+var _form_feeling: FormFeeling = null
+var _form_avoid: Array = []      # species a feeling may not choose in this world (its secret's shape)
+var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it arrives before the form
 var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
@@ -427,6 +432,21 @@ func set_world_areas(world_id: String, regions: Array) -> void:
 	_regions = regions
 
 
+## The world's say in the companion's shape (L-1), from its spec's `form_mood` block:
+## `feelings` adds to a feeling's strength here ({ "guarding": 0.5 } for a dark place), and `avoid`
+## lists species a feeling may not choose here (the shape the world's secret needs, so the place
+## never gives it away). Also marks the arrival, which is a lively moment. Local only.
+func set_world_form_mood(mood: Dictionary) -> void:
+	_form_mood = mood
+	var av: Variant = mood.get("avoid", [])
+	_form_avoid = av if av is Array else []
+	if _form_feeling == null:
+		return
+	var fe: Variant = mood.get("feelings", {})
+	_form_feeling.set_world(fe if fe is Dictionary else {})
+	_form_feeling.arrive()
+
+
 ## Called by the world when the player interacts with something — the brain may
 ## decide to grow curious about it. The stable prop `id` lets the companion tell one
 ## thing from another (habituation/memory); the neutral `tags` let it appraise how it
@@ -581,6 +601,8 @@ func debug_state() -> Dictionary:
 	d["effective"] = CompanionTraits.effective_snapshot(_brain.get_self(), _cfg, ["energy", "clinginess"])
 	d["companion_pos"] = position
 	d["speed"] = velocity.length()
+	if _form_feeling != null:
+		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate() }
 	# The eased resting-look offsets, so the overlay can show how the grown identity + bond are
 	# bending the pose (and how big the companion has grown) alongside the traits driving them.
 	d["look"] = {
@@ -628,7 +650,12 @@ func replace_self(data: Dictionary) -> void:
 ## headless run), _form is inert and the companion keeps its procedural rig. Tuned by the
 ## "daemon_form" block in companion.json.
 func _init_daemon_form() -> void:
-	_form = CompanionForm.new(_available_forms(), _cfg.get("daemon_form", {}), RandomNumberGenerator.new())
+	var form_cfg: Dictionary = _cfg.get("daemon_form", {})
+	_form = CompanionForm.new(_available_forms(), form_cfg, RandomNumberGenerator.new())
+	var feel_cfg: Variant = form_cfg.get("feeling", {})
+	if feel_cfg is Dictionary and bool((feel_cfg as Dictionary).get("enabled", false)):
+		_form_feeling = FormFeeling.new(feel_cfg)
+		set_world_form_mood(_form_mood)
 	if _form.species() != "":
 		_set_form(_form.species(), _form.variant())
 
@@ -647,7 +674,16 @@ func _update_daemon_form(delta: float) -> void:
 	# Bond + identity steer the drift's pull toward the temperament-derived signature form (see
 	# CompanionForm._drift_pick); a directed hold, if active, overrides the drift from inside update().
 	var s := _brain.get_self()
-	if _form.update(delta, s.bond, s.identity):
+	# Form as feeling (L-1): a few plain facts in, a feeling out; null keeps the old clock alone.
+	var feeling: Variant = null
+	if _form_feeling != null and _player != null:
+		_form_feeling.update(delta, {
+			"player_speed": _player.velocity.length(),
+			"apart": position.distance_to(_player.position),
+			"seated": _player.has_method("is_sitting") and _player.is_sitting(),
+		})
+		feeling = _form_feeling.feeling()
+	if _form.update(delta, s.bond, s.identity, feeling, _form_avoid):
 		_set_form(_form.species(), _form.variant())
 		_perk = 1.0
 		_spawn_emote("delight")
