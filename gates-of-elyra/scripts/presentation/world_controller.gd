@@ -1476,12 +1476,14 @@ func _process(delta: float) -> void:
 	_update_perform(delta)
 
 	# The first-meeting search (find-your-companion). While it runs the flock moves every frame, so
-	# the nearest-examinable cache must rescan; and the bottom-right companion radial stays out of
-	# sight — it appears for the first time at the bonding beat (_on_companion_found).
+	# the nearest-examinable cache must rescan; and the companion column stays out of sight until the
+	# companion is met (on the welcome card and in the creator too, before the search begins): it
+	# appears for the first time at the bonding beat (_on_companion_found).
 	_encounter_dir.update(delta)
 	_sync_gateway()
 	if _encounter_dir.is_searching():
 		_invalidate_nearest()
+	if _encounter_dir.is_searching() or not _companion.is_met():
 		_radial.visible = false
 	elif not _radial.visible:
 		_radial.visible = true
