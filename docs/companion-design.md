@@ -343,8 +343,251 @@ layer; cozy mood dips only dampen.
 
 In rough priority order for the cozy stage:
 
-1. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
-   context only until feel is proven.
+1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
+   L-11), all open; see the section below.
+2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
+   context only until feel is proven. (Memory is now proposed as L-7.)
+
+---
+
+## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
+
+**Status: every item here is open.** Nothing is decided or built. The owner chooses which
+to take, one at a time, before any of it is designed in detail.
+
+**The goal:** a companion that understands you and is still its own creature. Today it
+reacts well, moment to moment. What it lacks is a memory of specific moments, a model of
+*you*, and wants of its own that last longer than a few seconds.
+
+**How, in general:** no LLM at play time (it doesn't scale), and no decision trees (the
+utility loop we have is already more flexible). Each item adds a small piece of state or
+learning that feeds the existing loop: new facts for perception, new considerations in
+`companion.json`, sometimes a new action.
+
+### Rules every item must keep
+
+- **It must be seen.** The Rung 2 lesson: a change in the mind only counts if the player
+  can read it in the body. Each item names its visible beat. If we can't name one, we
+  don't build it.
+- **Never a meter, never a message.** What it knows about you is shown through behaviour,
+  as with bond.
+- **Never a failure.** An opinion is eagerness or reluctance. It never blocks the core,
+  a secret, or an order (Mechanism #2's principle).
+- **It is not a mirror.** Anything learned from the player is bounded around the birth
+  temperament, like identity drift, so two companions played alike still differ.
+- **Imperfect on purpose.** It guesses wrong sometimes, by bond (see "Deliberate
+  imperfection" under Mechanism #1). A wrong guess must look like a guess, never like a bug.
+- **Pure and tested.** New logic is pure modules in `scripts/world`, each learner on its
+  own RNG stream so existing seeded tests don't move.
+- **Cheap.** Counters and small tables, updated on events or a slow timer, never per
+  frame. Saved inside the companion self (jsonb), capped in size.
+- **Private.** What it learns about one player stays in that player's companion. Friends
+  see only the behaviour that results.
+
+### L-1 ⬜ Form as feeling
+
+**Idea:** its shape says how it feels. Today the autonomous drift fires on a random timer
+and, as bond grows, leans toward one signature species nearest its temperament
+(`CompanionForm`). Let the *moment* choose too: mood, the place, and what you are doing.
+
+- **What you'd see:** small and close (a cat, a rabbit) when you sit or linger; a bird or
+  fox when you set off at a run or arrive somewhere new; a wolf at your side in the dark
+  of Underroot. A shift happens *at* a change of feeling, not on a clock.
+- **How:** score each drawable species against the current mood (valence, arousal) and a
+  few context facts, using the existing `species_profiles` plus a small authored table;
+  shift when the best fit has differed from the worn form for a while. The signature bias
+  and the directed hold stay as they are.
+- **Fits:** `CompanionForm` (pure), `daemon_form` in `companion.json`. Nothing new saved.
+- **Risks:** worlds whose secret needs a form (fox, bird, wolf, rabbit) must never be made
+  harder; a directed form always wins. Too-frequent shifting reads as noise.
+- **Open:** should a world be able to hint at forms (its spec naming what suits it)?
+
+### L-2 ⬜ A model of you (habits and anticipation)
+
+**Idea:** it learns what you tend to do, where, and in what order, and acts a step ahead.
+
+- **What you'd see:** you select the rod and it trots to the water's edge before you do.
+  At home it goes to the tank because you always look at the fish first. It waits by the
+  portal when you have been somewhere about as long as you usually stay.
+- **How:** name a small set of player activities (walking, fishing, sitting, examining,
+  chopping, at a portal...). Keep counts of what follows what (a first-order Markov
+  table), per world. When the likeliest next activity is confident enough, a new
+  `AnticipateAction` bids to go where it happens. Confidence gate rises with bond.
+- **Fits:** new pure `PlayerModel` (`scripts/world`); facts handed in through perception;
+  table saved in the self, capped (old counts decay).
+- **Risks:** it must never look like it is steering you. It goes ahead and *waits*,
+  looking back; if you go elsewhere it comes along without fuss.
+- **Open:** which activities; whether habits are per world or shared across worlds.
+
+### L-3 ⬜ Reading your intent (where you're heading)
+
+**Idea:** from your path over the last second or two, it guesses which nearby thing you
+are walking to.
+
+- **What you'd see:** it looks at the thing you're heading for before you arrive, or gets
+  there first and sniffs it. Walking toward a bench, it's already curling up beside it.
+- **How:** each candidate (examinables, seats, portals, water within reach) gets a
+  probability from how well your heading and speed fit a walk to it, multiplied up over a
+  short window (a small Bayesian update). Above a threshold it becomes a fact,
+  `player_goal`, that Investigate and CheckIn can read.
+- **Fits:** new pure `IntentGuess`; candidates culled by distance first; updated a few
+  times a second. Nothing saved. Pairs naturally with L-2 (habit is the prior, the path
+  is the evidence).
+- **Risks:** jitter between two close candidates; needs the arbiter-style hold and margin.
+
+### L-4 ⬜ Reading your mood
+
+**Idea:** it reads how you are from how you play, and answers in kind. Mechanism #1
+(social referencing) already reads what you attend to; this reads your tempo.
+
+- **What you'd see:** you rush and it runs ahead, keen. You stop and stay a while and it
+  settles against you. You circle and dither and it gets playful, inviting a game. You
+  come back after a long time away and the greeting is bigger.
+- **How:** a few rolling measures (speed and its variance, turn rate, time still, taps
+  per minute, session gap) map to two numbers, your pace and your restlessness. They feed
+  mood contagion (which today reads only your speed) and become considerations.
+- **Fits:** `CompanionPerception` and `CompanionSelf.update_mood`; the anti-mirroring
+  guard from Mechanism #1 applies. Nothing new saved except last-seen time.
+- **Open:** how far it should *counter* your mood (calm you when you rush) versus match
+  it. Probably by temperament.
+
+### L-5 ⬜ Learning what you like
+
+**Idea:** your reactions teach it which of its own behaviours you enjoy.
+
+- **What you'd see:** over weeks, one companion leads its player to things constantly
+  because they always follow; another has learned its player likes it close and quiet.
+- **How:** a bandit learner. Each autonomous action (lead, check-in, wander far, play
+  invitation) keeps a small weight. A reward follows the action: you followed its lead,
+  petted it soon after, shared its attention (yes); you called it back or walked away
+  (a mild no). The weight scales that action's desire, clamped to a narrow band so it
+  shades the temperament and never replaces it.
+- **Fits:** weights saved in the self; applied as one more consideration input, so the
+  rest is data. Own RNG stream for exploration.
+- **Risks:** this is the item most likely to make a mirror, and the hardest to see. It
+  should come after the items that create more behaviours worth learning over.
+- **Open:** does a Call count as a "no"? It is also just a normal order.
+
+### L-6 ⬜ Wants of its own
+
+**Idea:** slow drives that build, and small projects that last minutes, so it sometimes
+has somewhere it wants to go.
+
+- **What you'd see:** it has been quiet, then it tugs: looks at you, takes a few steps,
+  looks back. Follow and it takes you somewhere it likes or to something it noticed.
+  Don't, and it sighs and comes along, and may ask again later. After a long walk it
+  wants to rest; after a long sit it wants to move.
+- **How:** four drives (curiosity, play, rest, closeness) rise over time at rates set by
+  temperament and fall when satisfied. A drive over its threshold opens a *project*: a
+  goal with a few steps that survives interruption and is picked back up. The arbiter
+  still decides each frame; a project only adds a steady desire to its actions. Player
+  orders and the "it noticed me" beats still preempt.
+- **Fits:** new pure `CompanionDrives`; `LeadAction` and `VisitAction` already do the
+  walking. Drive levels saved in `short_term`.
+- **Risks:** nagging. A declined want must back off for a good while.
+- **Open:** whether the play drive needs new play behaviours first (a chase, a stick).
+
+### L-7 ⬜ Remembering moments and places
+
+**Idea:** an episodic memory: a short list of things that happened, with where, when and
+who was there. This is also where the deferred **favorite-place memory** belongs.
+
+- **What you'd see:** back in a world, it runs ahead to where you found the secret
+  together and looks pleased. It has a favourite spot and drifts to it. It greets a
+  friend's companion it has met often, and is shy of a stranger's.
+- **How:** an event is kept when it is salient enough (novelty times how strongly it
+  felt). Each entry is small: kind, world, place, partner, strength. Strength fades
+  unless revisited; the list is capped and the weakest drop out. Places are scored from
+  it (time spent calm and close there), giving favourites. Memories become facts in
+  perception ("a remembered place is near") for Visit, Lead and L-6's projects.
+- **Fits:** new pure `CompanionMemory`; saved in the self; the existing `familiarity` map
+  stays as the habituation store. This is the "memory consolidation" open thread.
+- **Risks:** save size (cap it, e.g. a few dozen entries). Remembering other players
+  touches the privacy rule: store only an opaque id and a count.
+- **Open:** does it also remember sour things (being rebuffed, being left a long time)?
+  That is the disposition layer's "wounded but loyal", so far unused.
+
+### L-8 ⬜ Opinions
+
+**Idea:** it has likes and dislikes of its own about worlds, activities and forms, and
+shows them.
+
+- **What you'd see:** it bounds through the portal to a world it loves and dawdles into
+  one it doesn't. It watches your fishing float intently, or wanders off bored. It holds
+  a form it likes longer than one it doesn't when asked.
+- **How:** tastes are already authored per tag (`appraisal.affinities`). Give each
+  companion its own offsets, seeded at birth and nudged by experience (good moments in a
+  place raise its tags). Worlds and activities carry tags; the appraisal answers "how do
+  I feel about this", which scales eagerness, pace and the directed-form hold.
+- **Fits:** `CompanionAppraisal`, per-companion offsets saved in the self; world specs
+  gain a few tags. Leans on L-7 for "good moments here".
+- **Risks:** reluctance must read as character and cost the player nothing but a moment.
+- **Open:** may it ever *decline* something small (a pet, a form) more than it does
+  today? Mechanism #2 already allows a bond-gated "no"; this would add a taste-gated one.
+
+### L-9 ⬜ A private language (experimental)
+
+**Idea:** the pair develops signals only they share.
+
+- **What you'd see:** it has its own way of saying "come and see", different from every
+  other companion's (a spin, two hops, a particular look). You learn it. And it learns
+  yours: you always walk a small circle before you sit, and one day it sits first.
+- **How:** two halves. *Its signals:* a handful of meanings (come see, I'm tired, play,
+  I like this), each assigned at birth a short phrase built from existing body cues
+  (perk, hop, look, spin), seeded per companion. *Your signals:* watch for short movement
+  or tap patterns that reliably precede one of your activities (L-2's table, with
+  patterns as extra states) and act on them once confident.
+- **Fits:** the brain's `reactions` cues; L-2. Phrases come from the birth seed, so
+  nothing extra is saved for its half.
+- **Risks:** the most likely to be invisible or confusing. It needs L-2 and L-6 first,
+  since without wants it has nothing to say.
+
+### L-10 ⬜ A life while you're away (experimental)
+
+**Idea:** it lives on the server, so it can have been somewhere while you were gone.
+
+- **What you'd see:** you arrive and it is not at the landing but at its favourite spot,
+  and runs to you. At home there is something small it brought back. Its Dozewood dreams
+  are of places from its own memory. After a long absence it is clingy for a while.
+- **How:** nothing is simulated. What it "did" is a pure function of the time away, its
+  temperament and its memory (L-7), worked out once at login, like the tide and the
+  dream almanac. Anything it brings is granted by the server, once a day at most.
+- **Fits:** a pure module with an Elixir twin if it grants anything; L-7 for where it
+  goes. Friends visiting your home while you're away already see it napping there.
+- **Risks:** must never read as a punishment for not logging in. Warm, never needy.
+- **Open:** is a small daily find acceptable, or is that too close to a login reward?
+
+### L-11 ⬜ Behaviour written offline (experimental)
+
+**Idea:** use an LLM at authoring time only, to write far more behaviour data than we
+would by hand: reaction tables per tag and mood, per-world notes on what a companion
+would care about, phrase sets for L-9, taste profiles for L-8.
+
+- **What you'd see:** breadth. It reacts to a windmill differently from a kettle, in
+  every world, without each being hand-written.
+- **How:** a tools script generates JSON, a person reviews it, it is committed like the
+  pixel art. The running game never calls a model.
+- **Fits:** `gates-of-elyra/tools/`; outputs to `data/`. No runtime or server change.
+- **Risks:** generic or off-tone content; review is the real cost. It multiplies the
+  other items and gives nothing without them.
+
+### Suggested order
+
+1. **L-1 Form as feeling.** Smallest change, most visible, no new saved state.
+2. **L-2 and L-3 together.** Habit plus heading is what most reads as "it knows me".
+3. **L-7 Memory.** Unlocks favourite places, and feeds L-6, L-8 and L-10.
+4. **L-6 Wants.** The autonomy half; better once it has places to want to go.
+5. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
+
+Each is a playtest: build one, go and feel it, then choose the next.
+
+### Questions for the owner
+
+1. Which item first? (Suggested: L-1.)
+2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
+3. May it remember sour moments as well as good ones (L-7)?
+4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
+5. Is it acceptable for it to remember other players' companions by opaque id (L-7)?
 
 ---
 
