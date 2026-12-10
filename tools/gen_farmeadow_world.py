@@ -34,7 +34,7 @@ BOUNDS_MAX = (1800, 1500)
 PLAYER_SPAWN = [0, 1240]
 COMPANION_SPAWN = [-34, 1270]
 PORTALS = [
-    {"id": "farmeadow_way_home", "type": "portal", "position": [-80, 1250], "color": [0.74, 0.86, 0.62], "label": "the way back to the Vale",
+    {"id": "farmeadow_way_home", "type": "portal", "position": [-160, 1250], "color": [0.74, 0.86, 0.62], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

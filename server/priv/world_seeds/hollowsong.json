@@ -2557,6 +2557,6 @@
 		}
 	},
 	"portals": [
-		{"id": "hollowsong_way_home", "type": "portal", "position": [-1572, 420], "color": [1.0, 0.78, 0.54], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
+		{"id": "hollowsong_way_home", "type": "portal", "position": [-1660, 420], "color": [1.0, 0.78, 0.54], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
 	]
 }

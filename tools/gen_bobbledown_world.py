@@ -35,7 +35,7 @@ BOUNDS_MAX = (1900, 1500)
 PLAYER_SPAWN = [0, 1060]
 COMPANION_SPAWN = [-34, 1090]
 PORTALS = [
-    {"id": "bobbledown_way_home", "type": "portal", "position": [0, 1130], "color": [1.0, 0.72, 0.88], "label": "the way back to the Vale",
+    {"id": "bobbledown_way_home", "type": "portal", "position": [-160, 1060], "color": [1.0, 0.72, 0.88], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

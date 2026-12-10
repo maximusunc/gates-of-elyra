@@ -33,7 +33,7 @@ BOUNDS_MAX = (1800, 1300)
 PLAYER_SPAWN = [-1500, 420]
 COMPANION_SPAWN = [-1530, 450]
 PORTALS = [
-    {"id": "hollowsong_way_home", "type": "portal", "position": [-1572, 420], "color": [1.0, 0.78, 0.54], "label": "the way back to the Vale",
+    {"id": "hollowsong_way_home", "type": "portal", "position": [-1660, 420], "color": [1.0, 0.78, 0.54], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

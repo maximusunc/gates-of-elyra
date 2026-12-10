@@ -29,7 +29,7 @@ BOUNDS_MAX = (1700, 1300)
 PLAYER_SPAWN = [-1290, 800]
 COMPANION_SPAWN = [-1250, 830]
 PORTALS = [
-    {"id": "loftreach_way_home", "type": "portal", "position": [-1392, 770], "color": [0.80, 0.92, 1.0], "label": "the way back to the Vale",
+    {"id": "loftreach_way_home", "type": "portal", "position": [-1450, 780], "color": [0.80, 0.92, 1.0], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

@@ -32,7 +32,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [-1100, 900]
 COMPANION_SPAWN = [-1130, 930]
 PORTALS = [
-    {"id": "lanternfold_way_home", "type": "portal", "position": [-1172, 900], "color": [1.0, 0.78, 0.42], "label": "the way back to the Vale",
+    {"id": "lanternfold_way_home", "type": "portal", "position": [-1260, 900], "color": [1.0, 0.78, 0.42], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

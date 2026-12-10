@@ -25,14 +25,24 @@ static func _ok(cond: bool, label: String) -> int:
 static func _test_plan_tries_then_gives_up() -> int:
 	var fails := 0
 	var p := ReconnectPlan.new()
-	fails += _ok(not p.trying(), "nothing is being tried at first")
+	fails += _ok(not p.trying() and not p.quiet(), "nothing is being tried at first")
 	var waits: Array = []
 	for i in ReconnectPlan.DELAYS.size():
 		waits.append(p.next_delay())
+		fails += _ok(p.quiet(), "quiet try %d keeps the gate down" % (i + 1))
 	fails += _ok(waits == ReconnectPlan.DELAYS, "each quiet try waits its turn: %s" % [waits])
 	fails += _ok(waits[0] <= 1.0 and waits[-1] > waits[0], "…the first soon, the later ones longer")
 	fails += _ok(p.trying(), "…and a try is under way")
-	fails += _ok(p.next_delay() < 0.0, "after the last try there are none left (the gate shows)")
+	var patient: Array = []
+	for i in ReconnectPlan.PATIENT_DELAYS.size():
+		patient.append(p.next_delay())
+		fails += _ok(not p.quiet() and p.trying(), "patient try %d shows the gate, still trying" % (i + 1))
+	fails += _ok(patient == ReconnectPlan.PATIENT_DELAYS, "then each patient try waits its turn: %s" % [patient])
+	var total := 0.0
+	for w in waits + patient:
+		total += float(w)
+	fails += _ok(total >= 120.0, "…riding out a server restart of a couple of minutes (%.0f s in all)" % total)
+	fails += _ok(p.next_delay() < 0.0, "after the last try there are none left (the gate says so)")
 	fails += _ok(p.next_delay() < 0.0, "…and asking again doesn't wrap round")
 	return fails
 

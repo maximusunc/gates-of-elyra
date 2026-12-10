@@ -1682,6 +1682,6 @@
 		{"id": "the_shardfield_foldwing_1", "home": [1500, 1149], "roam_radius": 200, "region": "the_shardfield", "species": "foldwing", "variant": 2}
 	],
 	"portals": [
-		{"id": "glintwold_way_home", "type": "portal", "position": [0, 1130], "color": [0.98, 0.86, 0.52], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
+		{"id": "glintwold_way_home", "type": "portal", "position": [-160, 1030], "color": [0.98, 0.86, 0.52], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
 	]
 }

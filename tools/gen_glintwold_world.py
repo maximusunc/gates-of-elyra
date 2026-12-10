@@ -44,7 +44,7 @@ BOUNDS_MAX = (1700, 1300)
 PLAYER_SPAWN = [0, 1030]
 COMPANION_SPAWN = [-34, 1060]
 PORTALS = [
-    {"id": "glintwold_way_home", "type": "portal", "position": [0, 1130], "color": [0.98, 0.86, 0.52], "label": "the way back to the Vale",
+    {"id": "glintwold_way_home", "type": "portal", "position": [-160, 1030], "color": [0.98, 0.86, 0.52], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

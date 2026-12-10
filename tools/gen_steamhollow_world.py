@@ -33,7 +33,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [0, 900]
 COMPANION_SPAWN = [-30, 930]
 PORTALS = [
-    {"id": "steamhollow_way_home", "type": "portal", "position": [-72, 900], "color": [1.0, 0.82, 0.58], "label": "the way back to the Vale",
+    {"id": "steamhollow_way_home", "type": "portal", "position": [-160, 900], "color": [1.0, 0.82, 0.58], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 
@@ -660,6 +660,8 @@ ATMOSPHERE = {
         "lit": {
             "prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}},
             "buildings": {"radius": 40, "warm": 0.85, "x": 23, "y": -25},
+            # the way home glows through, so it shows from where you arrive (MistVeil, "portals")
+            "portals": {"radius": 56, "warm": 0.3, "x": 0, "y": -18},
         },
     },
     # steam breathing off every spring, and off the vents

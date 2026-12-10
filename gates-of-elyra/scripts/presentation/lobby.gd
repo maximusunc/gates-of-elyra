@@ -14,9 +14,11 @@ extends Control
 ##
 ## DROPS. When the link drops by itself (a phone slept, the wifi changed, the server restarted, or Net's
 ## heartbeat went unanswered), the gate does NOT come up at once: the world pauses with a soft line in the
-## hint pill and the gate reconnects quietly a few times (ReconnectPlan). Only if those fail does it show,
-## with Try again (which on the web reloads the page, picking up a newly deployed build too). Leaving on
-## purpose (the menu's Leave) says so, with Come back.
+## hint pill and the gate reconnects quietly a few times (ReconnectPlan). If those fail it shows, saying it's
+## still trying, and keeps trying by itself for a few minutes more (long enough to ride out a server restart),
+## with Try again there for a player who wants it sooner (on the web it reloads the page, picking up a newly
+## deployed build too). A first connect that fails keeps trying the same way. Only when every try has failed
+## does it stop and wait for Try again. Leaving on purpose (the menu's Leave) says so, with Come back.
 ## When this device becomes someone else (a code linked it, or Start fresh), Net says identity_changed and
 ## the gate rebuilds the whole world from scratch, which connects as the new player.
 ##
@@ -44,8 +46,14 @@ var _second_button: Button
 # What the main button does right now: "retry" (also "Play here"), "code", "fresh" (confirmed), or, when
 # the world broke under us, "vale" (Back to the Vale) or "rejoin" (Try again).
 var _main_action := "retry"
-# The quiet tries after a drop (see DROPS above).
+# The tries after a drop or a failed connect (see DROPS above).
 var _plan := ReconnectPlan.new()
+var _try_gen := 0          # bumped to call off a try that's waiting (Try again pressed meanwhile)
+var _was_dropped := false  # the tries under way follow a drop from the world (not a first connect)
+
+const STILL_TRYING_DROPPED := "Lost touch with Elyra. Trying again by itself…"
+const STILL_TRYING_COLD := "Can't reach Elyra just now. Trying again by itself…"
+const GAVE_UP := "Still can't reach Elyra. It, or the connection, may be down for a while. Try again in a little while."
 
 ## The world says what the quiet reconnect is doing: "trying" (a soft line while it tries), "back" (it
 ## worked). If it gives up, the gate shows instead, and the world clears its hints for that anyway.
@@ -168,6 +176,7 @@ func _on_main_pressed() -> void:
 				# A fresh page: a clean start, and the newest build if one went out while they were away.
 				JavaScriptBridge.eval("location.reload()")
 			else:
+				_try_gen += 1   # a try waiting to go is called off: this one takes its place
 				_begin_connect()
 
 
@@ -245,7 +254,9 @@ func _on_save_loaded(_companion) -> void:
 	get_tree().paused = false
 	if _plan.trying():
 		_plan.succeeded()
-		reconnecting.emit.call_deferred("back")
+		if _was_dropped:
+			reconnecting.emit.call_deferred("back")
+		_was_dropped = false
 		if not visible:
 			return   # a quiet reconnect: the gate never came up
 	var tw := create_tween()
@@ -256,16 +267,18 @@ func _on_save_loaded(_companion) -> void:
 func _on_connection_failed() -> void:
 	if _is_stale():
 		return
-	var was_dropped := _plan.trying()   # we were in the world and the quiet tries ran out
-	if was_dropped and _try_quietly():
+	if not _plan.trying():
+		# A first connect (or a Try again after the tries ran out) failed: there's no world to keep quiet
+		# over, so straight to the patient tries, with the gate up.
+		_was_dropped = false
+		_plan.skip_quiet()
+	if _try_quietly():
 		return
 	_plan.succeeded()
+	_was_dropped = false
 	if not visible or modulate.a < 1.0:
 		_reshow()
-	if was_dropped:
-		_status.text = "Lost touch with Elyra. Try again when you're back online."
-	else:
-		_status.text = "Couldn't reach Elyra. Check your connection and try again."
+	_status.text = GAVE_UP
 	_offer("Try again", "retry")
 	_fox.trotting = false
 
@@ -341,31 +354,45 @@ func _on_disconnected() -> void:
 		_status.text = "You've left Elyra. Your companion will be here when you come back."
 		_offer("Come back", "come_back")
 		return
+	_was_dropped = true
 	if _try_quietly():
 		return
 	_plan.succeeded()
+	_was_dropped = false
 	_reshow()
-	_status.text = "Lost touch with Elyra. Try again when you're back online."
+	_status.text = GAVE_UP
 	_offer("Try again", "retry")
 
 
-## The next quiet try, if there's one left: pause the world (nothing may count while we're off), leave the
-## gate down, say so softly, and connect after a short wait. False when the tries are used up.
+## The next try, if there's one left: pause the world (nothing may count while we're off) and connect after
+## a short wait. A quiet try leaves the gate down and says so softly; a patient one (the quiet ones failed)
+## shows the gate, saying it's still trying, with Try again. False when the tries are used up.
 func _try_quietly() -> bool:
 	var delay := _plan.next_delay()
 	if delay < 0.0:
 		return false
 	get_tree().paused = true
-	_say_trying.call_deferred()
-	if visible and modulate.a >= 1.0:
-		# Still on the gate (it dropped while the companion was loading): say it there.
-		_status.text = "Reconnecting…"
-		_retry_button.visible = false
-		_second_button.visible = false
+	if _plan.quiet():
+		_say_trying.call_deferred()
+		if visible and modulate.a >= 1.0:
+			# Still on the gate (it dropped while the companion was loading): say it there.
+			_status.text = "Reconnecting…"
+			_retry_button.visible = false
+			_second_button.visible = false
+			_fox.trotting = true
+	else:
+		if not visible or modulate.a < 1.0:
+			_reshow()
+		_status.text = STILL_TRYING_DROPPED if _was_dropped else STILL_TRYING_COLD
+		_offer("Try again", "retry")
 		_fox.trotting = true
-	# The timer runs while paused (process_always), and checks we're still the live gate when it fires.
+	_try_gen += 1
+	var gen := _try_gen
+	# The timer runs while paused (process_always), and checks we're still the live gate, and this is still
+	# the try we're waiting on, when it fires.
 	get_tree().create_timer(delay, true).timeout.connect(func() -> void:
-		if _is_stale() or not _plan.trying() or Net.is_active() or Net.held() != "" or Net.left_on_purpose():
+		if gen != _try_gen or _is_stale() or not _plan.trying() or Net.is_active() or Net.held() != "" \
+				or Net.left_on_purpose():
 			return
 		if Net.connect_to(Net.default_server_url()) != OK:
 			_on_connection_failed())
@@ -375,7 +402,7 @@ func _try_quietly() -> bool:
 ## Deferred, so it lands after the world has cleared its hints for the drop; and only while a quiet try is
 ## still under way with the gate down (by then the tries may have run out and the gate come up).
 func _say_trying() -> void:
-	if not _is_stale() and _plan.trying() and (not visible or modulate.a < 1.0):
+	if not _is_stale() and _plan.quiet() and (not visible or modulate.a < 1.0):
 		reconnecting.emit("trying")
 
 
