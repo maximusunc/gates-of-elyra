@@ -18,6 +18,8 @@ static func run_all() -> int:
 	fails += _test_keeps_pace_while_you_walk(cfg)
 	fails += _test_fewer_roams_when_bonded(cfg)
 	fails += _test_a_look_before_it_goes(cfg)
+	fails += _test_bonded_stays_close(cfg)
+	fails += _test_matches_your_pace(cfg)
 	fails += _test_gait_always_arrives(cfg)
 	fails += _test_gait_is_uneven_but_bounded(cfg)
 	fails += _test_gait_leaves_orders_and_routes_alone(cfg)
@@ -90,6 +92,7 @@ static func _sim(cfg: Dictionary, bond: float, seed_value: int, walking: bool, s
 	var last := ""
 	var roams := 0
 	var stands := 0.0
+	var near := 0.0
 	var t := 0.0
 	while t < seconds:
 		var vel := Vector2(110, 0) if walking else Vector2.ZERO
@@ -100,12 +103,14 @@ static func _sim(cfg: Dictionary, bond: float, seed_value: int, walking: bool, s
 			roams += 1
 		if b == "idle":
 			stands += DT
+		if pos.distance_to(player) <= 120.0:
+			near += DT
 		last = b
 		var to: Vector2 = intent["move_target"] - pos
 		var step := float(intent["desired_speed"]) * DT
 		pos = intent["move_target"] if to.length() <= step else pos + to.normalized() * step
 		t += DT
-	return { "roams": roams, "idle": stands }
+	return { "roams": roams, "idle": stands, "near": near / seconds }
 
 
 static func _test_keeps_pace_while_you_walk(cfg: Dictionary) -> int:
@@ -147,6 +152,39 @@ static func _test_a_look_before_it_goes(cfg: Dictionary) -> int:
 			looks.append(out["look_at"])
 	var fails := _ok(stood >= 0.5 and stood <= 1.2, "before it sets off for its favourite place it stands a moment (%.1f s)" % stood)
 	fails += _ok(looks.size() >= 2 and (looks[0] as Vector2) == fav and (looks[-1] as Vector2) == Vector2.ZERO, "looking there, then at you")
+	return fails
+
+
+# Closeness (2026-12, the owner): a bonded companion sticks close; distance is a fresh one's look.
+static func _test_bonded_stays_close(cfg: Dictionary) -> int:
+	var bonded := 0.0
+	var fresh := 0.0
+	for sd in [61, 62, 63]:
+		bonded += float(_sim(cfg, 1.0, sd, true, 120.0)["near"]) + float(_sim(cfg, 1.0, sd, false, 120.0)["near"])
+		fresh += float(_sim(cfg, 0.0, sd, true, 120.0)["near"]) + float(_sim(cfg, 0.0, sd, false, 120.0)["near"])
+	bonded /= 6.0
+	fresh /= 6.0
+	var fails := _ok(bonded >= 0.7, "fully bonded, it is within 120 px of you most of the time (%d%%)" % int(bonded * 100.0))
+	fails += _ok(fresh < 0.2, "a fresh one keeps its distance, as before (%d%%)" % int(fresh * 100.0))
+	fails += _ok(CompanionActions.comfort_bubble(cfg, 1.0) < CompanionActions.comfort_bubble(cfg, 0.0)
+		and is_equal_approx(CompanionActions.comfort_bubble(cfg, 0.0), float(cfg["follow_deadzone"])), "its comfort bubble tightens with bond")
+	return fails
+
+
+static func _test_matches_your_pace(cfg: Dictionary) -> int:
+	var walk := float(cfg["walk_speed"])
+	var run := float(cfg["run_speed"])
+	var per := { "dist_to_player": 100.0, "follow_near": 44.0, "player_velocity": Vector2(118, 0) }
+	var sp := CompanionActions.follow_speed(cfg, per, 1.0)
+	var fails := _ok(sp > 118.0 and sp <= float(cfg["steady"]["catch_up_speed"]), "a little behind a walking player, a bonded companion goes a little faster than you (%.0f px/s)" % sp)
+	per["dist_to_player"] = 50.0
+	fails += _ok(is_equal_approx(CompanionActions.follow_speed(cfg, per, 1.0), walk), "in its place it just walks")
+	per["dist_to_player"] = 100.0
+	fails += _ok(is_equal_approx(CompanionActions.follow_speed(cfg, per, 0.0), walk), "a fresh one follows as it always did")
+	per["player_velocity"] = Vector2.ZERO
+	fails += _ok(is_equal_approx(CompanionActions.follow_speed(cfg, per, 1.0), walk), "and when you stand, it walks over")
+	per["dist_to_player"] = 400.0
+	fails += _ok(is_equal_approx(CompanionActions.follow_speed(cfg, per, 1.0), run), "far behind, it runs")
 	return fails
 
 

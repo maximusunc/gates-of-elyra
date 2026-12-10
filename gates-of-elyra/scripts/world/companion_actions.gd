@@ -38,6 +38,36 @@ class_name CompanionActions
 
 ## A-4, A LOOK BEFORE IT GOES: how long a deliberate beat (going ahead, its favourite place, a
 ## greeting) stands first, and where it looks meanwhile: at the place, then back at you.
+## The comfort bubble past the follow distance, inside which Follow only pulls gently: wide when
+## fresh (follow_deadzone), tighter with bond (follow_deadzone_bonded), so a bonded companion
+## drifts back to your side sooner. Without the bonded value it is the same at every bond.
+static func comfort_bubble(cfg: Dictionary, bond: float) -> float:
+	var wide := float(cfg.get("follow_deadzone", 0.0))
+	return lerpf(wide, float(cfg.get("follow_deadzone_bonded", wide)), clampf(bond, 0.0, 1.0))
+
+
+## How fast to follow. The old rule alone (walk until run_distance behind, then run) made a
+## companion at your side trail a walking player by 120 to 170 px, falling back and sprinting up
+## in turn. With bond it now MATCHES your pace instead: your speed, plus a little for every px it
+## is behind its place (steady.pace_gain, up to steady.catch_up_speed), starting from a slack that shrinks with bond
+## (run_distance fresh, so a fresh one is unchanged; steady.pace_slack bonded).
+static func follow_speed(cfg: Dictionary, perception: Dictionary, bond: float) -> float:
+	var dist: float = perception["dist_to_player"]
+	var run := float(cfg["run_speed"])
+	var run_at := float(cfg.get("run_distance", cfg.get("follow_far", 200.0)))
+	var speed := run if dist > run_at else float(cfg["walk_speed"])
+	var st: Dictionary = cfg.get("steady", {})
+	var pv := (perception.get("player_velocity", Vector2.ZERO) as Vector2).length()
+	if not bool(st.get("enabled", false)) or not st.has("pace_slack") or pv < float(st.get("walking_speed", 20.0)):
+		return speed
+	var slack := lerpf(run_at, float(st["pace_slack"]), clampf(bond, 0.0, 1.0))
+	var behind := dist - float(perception.get("follow_near", 0.0)) - slack
+	if behind <= 0.0:
+		return speed
+	var top := lerpf(run, float(st.get("catch_up_speed", run)), clampf(bond, 0.0, 1.0))
+	return maxf(speed, minf(top, pv + behind * float(st.get("pace_gain", 1.0))))
+
+
 static func look_first(cfg: Dictionary) -> float:
 	var st: Dictionary = cfg.get("steady", {})
 	return float(st.get("look_first", 0.0)) if bool(st.get("enabled", false)) else 0.0
@@ -333,7 +363,7 @@ class FollowAction extends CompanionAction:
 		var eager_high := float(cfg.get("follow_eager_high", 5.0))
 		# Inside the comfort bubble just past the comfort distance, pull only gently so the
 		# autonomous beats can win and the companion mills about instead of snapping rigid.
-		var deadzone := float(cfg.get("follow_deadzone", 0.0))
+		var deadzone := CompanionActions.comfort_bubble(cfg, s.bond)
 		if dist <= near + deadzone:
 			return maxf(pace, lerpf(0.0, eager_high * 0.25, s.bond))
 		# Eagerness rises with the bond and is coloured by the clinginess trait.
@@ -344,10 +374,8 @@ class FollowAction extends CompanionAction:
 		var leash := over * float(cfg.get("follow_leash", 0.0))
 		return eager + leash
 
-	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, _delta: float) -> Dictionary:
-		var dist: float = perception["dist_to_player"]
-		var run_at := float(cfg.get("run_distance", cfg.get("follow_far", 200.0)))
-		var speed := float(cfg["run_speed"]) if dist > run_at else float(cfg["walk_speed"])
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, _delta: float) -> Dictionary:
+		var speed := CompanionActions.follow_speed(cfg, perception, s.bond)
 		return {
 			"behavior": behavior,
 			"move_target": perception["follow_point"],
@@ -426,7 +454,7 @@ class WanderAction extends CompanionAction:
 			# + a slack margin, seeded from the comfort bubble so a small drift never trips
 			# it). Then pause and bid nothing — the arbiter hands the band to Follow, which
 			# is now the keener bid, with no need to know Follow's formula.
-			var slack := float(cfg.get("roam_slack", cfg.get("follow_deadzone", 0.0)))
+			var slack := float(cfg.get("roam_slack", CompanionActions.comfort_bubble(cfg, s.bond)))
 			if _target.distance_to(perception["player_pos"]) > _wander_range(s, cfg) + slack:
 				_state = PAUSE
 				_pause_timer = _roll_pause(cfg, rng, s.bond, CompanionTraits.value(s, cfg, "energy"))
@@ -441,7 +469,7 @@ class WanderAction extends CompanionAction:
 				back = 1.0 - lerpf(1.0, float(st.get("walking_roam_rate", 0.25)), clampf(s.bond, 0.0, 1.0))
 			# The pause is time spent settled: it doesn't run down while it is still on its way
 			# back to you from the last roam (or it would be off again the moment it arrived).
-			if float(perception["dist_to_player"]) > float(perception.get("follow_near", 0.0)) + float(cfg.get("follow_deadzone", 0.0)):
+			if float(perception["dist_to_player"]) > float(perception.get("follow_near", 0.0)) + CompanionActions.comfort_bubble(cfg, s.bond):
 				back = 1.0
 			_pause_timer += float(perception.get("delta", 0.0)) * back
 		# Paused: ready to set off once the timer elapses and the player is close enough
@@ -1409,7 +1437,7 @@ class AnticipateAction extends CompanionAction:
 				var dist: float = perception["dist_to_player"]
 				if dist > float(perception["follow_near"]):
 					move_target = perception["follow_point"]
-					speed = float(cfg["run_speed"]) if dist > float(cfg.get("run_distance", 200.0)) else float(cfg["walk_speed"])
+					speed = CompanionActions.follow_speed(cfg, perception, _s.bond)
 				if _timer <= 0.0:
 					_glance_cd = float(ac.get("glance_cooldown", 6.0))
 					_mode = ""

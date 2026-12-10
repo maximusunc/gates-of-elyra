@@ -274,7 +274,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`CompanionArbiter`; higher bands still break in, idle is exempt); Follow keeps bidding while you walk, so it keeps
 > pace; the pause between roams runs slower while you walk and not at all on its way back, longer with bond; and before
 > walking to its favourite place or a companion it knows it stands a moment, looking there and then at you. Tuned by
-> `steady`. Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
+> `steady`. **Closeness** (owner: a bonded companion sticks close; distance is a fresh one's look): with bond it matches
+> your walking pace instead of trailing and sprinting (`CompanionActions.follow_speed`), potters within 150 px
+> (`wander_min_radius`) and drifts back sooner (`follow_deadzone_bonded`, `comfort_bubble`); fully bonded it is within
+> 120 px about 87% of the time (was 31%). Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
 > off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
 > by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
 

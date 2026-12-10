@@ -787,9 +787,9 @@ old behaviour):
   a walk was follow, stand, follow, stand. Now Follow keeps a bid while you are moving
   (`keep_pace`, scaled by bond), so it stays in "follow" for the whole walk.
 - **It roams less while you walk, and never straight after a roam.** The pause between roams
-  runs at a quarter speed for a fully bonded companion while you are walking
+  runs at a tenth of its speed for a fully bonded companion while you are walking
   (`walking_roam_rate`), does not run at all while it is still on its way back to you, and is
-  up to 2.5 times longer with bond (`bonded_pause`).
+  up to 4 times longer with bond (`bonded_pause`; these two were 0.25 and 2.5 before the closeness tuning below).
 - **A look before it goes.** Before walking to its favourite place or over to a companion it
   knows, it stands about 0.7 s (`look_first`), looking at the place and then at you
   (`RecallAction`). **Not** before going ahead of you (L-3): there the pause cost it the head
@@ -807,14 +807,45 @@ So a fully bonded companion roams off 40% less often. A fresh one is about the s
 changes scale with bond; a fresh companion was already slow to switch). Each roam is still
 three switches (off, back, stand), which is why the switch count falls less than the roams.
 
-**A question this raised, not acted on.** Even fully bonded it is within 120 px of you only
-about 29% of the time (18% before). That comes from tuning that predates this item: a roam
-goes at least 300 px (`wander_min_radius`), and it only comes back once it is 220 px beyond
-its follow distance (`follow_deadzone`). If "always near me" is what a deep bond should feel
-like, those are the numbers to change. Owner's call.
+**Closeness (tuned 2026-12, owner's decision).** The measurement showed that even fully
+bonded it was within 120 px of you only about 30% of the time. The owner: "a bonded companion
+should stick closer to the player most of the time"; ranging far is what a *fresh* one looks
+like. A bonded companion's independence shows in what it does (looking, going ahead, its
+favourite place, a short potter and back), not in how far it goes. Three things kept it away,
+and each was changed:
+
+- **It trailed you when you walked.** Follow walked at 64 px/s until it was 160 px behind, then
+  sprinted, so beside a walking player (118 px/s) it sat 120 to 170 px back, yo-yoing. This was
+  most of the distance. With bond it now **matches your pace**
+  (`CompanionActions.follow_speed`: your speed, plus a little for each px it is behind its
+  place, up to `steady.catch_up_speed` 170).
+- **Its potters went too far.** `wander_min_radius` 300 -> 150, so a fully bonded potter stays
+  on screen.
+- **It was slow to drift back.** The comfort bubble past its follow distance was 220 px at every
+  bond; it now shrinks to 90 with bond (`follow_deadzone_bonded`,
+  `CompanionActions.comfort_bubble`).
+
+Being nearer made the pause between potters run down faster, so `bonded_pause` went 2.5 -> 4
+and `walking_roam_rate` 0.25 -> 0.1 to keep A-4's steadiness.
+
+| Fully bonded | Before A-4 | After A-4 | After closeness |
+|---|---|---|---|
+| Within 120 px of you | 18% | 31% | 87% |
+| Off screen | | 29% | 4% |
+| Switches a minute | 11.7 | 9.2 | 9.2 |
+| Potters a minute | 5.0 | 3.0 | 2.6 |
+
+A fresh companion is unchanged (within 120 px 2 to 3% of the time).
+
+**Open: the middle of the bond.** This only tuned the bonded end. Closeness still arrives late
+and all at once: at bond 0.85 it is within 120 px about 11% of the time and off screen 28%; at
+0.7, off screen about 60%; at 0.5, over 80%. That is the older follow-distance curve
+(`follow_near_low` 1200 shrinking to `follow_near` 44, and the roam range 2400 shrinking to
+150), not anything built here. Whether a half-bonded companion should already be mostly on
+screen is the owner's call.
 
 **Tests:** `test_companion_steady` (the hold and its exceptions, keeping pace, fewer roams,
-the look).
+the look, staying close, matching your pace).
 
 #### A-5 ✅ Rougher movement (built 2026-12)
 
@@ -863,7 +894,8 @@ Each is a playtest: build one, go and feel it, then choose the next.
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
 5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
-6. Should a deeply bonded companion stay nearer? It is within 120 px about 29% of the time (see A-4).
+6. ~~Should a deeply bonded companion stay nearer?~~ Yes: tuned (A-4, "Closeness").
+7. Should closeness arrive earlier in the bond? At half bond it is still off screen over 80% of the time (A-4, "Open: the middle of the bond").
 
 ---
 
