@@ -306,6 +306,7 @@ func _on_fish_caught(item: Dictionary) -> void:
 	_hold = RodView.POP_SECONDS
 	_rod.show_catch(String(item.get("key", "")), kind, color)
 	_companion.delight_at(_player.position)
+	_companion.note_moment("catch", _player.position)   # L-7: where you landed one is a warm place
 	var what := String(item.get("name", "something"))
 	match kind:
 		"rare_fish":

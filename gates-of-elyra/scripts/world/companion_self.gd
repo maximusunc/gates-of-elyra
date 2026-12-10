@@ -66,6 +66,9 @@ var familiarity: Dictionary = {}
 # L-2, a model of YOU: what you tend to go to and in what order (see PlayerHabits). Saved with the
 # self, so the companion carries what it knows of you across sessions and devices.
 var habits: PlayerHabits = PlayerHabits.new()
+# L-7, what it REMEMBERS: worlds it knows, places where something was felt (its favourite among
+# them), and other pairs it has met (see CompanionMemory). Saved with the self.
+var memory: CompanionMemory = CompanionMemory.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -99,6 +102,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.short_term = {}
 	s.familiarity = {}
 	s.habits = PlayerHabits.new(cfg.get("anticipate", {}).get("habits", {}))
+	s.memory = CompanionMemory.new(cfg.get("memory", {}).get("store", {}))
 	return s
 
 
@@ -422,6 +426,7 @@ func record_led_discovery(key: String, appeal: float, cfg: Dictionary) -> void:
 	var novelty := _novelty_factor(seen, bond_cfg)
 	if key != "":
 		familiarity[key] = seen + 1.0
+	memory.mark("led")   # L-7: where it showed you something is a warm place
 	var amount := float(bond_cfg.get("grow_per_led_discovery", 0.0)) * novelty * float(bond_cfg.get("time_scale", 1.0))
 	bond = clampf(bond + amount, 0.0, float(bond_cfg.get("max", 1.0)))
 	_check_bond_milestone(bond_cfg)
@@ -467,6 +472,7 @@ func pet(cfg: Dictionary) -> void:
 	if now - last < float(c.get("bond_cooldown", 0.0)):
 		return
 	short_term["last_pet_time"] = now
+	memory.mark("pet")   # L-7: a welcomed pet warms the spot (behind the same anti-spam gate)
 	var seen := float(familiarity.get("pet", 0.0))
 	var novelty := _novelty_factor(seen, bond_cfg)
 	familiarity["pet"] = seen + 1.0
@@ -480,6 +486,7 @@ func pet(cfg: Dictionary) -> void:
 func pet_rebuff(cfg: Dictionary) -> void:
 	var c: Dictionary = cfg.get("pet", {})
 	var floor_v := float(cfg.get("mood", {}).get("neg_floor", -1.0))
+	memory.mark("rebuff")   # L-7: mildly sour, fades in a few visits
 	mood_valence = clampf(mood_valence + float(c.get("rebuff_valence", 0.0)), floor_v, 1.0)
 
 
@@ -618,6 +625,7 @@ func to_dict() -> Dictionary:
 		"short_term": short_term.duplicate(true),
 		"familiarity": familiarity.duplicate(true),
 		"habits": habits.to_dict(),
+		"memory": memory.to_dict(),
 	}
 
 
@@ -660,4 +668,5 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 		for key in data["familiarity"]:
 			s.familiarity[key] = maxf(float(data["familiarity"][key]), 0.0)
 	s.habits = PlayerHabits.from_dict(data.get("habits"), cfg.get("anticipate", {}).get("habits", {}))
+	s.memory = CompanionMemory.from_dict(data.get("memory"), cfg.get("memory", {}).get("store", {}))
 	return s

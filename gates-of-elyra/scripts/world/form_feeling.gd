@@ -45,8 +45,8 @@ func set_world(feelings: Dictionary) -> void:
 
 
 ## You have just arrived somewhere: a lively impulse.
-func arrive() -> void:
-	_lively = maxf(_lively, _num("lively_arrive", 0.7))
+func arrive(scale: float = 1.0) -> void:
+	_lively = maxf(_lively, _num("lively_arrive", 0.7) * scale)
 
 
 func feeling() -> String:

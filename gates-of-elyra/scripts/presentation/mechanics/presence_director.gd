@@ -94,6 +94,9 @@ func setup(player: PlayerView, companion: CompanionView, scenery: Node2D, style:
 	# Re-publish our identity whenever our companion shifts daemon form, so friends re-render the
 	# new animal (the same refresh path a wardrobe change uses).
 	_companion.form_changed.connect(_on_local_form_changed)
+	# Memory (L-7): our companion asks who else's companion is near, and forgets anyone we block.
+	_companion.set_others_source(companions_near)
+	Net.friends_received.connect(_on_friends_for_memory)
 	Net.peer_joined.connect(_on_peer_joined)
 	Net.peer_left.connect(_on_peer_left)
 	Net.identity_received.connect(_on_identity_received)
@@ -294,6 +297,28 @@ func peer_rests() -> Array:
 			out.append({ "id": String(peer_id), "spot": spot, "c": rec["c"] if bool(rec.get("seen", false)) else null })
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
 	return out
+
+
+## The other pairs' companions drawn within `radius` of `pos`, [{ id, pos }], nearest few (L-7). Never
+## anyone we've blocked. Called a couple of times a second, over the pairs being drawn only.
+func companions_near(pos: Vector2, radius: float) -> Array:
+	var out: Array = []
+	for peer_id in _remote_pairs:
+		var rc: Variant = _remote_pairs[peer_id].get("companion")
+		if rc == null or not is_instance_valid(rc):
+			continue
+		var c_pos: Vector2 = (rc as Node2D).position
+		if c_pos.distance_squared_to(pos) > radius * radius or Net.relation(String(peer_id)) == "blocked":
+			continue
+		out.append({ "id": String(peer_id), "pos": c_pos })
+		if out.size() >= 6:
+			break
+	return out
+
+
+func _on_friends_for_memory(_snapshot: Variant = null) -> void:
+	for id in Net.friends_snapshot().get("blocked", []):
+		_companion.forget_pair(String(id))
 
 
 ## Our companion just changed daemon form: refresh the relayed identity so peers re-render it.

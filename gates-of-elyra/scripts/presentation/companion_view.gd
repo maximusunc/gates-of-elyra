@@ -85,6 +85,14 @@ var _ways_out: Array = []        # [{ id, pos }] this world's doorways
 var _places_dirty := true
 var _places_accum := 0.0
 var _was_sitting := false
+# Memory (L-7): other pairs' companions near us, [{ id, pos }], asked of the presence director now and
+# then (never per frame); and whether the brain has it settled at its favourite place.
+const OTHERS_REFRESH := 0.5
+const OTHERS_NEAR := 320.0
+var _others_source := Callable()
+var _others: Array = []
+var _others_accum := 0.0
+var _settled := false
 const PLACES_REFRESH := 2.0
 # Only the places NEAR the player (plus any it has a habit about, wherever they are) go to the brain: a
 # big world has hundreds of examinables, and the guess runs several times a second. Re-culled when the
@@ -460,6 +468,23 @@ func set_ways_out(ways: Array) -> void:
 	_places_dirty = true
 
 
+## Who to ask for the other pairs' companions near a point (L-7): a Callable(pos, radius) -> [{ id, pos }].
+func set_others_source(source: Callable) -> void:
+	_others_source = source
+
+
+## Something was felt here that it may remember (L-7): "catch". Local only.
+func note_moment(kind: String, pos: Variant = null) -> void:
+	if _is_local and _brain != null:
+		_brain.note_moment(kind, pos)
+
+
+## You blocked this player: their companion is forgotten (L-7).
+func forget_pair(id: String) -> void:
+	if _is_local and _brain != null:
+		_brain.forget_pair(id)
+
+
 ## The player did something the companion learns its habits from (L-2): a habit key, see PlayerHabits
 ## ("examine:<id>", "sit:<id>", "fish:<cell>", "leave:<id>", or the context "rod"). `pos` only for a
 ## place the world doesn't list (a fishing spot). Local only; a no-op for a puppet.
@@ -522,7 +547,11 @@ func set_world_form_mood(mood: Dictionary) -> void:
 		return
 	var fe: Variant = mood.get("feelings", {})
 	_form_feeling.set_world(fe if fe is Dictionary else {})
-	_form_feeling.arrive()
+	# Memory (L-7): arriving is a lively moment on new ground, much less so where it has been often.
+	var scale := 1.0
+	if _brain != null and bool(_cfg.get("memory", {}).get("enabled", false)):
+		scale = lerpf(float(_cfg["memory"].get("known_world_lively", 1.0)), 1.0, _brain.get_self().memory.newness())
+	_form_feeling.arrive(scale)
 
 
 ## Called by the world when the player interacts with something — the brain may
@@ -597,8 +626,14 @@ func _process(delta: float) -> void:
 	if _near_dirty or _player.position.distance_squared_to(_near_center) > PLACES_RECULL * PLACES_RECULL:
 		_cull_places()
 
+	_others_accum += delta
+	if _others_accum >= OTHERS_REFRESH:
+		_others_accum = 0.0
+		_others = _others_source.call(position, OTHERS_NEAR) if _others_source.is_valid() else []
+
 	var context := {
 		"places": _near_places,
+		"others": _others,
 		"companion_pos": position,
 		"player_pos": _player.position,
 		"player_velocity": _player.velocity,
@@ -613,6 +648,7 @@ func _process(delta: float) -> void:
 	_events = []
 
 	var intent := _brain.update(context)
+	_settled = String(intent["behavior"]) == "at_favourite"
 	_apply_movement(intent, delta)
 	_apply_attention(intent, delta)
 	_apply_reactions(intent["reactions"])
@@ -962,7 +998,7 @@ func _decay_animation(delta: float) -> void:
 	_hop_squash = maxf(0.0, _hop_squash - delta * 2.5)
 	_perk = maxf(0.0, _perk - delta * 2.0)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
-	_rest_vis += ((1.0 if _rest_on else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
+	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
 	# while the motion-hold below keys off the crisp binary _point_t for an exact stop/go.
 	_point_vis += (_point_t - _point_vis) * (1.0 - exp(-POINT_VIS_RATE * delta))

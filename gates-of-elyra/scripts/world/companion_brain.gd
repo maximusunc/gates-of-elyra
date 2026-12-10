@@ -52,6 +52,15 @@ var _intent := IntentGuess.new()
 var _guess_accum := 0.0
 var _spots: Array = []          # places the habits know the position of themselves (fishing spots)
 var _spots_stale := true
+# MEMORY (L-7): what it recalls right now, refreshed a few times a second and handed to RecallAction
+# as plain facts, with its own pre-rolled die on its own stream.
+var _memory_rng := RandomNumberGenerator.new()
+var _memory_accum := 0.0
+var _mem_favourite: Dictionary = {}
+var _mem_sour: Dictionary = {}
+var _mem_meet: Dictionary = {}
+var _mem_greeted: Dictionary = {}   # other pairs already reacted to this visit
+const _OWN_BEHAVIOURS := ["follow", "wander", "idle"]
 # A one-frame latch for a player order; consumed (and cleared) by update() the next frame, so
 # a command is a single edge the command-band actions can catch, exactly like an interaction.
 var _pending_command := ""
@@ -83,6 +92,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_consider_rng.seed = seed_value + 3
 		_command_rng.seed = seed_value + 4
 		_anticipate_rng.seed = seed_value + 5
+		_memory_rng.seed = seed_value + 6
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -90,6 +100,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_consider_rng.randomize()
 		_command_rng.randomize()
 		_anticipate_rng.randomize()
+		_memory_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
@@ -131,6 +142,25 @@ func arrive(world_id: String) -> void:
 	_self.habits.arrive(world_id)
 	_intent.reset()
 	_spots_stale = true
+	if bool(_cfg.get("memory", {}).get("enabled", false)):
+		_self.memory.arrive(world_id)   # L-7: one more visit; this world's memories fade a little
+	_mem_greeted = {}
+	_mem_favourite = {}
+	_mem_sour = {}
+	_mem_meet = {}
+
+
+## Something was felt at a spot (L-7), told by a director: "catch" (a fish landed). `pos` defaults to
+## where the companion is.
+func note_moment(kind: String, pos: Variant = null) -> void:
+	if bool(_cfg.get("memory", {}).get("enabled", false)):
+		_self.memory.mark(kind, pos)
+
+
+## You blocked a player: their companion is forgotten.
+func forget_pair(id: String) -> void:
+	_self.memory.forget_pair(id)
+	_mem_greeted.erase(id)
 
 
 ## The player did something the companion learns from (L-2). `key` is a habit key: a PLACE you went
@@ -206,6 +236,50 @@ func update(context: Dictionary) -> Dictionary:
 		perception["player_goal"] = {}
 	perception["anticipate_roll"] = _anticipate_rng.randf()
 
+	# MEMORY (L-7): lay down what is being felt here, and a few times a second recall what matters
+	# right now: its favourite place in this world, a sour spot it is standing near, and another
+	# pair's companion it hasn't yet reacted to this visit. RecallAction decides what to do.
+	var mc: Dictionary = _cfg.get("memory", {})
+	if bool(mc.get("enabled", false)):
+		var mem := _self.memory
+		var c_pos: Vector2 = perception["companion_pos"]
+		mem.update(delta, {
+			"companion_pos": c_pos,
+			"player_speed": (perception["player_velocity"] as Vector2).length(),
+			"dist": perception["dist_to_player"],
+			"own": _OWN_BEHAVIOURS.has(_behavior),
+		})
+		_memory_accum += delta
+		if _memory_accum >= float(mc.get("interval", 0.25)):
+			_mem_favourite = mem.favourite()
+			_mem_sour = mem.sour_near(c_pos, float(mc.get("sour_radius", 70.0)))
+			_mem_meet = {}
+			var reach := float(mc.get("meet_distance", 150.0))
+			var best_d := reach * reach
+			for o in context.get("others", []):
+				var o_pos: Vector2 = o["pos"]
+				var d := minf(o_pos.distance_squared_to(c_pos), o_pos.distance_squared_to(perception["player_pos"]))
+				if d > reach * reach:
+					continue
+				var oid := String(o["id"])
+				if d <= best_d and not _mem_greeted.has(oid):
+					best_d = d
+					_mem_meet = { "id": oid, "pos": o_pos, "familiarity": mem.familiarity(oid) }
+				mem.near_pair(oid, _memory_accum)
+			_memory_accum = 0.0
+		perception["memory_favourite"] = _mem_favourite
+		perception["memory_sour"] = _mem_sour
+		perception["memory_meet"] = _mem_meet
+		perception["world_newness"] = mem.newness()
+	else:
+		perception["memory_favourite"] = {}
+		perception["memory_sour"] = {}
+		perception["memory_meet"] = {}
+		perception["world_newness"] = 0.0
+	perception["memory_greeted"] = _mem_greeted
+	perception["others"] = context.get("others", [])
+	perception["memory_roll"] = _memory_rng.randf()
+
 	# REMEMBER: fold this frame into the persistent self, advance the fast mood (reads the
 	# discovery novelty observe just recorded), then let traits drift slowly toward how the
 	# player actually plays.
@@ -241,6 +315,14 @@ func update(context: Dictionary) -> Dictionary:
 		"current_area": perception["current_area"],
 		"player_goal": perception["player_goal"],
 		"habit_from": _habit_from,
+		"memory": {
+			"favourite": perception["memory_favourite"],
+			"sour": perception["memory_sour"],
+			"meet": perception["memory_meet"],
+			"newness": perception["world_newness"],
+			"places": _self.memory.places().size(),
+			"pairs": _self.memory.pair_count(),
+		},
 	}
 	return {
 		"move_target": proposal["move_target"],

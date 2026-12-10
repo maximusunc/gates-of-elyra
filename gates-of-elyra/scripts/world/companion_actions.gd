@@ -52,6 +52,7 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		GuideAction.new(b_command),
 		InvestigateAction.new(b_interrupt),
 		AnticipateAction.new(b_social),
+		RecallAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
@@ -356,6 +357,9 @@ class WanderAction extends CompanionAction:
 	var _prev_pos := Vector2.ZERO
 	var _has_prev := false
 	var _stuck := 0.0
+	# L-7: how new this world is to it (1 never been, 0 old ground). On new ground it ranges a little
+	# wider and sets off sooner; where it has been often it potters as it always did.
+	var _newness := 0.0
 
 	func _init(cfg: Dictionary, rng: RandomNumberGenerator, band_value: int) -> void:
 		id = "wander"
@@ -386,6 +390,7 @@ class WanderAction extends CompanionAction:
 		return super.commitment(cfg)
 
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, rng: RandomNumberGenerator) -> float:
+		_newness = float(perception.get("world_newness", 0.0))
 		if _state == ROAM:
 			# Give up a target the player has dragged out of our OWN reachable range (range
 			# + a slack margin, seeded from the comfort bubble so a small drift never trips
@@ -475,7 +480,7 @@ class WanderAction extends CompanionAction:
 		var snug := float(cfg.get("wander_min_radius", wide))
 		var r := lerpf(wide, snug, clampf(s.bond, 0.0, 1.0))
 		r *= lerpf(0.8, 1.25, CompanionTraits.value(s, cfg, "energy"))
-		return clampf(r, snug, wide)
+		return clampf(r, snug, wide) * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_range", 1.0)), _newness)
 
 	# Where to potter off to, within our own range: a standing prop if a curious companion
 	# fancies it, otherwise an interesting patch of nearby ground.
@@ -506,7 +511,7 @@ class WanderAction extends CompanionAction:
 		var base := rng.randf_range(float(window[0]), float(window[1]))
 		var bond_stretch := lerpf(1.0, float(cfg.get("roam_pause_bond_scale", 2.0)), clampf(bond, 0.0, 1.0))
 		var energy_scale := lerpf(1.4, 0.6, clampf(energy, 0.0, 1.0))
-		return base * bond_stretch * energy_scale
+		return base * bond_stretch * energy_scale * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_pause", 1.0)), _newness)
 
 
 ## The baseline pause beat: stand, breathe, glance back at the player (clinginess), look
@@ -1400,3 +1405,176 @@ class AnticipateAction extends CompanionAction:
 		if _mode == "go" or _mode == "wait":
 			_go_cd = float(ac.get("go_cooldown_met", 18.0)) if met else float(ac.get("go_cooldown", 30.0))
 		_mode = ""
+
+
+## L-7, MEMORY SHOWN: three small beats that come from what it remembers (CompanionMemory), each
+## decided once on a pre-rolled die, on the social band like a check-in.
+##   FAVOURITE  when you've stopped a while and its favourite place is near, it sometimes goes
+##              there, settles and looks back at you (more often with bond). It never pulls you:
+##              walk off and it comes along.
+##   WARY       stepping into a spot that went sour (a pet it shied from, being left behind), it
+##              sometimes stops short and looks at it for a moment, then carries on. Never a refusal.
+##   MEETING    another pair's companion comes near: one it has met often, it trots over to and
+##              hops; a stranger's, it tucks in on your far side and watches. In between, nothing.
+## Any order ends it at once. Tuned by `memory` in companion.json.
+class RecallAction extends CompanionAction:
+	var _mode := ""              # "" | "fav_go" | "fav_stay" | "wary" | "greet" | "shy"
+	var _pos := Vector2.ZERO
+	var _other := ""
+	var _timer := 0.0
+	var _still := 0.0            # seconds the player has been standing still
+	var _in_sour := false
+	var _fav_cd := 0.0
+	var _wary_cd := 0.0
+	var _meet_cd := 0.0
+	var _started := false
+	var _arrived := false
+
+	func _init(band_value: int) -> void:
+		id = "recall"
+		band = band_value
+		behavior = "recall"
+
+	func tick(delta: float) -> void:
+		_fav_cd = maxf(0.0, _fav_cd - delta)
+		_wary_cd = maxf(0.0, _wary_cd - delta)
+		_meet_cd = maxf(0.0, _meet_cd - delta)
+
+	func commitment(cfg: Dictionary) -> float:
+		if _mode != "":
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var mc: Dictionary = cfg.get("memory", {})
+		if not bool(mc.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "":
+			_end(mc)
+			return 0.0
+		var delta := float(perception.get("delta", 0.0))
+		var player_pos: Vector2 = perception["player_pos"]
+		var companion_pos: Vector2 = perception["companion_pos"]
+		if (perception["player_velocity"] as Vector2).length() <= float(mc.get("still_speed", 12.0)):
+			_still += delta
+		else:
+			_still = 0.0
+		var sour: Dictionary = perception.get("memory_sour", {})
+		var entered := not sour.is_empty() and not _in_sour
+		_in_sour = not sour.is_empty()
+		if _mode != "":
+			# Its favourite place is only for while you're about: go, and it comes along.
+			if (_mode == "fav_go" or _mode == "fav_stay") and player_pos.distance_to(_pos) > float(mc.get("favourite_leave", 380.0)):
+				_end(mc)
+				return 0.0
+			return 1.0
+		var roll := float(perception.get("memory_roll", 1.0))
+		var bond := clampf(s.bond, 0.0, 1.0)
+
+		var meet: Dictionary = perception.get("memory_meet", {})
+		if not meet.is_empty() and _meet_cd <= 0.0:
+			(perception["memory_greeted"] as Dictionary)[String(meet["id"])] = true
+			_meet_cd = float(mc.get("meet_cooldown", 12.0))
+			var fam := clampf(float(meet.get("familiarity", 0.0)), 0.0, 1.0)
+			if roll < fam * float(mc.get("greet_chance", 0.85)):
+				_begin("greet", meet["pos"], float(mc.get("greet_max_time", 8.0)))
+				_other = String(meet["id"])
+			elif roll > 1.0 - (1.0 - fam) * float(mc.get("shy_chance", 0.6)) and fam < 0.5:
+				_begin("shy", meet["pos"], float(mc.get("shy_time", 3.5)))
+				_other = String(meet["id"])
+		elif entered and _wary_cd <= 0.0:
+			_wary_cd = float(mc.get("wary_cooldown", 40.0))
+			if roll < float(sour["strength"]) * float(mc.get("wary_chance", 1.0)):
+				_begin("wary", sour["pos"], float(mc.get("wary_time", 1.6)))
+		else:
+			var fav: Dictionary = perception.get("memory_favourite", {})
+			if not fav.is_empty() and _fav_cd <= 0.0 and _still >= float(mc.get("favourite_still", 4.0)):
+				_fav_cd = float(mc.get("favourite_consider", 30.0))
+				var fpos: Vector2 = fav["pos"]
+				if player_pos.distance_to(fpos) <= float(mc.get("favourite_reach", 320.0)) \
+						and companion_pos.distance_to(fpos) >= float(mc.get("favourite_min_away", 50.0)) \
+						and roll < lerpf(float(mc.get("favourite_low", 0.15)), float(mc.get("favourite_high", 0.7)), bond):
+					_begin("fav_go", fpos, float(mc.get("favourite_go_max", 12.0)))
+		return 1.0 if _mode != "" else 0.0
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var mc: Dictionary = cfg.get("memory", {})
+		var reactions: Array = []
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var look_at := _pos
+		var out_behavior := behavior
+		var arrive := float(mc.get("arrive_distance", 14.0))
+		if _started:
+			reactions.append("perk" if _mode == "greet" or _mode == "fav_go" else "look")
+			_started = false
+		_timer -= delta
+		match _mode:
+			"fav_go":
+				if companion_pos.distance_to(_pos) > arrive:
+					move_target = _pos
+					speed = float(cfg["walk_speed"])
+					if _timer <= 0.0:
+						_end(mc)
+				else:
+					_mode = "fav_stay"
+					_timer = float(mc.get("favourite_stay", 25.0))
+			"fav_stay":
+				out_behavior = "at_favourite"   # the body settles down here
+				look_at = player_pos
+				if _timer <= 0.0:
+					_end(mc)
+			"wary":
+				if _timer <= 0.0:
+					_end(mc)
+			"greet":
+				# Follow the other companion as it moves, and stop a little short of it.
+				for o in perception.get("others", []):
+					if String(o["id"]) == _other:
+						_pos = o["pos"]
+				var toward := companion_pos - _pos
+				var stand := _pos
+				if toward.length() > 1.0:
+					stand = _pos + toward.normalized() * float(mc.get("greet_stand_off", 30.0))
+				if not _arrived and companion_pos.distance_to(stand) > arrive:
+					move_target = stand
+					speed = float(mc.get("greet_speed", 150.0))
+				elif not _arrived:
+					_arrived = true
+					reactions.append("hop")
+					_timer = float(mc.get("greet_time", 2.0))
+				if _timer <= 0.0 or _pos.distance_to(player_pos) > float(mc.get("greet_leash", 320.0)):
+					_end(mc)
+			"shy":
+				# Tuck in on your far side from the stranger, and watch it.
+				var away := player_pos - _pos
+				if away.length() < 1.0:
+					away = Vector2.RIGHT
+				var spot := player_pos + away.normalized() * float(mc.get("shy_offset", 34.0))
+				if companion_pos.distance_to(spot) > arrive:
+					move_target = spot
+					speed = float(cfg["walk_speed"])
+				if _timer <= 0.0:
+					_end(mc)
+		return {
+			"behavior": out_behavior,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": look_at,
+			"reactions": reactions,
+		}
+
+	func _begin(mode: String, pos: Vector2, time: float) -> void:
+		_mode = mode
+		_pos = pos
+		_timer = time
+		_started = true
+		_arrived = false
+
+	func _end(mc: Dictionary) -> void:
+		if _mode == "fav_go" or _mode == "fav_stay":
+			_fav_cd = float(mc.get("favourite_cooldown", 150.0))
+		_mode = ""
+		_other = ""

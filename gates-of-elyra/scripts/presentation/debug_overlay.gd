@@ -59,6 +59,16 @@ func _format(d: Dictionary) -> String:
 			str(pg.get("id", "")), float(pg.get("confidence", 0.0)), str(pg.get("source", "")), str(d.get("habit_from", ""))])
 	else:
 		lines.append("thinks you're going to: -   after: %s" % str(d.get("habit_from", "")))
+	var mm: Variant = d.get("memory", {})
+	if mm is Dictionary and not (mm as Dictionary).is_empty():
+		var fav: Dictionary = mm.get("favourite", {})
+		var so: Dictionary = mm.get("sour", {})
+		var me: Dictionary = mm.get("meet", {})
+		lines.append("remembers: favourite %s   sour here %s   new ground %.2f   %d places, %d pairs%s" % [
+			("%.1f at %s" % [float(fav["strength"]), str((fav["pos"] as Vector2).round())]) if not fav.is_empty() else "-",
+			("%.2f" % float(so["strength"])) if not so.is_empty() else "-",
+			float(mm.get("newness", 0.0)), int(mm.get("places", 0)), int(mm.get("pairs", 0)),
+			("   meeting %.2f" % float(me["familiarity"])) if not me.is_empty() else ""])
 	if d.has("form_feeling"):
 		var ff: Dictionary = d["form_feeling"]
 		var fs: Dictionary = ff.get("strengths", {})
@@ -118,7 +128,7 @@ func _format(d: Dictionary) -> String:
 	# Each drive's bid this frame, strongest-first, winner starred — the "why".
 	var scores: Dictionary = d.get("scores", {})
 	var winner := str(d.get("winner", ""))
-	var order := ["investigate", "anticipate", "checkin", "follow", "wander", "idle"]
+	var order := ["investigate", "anticipate", "recall", "checkin", "follow", "wander", "idle"]
 	var parts: Array = []
 	for id in order:
 		if scores.has(id):

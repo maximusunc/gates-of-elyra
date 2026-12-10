@@ -344,15 +344,15 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11); L-1 to L-3 are built, the rest are open; see the section below.
+   L-11); L-1 to L-3 and L-7 are built, the rest are open; see the section below.
 2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
-   context only until feel is proven. (Memory is now proposed as L-7.)
+   context only until feel is proven. (Memory is built as L-7.)
 
 ---
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1, L-2 and L-3 are built; every other item is open.** The owner chooses which to take, one
+**Status: L-1, L-2, L-3 and L-7 are built; every other item is open.** The owner chooses which to take, one
 at a time, before any of it is designed in detail.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
@@ -544,25 +544,75 @@ has somewhere it wants to go.
 - **Risks:** nagging. A declined want must back off for a good while.
 - **Open:** whether the play drive needs new play behaviours first (a chase, a stick).
 
-### L-7 ⬜ Remembering moments and places
+### L-7 ✅ Remembering moments and places (built 2026-12; tune by playtest)
 
-**Idea:** an episodic memory: a short list of things that happened, with where, when and
-who was there. This is also where the deferred **favorite-place memory** belongs.
+It remembers where things were felt, which worlds it knows, and which other companions it
+has met. This is also the deferred **favourite-place memory**.
 
-- **What you'd see:** back in a world, it runs ahead to where you found the secret
-  together and looks pleased. It has a favourite spot and drifts to it. It greets a
-  friend's companion it has met often, and is shy of a stranger's.
-- **How:** an event is kept when it is salient enough (novelty times how strongly it
-  felt). Each entry is small: kind, world, place, partner, strength. Strength fades
-  unless revisited; the list is capped and the weakest drop out. Places are scored from
-  it (time spent calm and close there), giving favourites. Memories become facts in
-  perception ("a remembered place is near") for Visit, Lead and L-6's projects.
-- **Fits:** new pure `CompanionMemory`; saved in the self; the existing `familiarity` map
-  stays as the habituation store. This is the "memory consolidation" open thread.
-- **Risks:** save size (cap it, e.g. a few dozen entries). Remembering other players
-  touches the privacy rule: store only an opaque id and a count.
-- **Open:** does it also remember sour things (being rebuffed, being left a long time)?
-  That is the disposition layer's "wounded but loyal", so far unused.
+**Decided by the owner:**
+- It remembers **long quiet rests**, **good pets and catches**, and **first arrivals in a
+  world**. It does **not** remember where a secret was found (not chosen).
+- **Sour moments too, mild and fading:** a pet it shied from, and being left far behind.
+- **Other players' companions:** the server's opaque player id and a count, nothing else.
+  A blocked player is never remembered, and is forgotten when you block them.
+- **A favourite place shows by drifting there and settling.** It never leads you to it.
+
+**What you see:**
+- **A favourite place.** Stand or sit still with it for a couple of minutes and the spot
+  becomes a place it remembers; the warmest one in a world is its favourite. Later, when
+  you've stopped for a few seconds within about 320 px of it, it sometimes walks over,
+  lies down and looks back at you (15% of chances when fresh, 70% fully bonded; at most
+  about once every 2.5 minutes). Walk away and it gets up and comes along.
+- **Small warm moments.** A pet it welcomed, a fish you landed and a find it led you to
+  each warm the spot a little. A bank you keep fishing from becomes a favourite.
+- **Sour spots.** Stepping into one, it sometimes stops and looks at it for a second and
+  a half, then carries on. Half the sourness is gone by your next visit and all of it in
+  a few; a welcomed pet there clears it at once. A sour place is never the favourite.
+- **New ground and old ground.** In a world it hasn't been to, it roams 1.3 times as far
+  and sets off sooner, and arriving is a lively moment for its shape (L-1). After four
+  visits a world is old ground: it potters as usual and no longer changes shape just for
+  arriving.
+- **Other pairs.** A companion it has met three times or more: it trots over, stops a
+  little short, hops, and comes back. A stranger's: it sometimes tucks in on your far
+  side and watches for a few seconds. In between, nothing. Once per companion per visit.
+
+**How it works:**
+- Pure `CompanionMemory` (`scripts/world`), saved in the self as `memory`. Per world: a
+  visit count and up to 8 places `[x, y, warm, sour]`; moments within 80 px are one
+  place. Up to 24 worlds and 20 pairs; the weakest or oldest drop out. A full save is a
+  few kilobytes at most.
+- Resting: once you have stood still 20 s, the spot where the companion is gains 1 per
+  60 s for as long as it is within 110 px of you. Favourite: warmest place at 1.0 or more.
+- Fading happens on arrival in that world (warm x 0.92, sour x 0.5), so time away from
+  the game costs nothing.
+- A meeting is 6 s within 150 px of another pair's companion, counted once per visit.
+- The brain recalls four times a second (never per frame) and puts plain facts in
+  perception: `memory_favourite`, `memory_sour`, `memory_meet`, `world_newness`.
+  `RecallAction` (social band) decides once per chance on its own pre-rolled die. Any
+  order ends it.
+- `CompanionView` asks `PresenceDirector.companions_near` twice a second for the other
+  companions being drawn near it; `FishingDirector` notes a catch (`note_moment`).
+- `familiarity` stays the habituation store.
+
+**Tuning:** the `memory` block in `data/companion.json` (`enabled: false` lays nothing
+down and shows nothing; what is already remembered is kept). The debug readout has a
+"remembers:" line.
+
+**Tests:** `test_companion_memory`, `smoke_memory`.
+
+**Not done, or weaker than the idea:**
+- Nobody has watched it in a running game. The numbers are first guesses.
+- A companion saved before this has no visits recorded, so every world is new ground the
+  first time back.
+- The favourite spot is where the companion was standing, not where you sat. It may be
+  a step or two from your seat.
+- "Settles" uses the lying-down pose made for Dozewood's nap. It has no pose of its own.
+- Being wary is only a look. It does not keep further off or refuse anything.
+- Friends only see the result (your companion walking to a spot, lying down); nothing
+  new is sent.
+- Memories are not yet used by Lead, Visit or L-6. The facts are in perception for them.
+- In a crowd, only companions being drawn count (the crowd budget hides far ones), and
+  at most six are looked at.
 
 ### L-8 ⬜ Opinions
 
@@ -632,7 +682,7 @@ would care about, phrase sets for L-9, taste profiles for L-8.
 
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
-3. **L-7 Memory.** Unlocks favourite places, and feeds L-6, L-8 and L-10.
+3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
 4. **L-6 Wants.** The autonomy half; better once it has places to want to go.
 5. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
 
@@ -640,11 +690,11 @@ Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2 and L-3 are built. Which next? (Suggested: L-7, memory.)
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. Which next? (Suggested: L-6, wants of its own.)
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
-3. May it remember sour moments as well as good ones (L-7)?
+3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
-5. Is it acceptable for it to remember other players' companions by opaque id (L-7)?
+5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
 
 ---
 

@@ -244,6 +244,19 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `CompanionView` gathers the places and sends the brain only those near you; `note_player_event` is how a director
 > tells it what you did. Tuned by `anticipate` in `data/companion.json` (`enabled: false` turns it off); the debug
 > readout shows the guess. Tests: `test_anticipate`, `smoke_anticipate`.
+>
+> **Memory (2026-12, L-7 in `docs/companion-design.md`):** the companion remembers where things were felt. Pure
+> `CompanionMemory` (saved in its self as `memory`) keeps, per world, a visit count and up to 8 places with a warm and a
+> sour strength: resting still together warms a spot (the warmest is its **favourite place**), as do a welcomed pet, a
+> landed fish and a find it led you to; a pet it shied from or being left far behind sours one mildly (half gone by the
+> next visit, healed by a warm moment). It also keeps other players' companions it has met as an opaque id and a count
+> (20 at most, never a blocked player). `RecallAction` (social band) shows it: when you've stopped near its favourite
+> place it sometimes walks there, lies down and looks back at you (more with bond; walk off and it comes along); it
+> hesitates at a sour spot; it trots over to a companion it knows and is shy of a stranger's; on new ground it roams
+> wider, and on old ground it no longer changes shape just for arriving. `CompanionView` asks
+> `PresenceDirector.companions_near` for the others; `note_moment` is how a director tells it what was felt. Tuned by
+> `memory` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "remembers:" line. Tests:
+> `test_companion_memory`, `smoke_memory`.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
