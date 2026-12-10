@@ -57,6 +57,7 @@ func _init() -> void:
 	failures += TestFormFeeling.run_all()
 	failures += TestAnticipate.run_all()
 	failures += TestCompanionMemory.run_all()
+	failures += TestCompanionAlive.run_all()
 	failures += TestFormAffordance.run_all()
 	failures += TestFormEffect.run_all()
 	failures += TestKeepsakeChoice.run_all()

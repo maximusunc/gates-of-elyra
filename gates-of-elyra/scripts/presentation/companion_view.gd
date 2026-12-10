@@ -91,6 +91,8 @@ const OTHERS_REFRESH := 0.5
 const OTHERS_NEAR := 320.0
 var _others_source := Callable()
 var _others: Array = []
+var _creatures_source := Callable()   # A-2: the world's creatures near a point, for its eyes to wander to
+var _creatures: Array = []
 var _others_accum := 0.0
 var _settled := false
 const PLACES_REFRESH := 2.0
@@ -473,6 +475,11 @@ func set_others_source(source: Callable) -> void:
 	_others_source = source
 
 
+## Who to ask for the world's creatures near a point (A-2): a Callable(pos, radius) -> [{ id, pos }].
+func set_creatures_source(source: Callable) -> void:
+	_creatures_source = source
+
+
 ## Something was felt here that it may remember (L-7): "catch". Local only.
 func note_moment(kind: String, pos: Variant = null) -> void:
 	if _is_local and _brain != null:
@@ -630,10 +637,12 @@ func _process(delta: float) -> void:
 	if _others_accum >= OTHERS_REFRESH:
 		_others_accum = 0.0
 		_others = _others_source.call(position, OTHERS_NEAR) if _others_source.is_valid() else []
+		_creatures = _creatures_source.call(position, OTHERS_NEAR) if _creatures_source.is_valid() else []
 
 	var context := {
 		"places": _near_places,
 		"others": _others,
+		"creatures": _creatures,
 		"companion_pos": position,
 		"player_pos": _player.position,
 		"player_velocity": _player.velocity,
@@ -648,7 +657,7 @@ func _process(delta: float) -> void:
 	_events = []
 
 	var intent := _brain.update(context)
-	_settled = String(intent["behavior"]) == "at_favourite"
+	_settled = String(intent["behavior"]) == "at_favourite" or String(intent["behavior"]) == "at_rest"
 	_apply_movement(intent, delta)
 	_apply_attention(intent, delta)
 	_apply_reactions(intent["reactions"])

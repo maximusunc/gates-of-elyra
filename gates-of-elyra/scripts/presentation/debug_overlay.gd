@@ -59,6 +59,11 @@ func _format(d: Dictionary) -> String:
 			str(pg.get("id", "")), float(pg.get("confidence", 0.0)), str(pg.get("source", "")), str(d.get("habit_from", ""))])
 	else:
 		lines.append("thinks you're going to: -   after: %s" % str(d.get("habit_from", "")))
+	var nd: Variant = d.get("needs", {})
+	if nd is Dictionary and not (nd as Dictionary).is_empty():
+		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [
+			float(nd["energy"]), float(nd["curiosity"]), float(nd["closeness"]), float(nd["play"]),
+			str(d.get("gaze", "")) if str(d.get("gaze", "")) != "" else "-"])
 	var mm: Variant = d.get("memory", {})
 	if mm is Dictionary and not (mm as Dictionary).is_empty():
 		var fav: Dictionary = mm.get("favourite", {})
@@ -128,7 +133,7 @@ func _format(d: Dictionary) -> String:
 	# Each drive's bid this frame, strongest-first, winner starred — the "why".
 	var scores: Dictionary = d.get("scores", {})
 	var winner := str(d.get("winner", ""))
-	var order := ["investigate", "anticipate", "recall", "checkin", "follow", "wander", "idle"]
+	var order := ["investigate", "anticipate", "recall", "checkin", "follow", "rest", "frisk", "wander", "idle"]
 	var parts: Array = []
 	for id in order:
 		if scores.has(id):

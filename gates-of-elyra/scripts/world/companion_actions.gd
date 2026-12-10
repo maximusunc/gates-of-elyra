@@ -56,6 +56,8 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
+		RestAction.new(b_auto),
+		FriskAction.new(b_auto),
 		WanderAction.new(cfg, rng, b_auto),
 		IdleAction.new(cfg, rng, b_auto),
 	]
@@ -360,6 +362,9 @@ class WanderAction extends CompanionAction:
 	# L-7: how new this world is to it (1 never been, 0 old ground). On new ground it ranges a little
 	# wider and sets off sooner; where it has been often it potters as it always did.
 	var _newness := 0.0
+	# A-1: its needs bend the roam (how far when tired or curious, how soon it sets off again).
+	var _alive := false
+	var _need_pause := 1.0
 
 	func _init(cfg: Dictionary, rng: RandomNumberGenerator, band_value: int) -> void:
 		id = "wander"
@@ -391,6 +396,8 @@ class WanderAction extends CompanionAction:
 
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, rng: RandomNumberGenerator) -> float:
 		_newness = float(perception.get("world_newness", 0.0))
+		_alive = bool(cfg.get("alive", {}).get("enabled", false))
+		_need_pause = s.needs.pause_scale() if _alive else 1.0
 		if _state == ROAM:
 			# Give up a target the player has dragged out of our OWN reachable range (range
 			# + a slack margin, seeded from the comfort bubble so a small drift never trips
@@ -480,7 +487,8 @@ class WanderAction extends CompanionAction:
 		var snug := float(cfg.get("wander_min_radius", wide))
 		var r := lerpf(wide, snug, clampf(s.bond, 0.0, 1.0))
 		r *= lerpf(0.8, 1.25, CompanionTraits.value(s, cfg, "energy"))
-		return clampf(r, snug, wide) * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_range", 1.0)), _newness)
+		r = clampf(r, snug, wide) * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_range", 1.0)), _newness)
+		return r * s.needs.range_scale() if _alive else r
 
 	# Where to potter off to, within our own range: a standing prop if a curious companion
 	# fancies it, otherwise an interesting patch of nearby ground.
@@ -511,7 +519,7 @@ class WanderAction extends CompanionAction:
 		var base := rng.randf_range(float(window[0]), float(window[1]))
 		var bond_stretch := lerpf(1.0, float(cfg.get("roam_pause_bond_scale", 2.0)), clampf(bond, 0.0, 1.0))
 		var energy_scale := lerpf(1.4, 0.6, clampf(energy, 0.0, 1.0))
-		return base * bond_stretch * energy_scale * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_pause", 1.0)), _newness)
+		return base * bond_stretch * energy_scale * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_pause", 1.0)), _newness) * _need_pause
 
 
 ## The baseline pause beat: stand, breathe, glance back at the player (clinginess), look
@@ -1578,3 +1586,153 @@ class RecallAction extends CompanionAction:
 			_fav_cd = float(mc.get("favourite_cooldown", 150.0))
 		_mode = ""
 		_other = ""
+
+
+## A-1, LYING DOWN: when you've stood still long enough it comes and lies down by you. How long is
+## "long enough" is its energy: a tired companion flops within seconds, a fresh one only after a
+## good while. Lying there it gets its energy back, and it is up again the moment you move. On the
+## autonomous band: any look, greeting or order comes first.
+class RestAction extends CompanionAction:
+	var _still := 0.0
+	var _down := false
+	var _time := 0.0
+
+	func _init(band_value: int) -> void:
+		id = "rest"
+		band = band_value
+		behavior = "rest"
+
+	func commitment(cfg: Dictionary) -> float:
+		if _down:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var al: Dictionary = cfg.get("alive", {})
+		if not bool(al.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "" \
+				or (perception["player_velocity"] as Vector2).length() > float(al.get("still_speed", 12.0)):
+			_still = 0.0
+			_down = false
+			return 0.0
+		_still += float(perception.get("delta", 0.0))
+		if _still < s.needs.rest_wait():
+			return 0.0
+		if not _down and float(perception["dist_to_player"]) > float(al.get("rest_come_reach", 500.0)):
+			return 0.0
+		# Rested: it gets up by itself, and you'd have to stand still a good while again.
+		if _down and _time >= float(al.get("rest_min", 12.0)) and s.needs.energy >= float(al.get("rest_until", 0.97)):
+			_down = false
+			_still = 0.0
+			return 0.0
+		return float(al.get("rest_score", 8.0))
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var al: Dictionary = cfg.get("alive", {})
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var out := behavior
+		if not _down:
+			if companion_pos.distance_to(player_pos) > float(al.get("rest_near", 70.0)):
+				var from := companion_pos - player_pos
+				move_target = player_pos + from.normalized() * float(al.get("rest_spot", 46.0))
+				speed = float(cfg["walk_speed"])
+			else:
+				_down = true
+				_time = 0.0
+		if _down:
+			_time += delta
+			out = "at_rest"
+		return {
+			"behavior": out,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": player_pos,
+			"reactions": [],
+		}
+
+
+## A-1, A FRISK: when the wish to play has built up and it has the energy, it tears round you in a
+## loop, a hop at each end, and is itself again. The only outlet for play so far. Autonomous band.
+class FriskAction extends CompanionAction:
+	var _on := false
+	var _angle := 0.0
+	var _dir := 1.0
+	var _swept := 0.0
+	var _radius := 80.0
+	var _timer := 0.0
+	var _threshold := 0.8
+	var _cd := 0.0
+	var _started := false
+	var _done := false
+	const STEP := 0.7
+
+	func _init(band_value: int) -> void:
+		id = "frisk"
+		band = band_value
+		behavior = "frisk"
+
+	func tick(delta: float) -> void:
+		_cd = maxf(0.0, _cd - delta)
+
+	func commitment(cfg: Dictionary) -> float:
+		if _on:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var al: Dictionary = cfg.get("alive", {})
+		if not bool(al.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "":
+			_on = false
+			return 0.0
+		if _on:
+			return float(al.get("frisk_score", 9.0))
+		if _cd > 0.0 or s.needs.play < _threshold or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
+				or float(perception["dist_to_player"]) > float(al.get("frisk_reach", 500.0)):
+			return 0.0
+		var roll := float(perception.get("needs_roll", 0.5))
+		var rel: Vector2 = perception["companion_pos"] - perception["player_pos"]
+		_on = true
+		_started = true
+		_done = false
+		_angle = rel.angle()
+		_dir = 1.0 if roll < 0.5 else -1.0
+		_swept = 0.0
+		_radius = clampf(rel.length(), float(al.get("frisk_radius_min", 50.0)), float(al.get("frisk_radius_max", 110.0)))
+		_timer = float(al.get("frisk_max_time", 7.0))
+		# The next one comes at a slightly different fullness, so it isn't clockwork.
+		_threshold = lerpf(float(al.get("frisk_at_low", 0.7)), float(al.get("frisk_at_high", 0.95)), roll)
+		return float(al.get("frisk_score", 9.0))
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var al: Dictionary = cfg.get("alive", {})
+		var reactions: Array = []
+		if _started:
+			reactions.append("perk")
+			reactions.append("hop")
+			_started = false
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var target := player_pos + Vector2.from_angle(_angle + _dir * STEP) * _radius
+		if companion_pos.distance_to(target) <= float(al.get("frisk_reach_point", 26.0)):
+			_angle += _dir * STEP
+			_swept += STEP
+			target = player_pos + Vector2.from_angle(_angle + _dir * STEP) * _radius
+		_timer -= delta
+		if _swept >= float(al.get("frisk_turns", 1.25)) * TAU or _timer <= 0.0:
+			_on = false
+			_cd = float(al.get("frisk_cooldown", 20.0))
+			s.needs.spend_play()
+			reactions.append("hop")
+		return {
+			"behavior": behavior,
+			"move_target": target,
+			"desired_speed": float(cfg["run_speed"]) * float(al.get("frisk_speed", 1.1)),
+			"look_at": target,
+			"reactions": reactions,
+		}

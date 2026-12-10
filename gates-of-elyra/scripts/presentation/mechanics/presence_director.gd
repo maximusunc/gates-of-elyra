@@ -310,7 +310,9 @@ func companions_near(pos: Vector2, radius: float) -> Array:
 		var c_pos: Vector2 = (rc as Node2D).position
 		if c_pos.distance_squared_to(pos) > radius * radius or Net.relation(String(peer_id)) == "blocked":
 			continue
-		out.append({ "id": String(peer_id), "pos": c_pos })
+		var rp: Variant = _remote_pairs[peer_id].get("player")
+		out.append({ "id": String(peer_id), "pos": c_pos,
+			"ppos": (rp as Node2D).position if rp != null and is_instance_valid(rp) else null })
 		if out.size() >= 6:
 			break
 	return out

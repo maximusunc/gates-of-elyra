@@ -60,7 +60,16 @@ var _mem_favourite: Dictionary = {}
 var _mem_sour: Dictionary = {}
 var _mem_meet: Dictionary = {}
 var _mem_greeted: Dictionary = {}   # other pairs already reacted to this visit
-const _OWN_BEHAVIOURS := ["follow", "wander", "idle"]
+const _OWN_BEHAVIOURS := ["follow", "wander", "idle", "at_rest"]
+# BEING ALIVE (A-1 needs, A-2 always-on attention): its own speed (for tiring), the wandering gaze,
+# and one more dice stream.
+var _needs_rng := RandomNumberGenerator.new()
+var _gaze := CompanionGaze.new()
+var _gaze_accum := 0.0
+var _last_pos := Vector2.ZERO
+var _has_last_pos := false
+var _social_band := 2
+const _RESTING := ["at_rest", "at_favourite"]
 # A one-frame latch for a player order; consumed (and cleared) by update() the next frame, so
 # a command is a single edge the command-band actions can catch, exactly like an interaction.
 var _pending_command := ""
@@ -93,6 +102,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_command_rng.seed = seed_value + 4
 		_anticipate_rng.seed = seed_value + 5
 		_memory_rng.seed = seed_value + 6
+		_needs_rng.seed = seed_value + 7
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -101,11 +111,14 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_command_rng.randomize()
 		_anticipate_rng.randomize()
 		_memory_rng.randomize()
+		_needs_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
 	_arbiter = CompanionArbiter.new()
 	_intent = IntentGuess.new(cfg.get("anticipate", {}).get("guess", {}))
+	_gaze = CompanionGaze.new(cfg.get("alive", {}).get("gaze", {}))
+	_social_band = int(cfg.get("arbiter", {}).get("bands", {}).get("social", 2))
 
 
 func behavior() -> String:
@@ -148,6 +161,10 @@ func arrive(world_id: String) -> void:
 	_mem_favourite = {}
 	_mem_sour = {}
 	_mem_meet = {}
+	if bool(_cfg.get("alive", {}).get("enabled", false)):
+		_self.needs.arrive(_self.memory.newness())   # a new place wakes it up and makes it curious
+	_gaze.reset()
+	_has_last_pos = false
 
 
 ## Something was felt at a spot (L-7), told by a director: "catch" (a fish landed). `pos` defaults to
@@ -236,6 +253,40 @@ func update(context: Dictionary) -> Dictionary:
 		perception["player_goal"] = {}
 	perception["anticipate_roll"] = _anticipate_rng.randf()
 
+	# BEING ALIVE (A-1): its needs build and are spent, and bend how near it keeps (the rest of
+	# their pull is read by the actions, and by the pace below).
+	var al: Dictionary = _cfg.get("alive", {})
+	var alive := bool(al.get("enabled", false))
+	if alive:
+		var cp: Vector2 = perception["companion_pos"]
+		var own_speed := cp.distance_to(_last_pos) / maxf(delta, 0.0001) if _has_last_pos else 0.0
+		_last_pos = cp
+		_has_last_pos = true
+		_self.needs.update(delta, {
+			"speed": own_speed,
+			"walk_speed": float(_cfg["walk_speed"]),
+			"dist": perception["dist_to_player"],
+			"behavior": _behavior,
+			"resting": _RESTING.has(_behavior),
+			"bond": _self.bond,
+			"newness": _self.memory.newness(),
+			"valence": _self.mood_valence,
+			"energy_trait": _self.trait_value("energy", 0.5),
+		})
+		var fs := _self.needs.follow_scale()
+		if fs != 1.0:
+			perception["follow_near"] = float(perception["follow_near"]) * fs
+			perception["follow_point"] = CompanionPerception._follow_point(cp, perception["player_pos"],
+				perception["player_velocity"], perception["follow_near"], float(context.get("follow_side", 0.0)))
+		# A-2: a few times a second, take in what is around for its eyes to wander to.
+		_gaze_accum += delta
+		if _gaze_accum >= float(al.get("gaze_interval", 0.3)):
+			_gaze.observe(_gaze_accum, _gaze_things(context, cp, float(al.get("gaze", {}).get("radius", 260.0))))
+			_gaze_accum = 0.0
+	perception["needs_roll"] = _needs_rng.randf()
+	var gaze_roll := _needs_rng.randf()
+	var gaze_roll_b := _needs_rng.randf()
+
 	# MEMORY (L-7): lay down what is being felt here, and a few times a second recall what matters
 	# right now: its favourite place in this world, a sour spot it is standing near, and another
 	# pair's companion it hasn't yet reacted to this visit. RecallAction decides what to do.
@@ -304,6 +355,22 @@ func update(context: Dictionary) -> Dictionary:
 	var reactions: Array = (proposal["reactions"] as Array).duplicate()
 	if _self.bond_event == "milestone":
 		reactions.append("love")
+	# BEING ALIVE: tiredness shows in its pace (never under an order), and while it is only
+	# following, pottering or lying about its eyes go where its own attention takes them.
+	var out_speed := float(proposal["desired_speed"])
+	var out_look: Vector2 = proposal["look_at"]
+	var gaze_on := ""
+	if alive:
+		if int(winner.band) <= _social_band and out_speed > 0.0:
+			out_speed *= _self.needs.speed_scale(out_speed > float(_cfg["walk_speed"]) * 1.3)
+		if _OWN_BEHAVIOURS.has(_behavior):
+			var keen := _self.needs.curiosity * lerpf(0.5, 1.0, _self.needs.energy)
+			var g: Variant = _gaze.tick(delta, perception["companion_pos"], keen, gaze_roll, gaze_roll_b)
+			if g is Vector2:
+				out_look = g
+				gaze_on = _gaze.target()
+				if _gaze.startled():
+					reactions.append("perk")
 	_last_debug = {
 		"behavior": _behavior,
 		"dist_to_player": perception["dist_to_player"],
@@ -315,6 +382,8 @@ func update(context: Dictionary) -> Dictionary:
 		"current_area": perception["current_area"],
 		"player_goal": perception["player_goal"],
 		"habit_from": _habit_from,
+		"needs": _self.needs.snapshot() if alive else {},
+		"gaze": gaze_on,
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -326,8 +395,8 @@ func update(context: Dictionary) -> Dictionary:
 	}
 	return {
 		"move_target": proposal["move_target"],
-		"desired_speed": proposal["desired_speed"],
-		"look_at": proposal["look_at"],
+		"desired_speed": out_speed,
+		"look_at": out_look,
 		"behavior": _behavior,
 		"reactions": reactions,
 		"feeling": {
@@ -336,3 +405,23 @@ func update(context: Dictionary) -> Dictionary:
 			"bond": _self.bond,
 		},
 	}
+
+
+# What is near enough for its eyes to wander to: other people and their companions, creatures, and
+# the places the world lists. Plain { id, kind, pos }.
+func _gaze_things(context: Dictionary, at: Vector2, radius: float) -> Array:
+	var out: Array = []
+	var r2 := radius * radius
+	for o in context.get("others", []):
+		if (o["pos"] as Vector2).distance_squared_to(at) <= r2:
+			out.append({ "id": "c:" + String(o["id"]), "kind": "companion", "pos": o["pos"] })
+		var pp: Variant = o.get("ppos")
+		if pp is Vector2 and (pp as Vector2).distance_squared_to(at) <= r2:
+			out.append({ "id": "p:" + String(o["id"]), "kind": "person", "pos": pp })
+	for c in context.get("creatures", []):
+		if (c["pos"] as Vector2).distance_squared_to(at) <= r2:
+			out.append({ "id": "a:" + String(c["id"]), "kind": "creature", "pos": c["pos"] })
+	for pl in context.get("places", []):
+		if (pl["pos"] as Vector2).distance_squared_to(at) <= r2:
+			out.append({ "id": String(pl["id"]), "kind": "thing", "pos": pl["pos"] })
+	return out

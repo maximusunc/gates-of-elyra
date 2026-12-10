@@ -257,6 +257,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `PresenceDirector.companions_near` for the others; `note_moment` is how a director tells it what was felt. Tuned by
 > `memory` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "remembers:" line. Tests:
 > `test_companion_memory`, `smoke_memory`.
+>
+> **Being alive (2026-12, A-1 and A-2 in `docs/companion-design.md`):** the owner's worry was a companion that is
+> autonomous but not lifelike, so the continuous things come before more one-off beats. **Needs** (pure `CompanionNeeds`,
+> on the self as `needs`, not saved): energy, curiosity, closeness and play build and are spent over minutes, and bend
+> what it already does: a tired companion ambles, roams less and lies down by you seconds after you stop (`RestAction`,
+> `at_rest`; a fresh one only after about 90 s); built-up curiosity sends it off sooner and further; having been apart it
+> keeps nearer; play that has built up comes out as one **frisk**, a dash round you (`FriskAction`). Every scale is 1 at
+> the start of a session. **Always-on attention** (pure `CompanionGaze`): while it follows, potters, stands or lies
+> about, its eyes go every second or few to what is near, moving and new (people, other companions, creatures from
+> `AmbientPalDirector.creatures_near`, places), then away again. Tuned by `alive` in `data/companion.json` (`enabled:
+> false` turns it off); the debug readout has a "feels:" line. Tests: `test_companion_alive`. Still open: small idle
+> acts (new poses), changing its mind, rougher movement.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

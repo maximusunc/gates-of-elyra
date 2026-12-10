@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11); L-1 to L-3 and L-7 are built, the rest are open; see the section below.
+   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-7, A-1 and A-2 are built, the rest are open; see the section below.
 2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is built as L-7.)
 
@@ -352,7 +352,7 @@ In rough priority order for the cozy stage:
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1, L-2, L-3 and L-7 are built; every other item is open.** The owner chooses which to take, one
+**Status: L-1, L-2, L-3 and L-7 are built, and so are A-1 and A-2 of "Being alive" (below, after L-11); every other item is open.** The owner chooses which to take, one
 at a time, before any of it is designed in detail.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
@@ -527,6 +527,8 @@ path is the evidence, so they are one mechanism: **anticipation**.
 
 ### L-6 ⬜ Wants of its own
 
+*(Its drives are now built as A-1, under "Being alive". What is left here is the projects.)*
+
 **Idea:** slow drives that build, and small projects that last minutes, so it sometimes
 has somewhere it wants to go.
 
@@ -678,19 +680,119 @@ would care about, phrase sets for L-9, taste profiles for L-8.
 - **Risks:** generic or off-tone content; review is the real cost. It multiplies the
   other items and gives nothing without them.
 
+### Being alive (added 2026-12, owner's direction)
+
+**The worry, raised by the owner after L-7:** the L items make the companion more
+*autonomous* but not necessarily more *lifelike*. Each one is the same shape: a rule
+notices a condition, rolls a die and plays one distinct beat. Between beats it is still
+just following or pottering. A creature reads as alive from the continuous things
+underneath its decisions, so those come before most of the remaining L items:
+
+- It never fully stops (small acts: sniffing, scratching, stretching, lying down).
+- Its attention is always somewhere.
+- Its state leaks into *how* it moves, not only what it does.
+- It has rhythms over a session, so minute 40 isn't minute 2.
+- It changes its mind: hesitates, gives up halfway, gets distracted and resumes.
+- It is imperfect in how it moves: curved paths, uneven pace, inexact stopping points.
+
+Five items. A-1 and A-2 are built; the rest are open.
+
+#### A-1 ✅ Needs that build and are spent (built 2026-12; tune by playtest)
+
+This is the core of L-6's drives, pulled forward. L-6 keeps the *projects* (wanting to go
+somewhere and asking you along).
+
+**What you see:**
+- **Energy.** It runs down while the companion is up and about (roughly eight to ten
+  minutes of walking together) and comes back standing still, much faster lying down. A
+  tired companion ambles (down to 0.8 of its walking pace; it still runs to keep up),
+  roams less far, and pauses longer.
+- **Lying down.** Stand still and it comes over and lies down by you: within about 8 s
+  when tired, only after about 90 s when fresh. It is up the moment you move or call,
+  and gets up by itself once rested. Lying there warms the spot (L-7).
+- **Curiosity.** It builds while nothing is going on, faster on new ground, and is spent
+  by roaming and looking into things. Built up, it sets off sooner, goes further and
+  looks about more; spent, it stays by you longer.
+- **Closeness.** It builds while it is apart from you, more the deeper the bond, and
+  eases beside you. Having missed you, it keeps up to 30% nearer for a while.
+- **Play.** It builds over a few minutes while it is fresh and in decent spirits. When
+  it is full, it tears once round you in a loop with a hop at each end (a **frisk**),
+  and is itself again. Never when tired.
+
+**How it works:** pure `CompanionNeeds` (`scripts/world`), held on the self as `needs`
+and **not saved** (it is how it feels today). Every scale is exactly 1 at the starting
+values, so a session begins as before and drifts. The brain updates the needs each frame
+from plain facts, scales the comfortable distance and the pace (never under an order);
+`WanderAction` reads the range and pause scales; `RestAction` and `FriskAction`
+(autonomous band) are the two new beats. The view lies the body down for `at_rest`.
+
+#### A-2 ✅ Always-on attention (built 2026-12; tune by playtest)
+
+**What you see:** while it follows, potters, stands or lies about, its eyes go every
+second or few to whatever nearby is most worth a look, hold a moment and come away:
+someone walking past, another companion, one of the world's creatures, a thing coming
+into view. A curious companion looks about more, a tired one less. Something striking
+(a person arriving close by) also pricks its ears.
+
+**How it works:** pure `CompanionGaze`. A few times a second the brain hands it what is
+within 260 px (other players and their companions from `PresenceDirector.companions_near`,
+creatures from `AmbientPalDirector.creatures_near`, the world's places). Worth = kind x
+nearness x movement x "only just turned up" x "not looked at lately", with a little
+noise. The brain lets it move the eyes only during follow, wander, idle and rest: a beat
+that needs its eyes keeps them.
+
+**Tuning (A-1 and A-2):** the `alive` block in `data/companion.json` (`enabled: false`
+turns all of it off). The debug readout has a "feels:" line with the four needs and
+what its eyes are on. **Tests:** `test_companion_alive`.
+
+**Not done, or weaker than the idea:**
+- Nobody has watched it in a running game. Every number is a first guess.
+- An animal's sprite faces the way it walks, so the wandering gaze only shows while it
+  is standing or lying (or in the classic rig's eyes). Turning its head while walking
+  needs art (A-3).
+- Lying down reuses the pose made for Dozewood's nap.
+- A frisk is the only outlet for play.
+- Needs are not saved: every session starts fresh, and a portal hop only tops energy up
+  a little.
+- Friends see the results (lying down, the frisk) because they see where the companion
+  is, but not its gaze: where it looks is already sent, at the usual rate.
+- The needs don't yet feed its shape (L-1) or its mood.
+
+**Finer choices, open for review:** eight to ten minutes to tire; 8 s / 90 s before lying
+down; the frisk at all, and its size (1.25 turns, 50 to 110 px); 30% nearer after being
+apart; that needs are not saved.
+
+#### A-3 ⬜ Small idle acts
+
+Sniff the ground, scratch, stretch, shake, sit, yawn, turn its head, chosen by its needs
+and the place. The expensive one: new poses per animal through the pixel-art pipeline
+(`tools/pixelart/gait.py`). Probably the item that matters most on screen.
+
+#### A-4 ⬜ Changing its mind
+
+Hesitation before a beat, a look back at you before committing, giving up halfway,
+getting distracted by what its gaze found and then resuming. Logic only; touches every
+committed beat (roam, go ahead, favourite place, greeting).
+
+#### A-5 ⬜ Rougher movement
+
+Slightly curved paths, uneven pace, stopping a little short or long. Logic and tuning at
+the body's one steering point (`CompanionView._apply_movement`); must not break routing.
+
 ### Suggested order
 
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
-4. **L-6 Wants.** The autonomy half; better once it has places to want to go.
-5. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
+4. **Being alive: A-1 and A-2.** ✅ Built. Then **A-4, A-5** (logic) and **A-3** (art).
+5. **L-6 Wants** (the projects; its drives are A-1).
+6. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
 
 Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. Which next? (Suggested: L-6, wants of its own.)
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1 and A-2 are built too. Which next? (Suggested: A-4 and A-5, then A-3.)
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?

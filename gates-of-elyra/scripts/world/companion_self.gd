@@ -69,6 +69,8 @@ var habits: PlayerHabits = PlayerHabits.new()
 # L-7, what it REMEMBERS: worlds it knows, places where something was felt (its favourite among
 # them), and other pairs it has met (see CompanionMemory). Saved with the self.
 var memory: CompanionMemory = CompanionMemory.new()
+# A-1, how it feels TODAY: energy, curiosity, closeness, play (see CompanionNeeds). NOT saved.
+var needs: CompanionNeeds = CompanionNeeds.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -103,6 +105,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.familiarity = {}
 	s.habits = PlayerHabits.new(cfg.get("anticipate", {}).get("habits", {}))
 	s.memory = CompanionMemory.new(cfg.get("memory", {}).get("store", {}))
+	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
 	return s
 
 
@@ -669,4 +672,5 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 			s.familiarity[key] = maxf(float(data["familiarity"][key]), 0.0)
 	s.habits = PlayerHabits.from_dict(data.get("habits"), cfg.get("anticipate", {}).get("habits", {}))
 	s.memory = CompanionMemory.from_dict(data.get("memory"), cfg.get("memory", {}).get("store", {}))
+	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
 	return s

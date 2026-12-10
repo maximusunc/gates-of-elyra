@@ -582,6 +582,7 @@ func _create_directors() -> void:
 	_ambient_dir = AmbientPalDirector.new()
 	add_child(_ambient_dir)
 	_ambient_dir.setup(_scenery, _style)
+	_companion.set_creatures_source(_ambient_dir.creatures_near)   # A-2: its eyes wander to the world's creatures
 
 	_ruin = RuinController.new()
 	add_child(_ruin)
