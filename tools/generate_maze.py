@@ -455,9 +455,14 @@ def main():
     cy_world = center_of(2 * CENTER + 1)
     # Spawn just inside the south entrance, in the entrance corridor cell.
     spawn_gy = 2 * (CELLS - 1) + 1
-    spawn_x = center_of(2 * CENTER + 1)
+    gate_x = center_of(2 * CENTER + 1)
+    # You arrive a little EAST of the gap, along the entrance corridor, so the way home is in view (down and to
+    # the left, clear of the Use button) but a couple of seconds' walk off: a step the wrong way never sends a
+    # newcomer straight back to the Vale.
+    assert not any(grid[spawn_gy][2 * CENTER + 1 + k] for k in (1, 2, 3)), "the entrance corridor must run east"
+    spawn_x = gate_x + 160.0
     spawn_y = center_of(spawn_gy)
-    # The way home stands IN the entrance gap of the south perimeter, just behind where you arrive.
+    # The way home stands IN the entrance gap of the south perimeter, below the gate's corridor cell.
     entry_y = center_of(spawn_gy + 1) + 6
 
     half = SPAN / 2.0 + PAD
@@ -541,7 +546,7 @@ def main():
             "just behind where you arrive; maze_heart waits at the centre for whoever finds it."
         ),
         "portals": [
-            {"id": "maze_entry", "type": "portal", "position": [round(spawn_x, 1), round(entry_y, 1)],
+            {"id": "maze_entry", "type": "portal", "position": [round(gate_x, 1), round(entry_y, 1)],
              "color": [0.46, 0.66, 0.42], "label": "the way back to the Vale",
              "target_world": VALE_ID, "target_portal": "vale_gateway"},
             {"id": "maze_heart", "type": "portal", "position": [round(cx_world, 1), round(cy_world, 1)],

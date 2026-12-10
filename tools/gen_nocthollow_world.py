@@ -26,7 +26,7 @@ BOUNDS_MAX = (2250, 1750)
 PLAYER_SPAWN = [0, 1150]
 COMPANION_SPAWN = [-30, 1180]
 PORTALS = [
-    {"id": "nocthollow_way_home", "type": "portal", "position": [-72, 1150], "color": [0.62, 0.56, 1.0], "label": "the way back to the Vale",
+    {"id": "nocthollow_way_home", "type": "portal", "position": [-160, 1150], "color": [0.62, 0.56, 1.0], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

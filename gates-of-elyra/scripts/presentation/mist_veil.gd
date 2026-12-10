@@ -35,6 +35,8 @@ extends CanvasLayer
 ##                  position), and the lantern by each building's door (from the middle of its front). These never
 ##                  move, so they're baked ONCE into a low-res light mask over the whole world (one
 ##                  lookup per pixel, however many there are; none pop in as you approach), not looped.
+##                  Optional "portals": { radius, warm, x, y }: every portal glows through too, so the way home
+##                  shows from where you arrive however thick the mist (or the dark) is.
 ## A caller can add moving pockets (the bell's glint) through the `extra` Callable given to setup(),
 ## returning [{ pos: Vector2, radius: float, warm: float }].
 
@@ -165,6 +167,11 @@ func _collect_static(lit: Dictionary, data: Dictionary) -> void:
 			var r: Array = b["rect"]
 			_static.append({ "pos": Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3])) + Vector2(float(bc.get("x", 0.0)), float(bc.get("y", -18.0))),
 				"radius": float(bc.get("radius", 130.0)), "warm": float(bc.get("warm", 0.8)) })
+	var pc: Dictionary = lit.get("portals", {})
+	if not pc.is_empty():
+		for p in data.get("portals", []):
+			_static.append({ "pos": WorldData.to_vec2(p["position"]) + Vector2(float(pc.get("x", 0.0)), float(pc.get("y", -16.0))),
+				"radius": float(pc.get("radius", 60.0)), "warm": float(pc.get("warm", 0.3)) })
 
 
 ## Paint every static light's pocket into a low-res mask over the world (r: how much it thins the mist,

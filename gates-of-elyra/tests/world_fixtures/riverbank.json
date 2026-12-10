@@ -124,11 +124,11 @@
 		}
 	},
 	"player_spawn": [
-		70,
+		130,
 		-70
 	],
 	"companion_spawn": [
-		10,
+		100,
 		-40
 	],
 	"_trees_comment": "A treeline of woods backing the bank along the top edge, plus a few scattered mid-bank for depth, so the place feels enclosed on the land side and open onto the water.",

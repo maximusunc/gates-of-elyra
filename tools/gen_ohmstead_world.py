@@ -40,7 +40,7 @@ BOUNDS_MAX = (1600, 1216)
 PLAYER_SPAWN = [-1184, 880]
 COMPANION_SPAWN = [-1152, 904]
 PORTALS = [
-    {"id": "ohmstead_way_home", "type": "portal", "position": [-1264, 880], "color": [0.72, 0.55, 1.0], "label": "the way back to the Vale",
+    {"id": "ohmstead_way_home", "type": "portal", "position": [-1344, 880], "color": [0.72, 0.55, 1.0], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

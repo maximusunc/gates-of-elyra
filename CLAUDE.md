@@ -245,8 +245,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > world added to the catalog needs **no portal and no Vale edit**: you arrive at its spawn, and its way
 > home (any portal back, or the now-default "Return to the Vale") sets you down at the Gateway, since
 > `WorldRouter` remembers you left by it. The Gateway is the Vale's **only** doorway now (the small
-> direct portals are gone), and **every world has a small portal home beside where you arrive**, all
-> pointed at the Gateway. Portals are pixel art (`tools/gen_portal.py`): a mossy stone ring for the
+> direct portals are gone), and **every world has a small portal home in view of where you arrive**, all
+> pointed at the Gateway: about 160 px off (over a second's walk), so a step the wrong way never sends a newcomer
+> straight back (`test_world_portals`; your own home's stays by the door). In fog or dark (Steamhollow, Underroot) the
+> portal glows through (`MistVeil`, the fog's `lit.portals`). Portals are pixel art (`tools/gen_portal.py`): a mossy stone ring for the
 > small ones, a grand carved arch for the Gateway, each with a tinted swirl and glowing runes, drawn by
 > `PortalView` as y-sorted nodes in the Scenery layer so you can walk behind them.
 

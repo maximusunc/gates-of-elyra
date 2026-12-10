@@ -1163,6 +1163,6 @@
 		}
 	},
 	"portals": [
-		{"id": "clickton_way_home", "type": "portal", "position": [110, 602], "color": [1.0, 0.85, 0.3], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
+		{"id": "clickton_way_home", "type": "portal", "position": [-160, 592], "color": [1.0, 0.85, 0.3], "label": "the way back to the Vale", "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"}
 	]
 }

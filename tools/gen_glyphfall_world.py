@@ -38,7 +38,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [0, 930]
 COMPANION_SPAWN = [-30, 955]
 PORTALS = [
-    {"id": "glyphfall_way_home", "type": "portal", "position": [-76, 930], "color": [0.80, 0.86, 0.70], "label": "the way back to the Vale",
+    {"id": "glyphfall_way_home", "type": "portal", "position": [-160, 930], "color": [0.80, 0.86, 0.70], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

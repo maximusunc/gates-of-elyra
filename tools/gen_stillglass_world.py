@@ -33,7 +33,7 @@ BOUNDS_MAX = (1700, 1300)
 PLAYER_SPAWN = [-1250, 700]
 COMPANION_SPAWN = [-1280, 730]
 PORTALS = [
-    {"id": "stillglass_way_home", "type": "portal", "position": [-1322, 700], "color": [0.78, 0.88, 1.0], "label": "the way back to the Vale",
+    {"id": "stillglass_way_home", "type": "portal", "position": [-1410, 700], "color": [0.78, 0.88, 1.0], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 

@@ -489,7 +489,7 @@ review.** Nothing below changes the pitch; if any of it is wrong, say so and it 
 **What it is.** `server/priv/world_seeds/drifthallow.json` (and the test fixture) from
 `tools/gen_drifthallow_world.py`; art from `gates-of-elyra/tools/gen_drifthallow.py` over
 `tools/pixelart/drifthallow.py`; catalog id `99999999-…`, slug `drifthallow`, listed and featured, with
-the standard small portal home beside the arrival spot.
+the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `tracks`.** Spec shape (`secret.reveal`): `species` (fox), `start` (the scent
 spot, a `hare_hollow` prop you can examine), `trail` (waypoints, the last is the den), then every number
@@ -577,7 +577,7 @@ slow pale light, round trees and willows trailing vines; everything moves at hal
 day cycle). The pitch was agreed (a sleepy forest; a secret that is a place your companion dreams of: it
 only dozes where it feels safe, dreams of a landmark, and you walk there together). **Everything finer was
 decided by the builder and is listed here for review.** Catalog id `bbbbbbbb-...`, slug `dozewood`, listed
-and featured, with the standard small portal home beside the arrival spot. Layout and lore:
+and featured, with the standard small portal home in view of the arrival spot. Layout and lore:
 `tools/gen_dozewood_world.py`; art: `gates-of-elyra/tools/gen_dozewood.py` over `tools/pixelart/dozewood.py`.
 
 **The secret: reveal type `dream`.** Code: pure `DreamGate` (`scripts/world`, 16 tests), presentation
@@ -655,7 +655,7 @@ pitch; if any of it is wrong, say so and it is data or a small edit.
 **What it is.** `server/priv/world_seeds/steamhollow.json` (and the test fixture) from
 `tools/gen_steamhollow_world.py`; art from `gates-of-elyra/tools/gen_steamhollow.py` over
 `tools/pixelart/steamhollow.py`; catalog id `aaaaaaaa-…`, slug `steamhollow`, listed and featured, with the
-standard small portal home beside the arrival spot.
+standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `listen`.** Spec shape (`secret.reveal`): every number of the hearing (see below), a
 `pocket_radius`, and four hint `lines` (hear, lost, near, close). The bell is in the world from the start (a
@@ -763,7 +763,7 @@ somewhere it shouldn't, readable by timing/colour/shape plus a first-time hint; 
 players find it faster, so howls are relayed; other forms cannot howl and get a cue; bond decided in data; walk up and a
 crack opens; a new reveal type). **Everything finer was decided by the builder and is listed here for review.** Nothing
 below changes the pitch; if any of it is wrong, say so and it is data or a small edit. Catalog id `dddddddd-...`, slug
-`hollowsong`, listed and featured, with the standard small portal home beside the arrival spot.
+`hollowsong`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/hollowsong.json` (and the test fixture) from `tools/gen_hollowsong_world.py`; art
 from `gates-of-elyra/tools/gen_hollowsong.py` over `tools/pixelart/hollowsong.py`.
@@ -856,7 +856,7 @@ review.** Nothing below changes the pitch; if any of it is wrong, say so and it 
 
 **What it is.** `server/priv/world_seeds/underroot.json` (and the test fixture) from `tools/gen_underroot_world.py`;
 art from `gates-of-elyra/tools/gen_underroot.py` over `tools/pixelart/underroot.py`; catalog id `cccccccc-...`, slug
-`underroot`, listed and featured, with the standard small portal home beside the arrival spot.
+`underroot`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `follow`.** Spec shape (`secret.reveal`): every number (below) and `lines`. The heart is
 hidden until you and your companion have both arrived (`arrive_player` 130 px, `arrive_companion` 170 px), then it
@@ -949,7 +949,7 @@ companion's form and stand it in the light; the wolf's shadow is too big, the ra
 from the right place, fills the gap; the mural reacts as it nears; a door in the cliff opens; players cast shadows too;
 a new reveal type). **Everything finer was decided by the builder and is listed here for review.** Nothing below changes
 the pitch; if any of it is wrong, say so and it is data or a small edit. Catalog id `eeeeeeee-...`, slug `lanternfold`,
-listed and featured, with the standard small portal home beside the arrival spot.
+listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/lanternfold.json` (and the test fixture) from `tools/gen_lanternfold_world.py`;
 art from `gates-of-elyra/tools/gen_lanternfold.py` over `tools/pixelart/lanternfold.py`.
@@ -1067,7 +1067,7 @@ data or a small edit.
 
 **What it is.** `server/priv/world_seeds/stillglass.json` (and the test fixture) from `tools/gen_stillglass_world.py`; art
 from `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; catalog id `ffffffff-ffff-ffff-ffff-ffffffffffff`,
-slug `stillglass`, listed and featured, with the standard small portal home beside the arrival spot.
+slug `stillglass`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `reflection`.** Spec shape (`secret.reveal`): `species_pool`, `start` (where the walk resumes, a point
 ON the waterline), `trail` (waterline waypoints along the north bank, the last is where the stone surfaces), then every
@@ -1184,7 +1184,7 @@ is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/ebbmere.json` (and the test fixture) from `tools/gen_ebbmere_world.py`; art from
 `gates-of-elyra/tools/gen_ebbmere.py` over `tools/pixelart/ebbmere.py`; catalog id `14141414-…`, slug `ebbmere`, listed and
-featured, with the standard small portal home beside the arrival spot.
+featured, with the standard small portal home in view of the arrival spot.
 
 **The tide clock.** `TideClock` (`scripts/world`, pure, tested) and its Elixir twin `Server.Tide`: integer unix
 milliseconds in, one cosine per period out. Phase 0 is high water, 0.5 the lowest; `level = low + (high - low) * (0.5 + 0.5
@@ -1298,7 +1298,7 @@ and the islands' shapes form a picture pointing at the islet; the hidden bridge 
 and examine the nest; Go up offered in every shape with a cue; bond shapes it; the companion notices the islet; a new reveal
 type; the camera always returns). **Everything finer was decided by the builder and is listed here for review.** Nothing below
 changes the pitch; if any of it is wrong, say so and it is data or a small edit. Catalog id `12121212-...`, slug `loftreach`,
-listed and featured, with the standard small portal home beside the arrival spot.
+listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/loftreach.json` (and the test fixture) from `tools/gen_loftreach_world.py`; art from
 `gates-of-elyra/tools/gen_loftreach.py` over `tools/pixelart/loftreach.py`.
@@ -1415,7 +1415,7 @@ and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/thimblewick.json` (and the test fixture) from `tools/gen_thimblewick_world.py`; art
 from `gates-of-elyra/tools/gen_thimblewick.py` over `tools/pixelart/thimblewick.py`; catalog id
-`13131313-1313-1313-1313-131313131313`, slug `thimblewick`, listed and featured, with the standard small portal home beside the
+`13131313-1313-1313-1313-131313131313`, slug `thimblewick`, listed and featured, with the standard small portal home in view of the
 arrival spot.
 
 **The secret: reveal type `fetch`.** Spec shape (`secret.reveal`): `species` (the shapes that fit: `["rabbit"]`), `gaps`
@@ -1539,7 +1539,7 @@ listed here for review.**
 
 **What it is.** `server/priv/world_seeds/farmeadow.json` (and the test fixture) from `tools/gen_farmeadow_world.py`; art from
 `gates-of-elyra/tools/gen_horizon.py` over `tools/pixelart/horizon.py`; catalog id `15151515-1515-1515-1515-151515151515`, slug
-`farmeadow`, listed and featured, with the standard small portal home beside the arrival spot. Its secret is below.
+`farmeadow`, listed and featured, with the standard small portal home in view of the arrival spot. Its secret is below.
 
 **How the view works.** A world opts in with a spec `view` block (`{"projection": "perspective", ...}`), deep-merged over
 `gates-of-elyra/data/view.json` (every camera number lives there). The world itself is untouched: positions, collision, the
@@ -1654,7 +1654,7 @@ edit.
 
 **What it is.** `server/priv/world_seeds/ohmstead.json` (and the test fixture) from `tools/gen_ohmstead_world.py`; art from
 `gates-of-elyra/tools/gen_ohmstead.py` over `tools/pixelart/ohmstead.py`; catalog id `16161616-1616-1616-1616-161616161616`, slug
-`ohmstead`, listed and featured, with the standard small portal home beside the arrival spot. 3200 x 2432, seven regions: the
+`ohmstead`, listed and featured, with the standard small portal home in view of the arrival spot. 3200 x 2432, seven regions: the
 Inlet (where you arrive, south-west), the Arcade, the Cache, the Bus, the Heap, Clock Court and the Dark Sector (north-east).
 
 **The secret: reveal type `circuit`.** Spec shape: `secret.reveal` is `{ type, board, reveal_line, lit_line }`, and the board
@@ -1852,7 +1852,7 @@ here for review.** If any of it is wrong, say so and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/glyphfall.json` (and the test fixture) from `tools/gen_glyphfall_world.py`; the
 glyph atlas from `gates-of-elyra/tools/gen_glyphfall.py`; catalog id `19191919-1919-1919-1919-191919191919`, slug `glyphfall`,
-listed and featured, with the standard small portal home beside the arrival spot. 3200 x 2400, seven regions: the Margin
+listed and featured, with the standard small portal home in view of the arrival spot. 3200 x 2400, seven regions: the Margin
 (where you arrive), the Footnotes, the Inkwell, First Lines, Paragraph Wood, the Heading and the Unwritten.
 
 **The secret: reveal type `misprint`.** Spec shape: `secret.reveal` is `{ type, glyph, notice_range_low/high,
