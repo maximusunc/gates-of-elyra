@@ -928,9 +928,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 >
 > **When the whole connection drops (2026-12):** a dropped socket (a phone asleep, the wifi changing, a server restart) no longer
 > throws up the gate at once. The world pauses with a soft line in the hint pill ("Lost touch for a moment. Reconnecting…") and the
-> gate (`Lobby`) reconnects quietly up to three times (pure `ReconnectPlan`: 1, 3, 8 s); it comes back with "Back in touch.", and only
-> if every try fails does the gate show ("Lost touch with Elyra…", **Try again**, which on the web reloads the page and so picks up a
-> new build). A link that dies without closing is noticed by its heartbeat going unanswered for 10 s (pure `HeartbeatWatch` in `Net`)
+> gate (`Lobby`) reconnects quietly up to three times (pure `ReconnectPlan`: 1, 3, 8 s); it comes back with "Back in touch.". If
+> those fail the gate shows but keeps trying by itself for about three minutes more (`PATIENT_DELAYS`, long enough to ride out a server
+> restart): "Lost touch with Elyra. Trying again by itself…", with **Try again** for sooner (on the web it reloads the page and so picks
+> up a new build). A first connect that fails does the same ("Can't reach Elyra just now…"). Only when every try fails does it stop
+> ("Still can't reach Elyra…", never blaming the player's connection). A link that dies without closing is noticed by its heartbeat going unanswered for 10 s (pure `HeartbeatWatch` in `Net`)
 > and dropped the same way. The menu's Leave says "You've left Elyra…" with **Come back** (`Net.left_on_purpose`). Tests:
 > `test_reconnect`, `smoke_reconnect`, and `e2e_reconnect` (against a real server).
 
