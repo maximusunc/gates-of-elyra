@@ -40,6 +40,18 @@ var _consider_rng := RandomNumberGenerator.new()
 # stream, pre-rolled here and handed to the command actions via perception, so adding these
 # verbs leaves the action RNG and every other stream (and the seeded tests on them) untouched.
 var _command_rng := RandomNumberGenerator.new()
+# ANTICIPATION (L-2/L-3): whether it glances at, or goes ahead to, the place it thinks you're
+# heading for is one more pre-rolled decision on its own stream, so every other stream (and the
+# seeded tests on them) is untouched.
+var _anticipate_rng := RandomNumberGenerator.new()
+# What you did last, as a habit key or context ("arrive", "rod", "examine:well"...): the "from" of
+# the next habit it learns, and what its guess of your next place starts from.
+var _habit_world := ""
+var _habit_from := "arrive"
+var _intent := IntentGuess.new()
+var _guess_accum := 0.0
+var _spots: Array = []          # places the habits know the position of themselves (fishing spots)
+var _spots_stale := true
 # A one-frame latch for a player order; consumed (and cleared) by update() the next frame, so
 # a command is a single edge the command-band actions can catch, exactly like an interaction.
 var _pending_command := ""
@@ -70,16 +82,19 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_ref_rng.seed = seed_value + 2
 		_consider_rng.seed = seed_value + 3
 		_command_rng.seed = seed_value + 4
+		_anticipate_rng.seed = seed_value + 5
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
 		_ref_rng.randomize()
 		_consider_rng.randomize()
 		_command_rng.randomize()
+		_anticipate_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
 	_arbiter = CompanionArbiter.new()
+	_intent = IntentGuess.new(cfg.get("anticipate", {}).get("guess", {}))
 
 
 func behavior() -> String:
@@ -106,6 +121,30 @@ func issue_command(command: String, point = null, meta: Dictionary = {}) -> void
 ## every frame (a lead, a hold) see a whistle or a pet the player has just made, rather than overwrite it.
 func pending_command() -> String:
 	return _pending_command
+
+
+## You have just come into a world (L-2): its habits fade a little, and "arrive" is what came before
+## whatever you do next.
+func arrive(world_id: String) -> void:
+	_habit_world = world_id
+	_habit_from = "arrive"
+	_self.habits.arrive(world_id)
+	_intent.reset()
+	_spots_stale = true
+
+
+## The player did something the companion learns from (L-2). `key` is a habit key: a PLACE you went
+## to ("examine:<id>", "sit:<id>", "fish:<cell>", "leave:<id>") or a CONTEXT ("rod"). A place is
+## counted, with what came before it; either becomes the "before" of the next. `pos` is only for
+## places the world doesn't list (a fishing spot).
+func note_player_event(key: String, pos: Variant = null) -> void:
+	if key == "" or key == _habit_from:
+		return
+	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
+		_self.habits.note(_habit_world, _habit_from, key, pos)
+		_spots_stale = true
+	_habit_from = key
+	_intent.reset()
 
 
 ## A snapshot of the last frame's decision for diagnostics: the winning behavior,
@@ -146,6 +185,27 @@ func update(context: Dictionary) -> Dictionary:
 	_pending_command_point = null
 	_pending_command_meta = {}
 
+	# ANTICIPATION (L-2/L-3): a few times a second, guess where the player is heading from their
+	# habits and their path. The guess is a plain fact in perception; AnticipateAction decides what
+	# (if anything) to do about it, on its own pre-rolled dice.
+	var ant: Dictionary = _cfg.get("anticipate", {})
+	if bool(ant.get("enabled", false)) and context.has("places"):
+		_guess_accum += delta
+		if _guess_accum >= float(ant.get("interval", 0.2)):
+			if _spots_stale:
+				_spots = _self.habits.spots(_habit_world)
+				_spots_stale = false
+			var places: Array = context["places"]
+			if not _spots.is_empty():
+				places = places + _spots
+			var habit := _self.habits.habit(_habit_world, _habit_from, places, perception["player_pos"])
+			_intent.update(_guess_accum, perception["player_pos"], perception["player_velocity"], places, habit)
+			_guess_accum = 0.0
+		perception["player_goal"] = _intent.goal()
+	else:
+		perception["player_goal"] = {}
+	perception["anticipate_roll"] = _anticipate_rng.randf()
+
 	# REMEMBER: fold this frame into the persistent self, advance the fast mood (reads the
 	# discovery novelty observe just recorded), then let traits drift slowly toward how the
 	# player actually plays.
@@ -179,6 +239,8 @@ func update(context: Dictionary) -> Dictionary:
 		"has_attended": perception["has_attended"],
 		"attention_strength": perception["attention_strength"],
 		"current_area": perception["current_area"],
+		"player_goal": perception["player_goal"],
+		"habit_from": _habit_from,
 	}
 	return {
 		"move_target": proposal["move_target"],

@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11); L-1 is built, the rest are open; see the section below.
+   L-11); L-1 to L-3 are built, the rest are open; see the section below.
 2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is now proposed as L-7.)
 
@@ -352,7 +352,7 @@ In rough priority order for the cozy stage:
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1 is built; every other item is open.** The owner chooses which to take, one
+**Status: L-1, L-2 and L-3 are built; every other item is open.** The owner chooses which to take, one
 at a time, before any of it is designed in detail.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
@@ -430,38 +430,67 @@ and, as bond grew, leaned toward one signature species nearest its temperament. 
 - Only Underroot and Steamhollow carry a mood. Nocthollow and the Ruin's descent could.
 - Friends see the shifts (the form is already relayed), but with no new cue for *why*.
 
-### L-2 ⬜ A model of you (habits and anticipation)
+### L-2 ✅ A model of you, and L-3 ✅ Reading your intent (built together 2026-12; tune by playtest)
 
-**Idea:** it learns what you tend to do, where, and in what order, and acts a step ahead.
+**Idea:** it learns what you tend to go to, where, and in what order (L-2), and reads from
+your path which nearby thing you are walking to (L-3). Habit is the starting belief and the
+path is the evidence, so they are one mechanism: **anticipation**.
 
-- **What you'd see:** you select the rod and it trots to the water's edge before you do.
-  At home it goes to the tank because you always look at the fish first. It waits by the
-  portal when you have been somewhere about as long as you usually stay.
-- **How:** name a small set of player activities (walking, fishing, sitting, examining,
-  chopping, at a portal...). Keep counts of what follows what (a first-order Markov
-  table), per world. When the likeliest next activity is confident enough, a new
-  `AnticipateAction` bids to go where it happens. Confidence gate rises with bond.
-- **Fits:** new pure `PlayerModel` (`scripts/world`); facts handed in through perception;
-  table saved in the self, capped (old counts decay).
-- **Risks:** it must never look like it is steering you. It goes ahead and *waits*,
-  looking back; if you go elsewhere it comes along without fuss.
-- **Open:** which activities; whether habits are per world or shared across worlds.
+**Decided by the owner (2026-12-10):**
 
-### L-3 ⬜ Reading your intent (where you're heading)
+1. **What it does:** it often looks at the thing you're heading for; with bond it more and
+   more often trots ahead, waits there looking back, and gives a pleased hop when you
+   arrive. If you go elsewhere it just comes along.
+2. **What it learns:** things you examine, where you sit, where you fish, and the way out.
+3. **Scope:** per world, plus general tendencies that carry to worlds it doesn't know.
+4. **Low bond:** a fresh companion glances from the start; going ahead and acting on
+   habits appear and grow with bond.
 
-**Idea:** from your path over the last second or two, it guesses which nearby thing you
-are walking to.
+**How it works:**
 
-- **What you'd see:** it looks at the thing you're heading for before you arrive, or gets
-  there first and sniffs it. Walking toward a bench, it's already curling up beside it.
-- **How:** each candidate (examinables, seats, portals, water within reach) gets a
-  probability from how well your heading and speed fit a walk to it, multiplied up over a
-  short window (a small Bayesian update). Above a threshold it becomes a fact,
-  `player_goal`, that Investigate and CheckIn can read.
-- **Fits:** new pure `IntentGuess`; candidates culled by distance first; updated a few
-  times a second. Nothing saved. Pairs naturally with L-2 (habit is the prior, the path
-  is the evidence).
-- **Risks:** jitter between two close candidates; needs the arbiter-style hold and margin.
+- **Places.** A place is "<kind>:<id>": `examine:<prop id>`, `sit:<seat id>`,
+  `fish:<cell>` (where you stood to cast; casts within 96 px are one spot),
+  `leave:<portal id>`. Two contexts come before places without being one: `arrive` and
+  `rod` (you took the rod in hand).
+- **`PlayerHabits`** (`scripts/world`, pure; saved in the companion's self as `habits`).
+  Per world it counts how often you go to each place and what followed what. Across all
+  worlds it counts which *kind* follows which kind ("you usually sit after arriving").
+  `habit()` gives each place a number 0..1. Once is not a habit; three times is. Counts
+  fade 5% each time you arrive in that world, and the table is capped (16 places and 24
+  sequences a world, 24 worlds), so the save stays small.
+- **`IntentGuess`** (`scripts/world`, pure), run five times a second, not per frame. A
+  place ahead of you gets a path fit from how squarely you're heading at it, raised by
+  habit, and judged against its strongest rival. The two ends of one bench are one guess,
+  and of two things in one line it picks the nearer. A strong habit is a guess before you
+  move at all, and is dropped if you walk the other way.
+- **`AnticipateAction`** (social band, like a check-in). Once per new guess it rolls once:
+  **go ahead** with chance 0 (fresh) to 70% (fully bonded) times its confidence, else
+  **glance** with chance 35% to 90%. A guess from habit alone is trusted from 0 to fully
+  with bond. Going ahead: it trots on at 165 px/s, stops just short on your side, waits
+  looking back, and hops when you come within 70 px. It lets go after 2.5 s of the guess
+  being something else, or 8 s of waiting, and then doesn't go ahead again for 30 s (18 s
+  if you came). Any order ends it. It only goes ahead to the way out when habit says so.
+- **Wiring.** `CompanionView` gathers the places (points of interest, `PlayerView.seats`,
+  the portals) and hands the brain only those within 700 px of you plus any it has a
+  habit about; it notes sitting down and examining itself. `FishingDirector` notes the rod
+  and each cast; `world_controller` notes leaving.
+- **Cost.** One guess with a whole big world's 300 places measured 0.46 ms on desktop,
+  which is why only nearby places are sent (typically 10 to 30).
+- **Tuning:** `anticipate` in `data/companion.json` (`enabled: false` turns it off; learned
+  habits are kept). The debug readout shows "thinks you're going to: ..." with its
+  confidence, whether that came from your path or from habit, and what you did last.
+- **Tests:** `test_anticipate` (33 checks), `smoke_anticipate` (the real world scene).
+
+**Not done, or weaker than the idea:**
+
+- **How long you usually stay** is not modelled. It learns that you leave after sitting
+  on a certain log, not that you leave after ten minutes.
+- **General tendencies rarely act alone.** They need about a dozen consistent
+  observations and one clear nearest place of that kind; mostly they tip a close guess.
+- **Chopping and gathering** are not learned.
+- **Each home is its own world** to it (yours and each friend's), and counts toward the
+  24 it remembers; the least recently visited drops out first.
+- **Friends see it trot ahead** (its position is relayed), with no cue for why.
 
 ### L-4 ⬜ Reading your mood
 
@@ -602,7 +631,7 @@ would care about, phrase sets for L-9, taste profiles for L-8.
 ### Suggested order
 
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
-2. **L-2 and L-3 together.** Habit plus heading is what most reads as "it knows me".
+2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** Unlocks favourite places, and feeds L-6, L-8 and L-10.
 4. **L-6 Wants.** The autonomy half; better once it has places to want to go.
 5. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
@@ -611,7 +640,7 @@ Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, built. Which next? (Suggested: L-2 and L-3 together.)
+1. ~~Which item first?~~ L-1, L-2 and L-3 are built. Which next? (Suggested: L-7, memory.)
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. May it remember sour moments as well as good ones (L-7)?
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?

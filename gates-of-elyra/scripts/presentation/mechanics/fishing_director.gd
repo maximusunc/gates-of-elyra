@@ -56,6 +56,7 @@ const READY_RECHECK := 0.5    # s before it's asked again regardless
 var _ready_pos := Vector2.INF
 var _ready_face := Vector2.ZERO
 var _ready_age := INF
+var _rod_was_held := false
 var _allowed := true          # this world lets you fish (a spec opts out with "fishing": false)
 var _items: Dictionary = {}   # item_def_id -> { key, name, category, color, quantity }
 var _slots: Array = []        # item def id or null, per slot
@@ -256,6 +257,8 @@ func _try_cast() -> void:
 	_answer_wait = 0.0
 	_rod.set_fishing("cast", _bobber)
 	_companion.glance_toward(_bobber)
+	# Habits (L-2): where you stand to fish is a place you go to.
+	_companion.note_player_event(PlayerHabits.fish_key(_player.position), _player.position)
 	Net.cast_line()
 	_publish()
 
@@ -408,7 +411,11 @@ func _refresh_bar() -> void:
 	var item := _selected_item()
 	_use.set_item(String(item.get("key", "")), String(item.get("kind", "")), item.get("color", Color(0.8, 0.84, 0.88)))
 	# The rod (or the lantern) is in your hand while it's the selected item.
-	_rod.set_held(String(item.get("key", "")) == ROD_KEY)
+	var rod_held := String(item.get("key", "")) == ROD_KEY
+	if rod_held and not _rod_was_held:
+		_companion.note_player_event("rod")   # habits (L-2): taking out the rod often comes before a spot
+	_rod_was_held = rod_held
+	_rod.set_held(rod_held)
 	_lantern.visible = String(item.get("key", "")) == LANTERN_KEY
 	if harvest != null:
 		harvest.set_held(String(item.get("key", "")) == AXE_KEY)

@@ -51,6 +51,7 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		VisitAction.new(b_command),
 		GuideAction.new(b_command),
 		InvestigateAction.new(b_interrupt),
+		AnticipateAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
@@ -1233,3 +1234,169 @@ class VisitAction extends CompanionAction:
 			"look_at": _target,
 			"reactions": reactions,
 		}
+
+
+## ANTICIPATION (L-2/L-3): it has a guess where you're going (perception["player_goal"], from your
+## habits and your path) and shows it. Two beats, chosen once per guess on a pre-rolled die:
+##   GLANCE  it keeps pace with you and looks at the thing you're heading for. Even a fresh
+##           companion does this sometimes; a bonded one, nearly always.
+##   GO      it trots AHEAD to the place, stops on your side of it and waits, looking back at you.
+##           When you arrive it gives a pleased hop. The chance grows from nothing with bond.
+## A guess from habit alone (you haven't moved yet) is acted on more with bond too. It never steers
+## you: if you go somewhere else, or it has waited long enough, it simply lets the idea go and comes
+## along. Any order ends it at once. On the social band, like a check-in: a chosen beat that wins
+## over its own wandering and yields to a look or an order. Tuned by `anticipate` in companion.json.
+class AnticipateAction extends CompanionAction:
+	var _mode := ""              # "" | "glance" | "go" | "wait"
+	var _goal_id := ""
+	var _goal_pos := Vector2.ZERO
+	var _handled_id := ""        # the guess already decided on (acted on or let pass)
+	var _timer := 0.0
+	var _lost := 0.0             # seconds the guess has no longer been this place
+	var _empty := 0.0            # seconds with no guess at all
+	var _decide_cd := 0.0
+	var _go_cd := 0.0
+	var _glance_cd := 0.0
+	var _started := false
+	var _greet := false
+
+	func _init(band_value: int) -> void:
+		id = "anticipate"
+		band = band_value
+		behavior = "anticipate"
+
+	func tick(delta: float) -> void:
+		_decide_cd = maxf(0.0, _decide_cd - delta)
+		_go_cd = maxf(0.0, _go_cd - delta)
+		_glance_cd = maxf(0.0, _glance_cd - delta)
+
+	func commitment(cfg: Dictionary) -> float:
+		if _mode == "go" or _mode == "wait":
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var ac: Dictionary = cfg.get("anticipate", {})
+		if not bool(ac.get("enabled", false)):
+			return 0.0
+		# An order is an order: whatever it was up to, it drops it.
+		if String(perception.get("command", "")) != "":
+			_end(ac, false)
+			return 0.0
+		var goal: Dictionary = perception.get("player_goal", {})
+		var delta := float(perception.get("delta", 0.0))
+		if _mode != "":
+			return 1.0
+		if goal.is_empty():
+			# A guess that has been gone a while may be made (and decided on) afresh.
+			_empty += delta
+			if _empty >= float(ac.get("forget_after", 4.0)):
+				_handled_id = ""
+			return 0.0
+		_empty = 0.0
+		var gid := String(goal["id"])
+		if gid == _handled_id or _decide_cd > 0.0:
+			return 0.0
+		_handled_id = gid
+		_decide_cd = float(ac.get("decide_cooldown", 1.5))
+		var bond := clampf(s.bond, 0.0, 1.0)
+		var conf := clampf(float(goal.get("confidence", 0.0)), 0.0, 1.0)
+		# A guess from habit alone is trusted more as the bond deepens.
+		var trust := 1.0
+		if String(goal.get("source", "path")) == "habit":
+			trust = lerpf(float(ac.get("habit_trust_low", 0.0)), float(ac.get("habit_trust_high", 1.0)), bond)
+		var player_pos: Vector2 = perception["player_pos"]
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var gpos: Vector2 = goal["pos"]
+		var p_dist := player_pos.distance_to(gpos)
+		var go_p := 0.0
+		# Going ahead only makes sense if there is somewhere ahead to go, and it isn't too far.
+		if _go_cd <= 0.0 and p_dist >= float(ac.get("go_min_lead", 90.0)) and p_dist <= float(ac.get("go_range", 520.0)) \
+				and companion_pos.distance_to(gpos) <= float(ac.get("go_range", 520.0)) * 1.5:
+			go_p = lerpf(float(ac.get("go_low", 0.0)), float(ac.get("go_high", 0.7)), bond) * conf * trust
+			# Some places you pass all the time without meaning to go (the way out, right where you
+			# arrived): it only goes ahead to those when habit says so, never on your path alone.
+			if String(goal.get("source", "path")) == "path" and (ac.get("go_needs_habit", []) as Array).has(String(goal.get("kind", ""))):
+				go_p = 0.0
+		var glance_p := 0.0
+		if _glance_cd <= 0.0:
+			glance_p = lerpf(float(ac.get("glance_low", 0.35)), float(ac.get("glance_high", 0.9)), bond) * trust
+		var roll := float(perception.get("anticipate_roll", 1.0))
+		if roll < go_p:
+			_mode = "go"
+			_timer = float(ac.get("go_max_time", 12.0))
+		elif roll < go_p + (1.0 - go_p) * glance_p:
+			_mode = "glance"
+			_timer = float(ac.get("glance_time", 1.4))
+		else:
+			return 0.0
+		_goal_id = gid
+		_goal_pos = gpos
+		_lost = 0.0
+		_started = true
+		_greet = false
+		return 1.0
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var ac: Dictionary = cfg.get("anticipate", {})
+		var reactions: Array = []
+		if _started:
+			reactions.append("perk" if _mode == "go" else "look")
+			_started = false
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var look_at := _goal_pos
+		_timer -= delta
+		# Is the guess still this place? If it has moved on for a while, so does the companion.
+		var goal: Dictionary = perception.get("player_goal", {})
+		if goal.is_empty() or String(goal["id"]) != _goal_id:
+			_lost += delta
+		else:
+			_lost = 0.0
+		match _mode:
+			"glance":
+				# Keep pace at your side exactly as Follow would; only the eyes go to the place.
+				var dist: float = perception["dist_to_player"]
+				if dist > float(perception["follow_near"]):
+					move_target = perception["follow_point"]
+					speed = float(cfg["run_speed"]) if dist > float(cfg.get("run_distance", 200.0)) else float(cfg["walk_speed"])
+				if _timer <= 0.0:
+					_glance_cd = float(ac.get("glance_cooldown", 6.0))
+					_mode = ""
+			"go":
+				# Stop a little short, on the player's side of the place, so it's there to be met.
+				var toward := player_pos - _goal_pos
+				var stand := _goal_pos
+				if toward.length() > 1.0:
+					stand = _goal_pos + toward.normalized() * float(ac.get("stand_off", 30.0))
+				if companion_pos.distance_to(stand) > float(ac.get("arrive_distance", 14.0)):
+					move_target = stand
+					speed = float(ac.get("go_speed", 165.0))
+				else:
+					_mode = "wait"
+					_timer = float(ac.get("wait_max", 8.0))
+				if _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
+					_end(ac, false)
+			"wait":
+				look_at = player_pos
+				if player_pos.distance_to(_goal_pos) <= float(ac.get("greet_distance", 70.0)):
+					reactions.append("hop")   # you came: it knew
+					_end(ac, true)
+				elif _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
+					_end(ac, false)
+		return {
+			"behavior": behavior,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": look_at,
+			"reactions": reactions,
+		}
+
+	# Let the beat go. After going ahead (met or not) it doesn't do so again for a while, so it
+	# reads as a moment between you, not a habit of always being in front.
+	func _end(ac: Dictionary, met: bool) -> void:
+		if _mode == "go" or _mode == "wait":
+			_go_cd = float(ac.get("go_cooldown_met", 18.0)) if met else float(ac.get("go_cooldown", 30.0))
+		_mode = ""

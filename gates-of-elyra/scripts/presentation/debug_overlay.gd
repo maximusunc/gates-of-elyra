@@ -53,6 +53,12 @@ func _format(d: Dictionary) -> String:
 		int(round(float(d.get("speed", 0.0)))),
 	])
 
+	var pg: Variant = d.get("player_goal", {})
+	if pg is Dictionary and not (pg as Dictionary).is_empty():
+		lines.append("thinks you're going to: %s  (%.2f, by %s)   after: %s" % [
+			str(pg.get("id", "")), float(pg.get("confidence", 0.0)), str(pg.get("source", "")), str(d.get("habit_from", ""))])
+	else:
+		lines.append("thinks you're going to: -   after: %s" % str(d.get("habit_from", "")))
 	if d.has("form_feeling"):
 		var ff: Dictionary = d["form_feeling"]
 		var fs: Dictionary = ff.get("strengths", {})
@@ -112,7 +118,7 @@ func _format(d: Dictionary) -> String:
 	# Each drive's bid this frame, strongest-first, winner starred — the "why".
 	var scores: Dictionary = d.get("scores", {})
 	var winner := str(d.get("winner", ""))
-	var order := ["investigate", "checkin", "follow", "wander", "idle"]
+	var order := ["investigate", "anticipate", "checkin", "follow", "wander", "idle"]
 	var parts: Array = []
 	for id in order:
 		if scores.has(id):

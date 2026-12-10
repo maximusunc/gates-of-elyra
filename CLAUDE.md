@@ -232,6 +232,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
 > feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
 > old clock alone); the debug readout shows the feeling. Tests: `test_form_feeling`.
+>
+> **Anticipation (2026-12, L-2 and L-3 in `docs/companion-design.md`):** the companion guesses which **place** you're
+> going to and shows it. Places are things you examine, seats, fishing spots and the way out (`examine:<id>`,
+> `sit:<id>`, `fish:<cell>`, `leave:<id>`). Pure `PlayerHabits` (saved in the companion's self as `habits`) counts, per
+> world, where you go and what followed what, and across worlds which kind follows which; pure `IntentGuess` (five
+> times a second) weighs that against the way you're walking. `AnticipateAction` (social band) then either **glances**
+> at the place while keeping pace (even a fresh companion, sometimes) or **goes ahead**, waits looking back, and hops
+> when you arrive (never when fresh, up to 70% of sure guesses when fully bonded). A habit alone can be a guess before
+> you move ("with the rod out you go to that bank"). It never steers: go elsewhere and it lets go; any order ends it.
+> `CompanionView` gathers the places and sends the brain only those near you; `note_player_event` is how a director
+> tells it what you did. Tuned by `anticipate` in `data/companion.json` (`enabled: false` turns it off); the debug
+> readout shows the guess. Tests: `test_anticipate`, `smoke_anticipate`.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

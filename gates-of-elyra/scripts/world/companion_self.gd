@@ -63,6 +63,9 @@ var mood_valence: float = 0.0
 var mood_arousal: float = 0.0
 var short_term: Dictionary = {}
 var familiarity: Dictionary = {}
+# L-2, a model of YOU: what you tend to go to and in what order (see PlayerHabits). Saved with the
+# self, so the companion carries what it knows of you across sessions and devices.
+var habits: PlayerHabits = PlayerHabits.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -95,6 +98,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.mood_arousal = 0.0
 	s.short_term = {}
 	s.familiarity = {}
+	s.habits = PlayerHabits.new(cfg.get("anticipate", {}).get("habits", {}))
 	return s
 
 
@@ -613,6 +617,7 @@ func to_dict() -> Dictionary:
 		"mood_arousal": mood_arousal,
 		"short_term": short_term.duplicate(true),
 		"familiarity": familiarity.duplicate(true),
+		"habits": habits.to_dict(),
 	}
 
 
@@ -654,4 +659,5 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	if data.get("familiarity") is Dictionary:
 		for key in data["familiarity"]:
 			s.familiarity[key] = maxf(float(data["familiarity"][key]), 0.0)
+	s.habits = PlayerHabits.from_dict(data.get("habits"), cfg.get("anticipate", {}).get("habits", {}))
 	return s

@@ -76,6 +76,24 @@ var _form: CompanionForm = null
 var _form_feeling: FormFeeling = null
 var _form_avoid: Array = []      # species a feeling may not choose in this world (its secret's shape)
 var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it arrives before the form
+# Anticipation (L-2/L-3): the PLACES the player might be going to, as plain { id, kind, pos } facts for
+# the brain's guess: things to examine (from the points of interest), seats, and the ways out. Rebuilt
+# when one of those changes and on a slow timer (seats can be added while you're here), never per frame.
+var _places: Array = []
+var _place_ids: Dictionary = {}
+var _ways_out: Array = []        # [{ id, pos }] this world's doorways
+var _places_dirty := true
+var _places_accum := 0.0
+var _was_sitting := false
+const PLACES_REFRESH := 2.0
+# Only the places NEAR the player (plus any it has a habit about, wherever they are) go to the brain: a
+# big world has hundreds of examinables, and the guess runs several times a second. Re-culled when the
+# player has walked PLACES_RECULL px from where it was last done, or the list or the habits change.
+var _near_places: Array = []
+var _near_center := Vector2.INF
+var _near_dirty := true
+const PLACES_NEAR := 700.0
+const PLACES_RECULL := 100.0
 var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
@@ -421,6 +439,7 @@ func set_style(style: ArtStyle) -> void:
 ## index-aligned [{ pos, id, tags }] companion to `points` carrying each prop's identity, so
 ## the companion can lead the player to a specific, still-novel, appealing find.
 func set_points_of_interest(points: Array, meta: Array = []) -> void:
+	_places_dirty = true
 	_points_of_interest = points
 	_poi_meta = meta
 
@@ -430,6 +449,65 @@ func set_points_of_interest(points: Array, meta: Array = []) -> void:
 func set_world_areas(world_id: String, regions: Array) -> void:
 	_world_id = world_id
 	_regions = regions
+	if _is_local and _brain != null:
+		_brain.arrive(world_id)   # habits (L-2): "arrive" is what came before whatever you do next
+
+
+## This world's doorways, [{ id, pos }] (L-2): places the player might be heading for, so the companion
+## can learn when you usually leave and by which way. Local only.
+func set_ways_out(ways: Array) -> void:
+	_ways_out = ways
+	_places_dirty = true
+
+
+## The player did something the companion learns its habits from (L-2): a habit key, see PlayerHabits
+## ("examine:<id>", "sit:<id>", "fish:<cell>", "leave:<id>", or the context "rod"). `pos` only for a
+## place the world doesn't list (a fishing spot). Local only; a no-op for a puppet.
+func note_player_event(key: String, pos: Variant = null) -> void:
+	if _is_local and _brain != null:
+		_brain.note_player_event(key, pos)
+		_near_dirty = true   # a place it now has a habit about stays a candidate from anywhere
+
+
+## Gather the places the player might go to. Cheap, and only run when something changed or on the slow
+## timer: a few dictionary entries per examinable, seat and doorway.
+func _rebuild_places() -> void:
+	_places = []
+	_place_ids = {}
+	for m in _poi_meta:
+		var pid := String(m.get("id", ""))
+		if pid == "":
+			continue
+		_places.append({ "id": "examine:" + pid, "kind": "examine", "pos": m["pos"] })
+		_place_ids["examine:" + pid] = true
+	var seats: SeatLogic = PlayerView.seats
+	if seats != null:
+		for i in seats.size():
+			if not seats.is_enabled(i):
+				continue
+			var seat: Dictionary = seats.seat(i)
+			_places.append({ "id": _seat_key(seat, i), "kind": "sit", "pos": seat["at"] })
+	for w in _ways_out:
+		_places.append({ "id": "leave:" + String(w["id"]), "kind": "leave", "pos": w["pos"] })
+	_places_dirty = false
+	_places_accum = 0.0
+	_near_dirty = true
+
+
+func _cull_places() -> void:
+	_near_places = []
+	_near_center = _player.position
+	_near_dirty = false
+	var habits := _brain.get_self().habits
+	var r2 := PLACES_NEAR * PLACES_NEAR
+	for p in _places:
+		if _near_center.distance_squared_to(p["pos"]) <= r2 or habits.knows(_world_id, String(p["id"])):
+			_near_places.append(p)
+
+
+static func _seat_key(seat: Dictionary, index: int) -> String:
+	var sid := String(seat.get("id", ""))
+	return "sit:" + (sid if sid != "" else str(index))
 
 
 ## The world's say in the companion's shape (L-1), from its spec's `form_mood` block:
@@ -452,6 +530,9 @@ func set_world_form_mood(mood: Dictionary) -> void:
 ## thing from another (habituation/memory); the neutral `tags` let it appraise how it
 ## feels about the thing (see CompanionAppraisal).
 func notify_interaction(world_position: Vector2, id: String = "", tags: Array = []) -> void:
+	# Habits (L-2): examining one of the world's standing things is a place you went to.
+	if id != "" and _place_ids.has("examine:" + id):
+		note_player_event("examine:" + id)
 	_events.append({ "type": "interaction", "position": world_position, "id": id, "tags": tags })
 
 
@@ -503,7 +584,21 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 
+	# Anticipation (L-2/L-3): keep the list of places fresh (slowly), and notice the moment you sit down.
+	_places_accum += delta
+	if _places_dirty or _places_accum >= PLACES_REFRESH:
+		_rebuild_places()
+	var sitting: bool = _player.has_method("is_sitting") and _player.is_sitting()
+	if sitting and not _was_sitting and PlayerView.seats != null:
+		var si: int = _player.seat_index()
+		if si >= 0 and si < PlayerView.seats.size():
+			note_player_event(_seat_key(PlayerView.seats.seat(si), si))
+	_was_sitting = sitting
+	if _near_dirty or _player.position.distance_squared_to(_near_center) > PLACES_RECULL * PLACES_RECULL:
+		_cull_places()
+
 	var context := {
+		"places": _near_places,
 		"companion_pos": position,
 		"player_pos": _player.position,
 		"player_velocity": _player.velocity,
@@ -641,6 +736,9 @@ func replace_self(data: Dictionary) -> void:
 	if not _is_local or _brain == null or data.is_empty():
 		return
 	_brain = CompanionBrain.new(_cfg, 0, CompanionSelf.from_dict(data, _cfg))
+	if _world_id != "":
+		_brain.arrive(_world_id)   # the self the server sent is the one that learns this visit
+	_near_dirty = true
 	_autosave_accum = 0.0
 	_look_inited = false
 
