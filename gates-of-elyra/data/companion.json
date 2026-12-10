@@ -182,6 +182,38 @@
 		"tilt_rate": 0.45,
 		"ease_rate": 3.0
 	},
+	"_steady_comment": "A-4, STEADIER (docs/companion-design.md, Being alive). Measured before this: a fully bonded companion changed what it was doing 12.5 times a minute. min_dwell: a choice just made is held this many seconds before a rival in the SAME band may take over (a higher band still breaks in at once; an action that stops bidding lets go at once); no_dwell: actions not held (idle is the filler, so it never stands about when there is something to do). WHILE YOU WALK (over walking_speed px/s): Follow keeps bidding lerp(0, keep_pace, bond) inside its comfort distance, so a bonded companion keeps pace instead of stopping the moment it catches up (keep_pace must stay over idle's weight + commit_bonus and under wander_score_high, so a roam can still win when its time comes); and Wander's pause runs at lerp(1, walking_roam_rate, bond) of its usual rate, so it sets off on a roam far less often. bonded_pause: every pause between roams is x lerp(1, bonded_pause, bond), so a bonded companion stays by you longer between potters; and the pause does not run down while it is still coming back from the last roam (beyond its comfort distance + follow_deadzone). look_first: before a deliberate beat (walking to its favourite place, a greeting; not going ahead of you, where the head start matters) it stands this many seconds, looking at the place, and for the last look_back_at of that, at you. enabled false: as before.",
+	"steady": {
+		"enabled": true,
+		"min_dwell": 2.5,
+		"no_dwell": ["idle"],
+		"walking_speed": 20.0,
+		"keep_pace": 2.0,
+		"walking_roam_rate": 0.25,
+		"bonded_pause": 2.5,
+		"look_first": 0.7,
+		"look_back_at": 0.4
+	},
+	"_gait_comment": "A-5, ROUGHER MOVEMENT (GaitRough, at the body's one steering point; the destination never changes). behaviors: the unhurried behaviours it applies to (anything else, and any route round a wall, is walked exactly). PACE: speed x (1 + pace_amp x slow noise of period pace_period s), pace_run x as much when running. SWAY: the heading bends up to sway radians either way (noise of period sway_period s), fading to nothing from 2 x straighten to straighten px from the destination. TURNING: beyond that distance it turns at most turn_rate rad/s (when moving over turn_min_speed). EASING: within ease_distance px it slows toward ease_min of its speed. A BEAT: setting off after lag_rest s standing, in lag_behaviors, it starts lag_min..lag_max s late (x up to lag_tired when tired). enabled false: straight lines at exact speed, as before.",
+	"gait": {
+		"enabled": true,
+		"behaviors": ["follow", "wander", "rest", "recall", "anticipate", "checkin", "lead", "curious"],
+		"lag_behaviors": ["follow", "wander"],
+		"pace_amp": 0.09,
+		"pace_run": 0.4,
+		"pace_period": 2.6,
+		"sway": 0.2,
+		"sway_period": 3.4,
+		"straighten": 60.0,
+		"turn_rate": 5.0,
+		"turn_min_speed": 12.0,
+		"ease_distance": 36.0,
+		"ease_min": 0.45,
+		"lag_rest": 0.6,
+		"lag_min": 0.08,
+		"lag_max": 0.3,
+		"lag_tired": 1.8
+	},
 	"_alive_comment": "BEING ALIVE (docs/companion-design.md; A-1 CompanionNeeds, RestAction, FriskAction; A-2 CompanionGaze). NEEDS: four slow wants, 0..1, not saved (each session starts at the *_start values, where every scale below is exactly 1). ENERGY runs down while it is up and about (drain_awake per s always, plus drain_move per s at walking pace, scaled by its own speed; an energetic temperament tires stamina_high x as fast, a placid one stamina_low x), comes back standing still (recover_still per s) and lying down (recover_rest per s); arriving in a world adds arrive_energy. CURIOSITY builds build_curiosity per s while nothing is going on (x (1 + new_ground_gain) on new ground), is spent roaming (spend_roam per s) and looking into things (spend_look per s); arriving sets it to at least arrive_curiosity_known..arrive_curiosity_new. CLOSENESS builds build_apart per s while it is over apart_distance px from you (x apart_bond_low at bond 0, x 1 fully bonded), eases ease_close per s within close_distance px, and ease_pet per s while being petted. PLAY builds build_play x energy per s while energy >= play_min_energy and mood valence >= play_min_valence, else ebbs ebb_play per s; a frisk spends frisk_spend of it and frisk_energy of energy. WHAT THEY BEND: walking pace x lerp(walk_tired, walk_fresh, energy), catch-up running x lerp(run_tired, run_fresh, energy) (never under an order); comfortable distance x lerp(1, follow_close, closeness) x lerp(1, follow_loose, how curious over half x energy); roam range x lerp(range_tired, 1, energy) x lerp(range_sated, range_keen, curiosity); pause between roams x lerp(pause_sated, pause_keen, curiosity) x lerp(pause_tired, 1, energy). LYING DOWN (RestAction, autonomous band): once you have stood still (under still_speed px/s) for lerp(rest_wait_tired, rest_wait_fresh, energy) s and it is within rest_come_reach px, it walks to rest_spot px from you (if further than rest_near) and lies down; it gets up when you move, at an order, or by itself after rest_min s once energy reaches rest_until. FRISK (FriskAction): when play reaches a mark rolled each time between frisk_at_low and frisk_at_high, with energy >= frisk_min_energy and you within frisk_reach px, it runs frisk_turns turns round you at run_speed x frisk_speed on a circle of frisk_radius_min..max px (its distance when it starts), a hop at each end; at most frisk_max_time s, then not for frisk_cooldown s. GAZE (CompanionGaze): every gaze_interval s it takes in what is within radius px: other people, their companions, creatures, and the world's places. When it is following, pottering, idling or lying down, every lerp(gap_calm, gap_keen, curiosity, less when tired) s (x 0.6..1.4) it looks at the most interesting one for dwell_min..dwell_max s: worth = kinds[kind] x (1 near .. far_weight at the edge) x (1 + motion_gain x speed / motion_ref) x new_boost for its first new_time s in view x bored_weight for bored_time s after being looked at, +/- noise; nothing under threshold is looked at; a worth of startle or more also pricks its ears. enabled false: none of it runs.",
 	"alive": {
 		"enabled": true,

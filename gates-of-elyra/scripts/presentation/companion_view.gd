@@ -93,6 +93,7 @@ var _others_source := Callable()
 var _others: Array = []
 var _creatures_source := Callable()   # A-2: the world's creatures near a point, for its eyes to wander to
 var _creatures: Array = []
+var _gait: GaitRough           # A-5: rougher movement (null when off, or on a puppet)
 var _others_accum := 0.0
 var _settled := false
 const PLACES_REFRESH := 2.0
@@ -607,6 +608,8 @@ func _ready() -> void:
 		# immediately — and so headless/smoke runs work with no server attached.
 		var placeholder := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 		_brain = CompanionBrain.new(_cfg, 0, placeholder)
+		if bool(_cfg.get("gait", {}).get("enabled", false)):
+			_gait = GaitRough.new(_cfg["gait"])
 		_init_daemon_form()
 	if _style == null:
 		_style = ArtStyle.load_style()
@@ -881,7 +884,16 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 			_nav_agent.reset()
 	var to_target := target - position
 	var desired_velocity := Vector2.ZERO
-	if to_target.length() > 2.0 and speed > 0.0:
+	if _gait != null and _is_local:
+		# A-5: the same destination, walked a little less like a machine (never while a route
+		# round a wall is being followed, or under an order: GaitRough leaves those exact).
+		desired_velocity = _gait.desired(delta, position, target, speed, velocity, {
+			"behavior": String(intent.get("behavior", "")),
+			"routing": target != (intent["move_target"] as Vector2),
+			"energy": _brain.get_self().needs.energy,
+			"walk_speed": float(_cfg["walk_speed"]),
+		})
+	elif to_target.length() > 2.0 and speed > 0.0:
 		desired_velocity = to_target.normalized() * speed
 	# Hold still while pointing: the companion stops to point out a salamander. We zero the DESIRED
 	# velocity (not the velocity itself) so the body decelerates to a stop through the same accel ease

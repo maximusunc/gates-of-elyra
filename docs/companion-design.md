@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-7, A-1 and A-2 are built, the rest are open; see the section below.
+   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open; see the section below.
 2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is built as L-7.)
 
@@ -352,7 +352,7 @@ In rough priority order for the cozy stage:
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1, L-2, L-3 and L-7 are built, and so are A-1 and A-2 of "Being alive" (below, after L-11); every other item is open.** The owner chooses which to take, one
+**Status: L-1, L-2, L-3 and L-7 are built, and so are A-1, A-2, A-4 and A-5 of "Being alive" (below, after L-11); every other item is open.** The owner chooses which to take, one
 at a time, before any of it is designed in detail.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
@@ -768,23 +768,89 @@ Sniff the ground, scratch, stretch, shake, sit, yawn, turn its head, chosen by i
 and the place. The expensive one: new poses per animal through the pixel-art pipeline
 (`tools/pixelart/gait.py`). Probably the item that matters most on screen.
 
-#### A-4 ⬜ Changing its mind
+#### A-4 ✅ Steadier, and a look before it goes (built 2026-12)
 
-Hesitation before a beat, a look back at you before committing, giving up halfway,
-getting distracted by what its gaze found and then resuming. Logic only; touches every
-committed beat (roam, go ahead, favourite place, greeting).
+**What the owner asked for.** The item was proposed as "changing its mind": hesitation, giving
+up halfway, getting distracted. The owner's answer was that it already seems distracted,
+because its actions switch so often. So this was built the other way round: **it holds a
+choice longer**, and the only thing kept from the proposal is a short look before a
+deliberate beat. Giving up halfway and getting distracted were **not built**.
 
-#### A-5 ⬜ Rougher movement
+**What it does** (the `steady` block in `data/companion.json`; `enabled: false` restores the
+old behaviour):
 
-Slightly curved paths, uneven pace, stopping a little short or long. Logic and tuning at
-the body's one steering point (`CompanionView._apply_movement`); must not break routing.
+- **A choice just made is held.** For its first 2.5 s (`min_dwell`) the running action cannot
+  be outbid by another in the same band (`CompanionArbiter`). A higher band (an order, a
+  startle) still breaks in at once, and it lets go at once if it stops wanting it. Standing
+  idle is exempt, so it never stands rooted while you walk off.
+- **It keeps pace while you walk.** Before, Follow stopped bidding the moment it caught up, so
+  a walk was follow, stand, follow, stand. Now Follow keeps a bid while you are moving
+  (`keep_pace`, scaled by bond), so it stays in "follow" for the whole walk.
+- **It roams less while you walk, and never straight after a roam.** The pause between roams
+  runs at a quarter speed for a fully bonded companion while you are walking
+  (`walking_roam_rate`), does not run at all while it is still on its way back to you, and is
+  up to 2.5 times longer with bond (`bonded_pause`).
+- **A look before it goes.** Before walking to its favourite place or over to a companion it
+  knows, it stands about 0.7 s (`look_first`), looking at the place and then at you
+  (`RecallAction`). **Not** before going ahead of you (L-3): there the pause cost it the head
+  start, so it arrived after you and the beat was lost. Open for review.
+
+**Measured** (six seeds, ten simulated minutes each, you walking 20 s and standing 20 s):
+
+| Bond | Switches a minute, before | after | Roams a minute, before | after |
+|---|---|---|---|---|
+| 0.3 | 3.5 | 4.8 | 1.6 | 1.8 |
+| 0.7 | 7.9 | 6.0 | 3.3 | 2.0 |
+| 1.0 | 11.7 | 9.0 | 5.0 | 3.0 |
+
+So a fully bonded companion roams off 40% less often. A fresh one is about the same (the
+changes scale with bond; a fresh companion was already slow to switch). Each roam is still
+three switches (off, back, stand), which is why the switch count falls less than the roams.
+
+**A question this raised, not acted on.** Even fully bonded it is within 120 px of you only
+about 29% of the time (18% before). That comes from tuning that predates this item: a roam
+goes at least 300 px (`wander_min_radius`), and it only comes back once it is 220 px beyond
+its follow distance (`follow_deadzone`). If "always near me" is what a deep bond should feel
+like, those are the numbers to change. Owner's call.
+
+**Tests:** `test_companion_steady` (the hold and its exceptions, keeping pace, fewer roams,
+the look).
+
+#### A-5 ✅ Rougher movement (built 2026-12)
+
+It used to walk like a cursor: a ruler-straight line at an exact speed, starting the instant
+you did. Pure `GaitRough` (`scripts/world`) now sits at the body's one steering point
+(`CompanionView._apply_movement`) and changes how it gets somewhere, never where:
+
+- **A beat late.** After standing a while it sets off 0.08 to 0.3 s after it decides to, a
+  different beat each time, longer when tired. Only when following or roaming.
+- **Uneven pace.** Its speed drifts by up to 9% either way over a few seconds (less when
+  running).
+- **A shallow curve.** It leans a little to one side and back, and turns at a limited rate
+  instead of snapping round. Both fade out over the last 60 px, so it always arrives on the
+  spot.
+- **It eases in** over the last 36 px instead of stopping dead.
+
+**What it leaves alone:** anything under an order (come, a pet, go look, a lead, a guide), and
+any stretch where it is routing round a wall, are walked exactly as before, so no puzzle or
+route can be broken by it. Other players' companions on your screen are unchanged (they
+already follow the positions sent). The seed is the companion's own, so each walks its own
+way. Cost: a few sines per frame for your own companion only.
+
+Tuned by the `gait` block in `data/companion.json` (`enabled: false` restores the straight
+line). **Tests:** `test_companion_steady` (forty walks all arrive, by a road at most a little
+longer; pace within bounds; orders and routes exact; the late start).
+
+**Not done:** stopping a little short or long of where it meant to (it would shift where it
+stands relative to seats and marks). Neither item has been seen in a running game by anyone
+but the tests: the numbers are first guesses to be felt.
 
 ### Suggested order
 
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
-4. **Being alive: A-1 and A-2.** ✅ Built. Then **A-4, A-5** (logic) and **A-3** (art).
+4. **Being alive: A-1, A-2, A-4 and A-5.** ✅ Built. Then **A-3** (art).
 5. **L-6 Wants** (the projects; its drives are A-1).
 6. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
 
@@ -792,11 +858,12 @@ Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1 and A-2 are built too. Which next? (Suggested: A-4 and A-5, then A-3.)
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4 and A-5 are built too. Which next? (Suggested: A-3.)
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
 5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
+6. Should a deeply bonded companion stay nearer? It is within 120 px about 29% of the time (see A-4).
 
 ---
 

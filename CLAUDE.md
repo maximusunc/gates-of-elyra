@@ -267,8 +267,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the start of a session. **Always-on attention** (pure `CompanionGaze`): while it follows, potters, stands or lies
 > about, its eyes go every second or few to what is near, moving and new (people, other companions, creatures from
 > `AmbientPalDirector.creatures_near`, places), then away again. Tuned by `alive` in `data/companion.json` (`enabled:
-> false` turns it off); the debug readout has a "feels:" line. Tests: `test_companion_alive`. Still open: small idle
-> acts (new poses), changing its mind, rougher movement.
+> false` turns it off); the debug readout has a "feels:" line. Tests: `test_companion_alive`.
+>
+> **Steadier, and rougher movement (2026-12, A-4 and A-5):** the owner found it switched actions too often, so A-4 was
+> built as the opposite of "changing its mind". A choice just made is held 2.5 s against others in its band
+> (`CompanionArbiter`; higher bands still break in, idle is exempt); Follow keeps bidding while you walk, so it keeps
+> pace; the pause between roams runs slower while you walk and not at all on its way back, longer with bond; and before
+> walking to its favourite place or a companion it knows it stands a moment, looking there and then at you. Tuned by
+> `steady`. Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
+> off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
+> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

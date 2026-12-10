@@ -36,6 +36,18 @@ class_name CompanionActions
 ## can't. (Commitment is also where a future graded danger-era salience would generalize.)
 
 
+## A-4, A LOOK BEFORE IT GOES: how long a deliberate beat (going ahead, its favourite place, a
+## greeting) stands first, and where it looks meanwhile: at the place, then back at you.
+static func look_first(cfg: Dictionary) -> float:
+	var st: Dictionary = cfg.get("steady", {})
+	return float(st.get("look_first", 0.0)) if bool(st.get("enabled", false)) else 0.0
+
+
+static func look_first_at(cfg: Dictionary, left: float, place: Vector2, player_pos: Vector2) -> Vector2:
+	var total := maxf(float(cfg.get("steady", {}).get("look_first", 0.0)), 0.001)
+	return place if left / total > float(cfg.get("steady", {}).get("look_back_at", 0.4)) else player_pos
+
+
 static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 	# Array order breaks exact ties in the arbiter (earlier wins), which is why Follow is
 	# listed before Wander: the leash backstop should never lose a coin-flip to a roam.
@@ -309,14 +321,21 @@ class FollowAction extends CompanionAction:
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
 		var dist: float = perception["dist_to_player"]
 		var near := float(perception["follow_near"])
+		# A-4 (steadier): while you are walking, a bonded companion KEEPS PACE: it goes on
+		# following inside its comfort distance instead of stopping the instant it catches up
+		# (which made it stop, potter off and chase again every few seconds).
+		var st: Dictionary = cfg.get("steady", {})
+		var pace := 0.0
+		if bool(st.get("enabled", false)) and (perception.get("player_velocity", Vector2.ZERO) as Vector2).length() >= float(st.get("walking_speed", 20.0)):
+			pace = lerpf(0.0, float(st.get("keep_pace", 2.0)), s.bond)
 		if dist <= near:
-			return 0.0
+			return pace
 		var eager_high := float(cfg.get("follow_eager_high", 5.0))
 		# Inside the comfort bubble just past the comfort distance, pull only gently so the
 		# autonomous beats can win and the companion mills about instead of snapping rigid.
 		var deadzone := float(cfg.get("follow_deadzone", 0.0))
 		if dist <= near + deadzone:
-			return lerpf(0.0, eager_high * 0.25, s.bond)
+			return maxf(pace, lerpf(0.0, eager_high * 0.25, s.bond))
 		# Eagerness rises with the bond and is coloured by the clinginess trait.
 		var eager := lerpf(float(cfg.get("follow_eager_low", 5.0)), eager_high, s.bond)
 		eager = CompanionTraits.apply_mult(eager, { "trait": "clinginess", "lo": 0.8, "hi": 1.2 }, s, cfg)
@@ -398,6 +417,10 @@ class WanderAction extends CompanionAction:
 		_newness = float(perception.get("world_newness", 0.0))
 		_alive = bool(cfg.get("alive", {}).get("enabled", false))
 		_need_pause = s.needs.pause_scale() if _alive else 1.0
+		# A-4 (steadier): a bonded companion stays put by you longer between potters.
+		var st0: Dictionary = cfg.get("steady", {})
+		if bool(st0.get("enabled", false)):
+			_need_pause *= lerpf(1.0, float(st0.get("bonded_pause", 1.0)), clampf(s.bond, 0.0, 1.0))
 		if _state == ROAM:
 			# Give up a target the player has dragged out of our OWN reachable range (range
 			# + a slack margin, seeded from the comfort bubble so a small drift never trips
@@ -409,6 +432,18 @@ class WanderAction extends CompanionAction:
 				_pause_timer = _roll_pause(cfg, rng, s.bond, CompanionTraits.value(s, cfg, "energy"))
 				return 0.0
 			return _roam_score(s, cfg)
+		# A-4 (steadier): while you are walking, a bonded companion's wish to roam builds much more
+		# slowly (tick() already took the full delta; give most of it back).
+		var st: Dictionary = cfg.get("steady", {})
+		if _pause_timer > 0.0 and bool(st.get("enabled", false)):
+			var back := 0.0
+			if (perception.get("player_velocity", Vector2.ZERO) as Vector2).length() >= float(st.get("walking_speed", 20.0)):
+				back = 1.0 - lerpf(1.0, float(st.get("walking_roam_rate", 0.25)), clampf(s.bond, 0.0, 1.0))
+			# The pause is time spent settled: it doesn't run down while it is still on its way
+			# back to you from the last roam (or it would be off again the moment it arrived).
+			if float(perception["dist_to_player"]) > float(perception.get("follow_near", 0.0)) + float(cfg.get("follow_deadzone", 0.0)):
+				back = 1.0
+			_pause_timer += float(perception.get("delta", 0.0)) * back
 		# Paused: ready to set off once the timer elapses and the player is close enough
 		# that wandering, not following, is the thing to be doing.
 		if _pause_timer <= 0.0 and perception["dist_to_player"] <= float(cfg["follow_far"]):
@@ -1437,6 +1472,7 @@ class RecallAction extends CompanionAction:
 	var _meet_cd := 0.0
 	var _started := false
 	var _arrived := false
+	var _consider := 0.0         # A-4: a moment's look at the place, then at you, before it goes
 
 	func _init(band_value: int) -> void:
 		id = "recall"
@@ -1519,6 +1555,13 @@ class RecallAction extends CompanionAction:
 			reactions.append("perk" if _mode == "greet" or _mode == "fav_go" else "look")
 			_started = false
 		_timer -= delta
+		# A-4: before it sets off somewhere on purpose, it looks there, then at you.
+		if _consider < 0.0:
+			_consider = CompanionActions.look_first(cfg) if _mode == "fav_go" or _mode == "greet" else 0.0
+		if _consider > 0.0:
+			var first := CompanionActions.look_first_at(cfg, _consider, _pos, player_pos)
+			_consider = maxf(0.0, _consider - delta)
+			return { "behavior": behavior, "move_target": companion_pos, "desired_speed": 0.0, "look_at": first, "reactions": reactions }
 		match _mode:
 			"fav_go":
 				if companion_pos.distance_to(_pos) > arrive:
@@ -1580,6 +1623,7 @@ class RecallAction extends CompanionAction:
 		_timer = time
 		_started = true
 		_arrived = false
+		_consider = -1.0   # set on the first act(), which has the config
 
 	func _end(mc: Dictionary) -> void:
 		if _mode == "fav_go" or _mode == "fav_stay":
