@@ -895,7 +895,7 @@ Each is a playtest: build one, go and feel it, then choose the next.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
 5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
 6. ~~Should a deeply bonded companion stay nearer?~~ Yes: tuned (A-4, "Closeness").
-7. Should closeness arrive earlier in the bond? At half bond it is still off screen over 80% of the time (A-4, "Open: the middle of the bond").
+7. ~~Should closeness arrive earlier in the bond?~~ No: the owner likes it as a curve (played 2026-12, "feels more alive").
 
 ---
 
