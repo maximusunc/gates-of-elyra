@@ -76,14 +76,14 @@ class Study:
         self.limb([(x - width * 0.25, y) for x, y in pts], width * 0.5, "d")
 
     # -- rendering --
-    def head(self, species, cx, cy, tilt=0.0):
+    def head(self, species, cx, cy, tilt=0.0, stamp="side"):
         """The head: drawn smooth for the picture; for the sprite, the animal's OWN pixel head
         (cut from its standing map, so a sitting fox has the face of the walking one) is set
         down at the same place and tilt."""
         self._in_head = True
         HEAD_DRAW[species](self, cx, cy, tilt)
         self._in_head = False
-        self.heads.append((species, cx, cy, tilt))
+        self.heads.append((species, cx, cy, tilt, stamp))
 
     def _tone_image(self, scale, pixel_heads=False):
         """An 'L' image of tone codes (0 empty) at `scale` px per sprite unit, no smoothing."""
@@ -94,10 +94,11 @@ class Study:
                 continue
             d.polygon([(x * scale, y * scale) for x, y in pts], fill=TONES[tone])
         if pixel_heads:
-            for species, cx, cy, tilt in self.heads:
-                stamp, (ox, oy) = _head_stamp(species, scale)
-                # Whole-pixel placement when upright, so the hand-drawn head lands exactly.
-                if abs(tilt) < 8:
+            for species, cx, cy, tilt, which in self.heads:
+                stamp, (ox, oy) = _head_stamp(species, scale, which)
+                # Whole-pixel placement when upright (or when the stamp is already drawn at
+                # its tilt), so the hand-drawn head lands exactly.
+                if abs(tilt) < 8 or which != "side":
                     x0, y0 = round(cx - ox) * scale, round(cy - oy) * scale
                     img.paste(stamp, (x0, y0), stamp.point(lambda v: 255 if v else 0))
                 else:
@@ -167,9 +168,41 @@ HEAD_BOX = {
 _CODE = {"1": 1, "2": 2, "3": 3, "E": 4}
 
 
-def _head_stamp(species, scale):
-    (x0, y0, x1, y1), (cx, cy) = HEAD_BOX[species]
-    grid = directions.SIDE_MAPS[species]
+# Heads drawn by hand at a tilt a turned stamp can't survive: nose to the ground.
+# (rows, centre of the skull in the stamp)
+HEAD_DOWN = {
+    "fox": ([
+        ".2...2....",
+        ".21.12....",
+        ".2222222..",
+        ".23333332.",
+        ".2333E332.",
+        ".23333332.",
+        "..2233332.",
+        "....23332.",
+        ".....2331.",
+        "......22..",
+    ], (4.5, 4.5)),
+    "cat": ([
+        ".2...2...",
+        ".21.12...",
+        ".2222222.",
+        ".23333332",
+        ".23333332",
+        ".2333E332",
+        "..2333321",
+        "...2222..",
+    ], (4.5, 4.5)),
+}
+
+
+def _head_stamp(species, scale, which="side"):
+    if which == "down":
+        rows, (cx, cy) = HEAD_DOWN[species]
+        grid, x0, y0, x1, y1 = rows, 0, 0, len(rows[0]) - 1, len(rows) - 1
+    else:
+        (x0, y0, x1, y1), (cx, cy) = HEAD_BOX[species]
+        grid = directions.SIDE_MAPS[species]
     img = Image.new("L", ((x1 - x0 + 1) * scale, (y1 - y0 + 1) * scale), 0)
     d = ImageDraw.Draw(img)
     for y in range(y0, y1 + 1):
@@ -213,44 +246,43 @@ def _fox_tail(s, pts, width=3.2):
 
 def fox_sit():
     s = Study()
-    _fox_tail(s, [(9.0, 24.2), (5.0, 24.4), (3.2, 22.6)])
-    s.leg([(20.6, 17.5), (20.9, 25.2)], 1.9)                 # far front leg
-    s.rim(11.6, 21.4, 5.2, 4.7)                              # haunch
-    s.limb([(12.5, 20.5), (18.3, 15.6)], 7.6, "b")            # back, sloping up to the shoulders
-    s.limb([(13.6, 21.0), (18.6, 16.8)], 5.2, "l")            # chest and belly
-    s.limb([(10.5, 25.2), (15.6, 25.2)], 1.7, "d")            # hind foot
-    s.leg([(18.6, 17.5), (18.8, 25.2)], 2.1)                 # near front leg
-    s.limb([(18.4, 15.0), (19.6, 11.5)], 4.6, "l")            # neck ruff
-    s.head("fox", 19.6, 9.2, -4)
+    _fox_tail(s, [(9.6, 24.4), (6.4, 24.6), (4.8, 23.2)], 2.8)
+    s.leg([(20.4, 19.0), (20.6, 25.2)], 1.8)                 # far front leg
+    s.rim(12.2, 22.0, 4.3, 3.9)                              # haunch
+    s.limb([(13.0, 21.2), (18.0, 17.4)], 6.2, "b")            # back, sloping up to the shoulders
+    s.limb([(14.0, 21.6), (18.2, 18.4)], 4.0, "l")            # chest and belly
+    s.limb([(11.4, 25.3), (15.4, 25.3)], 1.6, "d")            # hind foot
+    s.leg([(18.6, 19.0), (18.8, 25.2)], 2.0)                 # near front leg
+    s.limb([(18.2, 16.8), (19.2, 14.2)], 4.0, "l")            # neck ruff
+    s.head("fox", 19.6, 11.0, -4)
     return s
 
 
 def fox_sniff():
     s = Study()
-    _fox_tail(s, [(7.6, 17.6), (4.6, 16.4), (2.8, 14.4)])
-    s.leg([(11.2, 19.5), (10.6, 25.2)], 1.9)                 # far hind
-    s.leg([(20.4, 20.5), (21.2, 25.2)], 1.9)                 # far front
-    s.rim(14.4, 18.6, 8.2, 3.5, 7)                           # body, shoulders dipped
-    s.leg([(9.2, 19.5), (8.6, 25.2)], 2.1)                   # near hind
-    s.leg([(18.6, 20.6), (19.2, 25.2)], 2.1)                 # near front
-    s.limb([(20.6, 18.6), (23.2, 20.6)], 4.4, "b")            # neck, reaching down
-    s.limb([(20.8, 19.4), (23.0, 21.0)], 2.6, "l")
-    s.head("fox", 23.6, 20.6, 38)
+    _fox_tail(s, [(8.0, 17.2), (5.2, 15.6), (3.6, 13.6)], 2.8)
+    s.leg([(11.4, 20.5), (10.8, 25.2)], 1.8)                 # far hind
+    s.leg([(20.2, 21.2), (20.8, 25.2)], 1.8)                 # far front
+    s.rim(14.4, 19.4, 7.2, 2.9, 13)                          # body, shoulders dipped
+    s.leg([(9.6, 20.5), (9.0, 25.2)], 2.0)                   # near hind
+    s.leg([(18.6, 21.2), (19.0, 25.2)], 2.0)                 # near front
+    s.limb([(20.4, 20.6), (22.6, 21.2)], 3.2, "b")            # neck, reaching down
+    s.head("fox", 24.6, 20.2, 38, "down")
     return s
 
 
 def fox_stretch():
     s = Study()
-    _fox_tail(s, [(8.4, 14.6), (5.6, 11.6), (5.4, 8.2)])
-    s.leg([(10.6, 17.5), (11.2, 25.2)], 1.9)                 # far hind, straight
-    s.limb([(19.5, 22.6), (26.6, 24.9)], 1.7, "d")            # far foreleg along the ground
-    s.rim(10.0, 16.4, 4.4, 3.8)                              # rump, held high
-    s.limb([(10.5, 16.6), (19.4, 21.4)], 6.4, "b")            # back sloping down to the shoulders
-    s.limb([(11.5, 17.6), (19.0, 21.7)], 4.0, "l")
-    s.leg([(8.6, 17.5), (9.0, 25.2)], 2.1)                   # near hind
-    s.limb([(19.0, 23.6), (26.0, 25.3)], 2.0, "b")            # near foreleg along the ground
-    s.limb([(19.6, 21.0), (21.6, 19.0)], 4.2, "l")            # neck
-    s.head("fox", 22.4, 17.6, -6)
+    _fox_tail(s, [(8.8, 16.0), (6.4, 13.4), (6.2, 10.6)], 2.8)
+    s.leg([(11.0, 19.0), (11.4, 25.2)], 1.8)                 # far hind, straight
+    s.limb([(19.4, 23.2), (25.6, 25.0)], 1.6, "d")            # far foreleg along the ground
+    s.rim(10.4, 17.8, 3.8, 3.2)                              # rump, held high
+    s.limb([(10.8, 18.0), (19.0, 22.0)], 5.4, "b")            # back sloping down to the shoulders
+    s.limb([(11.8, 18.8), (18.8, 22.2)], 3.2, "l")
+    s.leg([(9.0, 19.0), (9.4, 25.2)], 2.0)                   # near hind
+    s.limb([(19.0, 24.0), (25.0, 25.4)], 1.8, "b")            # near foreleg along the ground
+    s.limb([(19.4, 21.4), (21.0, 19.8)], 3.6, "l")            # neck
+    s.head("fox", 21.8, 18.8, -6)
     return s
 
 
@@ -276,14 +308,14 @@ def _cat_head(s, cx, cy, tilt=0.0):
 
 def cat_sit():
     s = Study()
-    s.limb([(8.6, 24.8), (13.5, 25.3), (17.5, 25.4)], 1.7, "b")   # tail wrapped round its feet
-    s.leg([(19.6, 19.0), (19.8, 25.2)], 1.7)
-    s.rim(11.8, 21.8, 4.6, 4.2)                              # haunch
-    s.limb([(12.6, 21.0), (17.4, 17.4)], 6.6, "b")
-    s.limb([(13.4, 21.4), (17.6, 18.2)], 4.4, "l")
-    s.limb([(10.8, 25.3), (14.8, 25.3)], 1.6, "d")
-    s.leg([(17.8, 19.0), (18.0, 25.2)], 1.9)
-    s.head("cat", 18.2, 13.2, -3)
+    s.limb([(8.4, 24.9), (13.5, 25.4), (16.4, 25.4)], 1.6, "b")   # tail wrapped round its feet
+    s.leg([(20.4, 19.6), (20.6, 25.2)], 1.6)
+    s.rim(11.4, 22.0, 4.2, 3.9)                              # haunch
+    s.limb([(12.6, 20.8), (17.8, 17.6)], 5.4, "b")
+    s.limb([(13.4, 21.2), (17.8, 18.4)], 3.4, "l")
+    s.limb([(10.6, 25.3), (14.4, 25.3)], 1.5, "d")
+    s.leg([(18.8, 19.6), (19.0, 25.2)], 1.8)
+    s.head("cat", 18.6, 13.6, -3)
     return s
 
 
@@ -292,11 +324,11 @@ def cat_sniff():
     s.limb([(7.8, 18.6), (5.6, 17.0), (5.4, 14.0)], 1.7, "b")     # tail up, curious
     s.leg([(10.8, 20.5), (10.4, 25.2)], 1.7)
     s.leg([(19.0, 21.2), (19.6, 25.2)], 1.7)
-    s.rim(13.6, 19.8, 7.0, 3.1, 6)
+    s.rim(13.2, 20.0, 6.6, 2.9, 12)
     s.leg([(9.0, 20.5), (8.6, 25.2)], 1.9)
     s.leg([(17.4, 21.4), (17.8, 25.2)], 1.9)
-    s.limb([(19.0, 19.8), (21.0, 21.2)], 3.8, "b")
-    s.head("cat", 21.6, 21.6, 32)
+    s.limb([(18.8, 21.0), (20.6, 21.6)], 3.0, "b")
+    s.head("cat", 22.4, 21.6, 32, "down")
     return s
 
 
