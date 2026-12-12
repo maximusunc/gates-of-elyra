@@ -105,6 +105,8 @@ class Parts:
 
 def render(parts, yaw_deg):
     """-> (tone, depth) arrays at CELL x CELL. tone 0 is empty; depth grows toward the eye."""
+    if hasattr(parts, "render"):      # a pose of a 3D model (model_rig.py) draws itself
+        return parts.render(yaw_deg)
     n = CELL * SS
     k = CELL / UNITS * SS                       # samples per unit
     a = math.radians(yaw_deg)
