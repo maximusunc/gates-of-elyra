@@ -43,7 +43,7 @@ GROUND = 26.5       # the ground line, in units from the cell's top
 PITCH = math.radians(28)
 VIEWS = {"down": 90, "down_right": 45, "right": 0, "up_right": -45, "up": -90}
 
-D, B, L, E = 1, 2, 3, 4        # dark, base, light, eye
+D, B, L, E, K = 1, 2, 3, 4, 5  # dark, base, light, eye, keratin (a beak, bare legs: not the coat)
 SHADOW = 8                     # added to a shade: the same colour, a step darker
 
 
@@ -178,8 +178,8 @@ def colourise(tone, depth, ramp, step=1.1):
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         other = np.roll(depth, (dy, dx), axis=(0, 1))
         behind |= (other - depth > step * k) & (t > 0) & (np.roll(t, (dy, dx), axis=(0, 1)) > 0)
-    t = np.where(behind & (t != E) & (t < SHADOW), t + SHADOW, t)
-    cols = {D: ramp[0], B: ramp[1], L: ramp[2], E: (22, 18, 24)}
+    t = np.where(behind & (t != E) & (t != K) & (t < SHADOW), t + SHADOW, t)
+    cols = {D: ramp[0], B: ramp[1], L: ramp[2], E: (22, 18, 24), K: (222, 150, 58)}
     img = np.zeros((CELL, CELL, 4), np.uint8)
     for v in np.unique(t):
         if v == 0:

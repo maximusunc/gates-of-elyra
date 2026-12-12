@@ -62,7 +62,7 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var rf := _facing_row(look, rows)
 	var row := int(rf[0])
 	var flip := bool(rf[1])
-	if moving and fly_row >= 0:
+	if moving and fly_row >= 0 and not bool(cfg.get("fly_all", false)):
 		# Airborne cycle reads as a profile: face strictly left/right of travel.
 		row = fly_row
 		flip = look.x < 0.0

@@ -85,7 +85,8 @@ def bake_rig_sheet(species, variant):
     ramp = animals.SPECIES[species][1][variant]
     frames = [f for _, fs in animal_rig.columns(animal) for f in fs]
     cell = animal_rig.CELL
-    sheet = Image.new("RGBA", (len(frames) * cell, len(VIEWS) * cell), (0, 0, 0, 0))
+    fly = bool(getattr(animal, "fly_row", False))
+    sheet = Image.new("RGBA", (len(frames) * cell, (len(VIEWS) + fly) * cell), (0, 0, 0, 0))
     for r, view in enumerate(VIEWS):
         for c, pose in enumerate(frames):
             key = (species, view, c)
@@ -93,6 +94,8 @@ def bake_rig_sheet(species, variant):
                 _RIG_TONES[key] = animal_rig.render(animal.build(pose), animal_rig.VIEWS[view])
             f = animal_rig.colourise(*_RIG_TONES[key], ramp)
             sheet.paste(f, (c * cell, r * cell), f)
+            if fly and view == "right" and c < COLS:      # the bird's old "fly_row": its wing beat, side on
+                sheet.paste(f, (c * cell, len(VIEWS) * cell), f)
     return sheet
 
 

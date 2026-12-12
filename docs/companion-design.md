@@ -762,11 +762,40 @@ what its eyes are on. **Tests:** `test_companion_alive`.
 down; the frisk at all, and its size (1.25 turns, 50 to 110 px); 30% nearer after being
 apart; that needs are not saved.
 
-#### A-3 ⬜ Small idle acts
+#### A-3 ✅ Small idle acts, and finer animals (first pass built 2026-12)
 
-Sniff the ground, scratch, stretch, shake, sit, yawn, turn its head, chosen by its needs
-and the place. The expensive one: new poses per animal through the pixel-art pipeline
-(`tools/pixelart/gait.py`). Probably the item that matters most on screen.
+**What it does.** When the companion stops it does something small instead of standing:
+it **sits** after about 3 s still (sooner when tired), **sniffs** the ground once where it
+stopped to look at something, **lies down** when it settles to rest, and **stretches** once
+as it gets up. Pure `CompanionPose` (`scripts/world`, tested) chooses; the `poses` block in
+`data/companion.json` tunes it (`enabled: false` turns it off). Scratch, shake and yawn are
+not built.
+
+**How the art is made (owner's decisions).** The first try redrew poses on the 32 px
+sprites; the owner found the sniff unreadable, and the cause was size (an 8 px head). The
+owner chose **finer pixel art at twice the detail, the same size on screen** ("B"), and
+that the companion's look will **follow the player's own style**, with no separate setting.
+A smooth version for the Soft style and a chunky one are **not built yet**; every style
+shows the fine-pixel animals for now.
+
+- Each animal is a small **3D puppet** (spheres and tapered tubes, legs solved from where
+  the feet stand): `tools/pixelart/animal_rig.py` and one `rig_<species>.py` each for cat,
+  wolf, rabbit and bird (the fox is in the main file). A pose is a few numbers, so a new
+  act is one more pose for all five facings.
+- It is rendered from five angles into 64 px cells and reduced to flat shades with an
+  outline, so it is pixel art and not a blurred render. `tools/gen_pals.py` bakes
+  `assets/pals/<species>_<v>@2x.png`; `data/pals.json` marks them `hd` + `crisp` and says
+  where each act's columns are (`poses`). The old 32 px sheets are kept (the loading fox
+  uses one).
+- The rabbit hops; the bird's motion columns are its wing beat, in every facing
+  (`fly_all`), with the old side-on row kept for Lanternfold's shadow.
+- Look at them: `python3 tools/pixelart/animal_rig.py <dir> [species]` (it also says if a
+  frame doesn't fit its cell), and in the game `tests/shot_poses.gd`.
+
+**Known weak spots.** Sitting seen from the side is a plain column for the cat and wolf (no
+haunch); front and back views are narrow; the black coats hide their eyes; the wolf's
+stretch snaps its tail up. Checked in the worlds that redraw visitors (Clickton, Glintwold,
+Ohmstead, Glyphfall, Nocthollow) with the fox only.
 
 #### A-4 ✅ Steadier, and a look before it goes (built 2026-12)
 
@@ -881,7 +910,7 @@ but the tests: the numbers are first guesses to be felt.
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
-4. **Being alive: A-1, A-2, A-4 and A-5.** ✅ Built. Then **A-3** (art).
+4. **Being alive: A-1 to A-5.** ✅ Built (A-3 as a first pass: see its known weak spots).
 5. **L-6 Wants** (the projects; its drives are A-1).
 6. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
 
