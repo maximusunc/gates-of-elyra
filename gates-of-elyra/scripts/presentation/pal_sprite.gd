@@ -27,11 +27,17 @@ const FOOT_Y := 8.0      # feet sit at origin+8, like SpriteActor/SpriteSlot
 ##         default white: Lingerlong tints a companion standing in a painted evening). cfg:
 ##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up}, fly_row (-1 if none),
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
-##         the motion columns, 0 = none: rest on col 0), idle_fps.
+##         the motion columns, 0 = none: rest on col 0), idle_fps, poses ({name: {col, n, fps, once}}; params.pose
+##         names one and params.pose_time is how long it has been held).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
 	if tex == null:
 		return
-	tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]))   # a brick world draws everyone rebuilt out of bricks
+	# A brick world draws everyone rebuilt out of bricks. A sheet at twice the world size ("hd") is
+	# brought down to game size first, so its bricks are the size everyone else's are.
+	var hd := is_equal_approx(float(cfg.get("scale", 1.0)) / maxf(float(cfg.get("size", 1.0)), 0.01), 0.5)
+	var bricked := BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), 2 if hd else 1)
+	var shrunk := hd and bricked != tex
+	tex = bricked
 	var look: Vector2 = params.get("look", Vector2.DOWN)
 	look = look.rotated(-PerspectiveView.view_yaw)  # SPIKE (Horizon): face relative to the view
 	var speed: float = params.get("speed", 0.0)
@@ -44,6 +50,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var frame: Array = cfg.get("frame", [32, 32])
 	var fw := int(frame[0])
 	var fh := int(frame[1])
+	if shrunk:
+		fw /= 2
+		fh /= 2
 	var fps: float = cfg.get("fps", 10.0)
 	var cols := maxi(1, int(cfg.get("cols", 8)))
 	var rows: Dictionary = cfg.get("rows", {})
@@ -61,7 +70,15 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	# drifts and ripples rather than freezing on the idle frame.
 	var col := 0
 	var idle_cols := int(cfg.get("idle_cols", 0))
-	if moving or bool(cfg.get("animate_idle", false)):
+	# A small act (sit, sniff, stretch, lie: CompanionPose decides which): its own columns, looped at
+	# its own pace, or played through once and held. Only while standing still, and only on a sheet
+	# that carries it.
+	var pose: Dictionary = (cfg.get("poses", {}) as Dictionary).get(String(params.get("pose", "")), {})
+	if not pose.is_empty() and not moving:
+		var pn := maxi(1, int(pose.get("n", 1)))
+		var pf := int(float(params.get("pose_time", 0.0)) * float(pose.get("fps", 2.0)))
+		col = int(pose.get("col", 0)) + (mini(pf, pn - 1) if bool(pose.get("once", false)) else pf % pn)
+	elif moving or bool(cfg.get("animate_idle", false)):
 		col = int(t * fps) % cols
 	elif idle_cols > 0:
 		# Offset each drawer's loop by its node id so a flock standing together never blinks in unison.
@@ -69,7 +86,7 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
 	var region := Rect2(col * fw, row * fh, fw, fh)
 	# A smooth "@2x" sheet (Bobbledown's creatures) has cells twice the world size, drawn at `scale` 0.5.
-	var sc: float = cfg.get("scale", 1.0)
+	var sc: float = cfg.get("scale", 1.0) * (2.0 if shrunk else 1.0)
 	var dest := Rect2(-fw * 0.5 * sc, FOOT_Y - fh * sc, fw * sc, fh * sc)
 
 	# Fold the left-facing mirror, the reaction squash (scaled about the ground line so it pops from

@@ -43,6 +43,7 @@ import animals          # noqa: E402
 import directions       # noqa: E402
 import animal_motion    # noqa: E402
 import gait             # noqa: E402
+import animal_rig       # noqa: E402
 
 SIZE = 32
 MOVE_COLS = 8
@@ -72,6 +73,30 @@ def species_rows(species, variant):
     if species == "bird":
         rows.append(animal_motion.bird_fly_frames(variant))   # no idle: it lands to rest
     return rows
+
+
+def bake_rig_sheet(species, variant):
+    """A species drawn from its 3D puppet (tools/pixelart/animal_rig.py): fine pixel art,
+    64px cells shown at half size ("hd" + "crisp" in data/pals.json), saved as
+    <species>_<v>@2x.png. Rows are the same five facings; columns are the walk, the idle
+    loop, then the small acts (sit, sniff, stretch, lie), as animal_rig.columns lists them
+    (data/pals.json's "poses" says where each starts)."""
+    animal = animal_rig.SPECIES[species]
+    ramp = animals.SPECIES[species][1][variant]
+    frames = [f for _, fs in animal_rig.columns(animal) for f in fs]
+    cell = animal_rig.CELL
+    sheet = Image.new("RGBA", (len(frames) * cell, len(VIEWS) * cell), (0, 0, 0, 0))
+    for r, view in enumerate(VIEWS):
+        for c, pose in enumerate(frames):
+            key = (species, view, c)
+            if key not in _RIG_TONES:      # the shades don't depend on the coat: render once
+                _RIG_TONES[key] = animal_rig.render(animal.build(pose), animal_rig.VIEWS[view])
+            f = animal_rig.colourise(*_RIG_TONES[key], ramp)
+            sheet.paste(f, (c * cell, r * cell), f)
+    return sheet
+
+
+_RIG_TONES = {}
 
 
 def bake_sheet(species, variant):
@@ -133,9 +158,11 @@ def export_all():
     os.makedirs(OUT_DIR, exist_ok=True)
     for species, (_, ramps) in animals.SPECIES.items():
         for v in range(len(ramps)):
-            path = os.path.join(OUT_DIR, "%s_%d.png" % (species, v))
-            bake_sheet(species, v).save(path)
-            res = "res://assets/pals/%s_%d.png" % (species, v)
+            rigged = species in animal_rig.SPECIES
+            name = "%s_%d%s.png" % (species, v, "@2x" if rigged else "")
+            path = os.path.join(OUT_DIR, name)
+            (bake_rig_sheet if rigged else bake_sheet)(species, v).save(path)
+            res = "res://assets/pals/" + name
             with open(path + ".import", "w") as f:
                 f.write(import_text(res))
             print("wrote", os.path.relpath(path, os.path.join(HERE, "..")))

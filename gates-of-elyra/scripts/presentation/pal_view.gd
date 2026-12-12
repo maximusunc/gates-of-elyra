@@ -95,6 +95,13 @@ static func _is_hd(reg: Dictionary, species: String) -> bool:
 	return bool((reg.get("species", {}) as Dictionary).get(species, {}).get("hd", false))
 
 
+## A smooth sheet is linearly filtered; a "crisp" one is fine pixel art at the same @2x size (the
+## 3D-puppet animals, tools/pixelart/animal_rig.py) and stays nearest-filtered.
+static func _is_smooth(reg: Dictionary, species: String) -> bool:
+	var entry: Dictionary = (reg.get("species", {}) as Dictionary).get(species, {})
+	return bool(entry.get("hd", false)) and not bool(entry.get("crisp", false))
+
+
 static func _size_in(reg: Dictionary, species: String) -> float:
 	return clampf(float((reg.get("species", {}) as Dictionary).get(species, {}).get("size", 1.0)), 0.1, 4.0)
 
@@ -150,6 +157,7 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"fly_row": int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1)),
 			"idle_cols": int((reg.get("species", {}) as Dictionary).get(species, {}).get("idle_frames", 0)),
 			"idle_fps": float(reg.get("idle_fps", 5.0)),
+			"poses": (reg.get("species", {}) as Dictionary).get(species, {}).get("poses", {}),
 		},
 	}
 
@@ -195,7 +203,7 @@ func setup_species(species: String, variant: int) -> bool:
 	_fw = int(frame[0])
 	_fh = int(frame[1])
 	_scale = float(fr[1])
-	_smooth = _is_hd(reg, species)
+	_smooth = _is_smooth(reg, species)
 	# smooth art stays linearly filtered (it's drawn at half size); pixel art stays crisp
 	texture_filter = TEXTURE_FILTER_LINEAR if _smooth else TEXTURE_FILTER_NEAREST
 	_fps = float(reg.get("fps", 10.0))

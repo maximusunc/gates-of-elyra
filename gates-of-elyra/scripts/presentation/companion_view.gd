@@ -96,6 +96,8 @@ var _creatures: Array = []
 var _gait: GaitRough           # A-5: rougher movement (null when off, or on a puppet)
 var _others_accum := 0.0
 var _settled := false
+var _pose := CompanionPose.new()   # which small act the body shows (sit, sniff, stretch, lie)
+var _pose_behavior := ""           # the mind's behaviour this frame ("" for a friend's companion)
 const PLACES_REFRESH := 2.0
 # Only the places NEAR the player (plus any it has a habit about, wherever they are) go to the brain: a
 # big world has hundreds of examinables, and the guess runs several times a second. Re-culled when the
@@ -602,6 +604,7 @@ func _ready() -> void:
 	# brain and reads no save (that save belongs to THIS machine's companion, not the friend's).
 	# Its resting look arrives via apply_remote_look. The config is still loaded above, since the
 	# rig (_draw) reads expression/detector/coat tuning from it for everyone.
+	_pose = CompanionPose.new(_cfg.get("poses", {}))
 	if _is_local:
 		# The companion's grown self lives on the SERVER now (online-only). Until the server's
 		# 'load' arrives (replace_self), render a fresh placeholder so the world has a body
@@ -661,6 +664,7 @@ func _process(delta: float) -> void:
 
 	var intent := _brain.update(context)
 	_settled = String(intent["behavior"]) == "at_favourite" or String(intent["behavior"]) == "at_rest"
+	_pose_behavior = String(intent["behavior"])
 	_apply_movement(intent, delta)
 	_apply_attention(intent, delta)
 	_apply_reactions(intent["reactions"])
@@ -1020,6 +1024,18 @@ func _decay_animation(delta: float) -> void:
 	_perk = maxf(0.0, _perk - delta * 2.0)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
 	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
+	# The small act its body shows. Redrawn already every frame; this is a handful of compares.
+	var had := _pose.pose
+	_pose.update(delta, {
+		"moving": velocity.length() > 6.0,
+		"lying": _rest_on or _settled,
+		"behavior": _pose_behavior if _is_local else "",
+		"player_moving": _player != null and _player.velocity.length() > 20.0,
+		"energy": _brain.get_self().needs.energy if (_is_local and _brain != null) else 1.0,
+		"has": (_form_sheet.get("poses", {}) as Dictionary).keys() if _form_tex != null else [],
+	})
+	if had != _pose.pose:
+		queue_redraw()
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
 	# while the motion-hold below keys off the crisp binary _point_t for an exact stop/go.
 	_point_vis += (_point_t - _point_vis) * (1.0 - exp(-POINT_VIS_RATE * delta))
@@ -1072,8 +1088,11 @@ func _draw() -> void:
 			"speed": spd,
 			"time": _time,
 			"bounce": bounce * (1.0 - float(_cfg.get("listen", {}).get("freeze", 0.6)) * _listen_vis),
-			"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+			# An animal that can LIE DOWN in its art does; the old squash is for those that can't.
+			"squash": 0.16 * _perk - 0.12 * _hop_squash + (0.0 if _pose.pose == "lie" else _rest_squash()),
 			"tilt": _listen_tilt(),
+			"pose": _pose.pose if _listen_vis < 0.3 else "",
+			"pose_time": _pose.held,
 		}, _form_sheet)
 		_draw_emotes()
 		_draw_point_alert()

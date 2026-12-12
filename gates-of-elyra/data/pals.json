@@ -3,6 +3,7 @@
 	"_comment_otherworld": "Species with \"form\": false are a world's NATIVE creatures (Nocthollow's, art by tools/gen_nocthollow.py): they wander as ambient pals but are never in the pool the companion's daemon form or the first-meeting flock shift between. \"glows\" is a per-variant soft light PalView haloes the creature with; \"animate_idle\": true keeps its motion cycle running while it hovers (floaters drift, they never stand still); \"lore\" is what Examining one reads; \"temperament\" is how it reacts to someone walking up: \"shy\" (it shrinks back) or \"friendly\" (it bobs happily).",
 	"_comment_round": "Species with \"hd\": true are drawn from smooth, anti-aliased sheets baked at twice the world size (Bobbledown's round creatures, art by tools/gen_bobbledown.py): res://assets/pals/<species>_<variant>@2x.png, cells twice 'frame', drawn at half size with linear filtering.",
 	"_comment_size": "The animals keep their real-world order of size IN THE ART (tools/pixelart): a wolf stands over a fox, a fox over a cat, down to a little bird (about 1.0 / 0.85 / 0.75 / 0.7 / 0.6 of the wolf, squashed from real life so the small ones stay readable and tappable), each drawn at that size in its 32x32 cell, feet on the same ground line. An optional \"size\" (default 1.0) scales a species further at draw time, wherever it is drawn (PalView._frame_of folds it into the sheet's draw scale); prefer redrawing the art, since a fractional scale makes pixel rows uneven.",
+	"_comment_rig": "Species with \"crisp\": true as well as \"hd\" are FINE PIXEL ART drawn from a 3D puppet (tools/pixelart/animal_rig.py, baked by tools/gen_pals.py): the same @2x sheet shape, but kept nearest-filtered. Their sheets carry small acts after the idle loop; \"poses\" says where each is: col (first column), n (frames), fps, and once (played through and held on its last frame, not looped). PalSprite draws one when asked (params.pose); CompanionPose (scripts/world) decides when.",
 	"frame": [32, 32],
 	"fps": 10,
 	"idle_fps": 5,
@@ -11,7 +12,7 @@
 	"rows": { "down": 0, "down_right": 1, "right": 2, "up_right": 3, "up": 4 },
 	"species": {
 		"cat": { "variants": 4, "idle_frames": 16 },
-		"fox": { "variants": 3, "idle_frames": 16 },
+		"fox": { "variants": 3, "idle_frames": 16, "hd": true, "crisp": true, "poses": { "sit": { "col": 24, "n": 4, "fps": 2.0 }, "sniff": { "col": 28, "n": 4, "fps": 6.0 }, "stretch": { "col": 32, "n": 4, "fps": 2.6, "once": true }, "lie": { "col": 36, "n": 4, "fps": 1.5 } } },
 		"rabbit": { "variants": 4, "idle_frames": 16 },
 		"bird": { "variants": 4, "fly_row": 5, "idle_frames": 16 },
 		"wolf": { "variants": 4, "idle_frames": 16 },
