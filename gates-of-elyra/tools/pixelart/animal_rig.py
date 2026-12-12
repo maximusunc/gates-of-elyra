@@ -255,8 +255,39 @@ class Quadruped:
             rest_x = (c["length"] / 2 + c["fore_x"]) if front else (-c["length"] / 2 + c["hind_x"])
             foot = (rest_x + fx, c["paw_r"] + fy)
             a, b = (c["fore"], c["fore"]) if front else (c["hind"], c["hind"])
+            ft = np.array([foot[0], foot[1], z])
+            shin = c.get("pastern" if front else "hock", 0.0)
+            if shin > 0.0:
+                # A real leg has THREE parts. The lowest (the long hind foot up to the hock, the
+                # short pastern up to the wrist) stands nearly upright on the paw and tips back as
+                # the paw lifts; the two above it are solved to reach its top. That gives the hind
+                # leg its Z: thigh forward to the knee, shank back to a high hock, then straight down.
+                lean = q.get("hock" if not front else "wrist", None)
+                if isinstance(lean, dict):
+                    lean = lean.get(name)
+                if lean is None:
+                    lean = c.get("pastern_lean" if front else "hock_lean", 8.0) + c.get("lift_lean", 22.0) * max(fy, 0.0)
+                la = math.radians(lean)
+                ankle = np.array([foot[0] - math.sin(la) * shin, foot[1] + math.cos(la) * shin, z])
+                if ankle[1] < c["leg_r"]:
+                    ankle[1] = c["leg_r"]
+                if front:
+                    a, b = c["upper"], c["fore"]
+                else:
+                    a, b = c["thigh"], c["hind"]
+                kx, ky = _ik((top[0], top[1]), (ankle[0], ankle[1]), a, b, bend)
+                if ky < c["leg_r"]:       # folded right down (sitting, lying): the joint goes up, not into the ground
+                    kx, ky = _ik((top[0], top[1]), (ankle[0], ankle[1]), a, b, -bend)
+                    ky = max(ky, c["leg_r"])
+                knee = np.array([kx, ky, z])
+                thick = c.get("thigh_r", c["leg_r"] * 1.9) if not front else c.get("upper_r", c["leg_r"] * 1.5)
+                P.tube(top, knee, thick, c["leg_r"] * 1.2, c["leg_mat"])
+                P.tube(knee, ankle, c["leg_r"] * 1.15, c["leg_r"] * 0.9, c.get("shank_mat", c["leg_mat"]) if not front else c.get("forearm_mat", c["sock_mat"]))
+                P.tube(ankle, ft, c["leg_r"] * 0.9, c["leg_r"] * 0.8, c["sock_mat"])
+                P.ball(ft + np.array([c["paw_r"] * 0.35, 0, 0]), c["paw_r"], c["sock_mat"])
+                continue
             kx, ky = _ik((top[0], top[1]), foot, a, b, bend)
-            knee, ft = np.array([kx, ky, z]), np.array([foot[0], foot[1], z])
+            knee = np.array([kx, ky, z])
             P.tube(top, knee, c["leg_r"] * (1.25 if not front else 1.1), c["leg_r"], c["leg_mat"])
             P.tube(knee, ft, c["leg_r"], c["leg_r"] * 0.85, c["sock_mat"])
             P.ball(ft + np.array([c["paw_r"] * 0.35, 0, 0]), c["paw_r"], c["sock_mat"])
@@ -329,16 +360,35 @@ class Quadruped:
         return P
 
 
+# Proportions read off photographs of red foxes standing, trotting and sitting (Open Images):
+# long thin legs (the belly is about half-way up), front legs straight columns, hind legs a Z
+# with the hock a third of the way up, a slim body with a tucked waist, big ears, and a long
+# brush that HANGS behind it when it stands and streams out when it trots.
 FOX = Quadruped({
-    "length": 9.0, "hip_h": 8.3, "sho_h": 8.7, "rump_r": 2.9, "chest_r": 3.1,
-    "stance": 2.2, "hip_drop": 0.6, "sho_drop": 0.9, "fore_x": 0.3, "hind_x": -0.5,
-    "fore": 3.6, "hind": 3.7, "leg_r": 0.85, "paw_r": 0.9,
-    "neck": 58, "neck_len": 4.5, "head_r": 3.7, "muzzle": 3.2, "muzzle_r": 1.5, "nose_r": 0.72, "eye_r": 0.7,
-    "ear": 3.6, "ear_r": 1.4, "ear_splay": 1.0,
-    "tail_up": -6, "tail": [2.6, 2.5, 2.3], "tail_r": [1.3, 2.0, 2.2, 1.5], "tail_tip": 1,
-    "body_mat": bib(B, L, -0.3, 0.6), "neck_mat": bib(B, L, -0.1, 0.35), "head_mat": mask(B, L, 0.1, 0.5),
+    "length": 8.4, "hip_h": 10.4, "sho_h": 9.75, "rump_r": 2.0, "chest_r": 2.65,
+    "stance": 1.8, "hip_drop": 1.3, "sho_drop": 0.4, "fore_x": 0.4, "hind_x": -0.3,
+    "upper": 2.5, "fore": 3.9, "pastern": 2.3, "thigh": 4.3, "hind": 3.5, "hock": 3.5, "forearm_mat": B,
+    "hock_lean": 4, "pastern_lean": 2, "lift_lean": 20, "thigh_r": 1.45, "upper_r": 1.1,
+    "leg_r": 0.62, "paw_r": 0.75,
+    "neck": 50, "neck_len": 4.6, "head_r": 3.4, "muzzle": 3.3, "muzzle_r": 1.4, "nose_r": 0.7, "eye_r": 0.68,
+    "ear": 3.9, "ear_r": 1.45, "ear_splay": 1.1,
+    "tail_up": -52, "tail": [2.9, 2.9, 2.7], "tail_r": [1.2, 2.0, 2.3, 1.5], "tail_tip": 1,
+    "body_mat": bib(B, L, -0.45, 0.7), "neck_mat": bib(B, L, -0.1, 0.35), "head_mat": mask(B, L, 0.1, 0.5),
     "muzzle_mat": L, "ear_mat": B, "leg_mat": B, "sock_mat": D, "tail_mat": B, "tip_mat": L,
-    "gait": {"fl": 0.0, "hr": 0.0, "fr": 0.5, "hl": 0.5, "stride": 3.4, "lift": 1.7, "bob": 0.35},   # a trot
+    "gait": {"fl": 0.0, "hr": 0.0, "fr": 0.5, "hl": 0.5, "stride": 3.6, "lift": 1.5, "bob": 0.3,   # a trot
+             "tail_lift": 30, "neck_drop": 14},
+    "poses": {
+        # Sat: haunches down with the long hind feet flat beside them, front legs straight columns.
+        "sit": {"hip": (2.2, -7.4), "sho": (-1.2, -0.9), "hock": 84, "wrist": 2,
+                "feet": {"hl": (4.6, 0), "hr": (4.6, 0), "fl": (-1.2, 0), "fr": (-1.2, 0)},
+                "neck": 66, "head": 4, "tail": [(44, 60), (6, 40), (4, 30)]},
+        "sniff": {"sho": (0.2, -1.6), "hip": (-0.3, 0.1), "neck": -34, "head": 30, "tail": [(18, 0), (4, 0), (2, 0)]},
+        "stretch": {"sho": (-0.9, -6.7), "hip": (-0.5, 0.3), "wrist": 80, "feet": {"fl": (2.0, 0), "fr": (1.6, 0)},
+                    "neck": 16, "head": -8, "tail": [(100, 0), (16, 0), (8, 0)], "ears": 25},
+        "lie": {"hip": (0.4, -7.8), "sho": (-0.3, -7.7), "hock": 86, "wrist": 84,
+                "feet": {"fl": (3.6, 0), "fr": (3.6, 0), "hl": (4.4, 0), "hr": (4.4, 0)},
+                "neck": 36, "head": 6, "tail": [(46, 62), (4, 50), (4, 40)]},
+    },
 })
 
 
@@ -393,8 +443,8 @@ def walk_frames(animal, n=8):
                 feet[leg] = (g["stride"] * (v - 0.5), g["lift"] * math.sin(math.pi * v))
         bob = -g["bob"] * abs(math.cos(math.tau * t))
         sway = 9 * _wave(i, n)
-        out.append({"feet": feet, "hip": (0, bob), "sho": (0, bob * 0.8), "neck": c["neck"] - 4,
-                    "tail": [(0, sway * 0.5), (0, sway), (0, sway)]})
+        out.append({"feet": feet, "hip": (0, bob), "sho": (0, bob * 0.8), "neck": c["neck"] - g.get("neck_drop", 4),
+                    "tail": [(g.get("tail_lift", 0), sway * 0.5), (0, sway), (0, sway)]})
     return out
 
 
