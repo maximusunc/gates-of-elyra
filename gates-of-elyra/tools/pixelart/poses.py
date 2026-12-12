@@ -80,6 +80,12 @@ class Study:
         """The head: drawn smooth for the picture; for the sprite, the animal's OWN pixel head
         (cut from its standing map, so a sitting fox has the face of the walking one) is set
         down at the same place and tilt."""
+        if stamp == "picture":
+            # A head at a steep tilt: no stamp survives the turn, and at this size the pose is
+            # read from the OUTLINE (a long muzzle reaching the ground), not the face. So the
+            # sprite's head is made from the picture, like the body.
+            HEAD_DRAW[species](self, cx, cy, tilt)
+            return
         self._in_head = True
         HEAD_DRAW[species](self, cx, cy, tilt)
         self._in_head = False
@@ -263,11 +269,11 @@ def fox_sniff():
     _fox_tail(s, [(8.0, 17.2), (5.2, 15.6), (3.6, 13.6)], 2.8)
     s.leg([(11.4, 20.5), (10.8, 25.2)], 1.8)                 # far hind
     s.leg([(20.2, 21.2), (20.8, 25.2)], 1.8)                 # far front
-    s.rim(14.4, 19.4, 7.2, 2.9, 13)                          # body, shoulders dipped
+    s.rim(14.4, 19.0, 7.4, 3.0, 9)                           # body, shoulders dipped
     s.leg([(9.6, 20.5), (9.0, 25.2)], 2.0)                   # near hind
     s.leg([(18.6, 21.2), (19.0, 25.2)], 2.0)                 # near front
-    s.limb([(20.4, 20.6), (22.6, 21.2)], 3.2, "b")            # neck, reaching down
-    s.head("fox", 24.6, 20.2, 38, "down")
+    s.limb([(20.4, 19.4), (22.8, 20.6)], 3.8, "b")            # neck, reaching down
+    s.head("fox", 23.4, 20.6, 40, "picture")
     return s
 
 
@@ -324,11 +330,11 @@ def cat_sniff():
     s.limb([(7.8, 18.6), (5.6, 17.0), (5.4, 14.0)], 1.7, "b")     # tail up, curious
     s.leg([(10.8, 20.5), (10.4, 25.2)], 1.7)
     s.leg([(19.0, 21.2), (19.6, 25.2)], 1.7)
-    s.rim(13.2, 20.0, 6.6, 2.9, 12)
+    s.rim(13.4, 19.9, 6.8, 3.0, 8)
     s.leg([(9.0, 20.5), (8.6, 25.2)], 1.9)
     s.leg([(17.4, 21.4), (17.8, 25.2)], 1.9)
-    s.limb([(18.8, 21.0), (20.6, 21.6)], 3.0, "b")
-    s.head("cat", 22.4, 21.6, 32, "down")
+    s.limb([(18.8, 20.0), (20.8, 21.2)], 3.6, "b")
+    s.head("cat", 21.6, 21.4, 34, "picture")
     return s
 
 
