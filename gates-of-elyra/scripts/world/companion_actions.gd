@@ -95,6 +95,7 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		InvestigateAction.new(b_interrupt),
 		AnticipateAction.new(b_social),
 		RecallAction.new(b_social),
+		WantAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
@@ -1806,5 +1807,87 @@ class FriskAction extends CompanionAction:
 			"move_target": target,
 			"desired_speed": float(cfg["run_speed"]) * float(al.get("frisk_speed", 1.1)),
 			"look_at": target,
+			"reactions": reactions,
+		}
+
+
+## L-6, A WANT OF ITS OWN: the body of CompanionWants (which holds every rule). When a need has
+## built it asks you for something, by tugging toward a place or by stopping when it is tired,
+## and does it with you if you come. Social band: a look at what you did, a pet or an order
+## comes first, and the want is picked back up afterwards if that was brief.
+class WantAction extends CompanionAction:
+	var _was_active := false
+	var _acted := false
+
+	func _init(band_value: int) -> void:
+		id = "want"
+		band = band_value
+		behavior = "want"
+
+	func commitment(cfg: Dictionary) -> float:
+		if _was_active:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var wc: Dictionary = cfg.get("wants", {})
+		if not bool(wc.get("enabled", false)) or not bool(cfg.get("alive", {}).get("enabled", false)):
+			return 0.0
+		var w := s.wants
+		var delta := float(perception.get("delta", 0.0))
+		var command := String(perception.get("command", ""))
+		if command != "":
+			w.ordered(command)
+		if w.active():
+			# Something else had it last frame (a look, a pet): the want waits, for a while.
+			if _was_active and not _acted:
+				w.held(delta)
+		elif not bool(perception.get("player_busy", false)):
+			var habits := s.habits
+			var world := String(perception.get("world_id", ""))
+			w.consider({
+				"delta": delta,
+				"player_pos": perception["player_pos"],
+				"player_speed": (perception["player_velocity"] as Vector2).length(),
+				"companion_pos": perception["companion_pos"],
+				"bond": s.bond,
+				"energy": s.needs.energy,
+				"curiosity": s.needs.curiosity,
+				"roll": perception.get("want_roll", 1.0),
+				"roll_b": perception.get("want_roll_b", 0.0),
+				"things": perception.get("places", []),
+				"known": func(key: String) -> bool: return habits.knows(world, key),
+				"warm": s.memory.places(),
+			})
+		_was_active = w.active()
+		_acted = false
+		return 1.0 if _was_active else 0.0
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var wc: Dictionary = cfg.get("wants", {})
+		_acted = true
+		var out: Dictionary = s.wants.act({
+			"delta": delta,
+			"player_pos": perception["player_pos"],
+			"player_velocity": perception["player_velocity"],
+			"companion_pos": perception["companion_pos"],
+			"bond": s.bond,
+			"walk_speed": float(cfg["walk_speed"]),
+			"run_speed": float(cfg["run_speed"]),
+		})
+		var reactions: Array = (out["reactions"] as Array).duplicate()
+		if out.has("arrived"):
+			# It showed you something: a warm place from now on, a little bond, and the itch is scratched.
+			var a: Dictionary = out["arrived"]
+			s.record_led_discovery("want:" + String(a["id"]), float(wc.get("show_appeal", 0.6)), cfg)
+			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("show_spend", 0.6)))
+		if bool(out.get("sigh", false)):
+			reactions.append("sigh")
+			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("decline_spend", 0.2)))
+		return {
+			"behavior": String(out["behavior"]),
+			"move_target": out["move_target"],
+			"desired_speed": float(out["speed"]),
+			"look_at": out["look_at"],
 			"reactions": reactions,
 		}

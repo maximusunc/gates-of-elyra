@@ -525,26 +525,57 @@ path is the evidence, so they are one mechanism: **anticipation**.
   should come after the items that create more behaviours worth learning over.
 - **Open:** does a Call count as a "no"? It is also just a normal order.
 
-### L-6 ⬜ Wants of its own
+### L-6 ✅ Wants of its own (built 2026-12; tune by playtest)
 
-*(Its drives are now built as A-1, under "Being alive". What is left here is the projects.)*
+*(Its drives were built as A-1, under "Being alive". This is the projects.)*
 
-**Idea:** slow drives that build, and small projects that last minutes, so it sometimes
-has somewhere it wants to go.
+**Idea:** a need that has built opens a *want*: a small project, a minute or two long, that
+it asks you along on. It only ever asks.
 
-- **What you'd see:** it has been quiet, then it tugs: looks at you, takes a few steps,
-  looks back. Follow and it takes you somewhere it likes or to something it noticed.
-  Don't, and it sighs and comes along, and may ask again later. After a long walk it
-  wants to rest; after a long sit it wants to move.
-- **How:** four drives (curiosity, play, rest, closeness) rise over time at rates set by
-  temperament and fall when satisfied. A drive over its threshold opens a *project*: a
-  goal with a few steps that survives interruption and is picked back up. The arbiter
-  still decides each frame; a project only adds a steady desire to its actions. Player
-  orders and the "it noticed me" beats still preempt.
-- **Fits:** new pure `CompanionDrives`; `LeadAction` and `VisitAction` already do the
-  walking. Drive levels saved in `short_term`.
-- **Risks:** nagging. A declined want must back off for a good while.
-- **Open:** whether the play drive needs new play behaviours first (a chase, a stick).
+**What you see**
+
+- **Show.** You have stood about and its curiosity has built. It looks at you, takes a few
+  steps toward somewhere, looks back, up to three times. Walk its way and it leads you
+  there, at your pace, waiting with a look back if you fall behind. On arriving it is
+  delighted, and the place warms in its memory (so it can become a favourite).
+- **Where to.** Somewhere it likes (a warm place it remembers) or something it has noticed
+  that you have never been to (a thing to examine, a seat), 160 to 620 px away. Never the
+  way out.
+- **Rest.** It is tired and you are still walking. It lies down where it is and watches you
+  go. Stop near it and it comes over and lies down by you; walk on and it gets up and comes.
+- **A no.** Not coming is never a failure. It lets out a breath (the body sinks a moment)
+  and comes along. Then it asks nothing for 3 minutes, 6 after a second no, up to 10. A
+  place turned down twice is not asked for again that visit.
+
+**Rules**
+
+- A fresh companion never asks (it roams by itself); the chance grows with bond (25% to
+  85% each time it weighs one up, every 20 s while the need is high).
+- A Call is a no. A pet is enjoyed and the want carries on. Any other order drops the want
+  without counting against it.
+- A look at something you did (a higher band) only pauses it: the want is picked back up if
+  that took under 20 s, and quietly dropped if not. This is the "project" part.
+- It never asks while you are sat down or have a fishing line out, nor in the first 45 s
+  of a visit.
+
+**How it is built**
+
+- Pure `CompanionWants` (`scripts/world`, on the self as `wants`, not saved) holds every
+  rule: when a want opens, which place, the ask, the way, the no and the back-off.
+- `WantAction` (social band) is its body: it hands the facts in and the intent out. On
+  arriving it calls `record_led_discovery`, so the place is remembered and the bond grows
+  as for any find it led you to (novelty-gated).
+- The brain hands it the places about, the world, a `player_busy` flag (from
+  `CompanionView`) and its own RNG stream. A new `sigh` cue reaches the body.
+- Tuned by `wants` in `data/companion.json` (`enabled: false` turns it off); the debug
+  readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
+
+**Not built / open**
+
+- A want to **play** (a chase, a stick). Play still only comes out as a frisk.
+- "After a long sit it wants to move" with nowhere particular to go: today it needs a place.
+- Wants are not saved, so one never carries over a portal or a session.
+- Tuning is a first guess: how often it asks, how long the tug lasts, the back-off.
 
 ### L-7 ✅ Remembering moments and places (built 2026-12; tune by playtest)
 
@@ -882,14 +913,14 @@ but the tests: the numbers are first guesses to be felt.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
 4. **Being alive: A-1, A-2, A-4 and A-5.** ✅ Built. Then **A-3** (art).
-5. **L-6 Wants** (the projects; its drives are A-1).
+5. **L-6 Wants** ✅ Built (show and rest; a play want is not).
 6. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
 
 Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4 and A-5 are built too. Which next? (Suggested: A-3.)
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4, A-5 and L-6 are built too. Which next?
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?

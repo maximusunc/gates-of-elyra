@@ -63,6 +63,7 @@ var _listen_vis := 0.0              # eased 0..1 visual intensity of the listeni
 var _bob := 0.0
 var _hop_squash := 0.0   # 0..1, decays; squashes the body on a "hop"
 var _perk := 0.0         # 0..1, decays; pops the body on "perk"
+var _sigh := 0.0         # 0..1, decays slowly; the body sinks a little on "sigh" (a want let go)
 var _style: ArtStyle
 var _sprite_tex: Texture2D = null  # set if the user dropped in their own companion art
 # DAEMON FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json) and
@@ -644,6 +645,8 @@ func _process(delta: float) -> void:
 
 	var context := {
 		"places": _near_places,
+		# L-6: it doesn't ask you along while you're sat down or have a line out.
+		"player_busy": (_player.has_method("is_sitting") and _player.is_sitting()) or (_player.has_method("is_holding") and _player.is_holding()),
 		"others": _others,
 		"creatures": _creatures,
 		"companion_pos": position,
@@ -936,6 +939,8 @@ func _apply_reactions(reactions: Array) -> void:
 				_hop_squash = 1.0
 			"perk":
 				_perk = 1.0
+			"sigh":
+				_sigh = 1.0
 			"love":
 				_spawn_emote("love")
 			"delight":
@@ -1018,6 +1023,7 @@ func _decay_animation(delta: float) -> void:
 	_bob = sin(_time * 3.0)
 	_hop_squash = maxf(0.0, _hop_squash - delta * 2.5)
 	_perk = maxf(0.0, _perk - delta * 2.0)
+	_sigh = maxf(0.0, _sigh - delta * 0.8)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
 	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
@@ -1072,7 +1078,7 @@ func _draw() -> void:
 			"speed": spd,
 			"time": _time,
 			"bounce": bounce * (1.0 - float(_cfg.get("listen", {}).get("freeze", 0.6)) * _listen_vis),
-			"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+			"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
 			"tilt": _listen_tilt(),
 		}, _form_sheet)
 		_draw_emotes()
@@ -1126,7 +1132,7 @@ func _draw() -> void:
 			"facing": facing,
 			"speed": velocity.length(),
 			"time": _time,
-			"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+			"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
 			"wag_rate": wag_rate,
 			"wag_amp": wag_amp,
 			"ear_offset": ear_offset,
@@ -1140,7 +1146,7 @@ func _draw() -> void:
 		"facing": facing,
 		"speed": velocity.length(),
 		"time": _time,
-		"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+		"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
 		"body_color": _warm_coat(WorldData.to_color(cfg.get("body", [0.56, 0.62, 0.86]))),
 		"accent_color": WorldData.to_color(cfg.get("accent", [0.34, 0.37, 0.54])),
 		"radius": 9.0 * _look_scale,

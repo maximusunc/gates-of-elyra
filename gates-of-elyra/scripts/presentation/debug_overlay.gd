@@ -64,6 +64,14 @@ func _format(d: Dictionary) -> String:
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [
 			float(nd["energy"]), float(nd["curiosity"]), float(nd["closeness"]), float(nd["play"]),
 			str(d.get("gaze", "")) if str(d.get("gaze", "")) != "" else "-"])
+	var wn: Variant = d.get("wants", {})
+	if wn is Dictionary and not (wn as Dictionary).is_empty():
+		var wk := str(wn.get("kind", ""))
+		lines.append("wants: %s   asks again in %ds   turned down %d%s" % [
+			("%s (%s%s) -> %s, which it %s" % [wk, str(wn["step"]), (" %d" % (int(wn["tug"]) + 1)) if str(wn["step"]) == "ask" else "",
+				str(wn["dest"]) if str(wn["dest"]) != "" else "here", str(wn["why"]) if str(wn["why"]) != "" else "needs"]) if wk != "" else "nothing",
+			int(float(wn.get("backoff", 0.0))), int(wn.get("declines", 0)),
+			("   last: " + str(wn["last"])) if str(wn.get("last", "")) != "" else ""])
 	var mm: Variant = d.get("memory", {})
 	if mm is Dictionary and not (mm as Dictionary).is_empty():
 		var fav: Dictionary = mm.get("favourite", {})

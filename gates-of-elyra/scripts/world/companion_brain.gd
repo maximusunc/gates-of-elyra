@@ -64,6 +64,7 @@ const _OWN_BEHAVIOURS := ["follow", "wander", "idle", "at_rest"]
 # BEING ALIVE (A-1 needs, A-2 always-on attention): its own speed (for tiring), the wandering gaze,
 # and one more dice stream.
 var _needs_rng := RandomNumberGenerator.new()
+var _want_rng := RandomNumberGenerator.new()   # L-6: whether it asks, and for where
 var _gaze := CompanionGaze.new()
 var _gaze_accum := 0.0
 var _last_pos := Vector2.ZERO
@@ -103,6 +104,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_anticipate_rng.seed = seed_value + 5
 		_memory_rng.seed = seed_value + 6
 		_needs_rng.seed = seed_value + 7
+		_want_rng.seed = seed_value + 8
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -112,6 +114,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_anticipate_rng.randomize()
 		_memory_rng.randomize()
 		_needs_rng.randomize()
+		_want_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
@@ -165,6 +168,7 @@ func arrive(world_id: String) -> void:
 		_self.needs.arrive(_self.memory.newness())   # a new place wakes it up and makes it curious
 	_gaze.reset()
 	_has_last_pos = false
+	_self.wants.arrive()
 
 
 ## Something was felt at a spot (L-7), told by a director: "catch" (a fish landed). `pos` defaults to
@@ -284,6 +288,12 @@ func update(context: Dictionary) -> Dictionary:
 			_gaze.observe(_gaze_accum, _gaze_things(context, cp, float(al.get("gaze", {}).get("radius", 260.0))))
 			_gaze_accum = 0.0
 	perception["needs_roll"] = _needs_rng.randf()
+	# L-6: what a want needs to see: the places about, which world, and whether you're busy.
+	perception["places"] = context.get("places", [])
+	perception["world_id"] = _habit_world
+	perception["player_busy"] = bool(context.get("player_busy", false))
+	perception["want_roll"] = _want_rng.randf()
+	perception["want_roll_b"] = _want_rng.randf()
 	var gaze_roll := _needs_rng.randf()
 	var gaze_roll_b := _needs_rng.randf()
 
@@ -384,6 +394,7 @@ func update(context: Dictionary) -> Dictionary:
 		"habit_from": _habit_from,
 		"needs": _self.needs.snapshot() if alive else {},
 		"gaze": gaze_on,
+		"wants": _self.wants.snapshot() if alive else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],

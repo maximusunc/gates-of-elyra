@@ -281,6 +281,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
 > by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
 
+> **Wants of its own (2026-12, L-6 in `docs/companion-design.md`):** a need that has built opens a **want**, a small
+> project it ASKS you along on. **Show:** you have stood about and its curiosity has built; it looks at you, takes a few
+> steps toward a place, looks back (up to three tugs). Walk its way and it leads you there, waiting if you fall behind,
+> and is delighted on arriving; the place warms in its memory. The place is one it likes (a warm place it remembers) or
+> a thing you have never been to. **Rest:** tired while you walk on, it lies down and watches you; stop and it comes to
+> lie by you. Not coming is never a failure: it lets out a breath (the `sigh` cue) and comes along, then asks nothing
+> for 3 minutes, longer after each no. A Call is a no, a pet changes nothing, another order drops it; a brief look
+> elsewhere only pauses it. A fresh companion never asks; never while you sit or fish. Pure `CompanionWants` (on the
+> self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
+> false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
+
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
 > small flock of wild, **shape-shifting** creatures milling around the player (every animal re-rolls
