@@ -279,17 +279,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`wander_min_radius`) and drifts back sooner (`follow_deadzone_bonded`, `comfort_bubble`); fully bonded it is within
 > 120 px about 87% of the time (was 31%). Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
 > off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
-> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`.
->
-> **Small acts and finer animals (2026-12, A-3):** stopped, the companion sits, sniffs once, lies down to rest and
-> stretches on getting up (pure `CompanionPose`, the `poses` block in `data/companion.json`, `enabled: false` turns it
-> off; `PalSprite` takes `pose` / `pose_time`). The five companion animals are now **fine pixel art at twice the detail,
-> the same size on screen**: each is a small 3D puppet (`tools/pixelart/animal_rig.py`, `rig_<species>.py`) rendered from
-> five angles into 64 px cells, baked by `tools/gen_pals.py` to `assets/pals/<species>_<v>@2x.png` (`hd` + `crisp` in
-> `data/pals.json`, whose `poses` says where each act's columns are; the bird flies in every facing, `fly_all`). **The fox is the first drawn from an artist-made rigged model** instead of the puppet (owner: the puppets' legs look wrong): `tools/pixelart/model_rig.py` reads a `.glb`, plays its own walk and looking-about, and poses sit, sniff, stretch and lie by swinging bones (`rig_fox.py`); credit is owed, see `tools/pixelart/models/CREDITS.md`. The other four are still puppets. The old
-> 32 px sheets and their ASCII maps stay for the loading fox. Owner's decision: the companion's look will follow the
-> player's style; a smooth version for Soft is not built yet. Tests: `test_companion_pose`; look with
-> `python3 tools/pixelart/animal_rig.py <dir>` and `tests/shot_poses.gd`.
+> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
