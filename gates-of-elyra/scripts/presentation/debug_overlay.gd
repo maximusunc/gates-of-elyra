@@ -81,6 +81,10 @@ func _format(d: Dictionary) -> String:
 			("staying at %s %ds of a usual %ds (sure %.2f)" % [str(xp["stay"]), int(float(xp["stay_t"])), int(float(xp["stay_usual"])), float(xp["stay_sure"])]) if str(xp["stay"]) != "" else "no stay",
 			int(float(xp["visit_t"])), ("%ds (sure %.2f)" % [int(float(xp["visit_usual"])), float(xp["visit_sure"])]) if float(xp["visit_sure"]) > 0.0 else "?",
 			str(xp["last"]) if str(xp["last"]) != "" else "-", int(xp["keys"])])
+	var co: Variant = d.get("compose", {})
+	if co is Dictionary and not (co as Dictionary).is_empty():
+		lines.append("doing: %s   next in %ds%s" % [str(co["chain"]) if str(co["chain"]) != "" else "nothing of its own",
+			int(float(co["cooldown"])), ("   last: " + str(co["last"])) if str(co["last"]) != "" else ""])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

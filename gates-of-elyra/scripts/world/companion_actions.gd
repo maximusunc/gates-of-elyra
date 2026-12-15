@@ -96,6 +96,7 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		AnticipateAction.new(b_social),
 		RecallAction.new(b_social),
 		WantAction.new(b_social),
+		ComposeAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
@@ -1957,4 +1958,106 @@ class WantAction extends CompanionAction:
 			"desired_speed": float(out["speed"]),
 			"look_at": out["look_at"],
 			"reactions": reactions,
+		}
+
+
+## M-4, COMPOSED BEHAVIOUR: in its own time it chains a few small pieces (walk to a thing, sniff it,
+## call you over, show you; or come to you, circle, lie down) toward whatever need is pressing,
+## coloured by its mood. The chains are searched for, not written (see CompanionComposer). Social
+## band. Any order drops it at once, as does you walking on; it never starts while you seem to be
+## going somewhere or while it is asking you along to something.
+class ComposeAction extends CompanionAction:
+	var _still := 0.0
+	var _moving := 0.0
+	var _came_seen := 0
+
+	func _init(band_value: int) -> void:
+		id = "compose"
+		band = band_value
+		behavior = "compose"
+
+	func liking_key() -> String:
+		return "compose"
+
+	func commitment(cfg: Dictionary) -> float:
+		return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var cc: Dictionary = cfg.get("compose", {})
+		var c := s.composer
+		if not bool(cc.get("enabled", false)) or not c.enabled():
+			return 0.0
+		var delta := float(perception.get("delta", 0.0))
+		c.tick(delta)
+		if (perception["player_velocity"] as Vector2).length() > float(cc.get("still_speed", 12.0)):
+			_moving += delta
+			_still = 0.0
+		else:
+			_still += delta
+			_moving = 0.0
+		if String(perception.get("command", "")) != "":
+			c.drop("ordered")
+			return 0.0
+		if c.active():
+			# You have walked on, or it has got too far from you: it lets go and comes along.
+			if _moving >= float(cc.get("walk_off", 1.5)) or float(perception["dist_to_player"]) > float(cc.get("leash", 340.0)):
+				c.drop("you walked on")
+				return 0.0
+			return 1.0
+		if not s.met or s.wants.active() or s.bond < float(cc.get("min_bond", 0.1)) \
+				or _still < float(cc.get("still_min", 2.0)) or s.you.manner("ask") < 0.5 \
+				or float(perception["dist_to_player"]) > float(cc.get("start_reach", 240.0)):
+			return 0.0
+		var cp: Vector2 = perception["companion_pos"]
+		c.consider({
+			"pos": cp,
+			"with_you": float(perception["dist_to_player"]) <= float(cc.get("with_you", 110.0)),
+			"needs": { "curiosity": s.needs.curiosity, "closeness": s.needs.closeness, "play": s.needs.play, "energy": s.needs.energy },
+			"targets": perception.get("compose_targets", []),
+			"walk": float(cfg["walk_speed"]),
+			"come": s.expects.chance("come:compose", 0.5),
+			"lift": s.feelings.shown(),
+			"roll": perception.get("compose_roll", 1.0),
+			"roll_b": perception.get("compose_roll_b", 0.0),
+			"chance": float(cc.get("chance", 0.6)) * s.you.liking("compose"),
+		})
+		_came_seen = 0
+		return 1.0 if c.active() else 0.0
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var c := s.composer
+		var out: Dictionary = c.act({
+			"delta": delta,
+			"companion_pos": perception["companion_pos"],
+			"player_pos": perception["player_pos"],
+			"walk_speed": float(cfg["walk_speed"]) * s.feelings.carry("pace"),
+			"run_speed": float(cfg["run_speed"]),
+			"where": perception.get("compose_where", {}),
+		})
+		# What a finished piece eased is really spent, so the next chain is about something else.
+		var pieces: Dictionary = cfg.get("compose", {}).get("pieces", {})
+		for d in c.take_done():
+			var eases: Dictionary = (pieces.get(String(d["piece"]), {}) as Dictionary).get("eases", {})
+			if eases.has("curiosity"):
+				s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(eases["curiosity"]))
+			if eases.has("play"):
+				s.needs.play = maxf(0.0, s.needs.play - float(eases["play"]))
+			if eases.has("closeness") and float(perception["dist_to_player"]) <= float(cfg.get("compose", {}).get("with_you", 110.0)):
+				s.needs.closeness = maxf(0.0, s.needs.closeness - float(eases["closeness"]))
+		# It called you over: whether you came is learned (M-2, M-3), and felt (M-1).
+		if c.came != _came_seen:
+			_came_seen = c.came
+			if c.came > 0:
+				s.feelings.feel("came", { "expected": s.expects.chance("come:compose", 0.5), "cause": "you came to see", "pos": perception["player_pos"] })
+				s.expects.note("come:compose", 1.0)
+				s.you.answer("compose", 1.0)
+			elif c.came < 0:
+				s.expects.note("come:compose", 0.0)
+				s.you.answer("compose", -0.4)
+		return {
+			"behavior": String(out["behavior"]),
+			"move_target": out["move_target"],
+			"desired_speed": float(out["speed"]),
+			"look_at": out["look_at"],
+			"reactions": out["reactions"],
 		}

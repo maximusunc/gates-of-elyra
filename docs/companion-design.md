@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **One mind: feelings, motives, prediction and a model of you** — the direction agreed
-   2026-12 (M-1 to M-4); M-1 (the emotional core) is built, the rest are open. See the section below.
+   2026-12 (M-1 to M-4); all four are built (M-4 as logic only, with no new art). See the section below.
 2. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
    L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-6, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open
    (L-4 and L-5 are now part of M-3).
@@ -355,8 +355,8 @@ In rough priority order for the cozy stage:
 
 ## ⬜ One mind: feelings, motives, prediction and a model of you (direction agreed 2026-12)
 
-**Status: direction agreed with the owner. M-1 (the emotional core) is built; M-2 to M-4
-are open, each waiting for the owner's go-ahead.**
+**Status: direction agreed with the owner. M-1 to M-4 are built (M-4 as logic only, with
+no new art); all of it is waiting to be tuned by playtest.**
 
 **Why this section exists.** After L-6 the owner stepped back from choosing single behaviours
 and asked what would make the companion feel alive, with general intelligence as the far
@@ -668,36 +668,68 @@ always-competent rule lets it be wrong about.
 - **Your taps** are only things you examine, not every press.
 - Not seen by eye in a running game; every number is a first guess.
 
-### M-4 ⬜ Composed behaviour
+### M-4 ✅ Composed behaviour (logic built 2026-12; no new art; tune by playtest)
 
-**Idea:** a small set of pieces (go to, look at, touch, sniff, carry, wait, call, show, lie
-down, circle) and a chooser that chains a few of them toward what it wants right now,
-coloured by mood. The existing actions stay: orders, leading, fetching and the secrets'
-mechanics are walked exactly as authored. Composition is for its own time.
+**Built as logic only**, at the owner's request ("hold off on the art and put the logic in
+place"). It uses the poses and cues the body already has.
 
-- **What you'd see:** things nobody wrote that still make sense: it carries a stick it
-  found to the place it likes and lies down with it; it fetches you to see a creature.
-- **How:** each piece declares what it needs and what it does to the needs; a shallow
-  search (two or three steps) picks a chain; mood weights the pieces. Fences keep it from
-  being annoying: short chains, never between you and what you're doing, drops at once on
-  any order.
-- **Risks:** the largest item, and the one most likely to look dumb if rushed, so it comes
-  last and starts with very few pieces. A-3 (small idle acts) and the play want left out of
-  L-6 belong here, and both need art.
+**What it is:** eight small pieces and a chooser that chains two or three of them toward
+what the companion wants right now. Nobody writes the chains. Orders, leading, fetching and
+the secrets' mechanics are untouched and walked exactly as authored; this is for its own
+time, while you stand about.
+
+- **The pieces** (each on a target: you, a thing near you, a creature, or a warm place it
+  remembers): go to, look at, sniff, circle, call (look to you: come and see), wait (for you
+  to come), show (look from the thing to you and back), lie down.
+- **What you'd see:** stood about with a bonded companion, every minute or so it does a
+  short thing of its own: looks at the well, walks over and noses at it; trots a loop round
+  you and looks off at something; goes to a place it likes, noses about and looks back at
+  you to show you; when tired, comes to you and lies down. In tests, 40 minutes of standing
+  about gave 55 chains, 35 of them different, taking 14% of the time.
+- **How:** pure `CompanionComposer` (`scripts/world`). Each piece says when it can be done,
+  how long it takes and which needs it eases (curiosity, closeness, play, energy). A beam
+  search (3 steps, 5 wide) scores a chain by how much it eases what is pressing, times the
+  mood's liking for each piece, less the time it takes. It picks among the best three, so
+  it isn't the same each time. A thing it has already been to this visit is worth less.
+- **One mind:** needs (A-1) decide what a chain is about; the mood (M-1) weights the pieces
+  (lively: loops; low: lying down) and is exactly neutral in its ordinary mood; your tastes
+  (M-3) lean which thing it goes to; whether you usually come when it calls (M-2,
+  `come:compose`) decides whether it plans anything that needs you there; whether you come
+  is felt, and learned as a liking for `compose`.
+- **Fences:** only while you stand still and it is near you; never for a fresh companion,
+  while a want is active, or when you seem hurried; dropped at once on any order, when you
+  walk on for 1.5 s, or 340 px from you; 25 s between chains; a chain must do something
+  (not only look) and end on something (never on a walk, a call or a wait). You not coming
+  when it calls is let go with no fuss, not even a sigh.
+- **Cost:** it plans only when a need is pressing, at most every 6 s, about 3 ms on desktop
+  for the fullest case. Not yet measured in the web build.
+- **Tuned by** `compose` in `data/companion.json` (`enabled: false` turns it off). The debug
+  readout has a "doing:" line. Tests: `test_companion_composer`.
+
+**Not built, and open:**
+- **Carry** and **touch**: nothing in a world can be picked up by it, and both need art.
+- **A sniffing pose.** Sniff is the body standing at the thing with its ears up.
+- **A-3 (small idle acts) and the play want** still need poses.
+- The eight pieces and their numbers were my choice; they are open to review.
+- Go, call, wait, show is four pieces and chains are three at most, so "fetches you to see
+  a thing" only happens for a thing already near you. Raising `max_steps` to 4 would allow
+  it, at more planning cost.
+- Not seen by eye in a running game.
 
 ### Order
 
 1. **M-1.** ✅ Built. Cheapest, and it shows in everything the companion already does.
 2. **M-3** ✅, then **M-2** ✅ (the owner's "model of me", then prediction; they share state and
    could be built together).
-3. **M-4.**
+3. **M-4** ✅ (logic only; art later).
 
 L-8 (opinions) largely falls out of M-1 plus memory: a place it has sour feelings about is
 approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ### Questions for the owner
 
-1. ~~Go ahead with M-1?~~ Built. ~~M-3?~~ Built. ~~M-2?~~ Built. M-4 (composed behaviour) is what is left; it needs art, and its pieces should be chosen first.
+1. ~~Go ahead with M-1?~~ Built. ~~M-3?~~ Built. ~~M-2?~~ Built. ~~M-4?~~ Built as logic only.
+6. M-4: are the eight pieces the right ones, and should chains be allowed four steps (so it can fetch you to a thing that is not near you)?
 5. M-3: should a Call ever count as a "no" to what it was doing? (It does now, mildly.)
 2. ~~Should its mood carry over between sessions?~~ It fades with the time away, so a quick
    re-join keeps it and a new day starts fresh.

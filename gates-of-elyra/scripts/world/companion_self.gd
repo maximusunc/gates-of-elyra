@@ -70,6 +70,8 @@ var you: PlayerModel = PlayerModel.new()
 # M-2, what it EXPECTS of you (see Expectations): running averages of what you do, so that what you
 # do differently is a surprise. Saved.
 var expects: Expectations = Expectations.new()
+# M-4, what it is DOING by itself (see CompanionComposer): a short chain of pieces. Not saved.
+var composer: CompanionComposer = CompanionComposer.new()
 var mood_valence: float:
 	get:
 		return feelings.valence
@@ -132,6 +134,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.wants = CompanionWants.new(cfg.get("wants", {}))
 	s.you = PlayerModel.new(cfg.get("you", {}))
 	s.expects = Expectations.new(cfg.get("expect", {}))
+	s.composer = CompanionComposer.new(cfg.get("compose", {}))
 	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
 	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
 	s._settle_feelings(cfg)
@@ -718,6 +721,7 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.wants = CompanionWants.new(cfg.get("wants", {}))
 	s.you.load(data.get("you"))
 	s.expects.load(data.get("expects"))
+	s.composer = CompanionComposer.new(cfg.get("compose", {}))
 	if not (data.get("feelings") is Dictionary) and s.feelings.enabled():
 		# A save from before M-1: it starts as sure of things as its bond makes it.
 		s.feelings.security = float(s._resting_mood(cfg)["security"])

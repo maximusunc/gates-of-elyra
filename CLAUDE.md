@@ -307,7 +307,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > out as the frisk. Its shape leans with it (`FormFeeling.set_lean`). Friends see it: the mood rides the identity as
 > `companion_mood` (server passes three clamped numbers), `CompanionView.apply_remote_mood`. Tuned by `feelings` in
 > `data/companion.json` (`enabled: false` restores the older feeling alone); the debug readout has a "mood:" line. Tests:
-> `test_companion_feelings`, `smoke_feelings`. Open: M-4 composed behaviour.
+> `test_companion_feelings`, `smoke_feelings`.
 >
 > **A model of you (2026-12, M-3 in `docs/companion-design.md`, "One mind"):** the companion tracks its player as
 > someone with attention, a manner and tastes. Pure `PlayerModel` (on the self as `you`), four parts, all guesses about
@@ -334,6 +334,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > you, and more curiosity. How expected your coming along was shapes the `came` and `declined` feelings. It predicts
 > the player only, never the world. Tuned by `expect` in `data/companion.json` (`enabled: false` turns it off); the
 > debug readout has an "expects:" line. Tests: `test_expectations`.
+>
+> **Composed behaviour (2026-12, M-4 in `docs/companion-design.md`, "One mind"; logic only, no new art):** on its own
+> time it chains two or three small **pieces** that nobody wrote. Pure `CompanionComposer` (on the self as `composer`,
+> not saved): go to, look at, sniff, circle, call, wait, show, lie down, each on a target (you, a thing near you, a
+> creature, a warm place it remembers). A beam search scores a chain by how much it eases its pressing needs, times the
+> mood's liking for each piece (exactly 1 in its ordinary mood), less the time it takes; it picks among the best three.
+> `ComposeAction` (social band) runs it: only while you stand still with it near, never for a fresh companion, during a
+> want or when you seem hurried; dropped on any order, when you walk on, or far from you. It only plans something that
+> needs you there if you usually come (`come:compose`), and you not coming is let go with no fuss. The brain gathers
+> the targets once a second (`_update_compose`). Planning costs about 3 ms on desktop, only when a need is pressing, at
+> most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
+> "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

@@ -65,6 +65,9 @@ const _OWN_BEHAVIOURS := ["follow", "wander", "idle", "at_rest"]
 # and one more dice stream.
 var _needs_rng := RandomNumberGenerator.new()
 var _want_rng := RandomNumberGenerator.new()   # L-6: whether it asks, and for where
+var _compose_rng := RandomNumberGenerator.new()   # M-4: whether it starts a chain, and which
+var _compose_accum := 1.0
+var _compose_targets: Array = []
 var _feel_rng := RandomNumberGenerator.new()   # M-1: the mood's weather, and when its eyes come to you
 var _apart_t := 0.0          # M-1: seconds it has been properly apart from you
 var _busy_t := 0.0           # M-1: seconds you have been sat down or fishing
@@ -135,6 +138,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_needs_rng.seed = seed_value + 7
 		_want_rng.seed = seed_value + 8
 		_feel_rng.seed = seed_value + 9
+		_compose_rng.seed = seed_value + 10
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -146,6 +150,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_needs_rng.randomize()
 		_want_rng.randomize()
 		_feel_rng.randomize()
+		_compose_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
@@ -209,6 +214,8 @@ func arrive(world_id: String) -> void:
 	_apart_t = 0.0
 	_busy_t = 0.0
 	_self.you.arrive()   # M-3: what you noticed is per visit
+	_self.composer.arrive()
+	_compose_accum = 1.0
 	_like_key = ""
 	# M-1: somewhere new is stirring; new ground more so.
 	_self.feelings.feel("arrive", { "scale": lerpf(0.5, 1.0, _self.memory.newness()), "cause": "arriving" })
@@ -316,6 +323,7 @@ func update(context: Dictionary) -> Dictionary:
 	perception["anticipate_roll"] = _anticipate_rng.randf()
 
 	_update_expectations(perception, context, delta)
+	_update_compose(perception, context, delta)
 
 	# A MODEL OF YOU (M-3): how you seem from how you are moving, and a few times a second which of
 	# the places near you have had your attention and which you walked past.
@@ -523,6 +531,7 @@ func update(context: Dictionary) -> Dictionary:
 		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
 		"you": you.snapshot() if you_on else {},
 		"expects": _expect_snapshot() if _self.expects.enabled() else {},
+		"compose": _self.composer.snapshot() if _self.composer.enabled() else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -605,6 +614,72 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 		if float(r2["strength"]) >= float(fc.get("show_big", 0.6)):
 			out.append("delight")
 	return out
+
+
+# ---- M-4: composed behaviour --------------------------------------------------------------------
+
+# Once a second, what is about for it to do something with: you, the nearest few things, a creature
+# and a place it has warm feelings about. Plain dictionaries for the composer; what it does with
+# them is ComposeAction's business.
+func _update_compose(perception: Dictionary, context: Dictionary, delta: float) -> void:
+	perception["compose_roll"] = _compose_rng.randf()
+	perception["compose_roll_b"] = _compose_rng.randf()
+	var c := _self.composer
+	if not c.enabled():
+		return
+	var cc: Dictionary = _cfg.get("compose", {})
+	var pp: Vector2 = perception["player_pos"]
+	if c.active():
+		# A creature moves: say where its target is now.
+		var where := { }
+		for cr in context.get("creatures", []):
+			where["a:" + String(cr["id"])] = cr["pos"]
+		perception["compose_where"] = where
+	_compose_accum += delta
+	if _compose_accum >= float(cc.get("look_every", 1.0)) and not c.active():
+		_compose_accum = 0.0
+		var reach := float(cc.get("reach", 240.0))
+		var by := float(cc.get("with_you", 110.0))
+		var out: Array = [{ "id": "you", "kind": "you", "pos": pp, "appeal": 1.0, "new": 1.0, "by_you": true }]
+		var things: Array = []
+		var curiosity := _self.trait_value("curiosity", 0.5)
+		var neutral := maxf(float(_cfg.get("appraisal", {}).get("neutral", 0.5)), 0.01)
+		for pl in context.get("places", []):
+			var kind := String(pl.get("kind", ""))
+			if kind != "examine" and kind != "sit":
+				continue
+			var d := pp.distance_to(pl["pos"])
+			if d > reach:
+				continue
+			var tags: Array = pl.get("tags", [])
+			# How much IT likes the thing, leaning a little toward what YOU like.
+			var appeal := clampf(CompanionAppraisal.appeal(tags, _cfg, curiosity) / neutral, 0.4, 1.6) * lerpf(1.0, _self.you.taste(tags), 0.5)
+			var id := String(pl["id"])
+			things.append({ "id": id, "kind": "thing", "pos": pl["pos"], "appeal": appeal, "new": c.freshness(id),
+				"by_you": d <= by, "d": d })
+		things.sort_custom(func(a, b): return float(a["d"]) < float(b["d"]))
+		out.append_array(things.slice(0, int(cc.get("max_things", 4))))
+		var best_d := reach
+		var creature: Dictionary = {}
+		for cr in context.get("creatures", []):
+			var d2 := pp.distance_to(cr["pos"])
+			if d2 < best_d:
+				best_d = d2
+				var cid := "a:" + String(cr["id"])
+				creature = { "id": cid, "kind": "creature", "pos": cr["pos"], "appeal": 1.0, "new": c.freshness(cid), "by_you": d2 <= by }
+		if not creature.is_empty():
+			out.append(creature)
+		var warm: Dictionary = {}
+		for m in _self.memory.places():
+			var at := Vector2(float(m["x"]), float(m["y"]))
+			var w := float(m.get("w", 0.0))
+			if w >= float(cc.get("warm_min", 0.5)) and pp.distance_to(at) <= reach and (warm.is_empty() or w > float(warm["appeal"])):
+				var wid := "warm:%d,%d" % [int(at.x / 40.0), int(at.y / 40.0)]
+				warm = { "id": wid, "kind": "place", "pos": at, "appeal": minf(w, 1.5), "new": c.freshness(wid), "by_you": pp.distance_to(at) <= by }
+		if not warm.is_empty():
+			out.append(warm)
+		_compose_targets = out
+	perception["compose_targets"] = _compose_targets
 
 
 # ---- M-2: prediction ----------------------------------------------------------------------------
