@@ -22,6 +22,7 @@ const FEELINGS := ["calm", "lively", "guarding"]
 
 var _cfg: Dictionary
 var _world: Dictionary = {}     # feeling -> strength the place itself adds
+var _lean: Dictionary = {}      # feeling -> strength its own mood adds (M-1)
 var _still := 0.0               # seconds the player has been still (drains while moving)
 var _apart := 0.0               # seconds the pair has been apart (drains while together)
 var _lively := 0.0              # the fading impulse
@@ -42,6 +43,11 @@ func set_world(feelings: Dictionary) -> void:
 	for f in FEELINGS:
 		if feelings.has(f):
 			_world[f] = clampf(float(feelings[f]), 0.0, 1.0)
+
+
+## What its own feelings add (M-1, CompanionFeelings.form_lean): { feeling: strength }.
+func set_lean(lean: Dictionary) -> void:
+	_lean = lean
 
 
 ## You have just arrived somewhere: a lively impulse.
@@ -87,9 +93,9 @@ func update(delta: float, facts: Dictionary) -> void:
 	var guarding := _num("apart_level", 0.7) * _ramp(_apart, _num("apart_after", 6.0), _num("apart_full", 14.0))
 	# While you are still, the lively impulse is spent: you have stopped, whatever came before.
 	var lively := _lively if moving or _still < _num("calm_after", 5.0) else 0.0
-	_strengths["calm"] = clampf(calm + float(_world.get("calm", 0.0)), 0.0, 1.0)
-	_strengths["lively"] = clampf(lively + float(_world.get("lively", 0.0)), 0.0, 1.0)
-	_strengths["guarding"] = clampf(guarding + float(_world.get("guarding", 0.0)), 0.0, 1.0)
+	_strengths["calm"] = clampf(calm + float(_world.get("calm", 0.0)) + float(_lean.get("calm", 0.0)), 0.0, 1.0)
+	_strengths["lively"] = clampf(lively + float(_world.get("lively", 0.0)) + float(_lean.get("lively", 0.0)), 0.0, 1.0)
+	_strengths["guarding"] = clampf(guarding + float(_world.get("guarding", 0.0)) + float(_lean.get("guarding", 0.0)), 0.0, 1.0)
 
 	var want := _winner()
 	if want == _current:

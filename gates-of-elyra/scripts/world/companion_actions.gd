@@ -445,7 +445,7 @@ class WanderAction extends CompanionAction:
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, rng: RandomNumberGenerator) -> float:
 		_newness = float(perception.get("world_newness", 0.0))
 		_alive = bool(cfg.get("alive", {}).get("enabled", false))
-		_need_pause = s.needs.pause_scale() if _alive else 1.0
+		_need_pause = (s.needs.pause_scale() if _alive else 1.0) * s.feelings.carry("pause")
 		# A-4 (steadier): a bonded companion stays put by you longer between potters.
 		var st0: Dictionary = cfg.get("steady", {})
 		if bool(st0.get("enabled", false)):
@@ -552,7 +552,7 @@ class WanderAction extends CompanionAction:
 		var r := lerpf(wide, snug, clampf(s.bond, 0.0, 1.0))
 		r *= lerpf(0.8, 1.25, CompanionTraits.value(s, cfg, "energy"))
 		r = clampf(r, snug, wide) * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_range", 1.0)), _newness)
-		return r * s.needs.range_scale() if _alive else r
+		return r * (s.needs.range_scale() if _alive else 1.0) * s.feelings.carry("range")
 
 	# Where to potter off to, within our own range: a standing prop if a curious companion
 	# fancies it, otherwise an interesting patch of nearby ground.
@@ -1460,8 +1460,10 @@ class AnticipateAction extends CompanionAction:
 				look_at = player_pos
 				if player_pos.distance_to(_goal_pos) <= float(ac.get("greet_distance", 70.0)):
 					reactions.append("hop")   # you came: it knew
+					_s.feelings.feel("guess_right", { "cause": "it knew", "pos": _goal_pos })
 					_end(ac, true)
 				elif _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
+					_s.feelings.feel("guess_wrong", { "cause": "you went elsewhere", "pos": player_pos })
 					_end(ac, false)
 		return {
 			"behavior": behavior,
@@ -1583,6 +1585,11 @@ class RecallAction extends CompanionAction:
 		if _started:
 			reactions.append("perk" if _mode == "greet" or _mode == "fav_go" else "look")
 			_started = false
+			# M-1: what it remembers is felt as it comes up.
+			match _mode:
+				"greet": _s.feelings.feel("friend", { "cause": "a companion it knows", "pos": _pos })
+				"shy": _s.feelings.feel("stranger", { "cause": "a stranger", "pos": _pos })
+				"wary": _s.feelings.feel("sour_place", { "cause": "a sour spot", "pos": _pos })
 		_timer -= delta
 		# A-4: before it sets off somewhere on purpose, it looks there, then at you.
 		if _consider < 0.0:
@@ -1601,6 +1608,7 @@ class RecallAction extends CompanionAction:
 				else:
 					_mode = "fav_stay"
 					_timer = float(mc.get("favourite_stay", 25.0))
+					_s.feelings.feel("favourite", { "cause": "its favourite place" })
 			"fav_stay":
 				out_behavior = "at_favourite"   # the body settles down here
 				look_at = player_pos
@@ -1690,7 +1698,7 @@ class RestAction extends CompanionAction:
 			_down = false
 			return 0.0
 		_still += float(perception.get("delta", 0.0))
-		if _still < s.needs.rest_wait():
+		if _still < s.needs.rest_wait() * s.feelings.carry("rest"):
 			return 0.0
 		if not _down and float(perception["dist_to_player"]) > float(al.get("rest_come_reach", 500.0)):
 			return 0.0
@@ -1765,11 +1773,13 @@ class FriskAction extends CompanionAction:
 			return 0.0
 		if _on:
 			return float(al.get("frisk_score", 9.0))
-		if _cd > 0.0 or s.needs.play < _threshold or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
+		# M-1: it also runs one off when it is simply glad enough (a feeling with a cause, not a timer).
+		if _cd > 0.0 or (s.needs.play < _threshold and not s.feelings.wants_frisk()) or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
 				or float(perception["dist_to_player"]) > float(al.get("frisk_reach", 500.0)):
 			return 0.0
 		var roll := float(perception.get("needs_roll", 0.5))
 		var rel: Vector2 = perception["companion_pos"] - perception["player_pos"]
+		s.feelings.take_frisk()
 		_on = true
 		_started = true
 		_done = false
@@ -1884,6 +1894,9 @@ class WantAction extends CompanionAction:
 		if bool(out.get("sigh", false)):
 			reactions.append("sigh")
 			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("decline_spend", 0.2)))
+			# M-1: the more often you have said no, the more it expected it, and the less it stings.
+			var nos := int(s.wants.snapshot().get("declines", 1))
+			s.feelings.feel("declined", { "expected": clampf(0.25 * float(nos), 0.25, 0.9), "cause": "you didn't come" })
 		return {
 			"behavior": String(out["behavior"]),
 			"move_target": out["move_target"],

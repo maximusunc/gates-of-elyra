@@ -344,7 +344,7 @@ layer; cozy mood dips only dampen.
 In rough priority order for the cozy stage:
 
 1. **One mind: feelings, motives, prediction and a model of you** — the direction agreed
-   2026-12 (M-1 to M-4); nothing built, M-1 (the emotional core) is first. See the section below.
+   2026-12 (M-1 to M-4); M-1 (the emotional core) is built, the rest are open. See the section below.
 2. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
    L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-6, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open
    (L-4 and L-5 are now part of M-3).
@@ -355,8 +355,8 @@ In rough priority order for the cozy stage:
 
 ## ⬜ One mind: feelings, motives, prediction and a model of you (direction agreed 2026-12)
 
-**Status: direction agreed with the owner; nothing here is built. M-1 is the first item, and
-waits for the owner's go-ahead.**
+**Status: direction agreed with the owner. M-1 (the emotional core) is built; M-2 to M-4
+are open, each waiting for the owner's go-ahead.**
 
 **Why this section exists.** After L-6 the owner stepped back from choosing single behaviours
 and asked what would make the companion feel alive, with general intelligence as the far
@@ -423,59 +423,117 @@ Three timescales, one chain: **temperament** (built) -> **mood** (new, minutes) 
 `scripts/world`, no learning that needs a model at play time, nothing per frame that isn't
 a handful of floats.
 
-### M-1 ⬜ The emotional core (first)
+### M-1 ✅ The emotional core (built 2026-12; tune by playtest)
 
 **Idea:** one place where everything that happens to it is felt, and one place every
 behaviour reads how it feels.
 
-- **Appraisal.** Each event is judged on two questions: did it expect this, and did it want
-  this? The answers give the feeling. Wanted and unexpected is delight; wanted and expected
-  is contentment; unwanted and expected is resignation (the sigh L-6 already has); unwanted
-  and unexpected is a start, then wariness. Sources to wire in, all of which exist: a need
-  being met or going unmet, a want accepted or declined, a guess about you coming true or
-  not, a warm or sour place, a companion it knows arriving, you coming back, a pet, an
-  order. The existing appraisal of things by tag (below) is the "wanted" half for objects.
-- **Feelings.** Short, and each carries its cause (what, and where), so it can look at the
-  thing it is pleased about. Three numbers underneath (owner, 2026-12: "I lean on the side of
-  more, so there's more variation"): today's valence (good or bad) and arousal (stirred or
-  calm), plus **security** (how sure of you and of the place it feels: bold and
-  far-ranging, or keeping close and watchful). Security is the axis the older design
-  reserved for the danger era; here it stays cozy (low security is wanting to be near,
-  never fear).
-- **Mood.** A slow average of recent feelings, lasting minutes, resting where temperament
-  puts it. A good stretch leaves it buoyant; a long lonely stretch leaves it wanting you
-  near. It carries through a portal. **Between sessions it fades with the
-  time away** (owner's decision): the mood is saved with the time it was saved at, and on
-  return it has eased toward rest by how long you were gone (about half gone in 20
-  minutes, a first guess). Leave and come straight back and it is in the same mood, so
-  re-joining never re-rolls it; come back tomorrow and it starts fresh.
-- **Expression, which is most of the work.** Mood and feeling must reach every continuous
-  thing the body already does, so the same walk, wait and greeting look different:
-  pace and spring of the gait (`GaitRough`), how near it keeps, how wide it roams, how
-  often and how long its eyes come to you (`CompanionGaze`), how soon it settles, how big
-  the greeting is, ear and tail carriage and bounce in `CompanionView`, and the shape it
-  wears (`FormFeeling` reads the core instead of its own separate measures).
-- **Spontaneous acts.** A feeling that passes a threshold comes out as an act with a reason:
-  a frisk because it is glad, pressing close because it missed you. `FriskAction` is this
-  already, driven by one need; it becomes the general case.
-- **What you'd see.** You come back from a long fish and its greeting is bigger than when
-  you turned round after ten seconds. After a find it led you to, it bounces for the next
-  minute. Turn down its wants three times and it walks a little flatter for a while, then
-  a pet brings it round. Two companions on the same afternoon are in different moods.
-- **Fits:** a pure `CompanionFeelings` (appraisal, feelings, mood) owned by `CompanionSelf`,
-  replacing the body of `update_mood`; one `feel(event)` entry point that the brain,
-  actions and directors call (as `note_moment` is today); a small read-only "how I feel"
-  struct in perception. Config block `feelings` in `data/companion.json`, `enabled: false`
-  restores today. Debug readout: a "feels:" line naming the feeling and its cause.
-- **Rules it must keep:** always competent (above); cozy asymmetry (lows are mild and
-  mend); never a meter; bounded so it shades temperament and never swamps it.
-- **Risks:** invisible if expression is skimped (the Rung 2 lesson); mushy if every event
-  is felt equally (so appraisal must be able to say "nothing much"); mood swings that read
-  as glitches if the slow layer is too quick.
-- **Friends see it** (owner's decision: "your companion is a reflection of you"). The
-  three mood numbers ride the identity packet, sent only when they have moved noticeably
-  (mood is slow, so rarely), and a friend's view of your companion carries itself by them.
-  Passing feelings are not relayed, except through the acts they cause.
+**What you see**
+
+- **A mood that lasts.** A good stretch (a find it led you to, a reunion, pets) leaves it
+  buoyant for minutes: it steps out a little quicker, with a spring in its step, standing a
+  little taller, and its idle sway is livelier. A flat stretch (you turned down what it
+  wanted, three times) leaves it a little slower, lower and stiller for a while. A pet or
+  two mends it.
+- **Reunions sized by the absence.** Come back to it after a minute apart and it hops, glad.
+  Get up after a long sit or a long fish and it hops. Log in after hours away and it hops
+  with a sparkle, and may dash round you. A two-second turn-around, a portal or a quick
+  re-join gets nothing.
+- **Security.** Apart from you for a while, on new ground, in a dark world, or beside a
+  stranger's companion, it is less sure of things: it keeps nearer, roams less and its eyes
+  come to you more often. Standing with you settles it. Sure of things, it ranges a bit
+  further. It is never fear, only wanting to be near.
+- **It looks at what it has a feeling about**, for a second, when the feeling begins.
+- **Glad enough to run it off.** Being strongly glad to have you back (a reunion, you
+  getting up) comes out as the dash round you (the frisk), now with a reason instead of
+  only a timer. Not after a find: that has its own beat, and a dash then got in the way of
+  worlds that need it settled (Steamhollow's listening).
+- **Its shape leans with it.** Stirred up it leans to its lively shapes, settled to its calm
+  ones, unsure to its guarding one (added to what L-1 already reads; the place still wins).
+- **Friends see the same carriage.** Two companions on the same afternoon are in different
+  moods, and each looks it on everyone's screen.
+- **Leave and come straight back and it is in the same mood.** Come back tomorrow and it
+  starts fresh.
+
+**The rules** (pure `CompanionFeelings`, `scripts/world/companion_feelings.gd`)
+
+- **Three numbers**, each about -1..1: valence (good or bad), arousal (stirred or calm),
+  security (sure or unsure).
+- **Appraisal** (`feel(kind, facts)` over the config's `events` table): each event has how
+  much it was *wanted* and how far it was *expected*. A surprise lands harder and stirs
+  more; a bad thing it saw coming lets the air out instead. The result gets a name:
+
+  | | unexpected | expected |
+  |---|---|---|
+  | wanted | delight | content |
+  | not wanted | startled | resigned |
+  | neither | curious | nothing is felt |
+
+  An event can rename its feeling ("glad" for a reunion, "let down" for a first no, "wary"
+  for a stranger). The caller can pass its own `expected` (a third no is more expected than
+  the first, so it stings less).
+- **Events wired in:** a find, looking at something together, a pet (welcomed or too soon), a
+  call, a place it led you to (these five are the older spikes, now routed through the
+  core); arriving in a world; a reunion; you getting up after a long sit; a guess about you
+  coming true ("it knew") or not (curiosity, never a mistake); a companion it knows; a
+  stranger's companion; a sour spot; arriving at its favourite place; a want you turned
+  down; a fish landed.
+- **Two timescales.** An event pushes the fast feelings (the older `mood_valence` /
+  `mood_arousal`, which relax in seconds) and leaves a trace that fades by half every 12 s.
+  Half of it also goes into the **mood**, which fades by half every 8 minutes of play and
+  every 20 minutes away. Unmet needs lean on the mood (missing you, worn out, curiosity
+  pent up, your company), written as where the mood would settle if things stayed so. A
+  little weather drifts it (about a tenth either way over an hour). Lows are bounded at
+  -0.35; highs at 0.6.
+- **The fast feelings now rest at temperament plus mood**, so everything that already read
+  them (check-ins, how readily it comes, Dozewood's doze) follows the mood too.
+- **What shows** is `shown()`: the mood, plus the recent trace, plus how far its security is
+  from where its temperament rests it, less a small dead zone. Its usual self is taken out,
+  so **a companion in its ordinary mood moves exactly as it did before M-1** (every scale is
+  1), and the tuned closeness of a bonded companion is the baseline. The fast feelings' own
+  flutter is left out, so its pace and distance never jiggle.
+- **Carriage** (`carriage_of`, static, the same on a friend's screen): pace, how near it
+  keeps, how far it roams, the pause between roams, how soon it lies down, the chance its
+  idle eyes come to you, spring, posture, liveliness, looseness of its walk. All bounded.
+- **Always competent:** carriage is applied only to its own behaviours (the autonomous and
+  social bands), never to the catch-up run, never to an order. A test calls it in its best
+  and its lowest mood and gets the same pace to the same place.
+
+**How it is built**
+
+- `CompanionSelf.feelings`; `mood_valence` / `mood_arousal` are now properties onto it. The
+  mood and security are saved in the self (`feelings`: three numbers, security, the time),
+  faded on load by the time since. `CompanionSelf.clock` is the wall clock (tests pin it).
+- `CompanionBrain._update_feelings`: the continuous update, reunions and "up again"; its own
+  RNG stream (seed + 9). The brain scales how near it keeps and its own walking pace;
+  `WanderAction`, `RestAction` and `FriskAction` read range, pause, rest and the urge.
+- `CompanionView`: `_carry` (refreshed every 0.15 s) feeds posture and spring into every rig
+  and looseness into `GaitRough`; `place_guard` (from the world's `form_mood`) goes to the
+  brain; `FormFeeling.set_lean` takes the shape's lean.
+- **Friends:** `mood_payload()` rides the identity as `companion_mood` (the slow mood only),
+  re-sent when a number has moved 0.12 and at most every 20 s (`mood_changed`). The server
+  passes three numbers through, clamped to -1..1 (`world_channel.ex`, `companion_mood/1`).
+  `apply_remote_mood` clamps again and ignores anything else.
+- Tuned by `feelings` in `data/companion.json` (`enabled: false` restores the older feeling
+  alone); `mood.rest_security`, `pet.security`. Debug readout: a "mood:" line with the mood,
+  the feelings now, and the named feeling with its cause.
+- Tests: `test_companion_feelings`, `smoke_feelings`; `server/test/look_test.exs` gained the
+  mood (not run here: no Elixir in this container).
+
+**Not built, or differs from the plan**
+
+- **Ears and tail.** The animal sheets can only show posture, spring and sway; the older
+  procedural rig still shows ears and tail from the fast feelings. Real ear and tail
+  carriage needs art (with A-3).
+- **The shape reads the core as an addition**, not instead of L-1's own measures.
+- **Needs as motives** is only the four leans on the mood; wants are felt only when turned
+  down or carried through.
+- **Spontaneous acts** are one: the dash. Pressing close is only "keeps nearer".
+- **Your pace no longer rubs off on what shows** (it still moves the fast feelings). Reading
+  how you seem is M-3.
+- **A low companion walks a little slower than you**, then catches up at its run. Worth
+  feeling: it may read as the trailing the closeness tuning removed.
+- Not seen by eye in a running game; every number is a first guess.
 
 ### M-2 ⬜ Prediction as one engine
 
@@ -528,7 +586,7 @@ mechanics are walked exactly as authored. Composition is for its own time.
 
 ### Order
 
-1. **M-1.** Cheapest, and it shows in everything the companion already does.
+1. **M-1.** ✅ Built. Cheapest, and it shows in everything the companion already does.
 2. **M-3**, then **M-2** (the owner's "model of me", then prediction; they share state and
    could be built together).
 3. **M-4.**
@@ -538,7 +596,7 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ### Questions for the owner
 
-1. Go ahead with M-1?
+1. ~~Go ahead with M-1?~~ Built. Which next: M-3 (a model of you) is suggested.
 2. ~~Should its mood carry over between sessions?~~ It fades with the time away, so a quick
    re-join keeps it and a new day starts fresh.
 3. ~~Should friends see its mood?~~ Yes.

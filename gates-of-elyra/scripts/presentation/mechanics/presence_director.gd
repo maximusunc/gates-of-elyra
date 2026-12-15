@@ -94,6 +94,8 @@ func setup(player: PlayerView, companion: CompanionView, scenery: Node2D, style:
 	# Re-publish our identity whenever our companion shifts daemon form, so friends re-render the
 	# new animal (the same refresh path a wardrobe change uses).
 	_companion.form_changed.connect(_on_local_form_changed)
+	# And when its mood has really moved (M-1; rarely), so friends see it carry itself the same way.
+	_companion.mood_changed.connect(_on_local_form_changed)
 	# Memory (L-7): our companion asks who else's companion is near, and forgets anyone we block.
 	_companion.set_others_source(companions_near)
 	Net.friends_received.connect(_on_friends_for_memory)
@@ -209,6 +211,7 @@ func _local_identity() -> Dictionary:
 		"name": "Friend",
 		"companion_look": _companion.resting_look_payload(),
 		"companion_form": _companion.companion_form_payload(),
+		"companion_mood": _companion.mood_payload(),
 		"held": _held,
 	}
 	if not _fishing.is_empty():
@@ -810,6 +813,7 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	if form is Dictionary:
 		(rc as CompanionView).apply_remote_form(
 			String((form as Dictionary).get("species", "")), int((form as Dictionary).get("variant", 0)))
+	(rc as CompanionView).apply_remote_mood(payload.get("companion_mood"))
 	# Sitting in their nook doing something (Dozewood): the book in their hands, their companion lying beside them.
 	_apply_remote_activity(peer_id, pair, payload)
 	# What they hold and their fishing (U-13): a rod in their hand, the cast, the bite, the catch.

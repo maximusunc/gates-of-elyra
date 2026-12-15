@@ -485,6 +485,7 @@ defmodule Server.WorldChannel do
       payload
       |> Map.take(["companion_look", "companion_form"])
       |> Map.merge(activity(payload))
+      |> Map.merge(companion_mood(payload))
       |> Map.put("name", Map.get(socket.assigns, :name, "a wanderer"))
       # The look is the server's own (Server.Look), never the client's word for it.
       |> Map.put("look", Map.get(socket.assigns, :look) || Server.Look.defaults())
@@ -2296,6 +2297,18 @@ defmodule Server.WorldChannel do
       end
 
     %{items: items}
+  end
+
+  # How a player's companion is feeling, relayed so friends see it carry itself the same way: three
+  # numbers (good, stirred, sure), each kept within -1..1. Untrusted: anything else is dropped.
+  defp companion_mood(payload) do
+    case Map.get(payload, "companion_mood") do
+      [v, a, s] when is_number(v) and is_number(a) and is_number(s) ->
+        %{"companion_mood" => Enum.map([v, a, s], &(&1 |> max(-1) |> min(1)))}
+
+      _ ->
+        %{}
+    end
   end
 
   # What a player is doing with their hands, relayed so friends see it (U-13): the item they hold

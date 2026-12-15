@@ -292,6 +292,23 @@ not a blocker** — pick it up if/when a shared world wants it.
 > self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
 > false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
 
+> **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
+> for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
+> competent** rule: its feelings change HOW it does things and what it does unasked, never WHETHER it gets things right
+> (no wrong beliefs about the world, nothing the player has to work around; only a guess about YOU may be wrong).
+> **M-1 is built.** Pure `CompanionFeelings` (on the self as `feelings`): three numbers (valence, arousal, security) on
+> two timescales. Every event is **appraised** by whether it was wanted and expected (`feel(kind, facts)` over the config's
+> `events` table: delight, content, resigned, startled, curious) and leaves half of itself in a **mood** that lasts
+> minutes; needs going unmet lean on the mood. The mood is saved with the time and fades by the time away, so re-joining
+> keeps it and tomorrow starts fresh. What shows is the mood and recent events with its usual self taken out
+> (`shown()`), so a companion in its ordinary mood moves exactly as before. `carriage_of` turns that into pace, how near
+> it keeps, range, pauses, posture, a spring in its step, how often its eyes come to you; applied only to its own
+> behaviours, never an order. Reunions are sized by the absence (apart, a long sit, hours away). Being strongly glad to have you back comes
+> out as the frisk. Its shape leans with it (`FormFeeling.set_lean`). Friends see it: the mood rides the identity as
+> `companion_mood` (server passes three clamped numbers), `CompanionView.apply_remote_mood`. Tuned by `feelings` in
+> `data/companion.json` (`enabled: false` restores the older feeling alone); the debug readout has a "mood:" line. Tests:
+> `test_companion_feelings`, `smoke_feelings`. Open: M-2 prediction, M-3 a model of you, M-4 composed behaviour.
+
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
 > small flock of wild, **shape-shifting** creatures milling around the player (every animal re-rolls

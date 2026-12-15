@@ -65,6 +65,13 @@ const _OWN_BEHAVIOURS := ["follow", "wander", "idle", "at_rest"]
 # and one more dice stream.
 var _needs_rng := RandomNumberGenerator.new()
 var _want_rng := RandomNumberGenerator.new()   # L-6: whether it asks, and for where
+var _feel_rng := RandomNumberGenerator.new()   # M-1: the mood's weather, and when its eyes come to you
+var _apart_t := 0.0          # M-1: seconds it has been properly apart from you
+var _busy_t := 0.0           # M-1: seconds you have been sat down or fishing
+var _you_gap := 3.0          # M-1: until its idle eyes may next come to you
+var _you_hold := 0.0
+var _feel_look := 0.0        # M-1: seconds left looking at what it has a feeling about
+var _feel_look_at := Vector2.ZERO
 var _gaze := CompanionGaze.new()
 var _gaze_accum := 0.0
 var _last_pos := Vector2.ZERO
@@ -105,6 +112,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_memory_rng.seed = seed_value + 6
 		_needs_rng.seed = seed_value + 7
 		_want_rng.seed = seed_value + 8
+		_feel_rng.seed = seed_value + 9
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -115,6 +123,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_memory_rng.randomize()
 		_needs_rng.randomize()
 		_want_rng.randomize()
+		_feel_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
@@ -169,6 +178,10 @@ func arrive(world_id: String) -> void:
 	_gaze.reset()
 	_has_last_pos = false
 	_self.wants.arrive()
+	_apart_t = 0.0
+	_busy_t = 0.0
+	# M-1: somewhere new is stirring; new ground more so.
+	_self.feelings.feel("arrive", { "scale": lerpf(0.5, 1.0, _self.memory.newness()), "cause": "arriving" })
 
 
 ## Something was felt at a spot (L-7), told by a director: "catch" (a fish landed). `pos` defaults to
@@ -176,6 +189,7 @@ func arrive(world_id: String) -> void:
 func note_moment(kind: String, pos: Variant = null) -> void:
 	if bool(_cfg.get("memory", {}).get("enabled", false)):
 		_self.memory.mark(kind, pos)
+	_self.feelings.feel("moment_" + kind, { "cause": kind, "pos": pos })   # M-1: felt, if the table knows it
 
 
 ## You blocked a player: their companion is forgotten.
@@ -277,7 +291,8 @@ func update(context: Dictionary) -> Dictionary:
 			"valence": _self.mood_valence,
 			"energy_trait": _self.trait_value("energy", 0.5),
 		})
-		var fs := _self.needs.follow_scale()
+		# M-1: and how it feels: unsure of things it keeps nearer, sure of them a little looser.
+		var fs := _self.needs.follow_scale() * _self.feelings.carry("follow")
 		if fs != 1.0:
 			perception["follow_near"] = float(perception["follow_near"]) * fs
 			perception["follow_point"] = CompanionPerception._follow_point(cp, perception["player_pos"],
@@ -347,6 +362,9 @@ func update(context: Dictionary) -> Dictionary:
 	_self.observe(perception, _cfg, delta)
 	_self.update_mood(perception, _cfg, delta, _mood_rng)
 	_self.apply_drift(_cfg, delta)
+	var feel_reactions := _update_feelings(perception, context, delta)
+	var you_roll := _feel_rng.randf()
+	var you_roll_b := _feel_rng.randf()
 
 	# DECIDE: tick every action first (so always-running timers like cooldowns advance
 	# even when the action doesn't win), then let the arbiter score them and pick a
@@ -365,6 +383,7 @@ func update(context: Dictionary) -> Dictionary:
 	var reactions: Array = (proposal["reactions"] as Array).duplicate()
 	if _self.bond_event == "milestone":
 		reactions.append("love")
+	reactions.append_array(feel_reactions)
 	# BEING ALIVE: tiredness shows in its pace (never under an order), and while it is only
 	# following, pottering or lying about its eyes go where its own attention takes them.
 	var out_speed := float(proposal["desired_speed"])
@@ -372,7 +391,10 @@ func update(context: Dictionary) -> Dictionary:
 	var gaze_on := ""
 	if alive:
 		if int(winner.band) <= _social_band and out_speed > 0.0:
-			out_speed *= _self.needs.speed_scale(out_speed > float(_cfg["walk_speed"]) * 1.3)
+			var running := out_speed > float(_cfg["walk_speed"]) * 1.3
+			out_speed *= _self.needs.speed_scale(running)
+			if not running:
+				out_speed *= _self.feelings.carry("pace")   # M-1: glad it steps out, low it trails a little
 		if _OWN_BEHAVIOURS.has(_behavior):
 			var keen := _self.needs.curiosity * lerpf(0.5, 1.0, _self.needs.energy)
 			var g: Variant = _gaze.tick(delta, perception["companion_pos"], keen, gaze_roll, gaze_roll_b)
@@ -381,6 +403,30 @@ func update(context: Dictionary) -> Dictionary:
 				gaze_on = _gaze.target()
 				if _gaze.startled():
 					reactions.append("perk")
+			# M-1: with nothing else to look at, its eyes come to you now and then: more when it
+			# is unsure of things or glad of you. And when a feeling begins, it looks at the cause.
+			var fl := _self.feelings
+			if fl.fresh:
+				fl.seen()
+				if fl.where is Vector2:
+					_feel_look = float(_cfg.get("feelings", {}).get("look_time", 1.1))
+					_feel_look_at = fl.where
+			if _feel_look > 0.0:
+				_feel_look -= delta
+				out_look = _feel_look_at
+				gaze_on = "its feeling"
+			elif not (g is Vector2) and fl.enabled():
+				if _you_hold > 0.0:
+					_you_hold -= delta
+					out_look = perception["player_pos"]
+					gaze_on = "you"
+				else:
+					_you_gap -= delta
+					if _you_gap <= 0.0:
+						_you_gap = lerpf(2.5, 6.0, you_roll_b)
+						if you_roll < fl.carry("look_you"):
+							_you_hold = lerpf(0.8, 2.0, you_roll_b)
+	_self.feelings.seen()
 	_last_debug = {
 		"behavior": _behavior,
 		"dist_to_player": perception["dist_to_player"],
@@ -395,6 +441,7 @@ func update(context: Dictionary) -> Dictionary:
 		"needs": _self.needs.snapshot() if alive else {},
 		"gaze": gaze_on,
 		"wants": _self.wants.snapshot() if alive else {},
+		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -413,9 +460,69 @@ func update(context: Dictionary) -> Dictionary:
 		"feeling": {
 			"valence": _self.mood_valence,
 			"arousal": _self.mood_arousal,
+			"security": _self.feelings.security,
+			"lift": _self.feelings.shown(),
 			"bond": _self.bond,
 		},
 	}
+
+
+# M-1: one frame of the emotional core. The continuous part (CompanionFeelings.update), and the
+# moments the brain itself can see: you coming back after being apart, and you getting up after a
+# long sit or a long fish. Returns the cues those moments show with.
+func _update_feelings(perception: Dictionary, context: Dictionary, delta: float) -> Array:
+	var fl := _self.feelings
+	var out: Array = []
+	if not fl.enabled():
+		return out
+	var fc: Dictionary = _cfg.get("feelings", {})
+	var dist := float(perception["dist_to_player"])
+	var speed := (perception["player_velocity"] as Vector2).length()
+	var near := dist <= float(fc.get("near_distance", 150.0))
+	fl.update(delta, {
+		"closeness": _self.needs.closeness,
+		"energy": _self.needs.energy,
+		"curiosity": _self.needs.curiosity,
+		"near": near,
+		"bond": _self.bond,
+		"player_still": speed < float(fc.get("still_speed", 12.0)),
+		"newness": _self.memory.newness(),
+		"guard": float(context.get("place_guard", 0.0)),
+	}, _feel_rng)
+	if not _self.met:
+		return out
+
+	# REUNION: it was apart from you a while (or you were away from the game) and here you are.
+	var away := fl.take_reunion()
+	var back := 0.0
+	if away >= float(fc.get("away_min", 600.0)):
+		back = clampf(away / maxf(float(fc.get("away_full", 28800.0)), 1.0), 0.35, 1.0)
+	if dist >= float(fc.get("apart_distance", 360.0)):
+		_apart_t += delta
+	elif near:
+		if _apart_t >= float(fc.get("apart_min", 10.0)):
+			back = maxf(back, clampf(_apart_t / maxf(float(fc.get("apart_full", 60.0)), 1.0), 0.2, 1.0))
+		_apart_t = 0.0
+	# ATTENTION BACK: you were sat down or fishing a good while, and now you are up.
+	var busy := bool(context.get("player_busy", false))
+	if busy:
+		_busy_t += delta
+	else:
+		if _busy_t >= float(fc.get("busy_min", 40.0)):
+			var s := clampf(_busy_t / maxf(float(fc.get("busy_full", 240.0)), 1.0), 0.25, 1.0) * lerpf(0.4, 1.0, _self.bond)
+			var r := fl.feel("up_again", { "scale": s, "cause": "you're up", "pos": perception["player_pos"] })
+			if float(r["strength"]) >= float(fc.get("show_at", 0.3)):
+				out.append("hop")
+		_busy_t = 0.0
+	if back > 0.0:
+		# The longer apart the less it was expecting you just then; the deeper the bond the more it wanted you.
+		var s2 := back * lerpf(0.35, 1.0, _self.bond)
+		var r2 := fl.feel("reunion", { "scale": s2, "expected": lerpf(0.7, 0.15, back), "cause": "you're back", "pos": perception["player_pos"] })
+		if float(r2["strength"]) >= float(fc.get("show_at", 0.3)):
+			out.append("hop")
+		if float(r2["strength"]) >= float(fc.get("show_big", 0.6)):
+			out.append("delight")
+	return out
 
 
 # What is near enough for its eyes to wander to: other people and their companions, creatures, and

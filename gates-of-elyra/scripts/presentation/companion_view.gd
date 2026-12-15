@@ -12,6 +12,8 @@ extends Node2D
 ## Emitted when the LOCAL companion shifts daemon form (a new animal), so the world can
 ## re-broadcast our identity and friends re-render the change. Never fired by a remote puppet.
 signal form_changed
+## The companion's mood has moved enough for friends to be told (M-1): rarely, the mood is slow.
+signal mood_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
@@ -126,6 +128,16 @@ var debug_draw_nav := false  # world controller flips this with the debug overla
 # Eased read of the brain's feeling surface, so body language glides instead of twitching.
 var _mood_v := 0.0
 var _mood_a := 0.0
+var _mood_s := 0.0           # M-1: how secure it feels
+var _lift := Vector3.ZERO    # M-1: its feelings with its usual self taken out (what shows), eased
+# M-1: how the three numbers show in the body (CompanionFeelings.carriage_of), refreshed a few
+# times a second from the eased values; the same for a friend's puppet, from the numbers sent.
+var _carry: Dictionary = CompanionFeelings.carriage_of(0.0, 0.0, 0.0, {})
+var _carry_t := 0.0
+var _place_guard := 0.0      # what the place adds to feeling unsure (a dark world)
+var _sent_mood := Vector3(9.0, 9.0, 9.0)
+var _sent_mood_t := 0.0
+const CARRY_REFRESH := 0.15
 # Eased RESTING LOOK — the slow mirror of who the companion is becoming (its grown identity)
 # and how bonded it is. Computed each frame by CompanionLook from identity+bond and glided
 # toward here so it shifts over a play session, never popping. _look_inited snaps these to
@@ -191,6 +203,28 @@ func apply_remote_look(look: Dictionary) -> void:
 	_look_eye = clampf(float(look.get("eye_lift", 0.0)), 0.0, 20.0)
 	_look_coat = clampf(float(look.get("coat_warm", 0.0)), 0.0, 1.0)
 	_look_scale = clampf(float(look.get("body_scale", 1.0)), 0.25, 4.0)
+
+
+## The local companion's MOOD as three plain numbers [valence, arousal, security], for the world's
+## identity packet (the slow mood alone, its temperament left out), so a friend's view of it
+## carries itself the same way. Passing feelings are not sent. Empty when feelings are off.
+func mood_payload() -> Array:
+	if _brain == null or not _brain.get_self().feelings.enabled():
+		return []
+	var r := _brain.get_self().feelings.mood
+	return [snappedf(r.x, 0.01), snappedf(r.y, 0.01), snappedf(r.z, 0.01)]
+
+
+## Apply a friend's companion's mood to this puppet (remote only). UNTRUSTED: clamped, and anything
+## that isn't three numbers is ignored.
+func apply_remote_mood(mood: Variant) -> void:
+	if _is_local or not (mood is Array) or (mood as Array).size() != 3:
+		return
+	for v in mood:
+		if not (v is float or v is int):
+			return
+	_lift = Vector3(clampf(float(mood[0]), -1.0, 1.0), clampf(float(mood[1]), -1.0, 1.0), clampf(float(mood[2]), -1.0, 1.0))
+	_carry = CompanionFeelings.carriage_of(_lift.x, _lift.y, _lift.z, _cfg.get("feelings", {}).get("carriage", {}))
 
 
 ## This companion's current DAEMON FORM as plain data, for the world's identity packet, so a friend
@@ -552,9 +586,10 @@ func set_world_form_mood(mood: Dictionary) -> void:
 	_form_mood = mood
 	var av: Variant = mood.get("avoid", [])
 	_form_avoid = av if av is Array else []
+	var fe: Variant = mood.get("feelings", {})
+	_place_guard = clampf(float((fe as Dictionary).get("guarding", 0.0)), 0.0, 1.0) if fe is Dictionary else 0.0
 	if _form_feeling == null:
 		return
-	var fe: Variant = mood.get("feelings", {})
 	_form_feeling.set_world(fe if fe is Dictionary else {})
 	# Memory (L-7): arriving is a lively moment on new ground, much less so where it has been often.
 	var scale := 1.0
@@ -646,6 +681,7 @@ func _process(delta: float) -> void:
 	var context := {
 		"places": _near_places,
 		# L-6: it doesn't ask you along while you're sat down or have a line out.
+		"place_guard": _place_guard,
 		"player_busy": (_player.has_method("is_sitting") and _player.is_sitting()) or (_player.has_method("is_holding") and _player.is_holding()),
 		"others": _others,
 		"creatures": _creatures,
@@ -668,6 +704,7 @@ func _process(delta: float) -> void:
 	_apply_attention(intent, delta)
 	_apply_reactions(intent["reactions"])
 	_apply_feeling(intent.get("feeling", {}), delta)
+	_refresh_carriage(delta)
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
@@ -895,6 +932,7 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 			"routing": target != (intent["move_target"] as Vector2),
 			"energy": _brain.get_self().needs.energy,
 			"walk_speed": float(_cfg["walk_speed"]),
+			"loose": float(_carry["gait"]),
 		})
 	elif to_target.length() > 2.0 and speed > 0.0:
 		desired_velocity = to_target.normalized() * speed
@@ -956,6 +994,41 @@ func _apply_feeling(feeling: Dictionary, delta: float) -> void:
 	var ease := 1.0 - exp(-float(_cfg.get("expression", {}).get("ease_rate", 3.0)) * delta)
 	_mood_v += (float(feeling.get("valence", 0.0)) - _mood_v) * ease
 	_mood_a += (float(feeling.get("arousal", 0.0)) - _mood_a) * ease
+	_mood_s += (float(feeling.get("security", 0.0)) - _mood_s) * ease
+	var lift: Variant = feeling.get("lift")
+	if lift is Vector3:
+		_lift += ((lift as Vector3) - _lift) * ease
+
+
+## M-1: a few times a second, work out how its feelings show (posture, spring, liveliness), lean
+## the shape it wants toward them, and tell friends when its mood has really moved.
+func _refresh_carriage(delta: float) -> void:
+	_carry_t += delta
+	_sent_mood_t += delta
+	if _carry_t < CARRY_REFRESH:
+		return
+	_carry_t = 0.0
+	var fc: Dictionary = _cfg.get("feelings", {})
+	_carry = CompanionFeelings.carriage_of(_lift.x, _lift.y, _lift.z, fc.get("carriage", {}))
+	var fl := _brain.get_self().feelings
+	if not fl.enabled():
+		return
+	if _form_feeling != null:
+		_form_feeling.set_lean(fl.form_lean())
+	if _sent_mood_t >= float(fc.get("relay_every", 20.0)):
+		var r := fl.mood
+		var step := float(fc.get("relay_step", 0.12))
+		if absf(r.x - _sent_mood.x) >= step or absf(r.y - _sent_mood.y) >= step or absf(r.z - _sent_mood.z) >= step:
+			_sent_mood = r
+			_sent_mood_t = 0.0
+			mood_changed.emit()
+
+
+## The body's squash this frame: the reaction beats, the lying-down pose, and (M-1) how it carries
+## itself: a little taller when glad and sure of things, a little lower when not.
+func _squash() -> float:
+	return 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash() \
+		+ float(_carry["posture"]) * (1.0 - _rest_vis)
 
 
 ## Glide the eased RESTING LOOK toward who the companion is becoming. CompanionLook turns its
@@ -1071,14 +1144,19 @@ func _draw() -> void:
 		var spd := velocity.length()
 		var moving := spd > 6.0
 		# The sheet's gait carries the stride bob now (tools/pixelart/gait.py), so only a resting sway here.
-		var bounce := 0.0 if moving else sin(_time * 2.4) * 0.6
+		# M-1: at rest it sways more when stirred up and hardly at all when low; walking, a glad
+		# companion has a spring in its step.
+		var lively := float(_carry["liveliness"])
+		var bounce := sin(_time * 2.4 * lerpf(0.8, 1.3, clampf(lively - 0.4, 0.0, 1.0))) * 0.6 * lively
+		if moving:
+			bounce = -absf(sin(_time * 9.0)) * float(_carry["spring"]) * clampf(spd / 60.0, 0.0, 1.0)
 		self_modulate = _coat_modulate() * _rest_dim()
 		PalSprite.draw(self, _form_tex, {
 			"look": facing,
 			"speed": spd,
 			"time": _time,
 			"bounce": bounce * (1.0 - float(_cfg.get("listen", {}).get("freeze", 0.6)) * _listen_vis),
-			"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
+			"squash": _squash(),
 			"tilt": _listen_tilt(),
 		}, _form_sheet)
 		_draw_emotes()
@@ -1132,7 +1210,7 @@ func _draw() -> void:
 			"facing": facing,
 			"speed": velocity.length(),
 			"time": _time,
-			"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
+			"squash": _squash(),
 			"wag_rate": wag_rate,
 			"wag_amp": wag_amp,
 			"ear_offset": ear_offset,
@@ -1146,7 +1224,7 @@ func _draw() -> void:
 		"facing": facing,
 		"speed": velocity.length(),
 		"time": _time,
-		"squash": 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash(),
+		"squash": _squash(),
 		"body_color": _warm_coat(WorldData.to_color(cfg.get("body", [0.56, 0.62, 0.86]))),
 		"accent_color": WorldData.to_color(cfg.get("accent", [0.34, 0.37, 0.54])),
 		"radius": 9.0 * _look_scale,

@@ -59,6 +59,12 @@ func _format(d: Dictionary) -> String:
 			str(pg.get("id", "")), float(pg.get("confidence", 0.0)), str(pg.get("source", "")), str(d.get("habit_from", ""))])
 	else:
 		lines.append("thinks you're going to: -   after: %s" % str(d.get("habit_from", "")))
+	var fe: Variant = d.get("feelings", {})
+	if fe is Dictionary and not (fe as Dictionary).is_empty():
+		var mo: Array = fe["mood"]
+		lines.append("mood: good %+.2f  stirred %+.2f  sure %+.2f   now: good %+.2f  stirred %+.2f  sure %+.2f   %s" % [
+			float(mo[0]), float(mo[1]), float(mo[2]), float(fe["valence"]), float(fe["arousal"]), float(fe["security"]),
+			("%s (%s)" % [str(fe["feeling"]), str(fe["cause"])]) if str(fe["feeling"]) != "" else "nothing much"])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

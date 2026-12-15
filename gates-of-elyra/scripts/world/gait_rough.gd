@@ -69,7 +69,9 @@ func desired(delta: float, pos: Vector2, target: Vector2, speed: float, velocity
 
 	var running := speed > float(facts.get("walk_speed", 64.0)) * 1.3
 	# PACE.
-	var v := speed * (1.0 + _num("pace_amp", 0.09) * (_num("pace_run", 0.4) if running else 1.0) * _noise(_num("pace_period", 2.6), 0))
+	# M-1: a glad, stirred-up companion walks looser; a low one, flatter.
+	var loose := float(facts.get("loose", 1.0))
+	var v := speed * (1.0 + _num("pace_amp", 0.09) * loose * (_num("pace_run", 0.4) if running else 1.0) * _noise(_num("pace_period", 2.6), 0))
 	# EASING into a stop.
 	var ease_dist := _num("ease_distance", 36.0)
 	if dist < ease_dist:
@@ -78,7 +80,7 @@ func desired(delta: float, pos: Vector2, target: Vector2, speed: float, velocity
 	var straighten := maxf(_num("straighten", 60.0), 1.0)
 	var free := clampf((dist - straighten) / straighten, 0.0, 1.0)
 	if free > 0.0:
-		dir = dir.rotated(_num("sway", 0.2) * _noise(_num("sway_period", 3.4), 2) * free)
+		dir = dir.rotated(_num("sway", 0.2) * loose * _noise(_num("sway_period", 3.4), 2) * free)
 		if velocity.length() > _num("turn_min_speed", 12.0):
 			var heading := velocity.normalized()
 			var ang := heading.angle_to(dir)
