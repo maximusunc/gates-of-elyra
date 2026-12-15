@@ -307,7 +307,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > out as the frisk. Its shape leans with it (`FormFeeling.set_lean`). Friends see it: the mood rides the identity as
 > `companion_mood` (server passes three clamped numbers), `CompanionView.apply_remote_mood`. Tuned by `feelings` in
 > `data/companion.json` (`enabled: false` restores the older feeling alone); the debug readout has a "mood:" line. Tests:
-> `test_companion_feelings`, `smoke_feelings`. Open: M-2 prediction, M-4 composed behaviour.
+> `test_companion_feelings`, `smoke_feelings`. Open: M-4 composed behaviour.
 >
 > **A model of you (2026-12, M-3 in `docs/companion-design.md`, "One mind"):** the companion tracks its player as
 > someone with attention, a manner and tastes. Pure `PlayerModel` (on the self as `you`), four parts, all guesses about
@@ -323,6 +323,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > hands the brain carry `tags`. Plain walking leaves every scale at exactly 1, and no order is touched. Tuned by `you`
 > in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "you:" line. Tests:
 > `test_player_model`, `smoke_you`.
+>
+> **Prediction (2026-12, M-2 in `docs/companion-design.md`, "One mind"):** it always expects something of you, and
+> the gap is **surprise**. Pure `Expectations` (on the self as `expects`, saved): per key a running average, how much
+> you vary and how often it was seen (`stay:<world>:<place>`, `stay:kind:<kind>`, `pause`, `visit:<world>`,
+> `come:show|rest|lead`). The brain times your stays, pauses and visits and gives the actions two facts:
+> `expect_rest` (where you usually stay long it lies down at once, where never, it stays up) and `expect_ask` (near the
+> time you usually leave a world it asks you along to nothing). Going elsewhere when habit was sure, or getting up much
+> sooner than usual, is a double-take: `_surprise` makes it a feeling (the `surprise` event), a "perk", its eyes to
+> you, and more curiosity. How expected your coming along was shapes the `came` and `declined` feelings. It predicts
+> the player only, never the world. Tuned by `expect` in `data/companion.json` (`enabled: false` turns it off); the
+> debug readout has an "expects:" line. Tests: `test_expectations`.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

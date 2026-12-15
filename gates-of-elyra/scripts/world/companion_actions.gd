@@ -946,6 +946,7 @@ class LeadAction extends CompanionAction:
 					_patience = 0.0
 				if _patience >= float(lead.get("patience", 4.0)):
 					_active = false
+					s.expects.note("come:lead", 0.0)   # M-2: you didn't follow
 				elif _glancing:
 					# Paused to look back and check you're coming.
 					look_at = player_pos
@@ -970,6 +971,7 @@ class LeadAction extends CompanionAction:
 					reactions.append("delight")
 					s.record_led_discovery(_target_id, _target_appeal, cfg)
 					s.you.answer("lead", 1.0)   # M-3: you came
+					s.expects.note("come:lead", 1.0)
 					_presented = true
 				_linger -= delta
 				if _linger <= 0.0:
@@ -1717,7 +1719,8 @@ class RestAction extends CompanionAction:
 			_down = false
 			return 0.0
 		_still += float(perception.get("delta", 0.0))
-		if _still < s.needs.rest_wait() * s.feelings.carry("rest") * s.you.manner("rest"):
+		# M-2: where you usually stay a long while it settles in at once; where you never stay, it waits.
+		if _still < s.needs.rest_wait() * s.feelings.carry("rest") * s.you.manner("rest") * float(perception.get("expect_rest", 1.0)):
 			return 0.0
 		if not _down and float(perception["dist_to_player"]) > float(al.get("rest_come_reach", 500.0)):
 			return 0.0
@@ -1875,6 +1878,7 @@ class WantAction extends CompanionAction:
 		if command != "":
 			if command == "come" and w.active():
 				s.you.answer(w.kind, -1.0)   # M-3: a Call while it asks is a no
+				s.expects.note("come:" + w.kind, 0.0)
 			w.ordered(command)
 		if w.active():
 			# Something else had it last frame (a look, a pet): the want waits, for a while.
@@ -1903,7 +1907,8 @@ class WantAction extends CompanionAction:
 				"taste": s.you.taste,
 				"like_show": s.you.liking("show"),
 				"like_rest": s.you.liking("rest"),
-				"ask": s.you.manner("ask"),
+				# M-2: nor when you are usually off about now.
+				"ask": s.you.manner("ask") * float(perception.get("expect_ask", 1.0)),
 			})
 		_was_active = w.active()
 		if _was_active:
@@ -1930,15 +1935,22 @@ class WantAction extends CompanionAction:
 			s.record_led_discovery("want:" + String(a["id"]), float(wc.get("show_appeal", 0.6)), cfg)
 			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("show_spend", 0.6)))
 			s.you.answer("show", 1.0)   # M-3: you came along
+			# M-2: the less it expected you to come, the more it is felt that you did.
+			s.feelings.feel("came", { "expected": s.expects.chance("come:show", 0.5), "cause": "you came", "pos": perception["player_pos"] })
+			s.expects.note("come:show", 1.0)
 		if bool(out.get("sigh", false)):
 			reactions.append("sigh")
 			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("decline_spend", 0.2)))
 			# M-1: the more often you have said no, the more it expected it, and the less it stings.
 			var nos := int(s.wants.snapshot().get("declines", 1))
-			s.feelings.feel("declined", { "expected": clampf(0.25 * float(nos), 0.25, 0.9), "cause": "you didn't come" })
+			# M-2: and the less it expected you to come at all (from every time it has asked).
+			var no_p := 1.0 - s.expects.chance("come:" + _key, 0.5)
+			s.feelings.feel("declined", { "expected": clampf(maxf(0.25 * float(nos), no_p), 0.25, 0.9), "cause": "you didn't come" })
 			s.you.answer(_key, -1.0)   # M-3: and it learns you'd rather not
+			s.expects.note("come:" + _key, 0.0)
 		elif String(out.get("done", "")) == "rested":
 			s.you.answer("rest", 1.0)
+			s.expects.note("come:rest", 1.0)
 		return {
 			"behavior": String(out["behavior"]),
 			"move_target": out["move_target"],

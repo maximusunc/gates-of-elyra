@@ -75,6 +75,12 @@ func _format(d: Dictionary) -> String:
 			str(yo["seems"]), float(yo["pace"]), float(yo["restless"]), int(yo["passed"]),
 			", ".join(PackedStringArray(yo["tastes"])) if not (yo["tastes"] as Array).is_empty() else "-",
 			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
+	var xp: Variant = d.get("expects", {})
+	if xp is Dictionary and not (xp as Dictionary).is_empty():
+		lines.append("expects: %s   here %ds of a usual %s   last surprise: %s   (%d things)" % [
+			("staying at %s %ds of a usual %ds (sure %.2f)" % [str(xp["stay"]), int(float(xp["stay_t"])), int(float(xp["stay_usual"])), float(xp["stay_sure"])]) if str(xp["stay"]) != "" else "no stay",
+			int(float(xp["visit_t"])), ("%ds (sure %.2f)" % [int(float(xp["visit_usual"])), float(xp["visit_sure"])]) if float(xp["visit_sure"]) > 0.0 else "?",
+			str(xp["last"]) if str(xp["last"]) != "" else "-", int(xp["keys"])])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

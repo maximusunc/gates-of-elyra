@@ -82,6 +82,19 @@ var _like_key := ""
 var _like_age := 0.0
 var _like_far := false
 var _like_called := false
+# M-2, what it expects of you: the place you are staying at and for how long, how long you have
+# stood in the open, how long you have been in this world, and what the last surprise was.
+var _stay_key := ""
+var _stay_pos := Vector2.ZERO
+var _stay_t := 0.0
+var _stay_exp: Dictionary = {}
+var _pause_t := 0.0
+var _visit_t := 0.0
+var _player_at := Vector2.ZERO
+var _expect_cues: Array = []
+var _surprise_last := ""
+var _surprise_cd := 0.0
+var _last_perception_ask := 1.0   # what expect_ask last was (for tests and the readout)
 var _gaze_accum := 0.0
 var _last_pos := Vector2.ZERO
 var _has_last_pos := false
@@ -171,6 +184,12 @@ func pending_command() -> String:
 ## You have just come into a world (L-2): its habits fade a little, and "arrive" is what came before
 ## whatever you do next.
 func arrive(world_id: String) -> void:
+	# M-2: how long you stayed in the world you have just left.
+	_end_stay(false)
+	if _habit_world != "" and _visit_t >= float(_cfg.get("expect", {}).get("min_visit", 30.0)):
+		_self.expects.note("visit:" + _habit_world, _visit_t)
+	_visit_t = 0.0
+	_pause_t = 0.0
 	_habit_world = world_id
 	_habit_from = "arrive"
 	_self.habits.arrive(world_id)
@@ -214,9 +233,15 @@ func forget_pair(id: String) -> void:
 ## counted, with what came before it; either becomes the "before" of the next. `pos` is only for
 ## places the world doesn't list (a fishing spot).
 func note_player_event(key: String, pos: Variant = null) -> void:
-	if key == "" or key == _habit_from:
+	if key == "":
+		return
+	# M-2: a stay begins (even at the place you were last at, which habit itself doesn't count twice).
+	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
+		_begin_stay(key, pos)
+	if key == _habit_from:
 		return
 	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
+		_expect_place(key)   # M-2: was this where it thought you'd go?
 		_self.habits.note(_habit_world, _habit_from, key, pos)
 		_spots_stale = true
 		# M-3: it has had your attention, and it is the kind of thing you go to.
@@ -289,6 +314,8 @@ func update(context: Dictionary) -> Dictionary:
 	else:
 		perception["player_goal"] = {}
 	perception["anticipate_roll"] = _anticipate_rng.randf()
+
+	_update_expectations(perception, context, delta)
 
 	# A MODEL OF YOU (M-3): how you seem from how you are moving, and a few times a second which of
 	# the places near you have had your attention and which you walked past.
@@ -428,6 +455,9 @@ func update(context: Dictionary) -> Dictionary:
 	if _self.bond_event == "milestone":
 		reactions.append("love")
 	reactions.append_array(feel_reactions)
+	if not _expect_cues.is_empty():
+		reactions.append_array(_expect_cues)   # M-2: a double-take
+		_expect_cues = []
 	# BEING ALIVE: tiredness shows in its pace (never under an order), and while it is only
 	# following, pottering or lying about its eyes go where its own attention takes them.
 	var out_speed := float(proposal["desired_speed"])
@@ -492,6 +522,7 @@ func update(context: Dictionary) -> Dictionary:
 		"wants": _self.wants.snapshot() if alive else {},
 		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
 		"you": you.snapshot() if you_on else {},
+		"expects": _expect_snapshot() if _self.expects.enabled() else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -574,6 +605,130 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 		if float(r2["strength"]) >= float(fc.get("show_big", 0.6)):
 			out.append("delight")
 	return out
+
+
+# ---- M-2: prediction ----------------------------------------------------------------------------
+
+# You have gone to a place. If habit was sure you'd go somewhere else, that is a surprise.
+func _expect_place(key: String) -> void:
+	var ex := _self.expects
+	if not ex.enabled():
+		return
+	var ec: Dictionary = _cfg.get("expect", {})
+	var h := _self.habits.habit(_habit_world, _habit_from, _you_places, _player_at)
+	var best := 0.0
+	var best_id := ""
+	for id in h:
+		if float(h[id]) > best:
+			best = float(h[id])
+			best_id = String(id)
+	if best_id != "" and best_id != key and best >= float(ec.get("habit_sure", 0.5)) and float(h.get(key, 0.0)) < best * 0.5:
+		_surprise(best, "you broke a habit")
+
+
+func _begin_stay(key: String, pos: Variant) -> void:
+	var ex := _self.expects
+	if not ex.enabled():
+		return
+	_end_stay(false)
+	var kind := PlayerHabits.kind_of(key)
+	if kind == "leave":
+		return
+	_stay_key = key
+	_stay_t = 0.0
+	_stay_pos = _player_at
+	if pos is Vector2:
+		_stay_pos = pos
+	else:
+		for p in _you_places:
+			if String(p["id"]) == key:
+				_stay_pos = p["pos"]
+				break
+	_stay_exp = ex.expect_any(["stay:%s:%s" % [_habit_world, key], "stay:kind:" + kind])
+
+
+# The stay is over: it is counted, and leaving much sooner than usual is a surprise.
+func _end_stay(may_surprise: bool) -> void:
+	if _stay_key == "":
+		return
+	var ex := _self.expects
+	if _stay_t >= float(_cfg.get("expect", {}).get("min_stay", 2.0)):
+		if may_surprise and _stay_t < float(_stay_exp["value"]):
+			_surprise(ex.surprise_of(_stay_exp, _stay_t), "you're off already")
+		ex.note("stay:%s:%s" % [_habit_world, _stay_key], _stay_t)
+		ex.note("stay:kind:" + PlayerHabits.kind_of(_stay_key), _stay_t)
+	_stay_key = ""
+
+
+# Something you did was not what it expected. One cause for several effects: it is felt (M-1), its
+# eyes come to you (the feeling's cause is where you are), its ears go up, and it is the more curious.
+func _surprise(amount: float, cause: String) -> void:
+	var ec: Dictionary = _cfg.get("expect", {})
+	if amount < float(ec.get("show_at", 0.35)) or _surprise_cd > 0.0 or not _self.met:
+		return
+	_surprise_cd = float(ec.get("cooldown", 8.0))
+	_surprise_last = "%s (%.2f)" % [cause, amount]
+	_self.feelings.feel("surprise", { "scale": 0.5 + 0.5 * amount, "expected": 1.0 - amount, "cause": cause, "pos": _player_at })
+	_self.needs.curiosity = minf(1.0, _self.needs.curiosity + float(ec.get("curiosity_gain", 0.25)) * amount)
+	_expect_cues.append("perk")
+
+
+# One frame of expecting: time the stay or the pause, and turn what it expects into two plain facts
+# for the actions: how soon to lie down (expect_rest) and whether to ask you along (expect_ask).
+func _update_expectations(perception: Dictionary, context: Dictionary, delta: float) -> void:
+	perception["expect_rest"] = 1.0
+	perception["expect_ask"] = 1.0
+	var ex := _self.expects
+	if not ex.enabled():
+		return
+	var ec: Dictionary = _cfg.get("expect", {})
+	_player_at = perception["player_pos"]
+	_you_places = context.get("places", _you_places)
+	_visit_t += delta
+	_surprise_cd = maxf(0.0, _surprise_cd - delta)
+	var sure := float(ec.get("min_confidence", 0.3))
+	var busy := bool(context.get("player_busy", false))
+	var moving := (perception["player_velocity"] as Vector2).length() > float(ec.get("still_speed", 12.0))
+	var e: Dictionary = {}
+	if _stay_key != "":
+		if not busy and _player_at.distance_to(_stay_pos) > float(ec.get("stay_leave", 110.0)):
+			_end_stay(true)
+		else:
+			_stay_t += delta
+			e = _stay_exp
+	if _stay_key == "":
+		if moving:
+			if _pause_t >= float(ec.get("min_pause", 1.5)):
+				ex.note("pause", _pause_t)
+			_pause_t = 0.0
+		else:
+			_pause_t += delta
+			e = ex.expect("pause")
+	if not e.is_empty() and float(e["confidence"]) >= sure:
+		if float(e["value"]) >= float(ec.get("long_stay", 30.0)):
+			perception["expect_rest"] = float(ec.get("settle_in", 0.3))
+		elif float(e["value"]) <= float(ec.get("short_stay", 8.0)):
+			perception["expect_rest"] = float(ec.get("stay_up", 2.0))
+	var v := ex.expect("visit:" + _habit_world)
+	if float(v["confidence"]) >= sure and _visit_t >= float(v["value"]) * float(ec.get("leaving_from", 0.85)) \
+			and _visit_t <= float(v["value"]) * float(ec.get("leaving_until", 1.6)):
+		perception["expect_ask"] = 0.0
+	_last_perception_ask = float(perception["expect_ask"])
+
+
+func _expect_snapshot() -> Dictionary:
+	var v := _self.expects.expect("visit:" + _habit_world)
+	return {
+		"stay": _stay_key,
+		"stay_t": _stay_t,
+		"stay_usual": float(_stay_exp.get("value", 0.0)) if _stay_key != "" else 0.0,
+		"stay_sure": float(_stay_exp.get("confidence", 0.0)) if _stay_key != "" else 0.0,
+		"visit_t": _visit_t,
+		"visit_usual": float(v["value"]),
+		"visit_sure": float(v["confidence"]),
+		"last": _surprise_last,
+		"keys": _self.expects.size(),
+	}
 
 
 # M-3: how far this companion MATCHES how you seem (1) rather than steadying you (0): by temperament,

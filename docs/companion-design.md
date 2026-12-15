@@ -535,20 +535,63 @@ behaviour reads how it feels.
   feeling: it may read as the trailing the closeness tuning removed.
 - Not seen by eye in a running game; every number is a first guess.
 
-### M-2 ⬜ Prediction as one engine
+### M-2 ✅ Prediction as one engine (built 2026-12; tune by playtest)
 
 **Idea:** it always expects something of you, and surprise is a signal the whole mind uses.
 
-- **How:** generalise `PlayerHabits` and `IntentGuess` from "which place next" to a few
-  more questions with the same counting machinery: how long you usually stay at a thing,
-  whether you follow when it leads, when you usually stop, when you usually leave. Each
-  prediction has a confidence; the gap between expected and seen is **surprise**.
-- **What surprise does:** feeds appraisal (M-1); pulls its gaze; raises curiosity; marks
-  what is worth remembering (L-7). This replaces several separate timers with one cause.
-- **What you'd see:** a double-take when you break a habit; settling in before you sit
-  because you always sit here; visible pleasure when it guessed you right.
-- **Rule:** predictions are about the player only, never about the world (always
-  competent).
+**What you see**
+
+- **A double-take when you break a habit.** Its ears go up and its eyes come to you, and it
+  is the more curious for a while. Two things set it off so far: you go somewhere else
+  when habit was sure where you'd go next, and you get up from a place much sooner than you
+  usually do.
+- **It settles in before you do.** At a place where you usually stay half a minute or more
+  it lies down within a few seconds of you stopping (in a test, 14 s against 46 s). Where
+  you never stay long it stays on its feet.
+- **It doesn't start something when you're usually about to go.** Near the time you usually
+  leave a world, it asks you along to nothing.
+- **Coming along when it didn't expect you to is felt more.** A companion you have often
+  turned down is the more delighted when you do come; one you always follow takes it as
+  read. Being turned down stings less the less it expected you.
+
+**Rules**
+
+- **It predicts you, never the world** (always competent). A wrong guess costs you nothing:
+  the worst case is a companion that lies down a little early or looks at you for a second.
+- **Nothing is a surprise until it has seen enough.** It needs about four times to be sure,
+  is less sure the more you vary, and a surprise is measured in units of how much you
+  usually vary. At most one double-take every 8 seconds.
+
+**How it is built**
+
+- Pure `Expectations` (`scripts/world/expectations.gd`), on the self as `expects`, saved. One
+  kind of entry for every question: a running average, how much you vary, and how often it
+  has been seen. Keys: `stay:<world>:<place>` and `stay:kind:<kind>` (seconds you stay),
+  `pause` (seconds you stand in the open), `visit:<world>` (seconds in a world),
+  `come:show` / `come:rest` / `come:lead` (whether you come, as a chance). 80 keys at most.
+- `CompanionBrain` times your stays, pauses and visits (`_begin_stay`, `_end_stay`,
+  `_update_expectations`) and puts two plain facts in perception: `expect_rest` (read by
+  `RestAction`) and `expect_ask` (read by `WantAction`). `_surprise` is the one place a
+  surprise becomes a feeling (the new `surprise` event), a "perk", and curiosity.
+- `WantAction` and `LeadAction` record whether you came, and the `came` and `declined`
+  feelings take how expected that was from it.
+- The existing place guess (`PlayerHabits` + `IntentGuess`) is kept as it is and feeds the
+  broken-habit surprise.
+- Tuned by `expect` in `data/companion.json` (`enabled: false` turns it off). The debug
+  readout has an "expects:" line.
+- Tests: `test_expectations`.
+
+**Not built, or differs from the plan**
+
+- **It adds to the existing timers; it does not replace them.** The plan said surprise would
+  replace several separate timers with one cause. The rest wait, the want's timing and the
+  gaze still run on their own clocks, now scaled by what it expects.
+- **"When you usually stop"** is only how long you stand once you have stopped. Because that
+  varies a great deal for most people, it will rarely be sure enough to act on.
+- **Surprise does not mark memory** (L-7). It feeds the feeling, the eyes and curiosity.
+- **A stay much LONGER than usual** does nothing: there is no moment to show it at.
+- **Leaving a world early or late** is counted but never shown (you have already gone).
+- Not seen by eye in a running game; every number is a first guess.
 
 ### M-3 ✅ A model of you (built 2026-12; tune by playtest)
 
@@ -645,7 +688,7 @@ mechanics are walked exactly as authored. Composition is for its own time.
 ### Order
 
 1. **M-1.** ✅ Built. Cheapest, and it shows in everything the companion already does.
-2. **M-3** ✅, then **M-2** (the owner's "model of me", then prediction; they share state and
+2. **M-3** ✅, then **M-2** ✅ (the owner's "model of me", then prediction; they share state and
    could be built together).
 3. **M-4.**
 
@@ -654,7 +697,7 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ### Questions for the owner
 
-1. ~~Go ahead with M-1?~~ Built. ~~M-3?~~ Built. Which next: M-2 (prediction) is suggested.
+1. ~~Go ahead with M-1?~~ Built. ~~M-3?~~ Built. ~~M-2?~~ Built. M-4 (composed behaviour) is what is left; it needs art, and its pieces should be chosen first.
 5. M-3: should a Call ever count as a "no" to what it was doing? (It does now, mildly.)
 2. ~~Should its mood carry over between sessions?~~ It fades with the time away, so a quick
    re-join keeps it and a new day starts fresh.
