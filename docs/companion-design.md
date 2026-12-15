@@ -343,10 +343,197 @@ layer; cozy mood dips only dampen.
 
 In rough priority order for the cozy stage:
 
-1. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open; see the section below.
-2. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
+1. **One mind: feelings, motives, prediction and a model of you** — the direction agreed
+   2026-12 (M-1 to M-4); nothing built, M-1 (the emotional core) is first. See the section below.
+2. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
+   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-6, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open
+   (L-4 and L-5 are now part of M-3).
+3. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is built as L-7.)
+
+---
+
+## ⬜ One mind: feelings, motives, prediction and a model of you (direction agreed 2026-12)
+
+**Status: direction agreed with the owner; nothing here is built. M-1 is the first item, and
+waits for the owner's go-ahead.**
+
+**Why this section exists.** After L-6 the owner stepped back from choosing single behaviours
+and asked what would make the companion feel alive, with general intelligence as the far
+goal. Every L and A item is a behaviour somebody wrote: the companion picks well among them
+but can never do anything that wasn't authored, and its inner state is scattered across
+separate pieces (a mood, four needs, a feeling that picks its shape, wants, memory) that
+mostly don't talk to each other. This section turns those pieces into one mind. The L and A
+items stay as they are: they become what that mind expresses itself through.
+
+### What the owner decided
+
+- **Wanted:** feelings, motives, moods and spontaneous actions; a prediction engine;
+  behaviour that is composed, not authored whole; a model of the player.
+- **Not wanted:** a companion with limited senses and beliefs that can be wrong about the
+  world. "That just sounds frustrating for the player."
+- **Not wanted:** a companion that seems dumb, or that the player has to work around.
+
+### The rule that follows: always competent
+
+**Its feelings change HOW it does things, and WHAT it does when you haven't asked for
+anything. They never change WHETHER it gets things right.**
+
+- An order is carried out exactly, in any mood. Mood may show in the manner (eager, slow to
+  get up), never in the result or by more than a moment's delay.
+- It always knows where you are and what is in the world. It never loses you, never searches
+  for something that is in plain view, never goes to the wrong place.
+- The only thing it predicts is YOU, and being surprised by you shows as delight, curiosity
+  or a double-take, never as a mistake. A guess about you may be wrong (it glances at the
+  bench and you walk past); that must look like a guess and cost you nothing. This narrows
+  the older "Imperfect on purpose" rule below to guesses about the player.
+- Nothing here adds a fail state, blocks a secret, or has to be managed. A low mood is
+  mild, has a visible cause, and is mended by ordinary company (cozy asymmetry, as today).
+
+### What exists today, and what is thin
+
+| Piece | Today | The gap |
+|---|---|---|
+| Feeling | `mood_valence` / `mood_arousal` on the self, pushed by six things (a discovery, being apart, your pace, boredom, shared attention, being noticed) | Needs, wants, memory and anticipation don't feed it. A want you turned down, a guess that came true, a need going unmet: none of these is felt. |
+| Mood | The same two numbers | They relax in a few seconds, so this is a feeling, not a mood. Nothing lasts minutes; minute 40 feels like minute 2 except through needs. |
+| Expression | A quarter-strength nudge to two traits (energy, clinginess), two roll chances, and Dozewood's doze | Almost nothing in the body reads it. It is on the debug readout and hardly anywhere else. |
+| Motives | Four needs (A-1) and two wants (L-6) | They bend behaviour directly, each by its own rules; they aren't "what it is trying to get", and how well they are going isn't felt. |
+| Prediction | Habits and the intent guess (L-2, L-3) | It predicts one thing (the place you're heading for) and only acts when right. Being wrong, or surprised, means nothing to it. |
+| Model of you | Where you go, in what order | Not what you have noticed, what you linger on, what you like it doing, or how you seem right now. |
+| Spontaneity | Dice on timers inside each action | Unpredictable but without a cause, so it reads as random, not as a creature with reasons. |
+
+### The shape
+
+```
+what happens ─┐
+              ├─> APPRAISAL ──> FEELINGS (seconds) ──> MOOD (minutes) ──> shown in everything it does
+what it       │   (was it       named, with           the slow average
+expected ─────┤    expected?     a cause
+(prediction)  │    was it
+              │    wanted?)                └──────────> chooses among small pieces (composed behaviour)
+what it wants ┘
+(motives)
+
+temperament (weeks: identity and disposition, built) sets where its moods rest
+the model of you feeds expectation, and lets its feelings answer yours
+```
+
+Three timescales, one chain: **temperament** (built) -> **mood** (new, minutes) ->
+**feelings** (seconds; today's "mood" numbers, fed by much more). All pure logic in
+`scripts/world`, no learning that needs a model at play time, nothing per frame that isn't
+a handful of floats.
+
+### M-1 ⬜ The emotional core (first)
+
+**Idea:** one place where everything that happens to it is felt, and one place every
+behaviour reads how it feels.
+
+- **Appraisal.** Each event is judged on two questions: did it expect this, and did it want
+  this? The answers give the feeling. Wanted and unexpected is delight; wanted and expected
+  is contentment; unwanted and expected is resignation (the sigh L-6 already has); unwanted
+  and unexpected is a start, then wariness. Sources to wire in, all of which exist: a need
+  being met or going unmet, a want accepted or declined, a guess about you coming true or
+  not, a warm or sour place, a companion it knows arriving, you coming back, a pet, an
+  order. The existing appraisal of things by tag (below) is the "wanted" half for objects.
+- **Feelings.** Short, and each carries its cause (what, and where), so it can look at the
+  thing it is pleased about. Today's valence and arousal are kept as the two numbers
+  underneath; a third, how secure it feels with you, is an open question.
+- **Mood.** A slow average of recent feelings, lasting minutes, resting where temperament
+  puts it. A good stretch leaves it buoyant; a long lonely stretch leaves it wanting you
+  near. It carries through a portal, and is not saved between sessions (open question).
+- **Expression, which is most of the work.** Mood and feeling must reach every continuous
+  thing the body already does, so the same walk, wait and greeting look different:
+  pace and spring of the gait (`GaitRough`), how near it keeps, how wide it roams, how
+  often and how long its eyes come to you (`CompanionGaze`), how soon it settles, how big
+  the greeting is, ear and tail carriage and bounce in `CompanionView`, and the shape it
+  wears (`FormFeeling` reads the core instead of its own separate measures).
+- **Spontaneous acts.** A feeling that passes a threshold comes out as an act with a reason:
+  a frisk because it is glad, pressing close because it missed you. `FriskAction` is this
+  already, driven by one need; it becomes the general case.
+- **What you'd see.** You come back from a long fish and its greeting is bigger than when
+  you turned round after ten seconds. After a find it led you to, it bounces for the next
+  minute. Turn down its wants three times and it walks a little flatter for a while, then
+  a pet brings it round. Two companions on the same afternoon are in different moods.
+- **Fits:** a pure `CompanionFeelings` (appraisal, feelings, mood) owned by `CompanionSelf`,
+  replacing the body of `update_mood`; one `feel(event)` entry point that the brain,
+  actions and directors call (as `note_moment` is today); a small read-only "how I feel"
+  struct in perception. Config block `feelings` in `data/companion.json`, `enabled: false`
+  restores today. Debug readout: a "feels:" line naming the feeling and its cause.
+- **Rules it must keep:** always competent (above); cozy asymmetry (lows are mild and
+  mend); never a meter; bounded so it shades temperament and never swamps it.
+- **Risks:** invisible if expression is skimped (the Rung 2 lesson); mushy if every event
+  is felt equally (so appraisal must be able to say "nothing much"); mood swings that read
+  as glitches if the slow layer is too quick.
+- **Open:** the third axis; whether mood is saved; whether friends see its mood (they
+  would, through the body, unless we choose to relay less).
+
+### M-2 ⬜ Prediction as one engine
+
+**Idea:** it always expects something of you, and surprise is a signal the whole mind uses.
+
+- **How:** generalise `PlayerHabits` and `IntentGuess` from "which place next" to a few
+  more questions with the same counting machinery: how long you usually stay at a thing,
+  whether you follow when it leads, when you usually stop, when you usually leave. Each
+  prediction has a confidence; the gap between expected and seen is **surprise**.
+- **What surprise does:** feeds appraisal (M-1); pulls its gaze; raises curiosity; marks
+  what is worth remembering (L-7). This replaces several separate timers with one cause.
+- **What you'd see:** a double-take when you break a habit; settling in before you sit
+  because you always sit here; visible pleasure when it guessed you right.
+- **Rule:** predictions are about the player only, never about the world (always
+  competent).
+
+### M-3 ⬜ A model of you
+
+**Idea:** it tracks you as someone with attention, tastes and a state of your own. This is
+the "understands you" half of the goal. L-4 (reading your mood) and L-5 (learning what you
+like) are folded in here.
+
+- **What you have noticed.** Which things you have looked at, examined or walked past, kept
+  apart from what IT has noticed. "You walked past that" is what lets it show you something
+  for a reason (L-6's show want picks from this).
+- **How you seem right now.** Hurried, idle, exploring, settled: from pace, turning, time
+  still and taps. Its feelings answer yours, by temperament (some match you, some steady
+  you), within the anti-mirroring guard.
+- **What you like.** What you linger on and return to (tastes in things), and which of its
+  own behaviours you answer warmly (L-5's learner).
+- **What you'd see:** it brings you to the kind of thing you like; it is gentle when you
+  are slow and keen when you are brisk; it stops offering what you never take up.
+
+### M-4 ⬜ Composed behaviour
+
+**Idea:** a small set of pieces (go to, look at, touch, sniff, carry, wait, call, show, lie
+down, circle) and a chooser that chains a few of them toward what it wants right now,
+coloured by mood. The existing actions stay: orders, leading, fetching and the secrets'
+mechanics are walked exactly as authored. Composition is for its own time.
+
+- **What you'd see:** things nobody wrote that still make sense: it carries a stick it
+  found to the place it likes and lies down with it; it fetches you to see a creature.
+- **How:** each piece declares what it needs and what it does to the needs; a shallow
+  search (two or three steps) picks a chain; mood weights the pieces. Fences keep it from
+  being annoying: short chains, never between you and what you're doing, drops at once on
+  any order.
+- **Risks:** the largest item, and the one most likely to look dumb if rushed, so it comes
+  last and starts with very few pieces. A-3 (small idle acts) and the play want left out of
+  L-6 belong here, and both need art.
+
+### Order
+
+1. **M-1.** Cheapest, and it shows in everything the companion already does.
+2. **M-3**, then **M-2** (the owner's "model of me", then prediction; they share state and
+   could be built together).
+3. **M-4.**
+
+L-8 (opinions) largely falls out of M-1 plus memory: a place it has sour feelings about is
+approached reluctantly. L-9 to L-11 are unchanged and still experimental.
+
+### Questions for the owner
+
+1. Go ahead with M-1?
+2. Should its mood carry over between sessions (you log in to a companion still glad about
+   yesterday), or start fresh each time?
+3. Should a low mood ever be visible to friends, or only to you?
+4. Is two numbers under the feelings enough (good/bad, stirred/calm), or do you want a
+   third for how secure it feels with you?
 
 ---
 
@@ -377,6 +564,8 @@ learning that feeds the existing loop: new facts for perception, new considerati
   temperament, like identity drift, so two companions played alike still differ.
 - **Imperfect on purpose.** It guesses wrong sometimes, by bond (see "Deliberate
   imperfection" under Mechanism #1). A wrong guess must look like a guess, never like a bug.
+  (Narrowed 2026-12: only guesses about the PLAYER may be wrong. It is never wrong about
+  the world or in carrying out an order; see "always competent" under "One mind".)
 - **Pure and tested.** New logic is pure modules in `scripts/world`, each learner on its
   own RNG stream so existing seeded tests don't move.
 - **Cheap.** Counters and small tables, updated on events or a slow timer, never per
