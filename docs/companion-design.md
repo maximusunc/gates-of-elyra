@@ -436,11 +436,19 @@ behaviour reads how it feels.
   not, a warm or sour place, a companion it knows arriving, you coming back, a pet, an
   order. The existing appraisal of things by tag (below) is the "wanted" half for objects.
 - **Feelings.** Short, and each carries its cause (what, and where), so it can look at the
-  thing it is pleased about. Today's valence and arousal are kept as the two numbers
-  underneath; a third, how secure it feels with you, is an open question.
+  thing it is pleased about. Three numbers underneath (owner, 2026-12: "I lean on the side of
+  more, so there's more variation"): today's valence (good or bad) and arousal (stirred or
+  calm), plus **security** (how sure of you and of the place it feels: bold and
+  far-ranging, or keeping close and watchful). Security is the axis the older design
+  reserved for the danger era; here it stays cozy (low security is wanting to be near,
+  never fear).
 - **Mood.** A slow average of recent feelings, lasting minutes, resting where temperament
   puts it. A good stretch leaves it buoyant; a long lonely stretch leaves it wanting you
-  near. It carries through a portal, and is not saved between sessions (open question).
+  near. It carries through a portal. **Between sessions it fades with the
+  time away** (owner's decision): the mood is saved with the time it was saved at, and on
+  return it has eased toward rest by how long you were gone (about half gone in 20
+  minutes, a first guess). Leave and come straight back and it is in the same mood, so
+  re-joining never re-rolls it; come back tomorrow and it starts fresh.
 - **Expression, which is most of the work.** Mood and feeling must reach every continuous
   thing the body already does, so the same walk, wait and greeting look different:
   pace and spring of the gait (`GaitRough`), how near it keeps, how wide it roams, how
@@ -464,8 +472,10 @@ behaviour reads how it feels.
 - **Risks:** invisible if expression is skimped (the Rung 2 lesson); mushy if every event
   is felt equally (so appraisal must be able to say "nothing much"); mood swings that read
   as glitches if the slow layer is too quick.
-- **Open:** the third axis; whether mood is saved; whether friends see its mood (they
-  would, through the body, unless we choose to relay less).
+- **Friends see it** (owner's decision: "your companion is a reflection of you"). The
+  three mood numbers ride the identity packet, sent only when they have moved noticeably
+  (mood is slow, so rarely), and a friend's view of your companion carries itself by them.
+  Passing feelings are not relayed, except through the acts they cause.
 
 ### M-2 ⬜ Prediction as one engine
 
@@ -529,11 +539,10 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 ### Questions for the owner
 
 1. Go ahead with M-1?
-2. Should its mood carry over between sessions (you log in to a companion still glad about
-   yesterday), or start fresh each time?
-3. Should a low mood ever be visible to friends, or only to you?
-4. Is two numbers under the feelings enough (good/bad, stirred/calm), or do you want a
-   third for how secure it feels with you?
+2. ~~Should its mood carry over between sessions?~~ It fades with the time away, so a quick
+   re-join keeps it and a new day starts fresh.
+3. ~~Should friends see its mood?~~ Yes.
+4. ~~Two numbers or three?~~ Three: security is added.
 
 ---
 
