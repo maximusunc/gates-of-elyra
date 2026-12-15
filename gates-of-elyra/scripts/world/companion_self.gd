@@ -64,6 +64,9 @@ var observations: Dictionary = {}
 # names for everything that already reads them. The mood is saved with the time, and fades by the
 # time away.
 var feelings: CompanionFeelings = CompanionFeelings.new()
+# M-3, its model of YOU (see PlayerModel): how you seem, what you have noticed, your tastes and which
+# of its own behaviours you answer warmly. The last two are saved.
+var you: PlayerModel = PlayerModel.new()
 var mood_valence: float:
 	get:
 		return feelings.valence
@@ -124,6 +127,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.memory = CompanionMemory.new(cfg.get("memory", {}).get("store", {}))
 	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
 	s.wants = CompanionWants.new(cfg.get("wants", {}))
+	s.you = PlayerModel.new(cfg.get("you", {}))
 	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
 	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
 	s._settle_feelings(cfg)
@@ -639,6 +643,7 @@ func debug_state(cfg: Dictionary) -> Dictionary:
 		"mood_rest_valence": float(rest["valence"]),
 		"mood_rest_arousal": float(rest["arousal"]),
 		"feelings": feelings.snapshot(),
+		"you": you.snapshot(),
 	}
 
 
@@ -660,6 +665,7 @@ func to_dict() -> Dictionary:
 		"habits": habits.to_dict(),
 		"memory": memory.to_dict(),
 		"feelings": feelings.to_dict(float(clock.call())),
+		"you": you.to_dict(),
 	}
 
 
@@ -705,6 +711,7 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.memory = CompanionMemory.from_dict(data.get("memory"), cfg.get("memory", {}).get("store", {}))
 	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
 	s.wants = CompanionWants.new(cfg.get("wants", {}))
+	s.you.load(data.get("you"))
 	if not (data.get("feelings") is Dictionary) and s.feelings.enabled():
 		# A save from before M-1: it starts as sure of things as its bond makes it.
 		s.feelings.security = float(s._resting_mood(cfg)["security"])

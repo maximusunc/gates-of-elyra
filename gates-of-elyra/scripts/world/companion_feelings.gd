@@ -164,7 +164,7 @@ func lift() -> Vector3:
 
 
 ## One frame. facts: { closeness, energy, curiosity (its needs, 0..1), dist, near (bool), bond,
-## player_still (bool), newness (0..1), guard (0..1, what the place adds) }. `rng` is its own stream.
+## player_still (bool), newness (0..1), guard (0..1, what the place adds), you_stir (-1..1, M-3) }. `rng` is its own stream.
 func update(delta: float, facts: Dictionary, rng: RandomNumberGenerator) -> void:
 	if not enabled() or delta <= 0.0:
 		return
@@ -199,6 +199,8 @@ func update(delta: float, facts: Dictionary, rng: RandomNumberGenerator) -> void
 	if bool(facts.get("near", true)):
 		lean.x += _num("company_valence", 0.08) * bond
 		lean.z += _num("company_security", 0.08) * bond
+	# M-3: how you seem rubs off (the brain has already scaled it by this companion's temperament).
+	lean.y += _num("you_arousal", 0.2) * clampf(float(facts.get("you_stir", 0.0)), -1.0, 1.0)
 	lean *= 0.6931 / maxf(_num("half_life", 480.0), 1.0)
 	var walk := _num("weather", 0.006) * sqrt(delta)
 	mood += lean * delta + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * walk

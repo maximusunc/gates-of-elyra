@@ -30,7 +30,7 @@ var kind := NONE            # "" | "show" | "rest"
 var step := ""              # show: "ask" | "lead" | "arrive"      rest: "ask" | "settle"
 var dest := Vector2.ZERO
 var dest_id := ""
-var dest_why := ""          # "likes" | "noticed"
+var dest_why := ""          # "likes" | "noticed" | "saw you pass" (M-3)
 
 var _cfg: Dictionary = {}
 var _backoff := 0.0         # seconds until it may want anything again
@@ -84,7 +84,10 @@ func arrive() -> void:
 ## The places it might want to take you. `things` [{ id, kind, pos }] are what is about (things
 ## to examine, seats), `known` says whether YOU have been to one before, `warm` [{ x, y, w }]
 ## are the places its memory holds here. Returns [{ id, pos, why, weight }].
-func candidates(player_pos: Vector2, things: Array, known: Callable, warm: Array) -> Array:
+## M-3: `regard` (id -> scale) says how much more a thing is worth showing for what you did and didn't
+## notice (you walked past it), and `taste` (tags -> scale) how much it is your kind of thing.
+func candidates(player_pos: Vector2, things: Array, known: Callable, warm: Array,
+		regard: Callable = Callable(), taste: Callable = Callable()) -> Array:
 	var out: Array = []
 	var near := _num("place_min", 160.0)
 	var far := _num("place_max", 620.0)
@@ -106,9 +109,18 @@ func candidates(player_pos: Vector2, things: Array, known: Callable, warm: Array
 		if d < near or d > far or _skip(id):
 			continue
 		# Something you have never been to is worth showing; an old haunt much less so.
-		var w := _num("new_weight", 1.0) if not bool(known.call(id)) else _num("old_weight", 0.15)
+		var is_known := bool(known.call(id))
+		var w := _num("new_weight", 1.0) if not is_known else _num("old_weight", 0.15)
+		var why := "noticed"
+		if not is_known and regard.is_valid():
+			var r := float(regard.call(id))
+			if r != 1.0:
+				w *= r
+				why = "saw you pass"
+		if taste.is_valid():
+			w *= float(taste.call(t.get("tags", [])))
 		if w > 0.0:
-			out.append({ "id": id, "pos": at, "why": "noticed", "weight": w })
+			out.append({ "id": id, "pos": at, "why": why, "weight": w })
 	return out
 
 
@@ -134,7 +146,9 @@ static func pick(list: Array, roll: float) -> Dictionary:
 # ---- opening a want -----------------------------------------------------------------------------
 
 ## Each frame while no want is open. facts: { delta, player_pos, player_speed, companion_pos, bond,
-## energy, curiosity, seated (you are sitting), roll, roll_b, things, known (Callable), warm }.
+## energy, curiosity, seated (you are sitting), roll, roll_b, things, known (Callable), warm, regard and
+## taste (Callables, M-3), like_show / like_rest (M-3: scales on how readily it asks, from how you have
+## answered before), ask (M-3: 0 when you seem too busy to be asked) }.
 ## Returns true when a want has just opened.
 func consider(facts: Dictionary) -> bool:
 	var delta := float(facts.get("delta", 0.0))
@@ -156,13 +170,13 @@ func consider(facts: Dictionary) -> bool:
 	var companion_pos: Vector2 = facts["companion_pos"]
 	if companion_pos.distance_to(player_pos) > _num("ask_reach", 260.0):
 		return false
-	var keen := lerpf(_num("chance_low", 0.25), _num("chance_high", 0.85), bond)
+	var keen := lerpf(_num("chance_low", 0.25), _num("chance_high", 0.85), bond) * float(facts.get("ask", 1.0))
 	var energy := float(facts.get("energy", 1.0))
 
 	# Tired, and you are still going: it would like to stop.
 	if energy <= _num("rest_at", 0.3) and _walking >= _num("rest_walking", 15.0):
 		_consider = _num("consider_every", 20.0)
-		if float(facts.get("roll", 1.0)) < keen:
+		if float(facts.get("roll", 1.0)) < keen * float(facts.get("like_rest", 1.0)):
 			_open("rest", "ask")
 			_cue = ["look"]
 			return true
@@ -172,10 +186,10 @@ func consider(facts: Dictionary) -> bool:
 	if float(facts.get("curiosity", 0.0)) >= _num("show_at", 0.8) and energy >= _num("show_min_energy", 0.35) \
 			and _still >= _num("show_still", 3.0):
 		_consider = _num("consider_every", 20.0)
-		if float(facts.get("roll", 1.0)) >= keen:
+		if float(facts.get("roll", 1.0)) >= keen * float(facts.get("like_show", 1.0)):
 			return false
 		var c := pick(candidates(player_pos, facts.get("things", []), facts.get("known", func(_id): return false),
-			facts.get("warm", [])), float(facts.get("roll_b", 0.0)))
+			facts.get("warm", []), facts.get("regard", Callable()), facts.get("taste", Callable())), float(facts.get("roll_b", 0.0)))
 		if c.is_empty():
 			return false
 		_open("show", "ask")

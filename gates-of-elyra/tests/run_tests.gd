@@ -60,6 +60,7 @@ func _init() -> void:
 	failures += TestCompanionAlive.run_all()
 	failures += TestCompanionWants.run_all()
 	failures += TestCompanionFeelings.run_all()
+	failures += TestPlayerModel.run_all()
 	failures += TestCompanionSteady.run_all()
 	failures += TestFormAffordance.run_all()
 	failures += TestFormEffect.run_all()

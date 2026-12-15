@@ -550,22 +550,80 @@ behaviour reads how it feels.
 - **Rule:** predictions are about the player only, never about the world (always
   competent).
 
-### M-3 ⬜ A model of you
+### M-3 ✅ A model of you (built 2026-12; tune by playtest)
 
 **Idea:** it tracks you as someone with attention, tastes and a state of your own. This is
 the "understands you" half of the goal. L-4 (reading your mood) and L-5 (learning what you
-like) are folded in here.
+like) are folded in here. Everything in it is a guess about YOU, the one thing the
+always-competent rule lets it be wrong about.
 
-- **What you have noticed.** Which things you have looked at, examined or walked past, kept
-  apart from what IT has noticed. "You walked past that" is what lets it show you something
-  for a reason (L-6's show want picks from this).
-- **How you seem right now.** Hurried, idle, exploring, settled: from pace, turning, time
-  still and taps. Its feelings answer yours, by temperament (some match you, some steady
-  you), within the anti-mirroring guard.
-- **What you like.** What you linger on and return to (tastes in things), and which of its
-  own behaviours you answer warmly (L-5's learner).
-- **What you'd see:** it brings you to the kind of thing you like; it is gentle when you
-  are slow and keen when you are brisk; it stops offering what you never take up.
+**What you see**
+
+- **It reads how you seem.** From how you move it has one word for you: settled, idle,
+  ambling, walking, exploring, restless or hurried.
+  - **Hurried** (a long, straight walk at full pace): it keeps with you, roams less, and
+    does not ask you along anywhere.
+  - **Exploring** (walking about, tapping things): it ranges wider and gets curious sooner.
+  - **Restless** (circling, stopping and starting): its wish to play builds faster, so a
+    dash round you comes sooner.
+  - **Ambling** (a slow walk): its own pace is gentler.
+  - **Settled** (sat down, fishing, or stood a long while): it lies down by you sooner.
+- **Its mood answers yours, by temperament.** An energetic companion is carried along:
+  your hurry stirs it up and your stillness calms it, over minutes (through M-1's mood, so
+  it shows in its whole carriage). A calm one keeps level instead, and keeps nearer while
+  you hurry or dither.
+- **It knows what you walked past.** When it wants to show you something, a thing you came
+  close to and went on from is over twice as likely as any other new thing, and more so if
+  its own eyes went to it. The debug readout's "wants:" line then says "which it saw you pass".
+- **It learns your tastes.** The kinds of thing you examine, sit at and linger by (their
+  tags: water, flower, stone, rest...) count for more when it picks where to take you.
+- **It learns what you answer warmly.** Six of its own behaviours keep a weight: asking you
+  along to see something, asking to rest, the dash, going ahead to where it guesses you're
+  headed, leading you to a find, and roaming off. Coming along, arriving where it waited,
+  or a pet during or just after is a yes; turning a want down, or a Call while it is at it,
+  is a no. A companion always turned down asks about a third as often (never never); one
+  you often call back from roaming potters closer.
+
+**Rules**
+
+- **Always competent:** none of it touches an order, a lead, a route or a secret's
+  mechanic. It bends only what the companion does by itself.
+- **A shade, not a mirror.** Each learned weight maps into a narrow band (0.7 to 1.3 by
+  default; asking to show 0.35 to 1.3), learned weights fade a little each time you arrive
+  somewhere, and how you seem reaches its mood only as a lean the temperament scales.
+- **Plain walking changes nothing:** every scale is exactly 1, so the tuned closeness is
+  still the baseline.
+
+**How it is built**
+
+- Pure `PlayerModel` (`scripts/world/player_model.gd`), on the self as `you`. Tastes and
+  learned weights are saved; how you seem and what you noticed are not (noticed is per
+  visit).
+- `CompanionBrain` feeds it each frame (your speed, turning, taps, whether you are busy)
+  and five times a second looks over the places near you. `CompanionAction.liking_key()`
+  says which learnable behaviour is running; `_learn_liking` handles pets and Calls; wants,
+  leads and going ahead report their own endings.
+- Where it is read: `WanderAction` (range, pause), `RestAction`, `FriskAction`,
+  `LeadAction`, `AnticipateAction`, `WantAction` / `CompanionWants.candidates` (regard and
+  taste), `CompanionNeeds.update` (curiosity and play build), `CompanionFeelings.update`
+  (`you_stir`), and the follow distance and own pace in the brain.
+- The places the body hands the brain now carry their tags (seats are tagged `rest`).
+- Tuned by `you` in `data/companion.json` (`enabled: false` turns it off) and
+  `feelings.you_arousal`. The debug readout has a "you:" line.
+- Tests: `test_player_model`, `smoke_you`.
+
+**Not built, or differs from the plan**
+
+- **A Call counts as a no** only while one of those six behaviours is running (for a roam,
+  only once it is 150 px off). L-5 left this open; say if a Call should never count.
+- **"Hurried" is any long straight walk at full pace** (10 s), since on a keyboard you
+  always walk at full pace. So crossing a big world reads as hurried, and it will not ask
+  you along until you slow or stop. Worth feeling.
+- **What it has noticed is only where its eyes went** (A-2's gaze), and only raises the odds
+  of showing you a thing you passed. It does not yet lead you to something only it saw.
+- **Session gap** (a bigger greeting after a long time away) was already built in M-1.
+- **Your taps** are only things you examine, not every press.
+- Not seen by eye in a running game; every number is a first guess.
 
 ### M-4 ⬜ Composed behaviour
 
@@ -587,7 +645,7 @@ mechanics are walked exactly as authored. Composition is for its own time.
 ### Order
 
 1. **M-1.** ✅ Built. Cheapest, and it shows in everything the companion already does.
-2. **M-3**, then **M-2** (the owner's "model of me", then prediction; they share state and
+2. **M-3** ✅, then **M-2** (the owner's "model of me", then prediction; they share state and
    could be built together).
 3. **M-4.**
 
@@ -596,7 +654,8 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ### Questions for the owner
 
-1. ~~Go ahead with M-1?~~ Built. Which next: M-3 (a model of you) is suggested.
+1. ~~Go ahead with M-1?~~ Built. ~~M-3?~~ Built. Which next: M-2 (prediction) is suggested.
+5. M-3: should a Call ever count as a "no" to what it was doing? (It does now, mildly.)
 2. ~~Should its mood carry over between sessions?~~ It fades with the time away, so a quick
    re-join keeps it and a new day starts fresh.
 3. ~~Should friends see its mood?~~ Yes.

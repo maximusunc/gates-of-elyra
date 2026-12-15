@@ -307,7 +307,22 @@ not a blocker** — pick it up if/when a shared world wants it.
 > out as the frisk. Its shape leans with it (`FormFeeling.set_lean`). Friends see it: the mood rides the identity as
 > `companion_mood` (server passes three clamped numbers), `CompanionView.apply_remote_mood`. Tuned by `feelings` in
 > `data/companion.json` (`enabled: false` restores the older feeling alone); the debug readout has a "mood:" line. Tests:
-> `test_companion_feelings`, `smoke_feelings`. Open: M-2 prediction, M-3 a model of you, M-4 composed behaviour.
+> `test_companion_feelings`, `smoke_feelings`. Open: M-2 prediction, M-4 composed behaviour.
+>
+> **A model of you (2026-12, M-3 in `docs/companion-design.md`, "One mind"):** the companion tracks its player as
+> someone with attention, a manner and tastes. Pure `PlayerModel` (on the self as `you`), four parts, all guesses about
+> the PLAYER. **How you seem** (not saved): from your pace, turning, stopping and taps, one word (settled, idle, ambling,
+> walking, exploring, restless, hurried), each with a `manner`: scales on what it does by itself (hurried: roams less,
+> never asks you along; exploring: ranges wider; restless: play builds; settled: lies down sooner). It also leans on
+> the mood (`you_stir`) by temperament: an energetic companion matches you, a calm one keeps level and keeps nearer.
+> **What you noticed** (per visit): places you stopped by against places you walked past, kept apart from where ITS
+> eyes went; a show want favours what you walked past (`regard`). **Your tastes** (saved): counts per tag of what you
+> examine, sit at and linger by; `taste(tags)` scales a show want's choice. **What you answer warmly** (saved): a weight
+> per behaviour of its own (show, rest, frisk, ahead, lead, roam) from coming along, pets and Calls;
+> `liking(key)` maps it into a narrow band. An action names its behaviour with `liking_key()`; the places the body
+> hands the brain carry `tags`. Plain walking leaves every scale at exactly 1, and no order is touched. Tuned by `you`
+> in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "you:" line. Tests:
+> `test_player_model`, `smoke_you`.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

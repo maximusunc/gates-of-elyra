@@ -41,7 +41,8 @@ func arrive(newness: float) -> void:
 
 
 ## One frame. facts: { speed (its own, px/s), walk_speed, dist (to you), behavior, resting (lying
-## down), bond, newness, valence, energy_trait }.
+## down), bond, newness, valence, energy_trait, curiosity_gain, play_gain (M-3: scales on how fast
+## those two build, from how you seem; 1 if absent) }.
 func update(delta: float, facts: Dictionary) -> void:
 	var speed := float(facts.get("speed", 0.0))
 	var walk := maxf(float(facts.get("walk_speed", 64.0)), 1.0)
@@ -64,7 +65,8 @@ func update(delta: float, facts: Dictionary) -> void:
 	elif behavior == "curious" or behavior == "lead" or behavior == "visit":
 		curiosity -= _num("spend_look", 1.0 / 8.0) * delta
 	else:
-		curiosity += _num("build_curiosity", 1.0 / 90.0) * (1.0 + _num("new_ground_gain", 1.0) * clampf(float(facts.get("newness", 0.0)), 0.0, 1.0)) * delta
+		curiosity += _num("build_curiosity", 1.0 / 90.0) * (1.0 + _num("new_ground_gain", 1.0) * clampf(float(facts.get("newness", 0.0)), 0.0, 1.0)) \
+			* float(facts.get("curiosity_gain", 1.0)) * delta
 	curiosity = clampf(curiosity, 0.0, 1.0)
 
 	# CLOSENESS.
@@ -79,7 +81,7 @@ func update(delta: float, facts: Dictionary) -> void:
 
 	# PLAY: only when it has the energy and is in decent spirits; it ebbs when tired.
 	if energy >= _num("play_min_energy", 0.4) and float(facts.get("valence", 0.0)) >= _num("play_min_valence", -0.1):
-		play += _num("build_play", 1.0 / 240.0) * energy * delta
+		play += _num("build_play", 1.0 / 240.0) * energy * float(facts.get("play_gain", 1.0)) * delta
 	else:
 		play -= _num("ebb_play", 1.0 / 120.0) * delta
 	play = clampf(play, 0.0, 1.0)

@@ -65,6 +65,16 @@ func _format(d: Dictionary) -> String:
 		lines.append("mood: good %+.2f  stirred %+.2f  sure %+.2f   now: good %+.2f  stirred %+.2f  sure %+.2f   %s" % [
 			float(mo[0]), float(mo[1]), float(mo[2]), float(fe["valence"]), float(fe["arousal"]), float(fe["security"]),
 			("%s (%s)" % [str(fe["feeling"]), str(fe["cause"])]) if str(fe["feeling"]) != "" else "nothing much"])
+	var yo: Variant = d.get("you", {})
+	if yo is Dictionary and not (yo as Dictionary).is_empty():
+		var lk: Dictionary = yo.get("likes", {})
+		var parts: Array = []
+		for key in lk:
+			parts.append("%s %+.2f" % [str(key), float(lk[key])])
+		lines.append("you: seem %s  pace %.2f  restless %.2f   walked past %d   like: %s   answer: %s" % [
+			str(yo["seems"]), float(yo["pace"]), float(yo["restless"]), int(yo["passed"]),
+			", ".join(PackedStringArray(yo["tastes"])) if not (yo["tastes"] as Array).is_empty() else "-",
+			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

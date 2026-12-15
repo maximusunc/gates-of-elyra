@@ -546,7 +546,7 @@ func _rebuild_places() -> void:
 		var pid := String(m.get("id", ""))
 		if pid == "":
 			continue
-		_places.append({ "id": "examine:" + pid, "kind": "examine", "pos": m["pos"] })
+		_places.append({ "id": "examine:" + pid, "kind": "examine", "pos": m["pos"], "tags": m.get("tags", []) })
 		_place_ids["examine:" + pid] = true
 	var seats: SeatLogic = PlayerView.seats
 	if seats != null:
@@ -554,7 +554,7 @@ func _rebuild_places() -> void:
 			if not seats.is_enabled(i):
 				continue
 			var seat: Dictionary = seats.seat(i)
-			_places.append({ "id": _seat_key(seat, i), "kind": "sit", "pos": seat["at"] })
+			_places.append({ "id": _seat_key(seat, i), "kind": "sit", "pos": seat["at"], "tags": ["rest"] })
 	for w in _ways_out:
 		_places.append({ "id": "leave:" + String(w["id"]), "kind": "leave", "pos": w["pos"] })
 	_places_dirty = false

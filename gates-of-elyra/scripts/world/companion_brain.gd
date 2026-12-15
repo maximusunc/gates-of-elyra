@@ -73,6 +73,15 @@ var _you_hold := 0.0
 var _feel_look := 0.0        # M-1: seconds left looking at what it has a feeling about
 var _feel_look_at := Vector2.ZERO
 var _gaze := CompanionGaze.new()
+# M-3, its model of you: when it last looked over the places near you, the places it was last given
+# (to find a place's tags by its id), which of its own behaviours is running (for learning what you
+# answer warmly) and how long ago it stopped.
+var _you_accum := 0.0
+var _you_places: Array = []
+var _like_key := ""
+var _like_age := 0.0
+var _like_far := false
+var _like_called := false
 var _gaze_accum := 0.0
 var _last_pos := Vector2.ZERO
 var _has_last_pos := false
@@ -180,6 +189,8 @@ func arrive(world_id: String) -> void:
 	_self.wants.arrive()
 	_apart_t = 0.0
 	_busy_t = 0.0
+	_self.you.arrive()   # M-3: what you noticed is per visit
+	_like_key = ""
 	# M-1: somewhere new is stirring; new ground more so.
 	_self.feelings.feel("arrive", { "scale": lerpf(0.5, 1.0, _self.memory.newness()), "cause": "arriving" })
 
@@ -208,6 +219,14 @@ func note_player_event(key: String, pos: Variant = null) -> void:
 	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
 		_self.habits.note(_habit_world, _habit_from, key, pos)
 		_spots_stale = true
+		# M-3: it has had your attention, and it is the kind of thing you go to.
+		_self.you.attended(key)
+		var tags: Array = ["water"] if PlayerHabits.kind_of(key) == "fish" else []
+		for p in _you_places:
+			if String(p["id"]) == key:
+				tags = p.get("tags", [])
+				break
+		_self.you.liked(tags, float(_cfg.get("you", {}).get("tastes", {}).get("went", 1.0)))
 	_habit_from = key
 	_intent.reset()
 
@@ -271,6 +290,25 @@ func update(context: Dictionary) -> Dictionary:
 		perception["player_goal"] = {}
 	perception["anticipate_roll"] = _anticipate_rng.randf()
 
+	# A MODEL OF YOU (M-3): how you seem from how you are moving, and a few times a second which of
+	# the places near you have had your attention and which you walked past.
+	var you := _self.you
+	var you_on := you.enabled()
+	if you_on:
+		var taps := 0
+		for e in context["events"]:
+			if e["type"] == "interaction":
+				taps += 1
+		var pv: Vector2 = perception["player_velocity"]
+		you.update(delta, { "speed": pv.length(), "velocity": pv, "busy": bool(context.get("player_busy", false)), "taps": taps })
+		_you_accum += delta
+		if _you_accum >= float(_cfg["you"].get("interval", 0.2)):
+			_you_places = context.get("places", [])
+			var linger := float(_cfg["you"].get("tastes", {}).get("lingered", 0.4))
+			for p in you.observe(_you_accum, perception["player_pos"], pv.length(), _you_places):
+				you.liked(p.get("tags", []), linger)
+			_you_accum = 0.0
+
 	# BEING ALIVE (A-1): its needs build and are spent, and bend how near it keeps (the rest of
 	# their pull is read by the actions, and by the pace below).
 	var al: Dictionary = _cfg.get("alive", {})
@@ -290,9 +328,15 @@ func update(context: Dictionary) -> Dictionary:
 			"newness": _self.memory.newness(),
 			"valence": _self.mood_valence,
 			"energy_trait": _self.trait_value("energy", 0.5),
+			# M-3: you poking about makes it curious; you dithering makes it playful.
+			"curiosity_gain": you.manner("curiosity"),
+			"play_gain": you.manner("play"),
 		})
 		# M-1: and how it feels: unsure of things it keeps nearer, sure of them a little looser.
 		var fs := _self.needs.follow_scale() * _self.feelings.carry("follow")
+		# M-3: a companion that steadies rather than matches you keeps nearer when you hurry or dither.
+		if you_on:
+			fs *= lerpf(1.0, you.manner("press"), 1.0 - _match())
 		if fs != 1.0:
 			perception["follow_near"] = float(perception["follow_near"]) * fs
 			perception["follow_point"] = CompanionPerception._follow_point(cp, perception["player_pos"],
@@ -395,12 +439,15 @@ func update(context: Dictionary) -> Dictionary:
 			out_speed *= _self.needs.speed_scale(running)
 			if not running:
 				out_speed *= _self.feelings.carry("pace")   # M-1: glad it steps out, low it trails a little
+				out_speed *= you.manner("pace")              # M-3: gentle when you amble
 		if _OWN_BEHAVIOURS.has(_behavior):
 			var keen := _self.needs.curiosity * lerpf(0.5, 1.0, _self.needs.energy)
 			var g: Variant = _gaze.tick(delta, perception["companion_pos"], keen, gaze_roll, gaze_roll_b)
 			if g is Vector2:
 				out_look = g
 				gaze_on = _gaze.target()
+				if gaze_on.find(":") != 1:   # a place, not a person (p:), companion (c:) or creature (a:)
+					you.it_saw(gaze_on)   # M-3: what IT has noticed, kept apart from what you have
 				if _gaze.startled():
 					reactions.append("perk")
 			# M-1: with nothing else to look at, its eyes come to you now and then: more when it
@@ -427,6 +474,8 @@ func update(context: Dictionary) -> Dictionary:
 						if you_roll < fl.carry("look_you"):
 							_you_hold = lerpf(0.8, 2.0, you_roll_b)
 	_self.feelings.seen()
+	if you_on:
+		_learn_liking(winner, perception, delta)
 	_last_debug = {
 		"behavior": _behavior,
 		"dist_to_player": perception["dist_to_player"],
@@ -442,6 +491,7 @@ func update(context: Dictionary) -> Dictionary:
 		"gaze": gaze_on,
 		"wants": _self.wants.snapshot() if alive else {},
 		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
+		"you": you.snapshot() if you_on else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -488,6 +538,7 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 		"player_still": speed < float(fc.get("still_speed", 12.0)),
 		"newness": _self.memory.newness(),
 		"guard": float(context.get("place_guard", 0.0)),
+		"you_stir": _self.you.stir() * _match(),
 	}, _feel_rng)
 	if not _self.met:
 		return out
@@ -523,6 +574,44 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 		if float(r2["strength"]) >= float(fc.get("show_big", 0.6)):
 			out.append("delight")
 	return out
+
+
+# M-3: how far this companion MATCHES how you seem (1) rather than steadying you (0): by temperament,
+# an energetic one is carried along by your hurry, a calm one keeps level and keeps close.
+func _match() -> float:
+	var yc: Dictionary = _cfg.get("you", {})
+	return lerpf(float(yc.get("match_low", 0.2)), float(yc.get("match_high", 1.0)), clampf(_self.trait_value("energy", 0.5), 0.0, 1.0))
+
+
+# M-3: learning which of its own behaviours you answer warmly. While one of them runs, and for a few
+# seconds after, a pet is a yes. A Call while it is at it is a mild no (for a roam, only if it had
+# gone off some way); a roam it finishes uncalled is a small yes. Wants, leads and going ahead report
+# their own endings from the actions.
+func _learn_liking(winner, perception: Dictionary, delta: float) -> void:
+	var lc: Dictionary = _cfg.get("you", {}).get("likes", {})
+	var command := String(perception.get("command", ""))
+	# The order first, against whatever it was doing when the order came.
+	if _like_key != "" and command == "pet":
+		_self.you.answer(_like_key, float(lc.get("pet_yes", 0.6)))
+	elif _like_key != "" and command == "come" and _like_age <= 0.5 and not _like_called \
+			and _like_key != "show" and _like_key != "rest" and (_like_key != "roam" or _like_far):
+		_like_called = true
+		_self.you.answer(_like_key, -float(lc.get("call_no", 0.6)))
+	var key: String = winner.liking_key() if int(winner.band) <= _social_band else ""
+	if key != "":
+		if key != _like_key:
+			_like_key = key
+			_like_far = false
+			_like_called = false
+		_like_age = 0.0
+		if float(perception["dist_to_player"]) >= float(lc.get("roam_far", 150.0)):
+			_like_far = true
+	elif _like_key != "":
+		if _like_age == 0.0 and _like_key == "roam" and _like_far and not _like_called:
+			_self.you.answer("roam", float(lc.get("roam_yes", 0.15)))
+		_like_age += delta
+		if _like_age > float(lc.get("window", 6.0)):
+			_like_key = ""
 
 
 # What is near enough for its eyes to wander to: other people and their companions, creatures, and
