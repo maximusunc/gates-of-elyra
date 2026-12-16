@@ -958,6 +958,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > keeps its glowing floor and has always-on fireflies only. Purely presentation: no collision or
 > network change.
 
+> **The Vale redrawn (2026-12):** the hub is now a lush, sparse old forest about twice as big each way
+> (3200x2600). The Gateway stands in a clearing at its heart, and you wake a short walk east of it. Glades
+> open round it (the Overlook, the Hollow, the Meadow, the Birchwood, the Pines, a lake), joined by a brook
+> with a footbridge. Every prop id, label and form effect is kept. Nothing has a straight edge: no region
+> tints, a mossy floor under the trees, and sun flecks through the canopy (the ground's `dapple`). Everything
+> upright (trees, ferns, flowers, stones, logs, props with `"upright": true`) is a standing sprite, so the
+> perspective view gives it height. Layout: `tools/gen_vale_world.py`; art: `gates-of-elyra/tools/gen_vale.py` over
+> `tools/pixelart/vale.py`. Built with it, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve`
+> (160+ solids), each server pal checking only its nearby solids, and the perspective view fading out trees at
+> the lens. See `docs/worlds/vale.md`.
+
 > **Home worlds & world secrets (2026-10, design in progress):** the answer to "what am I *doing*
 > here?" Every destination world (not the Vale, which stays the companion's place) hides **one
 > secret**. Finding it adds a discovery to your own **home world**, a per-player, display-only place
