@@ -97,7 +97,11 @@ defmodule Server.LookTest do
     assert Look.get(uid) == kept
 
     # The identity we send can't claim another look: the server puts its own in.
-    push(socket, "identity", %{"look" => %{"kind" => "robot"}, "companion_form" => %{"species" => "fox"}})
+    push(socket, "identity", %{
+      "look" => %{"kind" => "robot"},
+      "companion_form" => %{"species" => "fox"},
+      "companion_mood" => [0.4, 3, -0.2]
+    })
 
     wait = fn wait, n ->
       meta = Presence.list("world:" <> w)[uid].metas |> hd()
@@ -111,6 +115,8 @@ defmodule Server.LookTest do
 
     meta = wait.(wait, 50)
     assert meta.identity["look"] == kept
+    # The companion's mood is passed on, each number kept within -1..1.
+    assert meta.identity["companion_mood"] == [0.4, 1, -0.2]
 
     # A fresh join reads the stored look.
     Process.unlink(socket.channel_pid)

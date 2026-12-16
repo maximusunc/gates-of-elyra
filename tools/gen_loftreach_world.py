@@ -848,6 +848,9 @@ def block(items):
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "loftreach",')
+# The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
+# (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
+out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["bird"]}, separators=(", ", ": ")))
 out.append('\t"intro": %s,' % json.dumps("Islands in open sky, joined by ropes, with the wind going one way. Everything here leans toward something far off. Mind the edge."))
 out.append('\t"regions": [\n%s\n\t],' % block(REGIONS))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))

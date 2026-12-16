@@ -12,6 +12,8 @@ extends Node2D
 ## Emitted when the LOCAL companion shifts daemon form (a new animal), so the world can
 ## re-broadcast our identity and friends re-render the change. Never fired by a remote puppet.
 signal form_changed
+## The companion's mood has moved enough for friends to be told (M-1): rarely, the mood is slow.
+signal mood_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
@@ -63,6 +65,7 @@ var _listen_vis := 0.0              # eased 0..1 visual intensity of the listeni
 var _bob := 0.0
 var _hop_squash := 0.0   # 0..1, decays; squashes the body on a "hop"
 var _perk := 0.0         # 0..1, decays; pops the body on "perk"
+var _sigh := 0.0         # 0..1, decays slowly; the body sinks a little on "sigh" (a want let go)
 var _style: ArtStyle
 var _sprite_tex: Texture2D = null  # set if the user dropped in their own companion art
 # DAEMON FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json) and
@@ -71,6 +74,40 @@ var _sprite_tex: Texture2D = null  # set if the user dropped in their own compan
 # broadcast (apply_remote_form). _form_tex non-null means "draw as this animal" and takes precedence
 # over the procedural rig. _form_sheet caches that species' sheet layout for PalSprite.
 var _form: CompanionForm = null
+# Form as feeling (L-1): the pure FormFeeling reads the moment (you still, just arrived, apart, the
+# place's own mood) and the form answers it. null when the config turns it off (the old clock alone).
+var _form_feeling: FormFeeling = null
+var _form_avoid: Array = []      # species a feeling may not choose in this world (its secret's shape)
+var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it arrives before the form
+# Anticipation (L-2/L-3): the PLACES the player might be going to, as plain { id, kind, pos } facts for
+# the brain's guess: things to examine (from the points of interest), seats, and the ways out. Rebuilt
+# when one of those changes and on a slow timer (seats can be added while you're here), never per frame.
+var _places: Array = []
+var _place_ids: Dictionary = {}
+var _ways_out: Array = []        # [{ id, pos }] this world's doorways
+var _places_dirty := true
+var _places_accum := 0.0
+var _was_sitting := false
+# Memory (L-7): other pairs' companions near us, [{ id, pos }], asked of the presence director now and
+# then (never per frame); and whether the brain has it settled at its favourite place.
+const OTHERS_REFRESH := 0.5
+const OTHERS_NEAR := 320.0
+var _others_source := Callable()
+var _others: Array = []
+var _creatures_source := Callable()   # A-2: the world's creatures near a point, for its eyes to wander to
+var _creatures: Array = []
+var _gait: GaitRough           # A-5: rougher movement (null when off, or on a puppet)
+var _others_accum := 0.0
+var _settled := false
+const PLACES_REFRESH := 2.0
+# Only the places NEAR the player (plus any it has a habit about, wherever they are) go to the brain: a
+# big world has hundreds of examinables, and the guess runs several times a second. Re-culled when the
+# player has walked PLACES_RECULL px from where it was last done, or the list or the habits change.
+var _near_places: Array = []
+var _near_center := Vector2.INF
+var _near_dirty := true
+const PLACES_NEAR := 700.0
+const PLACES_RECULL := 100.0
 var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
@@ -91,6 +128,16 @@ var debug_draw_nav := false  # world controller flips this with the debug overla
 # Eased read of the brain's feeling surface, so body language glides instead of twitching.
 var _mood_v := 0.0
 var _mood_a := 0.0
+var _mood_s := 0.0           # M-1: how secure it feels
+var _lift := Vector3.ZERO    # M-1: its feelings with its usual self taken out (what shows), eased
+# M-1: how the three numbers show in the body (CompanionFeelings.carriage_of), refreshed a few
+# times a second from the eased values; the same for a friend's puppet, from the numbers sent.
+var _carry: Dictionary = CompanionFeelings.carriage_of(0.0, 0.0, 0.0, {})
+var _carry_t := 0.0
+var _place_guard := 0.0      # what the place adds to feeling unsure (a dark world)
+var _sent_mood := Vector3(9.0, 9.0, 9.0)
+var _sent_mood_t := 0.0
+const CARRY_REFRESH := 0.15
 # Eased RESTING LOOK — the slow mirror of who the companion is becoming (its grown identity)
 # and how bonded it is. Computed each frame by CompanionLook from identity+bond and glided
 # toward here so it shifts over a play session, never popping. _look_inited snaps these to
@@ -156,6 +203,28 @@ func apply_remote_look(look: Dictionary) -> void:
 	_look_eye = clampf(float(look.get("eye_lift", 0.0)), 0.0, 20.0)
 	_look_coat = clampf(float(look.get("coat_warm", 0.0)), 0.0, 1.0)
 	_look_scale = clampf(float(look.get("body_scale", 1.0)), 0.25, 4.0)
+
+
+## The local companion's MOOD as three plain numbers [valence, arousal, security], for the world's
+## identity packet (the slow mood alone, its temperament left out), so a friend's view of it
+## carries itself the same way. Passing feelings are not sent. Empty when feelings are off.
+func mood_payload() -> Array:
+	if _brain == null or not _brain.get_self().feelings.enabled():
+		return []
+	var r := _brain.get_self().feelings.mood
+	return [snappedf(r.x, 0.01), snappedf(r.y, 0.01), snappedf(r.z, 0.01)]
+
+
+## Apply a friend's companion's mood to this puppet (remote only). UNTRUSTED: clamped, and anything
+## that isn't three numbers is ignored.
+func apply_remote_mood(mood: Variant) -> void:
+	if _is_local or not (mood is Array) or (mood as Array).size() != 3:
+		return
+	for v in mood:
+		if not (v is float or v is int):
+			return
+	_lift = Vector3(clampf(float(mood[0]), -1.0, 1.0), clampf(float(mood[1]), -1.0, 1.0), clampf(float(mood[2]), -1.0, 1.0))
+	_carry = CompanionFeelings.carriage_of(_lift.x, _lift.y, _lift.z, _cfg.get("feelings", {}).get("carriage", {}))
 
 
 ## This companion's current DAEMON FORM as plain data, for the world's identity packet, so a friend
@@ -416,6 +485,7 @@ func set_style(style: ArtStyle) -> void:
 ## index-aligned [{ pos, id, tags }] companion to `points` carrying each prop's identity, so
 ## the companion can lead the player to a specific, still-novel, appealing find.
 func set_points_of_interest(points: Array, meta: Array = []) -> void:
+	_places_dirty = true
 	_points_of_interest = points
 	_poi_meta = meta
 
@@ -425,6 +495,107 @@ func set_points_of_interest(points: Array, meta: Array = []) -> void:
 func set_world_areas(world_id: String, regions: Array) -> void:
 	_world_id = world_id
 	_regions = regions
+	if _is_local and _brain != null:
+		_brain.arrive(world_id)   # habits (L-2): "arrive" is what came before whatever you do next
+
+
+## This world's doorways, [{ id, pos }] (L-2): places the player might be heading for, so the companion
+## can learn when you usually leave and by which way. Local only.
+func set_ways_out(ways: Array) -> void:
+	_ways_out = ways
+	_places_dirty = true
+
+
+## Who to ask for the other pairs' companions near a point (L-7): a Callable(pos, radius) -> [{ id, pos }].
+func set_others_source(source: Callable) -> void:
+	_others_source = source
+
+
+## Who to ask for the world's creatures near a point (A-2): a Callable(pos, radius) -> [{ id, pos }].
+func set_creatures_source(source: Callable) -> void:
+	_creatures_source = source
+
+
+## Something was felt here that it may remember (L-7): "catch". Local only.
+func note_moment(kind: String, pos: Variant = null) -> void:
+	if _is_local and _brain != null:
+		_brain.note_moment(kind, pos)
+
+
+## You blocked this player: their companion is forgotten (L-7).
+func forget_pair(id: String) -> void:
+	if _is_local and _brain != null:
+		_brain.forget_pair(id)
+
+
+## The player did something the companion learns its habits from (L-2): a habit key, see PlayerHabits
+## ("examine:<id>", "sit:<id>", "fish:<cell>", "leave:<id>", or the context "rod"). `pos` only for a
+## place the world doesn't list (a fishing spot). Local only; a no-op for a puppet.
+func note_player_event(key: String, pos: Variant = null) -> void:
+	if _is_local and _brain != null:
+		_brain.note_player_event(key, pos)
+		_near_dirty = true   # a place it now has a habit about stays a candidate from anywhere
+
+
+## Gather the places the player might go to. Cheap, and only run when something changed or on the slow
+## timer: a few dictionary entries per examinable, seat and doorway.
+func _rebuild_places() -> void:
+	_places = []
+	_place_ids = {}
+	for m in _poi_meta:
+		var pid := String(m.get("id", ""))
+		if pid == "":
+			continue
+		_places.append({ "id": "examine:" + pid, "kind": "examine", "pos": m["pos"], "tags": m.get("tags", []) })
+		_place_ids["examine:" + pid] = true
+	var seats: SeatLogic = PlayerView.seats
+	if seats != null:
+		for i in seats.size():
+			if not seats.is_enabled(i):
+				continue
+			var seat: Dictionary = seats.seat(i)
+			_places.append({ "id": _seat_key(seat, i), "kind": "sit", "pos": seat["at"], "tags": ["rest"] })
+	for w in _ways_out:
+		_places.append({ "id": "leave:" + String(w["id"]), "kind": "leave", "pos": w["pos"] })
+	_places_dirty = false
+	_places_accum = 0.0
+	_near_dirty = true
+
+
+func _cull_places() -> void:
+	_near_places = []
+	_near_center = _player.position
+	_near_dirty = false
+	var habits := _brain.get_self().habits
+	var r2 := PLACES_NEAR * PLACES_NEAR
+	for p in _places:
+		if _near_center.distance_squared_to(p["pos"]) <= r2 or habits.knows(_world_id, String(p["id"])):
+			_near_places.append(p)
+
+
+static func _seat_key(seat: Dictionary, index: int) -> String:
+	var sid := String(seat.get("id", ""))
+	return "sit:" + (sid if sid != "" else str(index))
+
+
+## The world's say in the companion's shape (L-1), from its spec's `form_mood` block:
+## `feelings` adds to a feeling's strength here ({ "guarding": 0.5 } for a dark place), and `avoid`
+## lists species a feeling may not choose here (the shape the world's secret needs, so the place
+## never gives it away). Also marks the arrival, which is a lively moment. Local only.
+func set_world_form_mood(mood: Dictionary) -> void:
+	_form_mood = mood
+	var av: Variant = mood.get("avoid", [])
+	_form_avoid = av if av is Array else []
+	var fe: Variant = mood.get("feelings", {})
+	_place_guard = clampf(float((fe as Dictionary).get("guarding", 0.0)), 0.0, 1.0) if fe is Dictionary else 0.0
+	if _form_feeling == null:
+		return
+	_form_feeling.set_world(fe if fe is Dictionary else {})
+	# Memory (L-7): arriving is a lively moment on new ground, much less so where it has been often.
+	var scale := 1.0
+	if _brain != null and bool(_cfg.get("memory", {}).get("enabled", false)):
+		scale = lerpf(float(_cfg["memory"].get("known_world_lively", 1.0)), 1.0, _brain.get_self().memory.newness())
+	_form_feeling.arrive(scale)
 
 
 ## Called by the world when the player interacts with something — the brain may
@@ -432,6 +603,9 @@ func set_world_areas(world_id: String, regions: Array) -> void:
 ## thing from another (habituation/memory); the neutral `tags` let it appraise how it
 ## feels about the thing (see CompanionAppraisal).
 func notify_interaction(world_position: Vector2, id: String = "", tags: Array = []) -> void:
+	# Habits (L-2): examining one of the world's standing things is a place you went to.
+	if id != "" and _place_ids.has("examine:" + id):
+		note_player_event("examine:" + id)
 	_events.append({ "type": "interaction", "position": world_position, "id": id, "tags": tags })
 
 
@@ -470,6 +644,8 @@ func _ready() -> void:
 		# immediately — and so headless/smoke runs work with no server attached.
 		var placeholder := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 		_brain = CompanionBrain.new(_cfg, 0, placeholder)
+		if bool(_cfg.get("gait", {}).get("enabled", false)):
+			_gait = GaitRough.new(_cfg["gait"])
 		_init_daemon_form()
 	if _style == null:
 		_style = ArtStyle.load_style()
@@ -483,7 +659,32 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 
+	# Anticipation (L-2/L-3): keep the list of places fresh (slowly), and notice the moment you sit down.
+	_places_accum += delta
+	if _places_dirty or _places_accum >= PLACES_REFRESH:
+		_rebuild_places()
+	var sitting: bool = _player.has_method("is_sitting") and _player.is_sitting()
+	if sitting and not _was_sitting and PlayerView.seats != null:
+		var si: int = _player.seat_index()
+		if si >= 0 and si < PlayerView.seats.size():
+			note_player_event(_seat_key(PlayerView.seats.seat(si), si))
+	_was_sitting = sitting
+	if _near_dirty or _player.position.distance_squared_to(_near_center) > PLACES_RECULL * PLACES_RECULL:
+		_cull_places()
+
+	_others_accum += delta
+	if _others_accum >= OTHERS_REFRESH:
+		_others_accum = 0.0
+		_others = _others_source.call(position, OTHERS_NEAR) if _others_source.is_valid() else []
+		_creatures = _creatures_source.call(position, OTHERS_NEAR) if _creatures_source.is_valid() else []
+
 	var context := {
+		"places": _near_places,
+		# L-6: it doesn't ask you along while you're sat down or have a line out.
+		"place_guard": _place_guard,
+		"player_busy": (_player.has_method("is_sitting") and _player.is_sitting()) or (_player.has_method("is_holding") and _player.is_holding()),
+		"others": _others,
+		"creatures": _creatures,
 		"companion_pos": position,
 		"player_pos": _player.position,
 		"player_velocity": _player.velocity,
@@ -498,10 +699,12 @@ func _process(delta: float) -> void:
 	_events = []
 
 	var intent := _brain.update(context)
+	_settled = String(intent["behavior"]) == "at_favourite" or String(intent["behavior"]) == "at_rest"
 	_apply_movement(intent, delta)
 	_apply_attention(intent, delta)
 	_apply_reactions(intent["reactions"])
 	_apply_feeling(intent.get("feeling", {}), delta)
+	_refresh_carriage(delta)
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
@@ -581,6 +784,8 @@ func debug_state() -> Dictionary:
 	d["effective"] = CompanionTraits.effective_snapshot(_brain.get_self(), _cfg, ["energy", "clinginess"])
 	d["companion_pos"] = position
 	d["speed"] = velocity.length()
+	if _form_feeling != null:
+		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate() }
 	# The eased resting-look offsets, so the overlay can show how the grown identity + bond are
 	# bending the pose (and how big the companion has grown) alongside the traits driving them.
 	d["look"] = {
@@ -619,6 +824,9 @@ func replace_self(data: Dictionary) -> void:
 	if not _is_local or _brain == null or data.is_empty():
 		return
 	_brain = CompanionBrain.new(_cfg, 0, CompanionSelf.from_dict(data, _cfg))
+	if _world_id != "":
+		_brain.arrive(_world_id)   # the self the server sent is the one that learns this visit
+	_near_dirty = true
 	_autosave_accum = 0.0
 	_look_inited = false
 
@@ -628,7 +836,12 @@ func replace_self(data: Dictionary) -> void:
 ## headless run), _form is inert and the companion keeps its procedural rig. Tuned by the
 ## "daemon_form" block in companion.json.
 func _init_daemon_form() -> void:
-	_form = CompanionForm.new(_available_forms(), _cfg.get("daemon_form", {}), RandomNumberGenerator.new())
+	var form_cfg: Dictionary = _cfg.get("daemon_form", {})
+	_form = CompanionForm.new(_available_forms(), form_cfg, RandomNumberGenerator.new())
+	var feel_cfg: Variant = form_cfg.get("feeling", {})
+	if feel_cfg is Dictionary and bool((feel_cfg as Dictionary).get("enabled", false)):
+		_form_feeling = FormFeeling.new(feel_cfg)
+		set_world_form_mood(_form_mood)
 	if _form.species() != "":
 		_set_form(_form.species(), _form.variant())
 
@@ -647,7 +860,16 @@ func _update_daemon_form(delta: float) -> void:
 	# Bond + identity steer the drift's pull toward the temperament-derived signature form (see
 	# CompanionForm._drift_pick); a directed hold, if active, overrides the drift from inside update().
 	var s := _brain.get_self()
-	if _form.update(delta, s.bond, s.identity):
+	# Form as feeling (L-1): a few plain facts in, a feeling out; null keeps the old clock alone.
+	var feeling: Variant = null
+	if _form_feeling != null and _player != null:
+		_form_feeling.update(delta, {
+			"player_speed": _player.velocity.length(),
+			"apart": position.distance_to(_player.position),
+			"seated": _player.has_method("is_sitting") and _player.is_sitting(),
+		})
+		feeling = _form_feeling.feeling()
+	if _form.update(delta, s.bond, s.identity, feeling, _form_avoid):
 		_set_form(_form.species(), _form.variant())
 		_perk = 1.0
 		_spawn_emote("delight")
@@ -702,7 +924,17 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 			_nav_agent.reset()
 	var to_target := target - position
 	var desired_velocity := Vector2.ZERO
-	if to_target.length() > 2.0 and speed > 0.0:
+	if _gait != null and _is_local:
+		# A-5: the same destination, walked a little less like a machine (never while a route
+		# round a wall is being followed, or under an order: GaitRough leaves those exact).
+		desired_velocity = _gait.desired(delta, position, target, speed, velocity, {
+			"behavior": String(intent.get("behavior", "")),
+			"routing": target != (intent["move_target"] as Vector2),
+			"energy": _brain.get_self().needs.energy,
+			"walk_speed": float(_cfg["walk_speed"]),
+			"loose": float(_carry["gait"]),
+		})
+	elif to_target.length() > 2.0 and speed > 0.0:
 		desired_velocity = to_target.normalized() * speed
 	# Hold still while pointing: the companion stops to point out a salamander. We zero the DESIRED
 	# velocity (not the velocity itself) so the body decelerates to a stop through the same accel ease
@@ -745,6 +977,8 @@ func _apply_reactions(reactions: Array) -> void:
 				_hop_squash = 1.0
 			"perk":
 				_perk = 1.0
+			"sigh":
+				_sigh = 1.0
 			"love":
 				_spawn_emote("love")
 			"delight":
@@ -760,6 +994,41 @@ func _apply_feeling(feeling: Dictionary, delta: float) -> void:
 	var ease := 1.0 - exp(-float(_cfg.get("expression", {}).get("ease_rate", 3.0)) * delta)
 	_mood_v += (float(feeling.get("valence", 0.0)) - _mood_v) * ease
 	_mood_a += (float(feeling.get("arousal", 0.0)) - _mood_a) * ease
+	_mood_s += (float(feeling.get("security", 0.0)) - _mood_s) * ease
+	var lift: Variant = feeling.get("lift")
+	if lift is Vector3:
+		_lift += ((lift as Vector3) - _lift) * ease
+
+
+## M-1: a few times a second, work out how its feelings show (posture, spring, liveliness), lean
+## the shape it wants toward them, and tell friends when its mood has really moved.
+func _refresh_carriage(delta: float) -> void:
+	_carry_t += delta
+	_sent_mood_t += delta
+	if _carry_t < CARRY_REFRESH:
+		return
+	_carry_t = 0.0
+	var fc: Dictionary = _cfg.get("feelings", {})
+	_carry = CompanionFeelings.carriage_of(_lift.x, _lift.y, _lift.z, fc.get("carriage", {}))
+	var fl := _brain.get_self().feelings
+	if not fl.enabled():
+		return
+	if _form_feeling != null:
+		_form_feeling.set_lean(fl.form_lean())
+	if _sent_mood_t >= float(fc.get("relay_every", 20.0)):
+		var r := fl.mood
+		var step := float(fc.get("relay_step", 0.12))
+		if absf(r.x - _sent_mood.x) >= step or absf(r.y - _sent_mood.y) >= step or absf(r.z - _sent_mood.z) >= step:
+			_sent_mood = r
+			_sent_mood_t = 0.0
+			mood_changed.emit()
+
+
+## The body's squash this frame: the reaction beats, the lying-down pose, and (M-1) how it carries
+## itself: a little taller when glad and sure of things, a little lower when not.
+func _squash() -> float:
+	return 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash() \
+		+ float(_carry["posture"]) * (1.0 - _rest_vis)
 
 
 ## Glide the eased RESTING LOOK toward who the companion is becoming. CompanionLook turns its
@@ -827,8 +1096,9 @@ func _decay_animation(delta: float) -> void:
 	_bob = sin(_time * 3.0)
 	_hop_squash = maxf(0.0, _hop_squash - delta * 2.5)
 	_perk = maxf(0.0, _perk - delta * 2.0)
+	_sigh = maxf(0.0, _sigh - delta * 0.8)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
-	_rest_vis += ((1.0 if _rest_on else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
+	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
 	# while the motion-hold below keys off the crisp binary _point_t for an exact stop/go.
 	_point_vis += (_point_t - _point_vis) * (1.0 - exp(-POINT_VIS_RATE * delta))
@@ -874,14 +1144,19 @@ func _draw() -> void:
 		var spd := velocity.length()
 		var moving := spd > 6.0
 		# The sheet's gait carries the stride bob now (tools/pixelart/gait.py), so only a resting sway here.
-		var bounce := 0.0 if moving else sin(_time * 2.4) * 0.6
+		# M-1: at rest it sways more when stirred up and hardly at all when low; walking, a glad
+		# companion has a spring in its step.
+		var lively := float(_carry["liveliness"])
+		var bounce := sin(_time * 2.4 * lerpf(0.8, 1.3, clampf(lively - 0.4, 0.0, 1.0))) * 0.6 * lively
+		if moving:
+			bounce = -absf(sin(_time * 9.0)) * float(_carry["spring"]) * clampf(spd / 60.0, 0.0, 1.0)
 		self_modulate = _coat_modulate() * _rest_dim()
 		PalSprite.draw(self, _form_tex, {
 			"look": facing,
 			"speed": spd,
 			"time": _time,
 			"bounce": bounce * (1.0 - float(_cfg.get("listen", {}).get("freeze", 0.6)) * _listen_vis),
-			"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+			"squash": _squash(),
 			"tilt": _listen_tilt(),
 		}, _form_sheet)
 		_draw_emotes()
@@ -935,7 +1210,7 @@ func _draw() -> void:
 			"facing": facing,
 			"speed": velocity.length(),
 			"time": _time,
-			"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+			"squash": _squash(),
 			"wag_rate": wag_rate,
 			"wag_amp": wag_amp,
 			"ear_offset": ear_offset,
@@ -949,7 +1224,7 @@ func _draw() -> void:
 		"facing": facing,
 		"speed": velocity.length(),
 		"time": _time,
-		"squash": 0.16 * _perk - 0.12 * _hop_squash + _rest_squash(),
+		"squash": _squash(),
 		"body_color": _warm_coat(WorldData.to_color(cfg.get("body", [0.56, 0.62, 0.86]))),
 		"accent_color": WorldData.to_color(cfg.get("accent", [0.34, 0.37, 0.54])),
 		"radius": 9.0 * _look_scale,

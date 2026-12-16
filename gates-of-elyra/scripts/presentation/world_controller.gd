@@ -395,6 +395,14 @@ func _build_world(cached: Dictionary) -> void:
 	for r in data.get("regions", []):
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
+	# The place's say in the companion's shape (L-1): a mood it adds, and shapes a feeling leaves alone here.
+	# The ways out (L-2): places you might be heading for, so it can learn when and how you usually leave.
+	var ways: Array = []
+	for p in _portals:
+		ways.append({ "id": String(p.get("id", "portal")), "pos": p["pos"] })
+	_companion.set_ways_out(ways)
+	var form_mood: Variant = data.get("form_mood", {})
+	_companion.set_world_form_mood(form_mood if form_mood is Dictionary else {})
 
 	# The bazaar's colour merchant keeps her bonded companion at her side — spawn it as a stationary
 	# puppet (no-op in worlds without one).
@@ -574,6 +582,7 @@ func _create_directors() -> void:
 	_ambient_dir = AmbientPalDirector.new()
 	add_child(_ambient_dir)
 	_ambient_dir.setup(_scenery, _style)
+	_companion.set_creatures_source(_ambient_dir.creatures_near)   # A-2: its eyes wander to the world's creatures
 
 	_ruin = RuinController.new()
 	add_child(_ruin)
@@ -2561,6 +2570,7 @@ func _dismiss_picker() -> void:
 ## spawn). WorldRouter remembers we left by this gateway, so the way home sets us back down here.
 func _on_gateway_world_chosen(world_id: String, world_name: String, gateway_id: String) -> void:
 	_transitioning = true
+	_companion.note_player_event("leave:" + gateway_id)   # habits (L-2): you left by the great gate
 	var toward := "home" if world_id.begins_with(WorldRouter.HOME_PREFIX) else world_name
 	_show_hint("You step through the great gate toward %s…" % toward)
 	# The picker melts away on its own while we fade to black. Your control stays off through the fade
@@ -2574,6 +2584,7 @@ func _on_gateway_world_chosen(world_id: String, world_name: String, gateway_id: 
 ## and set us down beside its matching portal. The _transitioning latch blocks re-triggering.
 func _begin_transition(portal: Dictionary) -> void:
 	_transitioning = true
+	_companion.note_player_event("leave:" + String(portal.get("id", "portal")))   # habits (L-2)
 	_show_hint("You step through the portal…")
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.4)

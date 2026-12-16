@@ -53,6 +53,69 @@ func _format(d: Dictionary) -> String:
 		int(round(float(d.get("speed", 0.0)))),
 	])
 
+	var pg: Variant = d.get("player_goal", {})
+	if pg is Dictionary and not (pg as Dictionary).is_empty():
+		lines.append("thinks you're going to: %s  (%.2f, by %s)   after: %s" % [
+			str(pg.get("id", "")), float(pg.get("confidence", 0.0)), str(pg.get("source", "")), str(d.get("habit_from", ""))])
+	else:
+		lines.append("thinks you're going to: -   after: %s" % str(d.get("habit_from", "")))
+	var fe: Variant = d.get("feelings", {})
+	if fe is Dictionary and not (fe as Dictionary).is_empty():
+		var mo: Array = fe["mood"]
+		lines.append("mood: good %+.2f  stirred %+.2f  sure %+.2f   now: good %+.2f  stirred %+.2f  sure %+.2f   %s" % [
+			float(mo[0]), float(mo[1]), float(mo[2]), float(fe["valence"]), float(fe["arousal"]), float(fe["security"]),
+			("%s (%s)" % [str(fe["feeling"]), str(fe["cause"])]) if str(fe["feeling"]) != "" else "nothing much"])
+	var yo: Variant = d.get("you", {})
+	if yo is Dictionary and not (yo as Dictionary).is_empty():
+		var lk: Dictionary = yo.get("likes", {})
+		var parts: Array = []
+		for key in lk:
+			parts.append("%s %+.2f" % [str(key), float(lk[key])])
+		lines.append("you: seem %s  pace %.2f  restless %.2f   walked past %d   like: %s   answer: %s" % [
+			str(yo["seems"]), float(yo["pace"]), float(yo["restless"]), int(yo["passed"]),
+			", ".join(PackedStringArray(yo["tastes"])) if not (yo["tastes"] as Array).is_empty() else "-",
+			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
+	var xp: Variant = d.get("expects", {})
+	if xp is Dictionary and not (xp as Dictionary).is_empty():
+		lines.append("expects: %s   here %ds of a usual %s   last surprise: %s   (%d things)" % [
+			("staying at %s %ds of a usual %ds (sure %.2f)" % [str(xp["stay"]), int(float(xp["stay_t"])), int(float(xp["stay_usual"])), float(xp["stay_sure"])]) if str(xp["stay"]) != "" else "no stay",
+			int(float(xp["visit_t"])), ("%ds (sure %.2f)" % [int(float(xp["visit_usual"])), float(xp["visit_sure"])]) if float(xp["visit_sure"]) > 0.0 else "?",
+			str(xp["last"]) if str(xp["last"]) != "" else "-", int(xp["keys"])])
+	var co: Variant = d.get("compose", {})
+	if co is Dictionary and not (co as Dictionary).is_empty():
+		lines.append("doing: %s   next in %ds%s" % [str(co["chain"]) if str(co["chain"]) != "" else "nothing of its own",
+			int(float(co["cooldown"])), ("   last: " + str(co["last"])) if str(co["last"]) != "" else ""])
+	var nd: Variant = d.get("needs", {})
+	if nd is Dictionary and not (nd as Dictionary).is_empty():
+		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [
+			float(nd["energy"]), float(nd["curiosity"]), float(nd["closeness"]), float(nd["play"]),
+			str(d.get("gaze", "")) if str(d.get("gaze", "")) != "" else "-"])
+	var wn: Variant = d.get("wants", {})
+	if wn is Dictionary and not (wn as Dictionary).is_empty():
+		var wk := str(wn.get("kind", ""))
+		lines.append("wants: %s   asks again in %ds   turned down %d%s" % [
+			("%s (%s%s) -> %s, which it %s" % [wk, str(wn["step"]), (" %d" % (int(wn["tug"]) + 1)) if str(wn["step"]) == "ask" else "",
+				str(wn["dest"]) if str(wn["dest"]) != "" else "here", str(wn["why"]) if str(wn["why"]) != "" else "needs"]) if wk != "" else "nothing",
+			int(float(wn.get("backoff", 0.0))), int(wn.get("declines", 0)),
+			("   last: " + str(wn["last"])) if str(wn.get("last", "")) != "" else ""])
+	var mm: Variant = d.get("memory", {})
+	if mm is Dictionary and not (mm as Dictionary).is_empty():
+		var fav: Dictionary = mm.get("favourite", {})
+		var so: Dictionary = mm.get("sour", {})
+		var me: Dictionary = mm.get("meet", {})
+		lines.append("remembers: favourite %s   sour here %s   new ground %.2f   %d places, %d pairs%s" % [
+			("%.1f at %s" % [float(fav["strength"]), str((fav["pos"] as Vector2).round())]) if not fav.is_empty() else "-",
+			("%.2f" % float(so["strength"])) if not so.is_empty() else "-",
+			float(mm.get("newness", 0.0)), int(mm.get("places", 0)), int(mm.get("pairs", 0)),
+			("   meeting %.2f" % float(me["familiarity"])) if not me.is_empty() else ""])
+	if d.has("form_feeling"):
+		var ff: Dictionary = d["form_feeling"]
+		var fs: Dictionary = ff.get("strengths", {})
+		lines.append("shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+			str(ff.get("feeling", "")) if str(ff.get("feeling", "")) != "" else "neutral",
+			float(fs.get("calm", 0.0)), float(fs.get("lively", 0.0)), float(fs.get("guarding", 0.0)),
+		])
+
 	var t: Dictionary = d.get("traits", {})
 	lines.append("dispos  cur %.2f  ene %.2f  cli %.2f" % [
 		float(t.get("curiosity", 0.0)),
@@ -104,7 +167,7 @@ func _format(d: Dictionary) -> String:
 	# Each drive's bid this frame, strongest-first, winner starred — the "why".
 	var scores: Dictionary = d.get("scores", {})
 	var winner := str(d.get("winner", ""))
-	var order := ["investigate", "checkin", "follow", "wander", "idle"]
+	var order := ["investigate", "anticipate", "recall", "checkin", "follow", "rest", "frisk", "wander", "idle"]
 	var parts: Array = []
 	for id in order:
 		if scores.has(id):

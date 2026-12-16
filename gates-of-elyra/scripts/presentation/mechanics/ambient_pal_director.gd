@@ -115,6 +115,23 @@ func spawn_standing_people(data: Dictionary) -> void:
 ## a candidate that mysteriously won't respond. The server keeps driving positions underneath (the
 ## sim is shared truth); this is purely local visibility. Un-hiding fades them gently back in, so
 ## the world seems to breathe back to life around the newly met pair rather than popping.
+## The creatures within `radius` of `pos`, [{ id, pos }], a few at most (A-2: what the companion's
+## eyes may wander to). Called a couple of times a second.
+func creatures_near(pos: Vector2, radius: float) -> Array:
+	var out: Array = []
+	if _hidden:
+		return out
+	for id in _pals:
+		var n: Variant = _pals[id]
+		if n == null or not is_instance_valid(n) or not (n as Node2D).visible:
+			continue
+		if (n as Node2D).position.distance_squared_to(pos) <= radius * radius:
+			out.append({ "id": String(id), "pos": (n as Node2D).position })
+			if out.size() >= 6:
+				break
+	return out
+
+
 func set_hidden(hidden: bool) -> void:
 	if hidden == _hidden:
 		return

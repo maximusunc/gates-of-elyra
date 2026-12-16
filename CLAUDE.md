@@ -222,6 +222,130 @@ not a blocker** — pick it up if/when a shared world wants it.
 > companion draw identically). It IS relayed over the identity packet so a shared world stays coherent
 > (friends see the same animal). Tuned by `daemon_form` in `data/companion.json` (`enabled:false`
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
+>
+> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape now answers the moment, not only a
+> clock. Pure `FormFeeling` (`scripts/world`) reads calm (you've stopped or sat down: cat, rabbit), lively (you've
+> just arrived, or set off after a rest: bird, fox; it fades) and guarding (apart from you a while, or a dark place:
+> wolf); `CompanionForm.update` takes the feeling, shifts to an animal that answers it (never within 40 s of its last
+> shift), and when the feeling is neutral goes back to its signature animal, more surely with bond. A shape you asked
+> for and a world's `postpone_form_drift` still win. A world's spec can carry `form_mood`: `feelings` adds to a
+> strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
+> feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
+> old clock alone); the debug readout shows the feeling. Tests: `test_form_feeling`.
+>
+> **Anticipation (2026-12, L-2 and L-3 in `docs/companion-design.md`):** the companion guesses which **place** you're
+> going to and shows it. Places are things you examine, seats, fishing spots and the way out (`examine:<id>`,
+> `sit:<id>`, `fish:<cell>`, `leave:<id>`). Pure `PlayerHabits` (saved in the companion's self as `habits`) counts, per
+> world, where you go and what followed what, and across worlds which kind follows which; pure `IntentGuess` (five
+> times a second) weighs that against the way you're walking. `AnticipateAction` (social band) then either **glances**
+> at the place while keeping pace (even a fresh companion, sometimes) or **goes ahead**, waits looking back, and hops
+> when you arrive (never when fresh, up to 70% of sure guesses when fully bonded). A habit alone can be a guess before
+> you move ("with the rod out you go to that bank"). It never steers: go elsewhere and it lets go; any order ends it.
+> `CompanionView` gathers the places and sends the brain only those near you; `note_player_event` is how a director
+> tells it what you did. Tuned by `anticipate` in `data/companion.json` (`enabled: false` turns it off); the debug
+> readout shows the guess. Tests: `test_anticipate`, `smoke_anticipate`.
+>
+> **Memory (2026-12, L-7 in `docs/companion-design.md`):** the companion remembers where things were felt. Pure
+> `CompanionMemory` (saved in its self as `memory`) keeps, per world, a visit count and up to 8 places with a warm and a
+> sour strength: resting still together warms a spot (the warmest is its **favourite place**), as do a welcomed pet, a
+> landed fish and a find it led you to; a pet it shied from or being left far behind sours one mildly (half gone by the
+> next visit, healed by a warm moment). It also keeps other players' companions it has met as an opaque id and a count
+> (20 at most, never a blocked player). `RecallAction` (social band) shows it: when you've stopped near its favourite
+> place it sometimes walks there, lies down and looks back at you (more with bond; walk off and it comes along); it
+> hesitates at a sour spot; it trots over to a companion it knows and is shy of a stranger's; on new ground it roams
+> wider, and on old ground it no longer changes shape just for arriving. `CompanionView` asks
+> `PresenceDirector.companions_near` for the others; `note_moment` is how a director tells it what was felt. Tuned by
+> `memory` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "remembers:" line. Tests:
+> `test_companion_memory`, `smoke_memory`.
+>
+> **Being alive (2026-12, A-1 and A-2 in `docs/companion-design.md`):** the owner's worry was a companion that is
+> autonomous but not lifelike, so the continuous things come before more one-off beats. **Needs** (pure `CompanionNeeds`,
+> on the self as `needs`, not saved): energy, curiosity, closeness and play build and are spent over minutes, and bend
+> what it already does: a tired companion ambles, roams less and lies down by you seconds after you stop (`RestAction`,
+> `at_rest`; a fresh one only after about 90 s); built-up curiosity sends it off sooner and further; having been apart it
+> keeps nearer; play that has built up comes out as one **frisk**, a dash round you (`FriskAction`). Every scale is 1 at
+> the start of a session. **Always-on attention** (pure `CompanionGaze`): while it follows, potters, stands or lies
+> about, its eyes go every second or few to what is near, moving and new (people, other companions, creatures from
+> `AmbientPalDirector.creatures_near`, places), then away again. Tuned by `alive` in `data/companion.json` (`enabled:
+> false` turns it off); the debug readout has a "feels:" line. Tests: `test_companion_alive`.
+>
+> **Steadier, and rougher movement (2026-12, A-4 and A-5):** the owner found it switched actions too often, so A-4 was
+> built as the opposite of "changing its mind". A choice just made is held 2.5 s against others in its band
+> (`CompanionArbiter`; higher bands still break in, idle is exempt); Follow keeps bidding while you walk, so it keeps
+> pace; the pause between roams runs slower while you walk and not at all on its way back, longer with bond; and before
+> walking to its favourite place or a companion it knows it stands a moment, looking there and then at you. Tuned by
+> `steady`. **Closeness** (owner: a bonded companion sticks close; distance is a fresh one's look): with bond it matches
+> your walking pace instead of trailing and sprinting (`CompanionActions.follow_speed`), potters within 150 px
+> (`wander_min_radius`) and drifts back sooner (`follow_deadzone_bonded`, `comfort_bubble`); fully bonded it is within
+> 120 px about 87% of the time (was 31%). Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
+> off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
+> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
+
+> **Wants of its own (2026-12, L-6 in `docs/companion-design.md`):** a need that has built opens a **want**, a small
+> project it ASKS you along on. **Show:** you have stood about and its curiosity has built; it looks at you, takes a few
+> steps toward a place, looks back (up to three tugs). Walk its way and it leads you there, waiting if you fall behind,
+> and is delighted on arriving; the place warms in its memory. The place is one it likes (a warm place it remembers) or
+> a thing you have never been to. **Rest:** tired while you walk on, it lies down and watches you; stop and it comes to
+> lie by you. Not coming is never a failure: it lets out a breath (the `sigh` cue) and comes along, then asks nothing
+> for 3 minutes, longer after each no. A Call is a no, a pet changes nothing, another order drops it; a brief look
+> elsewhere only pauses it. A fresh companion never asks; never while you sit or fish. Pure `CompanionWants` (on the
+> self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
+> false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
+
+> **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
+> for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
+> competent** rule: its feelings change HOW it does things and what it does unasked, never WHETHER it gets things right
+> (no wrong beliefs about the world, nothing the player has to work around; only a guess about YOU may be wrong).
+> **M-1 is built.** Pure `CompanionFeelings` (on the self as `feelings`): three numbers (valence, arousal, security) on
+> two timescales. Every event is **appraised** by whether it was wanted and expected (`feel(kind, facts)` over the config's
+> `events` table: delight, content, resigned, startled, curious) and leaves half of itself in a **mood** that lasts
+> minutes; needs going unmet lean on the mood. The mood is saved with the time and fades by the time away, so re-joining
+> keeps it and tomorrow starts fresh. What shows is the mood and recent events with its usual self taken out
+> (`shown()`), so a companion in its ordinary mood moves exactly as before. `carriage_of` turns that into pace, how near
+> it keeps, range, pauses, posture, a spring in its step, how often its eyes come to you; applied only to its own
+> behaviours, never an order. Reunions are sized by the absence (apart, a long sit, hours away). Being strongly glad to have you back comes
+> out as the frisk. Its shape leans with it (`FormFeeling.set_lean`). Friends see it: the mood rides the identity as
+> `companion_mood` (server passes three clamped numbers), `CompanionView.apply_remote_mood`. Tuned by `feelings` in
+> `data/companion.json` (`enabled: false` restores the older feeling alone); the debug readout has a "mood:" line. Tests:
+> `test_companion_feelings`, `smoke_feelings`.
+>
+> **A model of you (2026-12, M-3 in `docs/companion-design.md`, "One mind"):** the companion tracks its player as
+> someone with attention, a manner and tastes. Pure `PlayerModel` (on the self as `you`), four parts, all guesses about
+> the PLAYER. **How you seem** (not saved): from your pace, turning, stopping and taps, one word (settled, idle, ambling,
+> walking, exploring, restless, hurried), each with a `manner`: scales on what it does by itself (hurried: roams less,
+> never asks you along; exploring: ranges wider; restless: play builds; settled: lies down sooner). It also leans on
+> the mood (`you_stir`) by temperament: an energetic companion matches you, a calm one keeps level and keeps nearer.
+> **What you noticed** (per visit): places you stopped by against places you walked past, kept apart from where ITS
+> eyes went; a show want favours what you walked past (`regard`). **Your tastes** (saved): counts per tag of what you
+> examine, sit at and linger by; `taste(tags)` scales a show want's choice. **What you answer warmly** (saved): a weight
+> per behaviour of its own (show, rest, frisk, ahead, lead, roam) from coming along, pets and Calls;
+> `liking(key)` maps it into a narrow band. An action names its behaviour with `liking_key()`; the places the body
+> hands the brain carry `tags`. Plain walking leaves every scale at exactly 1, and no order is touched. Tuned by `you`
+> in `data/companion.json` (`enabled: false` turns it off); the debug readout has a "you:" line. Tests:
+> `test_player_model`, `smoke_you`.
+>
+> **Prediction (2026-12, M-2 in `docs/companion-design.md`, "One mind"):** it always expects something of you, and
+> the gap is **surprise**. Pure `Expectations` (on the self as `expects`, saved): per key a running average, how much
+> you vary and how often it was seen (`stay:<world>:<place>`, `stay:kind:<kind>`, `pause`, `visit:<world>`,
+> `come:show|rest|lead`). The brain times your stays, pauses and visits and gives the actions two facts:
+> `expect_rest` (where you usually stay long it lies down at once, where never, it stays up) and `expect_ask` (near the
+> time you usually leave a world it asks you along to nothing). Going elsewhere when habit was sure, or getting up much
+> sooner than usual, is a double-take: `_surprise` makes it a feeling (the `surprise` event), a "perk", its eyes to
+> you, and more curiosity. How expected your coming along was shapes the `came` and `declined` feelings. It predicts
+> the player only, never the world. Tuned by `expect` in `data/companion.json` (`enabled: false` turns it off); the
+> debug readout has an "expects:" line. Tests: `test_expectations`.
+>
+> **Composed behaviour (2026-12, M-4 in `docs/companion-design.md`, "One mind"; logic only, no new art):** on its own
+> time it chains two or three small **pieces** that nobody wrote. Pure `CompanionComposer` (on the self as `composer`,
+> not saved): go to, look at, sniff, circle, call, wait, show, lie down, each on a target (you, a thing near you, a
+> creature, a warm place it remembers). A beam search scores a chain by how much it eases its pressing needs, times the
+> mood's liking for each piece (exactly 1 in its ordinary mood), less the time it takes; it picks among the best three.
+> `ComposeAction` (social band) runs it: only while you stand still with it near, never for a fresh companion, during a
+> want or when you seem hurried; dropped on any order, when you walk on, or far from you. It only plans something that
+> needs you there if you usually come (`come:compose`), and you not coming is let go with no fuss. The brain gathers
+> the targets once a second (`_update_compose`). Planning costs about 3 ms on desktop, only when a need is pressing, at
+> most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
+> "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a

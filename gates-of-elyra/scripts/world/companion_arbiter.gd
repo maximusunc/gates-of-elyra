@@ -41,6 +41,9 @@ extends RefCounted
 const EPS := 0.0001
 
 var _running_id: String = ""
+# A-4 (steadier): how long the running action has been running, so a choice just made is held a
+# moment before a same-band rival may take over.
+var _running_time := 0.0
 
 
 ## Decide the winner. Returns { winner, scores, running_id } where `scores` maps each
@@ -55,6 +58,9 @@ func decide(actions: Array, facts: Dictionary, s: CompanionSelf, cfg: Dictionary
 	# breaking ties. The running action carries its commitment as extra within-band desire,
 	# so a committed beat (large commitment) simply out-bids same-band rivals — no separate
 	# interruptibility pass, and an action bidding 0 is skipped, so a give-up releases cleanly.
+	var steady: Dictionary = cfg.get("steady", {})
+	var dwell := float(steady.get("min_dwell", 0.0)) if bool(steady.get("enabled", false)) else 0.0
+	_running_time += float(facts.get("delta", 0.0))
 	var winner = null
 	var best_band := -1
 	var best_desire := -1.0
@@ -64,6 +70,11 @@ func decide(actions: Array, facts: Dictionary, s: CompanionSelf, cfg: Dictionary
 			continue
 		if a.id == _running_id:
 			desire += a.commitment(cfg)
+			# A-4: a choice it has only just made is held (within its band; a higher band still
+			# breaks in, and it lets go at once if it stops bidding). The filler beat is exempt,
+			# so it never stands about when there is something to do.
+			if _running_time < dwell and not (steady.get("no_dwell", []) as Array).has(a.id):
+				desire += float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
 		if a.band > best_band or (a.band == best_band and desire > best_desire):
 			best_band = a.band
 			best_desire = desire
@@ -75,6 +86,7 @@ func decide(actions: Array, facts: Dictionary, s: CompanionSelf, cfg: Dictionary
 
 	if winner.id != _running_id:
 		_running_id = winner.id
+		_running_time = 0.0
 
 	# Each action's raw desire this frame for the debug overlay (0 = didn't bid). Within
 	# a band these compare directly; across bands the winner star shows who actually won,

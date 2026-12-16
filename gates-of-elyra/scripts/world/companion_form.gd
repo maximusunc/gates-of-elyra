@@ -20,6 +20,19 @@ extends RefCounted
 ## drawable species whose authored profile (curiosity/energy/clinginess) is nearest the companion's
 ## grown identity. So a bonded companion, left alone, keeps returning to a self that reflects it —
 ## yet the player can still instruct any form. All of it is data-tuned in companion.json "daemon_form".
+##
+## FORM AS FEELING (L-1). When update() is handed a FEELING (from FormFeeling: "calm", "lively",
+## "guarding", or "" for neutral), the shape answers the moment instead of only a clock:
+##   * a clear feeling whose animals don't include the worn one -> shift to one of them, at once
+##     (but never within `min_gap` seconds of the last shift, so it can't flicker);
+##   * neutral for `rest_after` seconds -> it goes back to its SIGNATURE form, its resting shape,
+##     with a chance that grows with bond (rolled once per neutral spell);
+##   * the slow random drift still fires on its old timer: within the feeling's animals while one
+##     holds, and as before while neutral.
+## A directed hold and postpone_drift() both win over all of it. `avoid` lists species a feeling
+## may not choose here (a world keeps its secret's shape out, so nothing is given away); the
+## signature and the plain drift are untouched by it. With no feeling passed (null), update() is
+## exactly the old clock, so EncounterPal and every earlier seeded test are unchanged.
 
 const DEFAULT_INTERVAL := [45.0, 120.0]  # seconds between autonomous shifts if unconfigured
 
@@ -38,6 +51,15 @@ var _species := ""
 var _variant := 0
 var _timer := 0.0               # seconds until the next autonomous shift
 var _directed := ""             # the instructed species being held ("" = free to drift)
+# Form as feeling (L-1): which animals answer which feeling, and the timers that pace it.
+var _feel_species: Dictionary = {}   # feeling -> [species]
+var _min_gap := 40.0            # least seconds between two shifts of its own
+var _rest_after := 20.0         # neutral this long before it returns to its signature
+var _rest_bias := [0.0, 0.0]    # chance of that return, by bond
+var _gap := 0.0                 # seconds until it may shift by feeling again
+var _felt := ""                 # the feeling last seen
+var _neutral_time := 0.0
+var _rest_rolled := false
 var _hold_timer := 0.0          # seconds left on the directed hold
 
 
@@ -59,6 +81,14 @@ func _init(forms: Array, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
 		_profiles = profiles
 	_hold = [float(cfg.get("hold_low", 0.0)), float(cfg.get("hold_high", 0.0))]
 	_bias = [float(cfg.get("preferred_bias_low", 0.0)), float(cfg.get("preferred_bias_high", 0.0))]
+	var feel: Variant = cfg.get("feeling", {})
+	if feel is Dictionary:
+		var sp: Variant = (feel as Dictionary).get("species", {})
+		if sp is Dictionary:
+			_feel_species = sp
+		_min_gap = float((feel as Dictionary).get("min_gap", _min_gap))
+		_rest_after = float((feel as Dictionary).get("rest_after", _rest_after))
+		_rest_bias = [float((feel as Dictionary).get("rest_bias_low", 0.0)), float((feel as Dictionary).get("rest_bias_high", 0.0))]
 	if not _forms.is_empty():
 		_pick(-1)          # random initial form
 		_arm()
@@ -125,27 +155,87 @@ func instruct(species: String, bond: float, variant: int = -1) -> bool:
 ## along the hare's trail). A directed hold, if one is running, is untouched and still lapses on its own.
 func postpone_drift(seconds: float) -> void:
 	_timer = maxf(_timer, seconds)
+	_gap = maxf(_gap, seconds)
 
 
 ## Advance the form. Returns true on the frame the WORN species/coat changes (the view swaps sprite +
 ## plays a little "poof"). A directed hold takes precedence over the drift: while held it just counts
 ## down (the worn form persists); when the hold lapses it releases back to the drift and re-arms.
 ## bond + identity steer the drift's bias toward the signature form; both default so the old
-## update(delta) call-sites and every seeded test stay byte-identical.
-func update(delta: float, bond: float = 0.0, identity: Dictionary = {}) -> bool:
+## update(delta) call-sites and every seeded test stay byte-identical. feeling: null = the old clock
+## alone; a String ("" = neutral) = form as feeling (L-1), with `avoid` the species a feeling may not
+## choose here.
+func update(delta: float, bond: float = 0.0, identity: Dictionary = {}, feeling: Variant = null, avoid: Array = []) -> bool:
 	if _hold_timer > 0.0:
 		_hold_timer -= delta
 		if _hold_timer > 0.0:
 			return false      # still holding the instructed form
 		_directed = ""        # hold lapsed: release back to autonomous drift...
 		_arm()                # ...and count a fresh drift interval from here
+		_gap = maxf(_gap, _min_gap)  # ...and a feeling waits its turn too (unused by the old clock)
 		return false          # the worn form persists until the next drift morph
 	if not _enabled or _forms.size() < 2:
 		return false
+	if feeling != null:
+		return _update_felt(delta, bond, identity, String(feeling), avoid)
 	_timer -= delta
 	if _timer > 0.0:
 		return false
 	return _drift_pick(bond, identity)
+
+
+## Form as feeling (see the header). Returns whether the worn species changed.
+func _update_felt(delta: float, bond: float, identity: Dictionary, feeling: String, avoid: Array) -> bool:
+	_timer -= delta
+	_gap = maxf(0.0, _gap - delta)
+	if feeling != _felt:
+		_felt = feeling
+		_neutral_time = 0.0
+		_rest_rolled = false
+	var before := _species
+	var fits: Array = _feel_species.get(feeling, []) if feeling != "" else []
+	if not fits.is_empty():
+		# The animals this feeling may choose here: drawable, and not kept out by the world.
+		var choices: Array = []
+		for sp in fits:
+			if _has_species(String(sp)) and not avoid.has(sp):
+				choices.append(String(sp))
+		if not fits.has(_species):
+			if _gap > 0.0 or choices.is_empty():
+				return false
+			_wear_species(choices[_rng.randi_range(0, choices.size() - 1)])
+			_shifted()
+			return _species != before
+		if _timer > 0.0:
+			return false
+		# The slow drift, kept inside the feeling: another of its animals, if there is one.
+		choices.erase(_species)
+		if not choices.is_empty():
+			_wear_species(choices[_rng.randi_range(0, choices.size() - 1)])
+		_shifted()
+		return _species != before
+	# Neutral (or a feeling with no animals authored): the signature is its resting shape.
+	_neutral_time += delta
+	if not _rest_rolled and _neutral_time >= _rest_after and _gap <= 0.0:
+		_rest_rolled = true
+		var pref := preferred_species(identity)
+		if pref != "" and pref != _species:
+			var p := clampf(lerpf(float(_rest_bias[0]), float(_rest_bias[1]), clampf(bond, 0.0, 1.0)), 0.0, 1.0)
+			if _rng.randf() < p:
+				_wear_species(pref)
+				_shifted()
+				return _species != before
+	if _timer > 0.0:
+		return false
+	var changed := _drift_pick(bond, identity)
+	_gap = _min_gap
+	return changed
+
+
+## After a shift of its own: no other for min_gap seconds, and the slow drift counts afresh.
+func _shifted() -> void:
+	_gap = _min_gap
+	_arm()
 
 
 ## The index of the current species in _forms, or -1 if absent (e.g. the very first pick).

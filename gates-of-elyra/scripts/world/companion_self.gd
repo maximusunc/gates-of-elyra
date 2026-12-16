@@ -59,10 +59,43 @@ var bond: float = 0.0
 # at the player's side), so the finding beat never replays for a returning player.
 var met: bool = false
 var observations: Dictionary = {}
-var mood_valence: float = 0.0
-var mood_arousal: float = 0.0
+# M-1, how it FEELS (see CompanionFeelings): the fast feelings, the slow mood under them, and the
+# feeling it is having by name. mood_valence / mood_arousal are the fast pair, kept under their old
+# names for everything that already reads them. The mood is saved with the time, and fades by the
+# time away.
+var feelings: CompanionFeelings = CompanionFeelings.new()
+# M-3, its model of YOU (see PlayerModel): how you seem, what you have noticed, your tastes and which
+# of its own behaviours you answer warmly. The last two are saved.
+var you: PlayerModel = PlayerModel.new()
+# M-2, what it EXPECTS of you (see Expectations): running averages of what you do, so that what you
+# do differently is a surprise. Saved.
+var expects: Expectations = Expectations.new()
+# M-4, what it is DOING by itself (see CompanionComposer): a short chain of pieces. Not saved.
+var composer: CompanionComposer = CompanionComposer.new()
+var mood_valence: float:
+	get:
+		return feelings.valence
+	set(v):
+		feelings.valence = v
+var mood_arousal: float:
+	get:
+		return feelings.arousal
+	set(v):
+		feelings.arousal = v
+# The wall clock (unix seconds) the mood is saved and faded by. Tests pin it.
+static var clock: Callable = func() -> float: return Time.get_unix_time_from_system()
 var short_term: Dictionary = {}
 var familiarity: Dictionary = {}
+# L-2, a model of YOU: what you tend to go to and in what order (see PlayerHabits). Saved with the
+# self, so the companion carries what it knows of you across sessions and devices.
+var habits: PlayerHabits = PlayerHabits.new()
+# L-7, what it REMEMBERS: worlds it knows, places where something was felt (its favourite among
+# them), and other pairs it has met (see CompanionMemory). Saved with the self.
+var memory: CompanionMemory = CompanionMemory.new()
+# A-1, how it feels TODAY: energy, curiosity, closeness, play (see CompanionNeeds). NOT saved.
+var needs: CompanionNeeds = CompanionNeeds.new()
+# L-6, what it WANTS just now: a small project it asks you along on (see CompanionWants). NOT saved.
+var wants: CompanionWants = CompanionWants.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -95,6 +128,16 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.mood_arousal = 0.0
 	s.short_term = {}
 	s.familiarity = {}
+	s.habits = PlayerHabits.new(cfg.get("anticipate", {}).get("habits", {}))
+	s.memory = CompanionMemory.new(cfg.get("memory", {}).get("store", {}))
+	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
+	s.wants = CompanionWants.new(cfg.get("wants", {}))
+	s.you = PlayerModel.new(cfg.get("you", {}))
+	s.expects = Expectations.new(cfg.get("expect", {}))
+	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
+	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
+	s._settle_feelings(cfg)
 	return s
 
 
@@ -120,6 +163,7 @@ static func make_random(cfg: Dictionary, rng: RandomNumberGenerator) -> Companio
 			s.birth[key] = jittered
 			s.identity[key] = jittered
 			s.traits[key] = jittered
+	s._settle_feelings(cfg)
 	return s
 
 
@@ -311,6 +355,13 @@ func _discover_area(perception: Dictionary, bond_cfg: Dictionary) -> float:
 	return float(bond_cfg.get("grow_per_area", 0.0))
 
 
+# A new companion's feelings start where its temperament rests them (M-1).
+func _settle_feelings(cfg: Dictionary) -> void:
+	if feelings.enabled():
+		var rest := _resting_mood(cfg)
+		feelings.settle(float(rest["valence"]), float(rest["arousal"]), float(rest["security"]))
+
+
 ## Each companion's resting mood — the center its feeling relaxes back to — is derived
 ## from its traits, so two companions have different emotional "weather": an energetic one
 ## rests at a higher arousal, a warm/clingy one at a higher valence. Returns { valence,
@@ -321,7 +372,9 @@ func _resting_mood(cfg: Dictionary) -> Dictionary:
 	var ra: Dictionary = m.get("rest_arousal", {})
 	var valence := lerpf(float(rv.get("lo", 0.0)), float(rv.get("hi", 0.0)), trait_value(String(rv.get("trait", "clinginess"))))
 	var arousal := lerpf(float(ra.get("lo", 0.0)), float(ra.get("hi", 0.0)), trait_value(String(ra.get("trait", "energy"))))
-	return { "valence": valence, "arousal": arousal }
+	var rs: Dictionary = m.get("rest_security", {})
+	var secure := lerpf(float(rs.get("lo", 0.0)), float(rs.get("hi", 0.0)), bond)
+	return { "valence": valence, "arousal": arousal, "security": secure }
 
 
 ## Advance the fast MOOD one frame. Pure-ish (mutates only this self) and reuses signals
@@ -342,19 +395,23 @@ func update_mood(perception: Dictionary, cfg: Dictionary, delta: float, rng: Ran
 		return
 	var m: Dictionary = cfg["mood"]
 	var rest := _resting_mood(cfg)
+	# M-1: the feelings rest at temperament PLUS the slow mood, so a good stretch lifts everything
+	# for minutes. (With feelings off, the mood is nothing and this is the old resting point.)
+	feelings.set_rest(float(rest["valence"]), float(rest["arousal"]), float(rest["security"]))
+	var at := feelings.rest_point()
 
 	# Relax toward the resting point (exponential ease, frame-rate independent).
 	var relax := 1.0 - exp(-float(m.get("relax_rate", 0.3)) * delta)
-	mood_valence += (float(rest["valence"]) - mood_valence) * relax
-	mood_arousal += (float(rest["arousal"]) - mood_arousal) * relax
+	mood_valence += (at.x - mood_valence) * relax
+	mood_arousal += (at.y - mood_arousal) * relax
 
 	# Event spike: a novel discovery is exciting and warming — scaled by how much the
 	# companion likes the thing (appraisal), so it lights up for a loved find and barely
 	# stirs for one it's indifferent to. (Appeal is 1.0 for non-appraised discoveries.)
 	if _last_discovery_novelty > 0.0:
 		var spike := _last_discovery_novelty * _last_discovery_appeal
-		mood_valence += float(m.get("discovery_valence", 0.0)) * spike
-		mood_arousal += float(m.get("discovery_arousal", 0.0)) * spike
+		feelings.impulse(float(m.get("discovery_valence", 0.0)) * spike, float(m.get("discovery_arousal", 0.0)) * spike,
+			0.0, "delight", "a find")
 		_seconds_since_novelty = 0.0
 	else:
 		_seconds_since_novelty += delta
@@ -377,7 +434,7 @@ func update_mood(perception: Dictionary, cfg: Dictionary, delta: float, rng: Ran
 	# Shared attention (from social referencing): focusing on the same thing together is
 	# warming — a valence lift, novelty-weighted so co-attending the same spot fades.
 	if _last_shared_novelty > 0.0:
-		mood_valence += float(m.get("shared_attention_valence", 0.0)) * _last_shared_novelty
+		feelings.impulse(float(m.get("shared_attention_valence", 0.0)) * _last_shared_novelty, 0.0, 0.0, "content", "looking together")
 	# Being noticed — the player turning toward and easing up to us — feels good (a gentle
 	# continuous lift while it's happening).
 	mood_valence += float(m.get("noticed_valence_gain", 0.0)) * float(perception.get("noticed_strength", 0.0)) * delta
@@ -418,16 +475,16 @@ func record_led_discovery(key: String, appeal: float, cfg: Dictionary) -> void:
 	var novelty := _novelty_factor(seen, bond_cfg)
 	if key != "":
 		familiarity[key] = seen + 1.0
+	memory.mark("led")   # L-7: where it showed you something is a warm place
 	var amount := float(bond_cfg.get("grow_per_led_discovery", 0.0)) * novelty * float(bond_cfg.get("time_scale", 1.0))
 	bond = clampf(bond + amount, 0.0, float(bond_cfg.get("max", 1.0)))
 	_check_bond_milestone(bond_cfg)
 	# The shared-discovery delight, applied immediately and scaled by appeal + novelty (a loved,
 	# fresh find thrills more), clamped to the cozy floor like every other mood event.
 	var m: Dictionary = cfg.get("mood", {})
-	var floor_v := float(m.get("neg_floor", -1.0))
 	var spike := novelty * appeal
-	mood_valence = clampf(mood_valence + float(m.get("discovery_valence", 0.0)) * spike, floor_v, 1.0)
-	mood_arousal = clampf(mood_arousal + float(m.get("discovery_arousal", 0.0)) * spike, floor_v, 1.0)
+	feelings.impulse(float(m.get("discovery_valence", 0.0)) * spike, float(m.get("discovery_arousal", 0.0)) * spike,
+		float(m.get("led_security", 0.0)) * spike, "delight", "showing you " + key if key != "" else "showing you")
 
 
 ## The companion has just heard the player's CALL and is acknowledging it — a small, warm
@@ -437,9 +494,7 @@ func record_led_discovery(key: String, appeal: float, cfg: Dictionary) -> void:
 ## without "come"/"mood" config.
 func apply_command_ack(cfg: Dictionary) -> void:
 	var c: Dictionary = cfg.get("come", {})
-	var floor_v := float(cfg.get("mood", {}).get("neg_floor", -1.0))
-	mood_valence = clampf(mood_valence + float(c.get("ack_valence", 0.0)), floor_v, 1.0)
-	mood_arousal = clampf(mood_arousal + float(c.get("ack_arousal", 0.0)), floor_v, 1.0)
+	feelings.impulse(float(c.get("ack_valence", 0.0)), float(c.get("ack_arousal", 0.0)), 0.0, "glad", "you called")
 
 
 ## The player has petted an adjacent companion and it WELCOMED it: a warm mood lift, plus a
@@ -449,9 +504,7 @@ func apply_command_ack(cfg: Dictionary) -> void:
 ## time_scale multiplies the gain just like the other bond sources. A no-op without config.
 func pet(cfg: Dictionary) -> void:
 	var c: Dictionary = cfg.get("pet", {})
-	var floor_v := float(cfg.get("mood", {}).get("neg_floor", -1.0))
-	mood_valence = clampf(mood_valence + float(c.get("valence", 0.0)), floor_v, 1.0)
-	mood_arousal = clampf(mood_arousal + float(c.get("arousal", 0.0)), floor_v, 1.0)
+	feelings.impulse(float(c.get("valence", 0.0)), float(c.get("arousal", 0.0)), float(c.get("security", 0.0)), "content", "a pet")
 	if not cfg.has("bond"):
 		return
 	var bond_cfg: Dictionary = cfg["bond"]
@@ -463,6 +516,7 @@ func pet(cfg: Dictionary) -> void:
 	if now - last < float(c.get("bond_cooldown", 0.0)):
 		return
 	short_term["last_pet_time"] = now
+	memory.mark("pet")   # L-7: a welcomed pet warms the spot (behind the same anti-spam gate)
 	var seen := float(familiarity.get("pet", 0.0))
 	var novelty := _novelty_factor(seen, bond_cfg)
 	familiarity["pet"] = seen + 1.0
@@ -475,8 +529,8 @@ func pet(cfg: Dictionary) -> void:
 ## away), clamped to the cozy negative floor. No bond — affection has to be welcomed to count.
 func pet_rebuff(cfg: Dictionary) -> void:
 	var c: Dictionary = cfg.get("pet", {})
-	var floor_v := float(cfg.get("mood", {}).get("neg_floor", -1.0))
-	mood_valence = clampf(mood_valence + float(c.get("rebuff_valence", 0.0)), floor_v, 1.0)
+	memory.mark("rebuff")   # L-7: mildly sour, fades in a few visits
+	feelings.impulse(float(c.get("rebuff_valence", 0.0)), 0.0, float(c.get("rebuff_security", 0.0)), "startled", "a pet too soon")
 
 
 ## Normalized 0..1 read-outs of how the player plays, derived from observations:
@@ -595,6 +649,8 @@ func debug_state(cfg: Dictionary) -> Dictionary:
 		"mood_arousal": mood_arousal,
 		"mood_rest_valence": float(rest["valence"]),
 		"mood_rest_arousal": float(rest["arousal"]),
+		"feelings": feelings.snapshot(),
+		"you": you.snapshot(),
 	}
 
 
@@ -613,6 +669,11 @@ func to_dict() -> Dictionary:
 		"mood_arousal": mood_arousal,
 		"short_term": short_term.duplicate(true),
 		"familiarity": familiarity.duplicate(true),
+		"habits": habits.to_dict(),
+		"memory": memory.to_dict(),
+		"feelings": feelings.to_dict(float(clock.call())),
+		"you": you.to_dict(),
+		"expects": expects.to_dict(),
 	}
 
 
@@ -654,4 +715,15 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	if data.get("familiarity") is Dictionary:
 		for key in data["familiarity"]:
 			s.familiarity[key] = maxf(float(data["familiarity"][key]), 0.0)
+	s.habits = PlayerHabits.from_dict(data.get("habits"), cfg.get("anticipate", {}).get("habits", {}))
+	s.memory = CompanionMemory.from_dict(data.get("memory"), cfg.get("memory", {}).get("store", {}))
+	s.needs = CompanionNeeds.new(cfg.get("alive", {}).get("needs", {}))
+	s.wants = CompanionWants.new(cfg.get("wants", {}))
+	s.you.load(data.get("you"))
+	s.expects.load(data.get("expects"))
+	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	if not (data.get("feelings") is Dictionary) and s.feelings.enabled():
+		# A save from before M-1: it starts as sure of things as its bond makes it.
+		s.feelings.security = float(s._resting_mood(cfg)["security"])
+	s.feelings.load(data.get("feelings"), float(clock.call()))
 	return s

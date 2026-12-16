@@ -36,6 +36,48 @@ class_name CompanionActions
 ## can't. (Commitment is also where a future graded danger-era salience would generalize.)
 
 
+## A-4, A LOOK BEFORE IT GOES: how long a deliberate beat (going ahead, its favourite place, a
+## greeting) stands first, and where it looks meanwhile: at the place, then back at you.
+## The comfort bubble past the follow distance, inside which Follow only pulls gently: wide when
+## fresh (follow_deadzone), tighter with bond (follow_deadzone_bonded), so a bonded companion
+## drifts back to your side sooner. Without the bonded value it is the same at every bond.
+static func comfort_bubble(cfg: Dictionary, bond: float) -> float:
+	var wide := float(cfg.get("follow_deadzone", 0.0))
+	return lerpf(wide, float(cfg.get("follow_deadzone_bonded", wide)), clampf(bond, 0.0, 1.0))
+
+
+## How fast to follow. The old rule alone (walk until run_distance behind, then run) made a
+## companion at your side trail a walking player by 120 to 170 px, falling back and sprinting up
+## in turn. With bond it now MATCHES your pace instead: your speed, plus a little for every px it
+## is behind its place (steady.pace_gain, up to steady.catch_up_speed), starting from a slack that shrinks with bond
+## (run_distance fresh, so a fresh one is unchanged; steady.pace_slack bonded).
+static func follow_speed(cfg: Dictionary, perception: Dictionary, bond: float) -> float:
+	var dist: float = perception["dist_to_player"]
+	var run := float(cfg["run_speed"])
+	var run_at := float(cfg.get("run_distance", cfg.get("follow_far", 200.0)))
+	var speed := run if dist > run_at else float(cfg["walk_speed"])
+	var st: Dictionary = cfg.get("steady", {})
+	var pv := (perception.get("player_velocity", Vector2.ZERO) as Vector2).length()
+	if not bool(st.get("enabled", false)) or not st.has("pace_slack") or pv < float(st.get("walking_speed", 20.0)):
+		return speed
+	var slack := lerpf(run_at, float(st["pace_slack"]), clampf(bond, 0.0, 1.0))
+	var behind := dist - float(perception.get("follow_near", 0.0)) - slack
+	if behind <= 0.0:
+		return speed
+	var top := lerpf(run, float(st.get("catch_up_speed", run)), clampf(bond, 0.0, 1.0))
+	return maxf(speed, minf(top, pv + behind * float(st.get("pace_gain", 1.0))))
+
+
+static func look_first(cfg: Dictionary) -> float:
+	var st: Dictionary = cfg.get("steady", {})
+	return float(st.get("look_first", 0.0)) if bool(st.get("enabled", false)) else 0.0
+
+
+static func look_first_at(cfg: Dictionary, left: float, place: Vector2, player_pos: Vector2) -> Vector2:
+	var total := maxf(float(cfg.get("steady", {}).get("look_first", 0.0)), 0.001)
+	return place if left / total > float(cfg.get("steady", {}).get("look_back_at", 0.4)) else player_pos
+
+
 static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 	# Array order breaks exact ties in the arbiter (earlier wins), which is why Follow is
 	# listed before Wander: the leash backstop should never lose a coin-flip to a roam.
@@ -51,9 +93,15 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		VisitAction.new(b_command),
 		GuideAction.new(b_command),
 		InvestigateAction.new(b_interrupt),
+		AnticipateAction.new(b_social),
+		RecallAction.new(b_social),
+		WantAction.new(b_social),
+		ComposeAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
+		RestAction.new(b_auto),
+		FriskAction.new(b_auto),
 		WanderAction.new(cfg, rng, b_auto),
 		IdleAction.new(cfg, rng, b_auto),
 	]
@@ -81,6 +129,11 @@ class CompanionAction extends RefCounted:
 	# small universal anti-jitter nudge; a committed beat overrides this to return much more
 	# (commit_bonus + committed_inertia) so it finishes rather than being yanked at a score
 	# crossover. Higher BANDS still preempt regardless — commitment is within-band only.
+	## M-3: which of its own behaviours this is right now, for learning what you answer warmly
+	## ("" when it isn't one of them). See PlayerModel.answer / liking.
+	func liking_key() -> String:
+		return ""
+
 	func commitment(cfg: Dictionary) -> float:
 		return float(cfg.get("arbiter", {}).get("commit_bonus", 0.0))
 
@@ -305,14 +358,21 @@ class FollowAction extends CompanionAction:
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
 		var dist: float = perception["dist_to_player"]
 		var near := float(perception["follow_near"])
+		# A-4 (steadier): while you are walking, a bonded companion KEEPS PACE: it goes on
+		# following inside its comfort distance instead of stopping the instant it catches up
+		# (which made it stop, potter off and chase again every few seconds).
+		var st: Dictionary = cfg.get("steady", {})
+		var pace := 0.0
+		if bool(st.get("enabled", false)) and (perception.get("player_velocity", Vector2.ZERO) as Vector2).length() >= float(st.get("walking_speed", 20.0)):
+			pace = lerpf(0.0, float(st.get("keep_pace", 2.0)), s.bond)
 		if dist <= near:
-			return 0.0
+			return pace
 		var eager_high := float(cfg.get("follow_eager_high", 5.0))
 		# Inside the comfort bubble just past the comfort distance, pull only gently so the
 		# autonomous beats can win and the companion mills about instead of snapping rigid.
-		var deadzone := float(cfg.get("follow_deadzone", 0.0))
+		var deadzone := CompanionActions.comfort_bubble(cfg, s.bond)
 		if dist <= near + deadzone:
-			return lerpf(0.0, eager_high * 0.25, s.bond)
+			return maxf(pace, lerpf(0.0, eager_high * 0.25, s.bond))
 		# Eagerness rises with the bond and is coloured by the clinginess trait.
 		var eager := lerpf(float(cfg.get("follow_eager_low", 5.0)), eager_high, s.bond)
 		eager = CompanionTraits.apply_mult(eager, { "trait": "clinginess", "lo": 0.8, "hi": 1.2 }, s, cfg)
@@ -321,10 +381,8 @@ class FollowAction extends CompanionAction:
 		var leash := over * float(cfg.get("follow_leash", 0.0))
 		return eager + leash
 
-	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, _delta: float) -> Dictionary:
-		var dist: float = perception["dist_to_player"]
-		var run_at := float(cfg.get("run_distance", cfg.get("follow_far", 200.0)))
-		var speed := float(cfg["run_speed"]) if dist > run_at else float(cfg["walk_speed"])
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, _delta: float) -> Dictionary:
+		var speed := CompanionActions.follow_speed(cfg, perception, s.bond)
 		return {
 			"behavior": behavior,
 			"move_target": perception["follow_point"],
@@ -355,6 +413,12 @@ class WanderAction extends CompanionAction:
 	var _prev_pos := Vector2.ZERO
 	var _has_prev := false
 	var _stuck := 0.0
+	# L-7: how new this world is to it (1 never been, 0 old ground). On new ground it ranges a little
+	# wider and sets off sooner; where it has been often it potters as it always did.
+	var _newness := 0.0
+	# A-1: its needs bend the roam (how far when tired or curious, how soon it sets off again).
+	var _alive := false
+	var _need_pause := 1.0
 
 	func _init(cfg: Dictionary, rng: RandomNumberGenerator, band_value: int) -> void:
 		id = "wander"
@@ -379,23 +443,45 @@ class WanderAction extends CompanionAction:
 	# state-based release is what stops the cycle from simply re-forming at a higher threshold.
 	# A strictly higher band (a look, a visit, a future command) still preempts. While PAUSED
 	# we're idle and carry only the base nudge.
+	func liking_key() -> String:
+		return "roam" if _state == ROAM else ""
+
 	func commitment(cfg: Dictionary) -> float:
 		if _state == ROAM:
 			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
 		return super.commitment(cfg)
 
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, rng: RandomNumberGenerator) -> float:
+		_newness = float(perception.get("world_newness", 0.0))
+		_alive = bool(cfg.get("alive", {}).get("enabled", false))
+		_need_pause = (s.needs.pause_scale() if _alive else 1.0) * s.feelings.carry("pause") * s.you.manner("pause")
+		# A-4 (steadier): a bonded companion stays put by you longer between potters.
+		var st0: Dictionary = cfg.get("steady", {})
+		if bool(st0.get("enabled", false)):
+			_need_pause *= lerpf(1.0, float(st0.get("bonded_pause", 1.0)), clampf(s.bond, 0.0, 1.0))
 		if _state == ROAM:
 			# Give up a target the player has dragged out of our OWN reachable range (range
 			# + a slack margin, seeded from the comfort bubble so a small drift never trips
 			# it). Then pause and bid nothing — the arbiter hands the band to Follow, which
 			# is now the keener bid, with no need to know Follow's formula.
-			var slack := float(cfg.get("roam_slack", cfg.get("follow_deadzone", 0.0)))
+			var slack := float(cfg.get("roam_slack", CompanionActions.comfort_bubble(cfg, s.bond)))
 			if _target.distance_to(perception["player_pos"]) > _wander_range(s, cfg) + slack:
 				_state = PAUSE
 				_pause_timer = _roll_pause(cfg, rng, s.bond, CompanionTraits.value(s, cfg, "energy"))
 				return 0.0
 			return _roam_score(s, cfg)
+		# A-4 (steadier): while you are walking, a bonded companion's wish to roam builds much more
+		# slowly (tick() already took the full delta; give most of it back).
+		var st: Dictionary = cfg.get("steady", {})
+		if _pause_timer > 0.0 and bool(st.get("enabled", false)):
+			var back := 0.0
+			if (perception.get("player_velocity", Vector2.ZERO) as Vector2).length() >= float(st.get("walking_speed", 20.0)):
+				back = 1.0 - lerpf(1.0, float(st.get("walking_roam_rate", 0.25)), clampf(s.bond, 0.0, 1.0))
+			# The pause is time spent settled: it doesn't run down while it is still on its way
+			# back to you from the last roam (or it would be off again the moment it arrived).
+			if float(perception["dist_to_player"]) > float(perception.get("follow_near", 0.0)) + CompanionActions.comfort_bubble(cfg, s.bond):
+				back = 1.0
+			_pause_timer += float(perception.get("delta", 0.0)) * back
 		# Paused: ready to set off once the timer elapses and the player is close enough
 		# that wandering, not following, is the thing to be doing.
 		if _pause_timer <= 0.0 and perception["dist_to_player"] <= float(cfg["follow_far"]):
@@ -474,7 +560,9 @@ class WanderAction extends CompanionAction:
 		var snug := float(cfg.get("wander_min_radius", wide))
 		var r := lerpf(wide, snug, clampf(s.bond, 0.0, 1.0))
 		r *= lerpf(0.8, 1.25, CompanionTraits.value(s, cfg, "energy"))
-		return clampf(r, snug, wide)
+		r = clampf(r, snug, wide) * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_range", 1.0)), _newness)
+		# M-3: and by how you seem (it keeps with you when you hurry), and whether you like it off roaming.
+		return r * (s.needs.range_scale() if _alive else 1.0) * s.feelings.carry("range") * s.you.manner("range") * s.you.liking("roam")
 
 	# Where to potter off to, within our own range: a standing prop if a curious companion
 	# fancies it, otherwise an interesting patch of nearby ground.
@@ -505,7 +593,7 @@ class WanderAction extends CompanionAction:
 		var base := rng.randf_range(float(window[0]), float(window[1]))
 		var bond_stretch := lerpf(1.0, float(cfg.get("roam_pause_bond_scale", 2.0)), clampf(bond, 0.0, 1.0))
 		var energy_scale := lerpf(1.4, 0.6, clampf(energy, 0.0, 1.0))
-		return base * bond_stretch * energy_scale
+		return base * bond_stretch * energy_scale * lerpf(1.0, float(cfg.get("memory", {}).get("new_world_pause", 1.0)), _newness) * _need_pause
 
 
 ## The baseline pause beat: stand, breathe, glance back at the player (clinginess), look
@@ -791,6 +879,9 @@ class LeadAction extends CompanionAction:
 		if not _active:
 			_cooldown = maxf(0.0, _cooldown - delta)
 
+	func liking_key() -> String:
+		return "lead" if _active else ""
+
 	func commitment(cfg: Dictionary) -> float:
 		if _active:
 			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
@@ -809,7 +900,9 @@ class LeadAction extends CompanionAction:
 			return 0.0
 		if not bool(perception.get("has_poi", false)):
 			return 0.0
-		if float(perception.get("nearest_poi_appeal", 0.0)) < float(lead.get("min_appeal", 0.6)):
+		# M-3: if you tend to follow it has to like the thing a little less to lead you there; if you
+		# tend not to, a little more.
+		if float(perception.get("nearest_poi_appeal", 0.0)) * s.you.liking("lead") < float(lead.get("min_appeal", 0.6)):
 			return 0.0
 		if float(perception.get("nearest_poi_novelty", 0.0)) < float(lead.get("min_novelty", 0.5)):
 			return 0.0
@@ -854,6 +947,7 @@ class LeadAction extends CompanionAction:
 					_patience = 0.0
 				if _patience >= float(lead.get("patience", 4.0)):
 					_active = false
+					s.expects.note("come:lead", 0.0)   # M-2: you didn't follow
 				elif _glancing:
 					# Paused to look back and check you're coming.
 					look_at = player_pos
@@ -877,6 +971,8 @@ class LeadAction extends CompanionAction:
 				if not _presented:
 					reactions.append("delight")
 					s.record_led_discovery(_target_id, _target_appeal, cfg)
+					s.you.answer("lead", 1.0)   # M-3: you came
+					s.expects.note("come:lead", 1.0)
 					_presented = true
 				_linger -= delta
 				if _linger <= 0.0:
@@ -1232,4 +1328,736 @@ class VisitAction extends CompanionAction:
 			"desired_speed": speed,
 			"look_at": _target,
 			"reactions": reactions,
+		}
+
+
+## ANTICIPATION (L-2/L-3): it has a guess where you're going (perception["player_goal"], from your
+## habits and your path) and shows it. Two beats, chosen once per guess on a pre-rolled die:
+##   GLANCE  it keeps pace with you and looks at the thing you're heading for. Even a fresh
+##           companion does this sometimes; a bonded one, nearly always.
+##   GO      it trots AHEAD to the place, stops on your side of it and waits, looking back at you.
+##           When you arrive it gives a pleased hop. The chance grows from nothing with bond.
+## A guess from habit alone (you haven't moved yet) is acted on more with bond too. It never steers
+## you: if you go somewhere else, or it has waited long enough, it simply lets the idea go and comes
+## along. Any order ends it at once. On the social band, like a check-in: a chosen beat that wins
+## over its own wandering and yields to a look or an order. Tuned by `anticipate` in companion.json.
+class AnticipateAction extends CompanionAction:
+	var _mode := ""              # "" | "glance" | "go" | "wait"
+	var _goal_id := ""
+	var _goal_pos := Vector2.ZERO
+	var _handled_id := ""        # the guess already decided on (acted on or let pass)
+	var _timer := 0.0
+	var _lost := 0.0             # seconds the guess has no longer been this place
+	var _empty := 0.0            # seconds with no guess at all
+	var _decide_cd := 0.0
+	var _go_cd := 0.0
+	var _glance_cd := 0.0
+	var _started := false
+	var _greet := false
+
+	func _init(band_value: int) -> void:
+		id = "anticipate"
+		band = band_value
+		behavior = "anticipate"
+
+	func tick(delta: float) -> void:
+		_decide_cd = maxf(0.0, _decide_cd - delta)
+		_go_cd = maxf(0.0, _go_cd - delta)
+		_glance_cd = maxf(0.0, _glance_cd - delta)
+
+	func liking_key() -> String:
+		return "ahead" if _mode == "go" or _mode == "wait" else ""
+
+	func commitment(cfg: Dictionary) -> float:
+		if _mode == "go" or _mode == "wait":
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var ac: Dictionary = cfg.get("anticipate", {})
+		if not bool(ac.get("enabled", false)):
+			return 0.0
+		# An order is an order: whatever it was up to, it drops it.
+		if String(perception.get("command", "")) != "":
+			_end(ac, false)
+			return 0.0
+		var goal: Dictionary = perception.get("player_goal", {})
+		var delta := float(perception.get("delta", 0.0))
+		if _mode != "":
+			return 1.0
+		if goal.is_empty():
+			# A guess that has been gone a while may be made (and decided on) afresh.
+			_empty += delta
+			if _empty >= float(ac.get("forget_after", 4.0)):
+				_handled_id = ""
+			return 0.0
+		_empty = 0.0
+		var gid := String(goal["id"])
+		if gid == _handled_id or _decide_cd > 0.0:
+			return 0.0
+		_handled_id = gid
+		_decide_cd = float(ac.get("decide_cooldown", 1.5))
+		var bond := clampf(s.bond, 0.0, 1.0)
+		var conf := clampf(float(goal.get("confidence", 0.0)), 0.0, 1.0)
+		# A guess from habit alone is trusted more as the bond deepens.
+		var trust := 1.0
+		if String(goal.get("source", "path")) == "habit":
+			trust = lerpf(float(ac.get("habit_trust_low", 0.0)), float(ac.get("habit_trust_high", 1.0)), bond)
+		var player_pos: Vector2 = perception["player_pos"]
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var gpos: Vector2 = goal["pos"]
+		var p_dist := player_pos.distance_to(gpos)
+		var go_p := 0.0
+		# Going ahead only makes sense if there is somewhere ahead to go, and it isn't too far.
+		if _go_cd <= 0.0 and p_dist >= float(ac.get("go_min_lead", 90.0)) and p_dist <= float(ac.get("go_range", 520.0)) \
+				and companion_pos.distance_to(gpos) <= float(ac.get("go_range", 520.0)) * 1.5:
+			go_p = lerpf(float(ac.get("go_low", 0.0)), float(ac.get("go_high", 0.7)), bond) * conf * trust * s.you.liking("ahead")
+			# Some places you pass all the time without meaning to go (the way out, right where you
+			# arrived): it only goes ahead to those when habit says so, never on your path alone.
+			if String(goal.get("source", "path")) == "path" and (ac.get("go_needs_habit", []) as Array).has(String(goal.get("kind", ""))):
+				go_p = 0.0
+		var glance_p := 0.0
+		if _glance_cd <= 0.0:
+			glance_p = lerpf(float(ac.get("glance_low", 0.35)), float(ac.get("glance_high", 0.9)), bond) * trust
+		var roll := float(perception.get("anticipate_roll", 1.0))
+		if roll < go_p:
+			_mode = "go"
+			_timer = float(ac.get("go_max_time", 12.0))
+		elif roll < go_p + (1.0 - go_p) * glance_p:
+			_mode = "glance"
+			_timer = float(ac.get("glance_time", 1.4))
+		else:
+			return 0.0
+		_goal_id = gid
+		_goal_pos = gpos
+		_lost = 0.0
+		_started = true
+		_greet = false
+		return 1.0
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var ac: Dictionary = cfg.get("anticipate", {})
+		var reactions: Array = []
+		if _started:
+			reactions.append("perk" if _mode == "go" else "look")
+			_started = false
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var look_at := _goal_pos
+		_timer -= delta
+		# Is the guess still this place? If it has moved on for a while, so does the companion.
+		var goal: Dictionary = perception.get("player_goal", {})
+		if goal.is_empty() or String(goal["id"]) != _goal_id:
+			_lost += delta
+		else:
+			_lost = 0.0
+		match _mode:
+			"glance":
+				# Keep pace at your side exactly as Follow would; only the eyes go to the place.
+				var dist: float = perception["dist_to_player"]
+				if dist > float(perception["follow_near"]):
+					move_target = perception["follow_point"]
+					speed = CompanionActions.follow_speed(cfg, perception, _s.bond)
+				if _timer <= 0.0:
+					_glance_cd = float(ac.get("glance_cooldown", 6.0))
+					_mode = ""
+			"go":
+				# Stop a little short, on the player's side of the place, so it's there to be met.
+				var toward := player_pos - _goal_pos
+				var stand := _goal_pos
+				if toward.length() > 1.0:
+					stand = _goal_pos + toward.normalized() * float(ac.get("stand_off", 30.0))
+				if companion_pos.distance_to(stand) > float(ac.get("arrive_distance", 14.0)):
+					move_target = stand
+					speed = float(ac.get("go_speed", 165.0))
+				else:
+					_mode = "wait"
+					_timer = float(ac.get("wait_max", 8.0))
+				if _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
+					_end(ac, false)
+			"wait":
+				look_at = player_pos
+				if player_pos.distance_to(_goal_pos) <= float(ac.get("greet_distance", 70.0)):
+					reactions.append("hop")   # you came: it knew
+					_s.feelings.feel("guess_right", { "cause": "it knew", "pos": _goal_pos })
+					_s.you.answer("ahead", 0.5)   # M-3: you came to where it waited
+					_end(ac, true)
+				elif _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
+					_s.feelings.feel("guess_wrong", { "cause": "you went elsewhere", "pos": player_pos })
+					_end(ac, false)
+		return {
+			"behavior": behavior,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": look_at,
+			"reactions": reactions,
+		}
+
+	# Let the beat go. After going ahead (met or not) it doesn't do so again for a while, so it
+	# reads as a moment between you, not a habit of always being in front.
+	func _end(ac: Dictionary, met: bool) -> void:
+		if _mode == "go" or _mode == "wait":
+			_go_cd = float(ac.get("go_cooldown_met", 18.0)) if met else float(ac.get("go_cooldown", 30.0))
+		_mode = ""
+
+
+## L-7, MEMORY SHOWN: three small beats that come from what it remembers (CompanionMemory), each
+## decided once on a pre-rolled die, on the social band like a check-in.
+##   FAVOURITE  when you've stopped a while and its favourite place is near, it sometimes goes
+##              there, settles and looks back at you (more often with bond). It never pulls you:
+##              walk off and it comes along.
+##   WARY       stepping into a spot that went sour (a pet it shied from, being left behind), it
+##              sometimes stops short and looks at it for a moment, then carries on. Never a refusal.
+##   MEETING    another pair's companion comes near: one it has met often, it trots over to and
+##              hops; a stranger's, it tucks in on your far side and watches. In between, nothing.
+## Any order ends it at once. Tuned by `memory` in companion.json.
+class RecallAction extends CompanionAction:
+	var _mode := ""              # "" | "fav_go" | "fav_stay" | "wary" | "greet" | "shy"
+	var _pos := Vector2.ZERO
+	var _other := ""
+	var _timer := 0.0
+	var _still := 0.0            # seconds the player has been standing still
+	var _in_sour := false
+	var _fav_cd := 0.0
+	var _wary_cd := 0.0
+	var _meet_cd := 0.0
+	var _started := false
+	var _arrived := false
+	var _consider := 0.0         # A-4: a moment's look at the place, then at you, before it goes
+
+	func _init(band_value: int) -> void:
+		id = "recall"
+		band = band_value
+		behavior = "recall"
+
+	func tick(delta: float) -> void:
+		_fav_cd = maxf(0.0, _fav_cd - delta)
+		_wary_cd = maxf(0.0, _wary_cd - delta)
+		_meet_cd = maxf(0.0, _meet_cd - delta)
+
+	func commitment(cfg: Dictionary) -> float:
+		if _mode != "":
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var mc: Dictionary = cfg.get("memory", {})
+		if not bool(mc.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "":
+			_end(mc)
+			return 0.0
+		var delta := float(perception.get("delta", 0.0))
+		var player_pos: Vector2 = perception["player_pos"]
+		var companion_pos: Vector2 = perception["companion_pos"]
+		if (perception["player_velocity"] as Vector2).length() <= float(mc.get("still_speed", 12.0)):
+			_still += delta
+		else:
+			_still = 0.0
+		var sour: Dictionary = perception.get("memory_sour", {})
+		var entered := not sour.is_empty() and not _in_sour
+		_in_sour = not sour.is_empty()
+		if _mode != "":
+			# Its favourite place is only for while you're about: go, and it comes along.
+			if (_mode == "fav_go" or _mode == "fav_stay") and player_pos.distance_to(_pos) > float(mc.get("favourite_leave", 380.0)):
+				_end(mc)
+				return 0.0
+			return 1.0
+		var roll := float(perception.get("memory_roll", 1.0))
+		var bond := clampf(s.bond, 0.0, 1.0)
+
+		var meet: Dictionary = perception.get("memory_meet", {})
+		if not meet.is_empty() and _meet_cd <= 0.0:
+			(perception["memory_greeted"] as Dictionary)[String(meet["id"])] = true
+			_meet_cd = float(mc.get("meet_cooldown", 12.0))
+			var fam := clampf(float(meet.get("familiarity", 0.0)), 0.0, 1.0)
+			if roll < fam * float(mc.get("greet_chance", 0.85)):
+				_begin("greet", meet["pos"], float(mc.get("greet_max_time", 8.0)))
+				_other = String(meet["id"])
+			elif roll > 1.0 - (1.0 - fam) * float(mc.get("shy_chance", 0.6)) and fam < 0.5:
+				_begin("shy", meet["pos"], float(mc.get("shy_time", 3.5)))
+				_other = String(meet["id"])
+		elif entered and _wary_cd <= 0.0:
+			_wary_cd = float(mc.get("wary_cooldown", 40.0))
+			if roll < float(sour["strength"]) * float(mc.get("wary_chance", 1.0)):
+				_begin("wary", sour["pos"], float(mc.get("wary_time", 1.6)))
+		else:
+			var fav: Dictionary = perception.get("memory_favourite", {})
+			if not fav.is_empty() and _fav_cd <= 0.0 and _still >= float(mc.get("favourite_still", 4.0)):
+				_fav_cd = float(mc.get("favourite_consider", 30.0))
+				var fpos: Vector2 = fav["pos"]
+				if player_pos.distance_to(fpos) <= float(mc.get("favourite_reach", 320.0)) \
+						and companion_pos.distance_to(fpos) >= float(mc.get("favourite_min_away", 50.0)) \
+						and roll < lerpf(float(mc.get("favourite_low", 0.15)), float(mc.get("favourite_high", 0.7)), bond):
+					_begin("fav_go", fpos, float(mc.get("favourite_go_max", 12.0)))
+		return 1.0 if _mode != "" else 0.0
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var mc: Dictionary = cfg.get("memory", {})
+		var reactions: Array = []
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var look_at := _pos
+		var out_behavior := behavior
+		var arrive := float(mc.get("arrive_distance", 14.0))
+		if _started:
+			reactions.append("perk" if _mode == "greet" or _mode == "fav_go" else "look")
+			_started = false
+			# M-1: what it remembers is felt as it comes up.
+			match _mode:
+				"greet": _s.feelings.feel("friend", { "cause": "a companion it knows", "pos": _pos })
+				"shy": _s.feelings.feel("stranger", { "cause": "a stranger", "pos": _pos })
+				"wary": _s.feelings.feel("sour_place", { "cause": "a sour spot", "pos": _pos })
+		_timer -= delta
+		# A-4: before it sets off somewhere on purpose, it looks there, then at you.
+		if _consider < 0.0:
+			_consider = CompanionActions.look_first(cfg) if _mode == "fav_go" or _mode == "greet" else 0.0
+		if _consider > 0.0:
+			var first := CompanionActions.look_first_at(cfg, _consider, _pos, player_pos)
+			_consider = maxf(0.0, _consider - delta)
+			return { "behavior": behavior, "move_target": companion_pos, "desired_speed": 0.0, "look_at": first, "reactions": reactions }
+		match _mode:
+			"fav_go":
+				if companion_pos.distance_to(_pos) > arrive:
+					move_target = _pos
+					speed = float(cfg["walk_speed"])
+					if _timer <= 0.0:
+						_end(mc)
+				else:
+					_mode = "fav_stay"
+					_timer = float(mc.get("favourite_stay", 25.0))
+					_s.feelings.feel("favourite", { "cause": "its favourite place" })
+			"fav_stay":
+				out_behavior = "at_favourite"   # the body settles down here
+				look_at = player_pos
+				if _timer <= 0.0:
+					_end(mc)
+			"wary":
+				if _timer <= 0.0:
+					_end(mc)
+			"greet":
+				# Follow the other companion as it moves, and stop a little short of it.
+				for o in perception.get("others", []):
+					if String(o["id"]) == _other:
+						_pos = o["pos"]
+				var toward := companion_pos - _pos
+				var stand := _pos
+				if toward.length() > 1.0:
+					stand = _pos + toward.normalized() * float(mc.get("greet_stand_off", 30.0))
+				if not _arrived and companion_pos.distance_to(stand) > arrive:
+					move_target = stand
+					speed = float(mc.get("greet_speed", 150.0))
+				elif not _arrived:
+					_arrived = true
+					reactions.append("hop")
+					_timer = float(mc.get("greet_time", 2.0))
+				if _timer <= 0.0 or _pos.distance_to(player_pos) > float(mc.get("greet_leash", 320.0)):
+					_end(mc)
+			"shy":
+				# Tuck in on your far side from the stranger, and watch it.
+				var away := player_pos - _pos
+				if away.length() < 1.0:
+					away = Vector2.RIGHT
+				var spot := player_pos + away.normalized() * float(mc.get("shy_offset", 34.0))
+				if companion_pos.distance_to(spot) > arrive:
+					move_target = spot
+					speed = float(cfg["walk_speed"])
+				if _timer <= 0.0:
+					_end(mc)
+		return {
+			"behavior": out_behavior,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": look_at,
+			"reactions": reactions,
+		}
+
+	func _begin(mode: String, pos: Vector2, time: float) -> void:
+		_mode = mode
+		_pos = pos
+		_timer = time
+		_started = true
+		_arrived = false
+		_consider = -1.0   # set on the first act(), which has the config
+
+	func _end(mc: Dictionary) -> void:
+		if _mode == "fav_go" or _mode == "fav_stay":
+			_fav_cd = float(mc.get("favourite_cooldown", 150.0))
+		_mode = ""
+		_other = ""
+
+
+## A-1, LYING DOWN: when you've stood still long enough it comes and lies down by you. How long is
+## "long enough" is its energy: a tired companion flops within seconds, a fresh one only after a
+## good while. Lying there it gets its energy back, and it is up again the moment you move. On the
+## autonomous band: any look, greeting or order comes first.
+class RestAction extends CompanionAction:
+	var _still := 0.0
+	var _down := false
+	var _time := 0.0
+
+	func _init(band_value: int) -> void:
+		id = "rest"
+		band = band_value
+		behavior = "rest"
+
+	func commitment(cfg: Dictionary) -> float:
+		if _down:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var al: Dictionary = cfg.get("alive", {})
+		if not bool(al.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "" \
+				or (perception["player_velocity"] as Vector2).length() > float(al.get("still_speed", 12.0)):
+			_still = 0.0
+			_down = false
+			return 0.0
+		_still += float(perception.get("delta", 0.0))
+		# M-2: where you usually stay a long while it settles in at once; where you never stay, it waits.
+		if _still < s.needs.rest_wait() * s.feelings.carry("rest") * s.you.manner("rest") * float(perception.get("expect_rest", 1.0)):
+			return 0.0
+		if not _down and float(perception["dist_to_player"]) > float(al.get("rest_come_reach", 500.0)):
+			return 0.0
+		# Rested: it gets up by itself, and you'd have to stand still a good while again.
+		if _down and _time >= float(al.get("rest_min", 12.0)) and s.needs.energy >= float(al.get("rest_until", 0.97)):
+			_down = false
+			_still = 0.0
+			return 0.0
+		return float(al.get("rest_score", 8.0))
+
+	func act(perception: Dictionary, _s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var al: Dictionary = cfg.get("alive", {})
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var move_target := companion_pos
+		var speed := 0.0
+		var out := behavior
+		if not _down:
+			if companion_pos.distance_to(player_pos) > float(al.get("rest_near", 70.0)):
+				var from := companion_pos - player_pos
+				move_target = player_pos + from.normalized() * float(al.get("rest_spot", 46.0))
+				speed = float(cfg["walk_speed"])
+			else:
+				_down = true
+				_time = 0.0
+		if _down:
+			_time += delta
+			out = "at_rest"
+		return {
+			"behavior": out,
+			"move_target": move_target,
+			"desired_speed": speed,
+			"look_at": player_pos,
+			"reactions": [],
+		}
+
+
+## A-1, A FRISK: when the wish to play has built up and it has the energy, it tears round you in a
+## loop, a hop at each end, and is itself again. The only outlet for play so far. Autonomous band.
+class FriskAction extends CompanionAction:
+	var _on := false
+	var _angle := 0.0
+	var _dir := 1.0
+	var _swept := 0.0
+	var _radius := 80.0
+	var _timer := 0.0
+	var _threshold := 0.8
+	var _cd := 0.0
+	var _started := false
+	var _done := false
+	const STEP := 0.7
+
+	func _init(band_value: int) -> void:
+		id = "frisk"
+		band = band_value
+		behavior = "frisk"
+
+	func tick(delta: float) -> void:
+		_cd = maxf(0.0, _cd - delta)
+
+	func liking_key() -> String:
+		return "frisk" if _on else ""
+
+	func commitment(cfg: Dictionary) -> float:
+		if _on:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var al: Dictionary = cfg.get("alive", {})
+		if not bool(al.get("enabled", false)):
+			return 0.0
+		if String(perception.get("command", "")) != "":
+			_on = false
+			return 0.0
+		if _on:
+			return float(al.get("frisk_score", 9.0))
+		# M-1: it also runs one off when it is simply glad enough (a feeling with a cause, not a timer).
+		if _cd > 0.0 or (s.needs.play * s.you.liking("frisk") < _threshold and not s.feelings.wants_frisk()) or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
+				or float(perception["dist_to_player"]) > float(al.get("frisk_reach", 500.0)):
+			return 0.0
+		var roll := float(perception.get("needs_roll", 0.5))
+		var rel: Vector2 = perception["companion_pos"] - perception["player_pos"]
+		s.feelings.take_frisk()
+		_on = true
+		_started = true
+		_done = false
+		_angle = rel.angle()
+		_dir = 1.0 if roll < 0.5 else -1.0
+		_swept = 0.0
+		_radius = clampf(rel.length(), float(al.get("frisk_radius_min", 50.0)), float(al.get("frisk_radius_max", 110.0)))
+		_timer = float(al.get("frisk_max_time", 7.0))
+		# The next one comes at a slightly different fullness, so it isn't clockwork.
+		_threshold = lerpf(float(al.get("frisk_at_low", 0.7)), float(al.get("frisk_at_high", 0.95)), roll)
+		return float(al.get("frisk_score", 9.0))
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var al: Dictionary = cfg.get("alive", {})
+		var reactions: Array = []
+		if _started:
+			reactions.append("perk")
+			reactions.append("hop")
+			_started = false
+		var companion_pos: Vector2 = perception["companion_pos"]
+		var player_pos: Vector2 = perception["player_pos"]
+		var target := player_pos + Vector2.from_angle(_angle + _dir * STEP) * _radius
+		if companion_pos.distance_to(target) <= float(al.get("frisk_reach_point", 26.0)):
+			_angle += _dir * STEP
+			_swept += STEP
+			target = player_pos + Vector2.from_angle(_angle + _dir * STEP) * _radius
+		_timer -= delta
+		if _swept >= float(al.get("frisk_turns", 1.25)) * TAU or _timer <= 0.0:
+			_on = false
+			_cd = float(al.get("frisk_cooldown", 20.0))
+			s.needs.spend_play()
+			reactions.append("hop")
+		return {
+			"behavior": behavior,
+			"move_target": target,
+			"desired_speed": float(cfg["run_speed"]) * float(al.get("frisk_speed", 1.1)),
+			"look_at": target,
+			"reactions": reactions,
+		}
+
+
+## L-6, A WANT OF ITS OWN: the body of CompanionWants (which holds every rule). When a need has
+## built it asks you for something, by tugging toward a place or by stopping when it is tired,
+## and does it with you if you come. Social band: a look at what you did, a pet or an order
+## comes first, and the want is picked back up afterwards if that was brief.
+class WantAction extends CompanionAction:
+	var _was_active := false
+	var _key := ""   # M-3: "show" or "rest", whichever want is open
+	var _acted := false
+
+	func _init(band_value: int) -> void:
+		id = "want"
+		band = band_value
+		behavior = "want"
+
+	func liking_key() -> String:
+		return _key if _was_active else ""
+
+	func commitment(cfg: Dictionary) -> float:
+		if _was_active:
+			return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+		return super.commitment(cfg)
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var wc: Dictionary = cfg.get("wants", {})
+		if not bool(wc.get("enabled", false)) or not bool(cfg.get("alive", {}).get("enabled", false)):
+			return 0.0
+		var w := s.wants
+		var delta := float(perception.get("delta", 0.0))
+		var command := String(perception.get("command", ""))
+		if command != "":
+			if command == "come" and w.active():
+				s.you.answer(w.kind, -1.0)   # M-3: a Call while it asks is a no
+				s.expects.note("come:" + w.kind, 0.0)
+			w.ordered(command)
+		if w.active():
+			# Something else had it last frame (a look, a pet): the want waits, for a while.
+			if _was_active and not _acted:
+				w.held(delta)
+		elif not bool(perception.get("player_busy", false)):
+			var habits := s.habits
+			var world := String(perception.get("world_id", ""))
+			w.consider({
+				"delta": delta,
+				"player_pos": perception["player_pos"],
+				"player_speed": (perception["player_velocity"] as Vector2).length(),
+				"companion_pos": perception["companion_pos"],
+				"bond": s.bond,
+				"energy": s.needs.energy,
+				"curiosity": s.needs.curiosity,
+				"roll": perception.get("want_roll", 1.0),
+				"roll_b": perception.get("want_roll_b", 0.0),
+				"things": perception.get("places", []),
+				"known": func(key: String) -> bool: return habits.knows(world, key),
+				"warm": s.memory.places(),
+				# M-3: what it knows of you. Something you walked past is worth showing, the kind of
+				# thing you go to more so; it asks less for what you never take up, and not at all
+				# while you seem to be going somewhere.
+				"regard": s.you.regard,
+				"taste": s.you.taste,
+				"like_show": s.you.liking("show"),
+				"like_rest": s.you.liking("rest"),
+				# M-2: nor when you are usually off about now.
+				"ask": s.you.manner("ask") * float(perception.get("expect_ask", 1.0)),
+			})
+		_was_active = w.active()
+		if _was_active:
+			_key = w.kind
+		_acted = false
+		return 1.0 if _was_active else 0.0
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var wc: Dictionary = cfg.get("wants", {})
+		_acted = true
+		var out: Dictionary = s.wants.act({
+			"delta": delta,
+			"player_pos": perception["player_pos"],
+			"player_velocity": perception["player_velocity"],
+			"companion_pos": perception["companion_pos"],
+			"bond": s.bond,
+			"walk_speed": float(cfg["walk_speed"]),
+			"run_speed": float(cfg["run_speed"]),
+		})
+		var reactions: Array = (out["reactions"] as Array).duplicate()
+		if out.has("arrived"):
+			# It showed you something: a warm place from now on, a little bond, and the itch is scratched.
+			var a: Dictionary = out["arrived"]
+			s.record_led_discovery("want:" + String(a["id"]), float(wc.get("show_appeal", 0.6)), cfg)
+			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("show_spend", 0.6)))
+			s.you.answer("show", 1.0)   # M-3: you came along
+			# M-2: the less it expected you to come, the more it is felt that you did.
+			s.feelings.feel("came", { "expected": s.expects.chance("come:show", 0.5), "cause": "you came", "pos": perception["player_pos"] })
+			s.expects.note("come:show", 1.0)
+		if bool(out.get("sigh", false)):
+			reactions.append("sigh")
+			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("decline_spend", 0.2)))
+			# M-1: the more often you have said no, the more it expected it, and the less it stings.
+			var nos := int(s.wants.snapshot().get("declines", 1))
+			# M-2: and the less it expected you to come at all (from every time it has asked).
+			var no_p := 1.0 - s.expects.chance("come:" + _key, 0.5)
+			s.feelings.feel("declined", { "expected": clampf(maxf(0.25 * float(nos), no_p), 0.25, 0.9), "cause": "you didn't come" })
+			s.you.answer(_key, -1.0)   # M-3: and it learns you'd rather not
+			s.expects.note("come:" + _key, 0.0)
+		elif String(out.get("done", "")) == "rested":
+			s.you.answer("rest", 1.0)
+			s.expects.note("come:rest", 1.0)
+		return {
+			"behavior": String(out["behavior"]),
+			"move_target": out["move_target"],
+			"desired_speed": float(out["speed"]),
+			"look_at": out["look_at"],
+			"reactions": reactions,
+		}
+
+
+## M-4, COMPOSED BEHAVIOUR: in its own time it chains a few small pieces (walk to a thing, sniff it,
+## call you over, show you; or come to you, circle, lie down) toward whatever need is pressing,
+## coloured by its mood. The chains are searched for, not written (see CompanionComposer). Social
+## band. Any order drops it at once, as does you walking on; it never starts while you seem to be
+## going somewhere or while it is asking you along to something.
+class ComposeAction extends CompanionAction:
+	var _still := 0.0
+	var _moving := 0.0
+	var _came_seen := 0
+
+	func _init(band_value: int) -> void:
+		id = "compose"
+		band = band_value
+		behavior = "compose"
+
+	func liking_key() -> String:
+		return "compose"
+
+	func commitment(cfg: Dictionary) -> float:
+		return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var cc: Dictionary = cfg.get("compose", {})
+		var c := s.composer
+		if not bool(cc.get("enabled", false)) or not c.enabled():
+			return 0.0
+		var delta := float(perception.get("delta", 0.0))
+		c.tick(delta)
+		if (perception["player_velocity"] as Vector2).length() > float(cc.get("still_speed", 12.0)):
+			_moving += delta
+			_still = 0.0
+		else:
+			_still += delta
+			_moving = 0.0
+		if String(perception.get("command", "")) != "":
+			c.drop("ordered")
+			return 0.0
+		if c.active():
+			# You have walked on, or it has got too far from you: it lets go and comes along.
+			if _moving >= float(cc.get("walk_off", 1.5)) or float(perception["dist_to_player"]) > float(cc.get("leash", 340.0)):
+				c.drop("you walked on")
+				return 0.0
+			return 1.0
+		if not s.met or s.wants.active() or s.bond < float(cc.get("min_bond", 0.1)) \
+				or _still < float(cc.get("still_min", 2.0)) or s.you.manner("ask") < 0.5 \
+				or float(perception["dist_to_player"]) > float(cc.get("start_reach", 240.0)):
+			return 0.0
+		var cp: Vector2 = perception["companion_pos"]
+		c.consider({
+			"pos": cp,
+			"with_you": float(perception["dist_to_player"]) <= float(cc.get("with_you", 110.0)),
+			"needs": { "curiosity": s.needs.curiosity, "closeness": s.needs.closeness, "play": s.needs.play, "energy": s.needs.energy },
+			"targets": perception.get("compose_targets", []),
+			"walk": float(cfg["walk_speed"]),
+			"come": s.expects.chance("come:compose", 0.5),
+			"lift": s.feelings.shown(),
+			"roll": perception.get("compose_roll", 1.0),
+			"roll_b": perception.get("compose_roll_b", 0.0),
+			"chance": float(cc.get("chance", 0.6)) * s.you.liking("compose"),
+		})
+		_came_seen = 0
+		return 1.0 if c.active() else 0.0
+
+	func act(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		var c := s.composer
+		var out: Dictionary = c.act({
+			"delta": delta,
+			"companion_pos": perception["companion_pos"],
+			"player_pos": perception["player_pos"],
+			"walk_speed": float(cfg["walk_speed"]) * s.feelings.carry("pace"),
+			"run_speed": float(cfg["run_speed"]),
+			"where": perception.get("compose_where", {}),
+		})
+		# What a finished piece eased is really spent, so the next chain is about something else.
+		var pieces: Dictionary = cfg.get("compose", {}).get("pieces", {})
+		for d in c.take_done():
+			var eases: Dictionary = (pieces.get(String(d["piece"]), {}) as Dictionary).get("eases", {})
+			if eases.has("curiosity"):
+				s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(eases["curiosity"]))
+			if eases.has("play"):
+				s.needs.play = maxf(0.0, s.needs.play - float(eases["play"]))
+			if eases.has("closeness") and float(perception["dist_to_player"]) <= float(cfg.get("compose", {}).get("with_you", 110.0)):
+				s.needs.closeness = maxf(0.0, s.needs.closeness - float(eases["closeness"]))
+		# It called you over: whether you came is learned (M-2, M-3), and felt (M-1).
+		if c.came != _came_seen:
+			_came_seen = c.came
+			if c.came > 0:
+				s.feelings.feel("came", { "expected": s.expects.chance("come:compose", 0.5), "cause": "you came to see", "pos": perception["player_pos"] })
+				s.expects.note("come:compose", 1.0)
+				s.you.answer("compose", 1.0)
+			elif c.came < 0:
+				s.expects.note("come:compose", 0.0)
+				s.you.answer("compose", -0.4)
+		return {
+			"behavior": String(out["behavior"]),
+			"move_target": out["move_target"],
+			"desired_speed": float(out["speed"]),
+			"look_at": out["look_at"],
+			"reactions": out["reactions"],
 		}

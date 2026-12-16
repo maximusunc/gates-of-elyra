@@ -104,6 +104,7 @@ func _process(_delta: float) -> bool:
 	player.position = mouth + Vector2(0, 150)
 	comp.position = mouth + Vector2(30, 120)
 	comp._brain.get_self().bond = 0.05
+	comp.instruct_form("rabbit")   # asked for, so the shape holds (a shape set behind its back can drift)
 	comp._form_species = "rabbit"
 	var before := _lying_labels()
 	fd.ask()
@@ -118,6 +119,7 @@ func _process(_delta: float) -> bool:
 	# A deeply bonded one: the thimble, at the player's feet.
 	comp._brain.get_self().bond = 0.9
 	comp.position = mouth + Vector2(30, 120)
+	comp.instruct_form("rabbit")   # asked for, so the shape holds (a shape set behind its back can drift)
 	comp._form_species = "rabbit"
 	_run(fd, comp, 4.0)   # let the cooldown pass
 	fd.ask()
