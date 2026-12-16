@@ -218,15 +218,17 @@ def edge_dist(p):
 
 def density(p):
     """0..1: how wooded this spot is. Deep wood at the world's edge, groves and glades in between."""
-    d = 0.24 + (fbm(p[0], p[1], 380, 1) - 0.5) * 1.9
+    # groves with open ground between them: the inner wood is clumps you can see past, not a wall of canopy
+    d = 0.04 + (fbm(p[0], p[1], 380, 1) - 0.5) * 2.0 + (vnoise(p[0], p[1], 150, 5) - 0.5) * 1.0
     # the deep wood that is the world's edge, its inner boundary wandering in and out
-    reach = 230 + 140 * fbm(p[0], p[1], 300, 2)
-    d += smooth(reach, 40, edge_dist(p)) * 1.2
+    reach = 200 + 120 * fbm(p[0], p[1], 300, 2)
+    d += smooth(reach, 40, edge_dist(p)) * 1.3
     for (c, r) in GLADES.values():
         k = math.dist(p, c) / r
-        d -= (1 - smooth(0.55, 1.15, k)) * 1.1
+        d -= (1 - smooth(0.7, 1.4, k)) * 1.2
+    # every path runs through open ground, so you can always see where it goes
     pd = path_dist(p)
-    d -= (1 - smooth(18, 70, pd)) * 0.7
+    d -= (1 - smooth(30, 120, pd)) * 0.9
     return max(0.0, min(1.0, d))
 
 
@@ -396,13 +398,13 @@ for _ in range(60000):
     cands.append((rng.uniform(x0 + 8, x1 - 8), rng.uniform(y0 + 8, y1 - 8)))
 for p in cands:
     d = density(p)
-    if rng.random() > d * d * 0.9 + 0.01:
+    if rng.random() > d * d * 0.75 + 0.004:
         continue
     kind = species_at(p, rng)
     # a hawthorn where a glade gives way to the wood
     if 0.12 < d < 0.4 and rng.random() < 0.3:
         kind = "hawthorn"
-    try_tree(p, kind, 1.0 if d > 0.6 else 1.25)
+    try_tree(p, kind, 1.0 if d > 0.6 else 1.4)
 
 # the wood goes on past the edge: a band of trees just outside the bounds, so a view from inside (the perspective
 # view) never sees out onto bare ground
@@ -586,22 +588,22 @@ entities = {
               "types": ["signpost", "dig_mound", "berry_bush", "chime_stone", "mushrooms", "crystal", "lantern", "bench",
                         "log", "wildflowers", "basin", "rubble_pile", "carving", "broken_pillar", "rod_post", "vale_bridge"]},
     # the plain "tree" (any fallback) is an oak
-    "tree": {"render": "sprite", "sway": 0.5, "shadow": 22, "ground_shade": 40, "litter": True,
+    "tree": {"render": "sprite", "see_through": True, "sway": 0.5, "shadow": 22, "ground_shade": 40, "litter": True,
              "variants": tree_variants(["oak_a", "oak_b", "oak_c"])},
-    "vale_oak": {"render": "sprite", "sway": 0.5, "shadow": 22, "ground_shade": 42, "litter": True,
+    "vale_oak": {"render": "sprite", "see_through": True, "sway": 0.5, "shadow": 22, "ground_shade": 42, "litter": True,
                  "variants": tree_variants(["oak_a", "oak_b", "oak_c"])},
-    "vale_beech": {"render": "sprite", "sway": 0.55, "shadow": 19, "ground_shade": 36, "litter": True,
+    "vale_beech": {"render": "sprite", "see_through": True, "sway": 0.55, "shadow": 19, "ground_shade": 36, "litter": True,
                    "variants": tree_variants(["beech_a", "beech_b", "beech_c"])},
-    "vale_birch": {"render": "sprite", "sway": 0.8, "shadow": 12, "ground_shade": 22, "litter": True,
+    "vale_birch": {"render": "sprite", "see_through": True, "sway": 0.8, "shadow": 12, "ground_shade": 22, "litter": True,
                    "variants": tree_variants(["birch_a", "birch_b", "birch_c"])},
-    "vale_fir": {"render": "sprite", "sway": 0.3, "shadow": 15, "ground_shade": 28,
+    "vale_fir": {"render": "sprite", "see_through": True, "sway": 0.3, "shadow": 15, "ground_shade": 28,
                  "variants": tree_variants(["fir_a", "fir_b", "fir_c"])},
-    "vale_willow": {"render": "sprite", "sway": 0.7, "shadow": 22, "ground_shade": 40, "litter": True,
+    "vale_willow": {"render": "sprite", "see_through": True, "sway": 0.7, "shadow": 22, "ground_shade": 40, "litter": True,
                     "variants": tree_variants(["willow_a", "willow_b"])},
-    "vale_hawthorn": {"render": "sprite", "sway": 0.45, "shadow": 12, "ground_shade": 20,
+    "vale_hawthorn": {"render": "sprite", "see_through": True, "sway": 0.45, "shadow": 12, "ground_shade": 20,
                       "variants": tree_variants(["hawthorn_a", "hawthorn_b", "hawthorn_c"])},
-    "great_oak": {"render": "sprite", "sway": 0.25, "shadow": 46, "variants": tree_variants(["great_oak"])},
-    "great_beech": {"render": "sprite", "sway": 0.25, "shadow": 42, "variants": tree_variants(["great_beech"])},
+    "great_oak": {"render": "sprite", "see_through": True, "sway": 0.25, "shadow": 46, "variants": tree_variants(["great_oak"])},
+    "great_beech": {"render": "sprite", "see_through": True, "sway": 0.25, "shadow": 42, "variants": tree_variants(["great_beech"])},
 }
 PLANTS = {
     "fern_a": (0.25, 6), "fern_b": (0.25, 7), "fern_c": (0.25, 5), "grass_a": (0.35, 0), "grass_b": (0.35, 0),

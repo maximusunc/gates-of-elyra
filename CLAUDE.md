@@ -967,7 +967,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > perspective view gives it height. Layout: `tools/gen_vale_world.py`; art: `gates-of-elyra/tools/gen_vale.py` over
 > `tools/pixelart/vale.py`. Built with it, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve`
 > (160+ solids), each server pal checking only its nearby solids, and the perspective view fading out trees at
-> the lens. See `docs/worlds/vale.md`.
+> the lens. Its inner wood is groves with open ground between (paths kept well clear), and a tree kind's
+> `see_through` makes a crown fade while you or your companion stand behind it. See `docs/worlds/vale.md`.
 
 > **Home worlds & world secrets (2026-10, design in progress):** the answer to "what am I *doing*
 > here?" Every destination world (not the Vale, which stays the companion's place) hides **one

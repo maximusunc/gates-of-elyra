@@ -47,8 +47,10 @@ one.
 
 - **Layout:** `tools/gen_vale_world.py` writes `server/priv/world_seeds/vale.json` and the test fixture. It is
   seeded, so re-running gives the same world.
-  - Trees are thrown at a **density field**: deep wood at the edges, groves from noise, and thinning in each
-    glade and along paths and water, with a minimum spacing.
+  - Trees are thrown at a **density field**: deep wood at the edges, and inside, groves (two scales of noise)
+    with open ground between them, so you can see past them. They clear away from each glade and well back from
+    every path (about 120 px), so a path is always in view. (The first pass was a near-continuous canopy: easy to
+    lose yourself in, and it hid the glades. 2026-12-16: about a third fewer trees inside the world.)
   - The species follow where they grow: birch in the north-west, firs in the north, willows by water,
     hawthorns where a glade meets the wood, oak and beech elsewhere.
   - The understory (ferns, grasses, flower drifts, bushes, mushrooms, stones, logs, reeds) follows the same
@@ -77,12 +79,16 @@ pebbles, lily pads, and the footbridge, which you walk on.
   - `ground_shade`: how much canopy shade it puts on the ground mask
   - `litter`: whether leaves fall under it
   - `small`: understory, which the perspective view culls near and casts no shadow for
+  - `see_through`: while our player or companion stands behind its crown (north of the trunk, inside the
+    canopy picture), the crown eases to 38% and the trunk and branches to 50%, so you never lose yourself behind
+    a grove (`TreeView.hides` / `set_veiled`, checked by Scenery's cull loop only for trees on screen, top-down
+    only). Every Vale tree and great tree has it.
 - `collision.kind_radius` gives each kind its own blocking radius. 0 blocks nothing (a fern or a flower). The
   server's pal sim reads the same table.
 
 ## Performance
 
-The Vale has about 1,900 trees and 3,100 understory pieces, so several things that used to walk every item each
+The Vale has about 1,400 trees (900 inside the bounds) and 2,900 understory pieces, so several things that used to walk every item each
 frame no longer do:
 
 - **Scenery culling** files trees in a 256 px grid and only visits the cells on screen (about 0.25 ms a frame on

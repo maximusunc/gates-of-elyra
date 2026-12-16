@@ -39,6 +39,13 @@ var tex_scale := 1.0
 var shadow_r := -1.0
 var small := false         # understory drawn as a tree kind (a fern, a stone): the perspective view culls it near
 var cull_frame := 0         # Scenery's cull: the frame it was last on screen
+# A crown you can see through while someone is behind it (the art entity's "see_through": the Vale's thick wood,
+# where you would otherwise lose yourself behind a grove). Scenery asks `hides` for our player and companion and
+# eases the crown toward VEIL_ALPHA while either is under it. Top-down only; the perspective view fades its own.
+var see_through := false
+var _veil := 1.0
+const VEIL_ALPHA := 0.38
+const TRUNK_VEIL_ALPHA := 0.5
 # Where the art's feet are, in px below the node's origin: the bottom edge of the image sits this far down. -1
 # keeps the house default (6 for a tree, 8 for a great tree). Lingerlong's art bakes a polished-floor reflection
 # below each thing's foot, so its kinds say how deep that margin is (the art entity's "foot").
@@ -116,6 +123,31 @@ func animates() -> bool:
 	if sway_gain != 0.0 or glow_radius > 0.0 or not float_cfg.is_empty():
 		return true
 	return _time - maxf(_fell_at, maxf(_grow_at, _shake_at)) < 10.0
+
+
+## Whether a body standing with its feet at `p` is behind this crown: north of the trunk's foot and inside the
+## canopy picture's outline (a little inset, so brushing past an edge doesn't flicker it).
+func hides(p: Vector2) -> bool:
+	if felled or not see_through:
+		return false
+	var t := canopy_tex if canopy_tex != null else tex
+	if t == null:
+		return false
+	var sz := t.get_size() * tex_scale
+	var dy := position.y - p.y
+	if dy < 2.0:
+		return false
+	var ft := (8.0 if is_great else 6.0) if foot < 0.0 else foot
+	return dy < sz.y - ft - 6.0 and absf(p.x - position.x) < sz.x * 0.4
+
+
+## Ease the crown toward see-through (someone is behind it) or solid; redraws only while it is changing.
+func set_veiled(veiled: bool, delta: float) -> void:
+	var want := VEIL_ALPHA if veiled else 1.0
+	if _veil == want:
+		return
+	_veil = move_toward(_veil, want, delta * 3.0)
+	queue_redraw()
 
 
 ## Horizontal wind offset for this tree's canopy. Taller things catch more wind, so
@@ -289,8 +321,10 @@ func _draw_sprite(canopy_sway: float, base_y: float) -> bool:
 		_blit(back_tex, canopy_sway, base_y)   # seen from behind
 		return true
 	if trunk_tex != null and canopy_tex != null:
-		_blit(trunk_tex, 0.0, base_y)
-		_blit(canopy_tex, canopy_sway, base_y)
+		var v := _veil if PerspectiveView.active == null else 1.0
+		# the branches go see-through too (less than the leaves), or they'd hide whoever is behind them
+		_blit(trunk_tex, 0.0, base_y, lerpf(TRUNK_VEIL_ALPHA, 1.0, (v - VEIL_ALPHA) / (1.0 - VEIL_ALPHA)))
+		_blit(canopy_tex, canopy_sway, base_y, v)
 		return true
 	if tex != null:
 		_blit(tex, canopy_sway, base_y)
@@ -321,12 +355,13 @@ static func angle_frame(n: int, front_facing: float, view_yaw: float) -> int:
 	return int(roundf(rel / (TAU / float(n)))) % n
 
 
-func _blit(t: Texture2D, off_x: float, base_y: float) -> void:
+func _blit(t: Texture2D, off_x: float, base_y: float, alpha := 1.0) -> void:
 	var sz := t.get_size() * tex_scale
+	var m := Color(1, 1, 1, alpha)
 	if tex_scale == 1.0:
-		draw_texture(t, Vector2(off_x - sz.x * 0.5, base_y - sz.y))
+		draw_texture(t, Vector2(off_x - sz.x * 0.5, base_y - sz.y), m)
 	else:
-		draw_texture_rect(t, Rect2(Vector2(off_x - sz.x * 0.5, base_y - sz.y), sz), false)
+		draw_texture_rect(t, Rect2(Vector2(off_x - sz.x * 0.5, base_y - sz.y), sz), false, m)
 
 
 ## A soft, flattened ground shadow — the cheapest, biggest depth cue we have. Drawn as

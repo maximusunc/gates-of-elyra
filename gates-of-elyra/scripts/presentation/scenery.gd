@@ -56,6 +56,7 @@ func _process(delta: float) -> void:
 	if _cells_for != _trees.size():
 		_build_cells()
 	_frame += 1
+	var actors := _actor_feet()
 	var shown: Array[TreeView] = []
 	var c0 := Vector2i(floori(vis.position.x / CULL_CELL), floori(vis.position.y / CULL_CELL))
 	var c1 := Vector2i(floori(vis.end.x / CULL_CELL), floori(vis.end.y / CULL_CELL))
@@ -71,11 +72,28 @@ func _process(delta: float) -> void:
 					tree.visible = true
 				tree.cull_frame = _frame
 				tree.set_time(_time)
+				if tree.see_through:
+					var veiled := false
+					for a: Vector2 in actors:
+						if absf(a.x - tree.position.x) < 90.0 and tree.hides(a):
+							veiled = true
+							break
+					tree.set_veiled(veiled, delta)
 				shown.append(tree)
 	for tree in _shown:
 		if tree.cull_frame != _frame and is_instance_valid(tree):
 			tree.visible = false
 	_shown = shown
+
+
+## Where our player's and companion's feet are (the crowns they stand behind turn see-through).
+func _actor_feet() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for n in ["Player", "Companion"]:
+		var a := get_node_or_null(n) as Node2D
+		if a != null and a.visible:
+			out.append(a.position)
+	return out
 
 
 ## Buckets every tree into the cull grid and hides them all; the next frame shows the ones on screen.
@@ -94,11 +112,7 @@ func _build_cells() -> void:
 ## Brick buildings: each one off screen is hidden; each on screen fades while our player or companion
 ## stands behind it (so a roof never swallows them) and animates its smoke, flags and clocks.
 func _tick_buildings(delta: float, vis: Rect2, cull: bool) -> void:
-	var actors: Array = []
-	for n in ["Player", "Companion"]:
-		var a := get_node_or_null(n) as Node2D
-		if a != null:
-			actors.append(a.position)
+	var actors := _actor_feet()
 	for b in _buildings:
 		if cull and not vis.intersects(b.cull_rect()):
 			if b.visible:
@@ -262,6 +276,7 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 		"float": cfg.get("float", {}),
 		"shadow": float(cfg.get("shadow", -1.0)),
 		"small": bool(cfg.get("small", false)),
+		"see_through": bool(cfg.get("see_through", false)),
 	}
 	cache[kind] = art
 	return art
@@ -295,6 +310,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	if bool(art.get("small", false)):
 		tree.small = true
 		tree.set_meta("understory", true)   # the perspective view culls it like a bush
+	tree.see_through = bool(art.get("see_through", false))
 	tree.float_cfg = art.get("float", {})
 	tree.style = style
 	tree.wind_strength = wind_strength
