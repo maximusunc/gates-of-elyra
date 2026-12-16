@@ -15,6 +15,13 @@ const TreeViewScript := preload("res://scripts/presentation/tree_view.gd")
 const CULL_MARGIN := 200.0
 
 var _time := 0.0
+# The cull's grid: trees bucketed by CULL_CELL squares, so a frame visits only the cells on screen (a big wood has
+# thousands of trees; walking them all each frame cost milliseconds on the web build). Rebuilt when _trees changes.
+const CULL_CELL := 256.0
+var _cells: Dictionary = {}        # Vector2i -> Array[TreeView]
+var _cells_for := -1               # _trees.size() the grid was built for
+var _shown: Array[TreeView] = []   # the trees made visible last frame
+var _frame := 0
 var _trees: Array[TreeView] = []  # cached so the per-frame cull doesn't re-walk get_children()
 var _buildings: Array[BuildingView] = []  # Clickton's brick buildings (see add_buildings)
 var _spec_trees: Array = []  # the spec's `trees`, in order: index i is tree "t<i>" (home building: felled / regrown)
@@ -37,15 +44,51 @@ func _process(delta: float) -> void:
 	# In a perspective world the visible ground is a long wedge, not a rect: the view culls and ticks the grove.
 	if PerspectiveView.active != null:
 		PerspectiveView.active.tick_trees(_trees, _time)
+		_cells_for = -1   # the view sets visibility its own way; rebuild the grid when it's gone
 		return
+	if not cull:
+		for tree in _trees:
+			if not tree.visible:
+				tree.visible = true
+			tree.set_time(_time)
+		_cells_for = -1
+		return
+	if _cells_for != _trees.size():
+		_build_cells()
+	_frame += 1
+	var shown: Array[TreeView] = []
+	var c0 := Vector2i(floori(vis.position.x / CULL_CELL), floori(vis.position.y / CULL_CELL))
+	var c1 := Vector2i(floori(vis.end.x / CULL_CELL), floori(vis.end.y / CULL_CELL))
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			var cell: Variant = _cells.get(Vector2i(cx, cy))
+			if cell == null:
+				continue
+			for tree: TreeView in cell:
+				if not vis.has_point(tree.position):
+					continue
+				if not tree.visible:
+					tree.visible = true
+				tree.cull_frame = _frame
+				tree.set_time(_time)
+				shown.append(tree)
+	for tree in _shown:
+		if tree.cull_frame != _frame and is_instance_valid(tree):
+			tree.visible = false
+	_shown = shown
+
+
+## Buckets every tree into the cull grid and hides them all; the next frame shows the ones on screen.
+func _build_cells() -> void:
+	_cells.clear()
 	for tree in _trees:
-		if cull and not vis.has_point(tree.position):
-			if tree.visible:
-				tree.visible = false
-			continue
-		if not tree.visible:
-			tree.visible = true
-		tree.set_time(_time)
+		var k := Vector2i(floori(tree.position.x / CULL_CELL), floori(tree.position.y / CULL_CELL))
+		if not _cells.has(k):
+			_cells[k] = []
+		(_cells[k] as Array).append(tree)
+		tree.visible = false
+	_shown.clear()
+	_cells_for = _trees.size()
 
 
 ## Brick buildings: each one off screen is hidden; each on screen fades while our player or companion
@@ -112,6 +155,7 @@ func populate(data: Dictionary, border_pts: Array, style: ArtStyle) -> void:
 		if child is TreeView or child is PortalView or child is BuildingView or child is FountainView or child.has_meta("understory"):
 			child.queue_free()
 	_trees.clear()
+	_cells_for = -1
 	_buildings.clear()
 	_spec_trees.clear()
 
@@ -143,6 +187,31 @@ func populate(data: Dictionary, border_pts: Array, style: ArtStyle) -> void:
 	for lm in data.get("landmarks", []):
 		var kind := String(lm.get("type", "great_tree"))
 		_spawn_tree(WorldData.to_vec2(lm["position"]), true, _art_for(arts, style, kind, "great_tree"), style, wind_strength, wind_speed)
+
+	_add_upright_props(data, style, wind_strength, wind_speed)
+
+
+## Props the spec marks "upright" (the Vale's signpost, bench, lantern...) STAND in the depth-sorted layer instead of
+## lying in WorldArt's flat one: you walk behind them, and a perspective view stands them up. Each is its prop's own
+## base sprite (the art direction's props prefix), feet on the ground 8 px below its point like a flat prop's.
+## WorldArt still draws what is not the prop's body there (its light, the form-hint pool, the examine pulse).
+## Only the spec's props: one revealed later (a find nosed up by the companion) is drawn flat, as before.
+func _add_upright_props(data: Dictionary, style: ArtStyle, wind_strength: float, wind_speed: float) -> void:
+	var pcfg := style.entity("props")
+	var prefix := String(pcfg.get("prefix", "res://assets/sprites/prop_"))
+	for it in data.get("props", []):
+		if not (it is Dictionary and bool(it.get("upright", false))):
+			continue
+		var path := prefix + String(it.get("type", "")) + "_base.png"
+		if not ResourceLoader.exists(path):
+			continue
+		var art := {
+			"variants": [{ "tex": load(path), "trunk": null, "canopy": null, "glow": Color(0, 0, 0, 0) }],
+			"glow_radius": 0.0, "glow_y": -24.0, "sway": 0.0, "hd": false, "foot": 8.0, "float": {},
+			"angles": [], "back": null, "tex_scale": 0.0, "card": false,
+			"shadow": float(it.get("shadow", 11.0)),
+		}
+		_spawn_tree(WorldData.to_vec2(it["position"]), false, art, style, wind_strength, wind_speed)
 
 
 ## The resolved art for one scenery kind (cached in `cache`): its colour VARIANTS, each a split
@@ -191,6 +260,8 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 		"hd": hd,
 		"foot": float(cfg.get("foot", -1.0)),
 		"float": cfg.get("float", {}),
+		"shadow": float(cfg.get("shadow", -1.0)),
+		"small": bool(cfg.get("small", false)),
 	}
 	cache[kind] = art
 	return art
@@ -220,6 +291,10 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.glow_y = art["glow_y"]
 	tree.sway_gain = art["sway"]
 	tree.foot = float(art.get("foot", -1.0))
+	tree.shadow_r = float(art.get("shadow", -1.0))
+	if bool(art.get("small", false)):
+		tree.small = true
+		tree.set_meta("understory", true)   # the perspective view culls it like a bush
 	tree.float_cfg = art.get("float", {})
 	tree.style = style
 	tree.wind_strength = wind_strength

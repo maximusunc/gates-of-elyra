@@ -560,6 +560,7 @@ func _interactable_entry(it: Dictionary) -> Dictionary:
 		"wall": String(it.get("wall", "h")),  # "v" → this gate plugs a VERTICAL wall (rotate its art 90°)
 		"flare": 0.0,  # a touched glow-plant's blaze, 1 → 0 (see flare_interactable)
 		"person": it.has("person"),  # drawn as a real person (a PlayerView) elsewhere, not here
+		"upright": bool(it.get("upright", false)),  # stands in the Scenery as a sprite of its own (Scenery._add_upright_props)
 	}
 
 
@@ -737,8 +738,18 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		var rr: Rect2 = _river["rect"]
 		river = { "rect": rr, "top_seed": _phase_for(rr.position), "bot_seed": _phase_for(rr.end) }
 	var shade: Array = []
+	# A tree KIND may say how big a pool of shade it casts (its art entity's "ground_shade"; 0 casts none: a fern,
+	# a flower clump). Every other tree casts the house 24.
+	var kind_shade := {}
 	for t in data.get("trees", []) + data.get("border_trees", []):
-		shade.append({ "pos": WorldData.to_vec2(t), "r": 24.0 })
+		var r := 24.0
+		if t is Array and t.size() > 2:
+			var kind := String(t[2])
+			if not kind_shade.has(kind):
+				kind_shade[kind] = float((_style.entity(kind) as Dictionary).get("ground_shade", 24.0))
+			r = kind_shade[kind]
+		if r > 0.0:
+			shade.append({ "pos": WorldData.to_vec2(t), "r": r })
 	for lm in data.get("landmarks", []):
 		shade.append({ "pos": WorldData.to_vec2(lm["position"]), "r": 50.0 })
 	for it in data.get("props", []):
@@ -874,9 +885,17 @@ func _scatter_details(data: Dictionary, scfg: Dictionary, paths: Array) -> void:
 	var grass_tint := WorldData.to_color(scfg.get("grass_tint", [1.0, 1.0, 1.0]))
 	var area := _bounds.size.x * _bounds.size.y
 	var trees: Array = []
+	var kind_litter := {}
 	for t in data.get("trees", []):
 		if not (t is Array and t.size() > 2):   # a plain meadow tree, not a world's special growth
 			trees.append(WorldData.to_vec2(t))
+		else:
+			# ...or a world's own tree kind that drops litter like one (its art entity's "litter": true)
+			var kind := String(t[2])
+			if not kind_litter.has(kind):
+				kind_litter[kind] = bool((_style.entity(kind) as Dictionary).get("litter", false))
+			if kind_litter[kind]:
+				trees.append(WorldData.to_vec2(t))
 	for lm in data.get("landmarks", []):
 		trees.append(WorldData.to_vec2(lm["position"]))
 
@@ -1541,7 +1560,7 @@ func _draw() -> void:
 			continue  # already in the baked static layer, shadow and all
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
-		if not _prop_scale.has(it["type"]):
+		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)):
 			_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)  # smooth @2x art bakes its own soft shadow
 		if _form_highlights.has(i):
 			_draw_form_highlight(it["pos"])
@@ -1562,7 +1581,7 @@ func _draw() -> void:
 ## One prop's own figure (no shadow, light or highlight): a baked sprite when it has one, else its
 ## procedural drawing. Shared by the live pass and the static bake (see StaticBake).
 func _draw_prop_body(it: Dictionary) -> void:
-	if _unseen.has(String(it["type"])):
+	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
 		return
 	if _try_blit_prop(it):
 		return

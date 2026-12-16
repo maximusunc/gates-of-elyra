@@ -91,6 +91,13 @@ func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	mat.set_shader_parameter("seed", float(seed))
 	# how much the canopy shade darkens the floor (a night world under glowing growths wants less)
 	mat.set_shader_parameter("shade_amount", float(cfg.get("shade", 1.0)))
+	# where the canopy shade turns the floor to leaf litter (0, the default, never does)
+	mat.set_shader_parameter("shade_floor", float(cfg.get("shade_floor", 0.0)))
+	mat.set_shader_parameter("shade_floor_kind", int(cfg.get("shade_floor_kind", 3)))
+	mat.set_shader_parameter("dapple", float(cfg.get("dapple", 0.0)))
+	if cfg.has("dapple_tint"):
+		var dt: Array = cfg["dapple_tint"]
+		mat.set_shader_parameter("dapple_tint", Vector3(float(dt[0]), float(dt[1]), float(dt[2])))
 	_mask = _bake_mask(bounds, shapes)
 	mat.set_shader_parameter("mask", ImageTexture.create_from_image(_mask))
 	material = mat

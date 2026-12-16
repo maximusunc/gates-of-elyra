@@ -34,6 +34,11 @@ var glow_y := -24.0
 # (Bobbledown's), which is baked at twice the world resolution and drawn at half size, linearly
 # filtered, so its curves stay smooth when the view is scaled up.
 var tex_scale := 1.0
+# The soft oval shadow drawn under it, top-down: its radius, or -1 for the house default (18 for a tree, 36 for a
+# great tree), 0 for none. A world's small kinds (a fern, a stone) say their own (the art entity's "shadow").
+var shadow_r := -1.0
+var small := false         # understory drawn as a tree kind (a fern, a stone): the perspective view culls it near
+var cull_frame := 0         # Scenery's cull: the frame it was last on screen
 # Where the art's feet are, in px below the node's origin: the bottom edge of the image sits this far down. -1
 # keeps the house default (6 for a tree, 8 for a great tree). Lingerlong's art bakes a polished-floor reflection
 # below each thing's foot, so its kinds say how deep that margin is (the art entity's "foot").
@@ -101,7 +106,16 @@ var _fall_dir := 1.0
 ## shared `_time` sways them all out of lockstep exactly as before.
 func set_time(t: float) -> void:
 	_time = t
-	queue_redraw()
+	if animates():
+		queue_redraw()
+
+
+## Whether anything on it moves right now: wind sway, a glow's breathing, a hover, or a fell / regrow / shake still
+## playing. A stone or a mushroom (sway 0) draws the same every frame, so it isn't redrawn (a big wood has thousands).
+func animates() -> bool:
+	if sway_gain != 0.0 or glow_radius > 0.0 or not float_cfg.is_empty():
+		return true
+	return _time - maxf(_fell_at, maxf(_grow_at, _shake_at)) < 10.0
 
 
 ## Horizontal wind offset for this tree's canopy. Taller things catch more wind, so
@@ -135,6 +149,7 @@ func regrow() -> void:
 ## An axe bites (while a chop takes several swings): a shiver through the crown.
 func shake() -> void:
 	_shake_at = _time
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -204,8 +219,8 @@ func _draw_poof(k: float) -> void:
 func _draw_normal() -> void:
 	var cs := _sway(sway_gain)  # canopy catches the most wind
 	# (In a perspective world the shadow lies on the ground instead: GroundShadows.)
-	if tex_scale == 1.0 and not has_meta("card") and PerspectiveView.active == null:
-		_draw_shadow(Vector2(0, 4), 18.0, 0.20)  # smooth @2x art bakes its own soft shadow; a flat card casts none
+	if tex_scale == 1.0 and not has_meta("card") and PerspectiveView.active == null and shadow_r != 0.0:
+		_draw_shadow(Vector2(0, 4), 18.0 if shadow_r < 0.0 else shadow_r, 0.20)  # smooth @2x art bakes its own soft shadow; a flat card casts none
 	_draw_glow(cs)
 	if not float_cfg.is_empty() and trunk_tex != null and canopy_tex != null:
 		_draw_floating(6.0 if foot < 0.0 else foot)
@@ -232,8 +247,8 @@ func _draw_normal() -> void:
 func _draw_great() -> void:
 	var sway := _sway(1.4 * sway_gain)
 	if tex_scale == 1.0:
-		if PerspectiveView.active == null:
-			_draw_shadow(Vector2(0, 8), 36.0, 0.22)
+		if PerspectiveView.active == null and shadow_r != 0.0:
+			_draw_shadow(Vector2(0, 8), 36.0 if shadow_r < 0.0 else shadow_r, 0.22)
 	_draw_glow(sway)
 	if _draw_sprite(sway, 8.0 if foot < 0.0 else foot):
 		return
