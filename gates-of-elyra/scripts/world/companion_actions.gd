@@ -1007,6 +1007,7 @@ class SeekAction extends CompanionAction:
 	var _target := Vector2.ZERO   # current sweep waypoint (SEARCH) or the settle point (GO/HOLD)
 	var _dwell := 0.0             # sniff pause at a reached sweep waypoint
 	var _hold_left := 0.0
+	var _settle_stop := -1.0   # a settle's own arrival distance (command_meta.stop), or -1 for the usual
 	var _just_triggered := false
 	var _arrived := false
 	# How long the current SEARCH sweep has left before it gives up. A search that never noses
@@ -1041,6 +1042,7 @@ class SeekAction extends CompanionAction:
 			_dwell = 0.0
 			_arrived = false
 			_just_triggered = true
+			_settle_stop = -1.0
 			_search_left = float(cfg.get("seek", {}).get("search_seconds", 14.0))
 			_wp_best = INF
 			_wp_time = 0.0
@@ -1055,6 +1057,10 @@ class SeekAction extends CompanionAction:
 				_phase = GO
 				_target = pt
 				_arrived = false
+				# How close counts as there: command_meta.stop (the Paired Hall asks for ON the plate), else
+				# the usual curiosity stop, which keeps it from shoving into a solid thing like the brazier.
+				var smeta: Variant = perception.get("command_meta", {})
+				_settle_stop = float((smeta as Dictionary).get("stop", -1.0)) if smeta is Dictionary else -1.0
 		elif _active and _phase == SEARCH and (command == "come" or command == "pet"):
 			# Called off mid-search: yield the command band so the whistle (or a pet) can take over.
 			# Without this the search's large commitment out-bids a same-band Come in the arbiter, so a
@@ -1113,6 +1119,8 @@ class SeekAction extends CompanionAction:
 						reactions.append("look")
 			GO:
 				# Amble the last bit onto the revealed plate.
+				if _settle_stop >= 0.0:
+					stop = _settle_stop
 				if companion_pos.distance_to(_target) > stop:
 					move_target = _target
 					speed = float(cfg["walk_speed"])

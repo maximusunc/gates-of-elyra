@@ -30,6 +30,12 @@
 > `collision_rect` for a shut door or nook. With the rooms bigger the Rockfall's sconce is beyond every torch: its
 > flame comes from the Threshold's, so passing flame along still reaches all seventeen.
 >
+> **The Paired Hall, felt (2026-12).** Examining the loose wedge no longer makes it appear on a plate: your companion
+> takes hold of it and drags it across the floor onto the nearer plate (`RuinController._update_wedge_push`; it finishes
+> by itself if the way is blocked). Sent to the other plate, the companion walks onto its middle (a settle order's
+> `command_meta.stop`), and a plate only counts once its weight has been on it for half a second (`HALL_HOLD`), so the
+> door gives way a breath after it's held, not the instant something brushes it. Test: `smoke_ruin_hall`.
+>
 > **The Ruin's dark is back.** The Ruin's descent gloom (darker the deeper you go, pitch in the Cistern until its brazier
 > is lit) had quietly stopped working: the shared day cycle (`data/art.json`) is on everywhere, and the RuinController
 > steps aside for a world that animates its own day. The seed's `art` block now turns the day cycle off for the Ruin

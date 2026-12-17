@@ -14,6 +14,12 @@ extends Node
 
 const CARRY_REACH := 38.0  # how near the companion must get to "arrive" at the source / the brazier
 const HALL_REFRESH := 1.0   # seconds between re-issuing a Paired-Hall plate hold (before its hold lapses)
+const HALL_HOLD := 0.5      # a Paired-Hall plate bears weight only once something has stood on it this long
+const HALL_ON_R := 12.0     # how near the plate's middle our companion must stand for its weight to count
+const HALL_STOP := 3.0      # a hall plate order walks the companion this near the middle (ON it, not beside it)
+const WEDGE_LEAD := 18.0    # how far behind the companion's feet the wedge trails while it's dragged
+const WEDGE_PUSH_MAX := 9.0 # if a push stalls this long, the wedge finishes sliding onto its plate by itself
+const WEDGE_SLIDE := 60.0   # px/s the wedge slides home by itself after a stalled push
 # Ambient gloom: the screen eases toward GLOOM_DARK by the player's current region's "gloom" (0 = the
 # bright Wood, rising as you descend into the ruin). CISTERN_UNLIT is the extra dark its light-ward
 # chamber holds until the brazier is relit. See docs/the-ruin-narrative-and-world.md.
@@ -145,6 +151,8 @@ func _setup_ruin(data: Dictionary) -> void:
 			"wedge_id": String(wd.get("wedge_id", "")),
 			"assigned": "",
 			"wedged": "",
+			"drag": {},
+			"on_t": occ_sent.duplicate(),
 			"occ_sent": occ_sent,
 			"refresh": 0.0,
 			# Local mirror of the server's authoritative state + which intents we've already sent.
@@ -181,13 +189,16 @@ func try_seek() -> void:
 	# not already wedged, so after jamming the wedge on one you naturally send it to the other.
 	var hw := _active_paired_ward()
 	if not hw.is_empty():
+		if not (hw["drag"] as Dictionary).is_empty():
+			_host.show_hint("Your companion's busy with the wedge. Let it finish first.")
+			return
 		var key := _nearest_plate_key(hw, _player.position, true)
 		if key == "":
 			_host.show_hint("Both plates are spoken for — the door should be giving way.")
 		else:
 			hw["assigned"] = key
 			hw["refresh"] = 0.0
-			_companion.issue_command("settle", _plate_pos(hw, key))
+			_companion.issue_command("settle", _plate_pos(hw, key), { "stop": HALL_STOP })
 			_host.show_hint("Your companion crosses to a plate and sets its weight on it. Now the other must be held too.")
 		return
 	_seeking = true
@@ -218,10 +229,14 @@ func try_examine(entry: Dictionary) -> bool:
 	# reported even after the companion leaves.
 	var hw := _paired_ward_for_wedge(id)
 	if not hw.is_empty() and not bool(hw["open"]):
-		var key := _nearest_plate_key(hw, entry["pos"])
-		if key != "":
-			hw["wedged"] = key
-			_host.show_hint("Your companion drags the wedge onto the near plate — it settles, and the stone holds it down. Now send it to stand the other.")
+		if String(hw["wedged"]) != "":
+			_host.show_hint("The wedge sits square on the plate, holding it down.")
+		elif not (hw["drag"] as Dictionary).is_empty():
+			_host.show_hint("Your companion's already at it, nosing the wedge along.")
+		else:
+			var key := _nearest_plate_key(hw, entry["pos"])
+			if key != "":
+				_begin_wedge_push(hw, key, entry)
 		return true
 	# Examining an unsolved Ruin slab nudges you toward the real move — sending your companion.
 	var ward := _ward_for_slab(id)
@@ -394,17 +409,77 @@ func _update_carry(w: Dictionary, cpos: Vector2) -> void:
 ## before its hold lapses, so a brief lapse can't drop the door), and report our weight on each plate —
 ## our companion standing on it, OR a wedge we've jammed (which holds even when the companion leaves).
 func _update_hall(w: Dictionary, cpos: Vector2, delta: float) -> void:
+	_update_wedge_push(w, cpos, delta)
 	if String(w["assigned"]) != "":
 		w["refresh"] = float(w["refresh"]) - delta
 		if float(w["refresh"]) <= 0.0:
 			w["refresh"] = HALL_REFRESH
-			_companion.issue_command("settle", _plate_pos(w, String(w["assigned"])))
+			_companion.issue_command("settle", _plate_pos(w, String(w["assigned"])), { "stop": HALL_STOP })
 	for p in w["plates"]:
 		var key := String(p["key"])
-		var on := cpos.distance_to(p["pos"]) <= float(w["occupy_r"]) or String(w["wedged"]) == key
+		# Weight counts once something has been ON the plate for HALL_HOLD: our companion standing in its
+		# middle, or the wedge set down on it. Stepping off lets go at once.
+		var bearing := cpos.distance_to(p["pos"]) <= HALL_ON_R or String(w["wedged"]) == key
+		w["on_t"][key] = (float(w["on_t"][key]) + delta) if bearing else 0.0
+		var on := float(w["on_t"][key]) >= HALL_HOLD
 		if on != bool(w["occ_sent"][key]):
 			w["occ_sent"][key] = on
 			Net.send_ward_occupy(String(w["id"]), on, key)
+
+
+## Examining the loose wedge sets your companion to DRAG it onto the plate nearest it: it trots to the wedge's far
+## side, takes hold, and walks on past the plate with the wedge scraping along behind it (_update_wedge_push), so
+## you can see it go (pushed from behind, its body would hide it). Only once it's sitting on the plate does it
+## count as weight (and then after HALL_HOLD, like anything else).
+func _begin_wedge_push(w: Dictionary, key: String, entry: Dictionary) -> void:
+	var from: Vector2 = entry["pos"]
+	var to := _plate_pos(w, key) + Vector2(0, 2)
+	var dir := (to - from).normalized() if to.distance_to(from) > 1.0 else Vector2.UP
+	w["drag"] = { "key": key, "entry": entry, "from": from, "to": to, "dir": dir, "t": 0.0,
+		"along": 0.0, "phase": "fetch", "clock": 0.0 }
+	_companion.issue_command("settle", from + dir * WEDGE_LEAD, { "stop": 5.0 })
+	_host.show_hint("Your companion trots over to the wedge and takes hold of it.")
+
+
+## Advance a wedge drag each frame: once the companion has hold of the wedge it heads on past the plate, and the
+## wedge trails behind it along the line between them (it only ever moves forward, so a sidestep doesn't pull it
+## back). Set down on the plate, the wedge holds it. A drag that stalls finishes by itself.
+func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
+	var d: Dictionary = w["drag"]
+	if d.is_empty():
+		return
+	d["clock"] = float(d["clock"]) + delta
+	var from: Vector2 = d["from"]
+	var to: Vector2 = d["to"]
+	var dir: Vector2 = d["dir"]
+	var length := from.distance_to(to)
+	match String(d["phase"]):
+		"fetch":
+			if cpos.distance_to(from + dir * WEDGE_LEAD) <= 10.0 or float(d["clock"]) > WEDGE_PUSH_MAX:
+				d["phase"] = "push"
+				d["clock"] = 0.0
+				_companion.issue_command("settle", to + dir * WEDGE_LEAD, { "stop": HALL_STOP })
+		"push":
+			var along := float(d["along"])
+			if float(d["clock"]) > WEDGE_PUSH_MAX:
+				along += WEDGE_SLIDE * delta
+			else:
+				along = maxf(along, (cpos - from).dot(dir) - WEDGE_LEAD)
+			along = clampf(along, 0.0, length)
+			if along != float(d["along"]):
+				d["along"] = along
+				_set_wedge_pos(w, d, from + dir * along)
+			if along >= length - 0.5:
+				_set_wedge_pos(w, d, to)
+				w["wedged"] = String(d["key"])
+				w["drag"] = {}
+				_host.show_hint("The wedge grinds onto the plate and settles; the stone holds it down. Now send your companion to stand the other.")
+
+
+func _set_wedge_pos(w: Dictionary, d: Dictionary, pos: Vector2) -> void:
+	var entry: Dictionary = d["entry"]
+	entry["pos"] = pos
+	_world_art.move_interactable(_render_index_for_id(String(w["wedge_id"])), pos)
 
 
 ## The unopened paired ward whose chamber you're standing in, else {} (region-gated like the Cistern,
@@ -441,7 +516,7 @@ func _nearest_plate_key(w: Dictionary, from: Vector2, skip_wedged := false) -> S
 	var best := ""
 	var best_d := INF
 	for p in w["plates"]:
-		if skip_wedged and String(w["wedged"]) == String(p["key"]):
+		if skip_wedged and (String(w["wedged"]) == String(p["key"]) or String((w["drag"] as Dictionary).get("key", "")) == String(p["key"])):
 			continue
 		var d := from.distance_to(p["pos"])
 		if d < best_d:
