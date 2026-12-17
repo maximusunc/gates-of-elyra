@@ -225,7 +225,7 @@ func _rub_checks() -> void:
 func _procession_checks() -> void:
 	var ru = _ru()
 	var cfg: Dictionary = _life()["procession"]
-	_world._companion.position = Vector2(300, 400)
+	_world._companion.position = Vector2(0, 480)
 	_stand(RuProcession.stone_pos(0, 0, cfg))
 	_tick(ru)
 	var act: Dictionary = ru.place_action()
@@ -247,7 +247,7 @@ func _procession_checks() -> void:
 	_check(glowed, "the stones glow faintly under you both")
 	_check(bool(ru.solo().get("done", false)), "walked to the end together, alone")
 	_check(not _sent_has("rite"), "alone, no Rite")
-	_stand(Vector2(300, 400))
+	_stand(Vector2(0, 480))
 	_tick(ru)
 	_check(ru.solo().is_empty(), "off the colonnade, your companion steps off")
 	# walked by two pairs (the procession worked out from drawn positions: a friend beside you)

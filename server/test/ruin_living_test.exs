@@ -152,6 +152,12 @@ defmodule Server.RuinLivingTest do
       push(a, "w:rub", %{"id" => "rf_carving"})
       assert_push "w:rub_refused", %{reason: "dark"}
 
+      # The Rockfall's sconce is beyond every torch: its flame comes along from the Threshold's.
+      Process.sleep(2100)
+      stand(a, sconce("ru_sc_thr")["at"])
+      push(a, "w:lamp", %{"id" => "ru_sc_thr"})
+      assert_broadcast "w:sconce", %{id: "ru_sc_thr"}
+
       Process.sleep(2100)
       stand(a, sconce("ru_sc_rock")["at"])
       push(a, "w:lamp", %{"id" => "ru_sc_rock"})

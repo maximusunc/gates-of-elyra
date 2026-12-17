@@ -108,8 +108,8 @@ func _hold(_t: int) -> void:
 			_world._companion.position = Vector2(674, float(cfg["lanes"][0]) + 6)
 		"carry":
 			ru._show_mote(true)
-			_world._player.position = Vector2(600, 430)
-			_world._companion.position = Vector2(560, 460)
+			_world._player.position = Vector2(760, 330)
+			_world._companion.position = Vector2(720, 300)
 		"rubbing":
 			ru._rub = { "id": "rf_carving", "t": 0.0, "pos": _world._player.position }
 
@@ -124,13 +124,13 @@ func _next() -> void:
 	match String(_scenes[_at]):
 		"lamps":
 			_light(["ru_sc_thr", "ru_sc_sp_thr"])
-			_put(Vector2(-260, 560), Vector2(-230, 580))
+			_put(Vector2(-440, 330), Vector2(-410, 350))
 		"cold":
 			_light(["ru_sc_thr", "ru_sc_sp_thr"], 0)
-			_put(Vector2(-260, 560), Vector2(-230, 580))
+			_put(Vector2(-440, 330), Vector2(-410, 350))
 		"carry":
 			_light(["ru_sc_gal_sw"], 0)
-			ru._errand = { "sconce": ru._by_id["ru_sc_gal_sw"], "fire": { "id": "gal_torch_b", "pos": Vector2(520, 496), "name": "the torch" },
+			ru._errand = { "sconce": ru._by_id["ru_sc_gal_sw"], "fire": { "id": "gal_torch_b", "pos": Vector2(1056, 204), "name": "the torch" },
 				"phase": "carry", "t": 0.0, "visit": true }
 		"rubbing":
 			_light(["ru_sc_rock"])
@@ -140,7 +140,7 @@ func _next() -> void:
 			_light(["ru_sc_gal_n", "ru_sc_gal_ne"])
 		"cistern":
 			_light(["ru_sc_cis_w"])
-			_put(Vector2(-150, -660), Vector2(-180, -650))
+			_put(Vector2(-250, -990), Vector2(-280, -980))
 		"grove":
 			ru._rite_until = 0
 			var g: Dictionary = _life()["grove"]
