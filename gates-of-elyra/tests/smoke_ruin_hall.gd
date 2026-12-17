@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless smoke test for the Ruin's Paired Hall, played alone: examine the loose wedge and your companion drags it
-## across the floor onto the nearer plate (it slides there, it doesn't appear); then "Go look" sends the companion to
+## Headless smoke test for the Ruin's Paired Hall, played alone: examine the loose wedge and your companion backs
+## up dragging it across the floor onto the nearer plate (it slides there, it doesn't appear); then "Go look" sends the companion to
 ## STAND ON the other plate (in its middle, not beside it); and each plate only counts as held once its weight has
 ## been on it for half a second. The wedge is shared: the server's word puts it down, and a friend's drag trails it
 ## behind their companion here. Net isn't joined, so we read what the controller would report (occ_sent).
@@ -22,6 +22,7 @@ var _b_sent_at := -1.0
 var _closest_b := INF
 var _friend: Node2D
 var _friend_path := 0
+var _backing := 0
 
 
 func _process(delta: float) -> bool:
@@ -69,6 +70,11 @@ func _process(delta: float) -> bool:
 			var wp: Vector2 = _wedge["pos"]
 			if wp.distance_to(_wedge_start) > 8.0 and wp.distance_to(plate_a) > 8.0:
 				_wedge_path += 1
+				var c: Node2D = _world._companion
+				if c._back_to is Vector2 and (c.velocity as Vector2).length() > 6.0:
+					# backing up: it faces the wedge while it moves away from it
+					if (c.velocity as Vector2).dot((c._back_to as Vector2) - c.position) < 0.0:
+						_backing += 1
 			if _wedged_at < 0.0 and String(_hall["wedged"]) == "a":
 				_wedged_at = _t
 			if _a_sent_at < 0.0 and bool(_hall["wedge_set_sent"]):
@@ -76,6 +82,8 @@ func _process(delta: float) -> bool:
 			if _a_sent_at >= 0.0:
 				_fails += _check(_wedged_at >= 0.0, "the wedge came to rest on plate a (after %.1f s)" % _wedged_at)
 				_fails += _check(_wedge_path >= 20, "the wedge slid across the floor (%d frames on the way)" % _wedge_path)
+				_fails += _check(_backing >= _wedge_path / 2, "the companion backed up facing it (%d of %d frames)" % [_backing, _wedge_path])
+				_fails += _check(_world._companion._back_to == null, "and walks normally once it's down")
 				_fails += _check((_wedge["pos"] as Vector2).distance_to(plate_a) <= 4.0, "it sits on the plate's middle")
 				_fails += _check(_a_sent_at - _wedged_at >= 0.45, "the server is told it's down only after half a second (%.2f s)" % (_a_sent_at - _wedged_at))
 				_fails += _check(not bool(_hall["occ_sent"]["a"]), "the wedge's weight is the server's to count, not reported as ours")

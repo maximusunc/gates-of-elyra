@@ -51,6 +51,7 @@ var _time := 0.0
 var _autosave_accum := 0.0
 
 var _look_dir := Vector2.DOWN
+var _back_to: Variant = null   # a world point it keeps facing while it moves away from it (backing up), or null
 var _eye_offset := Vector2.ZERO
 var _hint_look_pos := Vector2.ZERO  # a world point to briefly glance at (subtle salamander hint)
 var _hint_look_t := 0.0             # seconds of glance left; overrides the brain's look while > 0
@@ -368,6 +369,12 @@ func apply_config_overrides(overrides: Dictionary) -> void:
 ## hides a salamander) with a soft perk. It does NOT touch the brain — it only overrides where
 ## the eyes attend for a moment, then fades back to whatever the brain is looking at. The
 ## decision of *when* to nudge lives in world_controller (it knows where the salamanders are).
+## Back up while facing `world_pos` (the Ruin's wedge, dragged in its mouth): it faces the point however it moves,
+## and its walk plays in reverse. null to walk normally again. Presentation only; where it goes is unchanged.
+func set_backing(world_pos: Variant) -> void:
+	_back_to = world_pos if world_pos is Vector2 else null
+
+
 func glance_toward(world_pos: Vector2) -> void:
 	_hint_look_pos = world_pos
 	_hint_look_t = 1.2
@@ -1133,7 +1140,10 @@ func _draw() -> void:
 	# mood becomes continuous body language: a wagging tail, ear posture and idle bounce.
 	var cfg := _style.character("companion")
 	var facing := _look_dir
-	if velocity.length() > 6.0:
+	var backing := _back_to is Vector2 and (_back_to as Vector2).distance_to(position) > 1.0
+	if backing:
+		facing = ((_back_to as Vector2) - position).normalized()
+	elif velocity.length() > 6.0:
 		facing = velocity.normalized()
 	# DAEMON FORM takes precedence over every other rig: the companion IS a real animal right now, so
 	# draw its pal sheet (shared with the ambient pals). The rich per-part mood language of the
@@ -1158,6 +1168,7 @@ func _draw() -> void:
 			"bounce": bounce * (1.0 - float(_cfg.get("listen", {}).get("freeze", 0.6)) * _listen_vis),
 			"squash": _squash(),
 			"tilt": _listen_tilt(),
+			"reverse": backing and velocity.dot(facing) < 0.0,
 		}, _form_sheet)
 		_draw_emotes()
 		_draw_point_alert()

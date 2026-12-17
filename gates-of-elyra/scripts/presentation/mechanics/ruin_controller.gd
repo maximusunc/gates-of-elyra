@@ -20,6 +20,7 @@ const HALL_STOP := 3.0      # a hall plate order walks the companion this near t
 const WEDGE_LEAD := 18.0    # how far behind the companion's feet the wedge trails while it's dragged
 const WEDGE_PUSH_MAX := 9.0 # if a push stalls this long, the wedge finishes sliding onto its plate by itself
 const WEDGE_SLIDE := 60.0   # px/s the wedge slides home by itself after a stalled push
+const WEDGE_PACE := 38.0    # px/s the companion backs up at while it drags (slower than its walk: it's heavy)
 # Ambient gloom: the screen eases toward GLOOM_DARK by the player's current region's "gloom" (0 = the
 # bright Wood, rising as you descend into the ruin). CISTERN_UNLIT is the extra dark its light-ward
 # chamber holds until the brazier is relit. See docs/the-ruin-narrative-and-world.md.
@@ -442,8 +443,8 @@ func _update_hall(w: Dictionary, cpos: Vector2, delta: float) -> void:
 
 
 ## Examining the loose wedge sets your companion to DRAG it onto the plate nearest it: it trots to the wedge's far
-## side, takes hold, and walks on past the plate with the wedge scraping along behind it (_update_wedge_push), so
-## you can see it go (pushed from behind, its body would hide it). Only once it's sitting on the plate does it
+## side, takes hold in its mouth, and backs up past the plate, facing the wedge, with the wedge scraping along in
+## front of it (_update_wedge_push; CompanionView.set_backing turns it round and plays its steps in reverse). Only once it's sitting on the plate does it
 ## count as weight (and then after HALL_HOLD, like anything else).
 func _begin_wedge_push(w: Dictionary, key: String, entry: Dictionary) -> void:
 	var from: Vector2 = entry["pos"]
@@ -479,11 +480,14 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 		elif _host.has_method("peer_companion"):
 			rc = _host.peer_companion(String(d["by"]))
 		if rc != null:
+			d["rc"] = rc
 			var rlen := (d["from"] as Vector2).distance_to(d["to"])
 			var ra := clampf(maxf(float(d["along"]), (rc.position - (d["from"] as Vector2)).dot(d["dir"]) - WEDGE_LEAD), 0.0, rlen)
 			if ra != float(d["along"]):
 				d["along"] = ra
 				_set_wedge_pos(w, d, (d["from"] as Vector2) + (d["dir"] as Vector2) * ra)
+			if rc.has_method("set_backing"):
+				rc.set_backing((d["from"] as Vector2) + (d["dir"] as Vector2) * float(d["along"]))
 		return
 	d["clock"] = float(d["clock"]) + delta
 	var from: Vector2 = d["from"]
@@ -495,7 +499,8 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 			if cpos.distance_to(from + dir * WEDGE_LEAD) <= 10.0 or float(d["clock"]) > WEDGE_PUSH_MAX:
 				d["phase"] = "push"
 				d["clock"] = 0.0
-				_companion.issue_command("settle", to + dir * WEDGE_LEAD, { "stop": HALL_STOP })
+				_companion.issue_command("settle", to + dir * WEDGE_LEAD, { "stop": HALL_STOP, "speed": WEDGE_PACE })
+				_companion.set_backing(from)
 		"push":
 			var along := float(d["along"])
 			if float(d["clock"]) > WEDGE_PUSH_MAX:
@@ -506,7 +511,9 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 			if along != float(d["along"]):
 				d["along"] = along
 				_set_wedge_pos(w, d, from + dir * along)
+			_companion.set_backing(from + dir * along)
 			if along >= length - 0.5:
+				_companion.set_backing(null)
 				_set_wedge_pos(w, d, to)
 				w["wedged"] = String(d["key"])
 				w["drag"] = {}
@@ -525,6 +532,9 @@ func _set_wedge_pos(w: Dictionary, d: Dictionary, pos: Vector2) -> void:
 ## emptied, or its dragger left before setting it down): home again. Our own drag is ours to animate meanwhile.
 func _adopt_wedge(w: Dictionary, srv: Variant) -> void:
 	var before: Variant = w["wedge_srv"]
+	var ending: Dictionary = w["drag"]
+	if not ending.is_empty() and (not (srv is Dictionary) or bool(srv.get("set", false))):
+		_stop_backing(ending)
 	w["wedge_srv"] = srv if srv is Dictionary else null
 	var entry := _wedge_entry(w)
 	if entry.is_empty():
@@ -550,6 +560,16 @@ func _adopt_wedge(w: Dictionary, srv: Variant) -> void:
 	var dir := (to - from).normalized() if to.distance_to(from) > 1.0 else Vector2.UP
 	w["drag"] = { "key": plate, "entry": entry, "from": from, "to": to, "dir": dir, "along": 0.0,
 		"phase": "push", "clock": 0.0, "remote": true, "by": by }
+
+
+## A drag is over (set down, or the wedge freed): whoever was backing up with it walks normally again.
+func _stop_backing(d: Dictionary) -> void:
+	if not bool(d.get("remote", false)):
+		_companion.set_backing(null)
+		return
+	var rc: Variant = d.get("rc")
+	if rc != null and is_instance_valid(rc) and (rc as Object).has_method("set_backing"):
+		rc.set_backing(null)
 
 
 ## The controller's own entry for a paired ward's wedge (its examine bubble follows it as it moves), or {}.

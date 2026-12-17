@@ -40,7 +40,10 @@
 > dragger's companion as already drawn there, so nothing new is sent per frame. Once it's set down (half a second
 > after it lands) the server counts its weight on that plate itself, so it keeps holding after its dragger walks off
 > or leaves; leaving mid-drag drops it back where it lay. Its setter still counts as one of the Tally's two pairs
-> (`World.ward_holders`). Tests: `smoke_ruin_hall`, `server/test/ruin_mechanisms_test.exs`, `world_ward_test.exs`.
+> (`World.ward_holders`). **It backs up dragging it:** any shape takes hold; the companion faces the wedge and walks
+> backwards toward the plate at a slower pace (`CompanionView.set_backing`, its walk frames played in reverse through
+> `PalSprite`'s `reverse`; the order's `speed` meta in `SeekAction`), and a friend's companion does the same on your
+> screen. Tests: `smoke_ruin_hall`, `server/test/ruin_mechanisms_test.exs`, `world_ward_test.exs`.
 >
 > **The Ruin's dark is back.** The Ruin's descent gloom (darker the deeper you go, pitch in the Cistern until its brazier
 > is lit) had quietly stopped working: the shared day cycle (`data/art.json`) is on everywhere, and the RuinController

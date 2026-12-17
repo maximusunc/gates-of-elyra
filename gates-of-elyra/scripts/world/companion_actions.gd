@@ -1008,6 +1008,7 @@ class SeekAction extends CompanionAction:
 	var _dwell := 0.0             # sniff pause at a reached sweep waypoint
 	var _hold_left := 0.0
 	var _settle_stop := -1.0   # a settle's own arrival distance (command_meta.stop), or -1 for the usual
+	var _settle_speed := 0.0   # a settle's own pace (command_meta.speed), or 0 for the walk speed
 	var _just_triggered := false
 	var _arrived := false
 	# How long the current SEARCH sweep has left before it gives up. A search that never noses
@@ -1043,6 +1044,7 @@ class SeekAction extends CompanionAction:
 			_arrived = false
 			_just_triggered = true
 			_settle_stop = -1.0
+			_settle_speed = 0.0
 			_search_left = float(cfg.get("seek", {}).get("search_seconds", 14.0))
 			_wp_best = INF
 			_wp_time = 0.0
@@ -1061,6 +1063,7 @@ class SeekAction extends CompanionAction:
 				# the usual curiosity stop, which keeps it from shoving into a solid thing like the brazier.
 				var smeta: Variant = perception.get("command_meta", {})
 				_settle_stop = float((smeta as Dictionary).get("stop", -1.0)) if smeta is Dictionary else -1.0
+				_settle_speed = float((smeta as Dictionary).get("speed", 0.0)) if smeta is Dictionary else 0.0
 		elif _active and _phase == SEARCH and (command == "come" or command == "pet"):
 			# Called off mid-search: yield the command band so the whistle (or a pet) can take over.
 			# Without this the search's large commitment out-bids a same-band Come in the arbiter, so a
@@ -1123,7 +1126,7 @@ class SeekAction extends CompanionAction:
 					stop = _settle_stop
 				if companion_pos.distance_to(_target) > stop:
 					move_target = _target
-					speed = float(cfg["walk_speed"])
+					speed = _settle_speed if _settle_speed > 0.0 else float(cfg["walk_speed"])
 				else:
 					_phase = HOLD
 					_hold_left = float(seek.get("hold_seconds", 3.0))
