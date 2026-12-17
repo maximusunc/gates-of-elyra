@@ -50,6 +50,10 @@ static func build(world_data: Dictionary, border_pts: Array, cfg: Dictionary) ->
 		var type := String(it.get("type", ""))
 		if not bool(it.get("solid", SOLID_TYPES.has(type))):
 			continue
+		# (a prop that fills a doorway, a Ruin's ward door, blocks with its footprint instead of a circle)
+		if it.has("collision_rect"):
+			solids.append_array(rect_solids(it["collision_rect"]))
+			continue
 		var r := float(it.get("collision_radius", SOLID_TYPES.get(type, 8.0)))
 		solids.append({ "center": WorldData.to_vec2(it["position"]), "radius": r })
 	if pond_blocks:
