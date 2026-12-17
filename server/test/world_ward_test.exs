@@ -125,6 +125,22 @@ defmodule Server.WorldWardTest do
     assert [%{wedge: %{set: true}, plates: %{"a" => true}}] = World.wards(w)
   end
 
+  test "a dragger letting go frees the wedge; only the dragger can, and never once it's set" do
+    w = wid()
+    World.ensure_started(w, paired_defs())
+    World.update_transform(w, "u1", %{})
+    World.update_transform(w, "u2", %{})
+    World.apply_ward(w, "u1", %{"kind" => "wedge", "ward" => "door", "phase" => "drag", "plate" => "a"})
+    World.apply_ward(w, "u2", %{"kind" => "wedge", "ward" => "door", "phase" => "drop"})
+    assert [%{wedge: %{by: "u1"}}] = World.wards(w)
+    World.apply_ward(w, "u1", %{"kind" => "wedge", "ward" => "door", "phase" => "drop"})
+    assert [%{wedge: nil}] = World.wards(w)
+    World.apply_ward(w, "u2", %{"kind" => "wedge", "ward" => "door", "phase" => "drag", "plate" => "b"})
+    World.apply_ward(w, "u2", %{"kind" => "wedge", "ward" => "door", "phase" => "set"})
+    World.apply_ward(w, "u2", %{"kind" => "wedge", "ward" => "door", "phase" => "drop"})
+    assert [%{wedge: %{plate: "b", set: true}}] = World.wards(w)
+  end
+
   # --- MALFORMED INTENTS: the client can send anything; none of it may crash the world's process ---
 
   test "malformed ward ids and plates are ignored, and the world keeps running" do

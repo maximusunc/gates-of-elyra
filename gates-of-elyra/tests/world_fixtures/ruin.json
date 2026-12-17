@@ -6526,6 +6526,7 @@
     "plate_a_id": "hall_plate_a",
     "plate_b_id": "hall_plate_b",
     "wedge_id": "hall_wedge",
+    "wedge_forms": ["wolf"],
     "hint": "This hall was built for TWO - two plates, and the great door yields only while BOTH bear weight at once. With a friend, a companion to each. Alone, jam the loose wedge onto one plate (examine it beside that plate) to hold it, then send your companion to stand the other."
    }
   ]

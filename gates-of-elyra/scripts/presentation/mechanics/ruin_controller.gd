@@ -21,6 +21,7 @@ const WEDGE_LEAD := 18.0    # how far behind the companion's feet the wedge trai
 const WEDGE_PUSH_MAX := 9.0 # if a push stalls this long, the wedge finishes sliding onto its plate by itself
 const WEDGE_SLIDE := 60.0   # px/s the wedge slides home by itself after a stalled push
 const WEDGE_PACE := 38.0    # px/s the companion backs up at while it drags (slower than its walk: it's heavy)
+const WEDGE_TUG := 1.4      # seconds a shape too small for the wedge tugs at it before giving up
 # Ambient gloom: the screen eases toward GLOOM_DARK by the player's current region's "gloom" (0 = the
 # bright Wood, rising as you descend into the ruin). CISTERN_UNLIT is the extra dark its light-ward
 # chamber holds until the brazier is relit. See docs/the-ruin-narrative-and-world.md.
@@ -152,6 +153,7 @@ func _setup_ruin(data: Dictionary) -> void:
 			"is_paired": is_paired,
 			"plates": plates,
 			"wedge_id": String(wd.get("wedge_id", "")),
+			"wedge_forms": wd.get("wedge_forms", []) as Array,  # the shapes strong enough to drag it ([] = any)
 			"assigned": "",
 			"wedged": "",
 			"drag": {},
@@ -245,12 +247,17 @@ func try_examine(entry: Dictionary) -> bool:
 			_host.show_hint("The wedge sits square on the plate, holding it down.")
 		elif bool((hw["drag"] as Dictionary).get("remote", false)) or (srv is Dictionary and String(srv.get("by", "")) != Net.local_id()):
 			_host.show_hint("Someone else's companion has hold of the wedge.")
+		elif bool((hw["drag"] as Dictionary).get("try", false)):
+			_host.show_hint("Your companion's still tugging at it.")
 		elif not (hw["drag"] as Dictionary).is_empty():
 			_host.show_hint("Your companion's already at it, nosing the wedge along.")
 		else:
 			var key := _nearest_plate_key(hw, entry["pos"])
 			if key != "":
-				_begin_wedge_push(hw, key, entry)
+				if _can_drag_wedge(hw):
+					_begin_wedge_push(hw, key, entry)
+				else:
+					_begin_wedge_try(hw, key, entry)
 		return true
 	# Examining an unsolved Ruin slab nudges you toward the real move — sending your companion.
 	var ward := _ward_for_slab(id)
@@ -457,6 +464,25 @@ func _begin_wedge_push(w: Dictionary, key: String, entry: Dictionary) -> void:
 	_host.show_hint("Your companion trots over to the wedge and takes hold of it.")
 
 
+## Whether the shape our companion wears now is strong enough to drag the wedge (the ward's `wedge_forms`; only
+## the wolf in the Ruin). No worn shape (the procedural fallback) or no list means anything can.
+func _can_drag_wedge(w: Dictionary) -> bool:
+	var forms: Array = w["wedge_forms"]
+	var species := _companion.current_form_species()
+	return forms.is_empty() or species == "" or forms.has(species)
+
+
+## A shape too small for the wedge still TRIES: it trots to the far side, tugs (the wedge rocks a little but
+## doesn't move), then gives up and looks back at you. Nothing is sent: the wedge never leaves its place.
+func _begin_wedge_try(w: Dictionary, key: String, entry: Dictionary) -> void:
+	var from: Vector2 = entry["pos"]
+	var to := _plate_pos(w, key) + Vector2(0, 2)
+	var dir := (to - from).normalized() if to.distance_to(from) > 1.0 else Vector2.UP
+	w["drag"] = { "key": "", "entry": entry, "from": from, "to": from, "dir": dir, "along": 0.0,
+		"phase": "try", "clock": 0.0, "try": true, "species": _companion.current_form_species() }
+	_companion.issue_command("settle", from + dir * WEDGE_LEAD, { "stop": 5.0 })
+
+
 ## Advance a wedge drag each frame: once the companion has hold of the wedge it heads on past the plate, and the
 ## wedge trails behind it along the line between them (it only ever moves forward, so a sidestep doesn't pull it
 ## back). Set down on the plate, the wedge holds it. A drag that stalls finishes by itself.
@@ -494,6 +520,14 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 	var to: Vector2 = d["to"]
 	var dir: Vector2 = d["dir"]
 	var length := from.distance_to(to)
+	if bool(d.get("try", false)):
+		_update_wedge_try(w, d, cpos)
+		return
+	# Hold the shape it took hold in while it drags; if you ask it for a shape too small, it has to let go.
+	_companion.postpone_form_drift(2.0)
+	if not _can_drag_wedge(w):
+		_let_go_of_wedge(w, d)
+		return
 	match String(d["phase"]):
 		"fetch":
 			if cpos.distance_to(from + dir * WEDGE_LEAD) <= 10.0 or float(d["clock"]) > WEDGE_PUSH_MAX:
@@ -521,6 +555,38 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 				_host.show_hint("The wedge grinds onto the plate and settles; the stone holds it down. Now send your companion to stand the other.")
 
 
+## A too-small shape's try: get to the far side, tug a moment (the wedge rocks along the pull), give up.
+func _update_wedge_try(w: Dictionary, d: Dictionary, cpos: Vector2) -> void:
+	var from: Vector2 = d["from"]
+	var dir: Vector2 = d["dir"]
+	if String(d["phase"]) == "try":
+		if cpos.distance_to(from + dir * WEDGE_LEAD) <= 10.0 or float(d["clock"]) > WEDGE_PUSH_MAX:
+			d["phase"] = "tug"
+			d["clock"] = 0.0
+			_companion.set_backing(from)
+		return
+	var t := float(d["clock"])
+	if t < WEDGE_TUG:
+		# Rocks toward the pull and back, a couple of pixels, never further.
+		_set_wedge_pos(w, d, from + dir * (absf(sin(t * 14.0)) * 2.0))
+		return
+	_set_wedge_pos(w, d, from)
+	_companion.set_backing(null)
+	_companion.glance_toward(_player.position)
+	w["drag"] = {}
+	_host.show_hint("Your companion tugs at the wedge, but it won't budge for a %s. It's too heavy for that shape; a bigger one might manage." % String(d["species"]))
+
+
+## Our companion took a shape too small for the wedge mid-drag: it lets go, the wedge slides back where it lay,
+## and the server forgets the drag (so a friend could take it up).
+func _let_go_of_wedge(w: Dictionary, d: Dictionary) -> void:
+	_companion.set_backing(null)
+	w["drag"] = {}
+	_set_wedge_pos(w, d, w["wedge_home"])
+	Net.send_ward_wedge(String(w["id"]), "drop")
+	_host.show_hint("Your companion lets go of the wedge. It's too heavy for a %s." % _companion.current_form_species())
+
+
 func _set_wedge_pos(w: Dictionary, d: Dictionary, pos: Vector2) -> void:
 	var entry: Dictionary = d["entry"]
 	entry["pos"] = pos
@@ -533,6 +599,13 @@ func _set_wedge_pos(w: Dictionary, d: Dictionary, pos: Vector2) -> void:
 func _adopt_wedge(w: Dictionary, srv: Variant) -> void:
 	var before: Variant = w["wedge_srv"]
 	var ending: Dictionary = w["drag"]
+	if bool(ending.get("try", false)):
+		if not (srv is Dictionary):
+			w["wedge_srv"] = null
+			return    # our small shape's tug: nothing the server knows of, nothing it changes
+		_companion.set_backing(null)    # someone else has taken it up: our tug is over
+		w["drag"] = {}
+		ending = {}
 	if not ending.is_empty() and (not (srv is Dictionary) or bool(srv.get("set", false))):
 		_stop_backing(ending)
 	w["wedge_srv"] = srv if srv is Dictionary else null

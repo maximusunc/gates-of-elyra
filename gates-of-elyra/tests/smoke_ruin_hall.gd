@@ -3,7 +3,8 @@ extends SceneTree
 ## up dragging it across the floor onto the nearer plate (it slides there, it doesn't appear); then "Go look" sends the companion to
 ## STAND ON the other plate (in its middle, not beside it); and each plate only counts as held once its weight has
 ## been on it for half a second. The wedge is shared: the server's word puts it down, and a friend's drag trails it
-## behind their companion here. Net isn't joined, so we read what the controller would report (occ_sent).
+## behind their companion here. Only a wolf is strong enough: a rabbit tugs and gives up (the wedge only rocks), and
+## a wolf shifted into a rabbit mid-drag lets go (the wedge goes back). Net isn't joined, so we read what the controller would report (occ_sent).
 ##   godot --headless --path gates-of-elyra --fixed-fps 60 --script res://tests/smoke_ruin_hall.gd
 
 var _world: Node
@@ -23,6 +24,8 @@ var _closest_b := INF
 var _friend: Node2D
 var _friend_path := 0
 var _backing := 0
+var _tug_max := 0.0
+var _tug_faced := 0
 
 
 func _process(delta: float) -> bool:
@@ -56,10 +59,49 @@ func _process(delta: float) -> bool:
 					_wedge = e
 			_fails += _check(not _wedge.is_empty(), "the hall's wedge is an interactable")
 			_wedge_start = _wedge["pos"]
-			var plate_a: Vector2 = ruin._plate_pos(_hall, "a")
+			_fails += _check(_hall["wedge_forms"] == ["wolf"], "only a wolf can drag the wedge")
 			_world._player.position = _wedge_start + Vector2(60, 10)
 			_world._companion.position = _wedge_start + Vector2(90, 20)
+			_world._companion.instruct_form("rabbit")
+			_fails += _check(_world._companion.current_form_species() == "rabbit", "the companion is a rabbit")
 			ruin.try_examine(_wedge)
+			_fails += _check(bool((_hall["drag"] as Dictionary).get("try", false)), "a rabbit goes to try anyway")
+			_phase = "tug"
+			_t = 0.0
+		"tug":
+			var off: float = (_wedge["pos"] as Vector2).distance_to(_wedge_start)
+			_tug_max = maxf(_tug_max, off)
+			if String((_hall["drag"] as Dictionary).get("phase", "")) == "tug" and _world._companion._back_to is Vector2:
+				_tug_faced += 1
+			if (_hall["drag"] as Dictionary).is_empty():
+				_fails += _check(_tug_max > 0.5 and _tug_max <= 2.5, "the wedge rocks as it tugs, but doesn't move (%.1f px at most)" % _tug_max)
+				_fails += _check(_tug_faced > 30, "it faced the wedge while it tugged (%d frames)" % _tug_faced)
+				_fails += _check(off < 0.5, "and lies where it was after")
+				_fails += _check(String(_hall["wedged"]) == "" and _world._companion._back_to == null, "nothing set, and the companion walks normally")
+				# A wolf takes hold; shifted to a rabbit mid-drag it has to let go.
+				_world._companion.instruct_form("wolf")
+				ruin.try_examine(_wedge)
+				_fails += _check(not (_hall["drag"] as Dictionary).is_empty() and not bool((_hall["drag"] as Dictionary).get("try", false)), "a wolf takes hold of it")
+				_phase = "letgo"
+				_t = 0.0
+			elif _t > 20.0:
+				_fails += _check(false, "the rabbit's tug finished in time")
+				return _finish()
+		"letgo":
+			if float((_hall["drag"] as Dictionary).get("along", 0.0)) > 10.0:
+				_world._companion.instruct_form("rabbit")
+				_phase = "letgo_check"
+			elif _t > 20.0:
+				_fails += _check(false, "the wolf got the wedge moving in time")
+				return _finish()
+		"letgo_check":
+			_fails += _check((_hall["drag"] as Dictionary).is_empty(), "shifted into a rabbit, it lets go")
+			_fails += _check((_wedge["pos"] as Vector2).distance_to(_wedge_start) < 0.5, "and the wedge goes back where it lay")
+			_fails += _check(_world._companion._back_to == null, "and it walks normally again")
+			_world._companion.instruct_form("wolf")
+			_world._companion.position = _wedge_start + Vector2(90, 20)
+			ruin.try_examine(_wedge)
+			var plate_a: Vector2 = ruin._plate_pos(_hall, "a")
 			_fails += _check(not (_hall["drag"] as Dictionary).is_empty(), "examining the wedge starts a push")
 			_fails += _check(String(_hall["wedged"]) == "", "the wedge is not on the plate the moment it's examined")
 			_fails += _check(_wedge_start.distance_to(plate_a) > 60.0, "the wedge starts well away from its plate")

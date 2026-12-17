@@ -457,8 +457,8 @@ defmodule Server.World do
     end
   end
 
-  # The Paired Hall's loose wedge: this player's companion takes it up to drag onto a plate ("drag"), or sets it
-  # down there ("set", only the one dragging). Once set it bears weight on that plate itself (RuinMechanisms).
+  # The Paired Hall's loose wedge: this player's companion takes it up to drag onto a plate ("drag"), sets it
+  # down there ("set", only the one dragging), or lets go of it before then ("drop"). Once set it bears weight on that plate itself (RuinMechanisms).
   defp apply_ward_intent(state, user_id, %{"kind" => "wedge", "ward" => id, "phase" => phase} = payload) do
     id = ward_key(id)
 
@@ -474,6 +474,10 @@ defmodule Server.World do
 
       phase == "set" ->
         %{state | wards: Server.RuinMechanisms.wedge_set(state.wards, id, user_id)}
+
+      # Its companion took a shape too small to drag it and let go: the wedge lies free again.
+      phase == "drop" ->
+        %{state | wards: Server.RuinMechanisms.wedge_release(state.wards, user_id)}
 
       true ->
         state
