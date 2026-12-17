@@ -665,6 +665,54 @@ for room, n in [("rockfall", 10), ("warren", 9), ("entrance", 3), ("sp_warn", 4)
             place("ru_rubble", x, y, 14)
             n -= 1
 
+# the great falls: whole blocks of the vault, heaps where a stretch of it came in, a ceiling slab face up, a column
+# fallen into its drums, a length of wall on its back. The big heaps keep to the walls; blocks, drums and slabs lie
+# out on the floor too. Each sits in a spill of grit (the floor turns to rubble round it) with a few loose stones.
+# Nothing between the wedge and its plate (the drag's line) and nothing in the way of a puzzle or a living piece.
+CLEAR.append(((WEDGE[0] + PLATE_A[0]) / 2, (WEDGE[1] + PLATE_A[1]) / 2, 40))
+BIG = {"ru_heap": 50, "ru_wallfall": 44, "ru_slab": 42, "ru_drums": 34, "ru_block": 22}
+FALLS = [("rockfall", ["ru_heap", "ru_block", "ru_block", "ru_drums", "ru_slab", "ru_heap", "ru_block", "ru_heap", "ru_drums"]),
+         ("warren", ["ru_heap", "ru_heap", "ru_block", "ru_slab", "ru_block", "ru_wallfall", "ru_block", "ru_wallfall", "ru_heap"]),
+         ("threshold", ["ru_heap", "ru_wallfall", "ru_block", "ru_drums", "ru_heap", "ru_block", "ru_slab", "ru_block"]),
+         ("gallery", ["ru_heap", "ru_drums", "ru_block", "ru_slab", "ru_heap", "ru_block", "ru_wallfall", "ru_block", "ru_heap"]),
+         ("entrance", ["ru_heap", "ru_block"]),
+         ("cistern", ["ru_heap", "ru_wallfall", "ru_block", "ru_block", "ru_heap"]),
+         ("grove", ["ru_heap", "ru_slab", "ru_wallfall", "ru_block", "ru_drums", "ru_block"]),
+         ("paired_hall", ["ru_heap", "ru_wallfall", "ru_block", "ru_heap", "ru_block"]),
+         ("sp_thr", ["ru_heap", "ru_block"]), ("sp_gal", ["ru_block", "ru_heap"]), ("sp_warn", ["ru_heap", "ru_block"]),
+         ("sp_cis", ["ru_block", "ru_heap"]), ("sp_grv", ["ru_drums", "ru_block"])]
+falls = []
+for room, kinds in FALLS:
+    r = ROOMS[room]
+    for kind in kinds:
+        rr = BIG[kind]
+        wall = kind in ("ru_heap", "ru_wallfall")
+        for tries in range(800):
+            x, y = rng.uniform(r[0] + rr, r[2] - rr), rng.uniform(r[1] + rr, r[3] - rr)
+            if not room_clear(x, y, rr + 6):
+                continue
+            if wall and room_clear(x, y, rr + 40):
+                continue      # a heap lies against a wall, where the vault came down
+            if not free(x, y, rr + 10) or any(math.hypot(x - fx, y - fy) < rr + fr + 30 for (fx, fy, fr) in falls):
+                continue
+            place(kind, x, y, rr)
+            falls.append((x, y, rr))
+            for k in range(rng.randint(2, 4)):     # loose stones that came down with it
+                a_ = rng.uniform(0, math.tau)
+                d_ = rr + rng.uniform(14, 30)
+                sx, sy = x + math.cos(a_) * d_, y + math.sin(a_) * d_ * 0.7
+                if room_clear(sx, sy, 16) and free(sx, sy, 16):
+                    place("ru_rubble", sx, sy, 14)
+            break
+# the floor round each fall is grit and broken paving (only plain flagstone turns; the halls' own floors stay)
+for (fx, fy, fr) in falls:
+    for j in range(GH):
+        for i in range(GW):
+            cx_, cy_ = centre(i, j)
+            d = math.hypot(cx_ - fx, (cy_ - fy) * 1.3)
+            if d < fr + 26 + vnoise(cx_, cy_, 30, 61) * 24 and grid[j][i] in (FLAG, WORN, MOSSY):
+                grid[j][i] = RUBBLE
+
 # overgrowth: ferns, grass and mushrooms in the damp corners and where the light comes in
 GREEN = {"threshold": 10, "entrance": 6, "gallery": 6, "warren": 5, "rockfall": 8, "cistern": 4, "grove": 40,
          "paired_hall": 3, "sanctum": 22, "sp_thr": 4, "sp_gal": 3, "sp_warn": 4, "sp_cis": 3, "sp_grv": 10}
@@ -881,6 +929,15 @@ RU_KINDS = {
                                {"sprite": "res://assets/sprites/ru_rubble_b.png"},
                                {"sprite": "res://assets/sprites/ru_rubble_c.png"}],
                   "render": "sprite", "foot": 4, "shadow": 14, "sway": 0, "ground_shade": 0},
+    "ru_block": {"variants": [{"sprite": "res://assets/sprites/ru_block_a.png"},
+                              {"sprite": "res://assets/sprites/ru_block_b.png"}],
+                 "render": "sprite", "foot": 4, "shadow": 26, "sway": 0, "ground_shade": 0},
+    "ru_heap": {"variants": [{"sprite": "res://assets/sprites/ru_heap_a.png"},
+                             {"sprite": "res://assets/sprites/ru_heap_b.png"}],
+                "render": "sprite", "foot": 4, "shadow": 58, "sway": 0, "ground_shade": 0},
+    "ru_slab": {"render": "sprite", "foot": 4, "sprite": "res://assets/sprites/ru_slab.png", "shadow": 52, "sway": 0, "ground_shade": 0},
+    "ru_drums": {"render": "sprite", "foot": 4, "sprite": "res://assets/sprites/ru_drums.png", "shadow": 42, "sway": 0, "ground_shade": 0},
+    "ru_wallfall": {"render": "sprite", "foot": 4, "sprite": "res://assets/sprites/ru_wallfall.png", "shadow": 54, "sway": 0, "ground_shade": 0},
 }
 used = sorted({t[2] for t in trees})
 entities = {

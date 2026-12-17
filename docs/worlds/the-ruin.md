@@ -21,7 +21,12 @@
 > thick masonry 48 px high, their tops (caps) drawn above and their faces below, so you walk behind them
 > (`RuinLipView` overhangs in the y-sorted Scenery). Floors are flagstones (worn, mossy, rubble, the Gallery's slate,
 > the Sanctum's pale stone) with scattered pebbles, leaves, puddles and tufts; daylight only where the roof fell in
-> (the Grove) and in the Sanctum. Fallen roof lies in mounds inside rooms. All of it is ONE shader over one quad
+> (the Grove) and in the Sanctum. Fallen roof lies in mounds inside rooms. **The great falls:** every room also has large pieces of the
+> vault that came down (tree kinds, solid, walked behind): whole squared blocks (`ru_block`), great heaps of tumbled
+> blocks against the walls (`ru_heap`), a coffered ceiling slab face up and propped on its end (`ru_slab`), a column
+> fallen into its drums (`ru_drums`) and lengths of wall lying on their backs (`ru_wallfall`), each in a spill of
+> grit (the floor round it turns to rubble) with loose stones by it. Placed by `gen_ruin_world.py` (`FALLS`), clear
+> of every passage, puzzle piece, living piece and the wedge's line; drawn by `ruin_halls.py` (`big_block` and on). All of it is ONE shader over one quad
 > (`StoneGround`, `assets/ru_stone.gdshader`) reading a 16 px material grid and a distance field baked by the
 > generator, so it costs the same however much detail there is. Every puzzle piece (ward doors open and shut, nooks,
 > plates held or free, wedges, reliefs, torches, ember bowls, the brazier, the Warden's lantern, the grove pool) is new

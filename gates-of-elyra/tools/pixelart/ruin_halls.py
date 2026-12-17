@@ -1570,3 +1570,278 @@ def pool(seed, r=POOL_R):
         pad &= ~notch
         rgb[pad] = _q(np.where(ys < py, 0.7, 0.45), GRASS)[pad]
     return _rgba(rgb, a, outline=False)
+
+
+# ================================================================ large rubble (the ruin has been falling a long time)
+def _polym(w, h, pts):
+    from PIL import ImageDraw
+    im = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(im).polygon([(float(x), float(y)) for (x, y) in pts], fill=1)
+    return np.array(im) > 0
+
+
+def _box_masks(w, h, x, y, bw, bd, bh, skew=0):
+    """An oblique block: its top face (bw wide, bd deep, sheared by skew as it comes toward you), its front face
+    (bh high) and the end face the shear shows. (x, y) is the top face's back-left corner."""
+    top = _polym(w, h, [(x, y), (x + bw, y), (x + bw + skew, y + bd), (x + skew, y + bd)])
+    front = _polym(w, h, [(x + skew, y + bd), (x + bw + skew, y + bd), (x + bw + skew, y + bd + bh),
+                          (x + skew, y + bd + bh)])
+    if skew > 0:
+        side = _polym(w, h, [(x, y), (x + skew, y + bd), (x + skew, y + bd + bh), (x, y + bh)])
+        side_v = 0.6       # the left end, toward the light
+    else:
+        side = _polym(w, h, [(x + bw, y), (x + bw + skew, y + bd), (x + bw + skew, y + bd + bh), (x + bw, y + bh)])
+        side_v = 0.3
+    side &= ~top & ~front
+    front &= ~top
+    return top, front, side, side_v
+
+
+def _block(rgb, a, rng, seed, x, y, bw, bd, bh, skew=0, pal=WALL, tone=0.0, cracks=1, chip=True, courses=0):
+    """Paint one fallen block of dressed stone, lit from the upper left: a lit top with a bright front arris, a
+    mid front, a lit or shaded end; a chipped corner, a crack or two. `courses` scores the top face with that many
+    mortar lines (a piece of wall come down whole, lying on its back)."""
+    h, w = a.shape
+    top, front, side, side_v = _box_masks(w, h, x, y, bw, bd, bh, skew)
+    if chip:
+        cx = x + bw + skew if rng.random() < 0.5 else x + skew
+        cs = rng.randint(3, max(4, min(bw, bh) // 2))
+        cut = _polym(w, h, [(cx - cs, y + bd + bh + 1), (cx + cs, y + bd + bh + 1), (cx + cs, y + bd + bh - cs),
+                            (cx - cs, y + bd + bh - cs)]) & _polym(w, h, [(cx, y + bd + bh - cs - 2),
+                            (cx + (cs + 2) * (1 if cx > x + bw / 2 else -1), y + bd + bh + 1), (cx, y + bd + bh + 1)])
+        front &= ~cut
+        side &= ~cut
+    grain = (_value_noise(w, h, 2.2, seed) - 0.5) * 0.16 + (_value_noise(w, h, 6.0, seed + 1) - 0.5) * 0.08
+    ys, xs = np.mgrid[0:h, 0:w]
+    vt = np.full((h, w), 0.76 + tone) + grain
+    # the front arris catches the light; the back edge is a touch darker
+    edge = top & ~np.roll(top, -1, axis=0)
+    vt = np.where(edge, 0.92 + tone, vt)
+    if courses:
+        for k in range(1, courses + 1):
+            yy = y + bd * k / (courses + 1)
+            line = top & (np.abs(ys + 0.5 - yy) < 0.6)
+            vt = np.where(line, 0.36 + tone, vt)
+            # the joints between blocks in each course, staggered
+            step = rng.randint(10, 16)
+            off = rng.randint(0, step)
+            for jx in range(int(x) + off, int(x + bw + abs(skew)), step):
+                j = top & (np.abs(xs + 0.5 - (jx + (ys - y) * skew / max(1, bd))) < 0.6) & \
+                    (ys >= yy - bd / (courses + 1)) & (ys < yy)
+                vt = np.where(j, 0.38 + tone, vt)
+    vf = np.full((h, w), 0.42 + tone) + grain
+    vf = np.where(front & (ys >= y + bd + bh - 2), 0.3 + tone, vf)    # its foot in its own shadow
+    vs = np.full((h, w), side_v + tone) + grain
+    _put(rgb, a, side, _q(vs, pal))
+    _put(rgb, a, front, _q(vf, pal))
+    _put(rgb, a, top, _q(vt, pal))
+    # cracks across the top and down the front
+    for _ in range(cracks):
+        px, py = rng.uniform(x + 3, x + bw - 3), y + 1
+        for k in range(int(bd + bh)):
+            ix, iy = int(px + (py - y) * skew / max(1, bd)), int(py)
+            if 0 <= ix < w and 0 <= iy < h and (top[iy, ix] or front[iy, ix]):
+                rgb[iy, ix] = pal[1]
+            py += 1
+            px += rng.choice((-1, 0, 0, 1))
+    return top | front | side
+
+
+def _chips(rgb, a, rng, seed, cx, cy, rx, ry, n, pal=WALL):
+    """Small broken stone round the foot of something that fell: lit tops, dark undersides."""
+    h, w = a.shape
+    for _ in range(n):
+        ang = rng.uniform(0, math.tau)
+        d = math.sqrt(rng.random())
+        x = cx + math.cos(ang) * rx * d
+        y = cy + math.sin(ang) * ry * d
+        s = rng.randint(2, 4)
+        m = _polym(w, h, [(x, y), (x + s, y - 1), (x + s + 1, y + s - 1), (x + 1, y + s)]) & ~a
+        if not m.any():
+            continue
+        v = np.where(_polym(w, h, [(x, y), (x + s, y - 1), (x + s, y + 1), (x, y + 1)]), 0.74, 0.38)
+        _put(rgb, a, m, _q(v + rng.uniform(-0.06, 0.06), pal))
+
+
+def _dust(rgb, a, rng, seed, cx, cy, rx, ry, pal=WALL):
+    """A low spill of grit and broken stone the big pieces sit in: dithered, darker toward its rim."""
+    h, w = a.shape
+    ys, xs = np.mgrid[0:h, 0:w].astype(float)
+    ang = np.arctan2(ys - cy, xs - cx)
+    wob = 1.0 + np.sin(ang * 4 + seed) * 0.1 + np.sin(ang * 9 + seed * 2) * 0.06
+    d = np.sqrt(((xs - cx) / rx) ** 2 + ((ys - cy) / ry) ** 2) / wob
+    n = _value_noise(w, h, 4.0, seed + 30)
+    m = (d <= 1.0) & ((d < 0.7) | (n > d - 0.2))
+    gy, gx = np.gradient(-d)
+    lam = np.clip(-(gx * 0.7 + gy * 0.9) * 30 + 0.45, 0, 1)
+    v = 0.26 + lam * 0.34 + (n - 0.5) * 0.2 + (_value_noise(w, h, 9.0, seed + 31) - 0.5) * 0.18
+    _put(rgb, a, m, _q(v, pal))
+    return m
+
+
+def big_block(seed, w=72, h=62):
+    """One great squared block of the vault, come down whole and landed askew: cracked, a corner knocked off, moss
+    on its top. Its collision is a circle of about 15 under its middle; feet 4 px above the bottom."""
+    rng = random.Random(seed)
+    rgb, a = _canvas(w, h)
+    foot = h - 4
+    _dust(rgb, a, rng, seed, w / 2, foot - 5, w * 0.46, 9)
+    bw, bd, bh = rng.randint(40, 48), rng.randint(16, 20), rng.randint(19, 24)
+    skew = rng.choice((-8, -6, 6, 8))
+    x = (w - bw - abs(skew)) / 2 + max(0, -skew)
+    y = foot - bd - bh - 1
+    _block(rgb, a, rng, seed, x, y, bw, bd, bh, skew, cracks=3)
+    _chips(rgb, a, rng, seed, w / 2, foot - 2, w * 0.45, 5, 14)
+    _moss_on(rgb, a, seed + 3, 0.45)
+    return _rgba(rgb, a, shadow=(w / 2 + 3, foot, w * 0.5, 5))
+
+
+def big_heap(seed, w=156, h=100, n=34):
+    """A great heap where a stretch of vault fell in: dressed blocks of every size tumbled on each other in three
+    tiers, over a spill of grit; the odd one standing on end. Collision about 30; feet 4 px above the bottom."""
+    rng = random.Random(seed)
+    rgb, a = _canvas(w, h)
+    foot = h - 4
+    _dust(rgb, a, rng, seed, w / 2, foot - 10, w * 0.48, 19)
+    pieces = []
+    for k in range(n):
+        tier = 0 if k < n * 0.5 else (1 if k < n * 0.82 else 2)
+        bw = rng.randint(14, 30) - tier * 3
+        bd = rng.randint(7, 12)
+        bh = rng.randint(9, 16)
+        if rng.random() < 0.15:           # one on end
+            bw, bh = bw // 2 + 3, bh + 6
+        spread = w * (0.4 - tier * 0.12)
+        x = w / 2 - bw / 2 + rng.uniform(-spread, spread)
+        x = max(2, min(w - bw - 8, x))
+        y = foot - bd - bh - 4 - tier * 14 - rng.uniform(0, 6) + abs(x + bw / 2 - w / 2) * 0.12 * (tier + 1)
+        pieces.append((y + bd + bh, x, y, bw, bd, bh, rng.choice((-4, -3, 3, 4, 0)), tier))
+    for (_, x, y, bw, bd, bh, skew, tier) in sorted(pieces, key=lambda p: (p[7] * 0.0 + p[0])):
+        _block(rgb, a, rng, seed + int(x * 7 + y), x, y, bw, bd, bh, skew, tone=rng.uniform(-0.06, 0.05),
+               cracks=rng.randint(0, 1), chip=rng.random() < 0.6)
+    _chips(rgb, a, rng, seed, w / 2, foot - 3, w * 0.48, 7, 30)
+    _moss_on(rgb, a, seed + 4, 0.22)
+    ys = np.mgrid[0:h, 0:w][0]
+    ferns = a & (_value_noise(w, h, 2.5, seed + 8) > 0.8) & (ys < foot - 10)
+    rgb[ferns] = _q(0.5 + (_value_noise(w, h, 1.2, seed + 9) - 0.5) * 0.6, FERN)[ferns]
+    return _rgba(rgb, a, shadow=(w / 2 + 3, foot, w * 0.5, 7))
+
+
+def ceiling_slab(seed, w=140, h=80):
+    """A great slab of the vault's ceiling lying face up where it fell, one end propped on the rubble under it: you
+    see its carved coffers, cracked across; its broken end jagged. Collision about 26; feet 4 px above the bottom."""
+    rng = random.Random(seed)
+    rgb, a = _canvas(w, h)
+    foot = h - 4
+    _dust(rgb, a, rng, seed, w / 2, foot - 9, w * 0.48, 15)
+    # what props it up, at its right end
+    for k in range(4):
+        _block(rgb, a, rng, seed + 50 + k, w * 0.6 + k * 8 - 4, foot - 24 - (k % 2) * 4, rng.randint(14, 19), 7,
+               rng.randint(10, 13), rng.choice((-3, 3)), tone=-0.05, cracks=0)
+    # the slab: a long top face rising toward its propped end, a thick front edge
+    x0, x1 = 8, w - 12
+    yl, yr = foot - 13, foot - 36
+    dep = 24
+    th = 9
+    jag = [(x1 - 2 + rng.uniform(-3, 3), yr - dep + k * dep / 5 + rng.uniform(-1, 1)) for k in range(6)]
+    top_pts = [(x0, yl - dep)] + [(x1 - 4, yr - dep)] + jag + [(x1 - 4, yr), (x0, yl)]
+    top = _polym(w, h, top_pts)
+    front = _polym(w, h, [(x0, yl), (x1 - 4, yr), (x1 - 4, yr + th), (x0, yl + th)]) & ~top
+    end = _polym(w, h, [(x0, yl - dep), (x0, yl), (x0, yl + th), (x0 - 4, yl + th - 2), (x0 - 4, yl - dep + 2)]) & ~top
+    ys, xs = np.mgrid[0:h, 0:w].astype(float)
+    grain = (_value_noise(w, h, 2.4, seed) - 0.5) * 0.14
+    # its carved face: a grid of sunk coffers (in the slab's own sloping frame), each with a lit lower-right lip
+    slope = (yr - yl) / (x1 - 4 - x0)
+    u = xs - x0
+    vv = ys - (yl - dep + slope * u)         # 0 at the back edge, dep at the front
+    cu, cv = (u - 4) % 18, (vv - 3) % 10.0
+    coffer = top & (cu < 13) & (cv < 6.5) & (u > 2) & (vv > 1) & (vv < dep - 1)
+    vt = np.full((h, w), 0.66) + grain
+    vt = np.where(coffer, 0.48, vt)
+    vt = np.where(coffer & (cu < 1.2), 0.36, vt)
+    vt = np.where(coffer & (cv < 1.0), 0.34, vt)
+    vt = np.where(top & (vv > dep - 1.5), 0.84, vt)
+    _put(rgb, a, end, _q(np.full((h, w), 0.58) + grain, FLAG))
+    _put(rgb, a, front, _q(np.full((h, w), 0.36) + grain, FLAG))
+    _put(rgb, a, top, _q(vt, FLAG))
+    # the break across it
+    px, py = x0 + (x1 - x0) * rng.uniform(0.35, 0.55), 0.0
+    for k in range(dep + th + 2):
+        ix = int(px)
+        iy = int(yl - dep + slope * (px - x0) + k)
+        if 0 <= ix < w and 0 <= iy < h and a[iy, ix]:
+            rgb[iy, ix] = FLAG[0]
+            if ix + 1 < w and a[iy, ix + 1]:
+                rgb[iy, ix + 1] = FLAG[1]
+        px += rng.choice((-1, 0, 1))
+    _chips(rgb, a, rng, seed, w / 2, foot - 3, w * 0.46, 7, 22, pal=FLAG)
+    _moss_on(rgb, a, seed + 5, 0.35)
+    return _rgba(rgb, a, shadow=(w / 2 + 3, foot, w * 0.5, 6))
+
+
+def column_drums(seed, w=118, h=70):
+    """A column come apart into its drums: two lying where they rolled, one still upright, fluted, their broken
+    faces pale. Collision about 22; feet 4 px above the bottom."""
+    rng = random.Random(seed)
+    rgb, a = _canvas(w, h)
+    foot = h - 4
+    _dust(rgb, a, rng, seed, w / 2, foot - 6, w * 0.46, 12)
+    ys, xs = np.mgrid[0:h, 0:w].astype(float)
+
+    def lying(x0, x1, cy, r, flip):
+        body = (xs >= x0) & (xs < x1) & (np.abs(ys - cy) < r)
+        t = (ys - (cy - r)) / (2 * r)
+        v = 0.3 + 0.62 * np.clip(1.0 - np.abs(t - 0.3) * 1.9, 0, 1) + (_value_noise(w, h, 2, seed + x0) - 0.5) * 0.1
+        v = np.where(((ys - (cy - r)) % 4 >= 3) & (t > 0.1) & (t < 0.9), v - 0.12, v)   # flutes run along it
+        _put(rgb, a, body & ~a, _q(v, WALL))
+        ex = x0 if flip else x1
+        face = ((xs - ex) / (r * 0.45)) ** 2 + ((ys - cy) / r) ** 2 <= 1
+        fv = np.where(((xs - ex) / (r * 0.3)) ** 2 + ((ys - cy) / (r * 0.7)) ** 2 <= 1, 0.62, 0.78)
+        fv = fv + (_value_noise(w, h, 3, seed + 7 + x0) - 0.5) * 0.16
+        _put(rgb, a, face, _q(fv, WALL))
+
+    # the upright drum at the back
+    ux, ur, uh = w * rng.uniform(0.55, 0.7), 15, rng.randint(22, 28)
+    uy = foot - 20
+    shaft = (np.abs(xs - ux) < ur) & (ys > uy - uh) & (ys <= uy)
+    sv = _cyl_shade(w, h, ux - ur, ux + ur, 0.46, 0.42, seed + 2)
+    sv = np.where(((xs - (ux - ur)) % 4 == 3), sv - 0.12, sv)
+    _put(rgb, a, shaft, _q(sv, WALL))
+    lid = ((xs - ux) / ur) ** 2 + ((ys - (uy - uh)) / 6.0) ** 2 <= 1
+    _put(rgb, a, lid, _q(np.full((h, w), 0.8) + (_value_noise(w, h, 3, seed + 3) - 0.5) * 0.14, WALL))
+    # two lying in front, one slewed further forward
+    lying(6, int(w * 0.52), foot - 20, 11, False)
+    lying(int(w * 0.38), w - 9, foot - 11, 11, True)
+    _chips(rgb, a, rng, seed, w / 2, foot - 2, w * 0.46, 6, 20)
+    _moss_on(rgb, a, seed + 6, 0.4)
+    return _rgba(rgb, a, shadow=(w / 2 + 3, foot, w * 0.5, 5))
+
+
+def wall_fall(seed, w=148, h=74):
+    """A stretch of wall that came down whole and lies on its back: its coursed face looking up at the vault, both
+    ends broken off ragged, loose blocks round it. Collision about 26; feet 4 px above the bottom."""
+    rng = random.Random(seed)
+    rgb, a = _canvas(w, h)
+    foot = h - 4
+    _dust(rgb, a, rng, seed, w / 2, foot - 9, w * 0.48, 15)
+    bw, bd, bh = w - 44, 30, 13
+    x, y = 22, foot - bd - bh - 6
+    m = _block(rgb, a, rng, seed, x, y, bw, bd, bh, skew=rng.choice((-4, 4)), courses=3, cracks=2, chip=False)
+    # ragged broken ends: eat into both ends with jagged notches
+    for ex, sgn in ((x, 1), (x + bw, -1)):
+        for k in range(5):
+            yy = y + rng.uniform(0, bd + bh)
+            d = rng.randint(3, 9)
+            cut = _polym(w, h, [(ex - 9 * sgn, yy - 4), (ex + d * sgn, yy), (ex - 9 * sgn, yy + 5)])
+            hit = cut & m
+            rgb[hit] = 0
+            a &= ~hit
+    # blocks that came loose from it
+    for k in range(3):
+        side = -1 if k % 2 == 0 else 1
+        bx = (x - 16) if side < 0 else (x + bw - 4)
+        _block(rgb, a, rng, seed + 70 + k, bx + rng.uniform(-2, 6), foot - 20 - rng.uniform(0, 8), rng.randint(13, 18),
+               7, rng.randint(9, 12), rng.choice((-3, 3)), tone=-0.04, cracks=0)
+    _chips(rgb, a, rng, seed, w / 2, foot - 3, w * 0.48, 7, 26)
+    _moss_on(rgb, a, seed + 7, 0.5)
+    return _rgba(rgb, a, shadow=(w / 2 + 3, foot, w * 0.5, 6))

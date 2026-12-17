@@ -10,7 +10,8 @@ Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe
   assets/sprites/items/ru_flame.png              the Use button's picture for sending the flame
   assets/sprites/ru_halls.png                    the buried halls' ground atlas: floors, wall tops, wall faces (ru_stone.gdshader)
   assets/sprites/ru_pieces.png + data/ru_pieces.json   the wards and the story in stone, drawn by RuinArt
-  assets/sprites/ru_pillar*.png, ru_statue.png, ru_urn.png, ru_rubble_*.png   the halls' standing things (tree kinds)
+  assets/sprites/ru_pillar*.png, ru_statue.png, ru_urn.png, ru_rubble_*.png,
+  assets/sprites/ru_block_*, ru_heap_*, ru_slab, ru_drums, ru_wallfall   more of the halls' standing things (tree kinds)
   assets/sprites/ru_prop_<type>_base.png        the Ruin's props (the facade, the steps, rubble, a basin...)
 
 Prefix ru_, so it edits no shared art. The Ruin's director (mechanics/worlds/the-ruin.gd) draws them itself. Requires
@@ -55,6 +56,9 @@ def export_halls():
         "ru_statue": halls.statue(3), "ru_urn": halls.urn(4),
         "ru_rubble_a": halls.rubble(5), "ru_rubble_b": halls.rubble(6, w=34, h=24, n=5),
         "ru_rubble_c": halls.rubble(7, w=46, h=30, n=9),
+        "ru_block_a": halls.big_block(31), "ru_block_b": halls.big_block(32),
+        "ru_heap_a": halls.big_heap(33), "ru_heap_b": halls.big_heap(34),
+        "ru_slab": halls.ceiling_slab(35), "ru_drums": halls.column_drums(36), "ru_wallfall": halls.wall_fall(37),
     }
     standing["ru_proc_stone"] = halls.proc_stone()
     for name, img in standing.items():
