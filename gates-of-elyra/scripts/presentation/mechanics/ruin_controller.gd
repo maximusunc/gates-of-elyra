@@ -37,6 +37,8 @@ var _interactables: Array = []  # the controller's master list (shared ref), for
 # per-ward geometry for our own detection plus local flags mirroring the server (found/open) and which
 # intents we've already sent. Empty in worlds without a "ruin" spec block.
 var _wards: Array = []
+## How a friend's companion is found as drawn here (by player id): the host's presence, unless a test stands one in.
+var peer_lookup: Callable = Callable()
 var _seeking := false   # true while a "go look" search is out, so only a delegated sweep uncovers a plate
 var _seek_armed := false  # true once we've actually seen the companion take up the search (behavior "seek")
 var _gloom := 0.0
@@ -152,6 +154,10 @@ func _setup_ruin(data: Dictionary) -> void:
 			"assigned": "",
 			"wedged": "",
 			"drag": {},
+			"wedge_srv": null,        # the server's wedge as last heard: null (lying free) or { plate, by, set }
+			"wedge_set_t": -1.0,
+			"wedge_set_sent": false,      # ours just came to rest: seconds it has lain there (we tell the server at HALL_HOLD)
+			"wedge_home": Vector2.ZERO,
 			"on_t": occ_sent.duplicate(),
 			"occ_sent": occ_sent,
 			"refresh": 0.0,
@@ -162,6 +168,10 @@ func _setup_ruin(data: Dictionary) -> void:
 			"uncover_sent": false,
 			"occupied_sent": false,
 		}
+		if is_paired:
+			var we := _wedge_entry(ward)
+			if not we.is_empty():
+				ward["wedge_home"] = we["pos"]
 		_wards.append(ward)
 		# The dark chamber whose gloom we lift on lighting (the light-ward with a region).
 		if is_light and (ward["region_rect"] as Rect2).get_area() > 0.0:
@@ -229,8 +239,11 @@ func try_examine(entry: Dictionary) -> bool:
 	# reported even after the companion leaves.
 	var hw := _paired_ward_for_wedge(id)
 	if not hw.is_empty() and not bool(hw["open"]):
+		var srv: Variant = hw["wedge_srv"]
 		if String(hw["wedged"]) != "":
 			_host.show_hint("The wedge sits square on the plate, holding it down.")
+		elif bool((hw["drag"] as Dictionary).get("remote", false)) or (srv is Dictionary and String(srv.get("by", "")) != Net.local_id()):
+			_host.show_hint("Someone else's companion has hold of the wedge.")
 		elif not (hw["drag"] as Dictionary).is_empty():
 			_host.show_hint("Your companion's already at it, nosing the wedge along.")
 		else:
@@ -331,6 +344,7 @@ func _on_ward_state(wards: Array) -> void:
 			if plates_state is Dictionary:
 				for p in w["plates"]:
 					_world_art.set_lit(int(p["render"]), bool((plates_state as Dictionary).get(String(p["key"]), false)))
+			_adopt_wedge(w, entry.get("wedge"))
 			if bool(entry.get("open", false)) and not bool(w["open"]):
 				_open_ward(w)
 			continue
@@ -417,9 +431,9 @@ func _update_hall(w: Dictionary, cpos: Vector2, delta: float) -> void:
 			_companion.issue_command("settle", _plate_pos(w, String(w["assigned"])), { "stop": HALL_STOP })
 	for p in w["plates"]:
 		var key := String(p["key"])
-		# Weight counts once something has been ON the plate for HALL_HOLD: our companion standing in its
-		# middle, or the wedge set down on it. Stepping off lets go at once.
-		var bearing := cpos.distance_to(p["pos"]) <= HALL_ON_R or String(w["wedged"]) == key
+		# Our companion's weight counts once it has stood in the plate's middle for HALL_HOLD; stepping off lets
+		# go at once. (The wedge's weight is the server's to count, once we've told it the wedge is down.)
+		var bearing := cpos.distance_to(p["pos"]) <= HALL_ON_R
 		w["on_t"][key] = (float(w["on_t"][key]) + delta) if bearing else 0.0
 		var on := float(w["on_t"][key]) >= HALL_HOLD
 		if on != bool(w["occ_sent"][key]):
@@ -437,6 +451,7 @@ func _begin_wedge_push(w: Dictionary, key: String, entry: Dictionary) -> void:
 	var dir := (to - from).normalized() if to.distance_to(from) > 1.0 else Vector2.UP
 	w["drag"] = { "key": key, "entry": entry, "from": from, "to": to, "dir": dir, "t": 0.0,
 		"along": 0.0, "phase": "fetch", "clock": 0.0 }
+	Net.send_ward_wedge(String(w["id"]), "drag", key)
 	_companion.issue_command("settle", from + dir * WEDGE_LEAD, { "stop": 5.0 })
 	_host.show_hint("Your companion trots over to the wedge and takes hold of it.")
 
@@ -445,8 +460,30 @@ func _begin_wedge_push(w: Dictionary, key: String, entry: Dictionary) -> void:
 ## wedge trails behind it along the line between them (it only ever moves forward, so a sidestep doesn't pull it
 ## back). Set down on the plate, the wedge holds it. A drag that stalls finishes by itself.
 func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
+	# Ours has come to rest: once it has lain there HALL_HOLD, tell the server it's down (it then holds the plate).
+	if float(w["wedge_set_t"]) >= 0.0:
+		w["wedge_set_t"] = float(w["wedge_set_t"]) + delta
+		if float(w["wedge_set_t"]) >= HALL_HOLD:
+			w["wedge_set_t"] = -1.0
+			w["wedge_set_sent"] = true
+			Net.send_ward_wedge(String(w["id"]), "set")
 	var d: Dictionary = w["drag"]
 	if d.is_empty():
+		return
+	if bool(d.get("remote", false)):
+		# A friend's companion is dragging it: trail it behind that companion as it's drawn here. Where it comes to
+		# rest is the server's word (its "set"), so this never finishes by itself.
+		var rc: Node2D = null
+		if peer_lookup.is_valid():
+			rc = peer_lookup.call(String(d["by"]))
+		elif _host.has_method("peer_companion"):
+			rc = _host.peer_companion(String(d["by"]))
+		if rc != null:
+			var rlen := (d["from"] as Vector2).distance_to(d["to"])
+			var ra := clampf(maxf(float(d["along"]), (rc.position - (d["from"] as Vector2)).dot(d["dir"]) - WEDGE_LEAD), 0.0, rlen)
+			if ra != float(d["along"]):
+				d["along"] = ra
+				_set_wedge_pos(w, d, (d["from"] as Vector2) + (d["dir"] as Vector2) * ra)
 		return
 	d["clock"] = float(d["clock"]) + delta
 	var from: Vector2 = d["from"]
@@ -473,6 +510,7 @@ func _update_wedge_push(w: Dictionary, cpos: Vector2, delta: float) -> void:
 				_set_wedge_pos(w, d, to)
 				w["wedged"] = String(d["key"])
 				w["drag"] = {}
+				w["wedge_set_t"] = 0.0
 				_host.show_hint("The wedge grinds onto the plate and settles; the stone holds it down. Now send your companion to stand the other.")
 
 
@@ -480,6 +518,46 @@ func _set_wedge_pos(w: Dictionary, d: Dictionary, pos: Vector2) -> void:
 	var entry: Dictionary = d["entry"]
 	entry["pos"] = pos
 	_world_art.move_interactable(_render_index_for_id(String(w["wedge_id"])), pos)
+
+
+## The server's wedge for this hall arrived: draw what it says. Set down: on its plate, for everyone. Being dragged
+## by a friend: trail it behind their companion (_update_wedge_push). Back to lying free after it wasn't (the room
+## emptied, or its dragger left before setting it down): home again. Our own drag is ours to animate meanwhile.
+func _adopt_wedge(w: Dictionary, srv: Variant) -> void:
+	var before: Variant = w["wedge_srv"]
+	w["wedge_srv"] = srv if srv is Dictionary else null
+	var entry := _wedge_entry(w)
+	if entry.is_empty():
+		return
+	if not (srv is Dictionary):
+		if before is Dictionary:
+			w["drag"] = {}
+			w["wedged"] = ""
+			w["wedge_set_t"] = -1.0
+			_set_wedge_pos(w, { "entry": entry }, w["wedge_home"])
+		return
+	var plate := String(srv.get("plate", ""))
+	var to := _plate_pos(w, plate) + Vector2(0, 2)
+	if bool(srv.get("set", false)):
+		w["drag"] = {}
+		w["wedged"] = plate
+		_set_wedge_pos(w, { "entry": entry }, to)
+		return
+	var by := String(srv.get("by", ""))
+	if by == Net.local_id() or bool((w["drag"] as Dictionary).get("remote", false)):
+		return
+	var from: Vector2 = entry["pos"]
+	var dir := (to - from).normalized() if to.distance_to(from) > 1.0 else Vector2.UP
+	w["drag"] = { "key": plate, "entry": entry, "from": from, "to": to, "dir": dir, "along": 0.0,
+		"phase": "push", "clock": 0.0, "remote": true, "by": by }
+
+
+## The controller's own entry for a paired ward's wedge (its examine bubble follows it as it moves), or {}.
+func _wedge_entry(w: Dictionary) -> Dictionary:
+	for e in _interactables:
+		if String(e.get("id", "")) == String(w["wedge_id"]):
+			return e
+	return {}
 
 
 ## The unopened paired ward whose chamber you're standing in, else {} (region-gated like the Cistern,

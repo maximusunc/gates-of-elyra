@@ -1,8 +1,9 @@
 extends SceneTree
-## Headless smoke test for the Ruin's Paired Hall, played alone: examine the loose wedge and your companion pushes it
+## Headless smoke test for the Ruin's Paired Hall, played alone: examine the loose wedge and your companion drags it
 ## across the floor onto the nearer plate (it slides there, it doesn't appear); then "Go look" sends the companion to
 ## STAND ON the other plate (in its middle, not beside it); and each plate only counts as held once its weight has
-## been on it for half a second. Net isn't joined, so we read what the controller would report (occ_sent).
+## been on it for half a second. The wedge is shared: the server's word puts it down, and a friend's drag trails it
+## behind their companion here. Net isn't joined, so we read what the controller would report (occ_sent).
 ##   godot --headless --path gates-of-elyra --fixed-fps 60 --script res://tests/smoke_ruin_hall.gd
 
 var _world: Node
@@ -19,6 +20,8 @@ var _a_sent_at := -1.0
 var _on_b_at := -1.0
 var _b_sent_at := -1.0
 var _closest_b := INF
+var _friend: Node2D
+var _friend_path := 0
 
 
 func _process(delta: float) -> bool:
@@ -68,19 +71,42 @@ func _process(delta: float) -> bool:
 				_wedge_path += 1
 			if _wedged_at < 0.0 and String(_hall["wedged"]) == "a":
 				_wedged_at = _t
-			if _a_sent_at < 0.0 and bool(_hall["occ_sent"]["a"]):
+			if _a_sent_at < 0.0 and bool(_hall["wedge_set_sent"]):
 				_a_sent_at = _t
 			if _a_sent_at >= 0.0:
 				_fails += _check(_wedged_at >= 0.0, "the wedge came to rest on plate a (after %.1f s)" % _wedged_at)
 				_fails += _check(_wedge_path >= 20, "the wedge slid across the floor (%d frames on the way)" % _wedge_path)
 				_fails += _check((_wedge["pos"] as Vector2).distance_to(plate_a) <= 4.0, "it sits on the plate's middle")
-				_fails += _check(_a_sent_at - _wedged_at >= 0.45, "plate a counted only after half a second (%.2f s)" % (_a_sent_at - _wedged_at))
+				_fails += _check(_a_sent_at - _wedged_at >= 0.45, "the server is told it's down only after half a second (%.2f s)" % (_a_sent_at - _wedged_at))
+				_fails += _check(not bool(_hall["occ_sent"]["a"]), "the wedge's weight is the server's to count, not reported as ours")
 				ruin.try_seek()
 				_fails += _check(String(_hall["assigned"]) == "b", "Go look sends the companion to the other plate")
 				_phase = "stand"
 				_t = 0.0
 			elif _t > 25.0:
 				_fails += _check(false, "the push finished in time (wedged=%s, wedge at %s)" % [_hall["wedged"], _wedge["pos"]])
+				return _finish()
+		"friend":
+			# a friend's companion walks the wedge's line toward plate a; the wedge trails behind it
+			var plate_a: Vector2 = ruin._plate_pos(_hall, "a")
+			var dir: Vector2 = (plate_a - _wedge_start).normalized()
+			var goal: Vector2 = plate_a + Vector2(0, 2) + dir * ruin.WEDGE_LEAD
+			_friend.position = _friend.position.move_toward(goal, 60.0 * delta)
+			var wp: Vector2 = _wedge["pos"]
+			if wp.distance_to(_wedge_start) > 8.0 and wp.distance_to(plate_a) > 8.0:
+				_friend_path += 1
+				_fails += 0 if absf((_friend.position - wp).dot(dir) - ruin.WEDGE_LEAD) <= 2.0 else _check(false, "the wedge trails the friend's companion")
+			if _friend.position.distance_to(goal) < 0.5:
+				_fails += _check(_friend_path >= 20, "a friend's drag slides the wedge here too (%d frames)" % _friend_path)
+				_fails += _check(wp.distance_to(plate_a + Vector2(0, 2)) <= 1.0, "it reaches their plate with their companion")
+				ruin.try_examine(_wedge)
+				_fails += _check(String(_hall["wedged"]) == "", "it isn't ours to set down")
+				ruin._on_ward_state([{ "id": "paired_hall", "open": false, "plates": { "a": true, "b": false },
+					"wedge": { "plate": "a", "by": "friend", "set": true } }])
+				_fails += _check(String(_hall["wedged"]) == "a" and (_hall["drag"] as Dictionary).is_empty(), "the server's set puts it down for us too")
+				return _finish()
+			elif _t > 20.0:
+				_fails += _check(false, "the friend's drag finished in time")
 				return _finish()
 		"stand":
 			var plate_b: Vector2 = ruin._plate_pos(_hall, "b")
@@ -94,11 +120,33 @@ func _process(delta: float) -> bool:
 				_fails += _check(_closest_b <= 6.0, "the companion stands ON plate b (closest %.1f px)" % _closest_b)
 				_fails += _check(d <= ruin.HALL_ON_R, "and stays on it (%.1f px)" % d)
 				_fails += _check(_b_sent_at - _on_b_at >= 0.45, "plate b counted only after half a second on it (%.2f s)" % (_b_sent_at - _on_b_at))
-				return _finish()
+				_friend_start()
+				_phase = "friend"
+				_t = 0.0
 			elif _t > 25.0:
 				_fails += _check(false, "the companion reached plate b in time (closest %.1f px)" % _closest_b)
 				return _finish()
 	return false
+
+
+## The server echoes our own set wedge, then the room empties (the wedge lies free again, so it goes home); then a
+## friend's companion takes it up.
+func _friend_start() -> void:
+	var ruin = _world._ruin
+	ruin._on_ward_state([{ "id": "paired_hall", "open": false, "plates": { "a": true, "b": true },
+		"wedge": { "plate": "a", "by": root.get_node("/root/Net").local_id(), "set": true } }])
+	_fails += _check(String(_hall["wedged"]) == "a", "the server's echo of our set wedge keeps it on plate a")
+	ruin._on_ward_state([{ "id": "paired_hall", "open": false, "plates": { "a": false, "b": false }, "wedge": null }])
+	_fails += _check(String(_hall["wedged"]) == "" and (_wedge["pos"] as Vector2).distance_to(_wedge_start) < 0.5, "a freed wedge goes back where it lay")
+	var plate_a: Vector2 = ruin._plate_pos(_hall, "a")
+	var dir: Vector2 = (plate_a - _wedge_start).normalized()
+	_friend = Node2D.new()
+	_friend.position = _wedge_start + dir * ruin.WEDGE_LEAD
+	_world.add_child(_friend)
+	ruin.peer_lookup = func(id: String) -> Node2D: return _friend if id == "friend" else null
+	ruin._on_ward_state([{ "id": "paired_hall", "open": false, "plates": { "a": false, "b": false },
+		"wedge": { "plate": "a", "by": "friend", "set": false } }])
+	_fails += _check(bool((_hall["drag"] as Dictionary).get("remote", false)), "a friend's drag is followed here")
 
 
 func _finish() -> bool:

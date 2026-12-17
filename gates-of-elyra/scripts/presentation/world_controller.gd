@@ -854,6 +854,11 @@ func peer_count() -> int:
 	return _presence_dir.peer_count()
 
 
+## A friend's companion as drawn here, or null (the Ruin trails a friend's wedge behind it).
+func peer_companion(peer_id: String) -> Node2D:
+	return _presence_dir.peer_companion(peer_id)
+
+
 ## Whether an animated day→dusk cycle currently owns the day tint (so the Ruin's gloom stands down).
 func is_daycycle_enabled() -> bool:
 	return _day_enabled

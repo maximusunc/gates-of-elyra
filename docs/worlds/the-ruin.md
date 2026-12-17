@@ -34,7 +34,13 @@
 > takes hold of it and drags it across the floor onto the nearer plate (`RuinController._update_wedge_push`; it finishes
 > by itself if the way is blocked). Sent to the other plate, the companion walks onto its middle (a settle order's
 > `command_meta.stop`), and a plate only counts once its weight has been on it for half a second (`HALL_HOLD`), so the
-> door gives way a breath after it's held, not the instant something brushes it. Test: `smoke_ruin_hall`.
+> door gives way a breath after it's held, not the instant something brushes it. **The wedge is shared:** the server
+> keeps one per hall (`Server.RuinMechanisms`' `wedge`: who has it, which plate, whether it's down; the ward intent
+> `wedge` with phase `drag` / `set`, `Net.send_ward_wedge`). Friends see it slide: their client trails it behind the
+> dragger's companion as already drawn there, so nothing new is sent per frame. Once it's set down (half a second
+> after it lands) the server counts its weight on that plate itself, so it keeps holding after its dragger walks off
+> or leaves; leaving mid-drag drops it back where it lay. Its setter still counts as one of the Tally's two pairs
+> (`World.ward_holders`). Tests: `smoke_ruin_hall`, `server/test/ruin_mechanisms_test.exs`, `world_ward_test.exs`.
 >
 > **The Ruin's dark is back.** The Ruin's descent gloom (darker the deeper you go, pitch in the Cistern until its brazier
 > is lit) had quietly stopped working: the shared day cycle (`data/art.json`) is on everywhere, and the RuinController
