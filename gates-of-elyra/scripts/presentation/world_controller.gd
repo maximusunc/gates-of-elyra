@@ -1436,7 +1436,9 @@ func _process(delta: float) -> void:
 	# (no Examine bubble while the firefly cutscene plays: it would sit right over the jar)
 	if nearest >= 0 and not _firefly_dir.is_playing():
 		var ne: Dictionary = _interactables[nearest]
-		_examine_prompt.point_at(ne["pos"], String(ne.get("prompt", "Examine")))
+		# An entry with no verb of its own (an empty prompt: a Ruin carving, a lit sconce) reads plain "Examine".
+		var verb := String(ne.get("prompt", ""))
+		_examine_prompt.point_at(ne["pos"], verb if verb != "" else "Examine")
 	else:
 		_examine_prompt.hide_prompt()
 
