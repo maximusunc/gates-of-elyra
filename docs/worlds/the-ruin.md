@@ -11,10 +11,24 @@
 > Waking are unchanged and stay the RuinController's; everything new is in the world's director
 > (`scripts/presentation/mechanics/worlds/the-ruin.gd`) and its views (`the-ruin_views.gd`), over the pure `RuKeeping`,
 > `RuProcession` and `RuGroveLight` (`scripts/world`), with a server hook for what is shared or pays
-> (`server/lib/server/worlds/ruin.ex`). The seed is hand-written; its new blocks (`items`, `pickups`, `seats`,
-> `sit_lines`, `art`, `ru_life`) are written into it and the test fixture, byte for byte, by `tools/ruin_living.py`,
-> which also checks every place is still reachable. Art by `gates-of-elyra/tools/gen_the_ruin.py` over
-> `tools/pixelart/ruin.py`. Shots in `shots/the-ruin/`.
+> (`server/lib/server/worlds/ruin.ex`). The whole seed (and the test fixture, byte for byte) is now written by
+> `tools/gen_ruin_world.py`, which also checks every place is still reachable; `tools/ruin_living.py` keeps only the
+> living pieces' data (items, carvings, timings, lines). Art by `gates-of-elyra/tools/gen_the_ruin.py` over
+> `tools/pixelart/ruin.py` and `tools/pixelart/ruin_halls.py`. Shots in `shots/the-ruin/`.
+>
+> **The buried halls (2026-12).** The Ruin was redrawn to look like what it is: a sanctuary buried in a hillside. The
+> rooms keep their order, beats and puzzles but are bigger; between them is solid rock, not open grass. Walls are
+> thick masonry 48 px high, their tops (caps) drawn above and their faces below, so you walk behind them
+> (`RuinLipView` overhangs in the y-sorted Scenery). Floors are flagstones (worn, mossy, rubble, the Gallery's slate,
+> the Sanctum's pale stone) with scattered pebbles, leaves, puddles and tufts; daylight only where the roof fell in
+> (the Grove) and in the Sanctum. Fallen roof lies in mounds inside rooms. All of it is ONE shader over one quad
+> (`StoneGround`, `assets/ru_stone.gdshader`) reading a 16 px material grid and a distance field baked by the
+> generator, so it costs the same however much detail there is. Every puzzle piece (ward doors open and shut, nooks,
+> plates held or free, wedges, reliefs, torches, ember bowls, the brazier, the Warden's lantern, the grove pool) is new
+> pixel art in one atlas (`ru_pieces.png`, index `data/ru_pieces.json`) drawn by `RuinArt` with the same states as
+> before; doors and wall-hung pieces sit on the wall's face. Collision is the spec's `fences` (wall capsules) plus a
+> `collision_rect` for a shut door or nook. With the rooms bigger the Rockfall's sconce is beyond every torch: its
+> flame comes from the Threshold's, so passing flame along still reaches all seventeen.
 >
 > **The Ruin's dark is back.** The Ruin's descent gloom (darker the deeper you go, pitch in the Cistern until its brazier
 > is lit) had quietly stopped working: the shared day cycle (`data/art.json`) is on everywhere, and the RuinController

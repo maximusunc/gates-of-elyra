@@ -970,6 +970,13 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the lens. Its inner wood is groves with open ground between (paths kept well clear), and a tree kind's
 > `see_through` makes a crown fade while you or your companion stand behind it. See `docs/worlds/vale.md`.
 
+> **The Ruin redrawn (2026-12):** the Ruin is now **buried halls** in a hillside: the same rooms, beats and puzzles,
+> bigger, with solid rock between them, thick masonry walls you walk behind (`RuinLipView`), flagstone floors, fallen
+> roof, and daylight only in the Grove and the Sanctum. The ground is one shader over a baked material grid and
+> distance field (`StoneGround`, `assets/ru_stone.gdshader`); every puzzle piece is new pixel art in one atlas drawn
+> by `RuinArt`, same states as before. Layout and the whole seed: `tools/gen_ruin_world.py`; art:
+> `gates-of-elyra/tools/gen_the_ruin.py` over `tools/pixelart/ruin_halls.py`. See `docs/worlds/the-ruin.md`.
+
 > **Home worlds & world secrets (2026-10, design in progress):** the answer to "what am I *doing*
 > here?" Every destination world (not the Vale, which stays the companion's place) hides **one
 > secret**. Finding it adds a discovery to your own **home world**, a per-player, display-only place
