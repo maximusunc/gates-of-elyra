@@ -336,6 +336,8 @@ func _end_errand(line_key: String) -> void:
 	_errand = {}
 	if _mote != null:
 		_mote.visible = false
+	if kit.presence != null:
+		kit.presence.set_carry("")
 	if line_key != "":
 		kit.hint(_line(line_key))
 
@@ -383,13 +385,15 @@ var _errand_done_top := false
 
 func _show_mote(on: bool) -> void:
 	if on and _mote == null:
-		_mote = Views.FlameMote.new()
+		_mote = EmberGlow.carried("flame")    # bright through the dark, as friends see it (breathes by itself)
 		_mote.name = "RuFlameMote"
 		kit.scenery.add_child(_mote)
 	if _mote != null:
 		_mote.visible = on
 		if on:
 			_mote.position = kit.companion.position + Vector2(0, -22)
+	if kit.presence != null:
+		kit.presence.set_carry("flame" if on else "")    # friends see it carried too
 
 
 func carrying() -> bool:
@@ -973,7 +977,6 @@ func update(delta: float) -> void:
 		return
 	if carrying() and _mote != null:
 		_mote.position = kit.companion.position + Vector2(0, -22)
-		(_mote as Views.FlameMote).bob(delta)
 	_flick_acc += delta
 	if _flick_acc >= FLICKER:
 		var fdt := _flick_acc

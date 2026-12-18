@@ -7,6 +7,12 @@ extends Node2D
 ## rather than just laying colour over it. RuinController moves it and says how big it is; this only draws.
 ##
 ## Cost: three nodes, only while the light is out; one 2D light while shown. Nothing redraws per frame (sprites).
+##
+## A friend's companion carrying a light wears one as a child (PresenceDirector, from their identity's `carry`): set
+## `auto` before it enters the tree and it breathes by itself, so nobody has to drive it.
+
+## The two lights a companion carries in the Ruin, as they ride a player's identity.
+const CARRY_KINDS := ["ember", "flame"]
 
 const FLAME_TEX := "res://assets/sprites/items/ru_flame.png"
 
@@ -17,6 +23,20 @@ var _t := 0.0
 var _halo_r := 30.0
 var _core_scale := 0.55
 var _fade := 1.0
+var auto := false
+
+
+## A carried light of `kind` ("ember" or "flame"), sized for it, breathing by itself (a friend's companion's).
+static func carried(kind: String) -> EmberGlow:
+	var g := EmberGlow.new()
+	g.name = "CarriedLight"
+	g.auto = true
+	g.position = Vector2(0, -14)
+	if kind == "flame":
+		g.set_meta("shape", [26.0, 88.0, 0.5])
+	else:
+		g.set_meta("shape", [32.0, 104.0, 0.6])
+	return g
 
 
 func _ready() -> void:
@@ -42,7 +62,19 @@ func _ready() -> void:
 	cm.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_core.material = cm
 	add_child(_core)
-	shape(_halo_r, 80.0, _core_scale)
+	if has_meta("shape"):
+		var sh: Array = get_meta("shape")
+		shape(float(sh[0]), float(sh[1]), float(sh[2]))
+	else:
+		shape(_halo_r, 80.0, _core_scale)
+	set_process(auto)
+	if auto:
+		breathe(0.0)
+
+
+func _process(delta: float) -> void:
+	if visible:
+		breathe(delta)
 
 
 ## How big it is: the halo's radius, how far its light reaches, and the flame's size (0 hides the flame).

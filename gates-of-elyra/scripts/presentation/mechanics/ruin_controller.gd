@@ -55,6 +55,8 @@ var _ember_bowl: EmberGlow
 var _ember_mote: EmberGlow
 var _mote_pos := Vector2.ZERO
 var _mote_fade := 0.0
+var _peer_carry_t := 0.0     # seconds to the next look at whether a friend's companion has the ember
+var _peer_has_ember := false
 
 
 ## Wire up the host seam + scene refs, and listen for the server's authoritative ward state. The Net
@@ -364,6 +366,8 @@ func _on_ward_state(wards: Array) -> void:
 			if bool(entry.get("open", false)) and not bool(w["open"]):
 				_open_ward(w)
 			continue
+		if bool(entry.get("found", false)) and bool(w["is_light"]) and not bool(w["kindled"]) and not bool(entry.get("open", false)):
+			_kindle_from_server(w)
 		if bool(entry.get("found", false)) and not bool(w["found"]):
 			_reveal_plate(w, false)
 		if bool(entry.get("open", false)) and not bool(w["open"]):
@@ -413,6 +417,22 @@ func _begin_carry(w: Dictionary) -> void:
 	_host.show_hint("Your companion pads off to fetch the light.")
 
 
+## Someone else woke the ember (the server says the light-ward is found): it glows here too, and any companion may
+## now carry it. Quiet: they were the one who breathed on it.
+func _kindle_from_server(w: Dictionary) -> void:
+	w["kindled"] = true
+	var eri := int(w["ember_render_index"])
+	if eri >= 0:
+		_world_art.open_slab(eri)
+
+
+## Tell friends our companion has a light (or no longer has): it rides our identity (PresenceDirector.set_carry).
+func _set_carry(kind: String) -> void:
+	var presence: Variant = _host.get("_presence_dir") if _host != null else null
+	if presence != null:
+		(presence as PresenceDirector).set_carry(kind)
+
+
 ## Advance the Cistern carry each frame: once the companion reaches the source it takes up the mote and
 ## bears it to the brazier; arriving there is the DELIVERY — reported to the server as the ward's
 ## 'occupy', which (with the kindle's 'uncover') opens it for everyone. The brazier lighting, the murals
@@ -422,11 +442,13 @@ func _update_carry(w: Dictionary, cpos: Vector2) -> void:
 		"to_source":
 			if cpos.distance_to(w["source"]) <= CARRY_REACH:
 				w["carry_phase"] = "to_brazier"
+				_set_carry("ember")
 				_companion.issue_command("settle", w["plate"])
 				_host.show_hint("It takes up the mote of light and carries it to the brazier.")
 		"to_brazier":
 			if cpos.distance_to(w["plate"]) <= float(w["occupy_r"]):
 				w["carry_phase"] = "delivered"
+				_set_carry("")
 				Net.send_ward_occupy(String(w["id"]), true)
 
 
@@ -452,6 +474,14 @@ func _update_ember_glow(w: Dictionary, delta: float) -> void:
 	var phase := String(w["carry_phase"])
 	var target := ember_at + Vector2(0, -16)
 	var want := 1.0
+	# A friend's companion has taken the mote up (their identity says so): it isn't over the bowl any more here either.
+	_peer_carry_t -= delta
+	if _peer_carry_t <= 0.0:
+		_peer_carry_t = 0.25
+		var presence: Variant = _host.get("_presence_dir") if _host != null else null
+		_peer_has_ember = presence != null and (presence as PresenceDirector).peers_carrying("ember") > 0
+	if _peer_has_ember and phase != "to_brazier":
+		want = 0.0
 	var rate := 4.0
 	if bool(w["open"]) or phase == "delivered":
 		target = brazier_at + Vector2(0, -20)

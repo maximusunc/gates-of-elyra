@@ -39,8 +39,12 @@
 > takes the mote up it carries it at its head to the brazier, lit by it, so you can see it cross the dark; delivered,
 > the mote eases into the brazier and goes out as the brazier catches. `EmberGlow` (`mechanics/ember_glow.gd`), made
 > and moved by RuinController (`_update_ember_glow`): a halo and flame drawn UNSHADED (so the chamber's CanvasModulate
-> dark can't dim them) and a real `PointLight2D` that lights the floor and the companion round it. Only on your own
-> screen (the carry is yours). Test: `smoke_ruin_ember`.
+> dark can't dim them) and a real `PointLight2D` that lights the floor and the companion round it. **Friends see it:**
+> a carried light rides your identity as `carry` ("ember", or "flame" for a sconce errand, which now uses the same
+> glow; the server lets only those two words through), and a friend's screen hangs an `EmberGlow` on its view of your
+> companion (`PresenceDirector.set_carry`, `_apply_remote_carry`). Someone else waking the ember (the server's `found`)
+> lights its bowl for everyone, and anyone's companion may then carry it; while a friend's companion has the mote it
+> isn't drawn over the bowl. Tests: `smoke_ruin_ember`, `smoke_ruin_living`, `server/test/world_channel_test.exs`.
 >
 > **The Paired Hall, felt (2026-12).** Examining the loose wedge no longer makes it appear on a plate: your companion
 > takes hold of it and drags it across the floor onto the nearer plate (`RuinController._update_wedge_push`; it finishes

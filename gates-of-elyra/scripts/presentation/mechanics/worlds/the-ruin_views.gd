@@ -5,7 +5,6 @@ extends RefCounted
 
 const SCONCE_TEX := "res://assets/sprites/ru_sconce.png"
 const LILY_TEX := "res://assets/sprites/ru_lily.png"
-const FLAME_TEX := "res://assets/sprites/items/ru_flame.png"
 
 ## Small shared helpers (a soft glow, additive light, sprites standing on their feet).
 class Fx:
@@ -141,30 +140,6 @@ class MothDots extends Node2D:
 			draw_rect(Rect2(p - Vector2(1, 0), Vector2(2, 1)), Color(0.86, 0.82, 0.72, 0.9))
 			draw_rect(Rect2(p + Vector2(-1, -1 - wing), Vector2(1, 1)), Color(0.92, 0.9, 0.84, 0.8))
 			draw_rect(Rect2(p + Vector2(1, -1 - wing), Vector2(1, 1)), Color(0.92, 0.9, 0.84, 0.8))
-
-
-## The mote of flame your companion carries from a fire to a sconce, lighting its way.
-class FlameMote extends Node2D:
-	var _t := 0.0
-	var _flame: Sprite2D
-	var _light: Sprite2D
-
-	func _ready() -> void:
-		z_as_relative = false
-		z_index = 4
-		_light = Fx.make_glow(56.0, Color(1, 0.8, 0.5, 0.75))
-		_light.material = Fx.additive()
-		add_child(_light)
-		_flame = Sprite2D.new()
-		if ResourceLoader.exists(FLAME_TEX):
-			_flame.texture = load(FLAME_TEX)
-		_flame.scale = Vector2(0.55, 0.55)
-		add_child(_flame)
-
-	func bob(dt: float) -> void:
-		_t += dt
-		_flame.position = Vector2(sin(_t * 3.0) * 1.5, sin(_t * 5.0) * 1.2)
-		_light.modulate.a = 0.65 + 0.1 * sin(_t * 9.0)
 
 
 ## THE PROCESSION's flagstones: two lanes of worn paired stones down the colonnade, on the floor under everyone, that
