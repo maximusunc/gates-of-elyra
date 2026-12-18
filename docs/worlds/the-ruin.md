@@ -35,6 +35,13 @@
 > `collision_rect` for a shut door or nook. With the rooms bigger the Rockfall's sconce is beyond every torch: its
 > flame comes from the Threshold's, so passing flame along still reaches all seventeen.
 >
+> **The Cistern's light.** The woken ember glows in its bowl with its mote of light over it, and when your companion
+> takes the mote up it carries it at its head to the brazier, lit by it, so you can see it cross the dark; delivered,
+> the mote eases into the brazier and goes out as the brazier catches. `EmberGlow` (`mechanics/ember_glow.gd`), made
+> and moved by RuinController (`_update_ember_glow`): a halo and flame drawn UNSHADED (so the chamber's CanvasModulate
+> dark can't dim them) and a real `PointLight2D` that lights the floor and the companion round it. Only on your own
+> screen (the carry is yours). Test: `smoke_ruin_ember`.
+>
 > **The Paired Hall, felt (2026-12).** Examining the loose wedge no longer makes it appear on a plate: your companion
 > takes hold of it and drags it across the floor onto the nearer plate (`RuinController._update_wedge_push`; it finishes
 > by itself if the way is blocked). Sent to the other plate, the companion walks onto its middle (a settle order's

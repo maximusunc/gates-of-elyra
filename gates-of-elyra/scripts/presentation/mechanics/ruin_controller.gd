@@ -49,6 +49,12 @@ var _gloom_ward: Dictionary = {}
 var _region_glooms: Array = []  # [ { rect: Rect2, gloom: float } ] — per-region ambient darkness
 var _region_ease := {}          # region id -> how much its gloom is eased (lit sconces; set_region_ease)
 var _base_day_tint := Color.WHITE
+# The Cistern's light (EmberGlow): the woken ember's glow in its bowl, and the mote your companion carries to the
+# brazier. Made on the kindle; both ignore the chamber's dark. _mote_pos eases after where the mote should be.
+var _ember_bowl: EmberGlow
+var _ember_mote: EmberGlow
+var _mote_pos := Vector2.ZERO
+var _mote_fade := 0.0
 
 
 ## Wire up the host seam + scene refs, and listen for the server's authoritative ward state. The Net
@@ -279,6 +285,8 @@ func _update_ruin(delta: float) -> void:
 	_update_seek_watch()
 	var cpos: Vector2 = _companion.position
 	for w in _wards:
+		if bool(w["is_light"]) and bool(w["kindled"]):
+			_update_ember_glow(w, delta)
 		if bool(w["open"]):
 			continue
 		# Paired ward (Paired Hall): keep our companion on its plate and report our weight per plate.
@@ -420,6 +428,47 @@ func _update_carry(w: Dictionary, cpos: Vector2) -> void:
 			if cpos.distance_to(w["plate"]) <= float(w["occupy_r"]):
 				w["carry_phase"] = "delivered"
 				Net.send_ward_occupy(String(w["id"]), true)
+
+
+## The Cistern's light, each frame once the ember is woken: a glow in the bowl, and the mote over it, which your
+## companion takes up and carries in its mouth to the brazier, lighting itself and the floor round it as it goes
+## (EmberGlow). Delivered, the mote eases into the brazier and goes out as the brazier catches.
+func _update_ember_glow(w: Dictionary, delta: float) -> void:
+	var ember_at: Vector2 = w["source"]     # the ember stands at the ward's source, the brazier at its plate
+	var brazier_at: Vector2 = w["plate"]
+	if _ember_bowl == null:
+		var parent := _companion.get_parent()
+		_ember_bowl = EmberGlow.new()
+		_ember_bowl.name = "EmberBowlGlow"
+		parent.add_child(_ember_bowl)
+		_ember_bowl.shape(18.0, 60.0, 0.0)
+		_ember_bowl.position = ember_at + Vector2(0, -2)
+		_ember_mote = EmberGlow.new()
+		_ember_mote.name = "EmberMote"
+		parent.add_child(_ember_mote)
+		_ember_mote.shape(32.0, 104.0, 0.6)
+		_mote_pos = ember_at + Vector2(0, -16)
+		_mote_fade = 0.0
+	var phase := String(w["carry_phase"])
+	var target := ember_at + Vector2(0, -16)
+	var want := 1.0
+	var rate := 4.0
+	if bool(w["open"]) or phase == "delivered":
+		target = brazier_at + Vector2(0, -20)
+		want = 0.0
+		rate = 3.0
+	elif phase == "to_brazier":
+		# held in its mouth: a little ahead of it, at its head's height
+		target = _companion.position + _companion.look_dir() * 6.0 + Vector2(0, -14)
+		rate = 14.0
+	_mote_pos = _mote_pos.lerp(target, 1.0 - exp(-rate * delta))
+	_mote_fade = move_toward(_mote_fade, want, delta * (1.5 if want > 0.0 else 0.8))
+	_ember_mote.position = _mote_pos
+	_ember_mote.set_fade(_mote_fade)
+	if _ember_mote.visible:
+		_ember_mote.breathe(delta)
+	_ember_bowl.set_fade(1.0)
+	_ember_bowl.breathe(delta)
 
 
 # ── The Paired Hall: a door that yields only while BOTH plates bear weight at once. Each client holds

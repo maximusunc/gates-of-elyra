@@ -110,9 +110,7 @@ func draw(ca: CanvasItem, it: Dictionary, time: float) -> bool:
 				var breathe := 0.78 + 0.22 * sin(time * 3.0)
 				for k in 3:
 					ca.draw_circle(bp, (16.0 - float(k) * 5.0) * breathe, Color(1.0, 0.6, 0.3, 0.1))
-				var bob := sin(time * 2.2) * 2.0
-				ca.draw_circle(bp + Vector2(0, -14 + bob), 3.0, Color(1.0, 0.92, 0.7, 0.9))
-				ca.draw_circle(bp + Vector2(0, -14 + bob), 6.0, Color(1.0, 0.9, 0.6, 0.18))
+				# the mote over it, and its light, are RuinController's EmberGlow (bright through the chamber's dark)
 			else:
 				ca.draw_circle(bp + Vector2(-1, 0), 1.6, Color(0.6, 0.22, 0.14, 0.6 + 0.2 * sin(time * 1.5)))
 		"brazier":
