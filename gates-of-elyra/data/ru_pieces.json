@@ -1,0 +1,210 @@
+{
+ "frames": {
+  "brazier": [
+   0,
+   380,
+   34,
+   38
+  ],
+  "brazier_lit": [
+   35,
+   380,
+   34,
+   38
+  ],
+  "door_cistern": [
+   130,
+   0,
+   64,
+   96
+  ],
+  "door_cistern_open": [
+   0,
+   97,
+   64,
+   96
+  ],
+  "door_hall": [
+   65,
+   97,
+   64,
+   96
+  ],
+  "door_hall_open": [
+   130,
+   97,
+   64,
+   96
+  ],
+  "door_threshold": [
+   0,
+   0,
+   64,
+   96
+  ],
+  "door_threshold_open": [
+   65,
+   0,
+   64,
+   96
+  ],
+  "ember": [
+   170,
+   345,
+   26,
+   16
+  ],
+  "ember_lit": [
+   197,
+   345,
+   26,
+   16
+  ],
+  "lantern": [
+   197,
+   419,
+   22,
+   46
+  ],
+  "lantern_lit": [
+   220,
+   419,
+   22,
+   46
+  ],
+  "nook": [
+   0,
+   194,
+   64,
+   80
+  ],
+  "nook_face": [
+   130,
+   194,
+   40,
+   44
+  ],
+  "nook_open": [
+   65,
+   194,
+   64,
+   80
+  ],
+  "plate": [
+   171,
+   194,
+   36,
+   24
+  ],
+  "plate_held": [
+   208,
+   194,
+   36,
+   24
+  ],
+  "pool": [
+   0,
+   419,
+   196,
+   196
+  ],
+  "relief_companions": [
+   77,
+   310,
+   56,
+   30
+  ],
+  "relief_door_open": [
+   64,
+   275,
+   40,
+   34
+  ],
+  "relief_drowned": [
+   98,
+   345,
+   56,
+   30
+  ],
+  "relief_lamp_hands": [
+   105,
+   275,
+   40,
+   34
+  ],
+  "relief_lamps_out": [
+   134,
+   310,
+   56,
+   30
+  ],
+  "relief_lone": [
+   191,
+   310,
+   40,
+   34
+  ],
+  "relief_pair_door": [
+   23,
+   275,
+   40,
+   34
+  ],
+  "relief_pair_walk": [
+   187,
+   275,
+   40,
+   34
+  ],
+  "relief_procession": [
+   0,
+   310,
+   76,
+   30
+  ],
+  "relief_sealed": [
+   146,
+   275,
+   40,
+   34
+  ],
+  "relief_shrine": [
+   57,
+   345,
+   40,
+   34
+  ],
+  "relief_tally": [
+   0,
+   345,
+   56,
+   30
+  ],
+  "torch": [
+   155,
+   345,
+   14,
+   28
+  ],
+  "wedge": [
+   0,
+   275,
+   22,
+   18
+  ]
+ },
+ "reliefs": {
+  "carving_1": "pair_walk",
+  "gal_carving_hands": "companions",
+  "gal_carving_rite": "procession",
+  "grv_carving": "lone",
+  "mural_gate": "lamp_hands",
+  "mural_l": "pair_door",
+  "mural_r": "door_open",
+  "rf_carving": "lamps_out",
+  "sp_cis_mural": "sealed",
+  "sp_gal_carving": "shrine",
+  "sp_grv_carving": "drowned",
+  "sp_thr_carving": "tally"
+ }
+}

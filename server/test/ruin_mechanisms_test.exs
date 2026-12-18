@@ -95,4 +95,29 @@ defmodule Server.RuinMechanismsTest do
     assert [%{id: "door", open: false, plates: %{"a" => true, "b" => false}}] =
              pair() |> R.set_occupancy("door", "a", true) |> R.to_list()
   end
+
+  # --- the Paired Hall's loose wedge ---
+
+  test "a wedge being dragged bears no weight until it is set down, then holds its plate" do
+    s = pair() |> R.wedge_drag("door", "a", "u1")
+    assert [%{wedge: %{plate: "a", by: "u1", set: false}, plates: %{"a" => false}}] = R.to_list(s)
+    s = R.wedge_set(s, "door", "u1")
+    assert [%{wedge: %{set: true}, plates: %{"a" => true}}] = R.to_list(s)
+    refute R.open?(s, "door")
+    assert s |> R.set_occupancy("door", "b", true) |> R.open?("door")
+  end
+
+  test "only one wedge drag at a time, only onto a real plate, and only the dragger sets it" do
+    s = pair() |> R.wedge_drag("door", "a", "u1")
+    assert R.wedge_drag(s, "door", "b", "u2") == s
+    assert pair() |> R.wedge_drag("door", "zz", "u1") == pair()
+    assert R.wedge_set(s, "door", "u2") == s
+  end
+
+  test "a dragger leaving drops an unset wedge back; a set wedge stays and keeps holding" do
+    dragging = pair() |> R.wedge_drag("door", "a", "u1")
+    assert [%{wedge: nil}] = dragging |> R.wedge_release("u1") |> R.to_list()
+    set = R.wedge_set(dragging, "door", "u1")
+    assert [%{wedge: %{set: true}, plates: %{"a" => true}}] = set |> R.wedge_release("u1") |> R.to_list()
+  end
 end

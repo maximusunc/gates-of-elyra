@@ -712,6 +712,15 @@ func send_ward_occupy(ward_id: String, on: bool, plate: String = "") -> void:
 	_push_event("ward", { "kind": "occupy", "ward": ward_id, "on": on, "plate": plate })
 
 
+## The Paired Hall's loose wedge: OUR companion takes it up to drag onto `plate` ("drag"), or sets it down there
+## ("set"). The server keeps one wedge per hall for everyone (who has it, where it's going, whether it's down) and,
+## once it's set, counts its weight on that plate itself. A no-op until joined.
+func send_ward_wedge(ward_id: String, phase: String, plate: String = "") -> void:
+	if not _can_send():
+		return
+	_push_event("ward", { "kind": "wedge", "ward": ward_id, "phase": phase, "plate": plate })
+
+
 ## Tell everyone else in our world that we just made a glow-plant blaze up. The server checks the prop
 ## really is flare-able in this world and relays it (prop_flared, on their side). A no-op until joined.
 func send_flare(prop_id: String) -> void:

@@ -37,6 +37,14 @@ uniform vec2 clump_cut = vec2(0.35, 0.65);          // below: a shade darker; ab
 uniform float seed = 0.0;
 uniform float shade_amount = 1.0;  // how strongly canopy shade darkens the floor (0 = not at all)
 uniform float edge = 0.035;       // how wide the dithered band at a terrain border is
+// FOREST FLOOR (0 = off): where the canopy shade (mask B) passes this, the ground turns to another kind (a world's
+// leaf litter: the Vale's woods), its edge frayed like every other border, so a wood's floor follows its trees.
+uniform float shade_floor = 0.0;
+uniform int shade_floor_kind = 3;
+// SUN FLECKS (0 = off): under a canopy, small warm patches where light comes through the leaves, each one
+// brightening and dimming slowly on its own as the crowns move. The number is how much of the shade they cover.
+uniform float dapple = 0.0;
+uniform vec3 dapple_tint = vec3(1.16, 1.08, 0.82);  // which kind the floor turns to (3 = dirt; 1 = lush, a mossy floor)
 
 varying vec2 world;
 
@@ -87,6 +95,7 @@ void fragment() {
 	if (texture(noise_dirt, nuv).r + fray > thresholds.z) { slot = 3; kind = 3; }
 
 	vec4 m = outside ? vec4(0.0) : texture(mask, uv);
+	if (shade_floor > 0.0 && m.b + jitter * 0.8 + d * 0.22 > shade_floor) { slot = shade_floor_kind; kind = shade_floor_kind; }
 
 	// a sandy band hugging the water
 	if (m.g + jitter * 0.6 + d * 0.2 > 0.5) { slot = 4; kind = 4; }
@@ -111,8 +120,17 @@ void fragment() {
 	// canopy shade: one shade darker inside, darker still at the heart, each edge dithered
 	float sv = m.b * shade_amount + d * 0.32;
 	if (sv > 0.42) { shade = max(shade - 1, 0); }
+	bool fleck = false;
+	if (dapple > 0.0 && m.b > 0.2 && slot != 5) {
+		vec2 q = p * 0.16 + seed;
+		float n = vnoise(q) * 0.65 + vnoise(q * 2.3 + 7.0) * 0.35;
+		float breathe = 0.05 * sin(TIME * 0.9 + hash(floor(q)) * 6.283);
+		fleck = n + d * 0.08 + breathe > 1.0 - dapple * min(1.0, m.b * 1.6);
+		if (fleck) { shade = min(shade + 2, 3); }
+	}
 	vec3 c = ramps[slot * 4 + shade];
-	if (sv > 0.72) { c *= 0.86; }
+	if (sv > 0.72 && !fleck) { c *= 0.86; }
+	if (fleck) { c = min(c * dapple_tint, vec3(1.0)); }
 
 	if (kind == 2 && t.g > 0.5) {
 		c = accents[int(hash(floor(p / 3.0) + seed) * 4.0) % 4];

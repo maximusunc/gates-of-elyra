@@ -88,7 +88,8 @@ defmodule Server.AmbientPals do
 
   @doc "Advance every pal by `dt` seconds, returning the new sim state."
   def tick(%__MODULE__{pals: pals} = state, dt) when is_number(dt) do
-    %{state | pals: Enum.map(pals, &step(&1, dt, state))}
+    # each pal only ever checks the solids near its home disk (a big wood has thousands of trees)
+    %{state | pals: Enum.map(pals, fn pal -> step(pal, dt, %{state | obstacles: pal.obs}) end)}
   end
 
   @doc "The current pal transforms as the client wire shape: `[%{id, p: [x, y], l: [lx, ly]}]`."
@@ -108,8 +109,9 @@ defmodule Server.AmbientPals do
     roam = num(Map.get(d, "roam_radius", @default_roam))
     rng = :rand.seed_s(:exsp, {:erlang.phash2(id), i + 1, 1})
     {pause, rng} = rand_range(rng, @pause_min, @pause_max)
+    obs = local_obstacles(home, roam, geom)
     # Start clear of any solid the home happens to sit on (e.g. a pal placed by a log).
-    pos = resolve(home, geom)
+    pos = resolve(home, %{geom | obstacles: obs})
 
     %{
       id: id,
@@ -122,11 +124,23 @@ defmodule Server.AmbientPals do
       phase: :pause,
       timer: pause,
       stuck: 0.0,
-      rng: rng
+      rng: rng,
+      obs: obs
     }
   end
 
   defp seed_pal(_, _, _), do: nil
+
+  # The solids a pal could ever touch: those within reach of its home disk (targets are picked inside the disk,
+  # and a straight walk between two points of a disk stays in it; a push out of a solid moves it a body's width
+  # at most). A pond's bank wobbles up to ~20% past its radius.
+  @local_slack 40.0
+  defp local_obstacles(home, roam, %__MODULE__{obstacles: obs, radius: r}) do
+    Enum.filter(obs, fn o ->
+      far = distance(home, nearest_point(o, home)) - o.r * 1.25
+      far <= roam + r + @local_slack
+    end)
+  end
 
   # Resting: count the pause down, then pick a fresh (obstacle-free) target and start ambling.
   defp step(%{phase: :pause, timer: t} = pal, dt, state) do
@@ -195,7 +209,15 @@ defmodule Server.AmbientPals do
     pond_blocks = Map.get(cfg, "pond_blocks", true) == true
     organic = organic_ponds?(core)
 
-    trees = for t <- list(Map.get(core, "trees")), do: %{c: vec(t), r: tree_r}
+    # A tree KIND may have its own radius (the collision block's "kind_radius", as on the client's Solids.build):
+    # a fern or a flower clump is 0 and blocks nothing.
+    kind_r = Map.get(cfg, "kind_radius", %{})
+    kind_r = if is_map(kind_r), do: kind_r, else: %{}
+
+    trees =
+      list(Map.get(core, "trees"))
+      |> Enum.map(fn t -> %{c: vec(t), r: tree_kind_radius(t, kind_r, tree_r)} end)
+      |> Enum.filter(fn o -> o.r > 0.0 end)
     # The server-generated border treeline (baked into the spec as `border_trees`), each a tree circle.
     border = for t <- list(Map.get(core, "border_trees")), do: %{c: vec(t), r: tree_r}
     landmarks = for lm <- list(Map.get(core, "landmarks")), do: %{c: vec(Map.get(lm, "position", [0, 0])), r: great_r}
@@ -363,6 +385,15 @@ defmodule Server.AmbientPals do
   end
 
   defp clampf(v, lo, hi), do: v |> max(lo) |> min(hi)
+
+  defp tree_kind_radius([_, _, kind | _], kind_r, tree_r) when is_binary(kind) do
+    case Map.get(kind_r, kind) do
+      r when is_number(r) -> r * 1.0
+      _ -> tree_r
+    end
+  end
+
+  defp tree_kind_radius(_, _, tree_r), do: tree_r
 
   defp list(l) when is_list(l), do: l
   defp list(_), do: []

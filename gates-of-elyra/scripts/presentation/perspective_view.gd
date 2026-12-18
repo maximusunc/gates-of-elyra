@@ -537,6 +537,8 @@ func _refresh_shadows() -> void:
 		var flags: int = item[1]
 		if n is TreeView and not (flags & F_CARD):
 			var t := n as TreeView
+			if t.small:
+				continue   # understory is culled near (F_SMALL); a shadow drawn on with nothing over it would float
 			var tex: Texture2D = t.angle_frames[0] if not t.angle_frames.is_empty() else (t.canopy_tex if t.canopy_tex != null else t.tex)
 			var w := tex.get_width() * t.tex_scale if tex != null else 48.0
 			var r := clampf(w * 0.3, 6.0, 40.0 if t.is_great else 18.0)
@@ -635,7 +637,15 @@ func _project_uprights() -> void:
 			else:
 				xf = Transform2D(Vector2(s, 0.0), Vector2(0.0, s), at)
 			if flags & F_FADE and s > me.z:
-				_fade_if_in_the_way(n, Vector3(at.x - cx, at.y - cy, s), me)
+				# right in front of the lens a tree would fill the screen in huge blocky texels: it thins out as it
+				# nears, and is gone before it gets there
+				var near := 1.0
+				if me.z > 0.0:
+					near = 1.0 - smoothstep(NEAR_FADE.x, NEAR_FADE.y, s / me.z)
+				if near <= 0.0:
+					RenderingServer.canvas_item_set_transform(n.get_canvas_item(), Transform2D(Vector2.ZERO, Vector2.ZERO, n.position))
+					continue
+				_fade_if_in_the_way(n, Vector3(at.x - cx, at.y - cy, s), me, near)
 			elif flags & F_FADE and n.self_modulate.a < 1.0:
 				_fade_if_in_the_way(n, Vector3(at.x - cx, at.y - cy, s), me)
 		RenderingServer.canvas_item_set_transform(n.get_canvas_item(), xf)
@@ -724,6 +734,8 @@ func _place_card(n: Node2D, world_pos: Vector2, to_local: Transform2D, me: Vecto
 		_fade_to(t, me.z > 0.0 and at.y > feet.y and box.has_point(body))
 
 
+# A tree this many times your own size (on screen) starts to thin out, and is gone at the second.
+const NEAR_FADE := Vector2(1.9, 3.0)
 const NEAR_HIDE := 30.0  # (only right at the lens; anything still on screen is drawn)
 const CARD_NEAR := 0.12  # nothing of a card nearer the eye than this share of the focal length is drawn (scale ~8)
 
@@ -752,6 +764,11 @@ func tick_trees(trees: Array, t: float) -> void:
 	var i := 0
 	for tree in trees:
 		i += 1
+		if tree.small:
+			# understory: the projection pass shows and hides it (F_SMALL); only sway it, while near
+			if tree.visible and (_tick + i) % 2 == 0 and (tree.position - foot).dot(fwd) < proj.back + SWAY_NEAR:
+				tree.set_time(t)
+			continue
 		var rel: Vector2 = tree.position - foot
 		var a := rel.dot(fwd)
 		var lim := proj.back + LANDMARK_REACH if tree.is_great else reach
@@ -768,18 +785,19 @@ const FADED := 0.35
 var _faded := {}
 
 
-func _fade_if_in_the_way(n: CanvasItem, pr: Vector3, me: Vector3) -> void:
-	_fade_to(n, me.z > 0.0 and pr.z > me.z and absf(pr.x - me.x) < 34.0 * pr.z and pr.y - 70.0 * pr.z < me.y)
+func _fade_if_in_the_way(n: CanvasItem, pr: Vector3, me: Vector3, near := 1.0) -> void:
+	_fade_to(n, me.z > 0.0 and pr.z > me.z and absf(pr.x - me.x) < 34.0 * pr.z and pr.y - 70.0 * pr.z < me.y, near)
 
 
-func _fade_to(n: CanvasItem, in_way: bool) -> void:
-	var want := FADED if in_way else 1.0
+## `near` (0..1) thins a thing close to the lens further, at once (it tracks the camera, it doesn't ease).
+func _fade_to(n: CanvasItem, in_way: bool, near := 1.0) -> void:
+	var want := (FADED if in_way else 1.0) * near
 	var a := n.self_modulate.a
 	if is_equal_approx(a, want):
-		if not in_way:
+		if not in_way and near >= 1.0:
 			_faded.erase(n)
 		return
-	n.self_modulate.a = move_toward(a, want, 0.08)
+	n.self_modulate.a = want if (near < 1.0 and want < a) else move_toward(a, want, 0.08)
 	_faded[n] = true
 	_cam_key = PackedFloat32Array()   # still fading: keep the pass going next frame, even if the camera has stopped
 

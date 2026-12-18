@@ -238,7 +238,7 @@ defmodule Server.World do
     occupants = for {key, set} <- state.occupants, into: %{}, do: {key, MapSet.delete(set, user_id)}
 
     wards =
-      Enum.reduce(occupants, state.wards, fn {{id, plate}, set}, w ->
+      Enum.reduce(occupants, Server.RuinMechanisms.wedge_release(state.wards, user_id), fn {{id, plate}, set}, w ->
         Server.RuinMechanisms.set_occupancy(w, id, plate, MapSet.size(set) > 0)
       end)
 
@@ -278,6 +278,13 @@ defmodule Server.World do
   def handle_call({:ward_holders, id}, _from, state) do
     holders =
       for {{^id, _plate}, set} <- state.occupants, user <- set, uniq: true, do: user
+
+    # whoever set the hall's wedge down is holding a plate too (through it), even once they've moved on
+    holders =
+      case Map.get(state.wards, id) do
+        %{wedge: %{set: true, by: by}} -> Enum.uniq([by | holders])
+        _ -> holders
+      end
 
     {:reply, holders, state}
   end
@@ -447,6 +454,33 @@ defmodule Server.World do
         | occupants: Map.put(state.occupants, key, set),
           wards: Server.RuinMechanisms.set_occupancy(state.wards, id, plate, MapSet.size(set) > 0)
       }
+    end
+  end
+
+  # The Paired Hall's loose wedge: this player's companion takes it up to drag onto a plate ("drag"), sets it
+  # down there ("set", only the one dragging), or lets go of it before then ("drop"). Once set it bears weight on that plate itself (RuinMechanisms).
+  defp apply_ward_intent(state, user_id, %{"kind" => "wedge", "ward" => id, "phase" => phase} = payload) do
+    id = ward_key(id)
+
+    cond do
+      id == nil ->
+        state
+
+      phase == "drag" ->
+        case ward_key(Map.get(payload, "plate")) do
+          nil -> state
+          plate -> %{state | wards: Server.RuinMechanisms.wedge_drag(state.wards, id, plate, user_id)}
+        end
+
+      phase == "set" ->
+        %{state | wards: Server.RuinMechanisms.wedge_set(state.wards, id, user_id)}
+
+      # Its companion took a shape too small to drag it and let go: the wedge lies free again.
+      phase == "drop" ->
+        %{state | wards: Server.RuinMechanisms.wedge_release(state.wards, user_id)}
+
+      true ->
+        state
     end
   end
 

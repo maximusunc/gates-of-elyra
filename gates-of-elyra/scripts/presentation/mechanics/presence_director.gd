@@ -80,6 +80,9 @@ var _rest := -1
 # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), relayed so friends see the book in
 # our hands and our companion lying beside us. "" while we're not (and then not sent at all).
 var _activity := ""
+# A light our companion is carrying in the Ruin ("ember" to the brazier, "flame" to a sconce), relayed so friends see
+# it lit in the dark (EmberGlow on their view of our companion). "" while it carries none (and then not sent at all).
+var _carry := ""
 
 
 ## Wire up to the Net seam: publish our identity once, and react to peers joining, moving, and leaving,
@@ -222,6 +225,8 @@ func _local_identity() -> Dictionary:
 		out["rest"] = _rest
 	if _activity != "":
 		out["activity"] = _activity
+	if _carry != "":
+		out["carry"] = _carry
 	return out
 
 
@@ -273,6 +278,30 @@ func set_nook_activity(activity: String) -> void:
 
 func local_activity() -> String:
 	return _activity
+
+
+## Our companion took up (or put down: "") a light to carry (RuinController's ember, the Ruin director's flame):
+## re-publish our identity so friends see it. Only sent when it changes.
+func set_carry(kind: String) -> void:
+	if not EmberGlow.CARRY_KINDS.has(kind):
+		kind = ""
+	if kind == _carry:
+		return
+	_carry = kind
+	Net.set_local_identity(_local_identity())
+
+
+func local_carry() -> String:
+	return _carry
+
+
+## How many others in this world have a companion carrying a light of `kind` right now (their identities).
+func peers_carrying(kind: String) -> int:
+	var n := 0
+	for peer_id in _roster:
+		if String(((_roster[peer_id] as Dictionary).get("ident", {}) as Dictionary).get("carry", "")) == kind:
+			n += 1
+	return n
 
 
 ## What a peer is doing sitting in their nook (their identity's `activity`, checked), or "".
@@ -816,6 +845,8 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	(rc as CompanionView).apply_remote_mood(payload.get("companion_mood"))
 	# Sitting in their nook doing something (Dozewood): the book in their hands, their companion lying beside them.
 	_apply_remote_activity(peer_id, pair, payload)
+	# A light their companion is carrying (the Ruin): it glows at its head, through the dark.
+	_apply_remote_carry(pair, payload)
 	# What they hold and their fishing (U-13): a rod in their hand, the cast, the bite, the catch.
 	var held := String(payload.get("held", ""))
 	var rod: RodView = pair.get("rod")
@@ -864,6 +895,26 @@ func _apply_remote_activity(peer_id: String, pair: Dictionary, payload: Dictiona
 	var asleep := (r is int or r is float) and float(r) >= 0.0
 	if rc != null and is_instance_valid(rc) and not asleep:
 		(rc as CompanionView).set_resting(act != "")
+
+
+## A FULL peer's carried light (their identity's `carry`, checked): an EmberGlow at their companion's head while it
+## carries one, gone when it puts it down. A child of their companion's view, so it follows with no work of ours.
+func _apply_remote_carry(pair: Dictionary, payload: Dictionary) -> void:
+	var kind := String(payload.get("carry", ""))
+	if not EmberGlow.CARRY_KINDS.has(kind):
+		kind = ""
+	if kind == String(pair.get("carry", "")):
+		return
+	pair["carry"] = kind
+	var old: Variant = pair.get("carry_glow")
+	if old != null and is_instance_valid(old):
+		(old as Node).queue_free()
+	pair.erase("carry_glow")
+	var rc: Variant = pair.get("companion")
+	if kind != "" and rc != null and is_instance_valid(rc):
+		var g := EmberGlow.carried(kind)
+		(rc as Node).add_child(g)
+		pair["carry_glow"] = g
 
 
 ## Keep a remote position inside the walkable world, so a peer (honest or not) can never park its

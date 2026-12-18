@@ -2367,6 +2367,14 @@ defmodule Server.WorldChannel do
         r -> Map.put(out, "rest", r)
       end
 
+    # A light our companion is carrying (the Ruin: the Cistern's ember to the brazier, a flame to a sconce), so friends
+    # see it lit in the dark. Display only: one of two words, or nothing.
+    out =
+      case Map.get(payload, "carry") do
+        c when c in ["ember", "flame"] -> Map.put(out, "carry", c)
+        _ -> out
+      end
+
     # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), so friends' screens draw
     # it. Display only: a short, well-formed string (Server.NookActivities.activity/1) or nothing.
     case Server.NookActivities.activity(Map.get(payload, "activity")) do

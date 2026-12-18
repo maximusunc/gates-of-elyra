@@ -41,6 +41,9 @@ var _plaza: PlazaGround = null
 # Glintwold's ground (FacetGround): one shader, flat triangles under a turning light, in place of our floor,
 # paths and water (it draws all three as facets).
 var _facet: FacetGround = null
+# The Ruin's ground (StoneGround): one shader, buried halls (floors, wall tops and faces) from the spec's stone grid.
+var _stone: StoneGround = null
+var _ruin: RuinArt = null  # the Ruin's wards and reliefs, from its art block's `ruin_art` (RuinArt)
 var _detail_tex: Texture2D = null
 var _detail_rects := {}   # name -> Rect2 in the atlas (tools/gen_ground.py's index)
 var _details: Array = []  # [ { pos, rect, phase, sway, tint } ] — ground litter, under the water pass
@@ -332,6 +335,7 @@ func _load_prop_sprites() -> void:
 	_prop_tint.clear()
 	_prop_gloss.clear()
 	_prop_scale.clear()
+	_ruin = RuinArt.load_for(_style)
 	var props_cfg: Dictionary = _style.entity("props")
 	_prop_foot = props_cfg.get("foot", {})
 	_prop_float = props_cfg.get("float", {})
@@ -560,7 +564,20 @@ func _interactable_entry(it: Dictionary) -> Dictionary:
 		"wall": String(it.get("wall", "h")),  # "v" → this gate plugs a VERTICAL wall (rotate its art 90°)
 		"flare": 0.0,  # a touched glow-plant's blaze, 1 → 0 (see flare_interactable)
 		"person": it.has("person"),  # drawn as a real person (a PlayerView) elsewhere, not here
+		"upright": bool(it.get("upright", false)),  # stands in the Scenery as a sprite of its own (Scenery._add_upright_props)
+		"id": String(it.get("id", "")),
+		# the Ruin's pieces (RuinArt): the passage a ward door fills, which door it is, a torch left cold
+		"crect": _crect(it),
+		"look": String(it.get("look", "")),
+		"cold": bool(it.get("cold", false)),
 	}
+
+
+static func _crect(it: Dictionary) -> Rect2:
+	var r: Variant = it.get("collision_rect")
+	if r is Array and (r as Array).size() == 4:
+		return Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+	return Rect2()
 
 
 ## The hidden copy StaticBake draws into its textures: only the region washes, the walls and roofs,
@@ -706,6 +723,15 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _facet != null:
 		_facet.queue_free()
 		_facet = null
+	if _stone != null:
+		_stone.queue_free()
+		_stone = null
+	if StoneGround.wanted(_style):
+		_stone = StoneGround.new()
+		_stone.name = "StoneGround"
+		add_child(_stone)
+		_stone.build(_bounds, _style, data.get("stone", {}))
+		return
 	if FacetGround.wanted(_style):
 		_build_facet_ground(data)
 		return
@@ -737,8 +763,18 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		var rr: Rect2 = _river["rect"]
 		river = { "rect": rr, "top_seed": _phase_for(rr.position), "bot_seed": _phase_for(rr.end) }
 	var shade: Array = []
+	# A tree KIND may say how big a pool of shade it casts (its art entity's "ground_shade"; 0 casts none: a fern,
+	# a flower clump). Every other tree casts the house 24.
+	var kind_shade := {}
 	for t in data.get("trees", []) + data.get("border_trees", []):
-		shade.append({ "pos": WorldData.to_vec2(t), "r": 24.0 })
+		var r := 24.0
+		if t is Array and t.size() > 2:
+			var kind := String(t[2])
+			if not kind_shade.has(kind):
+				kind_shade[kind] = float((_style.entity(kind) as Dictionary).get("ground_shade", 24.0))
+			r = kind_shade[kind]
+		if r > 0.0:
+			shade.append({ "pos": WorldData.to_vec2(t), "r": r })
 	for lm in data.get("landmarks", []):
 		shade.append({ "pos": WorldData.to_vec2(lm["position"]), "r": 50.0 })
 	for it in data.get("props", []):
@@ -874,9 +910,17 @@ func _scatter_details(data: Dictionary, scfg: Dictionary, paths: Array) -> void:
 	var grass_tint := WorldData.to_color(scfg.get("grass_tint", [1.0, 1.0, 1.0]))
 	var area := _bounds.size.x * _bounds.size.y
 	var trees: Array = []
+	var kind_litter := {}
 	for t in data.get("trees", []):
 		if not (t is Array and t.size() > 2):   # a plain meadow tree, not a world's special growth
 			trees.append(WorldData.to_vec2(t))
+		else:
+			# ...or a world's own tree kind that drops litter like one (its art entity's "litter": true)
+			var kind := String(t[2])
+			if not kind_litter.has(kind):
+				kind_litter[kind] = bool((_style.entity(kind) as Dictionary).get("litter", false))
+			if kind_litter[kind]:
+				trees.append(WorldData.to_vec2(t))
 	for lm in data.get("landmarks", []):
 		trees.append(WorldData.to_vec2(lm["position"]))
 
@@ -1117,7 +1161,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null:
+	if _soft or _grass_max <= 0 or _facet != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1366,7 +1410,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1375,7 +1419,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _structure_baked or _facet != null else _region_tints):  # (baked in once baked; the facets tint themselves)
+	for rt in ([] if _structure_baked or _facet != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1419,8 +1463,8 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null:
-			continue   # (the pixel and faceted grounds draw their own trails)
+		if (_ground != null and not p["glow"]) or _facet != null or _stone != null:
+			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
 		var pts: PackedVector2Array = p["pts"]
@@ -1541,7 +1585,7 @@ func _draw() -> void:
 			continue  # already in the baked static layer, shadow and all
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
-		if not _prop_scale.has(it["type"]):
+		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not (_ruin != null and _ruin.handles(it["type"])):
 			_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)  # smooth @2x art bakes its own soft shadow
 		if _form_highlights.has(i):
 			_draw_form_highlight(it["pos"])
@@ -1562,7 +1606,9 @@ func _draw() -> void:
 ## One prop's own figure (no shadow, light or highlight): a baked sprite when it has one, else its
 ## procedural drawing. Shared by the live pass and the static bake (see StaticBake).
 func _draw_prop_body(it: Dictionary) -> void:
-	if _unseen.has(String(it["type"])):
+	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
+		return
+	if _ruin != null and _ruin.draw(self, it, _time):
 		return
 	if _try_blit_prop(it):
 		return

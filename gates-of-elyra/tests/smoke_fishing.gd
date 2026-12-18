@@ -88,16 +88,16 @@ func _process(_delta: float) -> bool:
 			_ok(_fish._rod.is_held(), "the rod is in your hand")
 			_ok(_world._presence_dir._held == "rod", "friends are told you hold a rod")
 			_ok(_world.hint_text().contains("hotbar"), "a hint says where it went")
-			# Away from any water (where you arrive): the use button dims and a tap explains.
-			_player.position = Vector2(560, -50)
+			# Away from any water (by the Gateway): the use button dims and a tap explains.
+			_player.position = Vector2(120, -40)
 			_next()
 		3:
 			_ok(not _world._use_button._ready_now, "away from water the use button is dim")
 			_fish.use_item()
 			_ok(_fish._phase == "" and _world.hint_text().contains("water"), "a tap there says to find some water")
-			# Beside the little pond, facing it.
-			_player.position = Vector2(600, 40)
-			_player.look_toward(Vector2(640, 110) - _player.position)
+			# Beside the little pond (south-east of where you wake), on its north-west bank, facing it.
+			_player.position = Vector2(388, 188)
+			_player.look_toward(Vector2(450, 250) - _player.position)
 			_next()
 		4:
 			_ok(_world._use_button._ready_now, "beside the pond the use button is ready")

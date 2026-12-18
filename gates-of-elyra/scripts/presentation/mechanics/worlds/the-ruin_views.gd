@@ -5,7 +5,6 @@ extends RefCounted
 
 const SCONCE_TEX := "res://assets/sprites/ru_sconce.png"
 const LILY_TEX := "res://assets/sprites/ru_lily.png"
-const FLAME_TEX := "res://assets/sprites/items/ru_flame.png"
 
 ## Small shared helpers (a soft glow, additive light, sprites standing on their feet).
 class Fx:
@@ -143,33 +142,10 @@ class MothDots extends Node2D:
 			draw_rect(Rect2(p + Vector2(1, -1 - wing), Vector2(1, 1)), Color(0.92, 0.9, 0.84, 0.8))
 
 
-## The mote of flame your companion carries from a fire to a sconce, lighting its way.
-class FlameMote extends Node2D:
-	var _t := 0.0
-	var _flame: Sprite2D
-	var _light: Sprite2D
-
-	func _ready() -> void:
-		z_as_relative = false
-		z_index = 4
-		_light = Fx.make_glow(56.0, Color(1, 0.8, 0.5, 0.75))
-		_light.material = Fx.additive()
-		add_child(_light)
-		_flame = Sprite2D.new()
-		if ResourceLoader.exists(FLAME_TEX):
-			_flame.texture = load(FLAME_TEX)
-		_flame.scale = Vector2(0.55, 0.55)
-		add_child(_flame)
-
-	func bob(dt: float) -> void:
-		_t += dt
-		_flame.position = Vector2(sin(_t * 3.0) * 1.5, sin(_t * 5.0) * 1.2)
-		_light.modulate.a = 0.65 + 0.1 * sin(_t * 9.0)
-
-
 ## THE PROCESSION's flagstones: two lanes of worn paired stones down the colonnade, on the floor under everyone, that
 ## glow where a pair walks them. Redrawn only while something glows.
 class FlagstoneView extends Node2D:
+	const STONE_TEX := "res://assets/sprites/ru_proc_stone.png"
 	var cfg: Dictionary = {}
 	var glow: PackedFloat32Array = PackedFloat32Array()   # per stone: lane 0 then lane 1
 	var warm := Color(1.0, 0.78, 0.46)
@@ -196,15 +172,20 @@ class FlagstoneView extends Node2D:
 				any = true
 		return any
 
+	var _tex: Texture2D = null
+
 	func _draw() -> void:
+		if _tex == null and ResourceLoader.exists(STONE_TEX):
+			_tex = load(STONE_TEX)
 		var n := RuProcession.stone_count(cfg)
 		for i in n:
 			for lane in 2:
 				var c := RuProcession.stone_pos(i, lane, cfg)
-				var r := Rect2(c - Vector2(15, 11), Vector2(30, 22))
-				draw_rect(r, Color(0.56, 0.55, 0.5, 0.55))
-				draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color(0.72, 0.7, 0.64, 0.5))
-				draw_rect(Rect2(r.position + Vector2(0, r.size.y - 2), Vector2(r.size.x, 2)), Color(0.3, 0.3, 0.28, 0.5))
+				var r := Rect2((c - Vector2(15, 11)).round(), Vector2(30, 22))
+				if _tex != null:
+					draw_texture_rect(_tex, r, false)
+				else:
+					draw_rect(r, Color(0.56, 0.55, 0.5, 0.55))
 				var g := glow[i * 2 + lane]
 				if g > 0.0:
 					draw_rect(r.grow(-2), Color(warm.r, warm.g, warm.b, 0.55 * g))

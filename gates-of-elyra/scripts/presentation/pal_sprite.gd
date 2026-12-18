@@ -63,6 +63,8 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var idle_cols := int(cfg.get("idle_cols", 0))
 	if moving or bool(cfg.get("animate_idle", false)):
 		col = int(t * fps) % cols
+		if bool(params.get("reverse", false)):
+			col = cols - 1 - col   # stepping backwards: the same stride, played the other way
 	elif idle_cols > 0:
 		# Offset each drawer's loop by its node id so a flock standing together never blinks in unison.
 		var phase := float(ci.get_instance_id() % 997) * 0.37

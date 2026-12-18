@@ -50,6 +50,10 @@ static func build(world_data: Dictionary, border_pts: Array, cfg: Dictionary) ->
 		var type := String(it.get("type", ""))
 		if not bool(it.get("solid", SOLID_TYPES.has(type))):
 			continue
+		# (a prop that fills a doorway, a Ruin's ward door, blocks with its footprint instead of a circle)
+		if it.has("collision_rect"):
+			solids.append_array(rect_solids(it["collision_rect"]))
+			continue
 		var r := float(it.get("collision_radius", SOLID_TYPES.get(type, 8.0)))
 		solids.append({ "center": WorldData.to_vec2(it["position"]), "radius": r })
 	if pond_blocks:
@@ -152,8 +156,11 @@ static func resolve(pos: Vector2, radius: float, solids: Array, bounds: Rect2, m
 	var r := radius + margin
 	var p := pos
 	p = _clamp_bounds(p, r, bounds)
+	# A big world (the Vale's wood: thousands of trunks) is searched through a grid of the solids near you; a
+	# small one is simply walked, exactly as it always was.
+	var big := solids.size() >= INDEX_FROM
 	for _pass in 2:
-		for s in solids:
+		for s in (_near(solids, p, r + 4.0) if big else solids):
 			var center := nearest_point(s, p)
 			var min_dist := r + reach(s, p)
 			var d := p - center
@@ -165,6 +172,71 @@ static func resolve(pos: Vector2, radius: float, solids: Array, bounds: Rect2, m
 				p = center + d / dist * min_dist
 		p = _clamp_bounds(p, r, bounds)
 	return p
+
+
+# --- the grid for big lists ---------------------------------------------------------------------------------
+# A solids list is never edited in place (a change builds a new one, Solids.build), so a grid is kept per list
+# (by identity) and built the first time that list is resolved against. A few lists are kept: the player, the
+# companion and the wild pals share one, and a rebuild leaves the old one to drop out.
+const INDEX_FROM := 160
+const INDEX_CELL := 64.0
+const INDEX_KEEP := 3
+static var _indexes: Array = []   # [[solids, size, cells: Dictionary(Vector2i -> PackedInt32Array)], ...]
+
+
+## The solids that could touch a body of radius `r` at `p`, from the list's grid (each solid is filed under
+## every cell its reach covers, so the cells under the body's own box are enough). In list order, no repeats.
+static func _near(solids: Array, p: Vector2, r: float) -> Array:
+	var cells := _index_for(solids)
+	var c0 := Vector2i(floori((p.x - r) / INDEX_CELL), floori((p.y - r) / INDEX_CELL))
+	var c1 := Vector2i(floori((p.x + r) / INDEX_CELL), floori((p.y + r) / INDEX_CELL))
+	if c0 == c1:
+		var only: Variant = cells.get(c0)
+		var out: Array = []
+		if only != null:
+			for i in only as PackedInt32Array:
+				out.append(solids[i])
+		return out
+	var ids := {}
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			var cell: Variant = cells.get(Vector2i(cx, cy))
+			if cell != null:
+				for i in cell as PackedInt32Array:
+					ids[i] = true
+	var keys := ids.keys()
+	keys.sort()
+	var res: Array = []
+	for i in keys:
+		res.append(solids[i])
+	return res
+
+
+static func _index_for(solids: Array) -> Dictionary:
+	for entry in _indexes:
+		if is_same(entry[0], solids) and int(entry[1]) == solids.size():
+			return entry[2]
+	var cells := {}
+	for i in solids.size():
+		var s: Dictionary = solids[i]
+		var box: Rect2
+		if s.has("a"):
+			box = Rect2(s["a"], Vector2.ZERO).expand(s["b"])
+		else:
+			box = Rect2(s["center"], Vector2.ZERO)
+		box = box.grow(max_reach(s) + 1.0)
+		for cy in range(floori(box.position.y / INDEX_CELL), floori(box.end.y / INDEX_CELL) + 1):
+			for cx in range(floori(box.position.x / INDEX_CELL), floori(box.end.x / INDEX_CELL) + 1):
+				var k := Vector2i(cx, cy)
+				if not cells.has(k):
+					cells[k] = PackedInt32Array()
+				var arr: PackedInt32Array = cells[k]
+				arr.append(i)
+				cells[k] = arr
+	_indexes.push_front([solids, solids.size(), cells])
+	if _indexes.size() > INDEX_KEEP:
+		_indexes.resize(INDEX_KEEP)
+	return cells
 
 
 static func _clamp_bounds(p: Vector2, r: float, bounds: Rect2) -> Vector2:

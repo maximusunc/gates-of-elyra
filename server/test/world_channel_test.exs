@@ -1004,6 +1004,25 @@ defmodule Server.WorldChannelTest do
       assert_push "nooks", %{full: true, nooks: [%{nook: 0, show: ["knit:scarf:moss"]}]}
     end
 
+    test "a light the companion carries rides your identity, checked" do
+      w = seed_nook_world()
+      a = join_world("carry-a", w)
+      assert_push "welcome", %{id: _}
+      b = join_world("carry-b", w)
+      assert_push "welcome", %{id: _}
+
+      push(b, "identity", %{"appearance" => %{}, "carry" => "ember"})
+      assert_push "identity", %{"carry" => "ember"}
+      push(b, "identity", %{"appearance" => %{}, "carry" => "flame"})
+      assert_push "identity", %{"carry" => "flame"}
+
+      # anything else is dropped, and the identity still goes out without it
+      push(b, "identity", %{"appearance" => %{}, "carry" => "torch"})
+      assert_push "identity", payload
+      refute Map.has_key?(payload, "carry")
+      _ = a
+    end
+
     test "nook activities: what you're doing in your nook rides your identity, checked" do
       w = seed_nook_world()
       a = join_world("nook-act-a", w)

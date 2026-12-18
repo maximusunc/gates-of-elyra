@@ -87,6 +87,43 @@ defmodule Server.AmbientPalsTest do
     end
   end
 
+  test "a tree kind's own radius (kind_radius) is honoured, and a kind of radius 0 blocks nothing" do
+    # A home dropped on a fern (radius 0): it is not pushed. A big oak (radius 20) out in its disk is kept clear of.
+    extra = %{
+      "collision" => %{"body_radius" => 6, "margin" => 2, "tree_radius" => 7,
+                       "kind_radius" => %{"fern" => 0, "oak" => 20}},
+      "ambient_pals" => [%{"id" => "a", "home" => [100, 100], "roam_radius" => 60, "look" => %{}}],
+      "trees" => [[100, 100, "fern"], [150, 100, "oak"]]
+    }
+
+    state = AmbientPals.new(core(extra))
+    assert %{p: [100.0, 100.0]} = AmbientPals.to_list(state) |> hd()
+    {_final, frames} = run(state, 800)
+
+    for frame <- frames, %{id: "a", p: [px, py]} <- frame do
+      oak = :math.sqrt(:math.pow(px - 150, 2) + :math.pow(py - 100, 2))
+      assert oak >= 20 + 8 - 0.5, "entered the oak (#{oak})"
+    end
+  end
+
+  test "a pal ignores solids far from its home disk, and still avoids the ones within it" do
+    # thousands of far-off trees don't change where a pal may walk; the near one still blocks
+    far = for i <- 0..999, do: [2000 + rem(i, 40) * 30, 2000 + div(i, 40) * 30]
+    extra = %{
+      "collision" => %{"body_radius" => 6, "margin" => 2, "tree_radius" => 7},
+      "ambient_pals" => [%{"id" => "a", "home" => [100, 100], "roam_radius" => 50, "look" => %{}}],
+      "trees" => [[130, 100] | far]
+    }
+
+    state = AmbientPals.new(core(extra))
+    assert length(hd(state.pals).obs) == 1
+    {_final, frames} = run(state, 400)
+
+    for frame <- frames, %{id: "a", p: [px, py]} <- frame do
+      assert :math.sqrt(:math.pow(px - 130, 2) + :math.pow(py - 100, 2)) >= 7 + 8 - 0.5
+    end
+  end
+
   test "pals avoid the server-baked border treeline (border_trees)" do
     # A lone border tree parked in pal 'a's roam disk — the sim must never sit inside it.
     extra = %{

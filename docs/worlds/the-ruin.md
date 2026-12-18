@@ -11,10 +11,59 @@
 > Waking are unchanged and stay the RuinController's; everything new is in the world's director
 > (`scripts/presentation/mechanics/worlds/the-ruin.gd`) and its views (`the-ruin_views.gd`), over the pure `RuKeeping`,
 > `RuProcession` and `RuGroveLight` (`scripts/world`), with a server hook for what is shared or pays
-> (`server/lib/server/worlds/ruin.ex`). The seed is hand-written; its new blocks (`items`, `pickups`, `seats`,
-> `sit_lines`, `art`, `ru_life`) are written into it and the test fixture, byte for byte, by `tools/ruin_living.py`,
-> which also checks every place is still reachable. Art by `gates-of-elyra/tools/gen_the_ruin.py` over
-> `tools/pixelart/ruin.py`. Shots in `shots/the-ruin/`.
+> (`server/lib/server/worlds/ruin.ex`). The whole seed (and the test fixture, byte for byte) is now written by
+> `tools/gen_ruin_world.py`, which also checks every place is still reachable; `tools/ruin_living.py` keeps only the
+> living pieces' data (items, carvings, timings, lines). Art by `gates-of-elyra/tools/gen_the_ruin.py` over
+> `tools/pixelart/ruin.py` and `tools/pixelart/ruin_halls.py`. Shots in `shots/the-ruin/`.
+>
+> **The buried halls (2026-12).** The Ruin was redrawn to look like what it is: a sanctuary buried in a hillside. The
+> rooms keep their order, beats and puzzles but are bigger; between them is solid rock, not open grass. Walls are
+> thick masonry 48 px high, their tops (caps) drawn above and their faces below, so you walk behind them
+> (`RuinLipView` overhangs in the y-sorted Scenery). Floors are flagstones (worn, mossy, rubble, the Gallery's slate,
+> the Sanctum's pale stone) with scattered pebbles, leaves, puddles and tufts; daylight only where the roof fell in
+> (the Grove) and in the Sanctum. Fallen roof lies in mounds inside rooms. **The great falls:** every room also has large pieces of the
+> vault that came down (tree kinds, solid, walked behind): whole squared blocks (`ru_block`), great heaps of tumbled
+> blocks against the walls (`ru_heap`), a coffered ceiling slab face up and propped on its end (`ru_slab`), a column
+> fallen into its drums (`ru_drums`) and lengths of wall lying on their backs (`ru_wallfall`), each in a spill of
+> grit (the floor round it turns to rubble) with loose stones by it. Placed by `gen_ruin_world.py` (`FALLS`), clear
+> of every passage, puzzle piece, living piece and the wedge's line; drawn by `ruin_halls.py` (`big_block` and on). All of it is ONE shader over one quad
+> (`StoneGround`, `assets/ru_stone.gdshader`) reading a 16 px material grid and a distance field baked by the
+> generator, so it costs the same however much detail there is. Every puzzle piece (ward doors open and shut, nooks,
+> plates held or free, wedges, reliefs, torches, ember bowls, the brazier, the Warden's lantern, the grove pool) is new
+> pixel art in one atlas (`ru_pieces.png`, index `data/ru_pieces.json`) drawn by `RuinArt` with the same states as
+> before; doors and wall-hung pieces sit on the wall's face. Collision is the spec's `fences` (wall capsules) plus a
+> `collision_rect` for a shut door or nook. With the rooms bigger the Rockfall's sconce is beyond every torch: its
+> flame comes from the Threshold's, so passing flame along still reaches all seventeen.
+>
+> **The Cistern's light.** The woken ember glows in its bowl with its mote of light over it, and when your companion
+> takes the mote up it carries it at its head to the brazier, lit by it, so you can see it cross the dark; delivered,
+> the mote eases into the brazier and goes out as the brazier catches. `EmberGlow` (`mechanics/ember_glow.gd`), made
+> and moved by RuinController (`_update_ember_glow`): a halo and flame drawn UNSHADED (so the chamber's CanvasModulate
+> dark can't dim them) and a real `PointLight2D` that lights the floor and the companion round it. **Friends see it:**
+> a carried light rides your identity as `carry` ("ember", or "flame" for a sconce errand, which now uses the same
+> glow; the server lets only those two words through), and a friend's screen hangs an `EmberGlow` on its view of your
+> companion (`PresenceDirector.set_carry`, `_apply_remote_carry`). Someone else waking the ember (the server's `found`)
+> lights its bowl for everyone, and anyone's companion may then carry it; while a friend's companion has the mote it
+> isn't drawn over the bowl. Tests: `smoke_ruin_ember`, `smoke_ruin_living`, `server/test/world_channel_test.exs`.
+>
+> **The Paired Hall, felt (2026-12).** Examining the loose wedge no longer makes it appear on a plate: your companion
+> takes hold of it and drags it across the floor onto the nearer plate (`RuinController._update_wedge_push`; it finishes
+> by itself if the way is blocked). Sent to the other plate, the companion walks onto its middle (a settle order's
+> `command_meta.stop`), and a plate only counts once its weight has been on it for half a second (`HALL_HOLD`), so the
+> door gives way a breath after it's held, not the instant something brushes it. **The wedge is shared:** the server
+> keeps one per hall (`Server.RuinMechanisms`' `wedge`: who has it, which plate, whether it's down; the ward intent
+> `wedge` with phase `drag` / `set`, `Net.send_ward_wedge`). Friends see it slide: their client trails it behind the
+> dragger's companion as already drawn there, so nothing new is sent per frame. Once it's set down (half a second
+> after it lands) the server counts its weight on that plate itself, so it keeps holding after its dragger walks off
+> or leaves; leaving mid-drag drops it back where it lay. Its setter still counts as one of the Tally's two pairs
+> (`World.ward_holders`). **Only a wolf can drag it** (the ward's `wedge_forms`): a smaller shape trots over anyway, tugs (the wedge
+> rocks a couple of pixels and settles; nothing is sent) and gives up, looking back at you, and the hint says it's too
+> heavy for that shape, a bigger one might manage, without naming one. Shift a dragging wolf into something smaller and
+> it lets go: the wedge goes back where it lay and the server forgets the drag (`drop`). While it drags, its shape
+> doesn't drift. **It backs up dragging it:** the wolf takes hold; the companion faces the wedge and walks
+> backwards toward the plate at a slower pace (`CompanionView.set_backing`, its walk frames played in reverse through
+> `PalSprite`'s `reverse`; the order's `speed` meta in `SeekAction`), and a friend's companion does the same on your
+> screen. Tests: `smoke_ruin_hall`, `server/test/ruin_mechanisms_test.exs`, `world_ward_test.exs`.
 >
 > **The Ruin's dark is back.** The Ruin's descent gloom (darker the deeper you go, pitch in the Cistern until its brazier
 > is lit) had quietly stopped working: the shared day cycle (`data/art.json`) is on everywhere, and the RuinController

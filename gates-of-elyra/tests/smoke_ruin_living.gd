@@ -161,10 +161,13 @@ func _lamp_checks() -> void:
 	_world._companion.position = (er["fire"] as Dictionary)["pos"]
 	_tick(ru)
 	_check(ru.carrying(), "it takes up the flame and carries it")
+	_check(String(_world._presence_dir.local_carry()) == "flame", "and friends are told (our identity carries it)")
+	_check(ru._mote is EmberGlow and ru._mote.visible, "it glows at its head, bright through the dark")
 	_world._companion.position = (er["sconce"] as Dictionary)["stand"]
 	_tick(ru)
 	_check(String(_was_sent("lamp").get("id", "")) == "ru_sc_thr", "at the sconce the hook is asked to light it")
 	_check(ru.errand().is_empty(), "the errand is done")
+	_check(String(_world._presence_dir.local_carry()) == "", "and the flame is put down for friends too")
 	_net.emit_signal("world_event", "sconce", { "id": "ru_sc_thr", "left_ms": 10800000, "by": "me", "name": "Me" })
 	_tick(ru)
 	var rec: Dictionary = ru._by_id["ru_sc_thr"]
@@ -225,7 +228,7 @@ func _rub_checks() -> void:
 func _procession_checks() -> void:
 	var ru = _ru()
 	var cfg: Dictionary = _life()["procession"]
-	_world._companion.position = Vector2(300, 400)
+	_world._companion.position = Vector2(0, 480)
 	_stand(RuProcession.stone_pos(0, 0, cfg))
 	_tick(ru)
 	var act: Dictionary = ru.place_action()
@@ -247,7 +250,7 @@ func _procession_checks() -> void:
 	_check(glowed, "the stones glow faintly under you both")
 	_check(bool(ru.solo().get("done", false)), "walked to the end together, alone")
 	_check(not _sent_has("rite"), "alone, no Rite")
-	_stand(Vector2(300, 400))
+	_stand(Vector2(0, 480))
 	_tick(ru)
 	_check(ru.solo().is_empty(), "off the colonnade, your companion steps off")
 	# walked by two pairs (the procession worked out from drawn positions: a friend beside you)
