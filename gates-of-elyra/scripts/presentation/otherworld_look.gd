@@ -8,7 +8,8 @@ extends Node2D
 ##     recolours whatever it draws (any outfit, any daemon form) into the planet's light, and lights
 ##     up its outline;
 ##   * a glow — this node, added as a child drawn BEHIND the actor: a soft breathing aura, a pool of
-##     light on the ground beneath it, and a few motes of light orbiting it;
+##     light on the ground beneath it, and, only if the look asks for them (`motes`: Nocthollow), a few motes of
+##     light orbiting it;
 ##   * OR, if the look carries a `brick` (Clickton), the actor is rebuilt out of studded bricks instead
 ##     (BrickLook) and nothing else changes;
 ##   * OR, if the look carries a `wire` (Ohmstead), the actor is redrawn as glowing linework instead
@@ -36,7 +37,7 @@ const FLOAT_KEYS := ["shadow_boost", "light_boost", "cast_amount", "saturation",
 
 var color := Color(0.5, 0.95, 1.0)
 var radius := 26.0
-var motes := 3
+var motes := 0
 var strength := 1.0
 var _time := 0.0
 
@@ -117,7 +118,7 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	aura.show_behind_parent = true
 	aura.color = WorldData.to_color(look.get("aura", [0.5, 0.95, 1.0]))
 	aura.radius = float(look.get("aura_radius", 26.0)) * size
-	aura.motes = int(look.get("motes", 3))
+	aura.motes = int(look.get("motes", 0))   # motes only where a world asks for them (Nocthollow)
 	actor.add_child(aura)
 
 
