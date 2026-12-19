@@ -1,0 +1,278 @@
+# 🔶 Characters from 3D rigs: the plan (2026-12, proposal, nothing decided or built)
+
+**The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
+consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
+sheets the game needs. It's also meant to teach, so every 3D idea is explained the first time it comes up
+(the glossary is at the end). The owner has a Windows machine with Blender and a GPU, and expects to do some of
+the 3D work.
+
+**Nothing here is decided.** The open questions are in "Decisions for the owner". The plan starts with a small
+**spike** (a throwaway experiment) whose only job is to show whether it looks and feels right at our size, the
+same way the 2D rig began.
+
+-----
+
+## 1. What we have today, and the one thing that must not change
+
+| | How it's drawn now | What the game gets |
+|---|---|---|
+| **Companion** (cat, fox, rabbit, bird, wolf) | Hand-written ASCII pixel maps (`tools/pixelart/animals.py`), facings (`directions.py`), leg cycles (`gait.py`), baked by `tools/gen_pals.py` | `assets/pals/<species>_<variant>.png`: 32x32 cells, 8 motion columns + 16 idle columns, 5 right-handed facings (left mirrored), a fly row for the bird |
+| **Players and the game's people** | A parametric **2D** vector rig (`scripts/presentation/rig/`, `RigPerson` + `RigPainter`) drawn **live** from a look (`data/rig/options.json`) in one of five styles | One sheet per look and style (`RigSheets`): 40 px cells, 12 columns (walk 0-7, stand 8, sit 9, lie 10, hold 11) x 3 rows (front, side, back) |
+
+**The sheet is the contract.** Everything downstream reads these sheets and nothing else: `SpriteActor`,
+`PalSprite`, seats, shadows, reflections, wading, the world restylers (Nocthollow's glow, Ohmstead's wire,
+Glyphfall's print, Glintwold's facets, Clickton's bricks), the creator screen's stills, `CharacterAnchors`,
+and `test_character_feet`. **If the 3D pipeline produces the same sheets, the rest of the game doesn't notice.**
+That's the main reason this is doable. The plan swaps only *how a sheet gets made*.
+
+The same goes for the **look**: `options.json`, `PlayerLook`, `Server.Look`, `LookEditor` and the creator screen
+are the interface. A 3D player is just a new drawer of the same look map. The server doesn't change.
+
+**The important difference:**
+- **Companions are a finite set**, so they can be **baked offline** into PNGs and committed, exactly like today.
+  The game's runtime doesn't change at all.
+- **Players are effectively unlimited** (any colour, any slider, kinds, features, five styles), so they can't be
+  baked ahead. Godot has to **render the 3D model into the sheet while the game runs**, the way `RigSheets`
+  already draws the 2D rig into an offscreen viewport. Godot is a 3D engine too, so it can do this: a
+  `SubViewport` with a `Camera3D` and the model in it, captured pose by pose.
+
+-----
+
+## 2. The shape of the pipeline
+
+```
+   Blender (Windows, you)            repo                    Godot
+ ┌──────────────────────┐     ┌──────────────────┐     ┌──────────────────────────────┐
+ │ model + armature     │     │ art-src/*.blend  │     │ import .glb → a 3D scene     │
+ │ shape keys (sliders) │ ──▶ │ (the sources)    │ ──▶ │                              │
+ │ actions (poses)      │     │ assets/rig3d/    │     │ COMPANIONS: headless bake →  │
+ │ export .glb          │     │   *.glb          │     │   assets/pals/*.png (offline)│
+ └──────────────────────┘     └──────────────────┘     │ PLAYERS: Rig3DSheets renders │
+        ▲   helper scripts (bpy) I write:              │   the look live into a sheet │
+        └── setup, naming check, one-click export      └──────────────────────────────┘
+```
+
+**Recommendation: one renderer, Godot's.** Blender is for authoring only. Companions *and* players are rendered
+by the same Godot camera, lights and style shaders: the companions in a headless bake (like
+`tests/bake_npc_sheets.gd`), the players live. If companions were rendered in Blender and players in Godot,
+they'd never quite match, and matching was the point.
+
+Why `.glb` (glTF): it's the standard, open format that carries a mesh, its armature, skin weights, shape keys,
+materials and animations in one file. Blender exports it out of the box and Godot imports it natively.
+
+-----
+
+## 3. Who does what
+
+**You (Blender):** the parts that need a human eye. Shaping the meshes, placing bones, painting weights where the
+automatic ones look wrong, and above all **posing and timing the animations**, because that's where the feel is.
+You don't need to be an expert first. Each phase below starts with a small, specific exercise.
+
+**Me:**
+- the conventions (scale, axes, names) and a **checker** that runs inside Blender and tells you what's wrong
+  before you export;
+- Blender helper scripts (Blender runs Python, `bpy`): set up a correctly configured scene, build blockouts
+  (rough stand-in shapes) so you start from something, one-click export;
+- everything on the Godot side: import settings, the bakers, the live renderer, the style shaders, tests,
+  perf measurements and docs;
+- side-by-side comparison sheets (old vs new) at every step.
+
+I can't run Blender from this cloud container. You run my scripts on your machine and commit the `.blend` and
+`.glb` files. (A `bpy` package exists for Linux, so a headless check could run here later if we want.)
+
+-----
+
+## 4. The phases
+
+Each phase ends with something to **look at and feel**, and moves on only with your yes.
+
+### Phase 0 — Decide, and get comfortable in Blender
+
+- Go through "Decisions for the owner" below.
+- **Learning exercise (an evening):** I write `tools/rig3d/blender/setup_scene.py`. You open Blender, run it from
+  the Scripting tab, and get a scene with the right units, a ground plane, the game's camera angle and a
+  blockout mannequin made of capsules with a simple armature. Get used to: moving the view, Object vs Edit vs
+  Pose mode, grabbing a bone in Pose mode and rotating it, scrubbing the timeline, inserting a keyframe. Then
+  export with my export script and see it appear in Godot.
+
+### Phase 1 — The spike: does 3D read at 32-40 pixels? (the gate for everything else)
+
+The biggest risk isn't technical. It's whether a 3D model, shrunk to a 32-40 px sprite, still looks
+*charming and readable*. Faces are the hardest part: at 40 px an eye is a pixel or two.
+
+- **Build:** one blockout person and one blockout fox, each with a stand, a walk and (for the person) a sit.
+  A throwaway Godot scene renders them into cells in **Soft** and **Pixel**, at two or three camera heights.
+- **Compare:** side by side with today's sheets, in a world, at real size, on a phone if possible.
+- **Measure** (as the 2D spike did): the cost per pose in the web build (WebGL2, `gl_compatibility`), the first
+  frame's shader compile hitch, and memory. A posed small mesh should be *cheaper* in CPU than today's 1-2.7 ms
+  per pose of GDScript triangulation, but it has to be measured, not assumed.
+- **Try the face both ways:** modelled eyes and mouth vs a **face texture** (a small painted image on the head,
+  swapped for expressions and eyes shut). My guess: the face texture wins at this size.
+- **Outcome:** a yes / no / adjust from you. If 3D doesn't read well, we stop here having spent little.
+
+### Phase 2 — The contract (written once, so nothing drifts)
+
+`docs/rig3d-conventions.md`, plus the Blender checker that enforces it:
+
+- **Scale and origin:** 1 Blender unit = a fixed number of game pixels. The **feet stand on the origin**, as the
+  game already requires (`CharacterAnchors`, `test_character_feet`). Forward is one fixed axis. Blender is Z-up
+  and Godot is Y-up; the glTF exporter converts that, and the checker makes sure nothing is rotated by hand.
+- **Bone names**, including **socket bones** that aren't part of the body but mark places: `hand.R`, `grip`,
+  `shoulder`, `head_top`, `middle`. Then `CharacterAnchors` and `PlayerView.anchor_y` read real positions from the
+  pose instead of hand-tuned numbers.
+- **Actions** (Blender's name for an animation clip) with fixed names and frame counts: `walk` (8),
+  `idle` (16 for animals), `stand`, `sit`, `lie`, `hold`, `trot`/`hop`/`fly` for the animals.
+- **Colour regions:** every part that a look can colour (skin, hair, top, bottom, shoes, accent, belly, coat) is a
+  named **material slot**. Godot fills each slot with the look's colour, so any colour works with no new art.
+- **A pose manifest** (`data/rig3d/poses.json`): which action becomes which sheet column, at which frames. Adding
+  a pose later means a new action and one line here.
+
+### Phase 3 — The companion animals first
+
+Why first: it's a **finite set**, baked **offline**, with **no runtime cost change** and **no server change**.
+It tests the whole pipeline on something small before players, which are harder.
+
+1. **Fox** first (it's on the loading screen and the icon). Mesh, armature, weights, coat as colour regions
+   (base, dark, cream chest and tail tip, eyes).
+2. **Poses:** an 8-frame walk or trot, the 16-frame idle loop (a breath, a tail swish, a blink), standing.
+   These replace `gait.py`'s hand-coded shears with real leg cycles.
+3. **Bake:** `tests/bake_pal_sheets.gd` (headless Godot) loads the `.glb`, turns it to each of the five facings
+   (the camera turns, not the art, so all facings always agree), renders every column and writes
+   `assets/pals/fox_<variant>.png` in **today's exact layout**. Coat variants are colour sets, so one model gives
+   every variant.
+4. **Check:** `test_character_feet`, the size order (a wolf over a fox over a cat, ~1.0 / 0.85 / 0.75 / 0.7 /
+   0.6), and the first-meeting flock (`EncounterPal`) and the daemon shifts all use the same sheets.
+5. Then the cat, rabbit, wolf and bird (with its fly row). The native creatures of the other worlds stay as
+   they are unless you want otherwise.
+
+**Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
+acts, carrying, lying curled up against you.
+
+### Phase 4 — The player's base body (the person kind)
+
+- **One body, one armature.** Clothes (each `top`, `bottom` and shoes), hair styles, ears and so on are
+  **separate meshes skinned to the same armature**, so they move with the body. Godot shows the ones the look
+  asks for and hides the rest.
+- **Sliders as shape keys and bone scales:** `height` and `legs_len` scale bones; `build`, `belly` and `head`
+  are **shape keys** (stored alternate shapes of the mesh that blend in by an amount, here 0.8-1.3). Clothes get
+  matching shape keys so a sweater fits a big belly.
+- **The face:** whatever Phase 1 chose. With a face texture: a small atlas holding each `eyes_style`,
+  `mouth_style`, blush, freckles and the eyes-shut frame for lying.
+- **Poses:** walk (8), stand, sit, lie, hold. Sitting and lying must land where the current columns do (seats
+  were tuned against them: `SIT_DROP`, `LIE_SHIFT`), or we retune the seats once.
+
+### Phase 5 — The live renderer in Godot
+
+`Rig3DSheets` behind the **same interface as `RigSheets`** (acquire a sheet or a still, the same queue, budget,
+spares and layout), so `PlayerView`, the creator screen and the bakers don't change.
+
+- One offscreen `SubViewport` with an **orthographic** `Camera3D` (no perspective shrink, so every pose is the
+  same size) at the chosen angle, and the character scene in it.
+- For each pose: apply the look (meshes on or off, shape keys, colours), set the armature to the action's frame,
+  let the GPU draw, and place the result in the sheet's cell. It's the same "draw on the GPU, never read back"
+  path that `RigSheets` uses now.
+- **Web budget:** a viewport draws once a frame, so this is roughly one pose a frame per viewport. Several small
+  viewports can work in parallel if a crowd needs it. **Warm up** each style's shaders on the loading screen so
+  the first new player doesn't cause a stutter.
+
+### Phase 6 — The five styles as shaders
+
+A style becomes **how the same 3D model is lit and outlined**:
+
+| Style | 3D version |
+|---|---|
+| **Soft** | Cel shading (2-3 flat tones from a light ramp) plus a warm outline (an "inverted hull": a slightly bigger copy of the mesh, drawn inside-out in the line colour) |
+| **Pixel** | Rendered at 1x with no smoothing, then the existing `rig_pixel_outline.gdshader` |
+| **Button** | No outline, bigger head (`headk` 1.24 becomes a head-bone scale), a soft sheen |
+| **Storybook** | Thin lines plus the hatching already in `rig_bake.gdshader`, driven by the light |
+| **Inked** | Heavy lines plus halftone dots, also already in `rig_bake.gdshader` |
+
+`styles.json` stays the source of the numbers. A parity sheet (old 2D vs new 3D, the twelve-player cast in
+every style and pose) is the check, as it was for the port from Python.
+
+### Phase 7 — The other kinds and the extras
+
+Critter, dino, alien and robot swap the **head, ears, tail and markings** (kind meshes on the same armature, as
+the 2D rig does). Then horns, antennae, glasses, beard, scarf and spots. The rule that "a kind works in every
+style" stays a test.
+
+### Phase 8 — The switchover
+
+- Re-bake the game's own people (`tests/bake_npc_sheets.gd`, the Bazaar's crowd and the carpenter).
+- Anchors from the socket bones; held items (rod, lantern, axe) checked with `tests/shot_held.gd`.
+- Seats, the world restylers, Clickton's bricks, the creator screen's stills, reflections and shadows: each looked
+  at with its existing `shot_*` test.
+- Measure the crowd (`tests/perf_crowd.gd`) on the web build and a real phone.
+- Retire `RigPerson` and `RigPainter`, or keep them as a fallback (your choice).
+
+### Phase 9 — Adding a pose later (the payoff)
+
+Once the pipeline exists, a new pose is:
+
+1. In Blender: make a new action (say `wave`), pose it on a few keyframes, run the checker, export.
+2. Add one line to `data/rig3d/poses.json` (its column and frames).
+3. Re-bake the animals or let the live renderer pick it up for players. The sheet grows one column, and a sheet
+   that lacks it falls back, as the 11-column sheets already skip `hold`.
+4. The game code that wants it (a gesture, a seat) asks for the column.
+
+Ready to use: the Dozewood gestures (wave, yawn, hum) drawn on the body, the companion's sniff and A-3's idle
+acts, carrying something, more seat poses, and, because the camera can turn, **true left-facing** art or **8
+bearings** for Farmeadow's perspective view without new drawing.
+
+-----
+
+## 5. Risks, and what each phase does about them
+
+| Risk | What we do |
+|---|---|
+| 3D at 32-40 px looks generic or mushy | Phase 1 tests exactly this, before any real work. A face texture, strong silhouettes, a low camera, Pixel's outline |
+| "Boiling" (pixels flicker between frames as the model moves) | An orthographic camera, render at exact pixel scale, snap the origin to whole pixels |
+| Storybook / Inked lose their hand-drawn charm | The parity sheet in Phase 6; if one doesn't survive, that style can stay on the 2D rig |
+| Web build too slow, or stutters on first use | Measured in Phase 1 and Phase 5; time-sliced like today; shaders warmed on the loading screen |
+| Scale or axis mistakes between Blender and Godot | The conventions doc and the Blender checker in Phase 2; `test_character_feet` |
+| Big binary files in git | `.blend` sources in `art-src/` (a few MB each). Git LFS only if they grow (your call) |
+| It replaces work that was just finished (the 2D rig is new) | The look, server, creator screen and sheet layout are all kept. Only the drawer changes, and it can be switched per style |
+
+-----
+
+## 6. Decisions for the owner
+
+1. **Players and companions, or companions first?** Recommended: companions first (Phase 3), then decide on
+   players with that experience in hand.
+2. **Camera angle.** Today's players are drawn nearly straight-on (front, side and back views). 3D lets the camera
+   look down a bit (Glintwold's low-poly art uses 40°). The spike will show two or three heights for you to pick.
+3. **How many facings for players?** Today it's 3 rows (front, side, back). 3D makes 5 (with diagonals, like the
+   animals) nearly free to draw, but the sheet gets 5/3 bigger and `SpriteActor` would learn the diagonals.
+4. **Face:** modelled, or a painted face texture (the spike shows both).
+5. **Which styles move to 3D?** All five, or only some, with the others kept on the 2D rig.
+6. **The other worlds' native creatures** (Nocthollow, Bobbledown, Glintwold's): keep them as they are (recommended),
+   or bring them in later.
+7. **Where the `.blend` files live:** plain git in `art-src/` (recommended to start) or Git LFS.
+8. **How much modelling you want to do** vs me scripting blockouts that you then refine. Either works. The more
+   you shape and animate yourself, the more the feel is yours.
+
+-----
+
+## 7. Glossary (the 3D words used above)
+
+- **Mesh:** the 3D shape itself, a surface made of points (vertices) joined into small flat faces.
+- **Armature / skeleton / bones:** an invisible set of bones inside the mesh. You pose the bones, and the mesh
+  follows. **Rigging** is building the armature and connecting it to the mesh.
+- **Skinning / weights:** how much each bone pulls each vertex. Blender can guess them automatically ("with
+  automatic weights"), and **weight painting** fixes the spots where the guess is wrong (armpits, hips).
+- **Pose mode:** Blender's mode for rotating bones without changing the mesh's rest shape.
+- **Keyframe:** a pose saved at a moment in time. Blender fills in the frames between keyframes.
+- **Action:** one named animation clip (walk, sit), made of keyframes. Godot imports each one as an animation.
+- **Shape key** (Godot calls it a **blend shape**): an alternate version of the mesh's shape, blended in by an
+  amount. That's how a slider like `belly` changes the body.
+- **Socket bone:** a bone that marks a place (the hand's grip, the top of the head) for attaching things.
+- **Material slot:** a named part of a mesh's surface that gets one material. We use them as colour regions.
+- **glTF / .glb:** the file format that carries all of the above from Blender to Godot.
+- **Orthographic camera:** a camera with no perspective. Things don't get smaller with distance, like a technical
+  drawing. Right for sprites.
+- **Cel / toon shading:** lighting cut into a few flat tones instead of smooth gradients, so it looks drawn.
+- **Inverted hull:** a common outline trick. Draw a slightly inflated copy of the mesh inside-out in the line
+  colour, so it shows only round the silhouette.
+- **SubViewport / render to texture:** Godot drawing a scene into an offscreen image instead of the screen. It's
+  how the sheets are made now, and how the 3D ones would be made.
+- **Blockout:** a rough stand-in model made of simple shapes, used to test proportions and motion before detail.
