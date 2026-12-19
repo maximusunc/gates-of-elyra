@@ -28,7 +28,7 @@ const BOND_FLICKER_STEP := 0.14 # seconds per flicker
 const BOND_APPROACH_STOP := 46.0
 const BOND_HOP_SPEED := 95.0
 
-var anchor := Vector2.ZERO      # centre of the roam disc (the director aims the true one at YOU)
+var roam_centre := Vector2.ZERO  # centre of the roam disc (the director aims the true one at YOU)
 var wander_radius := 140.0
 
 var _cfg: Dictionary
@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 ## The flock's ordinary life: mill about per WildWander, and shimmer into a new animal when the
 ## shift timer fires (a little pop sells the change — same beat the companion's daemon drift plays).
 func _live(delta: float) -> void:
-	var d := _wander.update(delta, position, anchor, wander_radius)
+	var d := _wander.update(delta, position, roam_centre, wander_radius)
 	var speed := float(d["speed"])
 	if speed > 0.0:
 		var to_target: Vector2 = (d["target"] as Vector2) - position
@@ -233,6 +233,13 @@ func _flicker_form() -> void:
 		_spawn_emote("delight")
 
 
+## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin.
+func anchor(name: String) -> Vector2:
+	if _sheet.is_empty():
+		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7
+	return CharacterAnchors.of_animal(_sheet, name)
+
+
 ## Wear a species + coat (validated + clamped by PalView.sheet_info; draws nothing if un-drawable —
 ## the director never spawns a flock without art, so this is belt-and-braces).
 func _apply_form(species: String, variant: int) -> void:
@@ -289,6 +296,6 @@ func _draw() -> void:
 		var p := clampf(float(e["age"]) / life, 0.0, 1.0)
 		var fade_in := clampf(p / 0.15, 0.0, 1.0)
 		var fade_out := 1.0 - clampf((p - 0.6) / 0.4, 0.0, 1.0)
-		var rise := -18.0 - p * 16.0
+		var rise := anchor("top").y - 2.0 - p * 16.0
 		var pop := 0.7 + 0.5 * clampf(p / 0.25, 0.0, 1.0)
 		EmoteGlyphs.draw(self, String(e["kind"]), Vector2(0.0, rise), fade_in * fade_out, pop)

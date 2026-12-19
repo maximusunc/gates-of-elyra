@@ -6,7 +6,8 @@ extends Node2D
 ## it (HangoutDirector) decides when; the glyphs are EmoteGlyphs', in the same flat language as the companion's.
 
 const LIFE := { "wave": 1.8, "yawn": 2.4, "hum": 2.6 }
-const HEAD := Vector2(0, -36)     # over a person's head (a companion's is lower: pass `head`)
+const HEAD := Vector2(0, -36)     # over a person's head, when it can't be asked
+const OVER_HEAD := Vector2(0, -13)  # how far over the top of the head (CharacterAnchors) the glyph sits
 
 var kind := "wave"
 var head := HEAD
@@ -14,11 +15,12 @@ var _age := 0.0
 var _life := 2.0
 
 
-## Show `kind` over `parent` (its head at `head_at`, in its local space). Returns the node.
-static func show_on(parent: Node, gesture: String, head_at := HEAD) -> GestureFx:
+## Show `kind` over `parent` (at `head_at` in its local space; by default just over its head, lower while it sits).
+## Returns the node.
+static func show_on(parent: Node, gesture: String, head_at := Vector2.INF) -> GestureFx:
 	var fx := GestureFx.new()
 	fx.kind = gesture
-	fx.head = head_at
+	fx.head = head_at if head_at != Vector2.INF else CharacterAnchors.of(parent, "top") + OVER_HEAD
 	fx.name = "Gesture"
 	parent.add_child(fx)
 	return fx

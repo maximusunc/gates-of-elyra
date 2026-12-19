@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 			continue
 		var id := n.get_instance_id()
 		seen[id] = true
-		var feet := n.position + Vector2(0, 6)
+		var feet := n.position   # a character's feet stand on its origin (CharacterAnchors)
 		if not _last.has(id):
 			_last[id] = feet
 			continue

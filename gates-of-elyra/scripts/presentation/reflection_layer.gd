@@ -264,7 +264,7 @@ func _update_actors(vis: Rect2, cull: bool) -> void:
 			if not is_instance_valid(node) or not (node as CanvasItem).visible:
 				continue
 			var n2 := node as Node2D
-			var foot := n2.global_position + Vector2(0.0, 8.0)
+			var foot := n2.global_position   # a character's feet stand on its origin (CharacterAnchors)
 			if cull and not vis.has_point(foot):
 				continue
 			var kind := ""

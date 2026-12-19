@@ -27,8 +27,6 @@ const MAX_RIPPLES := 10
 const MAX_WADERS := 12
 const WADE_EASE := 28.0          # px a second the waterline moves as someone walks down or up the steps
 const COMPANION_WADE := 0.55     # how deep a companion goes, against a person
-const PERSON_FEET := 0.5         # where a person's feet are drawn, below its position (the rig's sheets)
-const ANIMAL_FEET := 3.0         # and an animal's (the pal sheets leave a little room under the paws)
 const MARGIN := 1400.0          # how far past the bounds the quad reaches, so the sky outside is ours too
 const EVENING_EASE := 1.5       # seconds from afternoon to evening
 
@@ -288,10 +286,8 @@ func _ease_wading(delta: float) -> void:
 			continue
 		var cur := move_toward(float(w["cur"]), float(w["to"]), WADE_EASE * delta)
 		var mat := n.material as ShaderMaterial
-		var feet := ANIMAL_FEET if n is CompanionView else PERSON_FEET
 		if not is_equal_approx(cur, float(w["cur"])) and mat != null and mat.shader == OtherworldLook.SHADER:
-			mat.set_shader_parameter("wade", cur)
-			mat.set_shader_parameter("wade_foot", feet)
+			mat.set_shader_parameter("wade", cur)   # the waterline is `cur` px over the feet, which stand on the origin
 		w["cur"] = cur
 		if cur <= 0.0 and float(w["to"]) <= 0.0:
 			_wade.erase(id)
@@ -299,7 +295,7 @@ func _ease_wading(delta: float) -> void:
 			continue
 		if slot < MAX_WADERS:
 			var half := 9.0 if n is CompanionView else 6.5
-			var ring := Vector4(n.position.x, n.position.y + feet - cur * 0.85, half, clampf(cur / 4.0, 0.0, 1.0))
+			var ring := Vector4(n.position.x, n.position.y - cur * 0.85, half, clampf(cur / 4.0, 0.0, 1.0))
 			if ring != _waders[slot]:
 				_waders[slot] = ring
 				rings_changed = true
@@ -321,8 +317,8 @@ func _ring_steps() -> void:
 		var n := w as Node2D
 		if n == null or not n.is_visible_in_tree():
 			continue
-		var feet := n.position + Vector2(0, 2)
-		_note_wader(n, n.position + Vector2(0, ANIMAL_FEET if n is CompanionView else PERSON_FEET))
+		var feet := n.position   # every character's feet stand on its origin (CharacterAnchors)
+		_note_wader(n, feet)
 		if not _pool.has_point(feet):
 			continue
 		var id := n.get_instance_id()

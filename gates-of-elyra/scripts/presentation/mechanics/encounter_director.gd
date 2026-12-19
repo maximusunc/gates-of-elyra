@@ -118,7 +118,7 @@ func _update_search() -> void:
 		if bool(rec["companion"]):
 			# Its roam disc follows YOU (a shade bigger than the screen), so the one that matters
 			# is always somewhere near — sometimes just past the edge of what you can see.
-			pal.anchor = _player.position
+			pal.roam_centre = _player.position
 			# The hidden real companion shadows it, so a friend's view of "your companion" moves
 			# through the world honestly while you search.
 			_companion.position = pal.position
@@ -148,7 +148,7 @@ func _begin_search() -> void:
 		pal.set_solids(_solids, _bounds, _body_radius, _margin)
 		_scenery.add_child(pal)
 		pal.position = _spawn_spot()
-		pal.anchor = pal.position
+		pal.roam_centre = pal.position
 		var entry := {
 			"pos": pal.position,
 			"label": "a shifting creature",

@@ -2169,7 +2169,7 @@
 			"notice_hold": 2.4,
 			"rustle_every": 1.1,
 			"drift_hold": 30.0,
-			"carry_lift": 26.0,
+			"carry_lift": 12.0,
 			"camera_lift": 120.0,
 			"gaps": [
 				{

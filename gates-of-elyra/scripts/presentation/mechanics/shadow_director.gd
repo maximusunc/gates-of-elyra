@@ -156,7 +156,8 @@ func _mask_of(species: String) -> ShadowMask:
 				var a := int(img.get_pixel(c * fw + x, row * fh + y).a * 255.0)
 				if a > int(alpha[y * fw + x]):
 					alpha[y * fw + x] = a
-	return ShadowMask.from_alpha(fw, fh, alpha, float(fw) * 0.5, float(fh) - 8.0)
+	# the origin (the feet, CharacterAnchors) is the cell's bottom gap above its bottom edge
+	return ShadowMask.from_alpha(fw, fh, alpha, float(fw) * 0.5, float(fh) - PalSprite.cell_bottom(sheet, row) / float(sheet.get("scale", 1.0)))
 
 
 ## Whether a tap on empty ground at `world` stands the companion on the stage: true when it did (the caller then

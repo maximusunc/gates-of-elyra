@@ -38,7 +38,6 @@ const FLOAT_KEYS := ["shadow_boost", "light_boost", "cast_amount", "saturation",
 var color := Color(0.5, 0.95, 1.0)
 var radius := 26.0
 var motes := 0
-var feet := 0.5     # where the actor's feet are drawn, below its origin (a person 0.5, an animal about 3)
 var strength := 1.0
 var _time := 0.0
 
@@ -120,7 +119,6 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	aura.color = WorldData.to_color(look.get("aura", [0.5, 0.95, 1.0]))
 	aura.radius = float(look.get("aura_radius", 26.0)) * size
 	aura.motes = int(look.get("motes", 0))   # motes only where a world asks for them (Nocthollow)
-	aura.feet = 0.5 if size >= 1.0 else 3.0  # a person's rig sheet, or an animal's pal sheet
 	actor.add_child(aura)
 
 
@@ -157,11 +155,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var breathe := 0.86 + 0.14 * sin(_time * 1.4)
 	# a pool of light on the ground under the feet, then the aura around the body
-	SoftGlow.draw(self, Vector2(0, feet), radius * 0.8, Color(color.r, color.g, color.b, 0.32 * breathe * strength), 0.35)
-	SoftGlow.draw(self, Vector2(0, -radius * 0.4), radius * breathe, Color(color.r, color.g, color.b, 0.20 * strength))
+	SoftGlow.draw(self, CharacterAnchors.of(get_parent(), "ground"), radius * 0.8, Color(color.r, color.g, color.b, 0.32 * breathe * strength), 0.35)
+	var middle := CharacterAnchors.of(get_parent(), "middle")
+	SoftGlow.draw(self, middle, radius * breathe, Color(color.r, color.g, color.b, 0.20 * strength))
 	# a few motes circling lazily, bobbing as they go
 	for k in motes:
 		var a := _time * (0.9 + 0.15 * float(k)) + float(k) * TAU / float(maxi(1, motes))
-		var p := Vector2(cos(a) * radius * 0.55, -radius * 0.4 + sin(a * 1.7) * radius * 0.25)
+		var p := middle + Vector2(cos(a) * radius * 0.55, sin(a * 1.7) * radius * 0.25)
 		draw_circle(p, 1.4, Color(color.r, color.g, color.b, 0.75))
 		draw_circle(p, 0.7, Color(1, 1, 1, 0.9))

@@ -97,7 +97,7 @@ class Prints extends Node2D:
 				continue
 			var id := n.get_instance_id()
 			seen[id] = true
-			var feet := n.position + Vector2(0, 6)
+			var feet := n.position   # a character's feet stand on its origin (CharacterAnchors)
 			if not _last.has(id):
 				_last[id] = { "pos": feet, "foot": 0 }
 				continue

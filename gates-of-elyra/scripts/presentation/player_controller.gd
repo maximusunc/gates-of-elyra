@@ -317,6 +317,25 @@ func anchor_y(name: String) -> float:
 	return -y
 
 
+## Where one of the figure's parts is drawn (CharacterAnchors): the feet stand on the origin; sat on a seat, the
+## figure is lifted by the seat's pose_lift, and its hand, shoulder and head come down with the sitting pose.
+func anchor(name: String) -> Vector2:
+	match name:
+		"ground":
+			return Vector2.ZERO
+		"feet":
+			return Vector2(0, -_seat_lift())
+		"middle":
+			return Vector2(0, lerpf(-_seat_lift(), anchor_y("top"), 0.45))
+	return Vector2(0, anchor_y(name))
+
+
+func _seat_lift() -> float:
+	if _seat < 0 or seats == null or _seat >= seats.size():
+		return 0.0
+	return float(seats.seat(_seat).get("pose_lift", 0.0))
+
+
 func is_sitting() -> bool:
 	return _sitting
 

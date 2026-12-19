@@ -278,7 +278,7 @@ func _update_hold(delta: float) -> void:
 		_stop_hold()
 		kit.hint(_line(_cut, "broken"))
 		return
-	_hold_fx.position = kit.player.position + Vector2(0, 1)
+	_hold_fx.position = kit.player.position
 	_hold_fx.amount = clampf(_hold_t / need, 0.0, 1.0)
 	_hold_fx.color = _colors[_quarter] if _quarter >= 0 else Color.WHITE
 	_hold_fx.queue_redraw()

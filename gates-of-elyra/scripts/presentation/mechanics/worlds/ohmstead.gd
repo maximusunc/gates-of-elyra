@@ -242,7 +242,7 @@ func update(delta: float) -> void:
 
 
 func _feet(n: Node2D) -> Vector2:
-	return n.position + Vector2(0, float(_cur_cfg.get("foot", 6.0)))
+	return n.position   # a character's feet stand on its origin (CharacterAnchors)
 
 
 ## Everyone drawn here: [{ node, pos (feet), companion, peer }].

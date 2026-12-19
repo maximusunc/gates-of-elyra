@@ -39,7 +39,7 @@ func _draw() -> void:
 	# the shadow's offset back down to the ground is divided by that scale)
 	var k := clampf(1.0 - lift / 420.0, 0.2, 1.0)
 	var s := maxf(0.01, scale.y)
-	SoftGlow.draw(self, Vector2(0.0, lift / s + 6.0), 14.0 * k, Color(0.1, 0.16, 0.3, 0.30 * k), 0.4)
+	SoftGlow.draw(self, Vector2(0.0, lift / s), 14.0 * k, Color(0.1, 0.16, 0.3, 0.30 * k), 0.4)
 	if _tex == null:
 		return
 	PalSprite.draw(self, _tex, { "look": look, "speed": 140.0, "time": _time }, _sheet)

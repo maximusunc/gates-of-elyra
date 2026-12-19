@@ -23,7 +23,7 @@ const STEP := 0.25              # s between looks at who's sitting round the fir
 const GESTURE_GAP := 1.2        # s between our own gestures (the server's limit is a little lower)
 const CATCH_RADIUS := 160.0     # a yawn this close to your companion makes it yawn too
 const CATCH_GAP := 6.0          # ...but not more often than this
-const COMPANION_HEAD := Vector2(4, -24)
+const COMPANION_YAWN := Vector2(4, -6)   # over the companion's head's top (CharacterAnchors)
 const CHIME_GAP := 0.12          # s between our own chimes (the server keeps a similar pace)
 
 var _host: Node
@@ -314,7 +314,7 @@ func _catch_yawn(from: Vector2) -> void:
 	var comp := _companion
 	get_tree().create_timer(0.9).timeout.connect(func() -> void:
 		if is_instance_valid(comp):
-			GestureFx.show_on(comp, "yawn", COMPANION_HEAD))
+			GestureFx.show_on(comp, "yawn", CharacterAnchors.of(comp, "top") + COMPANION_YAWN))
 
 
 func _texture(key: String) -> Texture2D:
