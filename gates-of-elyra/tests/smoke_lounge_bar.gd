@@ -83,6 +83,24 @@ func _process(_delta: float) -> bool:
 			_wait = 90
 		9:
 			_check(not _world._companion.is_resting() and not _world._companion.is_perched(), "you get up, so does it")
+			# a friend's companion, perched on their screen: up on ours too
+			var pd = _world._presence_dir
+			pd._on_peer_joined("peer-1")
+			_net.emit_signal("state_received", "peer-1", { "p": Vector2(-300, 300), "pf": Vector2.DOWN, "c": Vector2(-280, 300), "cl": Vector2.DOWN })
+			pd.flush_puppets()
+			pd._apply_remote_identity("peer-1", { "perch": 22 })
+			_wait = 120
+		10:
+			var rc = _world._presence_dir._remote_pairs["peer-1"].get("companion")
+			_check(rc != null and absf(float(rc.get("_perch_shown")) - 22.0) < 0.5 and rc.is_resting(),
+				"a friend's companion perched on their screen hops up on ours (%s)" % (rc.get("_perch_shown") if rc != null else "none"))
+			_world._presence_dir._apply_remote_identity("peer-1", { "perch": 500 })
+			_check(rc != null and float(rc.call("remote_perch")) <= 48.0, "never higher than a table, whatever it's told")
+			_world._presence_dir._apply_remote_identity("peer-1", {})
+			_wait = 120
+		11:
+			var rc = _world._presence_dir._remote_pairs["peer-1"].get("companion")
+			_check(rc != null and absf(float(rc.get("_perch_shown"))) < 0.5 and not rc.is_resting(), "and hops down when they get up")
 			return _finish()
 	return false
 
@@ -113,6 +131,21 @@ func _bar_checks() -> void:
 	_world._player.position = Vector2(-600, -14)
 	bar.update(0.1)
 	_check(String(bar.place_action().get("verb", "")) == "Order", "by the counter Use says Order")
+	var staff: Array = bar.bartenders()
+	_check(staff.size() == 3, "three bartenders along the bar (%d)" % staff.size())
+	var xs: Array = []
+	for b in staff:
+		xs.append(roundi((b as Node2D).position.x))
+	xs.sort()
+	_check(xs.size() == 3 and xs[1] - xs[0] > 100 and xs[2] - xs[1] > 100, "spread out along it (%s)" % [xs])
+	var west: Node2D = bar.nearest_bartender(Vector2(-760, -14))
+	var east: Node2D = bar.nearest_bartender(Vector2(-320, -14))
+	_check(west != null and east != null and west != east and west.position.x < east.position.x, "whoever's nearest you serves you")
+	_check(bar.on_entry({ "id": "bartender_3" }) or bar.sheet() != null, "examining any of them opens the drinks")
+	if bar.sheet() != null:
+		var sh = bar.sheet()
+		bar._sheet = null
+		sh.close()
 
 
 func _order_checks() -> void:
@@ -180,12 +213,15 @@ func _perch_up() -> void:
 	var c = _world._companion
 	_check(c.is_perched() and c.position.distance_to(_perch["spot"]) < 4.0, "it hops up onto the table (%s)" % c.position)
 	_check(c.is_resting(), "and rests there")
+	var ident: Dictionary = _world._presence_dir._local_identity()
+	_check(int(ident.get("perch", -1)) == roundi(float(_perch["lift"])), "and friends are told how high it sits (%s)" % ident.get("perch"))
 
 
 func _perch_down() -> void:
 	var c = _world._companion
 	_check(not c.is_perched() and not c.is_resting(), "asked up, it hops back down")
 	_check(c.position.distance_to(_from) < 30.0, "to about where it was (%s from %s)" % [c.position, _from])
+	_check(not _world._presence_dir._local_identity().has("perch"), "and friends are told it's down")
 
 
 func _finish() -> bool:

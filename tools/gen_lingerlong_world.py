@@ -262,7 +262,9 @@ tree(-270, -60, "ll_bar_return")
 FENCES += [{"from": [ROOM[0], BAR_Y - 10], "to": [-262, BAR_Y - 10], "thickness": 22},
            {"from": [-270, -170], "to": [-270, BAR_Y - 10], "thickness": 22}]
 GLOWS += [[-540 + dx, BAR_Y - 76, 12, 0.45, c] for dx, c in ((-7, [0.96, 0.62, 0.24]), (0, [0.62, 0.48, 0.92]), (7, [0.40, 0.78, 0.52]))]
-BARTENDER = [-540, -104]
+BARTENDERS = [("bartender", -540, rig_people.BARTENDER), ("bartender_2", -720, rig_people.BARTENDER_2),
+              ("bartender_3", -380, rig_people.BARTENDER_3)]
+BARTENDER_Y = -104
 
 # THE BAR (Server.Worlds.Lingerlong; docs/worlds/lingerlong.md, "Drinks"): the bartender pours the lounge's own
 # drinks, a coin or two each, one of them today's special (a coin less; DayClock.shuffle, the same on both sides).
@@ -284,7 +286,7 @@ DRINKS = [
      "blurb": "warm amber cider, spiced, steaming gently"},
 ]
 BAR = {
-    "at": [-540, -30], "reach": 270, "counter": [-780, -300, -30], "salt": 731, "bartender": "bartender",
+    "at": [-540, -30], "reach": 270, "counter": [-780, -300, -30], "salt": 731, "bartender": "bartender", "bartenders": [b[0] for b in BARTENDERS],
     "drinks": [{"key": d["key"], "price": d["price"], "name": d["name"], "blurb": d["blurb"]} for d in DRINKS],
     "lines": {
         "hello": "The bartender looks up and smiles. \"Sit anywhere you like. What'll it be?\"",
@@ -347,10 +349,12 @@ for i, x in enumerate(range(-760, -300, 72)):
 
 # the bartender, behind the bar (drawn as a real person, a PlayerView in the Soft style, from tools/rig_people.py;
 # its sheet is baked by tests/bake_npc_sheets.gd). Examine her (or Use at the bar) for the drinks.
-_bt = prop("bartender", "unseen", BARTENDER, PLUM_V, "the bartender", tags=["person", "warm", "made"], solid=False,
-           lore="\"Sit anywhere you like. What'll it be?\"")
-_bt["person"] = {"look": rig_people.BARTENDER}
-_bt["facing"] = [0, 1]
+# Three of them along it: whoever's nearest serves you.
+for _id, _x, _look in BARTENDERS:
+    _bt = prop(_id, "unseen", (_x, BARTENDER_Y), PLUM_V, "the bartender", tags=["person", "warm", "made"], solid=False,
+               lore="\"Sit anywhere you like. What'll it be?\"")
+    _bt["person"] = {"look": _look}
+    _bt["facing"] = [0, 1]
 
 TABLES = []      # (id, x, y): the round tables and the booths' tables (where a saved seat's card can sit)
 TABLE_LORE = [

@@ -99,6 +99,8 @@ func setup(player: PlayerView, companion: CompanionView, scenery: Node2D, style:
 	_companion.form_changed.connect(_on_local_form_changed)
 	# And when its mood has really moved (M-1; rarely), so friends see it carry itself the same way.
 	_companion.mood_changed.connect(_on_local_form_changed)
+	# And when it hops up onto a chair or a table, or down again (Lingerlong), so friends see it perched too.
+	_companion.perch_changed.connect(_on_local_form_changed)
 	# Memory (L-7): our companion asks who else's companion is near, and forgets anyone we block.
 	_companion.set_others_source(companions_near)
 	Net.friends_received.connect(_on_friends_for_memory)
@@ -227,6 +229,9 @@ func _local_identity() -> Dictionary:
 		out["activity"] = _activity
 	if _carry != "":
 		out["carry"] = _carry
+	var perch: int = _companion.perch_payload()
+	if perch >= 0:
+		out["perch"] = perch
 	return out
 
 
@@ -847,6 +852,8 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	_apply_remote_activity(peer_id, pair, payload)
 	# A light their companion is carrying (the Ruin): it glows at its head, through the dark.
 	_apply_remote_carry(pair, payload)
+	# Up on a chair or a table, or under it (Lingerlong): drawn raised and resting, where their updates put it.
+	(rc as CompanionView).apply_remote_perch(payload.get("perch", -1))
 	# What they hold and their fishing (U-13): a rod in their hand, the cast, the bite, the catch.
 	var held := String(payload.get("held", ""))
 	var rod: RodView = pair.get("rod")

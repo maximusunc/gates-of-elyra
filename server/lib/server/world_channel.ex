@@ -2378,6 +2378,15 @@ defmodule Server.WorldChannel do
         _ -> out
       end
 
+    # How high our companion sits while it's perched on a chair or a table (Lingerlong), so friends draw it up there.
+    # Display only: a small whole number of pixels, or nothing while it's on the floor.
+    out =
+      case Map.get(payload, "perch") do
+        p when is_integer(p) and p >= 0 and p <= 48 -> Map.put(out, "perch", p)
+        p when is_float(p) and p >= 0 and p <= 48 -> Map.put(out, "perch", round(p))
+        _ -> out
+      end
+
     # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), so friends' screens draw
     # it. Display only: a short, well-formed string (Server.NookActivities.activity/1) or nothing.
     case Server.NookActivities.activity(Map.get(payload, "activity")) do

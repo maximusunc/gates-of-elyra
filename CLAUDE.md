@@ -897,8 +897,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   on a seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; loungers lie you
 >   down, head at the top). At a table your companion settles by its shape (pure `TablePerch`; `CompanionView.perch`):
 >   a cat on a free chair or the table, a bird on the table, a rabbit on the seat beside you, a wolf or fox under it.
->   Elsewhere it rests beside you.
-> - **The bar:** a bartender (a rig person) behind the counter; Use says "Order" and a sheet lists six invented drinks
+>   Elsewhere it rests beside you. Friends see it perched: its height rides your identity as `perch` (0 to 48 px).
+> - **The bar:** three bartenders (rig people) spread behind the counter, the nearest serving you; Use says "Order" and a sheet lists six invented drinks
 >   (items 1203-1208, category `drink`, a coin or two, one the day's special a coin less, on the house if you can't
 >   pay). Seated, Use says "Sip" and friends see the glass (the drowse-tea pattern: `sip_tea` takes the drink's key).
 >   `Server.Worlds.Lingerlong` (`order`), `LingerlongBar`, pure `LoungeBar`, looks in `data/drinks.json`.

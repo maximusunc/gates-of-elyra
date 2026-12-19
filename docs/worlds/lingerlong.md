@@ -18,11 +18,12 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
 - **The secret** is unchanged in how it works: the Late Arch out in the pool, now showing a deep starry **midnight**
   (`ll_arch_view_midnight@2x.png`); on the far side the table for two sits under the stars.
 
-**The bar and its drinks.** A bartender (a rig person in Soft, `rig_people.BARTENDER`, baked into
-`assets/sprites/rig_baked/`) stands behind the counter. Within reach of it Use says "Order" (or examine her): a sheet
+**The bar and its drinks.** Three bartenders (rig people in Soft, `rig_people.BARTENDER`, `BARTENDER_2` and
+`BARTENDER_3`, baked into `assets/sprites/rig_baked/`) stand spread along the counter (the spec's `bar.bartenders`);
+whoever is nearest you serves you. Within reach of the counter Use says "Order" (or examine any of them): a sheet
 lists six invented drinks (Moonfruit Spritz, Dusk Cordial, Starfizz, Velvet Cocoa, Lilac Tonic, Ember Cider; items
 1203-1208, category `drink`), a coin or two each, and one of them is **today's special**, a coin less (a pure function
-of the UTC day, `DayClock.shuffle`, the same on both sides). If you can't pay, it's on the house. She turns to you, a
+of the UTC day, `DayClock.shuffle`, the same on both sides). If you can't pay, it's on the house. The nearest bartender turns to you, a
 glass slides along the counter, and the drink lands on your hotbar. Sit anywhere (a chair, a booth, a settee, the
 pool's edge) and Use says "Sip": the server takes it, and everyone sees the glass in your hands (its own vessel:
 flute, coupe, tumbler, mug or goblet, with bubbles, sparkles or steam) and hears your sip line. It is the drowse-tea
@@ -39,9 +40,12 @@ shape it's wearing: a cat takes a free chair (or hops onto the table), a bird pe
 seat beside you, and a wolf or fox lies under the table. In any other case it rests beside you as before. Seats know
 their table (`seat.table`: where it stands and how high its top is), `SeatLogic.at_table` lists the others there, pure
 `TablePerch.choose` picks the spot, and `CompanionView.perch` hops it up (an arc, no collision) and keeps it drawn
-raised until you get up or give it an order. Tests: `test_table_perch`, `smoke_lounge_bar`.
+raised until you get up or give it an order. Friends see it too: how high it sits rides your identity as `perch`
+(a whole number of pixels, 0 to 48, checked by the server; its position already goes with your updates), and their
+screen hops their view of it up and lays it down (`CompanionView.apply_remote_perch`). Tests: `test_table_perch`,
+`smoke_lounge_bar`, and the identity check in `world_channel_test.exs`.
 
-To look at the bar and the perches: `tests/shot_lounge.gd -- <dir> bar menu pour sip cat bird rabbit wolf fox`.
+To look at the bar and the perches: `tests/shot_lounge.gd -- <dir> bar staff menu pour sip cat bird rabbit wolf fox friend`.
 Shots: `shots/lingerlong/lounge/`.
 
 ## The living pieces

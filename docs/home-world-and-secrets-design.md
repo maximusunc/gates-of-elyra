@@ -1862,8 +1862,11 @@ marble try). The builder then chose, open for review:
 25. **The saved seat** moved from benches and loungers to the 31 tables and booths; the birthday cake stands by the
     fountain; the pool-edge sunset became "the night deepens".
 
-**Known rough edges:** the perched companion is small at normal zoom; friends' companions don't perch (the perch
-isn't sent); the bartender doesn't walk; nothing was measured on the web build.
+26. **Three bartenders** along the bar (the owner's ask), each a different look; the nearest serves you.
+27. **Friends see the perch** (the owner's ask): its height rides the identity as `perch`.
+
+**Known rough edges:** the perched companion is small at normal zoom; the bartenders don't walk; nothing was
+measured on the web build.
 ## Glyphfall — built 2026-11, every choice below OPEN for the owner's review (issue #159)
 
 Glyphfall is one of the "completely different skin" worlds: **the whole world drawn in monospace characters**. Four

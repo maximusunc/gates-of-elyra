@@ -8,7 +8,7 @@ extends SceneTree
 ## With no cases: all of them.
 
 const ID := "5407e5ee-0000-4000-8000-000000000011"
-const ALL := ["bar", "menu", "pour", "sip", "cat", "bird", "rabbit", "wolf", "fox"]
+const ALL := ["bar", "staff", "menu", "pour", "sip", "cat", "bird", "rabbit", "wolf", "fox", "friend"]
 const SEAT := "west_table_2_s"
 
 var _world: Node
@@ -91,6 +91,33 @@ func _next() -> void:
 				bar.open_menu()
 			if case == "pour":
 				bar._pour("ll_moonfruit_spritz", p.position)
+		"staff":
+			p.position = Vector2(-560, -10)
+			c.position = p.position + Vector2(-26, 14)
+			_world._camera.hold_view(Vector2(-550, -50), 1.15)
+			return
+		"friend":
+			# a friend at the next table, their cat up on the table: drawn from their identity alone
+			var seats = p.seats
+			var fi: int = seats.index_of("west_table_2_n")
+			var fat: Vector2 = seats.seat(fi)["at"]
+			var perch: Dictionary = TablePerch.choose("cat", fi, seats, [])
+			var pd = _world._presence_dir
+			pd._on_peer_joined("peer-1")
+			var spot: Vector2 = perch.get("spot", fat)
+			_net.emit_signal("state_received", "peer-1", { "p": fat, "pf": Vector2.DOWN, "c": spot, "cl": Vector2.DOWN })
+			pd.flush_puppets()
+			pd._apply_remote_identity("peer-1", { "look": { "hair": "curly", "top_color": "#6f8a4a", "hair_color": "#b5442e" },
+				"companion_form": { "species": "cat", "variant": 1 }, "perch": roundi(float(perch.get("lift", 0.0))) })
+			var pair: Dictionary = pd._remote_pairs["peer-1"]
+			pair["player"].position = fat
+			pair["player"].set_remote_state(fat, Vector2.DOWN)
+			pair["companion"].position = spot
+			pair["companion"].set_remote_state(spot, Vector2.DOWN)
+			p.position = fat + Vector2(60, 40)
+			c.position = p.position + Vector2(-20, 10)
+			_world._camera.hold_view(fat + Vector2(0, -10), 1.8)
+			return
 		"sip":
 			_net._dispatch("inventory", { "items": [{ "item_def_id": 1206, "key": "ll_velvet_cocoa", "name": "Velvet Cocoa",
 				"category": "drink", "color": [0.52, 0.32, 0.24], "quantity": 1 }] })

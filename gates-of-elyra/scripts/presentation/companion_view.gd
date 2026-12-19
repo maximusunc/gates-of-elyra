@@ -14,6 +14,9 @@ extends Node2D
 signal form_changed
 ## The companion's mood has moved enough for friends to be told (M-1): rarely, the mood is slow.
 signal mood_changed
+## The LOCAL companion hopped up onto a chair or table, or back down (Lingerlong's tables), so the world can
+## re-broadcast our identity and friends see it up there too. Never fired by a remote puppet.
+signal perch_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
@@ -68,6 +71,10 @@ var _perch_from := Vector2.ZERO # where it hopped up from (and hops back down to
 var _perch_t := 1.0             # the hop's progress, 0 -> 1 (1: settled up there, or down again)
 var _perch_down := false        # hopping back down
 var _perch_shown := 0.0         # the lift drawn right now
+# A REMOTE puppet's perch, from its owner's identity: how high it sits (-1: not perched) and the hop toward it.
+var _rperch := -1.0
+var _rperch_from := 0.0
+var _rperch_t := 1.0
 var _rest_vis := 0.0     # eased 0..1 of the lying-down pose
 var _point_vis := 0.0               # eased 0..1 visual intensity of the point (smooths the pose/"!"; motion-hold uses _point_t)
 var _listen_pos := Vector2.ZERO     # world point it is listening toward (Steamhollow's faint bell)
@@ -484,6 +491,8 @@ func perch(spot: Vector2, lift: float) -> void:
 	_perch_t = 0.0
 	_perch_down = false
 	set_resting(true)
+	if _is_local:
+		perch_changed.emit()
 
 
 ## Hop back down (and get up).
@@ -492,6 +501,8 @@ func unperch() -> void:
 		return
 	_perch_down = true
 	_perch_t = 0.0
+	if _is_local:
+		perch_changed.emit()
 
 
 func is_perched() -> bool:
@@ -501,6 +512,29 @@ func is_perched() -> bool:
 ## Where it's perched (INF when it isn't).
 func perch_spot() -> Vector2:
 	return _perch if is_perched() else Vector2.INF
+
+
+## For our identity packet: how high it sits while perched (px, a whole number), or -1 while it isn't.
+func perch_payload() -> int:
+	return roundi(_perch_lift) if is_perched() else -1
+
+
+## A friend's companion's perch, from their identity (remote only): hop up to `lift` px (it's already where their
+## updates put it: on the chair, the table, under it) and rest there, or (-1) hop down and stand. UNTRUSTED: clamped.
+func apply_remote_perch(lift: Variant) -> void:
+	if _is_local:
+		return
+	var l := clampf(float(lift), 0.0, 48.0) if (lift is int or lift is float) and float(lift) >= 0.0 else -1.0
+	if l == _rperch:
+		return
+	_rperch_from = _perch_shown
+	_rperch = l
+	_rperch_t = 0.0
+	_rest_on = l >= 0.0
+
+
+func remote_perch() -> float:
+	return _rperch
 
 
 ## The perch hop, in place of a step: true while it holds the body (so nothing else moves it).
@@ -806,6 +840,12 @@ func _process_remote(delta: float) -> void:
 		_look_dir = _look_dir.lerp(_target_look, 1.0 - exp(-6.0 * delta))
 	_eye_offset = _look_dir.normalized() * 2.4
 	_decay_animation(delta)
+	if _rperch_t < 1.0:
+		# the hop up onto (or down off) the perch its owner's identity says, drawn as the local one is
+		_rperch_t = minf(1.0, _rperch_t + delta / PERCH_HOP)
+		var e := _rperch_t * _rperch_t * (3.0 - 2.0 * _rperch_t)
+		_perch_shown = lerpf(_rperch_from, maxf(0.0, _rperch), e) + sin(_rperch_t * PI) * 5.0
+		_remote_redraw_t = 1.0
 	_remote_redraw_t += delta
 	if _remote_redraw_t >= 1.0 / REMOTE_REDRAW_HZ:
 		_remote_redraw_t = 0.0

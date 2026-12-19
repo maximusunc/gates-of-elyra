@@ -26,13 +26,12 @@ var _bar: Dictionary = {}
 var _drinks: Array = []
 var _lines: Dictionary = {}
 var _special := ""
-var _bartender: Node2D = null
-var _home_face := Vector2.DOWN
+var _bartenders: Array = []        # the StandingPerson nodes behind the bar, found once
+var _turn_backs: Dictionary = {}   # bartender node -> seconds until it turns back to the room
 var _wait := 0.0
 var _sheet: DrinkSheet = null
 var _near := false
 var _near_pos := Vector2.INF
-var _turn_back := -1.0
 
 
 func setup(k: WorldKit, bar: Dictionary) -> void:
@@ -54,10 +53,12 @@ func special() -> String:
 
 func update(delta: float) -> void:
 	_wait = maxf(0.0, _wait - delta)
-	if _turn_back >= 0.0:
-		_turn_back -= delta
-		if _turn_back < 0.0:
-			_face(_home_face)
+	for b in _turn_backs.keys():
+		_turn_backs[b] = float(_turn_backs[b]) - delta
+		if float(_turn_backs[b]) < 0.0:
+			_turn_backs.erase(b)
+			if is_instance_valid(b):
+				_face(b, Vector2.DOWN)
 	if kit.player == null:
 		return
 	var p := kit.player.position
@@ -77,9 +78,17 @@ func place_use() -> void:
 	open_menu()
 
 
-## A tap or Examine on the bartender opens the drinks (true: it was hers).
+## The ids of the people behind the bar (the spec's `bartenders`, or the one `bartender`).
+func bartender_ids() -> Array:
+	var ids: Variant = _bar.get("bartenders", [])
+	if ids is Array and not (ids as Array).is_empty():
+		return ids
+	return [String(_bar.get("bartender", "bartender"))]
+
+
+## A tap or Examine on a bartender opens the drinks (true: it was one of them).
 func on_entry(entry: Dictionary) -> bool:
-	if not active() or String(entry.get("id", "")) != String(_bar.get("bartender", "bartender")):
+	if not active() or not bartender_ids().has(String(entry.get("id", ""))):
 		return false
 	open_menu()
 	return true
@@ -105,7 +114,7 @@ func open_menu() -> void:
 		kit.host.open_sheet(sheet)
 	_turn_to(kit.player.position)
 	if kit.companion != null:
-		kit.companion.notify_interaction(_bartender_pos(), "bartender", ["person", "warm"])
+		kit.companion.notify_interaction(_bartender_pos(kit.player.position), "bartender", ["person", "warm"])
 
 
 func order(key: String) -> void:
@@ -159,54 +168,62 @@ func _name_of(key: String) -> String:
 	return "drink"
 
 
-# ── the bartender ──
+# ── the bartenders ──
 
-func _find_bartender() -> Node2D:
-	if _bartender != null and is_instance_valid(_bartender):
-		return _bartender
-	if kit.scenery == null:
-		return null
-	var n := kit.scenery.get_node_or_null("StandingPerson_%s" % String(_bar.get("bartender", "bartender")))
-	_bartender = n as Node2D
-	return _bartender
+func bartenders() -> Array:
+	if not _bartenders.is_empty() or kit.scenery == null:
+		return _bartenders
+	for id in bartender_ids():
+		var n := kit.scenery.get_node_or_null("StandingPerson_%s" % String(id))
+		if n is Node2D:
+			_bartenders.append(n)
+	return _bartenders
 
 
-func _bartender_pos() -> Vector2:
-	var b := _find_bartender()
+## Whoever behind the bar is nearest `p` (null if nobody's drawn).
+func nearest_bartender(p: Vector2) -> Node2D:
+	var best: Node2D = null
+	for b in bartenders():
+		if is_instance_valid(b) and (best == null or absf((b as Node2D).position.x - p.x) < absf(best.position.x - p.x)):
+			best = b
+	return best
+
+
+func _bartender_pos(p: Vector2) -> Vector2:
+	var b := nearest_bartender(p)
 	if b != null:
 		return b.position
 	var at: Variant = _bar.get("at", [0, 0])
 	return Vector2(float(at[0]), float(at[1]))
 
 
-func _face(dir: Vector2) -> void:
-	var b := _find_bartender()
+func _face(b: Node2D, dir: Vector2) -> void:
 	if b != null and b.has_method("set_remote_state"):
 		b.call("set_remote_state", b.position, dir)
 
 
-## She turns toward whoever she's serving, and back to the room a few seconds later.
+## The nearest one turns toward whoever they're serving, and back to the room a few seconds later.
 func _turn_to(p: Vector2) -> void:
-	var b := _find_bartender()
+	var b := nearest_bartender(p)
 	if b == null:
 		return
 	var d := p - b.position
-	_face(Vector2(signf(d.x), 0.0) if absf(d.x) > absf(d.y) * 0.6 else Vector2.DOWN)
-	_turn_back = 5.0
+	_face(b, Vector2(signf(d.x), 0.0) if absf(d.x) > absf(d.y) * 0.6 else Vector2.DOWN)
+	_turn_backs[b] = 5.0
 
 
 ## A glass set on the counter in front of the bartender, sliding along to where the customer is.
 func _pour(key: String, to: Vector2) -> void:
 	_turn_to(to)
 	var c: Variant = _bar.get("counter", null)
-	var y := float(c[2]) if c is Array and (c as Array).size() >= 3 else _bartender_pos().y + 60.0
+	var y := float(c[2]) if c is Array and (c as Array).size() >= 3 else _bartender_pos(to).y + 60.0
 	var x0 := float(c[0]) if c is Array else to.x - 200.0
 	var x1 := float(c[1]) if c is Array else to.x + 200.0
 	var glass := CounterGlass.new()
 	glass.name = "CounterGlass"
 	glass.key = key
 	glass.tint = TeaDirector.drink_color(key)
-	glass.from = Vector2(_bartender_pos().x, y - 6.0)
+	glass.from = Vector2(_bartender_pos(to).x, y - 6.0)
 	glass.to = Vector2(clampf(to.x, x0 + 10.0, x1 - 10.0), y - 6.0)
 	glass.position = glass.from
 	if kit.scenery != null:

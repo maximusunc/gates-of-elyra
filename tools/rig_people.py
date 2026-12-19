@@ -79,3 +79,15 @@ BARTENDER = {
     "bottom": "trousers", "bottom_color": "#2e2a3a", "shoes": "#3a2c24", "accent": "#f4e6cc", "scarf": "#d0a33a",
     "belly_color": "",
 }
+
+# two more behind the bar (Lingerlong), so it reads as a real bar with its own staff
+BARTENDER_2 = dict(BARTENDER, **{
+    "height": 0.98, "build": 1.08, "skin": "#f0c8a8", "head_shape": "round", "eyes_style": "happy", "mouth_style": "open",
+    "freckles": True, "hair": "curly", "hair_color": "#a8562e", "top": "sweater", "top_color": "#2f4a46",
+    "bottom_color": "#2a2630", "accent": "#e8d8b8", "scarf": "",
+})
+BARTENDER_3 = dict(BARTENDER, **{
+    "height": 1.12, "build": 0.94, "skin": "#7a4a30", "head_shape": "square", "eyes_style": "calm", "mouth_style": "flat",
+    "blush": False, "hair": "short", "hair_color": "#1a1614", "beard": "#1a1614", "top": "coat", "top_color": "#3a3060",
+    "bottom_color": "#262234", "accent": "#d8c8a8", "scarf": "#8a4060",
+})
