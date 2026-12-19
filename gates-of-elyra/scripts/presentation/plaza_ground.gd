@@ -16,10 +16,19 @@ extends Node2D
 ##     shown exactly as given (the director eases it).
 ##   * WADING RINGS: when someone takes a step in the pool, a ring is written into a small buffer (no prints on
 ##     the marble, which is far too polished to keep them).
+##   * WADING: whoever stands in the pool is drawn in it up to how deep it is there (PlazaRealm.wade_depth): their
+##     material's `wade` (assets/otherworld_actor.gdshader) eased as they walk down the steps and back up, and a ring
+##     round their legs on the water (`waders`). A companion sits a little higher in it (it is smaller, and should
+##     look like it wades, not swims); a bird on the wing is out of it.
 ## Pure presentation: nothing here is networked or collided with (PlazaRealm fences the plaza).
 
 const MAX_FLOORS := 8
 const MAX_RIPPLES := 10
+const MAX_WADERS := 12
+const WADE_EASE := 28.0          # px a second the waterline moves as someone walks down or up the steps
+const COMPANION_WADE := 0.55     # how deep a companion goes, against a person
+const PERSON_FEET := 0.5         # where a person's feet are drawn, below its position (the rig's sheets)
+const ANIMAL_FEET := 3.0         # and an animal's (the pal sheets leave a little room under the paws)
 const MARGIN := 1400.0          # how far past the bounds the quad reaches, so the sky outside is ours too
 const EVENING_EASE := 1.5       # seconds from afternoon to evening
 
@@ -42,6 +51,9 @@ var _evening := 0.0
 var _held := 0.0                # an evening asked for from outside (0 = none), already eased by whoever asks
 var _view_center := Vector2(INF, INF)
 var _step_clock := 0.0
+var _plaza: Dictionary = {}
+var _wade := {}                 # instance_id -> { n: Node2D, cur: px under the water now, to: px it is going to }
+var _waders: Array[Vector4] = []
 const STEP_EVERY := 0.1         # how often the wading feet are looked at (a step takes a quarter second or more)
 
 
@@ -61,6 +73,7 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 	var tiles: Array[Color] = []
 	var firsts: Array[Color] = []
 	var styles := PackedFloat32Array()
+	var parapets := PackedFloat32Array()
 	for f in plaza.get("floors", []):
 		if rects.size() >= MAX_FLOORS:
 			push_warning("PlazaGround: only the first %d floors are drawn" % MAX_FLOORS)
@@ -71,13 +84,16 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 		# a floor's own first colour (otherwise the shared tile_a: alpha 0 says "none")
 		firsts.append(WorldData.to_color(f["tile_a"]) if f.has("tile_a") else Color(0, 0, 0, 0))
 		styles.append(float(STYLES.get(String(f.get("style", "marble")), 0)))
+		parapets.append(float(f.get("parapet", 0.0)))
 	var count := rects.size()
 	while rects.size() < MAX_FLOORS:
 		rects.append(Vector4(0, 0, -1, -1))
 		tiles.append(Color.WHITE)
 		firsts.append(Color(0, 0, 0, 0))
 		styles.append(0.0)
+		parapets.append(0.0)
 	_mat.set_shader_parameter("floors", rects)
+	_mat.set_shader_parameter("floor_parapet", parapets)
 	_mat.set_shader_parameter("floor_b", tiles)
 	_mat.set_shader_parameter("floor_a", firsts)
 	_mat.set_shader_parameter("floor_style", styles)
@@ -116,6 +132,15 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 	_mat.set_shader_parameter("floor_count", count)
 	_pool = PlazaRealm.rect_of((plaza.get("pool", {}) as Dictionary).get("rect", []))
 	_mat.set_shader_parameter("pool", Vector4(_pool.position.x, _pool.position.y, _pool.end.x, _pool.end.y) if _pool.has_area() else Vector4.ZERO)
+	var pool_cfg: Dictionary = plaza.get("pool", {})
+	_mat.set_shader_parameter("pool_ramp", float(pool_cfg.get("ramp", 56.0)))
+	_mat.set_shader_parameter("pool_infinity", 1.0 if String(pool_cfg.get("infinity", "")) == "north" else 0.0)
+	_plaza = plaza
+	_wade.clear()
+	_waders.clear()
+	for i in MAX_WADERS:
+		_waders.append(Vector4.ZERO)
+	_mat.set_shader_parameter("waders", _waders)
 	_mat.set_shader_parameter("tile", float(plaza.get("tile", 40.0)))
 
 	for key in ["tile_a", "vein", "grout", "rim_lit", "rim_shade"]:
@@ -231,6 +256,60 @@ func _process(delta: float) -> void:
 	if _step_clock >= STEP_EVERY and _walkers.is_valid() and _pool.has_area():
 		_step_clock = 0.0
 		_ring_steps()
+	if not _wade.is_empty():
+		_ease_wading(delta)
+
+
+## Who is in the water and how deep (ten times a second, from _ring_steps): the depth they are going to.
+func _note_wader(n: Node2D, feet: Vector2) -> void:
+	var depth := PlazaRealm.wade_depth(_plaza, feet)
+	if n is CompanionView:
+		depth = 0.0 if (n as CompanionView).is_airborne() else depth * COMPANION_WADE
+	var id := n.get_instance_id()
+	if depth <= 0.0 and not _wade.has(id):
+		return
+	if not _wade.has(id):
+		_wade[id] = { "n": n, "cur": 0.0, "to": depth }
+	else:
+		_wade[id]["to"] = depth
+
+
+## Every frame, only for those in (or just out of) the water: ease each waterline, and write it and the rings
+## round the legs only when they changed.
+func _ease_wading(delta: float) -> void:
+	var rings_changed := false
+	var slot := 0
+	for id in _wade.keys():
+		var w: Dictionary = _wade[id]
+		var n: Node2D = w["n"]
+		if not is_instance_valid(n):
+			_wade.erase(id)
+			rings_changed = true
+			continue
+		var cur := move_toward(float(w["cur"]), float(w["to"]), WADE_EASE * delta)
+		var mat := n.material as ShaderMaterial
+		var feet := ANIMAL_FEET if n is CompanionView else PERSON_FEET
+		if not is_equal_approx(cur, float(w["cur"])) and mat != null and mat.shader == OtherworldLook.SHADER:
+			mat.set_shader_parameter("wade", cur)
+			mat.set_shader_parameter("wade_foot", feet)
+		w["cur"] = cur
+		if cur <= 0.0 and float(w["to"]) <= 0.0:
+			_wade.erase(id)
+			rings_changed = true
+			continue
+		if slot < MAX_WADERS:
+			var half := 9.0 if n is CompanionView else 6.5
+			var ring := Vector4(n.position.x, n.position.y + feet - cur * 0.85, half, clampf(cur / 4.0, 0.0, 1.0))
+			if ring != _waders[slot]:
+				_waders[slot] = ring
+				rings_changed = true
+			slot += 1
+	for i in range(slot, MAX_WADERS):
+		if _waders[i] != Vector4.ZERO:
+			_waders[i] = Vector4.ZERO
+			rings_changed = true
+	if rings_changed:
+		_mat.set_shader_parameter("waders", _waders)
 
 
 ## A step in the pool rings the water. Only actors standing in the pool are looked at past the first test.
@@ -243,6 +322,7 @@ func _ring_steps() -> void:
 		if n == null or not n.is_visible_in_tree():
 			continue
 		var feet := n.position + Vector2(0, 2)
+		_note_wader(n, n.position + Vector2(0, ANIMAL_FEET if n is CompanionView else PERSON_FEET))
 		if not _pool.has_point(feet):
 			continue
 		var id := n.get_instance_id()

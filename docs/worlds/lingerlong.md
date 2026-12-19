@@ -13,8 +13,18 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
 - **The porch** (south, where you arrive): lamps either side of the doors, the way home.
 - **The night terrace** (`night_terrace` floor, `pavers`): out of the back door, laid in pale travertine pavers in a
   running bond with sanded joints, and a rounded coping where it meets the pool (the floor shader's `floor_style` 2,
-  `paver_floor`). Loungers, a few little tables, palms, string lights to posts at the water's edge, lamp posts. The
-  pool is ankle deep and walkable as before, and its north edge is the edge of the world.
+  `paver_floor`). Loungers, a few little tables, string lights to posts at the water's edge, lamp posts. All the palms
+  stand outside now: in the terrace's corners and on the decks by the pool (none in the lounge).
+- **The pool** (2026-12, the owner's tweaks): stone **decks** run down either side of it (`pool_deck_w`, `pool_deck_e`),
+  so the water has a coping all round but its far edge, and a low stone **parapet** (a floor's `parapet`: its width)
+  runs along every edge of the terrace and the decks that meets the sky, with a fence along it (the plaza's own fence
+  is outside it, at the slab's edge). Its north edge is an **infinity edge** (`pool.infinity: "north"`): the water
+  runs to a crisp brim, holding more of the sky as it nears it, and beyond is only sky. It is knee deep past the
+  steps (`pool.depth` 6 px of a person under the water, reached `pool.ramp` 56 px in from a stone edge; pure
+  `PlazaRealm.wade_depth`), and everyone in it **wades**: `PlazaGround` eases each actor's `wade` on its
+  `otherworld_actor` material (drawn faint and water-tinted below the waterline, with a bright line where the
+  water meets them) and draws a ring round their legs on the water (`waders`). A companion goes in a little less
+  deep, and a bird on the wing not at all (`CompanionView.is_airborne`). Shots: `shots/lingerlong/pool/`.
 - **The secret** works as before, but its doorway is now a **painting** in the north wall, just west of the back door
   (the owner's choice: the arch stood alone in the pool and looked out of place). It shows the terrace at a deep
   starry midnight with a table laid for two (`ll_painting_midnight@2x.png` under the gilt frame `ll_wall_painting@2x.png`,
@@ -104,7 +114,7 @@ the same party.
   `ll_cake_slice.png`, `items/ll_cake_slice.png`.
 
 **Letting the night deepen.** (Was "letting the afternoon go" on the old plaza.) Sit on the pool's edge with your
-feet in the ankle-deep water for a few seconds, and on your screen only the night deepens: the sky over the water goes
+feet in the knee-deep water for a few seconds, and on your screen only the night deepens: the sky over the water goes
 to midnight and the stars come out, and the view drifts a little out over the pool (you stay in view above the item
 bar). Your companion leans against you and watches. Get up and it holds a little while, then the dusk comes back.
 Nothing is sent: friends just see you sitting by the pool. It's the same midnight the secret painting shows, so it's a

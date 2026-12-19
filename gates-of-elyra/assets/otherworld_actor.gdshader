@@ -12,6 +12,10 @@ shader_type canvas_item;
 //     lights up in `line_glow`, gently breathing — your silhouette drawn in the planet's light.
 //
 // A procedural fallback (no texture) has no outline pixels, so it just gets the split-tone.
+//
+// WADING (Lingerlong's pool): `wade` px of the figure above its feet are under the water (0: dry, and this costs
+// nothing). Below the waterline the figure is drawn faint and tinted the water's colour, so the pool shows through
+// round the legs; at the line a thin bright edge where the water meets it, rocking a little. PlazaGround sets it.
 
 uniform vec4 shadow_mult : source_color = vec4(0.62, 0.55, 1.0, 1.0);
 uniform vec4 light_mult : source_color = vec4(0.92, 1.0, 1.0, 1.0);
@@ -25,6 +29,15 @@ uniform vec4 line_glow : source_color = vec4(0.45, 0.95, 1.0, 1.0);
 uniform float line_amount : hint_range(0.0, 1.0) = 0.7;
 uniform float line_cut : hint_range(0.0, 0.5) = 0.16;
 uniform float pulse_speed = 1.6;
+uniform float wade = 0.0;
+uniform float wade_foot = 8.0;           // where the feet are, in the node's own pixels
+uniform vec4 wade_color : source_color = vec4(0.30, 0.42, 0.62, 1.0);
+
+varying vec2 local;
+
+void vertex() {
+	local = VERTEX;
+}
 
 void fragment() {
 	vec4 c = COLOR;  // the texture sample × vertex colour (incl. modulate) — what the node drew
@@ -38,6 +51,19 @@ void fragment() {
 			float breathe = 0.8 + 0.2 * sin(TIME * pulse_speed);
 			o = mix(o, line_glow.rgb, line_amount * breathe);
 		}
-		COLOR = vec4(clamp(o, 0.0, 1.0), c.a);
+		float a = c.a;
+		if (wade > 0.0) {
+			float line = wade_foot - wade + sin(local.x * 0.9 + TIME * 2.6) * 0.45;
+			float under = local.y - line;
+			if (under > 0.0) {
+				// under the water: faint and the water's colour, fainter the deeper
+				float k = smoothstep(0.0, 1.5, under);
+				o = mix(o, wade_color.rgb * (0.7 + 0.3 * l), 0.55 * k);
+				a *= mix(1.0, mix(0.55, 0.25, clamp(under / max(wade, 1.0), 0.0, 1.0)), k);
+			}
+			// the bright edge where the water meets the figure
+			o = mix(o, vec3(0.92, 0.96, 1.0), (1.0 - smoothstep(0.0, 1.1, abs(under))) * 0.6);
+		}
+		COLOR = vec4(clamp(o, 0.0, 1.0), a);
 	}
 }

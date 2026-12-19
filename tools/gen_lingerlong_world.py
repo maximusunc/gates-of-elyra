@@ -71,8 +71,20 @@ FLOORS = [
     ("porch", (-300, 880, 300, 1120), hexc("#6f6383"), hexc("#8a7c9c"), "marble"),
     ("night_terrace", (-1000, -460, 1000, -180), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
     ("evening_terrace", (-200, -2000, 200, -1760), hexc("#25233f"), hexc("#363256"), "marble"),
+    # stone decks down either side of the pool, so the water has a stone edge all round but its far one
+    ("pool_deck_w", (-1000, -1000, -800, -460), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
+    ("pool_deck_e", (800, -1000, 1000, -460), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
 ]
-POOL = (-1000, -1000, 1000, -460)
+# The pool: knee deep for a person once you're past the steps (`depth` px of a body under the water, reached
+# `ramp` px in from a stone edge). Its north edge is an INFINITY EDGE: the water runs right up to the brim and
+# over, and beyond it is only sky.
+POOL = (-800, -1000, 800, -460)
+POOL_DEPTH = 6
+POOL_RAMP = 56
+# A low stone PARAPET round the terrace and the decks wherever they meet the sky (not the infinity edge): `PARAPET`
+# px of capping stone, with a fence along it so nobody walks on it.
+PARAPET = 14
+PARAPET_FLOORS = ("night_terrace", "pool_deck_w", "pool_deck_e")
 TERRACE = FLOORS[3][1]
 EVENING = {"rect": [TERRACE[0] - 360, TERRACE[1] - 200, TERRACE[2] + 360, TERRACE[3] + 260], "from_y": -1500}
 RUGS = [
@@ -85,9 +97,10 @@ PLAZA = {
     "tile": 40,
     "edge_radius": 4.0,
     "plank_w": 10, "plank_l": 76,
-    "floors": [dict({"id": f, "rect": list(r), "tile_b": b, "tile_a": a}, **({"style": st} if st != "marble" else {}))
+    "floors": [dict({"id": f, "rect": list(r), "tile_b": b, "tile_a": a}, **({"style": st} if st != "marble" else {}),
+                    **({"parapet": PARAPET} if f in PARAPET_FLOORS else {}))
                for f, r, b, a, st in FLOORS],
-    "pool": {"rect": list(POOL)},
+    "pool": {"rect": list(POOL), "depth": POOL_DEPTH, "ramp": POOL_RAMP, "infinity": "north"},
     "evening": EVENING,
     "rugs": [{"rect": r["rect"], "field": r["field"], "trim": r["trim"]} for r in RUGS],
     "light": {"map": "res://assets/sprites/ll_lightmap.png", "rect": [-1100, -1100, 1100, 1200]},
@@ -505,7 +518,8 @@ for x, y in [(-790, 840), (790, 845), (-236, -120), (790, -110), (-786, 40), (90
     tree(x, y, "ll_floor_lamp")
     LIGHTS.append([x, y, 150, 0.75, SCONCE])
     GLOWS.append([x, y - 80, 30, 0.30, SCONCE])
-for x, y, k in [(-150, 830, "ll_palm_a"), (150, 830, "ll_palm_b"), (-92, -120, "ll_palm_c"), (110, -40, "ll_palm_a")]:
+# (no palms indoors: they stand out on the decks either side of the pool)
+for x, y, k in [(-912, -560, "ll_palm_a"), (-912, -880, "ll_palm_b"), (912, -560, "ll_palm_b"), (912, -880, "ll_palm_c")]:
     tree(x, y, k)
 # the doorway's warm spill onto the porch, and the dusk through the back door
 LIGHTS += [[0, 880, 120, 0.45, SCONCE], [0, -150, 70, 0.25, DUSKLIGHT]]
@@ -535,7 +549,7 @@ for x, y in [(-960, -220), (960, -220)]:
     tree(x, y, "ll_palm_c")
 for x in (-220, 220):
     prop("pool_rail_%s" % ("w" if x < 0 else "e"), "ll_pool_rail", (x, -466), [0.86, 0.9, 0.96], "a chrome rail",
-         "A shiny ladder rail into the pool. The pool is only ankle deep. The rail is here for the look of the thing." if x < 0 else None,
+         "A shiny ladder rail into the pool. The steps down are shallow and the pool is only knee deep. The rail is here for the look of the thing." if x < 0 else None,
          solid=False)
 STRING_POSTS = [-900, -450, 0, 450, 900]
 STRINGS = []
@@ -562,6 +576,19 @@ prop("terrace_table", "ll_table_set", TABLE, MARBLE, "a table for two",
      "A small round table laid for two under more stars than you knew there were, with a candle already lit. One place has a "
      "chair. The other has a cushion on the floor, just the right height for someone with four legs.", tags=["table", "evening"], solid=False)
 FENCES.append({"from": [TABLE[0] - 10, TABLE[1] - 12], "to": [TABLE[0] + 10, TABLE[1] - 12], "thickness": 22})
+# The parapet round the terrace and the decks: a fence along its capping stone, so you stand at it, not on it
+# (the plaza's own fence is at the slab's very edge, outside the parapet). The decks' north ends are taller
+# (their inner face shows), so their fence is a little deeper.
+_PH = PARAPET / 2
+_TER = FLOORS[2][1]
+FENCES += [
+    {"from": [-1000 + _PH, -1000], "to": [-1000 + _PH, _TER[3]], "thickness": PARAPET},
+    {"from": [1000 - _PH, -1000], "to": [1000 - _PH, _TER[3]], "thickness": PARAPET},
+    {"from": [-1000, -1000 + PARAPET * 0.7], "to": [POOL[0], -1000 + PARAPET * 0.7], "thickness": PARAPET * 1.4},
+    {"from": [POOL[2], -1000 + PARAPET * 0.7], "to": [1000, -1000 + PARAPET * 0.7], "thickness": PARAPET * 1.4},
+    {"from": [-1000, _TER[3] - _PH], "to": [ROOM[0], _TER[3] - _PH], "thickness": PARAPET},
+    {"from": [ROOM[2], _TER[3] - _PH], "to": [1000, _TER[3] - _PH], "thickness": PARAPET},
+]
 prop("terrace_chair", "ll_chair", (TABLE[0] - 40, TABLE[1] + 2), MARBLE, "a chair", solid=False)
 prop("terrace_cushion", "ll_cushion", (TABLE[0] + 40, TABLE[1] + 6), CUSHION, "a floor cushion", solid=False)
 seat("terrace_chair", (TABLE[0] - 40, TABLE[1] - 2), (1, 0))
@@ -827,6 +854,7 @@ def bake_light_map(path, rect, cell=8):
         return (X >= r[0]) & (X <= r[2]) & (Y >= r[1]) & (Y <= r[3])
     amb[inside(FLOORS[1][1])] = [0.62, 0.56, 0.66]                    # the porch, in the dusk
     amb[inside(FLOORS[2][1])] = [0.60, 0.55, 0.62]                    # the night terrace
+    amb[inside(FLOORS[4][1]) | inside(FLOORS[5][1])] = [0.60, 0.55, 0.62]  # and the decks by the pool
     amb[inside(POOL)] = [0.78, 0.78, 0.92]
     room = inside(ROOM)
     # the lounge: dim, and dimmer still toward its walls

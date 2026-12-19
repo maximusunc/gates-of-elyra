@@ -8,9 +8,13 @@ shader_type canvas_item;
 //     (ll_marble.png), thin grout, a slow sheen and a faint picture of the sky in the polish; a soft darker lip
 //     where a floor meets the sky, and under every edge that faces south, the slab's THICKNESS (a lit rim, then
 //     a shaded face), so the plaza reads as a slab in the air;
-//   * the POOL: still, shallow, aqua, caustics drifting slowly (ll_caustics.png), glints, a marble coping down
-//     its sides, rings where someone wades, and toward its north edge it loses the coping and fades into the
-//     sky's horizon gold;
+//   * a low stone PARAPET (floor_parapet: its width, 0 for none) along any edge of a floor that meets the sky: a
+//     capping stone with joints, its inner face showing where the sky is to the north, and a soft shadow on the
+//     floor inside it;
+//   * the POOL: still, aqua, shallow at its stone edges and deeper further in (pool_ramp), caustics drifting
+//     slowly (ll_caustics.png), glints, rings where someone wades and a ring round the legs of whoever stands in
+//     it (waders); and, with pool_infinity, an INFINITY EDGE on the north: the water runs to a crisp brim and
+//     over it, holding more and more of the sky as it nears it, and beyond the brim is only sky;
 //   * everywhere else, the SKY: a pastel gradient anchored to the SCREEN (so it is infinitely far and the plaza
 //     seems to float past it as you walk), a horizon glow beyond the pool, a low pale sun, and two layers of
 //     slow cloud (ll_clouds.png) drifting below with a little parallax.
@@ -22,6 +26,7 @@ uniform vec4 floors[8];                 // x0, y0, x1, y1
 uniform vec4 floor_b[8] : source_color; // each floor's second tile colour
 uniform vec4 floor_a[8] : source_color; // each floor's first tile colour (a = 0: the shared tile_a)
 uniform float floor_style[8];           // 0 marble checks, 1 wooden planks, 2 poolside stone pavers
+uniform float floor_parapet[8];         // a low stone parapet along this floor's sky edges: its width (0: none)
 uniform int floor_count = 0;
 // RUGS (up to 8, on the wood): x0, y0, x1, y1; a field colour and a trim colour each
 uniform vec4 rugs[8];
@@ -41,6 +46,10 @@ uniform float stars = 0.0;              // stars out even without the evening (a
 uniform float sun_strength = 1.0;
 uniform vec4 sun_evening : source_color = vec4(1.0, 0.72, 0.62, 1.0);   // what the sun becomes in the evening (a moon: itself)
 uniform vec4 pool = vec4(0.0);          // x0, y0, x1, y1 (all zero: no pool)
+uniform float pool_ramp = 56.0;         // how far in from a stone edge the pool reaches its full depth
+uniform float pool_infinity = 0.0;      // 1: the pool's north edge is an infinity edge
+// who stands in the pool: x, y (their feet), the half-width of the ring round their legs, its strength (0: none)
+uniform vec4 waders[12];
 uniform float tile = 40.0;
 uniform vec4 tile_a : source_color = vec4(0.984, 0.957, 0.925, 1.0);
 uniform vec4 vein : source_color = vec4(0.902, 0.847, 0.812, 1.0);
@@ -274,8 +283,9 @@ vec3 paver_floor(vec2 p, int fi) {
 	if (pool.z > pool.x) {
 		vec4 r = floors[fi];
 		float d = 1e5;
-		if (abs(r.y - pool.w) < 2.0) { d = min(d, p.y - r.y); }
-		if (abs(r.w - pool.y) < 2.0) { d = min(d, r.w - p.y); }
+		bool over = p.x >= pool.x - 0.5 && p.x <= pool.z + 0.5;
+		if (abs(r.y - pool.w) < 2.0 && over) { d = min(d, p.y - r.y); }
+		if (abs(r.w - pool.y) < 2.0 && over) { d = min(d, r.w - p.y); }
 		if (abs(r.x - pool.z) < 2.0) { d = min(d, p.x - r.x); }
 		if (abs(r.z - pool.x) < 2.0) { d = min(d, r.z - p.x); }
 		if (d < 22.0) {
@@ -290,6 +300,60 @@ vec3 paver_floor(vec2 p, int fi) {
 		}
 	}
 	return base;
+}
+
+// how far p is from the nearest edge of floor `fi` that meets the sky (1e5 if none near), and whether that edge
+// faces north (where the parapet's inner face shows)
+vec2 sky_edge(vec2 p, vec4 r, float reach) {
+	float d = 1e5;
+	float north = 0.0;
+	if (p.x - r.x < reach && !on_ground(vec2(r.x - 1.5, p.y))) { d = min(d, p.x - r.x); }
+	if (r.z - p.x < reach && !on_ground(vec2(r.z + 1.5, p.y))) { d = min(d, r.z - p.x); }
+	if (r.w - p.y < reach && !on_ground(vec2(p.x, r.w + 1.5))) { d = min(d, r.w - p.y); }
+	if (p.y - r.y < reach && !on_ground(vec2(p.x, r.y - 1.5))) {
+		float dn = p.y - r.y;
+		if (dn <= d) { north = 1.0; }
+		d = min(d, dn);
+	}
+	return vec2(d, north);
+}
+
+// a low parapet of capping stones along a floor's sky edges, w wide: the cap (pale, jointed, its outer arris lit),
+// where the sky is to the north its inner face below the cap, then a soft shadow on the floor
+vec3 parapet(vec2 p, int fi, float w, vec3 under) {
+	vec4 r = floors[fi];
+	float face = w * 0.55;
+	vec2 se = sky_edge(p, r, w + face + 8.0);
+	float d = se.x;
+	if (d > w + face + 8.0) {
+		return under;
+	}
+	vec3 a = floor_a[fi].a > 0.0 ? floor_a[fi].rgb : tile_a.rgb;
+	// stones run along the edge: down a west or east edge, the joints cross y
+	bool upright = min(p.x - r.x, r.z - p.x) <= d + 0.01;
+	float along = upright ? p.y : p.x;
+	float ci = floor(along / 52.0);
+	float ce = min(fract(along / 52.0), 1.0 - fract(along / 52.0)) * 52.0;
+	if (d < w) {
+		vec3 cap = mix(a, vec3(1.0), 0.32) * (0.95 + 0.07 * hash2(vec2(ci, 9.0)));
+		if (has_marble > 0.5) {
+			cap *= 0.95 + 0.08 * texture(marble_tex, p / 150.0 + vec2(ci * 0.37, 0.0)).r;
+		}
+		cap *= 1.0 + 0.14 * (1.0 - smoothstep(0.0, 1.6, d));             // the outer arris catches the light
+		cap *= 1.0 - 0.16 * smoothstep(w - 2.0, w, d);                     // and its inner one turns down
+		cap = mix(cap * 0.72, cap, smoothstep(0.3, 1.2, ce));              // the joints
+		return cap;
+	}
+	float k = d - w;
+	if (se.y > 0.5 && k < face) {
+		// the parapet's inner face, in shadow, darker toward its foot
+		vec3 f = mix(a * 0.78, a * 0.6, k / face);
+		return mix(f * 0.8, f, smoothstep(0.3, 1.2, ce));
+	}
+	if (se.y > 0.5) {
+		k -= face;
+	}
+	return under * mix(0.74, 1.0, smoothstep(0.0, 8.0, k));
 }
 
 // a rug: a field, a band of trim inside its edge, a little lattice of diamonds, a fringe at either end
@@ -360,9 +424,15 @@ vec2 edge_lip(vec2 p, vec4 r) {
 }
 
 vec3 water(vec2 p, vec2 suv) {
-	// a little deeper in the middle, as shallow as a footbath at the sides
-	float mid = 1.0 - abs((p.x - (pool.x + pool.z) * 0.5) / max(1.0, (pool.z - pool.x) * 0.5));
-	vec3 c = mix(water_shallow.rgb, water_deep.rgb, 0.35 + 0.45 * mid);
+	// shallow over the steps at its stone edges, deeper further in (the infinity edge is as deep as the middle)
+	float wall = min(min(p.x - pool.x, pool.z - p.x), pool.w - p.y);
+	if (pool_infinity < 0.5) {
+		wall = min(wall, p.y - pool.y);
+	}
+	float deep = smoothstep(0.0, pool_ramp * 1.6, wall);
+	vec3 c = mix(water_shallow.rgb, water_deep.rgb, 0.3 + 0.6 * deep);
+	// the steps: a faint pale band where the first step drops away
+	c = mix(c, water_shallow.rgb * 1.08, (1.0 - smoothstep(pool_ramp * 0.45, pool_ramp * 0.55, wall)) * 0.18);
 	if (has_caustics > 0.5) {
 		float c1 = texture(caustics_tex, p / 230.0 + vec2(now * 0.010, now * 0.004)).r;
 		float c2 = texture(caustics_tex, p / 310.0 + vec2(-now * 0.006, now * 0.009) + 0.37).r;
@@ -393,13 +463,20 @@ vec3 water(vec2 p, vec2 suv) {
 		c += vec3(1.0) * exp(-d * d / 1.6) * 0.32 * fade;
 		c -= vec3(0.06, 0.04, 0.0) * exp(-(d + 2.5) * (d + 2.5) / 2.0) * fade;
 	}
-	// a marble coping down the sides, which runs out toward the far edge
-	float side = min(p.x - pool.x, pool.z - p.x);
-	float keep = smoothstep(pool.y + 40.0, pool.y + horizon_fade * 1.6, p.y);
-	float cope = (1.0 - smoothstep(6.0, 8.0, side)) * keep;
-	vec3 coping = mix(tile_a.rgb, rim_shade.rgb, smoothstep(5.0, 8.0, side) * 0.6);
-	c = mix(c, coping, cope);
-	float far = 1.0 - smoothstep(0.0, horizon_fade, p.y - pool.y);
+	// a ring round the legs of everyone standing in the water, rocking gently
+	for (int i = 0; i < 12; i++) {
+		vec4 w = waders[i];
+		if (w.w <= 0.0) {
+			continue;
+		}
+		vec2 q = (p - w.xy) / vec2(w.z, w.z * 0.42);
+		float d = (length(q) - 1.0) * w.z;
+		float rock = 0.75 + 0.25 * sin(now * 2.3 + w.x * 0.07);
+		c += vec3(1.0) * exp(-d * d / 1.1) * 0.30 * w.w * rock;
+		c = mix(c, c * 0.82, exp(-(d + 2.0) * (d + 2.0) / 2.5) * 0.5 * w.w);
+	}
+	// the stone edges shade the water just under them
+	c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 7.0, wall));
 	// the sun's path on the water, glittering in small soft sparks, strongest toward the horizon
 	vec2 sp = sun_pos();
 	float path = exp(-abs(p.x - sp.x) / (sun_radius * 0.8)) * exp(-(p.y - pool.y) / 360.0);
@@ -410,12 +487,17 @@ vec3 water(vec2 p, vec2 suv) {
 		float spark = tw * step(0.5, hash2(pc + 9.0)) * smoothstep(0.3, 0.0, length(pf));
 		c += sun_tint() * path * (0.12 + 0.7 * spark) * (1.0 - evening * 0.5);
 	}
-	// and the water itself thins into the horizon at the far edge: no rim, just the sky's gold
-	if (far > 0.0) {
+	// the INFINITY EDGE: nearing the brim the water holds more and more of the sky beyond it (it is seen ever more
+	// side-on), then a crisp brim: a thin bright line where it slips over, and just inside, the lip's own shadow
+	if (pool_infinity > 0.5) {
+		float dn = p.y - pool.y;
 		vec2 edge = vec2(p.x, pool.y - 0.5);
 		vec3 meet = mix(sky_gradient(suv), horizon_at(edge), horizon_amount(edge));
 		meet += sun_tint() * exp(-length(edge - sp) / (sun_radius * 1.6)) * 0.22 * (1.0 - evening * 0.5);
-		c = mix(c, meet, far * far * (3.0 - 2.0 * far));
+		c = mix(c, meet, 0.55 * exp(-dn / 120.0));
+		float shimmer = 0.75 + 0.25 * sin(p.x * 0.11 + now * 1.4) * sin(p.x * 0.037 - now * 0.8);
+		c = mix(c, c * 0.8, (1.0 - smoothstep(2.0, 5.0, dn)) * smoothstep(1.0, 2.0, dn) * 0.6);
+		c = mix(c, mix(meet, vec3(1.0), 0.45), (1.0 - smoothstep(0.8, 1.8, dn)) * shimmer);
 	}
 	return c;
 }
@@ -459,9 +541,13 @@ void fragment() {
 		} else {
 			c = marble_floor(p, fi, SCREEN_UV);
 		}
-		vec2 lip = edge_lip(p, floors[fi]);
-		c = mix(c, c * rim_shade.rgb, lip.x * 0.22);
-		c = mix(c, lip.y > 0.0 ? rim_lit.rgb : c * 0.9, abs(lip.y) * 0.7);
+		if (floor_parapet[fi] > 0.0) {
+			c = parapet(p, fi, floor_parapet[fi], c);
+		} else {
+			vec2 lip = edge_lip(p, floors[fi]);
+			c = mix(c, c * rim_shade.rgb, lip.x * 0.22);
+			c = mix(c, lip.y > 0.0 ? rim_lit.rgb : c * 0.9, abs(lip.y) * 0.7);
+		}
 		c = mix(c, c * vec3(0.64, 0.62, 0.86), evening * 0.55);
 		c = lit(p, c);
 	} else if (in_rect(p, pool)) {
