@@ -19,8 +19,8 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
   so the water has a coping all round but its far edge, and a low stone **parapet** (a floor's `parapet`: its width)
   runs along every edge of the terrace and the decks that meets the sky, with a fence along it (the plaza's own fence
   is outside it, at the slab's edge). Its north edge is an **infinity edge** (`pool.infinity: "north"`): the water
-  runs to a crisp brim, holding more of the sky as it nears it, and beyond is only sky. It is knee deep past the
-  steps (`pool.depth` 6 px of a person under the water, reached `pool.ramp` 56 px in from a stone edge; pure
+  runs to a crisp brim, holding more of the sky as it nears it, and beyond is only sky. It is waist deep past the
+  steps (`pool.depth` 10 px of a person under the water, reached `pool.ramp` 56 px in from a stone edge; pure
   `PlazaRealm.wade_depth`), and everyone in it **wades**: `PlazaGround` eases each actor's `wade` on its
   `otherworld_actor` material (drawn faint and water-tinted below the waterline, with a bright line where the
   water meets them) and draws a ring round their legs on the water (`waders`). A companion goes in a little less
@@ -114,7 +114,7 @@ the same party.
   `ll_cake_slice.png`, `items/ll_cake_slice.png`.
 
 **Letting the night deepen.** (Was "letting the afternoon go" on the old plaza.) Sit on the pool's edge with your
-feet in the knee-deep water for a few seconds, and on your screen only the night deepens: the sky over the water goes
+feet in the water for a few seconds, and on your screen only the night deepens: the sky over the water goes
 to midnight and the stars come out, and the view drifts a little out over the pool (you stay in view above the item
 bar). Your companion leans against you and watches. Get up and it holds a little while, then the dusk comes back.
 Nothing is sent: friends just see you sitting by the pool. It's the same midnight the secret painting shows, so it's a

@@ -75,11 +75,11 @@ FLOORS = [
     ("pool_deck_w", (-1000, -1000, -800, -460), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
     ("pool_deck_e", (800, -1000, 1000, -460), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
 ]
-# The pool: knee deep for a person once you're past the steps (`depth` px of a body under the water, reached
+# The pool: waist deep for a person once you're past the steps (`depth` px of a body under the water, reached
 # `ramp` px in from a stone edge). Its north edge is an INFINITY EDGE: the water runs right up to the brim and
 # over, and beyond it is only sky.
 POOL = (-800, -1000, 800, -460)
-POOL_DEPTH = 6
+POOL_DEPTH = 10
 POOL_RAMP = 56
 # A low stone PARAPET round the terrace and the decks wherever they meet the sky (not the infinity edge): `PARAPET`
 # px of capping stone, with a fence along it so nobody walks on it.
@@ -549,7 +549,7 @@ for x, y in [(-960, -220), (960, -220)]:
     tree(x, y, "ll_palm_c")
 for x in (-220, 220):
     prop("pool_rail_%s" % ("w" if x < 0 else "e"), "ll_pool_rail", (x, -466), [0.86, 0.9, 0.96], "a chrome rail",
-         "A shiny ladder rail into the pool. The steps down are shallow and the pool is only knee deep. The rail is here for the look of the thing." if x < 0 else None,
+         "A shiny ladder rail into the pool. The steps down are shallow, and past them the pool is only waist deep. The rail is here for the look of the thing." if x < 0 else None,
          solid=False)
 STRING_POSTS = [-900, -450, 0, 450, 900]
 STRINGS = []
