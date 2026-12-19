@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built, Phase 1 spike done: awaiting the owner's look)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -8,7 +8,7 @@ the 3D work.
 
 **Owner's go-ahead (2026-12-19):** the recommendations below are accepted (see "Decisions for the owner" for
 which ones, and what's still open), plus one change: **the sprites needn't stay 32 px**; doubling them or more
-may make everything look better (see "Sprite size" below). **Phase 0 is built** (`tools/rig3d/`). The plan
+may make everything look better (see "Sprite size" below). **Phase 0 is built** (`tools/rig3d/`), and the **Phase 1 spike is done** (see "Phase 1 results"). The plan
 continues with a small **spike** (a throwaway experiment) whose only job is to show whether it looks and feels
 right at our size, the same way the 2D rig began.
 
@@ -115,6 +115,69 @@ readable*. Faces are the hardest part: at today's 1x an eye is a pixel or two. T
 - **Try the face both ways:** modelled eyes and mouth vs a **face texture** (a small painted image on the head,
   swapped for expressions and eyes shut). My guess: the face texture wins at this size.
 - **Outcome:** a yes / no / adjust from you. If 3D doesn't read well, we stop here having spent little.
+
+#### Phase 1 results (2026-12-19)
+
+Built in `tools/rig3d/spike/` (a folder Godot ignores) and `tests/spike_rig3d.gd`; how to run it again is in the
+spike's README. Two **blockouts** (rough stand-ins, not designs): the Phase 0 mannequin with a sit pose and a
+painted face, and a fox at today's fox's size and build with a trot and an idle loop. Godot loads each `.glb`,
+fills every colour region from a palette (as the game would fill in a look), and renders each facing and frame with
+an orthographic camera, three flat light bands (cel shading) and an inverted-hull outline. Smooth styles are drawn
+4x larger and averaged down. Pixel is drawn at its size and given today's outline.
+
+The pictures, all as a 1920x1080 screen shows the game (3 screen pixels a game pixel), are in `docs/rig3d-spike/`:
+
+| Picture | Shows |
+|---|---|
+| `person_compare.png` | Today's Soft and Pixel players beside the 3D person at 1x, 2x and 3x, with the modelled and the painted face |
+| `fox_compare.png` | Today's fox beside the 3D fox at 1x, 2x, 3x and as Pixel, in all five facings |
+| `person_angles.png`, `fox_angles.png` | The camera looking down 0, 20 and 35 degrees |
+| `walk.gif`, `fox.gif` | Today's walk, trot and idle beside the 3D ones, moving |
+| `in_the_vale.png` | Both pairs set down in a real Vale screenshot |
+
+**What it showed:**
+- **2x and 3x read well; 1x doesn't.** At 1x a smooth 3D figure is blurred on a 1080p screen. At 2x it's clean, and
+  at 3x it's crisp (the eyes and smile are plain). That agrees with the sharper-at-the-same-size decision. A 3x
+  companion is a visible step up from 2x.
+- **The painted face reads better than the modelled one.** Modelled eyes become two dots. The painted face keeps
+  eyes with a highlight, blush and a smile, and it can swap for expressions and closed eyes for free. **Neither
+  shows an eye in profile.** At this size a face has to be designed for the side view too (2D art cheats by
+  placing the eye further round), so the face image needs a profile eye, or the head a second, side-facing face.
+- **The camera angle:** at 0 degrees it looks like today's flat front, side and back. 20 degrees shows a little of
+  the top of the head and gives depth without changing how the figure reads. At 35 degrees heads crowd the body
+  and the fox's back view turns into a blob. 20 degrees, or a little under, looks right for this game.
+- **Motion and turning are where 3D wins.** The trot and the walk move legs, arms and tail together, and the five
+  facings always agree, because the model turns rather than being redrawn. The idle loop (a breath, a tail swish,
+  an ear flick) came from a few lines of keyframes.
+- **Pixel from 3D isn't solved.** At 1x the cel bands break into specks and the outline doubles up. At 2x it looks
+  good, but a 2x pixel sheet shown on a 1080p screen is scaled by 1.5, so its pixels come out uneven. Pixel needs a
+  treatment of its own (fewer bands on small parts, a clean-up pass), or it can stay on the 2D rig.
+- **Next to the world, the blockouts look softer and darker than the pixel art round them.** Today's fox has a big
+  cream face and chest and a strong outline. The 3D fox has neither yet. That's design and shading work (Phase 3),
+  but it's the thing to watch: the rigs have to look like they belong in these worlds.
+- **A gotcha for the real pipeline:** Blender's glTF exporter leaves out a pose whose bones never leave their rest
+  pose (so `stand` arrived empty), and a pose only sets the bones it moves. The renderer must reset the skeleton to
+  rest before every pose. The checker should also warn about an action that will be dropped.
+
+**What it costs** (one frame per pose, as a real renderer would draw it):
+
+| | Desktop (software OpenGL) | Web (headless Chromium, software WebGL) | Today's 2D rig, web (step 1's spike) |
+|---|---|---|---|
+| CPU to set one pose | about 0.05 ms | about 0.1 ms (the browser timer's resolution) | 1 to 2.7 ms on desktop |
+| CPU for a whole person sheet (30 poses) | 1.5 to 1.9 ms | 3 to 9 ms | 35 to 83 ms |
+| CPU for a whole fox sheet (125 poses) | 6 to 7 ms | 13 to 14 ms | (baked offline today) |
+| Frame time while building | 4 to 8 ms | 16.5 ms: held at 60 fps throughout | |
+| First frame (shaders compiling) | 0.1 to 0.5 s | 0.34 s | |
+| Loading a `.glb` | 5 to 7 ms | 6 to 41 ms | |
+
+So setting poses costs about a tenth of today's 2D rig, and the drawing fits in a frame even on software WebGL. The
+one real cost is the **first frame, when the shaders compile**: up to half a second, so they must be warmed up on the
+loading screen. Antialiasing by 4x MSAA or by drawing 4x larger cost about the same here. **Not measured:** a real
+phone's GPU (software rendering here says little about it), and memory, which follows the sprite-size table.
+
+**For the owner to look at and decide:** whether 3D reads well enough to go on (yes / no / adjust), the camera angle
+(20 degrees recommended), the face (painted, with a profile eye, recommended), the density (2x for players and 3x for
+the companion, recommended), and what to do about Pixel.
 
 ### Phase 2 — The contract (written once, so nothing drifts)
 
