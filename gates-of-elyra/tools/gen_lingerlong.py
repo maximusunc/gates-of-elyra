@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.join(HERE, "softart"))
 sys.path.insert(0, HERE)
 
 import lingerlong as art  # noqa: E402
+import lounge  # noqa: E402
 from gen_pals import import_text  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -88,6 +89,22 @@ def export_all(only=None):
                 _save(gloss, "ll_%s_gloss@2x.png" % name)
             details["ll_" + name] = dict(_entry(base, art.FOOT_PROP // 2), layers=layers)
         details["ll_table_set"]["light_y"] = art.TABLE_LIGHT_Y
+    if only in (None, "lounge"):
+        for stem, (img, foot) in lounge.tall_sprites().items():
+            _save(img, stem + "@2x.png")
+            details[stem] = _entry(img, foot)
+        for name in lounge.PROPS:
+            base, tint, gloss, layers = lounge.make_prop(name)
+            _save(base, "ll_%s_base@2x.png" % name)
+            if tint is not None:
+                _save(tint, "ll_%s_tint@2x.png" % name)
+            if gloss is not None:
+                _save(gloss, "ll_%s_gloss@2x.png" % name)
+            details["ll_" + name] = dict(_entry(base, art.FOOT_PROP // 2), layers=layers)
+        _save(lounge.tex_wood(), "ll_wood.png")
+        img = art.arch_view("midnight")
+        _save(img, "ll_arch_view_midnight@2x.png")
+        details["ll_arch_view_midnight"] = _entry(img, art.FOOT_TALL // 2)
     if only in (None, "life"):
         _save(art.reserved_card(), "ll_reserved.png")
         _save(art.cake_slice_find(), "ll_cake_slice.png")

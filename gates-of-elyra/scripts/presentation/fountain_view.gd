@@ -56,6 +56,9 @@ func setup(center: Vector2, style: ArtStyle) -> void:
 	_jet = float(cfg.get("jet_height", _jet))
 	_spout_y = absf(float(cfg.get("spout_y", -_spout_y)))
 	_bowls = cfg.get("bowls", [{ "y": 58.0, "r": 40.0 }, { "y": 94.0, "r": 20.0 }])
+	# a smaller fountain (Lingerlong's lounge): the whole drawing, jets and all, at this size
+	var size := float(cfg.get("scale", 1.0))
+	scale = Vector2(size, size)
 	var b: Dictionary = cfg.get("basin", {})
 	for k in ["y", "rx", "ry"]:
 		if b.has(k):

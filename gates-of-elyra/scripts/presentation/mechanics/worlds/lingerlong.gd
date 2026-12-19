@@ -99,6 +99,7 @@ func configure(data: Dictionary) -> void:
 		for i in PlayerView.seats.size():
 			if String(PlayerView.seats.seat(i).get("id", "")).begins_with(prefix):
 				_ring[i] = true
+	_setup_light()
 	_setup_birthday(data)
 	_setup_sunset()
 	_day_acc = DAY_CHECK
@@ -210,6 +211,29 @@ func _answered(line: String) -> void:
 
 
 # ---------------------------------------------------------------------------------------- somebody's birthday
+## THE LOUNGE'S LIGHT: a soft halo over every candle, lamp and sconce (the floor's pools are baked into the ground's
+## light map), and the string lights over the night terrace. Each is one node drawn once; the halos breathe through
+## the node's modulate, so nothing is redrawn.
+var _light: Node2D = null
+
+
+func _setup_light() -> void:
+	var glows: Array = _cfg.get("glows", [])
+	var strings: Dictionary = _cfg.get("strings", {})
+	if glows.is_empty() and strings.is_empty():
+		return
+	var wires := LLStrings.new()
+	wires.name = "LLStrings"
+	var bulbs: Array = wires.setup(strings)
+	var light := LLGlows.new()
+	light.name = "LLGlows"
+	light.setup(glows + bulbs)
+	for n in [wires, light]:
+		kit.host.add_child(n)
+		kit.host.move_child(n, kit.scenery.get_index() + 1)
+	_light = light
+
+
 func _setup_birthday(data: Dictionary) -> void:
 	_bday = _cfg.get("birthday", {})
 	var key := String(_bday.get("find", ""))
@@ -383,6 +407,87 @@ func _update_sunset(delta: float) -> void:
 	elif _holding:
 		(cam as CameraRig).end_hold()
 		_holding = false
+
+
+## Soft additive halos (candles, lamps, sconces, the string lights' bulbs), unshaded so the room's dim tint doesn't
+## swallow them: [x, y, radius, alpha, colour] each. One draw call's worth, drawn once; a slow breath in its alpha.
+class LLGlows extends Node2D:
+	var _items: Array = []
+	var _t := 0.0
+	static var _tex: Texture2D = null
+
+	func setup(items: Array) -> void:
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = m
+		z_as_relative = false
+		z_index = 4
+		_items = items
+		if _tex == null:
+			var g := Gradient.new()
+			g.set_color(0, Color(1, 1, 1, 1))
+			g.set_color(1, Color(1, 1, 1, 0))
+			g.add_point(0.35, Color(1, 1, 1, 0.45))
+			var gt := GradientTexture2D.new()
+			gt.gradient = g
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(1.0, 0.5)
+			gt.width = 64
+			gt.height = 64
+			_tex = gt
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		modulate.a = 0.9 + 0.06 * sin(_t * 2.3) + 0.04 * sin(_t * 5.1)
+
+	func _draw() -> void:
+		for it in _items:
+			if not it is Array or (it as Array).size() < 5:
+				continue
+			var r := float(it[2])
+			var c := WorldData.to_color(it[4])
+			c.a = float(it[3])
+			draw_texture_rect(_tex, Rect2(float(it[0]) - r, float(it[1]) - r, r * 2.0, r * 2.0), false, c)
+
+
+## The night terrace's string lights: wires sagging from the lounge's wall out to posts by the water, a bulb every
+## so often. Drawn once. Returns the bulbs as glows ([x, y, r, alpha, colour]) for LLGlows.
+class LLStrings extends Node2D:
+	var _wires: Array = []
+	var _bulbs: Array = []
+
+	func setup(cfg: Dictionary) -> Array:
+		z_as_relative = false
+		z_index = 4
+		var sag := float(cfg.get("sag", 18.0))
+		var spacing := float(cfg.get("spacing", 22.0))
+		var colors: Array = cfg.get("colors", [[1.0, 0.85, 0.6]])
+		var glows: Array = []
+		var k := 0
+		for ln in cfg.get("lines", []):
+			if not ln is Array or (ln as Array).size() < 2:
+				continue
+			var a := Vector2(float(ln[0][0]), float(ln[0][1]) - float(ln[0][2]))
+			var b := Vector2(float(ln[1][0]), float(ln[1][1]) - float(ln[1][2]))
+			var pts := LingerAlmanac.bunting(a, b, sag, spacing)
+			_wires.append(PackedVector2Array(pts))
+			for i in range(1, pts.size() - 1):
+				var c: Array = colors[k % colors.size()]
+				k += 1
+				_bulbs.append([pts[i], WorldData.to_color(c)])
+				glows.append([pts[i].x, pts[i].y + 2.0, 9.0, 0.55, c])
+		queue_redraw()
+		return glows
+
+	func _draw() -> void:
+		for w in _wires:
+			draw_polyline(w, Color(0.10, 0.08, 0.12, 0.8), 1.0, true)
+		for b in _bulbs:
+			var p: Vector2 = b[0]
+			draw_circle(p + Vector2(0, 2), 1.8, b[1], true, -1.0, true)
 
 
 ## The birthday's bunting, strung across the promenade: drawn once (strings and little pastel flags), over everyone

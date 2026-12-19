@@ -86,6 +86,22 @@ VEIN_MUL = np.array([0.90, 0.87, 0.94])     # what a vein does to the stone: a s
 METAL_DARK = np.array([0.55, 0.40, 0.42])   # brass in shade, a warm plum
 
 MAT_MARBLE, MAT_METAL, MAT_MATTE, MAT_WATER, MAT_EMIT = 0, 1, 2, 3, 4
+REFLECT_TINT = (0.98, 0.93, 0.97)           # what the polished floor's own colour adds to a reflection
+
+# A MOOD swaps the light the whole sprite is shaded under (the lounge is candlelit, not afternoon): see set_mood.
+_AFTERNOON = None
+
+
+def set_mood(mood):
+    """mood: None (the plaza's afternoon) or a dict of the globals to swap (SH_MUL, PINK, LILAC, PERI, WARM,
+    SHADOW_COL, REFLECT_TINT, METAL_DARK). Every render after this is lit by it."""
+    global _AFTERNOON
+    g = globals()
+    keys = ("SH_MUL", "PINK", "LILAC", "PERI", "WARM", "SHADOW_COL", "REFLECT_TINT", "METAL_DARK")
+    if _AFTERNOON is None:
+        _AFTERNOON = {k: g[k] for k in keys}
+    for k in keys:
+        g[k] = _AFTERNOON[k] if mood is None or k not in mood else mood[k]
 
 
 def _v(c):
@@ -450,7 +466,8 @@ def glow(cv, cx, cy, r, color, alpha):
     cv.over(np.broadcast_to(_v(color), cv.rgb.shape), a)
 
 
-def soft_shadow(cv, cx, cy, rx, ry, alpha=0.20, color=SHADOW_COL):
+def soft_shadow(cv, cx, cy, rx, ry, alpha=0.20, color=None):
+    color = SHADOW_COL if color is None else color
     u = (cv.X - cx) / rx
     v = (cv.Y - cy) / ry
     d2 = u * u + v * v
@@ -488,7 +505,7 @@ def reflection(img, foot_px, length_px, strength=0.30):
     fade = strength * (1 - t) ** 1.7
     src[..., 3] *= fade[:, None]
     # the stone's own colour seeps in, and the copy is softened a touch (premultiplied blur)
-    src[..., :3] = src[..., :3] * 0.82 + np.array([0.98, 0.93, 0.97]) * 0.18
+    src[..., :3] = src[..., :3] * 0.82 + np.array(REFLECT_TINT) * 0.18
     pm = src[..., :3] * src[..., 3:4]
     al = src[..., 3]
     pm = np.stack([_box1(_box1(pm[..., c], 1, 0), 1, 1) for c in range(3)], -1)
@@ -883,7 +900,12 @@ def arch_view(kind):
     cx = w / 2
     X, Y = gb.X, gb.Y
     horizon = DOOR_TOP + 98
-    if kind == "dusk":
+    night = kind in ("dusk", "midnight")
+    if kind == "midnight":
+        sky = _sky(Y, DOOR_TOP - 2, horizon, [(0, (0.03, 0.04, 0.12)), (0.55, (0.07, 0.08, 0.22)), (0.9, (0.18, 0.15, 0.36)),
+                                              (1.0, (0.30, 0.22, 0.42))])
+        ta, tb = (0.30, 0.30, 0.44), (0.17, 0.17, 0.30)
+    elif kind == "dusk":
         sky = _sky(Y, DOOR_TOP - 2, horizon, [(0, INDIGO), (0.42, VIOLET), (0.78, ROSE), (1.0, EMBER)])
         ta, tb = (0.82, 0.74, 0.86), TILE_DUSK
     else:
@@ -891,21 +913,25 @@ def arch_view(kind):
         ta, tb = TILE_A, TILE_ROSE
     floor, z = _checker_floor(X, Y, cx, horizon, ta, tb, grout=GROUT if kind == "noon" else None)
     haze = np.clip(1 - (Y - horizon) / 26.0, 0, 1) ** 2
-    horizon_col = _v(EMBER) if kind == "dusk" else _v(GOLD_SKY)
+    horizon_col = _v((0.34, 0.26, 0.46)) if kind == "midnight" else (_v(EMBER) if kind == "dusk" else _v(GOLD_SKY))
     floor = floor + (horizon_col - floor) * (haze * 0.75)[..., None]
-    if kind == "dusk":
+    if night:
         floor = floor * (0.78 + 0.22 * np.clip((Y - horizon) / 70.0, 0, 1))[..., None]
     pic = np.where((Y < horizon)[..., None], sky, floor)
     # a soft sun-glow on the horizon (noon), a last ember line (dusk)
     gl = np.exp(-((Y - horizon) / 6.0) ** 2) * np.exp(-((X - (cx + 18)) / 50.0) ** 2)
-    pic = pic + (_v((1.0, 0.98, 0.90)) - pic) * (gl * (0.5 if kind == "noon" else 0.35))[..., None]
+    pic = pic + (_v((1.0, 0.98, 0.90)) - pic) * (gl * (0.5 if kind == "noon" else (0.12 if kind == "midnight" else 0.35)))[..., None]
+    if kind == "midnight":
+        # the milky band, slanting across
+        band = np.exp(-(((X - cx) * 0.6 + (Y - DOOR_TOP - 50) * 0.8) / 18.0) ** 2) * (Y < horizon)
+        pic = pic + (_v((0.55, 0.52, 0.78)) - pic) * (band * 0.35)[..., None]
     emit(gb, m, pic)
     cv = None
-    if kind == "dusk":
+    if night:
         # stars
         rng = np.random.default_rng(42)
         stars = []
-        for _ in range(9):
+        for _ in range(9 if kind == "dusk" else 46):
             sx = rng.uniform(DOOR_X0 + 8, DOOR_X1 - 8)
             sy = rng.uniform(DOOR_TOP + 6, horizon - 40)
             if (sx - cx) ** 2 + (sy - DOOR_SPRING) ** 2 > (DOOR_R - 6) ** 2 and sy < DOOR_SPRING:
@@ -926,8 +952,15 @@ def arch_view(kind):
         gb.erase(outside)
         cv = gb.render()
         for sx, sy, r in stars:
+            if kind == "midnight":
+                r *= 0.6
             glow(cv, sx, sy, 3.2 * r, (1, 0.97, 0.9), 0.55)
             bd.flat_ellipse(cv, sx, sy, 0.8 * r, 0.8 * r, (1, 1, 1), 0.95)
+        if kind == "midnight":
+            # a moon, high and small
+            mx, my = cx + 24, DOOR_TOP + 30
+            glow(cv, mx, my, 16, (0.85, 0.88, 1.0), 0.45)
+            bd.flat_ellipse(cv, mx, my, 6.5, 6.5, (0.97, 0.96, 0.90), 1.0)
         for lx, ly in ((cx - 30, horizon + 26), (cx + 30, horizon + 26)):
             glow(cv, lx, ly - 38, 16, GLOBE_LIT, 0.55)
             # the lamp's glow reflected in the polished floor
@@ -1693,6 +1726,7 @@ def tall_sprites():
     out["ll_arch"] = (arch(), FOOT_TALL // 2)
     out["ll_arch_view_dusk"] = (arch_view("dusk"), FOOT_TALL // 2)
     out["ll_arch_view_noon"] = (arch_view("noon"), FOOT_TALL // 2)
+    out["ll_arch_view_midnight"] = (arch_view("midnight"), FOOT_TALL // 2)
     for v in "abcd":
         out["ll_bust_%s" % v] = (bust(v), 0)
     out["ll_plinth"] = (plinth(), FOOT_TALL // 2)
