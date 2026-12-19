@@ -140,45 +140,40 @@ def height(stem):
     return float(SIZES[stem][1])
 
 
-# ── the fountain and the arches ─────────────────────────────────────────────────────────────────────
+# ── the fountain and the doorway ─────────────────────────────────────────────────────────────────────
 FOUNTAIN_SCALE = 0.62
 FOUNTAIN_C = (0, 400)
 FOUNTAIN = {"id": "wishing_fountain", "center": list(FOUNTAIN_C), "radius": round(72 * FOUNTAIN_SCALE)}
 FENCES = [{"from": [FOUNTAIN_C[0] - 31, FOUNTAIN_C[1] - 3], "to": [FOUNTAIN_C[0] + 31, FOUNTAIN_C[1] - 3], "thickness": 40}]
 
-ARCH_W, ARCH_DOOR, ARCH_DEPTH = 96, 52, 12
-ARCHES = [
-    ("return_arch", (100, -1812), "dusk"),   # the terrace's way back: east of the table, clear of it (see the doorway)
-]
 PAINTING_X = -160    # the painting hangs in the north wall here, west of the back door (a wall piece of its own)
+EASEL_AT = (100, -1812)   # the way back: a painting of the lounge on an easel, east of the table, clear of it
+EASEL_HALF = 36           # half its width, legs and all
 
-
-def arch(id, pos, view):
-    x, y = pos
-    leg = (ARCH_W - ARCH_DOOR) // 2
-    b = {"id": id, "view": "arch", "rect": [x - ARCH_W // 2, y - ARCH_DEPTH, ARCH_W, ARCH_DEPTH], "h": 120,
-         "solid_rects": [[x - ARCH_W // 2, y - ARCH_DEPTH, leg, ARCH_DEPTH], [x + ARCH_DOOR // 2, y - ARCH_DEPTH, leg, ARCH_DEPTH]]}
-    if view:
-        b["picture"] = view
-    return b
-
-
-BUILDINGS = [arch(*a) for a in ARCHES]
-# The painting: an ArchView with the lounge's `painting` art (a gilt frame round a see-through canvas, the midnight
-# drawn under it). The wall's own fence is its collision, so it has no solids of its own.
-BUILDINGS.append({"id": "midnight_painting", "view": "arch", "art": "painting", "picture": "midnight",
-                  "rect": [PAINTING_X - 40, -172, 80, 12], "h": 120, "solid_rects": []})
+# Both ends of the doorway are ArchViews (the gate calls them "arches"): the lounge's `painting` art (a gilt frame
+# round a see-through canvas, the midnight drawn under it), whose collision is the wall's own fence, and the
+# terrace's `easel` art (the same frame on an easel), with small solids for the frame's sides and the legs' feet so
+# you go in through the canvas.
+_ex, _ey = EASEL_AT
+BUILDINGS = [
+    {"id": "midnight_painting", "view": "arch", "art": "painting", "picture": "midnight",
+     "rect": [PAINTING_X - 40, -172, 80, 12], "h": 120, "solid_rects": []},
+    {"id": "lounge_painting", "view": "arch", "art": "easel", "picture": "lounge",
+     "rect": [_ex - EASEL_HALF, _ey - 8, 2 * EASEL_HALF, 8], "h": 120,
+     "solid_rects": [[_ex - 30, _ey - 6, 6, 6], [_ex + 24, _ey - 6, 6, 6],
+                     [_ex - EASEL_HALF - 2, _ey - 6, 6, 6], [_ex + EASEL_HALF - 4, _ey - 6, 6, 6]]},
+]
 # ── the doorway: the painting's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
 # A painting on the north wall, beside the back door, shows the terrace at a deep starry midnight, a table laid for
 # two. It is full length, standing on the floor like a door. Walk up to it yourself and it is only paint; send your
 # companion (tap the painting, or Go look near it) and it trots up to it, sniffs at the canvas, and walks INTO the
 # picture, and while it waits in there, small, looking back at you, the painting is open: walk into it and you are
 # both on the midnight terrace (`through`). The terrace's
-# arch (`back_at`, showing the lounge's dusk) takes you back to the floor in front of the painting (`back_to`).
+# painting of the lounge at dusk, on an easel (`back_at`), takes you back to the floor in front of the first (`back_to`).
 # The crossing line is `line` px SOUTH of the wall's foot (a negative `line`), since you can only walk up to a wall.
 DOORWAY = {
-    "arch": "midnight_painting", "at": [PAINTING_X, -160], "through": [14, -1834], "back_arch": "return_arch",
-    "back_at": [100, -1812], "back_to": [PAINTING_X, -118],
+    "arch": "midnight_painting", "at": [PAINTING_X, -160], "through": [14, -1834], "back_arch": "lounge_painting",
+    "back_at": list(EASEL_AT), "back_to": [PAINTING_X, -118],
     "beside": [-22, 14],
     "middle": -43, "figure_from": [0, 18], "hop": 0, "inside_at": [-4, -24], "inside_scale": 0.55,
     "ask_range": 380, "tap_radius": 40, "threshold": 18, "reach": 10,
@@ -199,7 +194,7 @@ DOORWAY = {
         "lost_way": "Your companion can't find its way to the painting from here.",
         "plain_through": "Your nose nearly touches the canvas. It's only paint, for now. Your companion looks up at it.",
         "through": "You step into the painting after it, into the middle of the night.",
-        "back": "You step back into the lounge's evening, in front of the painting. It waited for you too.",
+        "back": "You step into the painting of the lounge, and you're back in its evening, by the back door. It waited for you too.",
     },
 }
 
@@ -747,14 +742,15 @@ ENTITIES = {
     "ll_lamp_lit": {"render": "sprite", "sway": 0.0, "foot": F["ll_lamp_lit"], "sprite": S + "ll_lamp_lit@2x.png",
                     "glow": [1.0, 0.886, 0.627, 0.9], "glow_radius": 22.0, "glow_y": -56.0},
     "ll_bust_a": bust_kind("a"), "ll_bust_b": bust_kind("b"), "ll_bust_c": bust_kind("c"), "ll_bust_d": bust_kind("d"),
-    # the arches (ArchView) and the fountain (FountainView): their art and foot lines
-    "arch": {"frame": S + "ll_arch@2x.png", "foot": F["ll_arch"],
-             "pictures": {"midnight": S + "ll_arch_view_midnight@2x.png", "dusk": S + "ll_arch_view_dusk@2x.png",
-                          "noon": S + "ll_arch_view_noon@2x.png"}},
+    # the doorway's two paintings (ArchView) and the fountain (FountainView): their art and foot lines
     # the painting by the back door (an ArchView too): its frame is a wall piece, its doorway the canvas
     "painting": {"frame": S + "ll_wall_painting@2x.png", "foot": foot("ll_wall_painting"),
                  "door": [DETAILS["ll_wall_painting"]["canvas"][k] for k in ("x", "y", "w", "h")],
                  "pictures": {"midnight": S + "ll_painting_midnight@2x.png"}},
+    # the way back, on the midnight terrace: a painting of the lounge on an easel (the same canvas, so the same door)
+    "easel": {"frame": S + "ll_easel@2x.png", "foot": foot("ll_easel"),
+              "door": [DETAILS["ll_wall_painting"]["canvas"][k] for k in ("x", "y", "w", "h")],
+              "pictures": {"lounge": S + "ll_painting_lounge@2x.png"}},
     "fountain": {"base": S + "ll_fountain_base@2x.png", "top": S + "ll_fountain_top@2x.png",
                  "foot": F["ll_fountain_base"], "top_foot": F["ll_fountain_top"], "scale": FOUNTAIN_SCALE,
                  "water": [0.78, 0.94, 0.98], "jet_height": 46.0, "spout_y": -112.0},
@@ -950,14 +946,14 @@ for p in d["props"]:
     if p["id"] in ("terrace_table", "terrace_chair", "terrace_cushion"):
         x, y = p["position"]
         w = SIZES[p["type"]][0] / 2
-        assert x + w < bx - ARCH_W / 2 - 4 or y > by, "the return arch stands clear of %s" % p["id"]
+        assert x + w < bx - EASEL_HALF - 4 or y > by, "the easel stands clear of %s" % p["id"]
 sx, sy = SECRET["position"]
-assert sx + 6 < bx - ARCH_W / 2 - 4, "the return arch stands clear of the place card"
+assert sx + 6 < bx - EASEL_HALF - 4, "the easel stands clear of the place card"
 tx, ty = DOORWAY["through"]
 assert on_floor(tx, ty) and on_floor(tx + DOORWAY["beside"][0], ty + DOORWAY["beside"][1]), "you both land on the terrace"
 assert abs(tx - bx) > DOORWAY["door_half_width"] + 10 or ty > by + 20, "you don't land in the way back"
 assert on_ground(DOORWAY["back_to"][0] + DOORWAY["beside"][0], DOORWAY["back_to"][1] + DOORWAY["beside"][1], [ROOM]), "you both land in the lounge"
-assert by + 30 <= TERRACE[3], "there's room to walk into the return arch from the front"
+assert by + 30 <= TERRACE[3], "there's room to walk into the easel's painting from the front"
 # the ways through stay open: the front doors to the fountain, the fountain to the back door
 OPEN = [(-60, 560, 60, 860), (-40, -150, 40, 250)]
 for t in d["trees"] + [p["position"] for p in d["props"]]:

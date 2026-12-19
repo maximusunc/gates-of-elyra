@@ -4,7 +4,7 @@ extends SceneTree
 ##   * its ground is the plaza shader (PlazaGround) in place of any floor, with every floor and the pool handed to it;
 ##   * you can stand only on the plaza: the floors and the pool are ground, the sky is not, you arrive on a floor,
 ##     a body walked at the pool's far edge stops there, and the evening terrace is an island no route reaches;
-##   * the busts float over their plinths, the painting and the terrace's arch stand (with their
+##   * the busts float over their plinths, the painting and the terrace's easel stand (with their
 ##     pictures), the fountain stands and swells;
 ##   * the midnight comes at the table for two and goes again in the lounge, and wading rings the water;
 ##   * it gets home to the Gateway like any catalog world.
@@ -87,12 +87,13 @@ func _process(_delta: float) -> bool:
 			floating += 1
 	fails += _check(floating == 4, "four busts float over their plinths (%d)" % floating)
 	var late: BuildingView = _world.arch_view(String(spec["doorway"]["arch"]))
-	var back: BuildingView = _world.arch_view("return_arch")
-	fails += _check(late is ArchView and back is ArchView, "the painting by the back door and the terrace's arch are there")
+	var back: BuildingView = _world.arch_view(String(spec["doorway"]["back_arch"]))
+	fails += _check(late is ArchView and back is ArchView, "the painting by the back door and the terrace's easel are there")
 	fails += _check(_world.arch_view("late_arch") == null, "and no arch stands in the pool")
 	if late is ArchView and back is ArchView:
-		fails += _check((late as ArchView).picture() == "midnight" and (back as ArchView).picture() == "dusk",
-			"each with its picture under the frame (a midnight, and the lounge's dusk)")
+		fails += _check((late as ArchView).picture() == "midnight" and (back as ArchView).picture() == "lounge",
+			"each with its picture under the frame (a midnight, and the lounge at dusk)")
+		fails += _check((back as ArchView).doorway_rect() == (late as ArchView).doorway_rect(), "the easel's canvas is the same doorway")
 		fails += _check(late.position.distance_to(WorldData.to_vec2(spec["doorway"]["at"])) < 1.0, "the painting hangs where the doorway says")
 	end = _walk(solids, bounds, Vector2(0, 100), Vector2(0, -300))
 	fails += _check(end.y < -250.0, "you walk out of the back door onto the terrace (y = %.1f)" % end.y)

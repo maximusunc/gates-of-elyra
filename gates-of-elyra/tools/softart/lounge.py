@@ -296,6 +296,78 @@ def wall_piece(kind):
     return ll.bake_floor(img, foot, 6, shadow=None, strength=0.14)
 
 
+def easel_piece():
+    """THE WAY BACK (Lingerlong): the painting of the lounge, full length on a wooden easel on the midnight terrace.
+    The same gilt frame and canvas as the wall's painting (so the same doorway), with nothing behind it: a mast rising
+    over the frame, two legs splayed out either side, a ledge it stands on. The canvas is left see-through."""
+    w, h = WALL_W, WALL_CAP + WALL_FACE + FOOT_M
+    foot = h - FOOT_M
+    gb = GB(w, h, 83)
+    fx0, fy0, fx1, fy1 = PAINT_FRAME
+    cx0, cy0, cx1, cy1 = PAINT_CANVAS
+    oak = wood(gb, HONEY, 84, along="y")
+    # the mast, rising behind the frame to a little top clamp, and the legs splayed out to the floor
+    tube(gb, [(80, 20), (80, fy0 + 6)], 3.6, alb=_v(HONEY) * 0.9, mat=MAT_MATTE, gloss=0.4)
+    rrect_slab(gb, 68, fy0 - 10, 92, fy0 - 2, 2.0, oak, rad=2.0, gloss=0.4)
+    for x0, x1 in ((fx0 + 10, 8), (fx1 - 10, w - 8)):
+        tube(gb, [(x0, fy0 + 20), (x1, foot)], 3.2, alb=_v(HONEY) * 0.85, mat=MAT_MATTE, gloss=0.35)
+    hole = (gb.X >= cx0) & (gb.X <= cx1) & (gb.Y >= cy0) & (gb.Y <= cy1)
+    rrect_slab(gb, fx0, fy0, fx1, fy1 - 8, 2.5, GILT, mat=MAT_METAL, gloss=0.9, rad=4.0)
+    rrect_slab(gb, fx0 + 5, fy0 + 5, fx1 - 5, fy1 - 13, 1.5, np.asarray(GILT) * 0.72, mat=MAT_METAL, gloss=0.7,
+               rad=2.0, edge=-0.8)
+    for x, y in ((fx0 + 2.5, fy0 + 2.5), (fx1 - 2.5, fy0 + 2.5), (fx0 + 2.5, fy1 - 10.5), (fx1 - 2.5, fy1 - 10.5)):
+        sphere(gb, x, y, 4.0, 4.0, alb=GILT, mat=MAT_METAL, gloss=1.0)
+    # the ledge it stands on, just off the floor
+    rrect_slab(gb, fx0 - 6, fy1 - 9, fx1 + 6, fy1 - 1, 1.5, wood(gb, HONEY, 85), rad=2.0, gloss=0.45)
+    cv = gb.render()
+    img = cv.finish()
+    a = ll._arr(img)
+    a[..., 3] *= 1 - ll._down(hole.astype(float))
+    return ll.bake_floor(ll._img(a), foot, 6, shadow=(80, foot - 2, 60, 6, 0.20), strength=0.14)
+
+
+def _lounge_picture(gb, m, cx0, cy0, cx1, cy1):
+    """The lounge at dusk, as a painting: rose wallpaper and a tall window onto the dusk, the panelling, a wood floor
+    running away, two candlelit tables. Returns the glows to put on after rendering."""
+    X, Y = gb.X, gb.Y
+    cx = (cx0 + cx1) / 2
+    horizon = cy0 + 64
+    stripe = (np.floor((X - cx0) / 7.0) % 2) == 0
+    wall = np.where(stripe[..., None], _v(PAPER) * 1.15, _v(PAPER_L) * 1.15)
+    wall = np.where((Y > horizon - 20)[..., None], _v(WALNUT) * 1.2, wall)                 # the panelling
+    wall = np.where(((Y > horizon - 22) & (Y < horizon - 18))[..., None], _v(HONEY), wall)  # its rail
+    # a tall arched window onto the dusk, on the left
+    wx, wt, wb, wr = cx0 + 22, cy0 + 12, horizon - 24, 11
+    win = ((np.abs(X - wx) <= wr) & (Y >= wt + wr) & (Y <= wb)) | (((X - wx) ** 2 + (Y - wt - wr) ** 2 <= wr * wr) & (Y < wt + wr))
+    dusk = ll._sky(Y, wt, wb, [(0.0, (0.10, 0.09, 0.28)), (0.6, (0.32, 0.20, 0.44)), (1.0, (0.86, 0.50, 0.42))])
+    wall = np.where(win[..., None], dusk, wall)
+    dy = np.maximum(Y - horizon, 0.35)
+    z = 20.0 * 60.0 / dy
+    xf = (X - cx) * z / 60.0
+    plank = np.floor(xf / 7.0)
+    board = np.floor(z / 26.0 + plank * 0.37)
+    k = 0.82 + 0.18 * np.sin(plank * 12.9 + board * 7.3)
+    floor = _v(HONEY) * 0.8 * k[..., None]
+    floor = np.where((np.abs(xf / 7.0 - np.round(xf / 7.0)) < 0.04 * (1 + z / 60))[..., None], floor * 0.7, floor)
+    far = np.clip(1 - (Y - horizon) / 26.0, 0, 1) ** 1.5      # the far floor melts into one tone (no shimmer)
+    floor = floor + (_v(HONEY) * 0.62 - floor) * far[..., None]
+    pic = np.where((Y < horizon)[..., None], wall, floor)
+    warm = np.exp(-(((X - cx) / 40.0) ** 2 + ((Y - horizon - 20) / 50.0) ** 2))
+    pic = pic * (0.70 + 0.45 * warm)[..., None]
+    strokes = ll.fbm((X + Y * 0.6) / 3.0, (Y - X * 0.6) / 14.0, 72, 3)
+    pic = pic * (0.92 + 0.16 * strokes)[..., None]
+    emit(gb, m, pic)
+    glows = []
+    for tx, ty, r in ((cx + 16, horizon + 18, 7.0), (cx - 12, horizon + 44, 11.0)):
+        tube(gb, [(tx, ty), (tx, ty - r)], 1.2, alb=BRASS, gloss=0.6)
+        slab(gb, gb.mask_ellipse(tx, ty - r, r, r * 0.32), face=UP, radius=0.8, alb=(0.36, 0.20, 0.16), gloss=0.5, vein=0)
+        sphere(gb, tx - r, ty - r * 0.3, r * 0.28, r * 0.5, alb=PLUM, mat=MAT_MATTE, gloss=0.2)
+        sphere(gb, tx + r, ty - r * 0.3, r * 0.28, r * 0.5, alb=PLUM, mat=MAT_MATTE, gloss=0.2)
+        glows.append((tx, ty - r - 2, r * 0.9))
+    glows.append((cx + 30, horizon - 40, 9.0))     # a sconce on the right
+    return glows
+
+
 def painting_view(kind="midnight"):
     """The PAINTING's canvas (the same size as a wall piece, see-through outside the canvas): the lounge's own terrace
     at midnight, a table laid for two under the stars. Brushwork on top, so it reads as paint."""
@@ -305,6 +377,16 @@ def painting_view(kind="midnight"):
     cx0, cy0, cx1, cy1 = PAINT_CANVAS
     m = (X >= cx0 - 1) & (X <= cx1 + 1) & (Y >= cy0 - 1) & (Y <= cy1 + 1)
     cx = (cx0 + cx1) / 2
+    if kind == "lounge":
+        glows = _lounge_picture(gb, m, cx0, cy0, cx1, cy1)
+        gb.erase(~m)
+        cv = gb.render()
+        for gx, gy, r in glows:
+            glow(cv, gx, gy, r * 2.2, SHADE_LIT, 0.55)
+            glow(cv, gx, gy, r * 0.6, FLAME, 0.7)
+        a = ll._arr(cv.finish())
+        a[..., 3] *= ll._down(m.astype(float))
+        return ll._img(a)
     horizon = cy0 + 64
     sky = ll._sky(Y, cy0, horizon, [(0, (0.03, 0.04, 0.12)), (0.55, (0.07, 0.08, 0.22)), (0.9, (0.18, 0.15, 0.36)),
                                      (1.0, (0.30, 0.22, 0.42))])

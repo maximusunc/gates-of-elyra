@@ -334,5 +334,5 @@ static func _test_a_doorway_in_a_wall() -> int:
 	fails += _ok(DoorwayGate.crosses(AT + Vector2(0, 30), AT + Vector2(0, 10), AT, 20.0, -12.0, false, 48.0),
 		"walking up to the wall's foot crosses a line south of it")
 	var out := g.update(DT, {"companion_pos": BACK, "player_pos": BACK + Vector2(0, -8), "player_prev": BACK + Vector2(0, 10), "bond": 0.5})
-	fails += _ok(bool(out["back"]), "the terrace arch's own line still takes you back")
+	fails += _ok(bool(out["back"]), "the terrace easel's own line still takes you back")
 	return fails

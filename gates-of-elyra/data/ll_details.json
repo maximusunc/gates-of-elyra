@@ -186,6 +186,11 @@
 			"gloss"
 		]
 	},
+	"ll_easel": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
 	"ll_fern_pot": {
 		"foot": 8,
 		"w": 24,
@@ -242,6 +247,11 @@
 			"tint",
 			"gloss"
 		]
+	},
+	"ll_painting_lounge": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
 	},
 	"ll_painting_midnight": {
 		"foot": 4,

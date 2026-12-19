@@ -3,7 +3,7 @@ extends Node
 ## THE PAINTING (Lingerlong's secret way): a painting on the lounge's north wall, beside the back door, shows the
 ## terrace at midnight with a table laid for two, and it only opens for your companion. (It began as the "Late
 ## Arch" out in the pool; the spec still calls the doorway's two ends `arch` and `back_arch`, and each is an
-## ArchView: the painting is one with the lounge's `painting` art.) This is the presentation half; the decisions
+## ArchView: the wall's painting with the lounge's `painting` art, the easel's with its `easel` art.) This is the presentation half; the decisions
 ## live in the pure DoorwayGate (scripts/world). It:
 ##   * takes the order: a tap on the painting (a direct order, from anywhere it is on screen) or the radial's "Go
 ##     look" while you are near it (SecretDirector.can_go_look asks `can_go_look`);
@@ -16,8 +16,8 @@ extends Node
 ##     canvas, between the picture and the frame (ArchView.set_between), turned to look back at you;
 ##   * glows the painting softly while it is open, a pool of its light spilling onto the floor in front;
 ##   * the crossings: walk up into the open painting and you are both on the terrace (a short soft fade, the sky
-##     goes to midnight, the camera is put there, not slid); step into the terrace arch's doorway, from either side,
-##     any time, and you are both back in front of the painting. The way back is never closed;
+##     goes to midnight, the camera is put there, not slid); step into the painting of the lounge on the terrace's
+##     easel, from either side, any time, and you are both back in front of the first. The way back is never closed;
 ##   * as you come near the painting the companion NOTICES it and points at it (DoorwayGate.notice, by bond).
 ## A Call ends the trip on the way there, or brings it back out of the picture early; a Pet on the way there is
 ## enjoyed and the trip carries on. Nothing here is networked but the ordinary positions (your real position IS

@@ -1872,14 +1872,15 @@ marble try). The builder then chose, open for review:
     full length, standing on the floor like a door (the owner's ask: at first it hung higher and the companion hopped
     up the wall). Your companion trots up to it, sniffs, and walks in (drawn in front of the wall for its last step,
     then small on the painted floor, looking back); walk in after it and you are on the terrace. Walk up to it on your
-    own and "It's only paint, for now." The terrace's way back is still an arch, set down in front of the painting.
+    own and "It's only paint, for now." The way back (the owner's yes) is a painting too: the lounge at dusk, full
+    length on a wooden easel on the terrace (`lounge_painting`, the `easel` art, the same canvas and so the same
+    doorway); step into it from either side and you are back in front of the first. No arches are left.
     The pool is open water again. Gate changes: a negative `line` (a crossing line south of a wall's foot, since you
     can only walk up to it), `back_line` for the terrace's arch, `middle` (the doorway's middle, up on the wall); the
     director's `figure_from` and `hop` (0 now that it is full length).
 
 **Known rough edges:** the perched companion is small at normal zoom; the bartenders don't walk; nothing was
-measured on the web build; the way back from the terrace is still a free-standing arch (it could be a painting of
-the lounge, on an easel).
+measured on the web build.
 ## Glyphfall — built 2026-11, every choice below OPEN for the owner's review (issue #159)
 
 Glyphfall is one of the "completely different skin" worlds: **the whole world drawn in monospace characters**. Four

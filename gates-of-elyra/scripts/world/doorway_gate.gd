@@ -4,8 +4,8 @@ extends RefCounted
 ## painting on the lounge's north wall shows the terrace at midnight. Walk up to it yourself and it is only paint.
 ## Send your companion (a tap on it, or "Go look" when you are near) and it trots to the threshold under it, looks
 ## up, and goes INTO the picture: then, for as long as it waits in there, the doorway is really open, and walking
-## up into it from the front takes you both to the midnight terrace. An arch on that terrace (showing the lounge's
-## dusk) always takes you back. (It began as the "Late Arch" out in the pool, a free-standing arch you could walk
+## up into it from the front takes you both to the midnight terrace. A painting of the lounge on an easel there
+## always takes you back. (It began as the "Late Arch" out in the pool, a free-standing arch you could walk
 ## through; the gate still works for one, and it still calls the doorway's two ends "arches".) This draws nothing
 ## and knows no nodes: the DoorwayDirector feeds it positions, the bond and the player's pending order, and turns
 ## the answer into a "guide" command, a placed or hidden body, the small figure drawn in the doorway, and a hint.
@@ -25,8 +25,8 @@ extends RefCounted
 ##
 ## THE CROSSINGS (`crosses`): a player "steps into" a doorway when, between two frames, their feet cross a line
 ## just inside it (`line` px north of the doorway's foot; a negative `line` is south of it, for a doorway in a wall
-## you can only walk up to; `back_line` for the terrace's arch) while within `door_half_width` of its middle. The
-## painting counts only from the front (south to north) and only while the door is open; the terrace's arch counts from
+## you can only walk up to; `back_line` for the terrace's easel) while within `door_half_width` of its middle. The
+## painting counts only from the front (south to north) and only while the door is open; the terrace's easel counts from
 ## either side, always, so the way back can never be closed (a player who reconnects on the terrace walks
 ## straight back). A jump between frames longer than `step_max` is a teleport, never a step.
 ##
@@ -59,7 +59,7 @@ const DEFAULTS := {
 	"door_half_width": 20.0,     # how far off the doorway's middle a step still counts
 	"line": 4.0,                 # the crossing line, this far north of the arch's foot (negative: south of it, for a
 	                             # doorway in a wall you can only walk up to, like the lounge's painting)
-	"back_line": 4.0,            # the terrace arch's crossing line, the same way (it is a real arch)
+	"back_line": 4.0,            # the terrace easel's crossing line, the same way (you can walk round and through it)
 	"middle": -42.0,             # the doorway's middle, this far below (negative: above) the foot
 	"step_max": 48.0,            # a move longer than this between two frames is a teleport, not a step
 	"notice_range_low": 260.0,
@@ -73,7 +73,7 @@ var phase := Phase.IDLE
 
 var _cfg: Dictionary = {}
 var _at := Vector2.ZERO          # the painting's foot (below the middle of its doorway, on the floor)
-var _back_at := Vector2.ZERO     # the terrace arch's foot
+var _back_at := Vector2.ZERO     # the terrace easel's foot
 var _t := 0.0
 var _go_time := 0.0
 var _go_budget := -1.0
@@ -212,7 +212,7 @@ static func crosses(prev: Vector2, cur: Vector2, foot: Vector2, half_w: float, l
 ##             while the small figure is drawn in the doorway, else {}
 ##   open:     the door is open (glow it)
 ##   through:  the player stepped into the open doorway this frame: take them both to the terrace
-##   back:     the player stepped into the terrace arch's doorway this frame: take them both back
+##   back:     the player stepped into the terrace easel's painting this frame: take them both back
 ##   events:   strings for the director's cues and lines
 func update(delta: float, ctx: Dictionary) -> Dictionary:
 	var out := {

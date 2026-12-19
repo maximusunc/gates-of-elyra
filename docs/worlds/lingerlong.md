@@ -21,9 +21,10 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
   both from `lounge.py`). It is full length, standing on the floor like a door. Your companion trots up to it, sniffs,
   and walks in, and waits there small on the painted floor, looking back at you; walk in after it and you are both on
   the far terrace, where the table for two sits under the stars. On
-  your own it's only paint. The terrace's arch (showing the lounge's dusk) brings you back to the floor in front of
-  the painting. The pool is open water again. Spec: `doorway` (`arch: midnight_painting`, `line` -12, `back_line`,
-  `middle`, `figure_from`, `hop`), the building `midnight_painting` (`"art": "painting"`). Shots: `tests/shot_doorway.gd`,
+  your own it's only paint. The way back is a painting too: the lounge at dusk, full length on a wooden easel on the
+  terrace (`ll_easel@2x.png` over `ll_painting_lounge@2x.png`); step into it and you're back in front of the first. The pool is open water again. Spec: `doorway` (`arch: midnight_painting`, `line` -12, `back_line`,
+  `middle`, `figure_from`, `hop`), the buildings `midnight_painting` (`"art": "painting"`) and `lounge_painting`
+  (`"art": "easel"`). Shots: `tests/shot_doorway.gd`,
   saved in `shots/lingerlong/painting/`.
 
 **The bar and its drinks.** Three bartenders (rig people in Soft, `rig_people.BARTENDER`, `BARTENDER_2` and

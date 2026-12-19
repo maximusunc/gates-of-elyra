@@ -896,7 +896,7 @@ func fountain_view() -> FountainView:
 	return _fountain_view if is_instance_valid(_fountain_view) else null
 
 
-## An arch (or any building) by its spec id, e.g. "midnight_painting" / "return_arch" (an ArchView), or null.
+## An arch (or any building) by its spec id, e.g. "midnight_painting" / "lounge_painting" (an ArchView), or null.
 func arch_view(id: String) -> BuildingView:
 	return _scenery.building(id)
 

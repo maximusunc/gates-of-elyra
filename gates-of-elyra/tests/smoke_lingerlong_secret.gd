@@ -10,7 +10,7 @@ extends SceneTree
 ##   * walking up into the painting takes you both to the terrace: the sky goes to midnight, the camera is put
 ##     there, your companion is beside you and its own again;
 ##   * the place card is examined and claimed (the server's answer is played as it would arrive), and taken;
-##   * the terrace's arch takes you both back in front of the painting, from either side, also after a "resume";
+##   * the painting of the lounge on the terrace's easel takes you both back in front of the first, from either side, also after a "resume";
 ##   * if you don't follow in time it trots back out and rejoins you; a Call brings it out early.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong_secret.gd
@@ -134,17 +134,17 @@ func _play() -> void:
 		await create_timer(_world.MOMENT_FADE_IN + 0.3).timeout
 		_check(_secret_entry().is_empty(), "claimed, and taken from the table")
 
-	# Back to the afternoon, through the terrace's arch from the front.
+	# Back to the lounge, through the easel's painting from the front.
 	player.position = back_at + Vector2(0, 10)
 	_step(dd, comp, 1)
 	player.position = back_at + Vector2(0, -8)
 	_step(dd, comp, 1)
-	_check(dd.is_crossing(), "the terrace's arch takes you back")
+	_check(dd.is_crossing(), "the painting on the terrace's easel takes you back")
 	await create_timer(1.1).timeout
 	_check(player.position.distance_to(back_to) < 1.0 and comp.position.distance_to(back_to) < 80.0, "both of you, back in front of the painting (%s, %s)" % [player.position, comp.position])
 	_check(pg.evening() < 0.01, "and it is the lounge's evening again")
 
-	# A player who resumes on the terrace (no last step) walks back out the way they came, from behind the arch.
+	# A player who resumes on the terrace (no last step) walks back out the way they came, from behind the easel.
 	player.position = through
 	comp.position = through + Vector2(-20, 12)
 	dd._prev = Vector2.INF
