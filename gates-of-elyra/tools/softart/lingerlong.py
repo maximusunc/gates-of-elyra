@@ -1604,6 +1604,51 @@ def p_place_card(b, t, g, cx, foot, ov):
     bd.capsule(ov, cx + 6.9, foot - 7.0, cx + 6.9, foot - 7.0, 0.9, ROSE, gloss=0, alpha=0.9)
 
 
+def p_towel(b, t, g, cx, foot, ov):
+    """A folded towel on the stone: a soft top face and, in front, the three folded layers stacked, with a
+    terry weave, two cream bands across one end (left out of the tint, so they stay cream whatever the
+    towel's colour), a stitched hem and a little fringe hanging off the end."""
+    x0, x1 = cx - 19, cx + 19
+    rng = np.random.default_rng(31)
+    weave = rng.random(t.X.shape)
+    # terry: a fine nubbly weave, a little darker in rows
+    terry = 0.90 + 0.10 * blur(weave, 0.5) + 0.03 * np.sin(t.Y * 2.6)
+    terry = np.clip(terry, 0, 1)[..., None] * np.ones(3)
+    bands = ((t.X > cx + 7.5) & (t.X < cx + 10.5)) | ((t.X > cx + 12.0) & (t.X < cx + 13.2))
+    def lay(mask, n, shade):
+        alb = terry * shade
+        t.put_full(mask & ~bands, n, alb, mat=MAT_MATTE, gloss=0.08, vein=0)
+        b.put_full(mask & bands, n, terry * shade * np.array([0.97, 0.93, 0.84]), mat=MAT_MATTE, gloss=0.08, vein=0)
+    # the front: three folded layers, each a soft roll, the bottom one a hair wider
+    for i, (ya, yb, inset) in enumerate(((foot - 5.0, foot - 0.6, 0.0), (foot - 8.6, foot - 4.4, 0.7),
+                                          (foot - 12.2, foot - 8.0, 1.2))):
+        m = t.mask_rrect(x0 + inset, ya, x1 - inset, yb, 2.0)
+        n = bevel_normals(m, _norm(FRONT * 0.9 + UP * 0.25), 1.8, 2.0)
+        lay(m, n, 0.84 + 0.06 * i)
+    # the crease between layers sits in shadow
+    for yc in (foot - 4.7, foot - 8.3):
+        m = t.mask_rrect(x0 + 1.2, yc - 0.5, x1 - 1.2, yc + 0.5, 0.4)
+        lay(m, _norm(FRONT), 0.42)
+    # the top face, puffed in the middle, the fold rounding over at the back
+    top = t.mask_rrect(x0 + 1.4, foot - 24, x1 - 1.4, foot - 11.6, 4.5)
+    n = bevel_normals(top, _norm(UP * 0.95 + FRONT * 0.2), 4.5, 2.2)
+    lay(top, n, 1.0)
+    # a stitched hem along the top's front edge, a dashed line of thread
+    for k in range(17):
+        xa = x0 + 3.0 + k * 2.0
+        hem = t.mask_rrect(xa, foot - 14.2, xa + 1.1, foot - 13.5, 0.3)
+        lay(hem & top, _norm(UP), 0.72)
+    # a soft dip where the cloth folds under at the back
+    dip = t.mask_rrect(x0 + 4, foot - 21.4, x1 - 4, foot - 20.6, 0.4)
+    lay(dip & top, _norm(UP * 0.8 - FRONT * 0.4), 0.84)
+    # the fringe: short cream threads hanging off the left end of the middle layer
+    for k in range(5):
+        y = foot - 11.5 + k * 2.0
+        bd.capsule(ov, x0 + 0.8, y, x0 - 2.6 - 0.8 * (k % 2), y + 0.9, 0.34, (0.95, 0.91, 0.82), gloss=0, alpha=0.95)
+    # a little light catching the pile
+    bd.capsule(ov, cx - 12, foot - 20.0, cx + 2, foot - 20.5, 1.2, (1, 1, 1), gloss=0, alpha=0.18)
+
+
 # name: ((world w, world h of the thing), builder, has_tint, has_gloss_overlay, shadow (rx, ry, alpha) @2x)
 PROPS = {
     "bench": ((56, 28), p_bench, True, (54, 6, 0.16)),
@@ -1618,6 +1663,7 @@ PROPS = {
     "chair": ((20, 30), p_chair, True, (16, 4, 0.14)),
     "cushion": ((22, 12), p_cushion, True, (22, 4, 0.14)),
     "place_card": ((12, 10), p_place_card, False, (10, 2.5, 0.16)),
+    "towel": ((22, 14), p_towel, True, (20, 3.5, 0.14)),
 }
 
 

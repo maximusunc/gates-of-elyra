@@ -26,6 +26,9 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
   water meets them) and draws a ring round their legs on the water (`waders`). Visitors carry a faint candle-coloured glow
   (the actor_look's `aura`), and no circling motes: those are Nocthollow's alone now (`OtherworldLook`'s `motes` default to 0). A companion goes in a little less
   deep, and a bird on the wing not at all (`CompanionView.is_airborne`). Shots: `shots/lingerlong/pool/`.
+  The six rim seats (`pool_edge_1..6`, on the south coping at x = ±720, ±560, ±120; two used to sit past the water's
+  end, phantom seats with nothing there) each have a **folded towel** beside them (`pool_towel_*`, the `ll_towel` prop,
+  `p_towel` in `tools/softart/lingerlong.py`: three folded layers, a terry weave, a hem, cream bands and a fringe).
 - **The secret** works as before, but its doorway is now a **painting** in the north wall, just west of the back door
   (the owner's choice: the arch stood alone in the pool and looked out of place). It shows the terrace at a deep
   starry midnight with a table laid for two (`ll_painting_midnight@2x.png` under the gilt frame `ll_wall_painting@2x.png`,
