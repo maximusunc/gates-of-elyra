@@ -505,6 +505,12 @@ func unperch() -> void:
 		perch_changed.emit()
 
 
+## On the wing right now (a bird in flight: its sheet has a flying row and it is moving), so off the ground and
+## out of any water.
+func is_airborne() -> bool:
+	return _form_tex != null and int(_form_sheet.get("fly_row", -1)) >= 0 and velocity.length() > PalSprite.MOVE_GATE
+
+
 func is_perched() -> bool:
 	return _perch != Vector2.INF and not _perch_down
 

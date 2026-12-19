@@ -631,7 +631,13 @@
 			],
 			"line_amount": 0.45,
 			"line_cut": 0.16,
-			"pulse_speed": 0.0
+			"pulse_speed": 0.0,
+			"aura": [
+				1.0,
+				0.76,
+				0.46
+			],
+			"aura_radius": 22
 		}
 	},
 	"atmosphere": {"day_tint": [0.84, 0.76, 0.8], "vignette": {"strength": 0.42, "color": [0.18, 0.08, 0.16]}, "wind": {"strength": 0.4, "speed": 0.3}, "pollen": {"amount": 10, "color": [1.0, 0.82, 0.6]}, "region_tint_alpha": 0.0, "grass": {"max": 0}},
@@ -700,7 +706,8 @@
 					0.576,
 					0.478
 				],
-				"style": "pavers"
+				"style": "pavers",
+				"parapet": 14
 			},
 			{
 				"id": "evening_terrace",
@@ -720,15 +727,60 @@
 					0.196,
 					0.337
 				]
+			},
+			{
+				"id": "pool_deck_w",
+				"rect": [
+					-1000,
+					-1000,
+					-800,
+					-460
+				],
+				"tile_b": [
+					0.761,
+					0.682,
+					0.557
+				],
+				"tile_a": [
+					0.659,
+					0.576,
+					0.478
+				],
+				"style": "pavers",
+				"parapet": 14
+			},
+			{
+				"id": "pool_deck_e",
+				"rect": [
+					800,
+					-1000,
+					1000,
+					-460
+				],
+				"tile_b": [
+					0.761,
+					0.682,
+					0.557
+				],
+				"tile_a": [
+					0.659,
+					0.576,
+					0.478
+				],
+				"style": "pavers",
+				"parapet": 14
 			}
 		],
 		"pool": {
 			"rect": [
+				-800,
 				-1000,
-				-1000,
-				1000,
+				800,
 				-460
-			]
+			],
+			"depth": 10,
+			"ramp": 56,
+			"infinity": "north"
 		},
 		"evening": {
 			"rect": [
@@ -2191,7 +2243,13 @@
 		{"from": [582, -358], "to": [582, -332], "thickness": 18},
 		{"from": [798, -358], "to": [798, -332], "thickness": 18},
 		{"from": [842, -358], "to": [842, -332], "thickness": 18},
-		{"from": [-66, -1902], "to": [-46, -1902], "thickness": 22}
+		{"from": [-66, -1902], "to": [-46, -1902], "thickness": 22},
+		{"from": [-993.0, -1000], "to": [-993.0, -180], "thickness": 14},
+		{"from": [993.0, -1000], "to": [993.0, -180], "thickness": 14},
+		{"from": [-1000, -990.2], "to": [-800, -990.2], "thickness": 19.599999999999998},
+		{"from": [800, -990.2], "to": [1000, -990.2], "thickness": 19.599999999999998},
+		{"from": [-1000, -187.0], "to": [-840, -187.0], "thickness": 14},
+		{"from": [840, -187.0], "to": [1000, -187.0], "thickness": 14}
 	],
 	"buildings": [
 		{"id": "midnight_painting", "view": "arch", "art": "painting", "picture": "midnight", "rect": [-200, -172, 80, 12], "h": 120, "solid_rects": []},
@@ -2322,10 +2380,10 @@
 		[790, -110, "ll_floor_lamp"],
 		[-786, 40, "ll_floor_lamp"],
 		[90, -120, "ll_floor_lamp"],
-		[-150, 830, "ll_palm_a"],
-		[150, 830, "ll_palm_b"],
-		[-92, -120, "ll_palm_c"],
-		[110, -40, "ll_palm_a"],
+		[-912, -560, "ll_palm_a"],
+		[-912, -880, "ll_palm_b"],
+		[912, -560, "ll_palm_b"],
+		[912, -880, "ll_palm_c"],
 		[-230, 960, "ll_lamp_lit"],
 		[230, 960, "ll_lamp_lit"],
 		[-250, 1090, "ll_palm_b"],
@@ -2351,7 +2409,7 @@
 		{"id": "terrace_chair", "type": "ll_chair", "position": [-96, -1888], "color": [0.965, 0.937, 0.902], "label": "a chair", "solid": false},
 		{"id": "terrace_cushion", "type": "ll_cushion", "position": [-16, -1884], "color": [0.949, 0.608, 0.71], "label": "a floor cushion", "solid": false},
 		{"id": "beach_ball", "type": "ll_ball", "position": [-300, -720], "color": [0.98, 0.62, 0.74], "label": "a beach ball", "tags": ["toy", "round"], "interactive": true, "lore": "A beach ball, drifting on the dark water under the stars. Nobody remembers bringing it. It has never once drifted off the edge.", "solid": false},
-		{"id": "pool_rail_w", "type": "ll_pool_rail", "position": [-220, -466], "color": [0.86, 0.9, 0.96], "label": "a chrome rail", "interactive": true, "lore": "A shiny ladder rail into the pool. The pool is only ankle deep. The rail is here for the look of the thing.", "solid": false},
+		{"id": "pool_rail_w", "type": "ll_pool_rail", "position": [-220, -466], "color": [0.86, 0.9, 0.96], "label": "a chrome rail", "interactive": true, "lore": "A shiny ladder rail into the pool. The steps down are shallow, and past them the pool is only waist deep. The rail is here for the look of the thing.", "solid": false},
 		{"id": "pool_rail_e", "type": "ll_pool_rail", "position": [220, -466], "color": [0.86, 0.9, 0.96], "label": "a chrome rail", "solid": false},
 		{"id": "deck_lounger_1w", "type": "ll_lounger", "position": [-842, -322], "color": [0.478, 0.184, 0.322], "label": "a lounger", "solid": false},
 		{"id": "deck_lounger_1e", "type": "ll_lounger", "position": [-798, -322], "color": [0.478, 0.184, 0.322], "label": "a lounger", "solid": false},

@@ -875,7 +875,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **The ground is ONE shader over one quad** (`PlazaGround`, `assets/plaza_floor.gdshader`; a `ground` entity whose
 >   render is `"plaza"`): each floor has a style (`marble`, `wood`, `pavers`): the lounge is wood under a baked light
 >   map (`ll_lightmap.png`, warm pools round candles and lamps over a dim ambient), the terrace is travertine pavers
->   with a rounded coping at the pool. The still pool is ankle deep and walkable, with wading rings; everywhere else a
+>   with a rounded coping at the pool. The still pool has stone decks down its sides, a low parapet wherever the terrace meets the sky, and an infinity edge on the north; it is waist deep past its steps and you wade in it (`PlazaRealm.wade_depth`, the actor shader's `wade`); everywhere else a
 >   dusk sky fixed to the SCREEN (so the slab seems to float). The spec's `plaza` block (floors, pool) IS the ground:
 >   pure `PlazaRealm` turns it into the edge fence (`Solids.build`) and the companion's ground test, like Loftreach's
 >   `sky` block. The lounge's walls, bar and booths block with the spec's `fences` (their sprites `kind_radius` 0).

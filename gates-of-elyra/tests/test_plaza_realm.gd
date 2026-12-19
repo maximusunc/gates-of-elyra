@@ -25,6 +25,7 @@ static func run_all() -> int:
 	fails += _test_the_terrace_is_an_island()
 	fails += _test_floor_lookup()
 	fails += _test_no_plaza_means_no_solids_and_no_test()
+	fails += _test_how_deep_you_wade()
 	return fails
 
 
@@ -145,4 +146,20 @@ static func _test_no_plaza_means_no_solids_and_no_test() -> int:
 	var f := 0
 	f += _ok(PlazaRealm.solids({}).is_empty(), "no plaza, no solids")
 	f += _ok(not PlazaRealm.ground_test({}).is_valid(), "no plaza, no ground test")
+	return f
+
+
+static func _test_how_deep_you_wade() -> int:
+	var f := 0
+	var deep := PLAZA.duplicate(true)
+	deep["pool"] = { "rect": [0, -200, 400, 0], "depth": 6, "ramp": 50, "infinity": "north" }
+	f += _ok(PlazaRealm.wade_depth(PLAZA, Vector2(200, -100)) == 0.0, "a pool with no depth leaves you dry")
+	f += _ok(PlazaRealm.wade_depth(deep, Vector2(200, 100)) == 0.0, "on a floor you're dry")
+	f += _ok(is_equal_approx(PlazaRealm.wade_depth(deep, Vector2(200, -100)), 6.0), "in the middle you're in up to the depth")
+	var step := PlazaRealm.wade_depth(deep, Vector2(200, -20))
+	f += _ok(step > 0.0 and step < 6.0, "on the steps by a stone edge it's shallower")
+	f += _ok(PlazaRealm.wade_depth(deep, Vector2(200, -5)) < step, "and shallower still at the edge")
+	f += _ok(is_equal_approx(PlazaRealm.wade_depth(deep, Vector2(200, -198)), 6.0), "an infinity edge is as deep as the middle, right to the brim")
+	deep["pool"].erase("infinity")
+	f += _ok(PlazaRealm.wade_depth(deep, Vector2(200, -198)) < 1.0, "without one, the far edge has steps too")
 	return f

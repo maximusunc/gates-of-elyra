@@ -14,7 +14,10 @@ extends RefCounted
 ##
 ## The `plaza` dictionary (from the world spec):
 ##   floors: [{ id, rect: [x0, y0, x1, y1], tile_b: [r, g, b] }]
-##   pool:   { rect: [x0, y0, x1, y1] }        (wade-able water: ground too)
+##   pool:   { rect: [x0, y0, x1, y1],          (wade-able water: ground too)
+##             depth (0): how many px of a person are under the water once past the steps,
+##             ramp (56): how far in from a stone edge the steps reach that depth,
+##             infinity ("" or "north"): the side that is an infinity edge (full depth right to the brim) }
 ##   edge_radius (4.0)   half-thickness of the fence
 
 const DEFAULT_EDGE_R := 4.0
@@ -49,6 +52,21 @@ static func floor_at(plaza: Dictionary, p: Vector2) -> Dictionary:
 
 static func in_pool(plaza: Dictionary, p: Vector2) -> bool:
 	return plaza.has("pool") and _holds(rect_of((plaza["pool"] as Dictionary).get("rect", [])), p)
+
+
+## How deep the pool is at `p`, as px of a person's height under the water: 0 out of the pool (or a pool with no
+## depth), rising over the steps (eased, `ramp` px in from any stone edge) to `depth`. An infinity edge has no step.
+static func wade_depth(plaza: Dictionary, p: Vector2) -> float:
+	var pool: Dictionary = plaza.get("pool", {})
+	var depth := float(pool.get("depth", 0.0))
+	var r := rect_of(pool.get("rect", []))
+	if depth <= 0.0 or not r.has_area() or not _holds(r, p):
+		return 0.0
+	var wall := minf(minf(p.x - r.position.x, r.end.x - p.x), r.end.y - p.y)
+	if String(pool.get("infinity", "")) != "north":
+		wall = minf(wall, p.y - r.position.y)
+	var t := clampf(wall / maxf(1.0, float(pool.get("ramp", 56.0))), 0.0, 1.0)
+	return depth * t * t * (3.0 - 2.0 * t)
 
 
 static func is_ground(rects: Array, p: Vector2) -> bool:
