@@ -1,7 +1,7 @@
 # 3D character rigs: tools and first steps
 
 The plan is `docs/3d-character-rigs-plan.md`. This folder holds the tools for its Blender side. You use them on
-your own machine, in Blender 4.2 or later (tested on 5.3). Blender is only for making models and animations: the
+your own machine, in **Blender 5.3** (the version they're tested on; 4.2 or later should work). Blender is only for making models and animations: the
 game renders them itself, in Godot.
 
 - `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with four buttons: **Build mannequin**,

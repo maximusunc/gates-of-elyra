@@ -251,8 +251,8 @@ bearings** for Farmeadow's perspective view without new drawing.
   is laid out round today's character size, so doorways, seats, paths, collision radii and the camera's framing
   would all move. That's a much larger job, and the textures could be sharper without it.
 
-**Recommended:** sharper at the same size, 2x to start, and 3x tried on the companion in the spike. Which one was
-meant is the owner's to confirm.
+**Decided (owner, 2026-12-19): sharper at the same size.** The world's scale doesn't change. Start at 2x, and
+the spike also tries 3x on the companion; the density for each is picked from the spike.
 
 ## 5. Risks, and what each phase does about them
 
@@ -271,8 +271,9 @@ meant is the owner's to confirm.
 ## 6. Decisions for the owner
 
 **2026-12-19:** the owner accepted the recommendations. Decided: **1** (companions first), **6** (native creatures
-stay as they are), **7** (plain git in `art-src/`). From the spike, the owner picks: **2** (camera angle), **4**
-(face) and sprite size (4b). Still open, with no recommendation given: **3**, **5**, **8**.
+stay as they are), **7** (plain git in `art-src/`). Sprite size: sharper at the same size (4b). From the spike, the
+owner picks: **2** (camera angle), **4** (face) and the density (2x or 3x). The owner works in **Blender 5.3**, the
+version the tools are tested on. Still open, with no recommendation given: **3**, **5**, **8**.
 
 1. **Players and companions, or companions first?** Recommended: companions first (Phase 3), then decide on
    players with that experience in hand.
