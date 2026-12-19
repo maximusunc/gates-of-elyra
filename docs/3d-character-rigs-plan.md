@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, proposal, nothing decided or built)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -6,9 +6,11 @@ sheets the game needs. It's also meant to teach, so every 3D idea is explained t
 (the glossary is at the end). The owner has a Windows machine with Blender and a GPU, and expects to do some of
 the 3D work.
 
-**Nothing here is decided.** The open questions are in "Decisions for the owner". The plan starts with a small
-**spike** (a throwaway experiment) whose only job is to show whether it looks and feels right at our size, the
-same way the 2D rig began.
+**Owner's go-ahead (2026-12-19):** the recommendations below are accepted (see "Decisions for the owner" for
+which ones, and what's still open), plus one change: **the sprites needn't stay 32 px**; doubling them or more
+may make everything look better (see "Sprite size" below). **Phase 0 is built** (`tools/rig3d/`). The plan
+continues with a small **spike** (a throwaway experiment) whose only job is to show whether it looks and feels
+right at our size, the same way the 2D rig began.
 
 -----
 
@@ -88,17 +90,21 @@ Each phase ends with something to **look at and feel**, and moves on only with y
 
 ### Phase 0 — Decide, and get comfortable in Blender
 
-- Go through "Decisions for the owner" below.
-- **Learning exercise (an evening):** I write `tools/rig3d/blender/setup_scene.py`. You open Blender, run it from
-  the Scripting tab, and get a scene with the right units, a ground plane, the game's camera angle and a
-  blockout mannequin made of capsules with a simple armature. Get used to: moving the view, Object vs Edit vs
-  Pose mode, grabbing a bone in Pose mode and rotating it, scrubbing the timeline, inserting a keyframe. Then
-  export with my export script and see it appear in Godot.
+**Built (2026-12-19):** `tools/rig3d/blender/elyra_rig3d.py`, run once per Blender session, adds an **Elyra**
+tab to the 3D view's sidebar: **Build mannequin** (a blockout person in the starter look's colours, its armature
+with socket bones, colour regions, a `stand` and an 8-frame `walk` action, a ground plane, a light and an
+orthographic preview camera), **Preview camera**, **Check** (the draft conventions, in plain words) and **Export
+.glb** (to `gates-of-elyra/assets/rig3d/<name>.glb`). The first evening's walkthrough is `tools/rig3d/README.md`:
+moving the view, Object, Edit and Pose mode, turning a bone and keyframing it, checking and exporting, and seeing it
+in Godot. Tested here with Blender 5.3's `bpy` module: the walk rendered from the front and side, the `.glb`
+carries both actions, the socket bones and the regions, and the checker catches a moved armature, a stray
+material and an unknown action.
 
-### Phase 1 — The spike: does 3D read at 32-40 pixels? (the gate for everything else)
+### Phase 1 — The spike: does 3D read at our size? (the gate for everything else)
 
-The biggest risk isn't technical. It's whether a 3D model, shrunk to a 32-40 px sprite, still looks
-*charming and readable*. Faces are the hardest part: at 40 px an eye is a pixel or two.
+The biggest risk isn't technical. It's whether a 3D model, shrunk to a sprite, still looks *charming and
+readable*. Faces are the hardest part: at today's 1x an eye is a pixel or two. The spike renders at 1x, 2x and
+3x (see "Sprite size") so you can see what more texels buy.
 
 - **Build:** one blockout person and one blockout fox, each with a stand, a walk and (for the person) a sit.
   A throwaway Godot scene renders them into cells in **Soft** and **Pixel**, at two or three camera heights.
@@ -221,6 +227,33 @@ bearings** for Farmeadow's perspective view without new drawing.
 
 -----
 
+## 4b. Sprite size (owner, 2026-12-19: "they don't need to stay 32 pixels")
+
+"Bigger" can mean two quite different things, and they cost very different amounts:
+
+- **Sharper, at the same size in the world.** The game's canvas is 640x360, stretched to fit the real screen
+  (`canvas_items` stretch), so a texture with more texels than its size in game pixels is drawn with the extra
+  detail on a phone or monitor. The smooth player styles already do this: drawn at 2x and shown at half. Rendering
+  the 3D characters at 2x (64 px animal cells, 80 px player cells) or 3x changes **only the textures**. Everything
+  else stays as it is: trees, doors, seats, collision, the camera's framing, the held items' anchors. A 3D model
+  can be rendered at any density for the same work, so this is mostly a memory question:
+
+  | GPU memory | 1x | 2x | 3x |
+  |---|---|---|---|
+  | An animal sheet (24 x 6 cells of 32 px) | 0.56 MB | 2.25 MB | 5.1 MB |
+  | A player sheet (12 x 3 cells of 40 px) | 0.22 MB | 0.88 MB (today's smooth styles) | 2.0 MB |
+  | A crowd of 50 different players | 11 MB | 44 MB | 99 MB |
+
+  2x looks like the safe step. 3x might suit the companion (there's only one each, and it's the heart of the
+  game), and the creator screen's big preview already picks its own resolution. Pixel is a style *about*
+  1x pixels, so it stays crisp at 1x unless we decide it should be finer pixel art.
+- **Bigger in the world** (characters take up more of the view). This changes the game's whole scale: every world
+  is laid out round today's character size, so doorways, seats, paths, collision radii and the camera's framing
+  would all move. That's a much larger job, and the textures could be sharper without it.
+
+**Recommended:** sharper at the same size, 2x to start, and 3x tried on the companion in the spike. Which one was
+meant is the owner's to confirm.
+
 ## 5. Risks, and what each phase does about them
 
 | Risk | What we do |
@@ -236,6 +269,10 @@ bearings** for Farmeadow's perspective view without new drawing.
 -----
 
 ## 6. Decisions for the owner
+
+**2026-12-19:** the owner accepted the recommendations. Decided: **1** (companions first), **6** (native creatures
+stay as they are), **7** (plain git in `art-src/`). From the spike, the owner picks: **2** (camera angle), **4**
+(face) and sprite size (4b). Still open, with no recommendation given: **3**, **5**, **8**.
 
 1. **Players and companions, or companions first?** Recommended: companions first (Phase 3), then decide on
    players with that experience in hand.
