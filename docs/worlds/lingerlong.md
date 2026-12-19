@@ -23,7 +23,8 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
   steps (`pool.depth` 10 px of a person under the water, reached `pool.ramp` 56 px in from a stone edge; pure
   `PlazaRealm.wade_depth`), and everyone in it **wades**: `PlazaGround` eases each actor's `wade` on its
   `otherworld_actor` material (drawn faint and water-tinted below the waterline, with a bright line where the
-  water meets them) and draws a ring round their legs on the water (`waders`). A companion goes in a little less
+  water meets them) and draws a ring round their legs on the water (`waders`). Visitors carry a faint candle-coloured glow
+  (the actor_look's `aura`), and no circling motes: those are Nocthollow's alone now (`OtherworldLook`'s `motes` default to 0). A companion goes in a little less
   deep, and a bird on the wing not at all (`CompanionView.is_airborne`). Shots: `shots/lingerlong/pool/`.
 - **The secret** works as before, but its doorway is now a **painting** in the north wall, just west of the back door
   (the owner's choice: the arch stood alone in the pool and looked out of place). It shows the terrace at a deep

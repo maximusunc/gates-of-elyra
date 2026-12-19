@@ -817,6 +817,8 @@ ART = {
         "cast": [1.0, 0.70, 0.50], "cast_amount": 0.12,
         "saturation": 0.94,
         "line_glow": [0.40, 0.24, 0.34], "line_amount": 0.45, "line_cut": 0.16, "pulse_speed": 0.0,
+        # a little candlelight round each visitor (warm, like the lounge's candles; no motes here)
+        "aura": [1.0, 0.76, 0.46], "aura_radius": 22,
     },
 }
 

@@ -631,7 +631,13 @@
 			],
 			"line_amount": 0.45,
 			"line_cut": 0.16,
-			"pulse_speed": 0.0
+			"pulse_speed": 0.0,
+			"aura": [
+				1.0,
+				0.76,
+				0.46
+			],
+			"aura_radius": 22
 		}
 	},
 	"atmosphere": {"day_tint": [0.84, 0.76, 0.8], "vignette": {"strength": 0.42, "color": [0.18, 0.08, 0.16]}, "wind": {"strength": 0.4, "speed": 0.3}, "pollen": {"amount": 10, "color": [1.0, 0.82, 0.6]}, "region_tint_alpha": 0.0, "grass": {"max": 0}},
