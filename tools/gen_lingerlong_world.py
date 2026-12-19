@@ -562,7 +562,7 @@ for x in (-700, -300, 300, 700):
 for a, b in STRINGS:
     for t in (0.2, 0.5, 0.8):
         LIGHTS.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 20, 80, 0.28, [1.0, 0.82, 0.55]])
-for i, x in enumerate([-820, -560, -120, 120, 560, 820]):
+for i, x in enumerate([-720, -560, -120, 120, 560, 720]):   # along the south rim, over the water (it ends at +-800)
     seat("pool_edge_%d" % (i + 1), (x, -456), (0, -1))
 
 # The Pool: a paper boat adrift, its candle lit
