@@ -175,6 +175,11 @@ one real cost is the **first frame, when the shaders compile**: up to half a sec
 loading screen. Antialiasing by 4x MSAA or by drawing 4x larger cost about the same here. **Not measured:** a real
 phone's GPU (software rendering here says little about it), and memory, which follows the sprite-size table.
 
+**The owner's look (2026-12-19):** the 3D 1x is just blurry, and the 2x and 3x look **a little too detailed**:
+the owner prefers the **simpler form of the pixel art**. 3D is still wanted, as the way to make poses easy, but its
+output should look like today's simple pixel art rather than like a smooth render. So the open problem the spike
+found (Pixel from 3D, below) becomes the main question for the next step.
+
 **For the owner to look at and decide:** whether 3D reads well enough to go on (yes / no / adjust), the camera angle
 (20 degrees recommended), the face (painted, with a profile eye, recommended), the density (2x for players and 3x for
 the companion, recommended), and what to do about Pixel.
