@@ -1,27 +1,29 @@
 class_name DoorwayDirector
 extends Node
-## The LATE ARCH (Lingerlong's secret way): one arch out in the pool shows an evening sky in its doorway, and it
-## only opens for your companion. This is the presentation half; the decisions live in the pure DoorwayGate
-## (scripts/world). It:
-##   * takes the order: a tap on the arch (a direct order, from anywhere it is on screen) or the radial's "Go look"
-##     while you are near it (SecretDirector.can_go_look asks `can_go_look`);
-##   * each frame turns the gate's answer into a "guide" command for the companion's brain (trot to the threshold,
-##     then stand there looking in, ears up), reusing the Drifthallow lead and the NavAgent routing;
-##   * while the gate owns the body (under the arch, in the picture, back out) PLACES it itself: its mind paused
-##     exactly as Thimblewick's fetch does, the body hidden once it is in the picture and put on the evening
-##     terrace, so a friend sees it walk to the arch and vanish (and, if they are on the terrace, sees it waiting
-##     there). On your own screen it is drawn SMALL IN THE DOORWAY, between the picture and the frame
-##     (ArchView.set_between): walking up into the painted evening, then turned to look back at you;
-##   * glows the doorway softly while it is open, a pool of evening light spilling onto the water in front;
-##   * the crossings: step into the open doorway from the front and you are both on the terrace (a short soft fade,
-##     the sky goes to evening, the camera is put there, not slid); step into the terrace arch's doorway, from either
-##     side, any time, and you are both back in the pool in the afternoon. The way back is never closed;
-##   * as you come near the Late Arch the companion NOTICES it and points at it (DoorwayGate.notice, by bond).
+## THE PAINTING (Lingerlong's secret way): a painting on the lounge's north wall, beside the back door, shows the
+## terrace at midnight with a table laid for two, and it only opens for your companion. (It began as the "Late
+## Arch" out in the pool; the spec still calls the doorway's two ends `arch` and `back_arch`, and each is an
+## ArchView: the painting is one with the lounge's `painting` art.) This is the presentation half; the decisions
+## live in the pure DoorwayGate (scripts/world). It:
+##   * takes the order: a tap on the painting (a direct order, from anywhere it is on screen) or the radial's "Go
+##     look" while you are near it (SecretDirector.can_go_look asks `can_go_look`);
+##   * each frame turns the gate's answer into a "guide" command for the companion's brain (trot to the threshold
+##     under the painting, then stand there looking up at it, ears up), reusing the Drifthallow lead and NavAgent;
+##   * while the gate owns the body (hopping in, in the picture, back out) PLACES it itself: its mind paused
+##     exactly as Thimblewick's fetch does, the body hidden once it has gone in and put on the midnight terrace, so
+##     a friend sees it trot to the painting and vanish (and, if they are on the terrace, sees it waiting there).
+##     On your own screen it is drawn SMALL: hopping up in front of the wall (ArchView.set_over), then inside the
+##     canvas, between the picture and the frame (ArchView.set_between), turned to look back at you;
+##   * glows the painting softly while it is open, a pool of its light spilling onto the floor in front;
+##   * the crossings: walk up into the open painting and you are both on the terrace (a short soft fade, the sky
+##     goes to midnight, the camera is put there, not slid); step into the terrace arch's doorway, from either side,
+##     any time, and you are both back in front of the painting. The way back is never closed;
+##   * as you come near the painting the companion NOTICES it and points at it (DoorwayGate.notice, by bond).
 ## A Call ends the trip on the way there, or brings it back out of the picture early; a Pet on the way there is
 ## enjoyed and the trip carries on. Nothing here is networked but the ordinary positions (your real position IS
 ## on the terrace when you are there). All numbers and every line come from the spec's `doorway` block.
-## It idles cheaply: far from both arches it does a couple of comparisons a frame, and the arch only redraws
-## every frame while the companion is in the picture.
+## It idles cheaply: far from both ends it does a couple of comparisons a frame, and the painting only redraws
+## every frame while there is something to draw on it.
 
 const VEIL_IN := 0.28            # seconds to the soft colour on a crossing...
 const VEIL_OUT := 0.5            # ...and back out of it on the other side
@@ -45,6 +47,8 @@ var _back_to := Vector2.ZERO
 var _beside := Vector2(-22, 14)
 var _inside_at := Vector2(-7, -12)
 var _inside_scale := 0.5
+var _figure_from := Vector2(0, -1)   # where the small figure starts, from the doorway's foot (the threshold, for a painting)
+var _hop := 0.0                      # how high it arcs on the way in (a hop up into a painting)
 var _secret_id := ""
 var _secret_line := ""
 
@@ -80,6 +84,8 @@ func configure(doorway: Dictionary, late: ArchView, back: ArchView, secret: Dict
 	_beside = WorldData.to_vec2(doorway.get("beside", [-22, 14]))
 	_inside_at = WorldData.to_vec2(doorway.get("inside_at", [-7, -12]))
 	_inside_scale = float(doorway.get("inside_scale", 0.5))
+	_figure_from = WorldData.to_vec2(doorway.get("figure_from", [0, -1]))
+	_hop = float(doorway.get("hop", 0.0))
 	_secret_id = String(secret.get("id", ""))
 	_secret_line = String((secret.get("reveal", {}) as Dictionary).get("reveal_line", ""))
 	_gate = DoorwayGate.new(WorldData.to_vec2(doorway.get("at", [0, 0])), WorldData.to_vec2(doorway.get("back_at", [0, 0])), doorway)
@@ -91,7 +97,7 @@ func gate() -> DoorwayGate:
 	return _gate
 
 
-## Whether "Go look" is on offer: the companion is yours, and you are near the Late Arch (or it is already off on
+## Whether "Go look" is on offer: the companion is yours, and you are near the painting (or it is already off on
 ## its errand, so asking again says so instead of the button vanishing).
 func can_go_look() -> bool:
 	if _gate == null or _companion == null or _player == null or not _companion.is_met():
@@ -112,7 +118,7 @@ func ask() -> void:
 		_say_always("set_off")
 
 
-## A tap in the world: true (and the order given) when it is on the Late Arch.
+## A tap in the world: true (and the order given) when it is on the painting.
 func on_tap(world: Vector2) -> bool:
 	if _gate == null or not _gate.is_tap_on_arch(world):
 		return false
@@ -131,6 +137,7 @@ func _exit_tree() -> void:
 	_release()
 	if is_instance_valid(_late):
 		_late.set_between(Callable())
+		_late.set_over(Callable())
 	if is_instance_valid(_veil):
 		_veil.get_parent().queue_free()
 
@@ -204,26 +211,54 @@ func _update_doorway(delta: float) -> void:
 	if want != _hooked and is_instance_valid(_late):
 		_hooked = want
 		_late.set_between(Callable(self, "_draw_between") if want else Callable())
+		_late.set_over(Callable(self, "_draw_over") if want else Callable())
 
 
-## Drawn by the Late Arch between its picture and its frame (`ci` is the arch; origin at its feet).
+## Drawn by the doorway (the painting) between its picture and its frame (`ci` is the arch; origin at its feet).
 func _draw_between(ci: CanvasItem) -> void:
 	if _glow > 0.0:
 		var breath := 0.5 + 0.5 * sin(_time * 2.2)
 		var g := smoothstep(0.0, 1.0, _glow)
-		# a soft halo round the whole arch (drawn under the frame, so it shows only round its edges)...
-		SoftGlow.draw(ci, Vector2(0, -60), 66.0, Color(HALO.r, HALO.g, HALO.b, (0.55 + 0.15 * breath) * g), 1.2)
+		var mid: Vector2 = (ci as ArchView).doorway_rect().get_center() if ci is ArchView else Vector2(0, -42)
+		# a soft halo through the whole doorway (drawn under the frame, so it shows only inside it)...
+		SoftGlow.draw(ci, mid + Vector2(0, -18), 66.0, Color(HALO.r, HALO.g, HALO.b, (0.55 + 0.15 * breath) * g), 1.2)
 		# ...the evening in the doorway brightened, lamps and all (the frame keeps it inside the opening)...
 		if ci is ArchView:
 			(ci as ArchView).draw_picture_again(Color(1.5, 1.25, 1.1, (0.30 + 0.12 * breath) * g))
-		SoftGlow.draw(ci, Vector2(0, -36), 26.0, Color(GLOW.r, GLOW.g, GLOW.b, (0.30 + 0.12 * breath) * g), 1.5)
-		# ...and its light spilling out onto the water in front
-		SoftGlow.draw(ci, Vector2(0, 8), 52.0, Color(GLOW.r, GLOW.g * 0.88, GLOW.b, (0.60 + 0.12 * breath) * g), 0.32)
-	if _figure.is_empty():
-		return
+		SoftGlow.draw(ci, mid + Vector2(0, 6), 26.0, Color(GLOW.r, GLOW.g, GLOW.b, (0.30 + 0.12 * breath) * g), 1.5)
+	if not _figure.is_empty() and not _figure_in_front(ci):
+		_draw_figure(ci)
+
+
+## Drawn by the doorway OVER its frame: its light spilling onto the floor in front, and the small figure while it is
+## still below the doorway (hopping up into a painting, it is in front of the wall until it is inside the canvas).
+func _draw_over(ci: CanvasItem) -> void:
+	if _glow > 0.0:
+		var breath := 0.5 + 0.5 * sin(_time * 2.2)
+		var g := smoothstep(0.0, 1.0, _glow)
+		SoftGlow.draw(ci, Vector2(0, 8), 52.0, Color(GLOW.r, GLOW.g * 0.88, GLOW.b, (0.45 + 0.10 * breath) * g), 0.32)
+	if not _figure.is_empty() and _figure_in_front(ci):
+		_draw_figure(ci)
+
+
+## Where the small figure's feet are, and how big it is, this frame.
+func _figure_feet() -> Vector2:
 	var k := clampf(float(_figure.get("k", 0.0)), 0.0, 1.0)
 	var e := k * k * (3.0 - 2.0 * k)
-	var feet := Vector2(0, -1).lerp(_inside_at, e)
+	return _figure_from.lerp(_inside_at, e) + Vector2(0, -_hop * sin(PI * k))
+
+
+## In front of the frame while its feet are still below the doorway's bottom edge (never, for an arch).
+func _figure_in_front(ci: CanvasItem) -> bool:
+	if not (ci is ArchView):
+		return false
+	return _figure_feet().y > (ci as ArchView).doorway_rect().end.y - 2.0
+
+
+func _draw_figure(ci: CanvasItem) -> void:
+	var k := clampf(float(_figure.get("k", 0.0)), 0.0, 1.0)
+	var e := k * k * (3.0 - 2.0 * k)
+	var feet := _figure_feet()
 	var s := lerpf(1.0, _inside_scale, e)
 	var tint := Color.WHITE.lerp(Color(0.86, 0.78, 0.96), e)
 	# a soft dusk shadow under it, on the painted floor
@@ -330,7 +365,7 @@ func _on_event(event: String) -> void:
 			_say("plain_through")
 
 
-## The companion noticing the Late Arch as you come near: a held point toward its doorway, released when the
+## The companion noticing the painting as you come near: a held point toward its doorway, released when the
 ## notice ends or a trip begins.
 func _update_notice(delta: float) -> void:
 	if not _companion.is_met():

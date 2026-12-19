@@ -15,8 +15,15 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
   running bond with sanded joints, and a rounded coping where it meets the pool (the floor shader's `floor_style` 2,
   `paver_floor`). Loungers, a few little tables, palms, string lights to posts at the water's edge, lamp posts. The
   pool is ankle deep and walkable as before, and its north edge is the edge of the world.
-- **The secret** is unchanged in how it works: the Late Arch out in the pool, now showing a deep starry **midnight**
-  (`ll_arch_view_midnight@2x.png`); on the far side the table for two sits under the stars.
+- **The secret** works as before, but its doorway is now a **painting** in the north wall, just west of the back door
+  (the owner's choice: the arch stood alone in the pool and looked out of place). It shows the terrace at a deep
+  starry midnight with a table laid for two (`ll_painting_midnight@2x.png` under the gilt frame `ll_wall_painting@2x.png`,
+  both from `lounge.py`). Your companion trots under it, looks up and hops up into it, and waits there small, looking
+  back at you; walk up into it and you are both on the far terrace, where the table for two sits under the stars. On
+  your own it's only paint. The terrace's arch (showing the lounge's dusk) brings you back to the floor in front of
+  the painting. The pool is open water again. Spec: `doorway` (`arch: midnight_painting`, `line` -12, `back_line`,
+  `middle`, `figure_from`, `hop`), the building `midnight_painting` (`"art": "painting"`). Shots: `tests/shot_doorway.gd`,
+  saved in `shots/lingerlong/painting/`.
 
 **The bar and its drinks.** Three bartenders (rig people in Soft, `rig_people.BARTENDER`, `BARTENDER_2` and
 `BARTENDER_3`, baked into `assets/sprites/rig_baked/`) stand spread along the counter (the spec's `bar.bartenders`);
@@ -50,7 +57,7 @@ Shots: `shots/lingerlong/lounge/`.
 
 ## The living pieces
 
-The secret is the arch in the pool and the table laid for two on the other side. These pieces grow out of the
+The secret is the painting by the back door and the table laid for two on the other side. These pieces grow out of the
 lounge's things and its story, instead of adding Dozewood's set-up: there is no gathering fire, no chimes, no lamps
 to light, no garden bed and nothing to pick up. The one world-kit piece (`docs/world-kit.md`) is the daily finds.
 Everything else is Lingerlong's own, in its world director (`scripts/presentation/mechanics/worlds/lingerlong.gd`)
@@ -98,7 +105,7 @@ the same party.
 feet in the ankle-deep water for a few seconds, and on your screen only the night deepens: the sky over the water goes
 to midnight and the stars come out, and the view drifts a little out over the pool (you stay in view above the item
 bar). Your companion leans against you and watches. Get up and it holds a little while, then the dusk comes back.
-Nothing is sent: friends just see you sitting by the pool. It's the same midnight the secret arch shows, so it's a
+Nothing is sent: friends just see you sitting by the pool. It's the same midnight the secret painting shows, so it's a
 small taste of it. The timing is the shared `DeepNight`, fed "sat at the pool's edge" instead of "in a hammock". The
 ground holds the night through `PlazaGround.hold_evening` and the camera holds the view through `CameraRig.hold_view`.
 - Spec: `lingerlong.sunset` (`seats` `pool_edge_1..6`, timings, `look`, `zoom`, `lines`).

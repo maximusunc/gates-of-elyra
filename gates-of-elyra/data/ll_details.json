@@ -243,6 +243,11 @@
 			"gloss"
 		]
 	},
+	"ll_painting_midnight": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
 	"ll_palm_a_canopy": {
 		"foot": 12,
 		"w": 64,
@@ -390,6 +395,17 @@
 		"foot": 4,
 		"w": 80,
 		"h": 48
+	},
+	"ll_wall_painting": {
+		"foot": 4,
+		"w": 80,
+		"h": 120,
+		"canvas": {
+			"x": -20,
+			"y": -81,
+			"w": 40,
+			"h": 37
+		}
 	},
 	"ll_wall_panel": {
 		"foot": 4,

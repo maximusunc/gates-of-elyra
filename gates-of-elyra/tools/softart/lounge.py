@@ -70,6 +70,10 @@ BAR_TOP = 40          # 20 world deep
 BAR_FACE = 68         # 34 world tall
 BAR_HEAD = 48         # room above the counter for what stands on it
 RETURN_LEN = 200      # 100 world: the bar's return, running up to the wall
+PAINT_FRAME = (30, 60, 130, 154)     # the painting's gilt frame on its wall piece (2x px)...
+PAINT_CANVAS = (40, 70, 120, 144)    # ...and its canvas: 40 x 37 world, its foot 44 world over the floor
+GILT = (0.86, 0.66, 0.34)
+GLOBE = (1.0, 0.89, 0.63)
 
 
 def wood(gb, base, seed, along="x", fine=1.0):
@@ -229,6 +233,23 @@ def wall_piece(kind):
             tube(gb, [(0, sy - 8), (w, sy - 8)], 0.9, alb=BRASS, gloss=0.9)
         _wainscot(gb, 196, 224, seed)
         hstrip(gb, 224, 232, wood(gb, WALNUT_D, seed + 6), r=2.0, gloss=0.3)
+    elif kind == "painting":
+        # THE PAINTING (Lingerlong's secret way): a big gilt frame round a canvas left see-through. The canvas is its
+        # own picture (painting_view), drawn under this piece, so the companion can be drawn in between, inside it.
+        _wall_face(gb, seed)
+        fx0, fy0, fx1, fy1 = PAINT_FRAME
+        cx0, cy0, cx1, cy1 = PAINT_CANVAS
+        hole = (gb.X >= cx0) & (gb.X <= cx1) & (gb.Y >= cy0) & (gb.Y <= cy1)
+        rrect_slab(gb, fx0, fy0, fx1, fy1, 2.5, GILT, mat=MAT_METAL, gloss=0.9, rad=4.0)
+        rrect_slab(gb, fx0 + 5, fy0 + 5, fx1 - 5, fy1 - 5, 1.5, np.asarray(GILT) * 0.72, mat=MAT_METAL, gloss=0.7,
+                   rad=2.0, edge=-0.8)
+        for x, y in ((fx0 + 2.5, fy0 + 2.5), (fx1 - 2.5, fy0 + 2.5), (fx0 + 2.5, fy1 - 2.5), (fx1 - 2.5, fy1 - 2.5)):
+            sphere(gb, x, y, 4.0, 4.0, alb=GILT, mat=MAT_METAL, gloss=1.0)
+        # a little brass picture light over the frame
+        tube(gb, [(64, fy0 - 2), (96, fy0 - 2)], 2.4, alb=BRASS, gloss=0.9)
+        tube(gb, [(80, fy0 - 2), (80, fy0 + 4)], 1.4, alb=BRASS, gloss=0.9)
+        # a small brass plate under it, with nothing written on it
+        rrect_slab(gb, 70, fy1 + 2, 90, fy1 + 8, 1.0, BRASS, mat=MAT_METAL, gloss=0.9)
     elif kind == "door":
         _wall_face(gb, seed)
         x0, x1, top = 32, 128, 74
@@ -263,6 +284,8 @@ def wall_piece(kind):
         glow(cv, 86, 88, 34, SHADE_LIT, 0.45)
         glow(cv, 86, 88, 12, (1, 0.95, 0.8), 0.6)
         glow(cv, 86, 140, 30, SHADE_LIT, 0.14)       # light falling on the paper below
+    elif kind == "painting":
+        glow(cv, 80, PAINT_FRAME[1] + 2, 26, SHADE_LIT, 0.30)          # the picture light, falling on the frame
     elif kind == "bottles":
         for sy in (106, 148, 190):
             for x in range(10, 160, 30):
@@ -273,6 +296,58 @@ def wall_piece(kind):
         a[..., 3] *= 1 - ll._down(hole.astype(float))
         img = ll._img(a)
     return ll.bake_floor(img, foot, 6, shadow=None, strength=0.14)
+
+
+def painting_view(kind="midnight"):
+    """The PAINTING's canvas (the same size as a wall piece, see-through outside the canvas): the lounge's own terrace
+    at midnight, a table laid for two under the stars. Brushwork on top, so it reads as paint."""
+    w, h = WALL_W, WALL_CAP + WALL_FACE + FOOT_M
+    gb = GB(w, h, 61)
+    X, Y = gb.X, gb.Y
+    cx0, cy0, cx1, cy1 = PAINT_CANVAS
+    m = (X >= cx0 - 1) & (X <= cx1 + 1) & (Y >= cy0 - 1) & (Y <= cy1 + 1)
+    cx = (cx0 + cx1) / 2
+    horizon = cy0 + 40
+    sky = ll._sky(Y, cy0, horizon, [(0, (0.03, 0.04, 0.12)), (0.55, (0.07, 0.08, 0.22)), (0.9, (0.18, 0.15, 0.36)),
+                                     (1.0, (0.30, 0.22, 0.42))])
+    floor, _z = ll._checker_floor(X, Y, cx, horizon, (0.30, 0.30, 0.44), (0.17, 0.17, 0.30), tile=20.0, cam=20.0)
+    haze = np.clip(1 - (Y - horizon) / 20.0, 0, 1) ** 2
+    floor = floor + (_v((0.34, 0.26, 0.46)) - floor) * (haze * 0.75)[..., None]
+    floor = floor * (0.78 + 0.22 * np.clip((Y - horizon) / 40.0, 0, 1))[..., None]
+    pic = np.where((Y < horizon)[..., None], sky, floor)
+    band = np.exp(-(((X - cx) * 0.6 + (Y - cy0 - 22) * 0.8) / 14.0) ** 2) * (Y < horizon)
+    pic = pic + (_v((0.55, 0.52, 0.78)) - pic) * (band * 0.35)[..., None]
+    # brushwork: short slanting strokes, a little lighter and darker
+    strokes = ll.fbm((X + Y * 0.6) / 3.0, (Y - X * 0.6) / 14.0, 71, 3)
+    pic = pic * (0.90 + 0.20 * strokes)[..., None]
+    emit(gb, m, pic)
+    # the table for two: a round table, a candle, two chairs facing each other, a lamp post either side
+    for lx in (cx - 30, cx + 30):
+        tube(gb, [(lx, horizon + 20), (lx, horizon - 6)], 1.1, alb=BRASS, gloss=0.6)
+        sphere(gb, lx, horizon - 9, 3.6, 3.6, alb=GLOBE, mat=MAT_EMIT)
+    tx, ty = cx, horizon + 24
+    tube(gb, [(tx, ty), (tx, ty - 9)], 1.3, alb=BRASS, gloss=0.6)
+    slab(gb, gb.mask_ellipse(tx, ty - 10, 10, 3.2), face=UP, radius=0.8, alb=(0.90, 0.84, 0.92), gloss=0.5, vein=0)
+    sphere(gb, tx - 10, ty - 4, 3.0, 5.0, alb=(0.62, 0.42, 0.56), mat=MAT_MATTE, gloss=0.2)
+    sphere(gb, tx + 10, ty - 4, 3.0, 5.0, alb=(0.62, 0.42, 0.56), mat=MAT_MATTE, gloss=0.2)
+    gb.erase(~m)
+    cv = gb.render()
+    rng = np.random.default_rng(42)
+    for _ in range(34):
+        sx, sy = rng.uniform(cx0 + 4, cx1 - 4), rng.uniform(cy0 + 3, horizon - 10)
+        r = rng.uniform(0.5, 1.0)
+        glow(cv, sx, sy, 2.6 * r, (1, 0.97, 0.9), 0.5)
+        bd.flat_ellipse(cv, sx, sy, 0.7 * r, 0.7 * r, (1, 1, 1), 0.95)
+    mx, my = cx + 22, cy0 + 14
+    glow(cv, mx, my, 12, (0.85, 0.88, 1.0), 0.45)
+    bd.flat_ellipse(cv, mx, my, 5.0, 5.0, (0.97, 0.96, 0.90), 1.0)
+    for lx in (cx - 30, cx + 30):
+        glow(cv, lx, horizon - 9, 12, GLOBE, 0.55)
+        bd.flat_ellipse(cv, lx, horizon + 26, 1.8, 6, GLOBE, 0.30, soft=1.0)
+    glow(cv, tx, ty - 12, 6, GLOBE, 0.65)
+    a = ll._arr(cv.finish())
+    a[..., 3] *= ll._down(m.astype(float))
+    return ll._img(a)
 
 
 def side_piece(end=False):
@@ -643,7 +718,7 @@ def tall_sprites():
     ll.set_mood(MOOD)
     try:
         out = {}
-        for k in ("panel", "picture", "sconce", "window", "bottles", "door"):
+        for k in ("panel", "picture", "painting", "sconce", "window", "bottles", "door"):
             out["ll_wall_" + k] = (wall_piece(k), FOOT_M // 2)
         out["ll_wall_side"] = (side_piece(False), FOOT_M // 2)
         out["ll_wall_side_end"] = (side_piece(True), FOOT_M // 2)

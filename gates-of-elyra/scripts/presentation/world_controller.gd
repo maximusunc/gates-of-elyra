@@ -126,7 +126,7 @@ var _gateway: Dictionary = {}          # this world's Gateway entry in _portals 
 var _gateway_view: PortalView = null
 # LINGERLONG: the wishing fountain (null in every other world). See fountain_view() and arch_view().
 var _fountain_view: FountainView = null
-# LINGERLONG: the Late Arch, a doorway only the companion can open (null in a world without a `doorway` block).
+# LINGERLONG: the painting, a doorway only the companion can open (null in a world without a `doorway` block).
 var _doorway_dir: DoorwayDirector = null
 var _gateway_hidden := false
 var _gateway_revealing := false        # the reveal cutscene owns the Gateway (and the camera) right now
@@ -327,7 +327,7 @@ func _build_world(cached: Dictionary) -> void:
 	var building_views := _scenery.add_buildings(data.get("buildings", []), _style)
 	# Lingerlong's wishing fountain stands in the same depth-sorted layer (its words are a prop's, its basin a fence).
 	_fountain_view = _scenery.add_fountain(data["fountain"], _style) if data.has("fountain") else null
-	_setup_doorway(data)   # LINGERLONG: the Late Arch (only with a `doorway` block)
+	_setup_doorway(data)   # LINGERLONG: the painting (only with a `doorway` block)
 	_wish_dir.configure(data, _fountain_view)   # LINGERLONG: toss a coin in
 	_seat_dir.configure(data)                   # LINGERLONG: somewhere to sit
 	_seat_dir.bind_fronts(prop_fronts)          # DOZEWOOD: a hammock's front edge over whoever lies in it
@@ -896,12 +896,12 @@ func fountain_view() -> FountainView:
 	return _fountain_view if is_instance_valid(_fountain_view) else null
 
 
-## An arch (or any building) by its spec id, e.g. "late_arch" / "return_arch" (an ArchView), or null.
+## An arch (or any building) by its spec id, e.g. "midnight_painting" / "return_arch" (an ArchView), or null.
 func arch_view(id: String) -> BuildingView:
 	return _scenery.building(id)
 
 
-# ── LINGERLONG: the Late Arch ────────────────────────────────────────────────────────────────────────────────
+# ── LINGERLONG: the painting ────────────────────────────────────────────────────────────────────────────────
 ## The doorway only the companion can open (DoorwayDirector over DoorwayGate), in a world whose spec has a `doorway`
 ## block naming its two arches. It runs whether or not the secret is found: the door belongs to the world.
 func _setup_doorway(data: Dictionary) -> void:
@@ -921,10 +921,10 @@ func _setup_doorway(data: Dictionary) -> void:
 	_secret_dir.bind_doorway(_doorway_dir)
 
 
-## The Late Arch's director (null in every other world), for tests and tools.
+## The painting's director (null in every other world), for tests and tools.
 func doorway_director() -> DoorwayDirector:
 	return _doorway_dir if is_instance_valid(_doorway_dir) else null
-# ── end LINGERLONG: the Late Arch ────────────────────────────────────────────────────────────────────────────
+# ── end LINGERLONG: the painting ────────────────────────────────────────────────────────────────────────────
 
 
 ## Which points the companion may plan a route over, in a world where only part of the map is ground: a sky
@@ -2042,7 +2042,7 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 	# Ohmstead: a tap on a ribbon board's node sends the companion there (or winds the ribbon back to it).
 	if _circuit_dir.on_tap(world):
 		return
-	# Lingerlong: a tap on the Late Arch sends the companion into its picture.
+	# Lingerlong: a tap on the painting sends the companion into its picture.
 	if _doorway_dir != null and _doorway_dir.on_tap(world):
 		return
 	var index := _nearest_interactable_to_point(world)

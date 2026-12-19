@@ -13,12 +13,13 @@ drifting below. You can only stand on a floor or in the pool (PlazaRealm fences 
 
 Regions, south to north: the Arrival Steps (where you come in), the Fountain Court with the wishing fountain
 in its middle, the Palm Court (west) and the Gallery of Nobodies (east), the Pool Deck, and the Pool, whose
-far edge is the edge of the world. Five arches stand about the plaza, and each is a door to exactly where you
-already are. Except the Late Arch, which stands in the pool and runs a little late: it opens on the evening
-the plaza has been saving, a little terrace floating on its own far to the north.
+far edge is the edge of the world. (Since 2026-12 it is a candlelit lounge with a night terrace out of its back
+door; see docs/worlds/lingerlong.md.) Beside the back door hangs a painting of the terrace at midnight, a table
+laid for two under the stars: the midnight the lounge has been saving, a little terrace floating on its own far
+to the north.
 
 Its one SECRET (reveal type "doorway"): the place card on the table for two, on that terrace. The way there is
-the Late Arch (the `doorway` block; the mechanic itself comes later).
+the painting (the `doorway` block): only your companion can go into it first.
 
 Everything is hand-authored and symmetric, because it is architecture, not scatter. Standing art's foot lines
 come from gates-of-elyra/data/ll_details.json (the art's reflection margin) when it exists.
@@ -62,7 +63,7 @@ WALNUT_C = hexc("#6a4330")
 # South to north: the porch (where you come in), the LOUNGE (a candlelit room on the slab: wood floor, walls all
 # round, the bar along its north-west, booths down its east wall, the little fountain in its middle), the night
 # TERRACE out of its back door, the pool (whose far edge is the edge of the world), and far off on its own, the
-# midnight terrace the Late Arch opens on.
+# midnight terrace the painting opens on.
 ROOM = (-840, -180, 840, 880)                      # the lounge, walls included
 IN = (-820, -160, 820, 860)                        # its floor inside the walls
 FLOORS = [
@@ -147,9 +148,9 @@ FENCES = [{"from": [FOUNTAIN_C[0] - 31, FOUNTAIN_C[1] - 3], "to": [FOUNTAIN_C[0]
 
 ARCH_W, ARCH_DOOR, ARCH_DEPTH = 96, 52, 12
 ARCHES = [
-    ("late_arch", (620, -900), "midnight"),
     ("return_arch", (100, -1812), "dusk"),   # the terrace's way back: east of the table, clear of it (see the doorway)
 ]
+PAINTING_X = -160    # the painting hangs in the north wall here, west of the back door (a wall piece of its own)
 
 
 def arch(id, pos, view):
@@ -163,35 +164,41 @@ def arch(id, pos, view):
 
 
 BUILDINGS = [arch(*a) for a in ARCHES]
-# ── the doorway: the Late Arch's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
-# One arch in the pool shows a deep starry midnight in its doorway. Walk through it yourself and you come out the
-# other side; send your companion (tap the arch, or Go look near it) and it trots to the threshold, sniffs, and steps
-# into the picture, and while it waits in there the doorway is open: step in from the front and you are both on the
-# midnight terrace (`through`). The terrace's arch (`back_at`, showing the lounge's dusk) takes you back (`back_to`).
+# The painting: an ArchView with the lounge's `painting` art (a gilt frame round a see-through canvas, the midnight
+# drawn under it). The wall's own fence is its collision, so it has no solids of its own.
+BUILDINGS.append({"id": "midnight_painting", "view": "arch", "art": "painting", "picture": "midnight",
+                  "rect": [PAINTING_X - 40, -172, 80, 12], "h": 120, "solid_rects": []})
+# ── the doorway: the painting's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
+# A painting on the north wall, beside the back door, shows the terrace at a deep starry midnight, a table laid for
+# two. Walk up to it yourself and it is only paint; send your companion (tap the painting, or Go look near it) and it
+# trots to just under it, looks up, and hops up INTO the picture, and while it waits in there, small, looking back
+# at you, the painting is open: walk up into it and you are both on the midnight terrace (`through`). The terrace's
+# arch (`back_at`, showing the lounge's dusk) takes you back to the floor in front of the painting (`back_to`).
+# The crossing line is `line` px SOUTH of the wall's foot (a negative `line`), since you can only walk up to a wall.
 DOORWAY = {
-    "arch": "late_arch", "at": [620, -900], "through": [14, -1834], "back_arch": "return_arch",
-    "back_at": [100, -1812], "back_to": [620, -860],
+    "arch": "midnight_painting", "at": [PAINTING_X, -160], "through": [14, -1834], "back_arch": "return_arch",
+    "back_at": [100, -1812], "back_to": [PAINTING_X, -118],
     "beside": [-22, 14],
-    "inside_at": [-7, -12], "inside_scale": 0.5,
-    "ask_range": 380, "tap_radius": 48, "threshold": 18, "reach": 10,
+    "middle": -62, "figure_from": [0, 18], "hop": 12, "inside_at": [-4, -50], "inside_scale": 0.42,
+    "ask_range": 380, "tap_radius": 34, "threshold": 18, "reach": 10,
     "go_speed": 92, "run_speed": 128, "run_distance": 240, "go_patience": 8, "pet_pause": 2.5,
-    "sniff_low": 1.8, "sniff_high": 1.0, "step_seconds": 1.6, "vanish": 0.3,
+    "sniff_low": 1.8, "sniff_high": 1.0, "step_seconds": 1.6, "vanish": 0.06,
     "hold_low": 7.0, "hold_high": 16.0, "out_seconds": 1.4, "cooldown": 1.2,
-    "door_half_width": 20, "line": 4, "step_max": 48,
+    "door_half_width": 22, "line": -12, "back_line": 4, "step_max": 48,
     "notice_range_low": 260, "notice_range_high": 560, "notice_cooldown_low": 16, "notice_cooldown_high": 7, "notice_hold": 2.4,
     "lines": {
-        "notice": "Your companion keeps looking at the arch out in the pool. There's a midnight in it, full of stars.",
-        "set_off": "Your companion sets off for the arch in the pool.",
-        "busy": "Your companion is already on its way to the arch.",
-        "sniff": "It sniffs at the doorway, ears up.",
-        "inside": "Your companion steps into the picture and turns to look back at you. The door is open.",
-        "came_out": "Your companion trots back out of the midnight and finds you. Ask again whenever you like.",
-        "called_out": "Your companion hops back out of the picture and comes to you.",
-        "called_off": "Your companion leaves the arch for now and comes to you.",
-        "lost_way": "Your companion can't find its way to the arch from here.",
-        "plain_through": "You come out the other side, back in the pool. The midnight stays in the picture.",
-        "through": "You step through after it, into the middle of the night.",
-        "back": "You step back into the lounge's evening. It waited for you too.",
+        "notice": "Your companion keeps looking up at the painting by the back door. A terrace at midnight, a table laid for two.",
+        "set_off": "Your companion sets off for the painting by the back door.",
+        "busy": "Your companion is already on its way to the painting.",
+        "sniff": "It sits under the painting and looks up at it, ears up.",
+        "inside": "Your companion hops up into the painting and turns to look back at you. It's waiting.",
+        "came_out": "Your companion hops back down out of the painting and finds you. Ask again whenever you like.",
+        "called_out": "Your companion hops down out of the painting and comes to you.",
+        "called_off": "Your companion leaves the painting for now and comes to you.",
+        "lost_way": "Your companion can't find its way to the painting from here.",
+        "plain_through": "Your nose nearly touches the canvas. It's only paint, for now. Your companion looks up at it.",
+        "through": "You step up into the painting after it, into the middle of the night.",
+        "back": "You step back into the lounge's evening, in front of the painting. It waited for you too.",
     },
 }
 
@@ -223,8 +230,11 @@ for k in range(21):
     else:
         kind = {80: "sconce", 160: "window", 240: "sconce", 320: "window", 400: "sconce", 480: "window", 560: "sconce",
                 640: "window", 720: "picture", 800: "panel"}[x]
+    if x == PAINTING_X:
+        kind = "painting"    # not a tree: the doorway's own wall piece (BUILDINGS)
     NORTH[x] = kind
-    tree(x, IN[1], "ll_wall_" + kind)
+    if kind != "painting":
+        tree(x, IN[1], "ll_wall_" + kind)
     if kind == "sconce":
         LIGHTS.append([x + 3, IN[1] + 26, 120, 0.55, SCONCE])
         GLOWS.append([x + 3, IN[1] - 72, 22, 0.35, SCONCE])
@@ -495,11 +505,11 @@ for kind, (x, y) in BUSTS:
     LIGHTS.append([x + 30, y, 70, 0.22, SCONCE])
 
 # lamps and palms: floor lamps in the corners and by the bar's end, palms in pots by the doors
-for x, y in [(-790, 840), (790, 845), (-200, -120), (790, -110), (-786, 40), (90, -120)]:
+for x, y in [(-790, 840), (790, 845), (-236, -120), (790, -110), (-786, 40), (90, -120)]:
     tree(x, y, "ll_floor_lamp")
     LIGHTS.append([x, y, 150, 0.75, SCONCE])
     GLOWS.append([x, y - 80, 30, 0.30, SCONCE])
-for x, y, k in [(-150, 830, "ll_palm_a"), (150, 830, "ll_palm_b"), (-110, -120, "ll_palm_c"), (110, -40, "ll_palm_a")]:
+for x, y, k in [(-150, 830, "ll_palm_a"), (150, 830, "ll_palm_b"), (-92, -120, "ll_palm_c"), (110, -40, "ll_palm_a")]:
     tree(x, y, k)
 # the doorway's warm spill onto the porch, and the dusk through the back door
 LIGHTS += [[0, 880, 120, 0.45, SCONCE], [0, -150, 70, 0.25, DUSKLIGHT]]
@@ -663,10 +673,10 @@ PROPS.sort(key=lambda p: (p["position"][1], p["position"][0]))   # WorldArt draw
 
 # ── the secret: the place card on the table for two ────────────────────────────────────────────────
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Lingerlong'). reveal.type 'doorway': the "
-                  "Late Arch in the pool (the 'doorway' block) runs a little late, and once it opens on the evening the plaza "
-                  "has been saving, walking through it sets you on the evening terrace, where the place card waits on the table "
-                  "for two. The arch, the evening and the crossing all happen on the player's own screen, so the server only "
-                  "checks 'this world, standing at it'.")
+                  "painting by the back door (the 'doorway' block) shows the terrace at midnight, and once your companion has "
+                  "hopped into it, walking up into it after it sets you on the midnight terrace, where the place card waits on the "
+                  "table for two. The painting, the midnight and the crossing all happen on the player's own screen, so the "
+                  "server only checks 'this world, standing at it'.")
 SECRET = {
     "id": "lingerlong_place_card",
     "position": [-48, -1888],
@@ -676,7 +686,7 @@ SECRET = {
             "Sorry we're late.' There is a second name under yours, smaller, and your companion seems to know it is theirs.",
     "reveal": {
         "type": "doorway",
-        "arch": "late_arch",
+        "arch": "midnight_painting",
         "reveal_line": "The table is laid, the candle is lit, and there is a card with your name on it.",
     },
     "found_line": "You tuck the place card away. The plaza saved you an evening, and now you have the proof.",
@@ -720,7 +730,7 @@ ENTITIES = {
         "rim_lit": hexc("#8a7a96"), "rim_shade": hexc("#2c2440"), "thickness": 14.0,
         # dusk going to night: the first stars out over the edge, a rose glow low on the horizon
         "sky": [hexc("#0f1030"), hexc("#1d1a48"), hexc("#3d2c66"), hexc("#8a4f78"), hexc("#d98a74")],
-        # the midnight the Late Arch opens on (and the pool's edge lets come): deep, and full of stars
+        # the midnight the painting opens on (and the pool's edge lets come): deep, and full of stars
         "evening_sky": [hexc("#04050f"), hexc("#070a1f"), hexc("#0d1233"), hexc("#1d1c4a"), hexc("#35295c")],
         "stars": 0.55,
         "sun": hexc("#eef0ff"), "sun_evening": hexc("#f4f2ff"), "sun_at": [320, -1300], "sun_radius": 22.0, "sun_strength": 0.85,
@@ -740,6 +750,10 @@ ENTITIES = {
     "arch": {"frame": S + "ll_arch@2x.png", "foot": F["ll_arch"],
              "pictures": {"midnight": S + "ll_arch_view_midnight@2x.png", "dusk": S + "ll_arch_view_dusk@2x.png",
                           "noon": S + "ll_arch_view_noon@2x.png"}},
+    # the painting by the back door (an ArchView too): its frame is a wall piece, its doorway the canvas
+    "painting": {"frame": S + "ll_wall_painting@2x.png", "foot": foot("ll_wall_painting"),
+                 "door": [DETAILS["ll_wall_painting"]["canvas"][k] for k in ("x", "y", "w", "h")],
+                 "pictures": {"midnight": S + "ll_painting_midnight@2x.png"}},
     "fountain": {"base": S + "ll_fountain_base@2x.png", "top": S + "ll_fountain_top@2x.png",
                  "foot": F["ll_fountain_base"], "top_foot": F["ll_fountain_top"], "scale": FOUNTAIN_SCALE,
                  "water": [0.78, 0.94, 0.98], "jet_height": 46.0, "spout_y": -112.0},
@@ -796,7 +810,7 @@ CROWD = {"cell": 480, "full": 40, "lite": 80}
 HEADER = ("LINGERLONG - a candlelit lounge on a slab of marble floating in the dusk, with a night terrace and a pool behind it: "
           "the hangout world. 'plaza' is its ground (PlazaGround, one shader: wood planks, rugs and marble, a baked light map, "
           "the sky; PlazaRealm fences it: you can stand only on a floor or in the pool). The walls are the 'fences'. 'fountain', "
-          "'seats', 'doorway' and 'crowd' are read by the fountain view, sitting, the Late Arch and the crowd rules. Generated by "
+          "'seats', 'doorway' and 'crowd' are read by the fountain view, sitting, the painting and the crowd rules. Generated by "
           "tools/gen_lingerlong_world.py (art: gates-of-elyra/tools/gen_lingerlong.py) - edit that and re-run, don't hand-tune positions.")
 
 
@@ -918,8 +932,14 @@ for b in d["buildings"]:
     x, y, w, h = b["rect"]
     assert on_ground(x + w / 2, y + h), "every arch stands on the plaza: %s" % b["id"]
 assert on_floor(*PLAYER_SPAWN) and on_floor(*COMPANION_SPAWN), "you arrive on the floor"
-assert on_floor(*DOORWAY["through"]) and on_floor(*DOORWAY["back_to"]) is False and on_ground(*DOORWAY["back_to"]), \
-    "the doorway sets you down on the terrace, and back in the pool"
+assert on_floor(*DOORWAY["through"]) and on_ground(*DOORWAY["back_to"], [ROOM]), \
+    "the doorway sets you down on the terrace, and back in the lounge"
+assert NORTH[DOORWAY["at"][0]] == "painting" and DOORWAY["at"][1] == IN[1], "the painting hangs in the north wall"
+assert abs(DOORWAY["at"][0]) - 40 >= 36 and DOORWAY["at"][0] - 40 > -270, "the painting hangs between the bar and the back door"
+_px, _py = DOORWAY["at"]
+for t in d["trees"] + [p["position"] for p in d["props"]]:
+    if abs(t[0] - _px) < 60 and _py < t[1] < _py + 70:
+        raise AssertionError("something stands in front of the painting: %s" % (t,))
 assert on_floor(*SECRET["position"]) and abs(SECRET["position"][1] - TERRACE[1]) < 200, "the place card is on the terrace"
 _arch_at = {b["id"]: (b["rect"][0] + b["rect"][2] / 2, b["rect"][1] + b["rect"][3]) for b in d["buildings"]}
 assert tuple(DOORWAY["at"]) == _arch_at[DOORWAY["arch"]] and tuple(DOORWAY["back_at"]) == _arch_at[DOORWAY["back_arch"]], \
@@ -935,7 +955,7 @@ assert sx + 6 < bx - ARCH_W / 2 - 4, "the return arch stands clear of the place 
 tx, ty = DOORWAY["through"]
 assert on_floor(tx, ty) and on_floor(tx + DOORWAY["beside"][0], ty + DOORWAY["beside"][1]), "you both land on the terrace"
 assert abs(tx - bx) > DOORWAY["door_half_width"] + 10 or ty > by + 20, "you don't land in the way back"
-assert on_ground(DOORWAY["back_to"][0] + DOORWAY["beside"][0], DOORWAY["back_to"][1] + DOORWAY["beside"][1]), "you both land in the pool"
+assert on_ground(DOORWAY["back_to"][0] + DOORWAY["beside"][0], DOORWAY["back_to"][1] + DOORWAY["beside"][1], [ROOM]), "you both land in the lounge"
 assert by + 30 <= TERRACE[3], "there's room to walk into the return arch from the front"
 # the ways through stay open: the front doors to the fountain, the fountain to the back door
 OPEN = [(-60, 560, 60, 860), (-40, -150, 40, 250)]

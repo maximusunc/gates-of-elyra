@@ -102,9 +102,13 @@ def export_all(only=None):
                 _save(gloss, "ll_%s_gloss@2x.png" % name)
             details["ll_" + name] = dict(_entry(base, art.FOOT_PROP // 2), layers=layers)
         _save(lounge.tex_wood(), "ll_wood.png")
-        img = art.arch_view("midnight")
-        _save(img, "ll_arch_view_midnight@2x.png")
-        details["ll_arch_view_midnight"] = _entry(img, art.FOOT_TALL // 2)
+        img = lounge.painting_view("midnight")
+        _save(img, "ll_painting_midnight@2x.png")
+        details["ll_painting_midnight"] = _entry(img, lounge.FOOT_M // 2)
+        x0, y0, x1, y1 = lounge.PAINT_CANVAS
+        foot = (lounge.WALL_CAP + lounge.WALL_FACE) // 2
+        details["ll_wall_painting"]["canvas"] = {"x": x0 // 2 - lounge.WALL_W // 4, "y": y0 // 2 - foot,
+                                                 "w": (x1 - x0) // 2, "h": (y1 - y0) // 2}
     if only in (None, "life"):
         _save(art.reserved_card(), "ll_reserved.png")
         _save(art.cake_slice_find(), "ll_cake_slice.png")

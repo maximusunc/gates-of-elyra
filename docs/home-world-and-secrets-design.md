@@ -1822,7 +1822,8 @@ else to be decided and built in one go, so nothing here was agreed item by item:
 7. **The pool is walkable.** Ankle deep, wading rings, no fishing. Its north edge is the edge of the world.
 8. **No creatures.** The people are the life, and it keeps the network light in a crowd.
 9. **The middle is kept open** so a crowd has floor. The layout is symmetric and hand-authored.
-10. **The secret.** The Late Arch, as described in CLAUDE.md. Any companion shape works (no form is needed), because
+10. **The secret.** The Late Arch, as described in CLAUDE.md (since the lounge redraw, a painting by the back door:
+    item 28). Any companion shape works (no form is needed), because
     this world is for everyone who drops in. Bond lengthens how long it holds the door (7 s to 16 s), shortens its
     sniff, and widens how far off it notices the arch (260 px to 560 px).
 11. **You cannot fail it.** It comes back out and you ask again. A Call brings it back. The return arch works from
@@ -1865,8 +1866,19 @@ marble try). The builder then chose, open for review:
 26. **Three bartenders** along the bar (the owner's ask), each a different look; the nearest serves you.
 27. **Friends see the perch** (the owner's ask): its height rides the identity as `perch`.
 
+28. **The secret's doorway is a painting** (the owner's choice, 2026-12-19: the arch stood alone in the pool and looked
+    out of place). It hangs in the north wall just west of the back door (`midnight_painting`, an `ArchView` with the
+    lounge's `painting` art: a gilt frame round a see-through canvas, the midnight terrace painted under it). Your
+    companion trots to just under it, looks up, and hops up into it (drawn in front of the wall on the way up, then
+    small inside the canvas, looking back); walk up into it after it and you are on the terrace. Walk up to it on your
+    own and "It's only paint, for now." The terrace's way back is still an arch, set down in front of the painting.
+    The pool is open water again. Gate changes: a negative `line` (a crossing line south of a wall's foot, since you
+    can only walk up to it), `back_line` for the terrace's arch, `middle` (the doorway's middle, up on the wall); the
+    director's `figure_from` and `hop`.
+
 **Known rough edges:** the perched companion is small at normal zoom; the bartenders don't walk; nothing was
-measured on the web build.
+measured on the web build; the way back from the terrace is still a free-standing arch (it could be a painting of
+the lounge, on an easel).
 ## Glyphfall — built 2026-11, every choice below OPEN for the owner's review (issue #159)
 
 Glyphfall is one of the "completely different skin" worlds: **the whole world drawn in monospace characters**. Four

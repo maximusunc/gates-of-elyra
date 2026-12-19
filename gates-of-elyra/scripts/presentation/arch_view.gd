@@ -5,15 +5,19 @@ extends BuildingView
 ## spec's `solid_rects`, see Solids.build), and because its node sits at the foot of its footprint you are drawn
 ## behind it on its far side and in front of it on its near side, like a tree.
 ##
-## Chosen by a spec's `"view": "arch"` (Scenery.add_buildings). Its art is the art direction's "arch" entity:
+## Chosen by a spec's `"view": "arch"` (Scenery.add_buildings). Its art is the art direction's "arch" entity, or
+## the one the spec's `"art"` names (the lounge's PAINTING on its north wall is one too: a framed canvas whose
+## doorway is the canvas itself):
 ##   frame          the arch itself (transparent where the doorway is)
 ##   pictures       { name: path }: a picture filling only the doorway, drawn UNDER the frame (a door that opens on
-##                  somewhere else). A spec's `"picture": "<name>"` picks one (the Late Arch's evening, the
+##                  somewhere else). A spec's `"picture": "<name>"` picks one (the painting's midnight, the
 ##                  terrace's afternoon).
 ##   foot           world px from the image's bottom edge up to the foot line (the art bakes a floor reflection there)
+##   door           optional [x, y, w, h], the doorway in this node's space (feet at the origin); an arch's otherwise
 ##
-## For what comes later (the Late Arch opening): `set_picture`, `picture_alpha`, and `set_between(fn)`, a drawing
-## hook called between the picture and the frame (fn(ci: CanvasItem), in this node's space, origin at the feet).
+## For the doorway opening (DoorwayDirector): `set_picture`, `picture_alpha`, `set_between(fn)`, a drawing hook
+## called between the picture and the frame, and `set_over(fn)`, one called after the frame (fn(ci: CanvasItem), in
+## this node's space, origin at the feet).
 ## `doorway_rect()` is the opening, in the same space. Find one by id with Scenery.building(id).
 ## Pure presentation: the legs' collision is built from the same spec by Solids.
 
@@ -27,13 +31,18 @@ var _picture_name := ""
 var _pictures := {}
 var _foot := 8.0
 var _between: Callable = Callable()
+var _over: Callable = Callable()
+var _door := Rect2(-DOOR_W * 0.5, -DOOR_H, DOOR_W, DOOR_H)
 
 
 func setup(s: Dictionary, style: ArtStyle) -> void:
 	super.setup(s, style)
-	var cfg := style.entity("arch")
+	var cfg := style.entity(String(s.get("art", "arch")))
 	_frame = _tex(String(cfg.get("frame", "")))
 	_foot = float(cfg.get("foot", 8.0))
+	var door: Array = cfg.get("door", [])
+	if door.size() == 4:
+		_door = Rect2(float(door[0]), float(door[1]), float(door[2]), float(door[3]))
 	var pics: Dictionary = cfg.get("pictures", {})
 	for k in pics:
 		_pictures[String(k)] = String(pics[k])
@@ -64,7 +73,14 @@ func picture() -> String:
 ## it). The arch redraws itself every frame only while a hook is set.
 func set_between(fn: Callable) -> void:
 	_between = fn
-	_animated = fn.is_valid()
+	_animated = _between.is_valid() or _over.is_valid()
+	queue_redraw()
+
+
+## The same, drawn OVER the frame (something in front of the picture, like a companion hopping up into it).
+func set_over(fn: Callable) -> void:
+	_over = fn
+	_animated = _between.is_valid() or _over.is_valid()
 	queue_redraw()
 
 
@@ -77,7 +93,7 @@ func draw_picture_again(mod: Color) -> void:
 
 ## The doorway, in this node's space (origin at the feet).
 func doorway_rect() -> Rect2:
-	return Rect2(-DOOR_W * 0.5, -DOOR_H, DOOR_W, DOOR_H)
+	return _door
 
 
 ## An arch never fades for someone behind it: you can see them through the doorway, and its legs are slim.
@@ -94,6 +110,8 @@ func _draw() -> void:
 		_blit(_frame, Color.WHITE)
 	else:
 		_draw_plain()
+	if _over.is_valid():
+		_over.call(self)
 
 
 func _blit(t: Texture2D, mod: Color) -> void:

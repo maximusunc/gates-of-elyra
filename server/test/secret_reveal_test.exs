@@ -36,8 +36,8 @@ defmodule Server.SecretRevealTest do
     assert SecretReveal.met?(secret, %{})
   end
 
-  test "the place card is reached through the Late Arch on the player's screen, so the server doesn't gate it" do
-    secret = %{"reveal" => %{"type" => "doorway", "arch" => "late_arch"}}
+  test "the place card is reached through the painting on the player's screen, so the server doesn't gate it" do
+    secret = %{"reveal" => %{"type" => "doorway", "arch" => "midnight_painting"}}
     assert SecretReveal.met?(secret, %{})
   end
 
