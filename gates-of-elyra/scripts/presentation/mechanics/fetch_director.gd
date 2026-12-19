@@ -88,7 +88,7 @@ func configure(secret: Dictionary, found: bool, interactables: Array) -> void:
 		_carry = FetchFx.new()
 		_carry.mode = "carry"
 		_carry.name = "FetchCarry"
-		_carry.lift = float(_reveal.get("carry_lift", 26.0))
+		_carry.lift = float(_reveal.get("carry_lift", 12.0))
 		_companion.add_child(_carry)
 
 

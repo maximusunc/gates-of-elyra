@@ -324,7 +324,7 @@ func _look_around() -> void:
 		if not bool(_lily_entries[k].get("_taken", true)) and p.distance_to(_lily_entries[k]["pos"]) <= lreach:
 			_near_lily = k
 	if _kept_on and not _said.has("kept") and _layer != null:
-		var wl := _layer.waterline_below(p + Vector2(0, 8))
+		var wl := _layer.waterline_below(p)
 		if not is_nan(wl):
 			var lines: Dictionary = _kept.get("lines", {})
 			_say_once("kept", String(lines.get("first", "")))
@@ -530,7 +530,7 @@ func on_hum(by: String, avatar: Node2D) -> void:
 	var pv := avatar as PlayerView
 	if pv == null or not _step_seats.has(pv.seat_index()):
 		return
-	var foot := avatar.position + Vector2(0, 8)
+	var foot := avatar.position   # a character's feet stand on its origin (CharacterAnchors)
 	if _layer != null:
 		var wl := _layer.waterline_below(foot)
 		if not is_nan(wl):

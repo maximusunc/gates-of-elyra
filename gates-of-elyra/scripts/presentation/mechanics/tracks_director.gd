@@ -143,7 +143,7 @@ func _lay_print(pos: Vector2) -> void:
 			_world_art.add_child(_printer)
 			_printer.setup(_reveal.get("scent", {}), Callable(self, "_no_walkers"))
 	var ahead: Vector2 = _guide_heading(pos)
-	_printer.add_scent(pos + Vector2(0, 6), ahead)
+	_printer.add_scent(pos, ahead)
 
 
 func _no_walkers() -> Array:

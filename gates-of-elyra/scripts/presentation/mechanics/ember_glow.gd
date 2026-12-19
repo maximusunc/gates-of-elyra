@@ -26,12 +26,15 @@ var _fade := 1.0
 var auto := false
 
 
+const MOUTH := Vector2(0, 3)   # a carried light sits this far under the head's top (CharacterAnchors)
+
+
 ## A carried light of `kind` ("ember" or "flame"), sized for it, breathing by itself (a friend's companion's).
 static func carried(kind: String) -> EmberGlow:
 	var g := EmberGlow.new()
 	g.name = "CarriedLight"
 	g.auto = true
-	g.position = Vector2(0, -14)
+	g.position = Vector2(0, -14)   # until it has a parent to ask: then held at its mouth (_process)
 	if kind == "flame":
 		g.set_meta("shape", [26.0, 88.0, 0.5])
 	else:
@@ -75,6 +78,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if visible:
 		breathe(delta)
+		if auto:   # carried by a friend's companion: at its mouth, whatever animal it is right now
+			position = CharacterAnchors.of(get_parent(), "top") + MOUTH
 
 
 ## How big it is: the halo's radius, how far its light reaches, and the flame's size (0 hides the flame).

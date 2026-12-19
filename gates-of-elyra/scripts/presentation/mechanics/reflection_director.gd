@@ -258,7 +258,7 @@ func _update_visuals(delta: float, moving: bool, _was: int) -> void:
 			_gather_t -= delta
 			if _gather_t <= 0.0:
 				_gather_t = 0.7
-				var foot := _companion.position + Vector2(0.0, 8.0)
+				var foot := _companion.position   # a character's feet stand on its origin (CharacterAnchors)
 				var axis := _layer.waterline_below(foot)
 				if not is_nan(axis):
 					_layer.add_ripple(Vector2(foot.x, axis), 1.3, 20.0)
@@ -293,7 +293,7 @@ func _update_gaze(_delta: float) -> void:
 		if _walker_k > 0.05:
 			_companion.listen_toward(_walker.pos + Vector2(0.0, 14.0), strength)
 	elif ph == ReflectionWalker.Phase.MIRROR and _walker.gather_fraction() > 0.25:
-		var foot := _companion.position + Vector2(0.0, 8.0)
+		var foot := _companion.position   # a character's feet stand on its origin (CharacterAnchors)
 		var axis := _layer.waterline_below(foot)
 		if not is_nan(axis):
 			_companion.listen_toward(Vector2(foot.x, axis + 26.0), strength)

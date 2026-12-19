@@ -766,7 +766,7 @@ func _update_rain(delta: float) -> void:
 		for i in n:
 			_rain.drops.append(TwGarden.drop_at(i, t, rect, fall))
 		if bed.has_point(kit.player.position) and not is_sheltered():
-			_rain.wet_at = kit.player.position + Vector2(0, 4)
+			_rain.wet_at = kit.player.position
 	elif phase == "drip":
 		var k := 0
 		var thin := clampf(1.0 - t / maxf(1.0, float(_shower.get("drip_s", 30.0))), 0.0, 1.0)

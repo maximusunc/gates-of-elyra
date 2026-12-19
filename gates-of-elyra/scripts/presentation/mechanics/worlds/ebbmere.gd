@@ -695,9 +695,9 @@ func set_sparkle(on: bool) -> void:
 func _look_for_sparkle() -> void:
 	if _field == null or _field.is_empty() or kit.player.velocity.length() < 10.0:
 		return
-	if not EbbAlmanac.on_wet_sand(_field.elev_at(kit.player.position + Vector2(0, 6)), _level, float(_sparkle.get("band", 0.1))):
+	if not EbbAlmanac.on_wet_sand(_field.elev_at(kit.player.position), _level, float(_sparkle.get("band", 0.1))):
 		return
-	if not EbbAlmanac.print_kept(_field.elev_at(kit.player.position + Vector2(0, 6)), _level):
+	if not EbbAlmanac.print_kept(_field.elev_at(kit.player.position), _level):
 		return
 	_sparkle_said = true
 	kit.hint(_line(_sparkle, "first"))

@@ -30,7 +30,6 @@ uniform float line_amount : hint_range(0.0, 1.0) = 0.7;
 uniform float line_cut : hint_range(0.0, 0.5) = 0.16;
 uniform float pulse_speed = 1.6;
 uniform float wade = 0.0;
-uniform float wade_foot = 8.0;           // where the feet are, in the node's own pixels
 uniform vec4 wade_color : source_color = vec4(0.30, 0.42, 0.62, 1.0);
 
 varying vec2 local;
@@ -53,7 +52,8 @@ void fragment() {
 		}
 		float a = c.a;
 		if (wade > 0.0) {
-			float line = wade_foot - wade + sin(local.x * 0.9 + TIME * 2.6) * 0.45;
+			float line = -wade +   // the feet stand on the node's origin (CharacterAnchors)
+				 sin(local.x * 0.9 + TIME * 2.6) * 0.45;
 			float under = local.y - line;
 			if (under > 0.0) {
 				// under the water: faint and the water's colour, fainter the deeper

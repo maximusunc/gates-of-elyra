@@ -619,7 +619,7 @@ func _casters() -> Array:
 		if p == null or not p.visible:
 			continue
 		var s := p.scale.x
-		out.append({ "x": p.position.x + _screen.position.x, "v": -(p.position.y + 8.0 * s), "s": s,
+		out.append({ "x": p.position.x + _screen.position.x, "v": -p.position.y, "s": s,
 			"w": 9.0 if p.kind == "companion" else 6.0, "ground": (n as Node2D).position, "node": n,
 			"mine": n == kit.player or n == kit.companion })
 	return out
@@ -741,9 +741,9 @@ func _on_world_event(event: String, payload: Dictionary) -> void:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════ helpers
-## Put a figure's FEET at face point (x, v), at scale s (the sprite's origin is 8 px above its feet, as ShadowPuppet's).
+## Put a figure's FEET at face point (x, v), at scale s (its feet are drawn on its origin, as ShadowPuppet's).
 func _place(n: Node2D, x: float, v: float, s: float) -> void:
-	n.position = Vector2(x - _screen.position.x, -v - 8.0 * s)
+	n.position = Vector2(x - _screen.position.x, -v)
 	n.scale = Vector2(s, s)
 
 

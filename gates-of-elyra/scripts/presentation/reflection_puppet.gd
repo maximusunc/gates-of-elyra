@@ -33,10 +33,10 @@ func set_pose(kind: String, pose: Dictionary) -> void:
 	queue_redraw()
 
 
-## Put the image's feet at `foot_y` (where the mirrored feet land, world y) under x. The node is flipped, so
-## its local +8 (the sprites' feet) maps to 8 px ABOVE its origin on screen.
+## Put the image's feet at `foot_y` (where the mirrored feet land, world y) under x. The node is flipped about
+## its origin, where every character's feet are drawn (CharacterAnchors), so they stay on it.
 func place(x: float, foot_y: float) -> void:
-	position = Vector2(x, foot_y + 8.0)
+	position = Vector2(x, foot_y)
 
 
 func _draw() -> void:

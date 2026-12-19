@@ -1225,6 +1225,17 @@ the owner choosing the ideas before anything is built, as was done for Dozewood.
      selection surviving portals), think about its cost in the worst world on the web build. If in
      doubt, measure it headless with `Time.get_ticks_usec()` around the call.
 
+1. **A character stands on its origin; attachments ask where its parts are.** Every character drawer (players and
+   the game's people, the companion, ambient pals, the first-meeting flock) draws a standing character's feet
+   exactly at local y = 0, whatever its sheet, style, kind or size; a floater's underside hovers its `hover` px
+   (`data/pals.json`) over it. Anything attached to a character (a glow or shadow on the floor, a wading line,
+   footprints, a reflection, a held item, an emote over its head) asks `CharacterAnchors.of(node, name)` for
+   "ground", "feet", "middle", "hand", "shoulder" or "top" instead of keeping its own number: sitting, perching
+   and the companion's current animal are already in the answer. A view answers with `func anchor(name)`.
+   `tests/test_character_feet.gd` reads the lowest solid pixel of every sheet's standing pose and fails if a
+   drawer stops putting it on the origin. (Scenery is separate: props, trees and portals still stand on
+   origin + 8.)
+
 Why the first two matter: this same separation is what later lets the core move onto an
 authoritative server, lets the game run on mobile/desktop/web, and keeps the door cracked
 for 3D/VR worlds — all without a rewrite.

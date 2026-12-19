@@ -940,7 +940,6 @@
 			"major": 128,
 			"tol": 9.0,
 			"max_len": 768.0,
-			"foot": 6.0,
 			"join_after": 2.6,
 			"join_gap": [
 				44.0,

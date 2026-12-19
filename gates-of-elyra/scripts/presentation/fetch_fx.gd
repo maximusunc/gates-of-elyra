@@ -12,7 +12,7 @@ extends Node2D
 
 var mode := "rustle"
 var item := ""                 # carry: what is being carried ("" = nothing, draws nothing)
-var lift := 26.0               # carry: px above the companion's feet
+var lift := 12.0               # carry: px above the companion's head (CharacterAnchors "top")
 var _active := false           # rustle: shivering now
 var _gain := 0.0               # rustle: eased 0..1 intensity
 var _burst := 0.0              # rustle: a quick flare (a find!), decays
@@ -54,7 +54,8 @@ func _draw() -> void:
 	if mode == "carry":
 		if item != "":
 			var bob := sin(_t * 9.0) * 1.2
-			FindDraw.draw(self, item, Vector2(0.0, -lift + bob), 0.62, _t)
+			var top := CharacterAnchors.of(get_parent(), "top").y
+			FindDraw.draw(self, item, Vector2(0.0, top - lift + bob), 0.62, _t)
 		return
 	if _gain < 0.01 and _burst < 0.01:
 		return

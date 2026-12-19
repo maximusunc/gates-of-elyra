@@ -751,7 +751,7 @@ SECRET = {
         "bring_speed": 128.0, "drop_distance": 30.0, "bring_patience": 45.0, "cooldown": 2.0, "pet_pause": 3.0,
         "warm": 0.06, "warm_decay": 0.8, "warm_min": 0.008,
         "notice_range_low": 240.0, "notice_range_high": 560.0, "notice_cooldown_low": 18.0, "notice_cooldown_high": 7.0,
-        "notice_hold": 2.4, "rustle_every": 1.1, "drift_hold": 30.0, "carry_lift": 26.0, "camera_lift": 120.0,
+        "notice_hold": 2.4, "rustle_every": 1.1, "drift_hold": 30.0, "carry_lift": 12.0, "camera_lift": 120.0,
         "gaps": GAPS,
         "items": ITEMS,
         "lines": {

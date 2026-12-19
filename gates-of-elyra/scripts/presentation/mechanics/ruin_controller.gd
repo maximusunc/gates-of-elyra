@@ -489,7 +489,7 @@ func _update_ember_glow(w: Dictionary, delta: float) -> void:
 		rate = 3.0
 	elif phase == "to_brazier":
 		# held in its mouth: a little ahead of it, at its head's height
-		target = _companion.position + _companion.look_dir() * 6.0 + Vector2(0, -14)
+		target = _companion.position + _companion.look_dir() * 6.0 + CharacterAnchors.of(_companion, "top") + EmberGlow.MOUTH
 		rate = 14.0
 	_mote_pos = _mote_pos.lerp(target, 1.0 - exp(-rate * delta))
 	_mote_fade = move_toward(_mote_fade, want, delta * (1.5 if want > 0.0 else 0.8))

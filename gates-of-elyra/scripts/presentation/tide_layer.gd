@@ -92,7 +92,7 @@ func _update_wading(delta: float) -> void:
 		if not is_instance_valid(w):
 			continue
 		var id := w.get_instance_id()
-		var foot: Vector2 = w.position + Vector2(0.0, 8.0)
+		var foot: Vector2 = w.position   # a character's feet stand on its origin (CharacterAnchors)
 		var last: Vector2 = _prev.get(id, foot)
 		_prev[id] = foot
 		var speed := foot.distance_to(last) / maxf(delta, 0.0001)

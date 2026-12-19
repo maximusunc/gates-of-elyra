@@ -391,7 +391,7 @@ func _show_mote(on: bool) -> void:
 	if _mote != null:
 		_mote.visible = on
 		if on:
-			_mote.position = kit.companion.position + Vector2(0, -22)
+			_mote.position = kit.companion.position + CharacterAnchors.of(kit.companion, "top") + Vector2(0, -6)
 	if kit.presence != null:
 		kit.presence.set_carry("flame" if on else "")    # friends see it carried too
 
@@ -976,7 +976,7 @@ func update(delta: float) -> void:
 	if _life.is_empty():
 		return
 	if carrying() and _mote != null:
-		_mote.position = kit.companion.position + Vector2(0, -22)
+		_mote.position = kit.companion.position + CharacterAnchors.of(kit.companion, "top") + Vector2(0, -6)
 	_flick_acc += delta
 	if _flick_acc >= FLICKER:
 		var fdt := _flick_acc

@@ -220,8 +220,8 @@ func _update_puppets(delta: float) -> void:
 		if not ok:
 			continue
 		var s := float(c["s"])
-		# the sprite's origin sits 8 px above its feet: put the FEET at (x, -v) on the face
-		p.position = Vector2(float(c["x"]) - position.x, -float(c["v"]) - 8.0 * s)
+		# the sprite's feet are drawn on its origin (CharacterAnchors): put them at (x, -v) on the face
+		p.position = Vector2(float(c["x"]) - position.x, -float(c["v"]))
 		p.scale = Vector2(s, s)
 		p.queue_redraw()
 

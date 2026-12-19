@@ -601,7 +601,7 @@ func _update_angels(dt: float) -> void:
 		# you get up: your angel stays, and your companion's own small shape beside it
 		var form := kit.companion.current_form_species()
 		var kind := "wings" if form == "bird" else "curl"
-		_marks.add(kit.companion.position + Vector2(0, 4), kind, float(_angels.get("companion_life", 300.0)), 0.6)
+		_marks.add(kit.companion.position, kind, float(_angels.get("companion_life", 300.0)), 0.6)
 		_say("angel_pressed", String(lines.get("pressed", "")))
 	_was_lying = lying
 	# friends lying in the field press theirs too (from who is drawn lying: nothing is sent)
@@ -746,7 +746,7 @@ func _run_play(delta: float) -> void:
 				var d := from.distance_to(spot)
 				if kit.companion.position.distance_to(from) > d * (k + 1) / 4.0:
 					_act["hops"] = k + 1
-					_marks.add(kit.companion.position + Vector2(0, 5), "hop", life, 0.2,
+					_marks.add(kit.companion.position, "hop", life, 0.2,
 						(spot - from).angle())
 					_puff(kit.companion.position, 3)
 			if arrived or t > 3.0:

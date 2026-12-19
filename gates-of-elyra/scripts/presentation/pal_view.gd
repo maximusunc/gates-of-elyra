@@ -23,6 +23,7 @@ const REACT_RATE := 5.0
 
 static var _registry: Dictionary = {}
 static var _head_tops: Dictionary = {}   # species -> top row of the animal in its standing cell (see head_top)
+static var _foot_gaps: Dictionary = {}   # species -> per facing row, the empty cell under its feet (see foot_gaps)
 
 var _tex: Texture2D
 var _fw := 32
@@ -32,6 +33,9 @@ var _cols := 8
 var _fly_row := -1
 var _idle_cols := 0
 var _idle_fps := 5.0
+var _feet: Array = []   # the empty cell under its feet per facing row (foot_gaps)
+var _hover := 0.0
+var _anchor_sheet: Dictionary = {}   # what CharacterAnchors.of_animal needs (built once per species)
 var _rows: Dictionary = {}
 var _scale := 1.0  # draw scale: the species' size, halved for a smooth @2x sheet (see _frame_of)
 var _smooth := false  # a smooth @2x sheet: linearly filtered (pixel art stays crisp at any size)
@@ -122,6 +126,58 @@ static func head_top(species: String, variant: int = 0) -> float:
 	return top
 
 
+## The empty cell under the animal's feet in each facing row of its sheet (the rest pose, col 0), in the sheet's
+## own texels: 5 for a cat, 4 for a bird (an @2x sheet's are twice its world px). PalSprite sets the cell that
+## much (scaled) below the origin, so whatever the art leaves under the paws, the feet stand exactly on it. Read
+## off the sheet once per species, like head_top, counting only solid pixels. A fly row (a bird in the air) keeps
+## the standing rows' gap.
+static func foot_gaps(species: String, variant: int = 0) -> Array:
+	if _foot_gaps.has(species):
+		return _foot_gaps[species]
+	var reg := registry()
+	var gaps: Array = []
+	if supported(species, variant):
+		var tex: Texture2D = load(_sheet_path(reg, species, variant))
+		var img: Image = tex.get_image() if tex != null else null
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			var frame: Array = _frame_of(reg, species)[0]
+			var fw := int(frame[0])
+			var fh := int(frame[1])
+			var fly := int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1))
+			var rows := mini(img.get_height() / fh, 8)
+			for r in rows:
+				var low := lowest_solid(img, Rect2i(0, r * fh, fw, fh))
+				gaps.append(float(fh - low) if low > 0 and r != fly else -1.0)
+			var stand := float(gaps[0]) if not gaps.is_empty() else 0.0
+			for r in gaps.size():
+				if float(gaps[r]) < 0.0:
+					gaps[r] = stand
+	_foot_gaps[species] = gaps
+	return gaps
+
+
+## The row just under the lowest SOLID pixel (alpha over a half) in `rect` of `img`, from the rect's top, or 0 if
+## it's empty. Faint glow or shading under a creature doesn't count as its feet.
+static func lowest_solid(img: Image, rect: Rect2i) -> int:
+	for y in range(rect.size.y - 1, -1, -1):
+		for x in rect.size.x:
+			if img.get_pixel(rect.position.x + x, rect.position.y + y).a > 0.5:
+				return y + 1
+	return 0
+
+
+## How high a species' underside floats over the ground, in world px at size 1, or 0 for one that stands on it
+## ("hover" in data/pals.json: a world's floaters, a lumejelly a pixel up, a puffkin six).
+static func hover_of(species: String) -> float:
+	return maxf(0.0, float((registry().get("species", {}) as Dictionary).get(species, {}).get("hover", 0.0)))
+
+
+static func hovers(species: String) -> bool:
+	return hover_of(species) > 0.0
+
+
 ## How big a species is drawn relative to its sheet (its "size" in data/pals.json, 1.0 if unset).
 static func size_of(species: String) -> float:
 	return _size_in(registry(), species)
@@ -144,6 +200,8 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"scale": _frame_of(reg, species)[1],
 			"size": _size_in(reg, species),
 			"head_top": head_top(species, variant),
+			"feet": foot_gaps(species, variant),
+			"hover": hover_of(species),
 			"fps": float(reg.get("fps", 10.0)),
 			"cols": int(reg.get("move_frames", 8)),
 			"rows": reg.get("rows", {}),
@@ -207,6 +265,10 @@ func setup_species(species: String, variant: int) -> bool:
 	_idle_fps = float(reg.get("idle_fps", 5.0))
 	_species = species
 	_animate_idle = bool(entry.get("animate_idle", false))
+	_feet = foot_gaps(species, variant)
+	_hover = hover_of(species)
+	_anchor_sheet = { "frame": frame, "scale": _scale, "size": _size_in(reg, species), "head_top": head_top(species, variant),
+		"feet": _feet, "hover": _hover }
 	_temperament = String(entry.get("temperament", ""))
 	_lore = String(entry.get("lore", ""))
 	var glows: Array = entry.get("glows", [])
@@ -217,6 +279,13 @@ func setup_species(species: String, variant: int) -> bool:
 
 
 ## What Examining this creature reads ("" for the meadow animals, which aren't examinable).
+## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin unless it hovers.
+func anchor(name: String) -> Vector2:
+	if _anchor_sheet.is_empty():
+		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.6
+	return CharacterAnchors.of_animal(_anchor_sheet, name) + _shy_off
+
+
 func lore() -> String:
 	return _lore
 
@@ -275,13 +344,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# A native creature's own light: a soft breathing halo under it (higher for a floater, which hovers),
+	# A native creature's own light: a soft breathing halo behind its body (higher for a floater, which hovers),
 	# flaring when examined. The meadow animals carry no glow and skip this entirely.
 	if _glow.a > 0.0:
 		var breathe := 0.85 + 0.15 * sin(_time * 1.7 + position.x * 0.01)
-		var lift := -16.0 if _animate_idle else -8.0
 		var g := Color(_glow.r, _glow.g, _glow.b, 0.30 + 0.35 * _pulse)
-		SoftGlow.draw(self, _shy_off + Vector2(0, lift), (22.0 + 16.0 * _pulse) * breathe, g)
+		SoftGlow.draw(self, anchor("middle"), (22.0 + 16.0 * _pulse) * breathe, g)   # round its body, in the air or not
 	# A friendly creature that's noticed someone turns to them and bobs; a shy one crouches as it backs
 	# off. Both are drawn-only — the server's sim still owns where it actually is.
 	var look := _look
@@ -307,6 +375,9 @@ func _draw() -> void:
 		"rows": _rows,
 		"fly_row": _fly_row,
 		"animate_idle": _animate_idle,
+		"feet": _feet,
+		"hover": _hover,
+		"size": float(_anchor_sheet.get("size", 1.0)),
 		"idle_cols": _idle_cols,
 		"idle_fps": _idle_fps,
 	})

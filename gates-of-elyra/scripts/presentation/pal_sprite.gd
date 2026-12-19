@@ -18,7 +18,7 @@ extends RefCounted
 ## gentle vertical scale about the ground line (which can shimmer a touch, but stays subtle).
 
 const MOVE_GATE := 4.0   # px/sec of eased motion that counts as "moving"
-const FOOT_Y := 8.0      # feet sit at origin+8, like SpriteActor/SpriteSlot
+const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far below the origin (the old rule)
 
 
 ## params: look (Vector2 facing/attention), speed (px/s), time (s), bounce (px, +down), squash
@@ -27,7 +27,12 @@ const FOOT_Y := 8.0      # feet sit at origin+8, like SpriteActor/SpriteSlot
 ##         default white: Lingerlong tints a companion standing in a painted evening). cfg:
 ##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up}, fly_row (-1 if none),
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
-##         the motion columns, 0 = none: rest on col 0), idle_fps.
+##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
+##         PalView.foot_gaps: the drawn feet land exactly on the origin), hover (px a floater's underside is drawn
+##         above it), size (the species' size, for hover).
+##
+## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
+## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
 	if tex == null:
 		return
@@ -72,16 +77,27 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var region := Rect2(col * fw, row * fh, fw, fh)
 	# A smooth "@2x" sheet (Bobbledown's creatures) has cells twice the world size, drawn at `scale` 0.5.
 	var sc: float = cfg.get("scale", 1.0)
-	var dest := Rect2(-fw * 0.5 * sc, FOOT_Y - fh * sc, fw * sc, fh * sc)
+	var dest := Rect2(-fw * 0.5 * sc, cell_bottom(cfg, row) - fh * sc, fw * sc, fh * sc)
 
 	# Fold the left-facing mirror, the reaction squash (scaled about the ground line so it pops from
 	# its feet, not its centre) and the idle bounce into one transform. With squash=0, bounce=0 and
 	# no flip this is the identity — so an ambient pal renders pixel-for-pixel as it did untransformed.
 	var sy := 1.0 + squash
 	var sx := -1.0 if flip else 1.0
-	ci.draw_set_transform(offset + Vector2(0.0, FOOT_Y * (1.0 - sy) + bounce), tilt, Vector2(sx, sy))
+	ci.draw_set_transform(offset + Vector2(0.0, bounce), tilt, Vector2(sx, sy))
 	ci.draw_texture_rect_region(tex, dest, region, params.get("modulate", Color.WHITE))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## How far below the origin the cell's bottom edge is drawn for facing `row`: the art's gap under the feet,
+## scaled, so the feet stand on the origin; a hovering creature ("hover" px, PalView.hover_of) is raised that
+## much, its underside in the air. A sheet with no gaps known keeps the old HOVER_Y.
+static func cell_bottom(cfg: Dictionary, row: int) -> float:
+	var feet: Array = cfg.get("feet", [])
+	if feet.is_empty():
+		return HOVER_Y
+	var size := float(cfg.get("size", 1.0))
+	return float(feet[clampi(row, 0, feet.size() - 1)]) * float(cfg.get("scale", 1.0)) - float(cfg.get("hover", 0.0)) * size
 
 
 ## The right-handed facing row for a look vector, plus whether to mirror (the left family).

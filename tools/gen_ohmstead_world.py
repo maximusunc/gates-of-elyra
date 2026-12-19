@@ -196,7 +196,7 @@ PICTURES = [
 OHMSTEAD = {
     # IN CIRCUIT: anyone standing on the same bright line is in circuit with whoever is next along it.
     "current": {
-        "major": BIG, "tol": 9.0, "max_len": 768.0, "foot": 6.0,
+        "major": BIG, "tol": 9.0, "max_len": 768.0,
         "join_after": 2.6, "join_gap": [44.0, 76.0], "loop_span": 768.0,
         "lines": {
             "first": "You're standing on one of the bright lines. Anyone else on it is in circuit with you.",

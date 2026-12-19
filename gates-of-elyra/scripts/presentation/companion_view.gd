@@ -511,6 +511,15 @@ func is_airborne() -> bool:
 	return _form_tex != null and int(_form_sheet.get("fly_row", -1)) >= 0 and velocity.length() > PalSprite.MOVE_GATE
 
 
+## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin, lifted while it perches.
+func anchor(name: String) -> Vector2:
+	if name == "ground":
+		return Vector2.ZERO
+	if _form_tex == null:   # the classic procedural rig, a small body
+		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
+	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown)
+
+
 func is_perched() -> bool:
 	return _perch != Vector2.INF and not _perch_down
 
@@ -1414,7 +1423,8 @@ func _head_y(full_y: float) -> float:
 		return full_y
 	var y := full_y + float(_form_sheet.get("head_top", 3.0)) - 3.0
 	var size := float(_form_sheet.get("size", 1.0))
-	return PalSprite.FOOT_Y + (y - PalSprite.FOOT_Y) * size
+	# `full_y` was tuned with the cell's bottom 8 px below the origin; the cell now sits where the feet land on it
+	return PalSprite.cell_bottom(_form_sheet, 0) + (y - PalSprite.HOVER_Y) * size
 
 
 ## Render the floating emotes: each fades in fast, drifts upward, then fades out, drawn

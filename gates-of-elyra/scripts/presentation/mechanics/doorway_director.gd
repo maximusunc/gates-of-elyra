@@ -273,7 +273,7 @@ func _draw_figure(ci: CanvasItem) -> void:
 	sheet["scale"] = float(sheet.get("scale", 1.0)) * s
 	PalSprite.draw(ci, pose["tex"], {
 		"look": look, "speed": 40.0 if walking else 0.0, "time": _time,
-		"offset": feet - Vector2(0, PalSprite.FOOT_Y), "modulate": tint,
+		"offset": feet, "modulate": tint,   # PalSprite stands the feet on the offset
 	}, sheet)
 
 
