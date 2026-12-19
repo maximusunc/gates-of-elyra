@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev tool: screenshot LINGERLONG's painting (its secret way) at its moments, to LOOK at them. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_doorway.gd -- <out_dir> [species]
-## Saves doorway_notice.png (the companion pointing at the painting), doorway_hop.png (hopping up into it, zoomed
+## Saves doorway_notice.png (the companion pointing at the painting), doorway_hop.png (walking into it, zoomed
 ## in), doorway_inside.png (it waits in the picture, the painting glowing), doorway_inside_close.png (the same, zoomed in), doorway_arrival.png (just landed on the terrace),
 ## doorway_terrace.png (the terrace laid out, with the home keepsake set beside the table to compare).
 

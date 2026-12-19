@@ -4,8 +4,8 @@ extends SceneTree
 ##   * the doorway director is running, no arch stands in the pool any more, the place card is already on the
 ##     terrace (reveal "doorway": being there IS the reveal), and walking up to the painting yourself does nothing;
 ##   * near the painting your companion notices it and points; "Go look" is on offer; a tap on it is an order;
-##   * it trots to just under it, looks up, and hops up into the picture (drawn in front of the wall on the way up,
-##     then inside the canvas): its body hidden (and set down on the terrace, where a friend's screen sees it), its
+##   * it trots up to it, sniffs, and walks into the full-length picture (drawn in front of the wall for its last
+##     step, then inside the canvas): its body hidden (and set down on the terrace, where a friend's screen sees it), its
 ##     mind paused, and the painting is open;
 ##   * walking up into the painting takes you both to the terrace: the sky goes to midnight, the camera is put
 ##     there, your companion is beside you and its own again;
@@ -60,8 +60,8 @@ func _play() -> void:
 	_check(dd != null, "the doorway director is running")
 	_check(_world.arch_view("late_arch") == null, "no arch stands in the pool any more")
 	_check(late != null and late.position.distance_to(at) < 1.0, "the painting hangs in the north wall")
-	_check(late != null and late.doorway_rect().size == Vector2(40, 37) and late.doorway_rect().end.y < -40.0,
-		"its doorway is the canvas, above the floor (%s)" % (late.doorway_rect() if late != null else Rect2()))
+	_check(late != null and late.doorway_rect().size == Vector2(44, 75) and late.doorway_rect().end.y > -8.0,
+		"its doorway is the canvas, full length, down to the floor (%s)" % (late.doorway_rect() if late != null else Rect2()))
 	if dd == null:
 		_finish()
 		return
@@ -100,9 +100,9 @@ func _play() -> void:
 	_check(dd.on_tap(gate.door_middle()), "a tap on the painting is an order")
 	_check(gate.is_busy(), "it sets off")
 	var hopping := _run_until(dd, comp, func() -> bool: return not dd._figure.is_empty(), 15.0)
-	_check(hopping and dd._figure_in_front(late), "it hops up from the floor in front of the wall")
+	_check(hopping and dd._figure_in_front(late), "it walks up to the painting in front of the wall")
 	var opened := _run_until(dd, comp, func() -> bool: return gate.is_open(), 5.0)
-	_check(opened, "and on up into the picture")
+	_check(opened, "and on into the picture")
 	_check(not dd._figure_in_front(late) and late.doorway_rect().has_point(dd._figure_feet()), "inside the canvas, behind the frame")
 	_check(not comp.visible and not comp.is_processing(), "its body is hidden and its mind paused while it waits in there")
 	_check(PlazaRealm.floor_at(spec["plaza"], comp.position).get("id", "") == "evening_terrace", "its real place is the terrace (a friend sees it vanish)")

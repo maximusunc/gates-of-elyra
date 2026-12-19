@@ -70,8 +70,8 @@ BAR_TOP = 40          # 20 world deep
 BAR_FACE = 68         # 34 world tall
 BAR_HEAD = 48         # room above the counter for what stands on it
 RETURN_LEN = 200      # 100 world: the bar's return, running up to the wall
-PAINT_FRAME = (30, 60, 130, 154)     # the painting's gilt frame on its wall piece (2x px)...
-PAINT_CANVAS = (40, 70, 120, 144)    # ...and its canvas: 40 x 37 world, its foot 44 world over the floor
+PAINT_FRAME = (26, 62, 134, 232)     # the painting's gilt frame on its wall piece (2x px), standing on the floor...
+PAINT_CANVAS = (36, 72, 124, 222)    # ...and its canvas: 44 x 75 world, its foot 5 world over the floor (full length)
 GILT = (0.86, 0.66, 0.34)
 GLOBE = (1.0, 0.89, 0.63)
 
@@ -248,8 +248,6 @@ def wall_piece(kind):
         # a little brass picture light over the frame
         tube(gb, [(64, fy0 - 2), (96, fy0 - 2)], 2.4, alb=BRASS, gloss=0.9)
         tube(gb, [(80, fy0 - 2), (80, fy0 + 4)], 1.4, alb=BRASS, gloss=0.9)
-        # a small brass plate under it, with nothing written on it
-        rrect_slab(gb, 70, fy1 + 2, 90, fy1 + 8, 1.0, BRASS, mat=MAT_METAL, gloss=0.9)
     elif kind == "door":
         _wall_face(gb, seed)
         x0, x1, top = 32, 128, 74
@@ -307,7 +305,7 @@ def painting_view(kind="midnight"):
     cx0, cy0, cx1, cy1 = PAINT_CANVAS
     m = (X >= cx0 - 1) & (X <= cx1 + 1) & (Y >= cy0 - 1) & (Y <= cy1 + 1)
     cx = (cx0 + cx1) / 2
-    horizon = cy0 + 40
+    horizon = cy0 + 64
     sky = ll._sky(Y, cy0, horizon, [(0, (0.03, 0.04, 0.12)), (0.55, (0.07, 0.08, 0.22)), (0.9, (0.18, 0.15, 0.36)),
                                      (1.0, (0.30, 0.22, 0.42))])
     floor, _z = ll._checker_floor(X, Y, cx, horizon, (0.30, 0.30, 0.44), (0.17, 0.17, 0.30), tile=20.0, cam=20.0)
@@ -325,7 +323,7 @@ def painting_view(kind="midnight"):
     for lx in (cx - 30, cx + 30):
         tube(gb, [(lx, horizon + 20), (lx, horizon - 6)], 1.1, alb=BRASS, gloss=0.6)
         sphere(gb, lx, horizon - 9, 3.6, 3.6, alb=GLOBE, mat=MAT_EMIT)
-    tx, ty = cx, horizon + 24
+    tx, ty = cx, horizon + 26
     tube(gb, [(tx, ty), (tx, ty - 9)], 1.3, alb=BRASS, gloss=0.6)
     slab(gb, gb.mask_ellipse(tx, ty - 10, 10, 3.2), face=UP, radius=0.8, alb=(0.90, 0.84, 0.92), gloss=0.5, vein=0)
     sphere(gb, tx - 10, ty - 4, 3.0, 5.0, alb=(0.62, 0.42, 0.56), mat=MAT_MATTE, gloss=0.2)

@@ -885,8 +885,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   Art: `gates-of-elyra/tools/gen_lingerlong.py` over `tools/softart/lingerlong.py` and `tools/softart/lounge.py`.
 > - **Secret:** a painting in the north wall, just west of the back door, shows the terrace at a deep starry **midnight**
 >   (`midnight_painting`, an `ArchView` with the `painting` art; once an arch in the pool). Walk up to it and it's only
->   paint. Send your companion (tap the painting, or **Go look**; any shape): it trots under it, looks up, hops up INTO
->   the picture and stands there small, looking back, holding the door (7 to 16 s by bond). Walk up after it and you are
+>   paint. Send your companion (tap the painting, or **Go look**; any shape): the painting is full length, so it walks
+>   INTO the picture and stands there small, looking back, holding the door (7 to 16 s by bond). Walk in after it and you are
 >   both on the far terrace under the stars: a table laid for two, and a place card with both your names on it. The
 >   arch there shows the lounge's dusk and always takes you back. Not following is never a failure: it comes back out,
 >   ask again. New reveal type `doorway` (server: "this world, standing at it"). Pure `DoorwayGate` (`scripts/world`,

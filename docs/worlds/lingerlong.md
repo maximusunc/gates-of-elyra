@@ -18,8 +18,9 @@ place to meet, everyone ran late, so it waited), only now it waits with the cand
 - **The secret** works as before, but its doorway is now a **painting** in the north wall, just west of the back door
   (the owner's choice: the arch stood alone in the pool and looked out of place). It shows the terrace at a deep
   starry midnight with a table laid for two (`ll_painting_midnight@2x.png` under the gilt frame `ll_wall_painting@2x.png`,
-  both from `lounge.py`). Your companion trots under it, looks up and hops up into it, and waits there small, looking
-  back at you; walk up into it and you are both on the far terrace, where the table for two sits under the stars. On
+  both from `lounge.py`). It is full length, standing on the floor like a door. Your companion trots up to it, sniffs,
+  and walks in, and waits there small on the painted floor, looking back at you; walk in after it and you are both on
+  the far terrace, where the table for two sits under the stars. On
   your own it's only paint. The terrace's arch (showing the lounge's dusk) brings you back to the floor in front of
   the painting. The pool is open water again. Spec: `doorway` (`arch: midnight_painting`, `line` -12, `back_line`,
   `middle`, `figure_from`, `hop`), the building `midnight_painting` (`"art": "painting"`). Shots: `tests/shot_doorway.gd`,

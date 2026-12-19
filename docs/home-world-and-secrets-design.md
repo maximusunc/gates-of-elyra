@@ -1868,13 +1868,14 @@ marble try). The builder then chose, open for review:
 
 28. **The secret's doorway is a painting** (the owner's choice, 2026-12-19: the arch stood alone in the pool and looked
     out of place). It hangs in the north wall just west of the back door (`midnight_painting`, an `ArchView` with the
-    lounge's `painting` art: a gilt frame round a see-through canvas, the midnight terrace painted under it). Your
-    companion trots to just under it, looks up, and hops up into it (drawn in front of the wall on the way up, then
-    small inside the canvas, looking back); walk up into it after it and you are on the terrace. Walk up to it on your
+    lounge's `painting` art: a gilt frame round a see-through canvas, the midnight terrace painted under it). It is
+    full length, standing on the floor like a door (the owner's ask: at first it hung higher and the companion hopped
+    up the wall). Your companion trots up to it, sniffs, and walks in (drawn in front of the wall for its last step,
+    then small on the painted floor, looking back); walk in after it and you are on the terrace. Walk up to it on your
     own and "It's only paint, for now." The terrace's way back is still an arch, set down in front of the painting.
     The pool is open water again. Gate changes: a negative `line` (a crossing line south of a wall's foot, since you
     can only walk up to it), `back_line` for the terrace's arch, `middle` (the doorway's middle, up on the wall); the
-    director's `figure_from` and `hop`.
+    director's `figure_from` and `hop` (0 now that it is full length).
 
 **Known rough edges:** the perched companion is small at normal zoom; the bartenders don't walk; nothing was
 measured on the web build; the way back from the terrace is still a free-standing arch (it could be a painting of

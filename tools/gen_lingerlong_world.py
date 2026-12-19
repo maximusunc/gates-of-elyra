@@ -170,34 +170,35 @@ BUILDINGS.append({"id": "midnight_painting", "view": "arch", "art": "painting", 
                   "rect": [PAINTING_X - 40, -172, 80, 12], "h": 120, "solid_rects": []})
 # ── the doorway: the painting's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
 # A painting on the north wall, beside the back door, shows the terrace at a deep starry midnight, a table laid for
-# two. Walk up to it yourself and it is only paint; send your companion (tap the painting, or Go look near it) and it
-# trots to just under it, looks up, and hops up INTO the picture, and while it waits in there, small, looking back
-# at you, the painting is open: walk up into it and you are both on the midnight terrace (`through`). The terrace's
+# two. It is full length, standing on the floor like a door. Walk up to it yourself and it is only paint; send your
+# companion (tap the painting, or Go look near it) and it trots up to it, sniffs at the canvas, and walks INTO the
+# picture, and while it waits in there, small, looking back at you, the painting is open: walk into it and you are
+# both on the midnight terrace (`through`). The terrace's
 # arch (`back_at`, showing the lounge's dusk) takes you back to the floor in front of the painting (`back_to`).
 # The crossing line is `line` px SOUTH of the wall's foot (a negative `line`), since you can only walk up to a wall.
 DOORWAY = {
     "arch": "midnight_painting", "at": [PAINTING_X, -160], "through": [14, -1834], "back_arch": "return_arch",
     "back_at": [100, -1812], "back_to": [PAINTING_X, -118],
     "beside": [-22, 14],
-    "middle": -62, "figure_from": [0, 18], "hop": 12, "inside_at": [-4, -50], "inside_scale": 0.42,
-    "ask_range": 380, "tap_radius": 34, "threshold": 18, "reach": 10,
+    "middle": -43, "figure_from": [0, 18], "hop": 0, "inside_at": [-4, -24], "inside_scale": 0.55,
+    "ask_range": 380, "tap_radius": 40, "threshold": 18, "reach": 10,
     "go_speed": 92, "run_speed": 128, "run_distance": 240, "go_patience": 8, "pet_pause": 2.5,
     "sniff_low": 1.8, "sniff_high": 1.0, "step_seconds": 1.6, "vanish": 0.06,
     "hold_low": 7.0, "hold_high": 16.0, "out_seconds": 1.4, "cooldown": 1.2,
     "door_half_width": 22, "line": -12, "back_line": 4, "step_max": 48,
     "notice_range_low": 260, "notice_range_high": 560, "notice_cooldown_low": 16, "notice_cooldown_high": 7, "notice_hold": 2.4,
     "lines": {
-        "notice": "Your companion keeps looking up at the painting by the back door. A terrace at midnight, a table laid for two.",
+        "notice": "Your companion keeps looking at the painting by the back door. A terrace at midnight, a table laid for two.",
         "set_off": "Your companion sets off for the painting by the back door.",
         "busy": "Your companion is already on its way to the painting.",
-        "sniff": "It sits under the painting and looks up at it, ears up.",
-        "inside": "Your companion hops up into the painting and turns to look back at you. It's waiting.",
-        "came_out": "Your companion hops back down out of the painting and finds you. Ask again whenever you like.",
-        "called_out": "Your companion hops down out of the painting and comes to you.",
+        "sniff": "It sniffs at the edge of the canvas, ears up.",
+        "inside": "Your companion walks into the painting and turns to look back at you. It's waiting.",
+        "came_out": "Your companion trots back out of the painting and finds you. Ask again whenever you like.",
+        "called_out": "Your companion trots out of the painting and comes to you.",
         "called_off": "Your companion leaves the painting for now and comes to you.",
         "lost_way": "Your companion can't find its way to the painting from here.",
         "plain_through": "Your nose nearly touches the canvas. It's only paint, for now. Your companion looks up at it.",
-        "through": "You step up into the painting after it, into the middle of the night.",
+        "through": "You step into the painting after it, into the middle of the night.",
         "back": "You step back into the lounge's evening, in front of the painting. It waited for you too.",
     },
 }
