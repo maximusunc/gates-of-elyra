@@ -13,12 +13,13 @@ drifting below. You can only stand on a floor or in the pool (PlazaRealm fences 
 
 Regions, south to north: the Arrival Steps (where you come in), the Fountain Court with the wishing fountain
 in its middle, the Palm Court (west) and the Gallery of Nobodies (east), the Pool Deck, and the Pool, whose
-far edge is the edge of the world. Five arches stand about the plaza, and each is a door to exactly where you
-already are. Except the Late Arch, which stands in the pool and runs a little late: it opens on the evening
-the plaza has been saving, a little terrace floating on its own far to the north.
+far edge is the edge of the world. (Since 2026-12 it is a candlelit lounge with a night terrace out of its back
+door; see docs/worlds/lingerlong.md.) Beside the back door hangs a painting of the terrace at midnight, a table
+laid for two under the stars: the midnight the lounge has been saving, a little terrace floating on its own far
+to the north.
 
 Its one SECRET (reveal type "doorway"): the place card on the table for two, on that terrace. The way there is
-the Late Arch (the `doorway` block; the mechanic itself comes later).
+the painting (the `doorway` block): only your companion can go into it first.
 
 Everything is hand-authored and symmetric, because it is architecture, not scatter. Standing art's foot lines
 come from gates-of-elyra/data/ll_details.json (the art's reflection margin) when it exists.
@@ -29,6 +30,10 @@ Run from the repo root:  python3 tools/gen_lingerlong_world.py
 import json
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig_people  # noqa: E402
 
 S = "res://assets/sprites/"
 BOUNDS_MIN = (-1600, -2200)
@@ -49,40 +54,55 @@ def hexc(h, a=None):
 
 ROSE, MINT, LILAC, PEACH, DUSK = hexc("#f3c9d3"), hexc("#bfe6d8"), hexc("#d9cdf5"), hexc("#fbd9bf"), hexc("#8f86c9")
 MARBLE, BRASS, CUSHION, PEARL = hexc("#f6efe6"), hexc("#e9c46a"), hexc("#f29bb5"), hexc("#fff6e6")
+# the lounge's velvets (chair pads, stools, booth benches: the props' tint layer)
+VELVETS = [hexc("#7a2f52"), hexc("#2f5f63"), hexc("#8a4a2c"), hexc("#5a3a7a"), hexc("#94304a")]
+PLUM_V, TEAL_V, RUST_V, GRAPE_V, ROSE_V = VELVETS
+WALNUT_C = hexc("#6a4330")
 
 # ── the floors and the pool (x0, y0, x1, y1) ────────────────────────────────────────────────────────
+# South to north: the porch (where you come in), the LOUNGE (a candlelit room on the slab: wood floor, walls all
+# round, the bar along its north-west, booths down its east wall, the little fountain in its middle), the night
+# TERRACE out of its back door, the pool (whose far edge is the edge of the world), and far off on its own, the
+# midnight terrace the painting opens on.
+ROOM = (-840, -180, 840, 880)                      # the lounge, walls included
+IN = (-820, -160, 820, 860)                        # its floor inside the walls
 FLOORS = [
-    ("fountain_court", (-900, -300, 900, 900), ROSE),
-    ("arrival_steps", (-260, 900, 260, 1120), ROSE),
-    ("palm_court", (-1380, -200, -900, 620), PEACH),
-    ("gallery_of_nobodies", (900, -200, 1380, 620), LILAC),
-    ("pool_deck", (-1100, -460, 1100, -300), MINT),
-    ("evening_terrace", (-200, -2000, 200, -1760), DUSK),
+    ("lounge", ROOM, hexc("#5e3a26"), hexc("#8c5b3b"), "wood"),
+    ("porch", (-300, 880, 300, 1120), hexc("#6f6383"), hexc("#8a7c9c"), "marble"),
+    ("night_terrace", (-1000, -460, 1000, -180), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
+    ("evening_terrace", (-200, -2000, 200, -1760), hexc("#25233f"), hexc("#363256"), "marble"),
 ]
-POOL = (-1100, -1000, 1100, -460)
-TERRACE = FLOORS[5][1]
+POOL = (-1000, -1000, 1000, -460)
+TERRACE = FLOORS[3][1]
 EVENING = {"rect": [TERRACE[0] - 360, TERRACE[1] - 200, TERRACE[2] + 360, TERRACE[3] + 260], "from_y": -1500}
+RUGS = [
+    {"id": "west_rug", "rect": [-700, 190, -400, 750], "field": hexc("#5c2238"), "trim": hexc("#c89a52")},
+    {"id": "east_rug", "rect": [390, 190, 690, 750], "field": hexc("#3e3566"), "trim": hexc("#c89a52")},
+    {"id": "runner", "rect": [-44, 560, 44, 856], "field": hexc("#6e2a3c"), "trim": hexc("#d6aa5e")},
+    {"id": "window_rug", "rect": [110, -150, 720, -40], "field": hexc("#5c2238"), "trim": hexc("#c89a52")},
+]
 PLAZA = {
     "tile": 40,
     "edge_radius": 4.0,
-    "floors": [{"id": f, "rect": list(r), "tile_b": c} for f, r, c in FLOORS],
+    "plank_w": 10, "plank_l": 76,
+    "floors": [dict({"id": f, "rect": list(r), "tile_b": b, "tile_a": a}, **({"style": st} if st != "marble" else {}))
+               for f, r, b, a, st in FLOORS],
     "pool": {"rect": list(POOL)},
     "evening": EVENING,
+    "rugs": [{"rect": r["rect"], "field": r["field"], "trim": r["trim"]} for r in RUGS],
+    "light": {"map": "res://assets/sprites/ll_lightmap.png", "rect": [-1100, -1100, 1100, 1200]},
 }
 
 REGIONS = [
-    ("arrival_steps", (-260, 900), (260, 1200), PEACH),
-    ("fountain_court", (-900, -300), (900, 900), ROSE),
-    ("palm_court", (-1380, -200), (-900, 620), PEACH),
-    ("gallery_of_nobodies", (900, -200), (1380, 620), LILAC),
-    ("pool_deck", (-1100, -460), (1100, -300), MINT),
-    ("the_pool", (-1100, -1000), (1100, -460), [0.66, 0.9, 0.94]),
+    ("the_porch", (-300, 880), (300, 1200), PEACH),
+    ("the_lounge", (-840, -180), (840, 880), ROSE),
+    ("the_bar", (-840, -180), (-240, 60), ROSE),
+    ("night_terrace", (-1000, -460), (1000, -180), DUSK),
+    ("the_pool", (-1000, -1000), (1000, -460), [0.66, 0.9, 0.94]),
     ("evening_terrace", (-200, -2000), (200, -1760), DUSK),
 ]
 
 # ── standing art: sizes (world px) and foot lines ───────────────────────────────────────────────────
-# The baked floor reflection hangs below each standing sprite's foot; ll_details.json says how far (world px
-# from the image's bottom edge up to the foot line). Until the art lands, a guess of about a seventh of its height.
 SIZES = {
     "ll_palm_a_trunk": (64, 112), "ll_palm_b_trunk": (64, 112), "ll_palm_c_trunk": (64, 112),
     "ll_great_palm_trunk": (112, 180), "ll_column": (28, 92), "ll_column_broken": (28, 44),
@@ -92,8 +112,16 @@ SIZES = {
     "ll_plaque": (22, 26), "ll_urn": (22, 30), "ll_pool_rail": (20, 26), "ll_ball": (20, 20),
     "ll_table_set": (48, 40), "ll_chair": (20, 30), "ll_cushion": (22, 12), "ll_place_card": (12, 10),
 }
+LOUNGE_TALL = ["ll_wall_panel", "ll_wall_picture", "ll_wall_sconce", "ll_wall_window", "ll_wall_bottles", "ll_wall_door",
+               "ll_wall_side", "ll_wall_side_end", "ll_wall_low", "ll_wall_post", "ll_bar_a", "ll_bar_b", "ll_bar_c",
+               "ll_bar_end", "ll_bar_return", "ll_round_table_a", "ll_round_table_b", "ll_round_table_c", "ll_booth_table",
+               "ll_booth_back", "ll_floor_lamp"]
+LOUNGE_PROPS = ["ll_settee_s", "ll_settee_n", "ll_chair_s", "ll_chair_n", "ll_chair_e", "ll_chair_w", "ll_stool", "ll_booth_s", "ll_booth_seat"]
 DETAILS_PATH = "gates-of-elyra/data/ll_details.json"
 DETAILS = json.load(open(DETAILS_PATH)) if os.path.exists(DETAILS_PATH) else {}
+for _s in LOUNGE_TALL + LOUNGE_PROPS:
+    if _s in DETAILS:
+        SIZES[_s] = (DETAILS[_s]["w"], DETAILS[_s]["h"])
 GUESSED = []
 
 
@@ -112,120 +140,172 @@ def height(stem):
     return float(SIZES[stem][1])
 
 
-# ── the fountain and the arches ─────────────────────────────────────────────────────────────────────
-FOUNTAIN_C = (0, 240)
-FOUNTAIN = {"id": "wishing_fountain", "center": list(FOUNTAIN_C), "radius": 72}
-# The basin is a wide oval seen at a slant, so it blocks as a flat capsule (a fence with nothing drawn), not a
-# circle of 72: a circle would keep you so far off that the fountain could not be examined from anywhere.
-FENCES = [{"from": [FOUNTAIN_C[0] - 50, FOUNTAIN_C[1] - 4], "to": [FOUNTAIN_C[0] + 50, FOUNTAIN_C[1] - 4], "thickness": 64}]
+# ── the fountain and the doorway ─────────────────────────────────────────────────────────────────────
+FOUNTAIN_SCALE = 0.62
+FOUNTAIN_C = (0, 400)
+FOUNTAIN = {"id": "wishing_fountain", "center": list(FOUNTAIN_C), "radius": round(72 * FOUNTAIN_SCALE)}
+FENCES = [{"from": [FOUNTAIN_C[0] - 31, FOUNTAIN_C[1] - 3], "to": [FOUNTAIN_C[0] + 31, FOUNTAIN_C[1] - 3], "thickness": 40}]
 
-ARCH_W, ARCH_DOOR, ARCH_DEPTH = 96, 52, 12
-ARCHES = [
-    ("promenade_arch", (0, 640), None),
-    ("palm_arch", (-1140, -60), None),
-    ("gallery_arch", (1140, -60), None),
-    ("deck_arch", (-700, -380), None),
-    ("late_arch", (620, -900), "dusk"),
-    ("return_arch", (100, -1812), "noon"),   # the terrace's way back: east of the table, clear of it (see the doorway)
+PAINTING_X = -160    # the painting hangs in the north wall here, west of the back door (a wall piece of its own)
+EASEL_AT = (100, -1812)   # the way back: a painting of the lounge on an easel, east of the table, clear of it
+EASEL_HALF = 36           # half its width, legs and all
+
+# Both ends of the doorway are ArchViews (the gate calls them "arches"): the lounge's `painting` art (a gilt frame
+# round a see-through canvas, the midnight drawn under it), whose collision is the wall's own fence, and the
+# terrace's `easel` art (the same frame on an easel), with small solids for the frame's sides and the legs' feet so
+# you go in through the canvas.
+_ex, _ey = EASEL_AT
+BUILDINGS = [
+    {"id": "midnight_painting", "view": "arch", "art": "painting", "picture": "midnight",
+     "rect": [PAINTING_X - 40, -172, 80, 12], "h": 120, "solid_rects": []},
+    {"id": "lounge_painting", "view": "arch", "art": "easel", "picture": "lounge",
+     "rect": [_ex - EASEL_HALF, _ey - 8, 2 * EASEL_HALF, 8], "h": 120,
+     "solid_rects": [[_ex - 30, _ey - 6, 6, 6], [_ex + 24, _ey - 6, 6, 6],
+                     [_ex - EASEL_HALF - 2, _ey - 6, 6, 6], [_ex + EASEL_HALF - 4, _ey - 6, 6, 6]]},
 ]
-
-
-def arch(id, pos, view):
-    x, y = pos
-    leg = (ARCH_W - ARCH_DOOR) // 2
-    b = {"id": id, "view": "arch", "rect": [x - ARCH_W // 2, y - ARCH_DEPTH, ARCH_W, ARCH_DEPTH], "h": 120,
-         "solid_rects": [[x - ARCH_W // 2, y - ARCH_DEPTH, leg, ARCH_DEPTH], [x + ARCH_DOOR // 2, y - ARCH_DEPTH, leg, ARCH_DEPTH]]}
-    if view:
-        b["picture"] = view
-    return b
-
-
-BUILDINGS = [arch(*a) for a in ARCHES]
-# ── the doorway: the Late Arch's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
-# One arch in the pool shows the evening in its doorway. Walk through it yourself and you come out the other side;
-# send your companion (tap the arch, or Go look near it) and it trots to the threshold, sniffs, and steps into the
-# picture, and while it waits in there the doorway is open: step in from the front and you are both on the terrace
-# (`through`). The terrace's arch (`back_at`, showing the afternoon) takes you back (`back_to`) from either side,
-# always. Every number is the gate's; `lines` are what gets said.
+# ── the doorway: the painting's secret way (DoorwayGate / DoorwayDirector) ─────────────────────────────
+# A painting on the north wall, beside the back door, shows the terrace at a deep starry midnight, a table laid for
+# two. It is full length, standing on the floor like a door. Walk up to it yourself and it is only paint; send your
+# companion (tap the painting, or Go look near it) and it trots up to it, sniffs at the canvas, and walks INTO the
+# picture, and while it waits in there, small, looking back at you, the painting is open: walk into it and you are
+# both on the midnight terrace (`through`). The terrace's
+# painting of the lounge at dusk, on an easel (`back_at`), takes you back to the floor in front of the first (`back_to`).
+# The crossing line is `line` px SOUTH of the wall's foot (a negative `line`), since you can only walk up to a wall.
 DOORWAY = {
-    "arch": "late_arch", "at": [620, -900], "through": [14, -1834], "back_arch": "return_arch",
-    "back_at": [100, -1812], "back_to": [620, -860],
-    "beside": [-22, 14],                     # where the companion lands, from you, on either crossing
-    "inside_at": [-7, -12], "inside_scale": 0.5,   # where it stands in the picture (arch space, from its foot), how small
-    "ask_range": 380, "tap_radius": 48, "threshold": 18, "reach": 10,
+    "arch": "midnight_painting", "at": [PAINTING_X, -160], "through": [14, -1834], "back_arch": "lounge_painting",
+    "back_at": list(EASEL_AT), "back_to": [PAINTING_X, -118],
+    "beside": [-22, 14],
+    "middle": -43, "figure_from": [0, 18], "hop": 0, "inside_at": [-4, -24], "inside_scale": 0.55,
+    "ask_range": 380, "tap_radius": 40, "threshold": 18, "reach": 10,
     "go_speed": 92, "run_speed": 128, "run_distance": 240, "go_patience": 8, "pet_pause": 2.5,
-    "sniff_low": 1.8, "sniff_high": 1.0, "step_seconds": 1.6, "vanish": 0.3,
+    "sniff_low": 1.8, "sniff_high": 1.0, "step_seconds": 1.6, "vanish": 0.06,
     "hold_low": 7.0, "hold_high": 16.0, "out_seconds": 1.4, "cooldown": 1.2,
-    "door_half_width": 20, "line": 4, "step_max": 48,
+    "door_half_width": 22, "line": -12, "back_line": 4, "step_max": 48,
     "notice_range_low": 260, "notice_range_high": 560, "notice_cooldown_low": 16, "notice_cooldown_high": 7, "notice_hold": 2.4,
     "lines": {
-        "notice": "Your companion keeps looking at the arch out in the pool. There's an evening in it.",
-        "set_off": "Your companion sets off for the arch in the pool.",
-        "busy": "Your companion is already on its way to the arch.",
-        "sniff": "It sniffs at the doorway, ears up.",
-        "inside": "Your companion steps into the picture and turns to look back at you. The door is open.",
-        "came_out": "Your companion trots back out of the evening and finds you. Ask again whenever you like.",
-        "called_out": "Your companion hops back out of the picture and comes to you.",
-        "called_off": "Your companion leaves the arch for now and comes to you.",
-        "lost_way": "Your companion can't find its way to the arch from here.",
-        "plain_through": "You come out the other side, back in the pool. The evening stays in the picture.",
-        "through": "You step through after it, into the evening.",
-        "back": "You step back into the afternoon. It waited for you too.",
+        "notice": "Your companion keeps looking at the painting by the back door. A terrace at midnight, a table laid for two.",
+        "set_off": "Your companion sets off for the painting by the back door.",
+        "busy": "Your companion is already on its way to the painting.",
+        "sniff": "It sniffs at the edge of the canvas, ears up.",
+        "inside": "Your companion walks into the painting and turns to look back at you. It's waiting.",
+        "came_out": "Your companion trots back out of the painting and finds you. Ask again whenever you like.",
+        "called_out": "Your companion trots out of the painting and comes to you.",
+        "called_off": "Your companion leaves the painting for now and comes to you.",
+        "lost_way": "Your companion can't find its way to the painting from here.",
+        "plain_through": "Your nose nearly touches the canvas. It's only paint, for now. Your companion looks up at it.",
+        "through": "You step into the painting after it, into the middle of the night.",
+        "back": "You step into the painting of the lounge, and you're back in its evening, by the back door. It waited for you too.",
     },
 }
 
-# ── trees: [x, y, kind] (palms, columns, busts on plinths, lamps, parasols) ──────────────────────────
+# ── trees: [x, y, kind] (walls, the bar, tables, lamps, palms) ───────────────────────────────────────
 TREES = []
 LANDMARKS = []
+LIGHTS = []      # [x, y, radius, strength, colour]: baked into the floor's light map (bake_light_map)
+GLOWS = []       # [x, y, radius, alpha, colour]: soft halos the director draws over everything (candles, lamps)
+CANDLE = [1.0, 0.70, 0.42]
+SCONCE = [1.0, 0.78, 0.52]
+DUSKLIGHT = [0.62, 0.52, 0.86]
 
 
 def tree(x, y, kind):
     TREES.append([x, y, kind])
 
 
-def mirror(x, y, kind):
-    tree(-x, y, kind)
-    tree(x, y, kind)
+# THE WALLS. The north wall, in 80-wide pieces standing on y = -160: shelves of bottles behind the bar, then panels,
+# sconces and a picture, the back door in the middle, tall windows onto the dusk down the east half.
+NORTH = {}
+for k in range(21):
+    x = -800 + 80 * k
+    if x <= -320:
+        kind = "bottles"
+    elif x == 0:
+        kind = "door"
+    elif x < 0:
+        kind = {-240: "panel", -160: "picture", -80: "sconce"}[x]
+    else:
+        kind = {80: "sconce", 160: "window", 240: "sconce", 320: "window", 400: "sconce", 480: "window", 560: "sconce",
+                640: "window", 720: "picture", 800: "panel"}[x]
+    if x == PAINTING_X:
+        kind = "painting"    # not a tree: the doorway's own wall piece (BUILDINGS)
+    NORTH[x] = kind
+    if kind != "painting":
+        tree(x, IN[1], "ll_wall_" + kind)
+    if kind == "sconce":
+        LIGHTS.append([x + 3, IN[1] + 26, 120, 0.55, SCONCE])
+        GLOWS.append([x + 3, IN[1] - 72, 22, 0.35, SCONCE])
+    elif kind == "window":
+        LIGHTS.append([x, IN[1] + 30, 90, 0.22, DUSKLIGHT])
+    elif kind == "bottles":
+        LIGHTS.append([x, IN[1] + 40, 100, 0.30, [1.0, 0.66, 0.46]])
+# the side walls (only their tops show) and the low south wall (a cutaway), with the front doors in it
+for y in range(IN[1] + 80, ROOM[3] + 1, 80):
+    end = y == ROOM[3]
+    for x in (ROOM[0] + 10, ROOM[2] - 10):
+        tree(x, y, "ll_wall_side_end" if end else "ll_wall_side")
+DOOR_HALF = 80
+for s in (-1, 1):
+    for k in range(9):
+        tree(s * (780 - 80 * k), ROOM[3], "ll_wall_low")
+    tree(s * (DOOR_HALF + 10), ROOM[3], "ll_wall_post")
+FENCES += [
+    {"from": [ROOM[0], -170], "to": [-36, -170], "thickness": 20},
+    {"from": [36, -170], "to": [ROOM[2], -170], "thickness": 20},
+    {"from": [ROOM[0] + 10, -170], "to": [ROOM[0] + 10, ROOM[3]], "thickness": 20},
+    {"from": [ROOM[2] - 10, -170], "to": [ROOM[2] - 10, ROOM[3]], "thickness": 20},
+    {"from": [ROOM[0], 870], "to": [-DOOR_HALF, 870], "thickness": 20},
+    {"from": [DOOR_HALF, 870], "to": [ROOM[2], 870], "thickness": 20},
+]
 
+# THE BAR, along the north-west: a counter on y = -40 from the west wall to -260, its return running up to the wall
+# (the bartender's side is closed), stools along its front, the cordial urn in the middle.
+BAR_KINDS = {-780: "a", -700: "c", -620: "a", -540: "b", -460: "a", -380: "c", -300: "end"}
+BAR_Y = -40
+for x, k in BAR_KINDS.items():
+    tree(x, BAR_Y, "ll_bar_" + k)
+    LIGHTS.append([x, BAR_Y + 14, 80, 0.32, CANDLE])
+tree(-270, -60, "ll_bar_return")
+FENCES += [{"from": [ROOM[0], BAR_Y - 10], "to": [-262, BAR_Y - 10], "thickness": 22},
+           {"from": [-270, -170], "to": [-270, BAR_Y - 10], "thickness": 22}]
+GLOWS += [[-540 + dx, BAR_Y - 76, 12, 0.45, c] for dx, c in ((-7, [0.96, 0.62, 0.24]), (0, [0.62, 0.48, 0.92]), (7, [0.40, 0.78, 0.52]))]
+BARTENDERS = [("bartender", -540, rig_people.BARTENDER), ("bartender_2", -720, rig_people.BARTENDER_2),
+              ("bartender_3", -380, rig_people.BARTENDER_3)]
+BARTENDER_Y = -104
 
-PALMS = ["ll_palm_a", "ll_palm_b", "ll_palm_c"]
-# the promenade: an avenue of palms from the arrival steps up to the fountain, lamps between them
-for i, y in enumerate([1070, 950, 830, 710, 570, 450]):
-    mirror(200, y, PALMS[i % 3])
-for y in [1010, 890, 770, 510]:
-    mirror(200, y, "ll_lamp")
-# the court's four corners hold the great palms; lamps along its edges, clear of the joins to the wings
-for x, y in [(-820, -220), (820, -220), (-820, 820), (820, 820)]:
-    LANDMARKS.append({"type": "ll_great_palm", "position": [x, y]})
-for x in [300, 600]:
-    mirror(x, -270, "ll_lamp")
-    mirror(x + 120 if x == 300 else x + 20, 870, "ll_lamp")
-for y in [-120, 700]:
-    mirror(870, y, "ll_lamp")
-# the Palm Court: a palm at each corner, two parasols down the middle
-for x, y in [(-1330, -150), (-950, -150), (-1330, 570), (-950, 570)]:
-    tree(x, y, PALMS[(x + y) % 3])
-for y in [150, 420]:
-    tree(-1140, y, "ll_umbrella")
-tree(-1350, 290, "ll_lamp")
-# the Gallery of Nobodies: four busts floating over their plinths, a column at the back corners, one broken
-BUSTS = [("ll_bust_a", (1040, 170)), ("ll_bust_b", (1240, 170)), ("ll_bust_c", (1040, 410)), ("ll_bust_d", (1240, 410))]
-for kind, (x, y) in BUSTS:
-    tree(x, y, kind)
-tree(1340, -150, "ll_column")
-tree(940, -150, "ll_column")
-tree(1340, 570, "ll_column_broken")
-tree(940, 570, "ll_column")
-tree(1350, 290, "ll_lamp")
-# the Pool Deck: parasols over pairs of loungers, lamps at the ends and either side of the middle (kept open)
-DECK_PARASOLS = [-950, -420, 420, 950]
-for x in DECK_PARASOLS:
-    tree(x, -326, "ll_umbrella")
-for x in [1070, 280]:
-    mirror(x, -316, "ll_lamp")
-# the evening terrace: lamps lit at its corners
-for x, y in [(-176, -1980), (176, -1980), (-176, -1776), (176, -1776)]:
-    tree(x, y, "ll_lamp_lit")
+# THE BAR (Server.Worlds.Lingerlong; docs/worlds/lingerlong.md, "Drinks"): the bartender pours the lounge's own
+# drinks, a coin or two each, one of them today's special (a coin less; DayClock.shuffle, the same on both sides).
+# Nobody is turned away: whatever you can't pay is on the house. Sit anywhere and sip (Server.Tea.sip/2). Their looks
+# (glass, colour, hot or cold) and what a sip of each says are the client's data/drinks.json, since a drink can be sipped
+# in any world; their names, prices and the bar's words are here.
+DRINKS = [
+    {"id": 1203, "key": "ll_moonfruit_spritz", "name": "Moonfruit Spritz", "color": [0.98, 0.88, 0.58], "price": 2,
+     "blurb": "pale gold and fizzing, a slice of moonfruit on the rim"},
+    {"id": 1204, "key": "ll_dusk_cordial", "name": "Dusk Cordial", "color": [0.86, 0.40, 0.52], "price": 2,
+     "blurb": "rose-dark, poured from the big urn, sweet and slow"},
+    {"id": 1205, "key": "ll_starfizz", "name": "Starfizz", "color": [0.56, 0.58, 0.98], "price": 2,
+     "blurb": "violet-blue, and the bubbles glint like tiny stars"},
+    {"id": 1206, "key": "ll_velvet_cocoa", "name": "Velvet Cocoa", "color": [0.52, 0.32, 0.24], "price": 2,
+     "blurb": "hot, thick and dark, in a mug you hold with both hands"},
+    {"id": 1207, "key": "ll_lilac_tonic", "name": "Lilac Tonic", "color": [0.80, 0.68, 0.96], "price": 1,
+     "blurb": "cool and bitter-sweet, with a sprig of lilac"},
+    {"id": 1208, "key": "ll_ember_cider", "name": "Ember Cider", "color": [0.96, 0.58, 0.26], "price": 2,
+     "blurb": "warm amber cider, spiced, steaming gently"},
+]
+BAR = {
+    "at": [-540, -30], "reach": 270, "counter": [-780, -300, -30], "salt": 731, "bartender": "bartender", "bartenders": [b[0] for b in BARTENDERS],
+    "drinks": [{"key": d["key"], "price": d["price"], "name": d["name"], "blurb": d["blurb"]} for d in DRINKS],
+    "lines": {
+        "hello": "The bartender looks up and smiles. \"Sit anywhere you like. What'll it be?\"",
+        "special": "Today's special",
+        "poured": "The bartender pours you a %s. It's in your hand: sit anywhere and sip it.",
+        "on_house": "The bartender pours you a %s and waves your coins away. \"On the house.\"",
+        "away": "Come up to the bar to order.",
+        "sit_first": "Find a seat first. Drinks are for sitting down with.",
+        "ordered_friend": "%s orders something at the bar.",
+        "sipped_friend": "%s sips their drink.",
+        "companion": "Your companion gets a little dish of its own, and laps at it, very pleased.",
+    },
+}
 
 # ── props ───────────────────────────────────────────────────────────────────────────────────────────
 PROPS = []
@@ -247,7 +327,7 @@ def prop(id, type, pos, color, label, lore=None, tags=None, solid=None, radius=N
     return p
 
 
-def seat(id, at, face, off=None, pose=None, pose_lift=None):
+def seat(id, at, face, off=None, pose=None, pose_lift=None, table=None):
     """A seat: `at` is where a sitter stands (its anchor, inside the furniture's collision), `face` the way they look,
     `off` where they step off to when they get up (clear of the furniture; a step south of the anchor if not given).
     `pose` "lie" lies you down (head the way it faces); `pose_lift` raises the sitting or lying figure (SeatLogic)."""
@@ -261,19 +341,114 @@ def seat(id, at, face, off=None, pose=None, pose_lift=None):
         st["pose"] = pose
     if pose_lift is not None:
         st["pose_lift"] = pose_lift
+    if table is not None:
+        # a seat at a table: where it stands and how high its top is, and how high a chair's seat is, so your
+        # companion can sit up with you by its shape (TablePerch: on the table, a free chair, under the table)
+        st["table"] = {"at": [round(table[0]), round(table[1])], "lift": table[2], "seat_lift": table[3]}
     SEATS.append(st)
+
+
+# the stools along the bar: you sit facing it (and the bartender)
+for i, x in enumerate(range(-760, -300, 72)):
+    prop("bar_stool_%d" % (i + 1), "ll_stool", (x, -14), RUST_V if i % 2 else PLUM_V, "a bar stool", solid=False)
+    seat("bar_stool_%d" % (i + 1), (x, -20), (0, -1), (x, 6))
+
+# the bartender, behind the bar (drawn as a real person, a PlayerView in the Soft style, from tools/rig_people.py;
+# its sheet is baked by tests/bake_npc_sheets.gd). Examine her (or Use at the bar) for the drinks.
+# Three of them along it: whoever's nearest serves you.
+for _id, _x, _look in BARTENDERS:
+    _bt = prop(_id, "unseen", (_x, BARTENDER_Y), PLUM_V, "the bartender", tags=["person", "warm", "made"], solid=False,
+               lore="\"Sit anywhere you like. What'll it be?\"")
+    _bt["person"] = {"look": _look}
+    _bt["facing"] = [0, 1]
+
+TABLES = []      # (id, x, y): the round tables and the booths' tables (where a saved seat's card can sit)
+TABLE_LORE = [
+    "A little round table with a candle in amber glass. The candle never seems to burn down. Nobody minds.",
+    "A table for four. Somebody has left a ring from a glass, exactly the size of a ring from a glass.",
+    "The candle on this table leans a little toward whoever sits nearest. It has favourites.",
+]
+
+
+TABLE_LIFT = 22      # how high a round table's top stands (px): a cat or a bird sits up there
+CHAIR_LIFT = 10      # ...and a chair's seat
+BOOTH_LIFT = 17      # a booth's table
+
+
+def table_set(id, x, y, kind, velvet, sides=("n", "s", "e", "w"), lore=None):
+    """A round table (y-sorted, a candle on it) and chairs round it: north of it a chair facing us, south one facing
+    away, a chair either side in profile. Every chair is a seat facing the table."""
+    tree(x, y, "ll_round_table_" + kind)
+    TABLES.append((id, x, y))
+    LIGHTS.append([x, y - 4, 96, 0.95, CANDLE])
+    GLOWS.append([x, y - 30, 24, 0.42, CANDLE])
+    if lore:
+        prop(id, "ll_table_lore", (x, y + 1), WALNUT_C, "a little round table", lore, tags=["table", "candle"], solid=False)
+    tb = (x, y, TABLE_LIFT, CHAIR_LIFT)
+    for s in sides:
+        if s == "n":
+            prop(id + "_n", "ll_chair_s", (x, y - 22), velvet, "a chair", solid=False)
+            seat(id + "_n", (x, y - 26), (0, 1), (x, y - 46), pose_lift=4, table=tb)
+        elif s == "s":
+            prop(id + "_s", "ll_chair_n", (x, y + 28), velvet, "a chair", solid=False)
+            seat(id + "_s", (x, y + 22), (0, -1), (x, y + 46), table=tb)
+        elif s == "e":
+            prop(id + "_e", "ll_chair_w", (x + 32, y + 4), velvet, "a chair", solid=False)
+            seat(id + "_e", (x + 32, y), (-1, 0), (x + 54, y + 4), table=tb)
+        elif s == "w":
+            prop(id + "_w", "ll_chair_e", (x - 32, y + 4), velvet, "a chair", solid=False)
+            seat(id + "_w", (x - 32, y), (1, 0), (x - 54, y + 4), table=tb)
+
+
+# the floor either side of the fountain: tables in staggered rows, close enough to talk across, a candle on every one
+WEST = [(-230, 130), (-230, 360), (-250, 600), (-230, 800), (-450, 240), (-450, 470), (-450, 700), (-650, 130), (-650, 360),
+        (-650, 590), (-650, 800)]
+for i, (x, y) in enumerate(WEST):
+    table_set("west_table_%d" % (i + 1), x, y, "abc"[i % 3], VELVETS[i % len(VELVETS)], lore=TABLE_LORE[i % 3] if i in (1, 4, 8) else None)
+EAST = [(230, 130), (230, 360), (250, 600), (230, 800), (440, 240), (440, 470), (440, 700), (620, 130), (620, 360),
+        (620, 590), (620, 800)]
+for i, (x, y) in enumerate(EAST):
+    table_set("east_table_%d" % (i + 1), x, y, "bca"[i % 3], VELVETS[(i + 2) % len(VELVETS)], lore=TABLE_LORE[2] if i == 5 else None)
+# tables for two under the windows
+for i, x in enumerate([200, 440, 680]):
+    table_set("window_table_%d" % (i + 1), x, -96, "abc"[i], TEAL_V if i % 2 else GRAPE_V, sides=("e", "w"))
+
+# THE BOOTHS, down the east wall: a bench either side of a long table, its back to the room's middle open
+BOOTH_X = 750
+BOOTH_LORE = "A booth. Very private, very velvet. You could stay in here for a long time. People do."
+for i, y in enumerate([60, 200, 340, 480, 620, 760]):
+    bid = "booth_%d" % (i + 1)
+    tree(BOOTH_X, y, "ll_booth_table")
+    TABLES.append((bid, BOOTH_X, y))
+    LIGHTS.append([BOOTH_X, y - 4, 90, 0.9, CANDLE])
+    GLOWS.append([BOOTH_X, y - 26, 22, 0.42, CANDLE])
+    FENCES.append({"from": [BOOTH_X - 20, y - 8], "to": [BOOTH_X + 20, y - 8], "thickness": 18})
+    prop(bid + "_n", "ll_booth_s", (BOOTH_X, y - 30), PLUM_V, "a booth bench", BOOTH_LORE if i == 2 else None, solid=False)
+    prop(bid + "_s", "ll_booth_seat", (BOOTH_X, y + 28), PLUM_V, "a booth bench", solid=False)
+    tree(BOOTH_X, y + 40, "ll_booth_back")
+    FENCES.append({"from": [BOOTH_X - 24, y - 46], "to": [BOOTH_X + 24, y - 46], "thickness": 10})
+    FENCES.append({"from": [BOOTH_X - 24, y + 40], "to": [BOOTH_X + 24, y + 40], "thickness": 8})
+    bt = (BOOTH_X, y, BOOTH_LIFT, CHAIR_LIFT)
+    for k, dx in (("a", -13), ("b", 13)):
+        seat("%s_n%s" % (bid, k), (BOOTH_X + dx, y - 34), (0, 1), (BOOTH_X + dx - 50 if dx < 0 else BOOTH_X - 50, y - 26), pose_lift=4, table=bt)
+        seat("%s_s%s" % (bid, k), (BOOTH_X + dx, y + 22), (0, -1), (BOOTH_X - 50, y + 20), table=bt)
+
+# THE FOUNTAIN, small, in the middle of the room, ringed by velvet benches (all but straight south, where you walk up)
+BENCH_LORE = [
+    "A settee by the little fountain. The velvet is warm, as if someone has only just got up. Nobody has.",
+    "A good settee for waiting. It knows. It has done a great deal of waiting with people.",
+]
 
 
 def bench(id, x, y, lore=None):
     """A bench: drawn low, blocks as a short capsule (so its ends don't stop you dead), two seats facing the fountain."""
-    prop(id, "ll_bench", (x, y), CUSHION, "a bench", lore, solid=False)
-    FENCES.append({"from": [x - 16, y - 7], "to": [x + 16, y - 7], "thickness": 14})
     fx, fy = FOUNTAIN_C[0] - x, FOUNTAIN_C[1] - y
-    face = (fx, fy) if math.hypot(fx, fy) < 400 else (0, 1)
+    face = (fx, fy)
+    away = fy < -0.3 * math.hypot(fx, fy)        # south of the fountain, facing it: we see the settee's back
+    prop(id, "ll_settee_n" if away else "ll_settee_s", (x, y), VELVETS[len(PROPS) % len(VELVETS)], "a settee", lore, solid=False)
+    FENCES.append({"from": [x - 16, y - 7], "to": [x + 16, y - 7], "thickness": 14})
     for k, dx in (("a", -12), ("b", 12)):
-        # you get up off the bench's front (south), or off its back when you were facing north over it
         off_y = y - 24 if face[1] < -0.3 * math.hypot(*face) else y + 10
-        # facing you, a sitter is raised onto the cushion; seen from behind or the side, the bench is low enough
         seat("%s_%s" % (id, k), (x + dx, y - 6), face, (x + dx, off_y),
              pose_lift=4 if face[1] > 0.5 * math.hypot(*face) else None)
 
@@ -282,62 +457,40 @@ LOUNGER_LIFT = 4   # a lier's lift onto a lounger's cushion (tuned by eye)
 
 
 def lounger(id, x, y, face, lore=None):
-    prop(id, "ll_lounger", (x, y), CUSHION, "a lounger", lore, solid=False)
+    prop(id, "ll_lounger", (x, y), PLUM_V, "a lounger", lore, solid=False)
     FENCES.append({"from": [x, y - 36], "to": [x, y - 10], "thickness": 18})
     # lying on it, head at the top end (a lounger runs up the screen: the upright lying figure, eyes shut)
     seat(id, (x, y - 20), (0, -1), (x, y + 10) if face[1] >= 0 else (x, y - 56), pose="lie", pose_lift=LOUNGER_LIFT)
 
 
-# The court: benches ring the fountain (all but straight south, where you walk up to it), the plaque in that gap.
-BENCH_LORE = [
-    "A bench facing the fountain. The cushion is warm, as if someone has only just got up. Nobody has.",
-    "A good bench for waiting. It knows. It has done a great deal of waiting with people.",
-]
+RING_R = 118
 for i, deg in enumerate([0, 45, 135, 180, 225, 270, 315]):
     a = math.radians(deg)
-    bx = FOUNTAIN_C[0] + math.cos(a) * 150
-    by = FOUNTAIN_C[1] + math.sin(a) * 150 + 10
+    bx = FOUNTAIN_C[0] + math.cos(a) * RING_R
+    by = FOUNTAIN_C[1] + math.sin(a) * RING_R * 0.86 + 10
     bench("fountain_bench_%d" % (i + 1), round(bx), round(by), BENCH_LORE[i % 2] if i in (1, 4) else None)
-prop("brass_plaque", "ll_plaque", (0, 392), BRASS, "a brass plaque",
-     "A brass plaque, polished by a great many thumbs. It says: 'LINGERLONG. Built as the place to meet. Five doors, "
-     "and every one of them leads here. One of them leads here later.'", tags=["brass", "words"], solid=True, radius=6)
+prop("brass_plaque", "ll_plaque", (0, FOUNTAIN_C[1] + 128), BRASS, "a brass plaque",
+     "A brass plaque, polished by a great many thumbs. It says: 'LINGERLONG. Built as the place to meet. Everyone was "
+     "late, so it waited, and got cosy while it did. Come in. Sit anywhere.'", tags=["brass", "words"], solid=True, radius=6)
 prop("wishing_fountain", "ll_fountain", FOUNTAIN_C, MARBLE, "the wishing fountain",
-     "The wishing fountain. The water is warm and very clear, and the bottom of the basin glitters with coins from "
+     "The little wishing fountain. The water is warm and very clear, and the bottom of the basin glitters with coins from "
      "everywhere. It remembers every wish. It has never told anyone a single one.", tags=["water", "old", "wishes"], solid=False)
-# urns where the promenade meets the court, planters along the court's south edge
-for x in (-120, 120):
-    prop("promenade_urn_%s" % ("w" if x < 0 else "e"), "ll_urn", (x, 880), MARBLE, "an urn", solid=True, radius=8)
-for i, x in enumerate([-720, -520, 520, 720]):
-    prop("court_planter_%d" % (i + 1), "ll_planter", (x, 880), MARBLE, "a planter of ferns", solid=True, radius=15)
-prop("court_planter_ne", "ll_planter", (700, -260), MARBLE, "a planter of ferns",
-     "Ferns, very green and very content. Somebody waters them. You have never seen who.", solid=True, radius=15)
-prop("court_planter_nw", "ll_planter", (-700, -260), MARBLE, "a planter of ferns", solid=True, radius=15)
+LIGHTS.append([FOUNTAIN_C[0], FOUNTAIN_C[1], 170, 0.42, [0.86, 0.78, 0.92]])
 
-# The Palm Court: two loungers either side of each parasol, planters along the west edge, fern pots by the arch.
-for j, y in enumerate([150, 420]):
-    for side, dx in (("w", -62), ("e", 62)):
-        lounger("palm_lounger_%d%s" % (j + 1, side), -1140 + dx, y + 30, (0, 1),
-                "A lounger under a pink parasol. It is exactly the right amount of shade." if (j, side) == (0, "w") else None)
-for i, y in enumerate([20, 290, 520]):
-    if y != 290:
-        prop("palm_planter_%d" % (i + 1), "ll_planter", (-1350, y), MARBLE, "a planter of ferns", solid=True, radius=15)
-for x in (-1210, -1070):
-    prop("palm_fern_%d" % (1 if x < -1140 else 2), "ll_fern_pot", (x, -52), MARBLE, "a fern in a pot", solid=True, radius=8)
-prop("palm_court_sign", "ll_plaque", (-1000, 300), BRASS, "a little brass sign",
-     "THE PALM COURT. 'Please take your time.' Underneath, smaller: 'You can't not, here.'", solid=True, radius=6)
-
-# The Gallery of Nobodies: the four busts are examined through lore points at their plinths (drawn by the
-# trees above, so nothing is drawn for these), urns by the walls, a sign by the arch.
+# THE NOBODIES: the four busts float over their plinths down the west wall
+BUSTS = [("ll_bust_a", (-786, 150)), ("ll_bust_b", (-786, 350)), ("ll_bust_c", (-786, 550)), ("ll_bust_d", (-786, 750))]
+for kind, (x, y) in BUSTS:
+    tree(x, y, kind)
 BUST_LORE = {
     "ll_bust_a": ("The First to Arrive",
                   "THE FIRST TO ARRIVE, says the plinth. A calm face with a laurel. Early, and not the least bit smug about it. "
                   "It has been keeping an eye on the door for everyone else."),
     "ll_bust_b": ("Whoever Waved Back",
-                  "WHOEVER WAVED BACK. A face under a sun hat, eyes closed, mid-smile. You waved at someone across a square once, "
+                  "WHOEVER WAVED BACK. A face under a sun hat, eyes closed, mid-smile. You waved at someone across a room once, "
                   "and they waved back, and neither of you ever found out who the other was. This is them. Or it's you."),
     "ll_bust_c": ("Someone's Friend",
                   "SOMEONE'S FRIEND. A scarf, a kind face. Not anybody's friend in particular. Everybody has one of these, and "
-                  "the plaza thought they deserved a statue."),
+                  "the lounge thought they deserved a statue."),
     "ll_bust_d": ("The One Who Saved a Seat",
                   "THE ONE WHO SAVED A SEAT. A small fox-like creature, ears up, eyes closed, perfectly patient. Your companion "
                   "looks at it for a long moment, then sits down very straight beside the plinth."),
@@ -345,40 +498,69 @@ BUST_LORE = {
 for kind, (x, y) in BUSTS:
     title, lore = BUST_LORE[kind]
     prop("bust_" + kind[-1], "ll_bust_lore", (x, y + 2), MARBLE, "a bust: %s" % title, lore, tags=["statue", "old"], solid=False)
-for i, (x, y) in enumerate([(940, 290), (1340, 40), (940, 40)]):
-    prop("gallery_urn_%d" % (i + 1), "ll_urn", (x, y), MARBLE, "an urn", solid=True, radius=8)
-prop("gallery_sign", "ll_plaque", (1000, -40), BRASS, "a little brass sign",
-     "THE GALLERY OF NOBODIES. 'None of these people are anyone in particular. Please do not touch the busts. They are "
-     "ticklish.'", solid=True, radius=6)
-for x in (1070, 1210):
-    prop("gallery_fern_%d" % (1 if x < 1140 else 2), "ll_fern_pot", (x, -52), MARBLE, "a fern in a pot", solid=True, radius=8)
+    LIGHTS.append([x + 30, y, 70, 0.22, SCONCE])
 
-# The Pool Deck: a pair of loungers under each parasol, looking out over the water; ladder rails into the pool.
-for x in DECK_PARASOLS:
-    for side, dx in (("w", -34), ("e", 34)):
-        lounger("deck_lounger_%d%s" % (DECK_PARASOLS.index(x) + 1, side), x + dx, -318, (0, -1),
-                "A lounger facing the water. From here the pool runs all the way to the sky and stops." if (x, side) == (420, "e") else None)
+# lamps and palms: floor lamps in the corners and by the bar's end, palms in pots by the doors
+for x, y in [(-790, 840), (790, 845), (-236, -120), (790, -110), (-786, 40), (90, -120)]:
+    tree(x, y, "ll_floor_lamp")
+    LIGHTS.append([x, y, 150, 0.75, SCONCE])
+    GLOWS.append([x, y - 80, 30, 0.30, SCONCE])
+for x, y, k in [(-150, 830, "ll_palm_a"), (150, 830, "ll_palm_b"), (-92, -120, "ll_palm_c"), (110, -40, "ll_palm_a")]:
+    tree(x, y, k)
+# the doorway's warm spill onto the porch, and the dusk through the back door
+LIGHTS += [[0, 880, 120, 0.45, SCONCE], [0, -150, 70, 0.25, DUSKLIGHT]]
+
+# THE PORCH: lamps lit either side of the doors, palms, the way home
+for x in (-230, 230):
+    tree(x, 960, "ll_lamp_lit")
+    LIGHTS.append([x, 960, 130, 0.55, [1.0, 0.86, 0.6]])
+    GLOWS.append([x, 960 - 64, 20, 0.35, [1.0, 0.86, 0.6]])
+for x in (-250, 250):
+    tree(x, 1090, "ll_palm_b")
+prop("porch_sign", "ll_plaque", (110, 960), BRASS, "a little brass sign",
+     "LINGERLONG, says the sign by the door, and under it, smaller: 'Come in. You're not late. Nobody's ever late here.'",
+     solid=True, radius=6)
+
+# THE NIGHT TERRACE, out of the back door: loungers along the pool's edge, a few little tables, palms in the corners,
+# string lights strung from the wall out to posts at the water's edge, lamp posts.
+DECK_PAIRS = [-820, -560, 560, 820]
+for x in DECK_PAIRS:
+    for side, dx in (("w", -22), ("e", 22)):
+        lounger("deck_lounger_%d%s" % (DECK_PAIRS.index(x) + 1, side), x + dx, -322, (0, -1),
+                "A lounger facing the water. From here the pool runs all the way to the stars and stops."
+                if (x, side) == (560, "e") else None)
+for i, (x, y) in enumerate([(-300, -300), (300, -300)]):
+    table_set("terrace_table_%d" % (i + 1), x, y, "ab"[i], GRAPE_V, sides=("e", "w", "n"))
+for x, y in [(-960, -220), (960, -220)]:
+    tree(x, y, "ll_palm_c")
 for x in (-220, 220):
     prop("pool_rail_%s" % ("w" if x < 0 else "e"), "ll_pool_rail", (x, -466), [0.86, 0.9, 0.96], "a chrome rail",
          "A shiny ladder rail into the pool. The pool is only ankle deep. The rail is here for the look of the thing." if x < 0 else None,
          solid=False)
-for i, x in enumerate([-1060, 1060]):
-    prop("deck_planter_%d" % (i + 1), "ll_planter", (x, -400), MARBLE, "a planter of ferns", solid=True, radius=15)
-# pool-edge seats: sit on the coping with your feet in the water
+STRING_POSTS = [-900, -450, 0, 450, 900]
+STRINGS = []
+for x in STRING_POSTS:
+    tree(x, -444, "ll_lamp")
+for i in range(len(STRING_POSTS) - 1):
+    STRINGS.append([[STRING_POSTS[i], -444, 64], [STRING_POSTS[i + 1], -444, 64]])
+for x in (-700, -300, 300, 700):
+    STRINGS.append([[x, -176, 92], [x + (-150 if x < 0 else 150), -444, 64]])
+for a, b in STRINGS:
+    for t in (0.2, 0.5, 0.8):
+        LIGHTS.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 20, 80, 0.28, [1.0, 0.82, 0.55]])
 for i, x in enumerate([-820, -560, -120, 120, 560, 820]):
     seat("pool_edge_%d" % (i + 1), (x, -456), (0, -1))
 
-# The Pool: a beach ball adrift, a sign at the far edge's corner.
+# The Pool: a paper boat adrift, its candle lit
 prop("beach_ball", "ll_ball", (-300, -720), [0.98, 0.62, 0.74], "a beach ball",
-     "A beach ball, drifting on the still water. Nobody remembers bringing it. It has never once drifted off the edge.",
-     tags=["toy", "round"], solid=False)
+     "A beach ball, drifting on the dark water under the stars. Nobody remembers bringing it. It has never once drifted off "
+     "the edge.", tags=["toy", "round"], solid=False)
 
-# The evening terrace: the table for two, a chair, a floor cushion for whoever doesn't want a chair, fern pots. The
-# table stands west of the middle and the return arch east of it, nearer the front, so nothing hides the table.
+# The midnight terrace: the table for two, a chair, a floor cushion for whoever doesn't want a chair, fern pots.
 TABLE = (-56, -1890)
 prop("terrace_table", "ll_table_set", TABLE, MARBLE, "a table for two",
-     "A small round table laid for two, with a candle already lit. One place has a chair. The other has a cushion on the "
-     "floor, just the right height for someone with four legs.", tags=["table", "evening"], solid=False)
+     "A small round table laid for two under more stars than you knew there were, with a candle already lit. One place has a "
+     "chair. The other has a cushion on the floor, just the right height for someone with four legs.", tags=["table", "evening"], solid=False)
 FENCES.append({"from": [TABLE[0] - 10, TABLE[1] - 12], "to": [TABLE[0] + 10, TABLE[1] - 12], "thickness": 22})
 prop("terrace_chair", "ll_chair", (TABLE[0] - 40, TABLE[1] + 2), MARBLE, "a chair", solid=False)
 prop("terrace_cushion", "ll_cushion", (TABLE[0] + 40, TABLE[1] + 6), CUSHION, "a floor cushion", solid=False)
@@ -386,7 +568,8 @@ seat("terrace_chair", (TABLE[0] - 40, TABLE[1] - 2), (1, 0))
 seat("terrace_cushion", (TABLE[0] + 40, TABLE[1] + 2), (-1, 0))
 for x in (-150, 150):
     prop("terrace_fern_%s" % ("w" if x < 0 else "e"), "ll_fern_pot", (x, -1940), MARBLE, "a fern in a pot", solid=True, radius=8)
-
+for x, y in [(-176, -1980), (176, -1980), (-176, -1776), (176, -1776)]:
+    tree(x, y, "ll_lamp_lit")
 # ── LIVING THERE (docs/worlds/lingerlong.md) ────────────────────────────────────────────────────────────
 # The place to meet, lived in: the place that waited for everyone who ran late. Mostly Lingerlong's own, in the
 # `lingerlong` block its director reads (mechanics/worlds/lingerlong.gd); the one kit piece is the daily finds:
@@ -399,21 +582,19 @@ for x in (-150, 150):
 ITEMS = [   # the world's own small things (ids 1200-1219)
     {"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84],
      "sell": 1},
-]
+] + [{"id": d["id"], "key": d["key"], "name": d["name"], "category": "drink", "color": d["color"]} for d in DRINKS]
 
-# THE SAVED SEAT: every day the plaza saves somebody a seat: a little RESERVED card, on one bench or lounger. It shows
+# THE SAVED SEAT: every day the lounge saves somebody a table: a little RESERVED card on it. It shows
 # when you come by with your companion (it hops up and noses it).
 SAVED_SPOTS = []
-for p in PROPS:
-    if p["type"] == "ll_bench" and p["id"].startswith("fountain_bench_"):
-        SAVED_SPOTS.append(list(p["position"]))
-    elif p["type"] == "ll_lounger":
-        SAVED_SPOTS.append([p["position"][0], p["position"][1] - 2])
+for _tid, _x, _y in TABLES:
+    if not _tid.startswith("terrace_"):
+        SAVED_SPOTS.append([_x, _y + 2])
 SAVED_SPOTS.sort(key=lambda q: (q[1], q[0]))
 
-# SOMEBODY'S BIRTHDAY: about one UTC day in eight, never announced. A cake on a little table by the plaque, balloons
-# tied at the fountain benches, bunting across the promenade. Nobody knows whose birthday it is.
-CAKE_TABLE = (80, 422)
+# SOMEBODY'S BIRTHDAY: about one UTC day in eight, never announced. A cake on a little table by the fountain, balloons
+# tied at the fountain benches, bunting strung across the room. Nobody knows whose birthday it is.
+CAKE_TABLE = (110, 690)
 CAKE_SPOT = [CAKE_TABLE[0] + 4, CAKE_TABLE[1] + 2]
 BIRTHDAY_RULE = {"occasional": {"every": 8, "salt": 120}}
 BALLOON_TINTS = [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.86, 0.48], [0.66, 0.92, 0.78], [0.80, 0.70, 1.0]]
@@ -423,7 +604,7 @@ for i, p in enumerate(sorted((q for q in PROPS if q["id"].startswith("fountain_b
     BALLOONS.append([bx + (30 if bx >= 0 else -30), by - 2, i % len(BALLOON_TINTS)])
 for k, dx in enumerate((-12, 10, 18)):
     BALLOONS.append([CAKE_TABLE[0] + dx, CAKE_TABLE[1] - 10 + k * 2, (k + 2) % len(BALLOON_TINTS)])
-BUNTING = [[[-200, y], [200, y]] for y in (450, 710, 950)]
+BUNTING = [[[-800, y], [800, y]] for y in (40, 280, 520, 740)]
 
 HANGOUT = {
     # the gestures, offered while you sit anywhere: a wave across the plaza is how you say "I'm here, over here"
@@ -432,13 +613,13 @@ HANGOUT = {
         {"key": "ll_saved_seat", "spots": SAVED_SPOTS, "rule": {"mode": "shuffle", "per_day": 1, "salt": 31},
          "reach": 56, "coins": 3, "per": "day", "show": "together", "show_within": 120, "companion_within": 150, "notice": 170,
          "label": "a little reserved card", "verb": "Take", "icon": "ll_reserved",
-         "lore": "A little folded card on the seat. RESERVED, it says, in very neat handwriting, and under it, smaller: "
+         "lore": "A little folded card on the table. RESERVED, it says, in very neat handwriting, and under it, smaller: "
                  "'for whoever gets here next. Take all the time you like.'",
          "look": {"sprite": S + "ll_reserved.png", "foot": [8, 25]},
-         "lines": {"found": "Your companion hops up and noses at something on the seat: a little card. Somebody saved a seat.",
+         "lines": {"found": "Your companion hops up and noses at something on a table: a little card. Somebody saved you a seat.",
                    "given": "You take the card. Tucked inside: %d coins, and 'Saved you a seat.'",
-                   "already": "You've had today's saved seat. The plaza will save another tomorrow.",
-                   "away": "Walk up to the seat to take the card."}},
+                   "already": "You've had today's saved seat. The lounge will save another tomorrow.",
+                   "away": "Walk up to the table to take the card."}},
         {"key": "ll_birthday_cake", "spots": [CAKE_SPOT], "rule": BIRTHDAY_RULE,
          "reach": 60, "coins": 4, "item": "ll_cake_slice", "count": 1, "per": "day", "show": "always", "notice": 0,
          "label": "a slice of birthday cake", "item_name": "a slice of cake", "verb": "Take", "icon": "ll_cake_slice",
@@ -446,8 +627,8 @@ HANGOUT = {
                  "and set on a plate, as if somebody knew you'd come.",
          "look": {"sprite": S + "ll_cake_slice.png", "foot": [9, 30]},
          "lines": {"given": "You take the slice. Under the plate, %d coins{item}, and a note: 'Many happy returns.'",
-                   "already": "You've had your slice. The plaza saved one for everybody.",
-                   "not_today": "The party's over. The plaza says thank you for coming.",
+                   "already": "You've had your slice. The lounge saved one for everybody.",
+                   "not_today": "The party's over. The lounge says thank you for coming.",
                    "away": "Walk up to the table to take the slice."}},
     ],
 }
@@ -457,7 +638,7 @@ LIFE = {
     # adding `per_sitter` of "company", eased up over `rise` s and back down over `fall` s; the jets stand
     # `swell` x company taller (FountainView.swell). Nothing is sent.
     "fountain": {"seat_prefix": "fountain_bench_", "per_sitter": 0.25, "rise": 5.0, "fall": 50.0, "swell": 1.3,
-                 "lines": {"sit": "You sit by the fountain. When people sit round it together, the jets stand taller.",
+                 "lines": {"sit": "You sit by the little fountain. When people sit round it together, the jets stand taller.",
                            "company": "Somebody's sitting with you. The fountain stands up a little taller for it."}},
     # waving: anyone's wave within `window` s of yours (either way round) is waving back
     "wave": {"window": 8.0, "gap": 20.0,
@@ -466,27 +647,32 @@ LIFE = {
     "birthday": {"find": "ll_birthday_cake", "table": list(CAKE_TABLE), "balloons": BALLOONS, "tints": BALLOON_TINTS,
                  "bunting": BUNTING, "bunting_height": 64, "sag": 16, "flag_spacing": 14,
                  "flags": [[1.0, 0.62, 0.74], [0.62, 0.86, 1.0], [1.0, 0.88, 0.50], [0.66, 0.92, 0.78], [0.82, 0.72, 1.0]],
-                 "near": [0, 560], "near_radius": 620,
+                 "near": [0, 360], "near_radius": 760,
                  "lines": {"first": "Bunting, balloons, a cake with one candle. It must be somebody's birthday. Nobody knows whose. "
-                                    "The plaza celebrates anyway, in case it's yours.",
+                                    "The lounge celebrates anyway, in case it's yours.",
                            "companion": "Your companion is beside itself. It has decided the party is for it."}},
-    # letting the afternoon go: sit at the pool's edge a while and, on your screen only, the evening comes
+    # the bar: the bartender's drinks, today's special, the words (Server.Worlds.Lingerlong)
+    "bar": BAR,
+    # the lounge's light: soft halos over every candle and lamp, and the string lights over the terrace (the director)
+    "glows": GLOWS,
+    "strings": {"lines": STRINGS, "sag": 18, "spacing": 22, "colors": [[1.0, 0.84, 0.56], [1.0, 0.72, 0.5], [1.0, 0.9, 0.7]]},
+    # letting the night deepen: sit at the pool's edge a while and, on your screen only, the stars come out
     "sunset": {"seats": ["pool_edge_%d" % i for i in range(1, 7)], "sit_seconds": 5.0, "fade_in": 9.0, "linger": 25.0,
-               "fade_out": 14.0, "look": [260, -250], "zoom": 0.55, "ease": 1.4,
-               "lines": {"evening": "You sit with your feet in the water. Just for you, the plaza lets the afternoon go a little.",
-                         "again": "The plaza lets the evening come again, just for you.",
-                         "companion": "Your companion leans against you and watches the sun go down over the edge of everything.",
-                         "back": "The afternoon comes back. It waited for you."}},
+               "fade_out": 14.0, "look": [0, -130], "zoom": 0.72, "ease": 1.4,
+               "lines": {"evening": "You sit with your feet in the water. Just for you, the night deepens and the stars come out.",
+                         "again": "The night deepens again, just for you.",
+                         "companion": "Your companion leans against you and watches the stars come out over the edge of everything.",
+                         "back": "The dusk comes back. It waited for you."}},
 }
 
 PROPS.sort(key=lambda p: (p["position"][1], p["position"][0]))   # WorldArt draws props in order: far ones first
 
 # ── the secret: the place card on the table for two ────────────────────────────────────────────────
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Lingerlong'). reveal.type 'doorway': the "
-                  "Late Arch in the pool (the 'doorway' block) runs a little late, and once it opens on the evening the plaza "
-                  "has been saving, walking through it sets you on the evening terrace, where the place card waits on the table "
-                  "for two. The arch, the evening and the crossing all happen on the player's own screen, so the server only "
-                  "checks 'this world, standing at it'.")
+                  "painting by the back door (the 'doorway' block) shows the terrace at midnight, and once your companion has "
+                  "hopped into it, walking up into it after it sets you on the midnight terrace, where the place card waits on the "
+                  "table for two. The painting, the midnight and the crossing all happen on the player's own screen, so the "
+                  "server only checks 'this world, standing at it'.")
 SECRET = {
     "id": "lingerlong_place_card",
     "position": [-48, -1888],
@@ -496,7 +682,7 @@ SECRET = {
             "Sorry we're late.' There is a second name under yours, smaller, and your companion seems to know it is theirs.",
     "reveal": {
         "type": "doorway",
-        "arch": "late_arch",
+        "arch": "midnight_painting",
         "reveal_line": "The table is laid, the candle is lit, and there is a card with your name on it.",
     },
     "found_line": "You tuck the place card away. The plaza saved you an evening, and now you have the proof.",
@@ -514,7 +700,7 @@ F = {stem: foot(stem) for stem in SIZES}
 
 
 def palm_kind(v):
-    return {"render": "sprite", "sway": 0.45, "foot": F["ll_palm_%s_trunk" % v],
+    return {"render": "sprite", "sway": 0.25, "foot": F["ll_palm_%s_trunk" % v],
             "trunk": S + "ll_palm_%s_trunk@2x.png" % v, "canopy": S + "ll_palm_%s_canopy@2x.png" % v}
 
 
@@ -525,16 +711,26 @@ def bust_kind(v):
             "float": {"rest": height("ll_plinth") - F["ll_plinth"], "height": 14, "bob": 3, "period": 5.0, "shadow": 13}}
 
 
+def still(stem, see_through=False):
+    k = {"render": "sprite", "sway": 0.0, "foot": F[stem], "sprite": S + stem + "@2x.png"}
+    if see_through:
+        k["see_through"] = True
+    return k
+
+
 ENTITIES = {
     "ground": {
         "render": "plaza",
-        "marble": S + "ll_marble.png", "caustics": S + "ll_caustics.png", "clouds": S + "ll_clouds.png",
-        "tile_a": hexc("#fbf4ec"), "vein": hexc("#e6d8cf"), "grout": hexc("#e3cfd2"),
-        "rim_lit": hexc("#fff8f0"), "rim_shade": hexc("#b9a7d6"), "thickness": 14.0,
-        "sky": [hexc("#8fb8e8"), hexc("#c9b6f0"), hexc("#f7b7d2"), hexc("#ffd3a8"), hexc("#fff0c9")],
-        "evening_sky": [hexc("#2b2a5c"), hexc("#2b2a5c"), hexc("#6a4c93"), hexc("#e07a9a"), hexc("#ffb482")],
-        "sun": hexc("#fff6dc"), "sun_at": [-240, -1240], "sun_radius": 46.0,
-        "water_deep": hexc("#7fd6d8"), "water_shallow": hexc("#a9e6ef"), "cloud": hexc("#fff4ea"),
+        "marble": S + "ll_marble.png", "caustics": S + "ll_caustics.png", "clouds": S + "ll_clouds.png", "wood": S + "ll_wood.png",
+        "tile_a": hexc("#4a4560"), "vein": hexc("#3a3550"), "grout": hexc("#2a2638"),
+        "rim_lit": hexc("#8a7a96"), "rim_shade": hexc("#2c2440"), "thickness": 14.0,
+        # dusk going to night: the first stars out over the edge, a rose glow low on the horizon
+        "sky": [hexc("#0f1030"), hexc("#1d1a48"), hexc("#3d2c66"), hexc("#8a4f78"), hexc("#d98a74")],
+        # the midnight the painting opens on (and the pool's edge lets come): deep, and full of stars
+        "evening_sky": [hexc("#04050f"), hexc("#070a1f"), hexc("#0d1233"), hexc("#1d1c4a"), hexc("#35295c")],
+        "stars": 0.55,
+        "sun": hexc("#eef0ff"), "sun_evening": hexc("#f4f2ff"), "sun_at": [320, -1300], "sun_radius": 22.0, "sun_strength": 0.85,
+        "water_deep": hexc("#152447"), "water_shallow": hexc("#24365e"), "cloud": hexc("#4a3a6a"),
         "horizon_fade": 220.0, "ripple_spacing": 22.0,
     },
     "understory": {"density": 0},
@@ -542,76 +738,110 @@ ENTITIES = {
                      "clouds": {"count": 0, "alpha": 0.0, "speed": 0}},
     "tree": palm_kind("a"),
     "ll_palm_a": palm_kind("a"), "ll_palm_b": palm_kind("b"), "ll_palm_c": palm_kind("c"),
-    "ll_great_palm": {"render": "sprite", "sway": 0.3, "foot": F["ll_great_palm_trunk"],
-                      "trunk": S + "ll_great_palm_trunk@2x.png", "canopy": S + "ll_great_palm_canopy@2x.png"},
-    "ll_column": {"render": "sprite", "sway": 0.0, "foot": F["ll_column"], "sprite": S + "ll_column@2x.png"},
-    "ll_column_broken": {"render": "sprite", "sway": 0.0, "foot": F["ll_column_broken"], "sprite": S + "ll_column_broken@2x.png"},
-    "ll_lamp": {"render": "sprite", "sway": 0.0, "foot": F["ll_lamp"], "sprite": S + "ll_lamp@2x.png"},
+    "ll_lamp": still("ll_lamp"),
     "ll_lamp_lit": {"render": "sprite", "sway": 0.0, "foot": F["ll_lamp_lit"], "sprite": S + "ll_lamp_lit@2x.png",
                     "glow": [1.0, 0.886, 0.627, 0.9], "glow_radius": 22.0, "glow_y": -56.0},
-    "ll_umbrella": {"render": "sprite", "sway": 0.15, "foot": F["ll_umbrella"], "sprite": S + "ll_umbrella@2x.png"},
     "ll_bust_a": bust_kind("a"), "ll_bust_b": bust_kind("b"), "ll_bust_c": bust_kind("c"), "ll_bust_d": bust_kind("d"),
-    # the arches (ArchView) and the fountain (FountainView): their art and foot lines
-    "arch": {"frame": S + "ll_arch@2x.png", "foot": F["ll_arch"],
-             "pictures": {"dusk": S + "ll_arch_view_dusk@2x.png", "noon": S + "ll_arch_view_noon@2x.png"}},
+    # the doorway's two paintings (ArchView) and the fountain (FountainView): their art and foot lines
+    # the painting by the back door (an ArchView too): its frame is a wall piece, its doorway the canvas
+    "painting": {"frame": S + "ll_wall_painting@2x.png", "foot": foot("ll_wall_painting"),
+                 "door": [DETAILS["ll_wall_painting"]["canvas"][k] for k in ("x", "y", "w", "h")],
+                 "pictures": {"midnight": S + "ll_painting_midnight@2x.png"}},
+    # the way back, on the midnight terrace: a painting of the lounge on an easel (the same canvas, so the same door)
+    "easel": {"frame": S + "ll_easel@2x.png", "foot": foot("ll_easel"),
+              "door": [DETAILS["ll_wall_painting"]["canvas"][k] for k in ("x", "y", "w", "h")],
+              "pictures": {"lounge": S + "ll_painting_lounge@2x.png"}},
     "fountain": {"base": S + "ll_fountain_base@2x.png", "top": S + "ll_fountain_top@2x.png",
-                 "foot": F["ll_fountain_base"], "top_foot": F["ll_fountain_top"],
+                 "foot": F["ll_fountain_base"], "top_foot": F["ll_fountain_top"], "scale": FOUNTAIN_SCALE,
                  "water": [0.78, 0.94, 0.98], "jet_height": 46.0, "spout_y": -112.0},
     "props": {
         "extra_types": ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail", "ll_ball",
-                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"],
-        # drawn by something else: the fountain by FountainView, a bust by its tree (these are only its words)
-        "unseen": ["ll_fountain", "ll_bust_lore"],
+                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"] + LOUNGE_PROPS,
+        # drawn by something else: the fountain by FountainView, a bust or a table by its tree (these are only its words)
+        "unseen": ["ll_fountain", "ll_bust_lore", "ll_table_lore"],
         "foot": {t: F[t] for t in ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail",
-                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"]},
-        # the beach ball bobs on the water; the place card sits up on the table top (a float that doesn't bob)
+                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"] + LOUNGE_PROPS},
         "float": {"ll_ball": {"height": 0, "bob": 1.5, "period": 3.6},
                   "ll_place_card": {"height": 21, "bob": 0, "period": 1.0}},
     },
     "prop_lights": {"ll_table_set": {"radius": 30, "y": -24, "alpha": 0.30}},
 }
+for _stem in LOUNGE_TALL:
+    ENTITIES[_stem] = still(_stem, see_through=_stem.startswith("ll_wall_") and _stem not in ("ll_wall_side", "ll_wall_side_end",
+                                                                                                "ll_wall_low", "ll_wall_post"))
 ART = {
     "palette": {
-        "ground_top": hexc("#fbf4ec"), "ground_bottom": hexc("#f3c9d3"),
-        "foliage_dark": hexc("#3fae9a"), "foliage_mid": [0.4, 0.78, 0.66], "foliage_light": hexc("#7fd8b4"),
-        "bark": hexc("#c98f7a"), "water": hexc("#7fd6d8"), "rim": [1.0, 1.0, 1.0],
-        "shadow": hexc("#b9a7d6"), "grass": hexc("#bfe6d8"), "water_rim": [1.0, 0.98, 0.95, 0.9],
+        "ground_top": hexc("#4a3a40"), "ground_bottom": hexc("#3a2a34"),
+        "foliage_dark": hexc("#2f7a6c"), "foliage_mid": [0.30, 0.58, 0.50], "foliage_light": hexc("#5fa88e"),
+        "bark": hexc("#8a5f50"), "water": hexc("#24365e"), "rim": [1.0, 0.9, 0.8],
+        "shadow": hexc("#1a1018"), "grass": hexc("#3a4a44"), "water_rim": [0.8, 0.8, 0.95, 0.6],
     },
-    "light": {"shadow_alpha": 0.14, "rim_strength": 0.3},
+    "light": {"shadow_alpha": 0.24, "rim_strength": 0.2},
     "entities": ENTITIES,
-    # one golden late afternoon, held (the plaza decided to wait)
+    # one long dusk, held, and dim: the candles and lamps are the light in here
     "daycycle": {"enabled": True, "hold": 0.0, "stops": [
-        {"t": 0.0, "tint": [1.0, 0.975, 0.95], "vignette": [0.96, 0.70, 0.80], "vstrength": 0.2},
-        {"t": 1.0, "tint": [1.0, 0.975, 0.95], "vignette": [0.96, 0.70, 0.80], "vstrength": 0.2},
+        {"t": 0.0, "tint": [0.84, 0.76, 0.80], "vignette": [0.18, 0.08, 0.16], "vstrength": 0.42},
+        {"t": 1.0, "tint": [0.84, 0.76, 0.80], "vignette": [0.18, 0.08, 0.16], "vstrength": 0.42},
     ]},
-    # Visitors keep their own pixel look, lit by the afternoon: a warm pastel lift, the dark outline softened to plum.
+    # Visitors keep their own pixel look, warmed by candlelight: a little amber cast, the dark outline softened to plum.
     "actor_look": {
-        "shadow_mult": [0.88, 0.80, 0.98], "shadow_boost": 1.15,
-        "light_mult": [1.0, 0.97, 0.94], "light_boost": 1.05,
-        "cast": [1.0, 0.80, 0.70], "cast_amount": 0.08,
-        "saturation": 0.96,
-        "line_glow": [0.55, 0.38, 0.58], "line_amount": 0.45, "line_cut": 0.16, "pulse_speed": 0.0,
+        "shadow_mult": [0.78, 0.66, 0.78], "shadow_boost": 1.05,
+        "light_mult": [1.04, 0.95, 0.86], "light_boost": 1.0,
+        "cast": [1.0, 0.70, 0.50], "cast_amount": 0.12,
+        "saturation": 0.94,
+        "line_glow": [0.40, 0.24, 0.34], "line_amount": 0.45, "line_cut": 0.16, "pulse_speed": 0.0,
     },
 }
 
 ATMOSPHERE = {
-    "day_tint": [1.0, 0.975, 0.95],
-    "vignette": {"strength": 0.2, "color": [0.96, 0.70, 0.80]},
-    "wind": {"strength": 1.2, "speed": 0.5},
-    "pollen": {"amount": 12, "color": [1.0, 0.94, 0.78]},
+    "day_tint": [0.84, 0.76, 0.80],
+    "vignette": {"strength": 0.42, "color": [0.18, 0.08, 0.16]},
+    "wind": {"strength": 0.4, "speed": 0.3},
+    "pollen": {"amount": 10, "color": [1.0, 0.82, 0.6]},
     "region_tint_alpha": 0.0,
     "grass": {"max": 0},
 }
 
 CROWD = {"cell": 480, "full": 40, "lite": 80}
 
-HEADER = ("LINGERLONG - a marble plaza floating in a pastel sky, always the same late afternoon: the hangout world. "
-          "'plaza' is its ground (PlazaGround, one shader; PlazaRealm fences it: you can stand only on a floor or in the pool). "
-          "'fountain', 'seats', 'doorway' and 'crowd' are read by the fountain view, sitting, the Late Arch and the crowd "
-          "rules. Generated by tools/gen_lingerlong_world.py (art: gates-of-elyra/tools/gen_lingerlong.py) - edit that and re-run, "
-          "don't hand-tune positions.")
+HEADER = ("LINGERLONG - a candlelit lounge on a slab of marble floating in the dusk, with a night terrace and a pool behind it: "
+          "the hangout world. 'plaza' is its ground (PlazaGround, one shader: wood planks, rugs and marble, a baked light map, "
+          "the sky; PlazaRealm fences it: you can stand only on a floor or in the pool). The walls are the 'fences'. 'fountain', "
+          "'seats', 'doorway' and 'crowd' are read by the fountain view, sitting, the painting and the crowd rules. Generated by "
+          "tools/gen_lingerlong_world.py (art: gates-of-elyra/tools/gen_lingerlong.py) - edit that and re-run, don't hand-tune positions.")
 
 
+def bake_light_map(path, rect, cell=8):
+    """The floor's light, baked once: a dim ambient per floor, darker near the lounge's walls, plus a warm pool round
+    every candle, lamp and sconce (LIGHTS). Stored at half strength (the shader doubles it). Pillow + numpy."""
+    import numpy as np
+    from PIL import Image
+    x0, y0, x1, y1 = rect
+    W, H = (x1 - x0) // cell, (y1 - y0) // cell
+    ys, xs = np.mgrid[0:H, 0:W].astype(float)
+    X = x0 + (xs + 0.5) * cell
+    Y = y0 + (ys + 0.5) * cell
+    amb = np.full((H, W, 3), 1.0)
+
+    def inside(r):
+        return (X >= r[0]) & (X <= r[2]) & (Y >= r[1]) & (Y <= r[3])
+    amb[inside(FLOORS[1][1])] = [0.62, 0.56, 0.66]                    # the porch, in the dusk
+    amb[inside(FLOORS[2][1])] = [0.60, 0.55, 0.62]                    # the night terrace
+    amb[inside(POOL)] = [0.78, 0.78, 0.92]
+    room = inside(ROOM)
+    # the lounge: dim, and dimmer still toward its walls
+    d = np.minimum(np.minimum(X - IN[0], IN[2] - X), np.minimum(Y - IN[1], IN[3] - Y))
+    near = np.clip(d / 70.0, 0, 1)
+    k = 0.40 + 0.10 * near
+    amb[room] = np.stack([k * 1.0, k * 0.9, k * 0.92], -1)[room]
+    light = amb.copy()
+    for lx, ly, r, s, c in LIGHTS:
+        dd = np.hypot(X - lx, (Y - ly) * 1.15) / r
+        f = np.clip(1 - dd, 0, 1) ** 1.8 * s
+        light += f[..., None] * np.array(c)[None, None, :]
+    out = np.clip(light / 2.0, 0, 1)
+    img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGB")
+    img.save(path)
 def line(obj):
     return "\t\t" + json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
@@ -638,7 +868,12 @@ out.append('\t"border": { "ring": false },')
 out.append('\t"collision": %s,' % json.dumps({
     "tree_radius": 12, "great_tree_radius": 20, "pond_blocks": False, "body_radius": 6, "margin": 2,
     "kind_radius": {"ll_lamp": 4, "ll_lamp_lit": 4, "ll_column": 9, "ll_column_broken": 9, "ll_umbrella": 3,
-                    "ll_bust_a": 13, "ll_bust_b": 13, "ll_bust_c": 13, "ll_bust_d": 13}}, separators=(", ", ": ")))
+                    "ll_bust_a": 13, "ll_bust_b": 13, "ll_bust_c": 13, "ll_bust_d": 13, "ll_floor_lamp": 5,
+                    # the walls, the bar and the booths block with their fences, not a circle each
+                    **{k: 0 for k in ("ll_wall_side", "ll_wall_side_end", "ll_wall_low", "ll_wall_post", "ll_wall_bottles",
+                                      "ll_wall_sconce", "ll_wall_window", "ll_wall_panel", "ll_wall_picture", "ll_wall_door",
+                                      "ll_bar_a", "ll_bar_b", "ll_bar_c", "ll_bar_end", "ll_bar_return",
+                                      "ll_booth_table", "ll_booth_back")}}}, separators=(", ", ": ")))
 out.append('\t"ground_color": %s,' % json.dumps(hexc("#fff0c9")))
 out.append('\t"art": %s,' % pretty(ART))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
@@ -667,7 +902,7 @@ text = "\n".join(out) + "\n"
 
 # ── validate ─────────────────────────────────────────────────────────────────────────────────────────
 d = json.loads(text)
-GROUND = [r for _, r, _ in FLOORS] + [POOL]
+GROUND = [r for _, r, _, _, _ in FLOORS] + [POOL]
 
 
 def on_ground(x, y, rects=GROUND):
@@ -675,11 +910,12 @@ def on_ground(x, y, rects=GROUND):
 
 
 def on_floor(x, y):
-    return on_ground(x, y, [r for _, r, _ in FLOORS])
+    return on_ground(x, y, [r for _, r, _, _, _ in FLOORS])
 
 
 ids = [p["id"] for p in d["props"]]
 assert len(ids) == len(set(ids)), "duplicate ids"
+assert len({s["id"] for s in d["seats"]}) == len(d["seats"]), "duplicate seat ids"
 for p in d["props"]:
     assert bool(p.get("interactive")) == bool(p.get("lore")), "interactive iff lore: %s" % p["id"]
     x, y = p["position"]
@@ -693,10 +929,15 @@ for b in d["buildings"]:
     x, y, w, h = b["rect"]
     assert on_ground(x + w / 2, y + h), "every arch stands on the plaza: %s" % b["id"]
 assert on_floor(*PLAYER_SPAWN) and on_floor(*COMPANION_SPAWN), "you arrive on the floor"
-assert on_floor(*DOORWAY["through"]) and on_floor(*DOORWAY["back_to"]) is False and on_ground(*DOORWAY["back_to"]), \
-    "the doorway sets you down on the terrace, and back in the pool"
+assert on_floor(*DOORWAY["through"]) and on_ground(*DOORWAY["back_to"], [ROOM]), \
+    "the doorway sets you down on the terrace, and back in the lounge"
+assert NORTH[DOORWAY["at"][0]] == "painting" and DOORWAY["at"][1] == IN[1], "the painting hangs in the north wall"
+assert abs(DOORWAY["at"][0]) - 40 >= 36 and DOORWAY["at"][0] - 40 > -270, "the painting hangs between the bar and the back door"
+_px, _py = DOORWAY["at"]
+for t in d["trees"] + [p["position"] for p in d["props"]]:
+    if abs(t[0] - _px) < 60 and _py < t[1] < _py + 70:
+        raise AssertionError("something stands in front of the painting: %s" % (t,))
 assert on_floor(*SECRET["position"]) and abs(SECRET["position"][1] - TERRACE[1]) < 200, "the place card is on the terrace"
-# the doorway names the arches where they stand, and the terrace's arch hides nothing on the table
 _arch_at = {b["id"]: (b["rect"][0] + b["rect"][2] / 2, b["rect"][1] + b["rect"][3]) for b in d["buildings"]}
 assert tuple(DOORWAY["at"]) == _arch_at[DOORWAY["arch"]] and tuple(DOORWAY["back_at"]) == _arch_at[DOORWAY["back_arch"]], \
     "the doorway's arches stand where it says"
@@ -705,34 +946,48 @@ for p in d["props"]:
     if p["id"] in ("terrace_table", "terrace_chair", "terrace_cushion"):
         x, y = p["position"]
         w = SIZES[p["type"]][0] / 2
-        assert x + w < bx - ARCH_W / 2 - 4 or y > by, "the return arch stands clear of %s" % p["id"]
+        assert x + w < bx - EASEL_HALF - 4 or y > by, "the easel stands clear of %s" % p["id"]
 sx, sy = SECRET["position"]
-assert sx + 6 < bx - ARCH_W / 2 - 4, "the return arch stands clear of the place card"
+assert sx + 6 < bx - EASEL_HALF - 4, "the easel stands clear of the place card"
 tx, ty = DOORWAY["through"]
 assert on_floor(tx, ty) and on_floor(tx + DOORWAY["beside"][0], ty + DOORWAY["beside"][1]), "you both land on the terrace"
 assert abs(tx - bx) > DOORWAY["door_half_width"] + 10 or ty > by + 20, "you don't land in the way back"
-assert on_ground(DOORWAY["back_to"][0] + DOORWAY["beside"][0], DOORWAY["back_to"][1] + DOORWAY["beside"][1]), "you both land in the pool"
-assert by + 30 <= TERRACE[3], "there's room to walk into the return arch from the front"
-# the middle of the court stays open: nothing stands either side of the promenade, or north of the bench ring
-OPEN = [(-580, -220, -240, 820), (240, -220, 580, 820), (-240, -240, 240, 60)]
+assert on_ground(DOORWAY["back_to"][0] + DOORWAY["beside"][0], DOORWAY["back_to"][1] + DOORWAY["beside"][1], [ROOM]), "you both land in the lounge"
+assert by + 30 <= TERRACE[3], "there's room to walk into the easel's painting from the front"
+# the ways through stay open: the front doors to the fountain, the fountain to the back door
+OPEN = [(-60, 560, 60, 860), (-40, -150, 40, 250)]
 for t in d["trees"] + [p["position"] for p in d["props"]]:
-    assert not on_ground(t[0], t[1], OPEN), "something stands in the open floor: %s" % (t,)
-# symmetric where it says so: the court's trees mirror across x = 0
-court = sorted((t[0], t[1], t[2]) for t in d["trees"] if on_ground(t[0], t[1], [FLOORS[0][1], FLOORS[1][1]]))
-mirrored = sorted((-x, y, k) for x, y, k in court)
-assert [(x, y) for x, y, _ in court] == [(x, y) for x, y, _ in mirrored], "the court is symmetric"
-# living there: everything stands on the plaza, clear of everything else, and nothing in the open floor
+    assert not on_ground(t[0], t[1], OPEN), "something stands in the way through: %s" % (t,)
+# nothing in the lounge stands inside a wall, or on top of something else
+for t in d["trees"]:
+    if t[2].startswith(("ll_wall_", "ll_bar_")):
+        continue
+    if on_ground(t[0], t[1], [ROOM]):
+        assert on_ground(t[0], t[1], [IN]), "inside the walls: %s" % (t,)
+_solid = [(t[0], t[1]) for t in d["trees"] if t[2].startswith(("ll_round_table", "ll_booth_table", "ll_floor_lamp", "ll_palm", "ll_bust"))]
+for i, a in enumerate(_solid):
+    for b in _solid[i + 1:]:
+        assert math.hypot(a[0] - b[0], a[1] - b[1]) > 60, "too close: %s %s" % (a, b)
+for s in d["seats"]:
+    for a in _solid:
+        if not s["id"].startswith(("booth_", "west_table", "east_table", "window_table", "terrace_table")):
+            assert math.hypot(s["at"][0] - a[0], s["at"][1] - a[1]) > 24, "a seat inside something: %s" % s["id"]
+# living there
 assert all(1200 <= it["id"] <= 1219 and it["key"].startswith("ll_") for it in d["items"]), "the world's own item block"
 _seat_ids = {st["id"] for st in d["seats"]}
 assert all(sid in _seat_ids for sid in LIFE["sunset"]["seats"]), "the sunset's seats exist"
 assert sum(1 for sid in _seat_ids if sid.startswith(LIFE["fountain"]["seat_prefix"])) >= 10, "the fountain's bench ring"
-assert all(on_ground(*q) for q in SAVED_SPOTS) and len(SAVED_SPOTS) >= 12, "the saved seats are seats on the plaza"
+assert all(on_ground(*q) for q in SAVED_SPOTS) and len(SAVED_SPOTS) >= 12, "the saved seats are tables on the plaza"
 assert on_floor(*CAKE_TABLE) and on_floor(*CAKE_SPOT), "the cake stands on the floor"
+for a in _solid:
+    assert math.hypot(CAKE_TABLE[0] - a[0], CAKE_TABLE[1] - a[1]) > 60, "the cake table is clear of %s" % (a,)
 assert all(on_floor(b[0], b[1]) for b in BALLOONS), "every balloon is tied on the floor"
-print("props:", len(d["props"]), "| trees:", len(d["trees"]), "| seats:", len(d["seats"]), "| fences:", len(d["fences"]))
+print("props:", len(d["props"]), "| trees:", len(d["trees"]), "| seats:", len(d["seats"]), "| fences:", len(d["fences"]),
+      "| lights:", len(LIGHTS), "| glows:", len(GLOWS))
 print("living there: %d saved seats, %d balloons" % (len(SAVED_SPOTS), len(BALLOONS)))
 if GUESSED:
     print("NOTE: no %s yet, foot lines guessed for %d sprites; re-run once the art lands" % (DETAILS_PATH, len(set(GUESSED))))
 for path in ["server/priv/world_seeds/lingerlong.json", "gates-of-elyra/tests/world_fixtures/lingerlong.json"]:
     open(path, "w").write(text)
-print("wrote both files")
+bake_light_map("gates-of-elyra/assets/sprites/ll_lightmap.png", PLAZA["light"]["rect"])
+print("wrote both files and the light map")

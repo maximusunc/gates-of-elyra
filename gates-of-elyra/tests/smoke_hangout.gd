@@ -41,8 +41,8 @@ func _process(_delta: float) -> bool:
 	match _step:
 		1:
 			# stand by the fountain, and let the camera come round to it (it hides itself off screen)
-			_world._player.position = Vector2(20, 380)
-			_world._camera.position = Vector2(20, 380)
+			_world._player.position = Vector2(20, 462)
+			_world._camera.position = Vector2(20, 462)
 		40:
 			_fountain_checks()
 		41:
@@ -72,7 +72,7 @@ func _fountain_checks() -> void:
 	var fv = _world.fountain_view()
 	_check(fv != null and _world._wish_dir.active(), "the fountain is wired up")
 	# by the fountain, empty-handed: the button tosses a coin
-	_world._player.position = Vector2(20, 380)
+	_world._player.position = Vector2(20, 462)
 	_world._fishing_dir._refresh_use()
 	var ub = _world._use_button
 	_check(ub.visible and ub._verb == "Toss a coin" and ub._key == "coin", "by the fountain the button offers Toss a coin (%s)" % ub._verb)
@@ -80,7 +80,7 @@ func _fountain_checks() -> void:
 	_world._player.position = Vector2(0, -700)
 	_world._fishing_dir._refresh_use()
 	_check(not ub.visible or ub._verb == "", "out in the pool it offers nothing (%s)" % ub._verb)
-	_world._player.position = Vector2(20, 380)
+	_world._player.position = Vector2(20, 462)
 	# the count arrives, and examining says it
 	net.emit_signal("wishes_received", 1203)
 	var entry := {}
@@ -109,7 +109,7 @@ func _fountain_checks() -> void:
 
 func _seat_checks_begin() -> void:
 	var seats: SeatLogic = PlayerView.seats
-	_check(seats != null and seats.size() == 34, "the world's seats are known to every avatar")
+	_check(seats != null and seats.size() == 161, "the world's seats are known to every avatar")
 	_seat_i = _index("fountain_bench_6_a")
 	# walk up to the bench's front
 	_world._player.position = seats.stand_point(_seat_i)

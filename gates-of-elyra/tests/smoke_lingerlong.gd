@@ -1,12 +1,12 @@
 extends SceneTree
-## Headless smoke test for LINGERLONG, the plaza in the sky. Loads the real World scene from the test fixture as if
+## Headless smoke test for LINGERLONG, the lounge in the sky. Loads the real World scene from the test fixture as if
 ## we'd come through the Vale's Gateway and checks what makes it its own place:
 ##   * its ground is the plaza shader (PlazaGround) in place of any floor, with every floor and the pool handed to it;
 ##   * you can stand only on the plaza: the floors and the pool are ground, the sky is not, you arrive on a floor,
 ##     a body walked at the pool's far edge stops there, and the evening terrace is an island no route reaches;
-##   * the busts float over their plinths, the arches stand (the Late Arch and the terrace's arch with their
+##   * the busts float over their plinths, the painting and the terrace's easel stand (with their
 ##     pictures), the fountain stands and swells;
-##   * the evening comes on the terrace and goes again in the plaza, and wading rings the water;
+##   * the midnight comes at the table for two and goes again in the lounge, and wading rings the water;
 ##   * it gets home to the Gateway like any catalog world.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong.gd
@@ -74,9 +74,9 @@ func _process(_delta: float) -> bool:
 		if p.y < -1500.0:
 			reached = true
 	fails += _check(not reached, "and no route the companion could plan reaches it either")
-	var court_route := grid.find_path(spawn, Vector2(1140, 300), 60000)
-	fails += _check(not court_route.is_empty() and (court_route.back() as Vector2).distance_to(Vector2(1140, 300)) < 24.0,
-		"while a route from the steps to the Gallery is found")
+	var court_route := grid.find_path(spawn, Vector2(-600, -300), 60000)
+	fails += _check(not court_route.is_empty() and (court_route.back() as Vector2).distance_to(Vector2(-600, -300)) < 24.0,
+		"while a route from the porch out to the night terrace is found")
 	var terrace_floor := PlazaRealm.floor_at(plaza, WorldData.to_vec2(spec["doorway"]["through"]))
 	fails += _check(String(terrace_floor.get("id", "")) == "evening_terrace", "the doorway sets you down on the evening terrace")
 
@@ -86,17 +86,19 @@ func _process(_delta: float) -> bool:
 		if c is TreeView and not (c as TreeView).float_cfg.is_empty():
 			floating += 1
 	fails += _check(floating == 4, "four busts float over their plinths (%d)" % floating)
-	var late: BuildingView = _world.arch_view("late_arch")
-	var back: BuildingView = _world.arch_view("return_arch")
-	fails += _check(late is ArchView and back is ArchView, "the Late Arch and the terrace's arch stand")
+	var late: BuildingView = _world.arch_view(String(spec["doorway"]["arch"]))
+	var back: BuildingView = _world.arch_view(String(spec["doorway"]["back_arch"]))
+	fails += _check(late is ArchView and back is ArchView, "the painting by the back door and the terrace's easel are there")
+	fails += _check(_world.arch_view("late_arch") == null, "and no arch stands in the pool")
 	if late is ArchView and back is ArchView:
-		fails += _check((late as ArchView).picture() == "dusk" and (back as ArchView).picture() == "noon" and (_world.arch_view("promenade_arch") as ArchView).picture() == "",
-			"each with its picture under the frame (and an ordinary arch with none)")
-		fails += _check(late.position.distance_to(WorldData.to_vec2(spec["doorway"]["at"])) < 1.0, "the Late Arch stands where the doorway says")
-	end = _walk(solids, bounds, Vector2(0, 700), Vector2(0, 560))
-	fails += _check(end.y < 580.0, "you walk through the promenade arch (y = %.1f)" % end.y)
-	end = _walk(solids, bounds, Vector2(-40, 700), Vector2(-40, 560))
-	fails += _check(end.y > 600.0, "but not through its leg (y = %.1f)" % end.y)
+		fails += _check((late as ArchView).picture() == "midnight" and (back as ArchView).picture() == "lounge",
+			"each with its picture under the frame (a midnight, and the lounge at dusk)")
+		fails += _check((back as ArchView).doorway_rect() == (late as ArchView).doorway_rect(), "the easel's canvas is the same doorway")
+		fails += _check(late.position.distance_to(WorldData.to_vec2(spec["doorway"]["at"])) < 1.0, "the painting hangs where the doorway says")
+	end = _walk(solids, bounds, Vector2(0, 100), Vector2(0, -300))
+	fails += _check(end.y < -250.0, "you walk out of the back door onto the terrace (y = %.1f)" % end.y)
+	end = _walk(solids, bounds, Vector2(400, 100), Vector2(400, -300))
+	fails += _check(end.y > -170.0, "but not through the lounge's north wall (y = %.1f)" % end.y)
 	var fv: FountainView = _world.fountain_view()
 	fails += _check(fv != null and fv.position.distance_to(WorldData.to_vec2(spec["fountain"]["center"])) < 1.0, "the wishing fountain stands in the middle")
 	if fv != null:
@@ -108,31 +110,31 @@ func _process(_delta: float) -> bool:
 		if id == "wishing_fountain" or id.begins_with("bust_") or id == "brass_plaque":
 			examinable += 1
 	fails += _check(examinable == 6, "the fountain, the plaque and the four busts can be examined (%d)" % examinable)
-	end = _walk(solids, bounds, Vector2(30, 420), Vector2(30, 200))
-	fails += _check(end.distance_to(Vector2(0, 240)) <= 60.0, "close enough to the fountain to examine it (%.1f away)" % end.distance_to(Vector2(0, 240)))
+	end = _walk(solids, bounds, Vector2(20, 640), Vector2(20, 400))
+	fails += _check(end.distance_to(Vector2(0, 400)) <= 90.0, "close enough to the fountain to examine it (%.1f away)" % end.distance_to(Vector2(0, 400)))
 
 	# The evening, and the water.
 	if pg != null:
-		fails += _check(is_equal_approx(pg.evening(), 0.0), "it is afternoon in the plaza")
+		fails += _check(is_equal_approx(pg.evening(), 0.0), "no midnight in the lounge")
 		_world._player.position = WorldData.to_vec2(spec["doorway"]["through"])
 		for _i in 20:
 			pg._process(0.1)
-		fails += _check(pg.evening() > 0.99, "and evening on the terrace")
+		fails += _check(pg.evening() > 0.99, "and midnight at the table for two")
 		_world._player.position = Vector2(0, -700)
 		for _i in 20:
 			pg._process(0.1)
-		fails += _check(pg.evening() < 0.01, "and afternoon again back in the pool")
+		fails += _check(pg.evening() < 0.01, "and gone again back in the pool")
 		var before: int = _ripple_count(pg)
 		for k in 4:
 			_world._player.position = Vector2(30.0 * k, -700)
 			pg._process(0.12)
 		fails += _check(_ripple_count(pg) > before, "wading rings the water")
-		_world._player.position = Vector2(0, 600)
+		_world._player.position = Vector2(-300, 300)
 		var still: int = _ripple_count(pg)
 		for k in 4:
-			_world._player.position = Vector2(30.0 * k, 600)
+			_world._player.position = Vector2(-300 + 30.0 * k, 300)
 			pg._process(0.12)
-		fails += _check(_ripple_count(pg) == still, "but the marble keeps no prints")
+		fails += _check(_ripple_count(pg) == still, "but the lounge floor keeps no prints")
 
 	var router := root.get_node("/root/WorldRouter")
 	fails += _check(_world._return_world == router.HUB_ID and _world._return_portal == router.HUB_GATEWAY_ID, "the way home is the Vale's Gateway")

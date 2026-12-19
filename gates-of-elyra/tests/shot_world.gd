@@ -23,6 +23,7 @@ var _demo_circuits := false   # "circuits": show Ohmstead's boards mid-play (the
 var _at := -1
 var _phase_start := 0
 var _ready_at := 0
+var _zoom := 0.0
 
 
 func _process(_delta: float) -> bool:
@@ -42,6 +43,9 @@ func _process(_delta: float) -> bool:
 				continue
 			if args[i] == "still":
 				_still = true
+				continue
+			if String(args[i]).begins_with("zoom="):
+				_zoom = float(String(args[i]).substr(5))
 				continue
 			var parts := String(args[i]).split("/")
 			var xy := parts[0].split(",")
@@ -89,6 +93,8 @@ func _process(_delta: float) -> bool:
 		Input.action_press("ui_right")
 	if t == 2 + walk and walk > 0:
 		Input.action_release("ui_right")
+	if t == 2 + walk + settle - 20 and _zoom > 0.0:
+		_world._camera.hold_view(_places[_at], _zoom)   # zoom=N: look from further out (or nearer), centred on the place
 	if t == 2 + walk + settle:
 		_shot("%d" % _at)
 	if t == 2 + walk + settle + 4:

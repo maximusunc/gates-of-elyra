@@ -1,9 +1,9 @@
 extends SceneTree
-## Dev tool: screenshot LINGERLONG's Late Arch at its moments, to LOOK at them. Needs a real renderer:
+## Dev tool: screenshot LINGERLONG's painting (its secret way) at its moments, to LOOK at them. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_doorway.gd -- <out_dir> [species]
-## Saves doorway_notice.png (the companion pointing at the arch), doorway_inside.png (it waits in the picture, the
-## door glowing), doorway_inside_close.png (the same, zoomed in), doorway_arrival.png (just landed on the terrace),
+## Saves doorway_notice.png (the companion pointing at the painting), doorway_hop.png (walking into it, zoomed
+## in), doorway_inside.png (it waits in the picture, the painting glowing), doorway_inside_close.png (the same, zoomed in), doorway_arrival.png (just landed on the terrace),
 ## doorway_terrace.png (the terrace laid out, with the home keepsake set beside the table to compare).
 
 const LINGERLONG_ID := "18181818-1818-1818-1818-181818181818"
@@ -68,12 +68,21 @@ func _play() -> void:
 	# 2. It goes in, and waits.
 	dd.ask()
 	var t := 0.0
+	var cam: Camera2D = _world._camera
+	while (dd._figure.is_empty() or float(dd._figure.get("k", 0.0)) < 0.3) and t < 20.0:
+		await process_frame
+		t += 1.0 / 60.0
+	cam._cinematic = true
+	cam.zoom = Vector2(2.4, 2.4)
+	cam.global_position = at + Vector2(0, -40)
+	await _shot("hop")
+	cam.zoom = Vector2.ONE
+	cam._cinematic = false
 	while not gate.is_open() and t < 20.0:
 		await process_frame
 		t += 1.0 / 60.0
 	await _frames_pass(40)
 	await _shot("inside")
-	var cam: Camera2D = _world._camera
 	cam._cinematic = true
 	cam.zoom = Vector2(2.4, 2.4)
 	cam.global_position = at + Vector2(0, -50)
@@ -83,9 +92,9 @@ func _play() -> void:
 	cam._cinematic = false
 
 	# 3. Step in after it.
-	player.position = at + Vector2(0, 10)
+	player.position = at + Vector2(0, 30)
 	await _frames_pass(2)
-	player.position = at + Vector2(0, -6)
+	player.position = at + Vector2(0, 10)
 	await _frames_pass(3)
 	await _frames_pass(36)
 	await _shot("arrival")

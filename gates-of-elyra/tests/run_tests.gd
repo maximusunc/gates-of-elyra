@@ -47,6 +47,8 @@ func _init() -> void:
 	failures += TestOddNights.run_all()
 	failures += TestDayClock.run_all()
 	failures += TestTeaAlmanac.run_all()
+	failures += TestLoungeBar.run_all()
+	failures += TestTablePerch.run_all()
 	failures += TestSkyView.run_all()
 	failures += TestCompanionSelf.run_all()
 	failures += TestCompanionAttention.run_all()

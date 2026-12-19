@@ -101,7 +101,7 @@ godot --headless --path gates-of-elyra --script res://tests/smoke_ohmstead_walk.
 godot --headless --path gates-of-elyra --script res://tests/smoke_glyphfall.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_farmeadow.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong.gd
-godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong_secret.gd   # the Late Arch and the place card
+godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong_secret.gd   # the painting by the back door and the place card
 godot --headless --path gates-of-elyra --script res://tests/smoke_hangout.gd             # the wishing fountain and sitting
 godot --headless --path gates-of-elyra --script res://tests/smoke_glintwold.gd
 godot --headless --path gates-of-elyra --script res://tests/smoke_packs.gd

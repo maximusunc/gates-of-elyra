@@ -14,6 +14,9 @@ extends Node2D
 signal form_changed
 ## The companion's mood has moved enough for friends to be told (M-1): rarely, the mood is slow.
 signal mood_changed
+## The LOCAL companion hopped up onto a chair or table, or back down (Lingerlong's tables), so the world can
+## re-broadcast our identity and friends see it up there too. Never fired by a remote puppet.
+signal perch_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
@@ -58,6 +61,20 @@ var _hint_look_t := 0.0             # seconds of glance left; overrides the brai
 var _point_pos := Vector2.ZERO      # world point of the detector "tell" — a hidden salamander nearby
 var _point_t := 0.0                 # point target, set by the controller: 1 while holding a point, else 0
 var _rest_on := false    # held at rest in place (a nap, Dozewood): the body stops and lies down
+# PERCHED (a table and chairs, Lingerlong's lounge; SeatDirector + TablePerch): while resting it hops onto a spot it
+# couldn't walk to (a chair, the tabletop, under the table) and is drawn raised by that spot's height. Presentation:
+# the brain never knows, and getting up hops it back down to where it hopped from.
+const PERCH_HOP := 0.32         # s for the hop up (or down)
+var _perch := Vector2.INF       # where it sits while perched (INF: not perched)
+var _perch_lift := 0.0          # how high that spot is (px, drawn)
+var _perch_from := Vector2.ZERO # where it hopped up from (and hops back down to)
+var _perch_t := 1.0             # the hop's progress, 0 -> 1 (1: settled up there, or down again)
+var _perch_down := false        # hopping back down
+var _perch_shown := 0.0         # the lift drawn right now
+# A REMOTE puppet's perch, from its owner's identity: how high it sits (-1: not perched) and the hop toward it.
+var _rperch := -1.0
+var _rperch_from := 0.0
+var _rperch_t := 1.0
 var _rest_vis := 0.0     # eased 0..1 of the lying-down pose
 var _point_vis := 0.0               # eased 0..1 visual intensity of the point (smooths the pose/"!"; motion-hold uses _point_t)
 var _listen_pos := Vector2.ZERO     # world point it is listening toward (Steamhollow's faint bell)
@@ -453,11 +470,94 @@ func warm_bond(amount: float) -> void:
 ## is the pose only (Shared Dreams: a friend's identity says their companion is asleep): its body still goes where
 ## its owner's updates put it.
 func set_resting(on: bool) -> void:
+	if not on and is_perched():
+		unperch()   # it hops down first; the rest ends when it lands
+		return
 	_rest_on = on
 
 
 func is_resting() -> bool:
 	return _rest_on
+
+
+## Hop up onto `spot` (a chair, a tabletop; `lift` px above the floor) and rest there (set_resting(true) too).
+## Presentation only: the body goes there past any furniture, and comes back down to where it was on unperch().
+func perch(spot: Vector2, lift: float) -> void:
+	if _perch == spot and not _perch_down:
+		return
+	_perch_from = position
+	_perch = spot
+	_perch_lift = maxf(0.0, lift)
+	_perch_t = 0.0
+	_perch_down = false
+	set_resting(true)
+	if _is_local:
+		perch_changed.emit()
+
+
+## Hop back down (and get up).
+func unperch() -> void:
+	if _perch == Vector2.INF or _perch_down:
+		return
+	_perch_down = true
+	_perch_t = 0.0
+	if _is_local:
+		perch_changed.emit()
+
+
+func is_perched() -> bool:
+	return _perch != Vector2.INF and not _perch_down
+
+
+## Where it's perched (INF when it isn't).
+func perch_spot() -> Vector2:
+	return _perch if is_perched() else Vector2.INF
+
+
+## For our identity packet: how high it sits while perched (px, a whole number), or -1 while it isn't.
+func perch_payload() -> int:
+	return roundi(_perch_lift) if is_perched() else -1
+
+
+## A friend's companion's perch, from their identity (remote only): hop up to `lift` px (it's already where their
+## updates put it: on the chair, the table, under it) and rest there, or (-1) hop down and stand. UNTRUSTED: clamped.
+func apply_remote_perch(lift: Variant) -> void:
+	if _is_local:
+		return
+	var l := clampf(float(lift), 0.0, 48.0) if (lift is int or lift is float) and float(lift) >= 0.0 else -1.0
+	if l == _rperch:
+		return
+	_rperch_from = _perch_shown
+	_rperch = l
+	_rperch_t = 0.0
+	_rest_on = l >= 0.0
+
+
+func remote_perch() -> float:
+	return _rperch
+
+
+## The perch hop, in place of a step: true while it holds the body (so nothing else moves it).
+func _step_perch(delta: float) -> bool:
+	if _perch == Vector2.INF:
+		return false
+	_perch_t = minf(1.0, _perch_t + delta / PERCH_HOP)
+	var e := _perch_t * _perch_t * (3.0 - 2.0 * _perch_t)
+	var arc := sin(_perch_t * PI) * 5.0
+	velocity = Vector2.ZERO
+	if _perch_down:
+		position = _perch.lerp(_perch_from, e)
+		_perch_shown = _perch_lift * (1.0 - e) + arc
+		if _perch_t >= 1.0:
+			_perch = Vector2.INF
+			_perch_down = false
+			_perch_shown = 0.0
+			set_resting(false)
+			return false
+		return true
+	position = _perch_from.lerp(_perch, e)
+	_perch_shown = _perch_lift * e + arc
+	return true
 
 
 ## The eased feeling, Vector2(valence, arousal) in -1..1, for mechanics that read how settled it is.
@@ -621,6 +721,8 @@ func notify_interaction(world_position: Vector2, id: String = "", tags: Array = 
 ## plate point). Pure passthrough to the brain's command seam; the brain (and the bond) decide
 ## what actually happens.
 func issue_command(command: String, point = null, meta: Dictionary = {}) -> void:
+	if is_perched():
+		unperch()   # any order: down off the chair first
 	if _brain != null:
 		_brain.issue_command(command, point, meta)
 
@@ -738,6 +840,12 @@ func _process_remote(delta: float) -> void:
 		_look_dir = _look_dir.lerp(_target_look, 1.0 - exp(-6.0 * delta))
 	_eye_offset = _look_dir.normalized() * 2.4
 	_decay_animation(delta)
+	if _rperch_t < 1.0:
+		# the hop up onto (or down off) the perch its owner's identity says, drawn as the local one is
+		_rperch_t = minf(1.0, _rperch_t + delta / PERCH_HOP)
+		var e := _rperch_t * _rperch_t * (3.0 - 2.0 * _rperch_t)
+		_perch_shown = lerpf(_rperch_from, maxf(0.0, _rperch), e) + sin(_rperch_t * PI) * 5.0
+		_remote_redraw_t = 1.0
 	_remote_redraw_t += delta
 	if _remote_redraw_t >= 1.0 / REMOTE_REDRAW_HZ:
 		_remote_redraw_t = 0.0
@@ -902,6 +1010,8 @@ func _set_form(species: String, variant: int) -> void:
 
 
 func _apply_movement(intent: Dictionary, delta: float) -> void:
+	if _step_perch(delta):
+		return
 	var target: Vector2 = intent["move_target"]
 	var speed: float = intent["desired_speed"]
 	# Route the brain's wish through the nav agent: while the straight line is clear this
@@ -1169,6 +1279,7 @@ func _draw() -> void:
 			"squash": _squash(),
 			"tilt": _listen_tilt(),
 			"reverse": backing and velocity.dot(facing) < 0.0,
+			"offset": Vector2(0.0, -_perch_shown),
 		}, _form_sheet)
 		_draw_emotes()
 		_draw_point_alert()

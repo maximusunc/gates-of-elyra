@@ -15,6 +15,7 @@
 	],
 	"lines": {
 		"sit_first": "Find somewhere to sit first. Tea is for sitting down with.",
+		"sit_first_drink": "Find a seat first. Drinks are for sitting down with.",
 		"sip": ["You sip your %s slowly. Warm all the way down. Your companion laps at its saucer.",
 			"A slow sip of %s. Your companion has its own saucer, and its eyes are half shut already.",
 			"You wrap your hands round the cup of %s and sip. Nothing needs doing."],

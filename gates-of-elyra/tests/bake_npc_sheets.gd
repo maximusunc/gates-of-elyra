@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev tool: BAKE the sheets of the people the game itself dresses (the Bazaar's walkers, stallholders,
-## shoppers and pedlar; the carpenter at home) into PNGs, so the game loads them instead of building ~90
+## shoppers and pedlar; the carpenter at home; Lingerlong's bartender) into PNGs, so the game loads them instead of building ~90
 ## sheets the moment you walk into the Bazaar (RigSheets.acquire looks in RigSheets.BAKED_DIR first).
 ## Their looks come from the seeds (tools/rig_people.py through gen_bazaar.py and gen_home_house.py), always
 ## in the Soft style. Re-run whenever the rig, the Soft style or those looks change. Stale PNGs are removed.
@@ -8,7 +8,8 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --script res://tests/bake_npc_sheets.gd
 ## then `godot --headless --path gates-of-elyra --import` to import them.
 
-const SEEDS := ["res://../server/priv/world_seeds/bazaar.json", "res://../server/priv/home/home.json"]
+const SEEDS := ["res://../server/priv/world_seeds/bazaar.json", "res://../server/priv/home/home.json",
+		"res://../server/priv/world_seeds/lingerlong.json"]
 
 var _sheets: Array = []
 var _frames := 0

@@ -1,7 +1,8 @@
 class_name SeatDirector
 extends Node
 ## SITTING TOGETHER (Lingerlong): the local half. Near a free seat the use button offers "Sit"; a tap sets you
-## on it, and a step on the stick gets you up again. While you sit your companion settles beside you and rests
+## on it, and a step on the stick gets you up again. While you sit your companion settles beside you and rests (at a
+## table, Lingerlong's lounge, it sits up with you by its shape: TablePerch, CompanionView.perch)
 ## (CompanionView.set_resting), and gets up when you do.
 ##
 ## Nothing here is networked. Being seated is a pure function of position and stillness (SeatLogic): you sit on
@@ -166,9 +167,15 @@ func update(delta: float) -> void:
 			_show_fronts()
 	if _player.is_sitting():
 		# Your companion comes to you as it always does; once it's close and has slowed, it lies down to rest.
-		if not _rested and _companion.position.distance_to(_player.position) < SETTLE_R \
+		if not _rested and not _companion.is_resting() and _companion.position.distance_to(_player.position) < SETTLE_R \
 				and _companion.velocity.length() < SETTLE_SPEED:
-			_companion.set_resting(true)
+			# at a table it sits up with you by its shape (TablePerch: on the table, a free chair, under it)
+			var others: Array = _presence.remote_player_positions() if _presence != null else []
+			var perch := TablePerch.choose(_companion.current_form_species(), _player.seat_index(), _seats, others)
+			if perch.is_empty():
+				_companion.set_resting(true)
+			else:
+				_companion.perch(perch["spot"], float(perch["lift"]))
 			_rested = true
 		return
 	if _rested:

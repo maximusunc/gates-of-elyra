@@ -73,7 +73,7 @@ func _daily():
 func _kit_checks() -> void:
 	_check(_ll() != null and _daily() != null, "Lingerlong's own director and the kit's daily finds are both there")
 	var keys: Array = (_spec["items"] as Array).map(func(i: Dictionary) -> String: return String(i["key"]))
-	_check(keys == ["ll_cake_slice"], "the plaza's own thing, a slice of cake: %s" % [keys])
+	_check(keys.size() == 7 and keys[0] == "ll_cake_slice" and keys.has("ll_starfizz"), "the lounge's own things, a slice of cake and six drinks: %s" % [keys])
 	_check(int(_spec["items"][0]["id"]) == 1202, "in Lingerlong's own item range")
 	# none of Dozewood's set-up, re-skinned: no fire, chimes, lamps, garden bed or things to pick up
 	var hang: Dictionary = _spec["hangout"]

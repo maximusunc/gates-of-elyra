@@ -1,13 +1,14 @@
 class_name DoorwayGate
 extends RefCounted
-## A DOOR THAT ONLY OPENS FOR YOUR COMPANION, as pure logic (state in, state out): Lingerlong's Late Arch. One
-## arch out in the pool shows an evening sky in its doorway. Walk through it yourself and you come out the other
-## side, like any arch. Send your companion (a tap on the arch, or "Go look" when you are near) and it trots to
-## the threshold, sniffs, and steps INTO the picture: then, for as long as it waits in there, the doorway is
-## really open, and walking into it from the front takes you both to the evening terrace. A second arch on the
-## terrace (showing the afternoon) always takes you back. This draws nothing and knows no nodes: the
-## DoorwayDirector feeds it positions, the bond and the player's pending order, and turns the answer into a
-## "guide" command, a placed or hidden body, the small figure drawn in the doorway, and a hint.
+## A DOOR THAT ONLY OPENS FOR YOUR COMPANION, as pure logic (state in, state out): Lingerlong's painting. A
+## painting on the lounge's north wall shows the terrace at midnight. Walk up to it yourself and it is only paint.
+## Send your companion (a tap on it, or "Go look" when you are near) and it trots to the threshold under it, looks
+## up, and goes INTO the picture: then, for as long as it waits in there, the doorway is really open, and walking
+## up into it from the front takes you both to the midnight terrace. A painting of the lounge on an easel there
+## always takes you back. (It began as the "Late Arch" out in the pool, a free-standing arch you could walk
+## through; the gate still works for one, and it still calls the doorway's two ends "arches".) This draws nothing
+## and knows no nodes: the DoorwayDirector feeds it positions, the bond and the player's pending order, and turns
+## the answer into a "guide" command, a placed or hidden body, the small figure drawn in the doorway, and a hint.
 ##
 ##   IDLE      nothing happening. `ask` starts a trip (from anywhere: the companion goes to the arch).
 ##   GO        it trots to the threshold, just in front of the arch. A Pet is enjoyed and the trip carries on;
@@ -23,13 +24,14 @@ extends RefCounted
 ## No failure anywhere: whatever happens, ask again.
 ##
 ## THE CROSSINGS (`crosses`): a player "steps into" a doorway when, between two frames, their feet cross a line
-## just inside it (`line` px north of the arch's foot) while within `door_half_width` of its middle. The Late Arch
-## counts only from the front (south to north) and only while the door is open; the terrace's arch counts from
+## just inside it (`line` px north of the doorway's foot; a negative `line` is south of it, for a doorway in a wall
+## you can only walk up to; `back_line` for the terrace's easel) while within `door_half_width` of its middle. The
+## painting counts only from the front (south to north) and only while the door is open; the terrace's easel counts from
 ## either side, always, so the way back can never be closed (a player who reconnects on the terrace walks
 ## straight back). A jump between frames longer than `step_max` is a teleport, never a step.
 ##
 ## BOND shapes it (low..high pairs in the data, blended by bond 0..1): how long the door is held (`hold`), how
-## long it sniffs (`sniff`), and the NOTICE (`notice_range`, `notice_cooldown`): as you come near the Late Arch
+## long it sniffs (`sniff`), and the NOTICE (`notice_range`, `notice_cooldown`): as you come near the painting
 ## the companion stops and points at it for `notice_hold` seconds, then not again for a while.
 ##
 ## All numbers come from the spec's `doorway` block; DEFAULTS are a safety net only.
@@ -37,7 +39,7 @@ extends RefCounted
 enum Phase { IDLE, GO, SNIFF, STEP_IN, INSIDE, STEP_OUT }
 
 const DEFAULTS := {
-	"ask_range": 380.0,          # "Go look" is offered while you are this near the Late Arch
+	"ask_range": 380.0,          # "Go look" is offered while you are this near the painting
 	"tap_radius": 48.0,          # a tap this near the middle of its doorway is an order
 	"threshold": 18.0,           # where the companion stops: this far in front (south) of the arch's foot
 	"reach": 10.0,               # arrived at the threshold
@@ -55,7 +57,10 @@ const DEFAULTS := {
 	"out_seconds": 1.4,          # out of the picture and back to the threshold
 	"cooldown": 1.2,             # after it is back (or you went through), before the next ask
 	"door_half_width": 20.0,     # how far off the doorway's middle a step still counts
-	"line": 4.0,                 # the crossing line, this far north of the arch's foot
+	"line": 4.0,                 # the crossing line, this far north of the arch's foot (negative: south of it, for a
+	                             # doorway in a wall you can only walk up to, like the lounge's painting)
+	"back_line": 4.0,            # the terrace easel's crossing line, the same way (you can walk round and through it)
+	"middle": -42.0,             # the doorway's middle, this far below (negative: above) the foot
 	"step_max": 48.0,            # a move longer than this between two frames is a teleport, not a step
 	"notice_range_low": 260.0,
 	"notice_range_high": 560.0,
@@ -67,8 +72,8 @@ const DEFAULTS := {
 var phase := Phase.IDLE
 
 var _cfg: Dictionary = {}
-var _at := Vector2.ZERO          # the Late Arch's foot (the middle of its doorway, on the floor)
-var _back_at := Vector2.ZERO     # the terrace arch's foot
+var _at := Vector2.ZERO          # the painting's foot (below the middle of its doorway, on the floor)
+var _back_at := Vector2.ZERO     # the terrace easel's foot
 var _t := 0.0
 var _go_time := 0.0
 var _go_budget := -1.0
@@ -108,9 +113,9 @@ func threshold() -> Vector2:
 	return _at + Vector2(0.0, float(_cfg["threshold"]))
 
 
-## The middle of the Late Arch's doorway (what the companion looks at, and what a tap aims for).
+## The middle of the painting's doorway (what the companion looks at, and what a tap aims for).
 func door_middle() -> Vector2:
-	return _at + Vector2(0.0, -42.0)
+	return _at + Vector2(0.0, float(_cfg["middle"]))
 
 
 ## Blend a low..high pair of the data by bond.
@@ -142,12 +147,12 @@ func can_ask() -> bool:
 	return phase == Phase.IDLE and _cooldown <= 0.0
 
 
-## Whether `p` is near enough the Late Arch for "Go look" to be on offer.
+## Whether `p` is near enough the painting for "Go look" to be on offer.
 func in_ask_range(p: Vector2) -> bool:
 	return p.distance_to(_at) <= float(_cfg["ask_range"])
 
 
-## Whether a tap at world point `w` is on the Late Arch (its doorway, or the arch round it).
+## Whether a tap at world point `w` is on the painting (its canvas, or the frame round it).
 func is_tap_on_arch(w: Vector2) -> bool:
 	return w.distance_to(door_middle()) <= float(_cfg["tap_radius"])
 
@@ -207,7 +212,7 @@ static func crosses(prev: Vector2, cur: Vector2, foot: Vector2, half_w: float, l
 ##             while the small figure is drawn in the doorway, else {}
 ##   open:     the door is open (glow it)
 ##   through:  the player stepped into the open doorway this frame: take them both to the terrace
-##   back:     the player stepped into the terrace arch's doorway this frame: take them both back
+##   back:     the player stepped into the terrace easel's painting this frame: take them both back
 ##   events:   strings for the director's cues and lines
 func update(delta: float, ctx: Dictionary) -> Dictionary:
 	var out := {
@@ -222,7 +227,7 @@ func update(delta: float, ctx: Dictionary) -> Dictionary:
 	var line := float(_cfg["line"])
 	var step_max := float(_cfg["step_max"])
 	# The way back is always open, whatever else is happening.
-	if crosses(prev, player, _back_at, half, line, true, step_max):
+	if crosses(prev, player, _back_at, half, float(_cfg["back_line"]), true, step_max):
 		out["back"] = true
 		out["events"].append("back")
 		if phase != Phase.IDLE:
@@ -339,7 +344,7 @@ func update(delta: float, ctx: Dictionary) -> Dictionary:
 	return out
 
 
-## The companion NOTICING the Late Arch as you come near: a held point toward its doorway, then a cooldown (the
+## The companion NOTICING the painting as you come near: a held point toward its doorway, then a cooldown (the
 ## Riverbank's pointing, by bond). Only while idle. Returns { point, target, started }.
 func notice(delta: float, player_pos: Vector2, bond: float) -> Dictionary:
 	var out := { "point": false, "target": door_middle(), "started": false }

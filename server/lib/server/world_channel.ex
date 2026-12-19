@@ -1131,24 +1131,27 @@ defmodule Server.WorldChannel do
     end
   end
 
-  # SIP a cup (the sink), in any world: the client offers it only while you sit. We get `tea_sipped` (cups left)
-  # then the fresh `inventory` and `hotbar`; everyone ELSE in the world gets `sipped` (who), so they see the steam
-  # and the saucer. Refused: `tea_refused` with act "sip" ("too_soon", "not_enough").
-  def handle_in("sip_tea", _payload, socket) do
+  # SIP a drink (the sink), in any world: the client offers it only while you sit. The payload's `item` names which
+  # (a drink's key: "drowse_tea", the default, or a world's own drink such as Lingerlong's; `Server.Tea.drink_id/1`).
+  # We get `tea_sipped` (left, item) then the fresh `inventory` and `hotbar`; everyone ELSE in the world gets `sipped`
+  # (who, item), so they see the steam or the glass. Refused: `tea_refused` with act "sip" ("too_soon", "not_enough").
+  def handle_in("sip_tea", payload, socket) do
     user_id = socket.assigns.user_id
     now = System.monotonic_time(:millisecond)
+    key = if is_map(payload) and is_binary(payload["item"]) and payload["item"] != "", do: payload["item"], else: "drowse_tea"
 
     result =
-      with true <- Server.Tea.allow?(:sip, Map.get(socket.assigns, :last_sip), now) || {:error, :too_soon} do
-        Server.Tea.sip(user_id)
+      with true <- Server.Tea.allow?(:sip, Map.get(socket.assigns, :last_sip), now) || {:error, :too_soon},
+           id when is_integer(id) <- Server.Tea.drink_id(key) || {:error, :not_enough} do
+        Server.Tea.sip(user_id, id)
       end
 
     case result do
       {:ok, left} ->
-        push(socket, "tea_sipped", %{left: left})
+        push(socket, "tea_sipped", %{left: left, item: key})
         push(socket, "inventory", inventory_snapshot(user_id))
         push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
-        broadcast_from!(socket, "sipped", %{by: user_id})
+        broadcast_from!(socket, "sipped", %{by: user_id, item: key})
         {:noreply, assign(socket, :last_sip, now)}
 
       {:error, reason} ->
@@ -2372,6 +2375,15 @@ defmodule Server.WorldChannel do
     out =
       case Map.get(payload, "carry") do
         c when c in ["ember", "flame"] -> Map.put(out, "carry", c)
+        _ -> out
+      end
+
+    # How high our companion sits while it's perched on a chair or a table (Lingerlong), so friends draw it up there.
+    # Display only: a small whole number of pixels, or nothing while it's on the floor.
+    out =
+      case Map.get(payload, "perch") do
+        p when is_integer(p) and p >= 0 and p <= 48 -> Map.put(out, "perch", p)
+        p when is_float(p) and p >= 0 and p <= 48 -> Map.put(out, "perch", round(p))
         _ -> out
       end
 

@@ -13,6 +13,11 @@
 		"w": 96,
 		"h": 132
 	},
+	"ll_arch_view_midnight": {
+		"foot": 12,
+		"w": 96,
+		"h": 132
+	},
 	"ll_arch_view_noon": {
 		"foot": 12,
 		"w": 96,
@@ -28,6 +33,31 @@
 			"gloss"
 		]
 	},
+	"ll_bar_a": {
+		"foot": 4,
+		"w": 80,
+		"h": 82
+	},
+	"ll_bar_b": {
+		"foot": 4,
+		"w": 80,
+		"h": 82
+	},
+	"ll_bar_c": {
+		"foot": 4,
+		"w": 80,
+		"h": 82
+	},
+	"ll_bar_end": {
+		"foot": 4,
+		"w": 80,
+		"h": 82
+	},
+	"ll_bar_return": {
+		"foot": 4,
+		"w": 20,
+		"h": 138
+	},
 	"ll_bench": {
 		"foot": 8,
 		"w": 56,
@@ -37,6 +67,34 @@
 			"tint",
 			"gloss"
 		]
+	},
+	"ll_booth_back": {
+		"foot": 4,
+		"w": 56,
+		"h": 33
+	},
+	"ll_booth_s": {
+		"foot": 8,
+		"w": 56,
+		"h": 46,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_booth_seat": {
+		"foot": 8,
+		"w": 56,
+		"h": 24,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_booth_table": {
+		"foot": 6,
+		"w": 56,
+		"h": 46
 	},
 	"ll_bust_a": {
 		"foot": 0,
@@ -72,6 +130,42 @@
 			"tint"
 		]
 	},
+	"ll_chair_e": {
+		"foot": 8,
+		"w": 22,
+		"h": 38,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_chair_n": {
+		"foot": 8,
+		"w": 22,
+		"h": 36,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_chair_s": {
+		"foot": 8,
+		"w": 22,
+		"h": 40,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_chair_w": {
+		"foot": 8,
+		"w": 22,
+		"h": 38,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
 	"ll_column": {
 		"foot": 12,
 		"w": 28,
@@ -92,6 +186,11 @@
 			"gloss"
 		]
 	},
+	"ll_easel": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
 	"ll_fern_pot": {
 		"foot": 8,
 		"w": 24,
@@ -99,6 +198,11 @@
 		"layers": [
 			"base"
 		]
+	},
+	"ll_floor_lamp": {
+		"foot": 6,
+		"w": 32,
+		"h": 106
 	},
 	"ll_fountain_base": {
 		"foot": 44,
@@ -143,6 +247,16 @@
 			"tint",
 			"gloss"
 		]
+	},
+	"ll_painting_lounge": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_painting_midnight": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
 	},
 	"ll_palm_a_canopy": {
 		"foot": 12,
@@ -213,6 +327,48 @@
 			"base"
 		]
 	},
+	"ll_round_table_a": {
+		"foot": 6,
+		"w": 48,
+		"h": 58
+	},
+	"ll_round_table_b": {
+		"foot": 6,
+		"w": 48,
+		"h": 58
+	},
+	"ll_round_table_c": {
+		"foot": 6,
+		"w": 48,
+		"h": 58
+	},
+	"ll_settee_n": {
+		"foot": 8,
+		"w": 56,
+		"h": 40,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_settee_s": {
+		"foot": 8,
+		"w": 56,
+		"h": 40,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
+	"ll_stool": {
+		"foot": 8,
+		"w": 18,
+		"h": 30,
+		"layers": [
+			"base",
+			"tint"
+		]
+	},
 	"ll_table_set": {
 		"foot": 8,
 		"w": 48,
@@ -234,5 +390,66 @@
 		"layers": [
 			"base"
 		]
+	},
+	"ll_wall_bottles": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_wall_door": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_wall_low": {
+		"foot": 4,
+		"w": 80,
+		"h": 48
+	},
+	"ll_wall_painting": {
+		"foot": 4,
+		"w": 80,
+		"h": 120,
+		"canvas": {
+			"x": -22,
+			"y": -80,
+			"w": 44,
+			"h": 75
+		}
+	},
+	"ll_wall_panel": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_wall_picture": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_wall_post": {
+		"foot": 4,
+		"w": 20,
+		"h": 68
+	},
+	"ll_wall_sconce": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
+	},
+	"ll_wall_side": {
+		"foot": 4,
+		"w": 20,
+		"h": 180
+	},
+	"ll_wall_side_end": {
+		"foot": 4,
+		"w": 20,
+		"h": 180
+	},
+	"ll_wall_window": {
+		"foot": 4,
+		"w": 80,
+		"h": 120
 	}
 }

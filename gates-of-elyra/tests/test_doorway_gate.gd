@@ -1,5 +1,5 @@
 class_name TestDoorwayGate
-## Tests for DoorwayGate, the pure logic of Lingerlong's Late Arch: a door that only opens while your companion
+## Tests for DoorwayGate, the pure logic of Lingerlong's painting (once the Late Arch): a door that only opens while your companion
 ## waits inside its picture. No nodes: the "companion" is a point this test walks toward the target the gate names,
 ## exactly as the brain's GuideAction does in the game, and the "player" is a point we step about.
 
@@ -38,6 +38,7 @@ static func run_all() -> int:
 	fails += _test_no_notice_while_busy()
 	fails += _test_taps_and_ask_range()
 	fails += _test_data_overrides_defaults()
+	fails += _test_a_doorway_in_a_wall()
 	return fails
 
 
@@ -317,3 +318,21 @@ static func _test_taps_and_ask_range() -> int:
 static func _test_data_overrides_defaults() -> int:
 	var g := DoorwayGate.new(AT, BACK, { "hold_low": 3.0, "nonsense": 9 })
 	return _ok(is_equal_approx(g.hold_for(0.0), 3.0) and is_equal_approx(float(g.cfg("hold_high")), 16.0), "the spec's numbers win; the rest are defaults")
+
+
+## A doorway in a wall (the lounge's painting): its crossing line is SOUTH of the wall's foot, since you can only walk
+## up to it, and its middle (what a tap aims for) is up on the wall. The terrace arch keeps its own line.
+static func _test_a_doorway_in_a_wall() -> int:
+	var cfg := CFG.duplicate()
+	cfg["line"] = -12.0
+	cfg["back_line"] = 4.0
+	cfg["middle"] = -62.0
+	var g := DoorwayGate.new(AT, BACK, cfg)
+	var fails := 0
+	fails += _ok(g.door_middle() == AT + Vector2(0, -62), "the middle is up on the wall")
+	fails += _ok(g.is_tap_on_arch(AT + Vector2(0, -62)) and not g.is_tap_on_arch(AT + Vector2(0, 30)), "a tap on the painting, not the floor")
+	fails += _ok(DoorwayGate.crosses(AT + Vector2(0, 30), AT + Vector2(0, 10), AT, 20.0, -12.0, false, 48.0),
+		"walking up to the wall's foot crosses a line south of it")
+	var out := g.update(DT, {"companion_pos": BACK, "player_pos": BACK + Vector2(0, -8), "player_prev": BACK + Vector2(0, 10), "bond": 0.5})
+	fails += _ok(bool(out["back"]), "the terrace easel's own line still takes you back")
+	return fails

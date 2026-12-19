@@ -1822,7 +1822,8 @@ else to be decided and built in one go, so nothing here was agreed item by item:
 7. **The pool is walkable.** Ankle deep, wading rings, no fishing. Its north edge is the edge of the world.
 8. **No creatures.** The people are the life, and it keeps the network light in a crowd.
 9. **The middle is kept open** so a crowd has floor. The layout is symmetric and hand-authored.
-10. **The secret.** The Late Arch, as described in CLAUDE.md. Any companion shape works (no form is needed), because
+10. **The secret.** The Late Arch, as described in CLAUDE.md (since the lounge redraw, a painting by the back door:
+    item 28). Any companion shape works (no form is needed), because
     this world is for everyone who drops in. Bond lengthens how long it holds the door (7 s to 16 s), shortens its
     sniff, and widens how far off it notices the arch (260 px to 560 px).
 11. **You cannot fail it.** It comes back out and you ask again. A Call brings it back. The return arch works from
@@ -1842,6 +1843,44 @@ else to be decided and built in one go, so nothing here was agreed item by item:
 **Known rough edges:** petting your companion while it is inside the picture says it is too far to reach; the halo
 round the open arch is faint against the pale sky; side-facing sitters are hard to tell from front-facing ones;
 nothing was measured on a phone or the web build; the web pack build was not run.
+
+### Lingerlong redrawn as a lounge (2026-12)
+
+The owner found the plaza too clinical and drab to hang out in, and asked for something like a bar. Decided with the
+owner: an **indoor lounge** with a **back terrace**; the arch shows a **deep starry midnight**; **the look plus
+drinks**; a **smaller fountain inside**; the bartender is **a person**; the drinks are **fictional**; the companion at a
+table **depends on its shape**; the terrace floor is **something that goes beside a pool** (pavers, after a first
+marble try). The builder then chose, open for review:
+
+20. **The room.** Wood floor, panelled walls, rugs, 27 round tables with chairs, 6 booths, a bar with 5 stools, tall
+    windows on the dusk, a three-tier fountain ringed by 7 settees. 161 seats in all (was 34).
+21. **Darker, calm.** A baked light map over a dim ambient, warm pools round candles, sconces and lamps.
+22. **The terrace.** Travertine pavers in a running bond with a rounded coping at the pool, loungers, string lights.
+23. **Drinks.** Six, ids 1203-1208, 1 or 2 coins; one is today's special, a coin less. On the house if you can't pay.
+    They are sipped seated, like drowse-tea, and nothing they do but look and taste: no effect on the companion.
+24. **Companion seating.** Cat: a free chair, else the table. Bird: the table. Rabbit: the chair beside you, else beside
+    you on the floor. Wolf and fox: under the table. Only at tables and booths; elsewhere it rests beside you.
+25. **The saved seat** moved from benches and loungers to the 31 tables and booths; the birthday cake stands by the
+    fountain; the pool-edge sunset became "the night deepens".
+
+26. **Three bartenders** along the bar (the owner's ask), each a different look; the nearest serves you.
+27. **Friends see the perch** (the owner's ask): its height rides the identity as `perch`.
+
+28. **The secret's doorway is a painting** (the owner's choice, 2026-12-19: the arch stood alone in the pool and looked
+    out of place). It hangs in the north wall just west of the back door (`midnight_painting`, an `ArchView` with the
+    lounge's `painting` art: a gilt frame round a see-through canvas, the midnight terrace painted under it). It is
+    full length, standing on the floor like a door (the owner's ask: at first it hung higher and the companion hopped
+    up the wall). Your companion trots up to it, sniffs, and walks in (drawn in front of the wall for its last step,
+    then small on the painted floor, looking back); walk in after it and you are on the terrace. Walk up to it on your
+    own and "It's only paint, for now." The way back (the owner's yes) is a painting too: the lounge at dusk, full
+    length on a wooden easel on the terrace (`lounge_painting`, the `easel` art, the same canvas and so the same
+    doorway); step into it from either side and you are back in front of the first. No arches are left.
+    The pool is open water again. Gate changes: a negative `line` (a crossing line south of a wall's foot, since you
+    can only walk up to it), `back_line` for the terrace's arch, `middle` (the doorway's middle, up on the wall); the
+    director's `figure_from` and `hop` (0 now that it is full length).
+
+**Known rough edges:** the perched companion is small at normal zoom; the bartenders don't walk; nothing was
+measured on the web build.
 ## Glyphfall — built 2026-11, every choice below OPEN for the owner's review (issue #159)
 
 Glyphfall is one of the "completely different skin" worlds: **the whole world drawn in monospace characters**. Four

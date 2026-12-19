@@ -102,7 +102,7 @@ func _kettle_checks() -> void:
 	var k: Array = _world._interactables.filter(func(e: Dictionary) -> bool: return e.has("kettle"))
 	_check(k.size() == 1, "the kettle is on the examine list")
 	td.send_brew = func() -> void: _brews += 1
-	td.send_sip = func() -> void: _sips += 1
+	td.send_sip = func(_item: String) -> void: _sips += 1
 	_world._player.position = Vector2(250, 822)
 	_world._companion.position = Vector2(280, 830)
 	_check(td.at_kettle(), "standing south of the fire, you're at the kettle")

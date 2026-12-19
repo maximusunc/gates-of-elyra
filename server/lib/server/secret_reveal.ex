@@ -93,11 +93,12 @@ defmodule Server.SecretReveal do
       `Discoveries.claimable?/3` for "standing at it". A friend who helped, or who walks up while it is lit, may
       take a spark too: the board was closed in front of them.
 
-    * `doorway`: it appears once the player has walked through the arch that runs a little late and come out on
-      the evening it opens on (Lingerlong's place card, on the table for two on the evening terrace). The arch, the
-      evening and the crossing all happen on the player's own screen, so the server only checks "this world,
-      standing at it", like `follow` and `stillness`. Honest about what that means: it can't tell a player who came
-      through the Late Arch from one who stood on the terrace some other way (there is no other way on foot).
+    * `doorway`: it appears once the player has followed their companion into the painting by the lounge's back
+      door and come out on the midnight it shows (Lingerlong's place card, on the table for two on the midnight
+      terrace). The painting, the midnight and the crossing all happen on the player's own screen, so the server
+      only checks "this world, standing at it", like `follow` and `stillness`. Honest about what that means: it
+      can't tell a player who came through the painting from one who stood on the terrace some other way (there is
+      no other way on foot).
     * `misprint`: one character of a world made of text is the wrong one, and only the player's companion
       notices it (Glyphfall's stray ampersand, in the grass). The noticing (it stops and looks, again and
       again as you close in) and the glyph catching the light all happen on the player's own screen

@@ -202,12 +202,32 @@ defmodule Server.Tea do
     end
   end
 
-  @doc "Sip a cup (the sink). `{:ok, left}` or `{:error, :not_enough}`. The last one leaves the hotbar."
-  @spec sip(Ecto.UUID.t()) :: {:ok, non_neg_integer()} | {:error, atom()}
-  def sip(user_id) do
-    case Economy.consume(user_id, @cup_id, 1, txn_type: "consume", context: %{"source" => "sip"}) do
+  @doc """
+  The item id of a drink by its key: the cup of drowse-tea (`"drowse_tea"`), or any world's own item of category
+  "drink" (Lingerlong's bar, `Server.WorldItems`). nil for anything else, so only a drink can be sipped.
+  """
+  @spec drink_id(term()) :: integer() | nil
+  def drink_id("drowse_tea"), do: @cup_id
+
+  def drink_id(key) when is_binary(key) and byte_size(key) in 1..32 do
+    import Ecto.Query, only: [from: 2]
+
+    from(d in ItemDefinition,
+      where: fragment("?->>'key'", d.base_attributes) == ^key and d.category == "drink",
+      select: d.item_def_id,
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
+  def drink_id(_key), do: nil
+
+  @doc "Sip a drink (the sink; the cup of drowse-tea unless another drink's id is given). `{:ok, left}` or `{:error, :not_enough}`. The last one leaves the hotbar."
+  @spec sip(Ecto.UUID.t(), integer()) :: {:ok, non_neg_integer()} | {:error, atom()}
+  def sip(user_id, item_id \\ @cup_id) do
+    case Economy.consume(user_id, item_id, 1, txn_type: "consume", context: %{"source" => "sip"}) do
       {:ok, 0} ->
-        Hotbar.remove(user_id, @cup_id)
+        Hotbar.remove(user_id, item_id)
         {:ok, 0}
 
       other ->

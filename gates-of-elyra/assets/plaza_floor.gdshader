@@ -20,7 +20,26 @@ shader_type canvas_item;
 
 uniform vec4 floors[8];                 // x0, y0, x1, y1
 uniform vec4 floor_b[8] : source_color; // each floor's second tile colour
+uniform vec4 floor_a[8] : source_color; // each floor's first tile colour (a = 0: the shared tile_a)
+uniform float floor_style[8];           // 0 marble checks, 1 wooden planks, 2 poolside stone pavers
 uniform int floor_count = 0;
+// RUGS (up to 8, on the wood): x0, y0, x1, y1; a field colour and a trim colour each
+uniform vec4 rugs[8];
+uniform vec4 rug_field[8] : source_color;
+uniform vec4 rug_trim[8] : source_color;
+uniform int rug_count = 0;
+// a LIGHT MAP baked offline (the lounge's candles, lamps and string lights, and the dark of its corners), over
+// light_rect (x0, y0, x1, y1), stored at half strength: the floor is multiplied by twice what it holds
+uniform sampler2D light_tex : filter_linear, repeat_disable;
+uniform vec4 light_rect = vec4(0.0);
+uniform float has_light = 0.0;
+uniform sampler2D wood_tex : filter_linear_mipmap, repeat_enable;
+uniform float has_wood = 0.0;
+uniform float plank_w = 10.0;
+uniform float plank_l = 76.0;
+uniform float stars = 0.0;              // stars out even without the evening (a dusk sky)
+uniform float sun_strength = 1.0;
+uniform vec4 sun_evening : source_color = vec4(1.0, 0.72, 0.62, 1.0);   // what the sun becomes in the evening (a moon: itself)
 uniform vec4 pool = vec4(0.0);          // x0, y0, x1, y1 (all zero: no pool)
 uniform float tile = 40.0;
 uniform vec4 tile_a : source_color = vec4(0.984, 0.957, 0.925, 1.0);
@@ -133,7 +152,7 @@ vec2 sun_pos() {
 }
 
 vec3 sun_tint() {
-	return mix(sun_color.rgb, vec3(1.0, 0.72, 0.62), evening);
+	return mix(sun_color.rgb, sun_evening.rgb, evening);
 }
 
 // the sky behind (and below) the plaza at world point p, seen at screen point suv
@@ -146,7 +165,7 @@ vec3 sky_at(vec2 p, vec2 suv) {
 	vec2 sp = sun_pos();
 	float sd = length(p - sp);
 	vec3 sun = sun_tint();
-	float sun_k = 1.0 - evening * 0.5;
+	float sun_k = (1.0 - evening * 0.5) * sun_strength;
 	c = mix(c, sun, (1.0 - smoothstep(sun_radius - 1.5, sun_radius + 1.5, sd)) * 0.9 * sun_k);
 	c += sun * exp(-sd / (sun_radius * 1.6)) * 0.22 * sun_k;
 	// clouds drifting below, two layers at two depths (the nearer one slides a little more as you walk)
@@ -162,12 +181,15 @@ vec3 sky_at(vec2 p, vec2 suv) {
 		c = mix(c, cc, a2 * 0.5 * clear);
 	}
 	// a few stars in the evening, high on the screen
-	if (evening > 0.01) {
+	float st = max(evening, stars);
+	if (st > 0.01) {
 		vec2 cell = floor(suv * vec2(96.0, 54.0));
 		float h = hash2(cell);
 		vec2 f = fract(suv * vec2(96.0, 54.0)) - 0.5;
-		float star = step(0.965, h) * smoothstep(0.12, 0.0, length(f)) * (0.6 + 0.4 * sin(now * 1.7 + h * 40.0));
-		c += vec3(1.0, 0.95, 0.88) * star * evening * (1.0 - smoothstep(0.3, 0.75, g));
+		// more of them, and lower down the sky, the deeper the night
+		float cut = mix(0.975, 0.93, evening);
+		float star = step(cut, h) * smoothstep(0.12, 0.0, length(f)) * (0.6 + 0.4 * sin(now * 1.7 + h * 40.0));
+		c += vec3(1.0, 0.95, 0.88) * star * st * (1.0 - smoothstep(mix(0.3, 0.6, evening), mix(0.75, 0.95, evening), g));
 	}
 	return c;
 }
@@ -175,12 +197,13 @@ vec3 sky_at(vec2 p, vec2 suv) {
 vec3 marble_floor(vec2 p, int fi, vec2 suv) {
 	vec2 cell = floor(p / tile);
 	bool b_tile = mod(cell.x + cell.y, 2.0) > 0.5;
-	vec3 base = b_tile ? floor_b[fi].rgb : tile_a.rgb;
+	vec3 a = floor_a[fi].a > 0.0 ? floor_a[fi].rgb : tile_a.rgb;
+	vec3 base = b_tile ? floor_b[fi].rgb : a;
 	// each tile is cut from a different part of the slab
 	if (has_marble > 0.5) {
 		vec2 off = vec2(hash2(cell), hash2(cell + 17.0));
 		float m = texture(marble_tex, p / 256.0 + off).r;
-		vec3 vc = b_tile ? base * vec3(0.86, 0.84, 0.9) : vein.rgb;
+		vec3 vc = (b_tile || floor_a[fi].a > 0.0) ? base * vec3(0.86, 0.84, 0.9) : vein.rgb;
 		base = mix(base, vc, m * 0.55);
 	}
 	// a slab's own soft gloss: lighter toward its upper left (the light), a touch darker at its lower right
@@ -194,6 +217,121 @@ vec3 marble_floor(vec2 p, int fi, vec2 suv) {
 	float s = sin((p.x * 0.6 + p.y * 0.8) / 170.0 - now * 0.22);
 	base += vec3(1.0, 0.97, 0.94) * pow(max(s, 0.0), 10.0) * 0.07;
 	return base;
+}
+
+// warm wooden planks, running east-west, each its own board with its own grain, joints staggered row by row
+vec3 wood_floor(vec2 p, int fi) {
+	float row = floor(p.y / plank_w);
+	float off = hash2(vec2(row, 7.0)) * plank_l;
+	float col = floor((p.x + off) / plank_l);
+	float h = hash2(vec2(col, row));
+	vec3 a = floor_a[fi].a > 0.0 ? floor_a[fi].rgb : tile_a.rgb;
+	vec3 base = mix(a, floor_b[fi].rgb, h * 0.7) * (0.92 + 0.16 * hash2(vec2(row, col + 3.0)));
+	if (has_wood > 0.5) {
+		float g = texture(wood_tex, vec2((p.x + off + h * 400.0) / 220.0, (p.y + h * 50.0) / 34.0)).r;
+		base *= 0.84 + 0.32 * g;
+	}
+	// the seams: along every row, and where one board meets the next
+	float fy = fract(p.y / plank_w) * plank_w;
+	float fx = fract((p.x + off) / plank_l) * plank_l;
+	float seam = min(min(fy, plank_w - fy), min(fx, plank_l - fx));
+	base *= mix(0.62, 1.0, smoothstep(0.2, 1.0, seam));
+	// a board's top edge catches a little more of the light
+	base *= 1.0 + 0.05 * (1.0 - smoothstep(0.0, 2.5, fy));
+	return base;
+}
+
+// poolside stone: warm, honed pavers of mixed lengths in running rows, a little pitted, with sanded joints;
+// and where the floor meets the pool, a band of paler coping stones with a rounded lip
+vec3 paver_floor(vec2 p, int fi) {
+	vec3 a = floor_a[fi].a > 0.0 ? floor_a[fi].rgb : tile_a.rgb;
+	float rh = 44.0;
+	float row = floor(p.y / rh);
+	float off = mod(row, 2.0) * 44.0;
+	// stones of 36 to 72 along a row: cut the row into 72-wide bays, each split once (or not) somewhere
+	float bay = floor((p.x + off) / 88.0);
+	float bx = fract((p.x + off) / 88.0) * 88.0;
+	float hs = hash2(vec2(bay, row));
+	float cut = hs > 0.5 ? 44.0 : 88.0;
+	float sx0 = bx < cut ? 0.0 : cut;
+	float sx1 = bx < cut ? cut : 88.0;
+	float sid = hash2(vec2(bay * 2.0 + (bx < cut ? 0.0 : 1.0), row + 11.0));
+	vec3 base = mix(a, floor_b[fi].rgb, sid * 0.6) * (0.96 + 0.06 * hash2(vec2(sid, row)));
+	if (has_marble > 0.5) {
+		float m = texture(marble_tex, p / 190.0 + vec2(sid * 3.1, sid * 7.7)).r;
+		base *= 0.95 + 0.08 * m;
+		// the little pits of travertine
+		float pit = hash2(floor(p / 2.0));
+		base *= pit > 0.985 ? 0.82 : 1.0;
+	}
+	float fy = fract(p.y / rh) * rh;
+	float ex = min(bx - sx0, sx1 - bx);
+	float e = min(min(fy, rh - fy), ex);
+	// sanded joints, a touch paler than the stone, with a hair of shadow on the stone's own edge
+	base *= mix(0.9, 1.0, smoothstep(1.0, 3.0, e));
+	base = mix(a * 1.08, base, smoothstep(0.4, 1.2, e));
+	// the coping, along any side of this floor that meets the pool
+	if (pool.z > pool.x) {
+		vec4 r = floors[fi];
+		float d = 1e5;
+		if (abs(r.y - pool.w) < 2.0) { d = min(d, p.y - r.y); }
+		if (abs(r.w - pool.y) < 2.0) { d = min(d, r.w - p.y); }
+		if (abs(r.x - pool.z) < 2.0) { d = min(d, p.x - r.x); }
+		if (abs(r.z - pool.x) < 2.0) { d = min(d, r.z - p.x); }
+		if (d < 22.0) {
+			float along = (abs(r.y - pool.w) < 2.0 || abs(r.w - pool.y) < 2.0) ? p.x : p.y;
+			float ci = floor(along / 44.0);
+			float ce = min(fract(along / 44.0), 1.0 - fract(along / 44.0)) * 44.0;
+			vec3 cop = mix(a, vec3(1.0), 0.28) * (0.96 + 0.06 * hash2(vec2(ci, 5.0)));
+			cop *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 6.0, d));          // the rounded lip, turning down to the water
+			cop *= 1.0 + 0.10 * smoothstep(6.0, 9.0, d) * (1.0 - smoothstep(9.0, 13.0, d));
+			cop = mix(cop * 0.75, cop, smoothstep(0.3, 1.4, ce));
+			base = mix(cop, base * 0.8, smoothstep(20.0, 22.0, d));
+		}
+	}
+	return base;
+}
+
+// a rug: a field, a band of trim inside its edge, a little lattice of diamonds, a fringe at either end
+vec3 rug(vec2 p, int i, vec3 under) {
+	vec4 r = rugs[i];
+	vec2 q = p - r.xy;
+	vec2 sz = r.zw - r.xy;
+	float fringe = 4.0;
+	if (q.x < fringe || q.x > sz.x - fringe) {
+		// tassels: thin threads of the trim's colour, every 2 px
+		float thread = step(0.5, fract(q.y / 2.0));
+		return mix(under, rug_trim[i].rgb * 1.1, thread * 0.85);
+	}
+	vec2 d = min(q - vec2(fringe, 0.0), sz - q - vec2(fringe, 0.0));
+	float e = min(d.x, d.y);
+	vec3 c = rug_field[i].rgb;
+	// the lattice: diamonds the trim's colour, faint
+	vec2 lp = (q - sz * 0.5) / 14.0;
+	float dm = abs(fract(lp.x + lp.y) - 0.5) + abs(fract(lp.x - lp.y) - 0.5);
+	c = mix(c, rug_trim[i].rgb, smoothstep(0.82, 0.92, dm) * 0.35);
+	// a soft pile: tiny noise
+	c *= 0.94 + 0.12 * hash2(floor(p / 2.0));
+	// the bands near the edge
+	float band = smoothstep(3.0, 4.0, e) * (1.0 - smoothstep(8.0, 9.0, e));
+	c = mix(c, rug_trim[i].rgb, band);
+	float inner = smoothstep(11.0, 12.0, e) * (1.0 - smoothstep(13.0, 14.0, e));
+	c = mix(c, rug_trim[i].rgb * 1.15, inner * 0.8);
+	c = mix(c * 0.8, c, smoothstep(0.0, 2.0, e));
+	return c;
+}
+
+vec3 lit(vec2 p, vec3 c) {
+	if (has_light < 0.5) {
+		return c;
+	}
+	vec2 uv = (p - light_rect.xy) / (light_rect.zw - light_rect.xy);
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+		return c;
+	}
+	vec3 l = texture(light_tex, uv).rgb * 2.0;
+	// the brightest pools sheen a little on a polished floor
+	return c * l + vec3(1.0, 0.85, 0.6) * max(0.0, l.r - 1.1) * 0.08;
 }
 
 // near an edge of the ground that faces the sky: x = how near (0 far .. 1 at it), for a soft darker lip;
@@ -305,14 +443,31 @@ void fragment() {
 	int fi = floor_at(p);
 	vec3 c;
 	if (fi >= 0) {
-		c = marble_floor(p, fi, SCREEN_UV);
+		if (floor_style[fi] > 1.5) {
+			c = paver_floor(p, fi);
+		} else if (floor_style[fi] > 0.5) {
+			c = wood_floor(p, fi);
+			for (int i = 0; i < 8; i++) {
+				if (i >= rug_count) {
+					break;
+				}
+				if (in_rect(p, rugs[i])) {
+					c = rug(p, i, c);
+					break;
+				}
+			}
+		} else {
+			c = marble_floor(p, fi, SCREEN_UV);
+		}
 		vec2 lip = edge_lip(p, floors[fi]);
 		c = mix(c, c * rim_shade.rgb, lip.x * 0.22);
 		c = mix(c, lip.y > 0.0 ? rim_lit.rgb : c * 0.9, abs(lip.y) * 0.7);
 		c = mix(c, c * vec3(0.64, 0.62, 0.86), evening * 0.55);
+		c = lit(p, c);
 	} else if (in_rect(p, pool)) {
 		c = water(p, SCREEN_UV);
 		c = mix(c, c * vec3(0.62, 0.62, 0.9), evening * 0.5);
+		c = lit(p, c);
 	} else {
 		c = sky_at(p, SCREEN_UV);
 		// under a south-facing edge, the slab's thickness: a lit rim, then the shaded face, then a soft shadow

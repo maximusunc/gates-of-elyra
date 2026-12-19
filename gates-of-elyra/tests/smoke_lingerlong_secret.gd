@@ -1,15 +1,16 @@
 extends SceneTree
-## Headless smoke test for LINGERLONG's secret way, the Late Arch (DoorwayDirector over DoorwayGate). Loads the real
-## World scene from the test fixture and plays it through:
-##   * the doorway director is running, the place card is already on the terrace (reveal "doorway": being there IS
-##     the reveal), and walking through the Late Arch yourself does nothing but bring you out the other side;
-##   * near the arch your companion notices it and points; "Go look" is on offer; a tap on the arch is an order;
-##   * it trots to the threshold, sniffs, and steps into the picture: its body hidden (and set down on the terrace,
-##     where a friend's screen sees it), its mind paused, drawn small in the doorway, and the door is open;
-##   * stepping into the doorway from the front takes you both to the terrace: the sky goes to evening, the camera
-##     is put there, your companion is beside you and its own again;
+## Headless smoke test for LINGERLONG's secret way, the painting by the back door (DoorwayDirector over
+## DoorwayGate). Loads the real World scene from the test fixture and plays it through:
+##   * the doorway director is running, no arch stands in the pool any more, the place card is already on the
+##     terrace (reveal "doorway": being there IS the reveal), and walking up to the painting yourself does nothing;
+##   * near the painting your companion notices it and points; "Go look" is on offer; a tap on it is an order;
+##   * it trots up to it, sniffs, and walks into the full-length picture (drawn in front of the wall for its last
+##     step, then inside the canvas): its body hidden (and set down on the terrace, where a friend's screen sees it), its
+##     mind paused, and the painting is open;
+##   * walking up into the painting takes you both to the terrace: the sky goes to midnight, the camera is put
+##     there, your companion is beside you and its own again;
 ##   * the place card is examined and claimed (the server's answer is played as it would arrive), and taken;
-##   * the terrace's arch takes you both back to the pool in the afternoon, from either side, also after a "resume";
+##   * the painting of the lounge on the terrace's easel takes you both back in front of the first, from either side, also after a "resume";
 ##   * if you don't follow in time it trots back out and rejoins you; a Call brings it out early.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_lingerlong_secret.gd
@@ -55,8 +56,12 @@ func _play() -> void:
 	var player = _world._player
 	var dd = _world.doorway_director()
 	var pg: PlazaGround = _world._world_art.plaza_ground()
-	var late: ArchView = _world.arch_view("late_arch")
+	var late: ArchView = _world.arch_view(String(dw["arch"]))
 	_check(dd != null, "the doorway director is running")
+	_check(_world.arch_view("late_arch") == null, "no arch stands in the pool any more")
+	_check(late != null and late.position.distance_to(at) < 1.0, "the painting hangs in the north wall")
+	_check(late != null and late.doorway_rect().size == Vector2(44, 75) and late.doorway_rect().end.y > -8.0,
+		"its doorway is the canvas, full length, down to the floor (%s)" % (late.doorway_rect() if late != null else Rect2()))
 	if dd == null:
 		_finish()
 		return
@@ -70,47 +75,52 @@ func _play() -> void:
 	_check(not card.is_empty() and (card["pos"] as Vector2).distance_to(WorldData.to_vec2(spec["secret"]["position"])) < 1.0,
 		"the place card waits on the terrace table (a doorway secret is simply there)")
 
-	# A shut door: you come out the other side.
+	# A shut door: it's only paint.
+	player.position = at + Vector2(0, 30)
+	comp.position = at + Vector2(-30, 60)
+	_step(dd, comp, 1)
 	player.position = at + Vector2(0, 10)
-	comp.position = at + Vector2(-30, 40)
 	_step(dd, comp, 1)
-	player.position = at + Vector2(0, -10)
-	_step(dd, comp, 1)
-	_check(not dd.is_crossing() and player.position.distance_to(at + Vector2(0, -10)) < 0.1, "walking through the Late Arch yourself does nothing")
+	_check(not dd.is_crossing() and player.position.distance_to(at + Vector2(0, 10)) < 0.1, "walking up to the painting yourself does nothing")
+	_check(dd._said.has("plain_through"), "(it's only paint, for now)")
 
 	# Noticing, and the offer.
 	player.position = at + Vector2(0, 220)
 	comp.position = at + Vector2(-30, 240)
 	gate._notice_cd = 0.0
 	_step(dd, comp, 2)
-	_check(comp._point_t > 0.0, "near the arch your companion points at it")
-	_check(_world._secret_dir.can_go_look(), "Go look is on offer near the arch")
+	_check(comp._point_t > 0.0, "near the painting your companion points at it")
+	_check(_world._secret_dir.can_go_look(), "Go look is on offer near the painting")
 	player.position = at + Vector2(0, 600)
 	_check(not _world._secret_dir.can_go_look(), "and not from far off")
 	player.position = at + Vector2(0, 140)
 
-	# The order: a tap on the arch.
-	_check(dd.on_tap(gate.door_middle()), "a tap on the arch is an order")
+	# The order: a tap on the painting.
+	_check(not dd.on_tap(at + Vector2(0, 30)), "a tap on the floor in front of it is not")
+	_check(dd.on_tap(gate.door_middle()), "a tap on the painting is an order")
 	_check(gate.is_busy(), "it sets off")
-	var opened := _run_until(dd, comp, func() -> bool: return gate.is_open(), 15.0)
-	_check(opened, "it trots over, sniffs, and steps into the picture")
+	var hopping := _run_until(dd, comp, func() -> bool: return not dd._figure.is_empty(), 15.0)
+	_check(hopping and dd._figure_in_front(late), "it walks up to the painting in front of the wall")
+	var opened := _run_until(dd, comp, func() -> bool: return gate.is_open(), 5.0)
+	_check(opened, "and on into the picture")
+	_check(not dd._figure_in_front(late) and late.doorway_rect().has_point(dd._figure_feet()), "inside the canvas, behind the frame")
 	_check(not comp.visible and not comp.is_processing(), "its body is hidden and its mind paused while it waits in there")
 	_check(PlazaRealm.floor_at(spec["plaza"], comp.position).get("id", "") == "evening_terrace", "its real place is the terrace (a friend sees it vanish)")
-	_check(late._between.is_valid() and late._animated, "the arch draws it in the doorway, and glows")
+	_check(late._between.is_valid() and late._over.is_valid() and late._animated, "the painting draws it in the canvas, and glows")
 
-	# Step in after it.
-	player.position = at + Vector2(0, 8)
+	# Walk up into it after it.
+	player.position = at + Vector2(0, 30)
 	_step(dd, comp, 1)
-	player.position = at + Vector2(0, -6)
+	player.position = at + Vector2(0, 10)
 	_step(dd, comp, 1)
-	_check(dd.is_crossing(), "stepping into the open doorway from the front takes you through")
+	_check(dd.is_crossing(), "walking up into the open painting takes you through")
 	await create_timer(1.1).timeout
 	_check(not dd.is_crossing() and player.position.distance_to(through) < 1.0, "you land on the evening terrace")
 	_check(comp.visible and comp.is_processing() and comp.position.distance_to(through) < 40.0, "with your companion beside you, its own again")
 	_check(pg != null and pg.evening() > 0.99, "and the sky is evening")
 	var cam: Camera2D = _world._camera
 	_check(cam.global_position.distance_to(through) < 200.0, "the camera is put there, not slid (%.0f px off)" % cam.global_position.distance_to(through))
-	_check(not late._between.is_valid(), "the Late Arch is a still picture again")
+	_check(not late._between.is_valid() and not late._over.is_valid(), "the painting is a still picture again")
 
 	# The place card.
 	player.position = WorldData.to_vec2(spec["secret"]["position"]) + Vector2(0, 24)
@@ -124,17 +134,17 @@ func _play() -> void:
 		await create_timer(_world.MOMENT_FADE_IN + 0.3).timeout
 		_check(_secret_entry().is_empty(), "claimed, and taken from the table")
 
-	# Back to the afternoon, through the terrace's arch from the front.
+	# Back to the lounge, through the easel's painting from the front.
 	player.position = back_at + Vector2(0, 10)
 	_step(dd, comp, 1)
 	player.position = back_at + Vector2(0, -8)
 	_step(dd, comp, 1)
-	_check(dd.is_crossing(), "the terrace's arch takes you back")
+	_check(dd.is_crossing(), "the painting on the terrace's easel takes you back")
 	await create_timer(1.1).timeout
-	_check(player.position.distance_to(back_to) < 1.0 and comp.position.distance_to(back_to) < 80.0, "both of you, to the pool (%s, %s)" % [player.position, comp.position])
-	_check(pg.evening() < 0.01, "and it is afternoon again")
+	_check(player.position.distance_to(back_to) < 1.0 and comp.position.distance_to(back_to) < 80.0, "both of you, back in front of the painting (%s, %s)" % [player.position, comp.position])
+	_check(pg.evening() < 0.01, "and it is the lounge's evening again")
 
-	# A player who resumes on the terrace (no last step) walks back out the way they came, from behind the arch.
+	# A player who resumes on the terrace (no last step) walks back out the way they came, from behind the easel.
 	player.position = through
 	comp.position = through + Vector2(-20, 12)
 	dd._prev = Vector2.INF
@@ -151,7 +161,7 @@ func _play() -> void:
 		_step(dd, comp, 1)
 	_check(dd.is_crossing(), "a player resumed on the terrace can always walk back")
 	await create_timer(1.1).timeout
-	_check(player.position.distance_to(back_to) < 1.0, "(back in the pool)")
+	_check(player.position.distance_to(back_to) < 1.0, "(back in the lounge)")
 
 	# Didn't follow in time: it trots back out and rejoins you.
 	player.position = at + Vector2(0, 120)
@@ -163,7 +173,7 @@ func _play() -> void:
 	_check(hold > 7.0 and hold < 16.0, "the door is held %.1f s at this bond" % hold)
 	var out := _run_until(dd, comp, func() -> bool: return not gate.is_busy(), hold + 4.0)
 	_check(out and comp.visible and comp.is_processing(), "you didn't come, so it trots back out and is yours again (%s %s %s %s)" % [out, comp.visible, comp.is_processing(), gate.phase])
-	_check(comp.position.distance_to(gate.threshold()) < 30.0, "at the threshold, beside the arch")
+	_check(comp.position.distance_to(gate.threshold()) < 30.0, "under the painting")
 	_check(not late._between.is_valid(), "and the picture is just a picture again")
 
 	# A Call brings it out early.

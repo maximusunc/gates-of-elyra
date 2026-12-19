@@ -23,6 +23,9 @@ const MAX_RIPPLES := 10
 const MARGIN := 1400.0          # how far past the bounds the quad reaches, so the sky outside is ours too
 const EVENING_EASE := 1.5       # seconds from afternoon to evening
 
+## a floor's "style" -> the shader's floor_style number
+const STYLES := {"marble": 0, "wood": 1, "pavers": 2}
+
 var _rect := Rect2()
 var _mat: ShaderMaterial
 var _time := 0.0
@@ -56,6 +59,8 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 
 	var rects: Array[Vector4] = []
 	var tiles: Array[Color] = []
+	var firsts: Array[Color] = []
+	var styles := PackedFloat32Array()
 	for f in plaza.get("floors", []):
 		if rects.size() >= MAX_FLOORS:
 			push_warning("PlazaGround: only the first %d floors are drawn" % MAX_FLOORS)
@@ -63,12 +68,51 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 		var r := PlazaRealm.rect_of(f.get("rect", []))
 		rects.append(Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		tiles.append(WorldData.to_color(f.get("tile_b", [0.95, 0.79, 0.83])))
+		# a floor's own first colour (otherwise the shared tile_a: alpha 0 says "none")
+		firsts.append(WorldData.to_color(f["tile_a"]) if f.has("tile_a") else Color(0, 0, 0, 0))
+		styles.append(float(STYLES.get(String(f.get("style", "marble")), 0)))
 	var count := rects.size()
 	while rects.size() < MAX_FLOORS:
 		rects.append(Vector4(0, 0, -1, -1))
 		tiles.append(Color.WHITE)
+		firsts.append(Color(0, 0, 0, 0))
+		styles.append(0.0)
 	_mat.set_shader_parameter("floors", rects)
 	_mat.set_shader_parameter("floor_b", tiles)
+	_mat.set_shader_parameter("floor_a", firsts)
+	_mat.set_shader_parameter("floor_style", styles)
+	# rugs on the wooden floors
+	var rugs: Array[Vector4] = []
+	var fields: Array[Color] = []
+	var trims: Array[Color] = []
+	for r in plaza.get("rugs", []):
+		if rugs.size() >= MAX_FLOORS:
+			break
+		var rr := PlazaRealm.rect_of(r.get("rect", []))
+		rugs.append(Vector4(rr.position.x, rr.position.y, rr.end.x, rr.end.y))
+		fields.append(WorldData.to_color(r.get("field", [0.5, 0.2, 0.25])))
+		trims.append(WorldData.to_color(r.get("trim", [0.9, 0.7, 0.4])))
+	var rug_count := rugs.size()
+	while rugs.size() < MAX_FLOORS:
+		rugs.append(Vector4(0, 0, -1, -1))
+		fields.append(Color.WHITE)
+		trims.append(Color.WHITE)
+	_mat.set_shader_parameter("rugs", rugs)
+	_mat.set_shader_parameter("rug_field", fields)
+	_mat.set_shader_parameter("rug_trim", trims)
+	_mat.set_shader_parameter("rug_count", rug_count)
+	# the baked light map (the spec's plaza.light: { map, rect })
+	var light: Dictionary = plaza.get("light", {})
+	var lpath := String(light.get("map", ""))
+	var lrect := PlazaRealm.rect_of(light.get("rect", []))
+	var lok := lpath != "" and ResourceLoader.exists(lpath) and lrect.has_area()
+	if lok:
+		_mat.set_shader_parameter("light_tex", load(lpath))
+		_mat.set_shader_parameter("light_rect", Vector4(lrect.position.x, lrect.position.y, lrect.end.x, lrect.end.y))
+	_mat.set_shader_parameter("has_light", 1.0 if lok else 0.0)
+	for key in ["plank_w", "plank_l"]:
+		if plaza.has(key):
+			_mat.set_shader_parameter(key, float(plaza[key]))
 	_mat.set_shader_parameter("floor_count", count)
 	_pool = PlazaRealm.rect_of((plaza.get("pool", {}) as Dictionary).get("rect", []))
 	_mat.set_shader_parameter("pool", Vector4(_pool.position.x, _pool.position.y, _pool.end.x, _pool.end.y) if _pool.has_area() else Vector4.ZERO)
@@ -77,11 +121,11 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 	for key in ["tile_a", "vein", "grout", "rim_lit", "rim_shade"]:
 		if cfg.has(key):
 			_mat.set_shader_parameter(key, WorldData.to_color(cfg[key]))
-	var renames := { "sun": "sun_color", "water_deep": "water_deep", "water_shallow": "water_shallow", "cloud": "cloud_color" }
+	var renames := { "sun": "sun_color", "sun_evening": "sun_evening", "water_deep": "water_deep", "water_shallow": "water_shallow", "cloud": "cloud_color" }
 	for key in renames:
 		if cfg.has(key):
 			_mat.set_shader_parameter(renames[key], WorldData.to_color(cfg[key]))
-	for key in ["thickness", "sun_radius", "horizon_fade"]:
+	for key in ["thickness", "sun_radius", "horizon_fade", "stars", "sun_strength"]:
 		if cfg.has(key):
 			_mat.set_shader_parameter(key, float(cfg[key]))
 	if cfg.has("sun_at"):
@@ -89,7 +133,8 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 	_mat.set_shader_parameter("sky", _stops(cfg.get("sky", []), ["#8fb8e8", "#c9b6f0", "#f7b7d2", "#ffd3a8", "#fff0c9"]))
 	_mat.set_shader_parameter("evening_sky", _stops(cfg.get("evening_sky", []), ["#2b2a5c", "#2b2a5c", "#6a4c93", "#e07a9a", "#ffb482"]))
 	# The three textures; a missing one is skipped by the shader (a flat slab, plain water, a cloudless sky).
-	for pair in [["marble", "marble_tex", "has_marble"], ["caustics", "caustics_tex", "has_caustics"], ["clouds", "clouds_tex", "has_clouds"]]:
+	for pair in [["marble", "marble_tex", "has_marble"], ["caustics", "caustics_tex", "has_caustics"], ["clouds", "clouds_tex", "has_clouds"],
+			["wood", "wood_tex", "has_wood"]]:
 		var path := String(cfg.get(pair[0], ""))
 		var ok := path != "" and ResourceLoader.exists(path)
 		if ok:

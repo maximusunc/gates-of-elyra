@@ -1023,6 +1023,28 @@ defmodule Server.WorldChannelTest do
       _ = a
     end
 
+    test "a companion perched on a chair or table rides your identity, checked" do
+      w = seed_nook_world()
+      a = join_world("perch-a", w)
+      assert_push "welcome", %{id: _}
+      b = join_world("perch-b", w)
+      assert_push "welcome", %{id: _}
+
+      push(b, "identity", %{"appearance" => %{}, "perch" => 22})
+      assert_push "identity", %{"perch" => 22}
+      push(b, "identity", %{"appearance" => %{}, "perch" => 9.6})
+      assert_push "identity", %{"perch" => 10}
+
+      # too high, below the floor or not a number: dropped, and the identity still goes out without it
+      for bad <- [200, -1, "high"] do
+        push(b, "identity", %{"appearance" => %{}, "perch" => bad})
+        assert_push "identity", payload
+        refute Map.has_key?(payload, "perch")
+      end
+
+      _ = a
+    end
+
     test "nook activities: what you're doing in your nook rides your identity, checked" do
       w = seed_nook_world()
       a = join_world("nook-act-a", w)
