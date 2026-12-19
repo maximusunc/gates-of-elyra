@@ -378,6 +378,16 @@
 		],
 		"light_y": 32
 	},
+	"ll_towel": {
+		"foot": 8,
+		"w": 22,
+		"h": 22,
+		"layers": [
+			"base",
+			"tint",
+			"gloss"
+		]
+	},
 	"ll_umbrella": {
 		"foot": 12,
 		"w": 60,

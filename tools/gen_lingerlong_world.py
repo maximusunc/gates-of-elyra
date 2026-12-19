@@ -123,7 +123,7 @@ SIZES = {
     "ll_umbrella": (60, 72), "ll_fountain_base": (176, 96), "ll_fountain_top": (176, 150),
     "ll_bench": (56, 28), "ll_lounger": (28, 52), "ll_planter": (36, 36), "ll_fern_pot": (24, 30),
     "ll_plaque": (22, 26), "ll_urn": (22, 30), "ll_pool_rail": (20, 26), "ll_ball": (20, 20),
-    "ll_table_set": (48, 40), "ll_chair": (20, 30), "ll_cushion": (22, 12), "ll_place_card": (12, 10),
+    "ll_table_set": (48, 40), "ll_chair": (20, 30), "ll_cushion": (22, 12), "ll_place_card": (12, 10), "ll_towel": (22, 14),
 }
 LOUNGE_TALL = ["ll_wall_panel", "ll_wall_picture", "ll_wall_sconce", "ll_wall_window", "ll_wall_bottles", "ll_wall_door",
                "ll_wall_side", "ll_wall_side_end", "ll_wall_low", "ll_wall_post", "ll_bar_a", "ll_bar_b", "ll_bar_c",
@@ -562,8 +562,13 @@ for x in (-700, -300, 300, 700):
 for a, b in STRINGS:
     for t in (0.2, 0.5, 0.8):
         LIGHTS.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 20, 80, 0.28, [1.0, 0.82, 0.55]])
+TOWELS = [[0.55, 0.74, 0.80], [0.93, 0.66, 0.60], [0.95, 0.92, 0.86], [0.66, 0.78, 0.62], [0.82, 0.70, 0.88], [0.95, 0.80, 0.55]]
 for i, x in enumerate([-720, -560, -120, 120, 560, 720]):   # along the south rim, over the water (it ends at +-800)
     seat("pool_edge_%d" % (i + 1), (x, -456), (0, -1))
+    # a folded towel set down on the coping beside each place, so the rim reads as somewhere to sit
+    prop("pool_towel_%d" % (i + 1), "ll_towel", (x + (22 if i % 2 == 0 else -22), -450), TOWELS[i], "a folded towel",
+         "A towel, folded in three and left on the warm stone. It is always dry, and always just where you'd want it."
+         if i == 0 else None, tags=["soft", "made"], solid=False)
 
 # The Pool: a paper boat adrift, its candle lit
 prop("beach_ball", "ll_ball", (-300, -720), [0.98, 0.62, 0.74], "a beach ball",
@@ -783,11 +788,11 @@ ENTITIES = {
                  "water": [0.78, 0.94, 0.98], "jet_height": 46.0, "spout_y": -112.0},
     "props": {
         "extra_types": ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail", "ll_ball",
-                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"] + LOUNGE_PROPS,
+                        "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card", "ll_towel"] + LOUNGE_PROPS,
         # drawn by something else: the fountain by FountainView, a bust or a table by its tree (these are only its words)
         "unseen": ["ll_fountain", "ll_bust_lore", "ll_table_lore"],
         "foot": {t: F[t] for t in ["ll_bench", "ll_lounger", "ll_planter", "ll_fern_pot", "ll_plaque", "ll_urn", "ll_pool_rail",
-                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card"] + LOUNGE_PROPS},
+                                   "ll_ball", "ll_table_set", "ll_chair", "ll_cushion", "ll_place_card", "ll_towel"] + LOUNGE_PROPS},
         "float": {"ll_ball": {"height": 0, "bob": 1.5, "period": 3.6},
                   "ll_place_card": {"height": 21, "bob": 0, "period": 1.0}},
     },
