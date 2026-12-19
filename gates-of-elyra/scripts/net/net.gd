@@ -150,8 +150,8 @@ signal flower_refused(kind: String, from: String, reason: String)
 ## someone ELSE sipped one (by), a cup we poured (who, their name, cups left), a cup poured for us (who, their name),
 ## and something refused (act "brew" / "sip" / "give", and why).
 signal tea_brewed(cups: int)
-signal tea_sipped(left: int)
-signal sipped(by: String)
+signal tea_sipped(left: int, item: String)
+signal sipped(by: String, item: String)
 signal tea_given(to: String, name: String, left: int)
 signal tea_poured(from: String, name: String)
 signal tea_refused(act: String, reason: String)
@@ -923,12 +923,12 @@ func send_brew_tea() -> void:
 	_push_event("brew_tea", {})
 
 
-## DROWSE-TEA: sip a cup (we're sitting). Answers tea_sipped (then inventory + hotbar) or tea_refused; everyone else
-## hears sipped.
-func send_sip_tea() -> void:
+## DROWSE-TEA, or any drink: sip one (we're sitting); `item` is the drink's key ("" or "drowse_tea": a cup of tea).
+## Answers tea_sipped (then inventory + hotbar) or tea_refused; everyone else hears sipped.
+func send_sip_tea(item := "") -> void:
 	if not _can_send():
 		return
-	_push_event("sip_tea", {})
+	_push_event("sip_tea", {} if item == "" else { "item": item })
 
 
 ## DROWSE-TEA: pour player `to` a cup (they're here, near us). Answers tea_given or tea_refused; they hear tea_poured.
@@ -1992,11 +1992,12 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 		"tea_brewed":
 			tea_brewed.emit(int(payload.get("cups", 0)))
 		"tea_sipped":
-			tea_sipped.emit(int(payload.get("left", 0)))
+			tea_sipped.emit(int(payload.get("left", 0)), String(payload.get("item", "drowse_tea")))
 		"sipped":
 			var sby: Variant = payload.get("by", "")
 			if sby is String and sby != "":
-				sipped.emit(sby)
+				var sit: Variant = payload.get("item", "drowse_tea")
+				sipped.emit(sby, String(sit) if sit is String and sit != "" else "drowse_tea")
 		"tea_given":
 			tea_given.emit(String(payload.get("to", "")), String(payload.get("name", "")), int(payload.get("left", 0)))
 		"tea_poured":

@@ -866,40 +866,47 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Layout, lore and the secret: `tools/gen_glintwold_world.py`. Every finer choice is listed, open for review, in
 >   `docs/home-world-and-secrets-design.md` ("Glintwold").
 
-> **Lingerlong (2026-11):** the **hangout world** (issue #158, the "Plaza" idea): a slab of polished marble
-> checkerboard floating in a pastel sky where it is always the same late afternoon (3200x3400). It was built as the
-> place to meet, everyone ran late, so it waited. The least puzzle and the most "a place to be with friends" of any
-> world; no creatures (the people are the life here). Reached through the Gateway (featured). Smooth `@2x` art like
-> Bobbledown's; visitors stay pixel.
+> **Lingerlong (2026-11, redrawn as a lounge 2026-12):** the **hangout world** (issue #158, the "Plaza" idea): a
+> candlelit **lounge** floating in the sky at dusk, with a night terrace out of its back door (3200x3400). It was built
+> as the place to meet, everyone ran late, so it waited. The least puzzle and the most "a place to be with friends" of
+> any world; no creatures (the people are the life here). Reached through the Gateway (featured). Smooth `@2x` art like
+> Bobbledown's; visitors stay pixel. The owner found the first version (a marble plaza in a pastel afternoon) too
+> clinical, and asked for something like a bar: tables and chairs, a little darker, calm.
 > - **The ground is ONE shader over one quad** (`PlazaGround`, `assets/plaza_floor.gdshader`; a `ground` entity whose
->   render is `"plaza"`): marble checks with a second tile colour per court, the still pool, and everywhere else a sky
->   fixed to the SCREEN (so it reads as endlessly far and the slab seems to float), clouds below. The pool is ankle
->   deep and walkable, with wading rings; its north edge has no rim and fades into the horizon. The spec's `plaza`
->   block (floors, pool) IS the ground: pure `PlazaRealm` turns it into the edge fence (`Solids.build`) and the
->   companion's ground test, like Loftreach's `sky` block.
-> - **Things on it:** palms in planters, columns, lamps, five walk-through arches (`ArchView`, a `BuildingView`,
->   `"view": "arch"`), four busts that hover and bob over their plinths (a tree kind's `float` block), the
->   `FountainView`. Art: `gates-of-elyra/tools/gen_lingerlong.py` over `tools/softart/lingerlong.py` (every standing sprite
->   has a short baked mirror image under it; sizes and foot lines in `data/ll_details.json`).
-> - **Secret:** one arch, out in the pool, shows an **evening** in its doorway. Walk through it and nothing happens.
->   Send your companion (tap the arch, or **Go look**; any shape): it trots over, sniffs, steps INTO the picture and
->   stands there small, looking back, holding the door (7 to 16 s by bond). Walk in after it and you are both on the
->   evening terrace, far out in the sky: lamps lit, a table laid for two, and a place card with both your names on it.
->   The arch there shows the afternoon and always takes you back. Not following is never a failure: it comes back out,
+>   render is `"plaza"`): each floor has a style (`marble`, `wood`, `pavers`): the lounge is wood under a baked light
+>   map (`ll_lightmap.png`, warm pools round candles and lamps over a dim ambient), the terrace is travertine pavers
+>   with a rounded coping at the pool. The still pool is ankle deep and walkable, with wading rings; everywhere else a
+>   dusk sky fixed to the SCREEN (so the slab seems to float). The spec's `plaza` block (floors, pool) IS the ground:
+>   pure `PlazaRealm` turns it into the edge fence (`Solids.build`) and the companion's ground test, like Loftreach's
+>   `sky` block. The lounge's walls, bar and booths block with the spec's `fences` (their sprites `kind_radius` 0).
+> - **Things in it:** panelled walls with bottles, sconces and tall windows, 27 round tables with chairs, 6 booths, the
+>   bar and its stools, settees round a small three-tier `FountainView`, four busts that hover over their plinths (a
+>   tree kind's `float` block), loungers and string lights on the terrace, two arches (`ArchView`, `"view": "arch"`).
+>   Art: `gates-of-elyra/tools/gen_lingerlong.py` over `tools/softart/lingerlong.py` and `tools/softart/lounge.py`.
+> - **Secret:** one arch, out in the pool, shows a deep starry **midnight** in its doorway. Walk through it and nothing
+>   happens. Send your companion (tap the arch, or **Go look**; any shape): it trots over, sniffs, steps INTO the
+>   picture and stands there small, looking back, holding the door (7 to 16 s by bond). Walk in after it and you are
+>   both on the far terrace under the stars: a table laid for two, and a place card with both your names on it. The
+>   arch there shows the lounge's dusk and always takes you back. Not following is never a failure: it comes back out,
 >   ask again. New reveal type `doorway` (server: "this world, standing at it"). Pure `DoorwayGate` (`scripts/world`,
->   tested) over `DoorwayDirector` (`mechanics/`); the sky turns to evening from where you stand (`PlazaGround`).
+>   tested) over `DoorwayDirector` (`mechanics/`); the sky turns to midnight from where you stand (`PlazaGround`).
 > - **Hanging out:** the **wishing fountain** (Use near it: "Toss a coin"; 1 coin if you have one, free if not): a coin
 >   arcs in, the jets swell for everyone near, and the fountain keeps a count for good (`Server.Wishes`, a
 >   `world_counters` table written in batches; channel `wish` -> `wish_ok` / `wished`; `WishDirector`, `CoinArc`).
->   **Sitting:** the spec's `seats`; Use near one says "Sit". Being seated is a pure function of standing still on a
->   seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; the rig's
->   sitting pose, raised onto a bench's cushion when you face the camera; loungers lie you down, head at the top).
->   Your companion rests beside you.
+>   **Sitting:** the spec's `seats` (161); Use near one says "Sit". Being seated is a pure function of standing still
+>   on a seat's anchor (`SeatLogic`), so friends are drawn seated with no new message (`SeatDirector`; loungers lie you
+>   down, head at the top). At a table your companion settles by its shape (pure `TablePerch`; `CompanionView.perch`):
+>   a cat on a free chair or the table, a bird on the table, a rabbit on the seat beside you, a wolf or fox under it.
+>   Elsewhere it rests beside you.
+> - **The bar:** a bartender (a rig person) behind the counter; Use says "Order" and a sheet lists six invented drinks
+>   (items 1203-1208, category `drink`, a coin or two, one the day's special a coin less, on the house if you can't
+>   pay). Seated, Use says "Sip" and friends see the glass (the drowse-tea pattern: `sip_tea` takes the drink's key).
+>   `Server.Worlds.Lingerlong` (`order`), `LingerlongBar`, pure `LoungeBar`, looks in `data/drinks.json`.
 > - **Built for a crowd:** see `docs/scaling-design.md` (SC-2 and SC-4). The spec's `crowd` block (`cell`, `full`,
 >   `lite`) turns on interest cells for this world and sets the drawing budget.
 > - Layout, lore and the secret: `tools/gen_lingerlong_world.py`. Tests: `smoke_lingerlong`, `smoke_lingerlong_secret`,
->   `smoke_hangout`. Every finer choice is listed, open for review, in `docs/home-world-and-secrets-design.md`
->   ("Lingerlong"). Design canvas: the "Plaza World Design" artifact.
+>   `smoke_hangout`, `smoke_lounge_bar`, `test_lounge_bar`, `test_table_perch`. Every finer choice is listed, open for
+>   review, in `docs/home-world-and-secrets-design.md` ("Lingerlong"). See `docs/worlds/lingerlong.md`.
 
 > **Glyphfall (2026-11):** another world that looks like **a different game**: the whole world is written in
 > monospace characters, full colour on a dark page (issue #159). The story: somebody described a valley so
@@ -1101,7 +1108,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Glyphfall:** the writer at work (a cursor that strikes things out), today's line, written in (the page writes a sentence about you), words into things. `docs/worlds/glyphfall.md`.
 > - **Hollowsong:** the Answering Wall, the wind-harps, gathering (stones, feathers, sage), what the canyon kept (a daily song-pebble), the Long Echo, the sunset slabs, swifts. `docs/worlds/hollowsong.md`.
 > - **Lanternfold:** tonight's bill (a play each day once the flock is whole), the cliff keeps your shadow, paper cut-outs and lantern slides, shadows that meet. `docs/worlds/lanternfold.md`.
-> - **Lingerlong:** the fountain rising for company, waving back, the saved seat, somebody's birthday, letting the afternoon go. `docs/worlds/lingerlong.md`.
+> - **Lingerlong:** the bar and its drinks, the fountain rising for company, waving back, the saved seat (a reserved table), somebody's birthday, the night deepening at the pool's edge. `docs/worlds/lingerlong.md`.
 > - **Loftreach:** kites on Kite Green, what the clouds drew, the wind turns, hammocks over the drop, bridges that give underfoot. Added since: your own kite (made at the kite-maker's table from authored shapes, colours and tails) and paper birds let go on the wind. `docs/worlds/loftreach.md`.
 > - **The Maze:** the twine (a thread you lay that leads friends to you), topiary clipped into your companion's shape, the Mount (a lookout; "Fetch" sends your companion for a lost friend), the hedge's week. `docs/worlds/maze.md`.
 > - **Nocthollow:** answering blooms, companions brushing the blooms, far lights, starfall, your way remembered, bright nights on the Mere, lanternsnails' shimmer, benches. `docs/worlds/nocthollow.md`.

@@ -82,7 +82,8 @@ planted (`hangout.garden.seed_items`) or paid by a daily find (`item`).
   lower_snake_case, starting with your world's two letters. Both must be unique across every world: the server
   refuses to boot if two worlds claim one (`Server.WorldItems.check_unique/1`), and
   `world_kit_test.exs` checks the committed seeds.
-- `category`: `material`, `trinket` or `food`. `color`: the tint of its fallback icon and its pickup.
+- `category`: `material`, `trinket`, `food` or `drink` (a drink goes on the hotbar and is sipped while seated, by
+  `TeaDirector` and `sip_tea` with its key, like drowse-tea; its look is in `data/drinks.json`). `color`: the tint of its fallback icon and its pickup.
 - At most 32 items per world. Bad entries are dropped silently (`from_core/1`), so test yours.
 
 **Art:** `gates-of-elyra/assets/sprites/items/<key>.png`, a small (16 to 24 px) icon. `ItemIcon` draws it in the bag,

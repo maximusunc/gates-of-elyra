@@ -23,6 +23,9 @@ const MAX_RIPPLES := 10
 const MARGIN := 1400.0          # how far past the bounds the quad reaches, so the sky outside is ours too
 const EVENING_EASE := 1.5       # seconds from afternoon to evening
 
+## a floor's "style" -> the shader's floor_style number
+const STYLES := {"marble": 0, "wood": 1, "pavers": 2}
+
 var _rect := Rect2()
 var _mat: ShaderMaterial
 var _time := 0.0
@@ -67,7 +70,7 @@ func build(bounds: Rect2, style: ArtStyle, plaza: Dictionary) -> void:
 		tiles.append(WorldData.to_color(f.get("tile_b", [0.95, 0.79, 0.83])))
 		# a floor's own first colour (otherwise the shared tile_a: alpha 0 says "none")
 		firsts.append(WorldData.to_color(f["tile_a"]) if f.has("tile_a") else Color(0, 0, 0, 0))
-		styles.append(1.0 if String(f.get("style", "marble")) == "wood" else 0.0)
+		styles.append(float(STYLES.get(String(f.get("style", "marble")), 0)))
 	var count := rects.size()
 	while rects.size() < MAX_FLOORS:
 		rects.append(Vector4(0, 0, -1, -1))

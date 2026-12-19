@@ -28,7 +28,7 @@ const TEA_KEY := "drowse_tea"
 
 ## Chopping with the axe (home building) is the HarvestDirector's; we hand it the axe when it's selected.
 var harvest: HarvestDirector = null
-## A cup of drowse-tea (Dozewood) is the TeaDirector's: Use sips it while you sit.
+## A cup of drowse-tea (Dozewood), or any drink (Lingerlong's bar), is the TeaDirector's: Use sips it while you sit.
 var tea: TeaDirector = null
 
 # ── PLACE ACTIONS (Lingerlong: "Sit", "Toss a coin") ──
@@ -183,9 +183,9 @@ func use_item() -> void:
 		if harvest != null:
 			harvest.use_axe()
 		return
-	if String(item.get("key", "")) == TEA_KEY:
+	if _is_drink(item):
 		if tea != null:
-			tea.use_cup()
+			tea.use_cup(String(item.get("key", "")))
 		return
 	if String(item.get("key", "")) != ROD_KEY:
 		return
@@ -445,8 +445,8 @@ func _refresh_use() -> void:
 		_use.set_verb("Chop" if can else "Find a tree")
 		_invalidate_ready()
 		return
-	if String(item.get("key", "")) == TEA_KEY:
-		var sip := tea != null and tea.can_sip()
+	if _is_drink(item):
+		var sip := tea != null and tea.can_sip(String(item.get("key", "")))
 		_use.set_ready(sip)
 		_use.set_verb("Sip" if sip else "Sit to sip")
 		_invalidate_ready()
@@ -493,7 +493,7 @@ func _refresh_place() -> bool:
 		var key := String(_selected_item().get("key", ""))
 		var item_busy := (key == ROD_KEY and (_phase != "" or _last_lands)) \
 			or (key == AXE_KEY and harvest != null and harvest.can_chop()) \
-			or (key == TEA_KEY and tea != null and tea.can_sip())
+			or (_is_drink(_selected_item()) and tea != null and tea.can_sip(key))
 		if item_busy:
 			best = {}
 	_place = best
@@ -521,6 +521,11 @@ func _selected_item() -> Dictionary:
 	return _items[int(s)]
 
 
+## A cup of drowse-tea, or any drink (Lingerlong's bar): Use sips it while you sit.
+func _is_drink(item: Dictionary) -> bool:
+	return String(item.get("key", "")) == TEA_KEY or String(item.get("kind", "")) == "drink"
+
+
 func _owns_rod() -> bool:
 	for it in _items.values():
 		if String((it as Dictionary).get("key", "")) == ROD_KEY:
@@ -545,6 +550,8 @@ func _publish() -> void:
 
 
 static func color_of(v: Variant) -> Color:
+	if v is Color:
+		return v
 	if v is Array and (v as Array).size() >= 3:
 		return Color(float(v[0]), float(v[1]), float(v[2]))
 	return Color(0.8, 0.84, 0.88)

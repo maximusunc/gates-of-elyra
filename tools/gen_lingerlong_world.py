@@ -29,6 +29,10 @@ Run from the repo root:  python3 tools/gen_lingerlong_world.py
 import json
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rig_people  # noqa: E402
 
 S = "res://assets/sprites/"
 BOUNDS_MIN = (-1600, -2200)
@@ -64,7 +68,7 @@ IN = (-820, -160, 820, 860)                        # its floor inside the walls
 FLOORS = [
     ("lounge", ROOM, hexc("#5e3a26"), hexc("#8c5b3b"), "wood"),
     ("porch", (-300, 880, 300, 1120), hexc("#6f6383"), hexc("#8a7c9c"), "marble"),
-    ("night_terrace", (-1000, -460, 1000, -180), hexc("#3b3552"), hexc("#4c4668"), "marble"),
+    ("night_terrace", (-1000, -460, 1000, -180), hexc("#c2ae8e"), hexc("#a8937a"), "pavers"),
     ("evening_terrace", (-200, -2000, 200, -1760), hexc("#25233f"), hexc("#363256"), "marble"),
 ]
 POOL = (-1000, -1000, 1000, -460)
@@ -239,8 +243,8 @@ for s in (-1, 1):
         tree(s * (780 - 80 * k), ROOM[3], "ll_wall_low")
     tree(s * (DOOR_HALF + 10), ROOM[3], "ll_wall_post")
 FENCES += [
-    {"from": [ROOM[0], -170], "to": [-24, -170], "thickness": 20},
-    {"from": [24, -170], "to": [ROOM[2], -170], "thickness": 20},
+    {"from": [ROOM[0], -170], "to": [-36, -170], "thickness": 20},
+    {"from": [36, -170], "to": [ROOM[2], -170], "thickness": 20},
     {"from": [ROOM[0] + 10, -170], "to": [ROOM[0] + 10, ROOM[3]], "thickness": 20},
     {"from": [ROOM[2] - 10, -170], "to": [ROOM[2] - 10, ROOM[3]], "thickness": 20},
     {"from": [ROOM[0], 870], "to": [-DOOR_HALF, 870], "thickness": 20},
@@ -259,6 +263,41 @@ FENCES += [{"from": [ROOM[0], BAR_Y - 10], "to": [-262, BAR_Y - 10], "thickness"
            {"from": [-270, -170], "to": [-270, BAR_Y - 10], "thickness": 22}]
 GLOWS += [[-540 + dx, BAR_Y - 76, 12, 0.45, c] for dx, c in ((-7, [0.96, 0.62, 0.24]), (0, [0.62, 0.48, 0.92]), (7, [0.40, 0.78, 0.52]))]
 BARTENDER = [-540, -104]
+
+# THE BAR (Server.Worlds.Lingerlong; docs/worlds/lingerlong.md, "Drinks"): the bartender pours the lounge's own
+# drinks, a coin or two each, one of them today's special (a coin less; DayClock.shuffle, the same on both sides).
+# Nobody is turned away: whatever you can't pay is on the house. Sit anywhere and sip (Server.Tea.sip/2). Their looks
+# (glass, colour, hot or cold) and what a sip of each says are the client's data/drinks.json, since a drink can be sipped
+# in any world; their names, prices and the bar's words are here.
+DRINKS = [
+    {"id": 1203, "key": "ll_moonfruit_spritz", "name": "Moonfruit Spritz", "color": [0.98, 0.88, 0.58], "price": 2,
+     "blurb": "pale gold and fizzing, a slice of moonfruit on the rim"},
+    {"id": 1204, "key": "ll_dusk_cordial", "name": "Dusk Cordial", "color": [0.86, 0.40, 0.52], "price": 2,
+     "blurb": "rose-dark, poured from the big urn, sweet and slow"},
+    {"id": 1205, "key": "ll_starfizz", "name": "Starfizz", "color": [0.56, 0.58, 0.98], "price": 2,
+     "blurb": "violet-blue, and the bubbles glint like tiny stars"},
+    {"id": 1206, "key": "ll_velvet_cocoa", "name": "Velvet Cocoa", "color": [0.52, 0.32, 0.24], "price": 2,
+     "blurb": "hot, thick and dark, in a mug you hold with both hands"},
+    {"id": 1207, "key": "ll_lilac_tonic", "name": "Lilac Tonic", "color": [0.80, 0.68, 0.96], "price": 1,
+     "blurb": "cool and bitter-sweet, with a sprig of lilac"},
+    {"id": 1208, "key": "ll_ember_cider", "name": "Ember Cider", "color": [0.96, 0.58, 0.26], "price": 2,
+     "blurb": "warm amber cider, spiced, steaming gently"},
+]
+BAR = {
+    "at": [-540, -30], "reach": 270, "counter": [-780, -300, -30], "salt": 731, "bartender": "bartender",
+    "drinks": [{"key": d["key"], "price": d["price"], "name": d["name"], "blurb": d["blurb"]} for d in DRINKS],
+    "lines": {
+        "hello": "The bartender looks up and smiles. \"Sit anywhere you like. What'll it be?\"",
+        "special": "Today's special",
+        "poured": "The bartender pours you a %s. It's in your hand: sit anywhere and sip it.",
+        "on_house": "The bartender pours you a %s and waves your coins away. \"On the house.\"",
+        "away": "Come up to the bar to order.",
+        "sit_first": "Find a seat first. Drinks are for sitting down with.",
+        "ordered_friend": "%s orders something at the bar.",
+        "sipped_friend": "%s sips their drink.",
+        "companion": "Your companion gets a little dish of its own, and laps at it, very pleased.",
+    },
+}
 
 # ── props ───────────────────────────────────────────────────────────────────────────────────────────
 PROPS = []
@@ -280,7 +319,7 @@ def prop(id, type, pos, color, label, lore=None, tags=None, solid=None, radius=N
     return p
 
 
-def seat(id, at, face, off=None, pose=None, pose_lift=None):
+def seat(id, at, face, off=None, pose=None, pose_lift=None, table=None):
     """A seat: `at` is where a sitter stands (its anchor, inside the furniture's collision), `face` the way they look,
     `off` where they step off to when they get up (clear of the furniture; a step south of the anchor if not given).
     `pose` "lie" lies you down (head the way it faces); `pose_lift` raises the sitting or lying figure (SeatLogic)."""
@@ -294,6 +333,10 @@ def seat(id, at, face, off=None, pose=None, pose_lift=None):
         st["pose"] = pose
     if pose_lift is not None:
         st["pose_lift"] = pose_lift
+    if table is not None:
+        # a seat at a table: where it stands and how high its top is, and how high a chair's seat is, so your
+        # companion can sit up with you by its shape (TablePerch: on the table, a free chair, under the table)
+        st["table"] = {"at": [round(table[0]), round(table[1])], "lift": table[2], "seat_lift": table[3]}
     SEATS.append(st)
 
 
@@ -302,12 +345,24 @@ for i, x in enumerate(range(-760, -300, 72)):
     prop("bar_stool_%d" % (i + 1), "ll_stool", (x, -14), RUST_V if i % 2 else PLUM_V, "a bar stool", solid=False)
     seat("bar_stool_%d" % (i + 1), (x, -20), (0, -1), (x, 6))
 
+# the bartender, behind the bar (drawn as a real person, a PlayerView in the Soft style, from tools/rig_people.py;
+# its sheet is baked by tests/bake_npc_sheets.gd). Examine her (or Use at the bar) for the drinks.
+_bt = prop("bartender", "unseen", BARTENDER, PLUM_V, "the bartender", tags=["person", "warm", "made"], solid=False,
+           lore="\"Sit anywhere you like. What'll it be?\"")
+_bt["person"] = {"look": rig_people.BARTENDER}
+_bt["facing"] = [0, 1]
+
 TABLES = []      # (id, x, y): the round tables and the booths' tables (where a saved seat's card can sit)
 TABLE_LORE = [
     "A little round table with a candle in amber glass. The candle never seems to burn down. Nobody minds.",
     "A table for four. Somebody has left a ring from a glass, exactly the size of a ring from a glass.",
     "The candle on this table leans a little toward whoever sits nearest. It has favourites.",
 ]
+
+
+TABLE_LIFT = 22      # how high a round table's top stands (px): a cat or a bird sits up there
+CHAIR_LIFT = 10      # ...and a chair's seat
+BOOTH_LIFT = 17      # a booth's table
 
 
 def table_set(id, x, y, kind, velvet, sides=("n", "s", "e", "w"), lore=None):
@@ -319,19 +374,20 @@ def table_set(id, x, y, kind, velvet, sides=("n", "s", "e", "w"), lore=None):
     GLOWS.append([x, y - 30, 24, 0.42, CANDLE])
     if lore:
         prop(id, "ll_table_lore", (x, y + 1), WALNUT_C, "a little round table", lore, tags=["table", "candle"], solid=False)
+    tb = (x, y, TABLE_LIFT, CHAIR_LIFT)
     for s in sides:
         if s == "n":
             prop(id + "_n", "ll_chair_s", (x, y - 22), velvet, "a chair", solid=False)
-            seat(id + "_n", (x, y - 26), (0, 1), (x, y - 46), pose_lift=4)
+            seat(id + "_n", (x, y - 26), (0, 1), (x, y - 46), pose_lift=4, table=tb)
         elif s == "s":
             prop(id + "_s", "ll_chair_n", (x, y + 28), velvet, "a chair", solid=False)
-            seat(id + "_s", (x, y + 22), (0, -1), (x, y + 46))
+            seat(id + "_s", (x, y + 22), (0, -1), (x, y + 46), table=tb)
         elif s == "e":
             prop(id + "_e", "ll_chair_w", (x + 32, y + 4), velvet, "a chair", solid=False)
-            seat(id + "_e", (x + 32, y), (-1, 0), (x + 54, y + 4))
+            seat(id + "_e", (x + 32, y), (-1, 0), (x + 54, y + 4), table=tb)
         elif s == "w":
             prop(id + "_w", "ll_chair_e", (x - 32, y + 4), velvet, "a chair", solid=False)
-            seat(id + "_w", (x - 32, y), (1, 0), (x - 54, y + 4))
+            seat(id + "_w", (x - 32, y), (1, 0), (x - 54, y + 4), table=tb)
 
 
 # the floor either side of the fountain: tables in staggered rows, close enough to talk across, a candle on every one
@@ -362,9 +418,10 @@ for i, y in enumerate([60, 200, 340, 480, 620, 760]):
     tree(BOOTH_X, y + 40, "ll_booth_back")
     FENCES.append({"from": [BOOTH_X - 24, y - 46], "to": [BOOTH_X + 24, y - 46], "thickness": 10})
     FENCES.append({"from": [BOOTH_X - 24, y + 40], "to": [BOOTH_X + 24, y + 40], "thickness": 8})
+    bt = (BOOTH_X, y, BOOTH_LIFT, CHAIR_LIFT)
     for k, dx in (("a", -13), ("b", 13)):
-        seat("%s_n%s" % (bid, k), (BOOTH_X + dx, y - 34), (0, 1), (BOOTH_X + dx - 50 if dx < 0 else BOOTH_X - 50, y - 26), pose_lift=4)
-        seat("%s_s%s" % (bid, k), (BOOTH_X + dx, y + 22), (0, -1), (BOOTH_X - 50, y + 20))
+        seat("%s_n%s" % (bid, k), (BOOTH_X + dx, y - 34), (0, 1), (BOOTH_X + dx - 50 if dx < 0 else BOOTH_X - 50, y - 26), pose_lift=4, table=bt)
+        seat("%s_s%s" % (bid, k), (BOOTH_X + dx, y + 22), (0, -1), (BOOTH_X - 50, y + 20), table=bt)
 
 # THE FOUNTAIN, small, in the middle of the room, ringed by velvet benches (all but straight south, where you walk up)
 BENCH_LORE = [
@@ -515,7 +572,7 @@ for x, y in [(-176, -1980), (176, -1980), (-176, -1776), (176, -1776)]:
 ITEMS = [   # the world's own small things (ids 1200-1219)
     {"id": 1202, "key": "ll_cake_slice", "name": "Slice of Birthday Cake", "category": "food", "color": [1.0, 0.76, 0.84],
      "sell": 1},
-]
+] + [{"id": d["id"], "key": d["key"], "name": d["name"], "category": "drink", "color": d["color"]} for d in DRINKS]
 
 # THE SAVED SEAT: every day the lounge saves somebody a table: a little RESERVED card on it. It shows
 # when you come by with your companion (it hops up and noses it).
@@ -584,12 +641,14 @@ LIFE = {
                  "lines": {"first": "Bunting, balloons, a cake with one candle. It must be somebody's birthday. Nobody knows whose. "
                                     "The lounge celebrates anyway, in case it's yours.",
                            "companion": "Your companion is beside itself. It has decided the party is for it."}},
+    # the bar: the bartender's drinks, today's special, the words (Server.Worlds.Lingerlong)
+    "bar": BAR,
     # the lounge's light: soft halos over every candle and lamp, and the string lights over the terrace (the director)
     "glows": GLOWS,
     "strings": {"lines": STRINGS, "sag": 18, "spacing": 22, "colors": [[1.0, 0.84, 0.56], [1.0, 0.72, 0.5], [1.0, 0.9, 0.7]]},
     # letting the night deepen: sit at the pool's edge a while and, on your screen only, the stars come out
     "sunset": {"seats": ["pool_edge_%d" % i for i in range(1, 7)], "sit_seconds": 5.0, "fade_in": 9.0, "linger": 25.0,
-               "fade_out": 14.0, "look": [260, -250], "zoom": 0.55, "ease": 1.4,
+               "fade_out": 14.0, "look": [0, -130], "zoom": 0.72, "ease": 1.4,
                "lines": {"evening": "You sit with your feet in the water. Just for you, the night deepens and the stars come out.",
                          "again": "The night deepens again, just for you.",
                          "companion": "Your companion leans against you and watches the stars come out over the edge of everything.",
@@ -752,7 +811,7 @@ def bake_light_map(path, rect, cell=8):
     def inside(r):
         return (X >= r[0]) & (X <= r[2]) & (Y >= r[1]) & (Y <= r[3])
     amb[inside(FLOORS[1][1])] = [0.62, 0.56, 0.66]                    # the porch, in the dusk
-    amb[inside(FLOORS[2][1])] = [0.54, 0.52, 0.70]                    # the night terrace
+    amb[inside(FLOORS[2][1])] = [0.60, 0.55, 0.62]                    # the night terrace
     amb[inside(POOL)] = [0.78, 0.78, 0.92]
     room = inside(ROOM)
     # the lounge: dim, and dimmer still toward its walls
@@ -794,7 +853,12 @@ out.append('\t"border": { "ring": false },')
 out.append('\t"collision": %s,' % json.dumps({
     "tree_radius": 12, "great_tree_radius": 20, "pond_blocks": False, "body_radius": 6, "margin": 2,
     "kind_radius": {"ll_lamp": 4, "ll_lamp_lit": 4, "ll_column": 9, "ll_column_broken": 9, "ll_umbrella": 3,
-                    "ll_bust_a": 13, "ll_bust_b": 13, "ll_bust_c": 13, "ll_bust_d": 13}}, separators=(", ", ": ")))
+                    "ll_bust_a": 13, "ll_bust_b": 13, "ll_bust_c": 13, "ll_bust_d": 13, "ll_floor_lamp": 5,
+                    # the walls, the bar and the booths block with their fences, not a circle each
+                    **{k: 0 for k in ("ll_wall_side", "ll_wall_side_end", "ll_wall_low", "ll_wall_post", "ll_wall_bottles",
+                                      "ll_wall_sconce", "ll_wall_window", "ll_wall_panel", "ll_wall_picture", "ll_wall_door",
+                                      "ll_bar_a", "ll_bar_b", "ll_bar_c", "ll_bar_end", "ll_bar_return",
+                                      "ll_booth_table", "ll_booth_back")}}}, separators=(", ", ": ")))
 out.append('\t"ground_color": %s,' % json.dumps(hexc("#fff0c9")))
 out.append('\t"art": %s,' % pretty(ART))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))

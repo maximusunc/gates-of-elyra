@@ -17,6 +17,10 @@ extends Node
 ##   * POUR for someone: a player's card offers "Pour them a cup" (SocialDirector); the server moves one of your cups
 ##     to them (`give_tea`), and they're told.
 ##
+##   * ANY DRINK (Lingerlong's bar pours them, docs/worlds/lingerlong.md): an item of category "drink" sips the same
+##     way, in any world (`sip_tea` with its key). Its glass, colour and words are data/drinks.json (ItemIcon.drink_look);
+##     no drowsiness, but your companion gets a little dish too.
+##
 ## The words and numbers live in data/tea.json (everywhere) and the world's `hangout.tea.lines` (by the kettle).
 ## Cost: nothing per frame but the cached place_action check; the steam and saucers animate only while they live.
 
@@ -33,7 +37,7 @@ static var _data: Dictionary = {}
 
 ## Overridable for the smoke tests (no server there): how a brew / sip is sent.
 var send_brew: Callable = func() -> void: Net.send_brew_tea()
-var send_sip: Callable = func() -> void: Net.send_sip_tea()
+var send_sip: Callable = func(item: String) -> void: Net.send_sip_tea("" if item == CUP_KEY else item)
 ## The examine list (the world controller's): the kettle is added to it.
 var interactables: Array = []
 
@@ -51,6 +55,7 @@ var _fire_seats: Dictionary = {}  # seats round the fire (sat there, you can rea
 var _naps := false                # this world has nap spots (the cup's drowsiness matters here)
 var _herbs := 0                   # herbs we carry (from the inventory, cached)
 var _cups := 0                    # cups we carry
+var _drinks: Dictionary = {}      # any other drink we carry: key -> how many
 var _brew_wait := 0.0             # waiting on the server's answer to a brew (s left)
 var _sip_wait := 0.0              # ...to a sip
 var _since_friend_line := INF
@@ -199,28 +204,50 @@ func _on_brewed(cups: int) -> void:
 
 # ── sipping ──
 
-## Whether Use with a cup in hand would sip right now: sitting, holding a cup, not already waiting on one.
-func can_sip() -> bool:
-	return _player.is_sitting() and _cups > 0 and _sip_wait <= 0.0
+## How many of a drink we carry (the cup of drowse-tea by default).
+func held(key := CUP_KEY) -> int:
+	return _cups if key == CUP_KEY else int(_drinks.get(key, 0))
 
 
-## Use with the cup selected.
-func use_cup() -> void:
+## Whether Use with a drink in hand (a cup of tea unless another key) would sip right now: sitting, holding one, not
+## already waiting on one.
+func can_sip(key := CUP_KEY) -> bool:
+	return _player.is_sitting() and held(key) > 0 and _sip_wait <= 0.0
+
+
+## Use with a drink selected (the cup of tea unless another key).
+func use_cup(key := CUP_KEY) -> void:
 	if _sip_wait > 0.0:
 		return
-	if _cups <= 0:
+	if held(key) <= 0:
 		_host.show_hint(_line("no_cup"))
 		return
 	if not _player.is_sitting():
-		_host.show_hint(_line("sit_first"))
+		_host.show_hint(_line("sit_first" if key == CUP_KEY else "sit_first_drink"))
 		return
 	_sip_wait = ANSWER_WAIT
-	send_sip.call()
+	send_sip.call(key)
 
 
-## The server took the cup: steam, a saucer, the drowsiness, a word.
-func _on_sip_ok(left: int) -> void:
+## The colour of a drink (the day's tea for a cup of tea; a drink's own, data/drinks.json).
+static func drink_color(key: String) -> Color:
+	if key == CUP_KEY:
+		return today()["color"]
+	var c: Variant = ItemIcon.drink_look(key).get("color", null)
+	return FishingDirector.color_of(c) if c != null else Color(0.9, 0.8, 0.7)
+
+
+## The server took the cup: steam, a saucer, the drowsiness, a word. (Any other drink: its glass, a dish, its line.)
+func _on_sip_ok(left: int, item := CUP_KEY) -> void:
 	_sip_wait = 0.0
+	if item != CUP_KEY:
+		_drinks[item] = left
+		var dc := drink_color(item)
+		SipFx.show_on(_player, dc, float(data().get("sip_seconds", 4.5)), item)
+		if _companion.is_met():
+			_set_saucer(_companion, dc)
+		_host.show_hint(String(ItemIcon.drink_look(item).get("sip", "You sip your drink.")))
+		return
 	_cups = left
 	var d := data()
 	var t := today()
@@ -239,17 +266,17 @@ func _on_sip_ok(left: int) -> void:
 
 
 ## Someone ELSE sipped: steam in their hands, a saucer by their companion (if they're drawn here).
-func _on_sipped(by: String) -> void:
+func _on_sipped(by: String, item := CUP_KEY) -> void:
 	if by == Net.local_id() or _presence == null:
 		return
 	var avatar := _presence.peer_avatar(by)
 	if avatar == null:
 		return
-	var t := today()
-	SipFx.show_on(avatar, t["color"], float(data().get("sip_seconds", 4.5)))
+	var dc := drink_color(item)
+	SipFx.show_on(avatar, dc, float(data().get("sip_seconds", 4.5)), item)
 	var comp := _presence.peer_companion(by)
 	if comp != null:
-		_set_saucer(comp, t["color"])
+		_set_saucer(comp, dc)
 	if _since_friend_line >= FRIEND_LINE_GAP and avatar.position.distance_to(_player.position) <= FRIEND_LINE_NEAR:
 		_since_friend_line = 0.0
 		var line := _line("sipped_friend")
@@ -322,6 +349,7 @@ func _on_refused(act: String, reason: String) -> void:
 func _on_inventory(items: Array) -> void:
 	_herbs = 0
 	_cups = 0
+	_drinks.clear()
 	for it in items:
 		if not (it is Dictionary):
 			continue
@@ -331,6 +359,8 @@ func _on_inventory(items: Array) -> void:
 			_herbs += q
 		elif key == CUP_KEY:
 			_cups += q
+		elif String((it as Dictionary).get("category", "")) == "drink":
+			_drinks[key] = int(_drinks.get(key, 0)) + q
 
 
 func _line(key: String) -> String:
@@ -351,9 +381,10 @@ class SipFx extends Node2D:
 	const LIPS := Vector2(2, -8)     # ...and lifted to the lips
 	var tint := Color(0.84, 0.66, 0.46)
 	var life := 4.5
+	var key := "drowse_tea"          # which drink: a cup of tea, or a glass (ItemIcon.draw_drink)
 	var _age := 0.0
 
-	static func show_on(parent: Node2D, color: Color, seconds: float) -> SipFx:
+	static func show_on(parent: Node2D, color: Color, seconds: float, drink := "drowse_tea") -> SipFx:
 		var old := parent.get_node_or_null("TeaSip")
 		if old != null:
 			old.queue_free()
@@ -361,6 +392,7 @@ class SipFx extends Node2D:
 		fx.name = "TeaSip"
 		fx.tint = color
 		fx.life = seconds
+		fx.key = drink
 		parent.add_child(fx)
 		return fx
 
@@ -389,7 +421,21 @@ class SipFx extends Node2D:
 			if t > -1.0 and t < 1.0:
 				lift = maxf(lift, cos(t * PI * 0.5))
 		var c := LAP.lerp(LIPS, lift) * Vector2(side, 1.0) - Vector2(0, raise)
-		ItemIcon.draw_cup(self, c, 0.38, tint, a, 0.0)
+		var look := {} if key == "drowse_tea" else ItemIcon.drink_look(key)
+		if key == "drowse_tea":
+			ItemIcon.draw_cup(self, c, 0.38, tint, a, 0.0)
+		else:
+			ItemIcon.draw_drink(self, key, c, 0.38, tint, a, 0.0)
+		if bool(look.get("fizz", false)) or bool(look.get("sparkle", false)):
+			# bubbles (or little stars) rising out of the glass and winking out
+			for k in 4:
+				var t := fposmod(_age * 0.8 + float(k) / 4.0, 1.0)
+				var q := c + Vector2(sin(float(k) * 2.4 + _age) * 1.6, -2.0 - t * 9.0)
+				var col := Color(0.9, 0.92, 1.0, 0.8 * a * (1.0 - t)) if not bool(look.get("sparkle", false)) \
+					else Color(tint.lightened(0.5), 0.9 * a * (1.0 - t))
+				draw_circle(q, 0.5 + 0.4 * (1.0 - t), col)
+		if key != "drowse_tea" and not bool(look.get("hot", false)):
+			return
 		# steam: three wisps rising and swaying, fading as they go
 		for k in 3:
 			var t := fposmod(_age * 0.55 + float(k) / 3.0, 1.0)

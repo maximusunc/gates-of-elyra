@@ -92,11 +92,11 @@ func _next() -> void:
 			_peer_on(seats, "fountain_bench_5_a", 1)
 			_peer_on(seats, "fountain_bench_7_b", 2)
 			_peer_on(seats, "fountain_bench_3_b", 3)
-			_peer_standing(Vector2(40, 330), 0, Vector2(0, -1))
+			_peer_standing(Vector2(60, 330), 0, Vector2(0, -1))
 		"lounger":
-			_sit_me("palm_lounger_1w")
-			_peer_on(seats, "palm_lounger_1e", 1)
-			_peer_on(seats, "palm_lounger_2w", 2)
+			_sit_me("deck_lounger_1w")
+			_peer_on(seats, "deck_lounger_1e", 1)
+			_peer_on(seats, "deck_lounger_2w", 2)
 		"pool":
 			_sit_me("pool_edge_4")
 			_peer_on(seats, "pool_edge_3", 0)
@@ -104,7 +104,7 @@ func _next() -> void:
 		"coin":
 			_sit_me("fountain_bench_2_a")
 			_peer_standing(Vector2(-60, 380), 1, Vector2(0, -1))
-			_peer_standing(Vector2(10, 394), 3, Vector2(0, -1))
+			_peer_standing(Vector2(10, 470), 3, Vector2(0, -1))
 		"side":
 			_sit_me("fountain_bench_1_a")
 			_peer_on(seats, "fountain_bench_1_b", 2)

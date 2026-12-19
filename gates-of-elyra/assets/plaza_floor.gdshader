@@ -21,7 +21,7 @@ shader_type canvas_item;
 uniform vec4 floors[8];                 // x0, y0, x1, y1
 uniform vec4 floor_b[8] : source_color; // each floor's second tile colour
 uniform vec4 floor_a[8] : source_color; // each floor's first tile colour (a = 0: the shared tile_a)
-uniform float floor_style[8];           // 0 marble checks, 1 wooden planks
+uniform float floor_style[8];           // 0 marble checks, 1 wooden planks, 2 poolside stone pavers
 uniform int floor_count = 0;
 // RUGS (up to 8, on the wood): x0, y0, x1, y1; a field colour and a trim colour each
 uniform vec4 rugs[8];
@@ -241,6 +241,57 @@ vec3 wood_floor(vec2 p, int fi) {
 	return base;
 }
 
+// poolside stone: warm, honed pavers of mixed lengths in running rows, a little pitted, with sanded joints;
+// and where the floor meets the pool, a band of paler coping stones with a rounded lip
+vec3 paver_floor(vec2 p, int fi) {
+	vec3 a = floor_a[fi].a > 0.0 ? floor_a[fi].rgb : tile_a.rgb;
+	float rh = 44.0;
+	float row = floor(p.y / rh);
+	float off = mod(row, 2.0) * 44.0;
+	// stones of 36 to 72 along a row: cut the row into 72-wide bays, each split once (or not) somewhere
+	float bay = floor((p.x + off) / 88.0);
+	float bx = fract((p.x + off) / 88.0) * 88.0;
+	float hs = hash2(vec2(bay, row));
+	float cut = hs > 0.5 ? 44.0 : 88.0;
+	float sx0 = bx < cut ? 0.0 : cut;
+	float sx1 = bx < cut ? cut : 88.0;
+	float sid = hash2(vec2(bay * 2.0 + (bx < cut ? 0.0 : 1.0), row + 11.0));
+	vec3 base = mix(a, floor_b[fi].rgb, sid * 0.6) * (0.96 + 0.06 * hash2(vec2(sid, row)));
+	if (has_marble > 0.5) {
+		float m = texture(marble_tex, p / 190.0 + vec2(sid * 3.1, sid * 7.7)).r;
+		base *= 0.95 + 0.08 * m;
+		// the little pits of travertine
+		float pit = hash2(floor(p / 2.0));
+		base *= pit > 0.985 ? 0.82 : 1.0;
+	}
+	float fy = fract(p.y / rh) * rh;
+	float ex = min(bx - sx0, sx1 - bx);
+	float e = min(min(fy, rh - fy), ex);
+	// sanded joints, a touch paler than the stone, with a hair of shadow on the stone's own edge
+	base *= mix(0.9, 1.0, smoothstep(1.0, 3.0, e));
+	base = mix(a * 1.08, base, smoothstep(0.4, 1.2, e));
+	// the coping, along any side of this floor that meets the pool
+	if (pool.z > pool.x) {
+		vec4 r = floors[fi];
+		float d = 1e5;
+		if (abs(r.y - pool.w) < 2.0) { d = min(d, p.y - r.y); }
+		if (abs(r.w - pool.y) < 2.0) { d = min(d, r.w - p.y); }
+		if (abs(r.x - pool.z) < 2.0) { d = min(d, p.x - r.x); }
+		if (abs(r.z - pool.x) < 2.0) { d = min(d, r.z - p.x); }
+		if (d < 22.0) {
+			float along = (abs(r.y - pool.w) < 2.0 || abs(r.w - pool.y) < 2.0) ? p.x : p.y;
+			float ci = floor(along / 44.0);
+			float ce = min(fract(along / 44.0), 1.0 - fract(along / 44.0)) * 44.0;
+			vec3 cop = mix(a, vec3(1.0), 0.28) * (0.96 + 0.06 * hash2(vec2(ci, 5.0)));
+			cop *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 6.0, d));          // the rounded lip, turning down to the water
+			cop *= 1.0 + 0.10 * smoothstep(6.0, 9.0, d) * (1.0 - smoothstep(9.0, 13.0, d));
+			cop = mix(cop * 0.75, cop, smoothstep(0.3, 1.4, ce));
+			base = mix(cop, base * 0.8, smoothstep(20.0, 22.0, d));
+		}
+	}
+	return base;
+}
+
 // a rug: a field, a band of trim inside its edge, a little lattice of diamonds, a fringe at either end
 vec3 rug(vec2 p, int i, vec3 under) {
 	vec4 r = rugs[i];
@@ -392,7 +443,9 @@ void fragment() {
 	int fi = floor_at(p);
 	vec3 c;
 	if (fi >= 0) {
-		if (floor_style[fi] > 0.5) {
+		if (floor_style[fi] > 1.5) {
+			c = paver_floor(p, fi);
+		} else if (floor_style[fi] > 0.5) {
 			c = wood_floor(p, fi);
 			for (int i = 0; i < 8; i++) {
 				if (i >= rug_count) {

@@ -12,6 +12,7 @@ extends WorldKitDirector
 ##   * SOMEBODY'S BIRTHDAY (`birthday`): on the birthday cake's day (its daily-find rule, so the server agrees, about
 ##     one day in eight, never announced) the plaza is decorated: a cake on a little table by the plaque, balloons tied
 ##     at the fountain benches, bunting across the promenade. Your companion decides it's its party.
+##   * THE BAR (`bar`, lingerlong_bar.gd): the bartender pours the lounge's own drinks; sit anywhere and sip.
 ##   * LETTING THE AFTERNOON GO (`sunset`): sit at the pool's edge a while and, on your screen only, the plaza lets
 ##     the evening come (PlazaGround.hold_evening: the sky goes rose and violet, stars come out, the sun reddens) and
 ##     the view drifts out toward the edge of the world. Get up and it holds a little, then the afternoon comes back.
@@ -74,9 +75,15 @@ var _holding := false
 var _evenings := 0
 var _companion_in := -1.0
 
+# the bar (lingerlong_bar.gd): the bartender's drinks
+var bar: LingerlongBar = null
+
 
 func kit_setup(k: WorldKit) -> void:
 	super.kit_setup(k)
+	bar = LingerlongBar.new()
+	bar.name = "LingerlongBar"
+	add_child(bar)
 	Net.gestured.connect(_on_gestured)
 	# our own gestures come from the gesture bar the hangout listens to (only the hangout holds it)
 	var bar: Variant = k.hangout.get("_bar") if k.hangout != null else null
@@ -100,6 +107,7 @@ func configure(data: Dictionary) -> void:
 			if String(PlayerView.seats.seat(i).get("id", "")).begins_with(prefix):
 				_ring[i] = true
 	_setup_light()
+	bar.setup(kit, _cfg.get("bar", {}))
 	_setup_birthday(data)
 	_setup_sunset()
 	_day_acc = DAY_CHECK
@@ -108,6 +116,7 @@ func configure(data: Dictionary) -> void:
 func update(delta: float) -> void:
 	if delta <= 0.0 or _cfg.is_empty():
 		return
+	bar.update(delta)
 	_clock += delta
 	if _later_in >= 0.0:
 		_later_in -= delta
@@ -123,6 +132,19 @@ func update(delta: float) -> void:
 		_day_acc = 0.0
 		set_birthday(LingerAlmanac.is_birthday(kit.today(), _bday_rule, _bday_n))
 	_update_sunset(delta)
+
+
+func on_entry(entry: Dictionary) -> bool:
+	return bar != null and bar.on_entry(entry)
+
+
+func place_action() -> Dictionary:
+	return bar.place_action() if bar != null and bar.kit != null else {}
+
+
+func place_use() -> void:
+	if bar != null:
+		bar.place_use()
 
 
 ## A line said once a session (by key).

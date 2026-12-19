@@ -66,11 +66,39 @@ func _add(s: Dictionary) -> void:
 		"pose_lift": float(s.get("pose_lift", 0.0)), "pose_clip": int(s.get("pose_clip", 0)),
 		"on": bool(s.get("on", true)),
 		"offer": bool(s.get("offer", true)),
+		"table": _table_of(s.get("table", null)),
 	})
 	var c := _cell(p)
 	if not _grid.has(c):
 		_grid[c] = []
 	(_grid[c] as Array).append(i)
+
+
+## A seat at a table (Lingerlong's lounge): { at: Vector2, lift, seat_lift } (its top's and a chair's height), or {}.
+static func _table_of(t: Variant) -> Dictionary:
+	if not (t is Dictionary) or not ((t as Dictionary).get("at", null) is Array) or ((t as Dictionary)["at"] as Array).size() < 2:
+		return {}
+	var a: Array = (t as Dictionary)["at"]
+	return { "at": Vector2(float(a[0]), float(a[1])), "lift": float((t as Dictionary).get("lift", 22.0)),
+		"seat_lift": float((t as Dictionary).get("seat_lift", 10.0)) }
+
+
+## The other seats at seat `i`'s table (by index), nearest first; [] for a seat at no table.
+func at_table(i: int) -> Array:
+	if i < 0 or i >= _seats.size():
+		return []
+	var t: Dictionary = _seats[i]["table"]
+	if t.is_empty():
+		return []
+	var mine: Vector2 = _seats[i]["at"]
+	var out: Array = []
+	for j in _near(t["at"], 80.0):
+		var tj: Dictionary = _seats[j]["table"]
+		if j != i and not tj.is_empty() and (tj["at"] as Vector2).is_equal_approx(t["at"]):
+			out.append(j)
+	out.sort_custom(func(a: int, b: int) -> bool:
+		return (_seats[a]["at"] as Vector2).distance_squared_to(mine) < (_seats[b]["at"] as Vector2).distance_squared_to(mine))
+	return out
 
 
 ## ADDED SEATS (Dozewood's nooks: furniture someone chose): add a seat after the world's own, in the same form as a

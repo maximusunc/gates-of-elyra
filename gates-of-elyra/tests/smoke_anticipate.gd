@@ -105,7 +105,7 @@ func _places_checks() -> void:
 	var kinds := {}
 	for p in c._places:
 		kinds[String(p["kind"])] = int(kinds.get(String(p["kind"]), 0)) + 1
-	_check(int(kinds.get("sit", 0)) == 34, "every seat is a place it knows (%d)" % int(kinds.get("sit", 0)))
+	_check(int(kinds.get("sit", 0)) == 161, "every seat is a place it knows (%d)" % int(kinds.get("sit", 0)))
 	_check(int(kinds.get("examine", 0)) > 0, "the things you can examine are places (%d)" % int(kinds.get("examine", 0)))
 	_check(int(kinds.get("leave", 0)) >= 1, "and so is the way out (%d)" % int(kinds.get("leave", 0)))
 	_check(c._near_places.size() > 0 and c._near_places.size() < c._places.size(),

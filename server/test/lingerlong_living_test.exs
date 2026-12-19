@@ -50,8 +50,11 @@ defmodule Server.LingerlongLivingTest do
   describe "the seed" do
     test "the plaza's own thing, in Lingerlong's own range" do
       items = WorldItems.from_core(core())
-      assert Enum.map(items, & &1.key) == ["ll_cake_slice"]
+      assert hd(Enum.map(items, & &1.key)) == "ll_cake_slice"
       assert Enum.all?(items, &(&1.id in 1200..1219))
+      drinks = Enum.filter(items, &(&1.category == "drink"))
+      assert length(drinks) == 6
+      assert Server.WorldHook.for_core(core()) == Server.Worlds.Lingerlong
     end
 
     test "none of Dozewood's set-up, re-skinned: no lamps, bed or pickups" do
@@ -106,6 +109,49 @@ defmodule Server.LingerlongLivingTest do
         refute_push "daily_find_ok", %{key: "ll_birthday_cake"}
         assert Economy.owned_quantity(uid, 1202) == 0
       end
+    end
+
+    test "order a drink at the bar, pay for it (or not), and sip it sitting anywhere" do
+      w = seed_copy()
+      s = join_world("ll-bar-1", w)
+      assert_push "welcome", %{id: uid}
+      bar = Server.Worlds.Lingerlong.bar(core())
+      special = Server.Worlds.Lingerlong.special(today(), bar)
+      assert_push "w:bar_state", %{special: ^special}
+
+      stand(s, 0, 400)
+      push(s, "w:order", %{"key" => "ll_starfizz"})
+      assert_push "w:order_refused", %{reason: "away"}
+
+      Process.sleep(950)
+      stand(s, -700, -14)
+      push(s, "w:order", %{"key" => "nonsense"})
+      assert_push "w:order_refused", %{reason: "unknown"}
+
+      # broke: on the house
+      bal = Economy.balance(uid, "coins")
+      if bal > 0, do: {:ok, _} = Economy.sink_currency(uid, "coins", bal)
+      push(s, "w:order", %{"key" => "ll_starfizz"})
+      assert_push "w:order_ok", %{key: "ll_starfizz", paid: 0, balance: 0}
+      [id] = for it <- WorldItems.from_core(core()), it.key == "ll_starfizz", do: it.id
+      assert Economy.owned_quantity(uid, id) == 1
+      assert id in Server.Hotbar.slots(uid)
+
+      # with coins: the price (a coin less if it's today's special)
+      {:ok, _} = Economy.grant_currency(uid, "coins", 10)
+      Process.sleep(950)
+      push(s, "w:order", %{"key" => "ll_dusk_cordial"})
+      price = if special == "ll_dusk_cordial", do: 1, else: 2
+      assert_push "w:order_ok", %{key: "ll_dusk_cordial", paid: ^price}
+      assert Economy.balance(uid, "coins") == 10 - price
+
+      # sip it: the drink by its key, the last one leaves the hotbar
+      push(s, "sip_tea", %{"item" => "ll_starfizz"})
+      assert_push "tea_sipped", %{left: 0, item: "ll_starfizz"}
+      refute id in Server.Hotbar.slots(uid)
+      Process.sleep(2_600)
+      push(s, "sip_tea", %{"item" => "ll_cake_slice"})
+      assert_push "tea_refused", %{act: "sip", reason: "not_enough"}
     end
   end
 end

@@ -42,6 +42,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		draw_herb(ci, key, c, s, alpha)
 	elif key == "drowse_tea":
 		draw_cup(ci, c, s, tint, alpha)
+	elif key == "bar_glass":
+		draw_drink(ci, "ll_dusk_cordial", c, s, Color(0.86, 0.40, 0.52), alpha)   # the use button's "Order" (Lingerlong)
 	elif key == "kettle":
 		draw_kettle(ci, c, s, alpha)
 	elif key == "offcut" or key == "kept_offcut":
@@ -50,6 +52,8 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		_draw_boot(ci, c, s, tint, alpha)
 	elif key == "sea_glass":
 		_draw_glass(ci, c, s, tint, alpha)
+	elif kind == "drink":
+		draw_drink(ci, key, c, s, tint, alpha)
 	elif kind == "fish" or kind == "rare_fish":
 		draw_fish(ci, c, s * 1.1, tint, kind == "rare_fish", alpha)
 	else:
@@ -176,6 +180,95 @@ static func draw_cup(ci: CanvasItem, c: Vector2, s: float, tint: Color, alpha :=
 		ci.draw_line(c + Vector2(-2, -5) * s, c + Vector2(-3, -9) * s, w, 1.0 * s, true)
 		ci.draw_line(c + Vector2(-3, -9) * s, c + Vector2(-1, -12) * s, w, 1.0 * s, true)
 		ci.draw_line(c + Vector2(2, -5) * s, c + Vector2(3, -8) * s, w, 1.0 * s, true)
+
+
+const DRINKS_PATH := "res://data/drinks.json"
+static var _drinks: Dictionary = {}
+
+
+## How a drink looks (data/drinks.json): { vessel, hot, fizz, sparkle, garnish }, {} for one it doesn't know.
+static func drink_look(key: String) -> Dictionary:
+	if _drinks.is_empty():
+		_drinks = WorldData.load_json(DRINKS_PATH).get("drinks", {})
+		if _drinks.is_empty():
+			_drinks = { "": {} }
+	return _drinks.get(key, {})
+
+
+## A DRINK (Lingerlong's bar, docs/worlds/lingerlong.md): its vessel (data/drinks.json) in pale glass or warm
+## china, the drink's colour inside, a garnish, and a wisp of steam for a hot one, bubbles for a fizzy one.
+## `extra` 0 leaves the steam and bubbles off (a drink in a sipper's hand draws its own).
+static func draw_drink(ci: CanvasItem, key: String, c: Vector2, s: float, tint: Color, alpha := 1.0, extra := 1.0) -> void:
+	var look := drink_look(key)
+	var vessel := String(look.get("vessel", "tumbler"))
+	var glass := Color(0.88, 0.92, 1.0, 0.38 * alpha)
+	var rim := Color(0.96, 0.98, 1.0, 0.85 * alpha)
+	var drink := Color(tint, 0.92 * alpha)
+	var top := Vector2.ZERO       # where the drink's surface is (the garnish and the steam sit there)
+	match vessel:
+		"flute":
+			ci.draw_rect(Rect2(c + Vector2(-3.5, -9) * s, Vector2(7, 11) * s), glass)
+			ci.draw_rect(Rect2(c + Vector2(-3, -6) * s, Vector2(6, 8) * s), drink)
+			ci.draw_line(c + Vector2(0, 2) * s, c + Vector2(0, 8) * s, rim, 1.2 * s, true)
+			ci.draw_line(c + Vector2(-4, 8.5) * s, c + Vector2(4, 8.5) * s, rim, 1.4 * s, true)
+			ci.draw_line(c + Vector2(-3.5, -9) * s, c + Vector2(3.5, -9) * s, rim, 0.8 * s, true)
+			top = c + Vector2(0, -6) * s
+		"coupe":
+			var bowl := PackedVector2Array([c + Vector2(-8, -5) * s, c + Vector2(8, -5) * s, c + Vector2(3, 1) * s, c + Vector2(-3, 1) * s])
+			ci.draw_colored_polygon(bowl, glass)
+			var fill := PackedVector2Array([c + Vector2(-6.6, -3.5) * s, c + Vector2(6.6, -3.5) * s, c + Vector2(3, 0.6) * s, c + Vector2(-3, 0.6) * s])
+			ci.draw_colored_polygon(fill, drink)
+			ci.draw_line(c + Vector2(0, 1) * s, c + Vector2(0, 8) * s, rim, 1.2 * s, true)
+			ci.draw_line(c + Vector2(-4.5, 8.5) * s, c + Vector2(4.5, 8.5) * s, rim, 1.4 * s, true)
+			ci.draw_line(c + Vector2(-8, -5) * s, c + Vector2(8, -5) * s, rim, 0.9 * s, true)
+			top = c + Vector2(0, -3.5) * s
+		"goblet":
+			var gb := PackedVector2Array([c + Vector2(-6, -7) * s, c + Vector2(6, -7) * s, c + Vector2(5, 0) * s, c + Vector2(0, 2.5) * s, c + Vector2(-5, 0) * s])
+			ci.draw_colored_polygon(gb, Color(0.86, 0.62, 0.32, 0.9 * alpha))
+			var gf := PackedVector2Array([c + Vector2(-5, -6) * s, c + Vector2(5, -6) * s, c + Vector2(4.2, -1) * s, c + Vector2(-4.2, -1) * s])
+			ci.draw_colored_polygon(gf, drink)
+			ci.draw_line(c + Vector2(0, 2) * s, c + Vector2(0, 7.5) * s, Color(0.86, 0.62, 0.32, alpha), 1.6 * s, true)
+			ci.draw_line(c + Vector2(-4, 8) * s, c + Vector2(4, 8) * s, Color(0.86, 0.62, 0.32, alpha), 1.6 * s, true)
+			ci.draw_line(c + Vector2(-6, -7) * s, c + Vector2(6, -7) * s, Color(1.0, 0.86, 0.56, alpha), 0.9 * s, true)
+			top = c + Vector2(0, -6) * s
+		"mug":
+			var china := Color(0.92, 0.86, 0.80, alpha)
+			ci.draw_rect(Rect2(c + Vector2(-6, -6) * s, Vector2(12, 13) * s), china)
+			ci.draw_arc(c + Vector2(7, 0.5) * s, 3.2 * s, -PI * 0.5, PI * 0.5, 8, china, 1.8 * s, true)
+			ci.draw_set_transform(c + Vector2(0, -6) * s, 0.0, Vector2(1.0, 0.34))
+			ci.draw_circle(Vector2.ZERO, 6.0 * s, Color(0.72, 0.64, 0.60, alpha))
+			ci.draw_circle(Vector2.ZERO, 5.0 * s, drink)
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			ci.draw_line(c + Vector2(-6, 2) * s, c + Vector2(6, 2) * s, Color(0.74, 0.40, 0.46, alpha), 1.4 * s, true)
+			top = c + Vector2(0, -6) * s
+		_:   # a tumbler
+			var tb := PackedVector2Array([c + Vector2(-6, -7) * s, c + Vector2(6, -7) * s, c + Vector2(5, 8) * s, c + Vector2(-5, 8) * s])
+			ci.draw_colored_polygon(tb, glass)
+			var tf := PackedVector2Array([c + Vector2(-5.6, -3) * s, c + Vector2(5.6, -3) * s, c + Vector2(4.6, 7) * s, c + Vector2(-4.6, 7) * s])
+			ci.draw_colored_polygon(tf, drink)
+			ci.draw_line(c + Vector2(-6, -7) * s, c + Vector2(6, -7) * s, rim, 0.9 * s, true)
+			ci.draw_line(c + Vector2(-5, 8) * s, c + Vector2(5, 8) * s, rim, 1.2 * s, true)
+			top = c + Vector2(0, -3) * s
+	# a glint down the glass
+	if vessel != "mug" and vessel != "goblet":
+		ci.draw_line(c + Vector2(-2.4, -5) * s, c + Vector2(-2.4, -1) * s, Color(1, 1, 1, 0.55 * alpha), 0.8 * s, true)
+	match String(look.get("garnish", "none")):
+		"slice":
+			ci.draw_arc(top + Vector2(4.5, -0.5) * s, 2.6 * s, PI * 0.9, PI * 2.1, 8, Color(0.98, 0.84, 0.40, alpha), 1.6 * s, true)
+		"sprig":
+			ci.draw_line(top + Vector2(2, 0) * s, top + Vector2(4, -6) * s, Color(0.40, 0.62, 0.40, alpha), 1.0 * s, true)
+			ci.draw_circle(top + Vector2(4, -6.5) * s, 1.6 * s, Color(0.80, 0.66, 0.98, alpha))
+			ci.draw_circle(top + Vector2(5.2, -4.6) * s, 1.2 * s, Color(0.86, 0.74, 1.0, alpha))
+	if extra > 0.0:
+		if bool(look.get("hot", false)):
+			var w := Color(1, 1, 1, 0.55 * alpha * extra)
+			ci.draw_line(top + Vector2(-2, -2) * s, top + Vector2(-3, -6) * s, w, 1.0 * s, true)
+			ci.draw_line(top + Vector2(-3, -6) * s, top + Vector2(-1, -9) * s, w, 1.0 * s, true)
+			ci.draw_line(top + Vector2(2, -2) * s, top + Vector2(3, -5) * s, w, 1.0 * s, true)
+		if bool(look.get("fizz", false)):
+			var b := Color(1, 1, 1, 0.7 * alpha * extra)
+			for q in [Vector2(-1.5, 3), Vector2(1.2, 0.5), Vector2(0, 5), Vector2(1.8, 3.5)]:
+				ci.draw_circle(top + q * s, 0.55 * s, b)
 
 
 ## A round kettle on its hook (the use button's "Brew"): a fat belly, a spout, a lid knob, a puff of steam.

@@ -1,0 +1,70 @@
+{
+	"_comment": "How the game's drinks LOOK (in the bag, on the hotbar, in a sipper's hand), by item key: the vessel ('flute', 'coupe', 'tumbler', 'mug', 'goblet'), whether it steams (hot) or fizzes (fizz), a garnish ('slice', 'sprig', 'none'). Also its colour and what a sip of it says, since a drink can be sipped in any world. Their names, prices and the bar's words are the world's (Lingerlong's spec, lingerlong.bar). Drowse-tea keeps its own cup (ItemIcon.draw_cup). Read by ItemIcon and TeaDirector.",
+	"drinks": {
+		"ll_moonfruit_spritz": {
+			"vessel": "flute",
+			"fizz": true,
+			"garnish": "slice",
+			"color": [
+				0.98,
+				0.88,
+				0.58
+			],
+			"sip": "You sip the Moonfruit Spritz. It fizzes, then tastes faintly of somewhere you used to live."
+		},
+		"ll_dusk_cordial": {
+			"vessel": "coupe",
+			"garnish": "none",
+			"color": [
+				0.86,
+				0.4,
+				0.52
+			],
+			"sip": "You sip the Dusk Cordial. It's sweet and slow, and the lounge seems to settle a little round you."
+		},
+		"ll_starfizz": {
+			"vessel": "tumbler",
+			"fizz": true,
+			"sparkle": true,
+			"garnish": "none",
+			"color": [
+				0.56,
+				0.58,
+				0.98
+			],
+			"sip": "You sip the Starfizz. Little lights rise in the glass and pop against your nose."
+		},
+		"ll_velvet_cocoa": {
+			"vessel": "mug",
+			"hot": true,
+			"garnish": "none",
+			"color": [
+				0.52,
+				0.32,
+				0.24
+			],
+			"sip": "You sip the Velvet Cocoa. It's hot and thick, and warms you right through."
+		},
+		"ll_lilac_tonic": {
+			"vessel": "tumbler",
+			"garnish": "sprig",
+			"color": [
+				0.8,
+				0.68,
+				0.96
+			],
+			"sip": "You sip the Lilac Tonic. Cool, a little bitter, and it smells of a garden after rain."
+		},
+		"ll_ember_cider": {
+			"vessel": "goblet",
+			"hot": true,
+			"garnish": "slice",
+			"color": [
+				0.96,
+				0.58,
+				0.26
+			],
+			"sip": "You sip the Ember Cider. Warm and spiced, like a fire somebody else lit for you."
+		}
+	}
+}

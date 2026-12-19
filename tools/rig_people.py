@@ -69,3 +69,13 @@ PEDLAR = {
     "bottom": "trousers", "bottom_color": "#c9603d", "shoes": "#5a5a5a", "accent": "#f4e6cc", "scarf": "#d0a33a",
     "belly_color": "",
 }
+# Lingerlong's bartender, behind the long bar (tools/gen_lingerlong_world.py): a plum coat over a cream shirt, a
+# neat bob, a gold bow at the throat. Always there, always unhurried.
+BARTENDER = {
+    "kind": "person", "style": "soft", "height": 1.06, "build": 1.0, "head": 1.0, "belly": 0.0, "legs_len": 1.02,
+    "skin": "#c98a5c", "head_shape": "oval", "eyes_style": "calm", "mouth_style": "smile", "nose": True,
+    "blush": True, "freckles": False, "ear": "round", "hair": "bob", "hair_color": "#2b211c", "beard": "",
+    "glasses": "", "horns": "", "antennae": "", "tail": "", "spots": "", "top": "coat", "top_color": "#5a2848",
+    "bottom": "trousers", "bottom_color": "#2e2a3a", "shoes": "#3a2c24", "accent": "#f4e6cc", "scarf": "#d0a33a",
+    "belly_color": "",
+}

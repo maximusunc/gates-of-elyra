@@ -10,7 +10,8 @@ defmodule Server.WorldItems do
 
     * `id`: an item definition id from the world's own block (docs/world-kit.md lists them; 1000..9999, never a
       built-in's). `key`: lower_snake_case, unique across every world (prefix it with the world's two letters).
-    * `category`: "material" (a thing to gather, brew, plant or sell), "trinket" or "food"; or "fish" / "rare_fish" for
+    * `category`: "material" (a thing to gather, brew, plant or sell), "trinket" or "food"; "drink" (held in the hand
+      and sipped while you sit, anywhere: `Server.Tea.sip/2`; Lingerlong's bar pours them); or "fish" / "rare_fish" for
       a world's own catch (its spec's `fishing.catches`, `Server.Fishing.catches_for/1`): a fish sells to the
       fishmonger, a rare fish goes in the tank at home.
     * `color`: [r, g, b] 0..1, the item's tint (its icon, and the pickup lying on the ground).
@@ -28,7 +29,7 @@ defmodule Server.WorldItems do
 
   @min_id 1000
   @max_id 9999
-  @categories ~w(material trinket food fish rare_fish)
+  @categories ~w(material trinket food drink fish rare_fish)
   @max_items 32
 
   @doc "The items a spec core declares, validated (bad entries are dropped): `[%{id, key, name, category, color, sell, pickup}]`."
@@ -85,12 +86,13 @@ defmodule Server.WorldItems do
     attrs = %{"key" => it.key, "color" => it.color}
     attrs = if it.sell, do: Map.put(attrs, "sell", it.sell), else: attrs
     attrs = if it.pickup, do: Map.put(attrs, "pickup", it.pickup), else: attrs
+    attrs = if it.category == "drink", do: Map.put(attrs, "use", "sip"), else: attrs
 
     %{
       item_def_id: it.id,
       name: it.name,
       category: it.category,
-      slot: nil,
+      slot: if(it.category == "drink", do: "hand", else: nil),
       stackable: true,
       base_attributes: attrs
     }

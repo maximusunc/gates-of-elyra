@@ -844,6 +844,11 @@ func set_wallet_balance(balance: int) -> void:
 	_merchant_dir.set_balance(balance)
 
 
+## Our wallet as the traders' panels know it (Lingerlong's bar shows what a drink will cost).
+func wallet_balance() -> int:
+	return _merchant_dir.balance()
+
+
 ## The hint line as it reads now (tests).
 func hint_text() -> String:
 	return _hint.text
