@@ -3,20 +3,21 @@ Elyra rig tools for Blender (docs/3d-character-rigs-plan.md, Phase 0).
 
 Run this once per Blender session: open it in the Scripting workspace's text editor and press
 Run Script (or Alt+P). An "Elyra" tab appears in the 3D view's sidebar (press N to show the
-sidebar) with four buttons:
+sidebar) with these buttons:
 
   Build mannequin  a fresh scene: a blockout person with an armature, colour regions,
                    a "stand" and a "walk" action, a ground plane, a light and a preview camera
+  Build fox        the same for the fox (Phase 3): a "trot" and an "idle" action
   Check            lists everything that breaks the conventions (below), or says it's fine
   Export .glb      checks, then writes gates-of-elyra/assets/rig3d/<this file's name>.glb
   Preview camera   looks through the preview camera (roughly the game's view)
 
 It also runs without the interface, which is how it's tested:
-  blender --background --python elyra_rig3d.py -- build out.blend
+  blender --background --python elyra_rig3d.py -- build out.blend [person|fox]
   blender --background file.blend --python elyra_rig3d.py -- check
   blender --background file.blend --python elyra_rig3d.py -- export [out.glb]
 
-THE CONVENTIONS (a draft until Phase 2 writes them up in docs/rig3d-conventions.md):
+THE CONVENTIONS (written up in docs/rig3d-conventions.md):
   - 1 Blender unit = PX_PER_UNIT game pixels at the game's world size (how SHARP a sprite is,
     its texels per game pixel, is chosen when Godot renders it, not here).
   - The character's FEET stand on the origin, and it is centred on it.
@@ -28,8 +29,11 @@ THE CONVENTIONS (a draft until Phase 2 writes them up in docs/rig3d-conventions.
     the mesh; they mark places for the game (CharacterAnchors: hand, shoulder, top, middle).
   - Colour regions are material slots named "region.<name>". The game fills each with the
     look's colour, so the colour in Blender is only a preview.
-  - An action per pose, named as in POSES; frame N is sheet column N of that pose. A looping
-    pose repeats its first frame one past its end, so the loop is smooth.
+  - An action per pose, named as in the kind's poses; frame N is sheet column N of that pose. A
+    looping pose repeats its first frame one past its end, so the loop is smooth.
+  - Each kind (person, fox, ...) has its own bones, regions and poses (KINDS, below). The armature
+    says which kind it is in its custom property "elyra_kind" (Object properties > Custom
+    Properties); without one it's a person.
 
 Tested on Blender 5.3; written to work on 4.2 and later.
 """
@@ -110,15 +114,16 @@ def _hex(c):
     return (*lin, 1.0)
 
 
-def _region_material(name):
+def _region_material(name, regions=None):
+    colour = (regions or REGIONS)[name]
     mat_name = "region." + name
     mat = bpy.data.materials.get(mat_name) or bpy.data.materials.new(mat_name)
-    mat.diffuse_color = _hex(REGIONS[name])
+    mat.diffuse_color = _hex(colour)
     try:
         mat.use_nodes = True
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         if bsdf is not None:
-            bsdf.inputs["Base Color"].default_value = _hex(REGIONS[name])
+            bsdf.inputs["Base Color"].default_value = _hex(colour)
             bsdf.inputs["Roughness"].default_value = 0.8
     except (AttributeError, KeyError):
         pass
@@ -151,6 +156,147 @@ PIECES = [
 ]
 
 
+# ------------------------------------------------------------------ the fox (Phase 3)
+
+# Its bones. It faces -Y like the person, its feet on the origin. "ribs" holds only the chest's own shapes, so the
+# breath (a slight swell of the ribs) leaves the legs planted; "eye.L"/"eye.R" hold only the eyes, so a blink is the
+# eye bones scaled to nothing.
+FOX_BONES = [
+    ("root", None, (0, 0, 0), (0, 0.1, 0)),
+    ("hips", "root", (0, 0.15, 0.23), (0, 0.02, 0.24)),
+    ("chest", "hips", (0, 0.02, 0.24), (0, -0.12, 0.25)),
+    ("ribs", "chest", (0, 0.02, 0.24), (0, -0.1, 0.24)),
+    ("neck", "chest", (0, -0.12, 0.25), (0, -0.13, 0.36)),
+    ("head", "neck", (0, -0.13, 0.36), (0, -0.3, 0.4)),
+    ("eye.L", "head", (0.105, -0.25, 0.44), (0.105, -0.29, 0.44)),
+    ("eye.R", "head", (-0.105, -0.25, 0.44), (-0.105, -0.29, 0.44)),
+    ("ear.L", "head", (0.13, -0.12, 0.5), (0.13, -0.12, 0.62)),
+    ("ear.R", "head", (-0.13, -0.12, 0.5), (-0.13, -0.12, 0.62)),
+    ("tail.1", "hips", (0, 0.2, 0.27), (0, 0.29, 0.32)),
+    ("tail.2", "tail.1", (0, 0.29, 0.32), (0, 0.37, 0.3)),
+    ("tail.3", "tail.2", (0, 0.37, 0.3), (0, 0.42, 0.23)),
+]
+for _side, _x in ((".L", 0.095), (".R", -0.095)):
+    for _leg, _y, _parent in (("front", -0.11, "chest"), ("hind", 0.15, "hips")):
+        FOX_BONES += [
+            ("%s_leg%s" % (_leg, _side), _parent, (_x, _y, 0.17), (_x, _y, 0.09)),
+            ("%s_shin%s" % (_leg, _side), "%s_leg%s" % (_leg, _side), (_x, _y, 0.09), (_x, _y, 0.005)),
+        ]
+FOX_SOCKETS = [
+    ("socket.top", "head", (0, -0.13, 0.62)),       # between the ear tips
+    ("socket.middle", "chest", (0, 0, 0.24)),
+    ("socket.mouth", "head", (0, -0.37, 0.36)),     # where it would carry something
+]
+
+# Its regions, as today's red fox (tools/pixelart/animals.py). Every coat is a colour set baked from the same
+# model, so these are only the preview: "coat" is a ramp's base, "leg" the base with a dark side, "dark" its dark
+# (inner ears), "cream" its light (face, bib, flanks, belly, tail tip).
+FOX_REGIONS = {
+    "coat": "#c85f23",
+    "leg": "#c85f23",
+    "dark": "#8c3c14",
+    "cream": "#f5e1c8",
+    "nose": "#191419",
+    "eyes": "#191419",
+}
+
+# (shape, bone, region, centre, half-size). Sized from today's sheets: about 25 px nose to tail, a 12 px wide
+# head and body, a 6 px deep body on 4 px legs, a big round head and a high round brush (1 px = 1/32 unit).
+FOX_PIECES = [
+    ("sphere", "ribs", "coat", (0, -0.08, 0.25), (0.165, 0.13, 0.08)),        # shoulders
+    ("sphere", "hips", "coat", (0, 0.09, 0.25), (0.145, 0.12, 0.08)),
+    ("sphere", "ribs", "cream", (0, 0.03, 0.235), (0.175, 0.2, 0.075)),       # flanks: the back stays coat
+    ("sphere", "ribs", "cream", (0, 0.0, 0.19), (0.12, 0.2, 0.05)),           # belly
+    ("sphere", "ribs", "cream", (0, -0.19, 0.25), (0.11, 0.05, 0.07)),        # bib
+    ("sphere", "head", "coat", (0, -0.14, 0.42), (0.19, 0.125, 0.1)),
+    ("sphere", "head", "cream", (0, -0.18, 0.4), (0.195, 0.12, 0.08)),        # the face: the crown stays coat
+    ("cone", "head", "cream", (0, -0.325, 0.385), (0.055, 0.06, 0.04)),       # the muzzle
+    ("sphere", "head", "nose", (0, -0.382, 0.39), (0.02, 0.014, 0.016)),
+    ("sphere", "eye.L", "eyes", (0.105, -0.28, 0.44), (0.022, 0.014, 0.026)),
+    ("sphere", "eye.R", "eyes", (-0.105, -0.28, 0.44), (0.022, 0.014, 0.026)),
+    ("pyramid", "ear.L", "coat", (0.13, -0.12, 0.56), (0.05, 0.022, 0.06)),
+    ("pyramid", "ear.R", "coat", (-0.13, -0.12, 0.56), (0.05, 0.022, 0.06)),
+    ("pyramid", "ear.L", "dark", (0.13, -0.143, 0.55), (0.024, 0.006, 0.035)),   # the ear's dark inside
+    ("pyramid", "ear.R", "dark", (-0.13, -0.143, 0.55), (0.024, 0.006, 0.035)),
+    ("sphere", "tail.1", "coat", (0, 0.26, 0.3), (0.06, 0.06, 0.06)),
+    ("sphere", "tail.2", "coat", (0, 0.35, 0.31), (0.085, 0.075, 0.09)),
+    ("sphere", "tail.3", "cream", (0, 0.39, 0.235), (0.065, 0.055, 0.06)),
+]
+for _side, _x in ((".L", 0.095), (".R", -0.095)):
+    for _leg, _y in (("front", -0.11), ("hind", 0.15)):
+        FOX_PIECES += [
+            ("cylinder", "%s_leg%s" % (_leg, _side), "leg", (_x, _y, 0.13), (0.055, 0.05, 0.045)),
+            ("cylinder", "%s_shin%s" % (_leg, _side), "leg", (_x, _y, 0.0475), (0.05, 0.046, 0.0475)),
+        ]
+
+FOX_POSES = {
+    "trot": (8, True),
+    "idle": (16, True),
+}
+
+
+def _fox_trot(i):
+    """Frame i of 8 of a trot: the diagonal pairs (front left with hind right) swing together, the pair coming
+    forward lifts its feet, the body bobs and the brush sways. Negative X swings a leg forward (see _walk_pose)."""
+    t = i / 8.0 * 2.0 * math.pi
+    a = 28.0 * math.sin(t)
+    lift_a = 35.0 * max(0.0, math.cos(t))
+    lift_b = 35.0 * max(0.0, -math.cos(t))
+    bob = 0.008 * abs(math.sin(t)) - 0.008
+    return {
+        "front_leg.L": (-a, 0, 0), "hind_leg.R": (-a, 0, 0),
+        "front_leg.R": (a, 0, 0), "hind_leg.L": (a, 0, 0),
+        "front_shin.L": (-lift_a, 0, 0), "hind_shin.R": (lift_a, 0, 0),
+        "front_shin.R": (-lift_b, 0, 0), "hind_shin.L": (lift_b, 0, 0),
+        "tail.1": (6 * math.sin(2 * t), 0, 8 * math.sin(t)), "tail.2": (0, 0, 10 * math.sin(t - 0.6)),
+        "tail.3": (0, 0, 12 * math.sin(t - 1.2)),
+        "head": (3 * math.sin(2 * t), 0, 0),
+        "loc": (0, 0, bob),
+    }
+
+
+# Today's idle loop (tools/pixelart/gait.py, _idle): the brush swishes one way over frames 3-5 and back over 11-13,
+# it blinks on frame 11 and breathes over frames 5-7.
+_SWISH = [0, 0.4, 0.8, 1, 1, 1, 0.6, 0.2, 0, 0, -0.4, -0.8, -1, -1, -0.6, -0.2]
+
+
+def _fox_idle(i):
+    s = _SWISH[i]
+    breath = {5: 0.6, 6: 1.0, 7: 0.6}.get(i, 0.0)
+    pose = {
+        "tail.1": (0, 0, 9 * s), "tail.2": (0, 0, 13 * s), "tail.3": (0, 0, 16 * s),
+        "scale:ribs": (1 + 0.05 * breath, 1, 1 + 0.06 * breath),
+    }
+    if i == 11:
+        pose["scale:eye.L"] = pose["scale:eye.R"] = (0.01, 0.01, 0.01)
+    return pose
+
+
+def _make_fox_actions(rig):
+    for name, (frames, loops) in FOX_POSES.items():
+        fn = _fox_trot if name == "trot" else _fox_idle
+        _new_action(rig, name)
+        for i in range(frames):
+            _key_pose(rig, i, fn(i))
+        if loops:
+            _key_pose(rig, frames, fn(0))
+
+
+# Every kind the tools know. "middle_z" aims the preview camera; "first" is the action it plays when built.
+KINDS = {
+    "person": {"bones": BONES, "non_deform": NON_DEFORM, "sockets": SOCKETS, "regions": REGIONS,
+               "pieces": PIECES, "poses": POSES, "required": ["stand"], "middle_z": 0.45, "view": 1.25,
+               "first": "walk"},
+    "fox": {"bones": FOX_BONES, "non_deform": {"root"}, "sockets": FOX_SOCKETS, "regions": FOX_REGIONS,
+            "pieces": FOX_PIECES, "poses": FOX_POSES, "required": ["trot", "idle"], "middle_z": 0.28,
+            "view": 1.0, "first": "trot"},
+}
+
+
+def kind_of(rig):
+    return rig.get("elyra_kind", "person") if rig is not None else "person"
+
+
 def _add_piece(bm, shape, centre, size):
     """Adds one shape to bm, sized by its half-extents, and returns its new vertices."""
     before = set(bm.verts)
@@ -158,6 +304,12 @@ def _add_piece(bm, shape, centre, size):
     m = Matrix.Translation(centre) @ scale
     if shape == "sphere":
         bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0, matrix=m)
+    elif shape == "cone":        # a snout: pointing forward (-Y), its size given as (across, along, up)
+        rot = Matrix.Rotation(math.radians(90), 4, "X")
+        m = Matrix.Translation(centre) @ rot @ Matrix.Diagonal((size[0], size[2], size[1], 1.0))
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=1.0, radius2=0.0, depth=2.0, matrix=m)
+    elif shape == "pyramid":     # an ear: four-sided, pointing up
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=1.0, radius2=0.0, depth=2.0, matrix=m)
     elif shape == "cylinder":
         bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=1.0, radius2=1.0,
                               depth=2.0, matrix=m)
@@ -177,6 +329,17 @@ def _clear_scene():
 
 def build_mannequin():
     """Replaces the scene with the blockout mannequin, its armature, actions, light and camera."""
+    return build("person")
+
+
+def build_fox():
+    """Replaces the scene with the blockout fox, its armature, actions, light and camera."""
+    return build("fox")
+
+
+def build(kind):
+    """Replaces the scene with a kind's blockout: its armature, mesh, actions, light and camera."""
+    k = KINDS[kind]
     _clear_scene()
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -187,21 +350,22 @@ def build_mannequin():
     arm_data = bpy.data.armatures.new("rig")
     arm_data.display_type = "STICK"
     rig = bpy.data.objects.new("rig", arm_data)
+    rig["elyra_kind"] = kind
     rig.show_in_front = True
     collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     edit = arm_data.edit_bones
-    for name, parent, head, tail in BONES:
+    for name, parent, head, tail in k["bones"]:
         b = edit.new(name)
         b.head, b.tail = Vector(head), Vector(tail)
         b.roll = 0.0
-        b.use_deform = name not in NON_DEFORM
+        b.use_deform = name not in k["non_deform"]
         if parent:
             b.parent = edit[parent]
             b.use_connect = (Vector(head) - edit[parent].tail).length < 1e-6 and name != "hips"
-    for name, parent, head in SOCKETS:
+    for name, parent, head in k["sockets"]:
         b = edit.new(name)
         b.head = Vector(head)
         b.tail = Vector(head) + Vector((0, 0, SOCKET_LEN))
@@ -210,14 +374,14 @@ def build_mannequin():
     bpy.ops.object.mode_set(mode="OBJECT")
     for pb in rig.pose.bones:
         pb.rotation_mode = "XYZ"   # angles you can read, instead of quaternions
-    for name, _, _ in SOCKETS:
+    for name, _, _ in k["sockets"]:
         rig.data.bones[name].hide = False
 
     # The body: every piece in one mesh, each bound fully to its bone.
     bm = bmesh.new()
-    mats = list(REGIONS.keys())
+    mats = list(k["regions"].keys())
     groups = {}
-    for shape, bone, region, centre, size in PIECES:
+    for shape, bone, region, centre, size in k["pieces"]:
         verts = _add_piece(bm, shape, Vector(centre), size)
         groups.setdefault(bone, []).extend(verts)
         faces = {f for v in verts for f in v.link_faces}
@@ -233,7 +397,7 @@ def build_mannequin():
     body = bpy.data.objects.new("body", mesh)
     collection.objects.link(body)
     for region in mats:
-        mesh.materials.append(_region_material(region))
+        mesh.materials.append(_region_material(region, k["regions"]))
     # bm.to_mesh keeps vertex order, so index_of maps each piece's verts onto the mesh.
     for bone, verts in groups.items():
         vg = body.vertex_groups.new(name=bone)
@@ -242,24 +406,34 @@ def build_mannequin():
     mod = body.modifiers.new("rig", "ARMATURE")
     mod.object = rig
 
-    _make_actions(rig)
-    _make_stage(scene)
-    rig.animation_data.action = bpy.data.actions["walk"]
-    scene.frame_start, scene.frame_end = 0, 7
+    if kind == "fox":
+        _make_fox_actions(rig)
+    else:
+        _make_actions(rig)
+    _make_stage(scene, k)
+    rig.animation_data.action = bpy.data.actions[k["first"]]
+    scene.frame_start, scene.frame_end = 0, k["poses"][k["first"]][0] - 1
     scene.frame_set(0)
     return rig
 
 
 def _key_pose(rig, frame, pose):
-    """Sets and keys every bone: pose maps a bone to (rx, ry, rz) in degrees, or 'loc' to the hips'
-    offset. Bones not named go back to rest, so every frame is complete."""
+    """Sets and keys every bone: pose maps a bone to (rx, ry, rz) in degrees, "scale:<bone>" to its
+    scale, or 'loc' to the hips' offset. Bones not named go back to rest, so every frame is complete.
+    Scale is keyed only for bones some pose of this kind scales (_SCALED)."""
     for pb in rig.pose.bones:
         rot = pose.get(pb.name, (0.0, 0.0, 0.0))
         pb.rotation_euler = Euler([math.radians(a) for a in rot], "XYZ")
         pb.keyframe_insert("rotation_euler", frame=frame)
+        if pb.name in _SCALED.get(kind_of(rig), ()):
+            pb.scale = Vector(pose.get("scale:" + pb.name, (1.0, 1.0, 1.0)))
+            pb.keyframe_insert("scale", frame=frame)
         if pb.name == "hips":
             pb.location = Vector(pose.get("loc", (0.0, 0.0, 0.0)))
             pb.keyframe_insert("location", frame=frame)
+
+
+_SCALED = {"fox": ("ribs", "eye.L", "eye.R")}
 
 
 def _new_action(rig, name):
@@ -300,7 +474,7 @@ def _make_actions(rig):
     _key_pose(rig, 8, _walk_pose(0))   # one past the end repeats the first frame: a smooth loop
 
 
-def _make_stage(scene):
+def _make_stage(scene, k):
     ground_mesh = bpy.data.meshes.new("ground")
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.0)
@@ -320,11 +494,11 @@ def _make_stage(scene):
 
     cam_data = bpy.data.cameras.new("preview")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = 1.25
+    cam_data.ortho_scale = k["view"]
     cam = bpy.data.objects.new("preview camera (not exported)", cam_data)
     elev = math.radians(20)   # how far the game's camera looks down; chosen in Phase 1
     dist = 5.0
-    cam.location = (0, -dist * math.cos(elev), 0.45 + dist * math.sin(elev))
+    cam.location = (0, -dist * math.cos(elev), k["middle_z"] + dist * math.sin(elev))
     cam.rotation_euler = Euler((math.radians(90) - elev, 0, 0), "XYZ")
     scene.collection.objects.link(cam)
     scene.camera = cam
@@ -365,17 +539,23 @@ def check():
     if len(arms) != 1:
         return ["There should be exactly one armature; found %d." % len(arms)]
     rig = arms[0]
+    kind = kind_of(rig)
+    if kind not in KINDS:
+        return ["The armature says it's a '%s' (its elyra_kind property); the tools know %s."
+                % (kind, ", ".join(KINDS))]
+    k = KINDS[kind]
+    regions, poses = k["regions"], k["poses"]
     if not _untransformed(rig):
         problems.append("The armature '%s' has been moved, turned or scaled as an object. In Object "
                         "mode, select it and use Object > Apply > All Transforms." % rig.name)
     bones = rig.data.bones
-    for name, _, _, _ in BONES:
+    for name, _, _, _ in k["bones"]:
         if name not in bones:
             problems.append("Missing bone '%s'." % name)
-        elif bones[name].use_deform != (name not in NON_DEFORM):
+        elif bones[name].use_deform != (name not in k["non_deform"]):
             problems.append("Bone '%s' should %sbend the mesh (Bone properties > Deform)."
-                            % (name, "not " if name in NON_DEFORM else ""))
-    for name, _, _ in SOCKETS:
+                            % (name, "not " if name in k["non_deform"] else ""))
+    for name, _, _ in k["sockets"]:
         if name not in bones:
             problems.append("Missing socket bone '%s'." % name)
         elif bones[name].use_deform:
@@ -396,10 +576,10 @@ def check():
             problems.append("Mesh '%s' has no Armature modifier pointing at '%s'." % (o.name, rig.name))
         for slot in o.material_slots:
             m = slot.material
-            if m is None or not m.name.startswith("region.") or m.name[7:] not in REGIONS:
+            if m is None or not m.name.startswith("region.") or m.name[7:] not in regions:
                 problems.append("Mesh '%s' uses material '%s'. Every material should be a colour "
                                 "region: %s." % (o.name, m.name if m else "(empty)",
-                                                 ", ".join("region." + r for r in REGIONS)))
+                                                 ", ".join("region." + r for r in regions)))
         index_to_group = {g.index: g.name for g in o.vertex_groups}
         loose = 0
         for v in o.data.vertices:
@@ -420,11 +600,11 @@ def check():
                             "x = %.3f, y = %.3f." % (cx, cy))
 
     for act in bpy.data.actions:
-        if act.name not in POSES:
-            problems.append("Action '%s' isn't a known pose (%s). Rename it, or ask for a new pose to "
-                            "be added to the list." % (act.name, ", ".join(POSES)))
+        if act.name not in poses:
+            problems.append("Action '%s' isn't a known pose for a %s (%s). Rename it, or ask for a new "
+                            "pose to be added to the list." % (act.name, kind, ", ".join(poses)))
             continue
-        frames, loops = POSES[act.name]
+        frames, loops = poses[act.name]
         lo_f, hi_f = act.frame_range
         want = frames if loops else frames - 1
         if loops and (int(round(lo_f)) != 0 or int(round(hi_f)) != frames):
@@ -436,8 +616,9 @@ def check():
         if not act.use_fake_user:
             problems.append("Action '%s' has no fake user, so Blender may drop it on save. Click the "
                             "shield icon next to its name." % act.name)
-    if "stand" not in bpy.data.actions:
-        problems.append("There's no 'stand' action.")
+    for name in k["required"]:
+        if name not in bpy.data.actions:
+            problems.append("There's no '%s' action." % name)
     return problems
 
 
@@ -522,6 +703,23 @@ class ELYRA_OT_build(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ELYRA_OT_build_fox(bpy.types.Operator):
+    bl_idname = "elyra.build_fox"
+    bl_label = "Build fox"
+    bl_description = "Replace this scene with the blockout fox (everything in it is removed)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        if context.object and context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        build_fox()
+        self.report({"INFO"}, "Fox built. Press Space to play its trot.")
+        return {"FINISHED"}
+
+
 class ELYRA_OT_check(bpy.types.Operator):
     bl_idname = "elyra.check"
     bl_label = "Check"
@@ -553,7 +751,7 @@ class ELYRA_OT_camera(bpy.types.Operator):
 
     def execute(self, context):
         if context.scene.camera is None:
-            self.report({"WARNING"}, "No camera: build the mannequin first.")
+            self.report({"WARNING"}, "No camera: build the mannequin or the fox first.")
             return {"CANCELLED"}
         for area in context.screen.areas:
             if area.type == "VIEW_3D":
@@ -583,6 +781,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
     def draw(self, context):
         col = self.layout.column(align=True)
         col.operator(ELYRA_OT_build.bl_idname, icon="ARMATURE_DATA")
+        col.operator(ELYRA_OT_build_fox.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_camera.bl_idname, icon="CAMERA_DATA")
         col.separator()
         col.operator(ELYRA_OT_check.bl_idname, icon="CHECKMARK")
@@ -594,7 +793,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
             self.layout.prop(rig.animation_data, "action", text="")
 
 
-CLASSES = (ELYRA_OT_build, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
+CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
 # The classes an earlier run of this script registered (kept in Blender, which outlives each run).
 _registered = bpy.app.driver_namespace.get("elyra_rig3d_classes", [])
 
@@ -627,7 +826,7 @@ def _cli(args):
         return 0
     cmd = args[0]
     if cmd == "build":
-        build_mannequin()
+        build(args[2] if len(args) > 2 else "person")
         if len(args) > 1:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args[1]))
             print("saved", args[1])

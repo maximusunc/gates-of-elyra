@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built, Phase 1 and 1b spikes done: awaiting the owner's look)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3, the fox, built and awaiting the owner's look)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -271,6 +271,44 @@ It tests the whole pipeline on something small before players, which are harder.
 5. Then the cat, rabbit, wolf and bird (with its fly row). The native creatures of the other worlds stay as
    they are unless you want otherwise.
 
+#### Phase 3 progress (2026-12-20)
+
+The owner approved going ahead, with the camera at 20 degrees, and had run the Phase 0 evening (the mannequin is
+in `art-src/rig3d/`). Built:
+
+- **The contract** (most of Phase 2, written as the fox needed it): `docs/rig3d-conventions.md`. The pose manifest
+  is a kind's bake description, `gates-of-elyra/tools/rig3d/kinds/<kind>.json`, rather than one shared file.
+- **Kinds in the Blender tool:** **Build fox** beside Build mannequin; **Check** reads the armature's kind and checks
+  that kind's bones, regions and poses.
+- **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): sized from today's sheets (about 25 px nose to
+  tail, a 12 px wide head and body, a 6 px deep body on 4 px legs), coloured like today's red fox, with a `trot`
+  (8 frames) and an `idle` timed like today's (the brush swishes, a blink on frame 11, a breath over frames 5 to 7).
+  The breath and the blink are two small bones scaled: `ribs` and the eyes.
+- **The baker:** `tests/bake_rig3d_codes.gd` renders the code sheet, `tools/rig3d/bake_pals.py` finishes it into
+  today's exact layout, once per coat (red, arctic, grey: today's colours). About 3 seconds for all three.
+- **Two fixes to the Phase 1b finish:** no shading on the body (today's fox has none); and an inside line only
+  where two different tones meet, unless a region asks for its own (the legs), because a pixel artist doesn't draw
+  a line where the crown passes behind the ears.
+- **The comparison tool:** `tools/rig3d/compare_pals.py`.
+
+| Picture | What it shows |
+|---|---|
+| `docs/rig3d-phase3/fox_compare.png` | Every coat: today's sheet above the baked one |
+| `docs/rig3d-phase3/fox_trot.gif`, `fox_idle.gif` | The five facings moving, today's above the new |
+| `docs/rig3d-phase3/fox_in_world.png` | Both standing in the Vale |
+
+Checked: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
+feet sit on today's row). They were then taken out again: **the game still shows today's fox** until the owner
+says the new one is right.
+
+What the pictures show: the same size and stance, and it turns between facings with no redrawing. It reads as a
+**real fox** (red back, cream face, bib and flanks) where today's is **mostly cream**; which is wanted is the
+owner's call. Its head and brush are less round than today's, and the diagonal facings are a little busy. Those are
+the owner's exercise (`gates-of-elyra/tools/rig3d/README.md`, "Phase 3"): shaping it in Blender and baking.
+
+**When it goes in:** `bake_pals.py fox --install`, and `tools/gen_pals.py` must then leave the fox alone (it would
+draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf and bird the same way.
+
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.
 
@@ -401,7 +439,7 @@ version the tools are tested on. Still open, with no recommendation given: **3**
 
 1. **Players and companions, or companions first?** Recommended: companions first (Phase 3), then decide on
    players with that experience in hand.
-2. **Camera angle.** Today's players are drawn nearly straight-on (front, side and back views). 3D lets the camera
+2. *Decided 2026-12-20: 20 degrees.* **Camera angle.** Today's players are drawn nearly straight-on (front, side and back views). 3D lets the camera
    look down a bit (Glintwold's low-poly art uses 40°). The spike will show two or three heights for you to pick.
 3. **How many facings for players?** Today it's 3 rows (front, side, back). 3D makes 5 (with diagonals, like the
    animals) nearly free to draw, but the sheet gets 5/3 bigger and `SpriteActor` would learn the diagonals.

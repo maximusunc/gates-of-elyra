@@ -4,15 +4,24 @@ The plan is `docs/3d-character-rigs-plan.md`. This folder holds the tools for it
 your own machine, in **Blender 5.3** (the version they're tested on; 4.2 or later should work). Blender is only for making models and animations: the
 game renders them itself, in Godot.
 
-- `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with four buttons: **Build mannequin**,
-  **Preview camera**, **Check** and **Export .glb**. Its opening comment lists the conventions it checks.
+- `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with its buttons: **Build mannequin**,
+  **Build fox**, **Preview camera**, **Check** and **Export .glb**. The conventions it checks are in
+  `docs/rig3d-conventions.md`.
+- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3). `kinds/<kind>.json`
+  says how: the sheet's layout, the colour of each region, every coat.
+- `compare_pals.py`: pictures of a bake beside today's sheets, still and moving.
 
 Where things go:
 
 | What | Where | In git? |
 |---|---|---|
 | Your Blender files (the sources) | `art-src/rig3d/<name>.blend` at the top of the repo | yes |
-| What the game loads | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
+| The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
+| What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
+
+`assets/rig3d/` has a `.gdignore`, so Godot doesn't import the models and they don't go into the web download. The
+animals are baked into sheets ahead of time; when players are drawn live from their model (Phase 5), the folder
+starts being imported.
 
 ## Phase 0: your first evening in Blender
 
@@ -78,8 +87,7 @@ the game.
    words, or says all is well. Try breaking something on purpose (in Object mode, press **G** to move the whole
    armature, then **Check**), read the message, then Ctrl+Z.
 2. Save, then click **Export .glb**. It writes `gates-of-elyra/assets/rig3d/mannequin.glb`.
-3. Open the Godot project. In the **FileSystem** panel, double-click `assets/rig3d/mannequin.glb`. Godot shows the
-   imported scene, with the `walk` and `stand` animations listed under its AnimationPlayer.
+3. (Godot no longer shows it: `assets/rig3d/` is kept out of the game for now, see above.)
 
 ### 6. Optional: make a pose of your own
 
@@ -90,12 +98,53 @@ action even when nothing is playing it). Then pose the bones on frame 0, keyfram
 When you're done, commit `art-src/rig3d/mannequin.blend` and `gates-of-elyra/assets/rig3d/mannequin.glb`, or just
 tell me how it went. Questions are the point of this phase.
 
+## Phase 3: the fox
+
+The fox is built, rigged, posed and baked; what it needs now is your eye. Its sheets aren't in the game yet: they
+go in when you're happy with how it looks.
+
+**What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one mesh of simple shapes, each piece bound
+to one bone, and two actions, `trot` (8 frames) and `idle` (16: the brush swishes, it blinks on frame 11, it breathes
+over frames 5 to 7). Its colour regions are `coat`, `leg` (the base, with a dark side), `dark` (inner ears),
+`cream` (face, bib, flanks, belly, tail tip), `nose` and `eyes`. Two small bones do no bending of their own:
+`ribs` carries the chest's shapes, so the breath swells it without moving the legs, and `eye.L`/`eye.R` carry the
+eyes, so a blink is those bones scaled to nothing.
+
+**Baking it** (the same on Windows; Python needs `pip install numpy pillow`):
+
+```
+python gates-of-elyra/tools/rig3d/bake_pals.py fox --godot "C:/path/to/Godot.exe" --out C:/temp/fox
+python gates-of-elyra/tools/rig3d/compare_pals.py fox C:/temp/fox C:/temp/fox_compare
+```
+
+The first renders the model in Godot (a window opens for a moment) and writes the three coats' sheets into
+`C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
+`--out` puts them in the game.
+
+**Your exercise: shape the fox.** Open `fox.blend`, then:
+
+1. **Reshape a part.** Select the mesh (`body`), press **Tab** for Edit mode, hover over a part (the head, say)
+   and press **L** to select just that piece. **S** scales it, **G** moves it, and **S** then **Z** (or X, Y)
+   scales along one axis. Try a bigger head, a fuller brush, longer ears. Tab back to Object mode.
+2. **Look through the preview camera** (Numpad 0) often: that's the angle the bake uses. Then **Export** and run
+   the bake: it takes a few seconds, and the picture tells you more than the 3D view does, because a part narrower
+   than about a pixel disappears.
+3. **Change the trot.** In Pose mode, step through frames 0 to 7 and adjust the leg bones (`front_leg.L` and so
+   on: R, X to swing one, I to key it). Frame 8 must stay the same as frame 0 so it loops.
+4. **Check**, **Export**, bake, look. Commit the `.blend` and the `.glb` when you like it, and tell me, or tell me
+   what isn't working.
+
+Things to know: a piece moves with the bone its vertices belong to (Object Data properties > Vertex Groups); a new
+piece you add (Shift+A) must be put in a group, or **Check** says it has vertices no bone moves. Its colour comes
+from its material: pick one of the `region.` materials in the Material properties. Today's fox is the reference
+for proportions, and it's much creamier than a real fox; whether ours should be is your call.
+
 ## Running it without the interface
 
 That's how it's tested here (Blender's `bpy` Python module, or `blender --background`):
 
 ```
-blender --background --python tools/rig3d/blender/elyra_rig3d.py -- build out.blend
+blender --background --python tools/rig3d/blender/elyra_rig3d.py -- build out.blend [person|fox]
 blender --background art-src/rig3d/mannequin.blend --python tools/rig3d/blender/elyra_rig3d.py -- check
 blender --background art-src/rig3d/mannequin.blend --python tools/rig3d/blender/elyra_rig3d.py -- export
 ```
