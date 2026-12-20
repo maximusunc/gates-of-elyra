@@ -21,6 +21,13 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 --
 python3 tools/rig3d/spike/compose.py /tmp/spike/raw /tmp/spike/today /tmp/spike/out /tmp/spike/vale/vale_0.png
 ```
 
+The pixel look (Phase 1b): render only the coded sheets, then turn them into pixel art.
+
+```
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tests/spike_rig3d.gd -- /tmp/spike/raw2 pixelart
+python3 tools/rig3d/spike/compose.py pixelart /tmp/spike/raw2 /tmp/spike/today /tmp/spike/out2 /tmp/spike/vale/vale_0.png /tmp/spike/raw
+```
+
 The web bench: copy `spike_person.glb`, `spike_fox.glb` and `face.png` into `webbench/` as `person.bin`, `fox.bin`
 and `face.bin` (so Godot packs them as plain files), export with the Web preset (the 4.6 web templates installed),
 serve `build/` on port 8765, and run `node run_web.js`.

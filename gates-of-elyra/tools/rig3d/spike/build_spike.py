@@ -104,6 +104,20 @@ def _split_modelled_eyes(rig):
     return eyes
 
 
+def _pixel_eyes(rig):
+    """Eyes for the pixel look: bigger, and set further round the head than the modelled ones, so one shows in
+    profile as a single dark pixel (pixel art cheats the same way)."""
+    bm = bmesh.new()
+    for side in (-1, 1):
+        er._add_piece(bm, "sphere", Vector((side * 0.074, -0.11, 0.785)), (0.03, 0.03, 0.042))
+    for f in bm.faces:
+        f.smooth = True
+    obj = _object("eyes_pixel", bm, rig, {"head": list(range(len(bm.verts)))},
+                  [bpy.data.materials["region.eyes"]])
+    bm.free()
+    return obj
+
+
 def _sit_pose():
     """On a seat at knee height: thighs forward to level, shins straight down, hips lowered by the
     shin's drop so the knees stay where they were."""
@@ -123,6 +137,7 @@ def build_person():
     er._key_pose(rig, 0, _sit_pose())
     _split_modelled_eyes(rig)
     _face_card(rig)
+    _pixel_eyes(rig)
     rig.animation_data.action = bpy.data.actions["walk"]
     objs = [rig] + [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig]
     _gltf(os.path.join(HERE, "spike_person.glb"), objs)

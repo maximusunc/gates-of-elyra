@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built, Phase 1 spike done: awaiting the owner's look)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phase 0 built, Phase 1 and 1b spikes done: awaiting the owner's look)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -180,9 +180,61 @@ the owner prefers the **simpler form of the pixel art**. 3D is still wanted, as 
 output should look like today's simple pixel art rather than like a smooth render. So the open problem the spike
 found (Pixel from 3D, below) becomes the main question for the next step.
 
-**For the owner to look at and decide:** whether 3D reads well enough to go on (yes / no / adjust), the camera angle
-(20 degrees recommended), the face (painted, with a profile eye, recommended), the density (2x for players and 3x for
-the companion, recommended), and what to do about Pixel.
+**Decided (owner, 2026-12-20): the pixel look is for players too, and replaces every style.** Soft, Button,
+Storybook and Inked go; everyone (players, the game's people and the companion) is drawn as simple pixel art
+rendered from the 3D rigs. Nothing in the game changes until the switchover (Phase 8), which will then also need:
+the `style` field in the look rules (`options.json`, `PlayerLook`, `Server.Look`) reduced to one or dropped, the
+creator screen's Style tab removed, step 6's style unlocks dropped, and the world restylers checked on the new
+sheets. Pixel art is crisp at 1x (it's shown with hard edges, each pixel a 3x3 block on a 1080p screen), so the
+"2x players, 3x companion" density idea gives way to 1x, unless the next test shows otherwise. **Next: a second
+test (Phase 1b)** of turning the 3D render into clean pixel art.
+
+#### Phase 1b results: the pixel look from 3D (2026-12-20)
+
+The same blockouts, rendered so that the result is pixel art rather than a shrunken picture. Instead of colours the
+renderer writes a **code** for each pixel, drawn at 4x: which tone it is (a fixed list of flat colours per region,
+today's own for the fox), how far from the camera it is, and how much it matters (eyes and nose count most). Then:
+
+1. **Vote down to 1x.** Each 4x4 block becomes the tone most of it holds, with the eyes and nose counting six times,
+   so a small eye survives instead of being outvoted by the skin round it.
+2. **Clean up.** A lone pixel of a tone becomes its neighbours' tone; a hole inside the figure is filled.
+3. **Inside lines.** Where one part overlaps another (an arm over the body, the far legs behind the near ones), the
+   farther pixel gets the line colour, so the parts stay apart.
+4. **Outline,** by today's Pixel rule (the darkest neighbour, darkened).
+
+There is no lighting at all: the tones are flat, as today's pixel art is.
+
+| Picture | What it shows |
+|---|---|
+| `docs/rig3d-spike/pixel_fox_compare.png` | Today's fox beside the 3D pixel fox (camera at 20 and 0 degrees) and the first try |
+| `docs/rig3d-spike/pixel_person_compare.png` | The same for the person, today's Pixel style first |
+| `docs/rig3d-spike/pixel_how_its_made.png` | The four steps, one frame each |
+| `docs/rig3d-spike/pixel_walk.gif`, `pixel_fox.gif` | Walking and trotting through the facings |
+| `docs/rig3d-spike/pixel_in_the_vale.png` | Today's pair and the 3D pair standing in the Vale |
+
+What it shows:
+- **It reads as pixel art.** Clean single-colour areas, a one-pixel outline, no specks and no blur: the first try's
+  problems are gone. The person sits next to today's Pixel style without looking out of place, and walks and sits with
+  no extra drawing.
+- **The fox's shape is right; its markings aren't yet.** The blockout has only a small cream muzzle, so it reads as
+  all orange next to today's cream-faced fox. That's modelling (Phase 3: cream face, chest and belly regions), not the
+  pipeline.
+- **Small details need cheating, as a pixel artist cheats.** The eyes had to be made bigger and set further round the
+  head than a real eye to show at all. In profile the eye still sits as a notch on the edge of the face; the real head
+  will need its eye placed for that view. The vote's weights are the knob for this.
+- **Camera 0 or 20 degrees:** both read. 20 degrees shows a little of the top of the head and the fox's back; 0 is
+  closer to today's straight-on drawings. Recommended: 20, as before, but it's a matter of taste.
+- **In the game** the four steps would be a shader pass or two on the GPU (each looks only at a pixel's neighbours),
+  after the same 3D draw the cost table measured. Not built or timed yet.
+
+**A correction to the Phase 1 pictures:** the first spike's colours came out darker than they should, because of a
+colour-space mistake in its shaders (a "source colour" hint that converted the colours once and never back, under the
+renderer the web build uses). It's fixed, and the Phase 1 pictures have been re-rendered. Part of "softer and darker
+than the pixel art round them" was that bug.
+
+**For the owner to look at and decide:** whether the pixel look from 3D is good enough to go on to Phase 3 (the real
+fox), and the camera angle (20 degrees recommended). The face and density questions from Phase 1 fall away with the
+pixel look: the eyes are pixels, and it's 1x.
 
 ### Phase 2 — The contract (written once, so nothing drifts)
 
@@ -250,6 +302,10 @@ spares and layout), so `PlayerView`, the creator screen and the bakers don't cha
   the first new player doesn't cause a stutter.
 
 ### Phase 6 — The five styles as shaders
+
+**Superseded (owner, 2026-12-20):** the pixel look replaces every style, so this phase becomes the one pixel
+treatment of Phase 1b (code render, vote, clean-up, inside lines, outline) done as GPU passes. The table below is
+kept as a record of the earlier idea.
 
 A style becomes **how the same 3D model is lit and outlined**:
 
@@ -350,7 +406,7 @@ version the tools are tested on. Still open, with no recommendation given: **3**
 3. **How many facings for players?** Today it's 3 rows (front, side, back). 3D makes 5 (with diagonals, like the
    animals) nearly free to draw, but the sheet gets 5/3 bigger and `SpriteActor` would learn the diagonals.
 4. **Face:** modelled, or a painted face texture (the spike shows both).
-5. **Which styles move to 3D?** All five, or only some, with the others kept on the 2D rig.
+5. **Which styles move to 3D?** *Decided 2026-12-20: none; the pixel look replaces them all.* All five, or only some, with the others kept on the 2D rig.
 6. **The other worlds' native creatures** (Nocthollow, Bobbledown, Glintwold's): keep them as they are (recommended),
    or bring them in later.
 7. **Where the `.blend` files live:** plain git in `art-src/` (recommended to start) or Git LFS.
