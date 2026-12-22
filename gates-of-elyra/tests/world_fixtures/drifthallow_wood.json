@@ -1,0 +1,263 @@
+{
+ "_comment": "Drifthallow as a woodblock print: laid over drifthallow.json by tests/shot_drifthallow.gd's `wood` flag, for the owner to judge. Not in the game.",
+ "art": {
+  "palette": {
+   "ground_top": [
+    0.958,
+    0.946,
+    0.912
+   ],
+   "ground_bottom": [
+    0.958,
+    0.946,
+    0.912
+   ],
+   "shadow": [
+    0.42,
+    0.55,
+    0.7
+   ],
+   "rim": [
+    1,
+    1,
+    1
+   ]
+  },
+  "light": {
+   "shadow_alpha": 0.3,
+   "rim_strength": 0
+  },
+  "actor_look": {
+   "wood": {}
+  },
+  "entities": {
+   "ground": {
+    "render": "wood",
+    "sheet": "res://assets/sprites/wood/sheet.png",
+    "tile": 512,
+    "shade": [
+     0.69,
+     0.785,
+     0.862
+    ],
+    "region_mix": 0.35,
+    "water": [
+     0.455,
+     0.615,
+     0.745
+    ],
+    "drifts": "res://assets/sprites/wood/drifts.png"
+   },
+   "understory": {
+    "render": "sprite",
+    "prefix": "res://assets/sprites/wood/understory_",
+    "types": [
+     "bush_a",
+     "bush_b",
+     "stump"
+    ],
+    "density": 0.5
+   },
+   "ambient_life": {
+    "butterflies": {
+     "count": 0
+    },
+    "fireflies": {
+     "count": 0
+    },
+    "clouds": {
+     "count": 0
+    },
+    "leaves": {
+     "rate": 0
+    }
+   },
+   "tree": {
+    "render": "sprite",
+    "shadow": 0,
+    "sway": 0.15,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/wood/pine_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_c_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_d_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_d_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_c_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_d_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_d_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_c_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_c_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/oak_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/oak_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/oak_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/oak_b_canopy@3x.png"
+     }
+    ]
+   },
+   "pine": {
+    "render": "sprite",
+    "shadow": 0,
+    "sway": 0.12,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/wood/pine_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_c_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/pine_d_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/pine_d_canopy@3x.png"
+     }
+    ]
+   },
+   "birch": {
+    "render": "sprite",
+    "shadow": 0,
+    "sway": 0.18,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/wood/birch_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_b_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/birch_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/birch_c_canopy@3x.png"
+     }
+    ]
+   },
+   "oak": {
+    "render": "sprite",
+    "shadow": 0,
+    "sway": 0.12,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/wood/oak_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/oak_a_canopy@3x.png"
+     },
+     {
+      "trunk": "res://assets/sprites/wood/oak_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/wood/oak_b_canopy@3x.png"
+     }
+    ]
+   },
+   "props": {
+    "prefix": "res://assets/sprites/wood/prop_"
+   }
+  },
+  "daycycle": {
+   "enabled": false
+  }
+ },
+ "atmosphere": {
+  "day_tint": [
+   1,
+   1,
+   1
+  ],
+  "vignette": {
+   "strength": 0.1,
+   "color": [
+    0.1,
+    0.2,
+    0.36
+   ]
+  },
+  "region_tint_alpha": 0,
+  "sparkles": {
+   "count": 0
+  },
+  "pollen": {
+   "amount": 150,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "picture": "res://assets/sprites/wood/flake@3x.png",
+   "min": 0.45,
+   "max": 1.1
+  },
+  "bokashi": {
+   "strength": 0.62,
+   "to": 0.46,
+   "color": [
+    0.105,
+    0.215,
+    0.375
+   ],
+   "sheet": "res://assets/sprites/wood/sheet.png"
+  },
+  "footprints": {
+   "color": [
+    0.36,
+    0.51,
+    0.67
+   ],
+   "rim": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

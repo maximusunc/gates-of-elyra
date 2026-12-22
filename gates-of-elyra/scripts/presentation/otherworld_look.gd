@@ -89,8 +89,10 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	# Underroot: a `scratch` look redraws the actor in scratchboard. The sheet drawers do it (ScratchLook): the
 	# node only carries the mark. Smooth art, so it is filtered.
 	# Steamhollow: an `ink` look does the same in ink wash.
-	if look.has("scratch") or look.has("ink"):
-		actor.set_meta("redrawn_in", "ink" if look.has("ink") else "scratch")
+	for medium in ScratchLook.MEDIUMS:
+		if not look.has(medium):
+			continue
+		actor.set_meta("redrawn_in", medium)
 		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		actor.queue_redraw()
 		return

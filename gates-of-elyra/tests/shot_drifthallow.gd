@@ -1,5 +1,7 @@
 extends SceneTree
 ## Dev tool: screenshots of living in DRIFTHALLOW (docs/worlds/drifthallow.md), to LOOK at it. Needs a real renderer:
+## Put "wood" first to see any stage as a woodblock print (docs/world-mediums-design.md). "shore": the west shore of
+## Glasswater, just walked up to.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_drifthallow.gd -- <out_dir> [stage ...]
 ## Stages: "angels" (you and a friend lying in the Lying Field, angels pressed either side), "tracks" (your fox leading
@@ -22,6 +24,7 @@ var _start := 0
 var _own = null
 var _spec: Dictionary
 var _song_ms := 0
+var _mark := ""
 
 
 func _process(_delta: float) -> bool:
@@ -37,6 +40,10 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/drifthallow.json")
+		if _stages.has("wood"):   # the world as it is, redrawn as a woodblock print
+			_stages.erase("wood")
+			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/drifthallow_wood.json"))
+			_mark = "wood_"
 		net.prime_world_spec(ID, _spec)
 		router.current_world = ID
 		router.arrival_portal_id = ""
@@ -65,6 +72,7 @@ func _process(_delta: float) -> bool:
 		_next()
 		return false
 	var t := _frames - _start
+	RenderingServer.render_loop_enabled = t < 40 or t >= 110   # (frames nobody sees needn't be drawn)
 	var stage := String(_stages[_at])
 	var p: Vector2 = _world._player.position
 	var c: Vector2 = _world._companion.position
@@ -88,6 +96,11 @@ func _process(_delta: float) -> bool:
 			var pair: Dictionary = _world._presence_dir._remote_pairs.get("peer-1", {})
 			if not pair.is_empty():
 				pair["player"].set_remote_state(them, (me - them).normalized())
+		"shore":
+			if t < 90:
+				_world._player.position = Vector2(-670, 262).lerp(Vector2(-474, 172), t / 90.0) + Vector2(0, sin(t * 0.06) * 8.0)
+				_world._companion.position = _world._player.position + Vector2(-30 + sin(t * 0.13) * 6.0, 14 + cos(t * 0.09) * 6.0)
+			_world._companion.postpone_form_drift(30.0)
 		"lookback":
 			if t < 220:
 				_world._player.position = Vector2(-700 + t * 4.0, 940 + sin(t * 0.05) * 50.0)
@@ -191,6 +204,14 @@ func _place(p: Vector2, c: Vector2) -> void:
 	_world._companion.position = c
 
 
+static func _overlay(on: Dictionary, over: Dictionary) -> void:
+	for k in over:
+		if on.get(k) is Dictionary and over[k] is Dictionary:
+			_overlay(on[k], over[k])
+		else:
+			on[k] = over[k]
+
+
 func _index(id: String) -> int:
 	var seats: SeatLogic = PlayerView.seats
 	for i in seats.size():
@@ -228,6 +249,6 @@ func _peer_on_at(at: Vector2) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/dh_%s.png" % [_out, tag]
+	var path := "%s/dh_%s%s.png" % [_out, _mark, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
