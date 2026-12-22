@@ -577,6 +577,8 @@ for f in tests/smoke_*.gd; do godot --headless --path . --script res://$f >/dev/
 - A smoke test script must not name a class whose script uses an autoload (`Net`, ...) at compile time. Check with
   `has_method` instead of `is MyDirector`: the test script compiles before autoloads exist.
 - The whole smoke suite takes about 4 minutes. Run it in the background.
+- **A new world, or one whose trees have changed:** run `python3 tools/gen_cover.py` in `gates-of-elyra/`. It measures
+  which trees the companion can hide behind (`docs/companion-design.md`, L-14); a test fails while that's out of date.
 
 ### Screenshots
 

@@ -322,6 +322,25 @@ not a blocker** — pick it up if/when a shared world wants it.
 > Tuned by `ways` in `data/companion.json` (`enabled: false` turns them off); the debug readout lists its habits in plain
 > words. Tests: `test_companion_ways`, `smoke_ways`; look with `tests/film_companion.gd -- ... ways=<id>`.
 
+> **It tries things on you (2026-12, L-14 in `docs/companion-design.md`):** now and then it does some small cheeky thing to see
+> what you'll do, and what gets a reaction it does again. Twelve so far: standing about, it hides behind a tree and peeps out,
+> dashes off and looks back, pounces at your feet, creeps up behind you, goes behind a tree and comes out as another animal;
+> walking, it leaps out as you pass or sits down in your path; as you walk up to it, it skips back out of reach. **What you did**
+> is read from the next few seconds: going over to it, stopping for it, turning to look, catching it and always a pet are a yes;
+> walking off, or calling it away from the in-your-face ones, a no; nothing at all a mild no; you not being there doesn't count.
+> The ones you like it does more, the ones that get nowhere it drops for hours, and one you've liked twice is the two of
+> you's own game, among the first things it does in a world. The first is about a minute after you arrive, then every few
+> minutes. Never on you while you're hurried, seated, fishing or have something open; any order ends it at once; ignoring it is
+> never a failure; the player is never told. The list is data (`data/tries.json`). Pure `CompanionTries` (on the self as
+> `tries`, saved) has every rule, `TryRunner` plays the steps (a `WayRunner` that watches you), `HidingPlaces` knows where it
+> can't be seen; `TryAction` (social band) gives it the body. **Where it can hide** is `data/cover.json`, measured from the tree
+> pictures by `gates-of-elyra/tools/gen_cover.py`: run that again when a world's trees change or for a new world. While it's
+> hidden nothing gives it away (`CompanionView.is_hiding`: the crown stays solid, no marks), and while it's another animal
+> (`CompanionForm.pretend`) its portrait keeps its own (`portrait_form`). While it plays, a pet reaches it from further off
+> (`pet_reach`). Tuned by `tries` in `data/companion.json` (`enabled: false` turns them off); the debug readout has a "tries on
+> you:" line, and Developer mode offers "Try a trick on me (dev)". Tests: `test_companion_tries`, `smoke_tries`; look with
+> `tests/film_companion.gd -- ... try=<id> ...`.
+
 > **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
 > for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
 > competent** rule: its feelings change HOW it does things and what it does unasked, never WHETHER it gets things right
