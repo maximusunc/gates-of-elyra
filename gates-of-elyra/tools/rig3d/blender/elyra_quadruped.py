@@ -1,7 +1,7 @@
 """
-What the fox and the wolf share (docs/3d-character-rigs-plan.md, Phase 3): a dog-like skeleton, how a paw is reached
-to its place, how each gait goes, and the poses. elyra_fox.py and elyra_wolf.py each make a Canid from their own
-measurements; the cat may too.
+What the four-legged animals share (docs/3d-character-rigs-plan.md, Phase 3): a skeleton, how a paw is reached to its
+place, how each gait goes, and the poses a fox and a wolf move by. elyra_fox.py, elyra_wolf.py and elyra_cat.py each
+make a Quadruped from their own measurements; the cat brings poses of its own.
 
 Everything is in the animal's real measurements, in metres: f forward, x to its left, z up, the ground at 0.
 to_blender() turns that into the tools' space (it faces -Y; 1 unit = 32 game pixels).
@@ -95,8 +95,12 @@ class Body:
         self.set(toe, tip(toes))
 
     def tail(self, raises, sways):
+        """raises: how far each bone is lifted from how the tail was modelled; sways: how far it swings to the left.
+        A tail modelled hanging swings about the upright; one modelled straight out behind (tail_out) swings before it
+        is lifted, so a tail held up leans from side to side instead of twisting where it stands."""
         for i, (r, w) in enumerate(zip(raises, sways)):
-            self.set("tail.%d" % (i + 1), self.R["hips"] @ turn(w) @ tip(r))
+            swing = tip(r) @ turn(w) if self.a.tail_out else turn(w) @ tip(r)
+            self.set("tail.%d" % (i + 1), self.R["hips"] @ swing)
 
 
 def _smooth(keys, p):
@@ -327,21 +331,22 @@ def idle(a, t):
 _M = np.array([[0.0, 1, 0], [-1, 0, 0], [0, 0, 1]])       # the animal's axes to Blender's
 
 
-class Canid:
+class Quadruped:
     """An animal the tools can build. J: its joints, left side (f, x, z). scale: Blender units a metre. shift: metres
     forward, so it turns about its middle. big: its size beside a fox's, for the small lengths in the poses (a bounce,
     a lifted heel). sculpt(), extras, regions, regions_of: its skin, the pieces set on it, and its markings. ribs: that
     bone's two ends (f, z). eye: where an eye turns. sockets: marks for the game. gaits: Gait's settings for each.
     neck, head: how far each is tipped forward in each pose (degrees). tail: how far each of its five bones is raised
-    from hanging as it stands, in each pose."""
+    from how it was modelled, in each pose. tail_out: it was modelled straight out behind, not hanging. poses: its own
+    list of (name, frames, function), where it doesn't move as a fox does."""
 
     SCALED = ("ribs", "eye.L", "eye.R")
 
     def __init__(self, J, scale, shift, big, sculpt, extras, regions, regions_of, ribs, eye, sockets, gaits, neck, head,
-                 tail):
+                 tail, tail_out=False, poses=None):
         self.J, self.SCALE, self.SHIFT, self.big = J, scale, shift, big
         self.sculpt, self.EXTRAS, self.REGIONS, self.regions_of = sculpt, extras, regions, regions_of
-        self.neck, self.head, self.tail = neck, head, tail
+        self.neck, self.head, self.tail, self.tail_out = neck, head, tail, tail_out
         skeleton = self._skeleton(ribs, eye)
         self.HEAD = {n: np.array(h, float) for n, _, h, _ in skeleton}
         self.TAIL = {n: np.array(t, float) for n, _, _, t in skeleton}
@@ -350,7 +355,8 @@ class Canid:
         self.SOCKETS = [(n, p, tuple(self.to_blender(h))) for n, p, h in sockets]
         self.GAITS = {name: Gait(self, *g) for name, g in gaits.items()}
         self.POSES = {name: (frames, True, functools.partial(fn, self))
-                      for name, frames, fn in (("trot", 8, trot), ("walk", 8, walk), ("run", 8, run), ("idle", 16, idle))}
+                      for name, frames, fn in poses or (("trot", 8, trot), ("walk", 8, walk), ("run", 8, run),
+                                                        ("idle", 16, idle))}
 
     def to_blender(self, p):
         p = np.asarray(p, float)

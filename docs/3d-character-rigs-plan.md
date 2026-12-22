@@ -372,7 +372,7 @@ the ground slid by under them: a stride of the trot covers 17 px and your compan
 
 ### The wolf (2026-12-22): approved, and in the game
 
-The fox's skeleton, gaits and poses moved into `blender/elyra_canid.py`, so the wolf (`blender/elyra_wolf.py`) is mostly
+The fox's skeleton, gaits and poses moved into `blender/elyra_quadruped.py`, so the wolf (`blender/elyra_wolf.py`) is mostly
 measurements: a grey wolf's, at about 1.4 times the fox's height at the shoulder. Long legs, a deep narrow chest, a full
 ruff, a broad head with a blunt muzzle and short ears, and a tail that hangs. It trots, walks, runs (53 px a stride) and idles.
 
@@ -393,7 +393,27 @@ It trots, then runs from 80 px/s (back under 68). What it needed beyond its entr
 - Lanternfold's puzzle still only takes a bird's shadow, and the wolf fills its part on the night the bill asks for one
   (checked for all four of its plays). The Maze's topiary is its own art, so it hasn't changed.
 
-Next, the cat, rabbit and bird.
+### The cat (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+
+`blender/elyra_cat.py`, from a house cat's measurements: a wide round head with a flat face, a long low back, folded legs,
+a slim tail. It shares the skeleton, the way a paw reaches its place and the trot with the fox and wolf, and has poses of
+its own for the rest:
+
+- **Walk:** four soft beats, the shoulder blades sliding, the head level as if carried on a string, the tail straight up
+  with its tip hooked over (how a cat greets someone). The fox and wolf only trot and run in the game; the cat would walk
+  when slow, then trot, then run. `StrideClock` already takes any number of gaits; strides 8.9, 15.0 and 39.1 px.
+- **Run:** a bound, the hind paws landing nearly together, the back bending far more than a dog's.
+- **Idle:** the tail low with only the end curled up, swinging slowly and flicking once; a look aside, one ear turned
+  back, and a slow blink.
+- The head is about 15% bigger than life, or the face has too few pixels to read. The tail is modelled straight out behind
+  (`tail_out`), since it is mostly held up.
+- `kinds/cat.json`: a 40x36 cell, 40 columns (walk, idle, run, trot), today's four coats. The black one has yellow-green eyes.
+- Pictures in `docs/rig3d-phase3/`: `cat_facings.png` (beside today's cat, the fox and the wolf), `cat_coats.png`
+  (tabby markings beside plain coats), `cat_shape.png`, `cat_moving.gif` (about half speed), `cat_idle.gif`.
+
+**For the owner:** the shape and the movement, and tabby markings or plain coats.
+
+After the cat, the rabbit and bird.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

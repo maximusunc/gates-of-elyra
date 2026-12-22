@@ -9,12 +9,13 @@ sidebar) with these buttons:
                    a "stand" and a "walk" action, a ground plane, a light and a preview camera
   Build fox        the fox (Phase 3), from elyra_fox.py beside this file: "trot", "walk", "run", "idle"
   Build wolf       the wolf, from elyra_wolf.py, with the same poses
+  Build cat        the cat, from elyra_cat.py: the same four, in a cat's own way
   Check            lists everything that breaks the conventions (below), or says it's fine
   Export .glb      checks, then writes gates-of-elyra/assets/rig3d/<this file's name>.glb
   Preview camera   looks through the preview camera (roughly the game's view)
 
 It also runs without the interface, which is how it's tested:
-  blender --background --python elyra_rig3d.py -- build out.blend [person|fox|wolf]
+  blender --background --python elyra_rig3d.py -- build out.blend [person|fox|wolf|cat]
   blender --background file.blend --python elyra_rig3d.py -- check
   blender --background file.blend --python elyra_rig3d.py -- export [out.glb]
 
@@ -176,9 +177,10 @@ def _load_beside(name):
 
 
 sculpt = _load_beside("elyra_sculpt")
-_load_beside("elyra_canid")
+_load_beside("elyra_quadruped")
 fox = _load_beside("elyra_fox").ANIMAL
 wolf = _load_beside("elyra_wolf").ANIMAL
+cat = _load_beside("elyra_cat").ANIMAL
 
 
 def _animal(a, middle_z, view):
@@ -194,6 +196,7 @@ KINDS = {
                "first": "walk"},
     "fox": _animal(fox, 0.25, 1.1),
     "wolf": _animal(wolf, 0.30, 1.35),
+    "cat": {**_animal(cat, 0.24, 1.05), "required": ["walk", "trot", "run", "idle"], "first": "walk"},
 }
 
 
@@ -717,6 +720,23 @@ class ELYRA_OT_build_wolf(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ELYRA_OT_build_cat(bpy.types.Operator):
+    bl_idname = "elyra.build_cat"
+    bl_label = "Build cat"
+    bl_description = "Replace this scene with the cat (everything in it is removed)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        if context.object and context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        build_animal("cat")
+        self.report({"INFO"}, "Cat built. Press Space to play its walk.")
+        return {"FINISHED"}
+
+
 class ELYRA_OT_check(bpy.types.Operator):
     bl_idname = "elyra.check"
     bl_label = "Check"
@@ -780,6 +800,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
         col.operator(ELYRA_OT_build.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_fox.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_wolf.bl_idname, icon="ARMATURE_DATA")
+        col.operator(ELYRA_OT_build_cat.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_camera.bl_idname, icon="CAMERA_DATA")
         col.separator()
         col.operator(ELYRA_OT_check.bl_idname, icon="CHECKMARK")
@@ -791,7 +812,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
             self.layout.prop(rig.animation_data, "action", text="")
 
 
-CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
+CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_build_cat, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
 # The classes an earlier run of this script registered (kept in Blender, which outlives each run).
 _registered = bpy.app.driver_namespace.get("elyra_rig3d_classes", [])
 

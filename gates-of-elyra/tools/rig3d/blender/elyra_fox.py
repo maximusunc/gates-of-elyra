@@ -4,12 +4,12 @@ Build fox uses it.
 
 Everything is in a real red fox's measurements, in metres: f forward, x to its left, z up, the ground at 0.
 to_blender() turns that into the tools' space (it faces -Y; 1 unit = 32 game pixels). About 0.40 m at the
-shoulder, 0.7 m nose to rump, a 0.4 m brush. Its skeleton, gaits and poses are elyra_canid.py's.
+shoulder, 0.7 m nose to rump, a 0.4 m brush. Its skeleton, gaits and poses are elyra_quadruped.py's.
 """
 
 import numpy as np
 
-import elyra_canid
+import elyra_quadruped
 
 SCALE = 0.87          # Blender units a metre: nose to tail tip fills the game's 32 px cell
 SHIFT = 0.04          # metres forward, so it turns about the middle of its body
@@ -124,7 +124,7 @@ def regions_of(c):
     return r
 
 
-# ------------------------------------------------------------------ how it stands and moves (see Gait and Canid)
+# ------------------------------------------------------------------ how it stands and moves (see Gait and Quadruped)
 
 GAITS = {
     "trot": (0.42, {"front": 0.125, "hind": 0.125}, 0.050,
@@ -141,7 +141,7 @@ GAITS = {
             ([(0.16, 18, 66, 52), (0.48, -26, 88, 34), (0.76, -58, 58, -6)], 0.010), (46.0, 54.0), 3.0),
 }
 
-ANIMAL = elyra_canid.Canid(
+ANIMAL = elyra_quadruped.Quadruped(
     J, SCALE, SHIFT, 1.0, sculpt, EXTRAS, REGIONS, regions_of,
     ribs=((0.040, 0.275), (0.150, 0.270)), eye=(0.340, 0.032, 0.459),
     sockets=[("socket.top", "head", (0.280, 0, 0.560)), ("socket.middle", "chest", (0.0, 0, 0.310)),

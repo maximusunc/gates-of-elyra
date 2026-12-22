@@ -1,6 +1,6 @@
 """
 The wolf: its body, its markings and how it carries itself (docs/3d-character-rigs-plan.md, Phase 3).
-elyra_rig3d.py's Build wolf uses it. Its skeleton, gaits and poses are elyra_canid.py's, shared with the fox.
+elyra_rig3d.py's Build wolf uses it. Its skeleton, gaits and poses are elyra_quadruped.py's, shared with the fox.
 
 Everything is in a real grey wolf's measurements, in metres: f forward, x to its left, z up, the ground at 0. About
 0.78 m at the shoulder and 1.2 m nose to rump, a tail that hangs to the hock. Not a big fox: long legs set close
@@ -9,7 +9,7 @@ together under a deep narrow chest, a level back, a big head on a neck thick wit
 
 import numpy as np
 
-import elyra_canid
+import elyra_quadruped
 
 SCALE = 0.625         # Blender units a metre: 20 game pixels, so it stands about 1.4 times as tall as the fox
 SHIFT = -0.04         # metres forward (so, a little back): it turns about the middle of its body
@@ -121,7 +121,7 @@ def regions_of(c):
     return r
 
 
-# ------------------------------------------------------------------ how it stands and moves (see Gait and Canid)
+# ------------------------------------------------------------------ how it stands and moves (see Gait and Quadruped)
 
 GAITS = {
     "trot": (0.42, {"front": 0.240, "hind": 0.240}, 0.090,
@@ -138,7 +138,7 @@ GAITS = {
             ([(0.16, 18, 66, 52), (0.48, -26, 88, 34), (0.76, -58, 58, -6)], 0.020), (46.0, 54.0), 3.0),
 }
 
-ANIMAL = elyra_canid.Canid(
+ANIMAL = elyra_quadruped.Quadruped(
     J, SCALE, SHIFT, 1.9, sculpt, EXTRAS, REGIONS, regions_of,
     ribs=((0.070, 0.540), (0.270, 0.530)), eye=(0.624, 0.058, 0.842),
     sockets=[("socket.top", "head", (0.520, 0, 0.985)), ("socket.middle", "chest", (0.0, 0, 0.610)),
