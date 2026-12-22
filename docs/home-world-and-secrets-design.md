@@ -1186,7 +1186,7 @@ decided by the builder and is listed here for review.** Nothing below changes th
 is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/ebbmere.json` (and the test fixture) from `tools/gen_ebbmere_world.py`; art from
-`gates-of-elyra/tools/gen_ebbmere.py` over `tools/pixelart/ebbmere.py`; catalog id `14141414-…`, slug `ebbmere`, listed and
+`gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` (watercolour, see `docs/world-mediums-design.md`); catalog id `14141414-…`, slug `ebbmere`, listed and
 featured, with the standard small portal home in view of the arrival spot.
 
 **The tide clock.** `TideClock` (`scripts/world`, pure, tested) and its Elixir twin `Server.Tide`: integer unix
@@ -1210,7 +1210,7 @@ cos(2π phase))`. **Judgment calls (all open):**
 16 px cell (225 x 163 for the 3600 x 2600 world, about 98 KB of base64 in the spec; one byte stair-stepped the gentle flats into squares, so the GPU reads it as a half-float texture). The water covers a place whenever the level
 is over its elevation, so one number per place says when it is wet.
 5. **One shader, one quad, no render target.** `TideLayer` is a single rectangle (clipped to the rows the water can ever
-   reach) with `assets/eb_tide.gdshader`, which samples the seabed texture and the level uniform: open sea, shallows,
+   reach) with `assets/wash_tide.gdshader`, which samples the seabed texture and the level uniform: open sea, shallows,
    a foam lace at the edge, then a band of darkened, glossy sand just behind the retreating water that holds the sky (the
    "wet sand that reflects the sky"). The only per-frame work is two uniforms and a few small wading ripples; nothing is
    rebuilt. It is a child of `WorldArt` (above ground/props/litter, under the y-sorted Scenery), so props stand under the
@@ -1279,11 +1279,11 @@ low window, and never otherwise**. A fox, rabbit or wolf sent to dig it brings t
 19. **Lore and lines** (the tide stone at the landing, the rowboat, buoy, groynes, the hints and the dig lines) are the builder's
     wording.
 
-**Look.** Pale sand in five moods with baked ripple marks (own terrain + litter atlas `eb_terrain`, `eb_details`: cockles,
-whelks, razor shells, a scallop, starfish, wrack, lugworm coils), wind-bent dune pines, thorn scrub and tamarisk, a pale
-sky-warm tint with a very slow rose swing for the day cycle, a barely-there cloud drift. The lighthouse is a landmark
-(`lighthouse` art entry: trunk = tower, canopy = gallery, lamp room and roof) you can walk behind. Visitors are not re-lit.
-Native creatures (crabs, gulls) were skipped: the crab that scuttles from a dig is a drawn effect, not a pal.
+**Look.** Watercolour since 2026-12 (it was pixel art; see `docs/world-mediums-design.md`, "How Ebbmere does it"): washed
+sand with shells, weed and flowers lying by how high it is, wind-bent dune pines, thorn scrub and tamarisk, and a sea of wet
+paint whose edge is the true waterline. The light doesn't move through the day. The lighthouse is a landmark
+(`lighthouse` art entry: trunk = tower, canopy = gallery, lamp room and roof) you can walk behind. Visitors are redrawn in watercolour,
+in their own colours. Native creatures (crabs, gulls) were skipped: the crab that scuttles from a dig is a drawn effect, not a pal.
 
 **Verified:** Godot unit suite (new `TestTide`: clock vectors, field, dig plan, sensing) and every smoke (new
 `smoke_ebbmere`) except `smoke_clickton`'s one known baseline failure. The smoke drives the REAL scene through the director's

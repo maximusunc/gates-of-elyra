@@ -22,11 +22,7 @@ uniform vec3 sky_col : source_color = vec3(0.62, 0.78, 0.92);
 uniform vec3 blush_col : source_color = vec3(0.95, 0.74, 0.70);
 uniform vec3 wet_col : source_color = vec3(0.52, 0.47, 0.56);
 uniform vec3 foam_col : source_color = vec3(1.0, 0.995, 0.975);
-uniform vec3 sheen_col : source_color = vec3(1.0);
 uniform float wet_band = 0.10;
-uniform float foam_band = 0.012;
-uniform float shallow_alpha = 0.46;
-uniform float deep_alpha = 0.9;
 
 varying vec2 world;
 
@@ -51,6 +47,14 @@ float bed(vec2 at) {
 		+ g1.y * (g0.x * texture(seabed, vec2(h0.x, h1.y)).r + g1.x * texture(seabed, h1).r);
 }
 
+// how steep the sand is, a world px: from the grid as it stands (a plain read is enough for a slope, and a quarter the cost)
+float slope(vec2 at) {
+	vec2 p = (at - field_rect.xy) / field_rect.zw;
+	vec2 d = 8.0 / field_rect.zw;
+	return length(vec2(texture(seabed, p + vec2(d.x, 0.0)).r - texture(seabed, p - vec2(d.x, 0.0)).r,
+		texture(seabed, p + vec2(0.0, d.y)).r - texture(seabed, p - vec2(0.0, d.y)).r)) / 16.0;
+}
+
 void fragment() {
 	float tooth = texture(sheet, world / 300.0).b - 0.5;
 	vec4 a = texture(sheet, (world + vec2(time * 2.2, 14.0 * sin(time * 0.11))) / 620.0);
@@ -59,16 +63,18 @@ void fragment() {
 	vec3 n1 = texture(soft, world / 460.0).rgb - 0.5;
 	vec3 n2 = texture(soft, (world + vec2(time * 3.0, -time * 1.7)) / 330.0).rgb - 0.5;
 	float e = bed(world);
-	float wob = 0.008 * sin(world.x * 0.045 + time * 0.5 + sin(world.y * 0.03) * 2.0) * sin(world.y * 0.041 - time * 0.33)
-		+ n1.r * 0.050 + n1.g * 0.022 + n1.b * 0.007;
-	float depth = level - e + wob;
+	// THE WATERLINE IS WHERE THE WATER IS: level against seabed, exactly what TideField tells everyone who wades, builds or
+	// leaves prints. The sand is nearly flat, so a hair of noise in the height would move the edge by tens of px: whatever
+	// makes the edge look painted is measured in px along the sand instead, and stays within about 3 (tests/check_waterline.gd).
+	float depth = level - e;
 	float steep = 0.02;
 	if (abs(depth) < 0.30) {
-		steep = length(vec2(bed(world + vec2(12.0, 0.0)) - e, bed(world + vec2(0.0, 12.0)) - e)) / 12.0;
+		steep = slope(world);
 	}
-	float px = depth / clamp(steep * 1.1 + 0.0004, 0.0014, 0.02);                  // about how many world px in from the edge
+	steep = clamp(steep, 0.00012, 0.02);
+	float px = depth / steep + n1.b * 4.0 + n1.g * 2.0 + 0.8 * sin(world.x * 0.045 + time * 0.5 + sin(world.y * 0.03) * 2.0);   // world px in from the edge
 	vec4 col = vec4(0.0);
-	if (depth > 0.0) {
+	if (px > 0.0) {
 		float runs = a.r * 0.6 + b.g * 0.5;                          // where the paint has pooled just now
 		float k = clamp(smoothstep(0.0, 0.42, depth) + (runs - 0.38) * 0.26, 0.0, 1.0);
 		vec3 c = mix(shallow_col, mid_col, smoothstep(0.05, 0.42, k));
@@ -98,9 +104,9 @@ void fragment() {
 		float w = smoothstep(-wet_band, 0.0, depth);
 		float shine = smoothstep(0.30, 0.62, still.r * 0.5 + b.r * 0.35 + 0.35 * w);
 		vec3 sky = mix(sky_col, blush_col, smoothstep(0.25, 0.60, still.g + 0.25 * b.g));
-		vec3 c = mix(wet_col, sky, 0.25 + 0.65 * shine);
+		vec3 c = mix(wet_col, sky, 0.20 + 0.50 * shine);
 		c *= 1.0 - 0.16 * tooth;
-		col = vec4(c, w * (0.42 + 0.26 * shine));
+		col = vec4(c, w * (0.44 + 0.12 * shine));
 		// the water's own dark edge soaking into the sand just ahead of it
 		float ahead = exp(px * 0.45);
 		col = vec4(mix(col.rgb, wet_col, ahead * 0.5), max(col.a, ahead * 0.55));

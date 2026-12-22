@@ -11,8 +11,8 @@ extends SceneTree
 ## water's edge), "bench" (sat on the lamplighters' bench, the evening come down, the beam turning), "bottles" (the ebb
 ## has left bottles in the wrack along the strandline; your companion has spotted one), "bottle_note" (a message you
 ## found, open as paper), "bottle_write" (at the water's edge on the ebb, writing one from the lists), "bottle_afloat"
-## (yours and a friend's bobbing away on the ebb), "point" (Lantern Point as the sea comes up round the lighthouse), "point_low" (and gone out).
-## Put "wash" first to see any stage in watercolour (docs/world-mediums-design.md).
+## (yours and a friend's bobbing away on the ebb), "point" (Lantern Point as the sea comes up round the lighthouse), "point_low" (and gone out),
+## "landing" (where you arrive, by the tide pole), "rowboat", "dig" (low water: signs, holes and what came up of them).
 
 const EBBMERE_ID := "14141414-1414-1414-1414-141414141414"
 const P := 360000
@@ -33,7 +33,6 @@ var _peers := 0
 var _walk := Vector2.ZERO
 var _spec: Dictionary
 var _base := 0
-var _mark := ""
 
 
 func _process(_delta: float) -> bool:
@@ -49,10 +48,6 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		_net = root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/ebbmere.json")
-		if _stages.has("wash"):   # the world as it is, redrawn in watercolour
-			_stages.erase("wash")
-			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/ebbmere_wash.json"))
-			_mark = "wash_"
 		_net.prime_world_spec(EBBMERE_ID, _spec)
 		router.current_world = EBBMERE_ID
 		router.arrival_portal_id = ""
@@ -128,6 +123,7 @@ func _next() -> void:
 	for sh in [eb.bottles().sheet(), eb.bottles().note_sheet()]:
 		if sh != null and is_instance_valid(sh):
 			sh.queue_free()
+	_world._camera.end_hold()
 	match String(_stages[_at]):
 		"point", "point_low":
 			var ph := 0.0
@@ -140,6 +136,28 @@ func _next() -> void:
 			_world._companion.instruct_form("fox")
 			_world._companion.postpone_form_drift(30.0)
 			_world._camera.hold_view(Vector2(1330, -196), 1.0)
+		"landing":
+			_tide(_base, 0.02)
+			var at := WorldData.to_vec2(_spec["tide"]["gauge"])
+			_stand(at + Vector2(-46, 24), at + Vector2(-20, 34))
+		"rowboat":
+			_tide(_base, 0.30)
+			_stand(Vector2(-1140, 150), Vector2(-1112, 160))
+		"dig":
+			_tide(_base, 0.5)
+			var td = _world._secret_dir.tide_director()
+			var kinds := ["shell", "crab", "glass", "dollar"]
+			var here := Vector2(-430, -760)
+			_stand(here, here + Vector2(30, 10))
+			_world._companion.instruct_form("fox")
+			var near: Array = td.spots().duplicate()
+			near.sort_custom(func(a, b): return (a["pos"] as Vector2).distance_to(here) < (b["pos"] as Vector2).distance_to(here))
+			for i in 5:   # (moved in close, to be looked at)
+				near[i]["pos"] = here + Vector2(-120 + i * 62, -46 - 26 * (i % 2))
+				td._noticed[String(near[i]["id"])] = true
+				if i < 4:
+					td._dug[String(near[i]["id"])] = { "kind": kinds[i], "name": "cockle" }
+			td._sites.add_crab(here + Vector2(60, 30), Vector2(0.02, -0.01))
 		"castles", "castles_tide":
 			var spots: Array = eb.castle_spots()
 			var tide_stage := String(_stages[_at]) == "castles_tide"
@@ -275,14 +293,7 @@ func _peer_at(at: Vector2, look: int) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/ebbmere_%s%s.png" % [_out, _mark, tag]
+	var path := "%s/ebbmere_%s.png" % [_out, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
 
-
-static func _overlay(on: Dictionary, over: Dictionary) -> void:
-	for k in over:
-		if on.get(k) is Dictionary and over[k] is Dictionary:
-			_overlay(on[k], over[k])
-		else:
-			on[k] = over[k]

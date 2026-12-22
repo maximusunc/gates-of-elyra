@@ -5,7 +5,7 @@ extends RefCounted
 ## the tide LEVEL (TideClock) is above its elevation, so ONE number per place says when it is wet, when it
 ## is dry and where the waterline is, with nothing simulated. Three readers share the grid:
 ##   * the CPU asks `elev_at` / `depth` (dig spots exposing, the companion sniffing, ripples under your feet);
-##   * the tide shader samples the same grid as a texture (assets/eb_tide.gdshader), so the drawn water edge is
+##   * the tide shader samples the same grid as a texture (assets/wash_tide.gdshader), so the drawn water edge is
 ##     exactly where this says it is (`to_image`);
 ##   * the world generator walls the DEEP part (elevation under `deep_elev`: the open sea) with invisible
 ##     posts, so you stop at the drop-off you can see. Everything over that, however far the tide covers it, is

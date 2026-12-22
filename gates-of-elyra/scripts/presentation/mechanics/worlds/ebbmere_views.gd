@@ -4,14 +4,35 @@ extends RefCounted
 ## is the director's (over the pure EbbAlmanac and the shared tide). Every one redraws only when something changed or
 ## while something on screen is actually moving, and skips what is off screen (ViewCull).
 
-const CASTLES_TEX := preload("res://assets/sprites/eb_castles.png")
-const POOL_TEX := preload("res://assets/sprites/eb_pool_life.png")
-const BOAT_TEX := preload("res://assets/sprites/eb_boat.png")
+## All of it is watercolour, three texels a px (tools/watercolor/ebbmere_things.py); so is anything that shines: HALO is
+## colour let into wet paper, tinted.
+const CASTLES_TEX := preload("res://assets/sprites/wash/castles@3x.png")
+const PATCH_TEX := preload("res://assets/sprites/wash/patch@3x.png")
+const MOAT_TEX := preload("res://assets/sprites/wash/moat@3x.png")
+const MOAT_WET_TEX := preload("res://assets/sprites/wash/moat_wet@3x.png")
+const POOL_TEX := preload("res://assets/sprites/wash/pool_life@3x.png")
+const BOAT_TEX := preload("res://assets/sprites/wash/boat@3x.png")
+const PRINTS_TEX := preload("res://assets/sprites/wash/prints@3x.png")
+const HALO := preload("res://assets/sprites/wash/halo.png")
+const K := 3.0                     # texels a px
+const PRINT := Vector2(10, 8)
 const CASTLE_W := 30
 const CASTLE_H := 28
 const CASTLE_FOOT := Vector2(15, 24)
 const POOL_CELL := 16
 const BOAT_FOOT := Vector2(8, 12)
+
+
+class Brush:
+	static func bloom(on: CanvasItem, at: Vector2, r: float, c: Color) -> void:
+		on.draw_texture_rect(HALO, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, c)
+
+	## A ring on the water, as the brush leaves it: two broken strokes of bare paper.
+	static func ring(on: CanvasItem, at: Vector2, r: float, a: float) -> void:
+		on.draw_set_transform(at, 0.0, Vector2(1.0, 0.4))
+		for k in 2:
+			on.draw_arc(Vector2.ZERO, r + k * 1.4, 0.3 + k * PI, 2.7 + k * PI, 11, Color(1.0, 1.0, 0.98, a), 1.2, true)
+		on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## FOOTPRINTS THE TIDE TAKES (and, on a sea-sparkle day, their light). The director hands it walkers; it lays a print
@@ -28,8 +49,6 @@ class Prints extends Node2D:
 	var _dry_life := 16.0
 	var _high := 0.79
 	var _glow_life := 9.0
-	var _color := Color(0.42, 0.36, 0.28)
-	var _rim := Color(0.98, 0.95, 0.88)
 	var _glow := Color(0.46, 1.0, 0.86)
 	var _prints: Array = []   # { pos, dir, size, age, tide: bool, elev, glow: bool }
 	var _last := {}           # instance id -> { pos, foot }
@@ -39,13 +58,14 @@ class Prints extends Node2D:
 	var _drawn := Rect2()      # the world rect the last draw covered (it culls)
 	var made_on_tide_sand := 0   # (the director's first-time line)
 
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
 	func setup(cfg: Dictionary, sparkle_cfg: Dictionary) -> void:
 		_spacing = float(cfg.get("spacing", 12.0))
 		_max = int(cfg.get("max", 520))
 		_dry_life = float(cfg.get("dry_life", 16.0))
 		_high = float(cfg.get("high", 0.79))
-		_color = WorldData.to_color(cfg.get("color", [0.42, 0.36, 0.28]))
-		_rim = WorldData.to_color(cfg.get("rim", [0.98, 0.95, 0.88]))
 		_glow = WorldData.to_color(sparkle_cfg.get("color", [0.46, 1.0, 0.86]))
 		_glow_life = float(sparkle_cfg.get("glow_life", 9.0))
 		sparkle_band = float(sparkle_cfg.get("band", 0.1))
@@ -139,17 +159,17 @@ class Prints extends Node2D:
 			var a := 1.0
 			if not bool(pr["tide"]):
 				a = 1.0 - smoothstep(_dry_life * 0.4, _dry_life, age)
-			draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
-			draw_circle(Vector2(0.4, 0.6), s * 1.05, Color(_color.r, _color.g, _color.b, 0.55 * a))
-			draw_circle(Vector2(-0.5, -0.7), s * 0.55, Color(_rim.r, _rim.g, _rim.b, 0.35 * a))
+			# pressed the way it was walking, lying flat: a shoe, or a paw
+			var turn := Transform2D(Vector2(1.0, 0.0), Vector2(0.0, 0.8), p) * Transform2D((pr["dir"] as Vector2).angle(), Vector2.ZERO)
+			var size := PRINT * (s / 2.1 if s > 2.0 else s / 2.0)
+			draw_set_transform_matrix(turn)
+			draw_texture_rect_region(PRINTS_TEX, Rect2(-size * 0.5, size), Rect2(Vector2(0.0 if s > 2.0 else PRINT.x, 0) * K, PRINT * K), Color(1, 1, 1, a))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if bool(pr["glow"]) and age < _glow_life:
 				var t := age / _glow_life
 				var g := (1.0 - t) * (1.0 - t) * minf(1.0, age * 8.0 + 0.4)
-				SoftGlow.draw(self, p, s * 6.0, Color(_glow.r, _glow.g, _glow.b, 0.5 * g), 0.5)
-				draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
-				draw_circle(Vector2.ZERO, s * 1.2, Color(_glow.r, _glow.g, _glow.b, 0.95 * g))
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				Brush.bloom(self, p, s * 7.0, Color(_glow.r, _glow.g, _glow.b, 0.75 * g))
+				Brush.bloom(self, p, s * 2.4, Color(_glow.r, _glow.g, _glow.b, g))
 
 
 ## SANDCASTLES on the Building Sands: a free spot shows as a patch of patted sand; a castle rises when built, slumps as
@@ -160,6 +180,9 @@ class Castles extends Node2D:
 	var level := 0.5
 	var _redraw := 0.0
 	var _anim := false
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func changed(animating: bool) -> void:
 		_anim = animating
@@ -181,19 +204,17 @@ class Castles extends Node2D:
 			var under := level >= float(spots[i]["elev"])
 			if st.is_empty():
 				if not under:   # patted sand, waiting for someone
-					draw_set_transform(p + Vector2(0, -1), 0.0, Vector2(1.0, 0.45))
-					draw_circle(Vector2.ZERO, 12.0, Color(0.93, 0.88, 0.76, 0.28))
-					draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 20, Color(0.55, 0.48, 0.37, 0.22), 1.2)
-					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					draw_texture_rect(PATCH_TEX, Rect2(p - Vector2(17, 10), Vector2(34, 18)), false)
 				continue
 			var slump := float(st.get("slump", 0.0))
 			var mound := float(st.get("mound", -1.0))
 			if bool(st.get("moat", false)) and mound < 0.0:
 				var water := clampf(slump * 1.6, 0.0, 1.0)
-				draw_set_transform(p + Vector2(0, -1), 0.0, Vector2(1.0, 0.46))
-				var moat_c := Color(0.40, 0.34, 0.27, 0.75).lerp(Color(0.46, 0.66, 0.70, 0.85), water)
-				draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 28, moat_c, 4.0 * float(st.get("dig", 1.0)))
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				var dug := float(st.get("dig", 1.0))
+				var at := Rect2(p - Vector2(22, 13) * (0.8 + 0.2 * dug), Vector2(44, 24) * (0.8 + 0.2 * dug))
+				draw_texture_rect(MOAT_TEX, at, false, Color(1, 1, 1, dug))
+				if water > 0.0:   # it fills as the sea nears
+					draw_texture_rect(MOAT_WET_TEX, at, false, Color(1, 1, 1, water))
 			var stage := 0
 			var alpha := 1.0
 			if mound >= 0.0:
@@ -207,7 +228,7 @@ class Castles extends Node2D:
 			elif slump > 0.2:
 				stage = 1
 			var rise := float(st.get("rise", 1.0))
-			var src := Rect2(stage * CASTLE_W, int(st.get("design", 0)) * CASTLE_H, CASTLE_W, CASTLE_H)
+			var src := Rect2(stage * CASTLE_W * K, int(st.get("design", 0)) * CASTLE_H * K, CASTLE_W * K, CASTLE_H * K)
 			var h := CASTLE_H * rise
 			var dst := Rect2(p.x - CASTLE_FOOT.x, p.y - CASTLE_FOOT.y * rise, CASTLE_W, h)
 			draw_texture_rect_region(CASTLES_TEX, dst, src, Color(1, 1, 1, alpha))
@@ -219,6 +240,9 @@ class PoolLife extends Node2D:
 	var pools: Array = []       # [{ pos, r, things: [{ cell, off, phase, kind }], open: bool }]
 	var _t := 0.0
 	var _acc := 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -243,11 +267,11 @@ class PoolLife extends Node2D:
 				var still := bool(th.get("still", false))
 				var wob := Vector2(sin(_t * 0.7 + ph) * 3.0, cos(_t * 0.5 + ph * 1.3) * 2.0) if not still else Vector2.ZERO
 				var at: Vector2 = p["pos"] + (th["off"] as Vector2) + wob
-				var src := Rect2(int(th["cell"]) * POOL_CELL, 0, POOL_CELL, POOL_CELL)
+				var src := Rect2(int(th["cell"]) * POOL_CELL * K, 0, POOL_CELL * K, POOL_CELL * K)
 				if bool(th.get("rare", false)):
-					SoftGlow.draw(self, at, 9.0, Color(1.0, 0.95, 0.8, 0.22 + 0.08 * sin(_t * 2.0 + ph)), 0.7)
+					Brush.bloom(self, at, 14.0, Color(1.0, 0.90, 0.62, 0.55 + 0.2 * sin(_t * 2.0 + ph)))
 				draw_texture_rect_region(POOL_TEX, Rect2(at - Vector2(POOL_CELL, POOL_CELL) * 0.5, Vector2(POOL_CELL, POOL_CELL)), src,
-					Color(0.86, 0.96, 1.0, 0.9))
+					Color(0.94, 0.98, 1.0))
 
 
 ## LITTLE BOATS on the ebb: each at its place along the way (worked out by the director from its launch time and the
@@ -256,6 +280,9 @@ class Boats extends Node2D:
 	var boats: Array = []       # [{ pos, dir, alpha, sail: Color }]
 	var _t := 0.0
 	var _acc := 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -275,12 +302,11 @@ class Boats extends Node2D:
 			var a: float = b["alpha"]
 			var bob := sin(_t * 2.2 + p.x * 0.05) * 0.8
 			var rot := sin(_t * 1.7 + p.y * 0.04) * 0.08
-			draw_set_transform(p + Vector2(0, -3), 0.0, Vector2(1.0, 0.4))
-			draw_arc(Vector2.ZERO, 8.0 + sin(_t * 1.3) * 1.0, 0.0, TAU, 18, Color(0.96, 0.99, 0.98, 0.35 * a), 1.0)
+			Brush.ring(self, p + Vector2(0, 0), 8.5 + sin(_t * 1.3), 0.7 * a)
 			draw_set_transform(p + Vector2(0, bob), rot, Vector2.ONE)
-			draw_texture_rect_region(BOAT_TEX, Rect2(-BOAT_FOOT, Vector2(16, 16)), Rect2(0, 0, 16, 16), Color(1, 1, 1, a))
+			draw_texture_rect_region(BOAT_TEX, Rect2(-BOAT_FOOT, Vector2(16, 16)), Rect2(0, 0, 48, 48), Color(1, 1, 1, a))
 			var sail: Color = b["sail"]
-			draw_texture_rect_region(BOAT_TEX, Rect2(-BOAT_FOOT, Vector2(16, 16)), Rect2(16, 0, 16, 16), Color(sail.r, sail.g, sail.b, a))
+			draw_texture_rect_region(BOAT_TEX, Rect2(-BOAT_FOOT, Vector2(16, 16)), Rect2(48, 0, 48, 48), Color(sail.r, sail.g, sail.b, a))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -312,7 +338,7 @@ class Beam extends Node2D:
 		var mid := from + dir * length
 		draw_polygon(PackedVector2Array([from, l, mid]), PackedColorArray([core, edge, Color(core.r, core.g, core.b, a * 0.25)]))
 		draw_polygon(PackedVector2Array([from, mid, r]), PackedColorArray([core, Color(core.r, core.g, core.b, a * 0.25), edge]))
-		SoftGlow.draw(self, from, 26.0, Color(color.r, color.g, color.b, 0.5 * strength), 1.0)
+		Brush.bloom(self, from, 30.0, Color(color.r, color.g, color.b, 0.6 * strength))
 
 
 ## MESSAGE BOTTLES on the strandline and on the ebb (docs/worlds/ebbmere.md): the bottles this tide left lying in the
@@ -321,7 +347,7 @@ class Beam extends Node2D:
 ## lie where (EbbAlmanac.bottle_spots over the tide) and when one was sent. Redraws at a calm 6 fps while a bottle lying
 ## in the wrack is on screen, 15 while one is afloat, and not at all otherwise.
 class Bottles extends Node2D:
-	const TEX := preload("res://assets/sprites/eb_bottle.png")
+	const TEX := preload("res://assets/sprites/wash/bottle@3x.png")
 	const FOOT := Vector2(10, 12)
 	const DRIFT_S := 26.0
 	var lying: Array = []        # [Vector2]
@@ -330,6 +356,9 @@ class Bottles extends Node2D:
 	var _acc := 0.0
 
 	## A bottle set on the water at path[0], carried away along `path` (down the seabed, worked out by the director).
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
 	func launch(path: PackedVector2Array) -> void:
 		if path.is_empty():
 			return
@@ -392,12 +421,13 @@ class Bottles extends Node2D:
 		for p in lying:
 			if cull and not vis.has_point(p):
 				continue
-			draw_texture_rect_region(TEX, Rect2(p - FOOT, Vector2(20, 16)), Rect2(0, 0, 20, 16))
+			draw_texture_rect_region(TEX, Rect2(p - FOOT, Vector2(20, 16)), Rect2(0, 0, 60, 48))
 			# a glint that comes and goes, slower than the sea-sparkle, so it reads as glass catching the light
 			var g := pow(maxf(0.0, sin(_t * 1.3 + p.x * 0.07)), 8.0)
 			if g > 0.02:
-				SoftGlow.draw(self, p + Vector2(2, -6), 7.0, Color(1.0, 1.0, 0.92, 0.55 * g), 0.6)
-				draw_rect(Rect2(p + Vector2(1.5, -6.5), Vector2(1, 1)), Color(1, 1, 1, g))
+				Brush.bloom(self, p + Vector2(-2, -4), 9.0, Color(1.0, 0.98, 0.86, 0.9 * g))
+				for d in [Vector2(3.2, 0), Vector2(0, 3.2)]:
+					draw_line(p + Vector2(-2, -4) - d * g, p + Vector2(-2, -4) + d * g, Color(1, 1, 1, g), 0.7, true)
 		for b in afloat:
 			var p := _drift(b)
 			if cull and not vis.has_point(p):
@@ -405,10 +435,9 @@ class Bottles extends Node2D:
 			var t := float(b["t"])
 			var a := minf(1.0, t * 3.0) * (1.0 - smoothstep(DRIFT_S * 0.6, DRIFT_S, t))
 			var bob := sin(t * 2.6) * 0.9
-			draw_set_transform(p + Vector2(0, -2), 0.0, Vector2(1.0, 0.4))
-			draw_arc(Vector2.ZERO, 6.0 + sin(t * 1.7) * 0.8, 0.0, TAU, 16, Color(0.96, 0.99, 0.98, 0.32 * a), 1.0)
+			Brush.ring(self, p, 6.5 + sin(t * 1.7) * 0.8, 0.65 * a)
 			draw_set_transform(p + Vector2(0, bob), sin(t * 1.9) * 0.18, Vector2.ONE)
-			draw_texture_rect_region(TEX, Rect2(-FOOT, Vector2(20, 16)), Rect2(20, 0, 20, 16), Color(1, 1, 1, a))
+			draw_texture_rect_region(TEX, Rect2(-FOOT, Vector2(20, 16)), Rect2(60, 0, 60, 48), Color(1, 1, 1, a))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -418,14 +447,14 @@ class Paper:
 	const PAPER := Color(0.95, 0.91, 0.80)
 
 
-	## A doodle from eb_doodles.png (16 px cells), shown big and crisp.
+	## A doodle (loose ink and a touch of colour), shown big.
 	static func doodle_rect(i: int, size: float) -> TextureRect:
 		var at := AtlasTexture.new()
-		at.atlas = preload("res://assets/sprites/eb_doodles.png")
-		at.region = Rect2(maxi(0, i) * 16, 0, 16, 16)
+		at.atlas = preload("res://assets/sprites/wash/doodles@3x.png")
+		at.region = Rect2(maxi(0, i) * 48, 0, 48, 48)
 		var r := TextureRect.new()
 		r.texture = at
-		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		r.custom_minimum_size = Vector2(size, size)

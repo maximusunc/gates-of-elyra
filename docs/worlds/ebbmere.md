@@ -9,8 +9,8 @@ chimes, garden, lamp trail, pickups or daily finds.
 
 Layout, words and numbers are the spec's `ebbmere` block, written by `tools/gen_ebbmere_world.py`, which also checks
 the layout against the seabed (castle spots stand between the low and high water, highest first; the bench stays dry
-at high water; nothing sits in the deep sea). The art is in `gates-of-elyra/tools/pixelart/ebbmere.py`, baked by
-`gen_ebbmere.py`. The rules are the pure `EbbAlmanac` (`scripts/world/ebb_almanac.gd`). The shared parts go through
+at high water; nothing sits in the deep sea). The art is watercolour (`gates-of-elyra/tools/watercolor/`,
+baked by `gen_ebbmere_wash.py` into `assets/sprites/wash/`; see `docs/world-mediums-design.md`). The rules are the pure `EbbAlmanac` (`scripts/world/ebb_almanac.gd`). The shared parts go through
 the world's own server hook, `Server.Worlds.Ebbmere` (`server/lib/server/worlds/ebbmere.ex`, `w:` events). The client
 is `mechanics/worlds/ebbmere.gd` (the director) and `ebbmere_views.gd` (its drawing). Shots are in `shots/ebbmere/`.
 
@@ -46,7 +46,7 @@ whole life is set by where it stands on the seabed and when the shared flood cro
 - Rules: `EbbAlmanac.wash_in_s` (when the flood reaches a height; twin `wash_ms`), `slump`, `castle_design`,
   `castle_features`.
 - Spec: `ebbmere.castles` (`spots [{at, elev}]`, `reach`, `margin`, `moat_reach`, `slump`, `mound_s`, `features`,
-  `lines`). Art: `eb_castles.png` (four designs, four stages each), `prop_eb_spade`.
+  `lines`). Art: `castles@3x.png` (four designs, four stages each), `prop_eb_spade`.
 
 **The tide pools.** Every high water leaves something new in each of the fifteen pools: a shrimp, a blenny, a beadlet
 anemone, a hermit crab, sometimes nothing. While the sea is under a pool's rim you can see them through the water,
@@ -61,8 +61,8 @@ them.
   correlation id per player, world and day). Replies `pool_ok` or `pool_refused`.
 - Rules: `EbbAlmanac.pool_cut_off`, `pool_rare`, `pool_commons`, `pool_offset`, `hash01`.
 - Spec: `ebbmere.pools` (`list [{at, r, rim}]`, the rim being the seabed's lowest point round the pool; `reach`,
-  `margin`, `rare_chance`, `coins`, `see`, `common`, `rare`, `lines`). Art: `eb_pool_life.png` (twelve creatures),
-  drawn by `PoolLife` UNDER the tide layer, so you see them through the water.
+  `margin`, `rare_chance`, `coins`, `see`, `common`, `rare`, `lines`). Art: `pool_life@3x.png` (twelve creatures),
+  drawn by `PoolLife` just over the tide layer.
 
 **The old slipway.** At the head of the first creek a flight of worn stone steps goes down into the flats. At high
 water, Use there says **Launch** (or tap the steps): you set a little driftwood boat with a scrap of sail on the
@@ -73,7 +73,7 @@ the boat is carried by the shared ebb, and where it is is a function of the tide
 - Server: `boat_launch` checks you're at the steps and the water is up to them, once per tide; broadcasts `boat {id,
   at, by, name}`. Newcomers get the boats still afloat in `flats`.
 - Rules: `EbbAlmanac.boat_progress`, `along`.
-- Spec: `ebbmere.boats` (`slip {at, elev}`, `reach`, `grace`, `life_s`, `path`, `sails`, `lines`). Art: `eb_boat.png`,
+- Spec: `ebbmere.boats` (`slip {at, elev}`, `reach`, `grace`, `life_s`, `path`, `sails`, `lines`). Art: `boat@3x.png`,
   `prop_eb_slipway`.
 
 **The Lamplighters' Bench.** On Lantern Point, beside the lighthouse, stands an old bench facing the sea. Sit there a
@@ -116,7 +116,7 @@ it comes back (the strandline, on a later tide).
   with a twin in `Server.Worlds.Ebbmere`, held to the same vectors).
 - Spec: `ebbmere.bottles` (`spots`, `per_tide`, `reach`, `margin`, `notice`, `ebb`, `edge`, `per_day`, `at_sea`,
   `cap`, `max_held`, `coins`, `slots`, `doodles`, `lines`), and the spec's `items` (the bottle, id 1080). Art:
-  `eb_bottle.png` (lying, afloat), `eb_doodles.png`, `items/eb_bottle.png`. Client: `ebbmere_bottles.gd` under the
+  `bottle@3x.png` (lying, afloat), `doodles@3x.png`, `items/eb_bottle.png`. Client: `ebbmere_bottles.gd` under the
   director; `Bottles`, `ComposeSheet`, `NoteSheet` in `ebbmere_views.gd`.
 
 **Cost.** One cosine a frame for the level; the prints node checks the four or so walkers a frame. Use, the examine

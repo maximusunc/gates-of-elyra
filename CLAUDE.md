@@ -722,6 +722,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > The lake is ONE smooth outline, the spec's `shore` (`PondShape.outline_in`), read by the drawing, the reflections and fishing
 > instead of its ponds. `@3x` art in `assets/sprites/glass/`, from `tools/gen_stillglass_glass.py`. Look with
 > `tests/shot_stillglass.gd`.
+> **Ebbmere is watercolour:** the sand is a finished drawing and the sea is wet paint moving over it (`WashGround`,
+> `assets/wash_ground.gdshader`; `TideLayer`, `assets/wash_tide.gdshader`; `ground` render `"wash"`); foam is bare paper,
+> everyone redrawn by the same step (`actor_look.wash`, `assets/wash_actor.gdshader`). **The painted edge is the true
+> waterline:** the sand is so flat that noise on its height moves the edge tens of px, so wobble it in px along the sand, never
+> in elevation; `tests/check_waterline.gd` (needs a renderer, `xvfb-run`) measures it. `@3x` art in `assets/sprites/wash/`. Look
+> with `tests/shot_ebbmere.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -759,7 +765,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`TideClock`, `scripts/world`, with an Elixir twin `Server.Tide` held to the same test vectors), 6 minutes a cycle, so
 > everyone sees the same water with no simulation or broadcast (the channel also pushes its clock on join, `Net.server_unix_ms`).
 > The world carries a baked **seabed** (`tide.field`, 16-bit elevation per 16 px cell, `TideField`); the water covers a place
-> whenever the level is over its elevation, drawn by ONE shader over one quad (`TideLayer`, `assets/eb_tide.gdshader`, no render
+> whenever the level is over its elevation, drawn by ONE shader over one quad (`TideLayer`, `assets/wash_tide.gdshader`, no render
 > target) and read by the CPU from the same grid. Open sea (elevation under `deep_elev`) is walled with invisible posts; everything
 > else is wadeable. **Secret:** a sand-dollar that rises only at the lowest tide. While the tide is out your companion sniffs out
 > buried spots (`DigSense`, `DigPlan`: alive spots and what they hold are hashed from the tide's cycle number, so all clients agree);
@@ -767,7 +773,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > crab, and the far bar gives up the sand-dollar, but only in the low window. New reveal type `tide`: unlike the others the server
 > CAN check it honestly (the low window plus a grace period, `Server.SecretReveal` + `Server.Tide`), still "standing at it". The
 > tide pole (`TideGauge`) and the lighthouse lamp (`LampGlow`) always show where the tide is. `TideDirector` (`mechanics/`) ties it
-> together; art: `gates-of-elyra/tools/gen_ebbmere.py` over `tools/pixelart/ebbmere.py`; layout, lore and the secret:
+> together; art: watercolour, `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/`; layout, lore and the secret:
 > `tools/gen_ebbmere_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Ebbmere").
 

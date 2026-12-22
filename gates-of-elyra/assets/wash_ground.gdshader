@@ -48,6 +48,14 @@ float bed(vec2 at) {
 		+ g1.y * (g0.x * texture(seabed, vec2(h0.x, h1.y)).r + g1.x * texture(seabed, h1).r);
 }
 
+// how steep the sand is, a world px: from the grid as it stands (a plain read is enough for a slope, and a quarter the cost)
+float slope(vec2 at) {
+	vec2 p = (at - field_rect.xy) / field_rect.zw;
+	vec2 d = 8.0 / field_rect.zw;
+	return length(vec2(texture(seabed, p + vec2(d.x, 0.0)).r - texture(seabed, p - vec2(d.x, 0.0)).r,
+		texture(seabed, p + vec2(0.0, d.y)).r - texture(seabed, p - vec2(0.0, d.y)).r)) / 16.0;
+}
+
 void fragment() {
 	vec4 s = texture(sheet, world / 560.0);
 	vec4 far = texture(sheet, world.yx / 1510.0 + 0.37);           // the same tile, broad and turned, so it never repeats
@@ -71,8 +79,8 @@ void fragment() {
 	float at = bare + n2.r * 0.16 + n1.r * 0.07 + n1.g * 0.030 + n1.b * 0.008;
 	float up = (at - 0.33) / 0.135;
 	float n = floor(up);
-	float px = max(length(vec2(dFdx(up), dFdy(up))), 0.00001) / max(length(vec2(dFdx(world.x), dFdy(world.x))), 0.0001);
-	float d = (1.0 - fract(up)) / px;                               // world px under the ring
+	float steep = slope(world);
+	float d = (1.0 - fract(up)) * 0.135 / clamp(steep * 1.15 + 0.0002, 0.0005, 0.02);                               // world px under the ring
 	float ring = (exp(-d * 0.60) * 0.42 + exp(-d * 0.07) * 0.24) * smoothstep(0.0, 0.7, d) * (0.4 + 0.6 * fract(sin(n * 12.99) * 437.5));
 	ring *= smoothstep(0.42, 0.60, bare) * smoothstep(0.95, 0.80, bare) * smoothstep(0.30, 0.55, far.g + 0.5 * s.r);
 	ink -= log(mix(sienna, violet, 0.55)) * ring;

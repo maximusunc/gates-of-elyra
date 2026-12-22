@@ -14,11 +14,10 @@
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **Stillglass is a glass painting**, and it's built (below).
-- **Ebbmere is watercolour**: asked for; one view is painted, at two states of the tide, waiting to be judged
-  (`docs/worlds/shots/ebbmere/wash_one_view.png`). Not in the game yet.
+- **Ebbmere is watercolour**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow and Stillglass were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass and Ebbmere were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -29,26 +28,14 @@
 | The Maze | embroidered tapestry | the twine, the hedges |
 | Hollowsong | screen-print travel poster | flat bands of cliff and sunset |
 | Thimblewick | botanical illustration | a garden seen very close |
-| Ebbmere, the Riverbank | watercolour | water doing the drawing |
+| Ebbmere | **watercolour (built)** | water doing the drawing |
+| The Riverbank | watercolour | the same, with a river |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
 | Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
 
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
-
-## Ebbmere in watercolour: one view (not in the game yet)
-
-The sea is wet paint moving over a finished drawing. The paper never moves; the paint does. Foam is bare paper, with the
-pigment gathered behind it; behind the retreating edge the sand is still wet and the sky runs into it; every tide leaves a
-ring where it dried. Nothing has an outline, only a loose pencil line; white is never painted.
-
-- Art: `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` into `assets/sprites/wash/`.
-- Sand: `WashGround`, `assets/wash_ground.gdshader`. Sea: `TideLayer` with the look's `medium: "wash"`,
-  `assets/wash_tide.gdshader`. Everyone: `actor_look.wash`, `assets/wash_actor.gdshader`.
-- See it: `tests/shot_ebbmere.gd -- <dir> wash point point_low` (laid over the world by `tests/world_fixtures/ebbmere_wash.json`).
-- For the whole world: the painted edge wanders a little from the seabed's true waterline, which on the flattest sand can be
-  a good few steps. Rein it in there, so castles, prints and wading still agree with what's drawn.
 
 ## How Underroot does it (a pattern for the next)
 
@@ -129,3 +116,27 @@ land never come down to a sharp point at the water. `docs/worlds/shots/stillglas
 - **The light no longer moves through the day.**
 - **Cost** (desktop, software rendering, the same four places): about 34 ms a frame against 49 for the pixel version, about half the
   draw calls, 45 to 80 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Ebbmere does it (watercolour, built)
+
+The owner chose the medium, judged one view first (the lighthouse, at two states of the tide), and said yes to the whole world,
+asking that the painted waterline match where the water really is. `docs/worlds/shots/ebbmere/` has the pictures; take them
+again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
+
+- **The sea is wet paint moving over a finished drawing.** The paper never moves; the paint does. Foam is bare paper, with
+  pigment gathered behind it; behind the retreating edge the sand is still wet and the sky runs into it; each tide leaves a
+  ring where it dried. Nothing has an outline, only a loose pencil line, and white is never painted.
+- **The painted edge is the true waterline.** In the one view it wandered up to about 40 px, because the wobble was added to
+  the sand's height and the flats are nearly level. Now the shader turns depth into px along the sand and wobbles that, by
+  about 3. `tests/check_waterline.gd` measures it against `TideField` at six states of the tide: it is 1 to 3 px off on
+  average, and 95% of the edge is within 6. So prints, castles, pools and wading agree with what's drawn.
+- **Ground and sea:** one shader each (`WashGround`, `assets/wash_ground.gdshader`; `TideLayer`, `assets/wash_tide.gdshader`).
+  Shells, weed and flowers lie by how high the sand is (`WashGround._scatter`), and no bush grows under the tide line.
+- **Pool creatures are drawn just over the water**, not under it: this paint is thicker than the old water.
+- **You keep your own warm colours** (`ScratchLook`, `actor_look.wash`, `assets/wash_actor.gdshader`).
+- **Art:** `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` (name pieces to bake only those). The old pixel
+  art is gone; the bag's bottle keeps it, and the keepsake at home is unchanged. The stranded rowboat moved 22 px south, off
+  the edge of a pool.
+- **The light no longer moves through the day.** The bench's private evening still does.
+- **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
+  half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.

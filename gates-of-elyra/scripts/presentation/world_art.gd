@@ -816,6 +816,11 @@ func _build_wash_ground(data: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0x5C2A7C
 	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+	var tide: Dictionary = data.get("tide", {})
+	var bed := TideField.from_spec(tide.get("field", {}))
+	if not bed.is_empty():     # (no bush grows where the sea comes)
+		var dry := float(tide.get("level_high", 0.78)) + 0.04
+		_understory = _understory.filter(func(u: Dictionary) -> bool: return bed.elev_at(u["pos"]) > dry)
 
 
 func _build_pixel_ground(data: Dictionary) -> void:

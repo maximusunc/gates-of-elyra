@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate EBBMERE, the tidal flats, as a world spec.
 
-A wide (3600 x 2600), calm, salty walk-and-wonder world: wet sand that holds the sky, tide pools, creeks,
+A wide (3600 x 2600), calm, salty walk-and-wonder world, drawn in watercolour: wet sand that holds the sky, tide pools, creeks,
 shell ridges, a stranded rowboat and a lighthouse on a rocky point. The TIDE slowly goes out and comes back on
 a shared clock (a pure function of UTC time: tide.period_s, so everyone sees the same water). The drawn
 waterline, the sand you can wade and where things are buried all follow it.
@@ -272,7 +272,7 @@ SPECIAL = [
          "and what is under them rises.'", solid=True, radius=8),
     prop("landing_cairn", "eb_cairn", (-1370, 920), WHITE, "a little cairn",
          "Three stones, stacked above the high-water line by someone who trusted the tide to leave them alone. It has.", solid=True, radius=7),
-    prop("old_rowboat", "eb_rowboat", (-1180, 120), WHITE, "a stranded rowboat",
+    prop("old_rowboat", "eb_rowboat", (-1180, 142), WHITE, "a stranded rowboat",
          "A rowboat, left on its keel on the ridge by a tide that never came back for it. The paint has gone to chalk. In the bottom, "
          "a good many shells, collected by something that was not you.", solid=True, radius=14),
     prop("far_buoy", "eb_buoy", (-120, -610), WHITE, "a red buoy",
@@ -523,15 +523,14 @@ for i, (sx, sy) in enumerate(BENCH_SEATS):
 ALL_PROPS = SPECIAL + PROPS + LIFE_PROPS + SHORE
 
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
-S = "res://assets/sprites/"
+# WATERCOLOUR (docs/world-mediums-design.md): the drawing is dry, and the sea is wet paint moving over it. The owner judged
+# one view first, then said yes to the whole world.
+W = "res://assets/sprites/wash/"
 
 
-def ramp(*rows):
-    return [list(r) for r in rows]
-
-
-def tree_variants(names):
-    return [{"trunk": S + "eb_%s_trunk.png" % n, "canopy": S + "eb_%s_canopy.png" % n} for n in names]
+def tree_kind(names, sway):
+    return {"render": "sprite", "shadow": 0, "sway": sway, "stump": W + "understory_stump@3x.png",
+            "variants": [{"trunk": W + "%s_trunk@3x.png" % n, "canopy": W + "%s_canopy@3x.png" % n} for n in names]}
 
 
 PINES = ["dune_pine_a", "dune_pine_b"]
@@ -539,68 +538,30 @@ THORNS = ["thorn_a", "thorn_b", "thorn_c"]
 TAMS = ["tamarisk_a", "tamarisk_b"]
 ART = {
     "palette": {
-        "ground_top": [0.86, 0.80, 0.68], "ground_bottom": [0.76, 0.70, 0.58],
-        "foliage_dark": [0.26, 0.36, 0.34], "foliage_mid": [0.46, 0.56, 0.48], "foliage_light": [0.72, 0.80, 0.64],
-        "bark": [0.52, 0.46, 0.38], "water": [0.30, 0.52, 0.62], "rim": [1.0, 0.96, 0.86],
-        "shadow": [0.30, 0.26, 0.22], "grass": [0.86, 0.80, 0.68], "water_rim": [0.96, 0.98, 0.96, 0.7],
+        "ground_top": [0.95, 0.86, 0.70], "ground_bottom": [0.95, 0.86, 0.70],
+        "foliage_dark": [0.26, 0.46, 0.44], "foliage_mid": [0.60, 0.74, 0.54], "foliage_light": [0.84, 0.86, 0.48],
+        "bark": [0.66, 0.50, 0.42], "water": [0.24, 0.62, 0.76], "rim": [1.0, 1.0, 0.97],
+        "shadow": [0.45, 0.42, 0.60], "grass": [0.95, 0.86, 0.70], "water_rim": [1.0, 0.99, 0.97, 0.7],
     },
-    "light": {"shadow_alpha": 0.18, "rim_strength": 0.14},
+    "light": {"shadow_alpha": 0.0, "rim_strength": 0.0},
+    "actor_look": {"wash": {}},
     "entities": {
-        "portal": {"frame_tint": [0.80, 0.92, 0.94]},
-        "ground": {
-            "render": "pixel", "terrain": S + "eb_terrain.png", "tile": 128,
-            "details": S + "eb_details.png", "details_index": "res://data/eb_details.json",
-            "shade": 0.1,
-            "ramps": {
-                "grass": ramp((0.76, 0.69, 0.55), (0.82, 0.75, 0.60), (0.87, 0.80, 0.65), (0.95, 0.91, 0.80)),
-                "lush": ramp((0.64, 0.57, 0.46), (0.70, 0.62, 0.50), (0.75, 0.67, 0.55), (0.88, 0.82, 0.70)),
-                "meadow": ramp((0.60, 0.60, 0.40), (0.66, 0.66, 0.44), (0.73, 0.73, 0.50), (0.86, 0.86, 0.66)),
-                "dirt": ramp((0.50, 0.45, 0.38), (0.56, 0.50, 0.42), (0.62, 0.56, 0.47), (0.76, 0.72, 0.64)),
-                "sand": ramp((0.84, 0.80, 0.72), (0.89, 0.85, 0.77), (0.94, 0.91, 0.84), (1.0, 0.98, 0.94)),
-                "path": ramp((0.60, 0.54, 0.44), (0.68, 0.62, 0.50), (0.76, 0.70, 0.58), (0.88, 0.84, 0.74)),
-                "worn": ramp((0.66, 0.60, 0.48), (0.74, 0.67, 0.54), (0.82, 0.75, 0.62), (0.92, 0.88, 0.78)),
-            },
-            "accents": [[1.0, 0.92, 0.84]],
-            "patches": {"lush": {"scale": 0.0026, "threshold": 0.45}, "meadow": {"scale": 0.004, "threshold": 0.66},
-                        "dirt": {"scale": 0.003, "threshold": 0.62}},
-            "clump": {"scale": 0.007, "dark": 0.38, "light": 0.62},
-            "scatter": {
-                "density": 0.55,
-                "open": [
-                    {"names": ["cockle", "cockle_pink"], "weight": 11, "count": [1, 3]},
-                    {"names": ["whelk", "razor"], "weight": 6, "count": [1, 2]},
-                    {"names": ["scallop"], "weight": 3},
-                    {"names": ["starfish"], "weight": 1},
-                    {"names": ["wrack", "wrack_small"], "weight": 9, "count": [1, 2]},
-                    {"names": ["pebbles"], "weight": 8, "count": [1, 3]},
-                    {"names": ["lugworm", "pinholes"], "weight": 8, "count": [1, 3]},
-                    {"names": ["driftchip"], "weight": 4},
-                    {"names": ["marram"], "weight": 3, "sway": 0.3},
-                    {"names": ["thrift"], "weight": 2, "count": [1, 2]},
-                ],
-                "under_trees": {"names": ["marram", "driftchip"], "ring": ["thrift"]},
-                "path_edge": [],
-                "reeds": [],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "eb_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.3},
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 3, "alpha": 0.06, "speed": 6},
-                         "leaves": {"rate": 0.0, "colors": [[0.9, 0.9, 0.8]]}},
-        "tree": {"render": "sprite", "sway": 0.4, "variants": tree_variants(PINES + THORNS + TAMS)},
-        "dune_pine": {"render": "sprite", "sway": 0.35, "variants": tree_variants(PINES)},
-        "thorn": {"render": "sprite", "sway": 0.3, "variants": tree_variants(THORNS)},
-        "tamarisk": {"render": "sprite", "sway": 0.5, "variants": tree_variants(TAMS)},
-        "great_tree": {"render": "sprite", "sway": 0.2, "variants": tree_variants(THORNS[:1])},
-        "lighthouse": {"render": "sprite", "sway": 0.0, "variants": [{"trunk": S + "eb_lighthouse_trunk.png", "canopy": S + "eb_lighthouse_canopy.png"}]},
-        "props": {"unseen": ["eb_shore"], "extra_types": ["eb_rock", "eb_rock_big", "eb_shellheap", "eb_driftwood", "eb_wrack", "eb_rowboat",
-                                                           "eb_groyne", "eb_tide_stone", "eb_cairn", "eb_marram", "eb_buoy", "eb_sand_dollar",
-                                                           "eb_watch_bench", "eb_spade", "eb_slipway"]}},
-    "daycycle": {"enabled": True, "period_sec": 720, "loop": True, "stops": [
-        {"t": 0.0, "tint": [1.0, 0.97, 0.92], "vignette": [0.52, 0.46, 0.40], "vstrength": 0.22},
-        {"t": 0.5, "tint": [1.0, 0.92, 0.88], "vignette": [0.56, 0.44, 0.40], "vstrength": 0.26},
-        {"t": 1.0, "tint": [1.0, 0.97, 0.92], "vignette": [0.52, 0.46, 0.40], "vstrength": 0.22},
-    ]},
+        "portal": {"render": "sprite", "frame": W + "portal_frame@3x.png", "swirl": W + "portal_swirl@3x.png", "runes": W + "portal_ring@3x.png",
+                   "anchor_y": 71, "fps": 5.0, "motes": 0},
+        "ground": {"render": "wash", "sheet": W + "sheet.png", "soft": W + "soft.png", "litter": W + "litter@3x.png"},
+        "understory": {"render": "sprite", "prefix": W + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.3},
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": tree_kind(PINES + THORNS + TAMS, 0.4),
+        "dune_pine": tree_kind(PINES, 0.35),
+        "thorn": tree_kind(THORNS, 0.4),
+        "tamarisk": tree_kind(TAMS, 0.5),
+        "great_tree": tree_kind(THORNS[:1], 0.2),
+        "lighthouse": tree_kind(["lighthouse"], 0.0),
+        "props": {"prefix": W + "prop_", "unseen": ["eb_shore"],
+                  "extra_types": ["eb_rock", "eb_rock_big", "eb_shellheap", "eb_driftwood", "eb_wrack", "eb_rowboat", "eb_groyne", "eb_tide_stone",
+                                  "eb_cairn", "eb_marram", "eb_buoy", "eb_sand_dollar", "eb_watch_bench", "eb_spade", "eb_slipway"]},
+    },
+    "daycycle": {"enabled": False},      # (the light is the paper)
 }
 
 LIGHT_LAMP = [LIGHT_BASE[0], LIGHT_BASE[1] - 121]
@@ -610,10 +571,11 @@ TIDE_BLOCK.update({
     "expose_margin": EXPOSE_MARGIN,
     "field": {"origin": list(BOUNDS_MIN), "cell": CELL, "w": GW, "h": GH, "bits": 16,
               "data": base64.b64encode(b"".join(v.to_bytes(2, "big") for v in FIELD)).decode("ascii")},
-    # how the water looks (colours 0..1); the shader and TideLayer read these
+    # how the water looks: assets/wash_tide.gdshader's colours (0..1), and how far past the waterline the sand is still wet
     "look": {
-        "deep": [0.14, 0.30, 0.40], "shallow": [0.52, 0.76, 0.80], "foam": [0.97, 0.99, 0.97], "wet": [0.36, 0.32, 0.27],
-        "sheen": [0.88, 0.93, 0.96], "wet_band": 0.10, "foam_band": 0.012, "shallow_alpha": 0.46, "deep_alpha": 0.9,
+        "sheet": W + "sheet.png", "soft": W + "soft.png",
+        "deep": [0.14, 0.34, 0.58], "mid": [0.24, 0.62, 0.76], "shallow": [0.42, 0.83, 0.85], "foam": [1.0, 0.995, 0.975],
+        "wet": [0.52, 0.47, 0.56], "sky": [0.62, 0.78, 0.92], "blush": [0.95, 0.74, 0.70], "wet_band": 0.10,
     },
     "gauge": list(GAUGE),
     "lamp": LIGHT_LAMP,
@@ -695,7 +657,6 @@ LIFE = {
     # water reaches it; up on the dry dunes the wind fills it in after a little while. Only on your screen.
     "prints": {
         "spacing": 12.0, "max": 520, "dry_life": 16.0, "high": TIDE["level_high"] + 0.01,
-        "color": [0.42, 0.36, 0.28], "rim": [0.98, 0.95, 0.88],
         "lines": {"first": "Your footprints stay where you put them on the wet sand. The tide will come for them in its own time."},
     },
     # SEA-SPARKLE: about one day in five, never announced, the wet sand lights where anyone steps on it, then the light
@@ -830,9 +791,9 @@ HEADER = ("EBBMERE - the tidal flats. A walk-and-wonder world: wet sand that hol
           "tide.field is the baked seabed (one 16-bit value per 16 px cell) the water covers whenever the level is above it; elevation under "
           "tide.deep_elev is open sea, walled with invisible 'eb_shore' posts. Eight regions: Dune Landing (where you arrive), Wrack Line, "
           "Cockle Ridge, Pool Terrace, The Creeks, Far Bars, Lantern Point and Greywater. It RE-SKINS ITSELF through its 'art' block: its own "
-          "sand + shore-litter atlas, windswept dune trees, a lighthouse landmark. 'dig' holds the buried spots; its secret is a sand-dollar "
+          "watercolour: washed sand, a sea of wet paint, windswept dune trees, a lighthouse landmark. 'dig' holds the buried spots; its secret is a sand-dollar "
           "that only the lowest tide gives up: see the 'secret' block (reveal type 'tide'). Generated by tools/gen_ebbmere_world.py "
-          "(art: gates-of-elyra/tools/gen_ebbmere.py) - edit that and re-run, don't hand-tune positions.")
+          "(art: gates-of-elyra/tools/gen_ebbmere_wash.py) - edit that and re-run, don't hand-tune positions.")
 
 
 def line(obj):
@@ -853,12 +814,12 @@ out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN
 out.append('\t"music": { "track": "res://assets/music/ebbmere.ogg", "volume_db": -22 },')  # tools/music/scores/ebbmere.score
 out.append('\t"border": { "ring": false },')
 out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 18, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
-out.append('\t"ground_color": [0.84, 0.78, 0.66],')
+out.append('\t"ground_color": [0.95, 0.86, 0.70],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps({
-    "day_tint": [1.0, 0.97, 0.92], "vignette": {"strength": 0.22, "color": [0.52, 0.46, 0.40]},
-    "wind": {"strength": 0.8, "speed": 0.6}, "pollen": {"amount": 0, "color": [1, 1, 1]}, "region_tint_alpha": 0.04,
-    "grass": {"max": 0}, "sparkles": {"count": 160, "colors": [[1.0, 0.98, 0.92], [0.86, 0.94, 1.0]]},
+    "day_tint": [1.0, 1.0, 1.0], "vignette": {"strength": 0.0, "color": [0.5, 0.5, 0.6]},
+    "wind": {"strength": 0.8, "speed": 0.6}, "pollen": {"amount": 0, "color": [1, 1, 1]}, "region_tint_alpha": 0.0,
+    "grass": {"max": 0}, "sparkles": {"count": 0},
 }, separators=(", ", ": ")))
 out.append('\t"tide": %s,' % json.dumps(TIDE_BLOCK, separators=(", ", ": "), ensure_ascii=False))
 out.append('\t"dig": %s,' % json.dumps(DIG, separators=(", ", ": "), ensure_ascii=False))
