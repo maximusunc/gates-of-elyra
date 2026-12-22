@@ -100,7 +100,7 @@ func _kit_checks() -> void:
 	var art: Node = _world._world_art
 	var tl: Node = art.get_node_or_null("TideLayer")
 	var pl: Node = art.get_node_or_null("EbbPoolLife")
-	_check(tl != null and pl != null and pl.get_index() < tl.get_index(), "the pools' life lies under the water")
+	_check(tl != null and pl != null and pl.get_index() == tl.get_index() + 1, "the pools' life is painted into the water, just over it")
 	_check(art.get_node_or_null("EbbPrints") != null and art.get_node("EbbPrints").get_index() > tl.get_index(), "prints lie over it")
 
 

@@ -17,7 +17,7 @@ Two steps:
                 region's line colour, so the parts stay apart
        outline  every empty pixel beside the figure takes the outline colour, as tools/pixelart's add_outline does
 
-The kind's description is tools/rig3d/kinds/<kind>.json. --out DIR writes the sheets there to look at (the default
+The kind's description is data/rig3d/<kind>.json (the live companion, LiveRig, reads it too). --out DIR writes the sheets there to look at (the default
 is a folder in the system's temp dir); --install writes them over the game's own (its "out", e.g.
 assets/pals/fox_0.png) with their Godot .import sidecars. Requires Pillow and numpy, like the other tools.
 """
@@ -36,6 +36,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
+KINDS = os.path.join(GAME, "data", "rig3d")
 
 OPAQUE_VOTES = 7          # a final pixel is solid when at least this many of its K*K texels are
 STRONG = 6 * 3            # ...or when a high-weight tone (an eye) has this many weighted votes
@@ -223,7 +224,7 @@ def main():
     ap.add_argument("--codes", help="use the code sheet already in this folder")
     a = ap.parse_args()
 
-    kind_json = os.path.join(HERE, "kinds", a.kind + ".json")
+    kind_json = os.path.join(KINDS, a.kind + ".json")
     kind = json.load(open(kind_json))
     if a.install:
         pals = json.load(open(os.path.join(GAME, "data", "pals.json")))
@@ -257,6 +258,8 @@ def main():
         print("wrote", path, "(%s)" % variant.get("name", v))
     if a.install:
         print("Now re-import: godot --headless --path gates-of-elyra --import")
+        if a.kind == "fox":
+            print("...and run tools/gen_loading.py: the loading page, the splash and the app icon show this fox")
 
 
 if __name__ == "__main__":

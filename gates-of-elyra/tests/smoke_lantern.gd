@@ -49,6 +49,7 @@ func _process(_delta: float) -> bool:
 		_build()
 		_step_frame = _frames
 		return false
+	paused = false   # (with no server to reach, the gate keeps pausing the world)
 	if _frames - _step_frame < 8 and _step in [0, 3]:
 		return false
 	if _frames > 9000:

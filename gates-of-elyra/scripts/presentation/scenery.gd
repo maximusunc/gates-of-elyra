@@ -86,12 +86,13 @@ func _process(delta: float) -> void:
 	_shown = shown
 
 
-## Where our player's and companion's feet are (the crowns they stand behind turn see-through).
+## Where our player's and companion's feet are (the crowns they stand behind turn see-through). Not a companion that is
+## hiding from you (L-14): the tree keeps its secret until you come round it.
 func _actor_feet() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for n in ["Player", "Companion"]:
 		var a := get_node_or_null(n) as Node2D
-		if a != null and a.visible:
+		if a != null and a.visible and not (a.has_method("is_hiding") and a.is_hiding()):
 			out.append(a.position)
 	return out
 
@@ -133,9 +134,9 @@ func _tick_buildings(delta: float, vis: Rect2, cull: bool) -> void:
 func add_buildings(list: Array, style: ArtStyle) -> Array:
 	var out: Array = []
 	for spec in list:
-		# a spec's "view" picks a dressed-up kind of building (Steamhollow's timber bathhouses)
+		# a spec's "view" picks a dressed-up kind of building (Steamhollow's painted bathhouses)
 		var view := String(spec.get("view", ""))
-		var bv: BuildingView = BathhouseView.new() if view == "bathhouse" else (CliffView.new() if view == "cliff" else (ShadowScreenView.new() if view == "shadow_screen" else (HouseView.new() if view == "house" else (ArchView.new() if view == "arch" else (RuinLipView.new() if view == "ruin_lip" else BuildingView.new())))))
+		var bv: BuildingView = InkHouseView.new() if InkHouseView.wanted(spec, style) else (CliffView.new() if view == "cliff" else (ShadowScreenView.new() if view == "shadow_screen" else (HouseView.new() if view == "house" else (ArchView.new() if view == "arch" else (RuinLipView.new() if view == "ruin_lip" else BuildingView.new())))))
 		bv.setup(spec, style)
 		add_child(bv)
 		_buildings.append(bv)
@@ -240,15 +241,16 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 	if cfg.is_empty() and kind != fallback:
 		cfg = style.entity(fallback)
 	var variants: Array = []
-	var hd := false   # smooth "@2x" art (see TreeView.tex_scale)
+	var hd := 0.0   # smooth "@2x" or "@3x" art: world px a texel (see TreeView.tex_scale); 0 = pixel art
 	var raw: Array = cfg.get("variants", [cfg])
 	for v in raw:
 		var vc: Dictionary = cfg.duplicate()
 		vc.erase("variants")
 		vc.merge(v, true)
 		for key in ["sprite", "trunk", "canopy"]:
-			if String(vc.get(key, "")).contains("@2x"):
-				hd = true
+			var hs := HiArt.scale_of(String(vc.get(key, "")))
+			if hs < 1.0:
+				hd = hs
 		variants.append({
 			"tex": SpriteSlot.resolve(vc),
 			"trunk": SpriteSlot.resolve(vc, "trunk"),
@@ -287,7 +289,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.position = pos
 	tree.is_great = is_great
 	var variants: Array = art["variants"]
-	var v: Dictionary = variants[_variant_index(pos, variants.size())] if not variants.is_empty() else {}
+	var v: Dictionary = variants[WorldData.variant_at(pos, variants.size())] if not variants.is_empty() else {}
 	tree.tex = v.get("tex")
 	tree.trunk_tex = v.get("trunk")
 	tree.canopy_tex = v.get("canopy")
@@ -299,13 +301,14 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	if float(art.get("tex_scale", 0.0)) > 0.0:
 		tree.tex_scale = float(art["tex_scale"])
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	elif bool(art.get("hd", false)):
-		tree.tex_scale = 0.5
+	elif float(art.get("hd", 0.0)) > 0.0:
+		tree.tex_scale = float(art["hd"])
 	elif float(art["glow_radius"]) <= 0.0:
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tree.glow_y = art["glow_y"]
 	tree.sway_gain = art["sway"]
 	tree.foot = float(art.get("foot", -1.0))
+	tree.stump_tex = SpriteSlot.resolve(style.entity("tree"), "stump")
 	tree.shadow_r = float(art.get("shadow", -1.0))
 	if bool(art.get("small", false)):
 		tree.small = true
@@ -329,6 +332,13 @@ func spec_tree(index: int) -> TreeView:
 	return _spec_trees[index] if index >= 0 and index < _spec_trees.size() else null
 
 
+## Whether the spec's tree `index` is up just now (not a stump): somewhere to hide behind (L-14). One off screen, which
+## is only not being drawn, still stands.
+func tree_stands(index: int) -> bool:
+	var t := spec_tree(index)
+	return t != null and is_instance_valid(t) and not t.felled
+
+
 ## Where every ordinary tree stands (not the great trees), for AmbientLife's falling leaves.
 func tree_positions() -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -336,14 +346,6 @@ func tree_positions() -> PackedVector2Array:
 		if not t.is_great:
 			out.append(t.position)
 	return out
-
-
-## Which variant a tree at `pos` wears: an integer hash of its position, so neighbours (and the evenly
-## spaced border ring) scatter across the whole list instead of striping through it in order.
-static func _variant_index(pos: Vector2, n: int) -> int:
-	var h := (int(roundf(pos.x)) * 73856093) ^ (int(roundf(pos.y)) * 19349663)
-	h = (h ^ (h >> 13)) * 1274126177
-	return absi(h ^ (h >> 16)) % n
 
 
 ## Plant the understory: bushes and stumps at the spots WorldArt picked on the pixel ground
@@ -356,20 +358,24 @@ func add_understory(spots: Array, style: ArtStyle) -> void:
 		return
 	var prefix := String(cfg.get("prefix", "res://assets/sprites/understory_"))
 	var texs := {}
+	var scales := {}
 	for s in spots:
 		var ty := String(s["type"])
 		if not texs.has(ty):
-			var path := prefix + ty + ".png"
-			texs[ty] = ResourceLoader.load(path) if ResourceLoader.exists(path) else null
+			var suffix := HiArt.suffix(prefix + ty)
+			texs[ty] = ResourceLoader.load(prefix + ty + suffix) if suffix != "" else null
+			scales[ty] = HiArt.scale_of(suffix)
 		var tex: Texture2D = texs[ty]
 		if tex == null:
 			continue
 		var spr := Sprite2D.new()
 		spr.texture = tex
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sc: float = scales[ty]
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if sc == 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
+		spr.scale = Vector2(sc, sc)
 		spr.centered = false
 		var sz := tex.get_size()
-		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 - sz.y)  # feet on the ground, like the trees
+		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 / sc - sz.y)  # feet on the ground, like the trees
 		spr.position = s["pos"]
 		spr.set_meta("understory", true)
 		add_child(spr)

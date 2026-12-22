@@ -11,8 +11,10 @@ and the daily finds' payout code (`Server.DailyFinds.correlation/claim`), reused
 Everything else is Drifthallow's own, in its world director (`scripts/presentation/mechanics/worlds/drifthallow.gd`)
 over the pure `DhSnow` (`scripts/world/dh_snow.gd`), with a server hook for the one thing that pays
 (`server/lib/server/worlds/drifthallow.ex`). Every number and line is in `tools/drifthallow_living.py` (the spec's
-`dh_life` block, `items`, `seats`), written into the seed by `tools/gen_drifthallow_world.py`. Art is in
-`gates-of-elyra/tools/pixelart/drifthallow.py` (baked by `gen_drifthallow.py`); the ice's song by
+`dh_life` block, `items`, `seats`), written into the seed by `tools/gen_drifthallow_world.py`. The world is
+drawn as a **woodblock print** (2026-12, `docs/world-mediums-design.md`): art in `gates-of-elyra/tools/woodart/drifthallow.py`
+(baked by `gen_drifthallow_wood.py` into `assets/sprites/wood/`, names below are those files; only the bag's item icons are
+still pixel art, `gen_drifthallow.py`); anything pressed into the snow is drawn by `SnowCut`. The ice's song is made by
 `gen_drifthallow_sounds.py`. Shots are in `shots/drifthallow/`.
 
 **Last night's tracks.** Five creatures crossed the snow in the night: a hare (South Drifts), a red squirrel (Pine
@@ -32,7 +34,8 @@ secret's own mechanic, the fox reading what the snow remembers, turned into a re
 - Server: `w:track_find` `{trail}` -> `track_find_ok` `{trail, coins, item, count, balance}` then the bag, or
   `track_find_refused` (`no_trail`, `not_today`, `away`, `given`, `too_soon`). It checks today's line (the twin of the
   client's rule, held to the same vectors), that you stand at its end, and the day's ledger row.
-- Art: `dh_track_sign.png`, `dh_end_{hare,squirrel,owl,deer,stoat}.png`, `items/dh_*.png`.
+- Art: `track_sign`, `end_{hare,squirrel,owl,deer,stoat}`, `items/dh_*.png`. The paw-prints are solid colour (`tint`), so they
+  read on white snow.
 - The trails are kept clear of trees and props by the generator, and more than 140 px from the hare's own trail.
   Force one for a look: `-- --dh-trail=<0..4>`.
 
@@ -66,7 +69,7 @@ it is a frozen lake: the voice and the window are both the ice's.
 - Spec: `dh_life.ice` (`ponds`, `sing`: `every_s`, `dur_s`, `salt`, `cracks`, `hear`, `sounds`, `volume_db`, `lines`;
   `clear`: `every`, `salt`, `near`, `color`, `alpha`, `lines`).
 - Pure: `DhSnow.ice_song`, `DhSnow.clear_ice`. Shader: `assets/dh_clear_ice.gdshader` (one quad, hidden away from the
-  lake). Sounds: `assets/audio/dh_ice_sing_{0,1,2}.ogg`. Force it: `-- --dh-clear-ice=on|off`.
+  lake; it reads the ground's own maps, `WoodGround.lend_maps`, so it ends at the shore you see). Sounds: `assets/audio/dh_ice_sing_{0,1,2}.ogg`. Force it: `-- --dh-clear-ice=on|off`.
 
 **Looking back.** Walk a long way across the snow (800 px or more in the last two and a half minutes), then stop. After
 a few seconds the view drifts out to show your line of prints behind you all the way back, and your companion's beside
@@ -102,8 +105,8 @@ It belongs here because the snow is the world's material, and everything made of
 - Pure: `DhSnowman` (`scripts/world/dh_snowman.gd`) with its twin `Server.Worlds.DhSnowman`, held to the same vectors.
 - Server: the hook's `snowman` / `snowman_paid` (pushes `snowmen` on join, `snowman` to everyone, `snowman_paid`,
   `snowman_refused`). The snowmen are kept in `Server.Lamps`' warm-until table, so a server restart melts them all.
-- Art: `dh_snowman.png` (six frames: the patch, a snowball, a big one, two, three, the finished snowman with stone
-  eyes, a cone nose, birch-twig arms and a scarf), `dh_snowman_toppers.png`, and `items/dh_snowball.png` (the Use
+- Art: `snowman` (six frames: the patch, a snowball, a big one, two, three, the finished snowman with stone
+  eyes, a cone nose, birch-twig arms and a scarf), `snowman_toppers`, and `items/dh_snowball.png` (the Use
   button's picture).
 
 ![Skating hand in hand on the swept round](shots/drifthallow/dh_skating.png)

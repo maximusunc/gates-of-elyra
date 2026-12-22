@@ -6,7 +6,7 @@ world kit (`docs/world-kit.md`) switched on from the spec and given the canyon's
 world's director, `mechanics/worlds/hollowsong.gd`, over the pure `HsCanyon` (`scripts/world`, tested). Nothing new
 is sent over the network: every screen works its pieces out from what everyone already shares (the harps' state, the
 relayed hums and howls, the clock). Layout, words and numbers are in `tools/gen_hollowsong_world.py` ("LIVING IN THE
-CANYON"). The art is in `gates-of-elyra/tools/pixelart/hollowsong.py`, baked by `gen_hollowsong.py`; the sounds by
+CANYON"). The art is in `gates-of-elyra/tools/gritart/` (chalk pastel on sandpaper), baked by `gen_hollowsong_grit.py`; the sounds by
 `gen_hollowsong_sounds.py`. Shots are in `shots/hollowsong/`.
 
 There is no fire to sit round, no chimes and no garden bed here, on purpose: the owner doesn't want worlds that read
@@ -31,8 +31,7 @@ lamps: tap one, examine it, or press Use beside it ("Pluck"), and it sings for e
 while it sings, and the walls send it back. When all seven are singing at once, every screen works it out from the
 same shared lamp state and the canyon sings: a chord, one line of words, the walls ringing, and your companion lifts
 its head and sings along. It's quicker with friends, each waking the harps nearest them. Out walking, your companion now and then notices a quiet harp and goes to look.
-- Spec: `hangout.lamps` (type `hs_harp`, `warm_seconds` 480, verb "Pluck"), the art block's `prop_lights.hs_harp`
-  (with its `warm` pool), and `hs.harps` (`sounds`, `volume_db`, `max_distance`, `lines`).
+- Spec: `hangout.lamps` (type `hs_harp`, `warm_seconds` 480, verb "Pluck"), and `hs.harps` (`sounds`, `volume_db`, `max_distance`, `lines`).
 - Pure: `HsCanyon.all_singing`. Art: `prop_hs_harp`, `assets/audio/hs_harp_*.ogg`.
 
 **Gathering.** Three things lie about to be picked up, each back for everyone after a while: flat red stones along
@@ -49,7 +48,7 @@ ground* where it lies, a beat later than the walls; your companion turns to look
 the north-east"). Walk there and Use says "Take": 3 coins and the song-pebble (item 1163, a trinket that sells for 2),
 once a day.
 - Spec: `hangout.daily_finds` (`hs_kept`, `show` "near") and `hs.kept` (`hear`, `speed`, `lines`).
-- Pure: `HsCanyon.kept_answer`, `HsCanyon.compass`. Server: `Server.DailyFinds`. Art: `hs_kept_pebble.png`.
+- Pure: `HsCanyon.kept_answer`, `HsCanyon.compass`. Server: `Server.DailyFinds`. Art: `grit/kept_pebble@3x.png`.
 
 **The Long Echo.** About one UTC day in five, never announced, the canyon is slow: everything comes back twice, the
 second time fainter and later. The first time you notice, a quiet line says so. The calendar is
@@ -84,5 +83,6 @@ something of theirs is on screen.
   comes back twice, and the slabs give back a voice. The secret is still the echo cave.
 - `server/test/hollowsong_living_test.exs`: the committed seed's items, harps, ledges and find (and no fire, chimes or
   bed), then the channel picking up a stone, plucking a harp and taking today's song-pebble.
-- To look at it: `tests/shot_hollowsong.gd -- <dir> choir harps kept dusk swifts gather`.
+- To look at it: `tests/shot_hollowsong.gd -- <dir> landing arch howl wrong cave bend choir harps kept dusk
+  swifts gather` (also `flats slabs stair pools`).
 

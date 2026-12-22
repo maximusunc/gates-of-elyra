@@ -96,6 +96,17 @@ var memory: CompanionMemory = CompanionMemory.new()
 var needs: CompanionNeeds = CompanionNeeds.new()
 # L-6, what it WANTS just now: a small project it asks you along on (see CompanionWants). NOT saved.
 var wants: CompanionWants = CompanionWants.new()
+# L-13, ITS OWN ANIMAL: { species, born (the one it was born as), coats: { species: coat }, told (you know which it is),
+# changed (it has become another since) }. Born from its temperament, then leaning, over many hours, toward how you play
+# (find_own, next_own). Saved. Empty until something that can draw it asks.
+var own: Dictionary = {}
+# ...and how you play, over the long run (see PlayStyle). Saved.
+var style: PlayStyle = PlayStyle.new()
+# L-12, WAYS OF ITS OWN: its handful of small habits, those it was born with and those it has grown (see CompanionWays).
+# Saved. None until something that plays them asks (CompanionWays.find).
+var ways: CompanionWays = CompanionWays.new()
+# L-14, WHAT IT TRIES ON YOU: small cheeky things, and which of them you have liked (see CompanionTries). Saved.
+var tries: CompanionTries = CompanionTries.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -135,6 +146,9 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.you = PlayerModel.new(cfg.get("you", {}))
 	s.expects = Expectations.new(cfg.get("expect", {}))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	s.ways = CompanionWays.new(cfg.get("ways", {}))
+	s.tries = CompanionTries.new(cfg.get("tries", {}))
+	s.style = PlayStyle.new(cfg.get("play_style", {}))
 	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
 	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
 	s._settle_feelings(cfg)
@@ -165,6 +179,57 @@ static func make_random(cfg: Dictionary, rng: RandomNumberGenerator) -> Companio
 			s.traits[key] = jittered
 	s._settle_feelings(cfg)
 	return s
+
+
+## L-13: which animal it is, and its coat as each, worked out the first time anyone asks (`forms`: what can be drawn,
+## [{ species, variants }]). A new companion is the one it was born as. One you have already played with for hours is the
+## one that fits how you've played, from what it remembers of that (PlayStyle.recall). An animal added to the game later
+## gets its coat here too. Returns `own` ({} when it has none).
+func find_own(forms: Array, cfg: Dictionary) -> Dictionary:
+	var dc: Dictionary = cfg.get("daemon_form", {})
+	if not bool(dc.get("own", {}).get("enabled", false)):
+		return {}
+	if String(own.get("species", "")) == "":
+		var usual := {}
+		for key in cfg.get("traits", {}):
+			if cfg["traits"][key] is Dictionary:
+				usual[key] = float(cfg["traits"][key].get("init", 0.5))
+		var born := CompanionForm.animal_at_heart(birth, usual, forms, dc.get("species_profiles", {}))
+		if born == "":
+			return {}
+		var sp := born
+		if met and style.knows_you():
+			sp = String(style.best(born, born, forms.map(func(f): return String(f["species"])))["species"])
+		# The first meeting tells you which it is; one you met before there was any such thing has yet to.
+		own = { "species": sp, "born": born, "coats": {}, "told": not met, "changed": false }
+	var coats: Dictionary = own["coats"]
+	var fresh := CompanionForm.coats_for(birth, forms)
+	for sp in fresh:
+		if not coats.has(sp):
+			coats[sp] = fresh[sp]
+	return own
+
+
+## You went along with something it asked or began (`what`): it learns you like that (M-3), and it's part of how you play.
+func came_along(what: String, how_much := 1.0) -> void:
+	you.answer(what, how_much)
+	style.together("came")
+
+
+## Asked now and then: the animal that how you play has made it, or "" to stay as it is. `animals`: the ones it can be.
+func next_own(animals: Array) -> String:
+	if own.is_empty():
+		return ""
+	return style.becomes(String(own["born"]), String(own["species"]), animals, bool(own["changed"]))
+
+
+## It is this animal now, and you have seen it become so (or been told which it is, when it's the one it already was).
+func be_own(species: String) -> void:
+	if species != String(own["species"]):
+		own["changed"] = true
+		style.became()
+	own["species"] = species
+	own["told"] = true
 
 
 static func _default_traits(cfg: Dictionary) -> Dictionary:
@@ -674,6 +739,10 @@ func to_dict() -> Dictionary:
 		"feelings": feelings.to_dict(float(clock.call())),
 		"you": you.to_dict(),
 		"expects": expects.to_dict(),
+		"own": own.duplicate(true),
+		"style": style.save(),
+		"ways": ways.save(),
+		"tries": tries.save(),
 	}
 
 
@@ -722,6 +791,22 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.you.load(data.get("you"))
 	s.expects.load(data.get("expects"))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	s.ways.load(data.get("ways"))
+	s.tries.load(data.get("tries"))
+	if data.get("style") is Dictionary:
+		s.style.load(data["style"])
+	elif s.met:
+		# From before it kept count of how you play: what can still be told from what it remembers.
+		s.style.recall(float(s.observations["play_seconds"]), float(s.observations["explored_distance"]),
+			float(s.observations["interactions"]), float(s.familiarity.get("pet", 0.0)), s.memory.worlds_known())
+	var own_animal: Variant = data.get("own")
+	if own_animal is Dictionary and (own_animal as Dictionary).get("species") is String and (own_animal as Dictionary).get("born") is String \
+			and (own_animal as Dictionary).get("coats") is Dictionary:
+		s.own = { "species": String(own_animal["species"]), "born": String(own_animal["born"]), "coats": {},
+			"told": own_animal.get("told") is bool and own_animal["told"], "changed": own_animal.get("changed") is bool and own_animal["changed"] }
+		for sp in own_animal["coats"]:
+			if own_animal["coats"][sp] is float or own_animal["coats"][sp] is int:
+				s.own["coats"][String(sp)] = int(own_animal["coats"][sp])
 	if not (data.get("feelings") is Dictionary) and s.feelings.enabled():
 		# A save from before M-1: it starts as sure of things as its bond makes it.
 		s.feelings.security = float(s._resting_mood(cfg)["security"])

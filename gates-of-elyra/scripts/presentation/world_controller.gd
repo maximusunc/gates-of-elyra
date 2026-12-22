@@ -299,6 +299,10 @@ func _build_world(cached: Dictionary) -> void:
 	# the world visibly answers the shape your companion is wearing. Connected here rather than in
 	# _ready because a world hop reloads the scene, so this runs exactly once per companion.
 	_companion.form_changed.connect(_refresh_form_highlights)
+	# L-13: it has become its own animal, or another that how you play has made it: say so, and keep it.
+	_companion.became_itself.connect(func(line: String) -> void:
+		_show_hint(line)
+		_presence_dir.push_save())
 	_refresh_form_highlights()
 
 	# Fade in from black if we arrived through a portal; otherwise start fully clear.
@@ -394,6 +398,8 @@ func _build_world(cached: Dictionary) -> void:
 	var regions: Array = []
 	for r in data.get("regions", []):
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
+	_companion.set_world_things(data, _tide_covers if data.has("tide") else Callable())
+	_companion.set_hiding_places(data, _scenery.tree_stands)
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
 	# The place's say in the companion's shape (L-1): a mood it adds, and shapes a feeling leaves alone here.
 	# The ways out (L-2): places you might be heading for, so it can learn when and how you usually leave.
@@ -485,6 +491,7 @@ func _build_world(cached: Dictionary) -> void:
 	# In developer mode the readout stays up across worlds (this scene is rebuilt on every hop).
 	if DevMode.on and DevMode.debug_readout:
 		_debug.visible = true
+	_draw_companion_as_chosen()
 	_companion.debug_draw_nav = _debug.visible
 
 	# Opening instruction, then let it quietly fade so the world isn't framed by UI
@@ -1207,6 +1214,8 @@ func _setup_mist(data: Dictionary) -> void:
 		move_child(veil, get_node("Vignette").get_index())
 		_lantern_radius = float((atmo["fog"] as Dictionary).get("lantern_radius", 220.0))
 		veil.setup(atmo["fog"], data, _player, _walkers, _mist_pockets)
+		if _world_art.scratch_ground() != null:   # a scratched floor is cut more densely where the light is stronger
+			veil.light_receivers.append(_world_art.scratch_ground().light_material())
 
 
 ## Glyphfall's page: one quad in the world, over the ground and under everything that stands on it, that
@@ -1331,15 +1340,31 @@ func _apply_atmosphere(atmo: Dictionary) -> void:
 		mat.set_shader_parameter("strength", _mood_vstr)
 		mat.set_shader_parameter("tint", _mood_vig)
 		# Ohmstead: faint scanlines across the whole picture, in the same full-screen pass as the vignette.
+		# Drifthallow: a print's top edge, wiped by hand from dark to nothing (bokashi), in the same pass.
+		var wipe: Dictionary = atmo.get("bokashi", {})
+		mat.set_shader_parameter("wipe_strength", float(wipe.get("strength", 0.0)))
+		mat.set_shader_parameter("wipe_to", float(wipe.get("to", 0.4)))
+		if not wipe.is_empty():
+			mat.set_shader_parameter("wipe_tint", WorldData.to_color(wipe.get("color", [0.1, 0.2, 0.36])))
+			mat.set_shader_parameter("plank", load(String(wipe["sheet"])))
+		mat.set_shader_parameter("pane", float(atmo.get("pane", 0.0)))   # Stillglass: a sheet of glass over the picture
 		var scan: Dictionary = atmo.get("scanlines", {})
 		mat.set_shader_parameter("scan_strength", float(scan.get("strength", 0.0)))
 		mat.set_shader_parameter("scan_px", maxf(2.0, float(scan.get("spacing", 3.0))))
 
 	var pol: Dictionary = atmo.get("pollen", {})
+	_pollen.visible = int(pol.get("amount", 34)) > 0   # (0: none, where square motes would be out of place)
 	_pollen.amount = maxi(1, int(pol.get("amount", 34)))
 	var pc := WorldData.to_color(pol.get("color", [1.0, 0.96, 0.74]))
 	pc.a = 0.45
 	_pollen.color = pc
+	if pol.has("picture"):   # a world's own mote (Drifthallow's round flakes of paper)
+		var pic := String(pol["picture"])
+		_pollen.texture = load(pic)
+		_pollen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_pollen.scale_amount_min = float(pol.get("min", 0.6)) * HiArt.scale_of(pic)
+		_pollen.scale_amount_max = float(pol.get("max", 1.2)) * HiArt.scale_of(pic)
+		_pollen.color.a = 1.0
 
 
 ## Parse the day→dusk cycle config into sorted stops we can interpolate between.
@@ -1511,6 +1536,7 @@ func _process(delta: float) -> void:
 	# The column's one-time names (HudTips) wait until nothing is over the world: no card, sheet, picker or cutscene.
 	_radial.tips_allowed = _open_sheets <= 0 and _picker == null and not _gateway_revealing \
 		and not _encounter_dir.is_searching() and _companion.is_met() and not _transitioning and not _lobby_up()
+	_companion.in_sight = _radial.tips_allowed   # and so does its becoming another animal
 
 	# Fishing: the line, the bite and the timing ring; and the hotbar / use button stay out of sight, like
 	# the radial, while the first-meeting search runs.
@@ -1565,11 +1591,14 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "welcome", "label": "Welcome" })
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
-	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), and the
-	# debug readout (F3). Developer tools, so only offered while Developer mode is on.
+	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), your companion
+	# drawn live from its 3D model, or from its sheet, the next of the tricks it tries on you (L-14), and the debug readout
+	# (F3). Developer tools, so only offered while Developer mode is on.
 	if DevMode.on:
 		if _perspective != null:
 			items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
+		items.append({ "id": "live_body", "label": "Companion from its sheet (dev)" if _companion.is_live_body() else "Companion drawn live (dev)" })
+		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1618,9 +1647,9 @@ func _place_name() -> String:
 ## of the animal it's wearing, facing right. Only redone when the shape it wears changes.
 var _art_form := "~"
 func _refresh_companion_art() -> void:
-	var form := _companion.companion_form_payload()
+	var form := _companion.portrait_form()
 	var species := String(form.get("species", ""))
-	var key := species + ":" + str(form.get("variant", 0)) + ":" + str(_companion.available_form_species())
+	var key := species + ":" + str(form.get("variant", 0)) + ":" + str(_companion.available_form_species()) + _companion.own_species()
 	if key == _art_form:
 		return
 	_art_form = key
@@ -1629,8 +1658,8 @@ func _refresh_companion_art() -> void:
 	_gear.set_portrait(cur.get("tex"), cur.get("region", Rect2()))
 	var sheets := {}
 	for sp in _companion.available_form_species():
-		sheets[sp] = _pal_frame(String(sp), int(form.get("variant", 0)) if sp == species else 0)
-	_radial.set_shape_art(species, sheets)
+		sheets[sp] = _pal_frame(String(sp), int(form.get("variant", 0)) if sp == species else _companion.coat_of(String(sp)))
+	_radial.set_shape_art(species, sheets, _companion.own_species())
 
 
 ## One standing frame of a pal sheet, facing right: { tex, region }, or {} when there's no such art.
@@ -1685,6 +1714,8 @@ func _on_gear_item(id: String) -> void:
 		"leave": _on_leave_pressed()
 		"dbg": _debug.toggle()
 		"perspective": _toggle_inside_view()
+		"live_body": _toggle_live_body()
+		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 
 
@@ -1695,12 +1726,28 @@ func _on_dev_mode_changed(on: bool) -> void:
 	_debug.visible = false
 	if _perspective != null and _perspective.is_on() != _perspective_by_default:
 		_perspective.set_on(_perspective_by_default)
+	_draw_companion_as_chosen()
 
 
 ## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
 func _toggle_inside_view() -> void:
 	_perspective.set_on(not _perspective.is_on())
 	DevMode.remember_inside_view(_perspective.is_on())
+
+
+## Your companion drawn live or from its sheet: the way the game does it (companion.json's "live_body"), unless you chose
+## in developer mode.
+func _draw_companion_as_chosen() -> void:
+	var chosen: String = DevMode.companion_drawn if DevMode.on else ""
+	_companion.set_live_body(_companion.live_body_by_default() if chosen == "" else chosen == "live")
+
+
+## The other way of drawing it, by hand; developer mode remembers it for the next world.
+func _toggle_live_body() -> void:
+	_companion.set_live_body(not _companion.is_live_body())
+	DevMode.remember_companion_drawn("live" if _companion.is_live_body() else "sheet")
+	if _companion.is_live_body() and not LiveRig.has(_companion.current_form_species()):
+		_show_hint("Drawn live, once it's a shape that has a 3D model. Only the fox does so far: ask it for a fox.")
 
 
 # ============================================================================================
@@ -2243,7 +2290,7 @@ func _try_call() -> void:
 ## the bond (see PetAction). Pet is a core radial action (always offered), so out of range we nudge
 ## the player to close the gap rather than silently no-op — a visible action should never feel dead.
 func _try_pet() -> void:
-	if _player.position.distance_to(_companion.position) > PET_RANGE:
+	if _player.position.distance_to(_companion.position) > _companion.pet_reach(PET_RANGE):
 		_show_hint("Your companion is too far to reach — step closer.")
 		return
 	# A pet preempts a visit in the brain, so drop any form-verb order still in flight.

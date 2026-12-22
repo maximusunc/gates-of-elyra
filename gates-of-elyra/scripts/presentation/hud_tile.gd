@@ -31,6 +31,12 @@ var glow := false:
 		if value != glow:
 			glow = value
 			queue_redraw()
+## A small heart on its corner: the one of several that is really its own (the companion's own animal among its shapes).
+var hearted := false:
+	set(value):
+		if value != hearted:
+			hearted = value
+			queue_redraw()
 ## An animal to draw instead of (or beside) the icon: a sheet texture and the frame to show.
 var sprite: Texture2D
 var sprite_region := Rect2()
@@ -135,6 +141,10 @@ func _draw() -> void:
 		_draw_art(c, ink)
 	elif has_text:
 		_text(font, Vector2(0, c.y + font_size * 0.36), size.x, HORIZONTAL_ALIGNMENT_CENTER, ink)
+	if hearted:
+		var h := Vector2(r.end.x - 7.0, r.end.y - 6.0)
+		draw_circle(h, 6.5, UiStyle.INK, true, -1.0, true)
+		HudIcons.draw(self, "pet", h, 9.0, UiStyle.ACCENT)
 
 
 func _draw_art(at: Vector2, ink: Color) -> void:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless smoke test for DRIFTHALLOW, the snowfield at blue hour. Loads the real World scene from the
 ## test fixture as if we'd come through the Vale's Gateway and checks what makes it its own place:
-##   * it re-skins itself (cold palette, its own snow ground atlas, frozen trees);
+##   * it re-skins itself (a woodblock print: paper snow, everyone redrawn, frozen trees);
 ##   * footsteps are soft dents in the snow (GlowTrail, "snow" style);
 ##   * the secret is a snow-hare's den (reveal "tracks"): nothing shows at first; a companion in any
 ##     other shape just plays near the scent spot and leads nowhere; a FOX at the scent spot sniffs,
@@ -42,9 +42,11 @@ func _process(_delta: float) -> bool:
 	var secret: Dictionary = spec["secret"]
 	var reveal: Dictionary = secret["reveal"]
 
-	# Re-skinned: a cold, bright ground; the shared meadow green is gone.
+	# Re-skinned as a woodblock print: snow is bare paper, drawn by its own ground, and everyone is redrawn to match.
 	var ground: Color = _world._style.color("ground_top")
-	fails += _check(ground.b > ground.r and ground.v > 0.55, "the ground is pale blue snow")
+	fails += _check(ground.v > 0.9 and ground.s < 0.1, "the ground is snow: bare paper")
+	fails += _check(_world._world_art.wood_ground() != null, "the snow and ice are the woodblock ground")
+	fails += _check(String(_world._player.get_meta("redrawn_in", "")) == "wood" and String(_world._companion.get_meta("redrawn_in", "")) == "wood", "you and your companion are redrawn as prints")
 	var trees := 0
 	var pines := 0
 	for c in _world._scenery.get_children():

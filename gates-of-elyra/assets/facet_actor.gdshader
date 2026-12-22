@@ -14,7 +14,8 @@ shader_type canvas_item;
 //   * each triangle then turns a little lighter or darker by its own slant against the same turning light as
 //     the ground (`light_angle`, written each frame by FacetGround), in a few hard steps, so it reads as cut
 //     planes;
-//   * a lone dark texel with colour all round it (an eye) is kept as it was drawn.
+//   * a lone dark texel with colour all round it (an eye) is kept as it was drawn. A companion drawn live has its
+//     lines a shade off its eyes (LiveRig.LINE_TELL), so there an eye is an eye, and the gap between two legs isn't.
 //
 // Anything drawn without a sheet (a shadow, an emote) passes through as drawn. Laid layers line up: every layer
 // of a paper-doll avatar is the same size, so their triangles are the same triangles.
@@ -31,6 +32,7 @@ uniform float outline_lift = 0.55;     // how far an all-outline facet moves tow
 uniform float rim = 0.12;              // how much darker an edge facet is (a hint of the outline)
 uniform float min_taps = 2.0;          // of 4: how many must land on the figure for the facet to be drawn
 uniform float keep_eyes = 1.0;
+const vec3 LIVE_LINE = vec3(26.0, 20.0, 25.0) / 255.0;
 uniform float saturation = 1.06;
 uniform vec3 light_tint = vec3(1.0);   // the turning light's colour of the moment (FacetLight.tint, from FacetGround)
 uniform float tint_lit = 0.5;          // how much of it a facet facing the light takes (turned away: a little)
@@ -44,6 +46,10 @@ void vertex() {
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+float is_live_line(vec4 t) {
+	return step(distance(t.rgb, LIVE_LINE), 0.002) * step(0.5, t.a);
 }
 
 vec2 hash2(vec2 p) {
@@ -121,7 +127,7 @@ void fragment() {
 			// an eye: a dark texel here with colour on every side of it (an outline has dark along it)
 			if (keep_eyes > 0.5) {
 				vec4 t0 = TAP(tp);
-				if (t0.a > 0.5 && luma(t0.rgb) < outline_cut) {
+				if (t0.a > 0.5 && luma(t0.rgb) < outline_cut && is_live_line(t0) < 0.5) {
 					vec4 nl = TAP(tp + vec2(-1.0, 0.0));
 					vec4 nr = TAP(tp + vec2(1.0, 0.0));
 					vec4 nu = TAP(tp + vec2(0.0, -1.0));
@@ -129,7 +135,8 @@ void fragment() {
 					float all_op = step(0.5, nl.a) * step(0.5, nr.a) * step(0.5, nu.a) * step(0.5, nd.a);
 					float dark_n = step(luma(nl.rgb), outline_cut) + step(luma(nr.rgb), outline_cut)
 						+ step(luma(nu.rgb), outline_cut) + step(luma(nd.rgb), outline_cut);
-					if (all_op > 0.5 && dark_n <= 1.0) {
+					float live = is_live_line(nl) + is_live_line(nr) + is_live_line(nu) + is_live_line(nd);
+					if (all_op > 0.5 && (dark_n <= 1.0 || live > 0.5)) {
 						col = t0.rgb;
 					}
 				}

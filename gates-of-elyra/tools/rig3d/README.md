@@ -7,9 +7,12 @@ game renders them itself, in Godot.
 - `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with its buttons: **Build mannequin**,
   **Build fox**, **Preview camera**, **Check** and **Export .glb**. The conventions it checks are in
   `docs/rig3d-conventions.md`.
-- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3). `kinds/<kind>.json`
-  says how: the sheet's layout, the colour of each region, every coat.
+- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
+  `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
 - `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
+- `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
+  pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
+  whichever way it faces.
 
 Where things go:
 
@@ -19,9 +22,9 @@ Where things go:
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
 | What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
 
-`assets/rig3d/` has a `.gdignore`, so Godot doesn't import the models and they don't go into the web download. The
-animals are baked into sheets ahead of time; when players are drawn live from their model (Phase 5), the folder
-starts being imported.
+Godot imports only the fox's model, because drawing your own companion live needs it. That's off for now, so the Web build
+leaves it out. The other models and the mannequin aren't imported (their `.import` files say `skip`): they are baked into
+sheets ahead of time.
 
 ## Phase 0: your first evening in Blender
 
@@ -87,7 +90,7 @@ the game.
    words, or says all is well. Try breaking something on purpose (in Object mode, press **G** to move the whole
    armature, then **Check**), read the message, then Ctrl+Z.
 2. Save, then click **Export .glb**. It writes `gates-of-elyra/assets/rig3d/mannequin.glb`.
-3. (Godot no longer shows it: `assets/rig3d/` is kept out of the game for now, see above.)
+3. (Godot doesn't show the mannequin: it's kept out of the game, see above.)
 
 ### 6. Optional: make a pose of your own
 
@@ -100,8 +103,8 @@ tell me how it went. Questions are the point of this phase.
 
 ## Phase 3: the fox
 
-The fox is built, rigged, posed and baked; what it needs now is your eye. Its sheets aren't in the game yet: they
-go in when you're happy with how it looks.
+The fox is built, rigged, posed, baked and in the game (2026-12-22): every fox you see comes from this model. You can
+still reshape it whenever you like.
 
 **What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
 four actions, `trot`, `walk` and `run` (8 frames each) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,

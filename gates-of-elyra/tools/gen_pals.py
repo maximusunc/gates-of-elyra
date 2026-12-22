@@ -143,7 +143,7 @@ def export_all():
     skip = rig_baked()
     for species, (_, ramps) in animals.SPECIES.items():
         if species in skip:
-            print("skipped", species, "(baked from its 3D rig: tools/rig3d/bake_pals.py)")
+            print("left the %s alone: tools/rig3d/bake_pals.py bakes it from its 3D model" % species)
             continue
         for v in range(len(ramps)):
             path = os.path.join(OUT_DIR, "%s_%d.png" % (species, v))
@@ -155,8 +155,8 @@ def export_all():
 
 
 def preview(path):
-    """Variant 0 of every species: all rows, all frames, upscaled for eyeballing."""
-    sheets = [(sp, bake_sheet(sp, 0)) for sp in animals.SPECIES]
+    """Variant 0 of every species drawn here: all rows, all frames, upscaled for eyeballing."""
+    sheets = [(sp, bake_sheet(sp, 0)) for sp in animals.SPECIES if sp not in rig_baked()]
     pad = 6
     w = max(s.width for _, s in sheets) + 2 * pad
     h = sum(s.height + pad for _, s in sheets) + pad

@@ -6,9 +6,11 @@ extends RefCounted
 ## Water that changes with time (Ebbmere's tide) is added through `set_extra`, a test the world supplies.
 ##
 ## A pond is water inside its drawn bank (PondShape, the same wobbly outline WorldArt draws and Solids
-## collides with), and only a little way inside it (`POND_INSET`): a bobber never lands on the bank.
+## collides with), and only a little way inside it (`POND_INSET`): a bobber never lands on the bank. A lake with one
+## authored outline (the spec's `shore`) is water inside that, SHORE_INSET px in.
 
 const POND_INSET := 0.92    # a pond is water within this share of the bank's distance from its centre
+const SHORE_INSET := 24.0   # how far inside an authored shore the fishable water starts
 const REACH_MIN := 18.0     # the nearest a cast lands from your feet
 const REACH_MAX := 96.0     # the farthest
 const STEP := 6.0           # how finely a cast's line is searched
@@ -18,6 +20,8 @@ const HOLE_R := 12.0        # a hole in the ice's radius, unless the world's `fi
 
 var _circles: Array = []    # [{ "c": Vector2, "r": float (nominal radius), "seed": float (NAN: truly round) }]
 var _rects: Array = []      # [Rect2]
+var _lakes: Array = []      # [{ "ring": PackedVector2Array, "box": Rect2 }]  authored outlines, already inset
+var _shores: Array = []     # the same outlines as they were drawn: where the bank is
 var _extra := Callable()    # optional (Vector2) -> bool, for water that comes and goes
 
 
@@ -37,9 +41,13 @@ static func from_world(data: Dictionary) -> FishingWater:
 	var organic := PondShape.organic_in(data)
 	if data.get("pond") is Dictionary:
 		w._add_pond(data["pond"], organic)
-	for pd in data.get("ponds", []):
-		if pd is Dictionary:
-			w._add_pond(pd, organic)
+	var shore := PondShape.outline_in(data)
+	if shore.is_empty():
+		for pd in data.get("ponds", []):
+			if pd is Dictionary:
+				w._add_pond(pd, organic)
+	else:
+		w._add_lake(shore)
 	var river: Variant = data.get("river")
 	if river is Dictionary and (river as Dictionary).get("rect") is Array and ((river as Dictionary)["rect"] as Array).size() == 4:
 		var r: Array = (river as Dictionary)["rect"]
@@ -53,6 +61,23 @@ func _add_pond(pd: Dictionary, organic: bool) -> void:
 		return
 	var center := Vector2(float(c[0]), float(c[1]))
 	_circles.append({ "c": center, "r": float(pd.get("radius", 0.0)), "seed": PondShape.seed_for(center) if organic else NAN })
+
+
+func _add_lake(shore: PackedVector2Array) -> void:
+	_shores.append(_boxed(shore))
+	for ring in Geometry2D.offset_polygon(shore, -SHORE_INSET, Geometry2D.JOIN_ROUND):
+		_lakes.append(_boxed(ring))
+
+
+static func _boxed(ring: PackedVector2Array) -> Dictionary:
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	return { "ring": ring, "box": box }
+
+
+static func _in_lake(p: Vector2, l: Dictionary) -> bool:
+	return (l["box"] as Rect2).has_point(p) and Geometry2D.is_point_in_polygon(p, l["ring"])
 
 
 ## Whether `p` is inside pond `c`'s water (inside its bank, by POND_INSET).
@@ -75,7 +100,7 @@ func set_extra(is_water_at: Callable) -> void:
 
 ## Whether this world has any water at all to fish in.
 func has_water() -> bool:
-	return not _circles.is_empty() or not _rects.is_empty() or _extra.is_valid()
+	return not _circles.is_empty() or not _lakes.is_empty() or not _rects.is_empty() or _extra.is_valid()
 
 
 ## Whether a point is water.
@@ -83,12 +108,74 @@ func is_water(p: Vector2) -> bool:
 	for c in _circles:
 		if _in_pond(p, c):
 			return true
+	for l in _lakes:
+		if _in_lake(p, l):
+			return true
 	for r: Rect2 in _rects:
 		if r.has_point(p):
 			return true
 	if _extra.is_valid() and bool(_extra.call(p)):
 		return true
 	return false
+
+
+## The nearest point of the water's edge to `p` within `reach`, or null: for going up to it, not for casting (a companion
+## that likes to look in, L-12). Null too for a point already in the water.
+func nearest_edge(p: Vector2, reach: float) -> Variant:
+	var best: Variant = null
+	var best_d := reach
+	for c in _circles:
+		var center: Vector2 = c["c"]
+		var r := float(c["r"])
+		var d := p.distance_to(center)
+		if d < 1.0 or d - PondShape.max_radius(r) > best_d:
+			continue
+		var seed := float(c["seed"])
+		var bank := r if is_nan(seed) else PondShape.radius_toward(p, center, r, seed)
+		if d <= bank * POND_INSET:
+			return null
+		if d - bank <= best_d:
+			best_d = maxf(0.0, d - bank)
+			best = center + (p - center) / d * bank
+	for l in _lakes:
+		if _in_lake(p, l):
+			return null
+	for l in _shores:
+		var at: Variant = _nearest_on(l["ring"], p, best_d) if (l["box"] as Rect2).grow(best_d).has_point(p) else null
+		if at is Vector2:
+			best_d = p.distance_to(at)
+			best = at
+	for rect: Rect2 in _rects:
+		if rect.has_point(p):
+			return null
+		var at := p.clamp(rect.position, rect.end)
+		if p.distance_to(at) <= best_d:
+			best_d = p.distance_to(at)
+			best = at
+	if best == null and _extra.is_valid() and not bool(_extra.call(p)):
+		# Water with no shape of its own: feel for it, a ring at a time.
+		var d := STEP * 2.0
+		while d <= reach:
+			for i in 12:
+				var at := p + Vector2.RIGHT.rotated(TAU * float(i) / 12.0) * d
+				if bool(_extra.call(at)):
+					return at
+			d += STEP * 2.5
+	return best
+
+
+## The nearest point to `p` on a closed outline, or null if none of it is within `reach`.
+static func _nearest_on(ring: PackedVector2Array, p: Vector2, reach: float) -> Variant:
+	var best: Variant = null
+	var a := ring[ring.size() - 1]
+	for b in ring:
+		if p.x >= minf(a.x, b.x) - reach and p.x <= maxf(a.x, b.x) + reach and p.y >= minf(a.y, b.y) - reach and p.y <= maxf(a.y, b.y) + reach:
+			var at := Geometry2D.get_closest_point_to_segment(p, a, b)
+			if p.distance_to(at) <= reach:
+				reach = p.distance_to(at)
+				best = at
+		a = b
+	return best
 
 
 ## Where a cast from `origin` would land, or null if there's no water in reach. It goes the way you face
@@ -117,7 +204,7 @@ func cast_point(origin: Vector2, facing: Vector2) -> Variant:
 	return best
 
 
-## The water shapes a cast from `origin` could reach: [circles, rects] (each possibly empty), or [] if none.
+## The water shapes a cast from `origin` could reach: [circles, rects, lakes] (each possibly empty), or [] if none.
 func _near(origin: Vector2) -> Array:
 	var circles: Array = []
 	var rects: Array = []
@@ -128,9 +215,10 @@ func _near(origin: Vector2) -> Array:
 	for rect: Rect2 in _rects:
 		if rect.grow(REACH_MAX).has_point(origin):
 			rects.append(rect)
-	if circles.is_empty() and rects.is_empty():
+	var lakes := _lakes.filter(func(l: Dictionary) -> bool: return (l["box"] as Rect2).grow(REACH_MAX).has_point(origin))
+	if circles.is_empty() and rects.is_empty() and lakes.is_empty():
 		return []
-	return [circles, rects]
+	return [circles, rects, lakes]
 
 
 ## is_water, but only against the shapes `_near` kept (plus any extra water).
@@ -141,6 +229,9 @@ func _is_water_near(p: Vector2, near: Array) -> bool:
 				return true
 		for r: Rect2 in near[1]:
 			if r.has_point(p):
+				return true
+		for l in near[2]:
+			if _in_lake(p, l):
 				return true
 	return _extra.is_valid() and bool(_extra.call(p))
 

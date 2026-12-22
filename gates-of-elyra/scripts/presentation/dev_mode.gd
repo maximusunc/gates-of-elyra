@@ -9,6 +9,8 @@ extends Node
 ## - The bond grows at companion.json's bond.dev_time_scale instead of bond.time_scale (CompanionView).
 ## - The debug readout (F3) and the inside view (P) are remembered across worlds while it's on
 ##   (world_controller), instead of resetting every time the world scene is rebuilt.
+## - Your companion can be put back on its sprite sheet, or drawn live again (CompanionView.set_live_body), remembered
+##   the same way.
 ##
 ## Client-only on purpose: server-enforced timings (chopping, regrowth, the house build) are left alone.
 
@@ -17,9 +19,11 @@ signal changed(on: bool)
 const SETTINGS_PATH := "user://settings.json"
 
 var on := false
-## Remembered only while dev mode is on: whether the debug readout and the inside view were left up.
+## Remembered only while dev mode is on: whether the debug readout and the inside view were left up, and how you chose to
+## have your companion drawn ("live" from its 3D model, or from its "sheet"; "" is however the game does it).
 var debug_readout := false
 var inside_view := false
+var companion_drawn := ""
 
 
 func _ready() -> void:
@@ -27,6 +31,7 @@ func _ready() -> void:
 	on = bool(s.get("dev_mode", false))
 	debug_readout = bool(s.get("dev_debug_readout", false))
 	inside_view = bool(s.get("dev_inside_view", false))
+	companion_drawn = str(s.get("dev_companion_drawn", ""))
 
 
 func set_on(value: bool) -> void:
@@ -57,10 +62,20 @@ func remember_inside_view(value: bool) -> void:
 	_save()
 
 
+## Your companion was switched to its sheet ("sheet") or to being drawn live ("live") by hand; remember it for the next
+## world (only while dev mode is on).
+func remember_companion_drawn(how: String) -> void:
+	if not on or how == companion_drawn:
+		return
+	companion_drawn = how
+	_save()
+
+
 ## Load-modify-save, so the other keys kept in settings.json (volume, Ohmstead bests) are untouched.
 func _save() -> void:
 	var s := SaveStore.load_json(SETTINGS_PATH)
 	s["dev_mode"] = on
 	s["dev_debug_readout"] = debug_readout
 	s["dev_inside_view"] = inside_view
+	s["dev_companion_drawn"] = companion_drawn
 	SaveStore.save_json(SETTINGS_PATH, s)

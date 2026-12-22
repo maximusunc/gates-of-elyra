@@ -20,6 +20,9 @@ signal perch_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
+## It has just become its own animal, or another one that how you play has made it (L-13), where you could see. `line`:
+## what to say about it.
+signal became_itself(line: String)
 
 @export var config_path := "res://data/companion.json"
 
@@ -60,6 +63,7 @@ var _hint_look_pos := Vector2.ZERO  # a world point to briefly glance at (subtle
 var _hint_look_t := 0.0             # seconds of glance left; overrides the brain's look while > 0
 var _point_pos := Vector2.ZERO      # world point of the detector "tell" — a hidden salamander nearby
 var _point_t := 0.0                 # point target, set by the controller: 1 while holding a point, else 0
+var _point_left := 0.0              # s until it lets go of a point by itself (0: whoever began it ends it)
 var _rest_on := false    # held at rest in place (a nap, Dozewood): the body stops and lies down
 # PERCHED (a table and chairs, Lingerlong's lounge; SeatDirector + TablePerch): while resting it hops onto a spot it
 # couldn't walk to (a chair, the tabletop, under the table) and is drawn raised by that spot's height. Presentation:
@@ -83,12 +87,13 @@ var _listen_t := 0.0                # listen target 0..1, refreshed each frame b
 var _listen_vis := 0.0              # eased 0..1 visual intensity of the listening pose
 var _bob := 0.0
 var _hop_squash := 0.0   # 0..1, decays; squashes the body on a "hop"
+var _bow_dip := 0.0      # ...and crouches it on a "bow" (come and play!), where its sheet has no bow
 var _perk := 0.0         # 0..1, decays; pops the body on "perk"
 var _sigh := 0.0         # 0..1, decays slowly; the body sinks a little on "sigh" (a want let go)
 var _style: ArtStyle
 var _sprite_tex: Texture2D = null  # set if the user dropped in their own companion art
-# DAEMON FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json) and
-# occasionally shifts into a different one, like a His Dark Materials daemon. The LOCAL companion owns
+# ITS FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json): its own
+# one, mostly (L-13), with short visits to the others. The LOCAL companion owns
 # a CompanionForm that decides WHEN to shift; a remote puppet just renders whatever form its owner
 # broadcast (apply_remote_form). _form_tex non-null means "draw as this animal" and takes precedence
 # over the procedural rig. _form_sheet caches that species' sheet layout for PalSprite.
@@ -98,11 +103,36 @@ var _form: CompanionForm = null
 var _form_feeling: FormFeeling = null
 var _form_avoid: Array = []      # species a feeling may not choose in this world (its secret's shape)
 var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it arrives before the form
+# BECOMING ANOTHER ANIMAL (L-13): over many hours, how you play may have made it one (PlayStyle). It waits for a quiet
+# moment with you standing near, then comes right up to you, looks up, runs through its shapes and comes to rest as
+# what it is.
+const BECOME_BESIDE := 42.0     # px: right up to you
+const BECOME_LOOK := 0.8        # s from then: it stands still, and looks at you
+const BECOME_SHAPES := 2.6      # s: by now it has run through its shapes, slower and slower
+const BECOME_DONE := 4.2        # s: and stands there as itself
+const BECOME_NEAR := 130.0
+## Whether what it does now would be seen: nothing over the world, no cutscene. The world says so each frame.
+var in_sight := true
+var _own_next := ""             # what it will be, as soon as there's a quiet moment ("" when it's staying as it is)
+var _own_ask_t := 0.0
+var _own_still_t := 0.0         # seconds you have been standing still beside it
+var _becoming := ""
+var _become_come_t := 0.0       # s it has been on its way to you
+var _becoming_t := 0.0          # s since it got there
+var _become_shape_t := 0.0
+var _become_i := 0
+var _become_line := ""
+var _become_done := false       # it has come to rest as what it is, and only stands there a moment more
 # Anticipation (L-2/L-3): the PLACES the player might be going to, as plain { id, kind, pos } facts for
 # the brain's guess: things to examine (from the points of interest), seats, and the ways out. Rebuilt
 # when one of those changes and on a slow timer (seats can be added while you're here), never per frame.
 var _places: Array = []
 var _place_ids: Dictionary = {}
+var _things: WayThings = null    # what stands about in this world, by kind (L-12)
+# IT TRIES THINGS ON YOU (L-14): where it could hide here, and seconds for which something in the world needs it as it is.
+var _hiding: HidingPlaces = null
+var _no_tricks_t := 0.0
+var _shapes: Array = []          # the animals it might pretend to be here (not this world's secret's shape)
 var _ways_out: Array = []        # [{ id, pos }] this world's doorways
 var _places_dirty := true
 var _places_accum := 0.0
@@ -132,6 +162,12 @@ var _form_variant := 0
 var _form_tex: Texture2D = null
 var _form_sheet: Dictionary = {}
 var _stride := StrideClock.new()   # keeps its paws in step with the ground (an animal baked from a rig)
+# DRAWN LIVE (LiveBody): the local companion's own body, posed and drawn from its 3D model instead of from its sheet,
+# where its shape has one. null when that's off, on a friend's puppet, and without a screen.
+var _live: LiveBody = null
+var _look_to := Vector2.ZERO    # from it to what its eyes are on right now
+var _at_you := false            # ...and that's its player
+var _asleep := false            # out like a light (Dozewood's nap), not just lying down
 var _solids: Array = []
 var _bounds := Rect2()
 var _body_radius := 6.0
@@ -253,6 +289,14 @@ func companion_form_payload() -> Dictionary:
 	return { "species": _form_species, "variant": _form_variant }
 
 
+## The animal its portrait shows: the one it's wearing. But while it's pretending to be some other animal (L-14), its own:
+## the picture in the corner mustn't give the joke away.
+func portrait_form() -> Dictionary:
+	if _is_local and _form != null and _form.pretending() != "":
+		return { "species": own_species(), "variant": coat_of(own_species()) }
+	return companion_form_payload()
+
+
 ## Apply a friend's daemon form to this puppet (remote only). UNTRUSTED input — an unknown or
 ## un-drawable species simply clears the form and falls back to the procedural rig, never crashes.
 func apply_remote_form(species: String, variant: int) -> void:
@@ -268,6 +312,9 @@ func apply_remote_form(species: String, variant: int) -> void:
 func instruct_form(species: String, variant: int = -1) -> void:
 	if not _is_local or _form == null or _brain == null:
 		return
+	_let_becoming_go()
+	if variant < 0 and not _form_avoid.has(species):
+		_brain.get_self().style.asked(species)   # L-13: asking for the same one again and again counts a little
 	if _form.instruct(species, _brain.get_self().bond, variant):
 		_set_form(_form.species(), _form.variant())
 		_perk = 1.0
@@ -280,6 +327,7 @@ func instruct_form(species: String, variant: int = -1) -> void:
 func postpone_form_drift(seconds: float) -> void:
 	if _is_local and _form != null:
 		_form.postpone_drift(seconds)
+		_no_tricks_t = maxf(_no_tricks_t, minf(seconds, 4.0))   # and it's no time for playing tricks (L-14)
 
 
 ## The animal the companion is WEARING right now — its current daemon form (F-1), whether instructed
@@ -290,12 +338,26 @@ func current_form_species() -> String:
 
 
 ## The species the local companion can actually wear right now (sheets imported), for the radial to
-## offer as instruct options. Empty in a bare headless run with no pal art.
+## offer as instruct options: its own animal first (L-13). Empty in a bare headless run with no pal art.
 func available_form_species() -> Array:
 	var out: Array = []
+	var own := own_species()
 	for f in _available_forms():
-		out.append(String(f["species"]))
+		if String(f["species"]) == own:
+			out.push_front(own)
+		else:
+			out.append(String(f["species"]))
 	return out
+
+
+## The animal it is, whatever it's wearing just now (L-13). "" for a puppet, or when it has none of its own.
+func own_species() -> String:
+	return _form.own_species() if _is_local and _form != null else ""
+
+
+## The one coat this companion has as `species` (0 when it has none in particular).
+func coat_of(species: String) -> int:
+	return maxi(0, _form.coat_of(species)) if _is_local and _form != null else 0
 
 
 ## Feed a remote puppet the owner's latest transform: where it is, and where it's attending. Stored
@@ -398,6 +460,7 @@ func glance_toward(world_pos: Vector2) -> void:
 	_hint_look_pos = world_pos
 	_hint_look_t = 1.2
 	_perk = maxf(_perk, 0.6)
+	_cue("perk")
 
 
 ## A small burst of delight at something, presentation only: it turns to look, perks right up and
@@ -413,8 +476,11 @@ func delight_at(world_pos: Vector2) -> void:
 ## the pose, 1 is a full lock-on. Like glance_toward this is PRESENTATION ONLY — it never touches
 ## the brain, so the companion still never *knows* where the salamanders are or paths to them; its
 ## body just leans toward what it can sense nearby. The closer/more-bonded, the stronger the tell.
-func point_at(world_pos: Vector2, strength: float) -> void:
-	_point_t = clampf(strength, 0.0, 1.0)
+## A point holds the body still, so whoever begins one has to end it (strength 0), or say how many `seconds` to hold it for.
+## It doesn't point while it's trying something on you (L-14): that would give it away, and a world soon hints again.
+func point_at(world_pos: Vector2, strength: float, seconds: float = 0.0) -> void:
+	_point_t = 0.0 if _is_trying() else clampf(strength, 0.0, 1.0)
+	_point_left = seconds
 	if _point_t > 0.0:
 		_point_pos = world_pos
 		_perk = maxf(_perk, 0.3 + 0.5 * _point_t)  # a graded alertness, stronger the surer it is
@@ -482,6 +548,54 @@ func is_resting() -> bool:
 	return _rest_on
 
 
+## It has dropped off (true) or woken: eyes shut, head down. Only a companion drawn live shows it. Presentation.
+func set_asleep(on: bool) -> void:
+	_asleep = on
+
+
+## Draw the local companion LIVE from its 3D model (LiveBody), or from its sheet as everyone else's is. A shape with no
+## model yet, a world that remakes everyone (_remade) and a machine with no screen keep the sheet either way.
+func set_live_body(on: bool) -> void:
+	if not _is_local or on == (_live != null) or (on and not LiveBody.can_draw()):
+		return
+	if not on:
+		_live.queue_free()
+		_live = null
+		return
+	_live = LiveBody.new()
+	_live.name = "LiveBody"
+	add_child(_live)
+	_live.gave_up.connect(set_live_body.bind(false))
+	_live.setup(_cfg.get("live_body", {}), available_form_species())
+	_live.face(_look_dir)
+	_live.wear(_form_species, _form_variant)
+
+
+func is_live_body() -> bool:
+	return _live != null
+
+
+func live_body_by_default() -> bool:
+	return bool(_cfg.get("live_body", {}).get("enabled", false))
+
+
+## A beat for the live body to feel (the sheet has its squash instead).
+func _cue(kind: String) -> void:
+	if _live != null:
+		_live.cue(kind)
+
+
+## Is what's on the screen right now drawn live?
+func _drawn_live() -> bool:
+	return _live != null and _live.showing() and not _remade()
+
+
+## Does this world remake whatever sheet it's drawn from: cut out of bricks (BrickLook), or redrawn in the world's own
+## medium (ScratchLook)? Both do it once and keep it, so they need the sheet: a live picture would be kept as it was then.
+func _remade() -> bool:
+	return has_meta("brick_cell") or has_meta("redrawn_in")
+
+
 ## Hop up onto `spot` (a chair, a tabletop; `lift` px above the floor) and rest there (set_resting(true) too).
 ## Presentation only: the body goes there past any furniture, and comes back down to where it was on unperch().
 func perch(spot: Vector2, lift: float) -> void:
@@ -519,6 +633,8 @@ func anchor(name: String) -> Vector2:
 		return Vector2.ZERO
 	if _form_tex == null:   # the classic procedural rig, a small body
 		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
+	if _drawn_live():
+		return CharacterAnchors.of_animal(_live.sheet(), name, _perch_shown)
 	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown + _stride.up(_form_sheet))
 
 
@@ -636,6 +752,81 @@ func set_world_areas(world_id: String, regions: Array) -> void:
 		_brain.arrive(world_id)   # habits (L-2): "arrive" is what came before whatever you do next
 
 
+## What stands about in this world (its spec), for the habits that are about something (L-12). `tide`: where there is
+## water just now that comes and goes, (Vector2) -> bool. Local only.
+func set_world_things(data: Dictionary, tide: Callable = Callable()) -> void:
+	if not _is_local or not bool(_cfg.get("ways", {}).get("enabled", false)):
+		return
+	_things = WayThings.new(data, CompanionWays.book()["kinds"], tide)
+	if _brain != null:
+		_brain.set_things(_things)
+
+
+## Where it could hide in this world, for the tricks it tries on you (L-14). `stands`: whether the spec's tree number so
+## and so is up just now, (int) -> bool. Local only.
+func set_hiding_places(data: Dictionary, stands: Callable = Callable()) -> void:
+	if not _is_local or not bool(_cfg.get("tries", {}).get("enabled", false)):
+		return
+	_hiding = HidingPlaces.new(data, stands, _could_hide_at)
+	if _brain != null:
+		_brain.set_hiding_places(_hiding)
+
+
+# Whether it could get to a place to hide, and stand there: a quick look along the way, with nothing on it but the tree
+# itself. (Planning a real route is dear, and several trees may be looked at in a row. It plans one when it goes.)
+func _could_hide_at(spot: Vector2) -> bool:
+	if _nav_grid == null:
+		return true
+	if Solids.resolve(spot, _body_radius, _solids, _bounds, _margin).distance_to(spot) > 1.0 or _nav_grid.nearest_walkable(spot, 1).x < 0:
+		return false
+	var way := spot - position
+	var steps := ceili(way.length() / 14.0)
+	for i in range(2, steps):
+		var p := position + way * (float(i) / steps)
+		if p.distance_to(spot) > 44.0 and not _nav_grid.is_walkable(_nav_grid.cell_of(p)):
+			return false
+	return true
+
+
+## It's in the middle of trying something on you (L-14).
+func _is_trying() -> bool:
+	return _is_local and _brain != null and _brain.get_self().tries.running()
+
+
+## It's playing with you just now, or was a moment ago (L-14).
+func is_playing() -> bool:
+	return _is_local and _brain != null and _brain.get_self().tries.playing()
+
+
+## It's hiding from you (L-14), so nothing should give it away.
+func is_hiding() -> bool:
+	return _is_local and _brain != null and _brain.get_self().tries.hidden()
+
+
+## How far off you can pet it from: right beside it, unless it's dodging about playing with you, when it comes in for it.
+func pet_reach(usual: float) -> float:
+	return maxf(usual, float(_cfg.get("tries", {}).get("pet_reach", 210.0))) if is_playing() else usual
+
+
+## Developer mode: the next of its tricks, played as soon as you do what it waits for. Returns what that is, in words.
+func try_one_on_you(id: String = "") -> String:
+	if not _is_local or _brain == null or not _brain.get_self().tries.enabled():
+		return ""
+	var t := _brain.get_self().tries
+	return t.ask_for(id) if id != "" else t.ask_for_next()
+
+
+## It is at one of its small habits just now (L-12), so whatever would hold it still can wait a moment.
+func is_at_a_habit() -> bool:
+	return _is_local and _brain != null and _brain.get_self().ways.engaged()
+
+
+## You've sat down and it is beside you: let it lie down its own way (L-12). Ask each frame: true while it is still at
+## it, false once it lies there, and then it can be held at rest.
+func lie_down_by_you() -> bool:
+	return _is_local and _brain != null and _brain.lie_down_by_you()
+
+
 ## This world's doorways, [{ id, pos }] (L-2): places the player might be heading for, so the companion
 ## can learn when you usually leave and by which way. Local only.
 func set_ways_out(ways: Array) -> void:
@@ -723,6 +914,7 @@ func set_world_form_mood(mood: Dictionary) -> void:
 	_form_mood = mood
 	var av: Variant = mood.get("avoid", [])
 	_form_avoid = av if av is Array else []
+	_shapes = _form_names().filter(func(sp): return not _form_avoid.has(sp))
 	var fe: Variant = mood.get("feelings", {})
 	_place_guard = clampf(float((fe as Dictionary).get("guarding", 0.0)), 0.0, 1.0) if fe is Dictionary else 0.0
 	if _form_feeling == null:
@@ -751,6 +943,7 @@ func notify_interaction(world_position: Vector2, id: String = "", tags: Array = 
 ## plate point). Pure passthrough to the brain's command seam; the brain (and the bond) decide
 ## what actually happens.
 func issue_command(command: String, point = null, meta: Dictionary = {}) -> void:
+	_let_becoming_go()   # any order comes first
 	if is_perched():
 		unperch()   # any order: down off the chair first
 	if _brain != null:
@@ -784,9 +977,12 @@ func _ready() -> void:
 		# immediately — and so headless/smoke runs work with no server attached.
 		var placeholder := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 		_brain = CompanionBrain.new(_cfg, 0, placeholder)
+		_brain.set_things(_things)
+		_brain.set_hiding_places(_hiding)
 		if bool(_cfg.get("gait", {}).get("enabled", false)):
 			_gait = GaitRough.new(_cfg["gait"])
 		_init_daemon_form()
+		set_live_body(live_body_by_default())
 	if _style == null:
 		_style = ArtStyle.load_style()
 
@@ -835,7 +1031,17 @@ func _process(delta: float) -> void:
 		"points_of_interest": _points_of_interest,
 		"poi_meta": _poi_meta,
 		"current_area": WorldAreas.resolve(position, _world_id, _regions),
+		# L-12: something has its body still just now (a perch, a nap, a point, a listen), so no habit begins.
+		"held": _rest_on or is_perched() or _point_t > 0.0 or _becoming != "",
+		"lying": _rest_on and not is_perched(),
+		"listening": _listen_t > 0.0,
+		# L-14: whether you'd see it, whether the world needs it as it is, what it's wearing, and what else it could.
+		"in_sight": in_sight,
+		"no_tricks": _no_tricks_t > 0.0,
+		"wearing": _form_species,
+		"shapes": _shapes if _form != null and _form.is_at_home() else [],
 	}
+	_no_tricks_t = maxf(0.0, _no_tricks_t - delta)
 	_events = []
 
 	var intent := _brain.update(context)
@@ -848,8 +1054,29 @@ func _process(delta: float) -> void:
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
+	if _live != null and visible and not _remade() and _live.due(delta):
+		_hold_live(String(intent["behavior"]))
 	queue_redraw()
 
+
+## How it holds itself, drawn live: the plain facts its body goes by (LivePose.update lists them).
+func _hold_live(behavior: String) -> void:
+	_live.hold({
+		"velocity": velocity,
+		"face": ((_back_to as Vector2) - position) if _back_to is Vector2 else null,
+		"look": _look_to,
+		"you": _player.position - position,
+		"at_you": _at_you,
+		"mood": _lift,
+		"behavior": behavior,
+		"staying": _brain.staying_for(),
+		"rest": _rest_on or _settled,
+		"asleep": _asleep and _rest_on,
+		"point": _point_vis,
+		"point_to": _point_pos - position,
+		"listen": _listen_vis,
+		"view_yaw": PerspectiveView.view_yaw,
+	})
 
 
 ## A REMOTE puppet: no brain, no save, no collision. We glide toward the latest received position
@@ -930,8 +1157,12 @@ func debug_state() -> Dictionary:
 	d["effective"] = CompanionTraits.effective_snapshot(_brain.get_self(), _cfg, ["energy", "clinginess"])
 	d["companion_pos"] = position
 	d["speed"] = velocity.length()
+	var me := _brain.get_self()
+	if me.style.enabled() and not me.own.is_empty():
+		d["style"] = me.style.snapshot(String(me.own["born"]), String(me.own["species"]), _form_names())
+		d["style"]["born"] = me.own["born"]
 	if _form_feeling != null:
-		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate() }
+		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate(), "own": own_species() }
 	# The eased resting-look offsets, so the overlay can show how the grown identity + bond are
 	# bending the pose (and how big the companion has grown) alongside the traits driving them.
 	d["look"] = {
@@ -940,6 +1171,12 @@ func debug_state() -> Dictionary:
 	}
 	# How many corners the route-keeper is currently steering through (0 = direct line).
 	d["nav_corners"] = _nav_agent.active_path().size() if _nav_agent != null else 0
+	if _live != null and _remade():
+		d["body"] = { "sheet": "this world remakes everyone" }
+	elif _live != null:
+		d["body"] = _live.debug_state()
+	elif _is_local:
+		d["body"] = { "sheet": "this device can't draw it live" if LiveBody.failed() else "not drawn live" }
 	return d
 
 
@@ -949,6 +1186,9 @@ func debug_state() -> Dictionary:
 func reset() -> void:
 	var fresh := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 	_brain = CompanionBrain.new(_cfg, 0, fresh)
+	_brain.set_things(_things)
+	_brain.set_hiding_places(_hiding)
+	_be_its_own_animal()
 	_autosave_accum = 0.0
 	# Re-snap the resting look to the fresh companion next frame (it begins small and unshaped),
 	# rather than easing down from the previous, bonded partner's grown look.
@@ -970,6 +1210,9 @@ func replace_self(data: Dictionary) -> void:
 	if not _is_local or _brain == null or data.is_empty():
 		return
 	_brain = CompanionBrain.new(_cfg, 0, CompanionSelf.from_dict(data, _cfg))
+	_brain.set_things(_things)
+	_brain.set_hiding_places(_hiding)
+	_be_its_own_animal()
 	if _world_id != "":
 		_brain.arrive(_world_id)   # the self the server sent is the one that learns this visit
 	_near_dirty = true
@@ -988,8 +1231,125 @@ func _init_daemon_form() -> void:
 	if feel_cfg is Dictionary and bool((feel_cfg as Dictionary).get("enabled", false)):
 		_form_feeling = FormFeeling.new(feel_cfg)
 		set_world_form_mood(_form_mood)
+	_shapes = _form_names().filter(func(sp): return not _form_avoid.has(sp))
 	if _form.species() != "":
 		_set_form(_form.species(), _form.variant())
+	_be_its_own_animal()
+
+
+## L-13: this companion's own animal, in its own coat, from the moment it appears (a new self, or the one the server
+## sent). Nothing happens when that's switched off or there's no art to draw.
+func _be_its_own_animal() -> void:
+	if _form == null or _brain == null:
+		return
+	var s := _brain.get_self()
+	var own := s.find_own(_available_forms(), _cfg)
+	_becoming = ""
+	_own_next = ""
+	_own_ask_t = 0.0
+	if own.is_empty() or not _form.set_own(String(own["species"]), own["coats"], s.bond):
+		return
+	_set_form(_form.species(), _form.variant())
+
+
+# L-13: every few seconds, whether how you've played has made it another animal; and, when it has (or you have yet to be
+# told which it is), whether now is a moment you'd see it.
+func _update_own_animal(delta: float) -> void:
+	var s := _brain.get_self()
+	if s.own.is_empty() or not s.met or _player == null:
+		return
+	var near := position.distance_to(_player.position) <= BECOME_NEAR and _player.velocity.length() < 12.0
+	_own_still_t = _own_still_t + delta if near else 0.0
+	_own_ask_t += delta
+	if _own_ask_t >= 5.0:
+		_own_ask_t = 0.0
+		_own_next = s.next_own(_form_names())
+		_form.set_lean(s.style.leaning())
+		if _own_next == "" and not bool(s.own["told"]):
+			_own_next = String(s.own["species"])
+	if _own_next == "" or _own_still_t < 1.5 or _time < 20.0 or not in_sight:
+		return
+	if _form.is_at_home() and _brain.at_leisure() and not _rest_on and not is_perched() and _point_t <= 0.0 and _listen_t <= 0.0 \
+			and not (_player.has_method("is_holding") and _player.is_holding()):
+		_begin_becoming(_own_next)
+
+
+func _form_names() -> Array:
+	return _available_forms().map(func(f): return String(f["species"]))
+
+
+func _begin_becoming(species: String) -> void:
+	var s := _brain.get_self()
+	var words: Dictionary = _cfg.get("play_style", {}).get("words", {})
+	var told := species == String(s.own["species"])
+	_become_line = String(words.get("told" if told else "became", "")).replace("{animal}", CompanionForm.in_words(species))
+	if not told:
+		var why := s.style.why(species, String(s.own["born"]))
+		_become_line = (_become_line + " " + String((words.get("why", {}) as Dictionary).get(why, ""))).strip_edges()
+	_becoming = species
+	_become_come_t = 0.0
+	_becoming_t = 0.0
+	_become_shape_t = 0.0
+	_become_i = 0
+	_become_done = false
+	_own_next = ""
+	_perk = 1.0
+
+
+# One frame of it: over to you, still and looking at you, then every shape it has in turn, then what it is.
+func _step_becoming(delta: float) -> void:
+	if _becoming_t <= 0.0 and position.distance_to(_player.position) > BECOME_BESIDE and _become_come_t < 4.0:
+		_become_come_t += delta
+		if _player.velocity.length() > 12.0:
+			_becoming = ""   # you're off again: another time
+		return
+	_becoming_t += delta
+	if _becoming_t < BECOME_LOOK:
+		return
+	if _becoming_t < BECOME_SHAPES:
+		_become_shape_t -= delta
+		if _become_shape_t <= 0.0:
+			var others := _form_names().filter(func(n): return n != _becoming)
+			if not others.is_empty():
+				var sp := String(others[_become_i % others.size()])
+				_set_form(sp, coat_of(sp))
+				_hop_squash = 0.35
+			_become_i += 1
+			_become_shape_t = lerpf(0.13, 0.4, (_becoming_t - BECOME_LOOK) / (BECOME_SHAPES - BECOME_LOOK))
+		return
+	if not _become_done:
+		_become_now()
+	elif _becoming_t >= BECOME_DONE:
+		_becoming = ""
+
+
+# You asked something of it. On its way over to you nothing has shown yet, so there will be another time; after that it
+# is what it was going to be, at once.
+func _let_becoming_go() -> void:
+	if _becoming == "":
+		return
+	if _becoming_t <= 0.0:
+		_becoming = ""
+	else:
+		_become_now()
+
+
+# It is that animal from now on, and glad of it.
+func _become_now() -> void:
+	if _become_done:
+		_becoming = ""   # it had already: only the last of the moment is cut short
+		return
+	_become_done = true
+	var s := _brain.get_self()
+	s.be_own(_becoming)
+	_form.set_own(_becoming, s.own["coats"], s.bond)
+	_set_form(_form.species(), _form.variant())
+	_hop_squash = 1.0
+	_perk = 1.0
+	_spawn_emote("love")
+	_spawn_emote("delight")
+	form_changed.emit()
+	became_itself.emit(_become_line)
 
 
 ## The drawable animal forms: each pal-registry species whose sheet(s) imported, with how many
@@ -1003,6 +1363,12 @@ func _available_forms() -> Array:
 func _update_daemon_form(delta: float) -> void:
 	if _form == null:
 		return
+	if _becoming != "":
+		_step_becoming(delta)
+		return
+	_update_own_animal(delta)
+	if _brain.get_self().tries.guise() != _form.pretending():
+		_put_on(_brain.get_self().tries.guise())
 	# Bond + identity steer the drift's pull toward the temperament-derived signature form (see
 	# CompanionForm._drift_pick); a directed hold, if active, overrides the drift from inside update().
 	var s := _brain.get_self()
@@ -1013,13 +1379,30 @@ func _update_daemon_form(delta: float) -> void:
 			"player_speed": _player.velocity.length(),
 			"apart": position.distance_to(_player.position),
 			"seated": _player.has_method("is_sitting") and _player.is_sitting(),
+			"comfort": CompanionPerception.effective_follow_near(_cfg, s.bond) if _form.own_species() != "" else 0.0,
 		})
 		feeling = _form_feeling.feeling()
 	if _form.update(delta, s.bond, s.identity, feeling, _form_avoid):
 		_set_form(_form.species(), _form.variant())
-		_perk = 1.0
-		_spawn_emote("delight")
+		if _form.species() == _form.own_species():
+			_perk = 0.6   # itself again: no fuss about it
+		else:
+			_perk = 1.0
+			_spawn_emote("delight")
 		form_changed.emit()
+
+
+# L-14: pretend to be another animal, or drop the act. It goes behind a tree to change, so nothing marks the moment;
+# being itself again is the point of the joke.
+func _put_on(guise: String) -> void:
+	if not _form.pretend(guise, _brain.get_self().bond):
+		return
+	_set_form(_form.species(), _form.variant())
+	_perk = 1.0
+	if guise == "":
+		_hop_squash = 0.6
+		_spawn_emote("delight")
+	form_changed.emit()
 
 
 ## Wear a species + coat: validate it's drawable, load the sheet, and cache that species' layout for
@@ -1033,13 +1416,14 @@ func _set_form(species: String, variant: int) -> void:
 		_form_variant = 0
 		_form_tex = null
 		_form_sheet = {}
-		CrispPixels.dress(self, {})
-		return
-	_form_species = species
-	_form_variant = int(info["variant"])
-	_form_tex = info["tex"]
-	_form_sheet = info["sheet"]
+	else:
+		_form_species = species
+		_form_variant = int(info["variant"])
+		_form_tex = info["tex"]
+		_form_sheet = info["sheet"]
 	CrispPixels.dress(self, _form_sheet)
+	if _live != null:
+		_live.wear(_form_species, _form_variant)
 
 
 func _apply_movement(intent: Dictionary, delta: float) -> void:
@@ -1047,6 +1431,9 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		return
 	var target: Vector2 = intent["move_target"]
 	var speed: float = intent["desired_speed"]
+	if _becoming != "":
+		target = _player.position
+		speed = float(_cfg["walk_speed"]) * 1.5 if _becoming_t <= 0.0 else 0.0
 	# Route the brain's wish through the nav agent: while the straight line is clear this
 	# returns the target untouched (open-field behavior is byte-identical to before); when
 	# a wall is in the way it returns the next corner of a path around it instead. Not
@@ -1068,7 +1455,7 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		if speed > 0.0 and _point_t <= 0.0 and not _rest_on:
 			# Wandering also declines long-way-around routes (see steer_target) — an idle
 			# amble to a spot across a hedge shouldn't become a trek around the maze.
-			var detour := _nav_wander_detour if behavior == "wander" else 0.0
+			var detour := _nav_wander_detour if behavior == "wander" or behavior == "way" or behavior == "try" else 0.0
 			target = _nav_agent.steer_target(position, target, delta, detour)
 		elif not _nav_agent.active_path().is_empty():
 			_nav_agent.reset()
@@ -1079,7 +1466,7 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		# round a wall is being followed, or under an order: GaitRough leaves those exact).
 		desired_velocity = _gait.desired(delta, position, target, speed, velocity, {
 			"behavior": String(intent.get("behavior", "")),
-			"routing": target != (intent["move_target"] as Vector2),
+			"routing": target != (intent["move_target"] as Vector2) or bool(intent.get("exact", false)),
 			"energy": _brain.get_self().needs.energy,
 			"walk_speed": float(_cfg["walk_speed"]),
 			"loose": float(_carry["gait"]),
@@ -1113,7 +1500,11 @@ func _apply_attention(intent: Dictionary, delta: float) -> void:
 		look_target = _hint_look_pos
 	elif _listen_t > 0.0:
 		look_target = _listen_pos
+	elif _becoming != "":
+		look_target = _player.position
 	var to_look := look_target - position
+	_look_to = to_look
+	_at_you = look_target.distance_squared_to(_player.position) < 256.0
 	if to_look.length() > 1.0:
 		_look_dir = _look_dir.lerp(to_look.normalized(), 1.0 - exp(-6.0 * delta))
 	_eye_offset = _look_dir.normalized() * 2.4
@@ -1125,10 +1516,16 @@ func _apply_reactions(reactions: Array) -> void:
 		match r:
 			"hop":
 				_hop_squash = 1.0
+				_cue("hop")
 			"perk":
 				_perk = 1.0
+				_cue("perk")
 			"sigh":
 				_sigh = 1.0
+				_cue("sigh")
+			"bow":   # front down, rump up: come and play (its sheet has no bow, so it crouches)
+				_bow_dip = 1.0
+				_cue("bow")
 			"love":
 				_spawn_emote("love")
 			"delight":
@@ -1177,7 +1574,7 @@ func _refresh_carriage(delta: float) -> void:
 ## The body's squash this frame: the reaction beats, the lying-down pose, and (M-1) how it carries
 ## itself: a little taller when glad and sure of things, a little lower when not.
 func _squash() -> float:
-	return 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) + _rest_squash() \
+	return 0.16 * _perk - 0.12 * _hop_squash - 0.14 * sin(_sigh * PI) - 0.2 * minf(1.0, sin(_bow_dip * PI) * 1.6) + _rest_squash() \
 		+ float(_carry["posture"]) * (1.0 - _rest_vis)
 
 
@@ -1237,6 +1634,7 @@ func _warm_coat(base: Color) -> Color:
 ## Float a fresh emote glyph above the companion. Capped so a pathological burst can't grow
 ## the list without bound (in practice these are rare, earned beats).
 func _spawn_emote(kind: String) -> void:
+	_cue(kind)
 	if _emotes.size() >= 4:
 		_emotes.pop_front()
 	_emotes.append({ "kind": kind, "age": 0.0, "life": float(_cfg.get("expression", {}).get("emote_life", 1.8)) })
@@ -1247,8 +1645,13 @@ func _decay_animation(delta: float) -> void:
 	_hop_squash = maxf(0.0, _hop_squash - delta * 2.5)
 	_perk = maxf(0.0, _perk - delta * 2.0)
 	_sigh = maxf(0.0, _sigh - delta * 0.8)
+	_bow_dip = maxf(0.0, _bow_dip - delta)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
 	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
+	if _point_left > 0.0:
+		_point_left -= delta
+		if _point_left <= 0.0:
+			_point_t = 0.0
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
 	# while the motion-hold below keys off the crisp binary _point_t for an exact stop/go.
 	_point_vis += (_point_t - _point_vis) * (1.0 - exp(-POINT_VIS_RATE * delta))
@@ -1295,6 +1698,14 @@ func _draw() -> void:
 	# procedural rig doesn't map onto a flat sheet, but the reaction beats still read — a perk pops it
 	# up, a hop dips it — and the idle/walk bounce keeps it breathing. Emergent coat warmth still tints
 	# the whole sprite at a high bond, exactly as the pixel-rig path does.
+	if _drawn_live():
+		# Its pose says it all: no squash, sway or dimming on top, only a hop off the ground and a glad one's springy step.
+		self_modulate = _coat_modulate()
+		var rise := 5.0 * sin(_hop_squash * PI) + float(_carry["spring"]) * _live.spring()
+		PalSprite.draw(self, _live.texture(), { "offset": Vector2(0.0, -_perch_shown - rise) }, _live.sheet())
+		_draw_emotes()
+		_draw_point_alert()
+		return
 	if _form_tex != null:
 		var spd := velocity.length()
 		var moving := spd > 6.0
@@ -1442,6 +1853,8 @@ func _draw_point_alert() -> void:
 func _head_y(full_y: float) -> float:
 	if _form_tex == null:
 		return full_y
+	if _drawn_live():
+		return anchor("top").y + full_y + 21.0   # over its head, wherever this pose has it
 	# `full_y` was tuned over a head 21 px up (a 32 px cell, its bottom 8 px below the origin, the head at row 3)
 	return anchor("top").y + (full_y + 21.0) * float(_form_sheet.get("size", 1.0))
 
@@ -1474,5 +1887,7 @@ func form_sheet_info() -> Dictionary:
 func reflection_pose() -> Dictionary:
 	if _form_tex == null:
 		return {}
+	if _drawn_live():
+		return { "tex": _live.texture(), "sheet": _live.sheet(), "look": _look_dir, "speed": 0.0, "time": _time }
 	var facing := velocity.normalized() if velocity.length() > 6.0 else _look_dir
 	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time, "stride": _stride }

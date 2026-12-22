@@ -46,7 +46,7 @@ person's: `skin`, `hair`, `top`, `bottom`, `shoes`, `accent`, `eyes`.
 ## The pixel look
 
 The game draws every character as simple pixel art rendered from its model (decided 2026-12-20). How a kind is
-drawn is data: `gates-of-elyra/tools/rig3d/kinds/<kind>.json`.
+drawn is data: `gates-of-elyra/data/rig3d/<kind>.json`.
 
 - **The camera** looks down **20 degrees**, orthographic, the light fixed at the screen's upper left. The model
   turns for each facing; the camera and the light never do, so the facings always agree.
@@ -60,12 +60,34 @@ drawn is data: `gates-of-elyra/tools/rig3d/kinds/<kind>.json`.
   tone too: a leg passing a leg); then a one-pixel outline in the outline colour.
 - **Small things need cheating**, as a pixel artist cheats: eyes bigger and further round the head than real ones,
   a snout long enough for the eye to sit behind it in profile. A part much narrower than a pixel disappears.
+- **In a true profile the muzzle hides the eye**, so a facing can turn the head a little: the third number of its entry in
+  `facings` is the dial `head_yaw` in degrees, given to the bones as in the `live` block below. None of the five uses it
+  now: at twice the pixels their eyes show in a strict profile.
+
+## Drawn live
+
+*(Off for now: the new fox's poses aren't tuned yet.)* Your own companion can be drawn from its model as you play (the plan's
+"Drawn live"). Its poses then come from rules, not
+from actions, so a kind says how its bones answer each **dial** of a pose (`LivePose.DIALS`: `sit`, `head_yaw`, `ears`,
+`tail_1` and so on). That's the `live` block of `gates-of-elyra/data/rig3d/<kind>.json`:
+
+- `bones` lists the bones that move, parents before children, and for each what a dial does to it: degrees of `pitch`
+  (nose down and tail up are positive), `yaw` and `roll`, turned about the **model's** axes rather than the bone's own, so
+  the numbers mean the same thing on every bone; `y` and `z` in model units; and `scale`, `wide` and `tall` as a share of
+  its size.
+- `walk` names the action its stride is taken from. Everything else is worked out.
+- `gaps` is how far its lowest paw is drawn below the ground line for each of the 16 ways it faces. Don't guess it:
+  `check_live.py` measures it.
+- Every dial has to be answered by some bone, and only real dials named: `tests/test_live_pose.gd` checks.
+- Looking to its side, it too is drawn with its head 24 degrees toward us (`face_side`, in the `live_body` block of
+  `data/companion.json`). Check that a new kind's eye shows at that turn, and give its sheet the same one:
+  `tests/test_live_pose.gd` checks that the two agree.
 
 ## Files
 
 | What | Where |
 |---|---|
 | The Blender file | `art-src/rig3d/<kind>.blend` |
-| The exported model | `gates-of-elyra/assets/rig3d/<kind>.glb` (kept out of the game by a `.gdignore` until Phase 5) |
-| How it's baked | `gates-of-elyra/tools/rig3d/kinds/<kind>.json` |
+| The exported model | `gates-of-elyra/assets/rig3d/<kind>.glb` (Godot imports the fox's, for drawing your own companion live; the others say `skip`) |
+| How it's baked, and drawn live | `gates-of-elyra/data/rig3d/<kind>.json` (its `live` block) |
 | An animal's sheets | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, today's layout (`data/pals.json`) |

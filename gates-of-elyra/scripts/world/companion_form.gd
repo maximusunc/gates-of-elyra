@@ -1,7 +1,7 @@
 class_name CompanionForm
 extends RefCounted
-## The companion's DAEMON FORM — which real animal it currently wears, and TWO ways that changes:
-## the slow, occasional AUTONOMOUS drift (in the spirit of a His Dark Materials daemon that shifts
+## The companion's FORM — which real animal it currently wears, and TWO ways that changes:
+## the slow, occasional AUTONOMOUS drift (an old kind of story: a companion spirit that shifts
 ## shape on its own), and a DIRECTED override the player invokes. Pure decision logic: it holds the
 ## current species + coat, a drift timer, and a directed-hold timer, and answers "what am I wearing
 ## now?" It draws nothing and knows nothing about sprites — the view hands it a plain list of drawable
@@ -33,6 +33,21 @@ extends RefCounted
 ## may not choose here (a world keeps its secret's shape out, so nothing is given away); the
 ## signature and the plain drift are untouched by it. With no feeling passed (null), update() is
 ## exactly the old clock, so EncounterPal and every earlier seeded test are unchanged.
+##
+## ITS OWN ANIMAL (L-13). Until set_own() is called, all of the above holds. Once it has an animal of
+## its own, that animal is who it is and every other shape is a visit:
+##   * it is its own animal from the moment it appears, and it always wears the same coat. Its other
+##     shapes each have one coat too, so its cat is always the same cat.
+##   * a feeling still moves it (L-1), but only at the moment the feeling BEGINS, only when it has
+##     been itself for a while (`home`, longer with bond), and only for a minute or two (`visit`).
+##     Then it is itself again, whatever it feels. A feeling its own animal already answers changes
+##     nothing.
+##   * there is no random drift any more: left alone, it stays what it is.
+## Asking for a shape and postpone_drift() work exactly as before; afterwards it goes back to its own.
+## Which animal it starts as, and its coat as each, come from the temperament it was born with
+## (animal_at_heart, coats_for). Over many hours the animal leans toward how you play (PlayStyle), so
+## set_own() may be called again, rarely, with another; while it is on its way there, its visits favour
+## that one (set_lean). All of it is saved with the companion (CompanionSelf.own).
 
 const DEFAULT_INTERVAL := [45.0, 120.0]  # seconds between autonomous shifts if unconfigured
 
@@ -61,6 +76,15 @@ var _felt := ""                 # the feeling last seen
 var _neutral_time := 0.0
 var _rest_rolled := false
 var _hold_timer := 0.0          # seconds left on the directed hold
+# Its own animal (L-13). "" = it has none, and nothing below is used.
+var _own := ""
+var _coats: Dictionary = {}     # species -> the one coat this companion has as that animal
+var _own_cfg: Dictionary = {}
+var _lean := ""                 # the animal it's on its way to being: a visit is to that one, when the feeling allows
+var _home := 0.0                # seconds it must still be itself before a feeling may move it
+var _visit := 0.0               # seconds left of the visit to another shape
+var _onset := 0.0               # seconds left in which the feeling that just began may move it
+var _guise := ""                # L-14: the animal it's pretending to be, for a joke; it stays so until it's told to stop
 
 
 ## forms: [{ species: String, variants: int }] the view can draw. cfg: the companion config's
@@ -89,6 +113,9 @@ func _init(forms: Array, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
 		_min_gap = float((feel as Dictionary).get("min_gap", _min_gap))
 		_rest_after = float((feel as Dictionary).get("rest_after", _rest_after))
 		_rest_bias = [float((feel as Dictionary).get("rest_bias_low", 0.0)), float((feel as Dictionary).get("rest_bias_high", 0.0))]
+	var own: Variant = cfg.get("own", {})
+	if own is Dictionary:
+		_own_cfg = own
 	if not _forms.is_empty():
 		_pick(-1)          # random initial form
 		_arm()
@@ -114,11 +141,127 @@ func directed_species() -> String:
 	return _directed
 
 
-## The SIGNATURE species — the drawable species whose authored temperament profile is nearest
-## (Euclidean over curiosity/energy/clinginess) to the companion's identity traits. "" when no
-## profiles are configured or none of the drawable forms has one. Ties break by _forms order (the
-## first listed wins). Pure and deterministic — draws no RNG.
+## Give it an animal of its own (L-13), and the coat it has as each: it is that animal from this moment. `bond` paces
+## how long it stays so before a feeling may first move it. Nothing happens if that animal can't be drawn here.
+func set_own(species: String, coats: Dictionary, bond: float = 0.0) -> bool:
+	if not _has_species(species):
+		return false
+	_own = species
+	_coats = coats
+	_directed = ""
+	_guise = ""
+	_hold_timer = 0.0
+	_wear_species(species, coat_of(species))
+	_come_home(bond)
+	return true
+
+
+## The animal how you play is slowly making it ("" when it is staying what it is).
+func set_lean(species: String) -> void:
+	_lean = species
+
+
+## Whether it is itself just now, and free to change: nothing asked it for a shape or needs the one it's in.
+func is_at_home() -> bool:
+	return _own != "" and _species == _own and _hold_timer <= 0.0 and _gap <= 0.0
+
+
+## Pretend to be another animal for a while, as a joke on you (L-14), or ("") drop the act and be itself. Only from being
+## itself, and only while nothing else has a say in its shape: anything you ask of it wins. True when what it wears has
+## changed.
+func pretend(species: String, bond: float = 0.0) -> bool:
+	if species == _guise or _own == "":
+		return false
+	if species != "" and (not _has_species(species) or not (is_at_home() or _guise != "")):
+		return false
+	_guise = species
+	var before := _species
+	_wear_species(species if species != "" else _own)
+	if species == "":
+		_visit = 0.0
+		_come_home(bond)
+	return _species != before
+
+
+## The animal it's pretending to be ("" when it isn't).
+func pretending() -> String:
+	return _guise
+
+
+## "a cat", "an owl": an animal in words.
+static func in_words(species: String) -> String:
+	return ("an " if species.left(1) in ["a", "e", "i", "o", "u"] else "a ") + species
+
+
+## The animal it is, whatever it's wearing just now; "" when it has none of its own.
+func own_species() -> String:
+	return _own
+
+
+## The one coat this companion has as `species`, or -1 when it has none in particular.
+func coat_of(species: String) -> int:
+	return int(_coats[species]) if _coats.has(species) else -1
+
+
+## Which animal a companion born with this temperament is, of the ones that can be drawn: the one whose profile leans
+## the same way from the middle of all the animals as this birth leans from what's usual (`usual`: each trait's average
+## at birth). Comparing the leanings, and not the traits themselves, is what makes every animal about as likely as any
+## other: births cluster near the usual, which on its own is nearest the fox. Pure; "" with no profiles.
+static func animal_at_heart(birth: Dictionary, usual: Dictionary, forms: Array, profiles: Dictionary) -> String:
+	var names: Array = []
+	for f in forms:
+		if profiles.get(String(f["species"])) is Dictionary:
+			names.append(String(f["species"]))
+	if names.is_empty():
+		return ""
+	var keys: Array = usual.keys()
+	var mean := {}
+	var spread := {}
+	for k in keys:
+		var m := 0.0
+		for sp in names:
+			m += float(profiles[sp].get(k, 0.5))
+		mean[k] = m / names.size()
+		var v := 0.0
+		for sp in names:
+			v += pow(float(profiles[sp].get(k, 0.5)) - float(mean[k]), 2.0)
+		spread[k] = maxf(sqrt(v / names.size()), 0.0001)
+	var best: String = names[0]
+	var best_fit := -INF
+	for sp in names:
+		var dot := 0.0
+		var size := 0.0
+		for k in keys:
+			var lean := (float(profiles[sp].get(k, 0.5)) - float(mean[k])) / float(spread[k])
+			dot += (float(birth.get(k, usual[k])) - float(usual[k])) * lean
+			size += lean * lean
+		var fit := dot / maxf(sqrt(size), 0.0001)
+		if fit > best_fit + 0.000001:
+			best_fit = fit
+			best = sp
+	return best
+
+
+## The coat a companion born with this temperament has as each animal: { species: coat }. Pure, and the same every time.
+static func coats_for(birth: Dictionary, forms: Array) -> Dictionary:
+	var mark := ""
+	var keys: Array = birth.keys()
+	keys.sort()
+	for k in keys:
+		mark += "%s%d|" % [k, roundi(float(birth[k]) * 10000.0)]
+	var out := {}
+	for f in forms:
+		out[String(f["species"])] = posmod(hash(mark + String(f["species"])), maxi(1, int(f["variants"])))
+	return out
+
+
+## The SIGNATURE species — its own animal, once it has one (L-13). Until then, the drawable species whose
+## authored temperament profile is nearest (Euclidean over curiosity/energy/clinginess) to the companion's
+## identity traits. "" when no profiles are configured or none of the drawable forms has one. Ties break by
+## _forms order (the first listed wins). Pure and deterministic — draws no RNG.
 func preferred_species(identity: Dictionary) -> String:
+	if _own != "":
+		return _own
 	var best := ""
 	var best_dist := INF
 	for form in _forms:
@@ -144,9 +287,13 @@ func preferred_species(identity: Dictionary) -> String:
 func instruct(species: String, bond: float, variant: int = -1) -> bool:
 	if not _has_species(species):
 		return false
+	_guise = ""
 	_wear_species(species, variant)
 	_directed = species
 	_hold_timer = maxf(0.0, lerpf(float(_hold[0]), float(_hold[1]), clampf(bond, 0.0, 1.0)))
+	_visit = 0.0
+	if species == _own:
+		_come_home(bond)
 	return true
 
 
@@ -174,14 +321,67 @@ func update(delta: float, bond: float = 0.0, identity: Dictionary = {}, feeling:
 		_arm()                # ...and count a fresh drift interval from here
 		_gap = maxf(_gap, _min_gap)  # ...and a feeling waits its turn too (unused by the old clock)
 		return false          # the worn form persists until the next drift morph
-	if not _enabled or _forms.size() < 2:
+	if not _enabled or _forms.size() < 2 or _guise != "":
 		return false
+	if _own != "":
+		return _update_own(delta, bond, feeling, avoid)
 	if feeling != null:
 		return _update_felt(delta, bond, identity, String(feeling), avoid)
 	_timer -= delta
 	if _timer > 0.0:
 		return false
 	return _drift_pick(bond, identity)
+
+
+## Its own animal, and short visits to the others (L-13, see the header). Returns whether the worn species changed.
+func _update_own(delta: float, bond: float, feeling: Variant, avoid: Array) -> bool:
+	_gap = maxf(0.0, _gap - delta)   # an asked-for shape just lapsed, or something needs it to keep its shape
+	var felt := "" if feeling == null else String(feeling)
+	_onset = maxf(0.0, _onset - delta)
+	if felt != _felt:
+		_felt = felt
+		_onset = float(_own_cfg.get("onset", 6.0)) if felt != "" else 0.0
+	if _species != _own:
+		_visit -= delta
+		if _visit > 0.0 or _gap > 0.0:
+			return false
+		_wear_species(_own)
+		_come_home(bond)
+		return true
+	_home -= delta
+	if _home > 0.0 or _gap > 0.0 or _onset <= 0.0:
+		return false
+	_onset = 0.0
+	var fits: Array = _feel_species.get(felt, [])
+	if fits.has(_own):
+		return false   # it already is what it feels
+	var choices: Array = []
+	for sp in fits:
+		if _has_species(String(sp)) and not avoid.has(sp):
+			choices.append(String(sp))
+	if choices.is_empty():
+		return false
+	var pick := String(choices[_rng.randi_range(0, choices.size() - 1)])
+	_visit = _between("visit", [60.0, 140.0], [45.0, 100.0], bond)
+	if choices.has(_lean):
+		pick = _lean
+		_visit *= float(_own_cfg.get("lean_longer", 1.6))
+	_wear_species(pick)
+	return true
+
+
+## It is itself again, and will be for a while: longer the deeper the bond.
+func _come_home(bond: float) -> void:
+	_home = _between("home", [70.0, 150.0], [240.0, 600.0], bond)
+	_onset = 0.0
+
+
+## A time from the range `<key>_low` to the range `<key>_high`, by bond.
+func _between(key: String, low: Array, high: Array, bond: float) -> float:
+	var a: Array = _own_cfg.get(key + "_low", low)
+	var b: Array = _own_cfg.get(key + "_high", high)
+	var k := clampf(bond, 0.0, 1.0)
+	return _rng.randf_range(lerpf(float(a[0]), float(b[0]), k), lerpf(float(a[1]), float(b[1]), k))
 
 
 ## Form as feeling (see the header). Returns whether the worn species changed.
@@ -291,6 +491,8 @@ func _wear_species(species: String, variant: int = -1) -> void:
 	var form: Variant = _form_for(species)
 	if form == null:
 		return
+	if variant < 0:
+		variant = coat_of(species)   # its own coat as that animal, once it has one (L-13)
 	var n := maxi(1, int(form["variants"]))
 	_species = species
 	_variant = clampi(variant, 0, n - 1) if variant >= 0 else _rng.randi_range(0, n - 1)

@@ -102,6 +102,7 @@ class Sheet extends RefCounted:
 			"frame": [CELL * k, CELL * k], "scale": 1.0 / k, "below": FOOT,
 			"fps": 10.0, "walk_frames": 8, "idle_frame": 8,
 			"dirs": {"down": 0, "side": 1, "up": 2},
+			"neck": float(anchors.get("shoulder", 10.0)),   # (above it is the face: ScratchLook keeps it clean)
 		}
 		if complete:
 			c["sit_frame"] = 9

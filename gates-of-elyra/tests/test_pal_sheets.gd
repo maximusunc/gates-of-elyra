@@ -11,6 +11,7 @@ static func run_all() -> int:
 	fails += _test_rigged_animals_keep_their_size()
 	fails += _test_portraits()
 	fails += _test_dressing()
+	fails += _test_redrawn_in_a_medium()
 	return fails
 
 
@@ -98,4 +99,36 @@ static func _test_dressing() -> int:
 	CrispPixels.dress(b, fox)
 	fails += _ok(b.material == null, "in the brick world it's plain bricks")
 	b.free()
+	return fails
+
+
+## Underroot and the other worlds with a medium of their own redraw a whole sheet, 3 texels to a game px. Too wide for a
+## phone's textures, it is folded; it must never be left as it is, which is a plain-pixel animal in a painted world.
+static func _test_redrawn_in_a_medium() -> int:
+	var fails := 0
+	var folded := 0
+	for sp in ["cat", "fox", "wolf", "rabbit", "bird"]:
+		var info := PalView.sheet_info(sp, 0)
+		var s: Dictionary = info["sheet"]
+		var frame := Vector2(s["frame"][0], s["frame"][1])
+		var cells := Vector2i((info["tex"] as Texture2D).get_size() / frame)
+		var cell := frame * ScratchLook.OUT_PX / float(s["density"])
+		var plan := ScratchLook.layout(cells, cell)
+		var size: Vector2i = plan["size"]
+		var cfg := { "wrap": plan["wrap"], "wrap_rows": cells.y }
+		folded += 1 if int(plan["wrap"]) > 0 else 0
+		var places := {}
+		var inside := size.x <= ScratchLook.MAX_SIDE and size.y <= ScratchLook.MAX_SIDE
+		for r in cells.y:
+			for c in cells.x:
+				var at := PalSprite.cell_at(cfg, c, r)
+				places[at] = true
+				inside = inside and (at.x + 1) * cell.x <= size.x and (at.y + 1) * cell.y <= size.y
+		fails += _ok(inside and places.size() == cells.x * cells.y, "redrawn, the %s's sheet fits (%s), every cell in its own place" % [sp, size])
+	fails += _ok(folded > 0 and PalSprite.cell_at({}, 9, 2) == Vector2i(9, 2), "a wide one is folded, any other is as it was")
+	var n := Node2D.new()
+	OtherworldLook.apply(n, { "ink": {} })
+	CrispPixels.dress(n, PalView.sheet_info("fox", 0)["sheet"])
+	fails += _ok(n.material == null and n.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "and there it's drawn as smooth art, not crisp pixels")
+	n.free()
 	return fails

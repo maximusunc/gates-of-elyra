@@ -155,8 +155,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Pixel-art pipeline (2026-07):** ambient-pal sprites are generated
 > from the hand-authored ASCII pixel maps in `gates-of-elyra/tools/pixelart/` (see its README — Pillow is a
 > tools-only dependency; PNGs stay committed). (The players' paper-doll wardrobe sheets were made here too,
-> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/fox/rabbit/
-> bird/wolf) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
+> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` baked the real animal species (cat/fox/rabbit/
+> bird/wolf; all five now come from 3D models instead, see "Animals from 3D rigs") for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
 > rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
@@ -169,7 +169,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
 > maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
 > done** (fox, wolf, cat, rabbit, bird), and the native creatures stay as they are. Plan and decisions:
-> `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`. A baked
+> `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`, how each is
+> baked in `data/rig3d/<species>.json`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
 > `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
 > an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
@@ -225,20 +226,34 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `nav` block in `data/companion.json` (`enabled:false` restores pure wall-sliding); the debug
 > overlay draws the live route as a polyline.
 
-> **Daemon form (2026-07):** the bonded companion now WEARS one of those real animals and, in the
-> spirit of a His Dark Materials daemon, occasionally shifts into a different one. The species is
-> cosmetic and ephemeral (re-rolled each session, never saved, never touching the brain/bond/grown
-> self), decided by a small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by
-> `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
+> **Its shape (2026-07):** the bonded companion WEARS one of those real animals and now and then shifts
+> into a different one. The species is cosmetic (it never touches the brain/bond/grown self), decided by a
+> small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
 > companion draw identically). It IS relayed over the identity packet so a shared world stays coherent
 > (friends see the same animal). Tuned by `daemon_form` in `data/companion.json` (`enabled:false`
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
 >
-> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape now answers the moment, not only a
+> **Its own animal (2026-12, L-13 in `docs/companion-design.md`):** the owner had played a lot and couldn't tell which
+> animal theirs preferred, so every companion is now ONE animal, in one coat (`own` in its self), from the moment it
+> appears and 80 to 90% of the time once bonded; every other shape is a visit of a minute or two, as a feeling begins. In
+> the row of shapes (tap its picture) its own comes first with a small heart, and each shape is shown in this companion's
+> coat as it. The first meeting ends with it as its own animal and says which. A shape you ask for is held as before.
+> **It is born as one and leans toward how you PLAY, over the long run, never how you're acting just now** (the owner's
+> rule). Pure `PlayStyle` (on the self as `style`, saved) keeps five averages over many hours (20 h half-life), each set
+> against a middle player: still or sat = cat, the same ground = rabbit, new ground = bird, looking into things = fox,
+> company (pets, calls, other people) = wolf. Nothing changes in the first 8 hours of play; then another has to have
+> fitted clearly better for 5 more, and 12 h go by before the next. When it changes it trots up to you, runs through its
+> shapes and comes to rest as what it is now, and one line says which and why (`CompanionView._update_own_animal`,
+> `became_itself`); one from before all this shows you which it is, once. The middle player (`usual`, `spread`) is made up:
+> re-centre it from saved styles when there are enough. Tuned by `daemon_form.own` (`enabled: false` restores the older
+> rules) and `play_style` (`enabled: false`: it stays what it was born as). Tests: `test_own_animal`, `test_play_style`,
+> `smoke_own_animal`.
+>
+> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape answers the moment, not only a
 > clock. Pure `FormFeeling` (`scripts/world`) reads calm (you've stopped or sat down: cat, rabbit), lively (you've
 > just arrived, or set off after a rest: bird, fox; it fades) and guarding (apart from you a while, or a dark place:
 > wolf); `CompanionForm.update` takes the feeling, shifts to an animal that answers it (never within 40 s of its last
-> shift), and when the feeling is neutral goes back to its signature animal, more surely with bond. A shape you asked
+> shift; with its own animal on, only as the feeling begins and only for a visit), then goes back to its own. A shape you asked
 > for and a world's `postpone_form_drift` still win. A world's spec can carry `form_mood`: `feelings` adds to a
 > strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
 > feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
@@ -303,6 +318,40 @@ not a blocker** — pick it up if/when a shared world wants it.
 > self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
 > false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
 
+> **Ways of its own (2026-12, L-12 in `docs/companion-design.md`):** small habits that this companion has and yours alone,
+> so you come to know it by them. Five from birth, one of each kind: how it **walks** with you (at your left hand, in front
+> glancing back), how it **lies down** (turns round twice, across your feet), what it does as you **stop or set off**,
+> something growing or living it can't pass (smells flowers, runs round trees), something **made** (says hello to lamps,
+> reads every sign). It picks up a few more over many hours, each from what you do together most (fish, sit, pets, what you
+> look into). The same each time, nearly every time its moment comes; never over anything else it is doing, never in the
+> way of an order. The list is data: `data/ways.json`, 77 habits, each a sentence and a few plain steps, so a new one needs
+> no code. Pure `CompanionWays` (on the self as `ways`, saved) has every rule, `WayRunner` plays the steps, `WayThings`
+> knows what stands about in a world by kind; `WayAction`, `RestAction` and `ComeAction` give them the body, and the brain
+> moves its follow point for how it walks (`exact`, so `GaitRough` leaves it alone). `SeatDirector` lets it lie down its own
+> way before holding it at rest (`lie_down_by_you`). A world names nothing: a new prop type is recognised by the words in
+> its name (`kinds` in `data/ways.json`), and `test_companion_ways` fails if a world has fewer than four kinds of thing.
+> Tuned by `ways` in `data/companion.json` (`enabled: false` turns them off); the debug readout lists its habits in plain
+> words. Tests: `test_companion_ways`, `smoke_ways`; look with `tests/film_companion.gd -- ... ways=<id>`.
+
+> **It tries things on you (2026-12, L-14 in `docs/companion-design.md`):** now and then it does some small cheeky thing to see
+> what you'll do, and what gets a reaction it does again. Twelve so far: standing about, it hides behind a tree and peeps out,
+> dashes off and looks back, pounces at your feet, creeps up behind you, goes behind a tree and comes out as another animal;
+> walking, it leaps out as you pass or sits down in your path; as you walk up to it, it skips back out of reach. **What you did**
+> is read from the next few seconds: going over to it, stopping for it, turning to look, catching it and always a pet are a yes;
+> walking off, or calling it away from the in-your-face ones, a no; nothing at all a mild no; you not being there doesn't count.
+> The ones you like it does more, the ones that get nowhere it drops for hours, and one you've liked twice is the two of
+> you's own game, among the first things it does in a world. The first is about a minute after you arrive, then every few
+> minutes. Never on you while you're hurried, seated, fishing or have something open; any order ends it at once; ignoring it is
+> never a failure; the player is never told. The list is data (`data/tries.json`). Pure `CompanionTries` (on the self as
+> `tries`, saved) has every rule, `TryRunner` plays the steps (a `WayRunner` that watches you), `HidingPlaces` knows where it
+> can't be seen; `TryAction` (social band) gives it the body. **Where it can hide** is `data/cover.json`, measured from the tree
+> pictures by `gates-of-elyra/tools/gen_cover.py`: run that again when a world's trees change or for a new world. While it's
+> hidden nothing gives it away (`CompanionView.is_hiding`: the crown stays solid, no marks), and while it's another animal
+> (`CompanionForm.pretend`) its portrait keeps its own (`portrait_form`). While it plays, a pet reaches it from further off
+> (`pet_reach`). Tuned by `tries` in `data/companion.json` (`enabled: false` turns them off); the debug readout has a "tries on
+> you:" line, and Developer mode offers "Try a trick on me (dev)". Tests: `test_companion_tries`, `smoke_tries`; look with
+> `tests/film_companion.gd -- ... try=<id> ...`.
+
 > **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
 > for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
 > competent** rule: its feelings change HOW it does things and what it does unasked, never WHETHER it gets things right
@@ -358,6 +407,23 @@ not a blocker** — pick it up if/when a shared world wants it.
 > most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
 > "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
+> **Your companion, drawn live (2026-12-21; OFF for now):** switched off when the realistic fox came in (the owner's
+> choice), until its live poses are tuned for the new model (`docs/3d-character-rigs-plan.md`, "Drawn live", lists what that
+> takes). When it's on: the owner's decision: your OWN companion is drawn
+> from its 3D model as you play, and everyone else's stays on sheets (baked from the same model). So its pose can
+> answer the moment: its head follows its eyes while its body walks on (always with its face in view, unless it looks
+> at something behind it), it looks up at you, its tail and ears carry its mood, it sits when it means to stay, lies
+> down, stretches, bows, points. Pure `LivePose` (`scripts/world`) turns plain facts into dials; `LiveRig` turns the
+> dials into bones and a picture in the baker's own pixel look (`data/rig3d/<kind>.json`, `assets/rig3d_*.gdshader`);
+> `LiveBody` gives it to `CompanionView` in place of the sheet. **A pose is only ever a picture:** it never moves or
+> delays the companion. Only the fox has a model; any other shape, a world that remakes everyone (Clickton's bricks, and
+> the ones redrawn in their own medium, whose `ScratchLook` redraws a sheet once and keeps it: `CompanionView._remade`) and
+> whatever needs a whole sheet (`form_sheet_info`) use the sheet, and so does a device that turns out not to be able to
+> draw it (`LiveBody` looks at one picture, once a session). Tuned by `live_body` in `data/companion.json` (`enabled: false` puts everyone back on
+> sheets); Developer mode offers "Companion from its sheet (dev)", and the debug readout has a "body:" line. Tests:
+> `test_live_pose`, `smoke_live_body`, `tools/rig3d/check_live.py` (live against baked, pixel by pixel); look with
+> `tests/shot_live_pose.gd` and `tests/film_companion.gd`. See `docs/3d-character-rigs-plan.md`, "Drawn live".
+
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
 > small flock of wild, **shape-shifting** creatures milling around the player (every animal re-rolls
@@ -365,7 +431,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > never player-picked — roams a disc centred on the player a little bigger than the screen. Examining
 > a wild one earns a polite "no spark" line and it walks off; examining the true one plays a little
 > bonding ceremony (it stills, meets your eye, bounds over, flickers ecstatically through its shapes,
-> settles with hearts), then the real companion steps out of the flock wearing that very animal, and
+> comes to rest as its own animal with hearts), then the real companion steps out of the flock wearing that very animal, and
 > the bottom-right companion radial appears for the first time. Client-side and personal (a friend
 > just sees your ordinary companion while you search); ambient pals stand aside during the search so
 > every visible animal belongs to it. Built as `EncounterDirector` + `EncounterPal` (presentation)
@@ -456,10 +522,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Art: `gates-of-elyra/tools/gen_clickton.py` over `tools/brickart/bricks.py` (an oblique voxel renderer; Pillow
 >   only). Layout and lore: `tools/gen_clickton_world.py`. Pack builds pick the world up with no wiring.
 
-> **Drifthallow (2026-11):** the pilot of the template for the next worlds: a **snowfield at blue hour**
+> **Drifthallow (2026-11, redrawn 2026-12):** the pilot of the template for the next worlds: a **snowfield** (now a woodblock print)
 > (3200×2400): deep untouched snow, snow-laden pines, frozen birches, a frozen lake, and footprints
-> (yours, your companion's, friends') that are soft dents filling back in (`GlowTrail`'s `snow` style).
-> Reached through the Gateway (featured); its own snow terrain/litter atlas and trees through the `art`
+> (yours, your companion's, friends') that are cut into the snow and fill back in (`GlowTrail`'s `snow` style).
+> Reached through the Gateway (featured); its own look through the `art`
 > block. **Secret:** a snow-hare's den holding a frost-flower that never melts. The hare's tracks are
 > invisible; only the companion wearing a **fox** can read them. As you come near the scent spot your
 > companion, in any shape, stops and points toward it (range and frequency by bond, like the Riverbank);
@@ -467,7 +533,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **leads** you along the trail (`GuideAction` on the command band, driven by the pure `TrailGuide` through
 > `TracksDirector`), laying bright paw-prints, waiting if you fall behind; in any other shape it just
 > plays in the snow. New reveal type `tracks` (server checks "this world, standing at it", like
-> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow.py`; layout, lore and the secret:
+> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow_wood.py`; layout, lore and the secret:
 > `tools/gen_drifthallow_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Drifthallow (pilot)").
 
@@ -659,15 +725,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > steps of clear view. Reached through the Gateway (featured). The fog is `MistVeil` (a world-space shader rendered small into a SubViewport and stretched over the view on a camera-following layer, with every lantern/door baked once into a light mask,
 > `assets/mist.gdshader`, tuned by the spec's `atmosphere.fog`); lanterns, lit doors, your companion and friends
 > each thin it into a small pocket, so it stays cozy and navigable. Steam is `SteamPuffs` (`atmosphere.steam`).
-> Bathhouses are `BathhouseView` (a `BuildingView` in timber and tile, spec `"view": "bathhouse"`); boardwalks
+> Everything is **ink wash** (see "Each world in its own medium"). Bathhouses are `InkHouseView` (one painted picture each, spec `"view": "bathhouse"`); boardwalks
 > are `plates`. **Secret:** a little bronze bell, ringing too faintly for you to hear, in the north-west. Only
 > your companion hears it, and only when it is calm and settled beside you (you still or slow, it close and
 > standing easy); its gaze turns toward the sound and its ears prick, and that body language is the only
 > compass (no arrow, no marker). Bond shapes the hearing range, how fast it settles and how true its aim is; the
 > bell shows through the mist only up close. New reveal type `listen` (server checks "this world, standing at
 > it"). Pure `ListenGuide` (`scripts/world`, tested) over `ListenDirector` (`mechanics/`), and
-> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow.py`
-> over `tools/pixelart/steamhollow.py`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
+> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow_ink.py`
+> over `tools/inkart/`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
 > finer choice is listed, open for review, in `docs/home-world-and-secrets-design.md` ("Steamhollow").
 
 > **Hollowsong (2026-11):** an **echo canyon** at sunset (3600x2600): banded red cliffs, wind-carved arches
@@ -684,16 +750,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 > and the answering stone is claimed through the usual flow. The companion notices the cave and points at it as
 > you come near (by bond). Cliffs are `CliffView` (a `BuildingView`, spec `"view": "cliff"`, an `arch` opening
 > with `solid_rects` for its legs); the cliffs' edges ARE the echo walls. `EchoGuide` + `HowlDirector`
-> (`mechanics/`). Art: `gates-of-elyra/tools/gen_hollowsong.py` over `tools/pixelart/hollowsong.py`; layout, lore and
+> (`mechanics/`). Art: pastel, `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/`; layout, lore and
 > the secret: `tools/gen_hollowsong_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Hollowsong").
 
 > **Underroot (2026-11):** **caves beneath the great tree** (2800x2100): twisting root tunnels and nine
 > chambers, in the dark. You see only a small soft circle round yourself; glow-moss, glowcaps and your
 > companion's own light each thin the dark into a pocket, so it is hushed and safe-dark, not scary. The dark
-> is `MistVeil` again, configured (`atmosphere.fog`: near-black colour, steady, `lit` glow-moss props), with no
-> new shader. The tunnel walls are the spec's `hedges` (axis-aligned segments, so the nav grid understands
-> them) drawn through the art block's `hedge` tile as roots; the maze is generated (seeded DFS plus a few
+> is `MistVeil` again, configured (`atmosphere.fog`, `lit` glow-moss props; its look is now scratchboard, see "Each world in
+> its own medium"). The tunnel walls are the spec's `hedges` (axis-aligned segments, so the nav grid understands
+> them) drawn as braided roots; the maze is generated (seeded DFS plus a few
 > loops, searched until the way to the heart is about 55 cells). Reached through the Gateway (featured).
 > **Secret:** the root-heart, a glowing seed deep in the tangle. The tunnels are hard to steer in the dark,
 > so you DELEGATE: tap your companion, choose **Go look** (now also offered where the secret is led to,
@@ -704,9 +770,47 @@ not a blocker** — pick it up if/when a shared world wants it.
 > behind; if you PUSH AHEAD of it along its route it holds back and in the end lets the lead go (never a
 > failure: ask again); a Call ends the lead, a Pet is enjoyed and the lead carries on. Bond shapes its pace,
 > patience and how far it leads per ask. Its light swells while it leads, so every state reads in the dark.
-> Art: `gates-of-elyra/tools/gen_underroot.py` over `tools/pixelart/underroot.py`; layout, lore and the secret:
+> Art: `gates-of-elyra/tools/gen_underroot.py` over `tools/scratchart/underroot.py`; layout, lore and the secret:
 > `tools/gen_underroot_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Underroot").
+
+> **Each world in its own medium, starting with Underroot (2026-12):** the owner's direction: pixel art was only the easy
+> start; each world should be drawn in an art medium that reflects it, and **the world redraws you** (players, companions and
+> creatures, in their own shapes and colours). The plan per world, what's decided and what's open: `docs/world-mediums-design.md`.
+> **Underroot is scratchboard:** `@3x` art (`HiArt`; three texels a game px, drawn at a third, smooth) from
+> `gates-of-elyra/tools/scratchart/`, baked by `gen_underroot.py`; a coloured light MULTIPLIED over it, so black stays black
+> (`MistVeil` with the fog's `"medium": "scratch"`, `assets/scratch_dark.gdshader`); one floor shader whose scratches crowd
+> where that light is stronger (`ScratchGround`, a `ground` entity whose render is `"scratch"`); walls drawn once
+> (`ScratchWalls`, the hedge entity's `strips`); and everyone's sheet redrawn once on the GPU and kept (`ScratchLook`,
+> `actor_look.scratch`). No soft halos there: light is scratched round a thing. HUD and item icons are unchanged. Look with
+> `tests/shot_underroot.gd`.
+> **Steamhollow is ink wash, and bright:** the mist is bare paper coming back over the drawing (`MistVeil`, `"medium":
+> "ink"`, `assets/ink_mist.gdshader` + `ink_paper.gdshader`), lamps are colour bled into it, colour is kept for warm
+> things, hot water and people; one ground shader (`InkGround`), everyone redrawn by the same step (`actor_look.ink`,
+> `assets/ink_actor.gdshader`). `@3x` art in `assets/sprites/ink/`. Look with `tests/shot_steamhollow.gd`.
+> **Drifthallow is a woodblock print, and bright:** snow is unprinted paper, a drift a cut edge with blue wiped away below it,
+> ice a plank's grain (`WoodGround`, `assets/wood_ground.gdshader`; `ground` render `"wood"`), the top of the screen wiped dark
+> (`atmosphere.bokashi`, in the vignette), everyone redrawn by the same step (`actor_look.wood`, `assets/wood_actor.gdshader`),
+> and everything pressed into the snow drawn by `SnowCut`. `@3x` art in `assets/sprites/wood/`, from
+> `tools/gen_drifthallow_wood.py`. Look with `tests/shot_drifthallow.gd`.
+> **Stillglass is a glass painting:** enamel on the back of a pane, the lake silver leaf behind it with a gold thread inside its
+> edge (`GlassGround`, `assets/glass_ground.gdshader`; `ground` render `"glass"`), a still gleam across the picture
+> (`atmosphere.pane`, in the vignette), everyone redrawn by the same step (`actor_look.glass`, `assets/glass_actor.gdshader`).
+> The lake is ONE smooth outline, the spec's `shore` (`PondShape.outline_in`), read by the drawing, the reflections and fishing
+> instead of its ponds. `@3x` art in `assets/sprites/glass/`, from `tools/gen_stillglass_glass.py`. Look with
+> `tests/shot_stillglass.gd`.
+> **Ebbmere is watercolour:** the sand is a finished drawing and the sea is wet paint moving over it (`WashGround`,
+> `assets/wash_ground.gdshader`; `TideLayer`, `assets/wash_tide.gdshader`; `ground` render `"wash"`); foam is bare paper,
+> everyone redrawn by the same step (`actor_look.wash`, `assets/wash_actor.gdshader`). **The painted edge is the true
+> waterline:** the sand is so flat that noise on its height moves the edge tens of px, so wobble it in px along the sand, never
+> in elevation; `tests/check_waterline.gd` (needs a renderer, `xvfb-run`) measures it. `@3x` art in `assets/sprites/wash/`. Look
+> with `tests/shot_ebbmere.gd`.
+> **Hollowsong is chalk pastel on dark sandpaper:** colour stays on the paper's high grains and every edge crumbles along them
+> (`assets/grit.gdshaderinc`, shared by all of it): the ground (`GritGround`, `assets/grit_ground.gdshader`; `ground` render
+> `"grit"`), each cliff (one quad, `CliffView`, `assets/grit_cliff.gdshader`), the cave, and every echo, string and swift
+> (`GritGround.chalk()`: a colour's alpha is how many grains it catches). One low sun in the west, so no day cycle. Everyone
+> is redrawn by the same step (`actor_look.grit`, `assets/grit_actor.gdshader`). `@3x` art in `assets/sprites/grit/`. Look with
+> `tests/shot_hollowsong.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -723,8 +827,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `tools/pixelart/lanternfold.py`; layout, lore and the secret: `tools/gen_lanternfold_world.py`. Every finer choice is
 > listed, open for review, in `docs/home-world-and-secrets-design.md` ("Lanternfold").
 
-> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat silver lake, pale reeds, grey-green willows and
-> birches, and a sky that matches the water; reached through the Gateway (featured). The lake mirrors whatever stands on its
+> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat lake of silver leaf, teal willows and amber
+> birches, painted on glass; reached through the Gateway (featured). The lake mirrors whatever stands on its
 > north bank (`ReflectionLayer`, from the spec's `atmosphere.reflections`: actors are flipped nodes running their own drawing
 > code, shore trees are baked flipped quads in view-culled chunks, all clipped to the water by one cheap shader,
 > `assets/reflect.gdshader`, sampling a small bitmap of the lake, `WaterMask`; no render target, no screen read), and its
@@ -735,7 +839,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > reflection goes back to mirroring, progress kept. New reveal type `reflection` (server checks "this world, standing at
 > it"). Pure `ReflectionWalker`, `MirrorGeometry`, `WaterMask` (`scripts/world`, tested) over `ReflectionDirector`
 > (`mechanics/`). The lake's real shoreline is walled with invisible posts (pond collision is off), so you stop at the water
-> you see. Art: `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; layout, lore and the secret:
+> you see. Art: `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/`; layout, lore and the secret:
 > `tools/gen_stillglass_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Stillglass").
 
@@ -744,7 +848,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`TideClock`, `scripts/world`, with an Elixir twin `Server.Tide` held to the same test vectors), 6 minutes a cycle, so
 > everyone sees the same water with no simulation or broadcast (the channel also pushes its clock on join, `Net.server_unix_ms`).
 > The world carries a baked **seabed** (`tide.field`, 16-bit elevation per 16 px cell, `TideField`); the water covers a place
-> whenever the level is over its elevation, drawn by ONE shader over one quad (`TideLayer`, `assets/eb_tide.gdshader`, no render
+> whenever the level is over its elevation, drawn by ONE shader over one quad (`TideLayer`, `assets/wash_tide.gdshader`, no render
 > target) and read by the CPU from the same grid. Open sea (elevation under `deep_elev`) is walled with invisible posts; everything
 > else is wadeable. **Secret:** a sand-dollar that rises only at the lowest tide. While the tide is out your companion sniffs out
 > buried spots (`DigSense`, `DigPlan`: alive spots and what they hold are hashed from the tide's cycle number, so all clients agree);
@@ -752,7 +856,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > crab, and the far bar gives up the sand-dollar, but only in the low window. New reveal type `tide`: unlike the others the server
 > CAN check it honestly (the low window plus a grace period, `Server.SecretReveal` + `Server.Tide`), still "standing at it". The
 > tide pole (`TideGauge`) and the lighthouse lamp (`LampGlow`) always show where the tide is. `TideDirector` (`mechanics/`) ties it
-> together; art: `gates-of-elyra/tools/gen_ebbmere.py` over `tools/pixelart/ebbmere.py`; layout, lore and the secret:
+> together; art: watercolour, `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/`; layout, lore and the secret:
 > `tools/gen_ebbmere_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Ebbmere").
 
@@ -1032,7 +1136,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
-> `tools/loading/shell_template.html`; edit the template, then re-run.
+> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_0.png` changes: the lobby reads it as
+> it runs, these are baked from it).
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
 > words in `data/welcome.json`):

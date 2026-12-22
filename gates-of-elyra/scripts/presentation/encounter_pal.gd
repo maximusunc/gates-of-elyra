@@ -13,7 +13,8 @@ extends Node2D
 ##                          for a cooldown.
 ##   begin_bond(player)   — THE ONE: freezes, runs the little bonding ceremony (notice → excited
 ##                          hops to your feet → an ecstatic flicker through every shape it knows →
-##                          settles, hearts), then emits bond_finished(species, variant).
+##                          settles as its own animal (turns_out_as), hearts), then emits
+##                          bond_finished(species, variant).
 ##   depart(from)         — the meeting is over and it wasn't the one: drifts off and fades away.
 
 ## The ceremony just finished: the animal it settled as (the form the companion wakes up wearing).
@@ -30,6 +31,8 @@ const BOND_HOP_SPEED := 95.0
 
 var roam_centre := Vector2.ZERO  # centre of the roam disc (the director aims the true one at YOU)
 var wander_radius := 140.0
+## The animal THE ONE turns out to be, once it's found (L-13): { species, variant }. Empty: whatever the flicker lands on.
+var turns_out_as: Dictionary = {}
 
 var _cfg: Dictionary
 var _rng := RandomNumberGenerator.new()
@@ -205,10 +208,11 @@ func _run_bond(delta: float) -> void:
 			_flick_accum = 0.0
 			_flicker_form()
 	elif _anim_t < BOND_DONE:
-		# It settles — as whatever it lands on; the shape was never the point — and the
-		# hearts say the rest.
+		# It settles, as the animal it really is under all the others, and the hearts say the rest.
 		_speed = 0.0
 		if _fire_once("settle"):
+			if not turns_out_as.is_empty():
+				_apply_form(String(turns_out_as["species"]), int(turns_out_as["variant"]))
 			_squash = 0.55
 			_spawn_emote("love")
 		if _anim_t >= BOND_FLICKER_END + 0.3 and _fire_once("love2"):

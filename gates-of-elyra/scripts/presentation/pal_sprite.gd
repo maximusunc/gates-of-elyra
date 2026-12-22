@@ -29,7 +29,8 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
 ##         PalView.foot_gaps: the drawn feet land exactly on the origin), hover (px a floater's underside is drawn
-##         above it), size (the species' size, for hover), density (sheet pixels per game pixel, default 1).
+##         above it), size (the species' size, for hover), density (sheet pixels per game pixel, default 1),
+##         faces_itself (one cell, already facing the right way: a companion drawn live, LiveRig).
 ##
 ## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
 ## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
@@ -42,6 +43,10 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	if ci.has_meta("brick_cell"):
 		dense = maxi(1, int(cfg.get("density", 1)))
 		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), dense)
+	var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # ...and a world with its own medium redraws them in that
+	if not redrawn.is_empty():
+		tex = redrawn[0]
+		cfg = redrawn[1]
 	var look: Vector2 = params.get("look", Vector2.DOWN)
 	look = look.rotated(-PerspectiveView.view_yaw)  # SPIKE (Horizon): face relative to the view
 	var speed: float = params.get("speed", 0.0)
@@ -62,6 +67,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var rf := _facing_row(look, rows)
 	var row := int(rf[0])
 	var flip := bool(rf[1])
+	if bool(cfg.get("faces_itself", false)):
+		row = 0
+		flip = false
 	# A hovering creature (a world's native floater) keeps its motion cycle running at rest, so it
 	# drifts and ripples rather than freezing on the idle frame.
 	var col := 0
@@ -79,7 +87,8 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
 	if clock != null and not StrideClock.flight(cfg).is_empty():
 		offset.y += clock.height(cfg, moving and clock.in_air(cfg), t)   # a bird taking off, or landing
-	var region := Rect2(float(col * fw) / dense, float(row * fh) / dense, float(fw) / dense, float(fh) / dense)
+	var at := cell_at(cfg, col, row)
+	var region := Rect2(float(at.x * fw) / dense, float(at.y * fh) / dense, float(fw) / dense, float(fh) / dense)
 	# A sheet with 2 pixels to a game pixel ("density": Bobbledown's smooth creatures, the animals baked from 3D
 	# rigs) has cells twice the world size, drawn at `scale` 0.5.
 	var sc: float = cfg.get("scale", 1.0)
@@ -120,3 +129,12 @@ static func _facing_row(dir: Vector2, rows: Dictionary) -> Array:
 		-2: return [int(rows.get("up", 4)), false]
 		-3: return [int(rows.get("up_right", 3)), true]
 		_: return [int(rows.get("right", 2)), true]  # 4/-4 = left
+
+
+## Where a cell of the sheet is in the texture. Only a wide sheet redrawn in a world's own medium is folded, into bands
+## `wrap` columns wide (ScratchLook.layout).
+static func cell_at(cfg: Dictionary, col: int, row: int) -> Vector2i:
+	var wrap := int(cfg.get("wrap", 0))
+	if wrap <= 0:
+		return Vector2i(col, row)
+	return Vector2i(col % wrap, row + (col / wrap) * int(cfg.get("wrap_rows", 1)))

@@ -349,6 +349,14 @@ class PickupView extends Node2D:
 	var _alpha := 1.0
 	var _target := 1.0
 	var _lift := 0.0
+	var _pic: Texture2D = null          # assets/sprites/pickup_<kind>@3x.png (or @2x), if the world drew one
+
+	func _ready() -> void:
+		var stem := "res://assets/sprites/pickup_" + kind
+		var suffix := HiArt.suffix(stem)
+		if suffix != "":
+			_pic = load(stem + suffix)
+			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func set_taken(taken: bool, animate: bool) -> void:
 		_target = 0.0 if taken else 1.0
@@ -376,7 +384,10 @@ class PickupView extends Node2D:
 		var small := world_kind or kind in HERBS
 		draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if world_kind:
+		if _pic != null:   # drawn in the world's own medium (Underroot's pebbles)
+			var sz := _pic.get_size() * HiArt.scale_of(_pic.resource_path)
+			draw_texture_rect(_pic, Rect2(up + Vector2(-sz.x * 0.5, 3.0 - sz.y), sz), false, Color(1, 1, 1, a))
+		elif world_kind:
 			SoftGlow.draw(self, up + Vector2(0, -5), 13.0, Color(1.0, 0.96, 0.86, 0.14 * a), 0.8)
 			ItemIcon.draw(self, kind, "material", up + Vector2(0, -6), 14.0, tint, a)
 		elif kind == "driftwood":

@@ -70,6 +70,7 @@ func configure(secret: Dictionary, found: bool = false) -> void:
 	_ripples.name = "EchoRipples"
 	_host.add_child(_ripples)
 	_ripples.configure(_reveal)
+	_ripples.chalk()
 	if not Net.howl_heard.is_connected(_on_howl_heard):
 		Net.howl_heard.connect(_on_howl_heard)
 	if found:

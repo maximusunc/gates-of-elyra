@@ -68,7 +68,7 @@ WIDE = (40, 32)     # a tile, in game pixels
 
 
 def main(kind_name, baked, out, vale=None):
-    kind = json.load(open(os.path.join(HERE, "kinds", kind_name + ".json")))
+    kind = json.load(open(os.path.join(GAME, "data", "rig3d", kind_name + ".json")))
     global WIDE
     WIDE = tuple(kind["cell"])
     density = int(kind.get("density", 1))

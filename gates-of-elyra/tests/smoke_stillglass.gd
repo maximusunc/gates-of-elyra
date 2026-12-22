@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless smoke test for STILLGLASS, the mirror lake. Loads the real World scene from the test fixture as if
 ## we'd come through the Vale's Gateway and checks what makes it its own place:
-##   * it re-skins itself (silver-green trees, silver water) and walls its real shoreline with invisible posts;
+##   * it re-skins itself (a glass painting: enamel turf, a lake of silver leaf inside one smooth outline) and walls its real shoreline with invisible posts;
 ##   * the reflection layer is up: the water's mask, the shore trees' images, the phantoms (trees in the water
 ##     with nothing on the shore) and a waterline under the bank where the walk begins;
 ##   * the secret is the mirror stone (reveal "reflection"): hidden at first, the ReflectionDirector running;
@@ -44,8 +44,16 @@ func _process(_delta: float) -> bool:
 	var secret: Dictionary = spec["secret"]
 	var reveal: Dictionary = secret["reveal"]
 
-	var ground: Color = _world._style.color("ground_top")
-	fails += _check(ground.v > 0.55, "the shore is pale (the sky matches the water)")
+	fails += _check(_world._world_art.get_node_or_null("GlassGround") is GlassGround, "the shore and the lake are painted on glass")
+	var shore := PondShape.outline_in(spec)
+	var sharpest := 0.0
+	for i in shore.size():   # the most the outline turns within about 24 px
+		var a := shore[(i + shore.size() - 1) % shore.size()]
+		var b := shore[i]
+		var c := shore[(i + 1) % shore.size()]
+		sharpest = maxf(sharpest, absf((b - a).angle_to(c - b)))
+	fails += _check(shore.size() > 300 and sharpest < deg_to_rad(20.0), "the lake's edge has no sharp points (turns %.0f degrees at most)" % rad_to_deg(sharpest))
+	fails += _check(_world._world_art.pond_rings() == [shore], "...and everything that asks where the water is gets that edge")
 	var trees := 0
 	for c in _world._scenery.get_children():
 		if c is TreeView:

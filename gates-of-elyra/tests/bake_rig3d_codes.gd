@@ -5,15 +5,13 @@ extends SceneTree
 ##   godot --path gates-of-elyra --script res://tests/bake_rig3d_codes.gd -- <kind.json> <out_dir>
 ## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
 ##
-## <kind.json> (tools/rig3d/kinds/) names the model, the cell size and its density, where the feet stand in the cell, the camera's
-## elevation, the facings (the model turns; the camera and the light don't) and the columns (actions and their
-## frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
-## sheet's size, and <kind>.codes.json, which says what each tone index in it is.
+## <kind.json> (data/rig3d/) names the model, the cell size and its density, where the feet stand in the cell, the
+## camera's elevation, the facings (the model turns; the camera and the light don't; a facing may also turn its head,
+## below) and the columns (actions and their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows)
+## and frame (columns) at K times the sheet's size, and <kind>.codes.json, which says what each tone index in it is.
 ##
-## The code, per texel: red is a TONE index (0.3 + 0.035 a step; a region's base, or its shade on the side away
-## from the light), green how far it is from the camera (0.3 + 0.7 over 3 units), blue the region's weight in the
-## vote down to 1x (0.3 + 0.1 a step). Codes stay in the upper range because very dark output values are crushed
-## on the way out under the Compatibility renderer. Uniforms are floats: int uniforms didn't arrive.
+## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
+## from the light), how far it is from the camera, and its weight in the vote down to 1x.
 
 const K := 4                  # texels a sheet pixel in the code
 const PX_PER_UNIT := 32.0     # the Blender convention (tools/rig3d/blender/elyra_rig3d.py)
@@ -45,8 +43,7 @@ func _run() -> void:
 		return
 	var name := kind_path.get_file().get_basename()
 
-	_code = Shader.new()
-	_code.code = CODE
+	_code = load("res://assets/rig3d_code.gdshader")   # the live companion writes the same codes (LiveRig)
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
@@ -89,6 +86,7 @@ func _run() -> void:
 	var sheet := Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8)
 	for r in facings.size():
 		scene.rotation = Vector3(0, deg_to_rad(float(facings[r][1])), 0)
+		var look := float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
 		for c in columns.size():
 			# Back to rest first: Blender's exporter leaves out a pose whose bones never leave rest, and a pose only
 			# sets the bones it moves, so without this the last pose would linger.
@@ -96,6 +94,7 @@ func _run() -> void:
 			ap.play(columns[c][0])
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
+			_look(skel, kind, look)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
 			var img := _vp.get_texture().get_image()
@@ -108,6 +107,22 @@ func _run() -> void:
 	f.close()
 	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
 	quit(0)
+
+
+## Turns its head `degrees` to its own left, over the pose, the way the live companion does (LiveRig): each bone that
+## answers the dial "head_yaw" takes its share, about the model's own upright.
+func _look(skel: Skeleton3D, kind: Dictionary, degrees: float) -> void:
+	if degrees == 0.0:
+		return
+	var bones: Dictionary = kind.live.bones
+	for bone in bones:   # parents first, so each one's turn carries the next
+		var share := float((bones[bone].get("yaw", {}) as Dictionary).get("head_yaw", 0.0))
+		if share == 0.0:
+			continue
+		var i := skel.find_bone(bone)
+		var over := skel.get_bone_global_pose(skel.get_bone_parent(i)).basis.get_rotation_quaternion()
+		var turn := Quaternion(Vector3.UP, deg_to_rad(degrees * share))
+		skel.set_bone_pose_rotation(i, (over.inverse() * turn * over * skel.get_bone_pose_rotation(i)).normalized())
 
 
 func _abs(p: String) -> String:
@@ -125,7 +140,7 @@ func _load(path: String) -> Node3D:
 	if err != OK:
 		printerr("couldn't load ", path, " (", err, ")")
 		return null
-	return doc.generate_scene(state)
+	return doc.generate_scene(state, FPS)   # its poses at Blender's own frames (30 a second by default, which blurs them)
 
 
 ## Orthographic, looking down by `elev`, its view `cell` units tall, with the origin (the feet) `foot` units above
@@ -173,24 +188,3 @@ func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
 			mat.set_shader_parameter("light_dir", LIGHT.normalized())
 			mi.set_surface_override_material(i, mat)
 	return tones
-
-
-const CODE := """
-shader_type spatial;
-render_mode unshaded, cull_back;
-uniform float base_index;
-uniform float shade_index;
-uniform float shade_below;
-uniform float priority;
-uniform vec3 light_dir;
-varying vec3 world_normal;
-void vertex() {
-	world_normal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-}
-void fragment() {
-	float d = dot(normalize(world_normal), light_dir);
-	float idx = d < shade_below ? shade_index : base_index;
-	float depth = clamp((-VERTEX.z - 18.5) / 3.0, 0.0, 1.0);
-	ALBEDO = vec3(0.3 + idx * 0.035, 0.3 + depth * 0.7, 0.3 + priority * 0.1);
-}
-"""

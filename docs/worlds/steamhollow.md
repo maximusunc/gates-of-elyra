@@ -24,7 +24,7 @@
 > wolf, a fish, a teapot, a bell, a moon. The first is your companion's own animal when the steam knows it, and your
 > companion watches each one go. They rise between you and the middle of the pool, sharp at the core with a soft halo,
 > so they read in the mist, and each one holds a little pocket of clear air while it lasts. Nothing is sent; a friend in
-> the water sees their own. Pure `SteamShapes` (when and which, unchanged) over the director; art `sh_steam_shapes.png`.
+> the water sees their own. Pure `SteamShapes` (when and which, unchanged) over the director; art `ink/steam_shapes@3x.png`.
 > Spec `sh_life.steam_watch`.
 >
 > **Hearing each other:** in the mist you can lose a friend twenty steps away. Your companion can still hear them. When
@@ -86,15 +86,17 @@ All written by `tools/gen_steamhollow_world.py` (seed and fixture), from its "LI
 - Pure rules: `gates-of-elyra/scripts/world/steam_village.gd` (the soak's company, steaming, whom to listen for, the
   bell's ripple), `steam_almanac.gd` (odd days, floating lanterns, nearest lamps), `steam_shapes.gd` (steam-watching).
 - Server: `server/lib/server/worlds/steamhollow.ex` (the fog bell).
-- Art: `gates-of-elyra/tools/gen_steamhollow.py` over `tools/pixelart/steamhollow.py` (the bell frame, the fog bell,
-  sandals, the lost glass bell, the floating lantern, the steam shapes, the glass bell icon). Sounds:
+- Art: **ink wash** (`docs/world-mediums-design.md`), all of it: `gates-of-elyra/tools/gen_steamhollow_ink.py` over
+  `tools/inkart/`, into `assets/sprites/ink/`. Only the glass bell's item icon is still pixel art
+  (`tools/gen_steamhollow.py`). Sounds:
   `gen_chimes.py --prefix sh_fog --notes 45 --hums none --bell 7.0` (the fog bell) and
   `gen_chimes.py --prefix sh_glass --notes 86,93 --hums none --bell 2.4` (the lost bell's tinkle).
 - Shared, additive: `MistVeil.add_pockets` / `set_reach` and `DailyFindDirector.had_today`, so the director uses no
   private members of either.
 - Tests: `tests/test_steam_village.gd`, `test_steam_almanac.gd`, `test_steam_shapes.gd`,
   `tests/smoke_steamhollow_living.gd` (and the original `smoke_steamhollow.gd`), `server/test/steamhollow_test.exs`.
-- Look at it: `tests/shot_steamhollow.gd -- <dir> soak soak_alone steaming bell hearing lanterns lost_bell floats thin`.
+- Look at it: `tests/shot_steamhollow.gd -- <dir> soak soak_alone steaming bell hearing lanterns lost_bell floats thin
+  arrive secret great maple green vent lantern village`.
   Shots in `docs/worlds/shots/steamhollow/`.
 
 ## Open for review

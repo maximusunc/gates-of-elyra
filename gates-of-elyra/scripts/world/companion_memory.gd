@@ -88,6 +88,11 @@ func arrive(world_id: String) -> void:
 		_worlds.erase(oldest)
 
 
+## How many worlds it has been in with you.
+func worlds_known() -> int:
+	return _worlds.size()
+
+
 ## How new this world is to it, 1 (never been) down to 0 (old ground, after `known_after` visits).
 func newness() -> float:
 	if _world == "":

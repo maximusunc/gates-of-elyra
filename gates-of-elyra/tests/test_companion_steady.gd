@@ -17,6 +17,7 @@ static func run_all() -> int:
 	fails += _test_dwell_holds_a_fresh_choice(cfg)
 	fails += _test_keeps_pace_while_you_walk(cfg)
 	fails += _test_fewer_roams_when_bonded(cfg)
+	fails += _test_it_knows_how_long_it_is_staying(cfg)
 	fails += _test_a_look_before_it_goes(cfg)
 	fails += _test_bonded_stays_close(cfg)
 	fails += _test_matches_your_pace(cfg)
@@ -129,6 +130,43 @@ static func _test_fewer_roams_when_bonded(cfg: Dictionary) -> int:
 		with += int(_sim(cfg, 1.0, sd, false, 180.0)["roams"]) + int(_sim(cfg, 1.0, sd, true, 180.0)["roams"])
 		without += int(_sim(off, 1.0, sd, false, 180.0)["roams"]) + int(_sim(off, 1.0, sd, true, 180.0)["roams"])
 	return _ok(with < without * 0.75, "steadier: a bonded companion sets off on fewer roams (%d against %d)" % [with, without])
+
+
+## Its pose asks how long it means to stay (it sits if that's a while). The answer is true, and asking changes nothing.
+static func _test_it_knows_how_long_it_is_staying(cfg: Dictionary) -> int:
+	var asked := CompanionBrain.new(cfg, 61, _bonded(cfg))
+	var left := CompanionBrain.new(cfg, 61, _bonded(cfg))
+	var pos := Vector2(40, 0)
+	var said: Array = []   # what it answered, frame by frame, since it last stopped
+	var last := ""
+	var right := 0
+	var wrong := 0
+	var same := true
+	for i in int(120.0 / DT):
+		var facts := { "companion_pos": pos, "player_pos": Vector2.ZERO, "player_velocity": Vector2.ZERO, "delta": DT, "events": [], "time": i * DT }
+		var intent: Dictionary = asked.update(facts.duplicate())
+		same = same and str(left.update(facts.duplicate())) == str(intent)
+		var b := String(intent["behavior"])
+		if b == "wander" and last == "idle" and said.size() > int(2.0 / DT):
+			if absf(float(said[-int(2.0 / DT)]) - 2.0) < 0.2:
+				right += 1
+			else:
+				wrong += 1
+		if b != "idle":
+			said.clear()
+		else:
+			said.append(asked.staying_for())
+		last = b
+		var to: Vector2 = intent["move_target"] - pos
+		pos += to.limit_length(float(intent["desired_speed"]) * DT)
+	var fails := _ok(right >= 3 and wrong == 0, "two seconds before it potters off it says so (%d times right, %d wrong)" % [right, wrong])
+	return fails + _ok(same, "and asking it changes nothing it does")
+
+
+static func _bonded(cfg: Dictionary) -> CompanionSelf:
+	var s := CompanionSelf.make_default(cfg)
+	s.bond = 1.0
+	return s
 
 
 static func _test_a_look_before_it_goes(cfg: Dictionary) -> int:

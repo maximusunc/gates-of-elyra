@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless smoke test for STEAMHOLLOW, the bathhouse village lost in fog. Loads the real World scene from
 ## the test fixture as if we'd come through the Vale's Gateway and checks what makes it its own place:
-##   * it re-skins itself (damp ground, its own trees, hot-spring water, timber bathhouses, boardwalks);
+##   * it re-skins itself (ink wash: paper ground, its own trees, hot-spring water, painted bathhouses, boardwalks);
 ##   * the fog (MistVeil) and the steam (SteamPuffs) are laid out, and lanterns/doors shine through;
 ##   * the secret is a faint bell (reveal "listen"): it hangs in the world from the start, the
 ##     ListenDirector is running, and the companion's gaze turns toward it only when settled and in range;
@@ -41,17 +41,24 @@ func _process(_delta: float) -> bool:
 	var secret: Dictionary = spec["secret"]
 	var reveal: Dictionary = secret["reveal"]
 
-	var ground: Color = _world._style.color("ground_top")
-	fails += _check(ground.g > ground.r and ground.v < 0.6, "the ground is damp green-grey moss")
+	# Ink wash: a paper ground, a painted picture per bathhouse, and every picture the world names is there.
+	fails += _check(String(_world._style.entity("ground").get("render", "")) == "ink", "the ground is paper and wash")
+	var missing: Array = []
+	for m in RegEx.create_from_string("res://[^\"]+\\.png").search_all(JSON.stringify(spec, "", false).replace("\\/", "/")):
+		if not m.get_string().contains("%s") and not ResourceLoader.exists(m.get_string()):
+			missing.append(m.get_string())
+	fails += _check(missing.is_empty(), "every picture it names exists %s" % [missing])
+	var fog_cfg: Dictionary = spec["atmosphere"]["fog"]
+	fails += _check(float(fog_cfg["clear_radius"]) == 40.0 and float(fog_cfg["fade_radius"]) == 150.0, "about two steps of clear view")
 	var trees := 0
 	var houses := 0
 	for c in _world._scenery.get_children():
 		if c is TreeView:
 			trees += 1
-		elif c is BathhouseView:
+		elif c is InkHouseView and c._pic != null:
 			houses += 1
 	fails += _check(trees > 300, "cedars, maples and willows stand in the mist (%d)" % trees)
-	fails += _check(houses == (spec["buildings"] as Array).size() and houses >= 6, "the bathhouses are timber (%d)" % houses)
+	fails += _check(houses == (spec["buildings"] as Array).size() and houses >= 6, "every bathhouse has its painted front (%d)" % houses)
 
 	# The air: fog and steam.
 	var veil = _world.get_node_or_null("MistVeil")

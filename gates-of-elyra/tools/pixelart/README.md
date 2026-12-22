@@ -2,7 +2,9 @@
 
 > **Note (2026-12):** the game's players are no longer drawn from the paper-doll layers here: they're drawn from the
 > rig (`scripts/presentation/rig/`, docs/player-appearance-design.md "Player revamp"), and `gen_wardrobe.py` is
-> gone. The animals (`animals.py`, `gait.py`, ...) still build on `generator.py` and `walk.py`.
+> gone. The animals (`animals.py`, `gait.py`, ...) still build on `generator.py` and `walk.py`. The game's
+> **fox, wolf, cat, rabbit and bird** aren't drawn here any more either: their sheets are baked from 3D models
+> (`tools/rig3d/bake_pals.py`), and `gen_pals.py` leaves them alone. Their maps stay, as the example the guides below point to.
 
 A procedural pixel-art system for a 2D top-down game: customizable player
 characters (paper-doll layers + palette swaps), daemon companions in the

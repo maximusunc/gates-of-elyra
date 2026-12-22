@@ -21,6 +21,10 @@ static func material() -> ShaderMaterial:
 
 ## Call when `node` changes which sheet it draws (PalView.sheet_info's "sheet").
 static func dress(node: CanvasItem, sheet: Dictionary) -> void:
+	if node.has_meta("redrawn_in"):   # a world with its own medium redraws the sheet as smooth art (ScratchLook)
+		undress(node)
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		return
 	var ours := node.material == null or node.material == _mat
 	if bool(sheet.get("crisp", false)) and ours and not node.has_meta("brick_cell"):
 		node.material = material()

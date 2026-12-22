@@ -1,0 +1,169 @@
+# Each world in its own medium
+
+> **Owner's direction (2026-12):** pixel art became the default because it was the easy place to start, not because it
+> was the plan. The plan was always that **each world is drawn in its own way, one that reflects that world**. What pixel
+> art can't give at 32 px is *expression and richness*, so that's what a medium has to add. Bigger characters or a
+> closer camera are not the goal.
+
+## Decided
+
+- **Worlds are drawn in different art mediums.**
+- **The world redraws you.** Players, companions and creatures are redrawn in the world's medium, keeping their own
+  shape, pose, clothes and colours. You're still yourself, as that world would draw you. (Your own companion is drawn from
+  its sheet in these worlds, never live from its 3D model, even when that's on: `docs/3d-character-rigs-plan.md`, "Drawn live".)
+- **Underroot is scratchboard**, and it's built (below).
+- **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
+- **Drifthallow is a woodblock print**, and bright, and it's built (below).
+- **Stillglass is a glass painting**, and it's built (below).
+- **Ebbmere is watercolour**, and it's built (below).
+- **A new rig for the companion is a separate piece of work**, not part of this.
+
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere and Hollowsong were asked for, and are built)
+
+| World | Medium | Why |
+|---|---|---|
+| The Vale | painted storybook | the home page of the book |
+| Steamhollow | **ink wash, bright (built)** | the mist is bare paper |
+| Underroot | **scratchboard (built)** | light scratched out of the dark |
+| The Ruin | old engraving | a record of something lost |
+| The Maze | embroidered tapestry | the twine, the hedges |
+| Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
+| Thimblewick | botanical illustration | a garden seen very close |
+| Ebbmere | **watercolour (built)** | water doing the drawing |
+| The Riverbank | watercolour | the same, with a river |
+| Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
+| Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
+| Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
+
+Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
+related one.
+
+## How Underroot does it (a pattern for the next)
+
+1. **Art at three texels a game px** (`@3x` files, `HiArt`): one texel a pixel on a 1080p screen. Drawn at a third of its
+   size with smooth filtering, so everything keeps its place. The engine is `gates-of-elyra/tools/scratchart/scratch.py`;
+   the pieces are `scratchart/underroot.py`, baked by `gen_underroot.py`. All drawn in neutral light.
+2. **Light is multiplied, in colour** (`MistVeil`, `"medium": "scratch"`, `assets/scratch_dark.gdshader`). Black stays
+   black; only what is scratched out of it takes the light: warm by you, green by moss, violet by glowcaps. No haze.
+3. **The floor is one shader** (`ScratchGround`, `assets/scratch_ground.gdshader`): scratches that crowd together where
+   the light is stronger, since it reads the same light. Pools are a bright broken edge and contour lines.
+4. **Walls are drawn once** (`ScratchWalls`): braided roots over the same collision as before.
+5. **Everyone is redrawn once** (`ScratchLook`, `assets/scratch_actor.gdshader`, asked for by `actor_look.scratch`):
+   each sprite sheet is redrawn on the graphics card, a row of poses a frame, at three times the detail, then kept.
+   Walking costs nothing extra, and the cuts belong to the sheet, so they don't crawl. Faces are kept clean, with the
+   eyes and mouth left as ink.
+
+## How Steamhollow does it (ink wash, built)
+
+The owner judged one view first (the village street), asked for the circle you can see in to stay as it always was, and
+said yes to the rest. `docs/worlds/shots/steamhollow/` has the pictures; take them again with
+`tests/shot_steamhollow.gd -- <dir> <stages>`.
+
+- **The mist is bare paper** (`MistVeil`, `"medium": "ink"`; `assets/ink_mist.gdshader` measures it small,
+  `assets/ink_paper.gdshader` paints it in the paper's grain): things far off are paler, then not drawn at all. Lamps are
+  drops of colour bled into it. The circle round you is unchanged (`clear_radius` 40, `fade_radius` 150).
+- **Colour is kept for warm things**, the hot water and the people; the rest is grey and a little green.
+- **The ground is one shader** (`InkGround`, `assets/ink_ground.gdshader`): paper, pale washes, flicks of grass, hot water.
+- **Each bathhouse is one painted picture** (`InkHouseView`), baked from its own spec.
+- **Everyone is redrawn** by the same step as Underroot (`ScratchLook`, `actor_look.ink`, `assets/ink_actor.gdshader`):
+  washes of their own colours and one brush line, heavier on the shaded side.
+- **Small things follow:** the bell's ringing is a ring of thin ink, a soaker's ripples are brush strokes, falling leaves
+  are dabs (`ambient_life.leaves.dabs`), a felled tree leaves a painted stump (the tree entity's `stump`).
+- **Art:** `gates-of-elyra/tools/gen_steamhollow_ink.py` over `tools/inkart/` (name pieces to bake only those). The old
+  pixel art is gone, except the glass bell's item icon (HUD and item icons stay as they are in every world).
+
+## How Drifthallow does it (a woodblock print, built)
+
+The owner judged one view first (the west shore of Glasswater), liked it, brightness included, and said yes to the rest.
+`docs/worlds/shots/drifthallow/` has the pictures; take them again with `tests/shot_drifthallow.gd -- <dir> <stages>`.
+
+- **Snow is paper that was never printed.** A drift is a cut edge with one pale blue wiped away below it (*bokashi*). Where
+  the snow is steep, crests are left out, or it reads as a contour map.
+- **Ice is a plank:** one flat blue with the wood's grain in it, deep under the north bank, its cracks left as paper. All of
+  the ground is one quad (`WoodGround`, `assets/wood_ground.gdshader`), nothing per frame.
+- **Clear ice and the skating round are a second, darker block printed over it** (`assets/dh_clear_ice.gdshader`).
+- **The top of the picture is wiped dark to nothing**, as a print's sky is (the vignette's own pass, `atmosphere.bokashi`).
+  The light no longer moves through the day.
+- **Everyone is redrawn** by the same step as the other two (`ScratchLook`, `actor_look.wood`, `assets/wood_actor.gdshader`):
+  flat blocks of their own colours, a bluer block over the shaded side, one carved indigo line, and a sliver of bare paper
+  where the colour missed it.
+- **What's pressed into the snow is cut into it** (`SnowCut`): footprints, angels, a fox's dive, the line you look back along.
+- **Few inks:** blues, a green-black, a brown, the indigo key, and vermilion for small things. On white paper nothing can
+  glow, so the paw-prints a fox reads are solid colour.
+- **Art:** `gates-of-elyra/tools/gen_drifthallow_wood.py` over `tools/woodart/` (name pieces to bake only those). The old
+  pixel art is gone; the bag's item icons keep it, like the rest of the HUD, and the keepsake at home is unchanged.
+- **Cost** (desktop, software rendering, the same five places): about 38 ms a frame against 46 for the pixel version, about
+  half the draw calls, and about 60 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Stillglass does it (a glass painting, built)
+
+The owner chose the medium, judged one view first (the north bank), and said yes to the whole world, asking only that the
+land never come down to a sharp point at the water. `docs/worlds/shots/stillglass/` has the pictures; take them again with
+`tests/shot_stillglass.gd -- <dir> <stages>`.
+
+- **Painted on the back of a sheet of glass:** smooth enamel, lit from inside and deeper at its edges, one fine bottle-dark
+  line, small wet touches of light. A soft gleam slants across the picture and stays still while you walk (`atmosphere.pane`).
+- **The lake isn't painted, it's silver leaf** laid behind the glass in squares, with a gold thread inside its edge. It holds the
+  bank's dark, then warm low sky, then pale blue. All of the ground is one quad (`GlassGround`, `assets/glass_ground.gdshader`).
+- **One smooth shore.** The lake was four round ponds that met in points. The spec now carries one outline, `shore`, in which
+  they melt together, and everything reads that same line: the painted edge, the reflections, the walls, fishing, the
+  undergrowth (`PondShape.outline_in`). Any world with overlapping ponds can have one.
+- **What's in the water keeps its colour** (`atmosphere.reflections.grey`), but the trees that stand only in the water are
+  indigo and silver, so they still look wrong.
+- **The lake's night** has stars in silver and gold leaf, and the moon's path as brush strokes (`assets/sg_lake_night.gdshader`).
+- **You keep your own warm colours** (`ScratchLook`, `actor_look.glass`, `assets/glass_actor.gdshader`).
+- **Art:** `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/` (name pieces to bake only those). The old
+  pixel art is gone; the bag's item icons keep it, and the keepsake at home is unchanged.
+- **The light no longer moves through the day.**
+- **Cost** (desktop, software rendering, the same four places): about 34 ms a frame against 49 for the pixel version, about half the
+  draw calls, 45 to 80 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Ebbmere does it (watercolour, built)
+
+The owner chose the medium, judged one view first (the lighthouse, at two states of the tide), and said yes to the whole world,
+asking that the painted waterline match where the water really is. `docs/worlds/shots/ebbmere/` has the pictures; take them
+again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
+
+- **The sea is wet paint moving over a finished drawing.** The paper never moves; the paint does. Foam is bare paper, with
+  pigment gathered behind it; behind the retreating edge the sand is still wet and the sky runs into it; each tide leaves a
+  ring where it dried. Nothing has an outline, only a loose pencil line, and white is never painted.
+- **The painted edge is the true waterline.** In the one view it wandered up to about 40 px, because the wobble was added to
+  the sand's height and the flats are nearly level. Now the shader turns depth into px along the sand and wobbles that, by
+  about 3. `tests/check_waterline.gd` measures it against `TideField` at six states of the tide: it is 1 to 3 px off on
+  average, and 95% of the edge is within 6. So prints, castles, pools and wading agree with what's drawn.
+- **Ground and sea:** one shader each (`WashGround`, `assets/wash_ground.gdshader`; `TideLayer`, `assets/wash_tide.gdshader`).
+  Shells, weed and flowers lie by how high the sand is (`WashGround._scatter`), and no bush grows under the tide line.
+- **Pool creatures are drawn just over the water**, not under it: this paint is thicker than the old water.
+- **You keep your own warm colours** (`ScratchLook`, `actor_look.wash`, `assets/wash_actor.gdshader`).
+- **Art:** `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` (name pieces to bake only those). The old pixel
+  art is gone; the bag's bottle keeps it, and the keepsake at home is unchanged. The stranded rowboat moved 22 px south, off
+  the edge of a pool.
+- **The light no longer moves through the day.** The bench's private evening still does.
+- **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
+  half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Hollowsong does it (pastel on sandpaper, built)
+
+A travel poster was painted first (commit 34980938); the owner found it a little too close to the other redrawn worlds and asked for
+something grittier, like sandpaper. So: **chalk pastel rubbed over dark sandpaper**, judged in one view (the Great Arch), then a yes
+to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them again with
+`tests/shot_hollowsong.gd -- <dir> <stages>`.
+
+- **Nothing is flat and no edge is cut.** Colour stays on the paper's high grains and the dark shows between them
+  (`assets/grit.gdshaderinc`, shared by the ground, the cliffs, the cave and the echoes). Edges crumble along the same grains.
+- **You can see which way the stick was dragged:** along the rock's bands, down its shade, in long sweeps over the sand.
+- **A low sun in the west:** rock lit on its left, violet on its right, long shadows dragged lightly so the sand glints through. One
+  sun for the whole world, so **the light no longer moves through the day.** The slabs' private dusk still does.
+- **The cliffs** (`CliffView`, `assets/grit_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are the walls
+  you bump into and the walls the echoes come off. Each is one quad, and where its bands of rock start is worked out once.
+- **An echo is chalk** rubbed on the picture, wearing away as it goes (`EchoRipples.chalk`, `assets/grit_chalk.gdshader`); the wrong
+  one is violet with a dark edge. Harp strings and swifts are the same chalk. The cave is `assets/grit_cave.gdshader`.
+- **You** keep your own warm colours, with finer grain than the world and a dark rim so you stay easy to find
+  (`actor_look.grit`, `assets/grit_actor.gdshader`).
+- **The portal's light is turquoise,** the colour of the seeps; its old gold vanished against the sand.
+- **Art:** `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/` (name pieces to bake only those). The old pixel art is
+  gone; the bag's pictures keep it, and the keepsake at home is unchanged. The layout and every wall are as they were. The
+  falling leaves, dust motes and drifting cloud shadows are gone.
+- **Cost** (desktop, software rendering, the same five places): about 39 ms a frame against 44 for the pixel version (one place, the
+  tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
+  memory. Not measured on the web build or a phone.

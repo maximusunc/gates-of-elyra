@@ -315,7 +315,7 @@ func _companion_shows_breath() -> void:
 	if kit.player.position.distance_to(l["pos"]) > BREATH_SPOT:
 		return
 	_shown_k = _newest
-	kit.companion.point_at(l["pos"] + Vector2(0, -12), 0.7)
+	kit.companion.point_at(l["pos"] + Vector2(0, -12), 0.7, 2.6)
 	_say_once("settled", _line("settled"))
 
 
