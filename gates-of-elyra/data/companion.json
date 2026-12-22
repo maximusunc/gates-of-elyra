@@ -109,6 +109,7 @@
 		"bond_seed": 0.12,
 		"hint_search": "Wild creatures wander here, shifting shape as they go. One of them is waiting for you — walk up and Examine them.",
 		"hint_notice": "This one doesn't leave. It goes very still — and looks right back at you.",
+		"hint_bonded_own": "It was this one all along: %s, whatever shape it tries on. Yours, and no one else's.",
 		"hint_bonded": "It was this one all along. Your companion — yours, and no one else's — falls in beside you.",
 		"lines_disinterest": [
 			"The %s looks you over politely, decides you're not who it's waiting for, and pads away.",
@@ -117,7 +118,7 @@
 			"The %s tilts its head at you for a moment, then drifts away. Not this one."
 		]
 	},
-	"_daemon_form_comment": "The companion's DAEMON FORM — it wears a real animal (cat/fox/rabbit/bird/wolf, whichever pixel-art pal sheets from data/pals.json are present) and changes shape TWO ways: an AUTONOMOUS drift (in the spirit of a His Dark Materials daemon that shifts on its own) and a DIRECTED override the player invokes from the companion radial (F-1). It IS relayed to friends so a shared world stays coherent (they see the same animal, however it was chosen). CompanionForm owns the decision; CompanionView + PalSprite draw it. enabled: false keeps the classic procedural rig (the directed layer still works if invoked, it just won't drift). morph_interval [min,max]: seconds between autonomous shifts. DIRECTED LAYER: instructing a form switches immediately and HOLDS it for lerp(hold_low, hold_high, bond) seconds — a poorly-bonded companion 'doesn't listen well' (short hold), a bonded one holds it long; it always obeys, low bond is just brief. When the hold lapses it releases back to the drift. DRIFT BIAS: as bond grows the drift favors a SIGNATURE form with probability lerp(preferred_bias_low, preferred_bias_high, bond); the signature is the drawable species whose species_profiles temperament (curiosity/energy/clinginess, 0..1, same keys/scale as the companion's identity traits) is NEAREST the companion's grown identity — so a bonded companion left alone keeps returning to a self that reflects it. A species with no profile is never the signature (still instructable, still in the uniform drift pool). All values below are tuning to feel, not gospel.",
+	"_daemon_form_comment": "The companion's FORM — it wears a real animal (cat/fox/rabbit/bird/wolf, whichever pixel-art pal sheets from data/pals.json are present): its own one, with visits to the others (see _own_comment, which replaces the drift described here while it is on). It changes shape TWO ways: an AUTONOMOUS drift and a DIRECTED override the player invokes from the companion radial (F-1). It IS relayed to friends so a shared world stays coherent (they see the same animal, however it was chosen). CompanionForm owns the decision; CompanionView + PalSprite draw it. enabled: false keeps the classic procedural rig (the directed layer still works if invoked, it just won't drift). morph_interval [min,max]: seconds between autonomous shifts. DIRECTED LAYER: instructing a form switches immediately and HOLDS it for lerp(hold_low, hold_high, bond) seconds — a poorly-bonded companion 'doesn't listen well' (short hold), a bonded one holds it long; it always obeys, low bond is just brief. When the hold lapses it releases back to the drift. DRIFT BIAS: as bond grows the drift favors a SIGNATURE form with probability lerp(preferred_bias_low, preferred_bias_high, bond); the signature is the drawable species whose species_profiles temperament (curiosity/energy/clinginess, 0..1, same keys/scale as the companion's identity traits) is NEAREST the companion's grown identity — so a bonded companion left alone keeps returning to a self that reflects it. A species with no profile is never the signature (still instructable, still in the uniform drift pool). All values below are tuning to feel, not gospel.",
 	"daemon_form": {
 		"enabled": true,
 		"morph_interval": [45.0, 120.0],
@@ -155,6 +156,15 @@
 				"lively": ["bird", "fox"],
 				"guarding": ["wolf"]
 			}
+		},
+		"_own_comment": "ITS OWN ANIMAL (L-13, CompanionForm.set_own + CompanionSelf.settle_own): every companion is one animal, in one coat, for good, and every other shape is a visit. Which one comes from the temperament it was born with, matched to species_profiles by which way each leans from the middle, so all five are about as likely; its coat as each animal is fixed too. It is that animal whenever it appears. A feeling still moves it (feeling.species), but only within `onset` seconds of the feeling beginning, only once it has been itself for home_low..home_high seconds (each a [least, most] range, moving from one to the other with bond), and only for visit_low..visit_high seconds; then it is itself again. A feeling its own animal already answers changes nothing, and it no longer drifts at random (morph_interval, preferred_bias and feeling.rest_* are then unused). A shape you ask for is held as before, then it goes back to its own. enabled false: the older rules, where its animal is whichever profile is nearest how you play.",
+		"own": {
+			"enabled": true,
+			"onset": 6.0,
+			"home_low": [70.0, 150.0],
+			"home_high": [240.0, 600.0],
+			"visit_low": [60.0, 140.0],
+			"visit_high": [45.0, 100.0]
 		},
 		"species_profiles": {
 			"cat": { "curiosity": 0.50, "energy": 0.35, "clinginess": 0.70 },

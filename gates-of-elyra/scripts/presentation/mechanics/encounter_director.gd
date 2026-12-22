@@ -162,6 +162,8 @@ func _begin_search() -> void:
 		_interactables.append(entry)
 		var is_companion := i == chosen
 		if is_companion:
+			if _companion.own_species() != "":
+				pal.turns_out_as = { "species": _companion.own_species(), "variant": _companion.coat_of(_companion.own_species()) }
 			pal.wander_radius = comp_radius
 			pal.bond_finished.connect(_on_bond_finished)
 		_flock.append({ "pal": pal, "entry": entry, "companion": is_companion })
@@ -237,8 +239,11 @@ func _finish(ceremonial: bool) -> void:
 		_companion.mark_met(float(_cfg.get("bond_seed", 0.12)))
 		if comp_pal != null:
 			_companion.instruct_form(comp_pal.species_name(), comp_pal.worn_variant())
+		var own := _companion.own_species()
 		_host.show_hint(String(_cfg.get("hint_bonded",
-			"It was this one all along. Your companion — yours, and no one else's — falls in beside you.")))
+			"It was this one all along. Your companion — yours, and no one else's — falls in beside you.")) if own == "" \
+			else String(_cfg.get("hint_bonded_own", "It was this one all along: %s, whatever shape it tries on. Yours, and no one else's.")) \
+				% (("an " if own.left(1) in ["a", "e", "i", "o", "u"] else "a ") + own))
 	# The rest of the flock drifts back into the wild.
 	for rec in _flock:
 		var pal := rec["pal"] as EncounterPal

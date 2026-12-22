@@ -1623,7 +1623,7 @@ var _art_form := "~"
 func _refresh_companion_art() -> void:
 	var form := _companion.companion_form_payload()
 	var species := String(form.get("species", ""))
-	var key := species + ":" + str(form.get("variant", 0)) + ":" + str(_companion.available_form_species())
+	var key := species + ":" + str(form.get("variant", 0)) + ":" + str(_companion.available_form_species()) + _companion.own_species()
 	if key == _art_form:
 		return
 	_art_form = key
@@ -1632,8 +1632,8 @@ func _refresh_companion_art() -> void:
 	_gear.set_portrait(cur.get("tex"), cur.get("region", Rect2()))
 	var sheets := {}
 	for sp in _companion.available_form_species():
-		sheets[sp] = _pal_frame(String(sp), int(form.get("variant", 0)) if sp == species else 0)
-	_radial.set_shape_art(species, sheets)
+		sheets[sp] = _pal_frame(String(sp), int(form.get("variant", 0)) if sp == species else _companion.coat_of(String(sp)))
+	_radial.set_shape_art(species, sheets, _companion.own_species())
 
 
 ## One standing frame of a pal sheet, facing right: { tex, region }, or {} when there's no such art.

@@ -96,6 +96,9 @@ var memory: CompanionMemory = CompanionMemory.new()
 var needs: CompanionNeeds = CompanionNeeds.new()
 # L-6, what it WANTS just now: a small project it asks you along on (see CompanionWants). NOT saved.
 var wants: CompanionWants = CompanionWants.new()
+# L-13, ITS OWN ANIMAL: { species, coats: { species: coat } }, chosen once from the temperament it was
+# born with (find_own) and never again, so it is saved. Empty until something that can draw it asks.
+var own: Dictionary = {}
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -165,6 +168,30 @@ static func make_random(cfg: Dictionary, rng: RandomNumberGenerator) -> Companio
 			s.traits[key] = jittered
 	s._settle_feelings(cfg)
 	return s
+
+
+## L-13: which animal it is, and its coat as each, worked out the first time anyone asks (`forms`: what can be drawn,
+## [{ species, variants }]). Chosen from its birth, so an old save finds the animal it always was. An animal added to the
+## game later gets its coat here too, but never changes which one it is. Returns `own` ({} when it has none).
+func find_own(forms: Array, cfg: Dictionary) -> Dictionary:
+	var dc: Dictionary = cfg.get("daemon_form", {})
+	if not bool(dc.get("own", {}).get("enabled", false)):
+		return {}
+	if String(own.get("species", "")) == "":
+		var usual := {}
+		for key in cfg.get("traits", {}):
+			if cfg["traits"][key] is Dictionary:
+				usual[key] = float(cfg["traits"][key].get("init", 0.5))
+		var sp := CompanionForm.animal_at_heart(birth, usual, forms, dc.get("species_profiles", {}))
+		if sp == "":
+			return {}
+		own = { "species": sp, "coats": {} }
+	var coats: Dictionary = own["coats"]
+	var fresh := CompanionForm.coats_for(birth, forms)
+	for sp in fresh:
+		if not coats.has(sp):
+			coats[sp] = fresh[sp]
+	return own
 
 
 static func _default_traits(cfg: Dictionary) -> Dictionary:
@@ -674,6 +701,7 @@ func to_dict() -> Dictionary:
 		"feelings": feelings.to_dict(float(clock.call())),
 		"you": you.to_dict(),
 		"expects": expects.to_dict(),
+		"own": own.duplicate(true),
 	}
 
 
@@ -722,6 +750,12 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.you.load(data.get("you"))
 	s.expects.load(data.get("expects"))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	var own_animal: Variant = data.get("own")
+	if own_animal is Dictionary and (own_animal as Dictionary).get("species") is String and (own_animal as Dictionary).get("coats") is Dictionary:
+		s.own = { "species": String(own_animal["species"]), "coats": {} }
+		for sp in own_animal["coats"]:
+			if own_animal["coats"][sp] is float or own_animal["coats"][sp] is int:
+				s.own["coats"][String(sp)] = int(own_animal["coats"][sp])
 	if not (data.get("feelings") is Dictionary) and s.feelings.enabled():
 		# A save from before M-1: it starts as sure of things as its bond makes it.
 		s.feelings.security = float(s._resting_mood(cfg)["security"])

@@ -117,7 +117,8 @@ func _format(d: Dictionary) -> String:
 	if d.has("form_feeling"):
 		var ff: Dictionary = d["form_feeling"]
 		var fs: Dictionary = ff.get("strengths", {})
-		lines.append("shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+		lines.append("its own animal: %s   shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+			str(ff.get("own", "")) if str(ff.get("own", "")) != "" else "-",
 			str(ff.get("feeling", "")) if str(ff.get("feeling", "")) != "" else "neutral",
 			float(fs.get("calm", 0.0)), float(fs.get("lively", 0.0)), float(fs.get("guarding", 0.0)),
 		])

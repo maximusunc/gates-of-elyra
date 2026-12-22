@@ -86,8 +86,8 @@ var _perk := 0.0         # 0..1, decays; pops the body on "perk"
 var _sigh := 0.0         # 0..1, decays slowly; the body sinks a little on "sigh" (a want let go)
 var _style: ArtStyle
 var _sprite_tex: Texture2D = null  # set if the user dropped in their own companion art
-# DAEMON FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json) and
-# occasionally shifts into a different one, like a His Dark Materials daemon. The LOCAL companion owns
+# ITS FORM — the companion wears a real animal (cat/fox/rabbit/bird/wolf from data/pals.json): its own
+# one, mostly (L-13), with short visits to the others. The LOCAL companion owns
 # a CompanionForm that decides WHEN to shift; a remote puppet just renders whatever form its owner
 # broadcast (apply_remote_form). _form_tex non-null means "draw as this animal" and takes precedence
 # over the procedural rig. _form_sheet caches that species' sheet layout for PalSprite.
@@ -294,12 +294,26 @@ func current_form_species() -> String:
 
 
 ## The species the local companion can actually wear right now (sheets imported), for the radial to
-## offer as instruct options. Empty in a bare headless run with no pal art.
+## offer as instruct options: its own animal first (L-13). Empty in a bare headless run with no pal art.
 func available_form_species() -> Array:
 	var out: Array = []
+	var own := own_species()
 	for f in _available_forms():
-		out.append(String(f["species"]))
+		if String(f["species"]) == own:
+			out.push_front(own)
+		else:
+			out.append(String(f["species"]))
 	return out
+
+
+## The animal it is, whatever it's wearing just now (L-13). "" for a puppet, or when it has none of its own.
+func own_species() -> String:
+	return _form.own_species() if _is_local and _form != null else ""
+
+
+## The one coat this companion has as `species` (0 when it has none in particular).
+func coat_of(species: String) -> int:
+	return maxi(0, _form.coat_of(species)) if _is_local and _form != null else 0
 
 
 ## Feed a remote puppet the owner's latest transform: where it is, and where it's attending. Stored
@@ -986,7 +1000,7 @@ func debug_state() -> Dictionary:
 	d["companion_pos"] = position
 	d["speed"] = velocity.length()
 	if _form_feeling != null:
-		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate() }
+		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate(), "own": own_species() }
 	# The eased resting-look offsets, so the overlay can show how the grown identity + bond are
 	# bending the pose (and how big the companion has grown) alongside the traits driving them.
 	d["look"] = {
@@ -1008,6 +1022,7 @@ func debug_state() -> Dictionary:
 func reset() -> void:
 	var fresh := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 	_brain = CompanionBrain.new(_cfg, 0, fresh)
+	_be_its_own_animal()
 	_autosave_accum = 0.0
 	# Re-snap the resting look to the fresh companion next frame (it begins small and unshaped),
 	# rather than easing down from the previous, bonded partner's grown look.
@@ -1029,6 +1044,7 @@ func replace_self(data: Dictionary) -> void:
 	if not _is_local or _brain == null or data.is_empty():
 		return
 	_brain = CompanionBrain.new(_cfg, 0, CompanionSelf.from_dict(data, _cfg))
+	_be_its_own_animal()
 	if _world_id != "":
 		_brain.arrive(_world_id)   # the self the server sent is the one that learns this visit
 	_near_dirty = true
@@ -1049,6 +1065,19 @@ func _init_daemon_form() -> void:
 		set_world_form_mood(_form_mood)
 	if _form.species() != "":
 		_set_form(_form.species(), _form.variant())
+	_be_its_own_animal()
+
+
+## L-13: this companion's own animal, in its own coat, from the moment it appears (a new self, or the one the server
+## sent). Nothing happens when that's switched off or there's no art to draw.
+func _be_its_own_animal() -> void:
+	if _form == null or _brain == null:
+		return
+	var s := _brain.get_self()
+	var own := s.find_own(_available_forms(), _cfg)
+	if own.is_empty() or not _form.set_own(String(own["species"]), own["coats"], s.bond):
+		return
+	_set_form(_form.species(), _form.variant())
 
 
 ## The drawable animal forms: each pal-registry species whose sheet(s) imported, with how many
@@ -1072,12 +1101,16 @@ func _update_daemon_form(delta: float) -> void:
 			"player_speed": _player.velocity.length(),
 			"apart": position.distance_to(_player.position),
 			"seated": _player.has_method("is_sitting") and _player.is_sitting(),
+			"comfort": CompanionPerception.effective_follow_near(_cfg, s.bond) if _form.own_species() != "" else 0.0,
 		})
 		feeling = _form_feeling.feeling()
 	if _form.update(delta, s.bond, s.identity, feeling, _form_avoid):
 		_set_form(_form.species(), _form.variant())
-		_perk = 1.0
-		_spawn_emote("delight")
+		if _form.species() == _form.own_species():
+			_perk = 0.6   # itself again: no fuss about it
+		else:
+			_perk = 1.0
+			_spawn_emote("delight")
 		form_changed.emit()
 
 
