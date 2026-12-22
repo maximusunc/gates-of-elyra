@@ -280,10 +280,8 @@ in `art-src/rig3d/`). Built:
   is a kind's bake description, `gates-of-elyra/tools/rig3d/kinds/<kind>.json`, rather than one shared file.
 - **Kinds in the Blender tool:** **Build fox** beside Build mannequin; **Check** reads the armature's kind and checks
   that kind's bones, regions and poses.
-- **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): sized from today's sheets (about 25 px nose to
-  tail, a 12 px wide head and body, a 6 px deep body on 4 px legs), coloured like today's red fox, with a `trot`
-  (8 frames) and an `idle` timed like today's (the brush swishes, a blink on frame 11, a breath over frames 5 to 7).
-  The breath and the blink are two small bones scaled: `ribs` and the eyes.
+- **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): see "The fox, second pass" below. (The first was
+  sized from today's sheets and built of separate balls and cylinders, each stuck to one bone.)
 - **The baker:** `tests/bake_rig3d_codes.gd` renders the code sheet, `tools/rig3d/bake_pals.py` finishes it into
   today's exact layout, once per coat (red, arctic, grey: today's colours). About 3 seconds for all three.
 - **Two fixes to the Phase 1b finish:** no shading on the body (today's fox has none); and an inside line only
@@ -297,14 +295,34 @@ in `art-src/rig3d/`). Built:
 | `docs/rig3d-phase3/fox_trot.gif`, `fox_idle.gif` | The five facings moving, today's above the new |
 | `docs/rig3d-phase3/fox_in_world.png` | Both standing in the Vale |
 
-Checked: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
+Checked with the first fox: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
 feet sit on today's row). They were then taken out again: **the game still shows today's fox** until the owner
 says the new one is right.
 
-What the pictures show: the same size and stance, and it turns between facings with no redrawing. It reads as a
-**real fox** (red back, cream face, bib and flanks) where today's is **mostly cream**; which is wanted is the
-owner's call. Its head and brush are less round than today's, and the diagonal facings are a little busy. Those are
-the owner's exercise (`gates-of-elyra/tools/rig3d/README.md`, "Phase 3"): shaping it in Blender and baking.
+**The fox, second pass.** The owner asked for realistic proportions and movement first, colour later. The body was
+started again:
+
+- **One continuous skin** (`tools/rig3d/blender/elyra_sculpt.py`): the body is described as measurements (how wide
+  and deep it is at points along the trunk, neck, legs, brush), melted together and wrapped in one mesh of about
+  23,000 quads, so it bends instead of coming apart. The other animals can use it too.
+- **A real fox's measurements** (`elyra_fox.py`, in metres): 0.40 m at the shoulder, a deep narrow chest, slim legs, the
+  hock high and back, a 0.4 m brush.
+- **A skeleton like a fox's:** three spine bones, a shoulder blade that swings, four bones to a leg down to the toes, five in
+  the tail. Weights are Blender's automatic ones, evened out (`even_weights`), so a left leg never pulls the right side.
+- **Movement solved from the paws up:** each paw's path is set (down, it moves back at the ground's own speed; up,
+  it folds and reaches) and the leg's joints are worked out to meet it. A `trot` (diagonal pairs, 8 frames), a new
+  `walk` (four beats, 8 frames; not baked yet) and the `idle` (breath, a look aside, an ear flick, a blink).
+
+| Picture | What it shows |
+|---|---|
+| `docs/rig3d-phase3/fox2_angles.png`, `fox2_skeleton.png` | Six angles in clay; the bones inside it |
+| `fox2_trot.png`, `fox2_walk.png` | Every frame, from the side |
+| `fox2_trot_side.gif`, `fox2_trot_front.gif`, `fox2_walk_side.gif`, `fox2_idle.gif` | Moving |
+
+Measured: planted paws never slide or sink. **Open, for the owner:** at 32 px a real fox is only 6 px wide seen from
+the front or back, so those two facings read as a peg (`fox_in_world.png`), and in the side trot the brush's tip is
+cut off at the cell's edge. The shape has to be exaggerated for the sprite, or the sprite given more pixels. The full
+test suite has not been run with this fox's sheets in the game.
 
 **When it goes in:** `bake_pals.py fox --install`, and `tools/gen_pals.py` must then leave the fox alone (it would
 draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf and bird the same way.

@@ -103,12 +103,10 @@ tell me how it went. Questions are the point of this phase.
 The fox is built, rigged, posed and baked; what it needs now is your eye. Its sheets aren't in the game yet: they
 go in when you're happy with how it looks.
 
-**What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one mesh of simple shapes, each piece bound
-to one bone, and two actions, `trot` (8 frames) and `idle` (16: the brush swishes, it blinks on frame 11, it breathes
-over frames 5 to 7). Its colour regions are `coat`, `leg` (the base, with a dark side), `dark` (inner ears),
-`cream` (face, bib, flanks, belly, tail tip), `nose` and `eyes`. Two small bones do no bending of their own:
-`ribs` carries the chest's shapes, so the breath swells it without moving the legs, and `eye.L`/`eye.R` carry the
-eyes, so a blink is those bones scaled to nothing.
+**What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
+three actions, `trot` (8 frames), `walk` (8) and `idle` (16). Its colour regions are `coat`, `leg`, `dark` (the ears'
+backs), `cream`, `nose` and `eyes`. Its measurements and movement are in `blender/elyra_fox.py`, and the skin is made
+by `blender/elyra_sculpt.py`. Open `elyra_rig3d.py` with Text > Open from this folder, so it finds the other two.
 
 **Baking it** (the same on Windows; Python needs `pip install numpy pillow`):
 
@@ -121,23 +119,15 @@ The first renders the model in Godot (a window opens for a moment) and writes th
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
 `--out` puts them in the game.
 
-**Your exercise: shape the fox.** Open `fox.blend`, then:
+**Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go
+round it. To see another action, select the armature and pick it in the Action editor. Say what looks wrong and from
+where; that's the most useful thing just now.
 
-1. **Reshape a part.** Select the mesh (`body`), press **Tab** for Edit mode, hover over a part (the head, say)
-   and press **L** to select just that piece. **S** scales it, **G** moves it, and **S** then **Z** (or X, Y)
-   scales along one axis. Try a bigger head, a fuller brush, longer ears. Tab back to Object mode.
-2. **Look through the preview camera** (Numpad 0) often: that's the angle the bake uses. Then **Export** and run
-   the bake: it takes a few seconds, and the picture tells you more than the 3D view does, because a part narrower
-   than about a pixel disappears.
-3. **Change the trot.** In Pose mode, step through frames 0 to 7 and adjust the leg bones (`front_leg.L` and so
-   on: R, X to swing one, I to key it). Frame 8 must stay the same as frame 0 so it loops.
-4. **Check**, **Export**, bake, look. Commit the `.blend` and the `.glb` when you like it, and tell me, or tell me
-   what isn't working.
-
-Things to know: a piece moves with the bone its vertices belong to (Object Data properties > Vertex Groups); a new
-piece you add (Shift+A) must be put in a group, or **Check** says it has vertices no bone moves. Its colour comes
-from its material: pick one of the `region.` materials in the Material properties. Today's fox is the reference
-for proportions, and it's much creamier than a real fox; whether ours should be is your call.
+**If you'd like to shape it.** The skin is one piece, so use the sculpting brushes: select `body`, switch to **Sculpt
+Mode**, turn on X symmetry, and try **Grab** (G) with a big brush. It keeps its weights, so it still moves. To change
+the movement, select the armature, go to **Pose Mode**, turn a bone (R) and key it (I); frame 8 must stay the same as
+frame 0. Then **Check**, **Export** and bake. **Build fox** starts again from the numbers, so it would lose changes made
+by hand: tell me what you changed and I'll keep it.
 
 ## Running it without the interface
 

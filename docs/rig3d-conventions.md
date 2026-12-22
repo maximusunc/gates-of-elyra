@@ -20,6 +20,8 @@ person).
 - Named as the kind's table lists them, `.L`/`.R` for the two sides (so Blender's mirror tools work).
 - A limb bone hangs down -Z with no roll: a **negative X rotation swings it forward**, a knee bends with +X, an elbow
   with -X.
+- An animal's limb bones lie along its real joints instead, so their own axes differ; its poses are worked out in
+  `elyra_fox.py` from where the paws should be. Its skin is weighted to several bones (at most four a vertex).
 - **Sockets** (`socket.top`, `socket.middle`, `socket.hand`, `socket.mouth`, ...) are bones that don't bend the mesh
   (Deform off). They mark places for the game: where a held thing hangs, where an emote floats.
 - A bone may be **scaled** in a pose when the kind says so (the fox's `ribs` for its breath, its eyes for a blink).
