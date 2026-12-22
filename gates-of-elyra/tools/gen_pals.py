@@ -19,14 +19,13 @@ Motion comes from gait.py, posed from directions.py's standing facings:
     wolf lopes long, the cat walks soft, and the rabbit HOPS (crouch, push, sail with
     its ears streaming back, land).
   • the bird gets an extra FLY row (animal_motion's wing-flap cycle, body rising on
-    the downstroke); PalView switches to it while the bird is moving, so birds
-    flutter between perches. On the ground it hops; perched, it blinks and settles.
+    the downstroke).
 
-A species with a "density" in data/pals.json (all but the bird) is baked from a 3D rig instead, by
+A species with a "density" in data/pals.json (all five now) is baked from a 3D rig instead, by
 tools/rig3d/bake_pals.py; this tool leaves its sheets alone.
 
 data/pals.json is the client-side registry describing this layout (rows, fps,
-variants, the bird's fly_row). Requires Pillow, like tools/pixelart; the PNGs and
+variants). Requires Pillow, like tools/pixelart; the PNGs and
 .import sidecars are committed so the game never needs Python. After regenerating,
 run `godot --headless --path gates-of-elyra --import`.
 

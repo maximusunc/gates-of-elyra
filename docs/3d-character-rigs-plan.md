@@ -449,7 +449,7 @@ Vale, slipping through Thimblewick's fence, on a chair at Lingerlong, rebuilt in
 the side (`"head_row"`), where its ears stand tallest. Lanternfold's puzzle still only takes a bird's shadow, and the rabbit
 fills its part on the night the bill asks for one.
 
-### The bird (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+### The bird (2026-12-22): approved, and in the game
 
 `blender/elyra_bird.py`, from a bluebird's measurements: an egg of a body, a big round head, a thin beak, a long narrow
 tail and thin legs. Kept about as big as today's bird, which is far larger than life beside a fox. It shares the posing
@@ -465,10 +465,21 @@ tools with the four-legged animals (`Animal` in `elyra_quadruped.py`) but has it
 - **It flies in all five directions.** Today's bird has one flying picture, seen from the front, whichever way it goes.
 - **Four coats,** today's four birds with real markings: raven, sparrow, dove (pink legs), bluebird (orange breast).
 - The cell is 40x40 game pixels, for the spread wings.
-- **When it goes in:** the game has to pick the flying row by direction, which is a small change to `PalSprite`; and
-  Lanternfold's mural gap is cut to today's front-on flying bird, so its puzzle must be checked against the new shadow.
 - Pictures in `docs/rig3d-phase3/`: `bird_facings.png`, `bird_coats.png`, `bird_shape.png`, `bird_moving.gif`,
   `bird_idle.gif`.
+
+**In the game** (`bird_in_game.png`). Flying is one of its gaits (`"gaits"` in `data/pals.json`), so it uses the same five
+facings as everything else and the old one-off `fly_row` is gone:
+
+- **It flies at any real pace** (from 16 px a second) and hops only when pottering slower than that.
+- **Its wings beat by time,** 2.5 beats a second (`"beat"`), not by the ground it covers: nothing touches the ground, so
+  nothing can slide, and a slow bird mustn't flap in slow motion.
+- **It takes off and lands** over about a fifth of a second (`"rise"`, `StrideClock.height`) instead of jumping up 7 px.
+- **Lanternfold's mural** is a flock in profile now, cut from the new flying bird, and the gap is where the shadow really
+  falls: the mural used to place its birds by the bottom of their cell, a little above the shadow that fills it. No other
+  animal's shadow comes near fitting (the rabbit is closest at 0.30; it needs far more).
+- **Emotes** sit over the companion's head wherever it is: in the air, or perched on a table or chair (they used to be drawn
+  over a perched animal's body).
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

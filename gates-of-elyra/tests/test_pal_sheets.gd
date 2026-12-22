@@ -1,5 +1,5 @@
 class_name TestPalSheets
-## The animal sheets match what data/pals.json says about them, whatever their cell size and density (all but the bird are
+## The animal sheets match what data/pals.json says about them, whatever their cell size and density (the animals are
 ## baked from 3D rigs: wider cells, two sheet pixels to a game pixel), and everything that reads a sheet by hand
 ## (portraits, the crisp-pixel shader, the brick rebuild) follows.
 
@@ -36,7 +36,7 @@ static func _test_sheets_fit_the_registry() -> int:
 			var cols := int(sheet["cols"]) + int(sheet["idle_cols"])
 			for g in sheet["gaits"]:
 				cols = maxi(cols, int(g["col"]) + int(g["frames"]))
-			var rows := maxi((sheet["rows"] as Dictionary).size(), int(sheet["fly_row"]) + 1)
+			var rows := (sheet["rows"] as Dictionary).size()
 			var want := Vector2(cols * int(sheet["frame"][0]), rows * int(sheet["frame"][1]))
 			if size != want:
 				fails += _ok(false, "%s_%d is %s, but its cells make %s" % [sp, v, size, want])
@@ -47,7 +47,7 @@ static func _test_sheets_fit_the_registry() -> int:
 static func _test_rigged_animals_keep_their_size() -> int:
 	var fails := 0
 	var tops := {}
-	for sp in ["fox", "wolf", "cat", "rabbit"]:
+	for sp in ["fox", "wolf", "cat", "rabbit", "bird"]:
 		var info := PalView.sheet_info(sp, 0)
 		if info.is_empty():
 			fails += _ok(false, "the %s has a sheet" % sp)
@@ -56,9 +56,9 @@ static func _test_rigged_animals_keep_their_size() -> int:
 		fails += _ok(is_equal_approx(float(s["scale"]) * float(s["density"]), 1.0), "a denser sheet is drawn smaller, so the %s keeps its size" % sp)
 		fails += _ok(bool(s["crisp"]), "the %s's sheet asks for even pixels" % sp)
 		tops[sp] = CharacterAnchors.of_animal(s, "top").y
-		fails += _ok(tops[sp] < -12.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
-	fails += _ok(tops.size() == 4 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
-	return fails + _ok(tops.size() == 4 and tops["cat"] > tops["wolf"] + 2.0, "a cat's head is measured, not the tail it holds up behind it")
+		fails += _ok(tops[sp] < -10.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
+	fails += _ok(tops.size() == 5 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
+	return fails + _ok(tops.size() == 5 and tops["cat"] > tops["wolf"] + 2.0, "a cat's head is measured, not the tail it holds up behind it")
 
 
 static func _test_portraits() -> int:
@@ -79,12 +79,12 @@ static func _test_portraits() -> int:
 
 static func _test_dressing() -> int:
 	var fox: Dictionary = PalView.sheet_info("fox", 0)["sheet"]
-	var bird: Dictionary = PalView.sheet_info("bird", 0)["sheet"]
+	var drawn: Dictionary = PalView.sheet_info("glimmerhop", 0)["sheet"]
 	var n := Node2D.new()
 	CrispPixels.dress(n, fox)
 	var fails := _ok(n.material == CrispPixels.material() and n.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "worn as a fox, a node gets the crisp shader")
-	CrispPixels.dress(n, bird)
-	fails += _ok(n.material == null and n.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "shifted into a bird, it gives it back")
+	CrispPixels.dress(n, drawn)
+	fails += _ok(n.material == null and n.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "wearing a hand-drawn sheet, it gives it back")
 	# a world's own look wins, whichever comes first
 	CrispPixels.dress(n, fox)
 	OtherworldLook.apply(n, { "facet": {} })

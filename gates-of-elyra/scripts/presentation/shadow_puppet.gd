@@ -6,8 +6,8 @@ extends Node2D
 ##
 ## It is a PROFILE: a shadow puppet is always seen from the side, so whatever way the caster is walking or
 ## facing on the ground, the shadow shows its right-hand profile row (mirrored for left) and plays the walk
-## cycle while it moves and the idle loop while it stands. A bird's shadow takes wing (its sheet's fly row,
-## flapping): that is what lets it hang in the air where the mural's bird is missing.
+## cycle while it moves and the idle loop while it stands. A bird's shadow takes wing (its sheet's flying
+## frames): that is what lets it hang in the air where the mural's bird is missing.
 ##
 ## It draws the very same sheet the caster draws (an animal's PalSprite sheet, or the player's worn wardrobe
 ## layers), so a wolf's shadow IS a wolf and a player's IS that player, in whatever they are wearing; the
@@ -65,7 +65,7 @@ func _draw() -> void:
 			return
 		var spd := _speed
 		if species == "bird":
-			spd = 20.0   # a bird's shadow is in flight: the wing-beat cycle
+			spd = 60.0   # a bird's shadow is in flight: the wing-beat cycle
 		PalSprite.draw(self, tex, { "look": look, "speed": spd, "time": _time, "stride": _stride }, _sheet["sheet"])
 	else:
 		var layers: Array = caster.avatar_layers()

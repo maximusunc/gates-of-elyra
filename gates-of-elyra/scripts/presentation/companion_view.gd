@@ -507,19 +507,19 @@ func unperch() -> void:
 		perch_changed.emit()
 
 
-## On the wing right now (a bird in flight: its sheet has a flying row and it is moving), so off the ground and
+## On the wing right now (a bird in flight, not one hopping about), so off the ground and
 ## out of any water.
 func is_airborne() -> bool:
-	return _form_tex != null and int(_form_sheet.get("fly_row", -1)) >= 0 and velocity.length() > PalSprite.MOVE_GATE
+	return _form_tex != null and velocity.length() > PalSprite.MOVE_GATE and _stride.in_air(_form_sheet)
 
 
-## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin, lifted while it perches.
+## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin, lifted while it perches or flies.
 func anchor(name: String) -> Vector2:
 	if name == "ground":
 		return Vector2.ZERO
 	if _form_tex == null:   # the classic procedural rig, a small body
 		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
-	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown)
+	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown + _stride.up(_form_sheet))
 
 
 func is_perched() -> bool:
@@ -1443,7 +1443,7 @@ func _head_y(full_y: float) -> float:
 	if _form_tex == null:
 		return full_y
 	# `full_y` was tuned over a head 21 px up (a 32 px cell, its bottom 8 px below the origin, the head at row 3)
-	return CharacterAnchors.of_animal(_form_sheet, "top").y + (full_y + 21.0) * float(_form_sheet.get("size", 1.0))
+	return anchor("top").y + (full_y + 21.0) * float(_form_sheet.get("size", 1.0))
 
 
 ## Render the floating emotes: each fades in fast, drifts upward, then fades out, drawn

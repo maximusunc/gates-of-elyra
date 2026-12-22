@@ -28,7 +28,31 @@ static func run_all() -> int:
 	var gone := StrideClock.new()
 	gone.column(TWO, 16.0, 0.0)
 	fails += _ok(gone.column(TWO, 16.0, 60.0) == 2, "a minute off screen isn't walked through")
+	fails += _test_flight()
 	fails += _ok(not StrideClock.has_gaits({ "cols": 8 }), "a hand-drawn sheet has no gaits: it keeps its clock")
+	return fails
+
+
+## A bird hops when it's slow and flies when it isn't, its wings beating by the clock, not by the ground.
+static func _test_flight() -> int:
+	var bird := { "size": 1.0, "gaits": [
+		{ "col": 0, "frames": 8, "stride": 8.0 }, { "col": 24, "frames": 8, "beat": 2.5, "rise": 7.0, "from": 16.0, "until": 10.0 }] }
+	var fails := _ok(absf(_strides(bird, 20.0, 4.0) - 10.0) < 0.2, "slow or fast, a bird's wings beat 2.5 times a second")
+	fails += _ok(absf(_strides(bird, 118.0, 4.0) - 10.0) < 0.2, "...at walking pace too")
+	fails += _ok(absf(_strides(bird, 8.0, 4.0) - 4.0) < 0.2, "pottering, it hops: one every 8 px")
+	fails += _ok(StrideClock.flight(TWO).is_empty() and int(StrideClock.flight(bird)["col"]) == 24, "only a bird flies")
+	var c := StrideClock.new()
+	c.column(bird, 8.0, 0.0)
+	fails += _ok(not c.in_air(bird) and c.height(bird, false, 0.0) == 0.0, "hopping, it's on the ground")
+	c.column(bird, 60.0, 0.1)
+	fails += _ok(c.in_air(bird) and is_equal_approx(c.height(bird, true, 0.0), 7.0), "taking off, it's drawn from the ground up")
+	var halfway := c.height(bird, true, 0.09)
+	fails += _ok(halfway > 1.0 and halfway < 6.0 and c.height(bird, true, 0.09) == halfway, "...rising (the same asked twice)")
+	fails += _ok(c.height(bird, true, 0.3) == 0.0, "...to its flying height")
+	fails += _ok(is_equal_approx(c.up(bird), 7.0) and c.up(TWO) == 0.0, "...and what's attached to it goes up too")
+	fails += _ok(is_equal_approx(c.height(bird, false, 0.3), -7.0) and c.height(bird, false, 0.6) == 0.0, "landing, it comes down")
+	var up := StrideClock.new()
+	fails += _ok(up.height(bird, true, 5.0) == 0.0, "first seen in the air, it's simply there")
 	return fails
 
 

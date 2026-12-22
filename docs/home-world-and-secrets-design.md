@@ -972,7 +972,7 @@ art from `gates-of-elyra/tools/gen_lanternfold.py` over `tools/pixelart/lanternf
    face's foot. This is what a real lamp on a stage floor does; no fudge factors.
 2. **Why only the bird fits: it is in the air.** The mural's missing bird is mid-flight, so its gap is up the face. Only a
    bird form's shadow is held aloft (`hover`, 14 px, so `v = 28` at the spot): a shadow-only conceit (the bird itself does not
-   leave the ground) that makes the form matter twice over, by shape and by height. A bird's shadow plays its sheet's fly row
+   leave the ground) that makes the form matter twice over, by shape and by height. A bird's shadow plays its sheet's flying frames
    (wings beating); every other animal's shows its right-hand profile, walking when it walks and idling when it stands.
 3. **Shadows are profiles.** A shadow puppet is always seen from the side, so whichever way the caster faces on the ground
    the shadow shows the right-hand profile row (mirrored for left), read straight off the same sheet the caster draws, so a

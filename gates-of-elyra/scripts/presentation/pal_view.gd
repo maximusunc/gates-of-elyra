@@ -9,8 +9,7 @@ extends Node2D
 ## Sheet convention (data/pals.json + tools/gen_pals.py; art in tools/pixelart):
 ##   cols = 8 motion frames, col 0 = idle; rows = the RIGHT-handed facing family
 ##   (down, down_right, right, up_right, up) — the left family is this row mirrored,
-##   the same derivation directions.py uses. A bird carries an extra 'fly_row' it
-##   switches to while moving, so birds flutter between spots while the others hop.
+##   the same derivation directions.py uses. A bird flies between spots (one of its "gaits", StrideClock).
 
 const REMOTE_LERP_RATE := 14.0  # match CompanionView's remote easing so pals move alike
 const LOOK_LERP_RATE := 6.0
@@ -30,7 +29,6 @@ var _fw := 32
 var _fh := 32
 var _fps := 10.0
 var _cols := 8
-var _fly_row := -1
 var _gaits: Array = []   # how far each stride carries it (StrideClock), for an animal baked from a rig
 var _stride := StrideClock.new()
 var _idle_cols := 0
@@ -164,8 +162,7 @@ static func head_top(species: String, variant: int = 0) -> float:
 ## The empty cell under the animal's feet in each facing row of its sheet (the standing pose), in the sheet's
 ## own texels: 5 for a cat, 4 for a bird (an @2x sheet's are twice its world px). PalSprite sets the cell that
 ## much (scaled) below the origin, so whatever the art leaves under the paws, the feet stand exactly on it. Read
-## off the sheet once per species, like head_top, counting only solid pixels. A fly row (a bird in the air) keeps
-## the standing rows' gap.
+## off the sheet once per species, like head_top, counting only solid pixels.
 static func foot_gaps(species: String, variant: int = 0) -> Array:
 	if _foot_gaps.has(species):
 		return _foot_gaps[species]
@@ -180,12 +177,11 @@ static func foot_gaps(species: String, variant: int = 0) -> Array:
 			var frame: Array = _frame_of(reg, species)[0]
 			var fw := int(frame[0])
 			var fh := int(frame[1])
-			var fly := int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1))
 			var rows := mini(img.get_height() / fh, 8)
 			var stand_x := _stand_col(reg, species) * fw
 			for r in rows:
 				var low := lowest_solid(img, Rect2i(stand_x, r * fh, fw, fh))
-				gaps.append(float(fh - low) if low > 0 and r != fly else -1.0)
+				gaps.append(float(fh - low) if low > 0 else -1.0)
 			var stand := float(gaps[0]) if not gaps.is_empty() else 0.0
 			for r in gaps.size():
 				if float(gaps[r]) < 0.0:
@@ -245,7 +241,6 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"cols": int(reg.get("move_frames", 8)),
 			"gaits": (reg.get("species", {}) as Dictionary).get(species, {}).get("gaits", []),   # StrideClock
 			"rows": reg.get("rows", {}),
-			"fly_row": int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1)),
 			"idle_cols": int((reg.get("species", {}) as Dictionary).get(species, {}).get("idle_frames", 0)),
 			"idle_fps": float(reg.get("idle_fps", 5.0)),
 		},
@@ -303,7 +298,6 @@ func setup_species(species: String, variant: int) -> bool:
 	_cols = int(reg.get("move_frames", 8))
 	_rows = reg.get("rows", {})
 	var entry: Dictionary = (reg.get("species", {}) as Dictionary).get(species, {})
-	_fly_row = int(entry.get("fly_row", -1))
 	_gaits = entry.get("gaits", [])
 	_idle_cols = int(entry.get("idle_frames", 0))
 	_idle_fps = float(reg.get("idle_fps", 5.0))
@@ -419,7 +413,6 @@ func _draw() -> void:
 		"cols": _cols,
 		"gaits": _gaits,
 		"rows": _rows,
-		"fly_row": _fly_row,
 		"animate_idle": _animate_idle,
 		"feet": _feet,
 		"hover": _hover,

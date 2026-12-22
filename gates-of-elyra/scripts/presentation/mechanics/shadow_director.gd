@@ -108,8 +108,8 @@ func mural_complete() -> bool:
 	return _guide != null and (_guide.is_done() or _found)
 
 
-## Silhouettes of every animal the companion can wear: the right-facing profile (the fill species' flight row,
-## every beat of it laid over each other, since its shadow flaps), read off the real sheets.
+## Silhouettes of every animal the companion can wear: the right-facing profile (the fill species in flight,
+## every beat of its wings laid over each other, since its shadow flaps), read off the real sheets.
 func _build_masks() -> Dictionary:
 	var out := {}
 	for f in PalView.available_forms():
@@ -149,11 +149,10 @@ func _mask_of(species: String) -> ShadowMask:
 	var fw := cw / dense
 	var fh := ch / dense
 	var rows: Dictionary = sheet.get("rows", {})
-	var fly_row := int(sheet.get("fly_row", -1))
-	var row := fly_row if (species == _guide.fill_species() and fly_row >= 0) else int(rows.get("right", 2))
-	var flying := row == fly_row
-	var first := 0 if flying else int(sheet.get("stand_col", 0))
-	var cols := int(sheet.get("cols", 8)) if flying else 1
+	var row := int(rows.get("right", 2))
+	var fly := StrideClock.flight(sheet) if species == _guide.fill_species() else {}
+	var first := int(fly.get("col", sheet.get("stand_col", 0)))
+	var cols := int(fly.get("frames", 1))
 	var alpha := PackedByteArray()
 	alpha.resize(fw * fh)
 	for c in range(first, first + cols):

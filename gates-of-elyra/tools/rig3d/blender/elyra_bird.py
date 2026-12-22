@@ -124,7 +124,6 @@ def hop(a, t):
     return b
 
 
-FLY = 0.42            # metres a wingbeat
 HIGH = 0.085          # how high off the ground it flies
 
 
@@ -165,8 +164,8 @@ def idle(a, t):
 
 # ------------------------------------------------------------------ the animal
 
-class Beat:
-    """What StrideClock needs to know: the ground covered by one turn of a movement, in game pixels."""
+class Hop:
+    """What StrideClock needs to know: the ground one hop covers, in game pixels."""
 
     def __init__(self, metres):
         self.metres = metres
@@ -195,7 +194,7 @@ class Bird(elyra_quadruped.Animal):
             + [("eye." + s, "head", (0.058, x, 0.130), (0.070, x, 0.130)) for s, x in (("L", 0.0155), ("R", -0.0155))],
             [("socket.top", "head", (0.047, 0, 0.146)), ("socket.middle", "hips", (0.0, 0, 0.078)),
              ("socket.mouth", "head", (0.087, 0, 0.118))])
-        self.GAITS = {"hop": Beat(HOP), "fly": Beat(FLY)}
+        self.GAITS = {"hop": Hop(HOP), "fly": None}               # the wings beat by time, not by the ground covered
         self.POSES = {n: (frames, True, functools.partial(fn, self)) for n, frames, fn in (("hop", 8, hop), ("fly", 8, fly), ("idle", 16, idle))}
 
     def sculpt(self):

@@ -167,14 +167,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
-> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All but the bird are
-> done** (fox, wolf, cat, rabbit); the bird has a first pass (`elyra_bird.py`), waiting for the owner, and is still drawn by `gen_pals.py`; and the native creatures stay as they are. Plan and decisions:
+> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
+> done** (fox, wolf, cat, rabbit, bird), and the native creatures stay as they are. Plan and decisions:
 > `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
 > `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
 > an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
 > Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
-> then running (a rabbit hops, then bounds), so its paws don't slide; pass a drawer's own `stride` to `PalSprite.draw`.
+> then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
 > Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
 
 > **Player revamp (2026-12, in progress):** players are drawn from one parametric rig (body sliders, layered

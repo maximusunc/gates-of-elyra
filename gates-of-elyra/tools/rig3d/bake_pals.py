@@ -207,6 +207,8 @@ def check_gaits(name, kind, entry):
     for g in entry.get("gaits", []):
         action, frames = first.get(g["col"], (None, 0))
         gait = rig.ANIMAL.GAITS.get(action)
+        if "beat" in g and action in rig.ANIMAL.GAITS and frames == g["frames"]:
+            continue                                     # wings beat by time: no ground to match
         if gait is None or frames != g["frames"] or abs(gait.stride() - g["stride"]) > 0.15:
             raise SystemExit("Not installed: data/pals.json has a gait of %s; the sheet has %s there, %d frames, "
                              "%.1f px a stride." % (g, action, frames, gait.stride() if gait else 0))
