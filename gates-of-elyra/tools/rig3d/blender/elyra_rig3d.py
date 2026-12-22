@@ -334,7 +334,8 @@ def _blockout_body(rig, k):
 
 def _skin_animal(rig, k):
     """An animal's mesh: one continuous skin, its weights from Blender's own automatic weighting ("bone heat": each
-    vertex follows the bones nearest to it through the body), then the eyes and nose, each carried by one bone."""
+    vertex follows the bones nearest to it through the body) or, for an animal that names its parts, from those; then
+    the eyes and nose, each carried by one bone."""
     animal = k["animal"]
     regions = list(k["regions"])
     verts, quads = animal.sculpt()
@@ -348,25 +349,13 @@ def _skin_animal(rig, k):
     body = bpy.data.objects.new("body", mesh)
     bpy.context.scene.collection.objects.link(body)
 
-    whole = {bone for bone, *_ in animal.EXTRAS if bone.startswith("eye")}
-    for name in whole:
-        rig.data.bones[name].use_deform = False   # the eyes' own bones mustn't pull on the skin
-    for o in bpy.data.objects:
-        o.select_set(o in (rig, body))
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    for name in whole:
-        rig.data.bones[name].use_deform = True
-    bpy.context.view_layer.objects.active = body
-    rig.select_set(False)
-    names = [g.name for g in body.vertex_groups]
-    weights = np.zeros((len(verts), len(names)))
-    for v in mesh.vertices:
-        for g in v.groups:
-            weights[v.index, g.group] = g.weight
-    if not (weights.sum(axis=1) > 0).all():
-        raise RuntimeError("Automatic weights missed part of the skin; the skeleton must sit inside the body.")
-    weights = sculpt.even_weights(weights, names, verts[:, 1], quads, **({"rounds": 30, "soft": True} if animal.folded else {}))
+    if animal.parts:
+        weights, names = sculpt.part_weights(verts, animal.parts, {n: (animal.HEAD[n], animal.TAIL[n]) for n in animal.HEAD})
+        weights = sculpt.even_weights(weights, names, verts[:, 1], quads, rounds=24, soft=True)
+        body.parent = rig
+        body.modifiers.new("rig", "ARMATURE").object = rig
+    else:
+        weights, names = _automatic_weights(rig, body, animal, verts, quads)
     body.vertex_groups.clear()
     for i, name in enumerate(names):
         group = body.vertex_groups.new(name=name)
@@ -386,6 +375,31 @@ def _skin_animal(rig, k):
                 f.material_index, f.smooth = regions.index(region), True
     bm.to_mesh(mesh)
     bm.free()
+
+
+def _automatic_weights(rig, body, animal, verts, quads):
+    """Blender's own weights for the skin (a row per vertex), evened out, and the bones they're for."""
+    mesh = body.data
+    whole = {bone for bone, *_ in animal.EXTRAS if bone.startswith("eye")}
+    for name in whole:
+        rig.data.bones[name].use_deform = False   # the eyes' own bones mustn't pull on the skin
+    for o in bpy.data.objects:
+        o.select_set(o in (rig, body))
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    for name in whole:
+        rig.data.bones[name].use_deform = True
+    bpy.context.view_layer.objects.active = body
+    rig.select_set(False)
+    names = [g.name for g in body.vertex_groups]
+    weights = np.zeros((len(verts), len(names)))
+    for v in mesh.vertices:
+        for g in v.groups:
+            weights[v.index, g.group] = g.weight
+    if not (weights.sum(axis=1) > 0).all():
+        raise RuntimeError("Automatic weights missed part of the skin; the skeleton must sit inside the body.")
+    weights = sculpt.even_weights(weights, names, verts[:, 1], quads)
+    return weights, names
 
 
 def _make_animal_actions(rig, k):

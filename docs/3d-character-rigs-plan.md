@@ -433,14 +433,18 @@ neither walks nor trots.
   late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it would take up
   the run at about 58 px/s and drop it under 48.
 - **Idle:** quick breaths, a twitching nose, one ear turning to listen and then the other, a look aside, a blink.
-- The head is about 13% bigger than life, so the face reads. A 32x32 cell, today's four coats with a white tail, pale ear
+- The head is about 13% bigger than life, so the face reads. A 36x32 cell (its longest bound needs the width), today's four coats with a white tail, pale ear
   linings, chin and belly, and dark backs to the ears.
-- Its legs fold so close to its body that the skin tore between elbow and haunch. Such an animal (`folded`) now has the
-  change from bone to bone spread wider and more gently (`elyra_sculpt.even_weights`, `soft`); the others are unchanged.
+- **Skin by part (2026-12-22, after the owner's feedback that the stomach and back legs looked wrong in the run).** Blender's
+  automatic weights go by the nearest bone. A crouching rabbit's shins lie right under its belly, so the shins owned most of
+  the back of the belly and dragged it along with the feet. The rabbit now says which bones move which of the shapes it is
+  sculpted from (`PARTS` in `elyra_rabbit.py`, `elyra_sculpt.part_weights`): the belly follows the trunk, and the haunch
+  slides over it. Its thighs also swing through hanging lower, and its feet clear the ground all the way. The fox, wolf and
+  cat keep Blender's weights and rebuild exactly the same.
 - Pictures in `docs/rig3d-phase3/`: `rabbit_facings.png`, `rabbit_coats.png`, `rabbit_shape.png`, `rabbit_moving.gif` (about
   half speed), `rabbit_idle.gif`.
 
-**For the owner:** the shape, the hop and the run, and the markings.
+**The owner:** the pixel pictures all look good. Waiting for their word on the fixed run before it goes in the game.
 
 After the rabbit, the bird.
 

@@ -184,6 +184,49 @@ def relax(verts, quads, amount=0.5):
     return verts - (amount + 0.03) * (mean(verts) - verts)
 
 
+def _away(points, shape):
+    """Roughly how far (in metres) each point is from one shape's surface, negative inside. x is mirrored."""
+    p = np.stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]], 1)
+    if shape[0] == "ball":
+        n = np.sqrt((((p - np.array(shape[1])) / np.array(shape[2])) ** 2).sum(1))
+        return (n - 1) * min(shape[2])
+    s = curve(shape[1])
+    best = np.full(len(p), 1e3)
+    for a, b in zip(s, s[1:]):
+        e = b[:3] - a[:3]
+        u = np.clip((p - a[:3]) @ e / max(e @ e, 1e-12), 0, 1)
+        q = p - a[:3] - u[:, None] * e
+        r = a[3:5] * (1 - u[:, None]) + b[3:5] * u[:, None]
+        n = np.sqrt((q[:, 1] / r[:, 0]) ** 2 + (q[:, 0] ** 2 + q[:, 2] ** 2) / r[:, 1] ** 2)
+        best = np.minimum(best, (n - 1) * r.min(1))
+    return best
+
+
+def part_weights(points, parts, bones, blend=0.006):
+    """Which bones each bit of skin follows, from the PART it was sculpted as, not from which bone is nearest: with its
+    legs folded, a rabbit's shins lie right under its belly, and nearness gives them the belly. parts: (bone names
+    without their side, its shapes); bones: {name: (head, tail)}. A bit of skin belongs to the part whose surface it lies
+    on, handed over across about `blend` metres where two meet, and within a part to its nearest bones. Returns
+    (weights, names)."""
+    names = [n for n in bones if any(n.split(".")[0] in own or n in own for own, _ in parts)]
+    away = np.stack([np.min([_away(points, s) for s in shapes], axis=0) for _, shapes in parts], 1)
+    share = np.exp(-(away - away.min(1, keepdims=True)) / blend)
+    share /= share.sum(1, keepdims=True)
+    out = np.zeros((len(points), len(names)))
+    for k, (own, _) in enumerate(parts):
+        near = np.zeros_like(out)
+        for i, n in enumerate(names):
+            if not (n in own or n.split(".")[0] in own):
+                continue
+            a, b = (np.asarray(v, float) for v in bones[n])
+            u = np.clip((points - a) @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
+            near[:, i] = 1 / (np.linalg.norm(points - a - u[:, None] * (b - a), axis=1) ** 4 + 1e-9)
+            if n[-2:] in (".L", ".R"):
+                near[:, i] *= (points[:, 1] >= 0) == n.endswith("L")
+        out += share[:, [k]] * near / near.sum(1, keepdims=True)
+    return out, names
+
+
 def even_weights(weights, names, across, quads, middle=0.016, rounds=8, most=4, soft=False):
     """Tidies automatic weights (a row per vertex, a column per bone). A left leg's bones let go of the skin past
     the body's middle, the change from bone to bone is spread out so a bend is a curve and not a crease, and each

@@ -2,7 +2,7 @@
   "_comment": "How tools/rig3d/bake_pals.py bakes the rabbit: see fox.json, which explains each setting. It hops (columns 0) and runs (24). 'variants' are today's four coats (tools/pixelart/animals.py) with a wild rabbit's markings: a white tail, a pale belly, chin and ear linings (cream), and dark backs to the ears (saddle).",
   "model": "assets/rig3d/rabbit.glb",
   "cell": [
-    32,
+    36,
     32
   ],
   "density": 2,
