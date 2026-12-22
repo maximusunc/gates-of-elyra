@@ -98,6 +98,7 @@ static func make_all(cfg: Dictionary, rng: RandomNumberGenerator) -> Array:
 		WantAction.new(b_social),
 		ComposeAction.new(b_social),
 		WayAction.new(b_social),
+		TryAction.new(b_social),
 		CheckInAction.new(cfg, rng, b_social),
 		LeadAction.new(cfg, b_social),
 		FollowAction.new(b_auto),
@@ -174,7 +175,8 @@ class InvestigateAction extends CompanionAction:
 		_cooldown = maxf(0.0, _cooldown - delta)
 
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
-		if perception["has_interaction"] and _cooldown <= 0.0 and not _active:
+		# Not in the middle of a trick (L-14): worlds point things out to it too, and it's busy with you.
+		if perception["has_interaction"] and _cooldown <= 0.0 and not _active and not s.tries.running():
 			_active = true
 			_target = perception["interaction_point"]
 			# Notice now; decide whether/when to actually go during the pause that follows.
@@ -281,7 +283,7 @@ class CheckInAction extends CompanionAction:
 				_cooldown = _roll_interval(cfg, rng)
 				return 0.0
 			return 1.0
-		if _cooldown > 0.0:
+		if _cooldown > 0.0 or s.tries.running():
 			return 0.0
 		# Window elapsed: queue the next one regardless, then maybe set off now.
 		_cooldown = _roll_interval(cfg, rng)
@@ -806,6 +808,7 @@ class PetAction extends CompanionAction:
 	var _timer := 0.0
 	var _just_triggered := false
 	var _step_target := Vector2.ZERO
+	var _running_up := 0.0   # L-14: seconds it has left to come in close for it, when you caught it at play
 
 	func _init(band_value: int) -> void:
 		id = "pet"
@@ -820,15 +823,19 @@ class PetAction extends CompanionAction:
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
 		if String(perception.get("command", "")) == "pet" and not _active:
 			var pet: Dictionary = cfg.get("pet", {})
+			var dist := float(perception["dist_to_player"])
+			# L-14: while it's playing with you it dodges about, so it needn't be right at your hand: it comes in for it.
+			var playing := bool(perception.get("playing", false))
 			# Only a pet you can actually reach lands; out of range the order silently no-ops.
-			if float(perception["dist_to_player"]) > float(pet.get("range", 56.0)):
+			if dist > (float(cfg.get("tries", {}).get("pet_reach", 210.0)) if playing else float(pet.get("range", 56.0))):
 				return 0.0
+			_running_up = 2.5 if playing and dist > 36.0 else 0.0
 			_active = true
 			_timer = float(pet.get("duration", 1.0))
 			_just_triggered = true
 			# Welcome it, or shy away? Bond is the axis, via the pre-rolled die.
 			var accept_chance := lerpf(float(pet.get("accept_low", 0.25)), float(pet.get("accept_high", 1.0)), s.bond)
-			_accept = float(perception.get("pet_roll", 1.0)) < accept_chance
+			_accept = playing or float(perception.get("pet_roll", 1.0)) < accept_chance
 			# Where it ends up: a small step TOWARD you if welcomed, a startle step BACK if not.
 			var companion_pos: Vector2 = perception["companion_pos"]
 			var player_pos: Vector2 = perception["player_pos"]
@@ -850,6 +857,10 @@ class PetAction extends CompanionAction:
 		var companion_pos: Vector2 = perception["companion_pos"]
 		var player_pos: Vector2 = perception["player_pos"]
 		var reactions: Array = []
+		if _running_up > 0.0:
+			_running_up = _running_up - delta if companion_pos.distance_to(player_pos) > 34.0 else 0.0
+			_step_target = companion_pos
+			return { "behavior": behavior, "move_target": player_pos, "desired_speed": float(cfg["run_speed"]), "look_at": player_pos, "reactions": reactions }
 		if _just_triggered:
 			reactions.append("love" if _accept else "perk")
 			_just_triggered = false
@@ -919,7 +930,7 @@ class LeadAction extends CompanionAction:
 	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
 		if _active:
 			return 1.0
-		if _cooldown > 0.0:
+		if _cooldown > 0.0 or s.tries.running():
 			return 0.0
 		var lead: Dictionary = cfg.get("lead", {})
 		# Window elapsed: re-arm the spacing regardless (deterministic), then maybe set off.
@@ -1425,6 +1436,8 @@ class AnticipateAction extends CompanionAction:
 		var delta := float(perception.get("delta", 0.0))
 		if _mode != "":
 			return 1.0
+		if s.tries.running():
+			return 0.0   # it's busy with you
 		if goal.is_empty():
 			# A guess that has been gone a while may be made (and decided on) afresh.
 			_empty += delta
@@ -1607,6 +1620,8 @@ class RecallAction extends CompanionAction:
 				_end(mc)
 				return 0.0
 			return 1.0
+		if s.tries.running():
+			return 0.0
 		var roll := float(perception.get("memory_roll", 1.0))
 		var bond := clampf(s.bond, 0.0, 1.0)
 
@@ -1902,7 +1917,7 @@ class FriskAction extends CompanionAction:
 		if _on:
 			return float(al.get("frisk_score", 9.0))
 		# M-1: it also runs one off when it is simply glad enough (a feeling with a cause, not a timer).
-		if _cd > 0.0 or (s.needs.play * s.you.liking("frisk") < _threshold and not s.feelings.wants_frisk()) or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
+		if _cd > 0.0 or s.tries.running() or (s.needs.play * s.you.liking("frisk") < _threshold and not s.feelings.wants_frisk()) or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
 				or float(perception["dist_to_player"]) > float(al.get("frisk_reach", 500.0)):
 			return 0.0
 		var roll := float(perception.get("needs_roll", 0.5))
@@ -1987,7 +2002,7 @@ class WantAction extends CompanionAction:
 			# Something else had it last frame (a look, a pet): the want waits, for a while.
 			if _was_active and not _acted:
 				w.held(delta)
-		elif not bool(perception.get("player_busy", false)):
+		elif not bool(perception.get("player_busy", false)) and not s.tries.running():
 			var habits := s.habits
 			var world := String(perception.get("world_id", ""))
 			w.consider({
@@ -2106,7 +2121,7 @@ class ComposeAction extends CompanionAction:
 				c.drop("you walked on")
 				return 0.0
 			return 1.0
-		if not s.met or s.wants.active() or s.bond < float(cc.get("min_bond", 0.1)) \
+		if not s.met or s.wants.active() or s.tries.running() or s.bond < float(cc.get("min_bond", 0.1)) \
 				or _still < float(cc.get("still_min", 2.0)) or s.you.manner("ask") < 0.5 \
 				or float(perception["dist_to_player"]) > float(cc.get("start_reach", 240.0)):
 			return 0.0
@@ -2202,6 +2217,49 @@ class WayAction extends CompanionAction:
 	func act(perception: Dictionary, s: CompanionSelf, _cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
 		_acted = true
 		var out := s.ways.act(delta, perception["way_facts"])
+		if out.is_empty():
+			return { "behavior": behavior, "move_target": perception["companion_pos"], "desired_speed": 0.0,
+				"look_at": perception["player_pos"], "reactions": [] }
+		return out
+
+
+## L-14, SOMETHING IT TRIES ON YOU: the body of CompanionTries (which holds every rule): a small cheeky thing it does to
+## see what you'll do. Social band, like its habits, and like them it never starts while anything else is going on, and
+## any order ends it; being petted or called is an answer first.
+class TryAction extends CompanionAction:
+	var _acted := false
+
+	func _init(band_value: int) -> void:
+		id = "try"
+		band = band_value
+		behavior = "try"
+
+	func commitment(cfg: Dictionary) -> float:
+		return super.commitment(cfg) + float(cfg.get("arbiter", {}).get("committed_inertia", 0.0))
+
+	func score(perception: Dictionary, s: CompanionSelf, cfg: Dictionary, _rng: RandomNumberGenerator) -> float:
+		var f: Dictionary = perception.get("try_facts", {})
+		var t := s.tries
+		var heard := _acted
+		_acted = false
+		var command := String(perception.get("command", ""))
+		if f.is_empty() or command != "":
+			t.answered(command)
+			t.stop()
+			return 0.0
+		var delta := float(perception.get("delta", 0.0))
+		if t.running():
+			return 1.0 if t.holds(delta, f, heard) else 0.0
+		if s.ways.running() or not t.consider(delta, f):
+			return 0.0
+		_acted = true
+		var tc: Dictionary = cfg.get("tries", {})
+		s.needs.play = maxf(0.0, s.needs.play - float(tc.get("spend", 0.25)))
+		return 1.0
+
+	func act(perception: Dictionary, s: CompanionSelf, _cfg: Dictionary, _rng: RandomNumberGenerator, delta: float) -> Dictionary:
+		_acted = true
+		var out := s.tries.act(delta, perception["try_facts"])
 		if out.is_empty():
 			return { "behavior": behavior, "move_target": perception["companion_pos"], "desired_speed": 0.0,
 				"look_at": perception["player_pos"], "reactions": [] }

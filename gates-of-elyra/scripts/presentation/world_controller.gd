@@ -399,6 +399,7 @@ func _build_world(cached: Dictionary) -> void:
 	for r in data.get("regions", []):
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
 	_companion.set_world_things(data, _tide_covers if data.has("tide") else Callable())
+	_companion.set_hiding_places(data, _scenery.tree_stands)
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
 	# The place's say in the companion's shape (L-1): a mood it adds, and shapes a feeling leaves alone here.
 	# The ways out (L-2): places you might be heading for, so it can learn when and how you usually leave.
@@ -1573,12 +1574,13 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
 	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), your companion
-	# drawn live from its 3D model, or from its sheet, and the debug readout (F3). Developer tools, so only offered while
-	# Developer mode is on.
+	# drawn live from its 3D model, or from its sheet, the next of the tricks it tries on you (L-14), and the debug readout
+	# (F3). Developer tools, so only offered while Developer mode is on.
 	if DevMode.on:
 		if _perspective != null:
 			items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
 		items.append({ "id": "live_body", "label": "Companion from its sheet (dev)" if _companion.is_live_body() else "Companion drawn live (dev)" })
+		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1627,7 +1629,7 @@ func _place_name() -> String:
 ## of the animal it's wearing, facing right. Only redone when the shape it wears changes.
 var _art_form := "~"
 func _refresh_companion_art() -> void:
-	var form := _companion.companion_form_payload()
+	var form := _companion.portrait_form()
 	var species := String(form.get("species", ""))
 	var key := species + ":" + str(form.get("variant", 0)) + ":" + str(_companion.available_form_species()) + _companion.own_species()
 	if key == _art_form:
@@ -1698,6 +1700,7 @@ func _on_gear_item(id: String) -> void:
 		"dbg": _debug.toggle()
 		"perspective": _toggle_inside_view()
 		"live_body": _toggle_live_body()
+		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 
 
@@ -2272,7 +2275,7 @@ func _try_call() -> void:
 ## the bond (see PetAction). Pet is a core radial action (always offered), so out of range we nudge
 ## the player to close the gap rather than silently no-op — a visible action should never feel dead.
 func _try_pet() -> void:
-	if _player.position.distance_to(_companion.position) > PET_RANGE:
+	if _player.position.distance_to(_companion.position) > _companion.pet_reach(PET_RANGE):
 		_show_hint("Your companion is too far to reach — step closer.")
 		return
 	# A pet preempts a visit in the brain, so drop any form-verb order still in flight.

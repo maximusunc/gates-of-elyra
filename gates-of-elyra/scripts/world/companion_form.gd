@@ -84,6 +84,7 @@ var _lean := ""                 # the animal it's on its way to being: a visit i
 var _home := 0.0                # seconds it must still be itself before a feeling may move it
 var _visit := 0.0               # seconds left of the visit to another shape
 var _onset := 0.0               # seconds left in which the feeling that just began may move it
+var _guise := ""                # L-14: the animal it's pretending to be, for a joke; it stays so until it's told to stop
 
 
 ## forms: [{ species: String, variants: int }] the view can draw. cfg: the companion config's
@@ -148,6 +149,7 @@ func set_own(species: String, coats: Dictionary, bond: float = 0.0) -> bool:
 	_own = species
 	_coats = coats
 	_directed = ""
+	_guise = ""
 	_hold_timer = 0.0
 	_wear_species(species, coat_of(species))
 	_come_home(bond)
@@ -162,6 +164,28 @@ func set_lean(species: String) -> void:
 ## Whether it is itself just now, and free to change: nothing asked it for a shape or needs the one it's in.
 func is_at_home() -> bool:
 	return _own != "" and _species == _own and _hold_timer <= 0.0 and _gap <= 0.0
+
+
+## Pretend to be another animal for a while, as a joke on you (L-14), or ("") drop the act and be itself. Only from being
+## itself, and only while nothing else has a say in its shape: anything you ask of it wins. True when what it wears has
+## changed.
+func pretend(species: String, bond: float = 0.0) -> bool:
+	if species == _guise or _own == "":
+		return false
+	if species != "" and (not _has_species(species) or not (is_at_home() or _guise != "")):
+		return false
+	_guise = species
+	var before := _species
+	_wear_species(species if species != "" else _own)
+	if species == "":
+		_visit = 0.0
+		_come_home(bond)
+	return _species != before
+
+
+## The animal it's pretending to be ("" when it isn't).
+func pretending() -> String:
+	return _guise
 
 
 ## "a cat", "an owl": an animal in words.
@@ -263,6 +287,7 @@ func preferred_species(identity: Dictionary) -> String:
 func instruct(species: String, bond: float, variant: int = -1) -> bool:
 	if not _has_species(species):
 		return false
+	_guise = ""
 	_wear_species(species, variant)
 	_directed = species
 	_hold_timer = maxf(0.0, lerpf(float(_hold[0]), float(_hold[1]), clampf(bond, 0.0, 1.0)))
@@ -296,7 +321,7 @@ func update(delta: float, bond: float = 0.0, identity: Dictionary = {}, feeling:
 		_arm()                # ...and count a fresh drift interval from here
 		_gap = maxf(_gap, _min_gap)  # ...and a feeling waits its turn too (unused by the old clock)
 		return false          # the worn form persists until the next drift morph
-	if not _enabled or _forms.size() < 2:
+	if not _enabled or _forms.size() < 2 or _guise != "":
 		return false
 	if _own != "":
 		return _update_own(delta, bond, feeling, avoid)

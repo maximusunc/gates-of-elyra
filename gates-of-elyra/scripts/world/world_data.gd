@@ -25,6 +25,14 @@ static func bounds_rect(data: Dictionary) -> Rect2:
 	return Rect2(bmin, bmax - bmin)
 
 
+## Which of its kind's `n` pictures a tree at `pos` wears: an integer hash of where it stands, so neighbours (and the
+## evenly spaced border ring) scatter across the whole list instead of striping through it in order.
+static func variant_at(pos: Vector2, n: int) -> int:
+	var h := (int(roundf(pos.x)) * 73856093) ^ (int(roundf(pos.y)) * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	return absi(h ^ (h >> 16)) % n
+
+
 ## Helper: turn an [r, g, b] (optionally [r,g,b,a]) JSON array into a Color.
 static func to_color(arr: Array) -> Color:
 	var a := 1.0 if arr.size() < 4 else float(arr[3])

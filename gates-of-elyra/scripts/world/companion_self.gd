@@ -105,6 +105,8 @@ var style: PlayStyle = PlayStyle.new()
 # L-12, WAYS OF ITS OWN: its handful of small habits, those it was born with and those it has grown (see CompanionWays).
 # Saved. None until something that plays them asks (CompanionWays.find).
 var ways: CompanionWays = CompanionWays.new()
+# L-14, WHAT IT TRIES ON YOU: small cheeky things, and which of them you have liked (see CompanionTries). Saved.
+var tries: CompanionTries = CompanionTries.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -145,6 +147,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.expects = Expectations.new(cfg.get("expect", {}))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
 	s.ways = CompanionWays.new(cfg.get("ways", {}))
+	s.tries = CompanionTries.new(cfg.get("tries", {}))
 	s.style = PlayStyle.new(cfg.get("play_style", {}))
 	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
 	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
@@ -739,6 +742,7 @@ func to_dict() -> Dictionary:
 		"own": own.duplicate(true),
 		"style": style.save(),
 		"ways": ways.save(),
+		"tries": tries.save(),
 	}
 
 
@@ -788,6 +792,7 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.expects.load(data.get("expects"))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
 	s.ways.load(data.get("ways"))
+	s.tries.load(data.get("tries"))
 	if data.get("style") is Dictionary:
 		s.style.load(data["style"])
 	elif s.met:

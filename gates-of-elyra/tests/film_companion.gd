@@ -4,14 +4,16 @@ extends SceneTree
 ## Needs a real renderer (not --headless), and --fixed-fps so a slow machine films at the right speed:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --audio-driver Dummy --resolution 1280x720 \
 ##     --fixed-fps 60 --script res://tests/film_companion.gd -- <fixture> <kind> <out_dir> <x,y> [bond=0.6] [every=5] [160x110] [on=it] \
-##     [ways=light_hello+twice_round] [tired] [coat=1] [only=live] [become=cat] [script]
+##     [ways=light_hello+twice_round] [try=hide] [tired] [coat=1] [only=live] [become=cat] [script]
 ## <script> is what YOU do, a comma-separated list: r1.5 (walk right 1.5 s; also l u d and the diagonals ru rd lu ld), w4
 ## (stand 4 s), pet, call, sit9 (on the nearest seat, for 9 s). And what a world would ask of it: rest5 (lie down; sleep5 with its eyes shut) until up, point3 (at
 ## something up to its left), listen3 (to a sound down to its left). skip40 lets 40 s go by unfilmed (just arrived, it's too
 ## excited to sit). Writes <out_dir>/live_0000.png and sheet_0000.png..., the part of the view round the two of you (that
 ## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair. ways= gives
 ## it just these habits (data/ways.json), known to you already; tired has it ready to lie down; only=live leaves the sheet out.
-## become= names the animal it turns into at the word become in the script (its own animal changing, L-13).
+## try= is the trick it tries on you (data/tries.json, L-14) at the word try in the script, once you're doing what it waits for;
+## after in the script walks you to wherever it is just then. become= names the animal it turns into at the word become in the
+## script (its own animal changing, L-13).
 
 const WAYS := { "r": Vector2(1, 0), "l": Vector2(-1, 0), "u": Vector2(0, -1), "d": Vector2(0, 1),
 	"ru": Vector2(1, -1), "rd": Vector2(1, 1), "lu": Vector2(-1, -1), "ld": Vector2(-1, 1) }
@@ -38,6 +40,7 @@ var _tired := false
 var _coat := 0
 var _only_live := false
 var _become := ""
+var _try := ""
 var _doing := ""
 var _there := Vector2.ZERO     # what it's pointing at, or listening to
 
@@ -66,6 +69,8 @@ func _initialize() -> void:
 			_only_live = true
 		elif a.begins_with("become="):
 			_become = a.substr(7)
+		elif a.begins_with("try="):
+			_try = a.substr(4)
 		elif a.contains("x") and a.split("x").size() == 2:
 			_size = Vector2i(int(a.split("x")[0]), int(a.split("x")[1]))
 		else:
@@ -92,6 +97,8 @@ func _process(delta: float) -> bool:
 	paused = false
 	if _frames < 100:
 		return false
+	if _frames > 100 and _world.has_node("UI/Lobby"):
+		(_world.get_node("UI/Lobby") as Control).visible = false   # with no server there's a gate over the world, and it keeps its tricks for when you can see it
 	if _frames == 100:
 		for n in ["UI", "DebugOverlay"]:
 			(_world.get_node(n) as CanvasLayer).visible = false
@@ -108,6 +115,14 @@ func _process(delta: float) -> bool:
 		_comp.instruct_form(_kind, _coat)
 		_comp._form.postpone_drift(1000.0)
 		_comp._emotes.clear()
+		if _try != "":
+			# As itself, so that it can pretend to be something else.
+			var own: Dictionary = _comp._brain.get_self().own
+			own["species"] = _kind
+			own["told"] = true
+			own["coats"][_kind] = _coat
+			_comp._init_daemon_form()
+			_comp._brain.get_self().tries.find(_comp._brain.get_self().birth)
 		_world._player.position = _at
 		_comp.position = _at + Vector2(-34, 12)
 		return false
@@ -119,7 +134,8 @@ func _process(delta: float) -> bool:
 		return true
 	var skipping: bool = _beats[0].do == "skip"
 	_act(delta)
-	var doing := "%s %s" % [_comp.behavior(), _comp._brain.get_self().ways.now()]
+	var tries: Dictionary = _comp._brain.get_self().tries.snapshot()
+	var doing := "%s %s%s" % [_comp.behavior(), _comp._brain.get_self().ways.now(), " %s: %s%s" % [tries["now"], tries["step"], "  (you joined in)" if float(tries["warmth"]) > 0.0 else ""] if tries["now"] != "" else ""]
 	if doing != _doing:   # what it's up to, beside the pictures
 		_doing = doing
 		print("%5.1f s  picture %3d  %s" % [_frames / 30.0, _n, doing])
@@ -141,6 +157,8 @@ func _act(delta: float) -> void:
 			_comp.issue_command("pet")
 		elif b.do == "call":
 			_comp.issue_command("come")
+		elif b.do == "try":
+			_comp._brain.get_self().tries.ask_for(_try)
 		elif b.do == "become":
 			_comp._brain.get_self().own["species"] = _kind
 			_comp._begin_becoming(_become)
@@ -152,6 +170,15 @@ func _act(delta: float) -> void:
 			_comp.set_resting(b.do != "up")
 			_comp.set_asleep(b.do == "sleep")
 		_there = _comp.position + (Vector2(-70, 40) if b.do == "listen" else Vector2(-70, -45))
+	if b.do == "after":
+		var to: Vector2 = _comp.position - _world._player.position
+		if to.length() < 22.0:
+			to = Vector2.ZERO
+		for k in [["ui_right", to.x], ["ui_left", -to.x], ["ui_down", to.y], ["ui_up", -to.y]]:
+			if float(k[1]) > to.length() * 0.38:
+				Input.action_press(k[0])
+			else:
+				Input.action_release(k[0])
 	if b.do == "point":
 		_comp.point_at(_there, 1.0)
 	elif b.do == "listen":

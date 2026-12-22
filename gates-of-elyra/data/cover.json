@@ -1,0 +1,23 @@
+{
+ "_comment": "WHAT THE COMPANION CAN HIDE BEHIND (L-14): for each world and kind of tree, a pair for each of its pictures: how far north of its foot to stand to be out of sight, and how far to lean out for its face to show. Made by tools/gen_cover.py from the pictures; don't edit it by hand.",
+ "_of": {"bobbledown": "24c2a3f4", "clickton": "373a1160", "dozewood": "578bb02b", "drifthallow": "ebac1217", "ebbmere": "ed0fcb68", "glintwold": "97ff7a8d", "hollowsong": "e6298c13", "home": "f6a6f68a", "lanternfold": "01704066", "lingerlong": "0a590e98", "loftreach": "5ef4ad12", "nocthollow": "e18383a7", "ohmstead": "de3fa27d", "riverbank": "f6a6f68a", "the-ruin": "79f7af31", "steamhollow": "9b7c055a", "stillglass": "eab8b668", "thimblewick": "2fd7c19a", "underroot": "a103fde6", "vale": "4e6e91b9"},
+ "bobbledown": {"great_tree": [[28, 25], [28, 25]], "lolli": [[25, 9], [25, 9], [25, 9], [25, 9]], "tree": [[23, 16], [23, 16], [23, 16], [23, 16]]},
+ "clickton": {"tree": [[15, 19], [15, 19], [22, 13], [15, 19], [15, 19], [15, 19], [15, 19], [15, 19], [15, 19]]},
+ "dozewood": {"great_tree": [null, [24, 13]], "oak": [[23, 21], [31, 15]], "round": [[15, 16], [21, 17], [24, 11]], "willow": [[34, 12], [32, 10], [36, 10]]},
+ "drifthallow": {"birch": [[24, 10], [20, 10], [24, 8]], "oak": [[29, 17], [22, 21]], "pine": [[15, 8], [15, 8], [15, 8], [15, 8]]},
+ "ebbmere": {"dune_pine": [[15, 8], [15, 8]], "lighthouse": [[26, 8]], "tamarisk": [[34, 9], [34, 8]], "thorn": [[15, 16], [22, 15], [23, 13]]},
+ "glintwold": {"great_tree": [[24, 29], [25, 25]], "gw_hill": [null, [37, 46]], "gw_round": [[16, 10], [16, 13], [16, 10], [16, 10], [16, 11], [16, 11]]},
+ "hollowsong": {"cottonwood": [[29, 17], [22, 21], [19, 13]], "dryw": [[35, 11], [32, 13]], "great_tree": [null, [24, 8]], "juniper": [[15, 8], [15, 8], [15, 8], [15, 8]], "sage": [[20, 14], [17, 17]]},
+ "home": {"tree": [[20, 14], [29, 17], [24, 10], [17, 17], [15, 8], [21, 13], [22, 21], [35, 11], [20, 14], [20, 10], [19, 17], [15, 8], [17, 17], [29, 17], [27, 10], [21, 13], [19, 13], [24, 10], [15, 8], [22, 21], [15, 23]]},
+ "lanternfold": {"far": [[15, 8], [21, 13], [15, 23]], "great_tree": [null, [24, 8]], "mid": [[15, 8], [17, 17], [22, 21], [35, 11]], "near": [[15, 8], [15, 8], [15, 8], [20, 14], [29, 17]]},
+ "loftreach": {"birch": [[24, 10], [20, 10]], "blossom": [[27, 10], [21, 13]], "fruit": [[19, 17]], "gold": [[15, 23]], "great_apple": [[24, 39]], "oak": [[29, 17]], "pine": [[15, 8], [15, 8]], "round": [[20, 14], [17, 17]]},
+ "nocthollow": {"great_tree": [[35, 11], [35, 11]], "tree": [[26, 18], [26, 18], [26, 18]]},
+ "ohmstead": {"great_tree": [null, [26, 36]], "tree": [null, null, null, [14, 11], null, [14, 12], [15, 9]]},
+ "riverbank": {"tree": [[20, 14], [29, 17], [24, 10], [17, 17], [15, 8], [21, 13], [22, 21], [35, 11], [20, 14], [20, 10], [19, 17], [15, 8], [17, 17], [29, 17], [27, 10], [21, 13], [19, 13], [24, 10], [15, 8], [22, 21], [15, 23]]},
+ "the-ruin": {"great_oak": [[18, 8]], "ru_pillar": [[21, 8]], "ru_statue": [[24, 9]], "vale_beech": [[20, 23], [24, 20], [31, 32]], "vale_birch": [[29, 14], [34, 17], [33, 11]], "vale_fir": [[15, 17], [15, 14], [18, 20]], "vale_hawthorn": [[15, 23], [25, 12], [13, 18]], "vale_oak": [[17, 21], [24, 30], [19, 32]]},
+ "steamhollow": {"cedar": [[15, 8], [15, 8], [15, 8], [15, 8]], "great_tree": [null, [24, 8]], "maple": [[29, 17], [22, 21], [19, 13]], "mist": [[20, 14], [17, 17]], "willow": [[35, 11], [32, 13]]},
+ "stillglass": {"birch": [[24, 10], [20, 10], [24, 8]], "oak": [[29, 17], [22, 21]], "round": [[20, 14], [17, 17]], "willow": [[35, 11], [32, 12]]},
+ "thimblewick": {"clover": [[46, 35], [46, 35], [25, 34]], "grass": [[15, 9], [15, 9], [15, 8]]},
+ "underroot": {"fungus": [[19, 17], [19, 13]], "great_tree": [[24, 8], [24, 43]], "mound": [[20, 14], [17, 17]], "pillar": [[35, 11], [32, 13], [32, 11]]},
+ "vale": {"great_beech": [[26, 8]], "great_oak": [[26, 17]], "vale_beech": [[20, 23], [24, 20], [31, 32]], "vale_birch": [[29, 14], [34, 17], [33, 11]], "vale_fir": [[15, 17], [15, 14], [18, 20]], "vale_hawthorn": [[15, 23], [25, 12], [13, 18]], "vale_oak": [[17, 21], [24, 30], [19, 32]], "vale_willow": [[18, 35], [16, 32]]}
+}

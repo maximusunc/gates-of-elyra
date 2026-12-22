@@ -62,6 +62,7 @@ func _init() -> void:
 	failures += TestOwnAnimal.run_all()
 	failures += TestPlayStyle.run_all()
 	failures += TestCompanionWays.run_all()
+	failures += TestCompanionTries.run_all()
 	failures += TestAnticipate.run_all()
 	failures += TestCompanionMemory.run_all()
 	failures += TestCompanionAlive.run_all()

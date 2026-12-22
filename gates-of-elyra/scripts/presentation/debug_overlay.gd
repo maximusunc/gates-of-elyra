@@ -97,6 +97,16 @@ func _format(d: Dictionary) -> String:
 			"   now: %s (%s)" % [str(wy["now"]), str(wy["step"])] if str(wy["now"]) != "" else ""])
 		for says in wy["says"]:
 			lines.append("   " + str(says))
+	var tr: Variant = d.get("tries", {})
+	if tr is Dictionary and not (tr as Dictionary).is_empty():
+		var doing := "%s (%s)" % [str(tr["now"]), str(tr["step"])] if str(tr["now"]) != "" else \
+			"seeing what you make of %s" % str(tr["watching"]) if str(tr["watching"]) != "" else \
+			"%s, when it can" % str(tr["asked"]) if str(tr["asked"]) != "" else \
+			"the same again (%d)" % int(tr["again"]) if int(tr["again"]) > 0 else \
+			"nothing for %ds" % int(float(tr["gap"])) if float(tr["gap"]) > 0.0 else "%s, when the moment comes" % (str(tr["wish"]) if str(tr["wish"]) != "" else "something")
+		lines.append("tries on you: %s%s   you like: %s   dropped: %s" % [doing, ("   you joined in: %.1f" % float(tr["warmth"])) if float(tr["warmth"]) > 0.0 else "",
+			", ".join(PackedStringArray(tr["liked"])) if not (tr["liked"] as Array).is_empty() else "-",
+			", ".join(PackedStringArray(tr["dropped"])) if not (tr["dropped"] as Array).is_empty() else "-"])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

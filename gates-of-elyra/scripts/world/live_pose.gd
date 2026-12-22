@@ -113,6 +113,8 @@ func cue(kind: String) -> void:
 		"hop", "delight":
 			_glad = maxf(_glad, 2.2)
 			_perk = maxf(_perk, 0.4)
+		"bow":
+			_bow = _num("bow_time", 1.1)
 		"love":
 			_bliss = 1.6
 			_glad = 3.0
@@ -352,8 +354,8 @@ func _patience(toward: float) -> float:
 	var t := _num("turn_unseen", 0.9) if unseen else _num("turn_easier", 1.8)
 	if unseen and _perk > 0.0:
 		t *= 0.3
-	if _behavior == "way":
-		return t * 0.3   # one of its habits (L-12): what it looks at is the point of it, so it turns to it at once
+	if _behavior == "way" or _behavior == "try":
+		return t * 0.3   # one of its habits (L-12) or tricks (L-14): what it looks at is the point of it, so it turns to it at once
 	if _now[SIT] > 0.5:
 		t *= 2.0
 	return maxf(t, _num("turn_again", 2.6) - _shuffled)
@@ -432,7 +434,9 @@ func _postures(dt: float, moving: bool, rest: bool, behavior: String, mood: Vect
 	# If it means to stay, down it sits, until there's a reason to get up. And whatever it's waiting for, it doesn't stand
 	# stock still for a quarter of a minute.
 	var calm := mood.y < _num("sit_calm", 0.6) + (0.25 if _sitting else 0.0)
-	if not calm or point > 0.05 or _wary > 0.0:
+	if behavior == "try":
+		_sitting = staying > _num("sit_for", 3.0)   # L-14: plonks itself down in your path, this instant
+	elif not calm or point > 0.05 or _wary > 0.0:
 		_sitting = false
 	elif _still > _num("sit_anyway", 12.0):
 		_sitting = true

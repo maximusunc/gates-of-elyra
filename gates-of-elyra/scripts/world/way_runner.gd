@@ -16,6 +16,7 @@ const STUCK := 0.6           # seconds of getting no nearer that count as having
 const HOP_TIME := 0.42       # one hop
 
 var way: Dictionary = {}
+var behavior := "way"        # what its body is told it's doing
 var hand := 1.0              # which way round it goes: 1 or -1
 var total := 0.0
 var _steps: Array = []
@@ -59,12 +60,12 @@ func step(dt: float, f: Dictionary) -> Dictionary:
 	total += dt
 	_t += dt
 	var out := {
-		"behavior": "way", "move_target": f["companion_pos"], "desired_speed": 0.0,
+		"behavior": behavior, "move_target": f["companion_pos"], "desired_speed": 0.0,
 		"look_at": f["player_pos"], "reactions": [],
 	}
 	while _i < _steps.size():
 		var s: Dictionary = _steps[_i]
-		if not _do(s, dt, f, out):
+		if not (_new and _skips(s, f)) and not _do(s, dt, f, out):
 			_new = false
 			return out
 		# Over: the next one begins in this same frame.
@@ -76,6 +77,11 @@ func step(dt: float, f: Dictionary) -> Dictionary:
 		_far = 0.0
 		dt = 0.0
 	return {}
+
+
+# Whether a step is passed over altogether, asked as it comes up.
+func _skips(_s: Dictionary, _f: Dictionary) -> bool:
+	return false
 
 
 # One frame of one step, written into `out`. True when the step is over.
@@ -105,7 +111,7 @@ func _go(s: Dictionary, dt: float, f: Dictionary, out: Dictionary) -> bool:
 	var goal := _place(to, off, f)
 	var d := at.distance_to(goal)
 	var pace := _pace(s, f)
-	var with_you := to == "you" or to == "front" or to == "ahead" or to == "feet"
+	var with_you := _is_by_you(to)
 	var you_speed := (f["player_velocity"] as Vector2).length()
 	if with_you and you_speed > 20.0:
 		# The place moves as you do: your speed, and a little more for every step it is short of it.
@@ -123,6 +129,11 @@ func _go(s: Dictionary, dt: float, f: Dictionary, out: Dictionary) -> bool:
 	out["desired_speed"] = pace
 	out["look_at"] = f["thing"] if (to == "thing" or to == "beside") and f.has("thing") else goal
 	return false
+
+
+# Places that go where you go.
+func _is_by_you(to: String) -> bool:
+	return to == "you" or to == "front" or to == "ahead" or to == "feet"
 
 
 ## The way to somewhere on your far side: past you, not through you. The goal itself when you aren't in the way.
