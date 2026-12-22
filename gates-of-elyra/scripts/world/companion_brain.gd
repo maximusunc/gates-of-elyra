@@ -123,7 +123,7 @@ var _arbiter: CompanionArbiter
 var _behavior := "idle"
 # A read-only snapshot of the last decision, for the debug overlay. Plain numbers
 # and strings only — nothing here couples the brain to a presentation.
-var _last_debug: Dictionary = {}
+var _last_frame: Dictionary = {}   # what debug_state() works from
 
 
 func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = null) -> void:
@@ -275,9 +275,40 @@ func note_player_event(key: String, pos: Variant = null) -> void:
 
 ## A snapshot of the last frame's decision for diagnostics: the winning behavior,
 ## the spatial facts that drove it, and every drive's score this frame. Read-only;
-## the brain never reads this back, so it can't affect behavior.
+## the brain never reads this back, so it can't affect behavior. Put together only when someone asks: hardly anyone is
+## ever looking, and it's a good part of a frame's work.
 func debug_state() -> Dictionary:
-	return _last_debug
+	if _last_frame.is_empty():
+		return {}
+	var perception: Dictionary = _last_frame["perception"]
+	var alive := bool(_last_frame["alive"])
+	return {
+		"behavior": _behavior,
+		"dist_to_player": perception["dist_to_player"],
+		"follow_near": perception["follow_near"],
+		"scores": _last_frame["scores"],
+		"winner": _last_frame["winner"],
+		"has_attended": perception["has_attended"],
+		"attention_strength": perception["attention_strength"],
+		"current_area": perception["current_area"],
+		"player_goal": perception["player_goal"],
+		"habit_from": _habit_from,
+		"needs": _self.needs.snapshot() if alive else {},
+		"gaze": _last_frame["gaze"],
+		"wants": _self.wants.snapshot() if alive else {},
+		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
+		"you": _self.you.snapshot() if _self.you.enabled() else {},
+		"expects": _expect_snapshot() if _self.expects.enabled() else {},
+		"compose": _self.composer.snapshot() if _self.composer.enabled() else {},
+		"memory": {
+			"favourite": perception["memory_favourite"],
+			"sour": perception["memory_sour"],
+			"meet": perception["memory_meet"],
+			"newness": perception["world_newness"],
+			"places": _self.memory.places().size(),
+			"pairs": _self.memory.pair_count(),
+		},
+	}
 
 
 ## Decide what the companion wants this frame.
@@ -524,33 +555,7 @@ func update(context: Dictionary) -> Dictionary:
 	_self.feelings.seen()
 	if you_on:
 		_learn_liking(winner, perception, delta)
-	_last_debug = {
-		"behavior": _behavior,
-		"dist_to_player": perception["dist_to_player"],
-		"follow_near": perception["follow_near"],
-		"scores": decision["scores"],
-		"winner": winner.id,
-		"has_attended": perception["has_attended"],
-		"attention_strength": perception["attention_strength"],
-		"current_area": perception["current_area"],
-		"player_goal": perception["player_goal"],
-		"habit_from": _habit_from,
-		"needs": _self.needs.snapshot() if alive else {},
-		"gaze": gaze_on,
-		"wants": _self.wants.snapshot() if alive else {},
-		"feelings": _self.feelings.snapshot() if _self.feelings.enabled() else {},
-		"you": you.snapshot() if you_on else {},
-		"expects": _expect_snapshot() if _self.expects.enabled() else {},
-		"compose": _self.composer.snapshot() if _self.composer.enabled() else {},
-		"memory": {
-			"favourite": perception["memory_favourite"],
-			"sour": perception["memory_sour"],
-			"meet": perception["memory_meet"],
-			"newness": perception["world_newness"],
-			"places": _self.memory.places().size(),
-			"pairs": _self.memory.pair_count(),
-		},
-	}
+	_last_frame = { "perception": perception, "scores": decision["scores"], "winner": winner.id, "gaze": gaze_on, "alive": alive }
 	return {
 		"move_target": proposal["move_target"],
 		"desired_speed": out_speed,
