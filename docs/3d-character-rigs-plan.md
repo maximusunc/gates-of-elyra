@@ -370,7 +370,7 @@ the ground slid by under them: a stride of the trot covers 17 px and your compan
   they're rigged.
 - `docs/rig3d-phase3/fox_stride.gif`: before and after, at half speed. Tests: `test_stride_clock`.
 
-### The wolf, first pass (2026-12-22, waiting for the owner's feedback; not in the game)
+### The wolf (2026-12-22): approved, and in the game
 
 The fox's skeleton, gaits and poses moved into `blender/elyra_canid.py`, so the wolf (`blender/elyra_wolf.py`) is mostly
 measurements: a grey wolf's, at about 1.4 times the fox's height at the shoulder. Long legs, a deep narrow chest, a full
@@ -384,11 +384,16 @@ ruff, a broad head with a blunt muzzle and short ears, and a tail that hangs. It
 - Pictures in `docs/rig3d-phase3/`: `wolf_facings.png` (beside today's wolf and the fox), `wolf_coats.png`,
   `wolf_shape.png`, `wolf_moving.gif` (about half speed), `wolf_idle.gif`.
 
-Still to do before it goes in: the owner's feedback, then its entry in `data/pals.json`, and a look at the places that
-use a wolf's shape (Lanternfold's shadow, the Maze's topiary, Hollowsong's howl) and at things placed over its head,
-since its cell is taller.
+**In the game.** Everywhere a wolf is drawn it's this one, in all four coats; `docs/rig3d-phase3/wolf_in_game.png` shows it.
+It trots, then runs from 80 px/s (back under 68). What it needed beyond its entry in `data/pals.json`:
 
-After it, the cat, rabbit and bird.
+- **Emotes over its head:** `CompanionView._head_y` assumed a 32 px cell; it now asks `CharacterAnchors` where the head is.
+- **Under a table** (Lingerlong): face on, the new wolf and fox are so narrow that the table's leg hid them. Tucked
+  under, they now stand side on (`CompanionView.is_tucked_under`, `_side_on`), your friends' too.
+- Lanternfold's puzzle still only takes a bird's shadow, and the wolf fills its part on the night the bill asks for one
+  (checked for all four of its plays). The Maze's topiary is its own art, so it hasn't changed.
+
+Next, the cat, rabbit and bird.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

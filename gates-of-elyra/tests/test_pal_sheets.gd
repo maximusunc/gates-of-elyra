@@ -1,6 +1,6 @@
 class_name TestPalSheets
-## The animal sheets match what data/pals.json says about them, whatever their cell size and density (the fox is
-## baked from a 3D rig: wider cells, two sheet pixels to a game pixel), and everything that reads a sheet by hand
+## The animal sheets match what data/pals.json says about them, whatever their cell size and density (the fox and the wolf are
+## baked from 3D rigs: wider cells, two sheet pixels to a game pixel), and everything that reads a sheet by hand
 ## (portraits, the crisp-pixel shader, the brick rebuild) follows.
 
 
@@ -8,7 +8,7 @@ static func run_all() -> int:
 	print("TestPalSheets")
 	var fails := 0
 	fails += _test_sheets_fit_the_registry()
-	fails += _test_the_fox_is_the_size_it_was()
+	fails += _test_rigged_animals_keep_their_size()
 	fails += _test_portraits()
 	fails += _test_dressing()
 	return fails
@@ -44,20 +44,25 @@ static func _test_sheets_fit_the_registry() -> int:
 	return fails + _ok(checked > 20, "every animal sheet is as big as its cells say (%d sheets)" % checked)
 
 
-static func _test_the_fox_is_the_size_it_was() -> int:
-	var info := PalView.sheet_info("fox", 0)
-	if info.is_empty():
-		return _ok(false, "the fox has a sheet")
-	var s: Dictionary = info["sheet"]
-	var fails := _ok(is_equal_approx(float(s["scale"]) * float(s["density"]), 1.0), "a denser sheet is drawn smaller, so the animal keeps its size")
-	fails += _ok(bool(s["crisp"]), "the fox's sheet asks for even pixels")
-	var top := CharacterAnchors.of_animal(s, "top").y
-	return fails + _ok(top < -12.0 and top > -24.0, "its head is about where a fox's is (%.1f)" % top)
+static func _test_rigged_animals_keep_their_size() -> int:
+	var fails := 0
+	var tops := {}
+	for sp in ["fox", "wolf"]:
+		var info := PalView.sheet_info(sp, 0)
+		if info.is_empty():
+			fails += _ok(false, "the %s has a sheet" % sp)
+			continue
+		var s: Dictionary = info["sheet"]
+		fails += _ok(is_equal_approx(float(s["scale"]) * float(s["density"]), 1.0), "a denser sheet is drawn smaller, so the %s keeps its size" % sp)
+		fails += _ok(bool(s["crisp"]), "the %s's sheet asks for even pixels" % sp)
+		tops[sp] = CharacterAnchors.of_animal(s, "top").y
+		fails += _ok(tops[sp] < -12.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
+	return fails + _ok(tops.size() == 2 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
 
 
 static func _test_portraits() -> int:
 	var fails := 0
-	for sp in ["cat", "fox", "bird"]:
+	for sp in ["cat", "fox", "wolf", "bird"]:
 		var info := PalView.sheet_info(sp, 0)
 		var s: Dictionary = info["sheet"]
 		var r := PalView.portrait_rect(s, "right")

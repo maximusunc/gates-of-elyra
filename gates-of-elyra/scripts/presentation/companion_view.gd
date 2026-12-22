@@ -71,6 +71,7 @@ var _perch_from := Vector2.ZERO # where it hopped up from (and hops back down to
 var _perch_t := 1.0             # the hop's progress, 0 -> 1 (1: settled up there, or down again)
 var _perch_down := false        # hopping back down
 var _perch_shown := 0.0         # the lift drawn right now
+var _under_side := 1.0          # which way it lies under a table (_side_on)
 # A REMOTE puppet's perch, from its owner's identity: how high it sits (-1: not perched) and the hop toward it.
 var _rperch := -1.0
 var _rperch_from := 0.0
@@ -523,6 +524,19 @@ func anchor(name: String) -> Vector2:
 
 func is_perched() -> bool:
 	return _perch != Vector2.INF and not _perch_down
+
+
+## Tucked in under a table (TablePerch's "under": perched, but on the floor), its own or a friend's companion.
+func is_tucked_under() -> bool:
+	return (is_perched() and _perch_lift < 0.5) if _is_local else (_rperch >= 0.0 and _rperch < 0.5)
+
+
+## Side on, whichever way it's looking: an animal seen face on is so narrow that a table's leg would hide it. It only
+## turns round when it looks well over to the other side.
+func _side_on(look: Vector2) -> Vector2:
+	if absf(look.x) > 0.5:
+		_under_side = signf(look.x)
+	return Vector2(_under_side, 0.0)
 
 
 ## Where it's perched (INF when it isn't).
@@ -1274,6 +1288,8 @@ func _draw() -> void:
 		facing = ((_back_to as Vector2) - position).normalized()
 	elif velocity.length() > 6.0:
 		facing = velocity.normalized()
+	elif is_tucked_under():
+		facing = _side_on(facing)
 	# DAEMON FORM takes precedence over every other rig: the companion IS a real animal right now, so
 	# draw its pal sheet (shared with the ambient pals). The rich per-part mood language of the
 	# procedural rig doesn't map onto a flat sheet, but the reaction beats still read — a perk pops it
@@ -1426,10 +1442,8 @@ func _draw_point_alert() -> void:
 func _head_y(full_y: float) -> float:
 	if _form_tex == null:
 		return full_y
-	var y := full_y + float(_form_sheet.get("head_top", 3.0)) - 3.0
-	var size := float(_form_sheet.get("size", 1.0))
-	# `full_y` was tuned with the cell's bottom 8 px below the origin; the cell now sits where the feet land on it
-	return PalSprite.cell_bottom(_form_sheet, 0) + (y - PalSprite.HOVER_Y) * size
+	# `full_y` was tuned over a head 21 px up (a 32 px cell, its bottom 8 px below the origin, the head at row 3)
+	return CharacterAnchors.of_animal(_form_sheet, "top").y + (full_y + 21.0) * float(_form_sheet.get("size", 1.0))
 
 
 ## Render the floating emotes: each fades in fast, drifts upward, then fades out, drawn
