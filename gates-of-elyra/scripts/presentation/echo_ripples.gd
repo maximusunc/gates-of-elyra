@@ -25,9 +25,9 @@ const FADE := 0.55   # seconds a wavefront lingers after it has reached you
 var speed := 700.0
 var streak_life := 16.0
 var streak_length := 900.0
-## In a screen-print world (Hollowsong) a wavefront is a set of printed rings: flat inks that thin out instead of fading.
-var printed := false
-const PRINT := [[0.0, 9.0, Color(0.985, 0.930, 0.800)], [-13.0, 6.5, Color(0.850, 0.345, 0.230)], [-24.0, 4.5, Color(0.985, 0.930, 0.800)], [-33.0, 3.0, Color(0.850, 0.345, 0.230)]]
+## In the pastel world (Hollowsong) a wavefront is a band of chalk rubbed on the sandpaper, wearing away as it goes.
+var chalky := false
+const CHALK := [[0.0, 9.0, Color(1.0, 0.925, 0.775, 0.80)], [-14.0, 16.0, Color(1.0, 0.80, 0.50, 0.40)], [-32.0, 5.0, Color(1.0, 0.925, 0.775, 0.45)], [-46.0, 12.0, Color(0.93, 0.55, 0.40, 0.28)]]
 
 var _howls: Array = []   # [{ t, source, listener, echoes, wrong, friend, end }]
 
@@ -50,6 +50,17 @@ func add_howl(source: Vector2, listener: Vector2, answer: Dictionary, friend: bo
 	_howls.append({ "t": 0.0, "source": source, "listener": listener, "echoes": answer.get("echoes", []), "wrong": wrong,
 		"friend": friend, "end": end })
 	set_process(true)
+
+
+## Draw in chalk from now on, broken by the paper's own grain (`grit`, the ground's tile).
+func chalk(grit: Texture2D) -> void:
+	if chalky:
+		return
+	chalky = true
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/grit_chalk.gdshader")
+	mat.set_shader_parameter("grit", grit)
+	material = mat
 
 
 func active_count() -> int:
@@ -94,17 +105,17 @@ func _draw_howl(h: Dictionary, vis: Rect2, cull: bool) -> void:
 	var cr := speed * t
 	if cr < CALL_RANGE:
 		var a := 0.6 * (1.0 - cr / CALL_RANGE) * k
-		if printed:
-			for ring in PRINT:
-				_arc_ring(vis, cull, src, cr + float(ring[0]) * 1.4, 0.0, TAU, ring[2], float(ring[1]) * 0.75 * (1.0 - cr / CALL_RANGE))
+		if chalky:
+			for ring in CHALK:
+				_arc_ring(vis, cull, src, cr + float(ring[0]), 0.0, TAU, Color(ring[2], (ring[2] as Color).a * (1.0 - 0.8 * cr / CALL_RANGE)), float(ring[1]))
 		else:
 			_arc_ring(vis, cull, src, cr, 0.0, TAU, Color(GOLD.r, GOLD.g, GOLD.b, a), 2.0)
 	if t < 0.9:
 		for i in 3:
 			var f := clampf((t - float(i) * 0.12) / 0.7, 0.0, 1.0)
 			if f > 0.0 and f < 1.0:
-				_arc_ring(vis, cull, src + Vector2(0.0, -20.0 - 10.0 * f), 7.0 + float(i) * 6.0, -PI * 0.85, -PI * 0.15,
-					Color(PRINT[1][2], 1.0) if printed else Color(GOLD.r, GOLD.g, GOLD.b, 1.0 * (1.0 - f) * k), 3.0 * (1.0 - f) if printed else 2.5)
+				_arc_ring(vis, cull, src + Vector2(0.0, -20.0 - 10.0 * f), 7.0 + float(i) * (8.0 if chalky else 6.0), -PI * 0.85, -PI * 0.15,
+					Color(CHALK[0][2], 0.9 * (1.0 - f)) if chalky else Color(GOLD.r, GOLD.g, GOLD.b, 1.0 * (1.0 - f) * k), 2.6 if chalky else 2.5)
 	# each wall's answer
 	for e in h["echoes"]:
 		var t_hit := float(e["t_hit"])
@@ -119,9 +130,9 @@ func _draw_howl(h: Dictionary, vis: Rect2, cull: bool) -> void:
 		var fade_in := clampf((t - t_hit) / 0.18, 0.0, 1.0)
 		var fade_out := 1.0 - smoothstep(arrive, arrive + FADE, t)
 		var al := float(e["strength"]) * fade_in * fade_out * k
-		if printed:
-			for ring in PRINT:
-				_arc_ring(vis, cull, image, r + float(ring[0]), a0, a0 + span, ring[2], float(ring[1]) * minf(1.0, al * 1.3))
+		if chalky:
+			for ring in CHALK:
+				_arc_ring(vis, cull, image, r + float(ring[0]), a0, a0 + span, Color(ring[2], (ring[2] as Color).a * minf(1.0, al * 1.4)), float(ring[1]))
 			continue
 		_arc_ring(vis, cull, image, r, a0, a0 + span, Color(GOLD.r, GOLD.g, GOLD.b, 0.22 * al), 9.0)    # a soft body
 		_arc_ring(vis, cull, image, r, a0, a0 + span, Color(GOLD.r, GOLD.g, GOLD.b, 0.95 * al), 2.6)
@@ -194,7 +205,7 @@ func _arc_ring(vis: Rect2, cull: bool, c: Vector2, r: float, a0: float, a1: floa
 		if r < near - 8.0 or r > far + 8.0:
 			return
 	var span := a1 - a0
-	var n := clampi(int(absf(span) * r / (12.0 if printed else 22.0)), 6, 96 if printed else 48)
+	var n := clampi(int(absf(span) * r / (12.0 if chalky else 22.0)), 6, 96 if chalky else 48)
 	var prev := c + Vector2(cos(a0), sin(a0)) * r
 	for i in range(1, n + 1):
 		var a := a0 + span * float(i) / float(n)

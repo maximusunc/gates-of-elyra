@@ -26,7 +26,7 @@
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
 | The Maze | embroidered tapestry | the twine, the hedges |
-| Hollowsong | screen-print travel poster | flat bands of cliff and sunset |
+| Hollowsong | pastel on sandpaper | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
 | The Riverbank | watercolour | the same, with a river |
@@ -141,17 +141,22 @@ again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
 - **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
   half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.
 
-## Hollowsong as a travel poster (one view, waiting for the owner)
+## Hollowsong in pastel on sandpaper (one view, waiting for the owner)
 
-The owner chose the medium. One view is painted (the Great Arch) and shown for judging; **the game itself is unchanged**. Look
-with `tests/shot_hollowsong.gd -- <dir> poster poster_quiet`; `docs/worlds/shots/hollowsong/poster_one_view.png` is the picture.
+A travel poster was painted first (commit 34980938); the owner found it a little too close to the other redrawn worlds and asked for
+something grittier, like sandpaper. So: **chalk pastel rubbed over dark sandpaper**. One view is painted (the Great Arch) for
+judging; **the game itself is unchanged**. Look with `tests/shot_hollowsong.gd -- <dir> grit grit_quiet`; the pictures are
+`docs/worlds/shots/hollowsong/grit_one_view*.png`.
 
-- **Screen print:** a dozen flat inks, cut edges, no outlines. Where one ink fades into the next it is sprayed on in dots.
-- **A low sun in the west** does the drawing: rock is lit on its left and plum on its right, and everything throws a long shadow
-  east. It is one sun for the whole world, so the light would not move through the day.
-- **The cliffs** (`CliffView`'s `Print`, `assets/poster_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are
+- **Nothing is flat and no edge is cut.** Colour stays on the paper's high grains and the dark shows between them
+  (`assets/grit.gdshaderinc`, shared by the ground, the cliffs and the echoes). Edges crumble along the same grains.
+- **You can see which way the stick was dragged:** along the rock's bands, down its shade, in long sweeps over the sand.
+- **A low sun in the west:** rock lit on its left, violet on its right, long shadows dragged lightly so the sand glints through. One
+  sun for the whole world, so the light would not move through the day.
+- **The cliffs** (`CliffView`'s `Pastel`, `assets/grit_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are
   the walls you bump into and the walls the echoes come off.
-- **An echo is a set of printed rings** that thin out instead of fading (`EchoRipples.printed`).
-- **You** keep your own warm colours, bolder and flatter, with no outline (`actor_look.poster`, `assets/poster_actor.gdshader`).
+- **An echo is chalk** rubbed on the picture, wearing away as it goes (`EchoRipples.chalk`, `assets/grit_chalk.gdshader`).
+- **You** keep your own warm colours, with finer grain than the world and a dark rim so you stay easy to find
+  (`actor_look.grit`, `assets/grit_actor.gdshader`).
 - **Not painted yet:** cottonwoods, the great trees, ledges, slabs, the cave, the portal, things to pick up, bushes, swifts, the violet
-  wrong echo, and the slabs' dusk.
+  wrong echo, and the slabs' dusk. Speed is not measured yet.

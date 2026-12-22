@@ -13,8 +13,8 @@ extends BuildingView
 ##   cave {x, w, h}         a hidden CAVE in the face: a hairline fissure at x (relative to the centre)
 ##                          until `open_cave()` is called, then a crack that widens to w x h, breathing a
 ##                          violet glow. The echo canyon's secret (HowlDirector asks for it).
-## In a screen-print world (the art direction's `building.render` is "poster") the whole mass is one quad and one shader
-## instead, assets/poster_cliff.gdshader; the footprint, heights, tiers and arch are the same.
+## In a pastel-on-sandpaper world (the art direction's `building.render` is "grit") the whole mass is one quad and one shader
+## instead, assets/grit_cliff.gdshader; the footprint, heights, tiers and arch are the same.
 ## Pure presentation; the footprint collision and the echoes' wall segments are built from the spec.
 
 const FISSURE := Color(0.10, 0.05, 0.06)
@@ -24,16 +24,16 @@ var _bands: Array = []          # [{ y: float (from the foot, up), h: float, col
 var _seams: Array = []          # vertical fissures [x, y0, len]
 var _cave_target := 0.0
 var _cave_open := 0.0
-var _print: Print = null
+var _pastel: Pastel = null
 
 
 func setup(s: Dictionary, style: ArtStyle) -> void:
 	super.setup(s, style)
-	if String(style.entity("building").get("render", "")) == "poster":
-		_print = Print.new()
-		_print.name = "Print"
-		add_child(_print)
-		_print.build(self, style.entity("building"))
+	if String(style.entity("building").get("render", "")) == "grit":
+		_pastel = Pastel.new()
+		_pastel.name = "Pastel"
+		add_child(_pastel)
+		_pastel.build(self, style.entity("building"))
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(s.get("id", "cliff")) + str(s["rect"]))
@@ -89,7 +89,7 @@ func _band_color(y: float) -> Color:
 
 
 func _draw() -> void:
-	if _print != null:
+	if _pastel != null:
 		return
 	var roof := _col("roof", Color(0.86, 0.70, 0.52))
 	if not spec.has("arch"):
@@ -193,16 +193,16 @@ func _draw_cave(cave: Dictionary) -> void:
 		draw_rect(Rect2(cx - half - 1.0, -top * 0.55, 1.0, top * 0.55), Color(1, 1, 1, 0.12))      # a lit lip
 
 
-## The cliff as a screen print: one quad, drawn once.
-class Print extends Node2D:
+## The cliff in pastel: one quad, drawn once.
+class Pastel extends Node2D:
 	var _box := Rect2()
 
 	func build(c: CliffView, cfg: Dictionary) -> void:
 		var mat := ShaderMaterial.new()
-		mat.shader = load("res://assets/poster_cliff.gdshader")
+		mat.shader = load("res://assets/grit_cliff.gdshader")
 		var sheet: Texture2D = load(String(cfg["sheet"]))
 		mat.set_shader_parameter("sheet", sheet)
-		mat.set_shader_parameter("dots", load(String(cfg["dots"])))
+		mat.set_shader_parameter("grit", load(String(cfg["grit"])))
 		var seed_ := float(absi(hash(String(c.spec.get("id", "cliff")))) % 997) / 31.0
 		mat.set_shader_parameter("body", Vector4(c.hw, c.depth, c.wall_h, seed_))
 		var a: Dictionary = c.spec.get("arch", {})

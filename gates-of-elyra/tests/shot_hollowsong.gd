@@ -6,7 +6,7 @@ extends SceneTree
 ## back), "harps" (by a wind-harp while all seven sing: strings shimmering, the canyon's chord rippling back), "kept" (a call answered from the
 ## ground where today's song-pebble lies), "dusk" (lying back on a sunset slab while the canyon gives you back your
 ## day), "swifts" (swifts wheeling under the north rim), "gather" (flat stones along the dry riverbed),
-## "poster" / "poster_quiet" (the Great Arch as a screen-printed travel poster, for the owner to judge: not in the game).
+## "grit" / "grit_quiet" (the Great Arch in pastel on sandpaper, for the owner to judge: not in the game).
 
 const HOLLOWSONG_ID := "dddddddd-dddd-dddd-dddd-dddddddddddd"
 const LOOKS := [
@@ -80,13 +80,13 @@ func _process(_delta: float) -> bool:
 		nd.night()._hold = 45.0
 		if t == 140 or t == 150:
 			own.give_back()
-	if stage.begins_with("poster"):
+	if stage.begins_with("grit"):
 		_world._hint.visible = false
-		_world._secret_dir._howl.ripples().printed = true
+		_world._secret_dir._howl.ripples().chalk(load("res://assets/sprites/grit/grit.png"))
 		_world._companion.position = Vector2(-18, -20)
 		if t == 3:
 			_world._companion._set_form("wolf", 0)
-		if stage == "poster" and t == 146:
+		if stage == "grit" and t == 146:
 			_world._secret_dir.try_howl()
 	if t == 162:
 		_shot(stage)
@@ -98,11 +98,11 @@ func _process(_delta: float) -> bool:
 	return false
 
 
-## The world, with the poster art laid over it when a `poster` stage is asked for.
+## The world, with the pastel art laid over it when a `grit` stage is asked for.
 func _spec() -> Dictionary:
 	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/hollowsong.json")
-	if _stages.any(func(x: String) -> bool: return x.begins_with("poster")):
-		_lay_over(spec, WorldData.load_json("res://tests/world_fixtures/hollowsong_poster.json"))
+	if _stages.any(func(x: String) -> bool: return x.begins_with("grit")):
+		_lay_over(spec, WorldData.load_json("res://tests/world_fixtures/hollowsong_grit.json"))
 	return spec
 
 
@@ -142,7 +142,7 @@ func _next() -> void:
 	var own = _own()
 	_world._camera.end_hold()
 	match String(_stages[_at]):
-		"poster", "poster_quiet":
+		"grit", "grit_quiet":
 			_world._player.position = Vector2(26, -28)
 			_world._player.look_toward(Vector2.LEFT)
 			_world._companion.position = Vector2(30, 14)
