@@ -22,7 +22,7 @@ Motion comes from gait.py, posed from directions.py's standing facings:
     the downstroke); PalView switches to it while the bird is moving, so birds
     flutter between perches. On the ground it hops; perched, it blinks and settles.
 
-A species with a "density" in data/pals.json (the fox, the wolf, the cat) is baked from a 3D rig instead, by
+A species with a "density" in data/pals.json (all but the bird) is baked from a 3D rig instead, by
 tools/rig3d/bake_pals.py; this tool leaves its sheets alone.
 
 data/pals.json is the client-side registry describing this layout (rows, fps,

@@ -423,15 +423,15 @@ It walks, trots from 40 px/s (back under 32) and runs from 70 (back under 58). W
 - On a chair at Lingerlong it fits as it is. Lanternfold's puzzle still only takes a bird's shadow, and the cat fills its
   part on the night the bill asks for one.
 
-### The rabbit (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+### The rabbit (2026-12-22): approved, and in the game
 
 `blender/elyra_rabbit.py`, from a wild rabbit's measurements: a round arched body, heavy folded haunches, long hind feet
 that lie flat, small front legs, tall ears, a puff of a tail. Same skeleton as the others, but none of their gaits: a rabbit
 neither walks nor trots.
 
 - **Hop** (16.2 px a hop) when it's slow: both hind feet land and push together, the front paws catch it, the ears nod a beat
-  late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it would take up
-  the run at about 58 px/s and drop it under 48.
+  late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it takes up
+  the run at 58 px/s and drops it under 48.
 - **Idle:** quick breaths, a twitching nose, one ear turning to listen and then the other, a look aside, a blink.
 - The head is about 13% bigger than life, so the face reads. A 36x32 cell (its longest bound needs the width), today's four coats with a white tail, pale ear
   linings, chin and belly, and dark backs to the ears.
@@ -444,7 +444,10 @@ neither walks nor trots.
 - Pictures in `docs/rig3d-phase3/`: `rabbit_facings.png`, `rabbit_coats.png`, `rabbit_shape.png`, `rabbit_moving.gif` (about
   half speed), `rabbit_idle.gif`.
 
-**The owner:** the pixel pictures all look good. Waiting for their word on the fixed run before it goes in the game.
+**In the game.** Everywhere a rabbit is drawn it's this one, in all four coats (`rabbit_in_game.png`): beside you, wild in the
+Vale, slipping through Thimblewick's fence, on a chair at Lingerlong, rebuilt in Clickton's bricks. Its head is measured from
+the side (`"head_row"`), where its ears stand tallest. Lanternfold's puzzle still only takes a bird's shadow, and the rabbit
+fills its part on the night the bill asks for one.
 
 After the rabbit, the bird.
 

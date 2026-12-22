@@ -245,8 +245,9 @@ def main():
         if a.install:
             path = os.path.join(GAME, rel)
             sheet.save(path)
-            with open(path + ".import", "w") as f:
-                f.write(import_text("res://" + rel))
+            if not os.path.exists(path + ".import"):     # one that's there keeps its uid
+                with open(path + ".import", "w") as f:
+                    f.write(import_text("res://" + rel))
         else:
             os.makedirs(out_dir, exist_ok=True)
             path = os.path.join(out_dir, os.path.basename(rel))
