@@ -178,7 +178,7 @@ func _refresh_avatar() -> void:
 	if _sheet != null and _sheet.standing and _sheet.texture != null:
 		_avatar_layers = [{ "tex": _sheet.texture, "cfg": _sheet.cfg(), "palette": "" }]
 		# Smooth styles are drawn at twice the size and shown at half: filtered. Pixel stays crisp.
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _sheet.smooth and not has_meta("brick_cell") else CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if (_sheet.smooth or has_meta("redrawn_in")) and not has_meta("brick_cell") else CanvasItem.TEXTURE_FILTER_NEAREST
 	_pose_key = -1  # a new picture
 	queue_redraw()
 

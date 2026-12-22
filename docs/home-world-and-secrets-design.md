@@ -487,8 +487,8 @@ following invisible tracks). **Everything finer was decided by the builder and i
 review.** Nothing below changes the pitch; if any of it is wrong, say so and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/drifthallow.json` (and the test fixture) from
-`tools/gen_drifthallow_world.py`; art from `gates-of-elyra/tools/gen_drifthallow.py` over
-`tools/pixelart/drifthallow.py`; catalog id `99999999-…`, slug `drifthallow`, listed and featured, with
+`tools/gen_drifthallow_world.py`; art (now a woodblock print) from
+`gates-of-elyra/tools/gen_drifthallow_wood.py` over `tools/woodart/drifthallow.py`; catalog id `99999999-…`, slug `drifthallow`, listed and featured, with
 the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `tracks`.** Spec shape (`secret.reveal`): `species` (fox), `start` (the scent
@@ -532,7 +532,7 @@ Code: pure `TrailGuide` (`scripts/world`, tested), presentation `TracksDirector`
    edge of Whitebole Wood (about 1000 px from the arrival); the den is in Hare's Reach. No paths: the
    world is untouched, so yours are the only trails. The generator keeps a 60 px corridor round the whole
    trail clear of trees and props, and asserts it never crosses a pond.
-9. **Look.** Blue-hour palette, own snow terrain + litter atlas (`dh_terrain`, `dh_details`), snow pines,
+9. **Look.** (Replaced 2026-12: a bright woodblock print, `docs/world-mediums-design.md`.) Blue-hour palette, own snow terrain + litter atlas (`dh_terrain`, `dh_details`), snow pines,
    frosted birches and oaks, ice ponds, snow shaken from branches (`ambient_life.leaves`), icy sparkles.
    Visitors are NOT re-lit (no `actor_look`): they stay as they are. No native creatures (optional; the
    hare is never seen).
@@ -653,8 +653,8 @@ companion's body language as the only compass, "calm and settled" as the conditi
 pitch; if any of it is wrong, say so and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/steamhollow.json` (and the test fixture) from
-`tools/gen_steamhollow_world.py`; art from `gates-of-elyra/tools/gen_steamhollow.py` over
-`tools/pixelart/steamhollow.py`; catalog id `aaaaaaaa-…`, slug `steamhollow`, listed and featured, with the
+`tools/gen_steamhollow_world.py`; art from `gates-of-elyra/tools/gen_steamhollow_ink.py` over
+`tools/inkart/` (it was pixel art until 2026-12; now ink wash, `docs/world-mediums-design.md`); catalog id `aaaaaaaa-…`, slug `steamhollow`, listed and featured, with the
 standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `listen`.** Spec shape (`secret.reveal`): every number of the hearing (see below), a
@@ -710,7 +710,7 @@ is the ordinary claim. Code: pure `ListenGuide` (`scripts/world`, tested), prese
     gold, cedars teal; milky turquoise water. Visitors are NOT re-lit. A few always-on warm fireflies, falling
     maple leaves, no butterflies and no cloud shadows (the mist is the weather). Its own terrain/detail atlas and
     `sh_` props, trees, tiles; no shared art edited.
-13. **Bathhouses.** `BathhouseView` extends `BuildingView` (so it is y-sorted, walk-behind and fades when you
+13. **Bathhouses.** `InkHouseView` (once `BathhouseView`, in pixel tiles) extends `BuildingView` (so it is y-sorted, walk-behind and fades when you
     are hidden), swapping the brick windows, door and chimney for glowing paper screens, a noren curtain, a
     swaying paper lantern and a steaming stack; chosen by a spec's `"view": "bathhouse"` (a 2-line hook in
     `Scenery.add_buildings`). Footprints collide through the existing `Solids.rect_solids`.
@@ -845,6 +845,9 @@ confirmed a found secret reopens with the cave open, the stone gone and howling 
 unrun. *Not checked:* the world-pack build, phone frame rate, a real two-player session, and the feel (that is the playtest).
 
 ## Underroot — built 2026-11, every choice below OPEN for the owner's review
+
+> Redrawn in scratchboard in 2026-12 (`docs/world-mediums-design.md`): what this says about how it looks (its pixel art,
+> the look of the dark, the hedge tile) is the first version. The layout and the secret are unchanged.
 
 Underroot follows the Drifthallow template: **caves beneath the great tree**, root tunnels, glow-moss and slow
 dripping water, so dark you see only a small circle round yourself, hiding **the root-heart, a seed glowing deep
@@ -1066,7 +1069,7 @@ by the builder and is listed here for review.** Nothing below changes the pitch;
 data or a small edit.
 
 **What it is.** `server/priv/world_seeds/stillglass.json` (and the test fixture) from `tools/gen_stillglass_world.py`; art
-from `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; catalog id `ffffffff-ffff-ffff-ffff-ffffffffffff`,
+from `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/`; catalog id `ffffffff-ffff-ffff-ffff-ffffffffffff`,
 slug `stillglass`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `reflection`.** Spec shape (`secret.reveal`): `species_pool`, `start` (where the walk resumes, a point
@@ -1088,7 +1091,7 @@ something on the north bank hangs straight down the screen from its feet: the wa
   quads (trunk, canopy) with a vertex-colour gradient fading toward the crown. A chunk is only visible while the camera can
   see it, so draw cost follows the view, and nothing redraws per frame.
 - **Phantoms** (13 of them) are the same kind of quad for trees with no tree on the shore: `phantoms: [x, base_y, sprite]`,
-  baked as pale blue-silver pines, a willow, a birch and a great oak (`sg_ghost_*`), a touch more opaque than the real
+  baked as pale blue-silver pines, a willow, a birch and a great oak (`glass/ghost_*`), a touch more opaque than the real
   images and rippling more slowly on their own beat, so the lake is wrong in a way you feel before you can name it.
 - **Phone-cheap by construction (the MistVeil lesson):** no SubViewport, no render target, no screen read. One shader
   (`reflect.gdshader`) does the whole look: it clips to the water by sampling a small bitmap (`WaterMask`, 2 world px per

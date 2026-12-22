@@ -9,6 +9,7 @@ extends Node2D
 
 var _ground_color := Color(0.43, 0.58, 0.36)
 var _bounds := Rect2()
+var _shore := PackedVector2Array()   # a lake's one authored outline, if it has one (PondShape.outline_in)
 var _ponds: Array = []     # [ { center: Vector2, radius: float, color: Color } ]
 var _river: Dictionary = {}  # { rect: Rect2, color: Color, rim: Color } — a long water band, or empty
 var _vein: Dictionary = {}   # { rect, color, rim, cracks } — the bazaar's sunken DRY riverbed artery, or empty
@@ -41,6 +42,11 @@ var _plaza: PlazaGround = null
 # Glintwold's ground (FacetGround): one shader, flat triangles under a turning light, in place of our floor,
 # paths and water (it draws all three as facets).
 var _facet: FacetGround = null
+var _scratch: ScratchGround = null   # a scratchboard world's floor and water (Underroot)...
+var _ink: InkGround = null           # an ink wash world's floor and water (Steamhollow)
+var _wood: WoodGround = null         # a woodblock world's snow and ice (Drifthallow)
+var _glass: GlassGround = null       # a glass-painted world's turf and silver lake (Stillglass)
+var _scratch_walls: ScratchWalls = null   # ...and its tunnel walls, drawn once
 # The Ruin's ground (StoneGround): one shader, buried halls (floors, wall tops and faces) from the spec's stone grid.
 var _stone: StoneGround = null
 var _ruin: RuinArt = null  # the Ruin's wards and reliefs, from its art block's `ruin_art` (RuinArt)
@@ -113,7 +119,7 @@ var _prop_tint := {}   # type: String -> Texture2D (only for tinted props)
 # drawn at half size, plus an untinted GLOSS layer over the tint (so a coloured sweet keeps its white
 # shine). They're soft, so they wobble like jelly when touched instead of only pulsing.
 var _prop_gloss := {}  # type -> Texture2D
-var _prop_scale := {}  # type -> float (0.5 for @2x art; absent = 1)
+var _prop_scale := {}  # type -> float (0.5 for @2x art, a third for @3x; absent = 1)
 # Per type (the props entity's "foot"): how far above the image's bottom edge a smooth prop's feet are, when it
 # isn't the usual 8 (Lingerlong's art bakes a floor reflection under each thing, so its margin varies).
 var _prop_foot := {}
@@ -122,7 +128,7 @@ var _prop_foot := {}
 var _prop_float := {}
 # These props still animate (flame/glow), so they blit their baked vessel inside their own
 # draw fn and keep the moving part procedural — they're NOT swapped wholesale like static props.
-const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkeeper": true, "carving": true }
+const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkeeper": true, "carving": true, "bronze_bell": true }
 
 # A glowing world's prop LIGHTS (the "prop_lights" entity in a world's art override): per prop type,
 # a soft halo in the prop's own colour — { radius, y, alpha, motes } — so a bloom, a vein of moss or a
@@ -204,6 +210,7 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 
 	# Water: accept a single "pond" and/or a "ponds" array, so the world can hold
 	# more than one body of water without breaking older single-pond data.
+	_shore = PondShape.outline_in(data)
 	_ponds.clear()
 	if data.has("pond"):
 		_ponds.append(_parse_pond(data["pond"]))
@@ -350,19 +357,19 @@ func _load_prop_sprites() -> void:
 			# A world's own prop art may be named for the world rather than for props (Lingerlong's ll_bench_base@2x.png,
 			# not prop_ll_bench_base@2x.png): look beside the prefix for the bare name too.
 			var pre := prefix
-			if not ResourceLoader.exists(pre + ty + "_base@2x.png") and not ResourceLoader.exists(pre + ty + "_base.png"):
+			if HiArt.suffix(pre + ty + "_base") == "":
 				pre = prefix.get_base_dir() + "/"
-			# smooth @2x art first, then the pixel-art convention
-			var suffix := "@2x.png" if ResourceLoader.exists(pre + ty + "_base@2x.png") else ".png"
-			var base_path := pre + ty + "_base" + suffix
-			if not ResourceLoader.exists(base_path):
+			# smooth @3x or @2x art first, then the pixel-art convention
+			var suffix := HiArt.suffix(pre + ty + "_base")
+			if suffix == "":
 				continue
+			var base_path := pre + ty + "_base" + suffix
 			_prop_base[ty] = ResourceLoader.load(base_path)
 			var tint_path := pre + ty + "_tint" + suffix
 			if ResourceLoader.exists(tint_path):
 				_prop_tint[ty] = ResourceLoader.load(tint_path)
 			if suffix != ".png":
-				_prop_scale[ty] = 0.5
+				_prop_scale[ty] = HiArt.scale_of(suffix)
 				var gloss_path := pre + ty + "_gloss" + suffix
 				if ResourceLoader.exists(gloss_path):
 					_prop_gloss[ty] = ResourceLoader.load(gloss_path)
@@ -380,6 +387,9 @@ func _parse_plates(data: Dictionary) -> void:
 		"flat": SpriteSlot.resolve(cfg, "flat"),
 		"road": SpriteSlot.resolve(cfg, "road"),
 	}
+	var scales := {}
+	for key in tiles:
+		scales[key] = HiArt.scale_of(String(cfg.get(key, "")))
 	for pl in data.get("plates", []):
 		var r: Array = pl["rect"]
 		var kind := String(pl.get("kind", "stud"))
@@ -388,7 +398,7 @@ func _parse_plates(data: Dictionary) -> void:
 			texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		_plates.append({
 			"rect": Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
-			"kind": kind, "color": WorldData.to_color(pl.get("color", [0.7, 0.7, 0.7])), "tex": tex,
+			"kind": kind, "color": WorldData.to_color(pl.get("color", [0.7, 0.7, 0.7])), "tex": tex, "scale": scales.get(kind, 1.0),
 			"raised": kind != "mark" and not HOUSE_PLATES.has(kind), "shimmer": bool(pl.get("shimmer", false)),
 		})
 	if is_inside_tree():
@@ -459,9 +469,14 @@ func _draw_plates(vis: Rect2, cull: bool) -> void:
 		var tex: Texture2D = pl["tex"]
 		if tex == null:
 			draw_rect(r, col)
+		elif float(pl["scale"]) < 1.0:   # "@3x" boards: the tile is laid at a third of its size
+			var ps: float = pl["scale"]
+			draw_set_transform(r.position, 0.0, Vector2(ps, ps))
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, r.size / ps), true, col)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_texture_rect(tex, r, true, col)
-		if bool(pl["raised"]):
+		if bool(pl["raised"]) and float(pl["scale"]) == 1.0:
 			# the plate's thickness: a dark edge below it and a lit rim along its top
 			draw_rect(Rect2(r.position.x, r.end.y, r.size.x, 2.0), col.darkened(0.45))
 			draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.0), col.lightened(0.25))
@@ -670,6 +685,11 @@ func facet_ground() -> FacetGround:
 	return _facet
 
 
+## Underroot's scratchboard floor, if this world has one (the light is handed to it).
+func scratch_ground() -> ScratchGround:
+	return _scratch
+
+
 ## The faceted ground draws the floor, the paths, the shores and the water itself, from the same curved paths
 ## and organic pond outlines the other grounds use.
 func _build_facet_ground(_data: Dictionary) -> void:
@@ -700,6 +720,89 @@ func plaza_ground() -> PlazaGround:
 ## If the art direction asks for it (the "ground" entity, render "pixel"), put the GroundLayer shader
 ## under everything and dress it with clustered pixel details; otherwise leave the classic gradient +
 ## noise + tufts in charge (a world can opt out in its art block, as Nocthollow does).
+## The scratchboard floor draws the ground and the pools; its walls stand on it in a node of their own. The understory
+## is still picked here (at the feet of the trees, clear of the water).
+func _build_scratch_ground(data: Dictionary) -> void:
+	var ponds: Array = []
+	for pd in _ponds:
+		ponds.append({ "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) })
+	var walls: Array = []
+	for h in _hedges:
+		walls.append(_hedge_rect(h))
+	var trees: Array = []
+	for t in data.get("trees", []):
+		trees.append(WorldData.to_vec2(t))
+	_scratch = ScratchGround.new()
+	_scratch.name = "ScratchGround"
+	add_child(_scratch)
+	_scratch.build(_bounds, _style, { "ponds": ponds, "walls": walls, "trees": trees, "regions": _region_tints })
+	if ScratchWalls.wanted(_style):
+		_scratch_walls = ScratchWalls.new()
+		_scratch_walls.name = "ScratchWalls"
+		add_child(_scratch_walls)
+		_scratch_walls.build(_style, _hedges)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x5C2A7C
+	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+
+
+## The ink wash floor draws the ground and the pools; the understory is still picked here.
+func _build_ink_ground(data: Dictionary) -> void:
+	var ponds: Array = []
+	for pd in _ponds:
+		ponds.append({ "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) })
+	var trees: Array = []
+	for t in data.get("trees", []):
+		trees.append(WorldData.to_vec2(t))
+	_ink = InkGround.new()
+	_ink.name = "InkGround"
+	add_child(_ink)
+	_ink.build(_bounds, _style, { "ponds": ponds, "trees": trees, "regions": _region_tints })
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x5C2A7C
+	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+
+
+## Drifthallow's floor (null in every other world).
+func wood_ground() -> WoodGround:
+	return _wood
+
+
+## The woodblock floor (Drifthallow) draws the snow and the ice; the understory is still picked here.
+func _build_wood_ground(data: Dictionary) -> void:
+	var ponds: Array = []
+	for pd in _ponds:
+		ponds.append({ "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) })
+	var trees: Array = []
+	for t in data.get("trees", []):
+		trees.append(WorldData.to_vec2(t))
+	_wood = WoodGround.new()
+	_wood.name = "WoodGround"
+	add_child(_wood)
+	_wood.build(_bounds, _style, { "ponds": ponds, "trees": trees, "regions": _region_tints })
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x5C2A7C
+	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+
+
+## The glass-painted floor (Stillglass) draws the turf and the lake; the understory is still picked here.
+func _build_glass_ground(data: Dictionary) -> void:
+	var ponds: Array = []
+	for pd in _ponds:
+		ponds.append({ "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) })
+	var trees: Array = []
+	for t in data.get("trees", []):
+		trees.append(WorldData.to_vec2(t))
+	var big: Array = data.get("landmarks", []).map(func(lm: Dictionary) -> Vector2: return WorldData.to_vec2(lm["position"]))
+	_glass = GlassGround.new()
+	_glass.name = "GlassGround"
+	add_child(_glass)
+	_glass.build(_bounds, _style, { "shore": _shore, "ponds": ponds, "trees": trees, "big_trees": big, "regions": _region_tints })
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x5C2A7C
+	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+
+
 func _build_pixel_ground(data: Dictionary) -> void:
 	if _ground != null:
 		_ground.queue_free()
@@ -723,6 +826,21 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _facet != null:
 		_facet.queue_free()
 		_facet = null
+	if _scratch != null:
+		_scratch.queue_free()
+		_scratch = null
+	if _ink != null:
+		_ink.queue_free()
+		_ink = null
+	if _wood != null:
+		_wood.queue_free()
+		_wood = null
+	if _glass != null:
+		_glass.queue_free()
+		_glass = null
+	if _scratch_walls != null:
+		_scratch_walls.queue_free()
+		_scratch_walls = null
 	if _stone != null:
 		_stone.queue_free()
 		_stone = null
@@ -734,6 +852,18 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		return
 	if FacetGround.wanted(_style):
 		_build_facet_ground(data)
+		return
+	if ScratchGround.wanted(_style):
+		_build_scratch_ground(data)
+		return
+	if WoodGround.wanted(_style):
+		_build_wood_ground(data)
+		return
+	if GlassGround.wanted(_style):
+		_build_glass_ground(data)
+		return
+	if InkGround.wanted(_style):
+		_build_ink_ground(data)
 		return
 	if GridGround.wanted(_style):
 		_grid = GridGround.new()
@@ -880,6 +1010,10 @@ const DEFAULT_SCATTER := {
 func _open_ground(p: Vector2, path_clear: float) -> bool:
 	if not _bounds.has_point(p):
 		return false
+	if not _shore.is_empty():
+		for off in [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, -16), Vector2(0, 8)]:   # (nor hanging over the edge)
+			if Geometry2D.is_point_in_polygon(p + off, _shore):
+				return false
 	for pd in _ponds:
 		var off: Vector2 = p - (pd["center"] as Vector2)
 		if off.length() < organic_radius(off.angle(), float(pd["radius"]), PondShape.seed_for(pd["center"])) + 4.0:
@@ -890,7 +1024,7 @@ func _open_ground(p: Vector2, path_clear: float) -> bool:
 		return false
 	if _on_plate(p):
 		return false   # a house's floor (nothing grows indoors)
-	return _ground.path_value(p) < path_clear
+	return _ground == null or _ground.path_value(p) < path_clear
 
 
 func _add_detail(list: Array, name: String, p: Vector2, sway: float = 0.0, tint := Color.WHITE) -> void:
@@ -1161,7 +1295,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null or _stone != null:
+	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1410,7 +1544,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _stone == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1419,7 +1553,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _structure_baked or _facet != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
+	for rt in ([] if _structure_baked or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1463,7 +1597,7 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null or _stone != null:
+		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null:
 			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
@@ -1516,7 +1650,7 @@ func _draw() -> void:
 	# ripples. Both keep a lighter rim where the bank meets the water — all the water first, then
 	# the (pre-baked, see render_world) shores, so overlapping ponds join without a seam.
 	var shown: Array = []  # the ponds on screen, whose shores the rim pass then draws
-	for pond in ([] if _facet != null else _ponds):   # (a faceted ground draws its own water)
+	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null else _ponds):   # (a faceted or scratched ground draws its own water)
 		var center: Vector2 = pond["center"]
 		var radius: float = pond["radius"]
 		var rmax := radius * 1.25  # the organic bank can bulge past the nominal radius
@@ -1956,7 +2090,7 @@ func _draw_vein() -> void:
 ## perpendicular hedge at each junction, so long runs read as one continuous, solid wall.
 const HEDGE_HEIGHT := 14.0
 func _draw_hedges() -> void:
-	if _hedges.is_empty():
+	if _hedges.is_empty() or _scratch_walls != null:
 		return
 	var lift := Vector2(0, -HEDGE_HEIGHT)
 	var shadow := Color(0.04, 0.06, 0.04, 0.20)
@@ -2041,6 +2175,8 @@ func _draw_form_highlight(p: Vector2) -> void:
 ## y-sorted Scenery layer as a PortalView, so you can walk behind it. The Gateway's light drifts
 ## through the hues in step with its PortalView (same clock source: both start with the scene).
 func _draw_portal_ground(p: Vector2, color: Color, kind: String) -> void:
+	if _scratch != null or _ink != null or _wood != null or _glass != null:
+		return   # (the doorway's light there is scratched round it, and the dark's own)
 	var c := PortalView.tint_at(kind, color, _time)
 	var breathe := 0.5 + 0.5 * sin(_time * 1.6 + _phase_for(p))
 	var big := kind == "gateway"
@@ -2311,9 +2447,27 @@ func move_interactable(index: int, pos: Vector2) -> void:
 		queue_redraw()
 
 
+var _little_bell: Texture2D = null   # (an ink wash world's own picture of the bell)
+
+
 ## The faint bell: a bronze bell hung by a cord from the arm of a leaning post (`post`), swaying a hair, with
 ## the barest rings spreading from it, as if it were sounding just under what you can hear. `k` scales it.
 func _draw_bronze_bell(base: Vector2, tint: Color, k: float, post: bool) -> void:
+	var pic := _style.entity("props").get("little_bell", "") as String
+	if post and pic != "" and _prop_base.has("bronze_bell"):   # painted: its post, and the bell swinging from it
+		_blit_prop_sprite("bronze_bell", base, Color.WHITE)
+		if _little_bell == null and ResourceLoader.exists(pic):
+			_little_bell = load(pic)
+		var at := base + Vector2(10.0, -30.0)
+		if _little_bell != null:
+			var sz := _little_bell.get_size() * HiArt.scale_of(pic)
+			draw_set_transform(at, sin(_time * 1.1 + _phase_for(base)) * 0.09, Vector2.ONE)
+			draw_texture_rect(_little_bell, Rect2(Vector2(-sz.x * 0.5, 0.0), sz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for j in 2:   # its ringing: a ring of thin ink, spreading and gone
+			var u := fposmod(_time * 0.45 + float(j) * 0.5, 1.0)
+			draw_arc(at + Vector2(0, 9), 9.0 + 17.0 * u, 0.0, TAU, 40, Color(0.55, 0.36, 0.16, 0.42 * (1.0 - u)), 0.7, true)
+		return
 	var wood := Color(0.36, 0.27, 0.20)
 	var hook := base + Vector2(-9.0, -4.0) * k
 	if post:
@@ -2397,7 +2551,7 @@ func _draw_rising_notes(p: Vector2, c: Color, phase: float) -> void:
 func _blit_soft_prop(type: String, base: Texture2D, p: Vector2, color: Color, lift: float, wobble: float) -> void:
 	# A light may also ask for its prop to be drawn larger ("size"), so a landmark prop stands out.
 	var k := float((_prop_lights.get(type, {}) as Dictionary).get("size", 1.0))
-	var s: float = _prop_scale[type] * k
+	var s: float = _prop_scale[type] * k   # (a third for Underroot's @3x art)
 	var sz := base.get_size() * s
 	# The art's feet sit 8 world px above the image's bottom edge: a larger draw grows that margin too,
 	# so push the image down by the extra, keeping the feet (and the baked shadow) on the ground.
@@ -3715,6 +3869,8 @@ func _draw_nest(c: Vector2, tint: Color, k: float, live: bool) -> void:
 ## Read-only, for the reflection layer (Stillglass): every pond's baked outline (world px), so a mask of
 ## the water can be made from exactly the shapes that are drawn.
 func pond_rings() -> Array:
+	if not _shore.is_empty():
+		return [_shore]
 	var out: Array = []
 	for pd in _ponds:
 		if pd.has("ring"):
@@ -3725,6 +3881,9 @@ func pond_rings() -> Array:
 ## The mirror stone: a smooth grey egg-shaped stone, lit from the upper left, with a pale glint, and (in the
 ## keepsake's dish of water) its own image hanging upside down below it, a little too bright. `k` scales it.
 func _draw_mirror_stone(c: Vector2, tint: Color, k: float, with_image: bool) -> void:
+	if not with_image and _prop_base.has("mirror_stone"):   # painted, in a world that has its own picture of it
+		_blit_prop_sprite("mirror_stone", c - Vector2(0, 5), Color.WHITE)
+		return
 	var breathe := 0.5 + 0.5 * sin(_time * 1.2 + _phase_for(c))
 	SoftGlow.draw(self, c + Vector2(0, -8.0 * k), 26.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.16 + 0.1 * breathe), 1.0)
 	var rx := 7.0 * k

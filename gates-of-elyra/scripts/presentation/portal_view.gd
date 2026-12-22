@@ -32,6 +32,8 @@ var _opening := Vector2(0, -18)     # the doorway's centre, relative to the foot
 var _opening_r := Vector2(11.5, 18.5)
 var _motes := 7
 var _frame_tint := Color(1, 1, 1)
+var _tex_scale := 1.0             # world px a texel ("@3x" art is drawn at a third)
+var _soft_light := true           # false ("halo": false): no soft halo, hot heart or square sparks; its light is drawn into the art
 var _time := 0.0
 var _phase := 0.0
 var _halo: DrawProxy
@@ -56,6 +58,8 @@ func setup(p_kind: String, p_color: Color, style: ArtStyle) -> void:
 	_motes = int(cfg.get("motes", 16 if big else 7))
 	if cfg.has("frame_tint"):
 		_frame_tint = WorldData.to_color(cfg["frame_tint"])
+	_tex_scale = HiArt.scale_of(String(cfg.get("frame", "")))
+	_soft_light = bool(cfg.get("halo", true))
 	# Ohmstead: a doorway drawn as linework, like everything else there (the art block's portal "wire": the
 	# wire_actor shader's colours and knobs). The stone ring and its swirl become outlines of light.
 	if cfg.has("wire"):
@@ -69,7 +73,7 @@ func setup(p_kind: String, p_color: Color, style: ArtStyle) -> void:
 			if wire.has(key):
 				wmat.set_shader_parameter(key, float(wire[key]))
 		material = wmat
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if _tex_scale == 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 	# The halo is drawn by a linear-filtered child BEHIND this node, so the soft light stays smooth
 	# while the stonework stays crisp pixel art.
 	_halo = DrawProxy.new()
@@ -109,6 +113,8 @@ func _breathe(speed: float) -> float:
 
 
 func _draw_halo(ci: CanvasItem) -> void:
+	if not _soft_light:
+		return
 	var c := current_tint()
 	var b := _breathe(1.6)
 	var r := maxf(_opening_r.x, _opening_r.y)
@@ -124,7 +130,8 @@ func _draw() -> void:
 			_draw_pop(c)
 		_draw_motes(c)
 		return
-	var sz := _frame_tex.get_size()
+	var tz := _frame_tex.get_size()      # a frame, in texels...
+	var sz := tz * _tex_scale            # ...and in the world
 	# Plant it like every other sprite: its foot row lands on the shared ground plane 8 px below the
 	# origin (SpriteSlot.draw, the props, the player), so it stands on the ground beside the actors.
 	var top_left := Vector2(-sz.x * 0.5, GROUND_Y - _anchor_y)
@@ -135,20 +142,21 @@ func _draw() -> void:
 		var f := int(floorf(tf)) % _frames
 		var blend := tf - floorf(tf)
 		var dest := Rect2(top_left, sz)
-		draw_texture_rect_region(_swirl_tex, dest, Rect2(Vector2(f * sz.x, 0), sz), Color(c.r, c.g, c.b, 1.0))
+		draw_texture_rect_region(_swirl_tex, dest, Rect2(Vector2(f * tz.x, 0), tz), Color(c.r, c.g, c.b, 1.0))
 		var f2 := (f + 1) % _frames
-		draw_texture_rect_region(_swirl_tex, dest, Rect2(Vector2(f2 * sz.x, 0), sz), Color(c.r, c.g, c.b, blend))
+		draw_texture_rect_region(_swirl_tex, dest, Rect2(Vector2(f2 * tz.x, 0), tz), Color(c.r, c.g, c.b, blend))
 		# a hot, breathing heart
 		var hb := _breathe(2.2)
-		draw_circle(_opening, 2.0 + 1.2 * hb, Color(1, 1, 1, 0.35 + 0.25 * hb))
-	draw_texture(_frame_tex, top_left, _frame_tint)
+		if _soft_light:
+			draw_circle(_opening, 2.0 + 1.2 * hb, Color(1, 1, 1, 0.35 + 0.25 * hb))
+	draw_texture_rect(_frame_tex, Rect2(top_left, sz), false, _frame_tint)
 	if _pop >= 0.0 and _pop < 1.0:
 		_draw_pop(c)
 	# the runes glow in the portal's colour, lifted toward white so they read as light on stone
 	if _runes_tex != null:
 		var rb := _breathe(1.3)
 		var lit := c.lerp(Color(1, 1, 1), 0.45)
-		draw_texture(_runes_tex, top_left, Color(lit.r, lit.g, lit.b, 0.45 + 0.55 * rb))
+		draw_texture_rect(_runes_tex, Rect2(top_left, sz), false, Color(lit.r, lit.g, lit.b, 0.45 + 0.55 * rb))
 	_draw_motes(c)
 
 
@@ -196,6 +204,9 @@ func _draw_motes(c: Color) -> void:
 		var y := floor_y - life * rise
 		var a := sin(life * PI)
 		var s := 2.0 if i % 3 == 0 else 1.0
+		if not _soft_light:   # a spark is one short upright scratch
+			draw_line(Vector2(_opening.x + x, y), Vector2(_opening.x + x, y - 1.5 - s), Color(lit.r, lit.g, lit.b, a), 0.5)
+			continue
 		draw_rect(Rect2(Vector2(roundf(_opening.x + x), roundf(y)), Vector2(s, s)), Color(lit.r, lit.g, lit.b, 0.85 * a))
 
 

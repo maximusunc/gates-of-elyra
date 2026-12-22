@@ -158,6 +158,16 @@ func _boat_checks() -> void:
 		on_route = on_route or (info["pos"] as Vector2).distance_to(p) < 400.0
 	# the drawn place follows within a fifth of a pixel (it isn't redrawn for less), so allow a pixel
 	_check(on_route and sg._mirror.boat_pos.distance_to(info["pos"]) < 1.0, "it is drawn on the lake, on its route")
+	# all the way across, a frame at a time: the drawn boat never falls behind
+	var clock: float = _net._clock_offset_ms
+	var worst := 0.0
+	for k in 60 * 40:
+		_net._clock_offset_ms = clock + k * 1000.0 / 60.0 * 14.0 if k % 60 == 0 else _net._clock_offset_ms + 1000.0 / 60.0
+		sg._update_boat(1.0 / 60.0, false)
+		worst = maxf(worst, sg._mirror.boat_pos.distance_to(sg.boat_info()["pos"]))
+	_net._clock_offset_ms = clock
+	_tick(sg, 0.1)
+	_check(worst < 1.0, "and never falls behind while it crosses (worst %.2f px)" % worst)
 	for k in 2:
 		var e: Dictionary = sg.lily_entry(k)
 		_check(bool(e["_taken"]) == (int(st["moored"]) != k), "post %d's lily is out only while the boat lies there" % k)

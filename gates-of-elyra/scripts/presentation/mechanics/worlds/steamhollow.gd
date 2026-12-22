@@ -346,11 +346,13 @@ func _configure_soak() -> void:
 			sp.name = "SoakSandals_%d" % i
 			sp.texture = tex
 			sp.offset = Vector2(0, -tex.get_height() * 0.5)
+			HiArt.fit(sp)
 			sp.position = off + (at - off).normalized() * 6.0
 			sp.visible = false
 			kit.scenery.add_child(sp)
 			_sandals[i] = sp
 		var ring := SoakRing.new()
+		ring.ink = tex != null and HiArt.scale_of(path) < 1.0
 		ring.name = "SoakRing_%d" % i
 		ring.position = at + Vector2(0, 1)
 		ring.visible = false
@@ -572,6 +574,7 @@ func _configure_bell() -> void:
 		_bell_sprite.texture = load(path)
 		_bell_sprite.centered = false
 		_bell_sprite.offset = Vector2(-_bell_sprite.texture.get_width() * 0.5, 0)   # hung from its crown
+		HiArt.fit(_bell_sprite)
 		_bell_sprite.position = WorldData.to_vec2(_bell_cfg.get("hang", [0, -26]))
 		_bell_node.add_child(_bell_sprite)
 	var spath := String(_bell_cfg.get("sound", ""))
@@ -827,6 +830,7 @@ func _maybe_notice_floats(p: Vector2) -> void:
 class SteamShapeFx extends Sprite2D:
 	func setup(tex: Texture2D, at: Vector2, rise: float, life: float, size: float, alpha: float, flip: bool) -> void:
 		texture = tex
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		position = at
 		flip_h = flip
 		scale = Vector2.ONE * size * 0.9
@@ -846,7 +850,8 @@ class FloatLantern extends Node2D:
 			var s := Sprite2D.new()
 			s.texture = tex
 			s.centered = false
-			s.position = Vector2(-tex.get_width() * 0.5, -tex.get_height() + 2)
+			HiArt.fit(s)
+			s.position = Vector2(-tex.get_width() * 0.5, -tex.get_height()) * s.scale + Vector2(0, 2)
 			add_child(s)
 		queue_redraw()
 
@@ -857,10 +862,20 @@ class FloatLantern extends Node2D:
 ## The waterline round someone sitting in the Soak: a pale ring of disturbed water just in front of them (y-sorted a
 ## pixel below the sitter, so it lies over their middle). Drawn once.
 class SoakRing extends Node2D:
+	var ink := false      # an ink wash world: two quick strokes of the brush
+
 	func _ready() -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		if ink:
+			for r in [[8.0, 0.1, 0.62, 1.1, 0.75], [8.0, 0.75, 0.97, 0.7, 0.5], [11.5, 0.2, 0.5, 0.8, 0.45], [11.5, 0.62, 0.85, 0.6, 0.35]]:
+				var pts := PackedVector2Array()
+				for i in 10:
+					var a := PI * lerpf(r[1], r[2], i / 9.0)
+					pts.append(Vector2(cos(a) * r[0], sin(a) * r[0] * 0.42 - 1.0))
+				draw_polyline(pts, Color(0.10, 0.27, 0.31, r[4]), r[3], true)
+			return
 		SoftGlow.draw(self, Vector2(0, -1), 12.0, Color(0.86, 0.98, 0.96, 0.32), 0.7)
 		draw_arc(Vector2(0, -1), 7.5, 0.15, PI - 0.15, 14, Color(0.92, 1.0, 0.98, 0.75), 1.0)
 		draw_arc(Vector2(0, 0), 10.5, 0.35, PI - 0.35, 14, Color(0.82, 0.96, 0.94, 0.4), 1.0)

@@ -360,6 +360,12 @@ class DailyFindView extends Node2D:
 			spr.centered = false
 			var foot: Variant = look.get("foot", null)
 			var f := WorldData.to_vec2(foot) if foot is Array else Vector2(tex.get_width() * 0.5, tex.get_height())
+			var k := HiArt.scale_of(path)   # ("foot" is in world px)
+			if k < 1.0:
+				spr.scale = Vector2(k, k)
+				spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				if not (foot is Array):
+					f *= k
 			spr.position = -f
 			add_child(spr)
 			_icon = ""

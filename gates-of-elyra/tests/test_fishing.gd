@@ -20,6 +20,8 @@ static func run_all() -> int:
 	fails += _test_no_water_in_reach_means_no_cast()
 	fails += _test_water_a_world_adds_counts()
 	fails += _test_far_water_is_skipped_but_near_water_found()
+	fails += _test_an_authored_shore_is_the_waters_edge()
+	fails += _test_the_shore_map_tells_true_distances()
 	fails += _test_holes_in_the_ice_are_the_only_water()
 	return fails
 
@@ -73,6 +75,37 @@ static func _test_a_quicker_ring_is_quicker() -> int:
 	var slow := FishingRing.new(0.2, 1.0)
 	var quick := FishingRing.new(0.1, 1.4)
 	return _ok(quick.pass_seconds() < slow.pass_seconds() and quick.window < slow.window, "a rarer fish's ring closes faster, with a narrower window")
+
+
+## A lake with one drawn outline: that's the water, whatever its ponds say, a little way in from the edge.
+static func _test_an_authored_shore_is_the_waters_edge() -> int:
+	var d := { "ponds": [{ "center": [900, 0], "radius": 300 }], "shore": [[0, 0], [400, 0], [400, 300], [0, 300]] }
+	var w := FishingWater.from_world(d)
+	var ok := w.has_water() and w.is_water(Vector2(200, 150)) and w.is_water(Vector2(40, 150)) \
+		and not w.is_water(Vector2(10, 150)) and not w.is_water(Vector2(900, 0)) \
+		and w.cast_point(Vector2(-20, 150), Vector2.RIGHT) != null and w.cast_point(Vector2(-600, 150), Vector2.LEFT) == null \
+		and PondShape.outline_in({}).is_empty()
+	return _ok(ok, "a lake's own outline is where its water is")
+
+
+## The glass ground's map of a shore: under 0 in the water, exact near the edge (where the line is
+## drawn), and close enough far out (where it only drives a slow change of colour).
+static func _test_the_shore_map_tells_true_distances() -> int:
+	var shore := PackedVector2Array()
+	for i in 90:
+		shore.append(Vector2.from_angle(TAU * i / 90.0) * 200.0)
+	var img := GlassGround.shore_map(Rect2(-320, -320, 640, 640), Vector2i(80, 80), 8.0, shore)
+	var near := 0.0
+	var far := 0.0
+	for y in 80:
+		for x in 80:
+			var real := (Vector2(x + 0.5, y + 0.5) * 8.0 - Vector2(320, 320)).length() - 200.0
+			var off := absf(img.get_pixel(x, y).r - minf(real, 64.0))
+			if absf(real) < 50.0:
+				near = maxf(near, off)
+			else:
+				far = maxf(far, off)
+	return _ok(near < 0.25 and far < 5.0, "the shore's map is true to %.2f px by the edge, %.1f far out" % [near, far])
 
 
 static func _water() -> FishingWater:

@@ -232,7 +232,7 @@ func make_rink(center: Vector2, r: float, alpha: float) -> Node2D:
 	v.name = "DhRink"
 	var cfg: Dictionary = (_ice.get("clear", {}) as Dictionary).duplicate()
 	cfg["alpha"] = alpha
-	v.setup(Rect2(center - Vector2(r, r), Vector2(r, r) * 2.0), [Vector3(center.x, center.y, r)], center, cfg)
+	v.setup(Rect2(center - Vector2(r, r), Vector2(r, r) * 2.0), kit.world_art.wood_ground(), center, cfg, Vector3(center.x, center.y, r))
 	kit.world_art.add_child(v)
 	return v
 
@@ -311,6 +311,7 @@ func _configure_tracks() -> void:
 	_sign = Sprite2D.new()
 	_sign.name = "DhTrackSign"
 	_sign.texture = load(tex_path) if ResourceLoader.exists(tex_path) else null
+	HiArt.fit(_sign)
 	_sign.visible = false
 	kit.world_art.add_child(_sign)
 	_end = Sprite2D.new()
@@ -356,10 +357,11 @@ func _lay_trail() -> void:
 		kit.world_art.add_child(_printer)
 	var tint: Color = t["tint"]
 	_printer.setup({ "scent": { "color": [tint.r, tint.g, tint.b], "life": float(_tracks.get("print_life", 120.0)),
-		"size": float(_tracks.get("print_size", 1.8)) } }, Callable(self, "_no_walkers"))
+		"size": float(_tracks.get("print_size", 1.8)), "flat": true } }, Callable(self, "_no_walkers"))
 	var end: Vector2 = (t["pts"] as Array).back()
 	var path := String(t["sprite"])
 	_end.texture = load(path) if ResourceLoader.exists(path) else null
+	HiArt.fit(_end)
 	_end.position = end - (t["foot"] as Vector2)
 	_end.modulate.a = 0.0
 	_end.visible = false
@@ -819,7 +821,7 @@ func _configure_ice(data: Dictionary) -> void:
 	kit.world_art.add_child(_crack)
 	_clear_view = ClearIce.new()
 	_clear_view.name = "DhClearIce"
-	_clear_view.setup(Rect2(lo, hi - lo), _circles, _lake_center, _ice.get("clear", {}))
+	_clear_view.setup(Rect2(lo, hi - lo).grow(24.0), kit.world_art.wood_ground(), _lake_center, _ice.get("clear", {}))
 	_clear_view.visible = false
 	kit.world_art.add_child(_clear_view)
 
@@ -844,6 +846,7 @@ func _update_song(delta: float, at_ms := -1) -> void:
 		var pts: Array = []
 		for p in cracks[int(s["crack"]) % cracks.size()]:
 			pts.append(WorldData.to_vec2(p))
+		_crack.move_to_front()   # over the swept round and the clear ice
 		_crack.start(pts)
 		_sing_heard(pts, float(s["t"]))
 	_crack.set_t(float(s["t"]))
@@ -1008,7 +1011,7 @@ func _later(secs: float, fn: Callable) -> void:
 
 
 ## Shapes pressed into the snow that fill back in: angels, a companion's curl, wing-prints, a fox's dive hole, a roll,
-## hop prints. Drawn as dents in the footprints' own colours (a shadow with a pale lip on the lit side). It lies on the
+## hop prints. Each is cut into the snow in the footprints' own colours (SnowCut). It lies on the
 ## ground (a child of WorldArt), redraws at 4 fps while anything is on it, and every frame only while one is being made.
 class SnowMarks extends Node2D:
 	var _marks: Array = []          # [{ pos, kind, at, life, sweep, ang }]
@@ -1082,16 +1085,14 @@ class SnowMarks extends Node2D:
 					_wings(p, a, sw, 0.55)
 				"dive":
 					_dent(p, Vector2(5, 3.2), a)
-					draw_set_transform(p + Vector2(0.6, 0.8), 0.0, Vector2(1.0, 0.62))
-					draw_circle(Vector2.ZERO, 3.0, Color(_shade.r * 0.6, _shade.g * 0.6, _shade.b * 0.7, 0.75 * a))
-					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-					for k in 5:
+					draw_colored_polygon(SnowCut.oval(p + Vector2(0.4, 0.2), Vector2(2.9, 1.7)), Color(_rim.r, _rim.g, _rim.b, 0.9 * a))
+					for k in 5:   # snow thrown out round the hole
 						var ang := -2.6 + k * 0.55
-						draw_circle(p + Vector2(cos(ang) * 8.0, sin(ang) * 4.0), 1.0, Color(_rim.r, _rim.g, _rim.b, 0.6 * a))
+						_dent(p + Vector2(cos(ang) * 8.0, sin(ang) * 4.6), Vector2(1.1, 0.7), a)
 				"roll":
 					_dent(p, Vector2(11, 5), a)
 					for k in 3:
-						draw_line(p + Vector2(-8 + k * 6, -3), p + Vector2(-6 + k * 6, 2), Color(_shade.r, _shade.g, _shade.b, 0.35 * a), 1.0)
+						draw_line(p + Vector2(-7 + k * 6, -2.4), p + Vector2(-5 + k * 6, 2.4), Color(_rim.r, _rim.g, _rim.b, 0.55 * a), 0.5, true)
 				"hop":
 					var d := Vector2.from_angle(float(m["ang"]))
 					var side := d.orthogonal()
@@ -1100,54 +1101,39 @@ class SnowMarks extends Node2D:
 					_dent(p - d * 2.5, Vector2(1.2, 0.9), a)
 
 	func _dent(p: Vector2, r: Vector2, a: float) -> void:
-		draw_set_transform(p, 0.0, Vector2(1.0, r.y / r.x))
-		draw_circle(Vector2(0.4, 0.6), r.x, Color(_shade.r, _shade.g, _shade.b, 0.75 * a))
-		draw_set_transform(p + Vector2(-r.x * 0.2, -r.y * 0.55), 0.0, Vector2(1.0, 0.35))
-		draw_circle(Vector2.ZERO, r.x * 0.62, Color(_rim.r, _rim.g, _rim.b, 0.5 * a))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		SnowCut.dent(self, p, r, a, _shade, _rim)
 
 	## A snow angel, head up the screen: a head, the fanned wings the arms swept (wider as `sw` goes 0..1), and the
-	## skirt the legs swept. The shadow first, then a pale lip along the upper-left of each part.
+	## skirt the legs swept, all cut as one shape.
 	func _angel(p: Vector2, a: float, sw: float) -> void:
-		var shade := Color(_shade.r, _shade.g, _shade.b, 0.62 * a)
-		var lip := Color(_rim.r, _rim.g, _rim.b, 0.6 * a)
-		var head := p + Vector2(0, -15)
 		var chest := p + Vector2(0, -8)
 		var hip := p + Vector2(0, 2)
-		# wings: a fan from each shoulder, swept from the arms-down pose up to above the head
+		var parts: Array = [SnowCut.oval(p + Vector2(0, -4), Vector2(5.4, 9.5))]
 		var reach := 19.0
+		var a1 := deg_to_rad(lerpf(70.0, -30.0, sw))
 		for s in [-1.0, 1.0]:
-			var pts := PackedVector2Array([chest])
-			var a0 := deg_to_rad(80.0)
-			var a1 := deg_to_rad(lerpf(70.0, -30.0, sw))
+			var pts := PackedVector2Array([chest + Vector2(-s * 2.0, 1.0)])
 			for k in 9:
-				var ang := lerpf(a0, a1, k / 8.0)
-				pts.append(chest + Vector2(cos(ang) * s * reach, sin(ang) * reach * 0.8))
-			draw_colored_polygon(pts, shade)
-			var top: Vector2 = chest + Vector2(cos(a1) * s * reach, sin(a1) * reach * 0.8)
-			draw_line(chest + Vector2(s * 2.0, -2.0), top, lip, 1.0)
-		# skirt: the legs swept apart
+				var ang := lerpf(deg_to_rad(80.0), a1, k / 8.0)
+				pts.append(chest + Vector2(cos(ang) * s * reach, sin(ang) * reach * 0.8) * (1.0 if k % 2 == 0 else 0.93))
+			parts.append(pts)
 		var spread := lerpf(4.0, 13.0, sw)
-		draw_colored_polygon(PackedVector2Array([hip + Vector2(-4, -2), hip + Vector2(4, -2), hip + Vector2(spread, 11),
-			hip + Vector2(-spread, 11)]), shade)
-		draw_line(hip + Vector2(-4, -2), hip + Vector2(-spread, 11), lip, 1.0)
-		# body and head
-		draw_set_transform(p + Vector2(0, -4), 0.0, Vector2(0.55, 1.0))
-		draw_circle(Vector2.ZERO, 8.0, shade)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_circle(head, 4.6, shade)
-		draw_arc(head, 4.6, deg_to_rad(180), deg_to_rad(280), 6, lip, 1.0)
+		parts.append(PackedVector2Array([hip + Vector2(-4, -3), hip + Vector2(4, -3), hip + Vector2(spread, 10),
+			hip + Vector2(spread * 0.4, 12), hip + Vector2(-spread * 0.4, 12), hip + Vector2(-spread, 10)]))
+		SnowCut.shape(self, SnowCut.joined(parts), a, _shade, _rim, 0.8)
+		SnowCut.dent(self, p + Vector2(0, -15.5), Vector2(4.7, 4.4), a, _shade, _rim, 0.8)
 
+	## A bird's wings, printed once: feathers fanned from the shoulder.
 	func _wings(p: Vector2, a: float, sw: float, scale: float) -> void:
-		var shade := Color(_shade.r, _shade.g, _shade.b, 0.75 * a)
-		var lip := Color(_rim.r, _rim.g, _rim.b, 0.6 * a)
 		for s in [-1.0, 1.0]:
 			for k in 5:
 				var ang := deg_to_rad(lerpf(20.0, -40.0 * sw - 10.0, k / 4.0))
-				var e := p + Vector2(cos(ang) * s, sin(ang) * 0.7) * 16.0 * scale
-				draw_line(p + Vector2(s * 1.5, 0), e, shade, 2.0)
-			draw_line(p + Vector2(s * 1.5, -1), p + Vector2(cos(deg_to_rad(-50.0 * sw)) * s, sin(deg_to_rad(-50.0 * sw)) * 0.7) * 16.0 * scale, lip, 1.0)
+				var d := Vector2(cos(ang) * s, sin(ang) * 0.7)
+				_dent_along(p + d * 9.0 * scale + Vector2(s * 1.5, 0), d, Vector2(8.0 * scale, 1.15), a)
 		_dent(p, Vector2(2.6, 1.6), a)
+
+	func _dent_along(p: Vector2, d: Vector2, r: Vector2, a: float) -> void:
+		SnowCut.shape(self, SnowCut.oval(p, r, d.angle()), a, _shade, _rim, 0.45)
 
 
 ## A burst of snow thrown up: a few pale flecks that fly out and fall, then the node frees itself.
@@ -1174,22 +1160,55 @@ class SnowPuff extends Node2D:
 		for b in _bits:
 			var v: Vector2 = b["v"]
 			var p := v * _t + Vector2(0, 60.0 * _t * _t)
-			draw_circle(p + Vector2(0, -4), b["r"], Color(1.0, 1.0, 1.0, 0.85 * a))
+			draw_circle(p + Vector2(0, -4), float(b["r"]) + 0.45, Color(0.30, 0.44, 0.62, a), true, -1.0, true)   # (white on white: a cut edge)
+			draw_circle(p + Vector2(0, -4), b["r"], Color(0.98, 0.97, 0.94, a), true, -1.0, true)
 
 
 ## The crack the ice's song runs along: a pale line that races across the lake from one end and fades. Hidden (and
 ## free) between songs.
 class IceCrack extends Node2D:
 	var _pts: Array = []
+	var _cut := PackedVector2Array()   # the crack itself: the same way across, wandering as ice breaks
+	var _twigs: Array = []             # [where along _cut it leaves, its points]
 	var _t := 0.0
 	var _fade := 1.0
 
 	func start(pts: Array) -> void:
 		_pts = pts
+		_carve()
 		_t = 0.0
 		_fade = 1.0
 		visible = true
 		queue_redraw()
+
+	## Break the straight way across into short crooked pieces, with side cracks leaving at a slant. Worked out from the
+	## points alone, so everyone sees the same crack.
+	func _carve() -> void:
+		_cut = PackedVector2Array()
+		_twigs.clear()
+		if _pts.size() < 2:
+			return
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(absf(_pts[0].x) * 7.0 + absf(_pts[-1].y) * 13.0)
+		for i in _pts.size() - 1:
+			var p0: Vector2 = _pts[i]
+			var p1: Vector2 = _pts[i + 1]
+			var steps := maxi(2, int(p0.distance_to(p1) / 9.0))
+			var side := (p1 - p0).orthogonal().normalized()
+			var bow := rng.randf_range(-9.0, 9.0)
+			for k in steps:
+				var u := float(k) / steps
+				var off := bow * sin(u * PI) + (rng.randf_range(-1.7, 1.7) if k > 0 else 0.0)
+				_cut.append(p0.lerp(p1, u) + side * off)
+				if k > 0 and rng.randf() < 0.2:
+					var dir := (p1 - p0).normalized().rotated(rng.randf_range(0.45, 0.95) * (1.0 if rng.randf() < 0.5 else -1.0))
+					var at := _cut[-1]
+					var twig := PackedVector2Array([at])
+					for j in rng.randi_range(2, 4):
+						at += dir.rotated(rng.randf_range(-0.35, 0.35)) * rng.randf_range(5.0, 9.0)
+						twig.append(at)
+					_twigs.append([_cut.size() - 1, twig])
+		_cut.append(_pts[-1])
 
 	func mid() -> Vector2:
 		return _pts[_pts.size() / 2] if not _pts.is_empty() else position
@@ -1207,42 +1226,44 @@ class IceCrack extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		if _pts.size() < 2:
+		if _cut.size() < 2:
 			return
 		var run := clampf(_t / 0.3, 0.0, 1.0)            # the crack races across in the first third
 		var a := (1.0 - smoothstep(0.35, 1.0, _t)) * _fade
-		var n := _pts.size() - 1
-		var upto := run * n
-		for i in n:
-			if float(i) >= upto:
-				break
-			var p0: Vector2 = _pts[i]
-			var p1: Vector2 = _pts[i + 1]
-			var end := p0.lerp(p1, clampf(upto - i, 0.0, 1.0))
-			draw_line(p0, end, Color(0.80, 0.92, 1.0, 0.3 * a), 5.0)
-			draw_line(p0, end, Color(0.98, 1.0, 1.0, 0.95 * a), 1.5)
-			var mid := (p0 + end) * 0.5 + (p1 - p0).orthogonal().normalized() * 4.0
-			draw_line(mid, mid + (p1 - p0).orthogonal().normalized() * 5.0, Color(0.9, 0.97, 1.0, 0.5 * a), 1.0)
+		var upto := maxi(2, int(run * _cut.size()))
+		var line := _cut.slice(0, upto)
+		var paper := Color(0.96, 0.95, 0.92, a)
+		var under := Transform2D(0.0, Vector2(0.9, 1.3))
+		draw_polyline(under * line, Color(0.12, 0.22, 0.38, 0.75 * a), 1.4, true)
+		for t in _twigs:
+			if int(t[0]) < upto:
+				draw_polyline(t[1], Color(paper, 0.9 * a), 0.8, true)
+		# widest where it broke first, a hair at the far end
+		var third := maxi(2, upto / 3)
+		draw_polyline(line, paper, 0.9, true)
+		draw_polyline(line.slice(0, mini(upto, third * 2)), paper, 1.4, true)
+		draw_polyline(line.slice(0, third), paper, 1.9, true)
 
 
-## Glasswater on a clear-ice day: one quad over the lake, drawn by assets/dh_clear_ice.gdshader.
+## Glasswater on a clear-ice day: one quad over the lake, drawn by assets/dh_clear_ice.gdshader. It reads the ground's own
+## maps (WoodGround), so it stops exactly at the shore you see. The skating round is the same quad, kept to a circle.
 class ClearIce extends Node2D:
 	var _mat: ShaderMaterial
 	var _size := Vector2.ONE
 
-	func setup(rect: Rect2, circles: Array, center: Vector2, cfg: Dictionary) -> void:
+	func setup(rect: Rect2, ground: WoodGround, center: Vector2, cfg: Dictionary, round := Vector3.ZERO) -> void:
 		position = rect.position
 		_size = rect.size
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://assets/dh_clear_ice.gdshader")
-		var names := ["c0", "c1", "c2"]
-		for i in mini(3, circles.size()):
-			var c: Vector3 = circles[i]
-			_mat.set_shader_parameter(names[i], Vector4(c.x - rect.position.x, c.y - rect.position.y, c.z, 0.0))
-		_mat.set_shader_parameter("lake_center", center - rect.position)
-		var col := WorldData.to_color(cfg.get("color", [0.05, 0.10, 0.22]))
+		if ground != null:
+			ground.lend_maps(_mat)
+		_mat.set_shader_parameter("origin", rect.position)
+		_mat.set_shader_parameter("lake_center", center)
+		_mat.set_shader_parameter("swept", round)
+		var col := WorldData.to_color(cfg.get("color", [0.11, 0.20, 0.36]))
 		_mat.set_shader_parameter("ice_color", Vector3(col.r, col.g, col.b))
-		_mat.set_shader_parameter("alpha", float(cfg.get("alpha", 0.66)))
+		_mat.set_shader_parameter("alpha", float(cfg.get("alpha", 0.92)))
 		material = _mat
 		queue_redraw()
 
@@ -1320,10 +1341,7 @@ class LookBackTrail extends Node2D:
 				var u := s / seg
 				var a := _a * (0.3 + 0.7 * lerpf(f0, f1, u))
 				var q := p0 + d * s + Vector2(0, 6) + d.orthogonal() * (side if k % 2 == 0 else -side)
-				draw_set_transform(q, 0.0, Vector2(1.0, 0.62))
-				draw_circle(Vector2(0.6, 0.8), size, Color(_shade.r, _shade.g, _shade.b, 0.75 * a))
-				draw_circle(Vector2(-0.5, -0.7), size * 0.6, Color(_rim.r, _rim.g, _rim.b, 0.6 * a))
+				SnowCut.dent(self, q, Vector2(size, size * 0.62), a, _shade, _rim, 0.8)
 				k += 1
 				s += stride
 			carry = s - seg
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

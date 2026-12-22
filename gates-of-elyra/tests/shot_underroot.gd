@@ -48,9 +48,12 @@ func _process(_delta: float) -> bool:
 		paused = false
 		return false
 	paused = false
-	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
-	if gate != null and gate.visible:
-		gate.visible = false
+	for gate in root.find_children("*", "Control", true, false):   # (with no server to reach, the gate keeps coming back)
+		var sc: Script = gate.get_script()
+		if sc != null and sc.resource_path.ends_with("/lobby.gd"):
+			gate.visible = false
+			gate.process_mode = Node.PROCESS_MODE_DISABLED
+			gate.set_script(null)
 	if _frames < 100:
 		return false
 	if _frames == 100:
@@ -188,7 +191,8 @@ func _peer_on(id: String, look: int) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(22, 14), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true),
+		"companion_form": { "species": ["rabbit", "fox"][look % 2], "variant": 0 } })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)

@@ -445,10 +445,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Art: `gates-of-elyra/tools/gen_clickton.py` over `tools/brickart/bricks.py` (an oblique voxel renderer; Pillow
 >   only). Layout and lore: `tools/gen_clickton_world.py`. Pack builds pick the world up with no wiring.
 
-> **Drifthallow (2026-11):** the pilot of the template for the next worlds: a **snowfield at blue hour**
+> **Drifthallow (2026-11, redrawn 2026-12):** the pilot of the template for the next worlds: a **snowfield** (now a woodblock print)
 > (3200×2400): deep untouched snow, snow-laden pines, frozen birches, a frozen lake, and footprints
-> (yours, your companion's, friends') that are soft dents filling back in (`GlowTrail`'s `snow` style).
-> Reached through the Gateway (featured); its own snow terrain/litter atlas and trees through the `art`
+> (yours, your companion's, friends') that are cut into the snow and fill back in (`GlowTrail`'s `snow` style).
+> Reached through the Gateway (featured); its own look through the `art`
 > block. **Secret:** a snow-hare's den holding a frost-flower that never melts. The hare's tracks are
 > invisible; only the companion wearing a **fox** can read them. As you come near the scent spot your
 > companion, in any shape, stops and points toward it (range and frequency by bond, like the Riverbank);
@@ -456,7 +456,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **leads** you along the trail (`GuideAction` on the command band, driven by the pure `TrailGuide` through
 > `TracksDirector`), laying bright paw-prints, waiting if you fall behind; in any other shape it just
 > plays in the snow. New reveal type `tracks` (server checks "this world, standing at it", like
-> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow.py`; layout, lore and the secret:
+> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow_wood.py`; layout, lore and the secret:
 > `tools/gen_drifthallow_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Drifthallow (pilot)").
 
@@ -648,15 +648,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > steps of clear view. Reached through the Gateway (featured). The fog is `MistVeil` (a world-space shader rendered small into a SubViewport and stretched over the view on a camera-following layer, with every lantern/door baked once into a light mask,
 > `assets/mist.gdshader`, tuned by the spec's `atmosphere.fog`); lanterns, lit doors, your companion and friends
 > each thin it into a small pocket, so it stays cozy and navigable. Steam is `SteamPuffs` (`atmosphere.steam`).
-> Bathhouses are `BathhouseView` (a `BuildingView` in timber and tile, spec `"view": "bathhouse"`); boardwalks
+> Everything is **ink wash** (see "Each world in its own medium"). Bathhouses are `InkHouseView` (one painted picture each, spec `"view": "bathhouse"`); boardwalks
 > are `plates`. **Secret:** a little bronze bell, ringing too faintly for you to hear, in the north-west. Only
 > your companion hears it, and only when it is calm and settled beside you (you still or slow, it close and
 > standing easy); its gaze turns toward the sound and its ears prick, and that body language is the only
 > compass (no arrow, no marker). Bond shapes the hearing range, how fast it settles and how true its aim is; the
 > bell shows through the mist only up close. New reveal type `listen` (server checks "this world, standing at
 > it"). Pure `ListenGuide` (`scripts/world`, tested) over `ListenDirector` (`mechanics/`), and
-> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow.py`
-> over `tools/pixelart/steamhollow.py`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
+> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow_ink.py`
+> over `tools/inkart/`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
 > finer choice is listed, open for review, in `docs/home-world-and-secrets-design.md` ("Steamhollow").
 
 > **Hollowsong (2026-11):** an **echo canyon** at sunset (3600x2600): banded red cliffs, wind-carved arches
@@ -680,9 +680,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Underroot (2026-11):** **caves beneath the great tree** (2800x2100): twisting root tunnels and nine
 > chambers, in the dark. You see only a small soft circle round yourself; glow-moss, glowcaps and your
 > companion's own light each thin the dark into a pocket, so it is hushed and safe-dark, not scary. The dark
-> is `MistVeil` again, configured (`atmosphere.fog`: near-black colour, steady, `lit` glow-moss props), with no
-> new shader. The tunnel walls are the spec's `hedges` (axis-aligned segments, so the nav grid understands
-> them) drawn through the art block's `hedge` tile as roots; the maze is generated (seeded DFS plus a few
+> is `MistVeil` again, configured (`atmosphere.fog`, `lit` glow-moss props; its look is now scratchboard, see "Each world in
+> its own medium"). The tunnel walls are the spec's `hedges` (axis-aligned segments, so the nav grid understands
+> them) drawn as braided roots; the maze is generated (seeded DFS plus a few
 > loops, searched until the way to the heart is about 55 cells). Reached through the Gateway (featured).
 > **Secret:** the root-heart, a glowing seed deep in the tangle. The tunnels are hard to steer in the dark,
 > so you DELEGATE: tap your companion, choose **Go look** (now also offered where the secret is led to,
@@ -693,9 +693,35 @@ not a blocker** — pick it up if/when a shared world wants it.
 > behind; if you PUSH AHEAD of it along its route it holds back and in the end lets the lead go (never a
 > failure: ask again); a Call ends the lead, a Pet is enjoyed and the lead carries on. Bond shapes its pace,
 > patience and how far it leads per ask. Its light swells while it leads, so every state reads in the dark.
-> Art: `gates-of-elyra/tools/gen_underroot.py` over `tools/pixelart/underroot.py`; layout, lore and the secret:
+> Art: `gates-of-elyra/tools/gen_underroot.py` over `tools/scratchart/underroot.py`; layout, lore and the secret:
 > `tools/gen_underroot_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Underroot").
+
+> **Each world in its own medium, starting with Underroot (2026-12):** the owner's direction: pixel art was only the easy
+> start; each world should be drawn in an art medium that reflects it, and **the world redraws you** (players, companions and
+> creatures, in their own shapes and colours). The plan per world, what's decided and what's open: `docs/world-mediums-design.md`.
+> **Underroot is scratchboard:** `@3x` art (`HiArt`; three texels a game px, drawn at a third, smooth) from
+> `gates-of-elyra/tools/scratchart/`, baked by `gen_underroot.py`; a coloured light MULTIPLIED over it, so black stays black
+> (`MistVeil` with the fog's `"medium": "scratch"`, `assets/scratch_dark.gdshader`); one floor shader whose scratches crowd
+> where that light is stronger (`ScratchGround`, a `ground` entity whose render is `"scratch"`); walls drawn once
+> (`ScratchWalls`, the hedge entity's `strips`); and everyone's sheet redrawn once on the GPU and kept (`ScratchLook`,
+> `actor_look.scratch`). No soft halos there: light is scratched round a thing. HUD and item icons are unchanged. Look with
+> `tests/shot_underroot.gd`.
+> **Steamhollow is ink wash, and bright:** the mist is bare paper coming back over the drawing (`MistVeil`, `"medium":
+> "ink"`, `assets/ink_mist.gdshader` + `ink_paper.gdshader`), lamps are colour bled into it, colour is kept for warm
+> things, hot water and people; one ground shader (`InkGround`), everyone redrawn by the same step (`actor_look.ink`,
+> `assets/ink_actor.gdshader`). `@3x` art in `assets/sprites/ink/`. Look with `tests/shot_steamhollow.gd`.
+> **Drifthallow is a woodblock print, and bright:** snow is unprinted paper, a drift a cut edge with blue wiped away below it,
+> ice a plank's grain (`WoodGround`, `assets/wood_ground.gdshader`; `ground` render `"wood"`), the top of the screen wiped dark
+> (`atmosphere.bokashi`, in the vignette), everyone redrawn by the same step (`actor_look.wood`, `assets/wood_actor.gdshader`),
+> and everything pressed into the snow drawn by `SnowCut`. `@3x` art in `assets/sprites/wood/`, from
+> `tools/gen_drifthallow_wood.py`. Look with `tests/shot_drifthallow.gd`.
+> **Stillglass is a glass painting:** enamel on the back of a pane, the lake silver leaf behind it with a gold thread inside its
+> edge (`GlassGround`, `assets/glass_ground.gdshader`; `ground` render `"glass"`), a still gleam across the picture
+> (`atmosphere.pane`, in the vignette), everyone redrawn by the same step (`actor_look.glass`, `assets/glass_actor.gdshader`).
+> The lake is ONE smooth outline, the spec's `shore` (`PondShape.outline_in`), read by the drawing, the reflections and fishing
+> instead of its ponds. `@3x` art in `assets/sprites/glass/`, from `tools/gen_stillglass_glass.py`. Look with
+> `tests/shot_stillglass.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -712,8 +738,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `tools/pixelart/lanternfold.py`; layout, lore and the secret: `tools/gen_lanternfold_world.py`. Every finer choice is
 > listed, open for review, in `docs/home-world-and-secrets-design.md` ("Lanternfold").
 
-> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat silver lake, pale reeds, grey-green willows and
-> birches, and a sky that matches the water; reached through the Gateway (featured). The lake mirrors whatever stands on its
+> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat lake of silver leaf, teal willows and amber
+> birches, painted on glass; reached through the Gateway (featured). The lake mirrors whatever stands on its
 > north bank (`ReflectionLayer`, from the spec's `atmosphere.reflections`: actors are flipped nodes running their own drawing
 > code, shore trees are baked flipped quads in view-culled chunks, all clipped to the water by one cheap shader,
 > `assets/reflect.gdshader`, sampling a small bitmap of the lake, `WaterMask`; no render target, no screen read), and its
@@ -724,7 +750,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > reflection goes back to mirroring, progress kept. New reveal type `reflection` (server checks "this world, standing at
 > it"). Pure `ReflectionWalker`, `MirrorGeometry`, `WaterMask` (`scripts/world`, tested) over `ReflectionDirector`
 > (`mechanics/`). The lake's real shoreline is walled with invisible posts (pond collision is off), so you stop at the water
-> you see. Art: `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; layout, lore and the secret:
+> you see. Art: `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/`; layout, lore and the secret:
 > `tools/gen_stillglass_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Stillglass").
 

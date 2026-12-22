@@ -266,6 +266,13 @@ func _draw() -> void:
 		var lc: Color = l["color"]
 		var p: Vector2 = (l["pos"] as Vector2).round()
 		var tumble := sin(_time * 4.0 + float(l["phase"])) > 0.0 and float(l["landed"]) < 0.0
+		if bool(_leaf_cfg.get("dabs", false)):   # an ink wash world: a touch of the brush, turning as it falls
+			var turn := Vector2.from_angle(float(l["phase"]) + (_time * 2.2 if float(l["landed"]) < 0.0 else 0.0)) * 1.5
+			turn.y *= 0.6
+			var q: Vector2 = l["pos"]
+			draw_line(q - turn, q + turn, Color(lc.r, lc.g, lc.b, a), 1.2, true)
+			draw_circle(q, 0.85, Color(lc.r, lc.g, lc.b, a))
+			continue
 		draw_rect(Rect2(p, Vector2(1, 2) if tumble else Vector2(2, 1)), Color(lc.r, lc.g, lc.b, a))
 
 	var day := 1.0 - smoothstep(0.55, 0.95, _dusk)
@@ -288,8 +295,21 @@ func _draw() -> void:
 			if k < 0.02:
 				continue
 			var fp: Vector2 = (f["pos"] as Vector2).round()
+			if bool(_ff_cfg.get("rays", false)):   # a scratchboard world: a dot of light and nine ticks round it
+				_draw_ray_fly(f["pos"], fc, k, float(f["phase"]))
+				continue
 			SoftGlow.draw(self, fp, 7.0, Color(fc.r, fc.g, fc.b, 0.45 * k))
 			draw_rect(Rect2(fp, Vector2.ONE), Color(fc.r, fc.g, fc.b, k).lightened(0.5))
+
+
+func _draw_ray_fly(p: Vector2, c: Color, k: float, phase: float) -> void:
+	var ticks := PackedVector2Array()
+	for i in 9:
+		var d := Vector2.from_angle(phase + TAU * float(i) / 9.0)
+		ticks.append(p + d * 2.6)
+		ticks.append(p + d * (4.0 + 1.6 * k + (1.2 if i % 2 == 0 else 0.0)))
+	draw_multiline(ticks, Color(c.r, c.g, c.b, 0.8 * k), 0.4)
+	draw_circle(p, 1.1, Color(c.r, c.g, c.b, k).lightened(0.6))
 
 
 func _draw_butterfly(b: Dictionary, alpha: float) -> void:
