@@ -177,10 +177,15 @@ func _rebuild_checks() -> void:
 	_save.save_json("user://settings.json", settings)
 	var changed: Array = ck.changed_buildings()
 	_check(changed.size() > 0, "ten days away, some buildings have changed (%d)" % changed.size())
-	var c: Dictionary = changed[0]
+	# (one whose new colour has the same name as its old one isn't worth pointing out)
+	var c: Dictionary = changed.filter(func(x: Dictionary) -> bool: return String(x["now_name"]) != String(x["was_name"]))[0]
 	_stand(c["pos"] + Vector2(0, 40))
 	ck._tick_rebuild()
-	_check(ck._notices == 1 or String(c["now_name"]) == String(c["was_name"]), "your companion notices the first one")
+	var comp = _world._companion
+	_check(ck._notices == 1 and comp._point_t > 0.0, "your companion notices the first one and shows you")
+	for i in 40:
+		comp._decay_animation(0.1)
+	_check(comp._point_t == 0.0, "and a moment later it's free to come along with you")
 
 
 func _burst_checks() -> void:

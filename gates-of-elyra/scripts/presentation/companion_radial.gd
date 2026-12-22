@@ -52,6 +52,7 @@ var _actions: Array = []      # [{id, label}] offered (enabled only)
 var _signature := ""
 var _open := false
 var _current_form := ""
+var _own_form := ""           # the animal it really is (L-13): a small heart on its picture
 var _sheets: Dictionary = {}  # species -> { tex, region } for the shape buttons
 var _tips: HudTips
 var _button_y := {}           # action id -> its row's y in the column (for a tip beside it)
@@ -104,10 +105,11 @@ func set_portrait(tex: Texture2D, region: Rect2) -> void:
 	_portrait.set_sprite(tex, region, (PORTRAIT - 6.0) / maxf(region.size.y, 1.0))
 
 
-## The shape it's wearing (highlighted in the shapes row) and, per species on offer, the picture of it:
-## { species: { tex, region } }.
-func set_shape_art(current: String, sheets: Dictionary) -> void:
+## The shape it's wearing (highlighted in the shapes row), the picture of each species on offer
+## ({ species: { tex, region } }), and which of them is its own animal ("" for none), marked with a small heart.
+func set_shape_art(current: String, sheets: Dictionary, own := "") -> void:
 	_current_form = current
+	_own_form = own
 	_sheets = sheets
 	if _open:
 		_build_shapes()
@@ -273,7 +275,8 @@ func _build_shapes() -> void:
 		b.size = Vector2(SHAPE, SHAPE)
 		b.position = Vector2(PAD + float(i) * (SHAPE + GAP), PAD)
 		b.selected = species == _current_form
-		b.tooltip_text = species.capitalize()
+		b.hearted = species == _own_form
+		b.tooltip_text = species.capitalize() + (", its own animal" if b.hearted else "")
 		var art: Dictionary = _sheets.get(species, {})
 		if art.get("tex") is Texture2D:
 			var region: Rect2 = art["region"]

@@ -16,7 +16,8 @@ extends RefCounted
 ## Pure: no nodes, no RNG, plain numbers in. CompanionForm decides what shape answers a feeling;
 ## this only says what the feeling is. Tuned by `daemon_form.feeling` in companion.json.
 ##
-## facts: { "player_speed": float (px/s), "apart": float (px between the pair), "seated": bool }
+## facts: { "player_speed": float (px/s), "apart": float (px between the pair), "seated": bool,
+##   "comfort": float (optional: how far off it is still at ease; being apart only counts beyond that) }
 
 const FEELINGS := ["calm", "lively", "guarding"]
 
@@ -80,7 +81,8 @@ func update(delta: float, facts: Dictionary) -> void:
 		_still += delta
 	_lively = maxf(0.0, _lively - delta / maxf(_num("lively_fade", 90.0), 0.001))
 
-	if float(facts.get("apart", 0.0)) > _num("apart_distance", 220.0):
+	# One that likes its distance (a new companion) isn't on its guard for having wandered off.
+	if float(facts.get("apart", 0.0)) > maxf(_num("apart_distance", 220.0), float(facts.get("comfort", 0.0))):
 		_apart += delta
 	else:
 		_apart = maxf(0.0, _apart - delta * _num("apart_drain", 0.5))

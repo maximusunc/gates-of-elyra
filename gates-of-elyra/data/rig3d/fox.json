@@ -1,0 +1,130 @@
+{
+  "_comment": "How the fox is drawn from its 3D model (docs/3d-character-rigs-plan.md): baked into sheets by tools/rig3d/bake_pals.py, and live for the player's own companion (LiveRig, the 'live' block). The model is assets/rig3d/fox.glb (art-src/rig3d/fox.blend). The sheet is today's layout (data/pals.json): 32 px cells, the trot's 8 frames then the 16-frame idle, one row per right-handed facing. A facing is its name, how far the model is turned (degrees) and, if it has a third number, the 'head_yaw' its head is turned by (the live block's dial, in degrees): seen from the side it looks a little our way, like the live one (companion.json's live_body.face_side), since a true profile hides its eye. 'tones' says how each colour region is drawn: its colour role, the role it takes on the side away from the light (none: no shading), how far from the light a face must turn to take it (the dot of its normal with the light), its weight in the vote down to 1x, the role of its inside line where another part covers it, and whether a part of the same region covering it draws one too (self_lines: legs). 'variants' fill the roles: today's three coats from tools/pixelart/animals.py, plus the fixed eye and outline of tools/pixelart/generator.py.",
+  "model": "assets/rig3d/fox.glb",
+  "cell": 32,
+  "foot": 8,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90,
+      -24
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "trot",
+      8
+    ],
+    [
+      "idle",
+      16
+    ]
+  ],
+  "tones": {
+    "coat": {
+      "role": "base",
+      "priority": 1,
+      "line": "dark"
+    },
+    "leg": {
+      "role": "base",
+      "shade": "dark",
+      "shade_below": 0.0,
+      "priority": 1,
+      "line": "dark",
+      "self_lines": true
+    },
+    "cream": {
+      "role": "cream",
+      "priority": 1,
+      "line": "base"
+    },
+    "dark": {
+      "role": "dark",
+      "priority": 1,
+      "line": "outline"
+    },
+    "nose": {
+      "role": "dark",
+      "priority": 3,
+      "line": "outline"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "red fox",
+      "dark": "#8c3c14",
+      "base": "#c85f23",
+      "cream": "#f5e1c8",
+      "eye": "#191419",
+      "outline": "#191419"
+    },
+    {
+      "name": "arctic",
+      "dark": "#969ba5",
+      "base": "#cdd2da",
+      "cream": "#fafafc",
+      "eye": "#191419",
+      "outline": "#191419"
+    },
+    {
+      "name": "grey fox",
+      "dark": "#46464c",
+      "base": "#767069",
+      "cream": "#e4daca",
+      "eye": "#191419",
+      "outline": "#191419"
+    }
+  ],
+  "live": {
+    "_comment": "The player's own companion, drawn live (LiveRig). 'cell' and 'foot' are the picture's size and where its feet stand in it (roomier than the sheet's: it lies down and stretches). 'walk' is the action its stride is taken from. 'gaps' is how far below that line its lowest paw is drawn, standing, for each of the 16 ways it can face (0 right, 4 toward the viewer): the camera looks down a little, so the nearer paws stand lower; tools/rig3d/check_live.py measures them. 'bones' says how far each bone goes for each dial of its pose (LivePose.DIALS): degrees for pitch (nose down, tail up), yaw and roll, turned about the model's own axes, model units (32 px) for y and z, and a share of its size for scale (all round), wide (side to side) and tall (up and down): eyes shut are wide and not tall, a line. Parents come before their children.",
+    "cell": 44,
+    "foot": 9,
+    "walk": "trot",
+    "gaps": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 4, 3],
+    "bones": {
+      "hips": {"pitch": {"bow": 24, "sit": -38}, "y": {"bow": 0.015, "sit": -0.085, "lie": -0.235}, "z": {"sit": 0.02}},
+      "ribs": {"y": {"breath": 0.012}, "scale": {"breath": 0.05}},
+      "front_leg.L": {"pitch": {"bow": -92, "sit": 38, "lie": -84, "paw_l": -30}},
+      "front_leg.R": {"pitch": {"bow": -92, "sit": 38, "lie": -84, "paw_r": -30}},
+      "front_shin.L": {"pitch": {"paw_l": -70}},
+      "front_shin.R": {"pitch": {"paw_r": -70}},
+      "neck": {"pitch": {"head_pitch": 0.35, "sit": 12, "lie": 10}, "yaw": {"head_yaw": 0.35}},
+      "head": {"pitch": {"head_pitch": 0.65, "sit": 22}, "yaw": {"head_yaw": 0.65}, "roll": {"head_roll": 1}},
+      "ear.L": {"pitch": {"ears": 1}, "yaw": {"ear_l": 1}, "roll": {"ears_out": -1}},
+      "ear.R": {"pitch": {"ears": 1}, "yaw": {"ear_r": 1}, "roll": {"ears_out": 1}},
+      "eye.L": {"scale": {"blink": -0.98}, "wide": {"shut": 0.8}, "tall": {"shut": -0.6}},
+      "eye.R": {"scale": {"blink": -0.98}, "wide": {"shut": 0.8}, "tall": {"shut": -0.6}},
+      "hind_leg.L": {"pitch": {"bow": -24, "sit": -52, "lie": -78}},
+      "hind_leg.R": {"pitch": {"bow": -24, "sit": -52, "lie": -78}},
+      "hind_shin.L": {"pitch": {"sit": 20}},
+      "hind_shin.R": {"pitch": {"sit": 20}},
+      "tail.1": {"pitch": {"tail_1": 1}, "yaw": {"tail_side": 1, "wag": 0.5}},
+      "tail.2": {"pitch": {"tail_2": 1}, "yaw": {"tail_side": 1, "wag": 0.8}},
+      "tail.3": {"pitch": {"tail_3": 1}, "yaw": {"tail_side": 1, "wag": 1}}
+    }
+  },
+  "out": "assets/pals/fox_%d.png"
+}

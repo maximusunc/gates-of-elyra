@@ -1,0 +1,188 @@
+extends SceneTree
+## Renders a 3D model's CODE sheet for the pixel look (docs/3d-character-rigs-plan.md, Phases 1b and 3). Run by
+## tools/rig3d/bake_pals.py, which turns the code into the game's sprite sheets; run it by hand only to look:
+##
+##   godot --path gates-of-elyra --script res://tests/bake_rig3d_codes.gd -- <kind.json> <out_dir>
+## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
+##
+## <kind.json> (data/rig3d/) names the model, the cell size, where the feet stand in the cell, the camera's
+## elevation, the facings (the model turns; the camera and the light don't; a facing may also turn its head, below) and
+## the columns (actions and their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
+## game's size, and <kind>.codes.json, which says what each tone index in it is.
+##
+## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
+## from the light), how far it is from the camera, and its weight in the vote down to 1x.
+
+const K := 4                  # texels a game pixel in the code
+const PX_PER_UNIT := 32.0     # the Blender convention (tools/rig3d/blender/elyra_rig3d.py)
+const FPS := 24.0             # Blender's frame rate: frame N is at N / 24 s
+const LIGHT := Vector3(-0.55, 0.75, 0.5)   # toward the light: from the screen's upper left, in front
+
+var _vp: SubViewport
+var _cam: Camera3D
+var _code: Shader
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() < 2:
+		printerr("usage: -- <kind.json> <out_dir>")
+		quit(2)
+		return
+	var kind_path := _abs(args[0])
+	var out := args[1]
+	DirAccess.make_dir_recursive_absolute(out)
+	var kind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(kind_path))
+	if kind == null or kind.is_empty():
+		printerr("couldn't read ", kind_path)
+		quit(1)
+		return
+	var name := kind_path.get_file().get_basename()
+
+	_code = load("res://assets/rig3d_code.gdshader")   # the live companion writes the same codes (LiveRig)
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_DISABLED
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(_vp)
+	_cam = Camera3D.new()
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	_cam.near = 0.1
+	_cam.far = 100.0
+	_vp.add_child(_cam)
+
+	var cell := int(kind.cell)
+	var px := cell * K
+	_vp.size = Vector2i(px, px)
+	_aim(float(cell) / PX_PER_UNIT, float(kind.foot) / PX_PER_UNIT, deg_to_rad(float(kind.elevation)))
+
+	var scene := _load(_abs(kind.model))
+	if scene == null:
+		quit(1)
+		return
+	_vp.add_child(scene)
+	var tones := _dress(scene, kind.tones)
+	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
+	ap.playback_default_blend_time = 0.0
+	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+
+	var columns := []
+	for c in kind.columns:
+		if not ap.has_animation(c[0]):
+			printerr("the model has no '%s' action (it has %s)" % [c[0], ap.get_animation_list()])
+			quit(1)
+			return
+		for i in int(c[1]):
+			columns.append([c[0], i])
+	var facings: Array = kind.facings
+	var sheet := Image.create(px * columns.size(), px * facings.size(), false, Image.FORMAT_RGBA8)
+	for r in facings.size():
+		scene.rotation = Vector3(0, deg_to_rad(float(facings[r][1])), 0)
+		var look := float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
+		for c in columns.size():
+			# Back to rest first: Blender's exporter leaves out a pose whose bones never leave rest, and a pose only
+			# sets the bones it moves, so without this the last pose would linger.
+			skel.reset_bone_poses()
+			ap.play(columns[c][0])
+			ap.seek(float(columns[c][1]) / FPS, true)
+			ap.pause()
+			_look(skel, kind, look)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
+			var img := _vp.get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(img, Rect2i(0, 0, px, px), Vector2i(c * px, r * px))
+	sheet.save_png(out.path_join(name + ".codes.png"))
+	var meta := {"cell": cell, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones}
+	var f := FileAccess.open(out.path_join(name + ".codes.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(meta, "  "))
+	f.close()
+	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
+	quit(0)
+
+
+## Turns its head `degrees` to its own left, over the pose, the way the live companion does (LiveRig): each bone that
+## answers the dial "head_yaw" takes its share, about the model's own upright.
+func _look(skel: Skeleton3D, kind: Dictionary, degrees: float) -> void:
+	if degrees == 0.0:
+		return
+	var bones: Dictionary = kind.live.bones
+	for bone in bones:   # parents first, so each one's turn carries the next
+		var share := float((bones[bone].get("yaw", {}) as Dictionary).get("head_yaw", 0.0))
+		if share == 0.0:
+			continue
+		var i := skel.find_bone(bone)
+		var over := skel.get_bone_global_pose(skel.get_bone_parent(i)).basis.get_rotation_quaternion()
+		var turn := Quaternion(Vector3.UP, deg_to_rad(degrees * share))
+		skel.set_bone_pose_rotation(i, (over.inverse() * turn * over * skel.get_bone_pose_rotation(i)).normalized())
+
+
+func _abs(p: String) -> String:
+	if p.begins_with("res://") or p.begins_with("user://"):
+		return ProjectSettings.globalize_path(p)
+	if p.is_absolute_path():
+		return p
+	return ProjectSettings.globalize_path("res://" + p)
+
+
+func _load(path: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(path, state)
+	if err != OK:
+		printerr("couldn't load ", path, " (", err, ")")
+		return null
+	return doc.generate_scene(state, FPS)   # its poses at Blender's own frames (30 a second by default, which blurs them)
+
+
+## Orthographic, looking down by `elev`, its view `cell` units tall, with the origin (the feet) `foot` units above
+## the view's bottom edge, centred across.
+func _aim(cell: float, foot: float, elev: float) -> void:
+	_cam.size = cell
+	var fwd := Vector3(0, -sin(elev), -cos(elev))
+	var up := Vector3(0, cos(elev), -sin(elev))
+	var centre := up * (cell * 0.5 - foot)
+	_cam.look_at_from_position(centre - fwd * 20.0, centre, Vector3.UP)
+
+
+## Gives every surface the code shader for its region and returns the tone table: index -> {region, role,
+## priority, line, self_lines}. A region with a shade gets two indices (its base, then its shade, whose line is the outline).
+func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
+	var tones := {}
+	var index_of := {}
+	var k := 1
+	for region in regions:
+		var t: Dictionary = regions[region]
+		var shade: String = t.get("shade", "")
+		index_of[region] = [k, k + 1 if shade != "" else k]
+		var own_lines: bool = t.get("self_lines", false)
+		tones[str(k)] = {"region": region, "role": t.role, "priority": int(t.get("priority", 1)),
+			"line": t.get("line", "outline"), "self_lines": own_lines}
+		k += 1
+		if shade != "":
+			tones[str(k)] = {"region": region, "role": shade, "priority": int(t.get("priority", 1)), "line": "outline",
+				"self_lines": own_lines}
+			k += 1
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(i)
+			var region := src.resource_name.trim_prefix("region.") if src != null else ""
+			if not regions.has(region):
+				printerr("a surface of '%s' is region '%s', which the kind's tones don't list" % [mi.name, region])
+			var t: Dictionary = regions.get(region, {})
+			var idx: Array = index_of.get(region, [0, 0])
+			var mat := ShaderMaterial.new()
+			mat.shader = _code
+			mat.set_shader_parameter("base_index", float(idx[0]))
+			mat.set_shader_parameter("shade_index", float(idx[1]))
+			mat.set_shader_parameter("shade_below", float(t.get("shade_below", -2.0)))
+			mat.set_shader_parameter("priority", float(t.get("priority", 1)))
+			mat.set_shader_parameter("light_dir", LIGHT.normalized())
+			mi.set_surface_override_material(i, mat)
+	return tones

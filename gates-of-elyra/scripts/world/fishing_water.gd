@@ -21,6 +21,7 @@ const HOLE_R := 12.0        # a hole in the ice's radius, unless the world's `fi
 var _circles: Array = []    # [{ "c": Vector2, "r": float (nominal radius), "seed": float (NAN: truly round) }]
 var _rects: Array = []      # [Rect2]
 var _lakes: Array = []      # [{ "ring": PackedVector2Array, "box": Rect2 }]  authored outlines, already inset
+var _shores: Array = []     # the same outlines as they were drawn: where the bank is
 var _extra := Callable()    # optional (Vector2) -> bool, for water that comes and goes
 
 
@@ -63,11 +64,16 @@ func _add_pond(pd: Dictionary, organic: bool) -> void:
 
 
 func _add_lake(shore: PackedVector2Array) -> void:
+	_shores.append(_boxed(shore))
 	for ring in Geometry2D.offset_polygon(shore, -SHORE_INSET, Geometry2D.JOIN_ROUND):
-		var box := Rect2(ring[0], Vector2.ZERO)
-		for p in ring:
-			box = box.expand(p)
-		_lakes.append({ "ring": ring, "box": box })
+		_lakes.append(_boxed(ring))
+
+
+static func _boxed(ring: PackedVector2Array) -> Dictionary:
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	return { "ring": ring, "box": box }
 
 
 static func _in_lake(p: Vector2, l: Dictionary) -> bool:
@@ -111,6 +117,65 @@ func is_water(p: Vector2) -> bool:
 	if _extra.is_valid() and bool(_extra.call(p)):
 		return true
 	return false
+
+
+## The nearest point of the water's edge to `p` within `reach`, or null: for going up to it, not for casting (a companion
+## that likes to look in, L-12). Null too for a point already in the water.
+func nearest_edge(p: Vector2, reach: float) -> Variant:
+	var best: Variant = null
+	var best_d := reach
+	for c in _circles:
+		var center: Vector2 = c["c"]
+		var r := float(c["r"])
+		var d := p.distance_to(center)
+		if d < 1.0 or d - PondShape.max_radius(r) > best_d:
+			continue
+		var seed := float(c["seed"])
+		var bank := r if is_nan(seed) else PondShape.radius_toward(p, center, r, seed)
+		if d <= bank * POND_INSET:
+			return null
+		if d - bank <= best_d:
+			best_d = maxf(0.0, d - bank)
+			best = center + (p - center) / d * bank
+	for l in _lakes:
+		if _in_lake(p, l):
+			return null
+	for l in _shores:
+		var at: Variant = _nearest_on(l["ring"], p, best_d) if (l["box"] as Rect2).grow(best_d).has_point(p) else null
+		if at is Vector2:
+			best_d = p.distance_to(at)
+			best = at
+	for rect: Rect2 in _rects:
+		if rect.has_point(p):
+			return null
+		var at := p.clamp(rect.position, rect.end)
+		if p.distance_to(at) <= best_d:
+			best_d = p.distance_to(at)
+			best = at
+	if best == null and _extra.is_valid() and not bool(_extra.call(p)):
+		# Water with no shape of its own: feel for it, a ring at a time.
+		var d := STEP * 2.0
+		while d <= reach:
+			for i in 12:
+				var at := p + Vector2.RIGHT.rotated(TAU * float(i) / 12.0) * d
+				if bool(_extra.call(at)):
+					return at
+			d += STEP * 2.5
+	return best
+
+
+## The nearest point to `p` on a closed outline, or null if none of it is within `reach`.
+static func _nearest_on(ring: PackedVector2Array, p: Vector2, reach: float) -> Variant:
+	var best: Variant = null
+	var a := ring[ring.size() - 1]
+	for b in ring:
+		if p.x >= minf(a.x, b.x) - reach and p.x <= maxf(a.x, b.x) + reach and p.y >= minf(a.y, b.y) - reach and p.y <= maxf(a.y, b.y) + reach:
+			var at := Geometry2D.get_closest_point_to_segment(p, a, b)
+			if p.distance_to(at) <= reach:
+				reach = p.distance_to(at)
+				best = at
+		a = b
+	return best
 
 
 ## Where a cast from `origin` would land, or null if there's no water in reach. It goes the way you face

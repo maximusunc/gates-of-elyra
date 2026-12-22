@@ -1,0 +1,94 @@
+{
+	"_comment": "THINGS IT TRIES ON YOU (L-14, docs/companion-design.md; CompanionTries, TryRunner): each a small cheeky thing, in a few steps. `says` finishes the sentence 'It ...' and is for us (the debug readout, the docs, Developer mode); the player is never told. An id is saved with the companion, so don't rename one. when: what you must be doing: stand, walk, or near (you're walking up to it). needs: hide (something to hide behind, data/cover.json), shape (another animal it can turn into), them (wandering animals it could pass for). above: it only makes sense seen from above. bond: how much it has to trust you first. likes: the side of its temperament that is drawn to it. yes: what counts as you joining in, besides a pet or catching it, which always do: come (you go most of the way over to it), stop (you stop for it), turn (you turn about on the spot, looking for it), face (you turn round to it), call (you whistle for it while it's off). call_no: whistling for it means 'stop that'.",
+	"tries": [
+		{ "id": "hide", "says": "hides behind a tree, to see whether you'll look for it", "when": "stand", "needs": ["hide"], "above": true, "bond": 0.1, "likes": "curiosity", "yes": ["come", "call"],
+			"steps": [
+				{ "do": "look", "at": "you", "for": 0.8, "cue": "perk" },
+				{ "do": "hide", "pace": "run", "found": 50, "max": 13 },
+				{ "do": "go", "to": "side", "off": 24, "pace": "dash", "max": 1.6, "if": "yes" },
+				{ "do": "go", "to": "you", "off": 44, "pace": "trot", "max": 4, "if": "no" }
+			] },
+		{ "id": "chase_me", "says": "dashes off and looks back, to see whether you'll chase it", "when": "stand", "bond": 0.1, "likes": "energy", "yes": ["come"],
+			"steps": [
+				{ "do": "go", "to": "you", "off": 48, "pace": "trot", "max": 3 },
+				{ "do": "bow", "for": 1.0 },
+				{ "do": "tease", "away": 105, "near": 54, "times": 2, "pace": "dash", "max": 4.5 },
+				{ "do": "go", "to": "you", "off": 34, "pace": "trot", "max": 4, "if": "no" }
+			] },
+		{ "id": "tail", "says": "chases its own tail, then looks to see if you saw", "when": "stand", "bond": 0.1, "likes": "energy", "yes": ["come"],
+			"steps": [
+				{ "do": "go", "to": "side", "off": 56, "pace": "trot", "max": 3 },
+				{ "do": "circle", "of": "self", "r": 10, "turns": 3, "pace": "trot", "max": 4, "look": "down" },
+				{ "do": "look", "at": "you", "for": 1.2, "cue": "perk" },
+				{ "do": "circle", "of": "self", "r": 10, "turns": 2, "pace": "trot", "max": 3, "look": "down" }
+			] },
+		{ "id": "out_of_reach", "says": "skips back just as you reach it, and looks at you", "when": "near", "bond": 0.2, "likes": "energy", "yes": [],
+			"steps": [
+				{ "do": "tease", "away": 60, "near": 36, "lead": 200, "let": 26, "times": 2, "pace": "dash", "max": 2.6 },
+				{ "do": "go", "to": "side", "off": 26, "pace": "trot", "max": 3 }
+			] },
+		{ "id": "feet", "says": "pounces at your feet and jumps back", "when": "stand", "bond": 0.3, "likes": "energy", "yes": ["come"], "call_no": true,
+			"steps": [
+				{ "do": "go", "to": "side", "off": 60, "pace": "trot", "max": 3 },
+				{ "do": "bow", "for": 0.8 },
+				{ "do": "go", "to": "side", "off": 13, "pace": "dash", "max": 0.8 },
+				{ "do": "hop", "times": 1 },
+				{ "do": "back", "from": "you", "off": 42 },
+				{ "do": "bow", "for": 0.8 },
+				{ "do": "go", "to": "side", "off": 13, "pace": "dash", "max": 0.8 },
+				{ "do": "hop", "times": 1 },
+				{ "do": "back", "from": "you", "off": 42 }
+			] },
+		{ "id": "sneak_up", "says": "creeps up behind you and pounces, and freezes if you turn round", "when": "stand", "above": true, "bond": 0.3, "likes": "curiosity", "yes": ["come", "face"],
+			"steps": [
+				{ "do": "go", "to": "behind", "off": 105, "pace": "run", "max": 4 },
+				{ "do": "stalk", "to": 38, "pace": "creep", "max": 8 },
+				{ "do": "go", "to": "side", "off": 14, "pace": "sprint", "max": 0.7 },
+				{ "do": "hop", "times": 2 }
+			] },
+		{ "id": "behind_you", "says": "keeps behind your back as you turn to look for it", "when": "stand", "above": true, "bond": 0.3, "likes": "clinginess", "yes": ["turn"],
+			"steps": [
+				{ "do": "behind", "off": 46, "max": 7.5 },
+				{ "do": "go", "to": "side", "off": 26, "pace": "run", "max": 1.5 },
+				{ "do": "hop", "times": 1 }
+			] },
+		{ "id": "ambush", "says": "runs ahead, hides, and leaps out as you pass", "when": "walk", "needs": ["hide"], "above": true, "bond": 0.3, "likes": "energy", "yes": ["stop"],
+			"steps": [
+				{ "do": "hide", "pace": "bolt", "found": 72, "max": 6, "passing": true, "quiet": true, "getting": 4 },
+				{ "do": "go", "to": "side", "off": 22, "pace": "sprint", "max": 0.9 },
+				{ "do": "hop", "times": 2 }
+			] },
+		{ "id": "nose_to_nose", "says": "comes right up to you and stares, and bounces when that does nothing", "when": "stand", "bond": 0.35, "likes": "clinginess", "yes": [], "call_no": true,
+			"steps": [
+				{ "do": "go", "to": "side", "off": 17, "pace": "walk", "max": 5 },
+				{ "do": "look", "at": "you", "for": 1.6 },
+				{ "do": "hop", "times": 1 },
+				{ "do": "look", "at": "you", "for": 1.4, "cue": "perk" },
+				{ "do": "hop", "times": 2 },
+				{ "do": "look", "at": "you", "for": 1.4, "cue": "perk" }
+			] },
+		{ "id": "in_the_way", "says": "sits down in your path, looking up at you", "when": "walk", "bond": 0.35, "likes": "clinginess", "yes": ["stop"], "call_no": true,
+			"steps": [
+				{ "do": "block", "off": 150, "pace": "bolt", "aside": 28, "max": 6 }
+			] },
+		{ "id": "guise", "says": "goes behind a tree and comes out as another animal, as if it had nothing to do with you", "when": "stand", "needs": ["hide", "shape"], "above": true, "bond": 0.4, "likes": "curiosity", "yes": ["come"],
+			"steps": [
+				{ "do": "look", "at": "you", "for": 0.6, "cue": "perk" },
+				{ "do": "hide", "pace": "run", "found": 0, "max": 0.9, "quiet": true },
+				{ "do": "wear" },
+				{ "do": "hide", "pace": "run", "found": 0, "max": 0.7, "quiet": true },
+				{ "do": "pretend", "among": "you", "found": 48, "max": 15 },
+				{ "do": "unwear" },
+				{ "do": "hop", "times": 1 }
+			] },
+		{ "id": "one_of_them", "says": "slips in among the wandering animals as one of them", "when": "stand", "needs": ["them"], "bond": 0.4, "likes": "curiosity", "yes": ["come"],
+			"steps": [
+				{ "do": "look", "at": "thing", "for": 0.9, "cue": "perk" },
+				{ "do": "go", "to": "thing", "off": 46, "pace": "trot", "max": 6 },
+				{ "do": "wear" },
+				{ "do": "pretend", "among": "them", "found": 48, "max": 15 },
+				{ "do": "unwear" },
+				{ "do": "hop", "times": 1 }
+			] }
+	]
+}

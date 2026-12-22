@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Bake an animal's sprite sheets from its 3D model, in the pixel look (docs/3d-character-rigs-plan.md, Phase 3).
+
+    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR]
+
+Two steps:
+  1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x, each texel
+     saying which tone it is, how far from the camera and how much it matters. --godot names the Godot binary
+     (default: $GODOT, else "godot"); on Linux without a screen it's run under xvfb-run. --codes DIR skips this
+     step and reads DIR/<kind>.codes.png from an earlier run.
+  2. This script turns the code into pixel art, once per coat (the kind's "variants"):
+       vote     each 4x4 block becomes the tone most of it holds; eyes and the nose count six times, so they
+                survive at 1x
+       clean    a lone pixel goes, a hole inside the figure fills, a pixel unlike all its neighbours joins them
+       lines    where a nearer part covers a farther one (a leg over the body), the farther pixel takes its
+                region's line colour, so the parts stay apart
+       outline  every empty pixel beside the figure takes the outline colour, as tools/pixelart's add_outline does
+
+The kind's description is data/rig3d/<kind>.json (the live companion, LiveRig, reads it too). --out DIR writes the sheets there to look at (the default
+is a folder in the system's temp dir); --install writes them over the game's own (its "out", e.g.
+assets/pals/fox_0.png) with their Godot .import sidecars. Requires Pillow and numpy, like the other tools.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
+KINDS = os.path.join(GAME, "data", "rig3d")
+
+OPAQUE_VOTES = 7          # a final pixel is solid when at least this many of its K*K texels are
+STRONG = 6 * 3            # ...or when a high-weight tone (an eye) has this many weighted votes
+LINE_DEPTH = 0.08 / 3.0   # where two tones meet, a step farther than 0.08 units (in the code's 0..1 depth) is a line
+BIG_STEP = 0.12 / 3.0     # within one tone, a step this big is a line, in regions with "self_lines" (a leg passing a leg)
+
+
+# ------------------------------------------------------------------ the code
+
+def decode(img):
+    """The renderer's code: (solid, tone index, depth 0..1, weight) per texel."""
+    a = np.asarray(img.convert("RGBA")).astype(np.float32) / 255.0
+    solid = a[..., 3] > 0.5
+    idx = np.where(solid, np.rint((a[..., 0] - 0.3) / 0.035), 0).astype(int)
+    depth = (a[..., 1] - 0.3) / 0.7
+    weight = np.where(solid, np.rint((a[..., 2] - 0.3) / 0.1), 0).astype(int)
+    return solid, idx, depth, weight
+
+
+def vote(solid, idx, depth, weight, k):
+    """Down to 1x: a block is solid if enough of it is; it takes the tone with the most weighted votes, and that
+    tone's average depth."""
+    h, w = solid.shape[0] // k, solid.shape[1] // k
+    blk = lambda x: x.reshape(h, k, w, k).swapaxes(1, 2).reshape(h, w, k * k)
+    s, i, d, p = blk(solid), blk(idx), blk(depth), blk(weight)
+    best = np.zeros((h, w), int)
+    best_score = np.zeros((h, w))
+    for t in np.unique(i[s]):
+        score = ((s & (i == t)) * p).sum(axis=2)
+        better = score > best_score
+        best[better], best_score[better] = t, score[better]
+    out_solid = (s.sum(axis=2) >= OPAQUE_VOTES) | (best_score >= STRONG)
+    mine = s & (i == best[..., None])
+    out_depth = np.where(mine, d, 0).sum(axis=2) / np.maximum(mine.sum(axis=2), 1)
+    return out_solid, np.where(out_solid, best, 0), out_depth
+
+
+def _neighbours(a, fill):
+    """The four neighbours of every pixel, stacked: up, down, left, right."""
+    pad = np.pad(a, 1, constant_values=fill)
+    return np.stack([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]])
+
+
+def clean(solid, idx, depth, weight_of):
+    """A lone pixel goes; a hole closed on all four sides fills; a pixel whose tone none of its neighbours share,
+    with at least three solid neighbours, takes their commonest tone (never an eye or the nose)."""
+    ns = _neighbours(solid, False)
+    solid = solid & ~(ns.sum(axis=0) == 0)
+    ns = _neighbours(solid, False)
+    ni = _neighbours(idx, 0)
+    nd = _neighbours(depth, 0.0)
+
+    def commonest(where):
+        out = np.zeros(idx.shape, int)
+        best = np.zeros(idx.shape, int)
+        for t in np.unique(ni[ns]):
+            c = ((ni == t) & ns).sum(axis=0)
+            better = where & (c > best)
+            out[better], best[better] = t, c[better]
+        return out
+
+    hole = ~solid & (ns.sum(axis=0) == 4)
+    idx = np.where(hole, commonest(hole), idx)
+    depth = np.where(hole, (nd * ns).sum(axis=0) / 4.0, depth)
+    solid = solid | hole
+
+    ns = _neighbours(solid, False)
+    ni = _neighbours(idx, 0)
+    alone = solid & ~((ni == idx) & ns).any(axis=0) & (ns.sum(axis=0) >= 3)
+    plain = np.vectorize(lambda t: weight_of.get(t, 1) <= 1)(idx) if idx.size else alone
+    alone &= plain
+    idx = np.where(alone, commonest(alone), idx)
+    return solid, idx, depth
+
+
+def inside_lines(solid, idx, depth, self_lines):
+    """The pixels just behind a nearer part of another tone (by more than LINE_DEPTH), or, in a region that asks for
+    it (self_lines: the tone indices), of the same tone by more than BIG_STEP. Like a pixel artist: the crown behind
+    the ears, all coat, gets no line; a far leg behind a near one does."""
+    ns = _neighbours(solid, False)
+    nd = _neighbours(depth, 0.0)
+    ni = _neighbours(idx, 0)
+    step = depth[None] - nd
+    mine = np.isin(idx, list(self_lines))[None]
+    return solid & (ns & (((step > LINE_DEPTH) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
+
+
+def outline(solid):
+    """The empty pixels beside the figure (four neighbours, as tools/pixelart/generator.add_outline)."""
+    return ~solid & _neighbours(solid, False).any(axis=0)
+
+
+def finish(cell_code, k, tones, colours):
+    """One cell's code (K times the size) to a finished RGBA cell. tones: index -> tone dict; colours: role ->
+    (r, g, b)."""
+    weight_of = {int(i): t["priority"] for i, t in tones.items()}
+    solid, idx, depth, weight = decode(cell_code)
+    solid, idx, depth = vote(solid, idx, depth, weight, k)
+    solid, idx, depth = clean(solid, idx, depth, weight_of)
+    self_lines = {int(i) for i, t in tones.items() if t.get("self_lines")}
+    behind = inside_lines(solid, idx, depth, self_lines)
+    edge = outline(solid)
+    h, w = solid.shape
+    out = np.zeros((h, w, 4), np.uint8)
+    for i, t in tones.items():
+        i = int(i)
+        m = solid & (idx == i)
+        out[m & ~behind, :3] = colours[t["role"]]
+        out[m & behind, :3] = colours[t["line"]]
+        out[m, 3] = 255
+    out[edge, :3] = colours["outline"]
+    out[edge, 3] = 255
+    return Image.fromarray(out, "RGBA")
+
+
+def hex_rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def bake(codes_png, meta, variant):
+    """The whole sheet for one coat."""
+    k, cell = meta["k"], meta["cell"]
+    codes = Image.open(codes_png)
+    cols, rows = len(meta["columns"]), len(meta["rows"])
+    colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
+    sheet = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
+    for r in range(rows):
+        for c in range(cols):
+            box = (c * cell * k, r * cell * k, (c + 1) * cell * k, (r + 1) * cell * k)
+            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cell, r * cell))
+    return sheet
+
+
+# ------------------------------------------------------------------ running Godot
+
+def render_codes(kind_json, out_dir, godot):
+    cmd = [godot, "--path", GAME, "--script", "res://tests/bake_rig3d_codes.gd", "--", kind_json, out_dir]
+    if sys.platform.startswith("linux") and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + cmd
+    print("rendering the code:", " ".join(cmd))
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.stdout.write(done.stdout)
+        sys.stderr.write(done.stderr)
+        raise SystemExit("Godot couldn't render the code (exit %d)" % done.returncode)
+
+
+def import_text(res_path):
+    """The .import sidecar gen_pals.py writes (lossless, no mipmaps), so a sheet imports the same way."""
+    sys.path.insert(0, os.path.join(GAME, "tools"))
+    import gen_pals
+    return gen_pals.import_text(res_path)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("kind")
+    ap.add_argument("--out", help="write the sheets here, to look at")
+    ap.add_argument("--install", action="store_true", help="write the sheets over the game's own")
+    ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
+    ap.add_argument("--codes", help="use the code sheet already in this folder")
+    a = ap.parse_args()
+
+    kind_json = os.path.join(KINDS, a.kind + ".json")
+    kind = json.load(open(kind_json))
+    codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
+    if not a.codes:
+        render_codes(kind_json, codes_dir, a.godot)
+    codes_png = os.path.join(codes_dir, a.kind + ".codes.png")
+    meta = json.load(open(os.path.join(codes_dir, a.kind + ".codes.json")))
+
+    out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
+    for v, variant in enumerate(kind["variants"]):
+        sheet = bake(codes_png, meta, variant)
+        rel = kind["out"] % v
+        if a.install:
+            path = os.path.join(GAME, rel)
+            sheet.save(path)
+            with open(path + ".import", "w") as f:
+                f.write(import_text("res://" + rel))
+        else:
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, os.path.basename(rel))
+            sheet.save(path)
+        print("wrote", path, "(%s)" % variant.get("name", v))
+    if a.install:
+        print("Now re-import: godot --headless --path gates-of-elyra --import")
+        if a.kind == "fox":
+            print("...and run tools/gen_loading.py: the loading page, the splash and the app icon show this fox")
+
+
+if __name__ == "__main__":
+    main()

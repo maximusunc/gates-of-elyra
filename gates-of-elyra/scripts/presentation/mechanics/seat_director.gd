@@ -18,6 +18,7 @@ const MOVE := 4.0            # px you move before the answer is asked again
 const RECHECK := 0.5         # s before it's asked again regardless
 const SETTLE_R := 48.0       # your companion rests once it's this close to you, and slow
 const SETTLE_SPEED := 14.0
+const SETTLE_WAIT := 9.0     # s it has for lying down its own way (L-12) before it rests where it is
 const FRONT_STEP := 0.25     # s between looks at who lies in a seat with a front lip (a hammock)
 const SIT_LINES := [
 	"You sit down. Nobody here is in a hurry.",
@@ -40,6 +41,7 @@ var _free := -1               # the free seat in reach, last time we asked
 var _asked_at := Vector2.INF
 var _age := INF
 var _rested := false          # we laid the companion down (so we're the one to get it up)
+var _settling := -1.0         # seconds it has been lying down its own way (-1: it isn't)
 var _sat_on := -1             # the seat we sat down on (sit_on), while we sit
 var _lines := 0
 var _rng := RandomNumberGenerator.new()
@@ -149,6 +151,7 @@ func sit_on(i: int, quiet := false) -> void:
 	_front_acc = FRONT_STEP   # the hammock's edge folds over us on the next update, not a moment later
 	_companion.issue_command("come")   # it comes to you, then settles down beside the seat (update)
 	_rested = false
+	_settling = -1.0
 	_free = -1
 	_age = INF
 	if _lines < 2 and not quiet and not quiet_seats.has(i):   # a word the first couple of times, then just the sitting
@@ -166,13 +169,23 @@ func update(delta: float) -> void:
 			_front_acc = 0.0
 			_show_fronts()
 	if _player.is_sitting():
-		# Your companion comes to you as it always does; once it's close and has slowed, it lies down to rest.
-		if not _rested and not _companion.is_resting() and _companion.position.distance_to(_player.position) < SETTLE_R \
+		if _settling >= 0.0 and not _rested:
+			_settling += delta
+			if _settling >= SETTLE_WAIT or not _companion.lie_down_by_you():
+				_companion.set_resting(true)
+				_rested = true
+			return
+		# Your companion comes to you as it always does; once it's close and has slowed (and has done whatever it always
+		# does when you sit, L-12), it lies down to rest: its own way, if it has one.
+		if not _rested and not _companion.is_resting() and not _companion.is_at_a_habit() and _companion.position.distance_to(_player.position) < SETTLE_R \
 				and _companion.velocity.length() < SETTLE_SPEED:
 			# at a table it sits up with you by its shape (TablePerch: on the table, a free chair, under it)
 			var others: Array = _presence.remote_player_positions() if _presence != null else []
 			var perch := TablePerch.choose(_companion.current_form_species(), _player.seat_index(), _seats, others)
 			if perch.is_empty():
+				if _companion.lie_down_by_you():
+					_settling = 0.0
+					return
 				_companion.set_resting(true)
 			else:
 				_companion.perch(perch["spot"], float(perch["lift"]))
@@ -198,6 +211,7 @@ func _ask(force: bool) -> void:
 
 func _on_stood_up() -> void:
 	_sat_on = -1
+	_settling = -1.0
 	_get_companion_up()
 	_age = INF
 	_front_acc = FRONT_STEP

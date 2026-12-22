@@ -75,6 +75,12 @@ func _format(d: Dictionary) -> String:
 			str(yo["seems"]), float(yo["pace"]), float(yo["restless"]), int(yo["passed"]),
 			", ".join(PackedStringArray(yo["tastes"])) if not (yo["tastes"] as Array).is_empty() else "-",
 			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
+	var bo: Variant = d.get("body", {})
+	if bo is Dictionary and (bo as Dictionary).has("sheet"):
+		lines.append("body: from its sheet (%s)" % str(bo["sheet"]))
+	elif bo is Dictionary and not (bo as Dictionary).is_empty():
+		lines.append("body: %s   facing %d of 16, head turned %+d" % [str(bo["posture"]), int(bo["facing"]), int(float(bo["head"]))] \
+			if bool(bo["drawn"]) else "body: no 3D model of a %s yet" % str(bo["shape"]))
 	var xp: Variant = d.get("expects", {})
 	if xp is Dictionary and not (xp as Dictionary).is_empty():
 		lines.append("expects: %s   here %ds of a usual %s   last surprise: %s   (%d things)" % [
@@ -85,6 +91,22 @@ func _format(d: Dictionary) -> String:
 	if co is Dictionary and not (co as Dictionary).is_empty():
 		lines.append("doing: %s   next in %ds%s" % [str(co["chain"]) if str(co["chain"]) != "" else "nothing of its own",
 			int(float(co["cooldown"])), ("   last: " + str(co["last"])) if str(co["last"]) != "" else ""])
+	var wy: Variant = d.get("ways", {})
+	if wy is Dictionary and not (wy as Dictionary).is_empty():
+		lines.append("its ways (%.1f h together, %d grown)%s" % [float(wy["hours"]), int(wy["grown"]),
+			"   now: %s (%s)" % [str(wy["now"]), str(wy["step"])] if str(wy["now"]) != "" else ""])
+		for says in wy["says"]:
+			lines.append("   " + str(says))
+	var tr: Variant = d.get("tries", {})
+	if tr is Dictionary and not (tr as Dictionary).is_empty():
+		var doing := "%s (%s)" % [str(tr["now"]), str(tr["step"])] if str(tr["now"]) != "" else \
+			"seeing what you make of %s" % str(tr["watching"]) if str(tr["watching"]) != "" else \
+			"%s, when it can" % str(tr["asked"]) if str(tr["asked"]) != "" else \
+			"the same again (%d)" % int(tr["again"]) if int(tr["again"]) > 0 else \
+			"nothing for %ds" % int(float(tr["gap"])) if float(tr["gap"]) > 0.0 else "%s, when the moment comes" % (str(tr["wish"]) if str(tr["wish"]) != "" else "something")
+		lines.append("tries on you: %s%s   you like: %s   dropped: %s" % [doing, ("   you joined in: %.1f" % float(tr["warmth"])) if float(tr["warmth"]) > 0.0 else "",
+			", ".join(PackedStringArray(tr["liked"])) if not (tr["liked"] as Array).is_empty() else "-",
+			", ".join(PackedStringArray(tr["dropped"])) if not (tr["dropped"] as Array).is_empty() else "-"])
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [
@@ -108,10 +130,20 @@ func _format(d: Dictionary) -> String:
 			("%.2f" % float(so["strength"])) if not so.is_empty() else "-",
 			float(mm.get("newness", 0.0)), int(mm.get("places", 0)), int(mm.get("pairs", 0)),
 			("   meeting %.2f" % float(me["familiarity"])) if not me.is_empty() else ""])
+	var st: Variant = d.get("style", {})
+	if st is Dictionary and not (st as Dictionary).is_empty():
+		var pt: Dictionary = st["parts"]
+		var be: Dictionary = st["best"]
+		lines.append("how you play (%.1f h): still %d%% (%+.1f)  known ground %d%% (%+.1f)  new ground %d%% (%+.1f)  looks %.0f/h (%+.1f)  company %.0f/h (%+.1f)" % [
+			float(st["hours"]), roundi(float(pt["settle"][0]) * 100.0), float(pt["settle"][1]), roundi(float(pt["potter"][0]) * 100.0), float(pt["potter"][1]),
+			roundi(float(pt["roam"][0]) * 100.0), float(pt["roam"][1]), float(pt["look"][0]), float(pt["look"][1]), float(pt["pack"][0]), float(pt["pack"][1])])
+		lines.append("   born %s   fits best: %s, by %.2f of %.2f, for %.1f h of %.0f" % [
+			str(st["born"]), str(be.get("species", "-")), float(be.get("by", 0.0)), float(st["margin"]), float(st["ahead"]), float(st["hold_for"])])
 	if d.has("form_feeling"):
 		var ff: Dictionary = d["form_feeling"]
 		var fs: Dictionary = ff.get("strengths", {})
-		lines.append("shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+		lines.append("its own animal: %s   shape feels: %s  (calm %.2f  lively %.2f  guard %.2f)" % [
+			str(ff.get("own", "")) if str(ff.get("own", "")) != "" else "-",
 			str(ff.get("feeling", "")) if str(ff.get("feeling", "")) != "" else "neutral",
 			float(fs.get("calm", 0.0)), float(fs.get("lively", 0.0)), float(fs.get("guarding", 0.0)),
 		])

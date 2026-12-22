@@ -86,12 +86,13 @@ func _process(delta: float) -> void:
 	_shown = shown
 
 
-## Where our player's and companion's feet are (the crowns they stand behind turn see-through).
+## Where our player's and companion's feet are (the crowns they stand behind turn see-through). Not a companion that is
+## hiding from you (L-14): the tree keeps its secret until you come round it.
 func _actor_feet() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for n in ["Player", "Companion"]:
 		var a := get_node_or_null(n) as Node2D
-		if a != null and a.visible:
+		if a != null and a.visible and not (a.has_method("is_hiding") and a.is_hiding()):
 			out.append(a.position)
 	return out
 
@@ -288,7 +289,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.position = pos
 	tree.is_great = is_great
 	var variants: Array = art["variants"]
-	var v: Dictionary = variants[_variant_index(pos, variants.size())] if not variants.is_empty() else {}
+	var v: Dictionary = variants[WorldData.variant_at(pos, variants.size())] if not variants.is_empty() else {}
 	tree.tex = v.get("tex")
 	tree.trunk_tex = v.get("trunk")
 	tree.canopy_tex = v.get("canopy")
@@ -331,6 +332,13 @@ func spec_tree(index: int) -> TreeView:
 	return _spec_trees[index] if index >= 0 and index < _spec_trees.size() else null
 
 
+## Whether the spec's tree `index` is up just now (not a stump): somewhere to hide behind (L-14). One off screen, which
+## is only not being drawn, still stands.
+func tree_stands(index: int) -> bool:
+	var t := spec_tree(index)
+	return t != null and is_instance_valid(t) and not t.felled
+
+
 ## Where every ordinary tree stands (not the great trees), for AmbientLife's falling leaves.
 func tree_positions() -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -338,14 +346,6 @@ func tree_positions() -> PackedVector2Array:
 		if not t.is_great:
 			out.append(t.position)
 	return out
-
-
-## Which variant a tree at `pos` wears: an integer hash of its position, so neighbours (and the evenly
-## spaced border ring) scatter across the whole list instead of striping through it in order.
-static func _variant_index(pos: Vector2, n: int) -> int:
-	var h := (int(roundf(pos.x)) * 73856093) ^ (int(roundf(pos.y)) * 19349663)
-	h = (h ^ (h >> 13)) * 1274126177
-	return absi(h ^ (h >> 16)) % n
 
 
 ## Plant the understory: bushes and stumps at the spots WorldArt picked on the pixel ground

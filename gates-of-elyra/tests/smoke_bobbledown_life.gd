@@ -6,7 +6,8 @@ extends SceneTree
 ##   * double bubbles: your bubble and your companion's join with a shared wall, and let go with a plip;
 ##   * the Burbler's breathing: only the spots holding a breath (or what one became) can be touched; the breath in the
 ##     air is drawn near you; a tap pops the newest for everyone (a flare) and asks the server to pay; a friend's pop
-##     arrives as a flare; the server's answer is shown; what it became can be read;
+##     arrives as a flare; the server's answer is shown; what it became can be read; your companion shows you where the
+##     newest came down, and comes along again after;
 ##   * the Lullaby Stand: a tap rings a note for everyone (a flare), any flare plays it, and the lullaby played through
 ##     makes the Burbler sigh a big bubble out of the water;
 ##   * sugar rain on the rock sugar's days, the gumdrops a little taller;
@@ -50,6 +51,7 @@ func _process(_delta: float) -> bool:
 	_kit_checks()
 	_join_checks()
 	_breath_checks()
+	_showing_checks()
 	_lullaby_checks()
 	_sugar_checks()
 	_gaze_checks()
@@ -167,6 +169,19 @@ func _breath_checks() -> void:
 	_check(own.popped_count == before + 1, "a friend's pop pops it here too")
 	var older: Array = spots.filter(func(x: Dictionary) -> bool: return not bool(x.get("_taken", false)) and not bool(x.get("bd_newest", false)))
 	_check(not older.is_empty() and own.on_entry(older[0]) and _world._hint.text.contains("a little while ago"), "the older ones can be read: %s" % _world._hint.text)
+
+
+func _showing_checks() -> void:
+	var own = _own()
+	var c = _world._companion
+	own._popped.clear()
+	own._shown_k = own._newest - 1
+	_world._player.position = (own._lying[0]["pos"] as Vector2) + Vector2(60, 40)
+	own._companion_shows_breath()
+	_check(c._point_t > 0.0, "your companion shows you where the newest has come down")
+	for i in 40:
+		c._decay_animation(0.1)
+	_check(c._point_t == 0.0, "and a moment later it's free to come along with you")
 
 
 func _lullaby_checks() -> void:

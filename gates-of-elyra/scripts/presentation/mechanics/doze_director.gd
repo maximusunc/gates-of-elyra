@@ -184,6 +184,7 @@ func dreamed_landmark() -> String:
 func _exit_tree() -> void:
 	if is_instance_valid(_companion):
 		_companion.set_resting(false)
+		_companion.set_asleep(false)
 		if _companion.reacted.is_connected(_on_reacted):
 			_companion.reacted.disconnect(_on_reacted)
 	if is_instance_valid(_bubble):
@@ -228,6 +229,7 @@ func update(delta: float) -> void:
 		_companion.set_resting(_nap_rest)
 	if bool(r["rest"]):
 		_companion.postpone_form_drift(DRIFT_HOLD)
+	_companion.set_asleep(_gate.is_asleep())
 	_bubble.set_sleep(1.0 if _gate.is_asleep() else 0.0)
 	_bubble.set_dream(1.0 if bool(r["dream"]) or (_shared_tex != null and _gate.is_asleep()) else 0.0)
 	for e in r["events"]:

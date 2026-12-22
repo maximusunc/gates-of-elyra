@@ -155,8 +155,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Pixel-art pipeline (2026-07):** ambient-pal sprites are generated
 > from the hand-authored ASCII pixel maps in `gates-of-elyra/tools/pixelart/` (see its README — Pillow is a
 > tools-only dependency; PNGs stay committed). (The players' paper-doll wardrobe sheets were made here too,
-> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/fox/rabbit/
-> bird/wolf) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
+> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/rabbit/
+> bird/wolf; since 2026-12-22 the **fox**'s sheets are baked from its 3D model instead, by `tools/rig3d/bake_pals.py`, in the
+> same layout) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
 > rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
@@ -214,20 +215,34 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `nav` block in `data/companion.json` (`enabled:false` restores pure wall-sliding); the debug
 > overlay draws the live route as a polyline.
 
-> **Daemon form (2026-07):** the bonded companion now WEARS one of those real animals and, in the
-> spirit of a His Dark Materials daemon, occasionally shifts into a different one. The species is
-> cosmetic and ephemeral (re-rolled each session, never saved, never touching the brain/bond/grown
-> self), decided by a small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by
-> `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
+> **Its shape (2026-07):** the bonded companion WEARS one of those real animals and now and then shifts
+> into a different one. The species is cosmetic (it never touches the brain/bond/grown self), decided by a
+> small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
 > companion draw identically). It IS relayed over the identity packet so a shared world stays coherent
 > (friends see the same animal). Tuned by `daemon_form` in `data/companion.json` (`enabled:false`
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
 >
-> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape now answers the moment, not only a
+> **Its own animal (2026-12, L-13 in `docs/companion-design.md`):** the owner had played a lot and couldn't tell which
+> animal theirs preferred, so every companion is now ONE animal, in one coat (`own` in its self), from the moment it
+> appears and 80 to 90% of the time once bonded; every other shape is a visit of a minute or two, as a feeling begins. In
+> the row of shapes (tap its picture) its own comes first with a small heart, and each shape is shown in this companion's
+> coat as it. The first meeting ends with it as its own animal and says which. A shape you ask for is held as before.
+> **It is born as one and leans toward how you PLAY, over the long run, never how you're acting just now** (the owner's
+> rule). Pure `PlayStyle` (on the self as `style`, saved) keeps five averages over many hours (20 h half-life), each set
+> against a middle player: still or sat = cat, the same ground = rabbit, new ground = bird, looking into things = fox,
+> company (pets, calls, other people) = wolf. Nothing changes in the first 8 hours of play; then another has to have
+> fitted clearly better for 5 more, and 12 h go by before the next. When it changes it trots up to you, runs through its
+> shapes and comes to rest as what it is now, and one line says which and why (`CompanionView._update_own_animal`,
+> `became_itself`); one from before all this shows you which it is, once. The middle player (`usual`, `spread`) is made up:
+> re-centre it from saved styles when there are enough. Tuned by `daemon_form.own` (`enabled: false` restores the older
+> rules) and `play_style` (`enabled: false`: it stays what it was born as). Tests: `test_own_animal`, `test_play_style`,
+> `smoke_own_animal`.
+>
+> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape answers the moment, not only a
 > clock. Pure `FormFeeling` (`scripts/world`) reads calm (you've stopped or sat down: cat, rabbit), lively (you've
 > just arrived, or set off after a rest: bird, fox; it fades) and guarding (apart from you a while, or a dark place:
 > wolf); `CompanionForm.update` takes the feeling, shifts to an animal that answers it (never within 40 s of its last
-> shift), and when the feeling is neutral goes back to its signature animal, more surely with bond. A shape you asked
+> shift; with its own animal on, only as the feeling begins and only for a visit), then goes back to its own. A shape you asked
 > for and a world's `postpone_form_drift` still win. A world's spec can carry `form_mood`: `feelings` adds to a
 > strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
 > feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
@@ -292,6 +307,40 @@ not a blocker** — pick it up if/when a shared world wants it.
 > self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
 > false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
 
+> **Ways of its own (2026-12, L-12 in `docs/companion-design.md`):** small habits that this companion has and yours alone,
+> so you come to know it by them. Five from birth, one of each kind: how it **walks** with you (at your left hand, in front
+> glancing back), how it **lies down** (turns round twice, across your feet), what it does as you **stop or set off**,
+> something growing or living it can't pass (smells flowers, runs round trees), something **made** (says hello to lamps,
+> reads every sign). It picks up a few more over many hours, each from what you do together most (fish, sit, pets, what you
+> look into). The same each time, nearly every time its moment comes; never over anything else it is doing, never in the
+> way of an order. The list is data: `data/ways.json`, 77 habits, each a sentence and a few plain steps, so a new one needs
+> no code. Pure `CompanionWays` (on the self as `ways`, saved) has every rule, `WayRunner` plays the steps, `WayThings`
+> knows what stands about in a world by kind; `WayAction`, `RestAction` and `ComeAction` give them the body, and the brain
+> moves its follow point for how it walks (`exact`, so `GaitRough` leaves it alone). `SeatDirector` lets it lie down its own
+> way before holding it at rest (`lie_down_by_you`). A world names nothing: a new prop type is recognised by the words in
+> its name (`kinds` in `data/ways.json`), and `test_companion_ways` fails if a world has fewer than four kinds of thing.
+> Tuned by `ways` in `data/companion.json` (`enabled: false` turns them off); the debug readout lists its habits in plain
+> words. Tests: `test_companion_ways`, `smoke_ways`; look with `tests/film_companion.gd -- ... ways=<id>`.
+
+> **It tries things on you (2026-12, L-14 in `docs/companion-design.md`):** now and then it does some small cheeky thing to see
+> what you'll do, and what gets a reaction it does again. Twelve so far: standing about, it hides behind a tree and peeps out,
+> dashes off and looks back, pounces at your feet, creeps up behind you, goes behind a tree and comes out as another animal;
+> walking, it leaps out as you pass or sits down in your path; as you walk up to it, it skips back out of reach. **What you did**
+> is read from the next few seconds: going over to it, stopping for it, turning to look, catching it and always a pet are a yes;
+> walking off, or calling it away from the in-your-face ones, a no; nothing at all a mild no; you not being there doesn't count.
+> The ones you like it does more, the ones that get nowhere it drops for hours, and one you've liked twice is the two of
+> you's own game, among the first things it does in a world. The first is about a minute after you arrive, then every few
+> minutes. Never on you while you're hurried, seated, fishing or have something open; any order ends it at once; ignoring it is
+> never a failure; the player is never told. The list is data (`data/tries.json`). Pure `CompanionTries` (on the self as
+> `tries`, saved) has every rule, `TryRunner` plays the steps (a `WayRunner` that watches you), `HidingPlaces` knows where it
+> can't be seen; `TryAction` (social band) gives it the body. **Where it can hide** is `data/cover.json`, measured from the tree
+> pictures by `gates-of-elyra/tools/gen_cover.py`: run that again when a world's trees change or for a new world. While it's
+> hidden nothing gives it away (`CompanionView.is_hiding`: the crown stays solid, no marks), and while it's another animal
+> (`CompanionForm.pretend`) its portrait keeps its own (`portrait_form`). While it plays, a pet reaches it from further off
+> (`pet_reach`). Tuned by `tries` in `data/companion.json` (`enabled: false` turns them off); the debug readout has a "tries on
+> you:" line, and Developer mode offers "Try a trick on me (dev)". Tests: `test_companion_tries`, `smoke_tries`; look with
+> `tests/film_companion.gd -- ... try=<id> ...`.
+
 > **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
 > for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
 > competent** rule: its feelings change HOW it does things and what it does unasked, never WHETHER it gets things right
@@ -347,6 +396,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 > most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
 > "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
+> **Your companion, drawn live (2026-12-21, on since 2026-12-22):** the owner's decision: your OWN companion is drawn
+> from its 3D model as you play, and everyone else's stays on sheets (baked from the same model). So its pose can
+> answer the moment: its head follows its eyes while its body walks on (always with its face in view, unless it looks
+> at something behind it), it looks up at you, its tail and ears carry its mood, it sits when it means to stay, lies
+> down, stretches, bows, points. Pure `LivePose` (`scripts/world`) turns plain facts into dials; `LiveRig` turns the
+> dials into bones and a picture in the baker's own pixel look (`data/rig3d/<kind>.json`, `assets/rig3d_*.gdshader`);
+> `LiveBody` gives it to `CompanionView` in place of the sheet. **A pose is only ever a picture:** it never moves or
+> delays the companion. Only the fox has a model; any other shape, a world that remakes everyone (Clickton's bricks, and
+> the ones redrawn in their own medium, whose `ScratchLook` redraws a sheet once and keeps it: `CompanionView._remade`) and
+> whatever needs a whole sheet (`form_sheet_info`) use the sheet, and so does a device that turns out not to be able to
+> draw it (`LiveBody` looks at one picture, once a session). Tuned by `live_body` in `data/companion.json` (`enabled: false` puts everyone back on
+> sheets); Developer mode offers "Companion from its sheet (dev)", and the debug readout has a "body:" line. Tests:
+> `test_live_pose`, `smoke_live_body`, `tools/rig3d/check_live.py` (live against baked, pixel by pixel); look with
+> `tests/shot_live_pose.gd` and `tests/film_companion.gd`. See `docs/3d-character-rigs-plan.md`, "Drawn live".
+
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
 > small flock of wild, **shape-shifting** creatures milling around the player (every animal re-rolls
@@ -354,7 +418,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > never player-picked — roams a disc centred on the player a little bigger than the screen. Examining
 > a wild one earns a polite "no spark" line and it walks off; examining the true one plays a little
 > bonding ceremony (it stills, meets your eye, bounds over, flickers ecstatically through its shapes,
-> settles with hearts), then the real companion steps out of the flock wearing that very animal, and
+> comes to rest as its own animal with hearts), then the real companion steps out of the flock wearing that very animal, and
 > the bottom-right companion radial appears for the first time. Client-side and personal (a friend
 > just sees your ordinary companion while you search); ambient pals stand aside during the search so
 > every visible animal belongs to it. Built as `EncounterDirector` + `EncounterPal` (presentation)
@@ -1059,7 +1123,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
-> `tools/loading/shell_template.html`; edit the template, then re-run.
+> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_0.png` changes: the lobby reads it as
+> it runs, these are baked from it).
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
 > words in `data/welcome.json`):
