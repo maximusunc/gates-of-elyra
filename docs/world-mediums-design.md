@@ -14,6 +14,8 @@
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **Stillglass is a glass painting**, and it's built (below).
+- **Ebbmere is watercolour**: asked for; one view is painted, at two states of the tide, waiting to be judged
+  (`docs/worlds/shots/ebbmere/wash_one_view.png`). Not in the game yet.
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
 ## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow and Stillglass were asked for, and are built)
@@ -34,6 +36,19 @@
 
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
+
+## Ebbmere in watercolour: one view (not in the game yet)
+
+The sea is wet paint moving over a finished drawing. The paper never moves; the paint does. Foam is bare paper, with the
+pigment gathered behind it; behind the retreating edge the sand is still wet and the sky runs into it; every tide leaves a
+ring where it dried. Nothing has an outline, only a loose pencil line; white is never painted.
+
+- Art: `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` into `assets/sprites/wash/`.
+- Sand: `WashGround`, `assets/wash_ground.gdshader`. Sea: `TideLayer` with the look's `medium: "wash"`,
+  `assets/wash_tide.gdshader`. Everyone: `actor_look.wash`, `assets/wash_actor.gdshader`.
+- See it: `tests/shot_ebbmere.gd -- <dir> wash point point_low` (laid over the world by `tests/world_fixtures/ebbmere_wash.json`).
+- For the whole world: the painted edge wanders a little from the seabed's true waterline, which on the flattest sand can be
+  a good few steps. Rein it in there, so castles, prints and wading still agree with what's drawn.
 
 ## How Underroot does it (a pattern for the next)
 

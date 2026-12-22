@@ -38,6 +38,10 @@ func setup(tide: Dictionary, field: TideField, walkers: Callable) -> bool:
 	var tex := ImageTexture.create_from_image(field.to_image())
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
+	if String(look.get("medium", "")) == "wash":     # (a watercolour sea: wet paint, over the same seabed)
+		_mat.shader = load("res://assets/wash_tide.gdshader")
+		_mat.set_shader_parameter("sheet", load(String(look["sheet"])))
+		_mat.set_shader_parameter("soft", load(String(look["soft"])))
 	_mat.set_shader_parameter("seabed", tex)
 	var r := field.rect()
 	_mat.set_shader_parameter("field_rect", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))

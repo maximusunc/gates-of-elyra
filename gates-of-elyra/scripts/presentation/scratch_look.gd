@@ -19,7 +19,8 @@ const TIDY_EVERY := 3.0
 static var _node: ScratchLook = null
 ## A medium's name (what OtherworldLook marks an actor with) -> the shader that redraws a sheet in it.
 const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res://assets/ink_actor.gdshader",
-	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader" }
+	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader",
+	"wash": "res://assets/wash_actor.gdshader" }
 static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []
 var _wait := 0

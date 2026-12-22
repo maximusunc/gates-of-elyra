@@ -11,10 +11,12 @@ extends SceneTree
 ## water's edge), "bench" (sat on the lamplighters' bench, the evening come down, the beam turning), "bottles" (the ebb
 ## has left bottles in the wrack along the strandline; your companion has spotted one), "bottle_note" (a message you
 ## found, open as paper), "bottle_write" (at the water's edge on the ebb, writing one from the lists), "bottle_afloat"
-## (yours and a friend's bobbing away on the ebb).
+## (yours and a friend's bobbing away on the ebb), "point" (Lantern Point as the sea comes up round the lighthouse), "point_low" (and gone out).
+## Put "wash" first to see any stage in watercolour (docs/world-mediums-design.md).
 
 const EBBMERE_ID := "14141414-1414-1414-1414-141414141414"
 const P := 360000
+const POINT_LEVEL := 0.60
 const LOOKS := [
 	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
 	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "scarf": "#d0a33a" },
@@ -31,6 +33,7 @@ var _peers := 0
 var _walk := Vector2.ZERO
 var _spec: Dictionary
 var _base := 0
+var _mark := ""
 
 
 func _process(_delta: float) -> bool:
@@ -46,6 +49,10 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		_net = root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/ebbmere.json")
+		if _stages.has("wash"):   # the world as it is, redrawn in watercolour
+			_stages.erase("wash")
+			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/ebbmere_wash.json"))
+			_mark = "wash_"
 		_net.prime_world_spec(EBBMERE_ID, _spec)
 		router.current_world = EBBMERE_ID
 		router.arrival_portal_id = ""
@@ -76,6 +83,10 @@ func _process(_delta: float) -> bool:
 	if stage in ["prints", "sparkle"] and t < 150:
 		_world._player.position += _walk
 		_world._companion.position += _walk
+	if stage.begins_with("point"):
+		_world._hint.visible = false
+		if t == 3:
+			_world._companion._set_form("fox", 0)
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -118,6 +129,17 @@ func _next() -> void:
 		if sh != null and is_instance_valid(sh):
 			sh.queue_free()
 	match String(_stages[_at]):
+		"point", "point_low":
+			var ph := 0.0
+			while ph < 0.5:
+				_tide(_base, ph)
+				if _world._secret_dir.tide_director().level() < (POINT_LEVEL if String(_stages[_at]) == "point" else 0.42):
+					break
+				ph += 0.002
+			_stand(Vector2(1240, -168), Vector2(1212, -154))
+			_world._companion.instruct_form("fox")
+			_world._companion.postpone_form_drift(30.0)
+			_world._camera.hold_view(Vector2(1330, -196), 1.0)
 		"castles", "castles_tide":
 			var spots: Array = eb.castle_spots()
 			var tide_stage := String(_stages[_at]) == "castles_tide"
@@ -253,6 +275,14 @@ func _peer_at(at: Vector2, look: int) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/ebbmere_%s.png" % [_out, tag]
+	var path := "%s/ebbmere_%s%s.png" % [_out, _mark, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
+
+
+static func _overlay(on: Dictionary, over: Dictionary) -> void:
+	for k in over:
+		if on.get(k) is Dictionary and over[k] is Dictionary:
+			_overlay(on[k], over[k])
+		else:
+			on[k] = over[k]
