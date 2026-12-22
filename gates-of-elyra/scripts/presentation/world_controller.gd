@@ -1207,6 +1207,8 @@ func _setup_mist(data: Dictionary) -> void:
 		move_child(veil, get_node("Vignette").get_index())
 		_lantern_radius = float((atmo["fog"] as Dictionary).get("lantern_radius", 220.0))
 		veil.setup(atmo["fog"], data, _player, _walkers, _mist_pockets)
+		if _world_art.scratch_ground() != null:   # a scratched floor is cut more densely where the light is stronger
+			veil.light_receivers.append(_world_art.scratch_ground().light_material())
 
 
 ## Glyphfall's page: one quad in the world, over the ground and under everything that stands on it, that
@@ -1336,6 +1338,7 @@ func _apply_atmosphere(atmo: Dictionary) -> void:
 		mat.set_shader_parameter("scan_px", maxf(2.0, float(scan.get("spacing", 3.0))))
 
 	var pol: Dictionary = atmo.get("pollen", {})
+	_pollen.visible = int(pol.get("amount", 34)) > 0   # (0: none, where square motes would be out of place)
 	_pollen.amount = maxi(1, int(pol.get("amount", 34)))
 	var pc := WorldData.to_color(pol.get("color", [1.0, 0.96, 0.74]))
 	pc.a = 0.45

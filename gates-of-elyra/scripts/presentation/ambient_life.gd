@@ -288,8 +288,21 @@ func _draw() -> void:
 			if k < 0.02:
 				continue
 			var fp: Vector2 = (f["pos"] as Vector2).round()
+			if bool(_ff_cfg.get("rays", false)):   # a scratchboard world: a dot of light and nine ticks round it
+				_draw_ray_fly(f["pos"], fc, k, float(f["phase"]))
+				continue
 			SoftGlow.draw(self, fp, 7.0, Color(fc.r, fc.g, fc.b, 0.45 * k))
 			draw_rect(Rect2(fp, Vector2.ONE), Color(fc.r, fc.g, fc.b, k).lightened(0.5))
+
+
+func _draw_ray_fly(p: Vector2, c: Color, k: float, phase: float) -> void:
+	var ticks := PackedVector2Array()
+	for i in 9:
+		var d := Vector2.from_angle(phase + TAU * float(i) / 9.0)
+		ticks.append(p + d * 2.6)
+		ticks.append(p + d * (4.0 + 1.6 * k + (1.2 if i % 2 == 0 else 0.0)))
+	draw_multiline(ticks, Color(c.r, c.g, c.b, 0.8 * k), 0.4)
+	draw_circle(p, 1.1, Color(c.r, c.g, c.b, k).lightened(0.6))
 
 
 func _draw_butterfly(b: Dictionary, alpha: float) -> void:

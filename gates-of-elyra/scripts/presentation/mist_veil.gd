@@ -41,6 +41,11 @@ extends CanvasLayer
 ## returning [{ pos: Vector2, radius: float, warm: float }].
 
 const SHADER := preload("res://assets/mist.gdshader")
+## The dark of a scratchboard world ("medium": "scratch", Underroot): the same clear circle and pockets, but the
+## small render holds the LIGHT, in colour, and is multiplied over the picture, so black stays black and only what was
+## scratched out of it is lit. Its own keys: "ambient" (what is left where nothing shines), "you_color", "pocket_color";
+## each static light takes its prop's (or portal's) colour, and an extra pocket may carry a "color".
+const SCRATCH_SHADER := preload("res://assets/scratch_dark.gdshader")
 const HARD_MAX_LIGHTS := 8
 ## Default world px per fog texel. The mist is soft, so it is rendered small into an off-screen
 ## SubViewport and stretched over the view with smooth filtering: the shader runs once per texel, not
@@ -75,6 +80,11 @@ var _lantern_fade := 330.0
 var _lamp := 0.0
 var _lamp_target := 0.0
 var _enabled := true
+var _scratch := false          # "medium": "scratch"
+var _pocket_cols := PackedVector4Array()   # (scratch) each moving pocket's own colour, as _gather lists them
+## Materials handed the light itself each frame (`light`, `light_origin`, `light_size`): a scratched floor is cut
+## more densely where it is stronger (ScratchGround). Only a scratch medium has a light to hand over.
+var light_receivers: Array[ShaderMaterial] = []
 var _more: Array = []          # more sources of moving pockets, added after setup (add_pockets)
 
 
@@ -108,7 +118,8 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fog.color = Color.WHITE
 	_mat = ShaderMaterial.new()
-	_mat.shader = SHADER
+	_scratch = String(cfg.get("medium", "")) == "scratch"
+	_mat.shader = SCRATCH_SHADER if _scratch else SHADER
 	_fog.material = _mat
 	_sub.add_child(_fog)
 	# ...and this rect shows it, stretched over the view with smooth filtering. The shader writes
@@ -121,7 +132,7 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var blend := CanvasItemMaterial.new()
-	blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	blend.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL if _scratch else CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	_rect.material = blend
 	add_child(_rect)
 	_clear = float(cfg.get("clear_radius", 60.0))
@@ -133,6 +144,9 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_mat.set_shader_parameter("lamp_color", WorldData.to_color(cfg.get("lantern_color", [1.0, 0.82, 0.5])))
 	_mat.set_shader_parameter("fog_color", WorldData.to_color(cfg.get("color", [0.84, 0.84, 0.91])))
 	_mat.set_shader_parameter("warm_color", WorldData.to_color(cfg.get("warm", [1.0, 0.80, 0.52])))
+	for key in ["you_color", "pocket_color", "ambient"]:
+		if _scratch and cfg.has(key):
+			_mat.set_shader_parameter(key, WorldData.to_color(cfg[key]))
 	_mat.set_shader_parameter("density", float(cfg.get("density", 0.92)))
 	_mat.set_shader_parameter("swirl", float(cfg.get("swirl", 0.35)))
 	_mat.set_shader_parameter("noise_scale", float(cfg.get("noise_scale", 0.011)))
@@ -158,7 +172,7 @@ func _collect_static(lit: Dictionary, data: Dictionary) -> void:
 			if types.has(t):
 				var c: Dictionary = types[t]
 				_static.append({ "pos": WorldData.to_vec2(p["position"]) + Vector2(float(c.get("x", 0.0)), float(c.get("y", -16.0))),
-					"radius": float(c.get("radius", 110.0)), "warm": float(c.get("warm", 1.0)) })
+					"radius": float(c.get("radius", 110.0)), "warm": float(c.get("warm", 1.0)), "color": c.get("color", p.get("color", [1, 1, 1])) })
 	var bc: Dictionary = lit.get("buildings", {})
 	if not bc.is_empty():
 		for b in data.get("buildings", []):
@@ -171,7 +185,7 @@ func _collect_static(lit: Dictionary, data: Dictionary) -> void:
 	if not pc.is_empty():
 		for p in data.get("portals", []):
 			_static.append({ "pos": WorldData.to_vec2(p["position"]) + Vector2(float(pc.get("x", 0.0)), float(pc.get("y", -16.0))),
-				"radius": float(pc.get("radius", 60.0)), "warm": float(pc.get("warm", 0.3)) })
+				"radius": float(pc.get("radius", 60.0)), "warm": float(pc.get("warm", 0.3)), "color": pc.get("color", p.get("color", [1, 1, 1])) })
 
 
 ## Paint every static light's pocket into a low-res mask over the world (r: how much it thins the mist,
@@ -186,11 +200,12 @@ func _bake_mask(data: Dictionary) -> void:
 	if not _static.is_empty() and hi.x > lo.x and hi.y > lo.y:
 		w = int(ceil((hi.x - lo.x) / MASK_TEXEL))
 		h = int(ceil((hi.y - lo.y) / MASK_TEXEL))
-	var img := Image.create_empty(w, h, false, Image.FORMAT_RG8)
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGB8 if _scratch else Image.FORMAT_RG8)
 	for l in _static:
 		var pos: Vector2 = l["pos"]
 		var r := float(l["radius"])
 		var warm := float(l["warm"])
+		var col := WorldData.to_color(l.get("color", [1, 1, 1]))
 		var cx := (pos.x - lo.x) / MASK_TEXEL
 		var cy := (pos.y - lo.y) / MASK_TEXEL
 		var rt := r / MASK_TEXEL
@@ -202,6 +217,10 @@ func _bake_mask(data: Dictionary) -> void:
 				if k <= 0.0:
 					continue
 				var old := img.get_pixel(tx, ty)
+				if _scratch:   # the light's own colour, bright to a good part of its reach
+					k = minf(1.0, k * 1.35)
+					img.set_pixel(tx, ty, Color(maxf(old.r, col.r * k), maxf(old.g, col.g * k), maxf(old.b, col.b * k)))
+					continue
 				img.set_pixel(tx, ty, Color(maxf(old.r, k), maxf(old.g, k * warm), 0.0))
 	_mat.set_shader_parameter("light_mask", ImageTexture.create_from_image(img))
 	_mat.set_shader_parameter("mask_origin", lo)
@@ -287,22 +306,32 @@ func _process(delta: float) -> void:
 		packed[i] = pockets[i]
 	_mat.set_shader_parameter("lights", packed)
 	_mat.set_shader_parameter("light_count", pockets.size())
+	if _scratch:
+		_pocket_cols.resize(HARD_MAX_LIGHTS)
+		_mat.set_shader_parameter("light_cols", _pocket_cols)
+		for m in light_receivers:
+			m.set_shader_parameter("light", _sub.get_texture())
+			m.set_shader_parameter("light_origin", origin)
+			m.set_shader_parameter("light_size", cover)
 
 
 ## The MOVING pockets for this frame as world-space vec4s (x, y, radius, warmth, all world px): your
 ## companion, everyone else, and the caller's extras. The static lights are baked into the mask.
 func _gather() -> Array:
 	var out: Array = []
+	_pocket_cols.clear()
 	for w in _walkers.call():
 		if w == _player or not (w is Node2D):
 			continue
 		var r := _companion_radius if w is CompanionView else _friend_radius
 		out.append(_pocket((w as Node2D).global_position + Vector2(0.0, -6.0), r, 0.0))
+		_pocket_cols.append(Vector4.ZERO)
 		if out.size() >= _max_lights:
 			return out
 	if _extra.is_valid():
 		for e in _extra.call():
 			out.append(_pocket(e["pos"], float(e["radius"]), float(e.get("warm", 1.0))))
+			_pocket_cols.append(_own_color(e))
 			if out.size() >= _max_lights:
 				return out
 	for src in _more:
@@ -310,9 +339,17 @@ func _gather() -> Array:
 			continue
 		for e in (src as Callable).call():
 			out.append(_pocket(e["pos"], float(e["radius"]), float(e.get("warm", 1.0))))
+			_pocket_cols.append(_own_color(e))
 			if out.size() >= _max_lights:
 				return out
 	return out   # the static lights are in the baked mask
+
+
+static func _own_color(e: Dictionary) -> Vector4:
+	if not e.has("color"):
+		return Vector4.ZERO
+	var c: Color = e["color"]
+	return Vector4(c.r, c.g, c.b, 1.0)
 
 
 static func _pocket(world: Vector2, radius: float, warm: float) -> Vector4:

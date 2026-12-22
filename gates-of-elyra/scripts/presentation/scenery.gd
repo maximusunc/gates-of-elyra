@@ -240,15 +240,16 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 	if cfg.is_empty() and kind != fallback:
 		cfg = style.entity(fallback)
 	var variants: Array = []
-	var hd := false   # smooth "@2x" art (see TreeView.tex_scale)
+	var hd := 0.0   # smooth "@2x" or "@3x" art: world px a texel (see TreeView.tex_scale); 0 = pixel art
 	var raw: Array = cfg.get("variants", [cfg])
 	for v in raw:
 		var vc: Dictionary = cfg.duplicate()
 		vc.erase("variants")
 		vc.merge(v, true)
 		for key in ["sprite", "trunk", "canopy"]:
-			if String(vc.get(key, "")).contains("@2x"):
-				hd = true
+			var hs := HiArt.scale_of(String(vc.get(key, "")))
+			if hs < 1.0:
+				hd = hs
 		variants.append({
 			"tex": SpriteSlot.resolve(vc),
 			"trunk": SpriteSlot.resolve(vc, "trunk"),
@@ -299,8 +300,8 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	if float(art.get("tex_scale", 0.0)) > 0.0:
 		tree.tex_scale = float(art["tex_scale"])
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	elif bool(art.get("hd", false)):
-		tree.tex_scale = 0.5
+	elif float(art.get("hd", 0.0)) > 0.0:
+		tree.tex_scale = float(art["hd"])
 	elif float(art["glow_radius"]) <= 0.0:
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tree.glow_y = art["glow_y"]
@@ -356,20 +357,24 @@ func add_understory(spots: Array, style: ArtStyle) -> void:
 		return
 	var prefix := String(cfg.get("prefix", "res://assets/sprites/understory_"))
 	var texs := {}
+	var scales := {}
 	for s in spots:
 		var ty := String(s["type"])
 		if not texs.has(ty):
-			var path := prefix + ty + ".png"
-			texs[ty] = ResourceLoader.load(path) if ResourceLoader.exists(path) else null
+			var suffix := HiArt.suffix(prefix + ty)
+			texs[ty] = ResourceLoader.load(prefix + ty + suffix) if suffix != "" else null
+			scales[ty] = HiArt.scale_of(suffix)
 		var tex: Texture2D = texs[ty]
 		if tex == null:
 			continue
 		var spr := Sprite2D.new()
 		spr.texture = tex
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sc: float = scales[ty]
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if sc == 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
+		spr.scale = Vector2(sc, sc)
 		spr.centered = false
 		var sz := tex.get_size()
-		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 - sz.y)  # feet on the ground, like the trees
+		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 / sc - sz.y)  # feet on the ground, like the trees
 		spr.position = s["pos"]
 		spr.set_meta("understory", true)
 		add_child(spr)

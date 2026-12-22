@@ -13,6 +13,7 @@ const COLUMNS := 5    # sprout, leafy, bud, open, wilted (NightGarden's stages, 
 
 var _sprites: Array = []      # Sprite2D per spot (hidden while empty)
 var _glows: Array = []        # GlowDot per spot
+var _scale := 1.0             # world px a texel of the atlas (HiArt)
 var _shown: Array = []        # per spot: the frame shown (-1 empty)
 var _kinds: Array = []        # the atlas's rows, by kind key
 var _glow_colors: Dictionary = {}
@@ -22,6 +23,7 @@ var _glow_colors: Dictionary = {}
 ## the plant's foot at `foot` in it). `kinds` names the atlas's rows; `glows` (kind -> Color) is each open flower's light.
 func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, spots: Array, kinds: Array, glows: Dictionary) -> void:
 	free_all()
+	_scale = HiArt.scale_of(atlas.resource_path)
 	_kinds = kinds
 	_glow_colors = glows
 	var rows := maxi(1, kinds.size())
@@ -32,13 +34,17 @@ func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, sp
 		sp.hframes = COLUMNS
 		sp.vframes = rows
 		sp.centered = false
-		sp.offset = -foot
+		sp.offset = -foot / _scale
+		sp.scale = Vector2(_scale, _scale)
+		if _scale < 1.0:
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sp.position = spots[i]
 		sp.visible = false
 		var glow := GlowDot.new()
 		glow.position = Vector2(0, -float(frame.y) * 0.62)
 		glow.visible = false
 		glow.show_behind_parent = true
+		glow.drawn = _scale == 1.0   # (smooth art has its own light drawn in)
 		sp.add_child(glow)
 		scenery.add_child(sp)
 		_sprites.append(sp)
@@ -68,9 +74,9 @@ func show_spot(i: int, kind: String, stage: int, pop := false) -> void:
 	sp.frame = f
 	sp.visible = true
 	if pop:
-		sp.scale = Vector2(0.4, 0.4)
+		sp.scale = Vector2(0.4, 0.4) * _scale
 		var tw := sp.create_tween()
-		tw.tween_property(sp, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sp, "scale", Vector2(_scale, _scale), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## The frame spot `i` shows (-1: nothing grows there). Tests.
@@ -99,6 +105,7 @@ func free_all() -> void:
 ## A soft light under an open night-flower: drawn once (and again only if its colour changes).
 class GlowDot extends Node2D:
 	var _color := Color(0.9, 0.9, 1.0)
+	var drawn := true
 
 	func set_color(c: Color) -> void:
 		if c != _color:
@@ -106,5 +113,7 @@ class GlowDot extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
+		if not drawn:
+			return
 		SoftGlow.draw(self, Vector2.ZERO, 13.0, Color(_color.r, _color.g, _color.b, 0.45), 0.8)
 		SoftGlow.draw(self, Vector2.ZERO, 5.0, Color(_color.r, _color.g, _color.b, 0.40), 1.0)

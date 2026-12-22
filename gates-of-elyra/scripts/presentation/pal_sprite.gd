@@ -37,6 +37,10 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	if tex == null:
 		return
 	tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]))   # a brick world draws everyone rebuilt out of bricks
+	var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # ...and a scratchboard world in scratchboard
+	if not redrawn.is_empty():
+		tex = redrawn[0]
+		cfg = redrawn[1]
 	var look: Vector2 = params.get("look", Vector2.DOWN)
 	look = look.rotated(-PerspectiveView.view_yaw)  # SPIKE (Horizon): face relative to the view
 	var speed: float = params.get("speed", 0.0)

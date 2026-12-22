@@ -18,6 +18,8 @@ extends Node2D
 ##     (assets/facet_actor.gdshader), lit by the ground's turning light;
 ##   * OR, if the look carries a `glyph` (Glyphfall), the actor is redrawn as fine print: small dense letters
 ##     on solid blocks of its own colours (assets/glyph_actor.gdshader, one shared material);
+##   * OR, if the look carries a `scratch` (Underroot), the actor is redrawn in scratchboard: its own shape and
+##     colours in short cuts out of black, at three times the detail (ScratchLook);
 ##   * OR, if the look carries a `bubble` (Bobbledown), a soap bubble round each of them instead of
 ##     the glow (VisitorBubble): you're just a visitor in a bubble world.
 ##
@@ -81,6 +83,13 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 		halo.motes = 0
 		halo.strength = float(wcfg.get("aura_strength", 0.6))
 		actor.add_child(halo)
+		return
+	# Underroot: a `scratch` look redraws the actor in scratchboard. The sheet drawers do it (ScratchLook): the
+	# node only carries the mark. Smooth art, so it is filtered.
+	if look.has("scratch"):
+		actor.set_meta("scratch", true)
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		actor.queue_redraw()
 		return
 	# Glintwold: a `facet` look redraws the actor as low-poly (assets/facet_actor.gdshader): flat triangles, each
 	# one colour, shaded by the same turning light as the ground. Everyone shares ONE material, so the ground
