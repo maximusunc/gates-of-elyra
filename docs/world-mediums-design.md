@@ -12,10 +12,10 @@
   shape, pose, clothes and colours. You're still yourself, as that world would draw you.
 - **Underroot is scratchboard**, and it's built (below).
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
-- **Drifthallow is a woodblock print**: asked for, one view made for the owner to judge (below).
+- **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot and Steamhollow were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow and Drifthallow were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -27,7 +27,7 @@
 | Hollowsong | screen-print travel poster | flat bands of cliff and sunset |
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere, the Riverbank | watercolour | water doing the drawing |
-| Drifthallow | woodblock print | snow is the uncut paper |
+| Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
 
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
@@ -67,20 +67,25 @@ said yes to the rest. `docs/worlds/shots/steamhollow/` has the pictures; take th
 - **Art:** `gates-of-elyra/tools/gen_steamhollow_ink.py` over `tools/inkart/` (name pieces to bake only those). The old
   pixel art is gone, except the glass bell's item icon (HUD and item icons stay as they are in every world).
 
-## Drifthallow as a woodblock print: ONE VIEW, for the owner to judge (not in the game yet)
+## How Drifthallow does it (a woodblock print, built)
 
-The west shore of Glasswater, in the real game: `docs/worlds/shots/drifthallow/dh_wood_shore.png`. Take it again, or see
-another place, with `tests/shot_drifthallow.gd -- <dir> wood shore`. The settings are an overlay,
-`tests/world_fixtures/drifthallow_wood.json`; the live world doesn't use any of it.
+The owner judged one view first (the west shore of Glasswater), liked it, brightness included, and said yes to the rest.
+`docs/worlds/shots/drifthallow/` has the pictures; take them again with `tests/shot_drifthallow.gd -- <dir> <stages>`.
 
-- **Snow is paper that was never printed.** A drift is a cut edge with one pale blue wiped away below it (*bokashi*).
-- **Ice is a plank:** one flat blue with the wood's grain in it, deep under the north bank, its cracks left as paper
-  (`WoodGround`, `assets/wood_ground.gdshader`: one quad, nothing per frame).
+- **Snow is paper that was never printed.** A drift is a cut edge with one pale blue wiped away below it (*bokashi*). Where
+  the snow is steep, crests are left out, or it reads as a contour map.
+- **Ice is a plank:** one flat blue with the wood's grain in it, deep under the north bank, its cracks left as paper. All of
+  the ground is one quad (`WoodGround`, `assets/wood_ground.gdshader`), nothing per frame.
+- **Clear ice and the skating round are a second, darker block printed over it** (`assets/dh_clear_ice.gdshader`).
 - **The top of the picture is wiped dark to nothing**, as a print's sky is (the vignette's own pass, `atmosphere.bokashi`).
-- **Everyone is redrawn** by the same step as the other two (`ScratchLook`, `actor_look.wood`,
-  `assets/wood_actor.gdshader`): flat blocks of their own colours, a bluer block over the shaded side, one carved indigo
-  line, and a sliver of bare paper where the colour missed it.
-- **Few inks:** blues, a green-black, a brown, the indigo key, and vermilion for small things.
-- **Art:** `gates-of-elyra/tools/gen_drifthallow_wood.py` over `tools/woodart/`.
-- **Not drawn yet:** the skating round, snowmen, angels, the portal, the great oaks, the hare's den and trail, what the
-  night's creatures leave, clear ice. Brighter than today's blue hour, which is part of what's being judged.
+  The light no longer moves through the day.
+- **Everyone is redrawn** by the same step as the other two (`ScratchLook`, `actor_look.wood`, `assets/wood_actor.gdshader`):
+  flat blocks of their own colours, a bluer block over the shaded side, one carved indigo line, and a sliver of bare paper
+  where the colour missed it.
+- **What's pressed into the snow is cut into it** (`SnowCut`): footprints, angels, a fox's dive, the line you look back along.
+- **Few inks:** blues, a green-black, a brown, the indigo key, and vermilion for small things. On white paper nothing can
+  glow, so the paw-prints a fox reads are solid colour.
+- **Art:** `gates-of-elyra/tools/gen_drifthallow_wood.py` over `tools/woodart/` (name pieces to bake only those). The old
+  pixel art is gone; the bag's item icons keep it, like the rest of the HUD, and the keepsake at home is unchanged.
+- **Cost** (desktop, software rendering, the same five places): about 38 ms a frame against 46 for the pixel version, about
+  half the draw calls, and about 60 MB more graphics memory. Not measured on the web build or a phone.

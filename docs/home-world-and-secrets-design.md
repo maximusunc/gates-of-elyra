@@ -487,8 +487,8 @@ following invisible tracks). **Everything finer was decided by the builder and i
 review.** Nothing below changes the pitch; if any of it is wrong, say so and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/drifthallow.json` (and the test fixture) from
-`tools/gen_drifthallow_world.py`; art from `gates-of-elyra/tools/gen_drifthallow.py` over
-`tools/pixelart/drifthallow.py`; catalog id `99999999-…`, slug `drifthallow`, listed and featured, with
+`tools/gen_drifthallow_world.py`; art (now a woodblock print) from
+`gates-of-elyra/tools/gen_drifthallow_wood.py` over `tools/woodart/drifthallow.py`; catalog id `99999999-…`, slug `drifthallow`, listed and featured, with
 the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `tracks`.** Spec shape (`secret.reveal`): `species` (fox), `start` (the scent
@@ -532,7 +532,7 @@ Code: pure `TrailGuide` (`scripts/world`, tested), presentation `TracksDirector`
    edge of Whitebole Wood (about 1000 px from the arrival); the den is in Hare's Reach. No paths: the
    world is untouched, so yours are the only trails. The generator keeps a 60 px corridor round the whole
    trail clear of trees and props, and asserts it never crosses a pond.
-9. **Look.** Blue-hour palette, own snow terrain + litter atlas (`dh_terrain`, `dh_details`), snow pines,
+9. **Look.** (Replaced 2026-12: a bright woodblock print, `docs/world-mediums-design.md`.) Blue-hour palette, own snow terrain + litter atlas (`dh_terrain`, `dh_details`), snow pines,
    frosted birches and oaks, ice ponds, snow shaken from branches (`ambient_life.leaves`), icy sparkles.
    Visitors are NOT re-lit (no `actor_look`): they stay as they are. No native creatures (optional; the
    hare is never seen).

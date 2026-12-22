@@ -445,10 +445,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Art: `gates-of-elyra/tools/gen_clickton.py` over `tools/brickart/bricks.py` (an oblique voxel renderer; Pillow
 >   only). Layout and lore: `tools/gen_clickton_world.py`. Pack builds pick the world up with no wiring.
 
-> **Drifthallow (2026-11):** the pilot of the template for the next worlds: a **snowfield at blue hour**
+> **Drifthallow (2026-11, redrawn 2026-12):** the pilot of the template for the next worlds: a **snowfield** (now a woodblock print)
 > (3200×2400): deep untouched snow, snow-laden pines, frozen birches, a frozen lake, and footprints
-> (yours, your companion's, friends') that are soft dents filling back in (`GlowTrail`'s `snow` style).
-> Reached through the Gateway (featured); its own snow terrain/litter atlas and trees through the `art`
+> (yours, your companion's, friends') that are cut into the snow and fill back in (`GlowTrail`'s `snow` style).
+> Reached through the Gateway (featured); its own look through the `art`
 > block. **Secret:** a snow-hare's den holding a frost-flower that never melts. The hare's tracks are
 > invisible; only the companion wearing a **fox** can read them. As you come near the scent spot your
 > companion, in any shape, stops and points toward it (range and frequency by bond, like the Riverbank);
@@ -456,7 +456,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **leads** you along the trail (`GuideAction` on the command band, driven by the pure `TrailGuide` through
 > `TracksDirector`), laying bright paw-prints, waiting if you fall behind; in any other shape it just
 > plays in the snow. New reveal type `tracks` (server checks "this world, standing at it", like
-> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow.py`; layout, lore and the secret:
+> `stillness`). Art: `gates-of-elyra/tools/gen_drifthallow_wood.py`; layout, lore and the secret:
 > `tools/gen_drifthallow_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Drifthallow (pilot)").
 
@@ -711,6 +711,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > "ink"`, `assets/ink_mist.gdshader` + `ink_paper.gdshader`), lamps are colour bled into it, colour is kept for warm
 > things, hot water and people; one ground shader (`InkGround`), everyone redrawn by the same step (`actor_look.ink`,
 > `assets/ink_actor.gdshader`). `@3x` art in `assets/sprites/ink/`. Look with `tests/shot_steamhollow.gd`.
+> **Drifthallow is a woodblock print, and bright:** snow is unprinted paper, a drift a cut edge with blue wiped away below it,
+> ice a plank's grain (`WoodGround`, `assets/wood_ground.gdshader`; `ground` render `"wood"`), the top of the screen wiped dark
+> (`atmosphere.bokashi`, in the vignette), everyone redrawn by the same step (`actor_look.wood`, `assets/wood_actor.gdshader`),
+> and everything pressed into the snow drawn by `SnowCut`. `@3x` art in `assets/sprites/wood/`, from
+> `tools/gen_drifthallow_wood.py`. Look with `tests/shot_drifthallow.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
