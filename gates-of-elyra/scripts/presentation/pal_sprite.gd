@@ -24,7 +24,8 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ## params: look (Vector2 facing/attention), speed (px/s), time (s), bounce (px, +down), squash
 ##         (+pop up / -dip down), offset (Vector2 px nudge, e.g. a shy creature shrinking back), tilt (radians,
 ##         a slow head-cock while the companion listens; default 0), modulate (a Color the frame is drawn with;
-##         default white: Lingerlong tints a companion standing in a painted evening). cfg:
+##         default white: Lingerlong tints a companion standing in a painted evening), stride (the drawer's own
+##         StrideClock: with a sheet that has "gaits", the legs follow the ground covered, not the time). cfg:
 ##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up}, fly_row (-1 if none),
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
@@ -71,7 +72,10 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	# drifts and ripples rather than freezing on the idle frame.
 	var col := 0
 	var idle_cols := int(cfg.get("idle_cols", 0))
-	if moving or bool(cfg.get("animate_idle", false)):
+	var clock: StrideClock = params.get("stride")
+	if moving and clock != null and StrideClock.has_gaits(cfg):
+		col = clock.column(cfg, -speed if bool(params.get("reverse", false)) else speed, t)   # by the ground covered
+	elif moving or bool(cfg.get("animate_idle", false)):
 		col = int(t * fps) % cols
 		if bool(params.get("reverse", false)):
 			col = cols - 1 - col   # stepping backwards: the same stride, played the other way

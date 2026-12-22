@@ -39,6 +39,7 @@ var _species := ""
 var _variant := 0
 var _tex: Texture2D
 var _sheet: Dictionary = {}
+var _stride := StrideClock.new()
 
 var _time := 0.0
 var _speed := 0.0
@@ -291,6 +292,7 @@ func _draw() -> void:
 		"time": _time,
 		"bounce": bounce,
 		"squash": _squash,
+		"stride": _stride,
 	}, _sheet)
 	for e in _emotes:
 		var life := maxf(float(e["life"]), 0.0001)

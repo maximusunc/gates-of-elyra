@@ -31,6 +31,8 @@ var _fh := 32
 var _fps := 10.0
 var _cols := 8
 var _fly_row := -1
+var _gaits: Array = []   # how far each stride carries it (StrideClock), for an animal baked from a rig
+var _stride := StrideClock.new()
 var _idle_cols := 0
 var _idle_fps := 5.0
 var _feet: Array = []   # the empty cell under its feet per facing row (foot_gaps)
@@ -234,6 +236,7 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"hover": hover_of(species),
 			"fps": float(reg.get("fps", 10.0)),
 			"cols": int(reg.get("move_frames", 8)),
+			"gaits": (reg.get("species", {}) as Dictionary).get(species, {}).get("gaits", []),   # StrideClock
 			"rows": reg.get("rows", {}),
 			"fly_row": int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1)),
 			"idle_cols": int((reg.get("species", {}) as Dictionary).get(species, {}).get("idle_frames", 0)),
@@ -294,6 +297,7 @@ func setup_species(species: String, variant: int) -> bool:
 	_rows = reg.get("rows", {})
 	var entry: Dictionary = (reg.get("species", {}) as Dictionary).get(species, {})
 	_fly_row = int(entry.get("fly_row", -1))
+	_gaits = entry.get("gaits", [])
 	_idle_cols = int(entry.get("idle_frames", 0))
 	_idle_fps = float(reg.get("idle_fps", 5.0))
 	_species = species
@@ -400,12 +404,13 @@ func _draw() -> void:
 		bounce -= absf(sin(_pulse * PI * 2.0)) * 4.0 * _pulse
 	# The shared animal-sheet rig (PalSprite) picks the facing row + motion frame and blits it. A meadow
 	# ambient pal passes no bounce/squash/offset, so it renders exactly as the hand-rolled draw did before.
-	PalSprite.draw(self, _tex, { "look": look, "speed": _speed, "time": _time, "bounce": bounce, "squash": squash, "offset": _shy_off }, {
+	PalSprite.draw(self, _tex, { "look": look, "speed": _speed, "time": _time, "bounce": bounce, "squash": squash, "offset": _shy_off, "stride": _stride }, {
 		"frame": [_fw, _fh],
 		"scale": _scale,
 		"density": _density_px,
 		"fps": _fps,
 		"cols": _cols,
+		"gaits": _gaits,
 		"rows": _rows,
 		"fly_row": _fly_row,
 		"animate_idle": _animate_idle,

@@ -356,9 +356,21 @@ ones in the Vale, the first meeting, the loading screen, the icon. `docs/rig3d-p
   one canvas pixel.
 - **`gen_pals.py` leaves any species with a `density` alone**; `bake_pals.py --install` refuses if the registry's
   layout and the kind's disagree.
-- **Not done:** the trot plays at one rate whatever the speed, as the old one did, so the paws slide at a run.
 
-Next, the cat, rabbit, wolf and bird the same way.
+**No more sliding paws (2026-12-22).** The legs used to keep their own time (10 frames a second) whatever the speed, so
+the ground slid by under them: a stride of the trot covers 17 px and your companion walks beside you at 118 px/s.
+
+- **The legs follow the ground covered,** not a clock. While a paw is down it goes back exactly as fast as the animal
+  goes forward, so a gait's stride is its paw's travel over the share of the stride it is down (`Gait.stride()`); the
+  game is told each one (`gaits` in `data/pals.json`) and pure `StrideClock` (`scripts/world`) turns the legs over by
+  distance. `bake_pals.py --install` refuses if the two disagree.
+- **A run.** At 118 px/s the trot would need seven strides a second, a blur; a real fox changes gait instead. So the rig
+  has a gallop, 39 px a stride (three a second beside you), taken up at 72 px/s and dropped under 60. It's 8 more
+  columns at the end of the sheet; the trot and idle are unchanged. The hand-drawn animals keep their clock until
+  they're rigged.
+- `docs/rig3d-phase3/fox_stride.gif`: before and after, at half speed. Tests: `test_stride_clock`.
+
+Next, the wolf, then the cat, rabbit and bird.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

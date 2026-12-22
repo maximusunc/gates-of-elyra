@@ -34,6 +34,8 @@ static func _test_sheets_fit_the_registry() -> int:
 			var sheet: Dictionary = info["sheet"]
 			var size := (info["tex"] as Texture2D).get_size()
 			var cols := int(sheet["cols"]) + int(sheet["idle_cols"])
+			for g in sheet["gaits"]:
+				cols = maxi(cols, int(g["col"]) + int(g["frames"]))
 			var rows := maxi((sheet["rows"] as Dictionary).size(), int(sheet["fly_row"]) + 1)
 			var want := Vector2(cols * int(sheet["frame"][0]), rows * int(sheet["frame"][1]))
 			if size != want:

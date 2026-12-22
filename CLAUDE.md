@@ -173,7 +173,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
 > `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
 > an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
-> Tests: `test_pal_sheets`, `test_character_feet`.
+> Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
+> then running, so its paws don't slide; pass a drawer's own `stride` to `PalSprite.draw`.
+> Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
 
 > **Player revamp (2026-12, in progress):** players are drawn from one parametric rig (body sliders, layered
 > features, a **kind**: person, critter, dino, alien, robot) in a **style** the player chooses. Soft, Pixel and Button

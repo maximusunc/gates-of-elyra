@@ -130,6 +130,7 @@ var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
 var _form_sheet: Dictionary = {}
+var _stride := StrideClock.new()   # keeps its paws in step with the ground (an animal baked from a rig)
 var _solids: Array = []
 var _bounds := Rect2()
 var _body_radius := 6.0
@@ -1297,6 +1298,7 @@ func _draw() -> void:
 			"squash": _squash(),
 			"tilt": _listen_tilt(),
 			"reverse": backing and velocity.dot(facing) < 0.0,
+			"stride": _stride,
 			"offset": Vector2(0.0, -_perch_shown),
 		}, _form_sheet)
 		_draw_emotes()
@@ -1459,4 +1461,4 @@ func reflection_pose() -> Dictionary:
 	if _form_tex == null:
 		return {}
 	var facing := velocity.normalized() if velocity.length() > 6.0 else _look_dir
-	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time }
+	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time, "stride": _stride }

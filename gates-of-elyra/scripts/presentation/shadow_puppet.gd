@@ -26,6 +26,7 @@ var _last_pos := Vector2.ZERO
 var _have_last := false
 var _time := 0.0
 var _sheet: Dictionary = {}
+var _stride := StrideClock.new()
 
 
 func _init() -> void:
@@ -65,7 +66,7 @@ func _draw() -> void:
 		var spd := _speed
 		if species == "bird":
 			spd = 20.0   # a bird's shadow is in flight: the wing-beat cycle
-		PalSprite.draw(self, tex, { "look": look, "speed": spd, "time": _time }, _sheet["sheet"])
+		PalSprite.draw(self, tex, { "look": look, "speed": spd, "time": _time, "stride": _stride }, _sheet["sheet"])
 	else:
 		var layers: Array = caster.avatar_layers()
 		if not layers.is_empty():

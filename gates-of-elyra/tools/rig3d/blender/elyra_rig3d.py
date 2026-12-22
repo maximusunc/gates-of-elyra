@@ -7,13 +7,14 @@ sidebar) with these buttons:
 
   Build mannequin  a fresh scene: a blockout person with an armature, colour regions,
                    a "stand" and a "walk" action, a ground plane, a light and a preview camera
-  Build fox        the fox (Phase 3), from elyra_fox.py beside this file: "trot", "walk", "idle"
+  Build fox        the fox (Phase 3), from elyra_fox.py beside this file: "trot", "walk", "run", "idle"
+  Build wolf       the wolf, from elyra_wolf.py, with the same poses
   Check            lists everything that breaks the conventions (below), or says it's fine
   Export .glb      checks, then writes gates-of-elyra/assets/rig3d/<this file's name>.glb
   Preview camera   looks through the preview camera (roughly the game's view)
 
 It also runs without the interface, which is how it's tested:
-  blender --background --python elyra_rig3d.py -- build out.blend [person|fox]
+  blender --background --python elyra_rig3d.py -- build out.blend [person|fox|wolf]
   blender --background file.blend --python elyra_rig3d.py -- check
   blender --background file.blend --python elyra_rig3d.py -- export [out.glb]
 
@@ -175,7 +176,15 @@ def _load_beside(name):
 
 
 sculpt = _load_beside("elyra_sculpt")
-fox = _load_beside("elyra_fox")
+_load_beside("elyra_canid")
+fox = _load_beside("elyra_fox").ANIMAL
+wolf = _load_beside("elyra_wolf").ANIMAL
+
+
+def _animal(a, middle_z, view):
+    return {"bones": a.BONES, "non_deform": {"root"}, "sockets": a.SOCKETS, "regions": a.REGIONS,
+            "poses": {n: p[:2] for n, p in a.POSES.items()}, "required": ["trot", "run", "idle"], "middle_z": middle_z,
+            "view": view, "first": "trot", "animal": a}
 
 
 # Every kind the tools know. "middle_z" aims the preview camera; "first" is the action it plays when built.
@@ -183,9 +192,8 @@ KINDS = {
     "person": {"bones": BONES, "non_deform": NON_DEFORM, "sockets": SOCKETS, "regions": REGIONS,
                "pieces": PIECES, "poses": POSES, "required": ["stand"], "middle_z": 0.45, "view": 1.25,
                "first": "walk"},
-    "fox": {"bones": fox.BONES, "non_deform": {"root"}, "sockets": fox.BLENDER_SOCKETS, "regions": fox.REGIONS,
-            "poses": {n: p[:2] for n, p in fox.POSES.items()}, "required": ["trot", "idle"], "middle_z": 0.25,
-            "view": 1.1, "first": "trot", "animal": fox},
+    "fox": _animal(fox, 0.25, 1.1),
+    "wolf": _animal(wolf, 0.30, 1.35),
 }
 
 
@@ -228,9 +236,9 @@ def build_mannequin():
     return build("person")
 
 
-def build_fox():
-    """Replaces the scene with the blockout fox, its armature, actions, light and camera."""
-    return build("fox")
+def build_animal(kind):
+    """Replaces the scene with an animal: its skin, armature, actions, light and camera."""
+    return build(kind)
 
 
 def build(kind):
@@ -678,7 +686,7 @@ class ELYRA_OT_build(bpy.types.Operator):
 class ELYRA_OT_build_fox(bpy.types.Operator):
     bl_idname = "elyra.build_fox"
     bl_label = "Build fox"
-    bl_description = "Replace this scene with the blockout fox (everything in it is removed)"
+    bl_description = "Replace this scene with the fox (everything in it is removed)"
     bl_options = {"REGISTER", "UNDO"}
 
     def invoke(self, context, event):
@@ -687,8 +695,25 @@ class ELYRA_OT_build_fox(bpy.types.Operator):
     def execute(self, context):
         if context.object and context.object.mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
-        build_fox()
+        build_animal("fox")
         self.report({"INFO"}, "Fox built. Press Space to play its trot.")
+        return {"FINISHED"}
+
+
+class ELYRA_OT_build_wolf(bpy.types.Operator):
+    bl_idname = "elyra.build_wolf"
+    bl_label = "Build wolf"
+    bl_description = "Replace this scene with the wolf (everything in it is removed)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        if context.object and context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        build_animal("wolf")
+        self.report({"INFO"}, "Wolf built. Press Space to play its trot.")
         return {"FINISHED"}
 
 
@@ -723,7 +748,7 @@ class ELYRA_OT_camera(bpy.types.Operator):
 
     def execute(self, context):
         if context.scene.camera is None:
-            self.report({"WARNING"}, "No camera: build the mannequin or the fox first.")
+            self.report({"WARNING"}, "No camera: build the mannequin or an animal first.")
             return {"CANCELLED"}
         for area in context.screen.areas:
             if area.type == "VIEW_3D":
@@ -754,6 +779,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
         col = self.layout.column(align=True)
         col.operator(ELYRA_OT_build.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_fox.bl_idname, icon="ARMATURE_DATA")
+        col.operator(ELYRA_OT_build_wolf.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_camera.bl_idname, icon="CAMERA_DATA")
         col.separator()
         col.operator(ELYRA_OT_check.bl_idname, icon="CHECKMARK")
@@ -765,7 +791,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
             self.layout.prop(rig.animation_data, "action", text="")
 
 
-CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
+CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
 # The classes an earlier run of this script registered (kept in Blender, which outlives each run).
 _registered = bpy.app.driver_namespace.get("elyra_rig3d_classes", [])
 

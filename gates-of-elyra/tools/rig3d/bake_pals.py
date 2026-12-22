@@ -23,6 +23,7 @@ assets/pals/fox_0.png) with their Godot .import sidecars. Requires Pillow and nu
 """
 
 import argparse
+import importlib
 import json
 import os
 import shutil
@@ -194,6 +195,23 @@ def import_text(res_path):
     return gen_pals.import_text(res_path)
 
 
+def check_gaits(name, kind, entry):
+    """The game turns the legs over by the ground each stride covers (data/pals.json "gaits"); if that isn't the
+    stride the rig was posed with, the paws slide. Reads it off the rig's own description."""
+    sys.path.insert(0, os.path.join(HERE, "blender"))
+    rig = importlib.import_module("elyra_" + name)
+    first, at = {}, 0
+    for action, frames in kind["columns"]:
+        first[at] = (action, frames)
+        at += frames
+    for g in entry.get("gaits", []):
+        action, frames = first.get(g["col"], (None, 0))
+        gait = rig.ANIMAL.GAITS.get(action)
+        if gait is None or frames != g["frames"] or abs(gait.stride() - g["stride"]) > 0.15:
+            raise SystemExit("Not installed: data/pals.json has a gait of %s; the sheet has %s there, %d frames, "
+                             "%.1f px a stride." % (g, action, frames, gait.stride() if gait else 0))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("kind")
@@ -213,6 +231,7 @@ def main():
         if reads != makes:
             raise SystemExit("Not installed: these sheets have %dx%d cells at density %d and the game reads %dx%d at %d "
                              "(data/pals.json). Use --out to look at them." % (*makes, *reads))
+        check_gaits(a.kind, kind, entry)
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)

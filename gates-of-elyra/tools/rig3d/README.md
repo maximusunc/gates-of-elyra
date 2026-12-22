@@ -104,9 +104,10 @@ The fox is built, rigged, posed and baked; what it needs now is your eye. Its sh
 go in when you're happy with how it looks.
 
 **What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
-three actions, `trot` (8 frames), `walk` (8) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,
-`saddle` (the stripe down its back), `sock` (stockings and ear backs), `cream`, `nose` and `eyes`. Its measurements and movement are in `blender/elyra_fox.py`, and the skin is made
-by `blender/elyra_sculpt.py`. Open `elyra_rig3d.py` with Text > Open from this folder, so it finds the other two.
+four actions, `trot`, `walk` and `run` (8 frames each) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,
+`saddle` (the stripe down its back), `sock` (stockings and ear backs), `cream`, `nose` and `eyes`. Its measurements are in `blender/elyra_fox.py`, how a dog-like animal
+moves (shared with the wolf) in `blender/elyra_canid.py`, and the skin is made by `blender/elyra_sculpt.py`. Open
+`elyra_rig3d.py` with Text > Open from this folder, so it finds the others.
 
 **Baking it** (the same on Windows; Python needs `pip install numpy pillow`):
 
@@ -119,7 +120,8 @@ The first renders the model in Godot (a window opens for a moment) and writes th
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
 `--out` puts them in the game (then re-import: open the project in Godot once, or run it with `--headless --import`). A
 new animal needs `cell`, `density` and `stand_col` in its `data/pals.json` entry first, matching its kind file, as the
-fox has; it says so if they don't match. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
+fox has; it says so if they don't match. Its `gaits` (the ground each stride covers, so the paws don't slide)
+come from the rig: `Gait.stride()`. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
 screen and the icon.
 
 **Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go
