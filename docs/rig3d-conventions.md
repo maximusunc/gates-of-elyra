@@ -57,6 +57,9 @@ drawn is data: `gates-of-elyra/data/rig3d/<kind>.json`.
   tone too: a leg passing a leg); then a one-pixel outline in the outline colour.
 - **Small things need cheating**, as a pixel artist cheats: eyes bigger and further round the head than real ones,
   a snout long enough for the eye to sit behind it in profile. A part much narrower than a pixel disappears.
+- **In a true profile the muzzle hides the eye**, so a facing can turn the head a little: the third number of its entry in
+  `facings` is the dial `head_yaw` in degrees, given to the bones as in the `live` block below. The fox's sideways view
+  turns it 24 degrees toward us.
 
 ## Drawn live
 
@@ -72,8 +75,9 @@ from actions, so a kind says how its bones answer each **dial** of a pose (`Live
 - `gaps` is how far its lowest paw is drawn below the ground line for each of the 16 ways it faces. Don't guess it:
   `check_live.py` measures it.
 - Every dial has to be answered by some bone, and only real dials named: `tests/test_live_pose.gd` checks.
-- In a true profile the muzzle hides the eye, so looking to its side it's drawn with its head 24 degrees toward us
-  (`face_side`, in the `live_body` block of `data/companion.json`). Check that a new kind's eye shows at that turn.
+- Looking to its side, it too is drawn with its head 24 degrees toward us (`face_side`, in the `live_body` block of
+  `data/companion.json`). Check that a new kind's eye shows at that turn, and give its sheet the same one:
+  `tests/test_live_pose.gd` checks that the two agree.
 
 ## Files
 

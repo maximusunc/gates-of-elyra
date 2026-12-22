@@ -7,7 +7,8 @@ extends SceneTree
 ##
 ## Writes <out_dir>/<kind>_live_<coat>.png: the walk's frames across, the five facings down, in the live picture's own
 ## cell. It asks for each pose and reads the picture back once that same frame has been drawn, so a chain that finished a
-## frame late would show the pose before and fail. Also checks that the feet stand where the rig says they do.
+## frame late would show the pose before and fail. A facing that turns its head in the sheet (the third number of its
+## entry in "facings") turns it here too, by the same dial. Also checks that the feet stand where the rig says they do.
 
 
 func _initialize() -> void:
@@ -31,14 +32,17 @@ func _run() -> void:
 	var frames := rig.kind.walk_frames
 	var rest := PackedFloat32Array()
 	rest.resize(LivePose.COUNT)
-	var facings := [4, 2, 0, 14, 12]   # down, down-right, right, up-right, up: the sheet's rows
+	var facings: Array = rig.kind.data["facings"]   # the sheet's rows, down round to up
 	var fails := 0
 	for coat in (rig.kind.data["variants"] as Array).size():
 		rig.set_coat(coat)
 		var sheet := Image.create(cell * frames, cell * facings.size(), false, Image.FORMAT_RGBA8)
 		for r in facings.size():
+			var heading := posmod(roundi((90.0 - float(facings[r][1])) * LiveRig.HEADINGS / 360.0), LiveRig.HEADINGS)
+			var pose := rest.duplicate()
+			pose[LivePose.HEAD_YAW] = float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
 			for f in frames:
-				rig.show_pose(rest, facings[r], 1.0, f)
+				rig.show_pose(pose, heading, 1.0, f)
 				await RenderingServer.frame_post_draw
 				var img := rig.texture().get_image()
 				img.convert(Image.FORMAT_RGBA8)

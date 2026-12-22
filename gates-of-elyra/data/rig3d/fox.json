@@ -1,5 +1,5 @@
 {
-  "_comment": "How the fox is drawn from its 3D model (docs/3d-character-rigs-plan.md): baked into sheets by tools/rig3d/bake_pals.py, and live for the player's own companion (LiveRig, the 'live' block). The model is assets/rig3d/fox.glb (art-src/rig3d/fox.blend). The sheet is today's layout (data/pals.json): 32 px cells, the trot's 8 frames then the 16-frame idle, one row per right-handed facing. 'tones' says how each colour region is drawn: its colour role, the role it takes on the side away from the light (none: no shading), how far from the light a face must turn to take it (the dot of its normal with the light), its weight in the vote down to 1x, the role of its inside line where another part covers it, and whether a part of the same region covering it draws one too (self_lines: legs). 'variants' fill the roles: today's three coats from tools/pixelart/animals.py, plus the fixed eye and outline of tools/pixelart/generator.py.",
+  "_comment": "How the fox is drawn from its 3D model (docs/3d-character-rigs-plan.md): baked into sheets by tools/rig3d/bake_pals.py, and live for the player's own companion (LiveRig, the 'live' block). The model is assets/rig3d/fox.glb (art-src/rig3d/fox.blend). The sheet is today's layout (data/pals.json): 32 px cells, the trot's 8 frames then the 16-frame idle, one row per right-handed facing. A facing is its name, how far the model is turned (degrees) and, if it has a third number, the 'head_yaw' its head is turned by (the live block's dial, in degrees): seen from the side it looks a little our way, like the live one (companion.json's live_body.face_side), since a true profile hides its eye. 'tones' says how each colour region is drawn: its colour role, the role it takes on the side away from the light (none: no shading), how far from the light a face must turn to take it (the dot of its normal with the light), its weight in the vote down to 1x, the role of its inside line where another part covers it, and whether a part of the same region covering it draws one too (self_lines: legs). 'variants' fill the roles: today's three coats from tools/pixelart/animals.py, plus the fixed eye and outline of tools/pixelart/generator.py.",
   "model": "assets/rig3d/fox.glb",
   "cell": 32,
   "foot": 8,
@@ -15,7 +15,8 @@
     ],
     [
       "right",
-      90
+      90,
+      -24
     ],
     [
       "up_right",

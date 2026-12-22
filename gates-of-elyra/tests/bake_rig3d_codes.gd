@@ -6,8 +6,8 @@ extends SceneTree
 ## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
 ##
 ## <kind.json> (data/rig3d/) names the model, the cell size, where the feet stand in the cell, the camera's
-## elevation, the facings (the model turns; the camera and the light don't) and the columns (actions and their
-## frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
+## elevation, the facings (the model turns; the camera and the light don't; a facing may also turn its head, below) and
+## the columns (actions and their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
 ## game's size, and <kind>.codes.json, which says what each tone index in it is.
 ##
 ## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
@@ -84,6 +84,7 @@ func _run() -> void:
 	var sheet := Image.create(px * columns.size(), px * facings.size(), false, Image.FORMAT_RGBA8)
 	for r in facings.size():
 		scene.rotation = Vector3(0, deg_to_rad(float(facings[r][1])), 0)
+		var look := float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
 		for c in columns.size():
 			# Back to rest first: Blender's exporter leaves out a pose whose bones never leave rest, and a pose only
 			# sets the bones it moves, so without this the last pose would linger.
@@ -91,6 +92,7 @@ func _run() -> void:
 			ap.play(columns[c][0])
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
+			_look(skel, kind, look)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
 			var img := _vp.get_texture().get_image()
@@ -103,6 +105,22 @@ func _run() -> void:
 	f.close()
 	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
 	quit(0)
+
+
+## Turns its head `degrees` to its own left, over the pose, the way the live companion does (LiveRig): each bone that
+## answers the dial "head_yaw" takes its share, about the model's own upright.
+func _look(skel: Skeleton3D, kind: Dictionary, degrees: float) -> void:
+	if degrees == 0.0:
+		return
+	var bones: Dictionary = kind.live.bones
+	for bone in bones:   # parents first, so each one's turn carries the next
+		var share := float((bones[bone].get("yaw", {}) as Dictionary).get("head_yaw", 0.0))
+		if share == 0.0:
+			continue
+		var i := skel.find_bone(bone)
+		var over := skel.get_bone_global_pose(skel.get_bone_parent(i)).basis.get_rotation_quaternion()
+		var turn := Quaternion(Vector3.UP, deg_to_rad(degrees * share))
+		skel.set_bone_pose_rotation(i, (over.inverse() * turn * over * skel.get_bone_pose_rotation(i)).normalized())
 
 
 func _abs(p: String) -> String:

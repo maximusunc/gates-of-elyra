@@ -311,6 +311,10 @@ round than today's, and the diagonal facings are a little busy. Those are the ow
 **In the game (2026-12-22, the owner's yes).** Every fox comes from the model now: yours (drawn live, below), friends'
 and wild ones, the first-meeting flock, the pictures in the menus, the loading screens and the app icon.
 
+- **One change since the pictures above.** Seen exactly from the side, the baked fox had no eye, and on the loading
+  screen's dark blue its nose came loose from its head. So in that view the sheet now turns its head **24 degrees toward
+  us**, as the live fox does. That's the third number of the `right` facing in `data/rig3d/fox.json`; take it out and bake
+  again for the strict profile. `test_live_pose` checks that the sheet and the live fox turn by the same amount.
 - **The old way of drawing it is out of the way:** `tools/gen_pals.py` leaves alone any animal that has a
   `data/rig3d/<kind>.json`, or it would draw over the baked sheets from the old ASCII art.
 - **To change the fox from here on:** `bake_pals.py fox --install`, then `tools/gen_loading.py`, since the web page, the
@@ -354,10 +358,10 @@ in steps, so nothing shimmers and a companion standing still is hardly redrawn.
   wasn't welcome.
 - A dash round you ends in a play bow. On point it lifts a paw and holds its tail out. Listening, it cocks its head.
 - Small life of its own: breath, blinks, an ear flicked now and then, a slow blink at you when all is well.
-- It keeps its face to us where it can. It doesn't settle with its back square to the viewer. And looking at something to
-  its side, its head is drawn 24 degrees toward us, as anyone draws a profile, because a true one hides its eye. What's
-  really behind it, it really looks at, and pointing or listening it hardly bends the truth, since there the direction is
-  the message.
+- It keeps its face to us where it can. It doesn't settle with its back square to the viewer. And looking at something
+  to its side, its head is drawn 24 degrees toward us, as anyone draws a profile, because a true one hides its eye (its
+  sheet does the same, so a friend sees the same fox). What's really behind it, it really looks at, and pointing or
+  listening it hardly bends the truth, since there the direction is the message.
 
 **Finer choices, open for review:** all of the above, and every number in the `live_body` block of `data/companion.json`
 (1 to 3 s of standing before it sits, if it means to stay 3 s more; a neck that reaches 78 degrees; how far its tail

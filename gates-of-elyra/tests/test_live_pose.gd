@@ -33,6 +33,7 @@ static func run_all() -> int:
 	fails += _test_holding_still_is_cheap()
 	fails += _test_same_seed_same_poses()
 	fails += _test_every_model_answers_every_dial()
+	fails += _test_the_sheet_turns_its_head_alike()
 	fails += _test_bones_go_where_godot_puts_them()
 	return fails
 
@@ -435,6 +436,20 @@ static func _test_every_model_answers_every_dial() -> int:
 		fails += _ok(missing.is_empty() and strange.is_empty(), "the %s answers every dial, and no others %s" % [m, str(missing + strange) if missing.size() + strange.size() > 0 else ""])
 		var k: LiveRig.Kind = LiveRig._kind(m)
 		fails += _ok(k.bones.size() == bones.size() and k.walk_frames == 8 and k.gaps.size() == LiveRig.HEADINGS, "it has all its bones, its stride and where its feet land each way")
+	return fails
+
+
+## Yours is drawn live and a friend's from its sheet: seen from the side, both have their face a little toward us, by the
+## same amount.
+static func _test_the_sheet_turns_its_head_alike() -> int:
+	var fails := 0
+	for species in _models():
+		var kind := WorldData.load_json(LiveRig.DIR + species + ".json")
+		for f: Array in kind["facings"]:
+			var p := _pose(Vector2.from_angle(deg_to_rad(90.0 - float(f[1]))))
+			_hold(p, 0.6, { "behavior": "wander", "velocity": Vector2.from_angle(p.heading) * 40.0 })
+			var turned := float(f[2]) if f.size() > 2 else 0.0
+			fails += _ok(is_equal_approx(p.dials[LivePose.HEAD_YAW], turned), "walking %s, %s's head is turned %d degrees, live and in its sheet" % [String(f[0]).replace("_", " and "), species, absf(turned)])
 	return fails
 
 
