@@ -29,7 +29,8 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
 ##         PalView.foot_gaps: the drawn feet land exactly on the origin), hover (px a floater's underside is drawn
-##         above it), size (the species' size, for hover).
+##         above it), size (the species' size, for hover), faces_itself (one cell, already facing the right way: a
+##         companion drawn live, LiveRig).
 ##
 ## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
 ## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
@@ -58,7 +59,10 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var rf := _facing_row(look, rows)
 	var row := int(rf[0])
 	var flip := bool(rf[1])
-	if moving and fly_row >= 0:
+	if bool(cfg.get("faces_itself", false)):
+		row = 0
+		flip = false
+	elif moving and fly_row >= 0:
 		# Airborne cycle reads as a profile: face strictly left/right of travel.
 		row = fly_row
 		flip = look.x < 0.0

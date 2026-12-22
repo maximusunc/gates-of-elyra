@@ -347,6 +347,19 @@ not a blocker** — pick it up if/when a shared world wants it.
 > most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
 > "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
+> **Your companion, drawn live (2026-12-21, built, switched off):** the owner's decision: your OWN companion is drawn from
+> its 3D model as you play, and everyone else's stays on sheets. So its pose can answer the moment: its head follows its
+> eyes while its body walks on (always with its face in view, unless it looks at something behind it), it looks up at you,
+> its tail and ears carry its mood, it sits when it means to stay, lies down, stretches, bows, points. Pure `LivePose`
+> (`scripts/world`) turns plain facts into dials; `LiveRig` turns the dials into bones and a picture in the baker's own
+> pixel look (`data/rig3d/<kind>.json`, `assets/rig3d_*.gdshader`); `LiveBody` gives it to `CompanionView` in place of the
+> sheet. **A pose is only ever a picture:** it never moves or delays the companion. Only the fox has a model; any other
+> shape, Clickton's bricks and whatever needs a whole sheet (`form_sheet_info`) use the sheet. Off (`live_body.enabled` in
+> `data/companion.json`) until the owner approves the fox's look; Developer mode offers "Companion drawn live (dev)", and
+> the debug readout has a "body:" line. Tests: `test_live_pose`, `smoke_live_body`, `tools/rig3d/check_live.py` (live
+> against baked, pixel by pixel); look with `tests/shot_live_pose.gd` and `tests/film_companion.gd`. See
+> `docs/3d-character-rigs-plan.md`, "Drawn live".
+
 > **The first meeting (2026-08):** a brand-new (or freshly reset) companion is no longer simply
 > *issued* — it's **found**. An unmet companion (`CompanionSelf.met`, server-saved) starts hidden in a
 > small flock of wild, **shape-shifting** creatures milling around the player (every animal re-rolls

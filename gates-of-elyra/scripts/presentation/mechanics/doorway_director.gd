@@ -265,7 +265,7 @@ func _draw_figure(ci: CanvasItem) -> void:
 	SoftGlow.draw(ci, feet + Vector2(0, 0.5), 9.0 * s, Color(0.17, 0.16, 0.36, 0.30), 0.35)
 	var look := Vector2.UP if String(_figure.get("facing", "up")) == "up" else Vector2.DOWN
 	var walking := bool(_figure.get("walking", false))
-	var pose := _companion.reflection_pose()
+	var pose := _companion.form_sheet_info()   # its sheet, which can face into the picture and back out of it
 	if pose.is_empty():
 		_draw_plain_figure(ci, feet, s, tint)
 		return

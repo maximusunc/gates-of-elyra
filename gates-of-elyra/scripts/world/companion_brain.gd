@@ -118,6 +118,7 @@ var _pending_command_meta: Dictionary = {}
 var _attention := CompanionAttention.new()
 var _self: CompanionSelf
 var _actions: Array
+var _roaming: CompanionActions.WanderAction = null
 var _arbiter: CompanionArbiter
 var _behavior := "idle"
 # A read-only snapshot of the last decision, for the debug overlay. Plain numbers
@@ -154,6 +155,9 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
+	for action in _actions:
+		if action is CompanionActions.WanderAction:
+			_roaming = action
 	_arbiter = CompanionArbiter.new()
 	_intent = IntentGuess.new(cfg.get("anticipate", {}).get("guess", {}))
 	_gaze = CompanionGaze.new(cfg.get("alive", {}).get("gaze", {}))
@@ -162,6 +166,12 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 
 func behavior() -> String:
 	return _behavior
+
+
+## How long it means to stay about where it is before it potters off by itself (seconds). Read-only, for its pose: one
+## that's staying sits down. You setting off, an order or something it notices can change it, of course.
+func staying_for() -> float:
+	return _roaming.staying_for(_cfg) if _roaming != null else 0.0
 
 
 ## The companion's persistent identity, for the presentation layer to save.

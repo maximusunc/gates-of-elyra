@@ -9,6 +9,7 @@ extends Node
 ## - The bond grows at companion.json's bond.dev_time_scale instead of bond.time_scale (CompanionView).
 ## - The debug readout (F3) and the inside view (P) are remembered across worlds while it's on
 ##   (world_controller), instead of resetting every time the world scene is rebuilt.
+## - Your companion can be drawn live from its 3D model (CompanionView.set_live_body), remembered the same way.
 ##
 ## Client-only on purpose: server-enforced timings (chopping, regrowth, the house build) are left alone.
 
@@ -17,9 +18,11 @@ signal changed(on: bool)
 const SETTINGS_PATH := "user://settings.json"
 
 var on := false
-## Remembered only while dev mode is on: whether the debug readout and the inside view were left up.
+## Remembered only while dev mode is on: whether the debug readout and the inside view were left up, and whether your
+## companion was left being drawn live.
 var debug_readout := false
 var inside_view := false
+var live_body := false
 
 
 func _ready() -> void:
@@ -27,6 +30,7 @@ func _ready() -> void:
 	on = bool(s.get("dev_mode", false))
 	debug_readout = bool(s.get("dev_debug_readout", false))
 	inside_view = bool(s.get("dev_inside_view", false))
+	live_body = bool(s.get("dev_live_body", false))
 
 
 func set_on(value: bool) -> void:
@@ -57,10 +61,19 @@ func remember_inside_view(value: bool) -> void:
 	_save()
 
 
+## Your companion was switched to being drawn live, or back to its sheet; remember it (only while dev mode is on).
+func remember_live_body(value: bool) -> void:
+	if not on or value == live_body:
+		return
+	live_body = value
+	_save()
+
+
 ## Load-modify-save, so the other keys kept in settings.json (volume, Ohmstead bests) are untouched.
 func _save() -> void:
 	var s := SaveStore.load_json(SETTINGS_PATH)
 	s["dev_mode"] = on
 	s["dev_debug_readout"] = debug_readout
 	s["dev_inside_view"] = inside_view
+	s["dev_live_body"] = live_body
 	SaveStore.save_json(SETTINGS_PATH, s)

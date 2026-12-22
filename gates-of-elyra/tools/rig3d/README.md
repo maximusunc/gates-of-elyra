@@ -7,9 +7,12 @@ game renders them itself, in Godot.
 - `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with its buttons: **Build mannequin**,
   **Build fox**, **Preview camera**, **Check** and **Export .glb**. The conventions it checks are in
   `docs/rig3d-conventions.md`.
-- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3). `kinds/<kind>.json`
-  says how: the sheet's layout, the colour of each region, every coat.
+- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
+  `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
 - `compare_pals.py`: pictures of a bake beside today's sheets, still and moving.
+- `check_live.py`: your own companion can also be drawn **live** from its model (the plan's "Drawn live"). This checks,
+  pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
+  whichever way it faces.
 
 Where things go:
 
@@ -19,9 +22,9 @@ Where things go:
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
 | What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
 
-`assets/rig3d/` has a `.gdignore`, so Godot doesn't import the models and they don't go into the web download. The
-animals are baked into sheets ahead of time; when players are drawn live from their model (Phase 5), the folder
-starts being imported.
+Godot imports the animals' models, because your own companion can be drawn live from one: the fox adds about 50 KB to the
+web download. The mannequin isn't imported (its `.import` file says `skip`), so it adds nothing. Everyone else's animals
+are baked into sheets ahead of time.
 
 ## Phase 0: your first evening in Blender
 
@@ -87,7 +90,7 @@ the game.
    words, or says all is well. Try breaking something on purpose (in Object mode, press **G** to move the whole
    armature, then **Check**), read the message, then Ctrl+Z.
 2. Save, then click **Export .glb**. It writes `gates-of-elyra/assets/rig3d/mannequin.glb`.
-3. (Godot no longer shows it: `assets/rig3d/` is kept out of the game for now, see above.)
+3. (Godot doesn't show the mannequin: it's kept out of the game, see above.)
 
 ### 6. Optional: make a pose of your own
 

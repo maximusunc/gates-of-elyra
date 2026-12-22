@@ -524,7 +524,8 @@ behaviour reads how it feels.
 
 - **Ears and tail.** The animal sheets can only show posture, spring and sway; the older
   procedural rig still shows ears and tail from the fast feelings. Real ear and tail
-  carriage needs art (with A-3).
+  carriage needs art (with A-3). *(Since 2026-12-21 a companion drawn live from its 3D
+  model has both: see A-3.)*
 - **The shape reads the core as an addition**, not instead of L-1's own measures.
 - **Needs as motives** is only the four leans on the mood; wants are felt only when turned
   down or carried through.
@@ -1170,7 +1171,7 @@ what its eyes are on. **Tests:** `test_companion_alive`.
 - Nobody has watched it in a running game. Every number is a first guess.
 - An animal's sprite faces the way it walks, so the wandering gaze only shows while it
   is standing or lying (or in the classic rig's eyes). Turning its head while walking
-  needs art (A-3).
+  needs art (A-3). *(Drawn live from its 3D model, it does: see A-3.)*
 - Lying down reuses the pose made for Dozewood's nap.
 - A frisk is the only outlet for play.
 - Needs are not saved: every session starts fresh, and a portal hop only tops energy up
@@ -1188,6 +1189,14 @@ apart; that needs are not saved.
 Sniff the ground, scratch, stretch, shake, sit, yawn, turn its head, chosen by its needs
 and the place. The expensive one: new poses per animal through the pixel-art pipeline
 (`tools/pixelart/gait.py`). Probably the item that matters most on screen.
+
+**Partly there (2026-12-21), by another road.** Your own companion can now be drawn live from
+its 3D model, so its pose is worked out as you play instead of drawn ahead
+(`docs/3d-character-rigs-plan.md`, "Drawn live"). It sits when it means to stay, stretches after
+a long rest, turns its head to what its eyes are on, and its ears and tail carry its mood.
+Switched off until the owner is happy with how the fox looks, and only the fox has a model.
+**Still open:** sniffing the ground, scratching, shaking itself and yawning; and choosing these
+by its needs and the place (today they follow from what it's already doing).
 
 #### A-4 ✅ Steadier, and a look before it goes (built 2026-12)
 

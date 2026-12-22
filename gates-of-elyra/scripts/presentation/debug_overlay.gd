@@ -75,6 +75,10 @@ func _format(d: Dictionary) -> String:
 			str(yo["seems"]), float(yo["pace"]), float(yo["restless"]), int(yo["passed"]),
 			", ".join(PackedStringArray(yo["tastes"])) if not (yo["tastes"] as Array).is_empty() else "-",
 			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
+	var bo: Variant = d.get("body", {})
+	if bo is Dictionary and not (bo as Dictionary).is_empty():
+		lines.append("body: %s   facing %d of 16, head turned %+d" % [str(bo["posture"]), int(bo["facing"]), int(float(bo["head"]))] \
+			if bool(bo["drawn"]) else "body: no 3D model of a %s yet" % str(bo["shape"]))
 	var xp: Variant = d.get("expects", {})
 	if xp is Dictionary and not (xp as Dictionary).is_empty():
 		lines.append("expects: %s   here %ds of a usual %s   last surprise: %s   (%d things)" % [

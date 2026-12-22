@@ -1,0 +1,163 @@
+extends SceneTree
+## Dev tool: film your companion in a real world, with its real mind, both ways at once: drawn live from its 3D model
+## (LiveBody) and from its sheet as it is without that, the very same moment twice over, so the two can be compared.
+## Needs a real renderer (not --headless), and --fixed-fps so a slow machine films at the right speed:
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --audio-driver Dummy --resolution 1280x720 \
+##     --fixed-fps 60 --script res://tests/film_companion.gd -- <fixture> <kind> <out_dir> <x,y> [bond=0.6] [every=5] [160x110] [on=it] [script]
+## <script> is what YOU do, a comma-separated list: r1.5 (walk right 1.5 s; also l u d and the diagonals ru rd lu ld), w4
+## (stand 4 s), pet, call. And what a world would ask of it: rest5 (lie down; sleep5 with its eyes shut) until up, point3 (at
+## something up to its left), listen3 (to a sound down to its left). skip40 lets 40 s go by unfilmed (just arrived, it's too
+## excited to sit). Writes <out_dir>/live_0000.png and sheet_0000.png..., the part of the view round the two of you (that
+## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair.
+
+const WAYS := { "r": Vector2(1, 0), "l": Vector2(-1, 0), "u": Vector2(0, -1), "d": Vector2(0, 1),
+	"ru": Vector2(1, -1), "rd": Vector2(1, 1), "lu": Vector2(-1, -1), "ld": Vector2(-1, 1) }
+
+var _world: Node
+var _comp: CompanionView
+var _frames := 0
+var _args: PackedStringArray
+var _kind := "fox"
+var _out := ""
+var _at := Vector2.ZERO
+var _bond := 0.6
+var _every := 5
+var _size := Vector2i(160, 110)
+var _beats: Array = []         # [{ do, t }]
+var _beat_t := 0.0
+var _n := 0
+var _view := Vector2.INF       # where the film looks, easing after the two of them
+var _shown: LiveBody           # set aside while the sheet's turn is filmed
+var _filming := false
+var _on_it := false
+var _there := Vector2.ZERO     # what it's pointing at, or listening to
+
+
+func _initialize() -> void:
+	_args = OS.get_cmdline_user_args()
+	_kind = _args[1]
+	_out = _args[2]
+	DirAccess.make_dir_recursive_absolute(_out)
+	var xy := _args[3].split(",")
+	_at = Vector2(float(xy[0]), float(xy[1]))
+	for a in _args.slice(4):
+		if a.begins_with("bond="):
+			_bond = float(a.substr(5))
+		elif a.begins_with("every="):
+			_every = int(a.substr(6))
+		elif a == "on=it":
+			_on_it = true
+		elif a.contains("x") and a.split("x").size() == 2:
+			_size = Vector2i(int(a.split("x")[0]), int(a.split("x")[1]))
+		else:
+			for b in a.split(","):
+				var word := b.rstrip("0123456789.")
+				_beats.append({ "do": word, "t": float(b.substr(word.length())) if b.length() > word.length() else 0.1 })
+
+
+func _process(delta: float) -> bool:
+	_frames += 1
+	if _world == null:
+		var router := root.get_node("/root/WorldRouter")
+		var net := root.get_node("/root/Net")
+		var id := "5407e5ee-0000-4000-8000-000000000001"
+		net.prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/%s.json" % _args[0]))
+		router.current_world = id
+		router.arrival_portal_id = ""
+		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
+		root.add_child(_world)
+		net.emit_signal("world_spec_unchanged", id)
+		return false
+	if _filming:
+		return false
+	paused = false
+	if _frames < 100:
+		return false
+	if _frames == 100:
+		for n in ["UI", "DebugOverlay"]:
+			(_world.get_node(n) as CanvasLayer).visible = false
+		_comp = _world._companion
+		_comp._brain.get_self().bond = _bond
+		_comp.set_live_body(true)
+		_comp.instruct_form(_kind, 0)
+		_comp._form.postpone_drift(1000.0)
+		_comp._emotes.clear()
+		_world._player.position = _at
+		_comp.position = _at + Vector2(-34, 12)
+		return false
+	if _frames < 130:
+		return false
+	if _beats.is_empty():
+		print("filmed %d pictures" % _n)
+		quit()
+		return true
+	var skipping: bool = _beats[0].do == "skip"
+	_act(delta)
+	if _frames % _every == 0 and not skipping:
+		_film()
+	return false
+
+
+func _act(delta: float) -> void:
+	var b: Dictionary = _beats[0]
+	if _beat_t == 0.0:
+		var way: Vector2 = WAYS.get(b.do, Vector2.ZERO)
+		for k in [["ui_right", way.x > 0], ["ui_left", way.x < 0], ["ui_down", way.y > 0], ["ui_up", way.y < 0]]:
+			if k[1]:
+				Input.action_press(k[0])
+			else:
+				Input.action_release(k[0])
+		if b.do == "pet":
+			_comp.issue_command("pet")
+		elif b.do == "call":
+			_comp.issue_command("come")
+		elif b.do in ["rest", "sleep", "up"]:
+			_comp.set_resting(b.do != "up")
+			_comp.set_asleep(b.do == "sleep")
+		_there = _comp.position + (Vector2(-70, 40) if b.do == "listen" else Vector2(-70, -45))
+	if b.do == "point":
+		_comp.point_at(_there, 1.0)
+	elif b.do == "listen":
+		_comp.listen_toward(_there, 1.0)
+	_beat_t += delta
+	if _beat_t >= b.t:
+		_beats.pop_front()
+		_beat_t = 0.0
+		if b.do == "point":
+			_comp.point_at(_there, 0.0)
+
+
+## This moment, drawn live; then, with everything held still, the same moment drawn from its sheet.
+func _film() -> void:
+	_filming = true
+	await RenderingServer.frame_post_draw
+	_grab("live")
+	paused = true
+	_shown = _comp._live
+	_comp._live = null
+	_comp.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_grab("sheet")
+	_comp._live = _shown
+	paused = false
+	_n += 1
+	_filming = false
+
+
+func _grab(which: String) -> void:
+	var img := root.get_texture().get_image()
+	var zoom := float(img.get_width()) / root.get_visible_rect().size.x
+	if which == "live":
+		var mid := _on_screen(_comp) if _on_it else (_on_screen(_world._player) + _on_screen(_comp)) * 0.5
+		mid += Vector2(0, -10)
+		_view = mid if _view == Vector2.INF or _on_it else _view.lerp(mid, 0.12)
+	var size := Vector2i(Vector2(_size) * zoom)
+	var corner := (Vector2i((_view * zoom).round()) - size / 2).clamp(Vector2i.ZERO, img.get_size() - size)
+	img.get_region(Rect2i(corner, size)).save_png(_out.path_join("%s_%04d.png" % [which, _n]))
+
+
+## Where this stands in the picture: from above, or as the inside view shows it.
+func _on_screen(node: Node2D) -> Vector2:
+	var at := PerspectiveView.to_screen(node, node.global_position)
+	return Vector2(at.x, at.y)

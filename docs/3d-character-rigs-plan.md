@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3, the fox, built and awaiting the owner's look)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3, the fox, built and awaiting the owner's look; your own companion drawn live, built and switched off until then)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -32,7 +32,8 @@ are the interface. A 3D player is just a new drawer of the same look map. The se
 
 **The important difference:**
 - **Companions are a finite set**, so they can be **baked offline** into PNGs and committed, exactly like today.
-  The game's runtime doesn't change at all.
+  The game's runtime doesn't change at all. (Since 2026-12-21 there's one exception, your **own** companion: see "Drawn
+  live" under Phase 3.)
 - **Players are effectively unlimited** (any colour, any slider, kinds, features, five styles), so they can't be
   baked ahead. Godot has to **render the 3D model into the sheet while the game runs**, the way `RigSheets`
   already draws the 2D rig into an offscreen viewport. Godot is a 3D engine too, so it can do this: a
@@ -277,7 +278,7 @@ The owner approved going ahead, with the camera at 20 degrees, and had run the P
 in `art-src/rig3d/`). Built:
 
 - **The contract** (most of Phase 2, written as the fox needed it): `docs/rig3d-conventions.md`. The pose manifest
-  is a kind's bake description, `gates-of-elyra/tools/rig3d/kinds/<kind>.json`, rather than one shared file.
+  is a kind's bake description, `gates-of-elyra/data/rig3d/<kind>.json`, rather than one shared file.
 - **Kinds in the Blender tool:** **Build fox** beside Build mannequin; **Check** reads the armature's kind and checks
   that kind's bones, regions and poses.
 - **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): sized from today's sheets (about 25 px nose to
@@ -311,6 +312,76 @@ draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf a
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.
+
+#### Drawn live: your own companion (2026-12-21)
+
+**Owner's decision (2026-12-21):** your own companion is drawn **live** from its 3D model while you play. Everyone else's
+companion, the ambient animals and the first-meeting flock stay on sheets. **Built, and switched off.** Not
+decided: whether the fox looks right, and when this is switched on.
+
+**Why.** A sheet only holds poses made ahead of time, and they multiply: every turn of the head, times every tail, times
+every facing. The companion's mind already decides things no sheet could show: what its eyes are on while it walks, how
+glad or unsure it is, that it's listening. Drawn live, its pose is worked out from those as they happen, so they show in
+its body. It's worth it for the one companion you spend the whole game beside, and one is cheap.
+
+**How it works.** Three parts, and none knows the inside of the next:
+
+| Part | What it does | Where |
+|---|---|---|
+| **The pose** (`LivePose`) | Plain facts in (its speed, where its eyes are, its mood, what it's doing), twenty **dials** out (how far it's sitting, which way its head is turned, where its tail is). Pure logic, tested without a screen | `scripts/world/live_pose.gd` |
+| **The bones and the picture** (`LiveRig`) | Turns the dials into bones, the way `data/rig3d/<kind>.json` says, and draws the model by the baker's own steps (tones at 4x, the vote, the clean-up and outline), on the graphics chip, in three tiny offscreen pictures | `scripts/presentation/rig3d/live_rig.gd`, `assets/rig3d_code.gdshader`, `rig3d_vote.gdshader`, `rig3d_finish.gdshader` |
+| **The hook** (`LiveBody`) | Asks for a new pose when one is due and gives `CompanionView` the picture in place of its sheet | `scripts/presentation/rig3d/live_body.gd` |
+
+Two rules it keeps. A pose is **only ever a picture**: called while it's lying down, it is walking in the same moment,
+whatever it looked like before. And it's drawn like **pixel animation, not film**: a dozen poses a second, every dial moving
+in steps, so nothing shimmers and a companion standing still is hardly redrawn.
+
+**What shows now**
+
+- Its head follows its eyes while its body walks on: it checks on you, minds the road, then looks again, and looks up at
+  you when you're close. Standing, a glance is only its head; if it keeps looking, its body comes round to stand easily.
+- When it means to stay it sits down. Its mind knows when it next plans to potter off (`CompanionBrain.staying_for`), so it
+  doesn't sit only to get up again. Resting, it lies down by way of sitting, and has a good stretch after a long rest.
+- Its tail and ears carry its mood: up and wagging when it's glad, low when it isn't, ears back when it's unsure or a pet
+  wasn't welcome.
+- A dash round you ends in a play bow. On point it lifts a paw and holds its tail out. Listening, it cocks its head.
+- Small life of its own: breath, blinks, an ear flicked now and then, a slow blink at you when all is well.
+- It keeps its face to us where it can. It doesn't settle with its back square to the viewer. And looking at something to
+  its side, its head is drawn 24 degrees toward us, as anyone draws a profile, because a true one hides its eye. What's
+  really behind it, it really looks at, and pointing or listening it hardly bends the truth, since there the direction is
+  the message.
+
+**Finer choices, open for review:** all of the above, and every number in the `live_body` block of `data/companion.json`
+(1 to 3 s of standing before it sits, if it means to stay 3 s more; a neck that reaches 78 degrees; how far its tail
+answers its mood). Drawn live it also isn't dimmed or squashed when it's low, sighs or hops, since its pose says that now.
+
+**When it uses its sheet anyway:** in a shape with no model yet (only the fox has one); in Clickton, which rebuilds the sheet
+out of bricks; and wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in
+Lingerlong's painting: `form_sheet_info`).
+
+**To see it:** Developer mode, then "Companion drawn live (dev)" in the menu's Developer row, with your companion a fox.
+`live_body.enabled` in `data/companion.json` switches it on for everybody. It's best switched on together with the new baked fox:
+until then friends see today's cream fox where you see the red one.
+
+**Checked (2026-12-22):**
+
+- **Against the baked sheet,** pixel by pixel, in all three coats and every way it faces: the same picture, with its feet on
+  the ground.
+- **In a browser** (the project's own Web preset in Chromium, WebGL2 in software): it works. 31 of 11,313 pixels come out
+  differently, all along edges. **Not tried on a real phone.**
+- **What it costs:** 5 ms to make ready on a desktop and 40 ms in the browser, and there about a quarter of a second more,
+  once, for the first picture. After that a pose takes under 0.1 ms, at most 16 times a second, and a new picture is only
+  drawn when the pose has changed: about 14 a second walking, one or two standing.
+- **In play:** filmed beside its sheet in every world and at home. In four two-minute runs it sat for 3 to 22% of the time,
+  and never stood with its neck craned round for more than about 3.5 s.
+
+**Adding the next animal:** once its model is built and baked, give its `data/rig3d/<kind>.json` a `live` block
+(`docs/rig3d-conventions.md`, "Drawn live"), copying the fox's as a start, and run `tools/rig3d/check_live.py <kind>`, which
+measures its `gaps` and compares the live picture with the baked one. `tests/shot_live_pose.gd` draws every pose in a strip,
+and `tests/film_companion.gd` films it in a real world beside its sheet.
+
+**Not done:** a sniffing pose, scratching, shaking itself, carrying, and curling up against you (A-3 and M-4 in
+`docs/companion-design.md`); and anything a friend could see, since theirs is a sheet on your screen and yours on theirs.
 
 ### Phase 4 — The player's base body (the person kind)
 

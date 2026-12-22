@@ -130,6 +130,12 @@ var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
 var _form_sheet: Dictionary = {}
+# DRAWN LIVE (LiveBody): the local companion's own body, posed and drawn from its 3D model instead of from its sheet,
+# where its shape has one. null when that's off, on a friend's puppet, and without a screen.
+var _live: LiveBody = null
+var _look_to := Vector2.ZERO    # from it to what its eyes are on right now
+var _at_you := false            # ...and that's its player
+var _asleep := false            # out like a light (Dozewood's nap), not just lying down
 var _solids: Array = []
 var _bounds := Rect2()
 var _body_radius := 6.0
@@ -396,6 +402,7 @@ func glance_toward(world_pos: Vector2) -> void:
 	_hint_look_pos = world_pos
 	_hint_look_t = 1.2
 	_perk = maxf(_perk, 0.6)
+	_cue("perk")
 
 
 ## A small burst of delight at something, presentation only: it turns to look, perks right up and
@@ -480,6 +487,47 @@ func is_resting() -> bool:
 	return _rest_on
 
 
+## It has dropped off (true) or woken: eyes shut, head down. Only a companion drawn live shows it. Presentation.
+func set_asleep(on: bool) -> void:
+	_asleep = on
+
+
+## Draw the local companion LIVE from its 3D model (LiveBody), or from its sheet as everyone else's is. A shape with no
+## model yet, a world that rebuilds everyone out of bricks and a machine with no screen keep the sheet either way.
+func set_live_body(on: bool) -> void:
+	if not _is_local or on == (_live != null) or (on and not LiveBody.can_draw()):
+		return
+	if not on:
+		_live.queue_free()
+		_live = null
+		return
+	_live = LiveBody.new()
+	_live.name = "LiveBody"
+	add_child(_live)
+	_live.setup(_cfg.get("live_body", {}), available_form_species())
+	_live.face(_look_dir)
+	_live.wear(_form_species, _form_variant)
+
+
+func is_live_body() -> bool:
+	return _live != null
+
+
+func live_body_by_default() -> bool:
+	return bool(_cfg.get("live_body", {}).get("enabled", false))
+
+
+## A beat for the live body to feel (the sheet has its squash instead).
+func _cue(kind: String) -> void:
+	if _live != null:
+		_live.cue(kind)
+
+
+## Is what's on the screen right now drawn live? (Bricks are cut from a sheet, once: BrickLook.)
+func _drawn_live() -> bool:
+	return _live != null and _live.showing() and not has_meta("brick_cell")
+
+
 ## Hop up onto `spot` (a chair, a tabletop; `lift` px above the floor) and rest there (set_resting(true) too).
 ## Presentation only: the body goes there past any furniture, and comes back down to where it was on unperch().
 func perch(spot: Vector2, lift: float) -> void:
@@ -517,7 +565,7 @@ func anchor(name: String) -> Vector2:
 		return Vector2.ZERO
 	if _form_tex == null:   # the classic procedural rig, a small body
 		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
-	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown)
+	return CharacterAnchors.of_animal(_live.sheet() if _drawn_live() else _form_sheet, name, _perch_shown)
 
 
 func is_perched() -> bool:
@@ -771,6 +819,7 @@ func _ready() -> void:
 		if bool(_cfg.get("gait", {}).get("enabled", false)):
 			_gait = GaitRough.new(_cfg["gait"])
 		_init_daemon_form()
+		set_live_body(live_body_by_default())
 	if _style == null:
 		_style = ArtStyle.load_style()
 
@@ -832,8 +881,29 @@ func _process(delta: float) -> void:
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
+	if _live != null and visible and _live.due(delta):
+		_hold_live(String(intent["behavior"]))
 	queue_redraw()
 
+
+## How it holds itself, drawn live: the plain facts its body goes by (LivePose.update lists them).
+func _hold_live(behavior: String) -> void:
+	_live.hold({
+		"velocity": velocity,
+		"face": ((_back_to as Vector2) - position) if _back_to is Vector2 else null,
+		"look": _look_to,
+		"you": _player.position - position,
+		"at_you": _at_you,
+		"mood": _lift,
+		"behavior": behavior,
+		"staying": _brain.staying_for(),
+		"rest": _rest_on or _settled,
+		"asleep": _asleep and _rest_on,
+		"point": _point_vis,
+		"point_to": _point_pos - position,
+		"listen": _listen_vis,
+		"view_yaw": PerspectiveView.view_yaw,
+	})
 
 
 ## A REMOTE puppet: no brain, no save, no collision. We glide toward the latest received position
@@ -924,6 +994,8 @@ func debug_state() -> Dictionary:
 	}
 	# How many corners the route-keeper is currently steering through (0 = direct line).
 	d["nav_corners"] = _nav_agent.active_path().size() if _nav_agent != null else 0
+	if _live != null:
+		d["body"] = _live.debug_state()
 	return d
 
 
@@ -1017,11 +1089,13 @@ func _set_form(species: String, variant: int) -> void:
 		_form_variant = 0
 		_form_tex = null
 		_form_sheet = {}
-		return
-	_form_species = species
-	_form_variant = int(info["variant"])
-	_form_tex = info["tex"]
-	_form_sheet = info["sheet"]
+	else:
+		_form_species = species
+		_form_variant = int(info["variant"])
+		_form_tex = info["tex"]
+		_form_sheet = info["sheet"]
+	if _live != null:
+		_live.wear(_form_species, _form_variant)
 
 
 func _apply_movement(intent: Dictionary, delta: float) -> void:
@@ -1096,6 +1170,8 @@ func _apply_attention(intent: Dictionary, delta: float) -> void:
 	elif _listen_t > 0.0:
 		look_target = _listen_pos
 	var to_look := look_target - position
+	_look_to = to_look
+	_at_you = look_target.distance_squared_to(_player.position) < 256.0
 	if to_look.length() > 1.0:
 		_look_dir = _look_dir.lerp(to_look.normalized(), 1.0 - exp(-6.0 * delta))
 	_eye_offset = _look_dir.normalized() * 2.4
@@ -1107,10 +1183,13 @@ func _apply_reactions(reactions: Array) -> void:
 		match r:
 			"hop":
 				_hop_squash = 1.0
+				_cue("hop")
 			"perk":
 				_perk = 1.0
+				_cue("perk")
 			"sigh":
 				_sigh = 1.0
+				_cue("sigh")
 			"love":
 				_spawn_emote("love")
 			"delight":
@@ -1219,6 +1298,7 @@ func _warm_coat(base: Color) -> Color:
 ## Float a fresh emote glyph above the companion. Capped so a pathological burst can't grow
 ## the list without bound (in practice these are rare, earned beats).
 func _spawn_emote(kind: String) -> void:
+	_cue(kind)
 	if _emotes.size() >= 4:
 		_emotes.pop_front()
 	_emotes.append({ "kind": kind, "age": 0.0, "life": float(_cfg.get("expression", {}).get("emote_life", 1.8)) })
@@ -1275,6 +1355,14 @@ func _draw() -> void:
 	# procedural rig doesn't map onto a flat sheet, but the reaction beats still read — a perk pops it
 	# up, a hop dips it — and the idle/walk bounce keeps it breathing. Emergent coat warmth still tints
 	# the whole sprite at a high bond, exactly as the pixel-rig path does.
+	if _drawn_live():
+		# Its pose says it all: no squash, sway or dimming on top, only a hop off the ground and a glad one's springy step.
+		self_modulate = _coat_modulate()
+		var rise := 5.0 * sin(_hop_squash * PI) + float(_carry["spring"]) * _live.spring()
+		PalSprite.draw(self, _live.texture(), { "offset": Vector2(0.0, -_perch_shown - rise) }, _live.sheet())
+		_draw_emotes()
+		_draw_point_alert()
+		return
 	if _form_tex != null:
 		var spd := velocity.length()
 		var moving := spd > 6.0
@@ -1421,6 +1509,8 @@ func _draw_point_alert() -> void:
 func _head_y(full_y: float) -> float:
 	if _form_tex == null:
 		return full_y
+	if _drawn_live():
+		return anchor("top").y + _perch_shown + full_y + 21.0   # over its head, wherever this pose has it
 	var y := full_y + float(_form_sheet.get("head_top", 3.0)) - 3.0
 	var size := float(_form_sheet.get("size", 1.0))
 	# `full_y` was tuned with the cell's bottom 8 px below the origin; the cell now sits where the feet land on it
@@ -1455,5 +1545,7 @@ func form_sheet_info() -> Dictionary:
 func reflection_pose() -> Dictionary:
 	if _form_tex == null:
 		return {}
+	if _drawn_live():
+		return { "tex": _live.texture(), "sheet": _live.sheet(), "look": _look_dir, "speed": 0.0, "time": _time }
 	var facing := velocity.normalized() if velocity.length() > 6.0 else _look_dir
 	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time }

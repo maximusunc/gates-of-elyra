@@ -586,6 +586,10 @@ class WanderAction extends CompanionAction:
 		var dist := rng.randf_range(radius * 0.1, radius)
 		return player_pos + Vector2(cos(angle), sin(angle)) * dist
 
+	# How long before it next sets off by itself: what's left of its pause, or of its look about where it has got to.
+	func staying_for(cfg: Dictionary) -> float:
+		return _pause_timer if _state == PAUSE else maxf(0.0, float(cfg.get("wander_linger", 2.5)) - _linger)
+
 	# Seconds to stand about before the next roam: a base window, stretched as the bond
 	# grows (bonded -> ranges less) and shortened for an energetic companion.
 	func _roll_pause(cfg: Dictionary, rng: RandomNumberGenerator, bond: float, energy: float) -> float:

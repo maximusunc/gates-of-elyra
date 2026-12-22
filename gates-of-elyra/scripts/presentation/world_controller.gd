@@ -485,6 +485,8 @@ func _build_world(cached: Dictionary) -> void:
 	# In developer mode the readout stays up across worlds (this scene is rebuilt on every hop).
 	if DevMode.on and DevMode.debug_readout:
 		_debug.visible = true
+	if DevMode.on and DevMode.live_body:
+		_companion.set_live_body(true)
 	_companion.debug_draw_nav = _debug.visible
 
 	# Opening instruction, then let it quietly fade so the world isn't framed by UI
@@ -1565,11 +1567,13 @@ func _gather_gear_items() -> Array:
 		items.append({ "id": "welcome", "label": "Welcome" })
 		items.append({ "id": "sound", "label": "Sound" })
 		items.append({ "id": "leave", "label": "Leave game" })
-	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), and the
-	# debug readout (F3). Developer tools, so only offered while Developer mode is on.
+	# Dev: look at any world in the perspective view, or back top-down (P on a keyboard does the same), your companion
+	# drawn live from its 3D model, or from its sheet, and the debug readout (F3). Developer tools, so only offered while
+	# Developer mode is on.
 	if DevMode.on:
 		if _perspective != null:
 			items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
+		items.append({ "id": "live_body", "label": "Companion from its sheet (dev)" if _companion.is_live_body() else "Companion drawn live (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1688,6 +1692,7 @@ func _on_gear_item(id: String) -> void:
 		"leave": _on_leave_pressed()
 		"dbg": _debug.toggle()
 		"perspective": _toggle_inside_view()
+		"live_body": _toggle_live_body()
 		"dev_mode": DevMode.toggle()
 
 
@@ -1698,12 +1703,21 @@ func _on_dev_mode_changed(on: bool) -> void:
 	_debug.visible = false
 	if _perspective != null and _perspective.is_on() != _perspective_by_default:
 		_perspective.set_on(_perspective_by_default)
+	_companion.set_live_body(_companion.live_body_by_default())
 
 
 ## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
 func _toggle_inside_view() -> void:
 	_perspective.set_on(not _perspective.is_on())
 	DevMode.remember_inside_view(_perspective.is_on())
+
+
+## Your companion drawn live, or from its sheet; developer mode remembers it for the next world.
+func _toggle_live_body() -> void:
+	_companion.set_live_body(not _companion.is_live_body())
+	DevMode.remember_live_body(_companion.is_live_body())
+	if _companion.is_live_body() and not LiveRig.has(_companion.current_form_species()):
+		_show_hint("Drawn live, once it's a shape that has a 3D model. Only the fox does so far: ask it for a fox.")
 
 
 # ============================================================================================

@@ -35,6 +35,7 @@ func _init() -> void:
 	failures += TestSkyRealm.run_all()
 	failures += TestPlazaRealm.run_all()
 	failures += TestCharacterFeet.run_all()
+	failures += TestLivePose.run_all()
 	failures += TestDoorwayGate.run_all()
 	failures += TestSeatLogic.run_all()
 	failures += TestFireCircle.run_all()
