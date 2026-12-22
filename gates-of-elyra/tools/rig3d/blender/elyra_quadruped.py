@@ -338,15 +338,16 @@ class Quadruped:
     bone's two ends (f, z). eye: where an eye turns. sockets: marks for the game. gaits: Gait's settings for each.
     neck, head: how far each is tipped forward in each pose (degrees). tail: how far each of its five bones is raised
     from how it was modelled, in each pose. tail_out: it was modelled straight out behind, not hanging. poses: its own
-    list of (name, frames, function), where it doesn't move as a fox does."""
+    list of (name, frames, function), where it doesn't move as a fox does. folded: its legs
+    fold close against its body, so the skin's change from bone to bone is spread wider and more gently."""
 
     SCALED = ("ribs", "eye.L", "eye.R")
 
     def __init__(self, J, scale, shift, big, sculpt, extras, regions, regions_of, ribs, eye, sockets, gaits, neck, head,
-                 tail, tail_out=False, poses=None):
+                 tail, tail_out=False, poses=None, folded=False):
         self.J, self.SCALE, self.SHIFT, self.big = J, scale, shift, big
         self.sculpt, self.EXTRAS, self.REGIONS, self.regions_of = sculpt, extras, regions, regions_of
-        self.neck, self.head, self.tail, self.tail_out = neck, head, tail, tail_out
+        self.neck, self.head, self.tail, self.tail_out, self.folded = neck, head, tail, tail_out, folded
         skeleton = self._skeleton(ribs, eye)
         self.HEAD = {n: np.array(h, float) for n, _, h, _ in skeleton}
         self.TAIL = {n: np.array(t, float) for n, _, _, t in skeleton}

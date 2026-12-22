@@ -106,7 +106,7 @@ go in when you're happy with how it looks.
 **What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
 four actions, `trot`, `walk` and `run` (8 frames each) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,
 `saddle` (the stripe down its back), `sock` (stockings and ear backs), `cream`, `nose` and `eyes`. Its measurements are in `blender/elyra_fox.py`, how a dog-like animal
-moves (shared with the wolf and, in part, the cat) in `blender/elyra_quadruped.py`, and the skin is made by `blender/elyra_sculpt.py`. Open
+moves (shared with the wolf and, in part, the cat and the rabbit) in `blender/elyra_quadruped.py`, and the skin is made by `blender/elyra_sculpt.py`. Open
 `elyra_rig3d.py` with Text > Open from this folder, so it finds the others.
 
 **Baking it** (the same on Windows; Python needs `pip install numpy pillow`):

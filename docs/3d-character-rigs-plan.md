@@ -423,7 +423,26 @@ It walks, trots from 40 px/s (back under 32) and runs from 70 (back under 58). W
 - On a chair at Lingerlong it fits as it is. Lanternfold's puzzle still only takes a bird's shadow, and the cat fills its
   part on the night the bill asks for one.
 
-After the cat, the rabbit and bird.
+### The rabbit (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+
+`blender/elyra_rabbit.py`, from a wild rabbit's measurements: a round arched body, heavy folded haunches, long hind feet
+that lie flat, small front legs, tall ears, a puff of a tail. Same skeleton as the others, but none of their gaits: a rabbit
+neither walks nor trots.
+
+- **Hop** (16.2 px a hop) when it's slow: both hind feet land and push together, the front paws catch it, the ears nod a beat
+  late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it would take up
+  the run at about 58 px/s and drop it under 48.
+- **Idle:** quick breaths, a twitching nose, one ear turning to listen and then the other, a look aside, a blink.
+- The head is about 13% bigger than life, so the face reads. A 32x32 cell, today's four coats with a white tail, pale ear
+  linings, chin and belly, and dark backs to the ears.
+- Its legs fold so close to its body that the skin tore between elbow and haunch. Such an animal (`folded`) now has the
+  change from bone to bone spread wider and more gently (`elyra_sculpt.even_weights`, `soft`); the others are unchanged.
+- Pictures in `docs/rig3d-phase3/`: `rabbit_facings.png`, `rabbit_coats.png`, `rabbit_shape.png`, `rabbit_moving.gif` (about
+  half speed), `rabbit_idle.gif`.
+
+**For the owner:** the shape, the hop and the run, and the markings.
+
+After the rabbit, the bird.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

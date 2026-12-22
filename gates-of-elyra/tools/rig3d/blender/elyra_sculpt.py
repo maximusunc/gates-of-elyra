@@ -184,10 +184,12 @@ def relax(verts, quads, amount=0.5):
     return verts - (amount + 0.03) * (mean(verts) - verts)
 
 
-def even_weights(weights, names, across, quads, middle=0.016, rounds=8, most=4):
+def even_weights(weights, names, across, quads, middle=0.016, rounds=8, most=4, soft=False):
     """Tidies automatic weights (a row per vertex, a column per bone). A left leg's bones let go of the skin past
     the body's middle, the change from bone to bone is spread out so a bend is a curve and not a crease, and each
-    vertex keeps its strongest few. across: each vertex's place from right (-) to left (+), in metres."""
+    vertex keeps its strongest few. across: each vertex's place from right (-) to left (+), in metres.
+    soft: a vertex lets go of its weaker bones gradually (all its weights drop by the strongest one it loses), so
+    neighbours that keep different bones still move alike; cut off sharply, the skin between them tears."""
     w = weights.copy()
     for i, name in enumerate(names):
         if name[-2:] in (".L", ".R"):
@@ -199,5 +201,9 @@ def even_weights(weights, names, across, quads, middle=0.016, rounds=8, most=4):
     for _ in range(rounds):
         near = np.stack([np.bincount(a, w[b, i], len(w)) for i in range(w.shape[1])], 1) / n[:, None]
         w = 0.5 * w + 0.5 * near
-    w[w < np.sort(w, axis=1)[:, [-most]]] = 0
+    order = np.sort(w, axis=1)
+    if soft:
+        w = np.maximum(w - order[:, [-most - 1]], 0)
+    else:
+        w[w < order[:, [-most]]] = 0
     return w / w.sum(axis=1, keepdims=True)
