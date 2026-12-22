@@ -659,7 +659,7 @@ func _tick_rebuild() -> void:
 				continue
 			_notices += 1
 			kit.companion.glance_toward(c["top"])
-			kit.companion.point_at(c["top"], 0.8)
+			kit.companion.point_at(c["top"], 0.8, 2.6)
 			var key := "notice_first" if _notices == 1 else "notice"
 			kit.hint(_line(_rebuild, key) % [String(c["now_name"]), String(c["was_name"])])
 			return

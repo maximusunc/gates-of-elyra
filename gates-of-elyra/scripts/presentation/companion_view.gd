@@ -63,6 +63,7 @@ var _hint_look_pos := Vector2.ZERO  # a world point to briefly glance at (subtle
 var _hint_look_t := 0.0             # seconds of glance left; overrides the brain's look while > 0
 var _point_pos := Vector2.ZERO      # world point of the detector "tell" — a hidden salamander nearby
 var _point_t := 0.0                 # point target, set by the controller: 1 while holding a point, else 0
+var _point_left := 0.0              # s until it lets go of a point by itself (0: whoever began it ends it)
 var _rest_on := false    # held at rest in place (a nap, Dozewood): the body stops and lies down
 # PERCHED (a table and chairs, Lingerlong's lounge; SeatDirector + TablePerch): while resting it hops onto a spot it
 # couldn't walk to (a chair, the tabletop, under the table) and is drawn raised by that spot's height. Presentation:
@@ -473,8 +474,10 @@ func delight_at(world_pos: Vector2) -> void:
 ## the pose, 1 is a full lock-on. Like glance_toward this is PRESENTATION ONLY — it never touches
 ## the brain, so the companion still never *knows* where the salamanders are or paths to them; its
 ## body just leans toward what it can sense nearby. The closer/more-bonded, the stronger the tell.
-func point_at(world_pos: Vector2, strength: float) -> void:
+## A point holds the body still, so whoever begins one has to end it (strength 0), or say how many `seconds` to hold it for.
+func point_at(world_pos: Vector2, strength: float, seconds: float = 0.0) -> void:
 	_point_t = clampf(strength, 0.0, 1.0)
+	_point_left = seconds
 	if _point_t > 0.0:
 		_point_pos = world_pos
 		_perk = maxf(_perk, 0.3 + 0.5 * _point_t)  # a graded alertness, stronger the surer it is
@@ -1620,6 +1623,10 @@ func _decay_animation(delta: float) -> void:
 	_bow_dip = maxf(0.0, _bow_dip - delta)
 	_hint_look_t = maxf(0.0, _hint_look_t - delta)
 	_rest_vis += ((1.0 if _rest_on or _settled else 0.0) - _rest_vis) * (1.0 - exp(-2.2 * delta))
+	if _point_left > 0.0:
+		_point_left -= delta
+		if _point_left <= 0.0:
+			_point_t = 0.0
 	# Ease the point's VISUAL intensity toward its on/off target so the lean/freeze/"!" glide,
 	# while the motion-hold below keys off the crisp binary _point_t for an exact stop/go.
 	_point_vis += (_point_t - _point_vis) * (1.0 - exp(-POINT_VIS_RATE * delta))
