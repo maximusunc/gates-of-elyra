@@ -122,7 +122,7 @@ the project (so your checkout gets no `.import` churn):
    on, since a real home only shows some of them.)
 2. **Plan.** The Vale's and the homes' art, plus the shared things pinned in
    [`tools/packs/packs.json`](../gates-of-elyra/tools/packs/packs.json) (fonts, loading screen, wardrobe, the
-   player and companion, portals, and every animal the companion can shift into), is the base. What only
+   player and companion, its 3D models, portals, and every animal the companion can shift into), is the base. What only
    one other world loads is **that world's pack**. What 2–3 other worlds share is one **kit** pack they
    all depend on. Art loaded by more worlds than that is general-purpose, so it joins the base. Anything
    the audit never saw also stays in the base, so a gap makes the download bigger, **never a sprite

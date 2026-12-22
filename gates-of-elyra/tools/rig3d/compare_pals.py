@@ -51,7 +51,7 @@ def big(im):
 
 
 def main(kind_name, baked, out, vale=None):
-    kind = json.load(open(os.path.join(HERE, "kinds", kind_name + ".json")))
+    kind = json.load(open(os.path.join(GAME, "data", "rig3d", kind_name + ".json")))
     size = int(kind["cell"])
     rows = len(kind["facings"])
     moves = int(kind["columns"][0][1])

@@ -6,11 +6,13 @@
 		"res://assets/fonts/*",
 		"res://assets/loading/*",
 		"res://assets/sprites/companion.png",
+		"res://assets/rig3d/*",
+		"res://assets/rig3d_*",
 		"res://assets/sprites/portal_*",
 		"res://assets/sprites/gateway_*",
 		"res://assets/sprites/items/*"
 	],
-	"_pin_base_comment": "Shared by design, whatever the audit sees: fonts, the loading screen, the companion body, the portals, and every world's own item pictures (assets/sprites/items: they show in the bag and on the hotbar in any world). Also pinned, from data/pals.json: every species the companion can shift into (they re-roll at random, so a world's audit can't tell which it will meet).",
+	"_pin_base_comment": "Shared by design, whatever the audit sees: fonts, the loading screen, the companion body, its 3D models and the shaders that draw them (your own companion can be drawn live in any world), the portals, and every world's own item pictures (assets/sprites/items: they show in the bag and on the hotbar in any world). Also pinned, from data/pals.json: every species the companion can shift into (they re-roll at random, so a world's audit can't tell which it will meet).",
 	"kit_max_worlds": 3,
 	"_kit_comment": "Art loaded by 2..kit_max_worlds non-base worlds goes in one shared 'kit' pack they all depend on, instead of being duplicated in each. Art used by more worlds than that is general-purpose, so it joins the base."
 }
