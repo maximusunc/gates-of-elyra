@@ -122,8 +122,10 @@ func _hide(s: Dictionary, dt: float, f: Dictionary, out: Dictionary) -> bool:
 		if at.distance_to(spot) > 2.0:
 			_walk_to(out, at, spot, LEAN_PACE)
 			out["look_at"] = you
-		elif coming:
-			_peek_in = maxf(_peek_in, 0.6)
+		else:
+			out["look_at"] = at + Vector2(0.0, 60.0)   # nose to the trunk, so that no tail sticks out
+			if coming:
+				_peek_in = maxf(_peek_in, 0.6)
 		_peek_in -= dt
 		if _peek_in <= 0.0 and not bool(s.get("quiet", false)):
 			_to(OUT)

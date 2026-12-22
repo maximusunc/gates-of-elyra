@@ -1305,7 +1305,7 @@ three of those for a yes.
   while you're in a hurry, sitting, fishing or have something open, or while it's in the middle of anything else.
 - **Nothing tells you, and ignoring it is never a failure:** it looks at you a moment and carries on.
 - **It's never silly about the world.** It hides only behind a tree that really hides it, that hasn't been felled and
-  that it can get to.
+  that it can get to. It stands with its nose to the trunk, so that no tail sticks out.
 - **Nothing gives it away while it's hidden.** The tree's crown stays solid, no hearts or marks show, and a lamp
   catching its eye doesn't draw it out. While it's pretending to be another animal, its portrait still shows its own.
 - Friends see all of it, the disguise too.
@@ -1334,6 +1334,7 @@ three of those for a yes.
 - Joining in was read as joining in 96% of the time (of 270), and not joining in was taken for it 13% (of 295).
 - After an hour, 18 of the 19 that had a game of their own had one that player likes. For someone who likes being run
   from and hidden from, those were 41% of its tricks in the first quarter of an hour and 84% in the last.
+- Hidden, about 1% of it shows (all five animals, every tree it uses; the worst of them 13 to 18%).
 - With and without the tricks, for a player who never answers: within 120 px of you, bonded, 83 against 83% (walks
   about), 93 against 90% (stays put), 75 against 78% (ranges far); changes of what it's doing, a minute, 25 against 24,
   15 against 15 and 25 against 25. Neither has moved by more than chance.
