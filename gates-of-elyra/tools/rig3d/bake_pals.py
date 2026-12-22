@@ -4,7 +4,8 @@
     python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR]
 
 Two steps:
-  1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x, each texel
+  1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x the sheet's
+     size (which is itself the kind's "density" times the game's, 2 for the fox), each texel
      saying which tone it is, how far from the camera and how much it matters. --godot names the Godot binary
      (default: $GODOT, else "godot"); on Linux without a screen it's run under xvfb-run. --codes DIR skips this
      step and reads DIR/<kind>.codes.png from an earlier run.
@@ -155,15 +156,15 @@ def hex_rgb(h):
 
 def bake(codes_png, meta, variant):
     """The whole sheet for one coat."""
-    k, cell = meta["k"], meta["cell"]
+    k, (cw, ch) = meta["k"], meta["cell"]
     codes = Image.open(codes_png)
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
-    sheet = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
         for c in range(cols):
-            box = (c * cell * k, r * cell * k, (c + 1) * cell * k, (r + 1) * cell * k)
-            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cell, r * cell))
+            box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
+            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cw, r * ch))
     return sheet
 
 
@@ -199,6 +200,12 @@ def main():
 
     kind_json = os.path.join(HERE, "kinds", a.kind + ".json")
     kind = json.load(open(kind_json))
+    if a.install:
+        reads = json.load(open(os.path.join(GAME, "data", "pals.json")))["frame"]
+        makes = [n * int(kind.get("density", 1)) for n in kind["cell"]]
+        if reads != makes:
+            raise SystemExit("Not installed: these sheets have %dx%d cells and the game reads %dx%d (data/pals.json). "
+                             "Use --out to look at them." % (*makes, *reads))
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)

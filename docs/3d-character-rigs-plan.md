@@ -319,10 +319,25 @@ started again:
 | `fox2_trot.png`, `fox2_walk.png` | Every frame, from the side |
 | `fox2_trot_side.gif`, `fox2_trot_front.gif`, `fox2_walk_side.gif`, `fox2_idle.gif` | Moving |
 
-Measured: planted paws never slide or sink. **Open, for the owner:** at 32 px a real fox is only 6 px wide seen from
-the front or back, so those two facings read as a peg (`fox_in_world.png`), and in the side trot the brush's tip is
-cut off at the cell's edge. The shape has to be exaggerated for the sprite, or the sprite given more pixels. The full
-test suite has not been run with this fox's sheets in the game.
+Measured: planted paws never slide or sink.
+
+**Third pass (the owner's notes: the back legs, and double the pixels).**
+
+- **The back legs** were steered by the paw alone, which let the thigh swing up level (86 degrees from hanging) and the hock go
+  straight (a 0 to 11 degree bend) as the leg came forward. Their swing is now steered by the joints (`HindSwing`): the thigh
+  stops at about 54 degrees and the hock stays bent 30 to 65 all the way round. The walk had the same fault and got the
+  same cure.
+- **Twice the pixels:** a kind's `density` is sheet pixels per game pixel (2 for the fox), and `cell` is in game pixels,
+  now 40 wide so the brush isn't cut off. Cells are 80x64 sheet pixels. The fox is the same size in the world.
+- **Before it can go in, the game needs two things:** to read a cell size and density per species (`PalSprite` has the
+  pieces: `frame`, `scale`; `TrottingFox` and `data/pals.json` assume 32), and a way to draw 2 sheet pixels to the game pixel
+  evenly: on a 1080p screen each is 1.5 screen pixels, so plain nearest sampling makes some fatter than others. A small
+  shader that blends only the edge pixels fixes that; the pictures here are drawn that way. `--install` refuses until then.
+- **Open, for the owner: straight on and from behind it's still a narrow post**, 14 sheet pixels wide with its outline. An
+  idea, previewed in `docs/rig3d-phase3/fox2_turned_idea.png` and not adopted: turn the model 25 degrees for those two
+  facings, so some flank shows and the proportions stay real.
+
+The full test suite has not been run with this fox's sheets in the game.
 
 **When it goes in:** `bake_pals.py fox --install`, and `tools/gen_pals.py` must then leave the fox alone (it would
 draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf and bird the same way.

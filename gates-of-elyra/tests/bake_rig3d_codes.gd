@@ -5,17 +5,17 @@ extends SceneTree
 ##   godot --path gates-of-elyra --script res://tests/bake_rig3d_codes.gd -- <kind.json> <out_dir>
 ## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
 ##
-## <kind.json> (tools/rig3d/kinds/) names the model, the cell size, where the feet stand in the cell, the camera's
+## <kind.json> (tools/rig3d/kinds/) names the model, the cell size and its density, where the feet stand in the cell, the camera's
 ## elevation, the facings (the model turns; the camera and the light don't) and the columns (actions and their
 ## frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
-## game's size, and <kind>.codes.json, which says what each tone index in it is.
+## sheet's size, and <kind>.codes.json, which says what each tone index in it is.
 ##
 ## The code, per texel: red is a TONE index (0.3 + 0.035 a step; a region's base, or its shade on the side away
 ## from the light), green how far it is from the camera (0.3 + 0.7 over 3 units), blue the region's weight in the
 ## vote down to 1x (0.3 + 0.1 a step). Codes stay in the upper range because very dark output values are crushed
 ## on the way out under the Compatibility renderer. Uniforms are floats: int uniforms didn't arrive.
 
-const K := 4                  # texels a game pixel in the code
+const K := 4                  # texels a sheet pixel in the code
 const PX_PER_UNIT := 32.0     # the Blender convention (tools/rig3d/blender/elyra_rig3d.py)
 const FPS := 24.0             # Blender's frame rate: frame N is at N / 24 s
 const LIGHT := Vector3(-0.55, 0.75, 0.5)   # toward the light: from the screen's upper left, in front
@@ -60,10 +60,12 @@ func _run() -> void:
 	_cam.far = 100.0
 	_vp.add_child(_cam)
 
-	var cell := int(kind.cell)
-	var px := cell * K
-	_vp.size = Vector2i(px, px)
-	_aim(float(cell) / PX_PER_UNIT, float(kind.foot) / PX_PER_UNIT, deg_to_rad(float(kind.elevation)))
+	# The cell is in GAME pixels (how much of the world it covers); density is sheet pixels per game pixel.
+	var world := Vector2i(int(kind.cell[0]), int(kind.cell[1]))
+	var density := int(kind.get("density", 1))
+	var px := world * density * K
+	_vp.size = px
+	_aim(float(world.y) / PX_PER_UNIT, float(kind.foot) / PX_PER_UNIT, deg_to_rad(float(kind.elevation)))
 
 	var scene := _load(_abs(kind.model))
 	if scene == null:
@@ -84,7 +86,7 @@ func _run() -> void:
 		for i in int(c[1]):
 			columns.append([c[0], i])
 	var facings: Array = kind.facings
-	var sheet := Image.create(px * columns.size(), px * facings.size(), false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8)
 	for r in facings.size():
 		scene.rotation = Vector3(0, deg_to_rad(float(facings[r][1])), 0)
 		for c in columns.size():
@@ -98,9 +100,9 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
 			var img := _vp.get_texture().get_image()
 			img.convert(Image.FORMAT_RGBA8)
-			sheet.blit_rect(img, Rect2i(0, 0, px, px), Vector2i(c * px, r * px))
+			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
 	sheet.save_png(out.path_join(name + ".codes.png"))
-	var meta := {"cell": cell, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones}
+	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones}
 	var f := FileAccess.open(out.path_join(name + ".codes.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(meta, "  "))
 	f.close()

@@ -253,37 +253,95 @@ def _smooth(keys, p):
     return keys[-1][1]
 
 
+def _through(keys, u):
+    """A flowing curve through (when, value, value, ...) keys: no stop at each one, as _smooth makes."""
+    k = np.asarray(keys, float)
+    i = int(np.clip(np.searchsorted(k[:, 0], u, side="right") - 1, 0, len(k) - 2))
+    slope = np.gradient(k[:, 1:], k[:, 0], axis=0)
+    h = k[i + 1, 0] - k[i, 0]
+    t = (u - k[i, 0]) / h
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * k[i, 1:] + (t ** 3 - 2 * t ** 2 + t) * h * slope[i]
+            + (3 * t ** 2 - 2 * t ** 3) * k[i + 1, 1:] + (t ** 3 - t ** 2) * h * slope[i + 1])
+
+
+def _lean(v):
+    """How far a bone leans from hanging straight down, in degrees; + when its lower end is behind."""
+    return math.degrees(math.atan2(-v[0], -v[2]))
+
+
+def _flat(a, b):
+    """From joint a to joint b, seen from the side."""
+    d = np.subtract(J[b], J[a])
+    d[1] = 0
+    return d
+
+
+THIGH, SHIN, FOOT = _flat("hip", "knee"), _flat("knee", "hock"), _flat("hock", "hknuckle")
+
+
+class HindSwing:
+    """A hind leg coming forward, steered by its JOINTS (the front leg is steered by its paw). Left to follow a
+    paw's path, the thigh swings up level and the hock goes straight; a real one folds at the hock, trails the
+    paw, and the thigh never comes near level. folds: (when, thigh, shin, foot), each bone's lean in degrees; the
+    ends are worked out from where the paw lifts off and lands."""
+
+    def __init__(self, folds, drop):
+        self.folds = folds
+        self.hip = np.array(J["hip"]) + (0, 0, -drop)     # how low the hips are carried in this gait
+        self.hip[1] = 0
+
+    def _leans(self, knuckle, heel):
+        ankle = np.array([knuckle[0], 0, knuckle[1]]) - tip(heel) @ FOOT
+        knee, _ = _bend(self.hip, ankle, np.linalg.norm(THIGH), np.linalg.norm(SHIN), np.array([1.0, 0, 0]))
+        return _lean(knee - self.hip), _lean(ankle - knee), _lean(FOOT) + heel
+
+    def at(self, u, off, land):
+        """(paw f, paw z, heel) at u of the swing; off and land: ((f, z), heel) at its two ends."""
+        a = _through([(0, *self._leans(*off))] + self.folds + [(1, *self._leans(*land))], u)
+        p = self.hip.copy()
+        for bone, lean in zip((THIGH, SHIN, FOOT), a):
+            p = p + tip(lean - _lean(bone)) @ bone
+        return p[0], p[2], a[2] - _lean(FOOT)
+
+
 class Gait:
     """How one kind of step goes. duty: the share of the stride a paw spends down. reach: how far ahead of (and
-    behind) its middle a paw goes, in metres. lift: how high it's carried. starts: when each paw lands."""
+    behind) its middle a paw goes, in metres. lift: how high a front paw is carried; fold: how far it
+    folds under. starts: when each paw lands. centres: where the middle of a paw's travel is, from where it stands. land: how far the foot reaches out as it lands (degrees)."""
 
-    def __init__(self, duty, reach, lift, starts, fold):
+    def __init__(self, duty, reach, lift, starts, fold, centres, land, hind):
         self.duty, self.reach, self.lift, self.starts, self.fold = duty, reach, lift, starts, fold
+        self.centres, self.land, self.hind = centres, land, hind
 
     def paw(self, end, side, t):
         """(knuckle, heel, toes, how far ahead it is from -1 to 1) at time t of the stride (0 to 1)."""
         p = (t - self.starts[end + side]) % 1.0
         rest = J["knuckle" if end == "front" else "hknuckle"]
         A = self.reach[end]
-        off = 34.0 if end == "front" else 42.0
+        off, land = (34.0 if end == "front" else 42.0), self.land[end]
         if p < self.duty:                                   # down: straight back at the ground's own speed
             s = p / self.duty
             f, z = A * (1 - 2 * s), 0.008 * max(0.0, (s - 0.75) / 0.25) ** 2
-            heel = _smooth([(0, -9), (0.45, 0), (1, off)], s)
+            heel = _smooth([(0, land), (0.45, 0), (1, off)], s)
             toes = 0.0
         else:                                               # swung through: it folds up, passes under, reaches out
             u = (p - self.duty) / (1 - self.duty)
-            v = -2 * A * (1 - self.duty) / self.duty
-            f = (-A * (2 * u ** 3 - 3 * u ** 2 + 1) + v * (u ** 3 - 2 * u ** 2 + u)
-                 + A * (3 * u ** 2 - 2 * u ** 3) + v * (u ** 3 - u ** 2))
-            z = 0.008 * (1 - u) ** 2 + self.lift[end] * math.sin(math.pi * u ** 0.85) ** 1.3
-            heel = _smooth([(0, off), (0.32, off + self.fold[end]), (0.85, -14), (1, -9)], u)
             toes = _smooth([(0, 0), (0.3, 55), (0.75, 5), (0.9, -10), (1, 0)], u)
+            if end == "hind":
+                mid = rest[0] + self.centre(end)
+                f, z, heel = self.hind.at(u, ((mid - A, rest[2] + 0.008), off), ((mid + A, rest[2]), land))
+                f, z = f - mid, z - rest[2]
+            else:
+                v = -2 * A * (1 - self.duty) / self.duty
+                f = (-A * (2 * u ** 3 - 3 * u ** 2 + 1) + v * (u ** 3 - 2 * u ** 2 + u)
+                     + A * (3 * u ** 2 - 2 * u ** 3) + v * (u ** 3 - u ** 2))
+                z = 0.008 * (1 - u) ** 2 + self.lift * math.sin(math.pi * u ** 0.85) ** 1.3
+                heel = _smooth([(0, off), (0.32, off + self.fold), (0.85, land - 5), (1, land)], u)
         x = rest[1] * (1 if side == "L" else -1)
         return np.array([rest[0] + self.centre(end) + f, x, rest[2] + z]), heel, toes, f / A
 
     def centre(self, end):
-        return 0.012 if end == "front" else 0.030
+        return self.centres[end]
 
     def legs(self, body, t):
         for end in ("front", "hind"):
@@ -296,10 +354,14 @@ class Gait:
         return (self.paw(end, "L", t)[3] - self.paw(end, "R", t)[3]) / 2
 
 
-TROT = Gait(0.42, {"front": 0.125, "hind": 0.125}, {"front": 0.050, "hind": 0.026},
-            {"frontL": 0.0, "hindR": 0.0, "frontR": 0.5, "hindL": 0.5}, {"front": 48, "hind": 16})
-WALK = Gait(0.64, {"front": 0.100, "hind": 0.100}, {"front": 0.030, "hind": 0.024},
-            {"hindL": 0.0, "frontL": 0.22, "hindR": 0.5, "frontR": 0.72}, {"front": 36, "hind": 10})
+TROT = Gait(0.42, {"front": 0.125, "hind": 0.125}, 0.050,
+            {"frontL": 0.0, "hindR": 0.0, "frontR": 0.5, "hindL": 0.5}, 48,
+            {"front": 0.012, "hind": -0.004}, {"front": -9, "hind": -24},
+            HindSwing([(0.25, -14, 74, 30), (0.52, -34, 68, 12), (0.78, -48, 50, -12)], 0.008))
+WALK = Gait(0.64, {"front": 0.100, "hind": 0.100}, 0.030,
+            {"hindL": 0.0, "frontL": 0.22, "hindR": 0.5, "frontR": 0.72}, 36,
+            {"front": 0.012, "hind": 0.006}, {"front": -9, "hind": -18},
+            HindSwing([(0.25, -20, 70, 28), (0.52, -36, 64, 8), (0.78, -46, 44, -14)], 0.008))
 
 
 def _sin(turns):
@@ -310,7 +372,7 @@ def trot(t):
     """Diagonal pairs land together, with a moment in the air between. The back stays level, the head floats, the
     brush streams out behind and lags the body."""
     beat = 2 * (t - 0.21)                                   # two bounces a stride; lowest as a pair passes under
-    b = Body((0, 0, -0.014 - 0.012 * math.cos(2 * math.pi * beat)))
+    b = Body((0, 0, -0.009 - 0.010 * math.cos(2 * math.pi * beat)))
     hy, cy = -3.5 * TROT.ahead("hind", t), -3.0 * TROT.ahead("front", t)
     hr = 1.8 * _sin(t + 0.04)
     b.set("hips", turn(hy) @ roll(hr) @ tip(1.2 * _sin(beat)))

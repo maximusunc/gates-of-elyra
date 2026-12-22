@@ -117,7 +117,7 @@ python gates-of-elyra/tools/rig3d/compare_pals.py fox C:/temp/fox C:/temp/fox_co
 
 The first renders the model in Godot (a window opens for a moment) and writes the three coats' sheets into
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
-`--out` puts them in the game.
+`--out` puts them in the game, once the game can read sheets this sharp (it says so if not).
 
 **Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go
 round it. To see another action, select the armature and pick it in the Action editor. Say what looks wrong and from
