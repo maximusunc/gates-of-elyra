@@ -1,25 +1,9 @@
 #!/usr/bin/env python3
-"""Bake Ebbmere's pixel art (tools/pixelart/ebbmere.py) into game assets.
+"""Bake Ebbmere's item picture (tools/pixelart/ebbmere.py) into assets/sprites/items/eb_bottle.png, with its .import sidecar.
+The rest of the world's art is watercolour: gen_ebbmere_wash.py.
 
-Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe as the other bakers):
-
-  assets/sprites/eb_terrain.png                        the sand (5 moods side by side)
-  assets/sprites/eb_details.png + data/eb_details.json shore litter lying on it (shells, wrack, a starfish...)
-  assets/sprites/eb_<name>_{trunk,canopy}.png          dune pines, thorn scrub, tamarisks
-  assets/sprites/eb_understory_<name>.png              bushes and a stump
-  assets/sprites/eb_lighthouse_{trunk,canopy}.png      the lighthouse, a landmark you can walk behind
-  assets/sprites/prop_eb_<name>_{base,tint}.png        small props, the props.py convention
-  assets/sprites/eb_castles.png, eb_pool_life.png, eb_boat.png         living on the flats
-  assets/sprites/items/eb_bottle.png, eb_bottle.png, eb_doodles.png    message bottles
-
-Its own terrain/detail atlas, trees and prop names (prefix eb_) means it edits no shared art. The world's
-per-world art override (server/priv/world_seeds/ebbmere.json "art") points at these. Requires Pillow
-(tools-only); the PNGs are committed so the game never needs Python. After regenerating run
-`godot --headless --path gates-of-elyra --import`.
-
-Run from anywhere:  python3 gates-of-elyra/tools/gen_ebbmere.py [--preview out.png]
+Run from anywhere:  python3 gates-of-elyra/tools/gen_ebbmere.py
 """
-import json
 import os
 import sys
 
@@ -30,58 +14,10 @@ sys.path.insert(0, HERE)
 import ebbmere as art  # noqa: E402
 from gen_pals import import_text  # noqa: E402
 
-ROOT = os.path.normpath(os.path.join(HERE, ".."))
-
-
-def _save(img, rel):
-    path = os.path.join(ROOT, rel)
-    img.save(path, optimize=True)
+if __name__ == "__main__":
+    rel = "assets/sprites/items/eb_bottle.png"
+    path = os.path.join(HERE, "..", rel)
+    art.bottle_icon().save(path, optimize=True)
     with open(path + ".import", "w") as f:
         f.write(import_text("res://" + rel))
     print("wrote", rel)
-
-
-def _composite(trunk, canopy):
-    img = canopy.copy() if trunk is None else trunk.copy()
-    if trunk is not None:
-        img.alpha_composite(canopy)
-    return img
-
-
-def export_all():
-    _save(art.terrain_atlas(), "assets/sprites/eb_terrain.png")
-    atlas, index = art.detail_atlas()
-    _save(atlas, "assets/sprites/eb_details.png")
-    with open(os.path.join(ROOT, "data", "eb_details.json"), "w") as f:
-        f.write("{\n" + ",\n".join('\t"%s": %s' % (k, json.dumps(v)) for k, v in index.items()) + "\n}\n")
-    print("wrote data/eb_details.json")
-    for name, spec in art.GROVE.items():
-        trunk, canopy = art.tree_parts(spec)
-        _save(trunk, "assets/sprites/eb_%s_trunk.png" % name)
-        _save(canopy, "assets/sprites/eb_%s_canopy.png" % name)
-    for name, spec in art.UNDERSTORY.items():
-        trunk, canopy = art.tree_parts(spec)
-        _save(_composite(trunk, canopy), "assets/sprites/eb_understory_%s.png" % name)
-    trunk, canopy = art.lighthouse()
-    _save(trunk, "assets/sprites/eb_lighthouse_trunk.png")
-    _save(canopy, "assets/sprites/eb_lighthouse_canopy.png")
-    for name in art.PROP_BUILDERS:
-        base, tint = art.make_prop(name)
-        _save(base, "assets/sprites/prop_%s_base.png" % name)
-        if tint is not None:
-            _save(tint, "assets/sprites/prop_%s_tint.png" % name)
-    # living on the flats (docs/worlds/ebbmere.md): sandcastles, the pools' life, the little boats
-    _save(art.castle_atlas(), "assets/sprites/eb_castles.png")
-    _save(art.pool_life_atlas(), "assets/sprites/eb_pool_life.png")
-    _save(art.boat_atlas(), "assets/sprites/eb_boat.png")
-    # message bottles: the bottle in the bag, lying in the wrack and afloat, and the drawings for a message
-    _save(art.bottle_icon(), "assets/sprites/items/eb_bottle.png")
-    _save(art.bottle_atlas(), "assets/sprites/eb_bottle.png")
-    _save(art.doodle_atlas(), "assets/sprites/eb_doodles.png")
-
-
-if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[1] == "--preview":
-        art.preview(sys.argv[2])
-    else:
-        export_all()

@@ -20,6 +20,8 @@ extends WorldKitDirector
 ##     while you were here, one at a time, then the old voices it has always kept; your companion's ears follow each;
 ##   * SWIFTS (`swifts`): small flocks wheeling over the tall cliffs, a pure function of the shared clock.
 ##
+## Everything it draws is chalk on the world's sandpaper (GritGround.chalk).
+##
 ## Cost: a timer per frame. Every STEP s, a look at the howl count, the harps running out, and the swifts' visibility.
 ## Each sound is one EchoField pass over the walls, on the event. The harp strings and the swifts redraw at ~15 fps only
 ## while something of theirs is on screen.
@@ -111,6 +113,7 @@ func configure(data: Dictionary) -> void:
 	_ripples.name = "HsEchoes"
 	kit.host.add_child(_ripples)
 	_ripples.configure(reveal)
+	_ripples.chalk()
 	_setup_harps(data)
 	# the answering wall
 	_wall = _cfg.get("wall", {})
@@ -142,6 +145,7 @@ func configure(data: Dictionary) -> void:
 		_swifts.name = "HsSwifts"
 		_swifts.flocks = flocks
 		_swifts.clock = func() -> float: return float(kit.now_ms() % 86400000) / 1000.0
+		_swifts.material = GritGround.chalk()
 		kit.scenery.add_child(_swifts)
 	_day = -2147483648
 	_refresh_day()
@@ -176,6 +180,7 @@ func _setup_harps(data: Dictionary) -> void:
 		_strings.harps.append(_harp_pos[id])
 	_strings.warm.resize(_harp_ids.size())
 	_strings.warm.fill(false)
+	_strings.material = GritGround.chalk()
 	kit.world_art.add_child(_strings)   # over the props, under everyone walking
 	_until = {}
 	if Net.has_method("lamps_lit"):
@@ -358,6 +363,7 @@ func _kept_answers(at: Vector2) -> void:
 		g.name = "HsKeptAnswer"
 		g.position = pos
 		g.strength = float(a["strength"])
+		g.material = GritGround.chalk()
 		kit.scenery.add_child(g)
 		if kit.companion.is_met():
 			kit.companion.glance_toward(pos)
@@ -594,20 +600,26 @@ class HarpStrings extends Node2D:
 			var p: Vector2 = harps[i]
 			if vis.has_area() and not vis.has_point(p):
 				continue
-			for s in 5:
-				var x := p.x - 4.0 + float(s) * 2.0
-				var top := Vector2(x, p.y - 24.0 + float(s) * 0.4)
-				var bot := Vector2(x, p.y + 1.0)
+			# the ground round it, dusted with light
+			var glow := 0.62 + 0.06 * sin(_t * 2.1 + float(i))
+			draw_set_transform(p + Vector2(0, 12), 0.0, Vector2(1.0, 0.30))
+			SoftGlow.draw(self, Vector2.ZERO, 50.0, Color(1.0, 0.92, 0.66, glow))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			for s in 5:   # over the painted strings (prop_hs_harp: 2.05 px apart, from under the bar to the crosspiece)
+				var x := p.x - 3.6 + float(s) * 2.05
+				var top := Vector2(x, p.y - 23.8 + float(s) * 0.75)
+				var bot := Vector2(x, p.y)
 				var amp := 0.9 * sin(_t * (9.0 + float(s) * 1.7) + float(i) * 1.3 + float(s))
 				var mid := (top + bot) * 0.5 + Vector2(amp, 0.0)
-				var col := Color(1.0, 0.9, 0.6, 0.85)
-				draw_line(top, mid, col, 1.0)
-				draw_line(mid, bot, col, 1.0)
-			# a soft note ring leaving the harp now and then
+				var col := Color(1.0, 0.95, 0.74, 1.0)
+				draw_line(top, mid, col, 1.1)
+				draw_line(mid, bot, col, 1.1)
+			# a soft note leaving the harp now and then: a stroke of chalk, wearing away
 			var ph := fposmod(_t * 0.45 + float(i) * 0.37, 1.0)
 			if ph < 0.6:
-				var r := 6.0 + ph * 40.0
-				draw_arc(p + Vector2(0, -14), r, -PI * 0.9, -PI * 0.1, 14, Color(1.0, 0.86, 0.52, 0.5 * (1.0 - ph / 0.6)), 1.2, true)
+				var r := 24.0 + ph * 44.0
+				draw_arc(p + Vector2(0, -14), r, -PI * 0.9, -PI * 0.1, 22, Color(1.0, 0.93, 0.70, 0.80 * (1.0 - ph / 0.6)), 3.4)
+				draw_arc(p + Vector2(0, -14), r - 6.5, -PI * 0.85, -PI * 0.15, 20, Color(1.0, 0.78, 0.46, 0.45 * (1.0 - ph / 0.6)), 2.4)
 
 
 ## What the canyon kept, answering: a small bright ring that rises out of the ground and fades, with a glow.
@@ -630,10 +642,10 @@ class Glint extends Node2D:
 	func _draw() -> void:
 		var u := _t / LIFE
 		var a := (1.0 - u) * clampf(strength, 0.3, 1.0)
-		SoftGlow.draw(self, Vector2(0, -4), 22.0, Color(1.0, 0.95, 0.80, 0.55 * a), 1.0)
-		draw_arc(Vector2(0, -4), 4.0 + u * 34.0, 0.0, TAU, 28, Color(1.0, 0.96, 0.86, 0.9 * a), 2.0, true)
-		draw_arc(Vector2(0, -4), 2.0 + u * 20.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.6, 0.6 * a), 1.2, true)
-		draw_circle(Vector2(0, -4), 1.8, Color(1, 1, 1, a))
+		SoftGlow.draw(self, Vector2(0, -4), 30.0, Color(1.0, 0.95, 0.80, 0.9 * a), 0.8)
+		draw_arc(Vector2(0, -4), 6.0 + u * 40.0, 0.0, TAU, 40, Color(1.0, 0.94, 0.80, minf(1.0, 1.2 * a)), 5.0)
+		draw_arc(Vector2(0, -4), 3.0 + u * 24.0, 0.0, TAU, 28, Color(1.0, 0.80, 0.48, 0.9 * a), 3.5)
+		draw_circle(Vector2(0, -4), 2.6, Color(1, 1, 1, minf(1.0, 1.4 * a)))
 
 
 ## Swifts wheeling over the tall cliffs at sunset: small dark birds, each a pure function of the shared clock
@@ -682,7 +694,7 @@ class Swifts extends Node2D:
 				var side := d.orthogonal()
 				var flap := 0.5 + 0.5 * sin(t * 14.0 + float(i) * 2.0)
 				var w := 4.0 + 2.0 * flap
-				var col := Color(0.18, 0.08, 0.10, 0.9)
-				draw_line(p - d * 1.5 + side * w, p, col, 1.8)
-				draw_line(p - d * 1.5 - side * w, p, col, 1.8)
-				draw_line(p, p + d * 2.0, col, 1.8)
+				var col := Color(0.20, 0.09, 0.16, 1.0)
+				draw_line(p - d * 1.5 + side * w, p, col, 2.0)
+				draw_line(p - d * 1.5 - side * w, p, col, 2.0)
+				draw_line(p - d * 1.5, p + d * 2.6, col, 2.0)
