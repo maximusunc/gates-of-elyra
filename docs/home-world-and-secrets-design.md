@@ -846,6 +846,9 @@ unrun. *Not checked:* the world-pack build, phone frame rate, a real two-player 
 
 ## Underroot — built 2026-11, every choice below OPEN for the owner's review
 
+> Redrawn in scratchboard in 2026-12 (`docs/world-mediums-design.md`): what this says about how it looks (its pixel art,
+> the look of the dark, the hedge tile) is the first version. The layout and the secret are unchanged.
+
 Underroot follows the Drifthallow template: **caves beneath the great tree**, root tunnels, glow-moss and slow
 dripping water, so dark you see only a small circle round yourself, hiding **the root-heart, a seed glowing deep
 in the tangle**, found by **delegating** to your companion ("Go look") and **following** it. The pitch was agreed
