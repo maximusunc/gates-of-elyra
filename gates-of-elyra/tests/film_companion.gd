@@ -4,13 +4,14 @@ extends SceneTree
 ## Needs a real renderer (not --headless), and --fixed-fps so a slow machine films at the right speed:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --audio-driver Dummy --resolution 1280x720 \
 ##     --fixed-fps 60 --script res://tests/film_companion.gd -- <fixture> <kind> <out_dir> <x,y> [bond=0.6] [every=5] [160x110] [on=it] \
-##     [ways=light_hello+twice_round] [tired] [coat=1] [only=live] [script]
+##     [ways=light_hello+twice_round] [tired] [coat=1] [only=live] [become=cat] [script]
 ## <script> is what YOU do, a comma-separated list: r1.5 (walk right 1.5 s; also l u d and the diagonals ru rd lu ld), w4
 ## (stand 4 s), pet, call, sit9 (on the nearest seat, for 9 s). And what a world would ask of it: rest5 (lie down; sleep5 with its eyes shut) until up, point3 (at
 ## something up to its left), listen3 (to a sound down to its left). skip40 lets 40 s go by unfilmed (just arrived, it's too
 ## excited to sit). Writes <out_dir>/live_0000.png and sheet_0000.png..., the part of the view round the two of you (that
 ## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair. ways= gives
 ## it just these habits (data/ways.json), known to you already; tired has it ready to lie down; only=live leaves the sheet out.
+## become= names the animal it turns into at the word become in the script (its own animal changing, L-13).
 
 const WAYS := { "r": Vector2(1, 0), "l": Vector2(-1, 0), "u": Vector2(0, -1), "d": Vector2(0, 1),
 	"ru": Vector2(1, -1), "rd": Vector2(1, 1), "lu": Vector2(-1, -1), "ld": Vector2(-1, 1) }
@@ -36,6 +37,7 @@ var _ways: Array = []
 var _tired := false
 var _coat := 0
 var _only_live := false
+var _become := ""
 var _doing := ""
 var _there := Vector2.ZERO     # what it's pointing at, or listening to
 
@@ -62,6 +64,8 @@ func _initialize() -> void:
 			_coat = int(a.substr(5))
 		elif a == "only=live":
 			_only_live = true
+		elif a.begins_with("become="):
+			_become = a.substr(7)
 		elif a.contains("x") and a.split("x").size() == 2:
 			_size = Vector2i(int(a.split("x")[0]), int(a.split("x")[1]))
 		else:
@@ -137,6 +141,9 @@ func _act(delta: float) -> void:
 			_comp.issue_command("pet")
 		elif b.do == "call":
 			_comp.issue_command("come")
+		elif b.do == "become":
+			_comp._brain.get_self().own["species"] = _kind
+			_comp._begin_becoming(_become)
 		elif b.do == "sit":
 			var i := PlayerView.seats.nearest_free(_world._player.position, 400.0) if PlayerView.seats != null else -1
 			if i >= 0:

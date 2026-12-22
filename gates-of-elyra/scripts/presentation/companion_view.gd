@@ -20,6 +20,9 @@ signal perch_changed
 ## One-shot reaction cues from the brain ("love", "perk", ...), for mechanics that care WHEN the companion
 ## welcomed something (Dozewood's nap listens for a pet it welcomed).
 signal reacted(kind: String)
+## It has just become its own animal, or another one that how you play has made it (L-13), where you could see. `line`:
+## what to say about it.
+signal became_itself(line: String)
 
 @export var config_path := "res://data/companion.json"
 
@@ -97,6 +100,26 @@ var _form: CompanionForm = null
 var _form_feeling: FormFeeling = null
 var _form_avoid: Array = []      # species a feeling may not choose in this world (its secret's shape)
 var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it arrives before the form
+# BECOMING ANOTHER ANIMAL (L-13): over many hours, how you play may have made it one (PlayStyle). It waits for a quiet
+# moment with you standing near, then comes right up to you, looks up, runs through its shapes and comes to rest as
+# what it is.
+const BECOME_BESIDE := 42.0     # px: right up to you
+const BECOME_LOOK := 0.8        # s from then: it stands still, and looks at you
+const BECOME_SHAPES := 2.6      # s: by now it has run through its shapes, slower and slower
+const BECOME_DONE := 4.2        # s: and stands there as itself
+const BECOME_NEAR := 130.0
+## Whether what it does now would be seen: nothing over the world, no cutscene. The world says so each frame.
+var in_sight := true
+var _own_next := ""             # what it will be, as soon as there's a quiet moment ("" when it's staying as it is)
+var _own_ask_t := 0.0
+var _own_still_t := 0.0         # seconds you have been standing still beside it
+var _becoming := ""
+var _become_come_t := 0.0       # s it has been on its way to you
+var _becoming_t := 0.0          # s since it got there
+var _become_shape_t := 0.0
+var _become_i := 0
+var _become_line := ""
+var _become_done := false       # it has come to rest as what it is, and only stands there a moment more
 # Anticipation (L-2/L-3): the PLACES the player might be going to, as plain { id, kind, pos } facts for
 # the brain's guess: things to examine (from the points of interest), seats, and the ways out. Rebuilt
 # when one of those changes and on a slow timer (seats can be added while you're here), never per frame.
@@ -273,6 +296,9 @@ func apply_remote_form(species: String, variant: int) -> void:
 func instruct_form(species: String, variant: int = -1) -> void:
 	if not _is_local or _form == null or _brain == null:
 		return
+	_let_becoming_go()
+	if variant < 0 and not _form_avoid.has(species):
+		_brain.get_self().style.asked(species)   # L-13: asking for the same one again and again counts a little
 	if _form.instruct(species, _brain.get_self().bond, variant):
 		_set_form(_form.species(), _form.variant())
 		_perk = 1.0
@@ -821,6 +847,7 @@ func notify_interaction(world_position: Vector2, id: String = "", tags: Array = 
 ## plate point). Pure passthrough to the brain's command seam; the brain (and the bond) decide
 ## what actually happens.
 func issue_command(command: String, point = null, meta: Dictionary = {}) -> void:
+	_let_becoming_go()   # any order comes first
 	if is_perched():
 		unperch()   # any order: down off the chair first
 	if _brain != null:
@@ -907,7 +934,7 @@ func _process(delta: float) -> void:
 		"poi_meta": _poi_meta,
 		"current_area": WorldAreas.resolve(position, _world_id, _regions),
 		# L-12: something has its body still just now (a perch, a nap, a point, a listen), so no habit begins.
-		"held": _rest_on or is_perched() or _point_t > 0.0,
+		"held": _rest_on or is_perched() or _point_t > 0.0 or _becoming != "",
 		"lying": _rest_on and not is_perched(),
 		"listening": _listen_t > 0.0,
 	}
@@ -1026,6 +1053,10 @@ func debug_state() -> Dictionary:
 	d["effective"] = CompanionTraits.effective_snapshot(_brain.get_self(), _cfg, ["energy", "clinginess"])
 	d["companion_pos"] = position
 	d["speed"] = velocity.length()
+	var me := _brain.get_self()
+	if me.style.enabled() and not me.own.is_empty():
+		d["style"] = me.style.snapshot(String(me.own["born"]), String(me.own["species"]), _form_names())
+		d["style"]["born"] = me.own["born"]
 	if _form_feeling != null:
 		d["form_feeling"] = { "feeling": _form_feeling.feeling(), "strengths": _form_feeling.strengths().duplicate(), "own": own_species() }
 	# The eased resting-look offsets, so the overlay can show how the grown identity + bond are
@@ -1104,9 +1135,112 @@ func _be_its_own_animal() -> void:
 		return
 	var s := _brain.get_self()
 	var own := s.find_own(_available_forms(), _cfg)
+	_becoming = ""
+	_own_next = ""
+	_own_ask_t = 0.0
 	if own.is_empty() or not _form.set_own(String(own["species"]), own["coats"], s.bond):
 		return
 	_set_form(_form.species(), _form.variant())
+
+
+# L-13: every few seconds, whether how you've played has made it another animal; and, when it has (or you have yet to be
+# told which it is), whether now is a moment you'd see it.
+func _update_own_animal(delta: float) -> void:
+	var s := _brain.get_self()
+	if s.own.is_empty() or not s.met or _player == null:
+		return
+	var near := position.distance_to(_player.position) <= BECOME_NEAR and _player.velocity.length() < 12.0
+	_own_still_t = _own_still_t + delta if near else 0.0
+	_own_ask_t += delta
+	if _own_ask_t >= 5.0:
+		_own_ask_t = 0.0
+		_own_next = s.next_own(_form_names())
+		_form.set_lean(s.style.leaning())
+		if _own_next == "" and not bool(s.own["told"]):
+			_own_next = String(s.own["species"])
+	if _own_next == "" or _own_still_t < 1.5 or _time < 20.0 or not in_sight:
+		return
+	if _form.is_at_home() and _brain.at_leisure() and not _rest_on and not is_perched() and _point_t <= 0.0 and _listen_t <= 0.0 \
+			and not (_player.has_method("is_holding") and _player.is_holding()):
+		_begin_becoming(_own_next)
+
+
+func _form_names() -> Array:
+	return _available_forms().map(func(f): return String(f["species"]))
+
+
+func _begin_becoming(species: String) -> void:
+	var s := _brain.get_self()
+	var words: Dictionary = _cfg.get("play_style", {}).get("words", {})
+	var told := species == String(s.own["species"])
+	_become_line = String(words.get("told" if told else "became", "")).replace("{animal}", CompanionForm.in_words(species))
+	if not told:
+		var why := s.style.why(species, String(s.own["born"]))
+		_become_line = (_become_line + " " + String((words.get("why", {}) as Dictionary).get(why, ""))).strip_edges()
+	_becoming = species
+	_become_come_t = 0.0
+	_becoming_t = 0.0
+	_become_shape_t = 0.0
+	_become_i = 0
+	_become_done = false
+	_own_next = ""
+	_perk = 1.0
+
+
+# One frame of it: over to you, still and looking at you, then every shape it has in turn, then what it is.
+func _step_becoming(delta: float) -> void:
+	if _becoming_t <= 0.0 and position.distance_to(_player.position) > BECOME_BESIDE and _become_come_t < 4.0:
+		_become_come_t += delta
+		if _player.velocity.length() > 12.0:
+			_becoming = ""   # you're off again: another time
+		return
+	_becoming_t += delta
+	if _becoming_t < BECOME_LOOK:
+		return
+	if _becoming_t < BECOME_SHAPES:
+		_become_shape_t -= delta
+		if _become_shape_t <= 0.0:
+			var others := _form_names().filter(func(n): return n != _becoming)
+			if not others.is_empty():
+				var sp := String(others[_become_i % others.size()])
+				_set_form(sp, coat_of(sp))
+				_hop_squash = 0.35
+			_become_i += 1
+			_become_shape_t = lerpf(0.13, 0.4, (_becoming_t - BECOME_LOOK) / (BECOME_SHAPES - BECOME_LOOK))
+		return
+	if not _become_done:
+		_become_now()
+	elif _becoming_t >= BECOME_DONE:
+		_becoming = ""
+
+
+# You asked something of it. On its way over to you nothing has shown yet, so there will be another time; after that it
+# is what it was going to be, at once.
+func _let_becoming_go() -> void:
+	if _becoming == "":
+		return
+	if _becoming_t <= 0.0:
+		_becoming = ""
+	else:
+		_become_now()
+
+
+# It is that animal from now on, and glad of it.
+func _become_now() -> void:
+	if _become_done:
+		_becoming = ""   # it had already: only the last of the moment is cut short
+		return
+	_become_done = true
+	var s := _brain.get_self()
+	s.be_own(_becoming)
+	_form.set_own(_becoming, s.own["coats"], s.bond)
+	_set_form(_form.species(), _form.variant())
+	_hop_squash = 1.0
+	_perk = 1.0
+	_spawn_emote("love")
+	_spawn_emote("delight")
+	form_changed.emit()
+	became_itself.emit(_become_line)
 
 
 ## The drawable animal forms: each pal-registry species whose sheet(s) imported, with how many
@@ -1120,6 +1254,10 @@ func _available_forms() -> Array:
 func _update_daemon_form(delta: float) -> void:
 	if _form == null:
 		return
+	if _becoming != "":
+		_step_becoming(delta)
+		return
+	_update_own_animal(delta)
 	# Bond + identity steer the drift's pull toward the temperament-derived signature form (see
 	# CompanionForm._drift_pick); a directed hold, if active, overrides the drift from inside update().
 	var s := _brain.get_self()
@@ -1168,6 +1306,9 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		return
 	var target: Vector2 = intent["move_target"]
 	var speed: float = intent["desired_speed"]
+	if _becoming != "":
+		target = _player.position
+		speed = float(_cfg["walk_speed"]) * 1.5 if _becoming_t <= 0.0 else 0.0
 	# Route the brain's wish through the nav agent: while the straight line is clear this
 	# returns the target untouched (open-field behavior is byte-identical to before); when
 	# a wall is in the way it returns the next corner of a path around it instead. Not
@@ -1234,6 +1375,8 @@ func _apply_attention(intent: Dictionary, delta: float) -> void:
 		look_target = _hint_look_pos
 	elif _listen_t > 0.0:
 		look_target = _listen_pos
+	elif _becoming != "":
+		look_target = _player.position
 	var to_look := look_target - position
 	_look_to = to_look
 	_at_you = look_target.distance_squared_to(_player.position) < 256.0

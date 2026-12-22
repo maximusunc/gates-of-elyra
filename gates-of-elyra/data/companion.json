@@ -109,7 +109,7 @@
 		"bond_seed": 0.12,
 		"hint_search": "Wild creatures wander here, shifting shape as they go. One of them is waiting for you — walk up and Examine them.",
 		"hint_notice": "This one doesn't leave. It goes very still — and looks right back at you.",
-		"hint_bonded_own": "It was this one all along: %s, whatever shape it tries on. Yours, and no one else's.",
+		"hint_bonded_own": "It was this one all along: %s to begin with, whatever shape it tries on. Yours, and no one else's.",
 		"hint_bonded": "It was this one all along. Your companion — yours, and no one else's — falls in beside you.",
 		"lines_disinterest": [
 			"The %s looks you over politely, decides you're not who it's waiting for, and pads away.",
@@ -157,14 +157,15 @@
 				"guarding": ["wolf"]
 			}
 		},
-		"_own_comment": "ITS OWN ANIMAL (L-13, CompanionForm.set_own + CompanionSelf.settle_own): every companion is one animal, in one coat, for good, and every other shape is a visit. Which one comes from the temperament it was born with, matched to species_profiles by which way each leans from the middle, so all five are about as likely; its coat as each animal is fixed too. It is that animal whenever it appears. A feeling still moves it (feeling.species), but only within `onset` seconds of the feeling beginning, only once it has been itself for home_low..home_high seconds (each a [least, most] range, moving from one to the other with bond), and only for visit_low..visit_high seconds; then it is itself again. A feeling its own animal already answers changes nothing, and it no longer drifts at random (morph_interval, preferred_bias and feeling.rest_* are then unused). A shape you ask for is held as before, then it goes back to its own. enabled false: the older rules, where its animal is whichever profile is nearest how you play.",
+		"_own_comment": "ITS OWN ANIMAL (L-13, CompanionForm.set_own + CompanionSelf.find_own): every companion is one animal, in one coat, and every other shape is a visit. The one it starts as comes from the temperament it was born with, matched to species_profiles by which way each leans from the middle, so all five are about as likely; over many hours it leans toward how you play (see play_style). Its coat as each animal is fixed. It is that animal whenever it appears. A feeling still moves it (feeling.species), but only within `onset` seconds of the feeling beginning, only once it has been itself for home_low..home_high seconds (each a [least, most] range, moving from one to the other with bond), and only for visit_low..visit_high seconds; then it is itself again. A feeling its own animal already answers changes nothing, and it no longer drifts at random (morph_interval, preferred_bias and feeling.rest_* are then unused). While it is on its way to becoming another animal, its visits are to that one where the feeling allows, and last lean_longer times as long. A shape you ask for is held as before, then it goes back to its own. enabled false: the older rules, where its animal is whichever profile is nearest how you play.",
 		"own": {
 			"enabled": true,
 			"onset": 6.0,
 			"home_low": [70.0, 150.0],
 			"home_high": [240.0, 600.0],
 			"visit_low": [60.0, 140.0],
-			"visit_high": [45.0, 100.0]
+			"visit_high": [45.0, 100.0],
+			"lean_longer": 1.6
 		},
 		"species_profiles": {
 			"cat": { "curiosity": 0.50, "energy": 0.35, "clinginess": 0.70 },
@@ -519,6 +520,57 @@
 		"leaving_from": 0.85,
 		"leaving_until": 1.6,
 		"max_keys": 80
+	},
+	"_play_style_comment": "HOW YOU PLAY, OVER THE LONG RUN (L-13 in docs/companion-design.md, 'Its own animal'; pure PlayStyle): what its own animal leans toward. Never how you're acting just now. enabled:false and it stays the one it was born as. Five measures: settle, potter and roam are shares of your time (stood still or sat down; walking where you've been in the last new_after seconds; walking new ground, for new_for seconds after coming into a cell px square you haven't), look is things you look into an hour (the same one again within look_again seconds counts once), pack is what you have to do with your companion and other people an hour (`pack` says what each counts for; company_hour is an hour spent near someone). Looks and company count for at most frenzy times the usual in any ten minutes. Standing still counts for idle_most seconds, then nobody is there. All are averages in which an hour of play counts half as much half_life hours of play later. usual and spread are the middle player and how much players differ (from 200 made-up ones; re-centre them from real ones when there are enough, or everyone comes out the same animal), and an animal fits by how far you stand out in what it goes with (`animals`), less sure in the first few hours (slow_start), plus born_pull for the one it was born as, plus asked_pull for each time you ask for that shape (once in ask_again seconds, asked_most in all). It becomes another when that one has fitted better by margin for hold_for hours, counting only hours in which you still play that way (late_half_life), after first_after hours of play, and at least again_after hours after the last time. From lean_after of those hours its visits lean that way. An older companion's style is worked out from what it remembers (recall_*). words: what is said when it happens. {animal}: a cat, a fox.",
+	"play_style": {
+		"enabled": true,
+		"half_life": 20.0,
+		"late_half_life": 3.0,
+		"slow_start": 3.0,
+		"first_after": 8.0,
+		"hold_for": 5.0,
+		"again_after": 12.0,
+		"lean_after": 1.0,
+		"margin": 0.6,
+		"born_pull": 0.25,
+		"asked_pull": 0.1,
+		"asked_most": 0.8,
+		"ask_again": 600.0,
+		"still_speed": 12.0,
+		"idle_most": 180.0,
+		"cell": 320.0,
+		"new_after": 900.0,
+		"new_for": 8.0,
+		"look_again": 300.0,
+		"together_again": 20.0,
+		"frenzy": 5.0,
+		"pack": { "pet": 1.0, "come": 0.6, "seek": 0.6, "came": 1.5, "company_hour": 20.0 },
+		"usual": { "settle": 0.77, "potter": 0.13, "roam": 0.10, "look": 25.0, "pack": 13.0 },
+		"spread": { "settle": 0.14, "potter": 0.10, "roam": 0.07, "look": 0.7, "pack": 0.7 },
+		"animals": {
+			"cat": { "settle": 1.0 },
+			"rabbit": { "potter": 1.0 },
+			"bird": { "roam": 1.0 },
+			"fox": { "look": 1.0 },
+			"wolf": { "pack": 1.0 }
+		},
+		"walk_speed": 118.0,
+		"recall_most": 10.0,
+		"recall_still": 8.0,
+		"recall_worlds": 12.0,
+		"words": {
+			"told": "Your companion is {animal} at heart, whatever shape it tries on.",
+			"became": "Your companion has grown into {animal}.",
+			"why": {
+				"settle": "You know how to sit still, and now so does it.",
+				"potter": "You like the ground you know, and so does it.",
+				"roam": "You're always off somewhere new, and now so is it.",
+				"look": "You look into everything, and it has caught the habit.",
+				"pack": "You like company, and so does it.",
+				"asked": "You did keep asking.",
+				"born": "Just as it was when you found it."
+			}
+		}
 	},
 	"_you_comment": "A MODEL OF YOU (M-3 in docs/companion-design.md, 'One mind'; pure PlayerModel). enabled:false turns all of it off. Everything here is a guess about the PLAYER. SEEMS: a few rolling measures of how you move give one word (settled, idle, ambling, walking, exploring, restless, hurried). smooth/turn_smooth: seconds the pace and the turning are averaged over; rate_window: seconds stop-and-starts and taps are counted over; ref_speed: a full walk (px/s); turn_ref (rad/s), stops_ref and taps_ref (a minute) are what count as fully that. idle_after/settled_after: seconds still; hurried: pace over hurried_pace for hurried_after seconds with little turning; ambling: pace under ambling_pace; exploring_taps and restless_at are the levels for those words; settle: seconds a new word must hold. MANNER: per word, scales on what it does by itself (range how far it roams, pause between roams, rest how soon it lies down, pace its own walking pace, press how near a steadying companion keeps, ask 0 = it won't ask you along, curiosity and play how fast those needs build); manner_ease: seconds to ease between them. STIR: per word, how stirring you are (-1..1); it leans on the mood's arousal (feelings.you_arousal is where the mood would settle for a full 1), scaled by how far this companion MATCHES you: match_low..match_high by its energy trait (a calm one steadies instead: it keeps level and presses nearer). NOTICED (per visit): you came within `near` px of a place and stayed slow (under slow_speed) for attend_time s = it had your attention; you came within `near` and went past `leave` without = you walked past it. passed_weight scales how much a show want favours such a place, both_weight more if the companion's own eyes went to it. TASTES (saved): counts per tag; `went` is added for a thing you examine or sit at, `lingered` for one you stand by; taste() is 1 until min_total, then 1 + gain x (how much more than its share that kind gets), growing sure with sure_at, kept within low..high (breadth: the fewest kinds of thing it supposes there are to like); counts fade by `keep` each arrival, cap/max_tags bound them. LIKES (saved): one weight -1..1 per behaviour of its own (show, rest, frisk, ahead, lead, roam), moved by `rate` toward a yes or a no; liking() maps it into that key's band (bands; band is the default) and fades by `keep` each arrival. A pet within `window` s of one of them is pet_yes; a Call while it is at it is call_no (a roam only counts once it is roam_far px off); a roam finished uncalled is roam_yes.",
 	"you": {

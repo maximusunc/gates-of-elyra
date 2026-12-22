@@ -1,7 +1,8 @@
 class_name TestOwnAnimal
-## Tests for ITS OWN ANIMAL (L-13): every companion is one animal, in one coat, for good, and every other shape is a
-## short visit. Covers which animal a birth gives (CompanionForm.animal_at_heart, coats_for), that it is kept with the
-## companion (CompanionSelf.find_own), and how the shape behaves once it has one (CompanionForm.set_own).
+## Tests for ITS OWN ANIMAL (L-13): every companion is one animal, in one coat, and every other shape is a short visit.
+## Covers which animal a birth gives (CompanionForm.animal_at_heart, coats_for), that it is kept with the companion
+## (CompanionSelf.find_own, be_own), and how the shape behaves once it has one (CompanionForm.set_own, set_lean). Which
+## one it leans to over many hours is tests/test_play_style.gd.
 
 const DT := 0.1
 const FORMS := [
@@ -26,6 +27,7 @@ static func run_all() -> int:
 	fails += _test_a_visit_ends_by_itself(cfg)
 	fails += _test_its_other_shapes_keep_their_coats(cfg)
 	fails += _test_a_feeling_it_answers_already(cfg)
+	fails += _test_on_its_way_to_another(cfg)
 	fails += _test_a_worlds_secret_shape_is_never_chosen(cfg)
 	fails += _test_asked_for_shapes_are_held_then_it_is_itself(cfg)
 	fails += _test_something_that_needs_its_shape(cfg)
@@ -127,12 +129,17 @@ static func _test_it_is_kept_with_the_companion(cfg: Dictionary) -> int:
 	fails += _ok(back.own == own, "it is saved, and comes back the same through JSON")
 	back.birth = { "curiosity": 0.1, "energy": 0.1, "clinginess": 0.9 }
 	back.identity = back.birth.duplicate()
-	fails += _ok(back.find_own(FORMS, cfg)["species"] == own["species"], "and never changes, whatever else about it does")
+	fails += _ok(back.find_own(FORMS, cfg)["species"] == own["species"], "and doesn't change because something else about it does")
 	var more: Array = FORMS.duplicate()
 	more.append({ "species": "otter", "variants": 2 })
 	var later := back.find_own(more, cfg)
 	fails += _ok(later["species"] == own["species"] and (later["coats"] as Dictionary).has("otter") and later["coats"]["cat"] == own["coats"]["cat"],
 		"an animal added to the game later gets a coat, and changes nothing else")
+	var other := "wolf" if own["species"] != "wolf" else "cat"
+	back.be_own(other)
+	var after := CompanionSelf.from_dict(JSON.parse_string(JSON.stringify(back.to_dict())), cfg).find_own(more, cfg)
+	fails += _ok(after["species"] == other and after["born"] == own["species"] and after["changed"] and after["coats"]["cat"] == own["coats"]["cat"],
+		"once it has become another it is that, still knows what it was born as, and has the same coats")
 	return fails
 
 
@@ -209,6 +216,26 @@ static func _test_a_feeling_it_answers_already(cfg: Dictionary) -> int:
 	var f := _as("cat", cfg)
 	_run(f, 700.0, "")
 	return _ok(_run(f, 5.0, "calm") == 0, "a calm cat stays a cat")
+
+
+# Hours before it becomes another animal, its visits begin to be to that one.
+static func _test_on_its_way_to_another(cfg: Dictionary) -> int:
+	var fails := 0
+	var f := _as("fox", cfg)
+	f.set_lean("rabbit")
+	var worn := {}
+	for i in 12:
+		_run(f, 700.0, "")
+		_run(f, 3.0, "calm")
+		worn[f.species()] = true
+	fails += _ok(worn.keys() == ["rabbit"], "on its way to being a rabbit, that's what a calm moment makes it")
+	_run(f, 700.0, "")
+	_run(f, 3.0, "guarding")
+	fails += _ok(f.species() == "wolf", "but a feeling a rabbit doesn't answer is answered as ever")
+	fails += _ok(not f.is_at_home(), "and it doesn't become anything in the middle of a visit")
+	_run(f, 300.0, "")
+	fails += _ok(f.is_at_home() and f.species() == "fox", "only once it is itself again")
+	return fails
 
 
 static func _test_a_worlds_secret_shape_is_never_chosen(cfg: Dictionary) -> int:

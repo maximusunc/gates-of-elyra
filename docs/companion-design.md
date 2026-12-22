@@ -1181,19 +1181,55 @@ animal in a random coat, wore its favourite between 1% and 44% of the time depen
 or a cat.
 
 **What you see:**
-- **It is one animal, in one coat, for good**, from the moment it appears. The first meeting ends with it as that
-  animal, and says so.
+- **It is one animal, in one coat**, from the moment it appears. The first meeting ends with it as that animal, and
+  says so.
+- **Over many hours that leans toward how you play** (below). When it has become another animal it shows you: it trots
+  right up to you, looks up, runs through its shapes and comes to rest as what it is now, and one line says which and
+  why ("Your companion has grown into a cat. You know how to sit still, and now so does it.").
 - **Every other shape is a visit.** A feeling (L-1) still takes it into another shape, but only as the feeling begins,
-  only once it has been itself for a while, and only for a minute or two.
+  only once it has been itself for a while, and only for a minute or two. In the hours before it becomes another animal,
+  its visits lean to that one.
 - **Tap its picture:** its own animal comes first in the row of shapes, with a small heart, and every shape is shown in
   the coat this companion has as it.
 - A shape you ask for is held as before; then it goes back to its own.
+- **One you had before all this** shows you which it is, the same way, the first time you stand still with it a while.
 
-**Which animal** comes from the temperament it was born with, by which way each leans, so all five are about as likely
-(over 2,000: fox 467, wolf 453, rabbit 443, bird 356, cat 281). It never changes. A companion from before finds its own
-the first time it is loaded.
+**Decided by the owner (2026-12-22):** it should not be fixed for life. "It should lean towards how you play, but should
+be long term playing style, not how I'm acting from moment to moment." Short visits are right. A secret that is easier
+with that animal is fine.
 
-| Made-up players, bonded | before: its own animal, changes an hour | now |
+**Which animal.** It is born as one, by which way its temperament leans, all five about as likely. Then pure `PlayStyle`
+(`scripts/world`, on the self as `style`, saved) keeps five averages over many hours of play, and each animal goes with
+one of them:
+
+| How you play | Animal |
+|---|---|
+| Stood still, or sat down | cat |
+| Round the same ground | rabbit |
+| Always on new ground | bird |
+| Looks into things | fox |
+| Pets it, calls it, goes along with it; is near other people | wolf |
+
+- **It's how you differ from most people that counts.** Everyone stands still most of the time; measured any other way
+  nearly every companion would be a cat again. The middle player is a guess, from 200 made-up ones (`usual`, `spread`).
+- **It is slow.** An hour of play counts half as much 20 hours of play later. Nothing changes in the first 8 hours. After
+  that another animal has to have fitted clearly better for 5 hours, in which you were still playing that way, and then
+  at least 12 hours go by before the next.
+- **Asking for the same shape, day after day, counts a little** toward its being that.
+- **A game left open counts for nothing** (3 minutes with no sign of you), nor does tapping away at one thing.
+- **Someone who plays like most people keeps the animal they found.** About half do.
+
+| Made-up players | |
+|---|---|
+| Five clear ways of playing, 20 of each, 40 hours | 95 of 100 have the animal that goes with it; none changed more than once |
+| One like most people, 20 of them, 40 hours | none changed |
+| 200 of every kind, 25 hours | cat 54, fox 40, rabbit 39, wolf 38, bird 29; about half are what they were born as |
+| Five hours of playing some other way, then back | a clear way of playing: 0 of 60 changed; no way in particular: 5 of 60 |
+| Playing another way from then on (after 30 hours) | it changes 5 to 42 hours of play later, sooner the clearer the new way is; 7 of 72 hadn't after 45 |
+
+**How often it is itself** (made-up players, bonded):
+
+| | before: its own animal, changes an hour | now |
 |---|---|---|
 | stays put | 44%, 51 | 91%, 8 |
 | walks about | 13%, 63 | 91%, 9 |
@@ -1201,14 +1237,25 @@ the first time it is loaded.
 
 A fresh companion is itself 60 to 75% of the time.
 
-**What it changes in older decisions, for the owner to confirm:** F-1 leaned the signature toward how you play; now it
-is born. L-1's "a clear feeling overrides it while it lasts" is now "as it begins, for a minute or two". A world's
-`form_mood.avoid` still keeps the shape its secret needs out of a feeling's choice, but a companion whose own animal IS
-that shape arrives as it.
+**What it changes in older decisions:** F-1 leaned the signature toward how you play, minute by minute; now it is born,
+and leans over many hours. L-1's "a clear feeling overrides it while it lasts" is now "as it begins, for a minute or
+two". A world's `form_mood.avoid` still keeps the shape its secret needs out of a feeling's choice, but a companion whose
+own animal IS that shape arrives as it.
 
-**How it works:** `CompanionForm.set_own` / `_come_home`, `CompanionSelf.find_own` (saved as `own`),
-`CompanionView._be_its_own_animal`. **Tuning:** `daemon_form.own` in `data/companion.json` (`enabled: false` restores the
-older rules). **Tests:** `test_own_animal`, `smoke_own_animal`.
+**How it works:** `CompanionForm.set_own` / `set_lean` / `_come_home`; `CompanionSelf.find_own`, `next_own`, `be_own`
+(saved as `own`); `CompanionView._be_its_own_animal`, `_update_own_animal` (asks every 5 s, then waits for a moment
+you'd see: you standing near, nothing over the world, nothing on its mind) and `_step_becoming`. An order comes first:
+before it has begun, it leaves it for another time; after that it is what it was going to be at once.
+**Tuning:** `daemon_form.own` (`enabled: false` restores the older rules) and `play_style` (`enabled: false`: it stays
+what it was born as) in `data/companion.json`. The debug readout has two lines on how you play and what that leans to.
+**Tests:** `test_own_animal`, `test_play_style`, `smoke_own_animal`; look with
+`tests/film_companion.gd -- vale fox <dir> -1150,420 become=cat w1.2,become6,w1`.
+
+**Not done, or weaker than the idea:**
+- **The middle player is made up.** Once a fair number of people have played, take `usual` and `spread` from their saved
+  `style`, or one animal will come up more than the others.
+- For an older companion, how you've played is worked out from the little it remembers (hours, distance walked, things
+  looked into, pets, worlds seen), so its first animal is a rougher guess.
 
 ### L-14 ⬜ It tries things on you (experimental; the owner likes it)
 
@@ -1460,10 +1507,9 @@ Each is a playtest: build one, go and feel it, then choose the next.
 5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
 6. ~~Should a deeply bonded companion stay nearer?~~ Yes: tuned (A-4, "Closeness").
 7. ~~Should closeness arrive earlier in the bond?~~ No: the owner likes it as a curve (played 2026-12, "feels more alive").
-8. L-12: are five habits at birth the right number, and is there any in the list you'd take out or add?
-9. L-13: is one animal for good right, or should it be able to change, very slowly, with how you play?
-10. L-13: a companion whose own animal is the shape a world's secret needs arrives as it. Fine, or should that world
-    keep it out of that shape?
+8. ~~L-12: are five habits at birth the right number?~~ Yes. Is there any in the list you'd take out or add?
+9. ~~L-13: one animal for good?~~ No: it leans toward how you play, over the long run (built).
+10. ~~L-13: a companion whose own animal is the shape a world's secret needs arrives as it. Fine?~~ Yes.
 
 ---
 

@@ -1000,7 +1000,7 @@ class LeadAction extends CompanionAction:
 				if not _presented:
 					reactions.append("delight")
 					s.record_led_discovery(_target_id, _target_appeal, cfg)
-					s.you.answer("lead", 1.0)   # M-3: you came
+					s.came_along("lead")   # M-3: you came
 					s.expects.note("come:lead", 1.0)
 					_presented = true
 				_linger -= delta
@@ -1522,7 +1522,7 @@ class AnticipateAction extends CompanionAction:
 				if player_pos.distance_to(_goal_pos) <= float(ac.get("greet_distance", 70.0)):
 					reactions.append("hop")   # you came: it knew
 					_s.feelings.feel("guess_right", { "cause": "it knew", "pos": _goal_pos })
-					_s.you.answer("ahead", 0.5)   # M-3: you came to where it waited
+					_s.came_along("ahead", 0.5)   # M-3: you came to where it waited
 					_end(ac, true)
 				elif _lost > float(ac.get("patience", 2.5)) or _timer <= 0.0:
 					_s.feelings.feel("guess_wrong", { "cause": "you went elsewhere", "pos": player_pos })
@@ -2037,7 +2037,7 @@ class WantAction extends CompanionAction:
 			var a: Dictionary = out["arrived"]
 			s.record_led_discovery("want:" + String(a["id"]), float(wc.get("show_appeal", 0.6)), cfg)
 			s.needs.curiosity = maxf(0.0, s.needs.curiosity - float(wc.get("show_spend", 0.6)))
-			s.you.answer("show", 1.0)   # M-3: you came along
+			s.came_along("show")   # M-3: you came along
 			# M-2: the less it expected you to come, the more it is felt that you did.
 			s.feelings.feel("came", { "expected": s.expects.chance("come:show", 0.5), "cause": "you came", "pos": perception["player_pos"] })
 			s.expects.note("come:show", 1.0)
@@ -2052,7 +2052,7 @@ class WantAction extends CompanionAction:
 			s.you.answer(_key, -1.0)   # M-3: and it learns you'd rather not
 			s.expects.note("come:" + _key, 0.0)
 		elif String(out.get("done", "")) == "rested":
-			s.you.answer("rest", 1.0)
+			s.came_along("rest")
 			s.expects.note("come:rest", 1.0)
 		return {
 			"behavior": String(out["behavior"]),
@@ -2152,7 +2152,7 @@ class ComposeAction extends CompanionAction:
 			if c.came > 0:
 				s.feelings.feel("came", { "expected": s.expects.chance("come:compose", 0.5), "cause": "you came to see", "pos": perception["player_pos"] })
 				s.expects.note("come:compose", 1.0)
-				s.you.answer("compose", 1.0)
+				s.came_along("compose")
 			elif c.came < 0:
 				s.expects.note("come:compose", 0.0)
 				s.you.answer("compose", -0.4)

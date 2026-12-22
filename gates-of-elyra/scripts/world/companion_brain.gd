@@ -85,6 +85,7 @@ var _gaze := CompanionGaze.new()
 # (to find a place's tags by its id), which of its own behaviours is running (for learning what you
 # answer warmly) and how long ago it stopped.
 var _you_accum := 0.0
+var _style_accum := 0.0
 var _you_places: Array = []
 var _like_key := ""
 var _like_age := 0.0
@@ -181,6 +182,11 @@ func staying_for() -> float:
 	return _roaming.staying_for(_cfg) if _roaming != null else 0.0
 
 
+## Whether it is just pottering about with you: nothing it was asked, wants, is in the middle of or is lying down for.
+func at_leisure() -> bool:
+	return _behavior in ["follow", "wander", "idle"] and not _self.wants.active() and not _self.composer.active() and not _self.ways.running()
+
+
 ## The companion's persistent identity, for the presentation layer to save.
 func get_self() -> CompanionSelf:
 	return _self
@@ -192,6 +198,7 @@ func get_self() -> CompanionSelf:
 ## companion actually obeys is up to that action and the bond — issuing a command never forces
 ## the outcome, it just offers one (see ComeAction / PetAction).
 func issue_command(command: String, point = null, meta: Dictionary = {}) -> void:
+	_self.style.together(command)   # L-13: how much you have to do with it is part of how you play
 	_pending_command = command
 	_pending_command_point = point
 	_pending_command_meta = meta
@@ -231,6 +238,7 @@ func arrive(world_id: String) -> void:
 	_apart_t = 0.0
 	_busy_t = 0.0
 	_self.you.arrive()   # M-3: what you noticed is per visit
+	_self.style.arrive()
 	_self.composer.arrive()
 	_self.ways.arrive()
 	_self.ways.note("travel", 3.0)
@@ -414,6 +422,20 @@ func update(context: Dictionary) -> Dictionary:
 			for p in you.observe(_you_accum, perception["player_pos"], pv.length(), _you_places):
 				you.liked(p.get("tags", []), linger)
 			_you_accum = 0.0
+
+	# HOW YOU PLAY, over the long run (L-13): what its own animal leans toward.
+	for e in context["events"]:
+		if e["type"] == "interaction":
+			_self.style.looked(String(e.get("id", "")))
+	_style_accum += delta
+	if _style_accum >= 0.5:
+		_self.style.count(_style_accum, {
+			"pos": perception["player_pos"],
+			"speed": (perception["player_velocity"] as Vector2).length(),
+			"busy": bool(context.get("player_busy", false)),
+			"company": not (context.get("others", []) as Array).is_empty(),
+		})
+		_style_accum = 0.0
 
 	# BEING ALIVE (A-1): its needs build and are spent, and bend how near it keeps (the rest of
 	# their pull is read by the actions, and by the pace below).

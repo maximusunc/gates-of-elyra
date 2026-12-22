@@ -44,8 +44,10 @@ extends RefCounted
 ##     nothing.
 ##   * there is no random drift any more: left alone, it stays what it is.
 ## Asking for a shape and postpone_drift() work exactly as before; afterwards it goes back to its own.
-## Which animal, and which coats, come from the temperament it was born with (animal_at_heart,
-## coats_for), are chosen once and are saved with the companion (CompanionSelf.own).
+## Which animal it starts as, and its coat as each, come from the temperament it was born with
+## (animal_at_heart, coats_for). Over many hours the animal leans toward how you play (PlayStyle), so
+## set_own() may be called again, rarely, with another; while it is on its way there, its visits favour
+## that one (set_lean). All of it is saved with the companion (CompanionSelf.own).
 
 const DEFAULT_INTERVAL := [45.0, 120.0]  # seconds between autonomous shifts if unconfigured
 
@@ -78,6 +80,7 @@ var _hold_timer := 0.0          # seconds left on the directed hold
 var _own := ""
 var _coats: Dictionary = {}     # species -> the one coat this companion has as that animal
 var _own_cfg: Dictionary = {}
+var _lean := ""                 # the animal it's on its way to being: a visit is to that one, when the feeling allows
 var _home := 0.0                # seconds it must still be itself before a feeling may move it
 var _visit := 0.0               # seconds left of the visit to another shape
 var _onset := 0.0               # seconds left in which the feeling that just began may move it
@@ -149,6 +152,21 @@ func set_own(species: String, coats: Dictionary, bond: float = 0.0) -> bool:
 	_wear_species(species, coat_of(species))
 	_come_home(bond)
 	return true
+
+
+## The animal how you play is slowly making it ("" when it is staying what it is).
+func set_lean(species: String) -> void:
+	_lean = species
+
+
+## Whether it is itself just now, and free to change: nothing asked it for a shape or needs the one it's in.
+func is_at_home() -> bool:
+	return _own != "" and _species == _own and _hold_timer <= 0.0 and _gap <= 0.0
+
+
+## "a cat", "an owl": an animal in words.
+static func in_words(species: String) -> String:
+	return ("an " if species.left(1) in ["a", "e", "i", "o", "u"] else "a ") + species
 
 
 ## The animal it is, whatever it's wearing just now; "" when it has none of its own.
@@ -318,8 +336,12 @@ func _update_own(delta: float, bond: float, feeling: Variant, avoid: Array) -> b
 			choices.append(String(sp))
 	if choices.is_empty():
 		return false
-	_wear_species(choices[_rng.randi_range(0, choices.size() - 1)])
+	var pick := String(choices[_rng.randi_range(0, choices.size() - 1)])
 	_visit = _between("visit", [60.0, 140.0], [45.0, 100.0], bond)
+	if choices.has(_lean):
+		pick = _lean
+		_visit *= float(_own_cfg.get("lean_longer", 1.6))
+	_wear_species(pick)
 	return true
 
 

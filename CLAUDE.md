@@ -223,12 +223,19 @@ not a blocker** — pick it up if/when a shared world wants it.
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
 >
 > **Its own animal (2026-12, L-13 in `docs/companion-design.md`):** the owner had played a lot and couldn't tell which
-> animal theirs preferred, so every companion is now ONE animal, in one coat, for good (`own` in its self, worked out once
-> from the temperament it was born with; all five about as likely; an older companion finds its own on loading). It is that
-> animal from the moment it appears and 80 to 90% of the time once bonded; every other shape is a visit of a minute or
-> two, as a feeling begins. In the row of shapes (tap its picture) its own comes first with a small heart, and each shape
-> is shown in this companion's coat as it. The first meeting ends with it as its own animal and says which. A shape you ask
-> for is held as before. Tuned by `daemon_form.own` (`enabled: false` restores the older rules). Tests: `test_own_animal`,
+> animal theirs preferred, so every companion is now ONE animal, in one coat (`own` in its self), from the moment it
+> appears and 80 to 90% of the time once bonded; every other shape is a visit of a minute or two, as a feeling begins. In
+> the row of shapes (tap its picture) its own comes first with a small heart, and each shape is shown in this companion's
+> coat as it. The first meeting ends with it as its own animal and says which. A shape you ask for is held as before.
+> **It is born as one and leans toward how you PLAY, over the long run, never how you're acting just now** (the owner's
+> rule). Pure `PlayStyle` (on the self as `style`, saved) keeps five averages over many hours (20 h half-life), each set
+> against a middle player: still or sat = cat, the same ground = rabbit, new ground = bird, looking into things = fox,
+> company (pets, calls, other people) = wolf. Nothing changes in the first 8 hours of play; then another has to have
+> fitted clearly better for 5 more, and 12 h go by before the next. When it changes it trots up to you, runs through its
+> shapes and comes to rest as what it is now, and one line says which and why (`CompanionView._update_own_animal`,
+> `became_itself`); one from before all this shows you which it is, once. The middle player (`usual`, `spread`) is made up:
+> re-centre it from saved styles when there are enough. Tuned by `daemon_form.own` (`enabled: false` restores the older
+> rules) and `play_style` (`enabled: false`: it stays what it was born as). Tests: `test_own_animal`, `test_play_style`,
 > `smoke_own_animal`.
 >
 > **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape answers the moment, not only a

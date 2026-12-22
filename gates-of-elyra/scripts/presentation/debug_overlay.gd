@@ -120,6 +120,15 @@ func _format(d: Dictionary) -> String:
 			("%.2f" % float(so["strength"])) if not so.is_empty() else "-",
 			float(mm.get("newness", 0.0)), int(mm.get("places", 0)), int(mm.get("pairs", 0)),
 			("   meeting %.2f" % float(me["familiarity"])) if not me.is_empty() else ""])
+	var st: Variant = d.get("style", {})
+	if st is Dictionary and not (st as Dictionary).is_empty():
+		var pt: Dictionary = st["parts"]
+		var be: Dictionary = st["best"]
+		lines.append("how you play (%.1f h): still %d%% (%+.1f)  known ground %d%% (%+.1f)  new ground %d%% (%+.1f)  looks %.0f/h (%+.1f)  company %.0f/h (%+.1f)" % [
+			float(st["hours"]), roundi(float(pt["settle"][0]) * 100.0), float(pt["settle"][1]), roundi(float(pt["potter"][0]) * 100.0), float(pt["potter"][1]),
+			roundi(float(pt["roam"][0]) * 100.0), float(pt["roam"][1]), float(pt["look"][0]), float(pt["look"][1]), float(pt["pack"][0]), float(pt["pack"][1])])
+		lines.append("   born %s   fits best: %s, by %.2f of %.2f, for %.1f h of %.0f" % [
+			str(st["born"]), str(be.get("species", "-")), float(be.get("by", 0.0)), float(st["margin"]), float(st["ahead"]), float(st["hold_for"])])
 	if d.has("form_feeling"):
 		var ff: Dictionary = d["form_feeling"]
 		var fs: Dictionary = ff.get("strengths", {})

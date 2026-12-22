@@ -299,6 +299,10 @@ func _build_world(cached: Dictionary) -> void:
 	# the world visibly answers the shape your companion is wearing. Connected here rather than in
 	# _ready because a world hop reloads the scene, so this runs exactly once per companion.
 	_companion.form_changed.connect(_refresh_form_highlights)
+	# L-13: it has become its own animal, or another that how you play has made it: say so, and keep it.
+	_companion.became_itself.connect(func(line: String) -> void:
+		_show_hint(line)
+		_presence_dir.push_save())
 	_refresh_form_highlights()
 
 	# Fade in from black if we arrived through a portal; otherwise start fully clear.
@@ -1513,6 +1517,7 @@ func _process(delta: float) -> void:
 	# The column's one-time names (HudTips) wait until nothing is over the world: no card, sheet, picker or cutscene.
 	_radial.tips_allowed = _open_sheets <= 0 and _picker == null and not _gateway_revealing \
 		and not _encounter_dir.is_searching() and _companion.is_met() and not _transitioning and not _lobby_up()
+	_companion.in_sight = _radial.tips_allowed   # and so does its becoming another animal
 
 	# Fishing: the line, the bite and the timing ring; and the hotbar / use button stay out of sight, like
 	# the radial, while the first-meeting search runs.

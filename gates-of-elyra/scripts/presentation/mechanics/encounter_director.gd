@@ -242,8 +242,8 @@ func _finish(ceremonial: bool) -> void:
 		var own := _companion.own_species()
 		_host.show_hint(String(_cfg.get("hint_bonded",
 			"It was this one all along. Your companion — yours, and no one else's — falls in beside you.")) if own == "" \
-			else String(_cfg.get("hint_bonded_own", "It was this one all along: %s, whatever shape it tries on. Yours, and no one else's.")) \
-				% (("an " if own.left(1) in ["a", "e", "i", "o", "u"] else "a ") + own))
+			else String(_cfg.get("hint_bonded_own", "It was this one all along: %s to begin with, whatever shape it tries on. Yours, and no one else's.")) \
+				% CompanionForm.in_words(own))
 	# The rest of the flock drifts back into the wild.
 	for rec in _flock:
 		var pal := rec["pal"] as EncounterPal
