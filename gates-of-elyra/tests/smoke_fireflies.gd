@@ -43,6 +43,7 @@ func _next() -> void:
 
 
 func _process(_delta: float) -> bool:
+	paused = false   # (the "can\'t reach Elyra" gate pauses the world again each time it gives up)
 	_frames += 1
 	if _world == null:
 		_build()
