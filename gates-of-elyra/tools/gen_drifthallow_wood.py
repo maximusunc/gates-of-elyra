@@ -27,6 +27,19 @@ def jobs():
     j["understory_bush_a"] = lambda: dh.bush(61)
     j["understory_bush_b"] = lambda: dh.bush(62)
     j["understory_stump"] = lambda: dh.stump(63, foot=5)
+    j["great_oak"] = lambda: dh.great_oak(752)
+    j["great_oak2"] = lambda: dh.great_oak(757)
+    j["prop_ice_spikes_base"] = dh.ice_spikes
+    j["prop_dh_snow_bank_base"] = dh.snow_bank
+    j["prop_hare_hollow_base"] = dh.hare_hollow
+    j["prop_hare_den_base"] = dh.hare_den
+    j["prop_frost_flower_base"] = dh.frost_flower
+    j["track_sign"] = dh.track_sign
+    for k in ("hare", "squirrel", "owl", "deer", "stoat"):          # what the night's creatures left
+        j["end_" + k] = getattr(dh, "end_" + k)
+    j["snowman"] = lambda: dh.strip([dh.snowman(i) for i in range(6)])
+    j["snowman_toppers"] = lambda: dh.strip([dh.topper(i) for i in range(6)])
+    j["portal"] = dh.portal
     j["sheet"] = dh.sheet
     j["drifts"] = dh.drifts
     j["flake"] = dh.flake
@@ -35,7 +48,9 @@ def jobs():
 
 def bake(name):
     r = jobs()[name]()
-    parts = {"_trunk": r[0], "_canopy": r[1]} if isinstance(r, tuple) else {"": r}
+    parts = {"": r}
+    if isinstance(r, tuple):
+        parts = dict(zip(("_frame", "_swirl", "_ring") if name == "portal" else ("_trunk", "_canopy"), r))
     for part, s in parts.items():
         im = s.image() if isinstance(s, dh.Print) else s
         im.save(os.path.join(OUT, name + part + ("" if name in ("sheet", "drifts") else "@3x") + ".png"), optimize=True)

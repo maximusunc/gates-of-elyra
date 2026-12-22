@@ -6,7 +6,7 @@ extends Node2D
 ## prints lie on the ground beneath every character and tree.
 ##
 ## It has two looks, chosen by the atmosphere's `footprints.style`: "glow" (the default, Nocthollow's prints
-## of light) and "snow" (Drifthallow: a soft dent with a pale lip that slowly fills back in), and it can
+## of light) and "snow" (Drifthallow: a print cut into the snow (SnowCut) that slowly fills back in), and it can
 ## also be handed extra marks of its own: add_scent() lays one bright paw-print of a hidden trail
 ## (Drifthallow's hare tracks, which only the player's fox can read).
 ##
@@ -24,11 +24,12 @@ var _color := Color(0.5, 1.0, 0.9)
 var _life := 5.0
 var _spacing := 14.0
 var _style := STYLE_GLOW
-var _rim := Color(0.95, 0.98, 1.0)   # snow: the pale lip of a dent
+var _rim := Color(0.95, 0.98, 1.0)   # snow: the carved line along a dent's lip
 var _max_prints := MAX_PRINTS
 var _scent_color := Color(0.7, 0.95, 1.0)
 var _scent_life := 60.0
 var _scent_size := 2.2
+var _scent_flat := false       # on white snow a paw is solid colour, with no glow
 var _prints: Array = []        # [ { pos: Vector2, age: float, size: float, kind: String, dir: Vector2 } ]
 var _last: Dictionary = {}     # instance_id -> { pos: Vector2, foot: int }
 ## Optional (Vector2) -> bool: a world's own "no footprint here" (Drifthallow: the swept ice, where skates leave lines
@@ -37,7 +38,7 @@ var skip := Callable()
 
 
 ## cfg is the atmosphere's "footprints" block: { style, color, rim, life, spacing, max_prints, scent }
-## where scent is { color, life, size } for add_scent(). walkers() returns the
+## where scent is { color, life, size, flat } for add_scent(). walkers() returns the
 ## Node2D actors to follow (re-asked every frame, so peers who come and go are picked up).
 func setup(cfg: Dictionary, walkers: Callable) -> void:
 	_walkers = walkers
@@ -50,6 +51,7 @@ func setup(cfg: Dictionary, walkers: Callable) -> void:
 	var scent: Dictionary = cfg.get("scent", {})
 	_scent_color = WorldData.to_color(scent.get("color", [0.7, 0.95, 1.0]))
 	_scent_life = maxf(1.0, float(scent.get("life", 60.0)))
+	_scent_flat = bool(scent.get("flat", false))
 	_scent_size = maxf(1.0, float(scent.get("size", 2.2)))
 
 
@@ -136,16 +138,12 @@ func _draw_glow(pr: Dictionary, p: Vector2, t: float) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## A print in snow: a soft shadowed dent with a pale lip along its sunlit (upper-left) edge. It sets
-## at once, then slowly fills back in: the dent shallows and softens over its whole life.
+## A print in snow: a small cut shape, longer along the way you walk. It sets at once, then slowly fills back in.
 func _draw_dent(pr: Dictionary, p: Vector2, t: float) -> void:
 	var s: float = pr["size"]
-	var depth := (1.0 - t) * (1.0 - t)
-	var a := depth * minf(1.0, pr["age"] * 10.0 + 0.5)
-	draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
-	draw_circle(Vector2(0.5, 0.7), s * (1.0 + 0.25 * t), Color(_color.r, _color.g, _color.b, 0.62 * a))
-	draw_circle(Vector2(-0.4, -0.6), s * 0.6, Color(_rim.r, _rim.g, _rim.b, 0.55 * a))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var along := absf((pr["dir"] as Vector2).x)
+	var a := (1.0 - t) * (1.0 - t) * minf(1.0, pr["age"] * 10.0 + 0.5)
+	SnowCut.dent(self, p, Vector2(s * lerpf(0.86, 1.25, along), s * lerpf(0.92, 0.66, along)), a, _color, _rim, 0.55)
 
 
 ## One paw of the hidden trail: a pad and four toes, bright and faintly glowing, easing in as it is laid
@@ -158,7 +156,8 @@ func _draw_scent(pr: Dictionary, p: Vector2, t: float) -> void:
 	var dir: Vector2 = pr["dir"]
 	var side := dir.orthogonal()
 	var c := Color(_scent_color.r, _scent_color.g, _scent_color.b, 0.9 * a)
-	SoftGlow.draw(self, p, s * 5.0, Color(_scent_color.r, _scent_color.g, _scent_color.b, 0.3 * a), 0.5)
+	if not _scent_flat:
+		SoftGlow.draw(self, p, s * 5.0, Color(_scent_color.r, _scent_color.g, _scent_color.b, 0.3 * a), 0.5)
 	draw_circle(p, s * 0.9, c)
 	for k in 4:
 		var f := float(k) - 1.5

@@ -760,6 +760,11 @@ func _build_ink_ground(data: Dictionary) -> void:
 	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
 
 
+## Drifthallow's floor (null in every other world).
+func wood_ground() -> WoodGround:
+	return _wood
+
+
 ## The woodblock floor (Drifthallow) draws the snow and the ice; the understory is still picked here.
 func _build_wood_ground(data: Dictionary) -> void:
 	var ponds: Array = []

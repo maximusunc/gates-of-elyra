@@ -265,105 +265,74 @@ ALL_PROPS = SPECIAL + PROPS
 S = "res://assets/sprites/"
 
 
-def ramp(*rows):
-    return [list(r) for r in rows]
+WOOD = S + "wood/"
 
 
 def tree_variants(names):
-    return [{"trunk": S + "dh_%s_trunk.png" % n, "canopy": S + "dh_%s_canopy.png" % n} for n in names]
+    return [{"trunk": WOOD + "%s_trunk@3x.png" % n, "canopy": WOOD + "%s_canopy@3x.png" % n} for n in names]
 
 
 PINES = ["pine_a", "pine_b", "pine_c", "pine_d"]
 BIRCHES = ["birch_a", "birch_b", "birch_c"]
 OAKS = ["oak_a", "oak_b"]
+TREE = {"render": "sprite", "shadow": 0}     # (the ground prints their shadows)
+PAPER = [0.958, 0.946, 0.912]
+
 ART = {
-    # blue hour: snow in lilac-blue shade, the last of the sky on its highlights
+    # A WOODBLOCK PRINT (docs/world-mediums-design.md): snow is paper never printed, few inks, one carved indigo line
     "palette": {
-        "ground_top": [0.66, 0.74, 0.86], "ground_bottom": [0.55, 0.63, 0.78],
-        "foliage_dark": [0.16, 0.30, 0.34], "foliage_mid": [0.50, 0.62, 0.72], "foliage_light": [0.90, 0.95, 1.0],
-        "bark": [0.34, 0.32, 0.40], "water": [0.67, 0.79, 0.90], "rim": [0.9, 0.95, 1.0],
-        "shadow": [0.10, 0.14, 0.34], "grass": [0.66, 0.74, 0.86], "water_rim": [0.93, 0.97, 1.0, 0.8],
+        "ground_top": PAPER, "ground_bottom": PAPER,
+        "foliage_dark": [0.145, 0.285, 0.315], "foliage_mid": [0.225, 0.40, 0.42], "foliage_light": PAPER,
+        "bark": [0.415, 0.345, 0.345], "water": [0.455, 0.615, 0.745], "rim": [1.0, 1.0, 1.0],
+        "shadow": [0.42, 0.55, 0.70], "grass": [0.735, 0.815, 0.872], "water_rim": [0.085, 0.125, 0.225, 0.8],
     },
-    "light": {"shadow_alpha": 0.22, "rim_strength": 0.2},
+    "light": {"shadow_alpha": 0.30, "rim_strength": 0.0},
+    "actor_look": {"wood": {}},     # everyone is redrawn: flat blocks of their own colours and one carved line (ScratchLook)
     "entities": {
-        "portal": {"frame_tint": [0.78, 0.84, 1.0]},
-        "ground": {
-            "render": "pixel", "terrain": S + "dh_terrain.png", "tile": 128,
-            "details": S + "dh_details.png", "details_index": "res://data/dh_details.json",
-            "shade": 0.18,
-            "ramps": {
-                "grass": ramp((0.56, 0.65, 0.80), (0.63, 0.72, 0.85), (0.69, 0.78, 0.89), (0.86, 0.92, 0.98)),
-                "lush": ramp((0.50, 0.58, 0.76), (0.57, 0.65, 0.82), (0.63, 0.71, 0.86), (0.78, 0.85, 0.95)),
-                "meadow": ramp((0.62, 0.70, 0.84), (0.70, 0.78, 0.90), (0.77, 0.84, 0.94), (0.93, 0.96, 1.0)),
-                "dirt": ramp((0.36, 0.38, 0.48), (0.46, 0.48, 0.58), (0.54, 0.56, 0.66), (0.70, 0.72, 0.82)),
-                "sand": ramp((0.60, 0.70, 0.82), (0.68, 0.78, 0.88), (0.75, 0.85, 0.93), (0.90, 0.96, 1.0)),
-                "path": ramp((0.50, 0.56, 0.70), (0.57, 0.63, 0.77), (0.63, 0.69, 0.82), (0.78, 0.83, 0.92)),
-                "worn": ramp((0.54, 0.62, 0.78), (0.61, 0.69, 0.83), (0.67, 0.75, 0.87), (0.82, 0.88, 0.96)),
-            },
-            "accents": [[0.96, 0.98, 1.0]],
-            "patches": {"lush": {"scale": 0.0032, "threshold": 0.50}, "meadow": {"scale": 0.005, "threshold": 0.60},
-                        "dirt": {"scale": 0.006, "threshold": 1.6}},
-            "clump": {"scale": 0.009, "dark": 0.34, "light": 0.66},
-            "scatter": {
-                "density": 0.55,
-                "open": [
-                    {"names": ["snowtuft_a", "snowtuft_b"], "weight": 22, "count": [1, 4], "sway": 0.25},
-                    {"names": ["snowcrest"], "weight": 24, "count": [1, 3]},
-                    {"names": ["rime", "iceshard"], "weight": 14, "count": [1, 3]},
-                    {"names": ["snowpebbles"], "weight": 8, "count": [1, 2]},
-                    {"names": ["snowstone"], "weight": 4},
-                    {"names": ["snowtwig"], "weight": 5},
-                ],
-                "under_trees": {"names": ["snowtwig", "pinecone"], "ring": ["rime"]},
-                "path_edge": [],
-                "reeds": ["frostreed"],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "dh_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.5},
-        # no butterflies or fireflies in the cold; a little snow shaken off the branches now and then
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 3, "alpha": 0.06, "speed": 5},
-                         "leaves": {"rate": 0.8, "colors": [[0.95, 0.97, 1.0], [0.85, 0.92, 1.0]]}},
-        "tree": {"render": "sprite", "sway": 0.25, "variants": tree_variants(PINES * 2 + BIRCHES * 2 + OAKS)},
-        "pine": {"render": "sprite", "sway": 0.2, "variants": tree_variants(PINES)},
-        "birch": {"render": "sprite", "sway": 0.35, "variants": tree_variants(BIRCHES)},
-        "oak": {"render": "sprite", "sway": 0.2, "variants": tree_variants(OAKS)},
-        "great_tree": {"render": "sprite", "sway": 0.15, "variants": tree_variants(["great_oak", "great_oak2"])},
-        "water": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "dh_ice.png", "world_tile": 64},
-        "props": {"extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den", "dh_snow_bank",
-                                    "dh_ice_hole", "dh_ice_stool", "dh_rink_broom"]},
+        "portal": {"render": "sprite", "frame": WOOD + "portal_frame@3x.png", "swirl": WOOD + "portal_swirl@3x.png",
+                   "runes": WOOD + "portal_ring@3x.png", "anchor_y": 71, "fps": 4.0, "halo": False, "motes": 0},
+        "ground": {"render": "wood", "sheet": WOOD + "sheet.png", "drifts": WOOD + "drifts.png", "tile": 512,
+                   "shade": [0.69, 0.785, 0.862], "region_mix": 0.35, "water": [0.455, 0.615, 0.745]},
+        "understory": {"render": "sprite", "prefix": WOOD + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.5},
+        # no butterflies, fireflies or cloud shadows in the cold (the falling snow is `pollen`)
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": {**TREE, "sway": 0.15, "variants": tree_variants(PINES * 2 + BIRCHES * 2 + OAKS), "stump": WOOD + "understory_stump@3x.png"},
+        "pine": {**TREE, "sway": 0.12, "variants": tree_variants(PINES)},
+        "birch": {**TREE, "sway": 0.18, "variants": tree_variants(BIRCHES)},
+        "oak": {**TREE, "sway": 0.12, "variants": tree_variants(OAKS)},
+        "great_tree": {**TREE, "sway": 0.08, "foot": 6, "variants": tree_variants(["great_oak", "great_oak2"])},
+        "props": {"prefix": WOOD + "prop_",
+                  "extra_types": ["snow_drift", "snow_rock", "frozen_stump", "ice_spikes", "snow_cairn", "hare_hollow", "hare_den",
+                                  "dh_snow_bank", "dh_ice_hole", "dh_ice_stool", "dh_rink_broom", "frost_flower"]},
     },
-    # blue hour, held and slowly breathing between a blue and a violet-blue
-    "daycycle": {"enabled": True, "period_sec": 420, "loop": True, "stops": [
-        {"t": 0.0, "tint": [0.90, 0.94, 1.06], "vignette": [0.05, 0.07, 0.20], "vstrength": 0.42},
-        {"t": 1.0, "tint": [0.86, 0.88, 1.06], "vignette": [0.10, 0.07, 0.24], "vstrength": 0.5},
-    ]},
+    # one still print: the light doesn't move (the dusk is wiped along the top of the picture, `atmosphere.bokashi`)
+    "daycycle": {"enabled": False},
 }
 
 ATMOSPHERE = {
-    "day_tint": [0.90, 0.94, 1.06],
-    "vignette": {"strength": 0.42, "color": [0.05, 0.07, 0.20]},
+    "day_tint": [1.0, 1.0, 1.0],
+    "vignette": {"strength": 0.10, "color": [0.10, 0.20, 0.36]},
+    "bokashi": {"strength": 0.62, "to": 0.46, "color": [0.105, 0.215, 0.375], "sheet": WOOD + "sheet.png"},
     "wind": {"strength": 0.8, "speed": 0.5},
-    "pollen": {"amount": 40, "color": [0.95, 0.97, 1.0]},
-    "region_tint_alpha": 0.05,
+    # snow falling: round flakes of bare paper
+    "pollen": {"amount": 150, "color": [1.0, 1.0, 1.0], "picture": WOOD + "flake@3x.png", "min": 0.45, "max": 1.1},
+    "region_tint_alpha": 0.0,
     "grass": {"max": 0},
-    "sparkles": {"count": 650, "colors": [[0.96, 0.98, 1.0], [0.78, 0.90, 1.0], [1.0, 0.93, 0.85]]},
-    # Everyone's footsteps are soft dents in the snow that fill back in (style "snow"); `scent` is the
-    # bright paw-print a fox lays along the hare's trail, which lingers far longer.
-    "footprints": {"style": "snow", "color": [0.30, 0.38, 0.58], "rim": [0.97, 0.99, 1.0], "life": 28, "spacing": 13, "max_prints": 700,
-                   "scent": {"color": [0.62, 0.92, 1.0], "life": 90, "size": 2.2}},
+    "sparkles": {"count": 0},
+    # Everyone's footsteps are cut into the snow and fill back in (style "snow", SnowCut: `color` the shade, `rim` the carved
+    # line); `scent` is the paw-print a fox lays along the hare's trail, which lingers far longer.
+    "footprints": {"style": "snow", "color": [0.52, 0.66, 0.79], "rim": [0.10, 0.16, 0.29], "life": 28, "spacing": 13, "max_prints": 700,
+                   "scent": {"color": [0.03, 0.46, 0.62], "life": 90, "size": 2.2, "flat": True}},
 }
 
 HEADER = ("DRIFTHALLOW - a snowfield at blue hour. A walk-and-wonder world (no goal, no puzzle): deep untouched snow, "
           "frozen birches and snow-laden pines, a frozen lake, a cold quiet sky. Eight regions: Hush Landing (where you "
           "arrive), South Drifts, Pine Hollow, Glasswater (the frozen lake), Whitebole Wood, Rimestone Rise, North "
           "Fields and Hare's Reach. It RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): its own "
-          "snow terrain + litter atlas, frozen trees (tree entries [x, y, kind]: pine/birch/oak), ice water, a blue-hour "
-          "day cycle. Every step (yours, your companion's, a friend's) leaves a print that fills back in "
+          "snow (a woodblock print: WoodGround), frozen trees (tree entries [x, y, kind]: pine/birch/oak), ice, a dusk wiped along the "
+          "top of the picture. Every step (yours, your companion's, a friend's) leaves a print that fills back in "
           "(atmosphere.footprints, style 'snow'). Its secret is a snow-hare's den: see the 'secret' block (reveal type "
-          "'tracks'). Generated by tools/gen_drifthallow_world.py (art: gates-of-elyra/tools/gen_drifthallow.py) - edit that "
+          "'tracks'). Generated by tools/gen_drifthallow_world.py (art: gates-of-elyra/tools/gen_drifthallow_wood.py) - edit that "
           "and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Drifthallow (pilot)'). reveal.type 'tracks': "
@@ -432,7 +401,7 @@ out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 3
 # Every pond here is frozen: you (and your companion) can walk out onto the ice, to skate and to fish through it.
 out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
 out.append('\t"fishing": %s,' % json.dumps(L.FISHING, separators=(", ", ": ")))
-out.append('\t"ground_color": [0.62, 0.70, 0.84],')
+out.append('\t"ground_color": [0.958, 0.946, 0.912],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))

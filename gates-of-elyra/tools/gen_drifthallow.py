@@ -1,27 +1,11 @@
 #!/usr/bin/env python3
-"""Bake Drifthallow's pixel art (tools/pixelart/drifthallow.py) into game assets.
+"""Bake Drifthallow's bag icons (tools/pixelart/drifthallow.py) into assets/sprites/items/, each with a .import sidecar.
 
-Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe as the other bakers):
+The world itself is a woodblock print now: tools/gen_drifthallow_wood.py. Requires Pillow (tools-only); the PNGs are
+committed. After regenerating run `godot --headless --path gates-of-elyra --import`.
 
-  assets/sprites/dh_terrain.png                       the snow the ground is made of (5 moods side by side)
-  assets/sprites/dh_details.png + data/dh_details.json  fine litter lying on it (dry tufts, rime, pebbles...)
-  assets/sprites/dh_<name>_{trunk,canopy}.png         snow-laden pines, frozen birches, frosted oaks
-  assets/sprites/dh_great_<name>_{trunk,canopy}.png   the great trees (landmarks)
-  assets/sprites/dh_understory_<name>.png             snowy bushes and stumps
-  assets/sprites/dh_ice.png                           the frozen ponds' seamless tile
-  assets/sprites/prop_<name>_base.png                 small props, the props.py convention
-  assets/sprites/dh_track_sign.png, dh_end_<who>.png  last night's tracks: where a line starts, what it left
-  assets/sprites/items/dh_<item>.png                  the five things the tracks lead to (bag icons)
-  assets/sprites/dh_snowman.png, dh_snowman_toppers.png  a snowman's six stages, and the ears/crest/sprig it's given
-
-Its own terrain/detail atlas and prop names (prefix dh_ / unique prop names) mean it edits no shared
-art. The world's per-world art override (server/priv/world_seeds/drifthallow.json "art") points at
-these. Requires Pillow (tools-only); the PNGs are committed so the game never needs Python. After
-regenerating run `godot --headless --path gates-of-elyra --import`.
-
-Run from anywhere:  python3 gates-of-elyra/tools/gen_drifthallow.py [--preview out.png]
+Run from anywhere:  python3 gates-of-elyra/tools/gen_drifthallow.py
 """
-import json
 import os
 import sys
 
@@ -43,48 +27,10 @@ def _save(img, rel):
     print("wrote", rel)
 
 
-def _composite(trunk, canopy):
-    img = canopy.copy() if trunk is None else trunk.copy()
-    if trunk is not None:
-        img.alpha_composite(canopy)
-    return img
-
-
 def export_all():
-    _save(art.terrain_atlas(), "assets/sprites/dh_terrain.png")
-    atlas, index = art.detail_atlas()
-    _save(atlas, "assets/sprites/dh_details.png")
-    with open(os.path.join(ROOT, "data", "dh_details.json"), "w") as f:
-        f.write("{\n" + ",\n".join('\t"%s": %s' % (k, json.dumps(v)) for k, v in index.items()) + "\n}\n")
-    print("wrote data/dh_details.json")
-    for name, spec in art.GROVE.items():
-        trunk, canopy = art.tree_parts(spec)
-        _save(trunk, "assets/sprites/dh_%s_trunk.png" % name)
-        _save(canopy, "assets/sprites/dh_%s_canopy.png" % name)
-    for name, spec in art.GREAT.items():
-        trunk, canopy = art.tree_parts(spec)
-        _save(trunk, "assets/sprites/dh_%s_trunk.png" % name)
-        _save(canopy, "assets/sprites/dh_%s_canopy.png" % name)
-    for name, spec in art.UNDERSTORY.items():
-        trunk, canopy = art.tree_parts(spec)
-        _save(_composite(trunk, canopy), "assets/sprites/dh_understory_%s.png" % name)
-    _save(art.ice_tile(), "assets/sprites/dh_ice.png")
-    for name in art.PROP_BUILDERS:
-        base, tint = art.make_prop(name)
-        _save(base, "assets/sprites/prop_%s_base.png" % name)
-        if tint is not None:
-            _save(tint, "assets/sprites/prop_%s_tint.png" % name)
-    for name in art.TRACK_SPRITES:
-        _save(art.make_flat(name), "assets/sprites/%s.png" % name)
     for name in art.ITEM_ICONS:
         _save(art.make_item(name), "assets/sprites/items/%s.png" % name)
-    # a snowman to build: its six stages, and what a companion gives it as it's finished
-    _save(art.snowman_atlas(), "assets/sprites/dh_snowman.png")
-    _save(art.topper_atlas(), "assets/sprites/dh_snowman_toppers.png")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[1] == "--preview":
-        art.preview(sys.argv[2])
-    else:
-        export_all()
+    export_all()

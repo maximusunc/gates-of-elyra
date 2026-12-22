@@ -730,6 +730,7 @@ class SnowmanView extends Node2D:
 	var _tframe := Vector2(20, 14)
 	var _tat := Vector2(10, 13)
 	var _head := Vector2(16, 8)
+	var _k := Vector2.ONE    # texels a world px, of the picture and of the toppers (HiArt)
 	var stage := -1
 	var slump := 0.0
 	var topper := ""
@@ -743,6 +744,11 @@ class SnowmanView extends Node2D:
 		_tframe = tframe
 		_tat = tat
 		_head = head
+		if tex != null:
+			_k.x = 1.0 / HiArt.scale_of(tex.resource_path)
+		if top != null:
+			_k.y = 1.0 / HiArt.scale_of(top.resource_path)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _k.x > 1.0 else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 		set_process(false)
 
 	func show_state(st: int, sl: float, top: String) -> void:
@@ -769,7 +775,7 @@ class SnowmanView extends Node2D:
 		if _tex == null:
 			return
 		# the patch always lies under it (the snow it's made of, and what's left once it has gone)
-		draw_texture_rect_region(_tex, Rect2(-_foot, _frame), Rect2(Vector2.ZERO, _frame))
+		draw_texture_rect_region(_tex, Rect2(-_foot, _frame), Rect2(Vector2.ZERO, _frame * _k.x))
 		if stage <= 0:
 			return
 		var squash := Vector2(1.0 + 0.28 * slump, maxf(0.15, 1.0 - 0.75 * slump))
@@ -777,11 +783,11 @@ class SnowmanView extends Node2D:
 		squash *= Vector2(1.0 - bounce * 0.5, 1.0 + bounce)
 		draw_set_transform(Vector2.ZERO, 0.0, squash)
 		var a := 1.0 - smoothstep(0.55, 1.0, slump)
-		draw_texture_rect_region(_tex, Rect2(-_foot, _frame), Rect2(Vector2(_frame.x * stage, 0), _frame), Color(1, 1, 1, a))
+		draw_texture_rect_region(_tex, Rect2(-_foot, _frame), Rect2(Vector2(_frame.x * stage, 0) * _k.x, _frame * _k.x), Color(1, 1, 1, a))
 		if topper != "" and _top != null:
 			var k := TOPPERS.find(topper)
 			if k >= 0:
-				draw_texture_rect_region(_top, Rect2(-_foot + _head - _tat, _tframe), Rect2(Vector2(_tframe.x * k, 0), _tframe),
+				draw_texture_rect_region(_top, Rect2(-_foot + _head - _tat, _tframe), Rect2(Vector2(_tframe.x * k, 0) * _k.y, _tframe * _k.y),
 					Color(1, 1, 1, a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -827,13 +833,16 @@ class BladeLines extends Node2D:
 			var f := 1.0 - (_t - float(m["at"])) / life
 			var b: Vector2 = m["b"]
 			var n := (b - a).orthogonal().normalized() * 1.5
-			draw_line(a + Vector2(0, 6) + n, b + Vector2(0, 6) + n, Color(0.92, 0.97, 1.0, 0.55 * f), 1.0)
-			draw_line(a + Vector2(0, 6) - n, b + Vector2(0, 6) - n, Color(0.80, 0.90, 1.0, 0.35 * f), 1.0)
+			for s in [n, -n]:   # a white cut, and its own dark edge
+				draw_line(a + s + Vector2(0.4, 0.6), b + s + Vector2(0.4, 0.6), Color(0.12, 0.22, 0.38, 0.55 * f), 0.6, true)
+				draw_line(a + s, b + s, Color(0.96, 0.95, 0.92, 0.95 * f), 0.8, true)
 
 
-## The low bank of swept snow round the rink, pushed up by the broom: a soft pale ring with a shadow inside it, drawn
-## once (it never changes).
+## The low bank of swept snow round the rink, pushed up by the broom: a lumpy ring of bare paper with the key line round it
+## and a little shade on its near side. Drawn once (it never changes).
 class RinkRim extends Node2D:
+	const PAPER := Color(0.958, 0.946, 0.912)
+	const KEY := Color(0.085, 0.125, 0.225)
 	var radius := 100.0
 
 	func _ready() -> void:
@@ -841,14 +850,42 @@ class RinkRim extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_arc(Vector2(0, 1.5), radius - 2.0, 0.0, TAU, 96, Color(0.32, 0.40, 0.60, 0.35), 3.0)
-		draw_arc(Vector2.ZERO, radius + 1.0, 0.0, TAU, 96, Color(0.94, 0.97, 1.0, 0.9), 4.0)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
-		for k in 48:
-			var a := TAU * k / 48.0 + rng.randf_range(-0.04, 0.04)
-			var p := Vector2(cos(a), sin(a)) * (radius + 3.0 + rng.randf_range(-1.0, 2.0))
-			draw_circle(p, rng.randf_range(1.6, 3.0), Color(0.97, 0.99, 1.0, 0.95))
+		var out := PackedVector2Array()
+		var inner := PackedVector2Array()
+		var mid := PackedVector2Array()
+		var a := 0.0
+		while a < TAU - 0.02:   # heaps of every length, some barely there
+			var span := minf(rng.randf_range(0.10, 0.46), TAU - a)
+			if TAU - a - span < 0.09:
+				span = TAU - a
+			var high := rng.randf_range(0.5, 2.6)
+			var lean := rng.randf_range(0.7, 1.5)
+			var steps := int(span / 0.022) + 2
+			for i in steps:
+				var u := float(i) / steps
+				var d := Vector2.from_angle(a + span * u)
+				out.append(d * (radius + 2.2 + high * sin(pow(u, lean) * PI)))
+				inner.append(d * (radius - 2.6 + 0.6 * sin((a + span * u) * 14.0) + 0.4 * sin((a + span * u) * 5.0)))
+				mid.append(d * (radius - 0.2))
+			a += span
+		for line in [out, inner, mid]:
+			line.append(line[0])
+		draw_polyline(inner * Transform2D(0.0, Vector2(-1.2, -2.2)), Color(0.12, 0.22, 0.38, 0.7), 3.0, true)   # its shadow on the ice
+		draw_polyline(mid, PAPER, 5.6, true)
+		var pts := PackedVector2Array()   # the heaps, as one strip of triangles
+		var idx := PackedInt32Array()
+		for i in out.size():
+			pts.append_array([mid[i], out[i]])
+			if i > 0:
+				var k := i * 2
+				idx.append_array([k - 2, k - 1, k + 1, k - 2, k + 1, k])
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, PackedColorArray([PAPER]))
+		var near := out.slice(int(out.size() * 0.04), int(out.size() * 0.46))
+		draw_polyline(near * Transform2D(0.0, Vector2(0.4, 1.6)), Color(0.735, 0.815, 0.872), 2.4, true)
+		draw_polyline(out, KEY, 0.75, true)
+		draw_polyline(inner, KEY, 0.55, true)
 
 
 ## Two skaters' joined hands: a short line, hand to hand, drawn between them (y-sorted with them).

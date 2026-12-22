@@ -47,6 +47,12 @@ func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	queue_redraw()
 
 
+## Hand another material (the clear ice, the skating round) this ground's maps, so it agrees with it to the pixel.
+func lend_maps(to: ShaderMaterial) -> void:
+	for key in ["sheet", "tile", "pools", "map_rect"]:
+		to.set_shader_parameter(key, _mat.get_shader_parameter(key))
+
+
 func _draw() -> void:
 	draw_rect(_rect, Color.WHITE)
 

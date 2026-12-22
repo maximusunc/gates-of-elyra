@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev tool: screenshots of living in DRIFTHALLOW (docs/worlds/drifthallow.md), to LOOK at it. Needs a real renderer:
-## Put "wood" first to see any stage as a woodblock print (docs/world-mediums-design.md). "shore": the west shore of
+## "shore": the west shore of
 ## Glasswater, just walked up to.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_drifthallow.gd -- <out_dir> [stage ...]
@@ -24,7 +24,7 @@ var _start := 0
 var _own = null
 var _spec: Dictionary
 var _song_ms := 0
-var _mark := ""
+var OAK := Vector2.ZERO
 
 
 func _process(_delta: float) -> bool:
@@ -40,10 +40,7 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/drifthallow.json")
-		if _stages.has("wood"):   # the world as it is, redrawn as a woodblock print
-			_stages.erase("wood")
-			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/drifthallow_wood.json"))
-			_mark = "wood_"
+		OAK = WorldData.to_vec2(_spec["landmarks"][0]["position"])
 		net.prime_world_spec(ID, _spec)
 		router.current_world = ID
 		router.arrival_portal_id = ""
@@ -53,9 +50,12 @@ func _process(_delta: float) -> bool:
 		paused = false
 		return false
 	paused = false
-	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
-	if gate != null and gate.visible:
-		gate.visible = false
+	for gate in root.find_children("*", "Control", true, false):   # (with no server to reach, the gate keeps coming back)
+		var sc: Script = gate.get_script()
+		if sc != null and sc.resource_path.ends_with("/lobby.gd"):
+			gate.visible = false
+			gate.process_mode = Node.PROCESS_MODE_DISABLED
+			gate.set_script(null)
 	if _frames < 100:
 		return false
 	if _frames == 100:
@@ -72,7 +72,6 @@ func _process(_delta: float) -> bool:
 		_next()
 		return false
 	var t := _frames - _start
-	RenderingServer.render_loop_enabled = t < 40 or t >= 110   # (frames nobody sees needn't be drawn)
 	var stage := String(_stages[_at])
 	var p: Vector2 = _world._player.position
 	var c: Vector2 = _world._companion.position
@@ -101,11 +100,17 @@ func _process(_delta: float) -> bool:
 				_world._player.position = Vector2(-670, 262).lerp(Vector2(-474, 172), t / 90.0) + Vector2(0, sin(t * 0.06) * 8.0)
 				_world._companion.position = _world._player.position + Vector2(-30 + sin(t * 0.13) * 6.0, 14 + cos(t * 0.09) * 6.0)
 			_world._companion.postpone_form_drift(30.0)
+		"arrive", "oak", "den", "woods", "rise":
+			_world._player.position = { "arrive": Vector2(90, 905), "oak": Vector2(OAK.x + 60, OAK.y + 42), "den": Vector2(-660, -372),
+				"woods": Vector2(-1040, 330), "rise": Vector2(826, -664) }[stage]
+			if t < 3:
+				_world._companion.position = _world._player.position + Vector2(-34, 12)
 		"lookback":
 			if t < 220:
 				_world._player.position = Vector2(-700 + t * 4.0, 940 + sin(t * 0.05) * 50.0)
 				_world._companion.position = _world._player.position + Vector2(-18 + sin(t * 0.13) * 40.0, 16 + cos(t * 0.09) * 30.0)
 	var at: int = { "tracks": 420, "lookback": 560, "song": 40, "skating": 300, "icefish": 260 }.get(stage, 170)
+	RenderingServer.render_loop_enabled = t < 3 or t >= at - 50   # (frames nobody sees needn't be drawn)
 	if stage == "icefish" and t == 120:
 		_world._fishing_dir.use_item()   # cast
 		_world._fishing_dir._on_fish_hooked(60_000, 0.12, 1.0)
@@ -204,14 +209,6 @@ func _place(p: Vector2, c: Vector2) -> void:
 	_world._companion.position = c
 
 
-static func _overlay(on: Dictionary, over: Dictionary) -> void:
-	for k in over:
-		if on.get(k) is Dictionary and over[k] is Dictionary:
-			_overlay(on[k], over[k])
-		else:
-			on[k] = over[k]
-
-
 func _index(id: String) -> int:
 	var seats: SeatLogic = PlayerView.seats
 	for i in seats.size():
@@ -238,7 +235,7 @@ func _peer_on_at(at: Vector2) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.UP, "c": at + Vector2(22, 14), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "look": LOOK.duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": LOOK.duplicate(true), "companion_form": { "species": "rabbit", "variant": 1 } })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.UP)
@@ -249,6 +246,6 @@ func _peer_on_at(at: Vector2) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/dh_%s%s.png" % [_out, _mark, tag]
+	var path := "%s/dh_%s.png" % [_out, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
