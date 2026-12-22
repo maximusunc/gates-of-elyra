@@ -167,7 +167,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
-> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **The fox and the wolf are done**; the cat,
+> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **The fox, the wolf and the cat are done**; the
 > rabbit and bird are still drawn by `gen_pals.py`, and the native creatures stay as they are. Plan and decisions:
 > `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in

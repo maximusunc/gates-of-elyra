@@ -393,15 +393,15 @@ It trots, then runs from 80 px/s (back under 68). What it needed beyond its entr
 - Lanternfold's puzzle still only takes a bird's shadow, and the wolf fills its part on the night the bill asks for one
   (checked for all four of its plays). The Maze's topiary is its own art, so it hasn't changed.
 
-### The cat (2026-12-22): second pass, waiting for the owner's feedback, NOT in the game yet
+### The cat (2026-12-22): approved with tabby markings, and in the game
 
 `blender/elyra_cat.py`, from a house cat's measurements: a wide round head with a flat face, a long low back, folded legs,
 a slim tail. It shares the skeleton, the way a paw reaches its place and the trot with the fox and wolf, and has poses of
 its own for the rest:
 
 - **Walk:** four soft beats, the shoulder blades sliding, the head level as if carried on a string, the tail straight up
-  with its tip hooked over (how a cat greets someone). The fox and wolf only trot and run in the game; the cat would walk
-  when slow, then trot, then run. `StrideClock` already takes any number of gaits; strides 8.9, 15.0 and 39.1 px.
+  with its tip hooked over (how a cat greets someone). The fox and wolf only trot and run in the game; the cat walks
+  when slow, then trots, then runs. `StrideClock` already took any number of gaits; strides 8.9, 15.0 and 39.1 px.
 - **Run:** a bound, the hind paws landing nearly together, the back bending far more than a dog's.
 - **Idle:** the tail low with only the end curled up, swinging slowly and flicking once; a look aside, one ear turned
   back, and a slow blink.
@@ -414,7 +414,14 @@ its own for the rest:
 **Second pass (owner's feedback):** the body showing behind the hind legs is gone (the rump ends where the thighs do, and the
 tail leaves from there; the legs didn't move), and the neck and throat are slimmer. `cat_before_after.png` compares the two.
 
-**For the owner:** the new shape, and tabby markings or plain coats.
+**In the game.** Everywhere a cat is drawn it's this one, in all four coats; `docs/rig3d-phase3/cat_in_game.png` shows it.
+It walks, trots from 40 px/s (back under 32) and runs from 70 (back under 58). What it needed beyond its entry in
+`data/pals.json`:
+
+- **How high its head is:** the game measured that from the front view, where this cat's tail stands over its head, so
+  hearts floated too high. A species can now name the facing to measure from (`"head_row"`, read by `PalView.head_top`).
+- On a chair at Lingerlong it fits as it is. Lanternfold's puzzle still only takes a bird's shadow, and the cat fills its
+  part on the night the bill asks for one.
 
 After the cat, the rabbit and bird.
 

@@ -1,5 +1,5 @@
 class_name TestPalSheets
-## The animal sheets match what data/pals.json says about them, whatever their cell size and density (the fox and the wolf are
+## The animal sheets match what data/pals.json says about them, whatever their cell size and density (the fox, the wolf and the cat are
 ## baked from 3D rigs: wider cells, two sheet pixels to a game pixel), and everything that reads a sheet by hand
 ## (portraits, the crisp-pixel shader, the brick rebuild) follows.
 
@@ -47,7 +47,7 @@ static func _test_sheets_fit_the_registry() -> int:
 static func _test_rigged_animals_keep_their_size() -> int:
 	var fails := 0
 	var tops := {}
-	for sp in ["fox", "wolf"]:
+	for sp in ["fox", "wolf", "cat"]:
 		var info := PalView.sheet_info(sp, 0)
 		if info.is_empty():
 			fails += _ok(false, "the %s has a sheet" % sp)
@@ -57,7 +57,8 @@ static func _test_rigged_animals_keep_their_size() -> int:
 		fails += _ok(bool(s["crisp"]), "the %s's sheet asks for even pixels" % sp)
 		tops[sp] = CharacterAnchors.of_animal(s, "top").y
 		fails += _ok(tops[sp] < -12.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
-	return fails + _ok(tops.size() == 2 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
+	fails += _ok(tops.size() == 3 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
+	return fails + _ok(tops.size() == 3 and tops["cat"] > tops["wolf"] + 2.0, "a cat's head is measured, not the tail it holds up behind it")
 
 
 static func _test_portraits() -> int:
@@ -78,12 +79,12 @@ static func _test_portraits() -> int:
 
 static func _test_dressing() -> int:
 	var fox: Dictionary = PalView.sheet_info("fox", 0)["sheet"]
-	var cat: Dictionary = PalView.sheet_info("cat", 0)["sheet"]
+	var rabbit: Dictionary = PalView.sheet_info("rabbit", 0)["sheet"]
 	var n := Node2D.new()
 	CrispPixels.dress(n, fox)
 	var fails := _ok(n.material == CrispPixels.material() and n.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR, "worn as a fox, a node gets the crisp shader")
-	CrispPixels.dress(n, cat)
-	fails += _ok(n.material == null and n.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "shifted into a cat, it gives it back")
+	CrispPixels.dress(n, rabbit)
+	fails += _ok(n.material == null and n.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "shifted into a rabbit, it gives it back")
 	# a world's own look wins, whichever comes first
 	CrispPixels.dress(n, fox)
 	OtherworldLook.apply(n, { "facet": {} })

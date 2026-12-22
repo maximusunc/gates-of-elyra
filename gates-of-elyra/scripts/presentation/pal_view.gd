@@ -131,9 +131,10 @@ static func _size_in(reg: Dictionary, species: String) -> float:
 	return clampf(float((reg.get("species", {}) as Dictionary).get(species, {}).get("size", 1.0)), 0.1, 4.0)
 
 
-## The top of the animal in its sheet's standing front cell (row 0), in world px from the cell's top at
+## The top of the animal in its sheet's standing cell (the front one, row 0), in world px from the cell's top at
 ## draw size 1: about 3 for a wolf, 17 for a little bird, since each animal is drawn at its own size in the art.
-## Read off the sheet once per species, so whatever sits over its head (an emote) sits just over it.
+## Read off the sheet once per species, so whatever sits over its head (an emote) sits just over it. A species whose
+## tail stands over its head from the front (the cat) names another facing to read it from ("head_row").
 static func head_top(species: String, variant: int = 0) -> float:
 	if _head_tops.has(species):
 		return float(_head_tops[species])
@@ -147,9 +148,15 @@ static func head_top(species: String, variant: int = 0) -> float:
 				img.decompress()
 			var fr := _frame_of(reg, species)
 			var frame: Array = fr[0]
-			var used := img.get_region(Rect2i(_stand_col(reg, species) * int(frame[0]), 0, int(frame[0]), int(frame[1]))).get_used_rect()
+			var entry: Dictionary = (reg.get("species", {}) as Dictionary).get(species, {})
+			var row := int((reg.get("rows", {}) as Dictionary).get(String(entry.get("head_row", "down")), 0))
+			var used := img.get_region(Rect2i(_stand_col(reg, species) * int(frame[0]), row * int(frame[1]), int(frame[0]), int(frame[1]))).get_used_rect()
 			if used.size.y > 0:
-				top = float(used.position.y) / float(_density(reg, species))
+				top = float(used.position.y)
+				if row > 0:   # each facing's feet are at their own height in the cell; anchors count from row 0's
+					var gaps := foot_gaps(species, variant)
+					top += float(gaps[row]) - float(gaps[0])
+				top /= float(_density(reg, species))
 	_head_tops[species] = top
 	return top
 
