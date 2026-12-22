@@ -164,8 +164,8 @@ func _build_views() -> void:
 	_pool_view = Views.PoolLife.new()
 	_pool_view.name = "EbbPoolLife"
 	kit.world_art.add_child(_pool_view)
-	if tide_layer != null:   # under the water: you see them through it
-		kit.world_art.move_child(_pool_view, tide_layer.get_index())
+	if tide_layer != null:   # just over the paint: a pool is so clear you look straight in
+		kit.world_art.move_child(_pool_view, tide_layer.get_index() + 1)
 	_prints = Views.Prints.new()
 	_prints.name = "EbbPrints"
 	_prints.field = _field

@@ -7,12 +7,25 @@ extends Node2D
 ## is under way. Pure presentation. The TideDirector owns every decision and hands this node what to show
 ## each frame (`signs`, `holes`) and the one-off effects (`spray`, `crab`, `flash`).
 
+const CELL := Vector2(24, 18)     # (digging@3x.png: hole, shell, sea-glass, sand-dollar, two of a crab, a dimple, thrown sand)
+const FINDS := { "shell": 1, "glass": 2, "dollar": 3 }
+
+var _tex: Texture2D
 var signs: Array = []      # { pos: Vector2, color: Color, pulse: bool }
 var holes: Array = []      # { pos, kind: "shell"|"crab"|"glass"|"dollar", name, age }
 var _crabs: Array = []     # { pos, dir, age }
 var _sprays: Array = []    # { pos, vel, age }
 var _flashes: Array = []   # { pos, age }
 var _time := 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_tex = load("res://assets/sprites/wash/digging@3x.png")
+
+
+func _cell(i: int, at: Vector2, tint := Color.WHITE) -> void:
+	draw_texture_rect_region(_tex, Rect2(at - CELL * 0.5, CELL), Rect2(Vector2(i * CELL.x, 0) * 3.0, CELL * 3.0), tint)
 
 
 func _process(delta: float) -> void:
@@ -57,7 +70,7 @@ func _draw() -> void:
 		_draw_crab(c)
 	for p in _sprays:
 		var a := 1.0 - float(p["age"]) / 0.7
-		draw_rect(Rect2((p["pos"] as Vector2) - Vector2(1, 1), Vector2(2, 2)), Color(0.88, 0.80, 0.64, a))
+		_cell(7, p["pos"], Color(1, 1, 1, a))
 	for f in _flashes:
 		var t := float(f["age"]) / 0.8
 		draw_set_transform(f["pos"], 0.0, Vector2(1.0, 0.5))
@@ -69,14 +82,14 @@ func _draw_sign(s: Dictionary) -> void:
 	var p: Vector2 = s["pos"]
 	var col: Color = s["color"]
 	# a dark dimple with a ring of small bubbles that rise and pop, each on its own beat
-	draw_set_transform(p, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 6.0, Color(0.30, 0.25, 0.19, 0.55))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_cell(6, p)
 	for i in 5:
 		var ph := fposmod(_time * 0.9 + float(i) * 0.37 + p.x * 0.013, 1.0)
 		var ang := float(i) / 5.0 * TAU + p.y * 0.02
 		var q := p + Vector2(cos(ang) * 5.0, sin(ang) * 2.5 - ph * 7.0)
-		draw_circle(q, 1.2 + 0.8 * (1.0 - ph), Color(0.95, 0.98, 1.0, 0.85 * (1.0 - ph * ph)))
+		var r := 1.3 + 0.9 * (1.0 - ph)
+		draw_circle(q, r, Color(1.0, 1.0, 0.98, 0.85 * (1.0 - ph * ph)), true, -1.0, true)
+		draw_arc(q, r, 0.4, 4.4, 10, Color(0.42, 0.52, 0.74, 0.8 * (1.0 - ph * ph)), 0.5, true)
 	if bool(s.get("pulse", false)):
 		var k := 0.5 + 0.5 * sin(_time * 3.0 + p.x * 0.05)
 		draw_set_transform(p, 0.0, Vector2(1.0, 0.5))
@@ -86,36 +99,11 @@ func _draw_sign(s: Dictionary) -> void:
 
 func _draw_hole(h: Dictionary) -> void:
 	var p: Vector2 = h["pos"]
-	# a heap of turned sand with a dark hollow in it
-	draw_set_transform(p + Vector2(0, 1), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2(5, -1), 8.0, Color(0.70, 0.62, 0.48, 0.9))
-	draw_circle(Vector2.ZERO, 7.0, Color(0.26, 0.21, 0.16, 0.95))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_cell(0, p)
 	var kind := String(h.get("kind", "shell"))
-	var off := p + Vector2(11, 2)
-	match kind:
-		"shell":
-			draw_circle(off, 3.2, Color(0.90, 0.80, 0.68))
-			draw_circle(off + Vector2(-1, -1), 1.6, Color(0.99, 0.94, 0.86))
-			draw_line(off + Vector2(0, -3), off + Vector2(0, 3), Color(0.70, 0.56, 0.46), 1.0)
-		"glass":
-			draw_circle(off, 2.6, Color(0.50, 0.82, 0.70, 0.9))
-			draw_circle(off + Vector2(-1, -1), 1.0, Color(0.90, 1.0, 0.95, 0.9))
-		"dollar":
-			draw_circle(off, 4.2, Color(0.96, 0.93, 0.86))
-			draw_circle(off, 1.4, Color(0.78, 0.72, 0.62))
+	if FINDS.has(kind):
+		_cell(FINDS[kind], p + Vector2(15, 5))
 
 
 func _draw_crab(c: Dictionary) -> void:
-	var p: Vector2 = c["pos"]
-	var scuttle := sin(float(c["age"]) * 26.0)
-	draw_set_transform(p, 0.0, Vector2(1.0, 0.6))
-	draw_circle(Vector2.ZERO, 4.0, Color(0.84, 0.36, 0.28))
-	draw_circle(Vector2(-1, -1), 2.0, Color(0.94, 0.52, 0.40))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for sgn in [-1.0, 1.0]:
-		draw_line(p + Vector2(sgn * 3, 1), p + Vector2(sgn * (6 + scuttle), 3), Color(0.70, 0.26, 0.20), 1.0)
-		draw_line(p + Vector2(sgn * 3, 0), p + Vector2(sgn * (6 - scuttle), 4), Color(0.70, 0.26, 0.20), 1.0)
-		draw_circle(p + Vector2(sgn * 5.5, -3 + scuttle * 0.5), 1.6, Color(0.90, 0.44, 0.34))
-	draw_circle(p + Vector2(-1.5, -3), 0.8, Color(0.1, 0.1, 0.1))
-	draw_circle(p + Vector2(1.5, -3), 0.8, Color(0.1, 0.1, 0.1))
+	_cell(4 + int(float(c["age"]) * 9.0) % 2, c["pos"])

@@ -15,9 +15,10 @@
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **Stillglass is a glass painting**, and it's built (below).
+- **Ebbmere is watercolour**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow and Stillglass were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere and Hollowsong were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -26,9 +27,10 @@
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
 | The Maze | embroidered tapestry | the twine, the hedges |
-| Hollowsong | screen-print travel poster | flat bands of cliff and sunset |
+| Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | botanical illustration | a garden seen very close |
-| Ebbmere, the Riverbank | watercolour | water doing the drawing |
+| Ebbmere | **watercolour (built)** | water doing the drawing |
+| The Riverbank | watercolour | the same, with a river |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
 | Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
@@ -115,3 +117,53 @@ land never come down to a sharp point at the water. `docs/worlds/shots/stillglas
 - **The light no longer moves through the day.**
 - **Cost** (desktop, software rendering, the same four places): about 34 ms a frame against 49 for the pixel version, about half the
   draw calls, 45 to 80 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Ebbmere does it (watercolour, built)
+
+The owner chose the medium, judged one view first (the lighthouse, at two states of the tide), and said yes to the whole world,
+asking that the painted waterline match where the water really is. `docs/worlds/shots/ebbmere/` has the pictures; take them
+again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
+
+- **The sea is wet paint moving over a finished drawing.** The paper never moves; the paint does. Foam is bare paper, with
+  pigment gathered behind it; behind the retreating edge the sand is still wet and the sky runs into it; each tide leaves a
+  ring where it dried. Nothing has an outline, only a loose pencil line, and white is never painted.
+- **The painted edge is the true waterline.** In the one view it wandered up to about 40 px, because the wobble was added to
+  the sand's height and the flats are nearly level. Now the shader turns depth into px along the sand and wobbles that, by
+  about 3. `tests/check_waterline.gd` measures it against `TideField` at six states of the tide: it is 1 to 3 px off on
+  average, and 95% of the edge is within 6. So prints, castles, pools and wading agree with what's drawn.
+- **Ground and sea:** one shader each (`WashGround`, `assets/wash_ground.gdshader`; `TideLayer`, `assets/wash_tide.gdshader`).
+  Shells, weed and flowers lie by how high the sand is (`WashGround._scatter`), and no bush grows under the tide line.
+- **Pool creatures are drawn just over the water**, not under it: this paint is thicker than the old water.
+- **You keep your own warm colours** (`ScratchLook`, `actor_look.wash`, `assets/wash_actor.gdshader`).
+- **Art:** `gates-of-elyra/tools/gen_ebbmere_wash.py` over `tools/watercolor/` (name pieces to bake only those). The old pixel
+  art is gone; the bag's bottle keeps it, and the keepsake at home is unchanged. The stranded rowboat moved 22 px south, off
+  the edge of a pool.
+- **The light no longer moves through the day.** The bench's private evening still does.
+- **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
+  half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.
+
+## How Hollowsong does it (pastel on sandpaper, built)
+
+A travel poster was painted first (commit 34980938); the owner found it a little too close to the other redrawn worlds and asked for
+something grittier, like sandpaper. So: **chalk pastel rubbed over dark sandpaper**, judged in one view (the Great Arch), then a yes
+to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them again with
+`tests/shot_hollowsong.gd -- <dir> <stages>`.
+
+- **Nothing is flat and no edge is cut.** Colour stays on the paper's high grains and the dark shows between them
+  (`assets/grit.gdshaderinc`, shared by the ground, the cliffs, the cave and the echoes). Edges crumble along the same grains.
+- **You can see which way the stick was dragged:** along the rock's bands, down its shade, in long sweeps over the sand.
+- **A low sun in the west:** rock lit on its left, violet on its right, long shadows dragged lightly so the sand glints through. One
+  sun for the whole world, so **the light no longer moves through the day.** The slabs' private dusk still does.
+- **The cliffs** (`CliffView`, `assets/grit_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are the walls
+  you bump into and the walls the echoes come off. Each is one quad, and where its bands of rock start is worked out once.
+- **An echo is chalk** rubbed on the picture, wearing away as it goes (`EchoRipples.chalk`, `assets/grit_chalk.gdshader`); the wrong
+  one is violet with a dark edge. Harp strings and swifts are the same chalk. The cave is `assets/grit_cave.gdshader`.
+- **You** keep your own warm colours, with finer grain than the world and a dark rim so you stay easy to find
+  (`actor_look.grit`, `assets/grit_actor.gdshader`).
+- **The portal's light is turquoise,** the colour of the seeps; its old gold vanished against the sand.
+- **Art:** `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/` (name pieces to bake only those). The old pixel art is
+  gone; the bag's pictures keep it, and the keepsake at home is unchanged. The layout and every wall are as they were. The
+  falling leaves, dust motes and drifting cloud shadows are gone.
+- **Cost** (desktop, software rendering, the same five places): about 39 ms a frame against 44 for the pixel version (one place, the
+  tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
+  memory. Not measured on the web build or a phone.
