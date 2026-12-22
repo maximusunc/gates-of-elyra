@@ -11,12 +11,13 @@ sidebar) with these buttons:
   Build wolf       the wolf, from elyra_wolf.py, with the same poses
   Build cat        the cat, from elyra_cat.py: the same four, in a cat's own way
   Build rabbit     the rabbit, from elyra_rabbit.py: a hop, a run and an idle
+  Build bird       the bird, from elyra_bird.py: a hop, a wingbeat and an idle
   Check            lists everything that breaks the conventions (below), or says it's fine
   Export .glb      checks, then writes gates-of-elyra/assets/rig3d/<this file's name>.glb
   Preview camera   looks through the preview camera (roughly the game's view)
 
 It also runs without the interface, which is how it's tested:
-  blender --background --python elyra_rig3d.py -- build out.blend [person|fox|wolf|cat|rabbit]
+  blender --background --python elyra_rig3d.py -- build out.blend [person|fox|wolf|cat|rabbit|bird]
   blender --background file.blend --python elyra_rig3d.py -- check
   blender --background file.blend --python elyra_rig3d.py -- export [out.glb]
 
@@ -183,6 +184,7 @@ fox = _load_beside("elyra_fox").ANIMAL
 wolf = _load_beside("elyra_wolf").ANIMAL
 cat = _load_beside("elyra_cat").ANIMAL
 rabbit = _load_beside("elyra_rabbit").ANIMAL
+bird = _load_beside("elyra_bird").ANIMAL
 
 
 def _animal(a, middle_z, view):
@@ -200,6 +202,7 @@ KINDS = {
     "wolf": _animal(wolf, 0.30, 1.35),
     "cat": {**_animal(cat, 0.24, 1.05), "required": ["walk", "trot", "run", "idle"], "first": "walk"},
     "rabbit": {**_animal(rabbit, 0.24, 0.9), "required": ["hop", "run", "idle"], "first": "hop"},
+    "bird": {**_animal(bird, 0.22, 1.05), "required": ["hop", "fly", "idle"], "first": "fly"},
 }
 
 
@@ -349,9 +352,9 @@ def _skin_animal(rig, k):
     body = bpy.data.objects.new("body", mesh)
     bpy.context.scene.collection.objects.link(body)
 
-    if animal.parts:
-        weights, names = sculpt.part_weights(verts, animal.parts, {n: (animal.HEAD[n], animal.TAIL[n]) for n in animal.HEAD})
-        weights = sculpt.even_weights(weights, names, verts[:, 1], quads, rounds=24, soft=True)
+    given = animal.weigh(sculpt, verts, quads)
+    if given:
+        weights, names = given
         body.parent = rig
         body.modifiers.new("rig", "ARMATURE").object = rig
     else:
@@ -771,6 +774,23 @@ class ELYRA_OT_build_rabbit(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ELYRA_OT_build_bird(bpy.types.Operator):
+    bl_idname = "elyra.build_bird"
+    bl_label = "Build bird"
+    bl_description = "Replace this scene with the bird (everything in it is removed)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        if context.object and context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        build_animal("bird")
+        self.report({"INFO"}, "Bird built. Press Space to watch it fly.")
+        return {"FINISHED"}
+
+
 class ELYRA_OT_check(bpy.types.Operator):
     bl_idname = "elyra.check"
     bl_label = "Check"
@@ -836,6 +856,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
         col.operator(ELYRA_OT_build_wolf.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_cat.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_rabbit.bl_idname, icon="ARMATURE_DATA")
+        col.operator(ELYRA_OT_build_bird.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_camera.bl_idname, icon="CAMERA_DATA")
         col.separator()
         col.operator(ELYRA_OT_check.bl_idname, icon="CHECKMARK")
@@ -847,7 +868,8 @@ class ELYRA_PT_panel(bpy.types.Panel):
             self.layout.prop(rig.animation_data, "action", text="")
 
 
-CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_build_cat, ELYRA_OT_build_rabbit, ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
+CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_build_cat, ELYRA_OT_build_rabbit, ELYRA_OT_build_bird,
+           ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
 # The classes an earlier run of this script registered (kept in Blender, which outlives each run).
 _registered = bpy.app.driver_namespace.get("elyra_rig3d_classes", [])
 

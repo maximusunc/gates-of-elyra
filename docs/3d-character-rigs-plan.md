@@ -449,7 +449,26 @@ Vale, slipping through Thimblewick's fence, on a chair at Lingerlong, rebuilt in
 the side (`"head_row"`), where its ears stand tallest. Lanternfold's puzzle still only takes a bird's shadow, and the rabbit
 fills its part on the night the bill asks for one.
 
-After the rabbit, the bird.
+### The bird (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+
+`blender/elyra_bird.py`, from a bluebird's measurements: an egg of a body, a big round head, a thin beak, a long narrow
+tail and thin legs. Kept about as big as today's bird, which is far larger than life beside a fox. It shares the posing
+tools with the four-legged animals (`Animal` in `elyra_quadruped.py`) but has its own skeleton.
+
+- **Two pairs of wings.** Folded and open wings are different shapes (the feathers slide over each other), and one mesh
+  bending between them crumples. So the bird wears both, and every pose shrinks one pair to nothing inside the body, the
+  same trick as a blink. In Blender's rest pose you see both at once. That is on purpose.
+- **An open wing is two bones,** the arm and the hand. Coming down they are flat and broad; going up the wrist folds and
+  the hand lags behind.
+- **Three movements:** a **hop** (8 frames, the head level, the tail pumping), a **wingbeat** (8, feet tucked away) and an
+  **idle** (16: it looks aside and cocks its head in quick jerks, as birds do, flicks its tail, blinks).
+- **It flies in all five directions.** Today's bird has one flying picture, seen from the front, whichever way it goes.
+- **Four coats,** today's four birds with real markings: raven, sparrow, dove (pink legs), bluebird (orange breast).
+- The cell is 40x40 game pixels, for the spread wings.
+- **When it goes in:** the game has to pick the flying row by direction, which is a small change to `PalSprite`; and
+  Lanternfold's mural gap is cut to today's front-on flying bird, so its puzzle must be checked against the new shadow.
+- Pictures in `docs/rig3d-phase3/`: `bird_facings.png`, `bird_coats.png`, `bird_shape.png`, `bird_moving.gif`,
+  `bird_idle.gif`.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

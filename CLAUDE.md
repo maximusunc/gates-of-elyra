@@ -168,7 +168,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
 > maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All but the bird are
-> done** (fox, wolf, cat, rabbit); the bird is still drawn by `gen_pals.py`, and the native creatures stay as they are. Plan and decisions:
+> done** (fox, wolf, cat, rabbit); the bird has a first pass (`elyra_bird.py`), waiting for the owner, and is still drawn by `gen_pals.py`; and the native creatures stay as they are. Plan and decisions:
 > `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
 > `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such

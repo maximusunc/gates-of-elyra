@@ -331,8 +331,47 @@ def idle(a, t):
 _M = np.array([[0.0, 1, 0], [-1, 0, 0], [0, 0, 1]])       # the animal's axes to Blender's
 
 
-class Quadruped:
-    """An animal the tools can build. J: its joints, left side (f, x, z). scale: Blender units a metre. shift: metres
+class Animal:
+    """What the tools need of any animal they build: its bones and sockets in Blender's space, how a pose becomes keys,
+    and, from each kind, its skin (sculpt, weigh, EXTRAS, REGIONS, regions_of), its POSES and its GAITS."""
+
+    SCALED = ()
+
+    def _bones(self, skeleton, sockets):
+        """skeleton: (name, parent, head, tail) in metres, parents first; sockets: (name, parent, place)."""
+        self.HEAD = {n: np.array(h, float) for n, _, h, _ in skeleton}
+        self.TAIL = {n: np.array(t, float) for n, _, _, t in skeleton}
+        self.PARENT = {n: p for n, p, _, _ in skeleton}
+        self.BONES = [(n, p, tuple(self.to_blender(h)), tuple(self.to_blender(t))) for n, p, h, t in skeleton]
+        self.SOCKETS = [(n, p, tuple(self.to_blender(h))) for n, p, h in sockets]
+
+    def to_blender(self, p):
+        p = np.asarray(p, float)
+        return np.stack([p[..., 1], -(p[..., 0] + self.SHIFT), p[..., 2]], -1) * self.SCALE
+
+    def _pair(self, name, parent, a, b):
+        """A bone on each side; a parent ending in "." is that side's own."""
+        out = []
+        for side, sx in (("L", 1), ("R", -1)):
+            h, t = [(self.J[k][0], sx * self.J[k][1], self.J[k][2]) for k in (a, b)]
+            out.append(("%s.%s" % (name, side), parent + side if parent.endswith(".") else parent, h, t))
+        return out
+
+    def weigh(self, sculpt, verts, quads):
+        """(weights, bone names) for the skin, or None to take Blender's automatic ones."""
+        return None
+
+    def keys(self, body):
+        """What to key: {bone: a turn from rest, relative to its parent, in Blender's axes}, and the hips' move."""
+        out = {}
+        for bone, R in body.R.items():
+            par = self.PARENT[bone]
+            out[bone] = _M @ ((body.R[par].T if par else np.eye(3)) @ R) @ _M.T
+        return out, _M @ body.move * self.SCALE
+
+
+class Quadruped(Animal):
+    """A four-legged one. J: its joints, left side (f, x, z). scale: Blender units a metre. shift: metres
     forward, so it turns about its middle. big: its size beside a fox's, for the small lengths in the poses (a bounce,
     a lifted heel). sculpt(), extras, regions, regions_of: its skin, the pieces set on it, and its markings. ribs: that
     bone's two ends (f, z). eye: where an eye turns. sockets: marks for the game. gaits: Gait's settings for each.
@@ -350,27 +389,17 @@ class Quadruped:
         self.sculpt, self.EXTRAS, self.REGIONS, self.regions_of = sculpt, extras, regions, regions_of
         self.neck, self.head, self.tail, self.tail_out, self.parts = neck, head, tail, tail_out, parts
         skeleton = self._skeleton(ribs, eye)
-        self.HEAD = {n: np.array(h, float) for n, _, h, _ in skeleton}
-        self.TAIL = {n: np.array(t, float) for n, _, _, t in skeleton}
-        self.PARENT = {n: p for n, p, _, _ in skeleton}
-        self.BONES = [(n, p, tuple(self.to_blender(h)), tuple(self.to_blender(t))) for n, p, h, t in skeleton]
-        self.SOCKETS = [(n, p, tuple(self.to_blender(h))) for n, p, h in sockets]
+        self._bones(skeleton, sockets)
         self.GAITS = {name: Gait(self, *g) for name, g in gaits.items()}
         self.POSES = {name: (frames, True, functools.partial(fn, self))
                       for name, frames, fn in poses or (("trot", 8, trot), ("walk", 8, walk), ("run", 8, run),
                                                         ("idle", 16, idle))}
 
-    def to_blender(self, p):
-        p = np.asarray(p, float)
-        return np.stack([p[..., 1], -(p[..., 0] + self.SHIFT), p[..., 2]], -1) * self.SCALE
-
-    def _pair(self, name, parent, a, b):
-        """A bone on each side; a parent ending in "." is that side's own."""
-        out = []
-        for side, sx in (("L", 1), ("R", -1)):
-            h, t = [(self.J[k][0], sx * self.J[k][1], self.J[k][2]) for k in (a, b)]
-            out.append(("%s.%s" % (name, side), parent + side if parent.endswith(".") else parent, h, t))
-        return out
+    def weigh(self, sculpt, verts, quads):
+        if not self.parts:
+            return None
+        weights, names = sculpt.part_weights(verts, self.parts, {n: (self.HEAD[n], self.TAIL[n]) for n in self.HEAD})
+        return sculpt.even_weights(weights, names, verts[:, 1], quads, rounds=24, soft=True), names
 
     def _skeleton(self, ribs, eye):
         """(name, parent, head, tail) in metres. Spine and tail run in several bones, so both can bend and sway; the
@@ -399,11 +428,3 @@ class Quadruped:
 
     def carry(self, pose, wave):
         return [a + b for a, b in zip(self.tail[pose], wave)]
-
-    def keys(self, body):
-        """What to key: {bone: a turn from rest, relative to its parent, in Blender's axes}, and the hips' move."""
-        out = {}
-        for bone, R in body.R.items():
-            par = self.PARENT[bone]
-            out[bone] = _M @ ((body.R[par].T if par else np.eye(3)) @ R) @ _M.T
-        return out, _M @ body.move * self.SCALE
