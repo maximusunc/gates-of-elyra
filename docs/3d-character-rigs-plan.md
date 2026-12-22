@@ -368,10 +368,10 @@ in steps, so nothing shimmers and a companion standing still is hardly redrawn.
 answers its mood). Drawn live it also isn't dimmed or squashed when it's low, sighs or hops, since its pose says that now.
 
 **When it uses its sheet anyway:** in a shape with no model yet (only the fox has one); in Clickton, which rebuilds the sheet
-out of bricks; in the worlds that redraw everyone in their own medium (Underroot, Steamhollow, Drifthallow and Stillglass so
-far: `docs/world-mediums-design.md`), because that redraws a sheet once and keeps it, so a live picture would stay as it was
-at that moment, a statue sliding about; and wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in
-Lingerlong's painting: `form_sheet_info`).
+out of bricks; in every world that redraws everyone in its own medium (`docs/world-mediums-design.md` lists them), because
+that redraws a sheet once and keeps it, so a live picture would stay as it was at that moment, a statue sliding about; and
+wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in Lingerlong's painting:
+`form_sheet_info`).
 
 **If a device can't draw it,** nobody may be left with an invisible companion. So a second into the first world of a session
 one picture is read back and looked at (`LiveRig.is_a_picture`: enough of it drawn, in the coat's own colours). If it isn't
