@@ -371,6 +371,11 @@ answers its mood). Drawn live it also isn't dimmed or squashed when it's low, si
 out of bricks; and wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in
 Lingerlong's painting: `form_sheet_info`).
 
+**If a device can't draw it,** nobody may be left with an invisible companion. So a second into the first world of a session
+one picture is read back and looked at (`LiveRig.is_a_picture`: enough of it drawn, in the coat's own colours). If it isn't
+one, your companion is drawn from its sheet from then on. No device has been seen to need this; it's there because the game
+can't be tried on every phone.
+
 **To see it:** Developer mode, then "Companion drawn live (dev)" in the menu's Developer row, with your companion a fox.
 `live_body.enabled` in `data/companion.json` switches it on for everybody. It's best switched on together with the new baked fox:
 until then friends see today's cream fox where you see the red one.

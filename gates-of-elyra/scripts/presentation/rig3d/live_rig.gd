@@ -141,6 +141,39 @@ func set_coat(variant: int) -> void:
 	_finish.set_shader_parameter("outline", Vector4(o.r, o.g, o.b, 1.0) + LINE_TELL)
 
 
+## Is this a picture of an animal in this coat (one of a kind's "variants"), and not the blank or the scramble a graphics
+## chip that can't do this would leave? Enough of it is drawn, and nearly all of that in the coat's own colours.
+static func is_a_picture(img: Image, coat: Dictionary) -> bool:
+	if img == null or img.is_empty():
+		return false
+	var colours: Array[Color] = []
+	for role in coat:
+		if String(coat[role]).begins_with("#"):
+			colours.append(Color.html(String(coat[role])))
+	var solid := 0
+	var known := 0
+	var seen := {}
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			solid += 1
+			for i in colours.size():
+				if absf(c.r - colours[i].r) + absf(c.g - colours[i].g) + absf(c.b - colours[i].b) < 0.05:
+					known += 1
+					seen[i] = true
+					break
+	return solid >= 40 and known >= solid * 0.9 and seen.size() >= 3
+
+
+## Its own latest picture, read back from the graphics chip and looked at. Any of its coats will do, since it may have
+## changed since that picture was drawn. Slow, so not every day: LiveBody asks once.
+func drew_itself() -> bool:
+	var img := texture().get_image()
+	return (kind.data["variants"] as Array).any(func(coat: Dictionary) -> bool: return is_a_picture(img, coat))
+
+
 ## Draw this pose, facing `heading` (one of HEADINGS, 0 = right, on round clockwise as the screen is seen), this far
 ## into its walk (`stride` 0..1 of the walk's own legs, at its frame `frame`). The picture is ready in this same frame.
 func show_pose(dials: PackedFloat32Array, heading: int, stride: float, frame: int) -> void:

@@ -504,6 +504,7 @@ func set_live_body(on: bool) -> void:
 	_live = LiveBody.new()
 	_live.name = "LiveBody"
 	add_child(_live)
+	_live.gave_up.connect(set_live_body.bind(false))
 	_live.setup(_cfg.get("live_body", {}), available_form_species())
 	_live.face(_look_dir)
 	_live.wear(_form_species, _form_variant)
@@ -996,6 +997,8 @@ func debug_state() -> Dictionary:
 	d["nav_corners"] = _nav_agent.active_path().size() if _nav_agent != null else 0
 	if _live != null:
 		d["body"] = _live.debug_state()
+	elif _is_local:
+		d["body"] = { "sheet": "this device can't draw it live" if LiveBody.failed() else "not drawn live" }
 	return d
 
 

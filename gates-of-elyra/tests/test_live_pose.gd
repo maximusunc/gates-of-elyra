@@ -35,6 +35,7 @@ static func run_all() -> int:
 	fails += _test_every_model_answers_every_dial()
 	fails += _test_the_sheet_turns_its_head_alike()
 	fails += _test_bones_go_where_godot_puts_them()
+	fails += _test_it_knows_a_picture_when_it_sees_one()
 	return fails
 
 
@@ -481,4 +482,21 @@ static func _test_bones_go_where_godot_puts_them() -> int:
 				worst = maxf(worst, rad_to_deg(there.angle_to(rig._turned[i].normalized())))
 		fails += _ok(worst < 0.2, "the %s's bones end up where they were meant to (%.2f degrees out)" % [m, worst])
 		rig.free()
+	return fails
+
+
+## A graphics chip that can't draw it must not leave you with an invisible companion: a picture that isn't one is told
+## from one that is.
+static func _test_it_knows_a_picture_when_it_sees_one() -> int:
+	var coats: Array = LiveRig._kind("fox").data["variants"]
+	var sheet := (load("res://assets/pals/fox_0.png") as Texture2D).get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	var fox := sheet.get_region(Rect2i(8 * 32, 0, 32, 32))
+	var fails := _ok(LiveRig.is_a_picture(fox, coats[0]), "a red fox is a picture of a red fox")
+	fails += _ok(not LiveRig.is_a_picture(fox, coats[1]), "and not of an arctic one")
+	var blank := Image.create(44, 44, false, Image.FORMAT_RGBA8)
+	fails += _ok(not LiveRig.is_a_picture(blank, coats[0]) and not LiveRig.is_a_picture(null, coats[0]), "nothing at all isn't one")
+	blank.fill(Color.html(String(coats[0]["outline"])))
+	fails += _ok(not LiveRig.is_a_picture(blank, coats[0]), "nor is a black square")
 	return fails

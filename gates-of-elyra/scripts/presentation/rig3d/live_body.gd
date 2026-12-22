@@ -5,8 +5,13 @@ extends Node
 ## its sheet would go. Everyone else's companion keeps its sheet. In a shape nobody has modelled yet there's nothing to
 ## show here, and the sheet is drawn as ever.
 
+## This machine turned out not to be able to draw it after all (_look_once): draw its sheet instead.
+signal gave_up
+
 ## Tests only: run without a screen, where nothing can be drawn (the poses are still worked out).
 static var in_tests := false
+static var _looked := false     # the first picture of the session has been looked at...
+static var _failed := false     # ...and wasn't one
 
 var _pose: LivePose
 var _rigs: Dictionary = {}      # species -> LiveRig, kept, since it comes back to its shapes
@@ -18,9 +23,13 @@ var _since := 0.0               # seconds since the pose was last worked out
 var _sheet: Dictionary = {}     # the picture's layout, for PalSprite and CharacterAnchors
 
 
-## Whether this machine draws anything (a headless test or server doesn't).
+## Whether this machine can draw it: a headless test or server draws nothing, and see _look_once.
 static func can_draw() -> bool:
-	return in_tests or DisplayServer.get_name() != "headless"
+	return not _failed and (in_tests or DisplayServer.get_name() != "headless")
+
+
+static func failed() -> bool:
+	return _failed
 
 
 ## `cfg` is companion.json's "live_body". `shapes`: every species it may turn into; the ones with a model are readied now,
@@ -34,6 +43,28 @@ func setup(cfg: Dictionary, shapes: Array, rng_seed: int = 0) -> void:
 		_rigs[String(species)] = rig
 		add_child(rig)
 		rig.show_pose(_pose.dials, _pose.facing, 0.0, 0)
+	if not _looked and not _rigs.is_empty() and DisplayServer.get_name() != "headless":
+		_look_in_a_second()
+
+
+## Nobody's phone may leave them with an invisible companion. So once a session, a second in (when the graphics chip is
+## no longer busy with a new world), one picture is read back and looked at. If it isn't one, it's sheets from here on.
+func _look_in_a_second() -> void:
+	get_tree().create_timer(1.0).timeout.connect(_look_once.bind(Engine.get_frames_drawn()))
+
+
+func _look_once(drawn_before: int) -> void:
+	if _looked:
+		return
+	if Engine.get_frames_drawn() < drawn_before + 3:   # nothing's being drawn at all (a minimised window): look later
+		_look_in_a_second()
+		return
+	_looked = true
+	if (_rigs.values()[0] as LiveRig).drew_itself():
+		return
+	_failed = true
+	push_warning("LiveBody: this graphics chip can't draw the companion's 3D model, so it's drawn from its sheet")
+	gave_up.emit()
 
 
 ## It's this animal now, in this coat. How it's holding itself carries straight over.
