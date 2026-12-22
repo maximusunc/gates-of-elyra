@@ -1307,7 +1307,8 @@ three of those for a yes.
 - **It's never silly about the world.** It hides only behind a tree that really hides it, that hasn't been felled and
   that it can get to. It stands with its nose to the trunk, so that no tail sticks out.
 - **Nothing gives it away while it's hidden.** The tree's crown stays solid, no hearts or marks show, and a lamp
-  catching its eye doesn't draw it out. While it's pretending to be another animal, its portrait still shows its own.
+  catching its eye doesn't draw it out. It points nothing out for a world until it's done (a "!" would show over the tree).
+  While it's pretending to be another animal, its portrait still shows its own.
 - Friends see all of it, the disguise too.
 
 **How it works:**

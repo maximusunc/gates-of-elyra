@@ -81,6 +81,7 @@ func _process(delta: float) -> bool:
 		"gate":
 			if _t - _began > 6.0:
 				_check(not tries.running(), "it keeps it for when you could see it")
+				_put(player, c)   # it has pottered about since, and the oak is the nearest from here
 				_go("hide")
 		"hide":
 			_hid_t += delta if c.is_hiding() else 0.0
@@ -89,6 +90,8 @@ func _process(delta: float) -> bool:
 				_check(absf(c.position.x - OAK.x) < 40.0 and c.position.y < OAK.y - 8.0, "behind the oak (%s)" % str((c.position - OAK).round()))
 				var feet: Array = _world._scenery._actor_feet()
 				_check(not feet.has(c.position), "and the oak stays as it is, rather than show you what's behind it")
+				c.point_at(player.position, 1.0)   # just now the world has a hint for you
+				_check(c._point_t == 0.0, "nor does it point anything out: a \"!\" over the oak would give it away")
 				_go("find")
 		"find":
 			_walk(c.position - player.position)
@@ -137,6 +140,9 @@ func _process(delta: float) -> bool:
 				player.position = c.position + Vector2(100, 0)
 				_world._try_pet()
 				_check(String(_world._hint.text).contains("too far"), "when it isn't playing you have to be beside it, as ever")
+				c.point_at(player.position, 1.0)
+				_check(c._point_t == 1.0, "and it points things out again")
+				c.point_at(Vector2.ZERO, 0.0)
 				_world._on_gear_item("try_one")
 				_check(String(_world._hint.text).begins_with("Next: it "), "Developer mode can ask for the next: \"%s\"" % _world._hint.text)
 				Engine.time_scale = 1.0

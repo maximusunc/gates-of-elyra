@@ -475,8 +475,9 @@ func delight_at(world_pos: Vector2) -> void:
 ## the brain, so the companion still never *knows* where the salamanders are or paths to them; its
 ## body just leans toward what it can sense nearby. The closer/more-bonded, the stronger the tell.
 ## A point holds the body still, so whoever begins one has to end it (strength 0), or say how many `seconds` to hold it for.
+## It doesn't point while it's trying something on you (L-14): that would give it away, and a world soon hints again.
 func point_at(world_pos: Vector2, strength: float, seconds: float = 0.0) -> void:
-	_point_t = clampf(strength, 0.0, 1.0)
+	_point_t = 0.0 if _is_trying() else clampf(strength, 0.0, 1.0)
 	_point_left = seconds
 	if _point_t > 0.0:
 		_point_pos = world_pos
@@ -768,6 +769,11 @@ func _could_hide_at(spot: Vector2) -> bool:
 		if p.distance_to(spot) > 44.0 and not _nav_grid.is_walkable(_nav_grid.cell_of(p)):
 			return false
 	return true
+
+
+## It's in the middle of trying something on you (L-14).
+func _is_trying() -> bool:
+	return _is_local and _brain != null and _brain.get_self().tries.running()
 
 
 ## It's playing with you just now, or was a moment ago (L-14).
