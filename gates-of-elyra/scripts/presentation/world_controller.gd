@@ -394,6 +394,7 @@ func _build_world(cached: Dictionary) -> void:
 	var regions: Array = []
 	for r in data.get("regions", []):
 		regions.append({ "id": String(r.get("id", "region")), "min": WorldData.to_vec2(r["min"]), "max": WorldData.to_vec2(r["max"]) })
+	_companion.set_world_things(data, _tide_covers if data.has("tide") else Callable())
 	_companion.set_world_areas(String(data.get("world_id", "")), regions)
 	# The place's say in the companion's shape (L-1): a mood it adds, and shapes a feeling leaves alone here.
 	# The ways out (L-2): places you might be heading for, so it can learn when and how you usually leave.

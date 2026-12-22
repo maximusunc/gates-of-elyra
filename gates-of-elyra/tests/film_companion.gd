@@ -3,12 +3,14 @@ extends SceneTree
 ## (LiveBody) and from its sheet as it is without that, the very same moment twice over, so the two can be compared.
 ## Needs a real renderer (not --headless), and --fixed-fps so a slow machine films at the right speed:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --audio-driver Dummy --resolution 1280x720 \
-##     --fixed-fps 60 --script res://tests/film_companion.gd -- <fixture> <kind> <out_dir> <x,y> [bond=0.6] [every=5] [160x110] [on=it] [script]
+##     --fixed-fps 60 --script res://tests/film_companion.gd -- <fixture> <kind> <out_dir> <x,y> [bond=0.6] [every=5] [160x110] [on=it] \
+##     [ways=light_hello+twice_round] [tired] [coat=1] [only=live] [script]
 ## <script> is what YOU do, a comma-separated list: r1.5 (walk right 1.5 s; also l u d and the diagonals ru rd lu ld), w4
-## (stand 4 s), pet, call. And what a world would ask of it: rest5 (lie down; sleep5 with its eyes shut) until up, point3 (at
+## (stand 4 s), pet, call, sit9 (on the nearest seat, for 9 s). And what a world would ask of it: rest5 (lie down; sleep5 with its eyes shut) until up, point3 (at
 ## something up to its left), listen3 (to a sound down to its left). skip40 lets 40 s go by unfilmed (just arrived, it's too
 ## excited to sit). Writes <out_dir>/live_0000.png and sheet_0000.png..., the part of the view round the two of you (that
-## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair.
+## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair. ways= gives
+## it just these habits (data/ways.json), known to you already; tired has it ready to lie down; only=live leaves the sheet out.
 
 const WAYS := { "r": Vector2(1, 0), "l": Vector2(-1, 0), "u": Vector2(0, -1), "d": Vector2(0, 1),
 	"ru": Vector2(1, -1), "rd": Vector2(1, 1), "lu": Vector2(-1, -1), "ld": Vector2(-1, 1) }
@@ -30,6 +32,11 @@ var _view := Vector2.INF       # where the film looks, easing after the two of t
 var _shown: LiveBody           # set aside while the sheet's turn is filmed
 var _filming := false
 var _on_it := false
+var _ways: Array = []
+var _tired := false
+var _coat := 0
+var _only_live := false
+var _doing := ""
 var _there := Vector2.ZERO     # what it's pointing at, or listening to
 
 
@@ -47,6 +54,14 @@ func _initialize() -> void:
 			_every = int(a.substr(6))
 		elif a == "on=it":
 			_on_it = true
+		elif a.begins_with("ways="):
+			_ways = Array(a.substr(5).split("+"))
+		elif a == "tired":
+			_tired = true
+		elif a.begins_with("coat="):
+			_coat = int(a.substr(5))
+		elif a == "only=live":
+			_only_live = true
 		elif a.contains("x") and a.split("x").size() == 2:
 			_size = Vector2i(int(a.split("x")[0]), int(a.split("x")[1]))
 		else:
@@ -78,8 +93,15 @@ func _process(delta: float) -> bool:
 			(_world.get_node(n) as CanvasLayer).visible = false
 		_comp = _world._companion
 		_comp._brain.get_self().bond = _bond
+		_comp._brain.get_self().met = true
+		if not _ways.is_empty():
+			_comp._brain.get_self().ways.set_ways(_ways)
+			_comp._brain.get_self().ways._shy = {}
+			_comp._brain.get_self().ways._thing_gap = 1.0   # and it's ready for whatever is about
+		if _tired:
+			_comp._brain.get_self().needs.energy = 0.1
 		_comp.set_live_body(true)
-		_comp.instruct_form(_kind, 0)
+		_comp.instruct_form(_kind, _coat)
 		_comp._form.postpone_drift(1000.0)
 		_comp._emotes.clear()
 		_world._player.position = _at
@@ -93,6 +115,10 @@ func _process(delta: float) -> bool:
 		return true
 	var skipping: bool = _beats[0].do == "skip"
 	_act(delta)
+	var doing := "%s %s" % [_comp.behavior(), _comp._brain.get_self().ways.now()]
+	if doing != _doing:   # what it's up to, beside the pictures
+		_doing = doing
+		print("%5.1f s  picture %3d  %s" % [_frames / 30.0, _n, doing])
 	if _frames % _every == 0 and not skipping:
 		_film()
 	return false
@@ -111,6 +137,10 @@ func _act(delta: float) -> void:
 			_comp.issue_command("pet")
 		elif b.do == "call":
 			_comp.issue_command("come")
+		elif b.do == "sit":
+			var i := PlayerView.seats.nearest_free(_world._player.position, 400.0) if PlayerView.seats != null else -1
+			if i >= 0:
+				_world._seat_dir.sit_on(i, true)
 		elif b.do in ["rest", "sleep", "up"]:
 			_comp.set_resting(b.do != "up")
 			_comp.set_asleep(b.do == "sleep")
@@ -132,6 +162,10 @@ func _film() -> void:
 	_filming = true
 	await RenderingServer.frame_post_draw
 	_grab("live")
+	if _only_live:
+		_n += 1
+		_filming = false
+		return
 	paused = true
 	_shown = _comp._live
 	_comp._live = null

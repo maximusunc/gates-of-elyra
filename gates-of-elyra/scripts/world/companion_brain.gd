@@ -68,6 +68,11 @@ var _want_rng := RandomNumberGenerator.new()   # L-6: whether it asks, and for w
 var _compose_rng := RandomNumberGenerator.new()   # M-4: whether it starts a chain, and which
 var _compose_accum := 1.0
 var _compose_targets: Array = []
+var _ways_rng := RandomNumberGenerator.new()   # L-12: which side of "nearly always" a habit falls, and how long to the next
+var _way_facts: Dictionary = {}      # what its habits go by this frame ({} when it has none)
+var _way_paces: Dictionary = {}
+var _grow_t := 0.0                   # until it next looks whether it has picked up a new one
+var _lie_ask := 0.0                  # seconds it is still asked to lie down by you (lie_down_by_you)
 var _feel_rng := RandomNumberGenerator.new()   # M-1: the mood's weather, and when its eyes come to you
 var _apart_t := 0.0          # M-1: seconds it has been properly apart from you
 var _busy_t := 0.0           # M-1: seconds you have been sat down or fishing
@@ -140,6 +145,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_want_rng.seed = seed_value + 8
 		_feel_rng.seed = seed_value + 9
 		_compose_rng.seed = seed_value + 10
+		_ways_rng.seed = seed_value + 11
 	else:
 		_rng.randomize()
 		_mood_rng.randomize()
@@ -152,6 +158,7 @@ func _init(cfg: Dictionary, seed_value: int = 0, existing_self: CompanionSelf = 
 		_want_rng.randomize()
 		_feel_rng.randomize()
 		_compose_rng.randomize()
+		_ways_rng.randomize()
 	# A loaded self carries the companion across sessions; otherwise start fresh.
 	_self = existing_self if existing_self != null else CompanionSelf.make_default(cfg)
 	_actions = CompanionActions.make_all(cfg, _rng)
@@ -225,6 +232,8 @@ func arrive(world_id: String) -> void:
 	_busy_t = 0.0
 	_self.you.arrive()   # M-3: what you noticed is per visit
 	_self.composer.arrive()
+	_self.ways.arrive()
+	_self.ways.note("travel", 3.0)
 	_compose_accum = 1.0
 	_like_key = ""
 	# M-1: somewhere new is stirring; new ground more so.
@@ -237,6 +246,25 @@ func note_moment(kind: String, pos: Variant = null) -> void:
 	if bool(_cfg.get("memory", {}).get("enabled", false)):
 		_self.memory.mark(kind, pos)
 	_self.feelings.feel("moment_" + kind, { "cause": kind, "pos": pos })   # M-1: felt, if the table knows it
+	_self.ways.tell(kind)   # L-12
+
+
+## What stands about in this world (L-12), for the habits that are about something. `find`: it may not have any habits
+## yet (a new companion, or one from before there were any), so give it those it was born with.
+func set_things(things: WayThings) -> void:
+	_self.ways.find(_self.birth)
+	_self.ways.set_things(things)
+
+
+## You have sat down and it is beside you: it lies down now, its own way (L-12: at its own spot, turning round first),
+## not just where it happens to stand. Ask each frame: true until it lies there; false at once when it has no way of its
+## own about it.
+func lie_down_by_you() -> bool:
+	if not _self.met or not _self.ways.enabled() or _self.ways.is_lying():
+		_lie_ask = 0.0
+		return false
+	_lie_ask = 0.3
+	return true
 
 
 ## You blocked a player: their companion is forgotten.
@@ -255,6 +283,7 @@ func note_player_event(key: String, pos: Variant = null) -> void:
 	# M-2: a stay begins (even at the place you were last at, which habit itself doesn't count twice).
 	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
 		_begin_stay(key, pos)
+		_tell_ways(key, pos)
 	if key == _habit_from:
 		return
 	if not PlayerHabits.CONTEXTS.has(PlayerHabits.kind_of(key)):
@@ -300,6 +329,7 @@ func debug_state() -> Dictionary:
 		"you": _self.you.snapshot() if _self.you.enabled() else {},
 		"expects": _expect_snapshot() if _self.expects.enabled() else {},
 		"compose": _self.composer.snapshot() if _self.composer.enabled() else {},
+		"ways": _self.ways.snapshot() if not _way_facts.is_empty() else {},
 		"memory": {
 			"favourite": perception["memory_favourite"],
 			"sour": perception["memory_sour"],
@@ -483,6 +513,9 @@ func update(context: Dictionary) -> Dictionary:
 	_self.update_mood(perception, _cfg, delta, _mood_rng)
 	_self.apply_drift(_cfg, delta)
 	var feel_reactions := _update_feelings(perception, context, delta)
+	_update_ways(perception, context, delta)
+	_lie_ask -= delta
+	perception["lie_down"] = _lie_ask > 0.0
 	var you_roll := _feel_rng.randf()
 	var you_roll_b := _feel_rng.randf()
 
@@ -511,6 +544,8 @@ func update(context: Dictionary) -> Dictionary:
 	# following, pottering or lying about its eyes go where its own attention takes them.
 	var out_speed := float(proposal["desired_speed"])
 	var out_look: Vector2 = proposal["look_at"]
+	if bool(context.get("lying", false)) and _self.ways.lies_facing() == "away" and float(perception["dist_to_player"]) > 1.0:
+		out_look = perception["companion_pos"] + (perception["companion_pos"] - perception["player_pos"]).normalized() * 120.0   # L-12
 	var gaze_on := ""
 	if alive:
 		if int(winner.band) <= _social_band and out_speed > 0.0:
@@ -553,11 +588,25 @@ func update(context: Dictionary) -> Dictionary:
 						if you_roll < fl.carry("look_you"):
 							_you_hold = lerpf(0.8, 2.0, you_roll_b)
 	_self.feelings.seen()
+	# L-12: how it walks with you is its own. (After the rest: a place at your side has to be kept exactly.)
+	var move_target: Vector2 = proposal["move_target"]
+	var exact := false
+	if not _way_facts.is_empty():
+		if _behavior == "follow":
+			var w := _self.ways.walk(delta, _way_facts)
+			exact = w.has("move_target")
+			move_target = w.get("move_target", move_target)
+			out_speed = float(w.get("desired_speed", out_speed))
+			out_look = w.get("look_at", out_look)
+			reactions.append_array(w.get("reactions", []))
+		if _self.ways.just_ended() and _roaming != null:
+			_roaming.put_off(float(_cfg["ways"].get("stay_after", 6.0)))
 	if you_on:
 		_learn_liking(winner, perception, delta)
 	_last_frame = { "perception": perception, "scores": decision["scores"], "winner": winner.id, "gaze": gaze_on, "alive": alive }
 	return {
-		"move_target": proposal["move_target"],
+		"move_target": move_target,
+		"exact": exact,   # a place kept beside you: walked just as it says, not roughened on the way (GaitRough)
 		"desired_speed": out_speed,
 		"look_at": out_look,
 		"behavior": _behavior,
@@ -621,6 +670,8 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 				out.append("hop")
 		_busy_t = 0.0
 	if back > 0.0:
+		_self.ways.note("reunion", 4.0)
+		_self.ways.tell("reunion")   # L-12
 		# The longer apart the less it was expecting you just then; the deeper the bond the more it wanted you.
 		var s2 := back * lerpf(0.35, 1.0, _self.bond)
 		var r2 := fl.feel("reunion", { "scale": s2, "expected": lerpf(0.7, 0.15, back), "cause": "you're back", "pos": perception["player_pos"] })
@@ -629,6 +680,82 @@ func _update_feelings(perception: Dictionary, context: Dictionary, delta: float)
 		if float(r2["strength"]) >= float(fc.get("show_big", 0.6)):
 			out.append("delight")
 	return out
+
+
+# ---- L-12: ways of its own ----------------------------------------------------------------------
+
+# One frame for its habits: what you're doing, and everything they go by, gathered into perception for WayAction,
+# RestAction and ComeAction. Nothing at all for a companion that has none.
+func _update_ways(perception: Dictionary, context: Dictionary, delta: float) -> void:
+	var roll := _ways_rng.randf()
+	var roll_b := _ways_rng.randf()
+	var ways := _self.ways
+	_way_facts = {}
+	if ways.enabled() and _self.met:
+		var wc: Dictionary = _cfg["ways"]
+		if _way_paces.is_empty():
+			_way_paces = { "creep": 26.0, "walk": float(_cfg["walk_speed"]), "trot": 96.0, "run": float(_cfg["run_speed"]), "dash": 175.0 }
+			_way_paces.merge(wc.get("paces", {}), true)
+		_way_facts = {
+			"companion_pos": perception["companion_pos"],
+			"player_pos": perception["player_pos"],
+			"player_velocity": perception["player_velocity"],
+			"dist": perception["dist_to_player"],
+			"paces": _way_paces,
+			"top_speed": float(_way_paces["dash"]),
+			"side": float(context.get("follow_side", 0.0)),
+			"creatures": context.get("creatures", []),
+			# Only from its own idle life: never over a want, a chain of its own, a rest or anything it was asked.
+			"free": (_behavior == "follow" or _behavior == "wander" or _behavior == "idle") and not bool(context.get("held", false)) \
+				and not _self.wants.active() and not _self.composer.active(),
+			"hurried": _self.you.enabled() and _self.you.manner("ask") < 0.5,
+			"listening": bool(context.get("listening", false)),
+			"roll": roll,
+			"roll_b": roll_b,
+		}
+		if ways.waiting() == "arrive":
+			var door: Variant = _door_near(perception["player_pos"])
+			if door is Vector2:
+				_way_facts["door"] = door
+		ways.watch(delta, _way_facts, float(_cfg.get("bond", {}).get("time_scale", 1.0)))
+		_grow_t -= delta
+		if _grow_t <= 0.0 and bool(_way_facts["free"]):
+			_grow_t = 10.0
+			ways.grow(roll_b)
+	perception["way_facts"] = _way_facts
+
+
+# The way out nearest to you, if it's close by: where you have just come in.
+func _door_near(at: Vector2) -> Variant:
+	var best: Variant = null
+	var best_d := 300.0
+	for p in _you_places:
+		if String(p.get("kind", "")) == "leave" and at.distance_to(p["pos"]) < best_d:
+			best_d = at.distance_to(p["pos"])
+			best = p["pos"]
+	return best
+
+
+# What you have just done, for the habits about it; and counted, for the ones it may yet pick up.
+func _tell_ways(key: String, pos: Variant) -> void:
+	var ways := _self.ways
+	match PlayerHabits.kind_of(key):
+		"examine":
+			var at: Variant = pos
+			for p in _you_places:
+				if at == null and String(p["id"]) == key:
+					at = p["pos"]
+			ways.tell("examine", at)
+			ways.note("examine")
+			var kind := ways.things.kind_of_id(key.trim_prefix("examine:")) if ways.things != null else ""
+			if kind != "":
+				ways.note("kind:" + kind, 2.0)
+		"sit":
+			ways.tell("sit")
+			ways.note("sit", 4.0)
+		"fish":
+			ways.tell("cast")
+			ways.note("fish")
 
 
 # ---- M-4: composed behaviour --------------------------------------------------------------------

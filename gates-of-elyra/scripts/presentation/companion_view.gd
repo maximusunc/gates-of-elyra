@@ -102,6 +102,7 @@ var _form_mood: Dictionary = {}  # the world's form_mood block, kept in case it 
 # when one of those changes and on a slow timer (seats can be added while you're here), never per frame.
 var _places: Array = []
 var _place_ids: Dictionary = {}
+var _things: WayThings = null    # what stands about in this world, by kind (L-12)
 var _ways_out: Array = []        # [{ id, pos }] this world's doorways
 var _places_dirty := true
 var _places_accum := 0.0
@@ -684,6 +685,27 @@ func set_world_areas(world_id: String, regions: Array) -> void:
 		_brain.arrive(world_id)   # habits (L-2): "arrive" is what came before whatever you do next
 
 
+## What stands about in this world (its spec), for the habits that are about something (L-12). `tide`: where there is
+## water just now that comes and goes, (Vector2) -> bool. Local only.
+func set_world_things(data: Dictionary, tide: Callable = Callable()) -> void:
+	if not _is_local or not bool(_cfg.get("ways", {}).get("enabled", false)):
+		return
+	_things = WayThings.new(data, CompanionWays.book()["kinds"], tide)
+	if _brain != null:
+		_brain.set_things(_things)
+
+
+## It is at one of its small habits just now (L-12), so whatever would hold it still can wait a moment.
+func is_at_a_habit() -> bool:
+	return _is_local and _brain != null and _brain.get_self().ways.engaged()
+
+
+## You've sat down and it is beside you: let it lie down its own way (L-12). Ask each frame: true while it is still at
+## it, false once it lies there, and then it can be held at rest.
+func lie_down_by_you() -> bool:
+	return _is_local and _brain != null and _brain.lie_down_by_you()
+
+
 ## This world's doorways, [{ id, pos }] (L-2): places the player might be heading for, so the companion
 ## can learn when you usually leave and by which way. Local only.
 func set_ways_out(ways: Array) -> void:
@@ -831,6 +853,7 @@ func _ready() -> void:
 		# immediately — and so headless/smoke runs work with no server attached.
 		var placeholder := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 		_brain = CompanionBrain.new(_cfg, 0, placeholder)
+		_brain.set_things(_things)
 		if bool(_cfg.get("gait", {}).get("enabled", false)):
 			_gait = GaitRough.new(_cfg["gait"])
 		_init_daemon_form()
@@ -883,6 +906,10 @@ func _process(delta: float) -> void:
 		"points_of_interest": _points_of_interest,
 		"poi_meta": _poi_meta,
 		"current_area": WorldAreas.resolve(position, _world_id, _regions),
+		# L-12: something has its body still just now (a perch, a nap, a point, a listen), so no habit begins.
+		"held": _rest_on or is_perched() or _point_t > 0.0,
+		"lying": _rest_on and not is_perched(),
+		"listening": _listen_t > 0.0,
 	}
 	_events = []
 
@@ -1022,6 +1049,7 @@ func debug_state() -> Dictionary:
 func reset() -> void:
 	var fresh := CompanionSelf.make_random(_cfg, RandomNumberGenerator.new())
 	_brain = CompanionBrain.new(_cfg, 0, fresh)
+	_brain.set_things(_things)
 	_be_its_own_animal()
 	_autosave_accum = 0.0
 	# Re-snap the resting look to the fresh companion next frame (it begins small and unshaped),
@@ -1044,6 +1072,7 @@ func replace_self(data: Dictionary) -> void:
 	if not _is_local or _brain == null or data.is_empty():
 		return
 	_brain = CompanionBrain.new(_cfg, 0, CompanionSelf.from_dict(data, _cfg))
+	_brain.set_things(_things)
 	_be_its_own_animal()
 	if _world_id != "":
 		_brain.arrive(_world_id)   # the self the server sent is the one that learns this visit
@@ -1160,7 +1189,7 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		if speed > 0.0 and _point_t <= 0.0 and not _rest_on:
 			# Wandering also declines long-way-around routes (see steer_target) — an idle
 			# amble to a spot across a hedge shouldn't become a trek around the maze.
-			var detour := _nav_wander_detour if behavior == "wander" else 0.0
+			var detour := _nav_wander_detour if behavior == "wander" or behavior == "way" else 0.0
 			target = _nav_agent.steer_target(position, target, delta, detour)
 		elif not _nav_agent.active_path().is_empty():
 			_nav_agent.reset()
@@ -1171,7 +1200,7 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		# round a wall is being followed, or under an order: GaitRough leaves those exact).
 		desired_velocity = _gait.desired(delta, position, target, speed, velocity, {
 			"behavior": String(intent.get("behavior", "")),
-			"routing": target != (intent["move_target"] as Vector2),
+			"routing": target != (intent["move_target"] as Vector2) or bool(intent.get("exact", false)),
 			"energy": _brain.get_self().needs.energy,
 			"walk_speed": float(_cfg["walk_speed"]),
 			"loose": float(_carry["gait"]),

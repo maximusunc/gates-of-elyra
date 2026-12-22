@@ -29,7 +29,7 @@ const HEADINGS := 16            # how many ways it's drawn facing (LiveRig's); s
 const MOVING := 6.0             # px/s that counts as walking
 ## What it's doing when it may sit down, if it means to stay. Anything it's asking of you, or on its way with, it does on
 ## its feet.
-const MAY_SIT := ["idle", "follow", "wander", "come", "checkin", "compose", "recall", "pet"]
+const MAY_SIT := ["idle", "follow", "wander", "come", "checkin", "compose", "recall", "pet", "way"]
 
 ## What to draw: the dials in their steps, which way it faces (0 right, 4 toward the viewer, on round), and how far it is
 ## into its walk.
@@ -352,6 +352,8 @@ func _patience(toward: float) -> float:
 	var t := _num("turn_unseen", 0.9) if unseen else _num("turn_easier", 1.8)
 	if unseen and _perk > 0.0:
 		t *= 0.3
+	if _behavior == "way":
+		return t * 0.3   # one of its habits (L-12): what it looks at is the point of it, so it turns to it at once
 	if _now[SIT] > 0.5:
 		t *= 2.0
 	return maxf(t, _num("turn_again", 2.6) - _shuffled)

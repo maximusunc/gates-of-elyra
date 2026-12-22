@@ -91,6 +91,12 @@ func _format(d: Dictionary) -> String:
 	if co is Dictionary and not (co as Dictionary).is_empty():
 		lines.append("doing: %s   next in %ds%s" % [str(co["chain"]) if str(co["chain"]) != "" else "nothing of its own",
 			int(float(co["cooldown"])), ("   last: " + str(co["last"])) if str(co["last"]) != "" else ""])
+	var wy: Variant = d.get("ways", {})
+	if wy is Dictionary and not (wy as Dictionary).is_empty():
+		lines.append("its ways (%.1f h together, %d grown)%s" % [float(wy["hours"]), int(wy["grown"]),
+			"   now: %s (%s)" % [str(wy["now"]), str(wy["step"])] if str(wy["now"]) != "" else ""])
+		for says in wy["says"]:
+			lines.append("   " + str(says))
 	var nd: Variant = d.get("needs", {})
 	if nd is Dictionary and not (nd as Dictionary).is_empty():
 		lines.append("feels: energy %.2f  curiosity %.2f  closeness %.2f  play %.2f   eyes on: %s" % [

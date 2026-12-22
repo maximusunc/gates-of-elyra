@@ -102,6 +102,11 @@ static func _test_the_body_turns_when_the_neck_cannot() -> int:
 	fails += _ok(_apart(_way(p), 0.0) > 90.0 and _apart(_way(p), rad_to_deg((facts.look as Vector2).angle())) <= 78.0, "then it turns round to see it")
 	fails += _ok(is_equal_approx(fposmod(_way(p) + 0.001, 45.0), 0.001) or fposmod(_way(p) + 0.01, 45.0) < 0.02, "and stands in one of its eight ways")
 	fails += _ok(p.facing % 2 == 0 and p.stride == 0.0, "its feet at rest again")
+	# It has come round in front of you, as it always does when you stop (L-12): the look is the point of it.
+	var h := _pose(Vector2.UP)
+	_hold(h, 0.3, { "behavior": "way", "velocity": Vector2(0, -60), "look": Vector2(0, -80) })
+	_hold(h, 0.7, { "behavior": "way", "look": Vector2(-60, 10) })
+	fails += _ok(_apart(_way(h), 170.0) < 60.0, "in one of its habits it turns to what it looks at straight away (%d)" % _way(h))
 	return fails
 
 

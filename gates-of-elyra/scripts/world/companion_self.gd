@@ -99,6 +99,9 @@ var wants: CompanionWants = CompanionWants.new()
 # L-13, ITS OWN ANIMAL: { species, coats: { species: coat } }, chosen once from the temperament it was
 # born with (find_own) and never again, so it is saved. Empty until something that can draw it asks.
 var own: Dictionary = {}
+# L-12, WAYS OF ITS OWN: its handful of small habits, those it was born with and those it has grown (see CompanionWays).
+# Saved. None until something that plays them asks (CompanionWays.find).
+var ways: CompanionWays = CompanionWays.new()
 
 # Transient scratch — NOT persisted (recomputed each frame / harmless to reset on load).
 # The novelty of the prop examined this frame (0 if none), handed from _grow_bond to the
@@ -138,6 +141,7 @@ static func make_default(cfg: Dictionary) -> CompanionSelf:
 	s.you = PlayerModel.new(cfg.get("you", {}))
 	s.expects = Expectations.new(cfg.get("expect", {}))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	s.ways = CompanionWays.new(cfg.get("ways", {}))
 	s.feelings = CompanionFeelings.new(cfg.get("feelings", {}))
 	s.feelings.neg_floor = float(cfg.get("mood", {}).get("neg_floor", -1.0))
 	s._settle_feelings(cfg)
@@ -702,6 +706,7 @@ func to_dict() -> Dictionary:
 		"you": you.to_dict(),
 		"expects": expects.to_dict(),
 		"own": own.duplicate(true),
+		"ways": ways.save(),
 	}
 
 
@@ -750,6 +755,7 @@ static func from_dict(data: Dictionary, cfg: Dictionary) -> CompanionSelf:
 	s.you.load(data.get("you"))
 	s.expects.load(data.get("expects"))
 	s.composer = CompanionComposer.new(cfg.get("compose", {}))
+	s.ways.load(data.get("ways"))
 	var own_animal: Variant = data.get("own")
 	if own_animal is Dictionary and (own_animal as Dictionary).get("species") is String and (own_animal as Dictionary).get("coats") is Dictionary:
 		s.own = { "species": String(own_animal["species"]), "coats": {} }
