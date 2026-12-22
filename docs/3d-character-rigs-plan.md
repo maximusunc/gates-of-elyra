@@ -368,7 +368,9 @@ in steps, so nothing shimmers and a companion standing still is hardly redrawn.
 answers its mood). Drawn live it also isn't dimmed or squashed when it's low, sighs or hops, since its pose says that now.
 
 **When it uses its sheet anyway:** in a shape with no model yet (only the fox has one); in Clickton, which rebuilds the sheet
-out of bricks; and wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in
+out of bricks; in the worlds that redraw everyone in their own medium (Underroot, Steamhollow, Drifthallow and Stillglass so
+far: `docs/world-mediums-design.md`), because that redraws a sheet once and keeps it, so a live picture would stay as it was
+at that moment, a statue sliding about; and wherever something needs a whole sheet (Lanternfold's shadow, the bird up in Loftreach, the figure in
 Lingerlong's painting: `form_sheet_info`).
 
 **If a device can't draw it,** nobody may be left with an invisible companion. So a second into the first world of a session
@@ -399,7 +401,9 @@ measures its `gaps` and compares the live picture with the baked one. `tests/sho
 and `tests/film_companion.gd` films it in a real world beside its sheet.
 
 **Not done:** a sniffing pose, scratching, shaking itself, carrying, and curling up against you (A-3 and M-4 in
-`docs/companion-design.md`); and anything a friend could see, since theirs is a sheet on your screen and yours on theirs.
+`docs/companion-design.md`); anything a friend could see, since theirs is a sheet on your screen and yours on theirs; and
+being drawn live in a world with its own medium. For that, the medium's shader would have to go over each new live picture
+as it's made, as one more small step. As more worlds get a medium of their own, that matters more.
 
 ### Phase 4 — The player's base body (the person kind)
 

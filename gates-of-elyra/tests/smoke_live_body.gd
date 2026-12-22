@@ -4,7 +4,8 @@ extends SceneTree
 ##   * it's on unless the config or the Developer switch says otherwise, and only Developer mode has it in the menu, where
 ##     either choice is kept for the next world;
 ##   * as a fox it's drawn live, its head (and what hangs over it) where the pose has it, its feet on the origin;
-##   * a shape with no model, a world made of bricks and a friend's companion keep their sheets;
+##   * a shape with no model, a world that remakes everyone (bricks, scratchboard, ink...) and a friend's companion keep
+##     their sheets;
 ##   * lying down, falling asleep and a welcomed pet reach its pose, and a pose never moves it;
 ##   * things that draw its sheet elsewhere (a shadow puppet) still get the sheet;
 ##   * and so do you, on a machine that turns out not to be able to draw it.
@@ -93,6 +94,9 @@ func _process(delta: float) -> bool:
 			_c.set_meta("brick_cell", 2)
 			_check(not _c._drawn_live(), "in a world made of bricks it's its sheet that's rebuilt")
 			_c.remove_meta("brick_cell")
+			_c.set_meta("redrawn_in", "ink")
+			_check(not _c._drawn_live() and _c.reflection_pose()["tex"] == _c._form_tex, "in a world that redraws everyone, its sheet that's redrawn")
+			_c.remove_meta("redrawn_in")
 			_c.instruct_form("cat", 0)
 			_check(not _c._drawn_live() and _c.is_live_body(), "a cat has no model yet: its sheet")
 			_check(_c.reflection_pose()["tex"] == _c._form_tex, "all the way through")

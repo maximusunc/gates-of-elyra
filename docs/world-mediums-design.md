@@ -9,7 +9,8 @@
 
 - **Worlds are drawn in different art mediums.**
 - **The world redraws you.** Players, companions and creatures are redrawn in the world's medium, keeping their own
-  shape, pose, clothes and colours. You're still yourself, as that world would draw you.
+  shape, pose, clothes and colours. You're still yourself, as that world would draw you. (Your own companion is drawn from
+  its sheet in these worlds, not live from its 3D model as it is elsewhere: `docs/3d-character-rigs-plan.md`, "Drawn live".)
 - **Underroot is scratchboard**, and it's built (below).
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).

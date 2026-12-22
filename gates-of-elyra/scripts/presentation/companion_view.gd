@@ -548,7 +548,7 @@ func set_asleep(on: bool) -> void:
 
 
 ## Draw the local companion LIVE from its 3D model (LiveBody), or from its sheet as everyone else's is. A shape with no
-## model yet, a world that rebuilds everyone out of bricks and a machine with no screen keep the sheet either way.
+## model yet, a world that remakes everyone (_remade) and a machine with no screen keep the sheet either way.
 func set_live_body(on: bool) -> void:
 	if not _is_local or on == (_live != null) or (on and not LiveBody.can_draw()):
 		return
@@ -579,9 +579,15 @@ func _cue(kind: String) -> void:
 		_live.cue(kind)
 
 
-## Is what's on the screen right now drawn live? (Bricks are cut from a sheet, once: BrickLook.)
+## Is what's on the screen right now drawn live?
 func _drawn_live() -> bool:
-	return _live != null and _live.showing() and not has_meta("brick_cell")
+	return _live != null and _live.showing() and not _remade()
+
+
+## Does this world remake whatever sheet it's drawn from: cut out of bricks (BrickLook), or redrawn in the world's own
+## medium (ScratchLook)? Both do it once and keep it, so they need the sheet: a live picture would be kept as it was then.
+func _remade() -> bool:
+	return has_meta("brick_cell") or has_meta("redrawn_in")
 
 
 ## Hop up onto `spot` (a chair, a tabletop; `lift` px above the floor) and rest there (set_resting(true) too).
@@ -1021,7 +1027,7 @@ func _process(delta: float) -> void:
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
-	if _live != null and visible and _live.due(delta):
+	if _live != null and visible and not _remade() and _live.due(delta):
 		_hold_live(String(intent["behavior"]))
 	queue_redraw()
 
@@ -1138,7 +1144,9 @@ func debug_state() -> Dictionary:
 	}
 	# How many corners the route-keeper is currently steering through (0 = direct line).
 	d["nav_corners"] = _nav_agent.active_path().size() if _nav_agent != null else 0
-	if _live != null:
+	if _live != null and _remade():
+		d["body"] = { "sheet": "this world remakes everyone" }
+	elif _live != null:
 		d["body"] = _live.debug_state()
 	elif _is_local:
 		d["body"] = { "sheet": "this device can't draw it live" if LiveBody.failed() else "not drawn live" }

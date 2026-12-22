@@ -403,9 +403,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > down, stretches, bows, points. Pure `LivePose` (`scripts/world`) turns plain facts into dials; `LiveRig` turns the
 > dials into bones and a picture in the baker's own pixel look (`data/rig3d/<kind>.json`, `assets/rig3d_*.gdshader`);
 > `LiveBody` gives it to `CompanionView` in place of the sheet. **A pose is only ever a picture:** it never moves or
-> delays the companion. Only the fox has a model; any other shape, Clickton's bricks and whatever needs a whole sheet
-> (`form_sheet_info`) use the sheet, and so does a device that turns out not to be able to draw it (`LiveBody` looks at
-> one picture, once a session). Tuned by `live_body` in `data/companion.json` (`enabled: false` puts everyone back on
+> delays the companion. Only the fox has a model; any other shape, a world that remakes everyone (Clickton's bricks, and
+> the ones redrawn in their own medium, whose `ScratchLook` redraws a sheet once and keeps it: `CompanionView._remade`) and
+> whatever needs a whole sheet (`form_sheet_info`) use the sheet, and so does a device that turns out not to be able to
+> draw it (`LiveBody` looks at one picture, once a session). Tuned by `live_body` in `data/companion.json` (`enabled: false` puts everyone back on
 > sheets); Developer mode offers "Companion from its sheet (dev)", and the debug readout has a "body:" line. Tests:
 > `test_live_pose`, `smoke_live_body`, `tools/rig3d/check_live.py` (live against baked, pixel by pixel); look with
 > `tests/shot_live_pose.gd` and `tests/film_companion.gd`. See `docs/3d-character-rigs-plan.md`, "Drawn live".
