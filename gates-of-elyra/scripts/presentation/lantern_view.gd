@@ -46,7 +46,7 @@ func _draw() -> void:
 		hand.x = -5.5
 	var breathe := 0.75 + 0.25 * sin(_t * 2.2)
 	# the warm pool of light on the ground round you (two soft rings, faint, so it reads as light not paint)
-	if not (get_parent() != null and get_parent().has_meta("scratch")):   # (scratchboard has no haze: the dark's own light does it)
+	if not (get_parent() != null and get_parent().has_meta("redrawn_in")):   # (scratchboard and ink wash have no haze: the dark or the paper takes the light)
 		draw_circle(Vector2(0, -2), GLOW_RADIUS, Color(1.0, 0.82, 0.46, 0.06 * breathe))
 		draw_circle(Vector2(0, -2), GLOW_RADIUS * 0.6, Color(1.0, 0.86, 0.52, 0.08 * breathe))
 	# the lantern hangs from the hand by its bail, its handle in your grip, swinging a little as you walk

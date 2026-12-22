@@ -47,6 +47,23 @@ related one.
    Walking costs nothing extra, and the cuts belong to the sheet, so they don't crawl. Faces are kept clean, with the
    eyes and mouth left as ink.
 
+## Steamhollow in ink wash: ONE VIEW, for the owner to judge (not in the game yet)
+
+The village street, in the real game: `docs/worlds/shots/steamhollow/steam_ink_village.png`. Take it again, or see another
+place, with `tests/shot_steamhollow.gd -- <dir> ink village`. The settings are an overlay,
+`tests/world_fixtures/steamhollow_ink.json`; the live world doesn't use any of it.
+
+- **The mist is bare paper** (`MistVeil`, `"medium": "ink"`; `assets/ink_mist.gdshader` measures it small,
+  `assets/ink_paper.gdshader` paints it in the paper's grain). Lamps are drops of colour bled into it.
+- **The ground is one shader** (`InkGround`, `assets/ink_ground.gdshader`): paper, pale washes, flicks of grass, hot water.
+- **Each bathhouse is one painted picture** (`InkHouseView`), baked from its own spec.
+- **Everyone is redrawn** by the same step as Underroot (`ScratchLook`, `actor_look.ink`, `assets/ink_actor.gdshader`).
+- **Art:** `gates-of-elyra/tools/gen_steamhollow_ink.py` over `tools/inkart/`.
+- You see further than today (`clear_radius` 78 and `fade_radius` 250, from 40 and 150), so the drawing shows.
+
+Still to do if it's liked: the great trees, portal, bell, jizo, vents, towel racks, floating lanterns, steam shapes, the
+secret, lit way-lights, dusk, a speed check, and the web pack.
+
 The HUD, panels and item icons are unchanged in every world.
 
 ## Open for review (choices made while building)

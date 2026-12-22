@@ -46,6 +46,11 @@ const SHADER := preload("res://assets/mist.gdshader")
 ## scratched out of it is lit. Its own keys: "ambient" (what is left where nothing shines), "you_color", "pocket_color";
 ## each static light takes its prop's (or portal's) colour, and an extra pocket may carry a "color".
 const SCRATCH_SHADER := preload("res://assets/scratch_dark.gdshader")
+## The mist of an ink wash world ("medium": "ink", Steamhollow): bare paper coming back over the drawing. The small
+## render only measures it; INK_PAPER_SHADER paints it at full detail, in the paper's own grain. Its own keys: "sheet" (the
+## paper tile), "tile" (world px it covers); a lamp's colour is `warm`.
+const INK_SHADER := preload("res://assets/ink_mist.gdshader")
+const INK_PAPER_SHADER := preload("res://assets/ink_paper.gdshader")
 const HARD_MAX_LIGHTS := 8
 ## Default world px per fog texel. The mist is soft, so it is rendered small into an off-screen
 ## SubViewport and stretched over the view with smooth filtering: the shader runs once per texel, not
@@ -81,6 +86,7 @@ var _lamp := 0.0
 var _lamp_target := 0.0
 var _enabled := true
 var _scratch := false          # "medium": "scratch"
+var _ink: ShaderMaterial = null   # "medium": "ink": what paints the paper over the view
 var _pocket_cols := PackedVector4Array()   # (scratch) each moving pocket's own colour, as _gather lists them
 ## Materials handed the light itself each frame (`light`, `light_origin`, `light_size`): a scratched floor is cut
 ## more densely where it is stronger (ScratchGround). Only a scratch medium has a light to hand over.
@@ -119,7 +125,8 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_fog.color = Color.WHITE
 	_mat = ShaderMaterial.new()
 	_scratch = String(cfg.get("medium", "")) == "scratch"
-	_mat.shader = SCRATCH_SHADER if _scratch else SHADER
+	var ink := String(cfg.get("medium", "")) == "ink"
+	_mat.shader = SCRATCH_SHADER if _scratch else (INK_SHADER if ink else SHADER)
 	_fog.material = _mat
 	_sub.add_child(_fog)
 	# ...and this rect shows it, stretched over the view with smooth filtering. The shader writes
@@ -134,6 +141,14 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	var blend := CanvasItemMaterial.new()
 	blend.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL if _scratch else CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	_rect.material = blend
+	if ink:
+		_ink = ShaderMaterial.new()
+		_ink.shader = INK_PAPER_SHADER
+		if ResourceLoader.exists(String(cfg.get("sheet", ""))):
+			_ink.set_shader_parameter("sheet", load(String(cfg["sheet"])))
+		_ink.set_shader_parameter("tile", float(cfg.get("tile", 384.0)))
+		_ink.set_shader_parameter("stain", WorldData.to_color(cfg.get("warm", [1.0, 0.62, 0.30])))
+		_rect.material = _ink
 	add_child(_rect)
 	_clear = float(cfg.get("clear_radius", 60.0))
 	_fade = float(cfg.get("fade_radius", 210.0))
@@ -288,6 +303,8 @@ func _process(delta: float) -> void:
 	_rect.size = cover
 	_mat.set_shader_parameter("rect_origin", origin)
 	_mat.set_shader_parameter("rect_size", cover)
+	if _ink != null:
+		_ink.set_shader_parameter("rect", Vector4(origin.x, origin.y, cover.x, cover.y))
 	_mat.set_shader_parameter("center", _player.global_position)
 	if _lamp != _lamp_target:
 		_lamp = move_toward(_lamp, _lamp_target, delta * 2.0)

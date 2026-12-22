@@ -9,6 +9,7 @@ extends SceneTree
 ## the Grand Soak, two way-lights lit and their rooms in the mist), "lost_bell" (the bronze bell found, near today's
 ## lost glass bell, your companion listening, the bell showing), "floats" (a FLOAT day: lanterns drifting on the Soak),
 ## "thin" (a THIN day at the landing).
+## "village" (the boardwalk by the Pine Bath, a friend there). Put "ink" first to see any of them in ink wash.
 ## Saves <out_dir>/steam_<stage>.png.
 
 const ID := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -26,6 +27,7 @@ var _at := -1
 var _start := 0
 var _peers := 0
 var _own = null
+var _ink := ""
 
 
 func _process(_delta: float) -> bool:
@@ -40,7 +42,12 @@ func _process(_delta: float) -> bool:
 			_stages = ["soak", "soak_alone", "steaming", "bell", "hearing", "lanterns", "lost_bell", "floats", "thin"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
-		net.prime_world_spec(ID, WorldData.load_json("res://tests/world_fixtures/steamhollow.json"))
+		var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/steamhollow.json")
+		if _stages.has("ink"):   # the world as it is, redrawn in ink wash
+			_stages.erase("ink")
+			_overlay(spec, WorldData.load_json("res://tests/world_fixtures/steamhollow_ink.json"))
+			_ink = "ink_"
+		net.prime_world_spec(ID, spec)
 		router.current_world = ID
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -49,9 +56,12 @@ func _process(_delta: float) -> bool:
 		paused = false
 		return false
 	paused = false
-	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
-	if gate != null and gate.visible:
-		gate.visible = false
+	for gate in root.find_children("*", "Control", true, false):   # (with no server to reach, the gate keeps coming back)
+		var sc: Script = gate.get_script()
+		if sc != null and sc.resource_path.ends_with("/lobby.gd"):
+			gate.visible = false
+			gate.process_mode = Node.PROCESS_MODE_DISABLED
+			gate.set_script(null)
 	if _frames < 100:
 		return false
 	if _frames == 100:
@@ -82,6 +92,12 @@ func _process(_delta: float) -> bool:
 	if (stage == "lost_bell" or stage == "hearing") and t > 2 and t < 150:
 		# stand still with your companion beside you (it listens)
 		_world._player.velocity = Vector2.ZERO
+	if stage == "village":
+		if t == 4:
+			_world._companion.apply_remote_form("fox", 0)
+		if t > 4:
+			_world._companion.position = Vector2(-404, 340)
+			_world._player.velocity = Vector2.ZERO
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -131,9 +147,20 @@ func _next() -> void:
 		"floats":
 			_own.set_odd(SteamAlmanac.FLOAT)
 			_place(Vector2(-60, -40), Vector2(-30, -30))
+		"village":
+			_place(Vector2(-428, 322), Vector2(-404, 332))
+			_peer_at(Vector2(-340, 338), 2, Vector2(-318, 350))
 		"thin":
 			_own.set_odd(SteamAlmanac.THIN)
 			_place(Vector2(0, 600), Vector2(30, 610))
+
+
+static func _overlay(on: Dictionary, over: Dictionary) -> void:
+	for k in over:
+		if on.get(k) is Dictionary and over[k] is Dictionary:
+			_overlay(on[k], over[k])
+		else:
+			on[k] = over[k]
 
 
 func _live(key: String) -> Vector2:
@@ -179,7 +206,8 @@ func _peer_at(at: Vector2, look: int, comp: Variant = null) -> void:
 	var net := root.get_node("/root/Net")
 	net.emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": c, "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true),
+		"companion_form": { "species": ["rabbit", "fox", "cat"][look % 3], "variant": 0 } })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)
@@ -190,6 +218,6 @@ func _peer_at(at: Vector2, look: int, comp: Variant = null) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/steam_%s.png" % [_out, tag]
+	var path := "%s/steam_%s%s.png" % [_out, _ink, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)

@@ -1,12 +1,13 @@
 class_name ScratchLook
 extends Node
-## THE WORLD REDRAWS YOU (Underroot, scratchboard). A world whose actor_look carries a `scratch` block marks every
-## player, companion and creature node with a `scratch` meta (OtherworldLook.apply); the sheet drawers (SpriteActor,
-## PalSprite) then ask here for the scratchboard version of whatever sheet they were about to draw. The shape, the
+## THE WORLD REDRAWS YOU, in its own medium (Underroot: scratchboard; Steamhollow: ink wash). A world whose actor_look
+## carries a `scratch` or `ink` block marks every player, companion and creature node with a `redrawn_in` meta
+## (OtherworldLook.apply); the sheet drawers (SpriteActor, PalSprite) then ask here for that version of whatever sheet
+## they were about to draw. The shape, the
 ## pose, the clothes and their colours stay the sheet's own: only how it is drawn changes.
 ##
 ## Each sheet is redrawn ONCE, on the GPU, a row of cells a frame, into a viewport of its own at 3 texels a game px
-## (assets/scratch_actor.gdshader), and is never read back. Until it's ready (a few frames) the sheet is drawn as it
+## (the medium's shader, MEDIUMS), and is never read back. Until it's ready (a few frames) the sheet is drawn as it
 ## is; then everyone who asked for it is told to redraw. A redrawn sheet nobody is wearing any more (you left the world,
 ## or your companion took another shape) is kept a while as a spare, then freed. Pure presentation.
 
@@ -16,7 +17,9 @@ const KEEP_SPARE := 4
 const TIDY_EVERY := 3.0
 
 static var _node: ScratchLook = null
-static var _entries: Dictionary = {}      # the sheet's instance id -> Entry
+## A medium's name (what OtherworldLook marks an actor with) -> the shader that redraws a sheet in it.
+const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res://assets/ink_actor.gdshader" }
+static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []
 var _wait := 0
 var _tidy := 0.0
@@ -45,15 +48,17 @@ class Pen extends Node2D:
 ## What this actor should draw in place of `tex` and its `cfg` (the drawers' keys: frame, scale, feet...): [texture, cfg],
 ## or [] to draw them as they are (an unmarked actor, or not ready yet).
 static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary) -> Array:
-	if tex == null or not ci.has_meta("scratch"):
+	if tex == null or not ci.has_meta("redrawn_in"):
 		return []
-	var e: Entry = _entries.get(tex.get_instance_id())
+	var medium := String(ci.get_meta("redrawn_in"))
+	var key := "%s:%d" % [medium, tex.get_instance_id()]
+	var e: Entry = _entries.get(key)
 	if e == null:
-		e = _instance()._begin(tex, cfg)
+		e = _instance()._begin(tex, cfg, medium, key)
 	var me := ci.get_instance_id()
 	if not e.users.has(me):
 		e.users[me] = true
-	ci.set_meta("scratch_sheet", tex.get_instance_id())
+	ci.set_meta("redrawn_sheet", key)
 	if not e.ready:
 		return []
 	var k := OUT_PX / e.px
@@ -87,10 +92,10 @@ static func _instance() -> ScratchLook:
 	return _node
 
 
-func _begin(tex: Texture2D, cfg: Dictionary) -> Entry:
+func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Entry:
 	var e := Entry.new()
 	e.source = tex
-	_entries[tex.get_instance_id()] = e
+	_entries[key] = e
 	var frame: Array = cfg.get("frame", [32, 32])
 	var cell := Vector2(float(frame[0]), float(frame[1]))
 	e.px = 1.0 if cell.x <= 40.0 else 2.0
@@ -108,7 +113,7 @@ func _begin(tex: Texture2D, cfg: Dictionary) -> Entry:
 	e.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	e.pen = Pen.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://assets/scratch_actor.gdshader")
+	mat.shader = load(MEDIUMS[medium])
 	var atlas := tex as AtlasTexture
 	mat.set_shader_parameter("src", atlas.atlas if atlas != null else tex)
 	mat.set_shader_parameter("src_origin", atlas.region.position if atlas != null else Vector2.ZERO)
@@ -161,19 +166,19 @@ func _tidy_up(dt: float) -> void:
 		var e: Entry = _entries[key]
 		for id in e.users.keys():
 			var n := instance_from_id(id) as Node
-			if n == null or int(n.get_meta("scratch_sheet", 0)) != key:
+			if n == null or String(n.get_meta("redrawn_sheet", "")) != key:
 				e.users.erase(id)
 		if not e.users.is_empty():
 			e.idle = 0.0
 			continue
 		e.idle += dt
 		spare.append(key)
-	spare.sort_custom(func(a: int, b: int) -> bool: return _entries[a].idle > _entries[b].idle)
+	spare.sort_custom(func(a: String, b: String) -> bool: return _entries[a].idle > _entries[b].idle)
 	while spare.size() > KEEP_SPARE:
 		_free(spare.pop_front())
 
 
-func _free(key: int) -> void:
+func _free(key: String) -> void:
 	var e: Entry = _entries[key]
 	_entries.erase(key)
 	if e.vp != null:
