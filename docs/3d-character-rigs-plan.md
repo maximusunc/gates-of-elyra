@@ -393,7 +393,7 @@ It trots, then runs from 80 px/s (back under 68). What it needed beyond its entr
 - Lanternfold's puzzle still only takes a bird's shadow, and the wolf fills its part on the night the bill asks for one
   (checked for all four of its plays). The Maze's topiary is its own art, so it hasn't changed.
 
-### The cat (2026-12-22): first pass, waiting for the owner's feedback, NOT in the game yet
+### The cat (2026-12-22): second pass, waiting for the owner's feedback, NOT in the game yet
 
 `blender/elyra_cat.py`, from a house cat's measurements: a wide round head with a flat face, a long low back, folded legs,
 a slim tail. It shares the skeleton, the way a paw reaches its place and the trot with the fox and wolf, and has poses of
@@ -411,7 +411,10 @@ its own for the rest:
 - Pictures in `docs/rig3d-phase3/`: `cat_facings.png` (beside today's cat, the fox and the wolf), `cat_coats.png`
   (tabby markings beside plain coats), `cat_shape.png`, `cat_moving.gif` (about half speed), `cat_idle.gif`.
 
-**For the owner:** the shape and the movement, and tabby markings or plain coats.
+**Second pass (owner's feedback):** the body showing behind the hind legs is gone (the rump ends where the thighs do, and the
+tail leaves from there; the legs didn't move), and the neck and throat are slimmer. `cat_before_after.png` compares the two.
+
+**For the owner:** the new shape, and tabby markings or plain coats.
 
 After the cat, the rabbit and bird.
 
