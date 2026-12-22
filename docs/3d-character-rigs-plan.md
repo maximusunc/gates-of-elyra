@@ -333,9 +333,10 @@ Measured: planted paws never slide or sink.
   pieces: `frame`, `scale`; `TrottingFox` and `data/pals.json` assume 32), and a way to draw 2 sheet pixels to the game pixel
   evenly: on a 1080p screen each is 1.5 screen pixels, so plain nearest sampling makes some fatter than others. A small
   shader that blends only the edge pixels fixes that; the pictures here are drawn that way. `--install` refuses until then.
-- **Open, for the owner: straight on and from behind it's still a narrow post**, 14 sheet pixels wide with its outline. An
-  idea, previewed in `docs/rig3d-phase3/fox2_turned_idea.png` and not adopted: turn the model 25 degrees for those two
-  facings, so some flank shows and the proportions stay real.
+- **The owner's look (2026-12-22):** the legs are right. **The front and back views stay straight on**: turning the model
+  25 degrees for them, to show some flank, was previewed and turned down.
+- **Open, for the owner:** straight on and from behind it's still a narrow post, 14 sheet pixels wide with its outline.
+  Whether markings alone should carry those views, or the shape is widened too, isn't decided.
 
 The full test suite has not been run with this fox's sheets in the game.
 
