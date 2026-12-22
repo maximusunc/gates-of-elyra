@@ -587,7 +587,8 @@ func _update_boat(delta: float, look: bool) -> void:
 		return
 	_boat_state = StillLake.boat_state(kit.now_ms(), _boat)
 	var info := StillLake.boat_pos(_route, _boat_state)
-	var moved := _boat_info.is_empty() or (info["pos"] as Vector2).distance_squared_to(_boat_info["pos"]) > 0.04 \
+	# (against where it was last DRAWN: against the last frame, a slow boat never moves enough to be redrawn)
+	var moved := _boat_info.is_empty() or (info["pos"] as Vector2).distance_squared_to(_mirror.boat_pos) > 0.04 \
 		or float(info["face"]) != float(_boat_info["face"])
 	_boat_info = info
 	if moved:
