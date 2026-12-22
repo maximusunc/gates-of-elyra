@@ -292,6 +292,8 @@ in `art-src/rig3d/`). Built:
   a line where the crown passes behind the ears.
 - **The comparison tool:** `tools/rig3d/compare_pals.py`.
 
+("Today's" fox, here and in the pictures, is the one the game had before 2026-12-22.)
+
 | Picture | What it shows |
 |---|---|
 | `docs/rig3d-phase3/fox_compare.png` | Every coat: today's sheet above the baked one |
@@ -299,16 +301,22 @@ in `art-src/rig3d/`). Built:
 | `docs/rig3d-phase3/fox_in_world.png` | Both standing in the Vale |
 
 Checked: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
-feet sit on today's row). They were then taken out again: **the game still shows today's fox** until the owner
-says the new one is right.
+feet sit on today's row). They were then taken out again until the owner had seen it.
 
 What the pictures show: the same size and stance, and it turns between facings with no redrawing. It reads as a
-**real fox** (red back, cream face, bib and flanks) where today's is **mostly cream**; which is wanted is the
-owner's call. Its head and brush are less round than today's, and the diagonal facings are a little busy. Those are
-the owner's exercise (`gates-of-elyra/tools/rig3d/README.md`, "Phase 3"): shaping it in Blender and baking.
+**real fox** (red back, cream face, bib and flanks) where today's is **mostly cream**. Its head and brush are less
+round than today's, and the diagonal facings are a little busy. Those are the owner's exercise
+(`gates-of-elyra/tools/rig3d/README.md`, "Phase 3"): shaping it in Blender and baking.
 
-**When it goes in:** `bake_pals.py fox --install`, and `tools/gen_pals.py` must then leave the fox alone (it would
-draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf and bird the same way.
+**In the game (2026-12-22, the owner's yes).** Every fox comes from the model now: yours (drawn live, below), friends'
+and wild ones, the first-meeting flock, the pictures in the menus, the loading screens and the app icon.
+
+- **The old way of drawing it is out of the way:** `tools/gen_pals.py` leaves alone any animal that has a
+  `data/rig3d/<kind>.json`, or it would draw over the baked sheets from the old ASCII art.
+- **To change the fox from here on:** `bake_pals.py fox --install`, then `tools/gen_loading.py`, since the web page, the
+  splash and the icon carry pictures of it.
+
+Then the cat, rabbit, wolf and bird the same way.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

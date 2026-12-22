@@ -222,6 +222,8 @@ def main():
         print("wrote", path, "(%s)" % variant.get("name", v))
     if a.install:
         print("Now re-import: godot --headless --path gates-of-elyra --import")
+        if a.kind == "fox":
+            print("...and run tools/gen_loading.py: the loading page, the splash and the app icon show this fox")
 
 
 if __name__ == "__main__":

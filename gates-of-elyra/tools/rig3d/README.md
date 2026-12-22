@@ -103,8 +103,8 @@ tell me how it went. Questions are the point of this phase.
 
 ## Phase 3: the fox
 
-The fox is built, rigged, posed and baked; what it needs now is your eye. Its sheets aren't in the game yet: they
-go in when you're happy with how it looks.
+The fox is built, rigged, posed, baked and in the game (2026-12-22): every fox you see comes from this model. You can
+still reshape it whenever you like.
 
 **What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one mesh of simple shapes, each piece bound
 to one bone, and two actions, `trot` (8 frames) and `idle` (16: the brush swishes, it blinks on frame 11, it breathes
@@ -122,7 +122,9 @@ python gates-of-elyra/tools/rig3d/compare_pals.py fox C:/temp/fox C:/temp/fox_co
 
 The first renders the model in Godot (a window opens for a moment) and writes the three coats' sheets into
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
-`--out` puts them in the game.
+`--out` puts them in the game. Then run `gates-of-elyra/tools/gen_loading.py` too: the loading page, the splash and the
+app icon carry pictures of the fox. Your own companion needs no baking, only the exported `.glb`; `check_live.py fox`
+says whether it still matches its sheet and stands on the ground.
 
 **Your exercise: shape the fox.** Open `fox.blend`, then:
 
@@ -139,8 +141,8 @@ The first renders the model in Godot (a window opens for a moment) and writes th
 
 Things to know: a piece moves with the bone its vertices belong to (Object Data properties > Vertex Groups); a new
 piece you add (Shift+A) must be put in a group, or **Check** says it has vertices no bone moves. Its colour comes
-from its material: pick one of the `region.` materials in the Material properties. Today's fox is the reference
-for proportions, and it's much creamier than a real fox; whether ours should be is your call.
+from its material: pick one of the `region.` materials in the Material properties. Its proportions came from the
+hand-drawn fox the game had before, which was much creamier than a real one.
 
 ## Running it without the interface
 

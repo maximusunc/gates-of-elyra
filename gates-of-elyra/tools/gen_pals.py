@@ -5,6 +5,9 @@ The ART lives in tools/pixelart (animals.py's species maps, directions.py's deri
 8-direction facings, animal_motion.py's flight/trot cycles); this tool only bakes it
 into the sheet shape the client's PalView reads. Change the art there, re-run this.
 
+An animal with a 3D model (data/rig3d/<species>.json: the fox so far) is left alone. Its sheets, in this
+same layout, are baked from the model by tools/rig3d/bake_pals.py.
+
 One sheet per species x natural color variant:
 
     32x32 cells. Columns: 8 motion frames (col 0 = the first stride frame), then
@@ -50,6 +53,12 @@ COLS = MOVE_COLS + gait.IDLE_FRAMES
 VIEWS = ["down", "down_right", "right", "up_right", "up"]
 HOP_DY = (0, -1, -2, -1, 0, -1, -2, -1)   # the perched bird's little ground hop
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "pals"))
+MODELS = os.path.normpath(os.path.join(HERE, "..", "data", "rig3d"))
+
+
+def from_a_model(species):
+    """Its sheets come from its 3D model (tools/rig3d/bake_pals.py), so they aren't drawn here."""
+    return os.path.exists(os.path.join(MODELS, species + ".json"))
 
 
 def _shifted(img, dy):
@@ -132,6 +141,9 @@ def import_text(res_path):
 def export_all():
     os.makedirs(OUT_DIR, exist_ok=True)
     for species, (_, ramps) in animals.SPECIES.items():
+        if from_a_model(species):
+            print("left the %s alone: tools/rig3d/bake_pals.py bakes it from its 3D model" % species)
+            continue
         for v in range(len(ramps)):
             path = os.path.join(OUT_DIR, "%s_%d.png" % (species, v))
             bake_sheet(species, v).save(path)
@@ -142,8 +154,8 @@ def export_all():
 
 
 def preview(path):
-    """Variant 0 of every species: all rows, all frames, upscaled for eyeballing."""
-    sheets = [(sp, bake_sheet(sp, 0)) for sp in animals.SPECIES]
+    """Variant 0 of every species drawn here: all rows, all frames, upscaled for eyeballing."""
+    sheets = [(sp, bake_sheet(sp, 0)) for sp in animals.SPECIES if not from_a_model(sp)]
     pad = 6
     w = max(s.width for _, s in sheets) + 2 * pad
     h = sum(s.height + pad for _, s in sheets) + pad

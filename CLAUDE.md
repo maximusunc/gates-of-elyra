@@ -155,8 +155,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Pixel-art pipeline (2026-07):** ambient-pal sprites are generated
 > from the hand-authored ASCII pixel maps in `gates-of-elyra/tools/pixelart/` (see its README — Pillow is a
 > tools-only dependency; PNGs stay committed). (The players' paper-doll wardrobe sheets were made here too,
-> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/fox/rabbit/
-> bird/wolf) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
+> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/rabbit/
+> bird/wolf; since 2026-12-22 the **fox**'s sheets are baked from its 3D model instead, by `tools/rig3d/bake_pals.py`, in the
+> same layout) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
 > rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
@@ -1034,7 +1035,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
-> `tools/loading/shell_template.html`; edit the template, then re-run.
+> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_0.png` changes: the lobby reads it as
+> it runs, these are baked from it).
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
 > words in `data/welcome.json`):
