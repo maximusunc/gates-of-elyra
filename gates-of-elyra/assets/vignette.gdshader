@@ -14,6 +14,9 @@ uniform float wipe_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float wipe_to = 0.4;
 uniform vec4 wipe_tint : source_color = vec4(0.1, 0.2, 0.36, 1.0);
 uniform sampler2D plank : repeat_enable, filter_linear;
+// A pane in front of the picture (Stillglass): two soft slanting gleams and a bright bevelled edge, still while the world
+// moves behind it. Off (0) everywhere else.
+uniform float pane : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	float dist = length(UV - vec2(0.5)) * 1.41421356;
@@ -28,6 +31,16 @@ void fragment() {
 		float w = wipe_strength * k * k * (3.0 - 2.0 * k) * (0.82 + 0.36 * grain);
 		c = (c * a * (1.0 - w) + wipe_tint.rgb * w) / max(a + w - a * w, 0.0001);
 		a = a + w - a * w;
+	}
+	if (pane > 0.0) {
+		float d = UV.x + UV.y * 0.42;
+		float gleam = smoothstep(0.16, 0.24, d) * smoothstep(0.44, 0.34, d) + 0.6 * smoothstep(0.49, 0.52, d) * smoothstep(0.58, 0.54, d);
+		gleam *= mix(1.0, 0.25, UV.y);
+		vec2 rim = min(UV, 1.0 - UV) * vec2(1.7778, 1.0);
+		float bevel = (1.0 - smoothstep(0.0, 0.006, min(rim.x, rim.y)));
+		float g = clamp(gleam * 0.15 + bevel * 0.30, 0.0, 1.0) * pane;
+		c = (c * a * (1.0 - g) + vec3(1.0, 1.0, 0.98) * g) / max(a + g - a * g, 0.0001);
+		a = a + g - a * g;
 	}
 	COLOR = vec4(c, a);
 }

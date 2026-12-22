@@ -58,7 +58,7 @@ class Mirror extends Node2D:
 		if boat_tex != null and boat_pos != Vector2.INF:
 			# flipped about its waterline: the hull hangs down into the lake, the lantern lowest of all
 			draw_set_transform(boat_pos, 0.0, Vector2(-boat_face, -1.0))
-			draw_texture(boat_tex, -boat_foot)
+			draw_texture_rect(boat_tex, Rect2(-boat_foot, boat_tex.get_size() * HiArt.scale_of(boat_tex.resource_path)), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if lantern > 0.01:
 				var lp := boat_pos + Vector2(-boat_face * 11.0, 15.0)

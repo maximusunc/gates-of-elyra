@@ -1340,6 +1340,7 @@ func _apply_atmosphere(atmo: Dictionary) -> void:
 		if not wipe.is_empty():
 			mat.set_shader_parameter("wipe_tint", WorldData.to_color(wipe.get("color", [0.1, 0.2, 0.36])))
 			mat.set_shader_parameter("plank", load(String(wipe["sheet"])))
+		mat.set_shader_parameter("pane", float(atmo.get("pane", 0.0)))   # Stillglass: a sheet of glass over the picture
 		var scan: Dictionary = atmo.get("scanlines", {})
 		mat.set_shader_parameter("scan_strength", float(scan.get("strength", 0.0)))
 		mat.set_shader_parameter("scan_px", maxf(2.0, float(scan.get("spacing", 3.0))))

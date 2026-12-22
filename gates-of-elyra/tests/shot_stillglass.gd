@@ -9,7 +9,11 @@ extends SceneTree
 ## itself across, in the water only), "kept" (a kept night: stars in the lake at midday), "looking" (sat on the looking
 ## stone, the lake's night down and the view drifted out), "pickups" (skipping stones on the south shore).
 
+## "bank": the north bank, where the lake shows a pine that isn't there. Put "glass" first to see any stage as a glass
+## painting (docs/world-mediums-design.md).
+
 const SG_ID := "ffffffff-ffff-ffff-ffff-ffffffffffff"
+const BANK := Vector2(-186, -284)
 const LOOK := { "hair": "long", "top": "tee", "top_color": "#6f8a4a", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
 
 var _world: Node
@@ -21,6 +25,7 @@ var _start := 0
 var _shot_taken := false
 var _shoot_at := -1.0           # the director's clock at which to shoot (-1: by frame count)
 var _spec: Dictionary
+var _mark := ""
 
 
 func _process(_delta: float) -> bool:
@@ -36,6 +41,10 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/stillglass.json")
+		if _stages.has("glass"):   # the world as it is, redrawn as a glass painting
+			_stages.erase("glass")
+			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/stillglass_glass.json"))
+			_mark = "glass_"
 		net.prime_world_spec(SG_ID, _spec)
 		router.current_world = SG_ID
 		router.arrival_portal_id = ""
@@ -45,13 +54,16 @@ func _process(_delta: float) -> bool:
 		paused = false
 		return false
 	paused = false
-	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
-	if gate != null and gate.visible:
-		gate.visible = false
+	for gate in root.find_children("*", "Control", true, false):   # (with no server to reach, the gate keeps coming back)
+		var sc: Script = gate.get_script()
+		if sc != null and sc.resource_path.ends_with("/lobby.gd"):
+			gate.visible = false
+			gate.process_mode = Node.PROCESS_MODE_DISABLED
+			gate.set_script(null)
 	if _frames < 100:
 		return false
 	if _frames == 100:
-		for n in ["DebugOverlay", "UI"]:
+		for n in (["DebugOverlay"] if _stages.has("bank") else ["DebugOverlay", "UI"]):
 			var layer := _world.get_node_or_null(n) as CanvasLayer
 			if layer != null:
 				layer.visible = false
@@ -66,6 +78,17 @@ func _process(_delta: float) -> bool:
 	var sg = _sg()
 	# a frame under xvfb can be slow, so the moving pieces are shot by the director's own clock, not by frame count
 	match stage:
+		"bank":
+			_world._hint.visible = false   # (it would sit right over the reflections)
+			_world._player.position = BANK
+			_world._companion.position = BANK + Vector2(-32, -24)
+			_world._companion.postpone_form_drift(30.0)
+			_world._player.look_toward(Vector2(-0.2, 1))
+			_world._camera.hold_view(BANK + Vector2(0, 46), 1.0)
+			if t == 3:
+				_boat_at(int(_spec["stillglass"]["boat"]["moor_s"]) + 12)
+				_world._companion._set_form("fox", 0)
+				_world._player.look_toward(Vector2.DOWN)
 		"steps":
 			if t == 60:
 				sg.on_hum("peer-1", _world._presence_dir.peer_avatar("peer-1"))
@@ -211,6 +234,14 @@ func _shot(tag: String) -> void:
 	_shot_taken = true
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/stillglass_%s.png" % [_out, tag]
+	var path := "%s/stillglass_%s%s.png" % [_out, _mark, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
+
+
+static func _overlay(on: Dictionary, over: Dictionary) -> void:
+	for k in over:
+		if on.get(k) is Dictionary and over[k] is Dictionary:
+			_overlay(on[k], over[k])
+		else:
+			on[k] = over[k]

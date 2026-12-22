@@ -47,7 +47,8 @@ class Chunk extends Node2D:
 	var rect := Rect2()
 
 	func _ready() -> void:
-		texture_filter = TEXTURE_FILTER_NEAREST
+		var smooth_art: bool = not items.is_empty() and float(items[0]["scale"]) < 1.0
+		texture_filter = TEXTURE_FILTER_LINEAR if smooth_art else TEXTURE_FILTER_NEAREST
 
 	func _draw() -> void:
 		for it in items:
@@ -141,6 +142,7 @@ func _make_material(strength: float, fade_len: float, wobble: float, wspeed: flo
 	var s: Array = _cfg.get("silver", [0.8, 0.88, 0.94])
 	m.set_shader_parameter("silver", Color(float(s[0]), float(s[1]), float(s[2])))
 	m.set_shader_parameter("silver_mix", float(_cfg.get("silver_mix", 0.28)))
+	m.set_shader_parameter("grey", float(_cfg.get("grey", 0.3)))
 	m.set_shader_parameter("strength", strength)
 	m.set_shader_parameter("wobble", float(_cfg.get("wobble", 1.0)) * wobble)
 	m.set_shader_parameter("wobble_speed", wspeed)
@@ -166,14 +168,22 @@ func _bake_trees(scenery: Node) -> void:
 			continue
 		var texs: Array = []
 		if tv.trunk_tex != null and tv.canopy_tex != null:
-			texs.append({ "tex": tv.trunk_tex })
-			texs.append({ "tex": tv.canopy_tex })
+			texs = _parts(tv.trunk_tex, tv.canopy_tex)
 		elif tv.tex != null:
 			texs.append({ "tex": tv.tex })
 		if texs.is_empty():
 			continue
 		_add_item(by_key, false, tv.position.x, base.y, axis, texs, tv.tex_scale, MirrorGeometry.strength(axis - base.y, tree_reach))
 	_make_chunks(by_key, false)
+
+
+## What to draw for a tree: its trunk and crown, or, if the art has them in one ("_whole"), that. (An image is a little
+## see-through, so in two parts the trunk shows through the crown.)
+static func _parts(trunk: Texture2D, canopy: Texture2D) -> Array:
+	var whole := trunk.resource_path.replace("_trunk", "_whole")
+	if whole != trunk.resource_path and ResourceLoader.exists(whole):
+		return [{ "tex": load(whole) }]
+	return [{ "tex": trunk }, { "tex": canopy }]
 
 
 func _bake_phantoms() -> void:
@@ -192,7 +202,7 @@ func _bake_phantoms() -> void:
 		var axis := MirrorGeometry.waterline_below(base, _mask.is_water, float(_cfg.get("tree_reach", 150.0)))
 		if is_nan(axis):
 			continue
-		_add_item(by_key, true, base.x, base.y, axis, [{ "tex": loaded[idx][0] }, { "tex": loaded[idx][1] }], 1.0, 1.0)
+		_add_item(by_key, true, base.x, base.y, axis, _parts(loaded[idx][0], loaded[idx][1]), HiArt.scale_of(loaded[idx][0].resource_path), 1.0)
 	_make_chunks(by_key, true)
 
 
@@ -301,6 +311,7 @@ func _update_actors(vis: Rect2, cull: bool) -> void:
 				pup.set_shader_material(_make_material(_strength, _fade_len, 1.0, 1.0, Color(1, 1, 1)))
 				_puppets[id] = pup
 			pup.visible = true
+			pup.draw_like(node)
 			pup.set_pose(kind, pose)
 			pup.place(foot.x, 2.0 * axis - foot.y)
 			var m := pup.material_ref()

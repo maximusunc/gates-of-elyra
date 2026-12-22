@@ -44,6 +44,7 @@ var _facet: FacetGround = null
 var _scratch: ScratchGround = null   # a scratchboard world's floor and water (Underroot)...
 var _ink: InkGround = null           # an ink wash world's floor and water (Steamhollow)
 var _wood: WoodGround = null         # a woodblock world's snow and ice (Drifthallow)
+var _glass: GlassGround = null       # a glass-painted world's turf and silver lake (Stillglass)
 var _scratch_walls: ScratchWalls = null   # ...and its tunnel walls, drawn once
 # The Ruin's ground (StoneGround): one shader, buried halls (floors, wall tops and faces) from the spec's stone grid.
 var _stone: StoneGround = null
@@ -782,6 +783,23 @@ func _build_wood_ground(data: Dictionary) -> void:
 	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
 
 
+## The glass-painted floor (Stillglass) draws the turf and the lake; the understory is still picked here.
+func _build_glass_ground(data: Dictionary) -> void:
+	var ponds: Array = []
+	for pd in _ponds:
+		ponds.append({ "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) })
+	var trees: Array = []
+	for t in data.get("trees", []):
+		trees.append(WorldData.to_vec2(t))
+	_glass = GlassGround.new()
+	_glass.name = "GlassGround"
+	add_child(_glass)
+	_glass.build(_bounds, _style, { "ponds": ponds, "trees": trees, "regions": _region_tints })
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0x5C2A7C
+	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+
+
 func _build_pixel_ground(data: Dictionary) -> void:
 	if _ground != null:
 		_ground.queue_free()
@@ -814,6 +832,9 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _wood != null:
 		_wood.queue_free()
 		_wood = null
+	if _glass != null:
+		_glass.queue_free()
+		_glass = null
 	if _scratch_walls != null:
 		_scratch_walls.queue_free()
 		_scratch_walls = null
@@ -834,6 +855,9 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		return
 	if WoodGround.wanted(_style):
 		_build_wood_ground(data)
+		return
+	if GlassGround.wanted(_style):
+		_build_glass_ground(data)
 		return
 	if InkGround.wanted(_style):
 		_build_ink_ground(data)
@@ -1264,7 +1288,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _stone != null:
+	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1513,7 +1537,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _stone == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1522,7 +1546,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _structure_baked or _facet != null or _scratch != null or _ink != null or _wood != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
+	for rt in ([] if _structure_baked or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1566,7 +1590,7 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _stone != null:
+		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _stone != null:
 			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
@@ -1619,7 +1643,7 @@ func _draw() -> void:
 	# ripples. Both keep a lighter rim where the bank meets the water — all the water first, then
 	# the (pre-baked, see render_world) shores, so overlapping ponds join without a seam.
 	var shown: Array = []  # the ponds on screen, whose shores the rim pass then draws
-	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null else _ponds):   # (a faceted or scratched ground draws its own water)
+	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null else _ponds):   # (a faceted or scratched ground draws its own water)
 		var center: Vector2 = pond["center"]
 		var radius: float = pond["radius"]
 		var rmax := radius * 1.25  # the organic bank can bulge past the nominal radius
@@ -2144,7 +2168,7 @@ func _draw_form_highlight(p: Vector2) -> void:
 ## y-sorted Scenery layer as a PortalView, so you can walk behind it. The Gateway's light drifts
 ## through the hues in step with its PortalView (same clock source: both start with the scene).
 func _draw_portal_ground(p: Vector2, color: Color, kind: String) -> void:
-	if _scratch != null or _ink != null or _wood != null:
+	if _scratch != null or _ink != null or _wood != null or _glass != null:
 		return   # (the doorway's light there is scratched round it, and the dark's own)
 	var c := PortalView.tint_at(kind, color, _time)
 	var breathe := 0.5 + 0.5 * sin(_time * 1.6 + _phase_for(p))
