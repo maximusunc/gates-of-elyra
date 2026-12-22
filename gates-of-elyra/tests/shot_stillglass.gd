@@ -9,8 +9,8 @@ extends SceneTree
 ## itself across, in the water only), "kept" (a kept night: stars in the lake at midday), "looking" (sat on the looking
 ## stone, the lake's night down and the view drifted out), "pickups" (skipping stones on the south shore).
 
-## "bank": the north bank, where the lake shows a pine that isn't there. Put "glass" first to see any stage as a glass
-## painting (docs/world-mediums-design.md).
+## "bank": the north bank, with the HUD. "landing": where you arrive, by the portal. "great_oak", "great_willow". "stone": the
+## secret, risen on the bank.
 
 const SG_ID := "ffffffff-ffff-ffff-ffff-ffffffffffff"
 const BANK := Vector2(-186, -284)
@@ -25,7 +25,6 @@ var _start := 0
 var _shot_taken := false
 var _shoot_at := -1.0           # the director's clock at which to shoot (-1: by frame count)
 var _spec: Dictionary
-var _mark := ""
 
 
 func _process(_delta: float) -> bool:
@@ -41,10 +40,6 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/stillglass.json")
-		if _stages.has("glass"):   # the world as it is, redrawn as a glass painting
-			_stages.erase("glass")
-			_overlay(_spec, WorldData.load_json("res://tests/world_fixtures/stillglass_glass.json"))
-			_mark = "glass_"
 		net.prime_world_spec(SG_ID, _spec)
 		router.current_world = SG_ID
 		router.arrival_portal_id = ""
@@ -189,11 +184,21 @@ func _next() -> void:
 			sg._look_dn.lie_for = 0.2
 			sg._look_dn.fade_in = 0.8
 			_sit_me("sg_looking_stone")
+		"landing":
+			_stand(Vector2(-1300, 716), Vector2(-1270, 736))
+		"great_oak":
+			_stand(Vector2(1210, -650), Vector2(1180, -640))
+		"great_willow":
+			_stand(Vector2(150, 1110), Vector2(120, 1120))
+		"stone":
+			var at := WorldData.to_vec2(_spec["secret"]["position"])
+			_stand(at + Vector2(-36, -8), at + Vector2(-66, -16))
+			_world._secret_dir._on_stone_surfaced()
 		"pickups":
 			for q in _spec["pickups"]:
 				var p := WorldData.to_vec2(q["position"])
 				if p.y > 300.0:
-					_stand(p + Vector2(-30, -20), p + Vector2(-60, -10))
+					_stand(p + Vector2(-26, 14), p + Vector2(-54, 24))
 					break
 
 
@@ -234,14 +239,6 @@ func _shot(tag: String) -> void:
 	_shot_taken = true
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/stillglass_%s%s.png" % [_out, _mark, tag]
+	var path := "%s/stillglass_%s.png" % [_out, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)
-
-
-static func _overlay(on: Dictionary, over: Dictionary) -> void:
-	for k in over:
-		if on.get(k) is Dictionary and over[k] is Dictionary:
-			_overlay(on[k], over[k])
-		else:
-			on[k] = over[k]

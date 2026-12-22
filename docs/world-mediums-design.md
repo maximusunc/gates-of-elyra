@@ -13,9 +13,10 @@
 - **Underroot is scratchboard**, and it's built (below).
 - **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
+- **Stillglass is a glass painting**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow and Drifthallow were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow and Stillglass were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -28,7 +29,7 @@
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere, the Riverbank | watercolour | water doing the drawing |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
-| Stillglass | **glass painting (one view made, not judged yet)** | the lake is a second pane behind the first |
+| Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
 
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
@@ -91,20 +92,25 @@ The owner judged one view first (the west shore of Glasswater), liked it, bright
 - **Cost** (desktop, software rendering, the same five places): about 38 ms a frame against 46 for the pixel version, about
   half the draw calls, and about 60 MB more graphics memory. Not measured on the web build or a phone.
 
-## Stillglass as a glass painting (ONE VIEW, for the owner to judge; not in the game)
+## How Stillglass does it (a glass painting, built)
 
-The owner chose the medium and asked for one view first. It lives in `tests/world_fixtures/stillglass_glass.json`, laid over the
-live spec by `tests/shot_stillglass.gd -- <dir> glass bank`; the real world still uses its pixel art.
-Picture: `docs/worlds/shots/stillglass/glass_one_view.png`.
+The owner chose the medium, judged one view first (the north bank), and said yes to the whole world, asking only that the
+land never come down to a sharp point at the water. `docs/worlds/shots/stillglass/` has the pictures; take them again with
+`tests/shot_stillglass.gd -- <dir> <stages>`.
 
 - **Painted on the back of a sheet of glass:** smooth enamel, lit from inside and deeper at its edges, one fine bottle-dark
   line, small wet touches of light. A soft gleam slants across the picture and stays still while you walk (`atmosphere.pane`).
 - **The lake isn't painted, it's silver leaf** laid behind the glass in squares, with a gold thread inside its edge. It holds the
-  bank's dark, then warm low sky, then pale blue.
-- **What's in the water keeps its colour** (`atmosphere.reflections.grey`), but the trees that stand only in the water stay
-  indigo, so they still look wrong.
+  bank's dark, then warm low sky, then pale blue. All of the ground is one quad (`GlassGround`, `assets/glass_ground.gdshader`).
+- **One smooth shore.** The lake was four round ponds that met in points. The spec now carries one outline, `shore`, in which
+  they melt together, and everything reads that same line: the painted edge, the reflections, the walls, fishing, the
+  undergrowth (`PondShape.outline_in`). Any world with overlapping ponds can have one.
+- **What's in the water keeps its colour** (`atmosphere.reflections.grey`), but the trees that stand only in the water are
+  indigo and silver, so they still look wrong.
+- **The lake's night** has stars in silver and gold leaf, and the moon's path as brush strokes (`assets/sg_lake_night.gdshader`).
 - **You keep your own warm colours** (`ScratchLook`, `actor_look.glass`, `assets/glass_actor.gdshader`).
-- **Cost** (desktop, software rendering, four places): about 38 ms a frame against 49 for the pixel version, about half the draw
-  calls, 55 to 80 MB more graphics memory. Not measured on the web build or a phone.
-- **Not made yet:** the great willow and oak, a silver birch and great oak for the water (pines stand in), the cairn, driftwood,
-  signs, looking stone, lilies, the portal's setting, and the secret's own pieces.
+- **Art:** `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/` (name pieces to bake only those). The old
+  pixel art is gone; the bag's item icons keep it, and the keepsake at home is unchanged.
+- **The light no longer moves through the day.**
+- **Cost** (desktop, software rendering, the same four places): about 34 ms a frame against 49 for the pixel version, about half the
+  draw calls, 45 to 80 MB more graphics memory. Not measured on the web build or a phone.

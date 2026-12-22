@@ -21,7 +21,8 @@ def trunk(s, cx, foot, top, w, cols, seed, flare=1.6, lean=0.):
     P = spline([(cx, foot), (cx + lean * .4 + s.r.normal(0, .3), (foot + top) / 2), (cx + lean, top)], 20)
     t = np.linspace(0, 1, 20)
     hw = w * .5 * (1 + (flare - 1) * (1 - t) ** 4) * (1 - .22 * t)
-    shape = list(zip(P[:, 0] - hw, P[:, 1])) + list(zip(P[:, 0] + hw, P[:, 1]))[::-1]
+    u = np.linspace(1, -1, 9)[1:-1]                  # the foot is rounded, not sawn off
+    shape = list(zip(P[:, 0] - hw, P[:, 1])) + list(zip(P[:, 0] + hw, P[:, 1]))[::-1] + [(P[0, 0] + hw[0] * q, foot + w * .16 * (1 - q * q)) for q in u]
     m = s.poly(shape)
     s.enamel(m, cols, .56 - .42 * (s.x - np.interp(s.y, P[::-1, 1], P[::-1, 0])) / (w * .5), edge=.7, deep=.15)
     return m, P
@@ -60,10 +61,10 @@ def lobe(s, x, y, rx, ry, cols, lift=0., leaves=1., size=1., wob=.10):
     return m
 
 
-def leafy(seed, w, h, cols, lobes, tw, top, bark=BARK, birch=False, blossom=None):
+def leafy(seed, w, h, cols, lobes, tw, top, bark=BARK, birch=False, blossom=None, size=1.):
     t, s = Pane(w, h, seed), Pane(w, h, seed + 50)
     cx, foot = w / 2, h - 6
-    m, P = trunk(t, cx, foot, top, tw, BIRCH if birch else bark, seed, lean=s.r.normal(0, .8))
+    m, P = trunk(t, cx, foot, top, tw, BIRCH if birch and bark is BARK else bark, seed, lean=s.r.normal(0, .8))
     if birch:
         for i in range(8):
             y = foot - 1.5 - i * (foot - top) / 8.6 + t.r.normal(0, .4)
@@ -76,9 +77,9 @@ def leafy(seed, w, h, cols, lobes, tw, top, bark=BARK, birch=False, blossom=None
     t.outline(m, .45)
     if not birch:
         for q in (-1, 1):                            # two limbs into the crown
-            t.touch([(cx, top + 6), (cx + q * 3, top + 1), (cx + q * 7, top - 4)], tw * .5, bark[1], taper=(1, .8, .4))
+            t.touch([(cx, top + 6), (cx + q * 3 * size, top + 1), (cx + q * 7 * size, top - 4 * size)], tw * .5, bark[1], taper=(1, .8, .4))
     for i, (x, y, rx, ry, lift) in enumerate(lobes):
-        lobe(s, cx + x, y, rx, ry, cols, lift)
+        lobe(s, cx + x, y, rx, ry, cols, lift, size=size)
     whole = (s.a > .5).astype(float)
     s.outline(whole, .5)
     if blossom is not None:
@@ -107,12 +108,22 @@ def oak(seed):
     return leafy(seed, 68, 64, OAK, L, 7.5, 32)
 
 
-def birch(seed):
+def great_oak(seed, cols=OAK, bark=BARK, w=138, h=128):
+    """The old one: a wide crown in tiers, the light coming down through it."""
+    r = np.random.default_rng(seed)
+    j = lambda q=1.6: r.normal(0, q)
+    L = [(-46 + j(), 58 + j(), 17, 12, -.14), (46 + j(), 58 + j(), 17, 12, -.24), (-25 + j(), 68 + j(), 19, 11, -.20), (26 + j(), 69 + j(), 19, 10.5, -.28),
+         (0 + j(), 66 + j(), 19, 11, -.20), (-38 + j(), 41 + j(), 20, 14, .0), (39 + j(), 42 + j(), 19, 14, -.12), (-14 + j(), 48 + j(), 20, 14, .0),
+         (15 + j(), 49 + j(), 20, 14, -.08), (-24 + j(), 26 + j(), 20, 14, .08), (24 + j(), 27 + j(), 19, 14, -.02), (0 + j(), 32 + j(), 19, 13, .06), (-3 + j(), 16, 20, 12, .14)]
+    return leafy(seed, w, h, cols, L, 16., 66, bark=bark, size=1.35)
+
+
+def birch(seed, cols=AMBER, bark=BARK):
     r = np.random.default_rng(seed)
     j = lambda q=.8: r.normal(0, q)
     L = [(-6 + j(), 34 + j(), 7, 6, -.12), (6.5 + j(), 32 + j(), 7, 6, -.20), (-5 + j(), 24 + j(), 8, 7, .0), (6 + j(), 22 + j(), 7.5, 7, -.08),
          (0 + j(), 28, 7, 5.5, -.04), (-2 + j(), 15 + j(), 7.5, 6.5, .06), (1 + j(), 8, 5.5, 5, .14)]
-    return leafy(seed, 40, 68, AMBER, L, 3.4, 20, birch=True)
+    return leafy(seed, 40, 68, cols, L, 3.4, 20, birch=True, bark=bark)
 
 
 def willow(seed, w=66, h=64, big=1., cols=WILLOW, bark=BARK):
@@ -191,8 +202,12 @@ def stone(seed, w, h, rx, ry, flat=False, moss=False, foot=3):
     m = s.poly(s.oval(cx, y, rx, ry, 0, .07 if flat else .14))
     s.enamel(m, STONE, edge=1.0, deep=.22)
     if moss:
-        mm = m * (s.y < y - ry * .1 + 1.4 * np.sin(s.x * 1.1 + seed)) * (s.x < cx + rx * .5)
+        mm = ndi.gaussian_filter(s.poly(s.oval(cx - rx * .34, y - ry * .62, rx * .74, ry * .62, -.18, .22)), .35 * K) * m
+        mm = (mm > .5).astype(float)
         s.enamel(mm, JADE[1:], edge=.8, deep=.15)
+        for i in range(9):
+            u = s.r.uniform(-.9, .3)
+            s.dot(cx + rx * u, y - ry * s.r.uniform(.15, .8), .42, JADE[3], k=.8)
     if flat:                                         # the top face, bright and wet
         tm = s.poly(s.oval(cx - .2, y - ry * .32, rx * .84, ry * .52, 0, .06))
         s.lay(ndi.gaussian_filter(tm, .3 * K) * m, ramp(STONE, np.clip(.80 - .3 * (s.x - cx) / rx, 0, 1)))
@@ -224,13 +239,18 @@ def reeds(seed, w=22, h=22, n=9, heads=True, foot=3):
         b = (x - w / 2) * .45 + s.r.normal(0, .8)
         y = h - foot
         p = [(x, y), (x + b * .25, y - L * .5), (x + b, y - L)]
-        s.touch(p, 1.5, LINE, taper=(.8, .9, .3))
+        s.touch(p, 1.5, LINE, taper=(.5, .9, .3))
         s.touch(p, .95, ramp(WILLOW, np.array(s.r.uniform(.35, .85))), taper=(.9, 1, .2))
         if heads and i % 2 == 0:
             q = np.array(p[2])
             s.touch([q + (-.1, 2.6), q + (0, 1.2), q + (.1, -.6)], 1.7, LINE, taper=(.6, 1, .6))
             s.touch([q + (-.1, 2.3), q + (0, 1.2), q + (.1, -.3)], 1.1, AMBER[2], taper=(.6, 1, .6))
             s.touch([q + (-.3, 1.7), q + (-.2, .5)], .35, WARM)
+    for i in range(int(w * .6)):                     # short grass at their feet, so nothing ends in a cut
+        x = w / 2 + s.r.uniform(-.30, .30) * w
+        u = (x - w / 2) / w
+        y = h - foot + 1.3 - 5 * u * u + s.r.uniform(-.3, .3)
+        s.touch([(x, y), (x + u * 2, y - 1.6), (x + u * 6, y - s.r.uniform(2.4, 4.6))], .9, ramp(WILLOW, np.array(s.r.uniform(.15, .75))), taper=(.6, 1, .1))
     return s
 
 
@@ -269,6 +289,161 @@ def boat(w=36, h=20, seed=3):
     s.enamel(lm, [(.95, .55, .20), (1., .80, .36), (1., .97, .78)], edge=.7)
     s.outline(lm, .4)
     return s
+
+
+def cairn(seed=80):
+    s = Pane(16, 24, seed)
+    for x, y, rx, ry in ((8, 19.6, 6.2, 3.3), (7.5, 14., 4.8, 2.9), (8.4, 9.2, 3.7, 2.4), (7.9, 5.4, 2.3, 1.7)):
+        m = s.poly(s.oval(x, y, rx, ry, s.r.normal(0, .08), .08))
+        s.enamel(m, STONE, edge=.9, deep=.22)
+        s.outline(m, .45)
+        s.touch([(x - rx * .6, y - ry * .3), (x - rx * .2, y - ry * .62), (x + rx * .15, y - ry * .64)], .6, (1, 1, .97), k=.95)
+    s.touch([(5.6, 12.4), (6.6, 11.7), (7.4, 11.9)], .8, JADE[3], k=.8)
+    return s
+
+
+def driftlog(seed=81):
+    s = Pane(30, 12, seed)
+    pale = [(.420, .400, .450), (.660, .630, .620), (.865, .835, .770), (1., .975, .900)]
+    limb = s.poly(list(spline([(17, 5), (20, 3), (22.6, 1.4)], 8)) + list(spline([(23.6, 2.0), (21.6, 4), (20, 6)], 8)))
+    s.enamel(limb, pale, .6, edge=.6)
+    s.outline(limb, .4)
+    m = s.poly(list(spline([(2.6, 6.2), (9, 4.4), (19, 4.6), (27.4, 5.6)], 20)) + list(spline([(27.6, 8.4), (19, 9.6), (9, 10), (2.8, 9.8)], 20)))
+    s.enamel(m, pale, .92 - .62 * (s.y - 4.6) / 5.2, edge=.7, deep=.2)
+    for y0, k in ((6.2, .8), (7.4, .6), (8.6, .8)):
+        s.touch([(5.5, y0 + .3), (13, y0 - .4), (20, y0 - .2), (26, y0 + .2)], .3, pale[0], k=k)
+    s.outline(m, .45)
+    e = s.poly(s.oval(3.4, 8, 1.7, 2.1))
+    s.enamel(e, [(.62, .50, .42), (.90, .76, .58), (1., .93, .76)], edge=.5)
+    s.outline(e, .35)
+    s.touch([(6, 5.5), (12, 4.9), (17, 5.1)], .7, (1, 1, .96), k=.9)
+    return s
+
+
+def sign_stone(seed=82):
+    s = Pane(15, 26, seed)
+    m = s.poly(spline([(2.4, 23.8), (2.0, 14), (3.2, 5), (7, 2), (11, 3.4), (12.8, 9), (12.8, 17), (13, 23.8), (7.5, 24.6), (2.4, 23.8)], 60))
+    s.enamel(m, STONE, .74 - .34 * (s.x - 7.5) / 5.5 - .16 * (s.y - 12) / 11, edge=1.1, deep=.24)
+    for i, y in enumerate((8.2, 11., 13.8, 16.6)):   # the writing, laid in gold
+        x, end = 4.7, 10.6 - (i % 2) * 1.3
+        while x < end:
+            u = s.r.uniform(.7, 1.6)
+            s.touch([(x, y + .4), (x + u * .5, y - .5), (x + u, y + .3)], .52, LINE, k=.9)
+            s.touch([(x, y + .15), (x + u * .5, y - .7), (x + u, y + .05)], .34, GOLD)
+            x += u + .55
+    s.touch([(3.2, 9), (3.7, 5.6), (6, 3.3)], .8, (1, 1, .97), k=.95)
+    s.outline(m, .5)
+    for x in (2.6, 4.2, 10.6, 12.6, 13.2):
+        s.touch([(x, 24.8), (x + .2, 23), (x + s.r.normal(0, 1), 21.2)], .8, ramp(WILLOW, np.array(s.r.uniform(.3, .8))), taper=(.6, 1, .1))
+    return s
+
+
+def looking_stone(seed=83):
+    """Night-blue, with a few stars in it: it remembers something the others don't."""
+    s = Pane(18, 15, seed)
+    m = s.poly(s.oval(9, 8.8, 7.6, 4.9, 0, .06))
+    s.enamel(m, [(.070, .110, .260), (.150, .230, .430), (.330, .470, .660), (.720, .840, .920)], edge=1., deep=.2)
+    t = s.poly(s.oval(8.8, 6.6, 6.3, 2.6, 0, .05))
+    s.lay(ndi.gaussian_filter(t, .3 * K) * m, ramp([(.250, .370, .600), (.560, .700, .850), (.900, .960, .980)], .62 - .4 * (s.x - 9) / 7))
+    s.outline(m, .5)
+    for x, y, r in ((6.2, 10.6, .34), (9.6, 11.6, .26), (12.4, 10.2, .36), (11, 12.4, .2), (7.8, 12.4, .22)):
+        s.dot(x, y, r, (1., .97, .84))
+    s.touch([(3.8, 6.8), (6, 5.2), (9.6, 4.8)], .75, (1, 1, .98), k=.95)
+    return s
+
+
+def lily():
+    s = Pane(14, 9, 84)
+    pad = s.poly(s.oval(7, 6.3, 5.8, 2.1))
+    s.enamel(pad, JADE[1:4], edge=.6)
+    s.outline(pad, .4)
+    pet = [(.640, .620, .760), (.900, .880, .940), (1., .990, .960)]
+    for a in (2.75, .40, 2.25, .90, 1.95, 1.2, 1.57):
+        tip = (7 + np.cos(a) * 4.5, 5.6 - np.sin(a) * 4.3)
+        n = np.array((np.sin(a), np.cos(a))) * 1.15
+        mid = (7 + np.cos(a) * 2.2, 5.6 - np.sin(a) * 2.2)
+        m = s.poly(spline([(7, 5.9), (mid[0] - n[0], mid[1] - n[1]), tip, (mid[0] + n[0], mid[1] + n[1]), (7, 5.9)], 24))
+        s.enamel(m, pet, .55 + .10 * (5.6 - s.y), edge=.5, deep=.2)
+        s.outline(m, .3)
+    s.dot(7, 4.9, .85, AMBER[2])
+    s.dot(6.8, 4.6, .4, WARM)
+    return s
+
+
+def skip_stones(seed=85):
+    """Flat stones for the taking, lying one on another."""
+    s = Pane(16, 10, seed)
+    for x, y, rx, ry in ((10.4, 7.0, 4.2, 1.8), (5.4, 7.2, 3.9, 1.7), (8., 4.8, 4.3, 1.8)):
+        m = s.poly(s.oval(x, y, rx, ry, s.r.normal(0, .06), .05))
+        s.enamel(m, STONE, .80 - .5 * (s.y - y) / ry - .2 * (s.x - x) / rx, edge=.6, deep=.2)
+        s.outline(m, .42)
+        s.touch([(x - rx * .6, y - ry * .3), (x - rx * .1, y - ry * .62), (x + rx * .3, y - ry * .55)], .5, (1, 1, .97), k=.95)
+    return s
+
+
+def mirror_stone(seed=86):
+    """The stone out of the lake: silver leaf still in it, a gold seam where it was joined to its reflection."""
+    s = Pane(20, 25, seed)
+    m = s.poly(spline([(10, 23.6), (4.2, 21), (3., 14.4), (5.4, 6.6), (10, 3.4), (14.6, 6.6), (17, 14.4), (15.8, 21), (10, 23.6)], 60))
+    s.enamel(m, [(.205, .330, .460), (.470, .620, .725), (.790, .890, .920), (1., 1., .985)], edge=1.3, deep=.28)
+    s.touch([(3.4, 15.6), (7, 16.6), (12, 15.4), (16.7, 16.2)], .62, GOLD, taper=(1, 1, 1))
+    s.outline(m, .5)
+    s.touch([(5.4, 11.6), (6.6, 8), (9.2, 5.6)], 1.2, (1, 1, .98), k=.95)
+    s.dot(5.2, 13.6, .5, (1, 1, .98))
+    s.touch([(14.6, 18.2), (13.6, 20.4), (11.8, 21.7)], .6, (.88, .97, 1.), k=.75)
+    return s
+
+
+def mote():
+    n = 12
+    y, x = np.mgrid[0:n, 0:n] + .5
+    d = np.hypot(x - n / 2, y - n / 2) / (n / 2)
+    a = np.clip(1 - d, 0, 1) ** 1.4
+    return Image.fromarray((np.dstack([np.ones((n, n))] * 3 + [a]) * 255).astype(np.uint8), "RGBA")
+
+
+# ---------------------------------------------------------------- the way home
+PW, PH, PANCHOR, PFRAMES = 60, 80, 71, 8
+
+
+def portal():
+    """(a ring of glass stones set in gold, PFRAMES of the turning light in white, broken gold-leaf lines round it in white)"""
+    cx, cy = PW / 2, PANCHOR - 8 - 18.
+    f = Pane(PW, PH, 120)
+    r = f.r
+    tints = [STONE, [(.075, .250, .310), (.160, .450, .480), (.400, .690, .640), (.840, .940, .800)], [(.220, .240, .420), (.420, .460, .660), (.700, .740, .870), (.950, .960, .980)]]
+    for i in range(15):
+        a = np.pi * .70 + i / 14 * np.pi * 1.60
+        x, y = cx + 16.4 * np.cos(a), cy + 24. * np.sin(a) + 3.4
+        m = f.poly(f.oval(x, y, r.uniform(4.2, 5.), r.uniform(4., 4.9), a, .06)) * (f.y < PANCHOR + .4)
+        g = np.hypot((f.x - cx) / 12.8, (f.y - cy) / 20.)
+        f.enamel(m, tints[(i * 2) % 3], edge=1., deep=.24)
+        f.outline(m, .55)
+        f.touch([(x - 2.6, y - 1.0), (x - 1.3, y - 2.6), (x + .7, y - 3.)], .85, (1, 1, .97), k=.95)
+    t = np.linspace(np.pi * .66, np.pi * 2.34, 90)
+    f.touch(np.stack([cx + 12.7 * np.cos(t), cy + 19.9 * np.sin(t)], 1), 1.5, LINE, taper=(1, 1, 1), n=120)
+    f.touch(np.stack([cx + 12.7 * np.cos(t), cy + 19.9 * np.sin(t)], 1), .85, GOLD, taper=(1, 1, 1), n=120)
+    for x0 in (cx - 15, cx + 15):                    # grass against its feet
+        for _ in range(16):
+            x = x0 + r.uniform(-7, 7)
+            u = (x - x0) / 7
+            f.touch([(x, PANCHOR + 1.4 - u * u), (x + u, PANCHOR - 1), (x + u * 2.4, PANCHOR - r.uniform(2, 5))], .95, ramp(WILLOW, np.array(r.uniform(.15, .85))), taper=(.6, 1, .1))
+    N = (PH * S, PW * S)
+    y, x = np.mgrid[0:N[0], 0:N[1]] / S
+    q = np.hypot((x - cx) / 12.8, (y - cy) / 20.)
+    a = np.arctan2((y - cy) / 20., (x - cx) / 12.8)
+    inside = 1 - smooth(.965, .995, q)
+    out = Image.new("RGBA", (N[1] * PFRAMES, N[0]))
+    for k in range(PFRAMES):                         # poured glass, turning
+        w = np.sin(2 * a + q * 5.6 - k / PFRAMES * 2 * np.pi)
+        v = 1.02 - .22 * (.5 - .5 * w) - .34 * smooth(.35, 1., q) + .22 * np.exp(-((w - .55) / .14) ** 2) * (1 - q)
+        out.paste(Image.fromarray((np.dstack([v, v, v, inside]).clip(0, 1) * 255).astype(np.uint8), "RGBA"), (k * N[1], 0))
+    d = np.hypot((x - cx) / 25., (y - cy - 1) / 33.)
+    aa = np.arctan2((y - cy - 1) / 33., (x - cx) / 25.)
+    ray = sum((np.abs(d - r0) < .013) * (np.sin(aa * n + ph) > .1) for r0, n, ph in ((1.0, 9, .2), (1.09, 7, 1.7)))
+    ray = ndi.gaussian_filter(ray.astype(float), .7) * (1 - smooth(PANCHOR - 16, PANCHOR - 8, y))
+    ring = Image.fromarray((np.dstack([np.ones(N)] * 3 + [ray.clip(0, 1) * .7]) * 255).astype(np.uint8), "RGBA")
+    return f, out, ring
 
 
 # ---------------------------------------------------------------- the ground's sheets

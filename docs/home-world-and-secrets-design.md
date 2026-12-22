@@ -1069,7 +1069,7 @@ by the builder and is listed here for review.** Nothing below changes the pitch;
 data or a small edit.
 
 **What it is.** `server/priv/world_seeds/stillglass.json` (and the test fixture) from `tools/gen_stillglass_world.py`; art
-from `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; catalog id `ffffffff-ffff-ffff-ffff-ffffffffffff`,
+from `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/`; catalog id `ffffffff-ffff-ffff-ffff-ffffffffffff`,
 slug `stillglass`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `reflection`.** Spec shape (`secret.reveal`): `species_pool`, `start` (where the walk resumes, a point
@@ -1091,7 +1091,7 @@ something on the north bank hangs straight down the screen from its feet: the wa
   quads (trunk, canopy) with a vertex-colour gradient fading toward the crown. A chunk is only visible while the camera can
   see it, so draw cost follows the view, and nothing redraws per frame.
 - **Phantoms** (13 of them) are the same kind of quad for trees with no tree on the shore: `phantoms: [x, base_y, sprite]`,
-  baked as pale blue-silver pines, a willow, a birch and a great oak (`sg_ghost_*`), a touch more opaque than the real
+  baked as pale blue-silver pines, a willow, a birch and a great oak (`glass/ghost_*`), a touch more opaque than the real
   images and rippling more slowly on their own beat, so the lake is wrong in a way you feel before you can name it.
 - **Phone-cheap by construction (the MistVeil lesson):** no SubViewport, no render target, no screen read. One shader
   (`reflect.gdshader`) does the whole look: it clips to the water by sampling a small bitmap (`WaterMask`, 2 world px per

@@ -716,6 +716,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`atmosphere.bokashi`, in the vignette), everyone redrawn by the same step (`actor_look.wood`, `assets/wood_actor.gdshader`),
 > and everything pressed into the snow drawn by `SnowCut`. `@3x` art in `assets/sprites/wood/`, from
 > `tools/gen_drifthallow_wood.py`. Look with `tests/shot_drifthallow.gd`.
+> **Stillglass is a glass painting:** enamel on the back of a pane, the lake silver leaf behind it with a gold thread inside its
+> edge (`GlassGround`, `assets/glass_ground.gdshader`; `ground` render `"glass"`), a still gleam across the picture
+> (`atmosphere.pane`, in the vignette), everyone redrawn by the same step (`actor_look.glass`, `assets/glass_actor.gdshader`).
+> The lake is ONE smooth outline, the spec's `shore` (`PondShape.outline_in`), read by the drawing, the reflections and fishing
+> instead of its ponds. `@3x` art in `assets/sprites/glass/`, from `tools/gen_stillglass_glass.py`. Look with
+> `tests/shot_stillglass.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -732,8 +738,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `tools/pixelart/lanternfold.py`; layout, lore and the secret: `tools/gen_lanternfold_world.py`. Every finer choice is
 > listed, open for review, in `docs/home-world-and-secrets-design.md` ("Lanternfold").
 
-> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat silver lake, pale reeds, grey-green willows and
-> birches, and a sky that matches the water; reached through the Gateway (featured). The lake mirrors whatever stands on its
+> **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat lake of silver leaf, teal willows and amber
+> birches, painted on glass; reached through the Gateway (featured). The lake mirrors whatever stands on its
 > north bank (`ReflectionLayer`, from the spec's `atmosphere.reflections`: actors are flipped nodes running their own drawing
 > code, shore trees are baked flipped quads in view-culled chunks, all clipped to the water by one cheap shader,
 > `assets/reflect.gdshader`, sampling a small bitmap of the lake, `WaterMask`; no render target, no screen read), and its
@@ -744,7 +750,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > reflection goes back to mirroring, progress kept. New reveal type `reflection` (server checks "this world, standing at
 > it"). Pure `ReflectionWalker`, `MirrorGeometry`, `WaterMask` (`scripts/world`, tested) over `ReflectionDirector`
 > (`mechanics/`). The lake's real shoreline is walled with invisible posts (pond collision is off), so you stop at the water
-> you see. Art: `gates-of-elyra/tools/gen_stillglass.py` over `tools/pixelart/stillglass.py`; layout, lore and the secret:
+> you see. Art: `gates-of-elyra/tools/gen_stillglass_glass.py` over `tools/glassart/`; layout, lore and the secret:
 > `tools/gen_stillglass_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Stillglass").
 

@@ -40,7 +40,7 @@ float shore_at(vec2 at, float wave) {
 void fragment() {
 	vec2 at = (world - map_rect.xy) / map_rect.zw;
 	vec4 s = texture(sheet, world / tile);
-	float wave = (texture(sheet, world / 420.0).r - 0.5) * 5.0;
+	float wave = (texture(sheet, world / 420.0).r - 0.5) * 1.6;
 	float shore = shore_at(at, wave);
 	vec3 col;
 	if (shore > -1.5) {

@@ -34,6 +34,19 @@ static func max_radius(radius: float) -> float:
 	return radius * (1.0 + MAX_WOBBLE)
 
 
+## The one outline round a lake made of several ponds, if the world authored it (the spec's `shore`: [[x, y], ...], closed;
+## Stillglass, whose four ponds would otherwise meet in sharp points of land). Everything that asks where the water is
+## uses this instead of the ponds. Empty: the ponds are what they are.
+static func outline_in(world_data: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var pts: Variant = world_data.get("shore")
+	if pts is Array and (pts as Array).size() >= 3:
+		for p in pts:
+			if p is Array and (p as Array).size() >= 2:
+				out.append(Vector2(float(p[0]), float(p[1])))
+	return out
+
+
 ## Does this world draw its ponds with the wobbly bank? (Every world but a soft one.)
 static func organic_in(world_data: Dictionary) -> bool:
 	var art: Variant = world_data.get("art")

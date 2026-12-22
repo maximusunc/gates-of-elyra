@@ -9,6 +9,7 @@ extends Node2D
 
 var _ground_color := Color(0.43, 0.58, 0.36)
 var _bounds := Rect2()
+var _shore := PackedVector2Array()   # a lake's one authored outline, if it has one (PondShape.outline_in)
 var _ponds: Array = []     # [ { center: Vector2, radius: float, color: Color } ]
 var _river: Dictionary = {}  # { rect: Rect2, color: Color, rim: Color } — a long water band, or empty
 var _vein: Dictionary = {}   # { rect, color, rim, cracks } — the bazaar's sunken DRY riverbed artery, or empty
@@ -209,6 +210,7 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 
 	# Water: accept a single "pond" and/or a "ponds" array, so the world can hold
 	# more than one body of water without breaking older single-pond data.
+	_shore = PondShape.outline_in(data)
 	_ponds.clear()
 	if data.has("pond"):
 		_ponds.append(_parse_pond(data["pond"]))
@@ -791,10 +793,11 @@ func _build_glass_ground(data: Dictionary) -> void:
 	var trees: Array = []
 	for t in data.get("trees", []):
 		trees.append(WorldData.to_vec2(t))
+	var big: Array = data.get("landmarks", []).map(func(lm: Dictionary) -> Vector2: return WorldData.to_vec2(lm["position"]))
 	_glass = GlassGround.new()
 	_glass.name = "GlassGround"
 	add_child(_glass)
-	_glass.build(_bounds, _style, { "ponds": ponds, "trees": trees, "regions": _region_tints })
+	_glass.build(_bounds, _style, { "shore": _shore, "ponds": ponds, "trees": trees, "big_trees": big, "regions": _region_tints })
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0x5C2A7C
 	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
@@ -1007,6 +1010,10 @@ const DEFAULT_SCATTER := {
 func _open_ground(p: Vector2, path_clear: float) -> bool:
 	if not _bounds.has_point(p):
 		return false
+	if not _shore.is_empty():
+		for off in [Vector2.ZERO, Vector2(14, 0), Vector2(-14, 0), Vector2(0, -16), Vector2(0, 8)]:   # (nor hanging over the edge)
+			if Geometry2D.is_point_in_polygon(p + off, _shore):
+				return false
 	for pd in _ponds:
 		var off: Vector2 = p - (pd["center"] as Vector2)
 		if off.length() < organic_radius(off.angle(), float(pd["radius"]), PondShape.seed_for(pd["center"])) + 4.0:
@@ -3862,6 +3869,8 @@ func _draw_nest(c: Vector2, tint: Color, k: float, live: bool) -> void:
 ## Read-only, for the reflection layer (Stillglass): every pond's baked outline (world px), so a mask of
 ## the water can be made from exactly the shapes that are drawn.
 func pond_rings() -> Array:
+	if not _shore.is_empty():
+		return [_shore]
 	var out: Array = []
 	for pd in _ponds:
 		if pd.has("ring"):
@@ -3872,6 +3881,9 @@ func pond_rings() -> Array:
 ## The mirror stone: a smooth grey egg-shaped stone, lit from the upper left, with a pale glint, and (in the
 ## keepsake's dish of water) its own image hanging upside down below it, a little too bright. `k` scales it.
 func _draw_mirror_stone(c: Vector2, tint: Color, k: float, with_image: bool) -> void:
+	if not with_image and _prop_base.has("mirror_stone"):   # painted, in a world that has its own picture of it
+		_blit_prop_sprite("mirror_stone", c - Vector2(0, 5), Color.WHITE)
+		return
 	var breathe := 0.5 + 0.5 * sin(_time * 1.2 + _phase_for(c))
 	SoftGlow.draw(self, c + Vector2(0, -8.0 * k), 26.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.16 + 0.1 * breathe), 1.0)
 	var rx := 7.0 * k

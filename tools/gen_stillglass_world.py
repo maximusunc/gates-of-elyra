@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate STILLGLASS, the mirror lake, as a world spec.
 
-A quiet (3400 x 2600), walk-and-wonder world: a perfectly flat silver lake, pale reeds, grey-green willows
-and birches, and a sky that matches the water exactly. The lake mirrors whatever stands at its edge (the
+A quiet (3400 x 2600), walk-and-wonder world, drawn as a glass painting: a perfectly flat lake of silver leaf, jade
+turf, teal willows and amber birches. The lake mirrors whatever stands at its edge (the
 reflection layer, `atmosphere.reflections`), and its reflections are slightly wrong: tall silver pines and a
 pale great oak stand in the water that stand nowhere on the shore.
 
@@ -14,12 +14,11 @@ own reflection is ordinary. All the numbers live in this file's data, not in cod
 
 Hand-authored: regions, the lake's circles, the shore path's route, every lore line, the art override.
 Procedural (seeded): the scatter of trees and props, kept clear of the shore path, the lake and the landing.
-The lake's outline is computed exactly as the client draws it (WorldArt._organic_ring), so the shore path
-lies on the real waterline. The ponds' own collision is a plain circle, which would disagree with that wobbly
-bank by up to ~50 px, so the world turns pond collision OFF and walls the real shoreline with a chain of
+The lake is one smooth outline (`shore`, below), so the shore path lies on the real waterline. Pond collision knows
+only single ponds, so the world turns it OFF and walls the real shoreline with a chain of
 invisible solid props ("sg_shore", an `unseen` type), so you stop at the water you can see.
 
-Art comes from gates-of-elyra/tools/gen_stillglass.py. Writes the server seed and the client test fixture.
+Art comes from gates-of-elyra/tools/gen_stillglass_glass.py. Writes the server seed and the client test fixture.
 Run from the repo root:  python3 tools/gen_stillglass_world.py
 """
 import json
@@ -61,39 +60,57 @@ def organic_radius(a, r, s):
     return r * (1.0 + 0.11 * math.sin(3 * a + s) + 0.06 * math.sin(5 * a - s * 1.7) + 0.035 * math.sin(8 * a + s * 2.3))
 
 
-def ring(cx, cy, r, segments=56):
-    s = phase_for(cx, cy)
-    pts = []
-    for i in range(segments):
-        a = math.tau * i / segments
-        k = organic_radius(a, r, s)
-        pts.append((cx + math.cos(a) * k, cy + math.sin(a) * k))
-    return pts
-
-
 PONDS = [{"center": [c[0], c[1]], "radius": r, "color": SILVER} for c, r in NOMINAL]
-RINGS = [ring(p["center"][0], p["center"][1], p["radius"]) for p in PONDS]
+
+# THE SHORE: one smooth outline round all four. Two wobbly circles cross at a sharp point, and a lake has no points, so
+# their edges are blended (a smooth minimum: far from a crossing it is just the nearer circle's bank; near one the two
+# run together over about BLEND px and the point of land becomes a rounded cape). Written into the spec as `shore`, which
+# is what the client draws, mirrors and fishes in; everything placed here is placed against the same curve.
+BLEND = 62.0
+_PH = [(c[0], c[1], r, phase_for(c[0], c[1])) for c, r in NOMINAL]
 
 
-def in_poly(p, poly):
-    x, y = p
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        a, b = poly[i], poly[(i + 1) % n]
-        if (a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
-            inside = not inside
-    return inside
-
-
-BBOX = [(min(q[0] for q in rg), min(q[1] for q in rg), max(q[0] for q in rg), max(q[1] for q in rg)) for rg in RINGS]
+def shore_distance(p):
+    """How far `p` is from the shore, about: under 0 in the water."""
+    ds = []
+    for cx, cy, r, s in _PH:
+        dx, dy = p[0] - cx, p[1] - cy
+        ds.append(math.hypot(dx, dy) - organic_radius(math.atan2(dy, dx), r, s))
+    m = min(ds)
+    return m - BLEND * math.log(sum(math.exp(-(d - m) / BLEND) for d in ds))
 
 
 def is_water(p):
-    for rg, (x0, y0, x1, y1) in zip(RINGS, BBOX):
-        if x0 <= p[0] <= x1 and y0 <= p[1] <= y1 and in_poly(p, rg):
-            return True
-    return False
+    return shore_distance(p) < 0.0
+
+
+def trace_shore(step=12.0):
+    """Walk once round the lake along the curve shore_distance == 0."""
+    def grad(p):
+        e = 0.5
+        gx = shore_distance((p[0] + e, p[1])) - shore_distance((p[0] - e, p[1]))
+        gy = shore_distance((p[0], p[1] + e)) - shore_distance((p[0], p[1] - e))
+        n = math.hypot(gx, gy)
+        return gx / n, gy / n, n / (2 * e)
+
+    def settle(p):
+        for _ in range(6):
+            gx, gy, n = grad(p)
+            d = shore_distance(p) / n
+            p = (p[0] - gx * d, p[1] - gy * d)
+        return p
+    first = settle((NOMINAL[0][0][0] - NOMINAL[0][1], NOMINAL[0][0][1]))
+    pts = [first]
+    while len(pts) < 2000:
+        gx, gy, _ = grad(pts[-1])
+        q = settle((pts[-1][0] - gy * step, pts[-1][1] + gx * step))
+        if len(pts) > 10 and math.hypot(q[0] - first[0], q[1] - first[1]) < step * 0.8:
+            return pts
+        pts.append(q)
+    raise AssertionError("the shore never closed")
+
+
+SHORELINE = trace_shore()
 
 
 _WL = {}
@@ -321,24 +338,22 @@ trees("still_water", 6, "willow", 26)
 
 
 
-def shore_chain(spacing=14.0, inset=-2.0):
-    """Centres along the union's outer boundary, a little inside the drawn waterline."""
-    pts = []
-    for pd, rg in zip(PONDS, RINGS):
-        n = len(rg)
-        for i in range(n):
-            a, b = rg[i], rg[(i + 1) % n]
-            seg = math.hypot(b[0] - a[0], b[1] - a[1])
-            k = max(1, int(seg / spacing))
-            for j in range(k):
-                t = j / k
-                x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-                if any(o is not rg and in_poly((x, y), o) for o in RINGS):
-                    continue
-                dx, dy = pd["center"][0] - x, pd["center"][1] - y
-                dl = math.hypot(dx, dy) or 1.0
-                pts.append((x + dx / dl * inset, y + dy / dl * inset))
-    return pts
+def shore_chain(spacing=14.0, inset=2.0):
+    """Centres along the shore, a little inside the waterline (toward the water)."""
+    n, out, run = len(SHORELINE), [], spacing
+    for i in range(n):
+        a, b = SHORELINE[i], SHORELINE[(i + 1) % n]
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        t = spacing - run
+        while t < seg:
+            x, y = a[0] + (b[0] - a[0]) * t / seg, a[1] + (b[1] - a[1]) * t / seg
+            nx, ny = (b[1] - a[1]) / seg, -(b[0] - a[0]) / seg
+            if not is_water((x + nx * 6, y + ny * 6)):
+                nx, ny = -nx, -ny
+            out.append((x + nx * inset, y + ny * inset))
+            t += spacing
+        run = (run + seg) % spacing if t != spacing - run else run + seg
+    return out
 
 
 SHORE = [{"id": "shore_%d" % i, "type": "sg_shore", "position": [round(x), round(y)], "color": [1.0, 1.0, 1.0], "label": "", "solid": True, "collision_radius": 8}
@@ -351,7 +366,7 @@ print("shore wall:", len(SHORE), "solid posts")
 # hum. Everything else is the lake's own, in its world director (scripts/presentation/mechanics/worlds/stillglass.gd) and server hook
 # (server/lib/server/worlds/stillglass.ex), which both read the `stillglass` block below.
 AUDIO = "res://assets/audio/"
-SPR = "res://assets/sprites/"
+G = "res://assets/sprites/glass/"
 rng_life = random.Random(0x57113)
 ITEMS = [   # the lake's own small things (ids 1340-1359)
     {"id": 1340, "key": "sg_skip_stone", "name": "Skipping Stone", "category": "material", "color": [0.74, 0.78, 0.84], "sell": 1,
@@ -551,8 +566,8 @@ LIFE = {
     },
     "boat": {
         "posts": BOAT_POSTS, "route": BOAT_ROUTE, "moor_s": 150, "cross_s": 110, "offset_s": 37,
-        "sprite": SPR + "sg_boat.png", "foot": [18, 19],
-        "gift": {"coins": 4, "item": "sg_lily", "reach": 62, "sprite": SPR + "sg_lily_gift.png"},
+        "sprite": G + "boat@3x.png", "foot": [18, 17],
+        "gift": {"coins": 4, "item": "sg_lily", "reach": 62, "sprite": G + "lily@3x.png"},
         "notice": 300.0,
         "lines": {
             "notice": "Your companion has seen something in the water: a little boat, upside down, with nobody in it. Nobody on top of it, either.",
@@ -587,15 +602,15 @@ assert is_water(LIFE["night"]["moon"])
 ALL_PROPS = SPECIAL + PROPS + LIFE_PROPS + SHORE
 
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
-S = "res://assets/sprites/"
-
-
-def ramp(*rows):
-    return [list(r) for r in rows]
-
+# A GLASS PAINTING (docs/world-mediums-design.md): enamel on the back of a pane, the lake silver leaf behind it. The owner
+# judged one view first, then said yes to the whole world.
 
 def tree_variants(names):
-    return [{"trunk": S + "sg_%s_trunk.png" % n, "canopy": S + "sg_%s_canopy.png" % n} for n in names]
+    return [{"trunk": G + "%s_trunk@3x.png" % n, "canopy": G + "%s_canopy@3x.png" % n} for n in names]
+
+
+def tree_kind(names, sway):
+    return {"render": "sprite", "shadow": 0, "sway": sway, "variants": tree_variants(names)}
 
 
 WILLOWS = ["willow_a", "willow_b"]
@@ -603,90 +618,53 @@ BIRCHES = ["birch_a", "birch_b", "birch_c"]
 ROUNDS = ["round_a", "round_b"]
 OAKS = ["oak_a", "oak_b"]
 ART = {
-    # the sky matches the water: pale silver, a touch of blue
     "palette": {
-        "ground_top": [0.62, 0.72, 0.68], "ground_bottom": [0.52, 0.62, 0.60],
-        "foliage_dark": [0.24, 0.34, 0.32], "foliage_mid": [0.44, 0.56, 0.52], "foliage_light": [0.74, 0.84, 0.80],
-        "bark": [0.40, 0.38, 0.34], "water": [0.70, 0.77, 0.82], "rim": [0.92, 0.96, 0.98],
-        "shadow": [0.18, 0.24, 0.30], "grass": [0.62, 0.72, 0.68], "water_rim": [0.93, 0.97, 1.0, 0.7],
+        "ground_top": [0.34, 0.62, 0.52], "ground_bottom": [0.34, 0.62, 0.52],
+        "foliage_dark": [0.05, 0.29, 0.34], "foliage_mid": [0.20, 0.56, 0.47], "foliage_light": [0.86, 0.93, 0.66],
+        "bark": [0.30, 0.22, 0.24], "water": [0.67, 0.85, 0.90], "rim": [1.0, 1.0, 0.95],
+        "shadow": [0.10, 0.24, 0.32], "grass": [0.34, 0.62, 0.52], "water_rim": [0.06, 0.14, 0.18, 0.8],
     },
-    "light": {"shadow_alpha": 0.16, "rim_strength": 0.15},
+    "light": {"shadow_alpha": 0.0, "rim_strength": 0.0},
+    "actor_look": {"glass": {}},
     "entities": {
-        "portal": {"frame_tint": [0.80, 0.90, 1.0]},
-        "ground": {
-            "render": "pixel", "terrain": S + "sg_terrain.png", "tile": 128,
-            "details": S + "sg_details.png", "details_index": "res://data/sg_details.json",
-            "shade": 0.1,
-            "ramps": {
-                "grass": ramp((0.54, 0.65, 0.61), (0.58, 0.69, 0.65), (0.62, 0.73, 0.68), (0.78, 0.88, 0.84)),
-                "lush": ramp((0.51, 0.62, 0.58), (0.55, 0.66, 0.62), (0.59, 0.70, 0.65), (0.75, 0.85, 0.81)),
-                "meadow": ramp((0.57, 0.68, 0.63), (0.61, 0.72, 0.67), (0.65, 0.76, 0.70), (0.82, 0.91, 0.86)),
-                "dirt": ramp((0.52, 0.55, 0.54), (0.58, 0.61, 0.60), (0.64, 0.67, 0.65), (0.78, 0.80, 0.78)),
-                "sand": ramp((0.66, 0.72, 0.72), (0.72, 0.78, 0.77), (0.78, 0.84, 0.82), (0.92, 0.96, 0.94)),
-                "path": ramp((0.56, 0.60, 0.58), (0.64, 0.68, 0.65), (0.72, 0.76, 0.72), (0.84, 0.88, 0.84)),
-                "worn": ramp((0.54, 0.64, 0.60), (0.62, 0.72, 0.66), (0.70, 0.79, 0.72), (0.84, 0.91, 0.86)),
-            },
-            "accents": [[0.94, 0.96, 1.0]],
-            "patches": {"lush": {"scale": 0.0034, "threshold": 0.50}, "meadow": {"scale": 0.005, "threshold": 0.62},
-                        "dirt": {"scale": 0.006, "threshold": 1.6}},
-            "clump": {"scale": 0.008, "dark": 0.36, "light": 0.64},
-            "scatter": {
-                "density": 0.5,
-                "open": [
-                    {"names": ["sedge_a", "sedge_b"], "weight": 20, "count": [1, 3], "sway": 0.25},
-                    {"names": ["clover"], "weight": 12, "count": [1, 3]},
-                    {"names": ["moonwort"], "weight": 9, "count": [1, 2]},
-                    {"names": ["pebbles"], "weight": 10, "count": [1, 2]},
-                    {"names": ["flatstone"], "weight": 4},
-                    {"names": ["twig", "feather"], "weight": 4},
-                ],
-                "under_trees": {"names": ["twig", "clover"], "ring": ["moonwort"]},
-                "path_edge": [],
-                "reeds": ["silverreed"],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "sg_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.4},
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 2, "alpha": 0.05, "speed": 4},
-                         "leaves": {"rate": 0.25, "colors": [[0.84, 0.92, 0.88], [0.92, 0.96, 0.96]]}},
-        "tree": {"render": "sprite", "sway": 0.3, "variants": tree_variants(WILLOWS * 2 + BIRCHES * 2 + ROUNDS * 2 + OAKS)},
-        "willow": {"render": "sprite", "sway": 0.4, "variants": tree_variants(WILLOWS)},
-        "birch": {"render": "sprite", "sway": 0.4, "variants": tree_variants(BIRCHES)},
-        "round": {"render": "sprite", "sway": 0.3, "variants": tree_variants(ROUNDS)},
-        "oak": {"render": "sprite", "sway": 0.25, "variants": tree_variants(OAKS)},
-        "great_tree": {"render": "sprite", "sway": 0.2, "variants": tree_variants(["great_oak"])},
-        "great_willow": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_willow"])},
-        "great_oak": {"render": "sprite", "sway": 0.2, "variants": tree_variants(["great_oak"])},
-        "water": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "sg_water.png", "world_tile": 64},
-        "props": {"unseen": ["sg_shore"], "extra_types": ["sg_boulder", "sg_flat_stone", "sg_cairn", "sg_driftlog", "sg_reedclump", "sg_post", "sg_sign_stone",
-                                                           "sg_step", "sg_looking_stone", "sg_ledge"]},
+        "portal": {"render": "sprite", "frame": G + "portal_frame@3x.png", "swirl": G + "portal_swirl@3x.png", "runes": G + "portal_ring@3x.png",
+                   "anchor_y": 71, "fps": 5.0, "motes": 0},
+        "ground": {"render": "glass", "sheet": G + "sheet.png", "meadow": G + "meadow.png", "tile": 768, "region_mix": 0.12},
+        "understory": {"render": "sprite", "prefix": G + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.5},
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": dict(tree_kind(WILLOWS * 2 + BIRCHES * 2 + ROUNDS * 2 + OAKS, 0.3), stump=G + "understory_stump@3x.png"),
+        "willow": tree_kind(WILLOWS, 0.4),
+        "birch": tree_kind(BIRCHES, 0.4),
+        "round": tree_kind(ROUNDS, 0.3),
+        "oak": tree_kind(OAKS, 0.25),
+        "great_tree": tree_kind(["great_oak"], 0.2),
+        "great_willow": tree_kind(["great_willow"], 0.25),
+        "great_oak": tree_kind(["great_oak"], 0.2),
+        "props": {"prefix": G + "prop_", "unseen": ["sg_shore"],
+                  "extra_types": ["sg_boulder", "sg_flat_stone", "sg_cairn", "sg_driftlog", "sg_reedclump", "sg_post", "sg_sign_stone",
+                                  "sg_step", "sg_looking_stone", "sg_ledge", "mirror_stone"]},
     },
-    "daycycle": {"enabled": True, "period_sec": 480, "loop": True, "stops": [
-        {"t": 0.0, "tint": [0.95, 0.98, 1.02], "vignette": [0.50, 0.58, 0.66], "vstrength": 0.28},
-        {"t": 1.0, "tint": [0.92, 0.95, 1.02], "vignette": [0.44, 0.52, 0.64], "vstrength": 0.34},
-    ]},
+    "daycycle": {"enabled": False},      # (the light is in the glass)
 }
 
-PHANTOM_SPRITES = [{"trunk": S + "sg_ghost_%s_trunk.png" % n, "canopy": S + "sg_ghost_%s_canopy.png" % n}
-                   for n in ["pine_a", "pine_b", "pine_c", "willow", "birch", "great"]]
-
 ATMOSPHERE = {
-    "day_tint": [0.95, 0.98, 1.02],
-    "vignette": {"strength": 0.28, "color": [0.50, 0.58, 0.66]},
+    "day_tint": [1.0, 1.0, 1.0],
+    "vignette": {"strength": 0.16, "color": [0.05, 0.17, 0.24]},
+    "pane": 1.0,                         # a sheet of glass over the picture: two soft gleams that stay put while you walk
     "wind": {"strength": 0.5, "speed": 0.4},
-    "pollen": {"amount": 18, "color": [0.92, 0.96, 1.0]},
-    "region_tint_alpha": 0.04,
+    "pollen": {"amount": 14, "color": [1.0, 0.93, 0.70], "picture": G + "mote@3x.png", "min": 0.5, "max": 1.1},
+    "region_tint_alpha": 0.0,
     "grass": {"max": 0},
-    "sparkles": {"count": 260, "colors": [[0.96, 0.98, 1.0], [0.80, 0.90, 1.0]]},
+    "sparkles": {"count": 0},
     # THE REFLECTION LAYER (ReflectionLayer): every actor and tree near the lake's north bank is drawn
     # mirrored in the water, clipped to it; `phantoms` are trees in the water with nothing on the shore
-    # ([x, base_y, sprite]: where the tree's base would stand, 10..26 px up from the waterline).
+    # ([x, base_y, sprite]: where the tree's base would stand, 10..26 px up from the waterline). What is really there keeps
+    # its colour in the water; the phantoms are cold indigo and silver, so they look wrong.
     "reflections": {
-        "reach": 110.0, "tree_reach": 150.0, "strength": 0.8, "silver": [0.50, 0.60, 0.72], "silver_mix": 0.30,
-        "wobble": 1.0, "fade_len": 96.0, "phantom_strength": 0.9, "phantom_tint": [0.84, 0.92, 1.0],
-        "phantom_sprites": PHANTOM_SPRITES, "phantoms": PHANTOMS,
+        "reach": 110.0, "tree_reach": 250.0, "strength": 0.92, "silver": [0.80, 0.88, 0.92], "silver_mix": 0.10, "grey": 0.05,
+        "wobble": 1.0, "fade_len": 190.0, "phantom_strength": 0.95, "phantom_tint": [1.0, 1.0, 1.0],
+        "phantom_sprites": tree_variants(["ghost_pine_a", "ghost_pine_b", "ghost_pine_c", "ghost_willow", "ghost_birch", "ghost_great"]),
+        "phantoms": PHANTOMS,
     },
 }
 
@@ -695,9 +673,9 @@ HEADER = ("STILLGLASS - a mirror lake. A walk-and-wonder world (no goal, no puzz
           "(atmosphere.reflections: the reflection layer), and its reflections are slightly wrong (the 'phantoms': tall silver "
           "pines and a great oak in the water with nothing on the shore). Eight regions: Sedge Landing (where you arrive), South "
           "Shore, West Marsh, Still Water, East Shallows, Grey Orchard, Silverbank and Quiet End. It RE-SKINS ITSELF through its "
-          "'art' block (deep-merged over data/art.json): its own turf + litter atlas, silver-green trees (tree entries "
-          "[x, y, kind]: willow/birch/round/oak), silver water. Its secret is a stone that only exists in the reflection: see the "
-          "'secret' block (reveal type 'reflection'). Generated by tools/gen_stillglass_world.py (art: gates-of-elyra/tools/gen_stillglass.py) "
+          "'art' block (deep-merged over data/art.json): drawn as a GLASS PAINTING, enamel turf and a lake of silver leaf whose outline is 'shore' (tree entries "
+          "[x, y, kind]: willow/birch/round/oak). Its secret is a stone that only exists in the reflection: see the "
+          "'secret' block (reveal type 'reflection'). Generated by tools/gen_stillglass_world.py (art: gates-of-elyra/tools/gen_stillglass_glass.py) "
           "- edit that and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Stillglass'). reveal.type 'reflection': stand the "
@@ -762,12 +740,13 @@ out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN
 out.append('\t"music": { "track": "res://assets/music/stillglass.ogg", "volume_db": -22 },')  # tools/music/scores/stillglass.score
 out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 34, "rows": 2, "row_gap": 60 },')
 out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
-out.append('\t"ground_color": [0.60, 0.70, 0.66],')
+out.append('\t"ground_color": [0.34, 0.62, 0.52],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
 out.append('\t"companion_spawn": %s,' % json.dumps(COMPANION_SPAWN))
 out.append('\t"ponds": [\n%s\n\t],' % block(PONDS))
+out.append('\t"shore": %s,' % json.dumps([[round(x, 1), round(y, 1)] for x, y in SHORELINE], separators=(",", ":")))
 out.append('\t"paths": [],')
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))
