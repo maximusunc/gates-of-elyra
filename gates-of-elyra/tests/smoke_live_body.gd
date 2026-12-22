@@ -1,11 +1,13 @@
 extends SceneTree
 ## Headless smoke test for the companion DRAWN LIVE (LiveBody): the real World scene, with the player's own companion
 ## posed from its 3D model instead of its sheet. Nothing can be drawn here, so it checks the wiring:
-##   * it's off unless the config or the Developer switch turns it on, and the menu offers it in Developer mode only;
+##   * it's on unless the config or the Developer switch says otherwise, and only Developer mode has it in the menu, where
+##     either choice is kept for the next world;
 ##   * as a fox it's drawn live, its head (and what hangs over it) where the pose has it, its feet on the origin;
 ##   * a shape with no model, a world made of bricks and a friend's companion keep their sheets;
 ##   * lying down, falling asleep and a welcomed pet reach its pose, and a pose never moves it;
-##   * things that draw its sheet elsewhere (a shadow puppet) still get the sheet.
+##   * things that draw its sheet elsewhere (a shadow puppet) still get the sheet;
+##   * and so do you, on a machine that turns out not to be able to draw it.
 ## The poses are unit-tested in tests/test_live_pose.gd; the pictures are checked by tools/rig3d/check_live.py.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_live_body.gd
@@ -21,7 +23,8 @@ var _fails := 0
 var _c: CompanionView
 var _was := Vector2.ZERO
 var _was_dev := false
-var _was_live := false
+var _was_drawn := ""
+var _dev: Node
 
 
 func _process(delta: float) -> bool:
@@ -30,9 +33,11 @@ func _process(delta: float) -> bool:
 		LiveBody.in_tests = true
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
-		_was_dev = root.get_node("/root/DevMode").on
-		_was_live = root.get_node("/root/DevMode").live_body
-		root.get_node("/root/DevMode").on = false   # set aside, not saved
+		_dev = root.get_node("/root/DevMode")
+		_was_dev = _dev.on
+		_was_drawn = _dev.companion_drawn
+		_dev.on = false   # set aside, not saved
+		_dev.companion_drawn = "sheet"
 		net.prime_world_spec(VALE_ID, WorldData.load_json(FIXTURE))
 		router.current_world = VALE_ID
 		router.arrival_portal_id = ""
@@ -52,14 +57,10 @@ func _process(delta: float) -> bool:
 	_wait = 0.1
 	match _at:
 		1:
-			_check(not _c.is_live_body(), "off by default")
-			_check(not _offered(), "and not in the menu")
-			root.get_node("/root/DevMode").on = true
-			_check(_offered(), "Developer mode offers it")
+			_check(_c.is_live_body(), "on by default, whatever was once chosen in Developer mode")
+			_check(not _offered(), "and nothing about it in the menu")
 			_c.instruct_form("fox", 1)
 			_c.postpone_form_drift(1000.0)
-			_choose_in_menu(true)
-			_check(_c.is_live_body(), "choosing it there switches it on")
 			_check(_c.anchor("feet") == Vector2.ZERO, "standing on the origin")
 		2:
 			_check(_c._drawn_live() and _c._live._rig._coat == 1, "a fox is drawn live, in its own coat")
@@ -105,16 +106,25 @@ func _process(delta: float) -> bool:
 			friend.set_live_body(true)
 			_check(not friend.is_live_body(), "a friend's companion keeps its sheet")
 			friend.queue_free()
-			_choose_in_menu(false)
-			_check(not _c.is_live_body() and not _c._drawn_live(), "choosing it again puts it back on its sheet")
-			_choose_in_menu(true)
-			root.get_node("/root/DevMode").on = false
-			_world._on_dev_mode_changed(false)
-			_check(not _c.is_live_body(), "and so does leaving Developer mode")
+			_dev.on = true
+			_check(_offered(), "Developer mode offers its sheet")
+			_choose_in_menu("sheet")
+			_check(not _c.is_live_body() and not _c._drawn_live(), "choosing it there puts it on its sheet")
 			_check(_c.anchor("top") == CharacterAnchors.of_animal(_c._form_sheet, "top"), "anchors and all")
+			_world._draw_companion_as_chosen()
+			_check(not _c.is_live_body(), "and there it stays in the next world")
+			_choose_in_menu("live")
+			_world._draw_companion_as_chosen()
+			_check(_c.is_live_body(), "until it's chosen again")
+			_choose_in_menu("sheet")
+			_dev.on = false
+			_world._on_dev_mode_changed(false)
+			_check(_c.is_live_body(), "leaving Developer mode, it's the game's own way again")
+			_c._live.gave_up.emit()
+			_check(not _c.is_live_body() and not _c._drawn_live(), "a machine that can't draw it draws its sheet")
 		7:
-			root.get_node("/root/DevMode").on = _was_dev
-			root.get_node("/root/DevMode").live_body = _was_live
+			_dev.on = _was_dev
+			_dev.companion_drawn = _was_drawn
 			print("smoke_live_body: %s" % ("ok" if _fails == 0 else "%d FAILED" % _fails))
 			quit(_fails)
 			return true
@@ -125,9 +135,10 @@ func _offered() -> bool:
 	return _world._gather_gear_items().any(func(i: Dictionary) -> bool: return i["id"] == "live_body")
 
 
-## Tap it in the menu. (What it would remember is set beforehand, so that nothing's written to your settings.)
-func _choose_in_menu(live: bool) -> void:
-	root.get_node("/root/DevMode").live_body = live
+## Tap it in the menu, where this is what it offers. (What it would remember is set beforehand, so that nothing's written to
+## your settings.)
+func _choose_in_menu(how: String) -> void:
+	_dev.companion_drawn = how
 	_world._on_gear_item("live_body")
 
 

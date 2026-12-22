@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3, the fox, built and awaiting the owner's look; your own companion drawn live, built and switched off until then)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: the fox is in the game, the cat, rabbit, wolf and bird to come; your own companion is drawn live)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -328,8 +328,8 @@ acts, carrying, lying curled up against you.
 #### Drawn live: your own companion (2026-12-21)
 
 **Owner's decision (2026-12-21):** your own companion is drawn **live** from its 3D model while you play. Everyone else's
-companion, the ambient animals and the first-meeting flock stay on sheets. **Built, and switched off.** Not
-decided: whether the fox looks right, and when this is switched on.
+companion, the ambient animals and the first-meeting flock stay on sheets. **On since 2026-12-22**, when the owner had
+seen the fox and said yes.
 
 **Why.** A sheet only holds poses made ahead of time, and they multiply: every turn of the head, times every tail, times
 every facing. The companion's mind already decides things no sheet could show: what its eyes are on while it walks, how
@@ -376,16 +376,17 @@ one picture is read back and looked at (`LiveRig.is_a_picture`: enough of it dra
 one, your companion is drawn from its sheet from then on. No device has been seen to need this; it's there because the game
 can't be tried on every phone.
 
-**To see it:** Developer mode, then "Companion drawn live (dev)" in the menu's Developer row, with your companion a fox.
-`live_body.enabled` in `data/companion.json` switches it on for everybody. It's best switched on together with the new baked fox:
-until then friends see today's cream fox where you see the red one.
+**To see the difference:** ask your companion for a fox. In Developer mode, "Companion from its sheet (dev)" in the menu's
+Developer row puts yours back on its sheet, and the debug readout's "body:" line says how it's being drawn. `live_body.enabled`
+in `data/companion.json` switches it off for everybody.
 
 **Checked (2026-12-22):**
 
 - **Against the baked sheet,** pixel by pixel, in all three coats and every way it faces: the same picture, with its feet on
   the ground.
 - **In a browser** (the project's own Web preset in Chromium, WebGL2 in software): it works. 31 of 11,313 pixels come out
-  differently, all along edges. **Not tried on a real phone.**
+  differently, all along edges. In the Vale, played the same way, the game looked at its picture once and kept it live. **Not
+  tried on a real phone.**
 - **What it costs:** 5 ms to make ready on a desktop and 40 ms in the browser, and there about a quarter of a second more,
   once, for the first picture. After that a pose takes under 0.1 ms, at most 16 times a second, and a new picture is only
   drawn when the pose has changed: about 14 a second walking, one or two standing.

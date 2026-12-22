@@ -1194,7 +1194,7 @@ and the place. The expensive one: new poses per animal through the pixel-art pip
 its 3D model, so its pose is worked out as you play instead of drawn ahead
 (`docs/3d-character-rigs-plan.md`, "Drawn live"). It sits when it means to stay, stretches after
 a long rest, turns its head to what its eyes are on, and its ears and tail carry its mood.
-Switched off until the owner is happy with how the fox looks, and only the fox has a model.
+On since 2026-12-22, and only the fox has a model.
 **Still open:** sniffing the ground, scratching, shaking itself and yawning; and choosing these
 by its needs and the place (today they follow from what it's already doing).
 

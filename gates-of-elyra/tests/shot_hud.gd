@@ -48,7 +48,7 @@ func _process(_delta: float) -> bool:
 			{ "id": "wardrobe", "label": "Wardrobe" }, { "id": "welcome", "label": "Welcome" },
 			{ "id": "sound", "label": "Sound" }, { "id": "leave", "label": "Leave game" },
 			{ "id": "dev_mode", "label": "Developer mode: on" }, { "id": "perspective", "label": "Inside view (dev)" },
-			{ "id": "live_body", "label": "Companion drawn live (dev)" }, { "id": "dbg", "label": "Debug readout" },
+			{ "id": "live_body", "label": "Companion from its sheet (dev)" }, { "id": "dbg", "label": "Debug readout" },
 		])
 		_world._hint.text = "Wander with arrows / WASD or drag.  Step up to something and Examine to look closer."
 		_world._hint.modulate.a = 1.0

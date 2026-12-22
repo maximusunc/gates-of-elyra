@@ -63,7 +63,7 @@ drawn is data: `gates-of-elyra/data/rig3d/<kind>.json`.
 
 ## Drawn live
 
-Your own companion can be drawn from its model as you play (the plan's "Drawn live"). Its poses then come from rules, not
+Your own companion is drawn from its model as you play (the plan's "Drawn live"). Its poses then come from rules, not
 from actions, so a kind says how its bones answer each **dial** of a pose (`LivePose.DIALS`: `sit`, `head_yaw`, `ears`,
 `tail_1` and so on). That's the `live` block of `gates-of-elyra/data/rig3d/<kind>.json`:
 

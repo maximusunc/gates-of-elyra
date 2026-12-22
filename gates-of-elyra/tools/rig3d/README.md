@@ -10,7 +10,7 @@ game renders them itself, in Godot.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
   `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
 - `compare_pals.py`: pictures of a bake beside today's sheets, still and moving.
-- `check_live.py`: your own companion can also be drawn **live** from its model (the plan's "Drawn live"). This checks,
+- `check_live.py`: your own companion is drawn **live** from its model (the plan's "Drawn live"). This checks,
   pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
   whichever way it faces.
 
@@ -22,7 +22,7 @@ Where things go:
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
 | What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
 
-Godot imports the animals' models, because your own companion can be drawn live from one: the fox adds about 50 KB to the
+Godot imports the animals' models, because your own companion is drawn live from one: the fox adds about 50 KB to the
 web download. The mannequin isn't imported (its `.import` file says `skip`), so it adds nothing. Everyone else's animals
 are baked into sheets ahead of time.
 

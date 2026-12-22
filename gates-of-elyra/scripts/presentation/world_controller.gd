@@ -485,8 +485,7 @@ func _build_world(cached: Dictionary) -> void:
 	# In developer mode the readout stays up across worlds (this scene is rebuilt on every hop).
 	if DevMode.on and DevMode.debug_readout:
 		_debug.visible = true
-	if DevMode.on and DevMode.live_body:
-		_companion.set_live_body(true)
+	_draw_companion_as_chosen()
 	_companion.debug_draw_nav = _debug.visible
 
 	# Opening instruction, then let it quietly fade so the world isn't framed by UI
@@ -1703,7 +1702,7 @@ func _on_dev_mode_changed(on: bool) -> void:
 	_debug.visible = false
 	if _perspective != null and _perspective.is_on() != _perspective_by_default:
 		_perspective.set_on(_perspective_by_default)
-	_companion.set_live_body(_companion.live_body_by_default())
+	_draw_companion_as_chosen()
 
 
 ## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
@@ -1712,10 +1711,17 @@ func _toggle_inside_view() -> void:
 	DevMode.remember_inside_view(_perspective.is_on())
 
 
-## Your companion drawn live, or from its sheet; developer mode remembers it for the next world.
+## Your companion drawn live or from its sheet: the way the game does it (companion.json's "live_body"), unless you chose
+## in developer mode.
+func _draw_companion_as_chosen() -> void:
+	var chosen: String = DevMode.companion_drawn if DevMode.on else ""
+	_companion.set_live_body(_companion.live_body_by_default() if chosen == "" else chosen == "live")
+
+
+## The other way of drawing it, by hand; developer mode remembers it for the next world.
 func _toggle_live_body() -> void:
 	_companion.set_live_body(not _companion.is_live_body())
-	DevMode.remember_live_body(_companion.is_live_body())
+	DevMode.remember_companion_drawn("live" if _companion.is_live_body() else "sheet")
 	if _companion.is_live_body() and not LiveRig.has(_companion.current_form_species()):
 		_show_hint("Drawn live, once it's a shape that has a 3D model. Only the fox does so far: ask it for a fox.")
 
