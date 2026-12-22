@@ -60,9 +60,13 @@ def mark_of(kinds, ents):
     return hashlib.md5("|".join(said).encode()).hexdigest()[:8]
 
 
+def px_of(path):
+    """World pixels a texel covers: finer art says so in its name (HiArt.scale_of)."""
+    return 1 / 3 if "@3x" in path else 0.5 if "@2x" in path else 1.0
+
+
 def picture(art):
     """The kind's picture as an array of how solid each world pixel is, or None."""
-    keys = [k for k, _p in files(art)]
     layers = [Image.open(p).convert("RGBA") for _k, p in files(art)]
     if not layers:
         return None
@@ -71,7 +75,7 @@ def picture(art):
     for i in layers:   # stood on the same line, one over the other (TreeView._draw_sprite)
         x, y = (w - i.width) // 2, h - i.height
         solid[y:, x:x + i.width] = np.maximum(solid[y:, x:x + i.width], np.asarray(i)[:, :, 3] / 255.0)
-    scale = float(art.get("tex_scale", 0) or 0) or (0.5 if any("@2x" in str(art.get(k, "")) for k in keys) else 1.0)
+    scale = float(art.get("tex_scale", 0) or 0) or min(px_of(p) for _k, p in files(art))
     if scale != 1.0:
         size = (max(1, round(w * scale)), max(1, round(h * scale)))
         solid = np.asarray(Image.fromarray((solid * 255).astype("uint8")).resize(size, Image.BOX)) / 255.0
