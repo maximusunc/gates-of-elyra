@@ -5,7 +5,8 @@ extends SceneTree
 ## Stages: "choir" (you and two friends on the ledges facing the Answering Wall, humming together, the wall giving it
 ## back), "harps" (by a wind-harp while all seven sing: strings shimmering, the canyon's chord rippling back), "kept" (a call answered from the
 ## ground where today's song-pebble lies), "dusk" (lying back on a sunset slab while the canyon gives you back your
-## day), "swifts" (swifts wheeling under the north rim), "gather" (flat stones along the dry riverbed).
+## day), "swifts" (swifts wheeling under the north rim), "gather" (flat stones along the dry riverbed),
+## "poster" / "poster_quiet" (the Great Arch as a screen-printed travel poster, for the owner to judge: not in the game).
 
 const HOLLOWSONG_ID := "dddddddd-dddd-dddd-dddd-dddddddddddd"
 const LOOKS := [
@@ -34,7 +35,7 @@ func _process(_delta: float) -> bool:
 			_stages = ["choir", "harps", "cairns", "kept", "dusk"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
-		net.prime_world_spec(HOLLOWSONG_ID, WorldData.load_json("res://tests/world_fixtures/hollowsong.json"))
+		net.prime_world_spec(HOLLOWSONG_ID, _spec())
 		router.current_world = HOLLOWSONG_ID
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -79,6 +80,14 @@ func _process(_delta: float) -> bool:
 		nd.night()._hold = 45.0
 		if t == 140 or t == 150:
 			own.give_back()
+	if stage.begins_with("poster"):
+		_world._hint.visible = false
+		_world._secret_dir._howl.ripples().printed = true
+		_world._companion.position = Vector2(-18, -20)
+		if t == 3:
+			_world._companion._set_form("wolf", 0)
+		if stage == "poster" and t == 146:
+			_world._secret_dir.try_howl()
 	if t == 162:
 		_shot(stage)
 	if t == 166:
@@ -87,6 +96,22 @@ func _process(_delta: float) -> bool:
 			return true
 		_next()
 	return false
+
+
+## The world, with the poster art laid over it when a `poster` stage is asked for.
+func _spec() -> Dictionary:
+	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/hollowsong.json")
+	if _stages.any(func(x: String) -> bool: return x.begins_with("poster")):
+		_lay_over(spec, WorldData.load_json("res://tests/world_fixtures/hollowsong_poster.json"))
+	return spec
+
+
+func _lay_over(on: Dictionary, top: Dictionary) -> void:
+	for key in top:
+		if top[key] is Dictionary and on.get(key) is Dictionary:
+			_lay_over(on[key], top[key])
+		else:
+			on[key] = top[key]
 
 
 func _own():
@@ -115,7 +140,16 @@ func _next() -> void:
 	for pid in _world._presence_dir._remote_pairs.keys():
 		_world._presence_dir._on_peer_left(pid)
 	var own = _own()
+	_world._camera.end_hold()
 	match String(_stages[_at]):
+		"poster", "poster_quiet":
+			_world._player.position = Vector2(26, -28)
+			_world._player.look_toward(Vector2.LEFT)
+			_world._companion.position = Vector2(30, 14)
+			_world._companion.instruct_form("wolf")
+			_world._companion.postpone_form_drift(30.0)
+			_world._camera.hold_view(Vector2(20, -112), 1.0)
+			_peer_at(Vector2(84, -10), Vector2.DOWN, 0)
 		"choir":
 			_sit_me("hs_choir_ledge_1")
 			_peer_on(seats, "hs_choir_ledge_3", 0)
@@ -162,16 +196,18 @@ func _sit_me(id: String) -> void:
 
 func _peer_on(seats: SeatLogic, id: String, look: int) -> void:
 	var s: Dictionary = seats.seat(_index(id))
-	var at: Vector2 = s["at"]
+	_peer_at(s["at"], s.get("face", Vector2.DOWN), look)
+
+
+func _peer_at(at: Vector2, face: Vector2, look: int) -> void:
 	_peers += 1
 	var pid := "peer-%d" % _peers
 	var pd = _world._presence_dir
 	pd._on_peer_joined(pid)
 	var net := root.get_node("/root/Net")
-	var face: Vector2 = s.get("face", Vector2.DOWN)
 	net.emit_signal("state_received", pid, { "p": at, "pf": face, "c": at + Vector2(26, 12), "cl": Vector2.DOWN })
 	pd.flush_puppets()
-	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true) })
+	pd._apply_remote_identity(pid, { "look": (LOOKS[look] as Dictionary).duplicate(true), "companion_form": { "species": ["fox", "rabbit"][look], "variant": 0 } })
 	var pair: Dictionary = pd._remote_pairs[pid]
 	var rp = pair["player"]
 	rp.position = at

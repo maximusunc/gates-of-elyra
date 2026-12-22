@@ -140,3 +140,18 @@ again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
 - **The light no longer moves through the day.** The bench's private evening still does.
 - **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
   half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.
+
+## Hollowsong as a travel poster (one view, waiting for the owner)
+
+The owner chose the medium. One view is painted (the Great Arch) and shown for judging; **the game itself is unchanged**. Look
+with `tests/shot_hollowsong.gd -- <dir> poster poster_quiet`; `docs/worlds/shots/hollowsong/poster_one_view.png` is the picture.
+
+- **Screen print:** a dozen flat inks, cut edges, no outlines. Where one ink fades into the next it is sprayed on in dots.
+- **A low sun in the west** does the drawing: rock is lit on its left and plum on its right, and everything throws a long shadow
+  east. It is one sun for the whole world, so the light would not move through the day.
+- **The cliffs** (`CliffView`'s `Print`, `assets/poster_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are
+  the walls you bump into and the walls the echoes come off.
+- **An echo is a set of printed rings** that thin out instead of fading (`EchoRipples.printed`).
+- **You** keep your own warm colours, bolder and flatter, with no outline (`actor_look.poster`, `assets/poster_actor.gdshader`).
+- **Not painted yet:** cottonwoods, the great trees, ledges, slabs, the cave, the portal, things to pick up, bushes, swifts, the violet
+  wrong echo, and the slabs' dusk.

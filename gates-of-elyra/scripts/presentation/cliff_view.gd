@@ -13,6 +13,8 @@ extends BuildingView
 ##   cave {x, w, h}         a hidden CAVE in the face: a hairline fissure at x (relative to the centre)
 ##                          until `open_cave()` is called, then a crack that widens to w x h, breathing a
 ##                          violet glow. The echo canyon's secret (HowlDirector asks for it).
+## In a screen-print world (the art direction's `building.render` is "poster") the whole mass is one quad and one shader
+## instead, assets/poster_cliff.gdshader; the footprint, heights, tiers and arch are the same.
 ## Pure presentation; the footprint collision and the echoes' wall segments are built from the spec.
 
 const FISSURE := Color(0.10, 0.05, 0.06)
@@ -22,10 +24,17 @@ var _bands: Array = []          # [{ y: float (from the foot, up), h: float, col
 var _seams: Array = []          # vertical fissures [x, y0, len]
 var _cave_target := 0.0
 var _cave_open := 0.0
+var _print: Print = null
 
 
 func setup(s: Dictionary, style: ArtStyle) -> void:
 	super.setup(s, style)
+	if String(style.entity("building").get("render", "")) == "poster":
+		_print = Print.new()
+		_print.name = "Print"
+		add_child(_print)
+		_print.build(self, style.entity("building"))
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(s.get("id", "cliff")) + str(s["rect"]))
 	var palette: Array = []
@@ -80,6 +89,8 @@ func _band_color(y: float) -> Color:
 
 
 func _draw() -> void:
+	if _print != null:
+		return
 	var roof := _col("roof", Color(0.86, 0.70, 0.52))
 	if not spec.has("arch"):
 		_draw_shadow()
@@ -180,3 +191,39 @@ func _draw_cave(cave: Dictionary) -> void:
 			var py := -ph * top * 0.9
 			draw_rect(Rect2(px - 1.0, py - 1.0, 2.0, 2.0), Color(0.86, 0.80, 1.0, 0.7 * o * sin(ph * PI)))
 		draw_rect(Rect2(cx - half - 1.0, -top * 0.55, 1.0, top * 0.55), Color(1, 1, 1, 0.12))      # a lit lip
+
+
+## The cliff as a screen print: one quad, drawn once.
+class Print extends Node2D:
+	var _box := Rect2()
+
+	func build(c: CliffView, cfg: Dictionary) -> void:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://assets/poster_cliff.gdshader")
+		var sheet: Texture2D = load(String(cfg["sheet"]))
+		mat.set_shader_parameter("sheet", sheet)
+		mat.set_shader_parameter("dots", load(String(cfg["dots"])))
+		var seed_ := float(absi(hash(String(c.spec.get("id", "cliff")))) % 997) / 31.0
+		mat.set_shader_parameter("body", Vector4(c.hw, c.depth, c.wall_h, seed_))
+		var a: Dictionary = c.spec.get("arch", {})
+		if not a.is_empty():
+			mat.set_shader_parameter("arch", Vector3(float(a["x0"]), float(a["x1"]), float(a["h"])))
+		var lift := c.wall_h
+		var wide := c.hw
+		var deep := c.depth
+		var top := c.wall_h + c.depth
+		var tiers: Array = c.spec.get("tiers", [])
+		for i in mini(tiers.size(), 2):
+			var inset := float(tiers[i].get("inset", 14))
+			var th := float(tiers[i].get("h", 40))
+			wide = maxf(10.0, wide - inset)
+			deep = maxf(14.0, deep - inset * 1.4)
+			var foot := -lift - inset * 0.7
+			mat.set_shader_parameter("tier_a" if i == 0 else "tier_b", Vector4(wide, deep, foot, th))
+			lift += th
+			top = maxf(top, th + deep - foot)
+		material = mat
+		_box = Rect2(-c.hw - 2.0, -top - 2.0, c.hw * 2.0 + 4.0, top + 4.0)
+
+	func _draw() -> void:
+		draw_rect(_box, Color.WHITE)
