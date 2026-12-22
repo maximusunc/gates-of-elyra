@@ -442,6 +442,12 @@ static func test_what_stands_about() -> void:
 	var w: Array = t.near(Vector2(0, -160), 110.0)
 	_check("water is its nearest edge", w.size() == 1 and absf((w[0]["pos"] as Vector2).y + 200.0) < 20.0 and absf((w[0]["pos"] as Vector2).x) < 4.0)
 	_check("nothing for one already in it, or too far from it", t.near(Vector2(0, -300), 110.0).is_empty() and t.near(Vector2.ZERO, 110.0).is_empty())
+	# A lake drawn as one outline (Stillglass): its edge is that line, whatever ponds it was made from.
+	var lake := WayThings.new({ "ponds": [{ "center": [200, 0], "radius": 300 }], "shore": [[0, -200], [400, -200], [400, 200], [0, 200]] }, kinds)
+	lake.watch(["water"])
+	var bank: Array = lake.near(Vector2(-70, 30), 110.0)
+	_check("a lake's edge is the shore as it's drawn", bank.size() == 1 and (bank[0]["pos"] as Vector2).is_equal_approx(Vector2(0, 30)))
+	_check("nothing for one out in it, or too far from it", lake.near(Vector2(60, 30), 110.0).is_empty() and lake.near(Vector2(-120, 30), 110.0).is_empty())
 	var tide := WayThings.new({}, kinds, func(p: Vector2) -> bool: return p.x > 60.0)
 	tide.watch(["water"])
 	var edge: Array = tide.near(Vector2.ZERO, 110.0)
