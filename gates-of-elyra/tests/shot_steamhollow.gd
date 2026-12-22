@@ -9,7 +9,7 @@ extends SceneTree
 ## the Grand Soak, two way-lights lit and their rooms in the mist), "lost_bell" (the bronze bell found, near today's
 ## lost glass bell, your companion listening, the bell showing), "floats" (a FLOAT day: lanterns drifting on the Soak),
 ## "thin" (a THIN day at the landing).
-## "village" (the boardwalk by the Pine Bath, a friend there). Put "ink" first to see any of them in ink wash.
+## "arrive", "secret", "great" and "maple" (the great trees, and a stump), "green", "vent", "lantern" (carried), "inside" (the perspective view), "village" (the boardwalk by the Pine Bath, a friend there).
 ## Saves <out_dir>/steam_<stage>.png.
 
 const ID := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -27,7 +27,6 @@ var _at := -1
 var _start := 0
 var _peers := 0
 var _own = null
-var _ink := ""
 
 
 func _process(_delta: float) -> bool:
@@ -43,10 +42,6 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/steamhollow.json")
-		if _stages.has("ink"):   # the world as it is, redrawn in ink wash
-			_stages.erase("ink")
-			_overlay(spec, WorldData.load_json("res://tests/world_fixtures/steamhollow_ink.json"))
-			_ink = "ink_"
 		net.prime_world_spec(ID, spec)
 		router.current_world = ID
 		router.arrival_portal_id = ""
@@ -78,6 +73,7 @@ func _process(_delta: float) -> bool:
 		_next()
 		return false
 	var t := _frames - _start
+	RenderingServer.render_loop_enabled = t < 40 or t >= 118   # (the frames nobody sees needn't be drawn)
 	var stage := String(_stages[_at])
 	if stage == "soak" or stage == "soak_alone":
 		if t == 60:
@@ -150,17 +146,34 @@ func _next() -> void:
 		"village":
 			_place(Vector2(-428, 322), Vector2(-404, 332))
 			_peer_at(Vector2(-340, 338), 2, Vector2(-318, 350))
+		"arrive":
+			_place(Vector2(-60, 905), Vector2(-86, 915))
+		"secret":
+			_world._examine_prompt.modulate.a = 0.0
+			_place(Vector2(-1186, -758), Vector2(-1150, -748))
+		"great":
+			_place(Vector2(30, -1010), Vector2(60, -1000))
+			for tv in _world._scenery.find_children("*", "Node2D", true, false):
+				if tv is TreeView and tv.position.distance_to(Vector2(30, -1010)) < 120.0 and not tv.is_great:
+					tv.set_felled_now()
+					break
+		"inside":   # the same street in the perspective view (Developer mode, P)
+			_place(Vector2(-300, 340), Vector2(-270, 330))
+			_world._perspective.set_on(true)
+		"maple":
+			_place(Vector2(-1310, 700), Vector2(-1280, 706))
+		"green":
+			_place(Vector2(-760, 740), Vector2(-790, 736))
+		"vent":
+			_place(Vector2(300, -530), Vector2(330, -524))
+		"lantern":
+			root.get_node("/root/Net")._dispatch("hotbar", { "slots": [null, 4, null, null, null] })
+			root.get_node("/root/Net")._dispatch("inventory", { "items": [{ "item_def_id": 4, "name": "Lantern", "category": "tool", "key": "lantern", "quantity": 1 }] })
+			_world._fishing_dir.select_slot(1)
+			_place(Vector2(-300, 322), Vector2(-270, 330))
 		"thin":
 			_own.set_odd(SteamAlmanac.THIN)
 			_place(Vector2(0, 600), Vector2(30, 610))
-
-
-static func _overlay(on: Dictionary, over: Dictionary) -> void:
-	for k in over:
-		if on.get(k) is Dictionary and over[k] is Dictionary:
-			_overlay(on[k], over[k])
-		else:
-			on[k] = over[k]
 
 
 func _live(key: String) -> Vector2:
@@ -218,6 +231,6 @@ func _peer_at(at: Vector2, look: int, comp: Variant = null) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/steam_%s%s.png" % [_out, _ink, tag]
+	var path := "%s/steam_%s.png" % [_out, tag]
 	img.save_png(path)
 	print("SHOT saved ", path)

@@ -266,6 +266,13 @@ func _draw() -> void:
 		var lc: Color = l["color"]
 		var p: Vector2 = (l["pos"] as Vector2).round()
 		var tumble := sin(_time * 4.0 + float(l["phase"])) > 0.0 and float(l["landed"]) < 0.0
+		if bool(_leaf_cfg.get("dabs", false)):   # an ink wash world: a touch of the brush, turning as it falls
+			var turn := Vector2.from_angle(float(l["phase"]) + (_time * 2.2 if float(l["landed"]) < 0.0 else 0.0)) * 1.5
+			turn.y *= 0.6
+			var q: Vector2 = l["pos"]
+			draw_line(q - turn, q + turn, Color(lc.r, lc.g, lc.b, a), 1.2, true)
+			draw_circle(q, 0.85, Color(lc.r, lc.g, lc.b, a))
+			continue
 		draw_rect(Rect2(p, Vector2(1, 2) if tumble else Vector2(2, 1)), Color(lc.r, lc.g, lc.b, a))
 
 	var day := 1.0 - smoothstep(0.55, 0.95, _dusk)

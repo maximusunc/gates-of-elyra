@@ -15,6 +15,14 @@ static func suffix(stem: String) -> String:
 	return ""
 
 
+## Show `s`'s texture at its size in the world (a Sprite2D's `offset` stays in texels).
+static func fit(s: Sprite2D) -> void:
+	var k := scale_of(s.texture.resource_path) if s.texture != null else 1.0
+	if k < 1.0:
+		s.scale = Vector2(k, k)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
 ## World px a texel covers, from a file name or suffix.
 static func scale_of(path: String) -> float:
 	if path.contains("@3x"):

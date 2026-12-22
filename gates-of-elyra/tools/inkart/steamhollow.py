@@ -420,6 +420,370 @@ def bush(seed, red=False):
     return s
 
 
+# ---------------------------------------------------------------- the great trees (feet 6 px above the bottom edge)
+def great_leafy(seed, cols, w=140, h=136):
+    """The landmark maple: one old trunk that divides, and crowns of colour run together above it."""
+    r = np.random.default_rng(seed)
+    bl = [(w * .5, 26, 27, 19), (w * .27, 44, 24, 17), (w * .73, 42, 25, 17), (w * .16, 62, 17, 12), (w * .84, 62, 18, 12),
+          (w * .42, 56, 23, 15), (w * .62, 58, 22, 14)]
+    t = trunk(w, h, seed, h * .50, lean=3., wide=13., forks=[(b[0], b[1] + 5, .62 + .06 * i) for i, b in enumerate(bl)])
+    return _crown(seed, w, h, bl, cols, 760, t)
+
+
+def _crown(seed, w, h, bl, cols, dots, t):
+    s = Sheet(w, h, seed + 50)
+    r = s.r
+    all_ = np.zeros(s.shape)
+    for b in bl:
+        all_ = np.maximum(all_, s.rough(s.oval(*b), 1.4))
+    s.body(all_, .92, soft=.6, fade=1 - .5 * smooth(66, 80, s.y))
+    for i, b in enumerate(bl):
+        light = .5 + .8 * smooth(-1.1, .9, (s.x - b[0]) / b[2] * .6 + (s.y - b[1]) / b[3] * .8)
+        s.wash(s.oval(*b), cols[i % len(cols)], .55 * r.uniform(.75, 1.1), rim=.4, rough=1.4, soft=1., fade=light)
+    for i in range(dots):
+        b = bl[r.integers(len(bl))]
+        a, d = r.uniform(0, 2 * np.pi), np.sqrt(r.random()) * 1.1
+        x, y = b[0] + np.cos(a) * d * b[2], b[1] + np.sin(a) * d * b[3]
+        low = np.clip((y - b[1]) / b[3] * .5 + .5, 0, 1)
+        dark = r.random() < .10 and low > .5
+        c = INK if dark else np.array(cols[r.integers(len(cols))]) * (.95 - .32 * low)
+        s.dab(x, y, 2.3 * r.uniform(.8, 1.6), 1.5 * r.uniform(.8, 1.3), r.uniform(-.4, 1.2), c, (.45 + .55 * low) * r.uniform(.7, 1.15) * (.6 if dark else 1))
+    return t, s
+
+
+def great_willow(seed, w=140, h=136):
+    r = np.random.default_rng(seed)
+    bl = [(w * .5, 24, 28, 17), (w * .26, 34, 22, 14), (w * .74, 34, 22, 14), (w * .40, 40, 22, 13), (w * .62, 40, 22, 13)]
+    t = trunk(w, h, seed, h * .34, lean=-4., wide=12., forks=[(b[0], b[1] + 4, .66 + .06 * i) for i, b in enumerate(bl)])
+    s = Sheet(w, h, seed + 50)
+    r = s.r
+    m = np.zeros(s.shape)
+    for b in bl:
+        m = np.maximum(m, s.oval(*b))
+    s.body(s.rough(m, 1.4), .75, soft=1.2)
+    s.wash(m, (.58, .68, .52), .42, rim=.4, rough=1.5, soft=1.2)
+    for i in range(210):
+        u = r.uniform(-1, 1)
+        x = w / 2 + u * (w * .5 - 11)
+        y = 12 + 22 * u * u + r.uniform(-6, 16)
+        l = r.uniform(24, 62) * (1 - .3 * abs(u))
+        d = np.sign(u) * r.uniform(1, 7)
+        col = (.34, .44, .34) if r.random() < .7 else (.22, .28, .26)
+        path = [(x - d * .6, y - 4), (x + d * .4, y + l * .35), (x + d * .6 + r.normal(0, 1.2), y + l)]
+        s.brush(path, .85, col, r.uniform(.35, .8), .35, (.6, 1., .2))
+        c = spline(path, 20)
+        for q in range(int(l / 4)):
+            p = c[r.integers(4, 20)]
+            s.dab(p[0] + r.normal(0, .8), p[1], 2.2, .85, 1.57 + r.normal(0, .5), col, .55)
+    return t, s
+
+
+# ---------------------------------------------------------------- more small things
+DARKWOOD = (.24, .19, .18)
+BRONZE = (.80, .60, .32)
+
+
+def jizo():
+    s = Sheet(24, 32, 330)
+    f = 24.
+    _ground(s, 12, f + .3, 7)
+    st = (.58, .59, .62)
+    robe = s.poly(spline([(6.5, f), (7.4, f - 7), (12, f - 11), (16.6, f - 7), (17.5, f)], 24))
+    head = s.oval(12, f - 14, 4.1, 4.3)
+    for m in (robe, head):
+        s.body(m)
+        s.ab *= (1 - ndi.gaussian_filter(m, .1 * K))[..., None]
+        s.wash(m, st, .5, rim=.8, rough=.12, blot=1.3)
+    s.wash(robe, MOSS, .8, rim=0, rough=.2, soft=.8, fade=smooth(f - 5, f, s.y))
+    s.brush([(6.5, f), (7.2, f - 7), (9.4, f - 10)], 1.2, INK, .8, .3, (1, .9, .4))
+    s.brush([(17.5, f), (16.8, f - 7), (14.6, f - 10)], 1.6, INK, .85, .3, (1.1, .9, .4))
+    t = np.linspace(-.6, 3.7, 14)
+    s.brush(np.stack([12 + 4.2 * np.cos(t), f - 14 + 4.4 * np.sin(t)], 1), 1.1, INK, .8, .25, (.4, 1., .4))
+    bib = s.poly([(8, f - 9.6), (16, f - 9.6), (15, f - 5), (12, f - 3.6), (9, f - 5)])
+    s.ab *= (1 - ndi.gaussian_filter(bib, .12 * K))[..., None]
+    s.wash(bib, VERM, 1., rim=.6, rough=.15)
+    for x in (10.3, 13.7):                                        # eyes shut, smiling
+        s.brush([(x - 1, f - 14.3), (x, f - 13.8), (x + 1, f - 14.3)], .5, INK, .85, .1, solid=False)
+    s.brush([(11.2, f - 12), (12, f - 11.7), (12.8, f - 12)], .4, INK, .8, .1, solid=False)
+    s.brush([(6, f + .3), (12, f + .8), (18, f + .3)], 1.5, INK, .7, .5, (.8, 1, .5))
+    return s
+
+
+def towel_rack():
+    s = Sheet(42, 40, 331)
+    f = 32.
+    _ground(s, 21, f + .4, 17)
+    for x in (6, 36):
+        s.brush([(x, f - 25), (x + .3, f - 10), (x, f + 1)], 2.3, DARKWOOD, .95, .25, (1, 1, 1.1))
+        s.brush([(x - 3.5, f + 1), (x + 3.5, f + .6)], 1.9, DARKWOOD, .9, .2)
+    for x0, w, l, col in ((9.5, 6.8, 17, None), (17.4, 7.4, 14.5, INDIGO), (26, 7, 18, None)):
+        m = s.poly(np.concatenate([[(x0, f - 23), (x0 + w, f - 23)], spline([(x0 + w - .2, f - 23 + l), (x0 + w * .5, f - 22.2 + l), (x0 + .4, f - 23.4 + l)], 8)]))
+        s.body(m)
+        s.ab *= (1 - ndi.gaussian_filter(m, .1 * K))[..., None]
+        if col is None:
+            s.wash(m, (.80, .80, .82), .4, rim=1.2, rough=.12, blot=1.5)
+            s.brush([(x0 + .6, f - 26 + l), (x0 + w - .6, f - 26 + l)], 1.1, (.36, .46, .66), .7, .2, (1, 1, 1), solid=False)
+        else:
+            s.wash(m, col, .9, rim=.6, rough=.12, blot=1.3)
+        for q in (.3, .65):
+            s.brush([(x0 + w * q, f - 21), (x0 + w * q + .3, f - 26 + l)], .5, INK, .35, .5, solid=False)
+        s.brush([(x0 + w, f - 22), (x0 + w - .1, f - 23.6 + l)], .6, INK, .6, .3, (1, .8, .6))
+        s.brush([(x0, f - 22), (x0 + .4, f - 23.8 + l)], .5, INK, .5, .3, (1, .8, .6))
+    s.brush([(2.5, f - 23.6), (21, f - 24.4), (39.5, f - 23.6)], 2.4, DARKWOOD, .95, .25, (.8, 1., .8), wob=.06)
+    return s
+
+
+def steam_vent():
+    s = Sheet(28, 22, 332)
+    f = 14.
+    _ground(s, 14, f - 1, 10, 3)
+    m = s.rough(s.oval(14, f - 2, 7, 2.7), .5)
+    s.body(m)
+    s.wash(m, INK, .95, rim=.2, rough=.1)
+    for x, y, rx, ry in ((5.6, f - 2, 3.4, 2.7), (9, f + 1, 3.6, 2.6), (16, f + 1.6, 4, 2.5), (22, f - .6, 3.4, 3), (19, f - 5, 3, 2.2), (10, f - 5, 3.2, 2.1)):
+        q = s.rough(s.oval(x, y, rx, ry), .2)
+        s.body(q)
+        s.ab *= (1 - ndi.gaussian_filter(q, .1 * K))[..., None]
+        s.wash(q, (.60, .61, .64), .5, rim=.9, rough=.1, blot=1.4)
+        s.brush([(x - rx, y + .4), (x, y + ry), (x + rx, y + .2)], 1.2, INK, .8, .35, (.5, 1, .5))
+    return s
+
+
+def bell_frame():
+    """Two posts and a little roof, a beam to hang the bell from (at its middle, 27 px over the feet) and the log."""
+    s = Sheet(56, 58, 333)
+    f = 50.
+    cx = 28.
+    _ground(s, cx, f + .5, 21)
+    for x in (cx - 15, cx + 15):
+        m = s.poly([(x - 3.6, f - 2.6), (x + 3.6, f - 2.6), (x + 4.2, f + 1), (x - 4.2, f + 1)])
+        s.body(m)
+        s.wash(m, (.60, .61, .63), .6, rim=.8, rough=.1)
+        s.brush([(x - 4, f + .9), (x + 4, f + .7)], 1.2, INK, .8, .3)
+        s.brush([(x, f - 31), (x + .2, f - 14), (x, f - 2)], 3., DARKWOOD, .95, .3, (1, 1, 1), wob=.06)
+    s.brush([(cx - 18, f - 28.6), (cx, f - 29), (cx + 18, f - 28.6)], 2.6, DARKWOOD, .95, .25, (1, 1, 1))
+    for sx in (-1, 1):
+        s.brush([(cx + sx * 15, f - 21), (cx + sx * 10, f - 28)], 1.3, DARKWOOD, .85, .2)
+    for x in (cx + 5.5, cx + 11.5):                                # the log on its ropes, to the bell's right
+        s.brush([(x, f - 28), (x, f - 15.5)], .55, (.50, .40, .30), .9, .1, (1, 1, 1))
+    m = s.poly([(cx + 3.6, f - 17), (cx + 13.6, f - 17), (cx + 13.6, f - 13), (cx + 3.6, f - 13)])
+    s.body(m)
+    s.wash(m, WOOD, .8, rim=.7, rough=.1)
+    s.brush([(cx + 3.6, f - 12.9), (cx + 13.6, f - 13)], 1.1, INK, .85, .3, (1, 1, 1))
+    s.brush([(cx + 3.8, f - 17), (cx + 3.8, f - 13)], .8, INK, .8, .1, (1, 1, 1))
+    e, t = f - 31., f - 42.
+    eave = spline([(cx - 26, e - 3), (cx - 19, e + 1), (cx, e + 1.8), (cx + 19, e + 1), (cx + 26, e - 3)], 30)
+    roof = s.poly(np.concatenate([eave, spline([(cx + 26, e - 3), (cx + 17, t + 5), (cx + 13, t)], 10), spline([(cx - 13, t), (cx - 17, t + 5), (cx - 26, e - 3)], 10)]))
+    s.body(roof)
+    s.ab *= (1 - ndi.gaussian_filter(roof, .15 * K))[..., None]
+    s.wash(roof, (.46, .52, .56), .7, rim=.3, rough=.3, blot=1.2, fade=.15 + smooth(t, e, s.y))
+    s.wash(roof, INK, .4, rim=0, rough=.3, soft=.8, fade=smooth(t + 4, e + 2, s.y))
+    for i in range(8):
+        u = i / 7.
+        s.brush([(cx - 12 + 24 * u, t + 1), (cx - 21 + 42 * u, e)], 1.3, INK, s.r.uniform(.35, .7), .8, (.4, .8, 1.1), solid=False)
+    s.brush(eave[::3], 2.8, (.16, .17, .21), .95, .3, (.6, 1.1, .6))
+    s.brush([(cx - 15, t - 2), (cx, t + .4), (cx + 15, t - 2)], 3.2, INK, 1., .35, (.7, 1., .7))
+    return s
+
+
+def _bell_shape(s, x, y, k, col, dens=.9):
+    """A temple bell hung from (x, y), 14 k px tall."""
+    side = [(2.6, 2.4), (4.4, 4.4), (4.9, 9.), (6., 13.2)]
+    c = spline(side, 16) * k
+    m = s.poly(np.concatenate([np.array([x, y]) + c, (np.array([x, y]) + c * [-1, 1])[::-1]]))
+    s.body(m)
+    s.wash(m, col, dens, rim=.5, rough=.05, soft=.15, blot=.8, fade=.35 + .8 * smooth(-3 * k, 4 * k, s.x - x))
+    s.brush(np.array([x, y]) + c[::3], 1.1 * k, INK, .85, .2, (.7, 1, 1))
+    s.brush(np.array([x, y]) + c[::3] * [-1, 1], .7 * k, INK, .7, .3, (.6, .9, .9))
+    for q in (4.8, 9.6):
+        hw = np.interp(q, [4.4, 13], [4.4, 5.8]) * k
+        s.brush([(x - hw, y + q * k), (x, y + (q + .7) * k), (x + hw, y + q * k)], .55 * k, INK, .6, .2, (1, .8, 1), solid=False)
+    s.brush([(x - 6.2 * k, y + 13.2 * k), (x, y + 14 * k), (x + 6.2 * k, y + 13.2 * k)], 1.6 * k, INK, .9, .2, (1, 1, 1))
+    t = np.linspace(np.pi, 2 * np.pi, 8)
+    s.brush(np.stack([x + 1.8 * k * np.cos(t), y + 2.6 * k + 2.4 * k * np.sin(t)], 1), .9 * k, INK, .9, .1, (1, 1, 1))
+
+
+def fog_bell():
+    s = Sheet(18, 20, 334)
+    _bell_shape(s, 9, .8, 1.2, (.66, .56, .34))
+    return s
+
+
+def bell_post():
+    """The secret's leaning post, without its bell (WorldArt swings that from (10, -22))."""
+    s = Sheet(36, 46, 335)
+    f = 38.
+    _ground(s, 17, f + .3, 7)
+    s.brush([(18, f + 1), (17.2, f - 14), (16, f - 31.5)], 3., DARKWOOD, .95, .35, (1.2, .95, .9))
+    s.brush([(12.5, f - 29.6), (20, f - 30.8), (30, f - 30.4)], 2.2, DARKWOOD, .95, .25, (.7, 1, .6))
+    s.brush([(16.6, f - 22), (22.6, f - 29.6)], 1.2, DARKWOOD, .85, .25)
+    for i in range(9):
+        x = 17.5 + s.r.uniform(-6, 6)
+        s.brush([(x, f + 1.5), (x + s.r.normal(0, 1.4), f - s.r.uniform(2, 6))], .8, (.25, .35, .28), .7, .2, (1, .7, .1))
+    return s
+
+
+def little_bell():
+    s = Sheet(16, 17, 336)
+    _bell_shape(s, 8, 1.2, 1., BRONZE, 1.05)
+    return s
+
+
+def jar_table():
+    s = Sheet(40, 48, 337)
+    f = 40.
+    _ground(s, 20, f - 2, 13, 2.6)
+    for x in (12.5, 27.5, 20):
+        s.brush([(20 + (x - 20) * .9, f - 16), (x, f - 3 + (1.6 if x == 20 else 0))], 1.9, DARKWOOD, .95, .2, (1, 1, 1))
+    m = s.oval(20, f - 18, 14, 5)
+    s.body(m)
+    s.wash(m, WOOD, .75, rim=.6, rough=.1)
+    s.brush([(6, f - 17.6), (12, f - 13.6), (20, f - 12.6), (28, f - 13.6), (34, f - 17.6)], 1.6, DARKWOOD, .95, .3, (.5, 1.1, .5))
+    s.brush([(6, f - 18), (12, f - 22.2), (20, f - 23.2), (28, f - 22.2), (34, f - 18)], .7, INK, .6, .4, (.5, 1, .5))
+    g = s.poly(spline([(14.6, f - 34), (13.6, f - 30), (13.8, f - 20), (20, f - 18.2), (26.2, f - 20), (26.4, f - 30), (25.4, f - 34)], 24))
+    s.ab *= (1 - .75 * ndi.gaussian_filter(g, .1 * K))[..., None]
+    s.body(g, .8)
+    s.wash(g, (.74, .86, .90), .35, rim=1.4, rough=.05, soft=.2)
+    s.wash(g, AMBER, .5, rim=0, rough=.3, soft=2., fade=smooth(f - 32, f - 20, s.y))
+    s.brush([(14.6, f - 34), (13.6, f - 30), (13.8, f - 20), (20, f - 18.2), (26.2, f - 20), (26.4, f - 30), (25.4, f - 34)], .9, INK, .8, .3, (.8, 1, .8))
+    s.brush([(13.6, f - 34.4), (20, f - 33.6), (26.4, f - 34.4)], 1.6, INK, .85, .2, (1, 1, 1))
+    s.brush([(29, f - 20), (33, f - 20.4)], 2., DARKWOOD, .9, .1, (1, 1, 1))
+    return s
+
+
+def stump():
+    s = Sheet(26, 22, 338)
+    f = 16.
+    _ground(s, 13, f, 9)
+    m = s.poly([(7, f - 8), (19, f - 8), (20.5, f), (5.5, f)])
+    s.body(m)
+    s.wash(m, (.50, .43, .38), .8, rim=.6, rough=.25)
+    for x in (7.6, 11, 15, 18.6):
+        s.brush([(x, f - 7), (x + (x - 13) * .14, f)], 1., INK, .7, .6, solid=False)
+    top = s.oval(13, f - 8, 6.4, 2.5)
+    s.body(top)
+    s.ab *= (1 - ndi.gaussian_filter(top, .1 * K))[..., None]
+    s.wash(top, (.86, .74, .56), .55, rim=.6, rough=.1)
+    t = np.linspace(0, 6.2, 14)
+    for k, w in ((1., 1.), (.62, .5), (.3, .45)):
+        s.brush(np.stack([13 + 6.4 * k * np.cos(t), f - 8 + 2.5 * k * np.sin(t)], 1), w, INK, .7, .3, (1, .8, .8), solid=False)
+    return s
+
+
+def sandals():
+    s = Sheet(18, 12, 339)
+    for x, a in ((5.2, -.08), (12.4, .10)):
+        m = s.oval(x, 6, 2.7, 4.6, a)
+        s.body(m)
+        s.wash(m, (.84, .70, .50), .8, rim=.7, rough=.08)
+        t = np.linspace(0, 6.28, 14)
+        s.brush(np.stack([x + 2.7 * np.cos(t), 6 + 4.6 * np.sin(t)], 1), .7, INK, .75, .3, (1, 1, 1))
+        s.brush([(x - 2, 6.4), (x, 3.4), (x + 2, 6.4)], .95, VERM, .95, .1, (1, 1, 1))
+    return s
+
+
+def float_lantern():
+    """A paper lantern on its little raft, its foot 2 px above the bottom edge."""
+    s = Sheet(18, 18, 340)
+    f = 16.
+    m = s.poly([(5, f - 11), (13, f - 11), (12.6, f - 3), (5.4, f - 3)])
+    s.body(m)
+    s.wash(m, AMBER, .9, rim=.5, rough=.05, soft=.15)
+    s.wash(m, (.96, .42, .20), .8, rim=.4, rough=.05, fade=smooth(f - 8.5, f - 2.5, s.y) + .5 * smooth(f - 9, f - 12, s.y))
+    for x in (5, 9, 13):
+        s.brush([(x, f - 11.4), (x + (9 - x) * .07, f - 3)], .7, DARKWOOD, .85, .2, (1, 1, 1))
+    s.brush([(4.2, f - 11.4), (13.8, f - 11.5)], 1.3, INK, .9, .1, (1, 1, 1))
+    s.brush([(2.4, f - 2.4), (9, f - 1.8), (15.6, f - 2.4)], 2.2, DARKWOOD, .95, .2, (.8, 1, .8))
+    return s
+
+
+def lost_bell():
+    """The glass wind-bell in the moss. Foot (8, 12)."""
+    s = Sheet(18, 16, 341)
+    for i in range(16):
+        x = s.r.uniform(2, 16)
+        s.brush([(x, 13.5), (x + s.r.normal(0, 1), 13.5 - s.r.uniform(1.5, 4))], .8, (.30, .42, .32), .7, .2, (1, .7, .1))
+    g = s.poly(spline([(4.6, 9), (5.4, 5), (9, 2.8), (12.6, 5), (13.4, 9)], 20))
+    s.body(g)
+    s.ab *= (1 - ndi.gaussian_filter(g, .1 * K))[..., None]
+    s.wash(g, (.56, .82, .88), .6, rim=1.2, rough=.05)
+    s.brush([(4.6, 9), (5.4, 5), (9, 2.8), (12.6, 5), (13.4, 9)], .9, INK, .85, .2, (.8, 1, 1))
+    s.brush([(4.6, 9.2), (9, 10), (13.4, 9.2)], .8, INK, .8, .2, (1, 1, 1))
+    s.brush([(6, 7.4), (9, 8.2), (12, 7.4)], .9, VERM, .9, .1, solid=False)
+    s.brush([(9, 10), (10.6, 12.6)], .5, INK, .8, .1, (1, 1, 1))
+    m = s.poly([(9.8, 11.6), (14.4, 11), (14.8, 13.4), (10.2, 14)])
+    s.body(m)
+    s.wash(m, (.92, .84, .62), .6, rim=.8, rough=.05)
+    return s
+
+
+# ---------------------------------------------------------------- the way home: a ring of stones round a drop of wet colour
+PW, PH, PANCHOR, PFRAMES = 60, 80, 71, 8
+
+
+def portal():
+    """(the stones, PFRAMES of the turning wash in white, the loose stroke round it in white)"""
+    cx, cy = PW / 2, PANCHOR - 8 - 18.
+    f = Sheet(PW, PH, 350)
+    for i in range(14):
+        a = np.pi * .70 + i / 13 * np.pi * 1.60
+        x, y = cx + 16.4 * np.cos(a), cy + 24. * np.sin(a) + 3.4
+        rx, ry = f.r.uniform(4.2, 5.2), f.r.uniform(4., 5.)
+        m = f.rough(f.oval(x, y, rx, ry, a), .3)
+        f.body(m)
+        f.ab *= (1 - ndi.gaussian_filter(m, .12 * K))[..., None]
+        f.wash(m, (.60, .61, .63), .5, rim=.9, rough=.1, blot=1.6)
+        if f.r.random() < .5:
+            f.wash(m, MOSS, .8, rim=0, rough=.3, soft=.7, fade=1 - smooth(y - ry * .6, y + ry * .2, f.y))
+        t = np.linspace(-.5, 3.6, 10)
+        f.brush(np.stack([x + rx * np.cos(t), y + ry * np.sin(t)], 1), 1.4, INK, .85, .35, (.4, 1.1, .4))
+    m = f.oval(cx, PANCHOR - 1, 19, 3)
+    f.wash(m, (.45, .47, .52), .4, rim=0, rough=.6, soft=1.4)
+    f.a = np.maximum(f.a, ndi.gaussian_filter(m, 1.4 * K) * .5)
+    for i in range(18):
+        x = cx + f.r.choice([-1, 1]) * f.r.uniform(9, 22)
+        f.brush([(x, PANCHOR + .5), (x + f.r.normal(0, 1.4), PANCHOR - f.r.uniform(2, 7))], .8, (.25, .35, .28), .7, .2, (1, .7, .1))
+    N = (PH * S, PW * S)
+    y, x = np.mgrid[0:N[0], 0:N[1]] / S
+    q = np.hypot((x - cx) / 12.6, (y - cy) / 19.8)
+    a = np.arctan2((y - cy) / 19.8, (x - cx) / 12.6)
+    g = noise(N, 5, 351) - .5
+    inside = 1 - smooth(.94, 1.03, q + g * .10)
+    out = Image.new("RGBA", (N[1] * PFRAMES, N[0]))
+    for k in range(PFRAMES):                                       # tinted by the portal's colour: white is all of it
+        w = .5 + .5 * np.sin(2 * a + q * 6.5 - k / PFRAMES * 2 * np.pi + g * 2.)
+        v = 1. - .34 * smooth(.35, .95, w) - .20 * smooth(.7, 1., q)
+        al = inside * np.clip(.66 + .34 * smooth(.2, .9, w) + g * .2, 0, 1)
+        out.paste(Image.fromarray((np.dstack([v, v, v, al]).clip(0, 1) * 255).astype(np.uint8), "RGBA"), (k * N[1], 0))
+    d = np.hypot((x - cx) / 25., (y - cy - 1) / 33.)
+    halo = np.exp(-((d - .92) / .16) ** 2) * (.30 + .5 * noise(N, 30, 352)) * (1 - smooth(PANCHOR - 20, PANCHOR - 3, y))
+    ring = Image.fromarray((np.dstack([np.ones(N)] * 3 + [halo.clip(0, 1) * .8]) * 255).astype(np.uint8), "RGBA")
+    return f, out, ring
+
+
+# ---------------------------------------------------------------- shapes in the steam: a few strokes of thin ink
+def steam_shapes():
+    """The pixel atlas's nine shapes (32 x 28 cells), as soft grey washes with a wet edge."""
+    import importlib.util, os, sys
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixelart")
+    sys.path.append(here)
+    spec = importlib.util.spec_from_file_location("sh_pixels", os.path.join(here, "steamhollow.py"))
+    px = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(px)
+    old = px.steam_shapes_atlas().convert("RGBA")
+    w, h = old.width * S, old.height * S
+    m = np.asarray(old.resize((w, h), Image.BICUBIC).split()[3]) / 255.
+    m = smooth(.42, .72, ndi.gaussian_filter(m, 1.3))
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    wx, wy = noise((h, w), 16, 360) - .5, noise((h, w), 16, 361) - .5
+    m = ndi.map_coordinates(m, [yy + wy * 3, xx + wx * 3], order=1)
+    b = noise((h, w), 14, 362)
+    rim = np.clip(ndi.gaussian_filter(m, 1.2) - ndi.gaussian_filter(m, 6), 0, 1)
+    al = np.clip(m * (.62 + .30 * b) + rim * .9, 0, 1)            # white steam, with a wet edge of ink
+    e = np.clip(rim * 2.6 + (.5 - b) * .25 * m, 0, 1)
+    return Image.fromarray((np.dstack([.985 * (1 - e) + c * e for c in (.26, .39, .43)] + [al]) * 255).astype(np.uint8), "RGBA")
+
+
 # ---------------------------------------------------------------- tiles
 def boards(vertical, L=192, W=36):
     """A length of boardwalk, `W` px across and tiling along its run: planks laid across it, no two alike."""

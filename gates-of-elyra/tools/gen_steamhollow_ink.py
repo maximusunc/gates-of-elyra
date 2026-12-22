@@ -26,6 +26,15 @@ def jobs():
     for n, f in (("sh_lantern", sh.post_lantern), ("sh_stone_lantern", sh.stone_lantern), ("sh_bench", sh.bench), ("sh_board", sh.board),
                  ("sh_mossrock", sh.mossrock), ("sh_bucket", lambda: sh.tub(304)), ("sh_stool", lambda: sh.tub(305, True))):
         j["prop_%s_base" % n] = f
+    for n, f in (("sh_jizo", sh.jizo), ("sh_towel_rack", sh.towel_rack), ("sh_steam_vent", sh.steam_vent), ("sh_bell_frame", sh.bell_frame),
+                 ("bronze_bell", sh.bell_post), ("firefly_jar_table", sh.jar_table)):
+        j["prop_%s_base" % n] = f
+    j["great_maple"] = lambda: sh.great_leafy(600, [RED, RED2, RED, GOLD, RED2, RED, RED2])
+    j["great_willow"] = lambda: sh.great_willow(611)
+    for n in ("fog_bell", "little_bell", "sandals", "float_lantern", "lost_bell", "steam_shapes"):
+        j[n] = getattr(sh, n)
+    j["understory_stump"] = sh.stump
+    j["portal"] = sh.portal
     j["understory_bush_a"] = lambda: sh.bush(320)
     j["understory_bush_b"] = lambda: sh.bush(321)
     j["boards"] = lambda: sh.boards(0)
@@ -38,9 +47,14 @@ def jobs():
 
 def bake(name):
     r = jobs()[name]()
-    parts = {"_trunk": r[0], "_canopy": r[1]} if isinstance(r, tuple) else {"": r}
+    if name == "portal":
+        parts = dict(zip(("_frame", "_swirl", "_ring"), r))
+    else:
+        parts = {"_trunk": r[0], "_canopy": r[1]} if isinstance(r, tuple) else {"": r}
     for part, s in parts.items():
         im = s.image() if hasattr(s, "image") else s
+        if not hasattr(im, "save"):
+            continue
         im.save(os.path.join(OUT, name + part + ("" if name == "paper" else "@3x") + ".png"), optimize=True)
     return name
 

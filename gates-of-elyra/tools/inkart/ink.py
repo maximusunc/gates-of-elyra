@@ -138,13 +138,12 @@ class Sheet:
                     if f[j] > .04:
                         d.line([tuple(q[j]), tuple(q[j + 1])], fill=int(255 * f[j]), width=int(ww[j]))
         m = ndi.gaussian_filter(np.asarray(im) / 255., .55 * SS * .6)
-        full = np.zeros(self.shape)
-        full[y0:y1, x0:x1] = m
-        g = full * (dens * (.86 + .28 * self.blot))
-        rim = np.clip(full - ndi.gaussian_filter(full, .35 * K), 0, 1) * dens * .5
-        self.lay(g + rim, col)
+        # (only the stroke's own patch of the sheet is touched: a tree is a thousand strokes)
+        at = np.s_[y0:y1, x0:x1]
+        g = m * (dens * (.86 + .28 * self.blot[at])) + np.clip(m - ndi.gaussian_filter(m, .35 * K), 0, 1) * dens * .5
+        self.ab[at] += np.clip(g * (.78 + .44 * self.grain[at]), 0, 3)[..., None] * -np.log(np.clip(np.array(col, float), .02, 1.))
         if solid:
-            self.a = np.maximum(self.a, np.clip(full * 1.15, 0, 1) * min(1., .25 + dens) * alpha)
+            self.a[at] = np.maximum(self.a[at], np.clip(m * 1.15, 0, 1) * min(1., .25 + dens) * alpha)
 
     def dab(self, x, y, l, w, a, col=INK, dens=.8, dry=.1):
         """A single touch of the brush: a teardrop."""

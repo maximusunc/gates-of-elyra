@@ -118,16 +118,17 @@ void fragment() {
 		load += 0.10 * (grain - 0.5);
 		vec3 tint = clamp(col / max(max(col.r, max(col.g, col.b)), 0.35) * mix(0.72, 1.0, luma(col)), 0.03, 1.0);
 		tint = mix(tint, clamp(col * 1.06, 0.03, 1.0), 0.72);
-		if (luma(col) < 0.34) {      // a dark coat: ink let down with water, so its form still shows
-			tint = mix(tint, vec3(0.27, 0.27, 0.31), 0.30);
-			load = mix(load, 0.92 + 0.45 * (pool - 0.5), 0.62);
-		}
+		float coat = 1.0 - smoothstep(0.26, 0.42, luma(col));      // a dark coat: ink let down with water, so its form still shows
+		tint = mix(tint, vec3(0.27, 0.27, 0.31), 0.30 * coat);
+		load = mix(load, 0.92 + 0.45 * (pool - 0.5), 0.62 * coat);
 		vec3 body = paper * exp(log(tint) * clamp(load, 0.12, 1.35));
 		// a lit edge left almost bare
 		body = mix(body, paper, 0.60 * smoothstep(0.5, 0.95, facing) * smoothstep(0.55, 0.85, len) * smoothstep(0.35, 0.7, pool) * smoothstep(0.2, 0.5, luma(col)));
 		// the sheet's inner dark lines, drawn with the tip; solid dark places (boots, black hair) one wet dark wash
 		vec3 plain = soft / max(softw, 0.0001);
-		float inner = smoothstep(0.40, 0.66, dark) * smoothstep(0.84, 0.97, a1);     // (the sheet's own outline gives way to the brush's)
+		float inner = smoothstep(0.40, 0.66, dark);
+		// (the sheet's own outline gives way to the brush's: only a grey of it is left on the shaded side)
+		inner *= mix(0.62 * smoothstep(0.5, -0.4, facing), 1.0, smoothstep(0.86, 0.985, a2));
 		body = mix(body, mix(ink, plain, 0.35) * (0.9 + 0.35 * pool), inner * 0.92);
 		if (neck < 0.0 || g.y < neck) {     // a face is read by its eyes and mouth: as they are, a little darker
 			float mark = luma(wide / max(widew, 0.0001)) - luma(plain);

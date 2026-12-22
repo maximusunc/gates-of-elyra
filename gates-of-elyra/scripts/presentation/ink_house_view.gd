@@ -1,7 +1,7 @@
 class_name InkHouseView
 extends BuildingView
-## One of Steamhollow's bathhouses in INK WASH: the same y-sorted, walk-behind, fade-when-hidden building as
-## BathhouseView, but its whole front is one painted picture (tools/inkart/steamhollow.py, a picture per bathhouse, baked
+## One of Steamhollow's bathhouses in INK WASH: a y-sorted, walk-behind, fade-when-hidden building like any other, but
+## its whole front is one painted picture (tools/inkart/steamhollow.py, a picture per bathhouse, baked
 ## from this same spec) instead of tiles and rectangles. Chosen when the art's "building" entity has a "picture": a path
 ## whose %s is the building's id. Only the steam from its stack moves. Pure presentation.
 

@@ -133,9 +133,9 @@ func _tick_buildings(delta: float, vis: Rect2, cull: bool) -> void:
 func add_buildings(list: Array, style: ArtStyle) -> Array:
 	var out: Array = []
 	for spec in list:
-		# a spec's "view" picks a dressed-up kind of building (Steamhollow's timber bathhouses)
+		# a spec's "view" picks a dressed-up kind of building (Steamhollow's painted bathhouses)
 		var view := String(spec.get("view", ""))
-		var bv: BuildingView = InkHouseView.new() if InkHouseView.wanted(spec, style) else (BathhouseView.new() if view == "bathhouse" else (CliffView.new() if view == "cliff" else (ShadowScreenView.new() if view == "shadow_screen" else (HouseView.new() if view == "house" else (ArchView.new() if view == "arch" else (RuinLipView.new() if view == "ruin_lip" else BuildingView.new()))))))
+		var bv: BuildingView = InkHouseView.new() if InkHouseView.wanted(spec, style) else (CliffView.new() if view == "cliff" else (ShadowScreenView.new() if view == "shadow_screen" else (HouseView.new() if view == "house" else (ArchView.new() if view == "arch" else (RuinLipView.new() if view == "ruin_lip" else BuildingView.new())))))
 		bv.setup(spec, style)
 		add_child(bv)
 		_buildings.append(bv)
@@ -307,6 +307,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.glow_y = art["glow_y"]
 	tree.sway_gain = art["sway"]
 	tree.foot = float(art.get("foot", -1.0))
+	tree.stump_tex = SpriteSlot.resolve(style.entity("tree"), "stump")
 	tree.shadow_r = float(art.get("shadow", -1.0))
 	if bool(art.get("small", false)):
 		tree.small = true

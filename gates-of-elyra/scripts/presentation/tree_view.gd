@@ -99,6 +99,7 @@ const FALL_TIME := 0.55
 const POOF_TIME := 0.35
 const GROW_TIME := 1.4
 var felled := false
+var stump_tex: Texture2D = null   # the world's own stump (the "tree" entity's "stump"); none: drawn from the palette
 var _fell_at := -100.0      # when it began to topple (in _time)
 var _grow_at := -100.0      # when it began to grow back
 var _shake_at := -100.0     # an axe's last bite (while a chop takes time)
@@ -222,6 +223,10 @@ func _draw() -> void:
 
 ## What's left of a felled tree: a short trunk with its cut face up, rings and all.
 func _draw_stump() -> void:
+	if stump_tex != null:
+		var sz := stump_tex.get_size() * HiArt.scale_of(stump_tex.resource_path)
+		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, 6.0 - sz.y), sz), false)
+		return
 	var bark := style.color("bark") if style != null else Color(0.42, 0.30, 0.20)
 	draw_set_transform(Vector2(0, 4), 0.0, Vector2(1.0, 0.42))
 	draw_circle(Vector2.ZERO, 11.0, Color(0, 0, 0, 0.16))

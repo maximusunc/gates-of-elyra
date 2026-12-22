@@ -125,7 +125,7 @@ var _prop_foot := {}
 var _prop_float := {}
 # These props still animate (flame/glow), so they blit their baked vessel inside their own
 # draw fn and keep the moving part procedural — they're NOT swapped wholesale like static props.
-const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkeeper": true, "carving": true }
+const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkeeper": true, "carving": true, "bronze_bell": true }
 
 # A glowing world's prop LIGHTS (the "prop_lights" entity in a world's art override): per prop type,
 # a soft halo in the prop's own colour — { radius, y, alpha, motes } — so a bloom, a vein of moss or a
@@ -2387,9 +2387,27 @@ func move_interactable(index: int, pos: Vector2) -> void:
 		queue_redraw()
 
 
+var _little_bell: Texture2D = null   # (an ink wash world's own picture of the bell)
+
+
 ## The faint bell: a bronze bell hung by a cord from the arm of a leaning post (`post`), swaying a hair, with
 ## the barest rings spreading from it, as if it were sounding just under what you can hear. `k` scales it.
 func _draw_bronze_bell(base: Vector2, tint: Color, k: float, post: bool) -> void:
+	var pic := _style.entity("props").get("little_bell", "") as String
+	if post and pic != "" and _prop_base.has("bronze_bell"):   # painted: its post, and the bell swinging from it
+		_blit_prop_sprite("bronze_bell", base, Color.WHITE)
+		if _little_bell == null and ResourceLoader.exists(pic):
+			_little_bell = load(pic)
+		var at := base + Vector2(10.0, -30.0)
+		if _little_bell != null:
+			var sz := _little_bell.get_size() * HiArt.scale_of(pic)
+			draw_set_transform(at, sin(_time * 1.1 + _phase_for(base)) * 0.09, Vector2.ONE)
+			draw_texture_rect(_little_bell, Rect2(Vector2(-sz.x * 0.5, 0.0), sz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for j in 2:   # its ringing: a ring of thin ink, spreading and gone
+			var u := fposmod(_time * 0.45 + float(j) * 0.5, 1.0)
+			draw_arc(at + Vector2(0, 9), 9.0 + 17.0 * u, 0.0, TAU, 40, Color(0.55, 0.36, 0.16, 0.42 * (1.0 - u)), 0.7, true)
+		return
 	var wood := Color(0.36, 0.27, 0.20)
 	var hook := base + Vector2(-9.0, -4.0) * k
 	if post:

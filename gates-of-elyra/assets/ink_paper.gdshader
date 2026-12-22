@@ -14,7 +14,7 @@ void fragment() {
 	vec2 world = rect.xy + UV * rect.zw;
 	vec3 s = texture(sheet, world / tile).rgb;
 	// the wet edge wanders with the paper: read the mist a little to one side, by the washes' own slow shapes
-	vec2 off = (vec2(texture(sheet, world.yx / (tile * 0.8)).r, texture(sheet, world / (tile * 0.8) + 0.43).r) - 0.3) * 26.0;
+	vec2 off = (vec2(texture(sheet, world.yx / (tile * 0.8)).r, texture(sheet, world / (tile * 0.8) + 0.43).r) - 0.3) * 13.0;
 	vec3 m = texture(TEXTURE, UV + off / rect.zw).rgb;
 	float g = s.b - 0.5;
 	float a = clamp(m.r + (g * 0.55 + (s.r - 0.35) * 0.16) * m.r * (1.0 - m.r) * 2.2, 0.0, 1.0);
