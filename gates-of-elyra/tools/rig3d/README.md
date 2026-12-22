@@ -9,7 +9,7 @@ game renders them itself, in Godot.
   `docs/rig3d-conventions.md`.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3). `kinds/<kind>.json`
   says how: the sheet's layout, the colour of each region, every coat.
-- `compare_pals.py`: pictures of a bake beside today's sheets, still and moving.
+- `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
 
 Where things go:
 
@@ -117,7 +117,10 @@ python gates-of-elyra/tools/rig3d/compare_pals.py fox C:/temp/fox C:/temp/fox_co
 
 The first renders the model in Godot (a window opens for a moment) and writes the three coats' sheets into
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
-`--out` puts them in the game, once the game can read sheets this sharp (it says so if not).
+`--out` puts them in the game (then re-import: open the project in Godot once, or run it with `--headless --import`). A
+new animal needs `cell`, `density` and `stand_col` in its `data/pals.json` entry first, matching its kind file, as the
+fox has; it says so if they don't match. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
+screen and the icon.
 
 **Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go
 round it. To see another action, select the armature and pick it in the Action editor. Say what looks wrong and from

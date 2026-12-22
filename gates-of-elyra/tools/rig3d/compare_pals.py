@@ -79,7 +79,11 @@ def main(kind_name, baked, out, vale=None):
     for v, variant in enumerate(kind["variants"]):
         rel = kind["out"] % v
         new = Image.open(os.path.join(baked, os.path.basename(rel))).convert("RGBA")
-        pairs.append((variant.get("name", str(v)), Sheet(today(rel), (32, 32), 1),
+        was = today(rel)
+        old_cell, old_density = (32, 32), 1        # the hand-drawn layout...
+        if was.size == new.size:                   # ...or the committed sheet is itself a bake
+            old_cell, old_density = (WIDE[0] * density, WIDE[1] * density), density
+        pairs.append((variant.get("name", str(v)), Sheet(was, old_cell, old_density),
                       Sheet(new, (WIDE[0] * density, WIDE[1] * density), density)))
     tw, th = WIDE[0] * S, WIDE[1] * S
 

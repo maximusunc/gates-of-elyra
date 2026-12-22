@@ -206,11 +206,13 @@ def main():
     kind_json = os.path.join(HERE, "kinds", a.kind + ".json")
     kind = json.load(open(kind_json))
     if a.install:
-        reads = json.load(open(os.path.join(GAME, "data", "pals.json")))["frame"]
-        makes = [n * int(kind.get("density", 1)) for n in kind["cell"]]
+        pals = json.load(open(os.path.join(GAME, "data", "pals.json")))
+        entry = pals["species"].get(a.kind, {})
+        reads = [*entry.get("cell", pals["frame"]), entry.get("density", 1)]
+        makes = [*kind["cell"], kind.get("density", 1)]
         if reads != makes:
-            raise SystemExit("Not installed: these sheets have %dx%d cells and the game reads %dx%d (data/pals.json). "
-                             "Use --out to look at them." % (*makes, *reads))
+            raise SystemExit("Not installed: these sheets have %dx%d cells at density %d and the game reads %dx%d at %d "
+                             "(data/pals.json). Use --out to look at them." % (*makes, *reads))
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)

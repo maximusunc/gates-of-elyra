@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3, the fox, built and awaiting the owner's look)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: the fox is in the game, the other animals next)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -296,8 +296,7 @@ in `art-src/rig3d/`). Built:
 | `docs/rig3d-phase3/fox_in_world.png` | Both standing in the Vale |
 
 Checked with the first fox: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
-feet sit on today's row). They were then taken out again: **the game still shows today's fox** until the owner
-says the new one is right.
+feet sit on today's row). They were then taken out again until the owner said the fox was right (it went in for good later: "In the game", below).
 
 **The fox, second pass.** The owner asked for realistic proportions and movement first, colour later. The body was
 started again:
@@ -332,7 +331,7 @@ Measured: planted paws never slide or sink.
 - **Before it can go in, the game needs two things:** to read a cell size and density per species (`PalSprite` has the
   pieces: `frame`, `scale`; `TrottingFox` and `data/pals.json` assume 32), and a way to draw 2 sheet pixels to the game pixel
   evenly: on a 1080p screen each is 1.5 screen pixels, so plain nearest sampling makes some fatter than others. A small
-  shader that blends only the edge pixels fixes that; the pictures here are drawn that way. `--install` refuses until then.
+  shader that blends only the edge pixels fixes that; the pictures here are drawn that way. (Built since: "In the game", below.)
 - **The owner's look (2026-12-22):** the legs are right. **The front and back views stay straight on**: turning the model
   25 degrees for them, to show some flank, was previewed and turned down.
 - **Then: markings, with the shape left alone** (the owner's choice over a wider body). A red fox's: white cheeks, throat,
@@ -340,12 +339,26 @@ Measured: planted paws never slide or sink.
   brush are the coat's colour but regions of their own, so the baker draws a line where one passes in front of the body;
   `line_step` in the kind's tones sets how small a gap counts. The eyes and nose are a touch bigger, so both eyes survive at
   this size whenever the face is toward you. The arctic and grey coats fill the same areas from their own colours.
-  Pictures: `docs/rig3d-phase3/fox2_front_back.png`, `fox2_colour_angles.png`, `fox2_coats.png`. **Awaiting the owner's look.**
+  Pictures: `docs/rig3d-phase3/fox2_front_back.png`, `fox2_colour_angles.png`, `fox2_coats.png`. The owner is happy with these, and with the back view as it is.
 
-The full test suite has not been run with this fox's sheets in the game.
+**In the game (2026-12-22).** Everywhere a fox is drawn it's this one: your companion, friends' companions, the wild
+ones in the Vale, the first meeting, the loading screen, the icon. `docs/rig3d-phase3/fox_in_game.png` shows it in seven worlds.
 
-**When it goes in:** `bake_pals.py fox --install`, and `tools/gen_pals.py` must then leave the fox alone (it would
-draw over the baked sheets from the old ASCII art). Then the cat, rabbit, wolf and bird the same way.
+- **A species says how its sheet is laid out** (`data/pals.json`): `cell` (game px), `density` (sheet pixels to a game
+  pixel) and `stand_col` (the column it stands still in; a rig's motion frames are all mid-stride). `PalView` turns
+  those into the frame and draw scale everything else already used, so most of the game needed no change. The other
+  four animals have none of them and are drawn exactly as before.
+- **Even pixels:** `CrispPixels` + `assets/crisp_pixels.gdshader`, one material shared by every such animal, one
+  texture read. A world with its own way of drawing visitors (bricks, linework, facets, fine print) still wins.
+- **Read by hand, so fixed by hand:** the HUD's and menu's portraits and Bobbledown's bubbles
+  (`PalView.portrait_rect`), Lanternfold's silhouettes (read at game size), Clickton's bricks (built at game size).
+- **The loading screen's three stages** (`gen_loading.py`, `TrottingFox`) use the new fox, at 2x, so each sheet pixel is
+  one canvas pixel.
+- **`gen_pals.py` leaves any species with a `density` alone**; `bake_pals.py --install` refuses if the registry's
+  layout and the kind's disagree.
+- **Not done:** the trot plays at one rate whatever the speed, as the old one did, so the paws slide at a run.
+
+Next, the cat, rabbit, wolf and bird the same way.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.

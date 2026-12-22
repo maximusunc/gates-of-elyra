@@ -47,6 +47,7 @@ var _time := 0.0
 static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	if look.is_empty() or actor == null:
 		return
+	CrispPixels.undress(actor)   # a world's own look takes the node's one material
 	# Clickton: a `brick` look marks the actor so its sheets are drawn rebuilt out of bricks (BrickLook),
 	# and changes nothing else.
 	if look.has("brick"):

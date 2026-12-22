@@ -9,11 +9,12 @@ extends Control
 ## for a repaint each frame with queue_redraw() while it trots). Pure presentation.
 
 const SHEET_PATH := "res://assets/pals/fox_0.png"
-const CELL := 32          # one sheet cell (data/pals.json "frame")
+const CELL := Vector2(40, 32)   # one sheet cell in game px (data/pals.json, the fox's "cell")
+const DENSITY := 2        # sheet pixels per game pixel (its "density")
 const ROW_RIGHT := 2      # the facing-right row
 const TROT_FRAMES := 8    # move columns 0..7
 const STAND_COL := 8      # the first idle-loop column: the calm standing pose
-const FEET_ROW := 27      # last row of the feet inside the cell (keep in step with gen_loading.py)
+const FEET_ROW := 25      # the row its feet stand on inside the cell, in game px (keep in step with gen_loading.py)
 const FPS := 10.0         # the pal sheets' walk rate
 const SHADOW_W := 17.0    # shade width per pixel of scale (34 at the loading screen's 2x)
 
@@ -34,8 +35,8 @@ func _init(px := 2) -> void:
 
 func _ready() -> void:
 	_tex = load(SHEET_PATH) as Texture2D
-	custom_minimum_size = Vector2(CELL, CELL) * _px
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	custom_minimum_size = CELL * _px
+	CrispPixels.dress(self, { "crisp": true })
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -56,5 +57,5 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, w * 0.5, Color(0.0, 0.0, 0.0, 0.27))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var col := (int(_t * FPS) % TROT_FRAMES) if trotting else STAND_COL
-	var region := Rect2(col * CELL, ROW_RIGHT * CELL, CELL, CELL)
-	draw_texture_rect_region(_tex, Rect2(cx - CELL * s * 0.5, 0.0, CELL * s, CELL * s), region)
+	var region := Rect2(Vector2(col, ROW_RIGHT) * CELL * DENSITY, CELL * DENSITY)
+	draw_texture_rect_region(_tex, Rect2(Vector2(cx - CELL.x * s * 0.5, 0.0), CELL * s), region)

@@ -1641,10 +1641,7 @@ func _pal_frame(species: String, variant: int) -> Dictionary:
 	if info.is_empty() or not (info.get("tex") is Texture2D):
 		return {}
 	var sheet: Dictionary = info["sheet"]
-	var frame: Vector2 = Vector2(sheet.get("frame", Vector2(32, 32))) if sheet.get("frame") is Vector2 else Vector2(32, 32)
-	var rows: Dictionary = sheet.get("rows", {})
-	var row := int(rows.get("right", 0))
-	return { "tex": info["tex"], "region": Rect2(Vector2(0, float(row) * frame.y), frame) }
+	return { "tex": info["tex"], "region": PalView.portrait_rect(sheet, "right") }
 
 
 ## The Return item's label — the world may override it via its "return" block (see _setup_contents),

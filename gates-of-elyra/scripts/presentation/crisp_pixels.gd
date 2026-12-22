@@ -1,0 +1,37 @@
+class_name CrispPixels
+extends RefCounted
+## Dresses a node for the animal sheet it draws. A sheet with more than one pixel to a game pixel ("density" in
+## data/pals.json: the animals baked from 3D rigs) needs assets/crisp_pixels.gdshader to keep its pixels even on
+## screen; every other sheet is drawn with plain nearest sampling, as pixel art always was here.
+##
+## A material is what tells Godot to run a shader on everything a node draws, and a node has only one. A world that
+## redraws its visitors (OtherworldLook) puts its own there, and that one wins: the sheet is then sampled plainly.
+## Everyone shares ONE material, so nothing is made per animal. Pure presentation.
+
+const SHADER := preload("res://assets/crisp_pixels.gdshader")
+static var _mat: ShaderMaterial = null
+
+
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+	return _mat
+
+
+## Call when `node` changes which sheet it draws (PalView.sheet_info's "sheet").
+static func dress(node: CanvasItem, sheet: Dictionary) -> void:
+	var ours := node.material == null or node.material == _mat
+	if bool(sheet.get("crisp", false)) and ours and not node.has_meta("brick_cell"):
+		node.material = material()
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		undress(node)
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## Take the shader off, if it's ours, before a world puts its own look on the node.
+static func undress(node: CanvasItem) -> void:
+	if _mat != null and node.material == _mat:
+		node.material = null
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

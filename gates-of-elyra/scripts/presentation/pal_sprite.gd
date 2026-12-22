@@ -29,14 +29,19 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
 ##         PalView.foot_gaps: the drawn feet land exactly on the origin), hover (px a floater's underside is drawn
-##         above it), size (the species' size, for hover).
+##         above it), size (the species' size, for hover), density (sheet pixels per game pixel, default 1).
 ##
 ## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
 ## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
 	if tex == null:
 		return
-	tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]))   # a brick world draws everyone rebuilt out of bricks
+	# A brick world draws everyone rebuilt out of bricks, at game size: a denser sheet is brought down first, so
+	# its cells are `dense` times smaller in the texture we get back.
+	var dense := 1
+	if ci.has_meta("brick_cell"):
+		dense = maxi(1, int(cfg.get("density", 1)))
+		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), dense)
 	var look: Vector2 = params.get("look", Vector2.DOWN)
 	look = look.rotated(-PerspectiveView.view_yaw)  # SPIKE (Horizon): face relative to the view
 	var speed: float = params.get("speed", 0.0)
@@ -74,8 +79,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		# Offset each drawer's loop by its node id so a flock standing together never blinks in unison.
 		var phase := float(ci.get_instance_id() % 997) * 0.37
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
-	var region := Rect2(col * fw, row * fh, fw, fh)
-	# A smooth "@2x" sheet (Bobbledown's creatures) has cells twice the world size, drawn at `scale` 0.5.
+	var region := Rect2(float(col * fw) / dense, float(row * fh) / dense, float(fw) / dense, float(fh) / dense)
+	# A sheet with 2 pixels to a game pixel ("density": Bobbledown's smooth creatures, the animals baked from 3D
+	# rigs) has cells twice the world size, drawn at `scale` 0.5.
 	var sc: float = cfg.get("scale", 1.0)
 	var dest := Rect2(-fw * 0.5 * sc, cell_bottom(cfg, row) - fh * sc, fw * sc, fh * sc)
 

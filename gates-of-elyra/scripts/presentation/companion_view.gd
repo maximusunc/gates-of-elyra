@@ -745,7 +745,8 @@ func issue_command(command: String, point = null, meta: Dictionary = {}) -> void
 func _ready() -> void:
 	# Crisp pixel art: nearest-neighbour sampling on this node only (matches PlayerView), so a
 	# dropped-in companion sheet stays sharp when scaled, without touching the procedural world.
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# (An animal baked from a 3D rig has its own sampling, chosen when it's worn: CrispPixels, in _set_form.)
+	CrispPixels.dress(self, _form_sheet)
 	if _is_local:
 		_cfg = WorldData.load_json(config_path)
 		# Developer mode grows the bond at the fast rate; switching it mid-session applies at once.
@@ -1017,11 +1018,13 @@ func _set_form(species: String, variant: int) -> void:
 		_form_variant = 0
 		_form_tex = null
 		_form_sheet = {}
+		CrispPixels.dress(self, {})
 		return
 	_form_species = species
 	_form_variant = int(info["variant"])
 	_form_tex = info["tex"]
 	_form_sheet = info["sheet"]
+	CrispPixels.dress(self, _form_sheet)
 
 
 func _apply_movement(intent: Dictionary, delta: float) -> void:

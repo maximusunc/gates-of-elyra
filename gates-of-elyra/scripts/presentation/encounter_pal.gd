@@ -76,7 +76,7 @@ func setup(forms: Array, cfg: Dictionary) -> void:
 
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CrispPixels.dress(self, _sheet)
 
 
 ## The world's barriers, so a wild creature slides around trees/ponds like everyone else.
@@ -250,6 +250,7 @@ func _apply_form(species: String, variant: int) -> void:
 	_variant = int(info["variant"])
 	_tex = info["tex"]
 	_sheet = info["sheet"]
+	CrispPixels.dress(self, _sheet)
 
 
 func _fire_once(key: String) -> bool:

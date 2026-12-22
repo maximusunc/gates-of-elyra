@@ -38,6 +38,7 @@ var _hover := 0.0
 var _anchor_sheet: Dictionary = {}   # what CharacterAnchors.of_animal needs (built once per species)
 var _rows: Dictionary = {}
 var _scale := 1.0  # draw scale: the species' size, halved for a smooth @2x sheet (see _frame_of)
+var _density_px := 1  # sheet pixels per game pixel
 var _smooth := false  # a smooth @2x sheet: linearly filtered (pixel art stays crisp at any size)
 
 var _target_pos := Vector2.ZERO
@@ -86,13 +87,38 @@ static func _sheet_path(reg: Dictionary, species: String, variant: int) -> Strin
 
 ## The cell size and draw scale of a species' sheet: [frame: Array, scale: float]. The scale is the
 ## species' real-world "size" (data/pals.json: a wolf over a fox over a cat, down to a little bird),
-## halved again for a smooth @2x sheet whose cells are twice the world size.
+## divided by the sheet's density (a smooth @2x sheet's cells are twice the world size, and so are a rig-baked
+## animal's). A species may have its own "cell" size in game px, e.g. wider than it's tall for a long tail.
 static func _frame_of(reg: Dictionary, species: String) -> Array:
-	var frame: Array = reg.get("frame", [32, 32])
-	var size := _size_in(reg, species)
+	var entry: Dictionary = (reg.get("species", {}) as Dictionary).get(species, {})
+	var cell: Array = entry.get("cell", reg.get("frame", [32, 32]))
+	var d := _density(reg, species)
+	return [[int(cell[0]) * d, int(cell[1]) * d], _size_in(reg, species) / float(d)]
+
+
+## Sheet pixels per game pixel: 1 for the hand-drawn animals, 2 for a smooth @2x sheet ("hd") or one baked from a
+## 3D rig ("density": 2, still hard-edged pixel art, only finer).
+static func _density(reg: Dictionary, species: String) -> int:
 	if _is_hd(reg, species):
-		return [[int(frame[0]) * 2, int(frame[1]) * 2], 0.5 * size]
-	return [frame, size]
+		return 2
+	return maxi(1, int((reg.get("species", {}) as Dictionary).get(species, {}).get("density", 1)))
+
+
+## The column that shows it standing still: 0 for most sheets; the first idle column for one whose motion
+## frames are all mid-stride ("stand_col": the animals baked from 3D rigs).
+static func _stand_col(reg: Dictionary, species: String) -> int:
+	return maxi(0, int((reg.get("species", {}) as Dictionary).get(species, {}).get("stand_col", 0)))
+
+
+## The square of a sheet that shows the animal standing, facing `facing` ("right", "down", ...): for a portrait.
+## A cell wider than it is tall is trimmed at both sides, so every animal's portrait comes out the same size.
+static func portrait_rect(sheet: Dictionary, facing: String) -> Rect2:
+	var frame: Array = sheet.get("frame", [32, 32])
+	var w := float(frame[0])
+	var h := float(frame[1])
+	var side := minf(w, h)
+	var row := int((sheet.get("rows", {}) as Dictionary).get(facing, 0))
+	return Rect2(float(sheet.get("stand_col", 0)) * w + (w - side) * 0.5, float(row) * h + (h - side), side, side)
 
 
 static func _is_hd(reg: Dictionary, species: String) -> bool:
@@ -103,7 +129,7 @@ static func _size_in(reg: Dictionary, species: String) -> float:
 	return clampf(float((reg.get("species", {}) as Dictionary).get(species, {}).get("size", 1.0)), 0.1, 4.0)
 
 
-## The top of the animal in its sheet's standing front cell (row 0, col 0), in world px from the cell's top at
+## The top of the animal in its sheet's standing front cell (row 0), in world px from the cell's top at
 ## draw size 1: about 3 for a wolf, 17 for a little bird, since each animal is drawn at its own size in the art.
 ## Read off the sheet once per species, so whatever sits over its head (an emote) sits just over it.
 static func head_top(species: String, variant: int = 0) -> float:
@@ -119,14 +145,14 @@ static func head_top(species: String, variant: int = 0) -> float:
 				img.decompress()
 			var fr := _frame_of(reg, species)
 			var frame: Array = fr[0]
-			var used := img.get_region(Rect2i(0, 0, int(frame[0]), int(frame[1]))).get_used_rect()
+			var used := img.get_region(Rect2i(_stand_col(reg, species) * int(frame[0]), 0, int(frame[0]), int(frame[1]))).get_used_rect()
 			if used.size.y > 0:
-				top = float(used.position.y) * (0.5 if _is_hd(reg, species) else 1.0)
+				top = float(used.position.y) / float(_density(reg, species))
 	_head_tops[species] = top
 	return top
 
 
-## The empty cell under the animal's feet in each facing row of its sheet (the rest pose, col 0), in the sheet's
+## The empty cell under the animal's feet in each facing row of its sheet (the standing pose), in the sheet's
 ## own texels: 5 for a cat, 4 for a bird (an @2x sheet's are twice its world px). PalSprite sets the cell that
 ## much (scaled) below the origin, so whatever the art leaves under the paws, the feet stand exactly on it. Read
 ## off the sheet once per species, like head_top, counting only solid pixels. A fly row (a bird in the air) keeps
@@ -147,8 +173,9 @@ static func foot_gaps(species: String, variant: int = 0) -> Array:
 			var fh := int(frame[1])
 			var fly := int((reg.get("species", {}) as Dictionary).get(species, {}).get("fly_row", -1))
 			var rows := mini(img.get_height() / fh, 8)
+			var stand_x := _stand_col(reg, species) * fw
 			for r in rows:
-				var low := lowest_solid(img, Rect2i(0, r * fh, fw, fh))
+				var low := lowest_solid(img, Rect2i(stand_x, r * fh, fw, fh))
 				gaps.append(float(fh - low) if low > 0 and r != fly else -1.0)
 			var stand := float(gaps[0]) if not gaps.is_empty() else 0.0
 			for r in gaps.size():
@@ -198,6 +225,9 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 		"sheet": {
 			"frame": _frame_of(reg, species)[0],
 			"scale": _frame_of(reg, species)[1],
+			"density": _density(reg, species),
+			"crisp": _density(reg, species) > 1 and not _is_hd(reg, species),   # CrispPixels.dress
+			"stand_col": _stand_col(reg, species),
 			"size": _size_in(reg, species),
 			"head_top": head_top(species, variant),
 			"feet": foot_gaps(species, variant),
@@ -236,8 +266,8 @@ var _seeded := false
 
 
 func _ready() -> void:
-	# pixel art stays crisp; a smooth @2x sheet (set up before we entered the tree) stays linear
-	texture_filter = TEXTURE_FILTER_LINEAR if _smooth else TEXTURE_FILTER_NEAREST
+	if _tex == null:
+		texture_filter = TEXTURE_FILTER_NEAREST   # (setup_species, usually called before we enter the tree, chose already)
 	_target_pos = position
 
 
@@ -254,8 +284,11 @@ func setup_species(species: String, variant: int) -> bool:
 	_fh = int(frame[1])
 	_scale = float(fr[1])
 	_smooth = _is_hd(reg, species)
+	_density_px = _density(reg, species)
 	# smooth art stays linearly filtered (it's drawn at half size); pixel art stays crisp
-	texture_filter = TEXTURE_FILTER_LINEAR if _smooth else TEXTURE_FILTER_NEAREST
+	CrispPixels.dress(self, { "crisp": _density_px > 1 and not _smooth })
+	if _smooth:
+		texture_filter = TEXTURE_FILTER_LINEAR
 	_fps = float(reg.get("fps", 10.0))
 	_cols = int(reg.get("move_frames", 8))
 	_rows = reg.get("rows", {})
@@ -370,6 +403,7 @@ func _draw() -> void:
 	PalSprite.draw(self, _tex, { "look": look, "speed": _speed, "time": _time, "bounce": bounce, "squash": squash, "offset": _shy_off }, {
 		"frame": [_fw, _fh],
 		"scale": _scale,
+		"density": _density_px,
 		"fps": _fps,
 		"cols": _cols,
 		"rows": _rows,

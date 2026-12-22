@@ -15,13 +15,14 @@ var _time := 0.0
 
 func _ready() -> void:
 	z_index = 30
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CrispPixels.dress(self, _sheet)
 
 
 ## The sheet the bird is drawn from (CompanionView.form_sheet_info()).
 func set_sheet(info: Dictionary) -> void:
 	_tex = info.get("tex")
 	_sheet = info.get("sheet", {})
+	CrispPixels.dress(self, _sheet)
 
 
 func has_sheet() -> bool:
