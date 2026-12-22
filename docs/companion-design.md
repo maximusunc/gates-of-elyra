@@ -741,8 +741,9 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1, L-2, L-3 and L-7 are built, and so are A-1, A-2, A-4 and A-5 of "Being alive" (below, after L-11); every other item is open.** The owner chooses which to take, one
-at a time, before any of it is designed in detail.
+**Status: L-1, L-2, L-3, L-6, L-7, L-12 and L-13 are built, and so are A-1, A-2, A-4 and A-5 of "Being alive" (below,
+after L-15); every other item is open.** The owner chooses which to take, one at a time, before any of it is designed in
+detail. Liked by the owner, not yet asked for: L-9, L-14 and L-15.
 
 **The goal:** a companion that understands you and is still its own creature. Today it
 reacts well, moment to moment. What it lacks is a memory of specific moments, a model of
@@ -776,6 +777,9 @@ learning that feeds the existing loop: new facts for perception, new considerati
   see only the behaviour that results.
 
 ### L-1 ✅ Form as feeling (built 2026-12; tune by playtest)
+
+(Changed since by L-13: its own animal is now what it is nearly all the time, and a feeling's shape is a visit of a
+minute or two. What follows is L-1 as it was built.)
 
 **Idea:** its shape says how it feels. Before, the autonomous drift fired on a random timer
 and, as bond grew, leaned toward one signature species nearest its temperament. Now the
@@ -1056,7 +1060,7 @@ shows them.
 - **Open:** may it ever *decline* something small (a pet, a form) more than it does
   today? Mechanism #2 already allows a bond-gated "no"; this would add a taste-gated one.
 
-### L-9 ⬜ A private language (experimental)
+### L-9 ⬜ A private language (experimental; the owner likes it)
 
 **Idea:** the pair develops signals only they share.
 
@@ -1070,6 +1074,7 @@ shows them.
   patterns as extra states) and act on them once confident.
 - **Fits:** the brain's `reactions` cues; L-2. Phrases come from the birth seed, so
   nothing extra is saved for its half.
+- **Or it could learn which to use:** try out a few signals, and keep the ones you answer.
 - **Risks:** the most likely to be invisible or confusing. It needs L-2 and L-6 first,
   since without wants it has nothing to say.
 
@@ -1101,6 +1106,132 @@ would care about, phrase sets for L-9, taste profiles for L-8.
 - **Fits:** `gates-of-elyra/tools/`; outputs to `data/`. No runtime or server change.
 - **Risks:** generic or off-tone content; review is the real cost. It multiplies the
   other items and gives nothing without them.
+
+### L-12 ✅ Ways of its own (built 2026-12; tune by playtest)
+
+**The idea, and the owner's go-ahead:** small habits that this companion has and yours alone. A test with
+made-up players had shown that two companions played alike could be told apart no better than by a coin toss:
+it learned about you, but had no character of its own to know it by. ("Yes, let's start with ways of its own.")
+
+**What you see:**
+- **Five it was born with, one of each kind:**
+  - how it walks with you (at your left hand, a few steps in front glancing back, weaving behind you);
+  - how it lies down (turns round twice first, across your feet, its back to you keeping watch);
+  - what it does as you stop or set off (once round you, a last sniff at where you stood);
+  - something growing or living that it can't pass (smells flowers, runs round trees, starts back from water);
+  - something made (says hello to lamps, reads every sign, looks through every doorway).
+- **A few more it picks up**, at about 1, 4, 10, 20 and 40 hours together, each from whatever the two of you have
+  done most of since the last. Fish a lot and it takes to lying down when you cast. Sit a lot and it walks once
+  round you before it settles.
+- **The same each time, and nearly every time its moment comes.** The first two times, a habit ends with a look at
+  you, to see that you saw. As a session goes on its moments come a little less often, so you don't tire of one.
+- **Sit down and it lies down its own way** beside you, once it has come. (Up on a chair or a table it doesn't.)
+- **How it walks shows once it walks close with you**, so a fresh companion's is something you find out later.
+
+**Rules it keeps:**
+- It never starts over anything else: a want, a chain of its own, a rest, an order, a line you have out. Any order
+  ends it at once, and it lets go when you walk off, or hurry.
+- It changes what it does with its own time, never whether it does what you ask.
+- Nothing tells you. The debug readout (Developer mode) lists its habits in plain words, for us.
+
+**How it works:**
+- **The list is `data/ways.json`**: 77 habits in five lists. Each is a sentence ("says hello to lamps") and a few
+  plain steps (go to, look at, circle, hop, wait, start back, lie down). A new one needs no code.
+- **`CompanionWays`** (`scripts/world`, pure, on the self as `ways`, saved) holds every rule. **`WayRunner`** plays the
+  steps from wherever the pair really is; every step ends by itself. **`WayThings`** knows what stands about in a
+  world by kind (lamp, seat, sign, doorway, tree, stone, water...), worked out once from its spec.
+- **Which five** comes from the temperament it was born with, picked once per list and saved. A companion from
+  before there were any finds the ones it would always have had, the first time it is loaded.
+- **Who plays them:** `WayAction` (social band) for moments and things; `RestAction` for lying down; `ComeAction` for a
+  habit about being called, or about you sitting down; the brain itself for how it walks, which moves the place it
+  follows to. That place is kept exactly (`GaitRough` leaves it alone), or it would swing wide at every turn.
+- `SeatDirector` lets it finish, then holds it at rest as before.
+- **Cost:** about 15 microseconds a frame on a desktop, some 7% of its mind's work. The debug readout's facts are now
+  gathered only when someone is looking, which saves about as much.
+
+**Measured** (made-up players, the real mind, no screen):
+
+| | before | with its habits |
+|---|---|---|
+| Two companions told apart from outside after 4 to 5 minutes, bonded, a player who walks about | 52% | 98% |
+| The same, a player who stays put | 39% | 88% |
+| The same, less bonded (0.3), a player who walks about | 55% | 78% |
+| Within 120 px of you, bonded: walks about / stays put / ranges far | 82 / 92 / 72% | 83 / 93 / 74% |
+| Changes of what it's doing, a minute, bonded | 22.1 / 14.5 / 21.7 | 24.3 / 15.0 / 23.3 |
+
+50% is a coin toss. In about 18 minutes with a bonded companion you see three or four of its five habits at least
+three times each.
+
+**Tuning:** the `ways` block in `data/companion.json` (`enabled: false` is exactly as before).
+**Tests:** `test_companion_ways`, `smoke_ways`. Look with `tests/film_companion.gd -- ... ways=light_hello`.
+
+**Not done, or weaker than the idea:**
+- **No poses of their own.** A sniff is standing beside the thing with its nose to it. They will read better as the
+  rig gets poses.
+- **How it lies down shows least** to a player who never sits or stops for long.
+- Friends see them (your companion really moves that way), but their companions don't pick them up yet.
+- Nothing in the game says which habits it has. A page about your companion in the journal would be one place.
+
+### L-13 ✅ Its own animal (built 2026-12; tune by playtest)
+
+**Why:** "I've played a lot and don't know which animal my own companion prefers, so that is not coming across well
+in the game." (The owner, 2026-12-22.) It couldn't have come across. A companion arrived in every world as a random
+animal in a random coat, wore its favourite between 1% and 44% of the time depending on how you play, and changed up to
+70 times an hour. And its favourite moved: it followed how you play, so nearly every grown companion ended up a rabbit
+or a cat.
+
+**What you see:**
+- **It is one animal, in one coat, for good**, from the moment it appears. The first meeting ends with it as that
+  animal, and says so.
+- **Every other shape is a visit.** A feeling (L-1) still takes it into another shape, but only as the feeling begins,
+  only once it has been itself for a while, and only for a minute or two.
+- **Tap its picture:** its own animal comes first in the row of shapes, with a small heart, and every shape is shown in
+  the coat this companion has as it.
+- A shape you ask for is held as before; then it goes back to its own.
+
+**Which animal** comes from the temperament it was born with, by which way each leans, so all five are about as likely
+(over 2,000: fox 467, wolf 453, rabbit 443, bird 356, cat 281). It never changes. A companion from before finds its own
+the first time it is loaded.
+
+| Made-up players, bonded | before: its own animal, changes an hour | now |
+|---|---|---|
+| stays put | 44%, 51 | 91%, 8 |
+| walks about | 13%, 63 | 91%, 9 |
+| ranges far | 28%, 60 | 92%, 9 |
+
+A fresh companion is itself 60 to 75% of the time.
+
+**What it changes in older decisions, for the owner to confirm:** F-1 leaned the signature toward how you play; now it
+is born. L-1's "a clear feeling overrides it while it lasts" is now "as it begins, for a minute or two". A world's
+`form_mood.avoid` still keeps the shape its secret needs out of a feeling's choice, but a companion whose own animal IS
+that shape arrives as it.
+
+**How it works:** `CompanionForm.set_own` / `_come_home`, `CompanionSelf.find_own` (saved as `own`),
+`CompanionView._be_its_own_animal`. **Tuning:** `daemon_form.own` in `data/companion.json` (`enabled: false` restores the
+older rules). **Tests:** `test_own_animal`, `smoke_own_animal`.
+
+### L-14 ⬜ It tries things on you (experimental; the owner likes it)
+
+**Idea:** it does small cheeky things to see what you do, and keeps whatever gets a reaction.
+
+- **What you'd see:** it hides behind a tree to see whether you'll look for it. It sits down in your path. It takes a
+  step away as you go to pet it, and looks back. The ones that make you stop, call or come after it, it does again.
+- **How:** a handful of tries, each a few steps like a habit's (L-12's step player would do), a watch on what you do in
+  the seconds after, and a weight per try (M-3's `liking` is the same shape). One that has become a favourite could
+  become a habit.
+- **Rules:** never in the way of anything you're doing, never while you're hurried, and over the moment you call it.
+- **Open:** what counts as a reaction you enjoyed and not one of annoyance.
+
+### L-15 ⬜ Games it makes up (experimental; the owner likes it)
+
+**Idea:** a small game with a rule, that it starts and you work out.
+
+- **What you'd see:** it creeps up only while you're looking the other way, and freezes when you turn round. It runs to
+  a tree, waits, and runs back when you get there.
+- **How:** a few rules it can pick from and combine (when it may move, where home is, what ends it), a watch on whether
+  you're playing along, and an ending it is happy with either way. The ones you play again it remembers.
+- **Rules:** no score and no failing. Walking off is an answer, and it takes it well.
+- **Open:** how it lets you know a game has begun without telling you.
 
 ### Being alive (added 2026-12, owner's direction)
 
@@ -1313,19 +1444,26 @@ but the tests: the numbers are first guesses to be felt.
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
 4. **Being alive: A-1, A-2, A-4 and A-5.** ✅ Built. Then **A-3** (art).
 5. **L-6 Wants** ✅ Built (show and rest; a play want is not).
-6. **L-4, L-8**, then **L-5**. Then the experimental three, if the earlier ones land.
+6. **L-13 Its own animal** and **L-12 Ways of its own.** ✅ Built.
+7. **L-14, L-9 and L-15**, the experimental three the owner likes. L-14 first: it can use L-12's step player and M-3's
+   liking as they are. L-9 needs something to say, which wants (L-6) now give it.
+8. **L-4, L-8**, then **L-5**.
 
 Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4, A-5 and L-6 are built too. Which next?
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4, A-5, L-6, L-12 and L-13 are built too. Which next?
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.
 4. Is a small find from its time away acceptable, or too like a login reward (L-10)?
 5. ~~Is it acceptable for it to remember other players' companions by opaque id (L-7)?~~ Yes: id and a count.
 6. ~~Should a deeply bonded companion stay nearer?~~ Yes: tuned (A-4, "Closeness").
 7. ~~Should closeness arrive earlier in the bond?~~ No: the owner likes it as a curve (played 2026-12, "feels more alive").
+8. L-12: are five habits at birth the right number, and is there any in the list you'd take out or add?
+9. L-13: is one animal for good right, or should it be able to change, very slowly, with how you play?
+10. L-13: a companion whose own animal is the shape a world's secret needs arrives as it. Fine, or should that world
+    keep it out of that shape?
 
 ---
 

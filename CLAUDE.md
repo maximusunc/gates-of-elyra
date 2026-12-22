@@ -215,20 +215,27 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `nav` block in `data/companion.json` (`enabled:false` restores pure wall-sliding); the debug
 > overlay draws the live route as a polyline.
 
-> **Daemon form (2026-07):** the bonded companion now WEARS one of those real animals and, in the
-> spirit of a His Dark Materials daemon, occasionally shifts into a different one. The species is
-> cosmetic and ephemeral (re-rolled each session, never saved, never touching the brain/bond/grown
-> self), decided by a small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by
-> `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
+> **Its shape (2026-07):** the bonded companion WEARS one of those real animals and now and then shifts
+> into a different one. The species is cosmetic (it never touches the brain/bond/grown self), decided by a
+> small presentation-agnostic `CompanionForm` (`scripts/world`) and drawn by `CompanionView` through the shared `PalSprite` core (refactored out of `PalView`, so pals and the
 > companion draw identically). It IS relayed over the identity packet so a shared world stays coherent
 > (friends see the same animal). Tuned by `daemon_form` in `data/companion.json` (`enabled:false`
 > restores the classic procedural rig, which is still the fallback when no pal art is present).
 >
-> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape now answers the moment, not only a
+> **Its own animal (2026-12, L-13 in `docs/companion-design.md`):** the owner had played a lot and couldn't tell which
+> animal theirs preferred, so every companion is now ONE animal, in one coat, for good (`own` in its self, worked out once
+> from the temperament it was born with; all five about as likely; an older companion finds its own on loading). It is that
+> animal from the moment it appears and 80 to 90% of the time once bonded; every other shape is a visit of a minute or
+> two, as a feeling begins. In the row of shapes (tap its picture) its own comes first with a small heart, and each shape
+> is shown in this companion's coat as it. The first meeting ends with it as its own animal and says which. A shape you ask
+> for is held as before. Tuned by `daemon_form.own` (`enabled: false` restores the older rules). Tests: `test_own_animal`,
+> `smoke_own_animal`.
+>
+> **Form as feeling (2026-12, L-1 in `docs/companion-design.md`):** the shape answers the moment, not only a
 > clock. Pure `FormFeeling` (`scripts/world`) reads calm (you've stopped or sat down: cat, rabbit), lively (you've
 > just arrived, or set off after a rest: bird, fox; it fades) and guarding (apart from you a while, or a dark place:
 > wolf); `CompanionForm.update` takes the feeling, shifts to an animal that answers it (never within 40 s of its last
-> shift), and when the feeling is neutral goes back to its signature animal, more surely with bond. A shape you asked
+> shift; with its own animal on, only as the feeling begins and only for a visit), then goes back to its own. A shape you asked
 > for and a world's `postpone_form_drift` still win. A world's spec can carry `form_mood`: `feelings` adds to a
 > strength there (Underroot and Steamhollow add to guarding), and `avoid` keeps the shape its secret needs out of a
 > feeling's choice, so the place never gives it away. Tuned by `daemon_form.feeling` (`enabled: false` restores the
@@ -292,6 +299,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 > elsewhere only pauses it. A fresh companion never asks; never while you sit or fish. Pure `CompanionWants` (on the
 > self as `wants`, not saved) under `WantAction` (social band). Tuned by `wants` in `data/companion.json` (`enabled:
 > false` turns it off); the debug readout has a "wants:" line. Tests: `test_companion_wants`, `smoke_wants`.
+
+> **Ways of its own (2026-12, L-12 in `docs/companion-design.md`):** small habits that this companion has and yours alone,
+> so you come to know it by them. Five from birth, one of each kind: how it **walks** with you (at your left hand, in front
+> glancing back), how it **lies down** (turns round twice, across your feet), what it does as you **stop or set off**,
+> something growing or living it can't pass (smells flowers, runs round trees), something **made** (says hello to lamps,
+> reads every sign). It picks up a few more over many hours, each from what you do together most (fish, sit, pets, what you
+> look into). The same each time, nearly every time its moment comes; never over anything else it is doing, never in the
+> way of an order. The list is data: `data/ways.json`, 77 habits, each a sentence and a few plain steps, so a new one needs
+> no code. Pure `CompanionWays` (on the self as `ways`, saved) has every rule, `WayRunner` plays the steps, `WayThings`
+> knows what stands about in a world by kind; `WayAction`, `RestAction` and `ComeAction` give them the body, and the brain
+> moves its follow point for how it walks (`exact`, so `GaitRough` leaves it alone). `SeatDirector` lets it lie down its own
+> way before holding it at rest (`lie_down_by_you`). A world names nothing: a new prop type is recognised by the words in
+> its name (`kinds` in `data/ways.json`), and `test_companion_ways` fails if a world has fewer than four kinds of thing.
+> Tuned by `ways` in `data/companion.json` (`enabled: false` turns them off); the debug readout lists its habits in plain
+> words. Tests: `test_companion_ways`, `smoke_ways`; look with `tests/film_companion.gd -- ... ways=<id>`.
 
 > **One mind, and the emotional core (2026-12, M-1 in `docs/companion-design.md`, "One mind"):** the owner's direction
 > for the companion is now feelings, motives, prediction and a model of you as ONE mind (M-1 to M-4), under an **always
@@ -369,7 +391,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > never player-picked — roams a disc centred on the player a little bigger than the screen. Examining
 > a wild one earns a polite "no spark" line and it walks off; examining the true one plays a little
 > bonding ceremony (it stills, meets your eye, bounds over, flickers ecstatically through its shapes,
-> settles with hearts), then the real companion steps out of the flock wearing that very animal, and
+> comes to rest as its own animal with hearts), then the real companion steps out of the flock wearing that very animal, and
 > the bottom-right companion radial appears for the first time. Client-side and personal (a friend
 > just sees your ordinary companion while you search); ambient pals stand aside during the search so
 > every visible animal belongs to it. Built as `EncounterDirector` + `EncounterPal` (presentation)
