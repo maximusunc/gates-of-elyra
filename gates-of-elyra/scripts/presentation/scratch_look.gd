@@ -23,6 +23,7 @@ static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>"
 var _queue: Array = []
 var _wait := 0
 var _tidy := 0.0
+var _drawn_at := -1
 
 
 class Entry extends RefCounted:
@@ -137,6 +138,11 @@ func _process(delta: float) -> void:
 		_tidy = 0.0
 	if _queue.is_empty():
 		return
+	# Go on only once the last row has really been drawn: a minimised window goes on running without drawing anything.
+	var drawn := Engine.get_frames_drawn()
+	if drawn == _drawn_at and DisplayServer.get_name() != "headless":
+		return
+	_drawn_at = drawn
 	var e: Entry = _queue[0]
 	if e.vp == null:   # freed while waiting
 		_queue.pop_front()
