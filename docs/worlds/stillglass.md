@@ -10,7 +10,9 @@ with a server hook for what the server must decide (`server/lib/server/worlds/st
 through the reflections' own water bitmap (`ReflectionLayer.mask()`) and shader (`assets/reflect.gdshader`), so
 everything it adds is clipped to the water you see. Layout, words and numbers are in `tools/gen_stillglass_world.py`
 (the "LIVING BY THE LAKE" section and the spec's `stillglass` block). The art is in
-`gates-of-elyra/tools/pixelart/stillglass.py`, baked by `gen_stillglass.py`. Shots are in `shots/stillglass/`.
+`gates-of-elyra/tools/glassart/stillglass.py`, baked by `gen_stillglass_glass.py` (the world is a glass painting: see
+`docs/world-mediums-design.md`); the items' bag pictures are `gen_stillglass.py`. The lake's edge is one smooth line, the
+spec's `shore`. Shots are in `shots/stillglass/`.
 
 **Skipping stones.** Flat stones lie along the shore (18 of them, south, west and north; each is back for everyone
 five minutes after it's picked up). Three old stone ledges stand at the water's edge. By one, with a stone in your bag,
@@ -55,16 +57,16 @@ the same rule. Your companion watches it pass. It belongs here because it is a r
 - Server: `boat_gift` -> `boat_gift_ok` / `boat_gift_refused` ("gone", "away", "given", "too_soon"). Pure
   `boat_state/2`, held to the client's vectors.
 - Client: `StillLake.boat_state` / `boat_pos`. The boat is drawn flipped through the reflections' shader.
-- Art: `sg_boat.png`, `sg_lily_gift.png`, `items/sg_lily.png`.
+- Art: `glass/boat@3x.png`, `glass/lily@3x.png`, `items/sg_lily.png`.
 
 **A kept night.** About one UTC day in five, never announced, the lake keeps last night's stars all day. The water,
 and only the water, is a deep blue full of stars, with a moon in it and its broken path of light, while the sky and
-the land stay the same pale silver. It is the same for everyone (`DayClock.occasional`). The first time you come to
+the land stay the same. It is the same for everyone (`DayClock.occasional`). The first time you come to
 the water on one, a quiet line says so, and your companion stands at the edge and looks down into it. It belongs here
 because it is the reflection being wrong about the time.
 - Spec: `stillglass.kept_night` (`every`, `salt`, `level`, `lines`), `stillglass.night` (the moon and colours).
-- Client: `StillLake.kept_night`; one quad of `assets/sg_lake_night.gdshader` over the lake, clipped by the water
-  bitmap, hidden (and free) when it's off.
+- Client: `StillLake.kept_night`; one quad of `assets/sg_lake_night.gdshader` over the lake, clipped by
+  the ground's own map of the shore, hidden (and free) when it's off.
 
 **The looking stone.** At the Quiet End, a low flat stone faces out over the lake. Sit on it a few seconds and, on
 your screen only, the lake forgets it is day: the view drifts out over the water, the stars come out round your
@@ -85,5 +87,6 @@ is only in the reflection; the sky above you never changes.
   says and its lily shows only while it's in; a kept night and the looking stone come and go.
 - `server/test/stillglass_living_test.exs`: the committed seed, the boat's vectors, how skips go, then the channel
   skipping stones (a stone taken each time, the first odd skip paid once) and taking the lily.
-- To look at it: `tests/shot_stillglass.gd -- <dir> steps skip odd boat boat_cross pickups kept looking`. Put
+- To look at it: `tests/shot_stillglass.gd -- <dir> steps skip odd boat boat_cross pickups kept looking`, and `bank landing
+  great_oak great_willow stone` for the world itself. Put
   `looking` last, because its night lingers.

@@ -15,6 +15,7 @@ uniform vec2 mask_size = vec2(1.0);
 uniform vec4 silver : source_color = vec4(0.8, 0.88, 0.94, 1.0);
 uniform vec4 tint_mul : source_color = vec4(1.0);
 uniform float silver_mix = 0.28;
+uniform float grey = 0.3;          // how much of its colour an image loses
 uniform float strength = 0.8;
 uniform float wobble = 1.0;        // ripple amplitude in texels
 uniform float wobble_speed = 1.0;
@@ -40,7 +41,7 @@ void fragment() {
 	vec4 t = texture(TEXTURE, uv);
 	vec3 c = t.rgb * vmod.rgb * tint_mul.rgb;
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
-	c = mix(c, vec3(lum), 0.3);
+	c = mix(c, vec3(lum), grey);
 	c = mix(c, silver.rgb, silver_mix + 0.25 * boost);
 	float fade = 1.0;
 	if (fade_len > 0.0) {

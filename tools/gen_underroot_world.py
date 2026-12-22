@@ -573,7 +573,7 @@ HANGOUT = {
         "id": "ur_cairn_row", "center": [924, 693], "label": CAIRN_LABEL,
         "spots": CAIRN_SPOTS, "herbs": 2, "seed_items": ["ur_pebble"], "reach": 30, "notice": 160,
         "kinds": ["river", "slate", "leaning", "mossy", "tall"],
-        "atlas": "res://assets/sprites/ur_cairns.png", "frame": [16, 26], "foot": [8, 23],
+        "atlas": "res://assets/sprites/ur_cairns@3x.png", "frame": [26, 38], "foot": [13, 32],
         "names": {"river": "a cairn of river stones", "slate": "a cairn of slate", "leaning": "a leaning cairn",
                   "mossy": "a mossy cairn", "tall": "a tall cairn"},
         "lore": {"river": "Round grey stones, one on another.", "slate": "Flat slates, stacked as neat as plates.",
@@ -599,7 +599,7 @@ HANGOUT = {
          "reach": 48, "coins": 3, "item": "ur_seed_cake", "count": 1, "per": "day",
          "label": "a seed-cake on the step",
          "lore": "A seed-cake on a leaf, set out on the step for whoever came all this way. The window's lit; someone's home, though they're not answering. You hear a kettle.",
-         "item_name": "a seed-cake", "look": {"sprite": "res://assets/sprites/ur_seed_cake.png", "foot": [7, 8]},
+         "item_name": "a seed-cake", "look": {"sprite": "res://assets/sprites/ur_seed_cake@3x.png", "foot": [11, 13]},
          "show": "always", "notice": 0, "icon": "ur_seed_cake",
          "lines": {"given": "You take the seed-cake, and say thank you to the door. %d coins{item}.",
                    "already": "You've had today's seed-cake. Someone else will be home tomorrow.",
@@ -608,7 +608,7 @@ HANGOUT = {
          "reach": 44, "coins": 4, "item": "ur_thimble_lantern", "count": 1, "per": "day",
          "label": "a thimble lantern",
          "lore": "A lantern no bigger than a thimble, hung on a twig beside the door. They've hung out plenty tonight, for visitors.",
-         "item_name": "a thimble lantern", "look": {"sprite": "res://assets/sprites/ur_tiny_lantern.png", "foot": [2, 13]},
+         "item_name": "a thimble lantern", "look": {"sprite": "res://assets/sprites/ur_tiny_lantern@3x.png", "foot": [6, 24]},
          "show": "always", "notice": 0, "icon": "ur_thimble_lantern",
          "lines": {"given": "You take one of the little lanterns. It's warm. %d coins{item}.",
                    "already": "You've taken a lantern tonight. Leave the rest for the others.",
@@ -621,17 +621,17 @@ UR_LIFE = {
     "lantern_room": {
         "seat_prefix": "ur_lantern_seat_", "rect": LR_RECT, "center": list(LR_CENTER),
         "base": 0.45, "per_sitter": 0.2, "rise": 14.0, "fall": 40.0, "swell": 0.6, "swell_fall": 4.0,
-        "dim_companion": 0.65, "glance_gap": [6.0, 14.0],
+        "dim_companion": 0.80, "glance_gap": [6.0, 14.0],
         "lines": {"sit": "You sit down on a blanket by the cold lantern, and put your light down. The dark comes close, and stays kind.",
                   "worms": "There: one, then three, then more than you can count. Glow-worms, coming out on the roots overhead, the way they do when it's quiet and there's company.",
                   "friend": "Someone is sitting in the Lantern Room. The glow-worms have come out."},
     },
-    "doors": DOORS, "window": [4, -11],
+    "doors": DOORS, "window": [8.5, -7.5],
     "sense": {"notice_range_low": 280.0, "notice_range_high": 560.0, "notice_cooldown_low": 22.0, "notice_cooldown_high": 10.0,
               "notice_hold": 2.5},
-    "window_pocket": {"radius": 46, "warm": 1.0, "within": 700},
+    "window_pocket": {"radius": 64, "warm": 1.0, "within": 700},
     "lamplight": LAMPLIGHT_RULE,
-    "cairn_pocket": {"radius": 44, "warm": 0.35, "within": 520, "max": 4},
+    "cairn_pocket": {"radius": 60, "warm": 0.35, "color": [0.67, 1.0, 0.84], "within": 520, "max": 4},
     "door_lines": {"home": "The round window's lit, and there's a seed-cake on the step. Someone's home today: %s.",
                    "sense": "Your companion stops and looks into the roots, at something warm a long way off. A window, lit, somewhere down there.",
                    "lamplight": "Every little window in the roots is lit tonight. Everyone's home."},
@@ -676,14 +676,17 @@ def ramp(*rows):
 
 
 def tree_variants(names):
-    return [{"trunk": S + "ur_%s_trunk.png" % n, "canopy": S + "ur_%s_canopy.png" % n} for n in names]
+    return [{"sprite": S + "ur_%s@3x.png" % n} if n.startswith("fungus") else
+            {"trunk": S + "ur_%s_trunk@3x.png" % n, "canopy": S + "ur_%s_canopy@3x.png" % n} for n in names]
 
 
 PILLARS = ["pillar_a", "pillar_b", "pillar_c"]
 MOUNDS = ["mound_a", "mound_b"]
 FUNGI = ["fungus_a", "fungus_b"]
 ART = {
-    # a dim, earthy palette: the dark itself is the veil's job, so the art stays readable inside a pocket
+    # the world redraws you: everyone here is scratched out of black too, in their own colours (ScratchLook)
+    "actor_look": {"scratch": {}},
+    # (the palette is only what little is still drawn in code)
     "palette": {
         "ground_top": [0.20, 0.17, 0.16], "ground_bottom": [0.16, 0.14, 0.14],
         "foliage_dark": [0.10, 0.20, 0.20], "foliage_mid": [0.20, 0.36, 0.32], "foliage_light": [0.42, 0.62, 0.52],
@@ -692,89 +695,67 @@ ART = {
     },
     "light": {"shadow_alpha": 0.30, "rim_strength": 0.10},
     "entities": {
-        "portal": {"frame_tint": [0.78, 0.82, 0.70]},
+        "portal": {"render": "sprite", "frame": S + "ur_portal_frame@3x.png", "swirl": S + "ur_portal_swirl@3x.png", "runes": S + "ur_portal_rays@3x.png",
+                   "anchor_y": 84, "fps": 5.0, "halo": False},
+        # SCRATCHBOARD: a black board with the light scratched out of it (ScratchGround): the floor's cuts crowd
+        # together where the light is stronger, each chamber's a little in its own colour, with patches of moss
         "ground": {
-            "render": "pixel", "terrain": S + "ur_terrain.png", "tile": 128,
-            "details": S + "ur_details.png", "details_index": "res://data/ur_details.json",
-            "shade": 0.2,
-            "ramps": {
-                "grass": ramp((0.13, 0.10, 0.10), (0.18, 0.14, 0.13), (0.24, 0.19, 0.17), (0.34, 0.27, 0.22)),
-                "lush": ramp((0.10, 0.17, 0.15), (0.14, 0.24, 0.20), (0.19, 0.31, 0.25), (0.28, 0.42, 0.32)),
-                "meadow": ramp((0.19, 0.15, 0.13), (0.25, 0.20, 0.17), (0.32, 0.26, 0.21), (0.44, 0.36, 0.27)),
-                "dirt": ramp((0.10, 0.08, 0.09), (0.14, 0.11, 0.11), (0.19, 0.15, 0.14), (0.27, 0.21, 0.18)),
-                "sand": ramp((0.26, 0.20, 0.16), (0.34, 0.27, 0.21), (0.42, 0.34, 0.26), (0.55, 0.45, 0.33)),
-                "path": ramp((0.24, 0.19, 0.15), (0.31, 0.25, 0.20), (0.38, 0.31, 0.24), (0.50, 0.42, 0.31)),
-                "worn": ramp((0.16, 0.13, 0.12), (0.21, 0.17, 0.15), (0.27, 0.22, 0.18), (0.38, 0.31, 0.24)),
-            },
-            "accents": [[0.70, 1.0, 0.80]],
-            "patches": {"lush": {"scale": 0.005, "threshold": 0.50}, "meadow": {"scale": 0.006, "threshold": 0.62},
-                        "dirt": {"scale": 0.007, "threshold": 0.70}},
-            "clump": {"scale": 0.009, "dark": 0.34, "light": 0.66},
-            "scatter": {
-                "density": 0.7,
-                "open": [
-                    {"names": ["mosstuft_a", "mosstuft_b"], "weight": 20, "count": [1, 3], "sway": 0.1},
-                    {"names": ["rootlet", "rootlet_b"], "weight": 18, "count": [1, 3]},
-                    {"names": ["pebbles"], "weight": 10, "count": [1, 3]},
-                    {"names": ["stone", "puddle"], "weight": 5},
-                    {"names": ["glowspeck"], "weight": 5},
-                    {"names": ["clayflake", "seedpod", "bone"], "weight": 3},
-                ],
-                "under_trees": {"names": ["rootlet", "stone"], "ring": ["mosstuft_a"]},
-                "path_edge": [],
-                "reeds": [],
-                "lilies": [],
-            },
+            "render": "scratch", "cuts": S + "ur_cuts.png", "tile": 256, "ink": [0.035, 0.035, 0.05],
+            "cut": [0.81, 0.69, 0.57], "moss": [0.40, 0.70, 0.55], "moss_scale": 0.011, "moss_threshold": 0.22,
+            "region_mix": 0.30, "amount": 1.0, "water_cut": [0.56, 0.78, 0.90],
         },
-        "understory": {"render": "sprite", "prefix": S + "ur_understory_", "types": ["fern_a", "fern_b", "stump"], "density": 0.3},
+        "understory": {"render": "sprite", "prefix": S + "ur_understory_", "types": ["fern_a", "fern_b", "tufts", "stump"], "density": 0.9},
         # a few glow-worms drifting in the dark; no butterflies, no clouds, no leaves (there is no sky down here)
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 14, "color": [0.66, 1.0, 0.82], "always": True},
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 14, "color": [0.66, 1.0, 0.82], "always": True, "rays": True},
                          "clouds": {"count": 0}, "leaves": {"rate": 0.0, "colors": [[0.5, 0.4, 0.3]]}},
-        "tree": {"render": "sprite", "sway": 0.1, "variants": tree_variants(PILLARS + MOUNDS + FUNGI)},
-        "pillar": {"render": "sprite", "sway": 0.12, "variants": tree_variants(PILLARS)},
-        "mound": {"render": "sprite", "sway": 0.05, "variants": tree_variants(MOUNDS)},
-        "fungus": {"render": "sprite", "sway": 0.08, "variants": tree_variants(FUNGI)},
-        "great_tree": {"render": "sprite", "sway": 0.08, "variants": tree_variants(["great_root", "great_moss"])},
-        "water": {"render": "sprite", "tile": S + "ur_pool.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "ur_pool.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "ur_pool.png", "world_tile": 64},
-        # the tunnel walls are the maze's hedge slot, here a tangle of roots
-        "hedge": {"render": "sprite", "tile": S + "ur_root_wall.png", "world_tile": 44, "highlight": [0.60, 0.44, 0.30, 0.55]},
+        "tree": {"render": "sprite", "sway": 0.1, "foot": 12, "variants": tree_variants(PILLARS + MOUNDS + FUNGI)},
+        "pillar": {"render": "sprite", "sway": 0.12, "foot": 12, "variants": tree_variants(PILLARS)},
+        "mound": {"render": "sprite", "sway": 0.05, "foot": 12, "variants": tree_variants(MOUNDS)},
+        "fungus": {"render": "sprite", "sway": 0.0, "foot": 12, "variants": tree_variants(FUNGI)},
+        "great_tree": {"render": "sprite", "sway": 0.08, "foot": 48, "variants": tree_variants(["great_root", "great_moss"])},
+        # the tunnel walls are the maze's hedges, here braided roots (ScratchWalls): two strips and the bosses where they meet
+        "hedge": {"strips": {"render": "sprite", "across": S + "ur_wall_h@3x.png", "up": S + "ur_wall_v@3x.png", "knots": S + "ur_wall_knots@3x.png",
+                             "knot_count": 3, "knot_foot": 41}},
         "props": {"extra_types": ["ur_glowmoss", "ur_glowcap", "ur_drip", "ur_rootknot", "ur_stone", "ur_lantern",
-                                  "ur_sprout", "ur_door", "ur_cairn"]},
+                                  "ur_sprout", "ur_door", "ur_cairn", "firefly_jar_table", "root_heart"],
+                  # how far each picture reaches below its prop's point, world px (tools/scratchart/underroot.py)
+                  "foot": {"ur_glowmoss": 30, "ur_glowcap": 21, "ur_sprout": 16, "ur_drip": 14, "ur_rootknot": 15, "ur_stone": 13,
+                           "ur_lantern": 13, "ur_door": 14, "ur_folk_door": 15, "ur_waymark_n": 14, "ur_waymark_s": 14,
+                           "ur_waymark_e": 14, "ur_waymark_w": 14, "ur_blanket": 9, "ur_blanket_b": 9, "ur_flatstone": 4,
+                           "ur_cairn": 13, "firefly_jar_table": 14, "root_heart": 28}},
         "prop_lights": {
-            "ur_glowmoss": {"radius": 34, "y": 3, "alpha": 0.40},
-            "ur_glowcap": {"radius": 30, "y": -3, "alpha": 0.36},
-            "ur_sprout": {"radius": 18, "y": -4, "alpha": 0.30},
+            # no soft halos: a thing's light is scratched round it, and falls on what is near (atmosphere.fog)
+            "ur_glowmoss": {"radius": 34, "y": 3, "alpha": 0.0},
         },
     },
     # held in the same low, cool light: nothing changes down here
     "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "hold": 0.5, "stops": [
-        {"t": 0.0, "tint": [0.86, 0.88, 0.96], "vignette": [0.03, 0.04, 0.08], "vstrength": 0.40},
-        {"t": 1.0, "tint": [0.82, 0.84, 0.94], "vignette": [0.03, 0.04, 0.08], "vstrength": 0.46}]},
+        {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.01, 0.01, 0.02], "vstrength": 0.40},
+        {"t": 1.0, "tint": [0.98, 0.98, 1.0], "vignette": [0.01, 0.01, 0.02], "vstrength": 0.46}]},
 }
 
 ATMOSPHERE = {
-    "day_tint": [0.84, 0.88, 0.96],
+    "day_tint": [1.0, 1.0, 1.0],
     "vignette": {"strength": 0.40, "color": [0.02, 0.03, 0.06]},
     "wind": {"strength": 0.2, "speed": 0.3},
-    "pollen": {"amount": 8, "color": [0.7, 1.0, 0.86]},
+    "pollen": {"amount": 0},   # (the sparks are the fireflies')
     "region_tint_alpha": 0.05,
     "grass": {"max": 0},
-    # the defining feature: the dark. MistVeil, tuned to be nearly black, steady, and cut by pockets of light
+    # the defining feature: the dark. MistVeil as a coloured light multiplied over the board, so black stays black and
+    # only what was scratched out of it is lit: warm by you, green by the moss, violet by the glowcaps
     "fog": {
-        "clear_radius": 52, "fade_radius": 175, "color": [0.015, 0.02, 0.04], "warm": [0.50, 0.95, 0.72],
-        "density": 0.97, "swirl": 0.06, "noise_scale": 0.016, "drift": [1.5, 0.7], "fade_in": 2.5,
-        "light_clear": 0.93, "max_lights": 8, "companion_radius": 76, "friend_radius": 60,
+        "medium": "scratch", "clear_radius": 78, "fade_radius": 205, "ambient": [0.10, 0.105, 0.14],
+        "you_color": [1.0, 0.95, 0.86], "pocket_color": [1.0, 0.92, 0.78], "warm": [1.0, 0.82, 0.50], "fade_in": 2.5,
+        "max_lights": 8, "companion_radius": 90, "friend_radius": 84,
         "lit": {
             "prop_types": {
-                "ur_glowmoss": {"radius": 64, "warm": 0.95, "x": 0, "y": 3},
-                "firefly_jar_table": {"radius": 36, "warm": 1.0, "x": 0, "y": -24},
-                "ur_glowcap": {"radius": 54, "warm": 0.9, "x": 0, "y": -3},
-                "ur_sprout": {"radius": 30, "warm": 0.8, "x": 0, "y": -4},
+                "ur_glowmoss": {"radius": 98, "warm": 0.95, "x": 0, "y": 3},
+                "firefly_jar_table": {"radius": 50, "warm": 1.0, "x": 0, "y": -24, "color": [1.0, 0.86, 0.56]},
+                "ur_glowcap": {"radius": 80, "warm": 0.9, "x": 0, "y": -3},
+                "ur_sprout": {"radius": 44, "warm": 0.8, "x": 0, "y": -4},
             },
             # the way home glows through, so it shows from where you arrive (MistVeil, "portals")
-            "portals": {"radius": 56, "warm": 0.3, "x": 0, "y": -18},
+            "portals": {"radius": 84, "warm": 0.3, "x": 0, "y": -18},
         },
     },
 }
@@ -782,9 +763,7 @@ ATMOSPHERE = {
 # living in Underroot: the new props, and what of them shines through the dark (way-marks faintly, so the turnings read)
 ART["entities"]["props"]["extra_types"] += ["ur_folk_door", "ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w",
                                             "ur_blanket", "ur_blanket_b", "ur_flatstone"]
-ART["entities"]["prop_lights"].update({t: {"radius": 14, "y": -5, "alpha": 0.30} for t in
-                                       ["ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w"]})
-ATMOSPHERE["fog"]["lit"]["prop_types"].update({t: {"radius": 26, "warm": 0.6, "x": 0, "y": -5} for t in
+ATMOSPHERE["fog"]["lit"]["prop_types"].update({t: {"radius": 44, "warm": 0.6, "x": 0, "y": -5} for t in
                                                ["ur_waymark_n", "ur_waymark_s", "ur_waymark_e", "ur_waymark_w"]})
 
 HEADER = ("UNDERROOT - the caves beneath the great tree. A walk-and-wonder cave (no goal, no enemies, no fail states): "
@@ -792,7 +771,7 @@ HEADER = ("UNDERROOT - the caves beneath the great tree. A walk-and-wonder cave 
           "(atmosphere.fog, MistVeil as a darkness) and glow-moss, glowcaps and your companion's own light thin it into "
           "pockets. Nine regions: the Rootfall (where you arrive), the Tangle, the Drip Hall, the Hush Pools, the Glowcap "
           "Garden, the Lantern Room, the Old Stair, Cairn Row and the Heartwood. The tunnel walls are 'hedges' (axis-aligned "
-          "segments the nav grid already understands) drawn as roots through the art block's hedge tile. It RE-SKINS ITSELF "
+          "segments the nav grid already understands) drawn as braided roots (the art block's hedge strips). It is drawn in SCRATCHBOARD and RE-SKINS ITSELF "
           "through its 'art' block (deep-merged over data/art.json). Its secret is the root-heart: see the 'secret' block "
           "(reveal type 'follow': ask your companion to Go look and follow its light). Generated by "
           "tools/gen_underroot_world.py (art: gates-of-elyra/tools/gen_underroot.py) - edit that and re-run, don't hand-tune positions. "

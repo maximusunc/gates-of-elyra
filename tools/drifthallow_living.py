@@ -18,6 +18,7 @@ import random
 
 LRNG = random.Random(0xD41F8)
 S = "res://assets/sprites/"
+WOOD = S + "wood/"
 
 ITEMS = [
     {"id": 1060, "key": "dh_owl_feather", "name": "Owl's Feather", "category": "trinket", "color": [0.78, 0.70, 0.58], "sell": 2},
@@ -34,35 +35,35 @@ ITEMS = [
 TRACK_DEFS = [
     {"key": "hare", "who": "a hare", "item": "dh_hare_tuft", "item_name": "a tuft of white fur",
      "start": (640, 880), "coarse": [(780, 820), (900, 900), (1060, 840), (1180, 930)], "end": (1300, 860),
-     "tint": [0.50, 0.82, 1.0], "sprite": "dh_end_hare", "foot": [11, 7],
+     "tint": [0.07, 0.4, 0.68], "sprite": "end_hare", "foot": [11, 7],
      "sign": "Prints in the snow, in fours: two long, two small, then a gap. Something went bounding east in the night.",
      "label": "a hare's form",
      "lore": "The oval a hare lay in all night, pressed smooth. A tuft of white fur is caught at its rim.",
      "took": "You pick the tuft of fur off the rim of the form. Softer than snow."},
     {"key": "squirrel", "who": "a red squirrel", "item": "dh_pinecone", "item_name": "a pine cone",
      "start": (-640, 860), "coarse": [(-760, 760), (-900, 820), (-1020, 720)], "end": (-1150, 780),
-     "tint": [1.0, 0.58, 0.30], "sprite": "dh_end_squirrel", "foot": [9, 7],
+     "tint": [0.82, 0.4, 0.12], "sprite": "end_squirrel", "foot": [9, 7],
      "sign": "Small paired prints, hop, hop, from tree to tree, as if the ground were the hard part.",
      "label": "a squirrel's table",
      "lore": "A stripped cone core under the pines, and its scales scattered all round: somebody's breakfast. One cone is still whole.",
      "took": "You take the one cone nobody finished. It smells of resin and cold."},
     {"key": "owl", "who": "an owl", "item": "dh_owl_feather", "item_name": "an owl's feather",
      "start": (220, -740), "coarse": [(150, -830), (190, -940), (90, -1010)], "end": (20, -1060),
-     "tint": [0.72, 0.52, 1.0], "sprite": "dh_end_owl", "foot": [17, 8],
+     "tint": [0.42, 0.29, 0.68], "sprite": "end_owl", "foot": [17, 8],
      "sign": "Tiny mouse prints, and a thin line where a tail dragged. They wander off north, in no hurry.",
      "label": "a wing-print",
      "lore": "The mouse prints end where two great wings touched the snow, every feather pressed in. Then the mouse prints go on again, quicker, into a tuft. Everybody got away. A feather is lying in the print.",
      "took": "You lift the feather out of the wing-print. It weighs nothing at all."},
     {"key": "deer", "who": "a deer", "item": "dh_birch_curl", "item_name": "a curl of birch bark",
      "start": (1000, 560), "coarse": [(1110, 430), (1260, 360), (1330, 200)], "end": (1400, 60),
-     "tint": [0.40, 0.88, 0.58], "sprite": "dh_end_deer", "foot": [15, 8],
+     "tint": [0.12, 0.48, 0.31], "sprite": "end_deer", "foot": [15, 8],
      "sign": "Slots in the snow, sharp and paired, a long stride apart. Something tall and careful walked here.",
      "label": "a deer's bed",
      "lore": "A long hollow melted into the snow where a deer lay down for the night, out of the wind. A curl of birch bark it was nibbling lies by its head.",
      "took": "You take the curl of birch bark. It's papery, and pink on the inside."},
     {"key": "stoat", "who": "a stoat", "item": "dh_rosehips", "item_name": "a few rosehips",
      "start": (690, -520), "coarse": [(800, -700), (760, -860), (840, -980)], "end": (920, -1040),
-     "tint": [1.0, 0.42, 0.50], "sprite": "dh_end_stoat", "foot": [9, 7],
+     "tint": [0.78, 0.2, 0.22], "sprite": "end_stoat", "foot": [9, 7],
      "sign": "A quick, looping line of little prints that dives under the snow and comes up again further on.",
      "label": "a stoat's door",
      "lore": "A small dark hole going down under the snow: a stoat's way in. Three rosehips are laid by the door, very neatly.",
@@ -136,9 +137,9 @@ LIFE = {
         "print_life": 120.0, "print_size": 2.2, "show_within": 60.0, "play_interval": 14.0,
         "trails": [{"key": t["key"], "who": t["who"], "item": t["item"], "item_name": t["item_name"],
                     "start": list(t["start"]), "trail": [list(p) for p in t["trail"]], "tint": t["tint"],
-                    "sprite": S + "%s.png" % t["sprite"], "foot": t["foot"],
+                    "sprite": WOOD + "%s@3x.png" % t["sprite"], "foot": t["foot"],
                     "sign": t["sign"], "label": t["label"], "lore": t["lore"], "took": t["took"]} for t in TRACKS],
-        "sign_sprite": S + "dh_track_sign.png",
+        "sign_sprite": WOOD + "track_sign@3x.png",
         "lines": {
             "notice": "Your companion stops and stares at a spot in the snow. Something passed here in the night.",
             "play": "Your companion snuffles along the prints a little way and loses them in a tumble of snow. A fox could read them.",
@@ -169,7 +170,7 @@ LIFE = {
                  "sounds": ["res://assets/audio/dh_ice_sing_%d.ogg" % i for i in range(3)],
                  "lines": {"first": "Out on Glasswater the ice sings: a long falling note, like something very far off answering.",
                            "companion": "Your companion's ears go straight up. It stares out at the ice."}},
-        "clear": {"every": 5, "salt": 23, "near": 520.0, "color": [0.05, 0.10, 0.22], "alpha": 0.66,
+        "clear": {"every": 5, "salt": 23, "near": 520.0, "color": [0.075, 0.14, 0.265], "alpha": 0.94,
                   "lines": {"first": "The wind has swept Glasswater clean in the night. The ice is clear and black, and you can see down into it.",
                             "companion": "Your companion stands right at the edge of the ice, peering down, very still."}},
     },
@@ -196,8 +197,8 @@ LIFE = {
         "spots": [{"id": "dh_snowman_%d" % i, "at": list(p)} for i, p in enumerate(SNOWMAN_SPOTS)],
         "steps": 5, "reach": 44, "idle_s": 600, "stand_s": 1500, "fade_s": 240, "gap_s": 2.5, "coins": 3,
         "roll_s": 1.4, "help_near": 90,
-        "sprite": S + "dh_snowman.png", "frame": [32, 48], "foot": [16, 46],
-        "topper_sprite": S + "dh_snowman_toppers.png", "topper_frame": [20, 14], "topper_at": [10, 13],
+        "sprite": WOOD + "snowman@3x.png", "frame": [32, 48], "foot": [16, 46],
+        "topper_sprite": WOOD + "snowman_toppers@3x.png", "topper_frame": [20, 14], "topper_at": [10, 13],
         "verbs": ["Roll a snowball", "Roll it bigger", "Lift the middle on", "Add a head", "Give it a face"],
         "labels": ["a good patch of snow", "a snowball", "a big snowball", "half a snowman", "a snowman with no face", "a snowman"],
         "lore": [
@@ -239,7 +240,7 @@ LIFE = {
     # ── SKATING: the swept round of Glasswater every day, and the whole lake on clear-ice days. On it you glide (low
     # friction, long slow strides, a coast when you let go); you never fall. Two skaters close together link hands.
     "skate": {
-        "rink": RINK, "lake_inset": 14, "rink_alpha": 0.34,
+        "rink": RINK, "lake_inset": 14, "rink_alpha": 0.66,
         "glide": {"accel": 1.5, "speed": 150.0, "fps": 3.0},
         "mark_life": 150.0, "mark_step": 7.0,
         "pair": {"near": 36.0, "hold": 1.0, "pull": 1.6},

@@ -32,10 +32,13 @@ void fragment() {
 	// each cell's worm shows once the level passes its threshold (a thin scatter: about one cell in three)
 	float thresh = h * 3.0;
 	float on = smoothstep(thresh, thresh + 0.12, level);
-	vec2 at = (c + 0.2 + 0.6 * vec2(h2, h3)) * cell;
+	vec2 at = (c + 0.36 + 0.28 * vec2(h2, h3)) * cell;
 	float d = length(local - at);
-	float dot_a = 1.0 - smoothstep(0.4, 1.4 + h2 * 0.6, d);
-	float halo = (1.0 - smoothstep(0.0, 3.5, d)) * 0.18;
+	// a scratched spark: a small dot, and on about every other one six fine ticks standing off it
+	float dot_a = 1.0 - smoothstep(0.35, 0.8 + h2 * 0.35, d);
+	vec2 off = local - at;
+	float turn = fract((atan(off.y, off.x) + h * 6.2832) * 0.95493);
+	float halo = (1.0 - smoothstep(0.10, 0.24, abs(turn - 0.5) * d * 1.05)) * smoothstep(1.0, 1.2, d) * (1.0 - smoothstep(1.9, 2.3, d)) * 0.6 * step(0.5, h3);
 	float twinkle = 0.55 + 0.45 * sin(time * (0.6 + h3 * 1.2) + h * 6.2832);
 	float ex = min(min(local.x, size.x - local.x), min(local.y, size.y - local.y));
 	float fade = smoothstep(0.0, edge, ex);

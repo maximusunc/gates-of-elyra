@@ -26,6 +26,7 @@ extends WorldKitDirector
 ## glow-worms' two uniforms while they show, the door sense's timer, and the lead while one runs.
 
 const STEP := 0.5
+const WINDOW_LIT := "res://assets/sprites/ur_window_lit@3x.png"
 const DAY_CHECK := 30.0
 const WORMS_NEAR := 700.0
 const SENSE_CLOSE := 120.0
@@ -110,7 +111,7 @@ func configure(data: Dictionary) -> void:
 		kit.hangout.get("_bar").gestured.connect(_on_local_gesture)
 	# the small folk: each door, its window, the find's rule
 	var win := WorldData.to_vec2(_cfg.get("window", [4, -11]))
-	var tex: Texture2D = load("res://assets/sprites/ur_window_lit.png") if ResourceLoader.exists("res://assets/sprites/ur_window_lit.png") else null
+	var tex: Texture2D = load(WINDOW_LIT) if ResourceLoader.exists(WINDOW_LIT) else null
 	for d in _cfg.get("doors", []):
 		var at := WorldData.to_vec2(d["pos"])
 		_doors.append({ "pos": at, "window": at + win, "who": String(d.get("who", "")) })
@@ -284,7 +285,8 @@ func _build_pockets() -> void:
 		_pockets.append({ "pos": _doors[i]["window"], "radius": float(wp.get("radius", 46.0)), "warm": float(wp.get("warm", 1.0)) })
 	var cp: Dictionary = _cfg.get("cairn_pocket", {})
 	for at in _cairns_near:
-		_pockets.append({ "pos": (at as Vector2) + Vector2(0, -16), "radius": float(cp.get("radius", 44.0)), "warm": float(cp.get("warm", 0.35)) })
+		_pockets.append({ "pos": (at as Vector2) + Vector2(0, -16), "radius": float(cp.get("radius", 44.0)), "warm": float(cp.get("warm", 0.35)),
+			"color": WorldData.to_color(cp.get("color", [0.67, 1.0, 0.84])) })
 	if _pockets.size() > MAX_POCKETS:
 		_pockets.resize(MAX_POCKETS)
 
@@ -549,14 +551,13 @@ class GlowWorms extends Node2D:
 		draw_rect(Rect2(Vector2.ZERO, _size), Color.WHITE)
 
 
-## A small folk's round window, lit from inside: the sprite over a soft warm glow (drawn once).
+## A small folk's round window, lit from inside, its light scratched round it.
 class WindowLight extends Node2D:
 	func setup(tex: Texture2D) -> void:
 		if tex != null:
 			var s := Sprite2D.new()
 			s.texture = tex
+			var k := HiArt.scale_of(tex.resource_path)
+			s.scale = Vector2(k, k)
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			add_child(s)
-		queue_redraw()
-
-	func _draw() -> void:
-		SoftGlow.draw(self, Vector2.ZERO, 16.0, Color(1.0, 0.78, 0.45, 0.45), 1.0)

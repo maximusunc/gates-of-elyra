@@ -26,6 +26,13 @@ func material_ref() -> ShaderMaterial:
 	return _mat
 
 
+## Be drawn in the same medium as the one it mirrors (ScratchLook).
+func draw_like(actor: Node) -> void:
+	if actor.has_meta("redrawn_in") and not has_meta("redrawn_in"):
+		set_meta("redrawn_in", actor.get_meta("redrawn_in"))
+		texture_filter = TEXTURE_FILTER_LINEAR
+
+
 ## Feed the pose to draw (the actor's `reflection_pose()`), and which kind of drawing it is.
 func set_pose(kind: String, pose: Dictionary) -> void:
 	_kind = kind

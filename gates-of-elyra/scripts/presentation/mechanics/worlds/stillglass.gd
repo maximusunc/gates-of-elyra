@@ -42,8 +42,6 @@ var send_world: Callable = func(event: String, payload: Dictionary) -> void: Net
 ## The boat's image and the stones' reflections, drawn through the reflections' own shader (clipped to the water,
 ## silvered, rippling).
 class Mirror extends Node2D:
-	const STONE := Color(0.62, 0.66, 0.72)
-	const EDGE := Color(0.30, 0.34, 0.42)
 	var boat_tex: Texture2D
 	var boat_foot := Vector2(18, 19)
 	var boat_pos := Vector2.INF
@@ -52,41 +50,46 @@ class Mirror extends Node2D:
 	var stones: Array = []       # [{ pos (the ground point), h }]
 
 	func _ready() -> void:
-		texture_filter = TEXTURE_FILTER_NEAREST
+		texture_filter = TEXTURE_FILTER_LINEAR
 
 	func _draw() -> void:
 		if boat_tex != null and boat_pos != Vector2.INF:
 			# flipped about its waterline: the hull hangs down into the lake, the lantern lowest of all
 			draw_set_transform(boat_pos, 0.0, Vector2(-boat_face, -1.0))
-			draw_texture(boat_tex, -boat_foot)
+			draw_texture_rect(boat_tex, Rect2(-boat_foot, boat_tex.get_size() * HiArt.scale_of(boat_tex.resource_path)), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if lantern > 0.01:
 				var lp := boat_pos + Vector2(-boat_face * 11.0, 15.0)
-				for k in 4:
-					draw_circle(lp, 2.0 + k * 3.0, Color(1.0, 0.86, 0.56, lantern * (0.5 - k * 0.11)))
+				SoftGlow.draw(self, lp, 15.0, Color(1.0, 0.84, 0.52, lantern * 0.75), 1.0)
+				draw_circle(lp, 1.3, Color(1.0, 0.97, 0.80, lantern), true, -1.0, true)
 		for s in stones:
-			var p: Vector2 = ((s["pos"] as Vector2) + Vector2(0.0, float(s["h"]))).floor()
-			draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 3)), EDGE)
-			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(2, 2)), STONE)
+			Air.draw_stone(self, (s["pos"] as Vector2) + Vector2(0.0, float(s["h"])), true)
 
 
 ## The stones in the air (above the water: not clipped, not silvered).
 class Air extends Node2D:
-	const STONE := Color(0.62, 0.66, 0.72)
-	const LIT := Color(0.86, 0.90, 0.95)
-	const EDGE := Color(0.26, 0.29, 0.36)
-	const SHADOW := Color(0.30, 0.36, 0.46, 0.35)
+	const STONE := Color(0.47, 0.59, 0.66)
+	const LIT := Color(0.93, 0.97, 0.96)
+	const EDGE := Color(0.055, 0.135, 0.175)
+	const SHADOW := Color(0.10, 0.27, 0.36, 0.35)
 	var stones: Array = []       # [{ pos, h }]
 
 	func _draw() -> void:
 		for s in stones:
-			# a flat stone, 4 by 3 with a dark edge so it reads against the pale water, and its shadow on the water
-			var g: Vector2 = (s["pos"] as Vector2).floor()
-			var p: Vector2 = ((s["pos"] as Vector2) - Vector2(0.0, float(s["h"]))).floor()
-			draw_rect(Rect2(g + Vector2(-1, 0), Vector2(3, 1)), SHADOW)
-			draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 3)), EDGE)
-			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(2, 2)), STONE)
-			draw_rect(Rect2(p + Vector2(-1, -1), Vector2(1, 1)), LIT)
+			draw_set_transform(s["pos"], 0.0, Vector2(1.0, 0.36))
+			draw_circle(Vector2.ZERO, 2.4, SHADOW, true, -1.0, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_stone(self, (s["pos"] as Vector2) - Vector2(0.0, float(s["h"])), false)
+
+	## A flat stone, painted: a dark line round it so it reads against the pale water, and its lit top (`down`: its image's,
+	## which is underneath).
+	static func draw_stone(ci: CanvasItem, at: Vector2, down: bool) -> void:
+		var k := -1.0 if down else 1.0
+		ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.58 * k))
+		ci.draw_circle(Vector2.ZERO, 3.2, EDGE, true, -1.0, true)
+		ci.draw_circle(Vector2.ZERO, 2.6, STONE, true, -1.0, true)
+		ci.draw_circle(Vector2(-0.4, -0.8), 1.7, LIT, true, -1.0, true)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # the spec
@@ -96,6 +99,7 @@ var _boat: Dictionary = {}
 var _kept: Dictionary = {}
 var _looking: Dictionary = {}
 var _night_cfg: Dictionary = {}
+var _mirror_cfg: Dictionary = {}     # (atmosphere.reflections)
 var _ledges: Array = []              # [{ id, at, dir }]
 var _route: Array = []               # [Vector2]
 var _posts: Array = []               # [{ post, moor, gift }] (Vector2s)
@@ -170,6 +174,7 @@ func configure(data: Dictionary) -> void:
 	_kept = cfg.get("kept_night", {})
 	_looking = cfg.get("looking", {})
 	_night_cfg = cfg.get("night", {})
+	_mirror_cfg = (data.get("atmosphere", {}) as Dictionary).get("reflections", {})
 	_ledges = []
 	for lg in _skip.get("ledges", []):
 		_ledges.append({ "id": String(lg.get("id", "")), "at": WorldData.to_vec2(lg["at"]), "dir": WorldData.to_vec2(lg["dir"]).normalized() })
@@ -212,7 +217,8 @@ func configure(data: Dictionary) -> void:
 		spr.name = "SgLily_%d" % k
 		spr.texture = lily_tex
 		spr.centered = false
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if lily_tex != null:
+			HiArt.fit(spr)
 		spr.position = at - Vector2(7, 7)
 		spr.visible = false
 		kit.world_art.add_child(spr)
@@ -268,13 +274,16 @@ func _find_layer() -> void:
 	_layer = kit.world_art.get_node_or_null("ReflectionLayer") as ReflectionLayer
 	if _layer == null or not _layer.has_water() or _night == null:
 		return
-	# the reflections' own water bitmap, made into a texture once for our two shaders
+	# the reflections' own water bitmap, made into a texture once for our own mirror
 	var mask := _layer.mask()
 	var tex := ImageTexture.create_from_image(mask.to_image())
 	var r := mask.rect()
 	_night_mat = ShaderMaterial.new()
 	_night_mat.shader = NIGHT
-	_night_mat.set_shader_parameter("water_mask", tex)
+	var ground := kit.world_art.get_node_or_null("GlassGround") as GlassGround
+	if ground != null:
+		_night_mat.set_shader_parameter("shore", ground.shore_tex)
+		_night_mat.set_shader_parameter("shore_rect", ground.map_rect)
 	_night_mat.set_shader_parameter("mask_origin", r.position)
 	_night_mat.set_shader_parameter("mask_size", r.size)
 	for key in ["deep", "high", "star"]:
@@ -291,8 +300,10 @@ func _find_layer() -> void:
 	m.set_shader_parameter("water_mask", tex)
 	m.set_shader_parameter("mask_origin", r.position)
 	m.set_shader_parameter("mask_size", r.size)
-	m.set_shader_parameter("silver", Color(0.50, 0.60, 0.72))
-	m.set_shader_parameter("silver_mix", 0.22)
+	var sv: Array = _mirror_cfg.get("silver", [0.50, 0.60, 0.72])      # the same glass as every other reflection
+	m.set_shader_parameter("silver", Color(float(sv[0]), float(sv[1]), float(sv[2])))
+	m.set_shader_parameter("silver_mix", float(_mirror_cfg.get("silver_mix", 0.22)))
+	m.set_shader_parameter("grey", float(_mirror_cfg.get("grey", 0.3)))
 	m.set_shader_parameter("strength", 0.85)
 	m.set_shader_parameter("wobble", 1.0)
 	m.set_shader_parameter("fade_len", 0.0)
@@ -587,7 +598,8 @@ func _update_boat(delta: float, look: bool) -> void:
 		return
 	_boat_state = StillLake.boat_state(kit.now_ms(), _boat)
 	var info := StillLake.boat_pos(_route, _boat_state)
-	var moved := _boat_info.is_empty() or (info["pos"] as Vector2).distance_squared_to(_boat_info["pos"]) > 0.04 \
+	# (against where it was last DRAWN: against the last frame, a slow boat never moves enough to be redrawn)
+	var moved := _boat_info.is_empty() or (info["pos"] as Vector2).distance_squared_to(_mirror.boat_pos) > 0.04 \
 		or float(info["face"]) != float(_boat_info["face"])
 	_boat_info = info
 	if moved:

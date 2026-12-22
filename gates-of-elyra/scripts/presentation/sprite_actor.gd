@@ -39,6 +39,11 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 			var f: Array = cfg.get("frame", [32, 32])
 			cfg["frame"] = [int(f[0]) / shrink, int(f[1]) / shrink]
 			cfg["scale"] = 1.0
+	elif not raw:
+		var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # a scratchboard world redraws everyone
+		if not redrawn.is_empty():
+			tex = redrawn[0]
+			cfg = redrawn[1]
 	var facing: Vector2 = params.get("facing", Vector2.DOWN)
 	var speed: float = params.get("speed", 0.0)
 	var t: float = params.get("time", 0.0)

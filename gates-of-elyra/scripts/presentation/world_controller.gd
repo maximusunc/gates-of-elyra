@@ -1214,6 +1214,8 @@ func _setup_mist(data: Dictionary) -> void:
 		move_child(veil, get_node("Vignette").get_index())
 		_lantern_radius = float((atmo["fog"] as Dictionary).get("lantern_radius", 220.0))
 		veil.setup(atmo["fog"], data, _player, _walkers, _mist_pockets)
+		if _world_art.scratch_ground() != null:   # a scratched floor is cut more densely where the light is stronger
+			veil.light_receivers.append(_world_art.scratch_ground().light_material())
 
 
 ## Glyphfall's page: one quad in the world, over the ground and under everything that stands on it, that
@@ -1338,15 +1340,31 @@ func _apply_atmosphere(atmo: Dictionary) -> void:
 		mat.set_shader_parameter("strength", _mood_vstr)
 		mat.set_shader_parameter("tint", _mood_vig)
 		# Ohmstead: faint scanlines across the whole picture, in the same full-screen pass as the vignette.
+		# Drifthallow: a print's top edge, wiped by hand from dark to nothing (bokashi), in the same pass.
+		var wipe: Dictionary = atmo.get("bokashi", {})
+		mat.set_shader_parameter("wipe_strength", float(wipe.get("strength", 0.0)))
+		mat.set_shader_parameter("wipe_to", float(wipe.get("to", 0.4)))
+		if not wipe.is_empty():
+			mat.set_shader_parameter("wipe_tint", WorldData.to_color(wipe.get("color", [0.1, 0.2, 0.36])))
+			mat.set_shader_parameter("plank", load(String(wipe["sheet"])))
+		mat.set_shader_parameter("pane", float(atmo.get("pane", 0.0)))   # Stillglass: a sheet of glass over the picture
 		var scan: Dictionary = atmo.get("scanlines", {})
 		mat.set_shader_parameter("scan_strength", float(scan.get("strength", 0.0)))
 		mat.set_shader_parameter("scan_px", maxf(2.0, float(scan.get("spacing", 3.0))))
 
 	var pol: Dictionary = atmo.get("pollen", {})
+	_pollen.visible = int(pol.get("amount", 34)) > 0   # (0: none, where square motes would be out of place)
 	_pollen.amount = maxi(1, int(pol.get("amount", 34)))
 	var pc := WorldData.to_color(pol.get("color", [1.0, 0.96, 0.74]))
 	pc.a = 0.45
 	_pollen.color = pc
+	if pol.has("picture"):   # a world's own mote (Drifthallow's round flakes of paper)
+		var pic := String(pol["picture"])
+		_pollen.texture = load(pic)
+		_pollen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_pollen.scale_amount_min = float(pol.get("min", 0.6)) * HiArt.scale_of(pic)
+		_pollen.scale_amount_max = float(pol.get("max", 1.2)) * HiArt.scale_of(pic)
+		_pollen.color.a = 1.0
 
 
 ## Parse the day→dusk cycle config into sorted stops we can interpolate between.

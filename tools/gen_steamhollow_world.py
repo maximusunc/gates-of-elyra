@@ -19,7 +19,7 @@ override, the secret. Procedural (seeded, so re-running reproduces it): the scat
 kept clear of the boardwalks, buildings, ponds, the landing and the bell. The generator also flood-fills
 the walkable ground and asserts that the spawn reaches the bell and every region.
 
-Art assets come from gates-of-elyra/tools/gen_steamhollow.py. Writes the server seed and the client test
+Art assets come from gates-of-elyra/tools/gen_steamhollow_ink.py. Writes the server seed and the client test
 fixture. Run from the repo root:  python3 tools/gen_steamhollow_world.py
 """
 import json
@@ -33,7 +33,7 @@ BOUNDS_MAX = (1600, 1200)
 PLAYER_SPAWN = [0, 900]
 COMPANION_SPAWN = [-30, 930]
 PORTALS = [
-    {"id": "steamhollow_way_home", "type": "portal", "position": [-160, 900], "color": [1.0, 0.82, 0.58], "label": "the way back to the Vale",
+    {"id": "steamhollow_way_home", "type": "portal", "position": [-160, 900], "color": [1.0, 0.70, 0.42], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 
@@ -433,7 +433,7 @@ HANGOUT = {
          "reach": 50, "coins": 4, "item": "sh_glass_bell", "count": 1, "per": "day",
          "label": "a little glass bell",
          "lore": "A glass wind-bell, blown off somebody's eaves and lost in the moss. Close to, you can just hear it.",
-         "item_name": "a little glass bell", "look": {"sprite": S + "sh_lost_bell.png", "foot": [8, 12]},
+         "item_name": "a little glass bell", "look": {"sprite": S + "ink/lost_bell@3x.png", "foot": [8, 12]},
          "show": "near", "show_within": 64, "notice": 0, "icon": "sh_glass_bell",
          "lines": {"found": "There, in the moss: a little glass bell, still ringing. Now you can hear it too.",
                    "given": "You pick up the little bell, and your companion stops listening, satisfied. %d coins{item}.",
@@ -450,15 +450,15 @@ SH_LIFE = {
     "soak": {"seat_prefix": "sh_soak_", "center": list(SOAK),
              "pocket": {"base": 96, "per": 44, "max": 250, "rise": 4.0, "fall": 40.0, "warm": 0.18},
              "warm_after": 20.0, "steam_seconds": 120.0,
-             "sandals": S + "sh_sandals.png",
+             "sandals": S + "ink/sandals@3x.png",
              "lines": {"in": "You leave your sandals on the edge and slide into the Grand Soak, up to your chin. Oh. Your companion lies down on the warm stones beside you.",
                        "company": "Someone else is in the water with you. Over the Soak, the mist draws back so you can see each other.",
                        "out": "You climb out pink and warm. You're steaming a little in the cool air."}},
     # STEAM-WATCHING: in the Soak a while, the steam over the water makes shapes now and then; the first is your
     # companion's own animal. Only on your screen.
     "steam_watch": {"center": list(SOAK), "toward": 0.55, "spread": 26,
-                    "settle": 7.0, "gap": [10.0, 20.0], "rise": 34.0, "life": 7.0, "scale": 2.4, "alpha": 0.95,
-                    "atlas": S + "sh_steam_shapes.png", "frame": [32, 28],
+                    "settle": 7.0, "gap": [10.0, 20.0], "rise": 34.0, "life": 7.0, "scale": 0.8, "alpha": 0.95,
+                    "atlas": S + "ink/steam_shapes@3x.png", "frame": [96, 84],
                     "shapes": ["fox", "cat", "rabbit", "bird", "wolf", "fish", "teapot", "bell", "moon"],
                     "lines": {"first": "The steam gathers into a shape for a moment: your companion's own, as it happens. Then it's steam again.",
                               "first_other": "The steam gathers into a shape for a moment, and your companion watches it go."}},
@@ -473,7 +473,7 @@ SH_LIFE = {
     # THE FOG BELL: anyone may ring it (Use, or tap it); the server tells everyone in the world; everyone hears it, carried
     # across the whole village, every companion turns toward it, and the mist shivers back from it a while
     "fog_bell": {"at": [FOG_BELL[0], FOG_BELL[1]], "reach": 50, "gap_ms": 6000,
-                 "bell": S + "sh_fog_bell.png", "hang": [-4, -27],
+                 "bell": S + "ink/fog_bell@3x.png", "hang": [-4, -27],
                  "sound": AUDIO + "sh_fog_chime_0.ogg", "volume_db": -4.0, "max_distance": 3400.0,
                  "ripple": {"radius": 240.0, "seconds": 7.0, "warm": 0.35}, "listen_seconds": 6.0,
                  "label": "the fog bell", "prompt": "Ring",
@@ -498,7 +498,7 @@ SH_LIFE = {
     "odd_days": {"every": 6, "salt": 23,
                  "thin": {"density": 0.72, "clear_radius": 72, "fade_radius": 280},
                  "float": {"center": list(SOAK), "count": 9, "inner": 30, "outer": 84, "period": 260.0,
-                           "sprite": S + "sh_float_lantern.png", "pocket": 30, "notice": 220}},
+                           "sprite": S + "ink/float_lantern@3x.png", "pocket": 30, "notice": 220}},
 }
 
 
@@ -555,117 +555,87 @@ def can_reach(seen, x, y, slack=1):
 S = "res://assets/sprites/"
 
 
-def ramp(*rows):
-    return [list(r) for r in rows]
+INK = S + "ink/"
 
 
 def tree_variants(names):
-    return [{"trunk": S + "sh_%s_trunk.png" % n, "canopy": S + "sh_%s_canopy.png" % n} for n in names]
+    return [{"trunk": INK + "%s_trunk@3x.png" % n, "canopy": INK + "%s_canopy@3x.png" % n} for n in names]
 
 
 CEDARS = ["cedar_a", "cedar_b", "cedar_c", "cedar_d"]
 MAPLES = ["maple_a", "maple_b", "maple_c"]
 MISTS = ["mist_a", "mist_b"]
 WILLOWS = ["willow_a", "willow_b"]
+TREE = {"render": "sprite", "shadow": 0}
 ART = {
-    # damp green-grey ground under a warm, dim evening
+    # INK WASH (docs/world-mediums-design.md): paper, thin washes and a brush; bright, with colour kept for warm things
     "palette": {
-        "ground_top": [0.40, 0.52, 0.44], "ground_bottom": [0.32, 0.44, 0.38],
-        "foliage_dark": [0.12, 0.26, 0.24], "foliage_mid": [0.30, 0.46, 0.42], "foliage_light": [0.60, 0.74, 0.64],
-        "bark": [0.30, 0.24, 0.20], "water": [0.36, 0.70, 0.68], "rim": [1.0, 0.90, 0.72],
-        "shadow": [0.08, 0.10, 0.16], "grass": [0.40, 0.52, 0.44], "water_rim": [0.92, 0.99, 0.96, 0.7],
+        "ground_top": [0.93, 0.92, 0.87], "ground_bottom": [0.90, 0.90, 0.85],
+        "foliage_dark": [0.27, 0.36, 0.36], "foliage_mid": [0.62, 0.48, 0.40], "foliage_light": [0.80, 0.72, 0.62],
+        "bark": [0.34, 0.29, 0.27], "water": [0.36, 0.70, 0.68], "rim": [1.0, 0.90, 0.72],
+        "shadow": [0.45, 0.47, 0.52], "grass": [0.60, 0.68, 0.60], "water_rim": [0.20, 0.36, 0.38, 0.6],
     },
-    "light": {"shadow_alpha": 0.22, "rim_strength": 0.16},
+    "light": {"shadow_alpha": 0.22, "rim_strength": 0.0},
+    "actor_look": {"ink": {}},      # everyone is redrawn: washes of their own colours and one brush line (ScratchLook)
     "entities": {
-        "portal": {"frame_tint": [0.92, 0.84, 0.74]},
-        "ground": {
-            "render": "pixel", "terrain": S + "sh_terrain.png", "tile": 128,
-            "details": S + "sh_details.png", "details_index": "res://data/sh_details.json",
-            "shade": 0.2,
-            "ramps": {
-                "grass": ramp((0.26, 0.38, 0.32), (0.32, 0.46, 0.38), (0.38, 0.53, 0.43), (0.52, 0.68, 0.54)),
-                "lush": ramp((0.20, 0.32, 0.28), (0.25, 0.40, 0.33), (0.31, 0.47, 0.38), (0.44, 0.62, 0.48)),
-                "meadow": ramp((0.34, 0.46, 0.38), (0.41, 0.54, 0.44), (0.48, 0.61, 0.50), (0.62, 0.74, 0.60)),
-                "dirt": ramp((0.22, 0.20, 0.22), (0.29, 0.26, 0.27), (0.35, 0.31, 0.31), (0.46, 0.42, 0.40)),
-                "sand": ramp((0.46, 0.50, 0.48), (0.55, 0.60, 0.57), (0.63, 0.68, 0.64), (0.78, 0.82, 0.76)),
-                "path": ramp((0.30, 0.26, 0.24), (0.38, 0.33, 0.30), (0.45, 0.39, 0.34), (0.58, 0.52, 0.45)),
-                "worn": ramp((0.28, 0.38, 0.31), (0.35, 0.46, 0.37), (0.42, 0.53, 0.42), (0.55, 0.66, 0.52)),
-            },
-            "accents": [[1.0, 0.86, 0.60]],
-            "patches": {"lush": {"scale": 0.004, "threshold": 0.50}, "meadow": {"scale": 0.005, "threshold": 0.62},
-                        "dirt": {"scale": 0.006, "threshold": 0.90}},
-            "clump": {"scale": 0.009, "dark": 0.34, "light": 0.66},
-            "scatter": {
-                "density": 0.8,
-                "open": [
-                    {"names": ["mosstuft_a", "mosstuft_b"], "weight": 24, "count": [1, 4], "sway": 0.2},
-                    {"names": ["fern", "sprout"], "weight": 20, "count": [1, 3], "sway": 0.3},
-                    {"names": ["pebbles"], "weight": 8, "count": [1, 2]},
-                    {"names": ["wetstone"], "weight": 5},
-                    {"names": ["mapleleaf", "ginkgo"], "weight": 6},
-                    {"names": ["twig"], "weight": 4},
-                ],
-                "under_trees": {"names": ["twig", "mapleleaf"], "ring": ["mosstuft_a"]},
-                "path_edge": [],
-                "reeds": ["reed"],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "sh_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.6},
-        # a few warm fireflies in the mist; falling maple leaves; no butterflies and no cloud shadows (the mist is the weather)
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 12, "color": [1.0, 0.88, 0.56], "always": True},
-                         "clouds": {"count": 0},
-                         "leaves": {"rate": 0.5, "colors": [[0.84, 0.30, 0.20], [0.92, 0.62, 0.22], [0.70, 0.40, 0.18]]}},
-        "tree": {"render": "sprite", "sway": 0.25, "variants": tree_variants(CEDARS * 2 + MAPLES + MISTS)},
-        "cedar": {"render": "sprite", "sway": 0.2, "variants": tree_variants(CEDARS)},
-        "maple": {"render": "sprite", "sway": 0.3, "variants": tree_variants(MAPLES)},
-        "mist": {"render": "sprite", "sway": 0.3, "variants": tree_variants(MISTS)},
-        "willow": {"render": "sprite", "sway": 0.4, "variants": tree_variants(WILLOWS)},
-        "great_tree": {"render": "sprite", "sway": 0.15, "variants": tree_variants(["great_maple", "great_willow"])},
-        "water": {"render": "sprite", "tile": S + "sh_onsen.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "sh_onsen.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "sh_onsen.png", "world_tile": 64},
-        # a bathhouse is a BuildingView in timber and tile (BathhouseView); boardwalks are plates
-        "building": {"render": "sprite", "wall": S + "sh_wall.png", "roof": S + "sh_roof.png", "slope": S + "sh_slope.png"},
-        "plate": {"render": "sprite", "flat": S + "sh_boards.png", "road": S + "sh_boards_v.png", "stud": S + "sh_boards.png"},
-        "props": {"extra_types": ["sh_lantern", "sh_stone_lantern", "sh_bucket", "sh_stool", "sh_mossrock", "sh_bench",
-                                  "sh_towel_rack", "sh_steam_vent", "sh_jizo", "sh_board", "sh_bell_frame"]},
+        "portal": {"render": "sprite", "frame": INK + "portal_frame@3x.png", "swirl": INK + "portal_swirl@3x.png",
+                   "runes": INK + "portal_ring@3x.png", "anchor_y": 71, "fps": 4.0, "halo": False, "motes": 0},
+        "ground": {"render": "ink", "sheet": INK + "paper.png", "tile": 384, "wash": [0.66, 0.74, 0.66],
+                   "shade": [0.45, 0.56, 0.54], "region_mix": 0.5, "water": [0.30, 0.62, 0.66]},
+        "understory": {"render": "sprite", "prefix": INK + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.8},
+        # maple leaves let go like touches of a brush; no fireflies, butterflies or cloud shadows (the mist is the weather)
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0},
+                         "leaves": {"rate": 0.5, "dabs": True, "colors": [[0.84, 0.30, 0.20], [0.92, 0.56, 0.22], [0.78, 0.38, 0.20]]}},
+        "tree": {**TREE, "sway": 0.25, "variants": tree_variants(CEDARS * 2 + MAPLES + MISTS), "stump": INK + "understory_stump@3x.png"},
+        "cedar": {**TREE, "sway": 0.2, "variants": tree_variants(CEDARS)},
+        "maple": {**TREE, "sway": 0.3, "variants": tree_variants(MAPLES)},
+        "mist": {**TREE, "sway": 0.3, "variants": tree_variants(MISTS)},
+        "willow": {**TREE, "sway": 0.4, "variants": tree_variants(WILLOWS)},
+        "great_tree": {**TREE, "sway": 0.15, "foot": 6, "variants": tree_variants(["great_maple", "great_willow"])},
+        # each bathhouse is one painted picture (InkHouseView), baked from its entry in "buildings"; boardwalks are plates
+        "building": {"render": "sprite", "picture": INK + "%s@3x.png"},
+        "plate": {"render": "sprite", "flat": INK + "boards@3x.png", "road": INK + "boards_v@3x.png", "stud": INK + "boards@3x.png"},
+        "props": {"prefix": INK + "prop_", "little_bell": INK + "little_bell@3x.png",
+                  "extra_types": ["sh_lantern", "sh_stone_lantern", "sh_bucket", "sh_stool", "sh_mossrock", "sh_bench",
+                                  "sh_towel_rack", "sh_steam_vent", "sh_jizo", "sh_board", "sh_bell_frame", "bronze_bell",
+                                  "firefly_jar_table"]},
         "prop_lights": {
-            "sh_lantern": {"radius": 40, "x": 3.5, "y": -13.5, "alpha": 0.46},
-            # the stone lanterns rest as an ember, and burn warm once someone lights one (the lamps): a bigger pool
-            # that flickers a little, and a bright core in the firebox's window
-            "sh_stone_lantern": {"radius": 22, "y": -9, "alpha": 0.22,
-                                 "warm": {"radius": 60, "alpha": 0.56, "color": [1.0, 0.74, 0.42], "flicker": 0.06,
-                                          "core": [0, -15], "core_radius": 5}},
+            # a lamp's light is a stain in the wet paper (the fog's `lit`); the stone lanterns rest dark, and burn warm
+            # once someone lights one (the lamps)
+            "sh_lantern": {"radius": 40, "x": 3.5, "y": -19.5, "alpha": 0.0},
+            "sh_stone_lantern": {"radius": 22, "y": -17, "alpha": 0.0,
+                                 "warm": {"radius": 46, "alpha": 0.30, "color": [1.0, 0.62, 0.30], "flicker": 0.06,
+                                          "core": [0, -17.5], "core_radius": 4}},
         },
     },
-    # held at lamplit dusk: the lanterns are always lit
     "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "hold": 0.8, "stops": [
-        {"t": 0.0, "tint": [1.0, 0.98, 0.95], "vignette": [0.08, 0.10, 0.16], "vstrength": 0.30},
-        {"t": 1.0, "tint": [0.80, 0.78, 0.92], "vignette": [0.10, 0.08, 0.20], "vstrength": 0.46}]},
+        {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.60, 0.56, 0.50], "vstrength": 0.16},
+        {"t": 1.0, "tint": [0.93, 0.91, 0.95], "vignette": [0.45, 0.42, 0.50], "vstrength": 0.24}]},
 }
 
 ATMOSPHERE = {
-    "day_tint": [0.88, 0.86, 0.95],
-    "vignette": {"strength": 0.36, "color": [0.08, 0.09, 0.16]},
+    "day_tint": [1.0, 1.0, 1.0],
+    "vignette": {"strength": 0.16, "color": [0.60, 0.56, 0.50]},
     "wind": {"strength": 0.7, "speed": 0.5},
-    "pollen": {"amount": 14, "color": [1.0, 0.94, 0.80]},
+    "pollen": {"amount": 0},
     "region_tint_alpha": 0.06,
     "grass": {"max": 0},
-    # the defining feature: a drifting mist that leaves you about two steps of clear view (MistVeil)
+    # the defining feature: a drifting mist that leaves you about two steps of clear view (MistVeil). In ink wash it is
+    # bare paper coming back over the drawing
     "fog": {
-        "clear_radius": 40, "fade_radius": 150, "color": [0.80, 0.82, 0.90], "warm": [1.0, 0.80, 0.52],
+        "medium": "ink", "sheet": INK + "paper.png", "tile": 384, "warm": [1.0, 0.62, 0.30],
+        "clear_radius": 40, "fade_radius": 150,
         "density": 0.93, "swirl": 0.35, "noise_scale": 0.011, "drift": [7, 3], "fade_in": 2.5,
         "light_clear": 0.9, "max_lights": 8, "companion_radius": 56, "friend_radius": 46,
         "lit": {
-            "prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -24}, "sh_lantern": {"radius": 36, "warm": 1.0, "x": 3.5, "y": -13.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -9}},
-            "buildings": {"radius": 40, "warm": 0.85, "x": 23, "y": -25},
+            "prop_types": {"firefly_jar_table": {"radius": 36, "warm": 1.0, "y": -26}, "sh_lantern": {"radius": 44, "warm": 1.0, "x": 3.5, "y": -19.5}, "sh_stone_lantern": {"radius": 28, "warm": 0.9, "y": -17}},
+            "buildings": {"radius": 46, "warm": 0.85, "x": 22.5, "y": -27},
             # the way home glows through, so it shows from where you arrive (MistVeil, "portals")
             "portals": {"radius": 56, "warm": 0.3, "x": 0, "y": -18},
         },
     },
-    # steam breathing off every spring, and off the vents
-    "steam": {"color": [1.0, 0.98, 0.96], "alpha": 0.32, "rise": 38, "life": 4.5, "size": 16, "per_radius": 22,
+    # steam breathing off every spring, and off the vents: the colour of the paper
+    "steam": {"color": [0.975, 0.962, 0.925], "alpha": 0.5, "rise": 38, "life": 4.5, "size": 16, "per_radius": 22,
               "vent_types": ["sh_steam_vent"], "vent_puffs": 3},
 }
 
@@ -674,10 +644,10 @@ HEADER = ("STEAMHOLLOW - a bathhouse village lost in fog. A walk-and-soak world 
           "leaves you about two steps of clear view (atmosphere.fog, MistVeil; atmosphere.steam, SteamPuffs). Eight regions: "
           "Lantern Landing (where you arrive), Kettle Row (the bathhouse street), Soak Terraces, Cedar Walk, Drying Green, "
           "Old Springs, Maple Bank and the Stillwater Nook. It RE-SKINS ITSELF through its 'art' block (deep-merged over "
-          "data/art.json): its own damp ground + litter atlas, cedars/maples/willows (tree entries [x, y, kind]), milky "
+          "data/art.json): everything in it is INK WASH (docs/world-mediums-design.md), you included: a paper ground, cedars/maples/willows (tree entries [x, y, kind]), milky "
           "hot-spring water, plate boardwalks, timber bathhouses (buildings with view 'bathhouse'), lantern light. Its secret "
           "is a faint bronze bell: see the 'secret' block (reveal type 'listen'). Generated by tools/gen_steamhollow_world.py "
-          "(art: gates-of-elyra/tools/gen_steamhollow.py) - edit that and re-run, don't hand-tune positions.")
+          "(art: gates-of-elyra/tools/gen_steamhollow_ink.py) - edit that and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Steamhollow'). reveal.type 'listen': a bronze "
                   "bell hangs in the fog, ringing too faintly to hear. When the companion is calm and settled beside the player "

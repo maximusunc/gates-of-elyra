@@ -1,5 +1,9 @@
 # Living in Underroot
 
+> **Redrawn in scratchboard (2026-12):** the whole world is now a black board with the light scratched out of it, and it
+> redraws you, your companion and your friends the same way. Layout, collision, the secret and everything below are
+> unchanged; only the drawing is new. How it works, and the choices open for review: `docs/world-mediums-design.md`.
+
 > **Living in Underroot (2026-12):** the caves beneath the great tree were a secret and a dark maze; now they're
 > somewhere to come back to. The idea that holds it together: **people who come down here leave light and company for
 > whoever comes after.** Five pieces, all from the world kit (`docs/world-kit.md`) and what the game already does, plus
@@ -22,7 +26,7 @@
 >
 > **The small folk's doors:** ten tiny round doors at the maze's dead ends, each with its own household and a line
 > about them (Old Mother Burrow, the Twigwhistles, a beetle-keeper, a mender of cups, ...; props `ur_folk_door`). The
-> folk are never seen. **One of them is home each day**: its round window is lit (`ur_window_lit` plus a soft glow) and
+> folk are never seen. **One of them is home each day**: its round window is lit (`ur_window_lit`, its light scratched round it) and
 > a **seed-cake** sits on the step (a kit daily find, `small_folk`, a `DayClock` shuffle so each door is home once in
 > ten days). Take it for **3 coins** and a **seed-cake** (1401, sells for 2), once a UTC day. The lit window **thins the
 > dark** round it (a pocket in `MistVeil`), and your companion, from a long way off, **stops and looks into the roots
@@ -39,7 +43,7 @@
 > (16 `pickups`, back 5 minutes after you take one). A flat stretch east of the Rootfall has nine flat stones
 > (`ur_flatstone`). By a free one with two pebbles, Use says **Stack** (the director's `place_action` over the kit's
 > "Plant"): the server takes them and a little **cairn** starts for everyone. It's the kit's shared bed, re-skinned
-> (`hangout.garden`, `seed_items: ["ur_pebble"]`, the `ur_cairns.png` atlas): it rises stone by stone over the hour,
+> (`hangout.garden`, `seed_items: ["ur_pebble"]`, the `ur_cairns@3x.png` atlas): it rises stone by stone over the hour,
 > and when it's finished a **glow-worm comes to live on top**, so an open cairn is a small light in the dark (the
 > director adds a pocket; at most four nearby). Five kinds (river stones, slates, a leaning one, a mossy one, a tall
 > one), and each has a mossy tag with its builder's name. One a day each, like the Night Garden; nothing is pressed into
@@ -54,7 +58,7 @@
 > the lead go if you push ahead). A Call ends it, a Pet is enjoyed, and it yields to the secret's own lead if that's on.
 >
 > Files: `scripts/presentation/mechanics/worlds/underroot.gd` (the director), `scripts/world/ur_almanac.gd` (pure
-> rules), `assets/ur_glowworms.gdshader`, art in `tools/pixelart/underroot.py` (baked by `gates-of-elyra/tools/gen_underroot.py`).
+> rules), `assets/ur_glowworms.gdshader`, art in `tools/scratchart/underroot.py` and the item icons in `tools/pixelart/underroot.py` (baked by `gates-of-elyra/tools/gen_underroot.py`).
 > Tests: `test_ur_almanac`, `smoke_underroot_living` (and `smoke_underroot` for the secret, untouched),
 > `server/test/underroot_living_test.exs`. Look with
 > `tests/shot_underroot.gd -- <dir> room room_empty door door_far lamplight cairns marks lead`; shots in
