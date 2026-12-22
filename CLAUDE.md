@@ -648,15 +648,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > steps of clear view. Reached through the Gateway (featured). The fog is `MistVeil` (a world-space shader rendered small into a SubViewport and stretched over the view on a camera-following layer, with every lantern/door baked once into a light mask,
 > `assets/mist.gdshader`, tuned by the spec's `atmosphere.fog`); lanterns, lit doors, your companion and friends
 > each thin it into a small pocket, so it stays cozy and navigable. Steam is `SteamPuffs` (`atmosphere.steam`).
-> Bathhouses are `BathhouseView` (a `BuildingView` in timber and tile, spec `"view": "bathhouse"`); boardwalks
+> Everything is **ink wash** (see "Each world in its own medium"). Bathhouses are `InkHouseView` (one painted picture each, spec `"view": "bathhouse"`); boardwalks
 > are `plates`. **Secret:** a little bronze bell, ringing too faintly for you to hear, in the north-west. Only
 > your companion hears it, and only when it is calm and settled beside you (you still or slow, it close and
 > standing easy); its gaze turns toward the sound and its ears prick, and that body language is the only
 > compass (no arrow, no marker). Bond shapes the hearing range, how fast it settles and how true its aim is; the
 > bell shows through the mist only up close. New reveal type `listen` (server checks "this world, standing at
 > it"). Pure `ListenGuide` (`scripts/world`, tested) over `ListenDirector` (`mechanics/`), and
-> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow.py`
-> over `tools/pixelart/steamhollow.py`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
+> `CompanionView.listen_toward` (a pose that never stops the body). Art: `gates-of-elyra/tools/gen_steamhollow_ink.py`
+> over `tools/inkart/`; layout, lore and the secret: `tools/gen_steamhollow_world.py`. Every
 > finer choice is listed, open for review, in `docs/home-world-and-secrets-design.md` ("Steamhollow").
 
 > **Hollowsong (2026-11):** an **echo canyon** at sunset (3600x2600): banded red cliffs, wind-carved arches
@@ -707,6 +707,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`ScratchWalls`, the hedge entity's `strips`); and everyone's sheet redrawn once on the GPU and kept (`ScratchLook`,
 > `actor_look.scratch`). No soft halos there: light is scratched round a thing. HUD and item icons are unchanged. Look with
 > `tests/shot_underroot.gd`.
+> **Steamhollow is ink wash, and bright:** the mist is bare paper coming back over the drawing (`MistVeil`, `"medium":
+> "ink"`, `assets/ink_mist.gdshader` + `ink_paper.gdshader`), lamps are colour bled into it, colour is kept for warm
+> things, hot water and people; one ground shader (`InkGround`), everyone redrawn by the same step (`actor_look.ink`,
+> `assets/ink_actor.gdshader`). `@3x` art in `assets/sprites/ink/`. Look with `tests/shot_steamhollow.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

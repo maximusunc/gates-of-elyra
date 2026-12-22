@@ -653,8 +653,8 @@ companion's body language as the only compass, "calm and settled" as the conditi
 pitch; if any of it is wrong, say so and it is data or a small edit.
 
 **What it is.** `server/priv/world_seeds/steamhollow.json` (and the test fixture) from
-`tools/gen_steamhollow_world.py`; art from `gates-of-elyra/tools/gen_steamhollow.py` over
-`tools/pixelart/steamhollow.py`; catalog id `aaaaaaaa-…`, slug `steamhollow`, listed and featured, with the
+`tools/gen_steamhollow_world.py`; art from `gates-of-elyra/tools/gen_steamhollow_ink.py` over
+`tools/inkart/` (it was pixel art until 2026-12; now ink wash, `docs/world-mediums-design.md`); catalog id `aaaaaaaa-…`, slug `steamhollow`, listed and featured, with the
 standard small portal home in view of the arrival spot.
 
 **The secret: reveal type `listen`.** Spec shape (`secret.reveal`): every number of the hearing (see below), a
@@ -710,7 +710,7 @@ is the ordinary claim. Code: pure `ListenGuide` (`scripts/world`, tested), prese
     gold, cedars teal; milky turquoise water. Visitors are NOT re-lit. A few always-on warm fireflies, falling
     maple leaves, no butterflies and no cloud shadows (the mist is the weather). Its own terrain/detail atlas and
     `sh_` props, trees, tiles; no shared art edited.
-13. **Bathhouses.** `BathhouseView` extends `BuildingView` (so it is y-sorted, walk-behind and fades when you
+13. **Bathhouses.** `InkHouseView` (once `BathhouseView`, in pixel tiles) extends `BuildingView` (so it is y-sorted, walk-behind and fades when you
     are hidden), swapping the brick windows, door and chimney for glowing paper screens, a noren curtain, a
     swaying paper lantern and a steaming stack; chosen by a spec's `"view": "bathhouse"` (a 2-line hook in
     `Scenery.add_buildings`). Footprints collide through the existing `Solids.rect_solids`.

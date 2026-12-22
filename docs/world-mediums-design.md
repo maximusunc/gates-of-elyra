@@ -11,15 +11,15 @@
 - **The world redraws you.** Players, companions and creatures are redrawn in the world's medium, keeping their own
   shape, pose, clothes and colours. You're still yourself, as that world would draw you.
 - **Underroot is scratchboard**, and it's built (below).
-- **Steamhollow stays bright** when it's redrawn as ink wash: the bare paper is the mist, "closer to steam anyway".
+- **Steamhollow is ink wash, and bright**, and it's built (below): the bare paper is the mist, "closer to steam anyway".
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; only Underroot was asked for)
+## Proposed (liked as a direction; Underroot and Steamhollow were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
 | The Vale | painted storybook | the home page of the book |
-| Steamhollow | ink wash, bright | the mist is bare paper |
+| Steamhollow | **ink wash, bright (built)** | the mist is bare paper |
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
 | The Maze | embroidered tapestry | the twine, the hedges |
@@ -47,29 +47,21 @@ related one.
    Walking costs nothing extra, and the cuts belong to the sheet, so they don't crawl. Faces are kept clean, with the
    eyes and mouth left as ink.
 
-## Steamhollow in ink wash: ONE VIEW, for the owner to judge (not in the game yet)
+## How Steamhollow does it (ink wash, built)
 
-The village street, in the real game: `docs/worlds/shots/steamhollow/steam_ink_village.png`. Take it again, or see another
-place, with `tests/shot_steamhollow.gd -- <dir> ink village`. The settings are an overlay,
-`tests/world_fixtures/steamhollow_ink.json`; the live world doesn't use any of it.
+The owner judged one view first (the village street), asked for the circle you can see in to stay as it always was, and
+said yes to the rest. `docs/worlds/shots/steamhollow/` has the pictures; take them again with
+`tests/shot_steamhollow.gd -- <dir> <stages>`.
 
 - **The mist is bare paper** (`MistVeil`, `"medium": "ink"`; `assets/ink_mist.gdshader` measures it small,
-  `assets/ink_paper.gdshader` paints it in the paper's grain). Lamps are drops of colour bled into it.
+  `assets/ink_paper.gdshader` paints it in the paper's grain): things far off are paler, then not drawn at all. Lamps are
+  drops of colour bled into it. The circle round you is unchanged (`clear_radius` 40, `fade_radius` 150).
+- **Colour is kept for warm things**, the hot water and the people; the rest is grey and a little green.
 - **The ground is one shader** (`InkGround`, `assets/ink_ground.gdshader`): paper, pale washes, flicks of grass, hot water.
 - **Each bathhouse is one painted picture** (`InkHouseView`), baked from its own spec.
-- **Everyone is redrawn** by the same step as Underroot (`ScratchLook`, `actor_look.ink`, `assets/ink_actor.gdshader`).
-- **Art:** `gates-of-elyra/tools/gen_steamhollow_ink.py` over `tools/inkart/`.
-- You see further than today (`clear_radius` 78 and `fade_radius` 250, from 40 and 150), so the drawing shows.
-
-Still to do if it's liked: the great trees, portal, bell, jizo, vents, towel racks, floating lanterns, steam shapes, the
-secret, lit way-lights, dusk, a speed check, and the web pack.
-
-The HUD, panels and item icons are unchanged in every world.
-
-## Open for review (choices made while building)
-
-- How dark it is: `clear_radius` 78, `fade_radius` 205, `ambient` in `atmosphere.fog` (`tools/gen_underroot_world.py`).
-  It is a little more open than the pixel version, so the drawing can be seen.
-- Where walls meet, the roots pile into an arched knot.
-- Companions keep today's 32 px shapes, smoothed. Their detail is limited until they have a rig.
-- What you hold (rod, axe, lantern) and small effects (hearts, sparkles) are still drawn the old way.
+- **Everyone is redrawn** by the same step as Underroot (`ScratchLook`, `actor_look.ink`, `assets/ink_actor.gdshader`):
+  washes of their own colours and one brush line, heavier on the shaded side.
+- **Small things follow:** the bell's ringing is a ring of thin ink, a soaker's ripples are brush strokes, falling leaves
+  are dabs (`ambient_life.leaves.dabs`), a felled tree leaves a painted stump (the tree entity's `stump`).
+- **Art:** `gates-of-elyra/tools/gen_steamhollow_ink.py` over `tools/inkart/` (name pieces to bake only those). The old
+  pixel art is gone, except the glass bell's item icon (HUD and item icons stay as they are in every world).
