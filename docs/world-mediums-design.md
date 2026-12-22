@@ -17,7 +17,7 @@
 - **Ebbmere is watercolour**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass and Ebbmere were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere and Hollowsong were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -26,7 +26,7 @@
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
 | The Maze | embroidered tapestry | the twine, the hedges |
-| Hollowsong | pastel on sandpaper | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
+| Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
 | The Riverbank | watercolour | the same, with a river |
@@ -141,22 +141,28 @@ again with `tests/shot_ebbmere.gd -- <dir> <stages>`.
 - **Cost** (desktop, software rendering, the same four places): about 38 ms a frame against 31 for the pixel version, less than
   half the draw calls, about 30 to 40 MB more graphics memory. Not measured on the web build or a phone.
 
-## Hollowsong in pastel on sandpaper (one view, waiting for the owner)
+## How Hollowsong does it (pastel on sandpaper, built)
 
 A travel poster was painted first (commit 34980938); the owner found it a little too close to the other redrawn worlds and asked for
-something grittier, like sandpaper. So: **chalk pastel rubbed over dark sandpaper**. One view is painted (the Great Arch) for
-judging; **the game itself is unchanged**. Look with `tests/shot_hollowsong.gd -- <dir> grit grit_quiet`; the pictures are
-`docs/worlds/shots/hollowsong/grit_one_view*.png`.
+something grittier, like sandpaper. So: **chalk pastel rubbed over dark sandpaper**, judged in one view (the Great Arch), then a yes
+to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them again with
+`tests/shot_hollowsong.gd -- <dir> <stages>`.
 
 - **Nothing is flat and no edge is cut.** Colour stays on the paper's high grains and the dark shows between them
-  (`assets/grit.gdshaderinc`, shared by the ground, the cliffs and the echoes). Edges crumble along the same grains.
+  (`assets/grit.gdshaderinc`, shared by the ground, the cliffs, the cave and the echoes). Edges crumble along the same grains.
 - **You can see which way the stick was dragged:** along the rock's bands, down its shade, in long sweeps over the sand.
 - **A low sun in the west:** rock lit on its left, violet on its right, long shadows dragged lightly so the sand glints through. One
-  sun for the whole world, so the light would not move through the day.
-- **The cliffs** (`CliffView`'s `Pastel`, `assets/grit_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are
-  the walls you bump into and the walls the echoes come off.
-- **An echo is chalk** rubbed on the picture, wearing away as it goes (`EchoRipples.chalk`, `assets/grit_chalk.gdshader`).
+  sun for the whole world, so **the light no longer moves through the day.** The slabs' private dusk still does.
+- **The cliffs** (`CliffView`, `assets/grit_cliff.gdshader`) keep their footprints, heights, tiers and arches: those are the walls
+  you bump into and the walls the echoes come off. Each is one quad, and where its bands of rock start is worked out once.
+- **An echo is chalk** rubbed on the picture, wearing away as it goes (`EchoRipples.chalk`, `assets/grit_chalk.gdshader`); the wrong
+  one is violet with a dark edge. Harp strings and swifts are the same chalk. The cave is `assets/grit_cave.gdshader`.
 - **You** keep your own warm colours, with finer grain than the world and a dark rim so you stay easy to find
   (`actor_look.grit`, `assets/grit_actor.gdshader`).
-- **Not painted yet:** cottonwoods, the great trees, ledges, slabs, the cave, the portal, things to pick up, bushes, swifts, the violet
-  wrong echo, and the slabs' dusk. Speed is not measured yet.
+- **The portal's light is turquoise,** the colour of the seeps; its old gold vanished against the sand.
+- **Art:** `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/` (name pieces to bake only those). The old pixel art is
+  gone; the bag's pictures keep it, and the keepsake at home is unchanged. The layout and every wall are as they were. The
+  falling leaves, dust motes and drifting cloud shadows are gone.
+- **Cost** (desktop, software rendering, the same five places): about 39 ms a frame against 44 for the pixel version (one place, the
+  tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
+  memory. Not measured on the web build or a phone.

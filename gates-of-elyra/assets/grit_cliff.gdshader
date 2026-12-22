@@ -10,6 +10,7 @@ uniform sampler2D sheet : repeat_enable, filter_linear;      // R slow noise, G 
 uniform vec4 body;                   // half width, depth, wall height, seed
 uniform vec4 tier_a;                 // a smaller mass on top: half width, depth, foot (y), height (0: none)
 uniform vec4 tier_b;
+uniform float strata[51];             // where each band starts, px up its mass: 17 for the body, then for each tier (CliffView.Pastel)
 uniform vec3 arch;                   // x0, x1, height (0: none)
 uniform vec3 cream = vec3(1.0, 0.925, 0.775);
 uniform vec3 sand = vec3(0.930, 0.690, 0.430);
@@ -44,7 +45,7 @@ vec3 shade_ink(int i) {
 }
 
 // the mass standing at `foot`, laid over what is already there
-vec4 mass(vec2 p, vec4 under, float hw, float dep, float foot, float h, float seed, vec4 on_top, float fine, float dot_) {
+vec4 mass(vec2 p, vec4 under, float hw, float dep, float foot, float h, float seed, int first, vec4 on_top, float fine, float dot_) {
 	float x = p.x;
 	float y = foot - p.y + 4.0 * (texture(sheet, vec2(p.x / 150.0, 0.3 + seed)).b - 0.15);
 	if (h <= 0.0 || abs(x) > hw || y < 0.0 || y > h + dep) {
@@ -56,14 +57,11 @@ vec4 mass(vec2 p, vec4 under, float hw, float dep, float foot, float h, float se
 	float base = 0.0;
 	float high = 0.0;
 	int k = 0;
-	for (int i = 0; i < 16; i++) {
-		high = rnd(float(i), seed + 1.0) < 0.4 ? 3.5 + 4.0 * rnd(float(i), seed) : 14.0 + 22.0 * rnd(float(i), seed);
-		k = i;
-		if (yy < base + high) {
-			break;
-		}
-		base += high;
+	while (k < 15 && yy >= strata[first + k + 1]) {
+		k++;
 	}
+	base = strata[first + k];
+	high = strata[first + k + 1] - base;
 	float up = clamp((yy - base) / high, 0.0, 1.0);
 	float fk = float(k);
 	// (a mesa: wide at the foot, stepping in as it goes up)
@@ -138,7 +136,7 @@ void fragment() {
 	float dot_ = tooth(at_);
 	// (everything is looked up a little off, by the grain under it: that is what crumbles the edges)
 	vec2 p = at_ + vec2(dot_ - 0.5, tooth(at_.yx + 40.0) - 0.5) * vec2(3.0, 2.6);
-	vec4 c = mass(p, vec4(plum, 0.0), body.x, body.y, 0.0, body.z, body.w, tier_a, fine, dot_);
+	vec4 c = mass(p, vec4(plum, 0.0), body.x, body.y, 0.0, body.z, body.w, 0, tier_a, fine, dot_);
 	if (arch.z > 0.0) {
 		float mid = (arch.x + arch.y) * 0.5;
 		float half_ = (arch.y - arch.x) * 0.5;
@@ -155,8 +153,8 @@ void fragment() {
 		c.rgb = mix(c.rgb, inner, cut(ring, fine) * step(y, arch.z + grow));
 		c.a *= 1.0 - cut(min(open, half_ - abs(p.x - mid)), fine);
 	}
-	c = mass(p, c, tier_a.x, tier_a.y, tier_a.z, tier_a.w, body.w + 3.7, tier_b, fine, dot_);
-	c = mass(p, c, tier_b.x, tier_b.y, tier_b.z, tier_b.w, body.w + 8.1, vec4(0.0), fine, dot_);
+	c = mass(p, c, tier_a.x, tier_a.y, tier_a.z, tier_a.w, body.w + 3.7, 17, tier_b, fine, dot_);
+	c = mass(p, c, tier_b.x, tier_b.y, tier_b.z, tier_b.w, body.w + 8.1, 34, vec4(0.0), fine, dot_);
 	vec3 slow = texture(sheet, at_ / 330.0).rgb;
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	float lit = smoothstep(0.24, 0.42, l);

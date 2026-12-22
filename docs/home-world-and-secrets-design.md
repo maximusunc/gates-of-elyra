@@ -766,7 +766,8 @@ below changes the pitch; if any of it is wrong, say so and it is data or a small
 `hollowsong`, listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/hollowsong.json` (and the test fixture) from `tools/gen_hollowsong_world.py`; art
-from `gates-of-elyra/tools/gen_hollowsong.py` over `tools/pixelart/hollowsong.py`.
+from `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/`. (Redrawn 2026-12 in chalk pastel on sandpaper; points 11, 13
+and 16 below describe the first, pixel version's look. See `docs/world-mediums-design.md`.)
 
 **The secret: reveal type `echo`.** Spec shape (`secret.reveal`): `walls` (the echoing wall segments, `[x1,y1,x2,y2]`),
 `cave {origin, mouth}`, every number of the howl and of the cave, and `lines` (the hints). Code: pure `EchoField` (geometry)

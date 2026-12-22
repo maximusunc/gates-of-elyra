@@ -19,7 +19,7 @@ reproduces it): the scatter of trees and props, kept clear of cliffs, ponds, the
 stone. The generator also flood-fills the walkable ground and asserts that the spawn reaches the stone, the
 slot and every region.
 
-Art assets come from gates-of-elyra/tools/gen_hollowsong.py. Writes the server seed and the client test fixture.
+Art assets come from gates-of-elyra/tools/gen_hollowsong_grit.py. Writes the server seed and the client test fixture.
 Run from the repo root:  python3 tools/gen_hollowsong_world.py
 """
 import json
@@ -33,7 +33,7 @@ BOUNDS_MAX = (1800, 1300)
 PLAYER_SPAWN = [-1500, 420]
 COMPANION_SPAWN = [-1530, 450]
 PORTALS = [
-    {"id": "hollowsong_way_home", "type": "portal", "position": [-1660, 420], "color": [1.0, 0.78, 0.54], "label": "the way back to the Vale",
+    {"id": "hollowsong_way_home", "type": "portal", "position": [-1660, 420], "color": [0.47, 0.86, 0.82], "label": "the way back to the Vale",
      "target_world": "11111111-1111-1111-1111-111111111111", "target_portal": "vale_gateway"},
 ]
 
@@ -513,103 +513,60 @@ def can_reach(seen, x, y, slack=1):
 S = "res://assets/sprites/"
 
 
-def ramp(*rows):
-    return [list(r) for r in rows]
+G = S + "grit/"
 
 
-def tree_variants(names):
-    return [{"trunk": S + "hs_%s_trunk.png" % n, "canopy": S + "hs_%s_canopy.png" % n} for n in names]
+def tree_variants(names, sway=0.3):
+    # "shadow": 0 because every tree's long shadow is laid on the ground by GritGround
+    return {"render": "sprite", "shadow": 0, "sway": sway, "stump": G + "understory_stump@3x.png",
+            "variants": [{"trunk": G + "%s_trunk@3x.png" % n, "canopy": G + "%s_canopy@3x.png" % n} for n in names]}
 
 
 JUNIPERS = ["juniper_a", "juniper_b", "juniper_c", "juniper_d"]
 SAGES = ["sage_a", "sage_b"]
-COTTONS = ["cotton_a", "cotton_b", "cotton_c"]
-DRYWS = ["dryw_a", "dryw_b"]
+SHEET = {"render": "grit", "sheet": G + "sheet.png", "grit": G + "grit.png"}
+# PASTEL ON SANDPAPER (docs/world-mediums-design.md, "Hollowsong"): colour rubbed over dark, rough paper. The ground and the
+# cliffs are shaders (GritGround, CliffView's Pastel), everything standing is painted (gates-of-elyra/tools/gritart/), and
+# everyone is redrawn in it (actor_look.grit). The light is drawn in, a low sun in the west: no day cycle, no soft halos.
 ART = {
-    # sun-baked ground under a long gold evening
     "palette": {
-        "ground_top": [0.80, 0.64, 0.46], "ground_bottom": [0.70, 0.54, 0.38],
-        "foliage_dark": [0.18, 0.28, 0.22], "foliage_mid": [0.36, 0.46, 0.34], "foliage_light": [0.66, 0.74, 0.52],
-        "bark": [0.40, 0.26, 0.20], "water": [0.34, 0.46, 0.54], "rim": [1.0, 0.82, 0.58],
-        "shadow": [0.22, 0.08, 0.10], "grass": [0.78, 0.62, 0.42], "water_rim": [1.0, 0.86, 0.62, 0.7],
+        "ground_top": [0.965, 0.78, 0.465], "ground_bottom": [0.965, 0.78, 0.465],
+        "shadow": [0.325, 0.125, 0.255], "rim": [1.0, 0.94, 0.80],
     },
-    "light": {"shadow_alpha": 0.26, "rim_strength": 0.22},
+    "light": {"shadow_alpha": 0.0, "rim_strength": 0.0},
+    "actor_look": {"grit": {}},
+    "daycycle": {"enabled": False},
     "entities": {
-        "portal": {"frame_tint": [0.96, 0.78, 0.62]},
-        "ground": {
-            "render": "pixel", "terrain": S + "hs_terrain.png", "tile": 128,
-            "details": S + "hs_details.png", "details_index": "res://data/hs_details.json",
-            "shade": 0.22,
-            "ramps": {
-                "grass": ramp((0.58, 0.44, 0.30), (0.66, 0.52, 0.35), (0.73, 0.59, 0.40), (0.84, 0.71, 0.50)),
-                "lush": ramp((0.46, 0.42, 0.28), (0.53, 0.50, 0.32), (0.60, 0.57, 0.36), (0.72, 0.70, 0.46)),
-                "meadow": ramp((0.70, 0.58, 0.38), (0.78, 0.67, 0.44), (0.85, 0.75, 0.50), (0.94, 0.86, 0.62)),
-                "dirt": ramp((0.50, 0.25, 0.18), (0.60, 0.32, 0.22), (0.69, 0.38, 0.26), (0.82, 0.52, 0.36)),
-                "sand": ramp((0.80, 0.64, 0.50), (0.88, 0.73, 0.57), (0.94, 0.82, 0.65), (0.99, 0.92, 0.78)),
-                "path": ramp((0.62, 0.42, 0.30), (0.70, 0.50, 0.36), (0.78, 0.58, 0.42), (0.88, 0.70, 0.52)),
-                "worn": ramp((0.64, 0.50, 0.34), (0.72, 0.58, 0.40), (0.80, 0.66, 0.46), (0.90, 0.78, 0.56)),
-            },
-            "accents": [[1.0, 0.84, 0.58], [0.96, 0.56, 0.42]],
-            "patches": {"lush": {"scale": 0.004, "threshold": 0.60}, "meadow": {"scale": 0.0045, "threshold": 0.50},
-                        "dirt": {"scale": 0.0055, "threshold": 0.70}},
-            "clump": {"scale": 0.008, "dark": 0.34, "light": 0.66},
-            "scatter": {
-                "density": 0.8,
-                "open": [
-                    {"names": ["strawtuft_a", "strawtuft_b"], "weight": 24, "count": [1, 4], "sway": 0.25},
-                    {"names": ["sagebrush"], "weight": 10, "count": [1, 2], "sway": 0.1},
-                    {"names": ["pebbles"], "weight": 10, "count": [1, 3]},
-                    {"names": ["redstone", "palestone"], "weight": 6},
-                    {"names": ["ripple"], "weight": 8},
-                    {"names": ["yucca_spike", "pricklypear"], "weight": 4},
-                    {"names": ["bone"], "weight": 1},
-                    {"names": ["desertbloom"], "weight": 3},
-                    {"names": ["twig"], "weight": 3},
-                ],
-                "under_trees": {"names": ["twig", "goldleaf"], "ring": ["strawtuft_a"]},
-                "path_edge": [],
-                "reeds": [],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "hs_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.5},
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0},
-                         "clouds": {"count": 3, "alpha": 0.07, "speed": 7},
-                         "leaves": {"rate": 0.4, "colors": [[0.90, 0.68, 0.22], [0.82, 0.50, 0.18], [0.96, 0.82, 0.40]]}},
-        "tree": {"render": "sprite", "sway": 0.4, "variants": tree_variants(JUNIPERS * 2 + SAGES)},
-        "juniper": {"render": "sprite", "sway": 0.25, "variants": tree_variants(JUNIPERS)},
-        "sage": {"render": "sprite", "sway": 0.35, "variants": tree_variants(SAGES)},
-        "cottonwood": {"render": "sprite", "sway": 0.5, "variants": tree_variants(COTTONS)},
-        "dryw": {"render": "sprite", "sway": 0.5, "variants": tree_variants(DRYWS)},
-        "great_tree": {"render": "sprite", "sway": 0.2, "variants": tree_variants(["great_cotton", "great_dryw"])},
-        "water": {"render": "sprite", "tile": S + "hs_pool.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "hs_pool.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "hs_pool.png", "world_tile": 64},
-        # a cliff is a CliffView: rock grain tinted in strata bands, a sandy top
-        "building": {"render": "sprite", "wall": S + "hs_rock.png", "roof": S + "hs_top.png", "slope": S + "hs_top.png"},
-        "props": {"extra_types": ["hs_boulder", "hs_cairn", "hs_hoodoo", "hs_log", "hs_agave", "hs_yucca", "hs_ring", "hs_board",
-                                  "hs_ledge", "hs_harp", "hs_slab"]},
-        "prop_lights": {
-            "hs_ring": {"radius": 34, "y": -5, "alpha": 0.34},
-            # a wind-harp rests with a faint gleam on its strings, and glows gold while it sings (the kit's lamps)
-            "hs_harp": {"radius": 14, "y": -16, "alpha": 0.12,
-                        "warm": {"radius": 54, "alpha": 0.46, "color": [1.0, 0.82, 0.50], "flicker": 0.03,
-                                 "core": [0, -18], "core_radius": 6}},
-        },
+        "portal": {"render": "sprite", "frame": G + "portal_frame@3x.png", "swirl": G + "portal_swirl@3x.png",
+                   "runes": G + "portal_ring@3x.png", "anchor_y": 71, "fps": 5.0, "motes": 0, "halo": False},
+        "ground": dict(SHEET, shadow=G + "shadow@3x.png", litter=G + "litter@3x.png",
+                       # what lies about, by cell: three tufts of dry grass, stones, a red stone, blooms, sage, ripples in the sand
+                       scatter=[[0, 5], [1, 5], [2, 4], [3, 4], [4, 2], [5, 1.5], [6, 3], [7, 3]],
+                       prop_shadows={"hs_boulder": 34, "hs_agave": 26, "hs_hoodoo": 56, "hs_harp": 44, "hs_cairn": 26, "hs_board": 34,
+                                     "hs_log": 34, "hs_yucca": 34, "hs_ledge": 26, "hs_slab": 44}),
+        "building": SHEET,
+        "understory": {"render": "sprite", "prefix": G + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.5},
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": tree_variants(JUNIPERS * 2 + SAGES),
+        "juniper": tree_variants(JUNIPERS, 0.25),
+        "sage": tree_variants(SAGES, 0.35),
+        "cottonwood": tree_variants(["cotton_a", "cotton_b", "cotton_c"], 0.5),
+        "dryw": tree_variants(["dryw_a", "dryw_b"], 0.5),
+        "great_tree": tree_variants(["great_cotton", "great_dryw"], 0.2),
+        "props": {"prefix": G + "prop_",
+                  "extra_types": ["hs_boulder", "hs_cairn", "hs_hoodoo", "hs_log", "hs_agave", "hs_yucca", "hs_ring", "hs_board",
+                                  "hs_ledge", "hs_harp", "hs_slab", "echo_stone"]},
     },
-    # held at a long gold sunset
-    "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "hold": 0.7, "stops": [
-        {"t": 0.0, "tint": [1.0, 0.95, 0.86], "vignette": [0.30, 0.12, 0.12], "vstrength": 0.26},
-        {"t": 1.0, "tint": [1.0, 0.78, 0.60], "vignette": [0.30, 0.10, 0.16], "vstrength": 0.38}]},
 }
 
 ATMOSPHERE = {
-    "day_tint": [1.0, 0.88, 0.72],
-    "vignette": {"strength": 0.30, "color": [0.30, 0.12, 0.12]},
+    "day_tint": [1.0, 1.0, 1.0],
+    "vignette": {"strength": 0.0, "color": [0.30, 0.12, 0.20]},
     "wind": {"strength": 0.6, "speed": 0.6},
-    "pollen": {"amount": 18, "color": [1.0, 0.84, 0.56]},
-    "region_tint_alpha": 0.06,
+    "pollen": {"amount": 0, "color": [1.0, 0.84, 0.56]},
+    "region_tint_alpha": 0.0,
     "grass": {"max": 0},
+    "sparkles": {"count": 0},
 }
 
 # ══ LIVING IN THE CANYON: the spec blocks (docs/world-kit.md; docs/worlds/hollowsong.md) ═══════════════════════════
@@ -654,7 +611,7 @@ HANGOUT = {
          "coins": 3, "item": "hs_song_pebble", "count": 1, "per": "day",
          "label": "a song-pebble", "item_name": "a song-pebble",
          "lore": "A pale pebble with a hole worn through it by the wind. Hold it up and it whistles, very faintly. The canyon keeps one somewhere every day.",
-         "look": {"sprite": S + "hs_kept_pebble.png", "foot": [6, 9]}, "show": "near", "show_within": 150,
+         "look": {"sprite": G + "kept_pebble@3x.png", "foot": [8, 11]}, "show": "near", "show_within": 150,
          "notice": 200, "verb": "Take",
          "lines": {"found": "Something small glints in the dust here.",
                    "given": "You pick up the song-pebble. The wind finds the hole in it and it whistles. %d coins{item}.",
@@ -755,10 +712,10 @@ SECRET = {
 HEADER = ("HOLLOWSONG - an echo canyon. A walk-and-call world (no goal, no puzzle): banded red cliffs, wind-carved arches and a "
           "dry riverbed at sunset, where every sound comes back and the echoes show as soft ripples (HowlDirector / EchoRipples). "
           "Eight regions: Sundown Landing (where you arrive), Red Stair, Dry Run, Whisper Walls, the Choir, Hoodoo Flats, the Hush "
-          "and Cottonwood Bend. It RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): its own sun-baked "
-          "ground + litter atlas, junipers/sage/cottonwoods, cliffs (buildings with view 'cliff': CliffView) and arches (a cliff "
+          "and Cottonwood Bend. It RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): pastel "
+          "on sandpaper, junipers/sage/cottonwoods, cliffs (buildings with view 'cliff': CliffView) and arches (a cliff "
           "with an 'arch' opening and 'solid_rects' for its legs). Its secret is a hidden cave that answers wrong: see the "
-          "'secret' block (reveal type 'echo'). Generated by tools/gen_hollowsong_world.py (art: gates-of-elyra/tools/gen_hollowsong.py) "
+          "'secret' block (reveal type 'echo'). Generated by tools/gen_hollowsong_world.py (art: gates-of-elyra/tools/gen_hollowsong_grit.py) "
           "- edit that and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Hollowsong'). reveal.type 'echo': in wolf form "

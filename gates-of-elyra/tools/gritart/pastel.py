@@ -25,30 +25,42 @@ class Grit(Print):
         rank = lambda q: np.clip(.5 + (q - .5) * 1.9, 0, 1)
         self.tooth = rank(noise(self.shape, .50 * K, seed + 11) * .6 + noise(self.shape, 1.1 * K, seed + 12) * .4)
         self.tooth2 = rank(noise(self.shape, .70 * K, seed + 13))
-        self.n = 0
+        self.n, self.drags = 0, {}
         self.crumble, self.rim = .40, True                         # (small things: less of one, none of the other)
 
     def flat(self, shape, col, clip=None, solid=True, press=.88):
         """`col` rubbed inside a shape; the edge breaks along the grains. Gives back the crumbled shape."""
-        m = shape if isinstance(shape, np.ndarray) and shape.shape == self.shape else self.poly(shape)
-        if clip is not None:
-            m = m * clip
+        if isinstance(shape, np.ndarray) and shape.shape == self.shape:
+            box = np.s_[:, :]
+            m = shape
+        else:                                                      # only the patch it touches (small dabs on big sheets)
+            P = np.array(shape, float) * K
+            lo, hi = np.floor(P.min(0) - 2 * K).astype(int).clip(0), np.ceil(P.max(0) + 2 * K).astype(int).clip(0)
+            box = np.s_[lo[1]:hi[1], lo[0]:hi[0]]
+            m = self.poly(shape)[box]
+        out = np.zeros(self.shape)
+        if m.size == 0:
+            return out
+        c_ = 1. if clip is None else clip[box]
+        m = m * c_
         self.n += 1
+        tooth = self.tooth[box]
         soft = ndi.gaussian_filter(m, (.42 if self.rim else .22) * K)
-        m = smooth(.42, .56, soft + (self.tooth - .5) * self.crumble * np.clip(soft * 6, 0, 1))
-        if clip is not None:
-            m = m * clip
-        drag = noise(self.shape, (1.0 * K, 7 * K), self.seed * 3 + self.n)
-        c = np.array(col) * (.80 + .16 * self.tooth[..., None])
-        hi = smooth(-.12, .12, .52 * drag * 2 - .12 - self.tooth2)[..., None]
+        m = smooth(.42, .56, soft + (tooth - .5) * self.crumble * np.clip(soft * 6, 0, 1)) * c_
+        i = self.n % 7                                             # the stick's drag: a few sheets of it, taken in turn
+        if i not in self.drags:
+            self.drags[i] = noise(self.shape, (1.0 * K, 7 * K), self.seed * 3 + i)
+        drag = self.drags[i][box]
+        c = np.array(col) * (.80 + .16 * tooth[..., None])
+        hi = smooth(-.12, .12, .52 * drag * 2 - .12 - self.tooth2[box])[..., None]
         c = c * (1 - hi) + (np.array(col) * 1.08 + (.05, .035, .015)) * hi
-        bare = smooth(-.10, .10, self.tooth - press - .3 * (drag - .5))[..., None]
-        base = self.rgb if not solid else self.rgb * self.a[..., None] + np.array(GROUND) * (1 - self.a[..., None])
+        bare = smooth(-.10, .10, tooth - press - .3 * (drag - .5))[..., None]
         c = c * (1 - bare) + (c * .42 + np.array(GROUND) * .58) * bare
-        self.rgb = self.rgb * (1 - m[..., None]) + c * m[..., None]
+        self.rgb[box] = self.rgb[box] * (1 - m[..., None]) + c * m[..., None]
         if solid:
-            self.a = np.maximum(self.a, m)
-        return m
+            self.a[box] = np.maximum(self.a[box], m)
+        out[box] = m
+        return out
 
     def image(self):
         """(with a rim of bare paper round everything, so it stands clear of the ground)"""

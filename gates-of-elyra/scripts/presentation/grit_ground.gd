@@ -11,6 +11,7 @@ extends Node2D
 ##
 ## Cost: one quad, and the shadows and litter in blocks that are drawn once and culled; nothing per frame. Pure presentation.
 
+const GRIT := "res://assets/sprites/grit/grit.png"
 const MARGIN := 900.0
 const TEXEL := 8.0
 const REACH := 32.0                    # px either side of an edge the map can tell
@@ -22,11 +23,19 @@ const STEP := 58.0
 var _rect := Rect2()
 
 
+## Plain shapes drawn as chalk on this paper (EchoRipples, the harps' strings, the swifts): the material to give their node.
+static func chalk() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/grit_chalk.gdshader")
+	mat.set_shader_parameter("grit", load(GRIT))
+	return mat
+
+
 static func wanted(style: ArtStyle) -> bool:
 	return String(style.entity("ground").get("render", "")) == "grit"
 
 
-## shapes = { cliffs: the spec's buildings, river: Rect2, ponds: [{center, radius}], trees: [Vector2], props: [{type, position}] }
+## shapes = { cliffs: the spec's buildings, river: Rect2, ponds: [{center, radius}], trees: [Vector2], great_trees: [Vector2], props: [{type, position}] }
 func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	show_behind_parent = true
 	_rect = bounds.grow(MARGIN)
@@ -116,6 +125,8 @@ func _lay(bounds: Rect2, cfg: Dictionary, shapes: Dictionary, img: Image, area: 
 		var full := shadow.get_size() * HiArt.scale_of(String(cfg["shadow"]))
 		for t in shapes.get("trees", []):
 			put.call(t, [shadow, Rect2((t as Vector2) + Vector2(-5, 8 - full.y * 0.62), full), Rect2()])
+		for t in shapes.get("great_trees", []):
+			put.call(t, [shadow, Rect2((t as Vector2) + Vector2(-10, 8 - full.y * 1.24), full * 2.0), Rect2()])
 		var widths: Dictionary = cfg.get("prop_shadows", {})
 		for p in shapes.get("props", []):
 			if widths.has(String(p.get("type", ""))):

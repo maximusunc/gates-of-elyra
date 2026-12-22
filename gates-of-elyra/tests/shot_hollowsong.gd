@@ -6,13 +6,17 @@ extends SceneTree
 ## back), "harps" (by a wind-harp while all seven sing: strings shimmering, the canyon's chord rippling back), "kept" (a call answered from the
 ## ground where today's song-pebble lies), "dusk" (lying back on a sunset slab while the canyon gives you back your
 ## day), "swifts" (swifts wheeling under the north rim), "gather" (flat stones along the dry riverbed),
-## "grit" / "grit_quiet" (the Great Arch in pastel on sandpaper, for the owner to judge: not in the game).
+## "arch" / "howl" (by the Great Arch, before and after a wolf's howl), "landing" (where you arrive), "wrong" (a howl in the north-east:
+## the violet answer and its bearing line), "cave" (the crack open, the answering stone on its threshold), "bend" (Cottonwood Bend's
+## golden trees), "flats" (Hoodoo Flats), "slabs" (the sunset slabs before anyone lies down), "stair", "pools".
 
 const HOLLOWSONG_ID := "dddddddd-dddd-dddd-dddd-dddddddddddd"
 const LOOKS := [
 	{ "hair": "long", "top": "tee", "top_color": "#c9603d", "hair_color": "#e3cf9a", "skin": "#8a5a3c" },
 	{ "hair": "mohawk", "top_color": "#6f8a4a", "hair_color": "#b5442e", "skin": "#f6d8bf", "glasses": "#2b211c", "scarf": "#d0a33a" },
 ]
+
+const WRONG_AT := 14
 
 var _world: Node
 var _frames := 0
@@ -35,7 +39,7 @@ func _process(_delta: float) -> bool:
 			_stages = ["choir", "harps", "cairns", "kept", "dusk"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
-		net.prime_world_spec(HOLLOWSONG_ID, _spec())
+		net.prime_world_spec(HOLLOWSONG_ID, WorldData.load_json("res://tests/world_fixtures/hollowsong.json"))
 		router.current_world = HOLLOWSONG_ID
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -80,13 +84,15 @@ func _process(_delta: float) -> bool:
 		nd.night()._hold = 45.0
 		if t == 140 or t == 150:
 			own.give_back()
-	if stage.begins_with("grit"):
+	if stage == "wrong" and t == WRONG_AT:
+		_world._companion._set_form("wolf", 0)
+		_world._secret_dir.try_howl()
+	if stage == "arch" or stage == "howl":
 		_world._hint.visible = false
-		_world._secret_dir._howl.ripples().chalk(load("res://assets/sprites/grit/grit.png"))
 		_world._companion.position = Vector2(-18, -20)
 		if t == 3:
 			_world._companion._set_form("wolf", 0)
-		if stage == "grit" and t == 146:
+		if stage == "howl" and t == 146:
 			_world._secret_dir.try_howl()
 	if t == 162:
 		_shot(stage)
@@ -96,22 +102,6 @@ func _process(_delta: float) -> bool:
 			return true
 		_next()
 	return false
-
-
-## The world, with the pastel art laid over it when a `grit` stage is asked for.
-func _spec() -> Dictionary:
-	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/hollowsong.json")
-	if _stages.any(func(x: String) -> bool: return x.begins_with("grit")):
-		_lay_over(spec, WorldData.load_json("res://tests/world_fixtures/hollowsong_grit.json"))
-	return spec
-
-
-func _lay_over(on: Dictionary, top: Dictionary) -> void:
-	for key in top:
-		if top[key] is Dictionary and on.get(key) is Dictionary:
-			_lay_over(on[key], top[key])
-		else:
-			on[key] = top[key]
 
 
 func _own():
@@ -142,7 +132,7 @@ func _next() -> void:
 	var own = _own()
 	_world._camera.end_hold()
 	match String(_stages[_at]):
-		"grit", "grit_quiet":
+		"arch", "howl":
 			_world._player.position = Vector2(26, -28)
 			_world._player.look_toward(Vector2.LEFT)
 			_world._companion.position = Vector2(30, 14)
@@ -150,6 +140,25 @@ func _next() -> void:
 			_world._companion.postpone_form_drift(30.0)
 			_world._camera.hold_view(Vector2(20, -112), 1.0)
 			_peer_at(Vector2(84, -10), Vector2.DOWN, 0)
+		"landing":
+			_stand(_world._player.position if _at == 0 else WorldData.to_vec2(WorldData.load_json("res://tests/world_fixtures/hollowsong.json")["player_spawn"]))
+		"bend":
+			_stand(Vector2(1500, 600))
+			_peer_at(Vector2(1575, 620), Vector2.LEFT, 1)
+		"flats":
+			_stand(Vector2(300, 700))
+		"stair":
+			_stand(Vector2(-1400, -250))
+		"pools":
+			_stand(WorldData.to_vec2(WorldData.load_json("res://tests/world_fixtures/hollowsong.json")["ponds"][0]["center"]) + Vector2(20, 100))
+		"slabs":
+			_stand(Vector2(-1350, -850))
+		"wrong":
+			_stand(Vector2(820, -560))
+			_world._companion.instruct_form("wolf")
+			_world._companion.postpone_form_drift(30.0)
+		"cave":
+			_stand(Vector2(1180, -1010))
 		"choir":
 			_sit_me("hs_choir_ledge_1")
 			_peer_on(seats, "hs_choir_ledge_3", 0)
@@ -177,6 +186,12 @@ func _next() -> void:
 			st.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).distance_to(Vector2(-1300, 80)) < (b["pos"] as Vector2).distance_to(Vector2(-1300, 80)))
 			_world._player.position = (st[0]["pos"] as Vector2) + Vector2(10, 44)
 			_world._companion.position = (st[0]["pos"] as Vector2) + Vector2(-24, 50)
+
+
+func _stand(at: Vector2) -> void:
+	_world._player.position = at
+	_world._player.look_toward(Vector2.DOWN)
+	_world._companion.position = at + Vector2(-34, 6)
 
 
 func _index(id: String) -> int:

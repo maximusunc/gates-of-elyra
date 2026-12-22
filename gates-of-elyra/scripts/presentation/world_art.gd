@@ -829,13 +829,21 @@ func _build_grit_ground(data: Dictionary) -> void:
 	var trees: Array = []
 	for t in data.get("trees", []):
 		trees.append(WorldData.to_vec2(t))
+	var great: Array = []
+	for l in data.get("landmarks", []):
+		if String((l as Dictionary).get("type", "")) == "great_tree":
+			great.append(WorldData.to_vec2(l["position"]))
+	var ring: Array = data.get("border_trees", []).map(func(t: Variant) -> Vector2: return WorldData.to_vec2(t))
 	_grit = GritGround.new()
 	_grit.name = "GritGround"
 	add_child(_grit)
-	_grit.build(_bounds, _style, { "cliffs": data.get("buildings", []), "river": _vein.get("rect", Rect2()), "ponds": _ponds, "trees": trees, "props": data.get("props", []) })
+	_grit.build(_bounds, _style, { "cliffs": data.get("buildings", []), "river": _vein.get("rect", Rect2()), "ponds": _ponds, "trees": trees + ring, "great_trees": great, "props": data.get("props", []) })
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0x5C2A7C
 	_pick_understory(rng, trees, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+	var doors: Array = data.get("portals", []).map(func(q: Variant) -> Vector2: return WorldData.to_vec2(q["position"]))
+	_understory = _understory.filter(func(u: Dictionary) -> bool:   # (no bush grows in a doorway)
+		return not doors.any(func(d: Vector2) -> bool: return d.distance_to(u["pos"]) < 60.0))
 
 
 func _build_pixel_ground(data: Dictionary) -> void:

@@ -673,7 +673,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > and the answering stone is claimed through the usual flow. The companion notices the cave and points at it as
 > you come near (by bond). Cliffs are `CliffView` (a `BuildingView`, spec `"view": "cliff"`, an `arch` opening
 > with `solid_rects` for its legs); the cliffs' edges ARE the echo walls. `EchoGuide` + `HowlDirector`
-> (`mechanics/`). Art: `gates-of-elyra/tools/gen_hollowsong.py` over `tools/pixelart/hollowsong.py`; layout, lore and
+> (`mechanics/`). Art: pastel, `gates-of-elyra/tools/gen_hollowsong_grit.py` over `tools/gritart/`; layout, lore and
 > the secret: `tools/gen_hollowsong_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Hollowsong").
 
@@ -728,6 +728,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > waterline:** the sand is so flat that noise on its height moves the edge tens of px, so wobble it in px along the sand, never
 > in elevation; `tests/check_waterline.gd` (needs a renderer, `xvfb-run`) measures it. `@3x` art in `assets/sprites/wash/`. Look
 > with `tests/shot_ebbmere.gd`.
+> **Hollowsong is chalk pastel on dark sandpaper:** colour stays on the paper's high grains and every edge crumbles along them
+> (`assets/grit.gdshaderinc`, shared by all of it): the ground (`GritGround`, `assets/grit_ground.gdshader`; `ground` render
+> `"grit"`), each cliff (one quad, `CliffView`, `assets/grit_cliff.gdshader`), the cave, and every echo, string and swift
+> (`GritGround.chalk()`: a colour's alpha is how many grains it catches). One low sun in the west, so no day cycle. Everyone
+> is redrawn by the same step (`actor_look.grit`, `assets/grit_actor.gdshader`). `@3x` art in `assets/sprites/grit/`. Look with
+> `tests/shot_hollowsong.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

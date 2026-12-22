@@ -25,8 +25,10 @@ const FADE := 0.55   # seconds a wavefront lingers after it has reached you
 var speed := 700.0
 var streak_life := 16.0
 var streak_length := 900.0
-## In the pastel world (Hollowsong) a wavefront is a band of chalk rubbed on the sandpaper, wearing away as it goes.
+## `chalk()`: in the pastel world (Hollowsong) a wavefront is a band of chalk rubbed on the sandpaper, wearing away as it goes.
 var chalky := false
+const CHALK_VIOLET := Color(0.72, 0.58, 1.0)
+const CHALK_DARK := Color(0.20, 0.10, 0.32)
 const CHALK := [[0.0, 9.0, Color(1.0, 0.925, 0.775, 0.80)], [-14.0, 16.0, Color(1.0, 0.80, 0.50, 0.40)], [-32.0, 5.0, Color(1.0, 0.925, 0.775, 0.45)], [-46.0, 12.0, Color(0.93, 0.55, 0.40, 0.28)]]
 
 var _howls: Array = []   # [{ t, source, listener, echoes, wrong, friend, end }]
@@ -52,15 +54,12 @@ func add_howl(source: Vector2, listener: Vector2, answer: Dictionary, friend: bo
 	set_process(true)
 
 
-## Draw in chalk from now on, broken by the paper's own grain (`grit`, the ground's tile).
-func chalk(grit: Texture2D) -> void:
+## Draw in chalk from now on, broken by the paper's own grain.
+func chalk() -> void:
 	if chalky:
 		return
 	chalky = true
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://assets/grit_chalk.gdshader")
-	mat.set_shader_parameter("grit", grit)
-	material = mat
+	material = GritGround.chalk()
 
 
 func active_count() -> int:
@@ -160,11 +159,17 @@ func _draw_wrong(h: Dictionary, w: Dictionary, t: float, vis: Rect2, cull: bool,
 		var fade_in := clampf(age / 0.25, 0.0, 1.0)
 		var fade_out := 1.0 - smoothstep(arrive, arrive + FADE, t)
 		var al := s * fade_in * fade_out
-		# thick, with a dark edge, and a dashed second ring behind it: nothing like a wall's thin gold arc
-		_arc_ring(vis, cull, origin, r, face - half, face + half, Color(INK.r, INK.g, INK.b, 0.55 * al), 9.0)
-		_arc_ring(vis, cull, origin, r, face - half, face + half, Color(VIOLET.r, VIOLET.g, VIOLET.b, 1.0 * al), 5.0)
-		_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(INK.r, INK.g, INK.b, 0.45 * al), 6.0, true)
-		_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.85 * al), 3.0, true)
+		if chalky:   # the dark goes on first, pressed hard, then the violet: a heavy band, and a broken one behind it
+			_arc_ring(vis, cull, origin, r, face - half, face + half, Color(CHALK_DARK, 0.62 * al), 24.0)
+			_arc_ring(vis, cull, origin, r, face - half, face + half, Color(CHALK_VIOLET, 0.80 * al), 13.0)
+			_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(CHALK_DARK, 0.55 * al), 15.0, true)
+			_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(CHALK_VIOLET, 0.76 * al), 8.5, true)
+		else:
+			# thick, with a dark edge, and a dashed second ring behind it: nothing like a wall's thin gold arc
+			_arc_ring(vis, cull, origin, r, face - half, face + half, Color(INK.r, INK.g, INK.b, 0.55 * al), 9.0)
+			_arc_ring(vis, cull, origin, r, face - half, face + half, Color(VIOLET.r, VIOLET.g, VIOLET.b, 1.0 * al), 5.0)
+			_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(INK.r, INK.g, INK.b, 0.45 * al), 6.0, true)
+			_arc_ring(vis, cull, origin, r - 34.0, face - half, face + half, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.85 * al), 3.0, true)
 	if t >= arrive and t < arrive + streak_life:
 		_draw_bearing(listener, origin, (t - arrive) / streak_life, s, vis, cull)
 
@@ -182,6 +187,10 @@ func _draw_bearing(from: Vector2, toward: Vector2, f: float, s: float, vis: Rect
 		if cull and not vis.has_point(p):
 			continue
 		var fall := 1.0 - 0.55 * float(i) / float(maxi(n, 1))
+		if chalky:   # a dab of chalk, pointing the way
+			draw_line(p - dir * 6.5, p + dir * 6.5, Color(CHALK_DARK, 0.80 * a * fall), 11.0)
+			draw_line(p - dir * 5.0, p + dir * 5.0, Color(CHALK_VIOLET, 0.92 * a * fall), 6.5)
+			continue
 		draw_circle(p, 4.5, Color(INK.r, INK.g, INK.b, 0.5 * a * fall))
 		draw_circle(p, 3.0, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.95 * a * fall))
 	if cull and not vis.has_point(from + dir * 40.0):
@@ -189,6 +198,10 @@ func _draw_bearing(from: Vector2, toward: Vector2, f: float, s: float, vis: Rect
 	var c := from + dir * 40.0
 	var side := dir.orthogonal()
 	var chev := PackedVector2Array([c - dir * 12.0 + side * 11.0, c, c - dir * 12.0 - side * 11.0])
+	if chalky:
+		draw_polyline(chev, Color(CHALK_DARK, 0.80 * a), 12.0)
+		draw_polyline(chev, Color(CHALK_VIOLET, 0.92 * a), 7.5)
+		return
 	draw_polyline(chev, Color(INK.r, INK.g, INK.b, 0.6 * a), 6.0, true)
 	draw_polyline(chev, Color(VIOLET.r, VIOLET.g, VIOLET.b, 1.0 * a), 3.5, true)
 

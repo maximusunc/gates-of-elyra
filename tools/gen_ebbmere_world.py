@@ -547,7 +547,7 @@ ART = {
     "actor_look": {"wash": {}},
     "entities": {
         "portal": {"render": "sprite", "frame": W + "portal_frame@3x.png", "swirl": W + "portal_swirl@3x.png", "runes": W + "portal_ring@3x.png",
-                   "anchor_y": 71, "fps": 5.0, "motes": 0},
+                   "frames": 6, "anchor_y": 71, "fps": 5.0, "motes": 0},
         "ground": {"render": "wash", "sheet": W + "sheet.png", "soft": W + "soft.png", "litter": W + "litter@3x.png"},
         "understory": {"render": "sprite", "prefix": W + "understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.3},
         "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},

@@ -1,7 +1,7 @@
 """HOLLOWSONG in pastel on sandpaper. Baked by tools/gen_hollowsong_grit.py. (The cliffs and the ground are
 shaders: assets/grit_cliff.gdshader, grit_ground.gdshader.)"""
 from pastel import *                                               # noqa: F401,F403
-from pastel import Grit, np, noise, smooth, spline
+from pastel import Grit, K, S, np, noise, smooth, spline
 from PIL import Image
 from scipy import ndimage as ndi
 
@@ -31,7 +31,7 @@ def clump(s, x, y, rx, ry, cols, nick=.13):
     k = 1 + r.normal(0, .07, 30)
     s.flat(np.stack([x + np.cos(t) * rx * k, y + np.sin(t) * ry * k], 1), cols[0], press=.86)
     for col, n, mx, my, sp in ((cols[1], 15, -.12, -.12, .86), (cols[2], 8, -.34, -.42, .52)):
-        for _ in range(n):
+        for _ in range(int(n * max(1., rx * ry / 110.))):                 # (a big crown takes more strokes, not bigger ones)
             a, d = r.uniform(0, 6.283), np.sqrt(r.uniform(0, 1)) * sp
             px, py = x + rx * (mx + np.cos(a) * d), y + ry * (my + np.sin(a) * d)
             l, th = r.uniform(1.6, 3.2), r.uniform(-.75, -.1)
@@ -191,3 +191,277 @@ def litter():
     for i in range(3):
         s.taper([(50 + i, 17 + i * 2.2), (55 + i, 16.2 + i * 2.2), (61 - i, 17.2 + i * 2.2)], .5, .9, BRICK if i % 2 else ORANGE)
     return s
+
+
+# ---------------------------------------------------------------- the canyon's golden trees
+GOLD, HONEY = (.985, .76, .27), (.90, .52, .16)
+AUTUMN = ((.76, .39, .12), (.955, .66, .19), (1., .85, .42))
+STRAW, OLIVE, MOSS = (.90, .80, .42), (.66, .58, .24), (.36, .31, .19)
+VIOLET, DEEPV = (.66, .53, .96), (.33, .20, .52)
+
+
+CROWNS = {"a": [(51, 33, 12, 9), (17, 34, 12, 9), (34, 35, 14, 9), (46, 20, 14, 10), (22, 20, 14, 10), (34, 11, 13, 8.5)],
+          "b": [(48, 35, 13, 9), (17, 31, 12, 9), (32, 34, 14, 9), (48, 22, 13, 10), (25, 18, 15, 10), (39, 11, 13, 8)],
+          "c": [(37, 34, 10.5, 8), (15, 34, 10.5, 8), (26, 27, 14, 10), (30, 15, 12, 9), (20, 13, 9, 7)]}
+
+
+def cotton(k):
+    r = np.random.default_rng(700 + ord(k))
+    w, h = {"a": (68, 64), "b": (66, 64), "c": (52, 60)}[k]
+    bl = [(x + r.normal(0, 1), y + r.normal(0, .8), a, b) for x, y, a, b in CROWNS[k]]
+    cols = AUTUMN if k != "b" else ((.62, .22, .12), (.90, .48, .14), GOLD)
+    t, s = tree(w, h, 720 + ord(k), bl, cols, 30, {"a": 2, "b": -2, "c": 1}[k], 6.4, [(bl[0][0] - 4, 36, .5), (bl[1][0] + 4, 36, .42)], (SAND, BRICK))
+    for _ in range(9 if k != "c" else 6):                            # lit leaves on the west side of the crown
+        b = bl[r.integers(2, len(bl))]
+        x, y = b[0] - b[2] * r.uniform(.1, .7), b[1] - b[3] * r.uniform(.1, .7)
+        s.taper([(x - 1.3, y + .8), (x + 1.3, y - .8)], 1.7, .9, CREAM, False)
+    return t, s
+
+
+def strands(s, bl, n, cols, lo, hi):
+    """The dry willow's hanging hair: long strokes dragged down out of the crown."""
+    r = s.r
+    for i in range(n):
+        x, y, a, b = bl[i % len(bl)]
+        px = x + a * r.uniform(-.95, .95)
+        py = y + b * r.uniform(-.1, .5)
+        l = r.uniform(lo, hi)
+        s.taper([(px, py), (px + r.normal(0, .6), py + l * .5), (px + r.normal(0, 1.2), py + l)], r.uniform(1.4, 2.1), .5, cols[i % len(cols)])
+
+
+def dryw(i):
+    r = np.random.default_rng(760 + i)
+    bl = [(51, 27, 12, 8), (15, 27, 12, 8), (33, 25, 14, 9), (45, 16, 12, 8), (22, 16, 12, 8), (33, 10, 12, 7.5)]
+    if i:
+        bl = [(66 - x, y + 1, a, b) for x, y, a, b in bl]
+    bl = [(x + r.normal(0, 1), y + r.normal(0, .8), a, b) for x, y, a, b in bl]
+    t, s = trunk(66, 64, 770 + i, 26, 2 - 4 * i, 5.4, [(bl[0][0], 30, .5), (bl[1][0], 30, .42)], (SAND, BRICK)), Grit(66, 64, 780 + i)
+    strands(s, bl[:3], 26, (MOSS, OLIVE), 13, 22)
+    for b in bl:
+        clump(s, *b, (MOSS, OLIVE, STRAW))
+    strands(s, bl[:5], 30, (OLIVE, STRAW, OLIVE), 8, 18)
+    return t, s
+
+
+def great_cotton():
+    bl = [(108, 78, 19, 13), (24, 80, 20, 13), (66, 74, 24, 14), (98, 56, 22, 15), (36, 56, 22, 15), (70, 52, 24, 16), (88, 34, 20, 14), (50, 32, 20, 14), (68, 17, 19, 12)]
+    t, s = tree(132, 128, 800, bl, AUTUMN, 66, 3, 15, [(100, 78, .40), (32, 80, .34), (84, 60, .6), (50, 60, .55)], (SAND, BRICK))
+    for x, y, rx, ry in bl[3:]:
+        for _ in range(5):
+            px, py = x - rx * s.r.uniform(.0, .7), y - ry * s.r.uniform(.1, .7)
+            s.taper([(px - 1.6, py + 1), (px + 1.6, py - 1)], 2.1, 1.0, CREAM, False)
+    bark(t, 66, 125, 60, 15)
+    return t, s
+
+
+def bark(t, cx, foot, top, wide):
+    for i in range(7):
+        x = cx + (i - 3) * wide * .11
+        y0 = foot - t.r.uniform(2, 14)
+        t.taper([(x, y0), (x + .8, y0 - 12), (x + 1.2, y0 - t.r.uniform(18, 34))], 1.1, .4, (PLUM, CREAM, PLUM)[i % 3] if i < 4 else PLUM)
+
+
+def great_dryw():
+    bl = [(104, 62, 19, 13), (24, 62, 19, 13), (64, 60, 24, 14), (90, 42, 21, 14), (38, 42, 21, 14), (64, 40, 24, 15), (76, 22, 19, 12), (54, 20, 18, 12)]
+    t, s = trunk(128, 128, 810, 54, -3, 13, [(98, 66, .5), (30, 66, .44), (80, 50, .66)], (SAND, BRICK)), Grit(128, 128, 811)
+    strands(s, bl[:3], 60, (MOSS, OLIVE), 22, 44)
+    for b in bl:
+        clump(s, *b, (MOSS, OLIVE, STRAW))
+    strands(s, bl[:6], 60, (OLIVE, STRAW, OLIVE, MOSS), 14, 34)
+    bark(t, 64, 125, 60, 13)
+    return t, s
+
+
+def bush(i):
+    s = Grit(34, 20, 830 + i)
+    cols = (TEAL, SAGE, LEAF) if i == 0 else (NIGHT, TEAL, SAGE)
+    for b in [(10.5, 13, 6.4, 4.4), (23.5, 13, 6.4, 4.4), (17, 9.6, 8, 5.6)]:
+        clump(s, *b, cols)
+    if i:
+        for x, y in ((12, 9), (18, 6.4), (23, 10.4)):
+            s.flat(s.oval(x, y, .9, .8), CORAL)
+    return s
+
+
+def stump():
+    s = Grit(18, 14, 840)
+    m = s.flat([(3, 11.6), (4, 5), (14, 5), (15, 11.6), (9, 12.2)], BRICK)
+    s.flat([(0, 14), (0, 0), (8, 0), (7.4, 14)], SAND, m)
+    s.flat(s.oval(9, 4.8, 5.2, 2.0), SAND)
+    s.flat(s.oval(9, 4.8, 3.9, 1.4), CREAM)
+    s.flat(s.oval(9.2, 4.9, 2.4, .9), ORANGE)
+    return s
+
+
+# ---------------------------------------------------------------- the rest of its things
+def log():
+    s = Grit(30, 14, 850)
+    m = s.flat([(2, 8), (4, 4.6), (24, 4.2), (27, 8), (25, 12), (4, 12.4)], PLUM)
+    s.flat([(0, 0), (30, 0), (30, 7.6), (0, 8.4)], CORAL, m)
+    s.taper([(4, 5.4), (14, 4.9), (23, 5)], 1.5, 1.0, SAND)
+    for x in (8, 14, 19):
+        s.taper([(x, 9), (x + 3.4, 9.2)], .7, .4, NIGHT, False)
+    s.flat(s.oval(25.4, 8.1, 2.5, 3.7), CREAM)
+    s.flat(s.oval(25.5, 8.2, 1.2, 1.9), ORANGE)
+    s.taper([(11, 5), (12.6, 2.4), (14.6, .9)], 1.6, .6, BRICK)
+    return s
+
+
+def yucca():
+    s = Grit(23, 34, 860)
+    x, y = 11.5, 24.
+    s.taper([(x, 33), (x + .3, 24)], 3.6, 3.0, PLUM)
+    s.taper([(x - .8, 33), (x - .5, 24)], 1.4, 1.2, CORAL)
+    s.taper([(x, 20), (x + .2, 10), (x - .2, 2)], 1.1, .7, SAGE)
+    for i in range(9):
+        k = i / 8
+        for sd in (-1, 1):
+            s.flat(s.oval(x + sd * (1.0 + 1.1 * k), 3.4 + k * 9 + .5 * (sd > 0), 1.25, 1.0), CREAM if sd < 0 else SAND)
+    for a, l in ((-1.75, 9), (1.75, 9), (-1.35, 10.5), (1.35, 10.5), (-.95, 11), (.95, 11), (-.5, 10.5), (.5, 10.5), (0, 9.5)):
+        tx, ty = x + np.sin(a) * l, y - np.cos(a) * l * .95
+        nx, ny = np.cos(a) * 1.1, np.sin(a) * 1.1
+        mx, my = x + np.sin(a) * l * .4, y - np.cos(a) * l * .4
+        s.flat([(x, y), (mx - nx, my - ny), (tx, ty), (mx + nx, my + ny)], TEAL)
+        s.flat([(x, y), (mx - nx, my - ny), (tx, ty), (mx, my)], SAGE if a > .2 else LEAF)
+    return s
+
+
+def ledge():
+    s = Grit(24, 11, 870)
+    m = s.flat([(1.4, 5), (4, 1.8), (19, 1.4), (22.6, 4.6), (22, 9), (3, 9.6)], BRICK)
+    s.flat([(0, 5.6), (0, 0), (24, 0), (24, 5.2), (12, 6.2)], SAND, m)
+    s.flat([(3.6, 3.8), (5.4, 2.2), (15, 2), (13, 3.7)], CREAM, m)
+    s.taper([(5, 7.8), (19, 7.4)], .7, .5, PLUM)
+    return s
+
+
+def ring():
+    s = Grit(25, 17, 880)
+    s.flat(s.oval(12.5, 8, 8.4, 4.2), NIGHT)
+    for x, y, a in ((10, 8, .3), (15, 8.4, -.3), (12.4, 7.4, 0.)):
+        s.taper([(x - 3, y + a * 3), (x + 3, y - a * 3)], 1.5, 1.1, PLUM, False)
+    for x, y, c in ((11.4, 8.4, CORAL), (13.6, 8, GOLD), (12.6, 9.2, CORAL), (14.8, 9, HONEY), (10.2, 7.4, HONEY)):
+        s.flat(s.oval(x, y, 1.0, .7), c)
+    for i in range(11):
+        a = -np.pi / 2 + i * 2 * np.pi / 11 + .2
+        x, y = 12.5 + np.cos(a) * 9.4, 8 + np.sin(a) * 4.9
+        c0, c1 = ((SAND, CORAL), (CORAL, PLUM), (CREAM, ORANGE))[i % 3]
+        m = s.flat(s.oval(x, y, 2.3, 1.75), c1)
+        s.flat(s.oval(x - .7, y - .5, 1.9, 1.4), c0, m)
+    return s
+
+
+def slab():
+    s = Grit(42, 16, 890)
+    m = s.flat([(1.5, 11), (3.4, 3.6), (10, 2.8), (13, 4.4), (37, 4.6), (40.6, 11), (37, 14.4), (4, 14.6)], BRICK)
+    s.flat([(0, 11), (0, 0), (42, 0), (42, 10.4), (22, 11.4)], SAND, m)
+    s.flat([(3, 8), (4.2, 4.2), (9.8, 3.4), (12.4, 5.2), (9, 8.4)], CREAM, m)
+    s.flat([(14, 6), (30, 5.8), (26, 7.6), (15, 8)], CREAM, m)
+    s.taper([(5, 12.8), (20, 13.2), (36, 12.6)], .8, .6, PLUM)
+    for x in (18, 27, 33):
+        s.taper([(x, 9.6), (x + 3, 9.3)], .8, .4, ORANGE, False)
+    return s
+
+
+def echo_stone():
+    """The answering stone: a smooth red bowl with something violet in it."""
+    s = Grit(26, 20, 900)
+    m = s.flat(s.oval(13, 11.6, 11, 6.8), PLUM)
+    s.flat(s.oval(10.8, 10.2, 9.6, 6.2), CORAL, m)
+    s.taper([(3.4, 9.4), (6.4, 5.9), (12, 4.7)], 1.2, 1.4, CREAM)
+    s.flat(s.oval(13, 9.4, 7.4, 3.6), NIGHT)
+    m = s.flat(s.oval(13, 10.2, 5.8, 2.5), DEEPV)
+    s.flat(s.oval(12.6, 10.3, 4.2, 1.7), VIOLET, m)
+    s.flat(s.oval(12.2, 10.1, 1.8, .8), (.93, .88, 1.), m)
+    return s
+
+
+# ---------------------------------------------------------------- things to pick up
+def flat_stone():
+    s = Grit(18, 11, 910)
+    m = s.flat(s.oval(9, 6.4, 7.6, 3.6), PLUM)
+    s.flat(s.oval(8.4, 5.5, 7.2, 3.1), CORAL, m)
+    s.taper([(3.4, 6), (9, 5.6), (14.6, 6.2)], .8, .6, CREAM)
+    s.taper([(4.4, 4.2), (9.4, 3.3)], 1.0, .6, SAND, False)
+    return s
+
+
+def wren_feather():
+    s = Grit(18, 15, 920)
+    q = [(2.4, 12.8), (8, 8), (15.6, 2.4)]
+    s.flat([(4, 11.8), (5, 7.4), (10, 3.4), (16, 1.8), (14.4, 6.6), (9.4, 10.6)], BRICK)
+    s.flat([(4, 11.8), (5, 7.4), (10, 3.4), (16, 1.8), (9.6, 7.4)], SAND)
+    for i in range(4):
+        x, y = 6.4 + i * 2.2, 9 - i * 1.7
+        s.taper([(x, y), (x - 1.2, y - 2.6)], .9, .5, PLUM, False)
+        s.taper([(x + .6, y + .2), (x + 2.6, y + 1.2)], .9, .5, CREAM, False)
+    s.taper(q, .9, .6, CREAM)
+    return s
+
+
+def sage_sprig():
+    s = Grit(20, 18, 930)
+    for x1, y1 in ((10, 4.4), (5, 7), (15, 7)):
+        s.taper([(10, 16.2), ((10 + x1) / 2, (16.2 + y1) / 2 + .8), (x1, y1)], 1.0, .6, TEAL)
+        for k in (.35, .6, .85, 1.):
+            x, y = 10 + (x1 - 10) * k, 16.2 + (y1 - 16.2) * k
+            for sd in (-1, 1):
+                s.taper([(x, y), (x + sd * 2.5, y - 1.5)], 1.7, .8, LEAF if sd < 0 else SAGE, False)
+    return s
+
+
+def kept_pebble():
+    """Foot (8, 11)."""
+    s = Grit(17, 14, 940)
+    m = s.flat(s.oval(8, 7.4, 6, 4.3), ORANGE)
+    s.flat(s.oval(7.2, 6.4, 5.3, 3.7), CREAM, m)
+    s.flat(s.oval(9, 7.2, 1.7, 1.5), NIGHT)
+    s.taper([(9.8, 8.5), (10.6, 7.4)], .6, .5, (1., .98, .9), False)
+    return s
+
+
+# ---------------------------------------------------------------- the way home (cells and anchor as the other mediums' portals)
+def portal(PW=60, PH=80, PANCHOR=71, PFRAMES=8):
+    """A wind-carved ring of banded red stone on two worn footings; the light in it is chalk, turning."""
+    cx, cy = PW / 2, PANCHOR - 26.
+    f = Grit(PW, PH, 950)
+    r = f.r
+    n = 17
+    for i in range(n):
+        a0 = np.pi * .66 + i / n * np.pi * 1.68
+        a1 = a0 + np.pi * 1.68 / n * 1.04
+        k = 1 + r.normal(0, .035)
+        t = np.linspace(a0, a1, 5)
+        o = [(cx + np.cos(u) * 19.6 * k, cy + np.sin(u) * 27.4 * k) for u in t] + [(cx + np.cos(u) * 12.8, cy + np.sin(u) * 20.) for u in t[::-1]]
+        c0, c1 = ((CORAL, BRICK), (SAND, CORAL), (ORANGE, BRICK), (CORAL, PLUM), (CREAM, ORANGE))[i % 5]
+        m = f.flat(o, c0)
+        mid = [(cx + np.cos(u) * 16., cy + np.sin(u) * 23.4) for u in t]
+        inner = mid + [(cx + np.cos(u) * 12., cy + np.sin(u) * 19.) for u in t[::-1]]
+        f.flat(inner if np.cos((a0 + a1) / 2) < .3 else o[:5] + mid[::-1], c1, m)            # shade: inside on the west, outside on the east
+        f.taper([o[0], o[-1]], .7, .5, PLUM, False)
+    for x, sd in ((cx - 13.5, 1), (cx + 13.5, -1)):
+        m = f.flat([(x - 7.6, PANCHOR + 1), (x - 6, PANCHOR - 8), (x + 5.4, PANCHOR - 9), (x + 7.4, PANCHOR + 1)], BRICK if sd > 0 else PLUM)
+        f.flat([(x - 9, PANCHOR + 2), (x - 9, PANCHOR - 10), (x + 1.6, PANCHOR - 10), (x + .6, PANCHOR + 2)], CORAL, m)
+        f.flat([(x - 6.4, PANCHOR - 5.4), (x - 5.6, PANCHOR - 8.4), (x + 5, PANCHOR - 9), (x + 3, PANCHOR - 6)], SAND, m)
+    N = (PH * K, PW * K)
+    y, x = np.mgrid[0:N[0], 0:N[1]] / float(K)
+    q = np.hypot((x - cx) / 13.4, (y - cy) / 20.6)
+    a = np.arctan2((y - cy) / 20.6, (x - cx) / 13.4)
+    inside = 1 - smooth(.97, 1.03, q)
+    inside *= y < PANCHOR
+    out = Image.new("RGBA", (N[1] * PFRAMES, N[0]))
+    drag = noise(N, (1.2 * K, 1.2 * K), 961)
+    for k in range(PFRAMES):                                        # two arms of chalk winding inward; between them the dark paper
+        w = np.sin(2 * a + q * 6. - k / PFRAMES * 2 * np.pi)
+        press = .30 + .62 * smooth(-.5, .7, w) - .25 * smooth(.75, 1., q)
+        on = smooth(-.10, .10, press + .25 * (drag - .5) - f.tooth)
+        hot = smooth(-.08, .08, (.75 - q) * .9 + .25 * w - f.tooth2 * .9)
+        v = .30 + .62 * on
+        c = np.dstack([v + (1.08 - v) * hot * on * .8] * 3)
+        out.paste(Image.fromarray((np.dstack([c, inside]).clip(0, 1) * 255).astype(np.uint8), "RGBA"), (k * N[1], 0))
+    small = lambda im, n: im.resize((PW * S * n, PH * S), Image.LANCZOS)
+    ray = np.exp(-((q - 1.02) / .07) ** 2) * .95 * inside + .55 * np.exp(-((np.hypot((x - cx) / 23.5, (y - cy) / 31.5) - 1) / .045) ** 2)
+    ray *= 1 - smooth(PANCHOR - 12, PANCHOR - 6, y)
+    ring = smooth(-.08, .08, ray - f.tooth * .9 - .12) * .85
+    ring = Image.fromarray((np.dstack([np.ones(N)] * 3 + [ring]) * 255).astype(np.uint8), "RGBA")
+    return f, small(out, PFRAMES), small(ring, 1)

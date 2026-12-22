@@ -89,6 +89,7 @@
 				"frame": "res://assets/sprites/wash/portal_frame@3x.png",
 				"swirl": "res://assets/sprites/wash/portal_swirl@3x.png",
 				"runes": "res://assets/sprites/wash/portal_ring@3x.png",
+				"frames": 6,
 				"anchor_y": 71,
 				"fps": 5.0,
 				"motes": 0
