@@ -1,0 +1,151 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the wolf: see fox.json, which explains each setting. A bigger cell than the fox's: it stands about 1.4 times as tall. 'variants' are today's four coats (tools/pixelart/animals.py) spread over a wolf's markings: a dark cape (saddle), paler legs (sock), and pale cheeks, throat and belly (cream). The eyes have a colour of their own, since a dark eye is lost on a black coat.",
+  "model": "assets/rig3d/wolf.glb",
+  "cell": [
+    44,
+    36
+  ],
+  "density": 2,
+  "foot": 8,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "trot",
+      8
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "run",
+      8
+    ]
+  ],
+  "tones": {
+    "coat": {
+      "role": "base",
+      "priority": 1,
+      "line": "line"
+    },
+    "head": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.04
+    },
+    "brush": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.025
+    },
+    "saddle": {
+      "role": "saddle",
+      "priority": 1,
+      "line": "line"
+    },
+    "sock": {
+      "role": "sock",
+      "priority": 1,
+      "line": "outline",
+      "self_lines": true
+    },
+    "cream": {
+      "role": "cream",
+      "priority": 1,
+      "line": "base"
+    },
+    "mask": {
+      "role": "cream",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.07
+    },
+    "ear": {
+      "role": "saddle",
+      "priority": 2,
+      "line": "line",
+      "line_step": 0.04
+    },
+    "nose": {
+      "role": "nose",
+      "priority": 3,
+      "line": "outline"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "grey",
+      "base": "#85858f",
+      "cream": "#d9d5d0",
+      "eye": "#191419",
+      "nose": "#191419",
+      "outline": "#191419",
+      "line": "#4a4a53",
+      "saddle": "#5a5a64",
+      "sock": "#aba59f"
+    },
+    {
+      "name": "black",
+      "base": "#43434f",
+      "cream": "#5f5f6e",
+      "eye": "#e0b050",
+      "nose": "#191419",
+      "outline": "#191419",
+      "line": "#22222a",
+      "saddle": "#2e2e38",
+      "sock": "#393944"
+    },
+    {
+      "name": "brown",
+      "base": "#a47a4e",
+      "cream": "#e2cba6",
+      "eye": "#191419",
+      "nose": "#191419",
+      "outline": "#191419",
+      "line": "#5c4029",
+      "saddle": "#6f4e33",
+      "sock": "#b89468"
+    },
+    {
+      "name": "white",
+      "base": "#e4e4e8",
+      "cream": "#fafafc",
+      "eye": "#191419",
+      "nose": "#191419",
+      "outline": "#191419",
+      "line": "#9c9ca6",
+      "saddle": "#c6c6cd",
+      "sock": "#dadadf"
+    }
+  ],
+  "out": "assets/pals/wolf_%d.png"
+}

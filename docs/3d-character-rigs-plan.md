@@ -370,7 +370,25 @@ the ground slid by under them: a stride of the trot covers 17 px and your compan
   they're rigged.
 - `docs/rig3d-phase3/fox_stride.gif`: before and after, at half speed. Tests: `test_stride_clock`.
 
-Next, the wolf, then the cat, rabbit and bird.
+### The wolf, first pass (2026-12-22, waiting for the owner's feedback; not in the game)
+
+The fox's skeleton, gaits and poses moved into `blender/elyra_canid.py`, so the wolf (`blender/elyra_wolf.py`) is mostly
+measurements: a grey wolf's, at about 1.4 times the fox's height at the shoulder. Long legs, a deep narrow chest, a full
+ruff, a broad head with a blunt muzzle and short ears, and a tail that hangs. It trots, walks, runs (53 px a stride) and idles.
+
+- Its cell is 44x36 game pixels (the fox's is 40x32).
+- Today's four coats (grey, black, brown, white) are spread over a wolf's markings: a dark cape, pale cheeks, throat and
+  belly, paler legs. The black one has amber eyes, because dark ones vanish on it.
+- The mask and the ears are regions of their own, so the baker can draw a line between the muzzle and a chest of the same
+  colour. Without it the face disappears from the front.
+- Pictures in `docs/rig3d-phase3/`: `wolf_facings.png` (beside today's wolf and the fox), `wolf_coats.png`,
+  `wolf_shape.png`, `wolf_moving.gif` (about half speed), `wolf_idle.gif`.
+
+Still to do before it goes in: the owner's feedback, then its entry in `data/pals.json`, and a look at the places that
+use a wolf's shape (Lanternfold's shadow, the Maze's topiary, Hollowsong's howl) and at things placed over its head,
+since its cell is taller.
+
+After it, the cat, rabbit and bird.
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.
