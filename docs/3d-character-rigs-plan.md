@@ -335,8 +335,12 @@ Measured: planted paws never slide or sink.
   shader that blends only the edge pixels fixes that; the pictures here are drawn that way. `--install` refuses until then.
 - **The owner's look (2026-12-22):** the legs are right. **The front and back views stay straight on**: turning the model
   25 degrees for them, to show some flank, was previewed and turned down.
-- **Open, for the owner:** straight on and from behind it's still a narrow post, 14 sheet pixels wide with its outline.
-  Whether markings alone should carry those views, or the shape is widened too, isn't decided.
+- **Then: markings, with the shape left alone** (the owner's choice over a wider body). A red fox's: white cheeks, throat,
+  chest, belly and tail tip, dark stockings and ear backs, a deeper stripe down the back (`regions_of`). The head and the
+  brush are the coat's colour but regions of their own, so the baker draws a line where one passes in front of the body;
+  `line_step` in the kind's tones sets how small a gap counts. The eyes and nose are a touch bigger, so both eyes survive at
+  this size whenever the face is toward you. The arctic and grey coats fill the same areas from their own colours.
+  Pictures: `docs/rig3d-phase3/fox2_front_back.png`, `fox2_colour_angles.png`, `fox2_coats.png`. **Awaiting the owner's look.**
 
 The full test suite has not been run with this fox's sheets in the game.
 

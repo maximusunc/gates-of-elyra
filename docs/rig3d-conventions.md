@@ -30,7 +30,8 @@ person).
 ## Colour regions
 
 Every material is a **region**, named `region.<name>`. The game fills each one with a colour from the look or the
-coat, so the colour in Blender is only a preview. The fox's: `coat`, `leg`, `dark`, `cream`, `nose`, `eyes`. A
+coat, so the colour in Blender is only a preview. The fox's: `coat`, `head`, `brush`, `saddle`, `sock`,
+`cream`, `nose`, `eyes`. A
 person's: `skin`, `hair`, `top`, `bottom`, `shoes`, `accent`, `eyes`.
 
 ## Poses
@@ -50,7 +51,7 @@ drawn is data: `gates-of-elyra/tools/rig3d/kinds/<kind>.json`.
 - **The camera** looks down **20 degrees**, orthographic, the light fixed at the screen's upper left. The model
   turns for each facing; the camera and the light never do, so the facings always agree.
 - **Tones:** each region names a colour **role** (a coat's `dark`, `base` or `cream`; or `eye`, `outline`), and may
-  take a second role on the side away from the light (the fox's legs). Most regions are flat, as today's art is.
+  take a second role on the side away from the light (none of the fox's does now). Most regions are flat, as today's art is.
 - **The code:** Godot (`tests/bake_rig3d_codes.gd`) renders at 4x, writing per texel which tone it is, how far it is
   from the camera and how much it counts in the vote.
 - **The finish** (`tools/rig3d/bake_pals.py`): each 4x4 block takes the tone with the most votes (eyes count six

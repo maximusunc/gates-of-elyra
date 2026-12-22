@@ -110,8 +110,9 @@ def clean(solid, idx, depth, weight_of):
     return solid, idx, depth
 
 
-def inside_lines(solid, idx, depth, self_lines):
-    """The pixels just behind a nearer part of another tone (by more than LINE_DEPTH), or, in a region that asks for
+def inside_lines(solid, idx, depth, self_lines, near_steps):
+    """The pixels just behind a nearer part of another tone (by more than LINE_DEPTH, or that nearer tone's own
+    "line_step", in units: near_steps, tone index -> step), or, in a region that asks for
     it (self_lines: the tone indices), of the same tone by more than BIG_STEP. Like a pixel artist: the crown behind
     the ears, all coat, gets no line; a far leg behind a near one does."""
     ns = _neighbours(solid, False)
@@ -119,7 +120,10 @@ def inside_lines(solid, idx, depth, self_lines):
     ni = _neighbours(idx, 0)
     step = depth[None] - nd
     mine = np.isin(idx, list(self_lines))[None]
-    return solid & (ns & (((step > LINE_DEPTH) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
+    need = np.full(ni.shape, LINE_DEPTH)
+    for i, near in near_steps.items():
+        need[ni == i] = near / 3.0
+    return solid & (ns & (((step > need) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
 
 
 def outline(solid):
@@ -135,7 +139,8 @@ def finish(cell_code, k, tones, colours):
     solid, idx, depth = vote(solid, idx, depth, weight, k)
     solid, idx, depth = clean(solid, idx, depth, weight_of)
     self_lines = {int(i) for i, t in tones.items() if t.get("self_lines")}
-    behind = inside_lines(solid, idx, depth, self_lines)
+    near_steps = {int(i): t["line_step"] for i, t in tones.items() if t.get("line_step")}
+    behind = inside_lines(solid, idx, depth, self_lines, near_steps)
     edge = outline(solid)
     h, w = solid.shape
     out = np.zeros((h, w, 4), np.uint8)

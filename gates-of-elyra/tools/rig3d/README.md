@@ -104,8 +104,8 @@ The fox is built, rigged, posed and baked; what it needs now is your eye. Its sh
 go in when you're happy with how it looks.
 
 **What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
-three actions, `trot` (8 frames), `walk` (8) and `idle` (16). Its colour regions are `coat`, `leg`, `dark` (the ears'
-backs), `cream`, `nose` and `eyes`. Its measurements and movement are in `blender/elyra_fox.py`, and the skin is made
+three actions, `trot` (8 frames), `walk` (8) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,
+`saddle` (the stripe down its back), `sock` (stockings and ear backs), `cream`, `nose` and `eyes`. Its measurements and movement are in `blender/elyra_fox.py`, and the skin is made
 by `blender/elyra_sculpt.py`. Open `elyra_rig3d.py` with Text > Open from this folder, so it finds the other two.
 
 **Baking it** (the same on Windows; Python needs `pip install numpy pillow`):

@@ -139,7 +139,7 @@ func _aim(cell: float, foot: float, elev: float) -> void:
 
 
 ## Gives every surface the code shader for its region and returns the tone table: index -> {region, role,
-## priority, line, self_lines}. A region with a shade gets two indices (its base, then its shade, whose line is the outline).
+## priority, line, self_lines, line_step}. A region with a shade gets two indices (its base, then its shade, whose line is the outline).
 func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
 	var tones := {}
 	var index_of := {}
@@ -150,11 +150,11 @@ func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
 		index_of[region] = [k, k + 1 if shade != "" else k]
 		var own_lines: bool = t.get("self_lines", false)
 		tones[str(k)] = {"region": region, "role": t.role, "priority": int(t.get("priority", 1)),
-			"line": t.get("line", "outline"), "self_lines": own_lines}
+			"line": t.get("line", "outline"), "self_lines": own_lines, "line_step": float(t.get("line_step", 0.0))}
 		k += 1
 		if shade != "":
 			tones[str(k)] = {"region": region, "role": shade, "priority": int(t.get("priority", 1)), "line": "outline",
-				"self_lines": own_lines}
+				"self_lines": own_lines, "line_step": float(t.get("line_step", 0.0))}
 			k += 1
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():

@@ -93,27 +93,38 @@ def sculpt():
 
 # Eyes and nose are pieces of their own, each carried whole by one bone: (bone, region, centre, half sizes).
 EXTRAS = [
-    ("eye.L", "eyes", (0.3490, 0.0320, 0.4590), (0.0105, 0.0065, 0.0080)),
-    ("eye.R", "eyes", (0.3490, -0.0320, 0.4590), (0.0105, 0.0065, 0.0080)),
-    ("head", "nose", (0.4350, 0, 0.4370), (0.0090, 0.0105, 0.0085)),
+    ("eye.L", "eyes", (0.3490, 0.0320, 0.4590), (0.0100, 0.0065, 0.0140)),
+    ("eye.R", "eyes", (0.3490, -0.0320, 0.4590), (0.0100, 0.0065, 0.0140)),
+    ("head", "nose", (0.4350, 0, 0.4370), (0.0100, 0.0130, 0.0095)),
 ]
 
 
-REGIONS = {"coat": "#c85f23", "leg": "#6a3a22", "dark": "#8c3c14", "cream": "#f5e1c8", "nose": "#191419",
-           "eyes": "#191419"}
+REGIONS = {"coat": "#c85f23", "head": "#c85f23", "brush": "#c85f23", "saddle": "#9a4218", "sock": "#3a2420",
+           "cream": "#f5e1c8", "nose": "#191419", "eyes": "#191419"}
 
 
 def regions_of(c):
-    """A region for each face, from its middle (an array of f, x, z): a red fox's markings, roughly."""
+    """A region for each face, from its middle (an array of f, x, z): a red fox's markings. The head and the brush
+    are the coat's own colour, but regions of their own, so the baker draws a line where one passes in front of
+    the body: from ahead and behind, that line is what tells them apart."""
     f, x, z = c[:, 0], np.abs(c[:, 1]), c[:, 2]
     r = np.full(len(c), "coat", dtype=object)
+    # A deeper stripe from the nape to the root of the brush, broadest over the shoulders.
+    ridge = np.interp(f, [-0.26, -0.20, 0.11, 0.17, 0.25], [0.340, 0.350, 0.355, 0.375, 0.425])
+    wide = np.interp(f, [-0.26, -0.10, 0.10, 0.25], [0.020, 0.030, 0.042, 0.026])
+    r[(f > -0.26) & (f < 0.225) & (z > ridge) & (x < wide)] = "saddle"
     r[(f > -0.16) & (f < 0.12) & (z < 0.262) & (x < 0.045)] = "cream"                       # belly
     r[(f > 0.185) & (f < 0.30) & (z < 0.30 + (f - 0.185) * 1.15) & (z > 0.22)] = "cream"    # chest and throat
-    r[(f > 0.275) & (z < 0.436) & (z > 0.36)] = "cream"                                     # cheeks, under the muzzle
-    r[f < -0.515] = "cream"                                                                 # tail tip
-    r[(f > 0.09) & (f < 0.24) & (z < 0.150)] = "leg"
-    r[(f > -0.27) & (f < -0.13) & (z < 0.125)] = "leg"
-    r[(z > 0.500) & (f < 0.283)] = "dark"                                                   # the ears' black backs
+    r[(f > 0.09) & (f < 0.24) & (z < 0.165)] = "sock"
+    r[(f > -0.27) & (f < -0.13) & (z < 0.100)] = "sock"
+    r[f < -0.275] = "brush"
+    r[f < -0.505] = "cream"                                                                 # its tip
+    head = (f > 0.255) & (z > 0.40 + (0.30 - f) * 0.4)
+    r[head] = "head"
+    # White cheeks and lips, up to a line from under the ear, below the eye, to the nose.
+    r[(f > 0.255) & (z > 0.36) & (z < np.interp(f, [0.26, 0.32, 0.36, 0.43], [0.436, 0.446, 0.440, 0.434]))
+      & ((x > 0.012) | (z < 0.430))] = "cream"
+    r[(z > 0.500) & (f < 0.283)] = "sock"                                                   # the ears' black backs
     r[(z > 0.488) & (f >= 0.283) & (x > 0.030)] = "cream"                                   # and pale insides
     return r
 
