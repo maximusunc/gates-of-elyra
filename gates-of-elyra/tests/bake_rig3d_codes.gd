@@ -73,6 +73,10 @@ func _run() -> void:
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.playback_default_blend_time = 0.0
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+	var figure: PlayerBody = null
+	if kind.has("look"):      # a person: the body sliders to draw them with
+		figure = PlayerBody.new(scene)
+		figure.set_look(kind.look)
 
 	var columns := []
 	for c in kind.columns:
@@ -95,6 +99,8 @@ func _run() -> void:
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
 			_look(skel, kind, look)
+			if figure != null:
+				figure.pose(String(columns[c][0]).begins_with("lie"))
 			var place: Dictionary = (kind.get("place", {}) as Dictionary).get(columns[c][0], {})
 			if place.has("rows") and not (place.rows as Array).has(facings[r][0]):
 				continue   # nobody is ever seen this way: left empty

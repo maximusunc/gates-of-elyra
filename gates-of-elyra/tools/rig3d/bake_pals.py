@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake an animal's sprite sheets from its 3D model, in the pixel look (docs/3d-character-rigs-plan.md, Phase 3).
 
-    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR]
+    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR] [--look JSON]
 
 Two steps:
   1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x the sheet's
@@ -269,6 +269,7 @@ def main():
     ap.add_argument("--install", action="store_true", help="write the sheets over the game's own")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--codes", help="use the code sheet already in this folder")
+    ap.add_argument("--look", help='the player only: the body sliders to draw, as JSON, e.g. {"height": 1.2, "belly": 1}')
     a = ap.parse_args()
 
     kind_json = os.path.join(KINDS, a.kind + ".json")
@@ -283,6 +284,12 @@ def main():
                              "(data/pals.json). Use --out to look at them." % (*makes, *reads))
         check_gaits(a.kind, kind, entry)
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
+    if a.look:
+        kind["look"] = json.loads(a.look)
+        os.makedirs(codes_dir, exist_ok=True)
+        kind_json = os.path.join(codes_dir, a.kind + ".json")
+        with open(kind_json, "w") as f:
+            json.dump(kind, f)
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)
     codes_png = os.path.join(codes_dir, a.kind + ".codes.png")

@@ -381,6 +381,19 @@ def _skin_animal(rig, k):
                 f.material_index, f.smooth = regions.index(region), True
     bm.to_mesh(mesh)
     bm.free()
+    _add_shapes(body, animal, verts)
+
+
+def _add_shapes(body, animal, verts):
+    """Shape keys: a second place for every vertex, which the game blends toward by any amount (a round belly)."""
+    if not hasattr(animal, "shapes"):
+        return
+    body.shape_key_add(name="Basis")
+    for name, moved in animal.shapes(verts).items():
+        key = body.shape_key_add(name=name)
+        for i, co in enumerate(animal.to_blender(moved).tolist()):      # the skin comes first; the eyes and mouth stay put
+            key.data[i].co = co
+        key.value = 0.0
 
 
 def _automatic_weights(rig, body, animal, verts, quads):

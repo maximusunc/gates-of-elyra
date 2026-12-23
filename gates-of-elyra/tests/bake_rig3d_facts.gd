@@ -6,7 +6,8 @@ extends SceneTree
 ## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
 ##
 ## <kind.json> is data/rig3d/player.json, as bake_rig3d_codes.gd reads it. <job.json>:
-##   { "columns": [["idle", 0], ...],  "bodies": { "soft": [1.0, 1.0], ... } }   a style's body is [head size, height]
+##   { "columns": [["idle", 0], ...],  "bodies": { "soft": {"headk": 1.0, "hk": 1.0, "look": {"height": 1.2, ...}}, ... } }
+##   a style's own proportions, and the sliders of the player to draw (PlayerBody)
 ## Writes, per body, <name>.what.png (which part, how far away) and <name>.turn.png (which way the surface faces, from the camera), one cell per facing (rows) and column at K times the
 ## sheet's size, and <name>.json: the parts' numbers, and where the head is in every cell, which is what the drawn face
 ## is placed by. Also <style>.face.png, the 2D rig's own eyes, mouth and blush in each style (RigPerson), in tiles.
@@ -97,15 +98,16 @@ func _run() -> void:
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.playback_default_blend_time = 0.0
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
-	var skull := skel.find_bone("head")
-	var head_rest := skel.get_bone_global_rest(skull)
+	var figure := PlayerBody.new(scene)
+	var head_rest := skel.get_bone_global_rest(skel.find_bone("head"))
 	var head_at := head_rest.affine_inverse() * (skel.transform.affine_inverse() * HEAD)
 	var facings: Array = kind.facings
 	var columns: Array = job.columns
 
 	for body in job.bodies:
-		var head_k := float(job.bodies[body][0])
-		var high_k := float(job.bodies[body][1])
+		var one: Dictionary = job.bodies[body]
+		figure.set_look(one.get("look", {}), float(one.headk), float(one.hk))
+		var head_k: float = PlayerBody.sizes(one.get("look", {}), float(one.headk)).head
 		var sheets := []
 		for i in 2:
 			sheets.append(Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8))
@@ -118,13 +120,8 @@ func _run() -> void:
 				ap.play(action)
 				ap.seek(float(columns[c][1]) / FPS, true)
 				ap.pause()
-				# How tall they are: the whole body stretched along itself, so feet on the ground stay on it. Then the
-				# head put back to its own shape, at its own size.
-				var stretch := Vector3(1, 1, high_k) if action.begins_with("lie") else Vector3(1, high_k, 1)
-				scene.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(facings[r][1]))) * Basis.from_scale(stretch), Vector3.ZERO)
-				var turned := skel.get_bone_global_pose(skull).basis.orthonormalized()
-				skel.set_bone_pose_scale(skull, Vector3.ONE * head_k / Vector3((stretch * turned.x).length(),
-						(stretch * turned.y).length(), (stretch * turned.z).length()))
+				figure.pose(action.begins_with("lie"))
+				scene.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(facings[r][1]))), Vector3.ZERO)
 				var place: Dictionary = (kind.get("place", {}) as Dictionary).get(action, {})
 				if place.has("rows") and not (place.rows as Array).has(facings[r][0]):
 					row.append(null)
@@ -139,7 +136,7 @@ func _run() -> void:
 					var img := _vp.get_texture().get_image()
 					img.convert(Image.FORMAT_RGBA8)
 					(sheets[i] as Image).blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
-				var h := scene.transform * skel.transform * skel.get_bone_global_pose(skull)
+				var h := scene.transform * figure.bone("head")
 				var to_head := h * head_at
 				var axes := (h.basis * head_rest.basis.inverse()).orthonormalized()   # x their left, y up, z the way they look
 				var per := 74.0 / 100.0 * UNIT * head_k                      # one head unit, in the model's
@@ -148,7 +145,7 @@ func _run() -> void:
 		sheets[0].save_png(out.path_join(body + ".what.png"))
 		sheets[1].save_png(out.path_join(body + ".turn.png"))
 		var f := FileAccess.open(out.path_join(body + ".json"), FileAccess.WRITE)
-		f.store_string(JSON.stringify({"k": K, "cell": [px.x / K, px.y / K], "rows": facings.map(func(x): return x[0]),
+		f.store_string(JSON.stringify({"k": K, "cell": [px.x / K, px.y / K], "foot": kind.foot, "rows": facings.map(func(x): return x[0]),
 				"columns": columns, "parts": parts, "heads": heads}))
 		f.close()
 	print("bake_rig3d_facts: ", out)

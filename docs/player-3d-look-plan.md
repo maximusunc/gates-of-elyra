@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: step 1 done, to look at; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 and 2 done, step 2 to look at; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -41,7 +41,8 @@ like a 3D model. These are to look like today's flat drawings, so today's own ar
 | **Eyes (5), mouths (5), nose, blush, freckles** | Drawn, and placed where the model's face is: fixed pixels in Pixel, as now, and today's own face drawings in the other four styles | At this size a modelled smile turns to mush. A drawn one stays crisp, and faces keep the character they have |
 | **Head shape (4), head size** | The head is stretched or scaled, and the hair and ears go with it | No separate hair for each head |
 | **Height, leg length** | The bones get longer | The feet still meet the ground if the whole step is scaled along with the legs |
-| **Build, belly** | The surface is pushed outward from the bones by one rule, used on the body and on every piece of clothing (a **shape key**: a second shape stored in the model that blends in by an amount) | Clothes fit every body without fitting each one by hand |
+| **Build** | The bones get thicker: chest, hips, arms and legs each by their own amount | Clothes hang on the same bones, so they widen too |
+| **Belly** | The surface is pushed outward by one rule, used on the body and on every piece of clothing (a **shape key**: a second shape stored in the model that blends in by an amount) | Clothes fit every body without fitting each one by hand |
 | **Kinds: critter, dino, alien, robot** | A different head, with its own ears, tail and markings, on the same body | Same clothes, same poses |
 
 ## What it costs (measured today, or marked as an estimate)
@@ -75,11 +76,10 @@ So you would get everything, other people the middle set, and a packed Lingerlon
 
 The three things that could sink it come first. Each step ends with pictures or something to try, and waits for your yes.
 
-1. **Styles: done, for the owner to look at** (results below). The one look we have (bob, sweater, trousers) in all five, standing,
+1. **Styles: done** (results below). The one look we have (bob, sweater, trousers) in all five, standing,
    running and sitting, beside today's drawing of the same person.
-2. **Bodies.** The five sliders. *You see:* short, tall, slight, sturdy and round-bellied players standing, running and sitting, all in the
-   same sweater. *It could fail if* the sweater pokes through a big belly, or the tallest player with horns doesn't fit the picture (it
-   would then have to be bigger, which costs memory).
+2. **Bodies: done, for the owner to look at** (results below). The five sliders: short, tall, slight, sturdy and round-bellied players standing,
+   running and sitting, all in the same sweater.
 3. **Drawing it in the game's engine.** The live version, in all five styles, building sheets a few pictures at a time. Measured in a
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
@@ -107,6 +107,36 @@ the game's speed). Made by `tools/rig3d/styles.py` from what `tests/bake_rig3d_f
 - **Differences left for the later steps:** the fringe is less ragged than today's and its strands come close to the eye from the side (step 4);
   the sweater has no darker hem, and dips to a point between the legs when sitting (step 5).
 - **Not known yet:** what the finishing costs in the game. Every step looks only at a texel's neighbours, so it can be done in shaders (step 3).
+
+## Step 2's results: the body sliders (2026-12-23)
+
+`docs/rig3d-phase4/player_bodies.png` (each body beside today's, in Soft), `player_bodies_styles.png` (three of them in all five styles) and
+`player_bodies.mp4` (running and walking).
+
+- **The sweater never pokes through,** even on a sturdy body with a full belly, in every pose looked at.
+- **The numbers are the 2D rig's own,** so a saved look is as tall and as wide as it was. `tests/test_player_body.gd` holds its heights to the 2D
+  player's, within 3%.
+- **Nothing was animated again.** The animations only turn bones; the sliders change how long and thick each bone is. In a normal skeleton a
+  bone's size is passed on to the next bone down, so a longer thigh would also skew the shin and foot. `PlayerBody`
+  (`scripts/presentation/rig3d/player_body.gd`) moves the mesh to a second skeleton whose bones have no parents, and joins them end to end
+  itself.
+- **Feet stay on the ground** with any legs: the hips ride higher or lower by the same amount the legs grow (within a quarter of a game pixel).
+- **The styles' own proportions now go the same way** (Button's bigger head, Storybook's taller body). In step 1 the whole picture was stretched,
+  shoes and all.
+- **The model is now the lighter one:** 33,000 triangles and 1.2 MB with the belly (it was 154,000 and 4.3 MB).
+
+**Does the tallest fit?** Everything was measured at once: tallest, longest legs, sturdy, biggest head, full belly, in each style.
+
+- Standing, walking, sitting and running fit across with 8 game pixels or more to spare on each side.
+- Upward, Storybook's run is 2 game pixels over the top of today's 40 x 40 picture, before any horns or antennae (up to about 5 more).
+- So the picture should be **taller and narrower: 32 x 44**, with the feet lower in it and the game, not the picture, lowering a seated player. By these numbers that holds every
+  body, with room for horns and antennae, and is 12% **less** memory than 40 x 40. Tails and wide ears are checked when they're made (step 6).
+- Lying down, the tallest are up to 7 pixels too long for the picture. Lying gets a wider picture of its own. Both belong to step 3, which lays the sheet out.
+
+**To judge in the game (step 7):** everyone's legs turn over at the same pace, the one the owner approved, whatever their length. A stride
+plays over 54 game pixels of ground. The starter's feet really cover 43 of them and slide the rest. The shortest legs cover about 27, so they
+slide more; the longest would cover about 70, so they skate a little the other way. Matching the pace to the legs would fix both, but the
+shortest player's legs would then turn over about twice as fast.
 
 ## Decided and to decide
 

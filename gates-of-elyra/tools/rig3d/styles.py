@@ -2,7 +2,7 @@
 """Draw the 3D player in the smooth styles: Soft, Button, Storybook and Inked (docs/player-3d-look-plan.md, "One model,
 five styles"). Pixel has its own finish (bake_pals.py).
 
-    python3 gates-of-elyra/tools/rig3d/styles.py --out DIR [--godot PATH] [--facts DIR]
+    python3 gates-of-elyra/tools/rig3d/styles.py --out DIR [--godot PATH] [--facts DIR] [--look '{"height": 1.2, "belly": 1}']
 
 Two steps:
   1. Godot renders the model as FACTS (tests/bake_rig3d_facts.gd), at 4x the sheet's size: which part each texel is, how
@@ -172,13 +172,13 @@ def pattern(name, h, w):
     return (np.hypot(u - 0.5, v - 0.5) < 0.34).astype(np.float32)
 
 
-def finish(what, turn, head, row, action, parts, look, name, tiles):
+def finish(what, turn, head, row, action, parts, look, name, tiles, foot):
     style = json.load(open(os.path.join(GAME, "data", "rig", "styles.json")))[name]
     solid, part, depth, n = decode(what, turn)
     h, w = solid.shape
     # how far toward us each texel is from the line they stand on (0: on it), from its depth and its height in the picture
     tip = math.radians(20)
-    toward = -(depth - 1.5) * math.cos(tip) - ((h - 0.5 - np.arange(h)[:, None]) / 256 - 5 / 32) * math.sin(tip)
+    toward = -(depth - 1.5) * math.cos(tip) - ((h - 0.5 - np.arange(h)[:, None]) / 256 - foot / 32) * math.sin(tip)
     names = {v: k for k, v in parts.items()}
     count = max(names) + 1
     fill, dark, start, step = np.zeros((count, 3)), np.zeros((count, 3)), np.full(count, 2.0), np.full(count, 9.0)
@@ -248,16 +248,16 @@ def sheet(facts, name, look):
             if meta["heads"][r][c] is None:
                 continue
             box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
-            out.paste(finish(what.crop(box), turn.crop(box), meta["heads"][r][c], row, action, meta["parts"], look, name, tiles), (c * cw, r * ch))
+            out.paste(finish(what.crop(box), turn.crop(box), meta["heads"][r][c], row, action, meta["parts"], look, name, tiles, meta["foot"]), (c * cw, r * ch))
     return out
 
 
-def render_facts(out, godot, name):
+def render_facts(out, godot, name, look):
     style = json.load(open(os.path.join(GAME, "data", "rig", "styles.json")))[name]
     os.makedirs(out, exist_ok=True)
     job = os.path.join(out, name + ".job.json")
     with open(job, "w") as f:
-        json.dump({"columns": COLUMNS, "bodies": {name: [style["headk"], style["hk"]]}}, f)
+        json.dump({"columns": COLUMNS, "bodies": {name: {"headk": style["headk"], "hk": style["hk"], "look": look}}}, f)
     cmd = [godot, "--audio-driver", "Dummy", "--path", GAME, "--script", "res://tests/bake_rig3d_facts.gd", "--",
            os.path.join(GAME, "data", "rig3d", "player.json"), out, job]
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
@@ -268,9 +268,10 @@ def render_facts(out, godot, name):
 
 
 def make(name, a, facts):
-    if not a.facts:
-        render_facts(facts, a.godot, name)
     look = json.load(open(os.path.join(GAME, "data", "rig", "options.json")))["defaults"]
+    look.update(json.loads(a.look))
+    if not a.facts:
+        render_facts(facts, a.godot, name, look)
     path = os.path.join(a.out, "player_%s.png" % name)
     sheet(facts, name, look).save(path)
     return path
@@ -281,6 +282,7 @@ def main():
     ap.add_argument("--out", required=True, help="write the sheets here, to look at")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--facts", help="use the facts already in this folder")
+    ap.add_argument("--look", default="{}", help="what differs from the starter look, as JSON (colours and the body sliders)")
     a = ap.parse_args()
     facts = a.facts or os.path.join(a.out, "facts")
     os.makedirs(a.out, exist_ok=True)

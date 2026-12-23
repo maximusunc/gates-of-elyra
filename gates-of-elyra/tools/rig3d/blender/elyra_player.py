@@ -30,7 +30,7 @@ from elyra_quadruped import Body, _bend, _sin, _smooth, _swing_to, roll, tip, tu
 U = 1 / 215.0                    # the 2D rig's unit, in the sculptor's metres (which only set how fine it works)
 SCALE = 40 / 580.0 / 32.0 / U    # and in Blender units: the 2D rig's 580 are a 40 px cell, 32 px a unit
 SHIFT = 0.0
-VOXEL = 0.0110                   # the skins' fineness, in metres
+VOXEL = 0.0240                   # the skins' fineness, in metres: about 33,000 triangles (0.011 gives 154,000 and looks the same)
 STRETCH = 1.06
 LIFT = 9.0
 
@@ -131,6 +131,34 @@ SKINS = [
     ("bottom", [(SEAT, 0), (LEG, 0.025)], 3, [(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], 0.022),
     ("shoes", [(SHOE, 0), (COLLAR, 0.02)], 2, [(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], 0.012),
 ]
+
+# ------------------------------------------------------------------ the belly (a shape key)
+
+# How far a full belly pushes the body out, by height: (z, to each side, forward). The 2D rig's numbers (its front view
+# and its side view), except that it stays round at the bottom instead of running straight into the hem.
+BELLY = ((88, 0, 0), (105, 18, 7), (122, 24, 23), (142, 25, 31), (165, 17, 22), (188, 5, 6), (208, 0, 0))
+
+
+def _through(rows, z):
+    """The other columns of rows at each z, on a smooth curve through them, level at both ends."""
+    import elyra_sculpt
+    c = elyra_sculpt.curve(rows, 12)
+    return [np.maximum(np.interp(z, c[:, 0], c[:, k]), 0) for k in range(1, c.shape[1])]
+
+
+def belly(points):
+    """How far each point (metres) moves for a full belly. It is one rule for a place in space, whatever is there, and it
+    never folds: of two layers, the outer one always stays outside. So any clothes made for the plain body fit a round one."""
+    f, x, z = points[:, 0] / U, points[:, 1] / U, points[:, 2] / U / STRETCH
+    side, front = _through(BELLY, z)
+    wide, deep = np.interp(z, [96, 120, 160, 196], [50, 49, 45, 41]), np.interp(z, [96, 120, 160, 196], [30, 30, 28, 26])
+    ahead = np.clip((f + 1) / deep, 0, 1)
+    # the arms are modelled held out: they are left alone
+    arm = 40 + (205 - z) * STRETCH * math.tan(OUT) - 13 / math.cos(OUT)
+    off = np.clip((np.abs(x) - (arm - 6)) / 16, 0, 1)
+    keep = 1 - off * off * (3 - 2 * off)
+    return np.stack([front * ahead * ahead * (2 - ahead) * keep, side * np.clip(x / wide, -1, 1) * keep, 0 * z], 1) * U
+
 
 # The face is pieces of its own, half sunk in the head.
 EYE = (32, 1)       # az, el
@@ -464,6 +492,13 @@ class Player(elyra_quadruped.Animal):
         self.quad_piece = np.concatenate([np.full(len(q), k) for k, (_, q) in enumerate(pieces)])
         first = np.cumsum([0] + [len(v) for v, _ in pieces])
         return np.vstack([v for v, _ in pieces]), np.vstack([q + n for (_, q), n in zip(pieces, first)])
+
+    def shapes(self, verts):
+        """The shape keys: name -> where every vertex is with it fully on. The game sets how much."""
+        out = verts.copy()
+        dressed = np.isin(self.vert_piece, [i for i, (n, *_) in enumerate(SKINS) if n in ("top", "bottom")])
+        out[dressed] += belly(verts[dressed])
+        return {"belly": out}
 
     def weigh(self, sculpt, verts, quads):
         names = [n for n in self.HEAD if n != "root" and not n.startswith("eye")]
