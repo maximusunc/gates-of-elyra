@@ -182,14 +182,19 @@ class Pose(Body):
 class Step:
     """How the feet go. duty: the share of the stride a foot is down. ahead, behind: where its ankle would be, standing
     flat, as it lands and as it leaves (metres from under the hip). land: how far the toes are up as the heel lands;
-    off: how far the heel is up as it leaves. swing: the ankle's way through the air, (when, f, z, pitch)."""
+    off: how far the heel is up as it leaves. swing: the ankle's way through the air, (when, f, z, pitch).
+    covers: the game pixels to play one stride over, where that's more than the feet cover (they then slide the rest)."""
 
-    def __init__(self, duty, ahead, behind, land, off, flat, swing):
+    def __init__(self, duty, ahead, behind, land, off, flat, swing, covers=None):
         self.duty, self.ahead, self.behind, self.land, self.off, self.flat = duty, ahead, behind, land, off, flat
-        self.swing = list(swing)
+        self.swing, self.covers = list(swing), covers
 
     def stride(self):
-        """The ground one stride covers, in game pixels (as elyra_quadruped.Gait.stride)."""
+        """The ground to play one stride over, in game pixels (as elyra_quadruped.Gait.stride)."""
+        return self.covers or self.planted()
+
+    def planted(self):
+        """The ground one stride covers with no sliding, in game pixels."""
         return (self.ahead - self.behind) / self.duty * SCALE * 32
 
     def _down(self, s):
@@ -224,7 +229,8 @@ STEPS = {
     # The game's speed is a sprint for someone this small, so the run is a bound: a short push, then a long time in the air,
     # which covers enough ground that the legs needn't scurry
     "run": Step(0.15, 0.150, -0.255, -6, 46, (0.10, 0.36),
-                [(0.12, -0.250, 0.235, 78), (0.24, -0.240, 0.290, 90), (0.44, -0.130, 0.310, 76), (0.66, 0.130, 0.270, 26), (0.86, 0.225, 0.185, -4)]),
+                [(0.12, -0.250, 0.235, 78), (0.24, -0.240, 0.290, 90), (0.44, -0.130, 0.310, 76), (0.66, 0.130, 0.270, 26), (0.86, 0.225, 0.185, -4)],
+                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (40)
 }
 
 
