@@ -233,7 +233,7 @@ func _gather() -> Array:
 		var r := focus if a == _you else room_at((a as Node2D).position)
 		f.stand_in(r if r.state == LitRoom.HERE else focus)
 		f.fade(1.0 if r == focus else LitHalls.behind((a as Node2D).position, focus))
-		f.show_through(0.34 if mine and f.room.outside() else 0.0)
+		f.show_through(0.48 if mine and f.room.outside() else 0.0)
 	for id in _figs.keys():
 		if not ids.has(id):
 			_release(_figs, id)

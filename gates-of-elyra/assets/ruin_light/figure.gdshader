@@ -63,7 +63,7 @@ void fragment() {
 	a *= a; b *= b; day *= day;
 	vec3 got = tint[0] * level[0] * day * (0.16 + 1.25 * max(dot(N, sun), 0.0));
 	got += DAYLIGHT * beam_at(P) * (0.13 + max(dot(N, sun), 0.0));
-	got += tint[1] * level[1] * max(a.g, 0.45) * (0.75 + 0.35 * N.z);
+	got += tint[1] * level[1] * max(a.g, 0.60) * (0.75 + 0.35 * N.z);
 	float w[8] = { 0.0, 0.0, a.b, a.a, b.r, b.g, b.b, b.a };
 	for (int k = 2; k < 8; k++) {
 		got += tint[k] * level[k] * w[k] * (0.30 + 1.3 * max(dot(N, normalize(lamp_at[k] - P)), 0.0));

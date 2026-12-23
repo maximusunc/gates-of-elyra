@@ -1,7 +1,7 @@
 """The baked arrays (halls.py, wood.py, figures.py) as what the game reads, in assets/ruin_light/.
 
     python pack.py <bake dir> <room name> | python pack.py <figures dir> figures"""
-import numpy as np, json, os, sys
+import numpy as np, json, os, sys, base64, zlib
 GAIN={'entrance':{'day':.65},'warren':{'sky':.78},'grove':{'day':.55,'sky':.55},**{w:{'day':.21,'sky':.42} for w in ('wood','wood_w','wood_e')}}          # how strongly a room's light is shown, where not as it was baked
 from PIL import Image
 from scipy import ndimage as nd
@@ -38,8 +38,8 @@ else:
     # heights for the mirror: smooth and exact (half floats), or a reflected wall comes out knitted. Only where there's water to need them.
     R['mirror']=bool((wet>.05).mean()>.0005)
     if R['mirror']:
-        h=nd.median_filter(p[...,2],13)[2::4,2::4].astype('f2'); import OpenEXR
-        with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.repeat(h[...,None],3,2).copy()}) as f_: f_.write(f'{A}/{WHAT}_height.exr')
+        h=(np.round(nd.median_filter(p[...,2],13)[2::4,2::4]*256)/256).astype('<f2')
+        json.dump(dict(w=h.shape[1],h=h.shape[0],halves=base64.b64encode(zlib.compress(h.tobytes(),9)).decode()),open(f'{A}/{WHAT}_height.json','w'))      # (LitRoom.heights_from; as a picture Godot would keep it four times over)
     few=lambda x,k:np.round(np.clip(x,0,1)*k)/k          # (half as fine as the colours, and in few enough steps to pack small: which way a stone faces is mostly told by its light)
     q=unit(halve(n)); save(WHAT+'_shape',few(q[...,0]*.5+.5,64),few(q[...,1]*.5+.5,64),few(halve(p[...,2])/H,127),few(halve(wet),32))
     names=[x['name'] for x in R['lights']]; scale=[max(float(np.percentile(l['room_'+i],99.7)),.02) for i in names]
@@ -51,4 +51,4 @@ else:
     for q in R['lights']:
         if q['name'] in GAIN.get(WHAT,{}): q['gain']=GAIN[WHAT][q['name']]
     R['scale']=scale; R['height']=H; R['span']=[p.shape[1]/R['texel'],p.shape[0]/R['texel']]; json.dump(R,open(f'{A}/{WHAT}.json','w'),indent=1)
-print({x:os.path.getsize(f'{A}/{x}')//1024 for x in sorted(os.listdir(A)) if x.endswith(('webp','exr')) and x.startswith(WHAT[:6])})
+print({x:os.path.getsize(f'{A}/{x}')//1024 for x in sorted(os.listdir(A)) if x.endswith(('webp','_height.json')) and x.startswith(WHAT[:6])})

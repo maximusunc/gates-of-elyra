@@ -65,7 +65,7 @@ func setup(room: String) -> void:
 	if (data["lights"] as Array).size() > 4:
 		_files.merge({ "light_b": "room_light_b.webp", "floor_b": "floor_light_b.webp" })
 	if bool(data.get("mirror", true)):
-		_files["heights"] = "height.exr"
+		_files["heights"] = "height.json"
 	visible = false
 
 
@@ -86,17 +86,34 @@ func fetch(now := false) -> bool:
 		return false
 	var k: String = _todo[0]
 	var path := DIR + id + "_" + String(_files[k])
+	if k == "heights":
+		_pics[k] = LitRoom.heights_from(path)
+		_fetched()
+		return true
 	if not now and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		if ResourceLoader.load_threaded_request(path) == OK:
 			return true
 	if not now and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return true
 	_pics[k] = ResourceLoader.load_threaded_get(path) if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED else load(path)
+	_fetched()
+	return true
+
+
+func _fetched() -> void:
 	_todo.pop_front()
 	if _todo.is_empty():
 		state = HERE
 		_build()
-	return true
+
+
+## How high the room stands, exactly (half floats, squeezed: pack.py), for its mirrors.
+static func heights_from(path: String) -> ImageTexture:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var w := int(d["w"])
+	var h := int(d["h"])
+	var raw := Marshalls.base64_to_raw(d["halves"]).decompress(w * h * 2, FileAccess.COMPRESSION_DEFLATE)
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RH, raw))
 
 
 func finish() -> void:
