@@ -429,6 +429,22 @@ def _make_animal_actions(rig, k):
                 if pb.name in animal.SCALED:
                     pb.scale = Vector(body.scale.get(pb.name, (1, 1, 1)))
                     pb.keyframe_insert("scale", frame=i)
+        if loops:
+            _flow(rig.animation_data.action)
+
+
+def _flow(action):
+    """Makes a loop flow through its keys. Blender's own handles ease to a stop at every key where a bone turns round, so
+    played between the keys a leg darts, waits and darts again. The poses AT the keys, which the sheets are baked from,
+    stay the same."""
+    for layer in action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for curve in bag.fcurves:
+                    curve.modifiers.new("CYCLES")          # so the last key flows into the first
+                    for key in curve.keyframe_points:
+                        key.handle_left_type = key.handle_right_type = "AUTO"
+                    curve.update()
 
 
 def _key_pose(rig, frame, pose):

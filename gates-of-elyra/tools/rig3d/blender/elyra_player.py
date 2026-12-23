@@ -25,7 +25,7 @@ import math
 import numpy as np
 
 import elyra_quadruped
-from elyra_quadruped import Body, _bend, _sin, _smooth, _swing_to, _through, roll, tip, turn
+from elyra_quadruped import Body, _bend, _sin, _smooth, _swing_to, roll, tip, turn
 
 U = 1 / 215.0                    # the 2D rig's unit, in the sculptor's metres (which only set how fine it works)
 SCALE = 40 / 580.0 / 32.0 / U    # and in Blender units: the 2D rig's 580 are a 40 px cell, 32 px a unit
@@ -156,15 +156,11 @@ class Pose(Body):
         s, k = "." + side, 1 if side == "L" else -1
         R = self.R["chest"]
 
-        def way(a, o):
-            a, o = math.radians(a), math.radians(o)
-            return np.array([math.sin(a) * math.cos(o), k * math.sin(o), -math.cos(a) * math.cos(o)])
-
         rest = _ARM * (1, k, 1)
-        self.set("upper_arm" + s, R @ _swing_to(rest, way(swing, out)))
-        fore = R @ _swing_to(rest, way(swing + bend, out - inward))
+        self.set("upper_arm" + s, R @ _swing_to(rest, _way(swing, k * out)))
+        fore = R @ _swing_to(rest, _way(swing + bend, k * (out - inward)))
         self.set("forearm" + s, fore)
-        self.set("hand" + s, R @ _swing_to(rest, way(swing + bend + wrist, out - inward)))
+        self.set("hand" + s, R @ _swing_to(rest, _way(swing + bend + wrist, k * (out - inward))))
 
     def foot(self, side, ankle, pitch=0.0, toes=None, splay=4.0, knee_out=0.06):
         """Reaches a foot to its place. pitch: heel up, toes down (degrees); toes: their own, flat if not given."""
@@ -177,6 +173,48 @@ class Pose(Body):
         self.set("shin" + s, _swing_to(self.R["thigh" + s] @ d2, ankle - mid) @ self.R["thigh" + s])
         self.set("foot" + s, turn(k * splay) @ tip(pitch))
         self.set("toes" + s, turn(k * splay) @ tip(pitch if toes is None else toes))
+
+    def leg(self, side, thigh, thigh_out, shin, shin_out, pitch, toes, splay=4.0):
+        """Swings a leg by its joints. thigh, shin: how far each leans, + with its lower end in front; *_out: to the side."""
+        s, k = "." + side, 1 if side == "L" else -1
+        d1, d2 = [self.a.TAIL[b + s] - self.a.HEAD[b + s] for b in ("thigh", "shin")]
+        self.set("thigh" + s, _swing_to(self.R["hips"] @ d1, _way(thigh, k * thigh_out)) @ self.R["hips"])
+        self.set("shin" + s, _swing_to(self.R["thigh" + s] @ d2, _way(shin, k * shin_out)) @ self.R["thigh" + s])
+        self.set("foot" + s, turn(k * splay) @ tip(pitch))
+        self.set("toes" + s, turn(k * splay) @ tip(toes))
+
+    def leaning(self, side):
+        """(thigh, thigh_out, shin, shin_out), as leg() takes them, of a leg that's been set."""
+        out, k = [], 1 if side == "L" else -1
+        for b in ("thigh." + side, "shin." + side):
+            v = self.R[b] @ (self.a.TAIL[b] - self.a.HEAD[b])
+            out += [math.degrees(math.atan2(v[0], -v[2])), k * math.degrees(math.asin(v[1] / np.linalg.norm(v)))]
+        return out
+
+
+def _glide(keys, u, first, last):
+    """The smoothest curve through (when, value, value, ...) keys (a cubic spline: its speed never jumps), setting off and
+    arriving at the speeds given."""
+    k = np.asarray(keys, float)
+    x, y, n = k[:, 0], k[:, 1:], len(k)
+    h = np.diff(x)
+    A, B = np.zeros((n, n)), np.zeros((n, y.shape[1]))
+    A[0, 0] = A[-1, -1] = 1
+    B[0], B[-1] = first, last
+    for i in range(1, n - 1):
+        A[i, i - 1:i + 2] = h[i], 2 * (h[i - 1] + h[i]), h[i - 1]
+        B[i] = 3 * (h[i] * (y[i] - y[i - 1]) / h[i - 1] + h[i - 1] * (y[i + 1] - y[i]) / h[i])
+    v = np.linalg.solve(A, B)
+    i = int(np.clip(np.searchsorted(x, u, side="right") - 1, 0, n - 2))
+    t = (u - x[i]) / h[i]
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * y[i] + (t ** 3 - 2 * t ** 2 + t) * h[i] * v[i]
+            + (3 * t ** 2 - 2 * t ** 3) * y[i + 1] + (t ** 3 - t ** 2) * h[i] * v[i + 1])
+
+
+def _way(a, o):
+    """The direction a degrees forward of straight down and o degrees to the left."""
+    a, o = math.radians(a), math.radians(o)
+    return np.array([math.sin(a) * math.cos(o), math.sin(o), -math.cos(a) * math.cos(o)])
 
 
 class Step:
@@ -201,7 +239,8 @@ class Step:
         """(f, z, pitch, toes) of the ankle, s through its time on the ground: it goes back exactly as fast as they go
         forward, rolling from the heel, over the flat foot, off the ball."""
         f = self.ahead + (self.behind - self.ahead) * s
-        pitch = _smooth([(0, self.land), (self.flat[0], 0), (self.flat[1], 0), (1, self.off)], s)
+        roll_on, roll_off = max(0.0, 1 - s / self.flat[0]), max(0.0, (s - self.flat[1]) / (1 - self.flat[1]))
+        pitch = self.land * roll_on ** 2 + self.off * roll_off ** 2      # already turning as it leaves
         ankle, ball = np.array(J["ankle"]), np.array(J["ball"])
         about = ball if pitch > 0 else np.array([ankle[0] - HEEL, ankle[1], 0.0])
         p = about + tip(pitch) @ (ankle - about) - ankle
@@ -213,7 +252,11 @@ class Step:
             return self._down(t / self.duty)
         u = (t - self.duty) / (1 - self.duty)
         a, b = self._down(1.0), self._down(0.0)
-        f, z, pitch = _through([(0, *a[:3])] + self.swing + [(1, *b[:3])], u)
+        # leaves the ground and comes back to it at the speed it had there, so there's no jerk at either end
+        e, much = 0.02, (1 - self.duty) / self.duty
+        off = (np.array(a[:3]) - self._down(1 - e)[:3]) / e * much
+        on = (np.array(self._down(e)[:3]) - b[:3]) / e * much
+        f, z, pitch = _glide([(0, *a[:3])] + self.swing + [(1, *b[:3])], u, off, on)
         return f, z, pitch, pitch + _smooth([(0, -self.off), (0.3, 0), (1, 0)], u)
 
     def feet(self, pose, t, narrow=0.75):
@@ -227,10 +270,9 @@ STEPS = {
     "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.16, 0.52),
                  [(0.28, -0.170, 0.175, 48), (0.60, 0.050, 0.150, 8), (0.85, 0.185, 0.130, -16)]),
     # The game's speed is a sprint for someone this small, so the run is a bound: a short push, then a long time in the air,
-    # which covers enough ground that the legs needn't scurry
-    "run": Step(0.15, 0.150, -0.255, -6, 46, (0.10, 0.36),
-                [(0.12, -0.250, 0.235, 78), (0.24, -0.240, 0.290, 90), (0.44, -0.130, 0.310, 76), (0.66, 0.130, 0.270, 26), (0.86, 0.225, 0.185, -4)],
-                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (40)
+    # which covers enough ground that the legs needn't scurry. In the air the leg swings by its joints (RUN_SWING)
+    "run": Step(0.13, 0.100, -0.240, 0, 34, (0.01, 0.30), [],
+                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (39)
 }
 
 
@@ -248,17 +290,57 @@ def walk(a, t):
     return b
 
 
-def run(a, t):
-    """A bounding run: low as a foot lands, highest halfway to the next one, a lean, the elbows bent, the heels kicked up."""
+# the running leg through the air: (how far through, thigh, knee bend, heel up), between leaving the ground and landing
+RUN_SWING = [(0.36, 8, 96, 78), (0.66, 48, 66, 14)]
+
+
+def _run_body(a, t):
+    """The run without its legs. The elbows are bent square as a hand comes forward and nearly straight as it goes back
+    (owner, 2026-12-23)."""
     fwd = math.cos(2 * math.pi * (t - 0.0))
-    air = -math.cos(4 * math.pi * (t - 0.075))              # -1 in the middle of each push, 1 at the top of each bound
-    b = Pose(a, (0.0, 0.008 * _sin(t), 0.012 + 0.052 * air))
+    air = -math.cos(4 * math.pi * (t - 0.07))              # -1 in the middle of each push, 1 at the top of each bound
+    b = Pose(a, (0.0, 0.008 * _sin(t), -0.018 + 0.040 * air))
     b.trunk(turn(-10 * fwd) @ roll(3 * _sin(t)) @ tip(8), turn(-1 * fwd) @ tip(9), turn(11 * fwd) @ roll(-1.5 * _sin(t)) @ tip(10),
             turn(4 * fwd) @ tip(8), tip(3 - 3 * air))
     for s, k in (("L", 1), ("R", -1)):
         back = k * math.cos(2 * math.pi * (t - 0.02))
-        b.arm(s, -8 - 44 * back, 13 + 4 * air, 82 - 14 * back, 16)
-    STEPS["run"].feet(b, t, 0.6)
+        b.arm(s, -8 - 40 * back, 13 + 4 * air, 50 - 38 * back, 8 - 8 * back)
+    return b
+
+
+def _run_down(a, s, t):
+    """A running leg on the ground, t since it landed: its foot is held to the ground."""
+    b, step, k = _run_body(a, t + (0.0 if s == "L" else 0.5)), STEPS["run"], 1 if s == "L" else -1
+    f, z, pitch, toes = step.at(t)
+    b.foot(s, (f + J["ankle"][0], k * J["ankle"][1] * 0.6, z), pitch, toes)
+    return np.array([*b.leaning(s), pitch]), toes, b.short
+
+
+@functools.lru_cache(None)
+def _run_swing(a, s):
+    """The curve a running leg follows from leaving the ground to landing, joining both without a jerk."""
+    duty, e = STEPS["run"].duty, 1e-3
+    off, on = _run_down(a, s, duty - e)[0], _run_down(a, s, 0.0)[0]
+    v = [(off - _run_down(a, s, duty - 2 * e)[0]) / e * (1 - duty), (_run_down(a, s, e)[0] - on) / e * (1 - duty)]
+    keys = [(u, thigh, 2, thigh - knee, -2, pitch) for u, thigh, knee, pitch in RUN_SWING]
+    return [(0, *off)] + keys + [(1, *on)], v
+
+
+def run(a, t):
+    """A bounding run: low as a foot lands, highest halfway to the next one, a lean, the heels kicked up. A foot is held to
+    the ground while it's down; in the air the hip and knee swing on smooth curves."""
+    b, duty = _run_body(a, t), STEPS["run"].duty
+    for s, start in (("L", 0.0), ("R", 0.5)):
+        at = (t - start) % 1.0
+        if at < duty:
+            leg, toes, short = _run_down(a, s, at)
+            b.short = max(b.short, short)
+        else:
+            u = (at - duty) / (1 - duty)
+            keys, (off, on) = _run_swing(a, s)
+            leg = _glide(keys, u, off, on)
+            toes = leg[4] - STEPS["run"].off * max(0.0, 1 - u / 0.25) ** 2
+        b.leg(s, *leg, toes)
     return b
 
 
@@ -343,7 +425,7 @@ class Player(elyra_quadruped.Animal):
              ("socket.top", "head", _head(0, 0, 122)), ("socket.middle", "spine", _at(0, 0, 150))])
         self.GAITS = STEPS
         self.POSES = {n: (frames, loops, functools.partial(fn, self)) for n, frames, loops, fn in (
-            ("walk", 8, True, walk), ("run", 8, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit), ("lie", 1, False, lie),
+            ("walk", 8, True, walk), ("run", 16, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit), ("lie", 1, False, lie),
             ("hold", 1, False, hold))}
 
     def sculpt(self):

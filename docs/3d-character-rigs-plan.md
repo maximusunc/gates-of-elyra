@@ -624,19 +624,25 @@ own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the tw
 - **Eyes, mouth and blush are stamps:** drawn as a set number of pixels where the model has them, instead of being shrunk down
   with the rest, so they hold their shape in every frame ("stamp" in `player.json`, `bake_pals.place_stamps`). Only the
   player asks for it. The live renderer (Phase 5) will need the same step.
-- **Poses:** walk (8), run (8), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
+- **Poses:** walk (8), run (16), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
   sit, lie, hold. A foot on the ground moves back exactly as fast as they go forward.
 - **Pace:** the game moves a player 118 px a second, about 4.5 of these bodies' heights: a sprint. The walk covers 11.5 px a
   stride, 10 strides a second at that speed, and the owner ruled it out there (2026-12-23: "a blur"); the first run covered 25
-  px, 4.7 strides a second, still too fast. The run is now a bound, a short push and a long time in the air, covering 40 px.
+  px, 4.7 strides a second, still too fast. The run is now a bound, a short push and a long time in the air, covering 39 px.
   **Decided (owner, 2026-12-23): played slower still**, a stride every 54 px, 2.2 a second (`Step.covers`). A foot is down for
-  15% of a stride, so it slides about 2 px each step.
+  13% of a stride, so it slides about 2 px each step.
+- **Smooth between the keys (2026-12-23):** the owner saw the legs dart to each key, wait, and dart on. Blender's default handles
+  ease to a stop wherever a bone turns round, so loops now flow through their keys (`_flow` in `elyra_rig3d.py`; the poses at
+  the keys don't change). The run's legs had corners of their own, from steering the foot and letting the knee snap to its
+  limit: now a foot is only held in place while it's down, and in the air the hip and knee swing on smooth curves (`RUN_SWING`).
+- **The run's arms (owner, 2026-12-23):** the elbow is square (89 degrees) with the hand fully forward and nearly straight (12)
+  with it fully back.
 - **Not done:** lying seen from behind runs off the bottom of the cell; sitting and lying aren't matched to the seats yet.
 
-Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_run_pace.mp4` (the first run, this one,
-and this one slowed until the feet slide a little, all at the game's speed).
+Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_run_pace.mp4` (three paces of the earlier run) and
+`player_run_smooth.mp4` (the run before and after smoothing, with 8 and 16 pictures a stride), at the game's speed.
 
-**For the owner to decide:** the shape.
+**For the owner to decide:** the shape, and 8 or 16 pictures a stride for the run.
 
 ### Phase 5 — The live renderer in Godot
 
