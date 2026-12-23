@@ -28,6 +28,7 @@ static func run_all() -> int:
 	fails += _test_heights_match_the_2d_player()
 	fails += _test_lying_keeps_the_feet_in_place()
 	fails += _test_the_belly()
+	fails += _test_only_what_is_worn_shows()
 	_scene.free()
 	return fails
 
@@ -128,7 +129,13 @@ static func _test_the_head_keeps_its_shape() -> int:
 	var ok := true
 	for k in 3:
 		ok = ok and absf(b[k].length() - want) < 0.001
-	return _check("the head only gets bigger or smaller, whatever the body does", ok and absf(b.x.dot(b.y)) < 0.001)
+	var fails := _check("the head only gets bigger or smaller, whatever the body does", ok and absf(b.x.dot(b.y)) < 0.001)
+	_body.set_look({"head_shape": "wide"})
+	_at("idle", 0)
+	b = _body.bone("head").basis
+	var sizes := [b.x.length(), b.y.length(), b.z.length()]
+	sizes.sort()
+	return fails + _check("a wide head is wider, and no taller", absf(sizes[0] - 1.0) < 0.001 and absf(sizes[2] - RigParts.head_width("wide")) < 0.001)
 
 
 static func _test_heights_match_the_2d_player() -> int:
@@ -158,7 +165,7 @@ static func _test_lying_keeps_the_feet_in_place() -> int:
 
 
 static func _test_the_belly() -> int:
-	var mi: MeshInstance3D = _scene.find_children("*", "MeshInstance3D", true, false)[0]
+	var mi: MeshInstance3D = _scene.find_child("body", true, false)
 	var k := mi.find_blend_shape_by_name("belly")
 	if k < 0:
 		return _check("the model has a belly to grow", false)
@@ -171,6 +178,23 @@ static func _test_the_belly() -> int:
 	_body.set_look({"belly": 1.0})
 	_at("idle", 0)
 	return fails + _check("the arms make room for it", _where("hand.L").x > thin + 0.03)
+
+
+## Every hairstyle and pair of ears a look may ask for is in the model, and only the ones asked for are drawn.
+static func _test_only_what_is_worn_shows() -> int:
+	var ok := true
+	var choices: Dictionary = PlayerLook.rules()["choices"]
+	for field in ["hair", "ear"]:
+		for one in choices[field]:
+			_body.set_look({field: one})
+			var shown := []
+			for mi: MeshInstance3D in _scene.find_children(field + "_*", "MeshInstance3D", true, false):
+				if mi.visible:
+					shown.append(String(mi.name))
+			if shown != ([] if one == "none" else ["%s_%s" % [field, one]]):
+				ok = _check("%s %s shows %s" % [field, one, shown], false) == 0
+	_body.set_look({})
+	return _check("every hairstyle and ear is there, and only the one worn shows", ok and (_scene.find_child("body", true, false) as MeshInstance3D).visible)
 
 
 static func _check(what: String, ok: bool) -> int:

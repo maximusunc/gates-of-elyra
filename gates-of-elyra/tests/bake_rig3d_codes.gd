@@ -74,9 +74,9 @@ func _run() -> void:
 	ap.playback_default_blend_time = 0.0
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
 	var figure: PlayerBody = null
-	if kind.has("look"):      # a person: the body sliders to draw them with
+	if kind.has("sheets"):    # the player: whose body, hair and ears to draw them with (the starter's, if it doesn't say)
 		figure = PlayerBody.new(scene)
-		figure.set_look(kind.look)
+		figure.set_look(kind.get("look", {}))
 
 	var columns := []
 	for c in kind.columns:

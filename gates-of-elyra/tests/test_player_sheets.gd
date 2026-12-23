@@ -14,6 +14,7 @@ static func run_all() -> int:
 	fails += _test_sizes()
 	fails += _test_sharing()
 	fails += _test_the_model_has_it_all()
+	fails += _test_every_face_can_be_drawn()
 	return fails
 
 
@@ -117,6 +118,35 @@ static func _test_the_model_has_it_all() -> int:
 	ok = ok and studio._stances["idle 13"].size[eye].z + studio._stances["idle 13"].size[eye].y < 1.9
 	studio.free()
 	return _check("the model has every pose and part the studio asks for, and still blinks", ok)
+
+
+## Every eye and mouth a look may ask for has its drawing (the smooth styles) and its pixels (Pixel), and the fullest face
+## fits in what the shaders have room for.
+static func _test_every_face_can_be_drawn() -> int:
+	var choices: Dictionary = PlayerLook.rules()["choices"]
+	var stamps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rig3d/player.json"))["stamps"]
+	var ok := true
+	for eyes in choices["eyes_style"]:
+		for mouth in choices["mouth_style"]:
+			var look := PlayerLook.clean({"eyes_style": eyes, "mouth_style": mouth, "nose": true, "blush": true, "freckles": true})
+			ok = ok and PlayerFace.EYES.has(eyes) and PlayerFace.MOUTHS.has(mouth)
+			for facing in 5:
+				for shut in [false, true]:
+					var marks := PlayerFace.marks(look, facing, shut)
+					ok = ok and marks.size() <= PlayerFace.MOST and marks.is_empty() == (facing > PlayerSheetPlan.RIGHT)
+					for m in marks:
+						ok = ok and m[0] < PlayerFace.COLUMNS
+			for name in PlayerFace.stamps(look).values():
+				ok = ok and stamps.has(name)
+	for name in stamps:
+		if stamps[name] is Array:
+			ok = ok and (stamps[name] as Array).size() <= PlayerFace.VARIANTS
+			for rows in stamps[name]:
+				for row in rows:
+					ok = ok and String(row).length() == String(rows[0]).length() and row.length() <= PlayerStudio.STAMP_CELL
+	var plain := PlayerLook.clean({"blush": false})
+	ok = ok and PlayerFace.marks(plain, 0, false).size() == 3 and PlayerFace.stamps(plain)["blush_l"] == ""
+	return _check("every eye and mouth can be drawn, in every style, and the fullest face fits", ok)
 
 
 static func _check(label: String, cond: bool) -> int:

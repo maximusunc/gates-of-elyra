@@ -83,7 +83,7 @@ The three things that could sink it come first. Each step ends with pictures or 
 3. **Drawing it in the game's engine: built, and fast enough on the owner's iPhone** (results below). The live version, in all five styles, building sheets a few pictures at a time. Measured in a
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
-4. **Faces and hair.** All the eyes, mouths, ears, head shapes and hairstyles.
+4. **Faces and hair: built** (results below), waiting for the owner's yes. All the eyes, mouths, ears, head shapes and hairstyles.
 5. **Clothes.** All the tops and bottoms, the scarf, beard and glasses.
 6. **Kinds and extras.** Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
    style, old beside new.
@@ -143,7 +143,7 @@ shortest player's legs would then turn over about twice as fast.
 `docs/rig3d-phase4/player_live.png`: three bodies in all five styles, every one drawn live. It's still not in the game.
 
 - **The live pictures match the ones the owner approved.** At most 4 pixels in 1,000 may differ, and the most seen was 3.8 (Inked). In Pixel it's
-  about 2. `tools/rig3d/check_player.py` draws three very different bodies both ways, in every style, and compares them pixel by pixel.
+  about 2. `tools/rig3d/check_player.py` draws very different bodies both ways (three then, five since step 4), in every style, and compares them pixel by pixel.
 - **How it works.** One hidden studio (`PlayerStudio`) holds the model five times side by side, each copy turned to one direction, on one
   shared skeleton. So a pose is worked out once and drawn from every direction together: that's a **shot**. Everything after that happens on
   the graphics chip: the facts, the style's finish, and shrinking the result into the player's sheet. Nothing is copied back to the
@@ -187,6 +187,31 @@ If a phone is too slow, in this order: a shot every second or third frame (one n
 Found on the way: `check_live.py`, which compares the companion drawn live with its baked sheet, no longer works for the fox. It has been
 out of date since the fox got its new model, and live drawing of companions is switched off. The fox's live picture is unchanged by this
 step (compared before and after).
+
+## Step 4's results: faces and hair (2026-12-23)
+
+All in `docs/rig3d-phase4/`, today's drawing first and then the new one: `player_hair.png` (the seven hairstyles), `player_ears.png` (the five
+pairs of ears, bald and with hair), `player_faces.png` (every eye, mouth, cheek, nose and head shape, in all five styles) and
+`player_faces_cast.png` (seven made-up people). Everyone still wears the one sweater and trousers: clothes are step 5.
+
+- **Every eye, mouth, ear, head shape and hairstyle today's creator offers is there,** under the same names, so a saved look needs no translating.
+  Beards and glasses come with the clothes (step 5), horns and antennae with the kinds (step 6).
+- **Each hairstyle and each pair of ears is a model of its own** in the one file, and only what a player wears is drawn. So a new hairstyle makes the
+  download bigger, but nobody slower to draw. Clothes will work the same way.
+- **How much there is to draw:** 33,000 triangles for the starter, as before, and 47,000 at most (curly hair with floppy ears).
+  Not measured on a phone again yet.
+- **The file** is 3.8 MB (1.5 MB zipped), from 1.2 MB. Clothes and extras are still to come.
+- **Long hair and braids** hang from the head but rest on the back, so they don't swing away stiffly when the head turns or tips.
+- **Faces aren't modelled.** The smooth styles set the 2D player's own drawings on the head; Pixel sets a few pixels, laid out by hand as rows
+  of letters in `data/rig3d/player.json` (`stamps`). `PlayerFace` says which drawing or pixels a look gets, and where.
+- **Different from today, on purpose:**
+  - The smallest marks (dot and calm eyes, smiles, shut eyes, brows) are drawn bolder, because shrunk smoothly they nearly vanished.
+  - Curly hair covers the side of the head. Today, from the side, it's a bald head with curls behind it.
+  - The mohawk has spikes, and every Pixel mouth and eye can be told apart (today several look the same).
+- **Head shapes** are only wider or narrower, as today's are. "Square" is 4% wider than round and no squarer, so the two are hard to tell
+  apart, today and here.
+- **Live and by the scripts still match:** at most 2.6 pixels in 1,000 differ, now with five people who between them wear most of the new
+  hair, ears, eyes and mouths.
 
 ## Decided and to decide
 

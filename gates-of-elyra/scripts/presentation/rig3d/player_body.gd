@@ -8,7 +8,8 @@ extends RefCounted
 ## bones, but no parents. Each time the animation has posed the first one, pose() works out where every bone of the second
 ## goes: turned the same way, joined end to end, each at its own size. Every animation then fits every body.
 ##
-## Clothes and hair are skinned to the same bones, so they follow. The belly isn't a bone: it's a shape key in the model
+## Clothes and hair are skinned to the same bones, so they follow. Every choice of hair and ears is a mesh of its own, named
+## for the look that asks for it ("hair_bun"), and only the ones a look wears are shown. The belly isn't a bone: it's a shape key in the model
 ## ("belly", elyra_player.py), a second place for every vertex that the mesh blends toward.
 ##
 ## The numbers are the 2D rig's (RigPerson), so a saved look has the same build either way.
@@ -18,6 +19,7 @@ const ANKLE := 18.0 * 1.06 * UNIT        # how high the ankle is, standing (elyr
 const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much further out,
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
 const BUILD_ARMS := 8.0                  # a build of 2 would hold them out by this many
+const WORN := {"hair": "bob", "ear": "round"}      # what a mesh's name may start with, and what a look wears if it doesn't say
 
 ## One pose of the animated skeleton, worked out as far as it goes without knowing the body, so a pose can be kept and put on
 ## many bodies.
@@ -75,12 +77,14 @@ func _init(scene: Node3D) -> void:
 
 ## How big each part of the body is, for a look (the sliders in data/rig/options.json) and a style's own proportions
 ## (data/rig/styles.json: headk, hk). Lengths: trunk (and arms), legs. Thickness: chest (across and through), hips, limbs.
+## wide: the head's shape is how wide it is for its height.
 static func sizes(look: Dictionary, head_k := 1.0, high_k := 1.0) -> Dictionary:
 	var height := float(look.get("height", 1.0)) * high_k
 	var build := float(look.get("build", 1.0))
 	return {
 		"trunk": height, "legs": height * float(look.get("legs_len", 1.0)), "head": float(look.get("head", 1.0)) * head_k,
 		"chest": build, "hips": (46.0 * build + 6.0) / 52.0, "limb": (15.0 * sqrt(build) + 2.0) / 17.0,
+		"wide": RigParts.head_width(String(look.get("head_shape", "round"))),
 		"belly": clampf(float(look.get("belly", 0.0)), 0.0, 1.0), "build": build,
 	}
 
@@ -97,7 +101,9 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 				_size[i] = _along(i, s.trunk, s.chest, s.chest)
 			"neck":
 				_size[i] = _along(i, 1.0, s.head, s.head)
-			"head", "eye":
+			"head":
+				_size[i] = _along(i, s.head, s.head * s.wide, s.head * s.wide)
+			"eye":
 				_size[i] = Vector3.ONE * s.head
 			"upper_arm", "forearm":
 				_size[i] = _along(i, s.trunk, s.limb, s.limb)
@@ -106,12 +112,20 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 			"hand", "foot", "toes":
 				_size[i] = Vector3.ONE * s.limb
 	for mi in _meshes:
+		mi.visible = worn(mi.name, look)
 		var k := mi.find_blend_shape_by_name("belly")
 		if k >= 0:
 			mi.set_blend_shape_value(k, s.belly)
 
 
-## Copies of the model that follow the same skeleton (each may stand somewhere else): the belly grows on all of them.
+## Whether a look wears one of the model's meshes. What everyone has (the body) isn't named for a choice.
+static func worn(mesh: String, look: Dictionary) -> bool:
+	var what := mesh.get_slice("_", 0)
+	return not WORN.has(what) or mesh == "%s_%s" % [what, look.get(what, WORN[what])]
+
+
+## Copies of the model that follow the same skeleton (each may stand somewhere else): the belly grows on all of them, and
+## they wear the same.
 func follow(meshes: Array[MeshInstance3D]) -> void:
 	_meshes = meshes.duplicate()
 

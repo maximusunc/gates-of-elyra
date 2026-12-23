@@ -24,12 +24,12 @@ const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the 2D rig's 
 const HEAD := Vector3(0.0, 284.7 * 1.06, 4.0) * UNIT      # the middle of the head at rest (elyra_player.py: HEAD)
 const MODEL := "res://assets/rig3d/player.glb"
 const FACES := "res://assets/rig3d/player_faces.png"      # the smooth styles' drawn faces (tests/bake_player_faces.gd)
-const FACE_TILE := 64.0                                   # a drawing's tile, in head units (the head's radius is 100)
-const FACE_STYLES := ["soft", "button", "storybook", "inked"]   # two rows of tiles each: seen from the front, from the side
 const FACE_US := 14.0                                     # degrees the drawn face is turned back toward us on a diagonal
 const FACE_LIFT := 14.0                                   # and how much higher it sits, for being seen from above
 const PARTS := 32                                         # the shaders' tables
-const STAMPS := 5
+const STAMPS := 6                                         # the model's own marks: two cheeks, the nose, the mouth, two eyes
+const STAMP_INKS := 12                                    # how many colours they may use, and none
+const STAMP_CELL := 8                                     # room for one stamp's pixels, in the picture of them all
 
 const LINE := Color("#33251f")
 const INK := Color("#141014")
@@ -46,7 +46,8 @@ var _elev := 0.0
 var _figure: PlayerBody
 var _from: Skeleton3D
 var _anims: AnimationPlayer
-var _places: Array[MeshInstance3D] = []
+var _places: Array[Node3D] = []      # each holds a copy of everything there is to wear
+var _pieces: Array[MeshInstance3D] = []    # ...all of it: the body, and every choice of hair and ears (PlayerBody.worn)
 var _marks: Array[ShaderMaterial] = []     # the model's own eyes, mouth and blush
 var _stances := {}                   # "run 3" -> PlayerBody.Stance
 var _head_at: Vector3                # the middle of the head, in the head bone's own space
@@ -58,6 +59,9 @@ var _stamp_vp: SubViewport
 var _paint: ShaderMaterial
 var _vote: ShaderMaterial
 var _stamp: ShaderMaterial
+var _inks: Array = []                # Pixel's stamps: the colours their letters stand for,
+var _stamp_shapes := {}              # "round 0" -> its size and which it is, in
+var _stamp_drawn: ImageTexture       # ...the picture of them all
 var _pixel_now := -1
 var _dressed_for: Ink
 var _bodied_for: Ink
@@ -74,6 +78,8 @@ class Ink extends RefCounted:
 	var fill := PackedVector4Array()
 	var dark := PackedVector4Array()
 	var line := PackedVector4Array()
+	var shapes := PackedVector4Array()         # Pixel: per stamp, per width, open then shut: how wide, how tall, which one (0: none)
+	var stamp_inks := PackedVector4Array()
 	var glow := Vector4(1, 1, 1, -1)
 
 
@@ -91,16 +97,26 @@ static func _toned(c: Color, mute: float) -> Color:
 	return Color(c.r - (c.r - mean) * mute, c.g - (c.g - mean) * mute, c.b - (c.b - mean) * mute).clamp()
 
 
+## What a part takes its colour from: a look's own, or the hollow of an ear, which is worked out.
+static func _colour(look: Dictionary, from: String) -> Color:
+	if from == "ear_in":
+		return Color("#f2a6a0") if look["ear"] == "cat" else _mix(Color(String(look["skin"])), DARK_TO, 0.2)
+	return Color(String(look[from]))
+
+
 static func _vec(c: Color, a := 1.0) -> Vector4:
 	return Vector4(c.r, c.g, c.b, a)
 
 
 ## Pixel's colours, each from the look's own: a line's is its part's, deeper. {role: Color}
 static func pixel_colours(look: Dictionary) -> Dictionary:
-	var out := {"eye": Color("#2a2030"), "outline": Color("#191419"), "shoes": Color(String(look["shoes"]))}
+	var out := {"white": Color.WHITE, "mouth_in": Color("#8a3a3a"), "tongue": Color("#e8807a"), "eye": Color("#2a2030"), "outline": Color("#191419"), "shoes": Color(String(look["shoes"]))}
 	var skin := Color(String(look["skin"]))
 	out["skin"] = skin
+	out["ear_in"] = _colour(look, "ear_in")
+	out["accent"] = _colour(look, "accent")
 	out["skin_line"] = Color(skin.r * 0.80, skin.g * 0.70, skin.b * 0.65)
+	out["freckle"] = out["skin_line"]
 	out["blush"] = _mix(skin, Color("#d96a50"), 0.35)
 	out["mouth"] = Color(skin.r * 0.65, skin.g * 0.45, skin.b * 0.42)
 	for role in ["hair", "top", "bottom"]:
@@ -137,6 +153,17 @@ func _pixel_ink(k: Ink) -> void:
 		if t.has("stamp"):
 			own = _names.find(t["over"]) + 2.0      # what it may be drawn on (its part number, and one)
 		k.line[i + 1] = _vec(c[t.get("line", "outline")], own)
+	k.stamp_inks.resize(STAMP_INKS)
+	for i in _inks.size():
+		k.stamp_inks[i + 1] = _vec(c[_inks[i]])
+	k.shapes.resize(STAMPS * PlayerFace.VARIANTS * 2)
+	var worn := PlayerFace.stamps(k.look)
+	for s in STAMPS:
+		var mark: String = _names[_names.size() - STAMPS + s]
+		for shut in 2:
+			var name: String = "shut" if shut == 1 and mark.begins_with("eye") else worn[mark]
+			for v in PlayerFace.VARIANTS:
+				k.shapes[(s * 2 + shut) * PlayerFace.VARIANTS + v] = _stamp_shapes.get("%s %d" % [name, v], Vector4.ZERO)
 
 
 func _smooth_ink(k: Ink) -> void:
@@ -149,7 +176,7 @@ func _smooth_ink(k: Ink) -> void:
 		if not _live["parts"].has(_names[i]):
 			continue
 		var p: Dictionary = _live["parts"][_names[i]]
-		var raw := Color(String(k.look[p["colour"]]))
+		var raw := _colour(k.look, p["colour"])
 		k.fill[i + 1] = _vec(_toned(raw, mute), float(p["step"]))
 		k.dark[i + 1] = _vec(_toned(_mix(raw, DARK_TO, float(p["darker"])), mute))
 		k.line[i + 1] = _vec(_mix(raw, DARK_TO, float(tint)) if tint != null else plain)
@@ -209,6 +236,9 @@ func new_quad(ink_: Ink) -> ColorRect:
 		m.set_shader_parameter("line", ink_.line)
 		m.set_shader_parameter("outline", _vec(pixel_colours(ink_.look)["outline"]))
 		m.set_shader_parameter("first", float(_names.size() - STAMPS + 1))
+		m.set_shader_parameter("shapes", ink_.shapes)
+		m.set_shader_parameter("inks", ink_.stamp_inks)
+		m.set_shader_parameter("drawn", _stamp_drawn)
 		var near := PackedFloat32Array()
 		near.resize(PARTS)
 		for i in _names.size():
@@ -294,25 +324,27 @@ func _place_stamps(shot: Dictionary) -> void:
 func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 	var turn := PackedVector4Array()
 	var at := PackedVector4Array()
-	turn.resize(PLACES * STAMPS)
-	at.resize(PLACES * STAMPS)
+	turn.resize(PLACES * PlayerFace.MOST)
+	at.resize(PLACES * PlayerFace.MOST)
 	at.fill(Vector4(0, 0, -1, -1))
 	var facings: PackedInt32Array = shot["facings"]
 	var head := _figure.bone("head")
 	var axes := (head.basis * _head_rest.inverse()).orthonormalized()      # x their left, y up, z the way they look
-	var per: float = 74.0 / 100.0 * UNIT * PlayerBody.sizes(ink_.look, ink_.head_k).head      # one head unit, in the model's
+	var sizes := PlayerBody.sizes(ink_.look, ink_.head_k)
+	var per: float = 74.0 / 100.0 * UNIT * sizes.head      # one head unit, in the model's
 	var middle := head * _head_at
 	var shift := _shift(shot)
-	var sheet_row := FACE_STYLES.find(ink_.name) * 2
+	var sheet_row := PlayerFace.STYLES.find(ink_.name) * 2
+	var half := PlayerFace.TILE * 0.5
 	for i in facings.size():
 		var facing: int = facings[i]
 		if facing > PlayerSheetPlan.RIGHT:
 			continue
 		var r := Basis(Vector3.UP, deg_to_rad(PlayerSheetPlan.TURN[facing]))
 		var on := _on(r * middle + shift, shot["wide"])
-		var left := _dir(r * axes.x * per)
+		var left := _dir(r * axes.x * per * sizes.wide)
 		var up := _dir(r * axes.y * per)
-		var ahead := _dir(r * axes.z * per)
+		var ahead := _dir(r * axes.z * per * sizes.wide)
 		if facing == 1:
 			var back := deg_to_rad(FACE_US)
 			var l := left * cos(back) + ahead * sin(back)
@@ -321,8 +353,8 @@ func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 		var lift := deg_to_rad(FACE_LIFT)
 		var up2 := up * cos(lift) - ahead * sin(lift)
 		var ahead2 := ahead * cos(lift) + up * sin(lift)
-		var n := i * STAMPS
-		for m: Array in _face_marks(facing, shot["lying"]):
+		var n := i * PlayerFace.MOST
+		for m: Array in PlayerFace.marks(ink_.look, facing, shot["lying"], ink_.style.get("nose", false)):
 			var p := Vector3.ZERO
 			var tx := ahead
 			var ty := -up
@@ -343,7 +375,7 @@ func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 			if absf(det) > 0.0001:
 				turn[n] = Vector4(b.y, -b.x, -a.y, a.x) / det
 				var o := on + Vector2(p.x, p.y)
-				at[n] = Vector4(FACE_TILE * 0.5 - (turn[n].x * o.x + turn[n].y * o.y), FACE_TILE * 0.5 - (turn[n].z * o.x + turn[n].w * o.y), m[0], m[1] + sheet_row)
+				at[n] = Vector4(half - (turn[n].x * o.x + turn[n].y * o.y), half - (turn[n].z * o.x + turn[n].w * o.y), m[0], m[1] + sheet_row)
 			n += 1
 	_paint.set_shader_parameter("face_turn", turn)
 	_paint.set_shader_parameter("face_at", at)
@@ -355,15 +387,6 @@ static func _no_wider(t: Vector3, left: Vector3) -> Vector2:
 	return v * minf(1.0, left.length() / maxf(v.length(), 0.0001))
 
 
-## What's drawn on the head: [the drawing's column, its row, where on the head (right and down from its middle, in
-## hundredths of its radius), and whether that's on the ball of it, or on its side].
-static func _face_marks(facing: int, shut: bool) -> Array:
-	var eye := 3 if shut else 0
-	if facing == PlayerSheetPlan.RIGHT:
-		return [[5, 1, 52.0, 40.0, false], [eye, 1, 60.0, 18.0, false], [2, 1, 78.0, 50.0, false]]
-	return [[5, 0, 62.0, 40.0, true], [5, 0, -62.0, 40.0, true], [eye, 0, 38.0, 12.0, true], [eye + 1, 0, -38.0, 12.0, true], [2, 0, 0.0, 46.0, true]]
-
-
 ## Tells the shaders about this look and style.
 func _wear(k: Ink) -> void:
 	if int(k.pixel) != _pixel_now:
@@ -371,8 +394,12 @@ func _wear(k: Ink) -> void:
 		for m in _marks:
 			m.set_shader_parameter("hidden", 0.0 if k.pixel else 1.0)
 	if k.pixel:
+		_stamp.set_shader_parameter("shapes", k.shapes)
 		return
 	var st := k.style
+	var skin := Color(String(k.look["skin"]))
+	var mute := float(st.get("mute", 0.0))
+	_paint.set_shader_parameter("face_inks", PackedVector4Array([_vec(_toned(_mix(skin, DARK_TO, 0.4), mute)), _vec(_toned(_mix(skin, DARK_TO, 0.45), mute))]))
 	_paint.set_shader_parameter("fill", k.fill)
 	_paint.set_shader_parameter("dark", k.dark)
 	_paint.set_shader_parameter("ink", k.line)
@@ -408,6 +435,7 @@ func _init() -> void:
 	_paint_vp = _flat(strip * K)
 	_vote_vp = _flat(strip)
 	_stamp_vp = _flat(Vector2i(PLACES, STAMPS))
+	_read_stamps(kind["stamps"])
 	for vp: SubViewport in [_code_vp, _paint_vp, _vote_vp, _stamp_vp]:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
@@ -472,16 +500,23 @@ func _model() -> void:
 	_head_rest = _figure.flat.get_bone_rest(_from.find_bone("head")).basis
 	_head_at = _figure.flat.get_bone_rest(_from.find_bone("head")).affine_inverse() * HEAD
 	_code_vp.add_child(scene)
-	var mi: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))      # always drawn: no working out if it's in view
-	_dress(mi)
-	_places.append(mi)
-	for i in range(1, PLACES):
-		var more := mi.duplicate() as MeshInstance3D
-		mi.get_parent().add_child(more)
-		_places.append(more)
-	_figure.follow(_places)
+	var meshes := scene.find_children("*", "MeshInstance3D", true, false)
+	for i in PLACES:
+		_places.append(Node3D.new())
+		_code_vp.add_child(_places[i])
+	for mi: MeshInstance3D in meshes:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))      # always drawn: no working out if it's in view
+		_dress(mi)
+		for i in PLACES:
+			var copy := mi if i == 0 else mi.duplicate() as MeshInstance3D
+			if i == 0:
+				mi.get_parent().remove_child(mi)
+				mi.owner = null
+			_places[i].add_child(copy)
+			copy.skeleton = NodePath("../../" + String(_code_vp.get_path_to(_figure.flat)))
+			_pieces.append(copy)
+	_figure.follow(_pieces)
 
 
 func _dress(mi: MeshInstance3D) -> void:
@@ -507,6 +542,27 @@ func _dress(mi: MeshInstance3D) -> void:
 		mi.set_surface_override_material(i, m)
 
 
+## Pixel's eyes, mouths and cheeks, from their rows of letters to one small picture: each pixel says which ink, over 255.
+func _read_stamps(all: Dictionary) -> void:
+	var letters := {}
+	for l in all["inks"]:
+		_inks.append(all["inks"][l])
+		letters[l] = _inks.size()
+	var img := Image.create(STAMP_CELL * PlayerFace.VARIANTS, STAMP_CELL * all.size(), false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 1))
+	var n := 0
+	for name in all:
+		if all[name] is Array:
+			for v in PlayerFace.VARIANTS:
+				var rows: Array = all[name][mini(v, all[name].size() - 1)]
+				for y in rows.size():
+					for x in String(rows[y]).length():
+						img.set_pixel(v * STAMP_CELL + x, n * STAMP_CELL + y, Color8(letters.get(rows[y][x], 0), 0, 0))
+				_stamp_shapes["%s %d" % [name, v]] = Vector4(String(rows[0]).length(), rows.size(), n + 1, 0)
+			n += 1
+	_stamp_drawn = ImageTexture.create_from_image(img)
+
+
 ## What the shaders need to know once.
 func _tables() -> void:
 	var stamp := PackedVector4Array()
@@ -524,6 +580,10 @@ func _tables() -> void:
 	_stamp.set_shader_parameter("first", float(_names.size() - STAMPS + 1))
 	_stamp.set_shader_parameter("voted", _vote_vp.get_texture())
 	_paint.set_shader_parameter("faces", load(FACES))
-	_paint.set_shader_parameter("face_tile", FACE_TILE)
+	_paint.set_shader_parameter("face_tile", float(PlayerFace.TILE))
+	_paint.set_shader_parameter("face_tinted", Vector2(PlayerFace.FRECKLES, PlayerFace.NOSE))
 	_paint.set_shader_parameter("skin", _names.find("skin") + 1.0)
-	_paint.set_shader_parameter("joined", Vector2(_names.find(_live["joined"][0]) + 1.0, _names.find(_live["joined"][1]) + 1.0))
+	var joined := PackedVector3Array()
+	for j: Array in _live["joined"]:
+		joined.append(Vector3(_names.find(j[0]) + 1.0, _names.find(j[1]) + 1.0, j[2]))
+	_paint.set_shader_parameter("joined", joined)

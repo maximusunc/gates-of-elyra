@@ -8,7 +8,7 @@ uniform float cut[5];                      // per picture: how far down it goes 
 struct Fact {
 	int part;       // 0: nothing there
 	float far;      // in units
-	int marks;
+	int marks;      // 1: in the shade; 2: where the hair shines, or a far arm or leg
 };
 
 ivec4 box_of(ivec2 p) {
@@ -25,10 +25,11 @@ Fact fact(ivec2 p, ivec4 box) {
 	if (p.x >= box.x && p.y >= box.y && p.x < box.z && p.y < box.w) {
 		vec4 c = texelFetch(code, p, 0);
 		if (c.a > 0.5) {
-			f.part = int((c.r - 0.3) / 0.7 * 32.0 + 0.5);
-			int fine = int((c.b - 0.3) / 0.7 * 128.0 + 0.5);
-			f.marks = fine % 4;
-			f.far = (floor((c.g - 0.3) / 0.7 * 128.0 + 0.5) + float(fine / 4) / 32.0) / 128.0 * 3.0;
+			int what = int((c.r - 0.3) / 0.7 * 64.0 + 0.5);
+			int fine = int((c.b - 0.3) / 0.7 * 64.0 + 0.5);
+			f.part = what / 2;
+			f.marks = what % 2 + fine % 2 * 2;
+			f.far = (floor((c.g - 0.3) / 0.7 * 128.0 + 0.5) + float(fine / 2) / 32.0) / 128.0 * 3.0;
 		}
 	}
 	return f;

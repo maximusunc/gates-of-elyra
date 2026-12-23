@@ -339,20 +339,34 @@ def _blockout_body(rig, k):
 
 
 def _skin_animal(rig, k):
-    """An animal's mesh: one continuous skin, its weights from Blender's own automatic weighting ("bone heat": each
+    """All of an animal, or of a person: their body, and every haircut and pair of ears as an object of its own, for the game
+    to show or not. In Blender only the first of each kind (hair_..., ear_...) shows; the eyes in the Outliner show the rest."""
+    animal, seen = k["animal"], set()
+    for what in getattr(animal, "OBJECTS", ["body"]):
+        o = _skin(rig, k, what)
+        if what != "body":
+            o.hide_viewport = o.hide_render = False
+            o.hide_set(what.split("_")[0] in seen)
+            seen.add(what.split("_")[0])
+
+
+def _skin(rig, k, what):
+    """One object of an animal's mesh: one continuous skin, its weights from Blender's own automatic weighting ("bone heat": each
     vertex follows the bones nearest to it through the body) or, for an animal that names its parts, from those; then
     the eyes and nose, each carried by one bone."""
     animal = k["animal"]
     regions = list(k["regions"])
-    verts, quads = animal.sculpt()
-    mesh = bpy.data.meshes.new("body")
+    verts, quads = animal.sculpt() if what == "body" else animal.sculpt(what)
+    mesh = bpy.data.meshes.new(what)
     mesh.from_pydata(animal.to_blender(verts).tolist(), [], quads.tolist())
     names = animal.regions_of(verts[quads].mean(axis=1))
+    if what != "body":
+        regions = [r for r in regions if r in set(names)]
     for region in regions:
         mesh.materials.append(_region_material(region, k["regions"]))
     mesh.polygons.foreach_set("material_index", [regions.index(n) for n in names])
     mesh.shade_smooth()
-    body = bpy.data.objects.new("body", mesh)
+    body = bpy.data.objects.new(what, mesh)
     bpy.context.scene.collection.objects.link(body)
 
     given = animal.weigh(sculpt, verts, quads)
@@ -371,7 +385,7 @@ def _skin_animal(rig, k):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.verts.layers.deform.verify()
-    for bone, region, centre, half in animal.EXTRAS:
+    for bone, region, centre, half in animal.EXTRAS if what == "body" else []:
         group = body.vertex_groups.get(bone) or body.vertex_groups.new(name=bone)
         size = tuple(animal.SCALE * half[i] for i in (1, 0, 2))
         new = _add_piece(bm, "sphere", Vector(animal.to_blender(centre)), size)
@@ -382,14 +396,17 @@ def _skin_animal(rig, k):
     bm.to_mesh(mesh)
     bm.free()
     _add_shapes(body, animal, verts)
+    return body
 
 
 def _add_shapes(body, animal, verts):
     """Shape keys: a second place for every vertex, which the game blends toward by any amount (a round belly)."""
     if not hasattr(animal, "shapes"):
         return
-    body.shape_key_add(name="Basis")
-    for name, moved in animal.shapes(verts).items():
+    shapes = animal.shapes(verts)
+    if shapes:
+        body.shape_key_add(name="Basis")
+    for name, moved in shapes.items():
         key = body.shape_key_add(name=name)
         for i, co in enumerate(animal.to_blender(moved).tolist()):      # the skin comes first; the eyes and mouth stay put
             key.data[i].co = co
@@ -698,6 +715,7 @@ def export(path=None):
     # Export only the rig and its meshes: deselect everything else (ground, light, camera).
     for o in bpy.data.objects:
         o.hide_select = False
+        o.hide_set(False)
         o.select_set(o == rig or o in _exported_meshes())
     bpy.ops.export_scene.gltf(**_gltf_kwargs(
         filepath=path,

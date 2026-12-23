@@ -13,7 +13,9 @@ slides the face down the head. So the body is stretched by STRETCH, and the face
 higher round the head than they would.
 
 They are made in SKINS, one inside another: the head and hands, the hair, the top, the trousers, the shoes. Each
-is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change.
+is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change. What everyone
+wears is one object, "body". Every choice of hair and of ears is an object of its own, named for the look that asks for it
+("hair_bun" is worn when a look's hair is "bun"): the game shows the ones it needs and the rest cost nothing to draw.
 
 They're modelled with their arms held out from the sides (an "A-pose"), so the sleeves don't melt into the body; every
 pose brings the arms down.
@@ -94,21 +96,77 @@ NECK = _tube([(-1, 0, 205, 17, 16), (1, 0, 232, 17, 17)])
 CRANIUM = _ball(0, 0, 0, 98, 99, 98)
 CHIN = _ball(14, 0, -40, 74, 72, 52)
 NOSE = ("ball", _round(0, -11, 99), (6 * U, 5 * U, 5 * U))
-EAR = _ball(-6, 97, 4, 15, 11, 20)
 HAND = _arm_tube([(86, 9, 10, 0), (98, 11.5, 13, 1), (108, 9, 10, 1)])
 
-# The bob: a cap over the crown, a fringe of locks, a thin lock before each ear, and the sides and back falling to the jaw,
-# cut off level, higher behind so the nape shows (as the 2D player's does).
+# ---- hair. Every haircut starts from the same cap over the crown and falls to some length behind; FACE_CUT and SIDE_CUT carve
+# the face and the ears out of it (a negative join). What a lock covers is in _lock's bearings.
 CAP = _ball(-5, 0, 7, 107, 109, 108)
-BACK = ("tube", [(*_head(-42, 0, 10), 80 * U, 47 * U), (*_head(-48, 0, -45), 85 * U, 45 * U), (*_head(-50, 0, -86), 86 * U, 42 * U)])
 FACE_CUT = _ball(60, 0, -46, 120, 220, 108)
 SIDE_CUT = _ball(32, 105, 2, 58, 60, 60)       # higher at the temples: from above, hair at the side looks lower than it is
-# Each lock starts under the cap, so its end doesn't stand up on the crown. The long ones fall between and outside the eyes
-# (at 32 either side): over them they read as a frown.
-FRINGE = [_lock((az, 60, 94, 22, 12), ((2 * az + az2) / 3, 38, 101, 19, 11), (az2, tip_, 101, 9, 7))
-          for az, az2, tip_ in ((-56, -60, 12), (-32, -36, 28), (-8, -14, 14), (14, 10, 21), (36, 32, 28), (56, 58, 12))]
-LOCKS = [_lock((78, 54, 94, 20, 12), (82, 34, 102, 15, 9), (84, 10, 102, 8, 6))]
-HAIR_END = ((-30, -73), (-85, -28))              # (how far forward, how far down): level from the first on, rising to the second
+CUT = [(FACE_CUT, -0.012), (SIDE_CUT, -0.012)]
+BROW_CUT = [(_ball(60, 0, -32, 120, 220, 108), -0.012), (SIDE_CUT, -0.012)]     # higher, for a fringe to hang from
+
+
+def _locks(rows, wide=20, deep=11):
+    """Locks from under the cap down to a point: (where it starts, where it ends, how low). Each starts under the cap, so its
+    end doesn't stand up on the crown."""
+    return [(_lock((az, 60, 92, wide, deep), ((2 * az + az2) / 3, (52 + low) / 2, 101, wide * 0.8, deep), (az2, low, 101, 5, 6)), 0.006)
+            for az, az2, low in rows]
+
+
+# The bob: a fringe of ragged locks, a thin lock before each ear, and the sides and back falling to the jaw, cut off level,
+# higher behind so the nape shows. The long locks fall between and outside the eyes (at 32 either side): over them they read
+# as a frown, and from the side they'd touch the eye.
+BOB = [(CAP, 0), (("tube", [(*_head(-42, 0, 10), 80 * U, 47 * U), (*_head(-48, 0, -45), 85 * U, 45 * U), (*_head(-50, 0, -86), 86 * U, 42 * U)]), 0.07)] + BROW_CUT + _locks(
+    [(-58, -60, 17), (-39, -44, 28), (-12, -19, 15), (10, 3, 13), (28, 22, 27), (45, 45, 19), (60, 65, 14)], 14) + [
+    (_lock((78, 54, 94, 20, 12), (82, 34, 102, 15, 9), (84, 10, 102, 8, 6)), 0.008)]
+# Short: close all round, a soft wavy front, the ears clear.
+SHORT = [(_ball(-5, 0, 7, 105, 106, 107), 0), (("tube", [(*_head(-38, 0, 10), 78 * U, 46 * U), (*_head(-42, 0, -40), 74 * U, 41 * U)]), 0.07)] + BROW_CUT + _locks(
+    [(-60, -64, 20), (-32, -36, 30), (-4, -10, 26), (24, 20, 32), (52, 54, 23)], 21)
+# Long: parted in the middle, falling down the back past the shoulders.
+_PARTED = [(_lock((k * 4, 74, 92, 22, 10), (k * 30, 50, 101, 20, 10), (k * 62, 24, 102, 14, 9), (k * 80, 4, 102, 9, 7)), 0.010) for k in (1, -1)]
+_FALL = ("tube", [(*_head(-42, 0, 10), 80 * U, 47 * U), (*_head(-50, 0, -60), 80 * U, 38 * U)])
+_ENDS = ("tube", [(*_head(-56, 0, -100), 80 * U, 24 * U), (*_head(-62, 0, -150), 84 * U, 17 * U), (*_head(-64, 0, -200), 86 * U, 15 * U)])
+LONG = [(CAP, 0), (_FALL, 0.07)] + CUT + _PARTED + [(_ENDS, 0.05)]
+# Up in a bun.
+_UP = [(_ball(-5, 0, 7, 105, 107, 107), 0), (("tube", [(*_head(-38, 0, 10), 78 * U, 46 * U), (*_head(-42, 0, -40), 74 * U, 41 * U)]), 0.07)] + CUT + _PARTED
+KNOT = [(_ball(-46, 0, 128, 40, 42, 38), 0)]
+# Braids: the same, and a braid from behind each ear down over the shoulder blade, tied at the end.
+# Every other bead is a "knot", so that a line falls between them.
+BEADS = [_ball(f, x, z, 17, 18, 17) for f, x, z in ((-46, 70, -46), (-44, 80, -74), (-42, 87, -102), (-41, 91, -129), (-40, 93, -155))]
+TIE = [(_ball(-40, 93, -176, 12, 13, 9), 0)]
+# Curly: a big round head of curls, all bumps, open at the face.
+
+
+def _curls():
+    out, n = [], 74
+    for i in range(n):
+        z = 1 - (2 * i + 1) / n
+        a = i * math.pi * (3 - math.sqrt(5))
+        f, x = math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a)
+        p = (-22 + 98 * f, 106 * x, 14 + 102 * z)
+        if x >= 0 and (p[0] < -12 or p[2] > 66) and p[2] > -84:        # x is mirrored
+            out.append((_ball(p[0], max(p[1], 0.0 if p[1] < 9 else p[1]), p[2], 34, 34, 34), 0.003))
+    return out
+
+
+CURLY = [(_ball(-22, 0, 14, 108, 115, 112), 0), (_ball(78, 0, -46, 105, 220, 108), -0.012)] + _curls()
+# Mohawk: a crest from the brow to the nape.
+MOHAWK = [(("tube", [(*_round(0, el, 101), 13 * U, 11 * U) for el in (48, 75, 105, 135, 165, 188)]), 0)] + [
+    (("tube", [(*_round(0, el, 94), 14 * U, 21 * U), (*_round(0, el + 3, 124), 10 * U, 15 * U), (*_round(0, el + 9, tall), 3.5 * U, 4 * U)]), 0.012)
+    for el, tall in ((50, 146), (74, 156), (98, 160), (122, 156), (146, 146), (168, 132))]
+
+# ---- ears, and the hollow of each
+EARS = {
+    "round": ([(_ball(-6, 97, 2, 16, 14, 22), 0)], [(_ball(-3, 106, 1, 8, 6, 12), 0)]),
+    "pointy": ([(("tube", [(*_head(-2, 88, -14), 8 * U, 19 * U), (*_head(-26, 120, 12), 7 * U, 15 * U), (*_head(-62, 150, 46), 2.5 * U, 3 * U)]), 0)],
+               [(("tube", [(*_head(5, 97, -6), 6 * U, 11 * U), (*_head(-15, 120, 15), 5 * U, 8 * U), (*_head(-42, 142, 36), 1.5 * U, 2 * U)]), 0)]),
+    "cat": ([(("tube", [(*_head(-20, 60, 66), 27 * U, 21 * U), (*_head(-23, 74, 108), 17 * U, 13 * U), (*_head(-22, 86, 152), 2.5 * U, 2.5 * U)]), 0)],
+            [(("tube", [(*_head(-1, 64, 84), 16 * U, 6 * U), (*_head(-8, 74, 110), 10 * U, 5 * U), (*_head(-14, 82, 134), 2.5 * U, 2.5 * U)]), 0)]),
+    "bear": ([(_ball(-14, 72, 80, 19, 32, 31), 0)], [(_ball(1, 73, 82, 11, 18, 18), 0)]),
+    "floppy": ([(("tube", [(*_head(-10, 62, 76), 9 * U, 15 * U), (*_head(-8, 98, 62), 10 * U, 19 * U), (*_head(-6, 117, 14), 12 * U, 21 * U), (*_head(-4, 118, -38), 12 * U, 19 * U),
+                         (*_head(-4, 114, -72), 7 * U, 10 * U)]), 0)], []),
+}
 
 HEM = _at(0, 0, 105)[2]             # where the sweater stops, cut off level
 TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30), (-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)])
@@ -120,17 +178,43 @@ LEG = _tube([(-1, 23, 112, 18.5, 21), (1, 23.5, 84, 17.5, 19), (1, 23.5, 60, 15.
 SHOE = _tube([(-12, 24, 10, 16, 14), (6, 24.5, 11, 18, 14), (24, 26, 8.5, 19, 11)])
 COLLAR = _tube([(-7, 24, 12, 16, 16), (-6, 24, 19, 16.5, 17)])
 
-# (name, its shapes, how far they melt together, how smooth, which bones move which shapes, how sharply those hand over)
-SKINS = [
-    ("head", [(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012), (EAR, 0.010)], 2,
-     [(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE, EAR])], 0.010),
-    ("hand", [(HAND, 0)], 2, [(("hand",), [HAND])], 0.010),
-    ("hair", [(CAP, 0), (BACK, 0.07), (FACE_CUT, -0.012), (SIDE_CUT, -0.012)] + [(f, 0.008) for f in FRINGE + LOCKS], 2, [(("head",), [CAP])], 0.010),
-    ("top", [(TORSO, 0), (SLEEVE, 0.030)], 3,
-     [(("hips", "spine", "chest"), [TORSO]), (("upper_arm", "forearm"), [SLEEVE])], 0.022),
-    ("bottom", [(SEAT, 0), (LEG, 0.025)], 3, [(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], 0.022),
-    ("shoes", [(SHOE, 0), (COLLAR, 0.02)], 2, [(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], 0.012),
-]
+_HEAD_ONLY = lambda shapes: [(("head",), [s for s, _ in shapes[:1]])]
+
+
+def _hair(shapes, end=None, chest=None):
+    """end: where it's cut off: (how far forward, how far down): level from the first on, rising to the second. chest: what
+    of it rests on the back, not the head."""
+    return dict(shapes=shapes, weights=_HEAD_ONLY(shapes) + ([(("chest",), chest)] if chest else []), blend=0.05, end=end, fine=0.8)
+
+
+def _HANGING(i):
+    """A braid hangs from the head and rests on the back: from bead to bead it follows the one less and the other more."""
+    return [(("head",), [BEADS[0]]), (("chest",), [BEADS[-1]])] if i in (1, 2) else [((("head",) if i < 1 else ("chest",)), [BEADS[i]])]
+
+
+# What's worn by everyone is the object "body"; the rest are objects of their own (see the top). Each skin: its region, its
+# shapes with how far they melt together, how smooth, which bones move which shapes, how sharply those hand over. fine: a
+# smaller voxel, for smaller things.
+SKINS = {
+    "body": [
+        dict(region="skin", shapes=[(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012)], weights=[(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE])]),
+        dict(region="hand", shapes=[(HAND, 0)], weights=[(("hand",), [HAND])], fine=0.7),
+        dict(region="top", shapes=[(TORSO, 0), (SLEEVE, 0.030)], smooth=3, weights=[(("hips", "spine", "chest"), [TORSO]), (("upper_arm", "forearm"), [SLEEVE])], blend=0.022),
+        dict(region="bottom", shapes=[(SEAT, 0), (LEG, 0.025)], smooth=3, weights=[(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], blend=0.022),
+        dict(region="shoes", shapes=[(SHOE, 0), (COLLAR, 0.02)], weights=[(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], blend=0.012, fine=0.7),
+    ],
+    "hair_short": [_hair(SHORT, ((-30, -48), (-85, -24)))],
+    "hair_bob": [_hair(BOB, ((-30, -73), (-85, -28)))],
+    "hair_long": [_hair(LONG, chest=[_ENDS])],
+    "hair_bun": [_hair(_UP, ((-30, -48), (-85, -24))), dict(region="knot", shapes=KNOT, weights=_HEAD_ONLY(KNOT), fine=0.8)],
+    "hair_curly": [_hair(CURLY)],
+    "hair_braids": [_hair(_UP, ((-30, -48), (-85, -24))),
+                    *[dict(region=("knot", "hair")[i % 2], shapes=[(b, 0)], weights=_HANGING(i), blend=0.05, fine=0.8) for i, b in enumerate(BEADS)],
+                    dict(region="tie", shapes=TIE, weights=[(("chest",), [TIE[0][0]])], fine=0.6)],
+    "hair_mohawk": [_hair(MOHAWK)],
+}
+for _name, (_outer, _inner) in EARS.items():
+    SKINS["ear_" + _name] = [dict(region=r, shapes=e, weights=_HEAD_ONLY(e), fine=0.7) for r, e in (("ear", _outer), ("ear_in", _inner)) if e]
 
 # ------------------------------------------------------------------ the belly (a shape key)
 
@@ -163,11 +247,11 @@ def belly(points):
 # The face is pieces of its own, half sunk in the head.
 EYE = (32, 1)       # az, el
 EXTRAS = [("eye." + s, "eye_" + s.lower(), _round(k * EYE[0], EYE[1], 97), (6.5 * U, 8 * U, 14 * U)) for s, k in (("L", 1), ("R", -1))] + [
-    ("head", "mouth", _round(0, -31, 95), (6 * U, 10 * U, 4 * U))] + [
+    ("head", "mouth", _round(0, -31, 95), (6 * U, 10 * U, 4 * U)), ("head", "nose", _round(0, -13, 96), (5 * U, 5 * U, 4 * U))] + [
     ("head", "blush_" + s, _round(k * 52, -20, 94), (9 * U, 12 * U, 8 * U)) for s, k in (("l", 1), ("r", -1))]
 
-REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "hair": "#7a4a2e", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
-           "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
+REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "ear": "#eec3a1", "ear_in": "#c99f83", "hair": "#7a4a2e", "knot": "#7a4a2e", "tie": "#f4e6cc", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
+           "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "nose": "#c08a68", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
 
 
 # ------------------------------------------------------------------ posing
@@ -468,25 +552,33 @@ class Player(elyra_quadruped.Animal):
             ("walk", 8, True, walk), ("run", 16, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit),
             ("lie", 1, False, lie), ("lie_up", 1, False, lie_up), ("hold", 1, False, hold))}
 
-    def sculpt(self):
-        """(vertices, quads) of all the skins, in metres."""
+    OBJECTS = list(SKINS)
+
+    def sculpt(self, what="body"):
+        """(vertices, quads) of all of one object's skins, in metres. The other questions below are about the last one."""
         import elyra_sculpt
-        pieces = []
-        for name, shapes, smooth, _, _ in SKINS:
+        self.skins, pieces = SKINS[what], []
+        for skin in self.skins:
+            shapes, region = skin["shapes"], skin.get("region", "hair")
             points = np.vstack([np.array(s[1])[:, :3] if s[0] == "tube" else np.array([s[1]]) for s, join in shapes if join >= 0])
             fat = max(max(r[3:]) if s[0] == "tube" else max(s[2]) for s, join in shapes if join >= 0 for r in (s[1] if s[0] == "tube" else [()]))
             lo, hi = points.min(0) - fat - 0.03, points.max(0) + fat + 0.03
-            F = elyra_sculpt.Field((lo[0], -hi[1], lo[2]), hi, VOXEL * (0.7 if name in ("hand", "shoes") else 1.0))
+            F = elyra_sculpt.Field((lo[0], -hi[1], lo[2]), hi, VOXEL * skin.get("fine", 1.0))
             for s, join in shapes:
                 F.tube(s[1], join) if s[0] == "tube" else F.ball(s[1], s[2], join)
-            v, q = F.skin(smooth=smooth)
-            if name == "top":
+            v, q = F.skin(smooth=skin.get("smooth", 2))
+            if region == "top":
                 v[:, 2] = np.where(np.hypot(v[:, 0], v[:, 1]) < 62 * U, np.maximum(v[:, 2], HEM), v[:, 2])
-            if name == "hair":
-                (f0, z0), (f1, z1) = [_head(f, 0, z)[::2] for f, z in HAIR_END]
+            if skin.get("end"):
+                (f0, z0), (f1, z1) = [_head(f, 0, z)[::2] for f, z in skin["end"]]
                 v[:, 2] = np.maximum(v[:, 2], np.interp(v[:, 0], [f1, f0], [z1, z0]))
-            if name == "shoes":
+            if region == "shoes":
                 v[:, 2] = np.maximum(v[:, 2], 0.0)          # flat soles
+            if what != "body":                              # what lies inside the head is never seen
+                inside = np.linalg.norm((v - CRANIUM[1]) / np.array(CRANIUM[2]), axis=1) < 0.93
+                q = q[~inside[q].all(axis=1)]
+                kept, q = np.unique(q, return_inverse=True)
+                v, q = v[kept], q.reshape(-1, 4)
             pieces.append((v, q))
         self.vert_piece = np.concatenate([np.full(len(v), k) for k, (v, _) in enumerate(pieces)])
         self.quad_piece = np.concatenate([np.full(len(q), k) for k, (_, q) in enumerate(pieces)])
@@ -495,8 +587,10 @@ class Player(elyra_quadruped.Animal):
 
     def shapes(self, verts):
         """The shape keys: name -> where every vertex is with it fully on. The game sets how much."""
+        dressed = np.isin(self.vert_piece, [i for i, s in enumerate(self.skins) if s.get("region") in ("top", "bottom")])
+        if not dressed.any():
+            return {}
         out = verts.copy()
-        dressed = np.isin(self.vert_piece, [i for i, (n, *_) in enumerate(SKINS) if n in ("top", "bottom")])
         out[dressed] += belly(verts[dressed])
         return {"belly": out}
 
@@ -504,9 +598,9 @@ class Player(elyra_quadruped.Animal):
         names = [n for n in self.HEAD if n != "root" and not n.startswith("eye")]
         out = np.zeros((len(verts), len(names)))
         bones = {n: (self.HEAD[n], self.TAIL[n]) for n in self.HEAD}
-        for k, (_, _, _, parts, blend) in enumerate(SKINS):
+        for k, skin in enumerate(self.skins):
             mine = self.vert_piece == k
-            w, own = sculpt.part_weights(verts[mine], parts, bones, blend=blend)
+            w, own = sculpt.part_weights(verts[mine], skin["weights"], bones, blend=skin.get("blend", 0.010))
             q = quads[self.quad_piece == k] - np.nonzero(mine)[0][0]
             w = sculpt.even_weights(w, own, verts[mine][:, 1], q, middle=0.03, rounds=10, soft=True)
             for i, n in enumerate(own):
@@ -515,10 +609,10 @@ class Player(elyra_quadruped.Animal):
 
     def regions_of(self, c):
         """A region for each face: its skin's, except that a sleeve is its own, so an arm in front of the body gets a line."""
-        names = np.array([{"head": "skin"}.get(n, n) for n, *_ in SKINS], dtype=object)
+        names = np.array([s.get("region", "hair") for s in self.skins], dtype=object)
         r = names[self.quad_piece]
         s = np.stack([c[:, 0], np.abs(c[:, 1]), c[:, 2]], 1) - _shoulder
-        r[(self.quad_piece == [n for n, *_ in SKINS].index("top")) & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0)] = "sleeve"
+        r[(r == "top") & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0)] = "sleeve"
         return r
 
 

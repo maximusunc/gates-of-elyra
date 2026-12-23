@@ -12,6 +12,9 @@ uniform vec4 line[32];                     // its line colour; alpha 1: it draws
 uniform float near_step[32];               // how much nearer it must be than another part to put a line on it (units)
 uniform vec4 outline = vec4(0.1, 0.08, 0.1, 1.0);
 uniform float first;                       // the first stamp's part number
+uniform vec4 shapes[36];                   // how each may be drawn (rig3d_person_stamp): wide, tall, and which, from 1
+uniform sampler2D drawn : filter_nearest, repeat_disable;   // ...in this: a cell of 8 each, its widths across; which ink / 255
+uniform vec4 inks[12];
 
 const float BIG_STEP = 0.12 / 3.0;
 const int W = 9;
@@ -53,12 +56,17 @@ void fragment() {
 			}
 		}
 		COLOR = vec4(behind ? line[idx3[0]].rgb : tone[idx3[0]].rgb, 1.0);
-		for (int i = 0; i < 5; i++) {
-			vec3 s = floor(texelFetch(stamps, ivec2(row, i), 0).rgb * 255.0 + 0.5);
-			vec2 far_side = s.rg + vec2(floor(s.b / 16.0), mod(s.b, 16.0));
-			vec2 p = vec2(here);
-			if (s.b > 0.0 && p.x >= s.r && p.y >= s.g && p.x < far_side.x && p.y < far_side.y && idx3[0] == int(line[int(first + 0.5) + i].a + 0.5) - 1) {
-				COLOR = vec4(tone[int(first + 0.5) + i].rgb, 1.0);
+		for (int i = 0; i < 6; i++) {
+			ivec3 s = ivec3(floor(texelFetch(stamps, ivec2(row, i), 0).rgb * 255.0 + 0.5));
+			if (s.z > 0 && idx3[0] == int(line[int(first + 0.5) + i].a + 0.5) - 1) {
+				ivec3 how = ivec3(shapes[s.z - 1].xyz + 0.5);
+				ivec2 p = here - s.xy;
+				if (p.x >= 0 && p.y >= 0 && p.x < how.x && p.y < how.y) {
+					int ink = int(texelFetch(drawn, ivec2((s.z - 1) % 3, how.z - 1) * 8 + p, 0).r * 255.0 + 0.5);
+					if (ink > 0) {
+						COLOR = vec4(inks[ink].rgb, 1.0);
+					}
+				}
 			}
 		}
 	} else if (two[MID - W] || two[MID + W] || two[MID - 1] || two[MID + 1]) {

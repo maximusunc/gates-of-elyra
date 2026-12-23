@@ -6,12 +6,12 @@ five styles"). Pixel has its own finish (bake_pals.py).
 
 Two steps:
   1. Godot renders the model as FACTS (tests/bake_rig3d_facts.gd), at 4x the sheet's size: which part each texel is, how
-     far away, which way it faces; and the 2D rig's own eyes, mouth and blush in each style.
+     far away, which way it faces; and the 2D rig's own eyes, mouths and the rest of a face in each style.
   2. This script finishes the facts, once per style, in data/rig/styles.json's own numbers:
        fill     every part its flat colour (a look's; any colour), muted or stronger as the style says
        shade    one flat band down the side away from the light, darker, or in the style's pattern (pencil hatching,
                 printed dots)
-       face     the drawn eyes, mouth and blush, set on the head where it is in this pose and turned with it
+       face     the drawn eyes, mouth, nose and cheeks, set on the head where it is in this pose and turned with it
        lines    wherever one part meets another, or a nearer bit passes a farther one, and round the outside
        shrink   4 x 4 texels to one, which is what makes the edges smooth
 
@@ -37,7 +37,10 @@ STYLES = ["soft", "button", "storybook", "inked"]
 COLUMNS = [["idle", 0]] + [["walk", i] for i in range(8)] + [["run", i] for i in range(16)] + [["sit", 0], ["lie", 0], ["lie_up", 0], ["hold", 0]]
 FACE_US = 14                               # degrees the drawn face is turned back toward us on a diagonal
 FACE_LIFT = 14                             # and how much higher it sits, for being seen from above
-TILE, TILE_PX = 128, 4                     # the face drawings' tiles (bake_rig3d_facts.gd: TILE, twice TILE_PX)
+TILE, TILE_PX = 64, 4                      # the face drawings' tiles (bake_rig3d_facts.gd: TILE, twice TILE_PX)
+EYES = ["round", "dot", "calm", "happy", "big", "shut"]      # ...and which column is what (PlayerFace)
+MOUTHS = ["smile", "open", "cat", "flat", "fang"]
+MOUTH, BLUSH, FRECKLES, NOSE = 12, 17, 18, 20
 TEXELS = 40 / 580 * 2 * 4                  # texels to one of the 2D rig's units
 
 LINE, INK, DARK_TO, LIGHT_TO, PAPER = "#33251f", "#141014", "#3b2647", "#fff4d8", "#b9ab96"
@@ -49,7 +52,6 @@ LIGHT_TILT = {n: p["tilt"] for n, p in LIVE["parts"].items() if "tilt" in p}    
 STEP = {n: p["step"] for n, p in LIVE["parts"].items()}
 LIMBS = [n for n, p in LIVE["parts"].items() if p.get("limb")]
 FAR = 0.22                                 # from the side, the far arm and leg are this much darker
-JOINED = 0.004                             # a sleeve is part of the sweater: a line only where it stands this far clear of it
 
 
 # ------------------------------------------------------------------ colours (RigCanvas's own rules)
@@ -67,6 +69,13 @@ def tone(c, style):
     if mute > 0:
         return mix(c, rgb(PAPER), mute)
     return np.clip(c + (c - c.mean()) * -mute, 0, 255)
+
+
+def colour_of(look, what):
+    """What a part takes its colour from: a look's own, or the hollow of an ear, which is worked out."""
+    if what == "ear_in":
+        return rgb("#f2a6a0") if look["ear"] == "cat" else mix(rgb(look["skin"]), rgb(DARK_TO), 0.2)
+    return rgb(look[what])
 
 
 # ------------------------------------------------------------------ the facts
@@ -97,14 +106,14 @@ def grown(m):
 
 def edges(solid, part, depth, step_of, joined=()):
     """The texels on the near side and on the far side of every line. joined: pairs of parts sewn together, which only get
-    a line where one stands clear of the other."""
+    a line where one stands so far clear of the other."""
     near, far = np.zeros(solid.shape, bool), np.zeros(solid.shape, bool)
     step = step_of[part]
     for dx, dy in SIDES:
         s, p, d = moved(solid, dx, dy, False), moved(part, dx, dy, 0), moved(depth, dx, dy, 9.0)
         line = (part != p) | (np.abs(depth - d) > np.where(depth < d, step, step_of[p]))
-        for a, b in joined:
-            line &= ~((((part == a) & (p == b)) | ((part == b) & (p == a))) & (np.abs(depth - d) < JOINED))
+        for a, b, clear in joined:
+            line &= ~((((part == a) & (p == b)) | ((part == b) & (p == a))) & (np.abs(depth - d) < clear))
         near |= solid & line & (depth <= d)
         far |= line & (s | solid) & (depth > d)
     return near, far
@@ -112,17 +121,30 @@ def edges(solid, part, depth, step_of, joined=()):
 
 # ------------------------------------------------------------------ the face
 
-def face_marks(row, action):
-    """What is drawn on the head: (tile column, tile row, x, y, on the ball of the head or on its side)."""
-    shut = 3 if action.startswith("lie") else 0
+def face_marks(row, action, look, has_nose):
+    """What is drawn on the head: (tile column, tile row, x, y, on the ball of the head or on its side): PlayerFace.marks."""
+    eyes = "shut" if action.startswith("lie") else look["eyes_style"]
+    eye, mouth, high = EYES.index(eyes) * 2, MOUTH + MOUTHS.index(look["mouth_style"]), 4 if eyes == "big" else 12
+    out = []
     if row in ("down", "down_right"):
-        return [(5, 0, 62, 40, True), (5, 0, -62, 40, True), (shut, 0, 38, 12, True), (shut + 1, 0, -38, 12, True), (2, 0, 0, 46, True)]
-    if row == "right":
-        return [(5, 1, 52, 40, False), (shut, 1, 60, 18, False), (2, 1, 78, 50, False)]
-    return []
+        if look["blush"]:
+            out += [(BLUSH, 0, 62, 40, True), (BLUSH, 0, -62, 40, True)]
+        if look["freckles"]:
+            out += [(FRECKLES, 0, 62, 36, True), (FRECKLES + 1, 0, -62, 36, True)]
+        out += [(eye, 0, 38, high, True), (eye + 1, 0, -38, high, True)]
+        if look["nose"] or has_nose:
+            out += [(NOSE, 0, 3, 30, True)]
+        out += [(mouth, 0, 0, 46, True)]
+    elif row == "right":
+        if look["blush"]:
+            out += [(BLUSH, 1, 52, 40, False)]
+        if look["freckles"]:
+            out += [(FRECKLES, 1, 50, 36, False)]
+        out += [(eye, 1, 60, 6 + high, False), (mouth, 1, 78, 50, False)]
+    return out
 
 
-def draw_face(size, tiles, head, row, action, lift):
+def draw_face(size, tiles, head, row, action, lift, look, style):
     """The face's drawings, on a clear cell: premultiplied, 0..1."""
     out = np.zeros((size, size, 4), np.float32)
     at = np.array(head["at"] + [0.0])
@@ -132,7 +154,7 @@ def draw_face(size, tiles, head, row, action, lift):
         t = math.radians(FACE_US)
         ahead, left = ahead * math.cos(t) - left * math.sin(t), left * math.cos(t) + ahead * math.sin(t)
     up2, ahead2 = up * c - ahead * s, ahead * c + up * s
-    for col, view, x, y, ball in face_marks(row, action):
+    for col, view, x, y, ball in face_marks(row, action, look, style.get("nose", False)):
         if ball:
             z = math.sqrt(100 ** 2 - x * x - y * y)
             p, tx, ty = at + x * left - y * up2 + z * ahead2, left - ahead2 * (x / z), -up2 - ahead2 * (y / z)
@@ -151,6 +173,8 @@ def draw_face(size, tiles, head, row, action, lift):
         big = tile.transform((size * k, size * k), Image.AFFINE,
                              (m[0, 0] / k, m[0, 1] / k, o[0] - box[0], m[1, 0] / k, m[1, 1] / k, o[1] - box[1]), Image.BILINEAR)
         d = np.asarray(big, np.float32).reshape(size, k, size, k, 4).mean(axis=(1, 3)) / 255
+        if col >= FRECKLES:      # drawn white: the colour depends on the skin
+            d[..., :3] = d[..., 3:] * tone(mix(rgb(look["skin"]), rgb(DARK_TO), 0.45 if col == NOSE else 0.4), style) / 255
         out = d + out * (1 - d[..., 3:])
     return out
 
@@ -189,7 +213,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=No
     raw = np.zeros((count, 3))
     for i, p in names.items():
         role, begins, much = PARTS[p]
-        raw[i] = rgb(look[role])
+        raw[i] = colour_of(look, role)
         fill[i], dark[i] = tone(raw[i], style), tone(mix(raw[i], rgb(DARK_TO), much), style)
         start[i], step[i] = begins, STEP[p]
     colour = fill[part]
@@ -208,7 +232,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=No
         glow = tone(mix(rgb(look["hair_color"]), rgb(LIGHT_TO), 0.16), style)
         colour = np.where(lit[..., None], mix(colour, glow, 0.7), colour)
     if head:
-        f = draw_face(h, tiles, head, row, action, FACE_LIFT)
+        f = draw_face(h, tiles, head, row, action, FACE_LIFT, look, style)
         on = (part == parts["skin"])[..., None]
         colour = np.where(on, f[..., :3] * 255 + colour * (1 - f[..., 3:]), colour)
     if row == "right":
@@ -216,7 +240,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=No
         colour = np.where(far_limb[..., None], mix(colour, rgb(DARK_TO), FAR), colour)
     alpha = solid.astype(np.float32)
     if style.get("line"):
-        near, far = edges(solid, part, depth, step, [tuple(parts[p] for p in LIVE["joined"])])
+        near, far = edges(solid, part, depth, step, [(parts[p], parts[q], clear) for p, q, clear in LIVE["joined"]])
         weight = style.get("lw", 1.0)
         line = far if weight < 0.8 else (near | far if weight < 1.4 else near | grown(far))
         if style.get("tint"):
@@ -289,7 +313,7 @@ def main():
     ap.add_argument("--out", required=True, help="write the sheets here, to look at")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--facts", help="use the facts already in this folder")
-    ap.add_argument("--look", default="{}", help="what differs from the starter look, as JSON (colours and the body sliders)")
+    ap.add_argument("--look", default="{}", help="what differs from the starter look, as JSON")
     a = ap.parse_args()
     facts = a.facts or os.path.join(a.out, "facts")
     os.makedirs(a.out, exist_ok=True)

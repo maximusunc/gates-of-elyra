@@ -9,7 +9,7 @@ thing in Python, which is easier to read and to try things in. This holds them t
 every style, drawn both ways and compared pixel by pixel. A few pixels in a thousand may differ: the two keep how far away
 things are at different finenesses, so now and then a line falls one pixel over, and a drawn eye is shrunk two different
 ways. More than that is a mistake in one of them. Run it
-after changing a shader, either script, or the model. About a minute and a half. Needs Pillow, numpy and a Godot that can draw (under
+after changing a shader, either script, or the model. About two and a half minutes. Needs Pillow, numpy and a Godot that can draw (under
 xvfb-run on a machine without a screen, which it does by itself).
 """
 
@@ -34,8 +34,10 @@ SIZE = "others"                            # which of the game's sheets to draw:
 FRAMES = {"idle": 16, "run": 16, "walk": 8}
 BODIES = {
     "starter": {},
-    "tall": {"height": 1.2, "build": 0.8, "legs_len": 1.15, "head": 0.85, "skin": "#7a4a2e", "hair_color": "#2a2228", "top_color": "#e0b04c", "bottom_color": "#5a4a72", "shoes": "#e8dcc8"},
-    "round": {"height": 0.85, "build": 1.3, "belly": 1.0, "head": 1.15, "skin": "#d8a07a", "hair_color": "#c8c4d4", "top_color": "#5f8a5a", "bottom_color": "#6e4e36", "shoes": "#3e2818"},
+    "tall": {"hair": "bun", "ear": "pointy", "eyes_style": "calm", "mouth_style": "open", "nose": True, "head_shape": "oval", "height": 1.2, "build": 0.8, "legs_len": 1.15, "head": 0.85, "skin": "#7a4a2e", "hair_color": "#2a2228", "top_color": "#e0b04c", "bottom_color": "#5a4a72", "shoes": "#e8dcc8"},
+    "round": {"hair": "curly", "ear": "cat", "eyes_style": "big", "mouth_style": "fang", "blush": False, "freckles": True, "head_shape": "wide", "height": 0.85, "build": 1.3, "belly": 1.0, "head": 1.15, "skin": "#d8a07a", "hair_color": "#c8c4d4", "top_color": "#5f8a5a", "bottom_color": "#6e4e36", "shoes": "#3e2818"},
+    "braids": {"hair": "braids", "ear": "floppy", "eyes_style": "happy", "mouth_style": "cat", "freckles": True, "hair_color": "#d8a24a", "accent": "#5fa8a0"},
+    "mohawk": {"hair": "mohawk", "ear": "bear", "eyes_style": "dot", "mouth_style": "flat", "head_shape": "square", "skin": "#a86f4a", "hair_color": "#4fb0a8"},
 }
 OFF = 24                                   # a pixel differs if it's more than this off (of 255; in Pixel, at all)
 MANY = 0.004                               # ...and this many may

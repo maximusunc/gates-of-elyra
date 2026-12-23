@@ -131,19 +131,35 @@ def inside_lines(solid, idx, depth, self_lines, near_steps):
     return solid & (ns & (((step > need) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
 
 
+def drawn_stamps(kind, look):
+    """The player's own stamps: a mark's name -> ([its rows of letters, widest first], [the same, shut]), or None where
+    this look has none. The same as PlayerFace.stamps."""
+    every = kind["stamps"]
+    cheek = {(1, 1): "both", (1, 0): "blush", (0, 1): "freckles", (0, 0): None}[bool(look["blush"]), bool(look["freckles"])]
+    eyes, mouth, nose = look["eyes_style"], look["mouth_style"], "nose" if look["nose"] else None
+    out = {"blush_l": cheek, "blush_r": cheek, "nose": nose, "mouth": mouth, "eye_l": eyes, "eye_r": eyes}
+    return {m: n and (every[n], every["shut" if m.startswith("eye") else n]) for m, n in out.items()}
+
+
 def place_stamps(solid, idx, k, features):
-    """The small features' pixels: [(tone index, mask)]. features: [(tone index, its texels, (wide, tall), the tone it lies
-    over)]. Turned away it gets narrower; squashed to less than half its height (a blink) it's one pixel tall."""
+    """The small features' pixels: [(tone index, or None and the letter of its ink, mask)]. features: [(tone index, its
+    texels, (wide, tall), the tone it lies over, and for the player its drawings: drawn_stamps)]. Turned away it gets
+    narrower; squashed to less than half its height (a blink) it's one pixel tall, or its shut drawing."""
     out = []
     h, w = solid.shape
-    for t, texels, (wide, tall), over in features:
+    for t, texels, (wide, tall), over, rows in features:
         if texels.sum() < k:
             continue
         ys, xs = np.nonzero(texels)
         seen_w, seen_h = (np.ptp(xs) + 1) / k, (np.ptp(ys) + 1) / k
         sw, sh = int(np.clip(np.rint(seen_w), 1, wide)), tall
-        if seen_h < tall * 0.45:
+        shut = int(seen_h < tall * 0.45)
+        if shut:
             sh = 1
+        if rows:
+            room = max(np.floor(seen_w * len(rows[shut][0][0]) / wide + 0.5), 1)
+            rows = next((r for r in rows[shut] if len(r[0]) <= room), rows[shut][-1])
+            sw, sh = len(rows[0]), len(rows)
         left = int(np.floor((xs.min() + xs.max() + 1) / 2 / k - sw / 2 + 0.5))
         top = int(np.floor((ys.min() + ys.max() + 1) / 2 / k - sh / 2 + 0.5))
         ground = np.pad(solid & (idx == over), 8)
@@ -154,9 +170,18 @@ def place_stamps(solid, idx, k, features):
             return 10 * ground[y:y + sh, x:x + sw].mean() + 3 * beside - abs(dx)
 
         left += max((0, 1, -1, 2, -2), key=fit)
+        if rows:
+            for y, row in enumerate(rows):
+                for x, ink in enumerate(row):
+                    v, u = top + y, left + x
+                    if ink != "." and 0 <= v < h and 0 <= u < w and solid[v, u] and idx[v, u] == over:
+                        m = np.zeros((h, w), bool)
+                        m[v, u] = True
+                        out.append((None, ink, m))
+            continue
         m = np.zeros((h, w), bool)
         m[max(top, 0):top + sh, max(left, 0):left + sw] = True
-        out.append((t, m & solid & (idx == over)))
+        out.append((t, None, m & solid & (idx == over)))
     return out
 
 
@@ -165,14 +190,15 @@ def outline(solid):
     return ~solid & _neighbours(solid, False).any(axis=0)
 
 
-def finish(cell_code, k, tones, colours, stamps=None):
+def finish(cell_code, k, tones, colours, stamps=None, inks=None):
     """One cell's code (K times the size) to a finished RGBA cell. tones: index -> tone dict; colours: role ->
     (r, g, b)."""
     weight_of = {int(i): t["priority"] for i, t in tones.items()}
     solid, idx, depth, weight = decode(cell_code)
     features = []
-    for t, (size, over) in (stamps or {}).items():       # voted as what they lie on, then drawn on top
-        features.append((t, solid & (idx == t), size, over))
+    for t, (size, over, rows) in (stamps or {}).items():       # voted as what they lie on, then drawn on top
+        if rows is not None:
+            features.append((t, solid & (idx == t), size, over, rows))
         weight = np.where(idx == t, 1, weight)
         idx = np.where(idx == t, over, idx)
     solid, idx, depth = vote(solid, idx, depth, weight, k)
@@ -189,11 +215,19 @@ def finish(cell_code, k, tones, colours, stamps=None):
         out[m & ~behind, :3] = colours[t["role"]]
         out[m & behind, :3] = colours[t["line"]]
         out[m, 3] = 255
-    for t, m in place_stamps(solid, idx, k, features):
-        out[m, :3] = colours[tones[str(t)]["role"]]
+    for t, ink, m in place_stamps(solid, idx, k, features):
+        out[m, :3] = colours[inks[ink] if ink else tones[str(t)]["role"]]
     out[edge, :3] = colours["outline"]
     out[edge, 3] = 255
     return Image.fromarray(out, "RGBA")
+
+
+FACE_INKS = {"white": "#ffffff", "mouth_in": "#8a3a3a", "tongue": "#e8807a"}     # the same on everyone
+
+
+def STARTER():
+    """What a player's look is where it doesn't say."""
+    return json.load(open(os.path.join(GAME, "data", "rig", "options.json")))["defaults"]
 
 
 def hex_rgb(h):
@@ -208,7 +242,11 @@ def bake(codes_png, meta, variant, kind=None):
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
     index = {t["region"]: int(i) for i, t in reversed(list(meta["tones"].items()))}
-    stamps = {index[n]: (t["stamp"], index[t["over"]]) for n, t in ((kind or {}).get("tones") or {}).items() if t.get("stamp")}
+    drawn, inks = {}, {}
+    if kind and "stamps" in kind:
+        drawn, inks = drawn_stamps(kind, dict(STARTER(), **kind.get("look", {}))), kind["stamps"]["inks"]
+        colours = {**{r: hex_rgb(v) for r, v in FACE_INKS.items()}, "freckle": colours["skin_line"], **colours}
+    stamps = {index[n]: (t["stamp"], index[t["over"]], drawn.get(n, ())) for n, t in ((kind or {}).get("tones") or {}).items() if t.get("stamp")}
     place, density = (kind or {}).get("place", {}), meta.get("density", 1)
     sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
@@ -218,7 +256,7 @@ def bake(codes_png, meta, variant, kind=None):
             cut = place.get(meta["columns"][c][0], {}).get("cut", {}).get(meta["rows"][r])
             if cut is not None:
                 code.paste((0, 0, 0, 0), (0, (ch - int(cut * density)) * k, cw * k, ch * k))
-            sheet.paste(finish(code, k, meta["tones"], colours, stamps), (c * cw, r * ch))
+            sheet.paste(finish(code, k, meta["tones"], colours, stamps, inks), (c * cw, r * ch))
     return sheet
 
 
@@ -269,7 +307,7 @@ def main():
     ap.add_argument("--install", action="store_true", help="write the sheets over the game's own")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--codes", help="use the code sheet already in this folder")
-    ap.add_argument("--look", help='the player only: the body sliders to draw, as JSON, e.g. {"height": 1.2, "belly": 1}')
+    ap.add_argument("--look", help='the player only: what differs from the starter, as JSON, e.g. {"height": 1.2, "hair": "bun"} (the colours are the variants\')')
     a = ap.parse_args()
 
     kind_json = os.path.join(KINDS, a.kind + ".json")
