@@ -223,7 +223,7 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   (`art-src/rig3d`). Their sheets have no colours in them, only which PART each bit is, so every coat comes out of one sheet. The
   person is a **stand-in** in each player's own colours, until the players' own rig can be drawn this way.
 - **What moves in play is drawn the same way** (`figures.py`, `PIECES`): the wards' doors, which sink into the floor, the Warren's blocked
-  gaps, plates that go down, the wedge, the lantern, the lilies.
+  gaps, plates that go down, the wedge, the lantern, the lilies, the portals.
 - **How it sits in the world:** `LitHalls` (`scripts/presentation/lit_halls.gd`) lies over the whole pixel world, which carries on
   underneath; each room is a `LitRoom`, one picture with tall walls, so neighbours overlap: the room you're in lies on top, and stepping
   through a doorway brings the next up over it in a third of a second. Pictures are fetched as you come near (a file every few frames)
@@ -234,8 +234,8 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   (add `look` for one quick picture), `figures.py` the people, animals and pieces, `pack.py` writes `assets/ruin_light/`. A full bake
   takes 8 to 15 minutes a room. `tools/ruin3d/demo/` builds a page to try it on a phone with no server.
 - **Tests:** `test_lit_room`, `smoke_lit_ruin`.
-- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still pixel, and so are the
-  portals. The person has one body: no hairstyles, sliders, outfits, sitting or fishing poses.
+- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still pixel.
+  The person has one body: no hairstyles, sliders, outfits, sitting or fishing poses.
 - **Cost:** COST
 - **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
   the floor; `pack.py` sees to it and `test_lit_room` checks.

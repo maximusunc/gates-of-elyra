@@ -25,7 +25,7 @@ var level_of: Callable = func(_room: String, _name: String) -> float: return 1.0
 var actors: Callable = func() -> Array: return []           # everyone else about: [Node2D]
 var things: Callable = func() -> Array: return []           # what's lying about to be picked up: [PickupView]
 var flames_carried: Callable = func() -> Array: return []   # where a flame is: [[Vector2 world px, height px, strength]]
-var pieces: Callable = func() -> Array: return []           # [{ id, sheet, pos, frame, sink, tall, flat }]
+var pieces: Callable = func() -> Array: return []           # [{ id, sheet, pos, frame, sink, tall, flat, swirl }]
 var beam_now: Callable = func() -> Vector4: return Vector4(0, 0, 0, 0)   # moving daylight: world px, radius in units, how bright
 var rooms: Dictionary = {}
 var focus: LitRoom
@@ -37,7 +37,6 @@ var _scenery: Node
 var _world_art: CanvasItem
 var _tint: CanvasModulate
 var _pixel_tint := Color.WHITE
-var _lifted: Array = []                    # pixel nodes shown over the pictures (the portals): [node, z before]
 var _figs: Dictionary = {}                 # actor instance id -> LitFigure
 var _bits: Dictionary = {}                 # piece id -> LitFigure
 var _laid: Dictionary = {}                 # pickup instance id -> LitFigure
@@ -55,7 +54,7 @@ static func ready_for(some: Array) -> bool:
 	return not some.is_empty() and ResourceLoader.exists(LitRoom.DIR + "room.gdshader") and FileAccess.file_exists(LitRoom.DIR + String(some[0]) + ".json") and LitFigure.has("you")
 
 
-func setup(names: Array, you: Node2D, fox: Node2D, scenery: Node, world_art: CanvasItem, tint: CanvasModulate, lift: Array) -> void:
+func setup(names: Array, you: Node2D, fox: Node2D, scenery: Node, world_art: CanvasItem, tint: CanvasModulate) -> void:
 	_you = you
 	_fox = fox
 	_scenery = scenery
@@ -75,8 +74,6 @@ func setup(names: Array, you: Node2D, fox: Node2D, scenery: Node, world_art: Can
 		rooms[n] = r
 	_carried = LitRoom.flame_rect(self, Vector2.ZERO, 0.17, LitRoom.flame_material(), 8)
 	_shaft = LitRoom.shaft_rect(self, Vector2.ZERO, 1.25)
-	for n: Node2D in lift:
-		_lifted.append([n, n.z_index])
 	visible = false
 
 
@@ -185,9 +182,6 @@ func _put(on: bool) -> void:
 	visible = on
 	if _world_art != null:
 		_world_art.visible = not on      # (covered anyway: no need to draw it)
-	for l in _lifted:
-		if is_instance_valid(l[0]):
-			(l[0] as Node2D).z_index = Z_WHO if on else int(l[1])
 	if on:
 		_pixel_tint = _tint.color
 		return
@@ -271,6 +265,8 @@ func _pieces() -> void:
 			_scenery.add_child(n)
 			_bits[p["id"]] = LitFigure.dress(n)
 			(_bits[p["id"]] as LitFigure).lie(p["sheet"])
+			if p.has("swirl"):
+				n.add_child(_swirl(p["swirl"]))
 		var f: LitFigure = _bits[p["id"]]
 		var n := f.get_parent() as Node2D
 		n.position = at
@@ -283,6 +279,18 @@ func _pieces() -> void:
 		if not ids.has(id):
 			(_bits[id] as LitFigure).get_parent().queue_free()
 			_bits.erase(id)
+
+
+## What turns in a portal's ring, in its own colour.
+func _swirl(tint: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.material = ShaderMaterial.new()
+	(r.material as ShaderMaterial).shader = load(LitRoom.DIR + "swirl.gdshader")
+	r.size = Vector2(64, 72)
+	r.position = Vector2(-32, -62)        # its middle is the ring's (figures.py, portal)
+	r.color = tint
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 ## The nearest flame to you: a companion's, or one that stands by itself.

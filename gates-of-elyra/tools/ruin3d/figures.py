@@ -5,7 +5,7 @@ players' own rig can be drawn this way.
     python figures.py <out dir> <you|fox|wolf|cat|rabbit|bird|ru_charcoal> [draft]
 
 And the pieces of the Ruin that move or change as you play, which can't be baked into its rooms (halls.py): door_threshold, door_cistern,
-door_hall, nook, plate, wedge, lantern, lily."""
+door_hall, nook, plate, wedge, lantern, lily, portal."""
 import sys, os, json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 OUT=sys.argv[1]; FULL='draft' not in sys.argv; TEX=84 if FULL else 42
@@ -123,8 +123,15 @@ def lily_(M,k):
         for ring_n,(n,kk) in enumerate(((6,1.),(5,.72))): it+=[((0,-.02,.42),(math.cos(a),math.sin(a),up+.5*ring_n),(math.cos(a)*-.6,math.sin(a)*-.6,1),r*1.35*kk+.05) for a in [j*6.283/n+.4*ring_n for j in range(n)]]
         o+=[leaves(it,THING['petal'],1.15)]+([prim('ball',THING['gold'],(0,-.04,.47),s=(.05,.05,.045))] if k else [])
     return group(o,M)
+def portal(M,_):
+    """The way home: a ring of rough stones on a broad foot, bound with ivy. (What swirls in it is drawn live: swirl.gdshader.)"""
+    q=random.Random(11); o=[st('dark',(0,.02,.10),(.62,.34,.14),chip=.08,seed=2),st('pale',(-.50,-.12,.13),(.26,.22,.17),(0,0,.2),chip=.08,seed=5),st('pale',(.52,-.10,.12),(.24,.22,.16),(0,0,-.25),chip=.08,seed=9)]
+    for i in range(13): a=i/13*2*math.pi+.24; o.append(st(('stone','pale','stone','dark')[i%4],(.62*math.cos(a),0,1.28+.98*math.sin(a)),(.155,.17+.03*q.random(),.225),(q.gauss(0,.06),-math.atan2(.98*math.sin(a),.62*math.cos(a))*1.+0*a,q.gauss(0,.08)),chip=.09,seed=20+i,n=10))
+    it=[]
+    for i in range(70): a=1.7+1.9*q.random()**1.3; r=1.+q.gauss(0,.09); it.append(((.66*r*math.cos(a),-.17-.05*q.random(),1.28+1.02*r*math.sin(a)),(q.gauss(0,1),-.4,q.gauss(-.4,.6)),(q.gauss(0,.4),-1,.5),.15+.07*q.random()))
+    return group(o+[leaves(it,THING['leaf'],.9)],M)
 STONE_=('stone','dark','pale'); door_=lambda k:(STONE_,slab(k),(2.42,4.86,.12),[None])
-PIECES=dict(door_threshold=door_('threshold'),door_cistern=door_('cistern'),door_hall=door_('hall'),nook=(STONE_+('root',),choked,(2.96,4.70,.24),[None]),plate=(STONE_,plate,(1.96,1.50,.70),[0,1]),wedge=(STONE_,wedge_,(1.16,.96,.32),[None]),lantern=(('stone','iron','glass'),lantern_,(.98,2.00,.34),[None]),lily=(('leaf','petal','gold'),lily_,(.80,.78,.30),[0,1,2,3]))
+PIECES=dict(portal=(STONE_+('leaf',),portal,(1.90,2.24,.36),[None]),door_threshold=door_('threshold'),door_cistern=door_('cistern'),door_hall=door_('hall'),nook=(STONE_+('root',),choked,(2.96,4.70,.24),[None]),plate=(STONE_,plate,(1.96,1.50,.70),[0,1]),wedge=(STONE_,wedge_,(1.16,.96,.32),[None]),lantern=(('stone','iron','glass'),lantern_,(.98,2.00,.34),[None]),lily=(('leaf','petal','gold'),lily_,(.80,.78,.30),[0,1,2,3]))
 CELL=dict(fox=(1.62,1.24,.33),wolf=(1.72,1.42,.37),cat=(1.42,1.28,.32),rabbit=(1.20,.95,.28),bird=(1.08,1.08,.22))
 who=[a for a in sys.argv[2:] if a in CELL or a in THINGS or a in PIECES or a=='you'][0]          # one figure a run
 if who=='you': sheet('you',.98,1.70,.22,1.3,[None]+[i/8 for i in range(8)],me,20)

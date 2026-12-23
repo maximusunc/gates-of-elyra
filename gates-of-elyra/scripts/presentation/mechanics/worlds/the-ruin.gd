@@ -1279,8 +1279,7 @@ func show_lit(on: bool) -> void:
 	if kit.presence != null:
 		_lit.actors = kit.presence.remote_actors
 	kit.host.add_child(_lit)
-	var portals: Array = kit.scenery.get_children().filter(func(n: Node) -> bool: return n is PortalView)
-	_lit.setup(LitHalls.RUIN, kit.player, kit.companion, kit.scenery, kit.world_art, kit.host.get_node_or_null("DayTint"), portals)
+	_lit.setup(LitHalls.RUIN, kit.player, kit.companion, kit.scenery, kit.world_art, kit.host.get_node_or_null("DayTint"))
 	if _stones != null:
 		var g := LitStones.new()
 		g.of = _stones
@@ -1356,6 +1355,9 @@ func _lit_pieces() -> Array:
 				out.append({ "id": id, "sheet": "wedge", "pos": (it["pos"] as Vector2) + Vector2(0, 4) })
 			"warden_lantern":
 				out.append({ "id": id, "sheet": "lantern", "pos": (it["pos"] as Vector2) + Vector2(0, 8) })
+	for n in kit.scenery.get_children():
+		if n is PortalView:
+			out.append({ "id": n.name, "sheet": "portal", "pos": (n as PortalView).position + Vector2(0, 8), "swirl": (n as PortalView).color })
 	for l in _lilies:
 		var v: Views.LilyView = l["view"]
 		out.append({ "id": "lily%d" % int(l["k"]), "sheet": "lily", "pos": l["at"], "frame": maxi(0, v.frame) })

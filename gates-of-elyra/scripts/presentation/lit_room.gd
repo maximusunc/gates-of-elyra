@@ -13,7 +13,7 @@ const LS := 0.7313537
 const FEET := 8
 const POSTS := 18
 const HUES := { "day": Vector3(0.62, 0.90, 0.68), "sky": Vector3(0.40, 0.62, 0.55), "fire": Vector3(1.0, 0.44, 0.14),
-	"gold": Vector3(1.0, 0.58, 0.24), "pale": Vector3(0.50, 0.85, 0.80), "sun": Vector3(1.0, 1.05, 0.72), "sky_out": Vector3(0.42, 0.62, 0.58) }
+	"gold": Vector3(1.0, 0.58, 0.24), "pale": Vector3(0.50, 0.85, 0.80), "sun": Vector3(1.0, 0.90, 0.76), "sky_out": Vector3(0.45, 0.56, 0.59) }
 
 enum { FAR, COMING, HERE }
 
