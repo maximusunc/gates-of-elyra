@@ -198,7 +198,25 @@ A **mille-fleurs tapestry**, the old kind strewn with little flowers, because th
 - **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
   the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.
 
-## The Ruin as an old engraving: ONE VIEW, waiting for the owner
+## The Ruin, painted by light: ONE TEST ROOM, waiting for the owner
+
+The owner turned down the engraving (below): it lost the Ruin's dark, moody grey and green, and it showed a pattern in the worlds so
+far: **pixel art with an overlay that changes the texture, not a display of its own**. So a medium now has to decide a world's shapes,
+light, space and movement, and you and your companion are made for that world, not filtered into it.
+
+Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks.
+The Gallery is built as a room to walk round in: `gates-of-elyra/ruin_light/` (its README says how). The live Ruin is unchanged.
+
+- **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each fixed
+  light does to the room was worked out ahead, one picture a light, and the shader adds them up as they stand now.
+- **Your companion carries the only light that moves**, worked out live with real shadows: pillars, blocks and you.
+- **Lights are what you play with:** the fox goes and lights candles, the brazier and the lamp, or puts them out.
+- **Standing water is a true mirror** of the wall, the flames and both of you.
+- **You and the fox** are 3D models seen by the same camera, lit by the same lights, hidden by whatever stands in front.
+- **For the whole Ruin it would still need:** every player's own look and all five animals (and friends') made this way, every puzzle
+  piece, about a dozen rooms baked, and a measured frame time on a phone.
+
+## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 
 One room (the Gallery) is drawn this way, behind the shot script only. The live Ruin is unchanged.
 Pictures: `docs/worlds/shots/the-ruin/etch_one_view.jpg` and `etch_one_view_dark.jpg` (the same room nearly pitch black).
