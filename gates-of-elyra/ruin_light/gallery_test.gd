@@ -60,6 +60,7 @@ func _ready() -> void:
 	_flame_mat.shader = load("res://ruin_light/flame.gdshader")
 	for f in data["flames"]:
 		_add_flame(Vector2(f[0], f[1]), f[2], f[3], int(f[4]) + 2)
+	room.material.set_shader_parameter("heights", load(ART + "room_height.exr"))
 	var folk := Node2D.new()
 	folk.y_sort_enabled = true
 	add_child(folk)

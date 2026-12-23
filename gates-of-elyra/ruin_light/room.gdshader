@@ -3,6 +3,7 @@ render_mode unshaded;
 #include "light.gdshaderinc"
 uniform sampler2D colour : filter_linear;    // what each stone is; alpha: wet
 uniform sampler2D shape : filter_linear;     // which way it faces, how high it stands
+uniform sampler2D heights : filter_linear;   // the same heights, exact and smooth, for the mirror
 uniform sampler2D light_a : filter_linear;
 uniform sampler2D light_b : filter_linear;
 
@@ -73,13 +74,13 @@ void fragment() {
 			float k = float(i) * 0.30;                                  // how far along
 			vec2 q = vec2(UV.x + 0.0009 * min(k, 1.5) * sin(P.y * 8.0 + 1.5 * sin(P.x * 1.7 + TIME * 0.3) - TIME * 1.1), 0.5 - (v0 + 2.0 * k * LS * LC) / span.y);
 			if (q.y < 0.0) { break; }
-			float high = texture(shape, q).b * height;
+			float high = texture(heights, q).r;
 			if (high > k * LC && high > 0.16) {
 				float near = k - 0.30;                                  // it was somewhere in that last step: close in on it
-				for (int j = 0; j < 4; j++) {
+				for (int j = 0; j < 8; j++) {
 					float half_ = (near + k) * 0.5;
 					q.y = 0.5 - (v0 + 2.0 * half_ * LS * LC) / span.y;
-					if (texture(shape, q).b * height > half_ * LC) { k = half_; } else { near = half_; }
+					if (texture(heights, q).r > half_ * LC) { k = half_; } else { near = half_; }
 				}
 				q.y = 0.5 - (v0 + 2.0 * k * LS * LC) / span.y;
 				seen = lit_simply(q);

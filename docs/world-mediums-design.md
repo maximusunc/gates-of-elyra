@@ -207,6 +207,8 @@ light, space and movement, and you and your companion are made for that world, n
 Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks.
 The Gallery is built as a room to walk round in: `gates-of-elyra/ruin_light/` (its README says how). The live Ruin is unchanged.
 
+Pictures: `docs/worlds/shots/the-ruin/light_test_room.jpg`, `light_test_room_dark.jpg`, `light_test_room_all_lit.jpg`.
+
 - **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each fixed
   light does to the room was worked out ahead, one picture a light, and the shader adds them up as they stand now.
 - **Your companion carries the only light that moves**, worked out live with real shadows: pillars, blocks and you.

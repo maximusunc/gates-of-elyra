@@ -10,7 +10,11 @@ w,(W,HH)=g['wet'],g['floor']; ix=((p[...,0]+W/2)/W*w.shape[1]).clip(0,w.shape[1]
 wet=w[iy,ix]*(p[...,2]<.08)
 c=g['albedo']; green=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2]))/np.maximum(c[...,1],1e-3),0,1)[...,None]      # moss and fern: old, not neon
 grey=(c@np.array([.3,.6,.1]))[...,None]; c=c+(grey*np.array([1.02,1.03,.80])-c)*np.clip(green*1.1,0,.62); c=c*(1-.25*green)
-save('room_colour',srgb(c),wet); save('room_shape',n[...,0]*.5+.5,n[...,1]*.5+.5,p[...,2]/H)
+side=np.clip(np.maximum(-10.9-p[...,0],p[...,0]-11.5)/.5,0,1)*np.clip(p[...,2]-1,0,1); c=c*(1-.62*side[...,None])      # the walls' tops at either side sink into the dark
+save('room_colour',srgb(c),wet)
+# heights for the mirror: smooth and exact (half floats), or a reflected wall comes out knitted
+h=nd.median_filter(p[...,2],13)[1::3,1::3].astype('f2'); import OpenEXR
+with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.repeat(h[...,None],3,2).copy()}) as f_: f_.write(A+'/room_height.exr'); save('room_shape',n[...,0]*.5+.5,n[...,1]*.5+.5,p[...,2]/H)
 names=[x['name'] for x in R['lights']]; scale=[]
 for i in names:
     m=float(np.percentile(l['room_'+i],99.7)); scale.append(m)
