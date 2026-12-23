@@ -15,7 +15,7 @@ const TURN := 12.0
 ## And the pieces of the Ruin that move or change as you play (its doors, plates, the lantern, lilies), in its own stone.
 const STONE := { "stone": "#748179", "dark": "#8a988e", "pale": "#8b978b", "root": "#5a4a38" }
 const THINGS := { "ru_charcoal": { "coal": "#3b3a3c", "wood": "#b08a58", "ash": "#8f918a" }, "door_threshold": STONE, "door_cistern": STONE,
-	"door_hall": STONE, "nook": { "stone": "#64724f", "dark": "#66734f", "pale": "#8b978b", "root": "#5a4a38" }, "plate": STONE, "wedge": STONE, "lantern": { "stone": "#748179", "iron": "#5a5f5c", "glass": "#e8c488" },
+	"door_hall": STONE, "nook": { "stone": "#64724f", "dark": "#66734f", "pale": "#8b978b", "root": "#5a4a38" }, "plate": STONE, "wedge": { "stone": "#98a59a", "pale": "#a8b3a6" }, "lantern": { "stone": "#748179", "iron": "#5a5f5c", "glass": "#e8c488" },
 	"lily": { "leaf": "#5f8a48", "petal": "#eef0dc", "gold": "#e2b84a" } }
 
 static var _sheets: Dictionary = {}    # what figures.json says of each

@@ -121,6 +121,9 @@ func _next() -> void:
 	if how.has("plates"):
 		wards.append({ "id": "paired_hall", "open": false, "plates": { "a": true, "b": false } })
 	_net.emit_signal("ward_state_received", wards)
+	for n in _world._ruin.get_children():                   # (the great door opens with a flash of light: not in the pictures)
+		if n is CanvasLayer:
+			n.visible = false
 	_net.emit_signal("world_event", "lilies", { "lilies": [{ "name": "a" }, { "name": "b" }, { "name": "c" }, { "name": "d" }] if how.has("lilies") else [] })
 	_world._companion.instruct_form(s[2], 0)
 	if how.has("friends"):

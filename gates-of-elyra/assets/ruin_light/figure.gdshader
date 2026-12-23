@@ -54,7 +54,7 @@ void fragment() {
 		alpha *= texture(shape, vec2(P.x / span.x + 0.5, 0.5 - (at.y * LC + px.y / 28.0) / span.y)).a * 0.55;
 	} else {
 		float rz = texture(shape, vec2(P.x / span.x + 0.5, 0.5 - v / span.y)).b * height;
-		alpha *= max(ghost, smoothstep(-0.42, -0.30, (v - rz * LS) / LC - P.y));
+		alpha *= max(ghost, smoothstep(-0.42, -0.30, (v - rz * LS) / LC - P.y + max(px.y + sunk, 0.0) / 28.0 / LC));
 	}
 
 	vec4 a = texture(floor_a, floor_uv(P.xy));
