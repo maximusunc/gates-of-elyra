@@ -626,13 +626,16 @@ own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the tw
   player asks for it. The live renderer (Phase 5) will need the same step.
 - **Poses:** walk (8), run (8), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
   sit, lie, hold. A foot on the ground moves back exactly as fast as they go forward.
-- **Pace:** on these short legs a stride of the walk covers 11.5 px and of the run 25.2. The game moves a player 118 px a
-  second: 10 walking strides a second, or 4.7 running ones. Today's sheet lets the feet slide instead.
+- **Pace:** the game moves a player 118 px a second, about 4.5 of these bodies' heights: a sprint. The walk covers 11.5 px a
+  stride, 10 strides a second at that speed, and the owner ruled it out there (2026-12-23: "a blur"); the first run covered 25
+  px, 4.7 strides a second, still too fast. The run is now a bound, a short push and a long time in the air: 40 px, 3 strides a
+  second, with no sliding. Slower than that means a slower player or feet that slide a little.
 - **Not done:** lying seen from behind runs off the bottom of the cell; sitting and lying aren't matched to the seats yet.
 
-Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_moving.gif`.
+Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_run_pace.mp4` (the first run, this one,
+and this one slowed until the feet slide a little, all at the game's speed).
 
-**For the owner to decide:** the shape, and what the player does at the game's normal speed.
+**For the owner to decide:** the shape, and the run's pace.
 
 ### Phase 5 — The live renderer in Godot
 

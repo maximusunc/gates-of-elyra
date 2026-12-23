@@ -221,9 +221,10 @@ class Step:
 STEPS = {
     "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.16, 0.52),
                  [(0.28, -0.170, 0.175, 48), (0.60, 0.050, 0.150, 8), (0.85, 0.185, 0.130, -16)]),
-    # with short legs, a run is mostly time in the air
-    "run": Step(0.20, 0.120, -0.220, -4, 42, (0.10, 0.36),
-                [(0.20, -0.300, 0.250, 86), (0.45, -0.110, 0.300, 74), (0.70, 0.150, 0.250, 24), (0.88, 0.200, 0.160, 0)]),
+    # The game's speed is a sprint for someone this small, so the run is a bound: a short push, then a long time in the air,
+    # which covers enough ground that the legs needn't scurry
+    "run": Step(0.15, 0.150, -0.255, -6, 46, (0.10, 0.36),
+                [(0.12, -0.250, 0.235, 78), (0.24, -0.240, 0.290, 90), (0.44, -0.130, 0.310, 76), (0.66, 0.130, 0.270, 26), (0.86, 0.225, 0.185, -4)]),
 }
 
 
@@ -242,14 +243,15 @@ def walk(a, t):
 
 
 def run(a, t):
-    """A run, with both feet off the ground between steps: a lean, the elbows bent, the heels kicked up behind."""
+    """A bounding run: low as a foot lands, highest halfway to the next one, a lean, the elbows bent, the heels kicked up."""
     fwd = math.cos(2 * math.pi * (t - 0.0))
-    b = Pose(a, (0.0, 0.008 * _sin(t), 0.006 - 0.036 * math.cos(4 * math.pi * (t - 0.10))))
-    b.trunk(turn(-9 * fwd) @ roll(3 * _sin(t)) @ tip(7), turn(-1 * fwd) @ tip(8), turn(9 * fwd) @ roll(-1.5 * _sin(t)) @ tip(9),
-            turn(4 * fwd) @ tip(8), tip(3 + 2 * math.cos(4 * math.pi * (t - 0.2))))
+    air = -math.cos(4 * math.pi * (t - 0.075))              # -1 in the middle of each push, 1 at the top of each bound
+    b = Pose(a, (0.0, 0.008 * _sin(t), 0.012 + 0.052 * air))
+    b.trunk(turn(-10 * fwd) @ roll(3 * _sin(t)) @ tip(8), turn(-1 * fwd) @ tip(9), turn(11 * fwd) @ roll(-1.5 * _sin(t)) @ tip(10),
+            turn(4 * fwd) @ tip(8), tip(3 - 3 * air))
     for s, k in (("L", 1), ("R", -1)):
         back = k * math.cos(2 * math.pi * (t - 0.02))
-        b.arm(s, -8 - 40 * back, 13, 82 - 14 * back, 16)
+        b.arm(s, -8 - 44 * back, 13 + 4 * air, 82 - 14 * back, 16)
     STEPS["run"].feet(b, t, 0.6)
     return b
 
