@@ -181,6 +181,9 @@ the owner prefers the **simpler form of the pixel art**. 3D is still wanted, as 
 output should look like today's simple pixel art rather than like a smooth render. So the open problem the spike
 found (Pixel from 3D, below) becomes the main question for the next step.
 
+**No longer so (owner, 2026-12-23): all five styles stay**, each drawn from the 3D model (`docs/player-3d-look-plan.md`). What follows is
+the record of the earlier decision.
+
 **Decided (owner, 2026-12-20): the pixel look is for players too, and replaces every style.** Soft, Button,
 Storybook and Inked go; everyone (players, the game's people and the companion) is drawn as simple pixel art
 rendered from the 3D rigs. Nothing in the game changes until the switchover (Phase 8), which will then also need:
@@ -675,9 +678,8 @@ spares and layout), so `PlayerView`, the creator screen and the bakers don't cha
 
 ### Phase 6 — The five styles as shaders
 
-**Superseded (owner, 2026-12-20):** the pixel look replaces every style, so this phase becomes the one pixel
-treatment of Phase 1b (code render, vote, clean-up, inside lines, outline) done as GPU passes. The table below is
-kept as a record of the earlier idea.
+**Back in (owner, 2026-12-23): all five styles stay.** (For a few days, from 2026-12-20, the pixel look was to replace them.) The current
+plan for them is in `docs/player-3d-look-plan.md`: every style finishes the same code render its own way.
 
 A style becomes **how the same 3D model is lit and outlined**:
 
@@ -778,7 +780,7 @@ version the tools are tested on. Still open, with no recommendation given: **3**
 3. **How many facings for players?** Today it's 3 rows (front, side, back). 3D makes 5 (with diagonals, like the
    animals) nearly free to draw, but the sheet gets 5/3 bigger and `SpriteActor` would learn the diagonals.
 4. **Face:** modelled, or a painted face texture (the spike shows both).
-5. **Which styles move to 3D?** *Decided 2026-12-20: none; the pixel look replaces them all.* All five, or only some, with the others kept on the 2D rig.
+5. **Which styles move to 3D?** *Decided 2026-12-23: all five.* All five, or only some, with the others kept on the 2D rig.
 6. **The other worlds' native creatures** (Nocthollow, Bobbledown, Glintwold's): keep them as they are (recommended),
    or bring them in later.
 7. **Where the `.blend` files live:** plain git in `art-src/` (recommended to start) or Git LFS.
