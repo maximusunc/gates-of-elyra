@@ -1,0 +1,157 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the bird: see fox.json, which explains each setting. It hops (columns 0) and flies (24), in every facing. 'variants' are today's four birds (tools/pixelart/animals.py) with real markings: a raven, a sparrow, a dove and a bluebird.",
+  "model": "assets/rig3d/bird.glb",
+  "cell": [
+    40,
+    40
+  ],
+  "density": 2,
+  "foot": 8,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "hop",
+      8
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "fly",
+      8
+    ]
+  ],
+  "tones": {
+    "coat": {
+      "role": "base",
+      "priority": 1,
+      "line": "line"
+    },
+    "head": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.03
+    },
+    "wing": {
+      "role": "wing",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.02
+    },
+    "flight": {
+      "role": "flight",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.02
+    },
+    "tail": {
+      "role": "flight",
+      "priority": 1,
+      "line": "line"
+    },
+    "breast": {
+      "role": "breast",
+      "priority": 1,
+      "line": "base"
+    },
+    "belly": {
+      "role": "belly",
+      "priority": 1,
+      "line": "breast"
+    },
+    "beak": {
+      "role": "beak",
+      "priority": 3,
+      "line": "outline"
+    },
+    "leg": {
+      "role": "leg",
+      "priority": 3,
+      "line": "outline"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "raven",
+      "base": "#343c54",
+      "wing": "#2a3046",
+      "flight": "#1f2436",
+      "breast": "#3e4862",
+      "belly": "#465070",
+      "beak": "#5a6078",
+      "leg": "#20222e",
+      "eye": "#98a4c0",
+      "outline": "#191419",
+      "line": "#1c2030"
+    },
+    {
+      "name": "sparrow",
+      "base": "#a07a4c",
+      "wing": "#7c5a38",
+      "flight": "#5a3f28",
+      "breast": "#cbb18a",
+      "belly": "#e6d8bc",
+      "beak": "#8a7050",
+      "leg": "#8a5c40",
+      "eye": "#191419",
+      "outline": "#191419",
+      "line": "#6e5032"
+    },
+    {
+      "name": "dove",
+      "base": "#c4c4cc",
+      "wing": "#b0b0ba",
+      "flight": "#84848e",
+      "breast": "#d8ccd0",
+      "belly": "#ececf0",
+      "beak": "#8a7880",
+      "leg": "#c06a64",
+      "eye": "#191419",
+      "outline": "#191419",
+      "line": "#8c8c96"
+    },
+    {
+      "name": "bluebird",
+      "base": "#3a78c0",
+      "wing": "#2e62a8",
+      "flight": "#1f4480",
+      "breast": "#cc7840",
+      "belly": "#ece6da",
+      "beak": "#5c5a68",
+      "leg": "#3a3440",
+      "eye": "#191419",
+      "outline": "#191419",
+      "line": "#1f4a88"
+    }
+  ],
+  "out": "assets/pals/bird_%d.png"
+}

@@ -524,8 +524,8 @@ behaviour reads how it feels.
 
 - **Ears and tail.** The animal sheets can only show posture, spring and sway; the older
   procedural rig still shows ears and tail from the fast feelings. Real ear and tail
-  carriage needs art (with A-3). *(Since 2026-12-21 a companion drawn live from its 3D
-  model has both: see A-3.)*
+  carriage needs art (with A-3). *(A companion drawn live from its 3D
+  model has both, but that's off for now: see A-3.)*
 - **The shape reads the core as an addition**, not instead of L-1's own measures.
 - **Needs as motives** is only the four leans on the mood; wants are felt only when turned
   down or carried through.
@@ -1351,7 +1351,7 @@ plays the next in the list and says what it waits for; or film one with
   do (or you're among them). The tricks that need one stay out of those; the rest don't.
 - **Playing together doesn't grow the bond** by itself, though it lifts its mood and warms the place in its memory.
 - A favourite doesn't become a habit (L-12) yet, and friends' companions don't join in.
-- Only the fox bows with its whole body (it's drawn live); the others crouch.
+- They all crouch for a bow. (Drawn live, the fox bows with its whole body; that's off for now.)
 
 ### L-15 ⬜ Games it makes up (experimental; the owner likes it)
 
@@ -1458,7 +1458,7 @@ and the place. The expensive one: new poses per animal through the pixel-art pip
 its 3D model, so its pose is worked out as you play instead of drawn ahead
 (`docs/3d-character-rigs-plan.md`, "Drawn live"). It sits when it means to stay, stretches after
 a long rest, turns its head to what its eyes are on, and its ears and tail carry its mood.
-On since 2026-12-22, and only the fox has a model.
+Off for now: the fox has a new model, and its live poses are still to be tuned for it.
 **Still open:** sniffing the ground, scratching, shaking itself and yawning; and choosing these
 by its needs and the place (today they follow from what it's already doing).
 

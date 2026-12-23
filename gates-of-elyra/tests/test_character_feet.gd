@@ -51,7 +51,7 @@ static func _test_animals_stand_on_the_origin() -> int:
 		var rows: Dictionary = sheet.get("rows", {})
 		for facing in rows:
 			var r := int(rows[facing])
-			var low := _lowest(img, 0, r, fw, fh)
+			var low := _lowest(img, int(sheet.get("stand_col", 0)), r, fw, fh)
 			if low < 0:
 				continue
 			# PalSprite.draw: the cell's top is at cell_bottom - fh * sc, a texel is sc world px

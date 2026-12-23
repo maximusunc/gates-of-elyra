@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: the fox is in the game, the cat, rabbit, wolf and bird to come; your own companion is drawn live)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: all five animals are in the game; drawing your own companion live is off until the new fox's poses are tuned)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -281,10 +281,8 @@ in `art-src/rig3d/`). Built:
   is a kind's bake description, `gates-of-elyra/data/rig3d/<kind>.json`, rather than one shared file.
 - **Kinds in the Blender tool:** **Build fox** beside Build mannequin; **Check** reads the armature's kind and checks
   that kind's bones, regions and poses.
-- **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): sized from today's sheets (about 25 px nose to
-  tail, a 12 px wide head and body, a 6 px deep body on 4 px legs), coloured like today's red fox, with a `trot`
-  (8 frames) and an `idle` timed like today's (the brush swishes, a blink on frame 11, a breath over frames 5 to 7).
-  The breath and the blink are two small bones scaled: `ribs` and the eyes.
+- **The fox** (`art-src/rig3d/fox.blend`, `assets/rig3d/fox.glb`): see "The fox, second pass" below. (The first was
+  sized from today's sheets and built of separate balls and cylinders, each stuck to one bone.)
 - **The baker:** `tests/bake_rig3d_codes.gd` renders the code sheet, `tools/rig3d/bake_pals.py` finishes it into
   today's exact layout, once per coat (red, arctic, grey: today's colours). About 3 seconds for all three.
 - **Two fixes to the Phase 1b finish:** no shading on the body (today's fox has none); and an inside line only
@@ -300,32 +298,218 @@ in `art-src/rig3d/`). Built:
 | `docs/rig3d-phase3/fox_trot.gif`, `fox_idle.gif` | The five facings moving, today's above the new |
 | `docs/rig3d-phase3/fox_in_world.png` | Both standing in the Vale |
 
-Checked: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
-feet sit on today's row). They were then taken out again until the owner had seen it.
+Checked with the first fox: with the baked sheets put in the game, the whole test suite passes, `test_character_feet` included (the
+feet sit on today's row). They were then taken out again until the owner said the fox was right (it went in for good later: "In the game", below).
 
-What the pictures show: the same size and stance, and it turns between facings with no redrawing. It reads as a
-**real fox** (red back, cream face, bib and flanks) where today's is **mostly cream**. Its head and brush are less
-round than today's, and the diagonal facings are a little busy. Those are the owner's exercise
-(`gates-of-elyra/tools/rig3d/README.md`, "Phase 3"): shaping it in Blender and baking.
+**The fox, second pass.** The owner asked for realistic proportions and movement first, colour later. The body was
+started again:
 
-**In the game (2026-12-22, the owner's yes).** Every fox comes from the model now: yours (drawn live, below), friends'
-and wild ones, the first-meeting flock, the pictures in the menus, the loading screens and the app icon.
+- **One continuous skin** (`tools/rig3d/blender/elyra_sculpt.py`): the body is described as measurements (how wide
+  and deep it is at points along the trunk, neck, legs, brush), melted together and wrapped in one mesh of about
+  23,000 quads, so it bends instead of coming apart. The other animals can use it too.
+- **A real fox's measurements** (`elyra_fox.py`, in metres): 0.40 m at the shoulder, a deep narrow chest, slim legs, the
+  hock high and back, a 0.4 m brush.
+- **A skeleton like a fox's:** three spine bones, a shoulder blade that swings, four bones to a leg down to the toes, five in
+  the tail. Weights are Blender's automatic ones, evened out (`even_weights`), so a left leg never pulls the right side.
+- **Movement solved from the paws up:** each paw's path is set (down, it moves back at the ground's own speed; up,
+  it folds and reaches) and the leg's joints are worked out to meet it. A `trot` (diagonal pairs, 8 frames), a new
+  `walk` (four beats, 8 frames; not baked yet) and the `idle` (breath, a look aside, an ear flick, a blink).
 
-- **One change since the pictures above.** Seen exactly from the side, the baked fox had no eye, and on the loading
-  screen's dark blue its nose came loose from its head. So in that view the sheet now turns its head **24 degrees toward
-  us**, as the live fox does. That's the third number of the `right` facing in `data/rig3d/fox.json`; take it out and bake
-  again for the strict profile. `test_live_pose` checks that the sheet and the live fox turn by the same amount.
-- **The old way of drawing it is out of the way:** `tools/gen_pals.py` leaves alone any animal that has a
-  `data/rig3d/<kind>.json`, or it would draw over the baked sheets from the old ASCII art.
-- **To change the fox from here on:** `bake_pals.py fox --install`, then `tools/gen_loading.py`, since the web page, the
-  splash and the icon carry pictures of it.
+| Picture | What it shows |
+|---|---|
+| `docs/rig3d-phase3/fox2_angles.png`, `fox2_skeleton.png` | Six angles in clay; the bones inside it |
+| `fox2_trot.png`, `fox2_walk.png` | Every frame, from the side |
+| `fox2_trot_side.gif`, `fox2_trot_front.gif`, `fox2_walk_side.gif`, `fox2_idle.gif` | Moving |
 
-Then the cat, rabbit, wolf and bird the same way.
+Measured: planted paws never slide or sink.
+
+**Third pass (the owner's notes: the back legs, and double the pixels).**
+
+- **The back legs** were steered by the paw alone, which let the thigh swing up level (86 degrees from hanging) and the hock go
+  straight (a 0 to 11 degree bend) as the leg came forward. Their swing is now steered by the joints (`HindSwing`): the thigh
+  stops at about 54 degrees and the hock stays bent 30 to 65 all the way round. The walk had the same fault and got the
+  same cure.
+- **Twice the pixels:** a kind's `density` is sheet pixels per game pixel (2 for the fox), and `cell` is in game pixels,
+  now 40 wide so the brush isn't cut off. Cells are 80x64 sheet pixels. The fox is the same size in the world.
+- **Before it can go in, the game needs two things:** to read a cell size and density per species (`PalSprite` has the
+  pieces: `frame`, `scale`; `TrottingFox` and `data/pals.json` assume 32), and a way to draw 2 sheet pixels to the game pixel
+  evenly: on a 1080p screen each is 1.5 screen pixels, so plain nearest sampling makes some fatter than others. A small
+  shader that blends only the edge pixels fixes that; the pictures here are drawn that way. (Built since: "In the game", below.)
+- **The owner's look (2026-12-22):** the legs are right. **The front and back views stay straight on**: turning the model
+  25 degrees for them, to show some flank, was previewed and turned down.
+- **Then: markings, with the shape left alone** (the owner's choice over a wider body). A red fox's: white cheeks, throat,
+  chest, belly and tail tip, dark stockings and ear backs, a deeper stripe down the back (`regions_of`). The head and the
+  brush are the coat's colour but regions of their own, so the baker draws a line where one passes in front of the body;
+  `line_step` in the kind's tones sets how small a gap counts. The eyes and nose are a touch bigger, so both eyes survive at
+  this size whenever the face is toward you. The arctic and grey coats fill the same areas from their own colours.
+  Pictures: `docs/rig3d-phase3/fox2_front_back.png`, `fox2_colour_angles.png`, `fox2_coats.png`. The owner is happy with these, and with the back view as it is.
+
+**In the game (2026-12-22).** Everywhere a fox is drawn it's this one: your companion, friends' companions, the wild
+ones in the Vale, the first meeting, the loading screen, the icon. `docs/rig3d-phase3/fox_in_game.png` shows it in seven worlds.
+
+- **A species says how its sheet is laid out** (`data/pals.json`): `cell` (game px), `density` (sheet pixels to a game
+  pixel) and `stand_col` (the column it stands still in; a rig's motion frames are all mid-stride). `PalView` turns
+  those into the frame and draw scale everything else already used, so most of the game needed no change. The other
+  four animals have none of them and are drawn exactly as before.
+- **Even pixels:** `CrispPixels` + `assets/crisp_pixels.gdshader`, one material shared by every such animal, one
+  texture read. A world with its own way of drawing visitors (bricks, linework, facets, fine print) still wins.
+- **Read by hand, so fixed by hand:** the HUD's and menu's portraits and Bobbledown's bubbles
+  (`PalView.portrait_rect`), Lanternfold's silhouettes (read at game size), Clickton's bricks (built at game size).
+- **The loading screen's three stages** (`gen_loading.py`, `TrottingFox`) use the new fox, at 2x, so each sheet pixel is
+  one canvas pixel.
+- **In a world with its own medium** (Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere, Hollowsong) the finer sheet is
+  redrawn like any other: `ScratchLook` reads its `density`, and `CrispPixels` leaves those worlds' actors alone. The wolf's
+  and the cat's sheets came out wider than a phone's textures can be, so a wide one is folded into two bands
+  (`ScratchLook.layout`, `PalSprite.cell_at`). `docs/rig3d-phase3/in_the_mediums.png` shows all five in all six.
+- **All five were baked once more when this met main,** whose baker poses the model at Blender's own 24 frames a second (30
+  before, which blurred the in-between ones). About 5% of the pixels moved; the animals and their coats are the same.
+- **`gen_pals.py` leaves any species with a `density` alone**; `bake_pals.py --install` refuses if the registry's
+  layout and the kind's disagree.
+
+**No more sliding paws (2026-12-22).** The legs used to keep their own time (10 frames a second) whatever the speed, so
+the ground slid by under them: a stride of the trot covers 17 px and your companion walks beside you at 118 px/s.
+
+- **The legs follow the ground covered,** not a clock. While a paw is down it goes back exactly as fast as the animal
+  goes forward, so a gait's stride is its paw's travel over the share of the stride it is down (`Gait.stride()`); the
+  game is told each one (`gaits` in `data/pals.json`) and pure `StrideClock` (`scripts/world`) turns the legs over by
+  distance. `bake_pals.py --install` refuses if the two disagree.
+- **A run.** At 118 px/s the trot would need seven strides a second, a blur; a real fox changes gait instead. So the rig
+  has a gallop, 39 px a stride (three a second beside you), taken up at 72 px/s and dropped under 60. It's 8 more
+  columns at the end of the sheet; the trot and idle are unchanged. The hand-drawn animals keep their clock until
+  they're rigged.
+- `docs/rig3d-phase3/fox_stride.gif`: before and after, at half speed. Tests: `test_stride_clock`.
+
+### The wolf (2026-12-22): approved, and in the game
+
+The fox's skeleton, gaits and poses moved into `blender/elyra_quadruped.py`, so the wolf (`blender/elyra_wolf.py`) is mostly
+measurements: a grey wolf's, at about 1.4 times the fox's height at the shoulder. Long legs, a deep narrow chest, a full
+ruff, a broad head with a blunt muzzle and short ears, and a tail that hangs. It trots, walks, runs (53 px a stride) and idles.
+
+- Its cell is 44x36 game pixels (the fox's is 40x32).
+- Today's four coats (grey, black, brown, white) are spread over a wolf's markings: a dark cape, pale cheeks, throat and
+  belly, paler legs. The black one has amber eyes, because dark ones vanish on it.
+- The mask and the ears are regions of their own, so the baker can draw a line between the muzzle and a chest of the same
+  colour. Without it the face disappears from the front.
+- Pictures in `docs/rig3d-phase3/`: `wolf_facings.png` (beside today's wolf and the fox), `wolf_coats.png`,
+  `wolf_shape.png`, `wolf_moving.gif` (about half speed), `wolf_idle.gif`.
+
+**In the game.** Everywhere a wolf is drawn it's this one, in all four coats; `docs/rig3d-phase3/wolf_in_game.png` shows it.
+It trots, then runs from 80 px/s (back under 68). What it needed beyond its entry in `data/pals.json`:
+
+- **Emotes over its head:** `CompanionView._head_y` assumed a 32 px cell; it now asks `CharacterAnchors` where the head is.
+- **Under a table** (Lingerlong): face on, the new wolf and fox are so narrow that the table's leg hid them. Tucked
+  under, they now stand side on (`CompanionView.is_tucked_under`, `_side_on`), your friends' too.
+- Lanternfold's puzzle still only takes a bird's shadow, and the wolf fills its part on the night the bill asks for one
+  (checked for all four of its plays). The Maze's topiary is its own art, so it hasn't changed.
+
+### The cat (2026-12-22): approved with tabby markings, and in the game
+
+`blender/elyra_cat.py`, from a house cat's measurements: a wide round head with a flat face, a long low back, folded legs,
+a slim tail. It shares the skeleton, the way a paw reaches its place and the trot with the fox and wolf, and has poses of
+its own for the rest:
+
+- **Walk:** four soft beats, the shoulder blades sliding, the head level as if carried on a string, the tail straight up
+  with its tip hooked over (how a cat greets someone). The fox and wolf only trot and run in the game; the cat walks
+  when slow, then trots, then runs. `StrideClock` already took any number of gaits; strides 8.9, 15.0 and 39.1 px.
+- **Run:** a bound, the hind paws landing nearly together, the back bending far more than a dog's.
+- **Idle:** the tail low with only the end curled up, swinging slowly and flicking once; a look aside, one ear turned
+  back, and a slow blink.
+- The head is about 15% bigger than life, or the face has too few pixels to read. The tail is modelled straight out behind
+  (`tail_out`), since it is mostly held up.
+- `kinds/cat.json`: a 40x36 cell, 40 columns (walk, idle, run, trot), today's four coats. The black one has yellow-green eyes.
+- Pictures in `docs/rig3d-phase3/`: `cat_facings.png` (beside today's cat, the fox and the wolf), `cat_coats.png`
+  (tabby markings beside plain coats), `cat_shape.png`, `cat_moving.gif` (about half speed), `cat_idle.gif`.
+
+**Second pass (owner's feedback):** the body showing behind the hind legs is gone (the rump ends where the thighs do, and the
+tail leaves from there; the legs didn't move), and the neck and throat are slimmer. `cat_before_after.png` compares the two.
+
+**In the game.** Everywhere a cat is drawn it's this one, in all four coats; `docs/rig3d-phase3/cat_in_game.png` shows it.
+It walks, trots from 40 px/s (back under 32) and runs from 70 (back under 58). What it needed beyond its entry in
+`data/pals.json`:
+
+- **How high its head is:** the game measured that from the front view, where this cat's tail stands over its head, so
+  hearts floated too high. A species can now name the facing to measure from (`"head_row"`, read by `PalView.head_top`).
+- On a chair at Lingerlong it fits as it is. Lanternfold's puzzle still only takes a bird's shadow, and the cat fills its
+  part on the night the bill asks for one.
+
+### The rabbit (2026-12-22): approved, and in the game
+
+`blender/elyra_rabbit.py`, from a wild rabbit's measurements: a round arched body, heavy folded haunches, long hind feet
+that lie flat, small front legs, tall ears, a puff of a tail. Same skeleton as the others, but none of their gaits: a rabbit
+neither walks nor trots.
+
+- **Hop** (16.2 px a hop) when it's slow: both hind feet land and push together, the front paws catch it, the ears nod a beat
+  late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it takes up
+  the run at 58 px/s and drops it under 48.
+- **Idle:** quick breaths, a twitching nose, one ear turning to listen and then the other, a look aside, a blink.
+- The head is about 13% bigger than life, so the face reads. A 36x32 cell (its longest bound needs the width), today's four coats with a white tail, pale ear
+  linings, chin and belly, and dark backs to the ears.
+- **Skin by part (2026-12-22, after the owner's feedback that the stomach and back legs looked wrong in the run).** Blender's
+  automatic weights go by the nearest bone. A crouching rabbit's shins lie right under its belly, so the shins owned most of
+  the back of the belly and dragged it along with the feet. The rabbit now says which bones move which of the shapes it is
+  sculpted from (`PARTS` in `elyra_rabbit.py`, `elyra_sculpt.part_weights`): the belly follows the trunk, and the haunch
+  slides over it. Its thighs also swing through hanging lower, and its feet clear the ground all the way. The fox, wolf and
+  cat keep Blender's weights and rebuild exactly the same.
+- Pictures in `docs/rig3d-phase3/`: `rabbit_facings.png`, `rabbit_coats.png`, `rabbit_shape.png`, `rabbit_moving.gif` (about
+  half speed), `rabbit_idle.gif`.
+
+**In the game.** Everywhere a rabbit is drawn it's this one, in all four coats (`rabbit_in_game.png`): beside you, wild in the
+Vale, slipping through Thimblewick's fence, on a chair at Lingerlong, rebuilt in Clickton's bricks. Its head is measured from
+the side (`"head_row"`), where its ears stand tallest. Lanternfold's puzzle still only takes a bird's shadow, and the rabbit
+fills its part on the night the bill asks for one.
+
+### The bird (2026-12-22): approved, and in the game
+
+`blender/elyra_bird.py`, from a bluebird's measurements: an egg of a body, a big round head, a thin beak, a long narrow
+tail and thin legs. Kept about as big as today's bird, which is far larger than life beside a fox. It shares the posing
+tools with the four-legged animals (`Animal` in `elyra_quadruped.py`) but has its own skeleton.
+
+- **Two pairs of wings.** Folded and open wings are different shapes (the feathers slide over each other), and one mesh
+  bending between them crumples. So the bird wears both, and every pose shrinks one pair to nothing inside the body, the
+  same trick as a blink. In Blender's rest pose you see both at once. That is on purpose.
+- **An open wing is two bones,** the arm and the hand. Coming down they are flat and broad; going up the wrist folds and
+  the hand lags behind.
+- **Three movements:** a **hop** (8 frames, the head level, the tail pumping), a **wingbeat** (8, feet tucked away) and an
+  **idle** (16: it looks aside and cocks its head in quick jerks, as birds do, flicks its tail, blinks).
+- **It flies in all five directions.** Today's bird has one flying picture, seen from the front, whichever way it goes.
+- **Four coats,** today's four birds with real markings: raven, sparrow, dove (pink legs), bluebird (orange breast).
+- The cell is 40x40 game pixels, for the spread wings.
+- Pictures in `docs/rig3d-phase3/`: `bird_facings.png`, `bird_coats.png`, `bird_shape.png`, `bird_moving.gif`,
+  `bird_idle.gif`.
+
+**In the game** (`bird_in_game.png`). Flying is one of its gaits (`"gaits"` in `data/pals.json`), so it uses the same five
+facings as everything else and the old one-off `fly_row` is gone:
+
+- **It flies at any real pace** (from 16 px a second) and hops only when pottering slower than that.
+- **Its wings beat by time,** 2.5 beats a second (`"beat"`), not by the ground it covers: nothing touches the ground, so
+  nothing can slide, and a slow bird mustn't flap in slow motion.
+- **It takes off and lands** over about a fifth of a second (`"rise"`, `StrideClock.height`) instead of jumping up 7 px.
+- **Lanternfold's mural** is a flock in profile now, cut from the new flying bird, and the gap is where the shadow really
+  falls: the mural used to place its birds by the bottom of their cell, a little above the shadow that fills it. No other
+  animal's shadow comes near fitting (the rabbit is closest at 0.30; it needs far more).
+- **Emotes** sit over the companion's head wherever it is: in the air, or perched on a table or chair (they used to be drawn
+  over a perched animal's body).
 
 **Payoff here:** the asked-for poses that were never built become cheap: the sniffing pose, A-3's small idle
 acts, carrying, lying curled up against you.
 
-#### Drawn live: your own companion (2026-12-21)
+#### Drawn live: your own companion (2026-12-21; off for now)
+
+**Off since the new fox came in (2026-12-22, the owner's yes).** This was built for the first, rounder fox. When the two
+pieces of work met, the owner chose to keep the realistic fox and to bring drawing it live back afterwards. Until then
+your own fox is drawn from its sheet, like everyone else's (`live_body.enabled: false` in `data/companion.json`).
+Everything below describes how it works when it's on. Everything it needs is still there and still tested, and Developer
+mode can still switch it on to look at. To bring it back:
+
+1. **Tune the poses** (the `live` block of `data/rig3d/fox.json`). The new skeleton has every bone the old one had, but
+   its legs have two more joints each, its back three, and its tail five, so sitting, lying and bowing need new numbers.
+2. **Draw it at the sheet's detail:** `LiveRig` draws one picture pixel to a game pixel; the sheet now has two.
+3. **Measure `gaps` again** and compare with the sheet (`tools/rig3d/check_live.py`).
+4. **Agree on the side view:** live, its head turns 24 degrees toward us; the new sheet is a strict profile.
+   `test_live_pose` compares the two again as soon as `enabled` is true.
+5. **Put its model back in the web download:** `export_presets.cfg` leaves `assets/rig3d` out of the Web build while
+   nothing draws from it (the new fox's is about 870 KB).
+
 
 **Owner's decision (2026-12-21):** your own companion is drawn **live** from its 3D model while you play. Everyone else's
 companion, the ambient animals and the first-meeting flock stay on sheets. **On since 2026-12-22**, when the owner had

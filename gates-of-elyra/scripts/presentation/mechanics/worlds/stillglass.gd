@@ -600,7 +600,7 @@ func _update_boat(delta: float, look: bool) -> void:
 	var info := StillLake.boat_pos(_route, _boat_state)
 	# (against where it was last DRAWN: against the last frame, a slow boat never moves enough to be redrawn)
 	var moved := _boat_info.is_empty() or (info["pos"] as Vector2).distance_squared_to(_mirror.boat_pos) > 0.04 \
-		or float(info["face"]) != float(_boat_info["face"])
+		or float(info["face"]) != _mirror.boat_face
 	_boat_info = info
 	if moved:
 		_mirror.boat_pos = info["pos"]

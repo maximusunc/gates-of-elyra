@@ -9,8 +9,7 @@ extends RefCounted
 ##
 ## Sheet convention:
 ##   cols = motion frames (col 0 = the rest pose without an idle loop); rows = the RIGHT-handed facing family
-##   (down, down_right, right, up_right, up) — the left family is that row mirrored. A bird carries
-##   an extra 'fly_row' it switches to while moving, so it flutters between spots. A sheet that
+##   (down, down_right, right, up_right, up) — the left family is that row mirrored. A sheet that
 ##   carries an IDLE loop (tools/pixelart/gait.py: a tail swish, a blink, a breath) keeps it in the
 ##   'idle_cols' columns right after the motion frames, played at 'idle_fps' while standing still.
 ##
@@ -24,21 +23,27 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ## params: look (Vector2 facing/attention), speed (px/s), time (s), bounce (px, +down), squash
 ##         (+pop up / -dip down), offset (Vector2 px nudge, e.g. a shy creature shrinking back), tilt (radians,
 ##         a slow head-cock while the companion listens; default 0), modulate (a Color the frame is drawn with;
-##         default white: Lingerlong tints a companion standing in a painted evening). cfg:
-##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up}, fly_row (-1 if none),
+##         default white: Lingerlong tints a companion standing in a painted evening), stride (the drawer's own
+##         StrideClock: with a sheet that has "gaits", the legs follow the ground covered, not the time). cfg:
+##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up},
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
 ##         PalView.foot_gaps: the drawn feet land exactly on the origin), hover (px a floater's underside is drawn
-##         above it), size (the species' size, for hover), faces_itself (one cell, already facing the right way: a
-##         companion drawn live, LiveRig).
+##         above it), size (the species' size, for hover), density (sheet pixels per game pixel, default 1),
+##         faces_itself (one cell, already facing the right way: a companion drawn live, LiveRig).
 ##
 ## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
 ## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
 	if tex == null:
 		return
-	tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]))   # a brick world draws everyone rebuilt out of bricks
-	var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # ...and a scratchboard world in scratchboard
+	# A brick world draws everyone rebuilt out of bricks, at game size: a denser sheet is brought down first, so
+	# its cells are `dense` times smaller in the texture we get back.
+	var dense := 1
+	if ci.has_meta("brick_cell"):
+		dense = maxi(1, int(cfg.get("density", 1)))
+		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), dense)
+	var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # ...and a world with its own medium redraws them in that
 	if not redrawn.is_empty():
 		tex = redrawn[0]
 		cfg = redrawn[1]
@@ -57,7 +62,6 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var fps: float = cfg.get("fps", 10.0)
 	var cols := maxi(1, int(cfg.get("cols", 8)))
 	var rows: Dictionary = cfg.get("rows", {})
-	var fly_row := int(cfg.get("fly_row", -1))
 
 	var moving := speed > MOVE_GATE
 	var rf := _facing_row(look, rows)
@@ -66,15 +70,14 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	if bool(cfg.get("faces_itself", false)):
 		row = 0
 		flip = false
-	elif moving and fly_row >= 0:
-		# Airborne cycle reads as a profile: face strictly left/right of travel.
-		row = fly_row
-		flip = look.x < 0.0
 	# A hovering creature (a world's native floater) keeps its motion cycle running at rest, so it
 	# drifts and ripples rather than freezing on the idle frame.
 	var col := 0
 	var idle_cols := int(cfg.get("idle_cols", 0))
-	if moving or bool(cfg.get("animate_idle", false)):
+	var clock: StrideClock = params.get("stride")
+	if moving and clock != null and StrideClock.has_gaits(cfg):
+		col = clock.column(cfg, -speed if bool(params.get("reverse", false)) else speed, t)   # by the ground covered (or its wingbeat)
+	elif moving or bool(cfg.get("animate_idle", false)):
 		col = int(t * fps) % cols
 		if bool(params.get("reverse", false)):
 			col = cols - 1 - col   # stepping backwards: the same stride, played the other way
@@ -82,8 +85,12 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		# Offset each drawer's loop by its node id so a flock standing together never blinks in unison.
 		var phase := float(ci.get_instance_id() % 997) * 0.37
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
-	var region := Rect2(col * fw, row * fh, fw, fh)
-	# A smooth "@2x" sheet (Bobbledown's creatures) has cells twice the world size, drawn at `scale` 0.5.
+	if clock != null and not StrideClock.flight(cfg).is_empty():
+		offset.y += clock.height(cfg, moving and clock.in_air(cfg), t)   # a bird taking off, or landing
+	var at := cell_at(cfg, col, row)
+	var region := Rect2(float(at.x * fw) / dense, float(at.y * fh) / dense, float(fw) / dense, float(fh) / dense)
+	# A sheet with 2 pixels to a game pixel ("density": Bobbledown's smooth creatures, the animals baked from 3D
+	# rigs) has cells twice the world size, drawn at `scale` 0.5.
 	var sc: float = cfg.get("scale", 1.0)
 	var dest := Rect2(-fw * 0.5 * sc, cell_bottom(cfg, row) - fh * sc, fw * sc, fh * sc)
 
@@ -122,3 +129,12 @@ static func _facing_row(dir: Vector2, rows: Dictionary) -> Array:
 		-2: return [int(rows.get("up", 4)), false]
 		-3: return [int(rows.get("up_right", 3)), true]
 		_: return [int(rows.get("right", 2)), true]  # 4/-4 = left
+
+
+## Where a cell of the sheet is in the texture. Only a wide sheet redrawn in a world's own medium is folded, into bands
+## `wrap` columns wide (ScratchLook.layout).
+static func cell_at(cfg: Dictionary, col: int, row: int) -> Vector2i:
+	var wrap := int(cfg.get("wrap", 0))
+	if wrap <= 0:
+		return Vector2i(col, row)
+	return Vector2i(col % wrap, row + (col / wrap) * int(cfg.get("wrap_rows", 1)))

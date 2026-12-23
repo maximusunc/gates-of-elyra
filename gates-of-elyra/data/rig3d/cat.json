@@ -1,0 +1,151 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the cat: see fox.json, which explains each setting. It has a walk of its own as well as a trot and a run (columns 0, 32 and 24). 'variants' are today's four coats (tools/pixelart/animals.py) as tabbies: bars, a ringed tail and dark ears (saddle), pale lips and chest (cream); the black one is nearly plain.",
+  "model": "assets/rig3d/cat.glb",
+  "cell": [
+    40,
+    36
+  ],
+  "density": 2,
+  "foot": 8,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "walk",
+      8
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "run",
+      8
+    ],
+    [
+      "trot",
+      8
+    ]
+  ],
+  "tones": {
+    "coat": {
+      "role": "base",
+      "priority": 1,
+      "line": "line"
+    },
+    "head": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.03
+    },
+    "brush": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.025
+    },
+    "saddle": {
+      "role": "saddle",
+      "priority": 1,
+      "line": "line"
+    },
+    "sock": {
+      "role": "base",
+      "priority": 1,
+      "line": "outline",
+      "self_lines": true
+    },
+    "cream": {
+      "role": "cream",
+      "priority": 1,
+      "line": "base"
+    },
+    "mask": {
+      "role": "cream",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.045
+    },
+    "ear": {
+      "role": "saddle",
+      "priority": 2,
+      "line": "line",
+      "line_step": 0.03
+    },
+    "nose": {
+      "role": "nose",
+      "priority": 3,
+      "line": "outline"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "grey",
+      "base": "#a0a0aa",
+      "cream": "#d9d9df",
+      "eye": "#191419",
+      "nose": "#9a6a6c",
+      "outline": "#191419",
+      "line": "#5c5c66",
+      "saddle": "#73737d"
+    },
+    {
+      "name": "black",
+      "base": "#494955",
+      "cream": "#5b5b69",
+      "eye": "#c9d45a",
+      "nose": "#191419",
+      "outline": "#191419",
+      "line": "#25252e",
+      "saddle": "#383843"
+    },
+    {
+      "name": "orange",
+      "base": "#f0aa5a",
+      "cream": "#fbe3bd",
+      "eye": "#191419",
+      "nose": "#a8543a",
+      "outline": "#191419",
+      "line": "#965019",
+      "saddle": "#cd7d2d"
+    },
+    {
+      "name": "brown",
+      "base": "#af8c5f",
+      "cream": "#dcc49a",
+      "eye": "#191419",
+      "nose": "#7c4a3c",
+      "outline": "#191419",
+      "line": "#553c28",
+      "saddle": "#7a5838"
+    }
+  ],
+  "out": "assets/pals/cat_%d.png"
+}

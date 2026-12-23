@@ -1,0 +1,151 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the rabbit: see fox.json, which explains each setting. It hops (columns 0) and runs (24). 'variants' are today's four coats (tools/pixelart/animals.py) with a wild rabbit's markings: a white tail, a pale belly, chin and ear linings (cream), and dark backs to the ears (saddle).",
+  "model": "assets/rig3d/rabbit.glb",
+  "cell": [
+    36,
+    32
+  ],
+  "density": 2,
+  "foot": 8,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "hop",
+      8
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "run",
+      8
+    ]
+  ],
+  "tones": {
+    "coat": {
+      "role": "base",
+      "priority": 1,
+      "line": "line"
+    },
+    "head": {
+      "role": "base",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.03
+    },
+    "brush": {
+      "role": "tail",
+      "priority": 1,
+      "line": "base",
+      "line_step": 0.025
+    },
+    "saddle": {
+      "role": "saddle",
+      "priority": 1,
+      "line": "line"
+    },
+    "sock": {
+      "role": "base",
+      "priority": 1,
+      "line": "outline",
+      "self_lines": true
+    },
+    "cream": {
+      "role": "cream",
+      "priority": 1,
+      "line": "base"
+    },
+    "mask": {
+      "role": "cream",
+      "priority": 1,
+      "line": "line",
+      "line_step": 0.045
+    },
+    "ear": {
+      "role": "saddle",
+      "priority": 2,
+      "line": "line",
+      "line_step": 0.03
+    },
+    "nose": {
+      "role": "nose",
+      "priority": 3,
+      "line": "outline"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "brown",
+      "base": "#a07850",
+      "cream": "#cdaa7d",
+      "tail": "#ead9bd",
+      "eye": "#191419",
+      "nose": "#5c3c30",
+      "outline": "#191419",
+      "line": "#6e5037",
+      "saddle": "#7c5a3c"
+    },
+    {
+      "name": "white",
+      "base": "#e6e6ea",
+      "cream": "#fafafa",
+      "tail": "#ffffff",
+      "eye": "#191419",
+      "nose": "#d08c8c",
+      "outline": "#191419",
+      "line": "#a5a5aa",
+      "saddle": "#c9c9d0"
+    },
+    {
+      "name": "grey",
+      "base": "#7c7c85",
+      "cream": "#a8a8b0",
+      "tail": "#d2d2d8",
+      "eye": "#191419",
+      "nose": "#3c3038",
+      "outline": "#191419",
+      "line": "#4b4b52",
+      "saddle": "#5e5e66"
+    },
+    {
+      "name": "tan",
+      "base": "#cda56e",
+      "cream": "#ebcd9b",
+      "tail": "#f7e6c4",
+      "eye": "#191419",
+      "nose": "#7c4c38",
+      "outline": "#191419",
+      "line": "#966e46",
+      "saddle": "#a87e4c"
+    }
+  ],
+  "out": "assets/pals/rabbit_%d.png"
+}

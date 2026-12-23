@@ -200,8 +200,7 @@ func _sun_checks() -> void:
 	var sun: Dictionary = _spec["riverbank"]["sun"]
 	# the start of a turn of the sun, so it stays on one stone while we look
 	var step := int(sun["stone_s"]) * 1000
-	var now: int = rb.now_ms() - rb.time_offset_ms
-	rb.time_offset_ms = (step - posmod(now, step)) + 1000
+	rb.time_offset_ms += (step - posmod(rb.now_ms(), step)) + 1000   # (on the pinned clock, like the rest)
 	_world._player.position = Vector2(-120, -60)
 	_tick(rb, 0.3)
 	var st: Dictionary = rb.sun_state()

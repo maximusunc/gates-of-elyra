@@ -34,9 +34,10 @@ class Entry extends RefCounted:
 	var texture: Texture2D = null
 	var px := 1.0                         # the sheet's own texels a game px
 	var rows := 1
+	var wrap := 0                         # columns to a band, where the sheet was too wide for one (layout)
 	var row := 0
 	var vp: SubViewport = null
-	var pen: Pen = null
+	var pens: Array[Pen] = []             # one a band
 	var users: Dictionary = {}            # instance id -> true
 	var idle := 0.0
 
@@ -74,7 +75,22 @@ static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary) -> Array:
 		for v in cfg["feet"]:
 			feet.append(float(v) * k)
 		c["feet"] = feet
+	if e.wrap > 0:
+		c["wrap"] = e.wrap
+		c["wrap_rows"] = e.rows
 	return [e.texture, c]
+
+
+## How a sheet of `cells` (columns, rows) is laid out redrawn, each cell `cell` texels: { size, wrap }. One too wide for a
+## phone's textures (the wolf's and the cat's: 32 and 40 columns) goes on in a second band under the first, `wrap` columns
+## to a band (0: it fits as it is). PalSprite.cell_at finds a cell in it.
+static func layout(cells: Vector2i, cell: Vector2) -> Dictionary:
+	var fit := maxi(1, floori(MAX_SIDE / maxf(cell.x, 1.0)))
+	if cells.x <= fit:
+		return { "size": Vector2i((Vector2(cells) * cell).round()), "wrap": 0 }
+	var bands := ceili(float(cells.x) / fit)
+	var wrap := ceili(float(cells.x) / bands)
+	return { "size": Vector2i((Vector2(wrap, cells.y * bands) * cell).round()), "wrap": wrap }
 
 
 ## Whether anything is still being redrawn, and how many sheets are held (tests, screenshots).
@@ -101,20 +117,22 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	_entries[key] = e
 	var frame: Array = cfg.get("frame", [32, 32])
 	var cell := Vector2(float(frame[0]), float(frame[1]))
-	e.px = 1.0 if cell.x <= 40.0 else 2.0
+	# (an animal baked from a 3D rig says how dense its sheet is; a player's smooth sheet is told by its bigger cell)
+	e.px = float(cfg["density"]) if cfg.has("density") else (1.0 if cell.x <= 40.0 else 2.0)
 	var k := OUT_PX / e.px
 	var cells := Vector2i((tex.get_size() / cell).floor())
-	var size := Vector2i((Vector2(cells) * cell * k).round())
+	var plan := layout(cells, cell * k)
+	var size: Vector2i = plan["size"]
 	if size.x <= 0 or size.y <= 0 or size.x > MAX_SIDE or size.y > MAX_SIDE:
 		return e   # never ready: drawn as it is
 	e.rows = cells.y
+	e.wrap = plan["wrap"]
 	e.vp = SubViewport.new()
 	e.vp.size = size
 	e.vp.transparent_bg = true
 	e.vp.disable_3d = true
 	e.vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	e.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	e.pen = Pen.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load(MEDIUMS[medium])
 	var atlas := tex as AtlasTexture
@@ -125,8 +143,14 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	mat.set_shader_parameter("out_px", float(OUT_PX))
 	if cfg.has("neck"):   # a person: how high the shoulders are over the feet
 		mat.set_shader_parameter("neck", cell.y / e.px - float(cfg.get("below", 8.0)) - float(cfg["neck"]))
-	e.pen.material = mat
-	e.vp.add_child(e.pen)
+	# The shader works out which cell it's in from where a pen draws in its OWN space, so a second band is the same sheet
+	# drawn on, by a pen that has been moved.
+	for b in (1 if e.wrap == 0 else ceili(float(cells.x) / e.wrap)):
+		var pen := Pen.new()
+		pen.position = Vector2(-b * e.wrap * cell.x, b * e.rows * cell.y) * k
+		pen.material = mat
+		e.vp.add_child(pen)
+		e.pens.append(pen)
 	add_child(e.vp)
 	e.texture = e.vp.get_texture()
 	_queue.append(e)
@@ -150,17 +174,19 @@ func _process(delta: float) -> void:
 		_queue.pop_front()
 		return
 	if e.row < e.rows:
-		var h := float(e.vp.size.y) / float(e.rows)
-		e.pen.strip = Rect2(0.0, h * e.row, e.vp.size.x, h)
-		e.pen.queue_redraw()
+		var h := float(e.vp.size.y) / float(e.rows * e.pens.size())
+		for b in e.pens.size():
+			e.pens[b].strip = Rect2(-e.pens[b].position.x, h * e.row, e.vp.size.x, h)
+			e.pens[b].queue_redraw()
 		e.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		e.row += 1
 		return
 	# the last row was drawn at the end of the frame before: it's whole
 	_queue.pop_front()
 	e.ready = true
-	e.pen.queue_free()
-	e.pen = null
+	for pen in e.pens:
+		pen.queue_free()
+	e.pens = []
 	for id in e.users:
 		var n := instance_from_id(id) as CanvasItem
 		if n != null:

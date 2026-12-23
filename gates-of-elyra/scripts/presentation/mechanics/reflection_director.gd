@@ -251,7 +251,7 @@ func _update_visuals(delta: float, moving: bool, _was: int) -> void:
 		_layer.set_companion_mirror(_mirror_k)
 		_layer.set_walker({
 			"on": _walker.is_independent() or _walker_k > 0.01, "species": shown if shown != "" else _species, "variant": _variant,
-			"pos": _walker.pos, "face": _walker.face, "moving": moving, "k": _walker_k, "boost": boost,
+			"pos": _walker.pos, "face": _walker.face, "moving": moving, "pace": _walker.pace(), "k": _walker_k, "boost": boost,
 		})
 		# The water stirs while your companion settles, and the odd reflection leaves a ripple at each step.
 		if ph == ReflectionWalker.Phase.MIRROR and _walker.gather_fraction() > 0.25:

@@ -79,6 +79,11 @@ func _process(_delta: float) -> bool:
 			var sp := String(c.current_form_species())
 			_check(c.is_resting(), "sat at the table, your companion settles (%s)" % sp)
 			_check(c.is_perched() == (sp in ["cat", "bird", "rabbit", "wolf", "fox"]), "by its shape: perched %s as a %s" % [c.is_perched(), sp])
+			_check(c.is_tucked_under() == (sp in ["wolf", "fox"]), "a wolf or a fox is under the table, not up on something (%s)" % sp)
+			if c.is_tucked_under():
+				var side: Vector2 = c._side_on(Vector2(-1, 0.2).normalized())
+				_check(side == Vector2.LEFT and c._side_on(Vector2(0.1, 1).normalized()) == side,
+					"side on, so the table's leg doesn't hide it, and it stays that way round when it looks at you")
 			_world._player.stand_up()   # you get up: so does it
 			_wait = 90
 		9:

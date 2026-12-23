@@ -94,6 +94,11 @@ func _init(start: Vector2, trail: Array, cfg: Dictionary = {}) -> void:
 		face = ((_trail[0] as Vector2) - pos).normalized() if (_trail[0] as Vector2).distance_to(pos) > 0.5 else Vector2.RIGHT
 
 
+## How fast it walks, px/s.
+func pace() -> float:
+	return float(_cfg["pace"])
+
+
 func is_done() -> bool:
 	return phase == Phase.DONE
 

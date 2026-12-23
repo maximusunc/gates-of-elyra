@@ -20,6 +20,8 @@ person).
 - Named as the kind's table lists them, `.L`/`.R` for the two sides (so Blender's mirror tools work).
 - A limb bone hangs down -Z with no roll: a **negative X rotation swings it forward**, a knee bends with +X, an elbow
   with -X.
+- An animal's limb bones lie along its real joints instead, so their own axes differ; its poses are worked out in
+  `elyra_fox.py` from where the paws should be. Its skin is weighted to several bones (at most four a vertex).
 - **Sockets** (`socket.top`, `socket.middle`, `socket.hand`, `socket.mouth`, ...) are bones that don't bend the mesh
   (Deform off). They mark places for the game: where a held thing hangs, where an emote floats.
 - A bone may be **scaled** in a pose when the kind says so (the fox's `ribs` for its breath, its eyes for a blink).
@@ -28,7 +30,8 @@ person).
 ## Colour regions
 
 Every material is a **region**, named `region.<name>`. The game fills each one with a colour from the look or the
-coat, so the colour in Blender is only a preview. The fox's: `coat`, `leg`, `dark`, `cream`, `nose`, `eyes`. A
+coat, so the colour in Blender is only a preview. The fox's: `coat`, `head`, `brush`, `saddle`, `sock`,
+`cream`, `nose`, `eyes`. A
 person's: `skin`, `hair`, `top`, `bottom`, `shoes`, `accent`, `eyes`.
 
 ## Poses
@@ -48,7 +51,7 @@ drawn is data: `gates-of-elyra/data/rig3d/<kind>.json`.
 - **The camera** looks down **20 degrees**, orthographic, the light fixed at the screen's upper left. The model
   turns for each facing; the camera and the light never do, so the facings always agree.
 - **Tones:** each region names a colour **role** (a coat's `dark`, `base` or `cream`; or `eye`, `outline`), and may
-  take a second role on the side away from the light (the fox's legs). Most regions are flat, as today's art is.
+  take a second role on the side away from the light (none of the fox's does now). Most regions are flat, as today's art is.
 - **The code:** Godot (`tests/bake_rig3d_codes.gd`) renders at 4x, writing per texel which tone it is, how far it is
   from the camera and how much it counts in the vote.
 - **The finish** (`tools/rig3d/bake_pals.py`): each 4x4 block takes the tone with the most votes (eyes count six
@@ -58,12 +61,13 @@ drawn is data: `gates-of-elyra/data/rig3d/<kind>.json`.
 - **Small things need cheating**, as a pixel artist cheats: eyes bigger and further round the head than real ones,
   a snout long enough for the eye to sit behind it in profile. A part much narrower than a pixel disappears.
 - **In a true profile the muzzle hides the eye**, so a facing can turn the head a little: the third number of its entry in
-  `facings` is the dial `head_yaw` in degrees, given to the bones as in the `live` block below. The fox's sideways view
-  turns it 24 degrees toward us.
+  `facings` is the dial `head_yaw` in degrees, given to the bones as in the `live` block below. None of the five uses it
+  now: at twice the pixels their eyes show in a strict profile.
 
 ## Drawn live
 
-Your own companion is drawn from its model as you play (the plan's "Drawn live"). Its poses then come from rules, not
+*(Off for now: the new fox's poses aren't tuned yet.)* Your own companion can be drawn from its model as you play (the plan's
+"Drawn live"). Its poses then come from rules, not
 from actions, so a kind says how its bones answer each **dial** of a pose (`LivePose.DIALS`: `sit`, `head_yaw`, `ears`,
 `tail_1` and so on). That's the `live` block of `gates-of-elyra/data/rig3d/<kind>.json`:
 
@@ -84,6 +88,6 @@ from actions, so a kind says how its bones answer each **dial** of a pose (`Live
 | What | Where |
 |---|---|
 | The Blender file | `art-src/rig3d/<kind>.blend` |
-| The exported model | `gates-of-elyra/assets/rig3d/<kind>.glb` (Godot imports it, for drawing your own companion live) |
+| The exported model | `gates-of-elyra/assets/rig3d/<kind>.glb` (Godot imports the fox's, for drawing your own companion live; the others say `skip`) |
 | How it's baked, and drawn live | `gates-of-elyra/data/rig3d/<kind>.json` (its `live` block) |
 | An animal's sheets | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, today's layout (`data/pals.json`) |

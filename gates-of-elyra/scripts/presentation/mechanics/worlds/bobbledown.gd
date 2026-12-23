@@ -615,8 +615,7 @@ func _companion_picture() -> Dictionary:
 	var info := PalView.sheet_info(kit.companion.current_form_species(), 0)
 	if info.is_empty():
 		return {}
-	var fr: Array = (info["sheet"] as Dictionary).get("frame", [32, 32])
-	return { "tex": info["tex"], "rect": Rect2(0, 0, float(fr[0]), float(fr[1])) }
+	return { "tex": info["tex"], "rect": PalView.portrait_rect(info["sheet"], "down") }
 
 
 func _step_gaze(delta: float) -> void:

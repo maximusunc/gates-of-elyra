@@ -4,7 +4,8 @@
     python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR]
 
 Two steps:
-  1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x, each texel
+  1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x the sheet's
+     size (which is itself the kind's "density" times the game's, 2 for the fox), each texel
      saying which tone it is, how far from the camera and how much it matters. --godot names the Godot binary
      (default: $GODOT, else "godot"); on Linux without a screen it's run under xvfb-run. --codes DIR skips this
      step and reads DIR/<kind>.codes.png from an earlier run.
@@ -22,6 +23,7 @@ assets/pals/fox_0.png) with their Godot .import sidecars. Requires Pillow and nu
 """
 
 import argparse
+import importlib
 import json
 import os
 import shutil
@@ -110,8 +112,9 @@ def clean(solid, idx, depth, weight_of):
     return solid, idx, depth
 
 
-def inside_lines(solid, idx, depth, self_lines):
-    """The pixels just behind a nearer part of another tone (by more than LINE_DEPTH), or, in a region that asks for
+def inside_lines(solid, idx, depth, self_lines, near_steps):
+    """The pixels just behind a nearer part of another tone (by more than LINE_DEPTH, or that nearer tone's own
+    "line_step", in units: near_steps, tone index -> step), or, in a region that asks for
     it (self_lines: the tone indices), of the same tone by more than BIG_STEP. Like a pixel artist: the crown behind
     the ears, all coat, gets no line; a far leg behind a near one does."""
     ns = _neighbours(solid, False)
@@ -119,7 +122,10 @@ def inside_lines(solid, idx, depth, self_lines):
     ni = _neighbours(idx, 0)
     step = depth[None] - nd
     mine = np.isin(idx, list(self_lines))[None]
-    return solid & (ns & (((step > LINE_DEPTH) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
+    need = np.full(ni.shape, LINE_DEPTH)
+    for i, near in near_steps.items():
+        need[ni == i] = near / 3.0
+    return solid & (ns & (((step > need) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
 
 
 def outline(solid):
@@ -135,7 +141,8 @@ def finish(cell_code, k, tones, colours):
     solid, idx, depth = vote(solid, idx, depth, weight, k)
     solid, idx, depth = clean(solid, idx, depth, weight_of)
     self_lines = {int(i) for i, t in tones.items() if t.get("self_lines")}
-    behind = inside_lines(solid, idx, depth, self_lines)
+    near_steps = {int(i): t["line_step"] for i, t in tones.items() if t.get("line_step")}
+    behind = inside_lines(solid, idx, depth, self_lines, near_steps)
     edge = outline(solid)
     h, w = solid.shape
     out = np.zeros((h, w, 4), np.uint8)
@@ -156,15 +163,15 @@ def hex_rgb(h):
 
 def bake(codes_png, meta, variant):
     """The whole sheet for one coat."""
-    k, cell = meta["k"], meta["cell"]
+    k, (cw, ch) = meta["k"], meta["cell"]
     codes = Image.open(codes_png)
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
-    sheet = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
         for c in range(cols):
-            box = (c * cell * k, r * cell * k, (c + 1) * cell * k, (r + 1) * cell * k)
-            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cell, r * cell))
+            box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
+            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cw, r * ch))
     return sheet
 
 
@@ -189,6 +196,25 @@ def import_text(res_path):
     return gen_pals.import_text(res_path)
 
 
+def check_gaits(name, kind, entry):
+    """The game turns the legs over by the ground each stride covers (data/pals.json "gaits"); if that isn't the
+    stride the rig was posed with, the paws slide. Reads it off the rig's own description."""
+    sys.path.insert(0, os.path.join(HERE, "blender"))
+    rig = importlib.import_module("elyra_" + name)
+    first, at = {}, 0
+    for action, frames in kind["columns"]:
+        first[at] = (action, frames)
+        at += frames
+    for g in entry.get("gaits", []):
+        action, frames = first.get(g["col"], (None, 0))
+        gait = rig.ANIMAL.GAITS.get(action)
+        if "beat" in g and action in rig.ANIMAL.GAITS and frames == g["frames"]:
+            continue                                     # wings beat by time: no ground to match
+        if gait is None or frames != g["frames"] or abs(gait.stride() - g["stride"]) > 0.15:
+            raise SystemExit("Not installed: data/pals.json has a gait of %s; the sheet has %s there, %d frames, "
+                             "%.1f px a stride." % (g, action, frames, gait.stride() if gait else 0))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("kind")
@@ -200,6 +226,15 @@ def main():
 
     kind_json = os.path.join(KINDS, a.kind + ".json")
     kind = json.load(open(kind_json))
+    if a.install:
+        pals = json.load(open(os.path.join(GAME, "data", "pals.json")))
+        entry = pals["species"].get(a.kind, {})
+        reads = [*entry.get("cell", pals["frame"]), entry.get("density", 1)]
+        makes = [*kind["cell"], kind.get("density", 1)]
+        if reads != makes:
+            raise SystemExit("Not installed: these sheets have %dx%d cells at density %d and the game reads %dx%d at %d "
+                             "(data/pals.json). Use --out to look at them." % (*makes, *reads))
+        check_gaits(a.kind, kind, entry)
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)
@@ -213,8 +248,9 @@ def main():
         if a.install:
             path = os.path.join(GAME, rel)
             sheet.save(path)
-            with open(path + ".import", "w") as f:
-                f.write(import_text("res://" + rel))
+            if not os.path.exists(path + ".import"):     # one that's there keeps its uid
+                with open(path + ".import", "w") as f:
+                    f.write(import_text("res://" + rel))
         else:
             os.makedirs(out_dir, exist_ok=True)
             path = os.path.join(out_dir, os.path.basename(rel))

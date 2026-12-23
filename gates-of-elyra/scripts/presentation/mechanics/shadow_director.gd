@@ -108,8 +108,8 @@ func mural_complete() -> bool:
 	return _guide != null and (_guide.is_done() or _found)
 
 
-## Silhouettes of every animal the companion can wear: the right-facing profile (the fill species' flight row,
-## every beat of it laid over each other, since its shadow flaps), read off the real sheets.
+## Silhouettes of every animal the companion can wear: the right-facing profile (the fill species in flight,
+## every beat of its wings laid over each other, since its shadow flaps), read off the real sheets.
 func _build_masks() -> Dictionary:
 	var out := {}
 	for f in PalView.available_forms():
@@ -142,22 +142,28 @@ func _mask_of(species: String) -> ShadowMask:
 	img.convert(Image.FORMAT_RGBA8)
 	var sheet: Dictionary = info["sheet"]
 	var frame: Array = sheet.get("frame", [32, 32])
-	var fw := int(frame[0])
-	var fh := int(frame[1])
+	# read at game size: a denser sheet (PalView "density") is sampled once per game pixel, any solid texel counting
+	var dense := maxi(1, int(sheet.get("density", 1)))
+	var cw := int(frame[0])
+	var ch := int(frame[1])
+	var fw := cw / dense
+	var fh := ch / dense
 	var rows: Dictionary = sheet.get("rows", {})
-	var fly_row := int(sheet.get("fly_row", -1))
-	var row := fly_row if (species == _guide.fill_species() and fly_row >= 0) else int(rows.get("right", 2))
-	var cols := int(sheet.get("cols", 8)) if row == fly_row else 1
+	var row := int(rows.get("right", 2))
+	var fly := StrideClock.flight(sheet) if species == _guide.fill_species() else {}
+	var first := int(fly.get("col", sheet.get("stand_col", 0)))
+	var cols := int(fly.get("frames", 1))
 	var alpha := PackedByteArray()
 	alpha.resize(fw * fh)
-	for c in cols:
-		for y in fh:
-			for x in fw:
-				var a := int(img.get_pixel(c * fw + x, row * fh + y).a * 255.0)
-				if a > int(alpha[y * fw + x]):
-					alpha[y * fw + x] = a
+	for c in range(first, first + cols):
+		for y in ch:
+			for x in cw:
+				var a := int(img.get_pixel(c * cw + x, row * ch + y).a * 255.0)
+				var at := (y / dense) * fw + x / dense
+				if a > int(alpha[at]):
+					alpha[at] = a
 	# the origin (the feet, CharacterAnchors) is the cell's bottom gap above its bottom edge
-	return ShadowMask.from_alpha(fw, fh, alpha, float(fw) * 0.5, float(fh) - PalSprite.cell_bottom(sheet, row) / float(sheet.get("scale", 1.0)))
+	return ShadowMask.from_alpha(fw, fh, alpha, float(fw) * 0.5, float(fh) - PalSprite.cell_bottom(sheet, row) / (float(sheet.get("scale", 1.0)) * dense))
 
 
 ## Whether a tap on empty ground at `world` stands the companion on the stage: true when it did (the caller then

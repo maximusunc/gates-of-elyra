@@ -449,6 +449,9 @@ static func _test_every_model_answers_every_dial() -> int:
 ## same amount.
 static func _test_the_sheet_turns_its_head_alike() -> int:
 	var fails := 0
+	if not bool(_cfg().get("enabled", false)):   # nobody is drawn live just now, so there are no two to match
+		print("  (drawing live is off: the sheets are left as they are)")
+		return fails
 	for species in _models():
 		var kind := WorldData.load_json(LiveRig.DIR + species + ".json")
 		for f: Array in kind["facings"]:
@@ -497,7 +500,7 @@ static func _test_it_knows_a_picture_when_it_sees_one() -> int:
 	var sheet := (load("res://assets/pals/fox_0.png") as Texture2D).get_image()
 	if sheet.is_compressed():
 		sheet.decompress()
-	var fox := sheet.get_region(Rect2i(8 * 32, 0, 32, 32))
+	var fox := sheet.get_region(Rect2i(PalView.portrait_rect(PalView.sheet_info("fox", 0)["sheet"], "down")))
 	var fails := _ok(LiveRig.is_a_picture(fox, coats[0]), "a red fox is a picture of a red fox")
 	fails += _ok(not LiveRig.is_a_picture(fox, coats[1]), "and not of an arctic one")
 	var blank := Image.create(44, 44, false, Image.FORMAT_RGBA8)

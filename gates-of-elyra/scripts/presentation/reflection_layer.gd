@@ -35,6 +35,7 @@ var _puppets: Dictionary = {}      # instance id -> ReflectionPuppet
 var _chunks: Array = []            # [Chunk]
 var _companion_k := 1.0            # how much of the LOCAL companion's own mirror shows (1 normally)
 var _walker: ReflectionPuppet
+var _walker_stride := StrideClock.new()
 var _walker_state: Dictionary = {}
 var _ripples: Array = []           # { pos, age, life, r, color }
 var _ripple_mat: ShaderMaterial
@@ -346,7 +347,7 @@ func _update_walker(vis: Rect2, cull: bool) -> void:
 	var face: Vector2 = d.get("face", Vector2.RIGHT)
 	var moving := bool(d.get("moving", false))
 	_walker.visible = true
-	_walker.set_pose("pal", { "tex": info["tex"], "sheet": info["sheet"], "look": face, "speed": 40.0 if moving else 0.0, "time": Time.get_ticks_msec() / 1000.0 })
+	_walker.set_pose("pal", { "tex": info["tex"], "sheet": info["sheet"], "look": face, "speed": float(d.get("pace", 40.0)) if moving else 0.0, "time": Time.get_ticks_msec() / 1000.0, "stride": _walker_stride })
 	_walker.place(pos.x, pos.y)
 	var m := _walker.material_ref()
 	m.set_shader_parameter("axis_y", pos.y)

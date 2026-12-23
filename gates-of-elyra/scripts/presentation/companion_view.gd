@@ -75,6 +75,7 @@ var _perch_from := Vector2.ZERO # where it hopped up from (and hops back down to
 var _perch_t := 1.0             # the hop's progress, 0 -> 1 (1: settled up there, or down again)
 var _perch_down := false        # hopping back down
 var _perch_shown := 0.0         # the lift drawn right now
+var _under_side := 1.0          # which way it lies under a table (_side_on)
 # A REMOTE puppet's perch, from its owner's identity: how high it sits (-1: not perched) and the hop toward it.
 var _rperch := -1.0
 var _rperch_from := 0.0
@@ -160,6 +161,7 @@ var _form_species := ""
 var _form_variant := 0
 var _form_tex: Texture2D = null
 var _form_sheet: Dictionary = {}
+var _stride := StrideClock.new()   # keeps its paws in step with the ground (an animal baked from a rig)
 # DRAWN LIVE (LiveBody): the local companion's own body, posed and drawn from its 3D model instead of from its sheet,
 # where its shape has one. null when that's off, on a friend's puppet, and without a screen.
 var _live: LiveBody = null
@@ -619,23 +621,38 @@ func unperch() -> void:
 		perch_changed.emit()
 
 
-## On the wing right now (a bird in flight: its sheet has a flying row and it is moving), so off the ground and
+## On the wing right now (a bird in flight, not one hopping about), so off the ground and
 ## out of any water.
 func is_airborne() -> bool:
-	return _form_tex != null and int(_form_sheet.get("fly_row", -1)) >= 0 and velocity.length() > PalSprite.MOVE_GATE
+	return _form_tex != null and velocity.length() > PalSprite.MOVE_GATE and _stride.in_air(_form_sheet)
 
 
-## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin, lifted while it perches.
+## Where one of its parts is drawn (CharacterAnchors): its feet stand on the origin, lifted while it perches or flies.
 func anchor(name: String) -> Vector2:
 	if name == "ground":
 		return Vector2.ZERO
 	if _form_tex == null:   # the classic procedural rig, a small body
 		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
-	return CharacterAnchors.of_animal(_live.sheet() if _drawn_live() else _form_sheet, name, _perch_shown)
+	if _drawn_live():
+		return CharacterAnchors.of_animal(_live.sheet(), name, _perch_shown)
+	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown + _stride.up(_form_sheet))
 
 
 func is_perched() -> bool:
 	return _perch != Vector2.INF and not _perch_down
+
+
+## Tucked in under a table (TablePerch's "under": perched, but on the floor), its own or a friend's companion.
+func is_tucked_under() -> bool:
+	return (is_perched() and _perch_lift < 0.5) if _is_local else (_rperch >= 0.0 and _rperch < 0.5)
+
+
+## Side on, whichever way it's looking: an animal seen face on is so narrow that a table's leg would hide it. It only
+## turns round when it looks well over to the other side.
+func _side_on(look: Vector2) -> Vector2:
+	if absf(look.x) > 0.5:
+		_under_side = signf(look.x)
+	return Vector2(_under_side, 0.0)
 
 
 ## Where it's perched (INF when it isn't).
@@ -936,7 +953,8 @@ func issue_command(command: String, point = null, meta: Dictionary = {}) -> void
 func _ready() -> void:
 	# Crisp pixel art: nearest-neighbour sampling on this node only (matches PlayerView), so a
 	# dropped-in companion sheet stays sharp when scaled, without touching the procedural world.
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# (An animal baked from a 3D rig has its own sampling, chosen when it's worn: CrispPixels, in _set_form.)
+	CrispPixels.dress(self, _form_sheet)
 	if _is_local:
 		_cfg = WorldData.load_json(config_path)
 		# Developer mode grows the bond at the fast rate; switching it mid-session applies at once.
@@ -1403,6 +1421,7 @@ func _set_form(species: String, variant: int) -> void:
 		_form_variant = int(info["variant"])
 		_form_tex = info["tex"]
 		_form_sheet = info["sheet"]
+	CrispPixels.dress(self, _form_sheet)
 	if _live != null:
 		_live.wear(_form_species, _form_variant)
 
@@ -1672,6 +1691,8 @@ func _draw() -> void:
 		facing = ((_back_to as Vector2) - position).normalized()
 	elif velocity.length() > 6.0:
 		facing = velocity.normalized()
+	elif is_tucked_under():
+		facing = _side_on(facing)
 	# DAEMON FORM takes precedence over every other rig: the companion IS a real animal right now, so
 	# draw its pal sheet (shared with the ambient pals). The rich per-part mood language of the
 	# procedural rig doesn't map onto a flat sheet, but the reaction beats still read — a perk pops it
@@ -1704,6 +1725,7 @@ func _draw() -> void:
 			"squash": _squash(),
 			"tilt": _listen_tilt(),
 			"reverse": backing and velocity.dot(facing) < 0.0,
+			"stride": _stride,
 			"offset": Vector2(0.0, -_perch_shown),
 		}, _form_sheet)
 		_draw_emotes()
@@ -1832,11 +1854,9 @@ func _head_y(full_y: float) -> float:
 	if _form_tex == null:
 		return full_y
 	if _drawn_live():
-		return anchor("top").y + _perch_shown + full_y + 21.0   # over its head, wherever this pose has it
-	var y := full_y + float(_form_sheet.get("head_top", 3.0)) - 3.0
-	var size := float(_form_sheet.get("size", 1.0))
-	# `full_y` was tuned with the cell's bottom 8 px below the origin; the cell now sits where the feet land on it
-	return PalSprite.cell_bottom(_form_sheet, 0) + (y - PalSprite.HOVER_Y) * size
+		return anchor("top").y + full_y + 21.0   # over its head, wherever this pose has it
+	# `full_y` was tuned over a head 21 px up (a 32 px cell, its bottom 8 px below the origin, the head at row 3)
+	return anchor("top").y + (full_y + 21.0) * float(_form_sheet.get("size", 1.0))
 
 
 ## Render the floating emotes: each fades in fast, drifts upward, then fades out, drawn
@@ -1870,4 +1890,4 @@ func reflection_pose() -> Dictionary:
 	if _drawn_live():
 		return { "tex": _live.texture(), "sheet": _live.sheet(), "look": _look_dir, "speed": 0.0, "time": _time }
 	var facing := velocity.normalized() if velocity.length() > 6.0 else _look_dir
-	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time }
+	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time, "stride": _stride }

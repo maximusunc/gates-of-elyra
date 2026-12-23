@@ -2,9 +2,9 @@
 
 > **Note (2026-12):** the game's players are no longer drawn from the paper-doll layers here: they're drawn from the
 > rig (`scripts/presentation/rig/`, docs/player-appearance-design.md "Player revamp"), and `gen_wardrobe.py` is
-> gone. The animals (`animals.py`, `gait.py`, ...) still build on `generator.py` and `walk.py`. The game's **fox** isn't
-> drawn here any more either: its sheets are baked from its 3D model (`tools/rig3d/bake_pals.py`), and `gen_pals.py`
-> leaves it alone. Its maps stay, as the example the guides below point to.
+> gone. The animals (`animals.py`, `gait.py`, ...) still build on `generator.py` and `walk.py`. The game's
+> **fox, wolf, cat, rabbit and bird** aren't drawn here any more either: their sheets are baked from 3D models
+> (`tools/rig3d/bake_pals.py`), and `gen_pals.py` leaves them alone. Their maps stay, as the example the guides below point to.
 
 A procedural pixel-art system for a 2D top-down game: customizable player
 characters (paper-doll layers + palette swaps), daemon companions in the
@@ -47,7 +47,7 @@ python nocthollow.py      # nocthollow.png (the night planet: trees, growths, pr
 | File | Contents |
 |---|---|
 | `generator.py` | Core: shade system, paint/outline functions, player layer maps (body, arms, garments, pants, shoes, hair, accessories), palettes, `make_character()` |
-| `animals.py` | The 5 daemon species (cat, fox, rabbit, bird, wolf) as single maps + natural color variants, `make_daemon()` |
+| `animals.py` | The 5 daemon species (cat, fox, rabbit, bird, wolf) as single maps + natural color variants, `make_daemon()`. The game's five are no longer drawn from here: they are baked from 3D rigs (`tools/rig3d`) |
 | `walk.py` | Player 8-frame walk cycles in 4 directions, arm swing poses, side/back view maps, the profile stride (`side_leg_maps`: legs that pass each other, a far arm), `character_frames()`; daemon hop `daemon_frames()` |
 | `directions.py` | 8-directional daemon facing (`make_daemon_facing()`): hand-drawn standing 3/4 views (`DIAG_MAPS`) + profiles (`SIDE_MAPS`) for every quadruped, derived back views |
 | `gait.py` | Real leg cycles for the quadrupeds, posed from `directions.py`'s standing facings. It finds the legs automatically and gives each a near/far, front/hind role, then lifts and swings them per frame. It also drops the body on the planted beats and sways tails and ears from their root. Per-species gaits: cat walk, fox trot, wolf lope, rabbit hop. Plus a 16-frame idle loop (tail swish, blink, breath). Baked by `tools/gen_pals.py` |

@@ -155,9 +155,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Pixel-art pipeline (2026-07):** ambient-pal sprites are generated
 > from the hand-authored ASCII pixel maps in `gates-of-elyra/tools/pixelart/` (see its README — Pillow is a
 > tools-only dependency; PNGs stay committed). (The players' paper-doll wardrobe sheets were made here too,
-> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` bakes real animal species (cat/rabbit/
-> bird/wolf; since 2026-12-22 the **fox**'s sheets are baked from its 3D model instead, by `tools/rig3d/bake_pals.py`, in the
-> same layout) for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
+> until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` baked the real animal species (cat/fox/rabbit/
+> bird/wolf; all five now come from 3D models instead, see "Animals from 3D rigs") for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
 > rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
@@ -166,6 +165,18 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the screen, the side view turned a quarter turn so you lie in profile, face and toes to the sky, head left and mirrored for right, in the first rows; upright for a lounger running up the screen in
 > the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
+
+> **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
+> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
+> done** (fox, wolf, cat, rabbit, bird), and the native creatures stay as they are. Plan and decisions:
+> `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`, how each is
+> baked in `data/rig3d/<species>.json`. A baked
+> species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
+> `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
+> an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
+> Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
+> then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
+> Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
 
 > **Player revamp (2026-12, in progress):** players are drawn from one parametric rig (body sliders, layered
 > features, a **kind**: person, critter, dino, alien, robot) in a **style** the player chooses. Soft, Pixel and Button
@@ -396,7 +407,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
 > "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
 
-> **Your companion, drawn live (2026-12-21, on since 2026-12-22):** the owner's decision: your OWN companion is drawn
+> **Your companion, drawn live (2026-12-21; OFF for now):** switched off when the realistic fox came in (the owner's
+> choice), until its live poses are tuned for the new model (`docs/3d-character-rigs-plan.md`, "Drawn live", lists what that
+> takes). When it's on: the owner's decision: your OWN companion is drawn
 > from its 3D model as you play, and everyone else's stays on sheets (baked from the same model). So its pose can
 > answer the moment: its head follows its eyes while its body walks on (always with its face in view, unless it looks
 > at something behind it), it looks up at you, its tail and ears carry its mood, it sits when it means to stay, lies

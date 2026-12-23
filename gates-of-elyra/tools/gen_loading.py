@@ -49,16 +49,17 @@ WORDMARK_TEXT = "GATES OF ELYRA"
 WORDMARK_SIZE = 16           # Silkscreen is drawn on an 8px grid; 16 keeps it pixel-crisp
 WORDMARK_SPACING = 1
 WORDMARK_TOP = 106           # y of the wordmark's box on the canvas
-FOX_TOP = 132                # y of the fox's 64px box
-FOX_SCALE = 2                # 32px cell -> 64px
+FOX_TOP = 132                # y of the fox's 80x64 box
+FOX_SCALE = 2                # game px of the cell -> canvas px (40x32 -> 80x64)
 SPLASH_SCALE = 2             # the splash PNG is the canvas at 2x (1280x720)
 
 # --- the fox sheet (data/pals.json) -----------------------------------------------------------
-CELL = 32
+CELL_W, CELL_H = 40, 32      # one cell, in game px
+DENSITY = 2                  # sheet pixels per game pixel, so at FOX_SCALE 2 one sheet pixel is one canvas px
 ROW_RIGHT = 2
 TROT_FRAMES = 8              # move columns 0..7
 STAND_COL = 8                # the first idle-loop column: the calm standing pose
-FEET_ROW = 27                # the last row of the fox's feet inside its 32px cell
+FEET_ROW = 25                # the row the fox's feet stand on inside its cell, in game px
 SHADOW_W = 34
 
 
@@ -86,14 +87,16 @@ def wordmark():
 
 
 def fox_cell(sheet, col):
-    return sheet.crop((col * CELL, ROW_RIGHT * CELL, (col + 1) * CELL, (ROW_RIGHT + 1) * CELL))
+    w, h = CELL_W * DENSITY, CELL_H * DENSITY
+    return sheet.crop((col * w, ROW_RIGHT * h, (col + 1) * w, (ROW_RIGHT + 1) * h))
 
 
 def fox_strip(sheet):
-    """The 8 trot frames side by side (256x32), for the web page's CSS sprite animation."""
-    strip = Image.new("RGBA", (CELL * TROT_FRAMES, CELL), (0, 0, 0, 0))
+    """The 8 trot frames side by side (640x64), for the web page's CSS sprite animation."""
+    w, h = CELL_W * DENSITY, CELL_H * DENSITY
+    strip = Image.new("RGBA", (w * TROT_FRAMES, h), (0, 0, 0, 0))
     for i in range(TROT_FRAMES):
-        strip.paste(fox_cell(sheet, i), (i * CELL, 0))
+        strip.paste(fox_cell(sheet, i), (i * w, 0))
     return strip
 
 
@@ -109,7 +112,7 @@ def splash(mark, sheet):
     w, h = CANVAS
     canvas = Image.new("RGBA", (w, h), BG + (255,))
     canvas.alpha_composite(mark, ((w - mark.width) // 2, WORDMARK_TOP))
-    fox = fox_cell(sheet, STAND_COL).resize((CELL * FOX_SCALE, CELL * FOX_SCALE), Image.NEAREST)
+    fox = fox_cell(sheet, STAND_COL).resize((CELL_W * FOX_SCALE, CELL_H * FOX_SCALE), Image.NEAREST)
     shadow(canvas, w // 2, shadow_center_y(), SHADOW_W)
     canvas.alpha_composite(fox, ((w - fox.width) // 2, FOX_TOP))
     return canvas.convert("RGB").resize((w * SPLASH_SCALE, h * SPLASH_SCALE), Image.NEAREST)
@@ -215,6 +218,8 @@ def main():
         "__WORDMARK_TOP__": str(WORDMARK_TOP),
         "__FOX_SRC__": data_uri(fox_strip(sheet)),
         "__FOX_TOP__": str(FOX_TOP),
+        "__FOX_W__": str(CELL_W * FOX_SCALE),
+        "__FOX_H__": str(CELL_H * FOX_SCALE),
         "__SHADOW_TOP__": str(shadow_center_y() - 2),
         "__SHADOW_W__": str(SHADOW_W),
         "__FOX_FRAMES__": str(TROT_FRAMES),

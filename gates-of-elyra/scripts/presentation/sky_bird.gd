@@ -11,17 +11,19 @@ var look := Vector2.RIGHT    # which way it is flying
 var _tex: Texture2D = null
 var _sheet: Dictionary = {}
 var _time := 0.0
+var _stride := StrideClock.new()
 
 
 func _ready() -> void:
 	z_index = 30
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CrispPixels.dress(self, _sheet)
 
 
 ## The sheet the bird is drawn from (CompanionView.form_sheet_info()).
 func set_sheet(info: Dictionary) -> void:
 	_tex = info.get("tex")
 	_sheet = info.get("sheet", {})
+	CrispPixels.dress(self, _sheet)
 
 
 func has_sheet() -> bool:
@@ -42,4 +44,4 @@ func _draw() -> void:
 	SoftGlow.draw(self, Vector2(0.0, lift / s), 14.0 * k, Color(0.1, 0.16, 0.3, 0.30 * k), 0.4)
 	if _tex == null:
 		return
-	PalSprite.draw(self, _tex, { "look": look, "speed": 140.0, "time": _time }, _sheet)
+	PalSprite.draw(self, _tex, { "look": look, "speed": 140.0, "time": _time, "stride": _stride }, _sheet)

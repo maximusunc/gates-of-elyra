@@ -366,24 +366,26 @@ const FLOCK := [
 
 
 func _bird_frame() -> int:
-	var cols := maxi(1, int((_bird.get("sheet", {}) as Dictionary).get("cols", 8)))
-	return int(_clock * FLAP_FPS) % cols
+	return int(_clock * FLAP_FPS) % 8
 
 
-## One bird of the bird sheet's fly row at world-relative face point (x, v) (feet), at `s` times its size
+## One bird in flight, seen from the side (`beat`: which frame of its wingbeat), at world-relative face point (x, v) (feet), at `s` times its size
 ## (times the bird's own drawn size, so the gap matches the shadow a companion bird really casts).
-func _put_bird(ci: CanvasItem, x: float, v: float, s: float, col: int, flip: bool = false) -> void:
+func _put_bird(ci: CanvasItem, x: float, v: float, s: float, beat: int, flip: bool = false) -> void:
 	var tex: Texture2D = _bird.get("tex")
 	if tex == null:
 		return
 	var sheet: Dictionary = _bird["sheet"]
-	s *= float(sheet.get("scale", 1.0))
 	var frame: Array = sheet.get("frame", [32, 32])
 	var fw := float(frame[0])
 	var fh := float(frame[1])
-	var row := maxi(0, int(sheet.get("fly_row", 5)))
-	ci.draw_set_transform(Vector2(x, -v - 8.0 * s), 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
-	ci.draw_texture_rect_region(tex, Rect2(-fw * 0.5 * s, 8.0 * s - fh * s, fw * s, fh * s), Rect2(float(col) * fw, float(row) * fh, fw, fh))
+	var row := int((sheet.get("rows", {}) as Dictionary).get("right", 2))
+	var fly := StrideClock.flight(sheet)
+	var col := int(fly.get("col", 0)) + beat % maxi(1, int(fly.get("frames", 8)))
+	var bottom := PalSprite.cell_bottom(sheet, row) * s   # its feet on the point, as the shadow it casts is drawn
+	s *= float(sheet.get("scale", 1.0))
+	ci.draw_set_transform(Vector2(x, -v), 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
+	ci.draw_texture_rect_region(tex, Rect2(-fw * 0.5 * s, bottom - fh * s, fw * s, fh * s), Rect2(float(col) * fw, float(row) * fh, fw, fh))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

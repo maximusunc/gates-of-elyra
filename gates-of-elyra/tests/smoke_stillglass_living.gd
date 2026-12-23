@@ -171,6 +171,18 @@ func _boat_checks() -> void:
 	for k in 2:
 		var e: Dictionary = sg.lily_entry(k)
 		_check(bool(e["_taken"]) == (int(st["moored"]) != k), "post %d's lily is out only while the boat lies there" % k)
+	# pulling away from the bank, a frame at a time: it goes less than a fifth of a pixel a frame, and its picture must keep up
+	clock = _net._clock_offset_ms
+	var whole := 2 * (int(sg._boat["moor_s"]) + int(sg._boat["cross_s"]))
+	var into := posmod(int(_net.server_unix_ms() / 1000) + int(sg._boat.get("offset_s", 0)), whole)
+	_net._clock_offset_ms += (posmod(int(sg._boat["moor_s"]) + 2 - into, whole)) * 1000.0
+	worst = 0.0
+	for k in 900:
+		_net._clock_offset_ms += 1000.0 / 60.0
+		sg._update_boat(1.0 / 60.0, false)
+		worst = maxf(worst, sg._mirror.boat_pos.distance_to(sg.boat_info()["pos"]))
+	_check(bool(sg.boat_info()["moving"]) and worst < 1.0, "pulling away from the bank, it's drawn where it is all the way (%.2f px off at most)" % worst)
+	_net._clock_offset_ms = clock
 	# force it in at the east post, then take the lily
 	sg._moored = -2
 	sg._boat_state = {}

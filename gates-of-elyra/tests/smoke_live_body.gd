@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless smoke test for the companion DRAWN LIVE (LiveBody): the real World scene, with the player's own companion
 ## posed from its 3D model instead of its sheet. Nothing can be drawn here, so it checks the wiring:
-##   * it's on unless the config or the Developer switch says otherwise, and only Developer mode has it in the menu, where
+##   * it's drawn as the config says unless the Developer switch says otherwise, and only Developer mode has it in the menu, where
 ##     either choice is kept for the next world;
 ##   * as a fox it's drawn live, its head (and what hangs over it) where the pose has it, its feet on the origin;
 ##   * a shape with no model, a world that remakes everyone (bricks, scratchboard, ink...) and a friend's companion keep
@@ -58,7 +58,10 @@ func _process(delta: float) -> bool:
 	_wait = 0.1
 	match _at:
 		1:
-			_check(_c.is_live_body(), "on by default, whatever was once chosen in Developer mode")
+			_check(_c.is_live_body() == _c.live_body_by_default(), "drawn the way the config says, whatever was once chosen in Developer mode")
+			_c._cfg["live_body"]["enabled"] = true   # (it's off for now, until the new fox's poses are tuned: try it switched on)
+			_world._draw_companion_as_chosen()
+			_check(_c.is_live_body(), "switched on, that's how it's drawn")
 			_check(not _offered(), "and nothing about it in the menu")
 			_c.instruct_form("fox", 1)
 			_c.postpone_form_drift(1000.0)

@@ -54,5 +54,5 @@ func _draw() -> void:
 		if not layers.is_empty():
 			SpriteActor.draw_layers(self, layers, { "facing": _pose.get("facing", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) })
 	elif _kind == "pal" and _pose.get("tex") != null:
-		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) },
+		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0), "stride": _pose.get("stride") },
 			_pose.get("sheet", {}))

@@ -9,8 +9,8 @@ game renders them itself, in Godot.
   `docs/rig3d-conventions.md`.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
   `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
-- `compare_pals.py`: pictures of a bake beside today's sheets, still and moving.
-- `check_live.py`: your own companion is drawn **live** from its model (the plan's "Drawn live"). This checks,
+- `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
+- `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
   pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
   whichever way it faces.
 
@@ -22,9 +22,9 @@ Where things go:
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
 | What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
 
-Godot imports the animals' models, because your own companion is drawn live from one: the fox adds about 50 KB to the
-web download. The mannequin isn't imported (its `.import` file says `skip`), so it adds nothing. Everyone else's animals
-are baked into sheets ahead of time.
+Godot imports only the fox's model, because drawing your own companion live needs it. That's off for now, so the Web build
+leaves it out. The other models and the mannequin aren't imported (their `.import` files say `skip`): they are baked into
+sheets ahead of time.
 
 ## Phase 0: your first evening in Blender
 
@@ -106,12 +106,11 @@ tell me how it went. Questions are the point of this phase.
 The fox is built, rigged, posed, baked and in the game (2026-12-22): every fox you see comes from this model. You can
 still reshape it whenever you like.
 
-**What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one mesh of simple shapes, each piece bound
-to one bone, and two actions, `trot` (8 frames) and `idle` (16: the brush swishes, it blinks on frame 11, it breathes
-over frames 5 to 7). Its colour regions are `coat`, `leg` (the base, with a dark side), `dark` (inner ears),
-`cream` (face, bib, flanks, belly, tail tip), `nose` and `eyes`. Two small bones do no bending of their own:
-`ribs` carries the chest's shapes, so the breath swells it without moving the legs, and `eye.L`/`eye.R` carry the
-eyes, so a blink is those bones scaled to nothing.
+**What's there.** `art-src/rig3d/fox.blend` (made with **Build fox**): one continuous skin over a fox's skeleton, and
+four actions, `trot`, `walk` and `run` (8 frames each) and `idle` (16). Its colour regions are `coat`, `head`, `brush`,
+`saddle` (the stripe down its back), `sock` (stockings and ear backs), `cream`, `nose` and `eyes`. Its measurements are in `blender/elyra_fox.py`, how a dog-like animal
+moves (shared with the wolf and, in part, the cat, the rabbit and the bird) in `blender/elyra_quadruped.py`, and the skin is made by `blender/elyra_sculpt.py`. Open
+`elyra_rig3d.py` with Text > Open from this folder, so it finds the others.
 
 **Baking it** (the same on Windows; Python needs `pip install numpy pillow`):
 
@@ -122,27 +121,21 @@ python gates-of-elyra/tools/rig3d/compare_pals.py fox C:/temp/fox C:/temp/fox_co
 
 The first renders the model in Godot (a window opens for a moment) and writes the three coats' sheets into
 `C:/temp/fox`; the second lays them beside today's, with GIFs of the trot and the idle. `--install` instead of
-`--out` puts them in the game. Then run `gates-of-elyra/tools/gen_loading.py` too: the loading page, the splash and the
-app icon carry pictures of the fox. Your own companion needs no baking, only the exported `.glb`; `check_live.py fox`
-says whether it still matches its sheet and stands on the ground.
+`--out` puts them in the game (then re-import: open the project in Godot once, or run it with `--headless --import`). A
+new animal needs `cell`, `density` and `stand_col` in its `data/pals.json` entry first, matching its kind file, as the
+fox has; it says so if they don't match. Its `gaits` (the ground each stride covers, so the paws don't slide)
+come from the rig: `Gait.stride()`. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
+screen and the icon.
 
-**Your exercise: shape the fox.** Open `fox.blend`, then:
+**Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go
+round it. To see another action, select the armature and pick it in the Action editor. Say what looks wrong and from
+where; that's the most useful thing just now.
 
-1. **Reshape a part.** Select the mesh (`body`), press **Tab** for Edit mode, hover over a part (the head, say)
-   and press **L** to select just that piece. **S** scales it, **G** moves it, and **S** then **Z** (or X, Y)
-   scales along one axis. Try a bigger head, a fuller brush, longer ears. Tab back to Object mode.
-2. **Look through the preview camera** (Numpad 0) often: that's the angle the bake uses. Then **Export** and run
-   the bake: it takes a few seconds, and the picture tells you more than the 3D view does, because a part narrower
-   than about a pixel disappears.
-3. **Change the trot.** In Pose mode, step through frames 0 to 7 and adjust the leg bones (`front_leg.L` and so
-   on: R, X to swing one, I to key it). Frame 8 must stay the same as frame 0 so it loops.
-4. **Check**, **Export**, bake, look. Commit the `.blend` and the `.glb` when you like it, and tell me, or tell me
-   what isn't working.
-
-Things to know: a piece moves with the bone its vertices belong to (Object Data properties > Vertex Groups); a new
-piece you add (Shift+A) must be put in a group, or **Check** says it has vertices no bone moves. Its colour comes
-from its material: pick one of the `region.` materials in the Material properties. Its proportions came from the
-hand-drawn fox the game had before, which was much creamier than a real one.
+**If you'd like to shape it.** The skin is one piece, so use the sculpting brushes: select `body`, switch to **Sculpt
+Mode**, turn on X symmetry, and try **Grab** (G) with a big brush. It keeps its weights, so it still moves. To change
+the movement, select the armature, go to **Pose Mode**, turn a bone (R) and key it (I); frame 8 must stay the same as
+frame 0. Then **Check**, **Export** and bake. **Build fox** starts again from the numbers, so it would lose changes made
+by hand: tell me what you changed and I'll keep it.
 
 ## Running it without the interface
 

@@ -42,6 +42,7 @@ var _species := ""
 var _variant := 0
 var _tex: Texture2D
 var _sheet: Dictionary = {}
+var _stride := StrideClock.new()
 
 var _time := 0.0
 var _speed := 0.0
@@ -79,7 +80,7 @@ func setup(forms: Array, cfg: Dictionary) -> void:
 
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	CrispPixels.dress(self, _sheet)
 
 
 ## The world's barriers, so a wild creature slides around trees/ponds like everyone else.
@@ -254,6 +255,7 @@ func _apply_form(species: String, variant: int) -> void:
 	_variant = int(info["variant"])
 	_tex = info["tex"]
 	_sheet = info["sheet"]
+	CrispPixels.dress(self, _sheet)
 
 
 func _fire_once(key: String) -> bool:
@@ -294,6 +296,7 @@ func _draw() -> void:
 		"time": _time,
 		"bounce": bounce,
 		"squash": _squash,
+		"stride": _stride,
 	}, _sheet)
 	for e in _emotes:
 		var life := maxf(float(e["life"]), 0.0001)

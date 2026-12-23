@@ -32,7 +32,7 @@ const BG := UiStyle.DEEP          # gen_loading.BG, also the boot splash's bg_co
 const BG_OVER_WORLD := Color(0.051, 0.106, 0.165, 0.82)  # after a disconnect: the world dims beneath
 const WORDMARK_SIZE := 16         # gen_loading.WORDMARK_SIZE
 const BOX_TOP := 99.0 - 180.0     # the wordmark's ink starts 7px into its Label, at y=106
-const GAP := 12.0                 # puts the fox's 64px box at y=132 (gen_loading.FOX_TOP)
+const GAP := 12.0                 # puts the fox's 80x64 box at y=132 (gen_loading.FOX_TOP)
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _box: VBoxContainer = $Box
