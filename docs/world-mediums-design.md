@@ -169,3 +169,24 @@ to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them 
 - **Cost** (desktop, software rendering, the same five places): about 39 ms a frame against 44 for the pixel version (one place, the
   tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
   memory. Not measured on the web build or a phone.
+
+## The Maze as an embroidered tapestry (ONE VIEW, waiting for the owner)
+
+Not in the game: the live Maze is unchanged. It is painted behind the shot script, from its own copy of the world
+(`tests/world_fixtures/maze_thread.json`): `tests/shot_maze.gd -- <dir> thread view`. Pictures:
+`docs/worlds/shots/maze/thread_one_view.jpg`, and `thread_heart_glimpse.jpg` for the red.
+
+- **The idea:** a mille-fleurs tapestry, the kind strewn with small flowers. Blue-green woven wool underfoot, padded hedges
+  worked all over in leaves, a madder-red panel at the heart. Past the last hedge the cloth stops: bare linen, with the rest
+  of the pattern still drawn on it.
+- **Everything is stitches** (`tools/threadart/stitch.py`): a length of wool, round, twisted, lit by which way it lies. Satin,
+  stem and fishbone stitch and French knots are all built from it. Baked by `tools/gen_maze_thread.py`.
+- **Floor and hedges are one shader** (`ThreadGround`, `assets/thread_ground.gdshader`): it is told only which crossings of the
+  maze's grid a hedge joins, so nothing is baked for the maze itself. The flowers lie in blocks drawn once.
+- **Everyone is re-sewn once** (`ScratchLook`, `actor_look.thread`, `assets/thread_actor.gdshader`): each colour's wool lies its own
+  way, and a face is worked finer.
+- **The twine is real twine**, held down by small stitches.
+- **Speed** (software rendering, 1280x720): 47 to 52 ms a frame against 57 to 61 now; about 30 MB more graphics memory.
+
+**Still to do if it's a yes:** the topiary redrawn by hand (these are the old outlines), the Mount, the hedge seed, what
+grows on the hedges through the week, butterflies, the clippings, hiding places measured again.
