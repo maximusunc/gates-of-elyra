@@ -607,6 +607,27 @@ as it's made, as one more small step. As more worlds get a medium of their own, 
 - **Poses:** walk (8), stand, sit, lie, hold. Sitting and lying must land where the current columns do (seats
   were tuned against them: `SIT_DROP`, `LIE_SHIFT`), or we retune the seats once.
 
+#### Phase 4 progress: the player's first pass (2026-12-23, to look at; nothing is in the game)
+
+`blender/elyra_player.py` (**Build player** in the Blender panel) makes a person the way the animals were made: from a real
+person's measurements, sculpted as continuous skins, moved by a real gait. `art-src/rig3d/player.blend`,
+`assets/rig3d/player.glb`, `data/rig3d/player.json`. The mannequin files are untouched.
+
+- **Skins, one inside another:** head, hands, hair, top, trousers and shoes are separate closed surfaces on one skeleton, so
+  another haircut or coat is another skin. Same bone names and sockets as the mannequin, plus `toes`.
+- **As tall as today's player** (26 px). `HEADS` at the top of the file says how many heads tall they are drawn (a grown-up
+  is about 7.5; today's player is about 2.5). It's set to 3.5; `player_heads.png` compares 3.5, 4.3 and 5.5.
+- **Poses:** walk (8), run (8), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
+  sit, lie, hold. A foot on the ground moves back exactly as fast as they go forward.
+- **Pace:** a stride of the walk covers 14.3 px and of the run 34.3. The game moves a player 118 px a second, which is 8 walking
+  strides a second (a blur) or 3.4 running ones. Today's sheet hides this by letting the feet slide.
+- **Known rough edges:** the eyes change shape by a pixel from frame to frame (they're modelled, then voted down to a few
+  pixels); lying seen from behind runs off the bottom of the cell; sitting and lying aren't matched to the seats yet.
+
+Pictures in `docs/rig3d-phase4/`: `player_shape.png`, `player_heads.png`, `player_poses.png`, `player_moving.gif`.
+
+**For the owner to decide:** the head size; what the player does at the game's normal speed; and the shape itself.
+
 ### Phase 5 — The live renderer in Godot
 
 `Rig3DSheets` behind the **same interface as `RigSheets`** (acquire a sheet or a still, the same queue, budget,

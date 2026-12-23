@@ -244,6 +244,8 @@ def even_weights(weights, names, across, quads, middle=0.016, rounds=8, most=4, 
     for _ in range(rounds):
         near = np.stack([np.bincount(a, w[b, i], len(w)) for i in range(w.shape[1])], 1) / n[:, None]
         w = 0.5 * w + 0.5 * near
+    if w.shape[1] <= most:
+        return w / w.sum(axis=1, keepdims=True)
     order = np.sort(w, axis=1)
     if soft:
         w = np.maximum(w - order[:, [-most - 1]], 0)

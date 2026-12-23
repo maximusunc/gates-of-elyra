@@ -1,0 +1,171 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-15, idle 16-31 (16 stands still), sit 32, lie 33, hold 34. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near.",
+  "model": "assets/rig3d/player.glb",
+  "cell": [
+    40,
+    40
+  ],
+  "density": 2,
+  "foot": 5,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "walk",
+      8
+    ],
+    [
+      "run",
+      8
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "sit",
+      1
+    ],
+    [
+      "lie",
+      1
+    ],
+    [
+      "hold",
+      1
+    ]
+  ],
+  "tones": {
+    "skin": {
+      "role": "skin",
+      "priority": 1,
+      "line": "skin_line",
+      "line_step": 0.05
+    },
+    "hand": {
+      "role": "skin",
+      "priority": 2,
+      "line": "skin_line",
+      "line_step": 0.03
+    },
+    "hair": {
+      "role": "hair",
+      "priority": 1,
+      "line": "hair_line",
+      "line_step": 0.04
+    },
+    "top": {
+      "role": "top",
+      "priority": 1,
+      "line": "top_line",
+      "line_step": 0.2
+    },
+    "sleeve": {
+      "role": "top",
+      "priority": 1,
+      "line": "top_line",
+      "line_step": -0.1,
+      "self_lines": true
+    },
+    "bottom": {
+      "role": "bottom",
+      "priority": 1,
+      "line": "bottom_line",
+      "line_step": 0.02,
+      "self_lines": true
+    },
+    "shoes": {
+      "role": "shoes",
+      "priority": 1,
+      "line": "outline",
+      "self_lines": true
+    },
+    "blush": {
+      "role": "blush",
+      "priority": 1,
+      "line": "skin_line"
+    },
+    "mouth": {
+      "role": "mouth",
+      "priority": 4,
+      "line": "skin_line"
+    },
+    "eyes": {
+      "role": "eye",
+      "priority": 6,
+      "line": "outline"
+    }
+  },
+  "variants": [
+    {
+      "name": "starter",
+      "skin": "#eec3a1",
+      "skin_line": "#c08a68",
+      "blush": "#e8a184",
+      "mouth": "#a0583c",
+      "hair": "#7a4a2e",
+      "hair_line": "#54301e",
+      "top": "#c9603d",
+      "top_line": "#8e3f28",
+      "bottom": "#4f6a8a",
+      "bottom_line": "#354a64",
+      "shoes": "#6b4630",
+      "eye": "#2a2030",
+      "outline": "#191419"
+    },
+    {
+      "name": "night",
+      "skin": "#7a4a2e",
+      "skin_line": "#54301e",
+      "blush": "#9a5638",
+      "mouth": "#3e2018",
+      "hair": "#2a2228",
+      "hair_line": "#171216",
+      "top": "#e0b04c",
+      "top_line": "#a87c2c",
+      "bottom": "#5a4a72",
+      "bottom_line": "#3e3252",
+      "shoes": "#e8dcc8",
+      "eye": "#191419",
+      "outline": "#191419"
+    },
+    {
+      "name": "moss",
+      "skin": "#d8a07a",
+      "skin_line": "#a87050",
+      "blush": "#d08864",
+      "mouth": "#8a4a34",
+      "hair": "#c8c4d4",
+      "hair_line": "#8e8aa0",
+      "top": "#5f8a5a",
+      "top_line": "#40623e",
+      "bottom": "#6e4e36",
+      "bottom_line": "#4c3524",
+      "shoes": "#3e2818",
+      "eye": "#2a2030",
+      "outline": "#191419"
+    }
+  ],
+  "out": "assets/pals/player_%d.png"
+}
