@@ -97,7 +97,7 @@ func _init() -> void:
 	failures += TestFacetLight.run_all()
 	failures += TestGwAlmanac.run_all()
 	failures += TestGlyphNotice.run_all()
-	failures += TestRuinLight.run_all()
+	failures += TestLitRoom.run_all()
 	failures += TestGlyphMap.run_all()
 	failures += TestGfWriter.run_all()
 	failures += TestDeviceLink.run_all()

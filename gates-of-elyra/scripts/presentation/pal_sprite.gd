@@ -37,6 +37,7 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
 	if tex == null:
 		return
+	var lit: Variant = ci.get_meta("lit_body") if ci.has_meta("lit_body") else null   # a room painted by light draws its own (LitFigure)
 	# A brick world draws everyone rebuilt out of bricks, at game size: a denser sheet is brought down first, so
 	# its cells are `dense` times smaller in the texture we get back.
 	var dense := 1
@@ -87,6 +88,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
 	if clock != null and not StrideClock.flight(cfg).is_empty():
 		offset.y += clock.height(cfg, moving and clock.in_air(cfg), t)   # a bird taking off, or landing
+	if lit != null:
+		(lit as LitFigure).pose_animal(col, row, flip, offset + Vector2(0.0, bounce), squash)
+		return
 	var at := cell_at(cfg, col, row)
 	var region := Rect2(float(at.x * fw) / dense, float(at.y * fh) / dense, float(fw) / dense, float(fh) / dense)
 	# A sheet with 2 pixels to a game pixel ("density": Bobbledown's smooth creatures, the animals baked from 3D

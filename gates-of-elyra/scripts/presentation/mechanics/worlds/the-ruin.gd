@@ -76,6 +76,9 @@ var _proc: Dictionary = {}        # { partner, way, start_x, apart }
 var _solo: Dictionary = {}        # { lane (the companion's), start_x, done }
 var _stone_entries: Array = []
 
+# the Gallery painted by light (LitRoom), where it's switched on
+var _lit: LitRoom
+
 # the grove
 var _grove: Dictionary = {}
 var _grove_center := Vector2.ZERO
@@ -124,6 +127,8 @@ func configure(data: Dictionary) -> void:
 	_build_grove()
 	_build_post()
 	_build_seats(data.get("seats", []))
+	if (DevMode.on and DevMode.lit_ruin) or OS.get_cmdline_user_args().has("--lit"):
+		show_lit(true)
 	_acc = TICK
 
 
@@ -1198,3 +1203,114 @@ func _on_world_event(event: String, payload: Dictionary) -> void:
 				_mine = true
 				if _marks != null:
 					_marks.visible = true
+
+
+# ── THE GALLERY, PAINTED BY LIGHT ────────────────────────────────────────────────────────────────────────
+# A trial (docs/world-mediums-design.md): the Gallery drawn as a picture whose lights burn as the world's own do. Off unless
+# Developer mode switches it on, and not in the web build, whose exports leave its pictures out.
+
+const LIT_ROOM := "gallery"
+
+
+## The Procession's stones glowing under the lit room's own.
+class LitStones extends Node2D:
+	var of: Views.FlagstoneView
+	var _any := false
+
+	func _process(_delta: float) -> void:
+		var any := false
+		for g in of.glow:
+			any = any or g > 0.0
+		if any or _any:
+			queue_redraw()
+		_any = any
+
+	func _draw() -> void:
+		for i in of.glow.size():
+			var g := of.glow[i]
+			if g > 0.0:
+				var c := RuProcession.stone_pos(i / 2, i % 2, of.cfg)
+				for k in 4:
+					var r := Vector2(24 - k * 4, 18 - k * 4)
+					draw_rect(Rect2(c - r * 0.5 - Vector2(2, 1), r + Vector2(4, 2)), Color(1.0, 0.58, 0.24, 0.11 * g))
+
+
+func lit_label() -> String:
+	if not LitRoom.ready_for(LIT_ROOM):
+		return ""
+	return "The Gallery as it was (dev)" if _lit != null else "The Gallery in new light (dev)"
+
+
+func toggle_lit() -> void:
+	show_lit(_lit == null)
+	DevMode.remember_lit_ruin(_lit != null)
+	if _lit != null and not _lit.stage.has_point(kit.player.position):
+		kit.hint("Switched on. It shows once you walk into the Gallery.")
+
+
+func put_lit_away() -> void:
+	show_lit(false)
+
+
+func lit_room() -> LitRoom:
+	return _lit
+
+
+func show_lit(on: bool) -> void:
+	if on == (_lit != null) or (on and not LitRoom.ready_for(LIT_ROOM)):
+		return
+	if not on:
+		_lit.put_away()
+		_lit = null
+		for s in _columns + [_rite_glow]:
+			if s != null:
+				(s as Sprite2D).z_index = 3
+		return
+	_lit = LitRoom.new()
+	_lit.name = "LitGallery"
+	_lit.level_of = _lit_level
+	_lit.flames_carried = _flames_about
+	_lit.things = kit.host.pickup_views
+	if kit.presence != null:
+		_lit.actors = kit.presence.remote_actors
+	kit.host.add_child(_lit)
+	var area := Rect2(480, 152, 992, 652)
+	_lit.setup(LIT_ROOM, area, kit.player, kit.companion, kit.world_art, kit.host.get_node_or_null("DayTint"))
+	if _stones != null:
+		var g := LitStones.new()
+		g.of = _stones
+		g.z_index = 1
+		g.material = CanvasItemMaterial.new()
+		(g.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_lit.add_child(g)
+	for s in _columns:
+		(s as Sprite2D).z_index = LitRoom.Z + 2
+
+
+## How brightly each of the lit room's lights burns, by the world's own state.
+func _lit_level(which: String) -> float:
+	if _by_id.has(which):
+		match _stage(_by_id[which]):
+			RuKeeping.Stage.COLD: return 0.0
+			RuKeeping.Stage.LOW: return 0.55
+		return 1.0
+	if which == "rite":
+		return 1.0 if _rite_until > local_ms() else 0.0
+	return 1.0
+
+
+## Every flame a companion is carrying: yours, and any friend's.
+func _flames_about() -> Array:
+	var out: Array = []
+	if carrying() and kit.companion != null:
+		out.append(_flame_at(kit.companion))
+	if kit.presence != null:
+		for a in kit.presence.remote_actors():
+			if a is CompanionView and (a as Node).has_node("CarriedLight"):
+				out.append(_flame_at(a))
+	return out
+
+
+func _flame_at(c: CompanionView) -> Array:
+	var face: Vector2 = c.velocity.normalized() if c.velocity.length() > 6.0 else c.reflection_pose().get("look", Vector2.DOWN)
+	return [c.position + face * 15.0, 26.0]

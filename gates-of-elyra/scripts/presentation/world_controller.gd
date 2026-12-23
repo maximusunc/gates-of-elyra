@@ -1598,6 +1598,9 @@ func _gather_gear_items() -> Array:
 		if _perspective != null:
 			items.append({ "id": "perspective", "label": "Top-down view (dev)" if _perspective.is_on() else "Inside view (dev)" })
 		items.append({ "id": "live_body", "label": "Companion from its sheet (dev)" if _companion.is_live_body() else "Companion drawn live (dev)" })
+		for d in _kit_dirs:
+			if d.has_method("lit_label") and d.lit_label() != "":
+				items.append({ "id": "lit_room", "label": d.lit_label() })
 		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
@@ -1715,6 +1718,10 @@ func _on_gear_item(id: String) -> void:
 		"dbg": _debug.toggle()
 		"perspective": _toggle_inside_view()
 		"live_body": _toggle_live_body()
+		"lit_room":
+			for d in _kit_dirs:
+				if d.has_method("toggle_lit"):
+					d.toggle_lit()
 		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 
@@ -1727,6 +1734,9 @@ func _on_dev_mode_changed(on: bool) -> void:
 	if _perspective != null and _perspective.is_on() != _perspective_by_default:
 		_perspective.set_on(_perspective_by_default)
 	_draw_companion_as_chosen()
+	for d in _kit_dirs:
+		if d.has_method("put_lit_away"):
+			d.put_lit_away()
 
 
 ## The dev inside view, on or off by hand (menu or P); developer mode remembers it for the next world.
@@ -2851,3 +2861,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_EXIT_TREE:
 		if _presence_dir != null:
 			_presence_dir.flush_save_on_exit()
+
+
+## What's lying about here to be picked up, as it's drawn.
+func pickup_views() -> Array:
+	return _harvest_dir.pickup_views()

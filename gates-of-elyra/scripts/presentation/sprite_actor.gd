@@ -30,6 +30,8 @@ static func draw_layers(ci: CanvasItem, layers: Array, params: Dictionary) -> vo
 ##   a rig sheet whose walk isn't built yet). Seats' lift and clip are in game pixels.
 ## `raw` draws `tex` as given, skipping the brick rebuild (portraits in panels).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary, raw := false) -> void:
+	if not raw and ci.has_meta("lit_body"):
+		return   # a room painted by light draws them itself (LitFigure)
 	if not raw and ci.has_meta("brick_cell"):
 		# A brick world draws everyone rebuilt out of bricks, at game size (a 2x sheet is brought down first).
 		var shrink := roundi(1.0 / float(cfg.get("scale", 1.0)))
