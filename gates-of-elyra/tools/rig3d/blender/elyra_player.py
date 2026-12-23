@@ -239,8 +239,8 @@ class Step:
         """(f, z, pitch, toes) of the ankle, s through its time on the ground: it goes back exactly as fast as they go
         forward, rolling from the heel, over the flat foot, off the ball."""
         f = self.ahead + (self.behind - self.ahead) * s
-        roll_on, roll_off = max(0.0, 1 - s / self.flat[0]), max(0.0, (s - self.flat[1]) / (1 - self.flat[1]))
-        pitch = self.land * roll_on ** 2 + self.off * roll_off ** 2      # already turning as it leaves
+        roll_on, roll_off = min(1.0, s / self.flat[0]), max(0.0, (s - self.flat[1]) / (1 - self.flat[1]))
+        pitch = self.land * (1 - roll_on ** 2 * (3 - 2 * roll_on)) + self.off * roll_off ** 2      # already turning as it leaves
         ankle, ball = np.array(J["ankle"]), np.array(J["ball"])
         about = ball if pitch > 0 else np.array([ankle[0] - HEEL, ankle[1], 0.0])
         p = about + tip(pitch) @ (ankle - about) - ankle
@@ -270,9 +270,9 @@ STEPS = {
     "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.16, 0.52),
                  [(0.28, -0.170, 0.175, 48), (0.60, 0.050, 0.150, 8), (0.85, 0.185, 0.130, -16)]),
     # The game's speed is a sprint for someone this small, so the run is a bound: a short push, then a long time in the air,
-    # which covers enough ground that the legs needn't scurry. In the air the leg swings by its joints (RUN_SWING)
-    "run": Step(0.13, 0.100, -0.240, 0, 34, (0.01, 0.30), [],
-                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (39)
+    # which covers enough ground that the legs needn't scurry. It lands on the heel, toes up. In the air the leg swings by its joints (RUN_SWING)
+    "run": Step(0.13, 0.140, -0.240, -30, 30, (0.50, 0.50), [],
+                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (43)
 }
 
 
@@ -291,15 +291,15 @@ def walk(a, t):
 
 
 # the running leg through the air: (how far through, thigh, knee bend, heel up), between leaving the ground and landing
-RUN_SWING = [(0.36, 8, 96, 78), (0.66, 48, 66, 14)]
+RUN_SWING = [(0.36, 8, 96, 78), (0.70, 50, 50, -14)]
 
 
 def _run_body(a, t):
     """The run without its legs. The elbows are bent square as a hand comes forward and nearly straight as it goes back
     (owner, 2026-12-23)."""
     fwd = math.cos(2 * math.pi * (t - 0.0))
-    air = -math.cos(4 * math.pi * (t - 0.07))              # -1 in the middle of each push, 1 at the top of each bound
-    b = Pose(a, (0.0, 0.008 * _sin(t), -0.018 + 0.040 * air))
+    air = -math.cos(4 * math.pi * (t - 0.10))              # -1 in the middle of each push, 1 at the top of each bound
+    b = Pose(a, (0.0, 0.008 * _sin(t), 0.012 + 0.036 * air))
     b.trunk(turn(-10 * fwd) @ roll(3 * _sin(t)) @ tip(8), turn(-1 * fwd) @ tip(9), turn(11 * fwd) @ roll(-1.5 * _sin(t)) @ tip(10),
             turn(4 * fwd) @ tip(8), tip(3 - 3 * air))
     for s, k in (("L", 1), ("R", -1)):
