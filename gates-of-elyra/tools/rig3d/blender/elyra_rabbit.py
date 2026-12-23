@@ -15,7 +15,7 @@ import numpy as np
 import elyra_quadruped
 from elyra_quadruped import Body, _sin, _smooth, roll, tip, turn
 
-SCALE = 1.75          # Blender units a metre: bigger than life beside the cat, as the drawn rabbit was
+SCALE = 1.30          # Blender units a metre: bigger than life, but clearly smaller than the cat beside it (owner, 2026-12-23)
 SHIFT = -0.012        # metres forward, so it turns about the middle of its body
 VOXEL = 0.0031        # the skin's fineness, in metres
 
