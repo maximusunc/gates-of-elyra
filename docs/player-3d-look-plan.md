@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 3 built, step 3 to try on a phone; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 3 built, step 3 fast enough on the owner's phone; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -70,7 +70,7 @@ one player, worked out from the picture sizes (the same in every style):
 
 So you would get everything, other people the middle set, and a packed Lingerlong the small one.
 
-**Not known yet:** how long a sheet takes to draw on a real phone. Step 3's try-it page measures it.
+**How long a sheet takes to draw on a real phone:** measured in step 3, and it's quick enough.
 
 ## The steps
 
@@ -80,7 +80,7 @@ The three things that could sink it come first. Each step ends with pictures or 
    running and sitting, beside today's drawing of the same person.
 2. **Bodies: done** (results below). The five sliders: short, tall, slight, sturdy and round-bellied players standing,
    running and sitting, all in the same sweater.
-3. **Drawing it in the game's engine: built, waiting for a phone's numbers** (results below). The live version, in all five styles, building sheets a few pictures at a time. Measured in a
+3. **Drawing it in the game's engine: built, and fast enough on the owner's iPhone** (results below). The live version, in all five styles, building sheets a few pictures at a time. Measured in a
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
 4. **Faces and hair.** All the eyes, mouths, ears, head shapes and hairstyles.
@@ -153,18 +153,31 @@ shortest player's legs would then turn over about twice as fast.
 
 | | Shots | Memory | At 60 frames a second, no sooner than |
 |---|---|---|---|
-| **You** (everything) | 43 | 5.0 MB | 0.7 s |
-| **Someone else** | 16 | 1.9 MB | 0.3 s |
-| **Someone in a packed crowd** (three directions) | 12 | 0.9 MB | 0.2 s |
-| **30 new people at once** | 480 | 57 MB | all standing in 0.5 s, all finished in 8 s |
+| **You** (everything) | 44 | 5.0 MB | 0.7 s |
+| **Someone else** (five directions) | 17 | 1.9 MB | 0.3 s |
+| **Someone in a packed crowd** (three directions) | 13 | 0.9 MB | 0.2 s |
+| **30 new people at once, five directions** | 510 | 57 MB | all standing in 0.5 s, all finished in 8.5 s |
+| **30 new people at once, three directions** | 390 | 26 MB | all standing in 0.5 s, all finished in 6.5 s |
 
 **Measured in a browser here:** the game's own script costs **about 0.4 ms a shot**, of the 16.7 ms a frame has. That part isn't a worry.
 
-**Not known until a phone tries it:** the graphics chip's share. This computer has no graphics chip, so its browser imitates one in
-software, far slower than a phone: 27 to 101 ms a shot. Those numbers say nothing about a phone.
+**Measured on the owner's iPhone** (iOS 18.7, a 2202 x 945 picture, in the Claude app):
 
-**One thing to plan for:** the first picture in a style takes longer, because the browser prepares its shaders then: up to half a second
-for Pixel here. In the game that should happen behind the loading screen.
+| | |
+|---|---|
+| A shot, script and graphics chip together | 2 ms (Soft, Button), 3 ms (Storybook, Inked), 4 ms (Pixel) |
+| A frame while 30 new people are being made | 16.7 ms, the slow ones too: a steady 60 a second |
+| You: standing, everything | 0.02 s, 0.73 s |
+| 30 new people (three directions each): all standing, everything | 0.5 s, 6.5 s |
+| The first shot in a style | 16 to 23 ms: about one frame |
+
+That phone's browser only tells time to the millisecond, so the shots are rounded. One shot a frame stays the pace. An older or cheaper phone hasn't
+been tried, and nor has a real world being drawn at the same time (step 7).
+
+This computer has no graphics chip, so its own browser's 27 to 101 ms a shot say nothing about a phone.
+
+**One thing to plan for:** the first picture in a style takes longer, because the browser prepares its shaders then: about one
+frame on the iPhone, up to half a second for Pixel on this computer. In the game it should still happen behind the loading screen.
 
 **The try-it page** (`tools/rig3d/try_player.py` makes it) is a small separate program, not the game: about 10 MB. Tap the grass to run,
 change style, add up to 60 people, and press **Measure this device** (about 25 seconds) for that phone's numbers.
