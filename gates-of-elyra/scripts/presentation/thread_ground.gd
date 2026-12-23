@@ -27,7 +27,7 @@ static func wanted(style: ArtStyle) -> bool:
 	return String(style.entity("ground").get("render", "")) == "thread"
 
 
-## shapes = { hedges: [{ a, b, t }], heart: Rect2, props: [{ position }] }
+## shapes = { hedges: [{ a, b, t }], heart: Rect2, props: [{ position }], clear: [[x, y, r]] (no flowers there) }
 func build(bounds: Rect2, style: ArtStyle, shapes: Dictionary) -> void:
 	show_behind_parent = true
 	_rect = bounds.grow(MARGIN)
@@ -122,6 +122,8 @@ func _plant(cloth: Rect2, tex: Texture2D, g: Dictionary, shapes: Dictionary) -> 
 				var near := false
 				for p in shapes.get("props", []):
 					near = near or WorldData.to_vec2(p["position"]).distance_squared_to(at) < 420.0
+				for c in shapes.get("clear", []):
+					near = near or Vector2(float(c[0]), float(c[1])).distance_to(at) < float(c[2])
 				if not near:
 					var key := Vector2i((at / BLOCK).floor())
 					if not blocks.has(key):

@@ -811,6 +811,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`GritGround.chalk()`: a colour's alpha is how many grains it catches). One low sun in the west, so no day cycle. Everyone
 > is redrawn by the same step (`actor_look.grit`, `assets/grit_actor.gdshader`). `@3x` art in `assets/sprites/grit/`. Look with
 > `tests/shot_hollowsong.gd`.
+> **The Maze is an embroidered tapestry:** woven wool strewn with small flowers, padded hedges worked in leaves, a red panel at the
+> heart, bare linen past the edge. Floor and hedges are one shader told only which crossings of the grid a hedge joins
+> (`ThreadGround`, `assets/thread_ground.gdshader`; `ground` render `"thread"`; hedges must stand on a square grid); everyone redrawn
+> by the same step (`actor_look.thread`, `assets/thread_actor.gdshader`). Art is built only of single stitches (`tools/threadart/`),
+> `@3x` in `assets/sprites/thread/`, from `tools/gen_maze_thread.py`. Look with `tests/shot_maze.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

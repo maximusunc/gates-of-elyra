@@ -435,9 +435,29 @@ def living(grid):
 
     items = [{"id": 1240, "key": "mz_clippings", "name": "Hedge Clippings", "category": "material",
               "color": [0.42, 0.62, 0.34], "sell": 1}]
-    art = {"entities": {
-        "props": {"extra_types": ["mz_board", "mz_reel", "mz_mount", "mz_bench"], "unseen": ["mz_topiary"]},
-    }}
+    # the maze is an embroidered tapestry (docs/world-mediums-design.md); baked by gates-of-elyra/tools/gen_maze_thread.py
+    thread = "res://assets/sprites/thread/"
+    art = {
+        "palette": {"ground_top": [0.12, 0.25, 0.27], "ground_bottom": [0.12, 0.25, 0.27], "shadow": [0.05, 0.06, 0.09],
+                    "rim": [1.0, 0.95, 0.82]},
+        "light": {"shadow_alpha": 0.0, "rim_strength": 0.0},
+        "actor_look": {"thread": {}},
+        "daycycle": {"enabled": False},
+        "entities": {
+            "ground": {"render": "thread", "weave": thread + "weave.png", "linen": thread + "linen.png",
+                       "top": thread + "hedge_top@3x.png", "face": thread + "hedge_face@3x.png",
+                       "plants": thread + "plants@3x.png", "heart": "heart"},
+            "portal": {"render": "sprite", "frame": thread + "portal_frame@3x.png", "swirl": thread + "portal_swirl@3x.png",
+                       "runes": thread + "portal_ring@3x.png", "anchor_y": 71, "fps": 5.0, "motes": 0, "halo": False},
+            "props": {"prefix": thread + "prop_",
+                      "extra_types": ["mz_board", "mz_reel", "mz_mount", "mz_bench", "hedge_seed"], "unseen": ["mz_topiary"]},
+            "understory": {"density": 0.0},
+            "ambient_life": {"clouds": {"count": 0}, "leaves": {"rate": 0}, "fireflies": {"count": 0},
+                             "butterflies": {"count": 5, "picture": thread + "butterfly@3x.png",
+                                             "colors": [[0.98, 0.90, 0.72], [0.96, 0.78, 0.36], [0.92, 0.56, 0.50],
+                                                        [0.74, 0.62, 0.86]]}},
+        },
+    }
     # keep the understory's bushes off the Mount, the benches, the reel and the topiary
     clear = [[mount[0], mount[1] - 18, 46], [se[0], se[1] + 14, 34], [reel[0], reel[1], 26], [board[0], board[1], 22]]
     clear += [[t["at"][0], t["at"][1], 30] for t in tops]
@@ -488,23 +508,18 @@ def main():
         "bounds": {"min": [round(-half, 1), round(-half, 1)], "max": [round(half, 1), round(half, 1)]},
         "music": {"track": "res://assets/music/maze.ogg", "volume_db": -22},  # tools/music/scores/maze.score
         "collision": {"body_radius": 6, "margin": 2},
-        "ground_color": [0.40, 0.52, 0.34],
+        "ground_color": [0.12, 0.25, 0.27],
         "atmosphere": {
-            "day_tint": [1.02, 1.0, 0.92],
-            "vignette": {"strength": 0.30, "color": [0.05, 0.08, 0.05]},
+            "day_tint": [1.0, 1.0, 1.0],
+            "region_tint_alpha": 0.0,
+            "vignette": {"strength": 0.22, "color": [0.08, 0.05, 0.07]},
             "wind": {"strength": 1.8, "speed": 1.0},
-            "ground_noise": {"contrast": 0.12, "tint": [0.28, 0.40, 0.24]},
-            "pollen": {"amount": 22, "color": [0.86, 0.94, 0.74]},
+            "pollen": {"amount": 0},
             "glow": {"pulse_speed": 1.3},
         },
         "player_spawn": [round(spawn_x, 1), round(spawn_y, 1)],
         "companion_spawn": [round(spawn_x - 26, 1), round(spawn_y - 18, 1)],
         "hedges": hedges,
-        "flowers": [
-            [round(cx_world - 30, 1), round(cy_world + 26, 1), 0.95, 0.85, 0.40],
-            [round(cx_world + 32, 1), round(cy_world + 20, 1), 0.92, 0.62, 0.30],
-            [round(cx_world - 18, 1), round(cy_world - 30, 1), 0.70, 0.55, 0.85],
-        ],
         "props": life_props,
         "items": items,
         "seats": seats,

@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev tool: screenshot LIVING IN THE MAZE (docs/worlds/maze.md). Needs a real renderer (not --headless):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_maze.gd -- <out_dir> [scene ...]
-## Scenes: gate (the reel and the board, a friend's twine leading off), topiary (a fresh-clipped fox at a dead end),
+## Scenes: view (the gate, a friend's twine and a clipped fox), shapes (all five animals), bench (sat at the heart), gate (the reel and the board, a friend's twine leading off), topiary (a fresh-clipped fox at a dead end),
 ## shaggy (the same, most of a day on), block (an overgrown one), twine (strands in the corridors), heart (the
 ## Mount, the benches), mount (the view risen from the top), bloom (the hedges at the end of the week), shoots (mid-week).
 ## Add "ui" to keep the HUD.
@@ -15,7 +15,6 @@ var _frames := 0
 var _out := "user://"
 var _scenes: Array = []
 var _keep_ui := false
-var _fixture := "res://tests/world_fixtures/maze.json"   # "thread": the maze embroidered (one view, to be judged)
 var _at := -1
 var _start := 0
 
@@ -29,15 +28,13 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			if args[i] == "ui":
 				_keep_ui = true
-			elif args[i] == "thread":
-				_fixture = "res://tests/world_fixtures/maze_thread.json"
 			else:
 				_scenes.append(args[i])
 		if _scenes.is_empty():
 			_scenes = ["gate", "topiary", "heart", "mount", "bloom"]
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
-		net.prime_world_spec(ID, WorldData.load_json(_fixture))
+		net.prime_world_spec(ID, WorldData.load_json("res://tests/world_fixtures/maze.json"))
 		router.current_world = ID
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -118,7 +115,7 @@ func _next() -> void:
 	mz.force_week(0)
 	mz.twine_view().clear_points()
 	mz.twine_view().rebuild(0)
-	var spec: Dictionary = WorldData.load_json(_fixture)
+	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/maze.json")
 	var life: Dictionary = spec["mz_life"]
 	var tops: Array = life["topiary"]["spots"]
 	match String(_scenes[_at]):
@@ -130,6 +127,15 @@ func _next() -> void:
 			mz._on_world_event("topiary", { "n": 10, "shape": "fox", "by": "friend", "name": "Mossy Wren", "left_ms": 72000000, "life_ms": 72000000 })
 			_world._companion.instruct_form("fox")
 			_stand(Vector2(62, 896), Vector2(104, 900))
+		"shapes":   # the five animals in a row (they never stand like this): every clipping, seen together
+			var k := 0
+			for t in mz.topiary():
+				if k >= 5:
+					break
+				mz._on_world_event("topiary", { "n": k, "shape": ["cat", "fox", "rabbit", "bird", "wolf"][k], "by": "friend", "name": "Mossy Wren", "left_ms": 72000000, "life_ms": 72000000 })
+				(t["view"] as Node2D).position = Vector2(-120 + 60 * k, 60)
+				k += 1
+			_stand(Vector2(0, 90), Vector2(30, 96))
 		"topiary", "shaggy", "block":
 			var s: Dictionary = tops[4]
 			var at := WorldData.to_vec2(s["at"])
@@ -144,6 +150,8 @@ func _next() -> void:
 			_twine("friend", "Mossy Wren", 2, _path([Vector2(0, 700), Vector2(0, 600), Vector2(100, 600), Vector2(100, 500)]))
 			_twine("me", "Me", 4, _path([Vector2(-100, 700), Vector2(-100, 600), Vector2(-200, 600)]), 40)
 			_stand(Vector2(0, 640), Vector2(-20, 650))
+		"bench":
+			_stand(Vector2(82, 102), Vector2(60, 100))
 		"heart":
 			_stand(Vector2(60, 10), Vector2(40, 26))
 		"mount":

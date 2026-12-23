@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5n0k1k82lvqd"
-path="res://.godot/imported/prop_mz_mount_base.png-a4d068b0fa775e52e79237977637ac3c.ctex"
+uid="uid://b0jap7h8m3twi"
+path="res://.godot/imported/prop_mz_mount_base@3x.png-056adeef82730eca1343851e70fe8f5d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/prop_mz_mount_base.png"
-dest_files=["res://.godot/imported/prop_mz_mount_base.png-a4d068b0fa775e52e79237977637ac3c.ctex"]
+source_file="res://assets/sprites/thread/prop_mz_mount_base@3x.png"
+dest_files=["res://.godot/imported/prop_mz_mount_base@3x.png-056adeef82730eca1343851e70fe8f5d.ctex"]
 
 [params]
 

@@ -713,11 +713,6 @@ func _build_facet_ground(_data: Dictionary) -> void:
 		"regions": _region_tints, "region_alpha": _region_tint_alpha })
 
 
-## What this world's art direction says of `name` ({} if nothing): for a world's own director.
-func art_entity(name: String) -> Dictionary:
-	return _style.entity(name) if _style != null else {}
-
-
 ## Lingerlong's plaza ground, if this world has one (so its wading rings and its evening can be handed to it).
 func plaza_ground() -> PlazaGround:
 	return _plaza
@@ -861,7 +856,8 @@ func _build_thread_ground(data: Dictionary) -> void:
 	for r in data.get("regions", []):
 		if String(r.get("id", "")) == String(_style.entity("ground").get("heart", "")):
 			heart = Rect2(WorldData.to_vec2(r["min"]), WorldData.to_vec2(r["max"]) - WorldData.to_vec2(r["min"]))
-	_thread.build(_bounds, _style, { "hedges": _hedges, "heart": heart, "props": data.get("props", []) + data.get("portals", []) })
+	_thread.build(_bounds, _style, { "hedges": _hedges, "heart": heart, "props": data.get("props", []) + data.get("portals", []),
+		"clear": data.get("understory_clear", []) })
 
 
 func _build_pixel_ground(data: Dictionary) -> void:

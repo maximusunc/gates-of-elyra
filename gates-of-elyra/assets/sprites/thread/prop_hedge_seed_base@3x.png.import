@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6t02wc8au7va"
-path="res://.godot/imported/mz_sprigs.png-c7b08394d65ad56186e85406792538fa.ctex"
+uid="uid://8cighnd5p4on"
+path="res://.godot/imported/prop_hedge_seed_base@3x.png-25f470693ecba8ecdf4b2471dc2fd54b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/mz_sprigs.png"
-dest_files=["res://.godot/imported/mz_sprigs.png-c7b08394d65ad56186e85406792538fa.ctex"]
+source_file="res://assets/sprites/thread/prop_hedge_seed_base@3x.png"
+dest_files=["res://.godot/imported/prop_hedge_seed_base@3x.png-25f470693ecba8ecdf4b2471dc2fd54b.ctex"]
 
 [params]
 

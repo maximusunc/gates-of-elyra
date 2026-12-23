@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c80heny3t8yfh"
-path="res://.godot/imported/mz_topiary.png-ea331d37e07694d383893474fedfce42.ctex"
+uid="uid://djfpqppeptxns"
+path="res://.godot/imported/butterfly@3x.png-4698e38e5afedc182540449c948008f9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/mz_topiary.png"
-dest_files=["res://.godot/imported/mz_topiary.png-ea331d37e07694d383893474fedfce42.ctex"]
+source_file="res://assets/sprites/thread/butterfly@3x.png"
+dest_files=["res://.godot/imported/butterfly@3x.png-4698e38e5afedc182540449c948008f9.ctex"]
 
 [params]
 

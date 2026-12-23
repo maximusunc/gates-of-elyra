@@ -16,9 +16,11 @@
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **Stillglass is a glass painting**, and it's built (below).
 - **Ebbmere is watercolour**, and it's built (below).
+- **Hollowsong is chalk pastel on sandpaper**, and it's built (below).
+- **The Maze is an embroidered tapestry**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere and Hollowsong were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere, Hollowsong and the Maze were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -26,7 +28,7 @@
 | Steamhollow | **ink wash, bright (built)** | the mist is bare paper |
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
-| The Maze | embroidered tapestry | the twine, the hedges |
+| The Maze | **embroidered tapestry (built)** | the twine, the hedges |
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
@@ -170,23 +172,28 @@ to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them 
   tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
   memory. Not measured on the web build or a phone.
 
-## The Maze as an embroidered tapestry (ONE VIEW, waiting for the owner)
+## How the Maze does it (embroidered tapestry, built)
 
-Not in the game: the live Maze is unchanged. It is painted behind the shot script, from its own copy of the world
-(`tests/world_fixtures/maze_thread.json`): `tests/shot_maze.gd -- <dir> thread view`. Pictures:
-`docs/worlds/shots/maze/thread_one_view.jpg`, and `thread_heart_glimpse.jpg` for the red.
+A **mille-fleurs tapestry**, the old kind strewn with little flowers, because the maze is already about thread: judged in one view
+(the gate), then a yes to the whole world. `docs/worlds/shots/maze/` has the pictures; take them again with
+`tests/shot_maze.gd -- <dir> <scenes>`.
 
-- **The idea:** a mille-fleurs tapestry, the kind strewn with small flowers. Blue-green woven wool underfoot, padded hedges
-  worked all over in leaves, a madder-red panel at the heart. Past the last hedge the cloth stops: bare linen, with the rest
-  of the pattern still drawn on it.
+- **The cloth:** blue-green woven wool in the corridors, a madder-red panel at the heart, padded hedges worked all over in leaves.
+  Past the last hedge the cloth stops: bare linen, with the rest of the pattern still drawn on it.
 - **Everything is stitches** (`tools/threadart/stitch.py`): a length of wool, round, twisted, lit by which way it lies. Satin,
-  stem and fishbone stitch and French knots are all built from it. Baked by `tools/gen_maze_thread.py`.
+  stem and fishbone stitch and French knots are all built from it. Shapes are never filled with flat colour.
 - **Floor and hedges are one shader** (`ThreadGround`, `assets/thread_ground.gdshader`): it is told only which crossings of the
   maze's grid a hedge joins, so nothing is baked for the maze itself. The flowers lie in blocks drawn once.
 - **Everyone is re-sewn once** (`ScratchLook`, `actor_look.thread`, `assets/thread_actor.gdshader`): each colour's wool lies its own
   way, and a face is worked finer.
-- **The twine is real twine**, held down by small stitches.
-- **Speed** (software rendering, 1280x720): 47 to 52 ms a frame against 57 to 61 now; about 30 MB more graphics memory.
-
-**Still to do if it's a yes:** the topiary redrawn by hand (these are the old outlines), the Mount, the hedge seed, what
-grows on the hedges through the week, butterflies, the clippings, hiding places measured again.
+- **The twine is real twine**, held down by small stitches, still in each person's colour.
+- **The topiary is new**, not the old outlines: a cat and a fox sitting, a rabbit crouched, a bird perched, a wolf standing. Each is
+  built of clipped lumps that catch the light, and goes from neat to ragged as it grows out. They look out at whoever comes.
+- **The hedge's week:** shoots, honeysuckle in bud and in flower and dog-roses, bigger than the old ones so you notice them.
+- **Butterflies** are stitched too (`AmbientLife`'s butterflies can take a `picture`, dyed per butterfly).
+- **Art:** `gates-of-elyra/tools/gen_maze_thread.py` over `tools/threadart/` (name pieces to bake only those), in
+  `assets/sprites/thread/`. The old pixel art is gone; the bag's and the Use button's pictures keep it, and the keepsake at home is
+  unchanged. Every hedge, the way to the heart and every rule are as they were. The light no longer moves through the day, and the
+  drifting pollen, falling leaves and cloud shadows are gone.
+- **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
+  the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.

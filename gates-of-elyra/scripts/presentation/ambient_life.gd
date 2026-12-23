@@ -7,7 +7,7 @@ extends Node2D
 ## or touches game logic — a friend sees their own butterflies, which is fine for atmosphere.
 ##
 ## Tuned by the art direction's "ambient_life" entity (a world's art block can override it):
-##   butterflies { count, colors }   — flutter about near the camera, rest now and then; fade at dusk
+##   butterflies { count, colors, picture: a strip of three frames (open, half, shut), dyed per butterfly }   — flutter about near the camera, rest now and then; fade at dusk
 ##   fireflies   { count, color, always } — blink on as dusk deepens (always: a night world keeps them)
 ##   clouds      { count, alpha, speed }  — huge soft shadows drifting with the wind across the world
 ##   leaves      { rate, colors }         — leaves let go of on-screen trees, flutter down, settle, fade
@@ -29,6 +29,7 @@ var _bf_cfg: Dictionary = {}
 var _ff_cfg: Dictionary = {}
 var _cloud_cfg: Dictionary = {}
 var _leaf_cfg: Dictionary = {}
+var _bf_tex: Texture2D = null
 var _butterflies: Array = []  # [{ pos, ang, speed, rest, phase, color }]
 var _fireflies: Array = []    # [{ pos, home, phase }]
 var _night := 0.0             # Dozewood's Deep Night (set_night): more fireflies, brighter
@@ -48,6 +49,9 @@ func setup(bounds: Rect2, style: ArtStyle, tree_positions: PackedVector2Array, w
 	_shadow = style.color("shadow")
 	var cfg: Dictionary = style.entity("ambient_life")
 	_bf_cfg = cfg.get("butterflies", {})
+	if _bf_cfg.has("picture"):
+		_bf_tex = load(String(_bf_cfg["picture"]))
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_ff_cfg = cfg.get("fireflies", {})
 	_cloud_cfg = cfg.get("clouds", {})
 	_leaf_cfg = cfg.get("leaves", {})
@@ -313,6 +317,9 @@ func _draw_ray_fly(p: Vector2, c: Color, k: float, phase: float) -> void:
 
 
 func _draw_butterfly(b: Dictionary, alpha: float) -> void:
+	if _bf_tex != null:
+		_draw_pictured_butterfly(b, alpha)
+		return
 	var p: Vector2 = (b["pos"] as Vector2).round()
 	var resting := float(b["rest"]) > 0.0
 	var bob := 0.0 if resting else roundf(sin(_time * 7.0 + float(b["phase"])) * 1.5)
@@ -332,3 +339,15 @@ func _draw_butterfly(b: Dictionary, alpha: float) -> void:
 		draw_rect(Rect2(q + Vector2(-1, -3), Vector2(1, 3)), c)
 		draw_rect(Rect2(q + Vector2(1, -3), Vector2(1, 3)), c)
 	draw_rect(Rect2(q + Vector2(0, -1), Vector2(1, 3)), body)
+
+
+func _draw_pictured_butterfly(b: Dictionary, alpha: float) -> void:
+	var resting := float(b["rest"]) > 0.0
+	var beat := _time * (3.0 if resting else 15.0) + float(b["phase"])
+	var cell := Vector2(_bf_tex.get_height(), _bf_tex.get_height())
+	var size := cell * HiArt.scale_of(_bf_tex.resource_path)
+	var from := Rect2(Vector2(cell.x * [0, 1, 2, 1][posmod(int(floor(beat * 4.0 / TAU)), 4)], 0), cell)
+	var p: Vector2 = b["pos"]
+	var up := 1.0 if resting else 7.0 + sin(beat * 0.45) * 1.5
+	draw_texture_rect_region(_bf_tex, Rect2(p + Vector2(2, 3) - size * 0.4, size * 0.8), from, Color(_shadow.r, _shadow.g, _shadow.b, 0.35 * alpha))
+	draw_texture_rect_region(_bf_tex, Rect2(p - Vector2(0, up) - size * 0.5, size), from, Color(b["color"], alpha))
