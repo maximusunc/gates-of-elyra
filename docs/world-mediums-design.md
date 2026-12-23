@@ -197,3 +197,18 @@ A **mille-fleurs tapestry**, the old kind strewn with little flowers, because th
   drifting pollen, falling leaves and cloud shadows are gone.
 - **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
   the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.
+
+## The Ruin as an old engraving: ONE VIEW, waiting for the owner
+
+One room (the Gallery) is drawn this way, behind the shot script only. The live Ruin is unchanged.
+Pictures: `docs/worlds/shots/the-ruin/etch_one_view.jpg` and `etch_one_view_dark.jpg` (the same room nearly pitch black).
+
+- **There is never a grey:** every shade is cut lines, which swell, cross, or break into dots. Aged paper, sepia-black ink, thin
+  hand-tinted washes a little out of register.
+- **The dark is more lines, and a flame wipes them back to bare paper.** This would replace the Ruin's grey gloom
+  (`MistVeil`, fog `"medium": "etch"`, `set_gloom`; `assets/etch_dark.gdshader`).
+- **Everyone is cut by the same step** (`ScratchLook`, `actor_look.etch`): full warm colour, lines across clothes and fur, a clean face.
+- Look with `tests/shot_ruin_living.gd -- <dir> etch gallery` (add `dark`). Art: `tools/gen_ruin_etch.py` over `tools/etchart/`.
+- **Cost so far** (desktop, software rendering, four places): 54 to 64 ms a frame against 40 to 48 for the pixel Ruin, and about 53 MB
+  more graphics memory. To be brought down before it goes live.
+- **Not drawn yet:** the other doors, plates, reliefs, ember, brazier, pool, statue, the wood outside, and the small finds on the floor.

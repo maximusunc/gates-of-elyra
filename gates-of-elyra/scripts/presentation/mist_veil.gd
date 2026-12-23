@@ -51,6 +51,9 @@ const SCRATCH_SHADER := preload("res://assets/scratch_dark.gdshader")
 ## paper tile), "tile" (world px it covers); a lamp's colour is `warm`.
 const INK_SHADER := preload("res://assets/ink_mist.gdshader")
 const INK_PAPER_SHADER := preload("res://assets/ink_paper.gdshader")
+## The dark of an engraved world ("medium": "etch", the Ruin): the light is measured as for a scratchboard, then cut over the
+## view as lines, closer and crossed where it is darker. Its own keys: "gap" (px between lines), and the scratch medium's.
+const ETCH_DARK_SHADER := preload("res://assets/etch_dark.gdshader")
 const HARD_MAX_LIGHTS := 8
 ## Default world px per fog texel. The mist is soft, so it is rendered small into an off-screen
 ## SubViewport and stretched over the view with smooth filtering: the shader runs once per texel, not
@@ -82,6 +85,8 @@ var _clear := 60.0
 var _fade := 210.0
 var _lantern_clear := 156.0
 var _lantern_fade := 330.0
+var _gloom := -1.0
+var _dark := Color(0.1, 0.1, 0.12)   # (etch) what is left of the light at full gloom
 var _lamp := 0.0
 var _lamp_target := 0.0
 var _enabled := true
@@ -124,7 +129,8 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fog.color = Color.WHITE
 	_mat = ShaderMaterial.new()
-	_scratch = String(cfg.get("medium", "")) == "scratch"
+	var etch := String(cfg.get("medium", "")) == "etch"
+	_scratch = etch or String(cfg.get("medium", "")) == "scratch"   # (both measure the light itself, in colour)
 	var ink := String(cfg.get("medium", "")) == "ink"
 	_mat.shader = SCRATCH_SHADER if _scratch else (INK_SHADER if ink else SHADER)
 	_fog.material = _mat
@@ -149,6 +155,12 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 		_ink.set_shader_parameter("tile", float(cfg.get("tile", 384.0)))
 		_ink.set_shader_parameter("stain", WorldData.to_color(cfg.get("warm", [1.0, 0.62, 0.30])))
 		_rect.material = _ink
+	if etch:
+		_ink = ShaderMaterial.new()
+		_ink.shader = ETCH_DARK_SHADER
+		_ink.set_shader_parameter("light", _sub.get_texture())
+		_ink.set_shader_parameter("gap", float(cfg.get("gap", 1.9)))
+		_rect.material = _ink
 	add_child(_rect)
 	_clear = float(cfg.get("clear_radius", 60.0))
 	_fade = float(cfg.get("fade_radius", 210.0))
@@ -166,6 +178,8 @@ func setup(cfg: Dictionary, data: Dictionary, player: Node2D, walkers: Callable,
 	_mat.set_shader_parameter("swirl", float(cfg.get("swirl", 0.35)))
 	_mat.set_shader_parameter("noise_scale", float(cfg.get("noise_scale", 0.011)))
 	_mat.set_shader_parameter("light_clear", float(cfg.get("light_clear", 0.9)))
+	if etch:
+		_dark = WorldData.to_color(cfg.get("ambient", [0.1, 0.1, 0.12]))
 	_drift_dir = WorldData.to_vec2(cfg.get("drift", [7.0, 3.0]))
 	_fade_in = maxf(0.0, float(cfg.get("fade_in", 2.5)))
 	_max_lights = clampi(int(cfg.get("max_lights", HARD_MAX_LIGHTS)), 1, HARD_MAX_LIGHTS)
@@ -271,6 +285,19 @@ func set_reach(clear_radius: float, fade_radius: float, density: float) -> void:
 	_mat.set_shader_parameter("clear_r", lerpf(_clear, _lantern_clear, e))
 	_mat.set_shader_parameter("fade_r", lerpf(_fade, _lantern_fade, e))
 	_mat.set_shader_parameter("density", density)
+
+
+## (etch) How dark the place is, 0 (bare paper) to 1 (the fog block's `ambient` and nothing more): the Ruin's gloom, room by
+## room, as lines instead of a tint (RuinController).
+func set_gloom(g: float) -> void:
+	if _mat != null and not is_equal_approx(g, _gloom):
+		_gloom = g
+		_mat.set_shader_parameter("ambient", Color(1, 1, 1).lerp(_dark, g))
+
+
+## Whether this veil draws its dark as lines (an engraved world).
+func cuts_lines() -> bool:
+	return _ink != null and _scratch
 
 
 func static_light_count() -> int:

@@ -862,6 +862,10 @@ func _update_gloom(delta: float) -> void:
 	if not _gloom_ward.is_empty() and not bool(_gloom_ward["open"]) and _gloom_rect.get_area() > 0.0 and _gloom_rect.has_point(_player.position):
 		target = maxf(target, CISTERN_UNLIT)
 	_gloom = lerpf(_gloom, target, 1.0 - exp(-2.5 * delta))
+	var veil := _host.get_node_or_null("MistVeil") as MistVeil
+	if veil != null and veil.cuts_lines():   # an engraved Ruin: its dark is lines, not a tint
+		veil.set_gloom(_gloom)
+		return
 	_day_tint.color = _base_day_tint.lerp(GLOOM_DARK, _gloom)
 
 
