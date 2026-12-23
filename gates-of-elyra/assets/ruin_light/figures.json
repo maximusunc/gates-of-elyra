@@ -1,0 +1,121 @@
+{
+ "bird": {
+  "cell": [
+   1.0714285714285714,
+   1.0714285714285714
+  ],
+  "foot": 0.22,
+  "cols": 24,
+  "wrap": 8,
+  "parts": [
+   "base",
+   "wing",
+   "flight",
+   "breast",
+   "belly",
+   "beak",
+   "leg",
+   "eye"
+  ]
+ },
+ "cat": {
+  "cell": [
+   1.4285714285714286,
+   1.2857142857142858
+  ],
+  "foot": 0.32,
+  "cols": 32,
+  "wrap": 8,
+  "parts": [
+   "base",
+   "saddle",
+   "cream",
+   "nose",
+   "eye"
+  ]
+ },
+ "fox": {
+  "cell": [
+   1.619047619047619,
+   1.2380952380952381
+  ],
+  "foot": 0.33,
+  "cols": 24,
+  "wrap": 8,
+  "parts": [
+   "base",
+   "saddle",
+   "sock",
+   "cream",
+   "eye"
+  ]
+ },
+ "rabbit": {
+  "cell": [
+   1.1904761904761905,
+   0.9523809523809523
+  ],
+  "foot": 0.28,
+  "cols": 24,
+  "wrap": 8,
+  "parts": [
+   "base",
+   "tail",
+   "saddle",
+   "cream",
+   "nose",
+   "eye"
+  ]
+ },
+ "ru_charcoal": {
+  "cell": [
+   0.6190476190476191,
+   0.4523809523809524
+  ],
+  "foot": 0.18,
+  "cols": 1,
+  "wrap": 8,
+  "parts": [
+   "coal",
+   "wood",
+   "ash"
+  ]
+ },
+ "wolf": {
+  "cell": [
+   1.7142857142857142,
+   1.4285714285714286
+  ],
+  "foot": 0.37,
+  "cols": 24,
+  "wrap": 8,
+  "parts": [
+   "base",
+   "saddle",
+   "sock",
+   "cream",
+   "nose",
+   "eye"
+  ]
+ },
+ "you": {
+  "cell": [
+   0.9761904761904762,
+   1.6904761904761905
+  ],
+  "foot": 0.22,
+  "cols": 9,
+  "wrap": 8,
+  "parts": [
+   "skin",
+   "hair",
+   "top",
+   "bottom",
+   "shoes",
+   "accent",
+   "eye",
+   "white",
+   "cheek"
+  ]
+ }
+}
