@@ -58,6 +58,30 @@
     "lie": {"shift": [1.5, -7.5], "rows": ["right"]},
     "lie_up": {"rows": ["down"]}
   },
+  "sheets": {
+    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. joined: sewn together, so a line only where one stands clear of the other.",
+    "cell": [32, 44],
+    "foot": 3,
+    "sizes": {
+      "full": {"rows": [0, 1, 2, 3, 4], "idle": 16, "run": 16, "walk": 8},
+      "others": {"rows": [0, 1, 2, 3, 4], "idle": 1, "run": 8, "walk": 4},
+      "crowd": {"rows": [0, 2, 4], "idle": 1, "run": 8, "walk": 0}
+    },
+    "place": {
+      "sit": {"cut": {"up": 6}},
+      "lie": {"shift": [1.5, -7.5]}
+    },
+    "parts": {
+      "skin": {"colour": "skin", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08},
+      "hand": {"colour": "skin", "shade_from": 2.0, "darker": 0.0, "step": 0.05, "limb": true},
+      "hair": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
+      "top": {"colour": "top_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08},
+      "sleeve": {"colour": "top_color", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true},
+      "bottom": {"colour": "bottom_color", "shade_from": 0.30, "darker": 0.22, "step": 0.05, "limb": true},
+      "shoes": {"colour": "shoes", "shade_from": 2.0, "darker": 0.35, "step": 0.05, "limb": true}
+    },
+    "joined": ["top", "sleeve"]
+  },
   "tones": {
     "skin": {
       "role": "skin",

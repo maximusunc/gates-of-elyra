@@ -7,7 +7,7 @@ extends SceneTree
 ##
 ## <kind.json> is data/rig3d/player.json, as bake_rig3d_codes.gd reads it. <job.json>:
 ##   { "columns": [["idle", 0], ...],  "bodies": { "soft": {"headk": 1.0, "hk": 1.0, "look": {"height": 1.2, ...}}, ... } }
-##   a style's own proportions, and the sliders of the player to draw (PlayerBody)
+##   and, if the bodies aren't named after their styles, "styles": the faces to draw. Per body: a style's own proportions, and the sliders of the player to draw (PlayerBody)
 ## Writes, per body, <name>.what.png (which part, how far away) and <name>.turn.png (which way the surface faces, from the camera), one cell per facing (rows) and column at K times the
 ## sheet's size, and <name>.json: the parts' numbers, and where the head is in every cell, which is what the drawn face
 ## is placed by. Also <style>.face.png, the 2D rig's own eyes, mouth and blush in each style (RigPerson), in tiles.
@@ -59,7 +59,7 @@ func _run() -> void:
 	var out := args[1]
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[2]))
 	DirAccess.make_dir_recursive_absolute(out)
-	await _faces(out, job.bodies.keys())
+	await _faces(out, job.get("styles", job.bodies.keys()))
 
 	var world := Vector2i(int(kind.cell[0]), int(kind.cell[1]))
 	var px := world * int(kind.density) * K
@@ -146,7 +146,7 @@ func _run() -> void:
 		sheets[1].save_png(out.path_join(body + ".turn.png"))
 		var f := FileAccess.open(out.path_join(body + ".json"), FileAccess.WRITE)
 		f.store_string(JSON.stringify({"k": K, "cell": [px.x / K, px.y / K], "foot": kind.foot, "rows": facings.map(func(x): return x[0]),
-				"columns": columns, "parts": parts, "heads": heads}))
+				"columns": columns, "place": kind.get("place", {}), "parts": parts, "heads": heads}))
 		f.close()
 	print("bake_rig3d_facts: ", out)
 	quit(0)
@@ -193,12 +193,20 @@ func _materials(scene: Node3D, parts: Dictionary) -> Array:
 ## The 2D rig's own face, a tile a feature, a row a view (front, side): left eye, right eye, mouth, blush; then the eyes
 ## shut. Each tile's middle is the feature's own middle (styles.py knows where that is on the head).
 func _faces(out: String, styles: Array) -> void:
+	var drawn := await draw_faces(root, styles)
+	for name in drawn:
+		(drawn[name] as Image).save_png(out.path_join(name + ".face.png"))
+
+
+## {style: its picture}
+static func draw_faces(under: Node, styles: Array) -> Dictionary:
+	var out := {}
 	var vp := SubViewport.new()
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var tris := _Tris.new()
 	vp.add_child(tris)
-	root.add_child(vp)
+	under.add_child(vp)
 	for name in styles:
 		var st := RigParts.style(name)
 		var map: Dictionary = st.get("eyes", {})
@@ -250,8 +258,9 @@ func _faces(out: String, styles: Array) -> void:
 		tris.queue_redraw()
 		for i in 3:
 			await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png(out.path_join(name + ".face.png"))
+		out[name] = vp.get_texture().get_image()
 	vp.queue_free()
+	return out
 
 
 static func _middle(s: RigShape) -> Vector2:

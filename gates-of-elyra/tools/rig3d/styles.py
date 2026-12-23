@@ -15,8 +15,8 @@ Two steps:
        lines    wherever one part meets another, or a nearer bit passes a farther one, and round the outside
        shrink   4 x 4 texels to one, which is what makes the edges smooth
 
-Each step looks only at a texel's neighbours, so the live renderer (step 3 of the plan) can do the same in shaders.
-A tool to look with: nothing in the game reads what it writes. Requires Pillow and numpy.
+The game draws the same thing itself, on the graphics chip (PlayerSheets, PlayerStudio): check_player.py holds the two
+together. This one is the easier to read and to try things in; nothing in the game reads what it writes. Needs Pillow and numpy.
 """
 
 import argparse
@@ -42,18 +42,14 @@ TEXELS = 40 / 580 * 2 * 4                  # texels to one of the 2D rig's units
 
 LINE, INK, DARK_TO, LIGHT_TO, PAPER = "#33251f", "#141014", "#3b2647", "#fff4d8", "#b9ab96"
 
-# Each part: which colour of the look it takes; where its shade starts, as how far round to the right the surface has
-# turned (0 faces us, 1 is the very edge); and how much darker it is there (RigPerson's own amounts).
-PARTS = {
-    "skin": ("skin", 0.86, 0.14), "hand": ("skin", 2.0, 0.0), "hair": ("hair_color", 0.45, 0.22),
-    "top": ("top_color", 0.50, 0.22), "sleeve": ("top_color", 0.45, 0.22),
-    "bottom": ("bottom_color", 0.30, 0.22), "shoes": ("shoes", 2.0, 0.35),
-}
-LIGHT_TILT = {"skin": 55, "hair": 5}       # "away from the light" is to the right and this many degrees down (15 if not said)
+# Each part's colour, shade and lines: data/rig3d/player.json, "sheets" (the game's own renderer reads them too).
+LIVE = json.load(open(os.path.join(GAME, "data", "rig3d", "player.json")))["sheets"]
+PARTS = {n: (p["colour"], p["shade_from"], p["darker"]) for n, p in LIVE["parts"].items()}
+LIGHT_TILT = {n: p["tilt"] for n, p in LIVE["parts"].items() if "tilt" in p}      # 15 if not said
+STEP = {n: p["step"] for n, p in LIVE["parts"].items()}
+LIMBS = [n for n, p in LIVE["parts"].items() if p.get("limb")]
 FAR = 0.22                                 # from the side, the far arm and leg are this much darker
-LIMBS = ("sleeve", "hand", "bottom", "shoes")
 JOINED = 0.004                             # a sleeve is part of the sweater: a line only where it stands this far clear of it
-STEP = {"sleeve": 0.05, "hand": 0.05, "bottom": 0.05, "shoes": 0.05, "hair": 0.06, "top": 0.08, "skin": 0.08}   # units
 
 
 # ------------------------------------------------------------------ colours (RigCanvas's own rules)
@@ -161,10 +157,14 @@ def draw_face(size, tiles, head, row, action, lift):
 
 # ------------------------------------------------------------------ one cell
 
-def pattern(name, h, w):
-    """How much of each texel the pencil's strokes or the printed dots cover."""
+def pattern(name, h, w, foot, action):
+    """How much of each texel the pencil's strokes or the printed dots cover. They're counted from the corner of the game's
+    own cell, wherever this picture's is, so the two match."""
     tile = 2.0 * 4
     y, x = np.mgrid[0:h, 0:w] + 0.5
+    (cw, ch), wide = LIVE["cell"], 2 if action == "lie" else 1
+    x += cw * wide * 4 - w / 2
+    y += (ch - LIVE["foot"] + foot) * 8 - h
     a = math.radians(40 if name == "hatch" else 45)
     u, v = (x * math.cos(a) + y * math.sin(a)) / tile % 1, (-x * math.sin(a) + y * math.cos(a)) / tile % 1
     if name == "hatch":
@@ -172,8 +172,12 @@ def pattern(name, h, w):
     return (np.hypot(u - 0.5, v - 0.5) < 0.34).astype(np.float32)
 
 
-def finish(what, turn, head, row, action, parts, look, name, tiles, foot):
+def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=None):
+    """cut: how far up from the bottom the picture stops (game pixels): seated with their back to us, the seat hides it."""
     style = json.load(open(os.path.join(GAME, "data", "rig", "styles.json")))[name]
+    if cut is not None:
+        what = what.copy()
+        what.paste((0, 0, 0, 0), (0, what.height - int(cut * 8), what.width, what.height))
     solid, part, depth, n = decode(what, turn)
     h, w = solid.shape
     # how far toward us each texel is from the line they stand on (0: on it), from its depth and its height in the picture
@@ -194,7 +198,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot):
     shade = solid & (away > start[part])
     if style.get("pattern"):
         ink, much = (DARK_TO, 0.38) if style["pattern"] == "hatch" else (INK, 0.55)
-        cover = (pattern(style["pattern"], h, w) * much * shade)[..., None]
+        cover = (pattern(style["pattern"], h, w, foot, action) * much * shade)[..., None]
         colour = mix(colour, rgb(ink), cover)
     else:
         colour = np.where(shade[..., None], dark[part], colour)
@@ -212,7 +216,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot):
         colour = np.where(far_limb[..., None], mix(colour, rgb(DARK_TO), FAR), colour)
     alpha = solid.astype(np.float32)
     if style.get("line"):
-        near, far = edges(solid, part, depth, step, [(parts["top"], parts["sleeve"])])
+        near, far = edges(solid, part, depth, step, [tuple(parts[p] for p in LIVE["joined"])])
         weight = style.get("lw", 1.0)
         line = far if weight < 0.8 else (near | far if weight < 1.4 else near | grown(far))
         if style.get("tint"):
@@ -237,9 +241,11 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot):
     return Image.fromarray(np.dstack([np.clip(c, 0, 255), a * 255]).round().astype(np.uint8), "RGBA")
 
 
-def sheet(facts, name, look):
-    meta = json.load(open(os.path.join(facts, name + ".json")))
-    what, turn = (Image.open(os.path.join(facts, "%s.%s.png" % (name, x))).convert("RGBA") for x in ("what", "turn"))
+def sheet(facts, name, look, body=None):
+    """body: whose facts, if they aren't named after the style."""
+    body = body or name
+    meta = json.load(open(os.path.join(facts, body + ".json")))
+    what, turn = (Image.open(os.path.join(facts, "%s.%s.png" % (body, x))).convert("RGBA") for x in ("what", "turn"))
     tiles = Image.open(os.path.join(facts, name + ".face.png")).convert("RGBA")
     (cw, ch), k = meta["cell"], meta["k"]
     out = Image.new("RGBA", (cw * len(meta["columns"]), ch * len(meta["rows"])))
@@ -248,7 +254,8 @@ def sheet(facts, name, look):
             if meta["heads"][r][c] is None:
                 continue
             box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
-            out.paste(finish(what.crop(box), turn.crop(box), meta["heads"][r][c], row, action, meta["parts"], look, name, tiles, meta["foot"]), (c * cw, r * ch))
+            cut = meta.get("place", {}).get(action, {}).get("cut", {}).get(row)
+            out.paste(finish(what.crop(box), turn.crop(box), meta["heads"][r][c], row, action, meta["parts"], look, name, tiles, meta["foot"], cut), (c * cw, r * ch))
     return out
 
 

@@ -19,9 +19,20 @@ const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much 
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
 const BUILD_ARMS := 8.0                  # a build of 2 would hold them out by this many
 
+## One pose of the animated skeleton, worked out as far as it goes without knowing the body, so a pose can be kept and put on
+## many bodies.
+class Stance extends RefCounted:
+	var lying := false                   # not standing on its feet: it's kept where its feet are, not on the ground
+	var at: Array[Vector3] = []          # per bone: where it is,
+	var turned: Array[Basis] = []        # how it's turned,
+	var off: Array[Vector3] = []         # where it starts, from the bone it hangs on and in that one's own axes,
+	var size: Array[Vector3] = []        # and its own size (a blink)
+
+
 var flat: Skeleton3D                     # the one the mesh follows
 var _from: Skeleton3D                    # the one the animations pose
 var _meshes: Array[MeshInstance3D] = []
+var _up: PackedInt32Array = []           # per bone: the one it hangs on
 var _size: Array[Vector3] = []           # per bone: how much bigger it is along each of its own axes
 var _limb: PackedInt32Array = []         # per bone: 0 trunk, 1 left arm, -1 right arm, 2 left leg, -2 right leg
 var _sizes := {}
@@ -43,6 +54,7 @@ func _init(scene: Node3D) -> void:
 		var rest := _from.get_bone_global_rest(i)
 		flat.add_bone(_from.get_bone_name(i))
 		flat.set_bone_rest(i, rest)
+		_up.append(_from.get_bone_parent(i))
 		_size.append(Vector3.ONE)
 		_limb.append(_limb_of(_from.get_bone_name(i)))
 	_from.get_parent().add_child(flat)
@@ -99,57 +111,75 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 			mi.set_blend_shape_value(k, s.belly)
 
 
-## Takes on the pose the animation has just set. lying: the body isn't standing on its feet, so it's kept where its feet
-## are instead of on the ground.
-func pose(lying := false) -> void:
-	var s := _sizes
-	var at: Array[Vector3] = []
-	var turned: Array[Basis] = []
-	var before: Array[Transform3D] = []      # where the animation put each bone (Godot only works this out in the tree)
+## Copies of the model that follow the same skeleton (each may stand somewhere else): the belly grows on all of them.
+func follow(meshes: Array[MeshInstance3D]) -> void:
+	_meshes = meshes.duplicate()
+
+
+## The pose the animation has just set.
+func stance(lying := false) -> Stance:
+	var s := Stance.new()
+	s.lying = lying
+	var all: Array[Transform3D] = []         # by hand: Godot only works these out for a skeleton in the tree
 	for i in _from.get_bone_count():         # parents come first
 		var up := _from.get_bone_parent(i)
 		var was := _from.get_bone_pose(i)
 		if up >= 0:
-			was = before[up] * was
-		before.append(was)
-		var b := was.basis.orthonormalized()
-		if up < 0:
-			at.append(was.origin)
-			turned.append(b)
-			continue
-		var over := before[up]
-		var off := over.basis.orthonormalized().inverse() * (was.origin - over.origin)
-		if i == _hips:
-			at.append(was.origin)
+			was = all[up] * was
+		all.append(was)
+		s.at.append(was.origin)
+		s.turned.append(was.basis.orthonormalized())
+		s.off.append(s.turned[up].inverse() * (was.origin - s.at[up]) if up >= 0 else was.origin)
+		s.size.append(_from.get_bone_pose_scale(i) if i in _blink else Vector3.ONE)
+	return s
+
+
+## Takes on the pose the animation has just set.
+func pose(lying := false) -> void:
+	take(stance(lying))
+
+
+## Takes on a pose.
+func take(p: Stance) -> void:
+	var s := _sizes
+	var at: Array[Vector3] = []
+	var turned: Array[Basis] = []
+	var arms_out: float = s.belly * BELLY_ARMS + (s.build - 1.0) * BUILD_ARMS
+	var ahead := Vector3.ZERO
+	for i in _up.size():
+		var up := _up[i]
+		var b := p.turned[i]
+		if up < 0 or i == _hips:
+			at.append(p.at[i])
 		else:
-			at.append(at[up] + turned[up] * (_size[up] * off))
+			at.append(at[up] + turned[up] * (_size[up] * p.off[i]))
 		var limb := _limb[i]
-		if absi(limb) == 1:
-			var out: float = s.belly * BELLY_ARMS + (s.build - 1.0) * BUILD_ARMS
-			b = Basis(turned[_chest] * _ahead, deg_to_rad(out) * signf(limb)) * b
-		elif i in _thighs:
-			at[i] += turned[_hips] * _aside * s.belly * BELLY_LEGS * signf(limb)
+		if limb == 0:
+			if i == _chest:
+				ahead = b * _ahead
+		elif absi(limb) == 1:
+			if arms_out != 0.0:
+				b = Basis(ahead, deg_to_rad(arms_out) * limb) * b
+		elif up == _hips:
+			at[i] += turned[_hips] * _aside * (s.belly * BELLY_LEGS * signf(limb))
 		turned.append(b)
 	var move := Vector3.ZERO
-	if lying:
+	if p.lying:
 		for i in _feet:
-			move += (before[i].origin - at[i]) / _feet.size()
+			move += (p.at[i] - at[i]) / _feet.size()
 	else:
 		# The legs are longer or shorter by one amount, so the whole step is: how high the hips ride above the ankle's own
 		# height grows by it too, and a foot that was on the ground stays there.
 		var ride := 0.0
 		var now := 0.0
 		for i in _thighs:
-			ride += before[i].origin.y / _thighs.size()
+			ride += p.at[i].y / _thighs.size()
 			now += at[i].y / _thighs.size()
 		move.y = ANKLE * s.limb + (ride - ANKLE) * s.legs - now
 	for i in at.size():
-		flat.set_bone_pose_position(i, at[i] + move)
-		flat.set_bone_pose_rotation(i, turned[i].get_rotation_quaternion())
-		var size := _size[i]
-		if i in _blink:
-			size *= _from.get_bone_pose_scale(i)
-		flat.set_bone_pose_scale(i, size)
+		var b := turned[i]
+		var size := _size[i] * p.size[i]
+		flat.set_bone_pose(i, Transform3D(Basis(b.x * size.x, b.y * size.y, b.z * size.z), at[i] + move))
 
 
 ## Where a bone is now, in the model's own space.

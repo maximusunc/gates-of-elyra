@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 and 2 done, step 2 to look at; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 3 built, step 3 to try on a phone; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -70,7 +70,7 @@ one player, worked out from the picture sizes (the same in every style):
 
 So you would get everything, other people the middle set, and a packed Lingerlong the small one.
 
-**Not known yet:** how long a sheet takes to draw on the web build and on a phone. Step 2 finds out before any wardrobe is made.
+**Not known yet:** how long a sheet takes to draw on a real phone. Step 3's try-it page measures it.
 
 ## The steps
 
@@ -78,9 +78,9 @@ The three things that could sink it come first. Each step ends with pictures or 
 
 1. **Styles: done** (results below). The one look we have (bob, sweater, trousers) in all five, standing,
    running and sitting, beside today's drawing of the same person.
-2. **Bodies: done, for the owner to look at** (results below). The five sliders: short, tall, slight, sturdy and round-bellied players standing,
+2. **Bodies: done** (results below). The five sliders: short, tall, slight, sturdy and round-bellied players standing,
    running and sitting, all in the same sweater.
-3. **Drawing it in the game's engine.** The live version, in all five styles, building sheets a few pictures at a time. Measured in a
+3. **Drawing it in the game's engine: built, waiting for a phone's numbers** (results below). The live version, in all five styles, building sheets a few pictures at a time. Measured in a
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
 4. **Faces and hair.** All the eyes, mouths, ears, head shapes and hairstyles.
@@ -137,6 +137,43 @@ the game's speed). Made by `tools/rig3d/styles.py` from what `tests/bake_rig3d_f
 plays over 54 game pixels of ground. The starter's feet really cover 43 of them and slide the rest. The shortest legs cover about 27, so they
 slide more; the longest would cover about 70, so they skate a little the other way. Matching the pace to the legs would fix both, but the
 shortest player's legs would then turn over about twice as fast.
+
+## Step 3's results: drawn by the game's engine (2026-12-23)
+
+`docs/rig3d-phase4/player_live.png`: three bodies in all five styles, every one drawn live. It's still not in the game.
+
+- **The live pictures match the ones the owner approved.** At most 4 pixels in 1,000 may differ, and the most seen was 3.8 (Inked). In Pixel it's
+  about 2. `tools/rig3d/check_player.py` draws three very different bodies both ways, in every style, and compares them pixel by pixel.
+- **How it works.** One hidden studio (`PlayerStudio`) holds the model five times side by side, each copy turned to one direction, on one
+  shared skeleton. So a pose is worked out once and drawn from every direction together: that's a **shot**. Everything after that happens on
+  the graphics chip: the facts, the style's finish, and shrinking the result into the player's sheet. Nothing is copied back to the
+  processor, which is slow on the web.
+- **Making a sheet** (`PlayerSheets`, `PlayerSheetPlan`). One shot a frame. Everyone's standing picture comes first, then each run, walk and the rest. Someone whose
+  run isn't ready is shown standing.
+
+| | Shots | Memory | At 60 frames a second, no sooner than |
+|---|---|---|---|
+| **You** (everything) | 43 | 5.0 MB | 0.7 s |
+| **Someone else** | 16 | 1.9 MB | 0.3 s |
+| **Someone in a packed crowd** (three directions) | 12 | 0.9 MB | 0.2 s |
+| **30 new people at once** | 480 | 57 MB | all standing in 0.5 s, all finished in 8 s |
+
+**Measured in a browser here:** the game's own script costs **about 0.4 ms a shot**, of the 16.7 ms a frame has. That part isn't a worry.
+
+**Not known until a phone tries it:** the graphics chip's share. This computer has no graphics chip, so its browser imitates one in
+software, far slower than a phone: 27 to 101 ms a shot. Those numbers say nothing about a phone.
+
+**One thing to plan for:** the first picture in a style takes longer, because the browser prepares its shaders then: up to half a second
+for Pixel here. In the game that should happen behind the loading screen.
+
+**The try-it page** (`tools/rig3d/try_player.py` makes it) is a small separate program, not the game: about 10 MB. Tap the grass to run,
+change style, add up to 60 people, and press **Measure this device** (about 25 seconds) for that phone's numbers.
+
+If a phone is too slow, in this order: a shot every second or third frame (one number, `PlayerSheets.every`), then fewer pictures for other people.
+
+Found on the way: `check_live.py`, which compares the companion drawn live with its baked sheet, no longer works for the fox. It has been
+out of date since the fox got its new model, and live drawing of companions is switched off. The fox's live picture is unchanged by this
+step (compared before and after).
 
 ## Decided and to decide
 

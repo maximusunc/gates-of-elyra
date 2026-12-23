@@ -10,8 +10,13 @@ game renders them itself, in Godot.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
   `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
 - `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
-- `styles.py`: draws the 3D player in the four smooth styles (Soft, Button, Storybook, Inked), as sheets to look at. Not used by the
-  game yet; see `docs/player-3d-look-plan.md`. `python tools/rig3d/styles.py --out DIR [--godot PATH]`, about a minute.
+- `styles.py`: draws the 3D player in the four smooth styles (Soft, Button, Storybook, Inked), as sheets to look at. The game's own renderer
+  (`PlayerStudio`) draws the same thing; this is the one that's easy to read and to try things in. See `docs/player-3d-look-plan.md`.
+  `python tools/rig3d/styles.py --out DIR [--godot PATH]`, about a minute.
+- `check_player.py`: draws three people in all five styles both ways, live and by the scripts, and compares them. Run it after changing a
+  `rig3d_person_*` shader, `styles.py`, `bake_pals.py` or the model. About a minute and a half.
+- `try_player.py` (and `try_player.html`): packs the live player into a small web page to try, and measure, on a phone.
+  The faces the smooth styles wear are baked by `tests/bake_player_faces.gd`.
 - `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
   pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
   whichever way it faces.
@@ -24,8 +29,8 @@ Where things go:
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
 | What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
 
-Godot imports only the fox's model, because drawing your own companion live needs it. That's off for now, so the Web build
-leaves it out. The other models and the mannequin aren't imported (their `.import` files say `skip`): they are baked into
+Godot imports the fox's model and the player's, because drawing them live needs that. Neither is live in the game yet, so the Web
+build leaves both out. The other models and the mannequin aren't imported (their `.import` files say `skip`): they are baked into
 sheets ahead of time.
 
 ## Phase 0: your first evening in Blender
