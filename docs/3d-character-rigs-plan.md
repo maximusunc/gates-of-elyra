@@ -637,12 +637,13 @@ own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the tw
   limit: now a foot is only held in place while it's down, and in the air the hip and knee swing on smooth curves (`RUN_SWING`).
 - **The run lands on its heels (owner, 2026-12-23):** the toes come up as the leg reaches forward (30 degrees), the heel touches
   first, and the foot rolls flat and off the ball.
-- **The run's arms (owner, 2026-12-23):** the elbow is square (89 degrees) with the hand fully forward and nearly straight (12)
+- **The run's arms (owner, 2026-12-23):** each arm is furthest forward just as the opposite leg is, which is well before that
+  foot lands (`RUN_REACH`). The elbow is square (88 degrees) with the hand fully forward and nearly straight (12)
   with it fully back.
 - **Not done:** lying seen from behind runs off the bottom of the cell; sitting and lying aren't matched to the seats yet.
 
 Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_run_pace.mp4` (three paces of the earlier run) and
-`player_run_smooth.mp4` (the run before smoothing, smoothed, and landing on its heels), at the game's speed.
+`player_run_smooth.mp4` (the run smoothed, landing on its heels, and with its arms in time), at the game's speed.
 
 The run is baked at 16 pictures a stride (owner, 2026-12-23).
 

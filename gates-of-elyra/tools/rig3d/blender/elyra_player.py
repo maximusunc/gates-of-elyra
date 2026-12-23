@@ -290,6 +290,8 @@ def walk(a, t):
     return b
 
 
+# when in the stride the left leg is furthest forward: well before it lands, at 0. The arms and shoulders keep time with it
+RUN_REACH = 0.84
 # the running leg through the air: (how far through, thigh, knee bend, heel up), between leaving the ground and landing
 RUN_SWING = [(0.36, 8, 96, 78), (0.70, 50, 50, -14)]
 
@@ -297,13 +299,13 @@ RUN_SWING = [(0.36, 8, 96, 78), (0.70, 50, 50, -14)]
 def _run_body(a, t):
     """The run without its legs. The elbows are bent square as a hand comes forward and nearly straight as it goes back
     (owner, 2026-12-23)."""
-    fwd = math.cos(2 * math.pi * (t - 0.0))
+    fwd = math.cos(2 * math.pi * (t - RUN_REACH))           # 1 with the left leg furthest forward
     air = -math.cos(4 * math.pi * (t - 0.10))              # -1 in the middle of each push, 1 at the top of each bound
     b = Pose(a, (0.0, 0.008 * _sin(t), 0.012 + 0.036 * air))
     b.trunk(turn(-10 * fwd) @ roll(3 * _sin(t)) @ tip(8), turn(-1 * fwd) @ tip(9), turn(11 * fwd) @ roll(-1.5 * _sin(t)) @ tip(10),
             turn(4 * fwd) @ tip(8), tip(3 - 3 * air))
     for s, k in (("L", 1), ("R", -1)):
-        back = k * math.cos(2 * math.pi * (t - 0.02))
+        back = k * fwd                                      # each arm goes with the opposite leg
         b.arm(s, -8 - 40 * back, 13 + 4 * air, 50 - 38 * back, 8 - 8 * back)
     return b
 
