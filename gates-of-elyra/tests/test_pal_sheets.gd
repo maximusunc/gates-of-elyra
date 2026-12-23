@@ -126,6 +126,9 @@ static func _test_redrawn_in_a_medium() -> int:
 				inside = inside and (at.x + 1) * cell.x <= size.x and (at.y + 1) * cell.y <= size.y
 		fails += _ok(inside and places.size() == cells.x * cells.y, "redrawn, the %s's sheet fits (%s), every cell in its own place" % [sp, size])
 	fails += _ok(folded > 0 and PalSprite.cell_at({}, 9, 2) == Vector2i(9, 2), "a wide one is folded, any other is as it was")
+	for medium in ScratchLook.MEDIUMS:
+		fails += _ok((load(ScratchLook.MEDIUMS[medium]) as Shader).code.contains("uniform float fine"),
+			"redrawn in %s, an animal's sheet keeps its smallest marks" % medium)
 	var n := Node2D.new()
 	OtherworldLook.apply(n, { "ink": {} })
 	CrispPixels.dress(n, PalView.sheet_info("fox", 0)["sheet"])

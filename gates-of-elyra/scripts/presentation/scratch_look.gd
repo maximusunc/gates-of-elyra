@@ -141,6 +141,8 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	mat.set_shader_parameter("src_cell", cell)
 	mat.set_shader_parameter("px", e.px)
 	mat.set_shader_parameter("out_px", float(OUT_PX))
+	if cfg.has("density"):   # an animal's sheet is drawn to its last texel (an ear, an eye): soften no further than that
+		mat.set_shader_parameter("fine", 1.0 / e.px)
 	if cfg.has("neck"):   # a person: how high the shoulders are over the feet
 		mat.set_shader_parameter("neck", cell.y / e.px - float(cfg.get("below", 8.0)) - float(cfg["neck"]))
 	# The shader works out which cell it's in from where a pen draws in its OWN space, so a second band is the same sheet

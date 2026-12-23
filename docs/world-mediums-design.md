@@ -52,6 +52,8 @@ related one.
    each sprite sheet is redrawn on the graphics card, a row of poses a frame, at three times the detail, then kept.
    Walking costs nothing extra, and the cuts belong to the sheet, so they don't crawl. Faces are kept clean, with the
    eyes and mouth left as ink.
+   **The animals' sheets are twice as fine as a game px**, and an ear or an eye is one texel of them, so every medium's
+   shader softens by its `fine` (set by `ScratchLook` for a sheet with a `density`): a new medium must do the same.
 
 ## How Steamhollow does it (ink wash, built)
 
