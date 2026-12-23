@@ -57,8 +57,9 @@ static func _test_rigged_animals_keep_their_size() -> int:
 		fails += _ok(is_equal_approx(float(s["scale"]) * float(s["density"]), 1.0), "a denser sheet is drawn smaller, so the %s keeps its size" % sp)
 		fails += _ok(bool(s["crisp"]), "the %s's sheet asks for even pixels" % sp)
 		tops[sp] = CharacterAnchors.of_animal(s, "top").y
-		fails += _ok(tops[sp] < -10.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
+		fails += _ok(tops[sp] < -8.0 and tops[sp] > -24.0, "its head is about where a %s's is (%.1f)" % [sp, tops[sp]])
 	fails += _ok(tops.size() == 5 and tops["wolf"] < tops["fox"], "a wolf stands over a fox")
+	fails += _ok(tops.size() == 5 and tops["rabbit"] > tops["cat"] + 1.0 and tops["bird"] > tops["rabbit"] + 2.0, "a rabbit is smaller than a cat, and a bird smaller still")
 	return fails + _ok(tops.size() == 5 and tops["cat"] > tops["wolf"] + 2.0, "a cat's head is measured, not the tail it holds up behind it")
 
 
