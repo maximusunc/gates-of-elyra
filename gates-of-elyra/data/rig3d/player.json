@@ -59,7 +59,7 @@
     "lie_up": {"rows": ["down"]}
   },
   "sheets": {
-    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
+    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). mask is a critter's muzzle, a dino's spots or a robot's screen; dark a critter's nose and the stalks of antennae; tuft the end of a fluffy tail, or a stub. sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
     "cell": [32, 44],
     "foot": 3,
     "sizes": {
@@ -76,7 +76,6 @@
       "hand": {"colour": "skin", "shade_from": 2.0, "darker": 0.0, "step": 0.05, "limb": true, "sewn": [["bare", 0.05]]},
       "ear": {"colour": "skin", "shade_from": 2.0, "darker": 0.14, "step": 0.08},
       "ear_in": {"colour": "ear_in", "shade_from": 2.0, "darker": 0.0, "step": 0.08, "sewn": [["ear", 0.06]]},
-      "tie": {"colour": "accent", "shade_from": 2.0, "darker": 0.22, "step": 0.05},
       "knot": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "hair": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "top": {"colour": "top_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08},
@@ -90,7 +89,14 @@
       "bib": {"colour": "bottom_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bottom", 0.05]]},
       "gold": {"colour": "gold", "shade_from": 2.0, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
       "scarf": {"colour": "scarf", "shade_from": 0.45, "darker": 0.22, "step": 0.03},
-      "beard": {"colour": "beard", "shade_from": 0.55, "darker": 0.22, "step": 0.08}
+      "beard": {"colour": "beard", "shade_from": 0.55, "darker": 0.22, "step": 0.08},
+      "mask": {"colour": "mask", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.05]]},
+      "dark": {"colour": "dark", "shade_from": 2.0, "darker": 0.0, "step": 0.05},
+      "spike": {"colour": "spike", "shade_from": 0.60, "darker": 0.22, "step": 0.05},
+      "horn": {"colour": "horns", "shade_from": 0.50, "darker": 0.22, "step": 0.05},
+      "knob": {"colour": "antennae", "shade_from": 0.70, "darker": 0.22, "step": 0.05},
+      "patch": {"colour": "belly_color", "shade_from": 0.60, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
+      "tuft": {"colour": "tuft", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.06]]}
     }
   },
   "tones": {
@@ -108,7 +114,6 @@
     },
     "ear": {"role": "skin", "priority": 1, "line": "skin_line", "line_step": 0.012},
     "ear_in": {"role": "ear_in", "priority": 1, "line": "ear_in", "line_step": 9.0},
-    "tie": {"role": "accent", "priority": 2, "line": "accent", "line_step": 0.04},
     "knot": {"role": "hair", "priority": 1, "line": "hair_line", "line_step": -0.1},
     "hair": {
       "role": "hair",
@@ -150,6 +155,13 @@
     "gold": {"role": "gold", "priority": 2, "line": "bottom_line", "line_step": 0.2},
     "scarf": {"role": "scarf", "priority": 1, "line": "scarf_line", "line_step": 0.01},
     "beard": {"role": "beard", "priority": 1, "line": "beard_line", "line_step": 0.03},
+    "mask": {"role": "mask", "priority": 1, "line": "mask_line", "line_step": 0.2},
+    "dark": {"role": "dark", "priority": 2, "line": "dark", "line_step": 0.04},
+    "spike": {"role": "spike", "priority": 1, "line": "spike_line", "line_step": 0.04},
+    "horn": {"role": "horns", "priority": 1, "line": "horns_line", "line_step": 0.04},
+    "knob": {"role": "antennae", "priority": 2, "line": "antennae_line", "line_step": 0.04},
+    "patch": {"role": "patch", "priority": 1, "line": "patch_line", "line_step": 0.2},
+    "tuft": {"role": "tuft", "priority": 1, "line": "tuft_line", "line_step": 0.05},
     "blush_l": {
       "role": "blush",
       "priority": 1,
@@ -189,16 +201,20 @@
   },
   "stamps": {
     "_comment": "Pixel's eyes, mouths and cheeks, a letter a pixel (inks: the colour of each; a dot is left as it is). A tone's 'stamp' says how many pixels wide and tall the model's own mark is from the front; turned away it is narrower, and the next narrower drawing here is used. shut: a blink, or asleep.",
-    "inks": {"#": "eye", "w": "white", "m": "mouth", "o": "mouth_in", "t": "tongue", "b": "blush", "f": "freckle", "n": "skin_line", "g": "glasses"},
+    "inks": {"#": "eye", "w": "white", "m": "mouth", "o": "mouth_in", "t": "tongue", "b": "blush", "f": "freckle", "n": "skin_line", "g": "glasses", "s": "screen"},
     "round": [["##", "##", "##", "##"], ["#", "#", "#", "#"]],
     "dot": [["##", "##"], ["#", "#"]],
     "calm": [["nn", "..", "##", "##"], ["n", ".", "#", "#"]],
     "happy": [[".##.", "#..#"], [".#.", "#.#"], ["#"]],
     "big": [[".###.", "###w#", "#####", "#####", ".###."], ["##w", "###", "###", "###"], ["#", "#", "#", "#"]],
     "shut": [["##"], ["#"]],
+    "screen": [["ss", "ss", "ss"], ["s", "s", "s"]],
+    "screen_shut": [["ss"], ["s"]],
+    "screen_mouth": [["s..s", ".ss."], ["s.s", ".s."], ["s"]],
     "smile": [["m..m", ".mm."], ["m.m", ".m."], ["m"]],
     "open": [["oooo", "otto", ".oo."], ["ooo", "oto"], ["o", "o"]],
     "cat": [["m.m.m", ".m.m."], ["m.m", ".m."], ["m"]],
+    "cat_muzzle": [[".m.", "m.m"], ["m.", ".m"], ["m"]],
     "flat": [["mmm"], ["mm"], ["m"]],
     "fang": [["mmmm", "..w."], ["mmm", ".w."], ["m"]],
     "blush": [["bbb", "bbb"], ["bb", "bb"], ["b", "b"]],

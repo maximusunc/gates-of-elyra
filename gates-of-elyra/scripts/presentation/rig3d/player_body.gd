@@ -19,8 +19,10 @@ const ANKLE := 18.0 * 1.06 * UNIT        # how high the ankle is, standing (elyr
 const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much further out,
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
 const BUILD_ARMS := 8.0                  # a build of 2 would hold them out by this many
-const WORN := {"hair": "bob", "ear": "round", "top": "sweater", "bottom": "trousers"}      # what a mesh's name may start with, and what a look wears if it doesn't say
-const IF_ANY := ["scarf", "beard"]                 # worn if the look gives them a colour
+const WORN := {"kind": "person", "hair": "bob", "ear": "round", "top": "sweater", "bottom": "trousers", "tail": ""}      # what a mesh's name may start with, and what a look wears if it doesn't say
+const IF_ANY := ["scarf", "horns", "antennae"]      # worn if the look gives them a colour
+const BEARDS := {"person": "person", "critter": "person"}      # a kind whose beard is another's: a critter's muzzle comes through it
+const PATCHES := {"coat": "coat", "dress": "dress"}            # which belly patch fits a top; the short one fits the rest
 const LONG_SLEEVES := ["sweater", "coat"]          # under any other top the arms are bare,
 const LONG_LEGS := ["trousers"]                    # ...and under any other bottom, the legs
 
@@ -114,6 +116,10 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 				_size[i] = _along(i, s.legs, s.limb, s.limb)
 			"hand", "foot", "toes":
 				_size[i] = Vector3.ONE * s.limb
+			"tail1", "tail2", "tail3":                  # so it reaches the ground from most heights and stays in the picture,
+				_size[i] = Vector3.ONE * clampf(s.legs, 0.8, 1.3)
+			"brush1", "brush2":                         # ...and this one the shoulders
+				_size[i] = Vector3.ONE * s.trunk
 	for mi in _meshes:
 		mi.visible = worn(mi.name, look)
 		var k := mi.find_blend_shape_by_name("belly")
@@ -125,11 +131,18 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 static func worn(mesh: String, look: Dictionary) -> bool:
 	if mesh in IF_ANY:
 		return String(look.get(mesh, "")) != ""
+	var what := mesh.get_slice("_", 0)
+	var kind := String(look.get("kind", WORN["kind"]))
+	if what == "beard":
+		return String(look.get("beard", "")) != "" and mesh == "beard_" + String(BEARDS.get(kind, kind))
+	if what == "patch":
+		return String(look.get("belly_color", "")) != "" and mesh == "patch_" + String(PATCHES.get(look.get("top", WORN["top"]), "short"))
+	if kind == "robot" and what in ["hair", "ear"]:
+		return false
 	if mesh == "skin_arms":
 		return not look.get("top", WORN["top"]) in LONG_SLEEVES
 	if mesh == "skin_legs":
 		return not look.get("bottom", WORN["bottom"]) in LONG_LEGS
-	var what := mesh.get_slice("_", 0)
 	return not WORN.has(what) or mesh == "%s_%s" % [what, look.get(what, WORN[what])]
 
 

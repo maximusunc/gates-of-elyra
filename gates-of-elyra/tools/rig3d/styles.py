@@ -38,9 +38,12 @@ COLUMNS = [["idle", 0]] + [["walk", i] for i in range(8)] + [["run", i] for i in
 FACE_US = 14                               # degrees the drawn face is turned back toward us on a diagonal
 FACE_LIFT = 14                             # and how much higher it sits, for being seen from above
 TILE, TILE_PX = 64, 4                      # the face drawings' tiles (bake_rig3d_facts.gd: TILE, twice TILE_PX)
-EYES = ["round", "dot", "calm", "happy", "big", "shut"]      # ...and which column is what (PlayerFace)
-MOUTHS = ["smile", "open", "cat", "flat", "fang"]
-MOUTH, BLUSH, FRECKLES, NOSE, GLASSES = 12, 17, 18, 20, 21
+EYES = ["round", "dot", "calm", "happy", "big", "shut", "screen", "screen_shut"]      # ...and which column is what (PlayerFace)
+MOUTHS = ["smile", "open", "cat", "flat", "fang", "screen", "dino", "dino_fang"]
+MOUTH, BLUSH, FRECKLES, NOSE, NOSTRILS, GLASSES = 16, 24, 25, 27, 28, 29
+SIDE, BALL, FLAT, FLAT_SIDE = range(4)     # how a drawing lies: on the side of the head, on the ball of it, on a robot's front, on its side
+MOUTH_AT = {"critter": (62, 25, 106, 42), "dino": (55, 33, 98, 49)}      # on a muzzle: how low, how far out in front of the ball, and from the side
+ROBOT_FRONT = 94                           # how far a robot's flat screens stand from the middle of its head
 TEXELS = 40 / 580 * 2 * 4                  # texels to one of the 2D rig's units
 
 LINE, INK, DARK_TO, LIGHT_TO, PAPER = "#33251f", "#141014", "#3b2647", "#fff4d8", "#b9ab96"
@@ -74,6 +77,17 @@ def tone(c, style):
 
 def colour_of(look, what):
     """What a part takes its colour from: a look's own, or one worked out from it (or white, for something it doesn't wear)."""
+    skin = rgb(look["skin"])
+    if what == "mask":
+        return {"critter": mix(skin, rgb(LIGHT_TO), 0.55), "robot": rgb("#1d2c3a")}.get(look["kind"], rgb(look["spots"]) if look["spots"] else mix(skin, rgb(DARK_TO), 0.25))
+    if what == "spike":
+        return rgb(look["spots"]) if look["spots"] else mix(skin, rgb(DARK_TO), 0.3)
+    if what == "dark":
+        return rgb("#3a2a2a" if look["kind"] == "critter" else LINE)
+    if what == "tuft":
+        return mix(skin, rgb(LIGHT_TO), 0.6 if look["tail"] == "fluffy" else 0.3)
+    if what == "ear_in" and look["kind"] == "robot":
+        return mix(skin, rgb(DARK_TO), 0.35)
     if what == "ear_in":
         return rgb("#f2a6a0") if look["ear"] == "cat" else mix(rgb(look["skin"]), rgb(DARK_TO), 0.2)
     if what in ("band", "seam"):
@@ -84,7 +98,8 @@ def colour_of(look, what):
 def takes(part, look):
     """What may be drawn on a part of the model, added up: 1 everything a face has, 2 the mouth and the nose, 4 the glasses (PlayerFace.takes)."""
     glasses = 4 if look["glasses"] else 0
-    return {"skin": 1, "beard": 2 + glasses, "hair": glasses, "ear": glasses, "ear_in": glasses}.get(part, 0)
+    mask = 2 + glasses if look["kind"] == "critter" else 1
+    return {"skin": glasses if look["kind"] == "robot" else 1, "mask": mask, "beard": 2 + glasses, "hair": glasses, "ear": glasses, "ear_in": glasses}.get(part, 0)
 
 
 # ------------------------------------------------------------------ the facts
@@ -131,29 +146,42 @@ def edges(solid, part, depth, step_of, joined=()):
 # ------------------------------------------------------------------ the face
 
 def face_marks(row, action, look, has_nose):
-    """What is drawn on the head: (tile column, tile row, x, y, on the ball of the head or on its side): PlayerFace.marks."""
-    eyes = "shut" if action.startswith("lie") else look["eyes_style"]
-    eye, mouth, high = EYES.index(eyes) * 2, MOUTH + MOUTHS.index(look["mouth_style"]), 4 if eyes == "big" else 12
+    """What is drawn on the head: (tile column, tile row, x, y, how it lies there, how far out in front of that): PlayerFace.marks."""
+    kind, robot, shut = look["kind"], look["kind"] == "robot", action.startswith("lie")
+    eyes = ("screen_shut" if shut else "screen") if robot else "shut" if shut else look["eyes_style"]
+    eye, high, said = EYES.index(eyes) * 2, {"big": 4, "screen": 8, "screen_shut": 10}.get(eyes, 12), "screen" if robot else look["mouth_style"]
     out = []
     if row in ("down", "down_right"):
-        if look["blush"]:
-            out += [(BLUSH, 0, 62, 40, True), (BLUSH, 0, -62, 40, True)]
-        if look["freckles"]:
-            out += [(FRECKLES, 0, 62, 36, True), (FRECKLES + 1, 0, -62, 36, True)]
-        out += [(eye, 0, 38, high, True), (eye + 1, 0, -38, high, True)]
-        if look["nose"] or has_nose:
-            out += [(NOSE, 0, 3, 30, True)]
-        out += [(mouth, 0, 0, 46, True)]
+        on = FLAT if robot else BALL
+        if look["blush"] and not robot:
+            out += [(BLUSH, 0, 62, 40, on, 0), (BLUSH, 0, -62, 40, on, 0)]
+        if look["freckles"] and not robot:
+            out += [(FRECKLES, 0, 62, 36, on, 0), (FRECKLES + 1, 0, -62, 36, on, 0)]
+        out += [(eye, 0, 38, high, on, 0), (eye + 1, 0, -38, high, on, 0)]
+        if kind == "dino":
+            out += [(NOSTRILS, 0, 0, 30, on, 24)]
+        elif (look["nose"] or has_nose) and kind in ("person", "alien"):
+            out += [(NOSE, 0, 3, 30, on, 0)]
+        low, far = MOUTH_AT.get(kind, (46, 0))[:2]
+        out += [(MOUTH + MOUTHS.index(said), 0, 0, low, on, far)]
         if look["glasses"]:
-            out += [(GLASSES, 0, 33, 12, True), (GLASSES + 1, 0, -33, 12, True)] + [(GLASSES + 2, 0, -82, 8, True)] * (row != "down")
+            out += [(GLASSES, 0, 33, 12, on, 0), (GLASSES + 1, 0, -33, 12, on, 0)] + [(GLASSES + 2, 0, -82, 8, on, 0)] * (row != "down" and not robot)
     elif row == "right":
-        if look["blush"]:
-            out += [(BLUSH, 1, 52, 40, False)]
-        if look["freckles"]:
-            out += [(FRECKLES, 1, 50, 36, False)]
-        out += [(eye, 1, 60, 6 + high, False), (mouth, 1, 78, 50, False)]
+        on = FLAT_SIDE if robot else SIDE
+        if kind == "dino":
+            said = "dino_fang" if said == "fang" else "dino"
+        if look["blush"] and not robot:
+            out += [(BLUSH, 1, 52, 40, on, 0)]
+        if look["freckles"] and not robot:
+            out += [(FRECKLES, 1, 50, 36, on, 0)]
+        out += [(eye, 1, 58, 2, on, 0) if robot else (eye, 1, 60, high + (-14 if kind == "dino" else 6), on, 0)]
+        if kind == "dino":
+            out += [(NOSTRILS, 1, 122, 8, on, 0)]
+        along, low = MOUTH_AT.get(kind, (0, 0) + ((58, 42) if robot else (78, 50)))[2:]
+        out += [(MOUTH + MOUTHS.index(said), 1, along, low, on, 0)]
         if look["glasses"]:
-            out += [(GLASSES, 1, 58, 12, False), (GLASSES + 1, 1, 14, 6, False)]
+            down = -16 if kind == "dino" else 0
+            out += [(GLASSES, 1, 58, 12 + down, on, 0), (GLASSES + 1, 1, 14, 6 + down, on, 0)]
     return out
 
 
@@ -163,16 +191,21 @@ def draw_face(size, tiles, head, row, action, lift, look, style, only=1):
     at = np.array(head["at"] + [0.0])
     left, up, ahead = (np.array(head[k]) for k in ("left", "up", "ahead"))
     c, s = math.cos(math.radians(lift)), math.sin(math.radians(lift))
+    front, beside = ahead, left
     if row == "down_right":     # turned back toward us a little, or the far eye is a sliver on the edge
         t = math.radians(FACE_US)
         ahead, left = ahead * math.cos(t) - left * math.sin(t), left * math.cos(t) + ahead * math.sin(t)
     up2, ahead2 = up * c - ahead * s, ahead * c + up * s
-    for col, view, x, y, ball in face_marks(row, action, look, style.get("nose", False)):
+    for col, view, x, y, lies, out_front in face_marks(row, action, look, style.get("nose", False)):
         if not (only & 1 or only & 4 and col >= GLASSES or only & 2 and (MOUTH <= col < BLUSH or col == NOSE)):
             continue
-        if ball:
+        if lies == FLAT:
+            p, tx, ty = at + x * beside - y * up + ROBOT_FRONT * front, beside, -up
+        elif lies == FLAT_SIDE:
+            p, tx, ty = at + x * front - y * up + ROBOT_FRONT * np.sign(beside[2]) * beside, ahead, -up
+        elif lies == BALL:
             z = math.sqrt(100 ** 2 - x * x - y * y)
-            p, tx, ty = at + x * left - y * up2 + z * ahead2, left - ahead2 * (x / z), -up2 - ahead2 * (y / z)
+            p, tx, ty = at + x * left - y * up2 + z * ahead2 + out_front * ahead, left - ahead2 * (x / z), -up2 - ahead2 * (y / z)
             if (p - at)[2] < 0:
                 continue
         else:
@@ -189,7 +222,7 @@ def draw_face(size, tiles, head, row, action, lift, look, style, only=1):
                              (m[0, 0] / k, m[0, 1] / k, o[0] - box[0], m[1, 0] / k, m[1, 1] / k, o[1] - box[1]), Image.BILINEAR)
         d = np.asarray(big, np.float32).reshape(size, k, size, k, 4).mean(axis=(1, 3)) / 255
         if col >= FRECKLES:      # drawn black: the colour depends on the look
-            ink = colour_of(look, "glasses") if col >= GLASSES else mix(rgb(look["skin"]), rgb(DARK_TO), 0.45 if col == NOSE else 0.4)
+            ink = colour_of(look, "glasses") if col >= GLASSES else mix(rgb(look["skin"]), rgb(DARK_TO), 0.45 if col >= NOSE else 0.4)
             d[..., :3] += (d[..., 3:] - d[..., :1]) * tone(ink, style) / 255
         out = d + out * (1 - d[..., 3:])
     return out
@@ -257,7 +290,7 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=No
         colour = np.where(far_limb[..., None], mix(colour, rgb(DARK_TO), FAR), colour)
     alpha = solid.astype(np.float32)
     if style.get("line"):
-        near, far = edges(solid, part, depth, step, [(parts[p], parts[q], clear) for p, q, clear in SEWN if p in parts and q in parts])
+        near, far = edges(solid, part, depth, step, [(parts[p], parts[q], clear) for p, q, clear in SEWN if p in parts and q in parts and not (p == "mask" and look["kind"] == "robot")])
         weight = style.get("lw", 1.0)
         line = far if weight < 0.8 else (near | far if weight < 1.4 else near | grown(far))
         if style.get("tint"):

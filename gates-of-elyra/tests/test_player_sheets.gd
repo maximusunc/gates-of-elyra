@@ -127,9 +127,11 @@ static func _test_every_face_can_be_drawn() -> int:
 	var kind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rig3d/player.json"))
 	var stamps: Dictionary = kind["stamps"]
 	var ok := true
-	for eyes in choices["eyes_style"]:
-		for mouth in choices["mouth_style"]:
-			var look := PlayerLook.clean({"eyes_style": eyes, "mouth_style": mouth, "nose": true, "blush": true, "freckles": true, "glasses": "#3a2a2a"})
+	for n in choices["eyes_style"].size() * choices["mouth_style"].size():
+		for kind_ in choices["kind"]:
+			var eyes: String = choices["eyes_style"][n % choices["eyes_style"].size()]
+			var mouth: String = choices["mouth_style"][n / choices["eyes_style"].size()]
+			var look := PlayerLook.clean({"kind": kind_, "eyes_style": eyes, "mouth_style": mouth, "nose": true, "blush": true, "freckles": true, "glasses": "#3a2a2a"})
 			ok = ok and PlayerFace.EYES.has(eyes) and PlayerFace.MOUTHS.has(mouth)
 			for facing in 5:
 				for shut in [false, true]:
@@ -137,8 +139,10 @@ static func _test_every_face_can_be_drawn() -> int:
 					ok = ok and marks.size() <= PlayerFace.MOST and marks.is_empty() == (facing > PlayerSheetPlan.RIGHT)
 					for m in marks:
 						ok = ok and m[0] < PlayerFace.COLUMNS
-			for name in PlayerFace.stamps(look).values():
-				ok = ok and stamps.has(name)
+			var drawn := PlayerFace.stamps(look)
+			for mark in drawn:
+				ok = ok and (drawn[mark] == "" or stamps.has(drawn[mark]) and stamps.has(PlayerFace.stamp_shut(drawn[mark], mark)))
+				ok = ok and PlayerFace.stamped_on(mark, look) in ["skin", "mask", "beard"]
 	for name in stamps:
 		if stamps[name] is Array:
 			ok = ok and (stamps[name] as Array).size() <= PlayerFace.VARIANTS

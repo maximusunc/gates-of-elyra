@@ -177,6 +177,46 @@ EARS = {
                          (*_head(-4, 114, -72), 7 * U, 10 * U)]), 0)], []),
 }
 
+# ---- the other kinds' heads, on the same neck: they take the same hair, ears, glasses and clothes
+ALIEN = [_ball(0, 0, 10, 102, 104, 100), _ball(12, 0, -42, 72, 66, 54)]                     # wide at the top, a small chin
+DINO = [_ball(-2, 0, 8, 92, 96, 98), _ball(6, 0, -38, 84, 102, 54),
+        ("tube", [(*_head(30, 0, -22), 80 * U * R / 100, 52 * U * R / 100), (*_head(68, 0, -26), 64 * U * R / 100, 46 * U * R / 100), (*_head(98, 0, -28), 46 * U * R / 100, 34 * U * R / 100)])]
+MUZZLE = _ball(80, 0, -27, 42, 50, 32)                                                     # a critter's
+BOX = ("box", _head(0, 0, 3), (92 * U * R / 100, 92 * U * R / 100, 93 * U * R / 100), 12 * U * R / 100)      # a robot's
+
+
+def _spike(p, way, tall, wide=12, deep=14):
+    """A pointed plate standing on p (metres), leaning along way."""
+    p, way, k = np.array(p), np.array(way, float) / np.linalg.norm(way), R / 100 * U
+    return ("tube", [(*(p - way * 10 * k), wide * k, deep * k), (*(p + way * tall * 0.45 * k), wide * 0.62 * k, deep * 0.62 * k), (*(p + way * tall * k), 2 * k, 2.5 * k)])
+
+
+CREST = [_spike(_head(f, 0, z), (f + 5, 0, z), tall) for f, z, tall in ((34, 92, 26), (2, 104, 32), (-34, 94, 34), (-66, 70, 34), (-86, 36, 32), (-92, -4, 28))]
+HORN = ("tube", [(*_head(-14, 50, 76), 17 * U * R / 100, 17 * U * R / 100), (*_head(-30, 72, 112), 12 * U * R / 100, 12 * U * R / 100),
+                 (*_head(-58, 90, 140), 7 * U * R / 100, 7 * U * R / 100), (*_head(-76, 96, 154), 2.5 * U * R / 100, 2.5 * U * R / 100)])
+STALK = ("tube", [(*_head(0, 28, 88), 4.5 * U * R / 100, 4.5 * U * R / 100), (*_head(6, 38, 130), 4.5 * U * R / 100, 4.5 * U * R / 100), (*_head(24, 58, 158), 4.5 * U * R / 100, 4.5 * U * R / 100)])
+KNOB = _ball(28, 62, 166, 14, 14, 14)
+
+# ---- tails, from the seat of the trousers: down to the ground and round to their right, or up beside them. From straight in
+# front a tail straight behind would never be seen, and their right is the side we see when they walk across the screen.
+_TAIL = [(-8, 0, 124, 25, 23), (-44, -12, 98, 23, 21), (-80, -40, 62, 18, 17), (-102, -74, 33, 12, 12), (-108, -106, 18, 5, 5)]
+DINO_TAIL = _tube(_TAIL)
+FLUFFY = _tube([(-10, 0, 118, 11, 11), (-46, -24, 110, 16, 16), (-68, -52, 142, 22, 21), (-66, -72, 190, 23, 22), (-54, -80, 232, 17, 17), (-44, -74, 262, 4, 4)])
+STUB = ("ball", _at(-37, 0, 116), (15 * U, 16 * U, 15 * U))
+
+
+def _ridge():
+    """The plates along the top of the dino tail: (how far down it, the shape)."""
+    import elyra_sculpt
+    c, out = elyra_sculpt.curve([[*_at(*r[:3]), r[4] * U] for r in _TAIL], 12), []
+    for at, tall in ((14, 30), (23, 28), (32, 24), (40, 18)):
+        along = c[at + 1, :3] - c[at - 1, :3]
+        up = np.array([0, 0, 1.0]) - along * along[2] / (along @ along)
+        up /= np.linalg.norm(up)
+        out.append((at / 48, _spike(c[at, :3] + up * c[at, 3] * 0.9, up, tall, 8, 12)))
+    return out
+
+
 # ---- clothes. The 2D rig's own measurements again: the shoulders are at 224, the hips at 112.
 SHOULDERS = [(-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)]
 TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30)] + SHOULDERS)
@@ -256,9 +296,22 @@ def _dungarees(f, x, z):
 # where down it lets go of the hips and goes with the thighs, so it lies on the lap of someone sitting. paint: which of it is
 # another region, with the edges' planes in lines (axis, where). only: it's on one side (shapes are mirrored). belly: a round
 # belly pushes it out.
+def _kind(*shapes):
+    return dict(region="skin", shapes=[(NECK, 0)] + list(shapes), weights=[(("neck",), [NECK]), (("head",), [CRANIUM])])
+
+
+def _beard(*shapes):
+    return [dict(region="beard", shapes=list(shapes), weights=_HEAD_ONLY([(CRANIUM, 0)]), fine=0.9, beard=True)]
+
+
+def _patch(body, middle, high, hem, skirt=(124, 106)):
+    """A patch of another colour on the belly, lying on the top."""
+    return [dict(region="patch", shapes=[(body, 0)], smooth=3, hem=hem, skirt=skirt, blend=0.022, belly=True, patch=(middle, high), weights=[(("hips", "spine", "chest"), [body])])]
+
+
+_TAILS = ("tail1", "tail2", "tail3")
 SKINS = {
     "body": [
-        dict(region="skin", shapes=[(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012)], weights=[(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE])]),
         dict(region="hand", shapes=[(HAND, 0)], weights=[(("hand",), [HAND])], fine=0.7),
         dict(region="shoes", shapes=[(SHOE, 0), (COLLAR, 0.02)], weights=[(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], blend=0.012, fine=0.7),
     ],
@@ -267,13 +320,30 @@ SKINS = {
     "top_coat": [_top(COAT, SLEEVE, 69, skirt=(122, 100), paint=_coat_front, lines=[(1, 3), (1, 8.2)])] + [_on_chest("trim", b, only=1) for b in BUTTONS],
     "top_dress": [_top(DRESS, SHORT_SLEEVE, 59, skirt=(120, 98), paint=_sash, lines=[(2, 115), (2, 127)])],
     "top_overalls": [_top(TORSO, SHORT_SLEEVE, 105, paint=_dungarees, lines=[(2, 137), (2, 187), (1, 26), (1, -26)]), _on_chest("gold", STUD)],
+    "kind_person": [_kind((CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012))],
+    "kind_critter": [_kind((CRANIUM, 0.02), (CHIN, 0.06)), dict(region="mask", shapes=[(MUZZLE, 0)], weights=_HEAD_ONLY([(MUZZLE, 0)]), fine=0.9)],
+    "kind_alien": [_kind((ALIEN[0], 0.02), (ALIEN[1], 0.10))],
+    "kind_dino": [_kind((DINO[0], 0.02), (DINO[1], 0.06), (DINO[2], 0.05))] + [dict(region="spike", shapes=[(s, 0)], weights=_HEAD_ONLY([(CRANIUM, 0)]), fine=0.5) for s in CREST],
+    "kind_robot": [_kind((BOX, 0.004))],
+    "horns": [dict(region="horn", shapes=[(HORN, 0)], weights=_HEAD_ONLY([(HORN, 0)]), fine=0.6)],
+    "antennae": [dict(region="dark", shapes=[(STALK, 0)], weights=_HEAD_ONLY([(STALK, 0)]), fine=0.45), dict(region="knob", shapes=[(KNOB, 0)], weights=_HEAD_ONLY([(KNOB, 0)]), fine=0.6)],
+    "tail_stub": [dict(region="tuft", shapes=[(STUB, 0)], weights=[(("hips",), [STUB])], fine=0.7)],
+    "tail_fluffy": [dict(region="skin", shapes=[(FLUFFY, 0)], one_side=True, weights=[(("brush1", "brush2"), [FLUFFY])], fine=1.2, paint=lambda f, x, z: np.where(z > 226, "tuft", None), lines=[(2, 226)])],
+    "tail_dino": [dict(region="skin", shapes=[(DINO_TAIL, 0)], one_side=True, weights=[(_TAILS, [DINO_TAIL])], blend=0.03, fine=1.2)] + [
+        dict(region="spike", shapes=[(s, 0)], one_side=True, weights=[(_TAILS, [s])], fine=0.5) for _, s in _ridge()],
+    "patch_short": _patch(TORSO, 155, 45, 105),
+    "patch_coat": _patch(COAT, 136, 58, 69, (122, 100)),
+    "patch_dress": _patch(DRESS, 131, 60, 59, (120, 98)),
     "bottom_trousers": [_bottom(LEG)],
     "bottom_shorts": [_bottom(SHORT_LEG, hem=75)],
     "skin_arms": [dict(region="bare", shapes=[(ARM, 0)], weights=[(("upper_arm", "forearm"), [ARM])], blend=0.022)],
     "skin_legs": [_bottom(BARE_LEG, "bare")],
     "scarf": [dict(region="scarf", shapes=[(WRAP, 0)], weights=[(("chest",), [WRAP])], fine=0.8),
               dict(region="scarf", shapes=[(SCARF_END, 0)], weights=[(("chest", "spine"), [SCARF_END])], fine=0.7, hem=142, only=-1, belly=True)],
-    "beard": [dict(region="beard", shapes=[(CRANIUM, 0), (CHIN, 0.06)], weights=_HEAD_ONLY([(CRANIUM, 0)]), fine=0.9, beard=True)],
+    "beard_person": _beard((CRANIUM, 0), (CHIN, 0.06)),       # and a critter's: its muzzle comes through
+    "beard_alien": _beard((ALIEN[0], 0), (ALIEN[1], 0.10)),
+    "beard_dino": _beard((DINO[0], 0), (DINO[1], 0.06), (DINO[2], 0.05)),
+    "beard_robot": _beard((BOX, 0)),
     "hair_short": [_hair(SHORT, ((-30, -48), (-85, -24)))],
     "hair_bob": [_hair(BOB, ((-30, -73), (-85, -28)))],
     "hair_long": [_hair(LONG, chest=[_ENDS])],
@@ -281,7 +351,7 @@ SKINS = {
     "hair_curly": [_hair(CURLY)],
     "hair_braids": [_hair(_UP, ((-30, -48), (-85, -24))),
                     *[dict(region=("knot", "hair")[i % 2], shapes=[(b, 0)], weights=_HANGING(i), blend=0.05, fine=0.8) for i, b in enumerate(BEADS)],
-                    dict(region="tie", shapes=TIE, weights=[(("chest",), [TIE[0][0]])], fine=0.6)],
+                    dict(region="trim", shapes=TIE, weights=[(("chest",), [TIE[0][0]])], fine=0.6)],
     "hair_mohawk": [_hair(MOHAWK)],
 }
 for _name, (_outer, _inner) in EARS.items():
@@ -339,15 +409,77 @@ def beard(points):
     return (HEAD + d * out[:, None]) * U, inside > -6
 
 
+def patch(points, middle, high):
+    """The top's own surface, pushed out a little inside an oval on the belly and in outside it. As beard()."""
+    f, x, z = points[:, 0] / U + 1, points[:, 1] / U, points[:, 2] / U / STRETCH
+    inside = 27 * (1 - np.hypot(x / 27.6, (z - middle) / high))
+    way = np.stack([f, x, 0 * z], 1) / np.maximum(np.hypot(f, x), 1e-6)[:, None]
+    return points + way * (np.clip(inside / 3, -1.5, 1) * 2.5 * U)[:, None], (inside > -8) & (f > 0)
+
+
 # The face is pieces of its own, half sunk in the head.
 EYE = (32, 1)       # az, el
 BEARD_MOUTH = ("head", "mouth", _round(0, -31, 102), (6 * U, 10 * U, 4 * U))      # a beard hides the head's own mark for it
-EXTRAS = [("eye." + s, "eye_" + s.lower(), _round(k * EYE[0], EYE[1], 97), (6.5 * U, 8 * U, 14 * U)) for s, k in (("L", 1), ("R", -1))] + [
+
+
+def _beard_mouth(f, z):
+    return ("head", "mouth", _head(f, 0, z), (4 * U, 10 * U, 4 * U))
+
+
+MARKS = [("eye." + s, "eye_" + s.lower(), _round(k * EYE[0], EYE[1], 97), (6.5 * U, 8 * U, 14 * U)) for s, k in (("L", 1), ("R", -1))] + [
     ("head", "mouth", _round(0, -31, 95), (6 * U, 10 * U, 4 * U)), ("head", "nose", _round(0, -13, 96), (5 * U, 5 * U, 4 * U))] + [
     ("head", "blush_" + s, _round(k * 52, -20, 94), (9 * U, 12 * U, 8 * U)) for s, k in (("l", 1), ("r", -1))]
 
-REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "ear": "#eec3a1", "ear_in": "#c99f83", "hair": "#7a4a2e", "knot": "#7a4a2e", "tie": "#f4e6cc", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
+
+def _piece(region, f, x, z, hf, hx, hz, shape="sphere"):
+    k = R / 100 * U
+    return ("head", region, _head(f, x, z), (hf * k, hx * k, hz * k), shape)
+
+
+def _marks(verts, mouth, deep=1.0, nose=False):
+    """The marks of a head of another shape: where a person's are, on its own surface. mouth: (f, z)."""
+    out, middle = [], HEAD * U
+    for bone, region, at, half in MARKS:
+        if region == "mouth":
+            at = _head(mouth[0], 0, mouth[1])
+        elif region == "nose" and not nose:
+            continue
+        else:
+            way = (np.array(at) - middle) / np.linalg.norm(np.array(at) - middle)
+            d = verts - middle
+            far = np.linalg.norm(d, axis=1)
+            at = middle + way * (far[np.argmax(d @ way / far)] - deep * R / 100 * U)
+        out.append((bone, region, tuple(at), half))
+    return out
+
+
+def _spots(verts):
+    """Round spots on a dino's head: balls sunk in it, so only their tops show."""
+    out, middle = [], HEAD * U
+    for az, el, r in ((40, 42, 15), (-46, 36, 13), (-24, 62, 10), (104, 28, 16), (130, -8, 12), (-98, 30, 15), (-126, 0, 13), (-148, 36, 11), (150, 28, 12)):
+        d = verts - middle
+        far = np.linalg.norm(d, axis=1)
+        way = (np.array(_round(az, el - LIFT)) - middle) / (R * U)
+        on = far[np.argmax(d @ way / far)] / (R / 100 * U)
+        big = (r * r + 6.25) / 5.0                    # a ball whose top, 2.5 high, is r across
+        out.append(("head", "mask", tuple(middle + way * (on + 2.5 - big) * R / 100 * U), (big * R / 100 * U,) * 3))
+    return out
+
+
+# A robot's screen goes round the front corners, so its face is seen from the side too: the cheeks' marks are its side eyes
+# there and the nose's its side mouth (PlayerFace.stamps).
+ROBOT = [("eye." + s, "eye_" + s.lower(), _head(91, k * 38, -4), (3 * U, 8 * U, 13 * U), "box") for s, k in (("L", 1), ("R", -1))] + [
+    ("eye." + s, "blush_" + s.lower(), _head(62, k * 91, -4), (9 * U, 3 * U, 13 * U), "box") for s, k in (("L", 1), ("R", -1))] + [
+    ("head", "mouth", _head(91, 0, -42), (3 * U, 9 * U, 4 * U), "box"), ("head", "nose", _head(60, -91, -42), (8 * U, 3 * U, 4 * U), "box"),
+    _piece("mask", 90, 0, 1, 4, 78, 65, "box"), _piece("mask", 57, 90, 1, 27, 4, 65, "box"), _piece("mask", 57, -90, 1, 27, 4, 65, "box"),
+    *[_piece("ear_in", -38, k * 90, z, 28, 3.5, 6, "box") for z in (28, -4) for k in (1, -1)],
+    *[_piece("ear_in", -90, 0, z, 3.5, 52, 6, "box") for z in (36, 4, -28)],
+    _piece("dark", 0, 0, 116, 4, 4, 26, "box"), _piece("gold", 0, 0, 148, 13, 13, 13)]
+
+
+REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "ear": "#eec3a1", "ear_in": "#c99f83", "hair": "#7a4a2e", "knot": "#7a4a2e", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
            "bare": "#eec3a1", "band": "#b4573e", "seam": "#894641", "trim": "#f4e6cc", "bib": "#4f6a8a", "gold": "#f2c65a", "scarf": "#5f8a5a", "beard": "#7a4a2e",
+           "mask": "#f2dcc4", "dark": "#33251f", "spike": "#b08a70", "horn": "#f4e6cc", "knob": "#6f9a4e", "patch": "#f4e6cc", "tuft": "#f6e2d0",
            "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "nose": "#c08a68", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
 
 
@@ -361,7 +493,22 @@ class Pose(Body):
             self.set(bone, R)
         for s in "LR":
             self.set("eye." + s, self.R["head"])
+        return self.tails()
+
+    def tails(self, sway=lambda late: 0.0, lift=(0, 0, 0)):
+        """Whatever tail they have. sway: degrees to their left, by how far behind the hips this bone is in the swing; lift:
+        how far each bone is raised. It hangs from the hips but doesn't turn with every step."""
+        for i, bone in enumerate(_TAILS):
+            self.set(bone, turn(sway(i * 0.09) * (1 + 0.5 * i)) @ tip(lift[i]))
+        for i, bone in enumerate(("brush1", "brush2")):
+            self.set(bone, turn(sway(i * 0.12) * 0.8) @ roll(-sway(i * 0.12) * 0.5 * i) @ tip(lift[0] * 0.4))
         return self
+
+    def tail_to(self, frame, ways, brush):
+        """Lays a tail along these directions, given in the axes of `frame`."""
+        for bones, to in ((_TAILS, ways), (("brush1", "brush2"), brush)):
+            for bone, way in zip(bones, to):
+                self.set(bone, _swing_to(self.a.TAIL[bone] - self.a.HEAD[bone], frame @ np.array(way, float)))
 
     def arm(self, side, swing, out, bend, inward=0.0, wrist=0.0):
         """swing: the upper arm forward of hanging (degrees); out: away from the side; bend: the elbow; inward: how far
@@ -487,7 +634,7 @@ def _walk_body(a, t):
     for s, k in (("L", 1), ("R", -1)):
         back = k * math.cos(2 * math.pi * (t - 0.05))
         b.arm(s, 2 - 24 * back, 9, 14 - 9 * back, 4)
-    return b
+    return b.tails(lambda late: 7 * _sin(t - 0.1 - late), (3, 5, 8))
 
 
 # when in the stride the left leg is furthest forward: well before it lands, at 0. The arms and shoulders keep time with it
@@ -507,7 +654,7 @@ def _run_body(a, t):
     for s, k in (("L", 1), ("R", -1)):
         back = k * fwd                                      # each arm goes with the opposite leg
         b.arm(s, -8 - 40 * back, 13 + 4 * air, 50 - 38 * back, 8 - 8 * back)
-    return b
+    return b.tails(lambda late: 9 * _sin(t - 0.1 - late), (14 - 4 * air, 24 - 5 * air, 34 - 6 * air))
 
 
 def _leg_down(a, gait, s, t):
@@ -576,6 +723,7 @@ def idle(a, t):
             turn(26 * look) @ roll(-3 * look) @ tip(-breath))
     for s in "LR":
         b.arm(s, 1 + 2 * breath, 9 + 1.5 * breath, 12, 5)
+    b.tails(lambda late: 5 * (_sin(t - late) + _sin(late)))
     _stand(b)
     if round(i) == 13:
         b.scale["eye.L"] = b.scale["eye.R"] = (1, 1, 0.12)
@@ -589,6 +737,7 @@ def sit(a, t):
     for s, k in (("L", 1), ("R", -1)):
         b.arm(s, 5, 8, 36, 14)
         b.foot(s, (0.150, k * 25 * U, J["ankle"][2]), splay=8, knee_out=0.10)
+    b.tail_to(np.eye(3), [(-0.68, -0.30, -0.67), (-0.70, -0.62, -0.35), (-0.55, -0.80, 0.23)], [(-0.60, -0.70, 0.10), (-0.10, -0.45, 0.90)])
     return b
 
 
@@ -602,6 +751,7 @@ def lie(a, t, back=90):
         for bone in ("thigh.", "shin.", "foot.", "toes."):
             b.set(bone + s, down @ roll(k * 3) @ (turn(k * 14) @ tip(22 if back == 90 else 0) if bone in ("foot.", "toes.") else np.eye(3)))
     b.scale["eye.L"] = b.scale["eye.R"] = (1, 1, 0.12)
+    b.tail_to(down, [(0.05, -0.80, -0.60), (0.10, -0.55, -0.83), (0.06, -0.20, -0.97)], [(0.05, -0.90, -0.40), (0.10, -0.35, -0.93)])      # beside them on the ground
     return b
 
 
@@ -627,7 +777,7 @@ class Player(elyra_quadruped.Animal):
     """See elyra_quadruped.Animal."""
 
     SCALED = ("eye.L", "eye.R")
-    EXTRAS, REGIONS = EXTRAS, REGIONS
+    REGIONS = REGIONS
 
     def __init__(self):
         self.J, self.SCALE, self.SHIFT, self.big = J, SCALE, SHIFT, 1.0
@@ -640,6 +790,8 @@ class Player(elyra_quadruped.Animal):
             + pair("hand", "forearm.", "wrist", "fingers")
             + pair("thigh", "hips", "hip", "knee") + pair("shin", "thigh.", "knee", "ankle")
             + pair("foot", "shin.", "ankle", "ball") + pair("toes", "foot.", "ball", "toe")
+            + [("tail1", "hips", _at(-14, 0, 118), _at(-58, -20, 86)), ("tail2", "tail1", _at(-58, -20, 86), _at(-90, -56, 48)), ("tail3", "tail2", _at(-90, -56, 48), _at(-108, -106, 18)),
+               ("brush1", "hips", _at(-14, 0, 116), _at(-64, -42, 126)), ("brush2", "brush1", _at(-64, -42, 126), _at(-54, -80, 232))]
             + [("eye." + s, "head", (eye[0], k * eye[1], eye[2]), (eye[0] + 0.03, k * eye[1], eye[2])) for s, k in (("L", 1), ("R", -1))],
             [("socket.hand", "hand.R", tuple((_shoulder + _ARM * 98 * U) * (1, -1, 1))),
              ("socket.shoulder", "chest", tuple(np.array(J["shoulder"]) * (1, -1, 1) + (-0.06, 0.02, 0.05))),
@@ -650,11 +802,18 @@ class Player(elyra_quadruped.Animal):
             ("lie", 1, False, lie), ("lie_up", 1, False, lie_up), ("hold", 1, False, hold))}
 
     OBJECTS = list(SKINS)
-    PUT_AWAY = ("scarf", "beard", "skin_arms", "skin_legs")      # not shown in Blender to begin with
+    PUT_AWAY = [n for n in SKINS if n.startswith(("scarf", "beard", "skin", "horns", "antennae", "tail", "patch"))]      # not shown in Blender to begin with
 
     def extras(self, what):
-        """The small whole pieces one object carries: (bone, region, middle, half sizes)."""
-        return EXTRAS if what == "body" else [BEARD_MOUTH] if what == "beard" else []
+        """The small whole pieces the object just sculpted carries: (bone, region, middle, half sizes, and its shape if it
+        isn't a ball)."""
+        if what == "kind_critter":
+            return _marks(self.skin_at, (115, -36)) + [_piece("dark", 118, 0, -10, 9, 15, 11)]
+        if what == "kind_dino":
+            return _marks(self.skin_at, (129, -34)) + _spots(self.skin_at)
+        return {"kind_person": MARKS, "kind_robot": ROBOT, "beard_person": [BEARD_MOUTH],
+                "beard_alien": [_beard_mouth(95, -30)], "beard_dino": [_beard_mouth(136, -34)],
+                "beard_robot": [_beard_mouth(97, -42), ("head", "nose", _head(60, -97, -42), (8 * U, 3 * U, 4 * U))]}.get(what) or (_marks(self.skin_at, (88, -30), nose=True) if what == "kind_alien" else [])
 
     def sculpt(self, what="body"):
         """(vertices, quads) of all of one object's skins, in metres. The other questions below are about the last one."""
@@ -665,9 +824,10 @@ class Player(elyra_quadruped.Animal):
             points = np.vstack([np.array(s[1])[:, :3] if s[0] == "tube" else np.array([s[1]]) for s, join in shapes if join >= 0])
             fat = max(max(r[3:]) if s[0] == "tube" else max(s[2]) for s, join in shapes if join >= 0 for r in (s[1] if s[0] == "tube" else [()]))
             lo, hi = points.min(0) - fat - 0.03, points.max(0) + fat + 0.03
+            hi[1] = max(hi[1], -lo[1])
             F = elyra_sculpt.Field((lo[0], -hi[1], lo[2]), hi, VOXEL * skin.get("fine", 1.0))
             for s, join in shapes:
-                F.tube(s[1], join) if s[0] == "tube" else F.ball(s[1], s[2], join)
+                F.tube(s[1], join, mirror=not skin.get("one_side")) if s[0] == "tube" else F.box(s[1], s[2], s[3], join) if s[0] == "box" else F.ball(s[1], s[2], join)
             v, q = F.skin(smooth=skin.get("smooth", 2))
             if skin.get("hem"):
                 level = _at(0, 0, skin["hem"])[2]
@@ -684,8 +844,8 @@ class Player(elyra_quadruped.Animal):
                 q = q[(v[q][:, :, 1] * skin["only"] > 0).all(axis=1)]
                 kept, q = np.unique(q, return_inverse=True)
                 v, q = v[kept], q.reshape(-1, 4)
-            if skin.get("beard"):
-                v, shows = beard(v)
+            if skin.get("beard") or skin.get("patch"):
+                v, shows = beard(v) if skin.get("beard") else patch(v, *skin["patch"])
                 q = q[shows[q].any(axis=1)]
                 kept, q = np.unique(q, return_inverse=True)
                 v, q = v[kept], q.reshape(-1, 4)
@@ -703,6 +863,7 @@ class Player(elyra_quadruped.Animal):
         self.vert_piece = np.concatenate([np.full(len(v), k) for k, (v, _) in enumerate(pieces)])
         self.quad_piece = np.concatenate([np.full(len(q), k) for k, (_, q) in enumerate(pieces)])
         first = np.cumsum([0] + [len(v) for v, _ in pieces])
+        self.skin_at = pieces[0][0]
         return np.vstack([v for v, _ in pieces]), np.vstack([q + n for (_, q), n in zip(pieces, first)])
 
     def shapes(self, verts):

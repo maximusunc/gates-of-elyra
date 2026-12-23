@@ -265,6 +265,12 @@ static func _draw_feature(one: RigCanvas, side: bool, col: int) -> Vector2:
 		var high := PlayerFace.eye_middle(eyes)
 		var drawn: String = (one.style.get("eyes", {}) as Dictionary).get(eyes, eyes)
 		if side:
+			if eyes == "screen" and col % 2 == 0:
+				one.blob(RigPath.oval(0.0, 0.0, 9.0, 12.0), RigPerson.SCREEN)
+			elif eyes == "screen_shut" and col % 2 == 0:
+				one.stroke(RigPath.parse("M-8,0 L8,0"), RigPerson.SCREEN, 4.0)
+			if eyes.begins_with("screen"):
+				return Vector2.ZERO
 			if col % 2 == 0:
 				RigPerson._side_eye(one, drawn, 0.0, 0.0, none)
 			return Vector2(0, high - 4.0)
@@ -274,9 +280,18 @@ static func _draw_feature(one: RigCanvas, side: bool, col: int) -> Vector2:
 		return Vector2(38.0 * s, high)
 	if col < PlayerFace.BLUSH:
 		var mouth: String = PlayerFace.MOUTHS[col - PlayerFace.MOUTH]
+		if mouth.begins_with("dino"):                      # along its snout
+			if side:
+				one.stroke(RigPath.parse("M-28,1 Q2,9 28,-9"), RigCanvas.LINE, 3.5)
+				if mouth == "dino_fang":
+					one.shape(RigPath.parse("M2,5 L6,15 L10,4 Z"), "#fff", null, "", true, 2.0)
+			return Vector2.ZERO
 		if not side:
 			RigPerson._mouth(one, mouth, none)
 			return Vector2(0, 46)
+		if mouth == "screen":
+			one.stroke(RigPath.parse("M-10,-2 Q0,6 10,-2"), RigPerson.SCREEN, 4.0)
+			return Vector2.ZERO
 		RigPerson._side_mouth(one, mouth, 0.0, none)
 		return Vector2(0, 50)
 	if col == PlayerFace.BLUSH:
@@ -300,6 +315,9 @@ static func _draw_feature(one: RigCanvas, side: bool, col: int) -> Vector2:
 		for f: Vector2 in ([Vector2(-6, -6), Vector2(4, 2), Vector2(-10, 4)] if side else [Vector2(2, -6), Vector2(-8, 2), Vector2(8, 4)]):
 			if not side or out > 0.0:
 				one.blob(RigPath.oval(f.x * (1.0 if side else out), f.y, 2.6, 2.6), "#000000", none, 0.8)
+	elif col == PlayerFace.NOSTRILS:
+		for x: float in ([0.0] if side else [-12.0, 12.0]):
+			one.blob(RigPath.oval(x, 0.0, 4.0, 3.0), "#000000")
 	elif not side:
 		one.stroke(RigPath.parse("M2,24 Q8,34 0,36"), "#000000", 3.0)
 		return Vector2(3, 30)

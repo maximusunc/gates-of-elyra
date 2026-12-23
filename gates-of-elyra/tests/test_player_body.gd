@@ -191,18 +191,25 @@ static func _test_only_what_is_worn_shows() -> int:
 			for mi: MeshInstance3D in _scene.find_children(field + "_*", "MeshInstance3D", true, false):
 				if mi.visible:
 					shown.append(String(mi.name))
-			if shown != ([] if one == "none" else ["%s_%s" % [field, one]]):
+			if shown != ([] if one in ["none", ""] else ["%s_%s" % [field, one]]):
 				ok = _check("%s %s shows %s" % [field, one, shown], false) == 0
 	_body.set_look({})
-	var fails := _check("every hairstyle, ear, top and bottom is there, and only the one worn shows", ok and _shows("body"))
+	var fails := _check("every kind, hairstyle, ear, top, bottom and tail is there, and only the one worn shows", ok and _shows("body"))
 	# arms and legs are only there where the clothes end; a scarf or beard only if it has a colour
 	fails += _check("long sleeves and trousers cover the arms and legs", not _shows("skin_arms") and not _shows("skin_legs"))
-	fails += _check("no scarf or beard unless asked for", not _shows("scarf") and not _shows("beard"))
+	fails += _check("no scarf or beard unless asked for", not _shows("scarf") and not _shows("beard_person"))
 	_body.set_look({"top": "tee", "bottom": "shorts", "scarf": "#5f8a5a", "beard": "#7a4a2e"})
 	fails += _check("short ones don't", _shows("skin_arms") and _shows("skin_legs"))
-	fails += _check("a scarf and a beard, when they have a colour", _shows("scarf") and _shows("beard"))
+	fails += _check("a scarf and a beard, when they have a colour", _shows("scarf") and _shows("beard_person"))
 	_body.set_look({"top": "dress", "bottom": "trousers", "belly": 0.6})
 	var dress: MeshInstance3D = _scene.find_child("top_dress", true, false)
+	for kind: String in ["critter", "dino", "alien", "robot"]:
+		_body.set_look({"kind": kind, "hair": "curly", "ear": "cat", "beard": "#7a4a2e", "horns": "#f4e6cc", "belly_color": "#f4e6cc", "top": "coat"})
+		var own: String = "beard_person" if kind == "critter" else "beard_" + kind
+		var bare: bool = kind == "robot"
+		fails += _check("a %s has its own head and a beard that fits it, horns and a belly%s" % [kind, ", and no hair or ears" if bare else ""],
+			_shows(own) and _shows("horns") and _shows("patch_coat") and not _shows("patch_short") and not _shows("kind_person") and _shows("hair_curly") != bare and _shows("ear_cat") != bare)
+	_body.set_look({"top": "dress", "bottom": "trousers", "belly": 0.6})
 	fails += _check("a round belly pushes out whatever top is worn", is_equal_approx(dress.get_blend_shape_value(dress.find_blend_shape_by_name("belly")), 0.6))
 	_body.set_look({})
 	return fails

@@ -16,6 +16,11 @@ const HAIRS := ["#7a4a2e", "#2a2228", "#c8c4d4", "#d9a04a", "#a8442e", "#4a6a8a"
 const CLOTHES := ["#c9603d", "#e0b04c", "#5f8a5a", "#4f6a8a", "#5a4a72", "#d08aa0", "#e8dcc8", "#3f7a78", "#6e4e36"]
 
 const GLASSES := ["#3a2a2a", "#a8442e", "#4f6a8a", "#d9a04a"]
+const FURS := ["#d8783a", "#a0703f", "#8a8a94", "#e8dcc8", "#4a3a34"]
+const SCALES := ["#7fb069", "#5f9ab0", "#c98a5a", "#a87fb8"]
+const ALIENS := ["#b8a2e0", "#8fc48f", "#e0a0b8", "#8fb8d8"]
+const METALS := ["#9fb4c4", "#c4b49f", "#b88a7a", "#d8dce0"]
+const EXTRAS := ["#f4e6cc", "#f2c14e", "#e4574e", "#7ff0e0", "#5a4a72"]
 
 var _people: Array[Person] = []
 var _field: Node2D
@@ -135,7 +140,7 @@ func _draw() -> void:
 func _look(style: String) -> Dictionary:
 	var pick := func(a: Array) -> String: return a[_rng.randi() % a.size()]
 	var choices: Dictionary = PlayerLook.rules()["choices"]
-	return {
+	var look := {
 		"style": style, "skin": pick.call(SKINS), "hair_color": pick.call(HAIRS), "top_color": pick.call(CLOTHES), "bottom_color": pick.call(CLOTHES),
 		"height": _rng.randf_range(0.82, 1.2), "build": _rng.randf_range(0.82, 1.25), "legs_len": _rng.randf_range(0.85, 1.15),
 		"head": _rng.randf_range(0.9, 1.12), "belly": maxf(0.0, _rng.randf_range(-0.8, 1.0)),
@@ -145,7 +150,24 @@ func _look(style: String) -> Dictionary:
 		"accent": pick.call(CLOTHES), "top": pick.call(choices["top"]), "bottom": pick.call(choices["bottom"]),
 		"scarf": pick.call(CLOTHES) if _rng.randf() < 0.3 else "", "beard": pick.call(HAIRS) if _rng.randf() < 0.25 else "",
 		"glasses": pick.call(GLASSES) if _rng.randf() < 0.3 else "",
+		"horns": pick.call(EXTRAS) if _rng.randf() < 0.12 else "", "antennae": pick.call(EXTRAS) if _rng.randf() < 0.1 else "",
+		"tail": pick.call(choices["tail"]) if _rng.randf() < 0.2 else "", "belly_color": pick.call(EXTRAS) if _rng.randf() < 0.12 else "",
 	}
+	if _rng.randf() < 0.5:      # half of them people, half one of the other kinds
+		look["kind"] = choices["kind"][1 + _rng.randi() % 4]
+		look["skin"] = pick.call({"critter": FURS, "dino": SCALES, "alien": ALIENS, "robot": METALS}[look["kind"]])
+		if _rng.randf() < 0.8:
+			look["hair"] = "none"
+		match look["kind"]:
+			"critter":
+				look["ear"] = ["cat", "bear", "floppy"][_rng.randi() % 3]
+				look["tail"] = ["fluffy", "stub"][_rng.randi() % 2]
+			"dino":
+				look["ear"] = "none"
+				look["tail"] = "dino"
+			"alien":
+				look["antennae"] = pick.call(EXTRAS)
+	return look
 
 
 func _add(mine: bool) -> Person:

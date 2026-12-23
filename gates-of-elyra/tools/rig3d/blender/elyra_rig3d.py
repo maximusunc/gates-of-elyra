@@ -387,10 +387,10 @@ def _skin(rig, k, what):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.verts.layers.deform.verify()
-    for bone, region, centre, half in extras:
+    for bone, region, centre, half, *shape in extras:
         group = body.vertex_groups.get(bone) or body.vertex_groups.new(name=bone)
         size = tuple(animal.SCALE * half[i] for i in (1, 0, 2))
-        new = _add_piece(bm, "sphere", Vector(animal.to_blender(centre)), size)
+        new = _add_piece(bm, *(shape or ["sphere"]), Vector(animal.to_blender(centre)), size)
         for v in new:
             v[layer][group.index] = 1.0
             for f in v.link_faces:

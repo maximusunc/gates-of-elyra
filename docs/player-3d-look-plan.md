@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 4 done, step 5 built and waiting for the owner's yes; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 5 done, step 6 built and waiting for the owner's yes; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -84,8 +84,8 @@ The three things that could sink it come first. Each step ends with pictures or 
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
 4. **Faces and hair: done** (results below). All the eyes, mouths, ears, head shapes and hairstyles.
-5. **Clothes: built** (results below), waiting for the owner's yes. All the tops and bottoms, the scarf, beard and glasses.
-6. **Kinds and extras.** Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
+5. **Clothes: done** (results below). All the tops and bottoms, the scarf, beard and glasses.
+6. **Kinds and extras: built** (results below), waiting for the owner's yes. Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
    style, old beside new.
 7. **The switch.** Players, the Bazaar's people, the carpenter and the creator screen all change over together, so the two looks never mix.
    Then checks: held items on short and tall bodies, seats, the worlds that redraw everyone in their own medium, and the crowd.
@@ -233,11 +233,39 @@ five styles), `player_clothes_cast.png` (six made-up people) and `player_clothes
   - The scarf goes right round the neck, and its end hangs in front from every side. Today it streams out behind from the side only.
   - Shorts are a little longer, so they still show on someone sitting. The overalls' straps reach the trousers behind.
   - Today's sweater, dress and overalls have a pale neckline, nearly all of it hidden under the head. It's left out.
-- **How much there is to draw:** 37,000 triangles for the starter (33,000 before) and 60,000 at the very most (47,000 before). Not measured on a
-  phone again yet.
+- **How much there is to draw:** 37,000 triangles for the starter (33,000 before) and 60,000 at the very most (47,000 before). On the owner's
+  iPhone that still costs nothing you'd notice: 30 new people stand after 0.5 s and are whole after 6.5 s, at a steady 60 frames a second.
+  One thing for step 7: Pixel's **very first** picture took 0.4 s there, once, while the phone got its drawing program ready (the other
+  styles' took about 0.02 s). That belongs behind the loading screen.
 - **The file** is 5.3 MB (2.3 MB zipped), from 3.8 MB (1.5 MB zipped).
 - **Live and by the scripts still match:** at most 2.9 pixels in 1,000 differ, with five people who between them wear every top, every bottom and all
   the extras.
+
+## Step 6's results: kinds and extras (2026-12-23)
+
+All in `docs/rig3d-phase4/`: **`player_cast.png` is the checklist, today's twelve sample players in all five styles, old beside new**.
+`player_kinds.png` has the new kinds from all five directions, and `player_kinds_moving.png` has them running and sitting.
+
+- **Every kind and extra today's creator offers is there,** under the same names: critter, dino, alien and robot; the three tails, horns,
+  antennae, spots and the belly patch. With this, every option can be made in 3D.
+- **A kind is a head.** The body under it is the same one, so every kind has every pose, and wears the same clothes and sizes. Each head has its own beard, cut
+  to its shape; hair, ears, glasses, horns and antennae are the same ones on all of them. A robot has no hair or ears, as today.
+- **Tails have bones of their own** (three for the dino's, two for the fluffy one), so they sway a little behind the walk and the run, lift when running,
+  lie along the ground when you sit, and rest beside you when you lie down.
+- **A robot's screen goes round the corners of its head,** so its face can be seen from the front, the diagonal and the side.
+- **Different from today, on purpose:**
+  - Tails curl to the player's right, not left: that's the side we see on the diagonals, and curled the other way they vanished behind the body.
+    From straight in front a dino's tail shows less than today's, which is drawn swung right out to the side.
+  - On a very tall, long-legged player a dino's tail stops growing, or it wouldn't fit in the picture.
+  - Seen from a little above, the top of a robot's head shows, so its screen sits lower than today's.
+  - A critter's muzzle and a dino's snout are a little shorter from the side.
+- **Found on the way:** the game draws all five directions side by side in one go, and a long tail reached into the next picture. Each is now kept to
+  its own.
+- **How much there is to draw:** still 37,000 triangles for the starter, and 80,000 for somebody wearing one of everything (60,000 before). The four new
+  kinds cost about what a person does. Not measured on a phone again yet.
+- **The file** is 7.4 MB (3.1 MB zipped), from 5.3 MB (2.3 MB zipped). That's everything there is to wear.
+- **Live and by the scripts still match:** at most 3.6 pixels in 1,000 differ, now with nine people, one of each new kind among them. The animals' sheets
+  come out as before (checked with the fox).
 
 ## Decided and to decide
 

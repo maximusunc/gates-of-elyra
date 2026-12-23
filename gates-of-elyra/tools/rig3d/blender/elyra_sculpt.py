@@ -68,13 +68,14 @@ class Field:
         h = np.clip(0.5 + 0.5 * (old - d) / k, 0, 1)
         self.d[box] = old * (1 - h) + d * h - k * h * (1 - h)
 
-    def tube(self, stations, join=0.01, steps=6, facing=0.0):
+    def tube(self, stations, join=0.01, steps=6, facing=0.0, mirror=True):
         """stations: (f, x, z, half width across, half height), in metres. A paired part (any x > 0) appears on
-        both sides. facing turns the part's flat front outward, in degrees (an ear's)."""
+        both sides, unless mirror is False (a tail curling to one side). facing turns the part's flat front outward, in
+        degrees (an ear's)."""
         a = np.radians(facing)
         across = np.array([-np.sin(a), np.cos(a), 0.0])
         s = curve(stations, steps)
-        paired = bool((np.abs(s[:, 1]) > 1e-6).any())
+        paired = mirror and bool((np.abs(s[:, 1]) > 1e-6).any())
         c, r = s[:, :3], np.maximum(s[:, 3:5], 1e-3)
         m = r.max() + 2 * abs(join) + 2 * self.v
         lo, hi = c.min(0) - m, c.max(0) + m
@@ -120,6 +121,14 @@ class Field:
         k0 = np.sqrt(((q / r) ** 2).sum(-1))
         k1 = np.sqrt(((q / r ** 2) ** 2).sum(-1))
         self._merge(box, np.where(k1 > 1e-9, k0 * (k0 - 1) / np.maximum(k1, 1e-9), -r.min()), join)
+
+    def box(self, centre, half, edge, join=0.01):
+        """A box: centre (f, x, z), half sizes (f, x, z), its edges rounded by `edge`. It sits on the middle."""
+        c, r = np.array(centre, float), np.array(half, float)
+        m = r + 2 * abs(join) + 2 * self.v
+        box = self._box(c - m, c + m)
+        q = np.abs(self._points(box, False) - c) - (r - edge)
+        self._merge(box, np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - edge, join)
 
     def skin(self, smooth=2):
         """(vertices, quads) of the zero level. "Surface nets": one vertex in each grid cell the surface passes

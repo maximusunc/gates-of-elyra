@@ -9,7 +9,7 @@ thing in Python, which is easier to read and to try things in. This holds them t
 every style, drawn both ways and compared pixel by pixel. A few pixels in a thousand may differ: the two keep how far away
 things are at different finenesses, so now and then a line falls one pixel over, and a drawn eye is shrunk two different
 ways. More than that is a mistake in one of them. Run it
-after changing a shader, either script, or the model. About two and a half minutes. Needs Pillow, numpy and a Godot that can draw (under
+after changing a shader, either script, or the model. About five minutes (--bodies for only some). Needs Pillow, numpy and a Godot that can draw (under
 xvfb-run on a machine without a screen, which it does by itself).
 """
 
@@ -38,6 +38,10 @@ BODIES = {
     "round": {"hair": "curly", "ear": "cat", "eyes_style": "big", "mouth_style": "fang", "blush": False, "freckles": True, "head_shape": "wide", "height": 0.85, "build": 1.3, "belly": 1.0, "head": 1.15, "skin": "#d8a07a", "hair_color": "#c8c4d4", "top": "overalls", "top_color": "#5f8a5a", "bottom_color": "#6e4e36", "shoes": "#3e2818"},
     "braids": {"hair": "braids", "ear": "floppy", "eyes_style": "happy", "mouth_style": "cat", "freckles": True, "hair_color": "#d8a24a", "accent": "#5fa8a0", "top": "dress", "bottom": "none", "scarf": "#e8dcc0"},
     "mohawk": {"hair": "mohawk", "ear": "bear", "eyes_style": "dot", "mouth_style": "flat", "head_shape": "square", "skin": "#a86f4a", "hair_color": "#4fb0a8", "nose": True, "beard": "#d8a24a", "glasses": "#3a2a2a", "top": "tee", "bottom": "shorts"},
+    "critter": {"kind": "critter", "hair": "none", "ear": "cat", "mouth_style": "cat", "skin": "#d8783a", "top": "sweater", "top_color": "#4f9a94", "belly_color": "#f4e6cc", "belly": 0.5, "tail": "fluffy", "glasses": "#33251f", "antennae": "#f2c65a"},
+    "dino": {"kind": "dino", "hair": "none", "ear": "none", "mouth_style": "fang", "skin": "#7fb069", "spots": "#4f8a4a", "top": "dress", "top_color": "#f2c14e", "belly_color": "#f4e6cc", "tail": "dino", "head": 1.05, "horns": "#f4e6cc", "height": 1.15, "legs_len": 1.2},
+    "alien": {"kind": "alien", "hair": "none", "ear": "none", "eyes_style": "big", "nose": True, "skin": "#b8a2e0", "beard": "#6b4630", "top": "coat", "belly_color": "#f2c65a", "tail": "stub", "antennae": "#f2c14e", "freckles": True, "height": 0.85},
+    "robot": {"kind": "robot", "skin": "#9fb4c4", "top": "overalls", "belly_color": "#7ff0e0", "tail": "dino", "glasses": "#c9603d", "scarf": "#c9603d", "head": 0.9},
 }
 OFF = 24                                   # a pixel differs if it's more than this off (of 255; in Pixel, at all)
 MANY = 0.004                               # ...and this many may

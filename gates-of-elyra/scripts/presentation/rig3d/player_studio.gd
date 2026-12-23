@@ -29,6 +29,7 @@ const FACE_LIFT := 14.0                                   # and how much higher 
 const PARTS := 32                                         # the shaders' tables
 const STAMPS := 6                                         # the model's own marks: two cheeks, the nose, the mouth, two eyes
 const STAMP_INKS := 12                                    # how many colours they may use, and none
+const ROBOT_FRONT := 94.0                                 # how far a robot's flat screens stand from the middle of its head
 const EYE_SHAPES := 24                                    # the eyes' first shape: four stamps before them, six shapes each
 const STAMP_CELL := 8                                     # room for one stamp's pixels, in the picture of them all
 
@@ -41,7 +42,7 @@ const PAPER := Color("#b9ab96")
 var _live: Dictionary                # data/rig3d/player.json, "sheets"
 var _tones: Dictionary               # ...and "tones": the Pixel style's parts
 var _names: Array = []               # a part's number, less one -> its name; the stamps last
-var _stamp_at: Array = []            # per stamp: [its bone, its middle in that bone's own space]
+var _stamp_at := {}                  # per kind, per stamp: [its bone, its middle in that bone's own space], or null
 var _cell := Vector2i(64, 88)        # a sheet's picture, in its own pixels
 var _elev := 0.0
 var _figure: PlayerBody
@@ -49,6 +50,8 @@ var _from: Skeleton3D
 var _anims: AnimationPlayer
 var _places: Array[Node3D] = []      # each holds a copy of everything there is to wear
 var _pieces: Array[MeshInstance3D] = []    # ...all of it: the body, and every choice of hair, ears and clothes (PlayerBody.worn)
+var _coats: Array[ShaderMaterial] = []     # what every bit of it is drawn with
+var _room := 0                       # how wide a picture they were last told, in cells
 var _marks: Array[ShaderMaterial] = []     # the model's own eyes, mouth and blush
 var _stances := {}                   # "run 3" -> PlayerBody.Stance
 var _head_at: Vector3                # the middle of the head, in the head bone's own space
@@ -66,6 +69,7 @@ var _stamp_drawn: ImageTexture       # ...the picture of them all
 var _rims := {}                      # ...and its glasses, by how wide the eye they go round is: [size and which it is, the eye's middle]
 var _rim_row := 2                    # which of a rim's rows the bridge and the arm are on,
 var _rim_arm := 6                    # ...and how long the arm is
+var _sewn: Array = []                # which parts are sewn to which: everyone's, and a robot's, whose screen has a line round it
 var _pixel_now := -1
 var _dressed_for: Ink
 var _bodied_for: Ink
@@ -108,6 +112,8 @@ static func _toned(c: Color, mute: float) -> Color:
 static func _colour(look: Dictionary, from: String) -> Color:
 	match from:
 		"ear_in":
+			if look["kind"] == "robot":              # it has no ears: the slots in its case
+				return _mix(Color(String(look["skin"])), DARK_TO, 0.35)
 			return Color("#f2a6a0") if look["ear"] == "cat" else _mix(Color(String(look["skin"])), DARK_TO, 0.2)
 		"band":
 			return _mix(Color(String(look["top_color"])), DARK_TO, 0.15)
@@ -115,6 +121,19 @@ static func _colour(look: Dictionary, from: String) -> Color:
 			return _mix(Color(String(look["top_color"])), DARK_TO, 0.45)
 		"gold":
 			return Color("#f2c65a")
+		"mask":
+			match look["kind"]:
+				"critter":
+					return _mix(Color(String(look["skin"])), LIGHT_TO, 0.55)
+				"robot":
+					return Color("#1d2c3a")
+			return Color(String(look["spots"])) if look["spots"] != "" else _mix(Color(String(look["skin"])), DARK_TO, 0.25)
+		"spike":
+			return Color(String(look["spots"])) if look["spots"] != "" else _mix(Color(String(look["skin"])), DARK_TO, 0.3)
+		"dark":
+			return Color("#3a2a2a") if look["kind"] == "critter" else LINE
+		"tuft":
+			return _mix(Color(String(look["skin"])), LIGHT_TO, 0.6 if look["tail"] == "fluffy" else 0.3)
 	return Color.WHITE if String(look[from]) == "" else Color(String(look[from]))
 
 
@@ -124,7 +143,7 @@ static func _vec(c: Color, a := 1.0) -> Vector4:
 
 ## Pixel's colours, each from the look's own: a line's is its part's, deeper. {role: Color}
 static func pixel_colours(look: Dictionary) -> Dictionary:
-	var out := {"white": Color.WHITE, "mouth_in": Color("#8a3a3a"), "tongue": Color("#e8807a"), "eye": Color("#2a2030"), "outline": Color("#191419"), "shoes": Color(String(look["shoes"]))}
+	var out := {"white": Color.WHITE, "mouth_in": Color("#8a3a3a"), "tongue": Color("#e8807a"), "eye": Color("#2a2030"), "outline": Color("#191419"), "screen": Color("#7ff0e0"), "shoes": Color(String(look["shoes"]))}
 	var skin := Color(String(look["skin"]))
 	out["skin"] = skin
 	out["ear_in"] = _colour(look, "ear_in")
@@ -133,10 +152,12 @@ static func pixel_colours(look: Dictionary) -> Dictionary:
 	out["freckle"] = out["skin_line"]
 	out["blush"] = _mix(skin, Color("#d96a50"), 0.35)
 	out["mouth"] = Color(skin.r * 0.65, skin.g * 0.45, skin.b * 0.42)
-	for role in ["band", "gold", "glasses"]:
+	if look["kind"] == "critter":      # on its pale muzzle
+		out["mouth"] = _mix(skin, DARK_TO, 0.55)
+	for role in ["band", "gold", "glasses", "dark"]:
 		out[role] = _colour(look, role)
-	for role in ["hair", "top", "bottom", "scarf", "beard"]:
-		var c := _colour(look, role + "_color" if look.has(role + "_color") else role)
+	for role in ["hair", "top", "bottom", "scarf", "beard", "mask", "spike", "horns", "antennae", "tuft", "patch"]:
+		var c := _colour(look, "belly_color" if role == "patch" else (role + "_color" if look.has(role + "_color") else role))
 		out[role] = c
 		var deep := c
 		deep.v *= 0.70
@@ -168,7 +189,7 @@ func _pixel_ink(k: Ink) -> void:
 		k.fill[i + 1] = _vec(c[t["role"]], 1.0 if int(t.get("priority", 1)) <= 1 else 0.0)
 		var own := 1.0 if t.get("self_lines", false) else 0.0
 		if t.has("stamp"):
-			var over: int = _names.find("beard" if _names[i] == "mouth" and k.look["beard"] != "" else t["over"]) + 1
+			var over: int = _names.find(PlayerFace.stamped_on(_names[i], k.look)) + 1
 			own = over + 1.0      # what it may be drawn on (its part number, and one)
 			k.stamp[i + 1] = Vector4(float(t["stamp"][0]), float(t["stamp"][1]), over, 1.0)
 		k.line[i + 1] = _vec(c[t.get("line", "outline")], own)
@@ -180,7 +201,7 @@ func _pixel_ink(k: Ink) -> void:
 	for s in STAMPS:
 		var mark: String = _names[_names.size() - STAMPS + s]
 		for shut in 2:
-			var name: String = "shut" if shut == 1 and mark.begins_with("eye") else worn[mark]
+			var name: String = PlayerFace.stamp_shut(worn[mark], mark) if shut == 1 else worn[mark]
 			for v in PlayerFace.VARIANTS:
 				var n := (s * 2 + shut) * PlayerFace.VARIANTS + v
 				k.shapes[n] = _stamp_shapes.get("%s %d" % [name, v], Vector4.ZERO)
@@ -241,7 +262,7 @@ func shoot(ink_: Ink, plan: PlayerSheetPlan, shot: Dictionary, quad: ColorRect, 
 		m.set_shader_parameter("wide", float(wide))
 		m.set_shader_parameter("cut", cut)
 	if ink_.pixel:
-		_place_stamps(shot)
+		_place_stamps(shot, ink_.look)
 		_vote_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_stamp_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	else:
@@ -315,6 +336,10 @@ func _stand(shot: Dictionary) -> void:
 	var wide: int = shot["wide"]
 	var across := float(_cell.x) / PlayerSheetPlan.DENSITY / PX_PER_UNIT
 	var shift := _shift(shot)
+	if _room != wide:
+		_room = wide
+		for m in _coats:
+			m.set_shader_parameter("room", wide * across + absf(shift.x) * 2.0)
 	for i in PLACES:
 		_places[i].visible = i < facings.size()
 		if i < facings.size():
@@ -344,16 +369,19 @@ func _dir(d: Vector3) -> Vector3:
 
 
 ## Where to look for each eye, the mouth and each blush in each picture (the shader finds exactly where).
-func _place_stamps(shot: Dictionary) -> void:
+func _place_stamps(shot: Dictionary, look: Dictionary) -> void:
 	var near := PackedVector4Array()
 	near.resize(PLACES * STAMPS)
 	var facings: PackedInt32Array = shot["facings"]
 	var shift := _shift(shot)
+	var marks: Array = _stamp_at[look["kind"]]
 	for s in STAMPS:
-		var p: Vector3 = _figure.bone(_stamp_at[s][0]) * (_stamp_at[s][1] as Vector3)
+		if marks[s] == null:
+			continue
+		var p: Vector3 = _figure.bone(marks[s][0]) * (marks[s][1] as Vector3)
 		for i in facings.size():
 			var at := _on(Basis(Vector3.UP, deg_to_rad(PlayerSheetPlan.TURN[facings[i]])) * p + shift, shot["wide"])
-			near[i * STAMPS + s] = Vector4(at.x, at.y, 16.0, 0.0)
+			near[i * STAMPS + s] = Vector4(at.x, at.y, 16.0 if PlayerFace.stamped(_names[_names.size() - STAMPS + s], look, facings[i], shot["action"] == "lie") else 0.0, 0.0)
 	_stamp.set_shader_parameter("near", near)
 
 
@@ -382,6 +410,8 @@ func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 		var left := _dir(r * axes.x * per * sizes.wide)
 		var up := _dir(r * axes.y * per)
 		var ahead := _dir(r * axes.z * per * sizes.wide)
+		var front := ahead
+		var beside := left
 		if facing == 1:
 			var back := deg_to_rad(FACE_US)
 			var l := left * cos(back) + ahead * sin(back)
@@ -395,9 +425,14 @@ func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 			var p := Vector3.ZERO
 			var tx := ahead
 			var ty := -up
-			if m[4]:
+			if m[4] == PlayerFace.FLAT:
+				p = beside * m[2] - up * m[3] + front * ROBOT_FRONT
+				tx = beside
+			elif m[4] == PlayerFace.FLAT_SIDE:
+				p = front * m[2] - up * m[3] + beside * ROBOT_FRONT * signf(beside.z)
+			elif m[4] == PlayerFace.BALL:
 				var z := sqrt(10000.0 - m[2] * m[2] - m[3] * m[3])
-				p = left * m[2] - up2 * m[3] + ahead2 * z
+				p = left * m[2] - up2 * m[3] + ahead2 * z + ahead * m[5]
 				if p.z < 0.0:
 					n += 1
 					continue
@@ -441,6 +476,7 @@ func _wear(k: Ink) -> void:
 	_paint.set_shader_parameter("face_inks", PackedVector4Array([_vec(_toned(_mix(skin, DARK_TO, 0.4), mute)), _vec(_toned(_mix(skin, DARK_TO, 0.45), mute)),
 			_vec(_toned(_colour(k.look, "glasses"), mute))]))
 	_paint.set_shader_parameter("takes", k.takes)
+	_paint.set_shader_parameter("sewn", _sewn[1 if k.look["kind"] == "robot" else 0])
 	_paint.set_shader_parameter("fill", k.fill)
 	_paint.set_shader_parameter("dark", k.dark)
 	_paint.set_shader_parameter("ink", k.line)
@@ -563,11 +599,16 @@ func _model() -> void:
 func _dress(mi: MeshInstance3D) -> void:
 	var shader: Shader = load("res://assets/rig3d_person_code.gdshader")
 	var stamps := _names.slice(-STAMPS)
-	_stamp_at.resize(STAMPS)
+	var kind := String(mi.name).trim_prefix("kind_")
+	if mi.name.begins_with("kind_"):
+		var none := []
+		none.resize(STAMPS)
+		_stamp_at[kind] = none
 	for i in mi.mesh.get_surface_count():
 		var part := mi.mesh.surface_get_material(i).resource_name.trim_prefix("region.")
 		var m := ShaderMaterial.new()
 		m.shader = shader
+		_coats.append(m)
 		m.set_shader_parameter("part", _names.find(part) + 1.0)
 		var p: Dictionary = _live["parts"].get(part, {})
 		var tilt := deg_to_rad(float(p.get("tilt", 15.0)))
@@ -577,9 +618,12 @@ func _dress(mi: MeshInstance3D) -> void:
 		m.set_shader_parameter("limb", 1.0 if p.get("limb", false) else 0.0)
 		if part in stamps:
 			_marks.append(m)
+			if not _stamp_at.has(kind):      # a beard's own mouth: where the head's is
+				mi.set_surface_override_material(i, m)
+				continue
 			var bone := {"eye_l": "eye.L", "eye_r": "eye.R"}.get(part, "head") as String
 			var box: AABB = RenderingServer.mesh_get_surface(mi.mesh.get_rid(), i).get("aabb", AABB())
-			_stamp_at[stamps.find(part)] = [bone, _figure.flat.get_bone_rest(_from.find_bone(bone)).affine_inverse() * box.get_center()]
+			_stamp_at[kind][stamps.find(part)] = [bone, _figure.flat.get_bone_rest(_from.find_bone(bone)).affine_inverse() * box.get_center()]
 		mi.set_surface_override_material(i, m)
 
 
@@ -636,4 +680,5 @@ func _tables() -> void:
 		for j in mini(to.size(), 2):
 			sewn[_names.find(part) + 1][j * 2] = _names.find(to[j][0]) + 1.0
 			sewn[_names.find(part) + 1][j * 2 + 1] = to[j][1]
-	_paint.set_shader_parameter("sewn", sewn)
+	_sewn = [sewn, sewn.duplicate()]
+	_sewn[1][_names.find("mask") + 1] = Vector4(-1, 0, -1, 0)

@@ -16,14 +16,18 @@ uniform vec2 light_far = vec2(1.0, 0.0);   // which way that is, across and down
 uniform float shines = 0.0;                // hair
 uniform float limb = 0.0;
 uniform float hidden = 0.0;                // the model's own eyes, mouth and blush: the smooth styles draw theirs
+uniform float room = 1.0;                  // how wide a picture is: five stand side by side, and a long tail mustn't reach into the next
 varying float toward;
+varying float aside;
 
 void vertex() {
-	toward = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z;
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	toward = at.z;
+	aside = at.x - MODEL_MATRIX[3].x;
 }
 
 void fragment() {
-	if (hidden > 0.5) {
+	if (hidden > 0.5 || abs(aside) > room * 0.5) {
 		discard;
 	}
 	vec3 n = normalize(NORMAL);

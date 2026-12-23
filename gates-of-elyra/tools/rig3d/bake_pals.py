@@ -135,8 +135,11 @@ def drawn_stamps(kind, look):
     """The player's own stamps: a mark's name -> ([its rows of letters, widest first], [the same, shut]), or None where
     this look has none. The same as PlayerFace.stamps."""
     every = kind["stamps"]
+    if look["kind"] == "robot":              # its cheeks and nose are the eyes and mouth its screen shows from the side
+        return {m: (every[n], every["screen_shut" if n == "screen" else n]) for m, n in {
+            "blush_l": "screen", "blush_r": "screen", "nose": "screen_mouth", "mouth": "screen_mouth", "eye_l": "screen", "eye_r": "screen"}.items()}
     cheek = {(1, 1): "both", (1, 0): "blush", (0, 1): "freckles", (0, 0): None}[bool(look["blush"]), bool(look["freckles"])]
-    eyes, mouth, nose = look["eyes_style"], look["mouth_style"], "nose" if look["nose"] else None
+    eyes, mouth, nose = look["eyes_style"], "cat_muzzle" if look["kind"] == "critter" and look["mouth_style"] == "cat" else look["mouth_style"], "nose" if look["nose"] and look["kind"] in ("person", "alien") else None
     out = {"blush_l": cheek, "blush_r": cheek, "nose": nose, "mouth": mouth, "eye_l": eyes, "eye_r": eyes}
     return {m: n and (every[n], every["shut" if m.startswith("eye") else n]) for m, n in out.items()}
 
@@ -216,9 +219,9 @@ def outline(solid):
     return ~solid & _neighbours(solid, False).any(axis=0)
 
 
-def finish(cell_code, k, tones, colours, stamps=None, inks=None, step=0.035, rims=None, arm=True):
+def finish(cell_code, k, tones, colours, stamps=None, inks=None, step=0.035, rims=None, arm=True, face="skin"):
     """One cell's code (K times the size) to a finished RGBA cell. tones: index -> tone dict; colours: role ->
-    (r, g, b). rims: the player's glasses, if they wear any (and whether their arm is drawn)."""
+    (r, g, b). rims: the player's glasses, if they wear any (and whether their arm is drawn), and face: what they are drawn on."""
     weight_of = {int(i): t["priority"] for i, t in tones.items()}
     solid, idx, depth, weight = decode(cell_code, step)
     features = []
@@ -246,7 +249,7 @@ def finish(cell_code, k, tones, colours, stamps=None, inks=None, step=0.035, rim
     drawn = place_stamps(solid, idx, k, features, eyes)
     if rims:
         of = {t["region"]: int(i) for i, t in tones.items()}
-        m = place_rims(solid, idx, of["skin"], [eyes.get(of["eye_l"]), eyes.get(of["eye_r"])], rims, arm)
+        m = place_rims(solid, idx, of[face], [eyes.get(of["eye_l"]), eyes.get(of["eye_r"])], rims, arm)
         out[m, :3] = colours["glasses"]
     for t, ink, m in drawn:
         out[m, :3] = colours[inks[ink] if ink else tones[str(t)]["role"]]
@@ -281,8 +284,17 @@ def bake(codes_png, meta, variant, kind=None):
         drawn, inks = drawn_stamps(kind, look), kind["stamps"]["inks"]
         rims = kind["rims"] if look["glasses"] else None
         colours = {**{r: hex_rgb(v) for r, v in FACE_INKS.items()}, "freckle": colours["skin_line"], **colours}
-    over = lambda n, t: index["beard" if n == "mouth" and look.get("beard") else t["over"]]
+    robot = look.get("kind") == "robot"
+
+    def over(n, t):                          # PlayerFace.stamped_on
+        if n == "mouth" and look.get("kind") == "critter":
+            return index["mask"]
+        if look.get("beard") and (n == "mouth" or robot and n == "nose"):
+            return index["beard"]
+        return index["mask" if robot else t["over"]]
     stamps = {index[n]: (t["stamp"], over(n, t), drawn.get(n, ())) for n, t in ((kind or {}).get("tones") or {}).items() if t.get("stamp")}
+    cheeks = {index[n] for n in ("blush_l", "blush_r")} if robot else set()
+    side = cheeks | {index["nose"]} if robot else set()
     place, density = (kind or {}).get("place", {}), meta.get("density", 1)
     sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
@@ -292,7 +304,10 @@ def bake(codes_png, meta, variant, kind=None):
             cut = place.get(meta["columns"][c][0], {}).get("cut", {}).get(meta["rows"][r])
             if cut is not None:
                 code.paste((0, 0, 0, 0), (0, (ch - int(cut * density)) * k, cw * k, ch * k))
-            sheet.paste(finish(code, k, meta["tones"], colours, stamps, inks, meta.get("tone_step", 0.035), rims, meta["columns"][c][0] != "lie"), (c * cw, r * ch))
+            # PlayerFace.stamped
+            shown = lambda t: not robot or (t in cheeks if meta["columns"][c][0] == "lie" else meta["rows"][r] == "right" or t not in side)
+            here = {t: (size, on, rows if shown(t) else None) for t, (size, on, rows) in stamps.items()}
+            sheet.paste(finish(code, k, meta["tones"], colours, here, inks, meta.get("tone_step", 0.035), rims, meta["columns"][c][0] != "lie", "mask" if robot else "skin"), (c * cw, r * ch))
     return sheet
 
 
