@@ -10,6 +10,8 @@ game renders them itself, in Godot.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
   `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
 - `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
+- `styles.py`: draws the 3D player in the four smooth styles (Soft, Button, Storybook, Inked), as sheets to look at. Not used by the
+  game yet; see `docs/player-3d-look-plan.md`. `python tools/rig3d/styles.py --out DIR [--godot PATH]`, about a minute.
 - `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
   pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
   whichever way it faces.

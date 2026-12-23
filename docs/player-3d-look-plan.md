@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23, for the owner to agree; nothing is built)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: step 1 done, to look at; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -75,9 +75,8 @@ So you would get everything, other people the middle set, and a packed Lingerlon
 
 The three things that could sink it come first. Each step ends with pictures or something to try, and waits for your yes.
 
-1. **Styles.** The one look we have (bob, sweater, trousers) in all five, standing, running and sitting. *You see:* each beside today's
-   drawing of the same person. *It could fail if* a style loses its charm in 3D; then we change how it's finished, or you decide what to
-   do about that one. This also settles how light the model can be.
+1. **Styles: done, for the owner to look at** (results below). The one look we have (bob, sweater, trousers) in all five, standing,
+   running and sitting, beside today's drawing of the same person.
 2. **Bodies.** The five sliders. *You see:* short, tall, slight, sturdy and round-bellied players standing, running and sitting, all in the
    same sweater. *It could fail if* the sweater pokes through a big belly, or the tallest player with horns doesn't fit the picture (it
    would then have to be bigger, which costs memory).
@@ -91,6 +90,23 @@ The three things that could sink it come first. Each step ends with pictures or 
 7. **The switch.** Players, the Bazaar's people, the carpenter and the creator screen all change over together, so the two looks never mix.
    Then checks: held items on short and tall bodies, seats, the worlds that redraw everyone in their own medium, and the crowd.
    *This is when you go and play it.*
+
+## Step 1's results: five styles from one model (2026-12-23)
+
+`docs/rig3d-phase4/player_styles.png` (today's drawings and the new ones, style by style) and `player_styles.mp4` (running and walking, at
+the game's speed). Made by `tools/rig3d/styles.py` from what `tests/bake_rig3d_facts.gd` renders; a tool to look with, not game code.
+
+- **All four smooth styles hold up.** Flat colours, one band of shade, today's line widths and colours, today's own eyes, mouths and blush, and
+  each style's own head size and height from `styles.json`. They read as the same drawings, not as a 3D model.
+- **The face is a drawing set on the head,** and turns and tips with it. On a diagonal it's turned 14 degrees back toward us, or the far eye is
+  a sliver on the edge. From the side, today's side-view eye and mouth are used.
+- **The far arm and leg are darker from the side,** as today's are.
+- **Hatching and dots show more than today's,** mostly on the diagonals, where more of the body is in shade.
+- **The lighter model is fine in every style.** At 33,000 triangles instead of 154,000, 3 to 5% of the figure's pixels change by enough to notice,
+  and side by side they look the same. Step 2 rebuilds the model at that size.
+- **Differences left for the later steps:** the fringe is less ragged than today's and its strands come close to the eye from the side (step 4);
+  the sweater has no darker hem, and dips to a point between the legs when sitting (step 5).
+- **Not known yet:** what the finishing costs in the game. Every step looks only at a texel's neighbours, so it can be done in shaders (step 3).
 
 ## Decided and to decide
 
