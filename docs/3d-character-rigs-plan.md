@@ -438,9 +438,13 @@ It walks, trots from 40 px/s (back under 32) and runs from 70 (back under 58). W
 that lie flat, small front legs, tall ears, a puff of a tail. Same skeleton as the others, but none of their gaits: a rabbit
 neither walks nor trots.
 
-- **Hop** (16.2 px a hop) when it's slow: both hind feet land and push together, the front paws catch it, the ears nod a beat
-  late. **Run** (40.1 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it takes up
-  the run at 58 px/s and drops it under 48.
+- **Size (2026-12-23, owner: it was about as big as the cat):** about three quarters of what it was, by `SCALE` in
+  `elyra_rabbit.py`: 17.5 px nose to tail beside the cat's 26. Everything else follows from that number except its strides and
+  speeds in `data/pals.json`; the baker refuses to install a sheet whose strides don't match.
+  `docs/rig3d-phase3/smaller_rabbit_and_bird.png` shows both before and after.
+- **Hop** (12.0 px a hop) when it's slow: both hind feet land and push together, the front paws catch it, the ears nod a beat
+  late. **Run** (29.8 px a bound) to keep up: the same leap, long and low, the ears laid back. In the game it takes up
+  the run at 44 px/s and drops it under 36.
 - **Idle:** quick breaths, a twitching nose, one ear turning to listen and then the other, a look aside, a blink.
 - The head is about 13% bigger than life, so the face reads. A 36x32 cell (its longest bound needs the width), today's four coats with a white tail, pale ear
   linings, chin and belly, and dark backs to the ears.
@@ -461,7 +465,8 @@ fills its part on the night the bill asks for one.
 ### The bird (2026-12-22): approved, and in the game
 
 `blender/elyra_bird.py`, from a bluebird's measurements: an egg of a body, a big round head, a thin beak, a long narrow
-tail and thin legs. Kept about as big as today's bird, which is far larger than life beside a fox. It shares the posing
+tail and thin legs. First about as big as the bird it replaced, then made smaller (2026-12-23, owner: it was about as big as
+the cat): 70% of that, 14 px beak to tail, the smallest of the five and still far larger than life. It shares the posing
 tools with the four-legged animals (`Animal` in `elyra_quadruped.py`) but has its own skeleton.
 
 - **Two pairs of wings.** Folded and open wings are different shapes (the feathers slide over each other), and one mesh
@@ -480,10 +485,10 @@ tools with the four-legged animals (`Animal` in `elyra_quadruped.py`) but has it
 **In the game** (`bird_in_game.png`). Flying is one of its gaits (`"gaits"` in `data/pals.json`), so it uses the same five
 facings as everything else and the old one-off `fly_row` is gone:
 
-- **It flies at any real pace** (from 16 px a second) and hops only when pottering slower than that.
+- **It flies at any real pace** (from 13 px a second) and hops only when pottering slower than that.
 - **Its wings beat by time,** 2.5 beats a second (`"beat"`), not by the ground it covers: nothing touches the ground, so
   nothing can slide, and a slow bird mustn't flap in slow motion.
-- **It takes off and lands** over about a fifth of a second (`"rise"`, `StrideClock.height`) instead of jumping up 7 px.
+- **It takes off and lands** over about a fifth of a second (`"rise"`, `StrideClock.height`) instead of jumping up 5 px.
 - **Lanternfold's mural** is a flock in profile now, cut from the new flying bird, and the gap is where the shadow really
   falls: the mural used to place its birds by the bottom of their cell, a little above the shadow that fills it. No other
   animal's shadow comes near fitting (the rabbit is closest at 0.30; it needs far more).

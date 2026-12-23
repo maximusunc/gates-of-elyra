@@ -19,7 +19,7 @@ import numpy as np
 import elyra_quadruped
 from elyra_quadruped import Body, _lean, _sin, _smooth, roll, tip, turn
 
-SCALE = 2.85          # Blender units a metre: far bigger than life beside a wolf, so it can be seen and tapped
+SCALE = 2.00          # Blender units a metre: the smallest of the five, still far bigger than life, so it can be seen and tapped
 SHIFT = 0.018         # metres forward, so it turns about the middle of its body
 VOXEL = 0.0018        # the skin's fineness, in metres
 GONE = (0.01, 0.01, 0.01)
