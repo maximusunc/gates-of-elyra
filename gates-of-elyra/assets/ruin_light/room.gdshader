@@ -7,12 +7,13 @@ uniform vec4 you;                  // x, y, radius, height
 uniform vec4 fox;
 uniform vec4 feet[8];              // everyone standing about: x, y, how dark it is under them, how wide they are
 uniform vec2 centre;               // the picture's middle, in world px
-uniform vec4 fade;                 // how far (in units) the dark comes in over each edge: left, top, right, bottom
+uniform vec4 fade;                 // how far (in units) the picture thins out over each edge: left, top, right, bottom
+uniform float open = 1.0;          // how much of the room is there: it comes in as you step into it
 uniform sampler2D colour : filter_linear;    // what each stone is
 uniform sampler2D shape : filter_linear;     // which way it faces, how high it stands; alpha: standing water
-uniform sampler2D heights : filter_linear;   // the same heights, exact and smooth, for the mirror
+uniform sampler2D heights : filter_linear, hint_default_black;   // the same heights, exact and smooth, for the mirror
 uniform sampler2D light_a : filter_linear;
-uniform sampler2D light_b : filter_linear;
+uniform sampler2D light_b : filter_linear, hint_default_black;
 
 varying vec2 place;                // units from the picture's middle
 void vertex() { place = ((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - centre) / 28.0; }
@@ -33,12 +34,12 @@ float glint(vec3 L, vec3 P, float rip, float narrow) {      // a flame's reflect
 }
 
 void fragment() {
-	vec2 at = place / span + 0.5;                // where in the picture; past its edge there is only the dark
+	vec2 at = place / span + 0.5;                // where in the picture; past its edge there is nothing of it
 	vec4 rim = clamp(vec4(place + span * 0.5, span * 0.5 - place) / max(fade, vec4(0.01)), 0.0, 1.0);
 	rim = rim * rim * (3.0 - 2.0 * rim);
-	float seen_at_all = rim.x * rim.y * rim.z * rim.w;
+	float seen_at_all = rim.x * rim.y * rim.z * rim.w * open;
 	if (seen_at_all <= 0.0) {
-		COLOR = vec4(develop(vec3(0.0)), 1.0);
+		COLOR = vec4(0.0);
 	} else {
 	vec3 c = texture(colour, at).rgb;
 	vec4 s = texture(shape, at);
@@ -61,10 +62,13 @@ void fragment() {
 		}
 	}
 	vec3 far = P + sun * 9.0;
-	day *= past(you, P, far, 0.03) * past(fox, P, far, 0.03);
+	float yours = past(you, P, far, 0.03) * past(fox, P, far, 0.03);
+	day *= yours;
 	vec3 got = tint[0] * level[0] * day + tint[1] * level[1] * a.g * under;
 	got += (tint[2] * level[2] * a.b + tint[3] * level[3] * a.a + tint[4] * level[4] * b.r + tint[5] * level[5] * b.g) * under;
 	got += (tint[6] * level[6] * b.b + tint[7] * level[7] * b.a) * under;
+
+	got += DAYLIGHT * beam_at(P) * yours * max(dot(N, sun), 0.0);
 
 	// The flame your companion carries: the one light worked out as you play.
 	vec3 L = flame.xyz - P;
@@ -113,6 +117,6 @@ void fragment() {
 		seen += flame_colour() * flame.w * 1.3 * glint(flame.xyz, P, rip, 6.0);
 		col = mix(col, col * 0.55 + seen * 0.62, s.a);
 	}
-	COLOR = vec4(develop(col * seen_at_all), 1.0);
+	COLOR = vec4(develop(col), seen_at_all);
 	}
 }

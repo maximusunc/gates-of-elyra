@@ -1,4 +1,4 @@
-"""The baked arrays (gallery.py, figures.py) as what the game reads, in assets/ruin_light/.
+"""The baked arrays (halls.py, wood.py, figures.py) as what the game reads, in assets/ruin_light/.
 
     python pack.py <bake dir> <room name> | python pack.py <figures dir> figures"""
 import numpy as np, json, os, sys
@@ -20,25 +20,32 @@ if WHAT=='figures':
         n=unit(bleed(g['normal'])); shade=bleed(g['shade']/np.maximum(a,1e-3)); keep=nd.binary_dilation(a>.004,iterations=3)
         save('figure_'+k,*(np.where(keep,q,0) for q in (n[...,0]*.5+.5,n[...,1]*.5+.5,shade,a)))
         p=np.where(g['part']>0,g['part'],0); far2=nd.distance_transform_edt(p==0,return_distances=False,return_indices=True); p=np.where(keep,p[far2[0],far2[1]],0); save('figure_'+k+'_part',p*16/255.)
-        cw,ch,foot=(float(q) for q in g['cell']); J[k]=dict(cell=[cw,ch],foot=foot,cols=int(g['cols']),wrap=8,parts=[str(q) for q in g['parts']])
+        cw,ch,foot=(float(q) for q in g['cell']); J[k]=dict(cell=[cw,ch],foot=foot,cols=int(g['cols']),rows=int(g['rows']) if 'rows' in g else 5,wrap=8,parts=[str(q) for q in g['parts']])
     json.dump(J,open(A+'/figures.json','w'),indent=1)
 else:
-    R=json.load(open(D+'/room.json')); g=np.load(D+'/geo.npz'); l=dict(np.load(D+'/light.npz')); [l.update(np.load(f'{D}/{f}')) for f in sorted(os.listdir(D)) if f.startswith('light_')]; srgb=lambda x:np.clip(x,0,1)**(1/2.2)
-    n=unit(g['normal']); p=g['pos']; H=6.0; w,(W,HH,YT)=g['wet'],g['floor']
-    disc=np.hypot(*np.mgrid[-11:12,-11:12])<11.5; w=nd.gaussian_filter(nd.grey_dilation(nd.grey_erosion(w,footprint=disc),footprint=disc),2.)      # pools only: a mirror in a joint or a crack is just noise
+    R=json.load(open(D+'/room.json')); g=np.load(D+'/geo.npz'); l=dict(np.load(D+'/light.npz')); srgb=lambda x:np.clip(x,0,1)**(1/2.2); OUTSIDE='outside' in R
+    even=lambda x:x[:x.shape[0]//2*2,:x.shape[1]//2*2]; halve=lambda x:(lambda y:(y[::2,::2]+y[1::2,::2]+y[::2,1::2]+y[1::2,1::2])/4)(even(x))
+    n=unit(g['normal']); p=g['pos']; H=10. if OUTSIDE else 6.; w,(W,HH,YT)=g['wet'],g['floor']; MX=(R['view'][0]+R['view'][2])/2
+    if not OUTSIDE:
+        disc=np.hypot(*np.mgrid[-11:12,-11:12])<11.5; w=nd.gaussian_filter(nd.grey_dilation(nd.grey_erosion(w,footprint=disc),footprint=disc),2.)      # pools only: a mirror in a joint or a crack is just noise
     ix=((p[...,0]+W/2)/W*w.shape[1]).clip(0,w.shape[1]-1).astype(int); iy=((YT-p[...,1])/HH*w.shape[0]).clip(0,w.shape[0]-1).astype(int); wet=w[iy,ix]*(p[...,2]<.10)
     c=g['albedo']; green=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2]))/np.maximum(c[...,1],1e-3),0,1)[...,None]      # moss and fern: old, not neon
-    grey=(c@np.array([.3,.6,.1]))[...,None]; c=c+(grey*np.array([1.02,1.03,.80])-c)*np.clip(green*1.1,0,.62); c=c*(1-.25*green)
-    r0=(R['room'][0]-976)/28.; r1=(R['room'][2]-976)/28.; side=np.clip(np.maximum(r0-.25-p[...,0],p[...,0]-r1-.25)/.5,0,1)*np.clip(p[...,2]-.4,0,1); c=c*(1-.45*side[...,None])      # the walls' tops sink into the dark
-    save(WHAT+'_colour',srgb(c),how=92)
-    # heights for the mirror: smooth and exact (half floats), or a reflected wall comes out knitted
-    h=nd.median_filter(p[...,2],13)[2::4,2::4].astype('f2'); import OpenEXR
-    with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.repeat(h[...,None],3,2).copy()}) as f_: f_.write(f'{A}/{WHAT}_height.exr')
-    save(WHAT+'_shape',n[...,0]*.5+.5,n[...,1]*.5+.5,p[...,2].clip(0,H)/H,wet)
+    grey=(c@np.array([.3,.6,.1]))[...,None]; c=c+(grey*np.array([1.02,1.03,.80])-c)*np.clip(green*1.1,0,.40 if OUTSIDE else .62); c=c*(1-.25*green)
+    if not OUTSIDE:                # the walls' tops sink into the dark
+        r0=(R['room'][0]-MX)/28.; r1=(R['room'][2]-MX)/28.; side=np.clip(np.maximum(r0-.25-p[...,0],p[...,0]-r1-.25)/.5,0,1)*np.clip(p[...,2]-.4,0,1); c=c*(1-.45*side[...,None])
+    save(WHAT+'_colour',srgb(even(c)),how=88)
+    # heights for the mirror: smooth and exact (half floats), or a reflected wall comes out knitted. Only where there's water to need them.
+    R['mirror']=bool((wet>.05).mean()>.0005)
+    if R['mirror']:
+        h=nd.median_filter(p[...,2],13)[2::4,2::4].astype('f2'); import OpenEXR
+        with OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'RGB':np.repeat(h[...,None],3,2).copy()}) as f_: f_.write(f'{A}/{WHAT}_height.exr')
+    few=lambda x,k:np.round(np.clip(x,0,1)*k)/k          # (half as fine as the colours, and in few enough steps to pack small: which way a stone faces is mostly told by its light)
+    q=unit(halve(n)); save(WHAT+'_shape',few(q[...,0]*.5+.5,64),few(q[...,1]*.5+.5,64),few(halve(p[...,2])/H,127),few(halve(wet),32))
     names=[x['name'] for x in R['lights']]; scale=[max(float(np.percentile(l['room_'+i],99.7)),.02) for i in names]
     for tag in ('room','floor'):
         q=[np.sqrt(np.clip(l[f'{tag}_{i}']/m,0,1)) for i,m in zip(names,scale)]
         if tag=='floor': q=[nd.gaussian_filter(x,1.6) for x in q]
-        [save(f'{WHAT}_{tag}_light_{ab}',*z) for ab,z in (('a',q[:4]),('b',q[4:]))]
+        else: q=[few(x,127) for x in q]
+        q+=[np.zeros_like(q[0])]*(-len(q)%4); [save(f'{WHAT}_{tag}_light_{ab}',*q[k:k+4]) for ab,k in (('a',0),('b',4)) if k<len(q)]
     R['scale']=scale; R['height']=H; R['span']=[p.shape[1]/R['texel'],p.shape[0]/R['texel']]; json.dump(R,open(f'{A}/{WHAT}.json','w'),indent=1)
-print({x:os.path.getsize(f'{A}/{x}')//1024 for x in sorted(os.listdir(A)) if x.endswith(('webp','exr'))})
+print({x:os.path.getsize(f'{A}/{x}')//1024 for x in sorted(os.listdir(A)) if x.endswith(('webp','exr')) and x.startswith(WHAT[:6])})

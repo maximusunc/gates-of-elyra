@@ -1,8 +1,8 @@
 extends Node
-## The real Ruin to walk about in with NO SERVER, with its Gallery painted by light, for trying it out on a phone (make_demo.py builds the
-## page). The world, its walls, companion and menus are the game's own; this only stands in for the few things the server would
-## say: a sconce your companion brings a flame to is lit, and one pretend friend walks the Gallery with a wolf, now and then taking a
-## flame to the far sconce. Nothing is saved or sent. Not part of the game.
+## The real Ruin to walk about in with NO SERVER, all of it painted by light, for trying it out on a phone (make_demo.py builds the page).
+## The world, its walls, companion, puzzles and menus are the game's own; this only stands in for what the server would say: a
+## sconce your companion brings a flame to is lit, a ward whose plate is found and stood on opens, and one pretend friend walks the
+## Gallery with a wolf, now and then taking a flame to the far sconce. Nothing is saved or sent. Not part of the game.
 
 const ID := "world:the-ruin"
 const PACE := 88.0
@@ -20,6 +20,7 @@ var _rest := 1.0
 var _beat := 0.0
 var _faces := Vector2.RIGHT
 var _pet_faces := Vector2.RIGHT
+var _heard := ""
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func _process(delta: float) -> void:
 	if _frames == 6:
 		_begin()
 	_friend(minf(delta, 0.1))
+	_wards()
 
 
 func _begin() -> void:
@@ -52,9 +54,8 @@ func _begin() -> void:
 		c.mark_met(0.0)
 	c._brain.get_self().bond = 0.8
 	Net.emit_signal("world_event", "ruin", { "sconces": [], "burn_ms": 10800000, "lilies": [], "tally": { "n": 0, "two": 0 }, "rubbed": [] })
-	Net.emit_signal("ward_state_received", [{ "id": "threshold_gate", "open": true }, { "id": "warren_passage", "open": true }])
-	_world._player.position = Vector2(560, 480)
-	c.position = Vector2(600, 500)
+	_world._player.position = Vector2(20, 1470)
+	c.position = Vector2(56, 1484)
 	_world._camera.snap_to(_world._player.position)
 	c.instruct_form("fox", 0)
 	for d in _world._kit_dirs:
@@ -62,10 +63,31 @@ func _begin() -> void:
 			_ru = d
 	_ru.send_world = _hear
 	_ru.show_lit(true)
-	_ru.lit_room().settle()
-	_world._show_hint("Walk up to a cold sconce on the wall and tap it: your companion fetches a flame. Tap its picture for other shapes.")
+	_world._show_hint("Follow the path up through the broken arch. Tap a cold sconce and your companion fetches a flame; Go look sends it searching.")
 	Net.emit_signal("peer_joined", "friend")
 	_dress(false)
+
+
+## What the server makes of each ward, from what the game would have told it: found once uncovered, open once its plates are stood on.
+func _wards() -> void:
+	var out: Array = []
+	for w: Dictionary in _world._ruin._wards:
+		var on := bool(w["occupied_sent"]) or String(w["carry_phase"]) == "delivered"
+		var plates := {}
+		if bool(w["is_paired"]):
+			for k in w["occ_sent"]:
+				plates[k] = bool(w["occ_sent"][k]) or (String(w["wedged"]) == k and bool(w["wedge_set_sent"]))
+			on = plates.values().all(func(v: bool) -> bool: return v)
+		var found := bool(w["uncover_sent"]) or bool(w["kindled"]) or bool(w["is_paired"])
+		var srv: Variant = { "plate": String(w["wedged"]), "by": "me", "set": true } if String(w["wedged"]) != "" and bool(w["wedge_set_sent"]) else null
+		out.append({ "id": w["id"], "found": found, "open": bool(w["open"]) or (found and on), "plates": plates, "wedge": srv })
+	if str(out) != _heard:
+		_heard = str(out)
+		Net.emit_signal("ward_state_received", out)
+	for it: Dictionary in _world._world_art.pieces():       # the last Warden's lantern: here it is lit by coming up to it
+		if it["type"] == "warden_lantern" and not bool(it["opened"] if it.has("opened") else false) and (it["pos"] as Vector2).distance_to(_world._player.position) < 44.0:
+			it["opened"] = true
+			_world._show_hint("The last Warden's lantern wakes. This is as far as this page goes, but walk about as long as you like.")
 
 
 ## What the server would answer.

@@ -1,27 +1,49 @@
 extends SceneTree
-## Pictures of the Ruin's Gallery as a room painted by light (LitRoom), in the real world with the real walls, sconces and
+## Pictures of the Ruin painted by light (LitHalls), in the real world with the real walls, sconces and
 ## companions. Needs a renderer:
-##   xvfb-run -a godot --path gates-of-elyra --resolution 1920x1080 --script res://tests/shot_lit_gallery.gd -- <out dir> --lit [scene ...]
+##   xvfb-run -a godot --path gates-of-elyra --resolution 1920x1080 --script res://tests/shot_lit_ruin.gd -- <out dir> --lit [scene ...]
 ## Scenes are the keys of SCENES. Leave out `--lit` to see the same spots in the pixel Ruin.
 
 const ID := "world:the-ruin"
 const SETTLE := 26
 ## where you stand, where your companion stands, its animal, and what is going on
 const SCENES := {
-	"arrive": [[520, 470], [556, 486], "fox", {}],
 	"wall": [[742, 262], [790, 276], "cat", { "lit": ["ru_sc_gal_sw"] }],
-	"nave": [[930, 470], [972, 486], "wolf", { "lit": ["ru_sc_gal_n"] }],
 	"carry": [[860, 330], [900, 350], "fox", { "carry": true }],
 	"procession": [[900, 456], [880, 504], "fox", { "lit": ["ru_sc_gal_n", "ru_sc_gal_ne"], "glow": true }],
 	"rite": [[1330, 262], [1300, 262], "rabbit", { "lit": ["ru_sc_gal_ne"], "rite": true }],
-	"south": [[830, 690], [870, 700], "bird", {}],
 	"daylight": [[1130, 470], [1180, 500], "wolf", {}],
 	"friends": [[900, 470], [940, 488], "fox", { "lit": ["ru_sc_gal_sw", "ru_sc_gal_n", "ru_sc_gal_ne"], "friends": true }],
-	"charcoal": [[800, 250], [770, 262], "cat", {}],
 	"arch": [[1200, 210], [1170, 240], "cat", {}],
-	"east": [[1420, 470], [1380, 480], "fox", {}],
-	"door": [[492, 470], [530, 470], "fox", {}],
-	"all": [[976, 480], [1010, 496], "fox", { "lit": ["ru_sc_gal_sw", "ru_sc_gal_n", "ru_sc_gal_ne"], "all": true }],
+	"threshold": [[60, 420], [100, 436], "fox", { "lit": ["ru_sc_thr"] }],
+	"gate": [[390, 470], [350, 484], "fox", {}],
+	"gate_open": [[480, 470], [440, 484], "fox", { "open": ["threshold_gate"] }],
+	"plate": [[260, 390], [224, 352], "fox", { "open": ["threshold_gate"] }],
+	"entrance": [[0, 990], [40, 1000], "fox", {}],
+	"entrance_n": [[0, 850], [40, 870], "fox", {}],
+	"side_room": [[-520, 500], [-480, 510], "cat", {}],
+	"warren": [[1000, -120], [1040, -100], "rabbit", { "lit": ["ru_sc_warren"] }],
+	"nooks": [[560, -60], [600, -40], "rabbit", {}],
+	"nook_open": [[560, -60], [600, -40], "rabbit", { "open": ["warren_passage"] }],
+	"choked": [[976, -720], [1010, -700], "cat", { "lit": ["ru_sc_sp_warn"] }],
+	"rockfall": [[-60, -150], [-20, -130], "wolf", { "lit": ["ru_sc_rock"] }],
+	"cistern": [[-60, -700], [-20, -680], "fox", {}],
+	"ember": [[-216, -900], [-180, -890], "fox", { "lit": ["ru_sc_cis_w"] }],
+	"mote": [[-120, -850], [-160, -870], "fox", { "carry": true }],
+	"cistern_lit": [[-60, -700], [-20, -680], "fox", { "open": ["cistern_light"], "lit": ["ru_sc_cis_w", "ru_sc_cis_e"] }],
+	"grove": [[-900, -760], [-860, -740], "fox", {}],
+	"grove_n": [[-960, -960], [-920, -940], "rabbit", { "lit": ["ru_sc_grove"] }],
+	"hall": [[-976, -190], [-930, -170], "wolf", { "lit": ["ru_sc_hall", "ru_sc_hall_n"] }],
+	"wedge": [[-1080, 0], [-1040, 20], "wolf", { "plates": true }],
+	"lantern": [[-1350, -140], [-1310, -120], "fox", { "open": ["paired_hall"], "lilies": true }],
+	"sanctum": [[-1780, -140], [-1740, -120], "cat", { "open": ["paired_hall"] }],
+	"tally": [[-1984, -270], [-1950, -250], "cat", { "lit": ["ru_sc_sanctum"] }],
+	"wood": [[0, 1420], [40, 1430], "fox", {}],
+	"wood_arch": [[0, 1230], [40, 1240], "wolf", {}],
+	"wood_trees": [[-250, 1620], [-210, 1640], "fox", {}],
+	"wood_west": [[-800, 1500], [-760, 1510], "bird", {}],
+	"way_out": [[100, 1500], [60, 1510], "cat", {}],
+	"all": [[-20, 480], [20, 496], "fox", { "lit": ["ru_sc_thr"], "all": true }],
 }
 const LOOK := { "skin": "#8a5a3c", "hair_color": "#2a1c18", "top_color": "#2f7f78", "bottom_color": "#584a6a", "shoes": "#3a2c28" }
 
@@ -88,11 +110,18 @@ func _next() -> void:
 	var s: Array = SCENES[_todo[_at]]
 	var how: Dictionary = s[3]
 	var ru := _ru()
-	for id in ["ru_sc_gal_sw", "ru_sc_gal_n", "ru_sc_gal_ne"]:
+	for id in ru._by_id:
 		_net.emit_signal("world_event", "sconce", { "id": id, "left_ms": 10800000 if how.get("lit", []).has(id) else 0, "by": "x" })
 	ru._errand = { "sconce": ru._by_id["ru_sc_gal_sw"], "fire": { "id": "gal_torch_b", "pos": Vector2(1056, 204), "name": "the torch" },
 		"phase": "carry", "t": 0.0, "visit": true } if how.has("carry") else {}
 	ru._rite_until = ru.local_ms() + 60000 if how.has("rite") else 0
+	var wards: Array = []
+	for w in how.get("open", []):
+		wards.append({ "id": w, "open": true, "found": true, "plates": { "a": true, "b": true } })
+	if how.has("plates"):
+		wards.append({ "id": "paired_hall", "open": false, "plates": { "a": true, "b": false } })
+	_net.emit_signal("ward_state_received", wards)
+	_net.emit_signal("world_event", "lilies", { "lilies": [{ "name": "a" }, { "name": "b" }, { "name": "c" }, { "name": "d" }] if how.has("lilies") else [] })
 	_world._companion.instruct_form(s[2], 0)
 	if how.has("friends"):
 		var k := 0
@@ -102,9 +131,10 @@ func _next() -> void:
 			_net.emit_signal("identity_received", id, { "look": f[2], "companion_form": { "species": f[0], "variant": f[1] }, "carry": "flame" if k == 0 else "" })
 			k += 1
 	_hold()
-	if ru.lit_room() != null:
-		ru.lit_room().settle()
-	_world._camera.zoom = Vector2(0.62, 0.62) if how.has("all") else Vector2.ONE
+	if ru.lit_halls() != null:
+		ru._sinks.clear()
+		ru.lit_halls().settle()
+	_world._camera.zoom = Vector2(0.45, 0.45) if how.has("all") else Vector2.ONE
 
 
 func _hold() -> void:

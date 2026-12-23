@@ -1,6 +1,6 @@
 class_name LitFigure
 extends Node2D
-## Someone drawn in 3D-baked form inside a room painted by light (LitRoom, docs/world-mediums-design.md): a child of a player's or a
+## Someone drawn in 3D-baked form in a world painted by light (LitHalls, docs/world-mediums-design.md): a child of a player's or a
 ## companion's own node that draws their body in place of their pixel sheet, lit by the room, with their reflection in its water.
 ## Whatever else their node draws or holds (an emote, a lantern) goes on over it.
 ##
@@ -12,7 +12,11 @@ const DIR := "res://assets/ruin_light/"
 const STRIDE := 1.55                   # how far one stride of the person carries them, in units
 const TURN := 12.0
 ## Things lying about to be picked up that have a sheet of their own, and their parts' colours.
-const THINGS := { "ru_charcoal": { "coal": "#3b3a3c", "wood": "#b08a58", "ash": "#8f918a" } }
+## And the pieces of the Ruin that move or change as you play (its doors, plates, the lantern, lilies), in its own stone.
+const STONE := { "stone": "#748179", "dark": "#8a988e", "pale": "#8b978b", "root": "#5a4a38" }
+const THINGS := { "ru_charcoal": { "coal": "#3b3a3c", "wood": "#b08a58", "ash": "#8f918a" }, "door_threshold": STONE, "door_cistern": STONE,
+	"door_hall": STONE, "nook": STONE, "plate": STONE, "wedge": STONE, "lantern": { "stone": "#748179", "iron": "#5a5f5c", "glass": "#e8c488" },
+	"lily": { "leaf": "#5f8a48", "petal": "#eef0dc", "gold": "#e2b84a" } }
 
 static var _sheets: Dictionary = {}    # what figures.json says of each
 static var _coats: Dictionary = {}
@@ -27,6 +31,8 @@ var _was := Vector2.INF
 var _face := Vector2.DOWN
 var _coat := ""
 var _look := {}
+var _ghost := 0.0
+var _rows := 5
 
 
 static func has(sheet: String) -> bool:
@@ -35,13 +41,13 @@ static func has(sheet: String) -> bool:
 	return _sheets.has(sheet)
 
 
-## Draw `actor` this way from now on, in `in_room`.
-static func dress(actor: Node2D, in_room: LitRoom) -> LitFigure:
+## Draw `actor` this way from now on (then `stand_in` a room).
+static func dress(actor: Node2D) -> LitFigure:
 	var f := LitFigure.new()
 	f.name = "LitFigure"
-	f.room = in_room
 	f.show_behind_parent = true
-	f.mat = in_room.material_for("figure")
+	f.mat = ShaderMaterial.new()
+	f.mat.shader = load(DIR + "figure.gdshader")
 	f._mirror = f._sprite(-2)
 	f._body = f._sprite(0)
 	actor.add_child(f)
@@ -57,7 +63,38 @@ func lie(sheet: String) -> void:
 	_paint(THINGS[sheet])
 	_show(0, 0, false, Vector2.ZERO)
 	set_process(false)
-	mat.set_shader_parameter("at", LitRoom.units((get_parent() as Node2D).position, room.centre))
+
+
+## In this room's light from now on.
+func stand_in(r: LitRoom) -> void:
+	if room != r:
+		room = r
+		r.light(mat)
+	mat.set_shader_parameter("at", LitRoom.units((get_parent() as Node2D).position, r.centre))
+
+
+func relight() -> void:
+	room.share(mat)
+
+
+func fade(a: float) -> void:
+	_body.modulate.a = a
+	_mirror.modulate.a = a
+
+
+## How much of it still shows through whatever hides it.
+func show_through(a: float) -> void:
+	if a != _ghost:
+		_ghost = a
+		mat.set_shader_parameter("ghost", a)
+
+
+## A piece: this picture of it, gone down this many px into the floor; `tall`: a block this high, seen from above.
+func be(frame: int, sink: float, tall: float) -> void:
+	_show(frame, 0, false, Vector2(0, sink))
+	_mirror.visible = false
+	mat.set_shader_parameter("sunk", sink)
+	mat.set_shader_parameter("tall", tall)
 
 
 ## Back to their own sheet.
@@ -84,13 +121,14 @@ func _wear(sheet: String) -> void:
 		return
 	who = sheet
 	var d: Dictionary = _sheets[sheet]
+	_rows = int(d.get("rows", 5))
 	var bands := ceili(float(d["cols"]) / float(d["wrap"]))
 	var tex: Texture2D = load(DIR + "figure_%s.webp" % sheet)
-	var k := float(d["cell"][1]) * LitRoom.UNIT / (tex.get_height() / (5.0 * bands))
+	var k := float(d["cell"][1]) * LitRoom.UNIT / (tex.get_height() / (float(_rows) * bands))
 	for s: Sprite2D in [_body, _mirror]:
 		s.texture = tex
 		s.hframes = mini(int(d["wrap"]), int(d["cols"]))
-		s.vframes = 5 * bands
+		s.vframes = _rows * bands
 		s.offset = Vector2(-float(d["cell"][0]) * 0.5, -(float(d["cell"][1]) - float(d["foot"]))) * LitRoom.UNIT / k
 		s.scale = Vector2(k, k if s == _body else -k)
 	mat.set_shader_parameter("part", load(DIR + "figure_%s_part.webp" % sheet))
@@ -141,7 +179,7 @@ func _show(col: int, row: int, flip: bool, lift: Vector2, stretch := 1.0) -> voi
 	var d: Dictionary = _sheets[who]
 	col = clampi(col, 0, int(d["cols"]) - 1)
 	var wrap := int(d["wrap"])
-	var at := Vector2i(col % wrap, row + 5 * (col / wrap))
+	var at := Vector2i(col % wrap, row + _rows * (col / wrap))
 	for s: Sprite2D in [_body, _mirror]:
 		s.frame_coords = at
 		s.flip_h = flip
@@ -169,7 +207,6 @@ func pose_animal(col: int, row: int, flip: bool, lift: Vector2, squash: float) -
 
 func _process(delta: float) -> void:
 	var a := get_parent() as Node2D
-	mat.set_shader_parameter("at", LitRoom.units(a.position, room.centre))
 	var p := a as PlayerView
 	if p == null:
 		return

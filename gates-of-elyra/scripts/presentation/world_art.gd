@@ -317,6 +317,7 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 		_scatter_grass()
 
 	_interactables.clear()
+	_moving_of = -1
 	_warming.clear()
 	_form_highlights.clear()   # the indices they keyed just went away with the old list
 	for it in data.get("props", []):
@@ -616,6 +617,7 @@ func render_bake(data: Dictionary, style: ArtStyle, types: Dictionary) -> void:
 	_load_prop_sprites()
 	_parse_structure(data)
 	_interactables.clear()
+	_moving_of = -1
 	_warming.clear()
 	for it in data.get("props", []):
 		if types.has(String(it.get("type", ""))) and not it.has("person"):
@@ -1513,6 +1515,20 @@ func reveal_rock(index: int, content: String, missed: bool = false) -> void:
 		_interactables[index]["content"] = content
 		_interactables[index]["missed"] = missed
 		_interactables[index]["pulse"] = 0.0 if missed else 1.0
+
+
+## The entries of the pieces that move or change in play (wards' doors, gaps, plates...), as they stand: for LitHalls, which draws them
+## itself. Looked for again only when something has been added.
+const _MOVING := { "slab": true, "nook": true, "plate": true, "wedge": true, "warden_lantern": true, "ember": true }
+var _moving: Array = []
+var _moving_of := -1
+
+
+func pieces() -> Array:
+	if _moving_of != _interactables.size():
+		_moving_of = _interactables.size()
+		_moving = _interactables.filter(func(it: Dictionary) -> bool: return _MOVING.has(it["type"]))
+	return _moving
 
 
 ## Append a freshly-created interactable (e.g. the completion portal that opens when the

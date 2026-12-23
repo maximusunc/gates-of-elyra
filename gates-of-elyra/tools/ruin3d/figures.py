@@ -2,7 +2,10 @@
 which way each part faces, so the room's lights fall on them (docs/world-mediums-design.md). The person is a stand-in, until the
 players' own rig can be drawn this way.
 
-    python figures.py <out dir> <you|fox|wolf|cat|rabbit|bird|ru_charcoal> [draft]"""
+    python figures.py <out dir> <you|fox|wolf|cat|rabbit|bird|ru_charcoal> [draft]
+
+And the pieces of the Ruin that move or change as you play, which can't be baked into its rooms (halls.py): door_threshold, door_cistern,
+door_hall, nook, plate, wedge, lantern, lily."""
 import sys, os, json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 OUT=sys.argv[1]; FULL='draft' not in sys.argv; TEX=84 if FULL else 42
@@ -52,7 +55,7 @@ def coat(kind):
     """A fur (or feathers) to each region of the model; its part is the colour ROLE data/rig3d/<kind>.json gives that region."""
     J=json.load(open(SRC+'../../gates-of-elyra/data/rig3d/%s.json'%kind)); roles=[]; [roles.append(q['role']) for q in J['tones'].values() if q['role'] not in roles]; PARTS[kind]=roles
     m={n:part(kind,q['role'],flat() if q['role'] in ('eye','nose','beak') else dye(.60 if kind!='bird' else .72,'N',34 if kind!='bird' else 22,1.0 if kind!='bird' else .7)) for n,q in J['tones'].items()}; m['default']=m['coat']; return m
-X=Vector((1,0,0)); DIRS=(0,45,90,135,180)          # facing you, round by the right, to facing away; the left is these mirrored
+X=Vector((1,0,0)); DIRS=(0,45,90,135,180)           # facing you, round by the right, to facing away; the left is these mirrored
 WRAP=8          # a sheet's columns go on underneath in bands this wide, so none is too big for a phone
 def sheet(name,cw,ch,foot,scale,poses,make,lean):
     """lean: degrees tipped back toward the camera, so a face isn't all hair from up here. poses: what make() takes, one a column. A cell is cw x ch units; the figure stands `foot` units up from its bottom."""
@@ -70,7 +73,7 @@ def sheet(name,cw,ch,foot,scale,poses,make,lean):
     for m,k in PAIRS:                       # then once more, each part one flat grey that says its number, and no blending
         n=m.node_tree.nodes['Principled BSDF'].inputs['Base Color']; [m.node_tree.links.remove(q) for q in list(n.links)]; n.default_value=((k+1)/16,)*3+(1,)
     s.cycles.samples=1; s.render.filter_size=.01; s.cycles.pixel_filter_type='BOX'; g=exr(OUT+'/f'+T_); o['part']=(g('Diffuse Color','RGB').mean(-1)*16).round().astype('u1')
-    np.savez_compressed(f'{OUT}/{name}.npz',cell=np.array([cw,ch,foot]),cols=len(poses),parts=np.array(PARTS[name]),**o); print('SHEET',name,s.render.resolution_x,s.render.resolution_y,PARTS[name],flush=True)
+    np.savez_compressed(f'{OUT}/{name}.npz',cell=np.array([cw,ch,foot]),cols=len(poses),rows=len(DIRS),parts=np.array(PARTS[name]),**o); print('SHEET',name,s.render.resolution_x,s.render.resolution_y,PARTS[name],flush=True)
 def charcoal(M,_):
     """A few burnt sticks lying across each other: something to pick up."""
     k=THING; o=[]
@@ -80,9 +83,55 @@ def charcoal(M,_):
     for i in range(16): a=i*2.4; r=.05+.012*i; o.append(prim('ball',k['ash'],(math.cos(a)*r,math.sin(a)*r*.9,.008),s=(.028+.008*(i%3),)*2+(.010,),n=8))
     return group(o,M)
 THINGS=dict(ru_charcoal=(('coal','wood','ash'),charcoal,(.62,.46,.18)))
+# ---- the Ruin's own pieces, in the same stone as its halls (stonework.py). Each stands with the near edge of what it covers at its feet.
+def st(k,*a,**q): return hewn(*a[:2],THING[k],*a[2:],**q)
+def carved(M,o): o.matrix_world=M@Matrix.Diagonal((1,1,.45,1))@o.matrix_world; return o
+def slab(look):
+    """A ward's door seen from above and before it: a great block filling the way, its top carved."""
+    def make(M,_):
+        z=1.42; D=5.02; o=[st('stone',(0,D/2,z/2-.02),(1.10,D/2-.02,z/2),chip=.05,seed=3+len(look),n=16)]; top=z+.02; y=D/2
+        o+=[st('dark',(0,y,top-.03),(.84,D/2-.34,.05),chip=0)]+[st('pale',(q*.90,y,top),(.075,D/2-.26,.07),chip=.02) for q in (-1,1)]+[st('pale',(0,y+q*(D/2-.30),top),(.95,.075,.07),chip=.02) for q in (-1,1)]
+        P_=THING['pale']; dot=lambda x,v,a,b:o.append(prim('ball',P_,(x,y+v,top+.03),s=(a,b,.055))); bar=lambda x0,v0,x1,v1,r=.045:o.extend(limb(P_,(x0,y+v0,top+.02),(x1,y+v1,top+.02),r,r*.8))
+        def hand(x,v): dot(x,v,.20,.18); [bar(x+.15*math.sin(a),v+.14*math.cos(a),x+.40*math.sin(a),v+.44*math.cos(a)*1.1,.05) for a in (-1.2,-.42,-.05,.3,.66)]
+        def paw(x,v): dot(x,v,.24,.19); [dot(x+.27*math.sin(a),v+.06+.34*math.cos(a),.085,.12) for a in (-.95,-.32,.32,.95)]
+        def ringed(x,v,r): bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=.05,location=(x,y+v,top+.01)); q=bpy.context.object; q.data.materials.append(P_); q.data.shade_smooth(); o.append(q)
+        if look=='threshold': hand(0,.95); paw(0,-1.0); bar(-.62,0,.62,0)
+        elif look=='cistern':
+            ringed(0,0,.60); pts=[(.0,-.42),(.24,-.12),(.14,.16),(.0,.50),(-.14,.16),(-.24,-.12),(.0,-.42)]; [bar(*a,*b,.05) for a,b in zip(pts,pts[1:])]; [bar(.72*math.cos(a),.72*math.sin(a)*1.0,.80*math.cos(a),1.05*math.sin(a),.04) for a in np.linspace(.5,2.64,5)]; [bar(-.6,-1.1-.28*k,.6,-1.1-.28*k,.035) for k in range(3)]
+        else: bar(0,-2.0,0,2.0,.03); ringed(0,.0,.66); hand(-.40,1.35); hand(.40,1.35); paw(-.40,-1.30); paw(.40,-1.30); dot(-.25,0,.13,.17); dot(.25,0,.13,.17)
+        for q in (-1,1): o+=[st('pale',(q*.55,.0,z*.5),(.34,.05,z*.36),chip=.02)]
+        return group(o,M)
+    return make
+def choked(M,_):
+    q=random.Random(5); o=[]
+    for k in range(54): u,v,z=q.uniform(-.92,.92),q.uniform(.30,3.9),q.random()**1.4; w=q.uniform(.24,.50); o.append(st(q.choice(('stone','stone','pale','dark')),(u,v,.18+z*1.05),(w,w*q.uniform(.6,1.),w*q.uniform(.55,.8)),(q.gauss(0,.3),q.gauss(0,.3),q.random()*3),chip=.1,seed=k))
+    for k in range(5): u=-.8+.4*k; o.append(rope(THING['root'],[Vector((u+.16*math.sin(j*.45+k*2),3.8-.17*j,1.50+.13*math.sin(j*.6+k)-.035*j)) for j in range(20)],[.055*(1-j/24) for j in range(20)]))
+    return group(o,M)
+def plate(M,down):
+    z=.03 if down else .13; o=[lathe((0,0,-.05),z+.05,lambda t,a:.92*np.sqrt(np.clip((1-t)*14,0,1))+.012*np.sin(a*3),THING['stone'],nz=40,na=120),lathe((0,0,z-.02),.05,lambda t,a:np.where(t<.6,.70,.60),THING['pale'],nz=8,na=90)]
+    o+=[prim('ball',THING['dark'],(0,-.08,z+.03),s=(.21,.16,.022))]+[prim('ball',THING['dark'],(.25*math.sin(a),-.02+.31*math.cos(a),z+.03),s=(.075,.10,.022)) for a in (-.95,-.32,.32,.95)]; return group(o,M)
+def wedge_(M,_):
+    o=st('stone',(0,0,.30),(.46,.34,.30),chip=.07,seed=4,n=14); [setattr(v,'co',Vector((v.co.x,v.co.y,v.co.z*(1-.72*max(0,min(1,(v.co.x+.46)/.92)))))) for v in o.data.vertices]
+    return group([o]+[st('pale',(-.30,.0,.60),(.12,.24,.03),chip=.02,seed=2)],M)
+def lantern_(M,_):
+    I_=THING['iron']; o=[st('stone',(0,0,.10),(.42,.36,.14),chip=.08,seed=6),rope(I_,[Vector((.16,0,.1)),Vector((.17,0,1.0)),Vector((.15,0,1.85)),Vector((.05,0,2.12)),Vector((-.14,0,2.14)),Vector((-.22,0,2.0))],[.05,.045,.045,.04,.035,.03])]
+    c=(-.22,0); o+=[lathe((*c,1.84),.14,lambda t,a:.22*(1-t)**.8+.02,I_,nz=20,na=40),lathe((*c,1.36),.07,lambda t,a:.20+.03*t,I_,nz=8,na=40),lathe((*c,1.43),.41,lambda t,a:.150+.028*np.sin(t*math.pi),THING['glass'],nz=30,na=40)]+[limb(I_,(c[0]+.18*math.cos(a),c[1]+.18*math.sin(a),1.42),(c[0]+.18*math.cos(a),c[1]+.18*math.sin(a),1.85),.016,.016)[0] for a in (.6,1.9,3.2,4.5,5.7)]; return group(o,M)
+def lily_(M,k):
+    L=THING['leaf']; o=[rope(L,[Vector((0,0,0)),Vector((.03,0,.22)),Vector((0,-.02,.42))],[.022,.018,.016]),leaves([((0,0,.02),(math.cos(a),math.sin(a),.55),(0,0,1),.34) for a in (.3,1.6,2.8,4.1,5.3)],L)]
+    if k<3:
+        up,r=((1.5,.10),(1.0,.17),(.42,.24))[k]; it=[]
+        for ring_n,(n,kk) in enumerate(((6,1.),(5,.72))): it+=[((0,-.02,.42),(math.cos(a),math.sin(a),up+.5*ring_n),(math.cos(a)*-.6,math.sin(a)*-.6,1),r*1.35*kk+.05) for a in [j*6.283/n+.4*ring_n for j in range(n)]]
+        o+=[leaves(it,THING['petal'],1.15)]+([prim('ball',THING['gold'],(0,-.04,.47),s=(.05,.05,.045))] if k else [])
+    return group(o,M)
+STONE_=('stone','dark','pale'); door_=lambda k:(STONE_,slab(k),(2.42,4.86,.12),[None])
+PIECES=dict(door_threshold=door_('threshold'),door_cistern=door_('cistern'),door_hall=door_('hall'),nook=(STONE_+('root',),choked,(2.96,4.70,.24),[None]),plate=(STONE_,plate,(1.96,1.50,.70),[0,1]),wedge=(STONE_,wedge_,(1.16,.96,.32),[None]),lantern=(('stone','iron','glass'),lantern_,(.98,2.00,.34),[None]),lily=(('leaf','petal','gold'),lily_,(.80,.78,.30),[0,1,2,3]))
 CELL=dict(fox=(1.62,1.24,.33),wolf=(1.72,1.42,.37),cat=(1.42,1.28,.32),rabbit=(1.20,.95,.28),bird=(1.08,1.08,.22))
-who=[a for a in sys.argv[2:] if a in CELL or a in THINGS or a=='you'][0]          # one figure a run
+who=[a for a in sys.argv[2:] if a in CELL or a in THINGS or a in PIECES or a=='you'][0]          # one figure a run
 if who=='you': sheet('you',.98,1.70,.22,1.3,[None]+[i/8 for i in range(8)],me,20)
+elif who in PIECES:
+    PAIRS.clear(); from stonework import *; s=bpy.context.scene; s.cycles.samples=48 if FULL else 12; PARTS[who]=list(PIECES[who][0]); DIRS=(0,); grey=lambda a,b,**k:rich(a,b,None,scale=1.1,crack=.4,**k)
+    THING={n:part(who,n,dict(stone=lambda:grey('9aa19c','6d746f'),dark=lambda:grey('6a706c','474d49'),pale=lambda:grey('b4bab5','8a918c'),iron=lambda:dye(.6,'N',20,.4),glass=lambda:flat(),root=lambda:dye(.5,'N',14,1.),leaf=lambda:dye(.7,'N',20,.3),petal=lambda:dye(.92,'N',12,.1),gold=lambda:flat())[n]()) for n in PARTS[who]}
+    sheet(who,*PIECES[who][2],1.,PIECES[who][3],PIECES[who][1],0)
 elif who in THINGS:
     PARTS[who]=list(THINGS[who][0]); THING={n:part(who,n,dye(.45,'N',26,.9)) for n in PARTS[who]}; sheet(who,*THINGS[who][2],1.3,[None],THINGS[who][1],0)
 else: MT=coat(who); sheet(who,*CELL[who],1.32,[(KINDS[who][0],1+i) for i in range(8)]+[('idle',1+2*i) for i in range(8)]+[(a,1+i) for a in KINDS[who][1:] for i in range(8)],lambda M,p:critter(who,M,MT,*p),14)

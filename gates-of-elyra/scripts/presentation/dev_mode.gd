@@ -24,7 +24,7 @@ var on := false
 var debug_readout := false
 var inside_view := false
 var companion_drawn := ""
-## The Ruin's Gallery drawn as a room painted by light (LitRoom), to try it: remembered only while dev mode is on.
+## The Ruin painted by light (LitHalls), to try it: remembered only while dev mode is on.
 var lit_ruin := false
 
 

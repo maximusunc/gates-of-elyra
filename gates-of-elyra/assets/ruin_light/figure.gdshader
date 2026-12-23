@@ -8,11 +8,14 @@ uniform sampler2D part : filter_nearest;     // 0 nothing, then the sheet's part
 uniform vec3 palette[10];                    // their colours (as light, not as sRGB)
 uniform sampler2D shape : filter_linear;     // the room's: how high its stones stand (b), and where there's water (a)
 uniform sampler2D floor_a : filter_linear;   // the light on the floor, seen from above
-uniform sampler2D floor_b : filter_linear;
+uniform sampler2D floor_b : filter_linear, hint_default_black;
 uniform vec2 at;                             // where it stands, in the room's units
 uniform float flip = 1.0;                    // -1: drawn facing the other way
 uniform float own = 0.0;                     // 1: the one carrying the flame
 uniform vec3 wash = vec3(1.0);               // laid over all of it (a companion's warmth)
+uniform float ghost = 0.0;                   // how much of it still shows through what hides it
+uniform float tall = 99.0;                   // it is a block this high (units), and what's drawn above that is its top, going away
+uniform float sunk = 0.0;                    // how far (px) it has gone down into the floor
 varying vec2 px;                             // game px from its feet
 varying flat float mirror;
 varying flat float there;                  // how much of it is there (a fade)
@@ -41,15 +44,17 @@ void fragment() {
 	vec2 e = s.rg;
 	e.x = flip < 0.0 ? 1.0 - e.x : e.x;
 	vec3 N = out_of_cam(e);
-	float z = max(-px.y / 28.0 / LS, 0.0);
-	vec3 P = vec3(at.x + px.x / 28.0, at.y, z);
+	float up = max(-px.y / 28.0, 0.0);
+	float z = min(up / LS, tall);
+	vec3 P = vec3(at.x + px.x / 28.0, at.y + max(up - tall * LS, 0.0) / LC, max(z - sunk / 28.0 / LS, 0.0));
+	alpha *= step(px.y + sunk, 1.0 + 40.0 * step(sunk, 0.0));
 	// Is something of the room nearer the camera here?
-	float v = at.y * LC - px.y / 28.0;
+	float v = at.y * LC - (px.y + sunk) / 28.0;
 	if (mirror > 0.5) {
 		alpha *= texture(shape, vec2(P.x / span.x + 0.5, 0.5 - (at.y * LC + px.y / 28.0) / span.y)).a * 0.55;
 	} else {
 		float rz = texture(shape, vec2(P.x / span.x + 0.5, 0.5 - v / span.y)).b * height;
-		alpha *= smoothstep(-0.42, -0.30, (v - rz * LS) / LC - at.y);
+		alpha *= max(ghost, smoothstep(-0.42, -0.30, (v - rz * LS) / LC - P.y));
 	}
 
 	vec4 a = texture(floor_a, floor_uv(P.xy));
@@ -57,6 +62,7 @@ void fragment() {
 	float day = texture(floor_a, floor_uv(P.xy - sun.xy * (z / sun.z))).r;
 	a *= a; b *= b; day *= day;
 	vec3 got = tint[0] * level[0] * day * (0.16 + 1.25 * max(dot(N, sun), 0.0));
+	got += DAYLIGHT * beam_at(P) * (0.13 + max(dot(N, sun), 0.0));
 	got += tint[1] * level[1] * max(a.g, 0.45) * (0.75 + 0.35 * N.z);
 	float w[8] = { 0.0, 0.0, a.b, a.a, b.r, b.g, b.b, b.a };
 	for (int k = 2; k < 8; k++) {

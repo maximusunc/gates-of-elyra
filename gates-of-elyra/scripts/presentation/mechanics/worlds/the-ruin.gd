@@ -76,8 +76,10 @@ var _proc: Dictionary = {}        # { partner, way, start_x, apart }
 var _solo: Dictionary = {}        # { lane (the companion's), start_x, done }
 var _stone_entries: Array = []
 
-# the Gallery painted by light (LitRoom), where it's switched on
-var _lit: LitRoom
+# all of it painted by light (LitHalls), where it's switched on
+var _lit: LitHalls
+var _sinks: Dictionary = {}       # piece id -> how far its door has gone down (0..1)
+var _sink_ms := 0
 
 # the grove
 var _grove: Dictionary = {}
@@ -1205,14 +1207,16 @@ func _on_world_event(event: String, payload: Dictionary) -> void:
 					_marks.visible = true
 
 
-# ── THE GALLERY, PAINTED BY LIGHT ────────────────────────────────────────────────────────────────────────
-# A trial (docs/world-mediums-design.md): the Gallery drawn as a picture whose lights burn as the world's own do. Off unless
-# Developer mode switches it on, and not in the web build, whose exports leave its pictures out.
+# ── THE RUIN, PAINTED BY LIGHT ───────────────────────────────────────────────────────────────────────────
+# A trial (docs/world-mediums-design.md): every hall, and the wood outside, drawn as pictures whose lights burn as the world's own do.
+# Off unless Developer mode switches it on, and not in the web build, whose exports leave its pictures out.
 
-const LIT_ROOM := "gallery"
+const DOOR_TALL := 1.42           # a ward's door stands this many units high (figures.py), and goes down as far
+const DOOR_DOWN := 29.1           # the same in px on the screen
+const SINK_S := 1.6
 
 
-## The Procession's stones glowing under the lit room's own.
+## The Procession's stones glowing over the picture's own.
 class LitStones extends Node2D:
 	var of: Views.FlagstoneView
 	var _any := false
@@ -1236,28 +1240,26 @@ class LitStones extends Node2D:
 
 
 func lit_label() -> String:
-	if not LitRoom.ready_for(LIT_ROOM):
+	if not LitHalls.ready_for(LitHalls.RUIN):
 		return ""
-	return "The Gallery as it was (dev)" if _lit != null else "The Gallery in new light (dev)"
+	return "The Ruin as it was (dev)" if _lit != null else "The Ruin in new light (dev)"
 
 
 func toggle_lit() -> void:
 	show_lit(_lit == null)
 	DevMode.remember_lit_ruin(_lit != null)
-	if _lit != null and not _lit.stage.has_point(kit.player.position):
-		kit.hint("Switched on. It shows once you walk into the Gallery.")
 
 
 func put_lit_away() -> void:
 	show_lit(false)
 
 
-func lit_room() -> LitRoom:
+func lit_halls() -> LitHalls:
 	return _lit
 
 
 func show_lit(on: bool) -> void:
-	if on == (_lit != null) or (on and not LitRoom.ready_for(LIT_ROOM)):
+	if on == (_lit != null) or (on and not LitHalls.ready_for(LitHalls.RUIN)):
 		return
 	if not on:
 		_lit.put_away()
@@ -1265,52 +1267,133 @@ func show_lit(on: bool) -> void:
 		for s in _columns + [_rite_glow]:
 			if s != null:
 				(s as Sprite2D).z_index = 3
+		_mark_over(false)
 		return
-	_lit = LitRoom.new()
-	_lit.name = "LitGallery"
+	_lit = LitHalls.new()
+	_lit.name = "LitRuin"
 	_lit.level_of = _lit_level
 	_lit.flames_carried = _flames_about
 	_lit.things = kit.host.pickup_views
+	_lit.pieces = _lit_pieces
+	_lit.beam_now = _lit_beam
 	if kit.presence != null:
 		_lit.actors = kit.presence.remote_actors
 	kit.host.add_child(_lit)
-	var area := Rect2(480, 152, 992, 652)
-	_lit.setup(LIT_ROOM, area, kit.player, kit.companion, kit.world_art, kit.host.get_node_or_null("DayTint"))
+	var portals: Array = kit.scenery.get_children().filter(func(n: Node) -> bool: return n is PortalView)
+	_lit.setup(LitHalls.RUIN, kit.player, kit.companion, kit.scenery, kit.world_art, kit.host.get_node_or_null("DayTint"), portals)
 	if _stones != null:
 		var g := LitStones.new()
 		g.of = _stones
-		g.z_index = 1
+		g.z_index = 2
 		g.material = CanvasItemMaterial.new()
 		(g.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		_lit.add_child(g)
 	for s in _columns:
-		(s as Sprite2D).z_index = LitRoom.Z + 2
+		(s as Sprite2D).z_index = LitHalls.Z_FLAT
+	_mark_over(true)
+	_sinks.clear()
 
 
-## How brightly each of the lit room's lights burns, by the world's own state.
-func _lit_level(which: String) -> float:
+## The fresh marks on the tally stone, over the picture of it.
+func _mark_over(on: bool) -> void:
+	if _marks != null:
+		_marks.z_as_relative = not on
+		_marks.z_index = LitHalls.Z_FLAT if on else 0
+
+
+## How brightly each of a room's lights burns, by the world's own state.
+func _lit_level(room: String, which: String) -> float:
 	if _by_id.has(which):
 		match _stage(_by_id[which]):
 			RuKeeping.Stage.COLD: return 0.0
 			RuKeeping.Stage.LOW: return 0.55
 		return 1.0
-	if which == "rite":
-		return 1.0 if _rite_until > local_ms() else 0.0
+	match which:
+		"rite": return 1.0 if _rite_until > local_ms() else 0.0
+		"brazier": return 1.0 if _ward_open("cistern_light") else 0.0
+		"ember":                      # one coal, until it's breathed on
+			var it := _piece("cistern_ember")
+			return 1.0 if bool(it.get("opened", false)) else 0.35
+		"sky": return 0.42 if room == "cistern" and not _ward_open("cistern_light") else 1.0
 	return 1.0
+
+
+func _piece(id: String) -> Dictionary:
+	for it: Dictionary in kit.world_art.pieces():
+		if it["id"] == id:
+			return it
+	return {}
+
+
+## The pieces that move or change, for LitHalls: the wards' doors and gaps, plates, the wedge, the last Warden's lantern, the lilies.
+func _lit_pieces() -> Array:
+	var out: Array = []
+	var dt := clampf((Time.get_ticks_msec() - _sink_ms) / 1000.0, 0.0, 0.2)
+	_sink_ms = Time.get_ticks_msec()
+	var k := 0
+	for it: Dictionary in kit.world_art.pieces():
+		k += 1
+		if bool(it.get("hidden", false)) or bool(it.get("taken", false)):
+			continue
+		var on := bool(it.get("opened", false))
+		var id := "%s%d" % [it["type"], k]
+		match String(it["type"]):
+			"slab", "nook":
+				var r: Rect2 = it["crect"]
+				if r.size == Vector2.ZERO:
+					continue
+				var down: float = _sinks.get(id, 1.0 if on else 0.0)     # (as it is found; after that it takes its time)
+				down = move_toward(down, 1.0 if on else 0.0, dt / SINK_S)
+				_sinks[id] = down
+				var slab := String(it["type"]) == "slab"
+				if not slab and down >= 1.0:
+					continue
+				out.append({ "id": id, "sheet": "door_" + String(it["look"]) if slab else "nook", "pos": Vector2(r.get_center().x, r.end.y),
+					"sink": smoothstep(0.0, 1.0, down) * (DOOR_DOWN if slab else 40.0), "tall": DOOR_TALL if slab else 1.2, "flat": down > 0.55 })
+			"plate":
+				out.append({ "id": id, "sheet": "plate", "pos": it["pos"], "frame": 1 if on else 0, "tall": 0.1, "flat": true })
+			"wedge":
+				out.append({ "id": id, "sheet": "wedge", "pos": (it["pos"] as Vector2) + Vector2(0, 4) })
+			"warden_lantern":
+				out.append({ "id": id, "sheet": "lantern", "pos": (it["pos"] as Vector2) + Vector2(0, 8) })
+	for l in _lilies:
+		var v: Views.LilyView = l["view"]
+		out.append({ "id": "lily%d" % int(l["k"]), "sheet": "lily", "pos": l["at"], "frame": maxi(0, v.frame) })
+	if _laid != null:
+		for i in _laid.count:
+			var x := (-1.0 if i % 2 == 0 else 1.0) * (6.0 + float(i / 2) * 9.0) if i > 0 else 0.0
+			out.append({ "id": "laid%d" % i, "sheet": "lily", "pos": _foot + Vector2(x, 12.0 - float(i / 2) * 2.0), "frame": 2 })
+	return out
+
+
+## The light that moves round the Grove.
+func _lit_beam() -> Vector4:
+	if _grove.is_empty():
+		return Vector4(0, 0, 0, 0)
+	var at := RuGroveLight.position(now_ms(), _grove)
+	return Vector4(at.x, at.y, 1.75, 1.0)
 
 
 ## Every flame a companion is carrying: yours, and any friend's.
 func _flames_about() -> Array:
 	var out: Array = []
-	if carrying() and kit.companion != null:
+	if kit.companion != null and (carrying() or _has_ember()):
 		out.append(_flame_at(kit.companion))
 	if kit.presence != null:
 		for a in kit.presence.remote_actors():
 			if a is CompanionView and (a as Node).has_node("CarriedLight"):
 				out.append(_flame_at(a))
+	for it: Dictionary in kit.world_art.pieces():      # the last Warden's lantern, burning again
+		if it["type"] == "warden_lantern" and bool(it.get("opened", false)) and not bool(it.get("hidden", false)):
+			out.append([(it["pos"] as Vector2) + Vector2(-6, 8), 34.0, 0.8])
 	return out
+
+
+## Whether your companion is carrying the Cistern's mote.
+func _has_ember() -> bool:
+	return kit.presence != null and kit.presence.local_carry() == "ember"
 
 
 func _flame_at(c: CompanionView) -> Array:
 	var face: Vector2 = c.velocity.normalized() if c.velocity.length() > 6.0 else c.reflection_pose().get("look", Vector2.DOWN)
-	return [c.position + face * 15.0, 26.0]
+	return [c.position + face * 15.0, 26.0, 1.0]

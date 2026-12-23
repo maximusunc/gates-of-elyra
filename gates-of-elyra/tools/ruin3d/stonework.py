@@ -1,5 +1,5 @@
 """What the Ruin's halls are built of: stone with a history, hewn blocks, turned pillars, leaves, and the figures cut in the walls
-(docs/world-mediums-design.md, "The Ruin, painted by light"). A room's own script (gallery.py) puts them together."""
+(docs/world-mediums-design.md, "The Ruin, painted by light"). halls.py and wood.py put them together."""
 import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from scipy import ndimage as nd
@@ -54,11 +54,11 @@ def lathe(c,H,rad,mat,nz=120,na=96,M=None):
     v=v+np.array(c); i=np.arange(nz*na).reshape(nz,na); j=np.roll(i,-1,1); q=np.stack([i[:-1],j[:-1],j[1:],i[1:]],-1).reshape(-1,4)
     return np_mesh(v,q,mat)
 LEAF=np.array([(0,0,0),(.16,.30,.05),(.42,.36,.03),(.62,.20,.05),(1,0,-.06),(.62,-.20,.05),(.42,-.36,.03),(.16,-.30,.05),(.45,0,-.05)])
-def leaves(items,mat):   # items: (pos, along, normal, size); one mesh
+def leaves(items,mat,thin=1.):   # items: (pos, along, normal, size); one mesh
     V=[];Q=[]
     for k,(p,d,nn,sz) in enumerate(items):
         d=Vector(d).normalized(); nn=Vector(nn); sd=nn.cross(d).normalized(); nn=d.cross(sd)
-        B=np.array([d,sd,nn]); V.append(LEAF*sz@B+np.array(p)); o=k*9; Q+=[(o+8,o+a,o+b) for a,b in ((0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(6,7),(7,0))]
+        B=np.array([d,sd,nn]); V.append(LEAF*(sz,sz*thin,sz)@B+np.array(p)); o=k*9; Q+=[(o+8,o+a,o+b) for a,b in ((0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(6,7),(7,0))]
     return np_mesh(np.concatenate(V),Q,mat)
 def leafmat(a,b,rough=.45):
     m=stone(a,b,scale=5,bump=0,rough=rough); m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=.08; return m
