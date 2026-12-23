@@ -656,7 +656,8 @@ player above the new one), `player_walk.mp4` (before and after), `player_run_pac
 
 The run is baked at 16 pictures a stride (owner, 2026-12-23).
 
-**For the owner to decide:** the shape.
+**Next:** hairstyles, clothes, sliders, kinds and the switchover are planned in `docs/player-3d-look-plan.md` (waiting for the
+owner's yes). It replaces the outlines of Phases 5 to 8 below where they differ.
 
 ### Phase 5 — The live renderer in Godot
 
