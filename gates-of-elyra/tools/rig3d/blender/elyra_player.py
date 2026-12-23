@@ -3,9 +3,14 @@ The player: a person's body, the starter clothes and how they move (docs/3d-char
 elyra_rig3d.py's Build player uses it. It borrows the animals' way of posing (elyra_quadruped.py); its skeleton is a
 person's, with the mannequin's bone names.
 
-Everything is in a real person's measurements, in metres: f forward, x to their left, z up, the ground at 0; 1.72 m tall.
-HEADS then says how many heads tall they are drawn (a real grown-up is about 7.5): fewer makes the head bigger and the
-body under it shorter, and they stay as tall.
+They have the PROPORTIONS OF THE GAME'S OWN PLAYER (the owner's choice, 2026-12-23, over a real person's): a big round
+head, a small narrow body, short legs. Every measurement is in the 2D rig's own units (scripts/presentation/rig/rig_person.gd,
+its DEFAULTS look), so the two can be compared number by number: a head 74 in radius, a torso 112, a leg 96, a shoe 16.
+f is forward, x to their left, z up from the ground.
+
+The 2D player is drawn straight on and this one is seen from 20 degrees above, which squashes heights a little and
+slides the face down the head. So the body is stretched by STRETCH, and the face and the hairline sit LIFT degrees
+higher round the head than they would.
 
 They are made in SKINS, one inside another: the head and hands, the hair, the top, the trousers, the shoes. Each
 is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change.
@@ -22,117 +27,115 @@ import numpy as np
 import elyra_quadruped
 from elyra_quadruped import Body, _bend, _sin, _smooth, _swing_to, _through, roll, tip, turn
 
-HEADS = 3.5           # how many heads tall
-TALL = 1.72
-SCALE = 0.84 / TALL   # Blender units a metre: as tall in the game as today's player, 26 px
+U = 1 / 215.0                    # the 2D rig's unit, in the sculptor's metres (which only set how fine it works)
+SCALE = 40 / 580.0 / 32.0 / U    # and in Blender units: the 2D rig's 580 are a 40 px cell, 32 px a unit
 SHIFT = 0.0
-VOXEL = 0.0110        # the skins' fineness, in metres
+VOXEL = 0.0110                   # the skins' fineness, in metres
+STRETCH = 1.06
+LIFT = 9.0
 
-# What HEADS does: the head grows about the top of the neck; the body is squeezed down to make room, and is a little
-# broader for its height.
-SKULL = 1.53                                    # the top of the neck
-HEAD_K = TALL / HEADS / 0.23                    # a real head is 0.23 m
-PIVOT = TALL - (TALL - SKULL) * HEAD_K
-DOWN = PIVOT / SKULL
-WIDE = HEAD_K ** 0.22
+R = 74.0                                         # the head
+HEAD = np.array([4.0, 0.0, 284.7 * STRETCH])     # its middle
 
 
 def _at(f, x, z):
-    return (f * WIDE, x * WIDE, z * DOWN)
+    return (f * U, x * U, z * STRETCH * U)
 
 
-def _face(f, x, z):
-    return (f * HEAD_K, x * HEAD_K, PIVOT + (z - SKULL) * HEAD_K)
+def _tube(stations):
+    return ("tube", [(*_at(f, x, z), w * U, d * U) for f, x, z, w, d in stations])
 
 
-def _tube(stations, fit=_at, k=WIDE):
-    return ("tube", [(*fit(f, x, z), w * k, d * k) for f, x, z, w, d in stations])
+def _head(f, x, z):
+    """A place in the head, in hundredths of its radius from its middle (as the 2D rig's face is drawn)."""
+    return tuple((HEAD + np.array([f, x, z]) * R / 100) * U)
 
 
-def _head_tube(stations):
-    return _tube(stations, _face, HEAD_K)
+def _round(az, el, r=100.0):
+    """A place on the head by its bearings: az degrees to their left of the nose, el up (LIFT is added)."""
+    a, e = math.radians(az), math.radians(el + LIFT)
+    return _head(r * math.cos(e) * math.cos(a), r * math.cos(e) * math.sin(a), r * math.sin(e))
 
 
-def _head_ball(centre, half):
-    return ("ball", _face(*centre), tuple(h * HEAD_K for h in half))
+def _ball(f, x, z, hf, hx, hz):
+    k = R / 100 * U
+    return ("ball", _head(f, x, z), (hf * k, hx * k, hz * k))
+
+
+def _lock(*stations):
+    """A lock of hair lying on the head: (az, el, distance from the middle, half width, half depth)"""
+    k = R / 100 * U
+    return ("tube", [(*_round(az, el, r), w * k, d * k) for az, el, r, w, d in stations])
 
 
 # ------------------------------------------------------------------ the joints (left side)
 
 OUT = math.radians(42)                          # how far out the arms are modelled
 _ARM = np.array([0.0, math.sin(OUT), -math.cos(OUT)])
-_shoulder = np.array(_at(-0.014, 0.146, 1.368))
+_shoulder = np.array(_at(-2, 40, 205))
 J = {
-    "seat": _at(-0.01, 0, 0.92), "waist": _at(-0.01, 0, 1.03), "ribs": _at(-0.015, 0, 1.20), "nape": _at(-0.022, 0, 1.43),
-    "skull": (0.0, 0, PIVOT), "crown": _face(0, 0, TALL),
-    "shoulder": tuple(_shoulder), "elbow": tuple(_shoulder + _ARM * 0.285 * DOWN),
-    "wrist": tuple(_shoulder + _ARM * 0.535 * DOWN), "fingers": tuple(_shoulder + _ARM * 0.68 * DOWN),
-    "hip": _at(0.0, 0.088, 0.885), "knee": _at(0.012, 0.086, 0.485), "ankle": _at(-0.018, 0.084, 0.088),
-    "ball": _at(0.105, 0.088, 0.022), "toe": _at(0.180, 0.090, 0.018),
+    "seat": _at(-1, 0, 116), "waist": _at(-1, 0, 136), "ribs": _at(-1, 0, 172), "nape": _at(-1, 0, 214),
+    "skull": _at(0, 0, 226), "crown": tuple((HEAD + (0, 0, R)) * U),
+    "shoulder": tuple(_shoulder), "elbow": tuple(_shoulder + _ARM * 46 * U), "wrist": tuple(_shoulder + _ARM * 88 * U),
+    "fingers": tuple(_shoulder + _ARM * 112 * U),
+    "hip": _at(-1, 23, 110), "knee": _at(1, 23.5, 62), "ankle": _at(-4, 24, 18), "ball": _at(18, 25, 5), "toe": _at(35, 26, 5),
 }
+HEEL = 20 * U                                    # behind the ankle
 
 
 def _arm_tube(stations):
-    """(metres down the arm, half width, half depth, how far forward)"""
-    return ("tube", [(*(_shoulder + _ARM * s * DOWN + np.array([f, 0, 0])), w * WIDE, d * WIDE) for s, w, d, f in stations])
+    """(how far down the arm, half width, half depth, how far forward)"""
+    return ("tube", [(*(_shoulder + _ARM * s * U + np.array([f * U, 0, 0])), w * U, d * U) for s, w, d, f in stations])
 
 
 # ------------------------------------------------------------------ the skins
 
-NECK = ("tube", [(*J["nape"], 0.062 * WIDE, 0.060 * WIDE), (0.002, 0, PIVOT + 0.02, 0.056 * WIDE, 0.056 * WIDE)])
-CRANIUM = _head_ball((-0.002, 0, 1.622), (0.099, 0.086, 0.098))
-JAW = _head_ball((0.022, 0, 1.556), (0.070, 0.073, 0.054))
-NOSE = _head_ball((0.098, 0, 1.578), (0.011, 0.010, 0.011))
-EAR = _head_ball((-0.006, 0.084, 1.592), (0.016, 0.012, 0.024))
-HAND = _arm_tube([(0.525, 0.024, 0.029, 0.0), (0.585, 0.026, 0.042, 0.004), (0.640, 0.024, 0.040, 0.006), (0.685, 0.017, 0.024, 0.006)])
-THUMB = _arm_tube([(0.560, 0.015, 0.015, 0.030), (0.612, 0.013, 0.013, 0.056)])
+NECK = _tube([(-1, 0, 205, 17, 16), (1, 0, 232, 17, 17)])
+CRANIUM = _ball(0, 0, 0, 98, 99, 98)
+CHIN = _ball(14, 0, -40, 74, 72, 52)
+NOSE = ("ball", _round(0, -11, 99), (6 * U, 5 * U, 5 * U))
+EAR = _ball(-6, 97, -4, 15, 11, 20)
+HAND = _arm_tube([(86, 9, 10, 0), (98, 11.5, 13, 1), (108, 9, 10, 1)])
 
-# A bob: a cap, cut away from the face under a fringe, falling to the jaw behind the ears and at the back.
-CAP = _head_ball((-0.014, 0, 1.636), (0.112, 0.101, 0.101))
-SIDES = _head_tube([(-0.030, 0.070, 1.655, 0.030, 0.064), (-0.054, 0.079, 1.590, 0.024, 0.042), (-0.056, 0.073, 1.545, 0.019, 0.034)])
-BACK = _head_tube([(-0.064, 0, 1.650, 0.078, 0.046), (-0.076, 0, 1.590, 0.082, 0.040), (-0.070, 0, 1.540, 0.074, 0.030)])
-FACE_CUT = _head_ball((0.110, 0, 1.566), (0.138, 0.150, 0.110))
-FRINGE = [_head_tube([(0.060, 0.018, 1.700, 0.030, 0.026), (0.088, 0.027, 1.676, 0.026, 0.016), (0.095, 0.034, 1.653, 0.014, 0.010)]),
-          _head_tube([(0.040, 0.050, 1.690, 0.026, 0.030), (0.056, 0.074, 1.650, 0.018, 0.022), (0.042, 0.084, 1.618, 0.010, 0.013)])]
+# The bob: a cap over the crown, a fringe of locks, and the sides and back falling to the jaw, cut off level.
+CAP = _ball(-5, 0, 7, 107, 109, 108)
+BACK = ("tube", [(*_head(-42, 0, 10), 78 * U, 47 * U), (*_head(-52, 0, -45), 79 * U, 43 * U), (*_head(-54, 0, -86), 78 * U, 38 * U)])
+FACE_CUT = _ball(60, 0, -46, 116, 150, 110)
+FRINGE = [_lock((az, 60, 100, 22, 15), ((az + az2) / 2, 42, 102, 17, 11), (az2, tip_, 102, 6, 6))
+          for az, az2, tip_ in ((-52, -58, 12), (-26, -31, 19), (-2, -8, 24), (22, 17, 17), (50, 46, 21))]
+LOCKS = [_lock((k * 84, 40, 101, 20, 13), (k * 98, 8, 104, 14, 11), (k * 102, -28, 103, 8, 8)) for k in (1,)]
+HAIR_END = _head(0, 0, -73)[2]
 
-HEM = _at(0, 0, 0.862)[2]           # where the sweater stops, cut off level
-TORSO = _tube([(-0.008, 0, 0.840, 0.162, 0.124), (-0.008, 0, 0.920, 0.160, 0.122), (-0.008, 0, 1.060, 0.142, 0.106),
-               (-0.010, 0, 1.210, 0.152, 0.112), (-0.014, 0, 1.320, 0.142, 0.098), (-0.018, 0, 1.395, 0.098, 0.074),
-               (-0.018, 0, 1.432, 0.066, 0.064)])
-SLEEVE = _arm_tube([(-0.02, 0.052, 0.060, 0.0), (0.10, 0.049, 0.056, 0.0), (0.285, 0.045, 0.049, 0.0), (0.44, 0.041, 0.044, 0.0),
-                    (0.545, 0.038, 0.040, 0.0)])
+HEM = _at(0, 0, 105)[2]             # where the sweater stops, cut off level
+TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30), (-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)])
+SLEEVE = _arm_tube([(-6, 12, 13, 0), (20, 11.5, 13, 0), (46, 11, 12.5, 0), (74, 11.5, 12.5, 0), (87, 11.5, 12, 0)])
 
-SEAT = _tube([(-0.012, 0, 0.850, 0.138, 0.106), (-0.012, 0, 0.920, 0.142, 0.108), (-0.010, 0, 1.000, 0.128, 0.094)])
-LEG = _tube([(-0.008, 0.076, 0.885, 0.070, 0.092), (0.000, 0.084, 0.720, 0.072, 0.080), (0.010, 0.086, 0.485, 0.058, 0.063),
-             (-0.004, 0.084, 0.280, 0.056, 0.061), (-0.012, 0.084, 0.095, 0.053, 0.058)])
+SEAT = _tube([(-1, 0, 110, 40, 25), (-1, 0, 130, 39, 24)])
+LEG = _tube([(-1, 23, 112, 18.5, 21), (1, 23.5, 84, 17.5, 19), (1, 23.5, 60, 15.5, 17), (-3, 24, 20, 15.5, 16)])
 
-SHOE = _tube([(-0.066, 0.084, 0.044, 0.040, 0.044), (0.010, 0.085, 0.050, 0.044, 0.050), (0.085, 0.089, 0.040, 0.050, 0.041),
-              (0.150, 0.090, 0.032, 0.043, 0.034)])
-COLLAR = _tube([(-0.020, 0.084, 0.050, 0.042, 0.050), (-0.018, 0.084, 0.110, 0.043, 0.049)])
+SHOE = _tube([(-12, 24, 10, 16, 14), (6, 24.5, 11, 18, 14), (24, 26, 8.5, 19, 11)])
+COLLAR = _tube([(-7, 24, 12, 16, 16), (-6, 24, 19, 16.5, 17)])
 
 # (name, its shapes, how far they melt together, how smooth, which bones move which shapes, how sharply those hand over)
 SKINS = [
-    ("head", [(NECK, 0), (CRANIUM, 0.02), (JAW, 0.05), (NOSE, 0.012), (EAR, 0.008)], 2,
-     [(("neck",), [NECK]), (("head",), [CRANIUM, JAW, NOSE, EAR])], 0.010),
-    ("hand", [(HAND, 0), (THUMB, 0.012)], 2, [(("hand",), [HAND, THUMB])], 0.010),
-    ("hair", [(CAP, 0), (SIDES, 0.03), (BACK, 0.03), (FACE_CUT, -0.010)] + [(f, 0.012) for f in FRINGE], 2, [(("head",), [CAP])], 0.010),
-    ("top", [(TORSO, 0), (SLEEVE, 0.035)], 3,
+    ("head", [(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012), (EAR, 0.010)], 2,
+     [(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE, EAR])], 0.010),
+    ("hand", [(HAND, 0)], 2, [(("hand",), [HAND])], 0.010),
+    ("hair", [(CAP, 0), (BACK, 0.07), (FACE_CUT, -0.012)] + [(f, 0.014) for f in FRINGE + LOCKS], 2, [(("head",), [CAP])], 0.010),
+    ("top", [(TORSO, 0), (SLEEVE, 0.030)], 3,
      [(("hips", "spine", "chest"), [TORSO]), (("upper_arm", "forearm"), [SLEEVE])], 0.022),
-    ("bottom", [(SEAT, 0), (LEG, 0.03)], 3, [(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], 0.022),
+    ("bottom", [(SEAT, 0), (LEG, 0.025)], 3, [(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], 0.022),
     ("shoes", [(SHOE, 0), (COLLAR, 0.02)], 2, [(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], 0.012),
 ]
 
-# The face is pieces of its own. The eyes are far bigger than life, as every small drawn person's are.
-def _extra(bone, region, centre, half, least=(0, 0, 0)):
-    return (bone, region, _face(*centre), tuple(max(h * HEAD_K, m) for h, m in zip(half, least)))
-
-
-EXTRAS = [_extra("eye." + s, "eyes", (0.071, k * 0.044, 1.594), (0.013, 0.0150, 0.0230), (0, 0.034, 0.052)) for s, k in (("L", 1), ("R", -1))] + [
-    _extra("head", "mouth", (0.083, 0, 1.541), (0.010, 0.0150, 0.0050), (0, 0.024, 0.012))] + [
-    _extra("head", "blush", (0.056, k * 0.053, 1.557), (0.014, 0.012, 0.010)) for k in (1, -1)]
+# The face is pieces of its own, half sunk in the head.
+EYE = (32, 1)       # az, el
+EXTRAS = [("eye." + s, "eye_" + s.lower(), _round(k * EYE[0], EYE[1], 97), (6.5 * U, 8 * U, 14 * U)) for s, k in (("L", 1), ("R", -1))] + [
+    ("head", "mouth", _round(0, -31, 95), (6 * U, 10 * U, 4 * U))] + [
+    ("head", "blush_" + s, _round(k * 52, -20, 94), (9 * U, 12 * U, 8 * U)) for s, k in (("l", 1), ("r", -1))]
 
 REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "hair": "#7a4a2e", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
-           "shoes": "#6b4630", "eyes": "#2a2030", "mouth": "#a0583c", "blush": "#e8a184"}
+           "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
 
 
 # ------------------------------------------------------------------ posing
@@ -182,8 +185,8 @@ class Step:
     off: how far the heel is up as it leaves. swing: the ankle's way through the air, (when, f, z, pitch)."""
 
     def __init__(self, duty, ahead, behind, land, off, flat, swing):
-        self.duty, self.ahead, self.behind, self.land, self.off, self.flat = duty, ahead * DOWN, behind * DOWN, land, off, flat
-        self.swing = [(u, f * DOWN, z * DOWN, p) for u, f, z, p in swing]
+        self.duty, self.ahead, self.behind, self.land, self.off, self.flat = duty, ahead, behind, land, off, flat
+        self.swing = list(swing)
 
     def stride(self):
         """The ground one stride covers, in game pixels (as elyra_quadruped.Gait.stride)."""
@@ -195,7 +198,7 @@ class Step:
         f = self.ahead + (self.behind - self.ahead) * s
         pitch = _smooth([(0, self.land), (self.flat[0], 0), (self.flat[1], 0), (1, self.off)], s)
         ankle, ball = np.array(J["ankle"]), np.array(J["ball"])
-        about = ball if pitch > 0 else np.array([ankle[0] - 0.055 * WIDE, ankle[1], 0.0])
+        about = ball if pitch > 0 else np.array([ankle[0] - HEEL, ankle[1], 0.0])
         p = about + tip(pitch) @ (ankle - about) - ankle
         return f + p[0], ankle[2] + p[2], pitch, 0.0 if pitch > 0 else pitch
 
@@ -216,22 +219,19 @@ class Step:
 
 
 STEPS = {
-    "walk": Step(0.60, 0.27, -0.37, -17, 38, (0.16, 0.55),
-                 [(0.28, -0.27, 0.215, 52), (0.60, 0.06, 0.155, 14), (0.85, 0.27, 0.125, -12)]),
-    "run": Step(0.27, 0.26, -0.43, -4, 44, (0.10, 0.36),
-                [(0.18, -0.56, 0.36, 84), (0.42, -0.24, 0.47, 82), (0.66, 0.24, 0.37, 30), (0.86, 0.42, 0.20, 0)]),
+    "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.16, 0.52),
+                 [(0.28, -0.170, 0.175, 48), (0.60, 0.050, 0.150, 8), (0.85, 0.185, 0.130, -16)]),
+    # with short legs, a run is mostly time in the air
+    "run": Step(0.20, 0.120, -0.220, -4, 42, (0.10, 0.36),
+                [(0.20, -0.300, 0.250, 86), (0.45, -0.110, 0.300, 74), (0.70, 0.150, 0.250, 24), (0.88, 0.200, 0.160, 0)]),
 }
-
-
-def _rise(m):
-    return m * DOWN
 
 
 def walk(a, t):
     """An easy walk. The left heel lands at 0. The hips turn with the leading leg and dip to the side that's in the air, the
     shoulders turn the other way, the arms swing against the legs, and the head stays level through all of it."""
     fwd = math.cos(2 * math.pi * (t - 0.02))                # 1 with the left leg leading
-    b = Pose(a, (0.0, 0.016 * _sin(t - 0.04), _rise(-0.022 - 0.014 * math.cos(4 * math.pi * (t - 0.06)))))
+    b = Pose(a, (0.0, 0.016 * _sin(t - 0.04), -0.016 - 0.009 * math.cos(4 * math.pi * (t - 0.04))))
     b.trunk(turn(-7 * fwd) @ roll(3.2 * _sin(t - 0.04)) @ tip(2), turn(-1 * fwd) @ roll(0.6 * _sin(t)) @ tip(2),
             turn(6 * fwd) @ roll(-1.4 * _sin(t - 0.04)) @ tip(3), turn(3 * fwd) @ tip(3), tip(1.2 * math.cos(4 * math.pi * (t - 0.12))))
     for s, k in (("L", 1), ("R", -1)):
@@ -244,7 +244,7 @@ def walk(a, t):
 def run(a, t):
     """A run, with both feet off the ground between steps: a lean, the elbows bent, the heels kicked up behind."""
     fwd = math.cos(2 * math.pi * (t - 0.0))
-    b = Pose(a, (0.0, 0.008 * _sin(t), _rise(-0.045 - 0.030 * math.cos(4 * math.pi * (t - 0.135)))))
+    b = Pose(a, (0.0, 0.008 * _sin(t), 0.006 - 0.036 * math.cos(4 * math.pi * (t - 0.10))))
     b.trunk(turn(-9 * fwd) @ roll(3 * _sin(t)) @ tip(7), turn(-1 * fwd) @ tip(8), turn(9 * fwd) @ roll(-1.5 * _sin(t)) @ tip(9),
             turn(4 * fwd) @ tip(8), tip(3 + 2 * math.cos(4 * math.pi * (t - 0.2))))
     for s, k in (("L", 1), ("R", -1)):
@@ -266,7 +266,7 @@ def idle(a, t):
     i = t * 16
     breath = 0.5 - 0.5 * math.cos(4 * math.pi * t)
     look = _smooth([(0, 0), (3, 0), (5, 1), (9, 1), (11, 0), (16, 0)], i)
-    b = Pose(a, (0, 0.010 * _sin(t), _rise(-0.0045 + 0.001 * breath)))
+    b = Pose(a, (0, 0.010 * _sin(t), -0.004 + 0.001 * breath))
     b.trunk(roll(1.2 * _sin(t)), tip(0.5), tip(1 - 1.8 * breath) @ roll(-0.8 * _sin(t)), turn(9 * look) @ tip(2 - breath),
             turn(26 * look) @ roll(-3 * look) @ tip(-breath))
     for s in "LR":
@@ -279,17 +279,17 @@ def idle(a, t):
 
 def sit(a, t):
     """On a chair: the seat 0.45 m up, feet flat on the floor, hands on the thighs."""
-    b = Pose(a, (-0.16 * DOWN, 0, _rise(0.545 - 0.885)))
+    b = Pose(a, (-0.075, 0, -40 * U * STRETCH))
     b.trunk(tip(-6), tip(-3), tip(1), tip(3), tip(1))
     for s, k in (("L", 1), ("R", -1)):
         b.arm(s, 22, 10, 42, 12)
-        b.foot(s, (0.27 * DOWN, k * 0.105 * WIDE, J["ankle"][2]), splay=8, knee_out=0.10)
+        b.foot(s, (0.135, k * 25 * U, J["ankle"][2]), splay=8, knee_out=0.10)
     return b
 
 
 def lie(a, t):
     """On their back, asleep: arms by their sides, toes to the sky."""
-    b = Pose(a, (0.0, 0, 0.135 * WIDE - J["seat"][2]))
+    b = Pose(a, (0.0, 0, 32 * U - J["seat"][2]))
     down = tip(-90)
     b.trunk(down, down, down, down @ tip(4), down @ tip(9))
     for s, k in (("L", 1), ("R", -1)):
@@ -302,7 +302,7 @@ def lie(a, t):
 
 def hold(a, t):
     """Both hands up on a grip in front of the chest: a rod, while the line is out."""
-    b = Pose(a, (0, 0, _rise(-0.004)))
+    b = Pose(a, (0, 0, -0.004))
     b.trunk(turn(-6), tip(1), turn(-10) @ tip(2), tip(2), tip(3))
     b.arm("R", 24, 12, 66, 44)
     b.arm("L", 36, 10, 52, 40)
@@ -321,7 +321,7 @@ class Player(elyra_quadruped.Animal):
     def __init__(self):
         self.J, self.SCALE, self.SHIFT, self.big = J, SCALE, SHIFT, 1.0
         pair = self._pair
-        eye = _face(0.045, 0.044, 1.594)
+        eye = _round(EYE[0], EYE[1], 60)
         self._bones([
             ("root", None, (0, 0, 0), (-0.25, 0, 0)), ("hips", "root", J["seat"], J["waist"]), ("spine", "hips", J["waist"], J["ribs"]),
             ("chest", "spine", J["ribs"], J["nape"]), ("neck", "chest", J["nape"], J["skull"]), ("head", "neck", J["skull"], J["crown"])]
@@ -330,9 +330,9 @@ class Player(elyra_quadruped.Animal):
             + pair("thigh", "hips", "hip", "knee") + pair("shin", "thigh.", "knee", "ankle")
             + pair("foot", "shin.", "ankle", "ball") + pair("toes", "foot.", "ball", "toe")
             + [("eye." + s, "head", (eye[0], k * eye[1], eye[2]), (eye[0] + 0.03, k * eye[1], eye[2])) for s, k in (("L", 1), ("R", -1))],
-            [("socket.hand", "hand.R", tuple((_shoulder + _ARM * 0.61 * DOWN) * (1, -1, 1))),
+            [("socket.hand", "hand.R", tuple((_shoulder + _ARM * 98 * U) * (1, -1, 1))),
              ("socket.shoulder", "chest", tuple(np.array(J["shoulder"]) * (1, -1, 1) + (-0.06, 0.02, 0.05))),
-             ("socket.top", "head", (0, 0, TALL + 0.02)), ("socket.middle", "spine", _at(0, 0, 1.10))])
+             ("socket.top", "head", _head(0, 0, 122)), ("socket.middle", "spine", _at(0, 0, 150))])
         self.GAITS = STEPS
         self.POSES = {n: (frames, loops, functools.partial(fn, self)) for n, frames, loops, fn in (
             ("walk", 8, True, walk), ("run", 8, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit), ("lie", 1, False, lie),
@@ -351,7 +351,9 @@ class Player(elyra_quadruped.Animal):
                 F.tube(s[1], join) if s[0] == "tube" else F.ball(s[1], s[2], join)
             v, q = F.skin(smooth=smooth)
             if name == "top":
-                v[:, 2] = np.where(np.hypot(v[:, 0], v[:, 1]) < 0.24, np.maximum(v[:, 2], HEM), v[:, 2])
+                v[:, 2] = np.where(np.hypot(v[:, 0], v[:, 1]) < 62 * U, np.maximum(v[:, 2], HEM), v[:, 2])
+            if name == "hair":
+                v[:, 2] = np.maximum(v[:, 2], HAIR_END)
             if name == "shoes":
                 v[:, 2] = np.maximum(v[:, 2], 0.0)          # flat soles
             pieces.append((v, q))
@@ -378,7 +380,7 @@ class Player(elyra_quadruped.Animal):
         names = np.array([{"head": "skin"}.get(n, n) for n, *_ in SKINS], dtype=object)
         r = names[self.quad_piece]
         s = np.stack([c[:, 0], np.abs(c[:, 1]), c[:, 2]], 1) - _shoulder
-        r[(self.quad_piece == [n for n, *_ in SKINS].index("top")) & (s @ _ARM > 0.085 * DOWN) & (s[:, 1] > 0.0)] = "sleeve"
+        r[(self.quad_piece == [n for n, *_ in SKINS].index("top")) & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0)] = "sleeve"
         return r
 
 

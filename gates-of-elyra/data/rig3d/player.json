@@ -1,5 +1,5 @@
 {
-  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-15, idle 16-31 (16 stands still), sit 32, lie 33, hold 34. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near.",
+  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-15, idle 16-31 (16 stands still), sit 32, lie 33, hold 34. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near. The eyes, the mouth and the blush are stamps: drawn as a set number of pixels where the model has them (bake_pals.py).",
   "model": "assets/rig3d/player.glb",
   "cell": [
     40,
@@ -101,20 +101,55 @@
       "line": "outline",
       "self_lines": true
     },
-    "blush": {
+    "blush_l": {
       "role": "blush",
       "priority": 1,
-      "line": "skin_line"
+      "line": "skin_line",
+      "stamp": [
+        3,
+        2
+      ],
+      "over": "skin"
+    },
+    "blush_r": {
+      "role": "blush",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [
+        3,
+        2
+      ],
+      "over": "skin"
     },
     "mouth": {
       "role": "mouth",
-      "priority": 4,
-      "line": "skin_line"
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [
+        3,
+        1
+      ],
+      "over": "skin"
     },
-    "eyes": {
+    "eye_l": {
       "role": "eye",
-      "priority": 6,
-      "line": "outline"
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [
+        2,
+        4
+      ],
+      "over": "skin"
+    },
+    "eye_r": {
+      "role": "eye",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [
+        2,
+        4
+      ],
+      "over": "skin"
     }
   },
   "variants": [

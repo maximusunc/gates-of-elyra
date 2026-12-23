@@ -15,6 +15,9 @@ Two steps:
        clean    a lone pixel goes, a hole inside the figure fills, a pixel unlike all its neighbours joins them
        lines    where a nearer part covers a farther one (a leg over the body), the farther pixel takes its
                 region's line colour, so the parts stay apart
+       stamp    a small feature (an eye, a mouth: a tone with a "stamp": [wide, tall]) isn't voted at all, which would
+                change its shape from frame to frame. It's drawn as that many pixels where the model has it, as a
+                pixel artist places one, on the tone it lies "over", keeping off the figure's edge if it can
        outline  every empty pixel beside the figure takes the outline colour, as tools/pixelart's add_outline does
 
 The kind's description is data/rig3d/<kind>.json (the live companion, LiveRig, reads it too). --out DIR writes the sheets there to look at (the default
@@ -128,16 +131,50 @@ def inside_lines(solid, idx, depth, self_lines, near_steps):
     return solid & (ns & (((step > need) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
 
 
+def place_stamps(solid, idx, k, features):
+    """The small features' pixels: [(tone index, mask)]. features: [(tone index, its texels, (wide, tall), the tone it lies
+    over)]. Turned away it gets narrower; squashed to less than half its height (a blink) it's one pixel tall."""
+    out = []
+    h, w = solid.shape
+    for t, texels, (wide, tall), over in features:
+        if texels.sum() < k:
+            continue
+        ys, xs = np.nonzero(texels)
+        seen_w, seen_h = (np.ptp(xs) + 1) / k, (np.ptp(ys) + 1) / k
+        sw, sh = int(np.clip(np.rint(seen_w), 1, wide)), tall
+        if seen_h < tall * 0.45:
+            sh = 1
+        left = int(np.floor((xs.min() + xs.max() + 1) / 2 / k - sw / 2 + 0.5))
+        top = int(np.floor((ys.min() + ys.max() + 1) / 2 / k - sh / 2 + 0.5))
+        ground = np.pad(solid & (idx == over), 8)
+
+        def fit(dx):
+            y, x = top + 8, left + dx + 8
+            beside = ground[y:y + sh, x - 1].mean() + ground[y:y + sh, x + sw].mean()
+            return 10 * ground[y:y + sh, x:x + sw].mean() + 3 * beside - abs(dx)
+
+        left += max((0, 1, -1, 2, -2), key=fit)
+        m = np.zeros((h, w), bool)
+        m[max(top, 0):top + sh, max(left, 0):left + sw] = True
+        out.append((t, m & solid & (idx == over)))
+    return out
+
+
 def outline(solid):
     """The empty pixels beside the figure (four neighbours, as tools/pixelart/generator.add_outline)."""
     return ~solid & _neighbours(solid, False).any(axis=0)
 
 
-def finish(cell_code, k, tones, colours):
+def finish(cell_code, k, tones, colours, stamps=None):
     """One cell's code (K times the size) to a finished RGBA cell. tones: index -> tone dict; colours: role ->
     (r, g, b)."""
     weight_of = {int(i): t["priority"] for i, t in tones.items()}
     solid, idx, depth, weight = decode(cell_code)
+    features = []
+    for t, (size, over) in (stamps or {}).items():       # voted as what they lie on, then drawn on top
+        features.append((t, solid & (idx == t), size, over))
+        weight = np.where(idx == t, 1, weight)
+        idx = np.where(idx == t, over, idx)
     solid, idx, depth = vote(solid, idx, depth, weight, k)
     solid, idx, depth = clean(solid, idx, depth, weight_of)
     self_lines = {int(i) for i, t in tones.items() if t.get("self_lines")}
@@ -152,6 +189,8 @@ def finish(cell_code, k, tones, colours):
         out[m & ~behind, :3] = colours[t["role"]]
         out[m & behind, :3] = colours[t["line"]]
         out[m, 3] = 255
+    for t, m in place_stamps(solid, idx, k, features):
+        out[m, :3] = colours[tones[str(t)]["role"]]
     out[edge, :3] = colours["outline"]
     out[edge, 3] = 255
     return Image.fromarray(out, "RGBA")
@@ -161,17 +200,19 @@ def hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def bake(codes_png, meta, variant):
-    """The whole sheet for one coat."""
+def bake(codes_png, meta, variant, regions=None):
+    """The whole sheet for one coat. regions: the kind's "tones", for its stamps."""
     k, (cw, ch) = meta["k"], meta["cell"]
     codes = Image.open(codes_png)
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
+    index = {t["region"]: int(i) for i, t in reversed(list(meta["tones"].items()))}
+    stamps = {index[n]: (t["stamp"], index[t["over"]]) for n, t in (regions or {}).items() if t.get("stamp")}
     sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
         for c in range(cols):
             box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
-            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cw, r * ch))
+            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours, stamps), (c * cw, r * ch))
     return sheet
 
 
@@ -243,7 +284,7 @@ def main():
 
     out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
     for v, variant in enumerate(kind["variants"]):
-        sheet = bake(codes_png, meta, variant)
+        sheet = bake(codes_png, meta, variant, kind["tones"])
         rel = kind["out"] % v
         if a.install:
             path = os.path.join(GAME, rel)
