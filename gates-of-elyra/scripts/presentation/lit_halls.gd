@@ -51,7 +51,8 @@ var _wait := 0
 
 
 static func ready_for(some: Array) -> bool:
-	return not some.is_empty() and ResourceLoader.exists(LitRoom.DIR + "room.gdshader") and FileAccess.file_exists(LitRoom.DIR + String(some[0]) + ".json") and LitFigure.has("you")
+	return not some.is_empty() and ResourceLoader.exists(LitRoom.DIR + "room.gdshader") and LitFigure.has("you") \
+		and some.all(func(n: String) -> bool: return FileAccess.file_exists(LitRoom.DIR + n + ".json"))
 
 
 func setup(names: Array, you: Node2D, fox: Node2D, scenery: Node, world_art: CanvasItem, tint: CanvasModulate) -> void:

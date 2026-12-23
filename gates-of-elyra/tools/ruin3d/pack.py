@@ -2,7 +2,7 @@
 
     python pack.py <bake dir> <room name> | python pack.py <figures dir> figures"""
 import numpy as np, json, os, sys
-GAIN={'warren':{'sky':.78},'grove':{'day':.55,'sky':.55},**{w:{'day':.21,'sky':.42} for w in ('wood','wood_w','wood_e')}}          # how strongly a room's light is shown, where not as it was baked
+GAIN={'entrance':{'day':.65},'warren':{'sky':.78},'grove':{'day':.55,'sky':.55},**{w:{'day':.21,'sky':.42} for w in ('wood','wood_w','wood_e')}}          # how strongly a room's light is shown, where not as it was baked
 from PIL import Image
 from scipy import ndimage as nd
 D,WHAT=sys.argv[1:3]; A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/ruin_light'); os.makedirs(A,exist_ok=True)
