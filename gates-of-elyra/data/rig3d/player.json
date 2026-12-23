@@ -1,5 +1,5 @@
 {
-  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-23, idle 24-39 (24 stands still), sit 40, lie 41, hold 42. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near. The eyes, the mouth and the blush are stamps: drawn as a set number of pixels where the model has them (bake_pals.py).",
+  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-23, idle 24-39 (24 stands still), sit 40, lie 41 (across the screen), lie_up 42 (up it), hold 43. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near. The eyes, the mouth and the blush are stamps: drawn as a set number of pixels where the model has them (bake_pals.py). place: where a pose sits in its cell, matched to the sheets the game's seats were tuned to (rig_sheets.gd: SIT_DROP, LIE_SHIFT): shift is right and down in game pixels, cut is how far up from the cell's bottom the picture stops, rows are the only facings it is seen in.",
   "model": "assets/rig3d/player.glb",
   "cell": [
     40,
@@ -47,15 +47,17 @@
       "sit",
       1
     ],
-    [
-      "lie",
-      1
-    ],
+    ["lie", 1], ["lie_up", 1],
     [
       "hold",
       1
     ]
   ],
+  "place": {
+    "sit": {"shift": [0, 3], "cut": {"up": 5}},
+    "lie": {"shift": [1.5, -7.5], "rows": ["right"]},
+    "lie_up": {"rows": ["down"]}
+  },
   "tones": {
     "skin": {
       "role": "skin",

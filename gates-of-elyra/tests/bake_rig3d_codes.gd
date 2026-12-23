@@ -95,6 +95,11 @@ func _run() -> void:
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
 			_look(skel, kind, look)
+			var place: Dictionary = (kind.get("place", {}) as Dictionary).get(columns[c][0], {})
+			if place.has("rows") and not (place.rows as Array).has(facings[r][0]):
+				continue   # nobody is ever seen this way: left empty
+			var shift: Array = place.get("shift", [0, 0])
+			scene.position = _across_the_picture(float(shift[0]), float(shift[1]), deg_to_rad(float(kind.elevation)))
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
 			var img := _vp.get_texture().get_image()
@@ -107,6 +112,12 @@ func _run() -> void:
 	f.close()
 	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
 	quit(0)
+
+
+## How far to move the model so its picture moves right and down by so many game pixels (a pose sits in its cell where the
+## game's seats expect it).
+func _across_the_picture(right: float, down: float, elev: float) -> Vector3:
+	return (Vector3.RIGHT * right - Vector3(0, cos(elev), -sin(elev)) * down) / PX_PER_UNIT
 
 
 ## Turns its head `degrees` to its own left, over the pose, the way the live companion does (LiveRig): each bone that

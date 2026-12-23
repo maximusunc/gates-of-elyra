@@ -625,7 +625,7 @@ own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the tw
   with the rest, so they hold their shape in every frame ("stamp" in `player.json`, `bake_pals.place_stamps`). Only the
   player asks for it. The live renderer (Phase 5) will need the same step.
 - **Poses:** walk (8), run (16), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
-  sit, lie, hold. A foot on the ground moves back exactly as fast as they go forward.
+  sit, lie, lie_up, hold. A foot on the ground moves back exactly as fast as they go forward.
 - **Pace:** the game moves a player 118 px a second, about 4.5 of these bodies' heights: a sprint. The walk covers 11.5 px a
   stride, 10 strides a second at that speed, and the owner ruled it out there (2026-12-23: "a blur"); the first run covered 25
   px, 4.7 strides a second, still too fast. The run is now a bound, a short push and a long time in the air, covering 43 px.
@@ -640,9 +640,18 @@ own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the tw
 - **The run's arms (owner, 2026-12-23):** each arm is furthest forward just as the opposite leg is, which is well before that
   foot lands (`RUN_REACH`). The elbow is square (88 degrees) with the hand fully forward and nearly straight (12)
   with it fully back.
-- **Not done:** lying seen from behind runs off the bottom of the cell; sitting and lying aren't matched to the seats yet.
+- **The walk's knee (2026-12-23):** the hips rose so high in the middle of a step that the knee was pulled to its limit and
+  jerked. They now rise a little less, and the leg swings the way the run's does (`WALK_SWING`; both gaits share `_go`).
+- **Hair like today's (2026-12-23):** a whole face from the side, a ragged fringe, strands beside the cheeks and a strip of nape
+  behind. From 20 degrees above, hair at the side of the head looks lower than it is, so the temples are cut higher
+  (`SIDE_CUT`); a lock over an eye reads as a frown, so the long ones fall between and outside them.
+- **Sitting and lying fit the game's seats (2026-12-23):** `place` in `player.json` puts each pose where today's sheets have it
+  (`RigSheets.SIT_DROP`, `LIE_SHIFT`), so no seat needs retuning: looked at in the game on chairs from three sides, a booth, a
+  pool's edge, a lounger, logs, a toadstool and a hammock (`player_seats.png`). Seated with their back to us, the legs are cut
+  off, as the seat hides them. Lying has two pictures: across the screen (`lie`), and up it (`lie_up`), drawn as from above.
 
-Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_run_pace.mp4` (three paces of the earlier run) and
+Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_seats.png` (today's
+player above the new one), `player_walk.mp4` (before and after), `player_run_pace.mp4` (three paces of the earlier run) and
 `player_run_smooth.mp4` (the run smoothed, landing on its heels, and with its arms in time), at the game's speed.
 
 The run is baked at 16 pictures a stride (owner, 2026-12-23).

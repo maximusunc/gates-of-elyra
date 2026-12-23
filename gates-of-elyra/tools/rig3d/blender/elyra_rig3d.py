@@ -205,7 +205,7 @@ KINDS = {
     "cat": {**_animal(cat, 0.24, 1.05), "required": ["walk", "trot", "run", "idle"], "first": "walk"},
     "rabbit": {**_animal(rabbit, 0.24, 0.9), "required": ["hop", "run", "idle"], "first": "hop"},
     "bird": {**_animal(bird, 0.22, 1.05), "required": ["hop", "fly", "idle"], "first": "fly"},
-    "player": {**_animal(player, 0.42, 1.25), "required": ["walk", "run", "idle", "sit", "lie", "hold"], "first": "walk"},
+    "player": {**_animal(player, 0.42, 1.25), "required": ["walk", "run", "idle", "sit", "lie", "lie_up", "hold"], "first": "walk"},
 }
 
 

@@ -200,19 +200,25 @@ def hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def bake(codes_png, meta, variant, regions=None):
-    """The whole sheet for one coat. regions: the kind's "tones", for its stamps."""
+def bake(codes_png, meta, variant, kind=None):
+    """The whole sheet for one coat. kind: its json, for its stamps ("tones") and for "place": how far up from the cell's
+    bottom (game pixels) a pose is cut off, by facing ("cut"): seated with their back to us, the seat hides the legs."""
     k, (cw, ch) = meta["k"], meta["cell"]
     codes = Image.open(codes_png)
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
     index = {t["region"]: int(i) for i, t in reversed(list(meta["tones"].items()))}
-    stamps = {index[n]: (t["stamp"], index[t["over"]]) for n, t in (regions or {}).items() if t.get("stamp")}
+    stamps = {index[n]: (t["stamp"], index[t["over"]]) for n, t in ((kind or {}).get("tones") or {}).items() if t.get("stamp")}
+    place, density = (kind or {}).get("place", {}), meta.get("density", 1)
     sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
         for c in range(cols):
             box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
-            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours, stamps), (c * cw, r * ch))
+            code = codes.crop(box)
+            cut = place.get(meta["columns"][c][0], {}).get("cut", {}).get(meta["rows"][r])
+            if cut is not None:
+                code.paste((0, 0, 0, 0), (0, (ch - int(cut * density)) * k, cw * k, ch * k))
+            sheet.paste(finish(code, k, meta["tones"], colours, stamps), (c * cw, r * ch))
     return sheet
 
 
@@ -284,7 +290,7 @@ def main():
 
     out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
     for v, variant in enumerate(kind["variants"]):
-        sheet = bake(codes_png, meta, variant, kind["tones"])
+        sheet = bake(codes_png, meta, variant, kind)
         rel = kind["out"] % v
         if a.install:
             path = os.path.join(GAME, rel)

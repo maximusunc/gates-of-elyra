@@ -94,17 +94,21 @@ NECK = _tube([(-1, 0, 205, 17, 16), (1, 0, 232, 17, 17)])
 CRANIUM = _ball(0, 0, 0, 98, 99, 98)
 CHIN = _ball(14, 0, -40, 74, 72, 52)
 NOSE = ("ball", _round(0, -11, 99), (6 * U, 5 * U, 5 * U))
-EAR = _ball(-6, 97, -4, 15, 11, 20)
+EAR = _ball(-6, 97, 4, 15, 11, 20)
 HAND = _arm_tube([(86, 9, 10, 0), (98, 11.5, 13, 1), (108, 9, 10, 1)])
 
-# The bob: a cap over the crown, a fringe of locks, and the sides and back falling to the jaw, cut off level.
+# The bob: a cap over the crown, a fringe of locks, a thin lock before each ear, and the sides and back falling to the jaw,
+# cut off level, higher behind so the nape shows (as the 2D player's does).
 CAP = _ball(-5, 0, 7, 107, 109, 108)
-BACK = ("tube", [(*_head(-42, 0, 10), 78 * U, 47 * U), (*_head(-52, 0, -45), 79 * U, 43 * U), (*_head(-54, 0, -86), 78 * U, 38 * U)])
-FACE_CUT = _ball(60, 0, -46, 116, 150, 110)
-FRINGE = [_lock((az, 60, 100, 22, 15), ((az + az2) / 2, 42, 102, 17, 11), (az2, tip_, 102, 6, 6))
-          for az, az2, tip_ in ((-52, -58, 12), (-26, -31, 19), (-2, -8, 24), (22, 17, 17), (50, 46, 21))]
-LOCKS = [_lock((k * 84, 40, 101, 20, 13), (k * 98, 8, 104, 14, 11), (k * 102, -28, 103, 8, 8)) for k in (1,)]
-HAIR_END = _head(0, 0, -73)[2]
+BACK = ("tube", [(*_head(-42, 0, 10), 80 * U, 47 * U), (*_head(-48, 0, -45), 85 * U, 45 * U), (*_head(-50, 0, -86), 86 * U, 42 * U)])
+FACE_CUT = _ball(60, 0, -46, 120, 220, 108)
+SIDE_CUT = _ball(32, 105, 2, 58, 60, 60)       # higher at the temples: from above, hair at the side looks lower than it is
+# Each lock starts under the cap, so its end doesn't stand up on the crown. The long ones fall between and outside the eyes
+# (at 32 either side): over them they read as a frown.
+FRINGE = [_lock((az, 60, 94, 22, 12), ((2 * az + az2) / 3, 38, 101, 19, 11), (az2, tip_, 101, 9, 7))
+          for az, az2, tip_ in ((-56, -60, 12), (-32, -36, 28), (-8, -14, 14), (14, 10, 21), (36, 32, 28), (56, 58, 12))]
+LOCKS = [_lock((78, 54, 94, 20, 12), (82, 34, 102, 15, 9), (84, 10, 102, 8, 6))]
+HAIR_END = ((-30, -73), (-85, -28))              # (how far forward, how far down): level from the first on, rising to the second
 
 HEM = _at(0, 0, 105)[2]             # where the sweater stops, cut off level
 TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30), (-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)])
@@ -121,7 +125,7 @@ SKINS = [
     ("head", [(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012), (EAR, 0.010)], 2,
      [(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE, EAR])], 0.010),
     ("hand", [(HAND, 0)], 2, [(("hand",), [HAND])], 0.010),
-    ("hair", [(CAP, 0), (BACK, 0.07), (FACE_CUT, -0.012)] + [(f, 0.014) for f in FRINGE + LOCKS], 2, [(("head",), [CAP])], 0.010),
+    ("hair", [(CAP, 0), (BACK, 0.07), (FACE_CUT, -0.012), (SIDE_CUT, -0.012)] + [(f, 0.008) for f in FRINGE + LOCKS], 2, [(("head",), [CAP])], 0.010),
     ("top", [(TORSO, 0), (SLEEVE, 0.030)], 3,
      [(("hips", "spine", "chest"), [TORSO]), (("upper_arm", "forearm"), [SLEEVE])], 0.022),
     ("bottom", [(SEAT, 0), (LEG, 0.025)], 3, [(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], 0.022),
@@ -220,12 +224,12 @@ def _way(a, o):
 class Step:
     """How the feet go. duty: the share of the stride a foot is down. ahead, behind: where its ankle would be, standing
     flat, as it lands and as it leaves (metres from under the hip). land: how far the toes are up as the heel lands;
-    off: how far the heel is up as it leaves. swing: the ankle's way through the air, (when, f, z, pitch).
+    off: how far the heel is up as it leaves.
     covers: the game pixels to play one stride over, where that's more than the feet cover (they then slide the rest)."""
 
-    def __init__(self, duty, ahead, behind, land, off, flat, swing, covers=None):
+    def __init__(self, duty, ahead, behind, land, off, flat, covers=None):
         self.duty, self.ahead, self.behind, self.land, self.off, self.flat = duty, ahead, behind, land, off, flat
-        self.swing, self.covers = list(swing), covers
+        self.covers = covers
 
     def stride(self):
         """The ground to play one stride over, in game pixels (as elyra_quadruped.Gait.stride)."""
@@ -247,52 +251,39 @@ class Step:
         return f + p[0], ankle[2] + p[2], pitch, 0.0 if pitch > 0 else pitch
 
     def at(self, t):
-        t %= 1.0
-        if t < self.duty:
-            return self._down(t / self.duty)
-        u = (t - self.duty) / (1 - self.duty)
-        a, b = self._down(1.0), self._down(0.0)
-        # leaves the ground and comes back to it at the speed it had there, so there's no jerk at either end
-        e, much = 0.02, (1 - self.duty) / self.duty
-        off = (np.array(a[:3]) - self._down(1 - e)[:3]) / e * much
-        on = (np.array(self._down(e)[:3]) - b[:3]) / e * much
-        f, z, pitch = _glide([(0, *a[:3])] + self.swing + [(1, *b[:3])], u, off, on)
-        return f, z, pitch, pitch + _smooth([(0, -self.off), (0.3, 0), (1, 0)], u)
-
-    def feet(self, pose, t, narrow=0.75):
-        """Both feet; walking people set them nearly in a line."""
-        for s, k, start in (("L", 1, 0.0), ("R", -1, 0.5)):
-            f, z, pitch, toes = self.at(t - start)
-            pose.foot(s, (f + J["ankle"][0], k * J["ankle"][1] * narrow, z), pitch, toes)
+        """The ankle t after landing, while the foot is down."""
+        return self._down(t / self.duty)
 
 
 STEPS = {
-    "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.16, 0.52),
-                 [(0.28, -0.170, 0.175, 48), (0.60, 0.050, 0.150, 8), (0.85, 0.185, 0.130, -16)]),
+    "walk": Step(0.56, 0.195, -0.240, -20, 40, (0.36, 0.52)),
     # The game's speed is a sprint for someone this small, so the run is a bound: a short push, then a long time in the air,
-    # which covers enough ground that the legs needn't scurry. It lands on the heel, toes up. In the air the leg swings by its joints (RUN_SWING)
-    "run": Step(0.13, 0.140, -0.240, -30, 30, (0.50, 0.50), [],
-                covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (43)
+    # which covers enough ground that the legs needn't scurry. It lands on the heel, toes up.
+    "run": Step(0.13, 0.140, -0.240, -30, 30, (0.50, 0.50), covers=54.0),        # owner, 2026-12-23: calmer legs, 2.2 strides a second, over feet that never slide (43)
 }
 
 
-def walk(a, t):
-    """An easy walk. The left heel lands at 0. The hips turn with the leading leg and dip to the side that's in the air, the
-    shoulders turn the other way, the arms swing against the legs, and the head stays level through all of it."""
+# the leg through the air: (how far through, thigh, knee bend, heel up), between leaving the ground and landing
+WALK_SWING = [(0.42, 16, 56, 32), (0.76, 38, 34, -8)]
+
+
+def _walk_body(a, t):
+    """An easy walk, without its legs. The left heel lands at 0. The hips turn with the leading leg and dip to the side
+    that's in the air, the shoulders turn the other way, the arms swing against the legs, and the head stays level through
+    all of it. The hips ride low enough that no leg is ever pulled quite straight, which would jerk its knee."""
     fwd = math.cos(2 * math.pi * (t - 0.02))                # 1 with the left leg leading
-    b = Pose(a, (0.0, 0.016 * _sin(t - 0.04), -0.016 - 0.009 * math.cos(4 * math.pi * (t - 0.04))))
+    b = Pose(a, (0.0, 0.016 * _sin(t - 0.04), -0.018 - 0.005 * math.cos(4 * math.pi * (t - 0.02))))
     b.trunk(turn(-7 * fwd) @ roll(3.2 * _sin(t - 0.04)) @ tip(2), turn(-1 * fwd) @ roll(0.6 * _sin(t)) @ tip(2),
             turn(6 * fwd) @ roll(-1.4 * _sin(t - 0.04)) @ tip(3), turn(3 * fwd) @ tip(3), tip(1.2 * math.cos(4 * math.pi * (t - 0.12))))
     for s, k in (("L", 1), ("R", -1)):
         back = k * math.cos(2 * math.pi * (t - 0.05))
         b.arm(s, 2 - 24 * back, 9, 14 - 9 * back, 4)
-    STEPS["walk"].feet(b, t)
     return b
 
 
 # when in the stride the left leg is furthest forward: well before it lands, at 0. The arms and shoulders keep time with it
 RUN_REACH = 0.84
-# the running leg through the air: (how far through, thigh, knee bend, heel up), between leaving the ground and landing
+# as WALK_SWING
 RUN_SWING = [(0.36, 8, 96, 78), (0.70, 50, 50, -14)]
 
 
@@ -310,40 +301,53 @@ def _run_body(a, t):
     return b
 
 
-def _run_down(a, s, t):
-    """A running leg on the ground, t since it landed: its foot is held to the ground."""
-    b, step, k = _run_body(a, t + (0.0 if s == "L" else 0.5)), STEPS["run"], 1 if s == "L" else -1
+def _leg_down(a, gait, s, t):
+    """A leg on the ground, t since it landed: its foot is held to the ground."""
+    body, narrow, _ = GAIT[gait]
+    b, step, k = body(a, t + (0.0 if s == "L" else 0.5)), STEPS[gait], 1 if s == "L" else -1
     f, z, pitch, toes = step.at(t)
-    b.foot(s, (f + J["ankle"][0], k * J["ankle"][1] * 0.6, z), pitch, toes)
+    b.foot(s, (f + J["ankle"][0], k * J["ankle"][1] * narrow, z), pitch, toes)
     return np.array([*b.leaning(s), pitch]), toes, b.short
 
 
 @functools.lru_cache(None)
-def _run_swing(a, s):
-    """The curve a running leg follows from leaving the ground to landing, joining both without a jerk."""
-    duty, e = STEPS["run"].duty, 1e-3
-    off, on = _run_down(a, s, duty - e)[0], _run_down(a, s, 0.0)[0]
-    v = [(off - _run_down(a, s, duty - 2 * e)[0]) / e * (1 - duty), (_run_down(a, s, e)[0] - on) / e * (1 - duty)]
-    keys = [(u, thigh, 2, thigh - knee, -2, pitch) for u, thigh, knee, pitch in RUN_SWING]
+def _leg_swing(a, gait, s):
+    """The curve a leg follows from leaving the ground to landing, joining both without a jerk."""
+    duty, e = STEPS[gait].duty, 1e-3
+    off, on = _leg_down(a, gait, s, duty - e)[0], _leg_down(a, gait, s, 0.0)[0]
+    v = [(off - _leg_down(a, gait, s, duty - 2 * e)[0]) / e * (1 - duty), (_leg_down(a, gait, s, e)[0] - on) / e * (1 - duty)]
+    side = (off[1] + on[1]) / 2, (off[3] + on[3]) / 2
+    keys = [(u, thigh, side[0], thigh - knee, side[1], pitch) for u, thigh, knee, pitch in GAIT[gait][2]]
     return [(0, *off)] + keys + [(1, *on)], v
 
 
-def run(a, t):
-    """A bounding run: low as a foot lands, highest halfway to the next one, a lean, the heels kicked up. A foot is held to
-    the ground while it's down; in the air the hip and knee swing on smooth curves."""
-    b, duty = _run_body(a, t), STEPS["run"].duty
+def _go(a, gait, t):
+    """A foot is held to the ground while it's down; in the air the hip and knee swing on smooth curves."""
+    b, duty = GAIT[gait][0](a, t), STEPS[gait].duty
     for s, start in (("L", 0.0), ("R", 0.5)):
         at = (t - start) % 1.0
         if at < duty:
-            leg, toes, short = _run_down(a, s, at)
+            leg, toes, short = _leg_down(a, gait, s, at)
             b.short = max(b.short, short)
         else:
             u = (at - duty) / (1 - duty)
-            keys, (off, on) = _run_swing(a, s)
+            keys, (off, on) = _leg_swing(a, gait, s)
             leg = _glide(keys, u, off, on)
-            toes = leg[4] - STEPS["run"].off * max(0.0, 1 - u / 0.25) ** 2
+            toes = leg[4] - STEPS[gait].off * max(0.0, 1 - u / 0.25) ** 2
         b.leg(s, *leg, toes)
     return b
+
+
+# a gait: its body, how near a line the feet fall in (1: as wide as they stand), its legs in the air
+GAIT = {"walk": (_walk_body, 0.75, WALK_SWING), "run": (_run_body, 0.6, RUN_SWING)}
+
+
+def walk(a, t):
+    return _go(a, "walk", t)
+
+
+def run(a, t):
+    return _go(a, "run", t)
 
 
 def _stand(b, wide=1.0, forward=0.0):
@@ -370,26 +374,32 @@ def idle(a, t):
 
 
 def sit(a, t):
-    """On a chair: the seat 0.45 m up, feet flat on the floor, hands on the thighs."""
+    """On a seat, upright, feet flat on the floor, hands in the lap."""
     b = Pose(a, (-0.075, 0, -40 * U * STRETCH))
-    b.trunk(tip(-6), tip(-3), tip(1), tip(3), tip(1))
+    b.trunk(tip(-3), tip(-1), tip(1), tip(2), tip(1))
     for s, k in (("L", 1), ("R", -1)):
-        b.arm(s, 22, 10, 42, 12)
-        b.foot(s, (0.135, k * 25 * U, J["ankle"][2]), splay=8, knee_out=0.10)
+        b.arm(s, 5, 8, 36, 14)
+        b.foot(s, (0.150, k * 25 * U, J["ankle"][2]), splay=8, knee_out=0.10)
     return b
 
 
-def lie(a, t):
+def lie(a, t, back=90):
     """On their back, asleep: arms by their sides, toes to the sky."""
-    b = Pose(a, (0.0, 0, 32 * U - J["seat"][2]))
-    down = tip(-90)
-    b.trunk(down, down, down, down @ tip(4), down @ tip(9))
+    b = Pose(a, (0.0, 0, 32 * U - J["seat"][2]) if back == 90 else (0, 0, 0))
+    down = tip(-back)
+    b.trunk(down, down, down, down @ tip(4), down @ tip(9 if back == 90 else 0))
     for s, k in (("L", 1), ("R", -1)):
         b.arm(s, 6, 13, 8, 4)
         for bone in ("thigh.", "shin.", "foot.", "toes."):
-            b.set(bone + s, down @ turn(0) @ roll(k * 3) @ (turn(k * 14) @ tip(22) if bone in ("foot.", "toes.") else np.eye(3)))
+            b.set(bone + s, down @ roll(k * 3) @ (turn(k * 14) @ tip(22 if back == 90 else 0) if bone in ("foot.", "toes.") else np.eye(3)))
     b.scale["eye.L"] = b.scale["eye.R"] = (1, 1, 0.12)
     return b
+
+
+def lie_up(a, t):
+    """The same, along a lounger that runs up the screen, where the game draws them as seen from straight above: so they're
+    tilted to lie square to the camera, which looks down by 20 degrees."""
+    return lie(a, t, back=20)
 
 
 def hold(a, t):
@@ -427,8 +437,8 @@ class Player(elyra_quadruped.Animal):
              ("socket.top", "head", _head(0, 0, 122)), ("socket.middle", "spine", _at(0, 0, 150))])
         self.GAITS = STEPS
         self.POSES = {n: (frames, loops, functools.partial(fn, self)) for n, frames, loops, fn in (
-            ("walk", 8, True, walk), ("run", 16, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit), ("lie", 1, False, lie),
-            ("hold", 1, False, hold))}
+            ("walk", 8, True, walk), ("run", 16, True, run), ("idle", 16, True, idle), ("sit", 1, False, sit),
+            ("lie", 1, False, lie), ("lie_up", 1, False, lie_up), ("hold", 1, False, hold))}
 
     def sculpt(self):
         """(vertices, quads) of all the skins, in metres."""
@@ -445,7 +455,8 @@ class Player(elyra_quadruped.Animal):
             if name == "top":
                 v[:, 2] = np.where(np.hypot(v[:, 0], v[:, 1]) < 62 * U, np.maximum(v[:, 2], HEM), v[:, 2])
             if name == "hair":
-                v[:, 2] = np.maximum(v[:, 2], HAIR_END)
+                (f0, z0), (f1, z1) = [_head(f, 0, z)[::2] for f, z in HAIR_END]
+                v[:, 2] = np.maximum(v[:, 2], np.interp(v[:, 0], [f1, f0], [z1, z0]))
             if name == "shoes":
                 v[:, 2] = np.maximum(v[:, 2], 0.0)          # flat soles
             pieces.append((v, q))
