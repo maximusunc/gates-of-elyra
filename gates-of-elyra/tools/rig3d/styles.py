@@ -40,7 +40,7 @@ FACE_LIFT = 14                             # and how much higher it sits, for be
 TILE, TILE_PX = 64, 4                      # the face drawings' tiles (bake_rig3d_facts.gd: TILE, twice TILE_PX)
 EYES = ["round", "dot", "calm", "happy", "big", "shut"]      # ...and which column is what (PlayerFace)
 MOUTHS = ["smile", "open", "cat", "flat", "fang"]
-MOUTH, BLUSH, FRECKLES, NOSE = 12, 17, 18, 20
+MOUTH, BLUSH, FRECKLES, NOSE, GLASSES = 12, 17, 18, 20, 21
 TEXELS = 40 / 580 * 2 * 4                  # texels to one of the 2D rig's units
 
 LINE, INK, DARK_TO, LIGHT_TO, PAPER = "#33251f", "#141014", "#3b2647", "#fff4d8", "#b9ab96"
@@ -50,6 +50,7 @@ LIVE = json.load(open(os.path.join(GAME, "data", "rig3d", "player.json")))["shee
 PARTS = {n: (p["colour"], p["shade_from"], p["darker"]) for n, p in LIVE["parts"].items()}
 LIGHT_TILT = {n: p["tilt"] for n, p in LIVE["parts"].items() if "tilt" in p}      # 15 if not said
 STEP = {n: p["step"] for n, p in LIVE["parts"].items()}
+SEWN = [(n, to, clear) for n, p in LIVE["parts"].items() for to, clear in p.get("sewn", ())]
 LIMBS = [n for n, p in LIVE["parts"].items() if p.get("limb")]
 FAR = 0.22                                 # from the side, the far arm and leg are this much darker
 
@@ -72,10 +73,18 @@ def tone(c, style):
 
 
 def colour_of(look, what):
-    """What a part takes its colour from: a look's own, or the hollow of an ear, which is worked out."""
+    """What a part takes its colour from: a look's own, or one worked out from it (or white, for something it doesn't wear)."""
     if what == "ear_in":
         return rgb("#f2a6a0") if look["ear"] == "cat" else mix(rgb(look["skin"]), rgb(DARK_TO), 0.2)
-    return rgb(look[what])
+    if what in ("band", "seam"):
+        return mix(rgb(look["top_color"]), rgb(DARK_TO), 0.15 if what == "band" else 0.45)
+    return rgb("#f2c65a" if what == "gold" else look[what] or "#ffffff")
+
+
+def takes(part, look):
+    """What may be drawn on a part of the model, added up: 1 everything a face has, 2 the mouth and the nose, 4 the glasses (PlayerFace.takes)."""
+    glasses = 4 if look["glasses"] else 0
+    return {"skin": 1, "beard": 2 + glasses, "hair": glasses, "ear": glasses, "ear_in": glasses}.get(part, 0)
 
 
 # ------------------------------------------------------------------ the facts
@@ -83,7 +92,7 @@ def colour_of(look, what):
 def decode(what, turn):
     a = np.asarray(what, np.float32) / 255
     solid = a[..., 3] > 0.5
-    part = np.where(solid, np.rint((a[..., 0] - 0.3) / 0.035), 0).astype(int)
+    part = np.where(solid, np.rint((a[..., 0] - 0.3) / 0.7 * 64), 0).astype(int)
     depth = np.where(solid, (np.rint((a[..., 1] - 0.3) / 0.7 * 128) + (a[..., 2] - 0.3) / 0.7) / 128 * 3.0, 9.0)
     n = (np.asarray(turn, np.float32)[..., :3] / 255 - 0.65) / 0.35
     return solid, part, depth, n
@@ -105,7 +114,7 @@ def grown(m):
 
 
 def edges(solid, part, depth, step_of, joined=()):
-    """The texels on the near side and on the far side of every line. joined: pairs of parts sewn together, which only get
+    """The texels on the near side and on the far side of every line. joined: pairs of parts sewn together (SEWN), which only get
     a line where one stands so far clear of the other."""
     near, far = np.zeros(solid.shape, bool), np.zeros(solid.shape, bool)
     step = step_of[part]
@@ -135,17 +144,21 @@ def face_marks(row, action, look, has_nose):
         if look["nose"] or has_nose:
             out += [(NOSE, 0, 3, 30, True)]
         out += [(mouth, 0, 0, 46, True)]
+        if look["glasses"]:
+            out += [(GLASSES, 0, 33, 12, True), (GLASSES + 1, 0, -33, 12, True)] + [(GLASSES + 2, 0, -82, 8, True)] * (row != "down")
     elif row == "right":
         if look["blush"]:
             out += [(BLUSH, 1, 52, 40, False)]
         if look["freckles"]:
             out += [(FRECKLES, 1, 50, 36, False)]
         out += [(eye, 1, 60, 6 + high, False), (mouth, 1, 78, 50, False)]
+        if look["glasses"]:
+            out += [(GLASSES, 1, 58, 12, False), (GLASSES + 1, 1, 14, 6, False)]
     return out
 
 
-def draw_face(size, tiles, head, row, action, lift, look, style):
-    """The face's drawings, on a clear cell: premultiplied, 0..1."""
+def draw_face(size, tiles, head, row, action, lift, look, style, only=1):
+    """The face's drawings, on a clear cell: premultiplied, 0..1. only: which of them (takes)."""
     out = np.zeros((size, size, 4), np.float32)
     at = np.array(head["at"] + [0.0])
     left, up, ahead = (np.array(head[k]) for k in ("left", "up", "ahead"))
@@ -155,6 +168,8 @@ def draw_face(size, tiles, head, row, action, lift, look, style):
         ahead, left = ahead * math.cos(t) - left * math.sin(t), left * math.cos(t) + ahead * math.sin(t)
     up2, ahead2 = up * c - ahead * s, ahead * c + up * s
     for col, view, x, y, ball in face_marks(row, action, look, style.get("nose", False)):
+        if not (only & 1 or only & 4 and col >= GLASSES or only & 2 and (MOUTH <= col < BLUSH or col == NOSE)):
+            continue
         if ball:
             z = math.sqrt(100 ** 2 - x * x - y * y)
             p, tx, ty = at + x * left - y * up2 + z * ahead2, left - ahead2 * (x / z), -up2 - ahead2 * (y / z)
@@ -173,8 +188,9 @@ def draw_face(size, tiles, head, row, action, lift, look, style):
         big = tile.transform((size * k, size * k), Image.AFFINE,
                              (m[0, 0] / k, m[0, 1] / k, o[0] - box[0], m[1, 0] / k, m[1, 1] / k, o[1] - box[1]), Image.BILINEAR)
         d = np.asarray(big, np.float32).reshape(size, k, size, k, 4).mean(axis=(1, 3)) / 255
-        if col >= FRECKLES:      # drawn white: the colour depends on the skin
-            d[..., :3] = d[..., 3:] * tone(mix(rgb(look["skin"]), rgb(DARK_TO), 0.45 if col == NOSE else 0.4), style) / 255
+        if col >= FRECKLES:      # drawn black: the colour depends on the look
+            ink = colour_of(look, "glasses") if col >= GLASSES else mix(rgb(look["skin"]), rgb(DARK_TO), 0.45 if col == NOSE else 0.4)
+            d[..., :3] += (d[..., 3:] - d[..., :1]) * tone(ink, style) / 255
         out = d + out * (1 - d[..., 3:])
     return out
 
@@ -232,15 +248,16 @@ def finish(what, turn, head, row, action, parts, look, name, tiles, foot, cut=No
         glow = tone(mix(rgb(look["hair_color"]), rgb(LIGHT_TO), 0.16), style)
         colour = np.where(lit[..., None], mix(colour, glow, 0.7), colour)
     if head:
-        f = draw_face(h, tiles, head, row, action, FACE_LIFT, look, style)
-        on = (part == parts["skin"])[..., None]
-        colour = np.where(on, f[..., :3] * 255 + colour * (1 - f[..., 3:]), colour)
+        for only in {takes(p, look) for p in parts} - {0}:
+            f = draw_face(h, tiles, head, row, action, FACE_LIFT, look, style, only)
+            on = np.isin(part, [i for p, i in parts.items() if takes(p, look) == only])[..., None]
+            colour = np.where(on, f[..., :3] * 255 + colour * (1 - f[..., 3:]), colour)
     if row == "right":
         far_limb = np.isin(part, [parts[p] for p in LIMBS if p in parts]) & (toward < -0.05)
         colour = np.where(far_limb[..., None], mix(colour, rgb(DARK_TO), FAR), colour)
     alpha = solid.astype(np.float32)
     if style.get("line"):
-        near, far = edges(solid, part, depth, step, [(parts[p], parts[q], clear) for p, q, clear in LIVE["joined"]])
+        near, far = edges(solid, part, depth, step, [(parts[p], parts[q], clear) for p, q, clear in SEWN if p in parts and q in parts])
         weight = style.get("lw", 1.0)
         line = far if weight < 0.8 else (near | far if weight < 1.4 else near | grown(far))
         if style.get("tint"):

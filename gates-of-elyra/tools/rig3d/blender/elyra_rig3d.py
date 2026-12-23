@@ -339,14 +339,15 @@ def _blockout_body(rig, k):
 
 
 def _skin_animal(rig, k):
-    """All of an animal, or of a person: their body, and every haircut and pair of ears as an object of its own, for the game
-    to show or not. In Blender only the first of each kind (hair_..., ear_...) shows; the eyes in the Outliner show the rest."""
+    """All of an animal, or of a person: their body, and every haircut, pair of ears and piece of clothing as an object of
+    its own, for the game to show or not. In Blender only the first of each kind (hair_..., top_...) shows; the eyes in the
+    Outliner show the rest."""
     animal, seen = k["animal"], set()
     for what in getattr(animal, "OBJECTS", ["body"]):
         o = _skin(rig, k, what)
         if what != "body":
             o.hide_viewport = o.hide_render = False
-            o.hide_set(what.split("_")[0] in seen)
+            o.hide_set(what.split("_")[0] in seen or what in getattr(animal, "PUT_AWAY", ()))
             seen.add(what.split("_")[0])
 
 
@@ -360,8 +361,9 @@ def _skin(rig, k, what):
     mesh = bpy.data.meshes.new(what)
     mesh.from_pydata(animal.to_blender(verts).tolist(), [], quads.tolist())
     names = animal.regions_of(verts[quads].mean(axis=1))
-    if what != "body":
-        regions = [r for r in regions if r in set(names)]
+    extras = animal.extras(what) if hasattr(animal, "extras") else animal.EXTRAS
+    if hasattr(animal, "extras"):
+        regions = [r for r in regions if r in set(names) | {e[1] for e in extras}]
     for region in regions:
         mesh.materials.append(_region_material(region, k["regions"]))
     mesh.polygons.foreach_set("material_index", [regions.index(n) for n in names])
@@ -385,7 +387,7 @@ def _skin(rig, k, what):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.verts.layers.deform.verify()
-    for bone, region, centre, half in animal.EXTRAS if what == "body" else []:
+    for bone, region, centre, half in extras:
         group = body.vertex_groups.get(bone) or body.vertex_groups.new(name=bone)
         size = tuple(animal.SCALE * half[i] for i in (1, 0, 2))
         new = _add_piece(bm, "sphere", Vector(animal.to_blender(centre)), size)

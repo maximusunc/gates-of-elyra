@@ -14,8 +14,10 @@ higher round the head than they would.
 
 They are made in SKINS, one inside another: the head and hands, the hair, the top, the trousers, the shoes. Each
 is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change. What everyone
-wears is one object, "body". Every choice of hair and of ears is an object of its own, named for the look that asks for it
-("hair_bun" is worn when a look's hair is "bun"): the game shows the ones it needs and the rest cost nothing to draw.
+has is one object, "body": the head, the hands, the shoes. Every choice of hair, ears, top and bottom is an object of its own,
+named for the look that asks for it ("hair_bun" is worn when a look's hair is "bun"): the game shows the ones it needs
+(PlayerBody.worn) and the rest cost nothing to draw. So are the arms and legs under short sleeves and shorts, which would only
+poke through long ones. Glasses aren't here: they're drawn on the face, with the eyes (PlayerFace).
 
 They're modelled with their arms held out from the sides (an "A-pose"), so the sleeves don't melt into the body; every
 pose brings the arms down.
@@ -88,6 +90,13 @@ HEEL = 20 * U                                    # behind the ankle
 def _arm_tube(stations):
     """(how far down the arm, half width, half depth, how far forward)"""
     return ("tube", [(*(_shoulder + _ARM * s * U + np.array([f * U, 0, 0])), w * U, d * U) for s, w, d, f in stations])
+
+
+def _down_the_arm(points):
+    """How far down the arm each point is, and how far from the middle of it (the 2D rig's units; either arm)."""
+    s = np.stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]], 1) - _shoulder
+    down = s @ _ARM
+    return down / U, np.linalg.norm(s - down[:, None] * _ARM, axis=1) / U
 
 
 # ------------------------------------------------------------------ the skins
@@ -168,12 +177,25 @@ EARS = {
                          (*_head(-4, 114, -72), 7 * U, 10 * U)]), 0)], []),
 }
 
-HEM = _at(0, 0, 105)[2]             # where the sweater stops, cut off level
-TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30), (-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)])
+# ---- clothes. The 2D rig's own measurements again: the shoulders are at 224, the hips at 112.
+SHOULDERS = [(-1, 0, 160, 45, 28), (-1, 0, 196, 41, 26), (-1, 0, 214, 27, 21), (0, 0, 224, 20, 19)]
+TORSO = _tube([(-1, 0, 96, 50, 30), (-1, 0, 120, 49, 30)] + SHOULDERS)
+COAT = _tube([(-1, 0, 60, 60, 38), (-1, 0, 90, 55, 34), (-1, 0, 120, 51, 31.5), (-1, 0, 160, 46.5, 29.5), (-1, 0, 196, 42.5, 27.5), (-1, 0, 214, 29, 22), (0, 0, 224, 21, 20)])
+DRESS = _tube([(-1, 0, 50, 70, 46), (-1, 0, 80, 60, 38), (-1, 0, 112, 48, 30), (-1, 0, 124, 45, 28)] + SHOULDERS)
 SLEEVE = _arm_tube([(-6, 12, 13, 0), (20, 11.5, 13, 0), (46, 11, 12.5, 0), (74, 11.5, 12.5, 0), (87, 11.5, 12, 0)])
+SHORT_SLEEVE = _arm_tube([(-6, 12, 13, 0), (16, 13, 14, 0), (34, 14, 15, 0), (52, 14.5, 15.5, 0)])
+CUFF = 40                           # how far down the arm a short sleeve is cut off
+ARM = _arm_tube([(0, 9, 10, 0), (30, 10, 11, 0), (60, 9.5, 10.5, 0), (90, 9, 10, 0)])
 
 SEAT = _tube([(-1, 0, 110, 40, 25), (-1, 0, 130, 39, 24)])
 LEG = _tube([(-1, 23, 112, 18.5, 21), (1, 23.5, 84, 17.5, 19), (1, 23.5, 60, 15.5, 17), (-3, 24, 20, 15.5, 16)])
+SHORT_LEG = _tube([(-1, 23, 112, 20, 22), (1, 24, 90, 20.5, 22), (1, 24.5, 62, 20.5, 22)])
+BARE_LEG = _tube([(-1, 23, 112, 17, 19), (1, 23.5, 84, 16, 17.5), (1, 23.5, 60, 14, 15.5), (-3, 24, 20, 13, 13.5)])
+
+BUTTONS = [("ball", _at(f, 17, z), (4 * U, 6 * U, 6 * U)) for f, z in ((25.5, 192), (27.5, 163), (29.5, 134))]
+STUD = ("ball", _at(25, 21, 180), (4 * U, 5.5 * U, 5.5 * U))
+WRAP = ("ball", _at(1, 0, 213), (40 * U, 50 * U, 16 * U))         # the head and the shoulders fill the middle of it
+SCARF_END = _tube([(27, 21, 210, 11, 6), (33, 23, 186, 11.5, 5.5), (35, 25, 160, 12.5, 5.5), (36, 26, 135, 13, 5.5)])
 
 SHOE = _tube([(-12, 24, 10, 16, 14), (6, 24.5, 11, 18, 14), (24, 26, 8.5, 19, 11)])
 COLLAR = _tube([(-7, 24, 12, 16, 16), (-6, 24, 19, 16.5, 17)])
@@ -192,17 +214,66 @@ def _HANGING(i):
     return [(("head",), [BEADS[0]]), (("chest",), [BEADS[-1]])] if i in (1, 2) else [((("head",) if i < 1 else ("chest",)), [BEADS[i]])]
 
 
-# What's worn by everyone is the object "body"; the rest are objects of their own (see the top). Each skin: its region, its
+def _top(body, sleeve, hem, skirt=(124, 106), **more):
+    return dict(skirt=skirt, region="top", shapes=[(body, 0), (sleeve, 0.030)], smooth=3, blend=0.022, hem=hem, cuff=CUFF if sleeve is SHORT_SLEEVE else None,
+                weights=[(("hips", "spine", "chest"), [body]), (("upper_arm", "forearm"), [sleeve])], **more)
+
+
+def _bottom(leg, region="bottom", **more):
+    return dict(region=region, shapes=[(SEAT, 0), (leg, 0.025)], smooth=3, weights=[(("hips",), [SEAT]), (("thigh", "shin"), [leg])], blend=0.022, **more)
+
+
+def _on_chest(region, shape, **more):
+    """A button: it goes with the cloth under it."""
+    return dict(region=region, shapes=[(shape, 0)], weights=[(("hips", "spine", "chest"), [shape])], fine=0.5, belly=True, **more)
+
+
+# Which part of a top is another colour: (f, |x| or x, z in the 2D rig's units) -> the region, or None to leave it. The edges
+# run along `lines`, planes the mesh is made to have an edge on, so they come out straight.
+def _band(f, x, z):
+    return np.where(z < 119, "band", None)
+
+
+def _coat_front(f, x, z):
+    return np.where((f > 0) & (x > 3) & (x < 8.2), "seam", None)
+
+
+def _sash(f, x, z):
+    return np.where((z > 115) & (z < 127), "trim", None)
+
+
+def _dungarees(f, x, z):
+    """Trousers up to the waist, a bib in front, and straps from its corners over the shoulders, meeting behind."""
+    x = np.abs(x)
+    bib = (z < 137) | ((f > 0) & (x < 26) & (z < 187))
+    strap = np.where(f > 0, 22 + (z - 182) * 0.25, np.clip((z - 134) * 0.36, 0, 32))
+    return np.where(bib | ((np.abs(x - strap) < 5.2) & (z > 130)), "bib", None)
+
+
+# What everyone has is the object "body"; the rest are objects of their own (see the top). Each skin: its region, its
 # shapes with how far they melt together, how smooth, which bones move which shapes, how sharply those hand over. fine: a
-# smaller voxel, for smaller things.
+# smaller voxel, for smaller things. hem: how high it's cut off, level. cuff: how far down the arm. skirt: from where to
+# where down it lets go of the hips and goes with the thighs, so it lies on the lap of someone sitting. paint: which of it is
+# another region, with the edges' planes in lines (axis, where). only: it's on one side (shapes are mirrored). belly: a round
+# belly pushes it out.
 SKINS = {
     "body": [
         dict(region="skin", shapes=[(NECK, 0), (CRANIUM, 0.02), (CHIN, 0.06), (NOSE, 0.012)], weights=[(("neck",), [NECK]), (("head",), [CRANIUM, CHIN, NOSE])]),
         dict(region="hand", shapes=[(HAND, 0)], weights=[(("hand",), [HAND])], fine=0.7),
-        dict(region="top", shapes=[(TORSO, 0), (SLEEVE, 0.030)], smooth=3, weights=[(("hips", "spine", "chest"), [TORSO]), (("upper_arm", "forearm"), [SLEEVE])], blend=0.022),
-        dict(region="bottom", shapes=[(SEAT, 0), (LEG, 0.025)], smooth=3, weights=[(("hips",), [SEAT]), (("thigh", "shin"), [LEG])], blend=0.022),
         dict(region="shoes", shapes=[(SHOE, 0), (COLLAR, 0.02)], weights=[(("foot", "toes"), [SHOE]), (("foot",), [COLLAR])], blend=0.012, fine=0.7),
     ],
+    "top_sweater": [_top(TORSO, SLEEVE, 105, paint=_band, lines=[(2, 119)])],
+    "top_tee": [_top(TORSO, SHORT_SLEEVE, 105)],
+    "top_coat": [_top(COAT, SLEEVE, 69, skirt=(122, 100), paint=_coat_front, lines=[(1, 3), (1, 8.2)])] + [_on_chest("trim", b, only=1) for b in BUTTONS],
+    "top_dress": [_top(DRESS, SHORT_SLEEVE, 59, skirt=(120, 98), paint=_sash, lines=[(2, 115), (2, 127)])],
+    "top_overalls": [_top(TORSO, SHORT_SLEEVE, 105, paint=_dungarees, lines=[(2, 137), (2, 187), (1, 26), (1, -26)]), _on_chest("gold", STUD)],
+    "bottom_trousers": [_bottom(LEG)],
+    "bottom_shorts": [_bottom(SHORT_LEG, hem=75)],
+    "skin_arms": [dict(region="bare", shapes=[(ARM, 0)], weights=[(("upper_arm", "forearm"), [ARM])], blend=0.022)],
+    "skin_legs": [_bottom(BARE_LEG, "bare")],
+    "scarf": [dict(region="scarf", shapes=[(WRAP, 0)], weights=[(("chest",), [WRAP])], fine=0.8),
+              dict(region="scarf", shapes=[(SCARF_END, 0)], weights=[(("chest", "spine"), [SCARF_END])], fine=0.7, hem=142, only=-1, belly=True)],
+    "beard": [dict(region="beard", shapes=[(CRANIUM, 0), (CHIN, 0.06)], weights=_HEAD_ONLY([(CRANIUM, 0)]), fine=0.9, beard=True)],
     "hair_short": [_hair(SHORT, ((-30, -48), (-85, -24)))],
     "hair_bob": [_hair(BOB, ((-30, -73), (-85, -28)))],
     "hair_long": [_hair(LONG, chest=[_ENDS])],
@@ -244,13 +315,39 @@ def belly(points):
     return np.stack([front * ahead * ahead * (2 - ahead) * keep, side * np.clip(x / wide, -1, 1) * keep, 0 * z], 1) * U
 
 
+# ------------------------------------------------------------------ the beard
+
+# Its upper edge: (degrees round from the nose, how low there, in hundredths of the head's radius as the 2D rig's face is
+# drawn): over the mouth, down round the cheeks, up to the ears. BEARD_LIFT: as high as the drawn mouth sits (PlayerStudio).
+BEARD_EDGE = ((0, 33), (10, 33), (24, 42), (36, 50), (46, 50), (60, 43), (75, 32), (90, 18), (102, 4))
+BEARD_LIFT = 14.0
+
+
+def beard(points):
+    """The head's own surface, pushed out where the beard grows and in where it doesn't. Returns (the points, which of them
+    show)."""
+    p = points / U - HEAD
+    far = np.linalg.norm(p, axis=1)
+    d = p / far[:, None]
+    az = np.degrees(np.arctan2(np.abs(d[:, 1]), d[:, 0]))
+    low = 100 * np.sin(np.radians(BEARD_LIFT) - np.arcsin(np.clip(d[:, 2], -1, 1)))
+    edge = np.interp(az, *np.array(BEARD_EDGE).T)
+    inside = np.minimum(low - edge, d[:, 0] * 100 + 22 - 0.5 * np.maximum(low - 16, 0))      # its back edge runs from the ear down to the jaw
+    grown = np.clip(inside / 9 + 0.5, 0, 1)
+    thick = 4.5 + 7.0 * np.clip((low - 55) / 40, 0, 1) * np.clip(d[:, 0] + 0.5, 0, 1)
+    out = far + R / 100 * (thick * grown * (2 - grown) - 5 * (1 - grown))
+    return (HEAD + d * out[:, None]) * U, inside > -6
+
+
 # The face is pieces of its own, half sunk in the head.
 EYE = (32, 1)       # az, el
+BEARD_MOUTH = ("head", "mouth", _round(0, -31, 102), (6 * U, 10 * U, 4 * U))      # a beard hides the head's own mark for it
 EXTRAS = [("eye." + s, "eye_" + s.lower(), _round(k * EYE[0], EYE[1], 97), (6.5 * U, 8 * U, 14 * U)) for s, k in (("L", 1), ("R", -1))] + [
     ("head", "mouth", _round(0, -31, 95), (6 * U, 10 * U, 4 * U)), ("head", "nose", _round(0, -13, 96), (5 * U, 5 * U, 4 * U))] + [
     ("head", "blush_" + s, _round(k * 52, -20, 94), (9 * U, 12 * U, 8 * U)) for s, k in (("l", 1), ("r", -1))]
 
 REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "ear": "#eec3a1", "ear_in": "#c99f83", "hair": "#7a4a2e", "knot": "#7a4a2e", "tie": "#f4e6cc", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
+           "bare": "#eec3a1", "band": "#b4573e", "seam": "#894641", "trim": "#f4e6cc", "bib": "#4f6a8a", "gold": "#f2c65a", "scarf": "#5f8a5a", "beard": "#7a4a2e",
            "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "nose": "#c08a68", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
 
 
@@ -553,6 +650,11 @@ class Player(elyra_quadruped.Animal):
             ("lie", 1, False, lie), ("lie_up", 1, False, lie_up), ("hold", 1, False, hold))}
 
     OBJECTS = list(SKINS)
+    PUT_AWAY = ("scarf", "beard", "skin_arms", "skin_legs")      # not shown in Blender to begin with
+
+    def extras(self, what):
+        """The small whole pieces one object carries: (bone, region, middle, half sizes)."""
+        return EXTRAS if what == "body" else [BEARD_MOUTH] if what == "beard" else []
 
     def sculpt(self, what="body"):
         """(vertices, quads) of all of one object's skins, in metres. The other questions below are about the last one."""
@@ -567,14 +669,32 @@ class Player(elyra_quadruped.Animal):
             for s, join in shapes:
                 F.tube(s[1], join) if s[0] == "tube" else F.ball(s[1], s[2], join)
             v, q = F.skin(smooth=skin.get("smooth", 2))
-            if region == "top":
-                v[:, 2] = np.where(np.hypot(v[:, 0], v[:, 1]) < 62 * U, np.maximum(v[:, 2], HEM), v[:, 2])
+            if skin.get("hem"):
+                level = _at(0, 0, skin["hem"])[2]
+                v[:, 2] = np.where(_down_the_arm(v)[1] > 24, np.maximum(v[:, 2], level), v[:, 2])      # the sleeves hang lower
+            if skin.get("cuff"):
+                down, beside = _down_the_arm(v)
+                back = np.where(beside < 24, np.maximum(down - skin["cuff"], 0), 0)[:, None] * U
+                v -= back * _ARM * np.stack([np.ones(len(v)), np.sign(v[:, 1]), np.ones(len(v))], 1)
+            for axis, at in skin.get("lines", ()):
+                at *= U * (STRETCH if axis == 2 else 1)
+                near = np.abs(v[:, axis] - at) < 0.51 * VOXEL * skin.get("fine", 1.0)
+                v[near, axis] = at
+            if skin.get("only"):
+                q = q[(v[q][:, :, 1] * skin["only"] > 0).all(axis=1)]
+                kept, q = np.unique(q, return_inverse=True)
+                v, q = v[kept], q.reshape(-1, 4)
+            if skin.get("beard"):
+                v, shows = beard(v)
+                q = q[shows[q].any(axis=1)]
+                kept, q = np.unique(q, return_inverse=True)
+                v, q = v[kept], q.reshape(-1, 4)
             if skin.get("end"):
                 (f0, z0), (f1, z1) = [_head(f, 0, z)[::2] for f, z in skin["end"]]
                 v[:, 2] = np.maximum(v[:, 2], np.interp(v[:, 0], [f1, f0], [z1, z0]))
             if region == "shoes":
                 v[:, 2] = np.maximum(v[:, 2], 0.0)          # flat soles
-            if what != "body":                              # what lies inside the head is never seen
+            if what.startswith(("hair", "ear")):            # what lies inside the head is never seen
                 inside = np.linalg.norm((v - CRANIUM[1]) / np.array(CRANIUM[2]), axis=1) < 0.93
                 q = q[~inside[q].all(axis=1)]
                 kept, q = np.unique(q, return_inverse=True)
@@ -587,7 +707,7 @@ class Player(elyra_quadruped.Animal):
 
     def shapes(self, verts):
         """The shape keys: name -> where every vertex is with it fully on. The game sets how much."""
-        dressed = np.isin(self.vert_piece, [i for i, s in enumerate(self.skins) if s.get("region") in ("top", "bottom")])
+        dressed = np.isin(self.vert_piece, [i for i, s in enumerate(self.skins) if s.get("belly") or s.get("region") in ("top", "bottom")])
         if not dressed.any():
             return {}
         out = verts.copy()
@@ -603,16 +723,35 @@ class Player(elyra_quadruped.Animal):
             w, own = sculpt.part_weights(verts[mine], skin["weights"], bones, blend=skin.get("blend", 0.010))
             q = quads[self.quad_piece == k] - np.nonzero(mine)[0][0]
             w = sculpt.even_weights(w, own, verts[mine][:, 1], q, middle=0.03, rounds=10, soft=True)
+            if skin.get("skirt"):
+                # cloth round both legs: each side goes with its own thigh, and the middle halfway between them
+                z0, z1 = (z * STRETCH * U for z in skin["skirt"])
+                go = np.clip((z0 - verts[mine][:, 2]) / (z0 - z1), 0, 1) * (_down_the_arm(verts[mine])[1] > 24)
+                go = go * go * (3 - 2 * go)
+                if skin["hem"] > 100:                           # a short one only in front: behind it stays with the seat
+                    go *= np.clip(0.4 + verts[mine][:, 0] / (20 * U), 0, 1)
+                left = np.clip(0.5 + verts[mine][:, 1] / (24 * U), 0, 1)
+                w *= (1 - go)[:, None]
+                out[mine, names.index("thigh.L")], out[mine, names.index("thigh.R")] = go * left, go * (1 - left)
             for i, n in enumerate(own):
-                out[mine, names.index(n)] = w[:, i]
-        return out, names
+                out[mine, names.index(n)] += w[:, i]
+        if out.shape[1] > 4:                                    # the most the game keeps
+            out = np.where(out < np.sort(out, axis=1)[:, [-4]], 0, out)
+        return out / out.sum(axis=1, keepdims=True), names
 
     def regions_of(self, c):
-        """A region for each face: its skin's, except that a sleeve is its own, so an arm in front of the body gets a line."""
+        """A region for each face: its skin's, except that a sleeve is its own, so an arm in front of the body gets a line, and
+        what a skin's paint says."""
         names = np.array([s.get("region", "hair") for s in self.skins], dtype=object)
         r = names[self.quad_piece]
+        for k, skin in enumerate(self.skins):
+            if skin.get("paint"):
+                mine = self.quad_piece == k
+                other = skin["paint"](c[mine, 0] / U, c[mine, 1] / U, c[mine, 2] / U / STRETCH)
+                r[mine] = np.where(other == None, r[mine], other)      # noqa: E711 (an array)
         s = np.stack([c[:, 0], np.abs(c[:, 1]), c[:, 2]], 1) - _shoulder
-        r[(r == "top") & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0)] = "sleeve"
+        cloth = np.isin(r, ("top", "band", "trim", "bib")) & np.array([s.get("region") == "top" for s in self.skins])[self.quad_piece]
+        r[cloth & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0) & (_down_the_arm(c)[1] < 24)] = "sleeve"
         return r
 
 

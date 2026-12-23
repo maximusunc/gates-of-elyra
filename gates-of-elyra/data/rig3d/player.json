@@ -59,7 +59,7 @@
     "lie_up": {"rows": ["down"]}
   },
   "sheets": {
-    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. colour ear_in: the hollow of an ear, worked out from the skin. joined: sewn together, so a line only where one stands that far (units) clear of the other.",
+    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
     "cell": [32, 44],
     "foot": 3,
     "sizes": {
@@ -73,18 +73,25 @@
     },
     "parts": {
       "skin": {"colour": "skin", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08},
-      "hand": {"colour": "skin", "shade_from": 2.0, "darker": 0.0, "step": 0.05, "limb": true},
+      "hand": {"colour": "skin", "shade_from": 2.0, "darker": 0.0, "step": 0.05, "limb": true, "sewn": [["bare", 0.05]]},
       "ear": {"colour": "skin", "shade_from": 2.0, "darker": 0.14, "step": 0.08},
-      "ear_in": {"colour": "ear_in", "shade_from": 2.0, "darker": 0.0, "step": 0.08},
+      "ear_in": {"colour": "ear_in", "shade_from": 2.0, "darker": 0.0, "step": 0.08, "sewn": [["ear", 0.06]]},
       "tie": {"colour": "accent", "shade_from": 2.0, "darker": 0.22, "step": 0.05},
       "knot": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "hair": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "top": {"colour": "top_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08},
-      "sleeve": {"colour": "top_color", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true},
+      "sleeve": {"colour": "top_color", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true, "sewn": [["top", 0.004]]},
       "bottom": {"colour": "bottom_color", "shade_from": 0.30, "darker": 0.22, "step": 0.05, "limb": true},
-      "shoes": {"colour": "shoes", "shade_from": 2.0, "darker": 0.35, "step": 0.05, "limb": true}
-    },
-    "joined": [["top", "sleeve", 0.004], ["ear", "ear_in", 0.06]]
+      "shoes": {"colour": "shoes", "shade_from": 2.0, "darker": 0.35, "step": 0.05, "limb": true},
+      "bare": {"colour": "skin", "shade_from": 0.45, "darker": 0.14, "step": 0.05, "limb": true},
+      "band": {"colour": "band", "shade_from": 0.50, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06]]},
+      "seam": {"colour": "seam", "shade_from": 2.0, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06]]},
+      "trim": {"colour": "accent", "shade_from": 0.60, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["seam", 0.06]]},
+      "bib": {"colour": "bottom_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bottom", 0.05]]},
+      "gold": {"colour": "gold", "shade_from": 2.0, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
+      "scarf": {"colour": "scarf", "shade_from": 0.45, "darker": 0.22, "step": 0.03},
+      "beard": {"colour": "beard", "shade_from": 0.55, "darker": 0.22, "step": 0.08}
+    }
   },
   "tones": {
     "skin": {
@@ -135,6 +142,14 @@
       "line": "outline",
       "self_lines": true
     },
+    "bare": {"role": "skin", "priority": 1, "line": "skin_line", "line_step": 0.02, "self_lines": true},
+    "band": {"role": "band", "priority": 1, "line": "top_line", "line_step": 0.2},
+    "seam": {"role": "top_line", "priority": 2, "line": "top_line", "line_step": 0.2},
+    "trim": {"role": "accent", "priority": 2, "line": "top_line", "line_step": 0.2},
+    "bib": {"role": "bottom", "priority": 1, "line": "bottom_line", "line_step": 0.2},
+    "gold": {"role": "gold", "priority": 2, "line": "bottom_line", "line_step": 0.2},
+    "scarf": {"role": "scarf", "priority": 1, "line": "scarf_line", "line_step": 0.01},
+    "beard": {"role": "beard", "priority": 1, "line": "beard_line", "line_step": 0.03},
     "blush_l": {
       "role": "blush",
       "priority": 1,
@@ -174,7 +189,7 @@
   },
   "stamps": {
     "_comment": "Pixel's eyes, mouths and cheeks, a letter a pixel (inks: the colour of each; a dot is left as it is). A tone's 'stamp' says how many pixels wide and tall the model's own mark is from the front; turned away it is narrower, and the next narrower drawing here is used. shut: a blink, or asleep.",
-    "inks": {"#": "eye", "w": "white", "m": "mouth", "o": "mouth_in", "t": "tongue", "b": "blush", "f": "freckle", "n": "skin_line"},
+    "inks": {"#": "eye", "w": "white", "m": "mouth", "o": "mouth_in", "t": "tongue", "b": "blush", "f": "freckle", "n": "skin_line", "g": "glasses"},
     "round": [["##", "##", "##", "##"], ["#", "#", "#", "#"]],
     "dot": [["##", "##"], ["#", "#"]],
     "calm": [["nn", "..", "##", "##"], ["n", ".", "#", "#"]],
@@ -191,6 +206,15 @@
     "both": [["fbf", "bfb"], ["fb", "bf"], ["f", "b"]],
     "nose": [["nn"], ["n"]]
   },
+  "rims": {
+    "_comment": "Pixel's glasses: a rim round each eye, wherever its stamp went, by how wide that is (the key). eye: how far right and down of the rim's left top corner the middle of the eye is, in half pixels. The bridge between two rims, and the arm from one seen alone, are lines drawn from them (row: which of the rim's), arm: how long.",
+    "row": 2, "arm": 6,
+    "5": {"rows": [".ggggg.", "g.....g", "g.....g", "g.....g", "g.....g", "g.....g", ".ggggg."], "eye": [7, 7]},
+    "4": {"rows": [".gggg.", "g....g", "g....g", "g....g", "g....g", ".gggg."], "eye": [6, 6]},
+    "3": {"rows": [".ggg.", "g...g", "g...g", "g...g", "g...g", ".ggg."], "eye": [5, 6]},
+    "2": {"rows": [".gggg.", "g....g", "g....g", "g....g", "g....g", ".gggg."], "eye": [6, 6]},
+    "1": {"rows": [".gg.", "g..g", "g..g", "g..g", "g..g", ".gg."], "eye": [5, 6]}
+  },
   "variants": [
     {
       "name": "starter",
@@ -204,6 +228,7 @@
       "hair_line": "#54301e",
       "top": "#c9603d",
       "top_line": "#8e3f28",
+      "band": "#b4573e",
       "bottom": "#4f6a8a",
       "bottom_line": "#354a64",
       "shoes": "#6b4630",
@@ -222,6 +247,7 @@
       "hair_line": "#171216",
       "top": "#e0b04c",
       "top_line": "#a87c2c",
+      "band": "#c79b4b",
       "bottom": "#5a4a72",
       "bottom_line": "#3e3252",
       "shoes": "#e8dcc8",
@@ -240,6 +266,7 @@
       "hair_line": "#8e8aa0",
       "top": "#5f8a5a",
       "top_line": "#40623e",
+      "band": "#5a7b57",
       "bottom": "#6e4e36",
       "bottom_line": "#4c3524",
       "shoes": "#3e2818",

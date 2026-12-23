@@ -165,10 +165,10 @@ static func _test_lying_keeps_the_feet_in_place() -> int:
 
 
 static func _test_the_belly() -> int:
-	var mi: MeshInstance3D = _scene.find_child("body", true, false)
+	var mi: MeshInstance3D = _scene.find_child("top_sweater", true, false)
 	var k := mi.find_blend_shape_by_name("belly")
 	if k < 0:
-		return _check("the model has a belly to grow", false)
+		return _check("the clothes have a belly to grow", false)
 	_body.set_look({"belly": 0.6})
 	var fails := _check("the slider grows it", is_equal_approx(mi.get_blend_shape_value(k), 0.6))
 	_body.set_look({})
@@ -180,11 +180,11 @@ static func _test_the_belly() -> int:
 	return fails + _check("the arms make room for it", _where("hand.L").x > thin + 0.03)
 
 
-## Every hairstyle and pair of ears a look may ask for is in the model, and only the ones asked for are drawn.
+## Every hairstyle, pair of ears, top and bottom a look may ask for is in the model, and only the ones asked for are drawn.
 static func _test_only_what_is_worn_shows() -> int:
 	var ok := true
 	var choices: Dictionary = PlayerLook.rules()["choices"]
-	for field in ["hair", "ear"]:
+	for field in PlayerBody.WORN:
 		for one in choices[field]:
 			_body.set_look({field: one})
 			var shown := []
@@ -194,7 +194,22 @@ static func _test_only_what_is_worn_shows() -> int:
 			if shown != ([] if one == "none" else ["%s_%s" % [field, one]]):
 				ok = _check("%s %s shows %s" % [field, one, shown], false) == 0
 	_body.set_look({})
-	return _check("every hairstyle and ear is there, and only the one worn shows", ok and (_scene.find_child("body", true, false) as MeshInstance3D).visible)
+	var fails := _check("every hairstyle, ear, top and bottom is there, and only the one worn shows", ok and _shows("body"))
+	# arms and legs are only there where the clothes end; a scarf or beard only if it has a colour
+	fails += _check("long sleeves and trousers cover the arms and legs", not _shows("skin_arms") and not _shows("skin_legs"))
+	fails += _check("no scarf or beard unless asked for", not _shows("scarf") and not _shows("beard"))
+	_body.set_look({"top": "tee", "bottom": "shorts", "scarf": "#5f8a5a", "beard": "#7a4a2e"})
+	fails += _check("short ones don't", _shows("skin_arms") and _shows("skin_legs"))
+	fails += _check("a scarf and a beard, when they have a colour", _shows("scarf") and _shows("beard"))
+	_body.set_look({"top": "dress", "bottom": "trousers", "belly": 0.6})
+	var dress: MeshInstance3D = _scene.find_child("top_dress", true, false)
+	fails += _check("a round belly pushes out whatever top is worn", is_equal_approx(dress.get_blend_shape_value(dress.find_blend_shape_by_name("belly")), 0.6))
+	_body.set_look({})
+	return fails
+
+
+static func _shows(mesh: String) -> bool:
+	return (_scene.find_child(mesh, true, false) as MeshInstance3D).visible
 
 
 static func _check(what: String, ok: bool) -> int:

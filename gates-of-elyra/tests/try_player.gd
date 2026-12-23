@@ -1,5 +1,5 @@
 extends Node2D
-## The try-it page for players drawn live from the 3D model (docs/player-3d-look-plan.md, steps 3 and 4): a field with you in it and
+## The try-it page for players drawn live from the 3D model (docs/player-3d-look-plan.md, steps 3 to 5): a field with you in it and
 ## as many others as you like, everyone's sheets being made as you watch, and a measurement to run on a real phone. Not part
 ## of the game: tools/rig3d/try_player.py packs this, and what it needs, into a small web page of its own.
 ##
@@ -14,6 +14,8 @@ const IDLE_SECONDS := 4.0
 const SKINS := ["#eec3a1", "#7a4a2e", "#d8a07a", "#f3d3b8", "#5a3524", "#b97f56"]
 const HAIRS := ["#7a4a2e", "#2a2228", "#c8c4d4", "#d9a04a", "#a8442e", "#4a6a8a"]
 const CLOTHES := ["#c9603d", "#e0b04c", "#5f8a5a", "#4f6a8a", "#5a4a72", "#d08aa0", "#e8dcc8", "#3f7a78", "#6e4e36"]
+
+const GLASSES := ["#3a2a2a", "#a8442e", "#4f6a8a", "#d9a04a"]
 
 var _people: Array[Person] = []
 var _field: Node2D
@@ -140,7 +142,9 @@ func _look(style: String) -> Dictionary:
 		"hair": pick.call(choices["hair"]), "eyes_style": pick.call(choices["eyes_style"]), "mouth_style": pick.call(choices["mouth_style"]),
 		"head_shape": pick.call(choices["head_shape"]), "ear": pick.call(choices["ear"]) if _rng.randf() < 0.4 else "round",
 		"blush": _rng.randf() < 0.7, "freckles": _rng.randf() < 0.25, "nose": _rng.randf() < 0.3,
-		"accent": pick.call(CLOTHES),
+		"accent": pick.call(CLOTHES), "top": pick.call(choices["top"]), "bottom": pick.call(choices["bottom"]),
+		"scarf": pick.call(CLOTHES) if _rng.randf() < 0.3 else "", "beard": pick.call(HAIRS) if _rng.randf() < 0.25 else "",
+		"glasses": pick.call(GLASSES) if _rng.randf() < 0.3 else "",
 	}
 
 

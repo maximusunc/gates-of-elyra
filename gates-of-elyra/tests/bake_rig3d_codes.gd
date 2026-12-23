@@ -21,6 +21,7 @@ const LIGHT := Vector3(-0.55, 0.75, 0.5)   # toward the light: from the screen's
 var _vp: SubViewport
 var _cam: Camera3D
 var _code: Shader
+var _tone_step := 0.035       # how far apart two tones are in the code
 
 
 func _initialize() -> void:
@@ -69,12 +70,14 @@ func _run() -> void:
 		quit(1)
 		return
 	_vp.add_child(scene)
+	if kind.has("sheets"):        # the player has too many parts for that
+		_tone_step = 0.7 / 64.0
 	var tones := _dress(scene, kind.tones)
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.playback_default_blend_time = 0.0
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
 	var figure: PlayerBody = null
-	if kind.has("sheets"):    # the player: whose body, hair and ears to draw them with (the starter's, if it doesn't say)
+	if kind.has("sheets"):    # the player: whose body, hair and clothes to draw them with (the starter's, if it doesn't say)
 		figure = PlayerBody.new(scene)
 		figure.set_look(kind.get("look", {}))
 
@@ -112,7 +115,7 @@ func _run() -> void:
 			img.convert(Image.FORMAT_RGBA8)
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
 	sheet.save_png(out.path_join(name + ".codes.png"))
-	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones}
+	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones, "tone_step": _tone_step}
 	var f := FileAccess.open(out.path_join(name + ".codes.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(meta, "  "))
 	f.close()
@@ -201,6 +204,7 @@ func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
 			mat.set_shader_parameter("base_index", float(idx[0]))
 			mat.set_shader_parameter("shade_index", float(idx[1]))
 			mat.set_shader_parameter("shade_below", float(t.get("shade_below", -2.0)))
+			mat.set_shader_parameter("tone_step", _tone_step)
 			mat.set_shader_parameter("priority", float(t.get("priority", 1)))
 			mat.set_shader_parameter("light_dir", LIGHT.normalized())
 			mi.set_surface_override_material(i, mat)

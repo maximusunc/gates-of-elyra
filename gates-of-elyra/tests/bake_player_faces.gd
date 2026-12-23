@@ -6,8 +6,8 @@ extends SceneTree
 ## (it needs a real renderer: on Linux without a screen, wrap it in xvfb-run -a -s "-screen 0 1280x720x24")
 ##
 ## Two rows a style (soft, button, storybook, inked): seen from the front, from the side. The columns are PlayerFace's: every
-## eye, mouth and blush a look may ask for, and the freckles and the nose, drawn white: the shader gives them their colour,
-## which depends on the skin. A tile is 64 head units, one pixel each (the head's radius is 100), with the
+## eye, mouth and blush a look may ask for, and the freckles, the nose and the glasses, drawn black: the shader gives them their
+## colour, which depends on the look. A tile is 64 head units, one pixel each (the head's radius is 100), with the
 ## drawing's own middle in the tile's. Colours are multiplied by their alpha, so they blend smoothly when shrunk; the import
 ## settings leave them alone.
 

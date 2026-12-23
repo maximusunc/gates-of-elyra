@@ -8,8 +8,8 @@ extends RefCounted
 ## bones, but no parents. Each time the animation has posed the first one, pose() works out where every bone of the second
 ## goes: turned the same way, joined end to end, each at its own size. Every animation then fits every body.
 ##
-## Clothes and hair are skinned to the same bones, so they follow. Every choice of hair and ears is a mesh of its own, named
-## for the look that asks for it ("hair_bun"), and only the ones a look wears are shown. The belly isn't a bone: it's a shape key in the model
+## Clothes and hair are skinned to the same bones, so they follow. Every choice of hair, ears, top and bottom is a mesh of its
+## own, named for the look that asks for it ("hair_bun"), and only the ones a look wears are shown (worn). The belly isn't a bone: it's a shape key in the model
 ## ("belly", elyra_player.py), a second place for every vertex that the mesh blends toward.
 ##
 ## The numbers are the 2D rig's (RigPerson), so a saved look has the same build either way.
@@ -19,7 +19,10 @@ const ANKLE := 18.0 * 1.06 * UNIT        # how high the ankle is, standing (elyr
 const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much further out,
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
 const BUILD_ARMS := 8.0                  # a build of 2 would hold them out by this many
-const WORN := {"hair": "bob", "ear": "round"}      # what a mesh's name may start with, and what a look wears if it doesn't say
+const WORN := {"hair": "bob", "ear": "round", "top": "sweater", "bottom": "trousers"}      # what a mesh's name may start with, and what a look wears if it doesn't say
+const IF_ANY := ["scarf", "beard"]                 # worn if the look gives them a colour
+const LONG_SLEEVES := ["sweater", "coat"]          # under any other top the arms are bare,
+const LONG_LEGS := ["trousers"]                    # ...and under any other bottom, the legs
 
 ## One pose of the animated skeleton, worked out as far as it goes without knowing the body, so a pose can be kept and put on
 ## many bodies.
@@ -120,6 +123,12 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 
 ## Whether a look wears one of the model's meshes. What everyone has (the body) isn't named for a choice.
 static func worn(mesh: String, look: Dictionary) -> bool:
+	if mesh in IF_ANY:
+		return String(look.get(mesh, "")) != ""
+	if mesh == "skin_arms":
+		return not look.get("top", WORN["top"]) in LONG_SLEEVES
+	if mesh == "skin_legs":
+		return not look.get("bottom", WORN["bottom"]) in LONG_LEGS
 	var what := mesh.get_slice("_", 0)
 	return not WORN.has(what) or mesh == "%s_%s" % [what, look.get(what, WORN[what])]
 

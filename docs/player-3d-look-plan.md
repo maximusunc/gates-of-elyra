@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 3 built, step 3 fast enough on the owner's phone; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 4 done, step 5 built and waiting for the owner's yes; nothing is in the game)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -83,8 +83,8 @@ The three things that could sink it come first. Each step ends with pictures or 
 3. **Drawing it in the game's engine: built, and fast enough on the owner's iPhone** (results below). The live version, in all five styles, building sheets a few pictures at a time. Measured in a
    browser here, and **on your own phone** if you can try it. *It could fail if* it's too slow; then sheets are built more slowly with the
    standing picture first, as today, or hold fewer pictures.
-4. **Faces and hair: built** (results below), waiting for the owner's yes. All the eyes, mouths, ears, head shapes and hairstyles.
-5. **Clothes.** All the tops and bottoms, the scarf, beard and glasses.
+4. **Faces and hair: done** (results below). All the eyes, mouths, ears, head shapes and hairstyles.
+5. **Clothes: built** (results below), waiting for the owner's yes. All the tops and bottoms, the scarf, beard and glasses.
 6. **Kinds and extras.** Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
    style, old beside new.
 7. **The switch.** Players, the Bazaar's people, the carpenter and the creator screen all change over together, so the two looks never mix.
@@ -199,7 +199,8 @@ pairs of ears, bald and with hair), `player_faces.png` (every eye, mouth, cheek,
 - **Each hairstyle and each pair of ears is a model of its own** in the one file, and only what a player wears is drawn. So a new hairstyle makes the
   download bigger, but nobody slower to draw. Clothes will work the same way.
 - **How much there is to draw:** 33,000 triangles for the starter, as before, and 47,000 at most (curly hair with floppy ears).
-  Not measured on a phone again yet.
+  On the owner's iPhone that costs nothing you'd notice: 30 new people stand after 0.5 s and are whole after 6.5 s, at a steady 60
+  frames a second, as in step 3.
 - **The file** is 3.8 MB (1.5 MB zipped), from 1.2 MB. Clothes and extras are still to come.
 - **Long hair and braids** hang from the head but rest on the back, so they don't swing away stiffly when the head turns or tips.
 - **Faces aren't modelled.** The smooth styles set the 2D player's own drawings on the head; Pixel sets a few pixels, laid out by hand as rows
@@ -212,6 +213,31 @@ pairs of ears, bald and with hair), `player_faces.png` (every eye, mouth, cheek,
   apart, today and here.
 - **Live and by the scripts still match:** at most 2.6 pixels in 1,000 differ, now with five people who between them wear most of the new
   hair, ears, eyes and mouths.
+
+## Step 5's results: clothes (2026-12-23)
+
+All in `docs/rig3d-phase4/`: `player_clothes.png` (every top and bottom beside today's), `player_extras.png` (scarf, beard and glasses in all
+five styles), `player_clothes_cast.png` (six made-up people) and `player_clothes_moving.png` (running and sitting).
+
+- **Every top, bottom and extra today's creator offers is there,** under the same names: sweater, tee, coat, dress and overalls; trousers, shorts
+  and bare legs; scarf, beard and glasses. So are the small things: the sweater's darker hem, the coat's buttons and opening, the dress's
+  sash, the overalls' bib, straps and yellow buttons.
+- **Each is a model of its own,** as hair is. Bare arms and legs are too, and are only there under short sleeves and shorts, where nothing can
+  poke through.
+- **Cloth follows the legs.** The skirt of a coat or dress lets go of the hips and goes with the thighs, and the front of a shirt rides up onto
+  the lap. That's what the point between a sitting player's legs was (step 1). Looked at on slight, sturdy and round bodies, running, sitting and holding.
+- **Beards are modelled, glasses are drawn.** A beard changes the outline of the face, so it's a shape. Glasses are thin lines, which would come
+  and go at this size if they were a shape, so they're drawn on with the eyes; in Pixel a rim is laid round each eye wherever that landed.
+- **Different from today, on purpose:**
+  - The beard has a small moustache, so the mouth can be seen in it. Today it's mostly lost along the beard's edge.
+  - The scarf goes right round the neck, and its end hangs in front from every side. Today it streams out behind from the side only.
+  - Shorts are a little longer, so they still show on someone sitting. The overalls' straps reach the trousers behind.
+  - Today's sweater, dress and overalls have a pale neckline, nearly all of it hidden under the head. It's left out.
+- **How much there is to draw:** 37,000 triangles for the starter (33,000 before) and 60,000 at the very most (47,000 before). Not measured on a
+  phone again yet.
+- **The file** is 5.3 MB (2.3 MB zipped), from 3.8 MB (1.5 MB zipped).
+- **Live and by the scripts still match:** at most 2.9 pixels in 1,000 differ, with five people who between them wear every top, every bottom and all
+  the extras.
 
 ## Decided and to decide
 

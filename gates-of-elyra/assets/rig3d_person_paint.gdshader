@@ -15,18 +15,19 @@ uniform float dots = 0.0;                  // dots, not strokes
 uniform float weight = 1.0;                // the lines': 0 none, under 0.8 thin, over 1.4 heavy
 uniform float tinted = 0.0;                // a line takes the colour of the part it goes round
 uniform float sketch = 0.0;                // each line drawn again beside itself, lightly
-uniform vec3 joined[2];                    // pairs of parts sewn together: a line only where one stands this far clear of the other
-uniform float skin = -1.0;
+uniform vec4 sewn[32];                     // per part, two others it's fixed to: a line between them only where one stands this far clear
+uniform float takes[32];                   // per part, what of the face may be drawn on it: 1 all, 2 the mouth and nose, 4 the glasses (added up)
 uniform float side_on = -1.0;              // which picture is seen from the side
 uniform vec4 far_ink = vec4(0.23, 0.15, 0.28, 0.22);
-// The face: up to eight drawings a picture. Each: the turn from the picture to the drawings, where the picture's corner falls in
+// The face: up to eleven drawings a picture. Each: the turn from the picture to the drawings, where the picture's corner falls in
 // them, and which drawing (its left top corner; negative: none).
-uniform vec4 face_turn[40];
-uniform vec4 face_at[40];
+uniform vec4 face_turn[55];
+uniform vec4 face_at[55];
 uniform float face_tile = 64.0;
 uniform float face_lod = 0.0;
-uniform vec2 face_tinted = vec2(99.0);     // from which column on a drawing is only a shape, for face_inks: the first, then the second
-uniform vec4 face_inks[2];
+uniform vec3 face_tinted = vec3(99.0);     // from which column on a drawing's black is one of face_inks: the first, the second, the third (glasses)
+uniform vec4 face_inks[3];
+uniform vec2 mouths = vec2(0.0);           // the mouths' columns, from and up to
 
 bool line_between(Fact a, Fact b) {
 	float gap = abs(a.far - b.far);
@@ -34,13 +35,9 @@ bool line_between(Fact a, Fact b) {
 		return false;
 	}
 	bool line = a.part != b.part || gap > (a.far < b.far ? fill[a.part].a : fill[b.part].a);
-	vec2 two = vec2(float(a.part), float(b.part));
-	for (int i = 0; i < 2; i++) {
-		if (gap < joined[i].z && (distance(two, joined[i].xy) < 0.5 || distance(two.yx, joined[i].xy) < 0.5)) {
-			line = false;
-		}
-	}
-	return line;
+	vec4 to = vec4(sewn[a.part].xz - float(b.part), sewn[b.part].xz - float(a.part));
+	vec4 clear = vec4(sewn[a.part].yw, sewn[b.part].yw);
+	return line && dot(step(abs(to), vec4(0.4)) * step(vec4(gap), clear), vec4(1.0)) < 0.5;
 }
 
 // Is this texel on the near side of a line (x), on the far side (y)?
@@ -117,14 +114,18 @@ void fragment() {
 				far_limb = abs(side_on - float(picture)) < 0.5;
 			}
 		}
-		if (abs(skin - float(me.part)) < 0.5) {
-			for (int i = picture * 8; i < picture * 8 + 8; i++) {
-				if (face_at[i].z >= 0.0) {
+		int may = int(takes[me.part] + 0.5);
+		if (may > 0) {
+			for (int i = picture * 11; i < picture * 11 + 11; i++) {
+				float col = face_at[i].z;
+				bool glasses = col > face_tinted.z - 0.5;
+				bool low = (col > mouths.x - 0.5 && col < mouths.y - 0.5) || (col > face_tinted.y - 0.5 && !glasses);
+				if (col >= 0.0 && (may % 2 == 1 || (glasses && may >= 4) || (low && may / 2 % 2 == 1))) {
 					vec2 t = vec2(dot(face_turn[i].xy, at), dot(face_turn[i].zw, at)) + face_at[i].xy;
 					if (t.x > 0.0 && t.y > 0.0 && t.x < face_tile && t.y < face_tile) {
 						vec4 d = textureLod(faces, (face_at[i].zw * face_tile + t) / vec2(textureSize(faces, 0)), face_lod);
-						if (face_at[i].z > face_tinted.x - 0.5) {
-							d.rgb = face_inks[face_at[i].z > face_tinted.y - 0.5 ? 1 : 0].rgb * d.a;
+						if (col > face_tinted.x - 0.5) {
+							d.rgb += face_inks[glasses ? 2 : (col > face_tinted.y - 0.5 ? 1 : 0)].rgb * (d.a - d.r);
 						}
 						c = d.rgb + c * (1.0 - d.a);
 					}

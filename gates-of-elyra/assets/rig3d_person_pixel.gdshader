@@ -15,6 +15,10 @@ uniform float first;                       // the first stamp's part number
 uniform vec4 shapes[36];                   // how each may be drawn (rig3d_person_stamp): wide, tall, and which, from 1
 uniform sampler2D drawn : filter_nearest, repeat_disable;   // ...in this: a cell of 8 each, its widths across; which ink / 255
 uniform vec4 inks[12];
+uniform vec4 rims[12];                     // glasses: round each of the eyes' shapes: wide, tall, which (0: none), and where (PlayerStudio._rim_round)
+uniform vec4 rim_ink;
+uniform float rim_row = 2.0;               // the row of a rim that the bridge and the arm are on
+uniform float arm = 0.0;                   // how long the arm is
 
 const float BIG_STEP = 0.12 / 3.0;
 const int W = 9;
@@ -56,6 +60,31 @@ void fragment() {
 			}
 		}
 		COLOR = vec4(behind ? line[idx3[0]].rgb : tone[idx3[0]].rgb, 1.0);
+		if (rims[0].z > 0.5 && idx3[0] == int(line[int(first + 0.5) + 4].a + 0.5) - 1) {
+			ivec4 rim[2];                      // their left eye's, and their right's: where it starts, how wide, whether it's there
+			bool on_rim = false;
+			for (int i = 0; i < 2; i++) {
+				ivec3 s = ivec3(floor(texelFetch(stamps, ivec2(row, i + 4), 0).rgb * 255.0 + 0.5));
+				rim[i] = ivec4(0);
+				if (s.z > 0) {
+					ivec4 how = ivec4(rims[s.z - 25] + 0.5);
+					ivec2 at = s.xy + ivec2(how.w / 16 - 8, how.w % 16 - 8);
+					ivec2 p = here - at;
+					rim[i] = ivec4(at, how.x, 1);
+					if (p.x >= 0 && p.y >= 0 && p.x < how.x && p.y < how.y) {
+						on_rim = on_rim || texelFetch(drawn, ivec2(0, how.z - 1) * 8 + p, 0).r > 0.0;
+					}
+				}
+			}
+			if (rim[1].w > 0 && here.y == rim[1].y + int(rim_row + 0.5)) {
+				bool bridge = rim[0].w > 0 && here.x >= rim[1].x + rim[1].z && here.x < rim[0].x;
+				bool beside = rim[0].w == 0 && here.x < rim[1].x && here.x >= rim[1].x - int(arm + 0.5);
+				on_rim = on_rim || bridge || beside;
+			}
+			if (on_rim) {
+				COLOR = vec4(rim_ink.rgb, 1.0);
+			}
+		}
 		for (int i = 0; i < 6; i++) {
 			ivec3 s = ivec3(floor(texelFetch(stamps, ivec2(row, i), 0).rgb * 255.0 + 0.5));
 			if (s.z > 0 && idx3[0] == int(line[int(first + 0.5) + i].a + 0.5) - 1) {

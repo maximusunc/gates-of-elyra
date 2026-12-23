@@ -124,11 +124,12 @@ static func _test_the_model_has_it_all() -> int:
 ## fits in what the shaders have room for.
 static func _test_every_face_can_be_drawn() -> int:
 	var choices: Dictionary = PlayerLook.rules()["choices"]
-	var stamps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rig3d/player.json"))["stamps"]
+	var kind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rig3d/player.json"))
+	var stamps: Dictionary = kind["stamps"]
 	var ok := true
 	for eyes in choices["eyes_style"]:
 		for mouth in choices["mouth_style"]:
-			var look := PlayerLook.clean({"eyes_style": eyes, "mouth_style": mouth, "nose": true, "blush": true, "freckles": true})
+			var look := PlayerLook.clean({"eyes_style": eyes, "mouth_style": mouth, "nose": true, "blush": true, "freckles": true, "glasses": "#3a2a2a"})
 			ok = ok and PlayerFace.EYES.has(eyes) and PlayerFace.MOUTHS.has(mouth)
 			for facing in 5:
 				for shut in [false, true]:
@@ -144,6 +145,12 @@ static func _test_every_face_can_be_drawn() -> int:
 			for rows in stamps[name]:
 				for row in rows:
 					ok = ok and String(row).length() == String(rows[0]).length() and row.length() <= PlayerStudio.STAMP_CELL
+	# Pixel's glasses have a rim for every width an eye can be, and it goes right round it
+	for name in stamps:
+		if String(name).begins_with("eye"):
+			for rows in stamps[name]:
+				var rim: Variant = kind["rims"].get(str(String(rows[0]).length()))
+				ok = ok and rim is Dictionary and String(rim["rows"][0]).length() <= PlayerStudio.STAMP_CELL and rim["rows"].size() <= PlayerStudio.STAMP_CELL
 	var plain := PlayerLook.clean({"blush": false})
 	ok = ok and PlayerFace.marks(plain, 0, false).size() == 3 and PlayerFace.stamps(plain)["blush_l"] == ""
 	return _check("every eye and mouth can be drawn, in every style, and the fullest face fits", ok)

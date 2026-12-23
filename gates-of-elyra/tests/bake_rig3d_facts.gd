@@ -24,10 +24,10 @@ const LINES_BOLDER := 1.8
 const EYES_BIGGER := 1.35
 const WHAT := "shader_type spatial;
 render_mode unshaded, cull_back;
-uniform float part;   // which part, 0.3 + 0.035 a step; how far away, in 128 steps of 3 units and then 128 of a step
+uniform float part;   // which part, 0.3 + 0.7 / 64 a step; how far away, in 128 steps of 3 units and then 128 of a step
 void fragment() {
 	float d = clamp((-VERTEX.z - 18.5) / 3.0, 0.0, 0.999) * 128.0;
-	ALBEDO = vec3(0.3 + part * 0.035, 0.3 + floor(d) / 128.0 * 0.7, 0.3 + fract(d) * 0.7);
+	ALBEDO = vec3(0.3 + part / 64.0 * 0.7, 0.3 + floor(d) / 128.0 * 0.7, 0.3 + fract(d) * 0.7);
 }"
 const TURN := "shader_type spatial;
 render_mode unshaded, cull_back;
@@ -281,13 +281,27 @@ static func _draw_feature(one: RigCanvas, side: bool, col: int) -> Vector2:
 		return Vector2(0, 50)
 	if col == PlayerFace.BLUSH:
 		one.blob(RigPath.oval(0, 0, 16 if side else 18, 9 if side else 10), "#ef8f7e", none, 0.45)
+	elif col >= PlayerFace.GLASSES:                        # their black takes the look's colour; the glass is a little white
+		if col == PlayerFace.GLASSES + 2:
+			if not side:
+				one.stroke(RigPath.parse("M20,-2 L-20,-4"), "#000000", 3.5)
+		elif not side:
+			var s := 1.0 if col == PlayerFace.GLASSES else -1.0
+			one.put(RigCanvas.raw(RigPath.oval(5.0 * s, 0, 24, 22), "#ffffff", none, 0.18))
+			one.stroke(RigPath.oval(5.0 * s, 0, 24, 22), "#000000", 3.5)
+			one.stroke(RigPath.parse("M%f,-4 Q%f,-6 %f,-7" % [-19.0 * s, -26.0 * s, -33.0 * s]), "#000000", 3.5)
+		elif col == PlayerFace.GLASSES:
+			one.put(RigCanvas.raw(RigPath.oval(0, 0, 16, 20), "#ffffff", none, 0.18))
+			one.stroke(RigPath.oval(0, 0, 16, 20), "#000000", 3.5)
+		else:
+			one.stroke(RigPath.parse("M28,2 L-28,-2"), "#000000", 3.5)
 	elif col < PlayerFace.NOSE:                            # a cheek's freckles, and the nose: only their shape matters
 		var out := 1.0 if col == PlayerFace.FRECKLES else -1.0
 		for f: Vector2 in ([Vector2(-6, -6), Vector2(4, 2), Vector2(-10, 4)] if side else [Vector2(2, -6), Vector2(-8, 2), Vector2(8, 4)]):
 			if not side or out > 0.0:
-				one.blob(RigPath.oval(f.x * (1.0 if side else out), f.y, 2.6, 2.6), "#ffffff", none, 0.8)
+				one.blob(RigPath.oval(f.x * (1.0 if side else out), f.y, 2.6, 2.6), "#000000", none, 0.8)
 	elif not side:
-		one.stroke(RigPath.parse("M2,24 Q8,34 0,36"), "#ffffff", 3.0)
+		one.stroke(RigPath.parse("M2,24 Q8,34 0,36"), "#000000", 3.0)
 		return Vector2(3, 30)
 	return Vector2.ZERO
 
