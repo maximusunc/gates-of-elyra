@@ -17,7 +17,7 @@ const Z_ROOM := Z + 1       # the room you're in, over its neighbours; then refl
 const Z_FLAT := Z + 3
 const Z_WHO := Z + 4
 const NEAR := 330.0         # px off at which a room's pictures are sent for, and at which they're let go
-const GONE := 900.0
+const GONE := 480.0
 const IN := 0.32            # seconds for the next room to come up
 const DIP := 0.25
 
@@ -246,6 +246,8 @@ func _things() -> void:
 		if not is_instance_valid(t) or not LitFigure.has(t.kind):
 			continue
 		var id := t.get_instance_id()
+		if _laid.has(id) and t.position.distance_to(_you.position) > 620.0:
+			continue
 		if not _laid.has(id):
 			_laid[id] = LitFigure.dress(t)
 			(_laid[id] as LitFigure).lie(t.kind)

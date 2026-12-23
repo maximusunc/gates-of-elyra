@@ -1324,6 +1324,10 @@ func _piece(id: String) -> Dictionary:
 	return {}
 
 
+var _portals: Array = []
+var _portals_of := -1
+
+
 ## The pieces that move or change, for LitHalls: the wards' doors and gaps, plates, the wedge, the last Warden's lantern, the lilies.
 func _lit_pieces() -> Array:
 	var out: Array = []
@@ -1355,8 +1359,11 @@ func _lit_pieces() -> Array:
 				out.append({ "id": id, "sheet": "wedge", "pos": (it["pos"] as Vector2) + Vector2(0, 4) })
 			"warden_lantern":
 				out.append({ "id": id, "sheet": "lantern", "pos": (it["pos"] as Vector2) + Vector2(0, 8) })
-	for n in kit.scenery.get_children():
-		if n is PortalView:
+	if _portals_of != kit.scenery.get_child_count():      # (the way out opens in the middle of things; looking every frame would be felt)
+		_portals_of = kit.scenery.get_child_count()
+		_portals = kit.scenery.get_children().filter(func(c: Node) -> bool: return c is PortalView)
+	for n in _portals:
+		if is_instance_valid(n):
 			out.append({ "id": n.name, "sheet": "portal", "pos": (n as PortalView).position + Vector2(0, 8), "swirl": (n as PortalView).color })
 	for l in _lilies:
 		var v: Views.LilyView = l["view"]

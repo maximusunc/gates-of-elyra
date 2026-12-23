@@ -236,7 +236,10 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Tests:** `test_lit_room`, `smoke_lit_ruin`.
 - **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still pixel.
   The person has one body: no hairstyles, sliders, outfits, sitting or fishing poses.
-- **Cost:** COST
+- **Cost** (measured on a desktop, at 640x360, walking through all of it): about 0.6 ms of script a frame (3.7 ms in the worst hundredth,
+  as a room's pictures come in); 150 to 180 MB of graphics memory over the pixel Ruin at the worst spot (`GONE` keeps it there: rooms far
+  behind you are let go). All its pictures are about 40 MB to download. The Gallery alone ran at 60 frames a second on the owner's phone;
+  the whole Ruin has not been measured on one.
 - **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
   the floor; `pack.py` sees to it and `test_lit_room` checks.
 - **Before it goes live:** the owner's word; the pictures measured into the Ruin's own pack (`tools/packs/audit_world.gd` has to turn it on).
