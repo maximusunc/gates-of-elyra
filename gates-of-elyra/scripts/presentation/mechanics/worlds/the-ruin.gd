@@ -1371,7 +1371,7 @@ func _lit_beam() -> Vector4:
 	if _grove.is_empty():
 		return Vector4(0, 0, 0, 0)
 	var at := RuGroveLight.position(now_ms(), _grove)
-	return Vector4(at.x, at.y, 1.75, 1.0)
+	return Vector4(at.x, at.y, 2.3, 1.5)
 
 
 ## Every flame a companion is carrying: yours, and any friend's.

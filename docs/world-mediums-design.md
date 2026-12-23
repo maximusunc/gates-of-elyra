@@ -198,45 +198,48 @@ A **mille-fleurs tapestry**, the old kind strewn with little flowers, because th
 - **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
   the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.
 
-## The Ruin, painted by light: THE GALLERY, waiting for the owner
+## The Ruin, painted by light: THE WHOLE WORLD, waiting for the owner
 
 The owner turned down the engraving (below): it lost the Ruin's dark, moody grey and green, and it showed a pattern in the worlds so
 far: **pixel art with an overlay that changes the texture, not a display of its own**. So a medium now has to decide a world's shapes,
 light, space and movement, and you and your companion are made for that world, not filtered into it.
 
-Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks.
-A test room came first (commit history, `ruin_light/`): smooth on their phone at 60 fps. Now the **Gallery is built in the real Ruin**,
-with its own walls, sconces, puzzle pieces, friends and all five animals. **It is behind a switch and off:** players still get the
-pixel Ruin, and the pictures are left out of every export (`export_presets.cfg`) until the owner says the Ruin should change over.
+Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks. A
+test room, then the real Gallery, ran smoothly on their phone, and they asked for the rest. **All of the Ruin is now built:** the wood, the
+broken arch, nine halls and the five side rooms. **It is behind a switch and off:** players still get the pixel Ruin, and the pictures are
+left out of every export (`export_presets.cfg`) until the owner says the Ruin should change over.
 
-See it: in Developer mode, Menu, Developer, the Gallery's item while you're in the Ruin (or start the game with `-- --lit`).
-Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_gallery.gd -- <dir> --lit [scene ...]`.
+See it: in Developer mode, Menu, Developer, "The Ruin in new light" while you're in the Ruin (or start the game with `-- --lit`).
+Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.gd -- <dir> --lit [scene ...]`.
 
-- **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each of
-  the room's eight fixed lights does to it (the day through the broken roof, the sky, two torches, three sconces, the Rite's glow) was
-  worked out ahead, one picture a light, and the shader adds them up as the WORLD has them now: a sconce anyone lights lights the room.
-- **A flame a companion carries is the one light that moves**, worked out live with real shadows: pillars and people. A friend's too.
+- **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each of a
+  room's fixed lights (eight at most: the day, the sky, torches, sconces, the brazier, a Rite's glow) does to it was worked out ahead,
+  one picture a light, and the shader adds them up as the WORLD has them now: a sconce anyone lights lights the room, and the
+  Cistern stays black until its brazier burns.
+- **Two lights move,** and are worked out live: a flame a companion carries (or the mote, or the last Warden's lantern), with real shadows of
+  pillars and people, a friend's too; and the daylight that goes round the Grove.
 - **Standing water is a true mirror** of the wall, the flames and whoever stands by it.
 - **Everyone is a 3D model seen by the same camera**, hidden by whatever stands in front. The animals are the game's own
   (`art-src/rig3d`). Their sheets have no colours in them, only which PART each bit is, so every coat comes out of one sheet. The
   person is a **stand-in** in each player's own colours, until the players' own rig can be drawn this way.
-- **How it sits in the world:** `LitRoom` (`scripts/presentation/lit_room.gd`) is laid over the whole pixel world while you're in the
-  room, and `LitFigure` draws each person, companion and thing to pick up in place of its own sheet (the `lit_body` meta on their node). Positions,
-  walls, prompts, the companion's mind and the server don't know. The Ruin's director says how bright each light is
-  (`the-ruin.gd`, `_lit_level`). Walking in or out dips to dark for a moment.
-- **Making it:** `tools/ruin3d/` (Blender's Python module): `gallery.py` bakes the room from the Ruin's own seed, `figures.py` the people and
-  animals, `pack.py` writes `assets/ruin_light/`. A full bake of the room takes about half an hour. `tools/ruin3d/demo/` builds a page
-  to try it on a phone with no server.
-- **Tests:** `test_lit_room`, `smoke_lit_gallery`.
-- **Known gaps:** past the Gallery's walls it is plain dark (the rooms next door aren't made yet). The threshold's slab isn't drawn when shut.
-  What you hold, emotes and gestures are still pixel. The person has one body: no hairstyles, sliders, outfits, sitting or
-  fishing poses. A faint shaft of day was added, from a fallen piece of roof.
-- **Cost** (desktop, software rendering, three places in the room): 40 to 48 ms a frame against 38 to 47 for the pixel Ruin, about as many
-  draw calls, and about 100 MB more graphics memory. The room is about 18 MB to fetch and the people and animals 4 MB; the last has to come
-  down before a dozen rooms can ship. Not measured on a phone since the test room.
+- **What moves in play is drawn the same way** (`figures.py`, `PIECES`): the wards' doors, which sink into the floor, the Warren's blocked
+  gaps, plates that go down, the wedge, the lantern, the lilies.
+- **How it sits in the world:** `LitHalls` (`scripts/presentation/lit_halls.gd`) lies over the whole pixel world, which carries on
+  underneath; each room is a `LitRoom`, one picture with tall walls, so neighbours overlap: the room you're in lies on top, and stepping
+  through a doorway brings the next up over it in a third of a second. Pictures are fetched as you come near (a file every few frames)
+  and let go far behind you. `LitFigure` draws each person, companion and thing in place of its own sheet (the `lit_body` meta on their
+  node). Positions, walls, prompts, the companion's mind and the server don't know. The Ruin's director says how bright each light is
+  (`the-ruin.gd`, `_lit_level`).
+- **Making it:** `tools/ruin3d/` (Blender's Python module): `halls.py <out> <room>` and `wood.py <out> <part>` bake a room from the Ruin's own seed
+  (add `look` for one quick picture), `figures.py` the people, animals and pieces, `pack.py` writes `assets/ruin_light/`. A full bake
+  takes 8 to 15 minutes a room. `tools/ruin3d/demo/` builds a page to try it on a phone with no server.
+- **Tests:** `test_lit_room`, `smoke_lit_ruin`.
+- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still pixel, and so are the
+  portals. The person has one body: no hairstyles, sliders, outfits, sitting or fishing poses.
+- **Cost:** COST
 - **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
   the floor; `pack.py` sees to it and `test_lit_room` checks.
-- **Before it goes live:** the other rooms; the pictures measured into the Ruin's own pack (`tools/packs/audit_world.gd` has to turn it on).
+- **Before it goes live:** the owner's word; the pictures measured into the Ruin's own pack (`tools/packs/audit_world.gd` has to turn it on).
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

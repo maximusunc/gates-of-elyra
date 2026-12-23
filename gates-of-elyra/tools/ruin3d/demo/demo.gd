@@ -24,6 +24,7 @@ var _heard := ""
 
 
 func _ready() -> void:
+	ProjectSettings.load_resource_pack("rooms.pck")        # (play.html fetched it before the start)
 	DevMode.on = true
 	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/ruin.json")
 	spec.erase("portals")

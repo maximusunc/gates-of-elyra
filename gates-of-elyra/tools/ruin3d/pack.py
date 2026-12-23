@@ -2,6 +2,7 @@
 
     python pack.py <bake dir> <room name> | python pack.py <figures dir> figures"""
 import numpy as np, json, os, sys
+GAIN={'warren':{'sky':.78},'grove':{'day':.55,'sky':.55}}          # how strongly a room's light is shown, where not as it was baked
 from PIL import Image
 from scipy import ndimage as nd
 D,WHAT=sys.argv[1:3]; A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/ruin_light'); os.makedirs(A,exist_ok=True)
@@ -47,5 +48,7 @@ else:
         if tag=='floor': q=[nd.gaussian_filter(x,1.6) for x in q]
         else: q=[few(x,127) for x in q]
         q+=[np.zeros_like(q[0])]*(-len(q)%4); [save(f'{WHAT}_{tag}_light_{ab}',*q[k:k+4]) for ab,k in (('a',0),('b',4)) if k<len(q)]
+    for q in R['lights']:
+        if q['name'] in GAIN.get(WHAT,{}): q['gain']=GAIN[WHAT][q['name']]
     R['scale']=scale; R['height']=H; R['span']=[p.shape[1]/R['texel'],p.shape[0]/R['texel']]; json.dump(R,open(f'{A}/{WHAT}.json','w'),indent=1)
 print({x:os.path.getsize(f'{A}/{x}')//1024 for x in sorted(os.listdir(A)) if x.endswith(('webp','exr')) and x.startswith(WHAT[:6])})

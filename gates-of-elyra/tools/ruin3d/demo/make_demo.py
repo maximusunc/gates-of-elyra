@@ -1,6 +1,6 @@
-"""Build the page the lit Gallery can be tried on (demo.gd): the game exported for the web with only what the Ruin needs in it.
+"""Build the page the lit Ruin can be tried on (demo.gd): the game exported for the web with only what the Ruin needs in it.
 
-    python make_demo.py <work dir> [--godot <path>]        the page is in <work dir>/pub, its files side by side
+    python make_demo.py <work dir> [--godot <path>]        the page is in <work dir>/pub, its files side by side (the rooms' pictures in a pack of their own)
 
 Works on a copy of the project: the real one's settings are never touched. Needs Godot 4.6 with its web export templates."""
 import argparse, gzip, json, os, re, shutil, sys
@@ -20,6 +20,9 @@ for f in drop: (P/f).unlink(); Path(str(P/f)+'.import').unlink(missing_ok=True) 
 t=(P/'project.godot').read_text().replace('run/main_scene="res://scenes/world.tscn"','run/main_scene="res://tools/ruin3d/demo/demo.tscn"'); (P/'project.godot').write_text(t)
 e=(P/'export_presets.cfg').read_text().replace(',assets/ruin_light/*','').replace('assets/ruin_light/*',''); e=re.sub(r'include_filter=""','include_filter="tests/world_fixtures/ruin.json"',e)
 e=re.sub(r'exclude_filter="(.*)"',lambda m:'exclude_filter="'+(m[1]+',' if m[1] else '')+'tests/*.gd,art-src/*"',e); (P/'export_presets.cfg').write_text(e)
+pics=sorted('assets/ruin_light/'+f.name for f in (P/'assets/ruin_light').iterdir() if f.suffix in ('.webp','.exr') and not f.name.startswith('figure_'))
+(W/'rooms.txt').write_text('\n'.join('res://'+f for f in pics)); print(gd.run(['--path',P,'--script','res://tools/packs/make_pack.gd','--',PUB/'rooms.pck',W/'rooms.txt'],cwd=P,check=False)[-90:])
+for f in pics: (P/f).unlink(); (P/(f+'.import')).unlink()                       # (this is the copy)
 out=W/'out'; shutil.rmtree(out,ignore_errors=True); out.mkdir(); print(gd.run(['--path',P,'--export-release','Web',out/'index.html'],cwd=P,check=False)[-600:])
 for f in out.glob('index*'):
     if f.suffix in ('.js','.pck'): shutil.copy(f,PUB/f.name)

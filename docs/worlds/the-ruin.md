@@ -151,11 +151,11 @@
 > `tests/shot_ruin_living.gd -- <dir> lamps cold carry rubbing procession cistern grove lantern tally` (needs a
 > renderer: `xvfb-run`).
 
-## The Gallery in new light (2026-12, behind a switch)
+## The Ruin in new light (2026-12, behind a switch)
 
-The Gallery can also be seen painted by light, a room baked from 3D with lights that really light it. It is off for players and left out of
-exports; Developer mode's menu turns it on. Same walls, sconces, Procession and carvings: only the drawing changes. See "The Ruin,
-painted by light" in `docs/world-mediums-design.md`.
+The whole Ruin can also be seen painted by light: every room baked from 3D, with lights that really light it. It is off for players and left
+out of exports; Developer mode's menu turns it on. Same walls, wards, sconces, Procession and carvings: only the drawing changes. See "The
+Ruin, painted by light" in `docs/world-mediums-design.md`.
 
 ## Open for review
 

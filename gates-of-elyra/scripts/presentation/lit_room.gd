@@ -250,7 +250,7 @@ func tick(delta: float, feet: PackedVector4Array, shade: Array) -> void:
 	_mat.set_shader_parameter("fox", shade[1])
 	share(_mat)
 	for f in _flames:
-		var v: float = level[f[1]] * open
+		var v: float = level[f[1]] * smoothstep(0.35, 0.5, level[f[1]]) * open      # (a coal only glows)
 		(f[0] as ColorRect).color = Color(v, f[2], 0)
 		(f[0] as ColorRect).visible = v > 0.01
 	for s: ColorRect in _shafts:
