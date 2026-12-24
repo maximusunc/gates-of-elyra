@@ -146,4 +146,5 @@ ANIMAL = elyra_quadruped.Quadruped(
     gaits=GAITS,
     # The head is carried low, level with the back, once it's moving; the tail hangs, and streams only in a run.
     neck={"trot": 15, "run": 19, "walk": 9, "idle": -7}, head={"trot": 7, "run": 8, "walk": 8, "idle": 4},
-    tail={"trot": (12, 22, 26, 26, 22), "run": (22, 38, 46, 48, 44), "walk": (4, 7, 8, 8, 6), "idle": (1, 2, 2, 0, 0)})
+    tail={"trot": (12, 22, 26, 26, 22), "run": (22, 38, 46, 48, 44), "walk": (4, 7, 8, 8, 6), "idle": (1, 2, 2, 0, 0)},
+    rests={"sit": dict(hL=(0.205, 0.008, 0, -72, 0, 0, 0.12), hR=(0.205, 0.008, 0, -72, 0, 0, 0.12))})

@@ -223,6 +223,20 @@ def idle(a, t):
     return b
 
 
+# What it does its own way (elyra_rests.py has the rest). Sitting: tidy and upright, its tail round its paws. Lying down: a
+# loaf, paws tucked under. Asleep: a tight ring, a tail that long goes most of the way round.
+RESTS = {
+    "sit": dict(move=(0.150, 0, -0.230), hips=(-66, 0, 0), spine=(-48, 0, 0), chest=(-8, 0, 0), neck=(-14, 0, 0), head=(4, 0, 0),
+                tail=(-10, -2, 0, 0, 2), sway=(50, 88, 122, 150, 172),
+                hL=(0.256, 0.014, 0, -72, 0, 0, 0.16), hR=(0.256, 0.014, 0, -72, 0, 0, 0.16)),
+    "lie": dict(move=(0.040, 0, -0.226), hips=(-14, 0, 0), spine=(-2, 0, 0), chest=(8, 0, 0), neck=(-22, 0, 0), head=(2, 0, 0),
+                tail=(-20, -14, 0, 2, 2), sway=(34, 74, 112, 142, 166),
+                fL=(0.085, -0.008, 0, -74, 0, 0, 0), fR=(0.085, -0.008, 0, -74, 0, 0, 0),
+                hL=(0.190, 0.022, 0, -74, 0, 0, 0.2), hR=(0.190, 0.022, 0, -74, 0, 0, 0.2)),
+    "curl": dict(tail=(-10, -7, -3, 0, 0), sway=(92, 122, 154, 186, 214)),
+    "scratch": dict(move=(0.140, 0.034, -0.232), hips=(-70, 0, 12), spine=(-48, -8, 14)),
+}
+
 ANIMAL = elyra_quadruped.Quadruped(
     J, SCALE, SHIFT, 0.62, sculpt, EXTRAS, REGIONS, regions_of,
     ribs=((0.030, 0.170), (0.095, 0.166)), eye=(0.2500, 0.0310, 0.2900),
@@ -234,4 +248,5 @@ ANIMAL = elyra_quadruped.Quadruped(
     tail={"walk": (52, 78, 88, 84, 52), "trot": (46, 70, 80, 74, 44), "run": (4, 14, 20, 20, 12),
           "idle": (-20, 0, 32, 64, 84)},
     tail_out=True,
-    poses=(("walk", 8, walk), ("trot", 8, elyra_quadruped.trot), ("run", 8, run), ("idle", 16, idle)))
+    poses=(("walk", 8, walk), ("trot", 8, elyra_quadruped.trot), ("run", 8, run), ("idle", 16, idle)),
+    rests=RESTS)

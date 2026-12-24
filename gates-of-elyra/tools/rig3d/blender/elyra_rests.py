@@ -9,8 +9,8 @@ A pose, all of it optional (what isn't there stays as it stands), in a fox's met
   hips .. head    (nose down, toward its left, left side up), each as it ends up in the world, not relative to its parent
   ears            (tipped forward, spread outward)
   shut            its eyes: 0 open, 1 shut
-  tail, sway      each of the five tail bones, in the world too: how far raised from how it was modelled, how far its end is
-                  swung to its right
+  tail, sway      each of the five tail bones, in the world too: how far its end points above level, how far it's swung to its
+                  right
   fL fR hL hR     a paw: (forward, outward, up) from where it stands, how far its foot leans over it, its toes, a front
                   leg's shoulder blade, and how far out its elbow or knee points (1: as far out as forward)
 """
@@ -25,11 +25,17 @@ PARTS = ("hips", "spine", "chest", "neck", "head")
 LEGS = {"fL": ("front", "L"), "fR": ("front", "R"), "hL": ("hind", "L"), "hR": ("hind", "R")}
 
 
+def _modelled(a):
+    """How far above level each tail bone points in the model."""
+    d = [a.TAIL["tail.%d" % i] - a.HEAD["tail.%d" % i] for i in range(1, 6)]
+    return [math.degrees(math.atan2(v[2], -v[0])) for v in d]
+
+
 def standing(a):
     """The pose every other one starts from: as it stands in frame 0 of its idle."""
     p = {part: (0.0, 0.0, 0.0) for part in PARTS}
     p["neck"], p["head"] = (a.neck["idle"], 0.0, 0.0), (a.head["idle"], 0.0, 0.0)
-    p.update(move=(0, 0, 0), ears=(0, 0), shut=0.0, tail=tuple(a.tail["idle"]), sway=(0,) * 5)
+    p.update(move=(0, 0, 0), ears=(0, 0), shut=0.0, tail=tuple(np.add(a.tail["idle"], _modelled(a))), sway=(0,) * 5)
     p.update({leg: (0,) * 7 for leg in LEGS})
     return p
 
@@ -61,8 +67,8 @@ def body(a, p, scale=None):
         b.set("eye." + s, b.R["head"])
         if p["shut"] > 0.5:
             b.scale["eye." + s] = (1.25, 0.9, 0.3)
-    for i, (r, w) in enumerate(zip(p["tail"], p["sway"])):
-        b.set("tail.%d" % (i + 1), q.turn(w) @ q.tip(r))       # (not Body.tail: a sitting one's hips point at the ground)
+    for i, (r, w, own) in enumerate(zip(p["tail"], p["sway"], _modelled(a))):
+        b.set("tail.%d" % (i + 1), q.turn(w) @ q.tip(r - own))       # (not Body.tail: a sitting one's hips point at the ground)
     for leg, (end, s) in LEGS.items():
         f, x, z, heel, toes, blade, out = p[leg]
         side = 1 if s == "L" else -1
@@ -77,37 +83,37 @@ def body(a, p, scale=None):
 # ------------------------------------------------------------------ the poses themselves (a fox's; an animal's own "rests" go on top)
 
 SIT = dict(move=(0.070, 0, -0.232), hips=(-60, 0, 0), spine=(-46, 0, 0), chest=(-24, 0, 0), neck=(-4, 0, 0), head=(3, 0, 0),
-           tail=(14, 34, 42, 34, 18), sway=(22, 52, 88, 122, 146),
+           tail=(-14, -6, 1, 2, 2), sway=(22, 52, 88, 122, 146),
            fL=(0.024, -0.006, 0, 0, 0, 0, 0), fR=(0.024, -0.006, 0, 0, 0, 0, 0),
            hL=(0.205, 0.030, 0, -72, 0, 0, 0.3), hR=(0.205, 0.030, 0, -72, 0, 0, 0.3))
 
 LIE = dict(move=(-0.010, 0, -0.200), hips=(-2, 0, 0), spine=(-2, 0, 0), chest=(-3, 0, 0), neck=(-2, 0, 0), head=(4, 0, 0),
-           tail=(2, 14, 38, 34, 18), sway=(6, 18, 36, 56, 74),
+           tail=(-26, -27, -3, 2, 2), sway=(6, 18, 36, 56, 74),
            fL=(0.150, 0, 0, -74, 0, 8, 0), fR=(0.150, 0, 0, -74, 0, 8, 0),
            hL=(0.110, 0.030, 0, -74, 0, 0, 0.2), hR=(0.110, 0.030, 0, -74, 0, 0, 0.2))
 
 # Round to its right, over on its left hip, the paws tucked into the middle and the brush brought round over its nose.
 CURL = dict(move=(0.110, 0.130, -0.232), hips=(0, 62, -40), spine=(4, 12, -44), chest=(6, -42, -40), neck=(30, -104, -12),
             head=(14, -150, 0), ears=(-10, 8), shut=1.0,
-            tail=(16, 32, 38, 30, 14), sway=(78, 106, 140, 172, 200),
+            tail=(-12, -9, -3, -2, -2), sway=(78, 106, 140, 172, 200),
             fL=(-0.096, 0.057, 0.015, -40, 0, 0, 0), fR=(-0.106, -0.093, 0.030, -40, 0, 0, 0),
             hL=(0.244, 0.056, 0.015, -60, 0, 0, 0), hR=(0.274, -0.114, 0.035, -60, 0, 0, 0))
 
 # The front half down and reached out, the rump left up in the air.
 STRETCH = dict(move=(-0.045, 0, -0.012), hips=(20, 0, 0), spine=(30, 0, 0), chest=(22, 0, 0), neck=(-24, 0, 0), head=(-14, 0, 0),
-               ears=(-14, 4), tail=(48, 72, 84, 82, 74), sway=(0,) * 5,
+               ears=(-14, 4), tail=(20, 31, 43, 50, 58), sway=(0,) * 5,
                fL=(0.120, 0.004, 0, -66, 0, -18, 0), fR=(0.120, 0.004, 0, -66, 0, -18, 0),
                hL=(-0.030, 0.010, 0, 6, 0, 0, 0), hR=(-0.030, 0.010, 0, 6, 0, 0, 0))
 
 SNIFF = dict(move=(0.004, 0, -0.022), hips=(5, 0, 0), spine=(8, 0, 0), chest=(15, 0, 0), neck=(88, 0, 0), head=(62, 0, 0),
-             ears=(10, 0), tail=(6, 12, 14, 12, 6), sway=(0,) * 5,
+             ears=(10, 0), tail=(-22, -29, -27, -20, -10), sway=(0,) * 5,
              fL=(0.040, 0.004, 0, -8, 0, 0, 0), fR=(-0.030, 0.004, 0, 8, 0, 0, 0))
 
 # Sitting, its head cocked over to its right and that hind paw up behind the ear.
-SCRATCH = {**SIT, **dict(move=(0.070, 0.030, -0.226), hips=(-56, 0, 14), spine=(-42, -8, 16), chest=(-20, -12, 12),
-                         neck=(16, -12, 26), head=(20, 4, 46), ears=(-8, 10), shut=1.0,
-                         tail=(14, 34, 42, 34, 18), sway=(-22, -52, -88, -122, -146),
-                         hR=(0.345, 0.124, 0.250, -118, -30, 0, 1.6))}
+SCRATCH = {**SIT, **dict(move=(0.140, 0.034, -0.226), hips=(-76, 0, 12), spine=(-56, -8, 14), chest=(-6, -12, 12),
+                         neck=(20, -14, 26), head=(22, 2, 46), ears=(-8, 10), shut=1.0,
+                         tail=(-14, -6, 1, 2, 2), sway=(-22, -52, -88, -122, -146),
+                         hL=(0.262, 0.040, 0, -72, 0, 0, 0.5), hR=(0.400, 0.140, 0.300, -112, -20, 0, 1.6))}
 
 POSES = {"sit": SIT, "lie": LIE, "curl": CURL, "stretch": STRETCH, "sniff": SNIFF, "scratch": SCRATCH}
 
