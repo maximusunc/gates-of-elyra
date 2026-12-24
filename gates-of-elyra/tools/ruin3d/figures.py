@@ -1,8 +1,8 @@
 """You and your companion for the Ruin, drawn from 3D under its own camera: every pose from every side, once as light and dark and once as
-which way each part faces, so the room's lights fall on them (docs/world-mediums-design.md). The person is a stand-in, until the
-players' own rig can be drawn this way.
+which way each part faces, so the room's lights fall on them (docs/world-mediums-design.md). (People are the players' own model, drawn
+by the game itself as they play: LitFigure.)
 
-    python figures.py <out dir> <you|fox|wolf|cat|rabbit|bird|ru_charcoal> [draft]
+    python figures.py <out dir> <fox|wolf|cat|rabbit|bird|ru_charcoal> [draft]
 
 And the pieces of the Ruin that move or change as you play, which can't be baked into its rooms (halls.py): door_threshold, door_cistern,
 door_hall, nook, plate, wedge, lantern, lily, portal."""
@@ -19,37 +19,11 @@ def cloth(c,c2,kind='WAVE',sc=26,st_=.6):
     v=n.new('ShaderNodeVectorMath'); v.operation='SCALE'; t.links.new(src,v.inputs[0]); t.links.new(r.outputs[0],v.inputs['Scale']); t.links.new(v.outputs[0],p.inputs['Base Color']); return m
 # Nothing here has a colour of its own: a figure is baked as how light or dark each part is and WHICH part it is (skin, top, saddle,
 # sock...), and the game paints the parts, so every coat and everyone's own clothes come out of one sheet.
-PARTS=dict(you=['skin','hair','top','bottom','shoes','accent','eye','white','cheek'])
+PARTS={}
 PAIRS=[]                                              # (material, part number)
 def part(who,name,m): PAIRS.append((m,PARTS[who].index(name))); return m
 def dye(dark,kind='N',sc=30,st_=.5): g=lambda v:'%02x'%round(255*(v**(1/2.2)))*3; return cloth(g(.8),g(.8*dark),kind,sc,st_)
 flat=lambda:stone('e7e7e7','e7e7e7',bump=0,rough=.3)     # (.8 again: as light as its part gets)
-ME={'skin':part('you','skin',dye(.86,'N',4,.05)),'hair':part('you','hair',dye(.45,'N',22,.9)),'top':part('you','top',dye(.68,'WAVE',26,.6)),'legs':part('you','bottom',dye(.55,'N',60,.4)),'shoe':part('you','shoes',dye(.5,'N',20,.4))}
-eye=part('you','eye',flat()); white=part('you','white',flat()); hl=part('you','hair',dye(.62,'N',30,.8)); cheek=part('you','cheek',flat())
-def ring(z,rx,ry,t,m):
-    bpy.ops.mesh.primitive_torus_add(major_radius=1,minor_radius=t/rx,major_segments=40); o=bpy.context.object; o.scale=(rx,ry,rx); o.location=(0,0,z); o.data.materials.append(m); o.data.shade_smooth(); return o
-def seg(a,b,l1,l2,fwd=1):  # where a knee or elbow goes, between a and b
-    a,b=Vector(a),Vector(b); d=b-a; L=min(d.length,l1+l2-1e-4); x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(l1*l1-x*x,0)); u=d.normalized(); q=Vector((0,-fwd,0)); q=(q-u*q.dot(u)).normalized(); return a+u*x+q*h
-def me(M,ph):
-    """ph: how far through a stride (0..1), or None: standing."""
-    o=[]; k=ME; w=0 if ph is None else 1; T=0 if ph is None else ph*2*math.pi; bob=.018*w*abs(math.sin(T))-.012*w
-    for s_ in (-1,1):
-        t=T+(0 if s_>0 else math.pi); y=-.17*math.cos(t)*w; z=.055+.095*max(0,math.sin(t+math.pi))*w if w else .055     # planted going back, lifted coming forward
-        y=.17*math.cos(t)*w; z=.055+.10*max(0,-math.sin(t))*w
-        hip=(s_*.082,0,.36+bob); ft=(s_*.088,y,z); kn=seg(hip,ft,.165,.155)
-        o+=limb(k['legs'],hip,kn,.076,.064)+limb(k['legs'],kn,ft,.064,.056); o.append(prim('ball',k['shoe'],(ft[0],ft[1]-.035,ft[2]-.005),(.5*max(0,-math.sin(t))*w,0,0),(.066,.105,.056)))
-        sw=-.15*math.cos(t)*w; sh=(s_*.140,0,.590+bob); hd=(s_*.195,sw-.035,.345+bob+.05*abs(sw)*2); el=seg(sh,hd,.135,.125,-1)
-        o+=limb(k['top'],sh,el,.058,.052)+limb(k['top'],el,hd,.052,.047); o.append(prim('ball',k['skin'],Vector(hd)+Vector((0,0,-.015)),s=(.048,)*3))
-    h=[prim('ball',k['top'],(0,0,.49),s=(.165,.125,.185)),prim('ball',k['top'],(0,0,.39),s=(.155,.12,.10)),ring(.655,.115,.10,.036,k['top']),ring(.33,.152,.118,.028,k['top']),ring(.372,.158,.124,.020,k['shoe']),
-       prim('ball',k['skin'],(0,0,.80),s=(.215,.20,.20)),prim('ball',k['hair'],(0,.045,.835),s=(.236,.205,.212)),prim('ball',k['hair'],(0,.09,.75),s=(.215,.15,.19)),prim('ball',k['skin'],(0,-.205,.765),s=(.022,.022,.02))]
-    for i in range(6): a=-.95+i*.38; h.append(prim('ball',k['hair'],(math.sin(a)*.185,-math.cos(a)*.155,.925-.010*(i%2)),s=(.062,.055,.055)))
-    for s_ in (-1,1): h+=[prim('ball',eye,(s_*.078,-.186,.785),s=(.023,.017,.034)),prim('ball',white,(s_*.078+.008,-.203,.798),s=(.007,.005,.008),n=8),prim('ball',cheek,(s_*.125,-.160,.735),s=(.036,.016,.022))]
-    q=random.Random(3)
-    for i in range(60):
-        a=q.uniform(-math.pi,math.pi); e=q.uniform(.1,1.0); c=Vector((0,.03,.83)); d=Vector((math.sin(a)*math.sin(e*1.45),math.cos(a)*math.sin(e*1.45),math.cos(e*1.45)))
-        if d.y<-.40 and d.z<.50: continue
-        p=c+Vector((d.x*.232,d.y*.208,d.z*.212)); g=(Vector((0,0,-1))+d*d.z).normalized(); h.append(rope(hl,[p-g*.05,p+d*.012,p+g*.07,p+g*.13-d*.004],[.012,.034,.028,.003]))
-    up=group(h,Matrix.Translation((0,0,bob))); return group(o+[up],M)
 KINDS=dict(fox=('trot','run'),wolf=('trot','run'),cat=('walk','run','trot'),rabbit=('hop','run'),bird=('hop','fly'))   # the pal sheets' own order of gaits
 def coat(kind):
     """A fur (or feathers) to each region of the model; its part is the colour ROLE data/rig3d/<kind>.json gives that region."""
@@ -65,7 +39,7 @@ def sheet(name,cw,ch,foot,scale,poses,make,lean):
     for i,p in enumerate(poses):
         for j,d in enumerate(DIRS):
             col,row=i%WRAP,j+len(DIRS)*(i//WRAP); c=X*((col+.5)*cw-nx*cw/2)+UP*(ny*ch/2-(row+1)*ch+foot); M=Matrix.Translation(c)@Matrix.Rotation(math.radians(-lean),4,'X')@Matrix.Rotation(math.radians(d),4,'Z')@Matrix.Scale(scale,4)
-            if name!='you' and i in hold: o=bpy.data.objects.new(name,hold[i]); bpy.context.collection.objects.link(o); o.matrix_world=M     # (the same animal, turned)
+            if i in hold: o=bpy.data.objects.new(name,hold[i]); bpy.context.collection.objects.link(o); o.matrix_world=M     # (the same animal, turned)
             else: hold[i]=getattr(make(M,p),'data',None)
     s.render.resolution_x,s.render.resolution_y=round(nx*cw*TEX),round(ny*ch*TEX); s.cycles.use_denoising=False; s.cycles.max_bounces=0
     vl=bpy.context.view_layer; vl.use_pass_normal=vl.use_pass_diffuse_color=True; cam(BACK*60,(E_,0,0),ortho=max(nx*cw,ny*ch)); T_=os.environ.get('TAG',''); g=exr(OUT+'/f'+T_)
@@ -133,9 +107,8 @@ def portal(M,_):
 STONE_=('stone','dark','pale'); door_=lambda k:(STONE_,slab(k),(2.42,4.86,.12),[None])
 PIECES=dict(portal=(STONE_+('leaf',),portal,(1.90,2.24,.36),[None]),door_threshold=door_('threshold'),door_cistern=door_('cistern'),door_hall=door_('hall'),nook=(STONE_+('root',),choked,(2.96,4.70,.24),[None]),plate=(STONE_,plate,(1.96,1.50,.70),[0,1]),wedge=(STONE_,wedge_,(1.16,.96,.32),[None]),lantern=(('stone','iron','glass'),lantern_,(.98,2.00,.34),[None]),lily=(('leaf','petal','gold'),lily_,(.80,.78,.30),[0,1,2,3]))
 CELL=dict(fox=(1.62,1.24,.33),wolf=(1.72,1.42,.37),cat=(1.42,1.28,.32),rabbit=(1.20,.95,.28),bird=(1.08,1.08,.22))
-who=[a for a in sys.argv[2:] if a in CELL or a in THINGS or a in PIECES or a=='you'][0]          # one figure a run
-if who=='you': sheet('you',.98,1.70,.22,1.3,[None]+[i/8 for i in range(8)],me,20)
-elif who in PIECES:
+who=[a for a in sys.argv[2:] if a in CELL or a in THINGS or a in PIECES][0]          # one figure a run
+if who in PIECES:
     PAIRS.clear(); from stonework import *; s=bpy.context.scene; s.cycles.samples=48 if FULL else 12; PARTS[who]=list(PIECES[who][0]); DIRS=(0,); grey=lambda a,b,**k:rich(a,b,None,scale=1.1,crack=.4,**k)
     THING={n:part(who,n,dict(stone=lambda:grey('9aa19c','6d746f'),dark=lambda:grey('6a706c','474d49'),pale=lambda:grey('b4bab5','8a918c'),iron=lambda:dye(.6,'N',20,.4),glass=lambda:flat(),root=lambda:dye(.5,'N',14,1.),leaf=lambda:dye(.7,'N',20,.3),petal=lambda:dye(.92,'N',12,.1),gold=lambda:flat())[n]()) for n in PARTS[who]}
     sheet(who,*PIECES[who][2],1.,PIECES[who][3],PIECES[who][1],0)

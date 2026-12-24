@@ -356,7 +356,12 @@ func anchor_y(name: String) -> float:
 	var y: float = a.get(name, {"hand": 8.0, "shoulder": 15.0, "top": 26.0}.get(name, 0.0))
 	if String(_seat_spec().get("pose", "")) == "sit":
 		y -= float(a.get("sit", 0.0)) + SpriteActor.SIT_DROP
-	return -y - _seat_lift()
+	return -y * _larger() - _seat_lift()
+
+
+## How much larger than their sheet they're drawn: a world painted by light draws everyone a little larger (LitFigure).
+func _larger() -> float:
+	return LitFigure.PERSON if has_meta("lit_body") else 1.0
 
 
 ## Where one of the figure's parts is drawn (CharacterAnchors): the feet stand on the origin; sat on a seat, the
@@ -378,7 +383,7 @@ func anchor(name: String) -> Vector2:
 ## side (someone facing left is drawn as facing right, mirrored, so there it stands in for their left).
 func hand() -> Vector2:
 	if _sheet == null or _shown.is_empty() or int(_shown[3]) != 1:
-		return Vector2(-5.0, anchor_y("hand"))
+		return Vector2(-5.0 * _larger(), anchor_y("hand"))
 	return _in_picture(_sheet.hand(_shown[0], _shown[1]))
 
 
@@ -392,7 +397,7 @@ func _in_picture(p: Vector2) -> Vector2:
 		p.x = -p.x
 	if _shown[4] == "sit":
 		p.y += SpriteActor.SIT_DROP
-	return p - Vector2(0, _seat_lift())
+	return p * _larger() - Vector2(0, _seat_lift())
 
 
 ## Whether they face straight away from us: only then is what's in their hand behind them.
@@ -493,3 +498,8 @@ func avatar_layers() -> Array:
 ## drawn with. { layers: Array, shown: Array, sit: Dictionary }; layers is empty until there's something to mirror.
 func reflection_pose() -> Dictionary:
 	return { "layers": _avatar_layers, "shown": _shown, "sit": _seat_spec() }
+
+
+## Which size of sheet that picture is from ("": none yet).
+func sheet_size() -> String:
+	return _sheet.plan.size_name if _sheet != null else ""

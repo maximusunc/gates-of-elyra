@@ -813,6 +813,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`ThreadGround`, `assets/thread_ground.gdshader`; `ground` render `"thread"`; hedges must stand on a square grid); everyone redrawn
 > by the same step (`actor_look.thread`, `assets/thread_actor.gdshader`). Art is built only of single stitches (`tools/threadart/`),
 > `@3x` in `assets/sprites/thread/`, from `tools/gen_maze_thread.py`. Look with `tests/shot_maze.gd`.
+> **The Ruin is painted by light**, and isn't pixel art under a texture: every room is baked from 3D, and its shader adds up the room's fixed
+> lights as the world has them now (`LitHalls`, `LitRoom`, `assets/ruin_light/`; made by `tools/ruin3d/`), over the pixel Ruin, which runs on
+> underneath and is the fallback. You are your own 3D model, lit by the room (`LitFigure`, from a "lit" sheet by `PlayerSheets`). Developer
+> mode's menu shows the pixel one. Look with `tests/shot_lit_ruin.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

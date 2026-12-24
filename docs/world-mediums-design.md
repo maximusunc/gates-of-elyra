@@ -198,7 +198,7 @@ A **mille-fleurs tapestry**, the old kind strewn with little flowers, because th
 - **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
   the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.
 
-## The Ruin, painted by light: THE WHOLE WORLD, waiting for the owner
+## The Ruin, painted by light: THE WHOLE WORLD, and what players get
 
 The owner turned down the engraving (below): it lost the Ruin's dark, moody grey and green, and it showed a pattern in the worlds so
 far: **pixel art with an overlay that changes the texture, not a display of its own**. So a medium now has to decide a world's shapes,
@@ -206,11 +206,12 @@ light, space and movement, and you and your companion are made for that world, n
 
 Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks. A
 test room, then the real Gallery, ran smoothly on their phone, and they asked for the rest. **All of the Ruin is now built:** the wood, the
-broken arch, nine halls and the five side rooms. **It is behind a switch and off:** players still get the pixel Ruin, and the pictures are
-left out of every export (`export_presets.cfg`) until the owner says the Ruin should change over.
+broken arch, nine halls and the five side rooms. On 2026-12-24, with the players' 3D model in the
+game, the owner said to put it live: **it's what everyone gets**. The pixel Ruin still runs underneath, and is what you see if its pictures
+can't be fetched.
 
-See it: in Developer mode, Menu, Developer, "The Ruin in new light" while you're in the Ruin (or start the game with `-- --lit`).
-Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.gd -- <dir> --lit [scene ...]`.
+To see the pixel one: in Developer mode, Menu, Developer, "The Ruin in pixel art" while you're in the Ruin (or start the game with `-- --pixel`).
+Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.gd -- <dir> [scene ...]`.
 
 - **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each of a
   room's fixed lights (eight at most: the day, the sky, torches, sconces, the brazier, a Rite's glow) does to it was worked out ahead,
@@ -220,8 +221,12 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   pillars and people, a friend's too; and the daylight that goes round the Grove.
 - **Standing water is a true mirror** of the wall, the flames and whoever stands by it.
 - **Everyone is a 3D model seen by the same camera**, hidden by whatever stands in front. The animals are the game's own
-  (`art-src/rig3d`). Their sheets have no colours in them, only which PART each bit is, so every coat comes out of one sheet. The
-  person is a **stand-in** in each player's own colours, until the players' own rig can be drawn this way.
+  (`art-src/rig3d`). Their sheets have no colours in them, only which PART each bit is, so every coat comes out of one sheet. 
+- **A person is the players' own model**, in their own look: every kind, slider, hairstyle and outfit, running, sitting, fishing. `PlayerSheets`
+  makes them a second sheet in a style called "lit": their plain colours and drawn face in its top half, and in its bottom half which way each
+  bit of them faces, seen by a second camera in the same studio (`PlayerStudio`, `rig3d_person_code.gdshader`). `figure.gdshader` lights them
+  from the two. They keep the proportions and face of the style they chose, but not its lines or patterns (Pixel is drawn as Soft): here the
+  room does the shading. `LitFigure` shows whichever picture `PlayerView` picked. People are drawn 1.3 times their usual size, like the animals.
 - **What moves in play is drawn the same way** (`figures.py`, `PIECES`): the wards' doors, which sink into the floor, the Warren's blocked
   gaps, plates that go down, the wedge, the lantern, the lilies, the portals.
 - **How it sits in the world:** `LitHalls` (`scripts/presentation/lit_halls.gd`) lies over the whole pixel world, which carries on
@@ -234,15 +239,17 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   (add `look` for one quick picture), `figures.py` the people, animals and pieces, `pack.py` writes `assets/ruin_light/`. A full bake
   takes 8 to 15 minutes a room. `tools/ruin3d/demo/` builds a page to try it on a phone with no server.
 - **Tests:** `test_lit_room`, `smoke_lit_ruin`.
-- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still pixel.
-  The person has one body: no hairstyles, sliders, outfits, sitting or fishing poses.
+- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still
+  drawn as elsewhere (a lantern does light the room round you). People's own model is seen from 20 degrees up and the room from 47, so they
+  look a little more upright than the animals.
 - **Cost** (measured on a desktop, at 640x360, walking through all of it): about 0.6 ms of script a frame (3.7 ms in the worst hundredth,
   as a room's pictures come in); 150 to 180 MB of graphics memory over the pixel Ruin at the worst spot (`GONE` keeps it there: rooms far
   behind you are let go). All its pictures are about 40 MB to download. The Gallery alone ran at 60 frames a second on the owner's phone;
   the whole Ruin has not been measured on one.
 - **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
   the floor; `pack.py` sees to it and `test_lit_room` checks.
-- **Before it goes live:** the owner's word; the pictures measured into the Ruin's own pack (`tools/packs/audit_world.gd` has to turn it on).
+- **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
+  (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...), fetched the first time you go there and kept.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

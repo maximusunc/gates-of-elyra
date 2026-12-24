@@ -129,7 +129,7 @@ func configure(data: Dictionary) -> void:
 	_build_grove()
 	_build_post()
 	_build_seats(data.get("seats", []))
-	if (DevMode.on and DevMode.lit_ruin) or OS.get_cmdline_user_args().has("--lit"):
+	if not (DevMode.on and DevMode.pixel_ruin) and not OS.get_cmdline_user_args().has("--pixel"):
 		show_lit(true)
 	_acc = TICK
 
@@ -1242,12 +1242,12 @@ class LitStones extends Node2D:
 func lit_label() -> String:
 	if not LitHalls.ready_for(LitHalls.RUIN):
 		return ""
-	return "The Ruin as it was (dev)" if _lit != null else "The Ruin in new light (dev)"
+	return "The Ruin in pixel art (dev)" if _lit != null else "The Ruin painted by light (dev)"
 
 
 func toggle_lit() -> void:
 	show_lit(_lit == null)
-	DevMode.remember_lit_ruin(_lit != null)
+	DevMode.remember_pixel_ruin(_lit == null)
 
 
 func put_lit_away() -> void:

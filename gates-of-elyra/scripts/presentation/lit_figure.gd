@@ -5,12 +5,14 @@ extends Node2D
 ## Whatever else their node draws or holds (an emote, a lantern) goes on over it.
 ##
 ## A sheet (tools/ruin3d/figures.py) has no colours in it, only which PART each bit is, so an animal's coat and everyone's own clothes
-## are a handful of colours handed to the shader. The person is a stand-in until the players' own rig can be drawn this way.
-## The companion's pose comes from PalSprite (it asks `lit_body` instead of drawing); a player's is worked out here. Presentation only.
+## are a handful of colours handed to the shader. The companion's pose comes from PalSprite (it asks `lit_body` instead of drawing).
+##
+## A PERSON is the players' own 3D model: a "lit" sheet of their look (PlayerSheets, PlayerStudio) holds their plain colours and which
+## way each bit of them faces, laid out picture for picture as the sheet they'd otherwise be drawn from, so it shows whatever they're
+## doing there: running, sitting, fishing. Presentation only.
 
 const DIR := "res://assets/ruin_light/"
-const STRIDE := 1.55                   # how far one stride of the person carries them, in units
-const TURN := 12.0
+const PERSON := 1.3                    # how much larger than elsewhere a person is drawn here (the companions are too)
 ## Things lying about to be picked up that have a sheet of their own, and their parts' colours.
 ## And the pieces of the Ruin that move or change as you play (its doors, plates, the lantern, lilies), in its own stone.
 const STONE := { "stone": "#748179", "dark": "#8a988e", "pale": "#8b978b", "root": "#5a4a38" }
@@ -27,11 +29,13 @@ var mat: ShaderMaterial
 var room: LitRoom
 var _body: Sprite2D
 var _mirror: Sprite2D
-var _stride := 0.0
-var _was := Vector2.INF
-var _face := Vector2.DOWN
 var _coat := ""
 var _look := {}
+var _size := ""
+var _sheet: PlayerSheets.Sheet = null      # a person's
+var _coming: PlayerSheets.Sheet = null     # ...and their next, until it has something to show
+var _shown: Array = []
+var _drawn := -1
 var _ghost := 0.0
 var _rows := 5
 
@@ -154,21 +158,6 @@ static func coat(species: String, variant: int) -> Dictionary:
 	return all[clampi(variant, 0, all.size() - 1)] if not all.is_empty() else {}
 
 
-## A person's own colours, for the stand-in's parts.
-static func clothes(look: Dictionary) -> Dictionary:
-	var skin := Color(str(look.get("skin", "#e8b090")))
-	return { "skin": skin.to_html(false), "hair": look.get("hair_color", "#7a4b2c"), "top": look.get("top_color", "#cf4a2c"),
-		"bottom": look.get("bottom_color", "#46658c"), "shoes": look.get("shoes", "#6a452c"), "accent": look.get("accent", "#caa040"),
-		"eye": "#191419", "white": "#ffffff", "cheek": skin.lerp(Color("#d8604c"), 0.35).to_html(false) }
-
-
-## Which row of a sheet a facing is, and whether it is turned over: rows go from facing you round by the right to facing away.
-static func row_of(face: Vector2) -> Array:
-	var a := absf(rad_to_deg(Vector2(absf(face.x), face.y).angle() - PI * 0.5))
-	var row := clampi(roundi(a / 45.0), 0, 4)
-	return [row, face.x < -0.05 and row > 0 and row < 4]
-
-
 ## A pal sheet's column (8 of a gait, 16 of standing about, then its other gaits) in ours, which keeps every other standing one.
 static func column_of(col: int) -> int:
 	if col < 8:
@@ -206,20 +195,76 @@ func pose_animal(col: int, row: int, flip: bool, lift: Vector2, squash: float) -
 	_show(column_of(col), row, flip, lift, 1.0 + squash)
 
 
-func _process(delta: float) -> void:
-	var a := get_parent() as Node2D
-	var p := a as PlayerView
+func _process(_delta: float) -> void:
+	var p := get_parent() as PlayerView
 	if p == null:
 		return
-	_wear("you")
-	if p.look() != _look:
+	var size := p.sheet_size()
+	if size != "" and (p.look() != _look or size != _size):
 		_look = p.look()
-		_paint(clothes(_look))
-	if _was != Vector2.INF:
-		_stride = fposmod(_stride + minf(a.position.distance_to(_was), 12.0) / (STRIDE * LitRoom.UNIT), 1.0)
-	_was = a.position
-	var f := p.facing()
-	if f.length() > 0.01:
-		_face = Vector2.from_angle(rotate_toward(_face.angle(), f.angle(), TURN * delta))
-	var r := row_of(_face)
-	_show(0 if p.velocity.length() < SpriteActor.MOVE_GATE else 1 + int(_stride * 8.0) % 8, r[0], r[1], Vector2.ZERO)
+		_size = size
+		PlayerSheets.release(_coming)
+		_coming = PlayerSheets.acquire(_look, "lit", size, p.is_local())
+	if _coming != null and _coming.done > 0 and (_sheet == null or _coming.whole()):
+		PlayerSheets.release(_sheet)
+		_sheet = _coming
+		_coming = null
+		_put_on()
+	var pose := p.reflection_pose()
+	if _sheet != null and (pose["shown"] != _shown or _sheet.done != _drawn) and not (pose["shown"] as Array).is_empty():
+		_shown = pose["shown"]
+		_drawn = _sheet.done
+		_show_person(_shown, pose["sit"])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		PlayerSheets.release(_coming)
+		PlayerSheets.release(_sheet)
+		_coming = null
+		_sheet = null
+
+
+## A person's new sheet.
+func _put_on() -> void:
+	who = "you"
+	_drawn = -1
+	var k := PERSON / _sheet.plan.density
+	for s: Sprite2D in [_body, _mirror]:
+		s.texture = _sheet.texture
+		s.region_enabled = true
+		s.region_filter_clip_enabled = true
+		s.scale = Vector2(k, k if s == _body else -k)
+	mat.set_shader_parameter("dressed", 1.0)
+
+
+## One picture of it (SpriteActor.pick), as SpriteActor._draw_player would put it, only larger.
+func _show_person(shown: Array, sit: Dictionary) -> void:
+	var plan := _sheet.plan
+	var col: int = shown[0]
+	var wide: int = shown[3]
+	var action: String = shown[4]
+	if not _sheet.shows(col):      # not this picture yet: they stand
+		col = 0
+		wide = 1
+		action = "idle"
+	var cell := Vector2(plan.cell * plan.density)
+	var region := Rect2(Vector2(col, shown[1]) * cell, Vector2(cell.x * wide, cell.y))
+	var top := (plan.foot - PlayerSheetPlan.SOLE) * plan.density - cell.y
+	var lift := 0.0
+	if not sit.is_empty():
+		var clip := float(sit.get("pose_clip", 0))
+		var drop := PlayerSheetPlan.SOLE
+		if action == "sit":
+			drop = SpriteActor.SIT_DROP
+			clip += 3.0 if clip > 0.0 else 0.0
+		region.size.y -= minf(clip * plan.density, cell.y - 1.0)
+		top += drop * plan.density
+		lift = -float(sit.get("pose_lift", 0.0))
+	for s: Sprite2D in [_body, _mirror]:
+		s.region_rect = region
+		s.offset = Vector2(-region.size.x * 0.5, top)
+		s.flip_h = shown[2]
+	_body.position = Vector2(0, lift)
+	_mirror.position = Vector2(0, -lift)
+	mat.set_shader_parameter("flip", -1.0 if shown[2] else 1.0)

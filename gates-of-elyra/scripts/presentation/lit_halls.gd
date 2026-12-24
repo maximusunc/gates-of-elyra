@@ -44,6 +44,7 @@ var _black: ColorRect
 var _dark: ColorRect
 var _carried: ColorRect
 var _shaft: ColorRect
+var _lantern := false                      # ...and it's a lantern's, which draws itself
 var _flame := Vector4(0, 0, 0, 0)          # the carried flame: world px, height px, strength
 var _t := 0.0
 var _dip := 1.0
@@ -51,7 +52,7 @@ var _wait := 0
 
 
 static func ready_for(some: Array) -> bool:
-	return not some.is_empty() and ResourceLoader.exists(LitRoom.DIR + "room.gdshader") and LitFigure.has("you") \
+	return not some.is_empty() and ResourceLoader.exists(LitRoom.DIR + "room.gdshader") and LitFigure.has("fox") \
 		and some.all(func(n: String) -> bool: return FileAccess.file_exists(LitRoom.DIR + n + ".json"))
 
 
@@ -296,7 +297,8 @@ func _swirl(tint: Color) -> ColorRect:
 	return r
 
 
-## The nearest flame to you: a companion's, or one that stands by itself.
+## The nearest flame to you: a companion's, one that stands by itself, or the light in someone's lantern (a softer one, so a flame
+## near you comes first).
 func _update_flame(delta: float) -> void:
 	var best := INF
 	var held: Array = []
@@ -305,6 +307,14 @@ func _update_flame(delta: float) -> void:
 		if d < best:
 			best = d
 			held = f
+	_lantern = false
+	for who: Node2D in [_you] + actors.call():
+		if who is PlayerView and who.position.distance_to(_you.position) + 120.0 < best:
+			for c in who.get_children():
+				if c is LanternView and (c as LanternView).visible:
+					best = who.position.distance_to(_you.position) + 120.0
+					held = [who.position, 9.0, 0.62]
+					_lantern = true
 	if held.is_empty():
 		_flame.w = move_toward(_flame.w, 0.0, delta * 3.0)
 		return
@@ -355,7 +365,7 @@ func _tick(delta: float) -> void:
 		for f in d.values():
 			if is_instance_valid(f):
 				(f as LitFigure).relight()
-	_carried.visible = _flame.w > 0.02
+	_carried.visible = _flame.w > 0.02 and not _lantern
 	if _carried.visible:
 		var side := LitRoom.flame_side(0.17)
 		_carried.position = Vector2(_flame.x, _flame.y - _flame.z) - Vector2(side * 0.5, side * 0.62)

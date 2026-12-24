@@ -24,8 +24,8 @@ var on := false
 var debug_readout := false
 var inside_view := false
 var companion_drawn := ""
-## The Ruin painted by light (LitHalls), to try it: remembered only while dev mode is on.
-var lit_ruin := false
+## The Ruin in its older pixel art instead of painted by light (LitHalls): remembered only while dev mode is on.
+var pixel_ruin := false
 
 
 func _ready() -> void:
@@ -34,7 +34,7 @@ func _ready() -> void:
 	debug_readout = bool(s.get("dev_debug_readout", false))
 	inside_view = bool(s.get("dev_inside_view", false))
 	companion_drawn = str(s.get("dev_companion_drawn", ""))
-	lit_ruin = bool(s.get("dev_lit_ruin", false))
+	pixel_ruin = bool(s.get("dev_pixel_ruin", false))
 
 
 func set_on(value: bool) -> void:
@@ -74,11 +74,11 @@ func remember_companion_drawn(how: String) -> void:
 	_save()
 
 
-## The lit Gallery was switched on or off by hand; remember it (only while dev mode is on).
-func remember_lit_ruin(value: bool) -> void:
-	if not on or value == lit_ruin:
+## The Ruin was put back in pixel art, or in its new light, by hand; remember it (only while dev mode is on).
+func remember_pixel_ruin(value: bool) -> void:
+	if not on or value == pixel_ruin:
 		return
-	lit_ruin = value
+	pixel_ruin = value
 	_save()
 
 
@@ -89,5 +89,5 @@ func _save() -> void:
 	s["dev_debug_readout"] = debug_readout
 	s["dev_inside_view"] = inside_view
 	s["dev_companion_drawn"] = companion_drawn
-	s["dev_lit_ruin"] = lit_ruin
+	s["dev_pixel_ruin"] = pixel_ruin
 	SaveStore.save_json(SETTINGS_PATH, s)

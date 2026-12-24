@@ -152,7 +152,21 @@ def companion_form_globs(work):
             if entry.get("form", True) is not False]
 
 
-def plan(seen, config, pins):
+def listed_files(work, config):
+    """{slug: [res:// path, ...]}: the art packs.json lists by hand for a world (see "listed" there)."""
+    out = {}
+    for slug, globs in config.get("listed", {}).items():
+        found = {p for g in globs for p in work.glob(g.removeprefix("res://"))
+                 if p.is_file() and p.suffix not in (".import", ".uid")}
+        if not found:
+            fail(f"packs.json lists art for '{slug}' that isn't there: {globs}")
+        # pictures first; the .json files that say it's all there go last
+        out[slug] = ["res://" + p.relative_to(work).as_posix()
+                     for p in sorted(found, key=lambda p: (p.suffix == ".json", p.name))]
+    return out
+
+
+def plan(seen, config, pins, listed, size_of):
     """Decide where every observed file lives.
 
     Returns (packs, world_packs):
@@ -165,8 +179,9 @@ def plan(seen, config, pins):
     others = {w: files for w, files in seen.items() if w not in base_worlds}
 
     owners = {}
+    by_hand = {path for files in listed.values() for path in files}
     for world, files in others.items():
-        for path in files:
+        for path in files - by_hand:
             owners.setdefault(path, []).append(world)
 
     packs = {}
@@ -184,6 +199,19 @@ def plan(seen, config, pins):
     for pack_id, entry in sorted(packs.items()):
         for world in entry["worlds"]:
             world_packs.setdefault(world, []).append(pack_id)
+
+    most = float(config.get("listed_pack_mb", 8)) * 1e6
+    for world, files in sorted(listed.items()):
+        n, room = 0, 0.0
+        for path in files:
+            size = size_of(path)
+            if n == 0 or size > room:
+                n, room = n + 1, most
+                pack_id = f"{world}-more-{n}"
+                packs[pack_id] = {"worlds": [world], "files": []}
+                world_packs.setdefault(world, []).append(pack_id)
+            packs[pack_id]["files"].append(path)
+            room -= size
     return packs, world_packs
 
 
@@ -229,7 +257,7 @@ def build_pack(godot, work, scratch, pack_id, files, out_packs):
     digest = sha256_of(tmp)
     final = out_packs / f"{pack_id}.{digest[:12]}.pck"
     shutil.move(str(tmp), final)
-    probe = next((f for f in files if f.endswith(".png")), files[0])
+    probe = next((f for f in files if f.endswith((".png", ".webp"))), files[0])
     return {
         "url": f"packs/{final.name}",
         "bytes": final.stat().st_size,
@@ -270,13 +298,14 @@ class _PackServer(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins):
+def verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins, listed):
     """Run every world from the EXPORTED base, fetching its packs the way a player's client does.
 
     Each world is built with the real AssetPacks code (ask the server which packs it needs, download,
     check the hash, mount) against a local stand-in for the server, and must then load the same art
     the source project did. Pinned files are left out of the comparison: they live in the base so
     they can't go missing, and some (the companion's animal sheets) are chosen at random each run.
+    Listed ones (packs.json) are loaded bit by bit, so which came in this time varies: some must have.
     """
     empty = scratch / "empty-cwd"
     empty.mkdir(exist_ok=True)
@@ -295,8 +324,13 @@ def verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins):
                             cwd=empty, timeout=300, check=False, env=env)
             def unpinned(paths):
                 return {p for p in paths if not any(fnmatch.fnmatch(p, pin) for pin in pins)}
+            by_hand = set(listed.get(slug, []))
             got = unpinned(loaded_assets(out))
             want = unpinned(seen[slug])
+            if by_hand and not got & by_hand:
+                bad += 1
+                log(f"  FAIL {slug}: none of the art listed for it was used")
+            got, want = got - by_hand, want - by_hand
             needs = bool(world_packs.get(slug))
             if "AUDIT_DONE" not in out or got != want or (needs and "PACKS_OK" not in out):
                 bad += 1
@@ -343,13 +377,14 @@ def main():
         log(">> Importing assets (scratch copy)")
         godot.run(["--path", work, "--import"], cwd=work)
 
-        packs, world_packs, seen, specs, pins = {}, {}, {}, {}, []
+        packs, world_packs, seen, specs, pins, listed = {}, {}, {}, {}, [], {}
         if not args.monolithic:
             specs = world_specs(scratch)
             log(">> Auditing which art each world loads")
             seen = audit(godot, work, specs)
             pins = list(config.get("pin_base", [])) + companion_form_globs(work)
-            packs, world_packs = plan(seen, config, pins)
+            listed = listed_files(work, config)
+            packs, world_packs = plan(seen, config, pins, listed, lambda p: (work / p.removeprefix("res://")).stat().st_size)
 
         excluded = [p.replace("res://", "", 1) for entry in packs.values() for p in entry["files"]]
         write_presets(work, excluded)
@@ -381,7 +416,7 @@ def main():
 
         if packs and not args.skip_verify:
             log(">> Verifying: every world from the exported base + its packs")
-            if not verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins):
+            if not verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins, listed):
                 fail("a packed world loaded different art than the source project (see above). "
                      "The export in the output directory is NOT safe to deploy.")
         log(">> Done")

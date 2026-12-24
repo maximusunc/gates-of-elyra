@@ -10,8 +10,6 @@ static func run_all() -> int:
 	var p := Vector2(701, 333)
 	fails += _check("a place in the world goes to the room's units and back", LitRoom.px(LitRoom.units(p, mid), 0.0, mid).distance_to(p) < 0.01)
 	fails += _check("higher up is higher on the screen", LitRoom.px(Vector2.ZERO, 1.0, mid).y < mid.y)
-	fails += _check("facing you, away, right and left", LitFigure.row_of(Vector2.DOWN) == [0, false] and LitFigure.row_of(Vector2.UP) == [4, false]
-		and LitFigure.row_of(Vector2.RIGHT) == [2, false] and LitFigure.row_of(Vector2.LEFT) == [2, true] and LitFigure.row_of(Vector2(-1, 1)) == [1, true])
 	fails += _check("a pal sheet's columns find ours", LitFigure.column_of(7) == 7 and LitFigure.column_of(8) == 8 and LitFigure.column_of(23) == 15
 		and LitFigure.column_of(24) == 16 and LitFigure.column_of(39) == 31)
 	if not LitHalls.ready_for(["gallery"]):

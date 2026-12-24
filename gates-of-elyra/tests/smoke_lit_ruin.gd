@@ -43,9 +43,8 @@ func _run() -> void:
 			ru = d
 	var you: PlayerView = _world._player
 	var pet: CompanionView = _world._companion
-	_ok(ru != null and ru.lit_halls() == null, "the pixel Ruin is what you get by default")
-	_ok(ru.lit_label() != "", "developer mode offers it here")
-	ru.show_lit(true)
+	_ok(ru != null and ru.lit_halls() != null, "it's what everyone gets")
+	_ok(ru.lit_label() != "", "developer mode offers the pixel one here")
 	var lit: LitHalls = ru.lit_halls()
 	pet.instruct_form("fox", 0)
 	you.position = Vector2(700, 480)
@@ -57,6 +56,14 @@ func _run() -> void:
 	_ok(you.has_meta("lit_body") and you.z_index == LitHalls.Z_WHO, "you're drawn its way, over it")
 	_ok(pet.has_meta("lit_body"), "so is your companion")
 	_ok((_world.get_node("DayTint") as CanvasModulate).color == Color.WHITE, "the pixel gloom isn't laid over it")
+	var me := you.get_meta("lit_body") as LitFigure
+	you._process(0.016)
+	me._process(0.016)
+	for n in 400:
+		PlayerSheets._node.next()
+	me._process(0.016)
+	_ok(me.who == "you" and me._sheet != null and me._sheet.plan.size_name == you.sheet_size(), "in your own look, from a sheet that holds what your usual one does")
+	_ok(me._shown == you.reflection_pose()["shown"], "doing what you're doing")
 	for sp in ["wolf", "cat", "rabbit", "bird", "fox"]:
 		pet.instruct_form(sp, 0)
 		(pet.get_meta("lit_body") as LitFigure).pose_animal(9, 2, false, Vector2.ZERO, 0.0)
