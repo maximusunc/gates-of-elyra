@@ -13,7 +13,13 @@ var _eye: CanvasLayer
 var _buttons: Array[Button] = []
 var _fps: Label
 var _spec: Dictionary
-var _light := OS.get_cmdline_user_args().has("light")      # (the page's "Start light": no eye to begin with, nobody redrawn)
+var _by_steps := OS.get_cmdline_user_args().has("steps")      # (the page's "Step by step": one thing at a time, each named on screen)
+var _said: Label
+var _at := 0
+var _clock := 0.0
+
+const EACH := 5.0      # seconds a step
+const STEPS := ["the garden from above", "the ant's view", "you and your companion redrawn", "the lenses", "you, drawn live from the 3D model"]
 
 
 ## Tells the page how far it has got, so that if it's closed on us the page can say where.
@@ -26,8 +32,7 @@ func _ready() -> void:
 	DevMode.on = true
 	_step("building the garden")
 	_spec = AntSpec.patched()
-	if _light:
-		_spec["art"].erase("actor_look")
+	_ready_made_you()
 	Net.prime_world_spec(ID, _spec)
 	WorldRouter.current_world = ID
 	WorldRouter.arrival_portal_id = ""
@@ -36,9 +41,42 @@ func _ready() -> void:
 	add_child(_world)
 	Net.emit_signal("world_spec_unchanged", ID)
 	Net._my_id = "me"
+	if _by_steps:
+		_world._perspective.set_on(false)
+		_redrawing(false)
 
 
-func _process(_delta: float) -> void:
+## You from a picture made ahead (one of the Bazaar's people), so the live 3D model isn't needed. PlayerSheets hands out whatever sheet
+## it has under a look's key, so this puts one there.
+func _ready_made_you() -> void:
+	var made := PlayerSheets.acquire(WorldData.load_json("res://tools/antart/demo/you.json"), "soft", "people")
+	if PlayerSheets._node != null:
+		push_warning("demo: you.json is not one of the people drawn ahead (assets/sprites/rig_baked)")
+	var mine := PlayerLook.clean(PlayerLook.starter())
+	PlayerSheets._sheets["full|%s|%s" % [mine.get("style", "soft"), JSON.stringify(mine, "", true)]] = made
+
+
+func _redrawing(yes: bool) -> void:
+	ScratchLook._instance().set_process(yes)
+
+
+func _next_step() -> void:
+	_at += 1
+	if _at > STEPS.size():
+		_said.text = "All five steps worked."
+		return
+	_said.text = "Step %d of 5: %s" % [_at, STEPS[_at - 1]]
+	_step(_said.text)
+	match _at:
+		2:
+			_world._perspective.set_on(true)
+			_ground()
+		3: _redrawing(true)
+		4: _choose(2)
+		5: _world._player.apply_look(PlayerLook.clean({"style": "soft", "top_colour": "#c0563f"}))
+
+
+func _process(delta: float) -> void:
 	_frames += 1
 	if _frames == 2:
 		_step("drawing the first pictures")
@@ -46,10 +84,15 @@ func _process(_delta: float) -> void:
 		_step("putting you in the garden")
 		_begin()
 		_step("drawing you and the garden")
-	elif _frames == 90:
+	elif _frames == 90 and not _by_steps:
 		_step("walking about")
-	elif _frames == 900:
+	elif _frames == 900 and not _by_steps:
 		_step("")
+	if _by_steps and _frames > 6 and _at <= STEPS.size():
+		_clock += minf(delta, 0.5)
+		if _clock >= EACH:
+			_clock = 0.0
+			_next_step()
 	if _frames > 6 and _frames % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 
@@ -62,17 +105,25 @@ func _begin() -> void:
 	_world._player.position = Vector2(-20, 700)
 	c.position = Vector2(16, 690)
 	_world._camera.snap_to(_world._player.position)
-	AntGround.dress(_world._perspective, _spec)
 	_eye = AntGround.eye()
 	_world.add_child(_eye)
 	_world.move_child(_eye, _world.get_node("Vignette").get_index())
+	if not _by_steps:
+		_ground()
+	_row()
+	_choose(4 if _by_steps else 2)
+	if _by_steps:
+		_next_step()
+
+
+## The soil and everyone's scent on it (the ground is there only while the view is the ant's).
+func _ground() -> void:
+	AntGround.dress(_world._perspective, _spec)
 	var scent := ScentTrail.new()
 	scent.view = _world._perspective
 	_world._perspective.ground_layer().add_child(scent)
 	scent.follow(_world._player, Color(1.0, 0.45, 0.78))
-	scent.follow(c, Color(1.0, 0.80, 0.35))
-	_row()
-	_choose(4 if _light else 2)
+	scent.follow(_world._companion, Color(1.0, 0.80, 0.35))
 
 
 ## The lens sizes, and how fast it's running.
@@ -86,6 +137,15 @@ func _row() -> void:
 	row.offset_top = 6
 	row.add_theme_constant_override("separation", 4)
 	layer.add_child(row)
+	if _by_steps:
+		_said = Label.new()
+		_said.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_said.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_said.offset_top = -120
+		_said.add_theme_font_size_override("font_size", 22)
+		_said.add_theme_color_override("font_outline_color", Color(0.02, 0.1, 0.17))
+		_said.add_theme_constant_override("outline_size", 9)
+		layer.add_child(_said)
 	var name_ := Label.new()
 	name_.text = "Lenses"
 	row.add_child(name_)

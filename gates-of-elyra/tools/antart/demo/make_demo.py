@@ -10,7 +10,7 @@ a=argparse.ArgumentParser(); a.add_argument('work'); a.add_argument('--godot',de
 shutil.rmtree(P,ignore_errors=True); shutil.copytree(GAME,P,ignore=shutil.ignore_patterns('__pycache__')); PUB.mkdir(parents=True,exist_ok=True)
 gd=bp.Godot(a.godot); gd.run(['--path',P,'--import'],cwd=P,check=False)
 seen=bp.audit(gd,P,{'thimblewick':(P/'tests/world_fixtures/thimblewick.json','audit-thimblewick')})['thimblewick']
-keep=lambda f:not ('/pals/' in f and '@' in f) and (f in seen or any(f.startswith('res://assets/'+q) for q in ('sprites/ant/','rig3d/player','pals/','fonts/','loading/','sprites/items/','sprites/portal_','shaders')) or f.endswith(('.gdshader','.gdshaderinc')))
+keep=lambda f:not ('/pals/' in f and '@' in f) and (f in seen or any(f.startswith('res://assets/'+q) for q in ('sprites/ant/','sprites/rig_baked/26ca3cceb6f13d7c','rig3d/player','pals/','fonts/','loading/','sprites/items/','sprites/portal_','shaders')) or f.endswith(('.gdshader','.gdshaderinc')))
 for f in (P/'tests/world_fixtures').glob('*.json'):
     if f.name!='thimblewick.json': f.unlink()          # (this is the copy)
 drop=[]
