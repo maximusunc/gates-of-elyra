@@ -6,7 +6,7 @@ class_name TestSeatLogic
 const SEATS := [
 	{ "id": "bench_a", "at": [138, 244], "face": [-1, 0] },
 	{ "id": "bench_b", "at": [162, 244], "face": [-1, 0] },
-	{ "id": "edge", "at": [-120, -456], "face": [0, -1], "lift": 3, "clip": 8 },
+	{ "id": "edge", "at": [-120, -456], "face": [0, -1], "pose_lift": 3, "pose_clip": 8 },
 	{ "id": "far", "at": [5000, 5000] },
 	{ "id": "broken" },
 	"junk",
@@ -40,8 +40,7 @@ static func _test_reads_the_spec() -> int:
 	f += _ok(s.size() == 4, "malformed seats are skipped")
 	f += _ok(s.seat(0)["face"].is_equal_approx(Vector2(-1, 0)), "a seat's face is read and normalised")
 	f += _ok(s.seat(3)["face"] == Vector2(0, 1), "a seat with no face looks south")
-	f += _ok(is_equal_approx(s.seat(2)["lift"], 3.0) and s.seat(2)["clip"] == 8, "a seat may give its own lift and clip")
-	f += _ok(is_equal_approx(s.seat(0)["lift"], SeatLogic.LIFT) and s.seat(0)["clip"] == SeatLogic.CLIP, "else the defaults")
+	f += _ok(is_equal_approx(s.seat(2)["pose_lift"], 3.0) and s.seat(2)["pose_clip"] == 8, "a seat may give its own lift and clip")
 	f += _ok(SeatLogic.from_spec(null).is_empty() and SeatLogic.from_spec({}).is_empty(), "no seats list, no seats")
 	var p := SeatLogic.from_spec([
 		{ "id": "hammock", "at": [0, 0], "face": [-1, 0], "pose": "lie", "pose_lift": 2 },

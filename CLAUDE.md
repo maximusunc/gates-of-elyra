@@ -184,8 +184,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `assets/rig3d/player.glb`; it holds every hairstyle, garment, head and extra. The game draws it live, in all five styles (`scripts/presentation/rig3d/`):
 >   `PlayerBody` (the sliders move bones), `PlayerFace`, `PlayerStudio` (a hidden studio: one pose from every direction in one shot, finished by
 >   the style's shader). How it's coloured, sized and paced is `data/rig3d/player.json`. After changing the model or a style, run
->   `tools/rig3d/check_player.py` (live against the scripts). (The 2D rig, `scripts/presentation/rig/RigPerson` and friends, is no longer used and
->   goes once the owner is happy with the new one.)
+>   `tools/rig3d/check_player.py` (live against the scripts). The faces the smooth styles wear are drawn in
+>   `tests/player_faces/face_drawings.gd` and baked by `tests/bake_player_faces.gd`.
 > - **The look** is one flat map, cleaned by the rules in `data/rig/options.json` on both sides (`PlayerLook`,
 >   `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`), kept in `player_looks`, sent with `load`
 >   and `set_look`, and in everyone's identity as the server's own copy. Any colour; everything free for now

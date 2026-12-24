@@ -10,18 +10,16 @@ extends SceneTree
 ##   and, if the bodies aren't named after their styles, "styles": the faces to draw. Per body: a style's own proportions, and the look of the player to draw (its sliders, hair and ears: PlayerBody)
 ## Writes, per body, <name>.what.png (which part, how far away) and <name>.turn.png (which way the surface faces, from the camera), one cell per facing (rows) and column at K times the
 ## sheet's size, and <name>.json: the parts' numbers, and where the head is in every cell, which is what the drawn face
-## is placed by. Also <style>.face.png, the 2D rig's own eyes, mouths and the rest in each style (RigPerson), in tiles (PlayerFace).
+## is placed by. Also <style>.face.png, the eyes, mouths and the rest drawn in each style (FaceDrawings), in tiles (PlayerFace).
 
 const K := 4
 const PX_PER_UNIT := 32.0
 const FPS := 24.0
-const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the 2D rig's units, in the model's
+const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the units the player was measured in (580 to a 40 px cell), in the model's
 const HEAD := Vector3(0.0, 284.7 * 1.06, 4.0) * UNIT      # the middle of the head at rest (elyra_player.py: HEAD)
 const FACE := ["eye_l", "eye_r", "mouth", "nose", "blush_l", "blush_r"]   # the model's own marks for these aren't drawn
 const TILE := PlayerFace.TILE                                         # a face drawing's tile, in head units (a radius is 100)
 const TILE_PX := 2                                        # ...and its pixels a head unit
-const LINES_BOLDER := 1.8
-const EYES_BIGGER := 1.35
 const WHAT := "shader_type spatial;
 render_mode unshaded, cull_back;
 uniform float part;   // which part, 0.3 + 0.7 / 64 a step; how far away, in 128 steps of 3 units and then 128 of a step
@@ -40,7 +38,7 @@ var _cam: Camera3D
 
 
 class _Tris extends Node2D:
-	var painter: RigPainter
+	var painter: FacePainter
 
 	func _draw() -> void:
 		if painter != null and not painter.indices.is_empty():
@@ -192,7 +190,7 @@ func _materials(scene: Node3D, parts: Dictionary) -> Array:
 	return out
 
 
-## The 2D rig's own face, a tile a feature (PlayerFace: which column is what), a row a view (front, side). Each tile's middle
+## The drawn faces, a tile a feature (PlayerFace: which column is what), a row a view (front, side). Each tile's middle
 ## is the feature's own middle (PlayerFace.marks knows where that is on the head).
 func _faces(out: String, styles: Array) -> void:
 	var drawn := await draw_faces(root, styles)
@@ -210,19 +208,18 @@ static func draw_faces(under: Node, styles: Array) -> Dictionary:
 	vp.add_child(tris)
 	under.add_child(vp)
 	for name in styles:
-		var c := RigCanvas.new(RigParts.style(name), TILE * PlayerFace.COLUMNS, TILE * 2)
+		var c := FaceCanvas.new(PlayerStyles.style(name))
 		for row in 2:
 			for col in PlayerFace.COLUMNS:
 				var at := Transform2D(0.0, Vector2((col + 0.5) * TILE, (row + 0.5) * TILE))
-				var one := RigCanvas.new(RigParts.style(name), 300, 300)
-				var middle := _draw_feature(one, row == 1, col)
-				_bolder(one, col)
+				var one := FaceCanvas.new(PlayerStyles.style(name))
+				var middle := FaceDrawings.draw(one, row == 1, col)
 				for s in one.shapes:
 					s.xf = at * Transform2D(0.0, -middle) * s.xf
 					if s.clip != null:
 						s.clip_xf = at * Transform2D(0.0, -middle) * s.clip_xf
 					c.shapes.append(s)
-		var p := RigPainter.new()
+		var p := FacePainter.new()
 		p.seg_px = 1.0
 		p.paint(c, Transform2D(0.0, Vector2.ONE * TILE_PX * 2.0, 0.0, Vector2.ZERO))   # twice as big, halved: smooth edges
 		vp.size = Vector2i(TILE * PlayerFace.COLUMNS, TILE * 2) * TILE_PX * 2
@@ -233,103 +230,3 @@ static func draw_faces(under: Node, styles: Array) -> Dictionary:
 		out[name] = vp.get_texture().get_image()
 	vp.queue_free()
 	return out
-
-
-## The game shows a face about thirty pixels across, and a smile's line is half a pixel wide there. The 2D player's come out a
-## whole hard pixel; shrunk smoothly they'd all but fade away. So lines on their own (mouths, shut eyes, brows) are drawn
-## thicker, and the small eyes bigger. The outline of something filled in stays as it is.
-static func _bolder(one: RigCanvas, col: int) -> void:
-	var solid := {}
-	for s in one.shapes:
-		if s.filled:
-			solid[s.path] = true
-	for s in one.shapes:
-		if s.stroked and not solid.has(s.path):
-			s.width *= LINES_BOLDER
-	var eyes: String = PlayerFace.EYES[col / 2] if col < PlayerFace.MOUTH else ""
-	if (one.style.get("eyes", {}) as Dictionary).get(eyes, eyes) in ["dot", "calm"]:
-		var fills := one.shapes.filter(func(x: RigShape) -> bool: return x.filled)
-		var sum := Vector2.ZERO
-		for s: RigShape in fills:
-			sum += s.xf * _middle(s)
-		var mid: Vector2 = sum / maxi(fills.size(), 1)
-		for s: RigShape in fills:
-			s.xf = Transform2D(0.0, Vector2.ONE * EYES_BIGGER, 0.0, mid * (1.0 - EYES_BIGGER)) * s.xf
-
-
-## Draws one feature as the 2D rig does, in head units, and returns its middle.
-static func _draw_feature(one: RigCanvas, side: bool, col: int) -> Vector2:
-	var none := Transform2D.IDENTITY
-	if col < PlayerFace.MOUTH:
-		var eyes: String = PlayerFace.EYES[col / 2]
-		var high := PlayerFace.eye_middle(eyes)
-		var drawn: String = (one.style.get("eyes", {}) as Dictionary).get(eyes, eyes)
-		if side:
-			if eyes == "screen" and col % 2 == 0:
-				one.blob(RigPath.oval(0.0, 0.0, 9.0, 12.0), RigPerson.SCREEN)
-			elif eyes == "screen_shut" and col % 2 == 0:
-				one.stroke(RigPath.parse("M-8,0 L8,0"), RigPerson.SCREEN, 4.0)
-			if eyes.begins_with("screen"):
-				return Vector2.ZERO
-			if col % 2 == 0:
-				RigPerson._side_eye(one, drawn, 0.0, 0.0, none)
-			return Vector2(0, high - 4.0)
-		RigPerson._eyes(one, drawn, none)
-		var s := 1.0 if col % 2 == 0 else -1.0             # their left eye is on our right
-		one.shapes.assign(one.shapes.filter(func(x: RigShape) -> bool: return signf((x.xf * _middle(x)).x) == s))
-		return Vector2(38.0 * s, high)
-	if col < PlayerFace.BLUSH:
-		var mouth: String = PlayerFace.MOUTHS[col - PlayerFace.MOUTH]
-		if mouth.begins_with("dino"):                      # along its snout
-			if side:
-				one.stroke(RigPath.parse("M-28,1 Q2,9 28,-9"), RigCanvas.LINE, 3.5)
-				if mouth == "dino_fang":
-					one.shape(RigPath.parse("M2,5 L6,15 L10,4 Z"), "#fff", null, "", true, 2.0)
-			return Vector2.ZERO
-		if not side:
-			RigPerson._mouth(one, mouth, none)
-			return Vector2(0, 46)
-		if mouth == "screen":
-			one.stroke(RigPath.parse("M-10,-2 Q0,6 10,-2"), RigPerson.SCREEN, 4.0)
-			return Vector2.ZERO
-		RigPerson._side_mouth(one, mouth, 0.0, none)
-		return Vector2(0, 50)
-	if col == PlayerFace.BLUSH:
-		one.blob(RigPath.oval(0, 0, 16 if side else 18, 9 if side else 10), "#ef8f7e", none, 0.45)
-	elif col >= PlayerFace.GLASSES:                        # their black takes the look's colour; the glass is a little white
-		if col == PlayerFace.GLASSES + 2:
-			if not side:
-				one.stroke(RigPath.parse("M20,-2 L-20,-4"), "#000000", 3.5)
-		elif not side:
-			var s := 1.0 if col == PlayerFace.GLASSES else -1.0
-			one.put(RigCanvas.raw(RigPath.oval(5.0 * s, 0, 24, 22), "#ffffff", none, 0.18))
-			one.stroke(RigPath.oval(5.0 * s, 0, 24, 22), "#000000", 3.5)
-			one.stroke(RigPath.parse("M%f,-4 Q%f,-6 %f,-7" % [-19.0 * s, -26.0 * s, -33.0 * s]), "#000000", 3.5)
-		elif col == PlayerFace.GLASSES:
-			one.put(RigCanvas.raw(RigPath.oval(0, 0, 16, 20), "#ffffff", none, 0.18))
-			one.stroke(RigPath.oval(0, 0, 16, 20), "#000000", 3.5)
-		else:
-			one.stroke(RigPath.parse("M28,2 L-28,-2"), "#000000", 3.5)
-	elif col < PlayerFace.NOSE:                            # a cheek's freckles, and the nose: only their shape matters
-		var out := 1.0 if col == PlayerFace.FRECKLES else -1.0
-		for f: Vector2 in ([Vector2(-6, -6), Vector2(4, 2), Vector2(-10, 4)] if side else [Vector2(2, -6), Vector2(-8, 2), Vector2(8, 4)]):
-			if not side or out > 0.0:
-				one.blob(RigPath.oval(f.x * (1.0 if side else out), f.y, 2.6, 2.6), "#000000", none, 0.8)
-	elif col == PlayerFace.NOSTRILS:
-		for x: float in ([0.0] if side else [-12.0, 12.0]):
-			one.blob(RigPath.oval(x, 0.0, 4.0, 3.0), "#000000")
-	elif not side:
-		one.stroke(RigPath.parse("M2,24 Q8,34 0,36"), "#000000", 3.0)
-		return Vector2(3, 30)
-	return Vector2.ZERO
-
-
-static func _middle(s: RigShape) -> Vector2:
-	var p := RigPainter.new().flatten(s.path, Transform2D.IDENTITY)
-	var sum := Vector2.ZERO
-	var n := 0
-	for sub in p:
-		for q in sub[0]:
-			sum += q
-			n += 1
-	return sum / maxi(n, 1)

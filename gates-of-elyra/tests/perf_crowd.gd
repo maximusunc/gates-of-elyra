@@ -122,7 +122,7 @@ func _process(_delta: float) -> bool:
 
 	var t := _frames - _phase_frame
 	var now := Time.get_ticks_usec()
-	# Players' sheets (RigSheets) are built a few poses a frame: measure once they're all done, and say how
+	# Players' sheets (PlayerSheets) are built a few poses a frame: measure once they're all done, and say how
 	# many frames that took (the time a crowd's new looks spend filling in).
 	if PlayerSheets.busy():
 		_phase_frame = _frames - mini(t, WARMUP)
@@ -174,7 +174,7 @@ func _next_size() -> void:
 		_net.emit_signal("peer_joined", id)
 		_net.emit_signal("identity_received", id, {
 			"name": "Bot %d" % i,
-			# Everyone looks different (the worst case for RigSheets: a sheet each, built a few poses a frame).
+			# Everyone looks different (the worst case for PlayerSheets: a sheet each, built a few poses a frame).
 			"look": { "top_color": "#%06x" % (_rng.randi() & 0xffffff), "height": 0.8 + _rng.randf() * 0.5,
 					"hair": ["short", "bob", "long", "bun", "curly"][i % 5] },
 			"companion_look": {},

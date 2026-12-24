@@ -114,8 +114,8 @@ the game's speed). Made by `tools/rig3d/styles.py` from what `tests/bake_rig3d_f
 `player_bodies.mp4` (running and walking).
 
 - **The sweater never pokes through,** even on a sturdy body with a full belly, in every pose looked at.
-- **The numbers are the 2D rig's own,** so a saved look is as tall and as wide as it was. `tests/test_player_body.gd` holds its heights to the 2D
-  player's, within 3%.
+- **The numbers are the 2D rig's own,** so a saved look is as tall and as wide as it was. `tests/test_player_body.gd` holds its heights to what
+  the 2D player's were, within 3%.
 - **Nothing was animated again.** The animations only turn bones; the sliders change how long and thick each bone is. In a normal skeleton a
   bone's size is passed on to the next bone down, so a longer thigh would also skew the shin and foot. `PlayerBody`
   (`scripts/presentation/rig3d/player_body.gd`) moves the mesh to a second skeleton whose bones have no parents, and joins them end to end
@@ -295,7 +295,9 @@ them) and `player_held.png` (the rod, lantern and axe on a short, a normal and a
 **To judge while playing:** the walk and when it starts; whether feet slide on very short or very long legs (everyone's legs turn over at the
 same pace); and how other people look when they change direction.
 
-**After the owner's yes:** the 2D drawing is removed (`RigSheets`, `RigPerson`, `RigPainter` and what only they use). Nothing in the game uses it now.
+**The 2D drawing is gone** (the owner's yes, 2026-12-24): `RigSheets`, `RigPerson`, `RigPainter` and what only they used, about 3,000 lines. It's in
+the git history. Its faces live on as `tests/player_faces/` (`FaceDrawings` and three small helpers): a tool, not part of the game, which
+`tests/bake_player_faces.gd` bakes into `assets/rig3d/player_faces.png`. The baked picture came out byte for byte the same.
 
 ## Decided and to decide
 

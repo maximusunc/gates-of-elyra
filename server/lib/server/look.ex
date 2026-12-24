@@ -1,7 +1,7 @@
 defmodule Server.Look do
   @moduledoc """
   A player's LOOK for the rig (docs/player-appearance-design.md, "Player revamp", step 3): kind, style, the five
-  sliders, features, clothes and colours, one flat map the client's `RigPerson` draws.
+  sliders, features, clothes and colours, one flat map the client's `PlayerStudio` draws.
 
   The server decides what a look may be. Every look is cleaned by the rules in `priv/rig/options.json` (an
   identical copy of the client's `data/rig/options.json`, held equal by a test) before it is stored or shown to
