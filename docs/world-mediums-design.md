@@ -255,19 +255,20 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
   (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
 
-## Thimblewick as an ant sees it: ONE VIEW, waiting for the owner's word
+## Thimblewick as an ant sees it: ONE VIEW, liked; being tried on a phone
 
 The owner's idea: you're the size of an ant in a giant garden, seen the way an ant would see it, and not another 3D world like the Ruin.
 The live world is unchanged; everything is behind `tests/shot_ant.gd`, which patches the fixture (`-- <folder> <x> <y> [walk=0,-1]`).
 
 - **The eye** (`assets/ant_eye.gdshader`, over the finished picture, under the HUD): a hive of round lenses, each showing one spot of the
-  world. None round you, growing toward the edge. The hive stays still on the screen and the world goes by behind it.
+  world. None round you, growing toward the edge. The owner asked for bigger ones: twice the first size now (`round_us`, 110 to a ring). The hive stays still on the screen and the world goes by behind it.
 - **Ultraviolet:** flowers wear the rings and lines we can't see; greens sink to blue and light up only where the sun comes through.
 - **Size:** the perspective view (`PerspectiveView`) with its eye a little over your head, a ground of its own that stays sharp at your feet
   (`assets/ant_view.gdshader`: soil like boulders, a path of polished grains) and a sky banded with polarised light.
 - **Scent** (`ScentTrail`): everyone leaves a ribbon of their colour that drifts and thins.
 - **You** are redrawn smooth, in your own colours, with the sun behind you (`actor_look.ant`).
 - Art: `tools/gen_thimblewick_ant.py` over `tools/antart/`. It's left out of the web build (`export_presets.cfg`) until the world wears it.
+- **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate.
 - **Not known yet:** what it costs on a phone (the eye reads the whole screen back); how the cup's tea leaves and teaspoon work when you
   can't see over the rim; how thick the planting can be before it hides the way.
 

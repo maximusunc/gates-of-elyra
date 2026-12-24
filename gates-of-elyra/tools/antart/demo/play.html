@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thimblewick, an ant's eye view</title>
+<meta name="claude:search" content="A playable trial of a world of the game Gates of Elyra: Thimblewick, a cottage garden seen as an ant would see it, through a hive of glassy lenses, with ultraviolet flowers, towering grass, a giant teacup and a picket fence. Walk about with your companion animal and change the size of the lenses. A browser game prototype, bright green and blue.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#04141c;color:#d8efe4;font:16px/1.5 Georgia,'Times New Roman',serif;overflow:hidden;touch-action:none}
+canvas{display:block;outline:none}
+#wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:radial-gradient(60vmin 60vmin at 50% 46%,#1d6a5c,#0a2a36 62%,#04141c)}
+h1{margin:0 0 6px;font-weight:400;font-size:clamp(28px,5vw,44px);line-height:1.1;color:#f2ffe9}
+#bar{width:min(300px,70vw);height:3px;margin-top:22px;background:#17414a}
+#bar i{display:block;height:100%;width:0;background:#c08bff}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This needs a browser that can draw with WebGL 2.</canvas>
+<div id="wait" role="status"><h1>Thimblewick, an ant's eye view</h1><p>Walk up to the teacup, then on past it to the picket fence. The buttons at the top change the size of the lenses.</p><span id="say">Fetching the garden (about 25 MB)</span><div id="bar"><i></i></div></div>
+<script src="index.js"></script>
+<script>
+{
+	const say = document.getElementById('say'), bar = document.querySelector('#bar i');
+	const fail = (e) => { say.textContent = 'It could not start here: ' + (e && e.message || e); };
+	// The engine is kept compressed; hand it over unpacked.
+	const plain = window.fetch.bind(window);
+	window.fetch = async (what, how) => {
+		const url = String(what && what.url || what);
+		if (!url.endsWith('index.wasm')) return plain(what, how);
+		const r = await plain(url + '.gz', how);
+		if (!r.ok) throw new Error('the engine did not arrive (' + r.status + ')');
+		const buf = new Uint8Array(await r.arrayBuffer());
+		const packed = buf[0] === 0x1f && buf[1] === 0x8b;        // (some servers unpack it on the way)
+		const body = packed ? new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')) : buf;
+		return new Response(body, { headers: { 'Content-Type': 'application/wasm' } });
+	};
+	try {
+		const missing = Engine.getMissingFeatures({ threads: false });
+		if (missing.length) throw new Error(missing.join('; '));
+		const game = new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [], fileSizes: {}, experimentalVK: false });
+		game.startGame({ onProgress: (now, all) => { bar.style.width = Math.min(97, all > 0 ? 100 * now / all : now / 4.5e5) + '%'; } })
+			.then(() => document.getElementById('wait').remove(), fail);
+	} catch (e) { fail(e); }
+}
+</script>
+</body>
+</html>

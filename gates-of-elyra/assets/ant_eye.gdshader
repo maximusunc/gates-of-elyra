@@ -5,8 +5,8 @@ shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform vec2 view = vec2(640.0, 360.0);
-uniform vec2 centre = vec2(320.0, 262.0);   // you
-uniform float round_us = 220.0;             // lenses in a ring
+uniform vec2 centre = vec2(320.0, 240.0);   // you
+uniform float round_us = 110.0;             // lenses in a ring
 uniform vec2 clear = vec2(118.0, 235.0);     // none nearer than x px, all there by y
 uniform float squash = 1.22;                // the clear middle is wider than tall
 uniform float bead = 1.0;                   // how much each looks like a bead of glass

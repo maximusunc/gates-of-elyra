@@ -57,7 +57,8 @@ static func dress(view: PerspectiveView, spec: Dictionary) -> void:
 	mat.set_shader_parameter("map_rect", Vector4(area.position.x, area.position.y, img.get_width() * TEXEL, img.get_height() * TEXEL))
 
 
-static func eye() -> CanvasLayer:
+## `lenses`: how many to a ring (fewer: bigger), or 0 for the shader's own.
+static func eye(lenses := 0.0) -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.name = "AntEye"
 	var rect := ColorRect.new()
@@ -65,6 +66,8 @@ static func eye() -> CanvasLayer:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/ant_eye.gdshader")
+	if lenses > 0.0:
+		mat.set_shader_parameter("round_us", lenses)
 	rect.material = mat
 	layer.add_child(rect)
 	return layer
