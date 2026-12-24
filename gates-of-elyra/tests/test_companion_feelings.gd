@@ -170,6 +170,7 @@ static func _test_carriage(cfg: Dictionary) -> int:
 	var low: Dictionary = CompanionFeelings.carriage_of(-0.3, 0.0, 0.0, cc)
 	fails += _ok(float(glad["pace"]) > 1.0 and float(glad["spring"]) > 1.0 and float(glad["posture"]) > 0.0, "glad: it steps out, with a spring, a little taller")
 	fails += _ok(float(low["pace"]) < 1.0 and float(low["spring"]) == 0.0 and float(low["posture"]) < 0.0 and float(low["liveliness"]) < 1.0, "low: slower, flatter, lower, stiller")
+	fails += _ok(float(CompanionFeelings.carriage_of(1.0, 1.0, 1.0, cc)["spring"]) <= 3.0, "at its very gladdest, a spring in its step and not a bounce")
 	var unsure: Dictionary = CompanionFeelings.carriage_of(0.0, 0.0, -0.3, cc)
 	var sure: Dictionary = CompanionFeelings.carriage_of(0.0, 0.0, 0.3, cc)
 	fails += _ok(float(unsure["follow"]) < 1.0 and float(unsure["range"]) < 1.0 and float(unsure["look_you"]) > float(n["look_you"]), "unsure: it keeps nearer, roams less, looks to you more")

@@ -1715,7 +1715,7 @@ func _draw() -> void:
 		var lively := float(_carry["liveliness"])
 		var bounce := sin(_time * 2.4 * lerpf(0.8, 1.3, clampf(lively - 0.4, 0.0, 1.0))) * 0.6 * lively
 		if moving:
-			bounce = -absf(sin(_time * 9.0)) * float(_carry["spring"]) * clampf(spd / 60.0, 0.0, 1.0)
+			bounce = -_stride.lift(_form_sheet) * float(_carry["spring"]) * clampf(spd / 60.0, 0.0, 1.0)   # up only while its paws are
 		self_modulate = _coat_modulate() * _rest_dim()
 		PalSprite.draw(self, _form_tex, {
 			"look": facing,

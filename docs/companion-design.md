@@ -508,7 +508,8 @@ behaviour reads how it feels.
   RNG stream (seed + 9). The brain scales how near it keeps and its own walking pace;
   `WanderAction`, `RestAction` and `FriskAction` read range, pause, rest and the urge.
 - `CompanionView`: `_carry` (refreshed every 0.15 s) feeds posture and spring into every rig
-  and looseness into `GaitRough`; `place_guard` (from the world's `form_mood`) goes to the
+  and looseness into `GaitRough` (the spring is 3 px at its very gladdest and rises only while its
+  paws are off the ground, `StrideClock.lift`; it was up to 9 px on a clock of its own, which the owner found too bouncy); `place_guard` (from the world's `form_mood`) goes to the
   brain; `FormFeeling.set_lean` takes the shape's lean.
 - **Friends:** `mood_payload()` rides the identity as `companion_mood` (the slow mood only),
   re-sent when a number has moved 0.12 and at most every 20 s (`mood_changed`). The server

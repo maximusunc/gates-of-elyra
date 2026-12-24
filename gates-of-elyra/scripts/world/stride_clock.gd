@@ -12,6 +12,10 @@ extends RefCounted
 ## beat at their own rate (beats a second) however fast it goes. "rise" is how high, in px, its sheet draws it there;
 ## `height` eases it up off the ground and down again, so it takes off and lands instead of jumping.
 ##
+## "air" says when in the stride (0 to 1) all its paws are off the ground: `lift` rises then and is 0 while they're down,
+## so whatever raises the whole animal (a glad companion's spring) follows its legs. A gait without one never leaves the
+## ground (a cat's walk).
+##
 ## One of these per drawn animal. Asking twice at the same moment gives the same answer (a reflection asks again).
 
 const RISE_SECS := 0.18     # to take off, or to land
@@ -57,6 +61,19 @@ func height(sheet: Dictionary, flying: bool, time: float) -> float:
 ## How high it is off the ground right now, in px, as last drawn: for whatever is attached to it (an emote).
 func up(sheet: Dictionary) -> float:
 	return float(flight(sheet).get("rise", 0.0)) * float(sheet.get("size", 1.0)) * smoothstep(0.0, 1.0, maxf(0.0, _aloft))
+
+
+## How far through a leap it is right now, 0 (a paw is down) to 1 (highest), as last drawn; less when it leaves the ground
+## more than once a stride, since those are smaller. In flight 0: the wings do the lifting.
+func lift(sheet: Dictionary) -> float:
+	var gaits: Array = sheet.get("gaits", [])
+	if _gait >= gaits.size():
+		return 0.0
+	var air: Array = (gaits[_gait] as Dictionary).get("air", [])
+	if air.is_empty():
+		return 0.0
+	var k := maxf(0.0, cos(TAU * air.size() * (_turn - float(air[0]))))
+	return k * k / air.size()
 
 
 ## The sheet column to draw at `time` (seconds), moving at `speed` px/s (negative: stepping backwards). `steady`: the speed
