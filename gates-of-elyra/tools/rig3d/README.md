@@ -132,7 +132,8 @@ The first renders the model in Godot (a window opens for a moment) and writes th
 `--out` puts them in the game (then re-import: open the project in Godot once, or run it with `--headless --import`). A
 new animal needs `cell`, `density` and `stand_col` in its `data/pals.json` entry first, matching its kind file, as the
 fox has; it says so if they don't match. Its `gaits` (the ground each stride covers, so the paws don't slide)
-come from the rig: `Gait.stride()`. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
+come from the rig: `Gait.stride()`. `air` is when in the stride all its paws are off the ground (from the `starts` and
+`duty` of its `Gait`; none if they never are): a glad companion's spring rises then. After the fox changes, run `tools/gen_loading.py` too: it's on the loading
 screen and the icon.
 
 **Looking at it.** Open `fox.blend`, press **Space** to play the action, and drag with the middle mouse button to go

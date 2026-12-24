@@ -29,6 +29,7 @@ static func run_all() -> int:
 	gone.column(TWO, 16.0, 0.0)
 	fails += _ok(gone.column(TWO, 16.0, 60.0) == 2, "a minute off screen isn't walked through")
 	fails += _test_flight()
+	fails += _test_lift()
 	fails += _test_an_uneven_mover_keeps_its_gait()
 	fails += _ok(not StrideClock.has_gaits({ "cols": 8 }), "a hand-drawn sheet has no gaits: it keeps its clock")
 	return fails
@@ -54,6 +55,35 @@ static func _test_flight() -> int:
 	fails += _ok(is_equal_approx(c.height(bird, false, 0.3), -7.0) and c.height(bird, false, 0.6) == 0.0, "landing, it comes down")
 	var up := StrideClock.new()
 	fails += _ok(up.height(bird, true, 5.0) == 0.0, "first seen in the air, it's simply there")
+	return fails
+
+
+## A spring in its step goes up while its paws are off the ground, and is over when they're down.
+static func _test_lift() -> int:
+	var fox := { "size": 1.0, "gaits": [
+		{ "col": 0, "frames": 8, "stride": 16.0, "air": [0.25, 0.75] }, { "col": 24, "frames": 8, "stride": 40.0, "from": 72.0, "until": 60.0, "air": [0.9] }] }
+	var run := StrideClock.new()
+	run.column(fox, 80.0, 0.0)
+	var at := func(turn: float) -> float:
+		run._turn = turn
+		return run.lift(fox)
+	var fails := _ok(is_equal_approx(at.call(0.9), 1.0) and at.call(0.0) > 0.0 and at.call(0.0) < 1.0, "running, it's highest in the middle of the leap")
+	fails += _ok(at.call(0.2) == 0.0 and at.call(0.4) == 0.0 and at.call(0.6) == 0.0, "...and not lifted at all while its paws are down")
+	var trot := StrideClock.new()
+	trot.column(fox, 20.0, 0.0)
+	trot._turn = 0.75
+	fails += _ok(is_equal_approx(trot.lift(fox), 0.5), "trotting, it leaves the ground twice a stride, half as high")
+	trot._turn = 0.5
+	fails += _ok(trot.lift(fox) == 0.0, "...and comes down between")
+	fails += _ok(run.lift(TWO) == 0.0 and run.lift({}) == 0.0, "a gait that never leaves the ground isn't lifted")
+	# The real ones: every gait of the companion's animals but a cat's walk and a bird's flight has a moment in the air.
+	var none := []
+	var species: Dictionary = WorldData.load_json("res://data/pals.json")["species"]
+	for kind in ["fox", "wolf", "cat", "rabbit", "bird"]:
+		for g in species[kind]["gaits"]:
+			if not (g as Dictionary).has("air"):
+				none.append("%s %d" % [kind, int(g["col"])])
+	fails += _ok(none == ["cat 0", "bird 24"], "only a cat's walk and a bird's flight have no leap in them (%s)" % [none])
 	return fails
 
 
