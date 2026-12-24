@@ -9,7 +9,7 @@ static func patched() -> Dictionary:
 	var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/thimblewick.json")
 	var ents: Dictionary = spec["art"]["entities"]
 	var kinds := { "tree": ["grass0", "grass1", "grass2"], "grass": ["grass0", "grass1", "grass2"], "clover": ["clover0", "clover1"], "daisy": ["daisy"], "poppy": ["poppy"], "cosmos": ["cosmos"],
-		"dandelion": ["dandelion"], "foxglove": ["foxglove"], "bluebell": ["bluebell"], "great_tree": ["great_gold", "great_ember"], "picket": ["picket0", "picket1", "picket2", "picket0", "picket1", "picket_lean"], "cup": ["cup"], "dew": ["dew"] }
+		"dandelion": ["dandelion"], "foxglove": ["foxglove"], "bluebell": ["bluebell"], "great_tree": ["great_gold"], "picket": ["picket0", "picket1", "picket2", "picket0", "picket1", "picket_lean"], "cup": ["cup"], "dew": ["dew"] }
 	for k in kinds:
 		var e := { "render": "sprite", "sway": 0.0 if k in ["picket", "cup", "dew"] else 1.0, "foot": 7.0 if k in ["tree", "grass"] else 4.0, "mipmaps": true, "variants": [] }
 		for v in kinds[k]:

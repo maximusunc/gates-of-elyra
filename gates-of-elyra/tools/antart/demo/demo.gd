@@ -13,11 +13,21 @@ var _eye: CanvasLayer
 var _buttons: Array[Button] = []
 var _fps: Label
 var _spec: Dictionary
+var _light := OS.get_cmdline_user_args().has("light")      # (the page's "Start light": no eye to begin with, nobody redrawn)
+
+
+## Tells the page how far it has got, so that if it's closed on us the page can say where.
+func _step(what: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.antStep && antStep(%s)" % JSON.stringify(what), true)
 
 
 func _ready() -> void:
 	DevMode.on = true
+	_step("building the garden")
 	_spec = AntSpec.patched()
+	if _light:
+		_spec["art"].erase("actor_look")
 	Net.prime_world_spec(ID, _spec)
 	WorldRouter.current_world = ID
 	WorldRouter.arrival_portal_id = ""
@@ -30,9 +40,17 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_frames += 1
+	if _frames == 2:
+		_step("drawing the first pictures")
 	if _frames == 6:
+		_step("putting you in the garden")
 		_begin()
-	elif _frames > 6 and _frames % 30 == 0:
+		_step("drawing you and the garden")
+	elif _frames == 90:
+		_step("walking about")
+	elif _frames == 900:
+		_step("")
+	if _frames > 6 and _frames % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 
 
@@ -54,7 +72,7 @@ func _begin() -> void:
 	scent.follow(_world._player, Color(1.0, 0.45, 0.78))
 	scent.follow(c, Color(1.0, 0.80, 0.35))
 	_row()
-	_choose(2)
+	_choose(4 if _light else 2)
 
 
 ## The lens sizes, and how fast it's running.

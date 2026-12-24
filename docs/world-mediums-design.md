@@ -269,6 +269,7 @@ The live world is unchanged; everything is behind `tests/shot_ant.gd`, which pat
 - **You** are redrawn smooth, in your own colours, with the sun behind you (`actor_look.ant`).
 - Art: `tools/gen_thimblewick_ant.py` over `tools/antart/`. It's left out of the web build (`export_presets.cfg`) until the world wears it.
 - **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate.
+- **Memory:** the owner's phone closed the first page while it loaded (most likely memory: about 300 MB of pictures and buffers, against 220 for the Ruin's page, which ran). The page now draws at two dots to a point and sets `rendering/gl_compatibility/item_buffer_size` to 2048 (the engine's drawing lists are 2 MB apiece otherwise, two dozen of them): about 240 MB, or 190 with its "Start light". The game itself still has the engine's own setting.
 - **Not known yet:** what it costs on a phone (the eye reads the whole screen back); how the cup's tea leaves and teaspoon work when you
   can't see over the rim; how thick the planting can be before it hides the way.
 
