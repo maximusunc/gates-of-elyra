@@ -828,6 +828,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > lights as the world has them now (`LitHalls`, `LitRoom`, `assets/ruin_light/`; made by `tools/ruin3d/`), over the pixel Ruin, which runs on
 > underneath and is the fallback. You are your own 3D model, lit by the room (`LitFigure`, from a "lit" sheet by `PlayerSheets`). Developer
 > mode's menu shows the pixel one. Look with `tests/shot_lit_ruin.gd`.
+> **Thimblewick is an ant's eye, in live 3D:** the spec's `view.solid` makes `PerspectiveView` hand its drawing to `AntGarden`
+> (`scripts/presentation/ant3d/`): real 3D plants, props and people round you, made as you walk, lit by one sun with no engine lights, seen through
+> a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
+> prop there needs a shape in `AntThings.make`. Shaders and models in `assets/ant3d/`. Test: `smoke_ant_garden`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -1285,7 +1289,7 @@ not a blocker** — pick it up if/when a shared world wants it.
   privacy and account-deletion decisions in issue #175.
 - **World-building / UGC tools** — authoring the mini-worlds ourselves is in scope; giving *players*
   tools to build worlds is the Rung-5 north star, not now.
-- 3D or VR anything. (One exception, the owner's: Thimblewick is being tried in live 3D, one spot on a test page; see `docs/world-mediums-design.md`.)
+- 3D or VR anything. (One exception, the owner's: Thimblewick is drawn in live 3D; see `docs/world-mediums-design.md`.)
 - Battling, catching, collecting multiple creatures, stats, or **progression systems** with fail
   states (form *unlocks* tied to the cozy worlds are fine; punishing progression is not).
 - Art and audio polish beyond what’s needed to feel the mood.

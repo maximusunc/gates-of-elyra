@@ -6,6 +6,9 @@ rabbit form. These pieces make the garden somewhere to come back to after that. 
 Things from the house fall over the fence, somebody's teacup holds leaves you can read, somebody comes round with the
 watering can, and the dandelions are as tall as trees.
 
+**It is seen in real 3D, from an ant's height** (`scripts/presentation/ant3d/`, "Thimblewick as an ant sees it" in `docs/world-mediums-design.md`);
+the pixel art below is what the flat view underneath still wears. Pictures: `shots/thimblewick/garden_3d_*.jpg`.
+
 There is no fire, no chimes, no garden bed, no lamp trail and no visible "daily find" here, on purpose. From the world
 kit (`docs/world-kit.md`) there are only plain parts: the world's own items, `pickups`, six `seats`, the kit's lamp
 state (`hangout.lamps`, used for one thing only: the teaspoon) and `DayClock`. Everything else is Thimblewick's own, in

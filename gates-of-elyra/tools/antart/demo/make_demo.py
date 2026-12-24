@@ -19,7 +19,7 @@ for f in sorted((P/'assets').rglob('*')):
     if f.is_file() and f.suffix not in ('.import','.uid') and not keep(r): drop.append(str(f.relative_to(P)))
 print('left out',len(drop),'pictures of other places')
 for f in drop: (P/f).unlink(); Path(str(P/f)+'.import').unlink(missing_ok=True)          # (this is the copy)
-t=(P/'project.godot').read_text().replace('run/main_scene="res://scenes/world.tscn"','run/main_scene="res://tools/antart/demo/demo.tscn"'); t=t.replace('[rendering]\n','[rendering]\n\ngl_compatibility/item_buffer_size=2048\ndriver/depth_prepass/enable=false\n',1); assert 'item_buffer_size' in t; (P/'project.godot').write_text(t)     # (its drawing lists are 2 MB apiece otherwise, two dozen of them)
+t=(P/'project.godot').read_text().replace('run/main_scene="res://scenes/world.tscn"','run/main_scene="res://tools/antart/demo/demo.tscn"'); t=t.replace('[rendering]\n','[rendering]\n\ngl_compatibility/item_buffer_size=2048\n',1); assert 'item_buffer_size' in t; (P/'project.godot').write_text(t)     # (its drawing lists are 2 MB apiece otherwise, two dozen of them)
 e=(P/'export_presets.cfg').read_text().replace(',tools/antart/*',''); e=re.sub(r'include_filter=""','include_filter="tests/world_fixtures/thimblewick.json"',e)
 e=re.sub(r'exclude_filter="(.*)"',lambda m:'exclude_filter="'+(m[1]+',' if m[1] else '')+'tests/*.gd,art-src/*"',e); (P/'export_presets.cfg').write_text(e)
 out=W/'out'; shutil.rmtree(out,ignore_errors=True); out.mkdir(); print(gd.run(['--path',P,'--export-release','Web',out/'index.html'],cwd=P,check=False)[-600:])
