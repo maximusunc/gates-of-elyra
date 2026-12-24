@@ -166,8 +166,8 @@ The paper-doll seam is now a working, playable loop:
 The player art is being redesigned. Since step 4 every player is drawn with the rig (the paper-doll wardrobe
 described in the sections above is retired, kept here as history). The rounds of options are on the "Player Character Revamp" design canvas (artifact). The rig was
 designed in a Python tool (`tools/charart/`, retired once the game's port matched it; it's in the
-git history). The rig now lives only in the game: `scripts/presentation/rig/`, and you look at it
-with `tests/shot_rig.gd`.
+git history). It drew players in 2D until 2026-12-24, when a 3D model took over (`docs/player-3d-look-plan.md`),
+and has been removed: steps 2 and 4 below are kept as history.
 
 **Decided:**
 - **No single look.** Players should look however they want, more freely than picking stock people.
@@ -219,7 +219,7 @@ per sheet), from 27 poses a sheet (3 facings x 9 poses):
 A crowd averaged 45 ms of CPU per new look on the web, so sheets are built a few poses a frame rather
 than all at once. Godot's output matched the Python renders closely. Not yet measured on a real phone.
 
-**Step 2, built (2026-12):** `scripts/presentation/rig/`.
+**Step 2, built (2026-12; since replaced by the 3D model and removed, in the git history):** `scripts/presentation/rig/`.
 - `data/rig/parts.json` (the fixed head-space shapes), `data/rig/styles.json` (the five styles, and
   which are starters) and `data/rig/cast.json` (twelve sample players). Edited by hand.
 - `RigPerson` is a line-by-line port of the Python rig: `front(look, style, phase, back, pose)` and
@@ -234,7 +234,7 @@ than all at once. Godot's output matched the Python renders closely. Not yet mea
   pose. `tests/shot_rig.gd` draws the cast as a sheet per style (Pixel at its real 40 px, outlined).
 
 **Step 3, built (2026-12):** the look is one flat map (kind, style, the five sliders, features,
-clothes, colours), the same one `RigPerson` draws.
+clothes, colours), the same one the game draws players from.
 - **The rules are data:** `data/rig/options.json` lists each field's choices, the sliders' ranges,
   which fields are colours (any `#rrggbb`; owner's decision, 2026-12: a free picker with suggested
   swatches, the server only checks it is a colour), which colours may be none, the flags, the
@@ -251,14 +251,13 @@ clothes, colours), the same one `RigPerson` draws.
 - **On the wire:** `load` carries `look`; `set_look` sends one, and the server cleans and stores it
   and answers `look` with what it kept (`Net.set_look`, `Net.look()`, `look_received`). The look in
   everyone's identity is the server's stored one, never the client's word for it.
-- Tests: `TestPlayerLook` (the vectors; the defaults are the rig's; every choice draws in every
-  style; every slider's ends paint cleanly sitting and lying and stay on the canvas) and
-  `server/test/look_test.exs`.
+- Tests: `TestPlayerLook` (the vectors), `TestPlayerBody` and `TestPlayerSheets` (every choice is in the model, every face
+  has its drawing) and `server/test/look_test.exs`.
 
 **Since 2026-12-24 a look is drawn from a 3D model, not this 2D rig** (`docs/player-3d-look-plan.md`, step 7): the looks, the options, the
 styles, the server and the creator screen are as described here, but wherever it says `RigSheets`, the game now uses `PlayerSheets`
 (`scripts/presentation/rig3d/`): five directions, a walk and a run, and different sheets for you, other people, a crowd and the game's own people. The 2D
-drawing below is still in the repository until the owner is happy with the new one.
+drawing described below was removed the same day (it's in the git history); only its faces live on, as `tests/player_faces/`.
 
 **Step 4, built (2026-12):** players are drawn from the rig; the paper-doll wardrobe and the dye shop are gone.
 - **Owner's choices for this step:** until the creator screen (step 5, since built) everyone is the starter look in Soft, and the
@@ -320,7 +319,7 @@ drawing below is still in the repository until the owner is happy with the new o
 - **Code:** `LookEditor` (`scripts/world`, pure: the working look, always clean; what each field may be) under
   `CreatorScreen` (`scripts/presentation`); `ColourPickerSheet` (a saturation/brightness square and a hue strip, one
   small shader, `assets/ui_hsv.gdshader`); `RigThumb` (`scripts/presentation/rig`) draws one picture.
-- **Every picture is a STILL** (`RigSheets.acquire_still`): one standing pose, facing you, drawn at as many texels a
+- **Every picture is a STILL** (`PlayerSheets.acquire_still`): one standing pose, facing you, drawn at as many texels a
   game pixel as its place on screen needs through the screen's own stretch (so the big preview is sharp on a big
   monitor; Pixel is always drawn at 1 and shown crisp). Built for the web build:
   - stills are built in the sheets' queue and budget (half a pose a step), ahead of everyone's walks, the preview
@@ -355,19 +354,21 @@ drawing below is still in the repository until the owner is happy with the new o
 
 ## Code touchpoints (built now)
 
-- `data/rig/` — the rig's shapes, styles, sample cast and the look's rules (`options.json`).
+- `data/rig/` — the look's rules (`options.json`), the styles and the creator screen's layout; `data/rig3d/player.json` — how the model is drawn.
 - `scripts/world/player_look.gd` — `PlayerLook` (clean a look; the server's `Server.Look` is its twin).
-- `scripts/presentation/rig/` — `RigPerson` (a pose's shapes, and `anchors`), `RigPainter` (triangles),
-  `RigSheets` (sheets per look and style, and stills), `RigPortrait` (a look in a panel), `RigThumb` (a still).
+- `scripts/presentation/rig3d/` — `PlayerSheets` (sheets per look and style, and stills), `PlayerSheetPlan` (what's on one), `PlayerStudio`
+  (draws the 3D model), `PlayerBody` (the sliders), `PlayerFace`, `PlayerStyles`.
+- `scripts/presentation/rig/` — `RigPortrait` (a look in a panel), `RigThumb` (a still).
+- `tests/player_faces/` — the drawings the smooth styles' faces are baked from (`tests/bake_player_faces.gd`).
 - `data/rig/creator.json`, `scripts/world/look_editor.gd`, `scripts/presentation/creator_screen.gd`,
   `scripts/presentation/colour_picker_sheet.gd` — the creator screen.
 - `scripts/presentation/player_controller.gd` — `PlayerView.apply_look`, `anchor_y`.
 - `tools/rig_people.py`, `tests/bake_npc_sheets.gd`, `assets/sprites/rig_baked/` — the game's own people.
-- Tests and tools: `test_rig`, `test_player_look`, `shot_rig`, `shot_rig_sheets`, `shot_held`, `bench_rig`,
-  `perf_crowd`.
+- Tests and tools: `test_player_look`, `test_player_body`, `test_player_sheets`, `test_player_faces`, `shot_held`, `shot_world_looks`,
+  `shot_creator`, `perf_crowd`, `tools/rig3d/check_player.py`.
 
 ## Notes / conventions
 - Keep `PlayerLook` presentation-agnostic and headless-safe (no `SceneTree`/render deps), per CLAUDE.md — only
-  `scripts/presentation/rig/` and `PlayerView` touch art.
-- Data-driven: the rig's shapes, styles and the look's rules live in `data/rig/`; adding a choice is a data edit
-  (and a drawing in `RigPerson` for a new shape).
+  `scripts/presentation/rig3d/`, `rig/` and `PlayerView` touch art.
+- Data-driven: the look's rules and styles live in `data/rig/`; adding a choice is a data edit, and a new shape is a mesh in the
+  player's model (`tools/rig3d/blender/elyra_player.py`), or a drawing in `FaceDrawings` for a face.

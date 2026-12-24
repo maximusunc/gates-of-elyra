@@ -11,7 +11,8 @@ this folder has a `.gdignore`, so Godot never imports it and it never reaches th
 | `compose.py` | Python (Pillow, numpy): shrinks the raw sheets as the game would, then lays them out beside today's art at 3x (a 1920x1080 screen), with GIFs and an in-world shot |
 | `webbench/` | A tiny Godot project that times whole sheets; export it for the web and run it in headless Chromium (`run_web.js`) |
 
-To run it again (from the repo's `gates-of-elyra/` folder):
+To run it again (from the repo's `gates-of-elyra/` folder, at the commit that added it: `shot_rig_sheets.gd` drew the 2D
+players, and went with them):
 
 ```
 blender --background --python tools/rig3d/spike/build_spike.py

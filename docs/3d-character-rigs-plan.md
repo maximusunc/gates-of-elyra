@@ -707,7 +707,8 @@ style" stays a test.
 - Seats, the world restylers, Clickton's bricks, the creator screen's stills, reflections and shadows: each looked
   at with its existing `shot_*` test.
 - Measure the crowd (`tests/perf_crowd.gd`) on the web build and a real phone.
-- Retire `RigPerson` and `RigPainter`, or keep them as a fallback (your choice).
+- Retire `RigPerson` and `RigPainter`, or keep them as a fallback (your choice). *Retired, 2026-12-24.* `docs/player-3d-look-plan.md` says how
+  players were done in the end; where this plan names the 2D rig's own scripts, they're in the git history.
 
 ### Phase 9 — Adding a pose later (the payoff)
 

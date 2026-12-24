@@ -3,7 +3,7 @@ class_name TestPlayerBody
 ##
 ## Pins the design: the starter body is drawn exactly as it was animated; on any other, bones stay joined and only change
 ## length and thickness, feet that were on the ground stay on it, the head keeps its shape, and the heights come out as
-## the 2D player's do, so a saved look is as tall either way.
+## they did when players were drawn in 2D, so a look saved then is as tall now.
 
 const MODEL := "res://assets/rig3d/player.glb"
 const FPS := 24.0
@@ -25,7 +25,7 @@ static func run_all() -> int:
 	fails += _test_bones_stay_joined()
 	fails += _test_feet_stay_on_the_ground()
 	fails += _test_the_head_keeps_its_shape()
-	fails += _test_heights_match_the_2d_player()
+	fails += _test_heights_are_what_they_were()
 	fails += _test_lying_keeps_the_feet_in_place()
 	fails += _test_the_belly()
 	fails += _test_only_what_is_worn_shows()
@@ -135,23 +135,22 @@ static func _test_the_head_keeps_its_shape() -> int:
 	b = _body.bone("head").basis
 	var sizes := [b.x.length(), b.y.length(), b.z.length()]
 	sizes.sort()
-	return fails + _check("a wide head is wider, and no taller", absf(sizes[0] - 1.0) < 0.001 and absf(sizes[2] - RigParts.head_width("wide")) < 0.001)
+	return fails + _check("a wide head is wider, and no taller", absf(sizes[0] - 1.0) < 0.001 and absf(sizes[2] - PlayerStyles.head_width("wide")) < 0.001)
 
 
-static func _test_heights_match_the_2d_player() -> int:
+static func _test_heights_are_what_they_were() -> int:
 	var fails := 0
 	_body.set_look({})
 	_at("idle", 0)
 	var plain := _where("upper_arm.L").y
-	var plain_2d: float = RigPerson.anchors({}).shoulder
-	for look in [TALL, SMALL, {"height": 1.3}, {"legs_len": 0.8}, {"height": 0.8, "legs_len": 1.25}]:
-		_body.set_look(look)
+	# how high the shoulders were beside the starter's, when players were drawn in 2D
+	for was in [[TALL, 1.418], [SMALL, 0.746], [{"height": 1.3}, 1.279], [{"legs_len": 0.8}, 0.914], [{"height": 0.8, "legs_len": 1.25}, 0.9]]:
+		_body.set_look(was[0])
 		_at("idle", 0)
 		var now := _where("upper_arm.L").y / plain
-		var want := float(RigPerson.anchors(look).shoulder) / plain_2d
-		if absf(now - want) > 0.03:
-			fails += _check("%s: shoulders at %.2f of the starter's, the 2D player's at %.2f" % [look, now, want], false)
-	return fails + _check("as tall as the 2D player with the same sliders", fails == 0)
+		if absf(now - was[1]) > 0.03:
+			fails += _check("%s: shoulders at %.2f of the starter's, and they were at %.2f" % [was[0], now, was[1]], false)
+	return fails + _check("the sliders make you as tall as they always have", fails == 0)
 
 
 static func _test_lying_keeps_the_feet_in_place() -> int:

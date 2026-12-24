@@ -21,7 +21,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
-USES = ["scripts/presentation/rig3d/player_*.gd", "scripts/presentation/rig/rig_parts.gd", "scripts/presentation/rig/rig_path.gd",
+USES = ["scripts/presentation/rig3d/player_*.gd",
         "scripts/world/player_look.gd", "scripts/world/world_data.gd", "data/rig/*.json", "data/rig3d/player.json",
         "assets/rig3d/player.glb", "assets/rig3d/player_faces.png", "assets/rig3d_person_*", "assets/rig3d_clean.gdshaderinc",
         "tests/try_player.*"]

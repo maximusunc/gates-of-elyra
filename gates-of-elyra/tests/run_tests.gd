@@ -127,7 +127,7 @@ func _init() -> void:
 	failures += TestRuGroveLight.run_all()
 	failures += TestRuProcession.run_all()
 	failures += TestRuKeeping.run_all()
-	failures += TestRig.run_all()
+	failures += TestPlayerFaces.run_all()
 	failures += TestPlayerLook.run_all()
 	failures += TestLookEditor.run_all()
 

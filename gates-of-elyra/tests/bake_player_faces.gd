@@ -1,5 +1,5 @@
 extends SceneTree
-## Bakes the faces the 3D player wears in the smooth styles, from the 2D rig's own drawings (RigPerson), into
+## Bakes the faces the 3D player wears in the smooth styles, from their drawings (tests/player_faces/face_drawings.gd), into
 ## assets/rig3d/player_faces.png (PlayerStudio reads it):
 ##
 ##   godot --path gates-of-elyra --script res://tests/bake_player_faces.gd [-- <out.png>]

@@ -1,7 +1,7 @@
 class_name PlayerLook
 extends RefCounted
 ## A player's look for the rig (docs/player-appearance-design.md, "Player revamp", step 3): kind, style, the
-## five sliders, features, clothes and colours, as one flat Dictionary that RigPerson draws.
+## five sliders, features, clothes and colours, as one flat Dictionary that PlayerStudio draws.
 ##
 ## Pure logic, no nodes. The rules are data (`data/rig/options.json`); the server cleans every look by the
 ## same rules (`Server.Look`, an identical copy of the file) and is the one that decides. This side cleans a

@@ -17,7 +17,7 @@ game renders them itself, in Godot.
   `rig3d_person_*` shader, `styles.py`, `bake_pals.py` or the model. About five minutes; `--bodies robot,dino` checks only those.
 - `fewer_colours.py`: makes the baked sheets of the game's own people smaller (64 colours each). Run it after `tests/bake_npc_sheets.gd`.
 - `try_player.py` (and `try_player.html`): packs the live player into a small web page to try, and measure, on a phone.
-  The faces the smooth styles wear are baked by `tests/bake_player_faces.gd`.
+  The faces the smooth styles wear are drawn in `tests/player_faces/face_drawings.gd` and baked by `tests/bake_player_faces.gd`.
 - `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
   pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
   whichever way it faces.
