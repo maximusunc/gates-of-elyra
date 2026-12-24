@@ -8,7 +8,12 @@ uniform vec4 fox;
 uniform vec4 feet[8];              // everyone standing about: x, y, how dark it is under them, how wide they are
 uniform vec2 centre;               // the picture's middle, in world px
 uniform vec4 fade;                 // how far (in units) the picture thins out over each edge: left, top, right, bottom
-uniform float open = 1.0;          // how much of the room is there: it comes in as you step into it
+const int BESIDE = 8;
+uniform vec4 area;                 // its floor, in world px: left, top, right, bottom
+uniform vec4 beside[BESIDE];       // the floors of the rooms this one is laid over...
+uniform vec4 beyond[BESIDE];       // ...what their pictures cover
+uniform float come[BESIDE];        // ...and how much of each has come up (0: none there)
+uniform bool over = false;         // laid a second time over all of them, for its back wall: only where it meets one
 uniform sampler2D colour : filter_linear;    // what each stone is
 uniform sampler2D shape : filter_linear;     // which way it faces, how high it stands; alpha: standing water
 uniform sampler2D heights : filter_linear, hint_default_black;   // the same heights, exact and smooth, for the mirror
@@ -16,7 +21,35 @@ uniform sampler2D light_a : filter_linear;
 uniform sampler2D light_b : filter_linear, hint_default_black;
 
 varying vec2 place;                // units from the picture's middle
-void vertex() { place = ((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - centre) / 28.0; }
+varying flat float open;           // how much of it is there
+
+// How far a place is outside a rect (less than 0: inside).
+float off(vec2 p, vec4 r) {
+	vec2 d = max(r.xy - p, p - r.zw);
+	return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0);
+}
+
+// How much of a stone at P is this room's to show. Two rooms' floors blend halfway through the wall between them, at the same place
+// whichever is laid over the other, so nothing changes as you step from one to the next. A back wall or the stump of a front one is
+// its own room's all the way up.
+float ours(vec3 P) {
+	vec2 at = centre + vec2(P.x, -P.y * LC) * 28.0;
+	float mine = off(at, area);
+	if (mine <= -32.0) { return 1.0; }
+	float w = 1.0;
+	for (int i = 0; i < BESIDE; i++) {
+		if (come[i] > 0.0) {
+			w = min(w, 1.0 - come[i] * smoothstep(0.2, 0.8, 0.5 + (mine - off(at, beside[i])) / 128.0));
+		}
+	}
+	w = over ? smoothstep(0.8, 1.0, w) : w;
+	return at.y < area.y || at.y > area.w ? max(w, smoothstep(0.25, 0.8, P.z)) : w;
+}
+
+void vertex() {
+	open = COLOR.a;
+	place = ((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - centre) / 28.0;
+}
 
 vec3 lit_simply(vec2 q) {          // what a place looks like by the fixed lights alone
 	vec4 a = texture(light_a, q);
@@ -38,14 +71,30 @@ void fragment() {
 	vec4 rim = clamp(vec4(place + span * 0.5, span * 0.5 - place) / max(fade, vec4(0.01)), 0.0, 1.0);
 	rim = rim * rim * (3.0 - 2.0 * rim);
 	float seen_at_all = rim.x * rim.y * rim.z * rim.w * open;
+	if (over && seen_at_all > 0.0) {
+		vec2 q = centre + place * 28.0;
+		float met = 0.0;
+		for (int i = 0; i < BESIDE; i++) {
+			met = max(met, come[i] * step(off(q, beyond[i]), 0.0));
+		}
+		seen_at_all *= step(0.001, met);
+	}
+	vec4 s = texture(shape, at);
+	float z = s.b * height;
+	vec3 P = vec3((at.x - 0.5) * span.x, ((0.5 - at.y) * span.y - z * LS) / LC, z);
+	if (seen_at_all > 0.0) {
+		vec3 Q = P;
+		if (over) {                              // (a crack between two stones of the wall is wall: no floor glints through it)
+			vec2 e = vec2(2.0 / float(textureSize(shape, 0).x), 0.0);
+			Q.z = height * max(s.b, min(texture(shape, at - e).b, texture(shape, at + e).b));
+		}
+		seen_at_all *= ours(Q);
+	}
 	if (seen_at_all <= 0.0) {
 		COLOR = vec4(0.0);
 	} else {
 	vec3 c = texture(colour, at).rgb;
-	vec4 s = texture(shape, at);
 	vec3 N = out_of_cam(s.rg);
-	float z = s.b * height;
-	vec3 P = vec3((at.x - 0.5) * span.x, ((0.5 - at.y) * span.y - z * LS) / LC, z);
 	float low = smoothstep(0.35, 0.0, z);
 	vec2 sway = vec2(sin(TIME * 0.7 + P.x * 0.9), cos(TIME * 0.53 + P.y)) * 0.0011 * low;     // leaves stir in the hole overhead
 	vec4 a = texture(light_a, at);

@@ -230,8 +230,11 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **What moves in play is drawn the same way** (`figures.py`, `PIECES`): the wards' doors, which sink into the floor, the Warren's blocked
   gaps, plates that go down, the wedge, the lantern, the lilies, the portals.
 - **How it sits in the world:** `LitHalls` (`scripts/presentation/lit_halls.gd`) lies over the whole pixel world, which carries on
-  underneath; each room is a `LitRoom`, one picture with tall walls, so neighbours overlap: the room you're in lies on top, and stepping
-  through a doorway brings the next up over it in a third of a second. Pictures are fetched as you come near (a file every few frames)
+  underneath; each room is a `LitRoom`, one picture with tall walls, so neighbours overlap. **Going from room to room** (2026-12-24): they are
+  drawn in one order that never changes, each blending into the next halfway through the wall between them (`room.gdshader`, `ours`), so a
+  doorway looks the same from both sides and no floor changes as you step through. The room you're in has its back wall drawn once more
+  on top (`LitRoom.stand`); in a doorway one room's wall goes and the next one's comes by how far through you are, never by a timer, and
+  the light on you and your companion passes from room to room the same way (`LitHalls.next_to`, `LitFigure.lit_too`). Pictures are fetched as you come near (a file every few frames)
   and let go far behind you. `LitFigure` draws each person, companion and thing in place of its own sheet (the `lit_body` meta on their
   node). Positions, walls, prompts, the companion's mind and the server don't know. The Ruin's director says how bright each light is
   (`the-ruin.gd`, `_lit_level`).

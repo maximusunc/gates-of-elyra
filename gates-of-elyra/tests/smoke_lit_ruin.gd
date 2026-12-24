@@ -114,6 +114,8 @@ func _run() -> void:
 	_pass(lit, 0.2)
 	_ok(not friends[0].has_meta("lit_body") and friends[0].z_index == 0, "far off, they're as they were")
 
+	_doorways(lit, you, pet)
+
 	# every room, on foot
 	for r: LitRoom in lit.rooms.values():
 		you.position = r.area.get_center()
@@ -160,6 +162,53 @@ func _run() -> void:
 	for n in _world._scenery.get_children():
 		stray += int(n is PortalView and n.z_index >= LitHalls.Z) + int(String(n.name).begins_with("LitPiece") and not n.is_queued_for_deletion())
 	_ok(stray == 0, "with nothing left over")
+
+
+## Through a doorway and back, a few steps at a time: nothing may blink, dim or change all at once.
+func _doorways(lit: LitHalls, you: Node2D, pet: Node2D) -> void:
+	for walk in [["gallery", "warren", Vector2(1200, 260), Vector2(1200, 60)], ["threshold", "gallery", Vector2(400, 464), Vector2(560, 464)], ["entrance", "wood", Vector2(0, 1040), Vector2(0, 1200)]]:
+		var a: LitRoom = lit.rooms[walk[0]]
+		var b: LitRoom = lit.rooms[walk[1]]
+		you.position = walk[2]
+		pet.position = you.position + Vector2(20, 10)
+		_until(lit, a.id)
+		for n in 400:
+			lit._process(0.05)
+			if b.state == LitRoom.HERE and b.open >= 1.0:
+				break
+			OS.delay_msec(4)
+		_ok(a.stand == 1.0 and b.stand == 0.0 and b.open >= 1.0, "from %s, %s is all there already" % [a.id, b.id])
+		var dimmest := 1.0
+		var jump := 0.0
+		var level_jump := 0.0
+		var was := 0.0
+		var lit_was := 0.0
+		var steps := 60
+		for n in steps * 2 + 1:
+			var t := 1.0 - absf(float(n) / steps - 1.0)
+			you.position = (walk[2] as Vector2).lerp(walk[3], t)
+			lit._process(0.016)
+			dimmest = minf(dimmest, minf(a.open, b.open))
+			if n > 0:
+				jump = maxf(jump, absf(b.stand - was))
+			was = b.stand
+			# how much of the light on you is the far room's
+			var m := (you.get_meta("lit_body") as LitFigure).mat
+			var also := float(m.get_shader_parameter("also")) if m.get_shader_parameter("also") != null else 0.0
+			var far := 1.0 - also if lit.focus == b else also
+			if n > 0:
+				level_jump = maxf(level_jump, absf(far - lit_was))
+			lit_was = far
+			if n == steps:
+				_ok(lit.focus == b and b.stand == 1.0 and a.stand == 0.0, "%s's wall has gone and %s's stands, once you're in it" % [a.id, b.id])
+		_ok(dimmest >= 1.0, "neither ever dims on the way there and back")
+		_ok(jump < 0.13 and level_jump < 0.13, "the walls and the light on you change a little at a step (%.2f, %.2f)" % [jump, level_jump])
+		_ok(lit.focus == a and a.stand == 1.0, "and back in %s it's as it was" % a.id)
+	var gal: LitRoom = lit.rooms["gallery"]
+	you.position = Vector2(1200, 0)
+	_until(lit, "warren")
+	_pass(lit, 0.2)
+	_ok(gal._flames.all(func(f: Array) -> bool: return not (lit.rooms["warren"] as LitRoom).view.grow(-12.0).has_point(f[3]) or not (f[0] as ColorRect).visible), "no flame hangs in the air where the wall it was on has gone")
 
 
 func _bit(lit: LitHalls, sheet: String) -> LitFigure:

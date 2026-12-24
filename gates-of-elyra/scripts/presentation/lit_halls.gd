@@ -4,21 +4,22 @@ extends Node2D
 ## the pieces that move or change (LitFigure), drawn over the pixel world, which carries on underneath exactly as it was: its walls,
 ## taps, puzzles, server and friends. Only what is DRAWN changes.
 ##
-## Each room is a picture with tall walls, so neighbours overlap. The room you're in lies on top and is all there; the ones round it show
-## beyond its walls, and where its own back wall would be hidden by the room behind, you see past it. Stepping through a doorway brings
-## the next room up over the last in a moment.
+## Each room is a picture with tall walls, so neighbours overlap. They're laid down in one order that never changes, each room over the
+## one in front of it (so no wall hides a floor), and their floors blend halfway through the wall between them, always at the same place:
+## a doorway looks the same from either side. The room you're in is laid down once more over that, for its back wall to stand up; as you
+## walk through a doorway one room's wall goes and the next one's comes, by how far through you are (`share`), and the light on you too.
 ##
 ## The world's director says how brightly each light burns (`level_of`), who carries a flame, and what pieces there are.
 
 const RUIN := ["gallery", "threshold", "entrance", "warren", "rockfall", "cistern", "grove", "paired_hall", "sanctum",
 	"sp_thr", "sp_gal", "sp_warn", "sp_cis", "sp_grv", "wood", "wood_w", "wood_e"]
 const Z := 40               # over everything of the pixel world
-const Z_ROOM := Z + 1       # the room you're in, over its neighbours; then reflections (figures less 2), flat pieces, figures
+const Z_ROOM := Z + 1       # the room you're in, a second time over its neighbours; then reflections (figures less 2), flat pieces, figures
 const Z_FLAT := Z + 3
 const Z_WHO := Z + 4
-const NEAR := 330.0         # px off at which a room's pictures are sent for, and at which they're let go
-const GONE := 480.0
-const IN := 0.32            # seconds for the next room to come up
+const NEAR := Vector2(500, 340)            # px off (across, up or down) at which a room's pictures are sent for: before they're on the screen
+const GONE := 1.35          # times that: they're let go
+const WALL := 64.0          # px of wall between two rooms: how long a doorway is
 const DIP := 0.25
 
 var level_of: Callable = func(_room: String, _name: String) -> float: return 1.0
@@ -49,6 +50,7 @@ var _flame := Vector4(0, 0, 0, 0)          # the carried flame: world px, height
 var _t := 0.0
 var _dip := 1.0
 var _wait := 0
+var _about: Array = []      # the rooms on the screen
 
 
 static func ready_for(some: Array) -> bool:
@@ -72,8 +74,12 @@ func setup(names: Array, you: Node2D, fox: Node2D, scenery: Node, world_art: Can
 		var r := LitRoom.new()
 		r.setup(n)
 		r.level_of = level_of
-		add_child(r)
 		rooms[n] = r
+	var order: Array = rooms.values()
+	order.sort_custom(func(a: LitRoom, b: LitRoom) -> bool: return a.area.position.y > b.area.position.y)      # the nearest to us first
+	for r: LitRoom in order:
+		add_child(r)
+		r.neighbours(order)
 	_carried = LitRoom.flame_rect(self, Vector2.ZERO, 0.17, LitRoom.flame_material(), 8)
 	_shaft = LitRoom.shaft_rect(self, Vector2.ZERO, 1.25)
 	visible = false
@@ -96,6 +102,36 @@ static func off(p: Vector2, r: Rect2) -> float:
 	return p.distance_to(p.clamp(r.position, r.end))
 
 
+## The same, and less than 0 inside: how deep.
+static func deep(p: Vector2, r: Rect2) -> float:
+	var d := (r.position - p).max(p - r.end)
+	return d.max(Vector2.ZERO).length() + minf(maxf(d.x, d.y), 0.0)
+
+
+## How far through the doorway from room `a` to `b` a place is: 0 in a, 1 in b.
+static func through(p: Vector2, a: LitRoom, b: LitRoom) -> float:
+	return smoothstep(0.0, 1.0, 0.5 + (deep(p, a.area) - deep(p, b.area)) / (WALL * 2.0))
+
+
+## The next room to `r` from a place, and how much of the place is its: [LitRoom or null, 0 to 1].
+func next_to(p: Vector2, r: LitRoom) -> Array:
+	var best: LitRoom = null
+	var much := 0.0
+	for o: LitRoom in _about:
+		if o != r and o.state == LitRoom.HERE and o.area.grow(WALL * 2.0).has_point(p):
+			var t := LitHalls.through(p, r, o)
+			if t > much:
+				much = t
+				best = o
+	return [best, much]
+
+
+## How far off a room is, in what of it can be on the screen: 1 is as far as its pictures are wanted from.
+static func reach(p: Vector2, r: Rect2) -> float:
+	var d := (p - p.clamp(r.position, r.end)).abs() / NEAR
+	return maxf(d.x, d.y)
+
+
 ## Someone in another room, whose floor by our back wall is hidden behind that wall (it stands about 115 px up our picture).
 static func behind(p: Vector2, r: LitRoom) -> float:
 	if r.outside() or p.x < r.view.position.x + 14.0 or p.x > r.view.end.x - 14.0 or p.y > r.area.position.y:
@@ -112,10 +148,10 @@ func put_away() -> void:
 func settle() -> void:
 	var p := _you.position
 	for r: LitRoom in rooms.values():
-		if LitHalls.off(p, r.area) < NEAR:
+		if LitHalls.reach(p, r.area) < 1.0:
 			r.finish()
+			r.open = 1.0
 	focus = room_at(p)
-	focus.open = 1.0
 	_dip = 0.0
 	_put(true)
 	_tick(0.0)
@@ -126,9 +162,7 @@ func _process(delta: float) -> void:
 	_stream()
 	var here := room_at(_you.position, focus)
 	if here != focus and here.state == LitRoom.HERE:
-		if focus != null:
-			here.open = 0.0
-		else:
+		if focus == null:
 			here.open = 1.0
 		focus = here
 	if focus == null:
@@ -146,12 +180,12 @@ func _stream() -> void:
 	var next: LitRoom = null
 	var d := INF
 	for r: LitRoom in rooms.values():
-		var q := LitHalls.off(p, r.area)
-		if q < NEAR:
+		var q := LitHalls.reach(p, r.area)
+		if q < 1.0:
 			r.want()
 		elif q > GONE and r != focus:
 			r.forget()
-		if r.state == LitRoom.COMING and q < d:
+		if r.state == LitRoom.COMING and q < d:                  # (the nearest first)
 			d = q
 			next = r
 	_wait -= 1
@@ -207,9 +241,7 @@ func _release(from: Dictionary, id: int) -> void:
 
 
 ## The room whose light falls on something at `p`: its own, or the one you're in while that has yet to come.
-func _light_for(p: Vector2, prefer: LitRoom = null) -> LitRoom:
-	if prefer != null and prefer.view.grow(-6.0).has_point(p):
-		return prefer
+func _light_for(p: Vector2) -> LitRoom:
 	var r := room_at(p)
 	return r if r.state == LitRoom.HERE else focus
 
@@ -233,12 +265,24 @@ func _gather() -> Array:
 		var mine: bool = a == _you or a == _fox
 		var r := focus if a == _you else room_at((a as Node2D).position)
 		f.stand_in(r if r.state == LitRoom.HERE else focus)
-		f.fade(1.0 if r == focus else LitHalls.behind((a as Node2D).position, focus))
-		f.show_through(0.48 if mine and f.room.outside() else 0.0)
+		var too := next_to((a as Node2D).position, f.room)
+		f.lit_too(too[0], too[1])
+		f.fade(_seen((a as Node2D).position, r, too))
+		# (in a doorway the wall over them is going, or has yet to come: LitRoom.stand)
+		f.show_through(maxf(0.48 if mine and f.room.outside() else 0.0, smoothstep(0.0, 0.5, too[1])))
 	for id in _figs.keys():
 		if not ids.has(id):
 			_release(_figs, id)
 	return here
+
+
+## How much of something at `p`, in room `r` (and as much as `too` says in the next), can be seen past the back walls that stand now.
+func _seen(p: Vector2, r: LitRoom, too: Array) -> float:
+	var v := 1.0
+	for o: LitRoom in _about:
+		if o.stand > 0.0 and o != r:
+			v = minf(v, lerpf(1.0, maxf(LitHalls.behind(p, o), too[1] * 2.0 if too[0] == o else 0.0), o.stand))
+	return v
 
 
 ## What's lying about to be picked up, for the kinds that have a sheet of their own.
@@ -275,10 +319,13 @@ func _pieces() -> void:
 		var n := f.get_parent() as Node2D
 		n.position = at
 		n.z_index = Z_FLAT if bool(p.get("flat", false)) else Z_WHO
-		var r := _light_for(at, focus)
+		var r := _light_for(at)
 		f.stand_in(r)
+		var too := next_to(at, r)
+		f.lit_too(too[0], too[1])
+		var own := room_at(at)
 		f.be(int(p.get("frame", 0)), float(p.get("sink", 0.0)), float(p.get("tall", 99.0)))
-		f.fade(1.0 if r == focus or room_at(at) == focus else LitHalls.behind(at, focus))
+		f.fade(_seen(at, own, too if own == r else next_to(at, own)))
 	for id in _bits.keys():
 		if not ids.has(id):
 			(_bits[id] as LitFigure).get_parent().queue_free()
@@ -331,14 +378,18 @@ func _tick(delta: float) -> void:
 	_update_flame(delta)
 	var day: Vector4 = beam_now.call()
 	var p := _you.position
-	focus.open = minf(1.0, focus.open + delta / IN)
+	_about.clear()
 	for r: LitRoom in rooms.values():
 		r.visible = r.state == LitRoom.HERE and (r == focus or r.view.grow(24.0).intersects(Rect2(p - Vector2(560, 360), Vector2(1120, 720))))
+		if r.visible:
+			_about.append(r)
+	var too := next_to(p, focus)
+	for r: LitRoom in rooms.values():
+		if r.state == LitRoom.HERE:
+			r.open = minf(1.0, r.open + delta / LitRoom.COME)
+		r.stand = 1.0 - too[1] if r == focus else (too[1] if r == too[0] else 0.0)
 		if not r.visible:
 			continue
-		if r != focus:
-			r.open = 1.0
-		r.z_index = 1 if r == focus else 0
 		var u := LitRoom.units(Vector2(_flame.x, _flame.y), r.centre)
 		r.flame = Vector4(u.x, u.y, _flame.z / LitRoom.UNIT / LitRoom.LS, _flame.w)
 		var b := LitRoom.units(Vector2(day.x, day.y), r.centre)

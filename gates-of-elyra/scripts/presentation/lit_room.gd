@@ -12,6 +12,8 @@ const LC := 0.6819984       # the camera leans 47 degrees back from straight dow
 const LS := 0.7313537
 const FEET := 8
 const POSTS := 18
+const BESIDE := 8
+const COME := 0.5           # seconds for a room to come up once its pictures are here
 const HUES := { "day": Vector3(0.62, 0.90, 0.68), "sky": Vector3(0.40, 0.62, 0.55), "fire": Vector3(1.0, 0.44, 0.14),
 	"gold": Vector3(1.0, 0.58, 0.24), "pale": Vector3(0.50, 0.85, 0.80), "sun": Vector3(1.0, 0.90, 0.76), "sky_out": Vector3(0.45, 0.56, 0.59) }
 
@@ -26,13 +28,17 @@ var state := FAR
 var level_of: Callable                     # (room id, light's name) -> 0..1
 var flame := Vector4(0, 0, 1, 0)           # the carried flame, in this room's units
 var beam := Vector4(0, 0, 1, 0)            # and the daylight that moves
-var open := 0.0
+var open := 0.0                            # how much of it has come up out of the dark
+var stand := 0.0                           # how much its back wall stands up over the room behind: 1 while you're in it
 
 var _files: Dictionary = {}                # uniform -> path
 var _todo: Array = []
 var _pics: Dictionary = {}
 var _quad: ColorRect
 var _mat: ShaderMaterial
+var _over: ColorRect                       # itself again, over its neighbours, as far as it `stand`s
+var _over_mat: ShaderMaterial
+var _next: Array = []                      # the rooms its picture meets: [LitRoom, is it laid over that one]
 var _flames: Array = []                    # [ColorRect, light index, its own number]
 var _shafts: Array = []
 var _now := PackedFloat32Array()
@@ -136,6 +142,8 @@ func forget() -> void:
 	_pics.clear()
 	_mat = null
 	_quad = null
+	_over = null
+	_over_mat = null
 
 
 func _build() -> void:
@@ -154,12 +162,82 @@ func _build() -> void:
 	_mat.set_shader_parameter("pillars", posts)
 	_mat.set_shader_parameter("centre", centre)
 	_mat.set_shader_parameter("fade", Vector4(0.86, 1.6, 0.86, 0.6) if outside() else Vector4(0.62, 0.5, 0.62, 0.9))
+	_mat.set_shader_parameter("area", Vector4(area.position.x, area.position.y, area.end.x, area.end.y))
+	_over_mat = _mat.duplicate()
+	_over_mat.set_shader_parameter("over", true)
+	_meet(_mat, false)
+	_meet(_over_mat, true)
 	_quad = LitRoom.rect(self, view, _mat, 0)
+	_over = LitRoom.rect(self, _strip(), _over_mat, 1)
+	_over.visible = false
 	var fm := LitRoom.flame_material()
 	for f in data["flames"]:
-		_flames.append([LitRoom.flame_rect(self, LitRoom.px(Vector2(f[0], f[1]), f[2], centre), f[3], fm, 2), int(f[4]) + 2, randf()])
+		var tip := LitRoom.px(Vector2(f[0], f[1]), f[2], centre)
+		_flames.append([LitRoom.flame_rect(self, tip, f[3], fm, 3), int(f[4]) + 2, randf(), tip])
 	for s in data.get("shafts", []):
 		_shafts.append(LitRoom.shaft_rect(self, LitRoom.px(Vector2(s[0], s[1]), 0.0, centre), float(s[2])))
+
+
+## Which rooms' pictures it meets, and which of them it's laid over (LitHalls draws them in one order that never changes).
+func neighbours(all: Array) -> void:
+	_next.clear()
+	var under := true
+	for r: LitRoom in all:
+		if r == self:
+			under = false
+		elif r.view.intersects(view) and _next.size() < BESIDE:
+			_next.append([r, under])
+
+
+## The only part of it that's ever laid down twice: the back wall, as far down as the rooms behind reach over it.
+func _strip() -> Rect2:
+	var low := view.position.y
+	for n in _next:
+		var r: LitRoom = n[0]
+		if r.area.end.y <= area.position.y:
+			low = maxf(low, r.view.end.y)
+	return Rect2(view.position, Vector2(view.size.x, low - view.position.y))
+
+
+## Tell a material about those rooms: `every` one, or only the ones under this.
+func _meet(m: ShaderMaterial, every: bool) -> void:
+	var floors := PackedVector4Array()
+	var views := PackedVector4Array()
+	for n in _next:
+		var r: LitRoom = n[0]
+		if every or n[1]:
+			var a := r.area if not (outside() and r.outside()) else Rect2(1e5, 1e5, 1, 1)      # (one wood in three pictures: they thin out over each other)
+			floors.append(Vector4(a.position.x, a.position.y, a.end.x, a.end.y))
+			views.append(Vector4(r.view.position.x, r.view.position.y, r.view.end.x, r.view.end.y))
+	floors.resize(BESIDE)
+	views.resize(BESIDE)
+	m.set_shader_parameter("beside", floors)
+	m.set_shader_parameter("beyond", views)
+
+
+## How much of each of those has come up.
+func _come(every: bool) -> PackedFloat32Array:
+	var c := PackedFloat32Array()
+	for n in _next:
+		if every or n[1]:
+			c.append((n[0] as LitRoom).open if (n[0] as LitRoom).visible else 0.0)
+	c.resize(BESIDE)
+	return c
+
+
+## How much of something burning on its wall at `p` can be seen: not once the room behind is laid over that wall, nor behind the back
+## wall of a room nearer us.
+func _in_sight(p: Vector2) -> float:
+	var v := 1.0
+	for n in _next:
+		var r: LitRoom = n[0]
+		if not r.visible:
+			continue
+		if not n[1] and r.view.grow(-12.0).has_point(p):
+			v = minf(v, lerpf(1.0, stand, r.open))
+		if r.stand > 0.0:
+			v = minf(v, lerpf(1.0, LitHalls.behind(p, r), r.stand))
+	return v
 
 
 static func flame_material() -> ShaderMaterial:
@@ -193,7 +271,7 @@ static func flame_rect(on: Node, at: Vector2, size: float, m: ShaderMaterial, z:
 static func shaft_rect(on: Node, at: Vector2, wide: float) -> ColorRect:
 	var m := ShaderMaterial.new()
 	m.shader = load(DIR + "day.gdshader")
-	return rect(on, Rect2(at + Vector2(-95, -330) * Vector2(wide, 1.0), Vector2(300 * wide, 400)), m, 6)
+	return rect(on, Rect2(at + Vector2(-95, -330) * Vector2(wide, 1.0), Vector2(300 * wide, 400)), m, 7)
 
 
 ## Tell a material about the room: its size, its lights, where they are.
@@ -217,14 +295,32 @@ func _describe(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("lamp_at", at)
 
 
+## In a doorway: how much of the light on someone at `p` is this room's, when they stand in another's.
+func light_too(m: ShaderMaterial, p: Vector2, much: float, fresh: bool) -> void:
+	m.set_shader_parameter("also", much)
+	m.set_shader_parameter("also_at", LitRoom.units(p, centre))
+	m.set_shader_parameter("also_level", level)
+	if not fresh:
+		return
+	for k in [["also_tint", "tint"], ["also_lamp", "lamp_at"], ["also_sun", "sun"]]:
+		m.set_shader_parameter(k[0], _mat.get_shader_parameter(k[1]))
+	m.set_shader_parameter("also_floor_a", _pics.get("floor_a"))
+	m.set_shader_parameter("also_floor_b", _pics.get("floor_b"))
+	m.set_shader_parameter("also_map", _floor_map())
+
+
+func _floor_map() -> Vector4:
+	var f: Array = data["floor"]
+	return Vector4(-float(f[0]) * 0.5, f[2], f[0], f[1])
+
+
 ## Someone's or something's material, in this room's light from now on.
 func light(m: ShaderMaterial) -> void:
 	_describe(m)
 	m.set_shader_parameter("shape", _pics.get("shape"))
 	m.set_shader_parameter("floor_a", _pics.get("floor_a"))
 	m.set_shader_parameter("floor_b", _pics.get("floor_b"))
-	var f: Array = data["floor"]
-	m.set_shader_parameter("floor_map", Vector4(-float(f[0]) * 0.5, f[2], f[0], f[1]))
+	m.set_shader_parameter("floor_map", _floor_map())
 	share(m)
 
 
@@ -261,13 +357,17 @@ func tick(delta: float, feet: PackedVector4Array, shade: Array) -> void:
 		elif i > 1:
 			e *= LitRoom.flicker(_t, float(i))
 		level[i] = e
-	_mat.set_shader_parameter("open", open)
-	_mat.set_shader_parameter("feet", feet)
-	_mat.set_shader_parameter("you", shade[0])
-	_mat.set_shader_parameter("fox", shade[1])
-	share(_mat)
+	_quad.color.a = open
+	_over.color.a = open * stand
+	_over.visible = _over.color.a > 0.0 and _over.size.y > 0.0
+	for m: ShaderMaterial in ([_mat, _over_mat] if _over.visible else [_mat]):
+		m.set_shader_parameter("come", _come(m == _over_mat))
+		m.set_shader_parameter("feet", feet)
+		m.set_shader_parameter("you", shade[0])
+		m.set_shader_parameter("fox", shade[1])
+		share(m)
 	for f in _flames:
-		var v: float = level[f[1]] * smoothstep(0.35, 0.5, level[f[1]]) * open      # (a coal only glows)
+		var v: float = level[f[1]] * smoothstep(0.35, 0.5, level[f[1]]) * open * _in_sight(f[3])      # (a coal only glows)
 		(f[0] as ColorRect).color = Color(v, f[2], 0)
 		(f[0] as ColorRect).visible = v > 0.01
 	for s: ColorRect in _shafts:

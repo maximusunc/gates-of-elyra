@@ -27,6 +27,7 @@ static var _coats: Dictionary = {}
 var who := ""                          # the sheet it wears now
 var mat: ShaderMaterial
 var room: LitRoom
+var _too: LitRoom                      # in a doorway: the other room whose light is on it
 var _body: Sprite2D
 var _mirror: Sprite2D
 var _coat := ""
@@ -76,6 +77,17 @@ func stand_in(r: LitRoom) -> void:
 		room = r
 		r.light(mat)
 	mat.set_shader_parameter("at", LitRoom.units((get_parent() as Node2D).position, r.centre))
+
+
+## In a doorway: `much` of the light on it is this next room's.
+func lit_too(r: LitRoom, much: float) -> void:
+	if r == null or much <= 0.0:
+		if _too != null:
+			_too = null
+			mat.set_shader_parameter("also", 0.0)
+		return
+	r.light_too(mat, (get_parent() as Node2D).position, much, r != _too)
+	_too = r
 
 
 func relight() -> void:
