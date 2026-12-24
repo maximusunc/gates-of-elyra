@@ -55,7 +55,16 @@ func _process(_d: float) -> bool:
 			_ok(you != null and you.species == "person" and pal != null and pal.species == "rabbit", "you and your rabbit are there")
 			_ok(you.position.distance_to(Vector3(_w._player.position.x / 32.0, 0, _w._player.position.y / 32.0)) < 0.2, "...you where you stand")
 			_w._companion.instruct_form("fox", 0)
+			var near: Vector2 = _w._player.position + Vector2(60, -30)
+			_w._presence_dir._on_peer_joined("friend")
+			_w._presence_dir._on_identity_received("friend", { "name": "Bea", "look": {}, "companion_form": { "species": "cat", "variant": 0 } })
+			_w._presence_dir._on_state_received("friend", { "p": near, "pf": Vector2.DOWN, "c": near + Vector2(-16, 14), "cl": Vector2.DOWN })
 		130:
+			var pair: Dictionary = _w._presence_dir._remote_pairs["friend"]
+			var them: AntBeing = _g._beings[pair["player"]]["being"]
+			var theirs: AntBeing = _g._beings[pair["companion"]]["being"]
+			_ok(them != null and them.visible and them.species == "person" and theirs != null and theirs.species == "cat", "a friend and their cat are there too")
+			_w._presence_dir._on_peer_left("friend")
 			_ok((_g._beings[_w._companion]["being"] as AntBeing).species == "fox", "it changes shape")
 			_w._player.position = Vector2(-1000, -500)
 			_w._companion.position = Vector2(-980, -500)

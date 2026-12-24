@@ -30,7 +30,7 @@
 | The Ruin | old engraving | a record of something lost |
 | The Maze | **embroidered tapestry (built)** | the twine, the hedges |
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
-| Thimblewick | an ant's eye, in live 3D (the whole garden, being judged) | you're the size of one |
+| Thimblewick | an ant's eye, in live 3D | you're the size of one |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
 | The Riverbank | watercolour | the same, with a river |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
@@ -255,13 +255,13 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
   (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
 
-## Thimblewick as an ant sees it: THE WHOLE GARDEN IN REAL 3D, being judged
+## Thimblewick as an ant sees it: the whole garden in real 3D
 
 The owner's idea: you're the size of an ant in a giant garden, seen the way an ant would see it, and not another 3D world like the Ruin.
 A flat trial came first (painted plants in the perspective view). They liked being tiny and the big lenses, but found it "a weird mix of 3D
 and 2D" that didn't gel, so **they agreed to live 3D for this world, an exception to "no 3D"**. One spot was tried on their phone
 ("Yeah, this is solid. FPS was 50-60fps.", 2026-12-24), and the whole garden followed. It isn't the Ruin's way: that is baked rooms seen
-from above; this is drawn live, at ground level, in sunlight. It's on this branch and on a page to walk round, not in the live game.
+from above; this is drawn live, at ground level, in sunlight. The owner asked for it in the game the same day.
 
 - **Turned on by the spec:** the `view` block's `"solid": true` (`tools/gen_thimblewick_world.py`, `VIEW`), with the `camera`, the lenses (`eye`) and
   more little `trails` worn in the ground, so you can find your way through grass taller than you.
@@ -287,7 +287,11 @@ from above; this is drawn live, at ground level, in sunlight. It's on this branc
 - **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate. It
   also sets `rendering/gl_compatibility/item_buffer_size` to 2048 and draws at two dots to a point, to hold less memory; the game doesn't.
 - **Tests:** `smoke_ant_garden`, with `smoke_thimblewick` and `smoke_thimblewick_living` over the same view.
-- **Not known yet:** what the whole garden costs on a phone, and with a crowd in it.
+- **Friends** are drawn the same way, the eight nearest pairs or so. Everyone's model gets simpler the smaller it is on the screen, and simpler still in the
+  shadows' picture (`generate_lods` in `player.glb`'s import, `mesh_lod_threshold` in `AntGarden`): five friends' pairs beside you add about 30,000
+  triangles, where they used to add 200,000, and about 140 draw calls. `PlayerStudio`, which draws players' sheets for every other world, always
+  uses the whole model (`mesh_lod_threshold` 0).
+- **Not known yet:** what a crowd there costs on a phone.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

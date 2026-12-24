@@ -382,6 +382,7 @@ func new_turned_quad() -> ColorRect:
 		_turn_vp.transparent_bg = true
 		_turn_vp.msaa_3d = Viewport.MSAA_DISABLED
 		_turn_vp.positional_shadow_atlas_size = 0
+		_turn_vp.mesh_lod_threshold = 0.0            # (always the whole model: its simpler shapes are for the 3D garden)
 		_turn_vp.gui_disable_input = true
 		_turn_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_turn_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
@@ -595,6 +596,7 @@ func _init(places := PLACES, fine := PlayerSheetPlan.DENSITY) -> void:
 	_code_vp.transparent_bg = true
 	_code_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_code_vp.positional_shadow_atlas_size = 0
+	_code_vp.mesh_lod_threshold = 0.0            # (always the whole model: its simpler shapes are for the 3D garden)
 	_paint_vp = _flat(Vector2i.ONE)
 	_vote_vp = _flat(Vector2i.ONE)
 	_stamp_vp = _flat(Vector2i(PLACES, STAMPS))
