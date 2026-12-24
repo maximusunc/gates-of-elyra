@@ -4,7 +4,7 @@ render_mode unshaded, cull_back;
 // the game's size, writing a CODE per texel instead of a colour. Used by the baker (tests/bake_rig3d_codes.gd) and
 // by the live companion (LiveRig), so the two can't drift apart.
 //
-//   red    which TONE it is: 0.3 + 0.035 a step (a region's base, or its shade on the side away from the light)
+//   red    which TONE it is: 0.3 + 0.035 (tone_step) a step (a region's base, or its shade on the side away from the light)
 //   green  how far it is from the camera: 0.3 + 0.7 over 3 units
 //   blue   how much it counts in the vote down to 1x: 0.3 + 0.1 a step
 //
@@ -14,6 +14,7 @@ uniform float base_index;
 uniform float shade_index;
 uniform float shade_below;
 uniform float priority;
+uniform float tone_step = 0.035;
 uniform vec3 light_dir;
 varying vec3 world_normal;
 
@@ -25,5 +26,5 @@ void fragment() {
 	float d = dot(normalize(world_normal), light_dir);
 	float idx = d < shade_below ? shade_index : base_index;
 	float depth = clamp((-VERTEX.z - 18.5) / 3.0, 0.0, 1.0);
-	ALBEDO = vec3(0.3 + idx * 0.035, 0.3 + depth * 0.7, 0.3 + priority * 0.1);
+	ALBEDO = vec3(0.3 + idx * tone_step, 0.3 + depth * 0.7, 0.3 + priority * 0.1);
 }

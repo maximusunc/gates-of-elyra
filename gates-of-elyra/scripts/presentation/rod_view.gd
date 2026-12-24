@@ -173,7 +173,7 @@ func _in_hand() -> bool:
 func _facing() -> Vector2:
 	var parent := get_parent()
 	if parent is PlayerView:
-		return (parent as PlayerView).facing()
+		return (parent as PlayerView).faces()
 	return Vector2.DOWN
 
 
@@ -233,7 +233,7 @@ func _anchor(name: String, fallback: float) -> float:
 
 ## The rod in your hands, held out toward the water, its tip raised (ROD_OUT along the way to the bobber,
 ## ROD_SIDE out to the side from the front or behind, ROD_UP up). Standing still while fishing, the holder is
-## drawn in its holding pose, both hands up on the grip (PlayerView.anchor_grip); otherwise (walking off, a
+## drawn in its holding pose, both hands up on the grip (PlayerView.grip); otherwise (walking off, a
 ## look with no holding pose) it's held low in one hand.
 const ROD_OUT := 21.0
 const ROD_SIDE := 15.0
@@ -243,14 +243,11 @@ func _draw_rod_and_line() -> void:
 	var f := _facing()
 	var side_on := absf(f.x) > 0.35
 	var side := signf(f.x) if side_on else 1.0
-	var hand := Vector2(5.0 * side, _anchor("hand", -9.0))
-	if f.y < -0.5:
-		hand = Vector2(-6.0, hand.y - 2.0)
 	var p := get_parent()
+	var hand: Vector2 = (p as PlayerView).hand() if p is PlayerView else Vector2(5.0 * side, -9.0)
 	var holding := p is PlayerView and (p as PlayerView).is_holding()
 	if holding:
-		hand = (p as PlayerView).anchor_grip(side_on)
-		hand.x *= side
+		hand = (p as PlayerView).grip()
 	var fishing := _phase in ["cast", "wait", "bite"]
 	var bob_local := PerspectiveView.local_of(self, _bobber)
 	var out := Vector2(side, 0)

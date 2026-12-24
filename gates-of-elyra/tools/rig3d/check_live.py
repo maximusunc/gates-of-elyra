@@ -53,7 +53,7 @@ def main():
     kind = json.load(open(os.path.join(bake_pals.KINDS, a.kind + ".json")))
     live = kind["live"]
     walk = next(c for c in kind["columns"] if c[0] == live["walk"])
-    kind.update(cell=live["cell"], foot=live["foot"], columns=[walk])   # the baker, in the live picture's cell
+    kind.update(cell=[live["cell"], live["cell"]], foot=live["foot"], columns=[walk])   # the baker, in the live picture's cell
     kind_json = os.path.join(out, a.kind + ".json")
     json.dump(kind, open(kind_json, "w"))
     bake_pals.render_codes(kind_json, out, a.godot)

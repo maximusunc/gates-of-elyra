@@ -98,6 +98,9 @@ func _ready() -> void:
 	_backdrop.color = BG
 	get_tree().paused = true
 	_begin_connect()
+	# Loading the players' 3D model, and making the graphics chip's programs for it, takes a moment: here's the place for
+	# it, once the gate is up.
+	get_tree().create_timer(0.1, true).timeout.connect(PlayerSheets.warm)
 
 
 ## The gate in the shared UiStyle voice: a Silkscreen wordmark over the dark backdrop (the

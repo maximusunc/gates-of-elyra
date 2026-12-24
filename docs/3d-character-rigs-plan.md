@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: all five animals are in the game; drawing your own companion live is off until the new fox's poses are tuned)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: all five animals are in the game; the players are too, `docs/player-3d-look-plan.md`; drawing your own companion live is off until the new fox's poses are tuned)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -180,6 +180,9 @@ phone's GPU (software rendering here says little about it), and memory, which fo
 the owner prefers the **simpler form of the pixel art**. 3D is still wanted, as the way to make poses easy, but its
 output should look like today's simple pixel art rather than like a smooth render. So the open problem the spike
 found (Pixel from 3D, below) becomes the main question for the next step.
+
+**No longer so (owner, 2026-12-23): all five styles stay**, each drawn from the 3D model (`docs/player-3d-look-plan.md`). What follows is
+the record of the earlier decision.
 
 **Decided (owner, 2026-12-20): the pixel look is for players too, and replaces every style.** Soft, Button,
 Storybook and Inked go; everyone (players, the game's people and the companion) is drawn as simple pixel art
@@ -607,6 +610,58 @@ as it's made, as one more small step. As more worlds get a medium of their own, 
 - **Poses:** walk (8), stand, sit, lie, hold. Sitting and lying must land where the current columns do (seats
   were tuned against them: `SIT_DROP`, `LIE_SHIFT`), or we retune the seats once.
 
+#### Phase 4 progress: the player (2026-12-23; in the game since 2026-12-24)
+
+`blender/elyra_player.py` (**Build player** in the Blender panel) makes the player the way the animals were made: sculpted as
+continuous skins and moved by a real gait. `art-src/rig3d/player.blend`, `assets/rig3d/player.glb`,
+`data/rig3d/player.json`. The mannequin files are untouched.
+
+**Decided (owner, 2026-12-23): the proportions of the game's own player, not a real person's.** The first pass was built from
+a real person's measurements, at 3.5, 4.3 and 5.5 heads tall; it didn't fit the game. The second is built from the 2D rig's
+own numbers (`RigPerson`): the same head, torso, legs and narrow body, so the two can be compared number by number.
+
+- **Skins, one inside another:** head, hands, hair, top, trousers and shoes are separate closed surfaces on one skeleton, so
+  another haircut or coat is another skin. Same bone names and sockets as the mannequin, plus `toes`.
+- **The camera:** today's player is drawn straight on and this one from 20 degrees above, so the body is stretched 6% and the
+  face sits 9 degrees higher round the head (`STRETCH`, `LIFT`).
+- **Eyes, mouth and blush are stamps:** drawn as a set number of pixels where the model has them, instead of being shrunk down
+  with the rest, so they hold their shape in every frame ("stamp" in `player.json`, `bake_pals.place_stamps`). Only the
+  player asks for it. The live renderer (Phase 5) will need the same step.
+- **Poses:** walk (8), run (16), a 16-frame idle (breathing, a shift of weight, a look aside, a blink; frame 0 is standing),
+  sit, lie, lie_up, hold. A foot on the ground moves back exactly as fast as they go forward.
+- **Pace:** the game moves a player 118 px a second, about 4.5 of these bodies' heights: a sprint. The walk covers 11.5 px a
+  stride, 10 strides a second at that speed, and the owner ruled it out there (2026-12-23: "a blur"); the first run covered 25
+  px, 4.7 strides a second, still too fast. The run is now a bound, a short push and a long time in the air, covering 43 px.
+  **Decided (owner, 2026-12-23): played slower still**, a stride every 54 px, 2.2 a second (`Step.covers`). A foot is down for
+  13% of a stride, so it slides about 1.5 px each step.
+- **Smooth between the keys (2026-12-23):** the owner saw the legs dart to each key, wait, and dart on. Blender's default handles
+  ease to a stop wherever a bone turns round, so loops now flow through their keys (`_flow` in `elyra_rig3d.py`; the poses at
+  the keys don't change). The run's legs had corners of their own, from steering the foot and letting the knee snap to its
+  limit: now a foot is only held in place while it's down, and in the air the hip and knee swing on smooth curves (`RUN_SWING`).
+- **The run lands on its heels (owner, 2026-12-23):** the toes come up as the leg reaches forward (30 degrees), the heel touches
+  first, and the foot rolls flat and off the ball.
+- **The run's arms (owner, 2026-12-23):** each arm is furthest forward just as the opposite leg is, which is well before that
+  foot lands (`RUN_REACH`). The elbow is square (88 degrees) with the hand fully forward and nearly straight (12)
+  with it fully back.
+- **The walk's knee (2026-12-23):** the hips rose so high in the middle of a step that the knee was pulled to its limit and
+  jerked. They now rise a little less, and the leg swings the way the run's does (`WALK_SWING`; both gaits share `_go`).
+- **Hair like today's (2026-12-23):** a whole face from the side, a ragged fringe, strands beside the cheeks and a strip of nape
+  behind. From 20 degrees above, hair at the side of the head looks lower than it is, so the temples are cut higher
+  (`SIDE_CUT`); a lock over an eye reads as a frown, so the long ones fall between and outside them.
+- **Sitting and lying fit the game's seats (2026-12-23):** `place` in `player.json` puts each pose where today's sheets have it
+  (`RigSheets.SIT_DROP`, `LIE_SHIFT`), so no seat needs retuning: looked at in the game on chairs from three sides, a booth, a
+  pool's edge, a lounger, logs, a toadstool and a hammock (`player_seats.png`). Seated with their back to us, the legs are cut
+  off, as the seat hides them. Lying has two pictures: across the screen (`lie`), and up it (`lie_up`), drawn as from above.
+
+Pictures in `docs/rig3d-phase4/`: `player_beside_today.png`, `player_shape.png`, `player_poses.png`, `player_seats.png` (today's
+player above the new one), `player_walk.mp4` (before and after), `player_run_pace.mp4` (three paces of the earlier run) and
+`player_run_smooth.mp4` (the run smoothed, landing on its heels, and with its arms in time), at the game's speed.
+
+The run is baked at 16 pictures a stride (owner, 2026-12-23).
+
+**Next:** hairstyles, clothes, sliders, kinds and the switchover are planned in `docs/player-3d-look-plan.md` (waiting for the
+owner's yes). It replaces the outlines of Phases 5 to 8 below where they differ.
+
 ### Phase 5 — The live renderer in Godot
 
 `Rig3DSheets` behind the **same interface as `RigSheets`** (acquire a sheet or a still, the same queue, budget,
@@ -623,9 +678,8 @@ spares and layout), so `PlayerView`, the creator screen and the bakers don't cha
 
 ### Phase 6 — The five styles as shaders
 
-**Superseded (owner, 2026-12-20):** the pixel look replaces every style, so this phase becomes the one pixel
-treatment of Phase 1b (code render, vote, clean-up, inside lines, outline) done as GPU passes. The table below is
-kept as a record of the earlier idea.
+**Back in (owner, 2026-12-23): all five styles stay.** (For a few days, from 2026-12-20, the pixel look was to replace them.) The current
+plan for them is in `docs/player-3d-look-plan.md`: every style finishes the same code render its own way.
 
 A style becomes **how the same 3D model is lit and outlined**:
 
@@ -726,7 +780,7 @@ version the tools are tested on. Still open, with no recommendation given: **3**
 3. **How many facings for players?** Today it's 3 rows (front, side, back). 3D makes 5 (with diagonals, like the
    animals) nearly free to draw, but the sheet gets 5/3 bigger and `SpriteActor` would learn the diagonals.
 4. **Face:** modelled, or a painted face texture (the spike shows both).
-5. **Which styles move to 3D?** *Decided 2026-12-20: none; the pixel look replaces them all.* All five, or only some, with the others kept on the 2D rig.
+5. **Which styles move to 3D?** *Decided 2026-12-23: all five.* All five, or only some, with the others kept on the 2D rig.
 6. **The other worlds' native creatures** (Nocthollow, Bobbledown, Glintwold's): keep them as they are (recommended),
    or bring them in later.
 7. **Where the `.blend` files live:** plain git in `art-src/` (recommended to start) or Git LFS.

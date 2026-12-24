@@ -71,7 +71,7 @@ func _process(_delta: float) -> bool:
 			_drag()
 			_wait = 120
 		5:
-			_check(not RigSheets.busy(), "every picture is built in a couple of seconds' worth of frames")
+			_check(not PlayerSheets.busy(), "every picture is built in a couple of seconds' worth of frames")
 			_check(_screen._preview.ready_to_show(), "the preview shows the newest look")
 			_check(_screen._tiles.all(func(t: Dictionary) -> bool: return (t.thumb as RigThumb).ready_to_show()), "and every tile its picture")
 			_screen._on_done()
@@ -111,21 +111,22 @@ func _tabs() -> void:
 
 ## A slider dragged through many values asks for a still each time; the ones passed over are dropped unbuilt.
 func _drag() -> void:
-	var before := RigSheets.count()
+	var before := PlayerSheets.count()
 	for k in 30:
 		_screen._choose("height", 0.8 + k * 0.015)
-	RigSheets.finish_all()
+	while PlayerSheets.busy():
+		PlayerSheets._node.next()
 	var stills := 0
-	for key in RigSheets._sheets:
-		if String(key).begins_with("still") and (RigSheets._sheets[key] as RigSheets.Sheet)._done == 0:
+	for key in PlayerSheets._sheets:
+		if (PlayerSheets._sheets[key] as PlayerSheets.Sheet).still and (PlayerSheets._sheets[key] as PlayerSheets.Sheet).done == 0:
 			stills += 1
 	_check(stills == 0, "no half-wanted stills are left waiting (%d)" % stills)
-	_check(RigSheets.count() - before < 30, "the dragged-over stills were dropped (%d new)" % (RigSheets.count() - before))
+	_check(PlayerSheets.count() - before < 30, "the dragged-over stills were dropped (%d new)" % (PlayerSheets.count() - before))
 	_screen._choose("height", 1.0)
 	var spare := 0
-	for key in RigSheets._spare_stills:
-		spare += RigSheets._bytes(RigSheets._sheets.get(key))
-	_check(spare <= RigSheets.SPARE_STILL_BYTES, "spare pictures stay under their memory cap (%d KB)" % (spare / 1024))
+	for key in PlayerSheets._spare_stills:
+		spare += (PlayerSheets._sheets[key] as PlayerSheets.Sheet).plan.bytes()
+	_check(spare <= PlayerSheets.SPARE_STILL_BYTES, "spare pictures stay under their memory cap (%d KB)" % (spare / 1024))
 
 
 func _find(type: Variant) -> Node:

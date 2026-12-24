@@ -726,16 +726,7 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 			if mouth_style == "fang":
 				p.shape(RigPath.parse("M100,54 L104,64 L108,53 Z"), "#fff", null, "", true, 2.0, [], tf)
 		else:
-			var mx := 78.0
-			if mouth_style == "open":
-				p.shape(_p().m(mx - 8.0, 48.0).q(mx + 4.0, 48.0, mx + 12.0, 46.0).q(mx + 8.0, 64.0, mx, 62.0).q(mx - 6.0, 60.0, mx - 8.0, 48.0).z(),
-						"#8a3a3a", null, "", true, 3.0, [], tf)
-			elif mouth_style == "flat":
-				p.stroke(_p().m(mx - 6.0, 52.0).l(mx + 8.0, 52.0), RigCanvas.LINE, 3.5, tf)
-			else:
-				p.stroke(_p().m(mx - 8.0, 50.0).q(mx, 58.0, mx + 10.0, 48.0), RigCanvas.LINE, 3.5, tf)
-				if mouth_style == "fang":
-					p.shape(_p().m(mx, 53.0).l(mx + 3.0, 62.0).l(mx + 6.0, 52.0).z(), "#fff", null, "", true, 2.0, [], tf)
+			_side_mouth(p, mouth_style, 78.0, tf)
 	if o.beard != "":
 		var beard: String = o.beard
 		p.shape(RigParts.path("side", "beard"), beard, null, _dark(beard), true, 3.5, [], tf)
@@ -760,6 +751,18 @@ static func side(look: Dictionary, style_name: String = "soft", phase: float = 0
 	if pose == "lie":
 		p.pop()
 	return p
+
+
+static func _side_mouth(p: RigCanvas, style: String, mx: float, tf: Transform2D) -> void:
+	if style == "open":
+		p.shape(_p().m(mx - 8.0, 48.0).q(mx + 4.0, 48.0, mx + 12.0, 46.0).q(mx + 8.0, 64.0, mx, 62.0).q(mx - 6.0, 60.0, mx - 8.0, 48.0).z(),
+				"#8a3a3a", null, "", true, 3.0, [], tf)
+	elif style == "flat":
+		p.stroke(_p().m(mx - 6.0, 52.0).l(mx + 8.0, 52.0), RigCanvas.LINE, 3.5, tf)
+	else:
+		p.stroke(_p().m(mx - 8.0, 50.0).q(mx, 58.0, mx + 10.0, 48.0), RigCanvas.LINE, 3.5, tf)
+		if style == "fang":
+			p.shape(_p().m(mx, 53.0).l(mx + 3.0, 62.0).l(mx + 6.0, 52.0).z(), "#fff", null, "", true, 2.0, [], tf)
 
 
 static func _side_leg(p: RigCanvas, k: Dictionary, angle: float, far: bool) -> void:

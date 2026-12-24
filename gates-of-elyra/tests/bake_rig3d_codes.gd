@@ -21,6 +21,7 @@ const LIGHT := Vector3(-0.55, 0.75, 0.5)   # toward the light: from the screen's
 var _vp: SubViewport
 var _cam: Camera3D
 var _code: Shader
+var _tone_step := 0.035       # how far apart two tones are in the code
 
 
 func _initialize() -> void:
@@ -69,10 +70,16 @@ func _run() -> void:
 		quit(1)
 		return
 	_vp.add_child(scene)
+	if kind.has("sheets"):        # the player has too many parts for that
+		_tone_step = 0.7 / 64.0
 	var tones := _dress(scene, kind.tones)
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
 	ap.playback_default_blend_time = 0.0
 	var skel: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+	var figure: PlayerBody = null
+	if kind.has("sheets"):    # the player: whose body, hair and clothes to draw them with (the starter's, if it doesn't say)
+		figure = PlayerBody.new(scene)
+		figure.set_look(kind.get("look", {}))
 
 	var columns := []
 	for c in kind.columns:
@@ -95,18 +102,31 @@ func _run() -> void:
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
 			_look(skel, kind, look)
+			if figure != null:
+				figure.pose(String(columns[c][0]).begins_with("lie"))
+			var place: Dictionary = (kind.get("place", {}) as Dictionary).get(columns[c][0], {})
+			if place.has("rows") and not (place.rows as Array).has(facings[r][0]):
+				continue   # nobody is ever seen this way: left empty
+			var shift: Array = place.get("shift", [0, 0])
+			scene.position = _across_the_picture(float(shift[0]), float(shift[1]), deg_to_rad(float(kind.elevation)))
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
 			var img := _vp.get_texture().get_image()
 			img.convert(Image.FORMAT_RGBA8)
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
 	sheet.save_png(out.path_join(name + ".codes.png"))
-	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones}
+	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones, "tone_step": _tone_step}
 	var f := FileAccess.open(out.path_join(name + ".codes.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(meta, "  "))
 	f.close()
 	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
 	quit(0)
+
+
+## How far to move the model so its picture moves right and down by so many game pixels (a pose sits in its cell where the
+## game's seats expect it).
+func _across_the_picture(right: float, down: float, elev: float) -> Vector3:
+	return (Vector3.RIGHT * right - Vector3(0, cos(elev), -sin(elev)) * down) / PX_PER_UNIT
 
 
 ## Turns its head `degrees` to its own left, over the pose, the way the live companion does (LiveRig): each bone that
@@ -184,6 +204,7 @@ func _dress(scene: Node3D, regions: Dictionary) -> Dictionary:
 			mat.set_shader_parameter("base_index", float(idx[0]))
 			mat.set_shader_parameter("shade_index", float(idx[1]))
 			mat.set_shader_parameter("shade_below", float(t.get("shade_below", -2.0)))
+			mat.set_shader_parameter("tone_step", _tone_step)
 			mat.set_shader_parameter("priority", float(t.get("priority", 1)))
 			mat.set_shader_parameter("light_dir", LIGHT.normalized())
 			mi.set_surface_override_material(i, mat)
