@@ -148,4 +148,5 @@ ANIMAL = elyra_quadruped.Quadruped(
              ("socket.mouth", "head", (0.415, 0, 0.415))],
     gaits=GAITS,
     neck={"trot": 25, "run": 27, "walk": 9, "idle": 1}, head={"trot": 7, "run": 8, "walk": 5, "idle": 3},
-    tail={"trot": (12, 24, 27, 23, 8), "run": (13, 23, 27, 24, 11), "walk": (2, 5, 6, 6, 4), "idle": (1, 2, 2, 0, 0)})
+    tail={"trot": (12, 24, 27, 23, 8), "run": (13, 23, 27, 24, 11), "walk": (2, 5, 6, 6, 4), "idle": (1, 2, 2, 0, 0)},
+    rests={})

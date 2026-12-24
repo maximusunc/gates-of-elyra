@@ -720,6 +720,14 @@ Once the pipeline exists, a new pose is:
    that lacks it falls back, as the 11-column sheets already skip `hold`.
 4. The game code that wants it (a gesture, a seat) asks for the column.
 
+**The companions' resting poses (2026-12-24, first pass, waiting for the owner; NOT in the game):** the fox sits, lies down,
+curls up asleep, stretches, sniffs the ground, scratches its ear and shakes itself (`docs/rig3d-phase9/`). Each is a list of
+numbers in `blender/elyra_rests.py` (how far each part is turned, where each paw stands), so another animal starts from the
+fox's list. All seven are actions in `art-src/rig3d/fox.blend`; the fox's sheets are unchanged by them. A pose can be seen
+from its own best side (`"turns"` in the kind's json, read by `tests/bake_rig3d_codes.gd`): curled up, it always shows its
+sleeping face. A yawn needs a jaw, which the models don't have. They need a sheet of their own: beside the 32 columns of
+today's, 52 more would be wider (6,720 px) than the 4,096 px many phones allow.
+
 Ready to use: the Dozewood gestures (wave, yawn, hum) drawn on the body, the companion's sniff and A-3's idle
 acts, carrying something, more seat poses, and, because the camera can turn, **true left-facing** art or **8
 bearings** for Farmeadow's perspective view without new drawing.

@@ -73,9 +73,10 @@ class Body:
         self.R[bone] = R
         return self
 
-    def leg(self, end, side, knuckle, heel, toes, blade=0.0):
+    def leg(self, end, side, knuckle, heel, toes, blade=0.0, pole=None):
         """Reaches one paw to its place. knuckle: where its ball stands; heel: how far the foot has rolled forward
-        over it (degrees); toes: how far they droop."""
+        over it (degrees); toes: how far they droop; pole: the way its elbow or knee points, if not
+        straight back or straight ahead."""
         s = "." + side
         front = end == "front"
         up, low, foot, toe = [end + "_" + n + s for n in ("leg", "shin", "foot", "toes")]
@@ -87,7 +88,7 @@ class Body:
         ankle = np.asarray(knuckle, float) + Rf @ (self.a.HEAD[foot] - self.a.TAIL[foot])
         d1, d2 = self.a.TAIL[up] - self.a.HEAD[up], self.a.TAIL[low] - self.a.HEAD[low]
         mid, short = _bend(a, ankle, np.linalg.norm(d1), np.linalg.norm(d2),
-                           np.array([-1.0 if front else 1.0, 0.0, 0.0]))
+                           np.array([-1.0 if front else 1.0, 0.0, 0.0]) if pole is None else pole)
         self.short = max(self.short, short)
         self.set(up, _swing_to(self.R[par] @ d1, mid - a) @ self.R[par])
         self.set(low, _swing_to(self.R[up] @ d2, ankle - mid) @ self.R[up])
@@ -379,12 +380,12 @@ class Quadruped(Animal):
     from how it was modelled, in each pose. tail_out: it was modelled straight out behind, not hanging. poses: its own
     list of (name, frames, function), where it doesn't move as a fox does. parts: which
     bones move which shapes of its skin (elyra_sculpt.part_weights), where its legs fold too close against its body for
-    Blender's automatic weights to tell them apart."""
+    Blender's automatic weights to tell them apart. rests: it also has elyra_rests.py's held poses; what it changes in each."""
 
     SCALED = ("ribs", "eye.L", "eye.R")
 
     def __init__(self, J, scale, shift, big, sculpt, extras, regions, regions_of, ribs, eye, sockets, gaits, neck, head,
-                 tail, tail_out=False, poses=None, parts=None):
+                 tail, tail_out=False, poses=None, parts=None, rests=None):
         self.J, self.SCALE, self.SHIFT, self.big = J, scale, shift, big
         self.sculpt, self.EXTRAS, self.REGIONS, self.regions_of = sculpt, extras, regions, regions_of
         self.neck, self.head, self.tail, self.tail_out, self.parts = neck, head, tail, tail_out, parts
@@ -394,6 +395,10 @@ class Quadruped(Animal):
         self.POSES = {name: (frames, True, functools.partial(fn, self))
                       for name, frames, fn in poses or (("trot", 8, trot), ("walk", 8, walk), ("run", 8, run),
                                                         ("idle", 16, idle))}
+        self.rests = rests or {}
+        if rests is not None:
+            import elyra_rests
+            self.POSES.update({name: (frames, True, functools.partial(fn, self)) for name, frames, fn in elyra_rests.LIST})
 
     def weigh(self, sculpt, verts, quads):
         if not self.parts:
