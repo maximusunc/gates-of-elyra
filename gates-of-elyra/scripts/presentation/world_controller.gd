@@ -942,10 +942,13 @@ func _ground_test(data: Dictionary) -> Callable:
 	return PlazaRealm.ground_test(data.get("plaza", {}))
 
 
+var _slabs_up := {}        # every slab raised this visit: opening one mustn't shut the last
+
 func rebuild_solids_dropping(slab_id: String) -> void:
+	_slabs_up[slab_id] = true
 	var data_copy: Dictionary = _world_data.duplicate(true)
 	for it in data_copy.get("props", []):
-		if String(it.get("id", "")) == slab_id:
+		if _slabs_up.has(String(it.get("id", ""))):
 			it["solid"] = false
 	var solids := Solids.build(data_copy, _border_pts, _collision_cfg)
 	_player.set_solids(solids, _bounds_rect, _body_radius, _collision_margin)
