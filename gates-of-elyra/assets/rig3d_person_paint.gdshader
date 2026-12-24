@@ -14,6 +14,7 @@ uniform vec4 pattern_ink = vec4(0.0);      // instead of `dark`: strokes or dots
 uniform float dots = 0.0;                  // dots, not strokes
 uniform float weight = 1.0;                // the lines': 0 none, under 0.8 thin, over 1.4 heavy
 uniform float tinted = 0.0;                // a line takes the colour of the part it goes round
+uniform float pen = 1.0;                   // how many texels are one of the sheets': a larger picture's lines are as thick on the person
 uniform float sketch = 0.0;                // each line drawn again beside itself, lightly
 uniform vec4 sewn[32];                     // per part, two others it's fixed to: a line between them only where one stands this far clear
 uniform float takes[32];                   // per part, what of the face may be drawn on it: 1 all, 2 the mouth and nose, 4 the glasses (added up)
@@ -45,7 +46,7 @@ bvec2 sides(ivec2 p, ivec4 box, Fact me) {
 	bvec2 on = bvec2(false);
 	ivec2 step_to[4] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
 	for (int i = 0; i < 4; i++) {
-		Fact o = fact(p + step_to[i], box);
+		Fact o = fact(p + step_to[i] * int(pen), box);
 		if (line_between(me, o)) {
 			on.x = on.x || (me.part > 0 && me.far <= o.far);
 			on.y = on.y || ((me.part > 0 || o.part > 0) && me.far > o.far);
@@ -61,7 +62,7 @@ vec4 line_at(ivec2 p, ivec4 box, Fact me) {
 	bool line = weight < 0.8 ? on.y : (on.x || on.y);
 	if (!line && weight >= 1.4) {
 		for (int i = 0; i < 4 && !line; i++) {
-			ivec2 q = p + step_to[i];
+			ivec2 q = p + step_to[i] * int(pen);
 			if (q.x >= box.x && q.y >= box.y && q.x < box.z && q.y < int(cell.y)) {
 				line = sides(q, box, fact(q, box)).y;
 			}
@@ -73,7 +74,7 @@ vec4 line_at(ivec2 p, ivec4 box, Fact me) {
 	int owner = on.x ? me.part : 0;
 	if (tinted > 0.5 && on.y) {
 		for (int i = 0; i < 4 && owner == 0; i++) {
-			ivec2 q = p + step_to[i];
+			ivec2 q = p + step_to[i] * int(pen);
 			Fact o = fact(q, box);
 			if (o.part > 0 && sides(q, box, o).x) {
 				owner = o.part;
@@ -85,7 +86,7 @@ vec4 line_at(ivec2 p, ivec4 box, Fact me) {
 
 float pattern_at(vec2 p) {
 	float a = radians(dots > 0.5 ? 45.0 : 40.0);
-	vec2 t = fract(vec2(p.x * cos(a) + p.y * sin(a), -p.x * sin(a) + p.y * cos(a)) / 8.0);
+	vec2 t = fract(vec2(p.x * cos(a) + p.y * sin(a), -p.x * sin(a) + p.y * cos(a)) / (8.0 * pen));
 	if (dots > 0.5) {
 		return distance(t, vec2(0.5)) < 0.34 ? 1.0 : 0.0;
 	}
@@ -138,7 +139,7 @@ void fragment() {
 	}
 	if (weight > 0.0) {
 		if (sketch > 0.5) {
-			ivec2 q = p - ivec2(1);
+			ivec2 q = p - ivec2(int(pen));
 			if (q.x >= box.x && q.y >= box.y) {
 				vec4 again = line_at(q, box, fact(q, box));
 				if (again.a > 0.5) {

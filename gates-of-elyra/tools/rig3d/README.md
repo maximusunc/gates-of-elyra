@@ -15,6 +15,7 @@ game renders them itself, in Godot.
   `python tools/rig3d/styles.py --out DIR [--godot PATH]`, about a minute.
 - `check_player.py`: draws nine people (a critter, a dino, an alien and a robot among them) in all five styles both ways, live and by the scripts, and compares them. Run it after changing a
   `rig3d_person_*` shader, `styles.py`, `bake_pals.py` or the model. About five minutes; `--bodies robot,dino` checks only those.
+- `fewer_colours.py`: makes the baked sheets of the game's own people smaller (64 colours each). Run it after `tests/bake_npc_sheets.gd`.
 - `try_player.py` (and `try_player.html`): packs the live player into a small web page to try, and measure, on a phone.
   The faces the smooth styles wear are baked by `tests/bake_player_faces.gd`.
 - `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,

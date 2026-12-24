@@ -1,8 +1,8 @@
 class_name RigThumb
 extends Control
 ## A picture of a look standing, facing you: the creator screen's big preview and its little tiles. Drawn from a
-## STILL (RigSheets.acquire_still), sharp at whatever size it's shown: the still is drawn with as many texels per
-## game pixel as the screen needs here (Pixel is always drawn at 1 and shown crisp). `crop` frames the whole figure,
+## STILL (PlayerSheets.acquire_still), sharp at whatever size it's shown: the still is drawn as finely as the screen
+## needs here (Pixel always at its own size, and shown crisp). `crop` frames the whole figure,
 ## the head (hair, faces, ears) or the lower body (trousers). Repaints only when the still is ready.
 
 ## What to frame: "full" (the figure), "head", "lower" (hips down) or "stage" (the whole cell, feet where the cell
@@ -11,49 +11,58 @@ extends Control
 ## Ask for its still ahead of other stills (the big preview).
 @export var first := false
 
-var _sheet: RigSheets.Sheet = null
+var _sheet: PlayerSheets.Sheet = null
+var _shown: PlayerSheets.Sheet = null      # the last one that was ready: it stays up until the next is
 var _look: Dictionary = {}
 var _style := ""
-var _anchors: Dictionary = {}
-var _px := 0
+var _fine := 0
 
 
 ## Show this look (in `style`, or its own). The same look again costs nothing.
 func show_look(look: Dictionary, style := "") -> void:
 	var clean := PlayerLook.clean(look)
 	var st := style if style != "" else String(clean.get("style", "soft"))
-	if clean != _look or style != _style or _anchors.is_empty():
-		var a := RigPerson.anchors(clean, st)
-		_anchors = {}
-		for k in a:
-			_anchors[k] = float(a[k]) * RigSheets.CELL / RigSheets.RIG_H
-	var px := _texels()
+	var fine := _texels()
 	# the same look at the same sharpness again costs nothing (a resize to a bigger size asks for a sharper one)
-	if _sheet != null and clean == _look and style == _style and px == _px:
+	if _sheet != null and clean == _look and style == _style and fine == _fine:
 		return
 	_look = clean
 	_style = style
-	_px = px
-	var old := _sheet
-	_sheet = RigSheets.acquire_still(clean, style, px, first)
-	if old == _sheet:
-		RigSheets.release(old)   # the same still (Pixel is always drawn at 1): keep our one hold on it
+	_fine = fine
+	var next := PlayerSheets.acquire_still(clean, st, fine, first)
+	if next == _sheet:
+		PlayerSheets.release(next)   # the same still (Pixel is always drawn at one size): keep our one hold on it
+		return
+	_drop_waiting()
+	_sheet = next
+	if _sheet.done > 0:
+		_ready_now()
 	else:
-		_sheet.changed.connect(queue_redraw)
-		if old != null:
-			old.changed.disconnect(queue_redraw)
-			RigSheets.release(old)
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _sheet.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+		_sheet.changed.connect(_ready_now, CONNECT_ONE_SHOT)
+
+
+func _ready_now() -> void:
+	if _shown != null:
+		PlayerSheets.release(_shown)
+	_shown = _sheet
+	material = null if _shown.smooth else CrispPixels.still_material()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	queue_redraw()
+
+
+func _drop_waiting() -> void:
+	if _sheet != null and _sheet != _shown:
+		_sheet.changed.disconnect(_ready_now)
+		PlayerSheets.release(_sheet)
 
 
 ## Whether its picture is drawn (tests).
 func ready_to_show() -> bool:
-	return _sheet != null and _sheet.standing
+	return _sheet != null and _sheet == _shown
 
 
 ## Texels per game pixel for a sharp picture here: the region shown, at this control's size, through the screen's
-## own stretch (a phone's or a big monitor's).
+## own stretch (a phone's or a big monitor's). One of three, so that a few sizes of tile share.
 func _texels() -> int:
 	var r := _region_px()
 	var sz := Vector2(maxf(size.x, custom_minimum_size.x), maxf(size.y, custom_minimum_size.y))
@@ -61,43 +70,47 @@ func _texels() -> int:
 	var screen := 1.0
 	if is_inside_tree():
 		screen = get_viewport().get_final_transform().get_scale().x
-	return clampi(int(ceil(ui_per_px * maxf(screen, 1.0))), 2, 16)
+	var need := ui_per_px * maxf(screen, 1.0)
+	return 2 if need <= 2.5 else (4 if need <= 5.0 else 8)
 
 
-## The part of the cell framed, in game pixels (the cell is RigSheets.CELL square, feet FOOT above its bottom).
+## The part of the picture framed, in game pixels.
 func _region_px() -> Rect2:
-	var cell := float(RigSheets.CELL)
-	var feet := cell - RigSheets.FOOT
-	var top := float(_anchors.get("top", 23.0))
-	var shoulder := float(_anchors.get("shoulder", 10.0))
+	var plan := PlayerSheetPlan.of("still")
+	var cell := Vector2(plan.cell)
+	var feet := cell.y - plan.foot + PlayerSheetPlan.SOLE
+	var anchors: Dictionary = _shown.anchors if _shown != null else {}
+	var top := float(anchors.get("top", 27.0))
+	var shoulder := float(anchors.get("shoulder", 14.0))
 	match crop:
 		"head":
-			var side := maxf((top - shoulder) * 1.5 + 6.0, 12.0)
-			var mid := feet - (top + shoulder) * 0.5 - 1.0
-			return Rect2(cell * 0.5 - side * 0.5, mid - side * 0.5, side, side)
+			var side := maxf((top - shoulder) * 1.4 + 5.0, 12.0)
+			return Rect2(cell.x * 0.5 - side * 0.5, feet - top - side * 0.2, side, side)
 		"lower":
 			var side := maxf(shoulder * 0.85 + 4.0, 12.0)
-			return Rect2(cell * 0.5 - side * 0.5, feet + 2.0 - side, side, side)
+			return Rect2(cell.x * 0.5 - side * 0.5, feet + 2.0 - side, side, side)
 		"stage":
-			return Rect2(0, 0, cell, cell)
+			return Rect2(Vector2.ZERO, cell)
 	# the whole figure, head to toe, with a little room (horns and antennae too)
-	var side := clampf(top + 6.0, 22.0, cell)
-	return Rect2(cell * 0.5 - side * 0.5, feet + 2.0 - side, side, side)
+	var side := clampf(top + 7.0, 22.0, cell.y)
+	return Rect2(cell.x * 0.5 - side * 0.5, feet + 2.0 - side, side, side)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _sheet != null:
-		RigSheets.release(_sheet)
+	if what == NOTIFICATION_PREDELETE:
+		_drop_waiting()
+		PlayerSheets.release(_shown)
 		_sheet = null
+		_shown = null
 
 
 func _draw() -> void:
-	if _sheet == null or not _sheet.standing or _sheet.texture == null:
+	if _shown == null:
 		return
 	var r := _region_px()
-	var k := float(_sheet.px)
-	var src := Rect2(r.position * k, r.size * k)
-	# fit, keeping the aspect, centred
+	var k := float(_shown.plan.density)
+	# fit, keeping the aspect, centred (what a square frame takes from beyond the picture's edges is empty)
 	var s := minf(size.x / r.size.x, size.y / r.size.y)
-	var dst_size := r.size * s
-	draw_texture_rect_region(_sheet.texture, Rect2((size - dst_size) * 0.5, dst_size), src)
+	var corner := (size - r.size * s) * 0.5
+	var have := r.intersection(Rect2(Vector2.ZERO, _shown.plan.cell))
+	draw_texture_rect_region(_shown.texture, Rect2(corner + (have.position - r.position) * s, have.size * s), Rect2(have.position * k, have.size * k))

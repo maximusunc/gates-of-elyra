@@ -1,4 +1,4 @@
-# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: all five animals are in the game; drawing your own companion live is off until the new fox's poses are tuned)
+# 🔶 Characters from 3D rigs: the plan (2026-12, Phases 0 to 1b done; Phase 3: all five animals are in the game; the players are too, `docs/player-3d-look-plan.md`; drawing your own companion live is off until the new fox's poses are tuned)
 
 **The ask (owner, 2026-12-19):** make the players and the companion from **3D rigs**, so every character is
 consistent and new poses are easy to add. This doc covers the whole path: new rigs, then poses, then the sprite
@@ -610,7 +610,7 @@ as it's made, as one more small step. As more worlds get a medium of their own, 
 - **Poses:** walk (8), stand, sit, lie, hold. Sitting and lying must land where the current columns do (seats
   were tuned against them: `SIT_DROP`, `LIE_SHIFT`), or we retune the seats once.
 
-#### Phase 4 progress: the player (2026-12-23, to look at; nothing is in the game)
+#### Phase 4 progress: the player (2026-12-23; in the game since 2026-12-24)
 
 `blender/elyra_player.py` (**Build player** in the Blender panel) makes the player the way the animals were made: sculpted as
 continuous skins and moved by a real gait. `art-src/rig3d/player.blend`, `assets/rig3d/player.glb`,

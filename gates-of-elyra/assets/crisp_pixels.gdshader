@@ -9,6 +9,7 @@ shader_type canvas_item;
 // Needs the node's texture_filter to be LINEAR (CrispPixels sets both). One texture read. Anything else the
 // node draws (a glow, an emote) passes through as drawn.
 
+uniform float narrowest = 760.0;   // texels: a picture less wide than this isn't a sheet
 varying vec4 vcol;
 
 void vertex() {
@@ -17,7 +18,7 @@ void vertex() {
 
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	if (px.x < 0.001) {                              // an animal's sheet; anything narrower isn't one
+	if (px.x * narrowest < 1.0) {
 		vec2 t = UV / px;                            // where we are, in sheet pixels
 		vec2 w = max(fwidth(t), vec2(0.0001));       // how many of them one screen pixel covers
 		vec2 e = floor(t + 0.5);                     // the nearest edge between two sheet pixels

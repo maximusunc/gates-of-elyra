@@ -28,7 +28,7 @@ func _process(_delta: float) -> bool:
 		_screen.setup({ "style": _style, "hair": "curly", "hair_color": "#3a2a4a", "top": "overalls", "top_color": "#3f8c86", "glasses": "#2f2a2a" })
 		ui.add_child(_screen)
 		return false
-	if _frames < 4 or RigSheets.busy():
+	if _frames < 4 or PlayerSheets.busy():
 		_wait += 1
 		return false
 	# every still built: let them reach the screen, then take the picture

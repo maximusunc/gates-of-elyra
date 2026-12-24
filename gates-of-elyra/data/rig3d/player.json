@@ -59,14 +59,21 @@
     "lie_up": {"rows": ["down"]}
   },
   "sheets": {
-    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps). Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). mask is a critter's muzzle, a dino's spots or a robot's screen; dark a critter's nose and the stalks of antennae; tuft the end of a fluffy tail, or a stub. sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
+    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps), the game's own people (people: baked ahead, and they only ever amble) and one picture in a panel (still). gaits: how far one stride carries you, in game pixels, and the speed (pixels a second) from which you run and under which you walk again; your legs turn over by the ground you cover. breath: seconds a breath takes, standing still. Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). mask is a critter's muzzle, a dino's spots or a robot's screen; dark a critter's nose and the stalks of antennae; tuft the end of a fluffy tail, or a stub. sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
     "cell": [32, 44],
     "foot": 3,
     "sizes": {
       "full": {"rows": [0, 1, 2, 3, 4], "idle": 16, "run": 16, "walk": 8},
       "others": {"rows": [0, 1, 2, 3, 4], "idle": 1, "run": 8, "walk": 4},
-      "crowd": {"rows": [0, 2, 4], "idle": 1, "run": 8, "walk": 0}
+      "crowd": {"rows": [0, 2, 4], "idle": 1, "run": 8, "walk": 0},
+      "people": {"rows": [0, 1, 2, 3, 4], "idle": 1, "run": 0, "walk": 8, "hold": 0, "lie": 0},
+      "still": {"rows": [0], "idle": 1, "run": 0, "walk": 0, "sit": 0, "hold": 0, "lie": 0}
     },
+    "gaits": {
+      "walk": {"stride": 30},
+      "run": {"stride": 54, "from": 42, "until": 34}
+    },
+    "breath": 4.0,
     "place": {
       "sit": {"cut": {"up": 6}},
       "lie": {"shift": [1.5, -7.5]}

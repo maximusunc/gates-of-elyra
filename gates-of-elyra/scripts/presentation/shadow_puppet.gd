@@ -9,8 +9,8 @@ extends Node2D
 ## cycle while it moves and the idle loop while it stands. A bird's shadow takes wing (its sheet's flying
 ## frames): that is what lets it hang in the air where the mural's bird is missing.
 ##
-## It draws the very same sheet the caster draws (an animal's PalSprite sheet, or the player's worn wardrobe
-## layers), so a wolf's shadow IS a wolf and a player's IS that player, in whatever they are wearing; the
+## It draws the very same sheet the caster draws (an animal's PalSprite sheet, or the player's
+## own), so a wolf's shadow IS a wolf and a player's IS that player, in whatever they are wearing; the
 ## silhouette shader (assets/silhouette.gdshader, set on this node by the view) keeps only the shape.
 ## Presentation only: it reads the caster, it changes nothing about it.
 
@@ -70,4 +70,4 @@ func _draw() -> void:
 	else:
 		var layers: Array = caster.avatar_layers()
 		if not layers.is_empty():
-			SpriteActor.draw_layers(self, layers, { "facing": look, "speed": _speed, "time": _time })
+			SpriteActor.draw_layers(self, layers, { "facing": look, "speed": _speed, "time": _time, "stride": _stride })

@@ -1,7 +1,8 @@
 class_name PlayerStudio
 extends Node
 ## Draws people from the player's 3D model, a pose at a time, into their sprite sheets (PlayerSheets decides whose and when;
-## docs/player-3d-look-plan.md, step 3). There's one studio, used for everyone.
+## docs/player-3d-look-plan.md, step 3). There's one studio, used for everyone, and a second while there are panels to draw
+## large pictures for (one person at a time, several times as finely: `fine`).
 ##
 ## One SHOT is one pose from every direction at once. The model stands on five places side by side in one long offscreen
 ## picture (a STRIP), each copy turned its own way. They share one skeleton, so the pose is worked out once. Then, all on the
@@ -24,6 +25,8 @@ const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the 2D rig's 
 const HEAD := Vector3(0.0, 284.7 * 1.06, 4.0) * UNIT      # the middle of the head at rest (elyra_player.py: HEAD)
 const MODEL := "res://assets/rig3d/player.glb"
 const FACES := "res://assets/rig3d/player_faces.png"      # the smooth styles' drawn faces (tests/bake_player_faces.gd)
+const PALM := Vector3(0.0, 0.05, 0.0)                     # where a hand closes on something, along its own bone
+const HEAD_TALL := 74.0                                   # from the middle of a head to its top, in the 2D rig's units
 const FACE_US := 14.0                                     # degrees the drawn face is turned back toward us on a diagonal
 const FACE_LIFT := 14.0                                   # and how much higher it sits, for being seen from above
 const PARTS := 32                                         # the shaders' tables
@@ -43,6 +46,8 @@ var _live: Dictionary                # data/rig3d/player.json, "sheets"
 var _tones: Dictionary               # ...and "tones": the Pixel style's parts
 var _names: Array = []               # a part's number, less one -> its name; the stamps last
 var _stamp_at := {}                  # per kind, per stamp: [its bone, its middle in that bone's own space], or null
+var _fine := 0                       # sheet pixels a game pixel
+var _places_n := PLACES
 var _cell := Vector2i(64, 88)        # a sheet's picture, in its own pixels
 var _elev := 0.0
 var _figure: PlayerBody
@@ -239,8 +244,9 @@ func _smooth_ink(k: Ink) -> void:
 # ------------------------------------------------------------------ a shot
 
 ## Draws one shot of a sheet's plan. `quad` is the sheet's own (new_quad), in its own viewport; this puts it in place and
-## asks for everything to be drawn this frame.
-func shoot(ink_: Ink, plan: PlayerSheetPlan, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport) -> void:
+## asks for everything to be drawn this frame. Returns where their hands are in each of its pictures: their right, their
+## left, picture by picture, in game pixels from between their feet.
+func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport) -> PackedVector2Array:
 	if _bodied_for != ink_:
 		_bodied_for = ink_
 		_figure.set_look(ink_.look, ink_.head_k, ink_.high_k)
@@ -257,7 +263,7 @@ func shoot(ink_: Ink, plan: PlayerSheetPlan, shot: Dictionary, quad: ColorRect, 
 	for i in facings.size():
 		var up: Variant = cuts.get(PlayerSheetPlan.ROWS[facings[i]])
 		if up != null:
-			cut[i] = tall - float(up) * PlayerSheetPlan.DENSITY * K
+			cut[i] = tall - float(up) * _fine * K
 	for m: ShaderMaterial in ([_vote, _stamp] if ink_.pixel else [_paint]):
 		m.set_shader_parameter("wide", float(wide))
 		m.set_shader_parameter("cut", cut)
@@ -277,6 +283,37 @@ func shoot(ink_: Ink, plan: PlayerSheetPlan, shot: Dictionary, quad: ColorRect, 
 	if ink_.pixel:      # lying on their back the arm of the glasses would point up or down: left out
 		(quad.material as ShaderMaterial).set_shader_parameter("arm", 0.0 if shot["action"] == "lie" else float(_rim_arm))
 	sheet_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return _hands(shot)
+
+
+func _hands(shot: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var shift := _shift(shot)
+	var palms: Array[Vector3] = [_figure.bone("hand.R") * PALM, _figure.bone("hand.L") * PALM]
+	for facing: int in shot["facings"]:
+		var turned := Basis(Vector3.UP, deg_to_rad(PlayerSheetPlan.TURN[facing]))
+		for p in palms:
+			out.append(_from_feet(turned * p + shift))
+	return out
+
+
+## How high the parts of whoever was drawn last are, standing, in game pixels over their feet: for whatever is held or
+## floats over them. "sit": how much lower their head is in the seated picture.
+func heights() -> Dictionary:
+	_figure.take(_stance("idle", 0))
+	var middle := _figure.bone("head") * _head_at
+	var r: float = HEAD_TALL * UNIT * _figure.size_of("head") * PX_PER_UNIT
+	var arm := _figure.bone("upper_arm.R").origin
+	var stood := _from_feet(middle).y
+	_figure.take(_stance("sit", 0))
+	var sat := _from_feet(_figure.bone("head") * _head_at).y - stood
+	_figure.take(_stance("idle", 0))
+	return {"sit": sat, "top": -stood + r, "shoulder": -_from_feet(arm).y, "hand": -_from_feet(_figure.bone("hand.R") * PALM).y}
+
+
+## Where a point of the model is drawn, in game pixels from where they stand.
+func _from_feet(p: Vector3) -> Vector2:
+	return Vector2(p.x, -p.dot(_up())) * PX_PER_UNIT - Vector2(0, PlayerSheetPlan.SOLE)
 
 
 ## The rectangle a sheet's shots are drawn through, in its own viewport.
@@ -334,16 +371,16 @@ func _stance(action: String, frame: int) -> PlayerBody.Stance:
 func _stand(shot: Dictionary) -> void:
 	var facings: PackedInt32Array = shot["facings"]
 	var wide: int = shot["wide"]
-	var across := float(_cell.x) / PlayerSheetPlan.DENSITY / PX_PER_UNIT
+	var across := float(_cell.x) / _fine / PX_PER_UNIT
 	var shift := _shift(shot)
 	if _room != wide:
 		_room = wide
 		for m in _coats:
 			m.set_shader_parameter("room", wide * across + absf(shift.x) * 2.0)
-	for i in PLACES:
+	for i in _places_n:
 		_places[i].visible = i < facings.size()
 		if i < facings.size():
-			var x := ((i + 0.5) * wide - PLACES * 0.5) * across
+			var x := ((i + 0.5) * wide - _places_n * 0.5) * across
 			_places[i].transform = Transform3D(Basis(Vector3.UP, deg_to_rad(PlayerSheetPlan.TURN[facings[i]])), Vector3(x, 0, 0) + shift)
 
 
@@ -359,13 +396,13 @@ func _up() -> Vector3:
 
 ## Where a point of the model is in its own picture, in texels.
 func _on(p: Vector3, wide: int) -> Vector2:
-	var per := PX_PER_UNIT * PlayerSheetPlan.DENSITY * K
-	return Vector2(_cell.x * K * wide * 0.5 + p.x * per, (_cell.y - float(_live["foot"]) * PlayerSheetPlan.DENSITY) * K - p.dot(_up()) * per)
+	var per := PX_PER_UNIT * _fine * K
+	return Vector2(_cell.x * K * wide * 0.5 + p.x * per, (_cell.y - float(_live["foot"]) * _fine) * K - p.dot(_up()) * per)
 
 
 ## A direction in the picture: right, down, toward us; in texels.
 func _dir(d: Vector3) -> Vector3:
-	return Vector3(d.x, -d.dot(_up()), d.dot(Vector3(0, sin(_elev), cos(_elev)))) * PX_PER_UNIT * PlayerSheetPlan.DENSITY * K
+	return Vector3(d.x, -d.dot(_up()), d.dot(Vector3(0, sin(_elev), cos(_elev)))) * PX_PER_UNIT * _fine * K
 
 
 ## Where to look for each eye, the mouth and each blush in each picture (the shader finds exactly where).
@@ -451,7 +488,7 @@ func _place_faces(shot: Dictionary, ink_: Ink) -> void:
 			n += 1
 	_paint.set_shader_parameter("face_turn", turn)
 	_paint.set_shader_parameter("face_at", at)
-	_paint.set_shader_parameter("face_lod", maxf(0.0, log(1.0 / (per * PX_PER_UNIT * PlayerSheetPlan.DENSITY * K)) / log(2.0)))
+	_paint.set_shader_parameter("face_lod", maxf(0.0, log(1.0 / (per * PX_PER_UNIT * _fine * K)) / log(2.0)))
 
 
 static func _no_wider(t: Vector3, left: Vector3) -> Vector2:
@@ -491,43 +528,57 @@ func _wear(k: Ink) -> void:
 
 # ------------------------------------------------------------------ building it
 
-func _init() -> void:
+func _init(places := PLACES, fine := PlayerSheetPlan.DENSITY) -> void:
 	name = "PlayerStudio"
+	_places_n = places
 	var kind := WorldData.load_json("res://data/rig3d/player.json")
 	_live = kind["sheets"]
 	_tones = kind["tones"]
 	_elev = deg_to_rad(float(kind["elevation"]))
-	_cell = Vector2i(int(_live["cell"][0]), int(_live["cell"][1])) * PlayerSheetPlan.DENSITY
 	for stamps in [false, true]:
 		for part in _tones:
 			if (_tones[part] as Dictionary).has("stamp") == stamps:
 				_names.append(part)
-	var strip := Vector2i(_cell.x * PLACES, _cell.y)
 	_code_vp = SubViewport.new()
-	_code_vp.size = strip * K
 	_code_vp.own_world_3d = true
 	_code_vp.transparent_bg = true
 	_code_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_code_vp.positional_shadow_atlas_size = 0
-	_paint_vp = _flat(strip * K)
-	_vote_vp = _flat(strip)
+	_paint_vp = _flat(Vector2i.ONE)
+	_vote_vp = _flat(Vector2i.ONE)
 	_stamp_vp = _flat(Vector2i(PLACES, STAMPS))
 	_read_stamps(kind["stamps"], kind["rims"])
 	for vp: SubViewport in [_code_vp, _paint_vp, _vote_vp, _stamp_vp]:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 		vp.gui_disable_input = true
-	_aim()
 	_model()
 	_paint = _pass("rig3d_person_paint", _paint_vp)
 	_vote = _pass("rig3d_person_vote", _vote_vp)
 	_stamp = _pass("rig3d_person_stamp", _stamp_vp)
 	_tables()
+	_set_fine(fine)
+	_aim()
 	# one inside the next: Godot draws the innermost first
 	_vote_vp.add_child(_code_vp)
 	_stamp_vp.add_child(_vote_vp)
 	_paint_vp.add_child(_stamp_vp)
 	add_child(_paint_vp)
+
+
+## How finely it draws: sheet pixels a game pixel. The lines are as thick on a person however finely they're drawn.
+func _set_fine(fine: int) -> void:
+	_fine = fine
+	_cell = Vector2i(int(_live["cell"][0]), int(_live["cell"][1])) * fine
+	var strip := Vector2i(_cell.x * _places_n, _cell.y)
+	_code_vp.size = strip * K
+	_paint_vp.size = strip * K
+	_vote_vp.size = strip
+	for vp: SubViewport in [_paint_vp, _vote_vp, _stamp_vp]:
+		var q := vp.get_child(0) as ColorRect
+		q.size = vp.size
+		(q.material as ShaderMaterial).set_shader_parameter("cell", Vector2(_cell * K))
+	_paint.set_shader_parameter("pen", float(fine) / PlayerSheetPlan.DENSITY)
 
 
 static func _flat(size: Vector2i) -> SubViewport:
@@ -543,9 +594,7 @@ func _pass(shader: String, vp: SubViewport) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/%s.gdshader" % shader)
 	m.set_shader_parameter("code", _code_vp.get_texture())
-	m.set_shader_parameter("cell", Vector2(_cell * K))
 	var q := ColorRect.new()
-	q.size = vp.size
 	q.material = m
 	vp.add_child(q)
 	return m
@@ -557,7 +606,7 @@ func _aim() -> void:
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.near = 0.1
 	cam.far = 100.0
-	var tall := float(_cell.y) / PlayerSheetPlan.DENSITY / PX_PER_UNIT
+	var tall := float(_cell.y) / _fine / PX_PER_UNIT
 	cam.size = tall
 	var fwd := Vector3(0, -sin(_elev), -cos(_elev))
 	var centre := _up() * (tall * 0.5 - float(_live["foot"]) / PX_PER_UNIT)
@@ -578,14 +627,14 @@ func _model() -> void:
 	_head_at = _figure.flat.get_bone_rest(_from.find_bone("head")).affine_inverse() * HEAD
 	_code_vp.add_child(scene)
 	var meshes := scene.find_children("*", "MeshInstance3D", true, false)
-	for i in PLACES:
+	for i in _places_n:
 		_places.append(Node3D.new())
 		_code_vp.add_child(_places[i])
 	for mi: MeshInstance3D in meshes:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))      # always drawn: no working out if it's in view
 		_dress(mi)
-		for i in PLACES:
+		for i in _places_n:
 			var copy := mi if i == 0 else mi.duplicate() as MeshInstance3D
 			if i == 0:
 				mi.get_parent().remove_child(mi)

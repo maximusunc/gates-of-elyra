@@ -255,6 +255,11 @@ clothes, colours), the same one `RigPerson` draws.
   style; every slider's ends paint cleanly sitting and lying and stay on the canvas) and
   `server/test/look_test.exs`.
 
+**Since 2026-12-24 a look is drawn from a 3D model, not this 2D rig** (`docs/player-3d-look-plan.md`, step 7): the looks, the options, the
+styles, the server and the creator screen are as described here, but wherever it says `RigSheets`, the game now uses `PlayerSheets`
+(`scripts/presentation/rig3d/`): five directions, a walk and a run, and different sheets for you, other people, a crowd and the game's own people. The 2D
+drawing below is still in the repository until the owner is happy with the new one.
+
 **Step 4, built (2026-12):** players are drawn from the rig; the paper-doll wardrobe and the dye shop are gone.
 - **Owner's choices for this step:** until the creator screen (step 5, since built) everyone is the starter look in Soft, and the
   menu's Wardrobe tile and onboarding's wardrobe step are gone (the welcome card no longer offers to change your

@@ -1,4 +1,4 @@
-# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 5 done, step 6 built and waiting for the owner's yes; nothing is in the game)
+# 🔶 Everything a player can change, on the 3D player: the plan (2026-12-23: steps 1 to 6 done; step 7, the switch, is in the game and waiting for the owner to play it)
 
 The 3D player's shape and movement are done (`docs/3d-character-rigs-plan.md`, Phase 4), but it has one look: a bob, a sweater and
 trousers. This is how it gets the rest of what the creator screen offers, and how it then replaces today's player.
@@ -85,9 +85,9 @@ The three things that could sink it come first. Each step ends with pictures or 
    standing picture first, as today, or hold fewer pictures.
 4. **Faces and hair: done** (results below). All the eyes, mouths, ears, head shapes and hairstyles.
 5. **Clothes: done** (results below). All the tops and bottoms, the scarf, beard and glasses.
-6. **Kinds and extras: built** (results below), waiting for the owner's yes. Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
+6. **Kinds and extras: done** (results below). Critter, dino, alien and robot, with tails, horns, antennae and markings. The twelve sample players in every
    style, old beside new.
-7. **The switch.** Players, the Bazaar's people, the carpenter and the creator screen all change over together, so the two looks never mix.
+7. **The switch: built** (results below). Players, the Bazaar's people, the carpenter and the creator screen all change over together, so the two looks never mix.
    Then checks: held items on short and tall bodies, seats, the worlds that redraw everyone in their own medium, and the crowd.
    *This is when you go and play it.*
 
@@ -262,10 +262,40 @@ All in `docs/rig3d-phase4/`: **`player_cast.png` is the checklist, today's twelv
 - **Found on the way:** the game draws all five directions side by side in one go, and a long tail reached into the next picture. Each is now kept to
   its own.
 - **How much there is to draw:** still 37,000 triangles for the starter, and 80,000 for somebody wearing one of everything (60,000 before). The four new
-  kinds cost about what a person does. Not measured on a phone again yet.
+  kinds cost about what a person does.
+- **On the owner's iPhone** (iOS 18.7, thirty different people arriving at once): everybody is standing there after 0.5 s and finished after 6.5 s, with no
+  frame slower than normal (16.7 ms). A pose takes 2 to 4 ms; the very first one of each style 16 to 40 ms (Pixel's was 400 ms in step 4). You're
+  standing after 24 ms and finished after 0.7 s.
 - **The file** is 7.4 MB (3.1 MB zipped), from 5.3 MB (2.3 MB zipped). That's everything there is to wear.
 - **Live and by the scripts still match:** at most 3.6 pixels in 1,000 differ, now with nine people, one of each new kind among them. The animals' sheets
   come out as before (checked with the fox).
+
+## Step 7's results: the switch (2026-12-24)
+
+**Everybody in the game is drawn from the 3D model now:** you, other players, the Bazaar's people, the carpenter, the bartenders, the creator
+screen's pictures and the welcome card. Look: `docs/rig3d-phase4/player_worlds.png` (one player as every world that redraws people draws
+them) and `player_held.png` (the rod, lantern and axe on a short, a normal and a tall body).
+
+- **How you move:** you run as you did, and **walk on a gentle push of the stick** (under 42 px a second, about a third of full speed; it's
+  running until you drop under 34). Your legs turn over by the ground you cover. `gaits` in `data/rig3d/player.json`.
+- **Five directions,** and three once more than 24 other people are drawn (five again at 18). Yours has every picture; other people's fewer.
+- **The game's own people are drawn ahead** (95 sheets, 2.1 MB of PNG in 64 colours each), so walking into the Bazaar draws nobody.
+- **In worlds with their own medium** everyone is redrawn a few poses a frame, on the graphics chip. Clickton's bricks are too now, for people;
+  companions there are as before.
+- **People stand 1 px higher in their pictures** than where the model puts its feet: seen from a little above, the soles show below the
+  point between the feet. Seats and beds are where they were, so none needed moving.
+- **What it costs:** the same per frame as before with 30 and 100 other people (`tests/perf_crowd.gd`), and 30 people's sheets are done in 390 frames,
+  not 550. The model adds 3.7 MB (zipped) to the first download, which is now 12.2 MB beside the engine's own 9.4 MB. The first picture of each
+  kind is drawn behind the loading screen, so the wait for the graphics chip's programs is there and not in the world.
+- **Checked:** live and by the scripts still match; the fox's sheets come out exactly as before; every world loads the same art from
+  the web build's packs.
+- **Not tried yet:** playing the web build past the loading screen (there's no game server here), and an older, cheaper phone. If one is slow,
+  `PlayerSheets.every` spreads the drawing out over more frames, and other people can have fewer pictures.
+
+**To judge while playing:** the walk and when it starts; whether feet slide on very short or very long legs (everyone's legs turn over at the
+same pace); and how other people look when they change direction.
+
+**After the owner's yes:** the 2D drawing is removed (`RigSheets`, `RigPerson`, `RigPainter` and what only they use). Nothing in the game uses it now.
 
 ## Decided and to decide
 

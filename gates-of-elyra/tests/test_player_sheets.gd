@@ -6,13 +6,15 @@ class_name TestPlayerSheets
 static func run_all() -> int:
 	var fails := 0
 	print("TestPlayerSheets")
-	for size in ["full", "others", "crowd"]:
+	for size in ["full", "others", "crowd", "people", "still"]:
 		fails += _test_every_picture_has_a_place(size)
 		fails += _test_what_is_asked_for_is_what_was_drawn(size)
 	fails += _test_the_order()
 	fails += _test_fewer_directions()
 	fails += _test_sizes()
 	fails += _test_sharing()
+	fails += _test_which_picture()
+	fails += _test_the_games_people_are_baked()
 	fails += _test_the_model_has_it_all()
 	fails += _test_every_face_can_be_drawn()
 	return fails
@@ -48,7 +50,7 @@ static func _test_what_is_asked_for_is_what_was_drawn(size: String) -> int:
 			else:
 				want.size.x *= 2.0
 			ok = ok and r == want
-	ok = ok and plan.rect("run", 1.0, 0) == plan.rect("run", 0.0, 0) and plan.rect("run", -0.01, 0) == plan.rect("run", 0.99, 0)
+	ok = ok and (plan.count("run") == 0 or plan.rect("run", 1.0, 0) == plan.rect("run", 0.0, 0) and plan.rect("run", -0.01, 0) == plan.rect("run", 0.99, 0))
 	return _check("%s: what's asked for is what was drawn there" % size, ok)
 
 
@@ -72,6 +74,65 @@ static func _test_fewer_directions() -> int:
 	var plan := PlayerSheetPlan.of("crowd")
 	return _check("in a crowd a diagonal is seen from the side", plan.row_of(1) == plan.row_of(2) and plan.row_of(3) == plan.row_of(2)
 			and plan.row_of(0) != plan.row_of(2) and plan.row_of(4) != plan.row_of(0) and plan.count("walk") == 0)
+
+
+## A sheet that says it's all drawn.
+static func _drawn(size: String) -> Dictionary:
+	var s := PlayerSheets.Sheet.new()
+	s.plan = PlayerSheetPlan.of(size)
+	s.done = s.plan.shots.size()
+	for shot in s.plan.shots:
+		s._has[shot["action"]] = true
+	return s.cfg()
+
+
+## SpriteActor.pick: [column, row, mirrored, columns wide, the action].
+static func _test_which_picture() -> int:
+	var fails := 0
+	var cfg := _drawn("others")
+	var plan := PlayerSheetPlan.of("others")
+	var ways := {Vector2.DOWN: [0, false], Vector2(1, 1): [1, false], Vector2.RIGHT: [2, false], Vector2(1, -1): [3, false], Vector2.UP: [4, false],
+			Vector2(-1, -1): [3, true], Vector2.LEFT: [2, true], Vector2(-1, 1): [1, true]}
+	var ok := true
+	for way: Vector2 in ways:
+		var p := SpriteActor.pick({"facing": way}, cfg)
+		ok = ok and p == [0, ways[way][0], ways[way][1], 1, "idle"]
+	fails += _check("every way they can face has its row, the left ones mirrored", ok)
+	var moving := func(speed: float) -> int: return SpriteActor.pick({"facing": Vector2.RIGHT, "speed": speed, "stride": StrideClock.new()}, cfg)[0]
+	var walk := plan.column("walk")
+	var run := plan.column("run")
+	fails += _check("slowly they walk, faster they run", moving.call(25.0) >= walk and moving.call(25.0) < walk + 4 and moving.call(118.0) >= run and moving.call(118.0) < run + 8)
+	fails += _check("asked with no stride of their own to keep, they stand", SpriteActor.pick({"speed": 118.0}, cfg)[4] == "idle")
+	var sit := func(face: Vector2, pose: String, of: Dictionary) -> Array: return SpriteActor.pick({"facing": Vector2.UP, "speed": 90.0, "sit": {"face": face, "pose": pose}}, of)
+	fails += _check("sitting, they face the way the seat does", sit.call(Vector2.LEFT, "sit", cfg) == [plan.column("sit"), 2, true, 1, "sit"])
+	fails += _check("lying across is two cells wide, head the way the seat faces", sit.call(Vector2.LEFT, "lie", cfg) == [plan.column("lie"), 0, false, 2, "lie"]
+			and sit.call(Vector2.RIGHT, "lie", cfg) == [plan.column("lie"), 0, true, 2, "lie"] and sit.call(Vector2.UP, "lie", cfg) == [plan.column("lie"), 1, false, 1, "lie_up"])
+	fails += _check("holding is for standing still", SpriteActor.pick({"hold": true}, cfg)[4] == "hold" and SpriteActor.pick({"hold": true, "speed": 90.0, "stride": StrideClock.new()}, cfg)[4] == "walk")
+	var bare := PlayerSheets.Sheet.new()
+	bare.plan = plan
+	bare._has["idle"] = true
+	var early := bare.cfg()
+	ok = true
+	for params in [{"speed": 118.0, "stride": StrideClock.new()}, {"hold": true}, {"sit": {"pose": "sit"}}, {"sit": {"pose": "lie"}}, {"time": 3.0}]:
+		var p := SpriteActor.pick(params, early)
+		ok = ok and p[0] == 0 and p[3] == 1
+	fails += _check("until a picture is drawn they stand", ok)
+	var breaths := {}
+	for i in 40:
+		breaths[SpriteActor.pick({"time": i * 0.1}, _drawn("full"))[0]] = true
+	fails += _check("your own breathes, other people's stand still", breaths.size() == 16 and SpriteActor.pick({"time": 2.0}, cfg)[0] == 0)
+	return fails
+
+
+## Every keeper and passer-by in the specs has their sheet baked, so walking into the Bazaar draws nobody.
+static func _test_the_games_people_are_baked() -> int:
+	var list: Dictionary = WorldData.load_json(PlayerSheets.BAKED_LIST)
+	var size := PlayerSheetPlan.of("people").pixels()
+	var ok := not list.is_empty()
+	for file in list:
+		var path: String = PlayerSheets.BAKED_DIR + file
+		ok = ok and ResourceLoader.exists(path) and Vector2i((load(path) as Texture2D).get_size()) == size and list[file]["anchors"].has("top")
+	return _check("the game's own people are all baked, at the size their sheet has (%d)" % list.size(), ok)
 
 
 static func _test_sizes() -> int:

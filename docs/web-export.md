@@ -136,7 +136,8 @@ the project (so your checkout gets no `.import` churn):
 `./build-web.sh --monolithic` skips all of it (one big pck, no packs); `--skip-verify` skips step 4.
 Unit tests for the planner: `python3 -m unittest discover -s gates-of-elyra/tools/packs`.
 
-**Today's numbers.** The base pck is 1.6 MB (3.5 MB before the split); Bobbledown's pack is 1.8 MB and
+**The numbers when this was built.** (On 2026-12-24 the base pck is 15.2 MB, 12.2 MB gzipped; 3.7 MB of that is the players' 3D model,
+which every world needs.) The base pck was 1.6 MB (3.5 MB before the split); Bobbledown's pack was 1.8 MB and
 Nocthollow's 0.12 MB. Riverbank, the Ruin, the Maze and the Bazaar use nothing the Vale doesn't, so they
 have no pack (and nothing to download). The real saving is the future one: each new world with art of its
 own adds a pack that only its visitors ever download, and nothing to the base.

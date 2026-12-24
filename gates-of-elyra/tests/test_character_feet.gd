@@ -85,29 +85,26 @@ static func _test_floaters_hover_over_it() -> int:
 
 static func _test_people_stand_on_the_origin() -> int:
 	var fails := 0
-	var dir := DirAccess.open(RigSheets.BAKED_DIR)
+	var dir := DirAccess.open(PlayerSheets.BAKED_DIR)
+	var plan := PlayerSheetPlan.of("people")
+	var cell := plan.cell * plan.density
 	var checked := 0
 	if dir != null:
 		for f in dir.get_files():
 			if not f.ends_with(".png"):
 				continue
-			var img := _image(RigSheets.BAKED_DIR + f)
+			var img := _image(PlayerSheets.BAKED_DIR + f)
 			if img == null:
 				continue
-			var k := RigSheets.SMOOTH_SCALE if img.get_height() == RigSheets.CELL * RigSheets.SMOOTH_SCALE * RigSheets.ROWS else 1
-			var cell := RigSheets.CELL * k
-			var sc := 1.0 / float(k)
-			for row in RigSheets.ROWS:
-				var low := _lowest(img, 8, row, cell, cell)   # col 8: standing (idle_frame)
-				if low < 0:
-					continue
-				# SpriteActor.draw: the cell's top is at below - cell * sc
-				var feet_y := float(RigSheets.FOOT) - cell * sc + low * sc
+			for row in plan.rows.size():
+				var low := _lowest(img, 0, row, cell.x, cell.y)   # the first column: standing
+				# SpriteActor: the cell's bottom is `foot` below the origin
+				var feet_y := plan.foot - PlayerSheetPlan.SOLE - (cell.y - low) / float(plan.density)
 				if absf(feet_y) > TOL:
 					printerr("  FAIL person %s row %d: feet drawn at y=%.2f, not 0" % [f, row, feet_y])
 					fails += 1
 				checked += 1
-			if checked >= 24:
+			if checked >= 40:
 				break
 	if checked == 0:
 		printerr("  FAIL no baked person sheets to check")

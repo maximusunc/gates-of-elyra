@@ -31,6 +31,8 @@ const DEFAULT_LITE := 80
 const STICKY_SHARE := 0.15
 const STICKY_PX := 40.0
 const CELL_MARGIN_SHARE := 0.2
+const CROWDED := 24        # with more people drawn than this, everyone's sheet holds less (PlayerSheets), until...
+const ROOMY := 18          # ...there are no more than this again
 
 ## The interest cell size in px, or 0 for a world with no interest cells (everyone is in sight).
 var cell := 0.0
@@ -40,6 +42,7 @@ var lite := DEFAULT_LITE
 
 # Each peer's tier from the last ask (only peers that were passed in), for the hysteresis.
 var _tiers: Dictionary = {}
+var _packed := false
 
 
 func _init(settings: Dictionary = {}) -> void:
@@ -158,6 +161,13 @@ func _fill(ids: Array, dist: PackedFloat32Array, prev: PackedByteArray, out: Dic
 		else:
 			rest.append(i)
 	return rest
+
+
+## Which size of sheet everyone else is drawn from ("others" or "crowd", data/rig3d/player.json), with `drawn` of them
+## drawn. A crowd's takes under half the memory and is ready sooner; they no longer turn to the diagonals.
+func sheet_size(drawn: int) -> String:
+	_packed = drawn > (ROOMY if _packed else CROWDED)
+	return "crowd" if _packed else "others"
 
 
 ## The interest cell a point is in (cell > 0).

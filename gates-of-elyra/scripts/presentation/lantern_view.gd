@@ -25,25 +25,14 @@ func _process(delta: float) -> void:
 		var p := parent as PlayerView
 		var target := clampf(p.velocity.x / 120.0, -1.0, 1.0) * 0.35
 		_swing = lerpf(_swing, target, 1.0 - exp(-5.0 * delta))
-		show_behind_parent = p.facing().y < -0.5
+		show_behind_parent = p.faces_away()
 	queue_redraw()
 
 
 func _draw() -> void:
-	var f := Vector2.DOWN
 	var parent := get_parent()
-	if parent is PlayerView:
-		f = (parent as PlayerView).facing()
-	var side := 1.0
-	var side_on := absf(f.x) > 0.35
-	if side_on:
-		side = signf(f.x)
-	# Held at your side by its bail, close in: from the front by the outside of the hand, from the side just
-	# ahead of the hip (so it never hangs out in the air in front of you), from behind on the far hand.
-	var hand_y: float = (parent as PlayerView).anchor_y("hand") if parent is PlayerView else -8.0
-	var hand := Vector2((2.5 if side_on else 5.5) * side, hand_y)
-	if f.y < -0.5:
-		hand.x = -5.5
+	# Held by its bail, wherever the hand is.
+	var hand: Vector2 = (parent as PlayerView).hand() if parent is PlayerView else Vector2(5.5, -8.0)
 	var breathe := 0.75 + 0.25 * sin(_t * 2.2)
 	# the warm pool of light on the ground round you (two soft rings, faint, so it reads as light not paint)
 	if not (get_parent() != null and get_parent().has_meta("redrawn_in")):   # (scratchboard and ink wash have no haze: the dark or the paper takes the light)

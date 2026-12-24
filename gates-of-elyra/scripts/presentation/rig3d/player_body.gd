@@ -127,6 +127,11 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 			mi.set_blend_shape_value(k, s.belly)
 
 
+## How big one part is, as `sizes` has it.
+func size_of(part: String) -> float:
+	return _sizes[part]
+
+
 ## Whether a look wears one of the model's meshes. What everyone has (the body) isn't named for a choice.
 static func worn(mesh: String, look: Dictionary) -> bool:
 	if mesh in IF_ANY:

@@ -18,6 +18,7 @@ static func run_all() -> int:
 	fails += _test_departed_peers_are_forgotten()
 	fails += _test_a_large_crowd_is_cheap()
 	fails += _test_cells_that_come_into_sight()
+	fails += _test_smaller_sheets_in_a_crowd()
 	return fails
 
 
@@ -178,6 +179,15 @@ static func _test_cells_that_come_into_sight() -> int:
 	fails += _check("a cell seen before has not", not CrowdBudget.came_into_sight(Vector2(500, 100), 480.0, was, now))
 	fails += _check("nor has one still out of sight", not CrowdBudget.came_into_sight(Vector2(1500, 100), 480.0, was, now))
 	return fails
+
+
+static func _test_smaller_sheets_in_a_crowd() -> int:
+	var b := CrowdBudget.new()
+	var got: Array[String] = []
+	for n in [3, 24, 25, 19, 18, 24]:
+		got.append(b.sheet_size(n))
+	return _check("a crowd gets the smaller sheets, without flickering at the edge",
+		got == (["others", "others", "crowd", "crowd", "others", "others"] as Array[String]))
 
 
 static func _check(label: String, cond: bool) -> int:

@@ -1,24 +1,43 @@
 class_name PlayerSheets
 extends Node
 ## The sprite sheets live-drawn players are shown from (docs/player-3d-look-plan.md, step 3): made from the 3D model by
-## PlayerStudio, laid out by PlayerSheetPlan. NOT IN THE GAME YET: RigSheets still draws everyone.
+## PlayerStudio, laid out by PlayerSheetPlan, drawn by SpriteActor.
 ##
 ## One sheet per look, style and size, shared by everyone who looks the same, and kept a while after nobody does. They are
 ## made one shot (a pose, from every direction) a frame, whoever they're for: first everyone's standing pose, so a crowd is
 ## there quickly, then each one's run, walk and the rest. A sheet is one picture on the graphics chip; nothing is read back.
 ##
+## STILLS (acquire_still) are one standing picture, facing us, for a panel (the creator screen's preview and its tiles),
+## drawn as finely as they'll be shown, ahead of everyone's sheets. One that nobody holds by the time its turn comes is
+## never drawn: dragging a slider asks for many, and only the last matters.
+##
+## The people the game itself dresses (the Bazaar's, the carpenter, the bartenders) are drawn ahead of time into PNGs
+## (tests/bake_npc_sheets.gd) and loaded, so walking into the Bazaar draws nothing.
+##
 ## A Node under the scene tree's root (one, made on first use), because viewports only draw there.
 
 const KEEP_SPARE := 8              # sheets nobody uses any more, kept in case they come back
+const SPARE_STILL_BYTES := 6 * 1024 * 1024      # ...and stills, up to this much graphics memory: going back to a tab is then free
+const PANEL_REST := 8.0            # seconds after the last panel has gone that its studio is let go
+const BAKED_DIR := "res://assets/sprites/rig_baked/"
+const BAKED_LIST := "res://data/rig_people.json"
 
 static var every := 1              # frames between shots (1: one every frame)
 static var _node: PlayerSheets = null
 static var _sheets := {}           # key -> Sheet
 static var _spare: Array[String] = []
+static var _spare_stills: Array[String] = []
+static var _people := {}           # what BAKED_LIST says: a sheet's file -> its anchors and hands
+static var use_baked := true       # off while baking them
 
 var studio: PlayerStudio
+var _panel_studios := {}           # how fine -> PlayerStudio: they draw the finer stills, while there are any
+var _panel_rest := 0.0
+var _stills: Array = []            # [Sheet, shot] waiting, before anyone's sheets
 var _first: Array = []             # [Sheet, shot] waiting: everyone's standing pose
 var _rest: Array = []              # ...and everything else
+var _asked_at := -1                # the frame the last shot was drawn at the end of
+var _undrawn := DisplayServer.get_name() == "headless"      # a test: nothing is ever drawn, and nobody looks
 var _wait := 0
 
 
@@ -30,11 +49,18 @@ class Sheet extends RefCounted:
 	var texture: Texture2D
 	var users := 0
 	var done := 0                  # shots drawn
+	var smooth := true             # not Pixel: shown filtered
+	var still := false
+	## How high the shoulder, the hand and the top of the head are over the feet, standing, in game pixels. Known once
+	## there's something to show.
+	var anchors := {}
 	var _ink: PlayerStudio.Ink
 	var _vp: SubViewport
 	var _quad: ColorRect
 	var _has := {}                 # action -> all its pictures are drawn
+	var _hands: PackedVector2Array = []         # per column, per row: their right hand, their left (Vector2.INF: not known)
 	var _dead := false
+	var _asked_at := -1
 
 	## Is this action ready to be shown? (Until it is, show them standing.)
 	func has(action: String) -> bool:
@@ -42,6 +68,36 @@ class Sheet extends RefCounted:
 
 	func whole() -> bool:
 		return done >= plan.shots.size()
+
+	## How many shots are certainly in the texture by now: the newest is only drawn at the end of its frame.
+	func drawn() -> int:
+		return done if Engine.get_frames_drawn() > _asked_at else done - 1
+
+	## What SpriteActor needs to draw this sheet, for as much as there is of it.
+	func cfg() -> Dictionary:
+		var gaits := []
+		var rules := PlayerSheetPlan.rules()
+		for action: String in ["walk", "run"]:
+			if _has.has(action):
+				var g: Dictionary = (rules["gaits"][action] as Dictionary).duplicate()
+				g["col"] = plan.column(action)
+				g["frames"] = plan.count(action)
+				gaits.append(g)
+		var cell := plan.cell * plan.density
+		return {
+			"plan": plan, "sheet": self, "frame": [cell.x, cell.y], "scale": 1.0 / plan.density, "density": plan.density,
+			"below": plan.foot - PlayerSheetPlan.SOLE, "neck": float(anchors.get("shoulder", 14.0)),      # (above it is the face: ScratchLook keeps it clean)
+			"has": _has.duplicate(), "gaits": gaits, "idle_cols": plan.count("idle") if whole() else 1, "breath": float(rules["breath"]),
+			"crisp": not smooth,
+		}
+
+	## Where a hand is in one picture, in game pixels from between the feet (x to the right of the picture, y down).
+	func hand(col: int, row: int, left := false) -> Vector2:
+		for c in [col, 0]:
+			var i: int = (c * plan.rows.size() + row) * 2 + int(left)
+			if i >= 0 and i < _hands.size() and _hands[i] != Vector2.INF:
+				return _hands[i]
+		return Vector2(4.0 if left else -4.0, -8.0)
 
 
 ## The sheet for this look and style. `size`: "full" (your own), "others", "crowd". `first`: ahead of everyone else's. The
@@ -53,22 +109,91 @@ static func acquire(look: Dictionary, style := "", size := "others", first := fa
 	var key := "%s|%s|%s" % [size, style, JSON.stringify(clean, "", true)]
 	var s: Sheet = _sheets.get(key)
 	if s == null:
-		s = Sheet.new()
-		s.key = key
-		s.plan = PlayerSheetPlan.of(size)
-		_sheets[key] = s
-		_instance()._start(s, clean, style, first)
+		s = _new_sheet(key, PlayerSheetPlan.of(size), style)
+		if not (size == "people" and use_baked and _baked(s)):
+			_instance()._start(s, clean, style, first)
 	elif s.users == 0:
 		_spare.erase(key)
 	s.users += 1
 	return s
 
 
+## One standing picture of this look, facing us, `fine` pixels a game pixel (Pixel has only its own size, to be shown crisp).
+## `first`: ahead of the other stills. Hold it like a sheet.
+static func acquire_still(look: Dictionary, style := "", fine := 4, first := false) -> Sheet:
+	var clean := PlayerLook.clean(look)
+	if style == "":
+		style = String(clean.get("style", "soft"))
+	if style == "pixel":
+		fine = PlayerSheetPlan.DENSITY
+	var key := "still%d|%s|%s" % [fine, style, JSON.stringify(clean, "", true)]
+	var s: Sheet = _sheets.get(key)
+	if s == null:
+		s = _new_sheet(key, PlayerSheetPlan.of("still", fine), style)
+		s.still = true
+		_instance()._start(s, clean, style, first)
+	elif s.users == 0:
+		_spare_stills.erase(key)
+	s.users += 1
+	return s
+
+
+static func _new_sheet(key: String, plan: PlayerSheetPlan, style: String) -> Sheet:
+	var s := Sheet.new()
+	s.key = key
+	s.plan = plan
+	s.smooth = style != "pixel"
+	_sheets[key] = s
+	return s
+
+
+## Gets everything slow about the first people out of the way while a loading screen is up: the model is loaded, and one
+## picture drawn each way (Pixel's, and the smooth styles'), which is when the graphics chip's programs are made.
+static func warm() -> void:
+	for style: String in ["soft", "pixel"]:
+		var s := acquire_still(PlayerLook.starter(), style, PlayerSheetPlan.DENSITY)
+		if s.done > 0:
+			release(s)
+		else:
+			s.changed.connect(func() -> void: release(s), CONNECT_ONE_SHOT)
+
+
+## The PNG a sheet of the game's own people is kept in.
+static func baked_file(key: String) -> String:
+	return key.sha256_text().substr(0, 16) + ".png"
+
+
+static func _baked(s: Sheet) -> bool:
+	if _people.is_empty():
+		_people = WorldData.load_json(BAKED_LIST)
+	var file := baked_file(s.key)
+	if not _people.has(file) or not ResourceLoader.exists(BAKED_DIR + file):
+		return false
+	s.texture = load(BAKED_DIR + file)
+	s.anchors = _people[file]["anchors"]
+	for h in _people[file]["hands"]:
+		s._hands.append(Vector2(h[0], h[1]))
+	s.done = s.plan.shots.size()
+	for shot in s.plan.shots:
+		s._has[shot["action"]] = true
+	return true
+
+
 static func release(s: Sheet) -> void:
 	if s == null or s.users <= 0:
 		return
 	s.users -= 1
-	if s.users > 0:
+	if s.users > 0 or s._dead:
+		return
+	if s.still:
+		_spare_stills.append(s.key)
+		var bytes := 0
+		for key in _spare_stills:
+			bytes += (_sheets[key] as Sheet).plan.bytes()
+		while bytes > SPARE_STILL_BYTES and _spare_stills.size() > 1:
+			var old: Sheet = _sheets[_spare_stills.pop_front()]
+			bytes -= old.plan.bytes()
+			_drop(old)
 		return
 	_spare.append(s.key)
 	while _spare.size() > KEEP_SPARE:
@@ -77,8 +202,9 @@ static func release(s: Sheet) -> void:
 
 ## Lets go of every sheet nobody holds.
 static func forget_spares() -> void:
-	while not _spare.is_empty():
-		_drop(_sheets[_spare.pop_front()])
+	for spare: Array[String] in [_spare, _spare_stills]:
+		while not spare.is_empty():
+			_drop(_sheets[spare.pop_front()])
 
 
 static func _drop(s: Sheet) -> void:
@@ -91,7 +217,12 @@ static func _drop(s: Sheet) -> void:
 
 ## Is anything still being drawn?
 static func busy() -> bool:
-	return _node != null and not (_node._first.is_empty() and _node._rest.is_empty())
+	return _node != null and not (_node._stills.is_empty() and _node._first.is_empty() and _node._rest.is_empty())
+
+
+## How many sheets there are, held or spare.
+static func count() -> int:
+	return _sheets.size()
 
 
 static func _instance() -> PlayerSheets:
@@ -107,19 +238,19 @@ static func _instance() -> PlayerSheets:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS      # behind the gate and the welcome card too, which pause the world
 	process_priority = -100      # before the things that draw this frame
 
 
 func _start(s: Sheet, look: Dictionary, style: String, first: bool) -> void:
-	s._ink = studio.ink(look, style)
-	s._vp = PlayerStudio._flat(s.plan.pixels())
-	s._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE      # then never: shots are added to what's there
-	s._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	s._vp.gui_disable_input = true
-	s._quad = studio.new_quad(s._ink)
-	s._vp.add_child(s._quad)
-	add_child(s._vp)
-	s.texture = s._vp.get_texture()
+	s.set_meta("look", [look, style])
+	if s.still:
+		if first:
+			_stills.push_front([s, s.plan.shots[0]])
+		else:
+			_stills.append([s, s.plan.shots[0]])
+		return
+	_open(s, studio)
 	var mine := []
 	for shot in s.plan.shots:
 		mine.append([s, shot])
@@ -131,27 +262,90 @@ func _start(s: Sheet, look: Dictionary, style: String, first: bool) -> void:
 		_rest.append_array(mine)
 
 
-func _process(_delta: float) -> void:
+## What a sheet needs to be drawn: its colours worked out, and a picture to draw into. (A still's wait until its turn comes.)
+func _open(s: Sheet, by: PlayerStudio) -> void:
+	var of: Array = s.get_meta("look")
+	s.remove_meta("look")
+	s._ink = by.ink(of[0], of[1])
+	s._vp = PlayerStudio._flat(s.plan.pixels())
+	s._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE      # then never: shots are added to what's there
+	s._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	s._vp.gui_disable_input = true
+	s._quad = by.new_quad(s._ink)
+	s._vp.add_child(s._quad)
+	add_child(s._vp)
+	s.texture = s._vp.get_texture()
+	s._hands.resize(s.plan.columns * s.plan.rows.size() * 2)
+	s._hands.fill(Vector2.INF)
+
+
+## Who draws this sheet: a finer still has a studio of its own, made when first asked for.
+func _studio_for(s: Sheet) -> PlayerStudio:
+	if s.plan.density == PlayerSheetPlan.DENSITY:
+		return studio
+	if not _panel_studios.has(s.plan.density):
+		var made := PlayerStudio.new(1, s.plan.density)
+		_panel_studios[s.plan.density] = made
+		add_child(made)
+		move_child(made, 0)
+	return _panel_studios[s.plan.density]
+
+
+func _process(delta: float) -> void:
 	_wait -= 1
 	if _wait <= 0 and next():
 		_wait = every
+	if not _panel_studios.is_empty():
+		_panel_rest += delta
+		if _panel_rest > PANEL_REST and not _any_panel():
+			for made: PlayerStudio in _panel_studios.values():
+				made.queue_free()
+			_panel_studios = {}
 
 
-## Draws the next shot. False when there's nothing to draw.
+func _any_panel() -> bool:
+	_panel_rest = 0.0
+	for s: Sheet in _sheets.values():
+		if s.still and s.users > 0:
+			return true
+	return false
+
+
+## Draws the next shot. False when there's nothing to draw, or the last one hasn't been: a minimised window runs the game
+## without drawing it, and a shot asked for then would be lost.
 func next() -> bool:
+	var frame := Engine.get_frames_drawn()
+	if frame == _asked_at and not _undrawn:
+		return false
 	while busy():
-		var job: Array = (_first if not _first.is_empty() else _rest).pop_front()
+		var queue := _stills if not _stills.is_empty() else (_first if not _first.is_empty() else _rest)
+		var job: Array = queue.pop_front()
 		var s: Sheet = job[0]
 		if s._dead:
 			continue
+		if s.still and s.users == 0:      # nobody wants it any more
+			_spare_stills.erase(s.key)
+			_drop(s)
+			continue
+		var by := _studio_for(s)
+		if s._ink == null:
+			_open(s, by)
 		var shot: Dictionary = job[1]
-		studio.shoot(s._ink, s.plan, shot, s._quad, s._vp)
+		var hands := by.shoot(s._ink, shot, s._quad, s._vp)
+		if s.done == 0:
+			s.anchors = by.heights()
+		if not shot["lying"]:
+			var from: int = shot["at"].x * s.plan.rows.size() * 2
+			for i in hands.size():
+				s._hands[from + i] = hands[i]
 		s.done += 1
+		s._asked_at = frame
+		_asked_at = frame
+		if s.whole():
+			_finish(s)
 		if shot["last"] or s.done == 1:      # standing still shows one picture of "idle", and it comes first
 			s._has[shot["action"]] = true
 			s.changed.emit()
-		if s.whole():
-			_finish(s)
 		return true
 	return false
 

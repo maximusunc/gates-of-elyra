@@ -56,6 +56,7 @@ var _pending_identity: Dictionary = {}
 # Each peer's name (FR-0), from their identity packet (the server stamps it, so it can't be faked).
 var _peer_names: Dictionary = {}
 var _crowd := CrowdBudget.new()
+var _sheets := "others"        # which size of sheet other people are drawn from (CrowdBudget.sheet_size)
 var _budget_t := 0.0           # seconds until the next re-rank
 var _queue: Array = []         # peer ids whose puppets need building, changing or freeing, in order
 var _retiring: Array = []      # puppet nodes leaving, freed a few a frame
@@ -543,6 +544,9 @@ func _rebudget() -> void:
 	for k in keyed:
 		order.append(ids[int((k as Vector2).y)])
 	_queue = frees + order
+	_sheets = _crowd.sheet_size(_crowd.counts()[CrowdBudget.FULL] + _crowd.counts()[CrowdBudget.LITE])
+	for pair in _remote_pairs.values():
+		(pair["player"] as PlayerView).set_sheet_size(_sheets)
 	_wake_near_screen()
 
 
@@ -595,6 +599,7 @@ func _spawn_pair(peer_id: String, tier: int) -> void:
 	# Dressed before it enters the tree, so no sheet is built for a look about to be replaced.
 	# (A peer whose identity hasn't come yet is drawn as the starter look until it does.)
 	var look: Variant = (rec["ident"] as Dictionary).get("look")
+	rp.set_sheet_size(_sheets)
 	rp.apply_look(look if look is Dictionary and not (look as Dictionary).is_empty() else PlayerLook.starter())
 	_scenery.add_child(rp)
 	# On a world that re-lights its visitors (Nocthollow), friends wear the planet's light too.
