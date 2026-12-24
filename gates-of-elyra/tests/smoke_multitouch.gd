@@ -26,6 +26,7 @@ func _process(_delta: float) -> bool:
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 		root.add_child(_world)
 		net.emit_signal("world_spec_unchanged", router.VALE_ID)
+		net.leave()   # no server here: drop the gate's connect attempt, or its failing pauses the world again
 		paused = false
 		return false
 	if _frames < 6:

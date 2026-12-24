@@ -35,7 +35,8 @@ func _build() -> void:
 	root.add_child(_world)
 	net.emit_signal("world_spec_unchanged", router.VALE_ID)  # server confirms the primed spec -> build
 	# With no server here the lobby's connect gate holds the tree paused; release it so the world runs
-	# (in a live session it isn't paused).
+	# (in a live session it isn't paused). And drop its connect attempt, or its failing pauses the world again.
+	net.leave()
 	paused = false
 
 

@@ -48,6 +48,7 @@ func _build() -> void:
 	root.add_child(_world)
 	_net._my_id = OWNER
 	_net.emit_signal("world_spec_unchanged", home_id)
+	_net.leave()   # no server here: drop the gate's connect attempt, or its failing pauses the world again
 	paused = false
 
 
