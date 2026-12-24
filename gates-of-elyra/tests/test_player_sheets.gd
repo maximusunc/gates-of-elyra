@@ -17,6 +17,7 @@ static func run_all() -> int:
 	fails += _test_the_games_people_are_baked()
 	fails += _test_the_model_has_it_all()
 	fails += _test_every_face_can_be_drawn()
+	fails += _test_redrawing_keeps_the_first_pose()
 	return fails
 
 
@@ -219,6 +220,28 @@ static func _test_every_face_can_be_drawn() -> int:
 	var plain := PlayerLook.clean({"blush": false})
 	ok = ok and PlayerFace.marks(plain, 0, false).size() == 3 and PlayerFace.stamps(plain)["blush_l"] == ""
 	return _check("every eye and mouth can be drawn, in every style, and the fullest face fits", ok)
+
+
+## A world that redraws everyone (ScratchLook) starting on a sheet that's already whole: its first pose, standing, must still be
+## waiting to be drawn when the frame ends.
+static func _test_redrawing_keeps_the_first_pose() -> int:
+	var sheet := PlayerSheets.Sheet.new()
+	sheet.plan = PlayerSheetPlan.of("others")
+	sheet.done = sheet.plan.shots.size()
+	var e := ScratchLook.Entry.new()
+	e.sheet = sheet
+	e.vp = SubViewport.new()
+	e.pens.append(ScratchLook.Pen.new())
+	e.lying = ScratchLook.Pen.new()
+	var look := ScratchLook.new()
+	look._queue = [e]
+	look._go_on_with_players()
+	var first := Vector2(sheet.plan.shots[0]["at"]) * Vector2(sheet.plan.cell) * e.out_px
+	var fails := _check("the standing pose is drawn", e.pens[0].strips.any(func(r: Rect2) -> bool: return r.position == first))
+	fails += _check("what counts as redrawn is", e.shots == e.pens[0].strips.size() + e.lying.strips.size())
+	for n: Node in [e.pens[0], e.lying, e.vp, look]:
+		n.free()
+	return fails
 
 
 static func _check(label: String, cond: bool) -> int:
