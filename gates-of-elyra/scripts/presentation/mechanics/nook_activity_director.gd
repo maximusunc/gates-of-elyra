@@ -312,6 +312,8 @@ func _set_activity(s: String) -> void:
 	if s == _activity:
 		return
 	_activity = s
+	if _snuggled:
+		_companion.set_asleep(false)
 	_snuggled = false
 	NookActivityFx.show_on(_player, s)
 	if _presence != null:
@@ -614,6 +616,7 @@ func _snuggle() -> void:
 	var tw := _companion.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_companion, "position", to, 0.9)
 	_companion.glance_toward(_player.position)
+	_companion.set_asleep(true)
 
 
 ## Whether we sit on one of our own nook's seats; what we're doing ends when we don't.

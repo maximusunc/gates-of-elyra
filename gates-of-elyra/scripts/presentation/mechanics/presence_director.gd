@@ -172,7 +172,7 @@ func broadcast(delta: float) -> void:
 	_net_accum = 0.0
 	var key := [
 		_player.position.round(), (_player.facing() * 100.0).round(),
-		_companion.position.round(), (_companion.look_dir() * 100.0).round(),
+		_companion.position.round(), (_companion.look_dir() * 100.0).round(), _companion.rest_pose(),
 	]
 	if key == _last_sent and _keepalive_accum < NET_KEEPALIVE:
 		return
@@ -183,6 +183,7 @@ func broadcast(delta: float) -> void:
 		"pf": _player.facing(),
 		"c": _companion.position,
 		"cl": _companion.look_dir(),
+		"cp": RestPose.code_of(_companion.rest_pose()),   # sitting, lying down, asleep...
 	})
 
 
@@ -405,7 +406,7 @@ func _on_peer_joined(peer_id: String) -> void:
 	if _roster.has(peer_id):
 		return
 	_roster[peer_id] = {
-		"p": Vector2.ZERO, "pf": Vector2.DOWN, "c": Vector2.ZERO, "cl": Vector2.DOWN,
+		"p": Vector2.ZERO, "pf": Vector2.DOWN, "c": Vector2.ZERO, "cl": Vector2.DOWN, "cp": 0,
 		"seen": false, "ident": _pending_identity.get(peer_id, {}),
 	}
 	_pending_identity.erase(peer_id)
@@ -467,6 +468,7 @@ func _on_state_received(peer_id: String, payload: Dictionary) -> void:
 		rec["c"] = _clamp_to_bounds(payload["c"])
 	if payload.get("cl") is Vector2:
 		rec["cl"] = payload["cl"]
+	rec["cp"] = payload.get("cp", 0)
 	var pair: Dictionary = _remote_pairs.get(peer_id, {})
 	if pair.is_empty():
 		return
@@ -474,6 +476,7 @@ func _on_state_received(peer_id: String, payload: Dictionary) -> void:
 	var rc: Variant = pair.get("companion")
 	if rc != null:
 		(rc as CompanionView).set_remote_state(rec["c"], rec["cl"])
+		(rc as CompanionView).apply_remote_pose(rec["cp"])
 
 
 # --- The drawing budget: who has puppets ----------------------------------------------------------------
@@ -625,6 +628,7 @@ func _set_pair_tier(peer_id: String, tier: int) -> void:
 			rc.set_style(_style)
 			rc.position = rec["c"]
 			rc.set_remote_state(rec["c"], rec["cl"])
+			rc.apply_remote_pose(rec.get("cp", 0))
 			_scenery.add_child(rc)
 			OtherworldLook.apply(rc, _style.actor_look(), 0.7)
 			pair["companion"] = rc

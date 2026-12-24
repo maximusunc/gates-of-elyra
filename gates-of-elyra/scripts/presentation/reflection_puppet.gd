@@ -55,5 +55,6 @@ func _draw() -> void:
 			texture_filter = TEXTURE_FILTER_LINEAR      # (drawn at twice the size, shown at half)
 			SpriteActor.draw_layers(self, layers, { "shown": _pose["shown"], "sit": _pose["sit"] })
 	elif _kind == "pal" and _pose.get("tex") != null:
-		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0), "stride": _pose.get("stride") },
+		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0), "stride": _pose.get("stride"),
+			"pose": _pose.get("pose", ""), "pose_frame": _pose.get("pose_frame", 0) },
 			_pose.get("sheet", {}))

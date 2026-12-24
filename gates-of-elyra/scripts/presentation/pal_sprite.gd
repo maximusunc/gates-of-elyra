@@ -24,7 +24,9 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ##         (+pop up / -dip down), offset (Vector2 px nudge, e.g. a shy creature shrinking back), tilt (radians,
 ##         a slow head-cock while the companion listens; default 0), modulate (a Color the frame is drawn with;
 ##         default white: Lingerlong tints a companion standing in a painted evening), stride (the drawer's own
-##         StrideClock: with a sheet that has "gaits", the legs follow the ground covered, not the time). cfg:
+##         StrideClock: with a sheet that has "gaits", the legs follow the ground covered, not the time), pose (sitting,
+##         lying down...: a name in the sheet's "poses", or "" for up on its feet) and pose_frame (which of its
+##         pictures). cfg:
 ##         frame:[w,h], fps, cols, rows:{down,down_right,right,up_right,up},
 ##         animate_idle (keep cycling while still — floaters), idle_cols (resting-loop frames after
 ##         the motion columns, 0 = none: rest on col 0), idle_fps, feet (the empty cell under the feet per row,
@@ -38,13 +40,28 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	if tex == null:
 		return
 	var lit: Variant = ci.get_meta("lit_body") if ci.has_meta("lit_body") else null   # a room painted by light draws its own (LitFigure)
+	# Not on its feet: its other sheet (PalView.posed). In a world that redraws everyone it stays standing for the few
+	# frames that sheet takes, rather than show for a moment as it was.
+	var pose := {} if lit != null or params.get("pose", "") == "" else PalView.posed(cfg, params["pose"])
+	var redrawn := []
+	if not pose.is_empty() and ci.has_meta("redrawn_in"):
+		redrawn = ScratchLook.redrawn(ci, pose["tex"], pose["sheet"])
+		if redrawn.is_empty():
+			pose = {}
+	elif pose.is_empty() and ci.has_meta("redrawn_pose"):
+		ci.remove_meta("redrawn_pose")
+	if not pose.is_empty():
+		tex = pose["tex"]
+		cfg = pose["sheet"]
 	# A brick world draws everyone rebuilt out of bricks, at game size: a denser sheet is brought down first, so
 	# its cells are `dense` times smaller in the texture we get back.
 	var dense := 1
 	if ci.has_meta("brick_cell"):
 		dense = maxi(1, int(cfg.get("density", 1)))
-		tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), dense)
-	var redrawn := ScratchLook.redrawn(ci, tex, cfg)   # ...and a world with its own medium redraws them in that
+		if pose.is_empty():
+			tex = BrickLook.for_actor(ci, tex, cfg.get("frame", [32, 32]), dense)
+	if redrawn.is_empty():
+		redrawn = ScratchLook.redrawn(ci, tex, cfg)   # ...and a world with its own medium redraws them in that
 	if not redrawn.is_empty():
 		tex = redrawn[0]
 		cfg = redrawn[1]
@@ -76,7 +93,9 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 	var col := 0
 	var idle_cols := int(cfg.get("idle_cols", 0))
 	var clock: StrideClock = params.get("stride")
-	if moving and clock != null and StrideClock.has_gaits(cfg):
+	if not pose.is_empty():
+		col = int(cfg["pose_col"]) + int(params.get("pose_frame", 0))
+	elif moving and clock != null and StrideClock.has_gaits(cfg):
 		col = clock.column(cfg, -speed if bool(params.get("reverse", false)) else speed, t)   # by the ground covered (or its wingbeat)
 	elif moving or bool(cfg.get("animate_idle", false)):
 		col = int(t * fps) % cols
@@ -86,12 +105,16 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		# Offset each drawer's loop by its node id so a flock standing together never blinks in unison.
 		var phase := float(ci.get_instance_id() % 997) * 0.37
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
-	if clock != null and not StrideClock.flight(cfg).is_empty():
+	if pose.is_empty() and clock != null and not StrideClock.flight(cfg).is_empty():
 		offset.y += clock.height(cfg, moving and clock.in_air(cfg), t)   # a bird taking off, or landing
 	if lit != null:
 		(lit as LitFigure).pose_animal(col, row, flip, offset + Vector2(0.0, bounce), squash)
 		return
 	var at := cell_at(cfg, col, row)
+	if not pose.is_empty() and ci.has_meta("brick_cell"):   # (just this pose's pictures, seen from here)
+		var first := cell_at(cfg, int(cfg["pose_col"]), row)
+		tex = BrickLook.some_cells(ci, tex, Rect2i(first, Vector2i(int(cfg["pose_frames"]), 1)), frame, dense)
+		at -= first
 	var region := Rect2(float(at.x * fw) / dense, float(at.y * fh) / dense, float(fw) / dense, float(fh) / dense)
 	# A sheet with 2 pixels to a game pixel ("density": Bobbledown's smooth creatures, the animals baked from 3D
 	# rigs) has cells twice the world size, drawn at `scale` 0.5.
@@ -135,8 +158,8 @@ static func _facing_row(dir: Vector2, rows: Dictionary) -> Array:
 		_: return [int(rows.get("right", 2)), true]  # 4/-4 = left
 
 
-## Where a cell of the sheet is in the texture. Only a wide sheet redrawn in a world's own medium is folded, into bands
-## `wrap` columns wide (ScratchLook.layout).
+## Where a cell of the sheet is in the texture. A very wide sheet is folded, into bands `wrap` columns wide: the one with
+## an animal's poses, and any redrawn in a world's own medium that would be too wide (ScratchLook.layout).
 static func cell_at(cfg: Dictionary, col: int, row: int) -> Vector2i:
 	var wrap := int(cfg.get("wrap", 0))
 	if wrap <= 0:

@@ -26,6 +26,7 @@ const STOCK: Array[Color] = [
 	Color(0.655, 0.514, 0.784), Color(0.071, 0.616, 0.616), Color(0.800, 0.557, 0.412), Color(0.643, 0.741, 0.278),
 	Color(0.455, 0.722, 0.871), Color(0.482, 0.180, 0.184), Color(0.545, 0.373, 0.255), Color(0.918, 0.718, 0.553)]
 const CACHE_MAX := 96
+const SOME_MAX := 200         # ...and of rows of a pose (some_cells)
 const INK_LUM := 30.0           # luminance (0-255) under which a near-grey texel is the sheet's dark outline
 const INK_CHROMA := 12          # ...and how far from grey it may be (a dark but coloured body isn't outline)
 const PRINT_MAX := 40           # an interior run of outline this small or smaller (eyes, a mouth, glasses) is printed on
@@ -38,6 +39,9 @@ const ALL_INK := -1             # brick grid: a brick that is all outline (resol
 const PRINT_RGB := 0x1c1a1c     # PRINT as 0xRRGGBB
 
 static var _cache := {}
+static var _some: Dictionary = {}
+static var _some_from: Texture2D = null   # the sheet some_cells last cut from, and its picture
+static var _some_image: Image = null
 
 
 ## `tex` as this actor should draw it: the brick version if the node is marked, else the sheet itself.
@@ -60,9 +64,35 @@ static func brickify(tex: Texture2D, cell: int = 2, quantize: float = 0.3, frame
 	if img == null:
 		return tex
 	if shrink > 1:
+		img = img.duplicate()   # (with no screen, the sheet hands out its own picture, not a copy)
 		img.resize(img.get_width() / shrink, img.get_height() / shrink, Image.INTERPOLATE_NEAREST)
 		frame = Vector2i(maxi(1, frame.x / shrink), maxi(1, frame.y / shrink))
 	return _store(key, ImageTexture.create_from_image(_build(img, cell, quantize, frame)))
+
+
+## A few cells of a big sheet, side by side, rebuilt in bricks the first time they're asked for: an animal's poses are 260
+## cells, far too many to build all at once the moment it sits down. `cells` is in cells of the sheet; the texture returned
+## holds just those. Kept apart from the whole sheets, which take far longer to make again.
+static func some_cells(ci: CanvasItem, tex: Texture2D, cells: Rect2i, frame: Array, shrink := 1) -> Texture2D:
+	var cell := int(ci.get_meta("brick_cell"))
+	var quantize := float(ci.get_meta("brick_quantize", 0.3))
+	var key := "%d|%s|%d|%.3f|%d" % [tex.get_instance_id(), cells, cell, quantize, shrink]
+	if _some.has(key):
+		return _some[key]
+	if _some_from != tex:
+		_some_image = _rgba(tex.get_image())
+		_some_from = tex
+	if _some_image == null:
+		return tex
+	var f := _frame_size(frame)
+	var img := _some_image.get_region(Rect2i(cells.position * f, cells.size * f))
+	if shrink > 1:
+		img.resize(img.get_width() / shrink, img.get_height() / shrink, Image.INTERPOLATE_NEAREST)
+		f = Vector2i(maxi(1, f.x / shrink), maxi(1, f.y / shrink))
+	if _some.size() >= SOME_MAX:
+		_some.clear()
+	_some[key] = ImageTexture.create_from_image(_build(img, cell, quantize, f))
+	return _some[key]
 
 
 static func _store(key: String, tex: Texture2D) -> Texture2D:

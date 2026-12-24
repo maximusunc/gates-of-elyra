@@ -186,6 +186,21 @@
 		"point_ear_forward": 5.0
 	},
 	"_live_body_comment": "OFF FOR NOW: the fox has a new model, and its live poses aren't tuned for it yet. DRAWN LIVE (docs/3d-character-rigs-plan.md, 'Drawn live'; pure LivePose, drawn by LiveRig). enabled:true draws the player's OWN companion from its 3D model, posed as it goes, instead of from its sheet, in every shape that has a model (data/rig3d/<species>.json with a 'live' block; only the fox so far); everyone else's keeps its sheet, and enabled:false draws yours from its sheet too (Developer mode has a switch for it). Everything here only changes how it HOLDS itself, never where it goes or when. pose_fps/walk_fps: how often the pose is worked out, still and on the move (a companion holding still isn't redrawn at all). neck: how far round its head turns (degrees); neck_easy: ...without a crick. face_side: looking at something to its side it keeps its head this many degrees from facing the viewer (90 is a true profile, which hides its eye), and so up to face_beyond degrees further round than side-on; what's really behind it, it really looks at; pointing or listening, it hardly bends the truth at all. A glance turns only its head; if it keeps looking and there's a clearly easier way to stand for it (its neck at ease, its face to the viewer), its body comes round after turn_unseen seconds (it can't see it at all from here) or turn_easier (it can), and not again on the spot within turn_again of the last time; turn_still/turn_moving: how fast it turns (degrees a second). stride_px: ground one walk cycle covers; stride_max: cycles a second at most. look_up: how far it tips its head up at you when you're right beside it (degrees). walk_look/walk_mind: walking with you, seconds it looks at you and then minds the road. sit_after: it sits once it has stood this long [low, high], if it means to stay at least sit_for seconds more (its mind knows when it next plans to potter off) and it's no more stirred up than sit_calm (strolling about with you it's usually 0.3 to 0.5); sit_anyway: standing this long, it sits whatever it's waiting for. sit_first: lying down goes by way of sitting this long. stretch_after/stretch_time: a rest at least this long ends in a stretch this long, if it has nowhere to be. bow_time: the play bow at the end of a dash round you. breath_time, blink_every, flick_every (an ear), tilt_every (its head cocked at you): its own small life, in seconds. MOOD: degrees per 1.0 of a feeling (a mood is usually 0.05 to 0.3): tail_glad/tail_stir raise the tail, tail_low/tail_unsure drop it, head_low/head_unsure drop the head, ears_unsure flattens the ears, wag_glad/wag_greet are how far the tail wags for gladness and in greeting.",
+	"_rest_pose_comment": "WHAT IT DOES WHEN IT ISN'T GOING ANYWHERE (A-3 in docs/companion-design.md; pure RestPose, its pictures on the animals' second sheets, data/pals.json 'poses'). Only ever a picture: it never moves or delays the companion, and setting off or being asked anything puts it on its feet at once. sit_after: seconds it stands about before it sits (between these two), if it means to stay at least sit_for more; sit_anyway: ...or after this long regardless. sit_first: how long it sits on its way to lying down. sit_turn, sit_turn_wait: sitting, it turns round for something this many degrees from the way it faces, once it has looked at it this long. stretch_after: how long a rest has to be for a stretch on getting up; stretch_wait: how soon after. act_every: seconds between scratching an ear or shaking itself (between these two; a tired one, up to twice as long); scratch_share: how often it's the scratch (it has to be sitting). sniff_within: it puts its nose to what it has come to look at if that's this near (game px). enabled:false: it stands and sinks a little, as before.",
+	"rest_pose": {
+		"enabled": true,
+		"sit_after": [2.5, 5.0],
+		"sit_for": 2.0,
+		"sit_anyway": 10.0,
+		"sit_first": 0.45,
+		"sit_turn": 70.0,
+		"sit_turn_wait": 1.0,
+		"stretch_after": 14.0,
+		"stretch_wait": 0.35,
+		"act_every": [30.0, 80.0],
+		"scratch_share": 0.65,
+		"sniff_within": 34.0
+	},
 	"live_body": {
 		"enabled": false,
 		"pose_fps": 12.0,

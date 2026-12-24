@@ -77,7 +77,7 @@ func _format(d: Dictionary) -> String:
 			", ".join(PackedStringArray(parts)) if not parts.is_empty() else "-"])
 	var bo: Variant = d.get("body", {})
 	if bo is Dictionary and (bo as Dictionary).has("sheet"):
-		lines.append("body: from its sheet (%s)" % str(bo["sheet"]))
+		lines.append("body: from its sheet (%s), %s" % [str(bo["sheet"]), "on its feet" if str(d.get("pose", "")) == "" else str(d["pose"])])
 	elif bo is Dictionary and not (bo as Dictionary).is_empty():
 		lines.append("body: %s   facing %d of 16, head turned %+d" % [str(bo["posture"]), int(bo["facing"]), int(float(bo["head"]))] \
 			if bool(bo["drawn"]) else "body: no 3D model of a %s yet" % str(bo["shape"]))

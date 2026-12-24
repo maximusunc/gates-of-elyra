@@ -17,11 +17,14 @@ defmodule Server.WorldStates do
   - `cl` the companion's look direction (`lx, ly`), two decimals
   - a field the client didn't send is `nil` in its slots
   - a tenth slot, if present, is a send timestamp the load-test bots stamp (`t`); real clients don't
+    (it is `nil` when only the eleventh is wanted)
+  - an eleventh, there only while it isn't on its feet, is what the companion is doing with itself (`cp`:
+    sitting, lying down, asleep..., a small number the client names, `RestPose.CODES`)
 
   A positional array instead of a map with keys roughly halves the bytes per entry.
 
   `sanitize/1` keeps only those known fields, each a pair of finite numbers within a sane range, so
-  nothing else a client puts in its packet is stored or relayed to everyone.
+  nothing else a client puts in its packet is stored or relayed to everyone. (`cp` must be 1 to 15.)
   """
 
   @fields [{"p", 0}, {"pf", 2}, {"c", 0}, {"cl", 2}]
@@ -41,12 +44,18 @@ defmodule Server.WorldStates do
         _ -> clean
       end
 
+    clean =
+      case Map.get(transform, "cp") do
+        cp when is_integer(cp) and cp in 1..15 -> Map.put(clean, "cp", cp)
+        _ -> clean
+      end
+
     if map_size(clean) == 0, do: nil, else: clean
   end
 
   def sanitize(_), do: nil
 
-  @doc "One bundle entry for a player's transform: `[id, px, py, fx, fy, cx, cy, lx, ly]` (+ `t`)."
+  @doc "One bundle entry for a player's transform: `[id, px, py, fx, fy, cx, cy, lx, ly]` (+ `t`, + `cp`)."
   @spec entry(String.t(), map()) :: list()
   def entry(id, transform) do
     base =
@@ -58,9 +67,10 @@ defmodule Server.WorldStates do
           end
         end)
 
-    case Map.get(transform, "t") do
-      nil -> base
-      t -> base ++ [t]
+    case {Map.get(transform, "t"), Map.get(transform, "cp")} do
+      {nil, nil} -> base
+      {t, nil} -> base ++ [t]
+      {t, cp} -> base ++ [t, cp]
     end
   end
 

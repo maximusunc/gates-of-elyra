@@ -7,8 +7,9 @@ extends SceneTree
 ##
 ## <kind.json> (data/rig3d/) names the model, the cell size and its density, where the feet stand in the cell, the
 ## camera's elevation, the facings (the model turns; the camera and the light don't; a facing may also turn its head,
-## below) and the columns (actions and their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows)
-## and frame (columns) at K times the sheet's size, and <kind>.codes.json, which says what each tone index in it is.
+## below, and "turns" says which way a pose is seen instead: {action: {facing: degrees}}) and the columns (actions and
+## their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
+## sheet's size, and <kind>.codes.json, which says what each tone index in it is.
 ##
 ## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
 ## from the light), how far it is from the camera, and its weight in the vote down to 1x.
@@ -92,7 +93,6 @@ func _run() -> void:
 	var facings: Array = kind.facings
 	var sheet := Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8)
 	for r in facings.size():
-		scene.rotation = Vector3(0, deg_to_rad(float(facings[r][1])), 0)
 		var look := float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
 		for c in columns.size():
 			# Back to rest first: Blender's exporter leaves out a pose whose bones never leave rest, and a pose only
@@ -101,6 +101,8 @@ func _run() -> void:
 			ap.play(columns[c][0])
 			ap.seek(float(columns[c][1]) / FPS, true)
 			ap.pause()
+			var turned: Dictionary = (kind.get("turns", {}) as Dictionary).get(columns[c][0], {})   # a pose may be seen from its own best side
+			scene.rotation.y = deg_to_rad(float(turned.get(facings[r][0], facings[r][1])))
 			_look(skel, kind, look)
 			if figure != null:
 				figure.pose(String(columns[c][0]).begins_with("lie"))

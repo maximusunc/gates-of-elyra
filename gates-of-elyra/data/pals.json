@@ -10,12 +10,25 @@
 	"idle_frame": 0,
 	"move_frames": 8,
 	"rows": { "down": 0, "down_right": 1, "right": 2, "up_right": 3, "up": 4 },
+	"_comment_poses": "What a companion does when it isn't going anywhere (RestPose decides when, PalSprite draws it). A species with \"poses\": true has a second sheet for each coat, <species>_<variant>_poses.png, baked with the first (\"poses\" in data/rig3d/<species>.json): the same cells and facings, its columns going on in bands of \"wrap\". \"col\" is a pose's first column and \"fps\" how fast it plays; one with \"times\" is over by itself after playing that often, the others go on. Where each sits in its cell is data/pal_poses.json.",
+	"poses": {
+		"wrap": 28,
+		"list": {
+			"sit": { "col": 0, "frames": 8, "fps": 4 },
+			"lie": { "col": 8, "frames": 8, "fps": 4 },
+			"curl": { "col": 16, "frames": 8, "fps": 4 },
+			"scratch": { "col": 24, "frames": 4, "fps": 9, "times": 4 },
+			"stretch": { "col": 28, "frames": 8, "fps": 4, "times": 1 },
+			"sniff": { "col": 36, "frames": 8, "fps": 8, "times": 2 },
+			"shake": { "col": 44, "frames": 8, "fps": 16, "times": 2 }
+		}
+	},
 	"species": {
-		"cat": { "variants": 4, "idle_frames": 16, "cell": [40, 36], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 8.9 }, { "col": 32, "frames": 8, "stride": 15.0, "air": [0.46, 0.96], "from": 40, "until": 32 }, { "col": 24, "frames": 8, "stride": 39.1, "air": [0.87], "from": 70, "until": 58 }] },
-		"fox": { "variants": 3, "idle_frames": 16, "cell": [40, 32], "density": 2, "stand_col": 8, "gaits": [{ "col": 0, "frames": 8, "stride": 16.6, "air": [0.46, 0.96] }, { "col": 24, "frames": 8, "stride": 39.0, "air": [0.88], "from": 72, "until": 60 }] },
-		"rabbit": { "variants": 4, "idle_frames": 16, "cell": [36, 32], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 12.0, "air": [0.45] }, { "col": 24, "frames": 8, "stride": 29.8, "air": [0.39], "from": 44, "until": 36 }] },
-		"bird": { "variants": 4, "idle_frames": 16, "cell": [40, 40], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 5.8, "air": [0.73] }, { "col": 24, "frames": 8, "beat": 2.5, "rise": 5, "from": 13, "until": 8 }] },
-		"wolf": { "variants": 4, "idle_frames": 16, "cell": [44, 36], "density": 2, "stand_col": 8, "gaits": [{ "col": 0, "frames": 8, "stride": 22.9, "air": [0.46, 0.96] }, { "col": 24, "frames": 8, "stride": 52.7, "air": [0.88], "from": 80, "until": 68 }] },
+		"cat": { "variants": 4, "idle_frames": 16, "poses": true, "cell": [40, 36], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 8.9 }, { "col": 32, "frames": 8, "stride": 15.0, "air": [0.46, 0.96], "from": 40, "until": 32 }, { "col": 24, "frames": 8, "stride": 39.1, "air": [0.87], "from": 70, "until": 58 }] },
+		"fox": { "variants": 3, "idle_frames": 16, "poses": true, "cell": [40, 32], "density": 2, "stand_col": 8, "gaits": [{ "col": 0, "frames": 8, "stride": 16.6, "air": [0.46, 0.96] }, { "col": 24, "frames": 8, "stride": 39.0, "air": [0.88], "from": 72, "until": 60 }] },
+		"rabbit": { "variants": 4, "idle_frames": 16, "poses": true, "cell": [36, 32], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 12.0, "air": [0.45] }, { "col": 24, "frames": 8, "stride": 29.8, "air": [0.39], "from": 44, "until": 36 }] },
+		"bird": { "variants": 4, "idle_frames": 16, "poses": true, "cell": [40, 40], "density": 2, "stand_col": 8, "head_row": "right", "gaits": [{ "col": 0, "frames": 8, "stride": 5.8, "air": [0.73] }, { "col": 24, "frames": 8, "beat": 2.5, "rise": 5, "from": 13, "until": 8 }] },
+		"wolf": { "variants": 4, "idle_frames": 16, "poses": true, "cell": [44, 36], "density": 2, "stand_col": 8, "gaits": [{ "col": 0, "frames": 8, "stride": 22.9, "air": [0.46, 0.96] }, { "col": 24, "frames": 8, "stride": 52.7, "air": [0.88], "from": 80, "until": 68 }] },
 		"lumejelly": { "variants": 3, "form": false, "glows": [[0.7, 0.95, 1.0], [1.0, 0.7, 1.0], [0.7, 1.0, 0.86]], "lore": "A lumejelly drifts past at eye height, slow as a held breath. Its tendrils brush the air and leave a faint shimmer behind.", "temperament": "friendly", "animate_idle": true, "hover": 1 },
 		"glimmerhop": { "variants": 3, "form": false, "glows": [[1.0, 0.86, 0.44], [0.58, 1.0, 0.86], [0.86, 0.94, 1.0]], "lore": "A glimmerhop blinks up at you with enormous eyes. The little lamp on its antenna brightens, then bobs as if saying hello.", "temperament": "friendly" },
 		"stiltwhisk": { "variants": 3, "form": false, "glows": [[0.56, 0.98, 1.0], [1.0, 0.66, 0.8], [0.86, 1.0, 0.56]], "lore": "A stiltwhisk lowers its long neck to look at you properly. The lights along its back ripple, one after another, like a greeting.", "temperament": "shy" },

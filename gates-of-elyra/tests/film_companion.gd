@@ -10,7 +10,8 @@ extends SceneTree
 ## something up to its left), listen3 (to a sound down to its left). skip40 lets 40 s go by unfilmed (just arrived, it's too
 ## excited to sit). Writes <out_dir>/live_0000.png and sheet_0000.png..., the part of the view round the two of you (that
 ## size, in game pixels), one picture every `every` frames. on=it keeps the companion in the middle, not the pair. ways= gives
-## it just these habits (data/ways.json), known to you already; tired has it ready to lie down; only=live leaves the sheet out.
+## it just these habits (data/ways.json), known to you already; tired has it ready to lie down; only=live leaves the sheet out, and
+## only=sheet the 3D model (what the game shows while live_body is off: it sits, lies down and so on by RestPose).
 ## try= is the trick it tries on you (data/tries.json, L-14) at the word try in the script, once you're doing what it waits for;
 ## after in the script walks you to wherever it is just then. become= names the animal it turns into at the word become in the
 ## script (its own animal changing, L-13).
@@ -39,6 +40,7 @@ var _ways: Array = []
 var _tired := false
 var _coat := 0
 var _only_live := false
+var _only_sheet := false
 var _become := ""
 var _try := ""
 var _doing := ""
@@ -67,6 +69,8 @@ func _initialize() -> void:
 			_coat = int(a.substr(5))
 		elif a == "only=live":
 			_only_live = true
+		elif a == "only=sheet":
+			_only_sheet = true
 		elif a.begins_with("become="):
 			_become = a.substr(7)
 		elif a.begins_with("try="):
@@ -111,7 +115,7 @@ func _process(delta: float) -> bool:
 			_comp._brain.get_self().ways._thing_gap = 1.0   # and it's ready for whatever is about
 		if _tired:
 			_comp._brain.get_self().needs.energy = 0.1
-		_comp.set_live_body(true)
+		_comp.set_live_body(not _only_sheet)
 		_comp.instruct_form(_kind, _coat)
 		_comp._form.postpone_drift(1000.0)
 		_comp._emotes.clear()
@@ -195,8 +199,8 @@ func _act(delta: float) -> void:
 func _film() -> void:
 	_filming = true
 	await RenderingServer.frame_post_draw
-	_grab("live")
-	if _only_live:
+	_grab("sheet" if _only_sheet else "live")
+	if _only_live or _only_sheet:
 		_n += 1
 		_filming = false
 		return
@@ -216,7 +220,7 @@ func _film() -> void:
 func _grab(which: String) -> void:
 	var img := root.get_texture().get_image()
 	var zoom := float(img.get_width()) / root.get_visible_rect().size.x
-	if which == "live":
+	if which == "live" or _only_sheet:
 		var mid := _on_screen(_comp) if _on_it else (_on_screen(_world._player) + _on_screen(_comp)) * 0.5
 		mid += Vector2(0, -10)
 		_view = mid if _view == Vector2.INF or _on_it else _view.lerp(mid, 0.12)

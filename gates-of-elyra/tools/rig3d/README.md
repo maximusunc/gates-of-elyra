@@ -8,7 +8,7 @@ game renders them itself, in Godot.
   **Build fox**, **Preview camera**, **Check** and **Export .glb**. The conventions it checks are in
   `docs/rig3d-conventions.md`.
 - `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
-  `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat.
+  `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat, and its poses.
 - `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
 - `styles.py`: draws the 3D player in the four smooth styles (Soft, Button, Storybook, Inked), as sheets to look at. The game's own renderer
   (`PlayerStudio`) draws the same thing; this is the one that's easy to read and to try things in. See `docs/player-3d-look-plan.md`.
@@ -28,7 +28,7 @@ Where things go:
 |---|---|---|
 | Your Blender files (the sources) | `art-src/rig3d/<name>.blend` at the top of the repo | yes |
 | The exported model | `gates-of-elyra/assets/rig3d/<name>.glb`, written by **Export** | yes |
-| What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png`, written by `bake_pals.py --install` | yes |
+| What the game loads, for an animal | `gates-of-elyra/assets/pals/<kind>_<coat>.png` and `..._poses.png` (sitting, asleep...), written by `bake_pals.py --install` | yes |
 
 Godot imports the fox's model and the player's, because drawing them live needs that. Neither is live in the game yet, so the Web
 build leaves both out. The other models and the mannequin aren't imported (their `.import` files say `skip`): they are baked into
