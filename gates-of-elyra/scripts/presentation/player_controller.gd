@@ -23,12 +23,19 @@ var _time := 0.0
 var _facing := Vector2.DOWN  # eased toward the movement direction, held when still
 var _style: ArtStyle
 # The player's LOOK (PlayerLook: kind, style, sliders, features, clothes, colours) and the sheet it is drawn
-# from (RigSheets: built a few poses a frame, shared by everyone who looks the same). _avatar_layers is that
-# sheet as the one drawable layer the drawing code takes ({tex, cfg}), empty until its standing poses are
-# drawn; it's refreshed only when the sheet changes, never per frame.
+# from (PlayerSheets: made from the 3D model a pose a frame, shared by everyone who looks the same).
+# _avatar_layers is that sheet as the one drawable layer the drawing code takes ({tex, cfg}), empty until its
+# standing pose is drawn; it's refreshed only when the sheet changes, never per frame. A new look, or a sheet of
+# another size, waits as _coming until there's enough of it to change over without a gap.
 var _look: Dictionary = {}
-var _sheet: RigSheets.Sheet = null
+var _size := ""                      # which of the sheet sizes (PlayerSheetPlan)
+var _sheet: PlayerSheets.Sheet = null
+var _coming: PlayerSheets.Sheet = null
 var _avatar_layers: Array = []
+var _stride := StrideClock.new()     # their legs, by the ground they cover
+var _steady := 0.0                   # a remote's speed, evened out: whether they walk or run
+var _shown: Array = []               # the picture they're drawn with now (SpriteActor.pick)
+var _shown_seat := -1
 var _solids: Array = []
 var _bounds := Rect2()
 var _body_radius := 6.0
@@ -58,7 +65,8 @@ var _stand_to := Vector2.ZERO
 ## SLIPPERY GROUND (Drifthallow's skating): while set, the avatar glides instead of walking. { accel, speed, fps }:
 ## `accel` (low: speed builds slowly and carries on when you let go) and `speed` replace the walk's, and `fps` is the
 ## stride's frame rate (long slow pushes); coasting with the stick let go shows the standing pose. A world's own
-## director sets it (for a friend's puppet too, for the pose) and clears it; empty is ordinary walking.
+## director sets it (for a friend's puppet too, for the pose) and clears it; empty is ordinary walking. (`fps` counts
+## eight pictures to a stride.)
 var glide: Dictionary = {}
 var _coasting := false
 
@@ -87,28 +95,51 @@ func look() -> Dictionary:
 ## townsperson's from the world spec). The look is cleaned (PlayerLook), so a malformed or hostile one
 ## can never break the avatar. The same look arriving again costs nothing: a friend re-sends their whole
 ## identity whenever anything in it changes (what they hold, their companion's shape).
-## `style` draws it in another style than its own (the townsfolk are all Soft).
+## `style` is for the game's own people, who are all Soft: their sheets are drawn ahead of time (PlayerSheets) and hold only
+## what they do.
 func apply_look(look: Dictionary, style := "") -> void:
 	var clean := PlayerLook.clean(look)
+	var size := "full" if _is_local else ("others" if _size == "" else _size)
 	if style != "":
 		clean["style"] = style
-	if _sheet != null and clean == _look:
+		size = "people"
+	if _sheet != null and clean == _look and size == _size:
 		return
 	_look = clean
-	var old := _sheet
+	_size = size
+	_send_for_sheet()
+
+
+## How much a remote puppet's sheet holds: "others", or "crowd" where many are drawn (CrowdBudget.sheet_size).
+func set_sheet_size(size: String) -> void:
+	if _is_local or size == _size or _size == "people":
+		return
+	_size = size
+	if not _look.is_empty():
+		_send_for_sheet()
+
+
+func _send_for_sheet() -> void:
+	_let_go(_coming)
 	# The local player's own sheet is built ahead of everyone else's.
-	_sheet = RigSheets.acquire(_look, "", _is_local)
-	_sheet.changed.connect(_refresh_avatar)
-	if old != null:
-		old.changed.disconnect(_refresh_avatar)
-		RigSheets.release(old)
+	_coming = PlayerSheets.acquire(_look, "", _size, _is_local)
+	_coming.changed.connect(_refresh_avatar)
 	_refresh_avatar()
 
 
+func _let_go(s: PlayerSheets.Sheet) -> void:
+	if s != null:
+		if s.changed.is_connected(_refresh_avatar):
+			s.changed.disconnect(_refresh_avatar)
+		PlayerSheets.release(s)
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _sheet != null:
-		RigSheets.release(_sheet)
+	if what == NOTIFICATION_PREDELETE:
+		_let_go(_sheet)
+		_let_go(_coming)
 		_sheet = null
+		_coming = null
 
 
 ## Feed a remote puppet the owner's latest transform. We only STORE it here; _process eases the
@@ -145,6 +176,7 @@ func set_remote_awake(on: bool) -> void:
 func _settle_remote() -> void:
 	position = _target_pos
 	velocity = Vector2.ZERO
+	_steady = 0.0
 	_facing = _target_facing
 	_redraw_if_pose_changed()
 
@@ -171,16 +203,28 @@ func _ready() -> void:
 	# so no sheet is made for a default look that's about to be replaced.
 
 
-## The sheet changed (its standing poses are drawn, or all of it is, or there's a new look): take it up as
-## the one drawable layer. Never per frame.
+## The sheet changed (its standing pose is drawn, or its run is, or there's a new look): take it up as the one drawable
+## layer. Never per frame.
 func _refresh_avatar() -> void:
+	# Change over once the new one can show what they're doing: standing is enough for someone who stands.
+	if _coming != null and _coming.done > 0 and (_sheet == null or _coming.whole() or (_sheet.whole() and _coming.has("run") and _seat < 0)):
+		_let_go(_sheet)
+		_sheet = _coming
+		_coming = null
+		if _sheet.whole():
+			_sheet.changed.disconnect(_refresh_avatar)
 	_avatar_layers = []
-	if _sheet != null and _sheet.standing and _sheet.texture != null:
-		_avatar_layers = [{ "tex": _sheet.texture, "cfg": _sheet.cfg(), "palette": "" }]
-		# Smooth styles are drawn at twice the size and shown at half: filtered. Pixel stays crisp.
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if (_sheet.smooth or has_meta("redrawn_in")) and not has_meta("brick_cell") else CanvasItem.TEXTURE_FILTER_NEAREST
-	_pose_key = -1  # a new picture
-	queue_redraw()
+	if _sheet != null and _sheet.done > 0:
+		var cfg := _sheet.cfg()
+		_avatar_layers = [{ "tex": _sheet.texture, "cfg": cfg, "palette": "" }]
+		# Every style is drawn at twice the size and shown at half: filtered (Pixel by a shader that keeps its pixels even).
+		if has_meta("brick_cell"):
+			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		else:
+			CrispPixels.dress(self, cfg)
+			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shown = []      # a new picture
+	_redraw_if_pose_changed()
 
 
 ## Hand the avatar its shared art direction (palette + light). Called by the world.
@@ -235,6 +279,7 @@ func _process_remote(delta: float) -> void:
 	if position.distance_squared_to(_target_pos) < 0.01:
 		position = _target_pos
 	velocity = (position - before) / maxf(delta, 0.0001)
+	_steady = lerpf(_steady, velocity.length(), 1.0 - exp(-6.0 * delta))
 	var aim := velocity.normalized() if velocity.length() > 8.0 else _target_facing
 	_facing = _facing.lerp(aim, 1.0 - exp(-8.0 * delta))
 	if position == _target_pos and _facing.distance_squared_to(_target_facing) < 0.0001:
@@ -244,15 +289,10 @@ func _process_remote(delta: float) -> void:
 	_redraw_if_pose_changed()
 
 
-## Repaint only when the picture would actually change. A wardrobe avatar's image depends on just
-## two things: which way it faces (down / up / left / right) and which walk frame it's on (or the
-## standing pose). Moving it is the node's position, which needs no repaint. So someone standing
-## still is painted once, and someone walking about 8 times a second, not every frame: a crowd
-## (the Bazaar's 78 people) stops costing a full re-composite of every figure, every frame.
-## The procedural fallback look animates continuously, so it keeps repainting each frame.
-var _pose_key := -1
-
-
+## Repaint only when the picture would actually change: when their sheet has another one for the way they face, the
+## step they're on, the breath they're at or the seat they've taken. Moving them is the node's position, which needs no
+## repaint. So someone standing is painted once, and someone walking about ten times a second, not every frame: a crowd
+## (the Bazaar's 78 people) costs next to nothing.
 func _redraw_if_pose_changed() -> void:
 	# Sitting is a pure function of where we are and whether we're still: looked up once as we stop.
 	var moving := velocity.length() > SpriteActor.MOVE_GATE
@@ -263,25 +303,27 @@ func _redraw_if_pose_changed() -> void:
 	_was_moving = moving
 	if _avatar_layers.is_empty():
 		return   # nothing to draw yet (the sheet is still being built): a redraw comes when it's ready
-	if _seat >= 0:
-		if _pose_key != -2 - _seat:
-			_pose_key = -2 - _seat
-			queue_redraw()
-		return
-	var f := _facing.normalized() if _facing.length() >= 0.01 else Vector2.DOWN
-	var dir := 3  # down
-	if f.y < -0.5:
-		dir = 0
-	elif absf(f.x) > 0.35:
-		dir = 1 if f.x > 0.0 else 2
-	var frame := -1
-	if velocity.length() > SpriteActor.MOVE_GATE and not (_coasting and not glide.is_empty()):
-		var cfg: Dictionary = _avatar_layers[0].get("cfg", {})
-		frame = int(_time * float(glide.get("fps", cfg.get("fps", 8.0))))
-	var key := dir * 1000003 + frame + 1 + (500000 if _holding else 0)
-	if key != _pose_key:
-		_pose_key = key
+	var shown := SpriteActor.pick(_pose(), _avatar_layers[0]["cfg"])
+	if shown != _shown or _seat != _shown_seat:
+		_shown = shown
+		_shown_seat = _seat
 		queue_redraw()
+
+
+## How they look right now, as SpriteActor takes it.
+func _pose() -> Dictionary:
+	var pose := { "facing": _facing, "speed": velocity.length(), "time": _time, "stride": _stride, "sit": _seat_spec(), "hold": _holding }
+	if not _is_local:
+		pose["steady"] = _steady
+	if not glide.is_empty():
+		pose["glide"] = float(glide.get("fps", 8.0)) / 8.0
+		if _coasting:
+			pose["speed"] = 0.0
+	return pose
+
+
+func _seat_spec() -> Dictionary:
+	return seats.seat(_seat) if _seat >= 0 and seats != null and _seat < seats.size() else {}
 
 
 ## LOCAL: sit down on a seat: set onto its anchor `at` (inside the furniture, so no collision while sat) and
@@ -306,15 +348,15 @@ func stand_up() -> void:
 	stood_up.emit()
 
 
-## How high one of the figure's anchors is above the feet, in game pixels, as a NEGATIVE y (up): "hand",
-## "shoulder" or "top" (of the head). Lowered while sat on a seat in a sitting pose. Held items hang off these, so
-## they follow tall and short looks. Before a look is set: the old body's numbers.
+## How high one of the figure's anchors is above the feet, in game pixels, as a NEGATIVE y (up): "hand" (hanging at
+## their side), "shoulder" or "top" (of the head). Sat on a seat in a sitting pose it comes down with them, and goes up as
+## the seat lifts them. They follow tall and short looks. Before there's a picture: the starting look's numbers.
 func anchor_y(name: String) -> float:
 	var a: Dictionary = _sheet.anchors if _sheet != null else {}
-	var y: float = a.get(name, {"hand": 9.0, "shoulder": 10.0, "top": 23.0}.get(name, 0.0))
-	if _seat >= 0 and seats != null and _seat < seats.size() and String(seats.seat(_seat).get("pose", "sit")) == "sit":
-		y -= float(a.get("sit", 0.0))
-	return -y
+	var y: float = a.get(name, {"hand": 8.0, "shoulder": 15.0, "top": 26.0}.get(name, 0.0))
+	if String(_seat_spec().get("pose", "")) == "sit":
+		y -= float(a.get("sit", 0.0)) + SpriteActor.SIT_DROP
+	return -y - _seat_lift()
 
 
 ## Where one of the figure's parts is drawn (CharacterAnchors): the feet stand on the origin; sat on a seat, the
@@ -327,7 +369,40 @@ func anchor(name: String) -> Vector2:
 			return Vector2(0, -_seat_lift())
 		"middle":
 			return Vector2(0, lerpf(-_seat_lift(), anchor_y("top"), 0.45))
+		"hand":
+			return hand()
 	return Vector2(0, anchor_y(name))
+
+
+## Where the hand they carry things in is in the picture they're drawn with now: their right, which is the near one from the
+## side (someone facing left is drawn as facing right, mirrored, so there it stands in for their left).
+func hand() -> Vector2:
+	if _sheet == null or _shown.is_empty() or int(_shown[3]) != 1:
+		return Vector2(-5.0, anchor_y("hand"))
+	return _in_picture(_sheet.hand(_shown[0], _shown[1]))
+
+
+## Where their hands meet on a grip held out in front of them (is_holding).
+func grip() -> Vector2:
+	return _in_picture((_sheet.hand(_shown[0], _shown[1]) + _sheet.hand(_shown[0], _shown[1], true)) * 0.5)
+
+
+func _in_picture(p: Vector2) -> Vector2:
+	if _shown[2]:
+		p.x = -p.x
+	if _shown[4] == "sit":
+		p.y += SpriteActor.SIT_DROP
+	return p - Vector2(0, _seat_lift())
+
+
+## Whether they face straight away from us: only then is what's in their hand behind them.
+func faces_away() -> bool:
+	return faces().normalized().y < -0.92
+
+
+## The way they face as seen on screen (a world seen in perspective turns under them).
+func faces() -> Vector2:
+	return _facing.rotated(-PerspectiveView.view_yaw)
 
 
 func _seat_lift() -> float:
@@ -387,42 +462,25 @@ func _input_direction() -> Vector2:
 
 func _draw() -> void:
 	# One draw: the look's sheet, in this pose. (Nothing at all for the moment the sheet is being built.)
-	if _avatar_layers.is_empty():
+	if _avatar_layers.is_empty() or _shown.is_empty():
 		return
 	var layer: Dictionary = _avatar_layers[0]
-	SpriteActor.draw(self, layer["tex"], {
-		"facing": _facing,
-		"speed": velocity.length(),
-		"time": _time,
-		"sit": seats.seat(_seat) if _seat >= 0 and seats != null and _seat < seats.size() else {},
-		"hold": _holding,
-	}, layer["cfg"])
+	SpriteActor.draw(self, layer["tex"], { "shown": _shown, "sit": _seat_spec() }, layer["cfg"])
 
 
 ## HOLDING something out in both hands (RodView, while the line is out): drawn in the sheet's holding pose
-## (hands up on the grip, anchor_grip()) while standing still.
+## (hands up on the grip, grip()) while standing still.
 var _holding := false
 
 
 func set_holding(on: bool) -> void:
 	if on != _holding:
 		_holding = on
-		_pose_key = -1
 		_redraw_if_pose_changed()
 
 
 func is_holding() -> bool:
-	return _holding and velocity.length() <= SpriteActor.MOVE_GATE and _seat < 0 \
-			and not _avatar_layers.is_empty() and (_avatar_layers[0].get("cfg", {}) as Dictionary).has("hold_frame")
-
-
-## Where the hands meet on the grip in the holding pose, in game pixels from the feet, for a figure facing
-## `dir` (down, up or to a side; x is to the figure's right from the front, forward from the side).
-func anchor_grip(side_on: bool) -> Vector2:
-	var a: Dictionary = _sheet.anchors if _sheet != null else {}
-	if side_on:
-		return Vector2(float(a.get("grip_fwd", 9.0)), -float(a.get("grip_side", 11.0)))
-	return Vector2(float(a.get("grip_x", 1.4)), -float(a.get("grip", 11.0)))
+	return not _shown.is_empty() and _shown[4] == "hold"
 
 
 ## The look's sheet as the drawable layers ([{tex, cfg}], or empty while it's built), read-only: for things that
@@ -431,8 +489,7 @@ func avatar_layers() -> Array:
 	return _avatar_layers
 
 
-## Read-only, for a REFLECTION of this player (Stillglass's mirror lake): the worn layers and how the pose
-## looks right now. { layers: Array, facing: Vector2, speed: float, time: float }; layers is empty until the
-## wardrobe has resolved (nothing to mirror yet).
+## Read-only, for a REFLECTION of this player (Stillglass's mirror lake): their sheet and the picture of it they're
+## drawn with. { layers: Array, shown: Array, sit: Dictionary }; layers is empty until there's something to mirror.
 func reflection_pose() -> Dictionary:
-	return { "layers": _avatar_layers, "facing": _facing, "speed": velocity.length(), "time": _time }
+	return { "layers": _avatar_layers, "shown": _shown, "sit": _seat_spec() }

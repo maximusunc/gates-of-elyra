@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Players from the 3D model</title>
+<meta name="claude:search" content="A try-it page for Gates of Elyra: a full-screen green field where a small player, drawn live from a 3D model, runs to wherever you tap. Buttons switch between five art styles, make a new random look, add up to 60 other people, and measure how fast this device draws them. A graphics test or benchmark page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+/* Sea Glass, the game's own colours */
+:root{color-scheme:dark;--deep:#10303f;--panel:#173f51;--line:#2c6076;--foam:#eaf6f3;--soft:#b9d5d3;--teal:#7fd6c2;--onteal:#0c2b33}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--deep);color:var(--foam);font:16px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;display:block;outline:none}
+h1{margin:0;font-size:17px;line-height:1.2;font-weight:700}
+p{margin:0}
+button{font:inherit;color:var(--foam);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--foam);color:var(--deep);border-color:var(--foam)}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.go{background:var(--teal);color:var(--onteal);border-color:var(--teal);font-weight:700}
+#top{position:fixed;left:10px;top:10px;max-width:min(330px,calc(100% - 20px));background:rgb(16 48 63/.86);border-radius:14px;padding:10px 14px;pointer-events:none}
+#top p{font-size:14px;color:var(--soft)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:rgb(16 48 63/.92);padding:10px;display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center}
+.set{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.set span{font-size:14px;color:var(--soft);padding-right:2px}
+@media(max-width:480px){#bar{padding:8px;gap:8px}#bar button{padding:0 10px;font-size:15px}}
+#wait,#found{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgb(16 48 63/.94)}
+#wait{background:var(--deep)}
+[hidden]{display:none!important}
+.card{width:min(520px,100%);max-height:100%;overflow:auto;background:var(--panel);border-radius:18px;padding:20px;touch-action:pan-y}
+.card h2{margin:0 0 4px;font-size:24px;line-height:1.15}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 16px;margin:14px 0}
+dt{color:var(--soft)}dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;height:92px;font:13px/1.4 ui-monospace,monospace;color:var(--soft);background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:14px;resize:none}
+.row{display:flex;gap:8px;margin-top:12px}
+progress{width:min(280px,80vw);height:10px;accent-color:var(--teal)}
+#wait div{text-align:center;display:grid;gap:12px;justify-items:center}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" aria-label="A field with people running about"></canvas>
+<div id="top"><h1>Players from the 3D model</h1><p id="say">Tap the grass to run there.</p></div>
+<div id="bar">
+  <div class="set" id="styles" role="group" aria-label="Art style"></div>
+  <div class="set" id="crowd" role="group" aria-label="Other people"><span>Others</span></div>
+  <div class="set"><button id="look">New look for you</button><button id="measure" class="go">Measure this device</button></div>
+</div>
+<div id="found" hidden><div class="card">
+  <h2 id="verdict"></h2><p id="why"></p><dl id="numbers"></dl>
+  <div class="row"><button id="copy" class="go">Copy the numbers</button><button id="close">Close</button></div>
+  <textarea id="all" readonly aria-label="All the numbers"></textarea>
+</div></div>
+<div id="wait"><div><h1 id="loading">Fetching the engine</h1><progress id="bytes" max="1" value="0"></progress></div></div>
+<script src="index.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const CONFIG = /*CONFIG*/{};
+const WASM_BYTES = /*WASM_BYTES*/0;      // what comes over the line: the engine, compressed
+
+// The engine is sent compressed, and opened here: it asks for index.wasm, and gets this.
+const real = window.fetch.bind(window);
+async function engine() {
+  const answer = await real('index.wasm.gz');
+  if (!answer.ok) throw new Error('the engine is missing (' + answer.status + ')');
+  const parts = [], reader = answer.body.getReader();
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    $('bytes').value = Math.min(1, got / WASM_BYTES);
+  }
+  $('loading').textContent = 'Getting ready';
+  const packed = new Blob(parts), start = new Uint8Array(await packed.slice(0, 2).arrayBuffer());
+  const open = start[0] === 0x1f && start[1] === 0x8b ? packed.stream().pipeThrough(new DecompressionStream('gzip')) : packed.stream();
+  return new Response(open, { headers: { 'content-type': 'application/wasm' } });
+}
+window.fetch = (what, how) => String(what.url || what).split('?')[0].endsWith('index.wasm') ? engine() : real(what, how);
+
+let send = () => {};
+const pressed = (group, button) => group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+const options = (id, what, list, now) => list.forEach(([value, words]) => {
+  const b = document.createElement('button');
+  b.textContent = words;
+  b.setAttribute('aria-pressed', value === now);
+  b.onclick = () => { pressed($(id), b); send(what, value); };
+  $(id).append(b);
+});
+options('styles', 'style', ['Soft', 'Pixel', 'Button', 'Storybook', 'Inked'].map(s => [s.toLowerCase(), s]), 'soft');
+options('crowd', 'crowd', [0, 10, 30, 60].map(n => [n, String(n)]), 0);
+$('look').onclick = () => send('look', '');
+$('measure').onclick = () => { $('bar').hidden = true; send('measure', ''); };
+$('close').onclick = () => { $('found').hidden = true; };
+$('copy').onclick = async () => {
+  $('all').select();
+  try { await navigator.clipboard.writeText($('all').value); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Select the text and copy it'; }
+};
+const sec = ms => (ms / 1000).toFixed(1) + ' s', ms = v => v.toFixed(1) + ' ms';
+
+window.tryPage = {
+  command: null,
+  ready() {
+    send = (what, value) => tryPage.command(what, value);
+    $('wait').hidden = true;
+    // people keep above the buttons
+    const floor = () => send('floor', $('bar').getBoundingClientRect().top / innerHeight);
+    floor();
+    addEventListener('resize', floor);
+  },
+  made(took) { $('say').textContent = 'Every picture of you was made in ' + sec(took) + '. Tap the grass to run.'; },
+  progress(words) { $('say').textContent = 'Measuring. ' + words + '…'; },
+  measured(json) {
+    const n = JSON.parse(json);
+    const names = ['soft', 'pixel', 'button', 'storybook', 'inked'];
+    const pose = Math.max(...names.map(s => n[s + ': a pose']));
+    const smooth = n['a slow frame, while making them'] < 25;
+    $('verdict').textContent = smooth ? 'It keeps up' : 'It slows down while making people';
+    $('why').textContent = smooth ? 'This device draws new people without dropping below about 40 pictures a second.' : 'Some frames took longer than they should. The game can make people more slowly to fix that.';
+    $('numbers').replaceChildren(...[
+      ['One pose, slowest style', ms(pose)],
+      ['You: standing after', sec(n['you, standing after'])],
+      ['You: every picture after', sec(n['you, all of it after'])],
+      ['30 people: standing after', sec(n['30 people: standing after'])],
+      ['30 people: every picture after', sec(n['30 people: all of it after'])],
+      ['A frame, while making them', ms(n['a frame, while making them'])],
+      ['The slow ones', ms(n['a slow frame, while making them'])],
+      ['A frame, once they are made', ms(n['a frame, once made'])],
+      ['The slow ones', ms(n['a slow frame, once made'])],
+    ].flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+    $('all').value = navigator.userAgent + '\n' + Object.entries(n).map(([k, v]) => k + ': ' + v).join('\n');
+    $('copy').textContent = 'Copy the numbers';
+    $('say').textContent = 'Tap the grass to run there.';
+    $('bar').hidden = false;
+    pressed($('crowd'), $('crowd').querySelectorAll('button')[2]);
+    $('found').hidden = false;
+  },
+};
+const failed = e => { $('loading').textContent = "This didn't start: " + (e && e.message || e); $('bytes').hidden = true; };
+const missing = typeof Engine === 'undefined' ? ['the engine script'] : Engine.getMissingFeatures({ threads: false });
+if (missing.length) failed('this browser is missing ' + missing.join(', '));
+else new Engine(Object.assign(CONFIG, { canvas: $('canvas') })).startGame().catch(failed);
+}
+</script>
+</body>
+</html>

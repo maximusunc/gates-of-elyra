@@ -10,6 +10,7 @@ extends RefCounted
 
 const SHADER := preload("res://assets/crisp_pixels.gdshader")
 static var _mat: ShaderMaterial = null
+static var _still: ShaderMaterial = null
 
 
 static func material() -> ShaderMaterial:
@@ -17,6 +18,15 @@ static func material() -> ShaderMaterial:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
 	return _mat
+
+
+## The same for a panel that draws one small picture and nothing else (RigThumb).
+static func still_material() -> ShaderMaterial:
+	if _still == null:
+		_still = ShaderMaterial.new()
+		_still.shader = SHADER
+		_still.set_shader_parameter("narrowest", 1.0)
+	return _still
 
 
 ## Call when `node` changes which sheet it draws (PalView.sheet_info's "sheet").

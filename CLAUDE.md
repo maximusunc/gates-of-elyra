@@ -158,12 +158,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > until the rig replaced them; see "Player revamp".) `tools/gen_pals.py` baked the real animal species (cat/fox/rabbit/
 > bird/wolf; all five now come from 3D models instead, see "Animals from 3D rigs") for ambient pals, rendered client-side by `PalView` when a seed pal names a `species`
 > (companion-puppet fallback otherwise). Motion: `tools/pixelart/gait.py` poses the animals' real
-> leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. A player's sheet (now the
-> rig's) has the standing pose in its 9th column (`idle_frame: 8`). **Sitting and lying (2026-11, #191):** two more columns, a seated pose per facing (the
-> upper body lowered, its own legs: a lap and knees from the front, the seat of the trousers from behind, thigh
-> out and shin down in profile; `sit_frame: 9`) and lying on your back, face up with eyes shut (`lie_frame: 10`: across
-> the screen, the side view turned a quarter turn so you lie in profile, face and toes to the sky, head left and mirrored for right, in the first rows; upright for a lounger running up the screen in
-> the last). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
+> leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. **Sitting and lying
+> (2026-11, #191):** a player's sheet (see "Player revamp") has a seated pose per facing, and lying on your back, face up with eyes shut (across the screen in
+> profile, face and toes to the sky, mirrored for a head to the right; or seen from above for a lounger running up the screen). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
@@ -178,42 +175,42 @@ not a blocker** — pick it up if/when a shared world wants it.
 > then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
 > Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
 
-> **Player revamp (2026-12, in progress):** players are drawn from one parametric rig (body sliders, layered
+> **Player revamp (2026-12, in progress):** players are drawn from one 3D model (body sliders, layered
 > features, a **kind**: person, critter, dino, alien, robot) in a **style** the player chooses. Soft, Pixel and Button
 > are starters; Storybook and Inked unlock. Everyone starts as a person, and other kinds are unlocked or bought.
 > Decisions and open questions are in `docs/player-appearance-design.md` ("Player revamp"). World art styles are
 > planned separately (#200).
-> - **The rig** is data (`data/rig/`, edited by hand) built and drawn by `scripts/presentation/rig/`: `RigPerson`
->   builds a pose's shapes (sitting and lying included), `RigPainter` turns them into one triangle list. Look at it
->   with `tests/shot_rig.gd`. The Python design tool is retired.
+> - **The model** (2026-12-24, `docs/player-3d-look-plan.md`): `art-src/rig3d/player.blend`, built by script (`tools/rig3d/`), exported to
+>   `assets/rig3d/player.glb`; it holds every hairstyle, garment, head and extra. The game draws it live, in all five styles (`scripts/presentation/rig3d/`):
+>   `PlayerBody` (the sliders move bones), `PlayerFace`, `PlayerStudio` (a hidden studio: one pose from every direction in one shot, finished by
+>   the style's shader). How it's coloured, sized and paced is `data/rig3d/player.json`. After changing the model or a style, run
+>   `tools/rig3d/check_player.py` (live against the scripts). (The 2D rig, `scripts/presentation/rig/RigPerson` and friends, is no longer used and
+>   goes once the owner is happy with the new one.)
 > - **The look** is one flat map, cleaned by the rules in `data/rig/options.json` on both sides (`PlayerLook`,
 >   `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`), kept in `player_looks`, sent with `load`
 >   and `set_look`, and in everyone's identity as the server's own copy. Any colour; everything free for now
 >   (`look_unlocks`, empty).
-> - **Drawing (step 4, built):** `RigSheets` builds ONE sprite sheet per look and style (12x3: the walk, standing, sitting, lying, and **holding** (col 11, `hold_frame`: both hands up on a grip, used
->   while your fishing line is out, `PlayerView.set_holding`, the grip at `anchor_grip`; sheets baked with 11 columns just
->   skip it), a
->   40 px cell; smooth styles at 2x shown at half), shared by everyone who looks the same. It is built half a pose at
->   a time within ~3 ms a frame (every sheet's standing poses first), drawn by the GPU into a viewport, finished
->   through a shader (Pixel's outline, or taking the coverage back out) into a plain viewport, and never read back.
->   `PlayerView.apply_look(look, style)`; held items hang off `PlayerView.anchor_y` (hand, shoulder, head top), so
->   they follow tall and short bodies. Sitting and lying sit where the old sheets did, so seats needed no retuning.
-> - **The game's own people** (the Bazaar's crowd and keepers, the carpenter) wear rig looks in Soft
+> - **Drawing:** `PlayerSheets` builds ONE sheet per look and style, shared by everyone who looks the same, one shot a frame (everyone's
+>   standing picture first). `PlayerSheetPlan` (pure) says what a sheet holds: `full` (yours: five directions, run 16, walk 8, breathing 16), `others`, `crowd`
+>   (three directions, once more than 24 others are drawn: `CrowdBudget.sheet_size`), `people` (the game's own, baked ahead), `still` (one picture for a
+>   panel). Drawn by the GPU, never read back. `SpriteActor.pick` says which picture shows someone; legs turn over by the ground covered (`StrideClock`): a walk
+>   under about 42 px/s, a run above. `PlayerView.apply_look(look, style)`; held items follow the hand in every picture (`PlayerView.hand`, `grip`), other
+>   attachments ask `anchor_y`. A world with its own medium redraws a sheet a few poses a frame (`ScratchLook`, Clickton's bricks included).
+> - **The game's own people** (the Bazaar's crowd and keepers, the carpenter) wear looks in Soft
 >   (`tools/rig_people.py`, through `gen_bazaar.py` and `gen_home_house.py`), baked ahead into
->   `assets/sprites/rig_baked/` by `tests/bake_npc_sheets.gd` (re-run it when the rig or those looks change).
+>   `assets/sprites/rig_baked/` and `data/rig_people.json` by `tests/bake_npc_sheets.gd`, then `tools/rig3d/fewer_colours.py` (re-run both when the model, Soft or those looks change).
 > - **The creator screen (step 5, built):** `CreatorScreen` over the pure `LookEditor`, laid out by
 >   `data/rig/creator.json` (tabs Style, Body, Face, Hair, Clothes, Extras; their sections, words and suggested
 >   swatches). You stand large on the left; the tabs on the right hold little pictures of you with each choice,
 >   colour dots with a "+" for any colour (`ColourPickerSheet`, one HSV shader), sliders and switches. Done draws you
 >   at once and sends the look (`PresenceDirector.apply_local_look` -> `Net.set_look`). A newcomer meets it after
 >   the welcome card (the search for their companion waits); after that it's the menu's **Look** tile. Every picture
->   is a STILL (`RigSheets.acquire_still`: one standing pose at the resolution its place on screen needs, drawn by
->   `RigThumb`); stills are built inside the sheets' budget, the preview first, dropped unbuilt when a slider has
+>   is a STILL (`PlayerSheets.acquire_still`: one standing pose at the resolution its place on screen needs, drawn by
+>   `RigThumb`); stills are drawn before any sheet, the preview first, dropped unbuilt when a slider has
 >   moved on, and kept as spares up to 6 MB. Look with `tests/shot_creator.gd`.
 > - **Retired:** the paper-doll wardrobe (catalog, compositor, customizer, its art) and the Bazaar's dye shop (Ilse
 >   still minds her stall and talks colour).
-> - Look at sheets with `tests/shot_rig_sheets.gd`, held items with `tests/shot_held.gd`; `tests/bench_rig.gd`
->   times a pose per style; `tests/perf_crowd.gd` gives every bot its own look and says how long the sheets took.
+> - Look at held items with `tests/shot_held.gd`, and one player in every world's look with `tests/shot_world_looks.gd`; `tests/perf_crowd.gd` gives every bot its own look and says how long the sheets took.
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
 > sliding along them (the maze was the acid test). Two pure-logic `scripts/world` modules in the

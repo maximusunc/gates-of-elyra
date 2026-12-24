@@ -124,7 +124,7 @@ func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_usec()
 	# Players' sheets (RigSheets) are built a few poses a frame: measure once they're all done, and say how
 	# many frames that took (the time a crowd's new looks spend filling in).
-	if RigSheets.busy():
+	if PlayerSheets.busy():
 		_phase_frame = _frames - mini(t, WARMUP)
 		_build_frames += 1
 		_script_us.clear()

@@ -59,10 +59,11 @@ func up(sheet: Dictionary) -> float:
 	return float(flight(sheet).get("rise", 0.0)) * float(sheet.get("size", 1.0)) * smoothstep(0.0, 1.0, maxf(0.0, _aloft))
 
 
-## The sheet column to draw at `time` (seconds), moving at `speed` px/s (negative: stepping backwards).
-func column(sheet: Dictionary, speed: float, time: float) -> int:
+## The sheet column to draw at `time` (seconds), moving at `speed` px/s (negative: stepping backwards). `steady`: the speed
+## to choose the gait by, for a mover whose own is uneven (another player's, eased along between updates).
+func column(sheet: Dictionary, speed: float, time: float, steady := -1.0) -> int:
 	var gaits: Array = sheet["gaits"]
-	var pace := absf(speed)
+	var pace := absf(speed) if steady < 0.0 else steady
 	_gait = _choose(gaits, mini(_gait, gaits.size() - 1), pace)
 	var g: Dictionary = gaits[_gait]
 	var dt := clampf(time - _last, 0.0, LONGEST_GAP) if _last >= 0.0 else 0.0

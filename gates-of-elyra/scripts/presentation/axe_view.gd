@@ -44,18 +44,16 @@ func _process(delta: float) -> void:
 	_chips = _chips.filter(func(c: Dictionary) -> bool: return float(c["life"]) > 0.0)
 	var parent := get_parent()
 	if parent is PlayerView:
-		show_behind_parent = (parent as PlayerView).facing().y < -0.5 and _swing < 0.0
+		show_behind_parent = (parent as PlayerView).faces_away() and _swing < 0.0
 	queue_redraw()
 
 
+## Which side of the figure it's on: ahead of them from the side, by the hand that has it from the front or behind.
 func _side() -> float:
 	var parent := get_parent()
 	if parent is PlayerView:
-		var f := (parent as PlayerView).facing()
-		if absf(f.x) > 0.35:
-			return signf(f.x)
-		if f.y < -0.5:
-			return -1.0
+		var f := (parent as PlayerView).faces()
+		return signf(f.x) if absf(f.x) > 0.35 else signf((parent as PlayerView).hand().x)
 	return 1.0
 
 
@@ -70,18 +68,17 @@ func _spray() -> void:
 func _draw() -> void:
 	var side := _side()
 	var parent := get_parent()
-	var f := (parent as PlayerView).facing() if parent is PlayerView else Vector2.DOWN
+	var f := (parent as PlayerView).faces() if parent is PlayerView else Vector2.DOWN
 	var side_on := absf(f.x) > 0.35
-	var hand_y: float = (parent as PlayerView).anchor_y("hand") if parent is PlayerView else -8.0
 	# Resting: held low in the hand at your side, the haft standing up and a little out, the head by the
 	# shoulder with its blade turned away from you (from the side, just ahead of the hip, leaning forward).
 	# Swinging: raised behind, then down in front, then back to rest.
-	var hand := Vector2((2.5 if side_on else 5.0) * side, hand_y)
-	var rest := (0.45 if side_on else 0.3) * side
+	var hand: Vector2 = (parent as PlayerView).hand() if parent is PlayerView else Vector2(5.0 * side, -8.0)
+	var running: bool = parent is PlayerView and (parent as PlayerView).velocity.length() > SpriteActor.MOVE_GATE
+	var rest := ((1.15 if running else 0.6) if side_on else 0.3) * side      # (lower on the move, clear of the face)
 	var angle := rest
 	if _swing >= 0.0:
 		var k := _swing
-		hand.x = 4.0 * side
 		if k < 0.35:
 			angle = lerpf(rest, -1.9 * side, k / 0.35)                      # wind up
 		elif k < 0.55:

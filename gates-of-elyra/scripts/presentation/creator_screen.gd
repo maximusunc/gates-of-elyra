@@ -7,8 +7,8 @@ extends Control
 ##
 ## Opened by a newcomer after the welcome card, and from the menu's Look tile. Pure presentation over LookEditor
 ## (the working look, always clean). Built for the web build:
-## - every picture is a STILL (RigSheets.acquire_still): one standing pose, built half a pose a frame within the
-##   sheets' budget, the big preview ahead of the tiles; a still nobody wants any more (a slider moved on) is dropped
+## - every picture is a STILL (PlayerSheets.acquire_still): one standing pose, drawn one a frame, the big
+##   preview ahead of the tiles and the tiles ahead of everyone's sheets; a still nobody wants any more (a slider moved on) is dropped
 ##   before it's built;
 ## - only the open tab's tiles are drawn, and only their pictures change when the look does (no nodes rebuilt);
 ## - nothing here runs per frame.
@@ -86,12 +86,12 @@ func _build_stage() -> Control:
 	_preview.crop = "stage"
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(_preview)
-	# Fit the picture to the stage (the cell is a square; its feet sit near the clearing's middle).
+	# Fit the picture to the stage (as high as it is, its feet in the clearing's middle).
 	stage.resized.connect(func() -> void:
 		var side := minf(stage.size.x * 1.15, stage.size.y * 0.98)
 		_preview.size = Vector2(side, side)
 		_preview.custom_minimum_size = _preview.size
-		_preview.position = Vector2((stage.size.x - side) * 0.5, stage.size.y * 0.86 - side * (37.0 / 40.0))
+		_preview.position = Vector2((stage.size.x - side) * 0.5, stage.size.y * 0.86 - side * (41.0 / 44.0))
 		_preview.show_look(editor.look))
 	return stage
 

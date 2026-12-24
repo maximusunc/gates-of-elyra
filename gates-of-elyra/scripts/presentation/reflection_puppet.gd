@@ -52,7 +52,8 @@ func _draw() -> void:
 	if _kind == "player":
 		var layers: Array = _pose.get("layers", [])
 		if not layers.is_empty():
-			SpriteActor.draw_layers(self, layers, { "facing": _pose.get("facing", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0) })
+			texture_filter = TEXTURE_FILTER_LINEAR      # (drawn at twice the size, shown at half)
+			SpriteActor.draw_layers(self, layers, { "shown": _pose["shown"], "sit": _pose["sit"] })
 	elif _kind == "pal" and _pose.get("tex") != null:
 		PalSprite.draw(self, _pose["tex"], { "look": _pose.get("look", Vector2.DOWN), "speed": _pose.get("speed", 0.0), "time": _pose.get("time", 0.0), "stride": _pose.get("stride") },
 			_pose.get("sheet", {}))

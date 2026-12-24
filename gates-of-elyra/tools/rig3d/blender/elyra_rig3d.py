@@ -12,6 +12,7 @@ sidebar) with these buttons:
   Build cat        the cat, from elyra_cat.py: the same four, in a cat's own way
   Build rabbit     the rabbit, from elyra_rabbit.py: a hop, a run and an idle
   Build bird       the bird, from elyra_bird.py: a hop, a wingbeat and an idle
+  Build player     a person, from elyra_player.py: a walk, a run, an idle, sitting, lying and holding
   Check            lists everything that breaks the conventions (below), or says it's fine
   Export .glb      checks, then writes gates-of-elyra/assets/rig3d/<this file's name>.glb
   Preview camera   looks through the preview camera (roughly the game's view)
@@ -185,6 +186,7 @@ wolf = _load_beside("elyra_wolf").ANIMAL
 cat = _load_beside("elyra_cat").ANIMAL
 rabbit = _load_beside("elyra_rabbit").ANIMAL
 bird = _load_beside("elyra_bird").ANIMAL
+player = _load_beside("elyra_player").ANIMAL
 
 
 def _animal(a, middle_z, view):
@@ -203,6 +205,7 @@ KINDS = {
     "cat": {**_animal(cat, 0.24, 1.05), "required": ["walk", "trot", "run", "idle"], "first": "walk"},
     "rabbit": {**_animal(rabbit, 0.24, 0.9), "required": ["hop", "run", "idle"], "first": "hop"},
     "bird": {**_animal(bird, 0.22, 1.05), "required": ["hop", "fly", "idle"], "first": "fly"},
+    "player": {**_animal(player, 0.42, 1.25), "required": ["walk", "run", "idle", "sit", "lie", "lie_up", "hold"], "first": "walk"},
 }
 
 
@@ -336,20 +339,36 @@ def _blockout_body(rig, k):
 
 
 def _skin_animal(rig, k):
-    """An animal's mesh: one continuous skin, its weights from Blender's own automatic weighting ("bone heat": each
+    """All of an animal, or of a person: their body, and every haircut, pair of ears and piece of clothing as an object of
+    its own, for the game to show or not. In Blender only the first of each kind (hair_..., top_...) shows; the eyes in the
+    Outliner show the rest."""
+    animal, seen = k["animal"], set()
+    for what in getattr(animal, "OBJECTS", ["body"]):
+        o = _skin(rig, k, what)
+        if what != "body":
+            o.hide_viewport = o.hide_render = False
+            o.hide_set(what.split("_")[0] in seen or what in getattr(animal, "PUT_AWAY", ()))
+            seen.add(what.split("_")[0])
+
+
+def _skin(rig, k, what):
+    """One object of an animal's mesh: one continuous skin, its weights from Blender's own automatic weighting ("bone heat": each
     vertex follows the bones nearest to it through the body) or, for an animal that names its parts, from those; then
     the eyes and nose, each carried by one bone."""
     animal = k["animal"]
     regions = list(k["regions"])
-    verts, quads = animal.sculpt()
-    mesh = bpy.data.meshes.new("body")
+    verts, quads = animal.sculpt() if what == "body" else animal.sculpt(what)
+    mesh = bpy.data.meshes.new(what)
     mesh.from_pydata(animal.to_blender(verts).tolist(), [], quads.tolist())
     names = animal.regions_of(verts[quads].mean(axis=1))
+    extras = animal.extras(what) if hasattr(animal, "extras") else animal.EXTRAS
+    if hasattr(animal, "extras"):
+        regions = [r for r in regions if r in set(names) | {e[1] for e in extras}]
     for region in regions:
         mesh.materials.append(_region_material(region, k["regions"]))
     mesh.polygons.foreach_set("material_index", [regions.index(n) for n in names])
     mesh.shade_smooth()
-    body = bpy.data.objects.new("body", mesh)
+    body = bpy.data.objects.new(what, mesh)
     bpy.context.scene.collection.objects.link(body)
 
     given = animal.weigh(sculpt, verts, quads)
@@ -368,16 +387,32 @@ def _skin_animal(rig, k):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     layer = bm.verts.layers.deform.verify()
-    for bone, region, centre, half in animal.EXTRAS:
+    for bone, region, centre, half, *shape in extras:
         group = body.vertex_groups.get(bone) or body.vertex_groups.new(name=bone)
         size = tuple(animal.SCALE * half[i] for i in (1, 0, 2))
-        new = _add_piece(bm, "sphere", Vector(animal.to_blender(centre)), size)
+        new = _add_piece(bm, *(shape or ["sphere"]), Vector(animal.to_blender(centre)), size)
         for v in new:
             v[layer][group.index] = 1.0
             for f in v.link_faces:
                 f.material_index, f.smooth = regions.index(region), True
     bm.to_mesh(mesh)
     bm.free()
+    _add_shapes(body, animal, verts)
+    return body
+
+
+def _add_shapes(body, animal, verts):
+    """Shape keys: a second place for every vertex, which the game blends toward by any amount (a round belly)."""
+    if not hasattr(animal, "shapes"):
+        return
+    shapes = animal.shapes(verts)
+    if shapes:
+        body.shape_key_add(name="Basis")
+    for name, moved in shapes.items():
+        key = body.shape_key_add(name=name)
+        for i, co in enumerate(animal.to_blender(moved).tolist()):      # the skin comes first; the eyes and mouth stay put
+            key.data[i].co = co
+        key.value = 0.0
 
 
 def _automatic_weights(rig, body, animal, verts, quads):
@@ -426,6 +461,22 @@ def _make_animal_actions(rig, k):
                 if pb.name in animal.SCALED:
                     pb.scale = Vector(body.scale.get(pb.name, (1, 1, 1)))
                     pb.keyframe_insert("scale", frame=i)
+        if loops:
+            _flow(rig.animation_data.action)
+
+
+def _flow(action):
+    """Makes a loop flow through its keys. Blender's own handles ease to a stop at every key where a bone turns round, so
+    played between the keys a leg darts, waits and darts again. The poses AT the keys, which the sheets are baked from,
+    stay the same."""
+    for layer in action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for curve in bag.fcurves:
+                    curve.modifiers.new("CYCLES")          # so the last key flows into the first
+                    for key in curve.keyframe_points:
+                        key.handle_left_type = key.handle_right_type = "AUTO"
+                    curve.update()
 
 
 def _key_pose(rig, frame, pose):
@@ -666,6 +717,7 @@ def export(path=None):
     # Export only the rig and its meshes: deselect everything else (ground, light, camera).
     for o in bpy.data.objects:
         o.hide_select = False
+        o.hide_set(False)
         o.select_set(o == rig or o in _exported_meshes())
     bpy.ops.export_scene.gltf(**_gltf_kwargs(
         filepath=path,
@@ -791,6 +843,23 @@ class ELYRA_OT_build_bird(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ELYRA_OT_build_player(bpy.types.Operator):
+    bl_idname = "elyra.build_player"
+    bl_label = "Build player"
+    bl_description = "Replace this scene with the player (everything in it is removed)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_confirm(self, event)
+
+    def execute(self, context):
+        if context.object and context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        build_animal("player")
+        self.report({"INFO"}, "Player built. Press Space to watch them walk.")
+        return {"FINISHED"}
+
+
 class ELYRA_OT_check(bpy.types.Operator):
     bl_idname = "elyra.check"
     bl_label = "Check"
@@ -857,6 +926,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
         col.operator(ELYRA_OT_build_cat.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_rabbit.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_build_bird.bl_idname, icon="ARMATURE_DATA")
+        col.operator(ELYRA_OT_build_player.bl_idname, icon="ARMATURE_DATA")
         col.operator(ELYRA_OT_camera.bl_idname, icon="CAMERA_DATA")
         col.separator()
         col.operator(ELYRA_OT_check.bl_idname, icon="CHECKMARK")
@@ -868,7 +938,7 @@ class ELYRA_PT_panel(bpy.types.Panel):
             self.layout.prop(rig.animation_data, "action", text="")
 
 
-CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_build_cat, ELYRA_OT_build_rabbit, ELYRA_OT_build_bird,
+CLASSES = (ELYRA_OT_build, ELYRA_OT_build_fox, ELYRA_OT_build_wolf, ELYRA_OT_build_cat, ELYRA_OT_build_rabbit, ELYRA_OT_build_bird, ELYRA_OT_build_player,
            ELYRA_OT_check, ELYRA_OT_export, ELYRA_OT_camera, ELYRA_PT_panel)
 # The classes an earlier run of this script registered (kept in Blender, which outlives each run).
 _registered = bpy.app.driver_namespace.get("elyra_rig3d_classes", [])

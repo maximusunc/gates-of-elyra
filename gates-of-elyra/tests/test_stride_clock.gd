@@ -29,6 +29,7 @@ static func run_all() -> int:
 	gone.column(TWO, 16.0, 0.0)
 	fails += _ok(gone.column(TWO, 16.0, 60.0) == 2, "a minute off screen isn't walked through")
 	fails += _test_flight()
+	fails += _test_an_uneven_mover_keeps_its_gait()
 	fails += _ok(not StrideClock.has_gaits({ "cols": 8 }), "a hand-drawn sheet has no gaits: it keeps its clock")
 	return fails
 
@@ -53,6 +54,19 @@ static func _test_flight() -> int:
 	fails += _ok(is_equal_approx(c.height(bird, false, 0.3), -7.0) and c.height(bird, false, 0.6) == 0.0, "landing, it comes down")
 	var up := StrideClock.new()
 	fails += _ok(up.height(bird, true, 5.0) == 0.0, "first seen in the air, it's simply there")
+	return fails
+
+
+## Another player is eased along between updates, so their speed jitters: `steady` chooses the gait, the ground covered still
+## turns the legs.
+static func _test_an_uneven_mover_keeps_its_gait() -> int:
+	var fails := 0
+	var c := StrideClock.new()
+	var walked := true
+	for i in 60:
+		walked = walked and c.column(TWO, 90.0 if i % 2 == 0 else 5.0, i / 60.0, 20.0) < int(TWO["gaits"][1]["col"])
+	fails += _ok(walked, "told a steady walking speed, it walks through every jolt")
+	fails += _ok(c.column(TWO, 5.0, 1.0, 500.0) >= int(TWO["gaits"][1]["col"]), "...and runs when that says so")
 	return fails
 
 

@@ -76,7 +76,7 @@ var _hold_t := 0.0
 var _hold_glow: HoldGlow = null
 var _kept: Dictionary = {}          # id -> { by, left_ms, life_ms, t0, nodes: [Figure] }
 var _kept_acc := 0.0
-var _default_sheet: RigSheets.Sheet = null   # the starting look, for a keeper who has gone
+var _default_sheet: PlayerSheets.Sheet = null   # the starting look, for a keeper who has gone
 
 # cut-outs and slides
 var _offcuts := 0
@@ -434,11 +434,9 @@ func add_kept(rec: Dictionary) -> void:
 		return
 	var nodes: Array = []
 	var by := String(rec.get("by", ""))
-	var layers := _layers_of(by)
-	if not layers.is_empty():
-		var person := Figure.avatar(layers, Vector2(float(rec.get("f", 1)), 0.0))
-		_place(person, float(rec["x"]), 0.0, float(rec["s"]))
-		nodes.append(person)
+	var person := Figure.avatar(_sheet_of(by), Vector2(float(rec.get("f", 1)), 0.0))
+	_place(person, float(rec["x"]), 0.0, float(rec["s"]))
+	nodes.append(person)
 	var sp := String(rec.get("sp", ""))
 	if sp != "":
 		var info := PalView.sheet_info(sp, 0)
@@ -493,21 +491,16 @@ func kept_count() -> int:
 	return _kept.size()
 
 
-## A keeper's worn layers: yours, a friend's who is here, or a plain figure for someone who has gone.
-func _layers_of(by: String) -> Array:
-	if by == Net.local_id():
-		return kit.player.avatar_layers()
-	if kit.presence != null:
-		var av: Node2D = kit.presence.peer_avatar(by)
-		if av != null and av.has_method("avatar_layers"):
-			var l: Array = av.avatar_layers()
-			if not l.is_empty():
-				return l
+## A keeper's own sheet: yours, a friend's who is here, or a plain figure's for someone who has gone.
+func _sheet_of(by: String) -> PlayerSheets.Sheet:
+	var av: Node2D = kit.player if by == Net.local_id() else (kit.presence.peer_avatar(by) if kit.presence != null else null)
+	if av != null and av.has_method("avatar_layers"):
+		var worn: Array = av.avatar_layers()
+		if not worn.is_empty():
+			return worn[0]["cfg"]["sheet"]
 	if _default_sheet == null:
-		_default_sheet = RigSheets.acquire(PlayerLook.starter())
-	if _default_sheet.standing and _default_sheet.texture != null:
-		return [{ "tex": _default_sheet.texture, "cfg": _default_sheet.cfg(), "palette": "" }]
-	return []
+		_default_sheet = PlayerSheets.acquire(PlayerLook.starter())
+	return _default_sheet
 
 
 # ═══════════════════════════════════════════════════════════════════════════════════════ cut-outs and slides
@@ -769,7 +762,7 @@ func _exit_tree() -> void:
 class Figure extends Node2D:
 	var tex: Texture2D = null
 	var sheet: Dictionary = {}
-	var layers: Array = []
+	var worn: PlayerSheets.Sheet = null      # held for as long as the shadow stays: its keeper may go before it does
 	var look := Vector2.RIGHT
 
 	static func pal(info: Dictionary, dir: Vector2) -> Figure:
@@ -780,18 +773,24 @@ class Figure extends Node2D:
 		f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return f
 
-	static func avatar(worn: Array, dir: Vector2) -> Figure:
+	static func avatar(sheet: PlayerSheets.Sheet, dir: Vector2) -> Figure:
 		var f := Figure.new()
-		f.layers = worn
+		f.worn = sheet
+		sheet.users += 1
+		sheet.changed.connect(f.queue_redraw)      # it may not be drawn yet
 		f.look = dir
 		f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return f
 
+	func _exit_tree() -> void:
+		PlayerSheets.release(worn)
+		worn = null
+
 	func _draw() -> void:
 		if tex != null:
 			PalSprite.draw(self, tex, { "look": look, "speed": 0.0, "time": 0.0 }, sheet)
-		elif not layers.is_empty():
-			SpriteActor.draw_layers(self, layers, { "facing": look, "speed": 0.0, "time": 0.0 })
+		elif worn != null and worn.done > 0:
+			SpriteActor.draw(self, worn.texture, { "facing": look, "speed": 0.0, "time": 0.0 }, worn.cfg())
 
 
 ## A cut-out's giant shadow: its outline polygons in shape units, drawn once; the director moves, turns and scales it.

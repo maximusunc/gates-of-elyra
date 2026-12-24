@@ -1,49 +1,64 @@
 class_name RigPortrait
 extends Control
-## A portrait of a look (PlayerLook): the player drawn from their sheet (RigSheets), the very picture the world
-## draws, scaled up and centred, feet a little below the middle. For the welcome card, and later the creator.
-## Repaints only when the sheet changes or, while walking, when the walk moves on a frame (10 a second).
+## A portrait of a look (PlayerLook): the player drawn from their sheet (PlayerSheets), the very picture the world
+## draws, scaled up and centred, feet a little below the middle. For the welcome card.
+## Repaints only when the picture changes.
 
 @export var zoom := 2.0            # game pixels to the control's pixels
 @export var walk := false          # a gentle stroll on the spot
 
-var _sheet: RigSheets.Sheet = null
+const STROLL := 30.0               # px a second
+
+var _sheet: PlayerSheets.Sheet = null
 var _time := 0.0
-var _frame := -1
+var _stride := StrideClock.new()
+var _cfg := {}
+var _shown := []
 
 
 ## Show this look. Call again for a new one.
 func show_look(look: Dictionary) -> void:
 	var old := _sheet
-	_sheet = RigSheets.acquire(look, "", true)
-	_sheet.changed.connect(queue_redraw)
+	_sheet = PlayerSheets.acquire(look, "", "full", true)
+	_sheet.changed.connect(_refresh)
 	if old != null:
-		old.changed.disconnect(queue_redraw)
-		RigSheets.release(old)
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _sheet.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
-	set_process(walk)
-	queue_redraw()
+		old.changed.disconnect(_refresh)
+		PlayerSheets.release(old)
+	_refresh()
+
+
+func _refresh() -> void:
+	_cfg = _sheet.cfg() if _sheet.done > 0 else {}
+	if not _cfg.is_empty():
+		CrispPixels.dress(self, _cfg)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shown = []
+	_step()
+
+
+func _step() -> void:
+	if _cfg.is_empty():
+		return
+	var shown := SpriteActor.pick({ "facing": Vector2.DOWN, "speed": STROLL if walk else 0.0, "time": _time, "stride": _stride }, _cfg)
+	if shown != _shown:
+		_shown = shown
+		queue_redraw()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _sheet != null:
-		RigSheets.release(_sheet)
+		PlayerSheets.release(_sheet)
 		_sheet = null
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	var f := int(_time * 10.0)
-	if f != _frame:
-		_frame = f
-		queue_redraw()
+	_step()
 
 
 func _draw() -> void:
-	if _sheet == null or not _sheet.standing or _sheet.texture == null:
+	if _shown.is_empty():
 		return
 	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5 + 12.0 * zoom), 0.0, Vector2(zoom, zoom))
-	SpriteActor.draw(self, _sheet.texture, {
-		"facing": Vector2.DOWN, "speed": 100.0 if walk else 0.0, "time": _time,
-	}, _sheet.cfg(), true)
+	SpriteActor.draw(self, _sheet.texture, { "shown": _shown }, _cfg, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

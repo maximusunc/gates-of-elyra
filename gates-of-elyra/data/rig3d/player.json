@@ -1,0 +1,301 @@
+{
+  "_comment": "How tools/rig3d/bake_pals.py bakes the player's first pass, to look at (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). NOT IN THE GAME: a player is drawn live from their look, and this is one look, the starter, in a few colours. The columns are walk 0-7, run 8-23, idle 24-39 (24 stands still), sit 40, lie 41 (across the screen), lie_up 42 (up it), hold 43. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near. The eyes, the mouth and the blush are stamps: drawn as a few set pixels where the model has them (bake_pals.py; which, in stamps). place: where a pose sits in its cell, matched to the sheets the game's seats were tuned to (rig_sheets.gd: SIT_DROP, LIE_SHIFT): shift is right and down in game pixels, cut is how far up from the cell's bottom the picture stops, rows are the only facings it is seen in.",
+  "model": "assets/rig3d/player.glb",
+  "cell": [
+    40,
+    40
+  ],
+  "density": 2,
+  "foot": 5,
+  "elevation": 20,
+  "facings": [
+    [
+      "down",
+      0
+    ],
+    [
+      "down_right",
+      45
+    ],
+    [
+      "right",
+      90
+    ],
+    [
+      "up_right",
+      135
+    ],
+    [
+      "up",
+      180
+    ]
+  ],
+  "columns": [
+    [
+      "walk",
+      8
+    ],
+    [
+      "run",
+      16
+    ],
+    [
+      "idle",
+      16
+    ],
+    [
+      "sit",
+      1
+    ],
+    ["lie", 1], ["lie_up", 1],
+    [
+      "hold",
+      1
+    ]
+  ],
+  "place": {
+    "sit": {"shift": [0, 3], "cut": {"up": 5}},
+    "lie": {"shift": [1.5, -7.5], "rows": ["right"]},
+    "lie_up": {"rows": ["down"]}
+  },
+  "sheets": {
+    "_comment": "Drawn by the game itself (PlayerSheets, PlayerStudio), and read by tools/rig3d/styles.py too. cell and foot: one picture, in game pixels. sizes: how many pictures of each action a sheet holds: your own (full), other people's (others), and in a packed place (crowd: three directions, the rows of 'facings' it keeps), the game's own people (people: baked ahead, and they only ever amble) and one picture in a panel (still). gaits: how far one stride carries you, in game pixels, and the speed (pixels a second) from which you run and under which you walk again; your legs turn over by the ground you cover. breath: seconds a breath takes, standing still. Lying across the screen takes two cells side by side. place: as above, but a seated figure isn't lowered in its picture (the game lowers it), so its legs are cut off 6 up, not 5. parts, for the smooth styles: the look's colour each takes; shade_from, where its shade begins (how far round to the right the surface has turned: 0 faces us, 1 is the very edge); darker, by how much; tilt, how many degrees below the right the light's far side is; step, how much nearer than what's behind it a part must be to get a line (units). limb: the far one is darker from the side. Some colours are worked out from the look's own: ear_in (the hollow of an ear), band (a sweater's hem), seam (a coat's front); gold is always the same (PlayerStudio._colour). mask is a critter's muzzle, a dino's spots or a robot's screen; dark a critter's nose and the stalks of antennae; tuft the end of a fluffy tail, or a stub. sewn: the parts it's fixed to, two at most, so there's a line between them only where one stands that far (units) clear of the other.",
+    "cell": [32, 44],
+    "foot": 3,
+    "sizes": {
+      "full": {"rows": [0, 1, 2, 3, 4], "idle": 16, "run": 16, "walk": 8},
+      "others": {"rows": [0, 1, 2, 3, 4], "idle": 1, "run": 8, "walk": 4},
+      "crowd": {"rows": [0, 2, 4], "idle": 1, "run": 8, "walk": 0},
+      "people": {"rows": [0, 1, 2, 3, 4], "idle": 1, "run": 0, "walk": 8, "hold": 0, "lie": 0},
+      "still": {"rows": [0], "idle": 1, "run": 0, "walk": 0, "sit": 0, "hold": 0, "lie": 0}
+    },
+    "gaits": {
+      "walk": {"stride": 30},
+      "run": {"stride": 54, "from": 42, "until": 34}
+    },
+    "breath": 4.0,
+    "place": {
+      "sit": {"cut": {"up": 6}},
+      "lie": {"shift": [1.5, -7.5]}
+    },
+    "parts": {
+      "skin": {"colour": "skin", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08},
+      "hand": {"colour": "skin", "shade_from": 2.0, "darker": 0.0, "step": 0.05, "limb": true, "sewn": [["bare", 0.05]]},
+      "ear": {"colour": "skin", "shade_from": 2.0, "darker": 0.14, "step": 0.08},
+      "ear_in": {"colour": "ear_in", "shade_from": 2.0, "darker": 0.0, "step": 0.08, "sewn": [["ear", 0.06]]},
+      "knot": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
+      "hair": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
+      "top": {"colour": "top_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08},
+      "sleeve": {"colour": "top_color", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true, "sewn": [["top", 0.004]]},
+      "bottom": {"colour": "bottom_color", "shade_from": 0.30, "darker": 0.22, "step": 0.05, "limb": true},
+      "shoes": {"colour": "shoes", "shade_from": 2.0, "darker": 0.35, "step": 0.05, "limb": true},
+      "bare": {"colour": "skin", "shade_from": 0.45, "darker": 0.14, "step": 0.05, "limb": true},
+      "band": {"colour": "band", "shade_from": 0.50, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06]]},
+      "seam": {"colour": "seam", "shade_from": 2.0, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06]]},
+      "trim": {"colour": "accent", "shade_from": 0.60, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["seam", 0.06]]},
+      "bib": {"colour": "bottom_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bottom", 0.05]]},
+      "gold": {"colour": "gold", "shade_from": 2.0, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
+      "scarf": {"colour": "scarf", "shade_from": 0.45, "darker": 0.22, "step": 0.03},
+      "beard": {"colour": "beard", "shade_from": 0.55, "darker": 0.22, "step": 0.08},
+      "mask": {"colour": "mask", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.05]]},
+      "dark": {"colour": "dark", "shade_from": 2.0, "darker": 0.0, "step": 0.05},
+      "spike": {"colour": "spike", "shade_from": 0.60, "darker": 0.22, "step": 0.05},
+      "horn": {"colour": "horns", "shade_from": 0.50, "darker": 0.22, "step": 0.05},
+      "knob": {"colour": "antennae", "shade_from": 0.70, "darker": 0.22, "step": 0.05},
+      "patch": {"colour": "belly_color", "shade_from": 0.60, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
+      "tuft": {"colour": "tuft", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.06]]}
+    }
+  },
+  "tones": {
+    "skin": {
+      "role": "skin",
+      "priority": 1,
+      "line": "skin_line",
+      "line_step": 0.05
+    },
+    "hand": {
+      "role": "skin",
+      "priority": 2,
+      "line": "skin_line",
+      "line_step": 0.03
+    },
+    "ear": {"role": "skin", "priority": 1, "line": "skin_line", "line_step": 0.012},
+    "ear_in": {"role": "ear_in", "priority": 1, "line": "ear_in", "line_step": 9.0},
+    "knot": {"role": "hair", "priority": 1, "line": "hair_line", "line_step": -0.1},
+    "hair": {
+      "role": "hair",
+      "priority": 1,
+      "line": "hair_line",
+      "line_step": 0.04
+    },
+    "top": {
+      "role": "top",
+      "priority": 1,
+      "line": "top_line",
+      "line_step": 0.2
+    },
+    "sleeve": {
+      "role": "top",
+      "priority": 1,
+      "line": "top_line",
+      "line_step": -0.1,
+      "self_lines": true
+    },
+    "bottom": {
+      "role": "bottom",
+      "priority": 1,
+      "line": "bottom_line",
+      "line_step": 0.02,
+      "self_lines": true
+    },
+    "shoes": {
+      "role": "shoes",
+      "priority": 1,
+      "line": "outline",
+      "self_lines": true
+    },
+    "bare": {"role": "skin", "priority": 1, "line": "skin_line", "line_step": 0.02, "self_lines": true},
+    "band": {"role": "band", "priority": 1, "line": "top_line", "line_step": 0.2},
+    "seam": {"role": "top_line", "priority": 2, "line": "top_line", "line_step": 0.2},
+    "trim": {"role": "accent", "priority": 2, "line": "top_line", "line_step": 0.2},
+    "bib": {"role": "bottom", "priority": 1, "line": "bottom_line", "line_step": 0.2},
+    "gold": {"role": "gold", "priority": 2, "line": "bottom_line", "line_step": 0.2},
+    "scarf": {"role": "scarf", "priority": 1, "line": "scarf_line", "line_step": 0.01},
+    "beard": {"role": "beard", "priority": 1, "line": "beard_line", "line_step": 0.03},
+    "mask": {"role": "mask", "priority": 1, "line": "mask_line", "line_step": 0.2},
+    "dark": {"role": "dark", "priority": 2, "line": "dark", "line_step": 0.04},
+    "spike": {"role": "spike", "priority": 1, "line": "spike_line", "line_step": 0.04},
+    "horn": {"role": "horns", "priority": 1, "line": "horns_line", "line_step": 0.04},
+    "knob": {"role": "antennae", "priority": 2, "line": "antennae_line", "line_step": 0.04},
+    "patch": {"role": "patch", "priority": 1, "line": "patch_line", "line_step": 0.2},
+    "tuft": {"role": "tuft", "priority": 1, "line": "tuft_line", "line_step": 0.05},
+    "blush_l": {
+      "role": "blush",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [3, 2],
+      "over": "skin"
+    },
+    "blush_r": {
+      "role": "blush",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [3, 2],
+      "over": "skin"
+    },
+    "nose": {"role": "skin_line", "priority": 1, "line": "skin_line", "stamp": [1, 1], "over": "skin"},
+    "mouth": {
+      "role": "mouth",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [2, 1],
+      "over": "skin"
+    },
+    "eye_l": {
+      "role": "eye",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [2, 4],
+      "over": "skin"
+    },
+    "eye_r": {
+      "role": "eye",
+      "priority": 1,
+      "line": "skin_line",
+      "stamp": [2, 4],
+      "over": "skin"
+    }
+  },
+  "stamps": {
+    "_comment": "Pixel's eyes, mouths and cheeks, a letter a pixel (inks: the colour of each; a dot is left as it is). A tone's 'stamp' says how many pixels wide and tall the model's own mark is from the front; turned away it is narrower, and the next narrower drawing here is used. shut: a blink, or asleep.",
+    "inks": {"#": "eye", "w": "white", "m": "mouth", "o": "mouth_in", "t": "tongue", "b": "blush", "f": "freckle", "n": "skin_line", "g": "glasses", "s": "screen"},
+    "round": [["##", "##", "##", "##"], ["#", "#", "#", "#"]],
+    "dot": [["##", "##"], ["#", "#"]],
+    "calm": [["nn", "..", "##", "##"], ["n", ".", "#", "#"]],
+    "happy": [[".##.", "#..#"], [".#.", "#.#"], ["#"]],
+    "big": [[".###.", "###w#", "#####", "#####", ".###."], ["##w", "###", "###", "###"], ["#", "#", "#", "#"]],
+    "shut": [["##"], ["#"]],
+    "screen": [["ss", "ss", "ss"], ["s", "s", "s"]],
+    "screen_shut": [["ss"], ["s"]],
+    "screen_mouth": [["s..s", ".ss."], ["s.s", ".s."], ["s"]],
+    "smile": [["m..m", ".mm."], ["m.m", ".m."], ["m"]],
+    "open": [["oooo", "otto", ".oo."], ["ooo", "oto"], ["o", "o"]],
+    "cat": [["m.m.m", ".m.m."], ["m.m", ".m."], ["m"]],
+    "cat_muzzle": [[".m.", "m.m"], ["m.", ".m"], ["m"]],
+    "flat": [["mmm"], ["mm"], ["m"]],
+    "fang": [["mmmm", "..w."], ["mmm", ".w."], ["m"]],
+    "blush": [["bbb", "bbb"], ["bb", "bb"], ["b", "b"]],
+    "freckles": [["f.f", ".f."], ["f.", ".f"], ["f"]],
+    "both": [["fbf", "bfb"], ["fb", "bf"], ["f", "b"]],
+    "nose": [["nn"], ["n"]]
+  },
+  "rims": {
+    "_comment": "Pixel's glasses: a rim round each eye, wherever its stamp went, by how wide that is (the key). eye: how far right and down of the rim's left top corner the middle of the eye is, in half pixels. The bridge between two rims, and the arm from one seen alone, are lines drawn from them (row: which of the rim's), arm: how long.",
+    "row": 2, "arm": 6,
+    "5": {"rows": [".ggggg.", "g.....g", "g.....g", "g.....g", "g.....g", "g.....g", ".ggggg."], "eye": [7, 7]},
+    "4": {"rows": [".gggg.", "g....g", "g....g", "g....g", "g....g", ".gggg."], "eye": [6, 6]},
+    "3": {"rows": [".ggg.", "g...g", "g...g", "g...g", "g...g", ".ggg."], "eye": [5, 6]},
+    "2": {"rows": [".gggg.", "g....g", "g....g", "g....g", "g....g", ".gggg."], "eye": [6, 6]},
+    "1": {"rows": [".gg.", "g..g", "g..g", "g..g", "g..g", ".gg."], "eye": [5, 6]}
+  },
+  "variants": [
+    {
+      "name": "starter",
+      "skin": "#eec3a1",
+      "ear_in": "#caa48f",
+      "accent": "#f4e6cc",
+      "skin_line": "#c08a68",
+      "blush": "#e8a184",
+      "mouth": "#a0583c",
+      "hair": "#7a4a2e",
+      "hair_line": "#54301e",
+      "top": "#c9603d",
+      "top_line": "#8e3f28",
+      "band": "#b4573e",
+      "bottom": "#4f6a8a",
+      "bottom_line": "#354a64",
+      "shoes": "#6b4630",
+      "eye": "#2a2030",
+      "outline": "#191419"
+    },
+    {
+      "name": "night",
+      "skin": "#7a4a2e",
+      "ear_in": "#6d4333",
+      "accent": "#f7ede0",
+      "skin_line": "#54301e",
+      "blush": "#9a5638",
+      "mouth": "#3e2018",
+      "hair": "#2a2228",
+      "hair_line": "#171216",
+      "top": "#e0b04c",
+      "top_line": "#a87c2c",
+      "band": "#c79b4b",
+      "bottom": "#5a4a72",
+      "bottom_line": "#3e3252",
+      "shoes": "#e8dcc8",
+      "eye": "#191419",
+      "outline": "#191419"
+    },
+    {
+      "name": "moss",
+      "skin": "#d8a07a",
+      "ear_in": "#b98870",
+      "accent": "#f2c65a",
+      "skin_line": "#a87050",
+      "blush": "#d08864",
+      "mouth": "#8a4a34",
+      "hair": "#c8c4d4",
+      "hair_line": "#8e8aa0",
+      "top": "#5f8a5a",
+      "top_line": "#40623e",
+      "band": "#5a7b57",
+      "bottom": "#6e4e36",
+      "bottom_line": "#4c3524",
+      "shoes": "#3e2818",
+      "eye": "#2a2030",
+      "outline": "#191419"
+    }
+  ],
+  "out": "assets/pals/player_%d.png"
+}

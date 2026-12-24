@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake an animal's sprite sheets from its 3D model, in the pixel look (docs/3d-character-rigs-plan.md, Phase 3).
 
-    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR]
+    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR] [--look JSON]
 
 Two steps:
   1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x the sheet's
@@ -15,6 +15,9 @@ Two steps:
        clean    a lone pixel goes, a hole inside the figure fills, a pixel unlike all its neighbours joins them
        lines    where a nearer part covers a farther one (a leg over the body), the farther pixel takes its
                 region's line colour, so the parts stay apart
+       stamp    a small feature (an eye, a mouth: a tone with a "stamp": [wide, tall]) isn't voted at all, which would
+                change its shape from frame to frame. It's drawn as that many pixels where the model has it, as a
+                pixel artist places one, on the tone it lies "over", keeping off the figure's edge if it can
        outline  every empty pixel beside the figure takes the outline colour, as tools/pixelart's add_outline does
 
 The kind's description is data/rig3d/<kind>.json (the live companion, LiveRig, reads it too). --out DIR writes the sheets there to look at (the default
@@ -46,11 +49,11 @@ BIG_STEP = 0.12 / 3.0     # within one tone, a step this big is a line, in regio
 
 # ------------------------------------------------------------------ the code
 
-def decode(img):
+def decode(img, step=0.035):
     """The renderer's code: (solid, tone index, depth 0..1, weight) per texel."""
     a = np.asarray(img.convert("RGBA")).astype(np.float32) / 255.0
     solid = a[..., 3] > 0.5
-    idx = np.where(solid, np.rint((a[..., 0] - 0.3) / 0.035), 0).astype(int)
+    idx = np.where(solid, np.rint((a[..., 0] - 0.3) / step), 0).astype(int)
     depth = (a[..., 1] - 0.3) / 0.7
     weight = np.where(solid, np.rint((a[..., 2] - 0.3) / 0.1), 0).astype(int)
     return solid, idx, depth, weight
@@ -128,16 +131,105 @@ def inside_lines(solid, idx, depth, self_lines, near_steps):
     return solid & (ns & (((step > need) & (ni != idx[None])) | ((step > BIG_STEP) & mine))).any(axis=0)
 
 
+def drawn_stamps(kind, look):
+    """The player's own stamps: a mark's name -> ([its rows of letters, widest first], [the same, shut]), or None where
+    this look has none. The same as PlayerFace.stamps."""
+    every = kind["stamps"]
+    if look["kind"] == "robot":              # its cheeks and nose are the eyes and mouth its screen shows from the side
+        return {m: (every[n], every["screen_shut" if n == "screen" else n]) for m, n in {
+            "blush_l": "screen", "blush_r": "screen", "nose": "screen_mouth", "mouth": "screen_mouth", "eye_l": "screen", "eye_r": "screen"}.items()}
+    cheek = {(1, 1): "both", (1, 0): "blush", (0, 1): "freckles", (0, 0): None}[bool(look["blush"]), bool(look["freckles"])]
+    eyes, mouth, nose = look["eyes_style"], "cat_muzzle" if look["kind"] == "critter" and look["mouth_style"] == "cat" else look["mouth_style"], "nose" if look["nose"] and look["kind"] in ("person", "alien") else None
+    out = {"blush_l": cheek, "blush_r": cheek, "nose": nose, "mouth": mouth, "eye_l": eyes, "eye_r": eyes}
+    return {m: n and (every[n], every["shut" if m.startswith("eye") else n]) for m, n in out.items()}
+
+
+def place_stamps(solid, idx, k, features, placed=None):
+    """The small features' pixels: [(tone index, or None and the letter of its ink, mask)]. features: [(tone index, its
+    texels, (wide, tall), the tone it lies over, and for the player its drawings: drawn_stamps)]. Turned away it gets
+    narrower; squashed to less than half its height (a blink) it's one pixel tall, or its shut drawing. placed: filled with
+    where each went: tone index -> (left, top, wide, tall)."""
+    out = []
+    h, w = solid.shape
+    for t, texels, (wide, tall), over, rows in features:
+        if texels.sum() < k:
+            continue
+        ys, xs = np.nonzero(texels)
+        seen_w, seen_h = (np.ptp(xs) + 1) / k, (np.ptp(ys) + 1) / k
+        sw, sh = int(np.clip(np.rint(seen_w), 1, wide)), tall
+        shut = int(seen_h < tall * 0.45)
+        if shut:
+            sh = 1
+        if rows:
+            room = max(np.floor(seen_w * len(rows[shut][0][0]) / wide + 0.5), 1)
+            rows = next((r for r in rows[shut] if len(r[0]) <= room), rows[shut][-1])
+            sw, sh = len(rows[0]), len(rows)
+        left = int(np.floor((xs.min() + xs.max() + 1) / 2 / k - sw / 2 + 0.5))
+        top = int(np.floor((ys.min() + ys.max() + 1) / 2 / k - sh / 2 + 0.5))
+        ground = np.pad(solid & (idx == over), 8)
+
+        def fit(dx):
+            y, x = top + 8, left + dx + 8
+            beside = ground[y:y + sh, x - 1].mean() + ground[y:y + sh, x + sw].mean()
+            return 10 * ground[y:y + sh, x:x + sw].mean() + 3 * beside - abs(dx)
+
+        left += max((0, 1, -1, 2, -2), key=fit)
+        if placed is not None:
+            placed[t] = (max(left, 0), max(top, 0), sw, sh)
+        if rows:
+            for y, row in enumerate(rows):
+                for x, ink in enumerate(row):
+                    v, u = top + y, left + x
+                    if ink != "." and 0 <= v < h and 0 <= u < w and solid[v, u] and idx[v, u] == over:
+                        m = np.zeros((h, w), bool)
+                        m[v, u] = True
+                        out.append((None, ink, m))
+            continue
+        m = np.zeros((h, w), bool)
+        m[max(top, 0):top + sh, max(left, 0):left + sw] = True
+        out.append((t, None, m & solid & (idx == over)))
+    return out
+
+
+def place_rims(solid, idx, over, eyes, rims, arm):
+    """Glasses: a rim round each eye, by how wide that is drawn (data/rig3d/player.json, "rims"), and the bridge from one to
+    the other, or the arm from the near one alone. eyes: their left, their right: (left, top, wide, tall) or None."""
+    m = np.zeros(solid.shape, bool)
+    at = []
+    for eye in eyes:
+        if eye is None:
+            at.append(None)
+            continue
+        rim = rims[str(eye[2])]
+        x, y = (eye[k] + int(np.floor((eye[k + 2] - rim["eye"][k]) / 2 + 0.5)) for k in (0, 1))
+        at.append((x, y, len(rim["rows"][0])))
+        for v, row in enumerate(rim["rows"]):
+            for u, ink in enumerate(row):
+                if ink != "." and 0 <= y + v < m.shape[0] and 0 <= x + u < m.shape[1]:
+                    m[y + v, x + u] = True
+    left, right = at
+    if right:
+        x0, x1 = (right[0] + right[2], left[0]) if left else (right[0] - (rims["arm"] if arm else 0), right[0])
+        m[right[1] + rims["row"], max(x0, 0):max(x1, 0)] = True
+    return m & solid & (idx == over)
+
+
 def outline(solid):
     """The empty pixels beside the figure (four neighbours, as tools/pixelart/generator.add_outline)."""
     return ~solid & _neighbours(solid, False).any(axis=0)
 
 
-def finish(cell_code, k, tones, colours):
+def finish(cell_code, k, tones, colours, stamps=None, inks=None, step=0.035, rims=None, arm=True, face="skin"):
     """One cell's code (K times the size) to a finished RGBA cell. tones: index -> tone dict; colours: role ->
-    (r, g, b)."""
+    (r, g, b). rims: the player's glasses, if they wear any (and whether their arm is drawn), and face: what they are drawn on."""
     weight_of = {int(i): t["priority"] for i, t in tones.items()}
-    solid, idx, depth, weight = decode(cell_code)
+    solid, idx, depth, weight = decode(cell_code, step)
+    features = []
+    for t, (size, over, rows) in (stamps or {}).items():       # voted as what they lie on, then drawn on top
+        if rows is not None:
+            features.append((t, solid & (idx == t), size, over, rows))
+        weight = np.where(idx == t, 1, weight)
+        idx = np.where(idx == t, over, idx)
     solid, idx, depth = vote(solid, idx, depth, weight, k)
     solid, idx, depth = clean(solid, idx, depth, weight_of)
     self_lines = {int(i) for i, t in tones.items() if t.get("self_lines")}
@@ -149,29 +241,73 @@ def finish(cell_code, k, tones, colours):
     for i, t in tones.items():
         i = int(i)
         m = solid & (idx == i)
-        out[m & ~behind, :3] = colours[t["role"]]
-        out[m & behind, :3] = colours[t["line"]]
+        if m.any():
+            out[m & ~behind, :3] = colours[t["role"]]
+            out[m & behind, :3] = colours[t["line"]]
         out[m, 3] = 255
+    eyes = {}
+    drawn = place_stamps(solid, idx, k, features, eyes)
+    if rims:
+        of = {t["region"]: int(i) for i, t in tones.items()}
+        m = place_rims(solid, idx, of[face], [eyes.get(of["eye_l"]), eyes.get(of["eye_r"])], rims, arm)
+        out[m, :3] = colours["glasses"]
+    for t, ink, m in drawn:
+        out[m, :3] = colours[inks[ink] if ink else tones[str(t)]["role"]]
     out[edge, :3] = colours["outline"]
     out[edge, 3] = 255
     return Image.fromarray(out, "RGBA")
+
+
+FACE_INKS = {"white": "#ffffff", "mouth_in": "#8a3a3a", "tongue": "#e8807a"}     # the same on everyone
+
+
+def STARTER():
+    """What a player's look is where it doesn't say."""
+    return json.load(open(os.path.join(GAME, "data", "rig", "options.json")))["defaults"]
 
 
 def hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def bake(codes_png, meta, variant):
-    """The whole sheet for one coat."""
+def bake(codes_png, meta, variant, kind=None):
+    """The whole sheet for one coat. kind: its json, for its stamps ("tones") and for "place": how far up from the cell's
+    bottom (game pixels) a pose is cut off, by facing ("cut"): seated with their back to us, the seat hides the legs."""
     k, (cw, ch) = meta["k"], meta["cell"]
     codes = Image.open(codes_png)
     cols, rows = len(meta["columns"]), len(meta["rows"])
     colours = {role: hex_rgb(v) for role, v in variant.items() if isinstance(v, str) and v.startswith("#")}
+    index = {t["region"]: int(i) for i, t in reversed(list(meta["tones"].items()))}
+    drawn, inks, look, rims = {}, {}, {}, None
+    if kind and "stamps" in kind:
+        look = dict(STARTER(), **kind.get("look", {}))
+        drawn, inks = drawn_stamps(kind, look), kind["stamps"]["inks"]
+        rims = kind["rims"] if look["glasses"] else None
+        colours = {**{r: hex_rgb(v) for r, v in FACE_INKS.items()}, "freckle": colours["skin_line"], **colours}
+    robot = look.get("kind") == "robot"
+
+    def over(n, t):                          # PlayerFace.stamped_on
+        if n == "mouth" and look.get("kind") == "critter":
+            return index["mask"]
+        if look.get("beard") and (n == "mouth" or robot and n == "nose"):
+            return index["beard"]
+        return index["mask" if robot else t["over"]]
+    stamps = {index[n]: (t["stamp"], over(n, t), drawn.get(n, ())) for n, t in ((kind or {}).get("tones") or {}).items() if t.get("stamp")}
+    cheeks = {index[n] for n in ("blush_l", "blush_r")} if robot else set()
+    side = cheeks | {index["nose"]} if robot else set()
+    place, density = (kind or {}).get("place", {}), meta.get("density", 1)
     sheet = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
     for r in range(rows):
         for c in range(cols):
             box = (c * cw * k, r * ch * k, (c + 1) * cw * k, (r + 1) * ch * k)
-            sheet.paste(finish(codes.crop(box), k, meta["tones"], colours), (c * cw, r * ch))
+            code = codes.crop(box)
+            cut = place.get(meta["columns"][c][0], {}).get("cut", {}).get(meta["rows"][r])
+            if cut is not None:
+                code.paste((0, 0, 0, 0), (0, (ch - int(cut * density)) * k, cw * k, ch * k))
+            # PlayerFace.stamped
+            shown = lambda t: not robot or (t in cheeks if meta["columns"][c][0] == "lie" else meta["rows"][r] == "right" or t not in side)
+            here = {t: (size, on, rows if shown(t) else None) for t, (size, on, rows) in stamps.items()}
+            sheet.paste(finish(code, k, meta["tones"], colours, here, inks, meta.get("tone_step", 0.035), rims, meta["columns"][c][0] != "lie", "mask" if robot else "skin"), (c * cw, r * ch))
     return sheet
 
 
@@ -222,6 +358,7 @@ def main():
     ap.add_argument("--install", action="store_true", help="write the sheets over the game's own")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--codes", help="use the code sheet already in this folder")
+    ap.add_argument("--look", help='the player only: what differs from the starter, as JSON, e.g. {"height": 1.2, "hair": "bun"} (the colours are the variants\')')
     a = ap.parse_args()
 
     kind_json = os.path.join(KINDS, a.kind + ".json")
@@ -236,6 +373,12 @@ def main():
                              "(data/pals.json). Use --out to look at them." % (*makes, *reads))
         check_gaits(a.kind, kind, entry)
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
+    if a.look:
+        kind["look"] = json.loads(a.look)
+        os.makedirs(codes_dir, exist_ok=True)
+        kind_json = os.path.join(codes_dir, a.kind + ".json")
+        with open(kind_json, "w") as f:
+            json.dump(kind, f)
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)
     codes_png = os.path.join(codes_dir, a.kind + ".codes.png")
@@ -243,7 +386,7 @@ def main():
 
     out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
     for v, variant in enumerate(kind["variants"]):
-        sheet = bake(codes_png, meta, variant)
+        sheet = bake(codes_png, meta, variant, kind)
         rel = kind["out"] % v
         if a.install:
             path = os.path.join(GAME, rel)

@@ -10,8 +10,13 @@ extends Node
 ## (the medium's shader, MEDIUMS), and is never read back. Until it's ready (a few frames) the sheet is drawn as it
 ## is; then everyone who asked for it is told to redraw. A redrawn sheet nobody is wearing any more (you left the world,
 ## or your companion took another shape) is kept a while as a spare, then freed. Pure presentation.
+##
+## A player's sheet (PlayerSheets) is itself still being drawn when they appear, a pose at a time, so it's redrawn the same
+## way: each pose as it comes, a few a frame, and whoever wears it stands until the picture they need is there. Clickton's
+## bricks are a medium of this kind too, for players (`brick`, at one texel a game px; an animal's are BrickLook's).
 
 const OUT_PX := 3
+const TEXELS_A_FRAME := 200000   # how much of players' sheets to redraw a frame, about (a pose is 63,000)
 const MAX_SIDE := 4096
 const KEEP_SPARE := 4
 const TIDY_EVERY := 3.0
@@ -22,6 +27,7 @@ const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res
 	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader",
 	"wash": "res://assets/wash_actor.gdshader", "grit": "res://assets/grit_actor.gdshader",
 	"thread": "res://assets/thread_actor.gdshader", "etch": "res://assets/etch_actor.gdshader" }
+const BRICKS := "res://assets/brick_actor.gdshader"
 static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []
 var _wait := 0
@@ -41,21 +47,30 @@ class Entry extends RefCounted:
 	var pens: Array[Pen] = []             # one a band
 	var users: Dictionary = {}            # instance id -> true
 	var idle := 0.0
+	# a player's sheet:
+	var sheet: PlayerSheets.Sheet = null
+	var out_px := OUT_PX
+	var shots := 0                        # how many of its poses are redrawn
+	var columns := {}                     # column -> true: redrawn
+	var lying: Pen = null                 # the picture two cells wide has a pen that knows it is
 
 
-## Draws one row of cells at a time.
+## Draws one row of cells at a time (or a few poses of a player's sheet).
 class Pen extends Node2D:
-	var strip := Rect2()
+	var strips: Array[Rect2] = []
 	func _draw() -> void:
-		draw_rect(strip, Color.WHITE)
+		for s in strips:
+			draw_rect(s, Color.WHITE)
 
 
 ## What this actor should draw in place of `tex` and its `cfg` (the drawers' keys: frame, scale, feet...): [texture, cfg],
-## or [] to draw them as they are (an unmarked actor, or not ready yet).
-static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary) -> Array:
-	if tex == null or not ci.has_meta("redrawn_in"):
+## or [] to draw them as they are (an unmarked actor, or not ready yet). For a player's sheet, a third: whether column `col`
+## is there yet.
+static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary, col := 0) -> Array:
+	var bricks := cfg.has("plan") and ci.has_meta("brick_cell")
+	if tex == null or not (bricks or ci.has_meta("redrawn_in")):
 		return []
-	var medium := String(ci.get_meta("redrawn_in"))
+	var medium := "brick" if bricks else String(ci.get_meta("redrawn_in"))
 	var key := "%s:%d" % [medium, tex.get_instance_id()]
 	var e: Entry = _entries.get(key)
 	if e == null:
@@ -66,7 +81,7 @@ static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary) -> Array:
 	ci.set_meta("redrawn_sheet", key)
 	if not e.ready:
 		return []
-	var k := OUT_PX / e.px
+	var k := e.out_px / e.px
 	var c := cfg.duplicate()
 	var f: Array = cfg.get("frame", [32, 32])
 	c["frame"] = [roundi(float(f[0]) * k), roundi(float(f[1]) * k)]
@@ -79,7 +94,7 @@ static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary) -> Array:
 	if e.wrap > 0:
 		c["wrap"] = e.wrap
 		c["wrap_rows"] = e.rows
-	return [e.texture, c]
+	return [e.texture, c] if e.sheet == null else [e.texture, c, e.columns.has(col)]
 
 
 ## How a sheet of `cells` (columns, rows) is laid out redrawn, each cell `cell` texels: { size, wrap }. One too wide for a
@@ -120,7 +135,10 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	var cell := Vector2(float(frame[0]), float(frame[1]))
 	# (an animal baked from a 3D rig says how dense its sheet is; a player's smooth sheet is told by its bigger cell)
 	e.px = float(cfg["density"]) if cfg.has("density") else (1.0 if cell.x <= 40.0 else 2.0)
-	var k := OUT_PX / e.px
+	e.sheet = cfg.get("sheet")
+	if medium == "brick":
+		e.out_px = 1
+	var k := e.out_px / e.px
 	var cells := Vector2i((tex.get_size() / cell).floor())
 	var plan := layout(cells, cell * k)
 	var size: Vector2i = plan["size"]
@@ -135,14 +153,14 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	e.vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	e.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var mat := ShaderMaterial.new()
-	mat.shader = load(MEDIUMS[medium])
+	mat.shader = load(BRICKS if medium == "brick" else MEDIUMS[medium])
 	var atlas := tex as AtlasTexture
 	mat.set_shader_parameter("src", atlas.atlas if atlas != null else tex)
 	mat.set_shader_parameter("src_origin", atlas.region.position if atlas != null else Vector2.ZERO)
 	mat.set_shader_parameter("src_cell", cell)
 	mat.set_shader_parameter("px", e.px)
-	mat.set_shader_parameter("out_px", float(OUT_PX))
-	if cfg.has("density"):   # an animal's sheet is drawn to its last texel (an ear, an eye): soften no further than that
+	mat.set_shader_parameter("out_px", float(e.out_px))
+	if cfg.has("density") and e.sheet == null:   # an animal's sheet is drawn to its last texel (an ear, an eye): soften no further than that
 		mat.set_shader_parameter("fine", 1.0 / e.px)
 	if cfg.has("neck"):   # a person: how high the shoulders are over the feet
 		mat.set_shader_parameter("neck", cell.y / e.px - float(cfg.get("below", 8.0)) - float(cfg["neck"]))
@@ -154,6 +172,15 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 		pen.material = mat
 		e.vp.add_child(pen)
 		e.pens.append(pen)
+	if e.sheet != null and e.sheet.plan.count("lie") > 0:
+		var at := e.sheet.plan.column("lie")
+		e.lying = Pen.new()
+		e.lying.material = mat.duplicate()
+		(e.lying.material as ShaderMaterial).set_shader_parameter("src_cell", cell * Vector2(2, 1))
+		(e.lying.material as ShaderMaterial).set_shader_parameter("src_origin", Vector2(at * cell.x, 0))
+		(e.lying.material as ShaderMaterial).set_shader_parameter("neck", -1.0)
+		e.lying.position = Vector2(PalSprite.cell_at({ "wrap": e.wrap, "wrap_rows": e.rows }, at, 0)) * cell * k
+		e.vp.add_child(e.lying)
 	add_child(e.vp)
 	e.texture = e.vp.get_texture()
 	_queue.append(e)
@@ -173,13 +200,16 @@ func _process(delta: float) -> void:
 		return
 	_drawn_at = drawn
 	var e: Entry = _queue[0]
+	if e.sheet != null:
+		_go_on_with_players()
+		return
 	if e.vp == null:   # freed while waiting
 		_queue.pop_front()
 		return
 	if e.row < e.rows:
 		var h := float(e.vp.size.y) / float(e.rows * e.pens.size())
 		for b in e.pens.size():
-			e.pens[b].strip = Rect2(-e.pens[b].position.x, h * e.row, e.vp.size.x, h)
+			e.pens[b].strips = [Rect2(-e.pens[b].position.x, h * e.row, e.vp.size.x, h)]
 			e.pens[b].queue_redraw()
 		e.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		e.row += 1
@@ -187,13 +217,76 @@ func _process(delta: float) -> void:
 	# the last row was drawn at the end of the frame before: it's whole
 	_queue.pop_front()
 	e.ready = true
-	for pen in e.pens:
+	_put_down(e)
+	_tell(e)
+
+
+func _put_down(e: Entry) -> void:
+	for pen in e.pens + ([e.lying] if e.lying != null else []):
 		pen.queue_free()
 	e.pens = []
+	e.lying = null
+
+
+func _tell(e: Entry) -> void:
 	for id in e.users:
 		var n := instance_from_id(id) as CanvasItem
 		if n != null:
 			n.queue_redraw()
+
+
+## Players' sheets: every one that has poses we haven't redrawn gets some, those with nothing to show first, up to about
+## TEXELS_A_FRAME. The sheets' own standing poses come first, so a crowd is there quickly.
+func _go_on_with_players() -> void:
+	var left := TEXELS_A_FRAME
+	for fresh in [true, false]:
+		for e: Entry in _queue.duplicate():
+			if left <= 0:
+				return
+			if e.sheet == null or (e.shots == 0) != fresh:
+				continue
+			if e.vp == null or e.sheet._dead or e.shots >= e.sheet.plan.shots.size():
+				_queue.erase(e)
+				if e.vp != null and e.shots >= e.sheet.plan.shots.size():
+					_last_strips(e)
+				continue
+			left -= _some_poses(e, left if not fresh else 1)
+
+
+## Redraws the next of a sheet's poses that are drawn, about `texels` of them. Returns how many texels that was.
+func _some_poses(e: Entry, texels: int) -> int:
+	for pen: Pen in e.pens + ([e.lying] if e.lying != null else []):
+		pen.strips.clear()
+		pen.queue_redraw()
+	var plan := e.sheet.plan
+	var cell := Vector2(plan.cell) * e.out_px
+	var spent := 0
+	var told := false
+	while spent < texels and e.shots < e.sheet.drawn():
+		var shot: Dictionary = plan.shots[e.shots]
+		var at: Vector2i = shot["at"]
+		var size := Vector2(shot["size"]) * cell
+		if shot["wide"] == 2:
+			e.lying.strips = [Rect2(Vector2.ZERO, size)]
+		else:
+			e.pens[at.x / e.wrap if e.wrap > 0 else 0].strips.append(Rect2(Vector2(at) * cell, size))
+		e.shots += 1
+		spent += int(size.x * size.y)
+		if shot["last"] or e.shots == 1:
+			told = true
+			for c in maxi(1, plan.count(shot["action"])) if shot["last"] else 1:
+				e.columns[plan.column(shot["action"]) + c] = true
+	if spent > 0:
+		e.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if told:      # (this is drawn before whoever is shown from it, later this same frame)
+		e.ready = true
+		_tell(e)
+	return spent
+
+
+## All of it has been redrawn: what drew it goes.
+func _last_strips(e: Entry) -> void:
+	_put_down(e)
 
 
 ## Let go of sheets nobody is drawing: past the few spares, oldest first.

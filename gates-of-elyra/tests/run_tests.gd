@@ -38,6 +38,8 @@ func _init() -> void:
 	failures += TestPalSheets.run_all()
 	failures += TestStrideClock.run_all()
 	failures += TestLivePose.run_all()
+	failures += TestPlayerBody.run_all()
+	failures += TestPlayerSheets.run_all()
 	failures += TestDoorwayGate.run_all()
 	failures += TestSeatLogic.run_all()
 	failures += TestFireCircle.run_all()
