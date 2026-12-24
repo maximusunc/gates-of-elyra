@@ -174,6 +174,11 @@ func can_chop() -> bool:
 	return _ready >= 0
 
 
+## The things lying about to be picked up, as they're drawn.
+func pickup_views() -> Array:
+	return _pickups.values().map(func(p: Dictionary) -> PickupView: return p["view"])
+
+
 ## Examining a stone or a piece of driftwood: pick it up.
 func examine_pickup(entry: Dictionary) -> void:
 	_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
@@ -375,11 +380,21 @@ class PickupView extends Node2D:
 			_lift += delta * 30.0
 		queue_redraw()
 
+	## In a room painted by light its body is a node of its own: there, or taken.
+	func _draw_state() -> void:
+		if has_meta("lit_body"):
+			var b: Node2D = get_meta("lit_body")
+			b.scale = Vector2.ONE * maxf(_alpha, 0.01)
+			b.visible = _alpha > 0.01
+
 	func _draw() -> void:
+		_draw_state()
 		if _alpha <= 0.01:
 			return
 		var a := _alpha
 		var up := Vector2(0, -_lift)
+		if has_meta("lit_body"):   # drawn from 3D, in a room painted by light: its shadow is the room's
+			return
 		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
 		var small := world_kind or kind in HERBS
 		draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))

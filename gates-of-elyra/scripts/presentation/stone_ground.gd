@@ -21,6 +21,8 @@ const MARGIN := 700.0
 
 ## The overhang's material (this shader in mode 1), shared by every RuinLipView in the world.
 static var lip_material: ShaderMaterial = null
+## Whether the halls up now are the engraved ones (their other drawers ask).
+static var etched := false
 
 var _rect := Rect2()
 var _mat: ShaderMaterial
@@ -45,6 +47,9 @@ func build(bounds: Rect2, style: ArtStyle, block: Dictionary) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_rect = bounds.grow(MARGIN)
 	var cfg := style.entity("ground")
+	etched = String(cfg.get("medium", "")) == "etch"
+	if etched:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var w := int(block.get("w", 0))
 	var h := int(block.get("h", 0))
 	var mats := decode(String(block.get("mats", "")), w * h)
@@ -54,6 +59,8 @@ func build(bounds: Rect2, style: ArtStyle, block: Dictionary) -> void:
 		return
 	var mat_img := Image.create_from_data(w, h, false, Image.FORMAT_R8, mats)
 	var sdf_img := Image.create_from_data(w, h, false, Image.FORMAT_R8, sdf)
+	if etched:   # (some renderers blend 8-bit texels in 8 bits: 2 px steps, which fine lines show)
+		sdf_img.convert(Image.FORMAT_RH)
 	var atlas: Texture2D = load(String(cfg.get("atlas", "res://assets/sprites/ru_halls.png")))
 	_mat = _make(ImageTexture.create_from_image(mat_img), ImageTexture.create_from_image(sdf_img), atlas, block, cfg, 0)
 	material = _mat
@@ -63,7 +70,10 @@ func build(bounds: Rect2, style: ArtStyle, block: Dictionary) -> void:
 
 func _make(mat_tex: Texture2D, sdf_tex: Texture2D, atlas: Texture2D, block: Dictionary, cfg: Dictionary, mode: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/ru_stone.gdshader")
+	var etch := String(cfg.get("medium", "")) == "etch"   # the same halls, engraved
+	m.shader = load("res://assets/etch_ground.gdshader" if etch else "res://assets/ru_stone.gdshader")
+	if etch:
+		m.set_shader_parameter("dense", 1.0 / HiArt.scale_of(atlas.resource_path))
 	m.set_shader_parameter("mat_tex", mat_tex)
 	m.set_shader_parameter("sdf_tex", sdf_tex)
 	m.set_shader_parameter("atlas", atlas)

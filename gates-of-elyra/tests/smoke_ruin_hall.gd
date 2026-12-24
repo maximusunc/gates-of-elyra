@@ -59,6 +59,8 @@ func _process(delta: float) -> bool:
 					_wedge = e
 			_fails += _check(not _wedge.is_empty(), "the hall's wedge is an interactable")
 			_wedge_start = _wedge["pos"]
+			_flash_only_at_the_hall()
+			_doors_stay_open()
 			_fails += _check(_hall["wedge_forms"] == ["wolf"], "only a wolf can drag the wedge")
 			_world._player.position = _wedge_start + Vector2(60, 10)
 			_world._companion.position = _wedge_start + Vector2(90, 20)
@@ -179,6 +181,24 @@ func _process(delta: float) -> bool:
 	return false
 
 
+## The great door opens with a flash of light for whoever is in the hall or at its door, and nobody elsewhere in the Ruin.
+func _flash_only_at_the_hall() -> void:
+	var ruin = _world._ruin
+	var hall: Rect2 = _hall["region_rect"]
+	_fails += _check(hall.get_area() > 0.0, "the hall knows its room")
+	for spot in [[hall.get_center(), true, "in the hall"], [ruin._plate_pos(_hall, "a"), true, "on a plate"],
+			[Vector2(hall.get_center().x, hall.position.y - 40.0), true, "in its doorway"],
+			[Vector2(0, 1520), false, "at the way in"], [Vector2(hall.end.x + 200.0, hall.get_center().y), false, "in the next room"]]:
+		_world._player.position = spot[0]
+		ruin._wake_paired_hall(_hall)
+		var flashes := 0
+		for n in ruin.get_children():
+			if n is CanvasLayer and not n.is_queued_for_deletion():
+				flashes += 1
+				n.free()
+		_fails += _check(flashes == (1 if spot[1] else 0), "the door's flash, %s: %s" % [spot[2], "seen" if spot[1] else "not seen"])
+
+
 ## The server echoes our own set wedge, then the room empties (the wedge lies free again, so it goes home); then a
 ## friend's companion takes it up.
 func _friend_start() -> void:
@@ -212,3 +232,13 @@ func _finish() -> bool:
 func _check(cond: bool, label: String) -> int:
 	print("  %s  %s" % [("PASS" if cond else "FAIL"), label])
 	return 0 if cond else 1
+
+
+## Opening one door mustn't shut the last: its collider used to come back with the next one's rebuild.
+func _doors_stay_open() -> void:
+	var net := root.get_node("/root/Net")
+	net.emit_signal("ward_state_received", [{ "id": "threshold_gate", "found": true, "open": true }])
+	net.emit_signal("ward_state_received", [{ "id": "cistern_light", "found": true, "open": true }])
+	for at in [Vector2(480, 464), Vector2(-480, -720)]:
+		var got: Vector2 = Solids.resolve(at, _world._player._body_radius, _world._player._solids, _world._player._bounds, _world._player._margin)
+		_fails += _check(got.distance_to(at) < 0.5, "you can stand in the doorway at %s with both doors open" % at)

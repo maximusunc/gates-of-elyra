@@ -66,6 +66,8 @@ const FACINGS: Array[int] = [2, 1, 0, 1, 2, 3, 4, 3]
 ## `cfg`: the sheet's own (PlayerSheets.Sheet.cfg). `params`: as for pick, or `shown`, a picture picked already. `raw` draws the
 ## sheet as it is, even in a world that redraws everyone (portraits in panels).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary, raw := false) -> void:
+	if not raw and ci.has_meta("lit_body"):
+		return   # a room painted by light draws them itself (LitFigure)
 	var shown: Array = params["shown"] if params.has("shown") else pick(params, cfg)
 	if shown.is_empty():
 		return

@@ -23,8 +23,9 @@ extends WorldKitDirector
 
 const Views := preload("res://scripts/presentation/mechanics/worlds/maze_views.gd")
 const TICK := 0.25
-const TOPIARY_TEX := "res://assets/sprites/mz_topiary.png"
-const SPRIGS_TEX := "res://assets/sprites/mz_sprigs.png"
+const TOPIARY_TEX := "res://assets/sprites/thread/topiary@3x.png"
+const SPRIGS_TEX := "res://assets/sprites/thread/sprigs@3x.png"
+const ROPE_TEX := "res://assets/sprites/thread/rope@3x.png"
 const PATCH := 320.0
 const HEDGE_HEIGHT := 14.0   # WorldArt's hedge lift: the sprigs grow out of the raised top
 
@@ -145,6 +146,9 @@ func _build_twine() -> void:
 	_twine_view = Views.TwineView.new()
 	_twine_view.name = "MzTwine"
 	_twine_view.colors = _twine_cfg.get("colors", [])
+	_twine_view.rope = load(ROPE_TEX)
+	_twine_view.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_twine_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	kit.world_art.add_child(_twine_view)   # on the ground, over the hedges' feet, under everyone
 	_reel_entry = _entry("mz_twine_reel", _reel, "a reel of garden twine", "Take the twine", "mz_reel",
 		float(_twine_cfg.get("reach", 46)))
@@ -255,6 +259,7 @@ func _build_topiary() -> void:
 		v.name = "MzTopiary%d" % n
 		v.position = at
 		v.setup(tex)
+		v.flip_h = WorldData.to_vec2(s.get("open", [0, 0])).x < 0.0   # it looks out at whoever comes, not into the hedge
 		kit.scenery.add_child(v)
 		var e := _entry(String(s.get("id", "mz_top_%d" % n)), at, "a block of hedge", "Clip", "mz_topiary", reach)
 		e["mz_n"] = n

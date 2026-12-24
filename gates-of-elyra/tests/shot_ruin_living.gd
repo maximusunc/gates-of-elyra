@@ -21,6 +21,8 @@ var _keep_ui := false
 var _at := -1
 var _start := 0
 var _spec: Dictionary
+var _etch := false
+var _dark := false
 
 
 func _process(_delta: float) -> bool:
@@ -32,6 +34,10 @@ func _process(_delta: float) -> bool:
 		for i in range(1, args.size()):
 			if args[i] == "ui":
 				_keep_ui = true
+			elif args[i] == "etch":
+				_etch = true
+			elif args[i] == "dark":
+				_dark = true
 			else:
 				_scenes.append(args[i])
 		if _scenes.is_empty():
@@ -39,6 +45,8 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		_net = root.get_node("/root/Net")
 		_spec = WorldData.load_json("res://tests/world_fixtures/ruin.json")
+		if _etch:
+			_engrave(_spec)
 		_net.prime_world_spec(ID, _spec)
 		router.current_world = ID
 		router.arrival_portal_id = ""
@@ -70,6 +78,35 @@ func _process(_delta: float) -> bool:
 			return true
 		_next()
 	return false
+
+
+## The Ruin as an ENGRAVING, one view to be judged: not in the world's seed yet (docs/world-mediums-design.md). Look with
+## `etch gallery` (add `dark` to see the same room nearly pitch black).
+func _engrave(d: Dictionary) -> void:
+	const E := "res://assets/sprites/etch/"
+	var atmo: Dictionary = d["atmosphere"]
+	atmo["day_tint"] = [1, 1, 1]
+	atmo["vignette"] = { "strength": 0.16, "color": [0.16, 0.11, 0.08] }
+	atmo["pollen"] = { "amount": 0 }
+	atmo["fog"] = { "medium": "etch", "texel": 4, "gap": 1.6, "clear_radius": 26, "fade_radius": 150, "fade_in": 0.0,
+		"ambient": [0.0, 0.0, 0.02], "you_color": [0.93, 0.92, 0.90], "pocket_color": [0.93, 0.92, 0.90], "warm": [1.0, 0.86, 0.62],
+		"companion_radius": 90, "friend_radius": 90,
+		"lit": { "prop_types": { "torch": { "radius": 150, "warm": 1.0, "x": 0, "y": -10, "color": [1.0, 0.90, 0.70] } } } }
+	if _dark:   # every room as dark as the Cistern before its brazier
+		for r in d["regions"]:
+			r["gloom"] = 0.92
+	var art: Dictionary = d["art"]
+	art["actor_look"] = { "etch": {} }
+	var ents: Dictionary = art["entities"]
+	ents["ground"] = { "render": "stone", "medium": "etch", "atlas": E + "halls@3x.png", "tile": 128 }
+	ents["ruin_art"] = { "pieces": E + "pieces@3x.png", "index": "res://data/ru_pieces_etch.json" }
+	for kind in ["ru_heap", "ru_rubble", "ru_block"]:
+		for v in ents[kind]["variants"]:
+			v["sprite"] = E + String(v["sprite"]).get_file().replace(".png", "@3x.png")
+	for kind in ["ru_pillar", "ru_pillar_broken"]:
+		ents[kind]["sprite"] = E + kind + "@3x.png"
+	for k in ["fern_a", "fern_b", "fern_c", "grass_a", "grass_b", "grass_c"]:
+		ents["vale_" + k]["sprite"] = E + k + "@3x.png"
 
 
 func _ru():
@@ -132,6 +169,9 @@ func _next() -> void:
 			_light(["ru_sc_gal_sw"], 0)
 			ru._errand = { "sconce": ru._by_id["ru_sc_gal_sw"], "fire": { "id": "gal_torch_b", "pos": Vector2(1056, 204), "name": "the torch" },
 				"phase": "carry", "t": 0.0, "visit": true }
+		"gallery":
+			_put(Vector2(742, 312), Vector2(778, 326))
+			_world._companion.instruct_form("fox", 0)
 		"rubbing":
 			_light(["ru_sc_rock"])
 			var at: Vector2 = ru._carvings["rf_carving"]["pos"]

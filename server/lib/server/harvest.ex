@@ -4,7 +4,7 @@ defmodule Server.Harvest do
   worlds, and the rules the channel judges a gather by.
 
     * **Trees.** With an **axe** on you, any tree in a world's spec `trees` can be chopped down, except in a
-      world that opts out (`"chopping": false`: the Vale, and every home) and except growths that aren't
+      world that opts out (`"chopping": false`: the Vale, the Ruin, and every home) and except growths that aren't
       wood (a fence picket, a crystal spire, a flower stalk; `@not_wood`). A tree gives `wood_per_tree`
       pieces of **wood** and grows back after `tree_regrow_ms`.
     * **Pickups.** Loose things lying about (a world spec's `pickups`: `%{"id", "kind", "position"}`), picked

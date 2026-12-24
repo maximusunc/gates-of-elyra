@@ -118,7 +118,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Home building (2026-11):** chop wood, then have a house built at home (docs/usable-items-design.md, "Home
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
-> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale or homes (`"chopping": false`),
+> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin or homes (`"chopping": false`),
 > and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the bazaar (`"builds":
 > "house"`, `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
@@ -808,6 +808,15 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`GritGround.chalk()`: a colour's alpha is how many grains it catches). One low sun in the west, so no day cycle. Everyone
 > is redrawn by the same step (`actor_look.grit`, `assets/grit_actor.gdshader`). `@3x` art in `assets/sprites/grit/`. Look with
 > `tests/shot_hollowsong.gd`.
+> **The Maze is an embroidered tapestry:** woven wool strewn with small flowers, padded hedges worked in leaves, a red panel at the
+> heart, bare linen past the edge. Floor and hedges are one shader told only which crossings of the grid a hedge joins
+> (`ThreadGround`, `assets/thread_ground.gdshader`; `ground` render `"thread"`; hedges must stand on a square grid); everyone redrawn
+> by the same step (`actor_look.thread`, `assets/thread_actor.gdshader`). Art is built only of single stitches (`tools/threadart/`),
+> `@3x` in `assets/sprites/thread/`, from `tools/gen_maze_thread.py`. Look with `tests/shot_maze.gd`.
+> **The Ruin is painted by light**, and isn't pixel art under a texture: every room is baked from 3D, and its shader adds up the room's fixed
+> lights as the world has them now (`LitHalls`, `LitRoom`, `assets/ruin_light/`; made by `tools/ruin3d/`), over the pixel Ruin, which runs on
+> underneath and is the fallback. You are your own 3D model, lit by the room (`LitFigure`, from a "lit" sheet by `PlayerSheets`). Developer
+> mode's menu shows the pixel one. Look with `tests/shot_lit_ruin.gd`.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

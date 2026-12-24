@@ -25,7 +25,8 @@ static var _node: ScratchLook = null
 ## A medium's name (what OtherworldLook marks an actor with) -> the shader that redraws a sheet in it.
 const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res://assets/ink_actor.gdshader",
 	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader",
-	"wash": "res://assets/wash_actor.gdshader", "grit": "res://assets/grit_actor.gdshader" }
+	"wash": "res://assets/wash_actor.gdshader", "grit": "res://assets/grit_actor.gdshader",
+	"thread": "res://assets/thread_actor.gdshader", "etch": "res://assets/etch_actor.gdshader" }
 const BRICKS := "res://assets/brick_actor.gdshader"
 static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []
@@ -159,6 +160,8 @@ func _begin(tex: Texture2D, cfg: Dictionary, medium: String, key: String) -> Ent
 	mat.set_shader_parameter("src_cell", cell)
 	mat.set_shader_parameter("px", e.px)
 	mat.set_shader_parameter("out_px", float(e.out_px))
+	if cfg.has("density") and e.sheet == null:   # an animal's sheet is drawn to its last texel (an ear, an eye): soften no further than that
+		mat.set_shader_parameter("fine", 1.0 / e.px)
 	if cfg.has("neck"):   # a person: how high the shoulders are over the feet
 		mat.set_shader_parameter("neck", cell.y / e.px - float(cfg.get("below", 8.0)) - float(cfg["neck"]))
 	# The shader works out which cell it's in from where a pen draws in its OWN space, so a second band is the same sheet

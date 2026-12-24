@@ -593,7 +593,7 @@ func _drawn_live() -> bool:
 ## Does this world remake whatever sheet it's drawn from: cut out of bricks (BrickLook), or redrawn in the world's own
 ## medium (ScratchLook)? Both do it once and keep it, so they need the sheet: a live picture would be kept as it was then.
 func _remade() -> bool:
-	return has_meta("brick_cell") or has_meta("redrawn_in")
+	return has_meta("brick_cell") or has_meta("redrawn_in") or has_meta("lit_body")
 
 
 ## Hop up onto `spot` (a chair, a tabletop; `lift` px above the floor) and rest there (set_resting(true) too).

@@ -10,6 +10,12 @@ const LILY_TEX := "res://assets/sprites/ru_lily.png"
 class Fx:
 	static var _glow: Texture2D
 
+	## The engraved picture of a thing if the world is drawn that way (StoneGround's "medium": "etch"), else its pixel art.
+	static func pic(path: String) -> String:
+		var e := "res://assets/sprites/etch/" + path.get_file().replace(".png", "@3x.png")
+		return e if StoneGround.etched and ResourceLoader.exists(e) else path
+
+
 	## One soft round glow, shared by every light here (drawn additive, so it warms what it falls on).
 	static func glow_texture() -> Texture2D:
 		if _glow == null:
@@ -78,7 +84,8 @@ class SconceView extends Node2D:
 	var _t := 0.0
 
 	func setup(glint: Variant) -> void:
-		_sprite = Fx.atlas_sprite(SCONCE_TEX, 3)
+		_sprite = Fx.atlas_sprite(Fx.pic(SCONCE_TEX), 3)
+		HiArt.fit(_sprite)
 		_sprite.position = Vector2(0, 10)
 		add_child(_sprite)
 		_light = Fx.make_glow(96.0, Color(1, 0.8, 0.55, 0.9))
@@ -176,7 +183,9 @@ class FlagstoneView extends Node2D:
 
 	func _draw() -> void:
 		if _tex == null and ResourceLoader.exists(STONE_TEX):
-			_tex = load(STONE_TEX)
+			_tex = load(Fx.pic(STONE_TEX))
+			if HiArt.scale_of(_tex.resource_path) < 1.0:
+				texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		var n := RuProcession.stone_count(cfg)
 		for i in n:
 			for lane in 2:

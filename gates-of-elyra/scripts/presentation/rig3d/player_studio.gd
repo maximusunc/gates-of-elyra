@@ -13,6 +13,10 @@ extends Node
 ##      (rig3d_person_vote, rig3d_person_stamp)
 ##   3. shrunk, or finished, straight into the player's own sheet (rig3d_person_shrink, rig3d_person_pixel)
 ##
+## A LIT sheet ("lit" for a style: the Ruin, painted by light) has no shading of its own. Its top half is the person's plain
+## colours and drawn face, in the proportions of their own style; its bottom half, which way each bit of them faces, seen by a
+## second camera (_turn_vp). LitFigure lights them from those.
+##
 ## A viewport (an offscreen picture) draws only when asked to. Godot draws the ones inside another first, and the rest in the
 ## order they were made; the strip is made before any sheet, so a whole shot is done within the frame that asked for it and
 ## nothing is ever read back to the CPU.
@@ -63,6 +67,7 @@ var _head_at: Vector3                # the middle of the head, in the head bone'
 var _head_rest: Basis
 var _code_vp: SubViewport
 var _paint_vp: SubViewport
+var _turn_vp: SubViewport            # which way they face, for a lit sheet: made for the first of them
 var _vote_vp: SubViewport
 var _stamp_vp: SubViewport
 var _paint: ShaderMaterial
@@ -86,6 +91,7 @@ class Ink extends RefCounted:
 	var style := {}
 	var name := ""
 	var pixel := false
+	var lit := false
 	var head_k := 1.0
 	var high_k := 1.0
 	var fill := PackedVector4Array()
@@ -174,6 +180,11 @@ static func pixel_colours(look: Dictionary) -> Dictionary:
 func ink(look: Dictionary, style_name: String) -> Ink:
 	var k := Ink.new()
 	k.look = look
+	k.lit = style_name == "lit"
+	if k.lit:
+		style_name = String(look.get("style", "soft"))
+		if style_name == "pixel":
+			style_name = "soft"
 	k.name = style_name
 	k.style = PlayerStyles.style(style_name)
 	k.pixel = style_name == "pixel"
@@ -183,6 +194,17 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 		_pixel_ink(k)
 	else:
 		_smooth_ink(k)
+	if k.lit:      # the world's own light shades them
+		k.style = k.style.duplicate()
+		k.style["line"] = true      # only a fine seam where one part stands clear of another, in its own colour, deeper
+		k.style["lw"] = 0.6
+		k.style["tint"] = 0.5
+		for i in _names.size():
+			k.line[i + 1] = _vec(_mix(Color(k.fill[i + 1].x, k.fill[i + 1].y, k.fill[i + 1].z), DARK_TO, 0.5))
+		k.style["pattern"] = ""
+		k.style["sketch"] = false
+		k.dark = k.fill
+		k.glow = Vector4(1, 1, 1, -1)
 	return k
 
 
@@ -245,8 +267,8 @@ func _smooth_ink(k: Ink) -> void:
 
 ## Draws one shot of a sheet's plan. `quad` is the sheet's own (new_quad), in its own viewport; this puts it in place and
 ## asks for everything to be drawn this frame. Returns where their hands are in each of its pictures: their right, their
-## left, picture by picture, in game pixels from between their feet.
-func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport) -> PackedVector2Array:
+## left, picture by picture, in game pixels from between their feet. `turned`: a lit sheet's second quad.
+func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport, turned: ColorRect = null) -> PackedVector2Array:
 	if _bodied_for != ink_:
 		_bodied_for = ink_
 		_figure.set_look(ink_.look, ink_.head_k, ink_.high_k)
@@ -282,6 +304,11 @@ func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport) 
 	(quad.material as ShaderMaterial).set_shader_parameter("size", size)
 	if ink_.pixel:      # lying on their back the arm of the glasses would point up or down: left out
 		(quad.material as ShaderMaterial).set_shader_parameter("arm", 0.0 if shot["action"] == "lie" else float(_rim_arm))
+	if turned != null:
+		_turn_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		turned.position = quad.position + Vector2(0, sheet_vp.size.y / 2)
+		turned.size = size
+		(turned.material as ShaderMaterial).set_shader_parameter("size", size)
 	sheet_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return _hands(shot)
 
@@ -344,6 +371,30 @@ func new_quad(ink_: Ink) -> ColorRect:
 		m.shader = load("res://assets/rig3d_person_shrink.gdshader")
 		m.set_shader_parameter("painted", _paint_vp.get_texture())
 		m.set_shader_parameter("cell", Vector2(_cell))
+	q.material = m
+	return q
+
+
+## ...and the one a lit sheet's bottom half is drawn through.
+func new_turned_quad() -> ColorRect:
+	if _turn_vp == null:
+		_turn_vp = SubViewport.new()
+		_turn_vp.transparent_bg = true
+		_turn_vp.msaa_3d = Viewport.MSAA_DISABLED
+		_turn_vp.positional_shadow_atlas_size = 0
+		_turn_vp.gui_disable_input = true
+		_turn_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_turn_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+		_turn_vp.size = _code_vp.size
+		var cam := _camera()
+		cam.cull_mask = 3
+		_turn_vp.add_child(cam)
+		_code_vp.add_child(_turn_vp)      # (inside the strip's own viewport it sees the same people, and is drawn before it)
+	var q := ColorRect.new()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/rig3d_person_shrink.gdshader")
+	m.set_shader_parameter("painted", _turn_vp.get_texture())
+	m.set_shader_parameter("cell", Vector2(_cell))
 	q.material = m
 	return q
 
@@ -601,7 +652,12 @@ func _pass(shader: String, vp: SubViewport) -> ShaderMaterial:
 
 
 func _aim() -> void:
+	_code_vp.add_child(_camera())
+
+
+func _camera() -> Camera3D:
 	var cam := Camera3D.new()
+	cam.cull_mask = 1
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.near = 0.1
@@ -611,7 +667,7 @@ func _aim() -> void:
 	var fwd := Vector3(0, -sin(_elev), -cos(_elev))
 	var centre := _up() * (tall * 0.5 - float(_live["foot"]) / PX_PER_UNIT)
 	cam.look_at_from_position(centre - fwd * 20.0, centre, Vector3.UP)
-	_code_vp.add_child(cam)
+	return cam
 
 
 ## The model, five times over, on one skeleton.

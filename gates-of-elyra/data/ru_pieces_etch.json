@@ -1,0 +1,48 @@
+{
+ "frames": {
+  "door_threshold": [
+   0,
+   0,
+   64,
+   96
+  ],
+  "door_threshold_open": [
+   65,
+   0,
+   64,
+   96
+  ],
+  "relief_companions": [
+   0,
+   97,
+   56,
+   30
+  ],
+  "relief_procession": [
+   130,
+   0,
+   76,
+   30
+  ],
+  "torch": [
+   57,
+   97,
+   14,
+   28
+  ]
+ },
+ "reliefs": {
+  "carving_1": "pair_walk",
+  "gal_carving_hands": "companions",
+  "gal_carving_rite": "procession",
+  "grv_carving": "lone",
+  "mural_gate": "lamp_hands",
+  "mural_l": "pair_door",
+  "mural_r": "door_open",
+  "rf_carving": "lamps_out",
+  "sp_cis_mural": "sealed",
+  "sp_gal_carving": "shrine",
+  "sp_grv_carving": "drowned",
+  "sp_thr_carving": "tally"
+ }
+}

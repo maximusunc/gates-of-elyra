@@ -108,6 +108,8 @@
   "track": "res://assets/music/the-ruin.ogg",
   "volume_db": -22
  },
+ "_chopping_comment": "The Ruin's trees stand in its painted picture (LitHalls), which can't lose one, so no axe works here (Server.Harvest).",
+ "chopping": false,
  "collision": {
   "tree_radius": 9,
   "great_tree_radius": 16,

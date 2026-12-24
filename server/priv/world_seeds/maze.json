@@ -54,43 +54,31 @@
 		"margin": 2
 	},
 	"ground_color": [
-		0.4,
-		0.52,
-		0.34
+		0.12,
+		0.25,
+		0.27
 	],
 	"atmosphere": {
 		"day_tint": [
-			1.02,
 			1.0,
-			0.92
+			1.0,
+			1.0
 		],
+		"region_tint_alpha": 0.0,
 		"vignette": {
-			"strength": 0.3,
+			"strength": 0.22,
 			"color": [
-				0.05,
 				0.08,
-				0.05
+				0.05,
+				0.07
 			]
 		},
 		"wind": {
 			"strength": 1.8,
 			"speed": 1.0
 		},
-		"ground_noise": {
-			"contrast": 0.12,
-			"tint": [
-				0.28,
-				0.4,
-				0.24
-			]
-		},
 		"pollen": {
-			"amount": 22,
-			"color": [
-				0.86,
-				0.94,
-				0.74
-			]
+			"amount": 0
 		},
 		"glow": {
 			"pulse_speed": 1.3
@@ -1943,29 +1931,6 @@
 			"thickness": 28.0
 		}
 	],
-	"flowers": [
-		[
-			-30.0,
-			26.0,
-			0.95,
-			0.85,
-			0.4
-		],
-		[
-			32.0,
-			20.0,
-			0.92,
-			0.62,
-			0.3
-		],
-		[
-			-18.0,
-			-30.0,
-			0.7,
-			0.55,
-			0.85
-		]
-	],
 	"props": [
 		{
 			"id": "mz_gate_board",
@@ -2328,17 +2293,110 @@
 		]
 	},
 	"art": {
+		"palette": {
+			"ground_top": [
+				0.12,
+				0.25,
+				0.27
+			],
+			"ground_bottom": [
+				0.12,
+				0.25,
+				0.27
+			],
+			"shadow": [
+				0.05,
+				0.06,
+				0.09
+			],
+			"rim": [
+				1.0,
+				0.95,
+				0.82
+			]
+		},
+		"light": {
+			"shadow_alpha": 0.0,
+			"rim_strength": 0.0
+		},
+		"actor_look": {
+			"thread": {}
+		},
+		"daycycle": {
+			"enabled": false
+		},
 		"entities": {
+			"ground": {
+				"render": "thread",
+				"weave": "res://assets/sprites/thread/weave.png",
+				"linen": "res://assets/sprites/thread/linen.png",
+				"top": "res://assets/sprites/thread/hedge_top@3x.png",
+				"face": "res://assets/sprites/thread/hedge_face@3x.png",
+				"plants": "res://assets/sprites/thread/plants@3x.png",
+				"heart": "heart"
+			},
+			"portal": {
+				"render": "sprite",
+				"frame": "res://assets/sprites/thread/portal_frame@3x.png",
+				"swirl": "res://assets/sprites/thread/portal_swirl@3x.png",
+				"runes": "res://assets/sprites/thread/portal_ring@3x.png",
+				"anchor_y": 71,
+				"fps": 5.0,
+				"motes": 0,
+				"halo": false
+			},
 			"props": {
+				"prefix": "res://assets/sprites/thread/prop_",
 				"extra_types": [
 					"mz_board",
 					"mz_reel",
 					"mz_mount",
-					"mz_bench"
+					"mz_bench",
+					"hedge_seed"
 				],
 				"unseen": [
 					"mz_topiary"
 				]
+			},
+			"understory": {
+				"density": 0.0
+			},
+			"ambient_life": {
+				"clouds": {
+					"count": 0
+				},
+				"leaves": {
+					"rate": 0
+				},
+				"fireflies": {
+					"count": 0
+				},
+				"butterflies": {
+					"count": 5,
+					"picture": "res://assets/sprites/thread/butterfly@3x.png",
+					"colors": [
+						[
+							0.98,
+							0.9,
+							0.72
+						],
+						[
+							0.96,
+							0.78,
+							0.36
+						],
+						[
+							0.92,
+							0.56,
+							0.5
+						],
+						[
+							0.74,
+							0.62,
+							0.86
+						]
+					]
+				}
 			}
 		}
 	},
