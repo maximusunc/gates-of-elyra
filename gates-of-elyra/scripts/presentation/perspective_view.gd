@@ -447,7 +447,7 @@ func _follow(delta: float) -> void:
 		_back_bias = want_bias
 	# While the camera stands nearer or farther than usual, the lens stays the usual one: what's far off (the
 	# picture) stays exactly as it was, and only the near things (you) look bigger or smaller.
-	proj.focal_override = 0.0
+	proj.focal_override = float((_cfg.get("camera", {}) as Dictionary).get("lens", 0.0))      # (a longer lens than usual, if the world asks)
 	if _back_bias != 0.0:
 		proj.focal_override = proj.focal()
 	proj.back += _back_bias

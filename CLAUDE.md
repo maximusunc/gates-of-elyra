@@ -1285,7 +1285,7 @@ not a blocker** — pick it up if/when a shared world wants it.
   privacy and account-deletion decisions in issue #175.
 - **World-building / UGC tools** — authoring the mini-worlds ourselves is in scope; giving *players*
   tools to build worlds is the Rung-5 north star, not now.
-- 3D or VR anything.
+- 3D or VR anything. (One exception, the owner's: Thimblewick is being tried in live 3D, one spot on a test page; see `docs/world-mediums-design.md`.)
 - Battling, catching, collecting multiple creatures, stats, or **progression systems** with fail
   states (form *unlocks* tied to the cozy worlds are fine; punishing progression is not).
 - Art and audio polish beyond what’s needed to feel the mood.

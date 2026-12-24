@@ -6,7 +6,7 @@ Works on a copy of the project: the real one's settings are never touched. Needs
 import argparse, gzip, json, os, re, shutil, sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent; GAME=HERE.parents[2]; sys.path.insert(0,str(GAME/'tools/packs')); import build_packs as bp
-a=argparse.ArgumentParser(); a.add_argument('work'); a.add_argument('--godot',default='godot'); a=a.parse_args(); W=Path(a.work).resolve(); P=W/'game'; PUB=W/'pub'
+a=argparse.ArgumentParser(); a.add_argument('work'); a.add_argument('--godot',default='godot'); a.add_argument('--scene',default='garden3d/demo3d.tscn',help='demo/demo.tscn is the flat trial'); a=a.parse_args(); W=Path(a.work).resolve(); P=W/'game'; PUB=W/'pub'
 shutil.rmtree(P,ignore_errors=True); shutil.copytree(GAME,P,ignore=shutil.ignore_patterns('__pycache__')); PUB.mkdir(parents=True,exist_ok=True)
 gd=bp.Godot(a.godot); gd.run(['--path',P,'--import'],cwd=P,check=False)
 seen=bp.audit(gd,P,{'thimblewick':(P/'tests/world_fixtures/thimblewick.json','audit-thimblewick')})['thimblewick']
@@ -19,8 +19,8 @@ for f in sorted((P/'assets').rglob('*')):
     if f.is_file() and f.suffix not in ('.import','.uid') and not keep(r): drop.append(str(f.relative_to(P)))
 print('left out',len(drop),'pictures of other places')
 for f in drop: (P/f).unlink(); Path(str(P/f)+'.import').unlink(missing_ok=True)          # (this is the copy)
-t=(P/'project.godot').read_text().replace('run/main_scene="res://scenes/world.tscn"','run/main_scene="res://tools/antart/demo/demo.tscn"'); t=t.replace('[rendering]\n','[rendering]\n\ngl_compatibility/item_buffer_size=2048\n',1); assert 'item_buffer_size' in t; (P/'project.godot').write_text(t)     # (its drawing lists are 2 MB apiece otherwise, two dozen of them)
-e=(P/'export_presets.cfg').read_text().replace(',assets/sprites/ant/*',''); e=re.sub(r'include_filter=""','include_filter="tests/world_fixtures/thimblewick.json"',e)
+t=(P/'project.godot').read_text().replace('run/main_scene="res://scenes/world.tscn"','run/main_scene="res://tools/antart/%s"'%a.scene); t=t.replace('[rendering]\n','[rendering]\n\ngl_compatibility/item_buffer_size=2048\ndriver/depth_prepass/enable=false\n',1); assert 'item_buffer_size' in t; (P/'project.godot').write_text(t)     # (its drawing lists are 2 MB apiece otherwise, two dozen of them)
+e=(P/'export_presets.cfg').read_text().replace(',assets/sprites/ant/*,tools/antart/*',''); e=re.sub(r'include_filter=""','include_filter="tests/world_fixtures/thimblewick.json"',e)
 e=re.sub(r'exclude_filter="(.*)"',lambda m:'exclude_filter="'+(m[1]+',' if m[1] else '')+'tests/*.gd,art-src/*"',e); (P/'export_presets.cfg').write_text(e)
 out=W/'out'; shutil.rmtree(out,ignore_errors=True); out.mkdir(); print(gd.run(['--path',P,'--export-release','Web',out/'index.html'],cwd=P,check=False)[-600:])
 for f in out.glob('index*'):

@@ -30,7 +30,7 @@
 | The Ruin | old engraving | a record of something lost |
 | The Maze | **embroidered tapestry (built)** | the twine, the hedges |
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
-| Thimblewick | an ant's eye (one view, being judged) | you're the size of one |
+| Thimblewick | an ant's eye, in live 3D (one spot, being judged) | you're the size of one |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
 | The Riverbank | watercolour | the same, with a river |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
@@ -255,7 +255,7 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
   (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
 
-## Thimblewick as an ant sees it: ONE VIEW, tried on a phone; how to make it more of a place is open
+## Thimblewick as an ant sees it: first one flat view, now ONE SPOT IN REAL 3D, being judged
 
 The owner's idea: you're the size of an ant in a giant garden, seen the way an ant would see it, and not another 3D world like the Ruin.
 The live world is unchanged; everything is behind `tests/shot_ant.gd`, which patches the fixture (`-- <folder> <x> <y> [walk=0,-1]`).
@@ -275,6 +275,26 @@ The live world is unchanged; everything is behind `tests/shot_ant.gd`, which pat
 - **On the owner's phone:** the first pages closed themselves as the ant's view came up. "Step by step" on the page named the step, and counting draws found it: each plant's ground shadow (`GroundShadows`, in every perspective world) was 7 `draw_circle`s, each a draw call and a buffer, in both ground pictures: 23,000 draws a frame for 1,600 plants. They're one mesh now: about 650 with everything on. The owner has since played it on their phone. Lesson: in anything drawn in number, never `draw_circle`. The page also sets `rendering/gl_compatibility/item_buffer_size` to 2048 and draws at two dots to a point, to hold less memory; the game doesn't.
 - **Not known yet:** what it costs on a phone (the eye reads the whole screen back); how the cup's tea leaves and teaspoon work when you
   can't see over the rim; how thick the planting can be before it hides the way.
+
+### One spot in real 3D (2026-12-24)
+
+The owner liked being ant-sized and the Big lenses, but found the flat trial "a weird mix of 3D and 2D" that didn't gel, and couldn't see the
+bunny once it was through the fence. **They agreed to try live 3D here, an exception to "no 3D" for this world.** It isn't the Ruin's way: that is baked
+rooms seen from above; this is drawn live, at ground level, in sunlight. One spot only (the path up to the fence and the gap with the red
+cotton), on the same page as before. The live Thimblewick is unchanged. The rest waits on their word about the feel and the frame rate.
+
+- **Where:** `gates-of-elyra/tools/antart/garden3d/` (`garden3d.gd` draws it, `spot.gd` cuts the world down to it, `demo3d.gd` is the page's scene). Build the
+  page with `tools/antart/demo/make_demo.py <dir>`; `--scene demo/demo.tscn` builds the flat trial. Not in the game's own export.
+- **Only the drawing is 3D.** The flat world runs underneath, unseen: walking, the companion's mind, its errand, taps, the HUD. The camera is
+  `ViewProjection`'s own, so what you tap is what you see (its new `lens` setting makes it longer).
+- **You and your companion are the game's own 3D models**, live. The animals' are thinned to 7,000 triangles (`lighter_animals.py`).
+- **Light without engine lights** (`light.gdshaderinc`): this renderer draws everything again for each light with shadows. The sun stands still, so what
+  it sees is drawn once, as depths, and only you two are drawn afresh each frame. It stands beyond the fence, so leaves glow. This renderer shows
+  colours as a shader gives them, with no curve added.
+- **Following the bunny:** stand still within reach and the view crouches down to the hole and looks through; the bunny glows gold and leaves a trail
+  of scent. A step gives you your own view back.
+- **Cost:** about 470 draw calls a frame on the web, 330,000 to 460,000 triangles. The engine's extra depth-only pass doubled that, so the page turns it off. If it can't
+  hold 42 frames a second it draws the 3D a little softer, step by step.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 
