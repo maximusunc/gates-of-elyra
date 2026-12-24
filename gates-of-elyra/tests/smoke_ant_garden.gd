@@ -1,0 +1,98 @@
+extends SceneTree
+## Thimblewick in real 3D (AntGarden): the garden is made round you and let go behind you, everything in the flat world has something
+## standing for it, everyone is drawn, its companion's errand can be watched, and the flat view comes back whole when it's put away.
+##   godot --headless --fixed-fps 60 --path . --script res://tests/smoke_ant_garden.gd
+
+const ID := "13131313-1313-1313-1313-131313131313"
+var _f := 0
+var _w: Node
+var _g: Node3D
+var _bad := 0
+var _layers := {}
+
+
+func _ok(yes: bool, what: String) -> void:
+	print(("ok   " if yes else "FAIL ") + what)
+	_bad += 0 if yes else 1
+
+
+func _start() -> void:
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world_fixtures/thimblewick.json"))
+	var net := root.get_node("/root/Net")
+	var router := root.get_node("/root/WorldRouter")
+	net.prime_world_spec(ID, spec)
+	router.current_world = ID
+	router.arrival_portal_id = ""
+	_w = (load("res://scenes/world.tscn") as PackedScene).instantiate()
+	_w.get_node("UI/Lobby").free()
+	root.add_child(_w)
+	net.emit_signal("world_spec_unchanged", ID)
+	net._my_id = "me"
+
+
+func _process(_d: float) -> bool:
+	_f += 1
+	if _w == null:
+		_start()
+		return false
+	paused = false
+	match _f:
+		5:
+			_g = _w._perspective._garden
+			_ok(_g != null and not _w._world_art.visible, "the garden is up, and the flat ground isn't drawn")
+			_w._companion.mark_met(0.0)
+			_w._companion.instruct_form("rabbit", 0)
+		60:
+			var art: WorldArt = _w._world_art
+			var missing := []
+			for i in art._interactables.size():
+				if not art.is_interactable_gone(i) and _g._things.has(i) and _g._things[i].is_empty():
+					missing.append(art._interactables[i]["type"])
+			_ok(missing.is_empty() or missing == ["gap_worn"], "everything lying about has a shape: %s" % [missing])
+			_ok(_g._made.size() > 30 and _g._jobs.is_empty(), "it is made all round you (%d patches)" % _g._made.size())
+			var you: AntBeing = _g._beings[_w._player]["being"]
+			var pal: AntBeing = _g._beings[_w._companion]["being"]
+			_ok(you != null and you.species == "person" and pal != null and pal.species == "rabbit", "you and your rabbit are there")
+			_ok(you.position.distance_to(Vector3(_w._player.position.x / 32.0, 0, _w._player.position.y / 32.0)) < 0.2, "...you where you stand")
+			_w._companion.instruct_form("fox", 0)
+		130:
+			_ok((_g._beings[_w._companion]["being"] as AntBeing).species == "fox", "it changes shape")
+			_w._player.position = Vector2(-1000, -500)
+			_w._companion.position = Vector2(-980, -500)
+		220:
+			var far := 0
+			for key: Vector2i in _g._made:
+				far += 1 if ((Vector2(key) * 7.0) - Vector2(-1000, -500) / 32.0).length() > 60.0 else 0
+			_ok(far == 0 and _g._made.size() > 30, "go across the garden and it is made there, and let go where you were (%d patches)" % _g._made.size())
+			var seat: Dictionary = PlayerView.seats.seat(2)
+			_w._player.sit(seat["at"], seat["at"] - (seat["face"] as Vector2) * 30)
+			_w._companion.position = (seat["at"] as Vector2) + Vector2(20, -20)
+		330:
+			_ok(_g.cup_view > 0.9 and _w._perspective.proj.pitch > 0.6, "sat on the saucer you look down into the tea")
+			_w._player.stand_up()
+			_w._player.position = Vector2(636, -640)
+			_w._companion.position = Vector2(650, -640)
+			_w._companion.instruct_form("rabbit", 0)
+			_w._perspective.rig.yaw = PI
+		380:
+			_ok(_w._perspective.proj.center.y - _w._perspective.proj.forward().y * _w._perspective.proj.back > -700.0, "with the fence behind it the camera stays on your side")
+			_g._fetch.ask()
+	if _f > 380 and _f < 1600 and _g != null and _g.peeking > 0.9:
+		_ok(true, "sent through the fence, it can be watched through the gap")
+		_f = 1700
+	if _f == 1600:
+		_ok(false, "sent through the fence, it can be watched through the gap")
+	if _f == 1702:
+		_w._perspective.set_on(false)
+	if _f == 1710:
+		var gone := []
+		for n in _w._scenery.get_children():
+			if (n is CanvasItem and (n as CanvasItem).visibility_layer == 0) or n.has_meta("solid_body"):
+				gone.append(n.name)
+		_ok(gone.is_empty() and _w._world_art.visible and not is_instance_valid(_g), "put away, the flat view is all there: %s" % [gone.slice(0, 5)])
+		_w._perspective.set_on(true)
+	if _f == 1760:
+		_ok(_w._perspective._garden != null and _w._perspective._garden._made.size() > 20, "...and it comes back")
+		print("failures: %d" % _bad)
+		quit(1 if _bad else 0)
+	return false
