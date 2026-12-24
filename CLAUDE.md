@@ -118,7 +118,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Home building (2026-11):** chop wood, then have a house built at home (docs/usable-items-design.md, "Home
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
-> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale or homes (`"chopping": false`),
+> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin or homes (`"chopping": false`),
 > and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the bazaar (`"builds":
 > "house"`, `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts

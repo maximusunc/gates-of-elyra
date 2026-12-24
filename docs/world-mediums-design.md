@@ -239,7 +239,8 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   (add `look` for one quick picture), `figures.py` the people, animals and pieces, `pack.py` writes `assets/ruin_light/`. A full bake
   takes 8 to 15 minutes a room. `tools/ruin3d/demo/` builds a page to try it on a phone with no server.
 - **Tests:** `test_lit_room`, `smoke_lit_ruin`.
-- **Known gaps:** a tree felled in the Ruin's wood still stands in the picture. What you hold, emotes and gestures are still
+- **No chopping there** (the owner's decision): the wood is part of the picture, so the spec says `"chopping": false`.
+- **Known gaps:** what you hold, emotes and gestures are still
   drawn as elsewhere (a lantern does light the room round you). People's own model is seen from 20 degrees up and the room from 47, so they
   look a little more upright than the animals.
 - **Cost** (measured on a desktop, at 640x360, walking through all of it): about 0.6 ms of script a frame (3.7 ms in the worst hundredth,
