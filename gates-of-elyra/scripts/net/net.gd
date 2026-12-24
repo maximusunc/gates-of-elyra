@@ -2162,7 +2162,8 @@ static func _encode_state(payload: Dictionary) -> Dictionary:
 	return out
 
 
-## SC-3's bundle entries, [id, px, py, fx, fy, cx, cy, lx, ly], → [[id, { p, pf, c, cl }], ...] with
+## SC-3's bundle entries, [id, px, py, fx, fy, cx, cy, lx, ly], → [[id, { p, pf, c, cl }], ...] (and cp, what their
+## companion is doing with itself, in an eleventh slot, there only when it isn't on its feet) with
 ## Vector2 values: the same dictionary a single "state" frame decodes to, so the presence layer is
 ## unchanged. Skips our own entry, malformed entries, and anyone with no position yet; a field that
 ## wasn't sent (null slots) is left out. Pure + static, unit-testable.
@@ -2178,6 +2179,8 @@ static func _decode_states(entries: Array, my_id: String) -> Array:
 			var y: Variant = e[2 + k * 2]
 			if _is_number(x) and _is_number(y):
 				st[keys[k]] = Vector2(x, y)
+		if e.size() > 10 and _is_number(e[10]):
+			st["cp"] = int(e[10])
 		if st.has("p"):
 			out.append([e[0], st])
 	return out

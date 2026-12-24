@@ -81,13 +81,15 @@ var _rperch := -1.0
 var _rperch_from := 0.0
 var _rperch_t := 1.0
 var _rest_vis := 0.0     # eased 0..1 of the lying-down pose
+var _rest_pose: RestPose = null  # A-3: how it holds itself when it isn't going anywhere (null: switched off)
+var _told := ""                  # ...and on a puppet, what its owner says it's doing
 var _point_vis := 0.0               # eased 0..1 visual intensity of the point (smooths the pose/"!"; motion-hold uses _point_t)
 var _listen_pos := Vector2.ZERO     # world point it is listening toward (Steamhollow's faint bell)
 var _listen_t := 0.0                # listen target 0..1, refreshed each frame by the director; decays if it stops
 var _listen_vis := 0.0              # eased 0..1 visual intensity of the listening pose
 var _bob := 0.0
 var _hop_squash := 0.0   # 0..1, decays; squashes the body on a "hop"
-var _bow_dip := 0.0      # ...and crouches it on a "bow" (come and play!), where its sheet has no bow
+var _bow_dip := 0.0      # ...and crouches it on a "bow" (come and play!), where it has no such pose
 var _perk := 0.0         # 0..1, decays; pops the body on "perk"
 var _sigh := 0.0         # 0..1, decays slowly; the body sinks a little on "sigh" (a want let go)
 var _style: ArtStyle
@@ -372,6 +374,12 @@ func set_remote_state(pos: Vector2, look: Vector2) -> void:
 		_settle_remote()
 
 
+## What a friend's companion is doing with itself, from their updates (remote only): one of RestPose.CODES. UNTRUSTED:
+## anything else is nothing.
+func apply_remote_pose(code: Variant) -> void:
+	_told = "" if _is_local else RestPose.name_of(code)
+
+
 ## Wake this remote puppet (near the screen: it eases, animates and repaints) or put it to sleep (off screen:
 ## it is placed at each update and its node stops processing). As PlayerView.set_remote_awake.
 func set_remote_awake(on: bool) -> void:
@@ -548,7 +556,7 @@ func is_resting() -> bool:
 	return _rest_on
 
 
-## It has dropped off (true) or woken: eyes shut, head down. Only a companion drawn live shows it. Presentation.
+## It has dropped off (true) or woken: it sleeps curled up, rather than just lying there. Presentation.
 func set_asleep(on: bool) -> void:
 	_asleep = on
 
@@ -577,6 +585,34 @@ func is_live_body() -> bool:
 
 func live_body_by_default() -> bool:
 	return bool(_cfg.get("live_body", {}).get("enabled", false))
+
+
+## Sitting, lying down, asleep, or at one of its small acts (RestPose): what it's drawn doing, or "" on its feet.
+func rest_pose() -> String:
+	return _rest_pose.pose if _rest_pose != null and not _drawn_live() and not has_meta("lit_body") else ""
+
+
+## Do one of its small acts now ("stretch", "sniff", "scratch", "shake"), if its animal has it. Only a picture: it goes
+## on with whatever it was doing.
+func show_act(name: String, rate := 1.0) -> bool:
+	return _form_tex != null and _rest_pose != null and _rest_pose.act(name, _look_dir, rate)
+
+
+# How it holds itself this frame. The poses are the sheet's: a room painted by light has none of its own (LitFigure), and
+# a companion drawn live has all of them already.
+func _hold(delta: float, facts: Dictionary) -> void:
+	if _rest_pose == null or _form_tex == null:
+		return
+	facts["speed"] = velocity.length()
+	facts["look"] = _side_on(_look_dir) if is_tucked_under() else _look_dir
+	_rest_pose.update(delta, facts)
+
+
+# The sheet it's drawn from right now: its pose's own while it's in one.
+func _shown_sheet() -> Dictionary:
+	var p := rest_pose()
+	var posed := PalView.posed(_form_sheet, p) if p != "" else {}
+	return posed["sheet"] if not posed.is_empty() else _form_sheet
 
 
 ## A beat for the live body to feel (the sheet has its squash instead).
@@ -635,7 +671,7 @@ func anchor(name: String) -> Vector2:
 		return CharacterAnchors.DEFAULTS.get(name, Vector2.ZERO) * 0.7 - Vector2(0, _perch_shown)
 	if _drawn_live():
 		return CharacterAnchors.of_animal(_live.sheet(), name, _perch_shown)
-	return CharacterAnchors.of_animal(_form_sheet, name, _perch_shown + _stride.up(_form_sheet))
+	return CharacterAnchors.of_animal(_shown_sheet(), name, _perch_shown + _stride.up(_form_sheet))
 
 
 func is_perched() -> bool:
@@ -981,6 +1017,9 @@ func _ready() -> void:
 		_brain.set_hiding_places(_hiding)
 		if bool(_cfg.get("gait", {}).get("enabled", false)):
 			_gait = GaitRough.new(_cfg["gait"])
+	if bool(_cfg.get("rest_pose", {}).get("enabled", false)):
+		_rest_pose = RestPose.new(_cfg["rest_pose"], (PalView.registry().get("poses", {}) as Dictionary).get("list", {}))
+	if _is_local:
 		_init_daemon_form()
 		set_live_body(live_body_by_default())
 	if _style == null:
@@ -1054,6 +1093,16 @@ func _process(delta: float) -> void:
 	_apply_look(delta)
 	_update_daemon_form(delta)
 	_decay_animation(delta)
+	_hold(delta, {
+		"behavior": String(intent["behavior"]),
+		"staying": _brain.staying_for(),
+		"busy": _point_t > 0.0 or _listen_t > 0.0 or _becoming != "" or _perch_t < 1.0 or _back_to is Vector2 or is_hiding(),
+		"rest": _rest_on or _settled,
+		"asleep": _asleep and _rest_on,
+		"up": is_perched() and not is_tucked_under(),
+		"thing": not _at_you and _look_to.length() < float(_cfg.get("rest_pose", {}).get("sniff_within", 34.0)),
+		"energy": _brain.get_self().needs.energy,
+	})
 	if _live != null and visible and not _remade() and _live.due(delta):
 		_hold_live(String(intent["behavior"]))
 	queue_redraw()
@@ -1104,6 +1153,7 @@ func _process_remote(delta: float) -> void:
 		var e := _rperch_t * _rperch_t * (3.0 - 2.0 * _rperch_t)
 		_perch_shown = lerpf(_rperch_from, maxf(0.0, _rperch), e) + sin(_rperch_t * PI) * 5.0
 		_remote_redraw_t = 1.0
+	_hold(delta, { "told": _told, "busy": _rperch_t < 1.0, "rest": _rest_on, "up": _rperch >= 0.5 })
 	_remote_redraw_t += delta
 	if _remote_redraw_t >= 1.0 / REMOTE_REDRAW_HZ:
 		_remote_redraw_t = 0.0
@@ -1171,6 +1221,7 @@ func debug_state() -> Dictionary:
 	}
 	# How many corners the route-keeper is currently steering through (0 = direct line).
 	d["nav_corners"] = _nav_agent.active_path().size() if _nav_agent != null else 0
+	d["pose"] = rest_pose()
 	if _live != null and _remade():
 		d["body"] = { "sheet": "this world remakes everyone" }
 	elif _live != null:
@@ -1523,8 +1574,9 @@ func _apply_reactions(reactions: Array) -> void:
 			"sigh":
 				_sigh = 1.0
 				_cue("sigh")
-			"bow":   # front down, rump up: come and play (its sheet has no bow, so it crouches)
-				_bow_dip = 1.0
+			"bow":   # front down, rump up: come and play
+				if not show_act("stretch", 2.0):   # a quick stretch is that very pose; without one, it crouches
+					_bow_dip = 1.0
 				_cue("bow")
 			"love":
 				_spawn_emote("love")
@@ -1716,8 +1768,14 @@ func _draw() -> void:
 		var bounce := sin(_time * 2.4 * lerpf(0.8, 1.3, clampf(lively - 0.4, 0.0, 1.0))) * 0.6 * lively
 		if moving:
 			bounce = -_stride.lift(_form_sheet) * float(_carry["spring"]) * clampf(spd / 60.0, 0.0, 1.0)   # up only while its paws are
-		self_modulate = _coat_modulate() * _rest_dim()
+		var pose := rest_pose()
+		self_modulate = _coat_modulate() * (_rest_dim() if pose == "" else Color.WHITE)
+		if pose != "":
+			facing = _rest_pose.facing
+			bounce = 0.0
 		PalSprite.draw(self, _form_tex, {
+			"pose": pose,
+			"pose_frame": _rest_pose.frame() if pose != "" else 0,
 			"look": facing,
 			"speed": spd,
 			"time": _time,
@@ -1814,7 +1872,7 @@ func _draw() -> void:
 
 ## The lying-down pose's squash: a low, curled-up body that rises and falls with a slow breath.
 func _rest_squash() -> float:
-	if _rest_vis < 0.001:
+	if _rest_vis < 0.001 or rest_pose() != "":   # it's drawn lying down
 		return 0.0
 	return _rest_vis * (-0.30 + 0.025 * sin(_time * 1.3))
 
@@ -1890,4 +1948,6 @@ func reflection_pose() -> Dictionary:
 	if _drawn_live():
 		return { "tex": _live.texture(), "sheet": _live.sheet(), "look": _look_dir, "speed": 0.0, "time": _time }
 	var facing := velocity.normalized() if velocity.length() > 6.0 else _look_dir
-	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing, "speed": velocity.length(), "time": _time, "stride": _stride }
+	var pose := rest_pose()
+	return { "tex": _form_tex, "sheet": _form_sheet, "look": facing if pose == "" else _rest_pose.facing, "speed": velocity.length(),
+		"time": _time, "stride": _stride, "pose": pose, "pose_frame": _rest_pose.frame() if pose != "" else 0 }

@@ -230,6 +230,30 @@ def idle(a, t):
     return b
 
 
+# It already sits when it stands still, so what it does at rest is all its own (elyra_rests.py says what the numbers are):
+# up on its haunches with its paws held in front of it; down on its belly; asleep where it lies, ears flat along its back.
+_LOW = dict(tail=(24,) * 5, sway=(0,) * 5)
+RESTS = {
+    "sit": dict(move=(0.020, 0, -0.050), hips=(-50, 0, 0), spine=(-52, 0, 0), chest=(-46, 0, 0), neck=(-24, 0, 0), head=(-2, 0, 0),
+                fL=(-0.030, -0.012, 0.300, 30, 50, 0, 0), fR=(-0.030, -0.012, 0.300, 30, 50, 0, 0),
+                hL=(0.030, 0.014, 0, 0, 0, 0, 0.3), hR=(0.030, 0.014, 0, 0, 0, 0, 0.3), **_LOW),
+    "lie": dict(move=(0, 0, -0.070), hips=(-6, 0, 0), spine=(4, 0, 0), chest=(6, 0, 0), neck=(-4, 0, 0), head=(0, 0, 0), ears=(-34, 6),
+                fL=(0.100, 0, 0, -70, 0, 0, 0), fR=(0.100, 0, 0, -70, 0, 0, 0),
+                hL=(0.040, 0.050, 0, 0, 0, 0, 0.5), hR=(0.040, 0.050, 0, 0, 0, 0, 0.5), **_LOW),
+    "curl": dict(move=(0, 0, -0.074), hips=(-8, 0, 0), spine=(6, 0, 0), chest=(16, 0, 0), neck=(34, 0, 0), head=(6, 0, 0), ears=(-72, 8),
+                 shut=1.0, fL=(0.040, -0.010, 0, -70, 0, 0, 0), fR=(0.040, -0.010, 0, -70, 0, 0, 0),
+                 hL=(0.040, 0.030, 0, 0, 0, 0, 0.4), hR=(0.040, 0.030, 0, 0, 0, 0, 0.4), **_LOW),
+    "stretch": dict(move=(-0.030, 0, 0.050), hips=(24, 0, 0), spine=(26, 0, 0), chest=(16, 0, 0), neck=(-20, 0, 0), head=(-10, 0, 0),
+                    ears=(-30, 4), fL=(0.130, 0, 0, -70, 0, 0, 0), fR=(0.130, 0, 0, -70, 0, 0, 0),
+                    hL=(-0.060, 0, 0.010, 30, 0, 0, 0), hR=(-0.060, 0, 0.010, 30, 0, 0, 0), tail=(50,) * 5),
+    "sniff": dict(move=(0.010, 0, -0.006), hips=(4, 0, 0), spine=(10, 0, 0), chest=(16, 0, 0), neck=(62, 0, 0), head=(34, 0, 0), ears=(-6, 4),
+                  fL=(0.030, 0, 0, -10, 0, 0, 0), fR=(0, 0, 0, 0, 0, 0, 0), **_LOW),
+    "scratch": dict(move=(0.040, 0.030, -0.052), hips=(-26, 0, 12), spine=(-12, -8, 12), chest=(4, -14, 12), neck=(16, -16, 26),
+                    head=(12, -6, 40), ears=(-14, 12), hL=(0.050, 0.030, 0, 0, 0, 0, 0.4),
+                    fL=(0.030, 0, 0, 0, 0, 0, 0), fR=(0.030, 0, 0, 0, 0, 0, 0),
+                    hR=(0.330, 0.090, 0.230, -40, 0, 0, 1.4), **_LOW),
+}
+
 ANIMAL = elyra_quadruped.Quadruped(
     J, SCALE, SHIFT, 0.5, sculpt, EXTRAS, REGIONS, regions_of,
     ribs=((0.018, 0.104), (0.066, 0.100)), eye=(0.1482, 0.0348, 0.1831),
@@ -239,4 +263,5 @@ ANIMAL = elyra_quadruped.Quadruped(
     neck={"idle": 0}, head={"idle": 0},
     tail={"hop": (0,) * 5, "run": (6,) * 5, "idle": (0,) * 5},
     tail_out=True, parts=PARTS,
-    poses=(("hop", 8, hop), ("run", 8, run), ("idle", 16, idle)))
+    poses=(("hop", 8, hop), ("run", 8, run), ("idle", 16, idle)),
+    rests=RESTS)

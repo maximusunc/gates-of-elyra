@@ -105,6 +105,15 @@
       "line": "outline"
     }
   },
+  "_comment_poses": "What it does when it isn't going anywhere, on a second sheet per coat (data/pals.json \"poses\" says when each begins and how fast it plays). Its columns go on in bands of \"wrap\" under each other, so the sheet isn't too wide for a phone; no pose is split between two. \"turns\": the way a pose is turned to the camera instead of its facing's own, where that shows it better (asleep, its face). \"settles\": the poses it stays in, which are set down on the ground by their own lowest pixel. \"tones\": what differs from the ones above.",
+  "poses": {
+    "out": "assets/pals/cat_%d_poses.png",
+    "wrap": 28,
+    "columns": [["sit", 8], ["lie", 8], ["curl", 8], ["scratch", 4], ["stretch", 8], ["sniff", 8], ["shake", 8]],
+    "settles": ["sit", "lie", "curl", "scratch"],
+    "turns": {"curl": {"down": 90, "down_right": 105, "right": 105, "up_right": 120, "up": 150}, "scratch": {"down": 15, "down_right": 45, "right": 75, "up_right": 105, "up": 135}},
+    "tones": {"coat": {"self_lines": true}}
+  },
   "variants": [
     {
       "name": "grey",

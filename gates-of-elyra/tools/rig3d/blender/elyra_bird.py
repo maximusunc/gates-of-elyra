@@ -77,9 +77,9 @@ REGIONS = {"coat": "#3062a8", "head": "#3062a8", "wing": "#28528f", "flight": "#
 
 # ------------------------------------------------------------------ its poses
 
-def _bird(a, move, body, neck, head, tail, open_wings):
+def _bird(a, move, body, neck, head, tail, open_wings=""):
     """The parts every pose sets. body: tipped forward from how it stands (degrees); head: a turn of its own, level with
-    the ground whatever the body does, as a bird holds it."""
+    the ground whatever the body does, as a bird holds it; open_wings: the sides whose wing is out."""
     b = Body(a, move)
     b.set("hips", body)
     b.set("neck", body @ tip(neck))
@@ -90,7 +90,7 @@ def _bird(a, move, body, neck, head, tail, open_wings):
         b.set("fold." + s, body)
         b.set("wing." + s, body)
         b.set("hand." + s, body)
-        b.scale[("fold." if open_wings else "wing.") + s] = GONE
+        b.scale[("fold." if s in open_wings else "wing.") + s] = GONE
     return b
 
 
@@ -112,7 +112,7 @@ def hop(a, t):
     up = max(0.0, math.sin(math.pi * (t - DOWN) / (1 - DOWN))) if t > DOWN else 0.0
     sink = math.sin(math.pi * t / DOWN) if t < DOWN else 0.0
     b = _bird(a, (0, 0, LOW + 0.020 * up - 0.006 * sink), tip(5 - 6 * math.cos(2 * math.pi * (t - 0.12))), 0, tip(2 * sink),
-              -1 + 7 * math.cos(2 * math.pi * (t - 0.62)), False)
+              -1 + 7 * math.cos(2 * math.pi * (t - 0.62)))
     half = HOP * DOWN / 2
     if t < DOWN:
         s = t / DOWN
@@ -134,7 +134,7 @@ def fly(a, t):
     late = math.cos(2 * math.pi * (t - 0.15))                 # the hand follows the arm
     rising = max(0.0, _sin(t - 0.53))                         # the way back up
     body = tip(33 - 3 * beat)
-    b = _bird(a, (0, 0, HIGH - 0.010 * math.cos(2 * math.pi * (t - 0.10))), body, -10, tip(4), -4 + 5 * late, True)
+    b = _bird(a, (0, 0, HIGH - 0.010 * math.cos(2 * math.pi * (t - 0.10))), body, -10, tip(4), -4 + 5 * late, "LR")
     for s, k in (("L", 1), ("R", -1)):
         arm = tip(4 - 8 * _sin(t)) @ turn(k * 14 * rising) @ roll(k * (14 + 46 * beat))
         b.set("wing." + s, arm)
@@ -155,10 +155,106 @@ def idle(a, t):
     cock = _smooth([(0, 0), (7.0, 0), (7.8, 1), (11.0, 1), (11.8, 0), (16, 0)], i)
     flick = _smooth([(0, 0), (11.4, 0), (12, 1), (12.6, 0), (13, 0.8), (14, 0), (16, 0)], i)
     b = _bird(a, (0, 0, LOW + 0.002 * breath), tip(-1.5 * breath + 2 * flick), 0,
-              turn(48 * aside - 24 * cock) @ roll(-20 * cock) @ tip(4 * cock), 15 * flick, False)
+              turn(48 * aside - 24 * cock) @ roll(-20 * cock) @ tip(4 * cock), 15 * flick)
     _legs(a, b, 0, 0, 0, 0)
     if round(i) == 14:
         b.scale["eye.L"] = b.scale["eye.R"] = GONE
+    return b
+
+
+# ------------------------------------------------------------------ and what it does at rest: the same seven as the
+# four-legged ones (elyra_rests.py), done the way a bird does them.
+
+SHUT = (1.25, 0.9, 0.3)
+DOWN_ON = -0.041      # how far it sinks to rest its breast on the ground
+
+
+def _leg(a, b, s, f, x, z, heel, toes):
+    """One foot: f ahead of where it stands, x further out, z off the ground."""
+    k, side = a.J["hknuckle"], 1 if s == "L" else -1
+    b.leg("hind", s, (k[0] + f, side * (k[1] + x), k[2] + z), heel, toes)
+
+
+def _settled(a, b):
+    for s in "LR":
+        _leg(a, b, s, 0.006, 0, 0, -58, 0)
+
+
+def _shut(b):
+    b.scale["eye.L"] = b.scale["eye.R"] = SHUT
+
+
+def sit(a, t):
+    """Perched: low on its legs, its head drawn in, looking to one side and then the other."""
+    i = t * 8
+    aside = _smooth([(0, 0), (1.4, 0), (2, 1), (3.6, 1), (4.2, -0.8), (6, -0.8), (6.6, 0), (8, 0)], i)
+    b = _bird(a, (0, 0, -0.020), tip(-10), -26, turn(40 * aside) @ tip(2), 9)
+    _legs(a, b, 0, 0, -20, 0)
+    if round(i) == 7:
+        b.scale["eye.L"] = b.scale["eye.R"] = GONE
+    return b
+
+
+def lie(a, t):
+    """Settled on the ground like a hen on eggs, awake."""
+    breath = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+    b = _bird(a, (0, 0, DOWN_ON + 0.0015 * breath), tip(8 - 1.5 * breath), -34, tip(3), -6)
+    _settled(a, b)
+    if round(t * 8) == 5:
+        b.scale["eye.L"] = b.scale["eye.R"] = GONE
+    return b
+
+
+def curl(a, t):
+    """Asleep as birds sleep: down on its breast, its head turned right round and its bill in the feathers of its back."""
+    breath = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+    b = _bird(a, (0, 0, DOWN_ON + 0.002 * breath), tip(6 - 2 * breath), -40, turn(-158) @ tip(26 + 2 * breath), -4)
+    _settled(a, b)
+    _shut(b)
+    return b
+
+
+def stretch(a, t):
+    """One wing and the leg on that side, out and back together, balanced on the other leg. Once, not a loop."""
+    i = t * 8
+    k = _smooth([(0, 0.15), (1.5, 0.75), (2.5, 1), (5, 1), (6.5, 0.4), (8, 0)], i)
+    b = _bird(a, (0.004 * k, 0.004 * k, LOW + 0.004 * k), tip(14 * k) @ roll(6 * k), 4 * k, tip(-2 * k), 6 * k, "R" if k > 0.35 else "")
+    arm = turn(-46 + 22 * k) @ roll(34 + 10 * k) @ tip(-6)
+    b.set("wing.R", arm)
+    b.set("hand.R", turn(-26 + 14 * k) @ arm)
+    _leg(a, b, "L", 0.002 * k, -0.004 * k, 0, 0, 0)
+    _leg(a, b, "R", -0.040 * k, 0.004 * k, 0.004 * k, 52 * k, 60 * k)
+    return b
+
+
+def sniff(a, t):
+    """Pecking about: two quick pecks at the ground, then its head up for a look."""
+    i = t * 8
+    down = _smooth([(0, 1), (1, 0.62), (2, 1), (3, 0.62), (4, 0), (6, 0), (7, 0.7), (8, 1)], i)
+    b = _bird(a, (-0.006 * down, 0, LOW - 0.012 * down), tip(48 * down), 40 * down, turn(30 * (1 - down)) @ tip(74 * down), 4 * down)
+    _legs(a, b, 0.004 * down, 0, -14 * down, 0)
+    return b
+
+
+def scratch(a, t):
+    """Its head bent down to one foot, which goes at its cheek; it stands on the other."""
+    w = _sin(t)
+    b = _bird(a, (-0.004, 0.012, LOW + 0.002), tip(10) @ roll(-6), 34, turn(-14) @ roll(44 - 3 * w) @ tip(20 + 3 * w), 6)
+    _leg(a, b, "L", -0.004, -0.004, 0, 0, 0)
+    _leg(a, b, "R", 0.044 + 0.005 * w, 0.012, 0.074 + 0.006 * _sin(t - 0.25), -60 + 14 * w, -30)
+    _shut(b)
+    return b
+
+
+def shake(a, t):
+    """Every feather up and rattled back into place, head first and tail last, the wings held a little off its sides."""
+    w = lambda lag: _sin(2 * t - lag)
+    b = _bird(a, (0, 0, LOW - 0.008), tip(-4) @ roll(13 * w(0.2)), -16, tip(8) @ roll(34 * w(0)), 8)
+    b.set("tail", b.R["hips"] @ turn(18 * w(0.45)) @ tip(6))
+    for s, k in (("L", 1), ("R", -1)):
+        b.set("fold." + s, b.R["hips"] @ turn(-k * 14) @ roll(k * (14 + 8 * w(0.3))))
+    _legs(a, b, 0, 0, 0, 0)
+    _shut(b)
     return b
 
 
@@ -195,7 +291,9 @@ class Bird(elyra_quadruped.Animal):
             [("socket.top", "head", (0.047, 0, 0.146)), ("socket.middle", "hips", (0.0, 0, 0.078)),
              ("socket.mouth", "head", (0.087, 0, 0.118))])
         self.GAITS = {"hop": Hop(HOP), "fly": None}               # the wings beat by time, not by the ground covered
-        self.POSES = {n: (frames, True, functools.partial(fn, self)) for n, frames, fn in (("hop", 8, hop), ("fly", 8, fly), ("idle", 16, idle))}
+        self.POSES = {n: (frames, True, functools.partial(fn, self)) for n, frames, fn in (
+            ("hop", 8, hop), ("fly", 8, fly), ("idle", 16, idle), ("sit", 8, sit), ("lie", 8, lie), ("curl", 8, curl),
+            ("stretch", 8, stretch), ("sniff", 8, sniff), ("scratch", 4, scratch), ("shake", 8, shake))}
 
     def sculpt(self):
         """(vertices, quads) of all four pieces, in metres."""

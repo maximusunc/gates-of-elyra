@@ -22,7 +22,8 @@ Two steps:
 
 The kind's description is data/rig3d/<kind>.json (the live companion, LiveRig, reads it too). --out DIR writes the sheets there to look at (the default
 is a folder in the system's temp dir); --install writes them over the game's own (its "out", e.g.
-assets/pals/fox_0.png) with their Godot .import sidecars. Requires Pillow and numpy, like the other tools.
+assets/pals/fox_0.png) with their Godot .import sidecars. A kind with "poses" (sitting, lying down, asleep...) gets a
+second sheet per coat, made the same way. Requires Pillow and numpy, like the other tools.
 """
 
 import argparse
@@ -351,6 +352,77 @@ def check_gaits(name, kind, entry):
                              "%.1f px a stride." % (g, action, frames, gait.stride() if gait else 0))
 
 
+def posed(kind):
+    """The kind as its second sheet is baked: its "poses" block over the rest."""
+    p = kind["poses"]
+    tones = {n: dict(t, **p.get("tones", {}).get(n, {})) for n, t in kind["tones"].items()}
+    return dict(kind, tones=tones, out=p["out"], columns=p["columns"], turns=p.get("turns", {}), wrap=p["wrap"])
+
+
+def fold(sheet, wrap, cw, ch, rows):
+    """A wide sheet's columns, `wrap` to a band, each band under the one before (PalSprite.cell_at finds a cell in it)."""
+    bands = -(-(sheet.width // cw) // wrap)
+    out = Image.new("RGBA", (wrap * cw, bands * rows * ch), (0, 0, 0, 0))
+    for b in range(bands):
+        out.paste(sheet.crop((b * wrap * cw, 0, (b + 1) * wrap * cw, rows * ch)), (0, b * rows * ch))
+    return out
+
+
+def make_sheets(kind, kind_json, codes_dir, out_dir, a):
+    """Every coat's sheet of one set of columns, over the game's own (no out_dir) or in out_dir."""
+    if not a.codes:
+        render_codes(kind_json, codes_dir, a.godot)
+    codes_png = os.path.join(codes_dir, a.kind + ".codes.png")
+    meta = json.load(open(os.path.join(codes_dir, a.kind + ".codes.json")))
+    for v, variant in enumerate(kind["variants"]):
+        sheet = bake(codes_png, meta, variant, kind)
+        if "wrap" in kind:
+            sheet = fold(sheet, kind["wrap"], *meta["cell"], len(meta["rows"]))
+        rel = kind["out"] % v
+        if out_dir is None:
+            path = os.path.join(GAME, rel)
+            sheet.save(path)
+            if not os.path.exists(path + ".import"):     # one that's there keeps its uid
+                with open(path + ".import", "w") as f:
+                    f.write(import_text("res://" + rel))
+        else:
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, os.path.basename(rel))
+            sheet.save(path)
+        print("wrote", path, "(%s)" % variant.get("name", v))
+
+
+def measure_poses(name, kind, density):
+    """Writes data/pal_poses.json, so the game needn't read it off the sheets: for each pose it stays in, the empty cell
+    under it in each facing (sheet px), so it's drawn sitting ON the ground, and how high its head is (game px), seen the way its standing height is read (data/pals.json "head_row")."""
+    p = kind["poses"]
+    reg = json.load(open(os.path.join(GAME, "data", "pals.json")))
+    head_row = reg["rows"][reg["species"][name].get("head_row", "down")]
+    sheet = np.asarray(Image.open(os.path.join(GAME, p["out"] % 0)).convert("RGBA"))[..., 3] > 128
+    cw, ch = (int(c) * density for c in kind["cell"])
+    rows, out, col = len(kind["facings"]), {}, 0
+    for action, frames in p["columns"]:
+        if action in p["settles"]:
+            feet, high = [], 0
+            for r in range(rows):
+                cells = [sheet[(r + rows * (c // p["wrap"])) * ch:][:ch, (c % p["wrap"]) * cw:][:, :cw]
+                         for c in range(col, col + frames)]
+                ys = np.nonzero(np.any(cells, axis=(0, 2)))[0]
+                feet.append(int(ch - 1 - ys.max()))
+                if r == head_row:
+                    high = int(ys.max() + 1 - ys.min())
+            out[action] = {"feet": feet, "high": high / density}
+        col += frames
+    path = os.path.join(GAME, "data", "pal_poses.json")
+    every = json.load(open(path)) if os.path.exists(path) else {}
+    every["_comment"] = ("Written by tools/rig3d/bake_pals.py --install, measured off the pose sheets. feet: the empty cell "
+                         "under it in each facing (sheet px); high: how high its head is (game px).")
+    every[name] = out
+    lines = ['\t%s: %s' % (json.dumps(k), json.dumps(every[k])) for k in sorted(every)]
+    with open(path, "w") as f:
+        f.write("{\n" + ",\n".join(lines) + "\n}\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("kind")
@@ -379,26 +451,18 @@ def main():
         kind_json = os.path.join(codes_dir, a.kind + ".json")
         with open(kind_json, "w") as f:
             json.dump(kind, f)
-    if not a.codes:
-        render_codes(kind_json, codes_dir, a.godot)
-    codes_png = os.path.join(codes_dir, a.kind + ".codes.png")
-    meta = json.load(open(os.path.join(codes_dir, a.kind + ".codes.json")))
-
     out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
-    for v, variant in enumerate(kind["variants"]):
-        sheet = bake(codes_png, meta, variant, kind)
-        rel = kind["out"] % v
+    make_sheets(kind, kind_json, codes_dir, out_dir, a)
+    if "poses" in kind:
+        kind = posed(kind)
+        codes_dir = os.path.join(codes_dir, "poses")
+        os.makedirs(codes_dir, exist_ok=True)
+        kind_json = os.path.join(codes_dir, a.kind + ".json")
+        with open(kind_json, "w") as f:
+            json.dump(kind, f)
+        make_sheets(kind, kind_json, codes_dir, out_dir, a)
         if a.install:
-            path = os.path.join(GAME, rel)
-            sheet.save(path)
-            if not os.path.exists(path + ".import"):     # one that's there keeps its uid
-                with open(path + ".import", "w") as f:
-                    f.write(import_text("res://" + rel))
-        else:
-            os.makedirs(out_dir, exist_ok=True)
-            path = os.path.join(out_dir, os.path.basename(rel))
-            sheet.save(path)
-        print("wrote", path, "(%s)" % variant.get("name", v))
+            measure_poses(a.kind, json.load(open(os.path.join(GAME, "data", "rig3d", a.kind + ".json"))), int(kind["density"]))
     if a.install:
         print("Now re-import: godot --headless --path gates-of-elyra --import")
         if a.kind == "fox":

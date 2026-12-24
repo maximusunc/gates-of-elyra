@@ -79,7 +79,7 @@ static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary, col := 0) -
 	var me := ci.get_instance_id()
 	if not e.users.has(me):
 		e.users[me] = true
-	ci.set_meta("redrawn_sheet", key)
+	ci.set_meta("redrawn_pose" if cfg.has("pose") else "redrawn_sheet", key)   # (a companion sitting down keeps the one it walks in)
 	if not e.ready:
 		return []
 	var k := e.out_px / e.px
@@ -299,7 +299,7 @@ func _tidy_up(dt: float) -> void:
 		var e: Entry = _entries[key]
 		for id in e.users.keys():
 			var n := instance_from_id(id) as Node
-			if n == null or String(n.get_meta("redrawn_sheet", "")) != key:
+			if n == null or (String(n.get_meta("redrawn_sheet", "")) != key and String(n.get_meta("redrawn_pose", "")) != key):
 				e.users.erase(id)
 		if not e.users.is_empty():
 			e.idle = 0.0

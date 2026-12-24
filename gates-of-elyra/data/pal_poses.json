@@ -1,0 +1,8 @@
+{
+	"_comment": "Written by tools/rig3d/bake_pals.py --install, measured off the pose sheets. feet: the empty cell under it in each facing (sheet px); high: how high its head is (game px).",
+	"bird": {"sit": {"feet": [14, 14, 14, 11, 10], "high": 10.5}, "lie": {"feet": [13, 13, 13, 9, 8], "high": 9.0}, "curl": {"feet": [13, 13, 12, 9, 8], "high": 9.0}, "scratch": {"feet": [15, 15, 15, 16, 16], "high": 7.5}},
+	"cat": {"sit": {"feet": [9, 10, 12, 14, 15], "high": 18.0}, "lie": {"feet": [9, 10, 13, 12, 14], "high": 12.5}, "curl": {"feet": [16, 17, 17, 17, 16], "high": 7.5}, "scratch": {"feet": [9, 10, 13, 15, 16], "high": 13.0}},
+	"fox": {"sit": {"feet": [10, 11, 11, 9, 10], "high": 16.5}, "lie": {"feet": [7, 9, 13, 8, 7], "high": 13.0}, "curl": {"feet": [14, 14, 14, 14, 15], "high": 8.5}, "scratch": {"feet": [10, 11, 13, 15, 14], "high": 14.0}},
+	"rabbit": {"sit": {"feet": [16, 15, 14, 12, 11], "high": 18.5}, "lie": {"feet": [11, 12, 13, 11, 11], "high": 12.0}, "curl": {"feet": [12, 12, 13, 11, 11], "high": 9.0}, "scratch": {"feet": [12, 12, 14, 15, 14], "high": 11.5}},
+	"wolf": {"sit": {"feet": [10, 11, 14, 11, 11], "high": 18.5}, "lie": {"feet": [7, 8, 13, 11, 9], "high": 16.0}, "curl": {"feet": [18, 18, 18, 18, 17], "high": 9.0}, "scratch": {"feet": [10, 11, 13, 15, 16], "high": 16.5}}
+}

@@ -705,6 +705,7 @@ func _start_play(kind: String) -> void:
 	_act = { "kind": kind, "phase": "listen" if kind == "dive" else "go", "t": 0.0, "spot": spot, "from": c, "hops": 0 }
 	if kind == "shake":
 		_act["phase"] = "shake"
+		kit.companion.show_act("shake")
 	_say("play_" + kind, String((_play.get("lines", {}) as Dictionary).get(kind, "")))
 
 
