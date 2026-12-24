@@ -10,7 +10,9 @@ a=argparse.ArgumentParser(); a.add_argument('work'); a.add_argument('--godot',de
 shutil.rmtree(P,ignore_errors=True); shutil.copytree(GAME,P,ignore=shutil.ignore_patterns('__pycache__')); PUB.mkdir(parents=True,exist_ok=True)
 gd=bp.Godot(a.godot); gd.run(['--path',P,'--import'],cwd=P,check=False)
 seen=bp.audit(gd,P,{'thimblewick':(P/'tests/world_fixtures/thimblewick.json','audit-thimblewick')})['thimblewick']
-keep=lambda f:f in seen or any(f.startswith('res://assets/'+q) for q in ('sprites/ant/','rig3d/player','pals/','fonts/','loading/','sprites/items/','sprites/portal_','shaders')) or f.endswith(('.gdshader','.gdshaderinc'))
+keep=lambda f:not ('/pals/' in f and '@' in f) and (f in seen or any(f.startswith('res://assets/'+q) for q in ('sprites/ant/','rig3d/player','pals/','fonts/','loading/','sprites/items/','sprites/portal_','shaders')) or f.endswith(('.gdshader','.gdshaderinc')))
+for f in (P/'tests/world_fixtures').glob('*.json'):
+    if f.name!='thimblewick.json': f.unlink()          # (this is the copy)
 drop=[]
 for f in sorted((P/'assets').rglob('*')):
     r='res://'+str(f.relative_to(P))
@@ -22,6 +24,10 @@ e=(P/'export_presets.cfg').read_text().replace(',assets/sprites/ant/*',''); e=re
 e=re.sub(r'exclude_filter="(.*)"',lambda m:'exclude_filter="'+(m[1]+',' if m[1] else '')+'tests/*.gd,art-src/*"',e); (P/'export_presets.cfg').write_text(e)
 out=W/'out'; shutil.rmtree(out,ignore_errors=True); out.mkdir(); print(gd.run(['--path',P,'--export-release','Web',out/'index.html'],cwd=P,check=False)[-600:])
 for f in out.glob('index*'):
-    if f.suffix in ('.js','.pck'): shutil.copy(f,PUB/f.name)
+    if f.suffix=='.js': shutil.copy(f,PUB/f.name)
+for f in PUB.glob('*.pck'): f.unlink()
+data=(out/'index.pck').read_bytes(); STEP=5<<20; pieces=[data[i:i+STEP] for i in range(0,len(data),STEP)]     # in small pieces: one lost on the way is fetched again by itself
+for i,b in enumerate(pieces): (PUB/f'garden{i}.pck').write_bytes(b)
 if not (PUB/'index.wasm.gz').exists(): (PUB/'index.wasm.gz').write_bytes(gzip.compress((out/'index.wasm').read_bytes(),9))
-shutil.copy(HERE/'play.html',PUB/'index.html'); print({f.name:f.stat().st_size//1024 for f in sorted(PUB.iterdir())})
+parts=[[f'garden{i}.pck',len(b)] for i,b in enumerate(pieces)]+[['index.wasm.gz',(PUB/'index.wasm.gz').stat().st_size]]
+(PUB/'index.html').write_text((HERE/'play.html').read_text().replace('/*PARTS*/[]',json.dumps(parts)).replace('SIZE_MB',str(round(sum(n for _,n in parts)/1e6)))); print({f.name:f.stat().st_size//1024 for f in sorted(PUB.iterdir())})
