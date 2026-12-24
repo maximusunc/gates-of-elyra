@@ -17,6 +17,7 @@ const HALL_REFRESH := 1.0   # seconds between re-issuing a Paired-Hall plate hol
 const HALL_HOLD := 0.5      # a Paired-Hall plate bears weight only once something has stood on it this long
 const HALL_ON_R := 12.0     # how near the plate's middle our companion must stand for its weight to count
 const HALL_STOP := 3.0      # a hall plate order walks the companion this near the middle (ON it, not beside it)
+const HALL_NEAR := 80.0     # how far outside its walls still counts as being at the hall (its doorways)
 const WEDGE_LEAD := 18.0    # how far behind the companion's feet the wedge trails while it's dragged
 const WEDGE_PUSH_MAX := 9.0 # if a push stalls this long, the wedge finishes sliding onto its plate by itself
 const WEDGE_SLIDE := 60.0   # px/s the wedge slides home by itself after a stalled push
@@ -790,13 +791,14 @@ func _wake_paired_hall(w: Dictionary) -> void:
 	# witness it, a one-shot warm bloom sweeps the screen (fuller/longer with a second pair present).
 	_lift_gloom("paired_hall", 0.12)
 	_lift_gloom("sanctum", 0.04)
-	# Flash only for someone actually AT the hall to witness it — not on a far re-entry sync, and not
-	# jarringly across the map when a friend's pair opens it (the spawn point is ~1340px off).
-	var hall_center := _player.position
-	if w.has("plate_a") and w.has("plate_b"):
-		hall_center = (WorldData.to_vec2(w["plate_a"]) + WorldData.to_vec2(w["plate_b"])) * 0.5
-	if _player.position.distance_to(hall_center) < 900.0:
+	# Flash only for someone actually AT the hall to witness it, not across the map when a friend's pair opens it.
+	if _at_hall(w):
 		_play_waking_flash(present >= 2)
+
+
+## Is the player in the paired ward's room, or in a doorway of it (HALL_NEAR)?
+func _at_hall(w: Dictionary) -> bool:
+	return (w["region_rect"] as Rect2).grow(HALL_NEAR).has_point(_player.position)
 
 
 ## Set the ambient gloom of a named region (used by the Waking to lift the depths once the great door
