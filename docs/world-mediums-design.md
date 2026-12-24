@@ -16,9 +16,11 @@
 - **Drifthallow is a woodblock print**, and bright, and it's built (below).
 - **Stillglass is a glass painting**, and it's built (below).
 - **Ebbmere is watercolour**, and it's built (below).
+- **Hollowsong is chalk pastel on sandpaper**, and it's built (below).
+- **The Maze is an embroidered tapestry**, and it's built (below).
 - **A new rig for the companion is a separate piece of work**, not part of this.
 
-## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere and Hollowsong were asked for, and are built)
+## Proposed (liked as a direction; Underroot, Steamhollow, Drifthallow, Stillglass, Ebbmere, Hollowsong and the Maze were asked for, and are built)
 
 | World | Medium | Why |
 |---|---|---|
@@ -26,7 +28,7 @@
 | Steamhollow | **ink wash, bright (built)** | the mist is bare paper |
 | Underroot | **scratchboard (built)** | light scratched out of the dark |
 | The Ruin | old engraving | a record of something lost |
-| The Maze | embroidered tapestry | the twine, the hedges |
+| The Maze | **embroidered tapestry (built)** | the twine, the hedges |
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | botanical illustration | a garden seen very close |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
@@ -52,6 +54,8 @@ related one.
    each sprite sheet is redrawn on the graphics card, a row of poses a frame, at three times the detail, then kept.
    Walking costs nothing extra, and the cuts belong to the sheet, so they don't crawl. Faces are kept clean, with the
    eyes and mouth left as ink.
+   **The animals' sheets are twice as fine as a game px**, and an ear or an eye is one texel of them, so every medium's
+   shader softens by its `fine` (set by `ScratchLook` for a sheet with a `density`): a new medium must do the same.
 
 ## How Steamhollow does it (ink wash, built)
 
@@ -167,3 +171,101 @@ to the whole world. `docs/worlds/shots/hollowsong/` has the pictures; take them 
 - **Cost** (desktop, software rendering, the same five places): about 39 ms a frame against 44 for the pixel version (one place, the
   tall cliffs of the north rim, 48 against 43), a fifth or so of the draw calls in most places, 25 to 30 MB more graphics
   memory. Not measured on the web build or a phone.
+
+## How the Maze does it (embroidered tapestry, built)
+
+A **mille-fleurs tapestry**, the old kind strewn with little flowers, because the maze is already about thread: judged in one view
+(the gate), then a yes to the whole world. `docs/worlds/shots/maze/` has the pictures; take them again with
+`tests/shot_maze.gd -- <dir> <scenes>`.
+
+- **The cloth:** blue-green woven wool in the corridors, a madder-red panel at the heart, padded hedges worked all over in leaves.
+  Past the last hedge the cloth stops: bare linen, with the rest of the pattern still drawn on it.
+- **Everything is stitches** (`tools/threadart/stitch.py`): a length of wool, round, twisted, lit by which way it lies. Satin,
+  stem and fishbone stitch and French knots are all built from it. Shapes are never filled with flat colour.
+- **Floor and hedges are one shader** (`ThreadGround`, `assets/thread_ground.gdshader`): it is told only which crossings of the
+  maze's grid a hedge joins, so nothing is baked for the maze itself. The flowers lie in blocks drawn once.
+- **Everyone is re-sewn once** (`ScratchLook`, `actor_look.thread`, `assets/thread_actor.gdshader`): each colour's wool lies its own
+  way, and a face is worked finer.
+- **The twine is real twine**, held down by small stitches, still in each person's colour.
+- **The topiary is new**, not the old outlines: a cat and a fox sitting, a rabbit crouched, a bird perched, a wolf standing. Each is
+  built of clipped lumps that catch the light, and goes from neat to ragged as it grows out. They look out at whoever comes.
+- **The hedge's week:** shoots, honeysuckle in bud and in flower and dog-roses, bigger than the old ones so you notice them.
+- **Butterflies** are stitched too (`AmbientLife`'s butterflies can take a `picture`, dyed per butterfly).
+- **Art:** `gates-of-elyra/tools/gen_maze_thread.py` over `tools/threadart/` (name pieces to bake only those), in
+  `assets/sprites/thread/`. The old pixel art is gone; the bag's and the Use button's pictures keep it, and the keepsake at home is
+  unchanged. Every hedge, the way to the heart and every rule are as they were. The light no longer moves through the day, and the
+  drifting pollen, falling leaves and cloud shadows are gone.
+- **Cost** (desktop, software rendering, the same four places): 50 to 53 ms a frame against 57 to 61 for the pixel version, an eighth of
+  the draw calls, about 40 MB more graphics memory. Not measured on the web build or a phone.
+
+## The Ruin, painted by light: THE WHOLE WORLD, and what players get
+
+The owner turned down the engraving (below): it lost the Ruin's dark, moody grey and green, and it showed a pattern in the worlds so
+far: **pixel art with an overlay that changes the texture, not a display of its own**. So a medium now has to decide a world's shapes,
+light, space and movement, and you and your companion are made for that world, not filtered into it.
+
+Of three sketches (carved stone, painted by light, a cutaway) the owner picked **painted by light**, with more detail and deeper darks. A
+test room, then the real Gallery, ran smoothly on their phone, and they asked for the rest. **All of the Ruin is now built:** the wood, the
+broken arch, nine halls and the five side rooms. On 2026-12-24, with the players' 3D model in the
+game, the owner said to put it live: **it's what everyone gets**. The pixel Ruin still runs underneath, and is what you see if its pictures
+can't be fetched.
+
+To see the pixel one: in Developer mode, Menu, Developer, "The Ruin in pixel art" while you're in the Ruin (or start the game with `-- --pixel`).
+Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.gd -- <dir> [scene ...]`.
+
+- **Nothing is drawn; everything is lit.** Each stone keeps only its colour, which way it faces and how high it stands. What each of a
+  room's fixed lights (eight at most: the day, the sky, torches, sconces, the brazier, a Rite's glow) does to it was worked out ahead,
+  one picture a light, and the shader adds them up as the WORLD has them now: a sconce anyone lights lights the room, and the
+  Cistern stays black until its brazier burns.
+- **Two lights move,** and are worked out live: a flame a companion carries (or the mote, or the last Warden's lantern), with real shadows of
+  pillars and people, a friend's too; and the daylight that goes round the Grove.
+- **Standing water is a true mirror** of the wall, the flames and whoever stands by it.
+- **Everyone is a 3D model seen by the same camera**, hidden by whatever stands in front. The animals are the game's own
+  (`art-src/rig3d`). Their sheets have no colours in them, only which PART each bit is, so every coat comes out of one sheet. 
+- **A person is the players' own model**, in their own look: every kind, slider, hairstyle and outfit, running, sitting, fishing. `PlayerSheets`
+  makes them a second sheet in a style called "lit": their plain colours and drawn face in its top half, and in its bottom half which way each
+  bit of them faces, seen by a second camera in the same studio (`PlayerStudio`, `rig3d_person_code.gdshader`). `figure.gdshader` lights them
+  from the two. They keep the proportions and face of the style they chose, but not its lines or patterns (Pixel is drawn as Soft): here the
+  room does the shading. `LitFigure` shows whichever picture `PlayerView` picked. People are drawn 1.3 times their usual size, like the animals.
+- **What moves in play is drawn the same way** (`figures.py`, `PIECES`): the wards' doors, which sink into the floor, the Warren's blocked
+  gaps, plates that go down, the wedge, the lantern, the lilies, the portals.
+- **How it sits in the world:** `LitHalls` (`scripts/presentation/lit_halls.gd`) lies over the whole pixel world, which carries on
+  underneath; each room is a `LitRoom`, one picture with tall walls, so neighbours overlap. **Going from room to room** (2026-12-24): they are
+  drawn in one order that never changes, each blending into the next halfway through the wall between them (`room.gdshader`, `ours`), so a
+  doorway looks the same from both sides and no floor changes as you step through. The room you're in has its back wall drawn once more
+  on top (`LitRoom.stand`); in a doorway one room's wall goes and the next one's comes by how far through you are, never by a timer, and
+  the light on you and your companion passes from room to room the same way (`LitHalls.next_to`, `LitFigure.lit_too`). Pictures are fetched as you come near (a file every few frames)
+  and let go far behind you. `LitFigure` draws each person, companion and thing in place of its own sheet (the `lit_body` meta on their
+  node). Positions, walls, prompts, the companion's mind and the server don't know. The Ruin's director says how bright each light is
+  (`the-ruin.gd`, `_lit_level`).
+- **Making it:** `tools/ruin3d/` (Blender's Python module): `halls.py <out> <room>` and `wood.py <out> <part>` bake a room from the Ruin's own seed
+  (add `look` for one quick picture), `figures.py` the people, animals and pieces, `pack.py` writes `assets/ruin_light/`. A full bake
+  takes 8 to 15 minutes a room. `tools/ruin3d/demo/` builds a page to try it on a phone with no server.
+- **Tests:** `test_lit_room`, `smoke_lit_ruin`.
+- **No chopping there** (the owner's decision): the wood is part of the picture, so the spec says `"chopping": false`.
+- **Known gaps:** what you hold, emotes and gestures are still
+  drawn as elsewhere (a lantern does light the room round you). People's own model is seen from 20 degrees up and the room from 47, so they
+  look a little more upright than the animals.
+- **Cost** (measured on a desktop, at 640x360, walking through all of it): about 0.6 ms of script a frame (3.7 ms in the worst hundredth,
+  as a room's pictures come in); 150 to 180 MB of graphics memory over the pixel Ruin at the worst spot (`GONE` keeps it there: rooms far
+  behind you are let go). All its pictures are about 40 MB to download. The Gallery alone ran at 60 frames a second on the owner's phone;
+  the whole Ruin has not been measured on one.
+- **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
+  the floor; `pack.py` sees to it and `test_lit_room` checks.
+- **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
+  (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
+
+## The Ruin as an old engraving: ONE VIEW, turned down by the owner
+
+One room (the Gallery) is drawn this way, behind the shot script only. The live Ruin is unchanged.
+Pictures: `docs/worlds/shots/the-ruin/etch_one_view.jpg` and `etch_one_view_dark.jpg` (the same room nearly pitch black).
+
+- **There is never a grey:** every shade is cut lines, which swell, cross, or break into dots. Aged paper, sepia-black ink, thin
+  hand-tinted washes a little out of register.
+- **The dark is more lines, and a flame wipes them back to bare paper.** This would replace the Ruin's grey gloom
+  (`MistVeil`, fog `"medium": "etch"`, `set_gloom`; `assets/etch_dark.gdshader`).
+- **Everyone is cut by the same step** (`ScratchLook`, `actor_look.etch`): full warm colour, lines across clothes and fur, a clean face.
+- Look with `tests/shot_ruin_living.gd -- <dir> etch gallery` (add `dark`). Art: `tools/gen_ruin_etch.py` over `tools/etchart/`.
+- **Cost so far** (desktop, software rendering, four places): 54 to 64 ms a frame against 40 to 48 for the pixel Ruin, and about 53 MB
+  more graphics memory. To be brought down before it goes live.
+- **Not drawn yet:** the other doors, plates, reliefs, ember, brazier, pool, statue, the wood outside, and the small finds on the floor.

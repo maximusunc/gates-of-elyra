@@ -15,7 +15,7 @@ extends RefCounted
 
 enum Stage { OVERGROWN = -1, CRISP = 0, SOFT = 1, SHAGGY = 2 }
 
-## Sprig frames in mz_sprigs.png.
+## Sprig frames in the maze's sprigs picture (tools/threadart/maze.py).
 const SHOOT := 0
 const SHOOT_TALL := 1
 const HONEY_BUD := 2

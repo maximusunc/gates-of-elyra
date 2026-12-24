@@ -57,6 +57,7 @@ class Sheet extends RefCounted:
 	var _ink: PlayerStudio.Ink
 	var _vp: SubViewport
 	var _quad: ColorRect
+	var _turned: ColorRect         # a lit sheet's other half (PlayerStudio)
 	var _has := {}                 # action -> all its pictures are drawn
 	var _hands: PackedVector2Array = []         # per column, per row: their right hand, their left (Vector2.INF: not known)
 	var _dead := false
@@ -65,6 +66,16 @@ class Sheet extends RefCounted:
 	## Is this action ready to be shown? (Until it is, show them standing.)
 	func has(action: String) -> bool:
 		return _has.has(action)
+
+	## Is this column of the sheet drawn yet?
+	func shows(col: int) -> bool:
+		if col == 0 or whole():
+			return done > 0
+		for action: String in _has:
+			var from := plan.column(action)
+			if col >= from and col < from + plan.count(action):
+				return action != "idle"
+		return false
 
 	func whole() -> bool:
 		return done >= plan.shots.size()
@@ -101,7 +112,7 @@ class Sheet extends RefCounted:
 
 
 ## The sheet for this look and style. `size`: "full" (your own), "others", "crowd". `first`: ahead of everyone else's. The
-## caller holds it: release() it when done.
+## caller holds it: release() it when done. `style` "lit": in no style, to be lit by the world (PlayerStudio, LitFigure).
 static func acquire(look: Dictionary, style := "", size := "others", first := false) -> Sheet:
 	var clean := PlayerLook.clean(look)
 	if style == "":
@@ -267,12 +278,15 @@ func _open(s: Sheet, by: PlayerStudio) -> void:
 	var of: Array = s.get_meta("look")
 	s.remove_meta("look")
 	s._ink = by.ink(of[0], of[1])
-	s._vp = PlayerStudio._flat(s.plan.pixels())
+	s._vp = PlayerStudio._flat(s.plan.pixels() * (Vector2i(1, 2) if s._ink.lit else Vector2i.ONE))
 	s._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE      # then never: shots are added to what's there
 	s._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	s._vp.gui_disable_input = true
 	s._quad = by.new_quad(s._ink)
 	s._vp.add_child(s._quad)
+	if s._ink.lit:
+		s._turned = by.new_turned_quad()
+		s._vp.add_child(s._turned)
 	add_child(s._vp)
 	s.texture = s._vp.get_texture()
 	s._hands.resize(s.plan.columns * s.plan.rows.size() * 2)
@@ -331,7 +345,7 @@ func next() -> bool:
 		if s._ink == null:
 			_open(s, by)
 		var shot: Dictionary = job[1]
-		var hands := by.shoot(s._ink, shot, s._quad, s._vp)
+		var hands := by.shoot(s._ink, shot, s._quad, s._vp, s._turned)
 		if s.done == 0:
 			s.anchors = by.heights()
 		if not shot["lying"]:
@@ -355,5 +369,8 @@ func _finish(s: Sheet) -> void:
 	await RenderingServer.frame_post_draw
 	if is_instance_valid(s._quad):
 		s._quad.queue_free()
+	if is_instance_valid(s._turned):
+		s._turned.queue_free()
 	s._quad = null
+	s._turned = null
 	s._ink = null

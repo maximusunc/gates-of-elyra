@@ -1086,6 +1086,8 @@ spec = {
     "regions": regions,
     "bounds": {"min": list(BOUNDS[0]), "max": list(BOUNDS[1])},
     "music": MUSIC,
+    "_chopping_comment": "The Ruin's trees stand in its painted picture (LitHalls), which can't lose one, so no axe works here (Server.Harvest).",
+    "chopping": False,
     "collision": {"tree_radius": 9, "great_tree_radius": 16, "pond_blocks": True, "body_radius": 6, "margin": 2,
                   "kind_radius": {k: kind_r[k] for k in used}},
     "ground_color": [0.16, 0.15, 0.14],

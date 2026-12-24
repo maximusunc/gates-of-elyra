@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev tool: screenshot LIVING IN THE MAZE (docs/worlds/maze.md). Needs a real renderer (not --headless):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_maze.gd -- <out_dir> [scene ...]
-## Scenes: gate (the reel and the board, a friend's twine leading off), topiary (a fresh-clipped fox at a dead end),
+## Scenes: view (the gate, a friend's twine and a clipped fox), shapes (all five animals), bench (sat at the heart), gate (the reel and the board, a friend's twine leading off), topiary (a fresh-clipped fox at a dead end),
 ## shaggy (the same, most of a day on), block (an overgrown one), twine (strands in the corridors), heart (the
 ## Mount, the benches), mount (the view risen from the top), bloom (the hedges at the end of the week), shoots (mid-week).
 ## Add "ui" to keep the HUD.
@@ -57,6 +57,8 @@ func _process(_delta: float) -> bool:
 	var t := _frames - _start
 	if t == SETTLE:
 		_shot(_scenes[_at])
+	if t < SETTLE and _scenes[_at] == "view":
+		_world._companion.position = Vector2(104, 900)
 	if t == SETTLE + 4:
 		if _at + 1 >= _scenes.size():
 			quit(0)
@@ -120,6 +122,20 @@ func _next() -> void:
 		"gate":
 			_twine("friend", "Mossy Wren", 1, _path([Vector2(-27, 905), Vector2(0, 880), Vector2(0, 800), Vector2(0, 700)]))
 			_stand(Vector2(10, 905), Vector2(-14, 930))
+		"view":
+			_twine("friend", "Mossy Wren", 1, _path([Vector2(-27, 905), Vector2(0, 880), Vector2(0, 800), Vector2(0, 700)]))
+			mz._on_world_event("topiary", { "n": 10, "shape": "fox", "by": "friend", "name": "Mossy Wren", "left_ms": 72000000, "life_ms": 72000000 })
+			_world._companion.instruct_form("fox")
+			_stand(Vector2(62, 896), Vector2(104, 900))
+		"shapes":   # the five animals in a row (they never stand like this): every clipping, seen together
+			var k := 0
+			for t in mz.topiary():
+				if k >= 5:
+					break
+				mz._on_world_event("topiary", { "n": k, "shape": ["cat", "fox", "rabbit", "bird", "wolf"][k], "by": "friend", "name": "Mossy Wren", "left_ms": 72000000, "life_ms": 72000000 })
+				(t["view"] as Node2D).position = Vector2(-120 + 60 * k, 60)
+				k += 1
+			_stand(Vector2(0, 90), Vector2(30, 96))
 		"topiary", "shaggy", "block":
 			var s: Dictionary = tops[4]
 			var at := WorldData.to_vec2(s["at"])
@@ -134,6 +150,8 @@ func _next() -> void:
 			_twine("friend", "Mossy Wren", 2, _path([Vector2(0, 700), Vector2(0, 600), Vector2(100, 600), Vector2(100, 500)]))
 			_twine("me", "Me", 4, _path([Vector2(-100, 700), Vector2(-100, 600), Vector2(-200, 600)]), 40)
 			_stand(Vector2(0, 640), Vector2(-20, 650))
+		"bench":
+			_stand(Vector2(82, 102), Vector2(60, 100))
 		"heart":
 			_stand(Vector2(60, 10), Vector2(40, 26))
 		"mount":

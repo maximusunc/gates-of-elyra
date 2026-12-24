@@ -15,6 +15,7 @@ const WALL_H := 48.0
 const ON_WALL := 12.0
 
 var _tex: Texture2D = null
+var _dense := 1.0               # the sheet's texels a game px (HiArt); the index is in game px
 var _frames: Dictionary = {}    # name -> Rect2 in the sheet
 var _reliefs: Dictionary = {}   # prop id -> relief kind
 const _TYPES := { "slab": true, "nook": true, "plate": true, "wedge": true, "mural": true, "carving": true,
@@ -34,6 +35,7 @@ static func load_for(style: ArtStyle) -> RuinArt:
 		return null
 	var art := RuinArt.new()
 	art._tex = load(path)
+	art._dense = 1.0 / HiArt.scale_of(path)
 	for name in parsed.get("frames", {}):
 		var r: Array = parsed["frames"][name]
 		art._frames[name] = Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
@@ -98,7 +100,7 @@ func draw(ca: CanvasItem, it: Dictionary, time: float) -> bool:
 			var head := foot + Vector2(0, -22)
 			if not bool(it.get("cold", false)):
 				var flick := 0.72 + 0.18 * sin(time * 11.0 + p.x) + 0.10 * sin(time * 23.0 + p.y)
-				for k in 3:
+				for k in (3 if _dense == 1.0 else 0):   # (engraved, the light is the dark's lines wiped away: MistVeil)
 					ca.draw_circle(head, (46.0 - float(k) * 13.0) * flick, Color(1.0, 0.7, 0.4, 0.07))
 			_frame_foot(ca, "torch", foot)
 			if not bool(it.get("cold", false)):
@@ -140,7 +142,7 @@ func draw(ca: CanvasItem, it: Dictionary, time: float) -> bool:
 func _frame(ca: CanvasItem, name: String, top_left: Vector2, mod := Color(1, 1, 1)) -> void:
 	var r: Rect2 = _frames.get(name, Rect2())
 	if r.size != Vector2.ZERO:
-		ca.draw_texture_rect_region(_tex, Rect2(top_left.round(), r.size), r, mod)
+		ca.draw_texture_rect_region(_tex, Rect2(top_left.round(), r.size), Rect2(r.position * _dense, r.size * _dense), mod)
 
 
 ## A sprite whose feet are 4 px above its bottom edge, stood with its feet at `foot`.
@@ -161,6 +163,32 @@ func _flame(ca: CanvasItem, base: Vector2, time: float, seed: float, size: float
 	var flick := 0.8 + 0.12 * sin(time * 11.0 + seed * 3.1) + 0.08 * sin(time * 23.0 + seed)
 	var f := sin(time * 9.0 + seed) * 1.4 * size
 	var h := (12.0 + 3.0 * flick) * size
+	if _dense > 1.0:
+		_etched_flame(ca, base, f, h, size)
+		return
 	ca.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0) * size, base + Vector2(4, 0) * size, base + Vector2(f, -h)]), Color(1.0, 0.6, 0.24))
 	ca.draw_colored_polygon(PackedVector2Array([base + Vector2(-2, 0) * size, base + Vector2(2, 0) * size, base + Vector2(f * 0.5, -h * 0.62)]), Color(1.0, 0.86, 0.5))
 	ca.draw_circle(base + Vector2(0, -1), 1.8 * size, Color(1, 0.96, 0.82))
+
+
+## The same flame, engraved: a leaf of bare yellow paper in a contour, a second inside it, and short rays cut round it.
+func _etched_flame(ca: CanvasItem, base: Vector2, lean: float, h: float, size: float) -> void:
+	const INK := Color(0.13, 0.09, 0.075)
+	for i in 9:
+		var a := -PI * 0.5 + (float(i) - 4.0) * 0.42
+		var d := Vector2(cos(a), sin(a))
+		var from := base + Vector2(0, -h * 0.45) + d * (h * 0.78 + (1.5 if i % 2 == 1 else 0.0))
+		ca.draw_line(from, from + d * (4.6 if i % 2 == 0 else 2.6) * size, Color(INK, 0.7), 0.45, true)
+	for k in 2:
+		var s := size * (1.0 if k == 0 else 0.5)
+		var hh := h * (1.0 if k == 0 else 0.55)
+		var pts := PackedVector2Array()
+		for i in 17:   # up one side to the tip and down the other
+			var t := float(i) / 16.0
+			var up := 1.0 - absf(t * 2.0 - 1.0)
+			var side := -1.0 if t < 0.5 else 1.0
+			var wide := 4.4 * s * sin(PI * clampf(0.16 + 0.84 * up, 0.0, 1.0)) * (1.0 - 0.25 * up)
+			pts.append(base + Vector2(side * wide + lean * up * up * (1.0 if k == 0 else 0.6), -hh * up))
+		ca.draw_colored_polygon(pts, Color(0.98, 0.72, 0.30) if k == 0 else Color(1.0, 0.94, 0.70))
+		pts.append(pts[0])
+		ca.draw_polyline(pts, INK if k == 0 else Color(0.62, 0.30, 0.12), 0.7 if k == 0 else 0.4, true)

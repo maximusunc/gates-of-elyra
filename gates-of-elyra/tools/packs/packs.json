@@ -13,6 +13,10 @@
 		"res://assets/sprites/items/*"
 	],
 	"_pin_base_comment": "Shared by design, whatever the audit sees: fonts, the loading screen, the companion body, its 3D models and the shaders that draw them (your own companion can be drawn live in any world), the portals, and every world's own item pictures (assets/sprites/items: they show in the bag and on the hotbar in any world). Also pinned, from data/pals.json: every species the companion can shift into (they re-roll at random, so a world's audit can't tell which it will meet).",
+	"listed": { "the-ruin": ["res://assets/ruin_light/*"] },
+	"_listed_comment": "Art a world loads bit by bit as you walk about, so standing where you arrive for a moment (the audit) sees only some of it: all of it goes in packs of that world's own (<world>-more-1, -2, ...), after the ones it was measured to need. The Ruin painted by light: if any of them can't be fetched you get the pixel Ruin, whose art is in the measured pack; that is told by its .json files, so those go in the last.",
+	"listed_pack_mb": 8,
+	"_listed_pack_mb_comment": "About how big one of those may be. The game gives each download a minute (AssetPacks.REQUEST_TIMEOUT), and a phone on a poor connection gets some 8 MB in that; what has arrived is kept if a later one fails.",
 	"kit_max_worlds": 3,
 	"_kit_comment": "Art loaded by 2..kit_max_worlds non-base worlds goes in one shared 'kit' pack they all depend on, instead of being duplicated in each. Art used by more worlds than that is general-purpose, so it joins the base."
 }

@@ -17,6 +17,8 @@ uniform float shines = 0.0;                // hair
 uniform float limb = 0.0;
 uniform float hidden = 0.0;                // the model's own eyes, mouth and blush: the smooth styles draw theirs
 uniform float room = 1.0;                  // how wide a picture is: five stand side by side, and a long tail mustn't reach into the next
+// A second camera, seeing layer 2 as well, asks something else of the same people at the same moment: which way each texel FACES
+// (right, up, toward us: 0.3 + 0.7 each), for a world that lights them itself (PlayerStudio's "lit" sheets).
 varying float toward;
 varying float aside;
 
@@ -31,6 +33,9 @@ void fragment() {
 		discard;
 	}
 	vec3 n = normalize(NORMAL);
+	if ((CAMERA_VISIBLE_LAYERS & 2u) != 0u) {
+		ALBEDO = vec3(0.3) + 0.7 * (n * 0.5 + 0.5);
+	} else {
 	float shaded = n.x * light_far.x - n.y * light_far.y > shade_from ? 1.0 : 0.0;
 	float special = 0.0;
 	if (shines > 0.5 && dot(n, vec3(-0.30, 0.86, 0.41)) > 0.90 && dot(n, vec3(-0.05, 0.62, 0.78)) < 0.90) {
@@ -41,4 +46,5 @@ void fragment() {
 	}
 	float d = clamp((-VERTEX.z - 18.5) / 3.0, 0.0, 0.9999) * 128.0;
 	ALBEDO = vec3(0.3) + 0.7 * vec3((part * 2.0 + shaded) / 64.0, floor(d) / 128.0, (floor(fract(d) * 32.0) * 2.0 + special) / 64.0);
+	}
 }

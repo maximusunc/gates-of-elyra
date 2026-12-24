@@ -24,6 +24,8 @@ var on := false
 var debug_readout := false
 var inside_view := false
 var companion_drawn := ""
+## The Ruin in its older pixel art instead of painted by light (LitHalls): remembered only while dev mode is on.
+var pixel_ruin := false
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 	debug_readout = bool(s.get("dev_debug_readout", false))
 	inside_view = bool(s.get("dev_inside_view", false))
 	companion_drawn = str(s.get("dev_companion_drawn", ""))
+	pixel_ruin = bool(s.get("dev_pixel_ruin", false))
 
 
 func set_on(value: bool) -> void:
@@ -71,6 +74,14 @@ func remember_companion_drawn(how: String) -> void:
 	_save()
 
 
+## The Ruin was put back in pixel art, or in its new light, by hand; remember it (only while dev mode is on).
+func remember_pixel_ruin(value: bool) -> void:
+	if not on or value == pixel_ruin:
+		return
+	pixel_ruin = value
+	_save()
+
+
 ## Load-modify-save, so the other keys kept in settings.json (volume, Ohmstead bests) are untouched.
 func _save() -> void:
 	var s := SaveStore.load_json(SETTINGS_PATH)
@@ -78,4 +89,5 @@ func _save() -> void:
 	s["dev_debug_readout"] = debug_readout
 	s["dev_inside_view"] = inside_view
 	s["dev_companion_drawn"] = companion_drawn
+	s["dev_pixel_ruin"] = pixel_ruin
 	SaveStore.save_json(SETTINGS_PATH, s)

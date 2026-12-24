@@ -11,6 +11,7 @@ uniform vec2 src_origin = vec2(0.0);     // where the sheet starts in src, texel
 uniform vec2 src_cell = vec2(32.0);      // one cell, texels of the sheet
 uniform float px = 1.0;                  // texels of the sheet a game px (1: pixel art, 2: a smooth sheet)
 uniform float out_px = 3.0;              // texels a game px drawn here
+uniform float fine = 1.0;                // the size of its smallest marks, game px (a finer sheet, an animal's: 0.5)
 uniform float neck = -1.0;               // game px from the cell's top to the shoulders (above: a face; -1: none)
 uniform vec3 ink = vec3(0.035, 0.035, 0.05);
 uniform vec3 rim_color = vec3(1.0, 0.955, 0.86);
@@ -33,6 +34,7 @@ float luma(vec3 c) {
 }
 
 void fragment() {
+	float r = px * fine;                        // how far things are softened, texels of the sheet
 	vec2 ocell = src_cell / px * out_px;
 	vec2 id = floor(pos / ocell);
 	vec2 g = (pos - id * ocell) / out_px;          // where in the cell, game px
@@ -42,8 +44,8 @@ void fragment() {
 	#define TAP(q) ((q.x < 0 || q.y < 0 || q.x > last.x || q.y > last.y) ? vec4(0.0) : texelFetch(src, base + q, 0))
 
 	// the smooth silhouette, and a slightly wider one for the black round it
-	float s1 = 0.62 * px;
-	float s2 = 1.05 * px;
+	float s1 = 0.62 * r;
+	float s2 = 1.05 * r;
 	float a1 = 0.0;
 	float a2 = 0.0;
 	float w1 = 0.0;
@@ -69,7 +71,7 @@ void fragment() {
 			float e3 = c.a * exp(-dd * 2.4);
 			soft += c.rgb * e3;
 			softw += e3;
-			float e4 = c.a * exp(-dd / (8.0 * px * px));
+			float e4 = c.a * exp(-dd / (8.0 * r * r));
 			wide += c.rgb * e4;
 			widew += e4;
 		}
@@ -85,7 +87,7 @@ void fragment() {
 		// spot, so its steps turn into clean curved edges
 		vec3 col = soft / max(softw, 0.0001);
 		float share = 1.0;
-		if (px < 1.5) {
+		if (r < 1.5) {
 			vec4 cs[9];
 			float ws[9];
 			float total = 0.0;
@@ -117,7 +119,7 @@ void fragment() {
 			float an = float(i) * 0.5236;
 			vec2 dir = vec2(cos(an), sin(an));
 			for (int k = 1; k <= 3; k++) {
-				ivec2 q = ivec2(floor(t + dir * float(k) * 1.45 * px));
+				ivec2 q = ivec2(floor(t + dir * float(k) * 1.45 * r));
 				n -= dir * TAP(q).a * (1.2 - 0.25 * float(k));
 			}
 		}
@@ -131,9 +133,11 @@ void fragment() {
 		vec2 along = vec2(-nd.y, nd.x);
 		along *= along.y < 0.0 ? -1.0 : 1.0;
 		along = normalize(mix(vec2(0.22, 1.0), along, smoothstep(0.15, 0.6, len)));
+		bool small = fine < 0.9;       // an animal: finer cuts, not so deep, so its face and its own stripes read
+		float cw = small ? 0.40 : 0.62;
 		float v = 0.0;
 		for (int k = -6; k <= 6; k++) {
-			vec2 h = (g + along * float(k) * 0.55) / 0.62;      // (cuts about two thirds of a game px wide)
+			vec2 h = (g + along * float(k) * (small ? 0.36 : 0.55)) / cw;      // (cuts about two thirds of a game px wide)
 			vec2 c = floor(h);
 			vec2 f = smoothstep(0.0, 1.0, h - c);
 			v += mix(mix(hash(c + 3.0), hash(c + vec2(4.0, 3.0)), f.x), mix(hash(c + vec2(3.0, 4.0)), hash(c + 4.0), f.x), f.y);
@@ -143,7 +147,7 @@ void fragment() {
 
 		float l = luma(col);
 		vec3 bright = min(vec3(1.0), col * 1.25 + 0.05);
-		vec3 dim = col * under;
+		vec3 dim = col * (small ? 0.62 : under);
 		if (l < 0.17) {      // a dark line stays black; a dark coat takes a few cool cuts
 			bright = col + vec3(0.17, 0.18, 0.23);
 			cut *= smoothstep(0.72, 0.95, share) * 0.8;
@@ -153,12 +157,13 @@ void fragment() {
 		// a face, and any small mark (an eye, a nose, a stripe), is kept clean
 		float clean = neck > 0.0 ? 0.74 * (1.0 - smoothstep(neck - 1.5, neck + 0.5, g.y)) : 0.0;
 		clean = max(clean, 0.55 * (1.0 - smoothstep(0.55, 0.85, share)));
+		clean = max(clean, small ? 0.22 : 0.0);
 		body = mix(body, l < 0.17 ? ink : col, clean);
 		// a face is read by its eyes and mouth: they are drawn as they are, a little darker, with no cuts across them
-		if (neck > 0.0 && g.y < neck) {
+		if (small || (neck > 0.0 && g.y < neck)) {
 			vec3 plain = soft / max(softw, 0.0001);
 			float mark = luma(wide / max(widew, 0.0001)) - luma(plain);
-			body = mix(body, plain * (1.0 - 0.75 * smoothstep(0.12, 0.45, mark)), smoothstep(0.04, 0.12, mark) * smoothstep(0.75, 0.95, a2));
+			body = mix(body, plain * (1.0 - 0.75 * smoothstep(0.12, 0.45, mark)), smoothstep(0.04, 0.12, mark) * smoothstep(0.75, 0.95, a2) * (small ? smoothstep(0.84, 0.97, a1) : 1.0));
 		}
 		// the broken rim of light
 		float band = smoothstep(0.50, 0.58, a1) * (1.0 - smoothstep(0.70, 0.80, a1));

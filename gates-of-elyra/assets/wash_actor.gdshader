@@ -11,6 +11,7 @@ uniform vec2 src_origin = vec2(0.0);
 uniform vec2 src_cell = vec2(32.0);
 uniform float px = 1.0;                  // texels of the sheet a game px
 uniform float out_px = 3.0;              // texels a game px drawn here
+uniform float fine = 1.0;                // the size of its smallest marks, game px (a finer sheet, an animal's: 0.5)
 uniform float neck = -1.0;               // game px from the cell's top to the shoulders (-1: no face)
 uniform vec3 ink = vec3(0.17, 0.13, 0.20);
 uniform vec3 paper = vec3(0.990, 0.976, 0.942);
@@ -39,6 +40,7 @@ float luma(vec3 c) {
 }
 
 void fragment() {
+	float r = px * fine;                        // how far things are softened, texels of the sheet
 	vec2 ocell = src_cell / px * out_px;
 	vec2 id = floor(pos / ocell);
 	vec2 g = (pos - id * ocell) / out_px;
@@ -47,8 +49,8 @@ void fragment() {
 	ivec2 last = ivec2(src_cell) - 1;
 	#define TAP(q) ((q.x < 0 || q.y < 0 || q.x > last.x || q.y > last.y) ? vec4(0.0) : texelFetch(src, base + q, 0))
 
-	float s1 = 0.62 * px;
-	float s2 = 1.15 * px;
+	float s1 = 0.62 * r;
+	float s2 = 1.15 * r;
 	float a1 = 0.0;
 	float a2 = 0.0;
 	float w1 = 0.0;
@@ -79,23 +81,23 @@ void fragment() {
 			a1 += c.a * e1;
 			w1 += e1;
 			a2 += c.a * e2;
-			vec2 d3 = d - vec2(1.25, 1.75) * px;
-			float e7 = exp(-dot(d3, d3) / (3.4 * px * px));
+			vec2 d3 = d - vec2(1.25, 1.75) * r;
+			float e7 = exp(-dot(d3, d3) / (3.4 * r * r));
 			a3 += c.a * e7;
 			w3 += e7;
 			w2 += e2;
-			lean -= d * c.a * exp(-dd / (3.2 * px * px));
+			lean -= d * c.a * exp(-dd / (3.2 * r * r));
 			float e3 = c.a * exp(-dd * 2.6);
 			soft += c.rgb * e3;
 			softw += e3;
-			float e4 = c.a * exp(-dd / (7.0 * px * px));
+			float e4 = c.a * exp(-dd / (7.0 * r * r));
 			wide += c.rgb * e4;
 			widew += e4;
 			float is_line = 1.0 - smoothstep(0.09, 0.17, luma(c.rgb));
-			float e5 = c.a * (1.0 - is_line) * (exp(-dd / (blend * px * px)) + 0.004 * exp(-dd / (3.0 * px * px)));
+			float e5 = c.a * (1.0 - is_line) * (exp(-dd / (blend * r * r)) + 0.004 * exp(-dd / (3.0 * r * r)));
 			fill += c.rgb * e5;
 			fillw += e5;
-			float e6 = exp(-dd / (0.42 * px * px));
+			float e6 = exp(-dd / (0.42 * r * r));
 			dark += is_line * c.a * e6;
 			darkw += e6;
 		}
@@ -107,7 +109,7 @@ void fragment() {
 	if (a2 < 0.02) {
 		COLOR = vec4(0.0);
 	} else {
-		vec2 nd = lean / max(length(lean), 3.5 * px * px * px);                  // out of the shape here, smoothly
+		vec2 nd = lean / max(length(lean), 3.5 * r * r * r);                  // out of the shape here, smoothly
 		float facing = dot(nd, normalize(vec2(-0.5, -0.86)));       // 1: toward the light
 		// clear colour, as strong as the sheet's own
 		vec2 gg = g + id * vec2(7.0, 37.0);
@@ -117,13 +119,13 @@ void fragment() {
 		// near the edge the sheet has only its own outline to give: the colour is taken from a little further in
 		vec3 inward = vec3(0.0);
 		float inw = 0.0;
-		vec2 from = t - nd * 1.25 * px;
+		vec2 from = t - nd * 1.25 * r;
 		for (int y = -2; y <= 2; y++) {
 			for (int x = -2; x <= 2; x++) {
 				ivec2 q = ivec2(floor(from)) + ivec2(x, y);
 				vec4 c = TAP(q);
 				vec2 d = vec2(q) + 0.5 - from;
-				float w = c.a * (0.02 + smoothstep(0.09, 0.17, luma(c.rgb))) * exp(-dot(d, d) / (0.8 * px * px));
+				float w = c.a * (0.02 + smoothstep(0.09, 0.17, luma(c.rgb))) * exp(-dot(d, d) / (0.8 * r * r));
 				inward += c.rgb * w;
 				inw += w;
 			}

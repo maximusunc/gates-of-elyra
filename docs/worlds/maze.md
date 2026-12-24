@@ -10,8 +10,9 @@
 > (`scripts/presentation/mechanics/worlds/maze.gd`) and its views (`maze_views.gd`), over the pure `MzMaze`
 > (`scripts/world/mz_maze.gd`), with a server hook for what is shared (`server/lib/server/worlds/maze.ex`). Layout, words
 > and numbers are the spec's `mz_life` block, written by `tools/generate_maze.py` (the hedges, the route to the heart, the
-> goal and the secret are unchanged); the art by `gates-of-elyra/tools/gen_maze.py` over `tools/pixelart/maze.py`. Shots
-> in `shots/maze/`.
+> goal and the secret are unchanged); the world is drawn as an embroidered tapestry
+> (`docs/world-mediums-design.md`; `gates-of-elyra/tools/gen_maze_thread.py` over `tools/threadart/`), and the item pictures by
+> `tools/gen_maze.py`. Shots in `shots/maze/`.
 >
 > **The twine.** A wooden reel of garden twine stands by the gate, beside the gardeners' chalk board. At the reel, Use
 > says **Take the twine** (or tap the reel). The end is in your hand, and as you walk it pays out behind you, for
@@ -69,7 +70,7 @@
 >
 > Tests: `test_mz_maze` (with the Elixir twin of `can_clip` held to the same vectors), `smoke_maze_living`,
 > `server/test/maze_living_test.exs`; the existing `smoke_maze` still passes. Look with
-> `tests/shot_maze.gd -- <dir> gate topiary shaggy block twine heart mount bloom shoots flowers` (needs a renderer:
+> `tests/shot_maze.gd -- <dir> view shapes bench gate topiary shaggy block twine heart mount bloom shoots flowers` (needs a renderer:
 > `xvfb-run`).
 
 ## Open for review
