@@ -882,7 +882,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > layout, lore and the secret: `tools/gen_loftreach_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Loftreach").
 
-> **Thimblewick (2026-11):** **a tiny cottage garden** (3200x2400) seen at beetle size: clover leaves for umbrellas, a teacup
+> **Thimblewick (2026-11):** **a tiny cottage garden** (3200x2400) seen at ant size: clover leaves for umbrellas, a teacup
 > for a pond (a gold-rimmed china ring round tea water), flower stalks standing like trees (daisy, poppy, cosmos, dandelion
 > clock, foxglove, bluebell; sunflowers as landmarks), giant props (a coiled hose, a watering can, a dropped button, a tipped
 > pot), a warm late afternoon with butterflies and falling petals; reached through the Gateway (featured). A long

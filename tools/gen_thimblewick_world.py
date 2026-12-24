@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate THIMBLEWICK, the tiny cottage garden, as a world spec.
 
-You are the size of a beetle. A clover leaf is an umbrella, a teacup is a pond, the garden fence is a castle
+You are the size of an ant. A clover leaf is an umbrella, a teacup is a pond, the garden fence is a castle
 wall of whitewashed pickets, a dropped button is a landmark. 3200 x 2400, warm, buzzing, oversized; no goal.
 
 Its one SECRET (docs/home-world-and-secrets-design.md, "Thimblewick"): a lost silver thimble behind a gap in
@@ -149,7 +149,7 @@ SPECIAL += [
     prop("seed_packet", "seed_packet", (1180, 850), WHITE, "a seed packet",
          "A seed packet leaning on a stone, its painted flower faded to a rumour. The picture shows something far larger than you've ever seen grow here. Perhaps it is the sunflowers.", tags=["made", "paper"]),
     prop("bottle_cap", "bottle_cap", (-640, 640), WHITE, "a bottle top",
-         "A bottle top, upside down and full of rain: a round pool a hundred beetles could bathe in. A leaf is going round on it, very slowly.", tags=["made", "watery"]),
+         "A bottle top, upside down and full of rain: a round pool a hundred ants could bathe in. A leaf is going round on it, very slowly.", tags=["made", "watery"]),
     prop("dew_1", "dewdrop", (-720, -110), WHITE, "a bead of dew",
          "A bead of dew, big as a beehive, with the whole garden upside down in it. You are in there too, very small.", tags=["watery", "shiny"]),
     prop("dew_2", "dewdrop", (480, 320), WHITE, "a bead of dew",
@@ -687,7 +687,7 @@ ATMOSPHERE = {
     "sparkles": {"count": 160, "colors": [[1.0, 0.96, 0.7], [1.0, 0.9, 0.55]]},
 }
 
-HEADER = ("THIMBLEWICK - a tiny cottage garden, seen at beetle size. A walk-and-wonder world: clover leaves for "
+HEADER = ("THIMBLEWICK - a tiny cottage garden, seen at ant size. A walk-and-wonder world: clover leaves for "
           "umbrellas, a teacup for a pond, tall flowers standing like trees, and a long whitewashed picket fence (one "
           "tree-kind picket every 12 px along y=-700) with a lane behind it that only something small can reach. Eight "
           "regions: Far Side (behind the fence), Clover Commons, Dew Run, Hose Works, Teacup Green, Button Meadow, the "
@@ -798,7 +798,7 @@ out.append('\t"world_id": "thimblewick",')
 # The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
 # (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
 out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["rabbit"]}, separators=(", ", ": ")))
-out.append('\t"intro": %s,' % json.dumps("A garden, and you are the size of a beetle. Clover is an umbrella, a teacup is a pond, and the fence is a castle wall. Nothing needs doing. Look up."))
+out.append('\t"intro": %s,' % json.dumps("A garden, and you are the size of an ant. Clover is an umbrella, a teacup is a pond, and the fence is a castle wall. Nothing needs doing. Look up."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/thimblewick.ogg", "volume_db": -22 },')  # tools/music/scores/thimblewick.score

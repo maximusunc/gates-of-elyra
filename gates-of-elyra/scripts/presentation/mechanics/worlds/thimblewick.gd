@@ -1,6 +1,6 @@
 extends WorldKitDirector
 ## THIMBLEWICK's own director: LIVING IN THE GARDEN (docs/worlds/thimblewick.md). The garden belongs to a house you
-## never see, and you are the size of a beetle in it. Its everyday things keep arriving, giant: something drops over the
+## never see, and you are the size of an ant in it. Its everyday things keep arriving, giant: something drops over the
 ## fence, the tea in the forgotten cup goes on being stirred, the gardener comes round with the watering can, the
 ## dandelions go to seed. Four pieces, from the spec's `thimblewick` block over the pure TwGarden (scripts/world,
 ## tested), with a server hook (Server.Worlds.Thimblewick) for what it must decide:

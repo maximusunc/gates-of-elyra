@@ -255,7 +255,7 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
   (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
 
-## Thimblewick as an ant sees it: ONE VIEW, liked; being tried on a phone
+## Thimblewick as an ant sees it: ONE VIEW, tried on a phone; how to make it more of a place is open
 
 The owner's idea: you're the size of an ant in a giant garden, seen the way an ant would see it, and not another 3D world like the Ruin.
 The live world is unchanged; everything is behind `tests/shot_ant.gd`, which patches the fixture (`-- <folder> <x> <y> [walk=0,-1]`).
@@ -269,7 +269,10 @@ The live world is unchanged; everything is behind `tests/shot_ant.gd`, which pat
 - **You** are redrawn smooth, in your own colours, with the sun behind you (`actor_look.ant`).
 - Art: `tools/gen_thimblewick_ant.py` over `tools/antart/`. It's left out of the web build (`export_presets.cfg`) until the world wears it.
 - **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate.
-- **On the owner's phone:** the first pages closed themselves as the ant's view came up. "Step by step" on the page named the step, and counting draws found it: each plant's ground shadow (`GroundShadows`, in every perspective world) was 7 `draw_circle`s, each a draw call and a buffer, in both ground pictures: 23,000 draws a frame for 1,600 plants. They're one mesh now: about 650 with everything on. (Not yet confirmed on the phone.) Lesson: in anything drawn in number, never `draw_circle`. The page also sets `rendering/gl_compatibility/item_buffer_size` to 2048 and draws at two dots to a point, to hold less memory; the game doesn't.
+- **What the owner said after playing it (2026-12-24):** they like the perspective, it feels like being a tiny ant, and they like the Big
+  lenses. But it's "a weird mix of 3d (you're in the place) and 2d, and they don't quite gel", and they asked whether it should go more 3D,
+  like the Ruin, with the perspective making it different. Also: a companion sent through the fence can't be seen from down here. Both open.
+- **On the owner's phone:** the first pages closed themselves as the ant's view came up. "Step by step" on the page named the step, and counting draws found it: each plant's ground shadow (`GroundShadows`, in every perspective world) was 7 `draw_circle`s, each a draw call and a buffer, in both ground pictures: 23,000 draws a frame for 1,600 plants. They're one mesh now: about 650 with everything on. The owner has since played it on their phone. Lesson: in anything drawn in number, never `draw_circle`. The page also sets `rendering/gl_compatibility/item_buffer_size` to 2048 and draws at two dots to a point, to hold less memory; the game doesn't.
 - **Not known yet:** what it costs on a phone (the eye reads the whole screen back); how the cup's tea leaves and teaspoon work when you
   can't see over the rim; how thick the planting can be before it hides the way.
 

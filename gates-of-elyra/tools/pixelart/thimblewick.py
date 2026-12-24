@@ -1,5 +1,5 @@
 """
-Thimblewick -- a tiny cottage garden, seen at beetle size -- pixel art. Everything is GIANT next to you:
+Thimblewick -- a tiny cottage garden, seen at ant size -- pixel art. Everything is GIANT next to you:
 flower stalks stand like trees, a clover leaf is an umbrella, a teacup is a pond, the garden fence is a
 castle wall of whitewashed pickets, and a dropped button, a coiled hose and a watering can are landmarks.
 
@@ -10,7 +10,7 @@ have, but with its own shapes:
                whole-sprite grass clumps and the fence's pickets (one picket is one "tree": y-sorted, so
                you walk behind the fence; a missing picket is a gap only something small can use);
   * ground  -- the seamless terrain atlas in ground.py's layout (R = shade role, G = accent) with
-               blades, clover and loam sized for a beetle, plus a detail atlas of garden litter;
+               blades, clover and loam sized for an ant, plus a detail atlas of garden litter;
   * water   -- one new ramp for water.py: a cup of tea;
   * props   -- small procedural sprites on Canvas, BASE + optional grayscale TINT, the props.py convention.
 
@@ -404,7 +404,7 @@ KINDS = ground.KINDS
 
 
 def _terrain(kind):
-    """(shade_grid, accent_grid) for one mood of the garden floor, sized for a beetle: grass is a thicket of
+    """(shade_grid, accent_grid) for one mood of the garden floor, sized for an ant: grass is a thicket of
     long blades, the lush kind is clover, the meadow kind is blades with tiny flowers, dirt is loam with
     clods, sand is a gravel path."""
     rng = random.Random("thimblewick-ground-" + kind)

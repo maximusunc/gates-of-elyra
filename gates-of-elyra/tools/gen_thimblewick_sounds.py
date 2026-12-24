@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render Thimblewick's own small sounds (docs/worlds/thimblewick.md, "Sounds for the garden") to short .ogg files in
-assets/audio/. You are beetle-sized in a garden that belongs to a house, and every sound is the garden's or the house's,
+assets/audio/. You are ant-sized in a garden that belongs to a house, and every sound is the garden's or the house's,
 heard from down in the grass:
 
   tw_spoon_<i>.ogg    the teaspoon knocking on the china as it's walked round the cup (a stir)
