@@ -98,7 +98,9 @@ static func _test_states_bundle_decodes_like_single_frames() -> int:
 	var out: Array = NetScript._decode_states([["peer", 12, -3, 1, 0, 40, 8, -1, 0]], "me")
 	var ok: bool = out.size() == 1 and out[0][0] == "peer" and out[0][1] == {
 		"p": Vector2(12, -3), "pf": Vector2(1, 0), "c": Vector2(40, 8), "cl": Vector2(-1, 0) }
-	return _ok(ok, "a states entry decodes to { p, pf, c, cl } Vector2s")
+	var lying: Array = NetScript._decode_states([["peer", 12, -3, 1, 0, 40, 8, -1, 0, null, 2]], "me")
+	return _ok(ok, "a states entry decodes to { p, pf, c, cl } Vector2s") \
+		+ _ok(lying.size() == 1 and lying[0][1].get("cp") == 2, "...and says what the companion is doing with itself")
 
 
 static func _test_states_bundle_skips_self_and_junk() -> int:

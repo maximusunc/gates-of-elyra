@@ -229,7 +229,8 @@ func update(delta: float) -> void:
 		_companion.set_resting(_nap_rest)
 	if bool(r["rest"]):
 		_companion.postpone_form_drift(DRIFT_HOLD)
-	_companion.set_asleep(_gate.is_asleep())
+	if _gate.is_asleep() != was_asleep:   # (likewise: it may have dropped off beside you in your nook)
+		_companion.set_asleep(_gate.is_asleep())
 	_bubble.set_sleep(1.0 if _gate.is_asleep() else 0.0)
 	_bubble.set_dream(1.0 if bool(r["dream"]) or (_shared_tex != null and _gate.is_asleep()) else 0.0)
 	for e in r["events"]:

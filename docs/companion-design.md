@@ -346,7 +346,7 @@ In rough priority order for the cozy stage:
 1. **One mind: feelings, motives, prediction and a model of you** — the direction agreed
    2026-12 (M-1 to M-4); all four are built (M-4 as logic only, with no new art). See the section below.
 2. **A companion that knows you and has its own mind** — eleven proposed items (L-1 to
-   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-6, L-7, A-1, A-2, A-4 and A-5 are built, the rest are open
+   L-11, and A-1 to A-5 of "Being alive"); L-1 to L-3, L-6, L-7, A-1 to A-5 are built, the rest are open
    (L-4 and L-5 are now part of M-3).
 3. **Memory consolidation, networking split, UGC tooling** — deferred infrastructure;
    context only until feel is proven. (Memory is built as L-7.)
@@ -710,8 +710,7 @@ time, while you stand about.
 
 **Not built, and open:**
 - **Carry** and **touch**: nothing in a world can be picked up by it, and both need art.
-- **A sniffing pose.** Sniff is the body standing at the thing with its ears up.
-- **A-3 (small idle acts) and the play want** still need poses.
+- **The play want.** *(A-3 has since given it a sniffing pose, which Sniff now shows, and its small idle acts.)*
 - The eight pieces and their numbers were my choice; they are open to review.
 - Go, call, wait, show is four pieces and chains are three at most, so "fetches you to see
   a thing" only happens for a thing already near you. Raising `max_steps` to 4 would allow
@@ -742,7 +741,7 @@ approached reluctantly. L-9 to L-11 are unchanged and still experimental.
 
 ## ⬜ A companion that knows you and has its own mind (proposed 2026-12)
 
-**Status: L-1, L-2, L-3, L-6, L-7, L-12, L-13 and L-14 are built, and so are A-1, A-2, A-4 and A-5 of "Being alive"
+**Status: L-1, L-2, L-3, L-6, L-7, L-12, L-13 and L-14 are built, and so are A-1 to A-5 of "Being alive"
 (below, after L-15); every other item is open.** The owner chooses which to take, one at a time, before any of it is
 designed in detail. Liked by the owner, not yet asked for: L-9 and L-15.
 
@@ -1437,7 +1436,7 @@ what its eyes are on. **Tests:** `test_companion_alive`.
 - An animal's sprite faces the way it walks, so the wandering gaze only shows while it
   is standing or lying (or in the classic rig's eyes). Turning its head while walking
   needs art (A-3). *(Drawn live from its 3D model, it does: see A-3.)*
-- Lying down reuses the pose made for Dozewood's nap.
+- Lying down reused the pose made for Dozewood's nap. *(It has its own now: A-3.)*
 - A frisk is the only outlet for play.
 - Needs are not saved: every session starts fresh, and a portal hop only tops energy up
   a little.
@@ -1449,19 +1448,44 @@ what its eyes are on. **Tests:** `test_companion_alive`.
 down; the frisk at all, and its size (1.25 turns, 50 to 110 px); 30% nearer after being
 apart; that needs are not saved.
 
-#### A-3 ⬜ Small idle acts
+#### A-3 ✅ How it holds itself, and small idle acts (built 2026-12-24)
 
-Sniff the ground, scratch, stretch, shake, sit, yawn, turn its head, chosen by its needs
-and the place. The expensive one: new poses per animal through the pixel-art pipeline
-(`tools/pixelart/gait.py`). Probably the item that matters most on screen.
+What it does when it isn't going anywhere, in new pictures for all five animals (seven poses each, baked from
+their 3D models; `docs/3d-character-rigs-plan.md`, "Adding a pose later"):
 
-**Partly there (2026-12-21), by another road.** Your own companion can now be drawn live from
-its 3D model, so its pose is worked out as you play instead of drawn ahead
-(`docs/3d-character-rigs-plan.md`, "Drawn live"). It sits when it means to stay, stretches after
-a long rest, turns its head to what its eyes are on, and its ears and tail carry its mood.
-Off for now: the fox has a new model, and its live poses are still to be tuned for it.
-**Still open:** sniffing the ground, scratching, shaking itself and yawning; and choosing these
-by its needs and the place (today they follow from what it's already doing).
+- **It sits** once it has stood about for 2.5 to 5 s, if it means to stay. It turns round only for something it
+  goes on looking at.
+- **It lies down to rest**, by way of sitting. This replaces the squashed, dimmed standing picture. On a chair or a
+  table it sits; under one it lies.
+- **It curls up when it's asleep**: napping in Dozewood, and against your side while you read, knit or watch the
+  night in your nook.
+- **Now and then:** a stretch on getting up from a rest of 14 s or more; a sniff at whatever it has come to look at;
+  and every 30 to 80 s of standing about, scratching its ear (if it's sitting) or a shake. A tired one does those
+  half as often.
+- **The bow** (come and play) is the front-down stretch, done quickly, instead of a crouch.
+
+**The rule:** a pose is only ever a picture. It never moves or delays the companion: the moment it sets off, points,
+listens, or is asked anything, it is on its feet. Going up to it, petting it and its walk to your side are unchanged.
+
+**Friends see it:** which pose it's in goes with where it is (`cp` in the `state` packet, one small number, sent only
+while it isn't on its feet), so there's no new message.
+
+**How it's built:** pure `RestPose` (`scripts/world`) decides from plain facts; `CompanionView._hold` gives it them;
+`PalView.posed` finds the sheet and `PalSprite.draw` shows it. Tuned by `rest_pose` in `data/companion.json`
+(`enabled: false`: it stands and sinks a little, as before). Tests: `test_rest_pose`, `smoke_rest_pose`; look with
+`tests/film_companion.gd -- <world> <animal> <out> <x,y> only=sheet on=it w9,rest16,up,w5`.
+
+**Not done:**
+
+- **A yawn**: the models have no jaw.
+- **The lit Ruin** draws its companions from sheets of its own, which have no such poses: it still sinks a little there.
+- **Shadows on Lanternfold's screen** always show it standing, since the puzzle is read by its shape.
+- Its head doesn't turn by itself, and its ears and tail don't show its mood: only drawing it live does that (off for
+  now: `docs/3d-character-rigs-plan.md`, "Drawn live").
+- The place doesn't choose the act yet (a shake after wading, say).
+
+**Finer choices, open for review:** all the times above; that a bird and a rabbit do the same things as the others;
+that it scratches about twice as often as it shakes.
 
 #### A-4 ✅ Steadier, and a look before it goes (built 2026-12)
 
@@ -1576,7 +1600,7 @@ but the tests: the numbers are first guesses to be felt.
 1. **L-1 Form as feeling.** ✅ Built. Smallest change, most visible, no new saved state.
 2. **L-2 and L-3 together.** ✅ Built. Habit plus heading is what most reads as "it knows me".
 3. **L-7 Memory.** ✅ Built. Favourite places; feeds L-6, L-8 and L-10.
-4. **Being alive: A-1, A-2, A-4 and A-5.** ✅ Built. Then **A-3** (art).
+4. **Being alive: A-1 to A-5.** ✅ Built.
 5. **L-6 Wants** ✅ Built (show and rest; a play want is not).
 6. **L-13 Its own animal** and **L-12 Ways of its own.** ✅ Built.
 7. **L-14 It tries things on you.** ✅ Built. Then **L-9 and L-15**, the other two experiments the owner likes. L-9 needs
@@ -1587,7 +1611,7 @@ Each is a playtest: build one, go and feel it, then choose the next.
 
 ### Questions for the owner
 
-1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1, A-2, A-4, A-5, L-6 and L-12 to L-14 are built too.
+1. ~~Which item first?~~ L-1, L-2, L-3 and L-7 are built. A-1 to A-5, L-6 and L-12 to L-14 are built too.
    Which next?
 2. Is in-character reluctance welcome beyond what Mechanism #2 allows today (L-8)?
 3. ~~May it remember sour moments as well as good ones (L-7)?~~ Yes: mild and fading.

@@ -24,6 +24,13 @@ defmodule Server.WorldStatesTest do
     assert WorldStates.entry("u", %{"p" => [1, 2], "t" => 9}) == ["u", 1, 2, nil, nil, nil, nil, nil, nil, 9]
   end
 
+  test "what the companion is doing goes in an eleventh slot, only while it isn't on its feet" do
+    assert WorldStates.sanitize(%{"p" => [0, 0], "cp" => 2}) == %{"p" => [0, 0], "cp" => 2}
+    for junk <- [0, -1, 16, 2.5, "lie", [2, 3], nil], do: assert(WorldStates.sanitize(%{"p" => [0, 0], "cp" => junk}) == %{"p" => [0, 0]})
+    assert WorldStates.entry("u", %{"p" => [1, 2], "cp" => 3}) == ["u", 1, 2, nil, nil, nil, nil, nil, nil, nil, 3]
+    assert WorldStates.entry("u", %{"p" => [1, 2], "t" => 9, "cp" => 3}) == ["u", 1, 2, nil, nil, nil, nil, nil, nil, 9, 3]
+  end
+
   test "a bundle holds one entry per player" do
     %{s: s} = WorldStates.bundle(%{"a" => %{"p" => [1, 1]}, "b" => %{"p" => [2, 2]}})
     assert Enum.sort(s) == [["a", 1, 1, nil, nil, nil, nil, nil, nil], ["b", 2, 2, nil, nil, nil, nil, nil, nil]]

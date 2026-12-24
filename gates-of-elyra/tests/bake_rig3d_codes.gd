@@ -7,8 +7,9 @@ extends SceneTree
 ##
 ## <kind.json> (data/rig3d/) names the model, the cell size and its density, where the feet stand in the cell, the
 ## camera's elevation, the facings (the model turns; the camera and the light don't; a facing may also turn its head,
-## below, and "turns" says which way a pose is seen instead: {action: {facing: degrees}}) and the columns (actions and their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows)
-## and frame (columns) at K times the sheet's size, and <kind>.codes.json, which says what each tone index in it is.
+## below, and "turns" says which way a pose is seen instead: {action: {facing: degrees}}) and the columns (actions and
+## their frame counts). Writes <out_dir>/<kind>.codes.png, one cell per facing (rows) and frame (columns) at K times the
+## sheet's size, and <kind>.codes.json, which says what each tone index in it is.
 ##
 ## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
 ## from the light), how far it is from the camera, and its weight in the vote down to 1x.

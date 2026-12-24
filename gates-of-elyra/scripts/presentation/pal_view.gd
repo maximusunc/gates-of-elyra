@@ -23,6 +23,7 @@ const REACT_RATE := 5.0
 static var _registry: Dictionary = {}
 static var _head_tops: Dictionary = {}   # species -> top row of the animal in its standing cell (see head_top)
 static var _foot_gaps: Dictionary = {}   # species -> per facing row, the empty cell under its feet (see foot_gaps)
+static var _settled: Dictionary = {}    # data/pal_poses.json
 
 var _tex: Texture2D
 var _fw := 32
@@ -243,8 +244,51 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"rows": reg.get("rows", {}),
 			"idle_cols": int((reg.get("species", {}) as Dictionary).get(species, {}).get("idle_frames", 0)),
 			"idle_fps": float(reg.get("idle_fps", 5.0)),
+			"poses": _poses_of(reg, species, variant),   # posed
 		},
 	}
+
+
+## A species' poses for sheet_info's "poses" key (sitting, lying down, asleep...): { path, wrap, list: pose -> { col,
+## frames, fps, times }, settled: pose -> { feet, high } }, or {} for one with none. The sheet itself isn't loaded until
+## a pose is first drawn (posed), since most animals you pass never sit down.
+static func _poses_of(reg: Dictionary, species: String, variant: int) -> Dictionary:
+	if not bool((reg.get("species", {}) as Dictionary).get(species, {}).get("poses", false)):
+		return {}
+	var path := _sheet_path(reg, species, variant).trim_suffix(".png") + "_poses.png"
+	if not ResourceLoader.exists(path):
+		return {}
+	if _settled.is_empty():
+		_settled = WorldData.load_json("res://data/pal_poses.json")
+	var p: Dictionary = reg.get("poses", {})
+	return { "path": path, "wrap": int(p.get("wrap", 0)), "list": p.get("list", {}), "settled": _settled.get(species, {}), "made": {} }
+
+
+## What to draw for `pose` of the animal whose sheet_info "sheet" this is: { tex, sheet }, or {} if it has no such pose.
+## Made once and kept in the sheet. "head_top" and "feet" are the pose's own, so anchors and emotes follow its head down.
+static func posed(sheet: Dictionary, pose: String) -> Dictionary:
+	var poses: Dictionary = sheet.get("poses", {})
+	if poses.is_empty() or not (poses["list"] as Dictionary).has(pose):
+		return {}
+	var made: Dictionary = poses["made"]
+	if made.has(pose):
+		return made[pose]
+	if not poses.has("tex"):
+		poses["tex"] = load(poses["path"])
+	var own := sheet.duplicate()
+	own.erase("poses")
+	own["pose"] = pose
+	own["pose_col"] = int(poses["list"][pose]["col"])
+	own["pose_frames"] = int(poses["list"][pose]["frames"])
+	own["wrap"] = poses["wrap"]
+	own["wrap_rows"] = (sheet["rows"] as Dictionary).size()
+	var at: Dictionary = poses["settled"].get(pose, {})
+	if not at.is_empty():
+		own["feet"] = at["feet"]
+		var d := float(sheet.get("density", 1))
+		own["head_top"] = (float(sheet["frame"][1]) - float(at["feet"][0])) / d - float(at["high"])
+	made[pose] = { "tex": poses["tex"], "sheet": own }
+	return made[pose]
 
 
 ## The drawable animal forms — each registry species whose sheet(s) actually imported, with how

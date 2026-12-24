@@ -174,6 +174,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
 > then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
 > Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
+>
+> **Its resting poses (2026-12-24, A-3 in `docs/companion-design.md`):** when it isn't going anywhere your companion sits, lies down
+> to rest and curls up asleep (a nap in Dozewood, beside you in your nook), and now and then stretches after a rest, sniffs at
+> something it has come to look at, scratches an ear or shakes itself. **A pose is only ever a picture:** it never moves or delays
+> the companion, and setting off or an order puts it on its feet at once. Pure `RestPose` decides (`CompanionView._hold` feeds it
+> facts; `rest_pose()` says which; `show_act(name)` asks for a small one). The pictures are a second sheet per coat
+> (`<species>_<v>_poses.png`, folded; `poses` in `data/pals.json` and in `data/rig3d/<species>.json`, `data/pal_poses.json` written by
+> `bake_pals.py --install`), found by `PalView.posed` and drawn by `PalSprite.draw`'s `pose`. Friends see it (`cp`, one number in the
+> `state` packet, only while it isn't on its feet; only add to the end of `RestPose.CODES`). The lit Ruin has no such pictures: it sinks
+> a little there, as before. Tuned by `rest_pose` in `data/companion.json` (`enabled: false`). Tests: `test_rest_pose`,
+> `smoke_rest_pose`; look with `tests/film_companion.gd -- ... only=sheet`.
 
 > **Player revamp (2026-12, in progress):** players are drawn from one 3D model (body sliders, layered
 > features, a **kind**: person, critter, dino, alien, robot) in a **style** the player chooses. Soft, Pixel and Button
@@ -302,7 +313,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`wander_min_radius`) and drifts back sooner (`follow_deadzone_bonded`, `comfort_bubble`); fully bonded it is within
 > 120 px about 87% of the time (was 31%). Pure `GaitRough` (A-5), at `CompanionView._apply_movement`, makes its own movement less exact: a beat late
 > off the mark, a pace that drifts, a shallow curve, easing in. Orders and routes round walls are walked exactly. Tuned
-> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`. Still open: small idle acts (A-3, new poses).
+> by `gait`. Both have `enabled: false`. Tests: `test_companion_steady`.
 
 > **Wants of its own (2026-12, L-6 in `docs/companion-design.md`):** a need that has built opens a **want**, a small
 > project it ASKS you along on. **Show:** you have stood about and its curiosity has built; it looks at you, takes a few
@@ -402,7 +413,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > needs you there if you usually come (`come:compose`), and you not coming is let go with no fuss. The brain gathers
 > the targets once a second (`_update_compose`). Planning costs about 3 ms on desktop, only when a need is pressing, at
 > most every 6 s. Tuned by `compose` in `data/companion.json` (`enabled: false` turns it off); the debug readout has a
-> "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces, a sniffing pose, A-3 idle acts.
+> "doing:" line. Tests: `test_companion_composer`. Not built: carry and touch pieces.
 
 > **Your companion, drawn live (2026-12-21; OFF for now):** switched off when the realistic fox came in (the owner's
 > choice), until its live poses are tuned for the new model (`docs/3d-character-rigs-plan.md`, "Drawn live", lists what that

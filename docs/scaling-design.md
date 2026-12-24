@@ -217,7 +217,8 @@ Draw calls are with a renderer (Xvfb, opengl3).
 ### ✅ SC-3 — Batched, compact world ticks *(built 2026-10-31)*
 **What changed:**
 - **The tick:** `Server.World` keeps each player's latest transform. Every 50 ms it broadcasts **one
-  `"states"` bundle** of whoever moved.
+  `"states"` bundle** of whoever moved. (An entry has room for one more number, `cp`, there only while that player's companion
+  is sitting, lying down or asleep.)
 - **Encoded once:** the bundle goes out through `Endpoint.broadcast` on the world's channel topic.
   That's Phoenix's "fastlane": the bundle is JSON-encoded **once** and the same frame goes straight to
   every socket, without passing through each player's channel process.
