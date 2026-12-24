@@ -85,6 +85,8 @@ func setup(world: Node2D, art: CanvasItem, scenery: Node2D, camera: Camera2D, pl
 	_player = player
 	_companion = companion
 	_cfg = ArtStyle.deep_merge(defaults(), spec_view)
+	if _cfg.has("near_fade"):
+		_near_fade = Vector2(float(_cfg["near_fade"][0]), float(_cfg["near_fade"][1]))
 	rig.configure(_cfg)
 	proj.configure(_cfg.get("camera", {}))
 	set_process(false)
@@ -153,6 +155,20 @@ func _view_size() -> Vector2:
 	return _world.get_viewport_rect().size
 
 
+func zoom() -> float:
+	return _zoom()
+
+
+## The layer its ground and sky are drawn on, behind everything that stands (for what floats low over the ground: ScentTrail).
+func ground_layer() -> CanvasLayer:
+	return _layer
+
+
+## The ground's material while it's up (a world with its own `shader` gives it what else it needs).
+func ground_material() -> ShaderMaterial:
+	return _mat
+
+
 func _zoom() -> float:
 	return _camera.zoom.x
 
@@ -217,7 +233,7 @@ func _enable() -> void:
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
-	_mat.shader = SHADER
+	_mat.shader = load(String(_cfg["shader"])) if _cfg.has("shader") else SHADER   # (a world may paint its own ground and sky: Thimblewick)
 	_mat.set_shader_parameter("near_tex", _near.get_texture())
 	_mat.set_shader_parameter("far_tex", _far.get_texture())
 	var sky: Dictionary = _cfg.get("sky", {})
@@ -478,6 +494,7 @@ func _project() -> void:
 	_mat.set_shader_parameter("far_center", ff[0])
 	_mat.set_shader_parameter("far_size", ff[1])
 	_mat.set_shader_parameter("yaw", proj.yaw)
+	_mat.set_shader_parameter("focus", proj.center)
 	_mat.set_shader_parameter("cloud_drift", _cloud_drift)
 	if _day_tint != null:
 		_mat.set_shader_parameter("tint", _day_tint.color)
@@ -641,7 +658,7 @@ func _project_uprights() -> void:
 				# nears, and is gone before it gets there
 				var near := 1.0
 				if me.z > 0.0:
-					near = 1.0 - smoothstep(NEAR_FADE.x, NEAR_FADE.y, s / me.z)
+					near = 1.0 - smoothstep(_near_fade.x, _near_fade.y, s / me.z)
 				if near <= 0.0:
 					RenderingServer.canvas_item_set_transform(n.get_canvas_item(), Transform2D(Vector2.ZERO, Vector2.ZERO, n.position))
 					continue
@@ -736,6 +753,7 @@ func _place_card(n: Node2D, world_pos: Vector2, to_local: Transform2D, me: Vecto
 
 # A tree this many times your own size (on screen) starts to thin out, and is gone at the second.
 const NEAR_FADE := Vector2(1.9, 3.0)
+var _near_fade := NEAR_FADE      # (the view's "near_fade")
 const NEAR_HIDE := 30.0  # (only right at the lens; anything still on screen is drawn)
 const CARD_NEAR := 0.12  # nothing of a card nearer the eye than this share of the focal length is drawn (scale ~8)
 
@@ -781,7 +799,7 @@ func tick_trees(trees: Array, t: float) -> void:
 
 
 # A tree or building standing between the camera and you fades, so it never hides you.
-const FADED := 0.35
+const FADED := 0.35      # (a world where so much grows that ghosts would pile up can say 0: the view's "faded")
 var _faded := {}
 
 
@@ -791,7 +809,7 @@ func _fade_if_in_the_way(n: CanvasItem, pr: Vector3, me: Vector3, near := 1.0) -
 
 ## `near` (0..1) thins a thing close to the lens further, at once (it tracks the camera, it doesn't ease).
 func _fade_to(n: CanvasItem, in_way: bool, near := 1.0) -> void:
-	var want := (FADED if in_way else 1.0) * near
+	var want := (float(_cfg.get("faded", FADED)) if in_way else 1.0) * near
 	var a := n.self_modulate.a
 	if is_equal_approx(a, want):
 		if not in_way and near >= 1.0:

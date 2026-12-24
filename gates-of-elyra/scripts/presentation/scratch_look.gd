@@ -26,7 +26,8 @@ static var _node: ScratchLook = null
 const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res://assets/ink_actor.gdshader",
 	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader",
 	"wash": "res://assets/wash_actor.gdshader", "grit": "res://assets/grit_actor.gdshader",
-	"thread": "res://assets/thread_actor.gdshader", "etch": "res://assets/etch_actor.gdshader" }
+	"thread": "res://assets/thread_actor.gdshader", "etch": "res://assets/etch_actor.gdshader",
+	"ant": "res://assets/ant_actor.gdshader" }
 const BRICKS := "res://assets/brick_actor.gdshader"
 static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []
