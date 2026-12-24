@@ -178,7 +178,7 @@ func _facing() -> Vector2:
 
 
 func _draw() -> void:
-	if not _held:
+	if not _held or has_meta("solid_body"):   # (in a garden in real 3D it's in their hand there: AntGarden)
 		return
 	if _in_hand():
 		_draw_rod_and_line()

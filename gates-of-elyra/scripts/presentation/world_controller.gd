@@ -531,6 +531,7 @@ func _build_world(cached: Dictionary) -> void:
 	_perspective = PerspectiveView.new()
 	_perspective.name = "Perspective"
 	add_child(_perspective)
+	_perspective.spec = data
 	_perspective.setup(self, _world_art, _scenery, _camera, _player, _companion, data.get("view", {}), _style.entity("ambient_life"))
 	_perspective_by_default = PerspectiveView.wants(data) or OS.get_cmdline_user_args().has("--inside")
 	if _perspective_by_default or (DevMode.on and DevMode.inside_view):

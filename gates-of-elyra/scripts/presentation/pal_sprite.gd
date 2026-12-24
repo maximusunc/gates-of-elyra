@@ -37,7 +37,7 @@ const HOVER_Y := 8.0     # with no gaps known, the cell's bottom sits this far b
 ## The origin is the ground point: a standing animal's feet are drawn on it, whatever its size or sheet, so
 ## anything attached to it (a glow, a shadow, a wading line) puts the ground at y = 0 (CharacterAnchors).
 static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictionary) -> void:
-	if tex == null:
+	if tex == null or ci.has_meta("solid_body"):   # (in a garden in real 3D it is the model itself: AntGarden)
 		return
 	var lit: Variant = ci.get_meta("lit_body") if ci.has_meta("lit_body") else null   # a room painted by light draws its own (LitFigure)
 	# Not on its feet: its other sheet (PalView.posed). In a world that redraws everyone it stays standing for the few

@@ -278,7 +278,6 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 		"float": cfg.get("float", {}),
 		"shadow": float(cfg.get("shadow", -1.0)),
 		"small": bool(cfg.get("small", false)),
-		"mipmaps": bool(cfg.get("mipmaps", false)),
 		"see_through": bool(cfg.get("see_through", false)),
 	}
 	cache[kind] = art
@@ -304,8 +303,6 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	elif float(art.get("hd", 0.0)) > 0.0:
 		tree.tex_scale = float(art["hd"])
-		if bool(art.get("mipmaps", false)):
-			tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # fine art seen far off stays steady as you move
 	elif float(art["glow_radius"]) <= 0.0:
 		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tree.glow_y = art["glow_y"]

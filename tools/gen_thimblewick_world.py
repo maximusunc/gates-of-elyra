@@ -783,6 +783,30 @@ SECRET = {
 }
 
 
+# The garden is SEEN in real 3D, from an ant's height (AntGarden, scripts/presentation/ant3d/): everything above is still
+# where it is and what it is; this is only the camera, the lenses of the eye it's seen with, and more little worn
+# trails, so you can find your way through grass taller than you to every corner.
+TRAILS = [
+    [(-150, -640), (36, -652), (330, -640), (560, -600), (636, -655), (900, -630), (1200, -650)],     # along the fence, east
+    [(-150, -640), (-360, -628), (-564, -655), (-860, -620), (-1176, -652)],                          # ...and west
+    [(-110, 560), (60, 430), (190, 330), (270, 240)],                                                  # to the picnic, and the cup beside it
+    [(270, 240), (420, 270), (640, 170), (780, 20), (840, -60)],                                       # on to the watering can
+    [(780, 20), (930, 150), (1000, 290), (1150, 330)],                                                 # the hose, the tipped pot
+    [(1150, 330), (1210, 560), (1120, 760), (860, 850), (420, 900), (0, 900)],                         # and home by the seed packet
+    [(-30, 780), (-330, 800), (-640, 720), (-900, 760)],                                               # the lost button
+    [(-900, 760), (-1080, 430), (-1040, 60), (-1130, -300), (-1176, -652)],                            # Peg Corner, and up the west side
+    [(-380, -150), (-700, -110), (-1040, 60)],
+    [(560, -600), (575, -480), (612, -350), (560, -190), (470, 60), (420, 270)],                       # from the red cotton down to the lawn
+]
+VIEW = {
+    "projection": "perspective", "solid": True,
+    "camera": {"lens": 180, "height": 27, "back": 104, "pitch_deg": 0, "shift": 26, "far": 1000},
+    "linger_camera": {"height": 20, "back": 92, "pitch_deg": 0, "shift": 26, "far": 1000},
+    "eye": {"round_us": 110, "clear": [185, 330]},
+    "trails": TRAILS,
+}
+
+
 def line(obj):
     return "\t\t" + json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
@@ -807,6 +831,7 @@ out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_bl
 out.append('\t"ground_color": [0.46, 0.62, 0.28],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
+out.append('\t"view": %s,' % json.dumps(VIEW, indent="\t").replace("\n", "\n\t"))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
 out.append('\t"companion_spawn": %s,' % json.dumps(COMPANION_SPAWN))
 out.append('\t"ponds": [\n%s\n\t],' % block(PONDS))

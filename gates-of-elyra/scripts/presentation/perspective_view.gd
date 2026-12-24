@@ -23,6 +23,7 @@ extends Node
 ## drawing, so the transforms set there are what gets drawn.
 
 const SHADER := preload("res://assets/perspective_ground.gdshader")
+const SOLID := "res://scripts/presentation/ant3d/ant_garden.gd"      # (by name: it needs the directors, which need the game running)
 const DEFAULTS_PATH := "res://data/view.json"
 const FLAT_LAYER := 2
 const PAST_EDGE := 2600.0
@@ -34,6 +35,8 @@ static var active: PerspectiveView
 ## (the joystick moves you relative to the screen). 0 whenever no perspective view is on.
 static var view_yaw := 0.0
 
+## The world's whole spec, for one drawn in real 3D (AntGarden).
+var spec: Dictionary = {}
 var proj := ViewProjection.new()
 var rig := ViewRig.new()
 ## Timings (usec) of the last frame's projection pass, for measuring.
@@ -62,6 +65,7 @@ var _day_tint: CanvasModulate
 var _static_shadows: GroundShadows
 var _actor_shadows: GroundShadows
 var _cloud_speed := 0.0
+var _garden: Node3D                # a world in real 3D (AntGarden), in place of all the painted parts below
 var _cloud_drift := 0.0
 
 
@@ -85,8 +89,6 @@ func setup(world: Node2D, art: CanvasItem, scenery: Node2D, camera: Camera2D, pl
 	_player = player
 	_companion = companion
 	_cfg = ArtStyle.deep_merge(defaults(), spec_view)
-	if _cfg.has("near_fade"):
-		_near_fade = Vector2(float(_cfg["near_fade"][0]), float(_cfg["near_fade"][1]))
 	rig.configure(_cfg)
 	proj.configure(_cfg.get("camera", {}))
 	set_process(false)
@@ -159,16 +161,6 @@ func zoom() -> float:
 	return _zoom()
 
 
-## The layer its ground and sky are drawn on, behind everything that stands (for what floats low over the ground: ScentTrail).
-func ground_layer() -> CanvasLayer:
-	return _layer
-
-
-## The ground's material while it's up (a world with its own `shader` gives it what else it needs).
-func ground_material() -> ShaderMaterial:
-	return _mat
-
-
 func _zoom() -> float:
 	return _camera.zoom.x
 
@@ -206,7 +198,15 @@ func _new_flat(size: Vector2i) -> Array:
 	return [sub, cam]
 
 
-func _enable() -> void:
+## A world in real 3D (AntGarden): its flat layer isn't drawn at all, nor anything standing on it.
+func _enable_solid() -> void:
+	_art.visible = false
+	_garden = load(SOLID).new()
+	add_child(_garden)
+	_garden.setup(self, _world, _scenery, spec, _cfg)
+
+
+func _enable_flat() -> void:
 	var vp := _world.get_viewport()
 	var n := _new_flat(_vec2i(_cfg.get("near_tex", [1024, 512])))
 	_near = n[0]
@@ -233,7 +233,7 @@ func _enable() -> void:
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
-	_mat.shader = load(String(_cfg["shader"])) if _cfg.has("shader") else SHADER   # (a world may paint its own ground and sky: Thimblewick)
+	_mat.shader = SHADER
 	_mat.set_shader_parameter("near_tex", _near.get_texture())
 	_mat.set_shader_parameter("far_tex", _far.get_texture())
 	var sky: Dictionary = _cfg.get("sky", {})
@@ -253,6 +253,12 @@ func _enable() -> void:
 	_cloud_speed = float(backdrop.get("cloud_drift", 0.0))
 	rect.material = _mat
 	_layer.add_child(rect)
+
+
+func _enable() -> void:
+	proj.center = _player.position
+	if not bool(_cfg.get("solid", false)):
+		_enable_flat()
 	# Things that float over the whole world in top-down space and have no perspective form (yet).
 	for nm in ["AmbientLife", "Garlands", "SteamPuffs"]:
 		var ci := _world.get_node_or_null(nm) as CanvasItem
@@ -281,8 +287,11 @@ func _enable() -> void:
 	var ground := _art.get_node_or_null("Ground") as GroundLayer
 	if ground != null:
 		ground.extend(PAST_EDGE)
-	_spawn_life()
 	active = self
+	if bool(_cfg.get("solid", false)):
+		_enable_solid()
+	else:
+		_spawn_life()
 	set_process(true)
 	RenderingServer.frame_pre_draw.connect(_project)
 
@@ -314,6 +323,10 @@ func _disable() -> void:
 			RenderingServer.canvas_item_set_transform((c as Node2D).get_canvas_item(), (c as Node2D).transform)
 		if c is TreeView:
 			(c as TreeView).set_card_quads(PackedVector2Array(), PackedFloat32Array())
+	if _garden != null:
+		_garden.let_go()
+		_art.visible = true
+		_garden = null
 	var ground := _art.get_node_or_null("Ground") as GroundLayer
 	if ground != null:
 		ground.extend(0.0)
@@ -331,9 +344,12 @@ func _disable() -> void:
 	for fl in _flutters:
 		fl.queue_free()
 	_flutters.clear()
-	_near.queue_free()
-	_far.queue_free()
-	_layer.queue_free()
+	for n: Node in [_near, _far, _layer]:
+		if n != null:
+			n.queue_free()
+	_near = null
+	_far = null
+	_layer = null
 
 
 ## A CanvasItem draws in a viewport only if it AND all its parents share a layer with the viewport's cull
@@ -455,6 +471,8 @@ func _follow(delta: float) -> void:
 		proj.center = target
 	else:
 		proj.center = proj.center.lerp(target, 1.0 - exp(-FOLLOW_SPEED * delta))
+	if _garden != null:
+		_garden.steer(proj, delta)
 	_camera.global_position = proj.center
 
 
@@ -480,6 +498,10 @@ func _project() -> void:
 	var zoom := _zoom()
 	var view := _view_size() / zoom
 	ViewCull.override_rect = proj.visible_bounds(view)
+	if _garden != null:
+		_project_uprights()
+		last_project_usec = Time.get_ticks_usec() - t0
+		return
 	var a_near := proj.near_ground(view)
 	var a_focus := proj.back
 	var nf := _fit(_near_cam, _near.size, proj.band(view, a_near, a_focus + float(_cfg.get("near_reach", 220.0))))
@@ -494,7 +516,6 @@ func _project() -> void:
 	_mat.set_shader_parameter("far_center", ff[0])
 	_mat.set_shader_parameter("far_size", ff[1])
 	_mat.set_shader_parameter("yaw", proj.yaw)
-	_mat.set_shader_parameter("focus", proj.center)
 	_mat.set_shader_parameter("cloud_drift", _cloud_drift)
 	if _day_tint != null:
 		_mat.set_shader_parameter("tint", _day_tint.color)
@@ -521,7 +542,7 @@ func _rebuild_items() -> void:
 	_items.clear()
 	for child in _scenery.get_children():
 		var n := child as Node2D
-		if n == null:
+		if n == null or (_garden != null and _garden.mine(n)):
 			continue
 		var flags := 0
 		if n.has_meta("card"):
@@ -658,7 +679,7 @@ func _project_uprights() -> void:
 				# nears, and is gone before it gets there
 				var near := 1.0
 				if me.z > 0.0:
-					near = 1.0 - smoothstep(_near_fade.x, _near_fade.y, s / me.z)
+					near = 1.0 - smoothstep(NEAR_FADE.x, NEAR_FADE.y, s / me.z)
 				if near <= 0.0:
 					RenderingServer.canvas_item_set_transform(n.get_canvas_item(), Transform2D(Vector2.ZERO, Vector2.ZERO, n.position))
 					continue
@@ -753,7 +774,6 @@ func _place_card(n: Node2D, world_pos: Vector2, to_local: Transform2D, me: Vecto
 
 # A tree this many times your own size (on screen) starts to thin out, and is gone at the second.
 const NEAR_FADE := Vector2(1.9, 3.0)
-var _near_fade := NEAR_FADE      # (the view's "near_fade")
 const NEAR_HIDE := 30.0  # (only right at the lens; anything still on screen is drawn)
 const CARD_NEAR := 0.12  # nothing of a card nearer the eye than this share of the focal length is drawn (scale ~8)
 
@@ -799,7 +819,7 @@ func tick_trees(trees: Array, t: float) -> void:
 
 
 # A tree or building standing between the camera and you fades, so it never hides you.
-const FADED := 0.35      # (a world where so much grows that ghosts would pile up can say 0: the view's "faded")
+const FADED := 0.35
 var _faded := {}
 
 
@@ -809,7 +829,7 @@ func _fade_if_in_the_way(n: CanvasItem, pr: Vector3, me: Vector3, near := 1.0) -
 
 ## `near` (0..1) thins a thing close to the lens further, at once (it tracks the camera, it doesn't ease).
 func _fade_to(n: CanvasItem, in_way: bool, near := 1.0) -> void:
-	var want := (float(_cfg.get("faded", FADED)) if in_way else 1.0) * near
+	var want := (FADED if in_way else 1.0) * near
 	var a := n.self_modulate.a
 	if is_equal_approx(a, want):
 		if not in_way and near >= 1.0:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thimblewick, an ant's eye view</title>
-<meta name="claude:search" content="A playable trial of a world of the game Gates of Elyra: one spot of Thimblewick, a cottage garden in real-time 3D at the height of an ant, with towering grass, clover, dew, a cotton reel and a picket fence with a gap your bunny goes through.">
+<meta name="claude:search" content="A playable trial of a world of the game Gates of Elyra: Thimblewick, a cottage garden in real-time 3D at the height of an ant, with towering grass, clover, dew, a cotton reel and a picket fence with a gap your bunny goes through.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <style>
 html,body{margin:0;height:100%;background:#04141c;color:#d8efe4;font:16px/1.5 Georgia,'Times New Roman',serif;overflow:hidden;touch-action:none}
@@ -19,18 +19,18 @@ p{max-width:34em;margin:0 0 10px}
 </head>
 <body>
 <canvas id="canvas" tabindex="0">This needs a browser that can draw with WebGL 2.</canvas>
-<div id="wait" role="status"><h1>Thimblewick, an ant's eye view</h1><p>One small spot, now in real 3D. Walk up the path to the fence, tap the eye at the right to send the bunny through the gap, and stand still to watch it go. The buttons at the top change the lenses.</p><span id="say">About SIZE_MB MB to fetch</span><div id="go"><button data-how="">Start</button><button data-how="steps">Step by step</button></div><div id="bar"><i></i></div></div>
+<div id="wait" role="status"><h1>Thimblewick, an ant's eye view</h1><p>The whole garden, in real 3D. Follow the sandy trails: the great teacup is ahead of you, with a picnic beside it, and the fence is beyond. Tap your bunny and choose Go look near the fence to send it through. Sit on the saucer, fish in the tea, or go and find the watering can, the hose, the tipped flowerpot and the lost button.</p><span id="say">About SIZE_MB MB to fetch</span><div id="go"><button>Start</button></div><div id="bar"><i></i></div></div>
 <script src="index.js"></script>
 <script>
 {
 	const PARTS = /*PARTS*/[];      // [file, bytes]; make_demo.py fills this in
 	const wait = document.getElementById('wait'), say = document.getElementById('say'), bar = document.querySelector('#bar i');
-	let step = 'getting ready', how = '';
+	let step = 'getting ready';
 	// How far it has got, kept on this device: if the phone closes the page on us, the next look at it can say where.
 	const keep = (v) => { try { v ? localStorage.setItem('ant-step', v) : localStorage.removeItem('ant-step'); } catch (e) {} };
-	const reach = (s) => { step = s || 'playing'; keep(s && (how ? 'Step by step: ' : 'Start: ') + s); };
+	const reach = (s) => { step = s || 'playing'; keep(s && s); };
 	window.antStep = (s) => { reach(s); };
-	try { const was = localStorage.getItem('ant-step'); if (was) say.textContent = 'Last time it was closed at "' + was + '". Try Step by step.'; } catch (e) {}
+	try { const was = localStorage.getItem('ant-step'); if (was) say.textContent = 'Last time it was closed at "' + was + '".'; } catch (e) {}
 	const fail = (e) => {
 		say.textContent = 'It stopped while ' + step + ': ' + (e && e.message || e);
 		if (!wait.isConnected) document.body.append(wait);
@@ -92,14 +92,14 @@ p{max-width:34em;margin:0 0 10px}
 		say.textContent = 'Growing the garden (this can take a little while)';
 		bar.style.width = '94%';
 		const last = [];
-		const game = new Engine({ args: how ? ['--', how] : [], canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [], fileSizes: {}, experimentalVK: false,
+		const game = new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [], fileSizes: {}, experimentalVK: false,
 			onPrintError: (...a) => { console.error(...a); last.push(a.join(' ')); },
 			onExit: (code) => fail('it closed itself (' + code + ') ' + last.slice(-2).join(' ')) });
 		await game.startGame();
 		garden = engine_ = null; window.fetch = plain;       // (it has them now)
-				wait.remove();
+		wait.remove();
 	};
-	for (const b of document.querySelectorAll('button')) b.onclick = () => { how = b.dataset.how; start().catch(fail); };
+	for (const b of document.querySelectorAll('button')) b.onclick = () => start().catch(fail);
 }
 </script>
 </body>
