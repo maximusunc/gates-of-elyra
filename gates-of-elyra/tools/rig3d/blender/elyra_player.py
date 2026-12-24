@@ -4,8 +4,8 @@ elyra_rig3d.py's Build player uses it. It borrows the animals' way of posing (el
 person's, with the mannequin's bone names.
 
 They have the PROPORTIONS OF THE GAME'S OWN PLAYER (the owner's choice, 2026-12-23, over a real person's): a big round
-head, a small narrow body, short legs. Every measurement is in the 2D rig's own units (scripts/presentation/rig/rig_person.gd,
-its DEFAULTS look), so the two can be compared number by number: a head 74 in radius, a torso 112, a leg 96, a shoe 16.
+head, a small narrow body, short legs. Every measurement is in the units of the 2D drawing
+that came before it ("the 2D rig" below: rig_person.gd's DEFAULTS look, in the git history), so the two can be compared number by number: a head 74 in radius, a torso 112, a leg 96, a shoe 16.
 f is forward, x to their left, z up from the ground.
 
 The 2D player is drawn straight on and this one is seen from 20 degrees above, which squashes heights a little and

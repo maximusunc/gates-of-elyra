@@ -25,12 +25,12 @@ const K := 4                                              # strip texels a sheet
 const PLACES := 5
 const PX_PER_UNIT := 32.0                                 # the Blender convention
 const FPS := 24.0                                         # Blender's frame rate
-const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the 2D rig's units, in the model's
+const UNIT := 40.0 / 580.0 / PX_PER_UNIT                  # one of the units the player was measured in (580 to a 40 px cell), in the model's
 const HEAD := Vector3(0.0, 284.7 * 1.06, 4.0) * UNIT      # the middle of the head at rest (elyra_player.py: HEAD)
 const MODEL := "res://assets/rig3d/player.glb"
 const FACES := "res://assets/rig3d/player_faces.png"      # the smooth styles' drawn faces (tests/bake_player_faces.gd)
 const PALM := Vector3(0.0, 0.05, 0.0)                     # where a hand closes on something, along its own bone
-const HEAD_TALL := 74.0                                   # from the middle of a head to its top, in the 2D rig's units
+const HEAD_TALL := 74.0                                   # from the middle of a head to its top, in those units
 const FACE_US := 14.0                                     # degrees the drawn face is turned back toward us on a diagonal
 const FACE_LIFT := 14.0                                   # and how much higher it sits, for being seen from above
 const PARTS := 32                                         # the shaders' tables
@@ -111,7 +111,7 @@ static func _mix(a: Color, b: Color, t: float) -> Color:
 	return Color(lerpf(a.r, b.r, t), lerpf(a.g, b.g, t), lerpf(a.b, b.b, t))
 
 
-## A style's colours are a little muted (mixed with paper) or a little stronger (RigCanvas's own rule).
+## A style's colours are a little muted (mixed with paper) or a little stronger (FaceCanvas, which draws the faces, has the same rule).
 static func _toned(c: Color, mute: float) -> Color:
 	if mute > 0.0:
 		return _mix(c, PAPER, mute)
@@ -186,7 +186,7 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 		if style_name == "pixel":
 			style_name = "soft"
 	k.name = style_name
-	k.style = RigParts.style(style_name)
+	k.style = PlayerStyles.style(style_name)
 	k.pixel = style_name == "pixel"
 	for a: PackedVector4Array in [k.fill, k.dark, k.line]:
 		a.resize(PARTS)

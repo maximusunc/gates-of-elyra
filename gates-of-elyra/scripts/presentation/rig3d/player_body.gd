@@ -12,9 +12,9 @@ extends RefCounted
 ## own, named for the look that asks for it ("hair_bun"), and only the ones a look wears are shown (worn). The belly isn't a bone: it's a shape key in the model
 ## ("belly", elyra_player.py), a second place for every vertex that the mesh blends toward.
 ##
-## The numbers are the 2D rig's (RigPerson), so a saved look has the same build either way.
+## The numbers are the 2D drawing's that came before this model, so a look saved then has the same build now.
 
-const UNIT := 40.0 / 580.0 / 32.0        # one of the 2D rig's units, in the model's
+const UNIT := 40.0 / 580.0 / 32.0        # one of the units the player was measured in (580 to a 40 px cell), in the model's
 const ANKLE := 18.0 * 1.06 * UNIT        # how high the ankle is, standing (elyra_player.py: J, STRETCH)
 const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much further out,
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
@@ -89,7 +89,7 @@ static func sizes(look: Dictionary, head_k := 1.0, high_k := 1.0) -> Dictionary:
 	return {
 		"trunk": height, "legs": height * float(look.get("legs_len", 1.0)), "head": float(look.get("head", 1.0)) * head_k,
 		"chest": build, "hips": (46.0 * build + 6.0) / 52.0, "limb": (15.0 * sqrt(build) + 2.0) / 17.0,
-		"wide": RigParts.head_width(String(look.get("head_shape", "round"))),
+		"wide": PlayerStyles.head_width(String(look.get("head_shape", "round"))),
 		"belly": clampf(float(look.get("belly", 0.0)), 0.0, 1.0), "build": build,
 	}
 

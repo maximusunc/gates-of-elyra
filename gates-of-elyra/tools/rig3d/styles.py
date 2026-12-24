@@ -6,7 +6,7 @@ five styles"). Pixel has its own finish (bake_pals.py).
 
 Two steps:
   1. Godot renders the model as FACTS (tests/bake_rig3d_facts.gd), at 4x the sheet's size: which part each texel is, how
-     far away, which way it faces; and the 2D rig's own eyes, mouths and the rest of a face in each style.
+     far away, which way it faces; and the eyes, mouths and the rest of a face as drawn in each style.
   2. This script finishes the facts, once per style, in data/rig/styles.json's own numbers:
        fill     every part its flat colour (a look's; any colour), muted or stronger as the style says
        shade    one flat band down the side away from the light, darker, or in the style's pattern (pencil hatching,
@@ -44,7 +44,7 @@ MOUTH, BLUSH, FRECKLES, NOSE, NOSTRILS, GLASSES = 16, 24, 25, 27, 28, 29
 SIDE, BALL, FLAT, FLAT_SIDE = range(4)     # how a drawing lies: on the side of the head, on the ball of it, on a robot's front, on its side
 MOUTH_AT = {"critter": (62, 25, 106, 42), "dino": (55, 33, 98, 49)}      # on a muzzle: how low, how far out in front of the ball, and from the side
 ROBOT_FRONT = 94                           # how far a robot's flat screens stand from the middle of its head
-TEXELS = 40 / 580 * 2 * 4                  # texels to one of the 2D rig's units
+TEXELS = 40 / 580 * 2 * 4                  # texels to one of the units the player was measured in
 
 LINE, INK, DARK_TO, LIGHT_TO, PAPER = "#33251f", "#141014", "#3b2647", "#fff4d8", "#b9ab96"
 
@@ -58,7 +58,7 @@ LIMBS = [n for n, p in LIVE["parts"].items() if p.get("limb")]
 FAR = 0.22                                 # from the side, the far arm and leg are this much darker
 
 
-# ------------------------------------------------------------------ colours (RigCanvas's own rules)
+# ------------------------------------------------------------------ colours (as PlayerStudio and FaceCanvas do them)
 
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)

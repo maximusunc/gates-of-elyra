@@ -2,7 +2,7 @@ class_name BrickLook
 extends RefCounted
 ## Rebuilds a character sheet out of BRICKS (Clickton, the city made of bricks). A world whose actor_look
 ## carries a `brick` block marks every player and companion node with a `brick_cell` meta
-## (OtherworldLook.apply); the sheet drawers (SpriteActor, PalSprite, CompanionSprite) then draw the brick version of the sheet instead of the raw one.
+## (OtherworldLook.apply); the animals' drawers (PalSprite, CompanionSprite; people's bricks are ScratchLook's) then draw the brick version of the sheet instead of the raw one.
 ##
 ## The picture is cut into small square bricks (`cell` texels, 2 by default) and each brick that is mostly
 ## filled takes ONE colour. It's built to stay STEADY while the figure animates, so the bricks don't churn:
@@ -49,7 +49,7 @@ static func for_actor(ci: CanvasItem, tex: Texture2D, frame: Array = [32, 32], s
 	return brickify(tex, int(ci.get_meta("brick_cell")), float(ci.get_meta("brick_quantize", 0.3)), _frame_size(frame), shrink)
 
 
-## `shrink` (2 for the rig's smooth sheets, drawn at twice the size): the sheet is brought down to game size
+## `shrink` (2 for a sheet drawn at twice the size): the sheet is brought down to game size
 ## first, so the bricks come out the same size as everyone else's and the build does a quarter of the work.
 ## The returned sheet is then at game size: draw it with the frame divided by `shrink` and a scale of 1.
 static func brickify(tex: Texture2D, cell: int = 2, quantize: float = 0.3, frame := Vector2i(32, 32), shrink := 1) -> Texture2D:

@@ -1,8 +1,8 @@
 class_name PlayerFace
 extends RefCounted
 ## What's drawn on the face of a player's 3D model, for a look (docs/player-3d-look-plan.md, step 4): the eyes, the mouth, the
-## nose, the blush, the freckles and the glasses. None of them is modelled. The four smooth styles set small DRAWINGS on the head, the 2D
-## rig's own (assets/rig3d/player_faces.png, baked by tests/bake_player_faces.gd). Pixel sets a few pixels where the model
+## nose, the blush, the freckles and the glasses. None of them is modelled. The four smooth styles set small DRAWINGS on the head
+## (tests/player_faces/face_drawings.gd, baked into assets/rig3d/player_faces.png by tests/bake_player_faces.gd). Pixel sets a few pixels where the model
 ## has a mark: STAMPS, laid out in data/rig3d/player.json ("stamps") as rows of letters, one a pixel.
 ##
 ## This only says which and where; PlayerStudio does it. tools/rig3d/styles.py and bake_pals.py do the same for the scripts.

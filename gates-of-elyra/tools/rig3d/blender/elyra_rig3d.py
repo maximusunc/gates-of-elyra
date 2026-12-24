@@ -86,7 +86,7 @@ SOCKETS = [
 ]
 SOCKET_LEN = 0.04
 
-# Colour regions, with the starter look's colours (RigPerson.DEFAULTS) as their preview.
+# Colour regions, with the starter look's colours (data/rig/options.json, "defaults") as their preview.
 REGIONS = {
     "skin": "#eec3a1",
     "hair": "#7a4a2e",
