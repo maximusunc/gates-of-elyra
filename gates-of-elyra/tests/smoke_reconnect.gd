@@ -38,9 +38,8 @@ func _process(_delta: float) -> bool:
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 		root.add_child(_world)
 		_net.emit_signal("world_spec_unchanged", _router.VALE_ID)
-		return false
-	if _frames == 3:
 		_net.leave()   # no server here: drop the gate's connect attempt so it can't answer mid-test
+		return false
 	if _frames < 8:
 		return false
 	if _wait > 0:
