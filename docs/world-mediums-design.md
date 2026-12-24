@@ -249,7 +249,7 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
 - **Alpha is a number in these pictures** (water, a fourth light), so their import must keep `process/fix_alpha_border=false`, or Godot repaints
   the floor; `pack.py` sees to it and `test_lit_room` checks.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
-  (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...), fetched the first time you go there and kept.
+  (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 
