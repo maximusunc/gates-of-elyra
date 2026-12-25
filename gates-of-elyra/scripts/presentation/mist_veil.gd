@@ -89,6 +89,8 @@ var _gloom := -1.0
 var _dark := Color(0.1, 0.1, 0.12)   # (etch) what is left of the light at full gloom
 var _lamp := 0.0
 var _lamp_target := 0.0
+var _carried := false             # a lantern in our hand
+var _glow := 0.0                  # ...or a glow about us
 var _enabled := true
 var _scratch := false          # "medium": "scratch"
 var _ink: ShaderMaterial = null   # "medium": "ink": what paints the paper over the view
@@ -259,7 +261,14 @@ func _bake_mask(data: Dictionary) -> void:
 ## Whether the player is carrying a lit lantern: it pushes the mist (or the dark) back round them to a much
 ## wider clear circle and lights it lamp-gold, easing in and out over about half a second.
 func set_lantern(on: bool) -> void:
-	_lamp_target = 1.0 if on else 0.0
+	_carried = on
+	_lamp_target = 1.0 if on else _glow
+
+
+## A soft glow about you (food's "glow"): as a lantern, but only `level` (0..1) of the way. The two don't add up.
+func set_glow(level: float) -> void:
+	_glow = clampf(level, 0.0, 1.0)
+	set_lantern(_carried)
 
 
 ## How far the lantern's light has come in, 0..1.
