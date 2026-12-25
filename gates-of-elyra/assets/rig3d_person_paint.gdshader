@@ -6,9 +6,9 @@ render_mode unshaded, blend_disabled;
 // tools/rig3d/check_player.py checks the two agree. Colours come out multiplied by their alpha.
 #include "res://assets/rig3d_person_facts.gdshaderinc"
 uniform sampler2D faces : filter_linear_mipmap, repeat_disable;   // the drawn eyes, mouths and blush, multiplied by alpha
-uniform vec4 fill[32];                     // per part: its colour; alpha, how much nearer than what's behind it gets a line
-uniform vec4 dark[32];                     // ...on the side away from the light
-uniform vec4 ink[32];                      // ...and the line round it
+uniform vec4 fill[40];                     // per part: its colour; alpha, how much nearer than what's behind it gets a line
+uniform vec4 dark[40];                     // ...on the side away from the light
+uniform vec4 ink[40];                      // ...and the line round it
 uniform vec4 glow = vec4(1.0);             // the light on the hair
 uniform vec4 pattern_ink = vec4(0.0);      // instead of `dark`: strokes or dots of this, this strongly
 uniform float dots = 0.0;                  // dots, not strokes
@@ -16,8 +16,8 @@ uniform float weight = 1.0;                // the lines': 0 none, under 0.8 thin
 uniform float tinted = 0.0;                // a line takes the colour of the part it goes round
 uniform float pen = 1.0;                   // how many texels are one of the sheets': a larger picture's lines are as thick on the person
 uniform float sketch = 0.0;                // each line drawn again beside itself, lightly
-uniform vec4 sewn[32];                     // per part, two others it's fixed to: a line between them only where one stands this far clear
-uniform float takes[32];                   // per part, what of the face may be drawn on it: 1 all, 2 the mouth and nose, 4 the glasses (added up)
+uniform vec4 sewn[40];                     // per part, two others it's fixed to: a line between them only where one stands this far clear
+uniform float takes[40];                   // per part, what of the face may be drawn on it: 1 all, 2 the mouth and nose, 4 the glasses (added up)
 uniform float side_on = -1.0;              // which picture is seen from the side
 uniform vec4 far_ink = vec4(0.23, 0.15, 0.28, 0.22);
 // The face: up to eleven drawings a picture. Each: the turn from the picture to the drawings, where the picture's corner falls in

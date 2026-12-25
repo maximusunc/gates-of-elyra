@@ -9,6 +9,7 @@ static func run_all() -> int:
 	fails += _test_layout_matches_the_rules()
 	fails += _test_every_field_is_reachable()
 	fails += _test_setting_fields()
+	fails += _test_only_what_is_owned()
 	print("TestLookEditor: %s" % ("ok" if fails == 0 else "%d failure(s)" % fails))
 	return fails
 
@@ -86,4 +87,23 @@ static func _test_setting_fields() -> int:
 	f += _ok(LookEditor.choice_name({ "names": {} }, "") == "None", "an unnamed empty choice reads None")
 	var from := LookEditor.new({ "hair": "bun", "style": "pixel" })
 	f += _ok(from.look.hair == "bun" and from.look.style == "pixel" and not from.changed(), "an editor starts from a given look")
+	return f
+
+
+## What the Bazaar sells is offered, and kept, only once it's owned.
+static func _test_only_what_is_owned() -> int:
+	var f := 0
+	var none := LookEditor.new()
+	f += _ok(none.offered("hat") == [""], "with nothing bought, no hat is offered")
+	f += _ok(none.offered("top") == ["sweater", "tee", "coat", "dress", "overalls"], "every top there was stays free")
+	f += _ok(none.offered("bottom") == ["trousers", "shorts", "none"], "and every bottom")
+	f += _ok(none.has_locked("hat") and none.has_locked("top") and not none.has_locked("hair"), "which fields have more to be had")
+	none.set_value("hat", "straw")
+	f += _ok(none.look.hat == "", "a hat not owned isn't put on")
+	var some := LookEditor.new({ "hat": "cap", "top": "robe" }, ["hat:cap", "top:robe"])
+	f += _ok(some.look.hat == "cap" and some.look.top == "robe" and not some.changed(), "what's owned is kept")
+	f += _ok(some.offered("hat") == ["", "cap"] and "robe" in some.offered("top") and not "cape" in some.offered("top"), "and offered beside the free ones")
+	f += _ok(some.with_value("hat", "witch").hat == "", "a tile of something else falls back")
+	var look := PlayerLook.drawable({ "hat": "witch", "top": "cape" })
+	f += _ok(look.hat == "witch" and look.top == "cape", "a picture of anyone's look keeps what they wear (the server has judged it)")
 	return f

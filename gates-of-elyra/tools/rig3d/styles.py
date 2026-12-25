@@ -90,6 +90,12 @@ def colour_of(look, what):
         return mix(skin, rgb(DARK_TO), 0.35)
     if what == "ear_in":
         return rgb("#f2a6a0") if look["ear"] == "cat" else mix(rgb(look["skin"]), rgb(DARK_TO), 0.2)
+    if what == "sleeve":      # under a cape, a poncho or a waistcoat the arms are the shirt's
+        return rgb(look["accent" if look["top"] in ("cape", "poncho", "waistcoat") else "top_color"])
+    if what == "hat_fold":
+        return mix(rgb(look["hat_color"]), rgb(DARK_TO), 0.2)
+    if what == "leaf":
+        return rgb("#6f9a4e")
     if what in ("band", "seam"):
         return mix(rgb(look["top_color"]), rgb(DARK_TO), 0.15 if what == "band" else 0.45)
     return rgb("#f2c65a" if what == "gold" else look[what] or "#ffffff")

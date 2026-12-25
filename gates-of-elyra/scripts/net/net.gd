@@ -684,7 +684,7 @@ func look() -> Dictionary:
 func set_look(look_: Dictionary) -> void:
 	if not _can_send():
 		return
-	_push_event("set_look", { "look": PlayerLook.clean(look_) })
+	_push_event("set_look", { "look": PlayerLook.clean(look_, _look_unlocks) })
 
 
 ## Tell the server we finished the salamander hunt, reporting how many of the ten we found. The reward

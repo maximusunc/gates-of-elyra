@@ -20,7 +20,7 @@ var _fine := 0
 
 ## Show this look (in `style`, or its own). The same look again costs nothing.
 func show_look(look: Dictionary, style := "") -> void:
-	var clean := PlayerLook.clean(look)
+	var clean := PlayerLook.drawable(look)
 	var st := style if style != "" else String(clean.get("style", "soft"))
 	var fine := _texels()
 	# the same look at the same sharpness again costs nothing (a resize to a bigger size asks for a sharper one)

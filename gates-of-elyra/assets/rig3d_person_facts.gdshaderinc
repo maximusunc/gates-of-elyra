@@ -3,6 +3,7 @@
 uniform sampler2D code : filter_nearest, repeat_disable;
 uniform vec2 cell = vec2(256.0, 352.0);    // one place in the strip, in texels
 uniform float wide = 1.0;                  // how many places a picture takes (lying across: two)
+uniform int first_mark = 99;               // the first of the model's own marks among the parts (PlayerStudio._dress)
 uniform float cut[5];                      // per picture: how far down it goes (seated with their back to us, less)
 
 struct Fact {
@@ -27,8 +28,9 @@ Fact fact(ivec2 p, ivec4 box) {
 		if (c.a > 0.5) {
 			int what = int((c.r - 0.3) / 0.7 * 64.0 + 0.5);
 			int fine = int((c.b - 0.3) / 0.7 * 64.0 + 0.5);
-			f.part = what / 2;
-			f.marks = what % 2 + fine % 2 * 2;
+			bool mark = what >= first_mark * 2;
+			f.part = mark ? what - first_mark : what / 2;
+			f.marks = (mark ? 0 : what % 2) + fine % 2 * 2;
 			f.far = (floor((c.g - 0.3) / 0.7 * 128.0 + 0.5) + float(fine / 2) / 32.0) / 128.0 * 3.0;
 		}
 	}

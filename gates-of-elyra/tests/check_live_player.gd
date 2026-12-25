@@ -25,7 +25,7 @@ func _run() -> void:
 	for one in job:
 		sheets.append(PlayerSheets.acquire(one.look, one.style, one.get("size", "full")))
 		var f := FileAccess.open(args[0].path_join(String(one.name) + ".colours.json"), FileAccess.WRITE)
-		var colours := PlayerStudio.pixel_colours(PlayerLook.clean(one.look))
+		var colours := PlayerStudio.pixel_colours(PlayerLook.drawable(one.look))
 		for role in colours:
 			colours[role] = "#" + (colours[role] as Color).to_html(false)
 		f.store_string(JSON.stringify(colours))

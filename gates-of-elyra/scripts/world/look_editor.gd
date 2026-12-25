@@ -13,10 +13,13 @@ static var _layout: Dictionary = {}
 var look: Dictionary = {}
 ## The look it started from (so the screen can tell whether anything changed).
 var start: Dictionary = {}
+## What the player owns of the locked things ("hat:straw"): Net.look_unlocks().
+var unlocks: Array = []
 
 
-func _init(from: Dictionary = {}) -> void:
-	look = PlayerLook.clean(from if not from.is_empty() else PlayerLook.starter())
+func _init(from: Dictionary = {}, owned: Array = []) -> void:
+	unlocks = owned.duplicate()
+	look = PlayerLook.clean(from if not from.is_empty() else PlayerLook.starter(), unlocks)
 	start = look.duplicate()
 
 
@@ -45,6 +48,17 @@ static func choices(field: String) -> Array:
 	return (PlayerLook.rules().get("choices", {}) as Dictionary).get(field, [])
 
 
+## The choices of a field this player may make: the free ones, and what they own of the locked ones, in the rules' order.
+func offered(field: String) -> Array:
+	return choices(field).filter(func(v: Variant) -> bool:
+		return not PlayerLook.is_locked(field, String(v)) or "%s:%s" % [field, v] in unlocks)
+
+
+## Whether anything of this field is still to be had in the Bazaar.
+func has_locked(field: String) -> bool:
+	return offered(field).size() < choices(field).size()
+
+
 ## A slider's [low, high] (options.json "sliders").
 static func slider_range(field: String) -> Array:
 	return (PlayerLook.rules().get("sliders", {}) as Dictionary).get(field, [0.0, 1.0])
@@ -66,7 +80,7 @@ func set_value(field: String, value: Variant) -> bool:
 	var before := look
 	var next := look.duplicate()
 	next[field] = value
-	look = PlayerLook.clean(next)
+	look = PlayerLook.clean(next, unlocks)
 	return look != before
 
 
@@ -74,7 +88,7 @@ func set_value(field: String, value: Variant) -> bool:
 func with_value(field: String, value: Variant) -> Dictionary:
 	var next := look.duplicate()
 	next[field] = value
-	return PlayerLook.clean(next)
+	return PlayerLook.clean(next, unlocks)
 
 
 ## Whether the look differs from where it started.

@@ -114,10 +114,10 @@ class Sheet extends RefCounted:
 ## The sheet for this look and style. `size`: "full" (your own), "others", "crowd". `first`: ahead of everyone else's. The
 ## caller holds it: release() it when done. `style` "lit": in no style, to be lit by the world (PlayerStudio, LitFigure).
 static func acquire(look: Dictionary, style := "", size := "others", first := false) -> Sheet:
-	var clean := PlayerLook.clean(look)
+	var clean := PlayerLook.drawable(look)
 	if style == "":
 		style = String(clean.get("style", "soft"))
-	var key := "%s|%s|%s" % [size, style, JSON.stringify(clean, "", true)]
+	var key := "%s|%s|%s" % [size, style, _said(clean)]
 	var s: Sheet = _sheets.get(key)
 	if s == null:
 		s = _new_sheet(key, PlayerSheetPlan.of(size), style)
@@ -132,12 +132,12 @@ static func acquire(look: Dictionary, style := "", size := "others", first := fa
 ## One standing picture of this look, facing us, `fine` pixels a game pixel (Pixel has only its own size, to be shown crisp).
 ## `first`: ahead of the other stills. Hold it like a sheet.
 static func acquire_still(look: Dictionary, style := "", fine := 4, first := false) -> Sheet:
-	var clean := PlayerLook.clean(look)
+	var clean := PlayerLook.drawable(look)
 	if style == "":
 		style = String(clean.get("style", "soft"))
 	if style == "pixel":
 		fine = PlayerSheetPlan.DENSITY
-	var key := "still%d|%s|%s" % [fine, style, JSON.stringify(clean, "", true)]
+	var key := "still%d|%s|%s" % [fine, style, _said(clean)]
 	var s: Sheet = _sheets.get(key)
 	if s == null:
 		s = _new_sheet(key, PlayerSheetPlan.of("still", fine), style)
@@ -147,6 +147,16 @@ static func acquire_still(look: Dictionary, style := "", fine := 4, first := fal
 		_spare_stills.erase(key)
 	s.users += 1
 	return s
+
+
+## A look as a sheet's key says it. No hat is left unsaid, so the sheets of the game's own people (baked before there were hats)
+## are still found.
+static func _said(look: Dictionary) -> String:
+	if String(look.get("hat", "")) == "":
+		look = look.duplicate()
+		look.erase("hat")
+		look.erase("hat_color")
+	return JSON.stringify(look, "", true)
 
 
 static func _new_sheet(key: String, plan: PlayerSheetPlan, style: String) -> Sheet:
@@ -347,7 +357,7 @@ func next() -> bool:
 		var shot: Dictionary = job[1]
 		var hands := by.shoot(s._ink, shot, s._quad, s._vp, s._turned)
 		if s.done == 0:
-			s.anchors = by.heights()
+			s.anchors = by.heights(s._ink.look)
 		if not shot["lying"]:
 			var from: int = shot["at"].x * s.plan.rows.size() * 2
 			for i in hands.size():

@@ -98,14 +98,14 @@ func _process(_delta: float) -> bool:
 	return false
 
 
-## Every tab builds, with a tile for every choice of its tile rows.
+## Every tab builds, with a tile for every choice of its tile rows that this newcomer may make (what the Bazaar sells waits).
 func _tabs() -> void:
 	for i in LookEditor.tabs().size():
 		_screen._show_tab(i)
 		var want := 0
 		for sec in LookEditor.tabs()[i].sections:
-			if sec.type == "tiles":
-				want += LookEditor.choices(String(sec.field)).size()
+			if sec.type == "tiles" and not (sec.has("owned") and _screen.editor.offered(String(sec.owned)).size() < 2):
+				want += _screen.editor.offered(String(sec.field)).size()
 		_check(_screen._tiles.size() == want, "tab %s: a tile for every choice (%d)" % [LookEditor.tabs()[i].id, want])
 
 

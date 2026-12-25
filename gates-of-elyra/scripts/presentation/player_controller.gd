@@ -98,7 +98,7 @@ func look() -> Dictionary:
 ## `style` is for the game's own people, who are all Soft: their sheets are drawn ahead of time (PlayerSheets) and hold only
 ## what they do.
 func apply_look(look: Dictionary, style := "") -> void:
-	var clean := PlayerLook.clean(look)
+	var clean := PlayerLook.drawable(look)
 	var size := "full" if _is_local else ("others" if _size == "" else _size)
 	if style != "":
 		clean["style"] = style
