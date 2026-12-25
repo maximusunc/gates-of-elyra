@@ -8,6 +8,7 @@ extends Node2D
 ## so it works on any layout), and an optional on-screen joystick for touch.
 
 @export var speed := 118.0
+var pace := 1.0                       # how much quicker than usual just now (a spring in your step: EffectsLayer)
 @export var accel := 11.0
 @export var joystick_path: NodePath
 # How fast a REMOTE puppet eases toward its latest received transform. Remote state lands ~20 Hz;
@@ -250,7 +251,7 @@ func _process(delta: float) -> void:
 		spd = float(glide.get("speed", speed))
 		acc = float(glide.get("accel", accel))
 		_coasting = dir.length() < 0.2
-	var desired := dir * spd
+	var desired := dir * spd * pace
 	# Exponential smoothing -> snappy but not robotic. (1 - e^(-k*dt)) is a
 	# framerate-independent lerp weight.
 	velocity = velocity.lerp(desired, 1.0 - exp(-acc * delta))

@@ -1617,7 +1617,7 @@ defmodule Server.WorldChannel do
              Server.Harvest.chop_ripe?(Map.get(socket.assigns, :chop_started), node, now) ||
                {:error, :not_yet},
            :ok <- Server.Harvest.take(world_id, node, Server.Harvest.tree_regrow_ms()) do
-        n = Server.Harvest.wood_per_tree()
+        n = Server.Harvest.wood_for(user_id)
 
         {:ok, _} =
           Economy.grant_stack(user_id, Server.Harvest.wood_id(), n,

@@ -506,6 +506,18 @@ func listen_toward(world_pos: Vector2, strength: float) -> void:
 		_perk = maxf(_perk, float(_cfg.get("listen", {}).get("perk", 0.5)) * _listen_t)
 
 
+## Romp with another companion (or just for joy): a circle round `centre`, if it's free to. See CompanionBrain.play_with.
+func play_with(centre: Vector2, turn: float) -> void:
+	if _is_local and _brain != null:
+		_brain.play_with(centre, turn)
+		_perk = 1.0
+
+
+## In the middle of something you asked of it (a director that would ask more of it waits), or asleep or up on a chair.
+func on_an_order() -> bool:
+	return pending_command() != "" or behavior() in ["come", "pet", "visit", "lead", "guide", "seek"] or is_resting() or is_perched()
+
+
 ## The order the player has just given that the brain has not taken up yet ("come", "pet", ... or "").
 func pending_command() -> String:
 	return _brain.pending_command() if _brain != null else ""

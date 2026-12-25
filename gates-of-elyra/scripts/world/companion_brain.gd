@@ -114,6 +114,7 @@ const _RESTING := ["at_rest", "at_favourite"]
 # A one-frame latch for a player order; consumed (and cleared) by update() the next frame, so
 # a command is a single edge the command-band actions can catch, exactly like an interaction.
 var _pending_command := ""
+var _play: Variant = null             # [centre, turn]: offered to the next decision (play_with)
 # Some orders carry a world POINT (e.g. "settle" on a plate the search just revealed). Latched
 # alongside the command and handed to the action via perception["command_point"]; null when the
 # pending order has no point (a bare "come"/"pet"/"seek"). Cleared with the command each frame.
@@ -209,6 +210,12 @@ func issue_command(command: String, point = null, meta: Dictionary = {}) -> void
 	_pending_command = command
 	_pending_command_point = point
 	_pending_command_meta = meta
+
+
+## Somebody to play with (food's good company): the next decision may frisk round `centre`, turning `turn` (1 or -1). It is
+## only an offer on its own time: an order, a want or a try comes first.
+func play_with(centre: Vector2, turn: float) -> void:
+	_play = [centre, turn]
 
 
 ## The command offered but not yet taken up ("" when none): lets a director that re-issues its own order
@@ -389,6 +396,8 @@ func update(context: Dictionary) -> Dictionary:
 	perception["command"] = _pending_command
 	perception["command_point"] = _pending_command_point
 	perception["command_meta"] = _pending_command_meta
+	perception["play"] = _play
+	_play = null
 	perception["command_roll"] = _command_rng.randf()
 	perception["pet_roll"] = _command_rng.randf()
 	_pending_command = ""

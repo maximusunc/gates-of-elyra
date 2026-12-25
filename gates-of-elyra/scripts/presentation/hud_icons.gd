@@ -97,6 +97,40 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, size: float, color: Col
 			ci.draw_arc(P.call(12, 20), 12.8 * k, PI * 1.215, PI * 1.785, 16, color, w, true)
 			ci.draw_arc(P.call(12, 4), 12.8 * k, PI * 0.215, PI * 0.785, 16, color, w, true)
 			ci.draw_circle(P.call(12, 12), 2.8 * k, color)
+		# What food does, on its chip (EffectsLayer).
+		"fx_spring":
+			_poly(ci, [P.call(3, 9), P.call(14, 9)] + _arc(P, 14, 6.5, 2.5, PI * 0.5, -PI * 0.9), color, w)
+			_poly(ci, [P.call(3, 13), P.call(17, 13)] + _arc(P, 17, 15.5, 2.5, -PI * 0.5, PI * 0.8), color, w)
+			ci.draw_line(P.call(5, 18), P.call(11, 18), color, w, true)
+		"fx_steady":
+			ci.draw_arc(P.call(12, 12), 8.0 * k, 0.0, TAU, 28, color, w, true)
+			ci.draw_line(P.call(2, 12), P.call(8, 12), color, w, true)
+			ci.draw_line(P.call(16, 12), P.call(22, 12), color, w, true)
+			ci.draw_circle(P.call(12, 12), w, color)
+		"fx_lucky":
+			for at in [Vector2(12, 6.5), Vector2(7, 11.5), Vector2(17, 11.5)]:
+				ci.draw_arc(P.call(at.x, at.y), 3.6 * k, 0.0, TAU, 16, color, w, true)
+			ci.draw_line(P.call(12, 12), P.call(14, 21), color, w, true)
+		"fx_glow":
+			ci.draw_circle(P.call(12, 12), 4.0 * k, color)
+			for i in 8:
+				var d := Vector2.from_angle(TAU * i / 8.0)
+				ci.draw_line(P.call(12 + d.x * 6.5, 12 + d.y * 6.5), P.call(12 + d.x * 9.5, 12 + d.y * 9.5), color, w, true)
+		"fx_keen":
+			_poly(ci, [P.call(3, 13), P.call(7, 9), P.call(12, 7.5), P.call(17, 9), P.call(21, 13), P.call(17, 17), P.call(12, 18.5), P.call(7, 17), P.call(3, 13)], color, w)
+			ci.draw_circle(P.call(12, 13), 3.0 * k, color)
+			ci.draw_line(P.call(19, 2), P.call(19, 8), color, w, true)
+			ci.draw_line(P.call(16, 5), P.call(22, 5), color, w, true)
+		"fx_strong":
+			_poly(ci, [P.call(4, 9), P.call(16, 9), P.call(16, 17), P.call(4, 17)], color, w)
+			ci.draw_arc(P.call(16, 13), 4.0 * k, 0.0, TAU, 18, color, w, true)
+			ci.draw_circle(P.call(16, 13), w, color)
+			ci.draw_line(P.call(10, 9), P.call(13, 4), color, w, true)
+		"fx_company":
+			for at in [Vector2(7, 9), Vector2(17, 16)]:
+				ci.draw_circle(P.call(at.x, at.y + 1.5), 2.8 * k, color)
+				for t in [Vector2(-3.4, -1.6), Vector2(-1.1, -3.6), Vector2(1.1, -3.6), Vector2(3.4, -1.6)]:
+					ci.draw_circle(P.call(at.x + t.x, at.y + t.y), 1.2 * k, color)
 		"howl":
 			# A crescent moon: a full disc with a second disc, in the colour behind it, taken out of it.
 			ci.draw_circle(P.call(12, 12), 8.0 * k, color)
