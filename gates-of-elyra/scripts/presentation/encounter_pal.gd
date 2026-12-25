@@ -172,9 +172,10 @@ func _live(delta: float) -> void:
 ## happened (so walking into a trunk reads as stopped, not as running on the spot).
 func _step(motion: Vector2, delta: float) -> void:
 	var before := position
-	position += motion
 	if _collide:
-		position = Solids.resolve(position, _body_radius, _solids, _bounds, _margin)
+		position = Solids.walk(before, motion, _body_radius, _solids, _bounds, _margin)
+	else:
+		position += motion
 	_speed = (position - before).length() / maxf(delta, 0.0001)
 
 

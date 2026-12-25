@@ -202,8 +202,8 @@ for t,x0,x1,y0,y1,z in((2,-33,-11,8.6,14,3.4),(2,11,30,8.6,14,3.4),(2,-33,-11,3.
             life(x+w/2,y-d/2,z+h+.08,w,d); x+=w
         y-=d
     put('ground',0,t)
-# (over the shops of Makers' Row, west of the High Terrace: a roof garden nobody can get to)
-for x,y,k in((-21.6,-1.2,0),(-17.4,-1.6,1),(-13.2,-1.0,2),(-20.6,-4.3,1),(-16.2,-4.6,0),(-12.6,-4.2,3)):
+# (over the shops of Makers' Row, either side of the High Terrace: roof gardens nobody can get to)
+for x,y,k in((-21.6,-1.2,0),(-17.4,-1.6,1),(-13.2,-1.0,2),(-20.6,-4.3,1),(-16.2,-4.6,0),(-12.6,-4.2,3),(13.3,-1.3,0),(16.6,-1.0,1),(13.2,-4.4,1),(16.3,-4.3,2)):
     if k==0: line(x-1.4,x+1.4,y,0)
     if k==1: [shrub(x-1.+q,y+.2*(q%2),0,1.1) for q in range(3)]
     if k==2: shade_(x,y,0,'2f7f86'); rug(tm((x,y,0)),2.2,1.2,RG[0])

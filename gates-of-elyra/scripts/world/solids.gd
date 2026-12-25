@@ -148,6 +148,18 @@ static func nearest_point(s: Dictionary, p: Vector2) -> Vector2:
 	return Geometry2D.get_closest_point_to_segment(p, s["a"], s["b"]) if s.has("a") else s["center"]
 
 
+## Move a body by `step`, a little at a time, so that one long step (a frame that took too long) can't carry it through a wall.
+## An ordinary step is one resolve, as ever.
+const STRIDE := 6.0
+
+static func walk(from: Vector2, step: Vector2, radius: float, solids: Array, bounds: Rect2, margin: float) -> Vector2:
+	var n := clampi(ceili(step.length() / STRIDE), 1, 64)
+	var p := from
+	for i in n:
+		p = resolve(p + step / n, radius, solids, bounds, margin)
+	return p
+
+
 ## Keep a body of the given radius inside `bounds` and out of every solid. Clamps to
 ## the map edge, then pushes out of any overlapping circle (a couple of passes for
 ## corner stability). Only the into-the-obstacle component is corrected, so motion

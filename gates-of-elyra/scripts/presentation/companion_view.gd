@@ -1532,13 +1532,14 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		desired_velocity = Vector2.ZERO
 	velocity = velocity.lerp(desired_velocity, 1.0 - exp(-float(_cfg["accel"]) * delta))
 	var before := position
-	position += velocity * delta
 	# Keep out of barriers. With the nav agent steering around walls this is the last-inch
 	# safety net (residual clearance the grid doesn't model); without it, it's the old
 	# slide-along-obstacles behavior.
 	if _collide:
-		position = Solids.resolve(position, _body_radius, _solids, _bounds, _margin)
+		position = Solids.walk(before, velocity * delta, _body_radius, _solids, _bounds, _margin)
 		velocity = (position - before) / maxf(delta, 0.0001)
+	else:
+		position += velocity * delta
 
 
 func _apply_attention(intent: Dictionary, delta: float) -> void:

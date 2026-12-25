@@ -255,12 +255,13 @@ func _process(delta: float) -> void:
 	# framerate-independent lerp weight.
 	velocity = velocity.lerp(desired, 1.0 - exp(-acc * delta))
 	var before := position
-	position += velocity * delta
 	# Keep out of barriers; reconcile velocity to the real (possibly slid) displacement
 	# so facing/walk-cycle reflect what actually happened, not the blocked intent.
 	if _collide:
-		position = Solids.resolve(position, _body_radius, _solids, _bounds, _margin)
+		position = Solids.walk(before, velocity * delta, _body_radius, _solids, _bounds, _margin)
 		velocity = (position - before) / maxf(delta, 0.0001)
+	else:
+		position += velocity * delta
 	# Face where we're heading; hold the last facing when standing still.
 	if velocity.length() > 8.0:
 		_facing = _facing.lerp(velocity.normalized(), 1.0 - exp(-8.0 * delta))

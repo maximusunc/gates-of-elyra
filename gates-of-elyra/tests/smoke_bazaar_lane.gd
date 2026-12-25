@@ -4,7 +4,7 @@ extends SceneTree
 ## walk in among the goods, and can walk up the stairs; a keeper puts up their board, walks off and comes back; and only
 ## Developer mode's menu offers the way there.
 ## Run on its own:
-##   godot --headless --path gates-of-elyra --script res://tests/smoke_bazaar_lane.gd
+##   godot --headless --fixed-fps 60 --path gates-of-elyra --script res://tests/smoke_bazaar_lane.gd
 
 var _world: Node
 var _net: Node
@@ -12,6 +12,7 @@ var _frames := 0
 var _step := 0
 var _fails := 0
 var _day := Color.WHITE
+var _held_ms := 0       # the hour the clock is held at: a busy machine mustn't let the keeper get ahead of us
 var _trip := 0          # when the tea seller next sets off, ms
 
 
@@ -28,6 +29,8 @@ func _process(_delta: float) -> bool:
 		_net.emit_signal("world_spec_unchanged", id)
 		return false
 	paused = false
+	if _held_ms > 0:
+		_net._clock_offset_ms += float(_held_ms - _net.server_unix_ms())
 	if _frames < 8:
 		return false
 	_step += 1
@@ -95,6 +98,7 @@ func _sets_off(shop: String) -> int:
 
 
 func _at_ms(ms: int) -> void:
+	_held_ms = ms
 	_net._clock_offset_ms += float(ms - _net.server_unix_ms())
 
 

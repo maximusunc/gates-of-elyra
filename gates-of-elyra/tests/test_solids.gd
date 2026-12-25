@@ -14,6 +14,7 @@ static func run_all() -> int:
 	fails += _test_buildings_block_their_whole_footprint()
 	fails += _test_a_pond_blocks_along_its_drawn_bank()
 	fails += _test_a_soft_worlds_pond_is_round()
+	fails += _test_a_long_step_stops_at_a_wall()
 	return fails
 
 
@@ -132,3 +133,24 @@ static func _test_build_includes_the_right_categories() -> int:
 	var solids := Solids.build(world, border, { "pond_blocks": true })
 	# 2 trees + 1 border + 1 great_tree + 1 bench + 1 pond = 6 (wildflowers skipped)
 	return _check("builds trees/border/landmark/solid-prop/pond, skips flat props", solids.size() == 6)
+
+
+# A frame that took too long is a long step: it must not carry anybody through a thin wall.
+static func _test_a_long_step_stops_at_a_wall() -> int:
+	var wall := [{ "a": Vector2(-200, 0), "b": Vector2(200, 0), "radius": 4.0 }]
+	var room := Rect2(-300, -300, 600, 600)
+	var fails := 0
+	for step: Vector2 in [Vector2(0, 2), Vector2(0, 30), Vector2(20, 90), Vector2(0, 250)]:
+		var p := Vector2(0, -20)
+		for i in 5:
+			p = Solids.walk(p, step, 6.0, wall, room, 2.0)
+		if p.y > -11.9:
+			print("  FAIL  a step of %s went through the wall, to %s" % [step, p])
+			fails += 1
+	var slid := Solids.walk(Vector2(0, -20), Vector2(40, 40), 6.0, wall, room, 2.0)
+	if not is_equal_approx(slid.x, 40.0):
+		print("  FAIL  and it still slides along it (%s)" % slid)
+		fails += 1
+	if fails == 0:
+		print("  PASS  one long step stops at a wall, and slides along it")
+	return fails
