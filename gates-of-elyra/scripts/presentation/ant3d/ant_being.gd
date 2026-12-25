@@ -12,6 +12,8 @@ const OVER := { "bib": 0.008, "band": 0.008, "seam": 0.008, "trim": 0.010, "patc
 # How long one time through a pose takes.
 const SECONDS := { "idle": 4.0, "hold": 4.0, "sit": 4.0, "lie": 5.0, "lie_up": 5.0, "curl": 5.0 }
 
+const CHANGES := 0.12         # seconds from one thing it does to the next
+
 var species := "person"
 var scent: Array[ShaderMaterial] = []           # what its scent is painted with,
 var ghosts: Array[MeshInstance3D] = []          # ...on a second skin, there only while it can be smelled
@@ -19,6 +21,8 @@ var _skel: Skeleton3D
 var _anims: AnimationPlayer
 var _body: PlayerBody
 var _stances := {}
+var _before: Array[Transform3D] = []      # an animal's bones as they were when it last changed what it's doing
+var _since := 0.0
 var _was := Vector2.INF
 var _facing := PI             # radians, 0 is toward the south
 var _speed := 0.0
@@ -205,10 +209,21 @@ func _show(action: String, t: float) -> void:
 	var a := _anims.get_animation(action)
 	if _body == null:
 		if action != _now:
-			_anims.play(action, 0.12)
+			_before.clear()
+			if _now != "":
+				for i in _skel.get_bone_count():
+					_before.append(_skel.get_bone_pose(i))
+			_since = _clock
+			_anims.play(action, 0.0)
 			_anims.speed_scale = 0.0
 		_now = action
 		_anims.seek(t * a.length, true)
+		# From one to the next in a moment. (The player's own blending counts its own time, which stands still here: it would never let the
+		# first pose go.)
+		var k := (_clock - _since) / CHANGES
+		if k < 1.0:
+			for i in _before.size():
+				_skel.set_bone_pose(i, (_before[i] as Transform3D).interpolate_with(_skel.get_bone_pose(i), k))
 		return
 	const FRAMES := 32
 	var frame := int(t * FRAMES) % FRAMES

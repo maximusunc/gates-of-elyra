@@ -6,6 +6,9 @@ extends SceneTree
 const ID := "13131313-1313-1313-1313-131313131313"
 var _watched := 0
 var _seen := {}
+var _bones := []
+var _swung := 0.0
+var _strides := 0
 var _f := 0
 var _w: Node
 var _g: Node3D
@@ -92,9 +95,19 @@ func _process(_d: float) -> bool:
 		if _watched == 0:
 			_ok(true, "sent through the fence, it can be watched through the gap")
 		_watched += 1
-		_seen[(_g._beings[_w._companion]["being"] as AntBeing)._now] = true
+		var rabbit := _g._beings[_w._companion]["being"] as AntBeing
+		_seen[rabbit._now] = true
+		var bones := []
+		for i in rabbit._skel.get_bone_count():
+			bones.append(rabbit._skel.get_bone_pose_rotation(i))
+		if rabbit._now in ["run", "hop"] and _bones.size() == bones.size():
+			_strides += 1
+			for i in bones.size():
+				_swung += (_bones[i] as Quaternion).angle_to(bones[i])
+		_bones = bones
 		if _watched == 150:
 			_ok(_seen.size() >= 2, "it goes about in there, on its feet and stopping: %s" % [_seen.keys()])
+			_ok(_swung / maxi(_strides, 1) > 0.3, "and its legs really go (%.2f radians of joint a frame)" % (_swung / maxi(_strides, 1)))
 			_f = 1700
 	if _f == 1600 and _watched == 0:
 		_ok(false, "sent through the fence, it can be watched through the gap")
