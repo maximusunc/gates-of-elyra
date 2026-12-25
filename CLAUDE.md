@@ -833,9 +833,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
 > prop there needs a shape in `AntThings.make`. Shaders and models in `assets/ant3d/`. Test: `smoke_ant_garden`.
 
-> **The new Bazaar (2026-12-25, a trial; the look is agreed, the layout isn't yet):** the Bazaar is to be redrawn as a clear-line comic of a souk, with
-> every keeper inside their shop and a lot more to make and buy (decisions and drafts: `docs/bazaar-revamp-design.md`; build only what's
-> marked decided there). One lane of it is in the game as its own unlisted world, `bazaar_lane`, reached from Developer mode's menu.
+> **The new Bazaar (2026-12-25, being built; the look and the three terraces are agreed):** the Bazaar is being redrawn as a clear-line comic of a
+> souk, with every keeper inside their shop and a lot more to make and buy (decisions: `docs/bazaar-revamp-design.md`; build only what's
+> marked decided there). It's in the game as its own unlisted world, `bazaar_lane`, reached from Developer mode's menu, until the owner has walked it.
+> **Its shops and items are data** (`server/priv/shops/`, `server/priv/items/`), and what an item does is one file on each side, found by name:
+> read `docs/shops-kit.md` before touching either. A keeper sometimes steps out, by the shared clock (`KeeperRounds`): sign up, walk off, come back.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

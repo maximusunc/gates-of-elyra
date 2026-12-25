@@ -67,6 +67,20 @@ defmodule Server.Hotbar do
   end
 
   @doc """
+  Put `item_def_id` in slot `slot` (0-based), or empty it (`nil`). If the item is already in another slot, the two change
+  places. Returns the new slots (unchanged for a slot that isn't there).
+  """
+  @spec put(Ecto.UUID.t(), integer(), integer() | nil) :: [integer() | nil]
+  def put(user_id, slot, item_def_id) when slot in 0..(@size - 1)//1 do
+    current = slots(user_id)
+    from = item_def_id && Enum.find_index(current, &(&1 == item_def_id))
+    moved = if from, do: List.replace_at(current, from, Enum.at(current, slot)), else: current
+    store(user_id, List.replace_at(moved, slot, item_def_id))
+  end
+
+  def put(user_id, _slot, _item), do: slots(user_id)
+
+  @doc """
   Take `item_def_id` off the bar (its slot becomes empty), e.g. once the last cup of tea is gone, so the slot is
   free for the next thing picked up. Returns the new slots (unchanged if it wasn't there).
   """

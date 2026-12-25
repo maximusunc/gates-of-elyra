@@ -66,6 +66,9 @@ odd_night =
     _ -> []
   end
 
+# Developer mode's "Fill my bag" (Server.Items.Dev), on a server that isn't the dev one.
+if System.get_env("DEV_TOOLS") == "1", do: config(:server, dev_tools: true)
+
 if config_env() != :test do
   if dream_stays != [], do: config(:server, Server.DreamStays, dream_stays)
   if odd_night != [], do: config(:server, Server.OddNights, odd_night)

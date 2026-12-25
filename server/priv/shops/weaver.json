@@ -1,0 +1,17 @@
+{
+  "id": "weaver", "name": "The Weaver", "keeper": "Kasimir", "trade": "thread",
+  "greeting": "Feel that. No, properly.",
+  "gone": "Gone to look at the vats.",
+  "buys": {"prices": {"wool_tuft": 3, "fibre": 2, "lr_cloudwool": 3, "dh_hare_tuft": 2, "dye_flower": 3}},
+  "entries": [
+    {"id": "home_rug", "makes": "home_rug", "count": 1, "coins": 12, "needs": {"fibre": 3}, "line": "A rug. What more do you want?"},
+    {"id": "rug_sun", "makes": "rug_sun", "count": 1, "coins": 50, "needs": {"wool_tuft": 5, "dye_flower": 3}, "line": "Put it where you put your feet first."},
+    {"id": "rug_river", "makes": "rug_river", "count": 1, "coins": 50, "needs": {"wool_tuft": 5, "dye_flower": 2, "gw_rough": 1}, "line": "Stand on it a while. See?"},
+    {"id": "rug_meadow", "makes": "rug_meadow", "count": 1, "coins": 50, "needs": {"wool_tuft": 5, "mz_clippings": 3}, "line": "My knees have not forgiven me."},
+    {"id": "rug_stars", "makes": "rug_stars", "count": 1, "coins": 85, "needs": {"wool_tuft": 6, "lr_cloudwool": 3, "nh_stardust": 1}, "line": "Four hundred and twelve. I counted."},
+    {"id": "wall_hanging", "makes": "wall_hanging", "count": 1, "coins": 45, "needs": {"wool_tuft": 4, "dye_flower": 2}, "line": "That is my grandfather, on the third camel."},
+    {"id": "curtains_blue", "makes": "curtains_blue", "count": 1, "coins": 30, "needs": {"fibre": 4, "dye_flower": 1}, "line": "For late risers."},
+    {"id": "curtains_rust", "makes": "curtains_rust", "count": 1, "coins": 30, "needs": {"fibre": 4, "dye_flower": 1}, "line": "For early ones."},
+    {"id": "picnic_blanket", "makes": "picnic_blanket", "count": 1, "coins": 45, "needs": {"wool_tuft": 4, "dye_flower": 1}, "line": "Room for four. Five, if you like each other."}
+  ]
+}

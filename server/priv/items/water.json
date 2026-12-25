@@ -1,0 +1,22 @@
+{
+  "about": "Rods, bait and what is used on water: pan, crab pot, magnet. Ids 2000-2019.",
+  "items": [
+    {"id": 2000, "key": "rod_willow", "name": "Willow Rod", "category": "tool", "color": [0.62, 0.7, 0.42], "desc": "Bends easily. The ring is wider, so fish are easier to land.", "use": "fish", "stackable": false, "attrs": {"ring_window": 1.35}},
+    {"id": 2001, "key": "rod_long", "name": "Long Rod", "category": "tool", "color": [0.54, 0.42, 0.28], "desc": "Casts twice as far, out to the deep water.", "use": "fish", "stackable": false, "attrs": {"cast": 2.0, "deep": 1.6}},
+    {"id": 2002, "key": "rod_night", "name": "Night Rod", "category": "tool", "color": [0.35, 0.36, 0.59], "desc": "A firefly sits in its float. Rare fish come to it in the evening.", "use": "fish", "stackable": false, "attrs": {"night_rare": 3.0}},
+    {"id": 2003, "key": "bait_bread", "name": "Bread Bait", "category": "bait", "color": [0.89, 0.77, 0.54], "desc": "Bigger fish like it: bream and carp come more often, for ten casts.", "use": "bait", "stackable": true, "attrs": {"casts": 10, "likes": {"bream": 3.0, "carp": 3.0}}},
+    {"id": 2004, "key": "bait_glow", "name": "Glow Bait", "category": "bait", "color": [0.62, 0.88, 0.75], "desc": "A dab of moss-light. Rare fish take it more often, for ten casts.", "use": "bait", "stackable": true, "attrs": {"casts": 10, "rare": 1.8}},
+    {"id": 2005, "key": "pan", "name": "Panning Dish", "category": "tool", "color": [0.73, 0.53, 0.31], "desc": "Swirl it gently in shallow water and see what is left.", "use": "pan", "stackable": false},
+    {"id": 2006, "key": "crab_pot", "name": "Crab Pot", "category": "tool", "color": [0.65, 0.46, 0.29], "desc": "Drop it in the water, leave it a while, haul it up.", "use": "crab_pot", "stackable": false},
+    {"id": 2007, "key": "magnet", "name": "Magnet on a String", "category": "tool", "color": [0.75, 0.31, 0.29], "desc": "Lower it and feel for the tug.", "use": "magnet", "stackable": false},
+    {"id": 2010, "key": "gold_fleck", "name": "Gold Fleck", "category": "material", "color": [0.95, 0.78, 0.29], "desc": "A bright speck from the bottom of the pan.", "sell": 3, "stackable": true, "source": "pan"},
+    {"id": 2011, "key": "bead", "name": "Glass Bead", "category": "material", "color": [0.35, 0.65, 0.78], "desc": "Somebody strung this once.", "sell": 1, "stackable": true, "source": "pan"},
+    {"id": 2012, "key": "gem_chip", "name": "Gem Chip", "category": "material", "color": [0.7, 0.42, 0.82], "desc": "No bigger than a seed, and very bright.", "sell": 6, "stackable": true, "source": "pan"},
+    {"id": 2013, "key": "crab", "name": "Rock Crab", "category": "fish", "color": [0.82, 0.4, 0.24], "desc": "It waves one claw at you.", "sell": 4, "stackable": true, "source": "crab_pot"},
+    {"id": 2014, "key": "snail", "name": "Banded Snail", "category": "fish", "color": [0.71, 0.54, 0.37], "desc": "In no hurry at all.", "sell": 2, "stackable": true, "source": "crab_pot"},
+    {"id": 2015, "key": "odd_bottle", "name": "Odd Bottle", "category": "material", "color": [0.44, 0.68, 0.56], "desc": "Thick green glass, and empty.", "sell": 3, "stackable": true, "source": "crab_pot"},
+    {"id": 2016, "key": "old_key", "name": "Old Key", "category": "material", "color": [0.63, 0.54, 0.35], "desc": "It opens something, somewhere.", "sell": 3, "stackable": true, "source": "magnet"},
+    {"id": 2017, "key": "small_bell", "name": "Small Bell", "category": "material", "color": [0.85, 0.7, 0.29], "desc": "Still rings, once the mud is out.", "sell": 5, "stackable": true, "source": "magnet"},
+    {"id": 2018, "key": "cog", "name": "Cog", "category": "material", "color": [0.55, 0.56, 0.6], "desc": "A tooth short, but the tinker will not mind.", "sell": 2, "stackable": true, "source": "magnet"}
+  ]
+}

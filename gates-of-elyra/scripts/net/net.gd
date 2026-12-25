@@ -124,6 +124,14 @@ signal chimed(by: String, i: int)
 signal daily_find_ok(key: String, spot: int, coins: int, item: String, count: int, balance: int)
 signal daily_find_refused(key: String, spot: int, reason: String)
 signal world_event(event: String, payload: Dictionary)
+## THE SHOPS (docs/shops-kit.md; Server.Shops): a shop's window (what it makes and buys, and what's ours already); a deal done
+## ({ shop, entry, key, name, count, balance, unlock }) or not (why). What an item's own server code says (Server.ItemHook),
+## with the "i:<use>:" taken off. And what we've bought to wear (kept in look_unlocks()).
+signal shop_received(shop: Dictionary)
+signal shop_done(deal: Dictionary)
+signal shop_refused(shop: String, entry: String, reason: String)
+signal item_event(use: String, event: String, payload: Dictionary)
+signal look_unlocks_received(unlocks: Array)
 ## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
 ## someone (us included) just lit (warm for left_ms), and a touch of ours the server didn't honour (and why).
 signal lamps_received(lit: Array)
@@ -353,6 +361,7 @@ var _recipes: Array = []
 # Home building: what's down in the current world ([{ id, left_ms }] as of _harvest_at, msec ticks), how long a
 # chop takes, and our house's status.
 var _harvest_down: Array = []
+var _look_unlocks: Array = []
 # Ohmstead: this world's ribbon boards as the server last described them (empty in every other world).
 var _circuit_boards: Array = []
 var _harvest_at := 0
@@ -826,6 +835,41 @@ func send_world(event: String, payload := {}) -> void:
 	if not _can_send():
 		return
 	_push_event("w:" + event, payload)
+
+
+## Tell the server side of an item's own code (Server.ItemHook) that `event` happened (sent as "i:<use>:<event>"). What it answers
+## arrives as `item_event`. Works in every world. A no-op until joined.
+func send_item(use: String, event: String, payload := {}) -> void:
+	if _can_send():
+		_push_event("i:%s:%s" % [use, event], payload)
+
+
+## THE SHOPS: look in one (answers shop_received), have entry `entry` made or bought `n` times (shop_done, then the shop again),
+## and sell it `quantity` of something (0 = all; answers `sold`). Or shop_refused.
+func shop_open(id: String) -> void:
+	if _can_send():
+		_push_event("shop_open", { "shop": id })
+
+
+func shop_buy(id: String, entry: String, n := 1) -> void:
+	if _can_send():
+		_push_event("shop_buy", { "shop": id, "entry": entry, "n": n })
+
+
+func shop_sell(id: String, item_def_id: int, quantity: int) -> void:
+	if _can_send():
+		_push_event("shop_sell", { "shop": id, "item_def_id": item_def_id, "quantity": "all" if quantity <= 0 else quantity })
+
+
+## Put something we own in slot `slot` of the item bar (0 = empty it). Answers with hotbar_received.
+func hotbar_put(slot: int, item_def_id: int) -> void:
+	if _can_send():
+		_push_event("hotbar_put", { "slot": slot, "item_def_id": item_def_id if item_def_id > 0 else null })
+
+
+## What we've bought to wear, as "field:value" (PlayerLook).
+func look_unlocks() -> Array:
+	return _look_unlocks
 
 
 ## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
@@ -1370,6 +1414,7 @@ func _start_over() -> void:
 	_discoveries = []
 	_inventory = []
 	_hotbar = []
+	_look_unlocks = []
 	_has_inventory = false
 	_recipes = []
 	_harvest_down = []
@@ -1790,6 +1835,16 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var slots: Variant = payload.get("slots", [])
 			_hotbar = (slots as Array).duplicate() if slots is Array else []
 			hotbar_received.emit(_hotbar)
+		"shop":
+			shop_received.emit(payload)
+		"shop_done":
+			shop_done.emit(payload)
+		"shop_refused":
+			shop_refused.emit(String(payload.get("shop", "")), String(payload.get("entry", "")), String(payload.get("reason", "")))
+		"look_unlocks":
+			var un: Variant = payload.get("unlocks", [])
+			_look_unlocks = (un as Array).duplicate() if un is Array else []
+			look_unlocks_received.emit(_look_unlocks)
 		"rod_taken":
 			rod_taken.emit(bool(payload.get("ok", false)), bool(payload.get("new", false)))
 		"fish_hooked":
@@ -2085,6 +2140,10 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			# THE WORLD KIT: a world's own server hook speaks as "w:<event>" (Server.WorldHook).
 			if event.begins_with("w:") and event.length() > 2:
 				world_event.emit(event.substr(2), payload)
+			elif event.begins_with("i:"):
+				var parts := event.split(":", false, 2)
+				if parts.size() == 3:
+					item_event.emit(parts[1], parts[2], payload)
 
 
 ## Send one of OUR channel events on the current world topic (stable join_ref, fresh ref).

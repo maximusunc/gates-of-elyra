@@ -712,6 +712,10 @@ func _configure_kit(data: Dictionary) -> void:
 	_kit.hangout = _hangout_dir
 	_kit.interactables = _interactables
 	var dirs: Array = [DailyFindDirector.new()]
+	if data.has("shops"):
+		dirs.append(ShopDirector.new())            # the new Bazaar's shops (docs/shops-kit.md)
+	var items := ItemsDirector.new()               # and what everything bought there does, in every world
+	dirs.append(items)
 	var path := WORLD_DIRECTORS % String(data.get("world_id", ""))
 	if String(data.get("world_id", "")) != "" and ResourceLoader.exists(path):
 		var script: Script = load(path)
@@ -724,6 +728,8 @@ func _configure_kit(data: Dictionary) -> void:
 		d.configure(data)
 		_kit_dirs.append(d)
 		_fishing_dir.places.append(d)
+	_fishing_dir.items = items
+	_fishing_dir.refresh_held()
 
 
 func _kit_on_entry(entry: Dictionary) -> bool:
@@ -752,6 +758,15 @@ func _clear_understory(spots: Array, clear: Array) -> Array:
 ## Whether a Ruin ward is open (a secret behind the great door asks; see SecretDirector).
 func ward_open(id: String) -> bool:
 	return _ruin.is_ward_open(id)
+
+
+## Something in a shop with a window of its own (ShopPanel; docs/shops-kit.md): the carpenter's house.
+func open_shop_special(what: String) -> void:
+	if what == "house":
+		var carpenter := CarpenterPanel.new()
+		carpenter.host = self
+		carpenter.balance = _merchant_dir.balance()
+		open_sheet(carpenter)
 
 
 ## A world secret was picked up: it no longer prompts, so the cached nearest is stale. (The spot stays
@@ -1608,7 +1623,9 @@ func _gather_gear_items() -> Array:
 				items.append({ "id": "lit_room", "label": d.lit_label() })
 		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
 		if Net.is_active() and WorldRouter.current_world != WorldRouter.LANE_ID:
-			items.append({ "id": "bazaar_lane", "label": "The new Bazaar lane (dev)" })
+			items.append({ "id": "bazaar_lane", "label": "The new Bazaar (dev)" })
+		if Net.is_active():
+			items.append({ "id": "stock", "label": "Fill my bag (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1730,6 +1747,7 @@ func _on_gear_item(id: String) -> void:
 				if d.has_method("toggle_lit"):
 					d.toggle_lit()
 		"bazaar_lane": WorldRouter.go_to(WorldRouter.LANE_ID, "")
+		"stock": Net.send_item("dev", "stock")
 		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 

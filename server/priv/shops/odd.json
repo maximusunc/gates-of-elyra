@@ -1,0 +1,10 @@
+{
+  "id": "odd", "name": "Odd Things", "keeper": "Emrys", "trade": "odd",
+  "greeting": "Ah. You found it. The shop, I mean.",
+  "gone": "I may be back already.",
+  "buys": {"prices": {"old_key": 5, "old_coin": 7, "locket": 12, "loose_letter": 3, "spark": 2}},
+  "entries": [
+    {"id": "spyglass", "makes": "spyglass", "count": 1, "coins": 60, "needs": {"sea_glass": 2, "cog": 2}, "line": "Closer than walking. Politer, too."},
+    {"id": "friend_compass", "makes": "friend_compass", "count": 1, "coins": 70, "needs": {"cog": 2, "old_key": 1, "gw_rough": 1}, "line": "It has only ever pointed the wrong way once. They had moved."}
+  ]
+}

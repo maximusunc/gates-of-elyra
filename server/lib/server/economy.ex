@@ -130,6 +130,27 @@ defmodule Server.Economy do
     Repo.exists?(from(l in LedgerEntry, where: l.to_user == ^user_id and l.correlation_id == ^correlation_id))
   end
 
+  @doc """
+  How many times `source` has paid this user in coins since midnight UTC, and how many seconds ago the last was (nil for
+  never today): `{count, seconds}`. From the ledger, so it holds across worlds, devices and restarts.
+  """
+  @spec rewards_today(uuid(), String.t()) :: {non_neg_integer(), number() | nil}
+  def rewards_today(user_id, source) do
+    now = DateTime.utc_now()
+    midnight = DateTime.new!(DateTime.to_date(now), ~T[00:00:00.000000])
+
+    {n, last} =
+      Repo.one(
+        from(l in LedgerEntry,
+          where: l.to_user == ^user_id and l.txn_type == "reward" and l.asset_kind == "currency" and l.inserted_at >= ^midnight,
+          where: fragment("?->>'source'", l.context) == ^source,
+          select: {count(), max(l.inserted_at)}
+        )
+      )
+
+    {n, last && DateTime.diff(now, last, :millisecond) / 1000}
+  end
+
   @doc "Burn currency from a user's balance (no `to_user`); rolls back if they can't afford it."
   @spec sink_currency(uuid(), String.t(), pos_integer(), keyword()) ::
           {:ok, integer()} | {:error, term()}
@@ -247,7 +268,7 @@ defmodule Server.Economy do
 
   The price lives in the definition's `base_attributes` (`"sell"`, and `"currency"`, default coins); a def
   with no `"sell"` isn't bought (rare fish, which are for keeping). Only definitions in `categories` (if
-  given) are bought, so a stall buys only what it trades in. Rolls back with nothing moved on an unknown
+  given) are bought, so a stall buys only what it trades in; a shop that pays its own price gives it as `price`. Rolls back with nothing moved on an unknown
   def, one this stall doesn't buy, a bad quantity, or more than the user holds.
 
   Returns `{:ok, %{item_def_id, quantity, coins, balance, left}}`: how many were sold, what they paid, the
@@ -261,7 +282,7 @@ defmodule Server.Economy do
     Repo.transaction(fn ->
       definition = item_definition(item_def_id)
       attrs = (definition && definition.base_attributes) || %{}
-      price = Map.get(attrs, "sell")
+      price = Keyword.get(opts, :price) || Map.get(attrs, "sell")
       currency = Map.get(attrs, "currency", "coins")
 
       cond do

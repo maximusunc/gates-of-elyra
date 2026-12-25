@@ -105,8 +105,10 @@ defmodule Server.House do
   @spec at_carpenter?(map() | nil, list() | nil) :: boolean()
   def at_carpenter?(core, [x, y]) when is_map(core) and is_number(x) and is_number(y) do
     props = Map.get(core, "props", [])
+    shop = Server.Shops.place(core, "carpenter")
 
-    is_list(props) and
+    # (the new Bazaar's carpenter stands in a shop: Server.Shops)
+    (shop != nil and near?(shop["at"], x, y)) or is_list(props) and
       Enum.any?(props, fn p ->
         is_map(p) and Map.get(p, "builds") == "house" and near?(Map.get(p, "position"), x, y)
       end)

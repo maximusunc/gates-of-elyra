@@ -1,0 +1,9 @@
+{
+  "id": "tailor", "name": "The Tailor", "keeper": "Ilse", "trade": "cloth",
+  "greeting": "Arms up. Turn. Hm.",
+  "gone": "Gone to match a thread.",
+  "buys": {"prices": {"wool_tuft": 3, "fibre": 2, "dye_flower": 3, "button": 2, "tw_ribbon": 3}},
+  "entries": [
+    
+  ]
+}

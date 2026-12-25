@@ -1,0 +1,13 @@
+{
+  "id": "glass", "name": "The Glass-blower", "keeper": "Ruthie", "trade": "glass",
+  "greeting": "Hot. Hot. That one is fine. Hot.",
+  "gone": "Stepped out to cool down.",
+  "buys": {"prices": {"sea_glass": 6, "odd_bottle": 5, "bead": 2, "gw_rough": 2, "wing_light": 4}},
+  "entries": [
+    {"id": "glass_rose", "makes": "glass_rose", "count": 1, "coins": 70, "needs": {"sea_glass": 3, "gem_chip": 1, "crystal_ember": 1}, "line": "Hang it on the sunny side."},
+    {"id": "glass_sea", "makes": "glass_sea", "count": 1, "coins": 60, "needs": {"sea_glass": 4, "crystal_sea": 1}, "line": "Your whole room, under a wave."},
+    {"id": "mirror_round", "makes": "mirror_round", "count": 1, "coins": 45, "needs": {"sea_glass": 2, "gold_fleck": 2}, "line": "It is honest. Sorry."},
+    {"id": "tank_big", "makes": "tank_big", "count": 1, "coins": 120, "needs": {"sea_glass": 6, "odd_bottle": 3}, "line": "Six fish. Seven would be showing off."},
+    {"id": "glass_garden", "makes": "glass_garden", "count": 1, "coins": 90, "needs": {"sea_glass": 4, "mz_clippings": 3, "odd_bottle": 1}, "line": "For things that fly, and would like not to for a bit."}
+  ]
+}

@@ -31,6 +31,10 @@ var harvest: HarvestDirector = null
 ## A cup of drowse-tea (Dozewood), or any drink (Lingerlong's bar), is the TeaDirector's: Use sips it while you sit.
 var tea: TeaDirector = null
 
+## Everything else that does something when it's used (the shops' tools and toys) belongs to its own director, found by its `use`
+## (docs/shops-kit.md).
+var items: ItemsDirector = null
+
 # ── PLACE ACTIONS (Lingerlong: "Sit", "Toss a coin") ──
 ## Things the use button can do where you stand, whatever is in your hand: each an object with
 ## place_action() -> { verb, icon, rank } ({} for none here; cheap, it's asked every frame) and place_use().
@@ -136,7 +140,8 @@ func held_key() -> String:
 		return ROD_KEY
 	if _lantern.visible:
 		return LANTERN_KEY
-	return AXE_KEY if String(_selected_item().get("key", "")) == AXE_KEY else ""
+	var key := String(_selected_item().get("key", ""))
+	return key if key == AXE_KEY or HeldItemView.shows(key) else ""
 
 
 ## Water a world adds that isn't in its spec's shapes (Ebbmere: wherever the tide covers right now).
@@ -188,6 +193,8 @@ func use_item() -> void:
 			tea.use_cup(String(item.get("key", "")))
 		return
 	if String(item.get("key", "")) != ROD_KEY:
+		if items != null:
+			items.use(item)
 		return
 	match _phase:
 		"":
@@ -382,6 +389,9 @@ func _on_inventory(items: Array) -> void:
 			"name": String(d.get("name", "")),
 			"kind": String(d.get("category", "")),
 			"color": color_of(d.get("color")),
+			"item_def_id": int(d.get("item_def_id", 0)),
+			"use": String(d.get("use", "")),
+			"attrs": d.get("attrs", {}) if d.get("attrs", {}) is Dictionary else {},
 			"quantity": int(d.get("quantity", 0)),
 		}
 	_known = true
@@ -397,6 +407,11 @@ func _on_hotbar(slots: Array) -> void:
 			_slots.append(int(v))
 		else:
 			_slots.append(null)
+	_refresh_bar()
+
+
+## Look again at what's in our hand (the items' directors have just been made).
+func refresh_held() -> void:
 	_refresh_bar()
 
 
@@ -420,6 +435,8 @@ func _refresh_bar() -> void:
 	_lantern.visible = String(item.get("key", "")) == LANTERN_KEY
 	if harvest != null:
 		harvest.set_held(String(item.get("key", "")) == AXE_KEY)
+	if items != null:
+		items.set_held(item)
 	_publish()
 
 
@@ -449,6 +466,12 @@ func _refresh_use() -> void:
 		var sip := tea != null and tea.can_sip(String(item.get("key", "")))
 		_use.set_ready(sip)
 		_use.set_verb("Sip" if sip else "Sit to sip")
+		_invalidate_ready()
+		return
+	if String(item.get("key", "")) != ROD_KEY and items != null and items.handles(item):
+		var can_do := items.ready_to(item)
+		_use.set_ready(bool(can_do.get("ready", false)))
+		_use.set_verb(String(can_do.get("verb", "")))
 		_invalidate_ready()
 		return
 	if String(item.get("key", "")) != ROD_KEY:
@@ -493,7 +516,9 @@ func _refresh_place() -> bool:
 		var key := String(_selected_item().get("key", ""))
 		var item_busy := (key == ROD_KEY and (_phase != "" or _last_lands)) \
 			or (key == AXE_KEY and harvest != null and harvest.can_chop()) \
-			or (_is_drink(_selected_item()) and tea != null and tea.can_sip(key))
+			or (_is_drink(_selected_item()) and tea != null and tea.can_sip(key)) \
+			or (items != null and items.handles(_selected_item()) and (items.busy() or bool(items.ready_to(_selected_item()).get("ready", false)) \
+				and not items.steps_aside(_selected_item())))
 		if item_busy:
 			best = {}
 	_place = best
@@ -510,6 +535,16 @@ func _refresh_place() -> bool:
 ## Forget the last "would a cast land?" answer, so the next _refresh_use asks again.
 func _invalidate_ready() -> void:
 	_ready_age = INF
+
+
+## The slot that's selected (the bag's "Put on the bar").
+func selected_slot() -> int:
+	return _selected
+
+
+## The slots as they stand: item def ids, or null.
+func slots() -> Array:
+	return _slots
 
 
 func _selected_item() -> Dictionary:

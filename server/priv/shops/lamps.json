@@ -1,0 +1,15 @@
+{
+  "id": "lamps", "name": "The Lamp Maker", "keeper": "Nell", "trade": "light",
+  "greeting": "Too bright? Too dark? Sit there, I will find it.",
+  "gone": "Gone to light the ones on the stairs.",
+  "buys": {"prices": {"gold_fleck": 4, "gem_chip": 8, "small_bell": 6, "lf_offcut": 2, "resin": 5}},
+  "entries": [
+    {"id": "home_lamp", "makes": "home_lamp", "count": 1, "coins": 12, "needs": {"wood": 2, "firefly": 1}, "line": "Plain, and it works."},
+    {"id": "lamp_brass", "makes": "lamp_brass", "count": 1, "coins": 60, "needs": {"cog": 3, "gold_fleck": 3, "firefly": 1}, "line": "I pierce every star by hand."},
+    {"id": "lamp_paper", "makes": "lamp_paper", "count": 1, "coins": 35, "needs": {"lf_offcut": 4, "firefly": 1}, "line": "Very light. Mind draughts."},
+    {"id": "lamp_gem", "makes": "lamp_gem", "count": 1, "coins": 95, "needs": {"crystal_plum": 1, "gem_chip": 3, "firefly": 1}, "line": "No two the same. No, not even if you ask."},
+    {"id": "lamp_shell", "makes": "lamp_shell", "count": 1, "coins": 50, "needs": {"odd_bottle": 3, "resin": 1}, "line": "Better than leaving them in the river."},
+    {"id": "sky_lantern", "makes": "sky_lantern", "count": 2, "coins": 6, "needs": {"lf_offcut": 1}, "line": "Do not hold on."},
+    {"id": "sky_lantern_plain", "makes": "sky_lantern", "count": 2, "coins": 10, "needs": {}, "line": "From the box, nothing to bring."}
+  ]
+}

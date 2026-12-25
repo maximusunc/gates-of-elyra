@@ -9,9 +9,10 @@ built until it's confirmed in words.
 
 - ✅ **B-1, the look.** The **clear-line comic**, as a souk. The owner saw one lane of it in the game and likes it (2026-12-25).
 - ✅ **B-2, fewer stalls.** Down from 49 (about 16 suggested), each a different shop.
-- ⬜ **B-8, the layout.** The owner asked for a plan of the whole Bazaar (2026-12-25): "The layout" below. **Not agreed yet.**
+- ✅ **B-8, the layout: three terraces** (2026-12-25), as planned in "The layout" below.
 - ✅ **B-3, keepers stand behind or inside their stalls,** so it's clear who is selling and who is walking about.
 - ✅ **B-4, a keeper sometimes steps out, and then you can't buy from them** for a few minutes, never for too long.
+  You see it happen: they put their "back soon" sign up, walk off, and come back and take it down (2026-12-25).
 - 🔶 **B-5, what's for sale.** Yes to things for the home, new outfits for the player, different rods and other tools. The buffs below
   are liked (2026-12-25). The owner also wants items that let you **interact with the world in new ways** ("New ways to touch a world"). Outfits for companions: the owner is thinking about it. The catalogue below is a draft to mark up.
 - ✅ **B-6, players furnish their own homes.** Suggested by the owner ("maybe"): the house starts empty except for what holds
@@ -65,7 +66,7 @@ Made by `gates-of-elyra/tools/bazaar_lane/` and `tools/gen_bazaar_lane_world.py`
 `LaneLife`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and companions are
 drawn 1.3 times their usual size there, to stand as tall as the people.
 
-## B-8: the layout (⬜ all of it)
+## B-8: the layout (✅ three terraces, 2026-12-25)
 
 **Three terraces up a hillside, joined by stairs.** In this style you see into a shop only from its south side, so every shop faces
 south, and a row can't stand across a lane from another. Instead the rows climb: each terrace is built on the roofs of the shops below it.
@@ -124,7 +125,7 @@ shared clock like the lane's. Stairs are ordinary floor to the game, so nothing 
 The plan is `gates-of-elyra/tools/bazaar_lane/plan.py`; run it and it walks the Bazaar, checking that every shop, seat and corner can be
 reached. `plan_model.py` and `plan_draw.py` make the picture.
 
-## B-4: stepping out (suggested rules)
+## B-4: stepping out (✅ with the animation; the numbers are first guesses)
 
 - On the shared clock, so it is the same for everyone, and the server refuses a sale while the keeper is out.
 - Away 1 to 3 minutes, at most once in 20 minutes. Today's longest trip is about two and a half.
@@ -132,7 +133,9 @@ reached. `plan_model.py` and `plan_draw.py` make the picture.
 - Never two shops that sell similar things at once, and nobody leaves on market day (already so).
 - Today a trade keeper hurries back when you come within 90 px, and trade never waits on them. Both would change.
 
-## B-5: a first draft of the shops (⬜ all of it)
+## B-5: the shops (✅ go ahead with the items and their shops, 2026-12-25; every price and recipe is open for review)
+
+What was built from this draft, item by item, is in `server/priv/items/` and `server/priv/shops/`; how, in `docs/shops-kit.md`.
 
 Everything works in every world unless said, and nothing is ever needed to enjoy one.
 

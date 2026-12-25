@@ -1,0 +1,19 @@
+{
+  "about": "Shears, picking pole, tap and pail, watering can, and what they give. Ids 2060-2079.",
+  "items": [
+    {"id": 2060, "key": "shears", "name": "Shears", "category": "tool", "color": [0.71, 0.73, 0.76], "desc": "One long snip, all the way down the stem.", "use": "shears", "stackable": false},
+    {"id": 2061, "key": "picking_pole", "name": "Picking Pole", "category": "tool", "color": [0.66, 0.5, 0.32], "desc": "Hook a branch, give it a shake, catch what falls. The tree stays standing.", "use": "picking_pole", "stackable": false},
+    {"id": 2062, "key": "tap_pail", "name": "Tap and Pail", "category": "tool", "color": [0.6, 0.64, 0.67], "desc": "Hang it on a big old tree and come back in an hour.", "use": "tap_pail", "stackable": false},
+    {"id": 2063, "key": "watering_can", "name": "Watering Can", "category": "tool", "color": [0.37, 0.62, 0.75], "desc": "Flowers come up where you pour.", "use": "watering_can", "stackable": false},
+    {"id": 2070, "key": "fibre", "name": "Reed Fibre", "category": "material", "color": [0.72, 0.69, 0.42], "desc": "Long, tough threads for weaving.", "sell": 1, "stackable": true, "source": "shears"},
+    {"id": 2071, "key": "dye_flower", "name": "Dye Flower", "category": "material", "color": [0.82, 0.35, 0.54], "desc": "Stains your fingers for a week.", "sell": 2, "stackable": true, "source": "shears"},
+    {"id": 2072, "key": "straw", "name": "Handful of Straw", "category": "material", "color": [0.9, 0.8, 0.44], "desc": "Dry and golden.", "sell": 1, "stackable": true, "source": "shears"},
+    {"id": 2073, "key": "wool_tuft", "name": "Tuft of Wool", "category": "material", "color": [0.94, 0.92, 0.88], "desc": "Caught on a thorn. Nobody will miss it.", "sell": 2, "stackable": true, "source": "shears"},
+    {"id": 2074, "key": "apple", "name": "Ripe Apple", "category": "food", "color": [0.85, 0.28, 0.24], "desc": "Shaken down, and caught.", "sell": 2, "stackable": true, "source": "picking_pole"},
+    {"id": 2075, "key": "hazelnut", "name": "Hazelnuts", "category": "food", "color": [0.66, 0.45, 0.24], "desc": "A small rattling handful.", "sell": 1, "stackable": true, "source": "picking_pole"},
+    {"id": 2076, "key": "big_cone", "name": "Fat Pine Cone", "category": "material", "color": [0.54, 0.38, 0.25], "desc": "Opens when the weather is good.", "sell": 1, "stackable": true, "source": "picking_pole"},
+    {"id": 2077, "key": "empty_nest", "name": "Empty Nest", "category": "trinket", "color": [0.6, 0.52, 0.35], "desc": "They have flown. It was a good home.", "sell": 4, "stackable": true, "source": "picking_pole"},
+    {"id": 2078, "key": "syrup", "name": "Tree Syrup", "category": "food", "color": [0.78, 0.48, 0.16], "desc": "Slow, dark and sweet.", "sell": 4, "stackable": true, "source": "tap_pail"},
+    {"id": 2079, "key": "resin", "name": "Amber Resin", "category": "material", "color": [0.88, 0.6, 0.19], "desc": "Sticky now. Give it a million years.", "sell": 4, "stackable": true, "source": "tap_pail"}
+  ]
+}

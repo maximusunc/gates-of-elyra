@@ -1,0 +1,9 @@
+{
+  "id": "hatter", "name": "The Hatter", "keeper": "Zahra", "trade": "hats",
+  "greeting": "You have a very good head.",
+  "gone": "Out looking at other people's hats.",
+  "buys": {"prices": {"straw": 2, "hs_wren_feather": 3, "dh_owl_feather": 4, "hz_feather": 4, "rb_heron_feather": 3, "tw_ribbon": 3}},
+  "entries": [
+    
+  ]
+}

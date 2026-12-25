@@ -1,0 +1,30 @@
+{
+  "id": "carpenter", "name": "The Carpenter", "keeper": "Bryony", "trade": "wood",
+  "greeting": "Measure twice. Then come and see me anyway.",
+  "gone": "Out in the yard, choosing a plank.",
+  "buys": {"prices": {"wood": 1, "driftwood": 3, "resin": 5, "big_cone": 2}},
+  "entries": [
+    {"id": "house", "special": "house", "name": "A house of your own", "icon": "wood", "line": "Four walls, a hearth and a roof that lifts when you come in."},
+    {"id": "home_bed", "makes": "home_bed", "count": 1, "coins": 20, "needs": {"wood": 6}, "line": ""},
+    {"id": "home_couch", "makes": "home_couch", "count": 1, "coins": 20, "needs": {"wood": 6}, "line": ""},
+    {"id": "home_armchairs", "makes": "home_armchairs", "count": 1, "coins": 20, "needs": {"wood": 6}, "line": ""},
+    {"id": "home_table", "makes": "home_table", "count": 1, "coins": 12, "needs": {"wood": 5}, "line": ""},
+    {"id": "home_chairs", "makes": "home_chairs", "count": 1, "coins": 12, "needs": {"wood": 5}, "line": ""},
+    {"id": "home_coffee_table", "makes": "home_coffee_table", "count": 1, "coins": 8, "needs": {"wood": 3}, "line": ""},
+    {"id": "home_bookshelf", "makes": "home_bookshelf", "count": 1, "coins": 12, "needs": {"wood": 5}, "line": ""},
+    {"id": "home_wardrobe", "makes": "home_wardrobe", "count": 1, "coins": 15, "needs": {"wood": 6}, "line": ""},
+    {"id": "home_nightstands", "makes": "home_nightstands", "count": 1, "coins": 8, "needs": {"wood": 3}, "line": ""},
+    {"id": "home_painting", "makes": "home_painting", "count": 1, "coins": 8, "needs": {"wood": 1}, "line": ""},
+    {"id": "bed_oak", "makes": "bed_oak", "count": 1, "coins": 60, "needs": {"wood": 16, "wool_tuft": 3}, "line": "It will outlive all of us, and the house."},
+    {"id": "bed_painted", "makes": "bed_painted", "count": 1, "coins": 70, "needs": {"wood": 14, "dye_flower": 4, "wool_tuft": 3}, "line": "The birds were my idea."},
+    {"id": "bed_canopy", "makes": "bed_canopy", "count": 1, "coins": 110, "needs": {"wood": 20, "lr_cloudwool": 4, "fibre": 6}, "line": "A bit much? Yes."},
+    {"id": "couch_moss", "makes": "couch_moss", "count": 1, "coins": 60, "needs": {"wood": 8, "wool_tuft": 5, "dye_flower": 2}, "line": "Sit. See? You are not getting up."},
+    {"id": "armchairs_wing", "makes": "armchairs_wing", "count": 1, "coins": 60, "needs": {"wood": 10, "wool_tuft": 4}, "line": "One for you, one for whoever stays."},
+    {"id": "table_round", "makes": "table_round", "count": 1, "coins": 45, "needs": {"wood": 12, "resin": 1}, "line": "No corners. No arguments."},
+    {"id": "chairs_painted", "makes": "chairs_painted", "count": 1, "coins": 45, "needs": {"wood": 10, "dye_flower": 3}, "line": "I had four colours left."},
+    {"id": "coffee_table_tile", "makes": "coffee_table_tile", "count": 1, "coins": 50, "needs": {"wood": 5, "clay": 3, "dye_flower": 1}, "line": "Joss made the tiles."},
+    {"id": "bookshelf_tall", "makes": "bookshelf_tall", "count": 1, "coins": 50, "needs": {"wood": 14}, "line": "You will fill it faster than you think."},
+    {"id": "wardrobe_carved", "makes": "wardrobe_carved", "count": 1, "coins": 75, "needs": {"wood": 16, "resin": 2}, "line": "A week of evenings, that carving."},
+    {"id": "nightstands_drum", "makes": "nightstands_drum", "count": 1, "coins": 35, "needs": {"wood": 5, "fibre": 2}, "line": "They are drums. They are tables."}
+  ]
+}

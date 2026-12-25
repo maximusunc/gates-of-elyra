@@ -1,37 +1,47 @@
 class_name BagPanel
 extends CozySheet
-## The BAG (usable items; docs/usable-items-design.md): everything you carry, with how many of each,
-## grouped by what it is: tools, fish, rare fish, and odds and ends you've reeled up. Opened from the gear
-## menu. Read-only for now (rearranging the hotbar comes once there's more than one tool to arrange).
-## Fills from what the server last told us (Net.inventory) and refreshes when that changes.
+## The BAG (usable items; docs/usable-items-design.md, docs/shops-kit.md): everything you carry, with how many of each and a line
+## about it, grouped by what it is. Something Use does something with can be put on the item bar from here: into the first free slot,
+## or in place of whatever is selected when the bar is full. Fills from what the server last told us (Net.inventory) and refreshes
+## when that changes.
 
 const GROUPS := [
 	["tool", "Tools"],
+	["toy", "For fun"],
+	["bait", "Bait"],
+	["food", "To eat"],
+	["drink", "To drink"],
 	["fish", "Fish"],
 	["rare_fish", "Rare fish"],
-	["drink", "To drink"],
+	["wing", "Wings"],
+	["rare_wing", "Rare wings"],
+	["trinket", "Old things"],
+	["furniture", "For your house"],
 	["material", "Odds and ends"],
 ]
 
 var _list: VBoxContainer
+var _scroll: ScrollContainer
 
 
 func _build() -> void:
-	width = 300.0
+	width = 340.0
+	body.custom_minimum_size.x = minf(width, get_viewport_rect().size.x - 32.0)
 	eyebrow("Bag")
 	heading("What you carry")
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(240.0, get_viewport_rect().size.y - 150.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(0, minf(250.0, get_viewport_rect().size.y - 140.0))
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list)
-	body.add_child(scroll)
+	_scroll.add_child(_list)
+	body.add_child(_scroll)
 	var done := CozySheet.pill("Close", close, false, 10)
 	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(done)
 	Net.inventory_received.connect(_fill)
+	Net.hotbar_received.connect(func(_s: Array) -> void: _fill(Net.inventory()))
 	_fill(Net.inventory())
 
 
@@ -49,12 +59,43 @@ func _fill(items: Array) -> void:
 		any = true
 		section(String(g[1]), _list)
 		for it in rows:
-			_list.add_child(item_row(it))
+			_list.add_child(item_row(it, _buttons(it), String(it.get("desc", ""))))
 	if not any:
 		note("Nothing yet. There's a fishing rod on a post by the little pond in the Vale.", _list)
 
 
-## One item: its picture, its name, and how many.
+func _buttons(it: Dictionary) -> Array:
+	if not usable(it):
+		return []
+	var id := int(it.get("item_def_id", 0))
+	if slot_of(id) >= 0:
+		return [CozySheet.pill("Off the bar", func() -> void: Net.hotbar_put(slot_of(id), 0), false, 8)]
+	return [CozySheet.pill("On the bar", func() -> void: Net.hotbar_put(slot_for_new(), id), true, 8)]
+
+
+## Whether Use does something with it (so it's worth a place on the bar).
+static func usable(it: Dictionary) -> bool:
+	return String(it.get("use", "")) != "" or String(it.get("category", "")) in ["tool", "drink"]
+
+
+static func slot_of(item_def_id: int) -> int:
+	var slots := Net.hotbar_slots()
+	for i in slots.size():
+		if slots[i] != null and int(slots[i]) == item_def_id:
+			return i
+	return -1
+
+
+## Where something new goes: the first free slot, else the selected one.
+static func slot_for_new() -> int:
+	var slots := Net.hotbar_slots()
+	for i in FishingDirector.SLOTS:
+		if i >= slots.size() or slots[i] == null:
+			return i
+	return clampi(Net.hotbar_selected, 0, FishingDirector.SLOTS - 1)
+
+
+## One item: its picture, its name, how many, and a line about it.
 static func item_row(it: Dictionary, buttons: Array = [], sub := "") -> HBoxContainer:
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 6)
@@ -68,9 +109,11 @@ static func item_row(it: Dictionary, buttons: Array = [], sub := "") -> HBoxCont
 	name_label.clip_text = true
 	words.add_child(name_label)
 	if sub != "":
-		words.add_child(UiStyle.label(sub, 8, UiStyle.MUTED, 500))
+		var about := UiStyle.label(sub, 8, UiStyle.MUTED, 500)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(about)
 	r.add_child(words)
 	for b in buttons:
-		(b as Button).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		(b as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(b)
 	return r

@@ -4,3 +4,6 @@ import Config
 config :server, Server.Repo,
   url: System.get_env("DATABASE_URL") || "ecto://postgres:postgres@localhost/gates_of_elyra_dev",
   pool_size: 10
+
+# For trying the shops: the Developer menu can fill your bag (Server.Items.Dev).
+config :server, dev_tools: true
