@@ -24,6 +24,8 @@ var _ready_now := false
 var _alert := false
 var _verb := ""
 var _t := 0.0
+var _down := -2             # the finger (or -1, the mouse) resting on the button, -2 for none
+var _tug := 0.0             # the magnet's pull, 0..1: a ring that swells round the button
 ## Kept out of sight regardless (the first-meeting search, when the companion column hides too).
 var suppressed := false:
 	set(value):
@@ -121,8 +123,26 @@ func _on_button_input(event: InputEvent) -> void:
 	if TapInput.is_touch_twin(event):
 		_button.accept_event()
 	elif TapInput.press_at(event) != null:
+		_down = (event as InputEventScreenTouch).index if event is InputEventScreenTouch else -1
 		used.emit()
 		_button.accept_event()
+	elif TapInput.release_at(event) != null:
+		_down = -2
+		_button.accept_event()
+
+
+## Whether the button is being held down (the pan's swirl).
+func held() -> bool:
+	return _down != -2
+
+
+## Show how strongly something is pulling (0 = not at all).
+func set_tug(strength: float) -> void:
+	var t := snappedf(clampf(strength, 0.0, 1.0), 0.05)
+	if t != _tug:
+		_tug = t
+		if _button != null:
+			_button.queue_redraw()
 
 
 func _draw_button() -> void:
@@ -132,6 +152,8 @@ func _draw_button() -> void:
 	if _alert:
 		var pulse := 0.5 + 0.5 * sin(_t * 9.0)
 		_button.draw_circle(c, r + 2.0 + 2.0 * pulse, Color(UiStyle.GEM_GOLD, 0.45 + 0.3 * pulse))
+	if _tug > 0.0:
+		_button.draw_circle(c, r + 1.0 + 7.0 * _tug * _tug, Color(UiStyle.GEM_GOLD, 0.2 + 0.55 * _tug))
 	if live:
 		# Ready: a sea-glass disc with a dark rim and a hard drop, the one primary thing on screen.
 		_button.draw_circle(c + Vector2(0, 3), r, Color(UiStyle.INK, 0.85))

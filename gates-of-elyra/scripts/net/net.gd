@@ -1151,10 +1151,10 @@ func take_rod() -> void:
 
 
 ## Cast the line. The server decides what's on it and when it bites; answers fish_hooked or fish_refused.
-func cast_line() -> void:
+func cast_line(rod := "", far := false) -> void:
 	if not _can_send():
 		return
-	_push_event("cast", {})
+	_push_event("cast", { "rod": rod, "far": far })
 
 
 ## Reel in: `landed` = the timing ring was tapped in time. Answers fish_caught or fish_escaped.

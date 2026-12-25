@@ -181,41 +181,56 @@ static func _nearest_on(ring: PackedVector2Array, p: Vector2, reach: float) -> V
 ## Where a cast from `origin` would land, or null if there's no water in reach. It goes the way you face
 ## first; if there's no water that way it looks all around and takes the nearest water within reach, so on
 ## a phone you needn't line up exactly. The bobber settles a little way into the water, not on its edge.
+## `far` (the long rod's `cast`) lets the line carry that much further, out over the water as far as it goes.
 ##
 ## Performance: this runs often (the use button asks whether a cast would land while the rod is in hand), so
 ## it first keeps only the ponds and rivers that could be within REACH_MAX of you. With none, and no extra
 ## water, it answers at once; otherwise the line search tests just those few shapes.
-func cast_point(origin: Vector2, facing: Vector2) -> Variant:
-	var near := _near(origin)
+func cast_point(origin: Vector2, facing: Vector2, far: float = 1.0) -> Variant:
+	var reach := REACH_MAX * maxf(far, 1.0)
+	var near := _near(origin, reach)
 	if near.is_empty() and not _extra.is_valid():
 		return null
 	var ahead := facing.normalized() if facing.length() > 0.01 else Vector2.DOWN
-	var hit: Variant = _first_water_along(origin, ahead, near)
+	var hit: Variant = _first_water_along(origin, ahead, near, reach)
 	if hit != null:
-		return hit
+		return _carry_out(origin, hit, near, reach) if far > 1.0 else hit
 	var best: Variant = null
 	var best_d := INF
 	for i in SWEEP_DIRS:
 		var dir := Vector2.RIGHT.rotated(TAU * float(i) / float(SWEEP_DIRS))
-		var p: Variant = _first_water_along(origin, dir, near)
+		var p: Variant = _first_water_along(origin, dir, near, reach)
 		if p != null and origin.distance_to(p) < best_d:
 			best = p
 			best_d = origin.distance_to(p)
+	if best != null and far > 1.0:
+		return _carry_out(origin, best, near, reach)
 	return best
 
 
+## A long cast: on from where an ordinary one would settle, for as long as it stays water.
+func _carry_out(origin: Vector2, hit: Vector2, near: Array, reach: float) -> Vector2:
+	var dir := (hit - origin).normalized()
+	var out := hit
+	var d := origin.distance_to(hit) + STEP
+	while d <= reach and _is_water_near(origin + dir * d, near):
+		out = origin + dir * d
+		d += STEP
+	return out
+
+
 ## The water shapes a cast from `origin` could reach: [circles, rects, lakes] (each possibly empty), or [] if none.
-func _near(origin: Vector2) -> Array:
+func _near(origin: Vector2, reach: float = REACH_MAX) -> Array:
 	var circles: Array = []
 	var rects: Array = []
 	for c in _circles:
-		var r := PondShape.max_radius(float(c["r"])) + REACH_MAX
+		var r := PondShape.max_radius(float(c["r"])) + reach
 		if origin.distance_squared_to(c["c"]) <= r * r:
 			circles.append(c)
 	for rect: Rect2 in _rects:
-		if rect.grow(REACH_MAX).has_point(origin):
+		if rect.grow(reach).has_point(origin):
 			rects.append(rect)
-	var lakes := _lakes.filter(func(l: Dictionary) -> bool: return (l["box"] as Rect2).grow(REACH_MAX).has_point(origin))
+	var lakes := _lakes.filter(func(l: Dictionary) -> bool: return (l["box"] as Rect2).grow(reach).has_point(origin))
 	if circles.is_empty() and rects.is_empty() and lakes.is_empty():
 		return []
 	return [circles, rects, lakes]
@@ -236,12 +251,12 @@ func _is_water_near(p: Vector2, near: Array) -> bool:
 	return _extra.is_valid() and bool(_extra.call(p))
 
 
-func _first_water_along(origin: Vector2, dir: Vector2, near: Array) -> Variant:
+func _first_water_along(origin: Vector2, dir: Vector2, near: Array, reach: float) -> Variant:
 	var d := REACH_MIN
-	while d <= REACH_MAX:
+	while d <= reach:
 		var p := origin + dir * d
 		if _is_water_near(p, near):
-			var settled := origin + dir * minf(d + SETTLE, REACH_MAX)
+			var settled := origin + dir * minf(d + SETTLE, reach)
 			return settled if _is_water_near(settled, near) else p
 		d += STEP
 	return null

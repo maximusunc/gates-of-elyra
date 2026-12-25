@@ -29,7 +29,7 @@ var _was: Array = []
 
 ## Whether an item shows in the hand at all: it has a picture for it, or a view of its own.
 static func shows(k: String) -> bool:
-	if k in NOT_MINE:
+	if k in NOT_MINE or RodStyle.is_rod(k):     # (a rod is RodView's)
 		return false
 	if not _known.has(k):
 		_known[k] = ResourceLoader.exists(HELD % k) or ResourceLoader.exists(OWN % k)

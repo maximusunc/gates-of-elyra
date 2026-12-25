@@ -21,7 +21,7 @@ const SLOTS := 5
 const WALK_OFF := 24.0        # px you can shuffle while fishing before the line reels in
 const ESCAPED_HOLD := 0.9     # s the line lingers after a fish gets away, before it reels in
 const ANSWER_WAIT := 6.0      # s to wait for the server to answer a cast or a reel before giving up
-const ROD_KEY := "rod"
+const ROD_KEY := RodStyle.STARTER          # the free one; the shops sell others (RodStyle)
 const LANTERN_KEY := "lantern"
 const AXE_KEY := "axe"
 const TEA_KEY := "drowse_tea"
@@ -137,11 +137,20 @@ func configure(data: Dictionary) -> void:
 ## What's in our hand right now: "rod", "lantern", "axe" or "" (the lantern's light in the dark worlds reads this).
 func held_key() -> String:
 	if _rod.is_held():
-		return ROD_KEY
+		return _rod.key
 	if _lantern.visible:
 		return LANTERN_KEY
 	var key := String(_selected_item().get("key", ""))
 	return key if key == AXE_KEY or HeldItemView.shows(key) else ""
+
+
+## This world's water (the pan's, the pot's and the magnet's too), and whether it may be fished.
+func water() -> FishingWater:
+	return _water
+
+
+func fishing_allowed() -> bool:
+	return _allowed
 
 
 ## Water a world adds that isn't in its spec's shapes (Ebbmere: wherever the tide covers right now).
@@ -192,7 +201,7 @@ func use_item() -> void:
 		if tea != null:
 			tea.use_cup(String(item.get("key", "")))
 		return
-	if String(item.get("key", "")) != ROD_KEY:
+	if not RodStyle.is_rod_item(item):
 		if items != null:
 			items.use(item)
 		return
@@ -253,7 +262,7 @@ func _try_cast() -> void:
 	if not _allowed:
 		_host.show_hint("There's no fishing here.")
 		return
-	var p: Variant = _water.cast_point(_player.position, _player.facing()) if _water != null else null
+	var p: Variant = _water.cast_point(_player.position, _player.facing(), _cast_far()) if _water != null else null
 	if p == null:
 		_host.show_hint("Find some water to fish in.")
 		return
@@ -266,7 +275,10 @@ func _try_cast() -> void:
 	_companion.glance_toward(_bobber)
 	# Habits (L-2): where you stand to fish is a place you go to.
 	_companion.note_player_event(PlayerHabits.fish_key(_player.position), _player.position)
-	Net.cast_line()
+	# "far": out past where the old rod could reach (the long rod's deep water).
+	Net.cast_line(String(_selected_item().get("key", "")), _player.position.distance_to(_bobber) > FishingWater.REACH_MAX)
+	if _rod.glows():
+		_host.show_hint("The firefly in your float is glowing. It's evening on the water.")
 	_publish()
 
 
@@ -427,7 +439,8 @@ func _refresh_bar() -> void:
 	var item := _selected_item()
 	_use.set_item(String(item.get("key", "")), String(item.get("kind", "")), item.get("color", Color(0.8, 0.84, 0.88)))
 	# The rod (or the lantern) is in your hand while it's the selected item.
-	var rod_held := String(item.get("key", "")) == ROD_KEY
+	var rod_held := RodStyle.is_rod_item(item)
+	_rod.set_rod(String(item.get("key", "")) if rod_held else ROD_KEY)
 	if rod_held and not _rod_was_held:
 		_companion.note_player_event("rod")   # habits (L-2): taking out the rod often comes before a spot
 	_rod_was_held = rod_held
@@ -468,13 +481,13 @@ func _refresh_use() -> void:
 		_use.set_verb("Sip" if sip else "Sit to sip")
 		_invalidate_ready()
 		return
-	if String(item.get("key", "")) != ROD_KEY and items != null and items.handles(item):
+	if not RodStyle.is_rod_item(item) and items != null and items.handles(item):
 		var can_do := items.ready_to(item)
 		_use.set_ready(bool(can_do.get("ready", false)))
 		_use.set_verb(String(can_do.get("verb", "")))
 		_invalidate_ready()
 		return
-	if String(item.get("key", "")) != ROD_KEY:
+	if not RodStyle.is_rod_item(item):
 		_use.set_ready(not item.is_empty())
 		_use.set_verb("" if String(item.get("key", "")) == LANTERN_KEY else "Use")
 		_invalidate_ready()
@@ -494,7 +507,7 @@ func _refresh_use() -> void:
 	_ready_pos = pos
 	_ready_face = face
 	_ready_age = 0.0
-	var lands := _allowed and _water != null and _water.cast_point(pos, face) != null
+	var lands := _allowed and _water != null and _water.cast_point(pos, face, _cast_far()) != null
 	_last_lands = lands
 	_use.set_ready(lands)
 	_use.set_verb("Cast" if lands else ("Find water" if _allowed else "No fishing here"))
@@ -514,12 +527,13 @@ func _refresh_place() -> bool:
 			owner = p
 	if not best.is_empty():
 		var key := String(_selected_item().get("key", ""))
-		var item_busy := (key == ROD_KEY and (_phase != "" or _last_lands)) \
+		var item_busy := (RodStyle.is_rod(key) and (_phase != "" or _last_lands)) \
 			or (key == AXE_KEY and harvest != null and harvest.can_chop()) \
 			or (_is_drink(_selected_item()) and tea != null and tea.can_sip(key)) \
 			or (items != null and items.handles(_selected_item()) and (items.busy() or bool(items.ready_to(_selected_item()).get("ready", false)) \
 				and not items.steps_aside(_selected_item())))
-		if item_busy:
+		# (something of yours to collect, `first`, is offered even where a cast would land, not with a line out)
+		if item_busy and not (bool(best.get("first", false)) and _phase == "" and not (items != null and items.busy())):
 			best = {}
 	_place = best
 	_place_owner = owner if not best.is_empty() else null
@@ -554,6 +568,12 @@ func _selected_item() -> Dictionary:
 	if s == null or not _items.has(int(s)):
 		return {}
 	return _items[int(s)]
+
+
+## How much further than the old rod the one in hand casts.
+func _cast_far() -> float:
+	var attrs: Variant = _selected_item().get("attrs", {})
+	return float((attrs as Dictionary).get("cast", 1.0)) if attrs is Dictionary else 1.0
 
 
 ## A cup of drowse-tea, or any drink (Lingerlong's bar): Use sips it while you sit.

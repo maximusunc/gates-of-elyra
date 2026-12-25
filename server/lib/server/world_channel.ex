@@ -305,6 +305,15 @@ defmodule Server.WorldChannel do
             else: socket
       end
 
+    # THE SHOPS KIT: an item's own server code (Server.ItemHook) may have something to tell a newcomer too
+    # (the crab pots bobbing here, the bait still on your line).
+    socket =
+      Enum.reduce(Server.ItemHook.registry(), socket, fn {name, hook}, sock ->
+        if function_exported?(hook, :join, 1),
+          do: run_hook_actions(sock, hook.join(hook_ctx(sock, {:item, name})), {:item, name}),
+          else: sock
+      end)
+
     {:noreply, socket}
   end
 
@@ -1420,8 +1429,10 @@ defmodule Server.WorldChannel do
   # Cast. Honoured only with a rod in our inventory, in a world that allows fishing, and not too soon
   # after the last cast. The server rolls what's on the line and when it bites and keeps both to itself;
   # the client is told only the wait and how hard the timing ring is (`fish_hooked`). Refused casts get
-  # `fish_refused` with a reason the client can say gently.
-  def handle_in("cast", _payload, socket) do
+  # `fish_refused` with a reason the client can say gently. The payload may name the rod in hand (`rod`,
+  # used only if it's ours) and say the bobber is out past the old rod's reach (`far`); Server.Tackle has
+  # what rods, bait and effects do to the odds.
+  def handle_in("cast", payload, socket) do
     %{user_id: user_id, definition: definition} = socket.assigns
     core = get_in(definition.spec, ["core"]) || %{}
     now = System.monotonic_time(:millisecond)
@@ -1441,17 +1452,23 @@ defmodule Server.WorldChannel do
         push(socket, "fish_refused", %{reason: "too_soon"})
         {:noreply, socket}
 
-      Economy.owned_quantity(user_id, Fishing.rod_id()) <= 0 ->
-        push(socket, "fish_refused", %{reason: "no_rod"})
-        {:noreply, socket}
-
       true ->
-        haul = Fishing.roll(:rand.uniform(), Fishing.catches_for(core))
-        wait = Fishing.wait_ms(:rand.uniform())
-        push(socket, "fish_hooked", Fishing.hook_payload(haul, wait))
+        case Server.Tackle.rod(user_id, payload["rod"]) do
+          :none ->
+            push(socket, "fish_refused", %{reason: "no_rod"})
+            {:noreply, socket}
 
-        {:noreply,
-         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
+          {:ok, rod} ->
+            {bait, line} = Server.Tackle.spend_bait(user_id)
+            mods = Server.Tackle.mods(user_id, rod, bait, payload["far"] == true, System.system_time(:millisecond))
+            haul = Fishing.roll(:rand.uniform(), Server.Tackle.weigh(Fishing.catches_for(core), mods))
+            wait = Fishing.wait_ms(:rand.uniform())
+            push(socket, "fish_hooked", Server.Tackle.tune(Fishing.hook_payload(haul, wait), rod, user_id))
+            if line, do: push(socket, "i:bait:line", line)
+
+            {:noreply,
+             assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
+        end
     end
   end
 
