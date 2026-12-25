@@ -1,27 +1,31 @@
 extends SceneTree
-## Headless smoke test for the Bazaar's NEW LANE (docs/bazaar-revamp-design.md): the real World scene from its fixture. Its own
-## director is there; the pictures, keepers and crowd are up; you and your companion are drawn in the lane's line and lit by the
-## hour; you can't walk in among the goods; and only Developer mode's menu offers the way there.
+## Headless smoke test for the NEW BAZAAR (docs/bazaar-revamp-design.md): the real World scene from its fixture. Its own director
+## is there; the pictures, keepers and crowd are up; you and your companion are drawn in its line and lit by the hour; you can't
+## walk in among the goods, and can walk up the stairs; a keeper puts up their board, walks off and comes back; and only
+## Developer mode's menu offers the way there.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_bazaar_lane.gd
 
 var _world: Node
+var _net: Node
 var _frames := 0
 var _step := 0
 var _fails := 0
 var _day := Color.WHITE
+var _trip := 0          # when the tea seller next sets off, ms
 
 
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _world == null:
 		var id := WorldRouter.LANE_ID
-		root.get_node("/root/Net").prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/bazaar_lane.json"))
+		_net = root.get_node("/root/Net")
+		_net.prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/bazaar_lane.json"))
 		root.get_node("/root/WorldRouter").current_world = id
 		root.get_node("/root/WorldRouter").arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 		root.add_child(_world)
-		root.get_node("/root/Net").emit_signal("world_spec_unchanged", id)
+		_net.emit_signal("world_spec_unchanged", id)
 		return false
 	paused = false
 	if _frames < 8:
@@ -30,33 +34,79 @@ func _process(_delta: float) -> bool:
 	var lane := _lane()
 	match _step:
 		1:
-			_check(lane != null, "the lane's own director is found by its name")
+			_check(lane != null, "the Bazaar's own director is found by its name")
 			if lane == null:
 				return _done()
 			_world._companion.mark_met(0.0)
-			_check(lane._keepers.size() == 7 and lane._walkers.size() == 8, "seven keepers are in their shops, one is out, and eight people are about")
-			var in_shops := true
-			for k in lane._keepers:
-				in_shops = in_shops and k.position.y < -30.0
-			_check(in_shops, "every keeper is behind their counter")
-			_check(String(_world._player.get_meta("redrawn_in", "")) == "line" and String(_world._companion.get_meta("redrawn_in", "")) == "line", "you're both drawn in the lane's line")
+			_check(lane._keepers.size() == 16 and lane._walkers.size() >= 16, "sixteen keepers, and people about on every terrace")
+			_check(String(_world._player.get_meta("redrawn_in", "")) == "line" and String(_world._companion.get_meta("redrawn_in", "")) == "line", "you're both drawn in its line")
 			_check(_world._player.scale.x > 1.0 and _world._companion.scale.x > 1.0, "and as tall as the people there")
 			lane._held = 0.0
 			_world._player.position = Vector2(-20, 20)
+			_clear_of_everyone()
+			_trip = _sets_off("tea")
+			_check(_trip > 0, "the tea seller steps out now and then")
+			_at_ms(_trip - 1000)
+		20:
+			var k := _keeper("tea")
+			_check(k.get_parent() == k.inside and k.position == k.home and not k.board.visible, "until then they're behind their counter, no board up")
+			_at_ms(_trip + 1200)
+		40:
+			_check(_keeper("tea").cell.x % 4 == 2, "they bend down for their board")
+			_at_ms(_trip + 3300)
 		60:
+			var k := _keeper("tea")
+			_check(k.board.visible and k.board.up == 1.0 and k.position == k.home, "and stand it on the counter, and are still there")
 			_day = _world._player.modulate
+			_at_ms(_trip + 9000)
 			lane._held = 1.0
 		120:
+			var k := _keeper("tea")
+			_check(k.get_parent() == _world.find_child("Scenery", true, false) and k.position.distance_to(k.home) > 60.0 and k.board.visible, "then they've walked off among everyone, the board still up")
 			_check(lane.evening() == 1.0 and not _world._player.modulate.is_equal_approx(_day), "evening comes, and you're lit by it")
 			_check(_world._player.modulate.a == 1.0, "and all there")
+			_at_ms(_trip + int(KeeperRounds.trip(lane._rounds, "tea", _trip)["total_ms"]) + 1500)
 			Input.action_press("ui_up")
 		240:
 			Input.action_release("ui_up")
-			_check(_world._player.position.y > -14.0 and _world._player.position.y < 2.0, "you can walk up to a shop, not in among its goods (%.1f)" % _world._player.position.y)
+			var k := _keeper("tea")
+			_check(k.get_parent() == k.inside and k.position == k.home and not k.board.visible, "and in the end they're back, and the board is down")
+			_check(_world._player.position.y > -28.0 and _world._player.position.y < 2.0, "you can walk up to a shop, not in among its goods (%.1f)" % _world._player.position.y)
 			_check(is_equal_approx(_world._camera._base_zoom, 1.35), "the camera is nearer here")
 			_check(not _offers(), "nothing offers the way here in the ordinary menu")
+			_world._player.position = Vector2(-212, 20)
+			Input.action_press("ui_up")
+		420:
+			Input.action_release("ui_up")
+			_check(_world._player.position.y < -190.0, "the stairs take you up to Makers' Row (%.1f)" % _world._player.position.y)
 			return _done()
 	return false
+
+
+## The next time `shop`'s keeper sets off, ms.
+func _sets_off(shop: String) -> int:
+	var rounds: Dictionary = _lane()._rounds
+	var from: int = _net.server_unix_ms()
+	for i in 6000:
+		var t := KeeperRounds.trip(rounds, shop, from + i * 30000)
+		if not t.is_empty():
+			return from + i * 30000 - int(t["elapsed_ms"])
+	return 0
+
+
+func _at_ms(ms: int) -> void:
+	_net._clock_offset_ms += float(ms - _net.server_unix_ms())
+
+
+func _keeper(shop: String) -> Node2D:
+	for k in _lane()._keepers:
+		if k.shop == shop:
+			return k
+	return null
+
+
+func _clear_of_everyone() -> void:
+	_world._companion.position = _world._player.position + Vector2(-30, 10)
 
 
 func _lane() -> Node:

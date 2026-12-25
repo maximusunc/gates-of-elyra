@@ -5,7 +5,7 @@ defmodule Server.KeeperRounds do
   little, walks back and takes the sign down. While they're gone their shop is shut (`out?/3`; `Server.Shops`).
 
   The client's twin is `KeeperRounds` (gates-of-elyra/scripts/world/keeper_rounds.gd), held to the same vectors
-  (gates-of-elyra/tests/world_fixtures/keeper_rounds.json).
+  (gates-of-elyra/tests/world_fixtures/keeper_rounds_vectors.json).
 
   A world's spec has a `rounds` block:
 

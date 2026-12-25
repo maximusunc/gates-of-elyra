@@ -154,7 +154,7 @@ defmodule Server.ShopsTest do
   end
 
   test "the client works a trip out the same way (the shared vectors)" do
-    path = Path.expand("../../gates-of-elyra/tests/world_fixtures/keeper_rounds.json", __DIR__)
+    path = Path.expand("../../gates-of-elyra/tests/world_fixtures/keeper_rounds_vectors.json", __DIR__)
 
     if System.get_env("WRITE_VECTORS") == "1" do
       cases =

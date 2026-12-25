@@ -2,7 +2,7 @@ class_name KeeperRounds
 extends RefCounted
 ## WHEN A KEEPER STEPS OUT, and what they're doing (docs/bazaar-revamp-design.md, B-4): pure functions of the shared clock, so
 ## everyone sees the same and nothing is sent. The server's twin is `Server.KeeperRounds` (its rules and its spec block are
-## written there); both are held to tests/world_fixtures/keeper_rounds.json. The server only asks whether a shop is shut; `scene`
+## written there); both are held to tests/world_fixtures/keeper_rounds_vectors.json. The server only asks whether a shop is shut; `scene`
 ## here is the rest: the sign going up, the walk, the stay, the walk back, the sign coming down.
 
 

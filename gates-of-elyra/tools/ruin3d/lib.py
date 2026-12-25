@@ -99,7 +99,8 @@ def person(M,mats,step=.0,look=0.,arm=None):
         o+=limb(k['legs'],hip,kn,.075,.062)+limb(k['legs'],kn,ft,.062,.055)
         o.append(prim('ball',k['shoe'],(ft[0],ft[1]-.035,ft[2]),s=(.066,.105,.055)))
         sh=(s*.135,0,.585); el=(s*.20,.11*f,.46); hd=(s*.19,.17*f-.05,.35)
-        if arm and arm[0]==s: el,hd=arm[1],arm[2]
+        if isinstance(arm,dict): el,hd=arm.get(s,(el,hd))       # (both arms: side -> elbow, hand)
+        elif arm and arm[0]==s: el,hd=arm[1],arm[2]
         o+=limb(k['top'],sh,el,.058,.052)+limb(k['top'],el,hd,.052,.046); o.append(prim('ball',k['skin'],hd,s=(.05,)*3))
     o.append(prim('ball',k['top'],(0,0,.49),s=(.165,.125,.185)))
     o.append(prim('ball',k['top'],(0,0,.39),s=(.155,.12,.10)))

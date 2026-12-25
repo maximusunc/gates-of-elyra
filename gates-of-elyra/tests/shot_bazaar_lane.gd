@@ -1,8 +1,9 @@
 extends SceneTree
-## Dev tool: pictures of the Bazaar's new lane (docs/bazaar-revamp-design.md), to LOOK at it. Needs a real renderer:
+## Dev tool: pictures of the new Bazaar (docs/bazaar-revamp-design.md), to LOOK at it. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
-##     --script res://tests/shot_bazaar_lane.gd -- <out_dir> [x,y,hour[,ui] ...]
-## `hour` is how far toward evening it is (0 to 1). At each place you walk a few steps east with your companion first.
+##     --script res://tests/shot_bazaar_lane.gd -- <out_dir> [x,y,hour[,ui][,shop:doing:along] ...]
+## `hour` is how far toward evening it is (0 to 1). At each place you walk a few steps east with your companion first, unless a
+## keeper is named: then you stand still and the clock is set to when they're at that (KeeperRounds.scene), as `tea:sign:0.5`.
 
 var _world: Node
 var _frames := 0
@@ -43,14 +44,15 @@ func _process(_delta: float) -> bool:
 	if _frames <= 90 or _busy:
 		return false
 	var t := _frames - _since
-	if t == 2:
+	var still := _moment(_places[_at]) != ""
+	if t == 2 and not still:
 		Input.action_press("ui_right")
-	if t == 30:
+	if t == 30 and not still:
 		_shot("%d_walk" % _at)
 		Input.action_release("ui_right")
-	if t == 75:
+	if t == (30 if still else 75):
 		_shot(str(_at))
-	if t == 80:
+	if t == (34 if still else 80):
 		if _at + 1 >= _places.size():
 			quit(0)
 			return true
@@ -62,7 +64,7 @@ func _next() -> void:
 	_at += 1
 	_since = _frames
 	var p: Array = _places[_at]
-	(_world.get_node("UI") as CanvasLayer).visible = p.size() > 3
+	(_world.get_node("UI") as CanvasLayer).visible = p.has("ui")
 	(_world.get_node("DebugOverlay") as CanvasLayer).visible = false
 	_world._player.position = Vector2(float(p[0]), float(p[1]))
 	_world._companion.position = _world._player.position + Vector2(-34, 12)
@@ -70,6 +72,28 @@ func _next() -> void:
 	for d in _world._kit_dirs:
 		if d.has_method("evening"):
 			d._held = float(p[2])
+			if _moment(p) != "":
+				_set_clock(d._rounds, _moment(p).split(":"))
+
+
+func _moment(p: Array) -> String:
+	for q: String in p:
+		if ":" in q:
+			return q
+	return ""
+
+
+func _set_clock(rounds: Dictionary, q: PackedStringArray) -> void:
+	var net := root.get_node("/root/Net")
+	var ms: int = net.server_unix_ms()
+	while KeeperRounds.trip(rounds, q[0], ms).is_empty():
+		ms += 20000
+	ms -= int(KeeperRounds.trip(rounds, q[0], ms)["elapsed_ms"])
+	for i in 100000:
+		var s := KeeperRounds.scene(rounds, q[0], ms + i * 20)
+		if String(s["doing"]) == q[1] and float(s["along"]) >= float(q[2]):
+			net._clock_offset_ms += float(ms + i * 20 - net.server_unix_ms()) - 500.0      # (the picture's half a second from now)
+			return
 
 
 func _shot(tag: String) -> void:

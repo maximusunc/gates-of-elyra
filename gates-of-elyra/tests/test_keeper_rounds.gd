@@ -6,7 +6,7 @@ class_name TestKeeperRounds
 static func run_all() -> int:
 	print("TestKeeperRounds")
 	var f := 0
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world_fixtures/keeper_rounds.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world_fixtures/keeper_rounds_vectors.json"))
 	var rounds: Dictionary = d["rounds"]
 	var same := true
 	var gone_at := 0
