@@ -77,7 +77,7 @@ static func animal(kind: String, variant: int, paint: Callable) -> AntBeing:
 			mi.set_surface_override_material(i, paint.call(Color(String(coat.get(role, coat["base"]))), 0.9 if region == "eyes" else 0.0, 0.0))
 		var ghost := mi.duplicate() as MeshInstance3D
 		var m := ShaderMaterial.new()
-		m.shader = load(HERE + "scent.gdshader")
+		m.shader = load(HERE + "scent_through.gdshader")
 		m.render_priority = 5
 		b.scent.append(m)
 		for i in mi.mesh.get_surface_count():

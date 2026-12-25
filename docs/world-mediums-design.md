@@ -278,8 +278,10 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   drawn afresh each frame. This renderer shows colours as a shader gives them, with no curve added.
 - **The eye** (`assets/ant_eye.gdshader`): a hive of round lenses over the finished picture, under the HUD. None round you, growing toward the
   edge; 110 to a ring, the size the owner chose.
-- **The camera** rises over your shoulder when the fence is at its back, and looks down into the tea when you sit on the saucer. While your companion is
-  through the fence, stand still near the gap and the view crouches down to look after it; it glows gold and leaves a trail of scent. A step gives you your own view back.
+- **Growing things part** as you push through and wherever they'd stand between the eye and you: each leans over whole, bending evenly
+  (`plant.gdshader`), and never sinks into the ground. The cup stops you at its china: a ring of the spec's `fences` as wide as the 3D cup.
+- **The camera** rises over your shoulder when the fence is at its back, and looks down into the tea when you sit on the saucer or fish from it. While your companion is
+  through the fence, stand still near the gap and the view crouches down to look after it: it roams from place to place in there, nose down or sitting up. It leaves a trail of scent, and whatever of it is behind something glows gold (`scent_through.gdshader`). A step gives you your own view back.
 - **Cost:** about 350 draw calls a frame on the web, all told (the one-spot trial had 470). The engine's extra depth-only pass doubled that, so
   `project.godot` turns it off for the game. If a device can't hold 42 frames a second the 3D is drawn a little softer, step by step, and put back if that doesn't help.
 - **Two traps:** a MultiMesh with custom data and no colours is drawn black by this renderer; and in anything drawn in number, never `draw_circle`

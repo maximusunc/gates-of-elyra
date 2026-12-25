@@ -54,6 +54,17 @@ TEA = [0.52, 0.32, 0.14]
 TEACUP = (0, 150)
 PONDS = [{"center": list(TEACUP), "radius": 108, "color": TEA}]
 
+# The cup's china is what stops you, not the tea inside it: a ring of wall as wide as the 3D cup's (AntThings.cup: 125 px at its foot),
+# and where the great handle comes down on the saucer in the east. You walk about on the saucer.
+CUP_WALL, CUP_THICK, HANDLE_FOOT = 126, 18, (TEACUP[0] + 173, TEACUP[1])
+FENCES = []
+for k in range(28):
+    a0, a1 = (2 * math.pi * (k + j) / 28 for j in (0, 1))
+    FENCES.append({"from": [round(TEACUP[0] + math.cos(a0) * (CUP_WALL - CUP_THICK / 2), 1), round(TEACUP[1] + math.sin(a0) * (CUP_WALL - CUP_THICK / 2), 1)],
+                   "to": [round(TEACUP[0] + math.cos(a1) * (CUP_WALL - CUP_THICK / 2), 1), round(TEACUP[1] + math.sin(a1) * (CUP_WALL - CUP_THICK / 2), 1)],
+                   "thickness": CUP_THICK})
+FENCES.append({"from": [HANDLE_FOOT[0], HANDLE_FOOT[1] - 1], "to": [HANDLE_FOOT[0], HANDLE_FOOT[1] + 1], "thickness": 14})
+
 LANDMARKS = [   # great sunflowers (the art block gives them two colours)
     {"type": "great_tree", "position": [-1230, -330]},
     {"type": "great_tree", "position": [1230, -470]},
@@ -440,6 +451,8 @@ for k, ang in enumerate([180, 225, 270, 315, 0, 135]):
     r = 142
     at = [round(TEACUP[0] + math.cos(a) * r), round(TEACUP[1] + math.sin(a) * r)]
     off = [round(TEACUP[0] + math.cos(a) * (r + 20)), round(TEACUP[1] + math.sin(a) * (r + 20))]
+    if ang == 0:
+        off = [TEACUP[0] + 148, TEACUP[1] + 34]      # (under the cup's handle: out from beside its foot)
     face = [round(-math.cos(a), 2), round(-math.sin(a), 2)]
     TEA_SEATS.append({"id": "tw_saucer_%d" % k, "at": at, "face": face, "off": off})
 TEA = {
@@ -747,7 +760,7 @@ SECRET = {
         "type": "fetch",
         "species": ["rabbit"],
         "ask_range": 480.0, "mouth_reach": 10.0, "go_speed": 100.0, "go_patience": 10.0, "go_run_distance": 240.0, "poke_seconds": 1.8,
-        "squeeze_seconds": 0.8, "away_low": 9.0, "away_high": 5.0, "hurry_seconds": 1.1, "emerge_seconds": 0.6,
+        "squeeze_seconds": 0.8, "away_low": 12.0, "away_high": 8.0, "hurry_seconds": 1.1, "emerge_seconds": 0.6,
         "bring_speed": 128.0, "drop_distance": 30.0, "bring_patience": 45.0, "cooldown": 2.0, "pet_pause": 3.0,
         "warm": 0.06, "warm_decay": 0.8, "warm_min": 0.008,
         "notice_range_low": 240.0, "notice_range_high": 560.0, "notice_cooldown_low": 18.0, "notice_cooldown_high": 7.0,
@@ -835,6 +848,7 @@ out.append('\t"view": %s,' % json.dumps(VIEW, indent="\t").replace("\n", "\n\t")
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
 out.append('\t"companion_spawn": %s,' % json.dumps(COMPANION_SPAWN))
 out.append('\t"ponds": [\n%s\n\t],' % block(PONDS))
+out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
 out.append('\t"paths": [\n%s\n\t],' % block([{"from": list(a), "to": list(b), "color": [0.62, 0.56, 0.42]} for a, b in zip(PATH_PTS[:-1], PATH_PTS[1:])]))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))

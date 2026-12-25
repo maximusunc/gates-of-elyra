@@ -18,15 +18,35 @@ void vertex() {
 	float t = TIME * wind;
 	VERTEX.x += give * (0.16 * sin(t * 0.9 + foot.x * 0.35 + high * 0.35) + 0.04 * sin(t * 2.7 + foot.z * 2.0 + high));
 	VERTEX.z += give * 0.09 * sin(t * 1.1 + foot.x * 0.7 + foot.z * 0.4);
+	// It never goes flat: it leans over, whole, away from whoever is pushing through it, and from between the eye and you (parted, as a
+	// hand would). One standing right in the way goes to the side it was always going to go to (`own`).
+	vec2 own = vec2(sin(foot.x * 12.9 + foot.z * 4.1), cos(foot.x * 7.3 - foot.z * 9.7)) * 0.12;
+	vec2 lean = vec2(0.0);
 	for (int i = 0; i < about; i++) {
-		vec2 d = VERTEX.xz - bodies[i].xz;
-		float l = length(d);
-		VERTEX.xz += d / max(l, 0.05) * max(bodies[i].w - l, 0.0) * 0.8 * smoothstep(0.02, 0.5, high) * smoothstep(3.0, 0.8, high);
+		vec2 d = foot.xz - bodies[i].xz + own;
+		float l = max(length(d), 0.02);
+		lean += d / l * smoothstep(bodies[i].w * 2.1, bodies[i].w * 0.35, l) * 0.95;
+		d = VERTEX.xz - bodies[i].xz;      // (and its low blades, each round them)
+		l = length(d);
+		VERTEX.xz += d / max(l, 0.05) * max(bodies[i].w - l, 0.0) * 0.6 * smoothstep(0.02, 0.5, high) * smoothstep(3.0, 0.8, high);
 	}
-	// whatever stands right at the eye ducks out of its way
-	float near = smoothstep(0.75, 1.7, distance(foot.xz, CAMERA_POSITION_WORLD.xz)) * out_of_the_way(foot.xz, 0.95);
-	VERTEX.y *= near;
-	VERTEX.xz = mix(foot.xz, VERTEX.xz, near);
+	vec2 ab = between.zw - between.xy;
+	vec2 off_ = foot.xz - between.xy - ab * clamp(dot(foot.xz - between.xy, ab) / max(dot(ab, ab), 0.01), 0.0, 1.0) * 0.86 + own;
+	float l_ = max(length(off_), 0.02);
+	lean += off_ / l_ * smoothstep(1.35, 0.35, l_) * 1.05;
+	float much = length(lean);
+	if (much > 0.001) {
+		vec2 way_ = lean / much;
+		const float BENDS = 1.7;                    // it bends evenly up to here, and is straight above
+		float all = min(much, 1.15);
+		vec3 v = VERTEX - foot;
+		float a = all * clamp(v.y / BENDS, 0.0, 1.0);
+		float round_ = BENDS / all;
+		float past = max(v.y - BENDS, 0.0);
+		float along = dot(v.xz, way_);
+		VERTEX.xz += way_ * (along * (cos(a) - 1.0) + round_ * (1.0 - cos(a)) + past * sin(a));
+		VERTEX.y = foot.y + max(min(v.y, 0.0) + round_ * sin(a) + past * cos(a) - along * sin(a), min(v.y, 0.04));
+	}
 	wp = VERTEX;
 	nn = NORMAL;
 	leaf = vec4(UV, UV2);

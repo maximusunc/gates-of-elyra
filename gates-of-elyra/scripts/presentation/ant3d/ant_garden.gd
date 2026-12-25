@@ -93,6 +93,7 @@ var _behind := 0
 var _tried := 0
 var _fps_was := 0.0
 var _magnet := false
+var _cup_low := 1.0
 
 
 # ------------------------------------------------------------------------------------------------ building it
@@ -788,6 +789,11 @@ func _manner(n: Node2D, being: AntBeing) -> Dictionary:
 	if n is CompanionView:
 		var c := n as CompanionView
 		var how := { "size": 1.3, "face": c._look_dir, "up": c._perch_shown / PX }
+		if _fetch != null and c == _world._companion and _fetch.trip() != null and _fetch.trip().is_controlled():
+			# through the fence it's the trip that says where it goes, and its own mind is stopped: what that was last at means nothing
+			how["face"] = Vector2.ZERO
+			how["pose"] = _fetch.trip().doing
+			return how
 		var pose := c.rest_pose()
 		if pose != "" and c._rest_pose != null:
 			how["pose"] = pose
@@ -947,6 +953,9 @@ func _process(delta: float) -> void:
 	_look_through(delta, away)
 	var foot := _up(player.position)
 	var seen := Vector4(_cam.position.x, _cam.position.z, foot.x, foot.z) if peeking < 0.05 else Vector4.ONE * 1e5
+	if peeking > 0.5:      # (looking through the fence, what's just inside parts too)
+		var on := _cam.position - _cam.basis.z * 3.0
+		seen = Vector4(_cam.position.x, _cam.position.z, on.x, on.z)
 	for m: ShaderMaterial in _live:
 		m.set_shader_parameter("body_from", from)
 		m.set_shader_parameter("between", seen)
@@ -992,20 +1001,24 @@ func _keep_up(delta: float) -> void:
 # ------------------------------------------------------------------------------------------------ where you see it from
 
 ## The inside view has just settled where its camera stands (PerspectiveView._follow): this has the last word. With the fence at its
-## back it comes up closer over your shoulder instead of standing among the pickets; sat at the cup it looks down into the tea.
+## back it comes up closer over your shoulder instead of standing among the pickets; sat at the cup, or with a line in it, it looks down into the tea.
 func steer(p: ViewProjection, delta: float) -> void:
 	var player: PlayerView = _world._player
-	var at_cup := player.is_sitting() and player.position.distance_to(_cup_at) < 200.0
+	var near := player.position.distance_to(_cup_at) < 240.0
+	var line := _line_in(player) if near else null
+	var at_cup := near and (player.is_sitting() or line != null)
 	if at_cup != _magnet:
 		_magnet = at_cup
 		if at_cup:
-			var in_ := (_cup_at - player.position).normalized()
-			_view.set_magnet(true, player.position.lerp(_cup_at, 0.42), atan2(in_.x, -in_.y), 150.0)
+			_cup_low = 0.62 if line != null else 1.0      # (nearer to a float than to the whole cup)
+			var on := line._bobber if line != null else _cup_at
+			var in_ := (on - player.position).normalized()
+			_view.set_magnet(true, player.position.lerp(_cup_at, 0.42 * _cup_low), atan2(in_.x, -in_.y), 150.0 * _cup_low)
 		else:
 			_view.set_magnet(false)
 	cup_view = lerpf(cup_view, 1.0 if at_cup else 0.0, 1.0 - exp(-2.6 * delta))
 	if cup_view > 0.002:
-		p.height = lerpf(p.height, 170.0, cup_view)
+		p.height = lerpf(p.height, 170.0 * _cup_low, cup_view)
 		p.pitch = lerpf(p.pitch, 0.80, cup_view)
 		p.shift = lerpf(p.shift, 0.0, cup_view)
 	var south := p.forward().y
@@ -1017,6 +1030,14 @@ func steer(p: ViewProjection, delta: float) -> void:
 			p.height = lerpf(p.height, 78.0, k / 0.72)
 			p.pitch = lerpf(p.pitch, 0.86, k / 0.72)
 			p.shift = lerpf(p.shift, 0.0, k / 0.72)
+
+
+## Their rod, while its line is in the water.
+func _line_in(player: PlayerView) -> RodView:
+	for c in player.get_children():
+		if c is RodView:
+			return c if (c as RodView)._phase != "" else null
+	return null
 
 
 ## The camera stands where the inside view's does. While your companion is through the fence, and you're near and standing still, it
@@ -1036,7 +1057,7 @@ func _look_through(delta: float, away: bool) -> void:
 	var t := peeking * peeking * (3.0 - 2.0 * peeking)
 	var view: Vector2 = _view._view_size() / _view.zoom()
 	var eye := _up(p.center - p.forward() * p.back, p.height / PX)
-	var hole := _up(_hole + Vector2(-4, 10), 0.24)
+	var hole := _up(_hole + Vector2(-2, 4), 0.24)
 	var to := _up(pal.position) - hole
 	var look := clampf(atan2(-to.x, -to.z) * 0.8, -0.60, 0.60)
 	_cam.position = eye.lerp(hole, t) + Vector3(0.9, 0.75, 0) * sin(t * PI) if t > 0.0 else eye      # (round you, not through you)
@@ -1061,11 +1082,11 @@ func _trail_of_scent() -> void:
 	add_child(_trail)
 
 
-## Its scent, strongest while it's out of sight.
+## Its scent. On itself it only shows where something stands in front of it (scent_through.gdshader).
 func _scent(them: AntBeing, at: Vector2, away: bool, delta: float) -> void:
 	_smell = move_toward(_smell, 1.0 if away else 0.0, delta * 1.6)
 	for i in them.scent.size():
-		them.scent[i].set_shader_parameter("strength", _smell * 0.32)
+		them.scent[i].set_shader_parameter("strength", _smell * 0.7)
 		them.ghosts[i].visible = _smell > 0.0
 	if _trail_pts.is_empty() or (_trail_pts.back()[0] as Vector2).distance_to(at) > 5.0:
 		if not _trail_pts.is_empty() and (_trail_pts.back()[0] as Vector2).distance_to(at) > 80.0:
@@ -1075,7 +1096,7 @@ func _scent(them: AntBeing, at: Vector2, away: bool, delta: float) -> void:
 		p[1] += delta
 	while not _trail_pts.is_empty() and _trail_pts[0][1] > 5.0:
 		_trail_pts.pop_front()
-	_trail_mat.set_shader_parameter("strength", 0.10 + 0.42 * _smell)
+	_trail_mat.set_shader_parameter("strength", 0.10 + 0.16 * _smell)
 	var m: ImmediateMesh = _trail.mesh
 	m.clear_surfaces()
 	if _trail_pts.size() < 3:

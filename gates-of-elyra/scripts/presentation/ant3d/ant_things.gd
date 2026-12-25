@@ -432,18 +432,27 @@ static func _reel() -> Array:
 
 
 ## The way home: a ring of round stones, moss on them, with the light turning in it.
+## The way home: a ring of stones standing on its own feet, a mossy step across the bottom of it, more of them tumbled about.
 static func _portal(r: RandomNumberGenerator) -> Array:
 	var s := AntShapes.new()
+	var grey := func(i: int) -> Color: return _ink(["#8f8a98", "#a39a94", "#7d8494"][i % 3])
 	for i in 17:
 		var a := -0.62 * PI + 1.24 * PI * i / 16.0 + PI * 0.5
 		var at := Vector3(cos(a) * 1.02, 1.12 + sin(a) * 1.42, 0)
-		var stone := _ink(["#8f8a98", "#a39a94", "#7d8494"][i % 3])
-		s.ball(at, Vector3(0.23, 0.21, 0.24) * r.randf_range(0.9, 1.15), stone, 9, 7, 0.2, r)
+		s.ball(at, Vector3(0.23, 0.21, 0.24) * r.randf_range(0.9, 1.15), grey.call(i), 9, 7, 0.2, r)
 		if i % 2 == 0:
 			s.ball(at + Vector3(cos(a) * 0.08, 0.10, 0.03), Vector3(0.20, 0.13, 0.22), _ink("#5b9a3a"), 8, 6, 0.3, r)
+	for side in [-1.0, 1.0]:                        # its feet, set in the ground, wider as they go down
+		for k in 2:
+			s.ball(Vector3(side * (1.02 + 0.05 * k), 0.38 - 0.27 * k, 0.02), Vector3(0.29 + 0.07 * k, 0.24, 0.30 + 0.06 * k), grey.call(k + 1), 10, 7, 0.16, r)
+		s.ball(Vector3(side * 1.36, 0.06, 0.24), Vector3(0.20, 0.15, 0.19), grey.call(2), 8, 6, 0.2, r)
+		s.ball(Vector3(side * 1.20, 0.27, -0.10), Vector3(0.24, 0.11, 0.24), _ink("#5b9a3a"), 8, 6, 0.3, r)
+		s.ball(Vector3(side * 0.74, 0.02, 0.46), Vector3(0.12, 0.09, 0.13), grey.call(0), 8, 6, 0.2, r)
+	for i in 5:                                     # the step
+		s.ball(Vector3(-0.72 + 0.36 * i, 0.03, 0.02 + 0.03 * (i % 2)), Vector3(0.24, 0.13, 0.31), grey.call(i), 9, 6, 0.14, r)
 	var q := QuadMesh.new()
 	q.size = Vector2(1.9, 2.55)
-	q.center_offset = Vector3(0, 1.22, 0)
+	q.center_offset = Vector3(0, 1.32, 0)
 	return [[s.mesh(), { "thins": 1.5 }], [q, { "swirl": true }]]
 
 

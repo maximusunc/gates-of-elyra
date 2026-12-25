@@ -4,6 +4,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/smoke_ant_garden.gd
 
 const ID := "13131313-1313-1313-1313-131313131313"
+var _watched := 0
+var _seen := {}
 var _f := 0
 var _w: Node
 var _g: Node3D
@@ -87,9 +89,14 @@ func _process(_d: float) -> bool:
 			_ok(_w._perspective.proj.center.y - _w._perspective.proj.forward().y * _w._perspective.proj.back > -700.0, "with the fence behind it the camera stays on your side")
 			_g._fetch.ask()
 	if _f > 380 and _f < 1600 and _g != null and _g.peeking > 0.9:
-		_ok(true, "sent through the fence, it can be watched through the gap")
-		_f = 1700
-	if _f == 1600:
+		if _watched == 0:
+			_ok(true, "sent through the fence, it can be watched through the gap")
+		_watched += 1
+		_seen[(_g._beings[_w._companion]["being"] as AntBeing)._now] = true
+		if _watched == 150:
+			_ok(_seen.size() >= 2, "it goes about in there, on its feet and stopping: %s" % [_seen.keys()])
+			_f = 1700
+	if _f == 1600 and _watched == 0:
 		_ok(false, "sent through the fence, it can be watched through the gap")
 	if _f == 1702:
 		_w._perspective.set_on(false)
