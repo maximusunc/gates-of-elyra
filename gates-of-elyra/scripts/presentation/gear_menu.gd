@@ -25,7 +25,7 @@ const ROW_H := 34.0
 ## The tiles, in order; the first three are the everyday ones and stand out.
 const GRID_ORDER := ["bag", "wardrobe", "journal", "friends", "devices", "sound", "welcome"]
 const PRIMARY := ["bag", "wardrobe", "journal"]
-const DEV := ["dev_mode", "new_companion", "perspective", "live_body", "try_one", "dbg"]
+const DEV := ["dev_mode", "new_companion", "perspective", "live_body", "try_one", "bazaar_lane", "dbg"]
 const ICONS := {
 	"bag": "bag", "wardrobe": "wardrobe", "journal": "journal", "friends": "friends", "devices": "devices", "sound": "sound",
 	"welcome": "guide", "leave": "leave", "return": "return",

@@ -338,6 +338,17 @@ func peer_rests() -> Array:
 	return out
 
 
+## Everyone else being drawn, their companions too (Node2Ds): for a world that lights people itself (the Bazaar's lane).
+func drawn_nodes() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for peer_id in _remote_pairs:
+		for who in ["player", "companion"]:
+			var n: Variant = _remote_pairs[peer_id].get(who)
+			if n != null and is_instance_valid(n):
+				out.append(n)
+	return out
+
+
 ## The other pairs' companions drawn within `radius` of `pos`, [{ id, pos }], nearest few (L-7). Never
 ## anyone we've blocked. Called a couple of times a second, over the pairs being drawn only.
 func companions_near(pos: Vector2, radius: float) -> Array:

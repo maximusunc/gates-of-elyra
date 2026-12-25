@@ -80,7 +80,10 @@ defmodule Server.Seeds do
       tags: ["plaza", "hangout", "together", "sky", "fountain", "cozy", "secret"], accent: [0.97, 0.72, 0.82], featured: true},
     %{world_id: "19191919-1919-1919-1919-191919191919", slug: "glyphfall", name: "Glyphfall", file: "glyphfall.json",
       blurb: "A valley somebody wrote down, and it kept: the whole world is made of letters. Grass is quote marks, water is tildes, and the paths are sentences you can read. One character is wrong.",
-      tags: ["text", "letters", "written", "terminal", "quiet", "explore", "cozy", "secret"], accent: [0.80, 0.86, 0.50], featured: true}
+      tags: ["text", "letters", "written", "terminal", "quiet", "explore", "cozy", "secret"], accent: [0.80, 0.86, 0.50], featured: true},
+    # A trial of the new Bazaar (docs/bazaar-revamp-design.md): in no list, reached from Developer mode's menu.
+    %{world_id: "20202020-2020-2020-2020-202020202020", slug: "bazaar_lane", name: "The Bazaar's new lane", file: "bazaar_lane.json",
+      listed: false, blurb: "One stretch of the new Bazaar, to walk through.", tags: ["market"], accent: [0.96, 0.82, 0.5]}
   ]
 
   # The currency the demo wallet is topped up in.

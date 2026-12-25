@@ -18,6 +18,7 @@ const RIVERBANK_ID := "22222222-2222-2222-2222-222222222222"
 const BAZAAR_ID := "33333333-3333-3333-3333-333333333333"
 const RUIN_ID := "44444444-4444-4444-4444-444444444444"
 const MAZE_ID := "55555555-5555-5555-5555-555555555555"
+const LANE_ID := "20202020-2020-2020-2020-202020202020"   # the Bazaar's new lane, a trial (Developer mode's menu only)
 
 ## The hub: the one world with a Gateway (its door to the whole catalog), and that gateway's id — the
 ## default "Return to the Vale" target for any world that declares no return of its own.

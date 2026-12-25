@@ -311,6 +311,7 @@ func _build_world(cached: Dictionary) -> void:
 	var bounds_rect := WorldData.bounds_rect(data)
 	_bounds_rect = bounds_rect
 	_camera.set_bounds(bounds_rect)
+	_camera.set_base_zoom(float(data.get("camera_zoom", 1.0)))
 	_presence_dir.set_bounds(bounds_rect)  # so remote puppet positions are clamped to the world
 	_presence_dir.set_crowd(data.get("crowd"))  # who gets drawn in a crowd (SC-2; none = the default budget)
 	_ambient_dir.set_bounds(bounds_rect)  # same clamp for the server-driven ambient pals
@@ -1606,6 +1607,8 @@ func _gather_gear_items() -> Array:
 			if d.has_method("lit_label") and d.lit_label() != "":
 				items.append({ "id": "lit_room", "label": d.lit_label() })
 		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
+		if Net.is_active() and WorldRouter.current_world != WorldRouter.LANE_ID:
+			items.append({ "id": "bazaar_lane", "label": "The new Bazaar lane (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1726,6 +1729,7 @@ func _on_gear_item(id: String) -> void:
 			for d in _kit_dirs:
 				if d.has_method("toggle_lit"):
 					d.toggle_lit()
+		"bazaar_lane": WorldRouter.go_to(WorldRouter.LANE_ID, "")
 		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 

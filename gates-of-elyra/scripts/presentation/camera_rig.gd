@@ -29,6 +29,8 @@ var _cinematic := false     # a glide (a little cutscene) has the camera; the fo
 ## Keep this world y in view at the TOP of the frame (INF = no such wish). Inside your house (HouseView) it's the
 ## top of the back wall, so the room you're in is always seen whole, walls and all.
 var keep_top_in_view := INF
+var _base_zoom := 1.0       # how close this world is looked at (set_base_zoom)
+var _intro: Tween
 
 
 func _ready() -> void:
@@ -41,8 +43,20 @@ func _ready() -> void:
 	# fire-and-forget animator — it interpolates a property over time on its own.
 	if intro_zoom != 1.0:
 		zoom = Vector2(intro_zoom, intro_zoom)
-		var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(self, "zoom", Vector2.ONE, 2.4)
+		_intro = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_intro.tween_property(self, "zoom", Vector2.ONE, 2.4)
+
+
+## A world looked at from nearer than usual (a spec's `camera_zoom`; the Bazaar's lane): the reveal ends there instead.
+func set_base_zoom(z: float) -> void:
+	if is_equal_approx(z, _base_zoom):
+		return
+	_base_zoom = z
+	if _intro != null:
+		_intro.kill()
+	zoom = Vector2.ONE * z * intro_zoom
+	_intro = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_intro.tween_property(self, "zoom", Vector2.ONE * z, 2.4)
 
 
 ## Keep the camera inside the world so we never show the void past the edges.
@@ -75,7 +89,7 @@ func hold_view(center: Vector2, zoom_level: float) -> void:
 func end_hold() -> void:
 	_cinematic = false
 	_lead = Vector2.ZERO
-	zoom = Vector2.ONE
+	zoom = Vector2.ONE * _base_zoom
 
 
 ## Put the camera straight onto `point` (an arrival somewhere else in the same world, Lingerlong's doorway): no

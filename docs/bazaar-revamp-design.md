@@ -8,7 +8,7 @@ built until it's confirmed in words.
 ## Decisions (2026-12-25)
 
 - 🔶 **B-1, the look.** The owner likes the **clear-line comic** (sample 3) and asked for it to be more like a bazaar. Second round
-  below, waiting for their sign-off. **The whole world isn't built until they give it.**
+  below: liked. ✅ **One real view in the game comes next** (2026-12-25); the rest waits for their sign-off on that.
 - ✅ **B-2, fewer stalls.** Down from 49 (about 16 suggested), each a different shop.
 - ✅ **B-3, keepers stand behind or inside their stalls,** so it's clear who is selling and who is walking about.
 - ✅ **B-4, a keeper sometimes steps out, and then you can't buy from them** for a few minutes, never for too long.
@@ -46,7 +46,24 @@ style (2026-12-25), but not the striped daylight it first had, so that's gone. M
 ![5](worlds/shots/bazaar/styles/5_clear_line_souk_day.jpg)
 ![6](worlds/shots/bazaar/styles/6_clear_line_souk_evening.jpg)
 
-⬜ Day, evening, or slowly turning from one to the other on the shared clock (the Bazaar has always been evening until now).
+✅ **The light turns** slowly from day to evening and back, on the shared clock (2026-12-25).
+
+### The real view: one lane, in the game (⬜ waiting for the owner's sign-off)
+
+Built 2026-12-25 as a world of its own, in no list, so today's Bazaar is untouched. Eight shops along one side of a lane, seven keepers
+inside and one gone for tea, eight people walking about, a fountain, a tea corner you can sit at. You, your companion and your friends
+are redrawn in the same line and lit by where you stand. The light goes day, evening and back in 12 minutes: 4 of day, 2 turning,
+4 of evening, 2 turning. **Nothing is for sale and nobody steps out yet:** the rug seller is simply always away.
+
+**To see it:** seed the server again (`mix run priv/repo/seeds.exs`), then Menu, Developer, Developer mode on, **The new Bazaar lane**.
+
+![day](worlds/shots/bazaar/lane/1_day.jpg)
+![turning](worlds/shots/bazaar/lane/2_turning.jpg)
+![evening](worlds/shots/bazaar/lane/3_evening.jpg)
+
+Made by `gates-of-elyra/tools/bazaar_lane/` and `tools/gen_bazaar_lane_world.py`; run by `mechanics/worlds/bazaar_lane.gd` over the pure
+`LaneLife`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and companions are
+drawn 1.3 times their usual size there, to stand as tall as the people.
 
 ## B-4: stepping out (suggested rules)
 
@@ -82,7 +99,7 @@ Everything works in every world unless said, and nothing is ever needed to enjoy
 More tools to think about: a **snow globe** that brings a little weather with it, a **chalk stick** to draw on the ground (fades), a
 **bell** your companion comes to, a **butterfly net** (look and let go), a **sketchbook** that keeps a picture of where you are.
 
-### Gathering tools, like the rod and the axe (⬜ a brainstorm, asked for 2026-12-25)
+### Gathering tools, like the rod and the axe (✅ the owner likes all nine, 2026-12-25; details ⬜)
 
 What makes those two work: you carry it on the hotbar, most worlds have something to use it on, there is a short moment of doing with its
 own feel, and what you get feeds a shop. Each new one should feel different in the hand.
