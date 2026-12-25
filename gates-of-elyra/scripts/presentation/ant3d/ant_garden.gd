@@ -879,11 +879,16 @@ func _held_pieces(what: String) -> Array:
 	return _meshes["held " + what]
 
 
-## The rod leans out over the tea while its line is in, and its line runs down to the float.
+## The rod is slung across their back until they fish, as in the flat view; it leans out over the tea while its line is in,
+## and its line runs down to the float.
 func _line(b: Dictionary, rod: RodView, being: AntBeing, delta: float) -> void:
 	var fishing := rod._phase in ["cast", "wait", "bite"]
 	var held := being.held()
-	held.rotation = held.rotation.lerp(Vector3(0.75, 0, 0) if fishing else Vector3(-0.28, 0, 0.12), 1.0 - exp(-9.0 * delta))
+	var lean: float = lerpf(b.get("lean", -0.28), 0.75 if fishing else -0.28, 1.0 - exp(-9.0 * delta))
+	var out := move_toward(b.get("out", 0.0), 1.0 if rod._in_hand() else 0.0, delta / 0.25)
+	b["lean"] = lean
+	b["out"] = out
+	held.transform = being.on_back().interpolate_with(Transform3D(Basis(Vector3.RIGHT, lean), held.position), smoothstep(0.0, 1.0, out))
 	if not b.has("line"):
 		b["line"] = _put(ImmediateMesh.new(), _thing({ "soft": 1.0 }), Vector3.ZERO, 1)
 		(b["line"] as MeshInstance3D).custom_aabb = AABB(Vector3(-500, -10, -500), Vector3(1000, 50, 1000))

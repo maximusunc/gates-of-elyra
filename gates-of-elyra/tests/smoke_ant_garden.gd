@@ -77,6 +77,35 @@ func _step_out() -> void:
 		b.queue_free()
 
 
+## The rod rides on your back until you fish, then it's in your hand, and it goes back after.
+func _sling() -> void:
+	var rod: RodView = null
+	for c in _w._player.get_children():
+		if c is RodView:
+			rod = c
+	var b: Dictionary = {}
+	for n in _g._beings:
+		if n == _w._player:
+			b = _g._beings[n]
+	var being: AntBeing = b["being"]
+	var where := func() -> float:
+		for i in 60:
+			_g._hands(_w._player, b, 1.0 / 60.0)
+			being.go(_w._player.position, 1.0 / 60.0, _g._manner(_w._player, being))
+			_g._hands(_w._player, b, 1.0 / 60.0)
+		return being.held().position.distance_to(being._body.bone("socket.hand").origin)
+	rod.set_held(true)
+	var slung: float = where.call()
+	var behind := being.held().position.z
+	rod.set_fishing("wait", _w._player.position + Vector2(0, 90))
+	var fishing: float = where.call()
+	rod.clear_fishing()
+	var after: float = where.call()
+	rod.set_held(false)
+	_g._hands(_w._player, b, 1.0 / 60.0)
+	_ok(slung > 0.05 and behind < -0.05 and fishing < 0.01 and after > 0.05, "the rod is on your back, in your hand to fish, and on your back again (%.2f, %.2f, %.2f from the hand)" % [slung, fishing, after])
+
+
 ## The butterflies beat both wings right up and well down, find flowers and sit on them, and are off when somebody comes close.
 func _flutter() -> void:
 	var it: AntFlies = _g._flies
@@ -161,6 +190,7 @@ func _process(_d: float) -> bool:
 				far += 1 if ((Vector2(key) * 7.0) - Vector2(-1000, -500) / 32.0).length() > 60.0 else 0
 			_ok(far == 0 and _g._made.size() > 30, "go across the garden and it is made there, and let go where you were (%d patches)" % _g._made.size())
 			_flutter()
+			_sling()
 			var seat: Dictionary = PlayerView.seats.seat(2)
 			_w._player.sit(seat["at"], seat["at"] - (seat["face"] as Vector2) * 30)
 			_w._companion.position = (seat["at"] as Vector2) + Vector2(20, -20)

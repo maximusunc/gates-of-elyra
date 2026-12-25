@@ -200,6 +200,17 @@ func held() -> Node3D:
 	return _held
 
 
+## Where something long hangs across their back, from one hip up past the other shoulder, leaning back clear of
+## their head (they're big): it goes with the chest.
+func on_back() -> Transform3D:
+	if _body == null:
+		return Transform3D(Basis.IDENTITY, _held.position)
+	var chest := _body.bone("chest").orthonormalized()
+	var wide := _body.size_of("chest")
+	var clear := 0.30 * _body.size_of("head")
+	return chest * Transform3D(Basis(Vector3.RIGHT, -clear) * Basis(Vector3.BACK, -0.72) * Basis(Vector3.UP, PI), Vector3(-0.15 * wide, -0.13 * _body.size_of("trunk"), -0.115 * wide))
+
+
 ## Where the hand is, in the garden.
 func hand() -> Vector3:
 	return transform * _body.bone("socket.hand").origin if _body != null else position
