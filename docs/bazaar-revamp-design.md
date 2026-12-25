@@ -40,8 +40,8 @@ Made by `tools/bazaar_styles/`.
 
 What changed: the stalls became shops cut into an arcade, with tiled arches and star-tile bands, domes and parapets above; goods spill
 into the lane; keepers stand inside behind cloth-covered counters; robes, turbans, headscarves and fezzes in the crowd; rugs, mosaic lamps,
-a tiled fountain, floor-sellers' carpets, a juice barrow and orange trees. By day the light comes striped through a slatted roof nobody
-sees. By evening every shop is a lit box. Made by `tools/bazaar_styles/souk.py` and `ink.py`.
+a tiled fountain, floor-sellers' carpets, a juice barrow and orange trees. By evening every shop is a lit box. The owner likes this
+style (2026-12-25), but not the striped daylight it first had, so that's gone. Made by `tools/bazaar_styles/souk.py` and `ink.py`.
 
 ![5](worlds/shots/bazaar/styles/5_clear_line_souk_day.jpg)
 ![6](worlds/shots/bazaar/styles/6_clear_line_souk_evening.jpg)
@@ -81,6 +81,33 @@ Everything works in every world unless said, and nothing is ever needed to enjoy
 
 More tools to think about: a **snow globe** that brings a little weather with it, a **chalk stick** to draw on the ground (fades), a
 **bell** your companion comes to, a **butterfly net** (look and let go), a **sketchbook** that keeps a picture of where you are.
+
+### Gathering tools, like the rod and the axe (⬜ a brainstorm, asked for 2026-12-25)
+
+What makes those two work: you carry it on the hotbar, most worlds have something to use it on, there is a short moment of doing with its
+own feel, and what you get feeds a shop. Each new one should feel different in the hand.
+
+| Tool | Used on | How it feels | What you get | Who wants it |
+|---|---|---|---|---|
+| **Net** ★ | butterflies, moths, dragonflies, drifting lights | creep up: walk slowly, stop when it settles, then swing. Run and it's off | winged things, some only in one world, by day or by night. Rare ones live in a **glass garden at home**, as rare fish do in the tank. Let the rest go for a coin | gardener, glass-blower |
+| **Hammer** ★ | boulders and rock faces | a rhythm: three or four taps, each as the ring of the last one fades | stone, clay, and now and then a **geode**, which nobody knows the inside of until it's cracked open at a stall | potter, carpenter, lamp maker |
+| **Spade** ★ | soft ground, wherever your companion stops and scratches | warmer, colder: follow its nose, then dig | bulbs, old coins, buttons, lost things, bits of a broken pot to put back together | gardener, curios |
+| **Shears** | reeds, tall grass, flowers, wool caught on thorns | one long unbroken snip down the stem | fibre, flowers for dye, straw | weaver, tailor, hatter |
+| **Picking pole** | the tops of the trees you'd otherwise fell | hook it, shake it, and catch what falls | fruit, nuts, cones, an empty nest. The tree stays standing | baker, tea and spice |
+| **Pan** | shallow water and streams | swirl with the stick: too fast and it slops out | gold flecks, beads, small gems | lamp maker, tinker |
+| **Tap and pail** | big old trees | hang it, go away, come back in an hour; a friend can empty it into yours | syrup, resin | baker, music maker |
+| **Pots on a line** | deeper water | drop it, leave it, haul it up later | crabs, snails, odd bottles | fishmonger |
+| **Magnet on a string** | ponds, sand, under floorboards | lower it and feel for the tug | keys, bells, cogs | tinker, lamp maker |
+
+★ = suggested first: air, stone and earth beside the rod's water and the axe's wood.
+
+- **What's already there.** Boulders and rocks stand in Hollowsong (62), Steamhollow (53), Lanternfold (50), Drifthallow (38), Ebbmere (31),
+  Stillglass and Loftreach (16 each). Reeds stand in Stillglass (79) and Lanternfold (30). Butterflies drift in some worlds, but as
+  decoration only: the net needs new creatures, the same for everyone.
+- **Worlds in their own material.** A net in Glyphfall catches loose letters; in Ohmstead, stray sparks. A hammer in Clickton taps a brick free.
+- **Better ones,** like better rods: a finer net, a heavier hammer, a longer pole.
+- **Kept clear of:** the companion's digging at Ebbmere, which is part of that secret; the native creatures of a world, which are never caught.
+- **What it all makes:** clay from the hammer and dye flowers from the shears become a painted vase at the potter's, which stands in your house.
 
 ### New ways to touch a world (⬜ a brainstorm)
 

@@ -193,12 +193,6 @@ def strung(a,b,sag,n,f):
 strung((-4.65,2.5,3.15),(-.4,2.5,3.15),.16,0,lambda p,i:0)
 for a,b,n in((-8.8,-4.65,6),(-4.65,-.4,6),(-.4,3.9,6),(3.9,8.4,6)): strung((a,2.35,4.0),(b,2.35,4.0),.22,n,lambda p,i:moon(p.x,p.y,p.z-.20,LC[(i*3+n)%8],i%4,.10,.06))
 strung((-9.5,-1.0,3.2),(-3.6,-4.2,1.0),.3,6,lambda p,i:moon(p.x,p.y,p.z-.24,LC[i%8],i%4,.12,.1)) if False else None
-# ---- the slatted roof: never seen, only its light
-if not NIGHT:
-    rr=random.Random(3)
-    for a,b in((-9.6,-1.2),(1.2,9.6)):
-        X=a
-        while X<b: o=box(W('8a5a34'),X+2.6+rr.uniform(-.04,.04),-4.75,6.2,.17,5.3,.03,rot=(0,0,-.05),b=0); o.visible_camera=False; X+=.47
 # ---- light, camera
 o=cam((0,-30*math.cos(EL),30*math.sin(EL)),(math.pi/2-EL,0,0),ortho=17.8); up=Vector((0,math.sin(EL),math.cos(EL))); o.location+=up*1.72
 world('ffffff',0)
