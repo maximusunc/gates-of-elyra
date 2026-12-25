@@ -471,6 +471,12 @@ func glance_toward(world_pos: Vector2) -> void:
 	_cue("perk")
 
 
+## A little hop where it stands (leaping for a bubble). Presentation only.
+func hop() -> void:
+	_hop_squash = 1.0
+	_cue("hop")
+
+
 ## A small burst of delight at something, presentation only: it turns to look, perks right up and
 ## floats a happy glyph (a world secret just found, say). The brain isn't involved.
 func delight_at(world_pos: Vector2) -> void:

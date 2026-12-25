@@ -2128,6 +2128,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 		return
 	var index := _nearest_interactable_to_point(world)
 	if index < 0:
+		# the shops' toys may want it first (a ball thrown where you tapped, a sparkler's flourish)
+		if _fishing_dir.items != null and _fishing_dir.items.on_tap(world):
+			return
 		_secret_dir.on_ground_tap(world)   # Lanternfold: empty lit ground stands your companion in the shadows
 		return
 	var entry: Dictionary = _interactables[index]
