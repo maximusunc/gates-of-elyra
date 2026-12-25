@@ -28,6 +28,10 @@ var _style: ArtStyle
 var _home_dir: HomeDirector
 ## The fish tank's director (its tank moves into the house when the house is finished). Set by world_controller.
 var _tank_dir: TankDirector
+## Where you can sit and lie (SeatDirector), for the chairs, couch and bed you put in. Set by world_controller.
+var _seat_dir: SeatDirector
+## Furnishing it (spots, pieces, their sheets). Set by `begin` in a home with a house.
+var furnish: FurnishDirector
 
 var _active := false
 var _data: Dictionary = {}
@@ -85,6 +89,10 @@ func begin(data: Dictionary, interactables: Array, building_views: Array) -> voi
 		return
 	var home: Dictionary = data.get("home", {})
 	_mine = String(home.get("owner_id", "")) == Net.local_id() and Net.local_id() != ""
+	furnish = FurnishDirector.new()
+	furnish.name = "Furnish"
+	add_child(furnish)
+	furnish.begin(_host, self, data, interactables, _mine)
 	if _view.built:
 		_add_cabinet()
 	if not _view.built:
@@ -105,6 +113,7 @@ func update(delta: float) -> void:
 		_finish(true)
 	_update_carpenter(delta)
 	_sync_interior()
+	furnish.update(_player.position)
 
 
 ## Show the finds inside the house only while you're inside it (they're drawn by WorldArt, under the roof).
@@ -142,12 +151,11 @@ func examine_builder() -> void:
 func _finish(seen: bool) -> void:
 	_view.finish()
 	var house: Dictionary = _view.house
-	# The rugs, plinths and shelves go down.
+	# The plinths and shelves go down.
 	var plates: Array = _data.get("plates", [])
 	for p in house.get("built_plates", []):
 		plates.append(p)
 	_data["plates"] = plates
-	_world_art.refresh_plates(_data)
 	# The fish tank moves in (before the solids are rebuilt: its collision is its prop's).
 	var tank_at: Variant = house.get("tank")
 	if tank_at is Array:
@@ -166,22 +174,48 @@ func _finish(seen: bool) -> void:
 					_world_art.move_interactable(int(e["render_index"]), to)
 		if _tank_dir != null:
 			_tank_dir.move_to(to, WorldData.to_vec2(size) if size is Array else Vector2.ZERO)
-	# The furniture walls in.
-	for b in _data.get("buildings", []):
-		if String(b.get("view", "")) == "house":
-			var solids: Array = b.get("solid_rects", [])
-			for r in house.get("furniture_solids", []):
-				solids.append(r)
-			b["solid_rects"] = solids
-	if _host.has_method("rebuild_world_solids"):
-		_host.rebuild_world_solids()
+	lay_house()
 	# Your finds move in.
 	_move_finds_inside(house)
+	if furnish.house() != {}:
+		furnish.start.call_deferred()
 	if seen:
-		_host.show_hint("Your house is finished! Step inside: everything you've found has moved in with you." if _mine else "The house is finished!")
+		_host.show_hint("Your house is finished, and it's yours to furnish! Everything you've found has moved in with you." if _mine else "The house is finished!")
 		_companion.delight_at(_view.position + Vector2(0, 20))
 	if _carpenter != null:
 		_leaving = true
+
+
+## The rugs and the walls as the house stands now (finished, or just rearranged).
+func lay_house() -> void:
+	var house: Dictionary = _view.house
+	var placed: Dictionary = house.get("placed", {})
+	_data["plates"] = FurnishRules.with_rugs(_data.get("plates", []), house.get("spots", []), placed)
+	_world_art.refresh_plates(_data)
+	for b in _data.get("buildings", []):
+		if String(b.get("view", "")) == "house":
+			b["solid_rects"] = FurnishRules.solids(house, placed, _view.built)
+	if _host.has_method("rebuild_world_solids"):
+		_host.rebuild_world_solids()
+
+
+## The tank in the house: how many it holds, and whether it's the great one.
+func set_tank(capacity: int, great: bool) -> void:
+	if _tank_dir != null:
+		_tank_dir.set_house_tank(capacity, great, furnish.open.bind("tank") if _mine else Callable())
+
+
+func seat_logic() -> SeatLogic:
+	return _seat_dir.ensure_seats() if _seat_dir != null else null
+
+
+func glance(at: Vector2) -> void:
+	_companion.glance_toward(at)
+
+
+## Your companion goes to look at something new.
+func notice(at: Vector2) -> void:
+	_companion.notify_interaction(at, "furniture", ["made"])
 
 
 ## The keepsakes onto the display spots (in the order of the glade's spots, so the favourite is by the fire),
@@ -243,6 +277,8 @@ func open_cabinet() -> void:
 		elif String(e.get("curio", "")) != "":
 			on_show[String(e["curio"])] = "shelf"
 	var panel := CabinetPanel.new()
+	if _mine and _view.built:
+		panel.arrange = furnish.open_house
 	panel.finds = home.get("finds", [])
 	panel.on_show = on_show
 	panel.owner_name = "" if _mine else String(home.get("owner_name", ""))

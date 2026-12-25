@@ -38,6 +38,7 @@ func _init() -> void:
 	failures += TestPlazaRealm.run_all()
 	failures += TestCharacterFeet.run_all()
 	failures += TestPalSheets.run_all()
+	failures += TestFurnishRules.run_all()
 	failures += TestStrideClock.run_all()
 	failures += TestLivePose.run_all()
 	failures += TestRestPose.run_all()

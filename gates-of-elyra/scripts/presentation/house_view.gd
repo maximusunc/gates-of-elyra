@@ -37,7 +37,8 @@ var _frame_step := -1       # the build's progress in 1/200ths, last drawn (the 
 var _yard_key := -1         # what the yard last showed (planks left, minutes left)
 var _shadow_a := -1.0
 var _back: HouseBackWall
-var _furniture: Array = []
+var _furniture: Array = []   # the fixtures, and what you've furnished it with
+var _spot_pieces: Array = []
 var _celebrate := -1.0      # seconds since it was finished, for a little moment of dust and sparkle
 var _wall_t := 8.0
 var _origin := Vector2.ZERO # the footprint's top-left, in world space
@@ -67,14 +68,8 @@ func setup(s: Dictionary, style: ArtStyle) -> void:
 	_back.name = "HouseBackWall"
 	_back.set_meta("understory", true)
 	for f in house.get("furniture", []):
-		var fv := HouseFurniture.new()
-		fv.kind = String(f.get("kind", ""))
-		fv.w = float(f.get("w", 20))
-		fv.house_view = self
-		fv.position = WorldData.to_vec2(f.get("at", [0, 0]))
-		fv.name = "Furniture_%s_%d" % [fv.kind, _furniture.size()]
-		fv.set_meta("understory", true)
-		_furniture.append(fv)
+		_furniture.append(_piece(String(f.get("kind", "")), float(f.get("w", 20)), WorldData.to_vec2(f.get("at", [0, 0]))))
+	_make_spot_pieces()
 	_sync_parts()
 
 
@@ -87,6 +82,51 @@ func _ready() -> void:
 			parent.add_child.call_deferred(fv)
 	if built:
 		_bake.call_deferred()
+
+
+func _piece(kind: String, w: float, at: Vector2) -> HouseFurniture:
+	var fv := HouseFurniture.new()
+	fv.kind = kind
+	fv.w = w
+	fv.house_view = self
+	fv.position = at
+	fv.name = "Furniture_%s_%d" % [kind, _furniture.size()]
+	fv.set_meta("understory", true)
+	return fv
+
+
+func _make_spot_pieces() -> void:
+	for p in FurnishRules.pieces(house.get("spots", []), house.get("placed", {})):
+		var fv := _piece(String(p["kind"]), float(p["w"]), WorldData.to_vec2(p["at"]))
+		fv.face = String(p["face"])
+		fv.lift = float(p["lift"])
+		fv.outside = String(p["room"]) == "garden"
+		if fv.kind == "glass_garden":
+			fv.wings = house.get("wings", [])
+		_furniture.append(fv)
+		_spot_pieces.append(fv)
+
+
+## What stands where changed (`house.placed` / `house.wings` are already the new ones): swap the pieces and
+## repaint the wall.
+func refurnish() -> void:
+	for fv in _spot_pieces:
+		_furniture.erase(fv)
+		(fv as Node).queue_free()
+	_spot_pieces.clear()
+	_make_spot_pieces()
+	var parent := get_parent()
+	if parent != null:
+		for fv in _spot_pieces:
+			parent.add_child(fv)
+	_sync_parts()
+	if _back != null and built:
+		_back.redress()
+
+
+## Whether you're inside, looking at the rooms.
+func inside() -> bool:
+	return built and _inside > 0.01
 
 
 ## The rect (local) the built house's outside covers, roof, chimney and all.
@@ -164,7 +204,8 @@ func finish() -> void:
 
 func _sync_parts() -> void:
 	for fv in _furniture:
-		(fv as Node2D).visible = built and _inside > 0.01
+		(fv as Node2D).visible = built and (_inside > 0.01 or (fv as HouseFurniture).outside)
+		(fv as Node2D).modulate.a = 1.0 if (fv as HouseFurniture).outside else _inside
 	if _back != null:
 		_back.visible = (built and _inside > 0.01) or not built
 
@@ -192,7 +233,8 @@ func tick(delta: float, t: float, want_fade: bool) -> void:
 	_strip.modulate.a = _inside
 	_strip.visible = _inside > 0.01
 	for fv in _furniture:
-		(fv as Node2D).modulate.a = _inside
+		if not (fv as HouseFurniture).outside:
+			(fv as Node2D).modulate.a = _inside
 	if _back != null:
 		_back.modulate.a = _inside if built else 1.0
 	if built:

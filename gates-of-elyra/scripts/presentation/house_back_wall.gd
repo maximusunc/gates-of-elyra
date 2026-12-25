@@ -6,7 +6,8 @@ extends Node2D
 ##
 ## Built: each room's wall (kitchen cream over a tiled splashback, the living room's warm striped paper over a
 ## wooden wainscot, the bedroom's soft blue), the partitions' ends rising as timber posts, and what hangs on it
-## (windows with curtains, a shelf of jars, pans, pictures, a clock), from the house's `decor` list. Shown only
+## (windows, a shelf of jars, pans, a clock, from the house's `decor` list; and the curtains, coloured glass
+## and pictures you've put up, from its spots). Shown only
 ## while you're inside (it fades in with the cutaway). While the house is being built: the back of the frame,
 ## posts and the boards climbing it, always shown.
 
@@ -15,6 +16,7 @@ var house_view: HouseView
 var _t := 0.0
 var _tex: Texture2D = null      # the built wall, baked once (PaintBake); drawn live until then
 var _pendulums: Node2D
+var _bake_gen := 0
 
 
 func _ready() -> void:
@@ -55,14 +57,27 @@ func _draw() -> void:
 
 ## The rect (local) the built wall covers.
 func _rect() -> Rect2:
-	return Rect2(-house_view.hw - 2.0, -house_view.wall_h - 6.0, house_view.hw * 2.0 + 4.0, house_view.wall_h + 16.0)
+	# (down past the wall's foot for the coloured light a stained window lays on the floor)
+	return Rect2(-house_view.hw - 2.0, -house_view.wall_h - 6.0, house_view.hw * 2.0 + 4.0, house_view.wall_h + 64.0)
 
 
-## Bake the built wall into a texture (PaintBake): it never changes, but for the clock's pendulum (live, below).
+## What's on the wall changed (something put up or taken down): paint it again.
+func redress() -> void:
+	_bake_gen += 1
+	_tex = null
+	material = null
+	queue_redraw()
+	bake()
+
+
+## Bake the built wall into a texture (PaintBake): it only changes when you redress it (the pendulum is live).
 func bake() -> void:
 	if house_view == null or not house_view.built or _tex != null:
 		return
+	var gen := _bake_gen
 	PaintBake.bake(self, _rect(), _draw_static, func(tex: Texture2D) -> void:
+		if gen != _bake_gen:
+			return
 		_tex = tex
 		material = PaintBake.premult_material()
 		queue_redraw())
@@ -103,6 +118,7 @@ func _draw_static(ci: CanvasItem) -> void:
 	ci.draw_rect(Rect2(-hw, -3.0, hw * 2.0, 3.0), timber.darkened(0.1))
 	for d in h.get("decor", []):
 		_decor(ci, String(d.get("kind", "")), float(d["x0"]) - position.x, float(d["x1"]) - position.x, wall_h)
+	_draw_spots(ci)
 
 
 static func _c(h: Dictionary, key: String, fallback: Color) -> Color:
@@ -130,6 +146,26 @@ func _paper(ci: CanvasItem, x0: float, x1: float, wall_h: float, base: Color, al
 			row += 1
 	# a soft shade down from the ceiling
 	ci.draw_rect(Rect2(x0, -wall_h, x1 - x0, 8.0), Color(0, 0, 0, 0.06))
+
+
+## The curtains, coloured glass and pictures on the wall, and the light the glass throws on the floor.
+func _draw_spots(ci: CanvasItem) -> void:
+	var h := house_view.house
+	var wall_h := house_view.wall_h
+	var placed: Dictionary = h.get("placed", {})
+	for s in h.get("spots", []):
+		var key := FurnishRules.key_at(placed, String(s.get("id", "")))
+		if key == "" or not s.has("wall"):
+			continue
+		var x0 := float(s["wall"]["x0"]) - position.x
+		var x1 := float(s["wall"]["x1"]) - position.x
+		if String(s.get("fits", "")) == "window":
+			HousePieces.draw_window_light(ci, key, x0, x1)
+			HousePieces.draw_dressing(ci, key, x0, x1, wall_h)
+		elif key == "home_painting":
+			_decor(ci, String(s.get("plain", "picture")), x0, x1, wall_h)
+		else:
+			HousePieces.draw_wall(ci, key, x0, x1, wall_h)
 
 
 func _wainscot(ci: CanvasItem, x0: float, x1: float, c: Color) -> void:
@@ -170,12 +206,7 @@ func _decor(ci: CanvasItem, kind: String, x0: float, x1: float, wall_h: float) -
 			ci.draw_circle(r.position + Vector2(r.size.x * 0.3, 8.0), 3.0, Color(1, 1, 1, 0.8))      # a cloud
 			ci.draw_rect(Rect2(mid - 1.0, r.position.y, 2.0, r.size.y), Color(0.46, 0.32, 0.20))
 			ci.draw_rect(Rect2(r.position.x, r.get_center().y - 1.0, r.size.x, 2.0), Color(0.46, 0.32, 0.20))
-			# curtains, tied back
-			ci.draw_colored_polygon(PackedVector2Array([r.position + Vector2(-3, -3), r.position + Vector2(7, -3), r.position + Vector2(2, r.size.y + 2)]), Color(0.90, 0.56, 0.52))
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(r.end.x + 3, r.position.y - 3), Vector2(r.end.x - 7, r.position.y - 3), Vector2(r.end.x - 2, r.end.y + 2)]), Color(0.90, 0.56, 0.52))
 			ci.draw_rect(Rect2(x0 - 4.0, r.end.y + 2.0, w + 8.0, 3.0), Color(0.56, 0.40, 0.26))       # the sill
-			ci.draw_circle(Vector2(x1 - 6.0, r.end.y), 3.0, Color(0.42, 0.62, 0.36))                # a pot plant on it
-			ci.draw_rect(Rect2(x1 - 8.0, r.end.y, 4.0, 3.0), Color(0.72, 0.42, 0.30))
 		"jar_shelf":
 			for row in 2:
 				var sy := -wall_h + 22.0 + float(row) * 16.0

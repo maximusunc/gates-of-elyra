@@ -36,6 +36,8 @@ defmodule Server.HomeWorld do
   @spec definition(Ecto.UUID.t(), Ecto.UUID.t() | nil) :: WorldDefinition.t()
   def definition(owner_id, viewer_id \\ nil) when is_binary(owner_id) do
     template = template()
+    # A house from before furnishing has its plain set written down the first time it's seen.
+    Server.Furnish.ensure(owner_id)
     home = Homes.get(owner_id)
 
     state = %{
@@ -76,7 +78,7 @@ defmodule Server.HomeWorld do
 
     # The house (once the carpenter's been paid): where it stands, and whether it's done yet. A built house
     # takes your finds in: the keepsakes onto its display spots, every other find onto its curio shelves.
-    house = house_state(Map.get(state, :house), Map.get(state, :now, Server.House.now()))
+    house = house_state(Map.get(state, :house), Map.get(state, :now, Server.House.now()), template)
     grown = grow(base, spots, template)
     # Where the house stands is fixed (by the pond, in line with the way in), however the glade grows.
     origin = if house, do: house_origin(template)
@@ -110,7 +112,7 @@ defmodule Server.HomeWorld do
       "finds" => Enum.map(cards, fn {id, card} -> finds_entry(id, card) end),
       # The rare fish swimming in the tank by the journal (Server.Tank), and how many it holds.
       "tank" => Map.get(state, :tank, []),
-      "tank_capacity" => Server.Tank.capacity()
+      "tank_capacity" => Server.Tank.capacity_with(if(house, do: house.placed, else: %{}))
     }
 
     resident = Map.get(state, :resident, %{})
@@ -167,15 +169,24 @@ defmodule Server.HomeWorld do
 
   # ── the house ──
 
-  # The stored house record as a state at `now`: nil (none), or %{state, started_at, build_ms}.
-  defp house_state(record, now) when is_map(record) do
+  # The stored house record as a state at `now`: nil (none), or %{state, started_at, build_ms, placed, wings}.
+  defp house_state(record, now, template) when is_map(record) do
     case Server.House.state(record, now) do
-      "none" -> nil
-      st -> %{state: st, started_at: record["started_at"], build_ms: Server.House.build_ms()}
+      "none" ->
+        nil
+
+      st ->
+        %{
+          state: st,
+          started_at: record["started_at"],
+          build_ms: Server.House.build_ms(),
+          placed: Server.Furnish.placed(record, template),
+          wings: Server.Furnish.wings(record)
+        }
     end
   end
 
-  defp house_state(_record, _now), do: nil
+  defp house_state(_record, _now, _template), do: nil
 
   # Where the house stands: its footprint's top-left. Centred on x = 0 (in line with the way in), its front door
   # `door_from_pond` north of the glade's pond's top edge. It doesn't move as the glade grows with the bond.
@@ -205,7 +216,11 @@ defmodule Server.HomeWorld do
 
     plate = fn p -> Map.put(p, "rect", abs_rect.(p["rect"])) end
     floors = Enum.map(t["floors"], plate)
-    furnished = Enum.map(t["built_plates"], plate)
+
+    # The places you furnish (Server.Furnish), in world coordinates, and what stands in each.
+    spots = Enum.map(t["spots"], &spot_to_world(&1, {ox, oy}))
+    rugs = if built, do: rug_plates(spots, house.placed), else: []
+    furnished = rugs ++ Enum.map(t["built_plates"], plate)
 
     view =
       %{
@@ -224,7 +239,11 @@ defmodule Server.HomeWorld do
             |> then(&if(&1["solid"], do: Map.put(&1, "solid", abs_rect.(&1["solid"])), else: &1))
           end),
         "furniture_solids" => Enum.map(t["furniture_solids"], abs_rect),
-        "built_plates" => furnished,
+        "built_plates" => Enum.map(t["built_plates"], plate),
+        "walls" => Enum.map(t["walls"], abs_rect),
+        "spots" => spots,
+        "placed" => Server.Furnish.placed_view(house.placed),
+        "wings" => Server.Furnish.wings_view(house.wings),
         "display_spots" => Enum.map(t["display_spots"], abs),
         "curio_spots" => Enum.map(t["curio_spots"], abs),
         "curio_shown" => Map.get(t, "curio_shown", length(t["curio_spots"])),
@@ -242,7 +261,13 @@ defmodule Server.HomeWorld do
         }
       }
 
-    solids = Enum.map(t["walls"], abs_rect) ++ if(built, do: view["furniture_solids"], else: [])
+    # A spot walls in only while something stands in it.
+    solids =
+      view["walls"] ++
+        if(built,
+          do: view["furniture_solids"] ++ Enum.flat_map(spots, &if(house.placed[&1["id"]], do: Map.get(&1, "solid", []), else: [])),
+          else: []
+        )
 
     building = %{
       "id" => "home_house",
@@ -286,6 +311,29 @@ defmodule Server.HomeWorld do
       &(&1 ++ floors ++ if(built, do: furnished, else: []))
     )
     |> Map.update("paths", [path], &(&1 ++ [path]))
+  end
+
+  defp spot_to_world(s, {ox, oy}) do
+    abs = fn [x, y] -> [ox + x, oy + y] end
+    rect = fn [x, y, w, h] -> [ox + x, oy + y, w, h] end
+    seat = fn st -> st |> Map.put("at", abs.(st["at"])) |> Map.put("off", abs.(st["off"])) end
+
+    s
+    |> Map.put("look", abs.(s["look"]))
+    |> Map.put("area", rect.(s["area"]))
+    |> then(&if(&1["pieces"], do: Map.put(&1, "pieces", Enum.map(&1["pieces"], fn p -> Map.put(p, "at", abs.(p["at"])) end)), else: &1))
+    |> then(&if(&1["solid"], do: Map.put(&1, "solid", Enum.map(&1["solid"], rect)), else: &1))
+    |> then(&if(&1["seats"], do: Map.put(&1, "seats", Enum.map(&1["seats"], seat)), else: &1))
+    |> then(&if(&1["rug"], do: Map.put(&1, "rug", rect.(&1["rug"])), else: &1))
+    |> then(&if(&1["wall"], do: Map.put(&1, "wall", %{"x0" => ox + &1["wall"]["x0"], "x1" => ox + &1["wall"]["x1"]}), else: &1))
+  end
+
+  # The rugs that are laid, as floor plates (their `style` is which rug).
+  defp rug_plates(spots, placed) do
+    for %{"rug" => rect} = s <- spots, item = Server.Catalog.by_id(placed[s["id"]]), item != nil do
+      color = if item["key"] == "home_rug", do: s["color"], else: item["color"]
+      %{"rect" => rect, "kind" => "rug", "color" => color, "style" => item["key"]}
+    end
   end
 
   # The house's curio shelves (a built house only) hold the NEWEST finds that aren't keepsakes on show, at most

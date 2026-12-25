@@ -15,6 +15,7 @@
     {"id": "home_wardrobe", "makes": "home_wardrobe", "count": 1, "coins": 15, "needs": {"wood": 6}, "line": ""},
     {"id": "home_nightstands", "makes": "home_nightstands", "count": 1, "coins": 8, "needs": {"wood": 3}, "line": ""},
     {"id": "home_painting", "makes": "home_painting", "count": 1, "coins": 8, "needs": {"wood": 1}, "line": ""},
+    {"id": "home_curtains", "makes": "home_curtains", "count": 1, "coins": 8, "needs": {"wood": 1}, "line": ""},
     {"id": "bed_oak", "makes": "bed_oak", "count": 1, "coins": 60, "needs": {"wood": 16, "wool_tuft": 3}, "line": "It will outlive all of us, and the house."},
     {"id": "bed_painted", "makes": "bed_painted", "count": 1, "coins": 70, "needs": {"wood": 14, "dye_flower": 4, "wool_tuft": 3}, "line": "The birds were my idea."},
     {"id": "bed_canopy", "makes": "bed_canopy", "count": 1, "coins": 110, "needs": {"wood": 20, "lr_cloudwool": 4, "fibre": 6}, "line": "A bit much? Yes."},

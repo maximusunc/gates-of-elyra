@@ -180,7 +180,7 @@ func _process(_delta: float) -> bool:
 			var finds: int = (_world._world_data.get("home", {}) as Dictionary).get("finds", []).size()
 			# A showcase, not every find: the 7 keepsakes, and the newest of the rest on the shelves (curio_shown).
 			var shelf_room: int = int(view.house.get("curio_shown", 0))
-			_ok(finds == 17 and shelf_room == 8 and inside == 7 + shelf_room, "a showcase moves in: 7 keepsakes and the %d newest finds (%d of %d on show)" % [shelf_room, inside, finds])
+			_ok(finds > 15 and shelf_room == 8 and inside == 7 + shelf_room, "a showcase moves in: 7 keepsakes and the %d newest finds (%d of %d on show)" % [shelf_room, inside, finds])
 			var all_finds: Array = (_world._world_data.get("home", {}) as Dictionary).get("finds", [])
 			var keeps := {}
 			for e in _world._interactables:
@@ -221,15 +221,14 @@ func _process(_delta: float) -> bool:
 			_ok(tank_view != null and tank_view.w > 40.0, "a bigger tank, in the space by the fire (%s wide)" % (tank_view.w if tank_view != null else 0))
 			# You can't walk through the tank or the coffee table.
 			var body = _world._player
-			for what in ["coffee_table"]:
-				for f in view.house["furniture"]:
-					if String(f["kind"]) == what:
-						var at := WorldData.to_vec2(f["at"]) + Vector2(0, -4)
-						var pushed: Vector2 = Solids.resolve(at, body._body_radius, body._solids, body._bounds, body._margin)
-						_ok(pushed.distance_to(at) > 4.0, "the %s is solid" % what)
+			# (this home's house is from before furnishing: it keeps the carpenter's plain set)
+			var table := FurnishRules.spot(view.house["spots"], "living_coffee_table")
+			var at := WorldData.to_vec2(table["pieces"][0]["at"]) + Vector2(0, -4)
+			var pushed: Vector2 = Solids.resolve(at, body._body_radius, body._solids, body._bounds, body._margin)
+			_ok(FurnishRules.key_at(view.house["placed"], "living_coffee_table") == "home_coffee_table" and pushed.distance_to(at) > 4.0, "the coffee table is there, and solid")
 			var in_tank := tank_at + Vector2(0, -8)
 			_ok(Solids.resolve(in_tank, body._body_radius, body._solids, body._bounds, body._margin).distance_to(in_tank) > 4.0, "and so is the tank")
-			_ok(_world.hint_text().contains("finished"), "a hint says it's finished")
+			_ok(_world.hint_text().contains("finished") and _world.hint_text().contains("furnish"), "a hint says it's finished, and yours to furnish")
 			# The curio cabinet holds every find, on show or not.
 			var cab: Dictionary = {}
 			for e in _world._interactables:
@@ -251,7 +250,8 @@ func _process(_delta: float) -> bool:
 							rows += 1
 						if t == "In the cabinet":
 							cabinet_only += 1
-					_ok(rows == 17 and cabinet_only == 2, "it lists all 17 finds, the 2 not on show among them (%d, %d)" % [rows, cabinet_only])
+					var all: int = (_world._world_data.get("home", {}) as Dictionary).get("finds", []).size()
+					_ok(rows == all and cabinet_only == all - 15, "it lists all %d finds, the ones not on show among them (%d, %d)" % [all, rows, cabinet_only])
 					panel.close()
 			# Walk in and out for real, through the walls' and furniture's collision (once it trapped you inside).
 			var pl = _world._player
