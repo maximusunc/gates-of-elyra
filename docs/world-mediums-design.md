@@ -30,7 +30,7 @@
 | The Ruin | old engraving | a record of something lost |
 | The Maze | **embroidered tapestry (built)** | the twine, the hedges |
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
-| Thimblewick | botanical illustration | a garden seen very close |
+| Thimblewick | an ant's eye, in live 3D | you're the size of one |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
 | The Riverbank | watercolour | the same, with a river |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
@@ -254,6 +254,52 @@ Pictures: `docs/worlds/shots/the-ruin/lit_*.jpg`, taken by `tests/shot_lit_ruin.
   the floor; `pack.py` sees to it and `test_lit_room` checks.
 - **Its download:** rooms are fetched from disk as you walk, so the build can't measure them all from where you arrive; `packs.json` lists them
   (`listed`), in packs of about 8 MB (`the-ruin-more-1`, ...; 46 MB in all), fetched the first time you go there and kept.
+
+## Thimblewick as an ant sees it: the whole garden in real 3D
+
+The owner's idea: you're the size of an ant in a giant garden, seen the way an ant would see it, and not another 3D world like the Ruin.
+A flat trial came first (painted plants in the perspective view). They liked being tiny and the big lenses, but found it "a weird mix of 3D
+and 2D" that didn't gel, so **they agreed to live 3D for this world, an exception to "no 3D"**. One spot was tried on their phone
+("Yeah, this is solid. FPS was 50-60fps.", 2026-12-24), and the whole garden followed. It isn't the Ruin's way: that is baked rooms seen
+from above; this is drawn live, at ground level, in sunlight. The owner asked for it in the game the same day.
+
+- **Turned on by the spec:** the `view` block's `"solid": true` (`tools/gen_thimblewick_world.py`, `VIEW`), with the `camera`, the lenses (`eye`) and
+  more little `trails` worn in the ground, so you can find your way through grass taller than you.
+- **Only the drawing is 3D.** The flat world runs underneath, unseen: walking, the companion's mind, its errand, seats, taps, the HUD.
+  `PerspectiveView` keeps the camera (`ViewProjection`), so what you tap is what you see, and makes an `AntGarden` in place of its painted
+  ground. Developer mode's inside view (P) still shows the flat garden.
+- **`scripts/presentation/ant3d/`:** `AntGarden` ties it together; `AntLand` (pure) says what grows where from the spec's trees and paths;
+  `AntPlants` and `AntThings` make the shapes in code (`AntShapes`); `AntBeing` is a person or animal, from the game's own 3D models (the animals'
+  thinned to 7,000 triangles by `tools/antart/lighter_animals.py`); `AntFlies` is the butterflies (from flower to flower, off when you come close; their wings are bent by `butterfly.gdshader`), `AntLife` the ants, tea leaves, seeds and rain. Things lying about come from
+  `WorldArt`'s own list, so a new prop needs a shape in `AntThings.make` and nothing else (`smoke_ant_garden` fails if one has none).
+- **Made as you go:** in patches 7 units (224 px) across, nearest first, a few milliseconds a frame, and let go behind you.
+- **Light without engine lights** (`assets/ant3d/light.gdshaderinc`): this renderer draws everything again for each light with shadows. The sun stands
+  still, so what it sees round you is drawn once, as depths, and again only when you've gone a good few steps; only you and your companion are
+  drawn afresh each frame. This renderer shows colours as a shader gives them, with no curve added.
+- **The eye** (`assets/ant_eye.gdshader`): a hive of round lenses over the finished picture, under the HUD. None round you, growing toward the
+  edge; 110 to a ring, the size the owner chose.
+- **Growing things part** as you push through and wherever they'd stand between the eye and you: each leans over whole, bending evenly
+  (`plant.gdshader`), and never sinks into the ground. The cup stops you at its china: a ring of the spec's `fences` as wide as the 3D cup.
+- **The camera** rises over your shoulder when the fence is at its back, and looks down into the tea when you sit on the saucer or fish from it. While your companion is
+  through the fence, stand still near the gap and the view crouches down to look after it: it roams from place to place in there, nose down or sitting up. It leaves a trail of scent, and whatever of it is behind something glows gold (`scent_through.gdshader`). A step gives you your own view back.
+- **Cost:** about 350 draw calls a frame on the web, all told (the one-spot trial had 470). The engine's extra depth-only pass doubled that, so
+  `project.godot` turns it off for the game. If a device can't hold 42 frames a second the 3D is drawn a little softer, step by step, and put back if that doesn't help.
+- **Two traps:** a MultiMesh with custom data and no colours is drawn black by this renderer; and in anything drawn in number, never `draw_circle`
+  (each is its own draw call: the flat trial's shadows once cost 23,000 a frame, and phones closed the page).
+- **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate.
+- **Memory** (2026-12-25): the first time it was deployed, the game closed itself on the owner's phone. The page had been drawing at two dots to a point with
+  small drawing lists; the game did neither, and held 301 MB of graphics memory there against the page's 135. Now `project.godot` sets
+  `gl_compatibility/item_buffer_size` to 2048 (every world holds about 23 MB less) and `AntGarden._dots` asks the browser for no more than two dots to a point
+  while you're in the garden: 193 MB, as much as the Vale used to. **Measure the real build, not the page:** `tools/packs/play_build.js`.
+- **Shadows and browsers:** a browser refuses to draw into a picture that the same shader could also read, even if it doesn't. So the pictures of what the sun
+  sees are drawn with shaders of their own (`cast*.gdshader`) on a second skin of each thing (`AntGarden._seen_by`). On a desktop the old way worked, so only
+  the browser's console shows it ("Feedback loop").
+- **Tests:** `smoke_ant_garden`, with `smoke_thimblewick` and `smoke_thimblewick_living` over the same view.
+- **Friends** are drawn the same way, the eight nearest pairs or so. Everyone's model gets simpler the smaller it is on the screen, and simpler still in the
+  shadows' picture (`generate_lods` in `player.glb`'s import, `mesh_lod_threshold` in `AntGarden`): five friends' pairs beside you add about 30,000
+  triangles, where they used to add 200,000, and about 140 draw calls. `PlayerStudio`, which draws players' sheets for every other world, always
+  uses the whole model (`mesh_lod_threshold` 0).
+- **Not known yet:** what a crowd there costs on a phone.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

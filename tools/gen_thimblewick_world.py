@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate THIMBLEWICK, the tiny cottage garden, as a world spec.
 
-You are the size of a beetle. A clover leaf is an umbrella, a teacup is a pond, the garden fence is a castle
+You are the size of an ant. A clover leaf is an umbrella, a teacup is a pond, the garden fence is a castle
 wall of whitewashed pickets, a dropped button is a landmark. 3200 x 2400, warm, buzzing, oversized; no goal.
 
 Its one SECRET (docs/home-world-and-secrets-design.md, "Thimblewick"): a lost silver thimble behind a gap in
@@ -53,6 +53,17 @@ REGIONS = [
 TEA = [0.52, 0.32, 0.14]
 TEACUP = (0, 150)
 PONDS = [{"center": list(TEACUP), "radius": 108, "color": TEA}]
+
+# The cup's china is what stops you, not the tea inside it: a ring of wall as wide as the 3D cup's (AntThings.cup: 125 px at its foot),
+# and where the great handle comes down on the saucer in the east. You walk about on the saucer.
+CUP_WALL, CUP_THICK, HANDLE_FOOT = 126, 18, (TEACUP[0] + 173, TEACUP[1])
+FENCES = []
+for k in range(28):
+    a0, a1 = (2 * math.pi * (k + j) / 28 for j in (0, 1))
+    FENCES.append({"from": [round(TEACUP[0] + math.cos(a0) * (CUP_WALL - CUP_THICK / 2), 1), round(TEACUP[1] + math.sin(a0) * (CUP_WALL - CUP_THICK / 2), 1)],
+                   "to": [round(TEACUP[0] + math.cos(a1) * (CUP_WALL - CUP_THICK / 2), 1), round(TEACUP[1] + math.sin(a1) * (CUP_WALL - CUP_THICK / 2), 1)],
+                   "thickness": CUP_THICK})
+FENCES.append({"from": [HANDLE_FOOT[0], HANDLE_FOOT[1] - 1], "to": [HANDLE_FOOT[0], HANDLE_FOOT[1] + 1], "thickness": 14})
 
 LANDMARKS = [   # great sunflowers (the art block gives them two colours)
     {"type": "great_tree", "position": [-1230, -330]},
@@ -149,7 +160,7 @@ SPECIAL += [
     prop("seed_packet", "seed_packet", (1180, 850), WHITE, "a seed packet",
          "A seed packet leaning on a stone, its painted flower faded to a rumour. The picture shows something far larger than you've ever seen grow here. Perhaps it is the sunflowers.", tags=["made", "paper"]),
     prop("bottle_cap", "bottle_cap", (-640, 640), WHITE, "a bottle top",
-         "A bottle top, upside down and full of rain: a round pool a hundred beetles could bathe in. A leaf is going round on it, very slowly.", tags=["made", "watery"]),
+         "A bottle top, upside down and full of rain: a round pool a hundred ants could bathe in. A leaf is going round on it, very slowly.", tags=["made", "watery"]),
     prop("dew_1", "dewdrop", (-720, -110), WHITE, "a bead of dew",
          "A bead of dew, big as a beehive, with the whole garden upside down in it. You are in there too, very small.", tags=["watery", "shiny"]),
     prop("dew_2", "dewdrop", (480, 320), WHITE, "a bead of dew",
@@ -440,6 +451,8 @@ for k, ang in enumerate([180, 225, 270, 315, 0, 135]):
     r = 142
     at = [round(TEACUP[0] + math.cos(a) * r), round(TEACUP[1] + math.sin(a) * r)]
     off = [round(TEACUP[0] + math.cos(a) * (r + 20)), round(TEACUP[1] + math.sin(a) * (r + 20))]
+    if ang == 0:
+        off = [TEACUP[0] + 148, TEACUP[1] + 34]      # (under the cup's handle: out from beside its foot)
     face = [round(-math.cos(a), 2), round(-math.sin(a), 2)]
     TEA_SEATS.append({"id": "tw_saucer_%d" % k, "at": at, "face": face, "off": off})
 TEA = {
@@ -687,7 +700,7 @@ ATMOSPHERE = {
     "sparkles": {"count": 160, "colors": [[1.0, 0.96, 0.7], [1.0, 0.9, 0.55]]},
 }
 
-HEADER = ("THIMBLEWICK - a tiny cottage garden, seen at beetle size. A walk-and-wonder world: clover leaves for "
+HEADER = ("THIMBLEWICK - a tiny cottage garden, seen at ant size. A walk-and-wonder world: clover leaves for "
           "umbrellas, a teacup for a pond, tall flowers standing like trees, and a long whitewashed picket fence (one "
           "tree-kind picket every 12 px along y=-700) with a lane behind it that only something small can reach. Eight "
           "regions: Far Side (behind the fence), Clover Commons, Dew Run, Hose Works, Teacup Green, Button Meadow, the "
@@ -747,7 +760,7 @@ SECRET = {
         "type": "fetch",
         "species": ["rabbit"],
         "ask_range": 480.0, "mouth_reach": 10.0, "go_speed": 100.0, "go_patience": 10.0, "go_run_distance": 240.0, "poke_seconds": 1.8,
-        "squeeze_seconds": 0.8, "away_low": 9.0, "away_high": 5.0, "hurry_seconds": 1.1, "emerge_seconds": 0.6,
+        "squeeze_seconds": 0.8, "away_low": 12.0, "away_high": 8.0, "hurry_seconds": 1.1, "emerge_seconds": 0.6,
         "bring_speed": 128.0, "drop_distance": 30.0, "bring_patience": 45.0, "cooldown": 2.0, "pet_pause": 3.0,
         "warm": 0.06, "warm_decay": 0.8, "warm_min": 0.008,
         "notice_range_low": 240.0, "notice_range_high": 560.0, "notice_cooldown_low": 18.0, "notice_cooldown_high": 7.0,
@@ -783,6 +796,30 @@ SECRET = {
 }
 
 
+# The garden is SEEN in real 3D, from an ant's height (AntGarden, scripts/presentation/ant3d/): everything above is still
+# where it is and what it is; this is only the camera, the lenses of the eye it's seen with, and more little worn
+# trails, so you can find your way through grass taller than you to every corner.
+TRAILS = [
+    [(-150, -640), (36, -652), (330, -640), (560, -600), (636, -655), (900, -630), (1200, -650)],     # along the fence, east
+    [(-150, -640), (-360, -628), (-564, -655), (-860, -620), (-1176, -652)],                          # ...and west
+    [(-110, 560), (60, 430), (190, 330), (270, 240)],                                                  # to the picnic, and the cup beside it
+    [(270, 240), (420, 270), (640, 170), (780, 20), (840, -60)],                                       # on to the watering can
+    [(780, 20), (930, 150), (1000, 290), (1150, 330)],                                                 # the hose, the tipped pot
+    [(1150, 330), (1210, 560), (1120, 760), (860, 850), (420, 900), (0, 900)],                         # and home by the seed packet
+    [(-30, 780), (-330, 800), (-640, 720), (-900, 760)],                                               # the lost button
+    [(-900, 760), (-1080, 430), (-1040, 60), (-1130, -300), (-1176, -652)],                            # Peg Corner, and up the west side
+    [(-380, -150), (-700, -110), (-1040, 60)],
+    [(560, -600), (575, -480), (612, -350), (560, -190), (470, 60), (420, 270)],                       # from the red cotton down to the lawn
+]
+VIEW = {
+    "projection": "perspective", "solid": True,
+    "camera": {"lens": 180, "height": 27, "back": 104, "pitch_deg": 0, "shift": 26, "far": 1000},
+    "linger_camera": {"height": 20, "back": 92, "pitch_deg": 0, "shift": 26, "far": 1000},
+    "eye": {"round_us": 110, "clear": [185, 330]},
+    "trails": TRAILS,
+}
+
+
 def line(obj):
     return "\t\t" + json.dumps(obj, separators=(", ", ": "), ensure_ascii=False)
 
@@ -798,7 +835,7 @@ out.append('\t"world_id": "thimblewick",')
 # The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
 # (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
 out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["rabbit"]}, separators=(", ", ": ")))
-out.append('\t"intro": %s,' % json.dumps("A garden, and you are the size of a beetle. Clover is an umbrella, a teacup is a pond, and the fence is a castle wall. Nothing needs doing. Look up."))
+out.append('\t"intro": %s,' % json.dumps("A garden, and you are the size of an ant. Clover is an umbrella, a teacup is a pond, and the fence is a castle wall. Nothing needs doing. Look up."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/thimblewick.ogg", "volume_db": -22 },')  # tools/music/scores/thimblewick.score
@@ -807,9 +844,11 @@ out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_bl
 out.append('\t"ground_color": [0.46, 0.62, 0.28],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
+out.append('\t"view": %s,' % json.dumps(VIEW, indent="\t").replace("\n", "\n\t"))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
 out.append('\t"companion_spawn": %s,' % json.dumps(COMPANION_SPAWN))
 out.append('\t"ponds": [\n%s\n\t],' % block(PONDS))
+out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
 out.append('\t"paths": [\n%s\n\t],' % block([{"from": list(a), "to": list(b), "color": [0.62, 0.56, 0.42]} for a, b in zip(PATH_PTS[:-1], PATH_PTS[1:])]))
 out.append('\t"landmarks": [\n%s\n\t],' % block(LANDMARKS))
 out.append('\t"trees": [\n%s\n\t],' % block(TREES))

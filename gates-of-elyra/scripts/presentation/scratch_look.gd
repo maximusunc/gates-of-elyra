@@ -239,17 +239,19 @@ func _tell(e: Entry) -> void:
 ## TEXELS_A_FRAME. The sheets' own standing poses come first, so a crowd is there quickly.
 func _go_on_with_players() -> void:
 	var left := TEXELS_A_FRAME
+	var begun := {}      # (once a frame each: a second go would wipe out the first's strips before they're drawn)
 	for fresh in [true, false]:
 		for e: Entry in _queue.duplicate():
 			if left <= 0:
 				return
-			if e.sheet == null or (e.shots == 0) != fresh:
+			if e.sheet == null or (e.shots == 0) != fresh or begun.has(e):
 				continue
 			if e.vp == null or e.sheet._dead or e.shots >= e.sheet.plan.shots.size():
 				_queue.erase(e)
 				if e.vp != null and e.shots >= e.sheet.plan.shots.size():
 					_last_strips(e)
 				continue
+			begun[e] = true
 			left -= _some_poses(e, left if not fresh else 1)
 
 

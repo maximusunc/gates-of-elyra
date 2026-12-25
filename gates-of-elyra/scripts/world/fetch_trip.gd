@@ -13,8 +13,11 @@ extends RefCounted
 ##   POKE     (only in a shape that does not fit) it nudges at the gap, cannot, and gives it up: nothing is
 ##            lost, and the hint says only something small and quick would fit.
 ##   SQUEEZE  it shrinks into the gap (the director moves the body across to the far side as it goes).
-##   AWAY     gone, a few seconds (`away`, shorter as the bond deepens). The body is hidden; the director
-##            plays a rustle at the gap and, near the end, a small line about missing it. A Call brings it back early (`hurry_seconds`), gracefully.
+##   AWAY     gone, a few seconds (`away`, shorter as the bond deepens). The body is hidden (or, where you can look
+##            through the gap, watched): it roams from place to place in there, nose down, sitting up to look about, until
+##            it comes to where the find lies, then takes a turn round on its way out (`_roam`; `doing` says what it's at).
+##            The director plays a rustle where it is and, near the end, a small line about missing it. A Call brings it
+##            back early (`hurry_seconds`), gracefully.
 ##   EMERGE   it slips back out of the gap, carrying the find.
 ##   BRING    it carries the find to you wherever you have gone (a Call just brings it faster), and drops it
 ##            at your feet. If it cannot reach you in `bring_patience` seconds it simply sets the find down
@@ -61,9 +64,14 @@ const DEFAULTS := {
 	"notice_cooldown_high": 7.0,
 	"notice_hold": 2.4,
 	"rustle_every": 1.1,          # seconds between rustles while it is away
+	"roam_speed": 125.0,          # about how fast it goes from place to place in there
+	"roam_wide": 0.62,            # how far to either side it strays, for how far in it is (you can see that much through the gap)
+	"roam_deep": 150.0,           # how far in it goes, px past the inside of the gap
 }
 
 var phase := Phase.IDLE
+## What it's at while it's away: "" (going somewhere), or a RestPose: "sniff" (nose down), "sit" (up, looking about).
+var doing := ""
 
 var _gaps: Array = []             # [{ id, mouth: Vector2, inside: Vector2, cache: Vector2, finds: [{ item, min_bond }] }]
 var _cfg: Dictionary = {}
@@ -85,6 +93,10 @@ var _notice_gap := -1
 var _bond := 0.0
 var _trips := {}                  # gap id -> trips completed there
 var _carry_pos := Vector2.ZERO
+var _way: Array = []              # its roaming: [from, to, starts, arrives, leaves, what it does there], seconds into AWAY
+var _found_at := 0.0              # when it comes on the find
+var _hurry_from := Vector2.ZERO
+var _hurry_t := 0.0
 
 
 ## gaps: the world's gaps (see above; positions as Vector2). cfg: the secret's reveal block.
@@ -202,6 +214,7 @@ func ask(index: int, bond: float) -> bool:
 ## Drop whatever is happening (the director's cue when the world is torn down, or a Call in GO).
 func cancel() -> void:
 	phase = Phase.IDLE
+	doing = ""
 	_gap = -1
 	_find = {}
 	_t = 0.0
@@ -285,6 +298,7 @@ func update(delta: float, ctx: Dictionary) -> Dictionary:
 				phase = Phase.AWAY
 				_t = 0.0
 				_away = at_bond("away", _bond)
+				_roam(inside, cache)
 				_hurried = false
 				_found_cued = false
 				_missing_cued = false
@@ -293,22 +307,31 @@ func update(delta: float, ctx: Dictionary) -> Dictionary:
 		Phase.AWAY:
 			if pending == "come" and not _hurried:
 				_hurried = true
+				_hurry_from = _roaming(_t - delta, inside)
+				_hurry_t = _t - delta
 				_away = minf(_away, _t + float(_cfg["hurry_seconds"]))
 				out["events"].append("hurry")
 			var u := clampf(_t / maxf(0.05, _away), 0.0, 1.0)
 			out["control"] = true
-			out["body"] = { "pos": _away_pos(u, inside, cache), "scale": 0.22, "hidden": true }
+			var at: Vector2
+			if _hurried:
+				doing = ""
+				at = _hurry_from.lerp(inside, clampf((_t - _hurry_t) / maxf(0.05, _away - _hurry_t), 0.0, 1.0))
+			else:
+				at = _roaming(_t, inside)
+			out["body"] = { "pos": at, "scale": 0.22, "hidden": true }
 			_rustle_cd -= delta
 			if _rustle_cd <= 0.0:
 				_rustle_cd = float(_cfg["rustle_every"])
 				out["events"].append("rustle")
-			if not _found_cued and not _hurried and u >= 0.5 and not _find.is_empty():
+			if not _found_cued and not _hurried and _t >= _found_at and not _find.is_empty():
 				_found_cued = true
 				out["events"].append("found")
 			if not _missing_cued and not _hurried and u >= 0.72:
 				_missing_cued = true
 				out["events"].append("missing")   # a moment of missing it: the garden is very big without it
 			if _t >= _away:
+				doing = ""
 				phase = Phase.EMERGE
 				_t = 0.0
 				out["events"].append("emerge")
@@ -350,13 +373,63 @@ func update(delta: float, ctx: Dictionary) -> Dictionary:
 	return out
 
 
-## Where the body is along its time away (0..1): in from the gap to the cache, a moment there, and back.
-func _away_pos(u: float, inside: Vector2, cache: Vector2) -> Vector2:
-	if u < 0.35:
-		return inside.lerp(cache, u / 0.35)
-	if u < 0.65:
-		return cache + Vector2(sin(u * 40.0) * 3.0, cos(u * 31.0) * 1.5)
-	return cache.lerp(inside, (u - 0.65) / 0.35)
+## Plan its roaming for this trip: a few places in there, the find's among them, and back to the gap, all in `_away` seconds. The same
+## for the same trip to the same gap, so it can be tested, and different the next time.
+func _roam(inside: Vector2, cache: Vector2) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s %d" % [_gaps[_gap]["id"], trips_at(String(_gaps[_gap]["id"]))])
+	var mouth: Vector2 = _gaps[_gap]["mouth"]
+	var in_ := (inside - mouth).normalized()
+	var deep := float(_cfg["roam_deep"])
+	var wide := float(_cfg["roam_wide"])
+	var most := _away * 0.68 * float(_cfg["roam_speed"])      # how far it can go: the rest of the time it's stopped somewhere
+	var stops: Array = [cache]
+	var side := 1.0 if r.randf() < 0.5 else -1.0
+	var long := inside.distance_to(cache) * 2.0
+	for i in 9:
+		# far then near, one side then the other
+		var far := deep * (r.randf_range(0.60, 1.0) if i % 2 == 0 else r.randf_range(0.18, 0.55))
+		var stop := inside + in_ * far + in_.orthogonal() * side * wide * (far + inside.distance_to(mouth)) * r.randf_range(0.45, 1.0)
+		side = -side
+		var tour: Array = stops.duplicate()
+		tour.insert(tour.size() if i % 3 == 2 else tour.find(cache), stop)      # (most of them before it comes on the find)
+		var l := 0.0
+		var at := inside
+		for p: Vector2 in tour + [inside]:
+			l += at.distance_to(p)
+			at = p
+		if l > most:
+			continue
+		stops = tour
+		long = l
+	# how long it stops at each: longest where the find is
+	var rest := _away - minf(long / maxf(float(_cfg["roam_speed"]), 1.0), _away * 0.72)
+	var shares := stops.map(func(p: Vector2) -> float: return 1.3 if p == cache else r.randf_range(0.6, 1.1))
+	var all: float = shares.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	var pace := long / maxf(_away - rest, 0.05)
+	_way = []
+	var t := 0.0
+	var from := inside
+	for i in stops.size():
+		var arrives := t + from.distance_to(stops[i]) / maxf(pace, 1.0)
+		var leaves: float = arrives + rest * float(shares[i]) / all
+		_way.append([from, stops[i], t, arrives, leaves, "sniff" if stops[i] == cache or i % 2 == 0 else "sit"])
+		if stops[i] == cache:
+			_found_at = lerpf(arrives, leaves, 0.6)
+		t = leaves
+		from = stops[i]
+	_way.append([from, inside, t, _away, _away, ""])
+
+
+## Where it is `t` seconds into its time away.
+func _roaming(t: float, inside: Vector2) -> Vector2:
+	for leg in _way:
+		if t < leg[4]:
+			var arrived: bool = t >= leg[3]
+			doing = String(leg[5]) if arrived else ""
+			return leg[1] if arrived else (leg[0] as Vector2).lerp(leg[1], clampf((t - leg[2]) / maxf(leg[3] - leg[2], 0.01), 0.0, 1.0))
+	doing = ""
+	return inside
 
 
 func _drop(spot: Vector2) -> Dictionary:

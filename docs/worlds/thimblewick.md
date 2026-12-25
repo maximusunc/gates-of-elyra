@@ -2,9 +2,12 @@
 
 Thimblewick's secret is the lost silver thimble, brought back through a gap in the picket fence by a companion in
 rabbit form. These pieces make the garden somewhere to come back to after that. One idea runs through all of them:
-**you are beetle-sized in a garden that belongs to a house, and the house's everyday life goes on over your head.**
+**you are ant-sized in a garden that belongs to a house, and the house's everyday life goes on over your head.**
 Things from the house fall over the fence, somebody's teacup holds leaves you can read, somebody comes round with the
 watering can, and the dandelions are as tall as trees.
+
+**It is seen in real 3D, from an ant's height** (`scripts/presentation/ant3d/`, "Thimblewick as an ant sees it" in `docs/world-mediums-design.md`);
+the pixel art below is what the flat view underneath still wears. Pictures: `shots/thimblewick/garden_3d_*.jpg`.
 
 There is no fire, no chimes, no garden bed, no lamp trail and no visible "daily find" here, on purpose. From the world
 kit (`docs/world-kit.md`) there are only plain parts: the world's own items, `pickups`, six `seats`, the kit's lamp
@@ -44,7 +47,7 @@ edge (six seats round the rim) once they've settled and the leaves are read to y
 little brass key, lying toward the fence: the gap between the two leaning pickets, west of the middle." After two and a
 half minutes the leaves loosen and drift again until somebody stirs it. Your companion comes to the rim and peers in when
 it's stirred, and looks where the picture points when you read it. It belongs here because the teacup is Thimblewick's
-own pond: at beetle size a teaspoon is a great oar, and reading the leaves is how a garden this small would tell you
+own pond: at ant size a teaspoon is a great oar, and reading the leaves is how a garden this small would tell you
 where the house's things have gone. It is the morning's clue for Over the fence, for anyone who wants one.
 - Spec: `hangout.lamps` (`types: ["tw_teaspoon"]`, `verb: "Stir"`, `warm_seconds: 150`): the stir IS the kit's lamp
   state, so the server holds it and tells everyone (`light_lamp` -> `lamp_lit`). `seats` (`tw_saucer_0..5`, round the
@@ -62,7 +65,7 @@ shadow slides over the flowers; then forty seconds of rain, drops as big as your
 leaves drip and the dewdrops on the leaves glint. Out in it you get splashes round your feet ("You're soaked through, and
 it's warm, and it doesn't matter at all."); under a clover leaf you keep dry, and if a friend is under it with you, the
 rain drums on the leaf over both of you. When the rain starts on you your companion runs to you, out of the wet, and
-when it stops it shakes itself off, all over you. It belongs here because rain at beetle size is an event, and a clover
+when it stops it shakes itself off, all over you. It belongs here because rain at ant size is an event, and a clover
 leaf is an umbrella: it's the garden's own weather, made by the house.
 - Spec: `thimblewick.shower` (`period_s`, `start_s`, `shadow_s`, `rain_s`, `drip_s`, `salt`, `beds` with `name` and
   `rect`, `shelter`, `drops`, `fall`, `lines`). Every bed is checked to have at least four clovers to shelter under.

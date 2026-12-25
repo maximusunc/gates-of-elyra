@@ -23,6 +23,7 @@ extends Node
 ## drawing, so the transforms set there are what gets drawn.
 
 const SHADER := preload("res://assets/perspective_ground.gdshader")
+const SOLID := "res://scripts/presentation/ant3d/ant_garden.gd"      # (by name: it needs the directors, which need the game running)
 const DEFAULTS_PATH := "res://data/view.json"
 const FLAT_LAYER := 2
 const PAST_EDGE := 2600.0
@@ -34,6 +35,8 @@ static var active: PerspectiveView
 ## (the joystick moves you relative to the screen). 0 whenever no perspective view is on.
 static var view_yaw := 0.0
 
+## The world's whole spec, for one drawn in real 3D (AntGarden).
+var spec: Dictionary = {}
 var proj := ViewProjection.new()
 var rig := ViewRig.new()
 ## Timings (usec) of the last frame's projection pass, for measuring.
@@ -62,6 +65,7 @@ var _day_tint: CanvasModulate
 var _static_shadows: GroundShadows
 var _actor_shadows: GroundShadows
 var _cloud_speed := 0.0
+var _garden: Node3D                # a world in real 3D (AntGarden), in place of all the painted parts below
 var _cloud_drift := 0.0
 
 
@@ -153,6 +157,10 @@ func _view_size() -> Vector2:
 	return _world.get_viewport_rect().size
 
 
+func zoom() -> float:
+	return _zoom()
+
+
 func _zoom() -> float:
 	return _camera.zoom.x
 
@@ -190,7 +198,15 @@ func _new_flat(size: Vector2i) -> Array:
 	return [sub, cam]
 
 
-func _enable() -> void:
+## A world in real 3D (AntGarden): its flat layer isn't drawn at all, nor anything standing on it.
+func _enable_solid() -> void:
+	_art.visible = false
+	_garden = load(SOLID).new()
+	add_child(_garden)
+	_garden.setup(self, _world, _scenery, spec, _cfg)
+
+
+func _enable_flat() -> void:
 	var vp := _world.get_viewport()
 	var n := _new_flat(_vec2i(_cfg.get("near_tex", [1024, 512])))
 	_near = n[0]
@@ -237,6 +253,12 @@ func _enable() -> void:
 	_cloud_speed = float(backdrop.get("cloud_drift", 0.0))
 	rect.material = _mat
 	_layer.add_child(rect)
+
+
+func _enable() -> void:
+	proj.center = _player.position
+	if not bool(_cfg.get("solid", false)):
+		_enable_flat()
 	# Things that float over the whole world in top-down space and have no perspective form (yet).
 	for nm in ["AmbientLife", "Garlands", "SteamPuffs"]:
 		var ci := _world.get_node_or_null(nm) as CanvasItem
@@ -265,8 +287,11 @@ func _enable() -> void:
 	var ground := _art.get_node_or_null("Ground") as GroundLayer
 	if ground != null:
 		ground.extend(PAST_EDGE)
-	_spawn_life()
 	active = self
+	if bool(_cfg.get("solid", false)):
+		_enable_solid()
+	else:
+		_spawn_life()
 	set_process(true)
 	RenderingServer.frame_pre_draw.connect(_project)
 
@@ -298,6 +323,10 @@ func _disable() -> void:
 			RenderingServer.canvas_item_set_transform((c as Node2D).get_canvas_item(), (c as Node2D).transform)
 		if c is TreeView:
 			(c as TreeView).set_card_quads(PackedVector2Array(), PackedFloat32Array())
+	if _garden != null:
+		_garden.let_go()
+		_art.visible = true
+		_garden = null
 	var ground := _art.get_node_or_null("Ground") as GroundLayer
 	if ground != null:
 		ground.extend(0.0)
@@ -315,9 +344,12 @@ func _disable() -> void:
 	for fl in _flutters:
 		fl.queue_free()
 	_flutters.clear()
-	_near.queue_free()
-	_far.queue_free()
-	_layer.queue_free()
+	for n: Node in [_near, _far, _layer]:
+		if n != null:
+			n.queue_free()
+	_near = null
+	_far = null
+	_layer = null
 
 
 ## A CanvasItem draws in a viewport only if it AND all its parents share a layer with the viewport's cull
@@ -431,7 +463,7 @@ func _follow(delta: float) -> void:
 		_back_bias = want_bias
 	# While the camera stands nearer or farther than usual, the lens stays the usual one: what's far off (the
 	# picture) stays exactly as it was, and only the near things (you) look bigger or smaller.
-	proj.focal_override = 0.0
+	proj.focal_override = float((_cfg.get("camera", {}) as Dictionary).get("lens", 0.0))      # (a longer lens than usual, if the world asks)
 	if _back_bias != 0.0:
 		proj.focal_override = proj.focal()
 	proj.back += _back_bias
@@ -439,6 +471,8 @@ func _follow(delta: float) -> void:
 		proj.center = target
 	else:
 		proj.center = proj.center.lerp(target, 1.0 - exp(-FOLLOW_SPEED * delta))
+	if _garden != null:
+		_garden.steer(proj, delta)
 	_camera.global_position = proj.center
 
 
@@ -464,6 +498,10 @@ func _project() -> void:
 	var zoom := _zoom()
 	var view := _view_size() / zoom
 	ViewCull.override_rect = proj.visible_bounds(view)
+	if _garden != null:
+		_project_uprights()
+		last_project_usec = Time.get_ticks_usec() - t0
+		return
 	var a_near := proj.near_ground(view)
 	var a_focus := proj.back
 	var nf := _fit(_near_cam, _near.size, proj.band(view, a_near, a_focus + float(_cfg.get("near_reach", 220.0))))
@@ -504,7 +542,7 @@ func _rebuild_items() -> void:
 	_items.clear()
 	for child in _scenery.get_children():
 		var n := child as Node2D
-		if n == null:
+		if n == null or (_garden != null and _garden.mine(n)):
 			continue
 		var flags := 0
 		if n.has_meta("card"):

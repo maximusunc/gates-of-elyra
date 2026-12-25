@@ -267,7 +267,7 @@ func _on_drop(drop: Dictionary) -> void:
 	_companion.warm_bond(float(drop["warm"]))
 	var item_id := String(drop["item"])
 	var item: Dictionary = _items.get(item_id, {})
-	var pos: Vector2 = drop["pos"]
+	var pos := _in_sight(drop["pos"])
 	var line := String(item.get("drop", ""))
 	# an unmet hint that a deeper bond finds more, now and then (the first time, then every third trip)
 	if bool(drop["more"]):
@@ -290,6 +290,17 @@ func _on_drop(drop: Dictionary) -> void:
 	_companion.delight_at(pos)
 	if line != "" and _host != null:
 		_host.show_hint(line)
+
+
+## Seen from behind you, what's set down straight in front of you is hidden by you: it goes down at your side.
+func _in_sight(pos: Vector2) -> Vector2:
+	if PerspectiveView.active == null:
+		return pos
+	var side := PerspectiveView.active.proj.right()
+	var off := pos - _player.position
+	if off.length() > 60.0 or absf(off.dot(side)) > 20.0:
+		return pos
+	return _player.position + side * (26.0 if off.dot(side) >= 0.0 else -26.0)
 
 
 ## An ordinary find: a plain examinable prop on the ground (a few may lie about, the oldest is taken away).

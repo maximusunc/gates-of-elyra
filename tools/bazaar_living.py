@@ -107,7 +107,7 @@ ALWAYS = [
     "The whole of Glyphfall is written down. You can read the paths as you walk them.",
     "Ohmstead hums. Like a pot on the boil, my brother says, but everywhere.",
     "At Lingerlong it's always the same afternoon. People go there to wait for each other.",
-    "In Thimblewick you're the size of a beetle. The beetles are very polite about it.",
+    "In Thimblewick you're the size of an ant. The ants are very polite about it.",
     "Nocthollow glows, all of it. You'll want to stay up.",
     "Farmeadow's one long road, and a castle at the end you can see the whole way.",
     "Glintwold was cut, not grown. Every hill has an edge to it.",

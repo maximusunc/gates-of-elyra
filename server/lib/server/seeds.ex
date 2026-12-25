@@ -64,7 +64,7 @@ defmodule Server.Seeds do
       blurb: "Grassy islands floating in open sky, joined by rope bridges, with windmills, kites and clouds drifting below. One islet has no way to it, but a bird can see where it is.",
       tags: ["sky", "islands", "windmills", "kites", "bright", "bird", "explore", "cozy", "secret"], accent: [0.62, 0.84, 1.0], featured: true},
     %{world_id: "13131313-1313-1313-1313-131313131313", slug: "thimblewick", name: "Thimblewick", file: "thimblewick.json",
-      blurb: "A tiny cottage garden, and you are the size of a beetle. Clover for umbrellas, a teacup for a pond, a fence like a castle wall, and a gap in it too small for you.",
+      blurb: "A tiny cottage garden, and you are the size of an ant. Clover for umbrellas, a teacup for a pond, a fence like a castle wall, and a gap in it too small for you.",
       tags: ["garden", "tiny", "giant", "flowers", "rabbit", "explore", "cozy", "secret"], accent: [0.92, 0.84, 0.46], featured: true},
     %{world_id: "15151515-1515-1515-1515-151515151515", slug: "farmeadow", name: "Farmeadow", file: "farmeadow.json",
       blurb: "A rolling meadow and one long road, and you're seeing it from inside. Windmills, haystacks, hills all round the horizon, and an old keep at the far end of the road.",

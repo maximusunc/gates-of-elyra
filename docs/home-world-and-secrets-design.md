@@ -1408,7 +1408,7 @@ session, an actual claim round trip against a server, and the feel (that is the 
 
 ## Thimblewick — built 2026-11, every choice below OPEN for the owner's review
 
-Thimblewick follows the Drifthallow template: **a tiny cottage garden at beetle size**. A clover leaf is an umbrella, a
+Thimblewick follows the Drifthallow template: **a tiny cottage garden at ant size**. A clover leaf is an umbrella, a
 teacup is a pond, the garden fence is a castle wall, a dropped button is a landmark. It hides **a lost silver thimble behind
 a gap in the fence much too small for you**, which only your companion can reach: in **rabbit form** it squeezes through,
 is gone a few seconds and comes back carrying a find, and **what it finds depends on the bond** (a pebble, then a button,

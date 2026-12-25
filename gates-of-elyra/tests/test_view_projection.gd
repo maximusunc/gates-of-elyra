@@ -8,6 +8,7 @@ static func run_all() -> int:
 	var fails := 0
 	print("TestViewProjection")
 	fails += _test_focus_is_native()
+	fails += _test_still_shadows_are_one_mesh()
 	fails += _test_round_trip()
 	fails += _test_sky_is_sky()
 	fails += _test_depth_order()
@@ -48,6 +49,22 @@ static func _test_project3() -> int:
 	tilt.center = Vector2.ZERO
 	f += _check("tilted half up, a point straight ahead along the tilt is the middle", tilt.project3(Vector2(0, -50), 60.0).is_equal_approx(Vector3(0, 0, 140.0 / (50.0 * sqrt(2.0)))))
 	return f
+
+
+## However many things stand still, their shadows are one mesh (one draw): 23,000 draws a frame closed the page on a phone.
+static func _test_still_shadows_are_one_mesh() -> int:
+	var shadows := GroundShadows.new()
+	var spots := []
+	for i in 300:
+		spots.append([Vector2(i * 20, 0), 10.0, 30.0])
+	shadows.setup_static(spots, Color.BLACK)
+	var mesh: ArrayMesh = shadows._mesh
+	var fails := _check("still shadows are one mesh", mesh != null and mesh.get_surface_count() == 1)
+	fails += _check("with every disc in it", mesh != null and mesh.surface_get_array_len(0) == 300 * 4 * (GroundShadows.CAST_STEPS + 2))
+	shadows.setup_static(spots.duplicate(true), Color.BLACK)
+	fails += _check("and made again only for something new", shadows._mesh == mesh)
+	shadows.free()
+	return fails
 
 
 static func _check(name: String, ok: bool) -> int:

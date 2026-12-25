@@ -36,6 +36,7 @@ static func run_all() -> int:
 	fails += _test_the_middle_bond_brings_a_button()
 	fails += _test_the_body_is_hidden_only_while_away()
 	fails += _test_a_moment_of_missing_it()
+	fails += _test_it_roams_while_away()
 	fails += _test_other_shapes_poke_and_give_up()
 	fails += _test_a_call_in_go_calls_it_off()
 	fails += _test_a_call_while_away_brings_it_back_early()
@@ -195,6 +196,45 @@ static func _test_the_body_is_hidden_only_while_away() -> int:
 		elif String(r["command"]) == "guide":
 			pos = pos.move_toward(r["target"], float(r["speed"]) * 0.05)
 	fails += _ok(hidden_seen and shown_after, "hidden while away, shown again when it slips back out")
+	return fails
+
+
+static func _test_it_roams_while_away() -> int:
+	var fails := 0
+	var t := _trip()
+	t.ask(0, 0.0)
+	var in_ := (INSIDE - MOUTH).normalized()
+	var pos := MOUTH
+	var before := Vector2.INF
+	var went := 0.0
+	var fastest := 0.0
+	var stops := 0
+	var was := ""
+	var least := INF
+	var found_at := INF
+	var last := Vector2.ZERO
+	for i in 600:
+		var r := t.update(0.05, { "companion_pos": pos, "player_pos": MOUTH, "bond": 0.0, "species": "rabbit", "pending": "" })
+		if bool(r["control"]):
+			pos = r["body"]["pos"]
+		if not t.is_hidden():
+			before = Vector2.INF
+			continue
+		if before != Vector2.INF:
+			went += before.distance_to(pos)
+			fastest = maxf(fastest, before.distance_to(pos) / 0.05)
+		before = pos
+		last = pos
+		least = minf(least, (pos - INSIDE).dot(in_))
+		if t.doing != was and t.doing != "":
+			stops += 1
+		was = t.doing
+		if (r["events"] as Array).has("found"):
+			found_at = pos.distance_to(CACHE)
+	fails += _ok(stops >= 4 and went > 400.0, "it goes from place to place in there (%d stops, %d px)" % [stops, int(went)])
+	fails += _ok(fastest < 260.0 and least > -1.0, "never jumping, and never back through the fence (%d px/s)" % int(fastest))
+	fails += _ok(found_at < 2.0, "it comes on the find where the find lies")
+	fails += _ok(last.distance_to(INSIDE) < 14.0 and t.doing == "", "and it's back at the gap when its time's up")
 	return fails
 
 
