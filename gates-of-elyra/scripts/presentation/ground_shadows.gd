@@ -56,8 +56,10 @@ func _draw() -> void:
 			draw_mesh(_mesh, _disc())
 		return
 	for a in _actors:
+		if not is_instance_valid(a[0]):      # (gone since the list was made: casting it would be an error)
+			continue
 		var n := a[0] as Node2D
-		if is_instance_valid(n) and n.visible:
+		if n.visible:
 			for d in _discs(n.global_position, float(a[1]), float(a[2])):
 				draw_texture_rect(_disc(), Rect2(d[0] - Vector2.ONE * d[1], Vector2.ONE * d[1] * 2.0), false, d[2])
 
