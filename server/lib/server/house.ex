@@ -8,7 +8,8 @@ defmodule Server.House do
   One house per player. The commission is ONE transaction: the wood consumed, the coins sunk, and the house
   started, all together (ledgered through `Server.Economy`), so nothing is lost or made from nothing.
 
-  Stored on the home's record (`homes.house`, a map): `%{"started_at" => unix_ms}`. Whether it's built is
+  Stored on the home's record (`homes.house`, a map): `%{"started_at" => unix_ms, "placed" => what's furnished}`
+  (Server.Furnish). Whether it's built is
   worked out from that and the CURRENT `build_ms`, so changing the build time applies at once, even to a
   house already going up.
 
@@ -94,7 +95,8 @@ defmodule Server.House do
             {:error, reason} -> Repo.rollback(reason)
           end
 
-        house = %{"started_at" => now}
+        # `placed` empty: a house built from here on starts unfurnished (Server.Furnish tells them apart by it).
+        house = %{"started_at" => now, "placed" => %{}}
         Homes.set_house(user_id, house)
         %{status: view(house, now), balance: balance}
       end)

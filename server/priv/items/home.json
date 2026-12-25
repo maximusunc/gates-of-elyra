@@ -14,6 +14,7 @@
     {"id": 2160, "key": "home_lamp", "name": "Standing Lamp", "category": "furniture", "color": [0.91, 0.78, 0.47], "desc": "A soft pool of light.", "stackable": true, "attrs": {"fits": "lamp"}},
     {"id": 2161, "key": "home_plant", "name": "Potted Fern", "category": "furniture", "color": [0.31, 0.54, 0.29], "desc": "It asks for very little.", "stackable": true, "attrs": {"fits": "plant"}},
     {"id": 2162, "key": "home_painting", "name": "Small Painting", "category": "furniture", "color": [0.54, 0.66, 0.75], "desc": "A hill. Possibly a cow.", "stackable": true, "attrs": {"fits": "wall"}},
+    {"id": 2163, "key": "home_curtains", "name": "Plain Curtains", "category": "furniture", "color": [0.9, 0.56, 0.52], "desc": "Rose pink, tied back.", "stackable": true, "attrs": {"fits": "window"}},
     {"id": 2170, "key": "bed_oak", "name": "Oak Bed", "category": "furniture", "color": [0.6, 0.42, 0.23], "desc": "Carved posts, and a quilt of green squares.", "stackable": true, "attrs": {"fits": "bed"}},
     {"id": 2171, "key": "bed_painted", "name": "Painted Bed", "category": "furniture", "color": [0.31, 0.63, 0.63], "desc": "Blue-green, with birds along the headboard.", "stackable": true, "attrs": {"fits": "bed"}},
     {"id": 2172, "key": "bed_canopy", "name": "Canopy Bed", "category": "furniture", "color": [0.54, 0.29, 0.48], "desc": "Four posts and a roof of its own.", "stackable": true, "attrs": {"fits": "bed"}},

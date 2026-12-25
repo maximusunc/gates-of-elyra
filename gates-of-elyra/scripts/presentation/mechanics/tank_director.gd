@@ -21,6 +21,7 @@ var _owner_id := ""
 var _owner_name := ""
 var _capacity := 3
 var _fish: Array = []
+var _arrange := Callable()    # your own house: the tank's window offers to change the tank itself
 var _watch_in := 0.0
 var _watching := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -84,6 +85,14 @@ func has_tank() -> bool:
 	return _view != null
 
 
+## In your house: how many this tank holds, whether it's the great one, and how to change it.
+func set_house_tank(capacity: int, great: bool, arrange: Callable) -> void:
+	_capacity = capacity
+	_arrange = arrange
+	if _view != null:
+		_view.set_great(great)
+
+
 ## The tank was examined: open its window (to change it, if it's ours; to look, if it's a friend's).
 func examine(_entry: Dictionary) -> void:
 	_companion.glance_toward(_pos)
@@ -92,6 +101,7 @@ func examine(_entry: Dictionary) -> void:
 	panel.owner_name = _owner_name
 	panel.capacity = _capacity
 	panel.fish = _fish.duplicate(true)
+	panel.arrange = _arrange
 	_host.open_sheet(panel)
 
 

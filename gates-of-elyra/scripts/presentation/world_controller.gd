@@ -695,6 +695,7 @@ func _create_directors() -> void:
 	add_child(_tank_dir)
 	_tank_dir.setup(self, _companion, _player, _scenery)
 	_house_dir._tank_dir = _tank_dir   # (when the house is finished, the tank moves in)
+	_house_dir._seat_dir = _seat_dir
 
 
 ## THE WORLD KIT (docs/world-kit.md): hand the kit's directors the scene, and add the world's own director if there is
@@ -2371,6 +2372,9 @@ func _try_interact() -> void:
 		_harvest_dir.examine_pickup(entry)
 		return
 	# The curio cabinet in your house: everything you've found.
+	if entry.has("furnish_spot"):
+		_house_dir.furnish.open(String(entry["furnish_spot"]))
+		return
 	if bool(entry.get("house_cabinet", false)):
 		_house_dir.open_cabinet()
 		return

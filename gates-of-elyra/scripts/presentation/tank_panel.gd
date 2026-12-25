@@ -9,6 +9,7 @@ var owner_mine := true      # is this our own tank?
 var owner_name := ""
 var capacity := 3
 var fish: Array = []        # what's in the tank now: [{ item_def_id, key, name, color }]
+var arrange := Callable()   # in your house: change the tank itself (FurnishDirector)
 
 var _list: VBoxContainer
 var _busy := false
@@ -22,9 +23,15 @@ func _build() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 5)
 	body.add_child(_list)
-	var done := CozySheet.pill("Done", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 8)
+	if arrange.is_valid():
+		buttons.add_child(CozySheet.pill("Arrange", func() -> void:
+			close()
+			arrange.call(), false, 10))
+	buttons.add_child(CozySheet.pill("Done", close, false, 10))
+	body.add_child(buttons)
 	Net.tank_received.connect(_on_tank)
 	Net.inventory_received.connect(func(_items: Array) -> void: _fill())
 	Net.tank_failed.connect(func(_reason: String) -> void:

@@ -404,6 +404,7 @@ func _parse_plates(data: Dictionary) -> void:
 			"rect": Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
 			"kind": kind, "color": WorldData.to_color(pl.get("color", [0.7, 0.7, 0.7])), "tex": tex, "scale": scales.get(kind, 1.0),
 			"raised": kind != "mark" and not HOUSE_PLATES.has(kind), "shimmer": bool(pl.get("shimmer", false)),
+			"style": String(pl.get("style", "")),
 		})
 	if is_inside_tree():
 		bake_house_plates.call_deferred()
@@ -446,7 +447,7 @@ func bake_house_plates() -> void:
 	PaintBake.bake(self, _house_rect, func(ci: CanvasItem) -> void:
 		for pl in _plates:
 			if HOUSE_PLATES.has(String(pl["kind"])):
-				_draw_house_plate(ci, String(pl["kind"]), pl["rect"], pl["color"]),
+				_draw_house_plate(ci, String(pl["kind"]), pl["rect"], pl["color"], String(pl.get("style", ""))),
 		func(tex: Texture2D) -> void:
 			if gen == _house_gen:
 				_house_tex = tex
@@ -465,7 +466,7 @@ func _draw_plates(vis: Rect2, cull: bool) -> void:
 		var col: Color = pl["color"]
 		if HOUSE_PLATES.has(String(pl["kind"])):
 			if _house_tex == null:
-				_draw_house_plate(self, String(pl["kind"]), r, col)
+				_draw_house_plate(self, String(pl["kind"]), r, col, String(pl.get("style", "")))
 			continue
 		if bool(pl["shimmer"]):
 			var k := 1.0 + 0.05 * sin(_time * 1.3 + r.position.x * 0.013 + r.position.y * 0.007)
@@ -488,7 +489,10 @@ func _draw_plates(vis: Rect2, cull: bool) -> void:
 
 ## One of a house's plates (see HOUSE_PLATES), in the game's oblique view: flat things are flat, the low
 ## things (a wall's top, a plinth, a chest, a shelf) show their top face and a strip of front face below it.
-func _draw_house_plate(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> void:
+func _draw_house_plate(ci: CanvasItem, kind: String, r: Rect2, col: Color, style := "") -> void:
+	if kind == "rug" and style != "" and style != "home_rug":
+		HousePieces.draw_rug(ci, r, style)   # a rug you bought or made
+		return
 	match kind:
 		"planks":
 			ci.draw_rect(r, col)

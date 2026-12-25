@@ -10,6 +10,8 @@ extends CozySheet
 var finds: Array = []
 ## Which finds are on show, and where: id -> "keepsake" | "shelf".
 var on_show: Dictionary = {}
+## Arranging the house (the owner's): a button for it. Invalid for a friend's.
+var arrange := Callable()
 ## Whose cabinet ("" = yours).
 var owner_name := ""
 
@@ -28,9 +30,15 @@ func _build() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
 	body.add_child(scroll)
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 8)
+	if arrange.is_valid():
+		buttons.add_child(CozySheet.pill("Arrange the house", func() -> void:
+			close()
+			arrange.call(), true, 10))
+	buttons.add_child(CozySheet.pill("Close", close, false, 10))
+	body.add_child(buttons)
 	_fill()
 
 
