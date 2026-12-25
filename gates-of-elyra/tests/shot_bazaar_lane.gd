@@ -83,6 +83,13 @@ func _moment(p: Array) -> String:
 	return ""
 
 
+## Hold the clock where it was set: a busy machine takes its time over a picture, and the keeper wouldn't wait.
+func _hold_clock() -> void:
+	var net := root.get_node("/root/Net")
+	if _hold_ms > 0:
+		net._clock_offset_ms += float(_hold_ms - net.server_unix_ms())
+
+
 func _set_clock(rounds: Dictionary, q: PackedStringArray) -> void:
 	var net := root.get_node("/root/Net")
 	var ms: int = net.server_unix_ms()
@@ -92,7 +99,7 @@ func _set_clock(rounds: Dictionary, q: PackedStringArray) -> void:
 	for i in 100000:
 		var s := KeeperRounds.scene(rounds, q[0], ms + i * 20)
 		if String(s["doing"]) == q[1] and float(s["along"]) >= float(q[2]):
-			net._clock_offset_ms += float(ms + i * 20 - net.server_unix_ms()) - 500.0      # (the picture's half a second from now)
+			_hold_ms = ms + i * 20
 			return
 
 

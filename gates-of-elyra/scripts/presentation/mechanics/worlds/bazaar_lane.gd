@@ -21,8 +21,8 @@ const RELIGHT := 0.2      # s between looks at the clock
 const STRIDE := 21.0      # px a walker covers in one round of the legs
 const LOOK := 0.25        # s between looks at who's out, and at people off the screen
 const EDGE := 60.0        # px past the screen's edge that still counts as on it
-const BOARD := Vector2(40, 22)      # a keeper's board, px; four to a row in boards.png, 12 texels a px
-const BOARD_TX := 12.0
+const BOARD := Vector2(40, 22)      # a keeper's board, px; four to a row in boards.png, 6 texels a px
+const BOARD_TX := 6.0
 
 var _cfg: Dictionary = {}
 var _mats: Dictionary = {}      # picture -> its material (one for all that share it)
