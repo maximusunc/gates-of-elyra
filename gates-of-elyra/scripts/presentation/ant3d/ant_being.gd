@@ -108,8 +108,28 @@ static func _meshes(scene: Node) -> Array[MeshInstance3D]:
 
 static func _layers(scene: Node) -> void:
 	for mi in _meshes(scene):
-		mi.layers = 1 if mi.has_meta("scent") else 5       # (4: in the picture of what the sun sees of the two of you)
+		mi.layers = 1
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.has_meta("scent"):
+			continue
+		var twin := mi.duplicate() as MeshInstance3D       # what the sun sees of them (AntGarden._seen_by)
+		for i in mi.mesh.get_surface_count():
+			twin.set_surface_override_material(i, null)
+		twin.material_override = cast(false)
+		twin.layers = 4
+		mi.get_parent().add_child(twin)
+
+
+static var _casts: Array[ShaderMaterial] = []
+
+## What a thing is drawn with in the pictures of what the sun sees.
+static func cast(plant: bool) -> ShaderMaterial:
+	if _casts.is_empty():
+		for which in ["cast", "cast_plant"]:
+			var m := ShaderMaterial.new()
+			m.shader = load(HERE + which + ".gdshader")
+			_casts.append(m)
+	return _casts[1 if plant else 0]
 
 
 func facing() -> float:

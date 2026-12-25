@@ -110,6 +110,7 @@ func setup(view: PerspectiveView, world: Node, scenery: Node2D, spec: Dictionary
 	_was = { "msaa": vp.msaa_3d, "scale": vp.scaling_3d_scale, "lod": vp.mesh_lod_threshold }
 	vp.mesh_lod_threshold = 2.0
 	_sharp = float(cfg.get("sharp", 0.85))
+	_dots(2.0)
 	vp.msaa_3d = Viewport.MSAA_2X
 	vp.scaling_3d_scale = _sharp
 	for d in world.find_children("*", "", true, false):
@@ -183,7 +184,25 @@ func let_go() -> void:
 	queue_free()
 
 
+## In a browser, draw no more than `most` dots to a point while you're here (0: as many as the screen has). A phone's screen has three, which
+## is nine for every one, and all the pictures a 3D view needs are that big: a phone's browser closes a page that holds too much. The engine
+## asks the page how many there are on every frame, so telling it otherwise is all it takes.
+static func _dots(most: float) -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("""(() => {
+		if (!window.elyraDots) {
+			const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+			const real = () => (own && own.get ? own.get.call(window) : 1) || 1;
+			window.elyraDots = { most: 0 };
+			Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => window.elyraDots.most ? Math.min(real(), window.elyraDots.most) : real() });
+		}
+		window.elyraDots.most = %s;
+	})()""" % str(most), true)
+
+
 func _exit_tree() -> void:
+	_dots(0.0)
 	var vp := get_viewport()
 	vp.msaa_3d = _was["msaa"]
 	vp.scaling_3d_scale = _was["scale"]
@@ -246,10 +265,31 @@ func _put(mesh: Mesh, mat: Material, at := Vector3.ZERO, layers := 3, on: Node3D
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = at
-	mi.layers = layers      # 1 what you see, 2 what the sun sees, 4 what it sees of whoever's walking about
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(mi)
+	_seen_by(mi, layers)
 	return mi
+
+
+## `layers`: 1 what you see, 2 what the sun sees, 4 what it sees of whoever's walking about. What the sun sees is a second skin of the
+## same shape, drawn with a shader that reads no picture (cast.gdshaderinc says why).
+func _seen_by(mi: GeometryInstance3D, layers: int) -> void:
+	mi.layers = layers & 1
+	if layers & 6 == 0:
+		return
+	var twin: GeometryInstance3D
+	if mi is MultiMeshInstance3D:
+		twin = MultiMeshInstance3D.new()
+		(twin as MultiMeshInstance3D).multimesh = (mi as MultiMeshInstance3D).multimesh
+	else:
+		twin = MeshInstance3D.new()
+		(twin as MeshInstance3D).mesh = (mi as MeshInstance3D).mesh
+	var plant := mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader == _shader("plant")
+	twin.material_override = AntBeing.cast(plant)
+	twin.layers = layers & 6
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	twin.visibility_range_end = mi.visibility_range_end        # (small stuff far from the sun's eye isn't worth a shadow)
+	mi.add_child(twin)
 
 
 func _many(mesh: Mesh, where: Array, mat: Material, layers: int, tints: Array, on: Node3D, far := REACH) -> void:
@@ -265,10 +305,10 @@ func _many(mesh: Mesh, where: Array, mat: Material, layers: int, tints: Array, o
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
-	mi.layers = layers
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = far + AntLand.PATCH
 	on.add_child(mi)
+	_seen_by(mi, layers)
 
 
 func _lay_ground() -> void:

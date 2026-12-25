@@ -15,20 +15,11 @@ const vec3 SKY = vec3(0.36, 0.50, 0.70);
 const vec3 EARTH = vec3(0.18, 0.27, 0.17);
 const vec3 HAZE = vec3(0.24, 0.56, 0.60);
 
-bool for_the_sun(uint layers) { return (layers & 6u) != 0u; }
-
 // 1, but 0 for something standing at `foot` right between the eye and you.
 float out_of_the_way(vec2 foot, float wide) {
 	vec2 ab = between.zw - between.xy;
 	float t = clamp(dot(foot - between.xy, ab) / max(dot(ab, ab), 0.01), 0.0, 1.0);
 	return smoothstep(wide * 0.55, wide, distance(foot, between.xy + ab * t * 0.86));
-}
-
-// Depth, in two channels of 64 steps, kept out of the darks.
-vec3 as_depth(float d) {
-	float k = clamp(d, 0.0, 0.9999) * 64.0;
-	vec2 s = 0.3 + 0.7 * (vec2(floor(k), floor(fract(k) * 64.0)) + 0.5) / 64.0;
-	return vec3(s, 1.0);
 }
 
 float depth_of(vec2 s) {

@@ -284,8 +284,14 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   `project.godot` turns it off for the game. If a device can't hold 42 frames a second the 3D is drawn a little softer, step by step, and put back if that doesn't help.
 - **Two traps:** a MultiMesh with custom data and no colours is drawn black by this renderer; and in anything drawn in number, never `draw_circle`
   (each is its own draw call: the flat trial's shadows once cost 23,000 a frame, and phones closed the page).
-- **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate. It
-  also sets `rendering/gl_compatibility/item_buffer_size` to 2048 and draws at two dots to a point, to hold less memory; the game doesn't.
+- **To walk about in:** `tools/antart/demo/make_demo.py` builds a page with the garden, no server, buttons for the lens size and the frame rate.
+- **Memory** (2026-12-25): the first time it was deployed, the game closed itself on the owner's phone. The page had been drawing at two dots to a point with
+  small drawing lists; the game did neither, and held 301 MB of graphics memory there against the page's 135. Now `project.godot` sets
+  `gl_compatibility/item_buffer_size` to 2048 (every world holds about 23 MB less) and `AntGarden._dots` asks the browser for no more than two dots to a point
+  while you're in the garden: 193 MB, as much as the Vale used to. **Measure the real build, not the page:** `tools/packs/play_build.js`.
+- **Shadows and browsers:** a browser refuses to draw into a picture that the same shader could also read, even if it doesn't. So the pictures of what the sun
+  sees are drawn with shaders of their own (`cast*.gdshader`) on a second skin of each thing (`AntGarden._seen_by`). On a desktop the old way worked, so only
+  the browser's console shows it ("Feedback loop").
 - **Tests:** `smoke_ant_garden`, with `smoke_thimblewick` and `smoke_thimblewick_living` over the same view.
 - **Friends** are drawn the same way, the eight nearest pairs or so. Everyone's model gets simpler the smaller it is on the screen, and simpler still in the
   shadows' picture (`generate_lods` in `player.glb`'s import, `mesh_lod_threshold` in `AntGarden`): five friends' pairs beside you add about 30,000
