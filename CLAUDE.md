@@ -833,7 +833,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
 > prop there needs a shape in `AntThings.make`. Shaders and models in `assets/ant3d/`. Test: `smoke_ant_garden`.
 
-> **The new Bazaar (2026-12-25, a trial, waiting for the owner's sign-off):** the Bazaar is to be redrawn as a clear-line comic of a souk, with
+> **The new Bazaar (2026-12-25, a trial; the look is agreed, the layout isn't yet):** the Bazaar is to be redrawn as a clear-line comic of a souk, with
 > every keeper inside their shop and a lot more to make and buy (decisions and drafts: `docs/bazaar-revamp-design.md`; build only what's
 > marked decided there). One lane of it is in the game as its own unlisted world, `bazaar_lane`, reached from Developer mode's menu.
 

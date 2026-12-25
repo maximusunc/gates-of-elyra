@@ -7,9 +7,9 @@ built until it's confirmed in words.
 
 ## Decisions (2026-12-25)
 
-- 🔶 **B-1, the look.** The owner likes the **clear-line comic** (sample 3) and asked for it to be more like a bazaar. Second round
-  below: liked. ✅ **One real view in the game comes next** (2026-12-25); the rest waits for their sign-off on that.
+- ✅ **B-1, the look.** The **clear-line comic**, as a souk. The owner saw one lane of it in the game and likes it (2026-12-25).
 - ✅ **B-2, fewer stalls.** Down from 49 (about 16 suggested), each a different shop.
+- ⬜ **B-8, the layout.** The owner asked for a plan of the whole Bazaar (2026-12-25): "The layout" below. **Not agreed yet.**
 - ✅ **B-3, keepers stand behind or inside their stalls,** so it's clear who is selling and who is walking about.
 - ✅ **B-4, a keeper sometimes steps out, and then you can't buy from them** for a few minutes, never for too long.
 - 🔶 **B-5, what's for sale.** Yes to things for the home, new outfits for the player, different rods and other tools. The buffs below
@@ -48,7 +48,7 @@ style (2026-12-25), but not the striped daylight it first had, so that's gone. M
 
 ✅ **The light turns** slowly from day to evening and back, on the shared clock (2026-12-25).
 
-### The real view: one lane, in the game (⬜ waiting for the owner's sign-off)
+### The real view: one lane, in the game (✅ liked, 2026-12-25)
 
 Built 2026-12-25 as a world of its own, in no list, so today's Bazaar is untouched. Eight shops along one side of a lane, seven keepers
 inside and one gone for tea, eight people walking about, a fountain, a tea corner you can sit at. You, your companion and your friends
@@ -64,6 +64,65 @@ are redrawn in the same line and lit by where you stand. The light goes day, eve
 Made by `gates-of-elyra/tools/bazaar_lane/` and `tools/gen_bazaar_lane_world.py`; run by `mechanics/worlds/bazaar_lane.gd` over the pure
 `LaneLife`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and companions are
 drawn 1.3 times their usual size there, to stand as tall as the people.
+
+## B-8: the layout (⬜ all of it)
+
+**Three terraces up a hillside, joined by stairs.** In this style you see into a shop only from its south side, so every shop faces
+south, and a row can't stand across a lane from another. Instead the rows climb: each terrace is built on the roofs of the shops below it.
+
+![The plan](worlds/shots/bazaar/plan/whole_named.jpg)
+
+A draft, drawn to scale from the plan's own numbers. The shops from the trial lane are the real ones; the rest are rough. By evening:
+[here](worlds/shots/bazaar/plan/whole_evening.jpg).
+
+| Terrace | What it's for | Shops, west to east |
+|---|---|---|
+| **Fountain Square** | arriving, meeting, eating, and the shops you need most often | Tea and spice (Hessa), Baker (Auntie Sefa), Fishmonger (Oren), Rods and nets (Hob), Tinker (Tamsin) |
+| **Makers' Row** | your home, then your clothes | Carpenter (Bryony), Potter (Joss), Glass-blower (Ruthie), Lamp maker (Nell), Weaver (Kasimir), Tailor (Ilse), Hatter (Zahra) |
+| **The High Terrace** | quiet, and playful | Music maker (Lio), Toy maker (Pim), Odd things (Emrys), Gardener (Wren) |
+
+That's 16 shops. Every keeper named is somebody already in the Bazaar; matching them to the new shops is a suggestion.
+
+- **Who sells the tools.** The nine gathering tools are split by what they're made of. Tinker (metal): hammer, spade, shears, pan, magnet,
+  tap and pail, with the lantern and axe as now. Rods and nets (wood and string): rods, net, picking pole, pots on a line.
+- **Odd things** is for the items that touch a world in new ways (the jar, the paintbrush, the pocket door), and the spyglass and compass.
+- **Getting about.** Two stairs from the Square to Makers' Row, one on to the High Terrace. You arrive among the shops used most: fishmonger,
+  rods and tinker are 1 to 2 seconds' walk, Makers' Row 4 to 5, the furthest shop 8. (Today it's about 18 to the great arch.)
+- **The view.** The camera looks a little up the hill from you, so a shop shows whole while you stand in front of it.
+
+**Places to be together**
+
+- **The fountain,** its rim now all seats (8), and where the gossip is loudest.
+- **Three tea tables** (12 seats) by the tea seller and the baker: sit and share what you bought.
+- **Two lookouts** on the High Terrace: cushions along the wall, over the market.
+- **A music rug** by the music maker's: instruments lie on it, and all play in one key.
+- Benches and a well on Makers' Row. 30 seats in all.
+
+**What today's Bazaar has, and where it goes**
+
+| Today | In the plan |
+|---|---|
+| Fishmonger, tinker, carpenter | the same trades and keepers, inside shops |
+| Ilse, who sold colours | the tailor, beside her dye vats |
+| Nim's barrow, one day in four | the Square, between the fountain and the baker's |
+| Four travellers' pitches | two in the Square, two on the High Terrace |
+| The great arch | the middle of the High Terrace, straight up the last stairs |
+| The hidden river-glass | a quiet alley past the carpenter's wood yard, round a corner. Whoever has found it keeps it |
+| Market talk, fresh in, crying the wares, market day | kept, with the 16 shops |
+| The other stallholders | some become the people walking about; Old Benedek has the orange barrow, Grandmother Ottoline a cushion at a lookout |
+
+**Where a keeper goes when they step out.** Somewhere on their own terrace, so you can spot them: the fountain or the tea tables, the well or
+the benches, a lookout. Never more than one away from a terrace at a time.
+
+**Shops with nothing to sell yet.** Suggested: their shutters are down, with a painted sign of what's coming, and they open one by one as
+their goods are built. So an open shop always sells something. The first day: fishmonger, tinker, carpenter, and rods and nets as soon as
+there are rods.
+
+**What it costs.** Pictures of roughly 15 to 20 MB, fetched the first time you go there (the trial lane is 7). About 24 people walking, on the
+shared clock like the lane's. Stairs are ordinary floor to the game, so nothing new is needed for walking or for companions.
+
+The plan is `gates-of-elyra/tools/bazaar_lane/plan.py`; run it and it walks the Bazaar, checking that every shop, seat and corner can be
+reached. `plan_model.py` and `plan_draw.py` make the picture.
 
 ## B-4: stepping out (suggested rules)
 
@@ -185,7 +244,7 @@ Suggested: one at a time, 5 to 10 minutes, from food and drink, better when shar
 
 ## Order of work (suggested)
 
-1. The look: choose one, then one real view in the game, to judge.
-2. The layout: fewer stalls, keepers inside, stepping out.
+1. ✅ The look, and one real view in the game.
+2. The layout: agree the plan, then build all three terraces, with keepers inside and stepping out.
 3. A general shop on the server, and the two coin limits.
 4. The shops, a few at a time: rods first, then the home (with furnishing), then outfits, then tools and buffs.
