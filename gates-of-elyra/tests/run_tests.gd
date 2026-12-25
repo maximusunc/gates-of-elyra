@@ -28,6 +28,7 @@ func _init() -> void:
 	failures += TestMirrorGeometry.run_all()
 	failures += TestReflectionWalker.run_all()
 	failures += TestTide.run_all()
+	failures += TestLand.run_all()
 	failures += TestLaneLife.run_all()
 	failures += TestEbbAlmanac.run_all()
 	failures += TestCkAlmanac.run_all()
