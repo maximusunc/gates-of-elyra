@@ -270,7 +270,7 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   ground. Developer mode's inside view (P) still shows the flat garden.
 - **`scripts/presentation/ant3d/`:** `AntGarden` ties it together; `AntLand` (pure) says what grows where from the spec's trees and paths;
   `AntPlants` and `AntThings` make the shapes in code (`AntShapes`); `AntBeing` is a person or animal, from the game's own 3D models (the animals'
-  thinned to 7,000 triangles by `tools/antart/lighter_animals.py`); `AntLife` is the butterflies, ants, tea leaves, seeds and rain. Things lying about come from
+  thinned to 7,000 triangles by `tools/antart/lighter_animals.py`); `AntFlies` is the butterflies (from flower to flower, off when you come close; their wings are bent by `butterfly.gdshader`), `AntLife` the ants, tea leaves, seeds and rain. Things lying about come from
   `WorldArt`'s own list, so a new prop needs a shape in `AntThings.make` and nothing else (`smoke_ant_garden` fails if one has none).
 - **Made as you go:** in patches 7 units (224 px) across, nearest first, a few milliseconds a frame, and let go behind you.
 - **Light without engine lights** (`assets/ant3d/light.gdshaderinc`): this renderer draws everything again for each light with shadows. The sun stands

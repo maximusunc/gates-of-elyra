@@ -78,6 +78,7 @@ var _tw: Node
 var _cup_at := Vector2.INF
 var _tea: ShaderMaterial
 var _life: AntLife
+var _flies: AntFlies
 var _carried: Node3D
 var _trail_mat: ShaderMaterial
 var _trail: MeshInstance3D
@@ -138,7 +139,10 @@ func setup(view: PerspectiveView, world: Node, scenery: Node2D, spec: Dictionary
 		_sunflower(WorldData.to_vec2(l["position"]))
 	_life = AntLife.new()
 	add_child(_life)
-	_life.setup(self, _tw, (view._life_cfg.get("butterflies", {}) as Dictionary).get("colors", []))
+	_life.setup(self, _tw)
+	_flies = AntFlies.new()
+	add_child(_flies)
+	_flies.setup(self, (view._life_cfg.get("butterflies", {}) as Dictionary).get("colors", []))
 	var eye: Dictionary = cfg.get("eye", {})
 	if float(eye.get("round_us", 0.0)) > 0.0:
 		_eye = lenses(float(eye["round_us"]), WorldData.to_vec2(eye.get("clear", [185, 330])))
@@ -406,9 +410,16 @@ func _patch(key: Vector2i) -> void:
 		lots[kind][0].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), _up(g[0])))
 		var b := r.randf_range(0.80, 1.18)
 		lots[kind][1].append(Color(b * r.randf_range(0.85, 1.12), b, b * r.randf_range(0.8, 1.3), 1.0))
+	var heads_here := []
 	for kind in lots:      # (one sort of each to a patch: fewer things to draw)
 		var sorts: Array = _kinds[kind]
-		_many(sorts[r.randi() % sorts.size()], lots[kind][0], _plants, 3, lots[kind][1], on, REACH if kind != "low" else 19.0)
+		var sort: Mesh = sorts[r.randi() % sorts.size()]
+		if sort.has_meta("head"):
+			var head: Array = sort.get_meta("head")
+			for where: Transform3D in lots[kind][0]:
+				heads_here.append([where.origin, where * (head[0] as Vector3), (where.basis * (head[1] as Vector3)).normalized()])
+		_many(sort, lots[kind][0], _plants, 3, lots[kind][1], on, REACH if kind != "low" else 19.0)
+	on.set_meta("heads", heads_here)
 	var lying := []
 	var tints := []
 	for p in _land.pebbles(key):
@@ -426,6 +437,17 @@ func _patch(key: Vector2i) -> void:
 	if not drops.is_empty():
 		_many(_drop, drops, _thing({ "dew": true }), 1, [], on, 14.0)
 	_fence(key, on, r)
+
+
+## The flowers a butterfly could sit on within `far` of `at`: [its foot, the middle of its head, the way that faces].
+func heads(at: Vector3, far: float) -> Array:
+	var out := []
+	for key: Vector2i in _made:
+		if ((Vector2(key) + Vector2.ONE * 0.5) * AntLand.PATCH).distance_to(Vector2(at.x, at.z)) < far + AntLand.PATCH:
+			for h: Array in (_made[key] as Node).get_meta("heads", []):
+				if (h[0] as Vector3).distance_to(at) < far:
+					out.append(h)
+	return out
 
 
 func _fence(key: Vector2i, on: Node3D, r: RandomNumberGenerator) -> void:
@@ -964,6 +986,11 @@ func _process(delta: float) -> void:
 		var b: AntBeing = _beings[n]["being"]
 		if b != null and b.visible and about.size() < 8:
 			about.append(Vector4(b.position.x, 0, b.position.z, 0.62 if b.species == "person" else 0.45))
+	var them_all := PackedVector3Array()
+	for b in about:
+		them_all.append(Vector3(b.x, 0, b.z))
+	var ahead := -_cam.global_basis.z
+	_flies.step(delta, foot, _cam.global_position, Vector3(ahead.x, 0, ahead.z).normalized(), them_all)
 	var count := about.size()
 	about.resize(8)
 	for m in [_plants, _ground_mat]:

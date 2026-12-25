@@ -77,6 +77,45 @@ func _step_out() -> void:
 		b.queue_free()
 
 
+## The butterflies beat both wings right up and well down, find flowers and sit on them, and are off when somebody comes close.
+func _flutter() -> void:
+	var it: AntFlies = _g._flies
+	var you := Vector3(_w._player.position.x / 32.0, 0, _w._player.position.y / 32.0)
+	var eye := you + Vector3(0, 1.5, -3.5)
+	var low := INF
+	var high := -INF
+	var sat := 0
+	var on := {}
+	var close := INF
+	var t0 := Time.get_ticks_usec()
+	for i in 2400:
+		it.step(1.0 / 60.0, you, eye, Vector3(0, 0, 1), PackedVector3Array([you]))
+		for f in it.flies:
+			if f.doing == AntFlies.FLYING:
+				low = minf(low, f.wing)
+				high = maxf(high, f.wing)
+				if f.time > 1.0 and f.grown >= 1.0:
+					close = minf(close, f.at.distance_to(eye))
+			elif f.doing == AntFlies.SITTING:
+				sat += 1
+				on[f.flower[0]] = true
+	var ms := (Time.get_ticks_usec() - t0) / 2400000.0
+	_ok(high > 1.2 and low < -0.4, "butterflies beat from nearly shut to well below (%.2f to %.2f)" % [high, low])
+	_ok(on.size() >= 4 and sat > 1000, "they sit on flowers (%d of them), and it takes %.3f ms a frame" % [on.size(), ms])
+	_ok(close > 0.8, "...and keep out of your face (%.1f at the nearest)" % close)
+	var one: AntFlies.Fly = null
+	for i in 2400:
+		for f in it.flies:
+			if f.doing == AntFlies.SITTING and one == null:
+				one = f
+		if one != null:
+			break
+		it.step(1.0 / 60.0, you, eye, Vector3(0, 0, 1), PackedVector3Array())
+	if one != null:
+		it.step(1.0 / 60.0, you, eye, Vector3(0, 0, 1), PackedVector3Array([one.flower[0]]))
+	_ok(one != null and one.doing == AntFlies.FLYING, "come up to one and it's off")
+
+
 func _process(_d: float) -> bool:
 	_f += 1
 	if _w == null:
@@ -121,6 +160,7 @@ func _process(_d: float) -> bool:
 			for key: Vector2i in _g._made:
 				far += 1 if ((Vector2(key) * 7.0) - Vector2(-1000, -500) / 32.0).length() > 60.0 else 0
 			_ok(far == 0 and _g._made.size() > 30, "go across the garden and it is made there, and let go where you were (%d patches)" % _g._made.size())
+			_flutter()
 			var seat: Dictionary = PlayerView.seats.seat(2)
 			_w._player.sit(seat["at"], seat["at"] - (seat["face"] as Vector2) * 30)
 			_w._companion.position = (seat["at"] as Vector2) + Vector2(20, -20)

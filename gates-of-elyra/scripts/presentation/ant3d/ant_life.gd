@@ -1,16 +1,14 @@
 class_name AntLife
 extends Node3D
-## The small lively things in the garden (AntGarden): butterflies overhead, the ants carrying the picnic home, tea leaves going round,
+## The small lively things in the garden (AntGarden): the ants carrying the picnic home, tea leaves going round,
 ## dandelion seeds on the wind, and the watering can's rain, each drop as big as your head. What they do is worked out by the world's own
-## director (mechanics/worlds/thimblewick.gd) and only read here; the butterflies are their own.
+## director (mechanics/worlds/thimblewick.gd) and only read here. (The butterflies are AntFlies.)
 
 const PX := 32.0
 const TEA_UP := 0.56
 
 var _garden: AntGarden
 var _tw: Node                        # the world's director, or null
-var _flies: MultiMesh
-var _wander: Array = []              # [at, toward, how fast]
 var _ants: MultiMesh
 var _crumbs: MultiMesh
 var _leaves: MultiMesh
@@ -21,17 +19,11 @@ var _t := 0.0
 var _r := RandomNumberGenerator.new()
 
 
-func setup(garden: AntGarden, tw: Node, colours: Array) -> void:
+func setup(garden: AntGarden, tw: Node) -> void:
 	_garden = garden
 	_tw = tw
 	_r.seed = 21
 	var small := garden.stuff("small")
-	_flies = _many(_butterfly(), small, 6)
-	for i in 6:
-		_wander.append([Vector3(INF, 0, 0), Vector3.ZERO, _r.randf_range(0.9, 1.5)])
-		_flies.set_instance_color(i, Color(WorldData.to_color(colours[i % colours.size()]) if not colours.is_empty() else Color.WHITE).srgb_to_linear())
-		_flies.set_instance_custom_data(i, Color(_r.randf_range(13, 19), _r.randf() * TAU, 1.0, 0))
-	_flies.visible_instance_count = 6
 	if tw == null:
 		return
 	_ants = _many(_ant(), small, 40)
@@ -72,7 +64,6 @@ func _many(mesh: Mesh, mat: Material, most: int) -> MultiMesh:
 
 func step(delta: float, you: Vector2) -> void:
 	_t += delta
-	_fly(delta, Vector3(you.x / PX, 0, you.y / PX))
 	if _tw == null or not is_instance_valid(_tw):
 		return
 	if _tw._ants != null:
@@ -138,23 +129,6 @@ func _crown(i: int, at: Vector2, k: float, size: float) -> void:
 	_crowns.set_instance_custom_data(i, Color(maxf(k, 0.02), 0, 0, 0))
 
 
-## Six of them, always somewhere just ahead of you, from flower to flower.
-func _fly(delta: float, you: Vector3) -> void:
-	for i in _wander.size():
-		var w: Array = _wander[i]
-		var at: Vector3 = w[0]
-		if not at.is_finite() or Vector2(at.x - you.x, at.z - you.z).length() > 17.0:
-			var a := _r.randf() * TAU
-			at = you + Vector3(cos(a) * 9.0, _r.randf_range(2.0, 4.5), sin(a) * 9.0)
-			w[1] = at
-		if at.distance_to(w[1]) < 0.5:
-			w[1] = you + Vector3(_r.randf_range(-8, 8), _r.randf_range(1.6, 4.8), _r.randf_range(-8, 8))
-		var way: Vector3 = (w[1] as Vector3) - at
-		at += (way.normalized() + Vector3(0.7 * sin(_t * 1.9 + i * 2.0), 0.8 * sin(_t * 3.1 + i), 0.7 * cos(_t * 1.6 + i))) * float(w[2]) * delta
-		w[0] = at
-		_flies.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(way.x, way.z) + 0.4 * sin(_t * 1.9 + i)) * Basis(Vector3.RIGHT, -0.3), at))
-
-
 static func _at(p: Vector2, up: float) -> Vector3:
 	return Vector3(p.x / PX, up, p.y / PX)
 
@@ -164,24 +138,6 @@ static func _at(p: Vector2, up: float) -> Vector3:
 static func _moves(s: AntShapes, first: int, what: float, way: float) -> void:
 	for i in range(first, s.at.size()):
 		s.kind[i] = Vector2(what, way)
-
-
-static func _butterfly() -> ArrayMesh:
-	var s := AntShapes.new()
-	var dark := AntShapes.ink("#3a2c2a")
-	s.ball(Vector3.ZERO, Vector3(0.045, 0.045, 0.22), dark, 7, 5)
-	for side in [-1.0, 1.0]:
-		s.wire([Vector3(0, 0.02, 0.2), Vector3(side * 0.05, 0.10, 0.32), Vector3(side * 0.09, 0.13, 0.42)], 0.007, dark, 3)
-		var first := s.at.size()
-		for wing in [[0.16, 0.42, 0.10, 0.0], [-0.13, 0.32, -0.16, -0.01]]:
-			var mid := s.vertex(Vector3(side * 0.02, wing[3], wing[0] * 0.5), Color(0.8, 0.8, 0.8, 0.9))
-			for k in 11:
-				var a := TAU * k / 10.0
-				s.vertex(Vector3(side * (wing[1] * 0.52 + cos(a) * wing[1] * 0.50), wing[3], wing[0] + wing[2] * 0.5 + sin(a) * wing[1] * 0.46), Color(1, 1, 1, 0.9) if k % 3 else Color(0.35, 0.28, 0.3, 0.7))
-			for k in 10:
-				s.order.append_array([mid, mid + 1 + k, mid + 2 + k])
-		_moves(s, first, 1.0, side)
-	return s.mesh()
 
 
 static func _ant() -> ArrayMesh:

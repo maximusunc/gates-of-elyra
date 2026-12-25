@@ -55,7 +55,7 @@ static func _poppy(r: RandomNumberGenerator, tall: float) -> ArrayMesh:
 		s.wire([top + face * 0.05, top + side * 0.20 + face * 0.18, top + side * 0.27 + face * 0.24], 0.012, AntShapes.ink("#1d1420"), 3)
 	for k in 3:
 		s.blade(top * (0.10 + 0.13 * k), r.randf() * TAU, 1.3, 0.22, 0.8, AntShapes.ink("#3a6d3c", 0.5), AntShapes.ink("#5a9650", 0.85), 6)
-	return s.mesh()
+	return _with_head(s, top + face * 0.36, face)
 
 
 ## A bell hanging from `from`, its mouth toward `way`.
@@ -132,6 +132,13 @@ static func _clover(r: RandomNumberGenerator) -> ArrayMesh:
 	return s.mesh()
 
 
+# The flower remembers where a butterfly can sit on it (AntFlies).
+static func _with_head(s: AntShapes, top: Vector3, face: Vector3) -> ArrayMesh:
+	var m := s.mesh()
+	m.set_meta("head", [top, face])
+	return m
+
+
 static func _flower(r: RandomNumberGenerator, petals: int, long: float, wide: float, c: Color, tall: float) -> ArrayMesh:
 	var s := AntShapes.new()
 	var top := Vector3(r.randf_range(-0.4, 0.4), tall, r.randf_range(-0.4, 0.4))
@@ -143,7 +150,7 @@ static func _flower(r: RandomNumberGenerator, petals: int, long: float, wide: fl
 	for k in 2:
 		var a := r.randf() * TAU
 		s.blade(top * (0.22 + 0.16 * k), a, 1.0, 0.24, 0.75, AntShapes.ink("#2c6d2c", 0.5), AntShapes.ink("#46963a", 0.85), 6)
-	return s.mesh()
+	return _with_head(s, top + face * 0.24, face)
 
 
 static func _dandelion(r: RandomNumberGenerator, top := Vector3(0.25, 4.0, 0.1), seeds := 80) -> ArrayMesh:
