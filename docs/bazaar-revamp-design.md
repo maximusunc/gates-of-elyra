@@ -122,10 +122,15 @@ there are rods.
 **What it costs.** Pictures of roughly 15 to 20 MB, fetched the first time you go there (the trial lane is 7). About 24 people walking, on the
 shared clock like the lane's. Stairs are ordinary floor to the game, so nothing new is needed for walking or for companions.
 
-The plan is `gates-of-elyra/tools/bazaar_lane/plan.py`; run it and it walks the Bazaar, checking that every shop, seat and corner can be
-reached. `plan_model.py` and `plan_draw.py` make the picture.
+The layout is `gates-of-elyra/tools/bazaar_lane/layout.py`; run it and it walks the Bazaar, checking that every shop, seat and corner can be
+reached. The world generator and the pictures both read it.
 
-## B-4: stepping out (✅ with the animation; the numbers are first guesses)
+## B-4: stepping out (✅ with the animation, built; the numbers are first guesses)
+
+**What you see.** The keeper looks round, bends down behind the counter, comes up with a board that says BACK SOON and why ("chasing a
+rattle", "talking to plants"), stands it on the counter and nods at it. Then they come out past the end of the counter and walk to somewhere
+on their own terrace. When they're back they lift the board down and serve again. Every counter was built short at one end to let them out.
+
 
 - On the shared clock, so it is the same for everyone, and the server refuses a sale while the keeper is out.
 - Away 1 to 3 minutes, at most once in 20 minutes. Today's longest trip is about two and a half.
