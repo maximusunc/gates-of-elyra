@@ -2,7 +2,7 @@ defmodule Server.Items.Eat do
   @moduledoc """
   FOOD AND BREWS (priv/items/table.json). `i:eat:eat` with `key`: one is taken from your bag and its effect
   (`attrs.effect` for `attrs.minutes`, Server.Effects) starts. An item with `attrs.share` is for everybody near you
-  too (`attrs.reach` px, not blocked either way): the server decides who.
+  too (`attrs.reach` px, not blocked either way, nothing else at work in them): the server decides who.
 
   What everybody in the world hears: `fed` (who ate, what, and `to`, who it was shared with), so friends see it and
   each screen knows who has what. A newcomer gets `who` (everyone here with something going, themselves included),
@@ -45,6 +45,7 @@ defmodule Server.Items.Eat do
       to =
         if share do
           for id <- near(World.snapshot(ctx.world_id), ctx.user_id, ctx.pos, share),
+              Effects.current(id) == nil,                       # (a slice of pie never takes the place of a brew they chose)
               not Friends.blocked_either_way?(ctx.user_id, id) do
             Effects.start(id, kind, ms)
             id

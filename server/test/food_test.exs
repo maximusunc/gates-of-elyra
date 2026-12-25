@@ -108,7 +108,7 @@ defmodule Server.FoodTest do
     refute Effects.current(uid)
   end
 
-  test "sharing reaches who is near and not blocked, and nobody else" do
+  test "sharing reaches who is near, not blocked and has nothing else at work, and nobody else" do
     w = seed_world(%{})
     {a, ua} = join_world(w)
     {b, ub} = join_world(w)
@@ -119,7 +119,9 @@ defmodule Server.FoodTest do
     stand_at(c, w, uc, [200.0, 0.0])
     stand_at(d, w, ud, [0.0, 50.0])
     :ok = Friends.block(ud, ua)
-    Effects.start(ub, "keen", 60_000)
+    {e, ue} = join_world(w)
+    stand_at(e, w, ue, [-40.0, 0.0])
+    Effects.start(ue, "keen", 60_000)
     give(ua, "apple_pie")
 
     push(a, "i:eat:eat", %{"key" => "apple_pie"})
@@ -130,6 +132,7 @@ defmodule Server.FoodTest do
     assert Effects.active?(ub, "spring")
     refute Effects.current(uc)
     refute Effects.current(ud)
+    assert Effects.active?(ue, "keen"), "a brew somebody chose isn't replaced by a slice of pie"
     assert has(ua, "apple_pie") == 0
   end
 
