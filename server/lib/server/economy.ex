@@ -131,6 +131,25 @@ defmodule Server.Economy do
   end
 
   @doc """
+  What a player has been given today (UTC) from `source` (a tool, by the `context` it grants with): how many `:items` in all,
+  or how many `:times`. From the ledger, so every tool's daily limit counts the same way.
+  """
+  def given_today(user_id, source, count \\ :items) do
+    midnight = DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
+
+    q =
+      from(l in LedgerEntry,
+        where: l.to_user == ^user_id and l.asset_kind == "item" and l.inserted_at >= ^midnight,
+        where: fragment("?->>'source'", l.context) == ^source
+      )
+
+    case count do
+      :times -> Repo.aggregate(q, :count)
+      :items -> q |> Repo.aggregate(:sum, :amount) |> then(&if(match?(%Decimal{}, &1), do: Decimal.to_integer(&1), else: &1 || 0))
+    end
+  end
+
+  @doc """
   How many times `source` has paid this user in coins since midnight UTC, and how many seconds ago the last was (nil for
   never today): `{count, seconds}`. From the ledger, so it holds across worlds, devices and restarts.
   """

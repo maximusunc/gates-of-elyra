@@ -10,8 +10,7 @@ defmodule Server.Tackle do
   plain one. A claim the player doesn't own is the starter's numbers, never more.
   """
   use GenServer
-  import Ecto.Query
-  alias Server.{Catalog, Economy, Effects, Fishing, LedgerEntry, Repo}
+  alias Server.{Catalog, Economy, Effects, Fishing}
 
   @table __MODULE__
 
@@ -118,25 +117,8 @@ defmodule Server.Tackle do
 
   # ── the daily cap ──
 
-  @doc "How many things this tool has given somebody since midnight UTC (from the ledger)."
-  def found_today(user_id, source) do
-    midnight = DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
-
-    Repo.one(
-      from(l in LedgerEntry,
-        where: l.to_user == ^user_id and l.txn_type == "gather" and l.asset_kind == "item" and l.inserted_at >= ^midnight,
-        where: fragment("?->>'source'", l.context) == ^source,
-        select: coalesce(sum(l.amount), 0)
-      )
-    )
-    |> to_int()
-  end
-
-  defp to_int(%Decimal{} = d), do: Decimal.to_integer(d)
-  defp to_int(n), do: n
-
   @doc "Whether this tool has anything more to give them today (its item's `per_day`)."
-  def more_today?(user_id, use), do: found_today(user_id, use) < Catalog.attr(use, "per_day", 60)
+  def more_today?(user_id, use), do: Economy.given_today(user_id, use) < Catalog.attr(use, "per_day", 60)
 
   # ── the store ──
 

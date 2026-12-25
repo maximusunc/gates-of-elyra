@@ -3,7 +3,8 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
 ##     --script res://tests/shot_bazaar_lane.gd -- <out_dir> [x,y,hour[,ui][,shop:doing:along] ...]
 ## `hour` is how far toward evening it is (0 to 1). At each place you walk a few steps east with your companion first, unless a
-## keeper is named: then you stand still and the clock is set to when they're at that (KeeperRounds.scene), as `tea:sign:0.5`.
+## keeper is named: then you stand still and the clock is set to when they're at that (KeeperRounds.scene), as `tea:sign:0.5`, or
+## `tea:film:0:9000:100` for a picture every 100 ms from when they set off.
 
 var _world: Node
 var _frames := 0
@@ -12,6 +13,8 @@ var _places: Array = []
 var _at := -1
 var _since := 0
 var _busy := false
+var _hold_ms := 0
+var _film := PackedInt64Array()      # the moments still to take, for `tea:film:<from ms>:<to ms>:<step>`
 
 
 func _process(_delta: float) -> bool:
@@ -33,6 +36,7 @@ func _process(_delta: float) -> bool:
 		root.get_node("/root/Net").emit_signal("world_spec_unchanged", id)
 		return false
 	paused = false
+	_hold_clock()
 	var gate := _world.find_child("Lobby", true, false) as CanvasItem
 	if gate != null:
 		gate.visible = false
@@ -50,6 +54,15 @@ func _process(_delta: float) -> bool:
 	if t == 30 and not still:
 		_shot("%d_walk" % _at)
 		Input.action_release("ui_right")
+	if t >= 30 and not _film.is_empty():
+		if (t - 30) % 2 == 0:
+			_shot("film_%03d" % _film.size())
+		else:
+			_hold_ms = _film[0]
+			_film.remove_at(0)
+			if _film.is_empty():
+				_since = _frames - 29
+		return false
 	if t == (30 if still else 75):
 		_shot(str(_at))
 	if t == (34 if still else 80):
@@ -63,6 +76,7 @@ func _process(_delta: float) -> bool:
 func _next() -> void:
 	_at += 1
 	_since = _frames
+	_hold_ms = 0
 	var p: Array = _places[_at]
 	(_world.get_node("UI") as CanvasLayer).visible = p.has("ui")
 	(_world.get_node("DebugOverlay") as CanvasLayer).visible = false
@@ -96,6 +110,10 @@ func _set_clock(rounds: Dictionary, q: PackedStringArray) -> void:
 	while KeeperRounds.trip(rounds, q[0], ms).is_empty():
 		ms += 20000
 	ms -= int(KeeperRounds.trip(rounds, q[0], ms)["elapsed_ms"])
+	if q[1] == "film":
+		_hold_ms = ms
+		_film = PackedInt64Array(range(ms + int(q[2]), ms + int(q[3]), int(q[4])))
+		return
 	for i in 100000:
 		var s := KeeperRounds.scene(rounds, q[0], ms + i * 20)
 		if String(s["doing"]) == q[1] and float(s["along"]) >= float(q[2]):

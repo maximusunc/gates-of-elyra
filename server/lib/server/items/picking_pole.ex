@@ -6,7 +6,7 @@ defmodule Server.Items.PickingPole do
   rolls away.
   """
   use Server.ItemHook, use: "picking_pole"
-  alias Server.{Catalog, Effects, Harvest, Plants, WorldHook}
+  alias Server.{Catalog, Economy, Effects, Harvest, Plants, WorldHook}
 
   @reach 75.0
   @gap 1200
@@ -20,7 +20,7 @@ defmodule Server.Items.PickingPole do
          {:ok, {x, y, kind}} <- Plants.shakeable(ctx.core, i),
          true <- WorldHook.near?(ctx.pos, {x, y}, @reach) || :too_far,
          true <- not Harvest.down?(ctx.world_id, Harvest.tree_node(i)) || :no_tree,
-         true <- Plants.had_today(ctx.user_id, "picking_pole") < Plants.cfg("shake", "daily") || :enough,
+         true <- Economy.given_today(ctx.user_id, "picking_pole") < Plants.cfg("shake", "daily") || :enough,
          ms = Plants.cfg("shake", "regrow_s") * 1000,
          :ok <- Harvest.take(ctx.world_id, "p#{i}", ms) do
       drops = drops(ctx, kind)

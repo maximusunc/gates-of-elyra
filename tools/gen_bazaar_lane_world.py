@@ -7,7 +7,7 @@ from layout import *
 r=lambda p:[round(p[0],1),round(p[1],1)]
 PX=lambda t,x,y,z=0.:r(px(t,x,y,z))
 shop=lambda i:json.load(open(os.path.join(HERE,'../server/priv/shops/%s.json'%i)))
-FRONT=FY-GOODS; way=Walk(); who=Walk(6.)
+FRONT=FY-GOODS; way=Walk(); who=Walk(10.5)
 props=[]
 def prop(id_,type_,t,x,y,label,lore=None,**k):
     d=dict(id=id_,type=type_,position=PX(t,x,y),color=[.93,.78,.52],label=label,tags=k.pop('tags',['made','market']),solid=False)
@@ -96,10 +96,10 @@ for t,name,x,y,hw,hd in THINGS:
     k=m[name]=m.get(name,0)+1
     if name=='fountain':
         for q in range(8):
-            a=q*math.pi/4; X,Y=x+1.5*math.cos(a),y+1.36*math.sin(a); seat('rim_%d'%q,t,X,Y,(round(math.cos(a),2),-round(math.sin(a),2)),x+2.25*math.cos(a),y+2.35*math.sin(a))
+            a=q*math.pi/4; X,Y=x+1.5*math.cos(a),y+1.36*math.sin(a); seat('rim_%d'%q,t,X,Y,(round(math.cos(a),2),-round(math.sin(a),2)),x+2.4*math.cos(a),y+2.6*math.sin(a))
     if name=='tea':
         for q,(dx,dy,f) in enumerate(((-1.15,0,(1,0)),(1.15,0,(-1,0)),(-.55,.72,(0,1)),(.6,.72,(0,1)))):
-            if (k,q) not in((1,0),(2,1)): seat('tea_%d_%d'%(k,q),t,x+dx,y+dy-.02,f,x+(dx*1.9 if q<2 else dx),y+(0 if q<2 else 1.5))
+            if (k,q) not in((1,0),(2,1)): seat('tea_%d_%d'%(k,q),t,x+dx,y+dy-.02,f,x+(dx*1.65 if q<2 else dx),y+(0 if q<2 else 1.5))
     if name=='bench':
         for q in(0,1):
             if (k,q)!=(1,0): seat('bench_%d_%d'%(k,q),t,x-.5+q,y-.05,(0,1),x-.5+q,y+1.0)

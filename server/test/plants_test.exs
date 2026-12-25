@@ -198,7 +198,7 @@ defmodule Server.PlantsTest do
     w = seed_world(@core)
     {socket, uid} = join_world(w, ["shears"])
     {:ok, _} = Server.ItemHook.give(uid, "fibre", Plants.cfg("shears", "daily"), "shears")
-    assert Plants.had_today(uid, "shears") == 100
+    assert Economy.given_today(uid, "shears") == 100
     stand_at(socket, w, uid, [110.0, 110.0])
     push(socket, "i:shears:snip", %{"node" => "t0"})
     assert_push "i:shears:refused", %{reason: "enough"}

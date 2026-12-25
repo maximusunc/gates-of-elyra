@@ -3,24 +3,12 @@ defmodule Server.LandFinds do
   What the net, the hammer and the spade share on the server: what they hand over, the little extra a "strong" meal gives,
   and a cap per UTC day that a normal player never meets (counted from the ledger, so it holds across restarts).
   """
-  import Ecto.Query, only: [from: 2]
-  alias Server.{Catalog, Effects, ItemHook, LandSpots, LedgerEntry, Repo}
+  alias Server.{Catalog, Economy, Effects, ItemHook, LandSpots}
 
   @names %{"stone" => "River Stone", "spark" => "Spark"}
 
   @doc "Whether a player has had all `tool` gives today."
-  def capped?(user_id, tool) do
-    midnight = DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
-
-    n =
-      from(l in LedgerEntry,
-        where: l.to_user == ^user_id and l.inserted_at >= ^midnight and fragment("?->>'source'", l.context) == ^tool,
-        select: count()
-      )
-      |> Repo.one()
-
-    n >= LandSpots.cfg()["daily_cap"]
-  end
+  def capped?(user_id, tool), do: Economy.given_today(user_id, tool, :times) >= LandSpots.cfg()["daily_cap"]
 
   @doc "One more of whatever they tap, dig or catch, for someone who ate something strengthening."
   def extra(user_id), do: if(Effects.active?(user_id, "strong"), do: 1, else: 0)

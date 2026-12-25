@@ -204,7 +204,7 @@ defmodule Server.WaterToolsTest do
     {_s, uid} = join_world(seed_world(@pond))
     assert Tackle.more_today?(uid, "magnet")
     for _ <- 1..60, do: Server.ItemHook.give(uid, "cog", 1, "magnet")
-    assert Tackle.found_today(uid, "magnet") == 60
+    assert Economy.given_today(uid, "magnet") == 60
     refute Tackle.more_today?(uid, "magnet")
     assert Tackle.more_today?(uid, "pan")
     give(uid, "magnet")

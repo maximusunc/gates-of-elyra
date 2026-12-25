@@ -5,7 +5,7 @@ defmodule Server.Items.Shears do
   give what it is. It's cut for everyone until it grows back (node `"cut:<node>"`, shared like a felled tree).
   """
   use Server.ItemHook, use: "shears"
-  alias Server.{Catalog, DayClock, Effects, Harvest, Plants, WorldHook}
+  alias Server.{Catalog, DayClock, Economy, Effects, Harvest, Plants, WorldHook}
 
   @reach 70.0
   @gap 900
@@ -18,7 +18,7 @@ defmodule Server.Items.Shears do
          {key, at} <- Plants.snip(ctx.core, node, DayClock.today()) || :no_plant,
          true <- not (String.starts_with?(node, "t") and Harvest.down?(ctx.world_id, node)) || :no_plant,
          true <- WorldHook.near?(ctx.pos, at, @reach) || :too_far,
-         true <- Plants.had_today(ctx.user_id, "shears") < Plants.cfg("shears", "daily") || :enough,
+         true <- Economy.given_today(ctx.user_id, "shears") < Plants.cfg("shears", "daily") || :enough,
          ms = Plants.cfg("shears", "regrow_s") * 1000,
          :ok <- Harvest.take(ctx.world_id, "cut:" <> node, ms) do
       n = Catalog.attr("shears", "yield", 1) + if(Effects.active?(ctx.user_id, "strong"), do: 1, else: 0)

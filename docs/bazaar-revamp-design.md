@@ -49,22 +49,28 @@ style (2026-12-25), but not the striped daylight it first had, so that's gone. M
 
 ✅ **The light turns** slowly from day to evening and back, on the shared clock (2026-12-25).
 
-### The real view: one lane, in the game (✅ liked, 2026-12-25)
+### The real view: three terraces, in the game (being built, 2026-12-25)
 
-Built 2026-12-25 as a world of its own, in no list, so today's Bazaar is untouched. Eight shops along one side of a lane, seven keepers
-inside and one gone for tea, eight people walking about, a fountain, a tea corner you can sit at. You, your companion and your friends
-are redrawn in the same line and lit by where you stand. The light goes day, evening and back in 12 minutes: 4 of day, 2 turning,
-4 of evening, 2 turning. **Nothing is for sale and nobody steps out yet:** the rug seller is simply always away.
+A world of its own, in no list, so today's Bazaar is untouched until the owner has walked this one. It began as one lane (✅ liked,
+2026-12-25; pictures in `worlds/shots/bazaar/lane/`) and now has all three terraces and all sixteen shops, keepers inside, eighteen people walking about,
+a tea corner, a well, a music rug and two lookouts. You, your companion and your friends are redrawn in the same line and lit by where you
+stand. The light goes day, evening and back in 12 minutes: 4 of day, 2 turning, 4 of evening, 2 turning.
 
-**To see it:** seed the server again (`mix run priv/repo/seeds.exs`), then Menu, Developer, Developer mode on, **The new Bazaar lane**.
+**To see it:** seed the server again (`mix run priv/repo/seeds.exs`), then Menu, Developer, Developer mode on, **The new Bazaar**. On a dev
+server **Fill my bag** beside it gives you some of everything the shops ask for, and 500 coins.
 
-![day](worlds/shots/bazaar/lane/1_day.jpg)
-![turning](worlds/shots/bazaar/lane/2_turning.jpg)
-![evening](worlds/shots/bazaar/lane/3_evening.jpg)
+![the whole hill by day](worlds/shots/bazaar/terraces/whole_day.jpg)
+![and by evening](worlds/shots/bazaar/terraces/whole_evening.jpg)
+![Fountain Square](worlds/shots/bazaar/terraces/1_square_day.jpg)
+![Makers' Row](worlds/shots/bazaar/terraces/2_makers_row_turning.jpg)
+![the High Terrace](worlds/shots/bazaar/terraces/3_high_terrace_evening.jpg)
 
-Made by `gates-of-elyra/tools/bazaar_lane/` and `tools/gen_bazaar_lane_world.py`; run by `mechanics/worlds/bazaar_lane.gd` over the pure
-`LaneLife`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and companions are
-drawn 1.3 times their usual size there, to stand as tall as the people.
+Made by `gates-of-elyra/tools/bazaar_lane/` (its README) and `tools/gen_bazaar_lane_world.py`; run by `mechanics/worlds/bazaar_lane.gd` over the
+pure `LaneLife` and `KeeperRounds`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and
+companions are drawn 1.3 times their usual size there, to stand as tall as the people.
+
+**Not moved over yet:** market talk, what's fresh in, the travellers' pitches' displays, Nim's days, and the hidden river-glass. They come when the new
+Bazaar takes the old one's place.
 
 ## B-8: the layout (✅ three terraces, 2026-12-25)
 
@@ -130,6 +136,8 @@ reached. The world generator and the pictures both read it.
 **What you see.** The keeper looks round, bends down behind the counter, comes up with a board that says BACK SOON and why ("chasing a
 rattle", "talking to plants"), stands it on the counter and nods at it. Then they come out past the end of the counter and walk to somewhere
 on their own terrace. When they're back they lift the board down and serve again. Every counter was built short at one end to let them out.
+
+![Hessa steps out](worlds/shots/bazaar/terraces/stepping_out.gif)
 
 
 - On the shared clock, so it is the same for everyone, and the server refuses a sale while the keeper is out.
@@ -253,6 +261,6 @@ Suggested: one at a time, 5 to 10 minutes, from food and drink, better when shar
 ## Order of work (suggested)
 
 1. ✅ The look, and one real view in the game.
-2. The layout: agree the plan, then build all three terraces, with keepers inside and stepping out.
-3. A general shop on the server, and the two coin limits.
+2. ✅ The layout: all three terraces, with keepers inside and stepping out.
+3. ✅ A general shop on the server, and the two coin limits.
 4. The shops, a few at a time: rods first, then the home (with furnishing), then outfits, then tools and buffs.

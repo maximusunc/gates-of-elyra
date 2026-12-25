@@ -235,22 +235,4 @@ defmodule Server.Plants do
 
   @doc "Whether flowers come up in this world."
   def flowers?(core), do: is_map(core) and world(core) not in cfg("flowers", "worlds_off")
-
-  # ── a day's gathering ──
-
-  @doc "How many of anything a player has had from `source` today (UTC), from the ledger."
-  def had_today(user_id, source) do
-    import Ecto.Query, only: [from: 2]
-    since = DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
-
-    from(l in Server.LedgerEntry,
-      where: l.to_user == ^user_id and l.inserted_at >= ^since and fragment("?->>'source' = ?", l.context, ^source),
-      select: coalesce(sum(l.amount), 0)
-    )
-    |> Server.Repo.one()
-    |> case do
-      %Decimal{} = d -> Decimal.to_integer(d)
-      n -> n
-    end
-  end
 end
