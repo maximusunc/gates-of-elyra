@@ -7,12 +7,13 @@ built until it's confirmed in words.
 
 ## Decisions (2026-12-25)
 
-- 🔶 **B-1, the look.** Redrawn like the other worlds. The owner asked to see samples before committing to anything (below).
+- 🔶 **B-1, the look.** The owner likes the **clear-line comic** (sample 3) and asked for it to be more like a bazaar. Second round
+  below, waiting for their sign-off. **The whole world isn't built until they give it.**
 - ✅ **B-2, fewer stalls.** Down from 49 (about 16 suggested), each a different shop.
 - ✅ **B-3, keepers stand behind or inside their stalls,** so it's clear who is selling and who is walking about.
 - ✅ **B-4, a keeper sometimes steps out, and then you can't buy from them** for a few minutes, never for too long.
-- 🔶 **B-5, what's for sale.** Yes to things for the home, new outfits for the player, different rods and other tools. Maybe player
-  buffs. Outfits for companions: the owner is thinking about it. The catalogue below is a draft to mark up.
+- 🔶 **B-5, what's for sale.** Yes to things for the home, new outfits for the player, different rods and other tools. The buffs below
+  are liked (2026-12-25). The owner also wants items that let you **interact with the world in new ways** ("New ways to touch a world"). Outfits for companions: the owner is thinking about it. The catalogue below is a draft to mark up.
 - ✅ **B-6, players furnish their own homes.** Suggested by the owner ("maybe"): the house starts empty except for what holds
   your secrets, and you furnish the rest. ⬜ How that treats a house somebody already has.
 - ✅ **B-7, players do not sell from the travellers' pitches.** They stay a display.
@@ -34,6 +35,18 @@ Made by `tools/bazaar_styles/`.
 ![2](worlds/shots/bazaar/styles/2_handmade_model.jpg)
 ![3](worlds/shots/bazaar/styles/3_clear_line_comic.jpg)
 ![4](worlds/shots/bazaar/styles/4_lamplit_oil.jpg)
+
+### Second round: the clear line, as a bazaar
+
+What changed: the stalls became shops cut into an arcade, with tiled arches and star-tile bands, domes and parapets above; goods spill
+into the lane; keepers stand inside behind cloth-covered counters; robes, turbans, headscarves and fezzes in the crowd; rugs, mosaic lamps,
+a tiled fountain, floor-sellers' carpets, a juice barrow and orange trees. By day the light comes striped through a slatted roof nobody
+sees. By evening every shop is a lit box. Made by `tools/bazaar_styles/souk.py` and `ink.py`.
+
+![5](worlds/shots/bazaar/styles/5_clear_line_souk_day.jpg)
+![6](worlds/shots/bazaar/styles/6_clear_line_souk_evening.jpg)
+
+⬜ Day, evening, or slowly turning from one to the other on the shared clock (the Bazaar has always been evening until now).
 
 ## B-4: stepping out (suggested rules)
 
@@ -69,7 +82,35 @@ Everything works in every world unless said, and nothing is ever needed to enjoy
 More tools to think about: a **snow globe** that brings a little weather with it, a **chalk stick** to draw on the ground (fades), a
 **bell** your companion comes to, a **butterfly net** (look and let go), a **sketchbook** that keeps a picture of where you are.
 
-### Buffs (⬜)
+### New ways to touch a world (⬜ a brainstorm)
+
+The idea that ties them together: **each item is a verb, and every world answers it in its own way.** One item then gives something
+new to do in twenty-odd worlds, and a reason to carry it back to old ones. Friends see all of it, it fades by itself, and nothing here
+opens a world's secret.
+
+| Item | The verb | How worlds might answer |
+|---|---|---|
+| **Empty jar** ★ | catch a little of a world, let it out in another | Steamhollow's mist, Nocthollow's glow, snow from Drifthallow, an echo from Hollowsong, bubbles from Bobbledown. Open one anywhere and it fills the air round you for a minute, for everyone |
+| **Paintbrush** ★ | give a thing another colour for a while | flowers, stones, lamps; bricks in Clickton, letters in Glyphfall, lines of light in Ohmstead |
+| **Bellows** ★ | make wind | part the mist, send leaves and seeds flying, push a toy boat, wake a fire, fill a sail, spin a windmill |
+| **Tiny cake** ★ | become small for a few minutes, and **ride your companion** | everywhere: grass is tall, puddles are ponds, and it carries you |
+| **Pocket door** ★ | stand a door anywhere; it opens on your home | friends step through with you; it folds up after a few minutes |
+| Hand mirror | catch light and send it somewhere | a bright spot your companion chases; beams in Glintwold, shadows in Lanternfold |
+| Watering can | make things grow | flowers come up where you pour; ice in Drifthallow, mud in Ebbmere |
+| Trowel | dig, and bury | leave a small present for a stranger to find; your companion helps |
+| Folding boat | go out on the water | ponds, lakes and the river, with a seat for a friend |
+| Listening horn | hear what is too quiet | what creatures, stones and old trees are muttering |
+| Companion's eyes | see as it sees, low to the ground | which smells and sounds it notices, for a minute |
+| Magic lantern | throw a picture on any wall or cloud | shapes you choose from a set |
+| Big umbrella | shelter, and float down gently | two fit under it; drifts you off Loftreach's edge to an island below |
+| Chalk | leave a mark on the ground | arrows, hopscotch, paw prints, from a set of drawings |
+
+★ = suggested first. The **jar** most of all: it makes every world somewhere to collect from and every other somewhere to bring it.
+
+To settle for each: which worlds don't allow it (small and boats near the Maze, Thimblewick and Stillglass, whose secrets or edges they
+could spoil), whether it wears out, and a limit so a crowd can't drown a place in fog or paint.
+
+### Buffs (liked 2026-12-25; numbers ⬜)
 
 Suggested: one at a time, 5 to 10 minutes, from food and drink, better when shared, and never one that gives away a world's secret.
 

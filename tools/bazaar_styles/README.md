@@ -7,3 +7,4 @@ Needs `pip install bpy OpenEXR scipy numpy pillow opencv-python-headless pycairo
 - `python scene.py mini 0.8334 28`: the handmade model (`mini.png`).
 - `python scene.py line 1 10`, then `python line.py`: the clear-line comic (`line_out.png`).
 - `python scene.py oil 0.8334 28`, then `python paint.py oil.png oil_out.png`: the lamplit oil painting.
+- `python souk.py day 0.8334 12`, then `python ink.py day`: the clear line as a souk (`souk_day.png`); `dusk` for the evening.
