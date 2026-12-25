@@ -34,6 +34,7 @@ var suppressed := false:
 
 
 func _ready() -> void:
+	add_to_group("use_button")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button = Control.new()
 	_button.name = "Use"
@@ -131,9 +132,9 @@ func _on_button_input(event: InputEvent) -> void:
 		_button.accept_event()
 
 
-## Whether the button is being held down (the pan's swirl).
+## Whether the button is being held down (the pan's swirl, the shears, the watering can).
 func held() -> bool:
-	return _down != -2
+	return _down != -2 and visible
 
 
 ## Show how strongly something is pulling (0 = not at all).

@@ -1499,6 +1499,37 @@ func prop_warmth(index: int) -> float:
 
 
 ## Briefly glow the interactable at this index (called when it's touched).
+func set_prop_cut(id: String, on: bool) -> void:
+	for it in _interactables:
+		if String(it.get("id", "")) == id:
+			it["cut"] = on
+			queue_redraw()
+
+
+# A snipped plant (the shears): only the foot of its picture, pale across the ends (a drawn one is squashed short).
+func _draw_cut_prop(it: Dictionary) -> void:
+	var type := String(it["type"])
+	var p: Vector2 = it["pos"]
+	var base: Texture2D = _prop_base.get(type)
+	if base == null:
+		draw_set_transform(p + Vector2(0, 8), 0.0, Vector2(1.0, 0.4))
+		_draw_prop(type, Vector2(0, -8), it["color"])
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var s: float = _prop_scale.get(type, 1.0)
+	var full := base.get_size()
+	var keep := ceilf((full.y - 8.0 / s) * 0.45 + 8.0 / s)
+	var sz := Vector2(full.x, keep) * s
+	var rect := Rect2(p + Vector2(-sz.x * 0.5, 8.0 - sz.y), sz)
+	var region := Rect2(0, full.y - keep, full.x, keep)
+	draw_texture_rect_region(base, rect, region)
+	var tint: Texture2D = _prop_tint.get(type)
+	if tint != null:
+		draw_texture_rect_region(tint, rect, region, it["color"])
+	for x in 5:
+		draw_rect(Rect2(rect.position + Vector2(sz.x * (0.2 + 0.15 * x), float(x % 2) * 1.5), Vector2(1.5, 1.5)), Color(0.93, 0.92, 0.70))
+
+
 func pulse_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["pulse"] = 1.0
@@ -1832,6 +1863,9 @@ func _draw() -> void:
 ## procedural drawing. Shared by the live pass and the static bake (see StaticBake).
 func _draw_prop_body(it: Dictionary) -> void:
 	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
+		return
+	if bool(it.get("cut", false)):
+		_draw_cut_prop(it)
 		return
 	if _ruin != null and _ruin.draw(self, it, _time):
 		return

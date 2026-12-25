@@ -306,7 +306,7 @@ defmodule Server.WorldChannel do
       end
 
     # THE SHOPS KIT: an item's own server code (Server.ItemHook) may have something to tell a newcomer too
-    # (the crab pots bobbing here, the bait still on your line).
+    # (the crab pots, pails and flowers out here, the bait still on your line).
     socket =
       Enum.reduce(Server.ItemHook.registry(), socket, fn {name, hook}, sock ->
         if function_exported?(hook, :join, 1),
@@ -356,6 +356,13 @@ defmodule Server.WorldChannel do
     push(socket, "tea_poured", %{from: from, name: name})
     push(socket, "inventory", inventory_snapshot(user_id))
     push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+    {:noreply, socket}
+  end
+
+  # Something of ours was tended by someone else (a friend emptied our pail): the item's own event, with what we carry now.
+  def handle_info({:item_push, name, event, payload}, socket) do
+    push(socket, "i:" <> name <> ":" <> event, payload)
+    push(socket, "inventory", inventory_snapshot(socket.assigns.user_id))
     {:noreply, socket}
   end
 

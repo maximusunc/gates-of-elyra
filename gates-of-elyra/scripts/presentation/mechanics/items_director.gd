@@ -68,6 +68,29 @@ func of(use_name: String) -> ItemDirector:
 	return _by_use.get(use_name)
 
 
+# ── things of the items' own that stand in the world (a pail on a tree): an ItemDirector with `place_action` / `place_use` ──
+
+var _place: ItemDirector = null
+
+
+func place_action() -> Dictionary:
+	var best: Dictionary = {}
+	_place = null
+	for d in _always:
+		if not d.has_method("place_action"):
+			continue
+		var a: Dictionary = d.call("place_action")
+		if not a.is_empty() and (best.is_empty() or int(a.get("rank", 0)) > int(best.get("rank", 0))):
+			best = a
+			_place = d
+	return best
+
+
+func place_use() -> void:
+	if _place != null:
+		_place.call("place_use")
+
+
 # ── the button (FishingDirector asks) ──
 
 func handles(item: Dictionary) -> bool:

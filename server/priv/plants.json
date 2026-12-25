@@ -1,0 +1,67 @@
+{
+  "_comment": "The plant tools (shears, picking pole, tap and pail, watering can): what in each world they work on. The server has a copy, server/priv/plants.json; a test holds the two equal, so edit this one and copy it over. Numbers a player would feel are here; the items' own are in server/priv/items/plants.json (attrs).",
+  "shears": {
+    "secs": 1.2,
+    "reach": 36,
+    "regrow_s": 240,
+    "daily": 100,
+    "worlds_off": ["the-ruin", "glyphfall", "home"],
+    "trees": {
+      "vale_grass_a": "fibre", "vale_grass_b": "fibre", "vale_grass_c": "fibre",
+      "vale_reeds": "fibre", "vale_reeds_b": "fibre",
+      "vale_fern_a": "fibre", "vale_fern_b": "fibre", "vale_fern_c": "fibre",
+      "vale_meadow_mix": "straw",
+      "vale_campion": "dye_flower", "vale_daisies": "dye_flower", "vale_bluebells": "dye_flower",
+      "vale_foxglove": "dye_flower", "vale_buttercups": "dye_flower", "vale_bush_bloom": "dye_flower",
+      "vale_bush_berry": "wool_tuft", "vale_hawthorn": "wool_tuft",
+      "grass": "fibre", "clover": "fibre",
+      "daisy": "dye_flower", "poppy": "dye_flower", "cosmos": "dye_flower",
+      "foxglove": "dye_flower", "bluebell": "dye_flower", "dandelion": "wool_tuft",
+      "haystack": "straw", "hz_bales": "straw",
+      "thorn": "wool_tuft", "sage": "dye_flower"
+    },
+    "props": {
+      "dz_fern_clump": "fibre", "sg_reedclump": "fibre", "lf_reed": "fibre", "curl_fern": "fibre",
+      "hs_agave": "fibre", "hs_yucca": "fibre", "eb_marram": "straw",
+      "wildflowers": "dye_flower", "berry_bush": "wool_tuft", "puff_bush": "wool_tuft"
+    }
+  },
+  "tufts": {
+    "_comment": "Where a green world has little to cut: tufts placed by the spec and the UTC day (PlantRules / Server.Plants).",
+    "gives": { "reed": "fibre", "grass": "fibre", "flower": "dye_flower", "straw": "straw", "bramble": "wool_tuft" },
+    "worlds": {
+      "riverbank": { "cell": 190, "kinds": ["reed", "grass", "flower", "reed", "bramble", "straw"] },
+      "farmeadow": { "cell": 300, "kinds": ["straw", "grass", "flower", "straw", "flower", "bramble"] },
+      "loftreach": { "cell": 230, "kinds": ["grass", "flower", "flower", "straw", "grass", "bramble"] },
+      "drifthallow": { "cell": 300, "kinds": ["straw", "straw", "bramble", "reed"] },
+      "kit_test": { "cell": 130, "kinds": ["grass", "flower"] }
+    }
+  },
+  "shake": {
+    "reach": 60,
+    "regrow_s": 240,
+    "daily": 100,
+    "also_in": ["vale"],
+    "skip": ["vale_fern_a", "vale_fern_b", "vale_fern_c", "vale_grass_a", "vale_grass_b", "vale_grass_c", "vale_daisies",
+      "vale_buttercups", "vale_campion", "vale_meadow_mix", "vale_foxglove", "vale_bluebells", "vale_bush_a", "vale_bush_b",
+      "vale_bush_c", "vale_bush_berry", "vale_bush_bloom", "vale_mushrooms_red", "vale_mushrooms_tan", "vale_rock_a",
+      "vale_rock_b", "vale_boulder", "vale_rocks", "vale_log", "vale_log_b", "vale_stump", "vale_reeds", "vale_reeds_b",
+      "haystack", "signpost", "windmill", "fence", "dryw"],
+    "cones": ["pine", "vale_fir", "cedar", "dune_pine", "juniper"],
+    "fruit": ["fruit", "blossom"],
+    "fruit_in": { "riverbank": ["tree"], "home": ["tree"] }
+  },
+  "tap": {
+    "reach": 52,
+    "_comment": "Big old trees: the landmark great trees, and the kinds whose pictures stand 72 game px or taller.",
+    "great": ["great_tree", "great_oak", "great_beech", "great_willow", "great_apple"],
+    "kinds": ["vale_oak", "vale_beech", "vale_willow", "vale_fir", "great_oak", "cedar"],
+    "kinds_in": { "drifthallow": ["pine", "oak"] },
+    "pines": ["pine", "vale_fir", "cedar", "dune_pine", "juniper"],
+    "worlds_off": ["thimblewick", "the-ruin", "farmeadow", "lingerlong", "ohmstead", "home", "bazaar_lane"]
+  },
+  "flowers": {
+    "worlds_off": ["the-ruin"],
+    "styles": { "drifthallow": "ice", "ebbmere": "wet", "nocthollow": "glow", "glyphfall": "glyph", "clickton": "brick", "ohmstead": "light" }
+  }
+}

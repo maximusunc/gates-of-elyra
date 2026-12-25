@@ -140,6 +140,10 @@ func open_for(p: Vector2, near: Array) -> bool:
 	return true
 
 
+## Plants snipped short just now (the shears), by where they stand.
+var cut: Dictionary = {}
+
+
 ## Everything growing in a patch: [[at px, kind, size]...], the same every time it's asked.
 func grown(key: Vector2i) -> Array:
 	var r := RandomNumberGenerator.new()
@@ -150,7 +154,7 @@ func grown(key: Vector2i) -> Array:
 	var stand: Array[Vector2] = []
 	for t in _trees.get(key, []):
 		if t[1] != "picket":
-			out.append([t[0], t[1], r.randf_range(0.88, 1.18)])
+			out.append([t[0], t[1], r.randf_range(0.88, 1.18) * (0.4 if cut.has((t[0] as Vector2).round()) else 1.0)])
 			stand.append(t[0])
 	const TRY := 6
 	for j in TRY:
