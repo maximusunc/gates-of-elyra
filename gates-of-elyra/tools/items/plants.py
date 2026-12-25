@@ -374,7 +374,7 @@ STYLES = ["meadow", "ice", "wet", "glow", "glyph", "brick", "light"]
 def bloom(style, k):
     """k 0 is the bud; 1..4 the flowers."""
     hues = {"meadow": [(246, 242, 236), (232, 112, 152), (248, 206, 76), (150, 134, 228)],
-            "ice": [(232, 246, 255), (176, 214, 248), (255, 255, 255), (158, 196, 240)],
+            "ice": [(58, 92, 146), (200, 76, 84), (98, 138, 192), (222, 138, 150)],      # (printed colours: white is the snow)
             "glow": [(120, 244, 224), (196, 150, 255), (255, 150, 214), (140, 200, 255)],
             "brick": [(214, 60, 56), (246, 196, 50), (60, 120, 208), (236, 238, 240)],
             "light": [(90, 250, 255), (255, 92, 214), (140, 255, 160), (255, 214, 90)],
@@ -389,7 +389,7 @@ def bloom(style, k):
             d.point((7 + k % 3, 9), fill=(230, 248, 255, 170))
         return a.im
     if k == 0:
-        c = (232, 240, 250) if style == "ice" else (108, 160, 84)
+        c = (74, 92, 124) if style == "ice" else (108, 160, 84)
         a.px(6, 10, c)
         a.px(6, 9, c)
         a.px(5, 8, c)
@@ -398,9 +398,11 @@ def bloom(style, k):
     h = [4, 5, 3, 6][k - 1]
     cy = 10 - h
     if style == "ice":
+        a.line([(6, 10), (6, cy)], (62, 76, 104), 1)
         for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
-            d.line([(6 - dx * 3, cy - dy * 3 + 2), (6 + dx * 3, cy + dy * 3 + 2)], fill=c + (255,))
-        d.point((6, cy + 2), fill=(255, 255, 255, 255))
+            r = 3 if dx * dy == 0 else 2
+            d.line([(6 - dx * r, cy - dy * r), (6 + dx * r, cy + dy * r)], fill=c + (255,))
+        d.point((6, cy), fill=(250, 246, 236, 255))
         return a.im
     if style == "glow":
         d.ellipse((1, cy - 3, 11, cy + 5), fill=c + (50,))
