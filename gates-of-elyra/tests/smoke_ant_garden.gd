@@ -35,6 +35,48 @@ func _start() -> void:
 	net._my_id = "me"
 
 
+## Every kind of animal goes across open ground at each of its paces, and its legs go with it: all of them, all the way, at a rate you
+## can follow, the foot that's down staying about where it was put.
+func _step_out() -> void:
+	for kind in ["cat", "fox", "rabbit", "bird", "wolf"]:
+		var b := AntBeing.animal(kind, 0, _g.paint)
+		_g.add_child(b)
+		for speed: float in [30.0, 64.0, 125.0]:
+			var at := Vector2.ZERO
+			var before := []
+			var feet := []
+			var still := 0
+			var turns := 0.0
+			var slid := 0.0
+			for i in 150:
+				at.x += speed / 60.0
+				var phase := b._phase
+				b.go(at, 1.0 / 60.0, { "size": 1.3 })
+				if i < 30:
+					continue
+				var bones := []
+				var now := []
+				for k in b._skel.get_bone_count():
+					bones.append(b._skel.get_bone_pose_rotation(k))
+					if b._skel.get_bone_name(k).contains("_toes"):
+						now.append(b.transform * b._skel.get_bone_global_pose(k).origin)
+				if not before.is_empty():
+					var swung := 0.0
+					for k in bones.size():
+						swung += (before[k] as Quaternion).angle_to(bones[k])
+					still += 1 if swung < 0.05 else 0
+					turns += fposmod(b._phase - phase, 1.0)
+					var least := INF
+					for k in now.size():
+						least = minf(least, Vector2(now[k].x - feet[k].x, now[k].z - feet[k].z).length())
+					slid += least * 32.0 / (speed / 60.0)
+				before = bones
+				feet = now
+			var rate := turns / (119.0 / 60.0)
+			_ok(still == 0 and rate > 0.5 and rate < 5.0, "a %s at %d px/s: %s, %.1f strides a second, its nearest foot going at %.2f of its speed" % [kind, speed, b._now, rate, slid / 119.0])
+		b.queue_free()
+
+
 func _process(_d: float) -> bool:
 	_f += 1
 	if _w == null:
@@ -73,6 +115,7 @@ func _process(_d: float) -> bool:
 			_ok((_g._beings[_w._companion]["being"] as AntBeing).species == "fox", "it changes shape")
 			_w._player.position = Vector2(-1000, -500)
 			_w._companion.position = Vector2(-980, -500)
+			_step_out()
 		220:
 			var far := 0
 			for key: Vector2i in _g._made:

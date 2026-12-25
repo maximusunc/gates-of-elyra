@@ -31,7 +31,7 @@ var _clock := 0.0
 var _up := 0.0
 var _held: Node3D
 var _now := ""
-var _gaits: Array = []        # [action, stride in px, from this speed]
+var _gaits: Array = []        # [action, stride in px, from this speed, beats a second (wings)]
 
 
 static func person(look: Dictionary, paint: Callable) -> AntBeing:
@@ -90,15 +90,16 @@ static func animal(kind: String, variant: int, paint: Callable) -> AntBeing:
 		ghost.visible = false
 		b.ghosts.append(ghost)
 		mi.get_parent().add_child(ghost)
+	# (the same strides its sheet goes by: the slowest is a walk only where it has one of its own, as the cat has)
 	var gaits: Array = WorldData.load_json("res://data/pals.json")["species"][kind]["gaits"]
-	var names: Array = b._anims.get_animation_list()
-	var amble := "hop" if names.has("hop") else ("trot" if names.has("trot") else "walk")
-	b._gaits = [[amble, float(gaits[0].get("stride", 12.0)), 0.0]]
-	var last: Dictionary = gaits.back()
-	for fast in ["run", "fly", "lope"]:
-		if names.has(fast):
-			b._gaits.append([fast, float(last.get("stride", 30.0)), float(last.get("from", 60.0))])
-			break
+	var names: Array = Array(b._anims.get_animation_list())
+	var steps: Array = ["walk", "trot", "run"] if gaits.size() > 2 else [["hop", "trot"], ["run", "fly"]]
+	for i in gaits.size():
+		var g: Dictionary = gaits[i]
+		for name: String in (steps[i] if steps[i] is Array else [steps[i]]):
+			if names.has(name):
+				b._gaits.append([name, float(g.get("stride", 0.0)), float(g.get("from", 0.0)), float(g.get("beat", 0.0))])
+				break
 	_layers(scene)
 	return b
 
@@ -169,7 +170,8 @@ func go(at: Vector2, delta: float, how := {}) -> void:
 		for one in _gaits:
 			if _speed >= one[2]:
 				g = one
-		_phase = fposmod(_phase + step.length() / g[1], 1.0)
+		# a bigger animal takes longer steps; wings beat by time, not by the ground covered
+		_phase = fposmod(_phase + (delta * g[3] if g.size() > 3 and g[3] > 0.0 else step.length() / (g[1] * scale.x)), 1.0)
 		_show(g[0], _phase)
 	if _held != null:
 		var hand := _body.bone("socket.hand") if _body != null else Transform3D.IDENTITY
