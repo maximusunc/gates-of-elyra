@@ -393,7 +393,7 @@ def bloom(style, k):
         a.px(6, 10, c)
         a.px(6, 9, c)
         a.px(5, 8, c)
-        return a.done(shade=False) if style in ("meadow", "brick") else a.im
+        return soft_edge(a.done(outline=False, shade=False), False) if style in ("meadow", "brick") else a.im
     c = hues[style][k - 1]
     h = [4, 5, 3, 6][k - 1]
     cy = 10 - h
@@ -419,17 +419,26 @@ def bloom(style, k):
         a.px(6, 10, (120, 180, 110))
         a.px(6, 9, (120, 180, 110))
         return a.done(shade=False)
-    a.line([(6, 10), (6, cy)], (92, 148, 76), 1)
+    shapes = [
+        [".#.#.", "##o##", ".###.", "##.##"],        # a five-petalled one
+        ["#.#.#", "#####", "#####", ".###."],        # a little cup
+        [".###.", "##o##", ".###."],                 # a round daisy
+        ["..#..", ".#o#.", "#o#o#", ".#.#."],        # a sprig
+    ]
+    shape = shapes[k - 1]
     if style == "brick":
-        a.rect(4, cy - 1, 8, cy + 1, c)
-        a.rect(5, cy - 2, 5, cy - 2, c)
-        a.rect(7, cy - 2, 7, cy - 2, c)
-    else:
-        for dx, dy in ((0, -2), (-2, 0), (2, 0), (0, 1)):
-            a.rect(6 + dx - 1 + (dx == 0), cy + dy, 6 + dx + (dx == 0 and 0), cy + dy + 1, c)
-        a.rect(5, cy - 1, 7, cy, c)
-        a.px(6, cy - 1, (250, 232, 120) if k != 3 else (214, 120, 50))
-    return a.done(shade=False) if style != "glow" else a.im
+        shape = [".#.#.", "#####", "#####"]
+    top = cy - 2
+    a.line([(6, 10), (6, top + len(shape))], (92, 148, 76), 1)
+    a.px(5 if k % 2 else 7, 9, (116, 170, 88))
+    for j, row in enumerate(shape):
+        for i, ch in enumerate(row):
+            if ch != ".":
+                col = (250, 232, 120) if ch == "o" and k != 3 else ((214, 120, 50) if ch == "o" else c)
+                if ch == "#" and j >= len(shape) - 1:
+                    col = tone(c, -0.18)[:3]
+                a.px(4 + i, top + j, col)
+    return soft_edge(a.done(outline=False, shade=False), True) if style != "glow" else a.im
 
 
 def blooms():
@@ -452,7 +461,7 @@ def main():
         made[key] = f()
         save(made[key], "items", key + ".png")
     for key, im in (("shears", held_shears(True)), ("shears_shut", held_shears(False)), ("picking_pole", held_pole()),
-                    ("tap_pail", pail().resize((28, 34), Image.NEAREST)), ("watering_can", held_can())):
+                    ("tap_pail", pail()), ("watering_can", held_can())):
         made["held_" + key] = im
         save(im, "items", "held", key + ".png")
     for kind in ("reed", "grass", "flower", "straw", "bramble"):

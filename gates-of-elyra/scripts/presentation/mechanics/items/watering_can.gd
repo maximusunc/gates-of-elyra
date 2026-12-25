@@ -52,6 +52,7 @@ func _on_event(use_name: String, event: String, d: Dictionary) -> void:
 	if use_name != "watering_can" or _layer == null:
 		return
 	var ttl := int(d.get("ttl_ms", 300000))
+	_settle()
 	if event == "blooms":
 		_layer.flowers.clear()
 		for f: Array in d.get("list", []):
@@ -64,6 +65,13 @@ func _on_event(use_name: String, event: String, d: Dictionary) -> void:
 	while _layer.flowers.size() > _most:
 		_layer.flowers.erase(_layer.flowers.keys()[0])
 	_changed()
+
+
+# Right under the scenery: a world's own page or floor may have been laid after us.
+func _settle() -> void:
+	var beside: Node = kit.scenery.get_parent()
+	if _layer.get_parent() == beside and _layer.get_index() != kit.scenery.get_index() - 1:
+		beside.move_child(_layer, kit.scenery.get_index() - (1 if _layer.get_index() < kit.scenery.get_index() else 0))
 
 
 func _changed() -> void:
