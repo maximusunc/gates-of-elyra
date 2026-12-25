@@ -104,6 +104,11 @@ func steps_aside(item: Dictionary) -> bool:
 	return _by_use.has(String(item.get("use", ""))) and (_by_use[String(item["use"])] as ItemDirector).steps_aside(item)
 
 
+## A tap on open ground, offered to the item in your hand (world_controller).
+func on_tap(world: Vector2) -> bool:
+	return _dir != null and not String(_held.get("use", "")) in _off and _dir.on_tap(world)
+
+
 ## The selected item changed (or how many of it there are).
 func set_held(item: Dictionary) -> void:
 	_ready_age = INF

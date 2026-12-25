@@ -135,6 +135,7 @@ func _init() -> void:
 	failures += TestPlayerFaces.run_all()
 	failures += TestPlayerLook.run_all()
 	failures += TestLookEditor.run_all()
+	failures += TestPlayRules.run_all()
 
 	print("")
 	if failures == 0:

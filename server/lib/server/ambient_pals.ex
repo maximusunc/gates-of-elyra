@@ -83,6 +83,9 @@ defmodule Server.AmbientPals do
 
   def new(_), do: %__MODULE__{}
 
+  @doc "What a body can't walk through in this world's spec (circles `%{c, r}` and walls `%{a, b, r}`), for other rules (the picnic blanket)."
+  def obstacles(core) when is_map(core), do: build_obstacles(core)
+
   @doc "Whether this world has any ambient pals (so `Server.World` can skip ticking when it doesn't)."
   def any?(%__MODULE__{pals: pals}), do: pals != []
 

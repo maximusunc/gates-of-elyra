@@ -58,6 +58,11 @@ func busy() -> bool:
 	return false
 
 
+## A tap on open ground while your item is in hand. True if the item took it (it's then not a companion order).
+func on_tap(_world: Vector2) -> bool:
+	return false
+
+
 ## True if a place's own action (Sit, Shop, ...) should have the button even when this item could be used here: for things that can
 ## be used anywhere at all.
 func steps_aside(_item: Dictionary) -> bool:
