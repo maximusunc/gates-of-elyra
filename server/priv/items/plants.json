@@ -1,10 +1,10 @@
 {
   "about": "Shears, picking pole, tap and pail, watering can, and what they give. Ids 2060-2079.",
   "items": [
-    {"id": 2060, "key": "shears", "name": "Shears", "category": "tool", "color": [0.71, 0.73, 0.76], "desc": "One long snip, all the way down the stem.", "use": "shears", "stackable": false},
-    {"id": 2061, "key": "picking_pole", "name": "Picking Pole", "category": "tool", "color": [0.66, 0.5, 0.32], "desc": "Hook a branch, give it a shake, catch what falls. The tree stays standing.", "use": "picking_pole", "stackable": false},
-    {"id": 2062, "key": "tap_pail", "name": "Tap and Pail", "category": "tool", "color": [0.6, 0.64, 0.67], "desc": "Hang it on a big old tree and come back in an hour.", "use": "tap_pail", "stackable": false},
-    {"id": 2063, "key": "watering_can", "name": "Watering Can", "category": "tool", "color": [0.37, 0.62, 0.75], "desc": "Flowers come up where you pour.", "use": "watering_can", "stackable": false},
+    {"id": 2060, "key": "shears", "name": "Shears", "category": "tool", "color": [0.71, 0.73, 0.76], "desc": "One long snip, all the way down the stem.", "use": "shears", "stackable": false, "attrs": {"yield": 1}},
+    {"id": 2061, "key": "picking_pole", "name": "Picking Pole", "category": "tool", "color": [0.66, 0.5, 0.32], "desc": "Hook a branch, give it a shake, catch what falls. The tree stays standing.", "use": "picking_pole", "stackable": false, "attrs": {"most": 3, "nest_odds": 25, "nest_odds_lucky": 10, "fall_s": 1.5}},
+    {"id": 2062, "key": "tap_pail", "name": "Tap and Pail", "category": "tool", "color": [0.6, 0.64, 0.67], "desc": "Hang it on a big old tree and come back in an hour.", "use": "tap_pail", "stackable": false, "attrs": {"fill_s": 3600, "max": 3, "yield": 2, "helper": 1}},
+    {"id": 2063, "key": "watering_can", "name": "Watering Can", "category": "tool", "color": [0.37, 0.62, 0.75], "desc": "Flowers come up where you pour.", "use": "watering_can", "stackable": false, "attrs": {"fade_s": 300, "per_player": 40, "per_world": 250}},
     {"id": 2070, "key": "fibre", "name": "Reed Fibre", "category": "material", "color": [0.72, 0.69, 0.42], "desc": "Long, tough threads for weaving.", "sell": 1, "stackable": true, "source": "shears"},
     {"id": 2071, "key": "dye_flower", "name": "Dye Flower", "category": "material", "color": [0.82, 0.35, 0.54], "desc": "Stains your fingers for a week.", "sell": 2, "stackable": true, "source": "shears"},
     {"id": 2072, "key": "straw", "name": "Handful of Straw", "category": "material", "color": [0.9, 0.8, 0.44], "desc": "Dry and golden.", "sell": 1, "stackable": true, "source": "shears"},

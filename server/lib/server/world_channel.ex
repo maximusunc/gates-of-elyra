@@ -305,6 +305,14 @@ defmodule Server.WorldChannel do
             else: socket
       end
 
+    # ...and each item's own (Server.ItemHook): what of theirs is out in this world (pails, flowers).
+    socket =
+      Enum.reduce(Server.ItemHook.registry(), socket, fn {name, hook}, s ->
+        if function_exported?(hook, :join, 1),
+          do: run_hook_actions(s, hook.join(hook_ctx(s, {:item, name})), {:item, name}),
+          else: s
+      end)
+
     {:noreply, socket}
   end
 
@@ -347,6 +355,13 @@ defmodule Server.WorldChannel do
     push(socket, "tea_poured", %{from: from, name: name})
     push(socket, "inventory", inventory_snapshot(user_id))
     push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+    {:noreply, socket}
+  end
+
+  # Something of ours was tended by someone else (a friend emptied our pail): the item's own event, with what we carry now.
+  def handle_info({:item_push, name, event, payload}, socket) do
+    push(socket, "i:" <> name <> ":" <> event, payload)
+    push(socket, "inventory", inventory_snapshot(socket.assigns.user_id))
     {:noreply, socket}
   end
 

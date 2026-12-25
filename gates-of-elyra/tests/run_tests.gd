@@ -109,6 +109,7 @@ func _init() -> void:
 	failures += TestChannelRecovery.run_all()
 	failures += TestReconnect.run_all()
 	failures += TestHudTips.run_all()
+	failures += TestPlantRules.run_all()
 	failures += TestBobbledown.run_all()
 	failures += TestNhSky.run_all()
 	failures += TestNhLight.run_all()

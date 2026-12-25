@@ -24,6 +24,7 @@ var _ready_now := false
 var _alert := false
 var _verb := ""
 var _t := 0.0
+var _down := false      # a finger (or the mouse) is resting on it (the tools you hold: shears, watering can)
 ## Kept out of sight regardless (the first-meeting search, when the companion column hides too).
 var suppressed := false:
 	set(value):
@@ -32,6 +33,7 @@ var suppressed := false:
 
 
 func _ready() -> void:
+	add_to_group("use_button")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button = Control.new()
 	_button.name = "Use"
@@ -118,9 +120,12 @@ func _process(delta: float) -> void:
 
 ## Any finger works, not just the first, so Use answers while the other thumb holds the joystick (TapInput).
 func _on_button_input(event: InputEvent) -> void:
+	if TapInput.release_at(event) != null:
+		_down = false
 	if TapInput.is_touch_twin(event):
 		_button.accept_event()
 	elif TapInput.press_at(event) != null:
+		_down = true
 		used.emit()
 		_button.accept_event()
 
@@ -158,6 +163,11 @@ func _draw_label() -> void:
 	_label.draw_style_box(sb, Rect2(Vector2.ZERO, _label.size))
 	var ink := UiStyle.INK_SOFT if (_ready_now or _alert) else UiStyle.LEGEND_TEXT
 	_label.draw_string(font, Vector2(9, LABEL_H - 5.0), _verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
+
+
+## Whether it's being held down right now (not just tapped).
+func is_held() -> bool:
+	return _down and visible
 
 
 ## The interactive Controls the joystick must leave alone.
