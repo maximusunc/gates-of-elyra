@@ -8,7 +8,7 @@ const DT := 1.0 / 30.0
 const PACES := { "creep": 24.0, "walk": 64.0, "trot": 96.0, "run": 132.0, "dash": 175.0, "sprint": 215.0, "bolt": 270.0 }
 const WALK := 118.0
 ## One world's worth of somewhere to hide: a fir a little way to your right, and some more off to the east.
-const WOOD := { "world_id": "vale", "trees": [[110, 30, "vale_fir"], [500, 20, "vale_fir"], [780, -40, "vale_fir"], [1040, 30, "vale_fir"]] }
+const WOOD := { "world_id": "vale", "trees": [[110, 30, "vale_fir_a"], [500, 20, "vale_fir_a"], [780, -40, "vale_fir_a"], [1040, 30, "vale_fir_a"]] }
 
 static var _failures := 0
 

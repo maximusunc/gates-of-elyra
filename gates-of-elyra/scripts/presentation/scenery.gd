@@ -218,11 +218,15 @@ func _add_upright_props(data: Dictionary, style: ArtStyle, wind_strength: float,
 		if not (it is Dictionary and bool(it.get("upright", false))):
 			continue
 		var path := prefix + String(it.get("type", "")) + "_base.png"
-		if not ResourceLoader.exists(path):
+		var hi := prefix + String(it.get("type", "")) + "@3x.png"      # smooth art, three texels a game px (the Vale's)
+		if ResourceLoader.exists(hi):
+			path = hi
+		elif not ResourceLoader.exists(path):
 			continue
 		var art := {
 			"variants": [{ "tex": load(path), "trunk": null, "canopy": null, "glow": Color(0, 0, 0, 0) }],
-			"glow_radius": 0.0, "glow_y": -24.0, "sway": 0.0, "hd": false, "foot": 8.0, "float": {},
+			"glow_radius": 0.0, "glow_y": -24.0, "sway": 0.0, "hd": 1.0 / 3.0 if path == hi else 0.0,
+			"foot": float((pcfg.get("feet", {}) as Dictionary).get(String(it.get("type", "")), 8.0)), "float": {},
 			"angles": [], "back": null, "tex_scale": 0.0, "card": false,
 			"shadow": float(it.get("shadow", 11.0)),
 		}

@@ -32,6 +32,9 @@ const REVEAL_BEAT := 0.7        # the camera rests on the empty spot a moment be
 const REVEAL_HOLD := 2.4        # watching it breathe into being
 const REVEAL_GLIDE_HOME := 1.8
 const PORTAL_ARM_BUFFER := 18.0
+const GATE_KEY := "gate_asleep"
+const ALONE_AFTER := 25.0     # s after they meet, or...
+const ALONE_WALK := 110.0     # ...px they've walked, before a newcomer sees anybody else
 ## How near a tap must land to another player to open their card rather than order the companion.
 const PLAYER_TAP_RADIUS := 26.0
 # The moment card (play_moment): fade to black, the line, the softer aside a beat later, a hold, back.
@@ -129,6 +132,9 @@ var _fountain_view: FountainView = null
 # LINGERLONG: the painting, a doorway only the companion can open (null in a world without a `doorway` block).
 var _doorway_dir: DoorwayDirector = null
 var _gateway_hidden := false
+var _gate_sleeps := false             # met, but they haven't walked up to it yet (gate_asleep; kept on the device)
+var _met_at := Vector2.INF            # where a newcomer met their companion, and how long till others are drawn regardless
+var _alone_left := 0.0
 var _gateway_revealing := false        # the reveal cutscene owns the Gateway (and the camera) right now
 # Butterflies, fireflies, cloud shadows and falling leaves (cosmetic, local; see AmbientLife).
 var _ambient_life: AmbientLife
@@ -345,6 +351,8 @@ func _build_world(cached: Dictionary) -> void:
 	_night_dir.configure(data)                  # DOZEWOOD: Deep Night and the moon-flowers
 	_shared_dream_dir.configure(data)           # DOZEWOOD: Shared Dreams and the Moon-Hollow
 	_odd_dir.configure(data)                    # DOZEWOOD: Odd Nights
+	_world_data = data                          # (a world's director may ask about it as it's configured)
+	_gate_sleeps = data.has("wood") and bool(_load_settings().get(GATE_KEY, false))
 	_configure_kit(data)                        # THE WORLD KIT: daily finds, and the world's own director
 	_joystick.avoid += _gesture_bar.tap_targets()
 	_bind_inlays(building_views)
@@ -827,6 +835,25 @@ func travel_to(world_id: String, portal_id: String, hint := "") -> void:
 	tw.tween_callback(func() -> void: WorldRouter.go_to(world_id, portal_id))
 
 
+## Go home by a way of the world's own (the Vale's round door); coming back, you step out of it again.
+func go_home_by(way: String, hint: String) -> void:
+	if _transitioning or Net.local_id() == "":
+		return
+	_companion.note_player_event("leave:" + way)
+	WorldRouter.gateway_departure = { "world": WorldRouter.current_world, "portal": way }
+	travel_to(WorldRouter.home_id(Net.local_id()), "", hint)
+
+
+## How much closer than usual this world is seen from.
+func view_zoom() -> float:
+	return float(_world_data.get("camera_zoom", 1.0))
+
+
+## Every creature about: the ones who live here, and a newcomer's flock.
+func creatures() -> Array[Node2D]:
+	return _ambient_dir.drawn_nodes() + _encounter_dir.drawn_nodes()
+
+
 ## Whether we're standing in our own home (a visitor's card then offers "Send home").
 func is_in_own_home() -> bool:
 	return Net.local_id() != "" and WorldRouter.current_world == WorldRouter.home_id(Net.local_id())
@@ -1156,6 +1183,12 @@ func _place_arrivals(data: Dictionary, arrival_id: String) -> void:
 	var p_spawn := WorldData.to_vec2(data["player_spawn"])
 	var c_spawn := WorldData.to_vec2(data["companion_spawn"])
 	var resume_pos: Variant = Net.take_resume_position(WorldRouter.current_world) if arrival_id == "" else null
+	if resume_pos is Vector2 and not _is_clear(data, resume_pos):
+		resume_pos = null      # the world has been remade since: a tree or the water is there now
+	if arrival_id == "" and resume_pos == null and (data.get("gateway", {}) as Dictionary).has("arrival_spread"):
+		var saved: Variant = Net.session_save().get("companion")      # the Vale's waking glade is for newcomers
+		if saved is Dictionary and bool((saved as Dictionary).get("met", true)):
+			arrival_id = String(data["gateway"]["id"])
 	if resume_pos is Vector2:
 		var rp: Vector2 = resume_pos
 		p_spawn = rp
@@ -1167,7 +1200,7 @@ func _place_arrivals(data: Dictionary, arrival_id: String) -> void:
 			if p_spawn.distance_to(p["pos"]) <= reach + PORTAL_ARM_BUFFER:
 				p["armed"] = false
 	elif arrival_id != "":
-		var anchors: Array = data.get("portals", []).duplicate()
+		var anchors: Array = data.get("portals", []) + data.get("arrivals", [])
 		if data.has("gateway"):
 			anchors.append(data["gateway"])
 		for pd in anchors:
@@ -1178,10 +1211,35 @@ func _place_arrivals(data: Dictionary, arrival_id: String) -> void:
 				# the portal rather than back through it).
 				var off := WorldData.to_vec2(pd["arrival_offset"]) if pd.has("arrival_offset") else Vector2(0, 44)
 				p_spawn = ppos + off
-				c_spawn = ppos + off + Vector2(-26, 16)
+				if pd.has("arrival_spread"):   # a place many people arrive at: each somewhere in this oval, so nobody lands on anybody
+					p_spawn = _clear_spot(data, p_spawn, WorldData.to_vec2(pd["arrival_spread"]))
+				c_spawn = p_spawn + Vector2(-26, 16)
 				break
 	_player.position = p_spawn
 	_companion.position = c_spawn
+
+
+## Whether somebody could stand at `p`: inside the world, off the water, and clear of what's planted there.
+func _is_clear(data: Dictionary, p: Vector2) -> bool:
+	if not WorldData.bounds_rect(data).grow(-12.0).has_point(p):
+		return false
+	for pd in data.get("ponds", []):
+		if p.distance_to(WorldData.to_vec2(pd["center"])) < float(pd["radius"]) + 6.0:
+			return false
+	var by_kind: Dictionary = (data.get("collision", {}) as Dictionary).get("kind_radius", {})
+	for t in data.get("trees", []):
+		if absf(float(t[1]) - p.y) < 30.0 and p.distance_to(Vector2(t[0], t[1])) < float(by_kind.get(t[2] if t.size() > 2 else "", 7.0)) + 7.0:
+			return false
+	return true
+
+
+## Somewhere clear in the oval round `at`.
+func _clear_spot(data: Dictionary, at: Vector2, reach: Vector2) -> Vector2:
+	for i in 24:
+		var p := at + Vector2.RIGHT.rotated(randf() * TAU) * sqrt(randf()) * reach
+		if _is_clear(data, p):
+			return p
+	return at
 
 
 ## Black transition overlay: fade IN from black if we just arrived through a portal, else start
@@ -1846,14 +1904,62 @@ func _open_cards(ids: Array, onboarding: bool, then := Callable(), offer_link :=
 	open_sheet(panel)
 
 
-## Keep the Gateway's presence in step with the companion: out of the world while it isn't met yet
-## (once the save has settled, so offline runs and smoke tests always have it), back once it is. The
-## reveal cutscene takes over for the moment of bonding; this quietly covers everything else: a
+## Whether whoever is playing hasn't found their companion yet (once the save has settled, so offline runs and
+## smoke tests never are).
+func is_newcomer() -> bool:
+	return _encounter_dir.is_settled() and not _companion.is_met()
+
+
+## Whether the Gateway is asleep, on our own screen: for a newcomer, and after that until the two of them have walked up to it.
+## Only a world whose own director can wake it has one that sleeps (worlds/vale.gd's `_wake`); kept on the device, so somebody who
+## leaves before they get there finds it asleep still.
+func gate_asleep() -> bool:
+	return is_newcomer() or _gate_sleeps
+
+
+func _gate_can_sleep() -> bool:
+	return not _gateway.is_empty() and _world_data.has("wood")
+
+
+func _set_gate_sleeps(on: bool) -> void:
+	_gate_sleeps = on
+	var all := _load_settings()
+	if on:
+		all[GATE_KEY] = true
+	elif all.has(GATE_KEY):
+		all.erase(GATE_KEY)
+	else:
+		return
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(all))
+
+
+func _load_settings() -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json")) if FileAccess.file_exists("user://settings.json") else null
+	return d if d is Dictionary else {}
+
+
+## Keep the Gateway's presence in step with the companion: out of the world while it isn't met yet, back once it is. The
+## reveal takes over for the moment of bonding (or of waking); this quietly covers everything else: a
 ## returning player's save arriving, a reconnect race, a New Companion reset.
+##
+## A newcomer has the world to themselves, too: nobody else is drawn until they've met and set off together.
 func _sync_gateway() -> void:
+	if is_newcomer():
+		_met_at = Vector2.INF
+		_alone_left = ALONE_AFTER
+		_presence_dir.set_alone(true)
+	elif _alone_left > 0.0:
+		if _met_at == Vector2.INF:
+			_met_at = _player.position
+		_alone_left -= get_process_delta_time()
+		if _alone_left <= 0.0 or _player.position.distance_to(_met_at) > ALONE_WALK:
+			_alone_left = 0.0
+			_presence_dir.set_alone(false)
 	if _gateway.is_empty() or _gateway_revealing:
 		return
-	var want_hidden := _encounter_dir.is_settled() and not _companion.is_met()
+	var want_hidden := is_newcomer() or (_gate_sleeps and _gate_can_sleep())
 	if want_hidden != _gateway_hidden:
 		_set_gateway_hidden(want_hidden)
 
@@ -1875,6 +1981,12 @@ func _reveal_gateway() -> void:
 	if _gateway.is_empty() or not _gateway_hidden or _gateway_view == null:
 		_open_cards(_together_cards(), true)
 		return
+	if _gate_can_sleep():      # it wakes when the two of them walk up to it, not from here
+		_set_gate_sleeps(true)
+		var tell := create_tween()
+		tell.tween_interval(REVEAL_SETTLE + 4.0)
+		tell.tween_callback(func() -> void: _show_hint(String(WelcomePanel.load_data().get("gateway_asleep_hint", ""))))
+		return
 	_gateway_revealing = true
 	var hint := String(WelcomePanel.load_data().get("gateway_reveal_hint", ""))
 	var gate_pos: Vector2 = _gateway["pos"] + Vector2(0, -24)  # frame the arch, not its foot
@@ -1889,6 +2001,24 @@ func _reveal_gateway() -> void:
 	tw.tween_callback(func() -> void: _camera.glide_to(_player.global_position, REVEAL_GLIDE_HOME))
 	tw.tween_interval(REVEAL_GLIDE_HOME + 0.1)
 	tw.tween_callback(_end_gateway_reveal)
+
+
+## The sleeping Gateway has begun to wake: the world's own director is drawing it.
+func gateway_waking() -> void:
+	_gateway_revealing = true
+	_show_hint(String(WelcomePanel.load_data().get("gateway_reveal_hint", "")))
+
+
+## ...and it's awake, for good. The cards follow after a moment to look at it.
+func gateway_woken() -> void:
+	_set_gate_sleeps(false)
+	_set_gateway_hidden(false)
+	_gateway["armed"] = false      # (however near you are, it's a step of your own that takes you in)
+	var tw := create_tween()
+	tw.tween_interval(REVEAL_HOLD)
+	tw.tween_callback(func() -> void:
+		_gateway_revealing = false
+		_open_cards(_together_cards(), true))
 
 
 ## The cutscene's high point: the Gateway appears where the camera is looking.
@@ -1953,6 +2083,11 @@ func _on_return_pressed() -> void:
 ## partner is found, never just issued), and the Gateway hides until the cutscene brings it back.
 func _on_reset_pressed() -> void:
 	_companion.reset()
+	if _gate_can_sleep():      # back to the glade where it all begins
+		_player.position = WorldData.to_vec2(_world_data["player_spawn"])
+		_companion.position = WorldData.to_vec2(_world_data["companion_spawn"])
+		_camera.snap_to(_player.position)
+		_camera.release()
 	_open_creation()  # holds the search until the welcome is read, exactly as for a brand-new player
 
 

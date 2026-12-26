@@ -44,7 +44,7 @@ import ruin_living as living  # noqa: E402  (the words of the living pieces)
 
 SEED_PATH = os.path.join(ROOT, "server", "priv", "world_seeds", "the-ruin.json")
 FIXTURE_PATH = os.path.join(ROOT, "gates-of-elyra", "tests", "world_fixtures", "ruin.json")
-VALE_PATH = os.path.join(ROOT, "server", "priv", "world_seeds", "vale.json")
+WOOD_PATH = os.path.join(ROOT, "tools", "ruin_wood.json")
 
 C = 16          # grid cell
 H = 48          # a wall's height (its face band)
@@ -577,9 +577,9 @@ for name, r in ROOMS.items():
 regions[2:] = sorted(regions[2:], key=lambda rg: list(ROOMS).index(rg["id"]))
 
 # ============================================================================================== upright things
-VALE = json.load(open(VALE_PATH))
-vart = VALE["art"]["entities"]
-vrad = VALE["collision"]["kind_radius"]
+WOOD = json.load(open(WOOD_PATH))      # the trees and undergrowth it shares with the old pixel-art Vale
+vart = WOOD["entities"]
+vrad = WOOD["kind_radius"]
 trees = []
 kind_r = {}
 

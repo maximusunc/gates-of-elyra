@@ -1120,17 +1120,20 @@ not a blocker** — pick it up if/when a shared world wants it.
 > keeps its glowing floor and has always-on fireflies only. Purely presentation: no collision or
 > network change.
 
-> **The Vale redrawn (2026-12):** the hub is now a lush, sparse old forest about twice as big each way
-> (3200x2600). The Gateway stands in a clearing at its heart, and you wake a short walk east of it. Glades
-> open round it (the Overlook, the Hollow, the Meadow, the Birchwood, the Pines, a lake), joined by a brook
-> with a footbridge. Every prop id, label and form effect is kept. Nothing has a straight edge: no region
-> tints, a mossy floor under the trees, and sun flecks through the canopy (the ground's `dapple`). Everything
-> upright (trees, ferns, flowers, stones, logs, props with `"upright": true`) is a standing sprite, so the
-> perspective view gives it height. Layout: `tools/gen_vale_world.py`; art: `gates-of-elyra/tools/gen_vale.py` over
-> `tools/pixelart/vale.py`. Built with it, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve`
-> (160+ solids), each server pal checking only its nearby solids, and the perspective view fading out trees at
-> the lens. Its inner wood is groves with open ground between (paths kept well clear), and a tree kind's
-> `see_through` makes a crown fade while you or your companion stand behind it. See `docs/worlds/vale.md`.
+> **The Vale redrawn (2026-12-26):** the hub is a homely forest valley drawn as a detailed painting (2200x1700, `camera_zoom` 1.7), in place of the
+> pixel-art forest: an ivied Gateway on a broad green, a hearth with six seats, lanterns in the boughs, a brook with a plank bridge, the glades, and
+> a round door in the old oak that leads to **your own home** (`go_home_by`; the spec's `arrivals` bring you back out of it). Every prop id, label
+> and form effect is kept. It turns from morning to evening in step with the Bazaar (`LaneLife`).
+> - **Everything standing** has a day and an evening picture (`assets/sprites/vale/`), paired in one texture and mixed by `assets/vale_light.gdshader`; the
+>   floor and water are `PaintGround` (`ground` render `"paint"`, `assets/vale_ground.gdshader`). `mechanics/worlds/vale.gd` runs it all from the spec's `wood` block.
+> - **A newcomer** wakes in their own glade, always in the morning, with nobody else drawn (`PresenceDirector.set_alone`), the Gateway asleep under
+>   overgrowth and the door hidden. It **wakes as the two of them walk up to it** (`gate_asleep`, kept on the device), on their own screen only.
+> - People arriving are spread over the green (a portal's `arrival_spread`).
+> - Pictures: `gates-of-elyra/tools/vale_wood/` (its README; `layout.py` is the one place the plan is written), then `tools/gen_vale_world.py`. Look with
+>   `tests/shot_vale.gd`. Test: `smoke_vale_newcomer`. The Ruin still grows the old pixel trees (`tools/ruin_wood.json`). See `docs/worlds/vale.md`.
+>
+> Built with the earlier one, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve` (160+ solids), each server pal checking only its
+> nearby solids, and a tree kind's `see_through`, which makes a crown fade while you or your companion stand behind it.
 
 > **The Ruin redrawn (2026-12):** the Ruin is now **buried halls** in a hillside: the same rooms, beats and puzzles,
 > bigger, with solid rock between them, thick masonry walls you walk behind (`RuinLipView`), flagstone floors, fallen
@@ -1183,11 +1186,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > 1. The **welcome** card, with a portrait of their starting look; its button is "Make yourself".
 > 2. The **creator screen** (`CreatorScreen`): Done sends their look to the server.
 > 3. The **find** card, as the search for their companion begins. The search is held until now.
-> 4. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
->    into being (`PortalView.pop_in`), and back.
+> 4. The bonding, then the walk down together to the sleeping **Gateway**, which wakes as they reach it (`gateway_waking` / `gateway_woken`; in the
+>    kit's other test worlds, with no sleeping one, the camera still glides to it).
 > 5. The **keep** card (six recovery words, or "Not now"; skipped by anyone who has made them), then the **explore** card.
 >
-> The Gateway is out of the world, on your own screen only, until your companion is met. **New
+> The Gateway can't be used, on your own screen only, until the two of you have woken it. **New
 > Companion** (a debugging aid) replays the whole path from step 1 on the same account, keeping your
 > name, friends, journal and coins. The gear menu's **Welcome** rereads all three cards.
 

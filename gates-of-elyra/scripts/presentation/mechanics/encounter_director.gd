@@ -46,6 +46,7 @@ var _margin := 2.0
 
 var _save_settled := false
 var _searching := false
+var _near := 1.0         # how much nearer everything is to be, for how close the camera is
 var _ceremony := false
 # The flock: [{ "pal": EncounterPal, "entry": Dictionary, "companion": bool }].
 var _flock: Array = []
@@ -101,6 +102,14 @@ func update(_delta: float) -> void:
 	_begin_search()
 
 
+## The flock, while there is one (the Vale lights each by where it stands).
+func drawn_nodes() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for rec in _flock:
+		out.append(rec["pal"])
+	return out
+
+
 ## Whether the server's save has arrived, so is_met() can be trusted (never, offline/headless).
 func is_settled() -> bool:
 	return _save_settled
@@ -135,8 +144,9 @@ func _begin_search() -> void:
 	_ceremony = false
 
 	# The true companion's roam radius: a little bigger than the screen, computed from what this
-	# device actually shows (the camera sits at zoom 1 in play).
-	var half_diag := (get_viewport().get_visible_rect().size * 0.5).length()
+	# device actually shows. A world seen from nearer by (its `camera_zoom`: the Vale) shows less, so everything is nearer.
+	_near = 1.0 / maxf(_host.view_zoom(), 0.1)
+	var half_diag := (get_viewport().get_visible_rect().size * 0.5).length() * _near
 	var comp_radius := half_diag * float(_cfg.get("screen_radius_factor", 1.15))
 
 	var n := maxi(2, int(_cfg.get("flock_size", 7)))
@@ -149,6 +159,7 @@ func _begin_search() -> void:
 		_scenery.add_child(pal)
 		pal.position = _spawn_spot()
 		pal.roam_centre = pal.position
+		pal.wander_radius *= _near
 		var entry := {
 			"pos": pal.position,
 			"label": "a shifting creature",
@@ -181,7 +192,7 @@ func _begin_search() -> void:
 func _spawn_spot() -> Vector2:
 	var span: Array = _cfg.get("spawn_radius", [120.0, 380.0])
 	var p: Vector2 = _player.position \
-		+ Vector2.RIGHT.rotated(_rng.randf_range(0.0, TAU)) * _rng.randf_range(float(span[0]), float(span[1]))
+		+ Vector2.RIGHT.rotated(_rng.randf_range(0.0, TAU)) * _rng.randf_range(float(span[0]), float(span[1])) * _near
 	return Solids.resolve(p, _body_radius, _solids, _bounds, _margin)
 
 
