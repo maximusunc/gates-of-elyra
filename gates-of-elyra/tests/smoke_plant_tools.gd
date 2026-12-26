@@ -34,7 +34,7 @@ func _verb() -> String:
 
 
 func _hold(on: bool) -> void:
-	_world._use_button._down = on
+	_world._use_button._down = -1 if on else -2
 
 
 func _dir(use_name: String):

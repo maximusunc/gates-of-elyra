@@ -148,7 +148,33 @@ on their own terrace. When they're back they lift the board down and serve again
 
 ## B-5: the shops (✅ go ahead with the items and their shops, 2026-12-25; every price and recipe is open for review)
 
-What was built from this draft, item by item, is in `server/priv/items/` and `server/priv/shops/`; how, in `docs/shops-kit.md`.
+### What was built (2026-12-25)
+
+About 120 items in 16 shops. Every price, recipe and number is in `server/priv/items/` and `server/priv/shops/`; how it works, in
+`docs/shops-kit.md`. The tables after this one are the draft it came from.
+
+| | What you do with it |
+|---|---|
+| **Willow, long and night rods; two baits** | a wider ring; a longer cast, where bigger fish are; rare fish more often in "evening on the water" (every other 8 minutes) |
+| **Panning dish, magnet, crab pot** | swirl in the shallows; lower it and feel for the tug; drop it and come back in 10 minutes |
+| **Net, hammer, spade** | creep up and swing; tap as each ring fades; dig where your companion scratches |
+| **Shears, picking pole, tap and pail, watering can** | one long snip; shake a tree top and catch what falls; hang it for an hour; flowers come up where you pour, in each world's own style |
+| **Six brews and bakes with an effect, two to share, two treats for a companion** | one effect at a time, 8 to 10 minutes, shown as a small chip under Menu. A shared pie never replaces a brew somebody chose |
+| **Whistle, hand drum, small harp** | a row of notes, all in one key; friends hear it in time |
+| **Felt ball, sparklers, bubble pipe, picnic blanket, sky lantern** | your companion fetches it; draw light in the air; it leaps for them; sit four; let it go and everyone sees it rise |
+| **Spyglass, friend compass** | look far ahead; it points to a friend who's here |
+| **50 pieces for the home** | furnish your house (below) |
+
+**Furnishing your house (B-6).** 31 spots, each taking one piece that fits it. A new house has only its fixtures (counter, stove, fire)
+and what holds your finds; a house built before keeps the furniture it had, now as pieces its owner owns and can move or put away. Two pieces
+hold living things: the **great fish tank** (6 fish) and the **glass garden** (3 rare winged things).
+
+**Limits,** from the ledger, that an ordinary day never meets: 60 finds a day for each water tool, 100 for each plant tool, 80 for each land
+tool, and 5 paid finishes a day for the hunt and for the maze (which had no limit before).
+
+**Not built:** outfits for companions (the owner is thinking), "new ways to touch a world" (still a brainstorm, except the watering can), and
+player selling (decided against).
+
 
 Everything works in every world unless said, and nothing is ever needed to enjoy one.
 

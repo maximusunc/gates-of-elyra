@@ -833,11 +833,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
 > prop there needs a shape in `AntThings.make`. Shaders and models in `assets/ant3d/`. Test: `smoke_ant_garden`.
 
-> **The new Bazaar (2026-12-25, being built; the look and the three terraces are agreed):** the Bazaar is being redrawn as a clear-line comic of a
-> souk, with every keeper inside their shop and a lot more to make and buy (decisions: `docs/bazaar-revamp-design.md`; build only what's
-> marked decided there). It's in the game as its own unlisted world, `bazaar_lane`, reached from Developer mode's menu, until the owner has walked it.
-> **Its shops and items are data** (`server/priv/shops/`, `server/priv/items/`), and what an item does is one file on each side, found by name:
-> read `docs/shops-kit.md` before touching either. A keeper sometimes steps out, by the shared clock (`KeeperRounds`): sign up, walk off, come back.
+> **The new Bazaar (2026-12-25; built, waiting for the owner to walk it):** the Bazaar redrawn as a clear-line comic of a souk: three terraces up
+> a hillside, 16 shops, every keeper inside theirs. It's its own unlisted world, `bazaar_lane`, reached from Developer mode's menu ("Fill my bag" on a
+> dev server gives the makings); today's Bazaar is untouched until the owner says to swap them. Decisions: `docs/bazaar-revamp-design.md`; build only
+> what's marked decided there. The light turns from day to evening on the shared clock (`LaneLife`), and a keeper sometimes steps out
+> (`KeeperRounds`, an Elixir twin; the server refuses sales meanwhile): board up, walk off, come back.
+> - **Look:** `gates-of-elyra/tools/bazaar_lane/` (its README): one Blender scene, baked in layers, inked, lit by `assets/line_light.gdshader`; `layout.py` is
+>   the one place the plan is written, and `tools/gen_bazaar_lane_world.py` reads it. Look with `tests/shot_bazaar_lane.gd`.
+> - **Shops and items are data** (`server/priv/shops/`, `server/priv/items/`; one window, `ShopPanel`), and what an item does is one file on each side,
+>   found by name (`mechanics/items/<use>.gd`, `Server.Items.*`). Read `docs/shops-kit.md` before touching either. They work in every world.
+> - **What they are:** rods and bait, nine gathering tools, a watering can, brews and bakes with one small effect at a time (`Server.Effects`,
+>   `EffectRules`), instruments in one key, toys and things to share, and furniture.
+> - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): a new one starts with its fixtures and your finds only; one from
+>   before keeps its furniture as pieces its owner has.
+> - Tests: `smoke_bazaar_lane` (run with `--fixed-fps 60`), `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`, `smoke_land_tools`, ...;
+>   `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front

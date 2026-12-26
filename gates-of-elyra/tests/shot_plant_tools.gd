@@ -104,7 +104,7 @@ func _setup() -> void:
 			_at = _from if _from != Vector2.INF else _world._player.position
 			_stand(_at + Vector2(-50, 0))
 			_world._fishing_dir.select_slot(4)
-	_world._use_button._down = false
+	_world._use_button._down = -2
 
 
 func _stand(at: Vector2) -> void:
@@ -117,7 +117,7 @@ func _play(t: int) -> void:
 	match _tool:
 		"shears":
 			if t == 60:
-				_world._use_button._down = true
+				_world._use_button._down = -1
 				_world._fishing_dir.use_item()
 			if t == 84 or t == 81:
 				_shot()
@@ -126,7 +126,7 @@ func _play(t: int) -> void:
 			if t == 200:
 				_shot()
 				var d = items.of("shears")
-				_world._use_button._down = false
+				_world._use_button._down = -2
 				_leaving = true
 			if t == 160:
 				var p := _nearest(PlantRules.cuttable(_spec, DayClock.day_of(_net.server_unix_ms())))
@@ -156,7 +156,7 @@ func _play(t: int) -> void:
 				_leaving = true
 		"can":
 			if t == 30:
-				_world._use_button._down = true
+				_world._use_button._down = -1
 				_world._fishing_dir.use_item()
 			if _quick and t > 30 and t <= 60:
 				_world._player.position.x += 3.0
@@ -174,7 +174,7 @@ func _play(t: int) -> void:
 					_net.item_event.emit("watering_can", "bloom", { "add": [[_n * 10, p.x, p.y, _n], [_n * 10 + 1, p.x - 6, p.y + 9, _n + 2]], "drop": [], "ttl_ms": 300000 })
 			if not _quick and t == 150:
 				_shot()
-				_world._use_button._down = false
+				_world._use_button._down = -2
 			if t == 340:
 				_shot()
 				_leaving = true

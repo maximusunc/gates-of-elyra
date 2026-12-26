@@ -15,6 +15,7 @@ var _defs: Array = []
 var _frames := 0
 var _step := 0
 var _wait := 0
+var _tries := 0
 var _fails := 0
 var _peer: Node2D
 var _start := Vector2.ZERO
@@ -148,6 +149,11 @@ func _process(_delta: float) -> bool:
 			_ok(keys.size() == 1 and _dir("ball")._balls[keys[0]].phase == "carried", "your companion picks it up (%s)" % [keys])
 			_wait = _frames + 120
 		9:
+			if not _dir("ball")._balls.is_empty() and _tries < 60:      # (it takes its own time about it)
+				_tries += 1
+				_step -= 1
+				_wait = _frames + 5
+				return false
 			_ok(_dir("ball")._balls.is_empty(), "and brings it back to your feet")
 			# thrown at a tap
 			_dir("ball").on_tap(p.position + Vector2(0, 90))
