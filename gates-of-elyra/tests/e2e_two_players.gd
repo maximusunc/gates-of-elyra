@@ -125,7 +125,7 @@ func _play() -> void:
 		fishing.select_slot(0)
 		await _pause(1.0)
 		if key == "picnic_blanket":
-			_world._player.look_toward(Vector2.UP)       # (a lamp stands the other way)
+			_world._player.look_toward(Vector2.RIGHT)    # (open floor: lamps and pots stand the other ways)
 			await _pause(0.6)
 		_check(_world._use_button._verb != "" and not "Find" in _world._use_button._verb and _world._use_button._verb != "Call out", "with %s, Use says %s" % [key, _world._use_button._verb])
 		fishing.use_item()
