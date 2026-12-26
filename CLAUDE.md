@@ -101,7 +101,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
-> the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
+> the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). A place that lends it an action and only looks round now and then needs `place_look()`, so it lets go as you walk off (`FishingDirector.places`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar, which fades once it has been up long enough to read (`_show_hint`: about 18 characters a second, 3.5 to 14 s;
 > `HINT_STICKY` keeps a line, like Reconnecting…, until another replaces it). No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons). **One-time names** (pure `HudTips`): once the companion is met and nothing is over the world, the column
@@ -1379,6 +1379,11 @@ the owner choosing the ideas before anything is built, as was done for Dozewood.
    - When adding something that runs every frame, or that holds over every world (like the hotbar
      selection surviving portals), think about its cost in the worst world on the web build. If in
      doubt, measure it headless with `Time.get_ticks_usec()` around the call.
+   - A good frame rate isn't enough: a phone that holds it by working hard gets hot. A drawn node keeps its picture
+     until the next `queue_redraw()`, so draw again only when it would look different (`TreeView.looks_different`,
+     `PalView._in_view`, `WorldArt`'s `ART_HZ` and `LITTER_HZ`), and don't ask the disk or the resource loader anything
+     every frame. The web page draws at most 2 dots to a point (`tools/loading/shell_template.html`).
+     `tests/perf_worlds.gd` says what a world costs each frame, and which scripts it goes on.
 
 1. **A character stands on its origin; attachments ask where its parts are.** Every character drawer (players and
    the game's people, the companion, ambient pals, the first-meeting flock) draws a standing character's feet

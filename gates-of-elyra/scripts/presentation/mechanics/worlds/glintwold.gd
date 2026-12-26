@@ -633,6 +633,10 @@ func place_action() -> Dictionary:
 	return {}
 
 
+func place_look() -> void:
+	_look_round()
+
+
 func place_use() -> void:
 	if _near_setting >= 0 and not _set.has(_near_setting) and _pick_glint() != "":
 		set_glint(_near_setting)

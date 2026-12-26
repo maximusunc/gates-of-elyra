@@ -40,6 +40,7 @@ func _init() -> void:
 	failures += TestPalSheets.run_all()
 	failures += TestFurnishRules.run_all()
 	failures += TestStrideClock.run_all()
+	failures += TestRedraws.run_all()
 	failures += TestLivePose.run_all()
 	failures += TestRestPose.run_all()
 	failures += TestPlayerBody.run_all()

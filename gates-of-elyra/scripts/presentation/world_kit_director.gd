@@ -36,5 +36,10 @@ func place_action() -> Dictionary:
 	return {}
 
 
+## Work out again, now, whether we're still by whatever place_action offers (FishingDirector.places).
+func place_look() -> void:
+	pass
+
+
 func place_use() -> void:
 	pass

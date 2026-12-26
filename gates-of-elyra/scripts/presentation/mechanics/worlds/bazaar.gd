@@ -198,6 +198,10 @@ func place_action() -> Dictionary:
 	return market.place_action()
 
 
+func place_look() -> void:
+	_refresh_action()
+
+
 func place_use() -> void:
 	market.place_use()
 

@@ -579,6 +579,11 @@ func place_action() -> Dictionary:
 	return {}
 
 
+func place_look() -> void:
+	if _near_star and kit.player.position.distance_to(_star_entry["pos"]) > float(_star.get("reach", 56.0)):
+		_near_star = false
+
+
 func place_use() -> void:
 	take_star()
 

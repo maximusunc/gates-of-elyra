@@ -171,6 +171,11 @@ func place_action() -> Dictionary:
 	return { "verb": _verb, "icon": _icon, "rank": 1 }
 
 
+func place_look() -> void:
+	if _round != null:
+		_ask(false)
+
+
 func place_use() -> void:
 	if _round == null:
 		return

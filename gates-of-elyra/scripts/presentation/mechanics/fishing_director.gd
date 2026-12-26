@@ -40,9 +40,14 @@ var items: ItemsDirector = null
 ## place_action() -> { verb, icon, rank } ({} for none here; cheap, it's asked every frame) and place_use().
 ## The highest rank wins. An item that can act right now (a cast that would land, a tree to chop, a line out)
 ## comes first; otherwise the place's action takes the button.
+## Most places only look round a few times a second, so walking away would leave their action up behind you. One that
+## does also has place_look(): work out again, now, whether you're still by it. Only the one with the button is asked,
+## as you move (so: cheap, and nothing but that answer).
 var places: Array = []
 var _place: Dictionary = {}        # the place action on the button right now ({} if the item has it)
 var _place_owner: Object = null
+const PLACE_MOVE := 4.0            # px you move before the place with the button is asked to look again
+var _place_pos := Vector2.INF
 var _last_lands := false           # the rod's last "would a cast land?" (so a place doesn't push it aside)
 
 var _host: Node
@@ -437,7 +442,7 @@ func _refresh_bar() -> void:
 	_hotbar.set_slots(shown)
 	_hotbar.set_selected(_selected)
 	var item := _selected_item()
-	_use.set_item(String(item.get("key", "")), String(item.get("kind", "")), item.get("color", Color(0.8, 0.84, 0.88)))
+	_show_item(item)
 	# The rod (or the lantern) is in your hand while it's the selected item.
 	var rod_held := RodStyle.is_rod_item(item)
 	_rod.set_rod(String(item.get("key", "")) if rod_held else ROD_KEY)
@@ -463,9 +468,9 @@ func _refresh_use() -> void:
 	if _refresh_place():
 		return
 	var item := _selected_item()
+	_show_item(item)   # (a place may have had its own picture there)
 	if item.is_empty():
-		_use.set_item("", "", Color.WHITE)   # an empty hand: nothing to use
-		_use.set_ready(false)
+		_use.set_ready(false)   # an empty hand: nothing to use
 		_use.set_verb("")
 		_invalidate_ready()
 		return
@@ -513,10 +518,19 @@ func _refresh_use() -> void:
 	_use.set_verb("Cast" if lands else ("Find water" if _allowed else "No fishing here"))
 
 
+## The selected item's own picture on the button ({}: nothing in hand, and it hides).
+func _show_item(item: Dictionary) -> void:
+	_use.set_item(String(item.get("key", "")), String(item.get("kind", "")), item.get("color", Color(0.8, 0.84, 0.88)))
+
+
 ## PLACE ACTIONS: put the best place action on the button, unless what's in your hand can act right now. True
 ## when the place has the button. (An action marked `last` is only for when nothing in your hand can act: things that step aside
 ## for a seat or a shop don't for it.)
 func _refresh_place() -> bool:
+	if is_instance_valid(_place_owner) and _player.position.distance_squared_to(_place_pos) > PLACE_MOVE * PLACE_MOVE:
+		_place_pos = _player.position
+		if _place_owner.has_method("place_look"):
+			_place_owner.place_look()
 	var best: Dictionary = {}
 	var owner: Object = null
 	for p in places:

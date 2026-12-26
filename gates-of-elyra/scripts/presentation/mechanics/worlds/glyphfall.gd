@@ -829,6 +829,10 @@ func place_action() -> Dictionary:
 	return {}
 
 
+func place_look() -> void:
+	_update_room()
+
+
 func place_use() -> void:
 	if _near_struck >= 0 and not _stets.has(_near_struck) and not _sent_stet.has(_near_struck):
 		_say_stet(_near_struck)

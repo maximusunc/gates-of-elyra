@@ -599,6 +599,11 @@ func place_action() -> Dictionary:
 	return { "verb": _action["verb"], "icon": _action["icon"], "rank": _action["rank"] }
 
 
+func place_look() -> void:
+	_bottles.look(now_ms(), _level, _tide, _field)
+	_refresh_action()
+
+
 func place_use() -> void:
 	match String(_action.get("kind", "")):
 		"castle":

@@ -229,6 +229,13 @@ handheld orientation settings, not this snippet. Edit the snippet in the `Web` p
 (Godot editor → *Project → Export → Web → Options → HTML → Head Include*, or the
 `html/head_include=` line in the cfg) if you want to tweak the overlay copy or logic.
 
+## How many dots it draws
+
+The page tells the engine that a screen has at most **2 dots to a point** (`devicePixelRatio`), whatever it really has.
+A phone has 3, which is 2.25 times as many dots to draw, 60 times a second, for a picture that looks very nearly the same;
+drawing fewer keeps the phone cooler. It's `MOST` in `gates-of-elyra/tools/loading/shell_template.html` (then re-run
+`tools/gen_loading.py`). Desktop screens, at 1 or 2, look exactly as they did. It's web-only: a native build draws every dot.
+
 ## Notes / gotchas
 
 - **First-load size.** Up front a player gets the `.wasm` engine (37.7 MB, 9.4 MB gzipped, and by far the

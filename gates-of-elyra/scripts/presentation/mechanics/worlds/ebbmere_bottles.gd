@@ -150,6 +150,12 @@ func _holding() -> int:
 	return 0
 
 
+## Still at the water's edge? (Ebbmere's place_look.)
+func look(now: int, level: float, tide: Dictionary, field: TideField) -> void:
+	if _can_send:
+		_can_send = _check_send(now, level, tide, field)
+
+
 func _check_send(now: int, level: float, tide: Dictionary, field: TideField) -> bool:
 	if field == null or field.is_empty() or _holding() <= 0:
 		return false

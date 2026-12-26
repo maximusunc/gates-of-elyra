@@ -92,6 +92,12 @@ func _draw_card_slices() -> void:
 
 var _time := 0.0
 
+# What it was last drawn with (looks_different).
+const SWAY_STEP := 0.2      # px a crown has to have moved to be worth drawing again
+var _drawn_sway := INF
+var _drawn_inside := false
+var _drawn_yaw := 0.0
+
 # Home building: a tree can be chopped down (HarvestDirector). It topples, a puff of leaves, and leaves a
 # stump, until it grows back up out of it. `felled` is the shared truth (the server's); the rest is animation,
 # timed on this tree's own clock (set_time).
@@ -158,7 +164,7 @@ static func _ends_of(t: Texture2D, row: int) -> PackedInt32Array:
 ## shared `_time` sways them all out of lockstep exactly as before.
 func set_time(t: float) -> void:
 	_time = t
-	if animates():
+	if animates() and looks_different():
 		queue_redraw()
 
 
@@ -168,6 +174,24 @@ func animates() -> bool:
 	if sway_gain != 0.0 or glow_radius > 0.0 or not float_cfg.is_empty():
 		return true
 	return _time - maxf(_fell_at, maxf(_grow_at, _shake_at)) < 10.0
+
+
+## Whether drawing it again would show anything new. The wind moves a crown a few px a second at most, so most frames
+## would draw it just where it was; a wood of a few hundred trees spent more time on that than on anything else. (A
+## glow's breathing, a hover, or a fell / regrow / shake playing is drawn every frame.) Remembers what it said yes to.
+func looks_different() -> bool:
+	if glow_radius > 0.0 or not float_cfg.is_empty() or _time - maxf(_fell_at, maxf(_grow_at, _shake_at)) < 10.0:
+		return true
+	var s := _sway(1.4 * sway_gain if is_great else sway_gain)
+	# seen from inside, a thing drawn from several sides turns with the view, and shadows lie on the ground instead
+	var inside := PerspectiveView.active != null
+	var yaw := PerspectiveView.view_yaw if back_tex != null or not angle_frames.is_empty() else 0.0
+	if absf(s - _drawn_sway) < SWAY_STEP and inside == _drawn_inside and yaw == _drawn_yaw:
+		return false
+	_drawn_sway = s
+	_drawn_inside = inside
+	_drawn_yaw = yaw
+	return true
 
 
 ## Whether a body standing with its feet at `p` is behind this crown: north of the trunk's foot and inside the

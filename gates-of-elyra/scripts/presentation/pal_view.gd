@@ -297,6 +297,8 @@ static func posed(sheet: Dictionary, pose: String) -> Dictionary:
 ## A world's NATIVE creatures ("form": false — Nocthollow's) are pals only, never forms: the companion
 ## stays the familiar animal it is, a visitor on another planet like you.
 static func available_forms() -> Array:
+	if not _forms.is_empty():
+		return _forms.duplicate(true)
 	var out: Array = []
 	var species: Dictionary = registry().get("species", {})
 	for sp in species:
@@ -308,7 +310,12 @@ static func available_forms() -> Array:
 			n += 1
 		if n > 0:
 			out.append({ "species": String(sp), "variants": n })
-	return out
+	_forms = out
+	return out.duplicate(true)
+
+
+# Found once: looking for every sheet is slow, and the HUD asks each frame.
+static var _forms: Array = []
 
 
 var _seeded := false
@@ -422,7 +429,22 @@ func _process(delta: float) -> void:
 	if _temperament == "shy" and _react > 0.0:
 		away = (position - _notice_pos).normalized() * SHY_BACKOFF * _react
 	_shy_off = _shy_off.lerp(away, 1.0 - exp(-REACT_RATE * delta))
-	queue_redraw()
+	if _in_view():
+		queue_redraw()
+
+
+# What the camera sees, worked out once a frame for all of them.
+static var _view := Rect2()
+static var _view_frame := -1
+
+
+## Whether it could be seen: off screen it's moved along but not drawn. (With no camera to go by, it always is.)
+func _in_view() -> bool:
+	var f := Engine.get_process_frames()
+	if f != _view_frame:
+		_view_frame = f
+		_view = ViewCull.visible_world_rect(self, 96.0)
+	return not _view.has_area() or _view.has_point(position)
 
 
 func _draw() -> void:

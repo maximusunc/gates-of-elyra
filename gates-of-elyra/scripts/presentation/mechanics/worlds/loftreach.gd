@@ -642,6 +642,11 @@ func _tuft_action() -> Dictionary:
 	return { "verb": "Take", "icon": "lr_cloudwool", "rank": 1 }
 
 
+func place_look() -> void:
+	if _kites != null:
+		_kites._tick()
+
+
 func place_use() -> void:
 	if _use_kites and _kites != null:
 		_kites.place_use()
