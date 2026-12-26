@@ -40,6 +40,16 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## The Vale: style samples (2026-12-26, NOT decided)
+
+Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.
+Nothing in the Vale is changed until one is chosen. Pictures in `docs/worlds/shots/vale/styles/`, drawn by `tools/vale_styles/`:
+
+1. **Painted storybook:** opaque gouache, leaves put on dab by dab, coloured pencil lines, bare paper at the edge of the page.
+2. **Felted wool:** everything a little needle-felted model, with real fibres.
+3. **Paper pop-up:** cut sheets standing up in layers, the pond cut down into the page.
+4. **Daylight oils:** thick paint in strong sun and cool shade.
+
 ## How Underroot does it (a pattern for the next)
 
 1. **Art at three texels a game px** (`@3x` files, `HiArt`): one texel a pixel on a 1080p screen. Drawn at a third of its

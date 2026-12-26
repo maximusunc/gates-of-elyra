@@ -1,0 +1,9 @@
+# The Vale's style samples
+
+What drew `docs/worlds/shots/vale/styles/` (see "The Vale: style samples" in `docs/world-mediums-design.md`). Samples to choose from, not game art.
+Needs `pip install bpy OpenEXR scipy numpy pillow opencv-python-headless`. Each writes into the folder you run it from.
+
+- `python scene.py page 0.8334 6`, then `python gouache.py`: the painted storybook (`gouache.png`).
+- `python scene.py felt 0.8334 16`: felted wool (`felt.png`).
+- `python scene.py paper 0.8334 16`: the paper pop-up (`paper.png`).
+- `python scene.py oil 0.8334 16`, then `python ../bazaar_styles/paint.py oil.png oil_out.png`: thick daylight oils (`oil_out.png`).
