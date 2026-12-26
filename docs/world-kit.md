@@ -487,6 +487,9 @@ func on_entry(entry: Dictionary) -> bool:
 func place_action() -> Dictionary:
 	return {}      # { verb, icon, rank } when Use should be yours here (answer from a cache)
 
+func place_look() -> void:
+	pass           # work that answer out again now: asked as you walk while Use is yours, so it lets go when you leave
+
 func place_use() -> void:
 	pass
 

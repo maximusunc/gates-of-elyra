@@ -102,7 +102,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
-> the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). **Bottom-left:** the
+> the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). A place that lends it an action and only looks round now and then needs `place_look()`, so it lets go as you walk off (`FishingDirector.places`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar, which fades once it has been up long enough to read (`_show_hint`: about 18 characters a second, 3.5 to 14 s;
 > `HINT_STICKY` keeps a line, like Reconnecting…, until another replaces it). No bond readout anywhere: the bond is felt, not shown. Built from `HudTile` + `HudIcons` (line icons). **One-time names** (pure `HudTips`): once the companion is met and nothing is over the world, the column

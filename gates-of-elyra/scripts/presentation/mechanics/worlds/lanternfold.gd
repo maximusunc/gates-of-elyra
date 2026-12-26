@@ -210,10 +210,7 @@ func update(delta: float) -> void:
 
 ## The slow look: where we are (in the light, by the cart, by the lantern), whether the theatre has opened, the day.
 func _look_round() -> void:
-	var p := kit.player.position
-	_in_light = not _face.is_empty() and ShadowCast.in_cone(_face, _lantern, p)
-	_near_cart = not _cart_entry.is_empty() and p.distance_to(_cart_entry["pos"]) <= float(_slides.get("cart_reach", 56.0))
-	_near_lantern = p.distance_to(_lantern) <= float(_slides.get("lantern_reach", 64.0))
+	place_look()
 	var day := kit.today()
 	var open: bool = _shadow != null and _shadow.has_method("mural_complete") and bool(_shadow.mural_complete())
 	if day != _day or open != _open:
@@ -679,6 +676,13 @@ func place_action() -> Dictionary:
 	if _in_light and not _holding:
 		return { "verb": String(_keep.get("verb", "Hold still")), "icon": "lantern", "rank": 1 }
 	return {}
+
+
+func place_look() -> void:
+	var p := kit.player.position
+	_in_light = not _face.is_empty() and ShadowCast.in_cone(_face, _lantern, p)
+	_near_cart = not _cart_entry.is_empty() and p.distance_to(_cart_entry["pos"]) <= float(_slides.get("cart_reach", 56.0))
+	_near_lantern = p.distance_to(_lantern) <= float(_slides.get("lantern_reach", 64.0))
 
 
 func place_use() -> void:

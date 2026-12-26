@@ -444,8 +444,12 @@ func _update_lines(dt: float) -> void:
 		if int(_line_state[slug]["until"]) <= now:
 			_line_state.erase(slug)
 			_push_lines()
-	_near_slot = OhMachine.nearest_slot(_feet(kit.player), panel, float(_out_cfg.get("spacing", 24.0)), _slots.size(),
-		float(_out_cfg.get("reach", 20.0)))
+	_look_slot()
+
+
+func _look_slot() -> void:
+	_near_slot = OhMachine.nearest_slot(_feet(kit.player), _vec(_out_cfg.get("panel", [0, 0])), float(_out_cfg.get("spacing", 24.0)),
+		_slots.size(), float(_out_cfg.get("reach", 20.0)))
 
 
 func _line_lore(i: int) -> String:
@@ -697,6 +701,14 @@ func _refresh_action() -> void:
 
 func place_action() -> Dictionary:
 	return _action
+
+
+func place_look() -> void:
+	if _lines != null:
+		_look_slot()
+	if _in_draft and _pen == "":   # (with the pen down, _update_draft lifts it first)
+		_in_draft = _draft_rect().grow(4.0).has_point(_feet(kit.player))
+	_refresh_action()
 
 
 func place_use() -> void:

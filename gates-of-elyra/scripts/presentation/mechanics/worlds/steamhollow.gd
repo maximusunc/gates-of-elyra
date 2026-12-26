@@ -241,7 +241,7 @@ func look_round() -> void:
 	_pick_hearing(p)
 	var lf: Dictionary = _cfg.get("lamp_fog", {})
 	_lamp_near = SteamAlmanac.nearest(_lamp_pos, p, float(lf.get("within", 560.0)), int(lf.get("max", 4)))
-	_bell_near = p.distance_to(_bell_at) <= float(_bell_cfg.get("reach", 50.0))
+	place_look()
 	_lost_out = _lost_guide != null and not DailyFindDirector.had_today("steamhollow", String(_lost_cfg.get("find", "lost_bell")), _day)
 	_lost_on = _lost_out and Net.has_discovery(_secret_id)
 	_since_notice += STEP
@@ -605,6 +605,10 @@ func place_action() -> Dictionary:
 	if _bell_near and not _bell_cfg.is_empty() and not kit.player.is_sitting():
 		return { "verb": String(_bell_cfg.get("prompt", "Ring")), "icon": "sh_glass_bell", "rank": 1 }
 	return {}
+
+
+func place_look() -> void:
+	_bell_near = kit.player.position.distance_to(_bell_at) <= float(_bell_cfg.get("reach", 50.0))
 
 
 func place_use() -> void:

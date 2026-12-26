@@ -514,6 +514,11 @@ func place_action() -> Dictionary:
 	return { "verb": "Stack", "icon": "ur_pebble", "rank": 3 }
 
 
+func place_look() -> void:
+	if _garden != null:
+		_garden.place_look()
+
+
 func place_use() -> void:
 	if _garden != null:
 		_garden.place_use()

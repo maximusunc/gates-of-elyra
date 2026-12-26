@@ -266,6 +266,15 @@ func place_action() -> Dictionary:
 	return { "verb": f["verb"], "icon": f["icon"], "rank": 1 }
 
 
+func place_look() -> void:
+	if _near < 0 or _near >= _live.size():
+		return
+	var l: Dictionary = _live[_near]
+	if kit.player.position.distance_to((l["entry"] as Dictionary)["pos"]) > float(_finds[int(l["find"])]["reach"]) - 6.0:
+		_near = -1
+		_asked_at = Vector2.INF   # (a step back may bring it into reach again)
+
+
 func place_use() -> void:
 	if _near >= 0 and _near < _live.size():
 		_claim(_live[_near])

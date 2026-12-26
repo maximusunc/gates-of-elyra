@@ -186,6 +186,11 @@ func place_action() -> Dictionary:
 	return { "verb": "Plant", "icon": "sprout", "rank": 2 }
 
 
+func place_look() -> void:
+	if _garden != null:
+		_ask(false)
+
+
 func place_use() -> void:
 	if _garden == null:
 		return

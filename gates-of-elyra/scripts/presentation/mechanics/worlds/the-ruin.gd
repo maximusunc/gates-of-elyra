@@ -1056,6 +1056,10 @@ func place_action() -> Dictionary:
 	return _action
 
 
+func place_look() -> void:
+	_action = _work_out_action()
+
+
 func place_use() -> void:
 	match String(_action.get("do", "")):
 		"flame":
