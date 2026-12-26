@@ -4,7 +4,7 @@ render_mode unshaded, blend_disabled;
 // comes out at 3 texels a game px. Each of its own colours becomes one flat colour, with one flat, cooler shade on the side
 // away from the sun; a thin line parts one colour from the next, and a heavier one goes all the way round. The silhouette,
 // the pose, the clothes and their colours are the sheet's own; the light of the hour is laid over it as it's drawn
-// (mechanics/worlds/bazaar_lane.gd).
+// (mechanics/worlds/bazaar.gd).
 
 uniform sampler2D src : filter_nearest;
 uniform vec2 src_origin = vec2(0.0);

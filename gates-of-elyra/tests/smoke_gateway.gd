@@ -113,7 +113,7 @@ func _process(_delta: float) -> bool:
 
 	# WorldRouter: the trip home after a gateway journey lands at the gateway, once.
 	router.gateway_departure = { "world": router.VALE_ID, "portal": router.HUB_GATEWAY_ID }
-	fails += _check(router.resolve_arrival(router.BAZAAR_ID, "bazaar_entry") == "bazaar_entry", "a trip elsewhere keeps its own arrival")
+	fails += _check(router.resolve_arrival(router.BAZAAR_ID, "bazaar_way_home") == "bazaar_way_home", "a trip elsewhere keeps its own arrival")
 	fails += _check(router.resolve_arrival(router.VALE_ID, "vale_ruin_portal") == router.HUB_GATEWAY_ID, "the trip home arrives at the gateway we left from")
 	fails += _check(router.resolve_arrival(router.VALE_ID, "vale_ruin_portal") == "vale_ruin_portal", "…only once")
 	router.gateway_departure = {}

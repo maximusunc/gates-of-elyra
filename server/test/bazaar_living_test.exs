@@ -44,6 +44,12 @@ defmodule Server.BazaarLivingTest do
   defp a_stall, do: hd(core()["bazaar"]["stalls"])
   defp a_pitch(i), do: Enum.at(core()["bazaar"]["pitches"]["stalls"], i)
 
+  # The Bazaar's clock, set to `ms` for this test.
+  defp at_ms(ms) do
+    Application.put_env(:server, Bazaar, shift_ms: ms - System.system_time(:millisecond))
+    on_exit(fn -> Application.delete_env(:server, Bazaar) end)
+  end
+
   # the other worlds' own items, as the seed would have made them
   defp seed_items(worlds) do
     for {_slug, c} <- Server.Seeds.seed_cores(), c["world_id"] in worlds,
@@ -61,25 +67,20 @@ defmodule Server.BazaarLivingTest do
       assert Server.WorldHook.for_core(core()) == Bazaar
     end
 
-    test "the market itself is untouched: one fishmonger, one tinker, one carpenter, the dye shop" do
-      props = core()["props"]
-      assert Enum.count(props, &(&1["buys"] == "fish")) == 1
-      assert Enum.count(props, &(&1["crafts"] == true)) == 1
-      assert Enum.count(props, &(&1["builds"] == "house")) == 1
-      assert Enum.any?(props, &(&1["type"] == "shopkeeper"))
-      ids = MapSet.new(Enum.map(core()["bazaar"]["stalls"], & &1["id"]))
-      for p <- props, p["type"] in ~w(fish_stall tinker_stall carpenter_stall), do: refute(MapSet.member?(ids, p["id"]))
+    test "every shop has its goods to call out, and its keeper their words" do
+      b = core()["bazaar"]
+      shops = Enum.map(core()["shops"], & &1["id"])
+      assert length(shops) == 16
+      assert Enum.sort(Enum.map(b["stalls"], & &1["id"])) == Enum.sort(shops)
+      for s <- b["stalls"], do: assert(Map.has_key?(b["goods"], s["goods"]), s["id"])
+      for id <- shops, do: assert(%{"home" => [_ | _], "out" => [_ | _], "back" => <<_, _::binary>>} = b["people"][id])
     end
 
-    test "minded stalls each have goods, and the four empty ones are the pitches" do
-      b = core()["bazaar"]
-      assert length(b["stalls"]) >= 40
-      for s <- b["stalls"], do: assert(Map.has_key?(b["goods"], s["goods"]), s["id"])
-      assert length(b["pitches"]["stalls"]) == 4
-      for p <- b["pitches"]["stalls"] do
-        prop = Enum.find(core()["props"], &(&1["id"] == p["id"]))
-        assert prop["label"] == "an empty pitch"
-      end
+    test "the pitches stand where their pictures do" do
+      pitches = core()["bazaar"]["pitches"]["stalls"]
+      assert length(pitches) == 4
+      props = MapSet.new(core()["props"], & &1["id"])
+      for p <- pitches, do: assert(MapSet.member?(props, p["id"]))
     end
 
     test "the twins: the client's vectors" do
@@ -113,7 +114,7 @@ defmodule Server.BazaarLivingTest do
     end
   end
 
-  describe "the keepers and the pedlar (the seed)" do
+  describe "the pedlar (the seed)" do
     test "the pedlar's days and roads (shared vector with tests/test_bz_almanac.gd)" do
       p = %{"every" => 4, "salt" => 1447, "roads" => [%{"stock" => ["bz_a", "bz_b"]}, %{"stock" => ["bz_c"]}, %{"stock" => ["bz_d", "bz_e", "bz_f"]}]}
       assert Enum.map([20793, 20794, 20799, 20800, 20806, 20810, 20811], &Bazaar.pedlar_road(&1, p)) == [-1, 2, 0, 2, 0, 1, -1]
@@ -133,21 +134,12 @@ defmodule Server.BazaarLivingTest do
       assert Enum.all?(p["prices"], fn {_k, v} -> v in 8..18 end)
       assert {:ok, _} = Server.WorldItems.check_unique(Server.Seeds.seed_cores())
     end
-
-    test "the keepers: twelve rounds, every walk inside one round of the shared clock" do
-      k = core()["bazaar"]["keepers"]
-      assert length(k["keepers"]) == 12
-      assert map_size(k["names"]) == 49
-      for kp <- k["keepers"], b <- kp["beats"], do: assert(b["at"] >= 0 and b["at"] < k["cycle_s"] and length(b["path"]) >= 2)
-      # the trade keepers are among them, and their stalls are still where the trade is
-      ids = MapSet.new(k["keepers"], & &1["id"])
-      trade = for p <- core()["props"], p["buys"] == "fish" or p["crafts"] == true or p["builds"] == "house" or p["type"] == "shopkeeper", do: p["id"]
-      assert Enum.all?(trade, &MapSet.member?(ids, &1))
-    end
   end
 
   describe "the channel" do
     test "calling out: a crowd for everyone, bigger with two voices; thanked once a UTC day" do
+      # (a market day, when no keeper steps out)
+      at_ms(20_792 * 86_400_000 + 3_600_000)
       w = seed_copy()
       st = a_stall()
       s1 = join_world("bz-cry-1", w)
@@ -192,14 +184,25 @@ defmodule Server.BazaarLivingTest do
       _ = uid2
     end
 
+    test "a shop with nobody in it isn't called out for" do
+      day = 20_794 * 86_400_000
+      gone = Enum.find(0..86_399//5, &Server.KeeperRounds.out?(core(), "tea", day + &1 * 1000))
+      at_ms(day + gone * 1000)
+      w = seed_copy()
+      s1 = join_world("bz-cry-out", w)
+      tea = Enum.find(core()["bazaar"]["stalls"], &(&1["id"] == "tea"))
+      stand(s1, tea["holder_at"])
+      push(s1, "w:cry", %{"stall" => "tea"})
+      assert_push "w:cry_refused", %{reason: "keeper_out"}
+    end
+
     test "the pedlar: on her day, her curios for coins, one each, ledgered; gone on other days" do
       seed_items(["bazaar"])
       p = core()["bazaar"]["pedlar"]
       today = Server.DayClock.today()
       on = Enum.find(today..(today + 8), &(Bazaar.pedlar_road(&1, p) >= 0))
       off = Enum.find(today..(today + 8), &(Bazaar.pedlar_road(&1, p) < 0))
-      shift_to = fn day -> Application.put_env(:server, Bazaar, shift_ms: day * 86_400_000 + 3_600_000 - System.system_time(:millisecond)) end
-      on_exit(fn -> Application.delete_env(:server, Bazaar) end)
+      shift_to = fn day -> at_ms(day * 86_400_000 + 3_600_000) end
       shift_to.(on)
       stock = Bazaar.pedlar_stock(on, p)
       assert length(stock) == 3
@@ -214,8 +217,8 @@ defmodule Server.BazaarLivingTest do
 
       [k1, k2 | _] = stock
       price = p["prices"][k1]
-      # from across the square: walk up to her
-      stand(s1, [600, 400])
+      # from another terrace: walk up to her
+      stand(s1, [0, -420])
       push(s1, "w:pedlar_buy", %{"key" => k1})
       assert_push "w:pedlar_refused", %{reason: "away"}
       stand(s1, p["at"])

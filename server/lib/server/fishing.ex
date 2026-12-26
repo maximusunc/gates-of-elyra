@@ -73,7 +73,7 @@ defmodule Server.Fishing do
   # At least this long between two casts, so a client can't spray casts at the server.
   @min_cast_gap_ms 1_000
 
-  # How near the rod's post (or the fish buyer) you must stand to take the rod (or sell).
+  # How near the rod's post you must stand to take the rod.
   @post_reach 90.0
 
   @doc "The starter rod's item definition id."
@@ -184,15 +184,6 @@ defmodule Server.Fishing do
   """
   @spec at_rod_post?(map() | nil, list() | nil) :: boolean()
   def at_rod_post?(core, pos), do: near_prop?(core, pos, "gives", "rod")
-
-  @doc """
-  Whether `pos` is at a stall that buys catches (`"buys": "fish"`): the fish buyer in the bazaar.
-  """
-  @spec at_fish_buyer?(map() | nil, list() | nil) :: boolean()
-  def at_fish_buyer?(core, pos), do: near_prop?(core, pos, "buys", "fish")
-
-  @doc "What the fish buyer buys: common fish and reeled-up materials (never rare fish, which are kept)."
-  def buyer_categories, do: ["fish", "material"]
 
   # Whether `pos` is within reach of a prop whose `key` is `value`.
   defp near_prop?(core, [x, y], key, value) when is_map(core) and is_number(x) and is_number(y) do

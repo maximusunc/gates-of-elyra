@@ -8,9 +8,7 @@ defmodule Server.Furnish do
   transaction through `Server.Economy`, as the fish tank does (`Server.Tank`). Every change first locks the home's
   row, so two asks at once can't use one piece twice.
 
-  A house started BEFORE furnishing has no `"placed"` on its record: it keeps today's furniture, the carpenter's
-  plain set (each spot's `legacy`), as pieces of its owner's. A house commissioned since starts with `"placed" => %{}`,
-  so the marker tells them apart for good (`ensure/1` writes it down the first time the home is seen).
+  A house starts with nothing but its fixtures: everything else is bought or made.
 
   Two spots have something of their own inside: the tank's (a great tank holds six fish: `Server.Tank`) and the glass
   garden's, which holds up to `attrs.capacity` rare winged things, put in and taken out like fish.
@@ -23,15 +21,10 @@ defmodule Server.Furnish do
   @doc "The house's spots, as the template names them."
   def spots(template \\ HomeWorld.template()), do: get_in(template, ["house", "spots"]) || []
 
-  @doc "What stands where on a house record: `%{spot_id => item_def_id}`. An older house's is the plain set. Pure."
-  @spec placed(map() | nil, map()) :: %{String.t() => integer()}
-  def placed(%{"placed" => placed}, _template) when is_map(placed), do: placed
-  def placed(house, template) when is_map(house), do: legacy(template)
-  def placed(_none, _template), do: %{}
-
-  defp legacy(template) do
-    for %{"id" => spot, "legacy" => key} <- spots(template), into: %{}, do: {spot, Catalog.id(key)}
-  end
+  @doc "What stands where on a house record: `%{spot_id => item_def_id}`. Pure."
+  @spec placed(map() | nil) :: %{String.t() => integer()}
+  def placed(%{"placed" => placed}) when is_map(placed), do: placed
+  def placed(_none), do: %{}
 
   @doc "The rare wings in the glass garden: definition ids, in the order they went in."
   def wings(%{"wings" => w}) when is_list(w), do: w
@@ -59,16 +52,6 @@ defmodule Server.Furnish do
         _ -> nil
       end
     end)
-  end
-
-  @doc "Write the plain set down for a house from before furnishing. Safe to call any number of times."
-  @spec ensure(Ecto.UUID.t()) :: :ok
-  def ensure(owner_id) do
-    case Homes.get(owner_id).house do
-      %{"placed" => _} -> :ok
-      nil -> :ok
-      _ -> transaction(owner_id, fn _house, _template -> :ok end) && :ok
-    end
   end
 
   @doc """
@@ -130,7 +113,7 @@ defmodule Server.Furnish do
   """
   def lock(owner_id), do: Repo.one(from(h in Home, where: h.owner_id == ^owner_id, lock: "FOR UPDATE"))
 
-  # A change to a built house: the row locked, an older house's plain set written down first.
+  # A change to a built house, with its row locked.
   defp transaction(owner_id, change) do
     Repo.transaction(fn ->
       template = HomeWorld.template()
@@ -143,10 +126,7 @@ defmodule Server.Furnish do
         _ -> Repo.rollback(:no_house)
       end
 
-      house =
-        if is_map(house["placed"]), do: house, else: save(owner_id, Map.put(house, "placed", legacy(template)))
-
-      change.(house, template)
+      change.(Map.put(house, "placed", placed(house)), template)
     end)
   end
 

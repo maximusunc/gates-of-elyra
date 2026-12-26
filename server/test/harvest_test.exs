@@ -101,7 +101,7 @@ defmodule Server.HarvestTest do
       {:ok, _} = Economy.grant_stack(uid, 242, 3)
       {:ok, _} = Economy.grant_stack(uid, Harvest.stone_id(), 2)
       coins = Economy.balance(uid, "coins")
-      assert {:ok, %{item_def_id: 11, name: "Axe", balance: ^coins}} = Crafting.craft(uid, "axe")
+      assert {:ok, %{key: "axe", name: "Axe", balance: ^coins}} = Server.Shops.buy(uid, Server.Shops.get("tinker"), "axe")
       assert Economy.owned_quantity(uid, Harvest.axe_id()) == 1
 
       assert Economy.owned_quantity(uid, 242) == 0 and
@@ -113,16 +113,10 @@ defmodule Server.HarvestTest do
     test "one stone short makes nothing and takes nothing", %{uid: uid} do
       {:ok, _} = Economy.grant_stack(uid, 242, 3)
       {:ok, _} = Economy.grant_stack(uid, Harvest.stone_id(), 1)
-      assert {:error, :not_enough} = Crafting.craft(uid, "axe")
+      assert {:error, :not_enough} = Server.Shops.buy(uid, Server.Shops.get("tinker"), "axe")
 
       assert Economy.owned_quantity(uid, 242) == 3 and
                Economy.owned_quantity(uid, Harvest.stone_id()) == 1
-    end
-
-    test "the recipe as the client sees it names the axe and its makings" do
-      axe = Enum.find(Crafting.recipes_view(), &(&1.id == "axe"))
-      assert axe.makes.key == "axe" and axe.fee == 0
-      assert [%{key: "driftwood", quantity: 3}, %{key: "stone", quantity: 2}] = axe.needs
     end
   end
 end

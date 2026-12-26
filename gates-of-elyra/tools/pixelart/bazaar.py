@@ -1,14 +1,11 @@
 """
-Pixel art for THE BAZAAR's visiting pedlar (docs/worlds/bazaar.md, "The keepers and the pedlar").
+Pixel art for THE BAZAAR's visiting pedlar (docs/worlds/bazaar.md).
 
-  * barrow(): Nim's barrow, which stands in the square on the days she comes: a two-wheeled wooden cart under a striped
-    canopy on two poles, bundles and a rolled rug in it, a little lantern hung from the canopy's corner. Its foot (where
-    the wheels meet the ground) is at BARROW_FOOT.
   * the curios (items, 16 x 16): a brass compass, a painted fan, a salt star (the salt road); a felt mouse, a snow globe,
     a carved whistle (the snow road); a ship in a bottle, a pink conch, a woven star (the sea road).
 
 Every icon is an ASCII map (one character a pixel, '.' clear) with its own little palette, so it reads at a glance and
-re-running reproduces every pixel. Baked by gates-of-elyra/tools/gen_bazaar_art.py.
+re-running reproduces every pixel. Baked by gates-of-elyra/tools/gen_bazaar_curios.py.
 """
 
 from PIL import Image
@@ -233,76 +230,3 @@ def curio(key):
 
 
 ITEMS = {k: (lambda k=k: curio(k)) for k in MAPS}
-
-
-# ── the barrow ─────────────────────────────────────────────────────────────────────────────────────────────
-BARROW_W, BARROW_H = 56, 52
-BARROW_FOOT = (28, 49)
-
-
-def barrow():
-    img = Image.new("RGBA", (BARROW_W, BARROW_H), (0, 0, 0, 0))
-    px = img.load()
-
-    def rect(x0, y0, x1, y1, c):
-        for y in range(max(0, y0), min(BARROW_H, y1)):
-            for x in range(max(0, x0), min(BARROW_W, x1)):
-                px[x, y] = c
-
-    wood, wood_d, wood_l = _hex("8a5a34"), _hex("5a3a20"), _hex("b07a48")
-    # shadow
-    for y in range(44, 51):
-        for x in range(4, 52):
-            if ((x - 28) / 24.0) ** 2 + ((y - 47.5) / 3.6) ** 2 <= 1.0:
-                px[x, y] = (0, 0, 0, 60)
-    # poles
-    rect(9, 8, 11, 40, wood_d)
-    rect(45, 8, 47, 40, wood_d)
-    # the canopy: stripes, a scalloped hem
-    stripes = [_hex("c8463a"), _hex("f2e2c0")]
-    for x in range(4, 52):
-        c = stripes[(x // 4) % 2]
-        for y in range(4, 12):
-            px[x, y] = c
-        if (x // 4) % 2 == 0 or x % 4 in (1, 2):
-            px[x, 12] = c
-        px[x, 4] = _hex("7a2a24") if c == stripes[0] else _hex("c8b08a")
-    for x in range(4, 52):
-        px[x, 3] = OUT
-    # goods in the box: bundles, a rolled rug, a jar
-    rect(13, 22, 21, 30, _hex("6a7a9a"))
-    rect(13, 22, 21, 23, _hex("8a9aba"))
-    rect(22, 20, 31, 30, _hex("c8a050"))
-    rect(22, 20, 31, 21, _hex("e8c070"))
-    rect(25, 20, 27, 30, _hex("8a6a30"))
-    rect(32, 24, 44, 29, _hex("8a2a30"))
-    rect(32, 24, 44, 25, _hex("b04a48"))
-    for y in range(24, 29):
-        px[44, y] = _hex("f0e0b0")
-    rect(38, 19, 42, 24, _hex("5a9a8a"))
-    rect(39, 18, 41, 19, _hex("3a6a5a"))
-    # the box
-    rect(8, 29, 48, 38, wood)
-    rect(8, 29, 48, 30, wood_l)
-    rect(8, 37, 48, 38, wood_d)
-    for x in (16, 28, 40):
-        rect(x, 30, x + 1, 37, wood_d)
-    # wheels
-    for wx in (15, 41):
-        for y in range(36, 50):
-            for x in range(wx - 7, wx + 8):
-                d = ((x - wx) ** 2 + (y - 43) ** 2) ** 0.5
-                if 5.0 <= d <= 6.6:
-                    px[x, y] = wood_d
-                elif d < 1.4:
-                    px[x, y] = _hex("3a2a1a")
-                elif d < 5.0 and (x == wx or y == 43):
-                    px[x, y] = wood
-    # the handles, out to the right
-    rect(48, 31, 55, 33, wood_d)
-    # a lantern hung from the canopy's corner
-    rect(5, 13, 6, 16, OUT)
-    rect(3, 16, 8, 21, _hex("e8a040"))
-    rect(4, 17, 7, 20, _hex("fde6a0"))
-    rect(3, 21, 8, 22, OUT)
-    return img

@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool: go round every shop in THE NEW BAZAAR on a REAL dev server and have one of everything they sell made. Needs a running,
+## Dev tool: go round every shop in THE BAZAAR on a REAL dev server and have one of everything they sell made. Needs a running,
 ## seeded server with dev_tools on (MIX_ENV=dev has it), and connects as whoever user://player_id.json says, so give it a home of
 ## its own rather than spend your player's things:
 ##   XDG_DATA_HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 640x360x24" godot --path gates-of-elyra --resolution 640x360 \
@@ -48,7 +48,7 @@ func _on_bag(items: Array) -> void:
 
 func _on_connected() -> void:
 	var router := root.get_node("/root/WorldRouter")
-	router.current_world = WorldRouter.LANE_ID
+	router.current_world = WorldRouter.BAZAAR_ID
 	router.arrival_portal_id = ""
 	_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 	root.add_child(_world)
@@ -96,7 +96,7 @@ func _round() -> void:
 		await process_frame
 	await _pause(1.0)
 	await _fill()
-	for s: Dictionary in _world._spec["shops"] if "_spec" in _world else WorldData.load_json("res://tests/world_fixtures/bazaar_lane.json")["shops"]:
+	for s: Dictionary in _world._spec["shops"] if "_spec" in _world else WorldData.load_json("res://tests/world_fixtures/bazaar.json")["shops"]:
 		await _visit(s)
 	_over()
 

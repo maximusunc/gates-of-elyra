@@ -14,8 +14,7 @@ Two layers per prop, exactly like the trees split trunk/canopy:
     the portal). A prop with no digit chars has no tint layer; a prop that's ALL tint (a
     crystal) has a base layer holding only the outline.
 
-Animated bits -- a lantern's glow, a torch's flame, a shopkeeper's idle bob -- stay
-procedural in WorldArt (like the trees' sway); this bakes only the still silhouette.
+Animated bits -- a lantern's glow, a torch's flame -- stay procedural in WorldArt (like the trees' sway); this bakes only the still silhouette.
 
 Every map is validated for a rectangular grid at import time, so a miscounted row fails
 loudly ("crystal row 4: 13 cols") instead of baking corrupt art. No randomness.
@@ -357,22 +356,6 @@ def _b_notice_board(c):
     c.outline()
 
 
-def _b_shopkeeper(c):
-    # a friendly figure behind the counter: a tinted apron/robe body, a warm head + a little cap
-    skin = (0.92, 0.76, 0.62)
-    for y in range(11, 24):                       # apron body, widening toward the hem (tint)
-        half = 3 + (y - 11) // 3
-        for x in range(9 - half, 9 + half + 1):
-            role = "3" if x < 9 - half + 2 else ("1" if x > 9 + half - 2 else "2")
-            c.tint_px(x, y, role)
-    c.disc(9, 7, 3.1, lambda x, y, dx, dy: c.base_px(x, y, _shade(skin, dx, dy, 3)))   # head
-    for x in range(6, 13):                        # a little cap of the apron colour
-        c.base_px(x, 4, (0.50, 0.40, 0.30))
-    c.base_px(6, 5, (0.50, 0.40, 0.30))
-    c.base_px(12, 5, (0.50, 0.40, 0.30))
-    c.outline()
-
-
 def _b_column(c):
     # a stout stone stump with a jagged broken crown, and a toppled drum at its base (tint stone)
     x0, w = 4, 16
@@ -437,7 +420,6 @@ BUILDERS = {
     "signpost": _b_signpost,
     "crate": _b_crate,
     "notice_board": _b_notice_board,
-    "shopkeeper": _b_shopkeeper,
     "column": _b_column,
     "broken_pillar": _b_broken_pillar,
     "rubble_pile": _b_rubble_pile,
@@ -456,7 +438,6 @@ BUILDER_SIZE = {
     "signpost": (20, 21),
     "crate": (24, 26),
     "notice_board": (46, 42),
-    "shopkeeper": (19, 26),
     "column": (34, 35),
     "broken_pillar": (46, 18),
     "rubble_pile": (28, 20),

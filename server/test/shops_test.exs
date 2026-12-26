@@ -1,5 +1,5 @@
 defmodule Server.ShopsTest do
-  @moduledoc "The new Bazaar's shops (Server.Shops), its items (Server.Catalog), and when a keeper steps out (Server.KeeperRounds)."
+  @moduledoc "The Bazaar's shops (Server.Shops), its items (Server.Catalog), and when a keeper steps out (Server.KeeperRounds)."
   use Server.DataCase, async: true
 
   alias Server.{Accounts, Catalog, Economy, Hotbar, KeeperRounds, Shops, WorldItems}

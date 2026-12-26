@@ -280,7 +280,7 @@ defmodule Server.Economy do
   end
 
   @doc """
-  SELL `quantity` of an item back to the platform (a buyer's stall: the fish buyer in the bazaar), or all of
+  SELL `quantity` of an item back to the platform (`Server.Shops.sell/4`: the Bazaar's shops), or all of
   it with `:all`. In ONE transaction: the user's stacks of it are locked and drawn down (emptied stacks are
   removed), the price is minted to them in its currency, and both moves are ledgered under one
   `correlation_id`.

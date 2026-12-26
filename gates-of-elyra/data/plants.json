@@ -58,7 +58,7 @@
     "kinds": ["vale_oak", "vale_beech", "vale_willow", "vale_fir", "great_oak", "cedar"],
     "kinds_in": { "drifthallow": ["pine", "oak"] },
     "pines": ["pine", "vale_fir", "cedar", "dune_pine", "juniper"],
-    "worlds_off": ["thimblewick", "the-ruin", "farmeadow", "lingerlong", "ohmstead", "home", "bazaar_lane"]
+    "worlds_off": ["thimblewick", "the-ruin", "farmeadow", "lingerlong", "ohmstead", "home", "bazaar"]
   },
   "flowers": {
     "worlds_off": ["the-ruin"],

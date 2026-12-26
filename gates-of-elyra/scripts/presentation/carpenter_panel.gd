@@ -103,6 +103,6 @@ func _on_refused(reason: String) -> void:
 		"have_house":
 			host.show_hint("\"You've already got a house! One's plenty.\"")
 		"not_at_carpenter":
-			host.show_hint("Step up to the carpenter's stall.")
+			host.show_hint("Step up to the carpenter's shop.")
 		_:
 			host.show_hint("\"Hm, something's off. Try again?\"")

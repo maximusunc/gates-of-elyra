@@ -1,6 +1,6 @@
 # The shops kit
 
-The plumbing under the new Bazaar's 16 shops and everything they sell (`docs/bazaar-revamp-design.md`). It works in every world.
+The plumbing under the Bazaar's 16 shops and everything they sell (`docs/bazaar-revamp-design.md`). It works in every world.
 What an item *is* lives in data; what it *does* lives in one file on each side, found by name, so adding one never touches a
 shared list.
 

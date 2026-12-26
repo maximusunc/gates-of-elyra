@@ -1150,7 +1150,6 @@
             "fits": "table",
             "id": "kitchen_table",
             "label": "The kitchen table",
-            "legacy": "home_table",
             "look": [
               -188.0,
               -396
@@ -1185,7 +1184,6 @@
             "fits": "chairs",
             "id": "kitchen_chairs",
             "label": "Round the table",
-            "legacy": "home_chairs",
             "look": [
               -236.0,
               -382
@@ -1308,7 +1306,6 @@
             "fits": "rug",
             "id": "kitchen_rug",
             "label": "The kitchen floor",
-            "legacy": "home_rug",
             "look": [
               -130.0,
               -434
@@ -1331,7 +1328,6 @@
             "fits": "plant",
             "id": "kitchen_plant",
             "label": "The kitchen corner",
-            "legacy": "home_plant",
             "look": [
               -110.0,
               -342
@@ -1414,7 +1410,6 @@
             "fits": "window",
             "id": "kitchen_window",
             "label": "The kitchen window",
-            "legacy": "home_curtains",
             "look": [
               -240.0,
               -502
@@ -1435,7 +1430,6 @@
             "fits": "couch",
             "id": "living_couch",
             "label": "Facing the fire",
-            "legacy": "home_couch",
             "look": [
               0.0,
               -382
@@ -1503,7 +1497,6 @@
             "fits": "armchairs",
             "id": "living_armchairs",
             "label": "Either side of the fire",
-            "legacy": "home_armchairs",
             "look": [
               -66.0,
               -426
@@ -1586,7 +1579,6 @@
             "fits": "coffee_table",
             "id": "living_coffee_table",
             "label": "Before the fire",
-            "legacy": "home_coffee_table",
             "look": [
               0.0,
               -430
@@ -1621,7 +1613,6 @@
             "fits": "bookshelf",
             "id": "living_bookshelf",
             "label": "By the fireplace",
-            "legacy": "home_bookshelf",
             "look": [
               70.0,
               -510
@@ -1661,7 +1652,6 @@
             "fits": "rug",
             "id": "living_rug",
             "label": "The living room floor",
-            "legacy": "home_rug",
             "look": [
               -40.0,
               -466
@@ -1684,7 +1674,6 @@
             "fits": "lamp",
             "id": "living_lamp",
             "label": "By the couch",
-            "legacy": "home_lamp",
             "look": [
               -48.0,
               -392
@@ -1712,7 +1701,6 @@
             "fits": "plant",
             "id": "living_plant",
             "label": "The living room corner",
-            "legacy": "home_plant",
             "look": [
               72.0,
               -382
@@ -1740,7 +1728,6 @@
             "fits": "wall",
             "id": "living_wall_left",
             "label": "The wall by the tank",
-            "legacy": "home_painting",
             "look": [
               -80.0,
               -498
@@ -1762,7 +1749,6 @@
             "fits": "wall",
             "id": "living_wall_right",
             "label": "The wall by the hearth",
-            "legacy": "home_painting",
             "look": [
               42.0,
               -502
@@ -1784,7 +1770,6 @@
             "fits": "bed",
             "id": "bed",
             "label": "The bed",
-            "legacy": "home_bed",
             "look": [
               140.0,
               -450
@@ -1836,7 +1821,6 @@
             "fits": "nightstands",
             "id": "bedroom_nightstands",
             "label": "Beside the bed",
-            "legacy": "home_nightstands",
             "look": [
               133.0,
               -506
@@ -1884,7 +1868,6 @@
             "fits": "wardrobe",
             "id": "bedroom_wardrobe",
             "label": "The bedroom corner",
-            "legacy": "home_wardrobe",
             "look": [
               246.0,
               -508
@@ -1924,7 +1907,6 @@
             "fits": "rug",
             "id": "bedroom_rug",
             "label": "The bedroom floor",
-            "legacy": "home_rug",
             "look": [
               146.0,
               -402
@@ -1947,7 +1929,6 @@
             "fits": "plant",
             "id": "bedroom_plant",
             "label": "The far corner",
-            "legacy": "home_plant",
             "look": [
               234.0,
               -346
@@ -2029,7 +2010,6 @@
             "fits": "wall",
             "id": "bedroom_wall",
             "label": "The bedroom wall",
-            "legacy": "home_painting",
             "look": [
               110.0,
               -502
@@ -2051,7 +2031,6 @@
             "fits": "window",
             "id": "bedroom_window",
             "label": "The bedroom window",
-            "legacy": "home_curtains",
             "look": [
               132.0,
               -484
@@ -2252,7 +2231,7 @@
             ]
           }
         ],
-        "started_at": 1798236786616,
+        "started_at": 1798247425785,
         "state": "built",
         "tank": [
           -56.0,

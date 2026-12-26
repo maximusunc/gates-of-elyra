@@ -34,7 +34,7 @@ defmodule Server.HomeHouseTest do
       spots: Keyword.get(opts, :spots, 3),
       keepsakes: Keyword.get(opts, :keepsakes, []),
       cards: cards,
-      house: if(house_state == :none, do: nil, else: %{"started_at" => @t0}),
+      house: if(house_state == :none, do: nil, else: Map.merge(%{"started_at" => @t0}, Keyword.get(opts, :house, %{}))),
       now: now
     })
   end
@@ -106,16 +106,18 @@ defmodule Server.HomeHouseTest do
 
   test "built: furniture walls in, rugs and shelves go down, and every find moves inside" do
     cards = [{"a", @card}, {"b", @card}, {"c", @card}]
-    c = core(:built, keepsakes: ["b"], cards: cards)
+    id = &Server.Catalog.id/1
+    furnished = %{"bed" => id.("home_bed"), "living_couch" => id.("home_couch"), "living_rug" => id.("home_rug")}
+    c = core(:built, keepsakes: ["b"], cards: cards, house: %{"placed" => furnished})
     t = template()["house"]
     h = house(c)
     [hx, hy, w, d] = h["rect"]
     assert h["house"]["state"] == "built"
-    # (a house from before furnishing: the plain set stands where today's furniture did, and walls in)
-    plain_solids = t["spots"] |> Enum.filter(& &1["legacy"]) |> Enum.flat_map(&Map.get(&1, "solid", []))
-    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"]) + length(plain_solids)
-    assert length(c["plates"]) == length(t["floors"]) + 3 + length(t["built_plates"])
-    assert map_size(h["house"]["placed"]) == Enum.count(t["spots"], & &1["legacy"])
+    solids = t["spots"] |> Enum.filter(&furnished[&1["id"]]) |> Enum.flat_map(&Map.get(&1, "solid", []))
+    assert length(solids) == 2
+    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"]) + length(solids)
+    assert length(c["plates"]) == length(t["floors"]) + 1 + length(t["built_plates"])
+    assert map_size(h["house"]["placed"]) == 3
     assert h["house"]["placed"]["bed"]["key"] == "home_bed"
 
     inside = fn [px, py] -> px > hx and px < hx + w and py > hy and py < hy + d end

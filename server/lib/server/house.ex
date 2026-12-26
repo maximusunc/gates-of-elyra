@@ -1,7 +1,7 @@
 defmodule Server.House do
   @moduledoc """
   YOUR HOUSE (home building, docs/usable-items-design.md "Home building"). Bring the **carpenter** in the
-  bazaar (a prop with `"builds": "house"`) **100 wood** and **300 coins**, and she agrees to build you a
+  Bazaar (at her shop, `Server.Shops`) **100 wood** and **300 coins**, and she agrees to build you a
   house. From then on she's at your home, working on it, in the north of your glade; after `build_ms` (10
   minutes) it's done and you can go in. Your finds move in with you (`Server.HomeWorld`).
 
@@ -9,8 +9,7 @@ defmodule Server.House do
   started, all together (ledgered through `Server.Economy`), so nothing is lost or made from nothing.
 
   Stored on the home's record (`homes.house`, a map): `%{"started_at" => unix_ms, "placed" => what's furnished}`
-  (Server.Furnish). Whether it's built is
-  worked out from that and the CURRENT `build_ms`, so changing the build time applies at once, even to a
+  (Server.Furnish; nothing until you buy it). Whether it's built is worked out from that and the CURRENT `build_ms`, so changing the build time applies at once, even to a
   house already going up.
 
   Tunables (`config :server, Server.House`; see config.exs and runtime.exs): `wood`, `coins`, `build_ms`.
@@ -95,7 +94,7 @@ defmodule Server.House do
             {:error, reason} -> Repo.rollback(reason)
           end
 
-        # `placed` empty: a house built from here on starts unfurnished (Server.Furnish tells them apart by it).
+        # (`placed`: what you've furnished it with, nothing yet; Server.Furnish)
         house = %{"started_at" => now, "placed" => %{}}
         Homes.set_house(user_id, house)
         %{status: view(house, now), balance: balance}
@@ -103,17 +102,11 @@ defmodule Server.House do
     end
   end
 
-  @doc "Whether `pos` is at the carpenter (a prop with `\"builds\": \"house\"`)."
+  @doc "Whether `pos` is at the carpenter's shop (`Server.Shops`)."
   @spec at_carpenter?(map() | nil, list() | nil) :: boolean()
   def at_carpenter?(core, [x, y]) when is_map(core) and is_number(x) and is_number(y) do
-    props = Map.get(core, "props", [])
     shop = Server.Shops.place(core, "carpenter")
-
-    # (the new Bazaar's carpenter stands in a shop: Server.Shops)
-    (shop != nil and near?(shop["at"], x, y)) or is_list(props) and
-      Enum.any?(props, fn p ->
-        is_map(p) and Map.get(p, "builds") == "house" and near?(Map.get(p, "position"), x, y)
-      end)
+    shop != nil and near?(shop["at"], x, y)
   end
 
   def at_carpenter?(_core, _pos), do: false

@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool: TWO REAL PLAYERS on a REAL dev server, in the new Bazaar. One buys some of the new things and uses each; the other stands
+## Dev tool: TWO REAL PLAYERS on a REAL dev server, in the Bazaar. One buys some of the new things and uses each; the other stands
 ## beside them and checks that they hear of it and see it. Run both at once, each with a home of its own (a new player each):
 ##   for r in watch play; do XDG_DATA_HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra \
 ##     --resolution 1280x720 --script res://tests/e2e_two_players.gd -- ws://127.0.0.1:4000/ws $r <out_dir> & done; wait
@@ -49,7 +49,7 @@ func _process(_delta: float) -> bool:
 
 func _on_connected() -> void:
 	var router := root.get_node("/root/WorldRouter")
-	router.current_world = WorldRouter.LANE_ID
+	router.current_world = WorldRouter.BAZAAR_ID
 	router.arrival_portal_id = ""
 	_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 	root.add_child(_world)
@@ -100,7 +100,7 @@ func _play() -> void:
 		_net.send_item("dev", "stock")
 		await _pause(0.8)
 	var shops := {}
-	for s: Dictionary in WorldData.load_json("res://tests/world_fixtures/bazaar_lane.json")["shops"]:
+	for s: Dictionary in WorldData.load_json("res://tests/world_fixtures/bazaar.json")["shops"]:
 		shops[s["id"]] = WorldData.to_vec2(s["at"])
 	for key: String in SHOP_OF:
 		_world._player.position = shops[SHOP_OF[key]] + Vector2(0, 14)

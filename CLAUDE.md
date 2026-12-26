@@ -81,12 +81,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > brings up a **timing ring** (`FishingRing`); land it and the server grants the catch into your inventory
 > (`Server.Fishing`, `Server.Hotbar`). Your companion keeps you company; friends see your rod, cast and catch
 > (`RodView`, relayed with your identity). Client: `FishingDirector`. **Step 2 is built too:** a **bag**
-> (gear menu, `BagPanel`) lists what you carry, and the **fishmonger** in the bazaar (a stall near where you
-> arrive, `"buys": "fish"`, `FishBuyerPanel`) buys common fish and odds and ends, Sell 1 or Sell all, never
-> rare fish (`Economy.sell`, the channel's `sell`). **Step 3 is built:** a glass **tank** by the journal at
+> (gear menu, `BagPanel`) lists what you carry, and the **fishmonger** in the Bazaar buys common fish and odds and ends, never
+> rare fish (`Server.Shops`). **Step 3 is built:** a glass **tank** by the journal at
 > home holds 3 rare fish you choose (`Server.Tank`, `TankView`, `TankPanel`, `TankDirector`); they swim, friends
 > can look in, your companion wanders over to watch. **Crafting and the lantern are built:** the **tinker** in
-> the bazaar (`"crafts": true`, `CrafterPanel`, `Server.Crafting`) makes a **lantern** from a sea-glass, a
+> the Bazaar (her shop, `Server.Shops`) makes a **lantern** from a sea-glass, a
 > **firefly** (examine the glass jar in the `firefly_glades` beside the secret at the end of Steamhollow or Underroot,
 > so you find your way through the dark once before a lantern makes the second pass easier; one drifts down into it,
 > a short cutscene; one at a time, `FireflyDirector`) and a piece
@@ -119,10 +118,10 @@ not a blocker** — pick it up if/when a shared world wants it.
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin or homes (`"chopping": false`),
-> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the bazaar (`"builds":
-> "house"`, `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
+> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
+> `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
-> away (a cutaway): a kitchen, a living room with a fire and a couch, a bedroom. Your keepsakes stand on display plinths
+> away (a cutaway): a kitchen, a living room with a fire, a bedroom, all bare until you furnish them. Your keepsakes stand on display plinths
 > and the newest of the other finds on curio shelves (a curio cabinet lists every find); the fish tank moves in too. Every number is server config, overridable from the environment at boot
 > (`CHOP_SECONDS`, `TREE_REGROW_SECONDS`, `HOUSE_BUILD_SECONDS`, ...).
 > - **Server:** `Server.Harvest` (items, rules, the shared felled state in ETS); `Server.House` (`homes.house`);
@@ -130,7 +129,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `gather` / `commission_house`, pushes `harvest` and `house` on join.
 > - **Client:** `HarvestDirector`, `AxeView`, `TreeView` (fell / stump / regrow), `HouseView` (a `BuildingView`,
 >   `"view": "house"`), `HouseBackWall`, `HouseFurniture`, `HouseDirector`, and the house's floor plates in `WorldArt`.
-> - **Layout:** `tools/gen_home_house.py` writes the template's `house` block; `tools/gen_bazaar.py` makes the carpenter.
+> - **Layout:** `tools/gen_home_house.py` writes the template's `house` block.
 
 > **Background music (2026-11):** each world can have one looping track, written as a text score
 > (`gates-of-elyra/tools/music/scores/<world>.score`) and rendered by `gates-of-elyra/tools/gen_music.py`. The synth is
@@ -208,8 +207,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   panel). Drawn by the GPU, never read back. `SpriteActor.pick` says which picture shows someone; legs turn over by the ground covered (`StrideClock`): a walk
 >   under about 42 px/s, a run above. `PlayerView.apply_look(look, style)`; held items follow the hand in every picture (`PlayerView.hand`, `grip`), other
 >   attachments ask `anchor_y`. A world with its own medium redraws a sheet a few poses a frame (`ScratchLook`, Clickton's bricks included).
-> - **The game's own people** (the Bazaar's crowd and keepers, the carpenter) wear looks in Soft
->   (`tools/rig_people.py`, through `gen_bazaar.py` and `gen_home_house.py`), baked ahead into
+> - **The game's own people** (the carpenter at home, Lingerlong's bartenders) wear looks in Soft
+>   (`tools/rig_people.py`, through `gen_home_house.py` and `gen_lingerlong_world.py`), baked ahead into
 >   `assets/sprites/rig_baked/` and `data/rig_people.json` by `tests/bake_npc_sheets.gd`, then `tools/rig3d/fewer_colours.py` (re-run both when the model, Soft or those looks change).
 > - **The creator screen (step 5, built):** `CreatorScreen` over the pure `LookEditor`, laid out by
 >   `data/rig/creator.json` (tabs Style, Body, Face, Hair, Clothes, Extras; their sections, words and suggested
@@ -221,7 +220,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `RigThumb`); stills are drawn before any sheet, the preview first, dropped unbuilt when a slider has
 >   moved on, and kept as spares up to 6 MB. Look with `tests/shot_creator.gd`.
 > - **Retired:** the paper-doll wardrobe (catalog, compositor, customizer, its art) and the Bazaar's dye shop (Ilse
->   still minds her stall and talks colour).
+>   is the tailor now).
 > - Look at held items with `tests/shot_held.gd`, and one player in every world's look with `tests/shot_world_looks.gd`; `tests/perf_crowd.gd` gives every bot its own look and says how long the sheets took.
 
 > **Companion path planning (2026-07):** the companion can now route AROUND walls instead of only
@@ -834,21 +833,23 @@ not a blocker** — pick it up if/when a shared world wants it.
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
 > prop there needs a shape in `AntThings.make`. Shaders and models in `assets/ant3d/`. Test: `smoke_ant_garden`.
 
-> **The new Bazaar (2026-12-25; built, waiting for the owner to walk it):** the Bazaar redrawn as a clear-line comic of a souk: three terraces up
-> a hillside, 16 shops, every keeper inside theirs. It's its own unlisted world, `bazaar_lane`, reached from Developer mode's menu ("Fill my bag" on a
-> dev server gives the makings); today's Bazaar is untouched until the owner says to swap them. Decisions: `docs/bazaar-revamp-design.md`; build only
-> what's marked decided there. The light turns from day to evening on the shared clock (`LaneLife`), and a keeper sometimes steps out
-> (`KeeperRounds`, an Elixir twin; the server refuses sales meanwhile): board up, walk off, come back.
+> **The Bazaar (redrawn 2026-12, in place of the old one since 2026-12-26):** a clear-line comic of a souk: three terraces up a hillside, 16 shops,
+> every keeper inside theirs. Decisions: `docs/bazaar-revamp-design.md`; build only what's marked decided there (**nothing new until the owner has
+> played it a while**). The light turns from day to evening on the shared clock (`LaneLife`), and a keeper sometimes steps out (`KeeperRounds`, an
+> Elixir twin; the server refuses sales meanwhile): board up, walk off, come back.
 > - **Look:** `gates-of-elyra/tools/bazaar_lane/` (its README): one Blender scene, baked in layers, inked, lit by `assets/line_light.gdshader`; `layout.py` is
->   the one place the plan is written, and `tools/gen_bazaar_lane_world.py` reads it. Look with `tests/shot_bazaar_lane.gd`.
+>   the one place the plan is written, and `tools/gen_bazaar_world.py` reads it (what people say and call out: `tools/bazaar_living.py`). Look with
+>   `tests/shot_bazaar.gd`.
 > - **Shops and items are data** (`server/priv/shops/`, `server/priv/items/`; one window, `ShopPanel`), and what an item does is one file on each side,
 >   found by name (`mechanics/items/<use>.gd`, `Server.Items.*`). Read `docs/shops-kit.md` before touching either. They work in every world.
 > - **What they are:** rods and bait, nine gathering tools, a watering can, brews and bakes with one small effect at a time (`Server.Effects`,
->   `EffectRules`), instruments in one key, toys and things to share, clothes and hats, and furniture.
-> - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): a new one starts with its fixtures and your finds only; one from
->   before keeps its furniture as pieces its owner has.
-> - Tests: `smoke_bazaar_lane` (run with `--fixed-fps 60`), `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`, `smoke_land_tools`, ...;
->   `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
+>   `EffectRules`), instruments in one key, toys and things to share, clothes and hats, and furniture. Only the NEW clothes cost anything.
+> - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): every house starts with its fixtures and your finds only, and
+>   everything else in it is bought.
+> - **Living in the market:** talk, what's fresh in, calling out wares, the pitches, Nim, the hidden river-glass (`docs/worlds/bazaar.md`).
+> - Developer mode's **Fill my bag** (a dev server, or `DEV_TOOLS=1`) gives the makings of everything.
+> - Tests: `smoke_bazaar` (run with `--fixed-fps 60`), `smoke_bazaar_living`, `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`,
+>   `smoke_land_tools`, ...; `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
 
 > **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
 > pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
@@ -957,7 +958,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Upright art seen from any side:** tree kinds with `"angles"` (the windmill from 8 bearings) or `"card": true` (fences, a
 >   signpost: both ends projected), landmarks drawn past the draw distance, a tree or building between you and the camera
 >   fades. A tree entry may carry a 4th value: the bearing its front faces.
-> - **Off in perspective:** AmbientLife's flat life (butterflies come back as `FlutterView`s in the scenery), garlands, steam;
+> - **Off in perspective:** AmbientLife's flat life (butterflies come back as `FlutterView`s in the scenery), steam;
 >   fog, reflections, the tide and sky islands are top-down only.
 > - Art: `gates-of-elyra/tools/gen_horizon.py` over `tools/pixelart/horizon.py`; layout and lore: `tools/gen_farmeadow_world.py`.
 >   Every finer choice is listed, open for review, in `docs/home-world-and-secrets-design.md` ("Farmeadow"). The other
@@ -1115,7 +1116,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   butterflies, dusk fireflies, drifting cloud shadows and falling leaves.
 >
 > All of it is tuned in `data/art.json` (`ground`, `tree`, `understory`, `ambient_life`), and a
-> world's `art` block can re-skin or opt out. The Bazaar re-colours its ground sun-baked; Nocthollow
+> world's `art` block can re-skin or opt out. Nocthollow
 > keeps its glowing floor and has always-on fireflies only. Purely presentation: no collision or
 > network change.
 
@@ -1253,7 +1254,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > in `scripts/world`, a `smoke_<world>_living` test, and a note in `docs/worlds/<world>.md` (screenshots in
 > `docs/worlds/shots/<world>/`). **Read the world's note before touching that world.**
 >
-> - **The Bazaar:** market talk (true news from every other world, louder from the fountain's rim), what is fresh in today and market day, crying a stall's wares (a crowd gathers), the travellers' pitches (a display of things from other worlds), stallholders who turn to watch you. Added since (the owner's yeses): named stallholders with routines on a 20-minute round, and Nim the pedlar, who comes one day in four with three curios. `docs/worlds/bazaar.md`.
+> - **The Bazaar:** market talk (true news from every other world, more of it sitting down), what is fresh in today and market day, calling out a shop's wares (a crowd gathers), the travellers' pitches (a display of things from other worlds), keepers who step out, and Nim the pedlar, one day in four with three curios. `docs/worlds/bazaar.md`.
 > - **Bobbledown:** double bubbles (bubbles that join), the Burbler's breathing (a big breath every four minutes you can pop), the lullaby sounded out loud and the Lullaby Stand, sugar rain, bubble-gazing on the dune pillows, paired candy benches. `docs/worlds/bobbledown.md`.
 > - **Clickton:** the Lot (a model built step by step, together, and taken apart), the Harbour Wall (set one brick in a colour you pick), rebuilt overnight (buildings recoloured each day), a companion that rebuilds itself when it shifts, the click sounds. `docs/worlds/clickton.md`.
 > - **Drifthallow:** last night's tracks, the Lying Field (lie down in the snow), shapes your companion makes in the snow, Glasswater (the lake ice sings), looking back along your own prints. Added since: a snowman built in steps together, skating on the swept round of Glasswater, and ice fishing at four holes (Glass Char, Starfin). `docs/worlds/drifthallow.md`.

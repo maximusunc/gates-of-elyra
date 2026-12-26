@@ -1,9 +1,9 @@
-# The new Bazaar's pictures
+# The Bazaar's pictures
 
-The pictures behind the new Bazaar (`docs/bazaar-revamp-design.md`): a 3D scene in Blender, turned into flat colour and one ink line, in
+The pictures behind the Bazaar (`docs/bazaar-revamp-design.md`): a 3D scene in Blender, turned into flat colour and one ink line, in
 layers the game stacks. Needs `bpy`, `numpy`, `opencv-python`, `Pillow` and `OpenEXR` (tools only).
 
-- `layout.py`: where everything stands. The world generator (`tools/gen_bazaar_lane_world.py`) reads it too, so what you see and what
+- `layout.py`: where everything stands. The world generator (`tools/gen_bazaar_world.py`) reads it too, so what you see and what
   stops you agree. Run it and it walks the Bazaar, checking that every shop and corner can be reached. After changing it, run the
   generator and bake again.
 - `shops.py`: the inside of each of the 16 shops and what stands in front of it.
@@ -14,6 +14,6 @@ layers the game stacks. Needs `bpy`, `numpy`, `opencv-python`, `Pillow` and `Ope
 - `kit.py`: the pots, rugs, robes and people they're all made of.
 - `bake.sh <work dir> [samples]`: the lot, except the people. About ten minutes on four cores.
 
-Look at it in the game with `tests/shot_bazaar_lane.gd`, which can also catch a keeper at any point of stepping out. The light is mixed
-by `assets/line_light.gdshader`, players and companions are redrawn by `assets/line_actor.gdshader`, and `mechanics/worlds/bazaar_lane.gd`
+Look at it in the game with `tests/shot_bazaar.gd`, which can also catch a keeper at any point of stepping out. The light is mixed
+by `assets/line_light.gdshader`, players and companions are redrawn by `assets/line_actor.gdshader`, and `mechanics/worlds/bazaar.gd`
 runs it. After a new import, turn mipmaps on for the pictures (their `.import` files have it), except the people's.

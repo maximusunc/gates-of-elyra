@@ -14,10 +14,22 @@ cards =
 keepsakes = cards |> Enum.take(7) |> Enum.map(&elem(&1, 0))
 now = Server.House.now()
 
-# Houses from before furnishing (no "placed": the carpenter's plain set), one newly built and empty, and two
-# furnished from the shops, quite differently.
+# One being built, one with the carpenter's whole plain set, one newly built and empty, and two furnished from the
+# shops, quite differently.
 ids = fn m -> Map.new(m, fn {spot, key} -> {spot, Server.Catalog.id(key)} end) end
 wings = fn keys -> Enum.map(keys, &Server.Catalog.id/1) end
+
+plain =
+  ids.(%{
+    "kitchen_table" => "home_table", "kitchen_chairs" => "home_chairs", "kitchen_rug" => "home_rug",
+    "kitchen_plant" => "home_plant", "kitchen_window" => "home_curtains", "living_couch" => "home_couch",
+    "living_armchairs" => "home_armchairs", "living_coffee_table" => "home_coffee_table", "living_bookshelf" =>
+    "home_bookshelf", "living_rug" => "home_rug", "living_lamp" => "home_lamp", "living_plant" => "home_plant",
+    "living_wall_left" => "home_painting", "living_wall_right" => "home_painting", "bed" => "home_bed",
+    "bedroom_nightstands" => "home_nightstands", "bedroom_wardrobe" => "home_wardrobe", "bedroom_rug" =>
+    "home_rug", "bedroom_plant" => "home_plant", "bedroom_wall" => "home_painting", "bedroom_window" =>
+    "home_curtains"
+  })
 
 warm =
   ids.(%{
@@ -47,7 +59,7 @@ cool =
 
 houses = [
   {"home_house_building", now - 60_000, %{}, []},
-  {"home_house_built", now - 3_600_000, %{}, []},
+  {"home_house_built", now - 3_600_000, %{"placed" => plain}, []},
   {"home_house_empty", now - 3_600_000, %{"placed" => %{}}, []},
   {"home_house_warm", now - 3_600_000, %{"placed" => warm, "wings" => wings.(~w(wing_moonlace wing_sungold wing_glasswing))}, [221, 222, 223, 221, 222]},
   {"home_house_cool", now - 3_600_000, %{"placed" => cool}, []}

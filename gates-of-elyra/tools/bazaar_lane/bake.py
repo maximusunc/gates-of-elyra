@@ -1,4 +1,4 @@
-"""Bakes the new Bazaar's scene (scene.py) as layers the game stacks: the ground (with the houses round about), then for each terrace the
+"""Bakes the Bazaar's scene (scene.py) as layers the game stacks: the ground (with the houses round about), then for each terrace the
 insides of its shops and their fronts, then each thing that stands about and is walked round. For each: its flat colours, normals and depth,
 and the light on it by day (the sun) and by evening (the lamps). ink.py makes the pictures. Usage: python bake.py <work dir> <layer> ..."""
 import sys,os

@@ -1,9 +1,8 @@
 extends SceneTree
 ## Headless smoke test for the CARPENTER (home building; docs/usable-items-design.md "Home building"): loads
-## the real World scene in the Bazaar and plays the server's side by hand through Net. Finds the carpenter;
+## the real World scene in the Bazaar and plays the server's side by hand through Net, as her shop's "A house of your own" opens it:
 ## her window shows what she asks (100 wood, 300 coins) against what you have, Build my house waiting until you
-## have it all; her answer (the server's) pays her and turns the window to how the build is going; and the
-## tinker now makes an axe too. Run on its own:
+## have it all; her answer (the server's) pays her and turns the window to how the build is going. Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_carpenter.gd
 
 var _world: Node
@@ -23,7 +22,7 @@ func _build() -> void:
 	var router := root.get_node("/root/WorldRouter")
 	_net = root.get_node("/root/Net")
 	router.current_world = router.BAZAAR_ID
-	router.arrival_portal_id = "bazaar_entry"
+	router.arrival_portal_id = "bazaar_way_home"
 	router.pending_transition = true
 	_net.prime_world_spec(router.BAZAAR_ID, WorldData.load_json("res://tests/world_fixtures/bazaar.json"))
 	_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -81,23 +80,20 @@ func _process(_delta: float) -> bool:
 	match _step:
 		0:
 			print("SmokeCarpenter")
-			var carpenter: Dictionary = {}
-			for e in _world._interactables:
-				if String(e.get("builds", "")) == "house":
-					carpenter = e
-			_ok(not carpenter.is_empty(), "the Bazaar has a carpenter to examine")
-			_ok(_world.get_node_or_null("Scenery/StandingPerson_holder_8") != null, "she stands at her stall as a person")
+			var shops: Array = _net.cached_spec_core(root.get_node("/root/WorldRouter").BAZAAR_ID).get("shops", [])
+			var at := {}
+			for sh in shops:
+				at[String(sh["id"])] = sh["at"]
+			_ok(at.has("carpenter") and at.has("tinker"), "the Bazaar has a carpenter's shop, and a tinker's (who makes the axe)")
 			_net._dispatch("economy", { "currency": "coins", "balance": 500, "colors": [] })
 			_net._dispatch("house", { "state": "none", "left_ms": 0, "build_ms": 600000, "wood": 100, "coins": 300 })
 			_net._dispatch("inventory", _wood(40))
 			_world._player.set_process(false)
-			_world._player.position = carpenter["pos"] + Vector2(0, -16)
-			_world._invalidate_nearest()
-			_world._try_interact()
+			_world.open_shop_special("house")   # (what "A house of your own" in her shop opens: ShopPanel)
 			_step = 1
 		1:
 			var p := _panel("carpenter_panel.gd")
-			_ok(p != null, "examining her opens her window")
+			_ok(p != null, "asking about a house opens her plans")
 			var t := _texts(p) if p != null else []
 			_ok(t.has("·  Wood  (40 of 100)") and t.has("✓  300 coins  (you have 500)"), "it shows the wood and coins she asks against what you have")
 			_ok(_button(p, "Build my house") != null and _button(p, "Build my house").disabled, "short of wood: Build my house waits")
@@ -116,8 +112,6 @@ func _process(_delta: float) -> bool:
 			_ok(_world._merchant_dir.balance() == 200, "she's paid")
 			_ok(t.contains("10 minutes") and _button(p, "Build my house") == null, "her window says the build is under way")
 			_ok(_world.hint_text().contains("start right away"), "and she says she's off to start")
-			# The tinker makes an axe now too.
-			_ok(_world._interactables.any(func(e: Dictionary) -> bool: return bool(e.get("crafts", false))), "the tinker is still here (she makes the axe)")
 			_step = 9
 		9:
 			print("")

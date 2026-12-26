@@ -1,5 +1,9 @@
 # Usable Items — Working Design (Action Backlog)
 
+> **Since 2026-12-26** the Bazaar is a new one (`docs/bazaar-revamp-design.md`): the fishmonger's, tinker's and carpenter's trades are shops in
+> `server/priv/shops/` (`docs/shops-kit.md`), and what's said below about their stalls, `FishBuyerPanel`, `CrafterPanel`, the `sell` and `craft`
+> events and `tools/gen_bazaar.py` is history. A house starts bare and you furnish it.
+
 A living record of the **usable items** direction: things you earn, buy, craft or trade that **do
 something**, and that work across many worlds. It is broken into action items we walk through **one
 at a time**. Every item here is a decision the project owner makes; nothing is pre-approved, and

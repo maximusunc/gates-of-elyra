@@ -15,9 +15,13 @@ built until it's confirmed in words.
   You see it happen: they put their "back soon" sign up, walk off, and come back and take it down (2026-12-25).
 - 🔶 **B-5, what's for sale.** Yes to things for the home, new outfits for the player, different rods and other tools. The buffs below
   are liked (2026-12-25). The owner also wants items that let you **interact with the world in new ways** ("New ways to touch a world"). Outfits for companions: the owner is thinking about it. The catalogue below is a draft to mark up.
-- ✅ **B-6, players furnish their own homes.** Suggested by the owner ("maybe"): the house starts empty except for what holds
-  your secrets, and you furnish the rest. ⬜ How that treats a house somebody already has.
+- ✅ **B-6, players furnish their own homes, and everything is bought** (2026-12-26). Every house starts with its fixtures (counter, stove,
+  fire, cabinet) and what holds your finds, and nothing else. Houses built before this were emptied too: their old furniture was never bought.
+  Anything bought and already standing stays where it is.
 - ✅ **B-7, players do not sell from the travellers' pitches.** They stay a display.
+- ✅ **B-9, it has replaced the old Bazaar** (2026-12-26). The old one is gone, with its separate craft and sell windows.
+- ✅ **B-10, only new clothes cost anything** (2026-12-26). Everything you could already wear stays free.
+- ⏸ **Nothing new until the owner has played it a while** (2026-12-26).
 
 ## B-1: the samples
 
@@ -49,15 +53,15 @@ style (2026-12-25), but not the striped daylight it first had, so that's gone. M
 
 ✅ **The light turns** slowly from day to evening and back, on the shared clock (2026-12-25).
 
-### The real view: three terraces, in the game (being built, 2026-12-25)
+### The real view: three terraces, in the game
 
-A world of its own, in no list, so today's Bazaar is untouched until the owner has walked this one. It began as one lane (✅ liked,
-2026-12-25; pictures in `worlds/shots/bazaar/lane/`) and now has all three terraces and all sixteen shops, keepers inside, eighteen people walking about,
-a tea corner, a well, a music rug and two lookouts. You, your companion and your friends are redrawn in the same line and lit by where you
-stand. The light goes day, evening and back in 12 minutes: 4 of day, 2 turning, 4 of evening, 2 turning.
+It began as one lane beside the old Bazaar (✅ liked, 2026-12-25; pictures in `worlds/shots/bazaar/lane/`), grew to all three terraces and
+sixteen shops, and took the old one's place on 2026-12-26: keepers inside, people walking about, a tea corner, a well, a music rug and two
+lookouts. You, your companion and your friends are redrawn in the same line and lit by where you stand. The light goes day, evening and
+back in 12 minutes: 4 of day, 2 turning, 4 of evening, 2 turning. Living in it (talk, what's fresh in, calling out, pitches, Nim):
+`docs/worlds/bazaar.md`.
 
-**To see it:** seed the server again (`mix run priv/repo/seeds.exs`), then Menu, Developer, Developer mode on, **The new Bazaar**. On a dev
-server **Fill my bag** beside it gives you some of everything the shops ask for, and 500 coins.
+**To see it:** through the Gateway. On a dev server, Developer mode's **Fill my bag** gives you some of everything the shops ask for, and 500 coins.
 
 ![the whole hill by day](worlds/shots/bazaar/terraces/whole_day.jpg)
 ![and by evening](worlds/shots/bazaar/terraces/whole_evening.jpg)
@@ -65,12 +69,9 @@ server **Fill my bag** beside it gives you some of everything the shops ask for,
 ![Makers' Row](worlds/shots/bazaar/terraces/2_makers_row_turning.jpg)
 ![the High Terrace](worlds/shots/bazaar/terraces/3_high_terrace_evening.jpg)
 
-Made by `gates-of-elyra/tools/bazaar_lane/` (its README) and `tools/gen_bazaar_lane_world.py`; run by `mechanics/worlds/bazaar_lane.gd` over the
+Made by `gates-of-elyra/tools/bazaar_lane/` (its README) and `tools/gen_bazaar_world.py`; run by `mechanics/worlds/bazaar.gd` over the
 pure `LaneLife` and `KeeperRounds`. Choices of mine to look at: the camera is a third nearer than elsewhere (`camera_zoom`), and players and
 companions are drawn 1.3 times their usual size there, to stand as tall as the people.
-
-**Not moved over yet:** market talk, what's fresh in, the travellers' pitches' displays, Nim's days, and the hidden river-glass. They come when the new
-Bazaar takes the old one's place.
 
 ## B-8: the layout (✅ three terraces, 2026-12-25)
 
@@ -105,9 +106,9 @@ That's 16 shops. Every keeper named is somebody already in the Bazaar; matching 
 - **A music rug** by the music maker's: instruments lie on it, and all play in one key.
 - Benches and a well on Makers' Row. 30 seats in all.
 
-**What today's Bazaar has, and where it goes**
+**What the old Bazaar had, and where it went**
 
-| Today | In the plan |
+| Then | Now |
 |---|---|
 | Fishmonger, tinker, carpenter | the same trades and keepers, inside shops |
 | Ilse, who sold colours | the tailor, beside her dye vats |
@@ -166,8 +167,8 @@ About 130 things in 16 shops. Every price, recipe and number is in `server/priv/
 | **Seven hats, four tops, a skirt and baggy trousers** | pictured on you in the shop window, then yours for good, in any colour (Menu, Look). Everything you could already wear stays free |
 | **50 pieces for the home** | furnish your house (below) |
 
-**Furnishing your house (B-6).** 31 spots, each taking one piece that fits it. A new house has only its fixtures (counter, stove, fire)
-and what holds your finds; a house built before keeps the furniture it had, now as pieces its owner owns and can move or put away. Two pieces
+**Furnishing your house (B-6).** 31 spots, each taking one piece that fits it. Every house starts with only its fixtures (counter,
+stove, fire, cabinet) and what holds your finds. Two pieces
 hold living things: the **great fish tank** (6 fish) and the **glass garden** (3 rare winged things).
 
 **Limits,** from the ledger, that an ordinary day never meets: 60 finds a day for each water tool, 100 for each plant tool, 80 for each land
@@ -270,7 +271,7 @@ Suggested: one at a time, 5 to 10 minutes, from food and drink, better when shar
 | Warm glow | a soft light about you, in dark worlds and pretty ones |
 | Good company | shared with a friend: your companions play together |
 
-## What the code says today (checked 2026-12-25)
+## What the code said before any of this (2026-12-25)
 
 - **Outfits.** Everything in the creator is free. Selling a piece people can already wear would take it away from them, so the
   suggestion is to sell only NEW pieces. Each needs modelling in `art-src/rig3d/player.blend`. Unlocks exist on the server
@@ -290,4 +291,6 @@ Suggested: one at a time, 5 to 10 minutes, from food and drink, better when shar
 1. ✅ The look, and one real view in the game.
 2. ✅ The layout: all three terraces, with keepers inside and stepping out.
 3. ✅ A general shop on the server, and the two coin limits.
-4. The shops, a few at a time: rods first, then the home (with furnishing), then outfits, then tools and buffs.
+4. ✅ The shops, the items, furnishing and clothes.
+5. ✅ In place of the old Bazaar (2026-12-26).
+6. The owner plays it for a while. Then: prices, and whether companions get outfits or worlds get touched in new ways.

@@ -195,8 +195,6 @@ defmodule Server.WorldChannel do
     push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
     # What we've bought to wear (Server.Look), so the creator can offer it.
     push(socket, "look_unlocks", %{unlocks: Server.Look.unlocks(user_id)})
-    # What the tinker in the bazaar can make (the same for everyone; small).
-    push(socket, "recipes", %{recipes: Server.Crafting.recipes_view()})
 
     # Home building: what's felled or picked up in this world (and how long until each grows back), how
     # long a chop takes; and where our own house stands (none / being built / built), with what it costs.
@@ -1273,7 +1271,7 @@ defmodule Server.WorldChannel do
   end
 
   # THE SHOPS (Server.Shops): look at one (`shop_open` -> `shop`), buy or have something made (`shop_buy` -> `shop_done`),
-  # sell to it (`shop_sell` -> `sold`, as the fishmonger answers). Only at its counter, and only while its keeper is in;
+  # sell to it (`shop_sell` -> `sold`: what went, what it paid, the new balance). Only at its counter, and only while its keeper is in;
   # otherwise `shop_refused` with a reason.
   def handle_in("shop_open", %{"shop" => id}, socket) when is_binary(id) do
     case shop_here(socket, id) do
@@ -1500,69 +1498,6 @@ defmodule Server.WorldChannel do
       push(socket, "inventory", inventory_snapshot(user_id))
     else
       _ -> push(socket, "fish_escaped", %{})
-    end
-
-    {:noreply, socket}
-  end
-
-  # Sell catches to the fish buyer (step 2). Honoured only while we stand at a stall that buys fish (the
-  # bazaar's fishmonger), for what it buys (common fish and materials, never rare fish), one or `"all"`.
-  # The sale is one ledgered transaction (Economy.sell); the answer is `sold` (what went, what it paid, the
-  # new balance) then the fresh `inventory`, or `sell_failed` with a reason.
-  def handle_in("sell", %{"item_def_id" => raw_id} = payload, socket) do
-    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
-    core = get_in(definition.spec, ["core"]) || %{}
-    pos = World.snapshot(world_id) |> Map.get(user_id, %{}) |> Map.get("p")
-
-    quantity =
-      case Map.get(payload, "quantity") do
-        "all" -> :all
-        n when is_integer(n) and n > 0 -> n
-        _ -> :bad
-      end
-
-    result =
-      with {:ok, item_def_id} <- parse_item_def_id(raw_id),
-           true <- quantity != :bad || {:error, :bad_quantity},
-           true <- Fishing.at_fish_buyer?(core, pos) || {:error, :not_at_buyer} do
-        Economy.sell(user_id, item_def_id, quantity, categories: Fishing.buyer_categories())
-      else
-        :error -> {:error, :bad_item}
-        {:error, _} = err -> err
-      end
-
-    case result do
-      {:ok, sale} ->
-        push(socket, "sold", Map.put(sale, :currency, @shop_currency))
-        push(socket, "inventory", inventory_snapshot(user_id))
-
-      {:error, reason} ->
-        push(socket, "sell_failed", %{item_def_id: raw_id, reason: to_string(reason)})
-    end
-
-    {:noreply, socket}
-  end
-
-  # CRAFT at the tinker (Server.Crafting). Honoured only while we stand at a stall that crafts; the craft
-  # is one ledgered transaction (materials consumed, fee paid, the item made and put on the hotbar). The
-  # answer is `crafted` (with the new balance), then the fresh `inventory` and `hotbar`; or `craft_failed`.
-  def handle_in("craft", %{"recipe" => recipe_id}, socket) when is_binary(recipe_id) do
-    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
-    core = get_in(definition.spec, ["core"]) || %{}
-    pos = World.snapshot(world_id) |> Map.get(user_id, %{}) |> Map.get("p")
-
-    if Server.Crafting.at_crafter?(core, pos) do
-      case Server.Crafting.craft(user_id, recipe_id) do
-        {:ok, made} ->
-          push(socket, "crafted", made)
-          push(socket, "inventory", inventory_snapshot(user_id))
-          push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
-
-        {:error, reason} ->
-          push(socket, "craft_failed", %{recipe: recipe_id, reason: to_string(reason)})
-      end
-    else
-      push(socket, "craft_failed", %{recipe: recipe_id, reason: "not_at_crafter"})
     end
 
     {:noreply, socket}

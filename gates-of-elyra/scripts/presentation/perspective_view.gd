@@ -262,7 +262,7 @@ func _enable() -> void:
 	if not bool(_cfg.get("solid", false)):
 		_enable_flat()
 	# Things that float over the whole world in top-down space and have no perspective form (yet).
-	for nm in ["AmbientLife", "Garlands", "SteamPuffs"]:
+	for nm in ["AmbientLife", "SteamPuffs"]:
 		var ci := _world.get_node_or_null(nm) as CanvasItem
 		if ci != null and ci.visible:
 			ci.visible = false

@@ -4,8 +4,8 @@ extends SceneTree
 ## Server.HomeWorld via server/test/fixtures/gen_home_house_fixtures.exs: a home that has found every world's
 ## secret, 17 finds, with 7 keepsakes chosen; its start time is set here so the build ends a few seconds in). Checks the house stands in
 ## the north of the glade as a frame, walled in, with its floor down; the carpenter is at work and examinable;
-## no axe works at home; when the time is up it's finished in front of you: the rugs and shelves go down, the
-## furniture walls in, and every find moves inside (the keepsakes onto the display plinths, the rest onto the
+## no axe works at home; when the time is up it's finished in front of you, bare: the floors and shelves go down, the
+## fixtures wall in; furnished from the shops, its pieces are solid too; and every find moves inside (the keepsakes onto the display plinths, the rest onto the
 ## shelves), every one of them somewhere you can walk up to from the front door; walking in through the door lifts the roof away (the
 ## cutaway) and walking out puts it back. Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_house.gd
@@ -169,8 +169,18 @@ func _process(_delta: float) -> bool:
 				_ok(false, "the time's up: it's finished")
 				_step = 9
 		2:
-			_ok(_world._world_art._plates.size() > _plates_before, "the rugs and shelves go down (%d -> %d plates)" % [_plates_before, _world._world_art._plates.size()])
-			_ok(_world._player._solids.size() > _solids_before, "the furniture walls in (%d -> %d solids)" % [_solids_before, _world._player._solids.size()])
+			_ok(_world._world_art._plates.size() > _plates_before, "the floors and shelves go down (%d -> %d plates)" % [_plates_before, _world._world_art._plates.size()])
+			_ok(_world._player._solids.size() > _solids_before, "the fixtures wall in (%d -> %d solids)" % [_solids_before, _world._player._solids.size()])
+			# It starts bare: everything in it is bought. Then furnish it with the carpenter's whole plain set (the server's answer), so
+			# what follows is checked with the rooms full.
+			_ok((view.house["placed"] as Dictionary).is_empty() and view._furniture.size() < 15, "it's bare: only the fixtures and what holds your finds (%d)" % view._furniture.size())
+			_ok(_world.hint_text().contains("finished") and _world.hint_text().contains("furnish"), "a hint says it's finished, and yours to furnish")
+			var bare: int = _world._player._solids.size()
+			for b in WorldData.load_json("res://tests/world_fixtures/home_house_built.json")["buildings"]:
+				if String(b.get("view", "")) == "house":
+					_net.emit_signal("item_event", "furnish", "furnished", { "owner": OWNER, "placed": b["house"]["placed"],
+						"wings": [], "tank_capacity": 3, "tank": [] })
+			_ok(_world._player._solids.size() > bare, "furnished, its pieces are solid too (%d -> %d solids)" % [bare, _world._player._solids.size()])
 			var fp: Rect2 = view.footprint()
 			var inside := 0
 			for e in _world._interactables:
@@ -221,14 +231,13 @@ func _process(_delta: float) -> bool:
 			_ok(tank_view != null and tank_view.w > 40.0, "a bigger tank, in the space by the fire (%s wide)" % (tank_view.w if tank_view != null else 0))
 			# You can't walk through the tank or the coffee table.
 			var body = _world._player
-			# (this home's house is from before furnishing: it keeps the carpenter's plain set)
+			# (it's furnished with the carpenter's plain set by now)
 			var table := FurnishRules.spot(view.house["spots"], "living_coffee_table")
 			var at := WorldData.to_vec2(table["pieces"][0]["at"]) + Vector2(0, -4)
 			var pushed: Vector2 = Solids.resolve(at, body._body_radius, body._solids, body._bounds, body._margin)
 			_ok(FurnishRules.key_at(view.house["placed"], "living_coffee_table") == "home_coffee_table" and pushed.distance_to(at) > 4.0, "the coffee table is there, and solid")
 			var in_tank := tank_at + Vector2(0, -8)
 			_ok(Solids.resolve(in_tank, body._body_radius, body._solids, body._bounds, body._margin).distance_to(in_tank) > 4.0, "and so is the tank")
-			_ok(_world.hint_text().contains("finished") and _world.hint_text().contains("furnish"), "a hint says it's finished, and yours to furnish")
 			# The curio cabinet holds every find, on show or not.
 			var cab: Dictionary = {}
 			for e in _world._interactables:

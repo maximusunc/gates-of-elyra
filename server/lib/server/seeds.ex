@@ -19,8 +19,8 @@ defmodule Server.Seeds do
       blurb: "Turn over river stones with your companion and see who's hiding underneath.",
       tags: ["river", "search", "salamanders"], accent: [0.66, 0.8, 0.96]},
     %{world_id: "33333333-3333-3333-3333-333333333333", slug: "bazaar", name: "The Bazaar", file: "bazaar.json",
-      blurb: "A sun-warmed market of a thousand knots — dyes, wanderers, and trading with friends.",
-      tags: ["market", "shop", "trade", "colours"], accent: [0.96, 0.82, 0.5]},
+      blurb: "A market up a hillside: sixteen shops, a keeper in each, and things to buy, make and show off.",
+      tags: ["market", "shops", "trade", "crafts"], accent: [0.96, 0.82, 0.5]},
     %{world_id: "44444444-4444-4444-4444-444444444444", slug: "the-ruin", name: "The Ruin", file: "the-ruin.json",
       blurb: "An overgrown ruin whose doors only open when companions work together.",
       tags: ["puzzle", "co-op", "ancient"], accent: [0.55, 0.7, 0.55], featured: true},
@@ -80,10 +80,7 @@ defmodule Server.Seeds do
       tags: ["plaza", "hangout", "together", "sky", "fountain", "cozy", "secret"], accent: [0.97, 0.72, 0.82], featured: true},
     %{world_id: "19191919-1919-1919-1919-191919191919", slug: "glyphfall", name: "Glyphfall", file: "glyphfall.json",
       blurb: "A valley somebody wrote down, and it kept: the whole world is made of letters. Grass is quote marks, water is tildes, and the paths are sentences you can read. One character is wrong.",
-      tags: ["text", "letters", "written", "terminal", "quiet", "explore", "cozy", "secret"], accent: [0.80, 0.86, 0.50], featured: true},
-    # A trial of the new Bazaar (docs/bazaar-revamp-design.md): in no list, reached from Developer mode's menu.
-    %{world_id: "20202020-2020-2020-2020-202020202020", slug: "bazaar_lane", name: "The new Bazaar", file: "bazaar_lane.json",
-      listed: false, blurb: "One stretch of the new Bazaar, to walk through.", tags: ["market"], accent: [0.96, 0.82, 0.5]}
+      tags: ["text", "letters", "written", "terminal", "quiet", "explore", "cozy", "secret"], accent: [0.80, 0.86, 0.50], featured: true}
   ]
 
   # The currency the demo wallet is topped up in.
@@ -118,7 +115,7 @@ defmodule Server.Seeds do
     Server.Circuit.seed_definitions()
     # Dozewood's herbs and the cup of drowse-tea they brew into (Server.Tea).
     Server.Tea.seed_definitions()
-    # Everything the new Bazaar's shops sell, and everything its tools find (Server.Catalog).
+    # Everything the Bazaar's shops sell, and everything its tools find (Server.Catalog).
     Server.Catalog.seed_definitions()
 
     for attrs <- @item_defs do

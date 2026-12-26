@@ -1,7 +1,7 @@
 class_name HousePieces
 extends RefCounted
-## The furniture you buy or make for YOUR HOUSE, drawn (Server.Furnish; the carpenter's plain set is drawn by
-## HouseFurniture, as the house always had it). The same hand: the game's oblique view (a top face, then the front
+## The furniture you buy or make for YOUR HOUSE, drawn (Server.Furnish; the fixtures and the carpenter's plain set are
+## drawn by HouseFurniture). The same hand: the game's oblique view (a top face, then the front
 ## below it), warm wood, one highlight along the top. Standing pieces have their feet at (0, 0) and are `w` wide;
 ## rugs are drawn flat into a rect; wall pieces and window dressing are drawn on the back wall (HouseBackWall),
 ## `wall_h` tall with its foot at y 0. Plain static drawing: no nodes, no state.

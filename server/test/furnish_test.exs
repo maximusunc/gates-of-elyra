@@ -1,8 +1,7 @@
 defmodule Server.FurnishTest do
   @moduledoc """
-  Furnishing your house (Server.Furnish): a piece is in one place only (the bag or a spot), an older house keeps the
-  plain set it had without anybody gaining or losing by it, a new one starts empty, and the great tank and the glass
-  garden hold what they should.
+  Furnishing your house (Server.Furnish): a piece is in one place only (the bag or a spot), a house starts empty, and
+  the great tank and the glass garden hold what they should.
   """
   use Server.DataCase, async: false
   alias Server.{Accounts, Catalog, Economy, Furnish, Homes, HomeWorld, House, Tank}
@@ -30,10 +29,6 @@ defmodule Server.FurnishTest do
     fits = for i <- Catalog.items(), i["category"] == "furniture", uniq: true, do: i["attrs"]["fits"]
     spot_fits = Furnish.spots() |> Enum.map(& &1["fits"]) |> Enum.uniq()
     assert Enum.sort(fits) == Enum.sort(spot_fits)
-
-    for s <- Furnish.spots(), key = s["legacy"] do
-      assert Catalog.get(key)["attrs"]["fits"] == s["fits"], s["id"]
-    end
   end
 
   test "a commissioned house starts empty" do
@@ -42,39 +37,19 @@ defmodule Server.FurnishTest do
     {:ok, _} = Economy.grant_stack(uid, Server.Harvest.wood_id(), House.wood_cost())
     assert {:ok, _} = House.commission(uid)
     assert placed(uid) == %{}
-    Furnish.ensure(uid)
-    assert placed(uid) == %{}
   end
 
-  test "an older house keeps the plain set where it stood, once, and nobody gains or loses a piece" do
+  test "a house whose record says nothing of furniture has none, and can be furnished" do
     uid = user()
     built(uid, %{})
-    give(uid, "home_bed")
     before = bag(uid)
-
-    assert :ok = Furnish.ensure(uid)
-    first = placed(uid)
-    assert map_size(first) == Enum.count(Furnish.spots(), & &1["legacy"])
-    assert first["bed"] == id("home_bed")
-    assert :ok = Furnish.ensure(uid)
-    HomeWorld.definition(uid)
-    assert placed(uid) == first
+    house = Enum.find(HomeWorld.definition(uid).spec["core"]["buildings"], &(&1["view"] == "house"))["house"]
+    assert house["placed"] == %{}
     assert bag(uid) == before
 
-    # the plain bed is theirs: taken out it goes in the bag, and can go back
-    assert {:ok, _} = Furnish.place(uid, "bed", nil)
-    assert has(uid, "home_bed") == 2
-    assert {:ok, _} = Furnish.place(uid, "bed", id("home_bed"))
-    assert has(uid, "home_bed") == 1
-  end
-
-  test "an older house's first change writes the plain set down first" do
-    uid = user()
-    built(uid, %{})
-    assert {:ok, house} = Furnish.place(uid, "bed", nil)
-    refute Map.has_key?(house["placed"], "bed")
-    assert house["placed"]["living_couch"] == id("home_couch")
-    assert has(uid, "home_bed") == 1
+    give(uid, "home_bed")
+    assert {:ok, house} = Furnish.place(uid, "bed", id("home_bed"))
+    assert house["placed"] == %{"bed" => id("home_bed")}
   end
 
   test "placing takes it from the bag, swapping gives the old one back, repeats do nothing" do

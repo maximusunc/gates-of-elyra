@@ -36,8 +36,6 @@ defmodule Server.HomeWorld do
   @spec definition(Ecto.UUID.t(), Ecto.UUID.t() | nil) :: WorldDefinition.t()
   def definition(owner_id, viewer_id \\ nil) when is_binary(owner_id) do
     template = template()
-    # A house from before furnishing has its plain set written down the first time it's seen.
-    Server.Furnish.ensure(owner_id)
     home = Homes.get(owner_id)
 
     state = %{
@@ -78,7 +76,7 @@ defmodule Server.HomeWorld do
 
     # The house (once the carpenter's been paid): where it stands, and whether it's done yet. A built house
     # takes your finds in: the keepsakes onto its display spots, every other find onto its curio shelves.
-    house = house_state(Map.get(state, :house), Map.get(state, :now, Server.House.now()), template)
+    house = house_state(Map.get(state, :house), Map.get(state, :now, Server.House.now()))
     grown = grow(base, spots, template)
     # Where the house stands is fixed (by the pond, in line with the way in), however the glade grows.
     origin = if house, do: house_origin(template)
@@ -170,7 +168,7 @@ defmodule Server.HomeWorld do
   # ── the house ──
 
   # The stored house record as a state at `now`: nil (none), or %{state, started_at, build_ms, placed, wings}.
-  defp house_state(record, now, template) when is_map(record) do
+  defp house_state(record, now) when is_map(record) do
     case Server.House.state(record, now) do
       "none" ->
         nil
@@ -180,13 +178,13 @@ defmodule Server.HomeWorld do
           state: st,
           started_at: record["started_at"],
           build_ms: Server.House.build_ms(),
-          placed: Server.Furnish.placed(record, template),
+          placed: Server.Furnish.placed(record),
           wings: Server.Furnish.wings(record)
         }
     end
   end
 
-  defp house_state(_record, _now, _template), do: nil
+  defp house_state(_record, _now), do: nil
 
   # Where the house stands: its footprint's top-left. Centred on x = 0 (in line with the way in), its front door
   # `door_from_pond` north of the glade's pond's top edge. It doesn't move as the glade grows with the bond.

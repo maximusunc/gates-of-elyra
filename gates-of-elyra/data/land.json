@@ -2,9 +2,9 @@
   "about": "The net, the hammer and the spade (scripts/world/land_spots.gd and its twin Server.LandSpots). server/priv/land.json is the same file: keep them equal.",
   "daily_cap": 80,
   "off": {
-    "net": ["home", "the-ruin", "lingerlong", "bazaar", "bazaar_lane", "clickton", "thimblewick"],
-    "hammer": ["home", "the-ruin", "bazaar", "bazaar_lane", "thimblewick"],
-    "spade": ["home", "the-ruin", "bazaar", "bazaar_lane", "thimblewick", "lingerlong", "clickton", "ohmstead", "loftreach", "ebbmere"]
+    "net": ["home", "the-ruin", "lingerlong", "bazaar", "clickton", "thimblewick"],
+    "hammer": ["home", "the-ruin", "bazaar", "thimblewick"],
+    "spade": ["home", "the-ruin", "bazaar", "thimblewick", "lingerlong", "clickton", "ohmstead", "loftreach", "ebbmere"]
   },
   "net": {
     "area_per_slot": 250000, "max_slots": 24, "period_ms": 90000, "day_ms": 1200000, "present": 0.8, "rare": 0.04, "lucky": 0.05,

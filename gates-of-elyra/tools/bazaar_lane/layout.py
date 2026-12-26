@@ -1,5 +1,5 @@
-"""Where everything in the new Bazaar stands (docs/bazaar-revamp-design.md, "The layout"): three terraces up a hillside, each built on the
-roofs of the shops below it. No Blender needed: the scene is built from this (terraces.py), and so is the world (tools/gen_bazaar_lane_world.py),
+"""Where everything in the Bazaar stands (docs/bazaar-revamp-design.md, "The layout"): three terraces up a hillside, each built on the
+roofs of the shops below it. No Blender needed: the scene is built from this (terraces.py), and so is the world (tools/gen_bazaar_world.py),
 so what you see and what stops you agree. `python layout.py` walks it: every shop reachable, nothing too tight, how far everything is.
 Units: x east, y north from a terrace's own shopfronts' line, z up from its floor; a unit is 25 px across the screen. The camera looks down 36
 degrees, so a unit of ground is about 15 px down it and one of height 20."""

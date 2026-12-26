@@ -1,113 +1,130 @@
 extends SceneTree
-## Headless smoke test for the Bazaar world. Points WorldRouter at the bazaar, loads the real World scene,
-## and checks: the colour merchant's stationary companion puppet spawns, she is examinable for her line (her
-## shop is retired), an economy snapshot from the server adopts the wallet, and the secret is in the world
-## once. Run on its own:
-##   godot --headless --path gates-of-elyra --script res://tests/smoke_bazaar.gd
+## Headless smoke test for the BAZAAR (docs/bazaar-revamp-design.md): the real World scene from its fixture. Its own director
+## is there; the pictures, keepers and crowd are up; you and your companion are drawn in its line and lit by the hour; you can't
+## walk in among the goods, and can walk up the stairs; and a keeper puts up their board, walks off and comes back. (What they
+## all say and do about you: smoke_bazaar_living.gd.)
+## Run on its own:
+##   godot --headless --fixed-fps 60 --path gates-of-elyra --script res://tests/smoke_bazaar.gd
 
 var _world: Node
+var _net: Node
 var _frames := 0
-var _done := false
-
-
-var _phase := 1        # 1: the first build and its checks; 2: a second build of the same world
+var _step := 0
 var _fails := 0
-var _cache_props := 0  # how many props the cached spec held before we built anything
-
-
-func _build() -> void:
-	var router := root.get_node("/root/WorldRouter")
-	var net := root.get_node("/root/Net")
-	router.current_world = router.BAZAAR_ID
-	router.arrival_portal_id = "bazaar_entry"
-	router.pending_transition = true
-	var scene: PackedScene = load("res://scenes/world.tscn")
-	_world = scene.instantiate()
-	root.add_child(_world)
-	# world_controller defers its build until a join confirms the live spec; this is that confirmation.
-	net.emit_signal("world_spec_unchanged", router.BAZAAR_ID)
+var _day := Color.WHITE
+var _held_ms := 0       # the hour the clock is held at: a busy machine mustn't let the keeper get ahead of us
+var _trip := 0          # when the tea seller next sets off, ms
 
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _done:
-		return true
-
 	if _world == null:
-		if _phase == 1:
-			var router := root.get_node("/root/WorldRouter")
-			var net := root.get_node("/root/Net")
-			net.prime_world_spec(router.BAZAAR_ID, WorldData.load_json("res://tests/world_fixtures/bazaar.json"))
-			_cache_props = (net.cached_spec_core(router.BAZAAR_ID).get("props", []) as Array).size()
-		_build()
-		_frames = 0
+		var id := WorldRouter.BAZAAR_ID
+		_net = root.get_node("/root/Net")
+		_net.prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/bazaar.json"))
+		root.get_node("/root/WorldRouter").current_world = id
+		root.get_node("/root/WorldRouter").arrival_portal_id = ""
+		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
+		root.add_child(_world)
+		_net.emit_signal("world_spec_unchanged", id)
 		return false
-	if _frames < 6:
+	paused = false
+	if _held_ms > 0:
+		_net._clock_offset_ms += float(_held_ms - _net.server_unix_ms())
+	if _frames < 8:
 		return false
-	if _phase == 2:
-		return _second_build_checks()
-
-	var fails := 0
-
-	# The merchant's bonded companion stands beside her as a stationary puppet.
-	fails += _check(_world._merchant_dir._npc_companion != null, "the merchant's companion puppet spawned")
-
-	# Ilse is examinable for her line, like any stallholder: her shop is retired.
-	var keeper := _merchant_entry()
-	fails += _check(not keeper.is_empty() and String(keeper.get("kind", "")) == "prop", "the colour merchant is an ordinary examinable")
-	fails += _check(String(keeper.get("lore", "")).contains("colour"), "and has her line (got '%s')" % String(keeper.get("lore", "")))
-
-	# An economy snapshot from the server adopts the wallet.
-	_world._merchant_dir._on_economy_loaded("coins", 50)
-	fails += _check(_world._merchant_dir.balance() == 50, "the wallet balance was adopted (got %d)" % _world._merchant_dir.balance())
-
-	# The world's secret (the river-drop) is in the examine list exactly once, and laying the world out
-	# didn't write into the shared cached spec (it used to, so a second build doubled the secret).
-	fails += _check(_secret_entries() == 1, "the secret is in the world once (got %d)" % _secret_entries())
-	fails += _check(_cached_props() == _cache_props, "building didn't change the cached spec (%d props, was %d)" % [_cached_props(), _cache_props])
-
-	# Now build the same world again from the same cache, as a revisit in one session does.
-	_fails = fails
-	_world.queue_free()
-	_world = null
-	_phase = 2
+	_step += 1
+	var lane := _lane()
+	match _step:
+		1:
+			_check(lane != null, "the Bazaar's own director is found by its name")
+			if lane == null:
+				return _done()
+			_world._companion.mark_met(0.0)
+			_check(lane._keepers.size() == 16 and lane._walkers.size() >= 16, "sixteen keepers, and people about on every terrace")
+			_check(String(_world._player.get_meta("redrawn_in", "")) == "line" and String(_world._companion.get_meta("redrawn_in", "")) == "line", "you're both drawn in its line")
+			_check(_world._player.scale.x > 1.0 and _world._companion.scale.x > 1.0, "and as tall as the people there")
+			lane._held = 0.0
+			_world._player.position = Vector2(-20, 20)
+			_clear_of_everyone()
+			_trip = _sets_off("tea")
+			_check(_trip > 0, "the tea seller steps out now and then")
+			_at_ms(_trip - 1000)
+		20:
+			var k := _keeper("tea")
+			_check(k.get_parent() == k.inside and k.position == k.home and not k.board.visible, "until then they're behind their counter, no board up")
+			_at_ms(_trip + 1200)
+		40:
+			_check(_keeper("tea").cell.x % 4 == 2, "they bend down for their board")
+			_at_ms(_trip + 3300)
+		60:
+			var k := _keeper("tea")
+			_check(k.board.visible and k.board.up == 1.0 and k.position == k.home, "and stand it on the counter, and are still there")
+			_day = _world._player.modulate
+			_at_ms(_trip + 9000)
+			lane._held = 1.0
+		120:
+			var k := _keeper("tea")
+			_check(k.get_parent() == _world.find_child("Scenery", true, false) and k.position.distance_to(k.home) > 60.0 and k.board.visible, "then they've walked off among everyone, the board still up")
+			_check(lane.evening() == 1.0 and not _world._player.modulate.is_equal_approx(_day), "evening comes, and you're lit by it")
+			_check(_world._player.modulate.a == 1.0, "and all there")
+			_at_ms(_trip + int(KeeperRounds.trip(lane._rounds, "tea", _trip)["total_ms"]) + 1500)
+			Input.action_press("ui_up")
+		240:
+			Input.action_release("ui_up")
+			var k := _keeper("tea")
+			_check(k.get_parent() == k.inside and k.position == k.home and not k.board.visible, "and in the end they're back, and the board is down")
+			_check(_world._player.position.y > -28.0 and _world._player.position.y < 2.0, "you can walk up to a shop, not in among its goods (%.1f)" % _world._player.position.y)
+			_check(is_equal_approx(_world._camera._base_zoom, 1.35), "the camera is nearer here")
+			_world._player.position = Vector2(-212, 20)
+			Input.action_press("ui_up")
+		420:
+			Input.action_release("ui_up")
+			_check(_world._player.position.y < -190.0, "the stairs take you up to Makers' Row (%.1f)" % _world._player.position.y)
+			return _done()
 	return false
 
 
-func _second_build_checks() -> bool:
-	_done = true
-	var fails := _fails
-	fails += _check(_secret_entries() == 1, "a second build still has the secret once (got %d)" % _secret_entries())
-	fails += _check(_cached_props() == _cache_props, "the cached spec is still untouched (%d props)" % _cached_props())
-	if fails == 0:
-		print("ALL BAZAAR SMOKE CHECKS PASSED")
-		quit(0)
-	else:
-		print("BAZAAR SMOKE FAILED: %d" % fails)
-		quit(1)
+## The next time `shop`'s keeper sets off, ms.
+func _sets_off(shop: String) -> int:
+	var rounds: Dictionary = _lane()._rounds
+	var from: int = _net.server_unix_ms()
+	for i in 6000:
+		var t := KeeperRounds.trip(rounds, shop, from + i * 30000)
+		if not t.is_empty():
+			return from + i * 30000 - int(t["elapsed_ms"])
+	return 0
+
+
+func _at_ms(ms: int) -> void:
+	_held_ms = ms
+	_net._clock_offset_ms += float(ms - _net.server_unix_ms())
+
+
+func _keeper(shop: String) -> Node2D:
+	for k in _lane()._keepers:
+		if k.shop == shop:
+			return k
+	return null
+
+
+func _clear_of_everyone() -> void:
+	_world._companion.position = _world._player.position + Vector2(-30, 10)
+
+
+func _lane() -> Node:
+	for d in _world._kit_dirs:
+		if d.has_method("evening"):
+			return d
+	return null
+
+
+func _check(ok: bool, label: String) -> void:
+	print("  PASS  " if ok else "  FAIL  ", label)
+	_fails += 0 if ok else 1
+
+
+func _done() -> bool:
+	print("smoke_bazaar: ", "OK" if _fails == 0 else "%d FAILED" % _fails)
+	quit(_fails)
 	return true
-
-
-func _secret_entries() -> int:
-	var n := 0
-	for e in _world._interactables:
-		if String(e.get("kind", "")) == "secret":
-			n += 1
-	return n
-
-
-func _cached_props() -> int:
-	var router := root.get_node("/root/WorldRouter")
-	return (root.get_node("/root/Net").cached_spec_core(router.BAZAAR_ID).get("props", []) as Array).size()
-
-
-func _merchant_entry() -> Dictionary:
-	for e in _world._interactables:
-		if String(e.get("id", "")) == "color_merchant":
-			return e
-	return {}
-
-
-func _check(cond: bool, label: String) -> int:
-	print("  %s  %s" % [("PASS" if cond else "FAIL"), label])
-	return 0 if cond else 1

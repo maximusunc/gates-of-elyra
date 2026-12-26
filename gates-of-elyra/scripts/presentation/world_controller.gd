@@ -364,12 +364,6 @@ func _build_world(cached: Dictionary) -> void:
 	add_child(_ambient_life)
 	move_child(_ambient_life, _scenery.get_index() + 1)
 	_ambient_life.setup(bounds_rect, _style, _scenery.tree_positions(), float(data.get("atmosphere", {}).get("wind", {}).get("strength", 2.6)))
-	# Whatever's strung overhead (a souk's lights, bunting and lanterns), drawn above everyone.
-	if not data.get("garlands", []).is_empty():
-		var garlands := Garlands.new()
-		garlands.name = "Garlands"
-		add_child(garlands)
-		garlands.setup(data["garlands"])
 	var solids := Solids.build(data, border_pts, ccfg)
 	var body_radius := float(ccfg.get("body_radius", 6.0))
 	var margin := float(ccfg.get("margin", 2.0))
@@ -410,10 +404,6 @@ func _build_world(cached: Dictionary) -> void:
 	_companion.set_ways_out(ways)
 	var form_mood: Variant = data.get("form_mood", {})
 	_companion.set_world_form_mood(form_mood if form_mood is Dictionary else {})
-
-	# The bazaar's colour merchant keeps her bonded companion at her side — spawn it as a stationary
-	# puppet (no-op in worlds without one).
-	_merchant_dir.spawn_npc(data)
 
 	# Ambient pals: spawn the world's set-dressing creatures as puppets the server then drives (no-op in
 	# worlds without an "ambient_pals" block).
@@ -571,7 +561,7 @@ func _create_directors() -> void:
 
 	_merchant_dir = MerchantDirector.new()
 	add_child(_merchant_dir)
-	_merchant_dir.setup(_scenery, _style)
+	_merchant_dir.setup()
 
 	_presence_dir = PresenceDirector.new()
 	add_child(_presence_dir)
@@ -714,7 +704,7 @@ func _configure_kit(data: Dictionary) -> void:
 	_kit.interactables = _interactables
 	var dirs: Array = [DailyFindDirector.new()]
 	if data.has("shops"):
-		dirs.append(ShopDirector.new())            # the new Bazaar's shops (docs/shops-kit.md)
+		dirs.append(ShopDirector.new())            # the shops (docs/shops-kit.md)
 	var items := ItemsDirector.new()               # and what everything bought there does, in every world
 	dirs.append(items)
 	var path := WORLD_DIRECTORS % String(data.get("world_id", ""))
@@ -1068,16 +1058,10 @@ func _setup_contents(data: Dictionary, arrival_id: String) -> void:
 			entry["keepsake"] = String(it["keepsake"])  # a keepsake the companion chose (HomeDirector)
 		if it.has("curio"):
 			entry["curio"] = String(it["curio"])  # a find on a curio shelf in your house (HouseDirector)
-		if String(it.get("builds", "")) == "house":
-			entry["builds"] = "house"  # the carpenter in the bazaar, who builds you a house
 		if it.has("gives"):
 			entry["gives"] = String(it["gives"])  # a prop that hands you an item (the starter rod's post)
-		if it.has("buys"):
-			entry["buys"] = String(it["buys"])  # someone who buys things from you (the bazaar's fishmonger)
 		if bool(it.get("tank", false)):
 			entry["tank"] = true  # the fish tank at home
-		if bool(it.get("crafts", false)):
-			entry["crafts"] = true  # the tinker in the bazaar, who makes things from what you bring
 		if bool(it.get("firefly_jar", false)):
 			entry["firefly_jar"] = true  # a glass jar in a firefly glade (Steamhollow, Underroot)
 		if kind == "secret":
@@ -1623,8 +1607,6 @@ func _gather_gear_items() -> Array:
 			if d.has_method("lit_label") and d.lit_label() != "":
 				items.append({ "id": "lit_room", "label": d.lit_label() })
 		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
-		if Net.is_active() and WorldRouter.current_world != WorldRouter.LANE_ID:
-			items.append({ "id": "bazaar_lane", "label": "The new Bazaar (dev)" })
 		if Net.is_active():
 			items.append({ "id": "stock", "label": "Fill my bag (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
@@ -1747,7 +1729,6 @@ func _on_gear_item(id: String) -> void:
 			for d in _kit_dirs:
 				if d.has_method("toggle_lit"):
 					d.toggle_lit()
-		"bazaar_lane": WorldRouter.go_to(WorldRouter.LANE_ID, "")
 		"stock": Net.send_item("dev", "stock")
 		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
@@ -2393,30 +2374,6 @@ func _try_interact() -> void:
 	# The carpenter at work on your house: how long is left.
 	if bool(entry.get("house_builder", false)):
 		_house_dir.examine_builder()
-		return
-	# The carpenter in the bazaar: open her window to have a house built.
-	if String(entry.get("builds", "")) == "house":
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var carpenter := CarpenterPanel.new()
-		carpenter.host = self
-		carpenter.balance = _merchant_dir.balance()
-		open_sheet(carpenter)
-		return
-	# The tinker: open her window to craft.
-	if bool(entry.get("crafts", false)):
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var tinker := CrafterPanel.new()
-		tinker.host = self
-		tinker.balance = _merchant_dir.balance()
-		open_sheet(tinker)
-		return
-	# The fishmonger: open their window to sell what you've caught.
-	if String(entry.get("buys", "")) == "fish":
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var buyer := FishBuyerPanel.new()
-		buyer.host = self
-		buyer.balance = _merchant_dir.balance()
-		open_sheet(buyer)
 		return
 	if String(entry["kind"]) == "secret":
 		_world_art.pulse_interactable(int(entry["render_index"]))

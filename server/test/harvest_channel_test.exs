@@ -127,10 +127,10 @@ defmodule Server.HarvestChannelTest do
     assert_push("harvest_refused", %{reason: "gone"})
   end
 
-  test "the carpenter builds a house only from her stall, for the wood and the coins" do
+  test "the carpenter builds a house only at her shop, for the wood and the coins" do
     w =
       seed_world(%{
-        "props" => [%{"id" => "carpenter", "position" => [100.0, 100.0], "builds" => "house"}]
+        "shops" => [%{"id" => "carpenter", "at" => [100.0, 100.0]}]
       })
 
     {socket, uid} = join_world(w)

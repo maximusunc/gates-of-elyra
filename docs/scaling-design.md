@@ -9,6 +9,8 @@ world, so can it hold many hundreds or thousands of players?
 
 ## What the Bazaar lag actually was
 
+*(The old Bazaar, replaced 2026-12-26. The new one's scenery is a few baked pictures.)*
+
 It wasn't the server or the network. Measured on the real scene, with the same camera spot in each
 world:
 

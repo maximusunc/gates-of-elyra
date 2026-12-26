@@ -42,7 +42,7 @@ ROOMS = [
 ]
 GAP = (130, 178)               # the doorway in each partition (y range)
 
-# The carpenter's look: the same one she wears in the bazaar (tools/gen_bazaar.py, CARPENTER_LOOK).
+# The carpenter's look.
 import os as _os, sys as _sys  # noqa: E402
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import rig_people  # noqa: E402
@@ -157,11 +157,9 @@ furniture_solids = [p["solid"] for p in furniture if "solid" in p] + [CHEST, TAN
 # ── SPOTS: the places you furnish (Server.Furnish). Each takes one piece whose `fits` matches, or nothing. ────
 # `look` is where its "Arrange" bubble is (a place you can walk to); `pieces` are what's drawn there (a pair or a
 # set is one spot); `solid` walls it in only while something stands there; `seats` can be sat or lain on then.
-# `plain` is how the carpenter's plain piece looks in that place; `legacy` what a house from before stood there.
-def spot(sid, fits, room, label, look, legacy="", **extra):
+# `plain` is how the carpenter's plain piece looks in that place.
+def spot(sid, fits, room, label, look, **extra):
     out = {"id": sid, "fits": fits, "room": room, "label": label, "look": look}
-    if legacy:
-        out["legacy"] = legacy
     out.update(extra)
     return out
 
@@ -176,79 +174,79 @@ def seat(x, y, face, off, pose="sit", lift=0):
     return {"at": [x, y], "face": face, "off": off, "pose": pose, "pose_lift": lift}
 
 
-def floor_spot(sid, fits, room, label, look, legacy, pieces, solid=(), seats=(), area=None, **extra):
+def floor_spot(sid, fits, room, label, look, pieces, solid=(), seats=(), area=None, **extra):
     xs = [p["at"][0] - p["w"] / 2 for p in pieces] + [p["at"][0] + p["w"] / 2 for p in pieces]
     ys = [p["at"][1] for p in pieces]
     area = area or rect(min(xs), min(ys) - 14, max(xs) - min(xs), max(ys) - min(ys) + 14)
-    return spot(sid, fits, room, label, look, legacy, pieces=pieces, solid=list(solid), seats=list(seats),
+    return spot(sid, fits, room, label, look, pieces=pieces, solid=list(solid), seats=list(seats),
                 area=area, **extra)
 
 
 spots = [
     # kitchen
-    floor_spot("kitchen_table", "table", "kitchen", "The kitchen table", [92, 146], "home_table",
+    floor_spot("kitchen_table", "table", "kitchen", "The kitchen table", [92, 146],
                [at(92, 140, 56)], [rect(64, 120, 56, 18)], area=rect(64, 116, 56, 24)),
-    floor_spot("kitchen_chairs", "chairs", "kitchen", "Round the table", [44, 160], "home_chairs",
+    floor_spot("kitchen_chairs", "chairs", "kitchen", "Round the table", [44, 160],
                [at(56, 138, 14, face="e"), at(92, 114, 14, face="s"), at(128, 138, 14, face="w"), at(92, 154, 14, face="n")],
                seats=[seat(56, 139, [1, 0], [40, 148], lift=4), seat(92, 115, [0, 1], [92, 102], lift=4),
                       seat(128, 139, [-1, 0], [146, 148], lift=4), seat(92, 153, [0, -1], [92, 170], lift=4)],
                area=rect(48, 100, 88, 58)),
-    spot("kitchen_rug", "rug", "kitchen", "The kitchen floor", [150, 108], "home_rug",
+    spot("kitchen_rug", "rug", "kitchen", "The kitchen floor", [150, 108],
          rug=rect(44, 100, 96, 56), color=[0.52, 0.60, 0.40], area=rect(44, 100, 96, 56)),
-    floor_spot("kitchen_plant", "plant", "kitchen", "The kitchen corner", [170, 200], "home_plant", [at(176, 204, 14)]),
-    floor_spot("kitchen_lamp", "lamp", "kitchen", "By the stove", [170, 82], "", [at(172, 74, 14)]),
-    spot("kitchen_counter", "counter", "kitchen", "On the counter", [96, 40], "", pieces=[at(92, 31, 22, lift=22)],
+    floor_spot("kitchen_plant", "plant", "kitchen", "The kitchen corner", [170, 200], [at(176, 204, 14)]),
+    floor_spot("kitchen_lamp", "lamp", "kitchen", "By the stove", [170, 82], [at(172, 74, 14)]),
+    spot("kitchen_counter", "counter", "kitchen", "On the counter", [96, 40], pieces=[at(92, 31, 22, lift=22)],
          solid=[], seats=[], area=rect(80, 4, 24, 14)),
-    spot("kitchen_window", "window", "kitchen", "The kitchen window", [40, 40], "home_curtains",
+    spot("kitchen_window", "window", "kitchen", "The kitchen window", [40, 40],
          wall={"x0": 28, "x1": 62}, area=rect(22, -46, 46, 36)),
     # living room
-    floor_spot("living_couch", "couch", "living", "Facing the fire", [280, 160], "home_couch",
+    floor_spot("living_couch", "couch", "living", "Facing the fire", [280, 160],
                [at(280, 152, 60)], [rect(250, 136, 60, 16)],
                [seat(266, 147, [0, -1], [262, 168], lift=8), seat(294, 147, [0, -1], [298, 168], lift=8)],
                area=rect(250, 132, 60, 22)),
-    floor_spot("living_armchairs", "armchairs", "living", "Either side of the fire", [214, 116], "home_armchairs",
+    floor_spot("living_armchairs", "armchairs", "living", "Either side of the fire", [214, 116],
                [at(214, 106, 24, face="e"), at(346, 106, 24, face="w")],
                [rect(203, 92, 22, 14), rect(335, 92, 22, 14)],
                [seat(214, 107, [1, 0], [214, 124], lift=6), seat(346, 107, [-1, 0], [346, 124], lift=6)]),
-    floor_spot("living_coffee_table", "coffee_table", "living", "Before the fire", [280, 112], "home_coffee_table",
+    floor_spot("living_coffee_table", "coffee_table", "living", "Before the fire", [280, 112],
                [at(280, 104, 34)], [rect(264, 94, 32, 10)]),
-    floor_spot("living_bookshelf", "bookshelf", "living", "By the fireplace", [350, 32], "home_bookshelf",
+    floor_spot("living_bookshelf", "bookshelf", "living", "By the fireplace", [350, 32],
                [at(351, 22, 26)], [rect(338, 8, 26, 14)]),
-    spot("living_rug", "rug", "living", "The living room floor", [240, 76], "home_rug",
+    spot("living_rug", "rug", "living", "The living room floor", [240, 76],
          rug=rect(226, 64, 108, 56), color=[0.66, 0.24, 0.20], area=rect(226, 64, 108, 56)),
-    floor_spot("living_lamp", "lamp", "living", "By the couch", [232, 150], "home_lamp", [at(236, 142, 14)]),
-    floor_spot("living_plant", "plant", "living", "The living room corner", [352, 160], "home_plant", [at(358, 150, 14)]),
-    spot("living_wall_left", "wall", "living", "The wall by the tank", [200, 44], "home_painting",
+    floor_spot("living_lamp", "lamp", "living", "By the couch", [232, 150], [at(236, 142, 14)]),
+    floor_spot("living_plant", "plant", "living", "The living room corner", [352, 160], [at(358, 150, 14)]),
+    spot("living_wall_left", "wall", "living", "The wall by the tank", [200, 44],
          wall={"x0": 214, "x1": 238}, plain="painting", area=rect(210, -46, 32, 28)),
-    spot("living_wall_right", "wall", "living", "The wall by the hearth", [322, 40], "home_painting",
+    spot("living_wall_right", "wall", "living", "The wall by the hearth", [322, 40],
          wall={"x0": 312, "x1": 334}, plain="small_painting", area=rect(309, -46, 28, 26)),
     # bedroom
-    floor_spot("bed", "bed", "bedroom", "The bed", [420, 92], "home_bed", [at(456, 86, 64)],
+    floor_spot("bed", "bed", "bedroom", "The bed", [420, 92], [at(456, 86, 64)],
                [rect(424, 8, 64, 76)], [seat(456, 87, [0, -1], [412, 80], "lie", 30)], area=rect(424, 10, 64, 76)),
-    floor_spot("bedroom_nightstands", "nightstands", "bedroom", "Beside the bed", [413, 36], "home_nightstands",
+    floor_spot("bedroom_nightstands", "nightstands", "bedroom", "Beside the bed", [413, 36],
                [at(413, 26, 18), at(499, 26, 18)], [rect(404, 10, 18, 16), rect(490, 10, 18, 16)]),
-    floor_spot("bedroom_wardrobe", "wardrobe", "bedroom", "The bedroom corner", [526, 34], "home_wardrobe",
+    floor_spot("bedroom_wardrobe", "wardrobe", "bedroom", "The bedroom corner", [526, 34],
                [at(530, 24, 36)], [rect(512, 8, 36, 16)]),
-    spot("bedroom_rug", "rug", "bedroom", "The bedroom floor", [426, 140], "home_rug",
+    spot("bedroom_rug", "rug", "bedroom", "The bedroom floor", [426, 140],
          rug=rect(432, 112, 76, 54), color=[0.30, 0.42, 0.62], area=rect(432, 112, 76, 54)),
-    floor_spot("bedroom_plant", "plant", "bedroom", "The far corner", [514, 196], "home_plant", [at(510, 204, 14)]),
-    floor_spot("bedroom_plant_door", "plant", "bedroom", "The front corner", [386, 196], "", [at(386, 204, 14)]),
-    floor_spot("bedroom_lamp", "lamp", "bedroom", "By the bedroom door", [390, 80], "", [at(390, 70, 14)]),
-    spot("bedroom_wall", "wall", "bedroom", "The bedroom wall", [390, 40], "home_painting",
+    floor_spot("bedroom_plant", "plant", "bedroom", "The far corner", [514, 196], [at(510, 204, 14)]),
+    floor_spot("bedroom_plant_door", "plant", "bedroom", "The front corner", [386, 196], [at(386, 204, 14)]),
+    floor_spot("bedroom_lamp", "lamp", "bedroom", "By the bedroom door", [390, 80], [at(390, 70, 14)]),
+    spot("bedroom_wall", "wall", "bedroom", "The bedroom wall", [390, 40],
          wall={"x0": 380, "x1": 400}, plain="picture", area=rect(376, -46, 28, 26)),
-    spot("bedroom_window", "window", "bedroom", "The bedroom window", [412, 58], "home_curtains",
+    spot("bedroom_window", "window", "bedroom", "The bedroom window", [412, 58],
          wall={"x0": 436, "x1": 476}, area=rect(430, -46, 52, 36)),
-    floor_spot("glass_garden", "glass_garden", "bedroom", "A quiet place", [496, 170], "", [at(505, 160, 34)],
+    floor_spot("glass_garden", "glass_garden", "bedroom", "A quiet place", [496, 170], [at(505, 160, 34)],
                [rect(490, 146, 30, 14)]),
     # the tank's own place (the plain little tank stands there until a great one does)
-    spot("tank", "tank", "living", "The fish tank", [224, 40], "", pieces=[], solid=[], seats=[],
+    spot("tank", "tank", "living", "The fish tank", [224, 40], pieces=[], solid=[], seats=[],
          area=rect(199, 10, 50, 20)),
 ]
 # the garden, outside by the door
 for n, (gx, gy) in enumerate([(150, 248), (214, 252), (346, 252), (410, 248)]):
     spots.append(floor_spot("garden_%d" % (n + 1), "garden", "garden",
                             ["West of the door, far", "West of the door", "East of the door", "East of the door, far"][n],
-                            [gx, gy + 10], "", [at(gx, gy, 22)], [rect(gx - 9, gy - 8, 18, 9)]))
+                            [gx, gy + 10], [at(gx, gy, 22)], [rect(gx - 9, gy - 8, 18, 9)]))
 
 # What's always on the back (north) wall (the kitchen's fittings and the clock), seen from inside: x ranges,
 # local. The windows are drawn here too; what dresses them, and the pictures, are spots.

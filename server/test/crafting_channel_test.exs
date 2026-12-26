@@ -1,5 +1,5 @@
 defmodule Server.CraftingChannelTest do
-  @moduledoc "Crafting at the tinker and inviting fireflies along, over the channel."
+  @moduledoc "Inviting fireflies along, over the channel."
   use Server.ChannelCase, async: false
   alias Server.{Accounts, Crafting, Economy, Fishing, UserSocket, World, Worlds}
 
@@ -38,32 +38,6 @@ defmodule Server.CraftingChannelTest do
       tries == 0 -> flunk("condition never held")
       true -> Process.sleep(10) && wait_until(f, tries - 1)
     end
-  end
-
-  test "joining tells us the recipes" do
-    w = seed_world(%{})
-    {_socket, _uid} = join_world(w)
-    assert_push "recipes", %{recipes: recipes}
-    assert Enum.map(recipes, & &1.id) == ["lantern", "axe"]
-  end
-
-  test "crafting a lantern at the tinker, and only there" do
-    w = seed_world(%{"props" => [%{"id" => "tinker", "position" => [100.0, 100.0], "crafts" => true}]})
-    {socket, uid} = join_world(w)
-    for id <- [241, 250, 242], do: {:ok, _} = Economy.grant_stack(uid, id)
-
-    stand_at(socket, w, uid, [600.0, 600.0])
-    push(socket, "craft", %{"recipe" => "lantern"})
-    assert_push "craft_failed", %{reason: "not_at_crafter"}
-
-    stand_at(socket, w, uid, [110.0, 120.0])
-    push(socket, "craft", %{"recipe" => "lantern"})
-    assert_push "crafted", %{item_def_id: 4, name: "Lantern"}
-    assert_push "hotbar", %{slots: [4 | _]}
-    assert Economy.owned_quantity(uid, 4) == 1
-
-    push(socket, "craft", %{"recipe" => "lantern"})
-    assert_push "craft_failed", %{reason: "not_enough"}
   end
 
   test "a firefly comes into the jar, and only one at a time" do

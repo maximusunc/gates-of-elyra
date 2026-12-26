@@ -1,6 +1,6 @@
 defmodule Server.Catalog do
   @moduledoc """
-  THE SHOPS' ITEMS (docs/shops-kit.md): everything the new Bazaar sells, and everything its tools find, as data in
+  THE SHOPS' ITEMS (docs/shops-kit.md): everything the Bazaar sells, and everything its tools find, as data in
   `priv/items/*.json`. Read when the server is compiled; seeded as item definitions with the rest (`Server.Seeds`).
 
   An item: `id` (2000..3999), `key` (lower_snake_case), `name`, `category`, `color` ([r, g, b] 0..1), `desc` (one line),

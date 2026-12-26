@@ -1,7 +1,6 @@
 class_name PaintBake
 extends RefCounted
-## Draw something that never changes ONCE, into a texture, instead of every frame (the same idea as StaticBake,
-## for one picture rather than a whole world). Many little `draw_*` calls cost script time each time they're
+## Draw something that never changes ONCE, into a texture, instead of every frame. Many little `draw_*` calls cost script time each time they're
 ## issued and many draw calls to render; baked, the same picture is one textured quad.
 ##
 ## How: a SubViewport is an off-screen render target. A throwaway node inside it calls `draw_fn(canvas_item)`

@@ -1614,7 +1614,6 @@
      92,
      146
     ],
-    "legacy": "home_table",
     "pieces": [
      {
       "at": [
@@ -1649,7 +1648,6 @@
      44,
      160
     ],
-    "legacy": "home_chairs",
     "pieces": [
      {
       "at": [
@@ -1767,7 +1765,6 @@
      150,
      108
     ],
-    "legacy": "home_rug",
     "rug": [
      44,
      100,
@@ -1795,7 +1792,6 @@
      170,
      200
     ],
-    "legacy": "home_plant",
     "pieces": [
      {
       "at": [
@@ -1878,7 +1874,6 @@
      40,
      40
     ],
-    "legacy": "home_curtains",
     "wall": {
      "x0": 28,
      "x1": 62
@@ -1899,7 +1894,6 @@
      280,
      160
     ],
-    "legacy": "home_couch",
     "pieces": [
      {
       "at": [
@@ -1967,7 +1961,6 @@
      214,
      116
     ],
-    "legacy": "home_armchairs",
     "pieces": [
      {
       "at": [
@@ -2050,7 +2043,6 @@
      280,
      112
     ],
-    "legacy": "home_coffee_table",
     "pieces": [
      {
       "at": [
@@ -2085,7 +2077,6 @@
      350,
      32
     ],
-    "legacy": "home_bookshelf",
     "pieces": [
      {
       "at": [
@@ -2120,7 +2111,6 @@
      240,
      76
     ],
-    "legacy": "home_rug",
     "rug": [
      226,
      64,
@@ -2148,7 +2138,6 @@
      232,
      150
     ],
-    "legacy": "home_lamp",
     "pieces": [
      {
       "at": [
@@ -2176,7 +2165,6 @@
      352,
      160
     ],
-    "legacy": "home_plant",
     "pieces": [
      {
       "at": [
@@ -2204,7 +2192,6 @@
      200,
      44
     ],
-    "legacy": "home_painting",
     "wall": {
      "x0": 214,
      "x1": 238
@@ -2226,7 +2213,6 @@
      322,
      40
     ],
-    "legacy": "home_painting",
     "wall": {
      "x0": 312,
      "x1": 334
@@ -2248,7 +2234,6 @@
      420,
      92
     ],
-    "legacy": "home_bed",
     "pieces": [
      {
       "at": [
@@ -2300,7 +2285,6 @@
      413,
      36
     ],
-    "legacy": "home_nightstands",
     "pieces": [
      {
       "at": [
@@ -2348,7 +2332,6 @@
      526,
      34
     ],
-    "legacy": "home_wardrobe",
     "pieces": [
      {
       "at": [
@@ -2383,7 +2366,6 @@
      426,
      140
     ],
-    "legacy": "home_rug",
     "rug": [
      432,
      112,
@@ -2411,7 +2393,6 @@
      514,
      196
     ],
-    "legacy": "home_plant",
     "pieces": [
      {
       "at": [
@@ -2493,7 +2474,6 @@
      390,
      40
     ],
-    "legacy": "home_painting",
     "wall": {
      "x0": 380,
      "x1": 400
@@ -2515,7 +2495,6 @@
      412,
      58
     ],
-    "legacy": "home_curtains",
     "wall": {
      "x0": 436,
      "x1": 476

@@ -1,24 +1,21 @@
 extends SceneTree
-## Dev tool: screenshots of the Bazaar's "living in the market" (docs/worlds/bazaar.md), to LOOK at them. Needs a real
-## renderer (not --headless):
+## Dev tool: pictures of the Bazaar (docs/bazaar-revamp-design.md), to LOOK at it. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
-##     --script res://tests/shot_bazaar.gd -- <out_dir> [stage ...]
-## Stages: "arrive" (where you come in), "lane" (stalls and their goods), "square" (the square and the fountain),
-## "fresh" (one of today's fresh-in stalls), "talk" (market talk over a stallholder and a walker), "cry" (you've called
-## out at a stall and a crowd has gathered), "pitch" (your things set out on a traveller's pitch, with the HUD),
-## "rim" (sat on the fountain's rim). The keepers and the pedlar: "fountain_round" (two keepers out at the fountain),
-## "visit" (Tamsin at Bryony's stall), "sweep" (Kasimir beating a rug), "pedlar" (Nim and her barrow), "pedlar_sheet".
-
-const BAZAAR_ID := "33333333-3333-3333-3333-333333333333"
+##     --script res://tests/shot_bazaar.gd -- <out_dir> [x,y,hour[,ui][,shop:doing:along] ...]
+## `hour` is how far toward evening it is (0 to 1). At each place you walk a few steps east with your companion first, unless a
+## keeper is named: then you stand still and the clock is set to when they're at that (KeeperRounds.scene), as `tea:sign:0.5`, or
+## `tea:film:0:9000:100` for a picture every 100 ms from when they set off. `market` makes it a day Nim is here, with a crowd at the
+## carpenter's and two pitches set out.
 
 var _world: Node
-var _net: Node
 var _frames := 0
 var _out := "user://"
-var _stages: Array = []
+var _places: Array = []
 var _at := -1
-var _start := 0
-var _ui := false
+var _since := 0
+var _busy := false
+var _hold_ms := 0
+var _film := PackedInt64Array()      # the moments still to take, for `tea:film:<from ms>:<to ms>:<step>`
 
 
 func _process(_delta: float) -> bool:
@@ -28,130 +25,120 @@ func _process(_delta: float) -> bool:
 		if args.size() > 0:
 			_out = args[0]
 		for i in range(1, args.size()):
-			_stages.append(String(args[i]))
-		if _stages.is_empty():
-			_stages = ["arrive", "lane", "square", "fresh", "talk", "cry", "pitch", "rim"]
-		var router := root.get_node("/root/WorldRouter")
-		_net = root.get_node("/root/Net")
-		_net.prime_world_spec(BAZAAR_ID, WorldData.load_json("res://tests/world_fixtures/bazaar.json"))
-		router.current_world = BAZAAR_ID
-		router.arrival_portal_id = ""
+			_places.append(String(args[i]).split(","))
+		if _places.is_empty():
+			_places = [["210", "43", "0"], ["150", "43", "0.5"], ["-150", "30", "1"]]
+		var id := WorldRouter.BAZAAR_ID
+		root.get_node("/root/Net").prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/bazaar.json"))
+		root.get_node("/root/WorldRouter").current_world = id
+		root.get_node("/root/WorldRouter").arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
 		root.add_child(_world)
-		_net.emit_signal("world_spec_unchanged", BAZAAR_ID)
-		paused = false
+		root.get_node("/root/Net").emit_signal("world_spec_unchanged", id)
 		return false
 	paused = false
+	_hold_clock()
 	var gate := _world.get_node_or_null("UI/Lobby") as CanvasItem
-	if gate != null and gate.visible:
+	if gate != null:
 		gate.visible = false
-	if _frames < 100:
-		return false
-	if _frames == 100:
-		if not _world._companion.is_met():
-			_world._companion.mark_met(0.0)
+	if _frames == 90:
+		_world._companion.mark_met(0.0)
 		_world._companion._brain.get_self().bond = 1.0
-		_net._my_id = "me"
-		var bz := _bz()
-		if bz != null:
-			bz.send_world = func(_e: String, _p: Dictionary) -> void: pass
+		_world._companion.instruct_form("fox")
 		_next()
+	if _frames <= 90 or _busy:
 		return false
-	var t := _frames - _start
-	if t == 160:
-		for n in ["UI", "DebugOverlay"]:
-			var layer := _world.get_node_or_null(n) as CanvasLayer
-			if layer != null:
-				layer.visible = _ui and n == "UI"
-		_shot(String(_stages[_at]))
-	if t == 172:
-		if _at + 1 >= _stages.size():
+	var t := _frames - _since
+	var still := _moment(_places[_at]) != ""
+	if t == 2 and not still:
+		Input.action_press("ui_right")
+	if t == 30 and not still:
+		_shot("%d_walk" % _at)
+		Input.action_release("ui_right")
+	if t >= 30 and not _film.is_empty():
+		if (t - 30) % 2 == 0:
+			_shot("film_%03d" % _film.size())
+		else:
+			_hold_ms = _film[0]
+			_film.remove_at(0)
+			if _film.is_empty():
+				_since = _frames - 29
+		return false
+	if t == (30 if still else 75):
+		_shot(str(_at))
+	if t == (34 if still else 80):
+		if _at + 1 >= _places.size():
 			quit(0)
 			return true
 		_next()
 	return false
 
 
-func _bz() -> Node:
-	return _world.get_node_or_null("Kit_bazaar")
-
-
-func _place(p: Vector2, c: Vector2) -> void:
-	_world._player.position = p
-	_world._companion.position = c
-
-
 func _next() -> void:
 	_at += 1
-	_start = _frames
-	_ui = false
-	var stage := String(_stages[_at])
-	var bz := _bz()
-	match stage:
-		"arrive":
-			_place(Vector2(955, 385), Vector2(925, 405))
-		"lane":
-			_place(Vector2(700, 385), Vector2(680, 400))
-		"square":
-			_place(Vector2(190, 60), Vector2(170, 80))
-		"fresh":
-			if bz != null and bz.has_method("debug_fresh_stall"):
-				var at: Vector2 = bz.debug_fresh_stall()
-				_place(at + Vector2(30, 60), at + Vector2(0, 50))
-		"talk":
-			_place(Vector2(780, 385), Vector2(760, 400))
-			if bz != null and bz.has_method("debug_talk"):
-				bz.debug_talk()
-		"cry":
-			if bz != null and bz.has_method("debug_cry"):
-				var at2: Vector2 = bz.debug_cry()
-				_place(at2 + Vector2(20, 64), at2 + Vector2(-14, 60))
-		"pitch":
-			_ui = true
-			if bz != null and bz.has_method("debug_pitch"):
-				var at3: Vector2 = bz.debug_pitch()
-				_place(at3 + Vector2(10, 40), at3 + Vector2(-20, 36))
-		"rim":
-			if bz != null and bz.has_method("debug_rim"):
-				bz.debug_rim()
-		"fountain_round":
-			# the keepers' round at 440 s: Old Benedek and Grandmother Ottoline both at the fountain
-			if bz != null and bz.has_method("debug_round_at"):
-				bz.debug_round_at(440.0)
-			_place(Vector2(190, 70), Vector2(170, 85))
-		"visit":
-			# Tamsin borrowing a tool from Bryony, two stalls along
-			if bz != null and bz.has_method("debug_round_at"):
-				bz.debug_round_at(452.0)
-			_place(Vector2(740, 372), Vector2(720, 380))
-		"sweep":
-			# Kasimir beating a rug in the arch lane
-			if bz != null and bz.has_method("debug_round_at"):
-				bz.debug_round_at(760.0)
-			_place(Vector2(-420, -330), Vector2(-440, -320))
-		"pedlar":
-			if bz != null and bz.has_method("debug_pedlar_day"):
-				bz._talk_wait = 999.0  # keep market talk from covering her barrow
-				var at4: Vector2 = bz.debug_pedlar_day(2)
-				bz._pedlar_said = { "arrive": true, "greet": true, "smell": true }  # her greeting would hide the barrow
-				_place(at4 + Vector2(40, 46), at4 + Vector2(10, 52))
-		"pedlar_sheet":
-			_ui = true
-			if bz != null and bz.has_method("debug_pedlar_day"):
-				var at5: Vector2 = bz.debug_pedlar_day(0)
-				_place(at5 + Vector2(10, 30), at5 + Vector2(-16, 34))
-				var stock := []
-				var p: Dictionary = (bz._pcfg as Dictionary)
-				var road: Dictionary = (p["roads"] as Array)[0]
-				for k in road["stock"]:
-					stock.append({ "key": k, "name": String(k).trim_prefix("bz_").replace("_", " ").capitalize(), "cat": "trinket",
-						"color": [0.8, 0.7, 0.5], "price": int(p["prices"][k]), "owned": k == "bz_salt_star" })
-				bz._on_world_event("pedlar_stock", { "here": true, "road": 0, "items": stock, "balance": 24 })
+	_since = _frames
+	_hold_ms = 0
+	var p: Array = _places[_at]
+	(_world.get_node("UI") as CanvasLayer).visible = p.has("ui")
+	(_world.get_node("DebugOverlay") as CanvasLayer).visible = false
+	_world._player.position = Vector2(float(p[0]), float(p[1]))
+	_world._companion.position = _world._player.position + Vector2(-34, 12)
+	_world._camera.snap_to(_world._player.position)
+	for d in _world._kit_dirs:
+		if d.has_method("evening"):
+			d._held = float(p[2])
+			if p.has("market"):
+				_market(d.market)
+			if _moment(p) != "":
+				_set_clock(d._rounds, _moment(p).split(":"))
+
+
+func _market(m: Node) -> void:
+	m._new_day(20794)
+	m._day = DayClock.day_of(m.now_ms())
+	m._pitches["lane_pitch_1"].merge({ "by": "a", "name": "Juniper Comet", "until": m.now_ms() + 900000, "items": [
+		{ "key": "dh_owl_feather", "cat": "trinket", "color": [0.9, 0.9, 0.95] }, { "key": "sea_glass", "cat": "material", "color": [0.5, 0.8, 0.75] },
+		{ "key": "bz_brass_compass", "cat": "trinket", "color": [0.86, 0.66, 0.3] }, { "key": "golden_carp", "cat": "rare_fish", "color": [0.95, 0.7, 0.3] }] }, true)
+	m._show_pitches()
+	m._on_world_event("cried", { "stall": "carpenter", "by": "a", "name": "Juniper Comet", "criers": 2, "left_ms": 900000 })
+	m._on_world_event("cried", { "stall": "rods", "by": "a", "name": "Juniper Comet", "criers": 1, "left_ms": 900000 })
+	m._talk_wait = 0.0
+
+
+func _moment(p: Array) -> String:
+	for q: String in p:
+		if ":" in q:
+			return q
+	return ""
+
+
+## Hold the clock where it was set: a busy machine takes its time over a picture, and the keeper wouldn't wait.
+func _hold_clock() -> void:
+	var net := root.get_node("/root/Net")
+	if _hold_ms > 0:
+		net._clock_offset_ms += float(_hold_ms - net.server_unix_ms())
+
+
+func _set_clock(rounds: Dictionary, q: PackedStringArray) -> void:
+	var net := root.get_node("/root/Net")
+	var ms: int = net.server_unix_ms()
+	while KeeperRounds.trip(rounds, q[0], ms).is_empty():
+		ms += 20000
+	ms -= int(KeeperRounds.trip(rounds, q[0], ms)["elapsed_ms"])
+	if q[1] == "film":
+		_hold_ms = ms
+		_film = PackedInt64Array(range(ms + int(q[2]), ms + int(q[3]), int(q[4])))
+		return
+	for i in 100000:
+		var s := KeeperRounds.scene(rounds, q[0], ms + i * 20)
+		if String(s["doing"]) == q[1] and float(s["along"]) >= float(q[2]):
+			_hold_ms = ms + i * 20
+			return
 
 
 func _shot(tag: String) -> void:
+	_busy = true
 	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := "%s/bazaar_%s.png" % [_out, tag]
-	img.save_png(path)
-	print("SHOT saved ", path)
+	root.get_texture().get_image().save_png("%s/lane_%s.png" % [_out, tag])
+	print("SHOT ", tag, " evening ", _places[_at][2], " player ", _world._player.position)
+	_busy = false

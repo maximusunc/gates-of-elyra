@@ -14,7 +14,9 @@ crowd=dict(
  e=dict(sc=1.44,a=('c98f66','6a3a20','d8703a','d8703a','f3e0b8','scarf','2f9a98'),k=dict(carry='basket')), f=dict(sc=1.46,a=('d9a57c','4a2a1c','3f6f4a','e8d3ae','3f6f4a','fez','b8352a'),k=dict(beard='6a4a34')),
  g=dict(sc=1.44,a=('7a4a30','20160f','f0e0b8','f0e0b8','1f5f9a','turb','1f5f9a'),k=dict(op=True)), h=dict(sc=1.40,a=('7a4a30','20160f','b8352a','b8352a','f0c94a','turb','e8a62e')),
  i=dict(sc=1.46,a=('a86f48','2b1c16','5a3f7a','c9a06a','5a3f7a','turb','2f9a98'),k=dict(beard='2b1c16')), j=dict(sc=1.36,a=('f0c9a4','cfc6b8','2f7f86','2f7f86','f0c98a','scarf','8f2540')),
- k=dict(sc=1.14,a=('e8bd96','8a3f26','2f9a98'),k=dict(legs='6a4a34')), l=dict(sc=1.45,a=('5f3a26','20160f','e8a62e','f3e0b0','b8352a'),k=dict(bun=True,carry='basket')))
+ k=dict(sc=1.14,a=('e8bd96','8a3f26','2f9a98'),k=dict(legs='6a4a34')), l=dict(sc=1.45,a=('5f3a26','20160f','e8a62e','f3e0b0','b8352a'),k=dict(bun=True,carry='basket')),
+ nim=dict(sc=1.36,a=('e0a66f','9a948c','7a5a96','c9603d','d0a33a'),k=dict(bun=True,carry='basket')),                 # the far-road pedlar
+ benedek=dict(sc=1.40,a=('c98f66','d8d2c6','c9603d','e8d3ae','8f2540'),k=dict(beard='d8d2c6',hat='wide')))         # who minds the oranges
 UP1=(1,(.22,-.12,.52),(.14,-.27,.60)); UP2=(1,(.24,-.10,.55),(.30,-.22,.70)); OV1=(-1,(-.24,-.10,.55),(-.24,-.26,.66)); OV2=(-1,(-.24,-.08,.50),(-.16,-.25,.48))
 HOLD={-1:((-.23,-.13,.52),(-.17,-.29,.50)),1:((.23,-.13,.52),(.17,-.29,.50))}; DOWN={-1:((-.20,-.16,.44),(-.12,-.26,.30)),1:((.20,-.16,.44),(.12,-.26,.30))}
 keepers=dict(      # size, look, more, what's on their head, how they stand

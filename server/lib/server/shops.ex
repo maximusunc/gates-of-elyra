@@ -1,6 +1,6 @@
 defmodule Server.Shops do
   @moduledoc """
-  THE SHOPS of the new Bazaar (docs/shops-kit.md, docs/bazaar-revamp-design.md): one set of rules for all of them. A shop
+  THE SHOPS of the Bazaar (docs/shops-kit.md, docs/bazaar-revamp-design.md): one set of rules for all of them. A shop
   is a file in `priv/shops/<id>.json`; where it stands is its world's spec (`shops: [{"id", "at": [x, y], "reach"}]`).
 
   A shop's `entries` are what it sells or makes: `coins` and `needs` (`%{key => how many}`, any item in the game) for

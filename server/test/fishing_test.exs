@@ -154,11 +154,11 @@ defmodule Server.FishingTest do
       {:ok, _} = Economy.grant_stack(uid, 204, 3)
       price = Enum.find(Fishing.catches(), &(&1.id == 204)).sell
 
-      {:ok, sale} = Economy.sell(uid, 204, 1, categories: Fishing.buyer_categories())
+      {:ok, sale} = Economy.sell(uid, 204, 1, categories: ["fish", "material"])
       assert %{quantity: 1, coins: ^price, left: 2} = sale
       assert Economy.balance(uid, "coins") == start + price
 
-      {:ok, sale} = Economy.sell(uid, 204, :all, categories: Fishing.buyer_categories())
+      {:ok, sale} = Economy.sell(uid, 204, :all, categories: ["fish", "material"])
       assert sale.quantity == 2 and sale.coins == 2 * price and sale.left == 0
       assert Economy.owned_quantity(uid, 204) == 0
       assert Economy.inventory_summary(uid) == []
@@ -178,7 +178,7 @@ defmodule Server.FishingTest do
       uid = new_user()
       {:ok, _} = Economy.grant_stack(uid, 220)
       {:ok, _} = Economy.grant_stack(uid, 200)
-      assert {:error, :not_bought_here} = Economy.sell(uid, 220, 1, categories: Fishing.buyer_categories())
+      assert {:error, :not_bought_here} = Economy.sell(uid, 220, 1, categories: ["fish", "material"])
       assert {:error, :not_enough} = Economy.sell(uid, 200, 2)
       assert {:error, :bad_quantity} = Economy.sell(uid, 200, 0)
       assert {:error, :not_enough} = Economy.sell(uid, 201, :all)
@@ -186,13 +186,6 @@ defmodule Server.FishingTest do
       # a stall only buys what it trades in
       assert {:error, :not_bought_here} = Economy.sell(uid, 200, 1, categories: ["material"])
       assert Economy.owned_quantity(uid, 220) == 1 and Economy.owned_quantity(uid, 200) == 1
-    end
-
-    test "the fish buyer is only at its stall" do
-      core = %{"props" => [%{"id" => "fish_buyer", "position" => [0, 0], "buys" => "fish"}]}
-      assert Fishing.at_fish_buyer?(core, [30.0, 20.0])
-      refute Fishing.at_fish_buyer?(core, [300.0, 20.0])
-      refute Fishing.at_rod_post?(core, [0.0, 0.0])
     end
   end
 

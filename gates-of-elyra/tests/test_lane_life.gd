@@ -53,7 +53,7 @@ static func _walkers() -> int:
 
 static func _the_lane() -> int:
 	var fails := 0
-	var d := WorldData.load_json("res://tests/world_fixtures/bazaar_lane.json")
+	var d := WorldData.load_json("res://tests/world_fixtures/bazaar.json")
 	var solids := Solids.build(d, [], d["collision"])
 	var body := float(d["collision"]["body_radius"])
 	var bounds := WorldData.bounds_rect(d)

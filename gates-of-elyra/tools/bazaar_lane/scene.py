@@ -1,4 +1,4 @@
-"""The new Bazaar as a 3D scene (docs/bazaar-revamp-design.md): three terraces of shops, what stands about on them, and the houses round
+"""The Bazaar as a 3D scene (docs/bazaar-revamp-design.md): three terraces of shops, what stands about on them, and the houses round
 about. Every object is marked with the layer it belongs to; bake.py turns each layer into a picture. Usage: python scene.py <work dir>
 (writes scene.blend there, and says which layers there are)."""
 import sys,os

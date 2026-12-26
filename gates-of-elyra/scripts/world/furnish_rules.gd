@@ -6,7 +6,7 @@ extends RefCounted
 ## in your bag would fit a spot. No nodes.
 
 const RARE_WING := "rare_wing"
-## The plain set draws with HouseFurniture's own kinds, so a house from before furnishing looks as it did.
+## The carpenter's plain set draws with HouseFurniture's own kinds.
 const PLAIN := {
 	"home_bed": "bed", "home_couch": "couch", "home_table": "table", "home_coffee_table": "coffee_table",
 	"home_bookshelf": "bookshelf", "home_wardrobe": "wardrobe", "home_nightstands": "nightstand",
