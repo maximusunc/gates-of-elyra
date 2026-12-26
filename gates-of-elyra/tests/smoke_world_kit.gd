@@ -73,7 +73,7 @@ func _daily():
 
 func _own():
 	for d in _world._kit_dirs:
-		if not d.has_method("live"):
+		if not d.has_method("live") and not d is ItemsDirector:
 			return d
 	return null
 

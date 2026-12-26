@@ -1,5 +1,9 @@
 # Living in the Bazaar
 
+> **A new Bazaar is waiting beside this one (2026-12-25):** `bazaar_lane`, redrawn, with 16 shops and about 130 things to buy or have
+> made (`docs/bazaar-revamp-design.md`). This one is as it was until the owner has walked the new one. What this note describes (market talk,
+> pitches, crying wares, Nim's days, the secret) hasn't moved over yet.
+
 > **Living in the market (2026-12):** the Bazaar is the game's working marketplace: the fishmonger, the tinker, the
 > carpenter and the colour merchant trade here (her colour shop was retired with the paper-doll wardrobe in 2026-12; she
 > still minds her stall, keeps her round and talks colour), and players trade with each other. That trade is left exactly as it was

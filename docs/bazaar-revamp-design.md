@@ -150,7 +150,7 @@ on their own terrace. When they're back they lift the board down and serve again
 
 ### What was built (2026-12-25)
 
-About 120 items in 16 shops. Every price, recipe and number is in `server/priv/items/` and `server/priv/shops/`; how it works, in
+About 130 things in 16 shops. Every price, recipe and number is in `server/priv/items/` and `server/priv/shops/`; how it works, in
 `docs/shops-kit.md`. The tables after this one are the draft it came from.
 
 | | What you do with it |
@@ -163,6 +163,7 @@ About 120 items in 16 shops. Every price, recipe and number is in `server/priv/i
 | **Whistle, hand drum, small harp** | a row of notes, all in one key; friends hear it in time |
 | **Felt ball, sparklers, bubble pipe, picnic blanket, sky lantern** | your companion fetches it; draw light in the air; it leaps for them; sit four; let it go and everyone sees it rise |
 | **Spyglass, friend compass** | look far ahead; it points to a friend who's here |
+| **Seven hats, four tops, a skirt and baggy trousers** | pictured on you in the shop window, then yours for good, in any colour (Menu, Look). Everything you could already wear stays free |
 | **50 pieces for the home** | furnish your house (below) |
 
 **Furnishing your house (B-6).** 31 spots, each taking one piece that fits it. A new house has only its fixtures (counter, stove, fire)

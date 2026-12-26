@@ -199,8 +199,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   `tests/player_faces/face_drawings.gd` and baked by `tests/bake_player_faces.gd`.
 > - **The look** is one flat map, cleaned by the rules in `data/rig/options.json` on both sides (`PlayerLook`,
 >   `Server.Look`, the same vectors; the server's copy in `server/priv/rig/`), kept in `player_looks`, sent with `load`
->   and `set_look`, and in everyone's identity as the server's own copy. Any colour; everything free for now
->   (`look_unlocks`, empty).
+>   and `set_look`, and in everyone's identity as the server's own copy. Any colour; what the first build had
+>   is free, and the Bazaar's tailor and hatter sell 13 more (hats, a robe, a cape, ...: `locked` in the rules, `look_unlocks` per player). The
+>   server alone judges the locks: to draw anyone, use `PlayerLook.drawable`, never `clean`.
 > - **Drawing:** `PlayerSheets` builds ONE sheet per look and style, shared by everyone who looks the same, one shot a frame (everyone's
 >   standing picture first). `PlayerSheetPlan` (pure) says what a sheet holds: `full` (yours: five directions, run 16, walk 8, breathing 16), `others`, `crowd`
 >   (three directions, once more than 24 others are drawn: `CrowdBudget.sheet_size`), `people` (the game's own, baked ahead), `still` (one picture for a
@@ -843,7 +844,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Shops and items are data** (`server/priv/shops/`, `server/priv/items/`; one window, `ShopPanel`), and what an item does is one file on each side,
 >   found by name (`mechanics/items/<use>.gd`, `Server.Items.*`). Read `docs/shops-kit.md` before touching either. They work in every world.
 > - **What they are:** rods and bait, nine gathering tools, a watering can, brews and bakes with one small effect at a time (`Server.Effects`,
->   `EffectRules`), instruments in one key, toys and things to share, and furniture.
+>   `EffectRules`), instruments in one key, toys and things to share, clothes and hats, and furniture.
 > - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): a new one starts with its fixtures and your finds only; one from
 >   before keeps its furniture as pieces its owner has.
 > - Tests: `smoke_bazaar_lane` (run with `--fixed-fps 60`), `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`, `smoke_land_tools`, ...;

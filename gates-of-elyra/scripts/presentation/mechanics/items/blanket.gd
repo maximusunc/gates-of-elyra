@@ -116,12 +116,14 @@ func blocked(at: Vector2) -> String:
 	var half := size() * 0.5
 	var water: FishingWater = kit.host.get("_fishing_dir").water() if kit.host != null else null
 	var c := kit.companion
-	for p in [at, at + Vector2(-half.x, 0), at + Vector2(half.x, 0), at + Vector2(0, -half.y), at + Vector2(0, half.y),
-			at + half, at - half, at + Vector2(half.x, -half.y), at + Vector2(-half.x, half.y)]:
-		if water != null and water.is_water(p):
-			return "water"
-		if Solids.resolve(p, 2.0, c.get("_solids"), c.get("_bounds"), float(c.get("_margin"))).distance_to(p) > 1.0:
-			return "solid"
+	# close enough together that not even a lamp post comes up through the middle of it
+	for i in 7:
+		for j in 5:
+			var p := at + Vector2(lerpf(-half.x, half.x, i / 6.0), lerpf(-half.y, half.y, j / 4.0))
+			if water != null and water.is_water(p):
+				return "water"
+			if Solids.resolve(p, 5.0, c.get("_solids"), c.get("_bounds"), float(c.get("_margin"))).distance_to(p) > 1.0:
+				return "solid"
 	for w in _ways:
 		if at.distance_to(w) < 70.0:
 			return "portal"

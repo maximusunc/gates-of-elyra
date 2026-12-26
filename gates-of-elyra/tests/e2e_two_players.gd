@@ -8,7 +8,7 @@ extends SceneTree
 const AT := Vector2(-58, 44)         # where the one who plays stands: open floor in the Square
 const LOOK_FOR := {                  # what is used -> the news of it, in order
 	"small_harp": "play:note", "ball": "ball:throw", "honey_buns": "eat:fed", "pet_biscuit": "treat:treated",
-	"sparkler": "", "picnic_blanket": "blanket:spread", "sky_lantern": "sky_lantern:up",
+	"sparkler": "", "sky_lantern": "sky_lantern:up", "picnic_blanket": "blanket:spread",
 }
 const SHOP_OF := { "small_harp": "music", "ball": "toys", "honey_buns": "baker", "pet_biscuit": "baker", "sparkler": "toys",
 	"picnic_blanket": "weaver", "sky_lantern": "lamps" }
