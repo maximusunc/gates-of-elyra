@@ -67,6 +67,12 @@ var _understory: Array = []  # [ { pos, type } ] — bush/stump spots Scenery pl
 
 # --- atmosphere (presentation-only mood, from the world spec's "atmosphere") ---
 var _time := 0.0
+const ART_HZ := 30.0        # how often the ground's animated things are drawn again
+const LITTER_HZ := 12.0     # ...and its litter
+const VIEW_JUMP := 60.0     # px the view can move between two drawings (well inside CULL_MARGIN)
+var _art_wait := 0.0
+var _litter_wait := 0.0
+var _drawn_mid := Vector2.INF
 var _dusk := 0.0   # 0 = full day .. 1 = deepest dusk (pushed by world_controller's day cycle)
 var _night := 0.0  # DOZEWOOD's Deep Night on your own screen (set_night), and how much it lifts the prop lights
 var _night_r := 0.45
@@ -1604,9 +1610,19 @@ func _process(delta: float) -> void:
 		else:
 			_warming.remove_at(k)
 		k -= 1
-	# The world is gently animated (wind, shimmer, breathing glow), so redraw each frame.
-	queue_redraw()
-	if _litter_under != null:
+	# The world is gently animated (wind, shimmer, breathing glow), but nothing in it needs a new picture every frame:
+	# flames and glows are smooth at ART_HZ, and the litter only ever nods a whole pixel. (A picture stays up until the
+	# next, so this only saves the work.) Sooner if the view has jumped, or what was culled away would be missing.
+	_art_wait -= delta
+	_litter_wait -= delta
+	var mid := ViewCull.visible_world_rect(self, 0.0).get_center()
+	var jumped := mid.distance_squared_to(_drawn_mid) > VIEW_JUMP * VIEW_JUMP
+	if _art_wait <= 0.0 or jumped:
+		_art_wait = maxf(_art_wait + 1.0 / ART_HZ, 0.0)
+		_drawn_mid = mid
+		queue_redraw()
+	if _litter_under != null and (_litter_wait <= 0.0 or jumped):
+		_litter_wait = 1.0 / LITTER_HZ
 		_litter_under.queue_redraw()
 		_litter_over.queue_redraw()
 
