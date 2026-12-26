@@ -25,6 +25,9 @@ var _frame := 0
 var _trees: Array[TreeView] = []  # cached so the per-frame cull doesn't re-walk get_children()
 var _buildings: Array[BuildingView] = []  # Clickton's brick buildings (see add_buildings)
 var _spec_trees: Array = []  # the spec's `trees`, in order: index i is tree "t<i>" (home building: felled / regrown)
+var _rest := false               # whether this frame is one it sits out
+var _since := 0.0
+var _looked_at := Vector2.INF
 
 
 ## One shared clock for the whole grove: advance time once, find the on-screen rect once,
@@ -53,6 +56,15 @@ func _process(delta: float) -> void:
 			tree.set_time(_time)
 		_cells_for = -1
 		return
+	# Every other frame is enough: the margin round the screen is far wider than anyone walks in one, and a sway is drawn
+	# in steps anyway. (Not when the view has jumped: an arrival, a cutscene.)
+	_since += delta
+	_rest = not _rest
+	if _rest and _cells_for == _trees.size() and vis.position.distance_squared_to(_looked_at) < 60.0 * 60.0:
+		return
+	delta = _since
+	_since = 0.0
+	_looked_at = vis.position
 	if _cells_for != _trees.size():
 		_build_cells()
 	_frame += 1

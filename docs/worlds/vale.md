@@ -39,7 +39,12 @@ It is all on their own screen: everybody else sees the Gateway awake. Whether it
 - **Layout:** `tools/vale_wood/layout.py`, then `tools/gen_vale_world.py`, which writes the spec and the test fixture. Edit the scripts, not the seed.
 - **In the game:** `mechanics/worlds/vale.gd` (the spec's `wood` block), `PaintGround`, `assets/vale_light.gdshader`, `assets/vale_ground.gdshader`.
 - **For a crowd:** the spec's `crowd` block, like Lingerlong's.
-- **Cost:** see "Measured" below.
-- **Tests:** `smoke_vale_newcomer`, `smoke_gateway`. Look with `tests/shot_vale.gd`.
+- **Tests:** `smoke_vale_newcomer`, `smoke_gateway`, and `e2e_newcomer` (the whole first visit on a real dev server). Look with `tests/shot_vale.gd`.
+
+## Measured (2026-12-26, desktop, one machine)
+
+- **A frame's own work:** 2.5 ms standing or walking (`tests/perf_worlds.gd`); the Bazaar is about 3. With 100 other players 4.1 ms, with 300, 5.2
+  (`tests/perf_crowd.gd`, cell 480). Scenery now looks over what's on screen every other frame, which helps every world with trees.
+- **Download:** the base went from 26.6 to 30.9 MB. The Vale is in the base, so there is nothing to wait for after that.
 
 The old pixel-art trees still grow in the Ruin (`tools/ruin_wood.json`, `gates-of-elyra/tools/gen_vale.py`).

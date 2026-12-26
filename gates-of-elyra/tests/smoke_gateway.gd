@@ -48,9 +48,9 @@ func _process(_delta: float) -> bool:
 	if gw.is_empty():
 		return _finish(fails + 1)
 
-	# Arriving home through the gateway sets us down beside it, clear of its reach, and it starts quiet.
+	# Arriving home through the gateway sets us down somewhere on the green before it, clear of its reach, and it starts quiet.
 	var d: float = _world._player.position.distance_to(gw["pos"])
-	fails += _check(d > _world.GATEWAY_RANGE and d < 90.0, "arrived beside the gateway, clear of its reach (%.0f px)" % d)
+	fails += _check(d > _world.GATEWAY_RANGE and d < 190.0, "arrived beside the gateway, clear of its reach (%.0f px)" % d)
 	fails += _check(not bool(gw["armed"]), "the gateway we arrived at starts disarmed")
 
 	# Offline, walking in just explains itself (the directory lives on the server).

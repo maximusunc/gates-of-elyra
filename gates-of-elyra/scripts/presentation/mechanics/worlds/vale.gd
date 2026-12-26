@@ -22,7 +22,7 @@ const WAKE_NEAR := 54.0      # px from the Gateway at which it wakes for a newco
 const WAKE_S := 3.4
 const FLAME_FPS := 9.0
 const DOOR_REACH := 34.0
-const DUSK := Color(0.52, 0.58, 0.86)        # what someone is lit by in the evening, away from any lamp
+const DUSK := Color(0.55, 0.61, 0.80)        # what someone is lit by in the evening, away from any lamp
 const LAMPLIT := Color(1.08, 0.95, 0.78)
 const SHADE := Color(0.80, 0.84, 0.92)       # ...and by day, under the trees
 
@@ -125,8 +125,7 @@ func configure(data: Dictionary) -> void:
 	var world: Node = kit.scenery.get_parent()
 	var under := Node2D.new()
 	under.name = "Flat"
-	world.add_child(under)
-	world.move_child(under, kit.scenery.get_index())
+	kit.world_art.add_child(under)      # (with the ground, so the inside view lays it down too)
 	_lay(under, _cfg.get("flat", []))
 	for h: Array in _cfg.get("hang", []):
 		_stand("lantern", Vector2(h[0], h[1]), float(h[2]))
@@ -312,7 +311,7 @@ func _look_who() -> void:
 
 func update(delta: float) -> void:
 	_wait -= delta
-	if _wait <= 0.0:
+	if _wait <= 0.0 or (not _morning and kit.host.is_newcomer()):      # (their morning comes at once, as the loading screen lifts)
 		_wait = RELIGHT
 		if _air == null:
 			_air = kit.host.get_node_or_null("AmbientLife") as AmbientLife
@@ -320,6 +319,7 @@ func update(delta: float) -> void:
 				_air.set_dusk(maxf(_evening, 0.0))
 		_relight()
 		_sync_gate()
+		_glow.visible = PerspectiveView.active == null
 		_flame.visible = _on_screen(_flame.position)
 	if _flame.visible:
 		var k := posmod(int(kit.now_ms() * FLAME_FPS / 1000.0), _flames.size())
