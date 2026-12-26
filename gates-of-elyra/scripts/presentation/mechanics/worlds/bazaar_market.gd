@@ -732,7 +732,7 @@ func _refresh_action() -> void:
 			return
 	var i := _cry_stall_near(me)
 	if i >= 0 and not lane.keeper_out(String(_stalls[i]["id"])):
-		_action = { "verb": "Call out", "icon": "coin", "rank": 3 }
+		_action = { "verb": "Call out", "icon": "coin", "rank": 3, "last": true }
 		_action_kind = "cry"
 		_action_id = String(_stalls[i]["id"])
 

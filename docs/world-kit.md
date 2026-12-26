@@ -485,7 +485,8 @@ func on_entry(entry: Dictionary) -> bool:
 	return false   # true when a tap/Examine was yours
 
 func place_action() -> Dictionary:
-	return {}      # { verb, icon, rank } when Use should be yours here (answer from a cache)
+	return {}      # { verb, icon, rank } when Use should be yours here (answer from a cache); add `last: true` if anything
+	               # usable in the player's hand should come first, toys and instruments too
 
 func place_use() -> void:
 	pass

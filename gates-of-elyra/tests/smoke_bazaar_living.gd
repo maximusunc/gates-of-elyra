@@ -167,6 +167,24 @@ func _cry_checks() -> void:
 	_at((st["holder_at"] as Vector2) + Vector2(0, 84))
 	var a: Dictionary = _bz.place_action()
 	_check(String(a.get("verb", "")) == "Call out", "Use says Call out a few steps back from a shop (got %s)" % a)
+	var ball := {}
+	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://") + "../server/priv/items/play.json"))["items"]:
+		if d["key"] == "ball":
+			ball = { "item_def_id": int(d["id"]), "key": "ball", "name": d["name"], "category": d["category"], "quantity": 1, "use": d["use"],
+				"attrs": d.get("attrs", {}), "color": d["color"] }
+	_net._inventory = [ball]
+	_net._has_inventory = true
+	_net.inventory_received.emit([ball])
+	_net.hotbar_received.emit([ball["item_def_id"], null, null, null, null])
+	for p in _world._fishing_dir.places:
+		if p.get_script().resource_path.ends_with("shop_director.gd"):   # (by name: a class here would load before Net is there)
+			p.update(1.0)      # (it looks where you are on a slow timer)
+	_world._fishing_dir.select_slot(0)
+	_world._fishing_dir._refresh_use()
+	_check(_world._use_button._verb == "Throw", "but with a ball in your hand it's yours to throw (got %s)" % _world._use_button._verb)
+	_net.hotbar_received.emit([null, null, null, null, null])
+	_world._fishing_dir._refresh_use()
+	_check(_world._use_button._verb == "Call out", "and with nothing in your hand it's Call out again (got %s)" % _world._use_button._verb)
 	_sent.clear()
 	_bz.place_use()
 	_check(_sent.size() == 1 and _sent[0][0] == "cry" and String(_sent[0][1]["stall"]) == id, "and sends the cry for that stall")

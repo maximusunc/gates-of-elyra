@@ -127,7 +127,7 @@ func _play() -> void:
 		if key == "picnic_blanket":
 			_world._player.look_toward(Vector2.UP)       # (a lamp stands the other way)
 			await _pause(0.6)
-		_check(_world._use_button._verb != "" and not "Find" in _world._use_button._verb, "with %s, Use says %s" % [key, _world._use_button._verb])
+		_check(_world._use_button._verb != "" and not "Find" in _world._use_button._verb and _world._use_button._verb != "Call out", "with %s, Use says %s" % [key, _world._use_button._verb])
 		fishing.use_item()
 		if key == "small_harp":
 			for n in [0, 2, 4, 7, 4, 2]:

@@ -514,7 +514,8 @@ func _refresh_use() -> void:
 
 
 ## PLACE ACTIONS: put the best place action on the button, unless what's in your hand can act right now. True
-## when the place has the button.
+## when the place has the button. (An action marked `last` is only for when nothing in your hand can act: things that step aside
+## for a seat or a shop don't for it.)
 func _refresh_place() -> bool:
 	var best: Dictionary = {}
 	var owner: Object = null
@@ -531,7 +532,7 @@ func _refresh_place() -> bool:
 			or (key == AXE_KEY and harvest != null and harvest.can_chop()) \
 			or (_is_drink(_selected_item()) and tea != null and tea.can_sip(key)) \
 			or (items != null and items.handles(_selected_item()) and (items.busy() or bool(items.ready_to(_selected_item()).get("ready", false)) \
-				and not items.steps_aside(_selected_item())))
+				and (bool(best.get("last", false)) or not items.steps_aside(_selected_item()))))
 		# (something of yours to collect, `first`, is offered even where a cast would land, not with a line out)
 		if item_busy and not (bool(best.get("first", false)) and _phase == "" and not (items != null and items.busy())):
 			best = {}
