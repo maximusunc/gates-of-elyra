@@ -73,7 +73,7 @@ func _daily():
 
 func _own():
 	for d in _world._kit_dirs:
-		if not d.has_method("live") and not d is ItemsDirector:
+		if not d.has_method("live") and not (d.get_script() as Script).resource_path.ends_with("items_director.gd"):
 			return d
 	return null
 
