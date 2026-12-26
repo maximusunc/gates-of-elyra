@@ -5,16 +5,16 @@ render_mode unshaded, blend_disabled;
 // aren't voted, which would change their shape from picture to picture: they count as the skin they lie on, and
 // rig3d_person_stamp says where to draw them. Out: red the part / 255, green and blue its depth in 16 bits.
 #include "res://assets/rig3d_person_facts.gdshaderinc"
-uniform vec4 stamp[32];    // per part: how wide and tall it's stamped; what it lies on; 0 if it isn't a stamp
-uniform float votes[32];   // how much each texel of it counts
+uniform vec4 stamp[40];    // per part: how wide and tall it's stamped; what it lies on; 0 if it isn't a stamp
+uniform float votes[40];   // how much each texel of it counts
 
 void fragment() {
 	ivec2 at = ivec2(UV * vec2(textureSize(code, 0)) / 4.0) * 4;
 	ivec4 box = box_of(at);
-	float score[32];
-	float far[32];
-	float count[32];
-	for (int t = 0; t < 32; t++) {
+	float score[40];
+	float far[40];
+	float count[40];
+	for (int t = 0; t < 40; t++) {
 		score[t] = 0.0;
 		far[t] = 0.0;
 		count[t] = 0.0;
@@ -34,7 +34,7 @@ void fragment() {
 	}
 	int best = 0;
 	float most = 0.0;
-	for (int t = 0; t < 32; t++) {
+	for (int t = 0; t < 40; t++) {
 		if (score[t] > most) {
 			most = score[t];
 			best = t;

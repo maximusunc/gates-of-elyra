@@ -2,6 +2,8 @@ class_name ShopPanel
 extends CozySheet
 ## A SHOP'S WINDOW (docs/shops-kit.md): what it sells and makes, and what it will buy from you, as two tabs. One window for all of
 ## them: everything in it comes from the server (Server.Shops.view), so a new shop needs nothing here.
+##
+## A thing to WEAR (an entry with "unlock": "hat:straw") is pictured ON YOU, and once it's yours it can be put on from here.
 
 var shop_id := ""
 var shop_name := ""
@@ -118,18 +120,30 @@ func _entry(e: Dictionary, balance: int) -> void:
 		can = can and _have(int(n["item_def_id"])) >= int(n["quantity"])
 	var buttons: Array = []
 	var id := String(e["id"])
-	if e.has("special"):
+	var wear := String(e.get("unlock", ""))
+	if wear != "" and bool(e.get("owned", false)):
+		buttons.append(UiStyle.label("Yours already", 8, UiStyle.LABEL, 700))
+		var on := _wearing(e)
+		var put := CozySheet.pill("Wearing" if on else "Put it on", _put_on.bind(e), not on, 9)
+		put.name = "PutOn_" + id
+		put.disabled = on
+		buttons.append(put)
+	elif e.has("special"):
 		buttons.append(CozySheet.pill("Look", func() -> void: _special(String(e["special"])), true, 10))
 	elif bool(e.get("owned", false)):
 		buttons.append(UiStyle.label("Yours", 9, UiStyle.LABEL, 700))
 	else:
 		var b := CozySheet.pill("Make" if makes else "Buy", func() -> void: _buy(id), true, 10)
+		b.name = "Buy_" + id
 		b.disabled = not can
 		buttons.append(b)
 	var price := "" if e.has("special") else ("%d coin%s" % [coins, "" if coins == 1 else "s"] if coins > 0 else "No charge")
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 7)
-	head.add_child(ItemIconView.make(String(e.get("key", "")), String(e.get("category", "")), FishingDirector.color_of(e.get("color")), 26.0))
+	if wear != "" and _my_look().size() > 0:
+		head.add_child(_on_you(e))
+	else:
+		head.add_child(ItemIconView.make(String(e.get("key", "")), String(e.get("category", "")), FishingDirector.color_of(e.get("color")), 26.0))
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
@@ -169,6 +183,45 @@ func _needs(needs: Array) -> Control:
 		one.add_child(UiStyle.label("%s %d/%d" % [String(n.get("name", "")), mini(have, need), need], 8, UiStyle.INK_STRONG if have >= need else UiStyle.MUTED, 600))
 		box.add_child(one)
 	return box
+
+
+func _my_look() -> Dictionary:
+	return host.my_look() if host != null and host.has_method("my_look") else {}
+
+
+## Your look with this on: its field set, and a hat in the colour the shop shows it in.
+func _with(e: Dictionary) -> Dictionary:
+	var look := _my_look().duplicate()
+	var part := String(e.get("unlock", "")).split(":")
+	if part.size() == 2:
+		look[part[0]] = part[1]
+		if part[0] == "hat":
+			look["hat_color"] = "#" + FishingDirector.color_of(e.get("color")).to_html(false)
+	return look
+
+
+func _wearing(e: Dictionary) -> bool:
+	var part := String(e.get("unlock", "")).split(":")
+	return part.size() == 2 and String(_my_look().get(part[0], "")) == part[1]
+
+
+## A little picture of you wearing it.
+func _on_you(e: Dictionary) -> Control:
+	var thumb := RigThumb.new()
+	var field := String(e.get("unlock", "")).get_slice(":", 0)
+	thumb.crop = "head" if field == "hat" else ("lower" if field == "bottom" else "full")
+	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	thumb.custom_minimum_size = Vector2(36, 40)
+	thumb.size = thumb.custom_minimum_size
+	thumb.show_look.call_deferred(_with(e))
+	return thumb
+
+
+func _put_on(e: Dictionary) -> void:
+	if host != null and host.has_method("wear"):
+		host.wear(_with(e))
+		say("\"Oh, yes. That's you.\"")
+		_fill()
 
 
 static func _have(item_def_id: int) -> int:
@@ -224,6 +277,9 @@ func _on_done(deal: Dictionary) -> void:
 	if host != null:
 		host.set_wallet_balance(int(deal.get("balance", 0)))
 	var n := int(deal.get("count", 1))
+	if deal.get("unlock") != null:
+		say("\"There you are. Shall we try it on?\"")
+		return
 	say("\"There you are: %s%s.\"" % [String(deal.get("name", "")).to_lower(), " x%d" % n if n > 1 else ""])
 
 

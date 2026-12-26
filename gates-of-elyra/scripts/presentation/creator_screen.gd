@@ -38,9 +38,9 @@ var _show_pending := false
 static var _grabber: Texture2D = null
 
 
-## Start from this look (your own).
-func setup(look: Dictionary) -> void:
-	editor = LookEditor.new(look)
+## Start from this look (your own), offering what you own of the things the Bazaar sells.
+func setup(look: Dictionary, unlocks: Array = []) -> void:
+	editor = LookEditor.new(look, unlocks)
 
 
 func _ready() -> void:
@@ -184,6 +184,9 @@ func _show_tab(i: int) -> void:
 	_refreshers.clear()
 	var tab: Dictionary = LookEditor.tabs()[i]
 	for sec in tab.get("sections", []):
+		# (a hat's colour, and the Hat section itself, only once you have one)
+		if sec.has("owned") and editor.offered(String(sec.owned)).size() < 2:
+			continue
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
 		box.add_child(UiStyle.label(String(sec.get("label", "")), 9, UiStyle.LABEL, 600))
@@ -193,6 +196,12 @@ func _show_tab(i: int) -> void:
 			"slider": box.add_child(_slider_row(sec))
 			"toggles": box.add_child(_toggles_row(sec))
 		_page.add_child(box)
+	var more := String(tab.get("more", ""))
+	if more != "" and (tab.get("sections", []) as Array).any(func(sec: Dictionary) -> bool: return sec.has("field") and editor.has_locked(String(sec.field))):
+		var l := UiStyle.label(more, 8, UiStyle.MUTED, 500)
+		l.name = "More"
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_page.add_child(l)
 	_scroll.scroll_vertical = 0
 	_refresh_page()
 
@@ -219,7 +228,7 @@ func _tiles_row(sec: Dictionary) -> Control:
 	flow.add_theme_constant_override("h_separation", 5)
 	flow.add_theme_constant_override("v_separation", 5)
 	var field := String(sec.field)
-	for v in LookEditor.choices(field):
+	for v in editor.offered(field):
 		var value := String(v)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE

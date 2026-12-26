@@ -1,4 +1,5 @@
 {
+  "hat_tall": {"_comment": "How far a hat stands above the head's top, in hundredths of its radius: for what floats over them.", "straw": 24, "beanie": 62, "cap": 30, "beret": 40, "witch": 130, "flowers": 14, "turban": 46},
   "_comment": "How players are drawn from the 3D model. The game draws them live (PlayerStudio, PlayerSheets), from sheets, gaits, tones and stamps here. The rest is how tools/rig3d/bake_pals.py bakes one look, to check the game's drawing against (docs/3d-character-rigs-plan.md, Phase 4; see fox.json, which explains each setting). The columns are walk 0-7, run 8-23, idle 24-39 (24 stands still), sit 40, lie 41 (across the screen), lie_up 42 (up it), hold 43. A sleeve's line_step is below nothing on purpose: the body beside an arm always gets the line, though the two are about as near. The eyes, the mouth and the blush are stamps: drawn as a few set pixels where the model has them (bake_pals.py; which, in stamps). place: where a pose sits in its cell, matched to the 2D sheets the game's seats were tuned to: shift is right and down in game pixels, cut is how far up from the cell's bottom the picture stops, rows are the only facings it is seen in.",
   "model": "assets/rig3d/player.glb",
   "cell": [
@@ -86,7 +87,7 @@
       "knot": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "hair": {"colour": "hair_color", "shade_from": 0.45, "darker": 0.22, "tilt": 5, "step": 0.06},
       "top": {"colour": "top_color", "shade_from": 0.50, "darker": 0.22, "step": 0.08},
-      "sleeve": {"colour": "top_color", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true, "sewn": [["top", 0.004]]},
+      "sleeve": {"colour": "sleeve", "shade_from": 0.45, "darker": 0.22, "step": 0.05, "limb": true, "sewn": [["top", 0.004], ["trim", 0.004]]},
       "bottom": {"colour": "bottom_color", "shade_from": 0.30, "darker": 0.22, "step": 0.05, "limb": true},
       "shoes": {"colour": "shoes", "shade_from": 2.0, "darker": 0.35, "step": 0.05, "limb": true},
       "bare": {"colour": "skin", "shade_from": 0.45, "darker": 0.14, "step": 0.05, "limb": true},
@@ -103,7 +104,10 @@
       "horn": {"colour": "horns", "shade_from": 0.50, "darker": 0.22, "step": 0.05},
       "knob": {"colour": "antennae", "shade_from": 0.70, "darker": 0.22, "step": 0.05},
       "patch": {"colour": "belly_color", "shade_from": 0.60, "darker": 0.22, "step": 0.08, "sewn": [["top", 0.06], ["bib", 0.06]]},
-      "tuft": {"colour": "tuft", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.06]]}
+      "tuft": {"colour": "tuft", "shade_from": 0.86, "darker": 0.14, "tilt": 55, "step": 0.08, "sewn": [["skin", 0.06]]},
+      "hat": {"colour": "hat_color", "shade_from": 0.55, "darker": 0.22, "step": 0.06},
+      "hat_fold": {"colour": "hat_fold", "shade_from": 0.55, "darker": 0.22, "step": 0.06},
+      "leaf": {"colour": "leaf", "shade_from": 0.55, "darker": 0.22, "step": 0.05}
     }
   },
   "tones": {
@@ -135,9 +139,9 @@
       "line_step": 0.2
     },
     "sleeve": {
-      "role": "top",
+      "role": "sleeve",
       "priority": 1,
-      "line": "top_line",
+      "line": "sleeve_line",
       "line_step": -0.1,
       "self_lines": true
     },
@@ -169,6 +173,9 @@
     "knob": {"role": "antennae", "priority": 2, "line": "antennae_line", "line_step": 0.04},
     "patch": {"role": "patch", "priority": 1, "line": "patch_line", "line_step": 0.2},
     "tuft": {"role": "tuft", "priority": 1, "line": "tuft_line", "line_step": 0.05},
+    "hat": {"role": "hat", "priority": 1, "line": "hat_line", "line_step": 0.04},
+    "hat_fold": {"role": "hat_fold", "priority": 1, "line": "hat_line", "line_step": 0.04},
+    "leaf": {"role": "leaf", "priority": 1, "line": "leaf_line", "line_step": 0.04},
     "blush_l": {
       "role": "blush",
       "priority": 1,
@@ -251,6 +258,8 @@
       "hair_line": "#54301e",
       "top": "#c9603d",
       "top_line": "#8e3f28",
+      "sleeve": "#c9603d",
+      "sleeve_line": "#8e3f28",
       "band": "#b4573e",
       "bottom": "#4f6a8a",
       "bottom_line": "#354a64",
@@ -270,6 +279,8 @@
       "hair_line": "#171216",
       "top": "#e0b04c",
       "top_line": "#a87c2c",
+      "sleeve": "#e0b04c",
+      "sleeve_line": "#a87c2c",
       "band": "#c79b4b",
       "bottom": "#5a4a72",
       "bottom_line": "#3e3252",
@@ -289,6 +300,8 @@
       "hair_line": "#8e8aa0",
       "top": "#5f8a5a",
       "top_line": "#40623e",
+      "sleeve": "#5f8a5a",
+      "sleeve_line": "#40623e",
       "band": "#5a7b57",
       "bottom": "#6e4e36",
       "bottom_line": "#4c3524",

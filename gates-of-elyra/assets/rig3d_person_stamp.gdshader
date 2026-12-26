@@ -8,7 +8,7 @@ render_mode unshaded, blend_disabled;
 // which of its shapes, and one, all / 255; blue 0 if it can't be seen.
 #include "res://assets/rig3d_person_facts.gdshaderinc"
 uniform sampler2D voted : filter_nearest, repeat_disable;
-uniform vec4 stamp[32];
+uniform vec4 stamp[40];
 uniform float first;       // the first stamp's part number; the others follow it
 uniform vec4 shapes[36];   // per stamp, how it is drawn: three widths, widest first, then three more shut (wide, tall; 0: not drawn)
 uniform vec4 near[30];     // where to look for it: its middle in its picture, in texels, and how far round that

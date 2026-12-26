@@ -44,7 +44,7 @@ func _collect(v: Variant, out: Dictionary) -> void:
 	if v is Dictionary:
 		if v.get("kind", "") is String and PlayerLook.rules()["choices"]["kind"].has(v.get("kind", "")) \
 				and v.has("skin"):
-			out[JSON.stringify(PlayerLook.clean(v), "", true)] = v
+			out[JSON.stringify(PlayerLook.drawable(v), "", true)] = v
 			return
 		for k in v:
 			_collect(v[k], out)

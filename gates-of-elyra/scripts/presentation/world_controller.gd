@@ -1811,11 +1811,20 @@ func _open_creation() -> void:
 		open_creator(func() -> void: _encounter_dir.held = false), true)
 
 
+## Your look, and putting a new one on (the shops' windows: a thing bought is offered straight away).
+func my_look() -> Dictionary:
+	return _player.look()
+
+
+func wear(look: Dictionary) -> void:
+	_presence_dir.apply_local_look(look)
+
+
 ## The creator screen over everything, starting from the look you have; Done draws you with the new look at
 ## once and sends it to the server (which keeps it and shows it to everyone), then calls `then`.
 func open_creator(then := Callable()) -> void:
 	var screen := CreatorScreen.new()
-	screen.setup(_player.look())
+	screen.setup(_player.look(), Net.look_unlocks())
 	screen.done.connect(func(look: Dictionary) -> void:
 		if look != _player.look():
 			_presence_dir.apply_local_look(look)

@@ -4,6 +4,23 @@
   "gone": "Gone to match a thread.",
   "buys": {"prices": {"wool_tuft": 3, "fibre": 2, "dye_flower": 3, "button": 2, "tw_ribbon": 3}},
   "entries": [
-    
+    {"id": "skirt", "unlock": "bottom:skirt", "name": "A skirt", "coins": 55, "color": [0.482, 0.353, 0.651],
+     "needs": {"fibre": 3, "dye_flower": 1},
+     "desc": "It goes round when you do."},
+    {"id": "baggy", "unlock": "bottom:baggy", "name": "Baggy trousers", "coins": 55, "color": [0.541, 0.561, 0.353],
+     "needs": {"fibre": 4, "button": 1},
+     "desc": "Room for a great deal of sitting."},
+    {"id": "waistcoat", "unlock": "top:waistcoat", "name": "A waistcoat and shirt", "coins": 80, "color": [0.31, 0.416, 0.29],
+     "needs": {"fibre": 3, "button": 3},
+     "desc": "Two gold buttons, and a shirt in your trim colour."},
+    {"id": "poncho", "unlock": "top:poncho", "name": "A poncho", "coins": 90, "color": [0.788, 0.486, 0.239],
+     "needs": {"wool_tuft": 5, "dye_flower": 2},
+     "desc": "A blanket you can walk about in."},
+    {"id": "robe", "unlock": "top:robe", "name": "A long robe", "coins": 140, "color": [0.247, 0.416, 0.541],
+     "needs": {"fibre": 5, "dye_flower": 3, "button": 2},
+     "desc": "For slow evenings and grand entrances."},
+    {"id": "cape", "unlock": "top:cape", "name": "A cape", "coins": 150, "color": [0.659, 0.255, 0.31],
+     "needs": {"wool_tuft": 4, "dye_flower": 2, "tw_ribbon": 1},
+     "desc": "Walk quickly now and then. It likes that."}
   ]
 }

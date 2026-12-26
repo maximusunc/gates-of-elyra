@@ -3,7 +3,8 @@ render_mode unshaded, cull_back;
 // A person drawn live, step 1 (PlayerStudio; docs/player-3d-look-plan.md, step 3): the 3D model at four times a sheet's
 // size, writing FACTS per texel instead of a colour. Every style is finished from the same facts.
 //
-//   red    twice which part it is, plus one if it's on the side away from the light: 0.3 + 0.7/64 a step
+//   red    twice which part it is, plus one if it's on the side away from the light: 0.3 + 0.7/64 a step. The model's own
+//          marks, which are never in shade, take one each at the top instead (PlayerStudio._dress: `part` is that number)
 //   green  how far away it is: 0.3 + 0.7 over 3 units, in 128 steps
 //   blue   twice which of 32 finer steps of that, plus one if it's where the hair shines, or if it's an arm or leg beyond the
 //          body's middle (from the side, the far one): 0.3 + 0.7/64 a step
@@ -45,6 +46,6 @@ void fragment() {
 		special = 1.0;
 	}
 	float d = clamp((-VERTEX.z - 18.5) / 3.0, 0.0, 0.9999) * 128.0;
-	ALBEDO = vec3(0.3) + 0.7 * vec3((part * 2.0 + shaded) / 64.0, floor(d) / 128.0, (floor(fract(d) * 32.0) * 2.0 + special) / 64.0);
+	ALBEDO = vec3(0.3) + 0.7 * vec3((part + shaded) / 64.0, floor(d) / 128.0, (floor(fract(d) * 32.0) * 2.0 + special) / 64.0);
 	}
 }

@@ -19,12 +19,16 @@ const ANKLE := 18.0 * 1.06 * UNIT        # how high the ankle is, standing (elyr
 const BELLY_LEGS := 9.0 * UNIT           # a full belly sets each leg this much further out,
 const BELLY_ARMS := 13.0                 # ...and holds the arms this many degrees away from it
 const BUILD_ARMS := 8.0                  # a build of 2 would hold them out by this many
-const WORN := {"kind": "person", "hair": "bob", "ear": "round", "top": "sweater", "bottom": "trousers", "tail": ""}      # what a mesh's name may start with, and what a look wears if it doesn't say
+const WORN := {"kind": "person", "hair": "bob", "ear": "round", "top": "sweater", "bottom": "trousers", "tail": "", "hat": ""}      # what a mesh's name may start with, and what a look wears if it doesn't say
 const IF_ANY := ["scarf", "horns", "antennae"]      # worn if the look gives them a colour
 const BEARDS := {"person": "person", "critter": "person"}      # a kind whose beard is another's: a critter's muzzle comes through it
-const PATCHES := {"coat": "coat", "dress": "dress"}            # which belly patch fits a top; the short one fits the rest
-const LONG_SLEEVES := ["sweater", "coat"]          # under any other top the arms are bare,
-const LONG_LEGS := ["trousers"]                    # ...and under any other bottom, the legs
+const PATCHES := {"coat": "coat", "dress": "dress", "robe": "coat"}            # which belly patch fits a top; the short one fits the rest
+const LONG_SLEEVES := ["sweater", "coat", "robe", "cape", "poncho", "waistcoat"]    # under any other top the arms are bare,
+const LONG_LEGS := ["trousers", "baggy"]           # ...and under any other bottom, the legs
+const OVER_A_SHIRT := ["cape", "poncho", "waistcoat"]      # their sleeves are the shirt's (the waistcoat carries its own shirt)
+const SHIRTED := ["cape", "poncho"]                # worn over the shirt, which is a mesh of its own
+const OVER_NO_PATCH := ["poncho", "waistcoat"]     # no belly patch shows under these
+const HATS_ON_TOP := ["", "flowers"]               # nothing is pressed flat under these (the flowers press their own band)
 
 ## One pose of the animated skeleton, worked out as far as it goes without knowing the body, so a pose can be kept and put on
 ## many bodies.
@@ -102,7 +106,7 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 		match bone.get_slice(".", 0):
 			"hips":
 				_size[i] = _along(i, s.trunk, s.hips, s.chest)
-			"spine", "chest":
+			"spine", "chest", "cape":
 				_size[i] = _along(i, s.trunk, s.chest, s.chest)
 			"neck":
 				_size[i] = _along(i, 1.0, s.head, s.head)
@@ -122,9 +126,12 @@ func set_look(look: Dictionary, head_k := 1.0, high_k := 1.0) -> void:
 				_size[i] = Vector3.ONE * s.trunk
 	for mi in _meshes:
 		mi.visible = worn(mi.name, look)
-		var k := mi.find_blend_shape_by_name("belly")
-		if k >= 0:
-			mi.set_blend_shape_value(k, s.belly)
+		var hat := String(look.get("hat", ""))
+		var keys := {"belly": s.belly, "hat": 0.0 if hat in HATS_ON_TOP else 1.0, "crown": 1.0 if hat == "flowers" else 0.0}
+		for name: String in keys:
+			var k := mi.find_blend_shape_by_name(name)
+			if k >= 0:
+				mi.set_blend_shape_value(k, keys[name])
 
 
 ## How big one part is, as `sizes` has it.
@@ -140,8 +147,10 @@ static func worn(mesh: String, look: Dictionary) -> bool:
 	var kind := String(look.get("kind", WORN["kind"]))
 	if what == "beard":
 		return String(look.get("beard", "")) != "" and mesh == "beard_" + String(BEARDS.get(kind, kind))
+	if mesh == "shirt":
+		return look.get("top", WORN["top"]) in SHIRTED
 	if what == "patch":
-		return String(look.get("belly_color", "")) != "" and mesh == "patch_" + String(PATCHES.get(look.get("top", WORN["top"]), "short"))
+		return String(look.get("belly_color", "")) != "" and not look.get("top", WORN["top"]) in OVER_NO_PATCH and mesh == "patch_" + String(PATCHES.get(look.get("top", WORN["top"]), "short"))
 	if kind == "robot" and what in ["hair", "ear"]:
 		return false
 	if mesh == "skin_arms":
