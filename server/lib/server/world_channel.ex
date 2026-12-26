@@ -153,6 +153,10 @@ defmodule Server.WorldChannel do
     # built straight from it already knows to leave a found secret out (the maze's seed, once taken).
     push(socket, "discoveries", %{ids: Discoveries.list(user_id)})
 
+    # Who we are to the server: whether Developer mode is ours to use, and whether we've made recovery words.
+    # Before the spec, so the world is built knowing.
+    push_account(socket)
+
     # The server's wall clock, so a client whose own clock is off still reads the same TIDE as everyone else
     # (Ebbmere's tide is a pure function of time, Server.Tide / the client's TideClock).
     push(socket, "clock", %{ms: System.system_time(:millisecond)})
@@ -392,6 +396,12 @@ defmodule Server.WorldChannel do
   # A new device typed in our link code and is waiting for our yes or no.
   def handle_info({:link_request, name}, socket) do
     push(socket, "link_request", %{device_name: name})
+    {:noreply, socket}
+  end
+
+  # Developer mode was just granted or taken away from the console (Server.Admin.developer/2).
+  def handle_info({:account_changed}, socket) do
+    push_account(socket)
     {:noreply, socket}
   end
 
@@ -1392,12 +1402,20 @@ defmodule Server.WorldChannel do
   end
 
   def handle_in("save", payload, socket) do
-    Saves.store(socket.assigns.user_id, payload["companion"])
-
-    # The newcomer's path, as the server sees it: the first save that says the companion was met.
+    %{user_id: user_id} = socket.assigns
+    was_met = Map.get(socket.assigns, :met)
     met = companion_met?(payload["companion"])
-    if met and not Map.get(socket.assigns, :met, true), do: Server.Milestones.log(:companion_met, socket.assigns.user_id)
-    {:noreply, assign(socket, :met, met)}
+
+    # A companion once met stays met. Only a developer's "New Companion" starts one over (issue 205), so anyone
+    # else's save that says otherwise is dropped, and the companion they have is kept.
+    if was_met == true and not met and not Server.Accounts.developer?(user_id) do
+      {:noreply, socket}
+    else
+      Saves.store(user_id, payload["companion"])
+      # The newcomer's path, as the server sees it: the first save that says the companion was met.
+      if met and was_met == false, do: Server.Milestones.log(:companion_met, user_id)
+      {:noreply, assign(socket, :met, met)}
+    end
   end
 
   # ── Fishing (the pilot usable item; Server.Fishing has the rules) ──
@@ -2004,6 +2022,14 @@ defmodule Server.WorldChannel do
     {:noreply, socket}
   end
 
+  # Fresh recovery words (Server.Recovery), replacing any we had. They're shown this once and never kept.
+  def handle_in("recovery_words", _payload, socket) do
+    %{words: words} = Server.Recovery.make(socket.assigns.user_id)
+    push(socket, "recovery_words", %{words: words})
+    push_account(socket)
+    {:noreply, socket}
+  end
+
   def handle_in("devices", _payload, socket) do
     push_devices(socket)
     {:noreply, socket}
@@ -2021,6 +2047,15 @@ defmodule Server.WorldChannel do
   end
 
   def handle_in(_event, _payload, socket), do: {:noreply, socket}
+
+  defp push_account(socket) do
+    made_at = Server.Recovery.made_at(socket.assigns.user_id)
+
+    push(socket, "account", %{
+      developer: Server.Accounts.developer?(socket.assigns.user_id),
+      words_made_ms: made_at && DateTime.to_unix(made_at, :millisecond)
+    })
+  end
 
   defp push_devices(socket) do
     devices = Server.Devices.list_view(socket.assigns.user_id, socket.assigns[:device_id])

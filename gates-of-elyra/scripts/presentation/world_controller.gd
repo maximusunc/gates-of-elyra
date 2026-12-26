@@ -1579,11 +1579,12 @@ func _process(delta: float) -> void:
 
 ## The gear menu's items for this frame, each gated exactly as its old free-floating button was: New
 ## Companion only once fully bonded, Return-to-the-Vale only where a world declares one (while
-## connected), Leave only in a live session, DBG always (dev). The GearMenu dedupes an unchanged set,
+## connected), Leave only in a live session. The developers' own (New Companion too) are only for a player the server
+## says may use Developer mode (DevMode.allowed), so nobody else sees a Developer row at all. The GearMenu dedupes an unchanged set,
 ## so rebuilding this list every frame is cheap.
 func _gather_gear_items() -> Array:
 	var items: Array = []
-	if _companion.is_fully_bonded():
+	if DevMode.allowed and _companion.is_fully_bonded():
 		items.append({ "id": "new_companion", "label": "New Companion" })
 	if _return_world != "" and Net.is_active():
 		items.append({ "id": "return", "label": _return_item_label() })
@@ -1610,7 +1611,8 @@ func _gather_gear_items() -> Array:
 		if Net.is_active():
 			items.append({ "id": "stock", "label": "Fill my bag (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
-	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
+	if DevMode.allowed:
+		items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
 
 
@@ -1776,7 +1778,7 @@ func _toggle_live_body() -> void:
 #      (the search is HELD until now, so the flock appears with the card, not under the welcome)
 #   4. the bonding ceremony (EncounterDirector), then the Gateway breathes itself into being: the
 #      camera glides over to watch it appear, and back                <- _on_companion_found
-#   5. the "explore" card
+#   5. the "keep" card (recovery words, once: _together_cards) and the "explore" card
 # The Gateway is out of the world for anyone whose companion isn't met yet (_sync_gateway), on their
 # own screen only: friends in the Vale keep theirs. Someone who left mid-search picks up at step 3.
 # New Companion (a debugging aid) replays the whole path from step 1 on the same account: name,
@@ -1823,12 +1825,14 @@ func open_creator(then := Callable()) -> void:
 ## Show some of the newcomer's cards (data/welcome.json "cards"), then call `then`. An onboarding
 ## card is modal: it's read through to its button, never waved away by a stray tap. An empty `ids`
 ## is the gear menu's reread: every card in order, closeable any time.
-## `offer_link` shows the welcome card's small "Already have a companion? Enter a code" (issue 175), for a
+## `offer_link` shows the welcome card's small "Already have a companion? Bring it here" (issue 175), for a
 ## newcomer who already plays on another device: it opens the enter-a-code card over the welcome.
 func _open_cards(ids: Array, onboarding: bool, then := Callable(), offer_link := false) -> void:
 	var panel := WelcomePanel.new()
 	panel.offer_link = offer_link
 	panel.link_pressed.connect(func() -> void: open_sheet(LinkJoinPanel.new()))
+	panel.action_pressed.connect(func() -> void: open_sheet(RecoveryWordsPanel.new()))
+	Net.recovery_words_received.connect(panel.action_done.unbind(1))
 	if ids.is_empty():
 		var data := WelcomePanel.load_data()
 		panel.card_ids = data.get("reread_order", ["welcome", "find", "explore"])
@@ -1869,7 +1873,7 @@ func _set_gateway_hidden(hidden: bool) -> void:
 ## camera glides home, and the "explore" card follows. Without a Gateway in this world, just the card.
 func _reveal_gateway() -> void:
 	if _gateway.is_empty() or not _gateway_hidden or _gateway_view == null:
-		_open_cards(["explore"], true)
+		_open_cards(_together_cards(), true)
 		return
 	_gateway_revealing = true
 	var hint := String(WelcomePanel.load_data().get("gateway_reveal_hint", ""))
@@ -1901,7 +1905,13 @@ func _end_gateway_reveal() -> void:
 	_camera.release()
 	_gateway_revealing = false
 	_set_menu_open(false)
-	_open_cards(["explore"], true)
+	_open_cards(_together_cards(), true)
+
+
+## The cards once you have each other: "keep" (six words that would bring it back; mentioned this once, and not to
+## someone who has made them already), then "explore".
+func _together_cards() -> Array:
+	return ["keep", "explore"] if Net.is_active() and Net.words_made_ms() <= 0 else ["explore"]
 
 
 ## A menu (the wardrobe, the Gateway's picker) is up over the world. The world is SHARED, so it never

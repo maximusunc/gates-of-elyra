@@ -86,6 +86,25 @@ func _process(_delta: float) -> bool:
 		lobby._on_second_pressed()
 	if _frames == 300:
 		_shot("gate_start_fresh")
+		lobby.visible = false
+		_net._dispatch("account", { "developer": false, "words_made_ms": null })
+		_world._open_cards(["keep", "explore"], true)
+	if _frames == 340:
+		_shot("keep_card")
+		_sheet = load("res://scripts/presentation/recovery_words_panel.gd").new()
+		_world.open_sheet(_sheet)
+		_net._dispatch("recovery_words", { "words": ["marmalade", "otter", "watermelon", "moss", "dragonfly", "lark"] })
+	if _frames == 370:
+		_shot("words_shown")
+		_sheet.free()
+	if _frames == 372:
+		_shot("keep_done")
+		_sheet = load("res://scripts/presentation/link_join_panel.gd").new()
+		_world.open_sheet(_sheet)
+		_sheet.box.use_words(true)
+		_sheet.box.set_code("marmalade otter watermelon")
+	if _frames == 400:
+		_shot("typing_words")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ID_PATH))
 		quit(0)
 	return false

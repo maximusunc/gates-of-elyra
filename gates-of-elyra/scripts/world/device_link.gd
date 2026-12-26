@@ -32,6 +32,23 @@ static func is_complete(typed: String) -> bool:
 	return normalize(typed).length() == CODE_LENGTH
 
 
+## How many recovery words there are, typed in order with spaces between them.
+const WORD_COUNT := 6
+
+
+## How many words have been typed so far. Letters make words; anything else only separates them. Which words
+## they are is the server's business (it knows the list, and forgives a slip after the fourth letter).
+static func count_words(typed: String) -> int:
+	var n := 0
+	var in_word := false
+	for ch in typed.to_lower():
+		var letter := ch >= "a" and ch <= "z"
+		if letter and not in_word:
+			n += 1
+		in_word = letter
+	return n
+
+
 ## A code as it is shown: "ABCD-EFGH". Anything that isn't a whole code is shown as it normalizes.
 static func format(code: String) -> String:
 	var n := normalize(code)
@@ -156,6 +173,16 @@ static func seen_text(last_seen_ms: Variant, now_ms: int) -> String:
 	if days <= 30:
 		return "Seen %d days ago" % days
 	return "Seen a while ago"
+
+
+## When the recovery words were made, to follow "You made your words ": "today", "yesterday", "5 days ago", "a while ago".
+static func made_text(made_ms: int, now_ms: int) -> String:
+	var days := int(maxf(0.0, float(now_ms - made_ms)) / 86_400_000.0)
+	if days == 0:
+		return "today"
+	if days == 1:
+		return "yesterday"
+	return "%d days ago" % days if days <= 60 else "a while ago"
 
 
 ## "9:58" for the code's countdown: whole minutes and seconds left (never below 0:00).

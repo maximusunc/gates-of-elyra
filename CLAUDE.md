@@ -97,7 +97,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
 > Bag / Look / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
-> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away; server timings (the 3 s chop etc.) are untouched. **Right
+> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away. **Who may use it is the server's to say** (#205): nobody, until `Server.Admin.developer("<name>", true)` on its console (`accounts.developer`; everyone on a dev server); nobody else has a Developer row, `DevMode.allowed` is never saved, and the server refuses their New Companion and Fill my bag. Server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
@@ -847,7 +847,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): every house starts with its fixtures and your finds only, and
 >   everything else in it is bought.
 > - **Living in the market:** talk, what's fresh in, calling out wares, the pitches, Nim, the hidden river-glass (`docs/worlds/bazaar.md`).
-> - Developer mode's **Fill my bag** (a dev server, or `DEV_TOOLS=1`) gives the makings of everything.
+> - Developer mode's **Fill my bag** (a dev server, or `DEV_TOOLS=1` for a player who may use Developer mode) gives the makings of everything.
 > - Tests: `smoke_bazaar` (run with `--fixed-fps 60`), `smoke_bazaar_living`, `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`,
 >   `smoke_land_tools`, ...; `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
 
@@ -1185,7 +1185,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > 3. The **find** card, as the search for their companion begins. The search is held until now.
 > 4. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
 >    into being (`PortalView.pop_in`), and back.
-> 5. The **explore** card.
+> 5. The **keep** card (six recovery words, or "Not now"; skipped by anyone who has made them), then the **explore** card.
 >
 > The Gateway is out of the world, on your own screen only, until your companion is met. **New
 > Companion** (a debugging aid) replays the whole path from step 1 on the same account, keeping your
@@ -1220,8 +1220,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   socket a second later, because Godot's `WebSocketPeer` drops a frame that arrives with the close.
 > - Pure logic: `DeviceLink`, `LinkRedeem` (`scripts/world`, tested). Tests: `test_device_link`,
 >   `smoke_devices`, `shot_devices`, and `e2e_devices` (the whole flow against a real server).
-> - **Not built:** a recovery phrase (decided against for now), so a player with ONE device still loses
->   their companion if its storage is wiped; and email, passkey or social logins.
+> - **Recovery words** (2026-12): six plain words that bring a companion back with no other device to ask, for a wiped browser
+>   or a lost phone (`Server.Recovery`, words in `server/priv/recovery_words.txt`: no two share their first four letters). Made in
+>   Menu, Devices (`RecoveryWordsBox`), or from the newcomer's "Keep it safe" card, the one time the game mentions them; shown
+>   once, kept only as a slow hash, usable again and again, and new ones end the old. Typed wherever a code is (`LinkJoinBox`
+>   switches between the two) and let straight in, by the same `POST /link/redeem`. At ten devices the one seen longest ago
+>   makes room.
+> - **Rescue codes:** for somebody who kept no words, `Server.Admin.rescue_code("<name>")` on the server's console prints a code to
+>   send them: a day, one device, nobody asked.
+> - Tests: `recovery_test.exs`, `developer_channel_test.exs`, and the three above.
+> - **Not built:** email, passkey or social logins.
 
 > **When a world breaks (2026-12):** the server runs one channel process per player per world. If it crashes,
 > the connection stays up and only that world goes deaf (you can still walk about, but nothing reaches the server and
@@ -1302,8 +1310,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 - **Proximity text chat** — deferred (was the last-named Rung-4 step, never built); pick up when a
   shared world wants it.
-- **Email, passkey or social logins** (and anything that collects personal data). Devices and
-  transfer codes are built (see "Devices and transfer codes"); real accounts wait on the audience,
+- **Email, passkey or social logins** (and anything that collects personal data). Devices,
+  transfer codes and recovery words are built (see "Devices and transfer codes"); real accounts wait on the audience,
   privacy and account-deletion decisions in issue #175.
 - **World-building / UGC tools** — authoring the mini-worlds ourselves is in scope; giving *players*
   tools to build worlds is the Rung-5 north star, not now.

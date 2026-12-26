@@ -70,6 +70,10 @@ func _run() -> int:
 	# ---------------------------------------------------------------- the developer tools
 	if w._encounter_dir.is_searching():
 		print("  NOTE  the companion search is running; the key checks need it met")
+	dev.allow(false)
+	var nobody := _item_ids(w)
+	fails += _ok(not nobody.has("dev_mode") and not nobody.has("new_companion") and not nobody.has("dbg"), "not a developer: the menu has no Developer row")
+	dev.allow(true)
 	dev.set_on(false)
 	var p_before: bool = w._perspective.is_on()
 	w._unhandled_input(_key(KEY_P))

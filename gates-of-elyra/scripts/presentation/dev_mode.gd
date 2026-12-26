@@ -12,13 +12,25 @@ extends Node
 ## - Your companion can be put back on its sprite sheet, or drawn live again (CompanionView.set_live_body), remembered
 ##   the same way.
 ##
-## Client-only on purpose: server-enforced timings (chopping, regrowth, the house build) are left alone.
+## WHO MAY USE IT is the server's to say (issue 205): `allowed` comes from its "account" word (granted per player from
+## the console, Server.Admin.developer) and is never saved here, so the switch in settings.json does nothing by itself, and
+## the menu shows nobody else the Developer row. Taken away mid-session, everything it had on is put away at once.
+##
+## Otherwise client-only on purpose: server-enforced timings (chopping, regrowth, the house build) are left alone.
 
 signal changed(on: bool)
 
 const SETTINGS_PATH := "user://settings.json"
 
-var on := false
+## Whether the server lets this player use developer mode at all.
+var allowed := false
+## Developer mode is on: allowed, and switched on.
+var on: bool:
+	get:
+		return allowed and _wanted
+	set(value):
+		_wanted = value
+var _wanted := false
 ## Remembered only while dev mode is on: whether the debug readout and the inside view were left up, and how you chose to
 ## have your companion drawn ("live" from its 3D model, or from its "sheet"; "" is however the game does it).
 var debug_readout := false
@@ -30,17 +42,27 @@ var pixel_ruin := false
 
 func _ready() -> void:
 	var s := SaveStore.load_json(SETTINGS_PATH)
-	on = bool(s.get("dev_mode", false))
+	_wanted = bool(s.get("dev_mode", false))
 	debug_readout = bool(s.get("dev_debug_readout", false))
 	inside_view = bool(s.get("dev_inside_view", false))
 	companion_drawn = str(s.get("dev_companion_drawn", ""))
 	pixel_ruin = bool(s.get("dev_pixel_ruin", false))
+	Net.account_received.connect(func(developer: bool, _words_made_ms: int) -> void: allow(developer))
+	Net.identity_changed.connect(func() -> void: allow(false))   # somebody else now: the server will say
+
+
+## The server's word on whether this player may use it.
+func allow(value: bool) -> void:
+	var was := on
+	allowed = value
+	if on != was:
+		changed.emit(on)
 
 
 func set_on(value: bool) -> void:
-	if value == on:
+	if value == on or not allowed:
 		return
-	on = value
+	_wanted = value
 	_save()
 	changed.emit(on)
 
@@ -85,7 +107,7 @@ func remember_pixel_ruin(value: bool) -> void:
 ## Load-modify-save, so the other keys kept in settings.json (volume, Ohmstead bests) are untouched.
 func _save() -> void:
 	var s := SaveStore.load_json(SETTINGS_PATH)
-	s["dev_mode"] = on
+	s["dev_mode"] = _wanted
 	s["dev_debug_readout"] = debug_readout
 	s["dev_inside_view"] = inside_view
 	s["dev_companion_drawn"] = companion_drawn

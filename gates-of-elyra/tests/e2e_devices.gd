@@ -9,6 +9,7 @@ extends SceneTree
 ##   3. B adopts its new token, reconnects, and is A's player (same id, same friend code)
 ##   4. A is told it's playing on another device now, and its socket closes (no reconnect)
 ##   5. B lists the devices (two) and signs A out; A's next connect is turned away: signed out
+##   6. B makes recovery words; A types them (one wrong first) and is that player again, with nobody asked
 ## Not part of the headless suite (it needs the server).
 
 const VALE_ID := "11111111-1111-1111-1111-111111111111"
@@ -90,6 +91,7 @@ func _device(who: String) -> Node:
 	net.profile_received.connect(func(n: String, c: String) -> void: note.call("profile", [n, c]))
 	net.link_code_received.connect(func(code: String, secs: int) -> void: note.call("link_code", [code, secs]))
 	net.link_requested.connect(func(dn: String) -> void: note.call("link_request", dn))
+	net.recovery_words_received.connect(func(ws: Array) -> void: note.call("words", ws))
 	net.link_failed.connect(func(r: String) -> void: note.call("link_failed", r))
 	net.devices_received.connect(func(ds: Array) -> void: note.call("devices", ds))
 	net.superseded.connect(func() -> void: note.call("superseded"))
@@ -171,4 +173,18 @@ func _plan() -> void:
 			_forget("a", ["signed_out", "connected"])
 			_a.connect_to(_url))
 	_step("A's next connect is turned away: signed out", func() -> bool: return _has("a", "signed_out") and _a.held() == "signed_out", func() -> void:
-		_expect(not _has("a", "connected"), "A never reached the socket"))
+		_expect(not _has("a", "connected"), "A never reached the socket")
+		_b.request_recovery_words())
+	_step("B makes six recovery words", func() -> bool: return _has("b", "words") and _b.words_made_ms() > 0, func() -> void:
+		var words: Array = _heard["b"]["words"]
+		_expect(words.size() == 6, "six of them")
+		_forget("a", ["identity_changed"])
+		_a.start_redeem("%s zzzz" % " ".join(PackedStringArray(words.slice(0, 5)))))
+	_step("A types one wrong, and is told which", func() -> bool: return _a.redeem_state() == "unknown_word", func() -> void:
+		_expect(_a.redeem_unknown_word() == "zzzz", "the word is named")
+		_a.start_redeem(", ".join(PackedStringArray(_heard["b"]["words"])).to_upper()))
+	_step("A types them right, and with nobody asked is that player again", func() -> bool: return _has("a", "identity_changed"), func() -> void:
+		_forget("a", ["connected", "profile"])
+		_a.connect_to(_url))
+	_step("A is back in, with the same id and friend code", func() -> bool:
+		return _a.local_id() == _a_id and _has("a", "profile") and String(_heard["a"]["profile"][1]) == _a_code)

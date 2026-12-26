@@ -108,9 +108,15 @@ bin/server rpc 'Server.Admin.find("Mossy Lantern")'         # id, code, coins, w
 bin/server rpc 'Server.Admin.grant_coins("K7M2QX", 50)'
 bin/server rpc 'Server.Admin.reconnect("Mossy Lantern")'    # drop their connection; their game reconnects
 bin/server rpc 'Server.Admin.unstick("Mossy Lantern")'      # back to the Vale's Gateway; forget where they stood
+bin/server rpc 'Server.Admin.rescue_code("Mossy Lantern")'  # they lost their device: prints a code to send them
+bin/server rpc 'Server.Admin.developer("Mossy Lantern", true)'  # let them use Developer mode (false takes it away)
 ```
 
 (In Docker, run them as `docker compose exec relay server/bin/server rpc '...'`. In development, call them from `iex -S mix phx.server`.)
+
+A **rescue code** is for somebody who lost every device they play on and never kept their six recovery words. It's good for
+a day and for one device, and whoever types it becomes that player, so be sure who's asking. **Developer mode** is off for
+everyone until it's given here, except on a development server, where everybody has it.
 
 ## Run the tests
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "The newcomer's cards, and their words. Edit freely: scripts/presentation/welcome_panel.gd only lays them out. Order of play for a brand-new player: 'welcome' (shows their starting look) -> the creator screen (data/rig/creator.json) -> 'find' (as the search for their companion begins; also after New Companion, or if they left mid-search) -> bonding -> the Gateway appears (gateway_reveal_hint) -> 'explore'. Each card: eyebrow (small caps), heading, body (short paragraphs), optional tip (small print), button (its button's label), optional show_avatar (a live portrait of the player), optional link (a small line under the words; the welcome's opens the enter-a-code card for someone who already plays on another device, shown only on a newcomer's first welcome). The gear menu's Welcome replays 'reread_order', ending on 'reread_button'.",
+  "_comment": "The newcomer's cards, and their words. Edit freely: scripts/presentation/welcome_panel.gd only lays them out. Order of play for a brand-new player: 'welcome' (shows their starting look) -> the creator screen (data/rig/creator.json) -> 'find' (as the search for their companion begins; also after New Companion, or if they left mid-search) -> bonding -> the Gateway appears (gateway_reveal_hint) -> 'keep' (recovery words; skipped if they're made already) -> 'explore'. Each card: eyebrow (small caps), heading, body (short paragraphs), optional tip (small print), button (its button's label), optional show_avatar (a live portrait of the player), optional action (a button of the card's own, with action_done said in its place once it's been used, and next in place of 'Next' until then), optional link (a small line under the words; the welcome's opens the card for bringing a companion here by a code or recovery words, shown only on a newcomer's first welcome). The gear menu's Welcome replays 'reread_order', ending on 'reread_button'.",
   "cards": {
     "welcome": {
       "eyebrow": "Welcome to Gates of Elyra",
@@ -10,7 +10,7 @@
       ],
       "show_avatar": true,
       "private_note": "You're in a private window, so this browser will forget you when it closes. Play in a normal window to keep your companion.",
-      "link": "Already have a companion? Enter a code",
+      "link": "Already have a companion? Bring it here",
       "button": "Make yourself"
     },
     "find": {
@@ -22,6 +22,17 @@
       ],
       "tip": "Move with WASD, the arrow keys, or the on-screen stick. Space or Enter (or the Examine bubble) looks at what's near you.",
       "button": "Go find it"
+    },
+    "keep": {
+      "eyebrow": "Keep it safe",
+      "heading": "So you never lose each other.",
+      "body": [
+        "This device is how we know your companion is yours. Lose it, or clear its browser, and we wouldn't recognise you.",
+        "Six plain words fix that: type them on any device and your companion comes back. You can also make them later, in Menu, Devices."
+      ],
+      "action": "Get my six words",
+      "action_done": "Done. Keep them somewhere safe.",
+      "next": "Not now"
     },
     "explore": {
       "eyebrow": "Together now",

@@ -6,7 +6,9 @@ extends SceneTree
 ##     answer, and the enter-a-code piece (Join only for a whole code; a warning first when this device
 ##     has a companion of its own; the waiting line and Cancel);
 ##   * a new device asking to join brings up "Let it in?" wherever you are, Not now the easy answer;
-##   * the welcome card's "Already have a companion? Enter a code" opens the enter-a-code card;
+##   * the welcome card's "Already have a companion? Bring it here" opens the enter-a-code card;
+##   * recovery words: asked for, shown once, asked about before they're replaced; typed in place of a code; and
+##     the newcomer's "Keep it safe" card, once, before the explore card;
 ##   * the gate: playing on another device ("Play here"), signed out ("Enter a code" / "Start fresh",
 ##     which asks first, then makes this device someone new).
 ## Uses its own identity file, so the machine's real one is never touched. The sheets are reached by path,
@@ -49,6 +51,9 @@ func _process(_delta: float) -> bool:
 	_check_menu()
 	_check_sheet()
 	_check_join_box()
+	_check_recovery_words()
+	_check_typing_words()
+	_check_keep_card()
 	_check_link_request()
 	_check_welcome_link()
 	_check_gate()
@@ -174,6 +179,66 @@ func _check_join_box() -> void:
 	sheet.free()
 
 
+func _check_recovery_words() -> void:
+	_net._dispatch("account", { "developer": false, "words_made_ms": null })
+	var sheet: Node = load("res://scripts/presentation/devices_panel.gd").new()
+	_ui().add_child(sheet)
+	_check(_button(sheet, "Get my words") != null, "with none made yet, Devices offers to make your words")
+	_net._dispatch("recovery_words", { "words": ["lantern", "otter", "fern", "moss", "fox", "lark"] })
+	_net._dispatch("account", { "developer": false, "words_made_ms": 1.0e12 })
+	_check(_has_text(sheet, "lantern") and _has_text(sheet, "lark") and _button(sheet, "Copy") != null, "the six words show, and stay up when the server says they're made")
+	sheet.free()
+	_net._dispatch("account", { "developer": false, "words_made_ms": 1.0e12 })   # nothing left listening: no errors
+
+	sheet = load("res://scripts/presentation/devices_panel.gd").new()
+	_ui().add_child(sheet)
+	_check(not _has_text(sheet, "lantern") and _has_text(sheet, "You made your words a while ago"), "next time they can't be read, only when they were made")
+	_button(sheet, "New words").pressed.emit()
+	var confirm: Node = _last("ChoiceCard")
+	_check(confirm != null and String(confirm.title) == "Make new words?", "and new ones ask first")
+	if confirm != null:
+		confirm.free()
+	sheet.free()
+
+
+func _check_typing_words() -> void:
+	var box: Node = load("res://scripts/presentation/link_join_box.gd").new()
+	_ui().add_child(box)
+	box._swap.pressed.emit()
+	_check(box.by_words and box._how.text == box.HOW_WORDS, "the line underneath switches to recovery words")
+	box.set_code("Lantern otter fern")
+	_check(box._join.disabled and box._status.text == "3 of 6 words" and box._field.text == "Lantern otter fern", "they're counted as they're typed, and left as typed")
+	box.set_code("Lantern otter fern moss fox lark")
+	_check(not box._join.disabled and not box._status.visible, "six can Join")
+	_net.redeem_changed.emit("wrong_words")
+	_check(box._status.text.begins_with("Those words didn't find anyone"), "wrong words are said kindly")
+	box._swap.pressed.emit()
+	_check(not box.by_words and box._field.text == "" and box._join.disabled and box._status.text == "", "and back to a code, afresh")
+	box.free()
+
+
+func _check_keep_card() -> void:
+	_net._dispatch("account", { "developer": false, "words_made_ms": null })
+	_check(_world._together_cards() == ["explore"], "offline there's nothing to keep safe")
+	_world._open_cards(["keep", "explore"], true)
+	var panel: Node = _last("WelcomePanel")
+	var offer: Button = _button(panel, "Get my six words")
+	_check(offer != null and _button(panel, "Not now") != null, "the newcomer's Keep it safe card offers the words, or not now")
+	if offer == null:
+		return
+	offer.pressed.emit()
+	var words: Node = _last("RecoveryWordsPanel")
+	_check(words != null and words.modal, "they open on a card of their own, which a stray tap can't close")
+	_net._dispatch("recovery_words", { "words": ["lantern", "otter", "fern", "moss", "fox", "lark"] })
+	_check(_button(panel, "Get my six words") == null and _button(panel, "Next") != null, "once made, the card says so and moves on")
+	if words != null:
+		words.free()
+	panel._go_next()
+	_check(_has_text(panel, "Now go explore."), "to the explore card")
+	panel.free()
+	_net._dispatch("recovery_words", { "words": ["a"] })   # the card is gone: no errors
+
+
 func _check_link_request() -> void:
 	_net._dispatch("link_request", { "device_name": "Safari on iPhone" })
 	var card: Node = _last("ChoiceCard")
@@ -198,7 +263,7 @@ func _check_welcome_link() -> void:
 	if panel != null:
 		for n in panel.find_children("*", "LinkButton", true, false):
 			link = n
-	_check(link != null and link.text == "Already have a companion? Enter a code", "the welcome card offers Enter a code")
+	_check(link != null and link.text == "Already have a companion? Bring it here", "the welcome card offers to bring a companion here")
 	if link == null:
 		return
 	link.pressed.emit()

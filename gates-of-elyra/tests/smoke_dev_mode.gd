@@ -27,6 +27,17 @@ func _run() -> int:
 	fails += _ok(is_equal_approx(normal, 1.0), "the real game grows the bond at time_scale 1")
 	fails += _ok(fast > normal, "developer mode grows it faster")
 
+	# Who may use it is the server's word (issue 205), and the switch alone does nothing.
+	var net := root.get_node("/root/Net")
+	net._dispatch("account", { "developer": false, "words_made_ms": null })
+	dev.set_on(true)
+	fails += _ok(not dev.on, "someone the server hasn't allowed can't switch it on")
+	dev._wanted = true
+	fails += _ok(not dev.on, "nor by a saved setting on their device")
+	dev._wanted = false
+	net._dispatch("account", { "developer": true, "words_made_ms": null })
+	fails += _ok(dev.allowed and not dev.on, "allowed: it's theirs to switch, and still off")
+
 	dev.set_on(false)
 	var c := CompanionView.new()
 	root.add_child(c)
@@ -37,6 +48,10 @@ func _run() -> int:
 	dev.remember_debug_readout(true)
 	fails += _ok(bool(root.get_node("/root/SaveStore").load_json(path).get("dev_debug_readout", false)),
 		"the debug readout is remembered while it's on")
+	net._dispatch("account", { "developer": false, "words_made_ms": null })
+	fails += _ok(is_equal_approx(float(c._cfg["bond"]["time_scale"]), normal), "taken away on the server: the normal rate, at once")
+	net._dispatch("account", { "developer": true, "words_made_ms": null })
+	fails += _ok(is_equal_approx(float(c._cfg["bond"]["time_scale"]), fast), "given back: as it was left")
 	dev.set_on(false)
 	fails += _ok(is_equal_approx(float(c._cfg["bond"]["time_scale"]), normal), "and back off")
 	dev.remember_inside_view(true)
@@ -47,6 +62,7 @@ func _run() -> int:
 	# Leave this device's settings as they were.
 	root.get_node("/root/SaveStore").save_json(path, saved)
 	dev.on = was_on
+	dev.allowed = false
 	print("ALL DEV MODE CHECKS PASSED" if fails == 0 else "%d DEV MODE CHECK(S) FAILED" % fails)
 	return fails
 

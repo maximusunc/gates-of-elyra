@@ -27,6 +27,8 @@ defmodule Server.Account do
     field :friend_code, :string
     # Bumped on every socket connect (Server.Devices.next_session/1): the newest connection wins.
     field :session_gen, :integer, default: 0
+    # May use Developer mode (issue 205). Set only from the console: Server.Admin.developer/2.
+    field :developer, :boolean, default: false
     timestamps(type: :utc_datetime_usec)
   end
 

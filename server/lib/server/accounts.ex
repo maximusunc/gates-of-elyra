@@ -9,6 +9,7 @@ defmodule Server.Accounts do
   plays, no signup). A token whose device was signed out is refused, and never mints anything: a
   signed-out phone must not quietly become a stranger's fresh account.
   """
+  import Ecto.Query
   alias Server.{Account, Device, Devices, Economy, Repo}
 
   # A brand-new player is seeded with a little spending money so the shop (its first sink) has
@@ -37,6 +38,17 @@ defmodule Server.Accounts do
       %Device{} -> {:error, :revoked}
       nil -> create_account(token, name)
     end
+  end
+
+  @doc """
+  Whether this player may use Developer mode (issue 205): granted one player at a time from the console
+  (`Server.Admin.developer/2`), or everyone on a server that says so (`config :server, everyone_develops:
+  true`, the dev one).
+  """
+  @spec developer?(Ecto.UUID.t()) :: boolean()
+  def developer?(user_id) do
+    Application.get_env(:server, :everyone_develops, false) or
+      Repo.exists?(from(a in Account, where: a.user_id == ^user_id and a.developer))
   end
 
   # A fresh account and its first device, together. If two connections race the same new token, the

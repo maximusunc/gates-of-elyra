@@ -68,5 +68,5 @@ of test vectors in `gates-of-elyra/tests/world_fixtures/`.
 - Friends see it, and your companion takes an interest (`companion.glance_toward`, `delight_at`, `note_moment`).
 - Pure rules in `scripts/world` with a test; a server test for every reward; one smoke test of the whole thing.
 - Cheap: nothing per frame but what's in the hand; look around on a slow timer or when you've moved; redraw only what moves.
-- Trying it: a local server with `dev_tools` (on in dev, or `DEV_TOOLS=1`) lets Developer mode's **Fill my bag** give the makings of
+- Trying it: a local server with `dev_tools` (on in dev, or `DEV_TOOLS=1` for a player who may use Developer mode) lets Developer mode's **Fill my bag** give the makings of
   everything, and 500 coins.

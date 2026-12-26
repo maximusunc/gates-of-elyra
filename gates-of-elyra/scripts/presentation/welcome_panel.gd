@@ -5,15 +5,18 @@ extends CozySheet
 ##   * "welcome"  right after the connection gate, for a brand-new player, with a live portrait of
 ##                their starting look (the creator screen follows it, to make yourself)
 ##   * "find"     as the search for their companion begins
-##   * "explore"  after bonding, once the Gateway has appeared
+##   * "keep"     after bonding, once the Gateway has appeared: your six recovery words (its "action")
+##   * "explore"  straight after it
 ##   * all three  again from the gear menu's Welcome (a reread: no search)
 ## The world controller decides when each plays; this script only lays the words out. Pure
 ## presentation.
 
 ## The reader pressed the last card's button (not emitted when a reread is waved away early).
 signal finished()
-## The reader tapped a card's small "link" line (the welcome's "Already have a companion? Enter a code").
+## The reader tapped a card's small "link" line (the welcome's "Already have a companion? Bring it here").
 signal link_pressed()
+## The reader pressed a card's own offer ("keep": Get my six words). Say action_done() once it's been taken up.
+signal action_pressed()
 
 const DATA_PATH := "res://data/welcome.json"
 const PAGE_MIN_HEIGHT := 190.0  # keeps the card from jumping in size between pages
@@ -32,6 +35,7 @@ var storage_forgets := WelcomePanel.browser_forgets()
 
 var _cards: Array = []
 var _index := 0
+var _action_taken := false
 var _page: VBoxContainer
 var _dots: HBoxContainer
 var _back: Button
@@ -117,9 +121,28 @@ func _show_page(i: int) -> void:
 		note(String(card["tip"]), _page)
 	if modal and storage_forgets and String(card.get("private_note", "")) != "":
 		note(String(card["private_note"]), _page, UiStyle.EYEBROW)
+	if String(card.get("action", "")) != "":
+		_page.add_child(_action_button(card))
 	if offer_link and String(card.get("link", "")) != "":
 		_page.add_child(_link_button(String(card["link"])))
 	_refresh_controls()
+
+
+## A card's own offer, as a button under its words; once it's been taken up, a line saying so instead.
+func _action_button(card: Dictionary) -> Control:
+	if _action_taken:
+		var l := UiStyle.label(String(card.get("action_done", "")), 10, UiStyle.EYEBROW, 600)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return l
+	var b := CozySheet.pill(String(card["action"]), func() -> void: action_pressed.emit(), true, 10)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+func action_done() -> void:
+	_action_taken = true
+	if is_inside_tree() and not _closed:
+		_show_page(_index)
 
 
 ## A quiet, underlined line of text that's a button: small, so it never competes with the card's own.
@@ -155,7 +178,12 @@ func _refresh_controls() -> void:
 		var own := String((_cards[_index] as Dictionary).get("button", "Close"))
 		_next.text = final_button if final_button != "" else own
 	else:
-		_next.text = "Next"
+		_next.text = String((_cards[_index] as Dictionary).get("next", "Next")) if not _action_taken else "Next"
+	# While a card's own offer is waiting, that's the bright button and moving on is the quiet one.
+	if String((_cards[_index] as Dictionary).get("action", "")) != "" and not _action_taken:
+		UiStyle.pill_button(_next, 10)
+	else:
+		UiStyle.gold_button(_next, 10)
 
 
 func _is_last() -> bool:
