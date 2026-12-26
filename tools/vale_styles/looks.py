@@ -1,6 +1,6 @@
-"""hollow.npz repainted: python looks.py morning|evening|pencil|diorama|middle|finding -> <look>.png"""
+"""hollow.npz repainted: python looks.py morning|evening|pencil|diorama|middle|finding|golden|dusk|phone_<n> -> <look>.png"""
 import numpy as np,cv2,sys
-LOOK=sys.argv[1]; EVE=LOOK=='evening'; z=np.load({'evening':'evening.npz','finding':'finding.npz'}.get(LOOK,'hollow.npz')); G=np.random.default_rng(3); k=np.rint(z['k'][...,0]).astype(int); H,W=k.shape; u=W/1600; f=lambda a:a.astype('f')
+LOOK=sys.argv[1]; EVE=LOOK in('evening','dusk'); GOLD=LOOK=='golden'; z=np.load({'evening':'evening.npz','dusk':'evening.npz'}.get(LOOK,(LOOK if LOOK in('finding','golden') or LOOK.startswith('phone') else 'hollow')+'.npz')); G=np.random.default_rng(3); k=np.rint(z['k'][...,0]).astype(int); H,W=k.shape; u=float(z['ppu'])*16.6/1600; f=lambda a:a.astype('f')
 enc=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,0,None)**(1/2.4)-.055).astype('f')
 lit=np.clip(f(z['lit'][...,:3]),0,40); alb=enc(np.clip(f(z['col']),0,1)); n=f(z['n']); em=f(z['em']); dep=f(z['z'][...,0]); dep=np.where(dep>1e3,48,dep); yy,xx=np.mgrid[0:H,0:W].astype('f'); B=lambda a,s:cv2.GaussianBlur(a,(0,0),max(.3,s*u))
 def fbm(sc,seed,ax=1,ay=1,o=4):
@@ -73,8 +73,11 @@ if LOOK=='pencil':   # soft coloured pencil on warm cream paper
     kk=k.copy(); kk[kk==12]=1; e=np.maximum(edge(kk[...,None].astype('f'),.3,.6)*np.where(np.isin(k,(4,)),.35,.8),edge(np.where(np.isin(k,(8,6,11,14))[...,None],alb,0),.10,.3)*.8); e=np.maximum(e,np.where(np.isin(k,(6,8,11,5)),edge(n,.45,.9)*.7,0)); e=np.where(kk==1,e*.4,e); e=B(cv2.dilate(e.astype('f'),np.ones((2,2),'u1')),.75)*np.clip(.85+.28*tooth+.2*fbm(40,60),0,1); can=can*(1-e[...,None]*.72)+can*np.array([.50,.38,.33],'f')*e[...,None]*.72
     gl=(B(glow,18)*.30+B(glow,55)*.25)*np.array([1,.72,.36],'f'); can=scr(can*(1-.10*np.clip(gl.max(-1,keepdims=True),0,1)),gl*.55)
     d=np.minimum.reduce([xx,W-xx,yy,H-yy])/u; v=np.clip((d-16+s_2*6+fbm(70,61)*7)/22,0,1)[...,None]; can=can*v+pap*(1-v); save(can*(1+.010*tooth[...,None]))
-if LOOK in('middle','finding'):   # the model's detail, painted by hand: soft light and far trees, crisp where you walk
-    b=sat(tone(lit,1.72),1.10)**.93; b=b*np.array([1.02,1.0,.94],'f')+np.array([.022,.034,.042],'f'); near=1-np.clip((dep-31)/8,0,1); near=B(near,8)[...,None]
+if LOOK in('middle','finding','golden','dusk') or LOOK.startswith('phone'):   # the model's detail, painted by hand: soft light and far trees, crisp where you walk
+    b=sat(tone(lit,1.72),1.10)**.93; b=b*np.array([1.02,1.0,.94],'f')+np.array([.022,.034,.042],'f')
+    if EVE: b=sat(tone(lit,2.7),1.10)*np.array([1.0,.97,1.02],'f')+np.array([.035,.05,.10],'f')
+    if GOLD: b=sat(tone(lit,2.35),1.10)**.92*np.array([1.03,.98,.96],'f')+np.array([.035,.028,.050],'f')
+    near=1-np.clip((dep-31)/8,0,1); near=B(near,8)[...,None]
     s1=kuwa(b,2.2,5); s2=kuwa(b,6); base=(b*.34+s1*.66)*near+s2*(1-near); base=np.where(fig[...,None],b*.6+s1*.4,base); can=base.copy(); fine=s1*near+s2*(1-near); big=kuwa(b,8); Lf=B(b.mean(-1),1.5)
     LB,GB,WB=bank([(4.5,2.0),(6,2.6),(7.5,3.0),(3.8,1.7)],True),bank([(7,1.0),(10,1.2),(5.5,.9)],False),bank([(12,1.5),(18,1.8),(9,1.2)],True)
     lv=(k==4)
@@ -90,4 +93,4 @@ if LOOK in('middle','finding'):   # the model's detail, painted by hand: soft li
     # a brush-drawn darker edge, in each thing's own colour, on what you'd walk up to
     kk=k.copy(); kk[(kk==12)|(kk==1)]=0; e=np.maximum(np.abs(kk-np.roll(kk,1,0)),np.abs(kk-np.roll(kk,1,1)))>0; own=np.isin(k,(5,6,8,11,14)); e=np.maximum(e&own,np.where(np.isin(k,(6,11,8)),np.clip((np.maximum(np.abs(n-np.roll(n,1,0)).max(-1),np.abs(n-np.roll(n,1,1)).max(-1))-.5)/.4,0,1)*.7,0)).astype('f'); e=B(cv2.dilate(e,np.ones((2,2),'u1')),.7)*near[...,0]*np.clip(.8+fbm(30,61)*.25,.3,1); can=can*(1-e[...,None]*.42)+can*np.array([.38,.30,.34],'f')*e[...,None]*.42
     d=can-B(can,2.2); can=np.clip(can+d*.35*near,0,1)
-    o=morning(can,.52,.40,(.95,.94,.80)); t=fbm(3,40,o=2); o=o*(1+.010*t[...,None])*(1+.014*fbm(40,41,3,.5,3)[...,None]); save(o)
+    o=morning(can,.50,.0,(.36,.44,.62)) if EVE else morning(can,.52,.0,(1.0,.80,.58)) if GOLD else morning(can,.52,.40*(not LOOK.startswith('phone')),(.95,.94,.80)); t=fbm(3,40,o=2); o=o*(1+.010*t[...,None])*(1+.014*fbm(40,41,3,.5,3)[...,None]); save(o)

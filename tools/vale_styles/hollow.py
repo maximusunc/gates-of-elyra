@@ -1,6 +1,8 @@
-"""The Vale as a soft, homey hollow in low morning sun: python hollow.py [size] [samples] [eve|find] -> hollow.npz (the lit picture and its passes)."""
+"""The Vale as a soft, homey hollow in low morning sun: python hollow.py [size] [samples] [eve|gold|find|tall=<how many units high, at a phone's shape>] -> hollow.npz (the lit picture and its passes)."""
 import sys,os
-Q_,S_=(sys.argv[1:]+['.4','8'])[:2]; EVE='eve' in sys.argv; FIND='find' in sys.argv; OUT='evening' if EVE else 'finding' if FIND else 'hollow'; HERE=os.path.dirname(os.path.abspath(__file__)); sys.argv=['x','oil',Q_,S_]
+Q_,S_=(sys.argv[1:]+['.4','8'])[:2]; EVE='eve' in sys.argv; FIND='find' in sys.argv; GOLD='gold' in sys.argv; TALL=next((float(a[5:]) for a in sys.argv if a.startswith('tall=')),0); OUT='evening' if EVE else 'golden' if GOLD else 'finding' if FIND else 'hollow'
+if TALL: OUT='phone_%g'%TALL
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.argv=['x','oil',Q_,S_]
 exec(open(os.path.join(HERE,'scene.py')).read().split('# ---- ground, path, pond')[0].replace('__file__',repr(os.path.join(HERE,'scene.py'))))
 from mathutils import noise as nz
 KIND.update(leaf=4,grass=12,glow=13,cloth=14)
@@ -13,22 +15,22 @@ def curve(P,step=.05):
         a,b,c,d=P[max(0,i-1)],P[i],P[i+1],P[min(len(P)-1,i+2)]
         for t in np.arange(0,1,step): o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
     return np.array([(p.x,p.y) for p in o])
-PATHS=[curve([(1.3,3.2),(1.1,1.6),(.3,-.4),(-.9,-2.6),(-1.6,-5),(-2.0,-10)]),curve([(.6,.2),(2.6,-.9),(5.2,-1.2),(8,-.6),(12,.2)]),curve([(.5,.0),(-1.6,.5),(-3.6,.9),(-5.6,1.4)])]
-BROOK=curve([(9.6,9),(7.6,5.2),(6.1,2.6),(5.3,.2),(5.2,-2.0),(4.2,-4.2),(4.3,-7),(5.4,-11)])
+PATHS=[curve([(1.3,3.2),(1.1,1.6),(.3,-.4),(-.9,-2.6),(-1.6,-5),(-2.0,-10),(-1.4,-20)]),curve([(.6,.2),(2.6,-.9),(5.2,-1.2),(8,-.6),(12,.2),(22,-.6)]),curve([(.5,.0),(-1.6,.5),(-3.6,.9),(-5.6,1.4)])]
+BROOK=curve([(11,24),(11.6,15),(9.6,9),(7.6,5.2),(6.1,2.6),(5.3,.2),(5.2,-2.0),(4.2,-4.2),(4.3,-7),(5.4,-11),(4.6,-20)])
 def dist(P,x,y): return np.sqrt(((P[:,0,None]-x)**2+(P[:,1,None]-y)**2).min(0))
 nse=lambda x,y,s,k=0:np.array([nz.noise(Vector((a*s,b*s,k))) for a,b in zip(x,y)])
 def land(x,y):
     x,y=np.atleast_1d(np.asarray(x,float)),np.atleast_1d(np.asarray(y,float)); b=dist(BROOK,x,y); p=np.minimum.reduce([dist(P,x,y) for P in PATHS]); wob=nse(x,y,.9,3)*.25
-    z=.30*nse(x,y,.33)+.10*nse(x,y,1.1,5)+.035*np.maximum(0,np.abs(x+.5)-5)**1.5+.03*np.maximum(0,y-4)**1.4; z=z*np.clip((p-.2)/1.2,.25,1)
+    z=.30*nse(x,y,.33)+.10*nse(x,y,1.1,5)+.035*np.clip(np.abs(x+.5)-5,0,6)**1.5+.03*np.clip(y-4,0,8)**1.4; z=z*np.clip((p-.2)/1.2,.25,1)
     z-=.75*np.exp(-((b+wob*.6)/.78)**4); return z,b+wob,p+wob*.8
-gx,gy=np.meshgrid(np.linspace(-12,12,240),np.linspace(-11,14,250)); X,Y=gx.ravel(),gy.ravel(); Z,B_,P_d=land(X,Y)
-me=bpy.data.meshes.new('g'); q=np.arange(240*250).reshape(250,240); me.from_pydata(np.stack([X,Y,Z],1).tolist(),[],np.stack([q[:-1,:-1],q[:-1,1:],q[1:,1:],q[1:,:-1]],-1).reshape(-1,4).tolist()); me.shade_smooth()
+GN,GM=360,380; gx,gy=np.meshgrid(np.linspace(-20,20,GN),np.linspace(-18,24,GM)); X,Y=gx.ravel(),gy.ravel(); Z,B_,P_d=land(X,Y)
+me=bpy.data.meshes.new('g'); q=np.arange(GN*GM).reshape(GM,GN); me.from_pydata(np.stack([X,Y,Z],1).tolist(),[],np.stack([q[:-1,:-1],q[:-1,1:],q[1:,1:],q[1:,:-1]],-1).reshape(-1,4).tolist()); me.shade_smooth()
 L3=lambda h:np.array(lin(h)[:3]); n1,n2=nse(X,Y,.5,9),nse(X,Y,2.2,12); st=lambda a,lo,hi:(lambda t:t*t*(3-2*t))(np.clip((a-lo)/(hi-lo),0,1))
 c=L3('5f8240')*(1-st(n1,-.35,.4)[:,None])+L3('8da653')*st(n1,-.35,.4)[:,None]; c=c*(1+.35*n2[:,None]); f=(1-st(P_d+.25*n2,.32,.75))[:,None]; c=c*(1-f)+L3('c6a278')*(1+.25*n2[:,None])*f; f=(1-st(B_,.72,1.05))[:,None]; c=c*(1-f)+L3('8d7a5c')*f
 a=me.color_attributes.new('c','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[np.clip(c,0,1),np.ones(len(c))].ravel().astype('f'))
 gm=bpy.data.materials.new('ground'); gm.use_nodes=True; t=gm.node_tree; v=t.nodes.new('ShaderNodeVertexColor'); v.layer_name='c'; p=t.nodes['Principled BSDF']; t.links.new(v.outputs[0],p.inputs['Base Color']); p.inputs['Roughness'].default_value=1; tag(obj(me,gm),'ground',0)
 def H(x,y): return float(land(x,y)[0][0])
-wm=mat('4f8a86','glass'); o=tag(prim('box',wm,(5.2,0,-.42),(0,0,0),(5,14,.02)),'water',0); wm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.06
+wm=mat('4f8a86','glass'); o=tag(prim('box',wm,(5.2,0,-.42),(0,0,0),(9,26,.02)),'water',0); wm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.06
 def leafmat(h,tr=.55):
     k=('leaf',h)
     if k in _m: return _m[k]
@@ -64,6 +66,9 @@ for x,y,ln in((-1.6,5.6,.12),(-1.0,6.2,-.1)): trunk(x,y,.12,3.9,'bark',ln,3); cr
 trunk(4.0,4.4,.16,1.9,lean=.2,roots=4); crown(4.2,4.4,2.5,1.25,BL,.085,1.1,.7,40,24)
 crown(-9.0,-6.6,1.0,2.2,G1,.12,.8,.7,60,28); crown(9.2,-7.0,.7,2.0,G2,.12,.8,.7,61,26)      # leaves close to us, in the corners
 for x,y,r in((-3.1,4.0,.62),(3.4,3.1,.5),(-8.0,-.4,.75),(6.9,1.4,.6),(-2.7,2.9,.4),(7.4,-3.6,.6)): crown(x,y,H(x,y)+r*.5,r,G1 if r>.55 else G2,.075,1.1,.7,int(x*9)+200,12)
+if TALL:   # the wood goes on: groves with open ground between them
+    for i,(x,y,r_,h,C_,R_) in enumerate(((-13.5,4.5,.5,4.4,G2,2.6),(-14.5,-3.5,.55,4.6,G1,2.8),(-10.5,-9.5,.5,4.4,G2,2.5),(14,3.6,.5,4.5,G1,2.7),(12.5,-7,.5,4.4,G2,2.6),(16.5,-2.5,.45,4.2,G3,2.2),(-13,12,.55,4.8,G1,3.0),(14.5,11,.55,4.8,G2,3.0),(-4,-12.5,.5,4.4,G1,2.6),(9.5,-13,.5,4.4,G1,2.7),(-16.5,-10.5,.5,4.4,G1,2.8),(17.5,-9.5,.5,4.4,G1,2.8),(5.5,14.5,.5,4.8,G1,3),(-9.5,16,.5,4.8,G2,3),(0,15.5,.5,4.8,G2,3))): trunk(x,y,r_,h); crown(x,y,h+.9,R_,C_,.11,.8,.6,i+300,30)
+    for i,(x,y,r_) in enumerate(((-11.6,-2.2,.7),(-12.2,1.2,.5),(11.8,1.6,.7),(10.4,-4.2,.6),(-7.4,-8.6,.7),(1.4,-9.2,.6),(-12.6,-7.4,.6),(14.6,-5.2,.7),(7.6,-9.4,.6),(12.2,6.6,.6),(-15.8,1.0,.8))): crown(x,y,H(x,y)+r_*.5,r_,G1 if i%2 else G2,.075,1.1,.7,i+400,12)
 # ---- the Gateway: low, old, half taken back by moss; the light in it is soft
 GX,GY=1.35,4.0; g0=H(GX,GY)
 def gate():
@@ -81,7 +86,7 @@ def gate():
     n=256; v,u=np.mgrid[1:-1:n*1j,-1:1:n*1j]; rr=np.hypot(u,v*1.25); an=np.arctan2(v*1.25,u); sw=.5+.5*np.sin(an*3+rr*6.5+1); core=np.exp(-(rr*1.5)**2); a_,b_,c_=[np.array([int(h[i:i+2],16)/255 for i in(0,2,4)]) for h in('dd8468','ffcf92','fff4d4')]; im=a_*(1-sw[...,None])+b_*sw[...,None]; k_=np.clip(core*1.1+.12*sw,0,1)[...,None]; im=im*(1-k_)+c_*k_; I=bpy.data.images.new('sw',n,n,float_buffer=False); I.pixels.foreach_set(np.dstack([im[::-1],np.ones((n,n))]).astype('f').ravel()); I.pack()
     bm=bmesh.new(); vs=[(-.92,0),(.92,0)]+[(.92*math.cos(a),1.68+.92*math.sin(a)) for a in np.linspace(0,math.pi,24)]; f=bm.faces.new([bm.verts.new((x,0,z_)) for x,z_ in vs]); uv=bm.loops.layers.uv.new('u')
     for l in f.loops: l[uv].uv=((l.vert.co.x+.95)/1.9,l.vert.co.z/2.65)
-    me=bpy.data.meshes.new('veil'); bm.to_mesh(me); bm.free(); m=bpy.data.materials.new('veil'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); ti=t.nodes.new('ShaderNodeTexImage'); ti.image=I; ou=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(ti.outputs[0],e.inputs[0]); e.inputs[1].default_value=.95 if EVE else .70; t.links.new(e.outputs[0],ou.inputs[0]); o=obj(me,m); o.location=(GX,GY+.05,z0); tag(o,'portal',0)
+    me=bpy.data.meshes.new('veil'); bm.to_mesh(me); bm.free(); m=bpy.data.materials.new('veil'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); ti=t.nodes.new('ShaderNodeTexImage'); ti.image=I; ou=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(ti.outputs[0],e.inputs[0]); e.inputs[1].default_value=.42 if EVE else .70; t.links.new(e.outputs[0],ou.inputs[0]); o=obj(me,m); o.location=(GX,GY+.05,z0); tag(o,'portal',0)
     light((GX,GY-.9,z0+1.2),'ffc890',60,.6)
     PP=[]; 
     for i in range(80): a=rg.gauss(math.pi*.55,.75); a=min(3.3,max(-.2,a)); q=r+.33+rg.uniform(-.1,.06); ball('moss',GX+q*math.cos(a),GY+rg.uniform(-.38,.3),zc+q*math.sin(a),rg.uniform(.09,.2),(1.2,1.1,.6),'plant',10)
@@ -128,8 +133,8 @@ def fibres(P,D_,ln,r,cols,kind):
         q=k==j; m=int(q.sum()); 
         if not m: continue
         a,d,l=P[q],D_[q],ln[q][:,None]; h=bpy.data.hair_curves.new('g'); h.add_curves([4]*m); u=np.array([0,0,1.]); h.attributes['position'].data.foreach_set('vector',np.stack([a,a+u*l*.45+d*l*.12,a+u*l*.8+d*l*.40,a+u*l*.95+d*l*.85],1).ravel().astype('f')); h.attributes.new('radius','FLOAT','POINT').data.foreach_set('value',np.tile([r,r*.9,r*.6,r*.1],m).astype('f')); o=bpy.data.objects.new('g',h); bpy.context.collection.objects.link(o); h.materials.append(leafmat(c,.4)); o.pass_index=KIND[kind]
-n=230000; x,y=N.uniform(-11,11,n),N.uniform(-9,9,n); z,b,p=land(x[:1],y[:1]); from scipy.interpolate import RegularGridInterpolator as RGI
-ax=(np.linspace(-11,14,250),np.linspace(-12,12,240)); fz,fb,fp=[RGI(ax,a.reshape(250,240)) for a in(Z,B_,P_d)]; q=np.stack([y,x],1); z,b,p=fz(q),fb(q),fp(q); fn=RGI(ax,n1.reshape(250,240))(q); ok=(p>.50+N.random(n)*.4)&(b>.95)&(N.random(n)<.35+.65*st(fn,-.3,.3)); P=np.stack([x,y,z-.01],1)[ok]; tall=N.random(len(P))**3; ln=.09+.10*st(fn[ok],-.2,.4)+.16*tall*(fn[ok]>.0); D_=N.normal(size=(len(P),3))*np.array([1,1,.1]); fibres(P,D_,ln,.012,['557a38','6b9042','86a64e','a4ba60'],'grass'); print('grass',len(P))
+n=230000 if not TALL else 620000; x,y=(N.uniform(-11,11,n),N.uniform(-9,9,n)) if not TALL else (N.uniform(-18,18,n),N.uniform(-16,16,n)); z,b,p=land(x[:1],y[:1]); from scipy.interpolate import RegularGridInterpolator as RGI
+ax=(np.linspace(-18,24,GM),np.linspace(-20,20,GN)); fz,fb,fp=[RGI(ax,a.reshape(GM,GN)) for a in(Z,B_,P_d)]; q=np.stack([y,x],1); z,b,p=fz(q),fb(q),fp(q); fn=RGI(ax,n1.reshape(GM,GN))(q); ok=(p>.50+N.random(n)*.4)&(b>.95)&(N.random(n)<.35+.65*st(fn,-.3,.3)); P=np.stack([x,y,z-.01],1)[ok]; tall=N.random(len(P))**3; ln=.09+.10*st(fn[ok],-.2,.4)+.16*tall*(fn[ok]>.0); D_=N.normal(size=(len(P),3))*np.array([1,1,.1]); fibres(P,D_,ln,.012,['557a38','6b9042','86a64e','a4ba60'],'grass'); print('grass',len(P))
 def fern(x,y,h):
     z=H(x,y); PP=[]
     for a in np.linspace(0,6.28,9)[:-1]+rg.random():
@@ -148,6 +153,11 @@ def drift(cx,cy,n,sp,col,r=.068,h=.24,c2='f3d070'):
         z=H(x,y)+h*rg.uniform(.7,1.3); PP+=[(x+r*math.cos(k*1.257),y-.3*r+r*.7*math.sin(k*1.257),z+r*.5*math.sin(k*1.257)) for k in range(5)]; ball(c2,x,y-r*.6,z+.015,r*.42,kind='flower',n=6)
     if PP: P=np.array(PP); leaves(P,np.tile([0,-.6,.8],(len(P),1)),[col],r*.75,'flower',.7)
 for a in((-1.0,-5.0,20,.9,'f8f2e4'),(2.4,-2.6,18,.7,'f8f2e4'),(-6.3,-4.4,22,.9,'b9a5dc'),(2.6,1.0,14,.5,'f0b8b4'),(-2.9,2.0,16,.6,'b9a5dc'),(-6.9,.6,14,.6,'f8f2e4'),(7.2,-2.2,18,.7,'f3cf78'),(6.9,-5.2,18,.8,'f8f2e4'),(1.0,-6.4,18,.9,'f0b8b4'),(-4.6,-5.6,14,.7,'f3cf78'),(-.3,3.4,12,.5,'f3cf78')): drift(*a)
+if TALL:
+    for i in range(46):
+        x,y=rg.uniform(-17,17),rg.uniform(-14,12)
+        if abs(x)<9.5 and abs(y)<7: continue
+        drift(x,y,16,.8,rg.choice(['f8f2e4','b9a5dc','f0b8b4','f3cf78'])) if i%2 else fern(x,y,rg.uniform(.5,.85))
 for x,y,s_ in((-4.4,1.4,1),(-4.15,1.2,.7),(-4.6,1.15,.6),(6.6,2.6,.9),(6.9,2.4,.6),(-7.2,1.6,.8)): z=H(x,y); cyl('f0e4cc',x,y,z,.05*s_,.2*s_,kind='plant'); ball('cf5a42',x,y,z+.21*s_,.15*s_,(1,1,.65),'flower',16)
 # ---- the small things you find when you look: bark, pebbles, fallen leaves and petals, reeds, light on the brook
 def bark(x,y,r,h,n,c):
@@ -180,11 +190,11 @@ if FIND:   # the search: a small wild flock, and one of them is yours
     beast('fox',2.5,-2.7,-.9,2.2,fur,'idle',1); beast('cat',.9,-4.7,.9,2.0,coat('e0b27a','b98650','f8ecd8','b98650'),'trot',3); beast('wolf',3.2,.75,-1.9,2.3,coat('9a9aa2','6f7280','ece6da','5a5c68'),'trot',4); beast('rabbit',-1.4,2.0,.5,1.8,wr,'idle',1); beast('bird',-5.6,-3.6,.9,1.9,coat('6fa3b8','4a7f9c','f6ead2','c08a40'),'idle',1); beast('rabbit',7.0,-3.0,-.8,1.8,coat('8a6a52','6f5240','f0e2cc'),'idle',1); beast('cat',.9,1.55,2.7,1.9,coat('4f4a50','3a363c','ece4d8','ece4d8'),'idle',1)
 else: beast('fox',1.0,-2.55,-.55,2.3,fur,'trot',3); beast('rabbit',2.8,-3.5,-.9,1.6,wr,'idle',1); beast('rabbit',-2.2,3.1,.6,1.5,wr,'idle',1)
 # ---- low sun from behind the wood, through leaves
-o=cam((0,0,0),(math.pi/2-EL,0,0),ortho=16.6); up=Vector((0,math.sin(EL),math.cos(EL))); o.location=Vector((0,-30*math.cos(EL),30*math.sin(EL)))+up*1.35; o.data.clip_end=200
+CAM=o=cam((0,0,0),(math.pi/2-EL,0,0),ortho=16.6 if not TALL else TALL*1688/780); up=Vector((0,math.sin(EL),math.cos(EL))); o.location=Vector((0,-30*math.cos(EL),30*math.sin(EL)))+up*(1.35 if not TALL else .4); o.data.clip_end=200; TALL and (setattr(s.render,'resolution_x',int(1688*float(Q_))),setattr(s.render,'resolution_y',int(780*float(Q_))))
 N=np.random.default_rng(5); PP=[]   # boughs out of sight that dapple the light
-sd=Vector((-.70,.22,.78)).normalized()
-for i in range(13): c_=np.array([rg.uniform(-9,9),rg.uniform(-7,5),0])+np.array(sd)*17; PP.append(c_+N.normal(size=(260,3))*.62)
-q=leaves(np.concatenate(PP),np.tile(np.array(sd),(13*260,1)),['5a8a40'],.17); q.visible_camera=False
-world('b8cbe8' if not EVE else '5a6cb8',1.1 if not EVE else .42); light((0,0,0),'ffdca8' if not EVE else '8fa4e8',6.8 if not EVE else .75,.012,'SUN',sd.to_track_quat('Z','Y').to_euler()); s.view_settings.view_transform='Standard'; s.cycles.max_bounces=5; s.cycles.transmission_bounces=3
+sd=Vector((-.70,.22,.78) if not GOLD else (.80,.12,.46)).normalized()
+for i in range(13 if not TALL else 34): c_=np.array([rg.uniform(-9,9)*(1.8 if TALL else 1),rg.uniform(-7,5)*(1.9 if TALL else 1),0])+np.array(sd)*17; PP.append(c_+N.normal(size=(260,3))*.62)
+q=leaves(np.concatenate(PP),np.tile(np.array(sd),(len(PP)*260,1)),['5a8a40'],.17); q.visible_camera=False
+world('5a6cb8' if EVE else 'c0a8d0' if GOLD else 'b8cbe8',.42 if EVE else .72 if GOLD else 1.1); light((0,0,0),'8fa4e8' if EVE else 'ffa65c' if GOLD else 'ffdca8',.75 if EVE else 7.4 if GOLD else 6.8,.012,'SUN',sd.to_track_quat('Z','Y').to_euler()); s.view_settings.view_transform='Standard'; s.cycles.max_bounces=5; s.cycles.transmission_bounces=3
 vl=bpy.context.view_layer; vl.use_pass_normal=vl.use_pass_diffuse_color=vl.use_pass_z=vl.use_pass_object_index=vl.use_pass_emit=True
-get=exr(os.path.abspath(OUT)); g=lambda a,b,t='f2':get(a,b).astype(t); np.savez(OUT+'.npz',lit=g('Combined','RGBA','f'),col=g('Diffuse Color','RGB'),n=g('Normal','XYZ'),z=g('Depth','Z','f'),k=g('Object Index','X'),em=g('Emission','RGB'))
+get=exr(os.path.abspath(OUT)); g=lambda a,b,t='f2':get(a,b).astype(t); np.savez(OUT+'.npz',lit=g('Combined','RGBA','f'),col=g('Diffuse Color','RGB'),n=g('Normal','XYZ'),z=g('Depth','Z','f'),k=g('Object Index','X'),em=g('Emission','RGB'),ppu=s.render.resolution_x/CAM.data.ortho_scale)

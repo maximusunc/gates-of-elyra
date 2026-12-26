@@ -67,6 +67,16 @@ finding their companion for the first time, as the model forest has; the coloure
 
 The pictures stand about 2.2 times closer than the game's camera does in the Vale today, so how close it stands is part of the choice.
 
+**What the owner said to those (2026-12-26):** "I like the style I think. I like the new things. Yes to move the light." So **decided:** the new
+things (the low ivy-covered Gateway, the hearth, the lanterns, the brook and bridge, the round door in the oak) and a light that moves through
+the day. **Still open:** the final yes to the style, how close the camera stands, how fast the light moves, and what the round door does.
+
+12. **Golden late afternoon** and 13. **evening**, in the painted-detail style.
+14. to 16. **The camera at phone size**, during the search: 1.35 times closer than the Vale today (what the Bazaar uses), 1.7 times, 2.2 times.
+
+Seen in them: a tree standing in front of the clearing hides a good part of it (the bird is lost behind one), so clearings and paths need their
+south side kept open, as well as crowns that fade.
+
 Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
 
 ## How Underroot does it (a pattern for the next)

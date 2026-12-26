@@ -13,3 +13,5 @@ Round two, the homey hollow:
 - `python hollow.py 0.8334 12`, then `python looks.py morning`, `diorama` or `pencil`.
 - `python hollow.py 0.8334 14 eve`, then `python looks.py evening`.
 - The middle ground: `python hollow.py 1.0 10`, then `python looks.py middle`; `python hollow.py 1.0 10 find`, then `python looks.py finding`.
+- The light: `python hollow.py 1.0 8 gold`, then `python looks.py golden`; `python hollow.py 1.0 8 eve`, then `python looks.py dusk`.
+- The camera at phone size: `python hollow.py 1.0 8 find tall=12` (12 units high; 20.5 is the Vale's camera today), then `python looks.py phone_12`.
