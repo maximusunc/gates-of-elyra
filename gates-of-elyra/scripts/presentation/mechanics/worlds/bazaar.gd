@@ -199,7 +199,7 @@ func place_action() -> Dictionary:
 
 
 func place_look() -> void:
-	_refresh_action()
+	market.place_look()
 
 
 func place_use() -> void:

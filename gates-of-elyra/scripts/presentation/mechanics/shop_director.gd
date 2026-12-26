@@ -85,6 +85,11 @@ func place_action() -> Dictionary:
 	return { "verb": String((_shops[_near]["entry"] as Dictionary)["prompt"]), "icon": "coin", "rank": 6 }
 
 
+func place_look() -> void:
+	if _near >= 0 and kit.player.position.distance_to(_shops[_near]["at"]) > float((_shops[_near]["entry"] as Dictionary)["reach"]):
+		_near = -1
+
+
 func place_use() -> void:
 	if _near >= 0:
 		_open(_near)

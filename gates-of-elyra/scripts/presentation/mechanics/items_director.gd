@@ -68,7 +68,7 @@ func of(use_name: String) -> ItemDirector:
 	return _by_use.get(use_name)
 
 
-# ── things of the items' own that stand in the world (a pail on a tree): an ItemDirector with `place_action` / `place_use` ──
+# ── things of the items' own that stand in the world (a pail on a tree): an ItemDirector with `place_action` / `place_use` (and `place_look`, see FishingDirector.places) ──
 
 var _place: ItemDirector = null
 
@@ -84,6 +84,11 @@ func place_action() -> Dictionary:
 			best = a
 			_place = d
 	return best
+
+
+func place_look() -> void:
+	if _place != null and _place.has_method("place_look"):
+		_place.call("place_look")
 
 
 func place_use() -> void:

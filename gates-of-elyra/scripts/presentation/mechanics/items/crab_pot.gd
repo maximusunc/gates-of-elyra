@@ -85,6 +85,11 @@ func place_action() -> Dictionary:
 	return { "verb": "Look", "icon": "crab_pot", "rank": 1 }
 
 
+func place_look() -> void:
+	if _pots.has(_near) and kit.player.position.distance_to((_pots[_near]["view"] as Buoy).position) > NEAR * (2.0 if bool(_pots[_near]["mine"]) else 1.0):
+		_near = ""
+
+
 func place_use() -> void:
 	if _near == "" or not _pots.has(_near):
 		return

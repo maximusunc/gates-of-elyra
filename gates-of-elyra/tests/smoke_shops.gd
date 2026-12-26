@@ -102,6 +102,8 @@ func _process(_delta: float) -> bool:
 			items._by_use["smoke_tool"] = _tool
 			items._all.append(_tool)
 			_world._player.position = Vector2(-120, -120)
+			_dir.place_look()
+			_ok(_dir.place_action().is_empty(), "walking off lets go of the counter at once")
 			_dir.update(1.0)
 			_net.hotbar_received.emit([10, 2021, null, null, null])
 			_world._fishing_dir.select_slot(1)
