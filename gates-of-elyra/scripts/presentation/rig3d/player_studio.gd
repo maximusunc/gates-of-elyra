@@ -33,7 +33,7 @@ const PALM := Vector3(0.0, 0.05, 0.0)                     # where a hand closes 
 const HEAD_TALL := 74.0                                   # from the middle of a head to its top, in those units
 const FACE_US := 14.0                                     # degrees the drawn face is turned back toward us on a diagonal
 const FACE_LIFT := 14.0                                   # and how much higher it sits, for being seen from above
-const PARTS := 32                                         # the shaders' tables
+const PARTS := 40                                         # the shaders' tables
 const STAMPS := 6                                         # the model's own marks: two cheeks, the nose, the mouth, two eyes
 const STAMP_INKS := 12                                    # how many colours they may use, and none
 const ROBOT_FRONT := 94.0                                 # how far a robot's flat screens stand from the middle of its head
@@ -48,6 +48,7 @@ const PAPER := Color("#b9ab96")
 
 var _live: Dictionary                # data/rig3d/player.json, "sheets"
 var _tones: Dictionary               # ...and "tones": the Pixel style's parts
+var _hats: Dictionary                # ...and "hat_tall": how far each hat stands over a head
 var _names: Array = []               # a part's number, less one -> its name; the stamps last
 var _stamp_at := {}                  # per kind, per stamp: [its bone, its middle in that bone's own space], or null
 var _fine := 0                       # sheet pixels a game pixel
@@ -145,6 +146,12 @@ static func _colour(look: Dictionary, from: String) -> Color:
 			return Color("#3a2a2a") if look["kind"] == "critter" else LINE
 		"tuft":
 			return _mix(Color(String(look["skin"])), LIGHT_TO, 0.6 if look["tail"] == "fluffy" else 0.3)
+		"sleeve":      # under a cape, a poncho or a waistcoat the arms are the shirt's, which is the trim's colour
+			return Color(String(look["accent" if look["top"] in PlayerBody.OVER_A_SHIRT else "top_color"]))
+		"hat_fold":
+			return _mix(Color(String(look["hat_color"])), DARK_TO, 0.2)
+		"leaf":
+			return Color("#6f9a4e")
 	return Color.WHITE if String(look[from]) == "" else Color(String(look[from]))
 
 
@@ -167,7 +174,7 @@ static func pixel_colours(look: Dictionary) -> Dictionary:
 		out["mouth"] = _mix(skin, DARK_TO, 0.55)
 	for role in ["band", "gold", "glasses", "dark"]:
 		out[role] = _colour(look, role)
-	for role in ["hair", "top", "bottom", "scarf", "beard", "mask", "spike", "horns", "antennae", "tuft", "patch"]:
+	for role in ["hair", "top", "bottom", "scarf", "beard", "mask", "spike", "horns", "antennae", "tuft", "patch", "sleeve", "hat", "hat_fold", "leaf"]:
 		var c := _colour(look, "belly_color" if role == "patch" else (role + "_color" if look.has(role + "_color") else role))
 		out[role] = c
 		var deep := c
@@ -326,7 +333,8 @@ func _hands(shot: Dictionary) -> PackedVector2Array:
 
 ## How high the parts of whoever was drawn last are, standing, in game pixels over their feet: for whatever is held or
 ## floats over them. "sit": how much lower their head is in the seated picture.
-func heights() -> Dictionary:
+func heights(look: Dictionary = {}) -> Dictionary:
+	var _hat_tall := float(_hats.get(String(look.get("hat", "")), 0.0))
 	_figure.take(_stance("idle", 0))
 	var middle := _figure.bone("head") * _head_at
 	var r: float = HEAD_TALL * UNIT * _figure.size_of("head") * PX_PER_UNIT
@@ -335,7 +343,7 @@ func heights() -> Dictionary:
 	_figure.take(_stance("sit", 0))
 	var sat := _from_feet(_figure.bone("head") * _head_at).y - stood
 	_figure.take(_stance("idle", 0))
-	return {"sit": sat, "top": -stood + r, "shoulder": -_from_feet(arm).y, "hand": -_from_feet(_figure.bone("hand.R") * PALM).y}
+	return {"sit": sat, "top": -stood + r + _hat_tall * UNIT * _figure.size_of("head") * PX_PER_UNIT, "shoulder": -_from_feet(arm).y, "hand": -_from_feet(_figure.bone("hand.R") * PALM).y}
 
 
 ## Where a point of the model is drawn, in game pixels from where they stand.
@@ -586,6 +594,7 @@ func _init(places := PLACES, fine := PlayerSheetPlan.DENSITY) -> void:
 	var kind := WorldData.load_json("res://data/rig3d/player.json")
 	_live = kind["sheets"]
 	_tones = kind["tones"]
+	_hats = kind["hat_tall"]
 	_elev = deg_to_rad(float(kind["elevation"]))
 	for stamps in [false, true]:
 		for part in _tones:
@@ -716,7 +725,11 @@ func _dress(mi: MeshInstance3D) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = shader
 		_coats.append(m)
-		m.set_shader_parameter("part", _names.find(part) + 1.0)
+		# Which part it is, as the colour it writes (rig3d_person_code): twice its number, and one more in shade. The model's own
+		# marks are never in shade, so they take one each at the top, which leaves room for more parts below them.
+		var number := _names.find(part) + 1
+		var first := _names.size() - STAMPS + 1
+		m.set_shader_parameter("part", float(number * 2 if number < first else number + first))
 		var p: Dictionary = _live["parts"].get(part, {})
 		var tilt := deg_to_rad(float(p.get("tilt", 15.0)))
 		m.set_shader_parameter("shade_from", float(p.get("shade_from", 2.0)))
@@ -773,6 +786,9 @@ func _tables() -> void:
 	for i in _names.size():
 		votes[i + 1] = float(_tones[_names[i]].get("priority", 1))
 	_vote.set_shader_parameter("votes", votes)
+	for m: ShaderMaterial in [_paint, _vote, _stamp]:
+		m.set_shader_parameter("first_mark", _names.size() - STAMPS + 1)
+	assert((_names.size() - STAMPS) * 2 + 1 + STAMPS <= 63 and _names.size() < PARTS, "too many parts for the shaders")
 	_stamp.set_shader_parameter("first", float(_names.size() - STAMPS + 1))
 	_stamp.set_shader_parameter("voted", _vote_vp.get_texture())
 	_paint.set_shader_parameter("faces", load(FACES))

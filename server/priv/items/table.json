@@ -1,0 +1,15 @@
+{
+  "about": "Food, brews and treats: a small effect for a while, better shared. Ids 2100-2129.",
+  "items": [
+    {"id": 2100, "key": "spring_tea", "name": "Spring-step Tea", "category": "food", "color": [0.66, 0.78, 0.42], "desc": "You walk a little faster for eight minutes.", "use": "eat", "stackable": true, "attrs": {"verb": "Drink", "effect": "spring", "minutes": 8}},
+    {"id": 2101, "key": "steady_brew", "name": "Steady-hand Brew", "category": "food", "color": [0.42, 0.56, 0.69], "desc": "Your hands are steadier for eight minutes: the fishing ring slows, and tools are kinder.", "use": "eat", "stackable": true, "attrs": {"verb": "Drink", "effect": "steady", "minutes": 8}},
+    {"id": 2102, "key": "lucky_chai", "name": "Lucky Chai", "category": "food", "color": [0.79, 0.56, 0.35], "desc": "Odd and lovely things turn up more often, for eight minutes.", "use": "eat", "stackable": true, "attrs": {"verb": "Drink", "effect": "lucky", "minutes": 8}},
+    {"id": 2103, "key": "ember_cup", "name": "Ember-spice Cup", "category": "food", "color": [0.88, 0.4, 0.23], "desc": "You glow softly for ten minutes. Pretty anywhere, handy in the dark.", "use": "eat", "stackable": true, "attrs": {"verb": "Drink", "effect": "glow", "minutes": 10}},
+    {"id": 2104, "key": "keen_tart", "name": "Keen-eye Tart", "category": "food", "color": [0.48, 0.29, 0.6], "desc": "Things you can pick up glint from further off, for ten minutes.", "use": "eat", "stackable": true, "attrs": {"verb": "Eat", "effect": "keen", "minutes": 10}},
+    {"id": 2105, "key": "strong_loaf", "name": "Woodcutter's Loaf", "category": "food", "color": [0.73, 0.54, 0.31], "desc": "One more of whatever you chop, tap or dig, for eight minutes.", "use": "eat", "stackable": true, "attrs": {"verb": "Eat", "effect": "strong", "minutes": 8}},
+    {"id": 2106, "key": "honey_buns", "name": "Honey Buns", "category": "food", "color": [0.91, 0.69, 0.31], "desc": "A bag to share. Everyone near you is in good company for ten minutes: your companions play together.", "use": "eat", "stackable": true, "attrs": {"verb": "Share", "effect": "company", "minutes": 10, "share": true, "reach": 80}},
+    {"id": 2107, "key": "apple_pie", "name": "Apple Pie", "category": "food", "color": [0.85, 0.6, 0.31], "desc": "A slice for everyone near you, and a spring in every step.", "use": "eat", "stackable": true, "attrs": {"verb": "Share", "effect": "spring", "minutes": 8, "share": true, "reach": 80}},
+    {"id": 2108, "key": "pet_biscuit", "name": "Companion Biscuit", "category": "food", "color": [0.78, 0.63, 0.44], "desc": "Shaped like a paw. Yours will know what to do.", "use": "treat", "stackable": true, "source": "shop:baker", "attrs": {"verb": "Give", "warm": 0.004, "taper": 0.5, "eat_s": 3.2}},
+    {"id": 2109, "key": "pet_cream", "name": "Bowl of Cream", "category": "food", "color": [0.96, 0.94, 0.88], "desc": "A small bowl, and complete silence.", "use": "treat", "stackable": true, "attrs": {"verb": "Give", "warm": 0.006, "taper": 0.5, "eat_s": 4.0, "lap": true}}
+  ]
+}

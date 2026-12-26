@@ -82,6 +82,7 @@ defmodule Server.AdminAndMilestonesTest do
     assert Admin.resolve(profile.friend_code) == {:ok, id}
     assert Admin.resolve(id) == {:ok, id}
     assert Admin.resolve("Nobody Atall") == {:error, :not_found}
+    assert Admin.resolve("Sixteen Letters!") == {:error, :not_found}, "a name as long as a raw id is still a name"
     assert quietly(fn -> Admin.find(id) end) == :ok
   end
 

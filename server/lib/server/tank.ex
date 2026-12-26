@@ -1,7 +1,8 @@
 defmodule Server.Tank do
   @moduledoc """
   The fish TANK at home (usable items, step 3; docs/usable-items-design.md): a glass tank by the journal
-  where the owner chooses which of their RARE fish swim. It holds `capacity/0` fish.
+  where the owner chooses which of their RARE fish swim. It holds `capacity/0` fish, or more once a great tank
+  stands in its place in a furnished house (`capacity_with/1`, Server.Furnish).
 
   Putting a fish in takes it out of the owner's inventory, and taking it out puts it back; each move is one
   transaction through `Server.Economy` (ledgered) together with the tank's new contents
@@ -9,12 +10,18 @@ defmodule Server.Tank do
   are for selling). Anyone who can visit the home sees the tank; only its owner changes it (the channel
   checks that).
   """
-  alias Server.{Economy, Homes, Repo}
+  alias Server.{Catalog, Economy, Furnish, Homes, Repo}
 
   @capacity 3
 
-  @doc "How many fish the tank holds."
+  @doc "How many fish the plain tank holds."
   def capacity, do: @capacity
+
+  @doc "How many fish an owner's tank holds, with whatever stands in its place."
+  def capacity_of(owner_id), do: capacity_with((Homes.get(owner_id).house || %{})["placed"] || %{})
+
+  @doc "The same from what stands where (Server.Furnish.placed). Pure."
+  def capacity_with(placed), do: Catalog.by_id(Map.get(placed, "tank"))["attrs"]["capacity"] || @capacity
 
   @doc "What's in the owner's tank: item definition ids, in the order they went in."
   @spec contents(Ecto.UUID.t()) :: [integer()]
@@ -39,10 +46,11 @@ defmodule Server.Tank do
   @spec put(Ecto.UUID.t(), integer()) :: {:ok, [integer()]} | {:error, atom()}
   def put(owner_id, item_def_id) when is_integer(item_def_id) do
     Repo.transaction(fn ->
+      Furnish.lock(owner_id)
       d = Economy.item_definition(item_def_id)
       if d == nil or d.category != "rare_fish", do: Repo.rollback(:not_rare)
       current = contents(owner_id)
-      if length(current) >= @capacity, do: Repo.rollback(:full)
+      if length(current) >= capacity_of(owner_id), do: Repo.rollback(:full)
 
       case Economy.consume(owner_id, item_def_id, 1, txn_type: "tank_in", context: %{"item_def_id" => item_def_id}) do
         {:ok, _left} -> :ok
@@ -64,6 +72,7 @@ defmodule Server.Tank do
   @spec take(Ecto.UUID.t(), integer()) :: {:ok, [integer()]} | {:error, atom()}
   def take(owner_id, index) when is_integer(index) do
     Repo.transaction(fn ->
+      Furnish.lock(owner_id)
       current = contents(owner_id)
       if index < 0 or index >= length(current), do: Repo.rollback(:no_fish)
       id = Enum.at(current, index)

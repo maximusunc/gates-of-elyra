@@ -111,8 +111,8 @@ static func crowd_size(criers: int, cry: Dictionary) -> int:
 
 
 ## Where `n` shoppers stand at a stall: on the lane side of its keeper (`holder_at`, the stall at `stall_at`), in two
-## loose rows facing the counter, a little offset by `seed` so two crowds don't look stamped.
-static func crowd_spots(stall_at: Vector2, holder_at: Vector2, n: int, seed: int) -> Array:
+## loose rows (`gap` px apart) facing the counter, a little offset by `seed` so two crowds don't look stamped.
+static func crowd_spots(stall_at: Vector2, holder_at: Vector2, n: int, seed: int, gap := 15.0) -> Array:
 	var d := holder_at - stall_at
 	d = d.normalized() if d.length() > 0.01 else Vector2.DOWN
 	var side := Vector2(-d.y, d.x)
@@ -120,7 +120,7 @@ static func crowd_spots(stall_at: Vector2, holder_at: Vector2, n: int, seed: int
 	for i in n:
 		var row := 0 if i < 4 else 1
 		var k := i if row == 0 else i - 4
-		var across := (float(k) - 1.5) * 15.0 + (7.0 if row == 1 else 0.0)
+		var across := (float(k) - 1.5) * gap + (gap * 0.47 if row == 1 else 0.0)
 		var jitter := float(posmod(DayClock.mix(seed, i), 7) - 3)
 		out.append(holder_at + d * (26.0 + 15.0 * row + jitter * 0.6) + side * (across + jitter))
 	return out

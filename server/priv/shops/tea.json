@@ -1,0 +1,14 @@
+{
+  "id": "tea", "name": "Tea and Spice", "keeper": "Hessa", "trade": "tea",
+  "greeting": "Sit, if you like. It tastes better.",
+  "gone": "Gone for more water. Always more water.",
+  "buys": {"prices": {"hs_sage": 2, "dh_rosehips": 2, "moss_mint": 2, "drowsy_blossom": 2, "sleepbud": 2, "mz_clippings": 2, "syrup": 5}},
+  "entries": [
+    {"id": "spring_tea", "makes": "spring_tea", "count": 1, "coins": 6, "needs": {"moss_mint": 1, "mz_clippings": 1}, "line": "You will find you have already left."},
+    {"id": "steady_brew", "makes": "steady_brew", "count": 1, "coins": 6, "needs": {"hs_sage": 1, "drowsy_blossom": 1}, "line": "For fine work, and for bad news."},
+    {"id": "lucky_chai", "makes": "lucky_chai", "count": 1, "coins": 8, "needs": {"dh_rosehips": 1, "syrup": 1}, "line": "I do not promise anything. I just pour."},
+    {"id": "ember_cup", "makes": "ember_cup", "count": 1, "coins": 8, "needs": {"resin": 1, "dh_rosehips": 1}, "line": "You will glow. People will say so."},
+    {"id": "spring_tea_cup", "makes": "spring_tea", "count": 1, "coins": 12, "needs": {}, "line": "A cup from the pot, nothing to bring."},
+    {"id": "steady_brew_cup", "makes": "steady_brew", "count": 1, "coins": 12, "needs": {}, "line": "A cup from the pot, nothing to bring."}
+  ]
+}

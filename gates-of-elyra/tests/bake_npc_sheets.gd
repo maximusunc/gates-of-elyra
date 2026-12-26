@@ -1,15 +1,13 @@
 extends SceneTree
-## Dev tool: BAKE the sheets of the people the game itself dresses (the Bazaar's walkers, stallholders,
-## shoppers and pedlar; the carpenter at home; Lingerlong's bartenders) into PNGs, so the game loads them instead of drawing
-## ~90 sheets the moment you walk into the Bazaar (PlayerSheets.acquire looks for a "people" sheet in PlayerSheets.BAKED_LIST
-## first, which also says how tall each one is). Their looks come from the seeds (tools/rig_people.py through gen_bazaar.py
-## and gen_home_house.py), always in the Soft style. Re-run whenever the model, the Soft style or those looks change. Stale
+## Dev tool: BAKE the sheets of the people the game itself dresses (the carpenter at home; Lingerlong's bartenders) into
+## PNGs, so the game loads them instead of drawing them as you walk in (PlayerSheets.acquire looks for a "people" sheet in PlayerSheets.BAKED_LIST
+## first, which also says how tall each one is). Their looks come from the seeds (tools/rig_people.py through gen_home_house.py
+## and gen_lingerlong_world.py), always in the Soft style. Re-run whenever the model, the Soft style or those looks change. Stale
 ## PNGs are removed. Needs a real renderer:
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --script res://tests/bake_npc_sheets.gd
 ## then `godot --headless --path gates-of-elyra --import` to import them.
 
-const SEEDS := ["res://../server/priv/world_seeds/bazaar.json", "res://../server/priv/home/home.json",
-		"res://../server/priv/world_seeds/lingerlong.json"]
+const SEEDS := ["res://../server/priv/home/home.json", "res://../server/priv/world_seeds/lingerlong.json"]
 const HANDS_FROM := "res://../server/priv/home/home.json"      # only the carpenter carries anything
 
 var _sheets: Array = []
@@ -44,7 +42,7 @@ func _collect(v: Variant, out: Dictionary) -> void:
 	if v is Dictionary:
 		if v.get("kind", "") is String and PlayerLook.rules()["choices"]["kind"].has(v.get("kind", "")) \
 				and v.has("skin"):
-			out[JSON.stringify(PlayerLook.clean(v), "", true)] = v
+			out[JSON.stringify(PlayerLook.drawable(v), "", true)] = v
 			return
 		for k in v:
 			_collect(v[k], out)

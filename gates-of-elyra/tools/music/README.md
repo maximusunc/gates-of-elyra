@@ -128,7 +128,7 @@ one says at the top what it's for. They loop after 80 to 120 seconds.
 ## Hooking a track to a world
 
 Put a `music` block in the world's seed spec (`server/priv/world_seeds/<world>.json`). Most seeds are
-written by a generator (`tools/gen_<world>_world.py`, `tools/gen_bazaar.py`, `tools/generate_maze.py`),
+written by a generator (`tools/gen_<world>_world.py`, `tools/gen_bazaar_world.py`, `tools/generate_maze.py`),
 so add it there too. A home's comes from the `base` of `server/priv/home/home.json`.
 
 ```json

@@ -61,6 +61,9 @@ defmodule Server.Harvest do
   def wood_per_tree, do: cfg(:wood_per_tree)
   def chop_ms, do: cfg(:chop_ms)
 
+  @doc "What one felled tree gives this player: one more with a Woodcutter's Loaf inside them (Server.Effects)."
+  def wood_for(user_id), do: wood_per_tree() + if(Server.Effects.active?(user_id, "strong"), do: 1, else: 0)
+
   def axe_id, do: @axe_id
   def stone_id, do: @stone_id
   def wood_id, do: @wood_id

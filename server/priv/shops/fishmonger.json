@@ -1,0 +1,11 @@
+{
+  "id": "fishmonger", "name": "The Fishmonger", "keeper": "Oren", "trade": "fish",
+  "greeting": "What did the water give you?",
+  "gone": "Gone to see what came in on the cart.",
+  "buys": {"categories": ["fish"], "prices": {"odd_bottle": 3, "old_boot": 1}},
+  "entries": [
+    {"id": "bait_bread", "makes": "bait_bread", "count": 5, "coins": 5, "needs": {}, "line": "Yesterday's loaf. Fish are not fussy, but carp are."},
+    {"id": "bait_glow", "makes": "bait_glow", "count": 5, "coins": 12, "needs": {}, "line": "Do not ask me what is in it. It glows."},
+    {"id": "crab_pot", "makes": "crab_pot", "count": 1, "coins": 35, "needs": {"wood": 3, "driftwood": 1}, "line": "Drop it, leave it, and go and have some tea."}
+  ]
+}

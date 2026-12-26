@@ -6,6 +6,7 @@ extends Node2D
 ## built, and only while you're inside (it fades in with the cutaway). Its collision is the house's
 ## `furniture_solids` (Solids), not here.
 ##
+## Those are the fixtures and the carpenter's plain set; everything bought or made is drawn by HousePieces.
 ## Kinds: counter, stove, table, chair_n / chair_s / chair_e / chair_w, plant, lamp, fireplace (a crackling
 ## fire), bookshelf, armchair_e / armchair_w, coffee_table, couch, nightstand, bed, wardrobe.
 
@@ -13,6 +14,10 @@ var kind := ""
 var w := 20.0
 var house_view: HouseView
 var animated := false
+var face := ""             # which way a chair or armchair faces (HousePieces)
+var lift := 0.0            # px it stands off the floor (the tea set, on the counter)
+var wings: Array = []      # what flies in the glass garden
+var outside := false       # in the garden by the door: there whether you're in or out
 
 const WOOD := Color(0.56, 0.38, 0.24)
 const WOOD_LIGHT := Color(0.70, 0.52, 0.34)
@@ -26,7 +31,7 @@ var _ci: CanvasItem = self   # what the piece is being drawn onto right now (thi
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	animated = kind in ["fireplace", "stove", "lamp"]
+	animated = kind in ["fireplace", "stove", "lamp"] or kind in HousePieces.LIVE
 	set_process(animated)
 	visibility_changed.connect(_maybe_bake)
 	_maybe_bake()
@@ -35,7 +40,7 @@ func _ready() -> void:
 ## The rect (local) any piece covers: up to the back wall's top (the bed's headboard, the stovepipe), and a
 ## little round its sides and below its feet for its shadow.
 func _rect() -> Rect2:
-	return Rect2(-w * 0.5 - 12.0, -104.0, w + 24.0, 112.0)
+	return Rect2(-w * 0.5 - 14.0, -140.0, w + 28.0, 150.0)
 
 
 ## A piece that never moves is baked into one picture the first time it's seen, so it's one quad, not dozens of
@@ -79,6 +84,8 @@ func _draw() -> void:
 func _draw_piece(ci: CanvasItem) -> void:
 	_ci = ci
 	var hw := w * 0.5
+	if lift != 0.0:
+		ci.draw_set_transform(Vector2(0, -lift), 0.0, Vector2.ONE)
 	match kind:
 		"counter":
 			_shadow(w, 0.12)
@@ -260,6 +267,8 @@ func _draw_piece(ci: CanvasItem) -> void:
 			_ci.draw_rect(Rect2(-3.0, -tall * 0.5, 2.0, 3.0), Color(0.86, 0.74, 0.40))
 			_ci.draw_rect(Rect2(1.0, -tall * 0.5, 2.0, 3.0), Color(0.86, 0.74, 0.40))
 			_ci.draw_rect(Rect2(-hw, -3.0, w, 3.0), WOOD.darkened(0.25))
+		_:
+			HousePieces.draw(ci, kind, w, face, _t, wings)
 
 
 ## The hearth: a stone chimney breast up the wall, a mantel, the firebox with its fire, and warm light.

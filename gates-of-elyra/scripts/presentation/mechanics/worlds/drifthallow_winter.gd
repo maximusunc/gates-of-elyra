@@ -418,7 +418,7 @@ func place_action() -> Dictionary:
 	if _on_stool >= 0 and kit.player.is_sitting():
 		# sat by a hole with the rod in hand, Use casts (a bench's "Stand up" would otherwise have the button)
 		var fd: Variant = _fishing()
-		if fd != null and fd.held_key() == "rod" and String(fd.get("_phase")) == "":
+		if fd != null and RodStyle.is_rod(fd.held_key()) and String(fd.get("_phase")) == "":
 			_cast_here = true
 			return { "verb": "Cast", "icon": "rod", "rank": 1 }
 	if _sm.is_empty() or not _rolling.is_empty():
@@ -702,7 +702,7 @@ func _update_stool() -> void:
 
 func _owns_rod() -> bool:
 	for it in Net.inventory():
-		if it is Dictionary and String((it as Dictionary).get("key", "")) == "rod":
+		if it is Dictionary and RodStyle.is_rod(String((it as Dictionary).get("key", ""))):
 			return true
 	return false
 

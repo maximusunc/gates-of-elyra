@@ -73,13 +73,13 @@ func _daily():
 
 func _own():
 	for d in _world._kit_dirs:
-		if not d.has_method("live"):
+		if not d.has_method("live") and not (d.get_script() as Script).resource_path.ends_with("items_director.gd"):
 			return d
 	return null
 
 
 func _kit_checks() -> void:
-	_check(_world._kit_dirs.size() == 2, "the kit's daily finds and the world's own director are both there (%d)" % _world._kit_dirs.size())
+	_check(_world._kit_dirs.size() == 3, "the kit's daily finds, the world's own director and the items' are all there (%d)" % _world._kit_dirs.size())
 	var own = _own()
 	_check(own != null and (own.get_script() as Script).resource_path.ends_with("mechanics/worlds/kit_test.gd"), "the world's own director is found by its name")
 	for d in _world._kit_dirs:

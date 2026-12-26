@@ -1,0 +1,29 @@
+{
+  "id": "hatter", "name": "The Hatter", "keeper": "Zahra", "trade": "hats",
+  "greeting": "You have a very good head.",
+  "gone": "Out looking at other people's hats.",
+  "buys": {"prices": {"straw": 2, "hs_wren_feather": 3, "dh_owl_feather": 4, "hz_feather": 4, "rb_heron_feather": 3, "tw_ribbon": 3}},
+  "entries": [
+    {"id": "straw_hat", "unlock": "hat:straw", "name": "A straw hat", "coins": 45, "color": [0.851, 0.706, 0.416],
+     "needs": {"straw": 4},
+     "desc": "Wide enough for two thoughts at once."},
+    {"id": "beanie", "unlock": "hat:beanie", "name": "A beanie", "coins": 40, "color": [0.788, 0.376, 0.239],
+     "needs": {"wool_tuft": 3},
+     "desc": "With a bobble. Obviously."},
+    {"id": "flower_crown", "unlock": "hat:flowers", "name": "A crown of flowers", "coins": 40, "color": [0.843, 0.478, 0.604],
+     "needs": {"dye_flower": 3, "straw": 1},
+     "desc": "It stays fresh longer than it should."},
+    {"id": "cap", "unlock": "hat:cap", "name": "A cap", "coins": 50, "color": [0.31, 0.416, 0.541],
+     "needs": {"fibre": 3, "button": 1},
+     "desc": "Keeps the sun off your plans."},
+    {"id": "beret", "unlock": "hat:beret", "name": "A beret", "coins": 60, "color": [0.659, 0.255, 0.31],
+     "needs": {"wool_tuft": 3, "dye_flower": 1},
+     "desc": "Wear it at a slant and say nothing."},
+    {"id": "turban", "unlock": "hat:turban", "name": "A turban", "coins": 90, "color": [0.247, 0.549, 0.525],
+     "needs": {"fibre": 4, "dye_flower": 2, "gem_chip": 1},
+     "desc": "Wound by hand, with a little stone at the front."},
+    {"id": "witch_hat", "unlock": "hat:witch", "name": "A pointed hat", "coins": 120, "color": [0.294, 0.227, 0.4],
+     "needs": {"fibre": 3, "dye_flower": 2, "dh_owl_feather": 1},
+     "desc": "The crook at the top is not a fault."}
+  ]
+}

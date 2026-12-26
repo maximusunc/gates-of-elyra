@@ -1,0 +1,13 @@
+{
+  "id": "gardener", "name": "The Gardener", "keeper": "Wren", "trade": "green",
+  "greeting": "Mind the seedlings. All of it is seedlings.",
+  "gone": "Gone to tell a plant it is doing well.",
+  "buys": {"categories": ["wing"], "prices": {"bulb": 3, "mz_clippings": 2, "tw_clock": 2, "empty_nest": 5}},
+  "entries": [
+    {"id": "watering_can", "makes": "watering_can", "count": 1, "coins": 30, "needs": {"stone": 1}, "line": "A little and often."},
+    {"id": "planter_tulips", "makes": "planter_tulips", "count": 1, "coins": 25, "needs": {"bulb": 3, "wood": 2}, "line": "Plant them, and then trust them."},
+    {"id": "planter_sunflowers", "makes": "planter_sunflowers", "count": 1, "coins": 25, "needs": {"tw_clock": 2, "wood": 2}, "line": "They will be looking over your fence."},
+    {"id": "herb_barrel", "makes": "herb_barrel", "count": 1, "coins": 30, "needs": {"hs_sage": 1, "moss_mint": 1, "wood": 3}, "line": "Pinch, do not pull."},
+    {"id": "birdbath", "makes": "birdbath", "count": 1, "coins": 35, "needs": {"stone": 4, "clay": 1}, "line": "Change the water. They talk."}
+  ]
+}

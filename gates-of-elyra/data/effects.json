@@ -1,0 +1,13 @@
+{
+	"_comment": "What food does, as it's seen and felt (Server.Effects has the kinds; priv/items/table.json says which food starts which, and for how long). name: the chip's heading. line: what it does, one line.",
+	"kinds": {
+		"spring": { "name": "Spring in your step", "line": "You walk a little faster.", "pace": 1.15, "dust_every": 0.09 },
+		"steady": { "name": "Steady hands", "line": "The fishing ring slows, and tools are kinder." },
+		"lucky": { "name": "Feeling lucky", "line": "Odd and lovely things turn up more often." },
+		"glow": { "name": "A soft glow", "line": "You glow softly, and the dark stands back a little.", "lamp": 0.45, "friend_radius": 120 },
+		"keen": { "name": "Keen eyes", "line": "Things you can pick up glint from further off.", "reach": 620, "edge": 4 },
+		"strong": { "name": "Strong arms", "line": "One more of whatever you chop, tap or dig." },
+		"company": { "name": "Good company", "line": "Companions who share this play together.", "near": 240, "every_s": 24 }
+	},
+	"treat": { "reach": 44, "set_out": 22, "wait_s": 30 }
+}

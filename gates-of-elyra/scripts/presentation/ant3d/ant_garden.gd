@@ -107,6 +107,7 @@ func setup(view: PerspectiveView, world: Node, scenery: Node2D, spec: Dictionary
 	_scenery = scenery
 	_spec = spec
 	name = "AntGarden"
+	add_to_group("ant_garden")
 	process_priority = 110                         # after PerspectiveView
 	var vp := world.get_viewport()
 	_was = { "msaa": vp.msaa_3d, "scale": vp.scaling_3d_scale, "lod": vp.mesh_lod_threshold }
@@ -418,6 +419,49 @@ func _patch(key: Vector2i) -> void:
 	if not drops.is_empty():
 		_many(_drop, drops, _thing({ "dew": true }), 1, [], on, 14.0)
 	_fence(key, on, r)
+
+
+## A plant was snipped, or has grown back (the shears): make its patch again.
+func set_cut(at: Vector2, on: bool) -> void:
+	if on == _land.cut.has(at.round()):
+		return
+	if on:
+		_land.cut[at.round()] = true
+	else:
+		_land.cut.erase(at.round())
+	var key := AntLand.patch_of(at)
+	if _made.has(key):
+		(_made[key] as Node).queue_free()
+		_made.erase(key)
+
+
+var _blooms: MultiMeshInstance3D = null
+
+
+## The watering can's flowers (their places in the flat world), stood in the garden.
+func set_blooms(at: Array) -> void:
+	if _blooms != null:
+		_blooms.queue_free()
+		_blooms = null
+	if at.is_empty():
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 9
+	var mesh: Mesh = (_kinds["daisy"] as Array)[0]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * 0.16), _up(at[i])))
+		mm.set_instance_color(i, Color(1, 1, 1, 1))
+	_blooms = MultiMeshInstance3D.new()
+	_blooms.multimesh = mm
+	_blooms.material_override = _plants
+	_blooms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_blooms)
+	_seen_by(_blooms, 3)
 
 
 ## The flowers a butterfly could sit on within `far` of `at`: [its foot, the middle of its head, the way that faces].

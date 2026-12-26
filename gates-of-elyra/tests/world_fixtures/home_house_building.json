@@ -7,7 +7,7 @@
           "count": 6
         },
         "fireflies": {
-          "count": 20
+          "count": 19
         }
       }
     }
@@ -430,48 +430,6 @@
         "built_plates": [
           {
             "color": [
-              0.66,
-              0.24,
-              0.2
-            ],
-            "kind": "rug",
-            "rect": [
-              -54.0,
-              -478,
-              108,
-              56
-            ]
-          },
-          {
-            "color": [
-              0.3,
-              0.42,
-              0.62
-            ],
-            "kind": "rug",
-            "rect": [
-              152.0,
-              -430,
-              76,
-              54
-            ]
-          },
-          {
-            "color": [
-              0.52,
-              0.6,
-              0.4
-            ],
-            "kind": "rug",
-            "rect": [
-              -236.0,
-              -442,
-              96,
-              56
-            ]
-          },
-          {
-            "color": [
               0.72,
               0.54,
               0.34
@@ -630,23 +588,38 @@
           -464
         ],
         "carpenter": {
-          "appearance": {
-            "colors": {
-              "footwear_color": "clay",
-              "hair_color": "chestnut",
-              "headwear_color": "gold",
-              "legwear_color": "stone",
-              "skin_tone": "umber",
-              "top_color": "clay"
-            },
-            "equipped": {
-              "body": "base:body",
-              "footwear": "base:shoes",
-              "hair": "base:hair_long",
-              "headwear": "base:headband",
-              "legwear": "base:pants",
-              "outfit": "base:tee"
-            }
+          "look": {
+            "accent": "#f0d8a0",
+            "antennae": "",
+            "beard": "",
+            "belly": 0.0,
+            "belly_color": "",
+            "blush": false,
+            "bottom": "trousers",
+            "bottom_color": "#8a8278",
+            "build": 1.12,
+            "ear": "round",
+            "eyes_style": "calm",
+            "freckles": false,
+            "glasses": "",
+            "hair": "bun",
+            "hair_color": "#4a3020",
+            "head": 1.0,
+            "head_shape": "round",
+            "height": 1.04,
+            "horns": "",
+            "kind": "person",
+            "legs_len": 1.0,
+            "mouth_style": "smile",
+            "nose": true,
+            "scarf": "#d0a33a",
+            "shoes": "#6b4630",
+            "skin": "#8a5a3c",
+            "spots": "",
+            "style": "soft",
+            "tail": "",
+            "top": "overalls",
+            "top_color": "#c9603d"
           },
           "work_spots": [
             [
@@ -816,21 +789,6 @@
             "x1": -122.0
           },
           {
-            "kind": "painting",
-            "x0": -66.0,
-            "x1": -42.0
-          },
-          {
-            "kind": "small_painting",
-            "x0": 34.0,
-            "x1": 52.0
-          },
-          {
-            "kind": "picture",
-            "x0": 100.0,
-            "x1": 120.0
-          },
-          {
             "kind": "window",
             "x0": 156.0,
             "x1": 196.0
@@ -932,82 +890,6 @@
           },
           {
             "at": [
-              -188.0,
-              -428
-            ],
-            "kind": "chair_s",
-            "w": 14
-          },
-          {
-            "at": [
-              -188.0,
-              -402
-            ],
-            "kind": "table",
-            "solid": [
-              -216.0,
-              -422,
-              56,
-              18
-            ],
-            "w": 56
-          },
-          {
-            "at": [
-              -224.0,
-              -404
-            ],
-            "kind": "chair_e",
-            "w": 14
-          },
-          {
-            "at": [
-              -152.0,
-              -404
-            ],
-            "kind": "chair_w",
-            "w": 14
-          },
-          {
-            "at": [
-              -188.0,
-              -388
-            ],
-            "kind": "chair_n",
-            "w": 14
-          },
-          {
-            "at": [
-              -104.0,
-              -338
-            ],
-            "kind": "plant",
-            "w": 14
-          },
-          {
-            "at": [
-              -44.0,
-              -400
-            ],
-            "kind": "lamp",
-            "w": 12
-          },
-          {
-            "at": [
-              -75.0,
-              -464
-            ],
-            "kind": "cabinet",
-            "solid": [
-              -84.0,
-              -482,
-              18,
-              18
-            ],
-            "w": 18
-          },
-          {
-            "at": [
               0.0,
               -514
             ],
@@ -1022,145 +904,17 @@
           },
           {
             "at": [
-              71.0,
-              -520
+              -75.0,
+              -464
             ],
-            "kind": "bookshelf",
+            "kind": "cabinet",
             "solid": [
-              58.0,
-              -534,
-              26,
-              14
-            ],
-            "w": 26
-          },
-          {
-            "at": [
-              -66.0,
-              -436
-            ],
-            "kind": "armchair_e",
-            "solid": [
-              -77.0,
-              -450,
-              22,
-              14
-            ],
-            "w": 24
-          },
-          {
-            "at": [
-              66.0,
-              -436
-            ],
-            "kind": "armchair_w",
-            "solid": [
-              55.0,
-              -450,
-              22,
-              14
-            ],
-            "w": 24
-          },
-          {
-            "at": [
-              0.0,
-              -438
-            ],
-            "kind": "coffee_table",
-            "solid": [
-              -16.0,
-              -448,
-              32,
-              10
-            ],
-            "w": 34
-          },
-          {
-            "at": [
-              0.0,
-              -390
-            ],
-            "kind": "couch",
-            "solid": [
-              -30.0,
-              -406,
-              60,
-              16
-            ],
-            "w": 60
-          },
-          {
-            "at": [
-              78.0,
-              -392
-            ],
-            "kind": "plant",
-            "w": 14
-          },
-          {
-            "at": [
-              133.0,
-              -516
-            ],
-            "kind": "nightstand",
-            "solid": [
-              124.0,
-              -532,
+              -84.0,
+              -482,
               18,
-              16
+              18
             ],
             "w": 18
-          },
-          {
-            "at": [
-              176.0,
-              -456
-            ],
-            "kind": "bed",
-            "solid": [
-              144.0,
-              -534,
-              64,
-              76
-            ],
-            "w": 64
-          },
-          {
-            "at": [
-              219.0,
-              -516
-            ],
-            "kind": "nightstand",
-            "solid": [
-              210.0,
-              -532,
-              18,
-              16
-            ],
-            "w": 18
-          },
-          {
-            "at": [
-              250.0,
-              -518
-            ],
-            "kind": "wardrobe",
-            "solid": [
-              232.0,
-              -534,
-              36,
-              16
-            ],
-            "w": 36
-          },
-          {
-            "at": [
-              230.0,
-              -338
-            ],
-            "kind": "plant",
-            "w": 14
           }
         ],
         "furniture_solids": [
@@ -1177,76 +931,16 @@
             24
           ],
           [
-            -216.0,
-            -422,
-            56,
-            18
-          ],
-          [
-            -84.0,
-            -482,
-            18,
-            18
-          ],
-          [
             -26.0,
             -534,
             52,
             20
           ],
           [
-            58.0,
-            -534,
-            26,
-            14
-          ],
-          [
-            -77.0,
-            -450,
-            22,
-            14
-          ],
-          [
-            55.0,
-            -450,
-            22,
-            14
-          ],
-          [
-            -16.0,
-            -448,
-            32,
-            10
-          ],
-          [
-            -30.0,
-            -406,
-            60,
-            16
-          ],
-          [
-            124.0,
-            -532,
+            -84.0,
+            -482,
             18,
-            16
-          ],
-          [
-            144.0,
-            -534,
-            64,
-            76
-          ],
-          [
-            210.0,
-            -532,
-            18,
-            16
-          ],
-          [
-            232.0,
-            -534,
-            36,
-            16
+            18
           ],
           [
             160.0,
@@ -1321,6 +1015,7 @@
             14
           ]
         ],
+        "placed": {},
         "rooms": [
           {
             "id": "kitchen",
@@ -1338,7 +1033,1099 @@
             "x1": 272.0
           }
         ],
-        "started_at": 1794757276401,
+        "spots": [
+          {
+            "area": [
+              -216.0,
+              -426,
+              56,
+              24
+            ],
+            "fits": "table",
+            "id": "kitchen_table",
+            "label": "The kitchen table",
+            "look": [
+              -188.0,
+              -396
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -188.0,
+                  -402
+                ],
+                "w": 56
+              }
+            ],
+            "room": "kitchen",
+            "seats": [],
+            "solid": [
+              [
+                -216.0,
+                -422,
+                56,
+                18
+              ]
+            ]
+          },
+          {
+            "area": [
+              -232.0,
+              -442,
+              88,
+              58
+            ],
+            "fits": "chairs",
+            "id": "kitchen_chairs",
+            "label": "Round the table",
+            "look": [
+              -236.0,
+              -382
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -224.0,
+                  -404
+                ],
+                "face": "e",
+                "w": 14
+              },
+              {
+                "at": [
+                  -188.0,
+                  -428
+                ],
+                "face": "s",
+                "w": 14
+              },
+              {
+                "at": [
+                  -152.0,
+                  -404
+                ],
+                "face": "w",
+                "w": 14
+              },
+              {
+                "at": [
+                  -188.0,
+                  -388
+                ],
+                "face": "n",
+                "w": 14
+              }
+            ],
+            "room": "kitchen",
+            "seats": [
+              {
+                "at": [
+                  -224.0,
+                  -403
+                ],
+                "face": [
+                  1,
+                  0
+                ],
+                "off": [
+                  -240.0,
+                  -394
+                ],
+                "pose": "sit",
+                "pose_lift": 4
+              },
+              {
+                "at": [
+                  -188.0,
+                  -427
+                ],
+                "face": [
+                  0,
+                  1
+                ],
+                "off": [
+                  -188.0,
+                  -440
+                ],
+                "pose": "sit",
+                "pose_lift": 4
+              },
+              {
+                "at": [
+                  -152.0,
+                  -403
+                ],
+                "face": [
+                  -1,
+                  0
+                ],
+                "off": [
+                  -134.0,
+                  -394
+                ],
+                "pose": "sit",
+                "pose_lift": 4
+              },
+              {
+                "at": [
+                  -188.0,
+                  -389
+                ],
+                "face": [
+                  0,
+                  -1
+                ],
+                "off": [
+                  -188.0,
+                  -372
+                ],
+                "pose": "sit",
+                "pose_lift": 4
+              }
+            ],
+            "solid": []
+          },
+          {
+            "area": [
+              -236.0,
+              -442,
+              96,
+              56
+            ],
+            "color": [
+              0.52,
+              0.6,
+              0.4
+            ],
+            "fits": "rug",
+            "id": "kitchen_rug",
+            "label": "The kitchen floor",
+            "look": [
+              -130.0,
+              -434
+            ],
+            "room": "kitchen",
+            "rug": [
+              -236.0,
+              -442,
+              96,
+              56
+            ]
+          },
+          {
+            "area": [
+              -111.0,
+              -352,
+              14.0,
+              14
+            ],
+            "fits": "plant",
+            "id": "kitchen_plant",
+            "label": "The kitchen corner",
+            "look": [
+              -110.0,
+              -342
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -104.0,
+                  -338
+                ],
+                "w": 14
+              }
+            ],
+            "room": "kitchen",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              -115.0,
+              -482,
+              14.0,
+              14
+            ],
+            "fits": "lamp",
+            "id": "kitchen_lamp",
+            "label": "By the stove",
+            "look": [
+              -110.0,
+              -460
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -108.0,
+                  -468
+                ],
+                "w": 14
+              }
+            ],
+            "room": "kitchen",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              -200.0,
+              -538,
+              24,
+              14
+            ],
+            "fits": "counter",
+            "id": "kitchen_counter",
+            "label": "On the counter",
+            "look": [
+              -184.0,
+              -502
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -188.0,
+                  -511
+                ],
+                "lift": 22,
+                "w": 22
+              }
+            ],
+            "room": "kitchen",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              -258.0,
+              -588,
+              46,
+              36
+            ],
+            "fits": "window",
+            "id": "kitchen_window",
+            "label": "The kitchen window",
+            "look": [
+              -240.0,
+              -502
+            ],
+            "room": "kitchen",
+            "wall": {
+              "x0": -252.0,
+              "x1": -218.0
+            }
+          },
+          {
+            "area": [
+              -30.0,
+              -410,
+              60,
+              22
+            ],
+            "fits": "couch",
+            "id": "living_couch",
+            "label": "Facing the fire",
+            "look": [
+              0.0,
+              -382
+            ],
+            "pieces": [
+              {
+                "at": [
+                  0.0,
+                  -390
+                ],
+                "w": 60
+              }
+            ],
+            "room": "living",
+            "seats": [
+              {
+                "at": [
+                  -14.0,
+                  -395
+                ],
+                "face": [
+                  0,
+                  -1
+                ],
+                "off": [
+                  -18.0,
+                  -374
+                ],
+                "pose": "sit",
+                "pose_lift": 8
+              },
+              {
+                "at": [
+                  14.0,
+                  -395
+                ],
+                "face": [
+                  0,
+                  -1
+                ],
+                "off": [
+                  18.0,
+                  -374
+                ],
+                "pose": "sit",
+                "pose_lift": 8
+              }
+            ],
+            "solid": [
+              [
+                -30.0,
+                -406,
+                60,
+                16
+              ]
+            ]
+          },
+          {
+            "area": [
+              -78.0,
+              -450,
+              156.0,
+              14
+            ],
+            "fits": "armchairs",
+            "id": "living_armchairs",
+            "label": "Either side of the fire",
+            "look": [
+              -66.0,
+              -426
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -66.0,
+                  -436
+                ],
+                "face": "e",
+                "w": 24
+              },
+              {
+                "at": [
+                  66.0,
+                  -436
+                ],
+                "face": "w",
+                "w": 24
+              }
+            ],
+            "room": "living",
+            "seats": [
+              {
+                "at": [
+                  -66.0,
+                  -435
+                ],
+                "face": [
+                  1,
+                  0
+                ],
+                "off": [
+                  -66.0,
+                  -418
+                ],
+                "pose": "sit",
+                "pose_lift": 6
+              },
+              {
+                "at": [
+                  66.0,
+                  -435
+                ],
+                "face": [
+                  -1,
+                  0
+                ],
+                "off": [
+                  66.0,
+                  -418
+                ],
+                "pose": "sit",
+                "pose_lift": 6
+              }
+            ],
+            "solid": [
+              [
+                -77.0,
+                -450,
+                22,
+                14
+              ],
+              [
+                55.0,
+                -450,
+                22,
+                14
+              ]
+            ]
+          },
+          {
+            "area": [
+              -17.0,
+              -452,
+              34.0,
+              14
+            ],
+            "fits": "coffee_table",
+            "id": "living_coffee_table",
+            "label": "Before the fire",
+            "look": [
+              0.0,
+              -430
+            ],
+            "pieces": [
+              {
+                "at": [
+                  0.0,
+                  -438
+                ],
+                "w": 34
+              }
+            ],
+            "room": "living",
+            "seats": [],
+            "solid": [
+              [
+                -16.0,
+                -448,
+                32,
+                10
+              ]
+            ]
+          },
+          {
+            "area": [
+              58.0,
+              -534,
+              26.0,
+              14
+            ],
+            "fits": "bookshelf",
+            "id": "living_bookshelf",
+            "label": "By the fireplace",
+            "look": [
+              70.0,
+              -510
+            ],
+            "pieces": [
+              {
+                "at": [
+                  71.0,
+                  -520
+                ],
+                "w": 26
+              }
+            ],
+            "room": "living",
+            "seats": [],
+            "solid": [
+              [
+                58.0,
+                -534,
+                26,
+                14
+              ]
+            ]
+          },
+          {
+            "area": [
+              -54.0,
+              -478,
+              108,
+              56
+            ],
+            "color": [
+              0.66,
+              0.24,
+              0.2
+            ],
+            "fits": "rug",
+            "id": "living_rug",
+            "label": "The living room floor",
+            "look": [
+              -40.0,
+              -466
+            ],
+            "room": "living",
+            "rug": [
+              -54.0,
+              -478,
+              108,
+              56
+            ]
+          },
+          {
+            "area": [
+              -51.0,
+              -414,
+              14.0,
+              14
+            ],
+            "fits": "lamp",
+            "id": "living_lamp",
+            "label": "By the couch",
+            "look": [
+              -48.0,
+              -392
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -44.0,
+                  -400
+                ],
+                "w": 14
+              }
+            ],
+            "room": "living",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              71.0,
+              -406,
+              14.0,
+              14
+            ],
+            "fits": "plant",
+            "id": "living_plant",
+            "label": "The living room corner",
+            "look": [
+              72.0,
+              -382
+            ],
+            "pieces": [
+              {
+                "at": [
+                  78.0,
+                  -392
+                ],
+                "w": 14
+              }
+            ],
+            "room": "living",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              -70.0,
+              -588,
+              32,
+              28
+            ],
+            "fits": "wall",
+            "id": "living_wall_left",
+            "label": "The wall by the tank",
+            "look": [
+              -80.0,
+              -498
+            ],
+            "plain": "painting",
+            "room": "living",
+            "wall": {
+              "x0": -66.0,
+              "x1": -42.0
+            }
+          },
+          {
+            "area": [
+              29.0,
+              -588,
+              28,
+              26
+            ],
+            "fits": "wall",
+            "id": "living_wall_right",
+            "label": "The wall by the hearth",
+            "look": [
+              42.0,
+              -502
+            ],
+            "plain": "small_painting",
+            "room": "living",
+            "wall": {
+              "x0": 32.0,
+              "x1": 54.0
+            }
+          },
+          {
+            "area": [
+              144.0,
+              -532,
+              64,
+              76
+            ],
+            "fits": "bed",
+            "id": "bed",
+            "label": "The bed",
+            "look": [
+              140.0,
+              -450
+            ],
+            "pieces": [
+              {
+                "at": [
+                  176.0,
+                  -456
+                ],
+                "w": 64
+              }
+            ],
+            "room": "bedroom",
+            "seats": [
+              {
+                "at": [
+                  176.0,
+                  -455
+                ],
+                "face": [
+                  0,
+                  -1
+                ],
+                "off": [
+                  132.0,
+                  -462
+                ],
+                "pose": "lie",
+                "pose_lift": 30
+              }
+            ],
+            "solid": [
+              [
+                144.0,
+                -534,
+                64,
+                76
+              ]
+            ]
+          },
+          {
+            "area": [
+              124.0,
+              -530,
+              104.0,
+              14
+            ],
+            "fits": "nightstands",
+            "id": "bedroom_nightstands",
+            "label": "Beside the bed",
+            "look": [
+              133.0,
+              -506
+            ],
+            "pieces": [
+              {
+                "at": [
+                  133.0,
+                  -516
+                ],
+                "w": 18
+              },
+              {
+                "at": [
+                  219.0,
+                  -516
+                ],
+                "w": 18
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": [
+              [
+                124.0,
+                -532,
+                18,
+                16
+              ],
+              [
+                210.0,
+                -532,
+                18,
+                16
+              ]
+            ]
+          },
+          {
+            "area": [
+              232.0,
+              -532,
+              36.0,
+              14
+            ],
+            "fits": "wardrobe",
+            "id": "bedroom_wardrobe",
+            "label": "The bedroom corner",
+            "look": [
+              246.0,
+              -508
+            ],
+            "pieces": [
+              {
+                "at": [
+                  250.0,
+                  -518
+                ],
+                "w": 36
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": [
+              [
+                232.0,
+                -534,
+                36,
+                16
+              ]
+            ]
+          },
+          {
+            "area": [
+              152.0,
+              -430,
+              76,
+              54
+            ],
+            "color": [
+              0.3,
+              0.42,
+              0.62
+            ],
+            "fits": "rug",
+            "id": "bedroom_rug",
+            "label": "The bedroom floor",
+            "look": [
+              146.0,
+              -402
+            ],
+            "room": "bedroom",
+            "rug": [
+              152.0,
+              -430,
+              76,
+              54
+            ]
+          },
+          {
+            "area": [
+              223.0,
+              -352,
+              14.0,
+              14
+            ],
+            "fits": "plant",
+            "id": "bedroom_plant",
+            "label": "The far corner",
+            "look": [
+              234.0,
+              -346
+            ],
+            "pieces": [
+              {
+                "at": [
+                  230.0,
+                  -338
+                ],
+                "w": 14
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              99.0,
+              -352,
+              14.0,
+              14
+            ],
+            "fits": "plant",
+            "id": "bedroom_plant_door",
+            "label": "The front corner",
+            "look": [
+              106.0,
+              -346
+            ],
+            "pieces": [
+              {
+                "at": [
+                  106.0,
+                  -338
+                ],
+                "w": 14
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              103.0,
+              -486,
+              14.0,
+              14
+            ],
+            "fits": "lamp",
+            "id": "bedroom_lamp",
+            "label": "By the bedroom door",
+            "look": [
+              110.0,
+              -462
+            ],
+            "pieces": [
+              {
+                "at": [
+                  110.0,
+                  -472
+                ],
+                "w": 14
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              96.0,
+              -588,
+              28,
+              26
+            ],
+            "fits": "wall",
+            "id": "bedroom_wall",
+            "label": "The bedroom wall",
+            "look": [
+              110.0,
+              -502
+            ],
+            "plain": "picture",
+            "room": "bedroom",
+            "wall": {
+              "x0": 100.0,
+              "x1": 120.0
+            }
+          },
+          {
+            "area": [
+              150.0,
+              -588,
+              52,
+              36
+            ],
+            "fits": "window",
+            "id": "bedroom_window",
+            "label": "The bedroom window",
+            "look": [
+              132.0,
+              -484
+            ],
+            "room": "bedroom",
+            "wall": {
+              "x0": 156.0,
+              "x1": 196.0
+            }
+          },
+          {
+            "area": [
+              208.0,
+              -396,
+              34.0,
+              14
+            ],
+            "fits": "glass_garden",
+            "id": "glass_garden",
+            "label": "A quiet place",
+            "look": [
+              216.0,
+              -372
+            ],
+            "pieces": [
+              {
+                "at": [
+                  225.0,
+                  -382
+                ],
+                "w": 34
+              }
+            ],
+            "room": "bedroom",
+            "seats": [],
+            "solid": [
+              [
+                210.0,
+                -396,
+                30,
+                14
+              ]
+            ]
+          },
+          {
+            "area": [
+              -81.0,
+              -532,
+              50,
+              20
+            ],
+            "fits": "tank",
+            "id": "tank",
+            "label": "The fish tank",
+            "look": [
+              -56.0,
+              -502
+            ],
+            "pieces": [],
+            "room": "living",
+            "seats": [],
+            "solid": []
+          },
+          {
+            "area": [
+              -141.0,
+              -308,
+              22.0,
+              14
+            ],
+            "fits": "garden",
+            "id": "garden_1",
+            "label": "West of the door, far",
+            "look": [
+              -130.0,
+              -284
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -130.0,
+                  -294
+                ],
+                "w": 22
+              }
+            ],
+            "room": "garden",
+            "seats": [],
+            "solid": [
+              [
+                -139.0,
+                -302,
+                18,
+                9
+              ]
+            ]
+          },
+          {
+            "area": [
+              -77.0,
+              -304,
+              22.0,
+              14
+            ],
+            "fits": "garden",
+            "id": "garden_2",
+            "label": "West of the door",
+            "look": [
+              -66.0,
+              -280
+            ],
+            "pieces": [
+              {
+                "at": [
+                  -66.0,
+                  -290
+                ],
+                "w": 22
+              }
+            ],
+            "room": "garden",
+            "seats": [],
+            "solid": [
+              [
+                -75.0,
+                -298,
+                18,
+                9
+              ]
+            ]
+          },
+          {
+            "area": [
+              55.0,
+              -304,
+              22.0,
+              14
+            ],
+            "fits": "garden",
+            "id": "garden_3",
+            "label": "East of the door",
+            "look": [
+              66.0,
+              -280
+            ],
+            "pieces": [
+              {
+                "at": [
+                  66.0,
+                  -290
+                ],
+                "w": 22
+              }
+            ],
+            "room": "garden",
+            "seats": [],
+            "solid": [
+              [
+                57.0,
+                -298,
+                18,
+                9
+              ]
+            ]
+          },
+          {
+            "area": [
+              119.0,
+              -308,
+              22.0,
+              14
+            ],
+            "fits": "garden",
+            "id": "garden_4",
+            "label": "East of the door, far",
+            "look": [
+              130.0,
+              -284
+            ],
+            "pieces": [
+              {
+                "at": [
+                  130.0,
+                  -294
+                ],
+                "w": 22
+              }
+            ],
+            "room": "garden",
+            "seats": [],
+            "solid": [
+              [
+                121.0,
+                -302,
+                18,
+                9
+              ]
+            ]
+          }
+        ],
+        "started_at": 1798250965785,
         "state": "building",
         "tank": [
           -56.0,
@@ -1349,7 +2136,64 @@
           30
         ],
         "wall_h": 64,
-        "wall_t": 8
+        "wall_t": 8,
+        "walls": [
+          [
+            -280.0,
+            -542,
+            560,
+            8
+          ],
+          [
+            -280.0,
+            -542,
+            8,
+            220
+          ],
+          [
+            272.0,
+            -542,
+            8,
+            220
+          ],
+          [
+            -280.0,
+            -330,
+            256,
+            8
+          ],
+          [
+            24.0,
+            -330,
+            256,
+            8
+          ],
+          [
+            -94.0,
+            -534,
+            8,
+            122
+          ],
+          [
+            -94.0,
+            -364,
+            8,
+            34
+          ],
+          [
+            86.0,
+            -534,
+            8,
+            122
+          ],
+          [
+            86.0,
+            -364,
+            8,
+            34
+          ]
+        ],
+        "wings": []
       },
       "id": "home_house",
       "rect": [
@@ -1626,6 +2470,57 @@
       },
       {
         "color": [
+          0.62,
+          0.46,
+          0.32
+        ],
+        "id": "wooden_lark",
+        "label": "a wooden lark on a little post",
+        "line": "The carved lark, on a post of its own. Your companion looks at it from one side, then the other, as if waiting for it to line up.",
+        "temperament": {
+          "clinginess": 0.4,
+          "curiosity": 0.75,
+          "energy": 0.55
+        },
+        "together": false,
+        "type": "kept_wooden_lark"
+      },
+      {
+        "color": [
+          0.98,
+          0.82,
+          0.86
+        ],
+        "id": "offcut",
+        "label": "the offcut, on a little stand",
+        "line": "A small faceted chip that catches the light. Your companion walks round it slowly, as if it might close up if seen from the right place.",
+        "temperament": {
+          "clinginess": 0.45,
+          "curiosity": 0.8,
+          "energy": 0.5
+        },
+        "together": false,
+        "type": "kept_offcut"
+      },
+      {
+        "color": [
+          1.0,
+          0.86,
+          0.42
+        ],
+        "id": "stray_ampersand",
+        "label": "an ampersand on a little stand",
+        "line": "An 'and', kept on a stand. Your companion sits beside it now and then, as if waiting to hear the rest.",
+        "temperament": {
+          "clinginess": 0.5,
+          "curiosity": 0.85,
+          "energy": 0.35
+        },
+        "together": false,
+        "type": "kept_ampersand"
+      },
+      {
+        "color": [
           0.66,
           0.56,
           1.0
@@ -1657,6 +2552,23 @@
         },
         "together": false,
         "type": "kept_paper_bird"
+      },
+      {
+        "color": [
+          1.0,
+          0.97,
+          0.9
+        ],
+        "id": "lingerlong_place_card",
+        "label": "a place card on a little stand",
+        "line": "The place card from the terrace, on a little brass stand. Your companion likes to sit beside it, as if it is still being saved a seat.",
+        "temperament": {
+          "clinginess": 0.8,
+          "curiosity": 0.4,
+          "energy": 0.3
+        },
+        "together": false,
+        "type": "kept_place_card"
       },
       {
         "color": [
@@ -1708,6 +2620,23 @@
         },
         "together": false,
         "type": "mere_jar"
+      },
+      {
+        "color": [
+          1.0,
+          0.96,
+          0.82
+        ],
+        "id": "steady_spark",
+        "label": "a steady spark in a jar",
+        "line": "A spark in a little glass jar, not flickering. Your companion likes to lie where its light falls and watch it not move.",
+        "temperament": {
+          "clinginess": 0.4,
+          "curiosity": 0.7,
+          "energy": 0.6
+        },
+        "together": false,
+        "type": "kept_steady_spark"
       },
       {
         "color": [
@@ -1819,7 +2748,7 @@
       "dream_lantern",
       "frost_flower",
       "sand_dollar",
-      "answering_stone"
+      "wooden_lark"
     ],
     "owner_id": "owner-under-test",
     "owner_name": "Tester",
@@ -1856,6 +2785,10 @@
     "spots": 7,
     "tank": [],
     "tank_capacity": 3
+  },
+  "music": {
+    "track": "res://assets/music/home.ogg",
+    "volume_db": -22
   },
   "paths": [
     {
@@ -1986,6 +2919,20 @@
         -24.0,
         -330,
         48,
+        8
+      ]
+    },
+    {
+      "color": [
+        0.34,
+        0.22,
+        0.14
+      ],
+      "kind": "planks",
+      "rect": [
+        -272.0,
+        -542,
+        544,
         8
       ]
     },
@@ -2380,16 +3327,16 @@
     },
     {
       "color": [
-        0.66,
-        0.56,
-        1.0
+        0.62,
+        0.46,
+        0.32
       ],
       "favourite": false,
-      "id": "keepsake_answering_stone",
+      "id": "keepsake_wooden_lark",
       "interactive": true,
-      "keepsake": "answering_stone",
-      "label": "a stone bowl that answers",
-      "lore": "A small red bowl. Speak into it and it answers a beat late, in a voice a little like yours. Your companion puts its head on one side.",
+      "keepsake": "wooden_lark",
+      "label": "a wooden lark on a little post",
+      "lore": "The carved lark, on a post of its own. Your companion looks at it from one side, then the other, as if waiting for it to line up.",
       "position": [
         90,
         -282
@@ -2397,7 +3344,7 @@
       "tags": [
         "keepsake"
       ],
-      "type": "kept_echo_stone"
+      "type": "kept_wooden_lark"
     },
     {
       "color": [

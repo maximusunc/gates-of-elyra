@@ -7,9 +7,9 @@ uniform sampler2D voted : filter_nearest, repeat_disable;
 uniform sampler2D stamps : filter_nearest, repeat_disable;
 uniform vec2 size = vec2(64.0, 440.0);     // this quad's, in the sheet's texels
 uniform vec2 picture = vec2(64.0, 88.0);   // one of the pictures in it
-uniform vec4 tone[32];                     // a part's colour; alpha 1: it may join its neighbours
-uniform vec4 line[32];                     // its line colour; alpha 1: it draws lines against itself too (a leg)
-uniform float near_step[32];               // how much nearer it must be than another part to put a line on it (units)
+uniform vec4 tone[40];                     // a part's colour; alpha 1: it may join its neighbours
+uniform vec4 line[40];                     // its line colour; alpha 1: it draws lines against itself too (a leg)
+uniform float near_step[40];               // how much nearer it must be than another part to put a line on it (units)
 uniform vec4 outline = vec4(0.1, 0.08, 0.1, 1.0);
 uniform float first;                       // the first stamp's part number
 uniform vec4 shapes[36];                   // how each may be drawn (rig3d_person_stamp): wide, tall, and which, from 1

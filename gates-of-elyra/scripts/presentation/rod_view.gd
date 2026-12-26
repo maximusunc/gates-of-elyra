@@ -17,10 +17,10 @@ extends Node2D
 const CAST_SECONDS := 0.45
 const POP_SECONDS := 1.6
 const RING_RADIUS := 40.0
-const BOBBER_RED := Color(0.86, 0.26, 0.22)
 const BOBBER_WHITE := Color(0.97, 0.95, 0.90)
 const LINE := Color(0.95, 0.95, 0.92, 0.75)
 
+var key := RodStyle.STARTER      # which rod (RodStyle)
 var _held := false
 var _phase := ""            # "", "cast", "wait", "bite", "caught", "escaped"
 var _bobber := Vector2.ZERO # in WORLD space (the water doesn't move with you)
@@ -67,6 +67,23 @@ func is_held() -> bool:
 	return _held
 
 
+## Which rod it is (the colours and the shape follow).
+func set_rod(rod_key: String) -> void:
+	var k := rod_key if RodStyle.is_rod(rod_key) else RodStyle.STARTER
+	if k != key:
+		key = k
+		_redraw()
+
+
+## The night rod's firefly: lit while it's evening on the water.
+func glows() -> bool:
+	if not bool(RodStyle.look(key).get("firefly", false)) or not is_inside_tree():
+		return false
+	# (found by path: this script is compiled by tools that run before the autoloads have their names)
+	var net := get_node_or_null("/root/Net")
+	return net != null and WaterTools.is_evening(int(net.call("server_unix_ms")))
+
+
 ## Fishing at `bobber` (world space) in `phase`. Going from not fishing to fishing plays the cast.
 func set_fishing(phase: String, bobber: Vector2) -> void:
 	if _phase in ["", "escaped", "caught"] and phase in ["cast", "wait", "bite"]:
@@ -102,7 +119,8 @@ func show_catch(key: String, kind: String, color: Color) -> void:
 
 ## A friend's relayed activity (their identity's `held` + `fishing`): mirror it.
 func apply_remote(held: String, fishing: Variant) -> void:
-	set_held(held == "rod")
+	set_rod(held)
+	set_held(RodStyle.is_rod(held))
 	if not (fishing is Dictionary) or not _held:
 		clear_fishing()
 		return
@@ -202,8 +220,9 @@ func _draw_fx() -> void:
 ## Every point comes from the holder's own anchors (PlayerView.anchor_y: feet at 0, the hand by the hip, the
 ## shoulders, the top of the head), so it sits the same on short and tall bodies.
 func _draw_on_back() -> void:
+	var st := RodStyle.look(key)
 	var hip := _anchor("hand", -9.0) + 2.0     # the grip, just under where the hand hangs
-	var top := _anchor("top", -23.0) - 5.0     # the tip, a little over the head
+	var top := _anchor("top", -23.0) - 5.0 - 9.0 * (float(st["length"]) - 1.0)     # the tip, a little over the head
 	var butt := Vector2(-6, hip)
 	var tip := Vector2(9, top)
 	match _pose:
@@ -217,12 +236,34 @@ func _draw_on_back() -> void:
 			butt = Vector2(2, hip)
 			tip = Vector2(8, top)
 	var grip := butt.lerp(tip, 0.22)
-	draw_line(butt, tip, Color(0.46, 0.32, 0.18), 1.4, true)
-	draw_line(butt, grip, Color(0.30, 0.20, 0.12), 2.0, true)
+	_cane(butt, tip, st, 0.4)
+	draw_line(butt, grip, st["grip"], 2.0, true)
 	draw_circle(butt.lerp(tip, 0.16) + (tip - butt).orthogonal().normalized() * 1.4, 1.1, Color(0.72, 0.74, 0.78))
 	if _pose == 1:
 		# the sash from one shoulder down to the rod, holding it on
 		draw_line(Vector2(5, _anchor("shoulder", -10.0)), butt.lerp(tip, 0.45), Color(0.36, 0.26, 0.18), 1.0, true)
+
+
+## The cane from butt to tip, bowed by the rod's `bend`, and the night rod's little light at its tip.
+func _cane(butt: Vector2, tip: Vector2, st: Dictionary, share: float) -> void:
+	var bend := float(st["bend"]) * share
+	if bend <= 0.0:
+		draw_line(butt, tip, st["cane"], float(st["width"]), true)
+	else:
+		var side := (tip - butt).orthogonal().normalized()
+		if side.y > 0.0:
+			side = -side
+		var mid := butt.lerp(tip, 0.6) + side * bend
+		var pts := PackedVector2Array()
+		for k in 9:
+			var u := float(k) / 8.0
+			pts.append(butt.lerp(mid, u).lerp(mid.lerp(tip, u), u))
+		draw_polyline(pts, st["cane"], float(st["width"]), true)
+	if bool(st.get("firefly", false)):
+		var lit := glows()
+		if lit:
+			draw_circle(tip, 3.2, Color(0.95, 1.0, 0.55, 0.3))
+		draw_circle(tip, 1.2, Color(0.95, 1.0, 0.55) if lit else Color(0.6, 0.62, 0.42))
 
 
 ## One of the holder's anchors (PlayerView.anchor_y), or `fallback` held by something else.
@@ -253,17 +294,19 @@ func _draw_rod_and_line() -> void:
 	var out := Vector2(side, 0)
 	if fishing and bob_local.distance_to(hand) > 1.0:
 		out = (bob_local - hand).normalized()
+	var st := RodStyle.look(key)
+	var longer := float(st["length"])
 	var tip: Vector2
 	if side_on:
 		out = Vector2(side, out.y * 0.4).normalized()   # out ahead, whatever the slant to the bobber
-		tip = hand + out * ROD_OUT + Vector2(0, -ROD_UP)
+		tip = hand + (out * ROD_OUT + Vector2(0, -ROD_UP)) * longer
 	else:
 		# from the front or behind the rod points mostly toward or away from us: lean it out to the grip side
-		tip = hand + Vector2(ROD_SIDE, 0) + out * (ROD_OUT * 0.35) + Vector2(0, -ROD_UP)
+		tip = hand + (Vector2(ROD_SIDE, 0) + out * (ROD_OUT * 0.35) + Vector2(0, -ROD_UP)) * longer
 	# the rod: a cane with a darker grip, its butt just behind the hands
 	var back := hand + (hand - tip).normalized() * 4.0
-	draw_line(back, tip, Color(0.46, 0.32, 0.18), 1.4, true)
-	draw_line(back, hand + (tip - hand) * 0.18, Color(0.30, 0.20, 0.12), 2.0, true)
+	_cane(back, tip, st, 1.0)
+	draw_line(back, hand + (tip - hand) * 0.18 / longer, st["grip"], 2.0, true)
 	draw_circle(hand + (tip - hand) * 0.24 + (tip - hand).orthogonal().normalized() * 1.2, 1.0, Color(0.72, 0.74, 0.78))
 	if holding and f.y >= -0.5:
 		# the hands closed over the grip, one above the other (from behind, the body hides them)
@@ -299,8 +342,11 @@ func _draw_rod_and_line() -> void:
 		for k in 2:
 			var ph := fposmod(_t * rate + float(k) * 0.5, 1.0)
 			draw_arc(target + Vector2(0, 1.5), 3.0 + ph * 9.0, 0.0, TAU, 20, Color(0.9, 0.96, 1.0, 0.45 * (1.0 - ph)), 1.0, true)
-	draw_circle(bob, 2.6, BOBBER_WHITE)
-	draw_circle(bob + Vector2(0, 0.9), 2.0, BOBBER_RED)
+	if glows():
+		draw_circle(bob, 8.0, Color(0.95, 1.0, 0.55, 0.16))
+		draw_circle(bob, 5.0, Color(0.95, 1.0, 0.55, 0.28))
+	draw_circle(bob, 2.6, Color(0.95, 1.0, 0.55) if glows() else BOBBER_WHITE)
+	draw_circle(bob + Vector2(0, 0.9), 2.0, st["float"])
 
 
 ## A "!" over your head: something's biting.

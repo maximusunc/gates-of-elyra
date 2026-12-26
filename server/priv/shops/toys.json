@@ -1,0 +1,11 @@
+{
+  "id": "toys", "name": "The Toy Maker", "keeper": "Pim", "trade": "play",
+  "greeting": "Please touch.",
+  "gone": "Playing. Back when it is finished.",
+  "buys": {"prices": {"button": 3, "tw_marble": 3, "loose_brick": 3, "big_cone": 2, "loose_letter": 3}},
+  "entries": [
+    {"id": "ball", "makes": "ball", "count": 1, "coins": 15, "needs": {"wool_tuft": 2}, "line": "Tested. Extensively. By a dog."},
+    {"id": "sparkler", "makes": "sparkler", "count": 4, "coins": 8, "needs": {}, "line": "Hold it away from your hat."},
+    {"id": "bubble_pipe", "makes": "bubble_pipe", "count": 1, "coins": 25, "needs": {"wood": 1}, "line": "Not for smoking. Obviously."}
+  ]
+}

@@ -177,6 +177,8 @@ wandering. Bobbledown (W-6) is gathering: a song you complete by visiting every 
   arrival; `world_channel.ex` pays a flat 10 coins, honoured only in a world whose spec carries that
   goal), so the "you really got there" check exists. The heart also holds the portal home.
 - ✅ **W-5 — The Bazaar: a packed market, and a treasure found by wandering. (Built.)**
+  *(Redrawn and replaced on 2026-12-26, `docs/bazaar-revamp-design.md`; the secret is the same river-drop, in a new alley.
+  The layouts described here and below are the old ones.)*
   - **The market first.** The Bazaar is filled in as a **packed market**: stalls lining every path
     through every knot, many more NPCs (stallholders, each examinable for a line or two of lore),
     and walking traffic between them. *Watch:* performance on phones, given the extra sprites and

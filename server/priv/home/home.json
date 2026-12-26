@@ -1022,7 +1022,7 @@
   }
  },
  "house": {
-  "_comment": "The HOUSE (home building; tools/gen_home_house.py writes this, re-run it after editing). Placed by Server.HomeWorld once the carpenter in the bazaar has been paid (Server.House): the glade widens to the north only as far as it must: the house stands centred on x = 0 (in line with the way in), its front door 'door_from_pond' px north of the pond's top edge, with 'from_north' px behind it for the treeline. Everything below is LOCAL (from the footprint's top-left). While it's being built you see a timber frame on its floor, and the carpenter at work; once built, the furniture, rugs and display shelves go in and your finds move inside: keepsakes on 'display_spots', every other find on 'curio_spots'.",
+  "_comment": "The HOUSE (home building; tools/gen_home_house.py writes this, re-run it after editing). Placed by Server.HomeWorld once the carpenter in the bazaar has been paid (Server.House): the glade widens to the north only as far as it must: the house stands centred on x = 0 (in line with the way in), its front door 'door_from_pond' px north of the pond's top edge, with 'from_north' px behind it for the treeline. Everything below is LOCAL (from the footprint's top-left). While it's being built you see a timber frame on its floor, and the carpenter at work; once built, the fixtures and display shelves go in and your finds move inside: keepsakes on 'display_spots', every other find on 'curio_spots'. The rest is yours to furnish: 'spots' (Server.Furnish).",
   "door_from_pond": 140,
   "from_north": 150,
   "size": [
@@ -1195,6 +1195,20 @@
    },
    {
     "rect": [
+     8,
+     0,
+     544,
+     8
+    ],
+    "kind": "planks",
+    "color": [
+     0.34,
+     0.22,
+     0.14
+    ]
+   },
+   {
+    "rect": [
      0,
      0,
      8,
@@ -1279,48 +1293,6 @@
    }
   ],
   "built_plates": [
-   {
-    "rect": [
-     226,
-     64,
-     108,
-     56
-    ],
-    "kind": "rug",
-    "color": [
-     0.66,
-     0.24,
-     0.2
-    ]
-   },
-   {
-    "rect": [
-     432,
-     112,
-     76,
-     54
-    ],
-    "kind": "rug",
-    "color": [
-     0.3,
-     0.42,
-     0.62
-    ]
-   },
-   {
-    "rect": [
-     44,
-     100,
-     96,
-     56
-    ],
-    "kind": "rug",
-    "color": [
-     0.52,
-     0.6,
-     0.4
-    ]
-   },
    {
     "rect": [
      312,
@@ -1506,82 +1478,6 @@
     ]
    },
    {
-    "kind": "chair_s",
-    "at": [
-     92,
-     114
-    ],
-    "w": 14
-   },
-   {
-    "kind": "table",
-    "at": [
-     92,
-     140
-    ],
-    "w": 56,
-    "solid": [
-     64,
-     120,
-     56,
-     18
-    ]
-   },
-   {
-    "kind": "chair_e",
-    "at": [
-     56,
-     138
-    ],
-    "w": 14
-   },
-   {
-    "kind": "chair_w",
-    "at": [
-     128,
-     138
-    ],
-    "w": 14
-   },
-   {
-    "kind": "chair_n",
-    "at": [
-     92,
-     154
-    ],
-    "w": 14
-   },
-   {
-    "kind": "plant",
-    "at": [
-     176,
-     204
-    ],
-    "w": 14
-   },
-   {
-    "kind": "lamp",
-    "at": [
-     236,
-     142
-    ],
-    "w": 12
-   },
-   {
-    "kind": "cabinet",
-    "at": [
-     205,
-     78
-    ],
-    "w": 18,
-    "solid": [
-     196,
-     60,
-     18,
-     18
-    ]
-   },
-   {
     "kind": "fireplace",
     "at": [
      280,
@@ -1596,146 +1492,18 @@
     ]
    },
    {
-    "kind": "bookshelf",
+    "kind": "cabinet",
     "at": [
-     351,
-     22
+     205,
+     78
     ],
-    "w": 26,
+    "w": 18,
     "solid": [
-     338,
-     8,
-     26,
-     14
-    ]
-   },
-   {
-    "kind": "armchair_e",
-    "at": [
-     214,
-     106
-    ],
-    "w": 24,
-    "solid": [
-     203,
-     92,
-     22,
-     14
-    ]
-   },
-   {
-    "kind": "armchair_w",
-    "at": [
-     346,
-     106
-    ],
-    "w": 24,
-    "solid": [
-     335,
-     92,
-     22,
-     14
-    ]
-   },
-   {
-    "kind": "coffee_table",
-    "at": [
-     280,
-     104
-    ],
-    "w": 34,
-    "solid": [
-     264,
-     94,
-     32,
-     10
-    ]
-   },
-   {
-    "kind": "couch",
-    "at": [
-     280,
-     152
-    ],
-    "w": 60,
-    "solid": [
-     250,
-     136,
+     196,
      60,
-     16
-    ]
-   },
-   {
-    "kind": "plant",
-    "at": [
-     358,
-     150
-    ],
-    "w": 14
-   },
-   {
-    "kind": "nightstand",
-    "at": [
-     413,
-     26
-    ],
-    "w": 18,
-    "solid": [
-     404,
-     10,
      18,
-     16
+     18
     ]
-   },
-   {
-    "kind": "bed",
-    "at": [
-     456,
-     86
-    ],
-    "w": 64,
-    "solid": [
-     424,
-     8,
-     64,
-     76
-    ]
-   },
-   {
-    "kind": "nightstand",
-    "at": [
-     499,
-     26
-    ],
-    "w": 18,
-    "solid": [
-     490,
-     10,
-     18,
-     16
-    ]
-   },
-   {
-    "kind": "wardrobe",
-    "at": [
-     530,
-     24
-    ],
-    "w": 36,
-    "solid": [
-     512,
-     8,
-     36,
-     16
-    ]
-   },
-   {
-    "kind": "plant",
-    "at": [
-     510,
-     204
-    ],
-    "w": 14
    }
   ],
   "furniture_solids": [
@@ -1752,76 +1520,16 @@
     24
    ],
    [
-    64,
-    120,
-    56,
-    18
-   ],
-   [
-    196,
-    60,
-    18,
-    18
-   ],
-   [
     254,
     8,
     52,
     20
    ],
    [
-    338,
-    8,
-    26,
-    14
-   ],
-   [
-    203,
-    92,
-    22,
-    14
-   ],
-   [
-    335,
-    92,
-    22,
-    14
-   ],
-   [
-    264,
-    94,
-    32,
-    10
-   ],
-   [
-    250,
-    136,
+    196,
     60,
-    16
-   ],
-   [
-    404,
-    10,
     18,
-    16
-   ],
-   [
-    424,
-    8,
-    64,
-    76
-   ],
-   [
-    490,
-    10,
-    18,
-    16
-   ],
-   [
-    512,
-    8,
-    36,
-    16
+    18
    ],
    [
     440,
@@ -1895,6 +1603,1098 @@
     18,
     14
    ]
+  ],
+  "spots": [
+   {
+    "id": "kitchen_table",
+    "fits": "table",
+    "room": "kitchen",
+    "label": "The kitchen table",
+    "look": [
+     92,
+     146
+    ],
+    "pieces": [
+     {
+      "at": [
+       92,
+       140
+      ],
+      "w": 56
+     }
+    ],
+    "solid": [
+     [
+      64,
+      120,
+      56,
+      18
+     ]
+    ],
+    "seats": [],
+    "area": [
+     64,
+     116,
+     56,
+     24
+    ]
+   },
+   {
+    "id": "kitchen_chairs",
+    "fits": "chairs",
+    "room": "kitchen",
+    "label": "Round the table",
+    "look": [
+     44,
+     160
+    ],
+    "pieces": [
+     {
+      "at": [
+       56,
+       138
+      ],
+      "w": 14,
+      "face": "e"
+     },
+     {
+      "at": [
+       92,
+       114
+      ],
+      "w": 14,
+      "face": "s"
+     },
+     {
+      "at": [
+       128,
+       138
+      ],
+      "w": 14,
+      "face": "w"
+     },
+     {
+      "at": [
+       92,
+       154
+      ],
+      "w": 14,
+      "face": "n"
+     }
+    ],
+    "solid": [],
+    "seats": [
+     {
+      "at": [
+       56,
+       139
+      ],
+      "face": [
+       1,
+       0
+      ],
+      "off": [
+       40,
+       148
+      ],
+      "pose": "sit",
+      "pose_lift": 4
+     },
+     {
+      "at": [
+       92,
+       115
+      ],
+      "face": [
+       0,
+       1
+      ],
+      "off": [
+       92,
+       102
+      ],
+      "pose": "sit",
+      "pose_lift": 4
+     },
+     {
+      "at": [
+       128,
+       139
+      ],
+      "face": [
+       -1,
+       0
+      ],
+      "off": [
+       146,
+       148
+      ],
+      "pose": "sit",
+      "pose_lift": 4
+     },
+     {
+      "at": [
+       92,
+       153
+      ],
+      "face": [
+       0,
+       -1
+      ],
+      "off": [
+       92,
+       170
+      ],
+      "pose": "sit",
+      "pose_lift": 4
+     }
+    ],
+    "area": [
+     48,
+     100,
+     88,
+     58
+    ]
+   },
+   {
+    "id": "kitchen_rug",
+    "fits": "rug",
+    "room": "kitchen",
+    "label": "The kitchen floor",
+    "look": [
+     150,
+     108
+    ],
+    "rug": [
+     44,
+     100,
+     96,
+     56
+    ],
+    "color": [
+     0.52,
+     0.6,
+     0.4
+    ],
+    "area": [
+     44,
+     100,
+     96,
+     56
+    ]
+   },
+   {
+    "id": "kitchen_plant",
+    "fits": "plant",
+    "room": "kitchen",
+    "label": "The kitchen corner",
+    "look": [
+     170,
+     200
+    ],
+    "pieces": [
+     {
+      "at": [
+       176,
+       204
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     169.0,
+     190,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "kitchen_lamp",
+    "fits": "lamp",
+    "room": "kitchen",
+    "label": "By the stove",
+    "look": [
+     170,
+     82
+    ],
+    "pieces": [
+     {
+      "at": [
+       172,
+       74
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     165.0,
+     60,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "kitchen_counter",
+    "fits": "counter",
+    "room": "kitchen",
+    "label": "On the counter",
+    "look": [
+     96,
+     40
+    ],
+    "pieces": [
+     {
+      "at": [
+       92,
+       31
+      ],
+      "w": 22,
+      "lift": 22
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     80,
+     4,
+     24,
+     14
+    ]
+   },
+   {
+    "id": "kitchen_window",
+    "fits": "window",
+    "room": "kitchen",
+    "label": "The kitchen window",
+    "look": [
+     40,
+     40
+    ],
+    "wall": {
+     "x0": 28,
+     "x1": 62
+    },
+    "area": [
+     22,
+     -46,
+     46,
+     36
+    ]
+   },
+   {
+    "id": "living_couch",
+    "fits": "couch",
+    "room": "living",
+    "label": "Facing the fire",
+    "look": [
+     280,
+     160
+    ],
+    "pieces": [
+     {
+      "at": [
+       280,
+       152
+      ],
+      "w": 60
+     }
+    ],
+    "solid": [
+     [
+      250,
+      136,
+      60,
+      16
+     ]
+    ],
+    "seats": [
+     {
+      "at": [
+       266,
+       147
+      ],
+      "face": [
+       0,
+       -1
+      ],
+      "off": [
+       262,
+       168
+      ],
+      "pose": "sit",
+      "pose_lift": 8
+     },
+     {
+      "at": [
+       294,
+       147
+      ],
+      "face": [
+       0,
+       -1
+      ],
+      "off": [
+       298,
+       168
+      ],
+      "pose": "sit",
+      "pose_lift": 8
+     }
+    ],
+    "area": [
+     250,
+     132,
+     60,
+     22
+    ]
+   },
+   {
+    "id": "living_armchairs",
+    "fits": "armchairs",
+    "room": "living",
+    "label": "Either side of the fire",
+    "look": [
+     214,
+     116
+    ],
+    "pieces": [
+     {
+      "at": [
+       214,
+       106
+      ],
+      "w": 24,
+      "face": "e"
+     },
+     {
+      "at": [
+       346,
+       106
+      ],
+      "w": 24,
+      "face": "w"
+     }
+    ],
+    "solid": [
+     [
+      203,
+      92,
+      22,
+      14
+     ],
+     [
+      335,
+      92,
+      22,
+      14
+     ]
+    ],
+    "seats": [
+     {
+      "at": [
+       214,
+       107
+      ],
+      "face": [
+       1,
+       0
+      ],
+      "off": [
+       214,
+       124
+      ],
+      "pose": "sit",
+      "pose_lift": 6
+     },
+     {
+      "at": [
+       346,
+       107
+      ],
+      "face": [
+       -1,
+       0
+      ],
+      "off": [
+       346,
+       124
+      ],
+      "pose": "sit",
+      "pose_lift": 6
+     }
+    ],
+    "area": [
+     202.0,
+     92,
+     156.0,
+     14
+    ]
+   },
+   {
+    "id": "living_coffee_table",
+    "fits": "coffee_table",
+    "room": "living",
+    "label": "Before the fire",
+    "look": [
+     280,
+     112
+    ],
+    "pieces": [
+     {
+      "at": [
+       280,
+       104
+      ],
+      "w": 34
+     }
+    ],
+    "solid": [
+     [
+      264,
+      94,
+      32,
+      10
+     ]
+    ],
+    "seats": [],
+    "area": [
+     263.0,
+     90,
+     34.0,
+     14
+    ]
+   },
+   {
+    "id": "living_bookshelf",
+    "fits": "bookshelf",
+    "room": "living",
+    "label": "By the fireplace",
+    "look": [
+     350,
+     32
+    ],
+    "pieces": [
+     {
+      "at": [
+       351,
+       22
+      ],
+      "w": 26
+     }
+    ],
+    "solid": [
+     [
+      338,
+      8,
+      26,
+      14
+     ]
+    ],
+    "seats": [],
+    "area": [
+     338.0,
+     8,
+     26.0,
+     14
+    ]
+   },
+   {
+    "id": "living_rug",
+    "fits": "rug",
+    "room": "living",
+    "label": "The living room floor",
+    "look": [
+     240,
+     76
+    ],
+    "rug": [
+     226,
+     64,
+     108,
+     56
+    ],
+    "color": [
+     0.66,
+     0.24,
+     0.2
+    ],
+    "area": [
+     226,
+     64,
+     108,
+     56
+    ]
+   },
+   {
+    "id": "living_lamp",
+    "fits": "lamp",
+    "room": "living",
+    "label": "By the couch",
+    "look": [
+     232,
+     150
+    ],
+    "pieces": [
+     {
+      "at": [
+       236,
+       142
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     229.0,
+     128,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "living_plant",
+    "fits": "plant",
+    "room": "living",
+    "label": "The living room corner",
+    "look": [
+     352,
+     160
+    ],
+    "pieces": [
+     {
+      "at": [
+       358,
+       150
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     351.0,
+     136,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "living_wall_left",
+    "fits": "wall",
+    "room": "living",
+    "label": "The wall by the tank",
+    "look": [
+     200,
+     44
+    ],
+    "wall": {
+     "x0": 214,
+     "x1": 238
+    },
+    "plain": "painting",
+    "area": [
+     210,
+     -46,
+     32,
+     28
+    ]
+   },
+   {
+    "id": "living_wall_right",
+    "fits": "wall",
+    "room": "living",
+    "label": "The wall by the hearth",
+    "look": [
+     322,
+     40
+    ],
+    "wall": {
+     "x0": 312,
+     "x1": 334
+    },
+    "plain": "small_painting",
+    "area": [
+     309,
+     -46,
+     28,
+     26
+    ]
+   },
+   {
+    "id": "bed",
+    "fits": "bed",
+    "room": "bedroom",
+    "label": "The bed",
+    "look": [
+     420,
+     92
+    ],
+    "pieces": [
+     {
+      "at": [
+       456,
+       86
+      ],
+      "w": 64
+     }
+    ],
+    "solid": [
+     [
+      424,
+      8,
+      64,
+      76
+     ]
+    ],
+    "seats": [
+     {
+      "at": [
+       456,
+       87
+      ],
+      "face": [
+       0,
+       -1
+      ],
+      "off": [
+       412,
+       80
+      ],
+      "pose": "lie",
+      "pose_lift": 30
+     }
+    ],
+    "area": [
+     424,
+     10,
+     64,
+     76
+    ]
+   },
+   {
+    "id": "bedroom_nightstands",
+    "fits": "nightstands",
+    "room": "bedroom",
+    "label": "Beside the bed",
+    "look": [
+     413,
+     36
+    ],
+    "pieces": [
+     {
+      "at": [
+       413,
+       26
+      ],
+      "w": 18
+     },
+     {
+      "at": [
+       499,
+       26
+      ],
+      "w": 18
+     }
+    ],
+    "solid": [
+     [
+      404,
+      10,
+      18,
+      16
+     ],
+     [
+      490,
+      10,
+      18,
+      16
+     ]
+    ],
+    "seats": [],
+    "area": [
+     404.0,
+     12,
+     104.0,
+     14
+    ]
+   },
+   {
+    "id": "bedroom_wardrobe",
+    "fits": "wardrobe",
+    "room": "bedroom",
+    "label": "The bedroom corner",
+    "look": [
+     526,
+     34
+    ],
+    "pieces": [
+     {
+      "at": [
+       530,
+       24
+      ],
+      "w": 36
+     }
+    ],
+    "solid": [
+     [
+      512,
+      8,
+      36,
+      16
+     ]
+    ],
+    "seats": [],
+    "area": [
+     512.0,
+     10,
+     36.0,
+     14
+    ]
+   },
+   {
+    "id": "bedroom_rug",
+    "fits": "rug",
+    "room": "bedroom",
+    "label": "The bedroom floor",
+    "look": [
+     426,
+     140
+    ],
+    "rug": [
+     432,
+     112,
+     76,
+     54
+    ],
+    "color": [
+     0.3,
+     0.42,
+     0.62
+    ],
+    "area": [
+     432,
+     112,
+     76,
+     54
+    ]
+   },
+   {
+    "id": "bedroom_plant",
+    "fits": "plant",
+    "room": "bedroom",
+    "label": "The far corner",
+    "look": [
+     514,
+     196
+    ],
+    "pieces": [
+     {
+      "at": [
+       510,
+       204
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     503.0,
+     190,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "bedroom_plant_door",
+    "fits": "plant",
+    "room": "bedroom",
+    "label": "The front corner",
+    "look": [
+     386,
+     196
+    ],
+    "pieces": [
+     {
+      "at": [
+       386,
+       204
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     379.0,
+     190,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "bedroom_lamp",
+    "fits": "lamp",
+    "room": "bedroom",
+    "label": "By the bedroom door",
+    "look": [
+     390,
+     80
+    ],
+    "pieces": [
+     {
+      "at": [
+       390,
+       70
+      ],
+      "w": 14
+     }
+    ],
+    "solid": [],
+    "seats": [],
+    "area": [
+     383.0,
+     56,
+     14.0,
+     14
+    ]
+   },
+   {
+    "id": "bedroom_wall",
+    "fits": "wall",
+    "room": "bedroom",
+    "label": "The bedroom wall",
+    "look": [
+     390,
+     40
+    ],
+    "wall": {
+     "x0": 380,
+     "x1": 400
+    },
+    "plain": "picture",
+    "area": [
+     376,
+     -46,
+     28,
+     26
+    ]
+   },
+   {
+    "id": "bedroom_window",
+    "fits": "window",
+    "room": "bedroom",
+    "label": "The bedroom window",
+    "look": [
+     412,
+     58
+    ],
+    "wall": {
+     "x0": 436,
+     "x1": 476
+    },
+    "area": [
+     430,
+     -46,
+     52,
+     36
+    ]
+   },
+   {
+    "id": "glass_garden",
+    "fits": "glass_garden",
+    "room": "bedroom",
+    "label": "A quiet place",
+    "look": [
+     496,
+     170
+    ],
+    "pieces": [
+     {
+      "at": [
+       505,
+       160
+      ],
+      "w": 34
+     }
+    ],
+    "solid": [
+     [
+      490,
+      146,
+      30,
+      14
+     ]
+    ],
+    "seats": [],
+    "area": [
+     488.0,
+     146,
+     34.0,
+     14
+    ]
+   },
+   {
+    "id": "tank",
+    "fits": "tank",
+    "room": "living",
+    "label": "The fish tank",
+    "look": [
+     224,
+     40
+    ],
+    "pieces": [],
+    "solid": [],
+    "seats": [],
+    "area": [
+     199,
+     10,
+     50,
+     20
+    ]
+   },
+   {
+    "id": "garden_1",
+    "fits": "garden",
+    "room": "garden",
+    "label": "West of the door, far",
+    "look": [
+     150,
+     258
+    ],
+    "pieces": [
+     {
+      "at": [
+       150,
+       248
+      ],
+      "w": 22
+     }
+    ],
+    "solid": [
+     [
+      141,
+      240,
+      18,
+      9
+     ]
+    ],
+    "seats": [],
+    "area": [
+     139.0,
+     234,
+     22.0,
+     14
+    ]
+   },
+   {
+    "id": "garden_2",
+    "fits": "garden",
+    "room": "garden",
+    "label": "West of the door",
+    "look": [
+     214,
+     262
+    ],
+    "pieces": [
+     {
+      "at": [
+       214,
+       252
+      ],
+      "w": 22
+     }
+    ],
+    "solid": [
+     [
+      205,
+      244,
+      18,
+      9
+     ]
+    ],
+    "seats": [],
+    "area": [
+     203.0,
+     238,
+     22.0,
+     14
+    ]
+   },
+   {
+    "id": "garden_3",
+    "fits": "garden",
+    "room": "garden",
+    "label": "East of the door",
+    "look": [
+     346,
+     262
+    ],
+    "pieces": [
+     {
+      "at": [
+       346,
+       252
+      ],
+      "w": 22
+     }
+    ],
+    "solid": [
+     [
+      337,
+      244,
+      18,
+      9
+     ]
+    ],
+    "seats": [],
+    "area": [
+     335.0,
+     238,
+     22.0,
+     14
+    ]
+   },
+   {
+    "id": "garden_4",
+    "fits": "garden",
+    "room": "garden",
+    "label": "East of the door, far",
+    "look": [
+     410,
+     258
+    ],
+    "pieces": [
+     {
+      "at": [
+       410,
+       248
+      ],
+      "w": 22
+     }
+    ],
+    "solid": [
+     [
+      401,
+      240,
+      18,
+      9
+     ]
+    ],
+    "seats": [],
+    "area": [
+     399.0,
+     234,
+     22.0,
+     14
+    ]
+   }
   ],
   "display_spots": [
    [
@@ -2020,21 +2820,6 @@
     "kind": "pots",
     "x0": 128,
     "x1": 158
-   },
-   {
-    "kind": "painting",
-    "x0": 214,
-    "x1": 238
-   },
-   {
-    "kind": "small_painting",
-    "x0": 314,
-    "x1": 332
-   },
-   {
-    "kind": "picture",
-    "x0": 380,
-    "x1": 400
    },
    {
     "kind": "window",

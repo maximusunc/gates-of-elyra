@@ -53,14 +53,18 @@
       ]
     },
     {
-      "id": "clothes", "label": "Clothes",
+      "id": "clothes", "label": "Clothes", "more": "More at the tailor's and the hatter's, in the Bazaar.",
       "sections": [
+        { "type": "tiles", "field": "hat", "label": "Hat", "crop": "head", "owned": "hat",
+          "names": { "": "None", "straw": "Straw", "beanie": "Beanie", "cap": "Cap", "beret": "Beret", "witch": "Witch", "flowers": "Flowers", "turban": "Turban" } },
+        { "type": "colour", "field": "hat_color", "label": "Hat colour", "owned": "hat",
+          "swatches": ["#d9b46a", "#8a5a3c", "#c9603d", "#6f9a4e", "#3f8c86", "#4f6a8a", "#4b3a66", "#d77a9a"] },
         { "type": "tiles", "field": "top", "label": "Top", "crop": "full",
-          "names": { "sweater": "Sweater", "tee": "Tee", "coat": "Coat", "dress": "Dress", "overalls": "Overalls" } },
+          "names": { "sweater": "Sweater", "tee": "Tee", "coat": "Coat", "dress": "Dress", "overalls": "Overalls", "robe": "Robe", "cape": "Cape", "poncho": "Poncho", "waistcoat": "Waistcoat" } },
         { "type": "colour", "field": "top_color", "label": "Top colour",
           "swatches": ["#c9603d", "#e2a23b", "#6f9a4e", "#3f8c86", "#4f6a8a", "#7b5aa6", "#d77a9a", "#e9e2d0"] },
         { "type": "tiles", "field": "bottom", "label": "Bottom", "crop": "lower",
-          "names": { "trousers": "Trousers", "shorts": "Shorts", "none": "None" } },
+          "names": { "trousers": "Trousers", "shorts": "Shorts", "none": "None", "skirt": "Skirt", "baggy": "Baggy" } },
         { "type": "colour", "field": "bottom_color", "label": "Bottom colour",
           "swatches": ["#4f6a8a", "#2f3a4a", "#6b4630", "#8a8f5a", "#c9603d", "#3f8c86", "#a7a2b8", "#e9e2d0"] },
         { "type": "colour", "field": "shoes", "label": "Shoes",

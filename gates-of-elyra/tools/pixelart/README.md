@@ -280,14 +280,14 @@ Two ways to author, both producing the same base/tint pair:
 
 Animated props keep their motion procedural in WorldArt and only bake the still part: the
 flame **vessels** (torch/ember/brazier) blit their bowl/bracket then draw the flame; the
-**shopkeeper** blits with a `lift` for the idle bob; the **carving** blits then draws its
+**carving** blits then draws its
 catch-light. These are listed in WorldArt's `_PROP_OVERLAY`.
 
 These feed `tools/gen_props.py`, which bakes `assets/sprites/prop_<name>_base.png` (+ `_tint`)
 with `.import` sidecars. The game uses a prop the moment its type is in `data/art.json`'s
 `entities.props.types`; drop a type from that list (or delete the file) and it falls back to
 that prop's procedural drawing. Everything is bottom-anchored (feet on the prop's ground point,
-like the trees). `rock` and `stall` are intentionally still procedural (multi-state / animated).
+like the trees). `rock` is intentionally still procedural (multi-state / animated).
 
 ### Reshape or recolor the maze hedges (`hedge.py`)
 Like water, a hedge is a SURFACE, not a silhouette, so its unit is one SEAMLESS tile the client

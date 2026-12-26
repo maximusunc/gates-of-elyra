@@ -50,12 +50,12 @@ func _fill() -> void:
 		note("\"I'm on it! It's going up in the north of your glade. About %d minute%s, and it's yours: go and watch, if you like.\"" % [maxi(mins, 1), "" if mins == 1 else "s"], _list)
 		return
 	if state == "built":
-		note("\"Your house is finished. I hope you love it. Everything you've found has moved in with you.\"", _list)
+		note("\"Your house is finished. I hope you love it. It's yours to furnish, and everything you've found has moved in with you.\"", _list)
 		return
 	var wood_need := int(st.get("wood", 100))
 	var coins_need := int(st.get("coins", 300))
 	var wood := _have("wood")
-	note("\"Bring me %d pieces of wood and %d coins, and I'll build you a house at home: a kitchen, a living room with a fire, a bedroom, and room for everything you've found.\"" % [wood_need, coins_need], _list)
+	note("\"Bring me %d pieces of wood and %d coins, and I'll build you a house at home: a kitchen, a living room with a fire, a bedroom, and room for everything you've found. It comes empty but for that, for you to furnish.\"" % [wood_need, coins_need], _list)
 	var needs := VBoxContainer.new()
 	needs.add_theme_constant_override("separation", 2)
 	var wl := HBoxContainer.new()
@@ -103,6 +103,6 @@ func _on_refused(reason: String) -> void:
 		"have_house":
 			host.show_hint("\"You've already got a house! One's plenty.\"")
 		"not_at_carpenter":
-			host.show_hint("Step up to the carpenter's stall.")
+			host.show_hint("Step up to the carpenter's shop.")
 		_:
 			host.show_hint("\"Hm, something's off. Try again?\"")

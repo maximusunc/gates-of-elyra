@@ -66,7 +66,7 @@ defmodule Server.Homes do
   @spec set_tank(Ecto.UUID.t(), [integer()]) :: Home.t()
   def set_tank(owner_id, fish) when is_list(fish), do: upsert(owner_id, tank: fish)
 
-  @doc "Store the home's house record (`%{\"started_at\" => unix_ms}`). Only Server.House calls this."
+  @doc "Store the home's house record (`%{\"started_at\" => unix_ms, \"placed\" => ...}`). Server.House and Server.Furnish only."
   @spec set_house(Ecto.UUID.t(), map()) :: Home.t()
   def set_house(owner_id, house) when is_map(house), do: upsert(owner_id, house: house)
 
@@ -79,6 +79,8 @@ defmodule Server.Homes do
       (Friends.friends?(visitor, owner) or HomePasses.valid?(owner, visitor))
   end
 
+  # Only the columns being changed are written, so one change can't put another's old value back (what stands in a
+  # house is on `house`, and must never be overwritten by, say, the resident's look being saved).
   defp upsert(owner_id, changes) do
     home = get(owner_id)
     attrs = Map.merge(Map.take(home, [:closed, :keepsakes, :spots, :resident, :tank, :house]), Map.new(changes))
@@ -86,7 +88,7 @@ defmodule Server.Homes do
 
     Repo.insert!(
       struct(Home, Map.merge(attrs, %{owner_id: owner_id, inserted_at: home.inserted_at || now, updated_at: now})),
-      on_conflict: {:replace, [:closed, :keepsakes, :spots, :resident, :tank, :house, :updated_at]},
+      on_conflict: {:replace, Keyword.keys(changes) ++ [:updated_at]},
       conflict_target: :owner_id
     )
   end

@@ -34,7 +34,7 @@ defmodule Server.HomeHouseTest do
       spots: Keyword.get(opts, :spots, 3),
       keepsakes: Keyword.get(opts, :keepsakes, []),
       cards: cards,
-      house: if(house_state == :none, do: nil, else: %{"started_at" => @t0}),
+      house: if(house_state == :none, do: nil, else: Map.merge(%{"started_at" => @t0}, Keyword.get(opts, :house, %{}))),
       now: now
     })
   end
@@ -106,13 +106,19 @@ defmodule Server.HomeHouseTest do
 
   test "built: furniture walls in, rugs and shelves go down, and every find moves inside" do
     cards = [{"a", @card}, {"b", @card}, {"c", @card}]
-    c = core(:built, keepsakes: ["b"], cards: cards)
+    id = &Server.Catalog.id/1
+    furnished = %{"bed" => id.("home_bed"), "living_couch" => id.("home_couch"), "living_rug" => id.("home_rug")}
+    c = core(:built, keepsakes: ["b"], cards: cards, house: %{"placed" => furnished})
     t = template()["house"]
     h = house(c)
     [hx, hy, w, d] = h["rect"]
     assert h["house"]["state"] == "built"
-    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"])
-    assert length(c["plates"]) == length(t["floors"]) + length(t["built_plates"])
+    solids = t["spots"] |> Enum.filter(&furnished[&1["id"]]) |> Enum.flat_map(&Map.get(&1, "solid", []))
+    assert length(solids) == 2
+    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"]) + length(solids)
+    assert length(c["plates"]) == length(t["floors"]) + 1 + length(t["built_plates"])
+    assert map_size(h["house"]["placed"]) == 3
+    assert h["house"]["placed"]["bed"]["key"] == "home_bed"
 
     inside = fn [px, py] -> px > hx and px < hx + w and py > hy and py < hy + d end
     [k] = Enum.filter(c["props"], &Map.has_key?(&1, "keepsake"))
@@ -130,6 +136,44 @@ defmodule Server.HomeHouseTest do
     assert Enum.map(curios, & &1["curio"]) == ["c", "a"]
     assert Enum.all?(curios, &inside.(&1["position"]))
     assert Enum.all?(curios, &(&1["interactive"] and &1["lore"] == "Ours."))
+  end
+
+  test "a new house starts empty: fixtures and what holds your finds, nothing else walled in" do
+    c = HomeWorld.build_core(template(), %{house: %{"started_at" => @t0, "placed" => %{}}, now: @t0 + 10_000_000, cards: [{"a", @card}]})
+    t = template()["house"]
+    h = house(c)
+    assert h["house"]["placed"] == %{}
+    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"])
+    assert Enum.map(h["house"]["furniture"], & &1["kind"]) |> Enum.sort() == ~w(cabinet counter fireplace stove)
+    refute Enum.any?(c["plates"], &(&1["kind"] == "rug"))
+    assert c["home"]["tank_capacity"] == 3
+    assert Enum.any?(c["props"], &Map.has_key?(&1, "curio"))
+  end
+
+  test "what stands in a spot walls in only there, rugs are laid, and a great tank holds six" do
+    id = &Server.Catalog.id/1
+    placed = %{"bed" => id.("bed_canopy"), "living_rug" => id.("rug_stars"), "tank" => id.("tank_big"), "garden_1" => id.("birdbath")}
+    c = HomeWorld.build_core(template(), %{house: %{"started_at" => @t0, "placed" => placed}, now: @t0 + 10_000_000})
+    t = template()["house"]
+    h = house(c)
+    spot_solids = t["spots"] |> Enum.filter(&placed[&1["id"]]) |> Enum.flat_map(&Map.get(&1, "solid", []))
+    assert length(spot_solids) == 2
+    assert length(h["solid_rects"]) == length(t["walls"]) + length(t["furniture_solids"]) + 2
+    assert [%{"style" => "rug_stars"}] = Enum.filter(c["plates"], &(&1["kind"] == "rug"))
+    assert c["home"]["tank_capacity"] == 6
+  end
+
+  test "no garden spot has anything of the glade's standing in it" do
+    cards = for q <- ~w(glowing watery green old warm wild quiet odd), i <- 1..3, do: {"#{q}#{i}", put_in(@card, ["qualities"], [q])}
+    c = core(:built, spots: 7, cards: cards)
+    things =
+      Enum.map(c["props"], & &1["position"]) ++ (c["trees"] || []) ++
+        Enum.map(c["landmarks"] || [], & &1["position"]) ++ Enum.map(c["ponds"] || [], & &1["center"])
+
+    for s <- house(c)["house"]["spots"], s["room"] == "garden" do
+      [x, y, w, d] = s["area"]
+      for [px, py | _] <- things, do: refute(px > x - 6 and px < x + w + 6 and py > y - 6 and py < y + d + 12, "#{s["id"]}")
+    end
   end
 
   test "built in a big glade: the house stays by the pond, and the glade already holds it" do

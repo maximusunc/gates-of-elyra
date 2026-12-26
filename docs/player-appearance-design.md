@@ -281,9 +281,9 @@ drawing described below was removed the same day (it's in the git history); only
     the sheet blends with no dark rim, `rig_unpremul.gdshader`). Nothing is read back to the CPU. Once whole, the
     poses' triangles and the drawing viewport are freed: a sheet in use is one texture (~0.85 MB for a smooth one,
     ~0.2 MB for Pixel); up to 12 unused ones are kept for whoever comes back;
-  - the game's own people (the Bazaar's walkers, keepers, shoppers and pedlar, the carpenter; `tools/rig_people.py`)
-    are baked into PNGs ahead (`tests/bake_npc_sheets.gd` writes `assets/sprites/rig_baked/`, ~1.1 MB for 92 sheets)
-    and loaded, never built, so the Bazaar costs nothing to dress.
+  - the game's own people (the carpenter, Lingerlong's bartenders; until 2026-12-26 the old Bazaar's people too; `tools/rig_people.py`)
+    are baked into PNGs ahead (`tests/bake_npc_sheets.gd` writes `assets/sprites/rig_baked/`, 4 sheets)
+    and loaded, never built.
   - Measured (`tests/perf_crowd.gd`, every bot its own look, desktop under a software renderer): once the sheets are
     built, a crowd of 50 costs the same script time as the old wardrobe did (~4.6 ms a frame).
 - **Seats** needed no retuning: the sitting and lying columns are placed where the old sheets had them (a seated

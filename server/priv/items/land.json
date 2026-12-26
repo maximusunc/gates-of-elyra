@@ -1,0 +1,27 @@
+{
+  "about": "Net, hammer and spade, and what they find. Ids 2020-2059.",
+  "items": [
+    {"id": 2020, "key": "net", "name": "Butterfly Net", "category": "tool", "color": [0.91, 0.89, 0.78], "desc": "Creep up slowly, wait for it to settle, then swing.", "use": "net", "stackable": false},
+    {"id": 2021, "key": "hammer", "name": "Stone Hammer", "category": "tool", "color": [0.55, 0.56, 0.59], "desc": "Tap in time with the ring of the last tap.", "use": "hammer", "stackable": false},
+    {"id": 2022, "key": "spade", "name": "Little Spade", "category": "tool", "color": [0.49, 0.56, 0.42], "desc": "Your companion will show you where.", "use": "spade", "stackable": false},
+    {"id": 2030, "key": "wing_blue", "name": "Meadow Blue", "category": "wing", "color": [0.42, 0.65, 0.88], "desc": "The blue of a good morning.", "sell": 2, "stackable": true, "source": "net"},
+    {"id": 2031, "key": "wing_moth", "name": "Dusk Moth", "category": "wing", "color": [0.73, 0.63, 0.48], "desc": "Soft as flour. Out in the evening.", "sell": 2, "stackable": true, "source": "net"},
+    {"id": 2032, "key": "wing_dragonfly", "name": "Reed Dragonfly", "category": "wing", "color": [0.31, 0.71, 0.6], "desc": "Never far from water.", "sell": 3, "stackable": true, "source": "net"},
+    {"id": 2033, "key": "wing_light", "name": "Drifting Light", "category": "wing", "color": [1.0, 0.94, 0.69], "desc": "Not quite an insect. It hums.", "sell": 3, "stackable": true, "source": "net"},
+    {"id": 2036, "key": "wing_moonlace", "name": "Moonlace", "category": "rare_wing", "color": [0.85, 0.86, 1.0], "desc": "White lace wings, with a moon on each.", "stackable": true, "source": "net"},
+    {"id": 2037, "key": "wing_sungold", "name": "Sungold", "category": "rare_wing", "color": [1.0, 0.76, 0.24], "desc": "It lands only on warm stone.", "stackable": true, "source": "net"},
+    {"id": 2038, "key": "wing_glasswing", "name": "Glasswing", "category": "rare_wing", "color": [0.75, 0.93, 0.9], "desc": "You see the flower through it before you see it.", "stackable": true, "source": "net"},
+    {"id": 2039, "key": "loose_letter", "name": "Loose Letter", "category": "material", "color": [0.8, 0.86, 0.55], "desc": "It fell off a word in Glyphfall.", "sell": 2, "stackable": true, "source": "net"},
+    {"id": 2040, "key": "clay", "name": "Lump of Clay", "category": "material", "color": [0.73, 0.47, 0.35], "desc": "Cool, heavy, and good for pots.", "sell": 2, "stackable": true, "source": "hammer"},
+    {"id": 2041, "key": "geode", "name": "Geode", "category": "material", "color": [0.56, 0.54, 0.58], "desc": "Nobody knows what is inside. The tinker can crack it.", "sell": 5, "stackable": true, "source": "hammer"},
+    {"id": 2042, "key": "loose_brick", "name": "Loose Brick", "category": "material", "color": [0.88, 0.31, 0.24], "desc": "It clicks onto things.", "sell": 2, "stackable": true, "source": "hammer"},
+    {"id": 2043, "key": "crystal_plum", "name": "Plum Crystal", "category": "material", "color": [0.6, 0.36, 0.78], "desc": "Deep purple, right to the middle.", "sell": 12, "stackable": true, "source": "shop:tinker"},
+    {"id": 2044, "key": "crystal_ember", "name": "Ember Crystal", "category": "material", "color": [0.94, 0.46, 0.23], "desc": "It looks warm. It is not.", "sell": 12, "stackable": true, "source": "shop:tinker"},
+    {"id": 2045, "key": "crystal_sea", "name": "Sea Crystal", "category": "material", "color": [0.28, 0.72, 0.69], "desc": "Hold it up and everything is under water.", "sell": 12, "stackable": true, "source": "shop:tinker"},
+    {"id": 2046, "key": "bulb", "name": "Flower Bulb", "category": "material", "color": [0.79, 0.63, 0.42], "desc": "Asleep. Give it a pot and some patience.", "sell": 2, "stackable": true, "source": "spade"},
+    {"id": 2047, "key": "old_coin", "name": "Old Coin", "category": "material", "color": [0.78, 0.63, 0.25], "desc": "From before anyone counted.", "sell": 5, "stackable": true, "source": "spade"},
+    {"id": 2048, "key": "button", "name": "Lost Button", "category": "material", "color": [0.31, 0.53, 0.72], "desc": "Someone has been looking for this.", "sell": 1, "stackable": true, "source": "spade"},
+    {"id": 2049, "key": "pot_shard", "name": "Pot Shard", "category": "material", "color": [0.77, 0.44, 0.25], "desc": "One piece of somebody else's pot. The potter mends them.", "sell": 1, "stackable": true, "source": "spade"},
+    {"id": 2050, "key": "locket", "name": "Lost Locket", "category": "trinket", "color": [0.88, 0.75, 0.44], "desc": "Two tiny faces inside, both smiling.", "sell": 8, "stackable": true, "source": "spade"}
+  ]
+}

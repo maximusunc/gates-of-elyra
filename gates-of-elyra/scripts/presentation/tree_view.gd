@@ -112,6 +112,50 @@ var _shake_at := -100.0     # an axe's last bite (while a chop takes time)
 var _fall_dir := 1.0
 
 
+# The shears: a plant snipped short (only its foot left, the ends pale) until it grows back.
+var cut := false
+const CUT_KEEP := 0.42        # how much of its picture is left standing
+static var _cut_ends: Dictionary = {}   # texture -> the columns (texture px) a stem is cut across
+
+
+func set_cut(on: bool) -> void:
+	if cut != on:
+		cut = on
+		queue_redraw()
+
+
+func _draw_cut() -> void:
+	var base_y := (8.0 if is_great else 6.0) if foot < 0.0 else foot
+	if PerspectiveView.active == null and shadow_r != 0.0 and tex_scale == 1.0:
+		_draw_shadow(Vector2(0, 4), (18.0 if shadow_r < 0.0 else shadow_r) * 0.6, 0.14)
+	for t: Texture2D in [trunk_tex, canopy_tex if canopy_tex != null else tex]:
+		if t == null:
+			continue
+		var full := t.get_size()
+		var keep := ceilf(full.y * CUT_KEEP)
+		var sz := Vector2(full.x, keep) * tex_scale
+		var at := Vector2(-sz.x * 0.5, base_y - sz.y)
+		draw_texture_rect_region(t, Rect2(at, sz), Rect2(0, full.y - keep, full.x, keep))
+		for x: int in _ends_of(t, int(full.y - keep)):
+			draw_rect(Rect2(at + Vector2(x * tex_scale, -0.5), Vector2(maxf(1.0, tex_scale), 2.0)), Color(0.93, 0.92, 0.70))
+
+
+static func _ends_of(t: Texture2D, row: int) -> PackedInt32Array:
+	if not _cut_ends.has(t):
+		var out := PackedInt32Array()
+		var img := t.get_image()
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			var last := -4
+			for x in img.get_width():
+				if x - last >= 3 and img.get_pixel(x, row).a > 0.6:
+					out.append(x)
+					last = x
+		_cut_ends[t] = out
+	return _cut_ends[t]
+
+
 ## The grove no longer self-animates: with hundreds of trees in a large world (the Ruin's
 ## border ring alone is several hundred), one `_process` + `queue_redraw` per tree every
 ## frame is the bulk of the cost. Scenery now drives a single shared clock and only ticks
@@ -210,6 +254,9 @@ func shake() -> void:
 
 
 func _draw() -> void:
+	if cut and (tex != null or canopy_tex != null):
+		_draw_cut()
+		return
 	if not _card_quads.is_empty():
 		_draw_card_slices()
 		return

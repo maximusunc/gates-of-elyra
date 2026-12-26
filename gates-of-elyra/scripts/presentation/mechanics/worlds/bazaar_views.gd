@@ -1,154 +1,85 @@
 extends RefCounted
-## THE BAZAAR's views for living in the market (docs/worlds/bazaar.md), used by mechanics/worlds/bazaar.gd:
-##   * Goods: what every plain stall has on its counter, today's fresh-in baskets and chalk boards, and the
-##     travellers' pitches with what's set out on them. ONE node in the flat layer, drawn once and again only when the
-##     day or a pitch changes (no per-frame drawing).
+## THE BAZAAR's views for living in the market (docs/worlds/bazaar.md), used by bazaar_market.gd:
+##   * FreshIn: a basket heaped with what's fresh in and a chalk board, in front of a shop, drawn in the Bazaar's own ink line.
+##   * Wares: what a traveller has set out on a pitch's rug.
 ##   * Bubbles: the market's talk, little speech bubbles over whoever is speaking, on a canvas layer of their own
 ##     (screen-sized text, so they read at any zoom). A few at most; each follows its speaker only while it shows.
+##   * PedlarSheet: what's on Nim's barrow today.
+## The first two are drawn once, and again only when what they show changes.
+
+const LINE := Color(0.14, 0.08, 0.15)
 
 
-## The goods on display, the fresh-in baskets and the pitches: a flat drawing over the stalls, redrawn on change.
-class Goods extends Node2D:
-	var stalls: Array = []        # [{ at: Vector2, holder_at: Vector2, goods: String, plain: bool }]
-	var looks: Dictionary = {}    # goods -> { shape, colors: [Color] }
-	var heaps: Dictionary = {}    # goods -> [Color]
-	var fresh: Array = []         # indices into stalls
-	var pitches: Array = []       # [{ at: Vector2, items: [{ key, cat, color }], cloth: Color }]
+## Shapes in the Bazaar's hand: flat colour, one ink line round it.
+class Ink:
+	static func inked(ci: CanvasItem, pts: PackedVector2Array, c: Color) -> void:
+		ci.draw_colored_polygon(pts, c)
+		var ring := pts.duplicate()
+		ring.append(pts[0])
+		ci.draw_polyline(ring, LINE, 0.9, true)
+
+
+	static func ball(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void:
+		ci.draw_circle(at, r + 0.8, LINE, true, -1.0, true)
+		ci.draw_circle(at, r, c * Color(0.78, 0.72, 0.88), true, -1.0, true)
+		ci.draw_circle(at + Vector2(-0.35, -0.4), r * 0.78, c, true, -1.0, true)
+
+
+## What's fresh in at one shop. `side` is which way along the shop the board stands from the basket (-1 west, 1 east).
+class FreshIn extends Node2D:
+	var heap: Array = []        # colours
+	var side := 1.0
 
 	func _draw() -> void:
-		for st in stalls:
-			var look: Dictionary = looks.get(String(st["goods"]), {})
-			if bool(st["plain"]) and not look.is_empty():
-				_draw_goods(st["at"], String(look.get("shape", "")), look.get("colors", []), _seed_of(st["at"]))
-		for i in fresh:
-			if int(i) >= 0 and int(i) < stalls.size():
-				var st: Dictionary = stalls[int(i)]
-				_draw_fresh(st["at"], st["holder_at"], heaps.get(String(st["goods"]), []), _seed_of(st["at"]))
-		for p in pitches:
-			_draw_pitch(p)
-
-	static func _seed_of(at: Vector2) -> int:
-		return int(absf(at.x) * 7.0 + absf(at.y) * 13.0)
-
-	func _draw_goods(p: Vector2, shape: String, colors: Array, seed: int) -> void:
-		if colors.is_empty():
-			return
-		var top := p + Vector2(0, 6)   # the counter's top edge
-		match shape:
-			"pots":
-				for k in 4:
-					var c: Color = colors[(seed + k) % colors.size()]
-					var x := -15.0 + k * 10.0
-					var r := 3.0 + float((seed + k) % 2)
-					draw_circle(top + Vector2(x, -r + 0.5), r, c)
-					draw_rect(Rect2(top + Vector2(x - 1.5, -r * 2.0 - 1.0), Vector2(3, 2)), c.darkened(0.2))
-					draw_rect(Rect2(top + Vector2(x - r * 0.5, -r - 0.5), Vector2(1, 1)), c.lightened(0.5))
-			"bottles":
-				for k in 6:
-					var c: Color = colors[(seed + k) % colors.size()]
-					var x := -16.0 + k * 6.4
-					var h := 4.0 + float((seed + k * 3) % 3)
-					draw_rect(Rect2(top + Vector2(x - 1.5, -h), Vector2(3, h)), Color(c, 0.9))
-					draw_rect(Rect2(top + Vector2(x - 0.5, -h - 2.0), Vector2(1, 2)), c.darkened(0.3))
-					draw_rect(Rect2(top + Vector2(x - 1.0, -h + 1.0), Vector2(1, 1)), Color(1, 1, 1, 0.6))
-			"bolts":
-				for k in 4:
-					var c: Color = colors[(seed + k) % colors.size()]
-					var x := -17.0 + k * 9.0
-					draw_rect(Rect2(top + Vector2(x, -4), Vector2(8, 4)), c)
-					draw_rect(Rect2(top + Vector2(x, -4), Vector2(8, 1)), c.lightened(0.3))
-					draw_rect(Rect2(top + Vector2(x + 7, -4), Vector2(1, 4)), c.darkened(0.35))
-				var c2: Color = colors[(seed + 2) % colors.size()]
-				draw_rect(Rect2(top + Vector2(-12, -7), Vector2(9, 3)), c2.lightened(0.1))
-				draw_rect(Rect2(top + Vector2(4, -7), Vector2(9, 3)), (colors[(seed + 3) % colors.size()] as Color).lightened(0.1))
-			"rolls":
-				for k in 3:
-					var c: Color = colors[(seed + k) % colors.size()]
-					var y := -3.0 - k * 2.5
-					draw_rect(Rect2(top + Vector2(-16 + k * 2, y), Vector2(30 - k * 4, 3)), c)
-					draw_rect(Rect2(top + Vector2(-16 + k * 2, y), Vector2(30 - k * 4, 1)), c.lightened(0.35))
-					for fx in [-17 + k * 2, 14 - k * 2]:
-						draw_rect(Rect2(top + Vector2(fx, y + 0.5), Vector2(1, 2)), Color(0.94, 0.88, 0.74))
-			"lanterns":
-				# hung from the awning's edge, and two set on the counter
-				for k in 4:
-					var c: Color = colors[(seed + k) % colors.size()]
-					var x := -15.0 + k * 10.0
-					var drop := 3.0 + float((seed + k) % 3)
-					draw_line(p + Vector2(x, -10), p + Vector2(x, -10 + drop), Color(0.3, 0.24, 0.18), 1.0)
-					draw_rect(Rect2(p + Vector2(x - 1.5, -10 + drop), Vector2(3, 4)), c)
-					draw_rect(Rect2(p + Vector2(x - 0.5, -9 + drop), Vector2(1, 2)), Color(1.0, 0.94, 0.7))
-				for k in 2:
-					var c: Color = colors[(seed + k + 2) % colors.size()]
-					draw_rect(Rect2(top + Vector2(-8 + k * 12, -5), Vector2(4, 5)), c)
-					draw_rect(Rect2(top + Vector2(-7 + k * 12, -4), Vector2(2, 3)), Color(1.0, 0.92, 0.66))
-
-	## A basket heaped with what's fresh in, on the ground at the stall's lane side, and a little chalk board.
-	func _draw_fresh(stall_at: Vector2, holder_at: Vector2, colors: Array, seed: int) -> void:
-		var d := holder_at - stall_at
-		d = d.normalized() if d.length() > 0.01 else Vector2.DOWN
-		var side := Vector2(-d.y, d.x)
-		var base := stall_at + side * 30.0 + d * 8.0 + Vector2(0, 8)
-		# the basket
-		draw_circle(base + Vector2(0, 3), 7.0, Color(0, 0, 0, 0.18))
-		draw_rect(Rect2(base + Vector2(-7, -3), Vector2(14, 6)), Color(0.60, 0.44, 0.24))
+		draw_set_transform(Vector2(1, 0), 0.0, Vector2(1.0, 0.34))
+		draw_circle(Vector2.ZERO, 11.0, Color(0.20, 0.08, 0.26, 0.30))
+		draw_circle(Vector2(side * 17.0, 0), 7.0, Color(0.20, 0.08, 0.26, 0.30))
+		draw_set_transform(Vector2.ZERO)
+		for k in 7:                  # (heaped behind the rim, the far ones first)
+			var p: Vector2 = [Vector2(-3, -11.5), Vector2(3, -11.5), Vector2(-6.2, -9), Vector2(0, -9.4), Vector2(6.2, -9), Vector2(-3.2, -7.4), Vector2(3.4, -7.4)][k]
+			if not heap.is_empty():
+				inked_ball(p, heap[(k * 2 + int(absf(position.x))) % heap.size()])
+		Ink.inked(self, PackedVector2Array([Vector2(-9, -7), Vector2(9, -7), Vector2(7, 0), Vector2(-7, 0)]), Color("c98f4a"))
+		Ink.inked(self, PackedVector2Array([Vector2(-9.6, -8.4), Vector2(9.6, -8.4), Vector2(9.2, -6), Vector2(-9.2, -6)]), Color("e0b06a"))
+		draw_line(Vector2(-7.6, -3.4), Vector2(7.6, -3.4), Color("8a5630"), 0.7, true)
+		var b := Vector2(side * 17.0, 0)
+		draw_line(b + Vector2(-4, -3), b + Vector2(-5.4, 0), LINE, 1.6, true)
+		draw_line(b + Vector2(4, -3), b + Vector2(5.4, 0), LINE, 1.6, true)
+		Ink.inked(self, PackedVector2Array([b + Vector2(-6, -16), b + Vector2(6, -16), b + Vector2(6.4, -2.6), b + Vector2(-6.4, -2.6)]), Color("b57a45"))
+		Ink.inked(self, PackedVector2Array([b + Vector2(-4.6, -14.6), b + Vector2(4.6, -14.6), b + Vector2(4.9, -4), b + Vector2(-4.9, -4)]), Color("2f3a40"))
 		for k in 3:
-			draw_line(base + Vector2(-7, -2 + k * 2), base + Vector2(7, -2 + k * 2), Color(0.46, 0.32, 0.16), 1.0)
-		# heaped over the rim
-		if not colors.is_empty():
-			var spots := [Vector2(-4, -4), Vector2(0, -5), Vector2(4, -4), Vector2(-2, -7), Vector2(2, -7), Vector2(0, -9)]
-			for k in spots.size():
-				var c: Color = colors[(seed + k) % colors.size()]
-				draw_circle(base + spots[k], 2.2, c)
-				draw_rect(Rect2(base + spots[k] + Vector2(-1, -1.5), Vector2(1, 1)), c.lightened(0.45))
-		# the chalk board, on the other side of the stall's corner
-		var b := stall_at - side * 30.0 + d * 8.0 + Vector2(0, 8)
-		draw_line(b + Vector2(-4, 4), b + Vector2(-5, 7), Color(0.40, 0.28, 0.18), 1.0)
-		draw_line(b + Vector2(4, 4), b + Vector2(5, 7), Color(0.40, 0.28, 0.18), 1.0)
-		draw_rect(Rect2(b + Vector2(-6, -8), Vector2(12, 12)), Color(0.42, 0.30, 0.18))
-		draw_rect(Rect2(b + Vector2(-5, -7), Vector2(10, 10)), Color(0.16, 0.18, 0.17))
-		var chalk := Color(0.94, 0.92, 0.84, 0.9)
-		draw_line(b + Vector2(-3, -5), b + Vector2(3, -5), chalk, 1.0)
-		draw_line(b + Vector2(-3, -2), b + Vector2(1, -2), chalk, 1.0)
-		draw_line(b + Vector2(-3, 1), b + Vector2(2, 1), chalk, 1.0)
-		if not colors.is_empty():
-			draw_rect(Rect2(b + Vector2(2, -3), Vector2(2, 2)), colors[0])
+			draw_line(b + Vector2(-3, -12.4 + k * 2.9), b + Vector2([3.0, 1.0, 2.2][k], -12.4 + k * 2.9), Color("f6ecd2"), 0.8, true)
 
-	func _draw_pitch(pt: Dictionary) -> void:
-		var p: Vector2 = pt["at"]
-		var top := p + Vector2(0, 6)
-		var cloth: Color = pt.get("cloth", Color(0.6, 0.3, 0.3))
-		var items: Array = pt.get("items", [])
-		if items.is_empty():
-			return
-		# a cloth laid over the counter, hanging down its front
-		draw_rect(Rect2(top + Vector2(-21, -1), Vector2(42, 8)), cloth)
-		draw_rect(Rect2(top + Vector2(-21, -1), Vector2(42, 1)), cloth.lightened(0.3))
-		draw_rect(Rect2(top + Vector2(-21, 5), Vector2(42, 1)), cloth.darkened(0.3))
-		for fx in range(-20, 21, 4):
-			draw_rect(Rect2(top + Vector2(fx, 7), Vector2(1, 1)), cloth.lightened(0.2))
-		# what's set out, spaced along it
-		var n := items.size()
-		for k in n:
+	func inked_ball(p: Vector2, c: Color) -> void:
+		Ink.ball(self, p, 2.9, c)
+
+
+## A traveller's things, laid along the rug (`items`: [{ key, cat, color }]), and their mark chalked on the slate.
+class Wares extends Node2D:
+	const STEP := 17.5
+	var items: Array = []
+	var mark := Color.WHITE
+
+	func _draw() -> void:
+		for k in items.size():
 			var it: Dictionary = items[k]
-			var x := (float(k) - float(n - 1) * 0.5) * 10.0
-			var tint := WorldData.to_color(it.get("color", [0.8, 0.8, 0.8]))
-			ItemIcon.draw(self, String(it.get("key", "")), String(it.get("cat", "")), top + Vector2(x, -3), 10.0, tint)
-		# a little slate on the post with the holder's mark
-		var s := p + Vector2(18, -6)
-		draw_rect(Rect2(s + Vector2(-1, -1), Vector2(9, 7)), Color(0.42, 0.30, 0.18))
-		draw_rect(Rect2(s, Vector2(7, 5)), Color(0.16, 0.18, 0.17))
-		draw_line(s + Vector2(1, 2), s + Vector2(6, 2), Color(0.94, 0.92, 0.84, 0.9), 1.0)
-		draw_rect(Rect2(s + Vector2(2, 3), Vector2(3, 1)), cloth.lightened(0.4))
+			var at := Vector2((float(k) - float(items.size() - 1) * 0.5) * STEP, 0)
+			draw_set_transform(at + Vector2(1, 2), 0.0, Vector2(1.0, 0.36))
+			draw_circle(Vector2.ZERO, 7.0, Color(0.20, 0.08, 0.26, 0.30))
+			draw_set_transform(Vector2.ZERO)
+			ItemIcon.draw(self, String(it.get("key", "")), String(it.get("cat", "")), at + Vector2(0, -5), 14.0, WorldData.to_color(it.get("color", [0.8, 0.8, 0.8])))
+		if not items.is_empty():
+			for k in 3:
+				draw_line(Vector2(39.5, -9.0 + k * 2.6), Vector2([46.0, 43.5, 45.0][k], -9.0 + k * 2.6), mark.lightened(0.35), 0.9, true)
 
 
 ## The market's talk: speech bubbles over whoever is speaking, on their own canvas layer.
 class Bubbles extends CanvasLayer:
 	const MAX := 3
-	const LIFT := 34.0
+	const LIFT := 40.0
 	const BG := Color(0.98, 0.94, 0.84, 0.96)
-	const EDGE := Color(0.44, 0.30, 0.18)
-	const INK := Color(0.26, 0.16, 0.10)
+	const EDGE := Color(0.14, 0.08, 0.15)
+	const INK := Color(0.14, 0.08, 0.15)
 
 	var _bubbles: Array = []   # [{ panel: Control, who: Node2D, at: Vector2, until: float }]
 	var _t := 0.0
@@ -158,6 +89,7 @@ class Bubbles extends CanvasLayer:
 
 	## Say `text` over `who` (a node, followed while it shows) or, if null, over the world point `at`, for `secs`.
 	func say(who: Node2D, at: Vector2, text: String, secs: float) -> void:
+		text = text.trim_prefix("“").trim_suffix("”")        # (a bubble says who's speaking already)
 		if text == "":
 			return
 		for b in _bubbles:

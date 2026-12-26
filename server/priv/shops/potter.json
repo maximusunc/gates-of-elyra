@@ -1,0 +1,14 @@
+{
+  "id": "potter", "name": "The Potter", "keeper": "Joss", "trade": "clay",
+  "greeting": "Do not touch the ones on the left. Wet.",
+  "gone": "Gone to look at some mud.",
+  "buys": {"prices": {"clay": 3, "pot_shard": 2, "ur_pebble": 2, "stone": 1}},
+  "entries": [
+    {"id": "home_plant", "makes": "home_plant", "count": 1, "coins": 8, "needs": {"clay": 1}, "line": "The pot is mine. The fern was here already."},
+    {"id": "vase_tall", "makes": "vase_tall", "count": 1, "coins": 25, "needs": {"clay": 3}, "line": "Tall, so be careful."},
+    {"id": "vase_painted", "makes": "vase_painted", "count": 1, "coins": 45, "needs": {"clay": 4, "dye_flower": 3}, "line": "What you dug and what you picked."},
+    {"id": "pot_tree", "makes": "pot_tree", "count": 1, "coins": 50, "needs": {"clay": 4, "bulb": 1}, "line": "Turn it once a week."},
+    {"id": "mended_pot", "makes": "mended_pot", "count": 1, "coins": 20, "needs": {"pot_shard": 5, "gold_fleck": 1}, "line": "It was always going to be better broken."},
+    {"id": "tea_set", "makes": "tea_set", "count": 1, "coins": 40, "needs": {"clay": 4, "ur_pebble": 2}, "line": "The chip is deliberate."}
+  ]
+}

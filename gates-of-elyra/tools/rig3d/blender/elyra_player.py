@@ -13,7 +13,7 @@ slides the face down the head. So the body is stretched by STRETCH, and the face
 higher round the head than they would.
 
 They are made in SKINS, one inside another: the head and hands, the hair, the top, the trousers, the shoes. Each
-is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change. What everyone
+is its own closed surface on the one skeleton, so another haircut or coat is another skin and no other change. The clothes and hats sold in the Bazaar are in elyra_wear.py. What everyone
 has is one object, "body": the head, the hands, the shoes. Every choice of hair, ears, top and bottom is an object of its own,
 named for the look that asks for it ("hair_bun" is worn when a look's hair is "bun"): the game shows the ones it needs
 (PlayerBody.worn) and the rest cost nothing to draw. So are the arms and legs under short sleeves and shorts, which would only
@@ -25,10 +25,12 @@ pose brings the arms down.
 
 import functools
 import math
+import sys
 
 import numpy as np
 
 import elyra_quadruped
+import elyra_wear
 from elyra_quadruped import Body, _bend, _sin, _smooth, _swing_to, roll, tip, turn
 
 U = 1 / 215.0                    # the 2D rig's unit, in the sculptor's metres (which only set how fine it works)
@@ -357,6 +359,8 @@ SKINS = {
 for _name, (_outer, _inner) in EARS.items():
     SKINS["ear_" + _name] = [dict(region=r, shapes=e, weights=_HEAD_ONLY(e), fine=0.7) for r, e in (("ear", _outer), ("ear_in", _inner)) if e]
 
+SKINS.update(elyra_wear.skins(sys.modules[__name__]))
+
 # ------------------------------------------------------------------ the belly (a shape key)
 
 # How far a full belly pushes the body out, by height: (z, to each side, forward). The 2D rig's numbers (its front view
@@ -480,6 +484,7 @@ ROBOT = [("eye." + s, "eye_" + s.lower(), _head(91, k * 38, -4), (3 * U, 8 * U, 
 REGIONS = {"skin": "#eec3a1", "hand": "#eec3a1", "ear": "#eec3a1", "ear_in": "#c99f83", "hair": "#7a4a2e", "knot": "#7a4a2e", "top": "#c9603d", "sleeve": "#c9603d", "bottom": "#4f6a8a",
            "bare": "#eec3a1", "band": "#b4573e", "seam": "#894641", "trim": "#f4e6cc", "bib": "#4f6a8a", "gold": "#f2c65a", "scarf": "#5f8a5a", "beard": "#7a4a2e",
            "mask": "#f2dcc4", "dark": "#33251f", "spike": "#b08a70", "horn": "#f4e6cc", "knob": "#6f9a4e", "patch": "#f4e6cc", "tuft": "#f6e2d0",
+           "hat": "#d9b46a", "hat_fold": "#c29b55", "leaf": "#6f9a4e",
            "shoes": "#6b4630", "eye_l": "#2a2030", "eye_r": "#2a2030", "nose": "#c08a68", "mouth": "#a0583c", "blush_l": "#e8a184", "blush_r": "#e8a184"}
 
 
@@ -502,6 +507,11 @@ class Pose(Body):
             self.set(bone, turn(sway(i * 0.09) * (1 + 0.5 * i)) @ tip(lift[i]))
         for i, bone in enumerate(("brush1", "brush2")):
             self.set(bone, turn(sway(i * 0.12) * 0.8) @ roll(-sway(i * 0.12) * 0.5 * i) @ tip(lift[0] * 0.4))
+        return self.cape()
+
+    def cape(self, out=1.0, sway=0.0):
+        """A cape, if they wear one: out: degrees it flies out behind, from the way the chest faces."""
+        self.set("cape", self.R["chest"] @ turn(sway) @ tip(out))
         return self
 
     def tail_to(self, frame, ways, brush):
@@ -634,7 +644,7 @@ def _walk_body(a, t):
     for s, k in (("L", 1), ("R", -1)):
         back = k * math.cos(2 * math.pi * (t - 0.05))
         b.arm(s, 2 - 24 * back, 9, 14 - 9 * back, 4)
-    return b.tails(lambda late: 7 * _sin(t - 0.1 - late), (3, 5, 8))
+    return b.tails(lambda late: 7 * _sin(t - 0.1 - late), (3, 5, 8)).cape(8 + 4 * math.cos(4 * math.pi * (t - 0.12)), 4 * _sin(t - 0.2))
 
 
 # when in the stride the left leg is furthest forward: well before it lands, at 0. The arms and shoulders keep time with it
@@ -654,7 +664,7 @@ def _run_body(a, t):
     for s, k in (("L", 1), ("R", -1)):
         back = k * fwd                                      # each arm goes with the opposite leg
         b.arm(s, -8 - 40 * back, 13 + 4 * air, 50 - 38 * back, 8 - 8 * back)
-    return b.tails(lambda late: 9 * _sin(t - 0.1 - late), (14 - 4 * air, 24 - 5 * air, 34 - 6 * air))
+    return b.tails(lambda late: 9 * _sin(t - 0.1 - late), (14 - 4 * air, 24 - 5 * air, 34 - 6 * air)).cape(30 - 8 * air, 5 * _sin(t - 0.2))
 
 
 def _leg_down(a, gait, s, t):
@@ -737,6 +747,7 @@ def sit(a, t):
     for s, k in (("L", 1), ("R", -1)):
         b.arm(s, 5, 8, 36, 14)
         b.foot(s, (0.150, k * 25 * U, J["ankle"][2]), splay=8, knee_out=0.10)
+    b.cape(14)                                             # out over the back of the seat
     b.tail_to(np.eye(3), [(-0.68, -0.30, -0.67), (-0.70, -0.62, -0.35), (-0.55, -0.80, 0.23)], [(-0.60, -0.70, 0.10), (-0.10, -0.45, 0.90)])
     return b
 
@@ -791,7 +802,8 @@ class Player(elyra_quadruped.Animal):
             + pair("thigh", "hips", "hip", "knee") + pair("shin", "thigh.", "knee", "ankle")
             + pair("foot", "shin.", "ankle", "ball") + pair("toes", "foot.", "ball", "toe")
             + [("tail1", "hips", _at(-14, 0, 118), _at(-58, -20, 86)), ("tail2", "tail1", _at(-58, -20, 86), _at(-90, -56, 48)), ("tail3", "tail2", _at(-90, -56, 48), _at(-108, -106, 18)),
-               ("brush1", "hips", _at(-14, 0, 116), _at(-64, -42, 126)), ("brush2", "brush1", _at(-64, -42, 126), _at(-54, -80, 232))]
+               ("brush1", "hips", _at(-14, 0, 116), _at(-64, -42, 126)), ("brush2", "brush1", _at(-64, -42, 126), _at(-54, -80, 232)),
+               ("cape", "chest", _at(-28, 0, 206), _at(-40, 0, 70))]
             + [("eye." + s, "head", (eye[0], k * eye[1], eye[2]), (eye[0] + 0.03, k * eye[1], eye[2])) for s, k in (("L", 1), ("R", -1))],
             [("socket.hand", "hand.R", tuple((_shoulder + _ARM * 98 * U) * (1, -1, 1))),
              ("socket.shoulder", "chest", tuple(np.array(J["shoulder"]) * (1, -1, 1) + (-0.06, 0.02, 0.05))),
@@ -818,8 +830,11 @@ class Player(elyra_quadruped.Animal):
     def sculpt(self, what="body"):
         """(vertices, quads) of all of one object's skins, in metres. The other questions below are about the last one."""
         import elyra_sculpt
-        self.skins, pieces = SKINS[what], []
+        self.what, self.skins, pieces = what, SKINS[what], []
         for skin in self.skins:
+            if skin.get("mesh"):                 # made, not sculpted (elyra_wear.py)
+                pieces.append(skin["mesh"]())
+                continue
             shapes, region = skin["shapes"], skin.get("region", "hair")
             points = np.vstack([np.array(s[1])[:, :3] if s[0] == "tube" else np.array([s[1]]) for s, join in shapes if join >= 0])
             fat = max(max(r[3:]) if s[0] == "tube" else max(s[2]) for s, join in shapes if join >= 0 for r in (s[1] if s[0] == "tube" else [()]))
@@ -868,12 +883,19 @@ class Player(elyra_quadruped.Animal):
 
     def shapes(self, verts):
         """The shape keys: name -> where every vertex is with it fully on. The game sets how much."""
+        keys = {}
         dressed = np.isin(self.vert_piece, [i for i, s in enumerate(self.skins) if s.get("belly") or s.get("region") in ("top", "bottom")])
-        if not dressed.any():
-            return {}
-        out = verts.copy()
-        out[dressed] += belly(verts[dressed])
-        return {"belly": out}
+        if dressed.any():
+            out = verts.copy()
+            out[dressed] += belly(verts[dressed])
+            keys["belly"] = out
+        if self.what.startswith(("hair", "kind")):      # in under a hat (elyra_wear.press)
+            for name, how in elyra_wear.PRESSES.items():
+                p = (verts / U - HEAD) / R * 100
+                moved = elyra_wear.press(p, how)
+                if np.abs(moved - p).max() > 0.5:
+                    keys[name] = verts + (moved - p) * R / 100 * U
+        return keys
 
     def weigh(self, sculpt, verts, quads):
         names = [n for n in self.HEAD if n != "root" and not n.startswith("eye")]
@@ -881,6 +903,10 @@ class Player(elyra_quadruped.Animal):
         bones = {n: (self.HEAD[n], self.TAIL[n]) for n in self.HEAD}
         for k, skin in enumerate(self.skins):
             mine = self.vert_piece == k
+            if skin.get("bind"):                 # it says for itself
+                for n, share in skin["bind"](verts[mine]).items():
+                    out[mine, names.index(n)] += share
+                continue
             w, own = sculpt.part_weights(verts[mine], skin["weights"], bones, blend=skin.get("blend", 0.010))
             q = quads[self.quad_piece == k] - np.nonzero(mine)[0][0]
             w = sculpt.even_weights(w, own, verts[mine][:, 1], q, middle=0.03, rounds=10, soft=True)
@@ -894,6 +920,11 @@ class Player(elyra_quadruped.Animal):
                 left = np.clip(0.5 + verts[mine][:, 1] / (24 * U), 0, 1)
                 w *= (1 - go)[:, None]
                 out[mine, names.index("thigh.L")], out[mine, names.index("thigh.R")] = go * left, go * (1 - left)
+                if skin["hem"] < 45:      # down past the knees: below them it goes half with the shin, so a bent leg stays inside
+                    k_ = np.clip((66 * STRETCH * U - verts[mine][:, 2]) / (24 * STRETCH * U), 0, 1) * 0.5
+                    for side in ".L", ".R":
+                        out[mine, names.index("shin" + side)] += out[mine, names.index("thigh" + side)] * k_
+                        out[mine, names.index("thigh" + side)] *= 1 - k_
             for i, n in enumerate(own):
                 out[mine, names.index(n)] += w[:, i]
         if out.shape[1] > 4:                                    # the most the game keeps
@@ -911,8 +942,10 @@ class Player(elyra_quadruped.Animal):
                 other = skin["paint"](c[mine, 0] / U, c[mine, 1] / U, c[mine, 2] / U / STRETCH)
                 r[mine] = np.where(other == None, r[mine], other)      # noqa: E711 (an array)
         s = np.stack([c[:, 0], np.abs(c[:, 1]), c[:, 2]], 1) - _shoulder
-        cloth = np.isin(r, ("top", "band", "trim", "bib")) & np.array([s.get("region") == "top" for s in self.skins])[self.quad_piece]
-        r[cloth & (s @ _ARM > 14 * U) & (s[:, 1] > 0.0) & (_down_the_arm(c)[1] < 24)] = "sleeve"
+        cloth = np.isin(r, ("top", "band", "trim", "bib")) & np.array([s.get("region") == "top" and not s.get("drape") for s in self.skins])[self.quad_piece]
+        arm = (s @ _ARM > 14 * U) & (s[:, 1] > 0.0) & (_down_the_arm(c)[1] < 24)
+        r[cloth & arm] = "sleeve"
+        r[arm & np.array([bool(s.get("shirt")) for s in self.skins])[self.quad_piece]] = "sleeve"
         return r
 
 

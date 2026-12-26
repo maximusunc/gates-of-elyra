@@ -19,6 +19,9 @@ extends Node
 ## A brand-new player (no companion saved on the server yet): the world shows the welcome card, and the
 ## search for their companion begins after it.
 signal needs_creation
+## A friend's screen says what they're doing with an item ({ k: its key, ph, at?, n, c? }; {} when they stop). `avatar` is their
+## PlayerView. ItemsDirector hands it to that item's own director.
+signal peer_using(peer_id: String, avatar: Node2D, using: Dictionary)
 
 const NET_SEND_INTERVAL := 1.0 / 20.0  # how often we broadcast our pair's transforms while they change (~20 Hz)
 const NET_KEEPALIVE := 1.0             # how often we send them anyway while nothing changes
@@ -81,6 +84,8 @@ var _rest := -1
 # What we're doing sitting in our nook (Dozewood's nook activities: "read:<book>", ...), relayed so friends see the book in
 # our hands and our companion lying beside us. "" while we're not (and then not sent at all).
 var _activity := ""
+# What we're doing with an item of the shops (a net swung, a kite let up), relayed so friends see it. {} while nothing.
+var _using: Dictionary = {}
 # A light our companion is carrying in the Ruin ("ember" to the brazier, "flame" to a sconce), relayed so friends see
 # it lit in the dark (EmberGlow on their view of our companion). "" while it carries none (and then not sent at all).
 var _carry := ""
@@ -223,6 +228,8 @@ func _local_identity() -> Dictionary:
 	}
 	if not _fishing.is_empty():
 		out["fishing"] = _fishing
+	if not _using.is_empty():
+		out["using"] = _using
 	if _dream != "":
 		out["dream"] = _dream
 	if _rest >= 0:
@@ -244,6 +251,14 @@ func set_activity(held: String, fishing: Dictionary) -> void:
 		return
 	_held = held
 	_fishing = fishing.duplicate(true)
+	Net.set_local_identity(_local_identity())
+
+
+## What we're doing with an item changed (ItemsDirector.show_using): friends see it. Only sent when it does.
+func set_using(using: Dictionary) -> void:
+	if using == _using:
+		return
+	_using = using.duplicate(true)
 	Net.set_local_identity(_local_identity())
 
 
@@ -335,6 +350,17 @@ func peer_rests() -> Array:
 			var rec: Dictionary = _roster[peer_id]
 			out.append({ "id": String(peer_id), "spot": spot, "c": rec["c"] if bool(rec.get("seen", false)) else null })
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["id"]) < String(b["id"]))
+	return out
+
+
+## Everyone else being drawn, their companions too (Node2Ds): for a world that lights people itself (the Bazaar's lane).
+func drawn_nodes() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for peer_id in _remote_pairs:
+		for who in ["player", "companion"]:
+			var n: Variant = _remote_pairs[peer_id].get(who)
+			if n != null and is_instance_valid(n):
+				out.append(n)
 	return out
 
 
@@ -893,6 +919,22 @@ func _apply_remote_identity(peer_id: String, payload: Dictionary) -> void:
 	if axe != null:
 		axe.visible = held == "axe"
 		axe.set_process(axe.visible)
+	# Anything else from the shops, in their hand; and what they're doing with it.
+	var tool: HeldItemView = pair.get("tool")
+	if tool != null and tool.key != held:
+		tool.queue_free()
+		pair.erase("tool")
+		tool = null
+	if tool == null and HeldItemView.shows(held):
+		tool = HeldItemView.make(held)
+		(pair["player"] as Node).add_child(tool)
+		pair["tool"] = tool
+	var using: Variant = payload.get("using", {})
+	if not (using is Dictionary):
+		using = {}
+	if using != pair.get("using", {}):
+		pair["using"] = using
+		peer_using.emit(peer_id, pair["player"], using)
 
 
 ## A FULL peer's nook activity (their identity's `activity`): what's in their hands (NookActivityFx), and their

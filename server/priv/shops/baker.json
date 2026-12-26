@@ -1,0 +1,15 @@
+{
+  "id": "baker", "name": "The Baker", "keeper": "Auntie Sefa", "trade": "bread",
+  "greeting": "You look thin. Everyone looks thin.",
+  "gone": "Gone to tell someone to eat something.",
+  "buys": {"prices": {"apple": 3, "rb_windfall_apple": 2, "hazelnut": 2, "hz_egg": 3, "ur_seed_cake": 3, "syrup": 5}},
+  "entries": [
+    {"id": "keen_tart", "makes": "keen_tart", "count": 1, "coins": 8, "needs": {"dh_rosehips": 1, "hazelnut": 1}, "line": "Eat it, then look around."},
+    {"id": "strong_loaf", "makes": "strong_loaf", "count": 1, "coins": 8, "needs": {"hz_egg": 1, "hazelnut": 2}, "line": "You could build a wall with it. Do not."},
+    {"id": "honey_buns", "makes": "honey_buns", "count": 1, "coins": 14, "needs": {"syrup": 1, "hz_egg": 1}, "line": "Not for one person. I will know."},
+    {"id": "apple_pie", "makes": "apple_pie", "count": 1, "coins": 14, "needs": {"apple": 2, "hz_egg": 1}, "line": "Cut it properly. Everyone gets the same."},
+    {"id": "strong_loaf_plain", "makes": "strong_loaf", "count": 1, "coins": 15, "needs": {}, "line": "From this morning, nothing to bring."},
+    {"id": "pet_biscuit", "makes": "pet_biscuit", "count": 2, "coins": 4, "needs": {}, "line": "For the one beside you."},
+    {"id": "pet_cream", "makes": "pet_cream", "count": 1, "coins": 6, "needs": {}, "line": "On the house. No, I am joking. Six."}
+  ]
+}

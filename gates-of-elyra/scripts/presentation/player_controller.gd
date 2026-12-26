@@ -8,6 +8,7 @@ extends Node2D
 ## so it works on any layout), and an optional on-screen joystick for touch.
 
 @export var speed := 118.0
+var pace := 1.0                       # how much quicker than usual just now (a spring in your step: EffectsLayer)
 @export var accel := 11.0
 @export var joystick_path: NodePath
 # How fast a REMOTE puppet eases toward its latest received transform. Remote state lands ~20 Hz;
@@ -98,7 +99,7 @@ func look() -> Dictionary:
 ## `style` is for the game's own people, who are all Soft: their sheets are drawn ahead of time (PlayerSheets) and hold only
 ## what they do.
 func apply_look(look: Dictionary, style := "") -> void:
-	var clean := PlayerLook.clean(look)
+	var clean := PlayerLook.drawable(look)
 	var size := "full" if _is_local else ("others" if _size == "" else _size)
 	if style != "":
 		clean["style"] = style
@@ -250,17 +251,18 @@ func _process(delta: float) -> void:
 		spd = float(glide.get("speed", speed))
 		acc = float(glide.get("accel", accel))
 		_coasting = dir.length() < 0.2
-	var desired := dir * spd
+	var desired := dir * spd * pace
 	# Exponential smoothing -> snappy but not robotic. (1 - e^(-k*dt)) is a
 	# framerate-independent lerp weight.
 	velocity = velocity.lerp(desired, 1.0 - exp(-acc * delta))
 	var before := position
-	position += velocity * delta
 	# Keep out of barriers; reconcile velocity to the real (possibly slid) displacement
 	# so facing/walk-cycle reflect what actually happened, not the blocked intent.
 	if _collide:
-		position = Solids.resolve(position, _body_radius, _solids, _bounds, _margin)
+		position = Solids.walk(before, velocity * delta, _body_radius, _solids, _bounds, _margin)
 		velocity = (position - before) / maxf(delta, 0.0001)
+	else:
+		position += velocity * delta
 	# Face where we're heading; hold the last facing when standing still.
 	if velocity.length() > 8.0:
 		_facing = _facing.lerp(velocity.normalized(), 1.0 - exp(-8.0 * delta))

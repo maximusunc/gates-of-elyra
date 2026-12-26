@@ -1,0 +1,11 @@
+{
+  "id": "music", "name": "The Music Maker", "keeper": "Lio", "trade": "music",
+  "greeting": "Everything here gets on with everything else.",
+  "gone": "Heard something. Gone to find it.",
+  "buys": {"prices": {"small_bell": 7, "dh_birch_curl": 2, "hs_song_pebble": 4, "resin": 5}},
+  "entries": [
+    {"id": "whistle", "makes": "whistle", "count": 1, "coins": 30, "needs": {"cog": 1, "small_bell": 1}, "line": "Any hole. Truly, any of them."},
+    {"id": "hand_drum", "makes": "hand_drum", "count": 1, "coins": 40, "needs": {"wood": 4, "fibre": 2}, "line": "Listen first. Then join in."},
+    {"id": "small_harp", "makes": "small_harp", "count": 1, "coins": 90, "needs": {"wood": 6, "resin": 2, "hs_song_pebble": 1}, "line": "It has never played a wrong note. It cannot."}
+  ]
+}

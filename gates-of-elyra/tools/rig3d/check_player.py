@@ -42,6 +42,11 @@ BODIES = {
     "dino": {"kind": "dino", "hair": "none", "ear": "none", "mouth_style": "fang", "skin": "#7fb069", "spots": "#4f8a4a", "top": "dress", "top_color": "#f2c14e", "belly_color": "#f4e6cc", "tail": "dino", "head": 1.05, "horns": "#f4e6cc", "height": 1.15, "legs_len": 1.2},
     "alien": {"kind": "alien", "hair": "none", "ear": "none", "eyes_style": "big", "nose": True, "skin": "#b8a2e0", "beard": "#6b4630", "top": "coat", "belly_color": "#f2c65a", "tail": "stub", "antennae": "#f2c14e", "freckles": True, "height": 0.85},
     "robot": {"kind": "robot", "skin": "#9fb4c4", "top": "overalls", "belly_color": "#7ff0e0", "tail": "dino", "glasses": "#c9603d", "scarf": "#c9603d", "head": 0.9},
+    # what the tailor and the hatter sell (a few worn together)
+    "caped": {"hair": "long", "top": "cape", "top_color": "#a8414f", "bottom": "baggy", "hat": "witch", "hat_color": "#4b3a66"},
+    "robed": {"hair": "curly", "top": "robe", "top_color": "#3f6a8a", "accent": "#f2c65a", "hat": "turban", "hat_color": "#3f8c86"},
+    "poncho": {"kind": "critter", "ear": "cat", "hair": "none", "top": "poncho", "bottom": "skirt", "hat": "straw", "belly_color": "#f4e6cc", "tail": "fluffy"},
+    "vested": {"hair": "braids", "top": "waistcoat", "hat": "flowers", "hat_color": "#d77a9a", "head_shape": "wide"},
 }
 OFF = 24                                   # a pixel differs if it's more than this off (of 255; in Pixel, at all)
 MANY = 0.004                               # ...and this many may

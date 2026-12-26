@@ -471,6 +471,12 @@ func glance_toward(world_pos: Vector2) -> void:
 	_cue("perk")
 
 
+## A little hop where it stands (leaping for a bubble). Presentation only.
+func hop() -> void:
+	_hop_squash = 1.0
+	_cue("hop")
+
+
 ## A small burst of delight at something, presentation only: it turns to look, perks right up and
 ## floats a happy glyph (a world secret just found, say). The brain isn't involved.
 func delight_at(world_pos: Vector2) -> void:
@@ -504,6 +510,18 @@ func listen_toward(world_pos: Vector2, strength: float) -> void:
 	if _listen_t > 0.0:
 		_listen_pos = world_pos
 		_perk = maxf(_perk, float(_cfg.get("listen", {}).get("perk", 0.5)) * _listen_t)
+
+
+## Romp with another companion (or just for joy): a circle round `centre`, if it's free to. See CompanionBrain.play_with.
+func play_with(centre: Vector2, turn: float) -> void:
+	if _is_local and _brain != null:
+		_brain.play_with(centre, turn)
+		_perk = 1.0
+
+
+## In the middle of something you asked of it (a director that would ask more of it waits), or asleep or up on a chair.
+func on_an_order() -> bool:
+	return pending_command() != "" or behavior() in ["come", "pet", "visit", "lead", "guide", "seek"] or is_resting() or is_perched()
 
 
 ## The order the player has just given that the brain has not taken up yet ("come", "pet", ... or "").
@@ -1532,13 +1550,14 @@ func _apply_movement(intent: Dictionary, delta: float) -> void:
 		desired_velocity = Vector2.ZERO
 	velocity = velocity.lerp(desired_velocity, 1.0 - exp(-float(_cfg["accel"]) * delta))
 	var before := position
-	position += velocity * delta
 	# Keep out of barriers. With the nav agent steering around walls this is the last-inch
 	# safety net (residual clearance the grid doesn't model); without it, it's the old
 	# slide-along-obstacles behavior.
 	if _collide:
-		position = Solids.resolve(position, _body_radius, _solids, _bounds, _margin)
+		position = Solids.walk(before, velocity * delta, _body_radius, _solids, _bounds, _margin)
 		velocity = (position - before) / maxf(delta, 0.0001)
+	else:
+		position += velocity * delta
 
 
 func _apply_attention(intent: Dictionary, delta: float) -> void:

@@ -74,8 +74,8 @@ defmodule Server.HouseTest do
     end
   end
 
-  test "the carpenter is at a prop that builds houses" do
-    core = %{"props" => [%{"id" => "c", "position" => [10, 10], "builds" => "house"}]}
+  test "the carpenter is at her shop" do
+    core = %{"shops" => [%{"id" => "carpenter", "at" => [10, 10]}]}
     assert House.at_carpenter?(core, [40, 40])
     refute House.at_carpenter?(core, [400, 400])
     refute House.at_carpenter?(%{}, [10, 10])

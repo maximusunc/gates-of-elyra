@@ -311,6 +311,7 @@ func _build_world(cached: Dictionary) -> void:
 	var bounds_rect := WorldData.bounds_rect(data)
 	_bounds_rect = bounds_rect
 	_camera.set_bounds(bounds_rect)
+	_camera.set_base_zoom(float(data.get("camera_zoom", 1.0)))
 	_presence_dir.set_bounds(bounds_rect)  # so remote puppet positions are clamped to the world
 	_presence_dir.set_crowd(data.get("crowd"))  # who gets drawn in a crowd (SC-2; none = the default budget)
 	_ambient_dir.set_bounds(bounds_rect)  # same clamp for the server-driven ambient pals
@@ -363,12 +364,6 @@ func _build_world(cached: Dictionary) -> void:
 	add_child(_ambient_life)
 	move_child(_ambient_life, _scenery.get_index() + 1)
 	_ambient_life.setup(bounds_rect, _style, _scenery.tree_positions(), float(data.get("atmosphere", {}).get("wind", {}).get("strength", 2.6)))
-	# Whatever's strung overhead (a souk's lights, bunting and lanterns), drawn above everyone.
-	if not data.get("garlands", []).is_empty():
-		var garlands := Garlands.new()
-		garlands.name = "Garlands"
-		add_child(garlands)
-		garlands.setup(data["garlands"])
 	var solids := Solids.build(data, border_pts, ccfg)
 	var body_radius := float(ccfg.get("body_radius", 6.0))
 	var margin := float(ccfg.get("margin", 2.0))
@@ -409,10 +404,6 @@ func _build_world(cached: Dictionary) -> void:
 	_companion.set_ways_out(ways)
 	var form_mood: Variant = data.get("form_mood", {})
 	_companion.set_world_form_mood(form_mood if form_mood is Dictionary else {})
-
-	# The bazaar's colour merchant keeps her bonded companion at her side — spawn it as a stationary
-	# puppet (no-op in worlds without one).
-	_merchant_dir.spawn_npc(data)
 
 	# Ambient pals: spawn the world's set-dressing creatures as puppets the server then drives (no-op in
 	# worlds without an "ambient_pals" block).
@@ -570,7 +561,7 @@ func _create_directors() -> void:
 
 	_merchant_dir = MerchantDirector.new()
 	add_child(_merchant_dir)
-	_merchant_dir.setup(_scenery, _style)
+	_merchant_dir.setup()
 
 	_presence_dir = PresenceDirector.new()
 	add_child(_presence_dir)
@@ -694,6 +685,7 @@ func _create_directors() -> void:
 	add_child(_tank_dir)
 	_tank_dir.setup(self, _companion, _player, _scenery)
 	_house_dir._tank_dir = _tank_dir   # (when the house is finished, the tank moves in)
+	_house_dir._seat_dir = _seat_dir
 
 
 ## THE WORLD KIT (docs/world-kit.md): hand the kit's directors the scene, and add the world's own director if there is
@@ -711,6 +703,10 @@ func _configure_kit(data: Dictionary) -> void:
 	_kit.hangout = _hangout_dir
 	_kit.interactables = _interactables
 	var dirs: Array = [DailyFindDirector.new()]
+	if data.has("shops"):
+		dirs.append(ShopDirector.new())            # the shops (docs/shops-kit.md)
+	var items := ItemsDirector.new()               # and what everything bought there does, in every world
+	dirs.append(items)
 	var path := WORLD_DIRECTORS % String(data.get("world_id", ""))
 	if String(data.get("world_id", "")) != "" and ResourceLoader.exists(path):
 		var script: Script = load(path)
@@ -723,6 +719,8 @@ func _configure_kit(data: Dictionary) -> void:
 		d.configure(data)
 		_kit_dirs.append(d)
 		_fishing_dir.places.append(d)
+	_fishing_dir.items = items
+	_fishing_dir.refresh_held()
 
 
 func _kit_on_entry(entry: Dictionary) -> bool:
@@ -751,6 +749,15 @@ func _clear_understory(spots: Array, clear: Array) -> Array:
 ## Whether a Ruin ward is open (a secret behind the great door asks; see SecretDirector).
 func ward_open(id: String) -> bool:
 	return _ruin.is_ward_open(id)
+
+
+## Something in a shop with a window of its own (ShopPanel; docs/shops-kit.md): the carpenter's house.
+func open_shop_special(what: String) -> void:
+	if what == "house":
+		var carpenter := CarpenterPanel.new()
+		carpenter.host = self
+		carpenter.balance = _merchant_dir.balance()
+		open_sheet(carpenter)
 
 
 ## A world secret was picked up: it no longer prompts, so the cached nearest is stale. (The spot stays
@@ -1051,16 +1058,10 @@ func _setup_contents(data: Dictionary, arrival_id: String) -> void:
 			entry["keepsake"] = String(it["keepsake"])  # a keepsake the companion chose (HomeDirector)
 		if it.has("curio"):
 			entry["curio"] = String(it["curio"])  # a find on a curio shelf in your house (HouseDirector)
-		if String(it.get("builds", "")) == "house":
-			entry["builds"] = "house"  # the carpenter in the bazaar, who builds you a house
 		if it.has("gives"):
 			entry["gives"] = String(it["gives"])  # a prop that hands you an item (the starter rod's post)
-		if it.has("buys"):
-			entry["buys"] = String(it["buys"])  # someone who buys things from you (the bazaar's fishmonger)
 		if bool(it.get("tank", false)):
 			entry["tank"] = true  # the fish tank at home
-		if bool(it.get("crafts", false)):
-			entry["crafts"] = true  # the tinker in the bazaar, who makes things from what you bring
 		if bool(it.get("firefly_jar", false)):
 			entry["firefly_jar"] = true  # a glass jar in a firefly glade (Steamhollow, Underroot)
 		if kind == "secret":
@@ -1606,6 +1607,8 @@ func _gather_gear_items() -> Array:
 			if d.has_method("lit_label") and d.lit_label() != "":
 				items.append({ "id": "lit_room", "label": d.lit_label() })
 		items.append({ "id": "try_one", "label": "Try a trick on me (dev)" })
+		if Net.is_active():
+			items.append({ "id": "stock", "label": "Fill my bag (dev)" })
 		items.append({ "id": "dbg", "label": "Debug readout" })
 	items.append({ "id": "dev_mode", "label": "Developer mode: On (fast bond)" if DevMode.on else "Developer mode: Off" })
 	return items
@@ -1726,6 +1729,7 @@ func _on_gear_item(id: String) -> void:
 			for d in _kit_dirs:
 				if d.has_method("toggle_lit"):
 					d.toggle_lit()
+		"stock": Net.send_item("dev", "stock")
 		"try_one": _show_hint(_companion.try_one_on_you())
 		"dev_mode": DevMode.toggle()
 
@@ -1788,11 +1792,20 @@ func _open_creation() -> void:
 		open_creator(func() -> void: _encounter_dir.held = false), true)
 
 
+## Your look, and putting a new one on (the shops' windows: a thing bought is offered straight away).
+func my_look() -> Dictionary:
+	return _player.look()
+
+
+func wear(look: Dictionary) -> void:
+	_presence_dir.apply_local_look(look)
+
+
 ## The creator screen over everything, starting from the look you have; Done draws you with the new look at
 ## once and sends it to the server (which keeps it and shows it to everyone), then calls `then`.
 func open_creator(then := Callable()) -> void:
 	var screen := CreatorScreen.new()
-	screen.setup(_player.look())
+	screen.setup(_player.look(), Net.look_unlocks())
 	screen.done.connect(func(look: Dictionary) -> void:
 		if look != _player.look():
 			_presence_dir.apply_local_look(look)
@@ -2105,6 +2118,9 @@ func _on_world_tap(screen_pos: Vector2) -> void:
 		return
 	var index := _nearest_interactable_to_point(world)
 	if index < 0:
+		# the shops' toys may want it first (a ball thrown where you tapped, a sparkler's flourish)
+		if _fishing_dir.items != null and _fishing_dir.items.on_tap(world):
+			return
 		_secret_dir.on_ground_tap(world)   # Lanternfold: empty lit ground stands your companion in the shadows
 		return
 	var entry: Dictionary = _interactables[index]
@@ -2349,36 +2365,15 @@ func _try_interact() -> void:
 		_harvest_dir.examine_pickup(entry)
 		return
 	# The curio cabinet in your house: everything you've found.
+	if entry.has("furnish_spot"):
+		_house_dir.furnish.open(String(entry["furnish_spot"]))
+		return
 	if bool(entry.get("house_cabinet", false)):
 		_house_dir.open_cabinet()
 		return
 	# The carpenter at work on your house: how long is left.
 	if bool(entry.get("house_builder", false)):
 		_house_dir.examine_builder()
-		return
-	# The carpenter in the bazaar: open her window to have a house built.
-	if String(entry.get("builds", "")) == "house":
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var carpenter := CarpenterPanel.new()
-		carpenter.host = self
-		carpenter.balance = _merchant_dir.balance()
-		open_sheet(carpenter)
-		return
-	# The tinker: open her window to craft.
-	if bool(entry.get("crafts", false)):
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var tinker := CrafterPanel.new()
-		tinker.host = self
-		tinker.balance = _merchant_dir.balance()
-		open_sheet(tinker)
-		return
-	# The fishmonger: open their window to sell what you've caught.
-	if String(entry.get("buys", "")) == "fish":
-		_companion.notify_interaction(entry["pos"], String(entry["id"]), entry["tags"])
-		var buyer := FishBuyerPanel.new()
-		buyer.host = self
-		buyer.balance = _merchant_dir.balance()
-		open_sheet(buyer)
 		return
 	if String(entry["kind"]) == "secret":
 		_world_art.pulse_interactable(int(entry["render_index"]))

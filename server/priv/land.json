@@ -1,0 +1,35 @@
+{
+  "about": "The net, the hammer and the spade (scripts/world/land_spots.gd and its twin Server.LandSpots). server/priv/land.json is the same file: keep them equal.",
+  "daily_cap": 80,
+  "off": {
+    "net": ["home", "the-ruin", "lingerlong", "bazaar", "clickton", "thimblewick"],
+    "hammer": ["home", "the-ruin", "bazaar", "thimblewick"],
+    "spade": ["home", "the-ruin", "bazaar", "thimblewick", "lingerlong", "clickton", "ohmstead", "loftreach", "ebbmere"]
+  },
+  "net": {
+    "area_per_slot": 250000, "max_slots": 24, "period_ms": 90000, "day_ms": 1200000, "present": 0.8, "rare": 0.04, "lucky": 0.05,
+    "water": 0.12, "dragonfly": 0.6, "off_thing": 30, "keep_from_secret": 180, "edge": 40,
+    "cycle_s": 16.0, "fly_s": 9.0,
+    "reach": 44, "server_reach": 76, "grace_ms": 1500,
+    "startle_radius": 62, "startle_speed": 48, "startle_s": 4.5,
+    "only": { "glyphfall": "loose_letter", "ohmstead": "spark" }
+  },
+  "hammer": {
+    "tree_rocks": ["vale_rock_a", "vale_rock_b", "vale_rocks", "vale_boulder", "gw_boulder", "pillar", "mound"],
+    "prop_rocks": ["snow_rock", "hs_boulder", "hs_hoodoo", "lf_rock", "lr_boulder", "sg_boulder", "eb_rock", "eb_rock_big", "sh_mossrock", "dz_moss_stone", "marsh_stone", "rock", "rubble_pile", "broken_pillar"],
+    "brick_worlds": ["clickton"],
+    "brick_props": ["brick_crates", "brick_barrel", "brick_bollard", "brick_planter"],
+    "keep_from_secret": 150,
+    "reach": 34, "server_slack": 34,
+    "need": 12, "first": 4, "good": 4, "off": 3,
+    "ring_s": 0.9, "window": [0.6, 1.1], "steady_window": [0.4, 1.35], "tap_gap_ms": 280,
+    "rest_ms": 240000, "clay": 0.3, "geode": 0.111, "lucky_geode": 0.17, "second_stone": 0.4
+  },
+  "spade": {
+    "cell": 240, "present": 0.7, "tries": 4, "keep_from_secret": 220,
+    "smell": 220, "scratch": 34, "reach": 24, "server_reach": 40,
+    "stroke_s": 0.6, "strokes": 3, "dig_gap_ms": 1200, "fill_s": 60,
+    "finds": [["bulb", 30], ["button", 25], ["pot_shard", 25], ["old_coin", 17], ["locket", 3]],
+    "lucky_locket": 8
+  }
+}

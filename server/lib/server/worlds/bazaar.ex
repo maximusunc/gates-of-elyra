@@ -1,14 +1,14 @@
 defmodule Server.Worlds.Bazaar do
   @moduledoc """
   THE BAZAAR's own server hook (docs/worlds/bazaar.md, docs/world-kit.md "Your own world director"): the shared parts of
-  living in the market. The spec's `bazaar` block holds the stalls, the pitches and the numbers. Nothing here touches the
-  market's trade (the fishmonger, the tinker, the carpenter, the dye shop and player trading are unchanged).
+  living in the market. The spec's `bazaar` block (tools/bazaar_living.py) holds the shops' cries, the pitches and the numbers.
+  Buying and selling are `Server.Shops`; nothing here touches them.
 
-    * CRYING THE WARES (`cry`): `cry` `{stall}`, standing by a minded stall, calls out for it. Your voice is held
+    * CRYING THE WARES (`cry`): `cry` `{stall}`, standing by a shop whose keeper is in, calls out for it. Your voice is held
       `warm_seconds` (`bz_cry:<stall>:<user_id>`); the more voices held at one stall, the bigger the crowd every screen
       draws there. Broadcasts `cried` `{stall, by, name, criers, left_ms}`. The first cry of a UTC day is thanked with
       `coins` (once a day, ledgered by a fixed correlation id): `cry_paid` `{coins, balance}`. Refusals `cry_refused`
-      `{reason}` ("no_stall", "away", "too_soon").
+      `{reason}` ("no_stall", "away", "keeper_out", "too_soon").
     * THE TRAVELLERS' PITCHES (`pitches`): `pitch_set` `{stall}` at an empty pitch lays out what you carry from other
       worlds (one thing from each, up to `max_items`, chosen here from your real inventory; nothing is taken from you),
       held `hold_seconds` under your name (`bz_pitch:<stall>:<user_id>:<keys>:<name>`); one pitch each, so setting out
@@ -230,6 +230,7 @@ defmodule Server.Worlds.Bazaar do
       st == nil or xy(st["holder_at"]) == nil -> [{:push, "cry_refused", %{reason: "no_stall"}}]
       too_soon?(ctx, :last_cry, @cry_gap_ms) -> [{:push, "cry_refused", %{reason: "too_soon"}}]
       not Server.WorldHook.near?(ctx.pos, xy(st["holder_at"]), num(cfg, "reach", 62) + 24) -> [{:push, "cry_refused", %{reason: "away"}}]
+      Server.KeeperRounds.out?(ctx.core, id, now_ms()) -> [{:push, "cry_refused", %{reason: "keeper_out"}}]
       true ->
         life = warm_ms(cfg, "warm_seconds", 120)
         Lamps.light(ctx.world_id, "bz_cry:#{id}:#{ctx.user_id}", life)

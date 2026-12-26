@@ -130,6 +130,46 @@ defmodule Server.Economy do
     Repo.exists?(from(l in LedgerEntry, where: l.to_user == ^user_id and l.correlation_id == ^correlation_id))
   end
 
+  @doc """
+  What a player has been given today (UTC) from `source` (a tool, by the `context` it grants with): how many `:items` in all,
+  or how many `:times`. From the ledger, so every tool's daily limit counts the same way.
+  """
+  def given_today(user_id, source, count \\ :items) do
+    midnight = DateTime.new!(Date.utc_today(), ~T[00:00:00.000000])
+
+    q =
+      from(l in LedgerEntry,
+        where: l.to_user == ^user_id and l.asset_kind == "item" and l.inserted_at >= ^midnight,
+        where: fragment("?->>'source'", l.context) == ^source
+      )
+
+    case count do
+      :times -> Repo.aggregate(q, :count)
+      :items -> q |> Repo.aggregate(:sum, :amount) |> then(&if(match?(%Decimal{}, &1), do: Decimal.to_integer(&1), else: &1 || 0))
+    end
+  end
+
+  @doc """
+  How many times `source` has paid this user in coins since midnight UTC, and how many seconds ago the last was (nil for
+  never today): `{count, seconds}`. From the ledger, so it holds across worlds, devices and restarts.
+  """
+  @spec rewards_today(uuid(), String.t()) :: {non_neg_integer(), number() | nil}
+  def rewards_today(user_id, source) do
+    now = DateTime.utc_now()
+    midnight = DateTime.new!(DateTime.to_date(now), ~T[00:00:00.000000])
+
+    {n, last} =
+      Repo.one(
+        from(l in LedgerEntry,
+          where: l.to_user == ^user_id and l.txn_type == "reward" and l.asset_kind == "currency" and l.inserted_at >= ^midnight,
+          where: fragment("?->>'source'", l.context) == ^source,
+          select: {count(), max(l.inserted_at)}
+        )
+      )
+
+    {n, last && DateTime.diff(now, last, :millisecond) / 1000}
+  end
+
   @doc "Burn currency from a user's balance (no `to_user`); rolls back if they can't afford it."
   @spec sink_currency(uuid(), String.t(), pos_integer(), keyword()) ::
           {:ok, integer()} | {:error, term()}
@@ -240,14 +280,14 @@ defmodule Server.Economy do
   end
 
   @doc """
-  SELL `quantity` of an item back to the platform (a buyer's stall: the fish buyer in the bazaar), or all of
+  SELL `quantity` of an item back to the platform (`Server.Shops.sell/4`: the Bazaar's shops), or all of
   it with `:all`. In ONE transaction: the user's stacks of it are locked and drawn down (emptied stacks are
   removed), the price is minted to them in its currency, and both moves are ledgered under one
   `correlation_id`.
 
   The price lives in the definition's `base_attributes` (`"sell"`, and `"currency"`, default coins); a def
   with no `"sell"` isn't bought (rare fish, which are for keeping). Only definitions in `categories` (if
-  given) are bought, so a stall buys only what it trades in. Rolls back with nothing moved on an unknown
+  given) are bought, so a stall buys only what it trades in; a shop that pays its own price gives it as `price`. Rolls back with nothing moved on an unknown
   def, one this stall doesn't buy, a bad quantity, or more than the user holds.
 
   Returns `{:ok, %{item_def_id, quantity, coins, balance, left}}`: how many were sold, what they paid, the
@@ -261,7 +301,7 @@ defmodule Server.Economy do
     Repo.transaction(fn ->
       definition = item_definition(item_def_id)
       attrs = (definition && definition.base_attributes) || %{}
-      price = Map.get(attrs, "sell")
+      price = Keyword.get(opts, :price) || Map.get(attrs, "sell")
       currency = Map.get(attrs, "currency", "coins")
 
       cond do

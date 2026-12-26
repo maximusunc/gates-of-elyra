@@ -12,11 +12,9 @@ var _bounds := Rect2()
 var _shore := PackedVector2Array()   # a lake's one authored outline, if it has one (PondShape.outline_in)
 var _ponds: Array = []     # [ { center: Vector2, radius: float, color: Color } ]
 var _river: Dictionary = {}  # { rect: Rect2, color: Color, rim: Color } — a long water band, or empty
-var _vein: Dictionary = {}   # { rect, color, rim, cracks } — the bazaar's sunken DRY riverbed artery, or empty
+var _vein: Dictionary = {}   # { rect, color, rim, cracks } — a dry riverbed (Hollowsong's), or empty
 var _paths: Array = []     # [ { from: Vector2, to: Vector2, color: Color } ]
 var _hedges: Array = []    # [ { a: Vector2, b: Vector2, t: float } ] — the maze's tall hedge walls
-var _walls: Array = []     # [ { a, b, t } ] — a souk's sandstone walls (the Bazaar's lane)
-var _roofs: Array = []     # [ Rect2 ] — the rooftops of the buildings around a souk's lane
 var _plates: Array = []    # [ { rect, kind, color, tex, raised, shimmer } ] — Clickton's flat studded/smooth plates (roads, pavements, water)
 var _unseen := {}          # prop types WorldArt never draws: something else paints them (Clickton's wall-set secret brick)
 var _flowers: Array = []   # [ { pos: Vector2, color: Color, phase: float } ]
@@ -137,7 +135,7 @@ var _prop_foot := {}
 var _prop_float := {}
 # These props still animate (flame/glow), so they blit their baked vessel inside their own
 # draw fn and keep the moving part procedural — they're NOT swapped wholesale like static props.
-const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkeeper": true, "carving": true, "bronze_bell": true }
+const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "carving": true, "bronze_bell": true }
 
 # A glowing world's prop LIGHTS (the "prop_lights" entity in a world's art override): per prop type,
 # a soft halo in the prop's own colour — { radius, y, alpha, motes } — so a bloom, a vein of moss or a
@@ -146,12 +144,6 @@ const _PROP_OVERLAY := { "torch": true, "ember": true, "brazier": true, "shopkee
 var _prop_lights := {}
 # How long a FLARE (a touched glow-plant blazing up, seen by everyone in the world) takes to fade, and
 # how much bigger + brighter its light gets at the peak.
-# The static bake (StaticBake, opted into by a world's "static_bake" art entity): once the souk's walls,
-# roofs and unmoving props have been drawn into textures, the live pass skips them.
-var bake_only := false             # true on the hidden copy that draws into the bake
-var _bake_types := {}              # what the bake copy draws: type -> true
-var _baked_types := {}             # live copy: types already in the baked layer
-var _structure_baked := false      # live copy: walls + roofs are in the baked layer
 const FLARE_FADE := 0.16   # per second → about six seconds of afterglow
 const FLARE_GROW := 2.2
 
@@ -260,8 +252,7 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 		var rrect: Rect2 = _river["rect"]
 		_river["foam"] = _foam_specks([_river_bank(rrect, rrect.position.y, _phase_for(rrect.position)), _river_bank(rrect, rrect.end.y, _phase_for(rrect.end))], rrect.get_center(), [Vector2.DOWN, Vector2.UP])
 
-	# The Vein: the bazaar's sunken DRY riverbed — a long dusty channel band the whole world drains
-	# toward (the navigation spine: "follow the channel and you'll never be lost"). Drawn like the river
+	# The Vein: a sunken DRY riverbed (Hollowsong's), a long dusty channel band. Drawn like the river
 	# but bone-dry — sunken banks, an old high-water rim, cracked mud, and a faint dust "current"
 	# drifting down its centre on the breeze. Cracks are seeded once so they don't shimmer frame to frame.
 	_vein = {}
@@ -308,7 +299,6 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 	_hedges.clear()
 	for h in data.get("hedges", []):
 		_hedges.append({ "a": WorldData.to_vec2(h["from"]), "b": WorldData.to_vec2(h["to"]), "t": float(h.get("thickness", 28.0)) })
-	_parse_structure(data)
 
 	# Flowers carry a per-element wind "phase" (seeded from position) so they don't all
 	# sway in lockstep — the breeze reads as organic, not a metronome.
@@ -328,19 +318,6 @@ func render_world(data: Dictionary, style: ArtStyle = null) -> void:
 	_form_highlights.clear()   # the indices they keyed just went away with the old list
 	for it in data.get("props", []):
 		_interactables.append(_interactable_entry(it))
-
-	# Drop any previous bake, then (if this world opts in) bake its static structure afresh.
-	_baked_types = {}
-	_structure_baked = false
-	for c in get_children():
-		if c.has_meta("static_bake"):
-			c.queue_free()
-	var bake_cfg: Dictionary = _style.entity("static_bake")
-	if bool(bake_cfg.get("enabled", false)):
-		var types := {}
-		for t in bake_cfg.get("types", []):
-			types[String(t)] = true
-		StaticBake.run(self, data, _style, types)
 
 	queue_redraw()
 
@@ -410,6 +387,7 @@ func _parse_plates(data: Dictionary) -> void:
 			"rect": Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])),
 			"kind": kind, "color": WorldData.to_color(pl.get("color", [0.7, 0.7, 0.7])), "tex": tex, "scale": scales.get(kind, 1.0),
 			"raised": kind != "mark" and not HOUSE_PLATES.has(kind), "shimmer": bool(pl.get("shimmer", false)),
+			"style": String(pl.get("style", "")),
 		})
 	if is_inside_tree():
 		bake_house_plates.call_deferred()
@@ -444,7 +422,7 @@ func bake_house_plates() -> void:
 			var r: Rect2 = (pl["rect"] as Rect2).grow_individual(0, 4, 2, 3)
 			box = r if not found else box.merge(r)
 			found = true
-	if not found or bake_only:
+	if not found:
 		return
 	_house_rect = Rect2(box.position.floor(), box.size.ceil())
 	var gen := _house_gen
@@ -452,7 +430,7 @@ func bake_house_plates() -> void:
 	PaintBake.bake(self, _house_rect, func(ci: CanvasItem) -> void:
 		for pl in _plates:
 			if HOUSE_PLATES.has(String(pl["kind"])):
-				_draw_house_plate(ci, String(pl["kind"]), pl["rect"], pl["color"]),
+				_draw_house_plate(ci, String(pl["kind"]), pl["rect"], pl["color"], String(pl.get("style", ""))),
 		func(tex: Texture2D) -> void:
 			if gen == _house_gen:
 				_house_tex = tex
@@ -471,7 +449,7 @@ func _draw_plates(vis: Rect2, cull: bool) -> void:
 		var col: Color = pl["color"]
 		if HOUSE_PLATES.has(String(pl["kind"])):
 			if _house_tex == null:
-				_draw_house_plate(self, String(pl["kind"]), r, col)
+				_draw_house_plate(self, String(pl["kind"]), r, col, String(pl.get("style", "")))
 			continue
 		if bool(pl["shimmer"]):
 			var k := 1.0 + 0.05 * sin(_time * 1.3 + r.position.x * 0.013 + r.position.y * 0.007)
@@ -494,7 +472,10 @@ func _draw_plates(vis: Rect2, cull: bool) -> void:
 
 ## One of a house's plates (see HOUSE_PLATES), in the game's oblique view: flat things are flat, the low
 ## things (a wall's top, a plinth, a chest, a shelf) show their top face and a strip of front face below it.
-func _draw_house_plate(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> void:
+func _draw_house_plate(ci: CanvasItem, kind: String, r: Rect2, col: Color, style := "") -> void:
+	if kind == "rug" and style != "" and style != "home_rug":
+		HousePieces.draw_rug(ci, r, style)   # a rug you bought or made
+		return
 	match kind:
 		"planks":
 			ci.draw_rect(r, col)
@@ -566,17 +547,6 @@ func _draw_house_plate(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> vo
 				ci.draw_rect(Rect2(r.position.x + 2.0, r.end.y - front + 2.0, r.size.x - 4.0, 1.0), col.darkened(0.1))
 
 
-## A souk (the Bazaar): sandstone walls lining its lane, and the rooftops of everything beyond them.
-func _parse_structure(data: Dictionary) -> void:
-	_walls.clear()
-	for w in data.get("walls", []):
-		_walls.append({ "a": WorldData.to_vec2(w["from"]), "b": WorldData.to_vec2(w["to"]), "t": float(w.get("thickness", 30.0)),
-			"face": String(w.get("face", "")) })
-	_roofs.clear()
-	for r in data.get("roofs", []):
-		_roofs.append(Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
-
-
 func _interactable_entry(it: Dictionary) -> Dictionary:
 	return {
 		"pos": WorldData.to_vec2(it["position"]),
@@ -603,64 +573,6 @@ static func _crect(it: Dictionary) -> Rect2:
 	if r is Array and (r as Array).size() == 4:
 		return Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
 	return Rect2()
-
-
-## The hidden copy StaticBake draws into its textures: only the region washes, the walls and roofs,
-## and the props of the baked types (with their contact shadows), frozen at time zero. It builds no
-## ground, runs no _process, and never culls.
-func render_bake(data: Dictionary, style: ArtStyle, types: Dictionary) -> void:
-	bake_only = true
-	set_process(false)
-	_style = style
-	_bounds = WorldData.bounds_rect(data)
-	_bake_types = types
-	_region_tint_alpha = float(data.get("atmosphere", {}).get("region_tint_alpha", 0.12))
-	_region_tints.clear()
-	for r in data.get("regions", []):
-		if r.has("tint"):
-			var rmin := WorldData.to_vec2(r["min"])
-			_region_tints.append({ "rect": Rect2(rmin, WorldData.to_vec2(r["max"]) - rmin), "color": WorldData.to_color(r["tint"]) })
-	_load_prop_sprites()
-	_parse_structure(data)
-	_interactables.clear()
-	_moving_of = -1
-	_warming.clear()
-	for it in data.get("props", []):
-		if types.has(String(it.get("type", ""))) and not it.has("person"):
-			_interactables.append(_interactable_entry(it))
-	queue_redraw()
-
-
-## The live copy adopts a finished bake: each piece becomes a sprite drawn just behind WorldArt's own
-## pass (over the ground), with premultiplied blending because that's how a transparent viewport
-## stores what was drawn into it. From now on the live pass skips everything the bake holds.
-func adopt_bake(pieces: Array, types: Dictionary) -> void:
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	for piece in pieces:
-		var spr := Sprite2D.new()
-		spr.set_meta("static_bake", true)
-		spr.texture = piece[1]
-		spr.centered = false
-		spr.position = (piece[0] as Rect2).position
-		spr.material = mat
-		spr.show_behind_parent = true
-		add_child(spr)
-	_baked_types = types
-	_structure_baked = true
-	queue_redraw()
-
-
-func _draw_bake() -> void:
-	for rt in _region_tints:
-		var c: Color = rt["color"]
-		c.a = _region_tint_alpha
-		draw_rect(rt["rect"], c)
-	_draw_roofs()
-	_draw_walls()
-	for it in _interactables:
-		_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)
-		_draw_prop_body(it)
 
 
 func _parse_pond(pond: Dictionary) -> Dictionary:
@@ -1505,6 +1417,37 @@ func prop_warmth(index: int) -> float:
 
 
 ## Briefly glow the interactable at this index (called when it's touched).
+func set_prop_cut(id: String, on: bool) -> void:
+	for it in _interactables:
+		if String(it.get("id", "")) == id:
+			it["cut"] = on
+			queue_redraw()
+
+
+# A snipped plant (the shears): only the foot of its picture, pale across the ends (a drawn one is squashed short).
+func _draw_cut_prop(it: Dictionary) -> void:
+	var type := String(it["type"])
+	var p: Vector2 = it["pos"]
+	var base: Texture2D = _prop_base.get(type)
+	if base == null:
+		draw_set_transform(p + Vector2(0, 8), 0.0, Vector2(1.0, 0.4))
+		_draw_prop(type, Vector2(0, -8), it["color"])
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var s: float = _prop_scale.get(type, 1.0)
+	var full := base.get_size()
+	var keep := ceilf((full.y - 8.0 / s) * 0.45 + 8.0 / s)
+	var sz := Vector2(full.x, keep) * s
+	var rect := Rect2(p + Vector2(-sz.x * 0.5, 8.0 - sz.y), sz)
+	var region := Rect2(0, full.y - keep, full.x, keep)
+	draw_texture_rect_region(base, rect, region)
+	var tint: Texture2D = _prop_tint.get(type)
+	if tint != null:
+		draw_texture_rect_region(tint, rect, region, it["color"])
+	for x in 5:
+		draw_rect(Rect2(rect.position + Vector2(sz.x * (0.2 + 0.15 * x), float(x % 2) * 1.5), Vector2(1.5, 1.5)), Color(0.93, 0.92, 0.70))
+
+
 func pulse_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["pulse"] = 1.0
@@ -1642,9 +1585,6 @@ func _draw() -> void:
 	# Cull to what the camera can see, so this loop's cost scales with the screen, not the
 	# world. `has_area()` is false in headless / before the camera exists → we draw everything
 	# (the whole-world backdrop below is never culled anyway, so the world is never blank).
-	if bake_only:
-		_draw_bake()
-		return
 	var vis := ViewCull.visible_world_rect(self, CULL_MARGIN)
 	var cull := vis.has_area()
 
@@ -1660,7 +1600,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _structure_baked or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _stone != null else _region_tints):  # (baked in once baked; the facets tint themselves)
+	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _stone != null else _region_tints):  # (these grounds tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1803,11 +1743,6 @@ func _draw() -> void:
 
 	# the maze's hedge walls (tall, rounded, slightly extruded so they read as height)
 	_draw_hedges()
-	# a souk's rooftops, then its walls with their arches (the Bazaar's lane)
-	if not _structure_baked:
-		_draw_roofs()
-		_draw_walls()
-
 	# interactable props: contact shadow, the form-hint halo, optional warm glow, then the silhouette.
 	# Indexed (not a plain for-in) because the C-3 highlight set is keyed by index.
 	for i in _interactables.size():
@@ -1822,8 +1757,6 @@ func _draw() -> void:
 			continue  # stands as a real person (a PlayerView, AmbientPalDirector), not drawn here
 		if _unseen.has(String(it["type"])):
 			continue  # painted by something else entirely (Clickton's wall brick): no shadow, glow or ring here either
-		if _baked_types.has(it["type"]):
-			continue  # already in the baked static layer, shadow and all
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
 		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not (_ruin != null and _ruin.handles(it["type"])):
@@ -1845,9 +1778,12 @@ func _draw() -> void:
 
 
 ## One prop's own figure (no shadow, light or highlight): a baked sprite when it has one, else its
-## procedural drawing. Shared by the live pass and the static bake (see StaticBake).
+## procedural drawing.
 func _draw_prop_body(it: Dictionary) -> void:
 	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
+		return
+	if bool(it.get("cut", false)):
+		_draw_cut_prop(it)
 		return
 	if _ruin != null and _ruin.draw(self, it, _time):
 		return
@@ -1892,8 +1828,6 @@ func _draw_prop_body(it: Dictionary) -> void:
 			_draw_light_shaft(it["pos"], it["color"])
 		"warden_lantern":
 			_draw_warden_lantern(it["pos"], it["color"], bool(it.get("opened", false)))
-		"great_arch":
-			_draw_great_arch(it["pos"], it["color"])
 		_:
 			_draw_prop(it["type"], it["pos"], it["color"])
 
@@ -2703,77 +2637,6 @@ func _try_blit_prop(it: Dictionary) -> bool:
 	return true
 
 
-## A souk's rooftops: the building mass beyond the lane's walls, in warm terracotta tile, each block a
-## little different so the skyline doesn't read as one flat sheet.
-func _draw_roofs() -> void:
-	for r: Rect2 in _roofs:
-		var shade := 0.88 + 0.12 * _phase_for(r.position)
-		var base := Color(0.46, 0.28, 0.22) * shade
-		base.a = 1.0
-		draw_rect(r, base)
-		var row := Color(0.34, 0.2, 0.16, 0.55)
-		var y := r.position.y + 9.0
-		while y < r.end.y:
-			draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), row, 1.0)
-			y += 10.0
-
-
-## A souk's walls: sandstone, extruded so they read as height, with dark arched openings along any
-## run whose open side faces down the screen (the side you see), a few of them glowing warmly.
-const WALL_HEIGHT := 22.0
-func _draw_walls() -> void:
-	if _walls.is_empty():
-		return
-	var lift := Vector2(0, -WALL_HEIGHT)
-	var front := Color(0.60, 0.43, 0.31)
-	var top := Color(0.80, 0.63, 0.45)
-	var hi := Color(0.92, 0.78, 0.58)
-	for w in _walls:
-		draw_line(w["a"] + Vector2(4, 8), w["b"] + Vector2(4, 8), Color(0.06, 0.03, 0.02, 0.25), float(w["t"]) + 2.0)
-	for w in _walls:
-		draw_line(w["a"], w["b"], front, float(w["t"]))
-	for w in _walls:
-		var a: Vector2 = w["a"]
-		var b: Vector2 = w["b"]
-		if absf(a.y - b.y) > 0.5 or String(w["face"]) != "down":
-			continue  # arches only on runs whose street side faces the viewer
-		var x0 := minf(a.x, b.x) + 16.0
-		var x1 := maxf(a.x, b.x) - 16.0
-		var base_y := a.y + float(w["t"]) * 0.5
-		var x := x0
-		while x + 14.0 <= x1:
-			var glow := _phase_for(Vector2(x, base_y)) > 0.7
-			var hole := Color(0.98, 0.72, 0.38, 0.85) if glow else Color(0.20, 0.12, 0.10)
-			draw_rect(Rect2(Vector2(x, base_y - 16.0), Vector2(12, 14)), hole)
-			draw_circle(Vector2(x + 6.0, base_y - 16.0), 6.0, hole)
-			x += 34.0
-	for w in _walls:
-		draw_line(w["a"] + lift, w["b"] + lift, top, float(w["t"]))
-	for w in _walls:
-		draw_line(w["a"] + lift + Vector2(0, -float(w["t"]) * 0.4), w["b"] + lift + Vector2(0, -float(w["t"]) * 0.4), hi, 2.0)
-
-
-## The souk's great arch (the far end of the lane, its way home): two carved pillars under a tall
-## horseshoe arch, a lantern hanging in its mouth.
-func _draw_great_arch(p: Vector2, color: Color) -> void:
-	var stone := color
-	var dark := color.darkened(0.35)
-	draw_rect(Rect2(p + Vector2(-60, -100), Vector2(18, 108)), stone)
-	draw_rect(Rect2(p + Vector2(42, -100), Vector2(18, 108)), stone)
-	draw_rect(Rect2(p + Vector2(-60, -100), Vector2(18, 108)), dark, false, 2.0)
-	draw_rect(Rect2(p + Vector2(42, -100), Vector2(18, 108)), dark, false, 2.0)
-	draw_arc(p + Vector2(0, -100), 51.0, PI, TAU, 32, stone, 18.0)
-	draw_arc(p + Vector2(0, -100), 60.0, PI, TAU, 32, dark, 2.0)
-	draw_arc(p + Vector2(0, -100), 42.0, PI, TAU, 32, dark, 2.0)
-	for k in 7:
-		var ang := PI + float(k + 1) / 8.0 * PI
-		draw_circle(p + Vector2(0, -100) + Vector2(cos(ang), sin(ang)) * 51.0, 2.5, color.lightened(0.35))
-	var flick := 0.85 + 0.15 * sin(_time * 6.0)
-	SoftGlow.draw(self, p + Vector2(0, -74), 30.0 * flick, Color(1.0, 0.74, 0.4, 0.4), 0.6)
-	draw_line(p + Vector2(0, -140), p + Vector2(0, -84), Color(0.3, 0.22, 0.16), 1.0)
-	draw_circle(p + Vector2(0, -76), 6.0, Color(1.0, 0.82, 0.48))
-
-
 ## The last Warden's lantern (W-1): an old iron lantern on a stone post before the great door. Dark and
 ## cold until it's relit (`lit`); then a warm flame and a pool of light. `size` scales it (the keepsake).
 func _draw_warden_lantern(p: Vector2, color: Color, lit: bool, size := 1.0) -> void:
@@ -2938,44 +2801,6 @@ func _draw_prop(type: String, p: Vector2, color: Color) -> void:
 			for k in 3:
 				draw_line(p + Vector2(-8, -16 + k * 2), p + Vector2(-3, -16 + k * 2), Color(0.55, 0.5, 0.45), 1.0)
 				draw_line(p + Vector2(3, -16 + k * 2), p + Vector2(8, -16 + k * 2), Color(0.55, 0.5, 0.45), 1.0)
-		"rug":
-			# a rug laid on the cobbles: a deep ground, a patterned border, a medallion
-			draw_rect(Rect2(p + Vector2(-26, -14), Vector2(52, 28)), color.darkened(0.15))
-			draw_rect(Rect2(p + Vector2(-26, -14), Vector2(52, 28)), color.lightened(0.25), false, 2.0)
-			draw_rect(Rect2(p + Vector2(-21, -9), Vector2(42, 18)), color.darkened(0.35), false, 1.0)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + Vector2(9, 0), p + Vector2(0, 7), p + Vector2(-9, 0)]), color.lightened(0.3))
-			for fx in [-28, 26]:
-				for fy in range(-12, 13, 4):
-					draw_line(p + Vector2(fx, fy), p + Vector2(fx + 2, fy), color.lightened(0.4), 1.0)
-		"spice_stall":
-			# a spice stall: a timber counter under a striped awning, heaped with bowls of colour
-			draw_rect(Rect2(p + Vector2(-20, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			draw_rect(Rect2(p + Vector2(17, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			draw_rect(Rect2(p + Vector2(-22, 4), Vector2(44, 10)), Color(0.48, 0.34, 0.22))
-			var spice_colors := [Color(0.86, 0.36, 0.16), Color(0.94, 0.72, 0.18), Color(0.58, 0.32, 0.18), Color(0.72, 0.16, 0.14), Color(0.62, 0.66, 0.26)]
-			var k0 := int(_phase_for(p) * 7.0)
-			for i in 4:
-				var bx := -15.0 + float(i) * 10.0
-				var sc: Color = spice_colors[(k0 + i) % spice_colors.size()]
-				draw_circle(p + Vector2(bx, 5), 5.0, Color(0.7, 0.56, 0.4))
-				draw_colored_polygon(PackedVector2Array([p + Vector2(bx - 4.5, 4), p + Vector2(bx + 4.5, 4), p + Vector2(bx, -2)]), sc)
-			for i in 5:
-				var awn := color if i % 2 == 0 else color.lightened(0.3)
-				draw_rect(Rect2(p + Vector2(-24 + i * 9.6, -20), Vector2(9.6, 10)), awn)
-			draw_line(p + Vector2(-24, -10), p + Vector2(24, -10), color.darkened(0.3), 1.5)
-		"fountain":
-			# the square's fountain: a round stone basin with water that catches the lantern light
-			draw_circle(p + Vector2(0, 6), 34.0, Color(0.10, 0.07, 0.06, 0.25))
-			draw_circle(p, 32.0, color.darkened(0.15))
-			draw_circle(p, 27.0, Color(0.20, 0.34, 0.42))
-			for k in 3:
-				var rr := fmod(_time * 7.0 + float(k) * 9.0, 27.0)
-				draw_arc(p, rr, 0.0, TAU, 32, Color(1.0, 0.86, 0.6, 0.35 * (1.0 - rr / 27.0)), 1.0)
-			draw_circle(p, 7.0, color)
-			draw_rect(Rect2(p + Vector2(-2, -18), Vector2(4, 16)), color.lightened(0.1))
-			for k in 6:
-				var ang := float(k) / 6.0 * TAU + _time * 0.4
-				draw_circle(p + Vector2(cos(ang), sin(ang) * 0.6) * 9.0 + Vector2(0, -16 + fmod(_time * 20.0 + k * 3.0, 10.0)), 1.2, Color(0.8, 0.92, 1.0, 0.8))
 		"kept_lantern":
 			# the Ruin's keepsake (W-1): the last Warden's lantern, small now, and lit for good
 			_draw_warden_lantern(p + Vector2(0, 4), color, true, 0.75)
@@ -3124,15 +2949,6 @@ func _draw_prop(type: String, p: Vector2, color: Color) -> void:
 			draw_circle(p + Vector2(0, 5), 9.0, Color(0.78, 0.60, 0.42), true, -1.0, true)
 			draw_arc(p + Vector2(0, 5), 9.0, 0.1, PI - 0.1, 12, Color(0.56, 0.38, 0.26), 1.0, true)
 			_draw_echo_stone(p + Vector2(0, 1), color, 0.8)
-		"stallholder":
-			# a stallholder minding their stall (the Bazaar's packed market): the shopkeeper figure in their
-			# own colours, with a little idle bob, offset so each seems to breathe on their own
-			var holder_bob := sin(_time * 1.5 + _phase_for(p) * 2.0) * 1.0
-			if _prop_base.has("shopkeeper"):
-				_blit_prop_sprite("shopkeeper", p, color, holder_bob)
-			else:
-				draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 8), p + Vector2(7, 8), p + Vector2(5, -8 + holder_bob), p + Vector2(-5, -8 + holder_bob)]), color)
-				draw_circle(p + Vector2(0, -14 + holder_bob), 5.0, Color(0.92, 0.76, 0.62))
 		"hedge_sprout":
 			# the seed, grown: a young sapling curling up out of a moss mound, a few bright leaves
 			draw_circle(p + Vector2(0, 5), 11.0, Color(0.34, 0.5, 0.3))
@@ -3173,130 +2989,9 @@ func _draw_prop(type: String, p: Vector2, color: Color) -> void:
 			# its lid, set down on the table beside it
 			draw_rect(Rect2(top_c + Vector2(7, -3), Vector2(7, 3)), Color(0.56, 0.42, 0.28))
 			draw_rect(Rect2(top_c + Vector2(8, -5), Vector2(5, 2)), Color(0.66, 0.50, 0.34))
-		"tinker_stall":
-			# the tinker's stall (crafting): a workbench under a plum awning, tools on the board, a lantern hung
-			# from the awning's edge and a little vice at the corner
-			var ts_awning := color
-			var ts_alt := color.lightened(0.25)
-			draw_rect(Rect2(p + Vector2(-20, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			draw_rect(Rect2(p + Vector2(17, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 10)), Color(0.48, 0.36, 0.24))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 3)), Color(0.58, 0.45, 0.30))
-			draw_line(p + Vector2(-16, 5), p + Vector2(-8, 2), Color(0.66, 0.66, 0.70), 1.6)   # a little hammer
-			draw_rect(Rect2(p + Vector2(-9, 1), Vector2(3, 3)), Color(0.40, 0.40, 0.44))
-			draw_line(p + Vector2(-2, 5), p + Vector2(5, 4), Color(0.70, 0.70, 0.74), 1.0)    # a file
-			ItemIcon.draw_driftwood(self, p + Vector2(12, 3), 0.45, Color(0.62, 0.50, 0.36), 1.0)
-			for stripe in 4:
-				var tx0 := -22.0 + float(stripe) * 11.0
-				draw_colored_polygon(PackedVector2Array([p + Vector2(tx0, -10), p + Vector2(tx0 + 11.0, -10),
-					p + Vector2(tx0 + 11.0, -22), p + Vector2(tx0, -22)]), ts_awning if stripe % 2 == 0 else ts_alt)
-			draw_line(p + Vector2(-22, -10), p + Vector2(22, -10), color.darkened(0.3), 1.5)
-			draw_line(p + Vector2(16, -10), p + Vector2(16, -5), Color(0.36, 0.28, 0.20), 1.0)
-			ItemIcon.draw_lantern(self, p + Vector2(16, 0), 0.5, 1.0, 0.6 + 0.4 * sin(_time * 2.0))
-		"carpenter_stall":
-			# the carpenter's stall (home building): a sturdy bench under a canvas awning, planks stacked on it, a saw
-			# hung from the awning's edge and a little house frame she's made as a sample
-			var cs_awning := color
-			var cs_alt := color.lightened(0.3)
-			draw_rect(Rect2(p + Vector2(-20, -8), Vector2(3, 24)), Color(0.36, 0.26, 0.16))
-			draw_rect(Rect2(p + Vector2(17, -8), Vector2(3, 24)), Color(0.36, 0.26, 0.16))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 10)), Color(0.54, 0.38, 0.22))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 3)), Color(0.66, 0.48, 0.30))
-			for k in 3:   # a stack of planks
-				draw_rect(Rect2(p + Vector2(-18, 3 - float(k) * 2.0), Vector2(18, 2)), Color(0.78, 0.60, 0.38).darkened(0.08 * float(k)))
-			# a sample house frame: a square of posts under a little roof
-			var hf := p + Vector2(10, 5)
-			draw_rect(Rect2(hf + Vector2(-6, -7), Vector2(12, 7)), Color(0.86, 0.80, 0.68))
-			draw_colored_polygon(PackedVector2Array([hf + Vector2(-8, -7), hf + Vector2(8, -7), hf + Vector2(0, -13)]), Color(0.62, 0.30, 0.22))
-			draw_rect(Rect2(hf + Vector2(-1, -4), Vector2(3, 4)), Color(0.44, 0.58, 0.40))
-			for stripe in 4:
-				var cx0 := -22.0 + float(stripe) * 11.0
-				draw_colored_polygon(PackedVector2Array([p + Vector2(cx0, -10), p + Vector2(cx0 + 11.0, -10),
-					p + Vector2(cx0 + 11.0, -22), p + Vector2(cx0, -22)]), cs_awning if stripe % 2 == 0 else cs_alt)
-			draw_line(p + Vector2(-22, -10), p + Vector2(22, -10), color.darkened(0.3), 1.5)
-			# a saw hanging from the awning
-			draw_line(p + Vector2(-14, -10), p + Vector2(-14, -6), Color(0.36, 0.28, 0.20), 1.0)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-19, -6), p + Vector2(-8, -6), p + Vector2(-8, -3), p + Vector2(-19, -1)]), Color(0.74, 0.76, 0.80))
-			draw_rect(Rect2(p + Vector2(-8, -7), Vector2(4, 5)), Color(0.56, 0.38, 0.22))
-		"fish_stall":
-			# the fishmonger's stall (the bazaar's fish buyer): a counter under a weathered, sun-faded awning,
-			# a row of fish laid out on it, and a barrel of ice at its side with more fish poking out
-			var fs_awning := color
-			var fs_awning_alt := color.lightened(0.3)
-			draw_rect(Rect2(p + Vector2(-20, -8), Vector2(3, 24)), Color(0.36, 0.30, 0.24))
-			draw_rect(Rect2(p + Vector2(17, -8), Vector2(3, 24)), Color(0.36, 0.30, 0.24))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 10)), Color(0.50, 0.42, 0.34))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 3)), Color(0.60, 0.52, 0.42))
-			for k in 4:
-				ItemIcon.draw_fish(self, p + Vector2(-15 + float(k) * 10.0, 5), 0.55, Color(0.74, 0.80, 0.84).lerp(Color(0.80, 0.70, 0.46), float(k % 2) * 0.6))
-			for stripe in 4:
-				var fx0 := -22.0 + float(stripe) * 11.0
-				var fband := PackedVector2Array([
-					p + Vector2(fx0, -10), p + Vector2(fx0 + 11.0, -10),
-					p + Vector2(fx0 + 11.0, -22), p + Vector2(fx0, -22)])
-				draw_colored_polygon(fband, fs_awning if stripe % 2 == 0 else fs_awning_alt)
-			draw_line(p + Vector2(-22, -10), p + Vector2(22, -10), color.darkened(0.3), 1.5)
-			draw_line(p + Vector2(-12, -21), p + Vector2(-6, -12), Color(1, 1, 1, 0.18), 1.0)  # a faded patch
-			# the barrel of ice
-			var bp := p + Vector2(30, 9)
-			draw_rect(Rect2(bp + Vector2(-7, -6), Vector2(14, 14)), Color(0.46, 0.34, 0.22))
-			draw_line(bp + Vector2(-7, -2), bp + Vector2(7, -2), Color(0.30, 0.30, 0.32), 1.2)
-			draw_line(bp + Vector2(-7, 4), bp + Vector2(7, 4), Color(0.30, 0.30, 0.32), 1.2)
-			draw_circle(bp + Vector2(0, -6), 7.0, Color(0.86, 0.94, 0.98))
-			for ice in [Vector2(-3, -7), Vector2(2, -5), Vector2(4, -8)]:
-				draw_circle(bp + ice, 1.6, Color(1, 1, 1, 0.9))
-			ItemIcon.draw_fish(self, bp + Vector2(-1, -10), 0.5, Color(0.62, 0.70, 0.36))
-		"stall":
-			# a market stall: a timber counter under a striped, slightly billowing awning on two posts
-			var stall_awning := color
-			var stall_awning_alt := color.lightened(0.25)
-			var stall_sway := _sway(_phase_for(p), 0.35)
-			# posts
-			draw_rect(Rect2(p + Vector2(-20, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			draw_rect(Rect2(p + Vector2(17, -8), Vector2(3, 24)), Color(0.34, 0.26, 0.18))
-			# counter
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 10)), Color(0.52, 0.40, 0.28))
-			draw_rect(Rect2(p + Vector2(-22, 6), Vector2(44, 3)), Color(0.62, 0.49, 0.34))
-			# striped awning (a shallow slanted roof of alternating bands), nodding in the breeze
-			for stripe in 4:
-				var x0 := -22.0 + float(stripe) * 11.0
-				var band := PackedVector2Array([
-					p + Vector2(x0, -10), p + Vector2(x0 + 11.0, -10),
-					p + Vector2(x0 + 11.0 + stall_sway, -22), p + Vector2(x0 + stall_sway, -22)])
-				draw_colored_polygon(band, stall_awning if stripe % 2 == 0 else stall_awning_alt)
-			draw_line(p + Vector2(-22, -10), p + Vector2(22, -10), color.darkened(0.25), 1.5)
-		"shopkeeper":
-			# a friendly standing figure behind the counter, with a little idle bob so they read
-			# as alive rather than a prop. Baked sprite (bobbing) if we have it, else procedural.
-			var keeper_bob := sin(_time * 1.6 + _phase_for(p)) * 1.0
-			if _prop_base.has("shopkeeper"):
-				_blit_prop_sprite("shopkeeper", p, color, keeper_bob)
-			else:
-				var keeper_skin := Color(0.92, 0.76, 0.62)
-				var keeper_body := PackedVector2Array([
-					p + Vector2(-7, 8), p + Vector2(7, 8), p + Vector2(5, -8 + keeper_bob), p + Vector2(-5, -8 + keeper_bob)])
-				draw_colored_polygon(keeper_body, color)
-				draw_line(p + Vector2(0, -6 + keeper_bob), p + Vector2(0, 6), color.darkened(0.2), 1.0)
-				draw_circle(p + Vector2(0, -14 + keeper_bob), 5.0, keeper_skin)
-				draw_arc(p + Vector2(0, -14 + keeper_bob), 5.0, PI, TAU, 12, color.darkened(0.1), 3.0)
 		"gateway", "portal":
 			# the doorway itself is a PortalView in the Scenery layer; here, only its light on the ground
 			_draw_portal_ground(p, color, type)
-		# ── The Thousand-Knot Bazaar: the five Vanes (one tall landmark per Knot, the skyline compass),
-		# the Knuckle furniture (dry well, notice-board, shrine), the wet-boots wanderer, and cargo crates.
-		# Each is a small placeholder silhouette; the Vanes are drawn tall so they read as "steer by me".
-		"chimney":
-			_draw_chimney(p, color)
-		"prism_tower":
-			_draw_prism_tower(p, color)
-		"ivory_spire":
-			_draw_ivory_spire(p, color)
-		"crooked_mast":
-			_draw_crooked_mast(p, color)
-		"sky_anchor":
-			_draw_sky_anchor(p, color)
-		"dry_well":
-			_draw_dry_well(p, color)
 		"fish_tank":
 			pass  # the tank at home draws itself (TankView, a y-sorted node), fish and all
 		"rod_post":
@@ -3309,10 +3004,6 @@ func _draw_prop(type: String, p: Vector2, color: Color) -> void:
 			draw_arc(p + Vector2(4.5, -13), 2.2, -PI * 0.5, PI * 0.9, 8, Color(0.62, 0.62, 0.66), 1.2, true)
 		"notice_board":
 			_draw_notice_board(p, color)
-		"shrine":
-			_draw_shrine(p, color)
-		"wanderer":
-			_draw_wanderer(p, color)
 		"crate":
 			_draw_crate(p, color)
 		_:
@@ -3682,149 +3373,7 @@ func _draw_decoy(p: Vector2, dim: float = 1.0) -> void:
 	draw_line(p + Vector2(-3, -4), p + Vector2(-1, -4), Color(1, 1, 1, 0.5 * s * dim), 1.0)
 
 
-# ════════════════════════════════════════════════════════════════════════════════════════════
-# THE THOUSAND-KNOT BAZAAR — placeholder vane + plaza art. The five Vanes are the navigation pillar
-# made visible: one tall, unmistakable landmark per Knot, drawn well above the rooftops so it reads
-# as a thing to steer by. (In this top-down 2D presentation "skyline-visible" is honoured by drawing
-# them tall and distinct rather than by a real occlusion pass.) All are single-`type` placeholders
-# over a known footprint, ready to swap 1:1 for real sprites later. ──
-# ════════════════════════════════════════════════════════════════════════════════════════════
-
-## COPPER CHIMNEY — the Spice Knot's Vane: a tall, banded copper flue, forever smoking. The smoke is the
-## landmark you can find from anywhere over in the warm rows. Footprint ~36 wide; solid at its base.
-func _draw_chimney(p: Vector2, color: Color) -> void:
-	var h := 150.0
-	var top := p + Vector2(0, -h)
-	# the tapered stack
-	draw_colored_polygon(PackedVector2Array([
-		p + Vector2(-16, 0), p + Vector2(16, 0), top + Vector2(11, 0), top + Vector2(-11, 0)]), color.darkened(0.05))
-	# a sunlit left edge + shaded right, to give it round volume
-	draw_line(p + Vector2(-15, 0), top + Vector2(-10, 0), color.lightened(0.18), 2.0)
-	draw_line(p + Vector2(15, 0), top + Vector2(10, 0), color.darkened(0.18), 2.0)
-	# copper bands
-	for k in 5:
-		var y := -22.0 - float(k) * 28.0
-		var hw := lerpf(15.0, 10.0, float(k) / 5.0)
-		draw_line(p + Vector2(-hw, y), p + Vector2(hw, y), color.lightened(0.22), 2.0)
-	# the rim, then rising smoke (drifting up and fading)
-	draw_rect(Rect2(top + Vector2(-12, -4), Vector2(24, 5)), color.darkened(0.2))
-	for k in 4:
-		var t := fposmod(_time * 0.18 + float(k) / 4.0, 1.0)
-		var sx := sin(_time * 0.6 + float(k) * 1.7) * 12.0 * t
-		draw_circle(top + Vector2(sx, -8.0 - t * 70.0), 6.0 + 12.0 * t, Color(0.52, 0.47, 0.42, 0.20 * (1.0 - t)))
-
-
-## PRISM TOWER — the Glassblowers' Run Vane: a tall tower of stacked glass panes that throws a slow
-## halo of rainbow motes. Bright and jewel-toned; the colour you steer by.
-func _draw_prism_tower(p: Vector2, color: Color) -> void:
-	var h := 152.0
-	var top := p + Vector2(0, -h)
-	# the pane body
-	draw_rect(Rect2(p + Vector2(-13, -h), Vector2(26, h)), Color(color.r, color.g, color.b, 0.85))
-	# vertical facet seams
-	draw_line(p + Vector2(-5, 0), p + Vector2(-5, -h), color.lightened(0.3), 1.0)
-	draw_line(p + Vector2(6, 0), p + Vector2(6, -h), color.darkened(0.18), 1.0)
-	# horizontal pane lines
-	for k in 7:
-		var y := -float(k) * 20.0 - 8.0
-		draw_line(p + Vector2(-13, y), p + Vector2(13, y), color.darkened(0.1), 1.0)
-	# a faceted crystal crown with a white catch-light
-	draw_colored_polygon(PackedVector2Array([top + Vector2(-13, 0), top + Vector2(13, 0), top + Vector2(0, -24)]), color.lightened(0.22))
-	draw_circle(top + Vector2(0, -7), 3.0, Color(1, 1, 1, 0.85))
-	# the rainbow halo — small hue-cycling motes circling the crown (the Run's refracted-light identity)
-	for k in 6:
-		var ang := _time * 0.5 + float(k) * TAU / 6.0
-		var hue := fposmod(float(k) / 6.0 + _time * 0.05, 1.0)
-		draw_circle(top + Vector2(cos(ang) * 28.0, -18.0 + sin(ang) * 13.0), 2.2, Color.from_hsv(hue, 0.6, 1.0, 0.55))
-
-
-## IVORY FINGER — the Bonewrights' Knot Vane: a tall, carved bone-white spire with a rounded tip, cold
-## and still. It points at the sky over the hushed relic rows.
-func _draw_ivory_spire(p: Vector2, color: Color) -> void:
-	var h := 162.0
-	var top := p + Vector2(0, -h)
-	draw_colored_polygon(PackedVector2Array([
-		p + Vector2(-13, 0), p + Vector2(13, 0), top + Vector2(7, 0), top + Vector2(-7, 0)]), color)
-	# carved rings up the shaft
-	for k in 7:
-		var y := -float(k) * 21.0 - 10.0
-		var hw := lerpf(12.0, 7.0, float(k) / 7.0)
-		draw_line(p + Vector2(-hw, y), p + Vector2(hw, y), color.darkened(0.16), 1.5)
-	# cold shaded right edge + a rounded fingertip
-	draw_line(p + Vector2(11, 0), top + Vector2(6, 0), color.darkened(0.14), 2.0)
-	draw_circle(top, 7.0, color.lightened(0.06))
-	draw_circle(top + Vector2(-2, -2), 2.4, color.lightened(0.2))
-
-
-## CROOKED MAST — the Ragpicker's Tangle Vane: a leaning ship's mast with a tattered, swaying sail and a
-## thin pennant — a boat run aground in a dry river, fitting the Tangle's salvage-and-secrets mood.
-func _draw_crooked_mast(p: Vector2, color: Color) -> void:
-	var h := 150.0
-	var top := p + Vector2(-h * 0.2, -h)  # leans to the left
-	draw_line(p, top, color.darkened(0.1), 6.0)
-	draw_line(p + Vector2(-2, 0), top + Vector2(-2, 0), color.lightened(0.12), 1.5)
-	# a yard (cross-spar) two-thirds up
-	var spar := p.lerp(top, 0.62)
-	draw_line(spar + Vector2(-26, -2), spar + Vector2(22, -2), color.darkened(0.18), 3.0)
-	# the tattered sail hanging from the yard, billowing in the breeze
-	var s := _sway(_phase_for(p), 0.7)
-	var sail := Color(0.74, 0.68, 0.56, 0.82)
-	draw_colored_polygon(PackedVector2Array([
-		spar + Vector2(-22, 0), spar + Vector2(18, 0),
-		spar + Vector2(14 + s, 44), spar + Vector2(-18 + s * 0.6, 40)]), sail)
-	# a couple of torn edges
-	draw_line(spar + Vector2(14 + s, 44), spar + Vector2(2 + s, 36), sail.darkened(0.2), 1.5)
-	# a thin pennant at the top
-	draw_colored_polygon(PackedVector2Array([
-		top + Vector2(0, 2), top + Vector2(18 + s, 6), top + Vector2(0, 12)]), Color(0.66, 0.32, 0.26, 0.85))
-
-
-## SKY-ANCHOR — the High Stalls Vane: a giant iron anchor suspended on chains above the wealthiest rows,
-## swinging just perceptibly. Visible clear across the channel.
-func _draw_sky_anchor(p: Vector2, color: Color) -> void:
-	var iron := Color(0.46, 0.49, 0.54)
-	var swing := sin(_time * 0.7) * 0.06   # a slow pendulum
-	var ac := p + Vector2(sin(_time * 0.7) * 6.0, -78.0)  # the anchor body hangs above the ground
-	# two chains rising off the top of the frame
-	for cx in [-10.0, 10.0]:
-		var prev := ac + Vector2(cx * 0.5, -34)
-		for k in range(1, 7):
-			var nxt := ac + Vector2(cx * 0.5 - cx * 0.04 * float(k), -34.0 - float(k) * 16.0)
-			draw_line(prev, nxt, iron.darkened(0.1), 2.0)
-			prev = nxt
-	draw_set_transform(ac, swing, Vector2.ONE)
-	# ring + shank
-	draw_arc(Vector2(0, -34), 6.0, 0.0, TAU, 16, iron, 3.0)
-	draw_line(Vector2(0, -30), Vector2(0, 30), iron, 6.0)
-	# the stock (crossbar near the top)
-	draw_line(Vector2(-16, -22), Vector2(16, -22), iron.lightened(0.1), 4.0)
-	# the curved arms and flukes at the bottom
-	draw_arc(Vector2(0, 20), 22.0, 0.18 * PI, 0.82 * PI, 20, iron, 6.0)
-	for fx in [-22.0, 22.0]:
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(fx, 22), Vector2(fx + (4 if fx < 0 else -4), 10), Vector2(fx + (10 if fx < 0 else -10), 24)]), iron.lightened(0.08))
-	# a faint tint band at the very top, from the spec colour, so the anchor reads against the gold sky
-	draw_arc(Vector2(0, -34), 9.0, 0.0, TAU, 16, Color(color.r, color.g, color.b, 0.5), 2.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## A KNUCKLE'S DRY WELL — a stone fountain ring around an empty, cracked basin, with a green high-water
-## stain a hand's-width above the floor: the river stood this high once. The plaza's quiet centrepiece.
-func _draw_dry_well(p: Vector2, color: Color) -> void:
-	draw_circle(p + Vector2(0, 4), 27.0, color.darkened(0.22))
-	draw_circle(p, 25.0, color)
-	# the empty sunken basin
-	draw_circle(p, 18.0, Color(0.20, 0.19, 0.17))
-	# cracked dry bottom
-	draw_line(p + Vector2(-9, -2), p + Vector2(7, 5), Color(0.32, 0.29, 0.24), 1.0)
-	draw_line(p + Vector2(3, -7), p + Vector2(-3, 9), Color(0.32, 0.29, 0.24), 1.0)
-	# the old waterline: a faint green stain just inside the rim
-	draw_arc(p, 20.0, 0.0, TAU, 30, Color(0.40, 0.55, 0.38, 0.5), 2.0)
-	draw_arc(p, 24.0, 0.0, TAU, 30, color.lightened(0.12), 1.0)
-
-
-## A KNUCKLE'S NOTICE-BOARD — a posted board on two legs, pinned with curling notes. Where lore and
-## bounties gather; the natural meet-up point. Examinable (its line carries a Knot's story fragment).
+## A NOTICE-BOARD: a posted board on two legs, pinned with curling notes.
 func _draw_notice_board(p: Vector2, color: Color) -> void:
 	draw_rect(Rect2(p + Vector2(-18, -6), Vector2(3, 22)), Color(0.34, 0.26, 0.18))
 	draw_rect(Rect2(p + Vector2(15, -6), Vector2(3, 22)), Color(0.34, 0.26, 0.18))
@@ -3838,42 +3387,7 @@ func _draw_notice_board(p: Vector2, color: Color) -> void:
 		draw_line(p + note + Vector2(10, 9), p + note + Vector2(7, 7), Color(0.80, 0.76, 0.66), 1.0)
 
 
-## A KNUCKLE'S SHRINE — a small stone niche holding a steady candle (a rest point). No mechanic, just a
-## warm, breathing flame so a plaza reads as somewhere to pause.
-func _draw_shrine(p: Vector2, color: Color) -> void:
-	draw_rect(Rect2(p + Vector2(-11, -2), Vector2(22, 9)), color.darkened(0.16))
-	# the niche
-	draw_rect(Rect2(p + Vector2(-9, -18), Vector2(18, 16)), color.darkened(0.32))
-	draw_arc(p + Vector2(0, -18), 9.0, PI, TAU, 14, color.darkened(0.18), 3.0)
-	# the candle flame, warm and breathing
-	var breathe := 0.72 + 0.28 * sin(_time * 3.0)
-	draw_circle(p + Vector2(0, -10), 5.0 * breathe, Color(1.0, 0.82, 0.42, 0.28))
-	draw_circle(p + Vector2(0, -10), 2.0, Color(1, 0.92, 0.66))
-	draw_rect(Rect2(p + Vector2(-1.5, -9), Vector2(3, 7)), Color(0.92, 0.9, 0.82))
-
-
-## THE MAN WITH WET BOOTS — a cloaked wanderer who haunts the Ragpicker's Tangle, dealing in charts of a
-## river not yet returned. A standing figure with a quiet idle and, tellingly, dark wet boots and a sheen
-## at his feet. Examinable (a `wanderer`, not a `shopkeeper`, so it opens no shop — just his line).
-func _draw_wanderer(p: Vector2, color: Color) -> void:
-	var bob := sin(_time * 1.4 + _phase_for(p)) * 1.0
-	# a faint wet sheen on the dry ground at his feet
-	draw_circle(p + Vector2(0, 11), 8.0, Color(0.40, 0.50, 0.55, 0.16))
-	# cloak body
-	draw_colored_polygon(PackedVector2Array([
-		p + Vector2(-8, 8), p + Vector2(8, 8), p + Vector2(6, -10 + bob), p + Vector2(-6, -10 + bob)]), color)
-	draw_line(p + Vector2(0, -8 + bob), p + Vector2(0, 7), color.darkened(0.22), 1.0)
-	# hood + a shadowed face
-	draw_circle(p + Vector2(0, -14 + bob), 5.5, color.darkened(0.12))
-	draw_circle(p + Vector2(0, -13 + bob), 3.4, Color(0.80, 0.66, 0.56))
-	# the wet boots
-	draw_rect(Rect2(p + Vector2(-7, 7), Vector2(5, 4)), Color(0.17, 0.20, 0.24))
-	draw_rect(Rect2(p + Vector2(2, 7), Vector2(5, 4)), Color(0.17, 0.20, 0.24))
-	draw_circle(p + Vector2(-4.5, 7.5), 1.0, Color(0.6, 0.72, 0.78, 0.7))
-
-
-## STACKED CARGO CRATES — market texture: a big crate with a smaller one perched on top. Solid; used to
-## thicken the Ragpicker's Tangle into a maze and to dress the High Stalls' wealthy cargo.
+## STACKED CRATES: a big one with a smaller one perched on top. Solid.
 func _draw_crate(p: Vector2, color: Color) -> void:
 	draw_rect(Rect2(p + Vector2(-11, -9), Vector2(20, 17)), color)
 	draw_rect(Rect2(p + Vector2(-11, -9), Vector2(20, 4)), color.lightened(0.1))

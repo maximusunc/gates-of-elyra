@@ -54,7 +54,7 @@ static func draw(ci: CanvasItem, key: String, kind: String, c: Vector2, size: fl
 		_draw_glass(ci, c, s, tint, alpha)
 	elif kind == "drink":
 		draw_drink(ci, key, c, s, tint, alpha)
-	elif kind == "fish" or kind == "rare_fish":
+	elif (kind == "fish" or kind == "rare_fish") and item_texture(key) == null:     # (a crab has its own picture)
 		draw_fish(ci, c, s * 1.1, tint, kind == "rare_fish", alpha)
 	else:
 		var tex := item_texture(key)

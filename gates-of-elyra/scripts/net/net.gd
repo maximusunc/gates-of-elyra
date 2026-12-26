@@ -124,6 +124,14 @@ signal chimed(by: String, i: int)
 signal daily_find_ok(key: String, spot: int, coins: int, item: String, count: int, balance: int)
 signal daily_find_refused(key: String, spot: int, reason: String)
 signal world_event(event: String, payload: Dictionary)
+## THE SHOPS (docs/shops-kit.md; Server.Shops): a shop's window (what it makes and buys, and what's ours already); a deal done
+## ({ shop, entry, key, name, count, balance, unlock }) or not (why). What an item's own server code says (Server.ItemHook),
+## with the "i:<use>:" taken off. And what we've bought to wear (kept in look_unlocks()).
+signal shop_received(shop: Dictionary)
+signal shop_done(deal: Dictionary)
+signal shop_refused(shop: String, entry: String, reason: String)
+signal item_event(use: String, event: String, payload: Dictionary)
+signal look_unlocks_received(unlocks: Array)
 ## DOZEWOOD's Lamp Round: the lamps warm in this world as we joined ([{ id, left_ms }], see lamps_lit()), a lamp
 ## someone (us included) just lit (warm for left_ms), and a touch of ours the server didn't honour (and why).
 signal lamps_received(lit: Array)
@@ -225,18 +233,13 @@ signal fish_hooked(wait_ms: int, window: float, speed: float)
 signal fish_caught(item: Dictionary)
 signal fish_escaped()
 signal fish_refused(reason: String)
-# Selling to the fish buyer: what went (how many, for how many coins) and the new balance, or why not.
+# Sold to a shop: what went (how many, for how many coins) and the new balance (a refusal is shop_refused).
 signal sold(item_def_id: int, quantity: int, coins: int, balance: int)
-signal sell_failed(reason: String)
 # The fish tank at home: what's swimming in it now (from the server, to everyone in that home), or why a
 # change was refused.
 signal tank_received(owner_id: String, fish: Array)
 signal tank_failed(reason: String)
-# Crafting at the tinker: what she can make (pushed on join; also kept, recipes()), a craft done (with the new
-# balance) or refused. Fireflies: one invited along in a glade (how many we now carry), or refused.
-signal recipes_received(recipes: Array)
-signal crafted(item: Dictionary)
-signal craft_failed(reason: String)
+# Fireflies: one invited along in a glade (how many we now carry), or refused.
 signal firefly_caught(count: int)
 signal firefly_refused(reason: String)
 # Home building (docs/usable-items-design.md "Home building"). What's felled / picked up in this world, with how
@@ -349,10 +352,10 @@ var _discoveries: Array = []
 var _inventory: Array = []
 var _hotbar: Array = []
 var _has_inventory := false
-var _recipes: Array = []
 # Home building: what's down in the current world ([{ id, left_ms }] as of _harvest_at, msec ticks), how long a
 # chop takes, and our house's status.
 var _harvest_down: Array = []
+var _look_unlocks: Array = []
 # Ohmstead: this world's ribbon boards as the server last described them (empty in every other world).
 var _circuit_boards: Array = []
 var _harvest_at := 0
@@ -675,7 +678,7 @@ func look() -> Dictionary:
 func set_look(look_: Dictionary) -> void:
 	if not _can_send():
 		return
-	_push_event("set_look", { "look": PlayerLook.clean(look_) })
+	_push_event("set_look", { "look": PlayerLook.clean(look_, _look_unlocks) })
 
 
 ## Tell the server we finished the salamander hunt, reporting how many of the ten we found. The reward
@@ -826,6 +829,41 @@ func send_world(event: String, payload := {}) -> void:
 	if not _can_send():
 		return
 	_push_event("w:" + event, payload)
+
+
+## Tell the server side of an item's own code (Server.ItemHook) that `event` happened (sent as "i:<use>:<event>"). What it answers
+## arrives as `item_event`. Works in every world. A no-op until joined.
+func send_item(use: String, event: String, payload := {}) -> void:
+	if _can_send():
+		_push_event("i:%s:%s" % [use, event], payload)
+
+
+## THE SHOPS: look in one (answers shop_received), have entry `entry` made or bought `n` times (shop_done, then the shop again),
+## and sell it `quantity` of something (0 = all; answers `sold`). Or shop_refused.
+func shop_open(id: String) -> void:
+	if _can_send():
+		_push_event("shop_open", { "shop": id })
+
+
+func shop_buy(id: String, entry: String, n := 1) -> void:
+	if _can_send():
+		_push_event("shop_buy", { "shop": id, "entry": entry, "n": n })
+
+
+func shop_sell(id: String, item_def_id: int, quantity: int) -> void:
+	if _can_send():
+		_push_event("shop_sell", { "shop": id, "item_def_id": item_def_id, "quantity": "all" if quantity <= 0 else quantity })
+
+
+## Put something we own in slot `slot` of the item bar (0 = empty it). Answers with hotbar_received.
+func hotbar_put(slot: int, item_def_id: int) -> void:
+	if _can_send():
+		_push_event("hotbar_put", { "slot": slot, "item_def_id": item_def_id if item_def_id > 0 else null })
+
+
+## What we've bought to wear, as "field:value" (PlayerLook).
+func look_unlocks() -> Array:
+	return _look_unlocks
 
 
 ## Light lamp `id` (Dozewood's Lamp Round): a touch, standing by it. Everyone in the world (us too) gets `lamp_lit`
@@ -1107,10 +1145,10 @@ func take_rod() -> void:
 
 
 ## Cast the line. The server decides what's on it and when it bites; answers fish_hooked or fish_refused.
-func cast_line() -> void:
+func cast_line(rod := "", far := false) -> void:
 	if not _can_send():
 		return
-	_push_event("cast", {})
+	_push_event("cast", { "rod": rod, "far": far })
 
 
 ## Reel in: `landed` = the timing ring was tapped in time. Answers fish_caught or fish_escaped.
@@ -1118,14 +1156,6 @@ func reel(landed: bool) -> void:
 	if not _can_send():
 		return
 	_push_event("reel", { "landed": landed })
-
-
-## Sell `quantity` of an item to the fish buyer (0 = all of it). We must be at their stall; the server checks.
-## Answers sold or sell_failed (and a fresh inventory).
-func sell(item_def_id: int, quantity: int) -> void:
-	if not _can_send():
-		return
-	_push_event("sell", { "item_def_id": item_def_id, "quantity": "all" if quantity <= 0 else quantity })
 
 
 ## Put one of our rare fish into the tank at our home (we must be standing in it). Answers with a tank
@@ -1141,19 +1171,6 @@ func tank_take(index: int) -> void:
 	if not _can_send():
 		return
 	_push_event("tank_take", { "index": index })
-
-
-## What the tinker can make, as the server last told us: [{ id, fee, line, makes: {...}, needs: [{...}] }].
-func recipes() -> Array:
-	return _recipes
-
-
-## Ask the tinker to make `recipe_id` (we must be at her stall; the server checks and does the whole craft).
-## Answers crafted (then a fresh inventory and hotbar) or craft_failed.
-func craft(recipe_id: String) -> void:
-	if not _can_send():
-		return
-	_push_event("craft", { "recipe": recipe_id })
 
 
 ## Invite a firefly along (we must be in a glade). Answers firefly_caught or firefly_refused.
@@ -1370,8 +1387,8 @@ func _start_over() -> void:
 	_discoveries = []
 	_inventory = []
 	_hotbar = []
+	_look_unlocks = []
 	_has_inventory = false
-	_recipes = []
 	_harvest_down = []
 	_lamps_lit = []
 	_garden_plots = {}
@@ -1790,6 +1807,16 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var slots: Variant = payload.get("slots", [])
 			_hotbar = (slots as Array).duplicate() if slots is Array else []
 			hotbar_received.emit(_hotbar)
+		"shop":
+			shop_received.emit(payload)
+		"shop_done":
+			shop_done.emit(payload)
+		"shop_refused":
+			shop_refused.emit(String(payload.get("shop", "")), String(payload.get("entry", "")), String(payload.get("reason", "")))
+		"look_unlocks":
+			var un: Variant = payload.get("unlocks", [])
+			_look_unlocks = (un as Array).duplicate() if un is Array else []
+			look_unlocks_received.emit(_look_unlocks)
 		"rod_taken":
 			rod_taken.emit(bool(payload.get("ok", false)), bool(payload.get("new", false)))
 		"fish_hooked":
@@ -1802,21 +1829,11 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			fish_refused.emit(String(payload.get("reason", "")))
 		"sold":
 			sold.emit(int(payload.get("item_def_id", 0)), int(payload.get("quantity", 0)), int(payload.get("coins", 0)), int(payload.get("balance", 0)))
-		"sell_failed":
-			sell_failed.emit(String(payload.get("reason", "")))
 		"tank":
 			var tf: Variant = payload.get("fish", [])
 			tank_received.emit(String(payload.get("owner", "")), tf if tf is Array else [])
 		"tank_failed":
 			tank_failed.emit(String(payload.get("reason", "")))
-		"recipes":
-			var rs: Variant = payload.get("recipes", [])
-			_recipes = (rs as Array).duplicate(true) if rs is Array else []
-			recipes_received.emit(_recipes)
-		"crafted":
-			crafted.emit(payload)
-		"craft_failed":
-			craft_failed.emit(String(payload.get("reason", "")))
 		"harvest":
 			var dn: Variant = payload.get("down", [])
 			_harvest_down = (dn as Array).duplicate(true) if dn is Array else []
@@ -2085,6 +2102,10 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			# THE WORLD KIT: a world's own server hook speaks as "w:<event>" (Server.WorldHook).
 			if event.begins_with("w:") and event.length() > 2:
 				world_event.emit(event.substr(2), payload)
+			elif event.begins_with("i:"):
+				var parts := event.split(":", false, 2)
+				if parts.size() == 3:
+					item_event.emit(parts[1], parts[2], payload)
 
 
 ## Send one of OUR channel events on the current world topic (stable join_ref, fresh ref).

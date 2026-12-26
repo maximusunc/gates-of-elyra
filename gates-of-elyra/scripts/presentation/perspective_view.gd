@@ -88,6 +88,8 @@ func setup(world: Node2D, art: CanvasItem, scenery: Node2D, camera: Camera2D, pl
 	_camera = camera
 	_player = player
 	_companion = companion
+	# (a count alone misses one thing leaving as another arrives: chips, rings and other short-lived things)
+	_scenery.child_exiting_tree.connect(func(_c: Node) -> void: _items_count = -1)
 	_cfg = ArtStyle.deep_merge(defaults(), spec_view)
 	rig.configure(_cfg)
 	proj.configure(_cfg.get("camera", {}))
@@ -260,7 +262,7 @@ func _enable() -> void:
 	if not bool(_cfg.get("solid", false)):
 		_enable_flat()
 	# Things that float over the whole world in top-down space and have no perspective form (yet).
-	for nm in ["AmbientLife", "Garlands", "SteamPuffs"]:
+	for nm in ["AmbientLife", "SteamPuffs"]:
 		var ci := _world.get_node_or_null(nm) as CanvasItem
 		if ci != null and ci.visible:
 			ci.visible = false
@@ -581,7 +583,7 @@ func _refresh_shadows() -> void:
 			var w := tex.get_width() * t.tex_scale if tex != null else 48.0
 			var r := clampf(w * 0.3, 6.0, 40.0 if t.is_great else 18.0)
 			spots.append([n.position, r, float(item[2]) * 0.4])
-		elif not (flags & F_STATIC) and not (n is FlutterView):
+		elif not (flags & F_STATIC) and not (n is FlutterView) and not n.has_meta("no_shadow"):
 			actors.append([n, 6.0, 12.0])
 	var shadow := Color(0.1, 0.12, 0.08)
 	_static_shadows.setup_static(spots, shadow)

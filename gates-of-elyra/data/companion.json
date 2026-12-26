@@ -728,6 +728,7 @@
 			"sour_place": { "wanted": -0.3, "expected": 0.6, "secure": -0.15, "name": "wary" },
 			"favourite": { "wanted": 0.5, "expected": 0.8, "secure": 0.2 },
 			"declined": { "wanted": -0.5, "expected": 0.3, "name": "let down", "name_expected": "resigned" },
+			"moment_treat": { "wanted": 0.9, "expected": 0.35, "stir": 0.2 },
 			"moment_catch": { "wanted": 0.7, "expected": 0.5, "stir": 0.15 },
 			"played": { "wanted": 0.7, "expected": 0.4, "stir": 0.2 },
 			"surprise": { "wanted": 0.0, "expected": 0.2, "stir": 0.5, "name": "surprised" },

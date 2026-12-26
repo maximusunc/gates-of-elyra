@@ -193,8 +193,8 @@ defmodule Server.WorldChannel do
     # hotbar's slots. Per-USER, the same in every world.
     push(socket, "inventory", inventory_snapshot(user_id))
     push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
-    # What the tinker in the bazaar can make (the same for everyone; small).
-    push(socket, "recipes", %{recipes: Server.Crafting.recipes_view()})
+    # What we've bought to wear (Server.Look), so the creator can offer it.
+    push(socket, "look_unlocks", %{unlocks: Server.Look.unlocks(user_id)})
 
     # Home building: what's felled or picked up in this world (and how long until each grows back), how
     # long a chop takes; and where our own house stands (none / being built / built), with what it costs.
@@ -303,6 +303,15 @@ defmodule Server.WorldChannel do
             else: socket
       end
 
+    # THE SHOPS KIT: an item's own server code (Server.ItemHook) may have something to tell a newcomer too
+    # (the crab pots, pails and flowers out here, the bait still on your line).
+    socket =
+      Enum.reduce(Server.ItemHook.registry(), socket, fn {name, hook}, sock ->
+        if function_exported?(hook, :join, 1),
+          do: run_hook_actions(sock, hook.join(hook_ctx(sock, {:item, name})), {:item, name}),
+          else: sock
+      end)
+
     {:noreply, socket}
   end
 
@@ -345,6 +354,13 @@ defmodule Server.WorldChannel do
     push(socket, "tea_poured", %{from: from, name: name})
     push(socket, "inventory", inventory_snapshot(user_id))
     push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+    {:noreply, socket}
+  end
+
+  # Something of ours was tended by someone else (a friend emptied our pail): the item's own event, with what we carry now.
+  def handle_info({:item_push, name, event, payload}, socket) do
+    push(socket, "i:" <> name <> ":" <> event, payload)
+    push(socket, "inventory", inventory_snapshot(socket.assigns.user_id))
     {:noreply, socket}
   end
 
@@ -1242,6 +1258,82 @@ defmodule Server.WorldChannel do
     end
   end
 
+  # AN ITEM'S OWN EVENT (Server.ItemHook): `i:<use>:<name>` goes to the module for that kind of use, in any world. Its
+  # actions are a world hook's, and what it pushes goes out under the same prefix.
+  def handle_in("i:" <> rest, payload, socket) do
+    case Server.ItemHook.parse(rest) do
+      {hook, name, event} when is_map(payload) ->
+        {:noreply, run_hook_actions(socket, hook.handle(event, payload, hook_ctx(socket, {:item, name})), {:item, name})}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  # THE SHOPS (Server.Shops): look at one (`shop_open` -> `shop`), buy or have something made (`shop_buy` -> `shop_done`),
+  # sell to it (`shop_sell` -> `sold`: what went, what it paid, the new balance). Only at its counter, and only while its keeper is in;
+  # otherwise `shop_refused` with a reason.
+  def handle_in("shop_open", %{"shop" => id}, socket) when is_binary(id) do
+    case shop_here(socket, id) do
+      {:ok, shop} -> push(socket, "shop", Server.Shops.view(socket.assigns.user_id, shop))
+      {:error, reason} -> push(socket, "shop_refused", %{shop: id, reason: to_string(reason)})
+    end
+
+    {:noreply, socket}
+  end
+
+  def handle_in("shop_buy", %{"shop" => id, "entry" => entry} = payload, socket) when is_binary(id) and is_binary(entry) do
+    user_id = socket.assigns.user_id
+
+    with {:ok, shop} <- shop_here(socket, id),
+         {:ok, done} <- Server.Shops.buy(user_id, shop, entry, Map.get(payload, "n", 1)) do
+      push(socket, "shop_done", Map.merge(done, %{shop: id, entry: entry}))
+      push(socket, "inventory", inventory_snapshot(user_id))
+      push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
+      if done.unlock, do: push(socket, "look_unlocks", %{unlocks: Server.Look.unlocks(user_id)})
+      push(socket, "shop", Server.Shops.view(user_id, shop))
+    else
+      {:error, reason} -> push(socket, "shop_refused", %{shop: id, entry: entry, reason: to_string(reason)})
+    end
+
+    {:noreply, socket}
+  end
+
+  def handle_in("shop_sell", %{"shop" => id, "item_def_id" => raw} = payload, socket) when is_binary(id) do
+    user_id = socket.assigns.user_id
+
+    quantity =
+      case Map.get(payload, "quantity") do
+        "all" -> :all
+        n when is_integer(n) and n > 0 -> n
+        _ -> 1
+      end
+
+    with {:ok, shop} <- shop_here(socket, id),
+         {:ok, item} <- parse_item_def_id(raw),
+         {:ok, sale} <- Server.Shops.sell(user_id, shop, item, quantity) do
+      push(socket, "sold", Map.put(sale, :currency, @shop_currency))
+      push(socket, "inventory", inventory_snapshot(user_id))
+    else
+      :error -> push(socket, "shop_refused", %{shop: id, reason: "not_bought_here"})
+      {:error, reason} -> push(socket, "shop_refused", %{shop: id, reason: to_string(reason)})
+    end
+
+    {:noreply, socket}
+  end
+
+  # Put something you own in slot `slot` of the hotbar (from the bag), or empty the slot (no item). If it was in another
+  # slot, the two change places.
+  def handle_in("hotbar_put", %{"slot" => slot} = payload, socket) when is_integer(slot) do
+    user_id = socket.assigns.user_id
+    item = payload["item_def_id"]
+
+    if item == nil or (is_integer(item) and Economy.owned_quantity(user_id, item) > 0),
+      do: push(socket, "hotbar", %{slots: Hotbar.put(user_id, slot, item)})
+
+    {:noreply, socket}
+  end
+
   # ── LINGERLONG: the wishing fountain (Server.Wishes) ──
   # A WISH: toss a coin into the fountain. Only in a world whose spec has a `fountain`, only standing by it (the
   # server's own last-known position for us), at most once per Wishes.min_gap_ms. One coin if we have one, free
@@ -1342,8 +1434,10 @@ defmodule Server.WorldChannel do
   # Cast. Honoured only with a rod in our inventory, in a world that allows fishing, and not too soon
   # after the last cast. The server rolls what's on the line and when it bites and keeps both to itself;
   # the client is told only the wait and how hard the timing ring is (`fish_hooked`). Refused casts get
-  # `fish_refused` with a reason the client can say gently.
-  def handle_in("cast", _payload, socket) do
+  # `fish_refused` with a reason the client can say gently. The payload may name the rod in hand (`rod`,
+  # used only if it's ours) and say the bobber is out past the old rod's reach (`far`); Server.Tackle has
+  # what rods, bait and effects do to the odds.
+  def handle_in("cast", payload, socket) do
     %{user_id: user_id, definition: definition} = socket.assigns
     core = get_in(definition.spec, ["core"]) || %{}
     now = System.monotonic_time(:millisecond)
@@ -1363,17 +1457,23 @@ defmodule Server.WorldChannel do
         push(socket, "fish_refused", %{reason: "too_soon"})
         {:noreply, socket}
 
-      Economy.owned_quantity(user_id, Fishing.rod_id()) <= 0 ->
-        push(socket, "fish_refused", %{reason: "no_rod"})
-        {:noreply, socket}
-
       true ->
-        haul = Fishing.roll(:rand.uniform(), Fishing.catches_for(core))
-        wait = Fishing.wait_ms(:rand.uniform())
-        push(socket, "fish_hooked", Fishing.hook_payload(haul, wait))
+        case Server.Tackle.rod(user_id, payload["rod"]) do
+          :none ->
+            push(socket, "fish_refused", %{reason: "no_rod"})
+            {:noreply, socket}
 
-        {:noreply,
-         assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
+          {:ok, rod} ->
+            {bait, line} = Server.Tackle.spend_bait(user_id)
+            mods = Server.Tackle.mods(user_id, rod, bait, payload["far"] == true, System.system_time(:millisecond))
+            haul = Fishing.roll(:rand.uniform(), Server.Tackle.weigh(Fishing.catches_for(core), mods))
+            wait = Fishing.wait_ms(:rand.uniform())
+            push(socket, "fish_hooked", Server.Tackle.tune(Fishing.hook_payload(haul, wait), rod, user_id))
+            if line, do: push(socket, "i:bait:line", line)
+
+            {:noreply,
+             assign(socket, %{last_cast: now, fish_hook: %{id: haul.id, haul: haul, cast_at: now, wait_ms: wait}})}
+        end
     end
   end
 
@@ -1398,69 +1498,6 @@ defmodule Server.WorldChannel do
       push(socket, "inventory", inventory_snapshot(user_id))
     else
       _ -> push(socket, "fish_escaped", %{})
-    end
-
-    {:noreply, socket}
-  end
-
-  # Sell catches to the fish buyer (step 2). Honoured only while we stand at a stall that buys fish (the
-  # bazaar's fishmonger), for what it buys (common fish and materials, never rare fish), one or `"all"`.
-  # The sale is one ledgered transaction (Economy.sell); the answer is `sold` (what went, what it paid, the
-  # new balance) then the fresh `inventory`, or `sell_failed` with a reason.
-  def handle_in("sell", %{"item_def_id" => raw_id} = payload, socket) do
-    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
-    core = get_in(definition.spec, ["core"]) || %{}
-    pos = World.snapshot(world_id) |> Map.get(user_id, %{}) |> Map.get("p")
-
-    quantity =
-      case Map.get(payload, "quantity") do
-        "all" -> :all
-        n when is_integer(n) and n > 0 -> n
-        _ -> :bad
-      end
-
-    result =
-      with {:ok, item_def_id} <- parse_item_def_id(raw_id),
-           true <- quantity != :bad || {:error, :bad_quantity},
-           true <- Fishing.at_fish_buyer?(core, pos) || {:error, :not_at_buyer} do
-        Economy.sell(user_id, item_def_id, quantity, categories: Fishing.buyer_categories())
-      else
-        :error -> {:error, :bad_item}
-        {:error, _} = err -> err
-      end
-
-    case result do
-      {:ok, sale} ->
-        push(socket, "sold", Map.put(sale, :currency, @shop_currency))
-        push(socket, "inventory", inventory_snapshot(user_id))
-
-      {:error, reason} ->
-        push(socket, "sell_failed", %{item_def_id: raw_id, reason: to_string(reason)})
-    end
-
-    {:noreply, socket}
-  end
-
-  # CRAFT at the tinker (Server.Crafting). Honoured only while we stand at a stall that crafts; the craft
-  # is one ledgered transaction (materials consumed, fee paid, the item made and put on the hotbar). The
-  # answer is `crafted` (with the new balance), then the fresh `inventory` and `hotbar`; or `craft_failed`.
-  def handle_in("craft", %{"recipe" => recipe_id}, socket) when is_binary(recipe_id) do
-    %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
-    core = get_in(definition.spec, ["core"]) || %{}
-    pos = World.snapshot(world_id) |> Map.get(user_id, %{}) |> Map.get("p")
-
-    if Server.Crafting.at_crafter?(core, pos) do
-      case Server.Crafting.craft(user_id, recipe_id) do
-        {:ok, made} ->
-          push(socket, "crafted", made)
-          push(socket, "inventory", inventory_snapshot(user_id))
-          push(socket, "hotbar", %{slots: Hotbar.slots(user_id)})
-
-        {:error, reason} ->
-          push(socket, "craft_failed", %{recipe: recipe_id, reason: to_string(reason)})
-      end
-    else
-      push(socket, "craft_failed", %{recipe: recipe_id, reason: "not_at_crafter"})
     end
 
     {:noreply, socket}
@@ -1522,7 +1559,7 @@ defmodule Server.WorldChannel do
              Server.Harvest.chop_ripe?(Map.get(socket.assigns, :chop_started), node, now) ||
                {:error, :not_yet},
            :ok <- Server.Harvest.take(world_id, node, Server.Harvest.tree_regrow_ms()) do
-        n = Server.Harvest.wood_per_tree()
+        n = Server.Harvest.wood_for(user_id)
 
         {:ok, _} =
           Economy.grant_stack(user_id, Server.Harvest.wood_id(), n,
@@ -1682,7 +1719,7 @@ defmodule Server.WorldChannel do
 
   def handle_in("hunt_complete", %{"found" => found}, socket) when is_integer(found) do
     user_id = socket.assigns.user_id
-    amount = hunt_reward_amount(socket.assigns.definition, found)
+    amount = if pays_again?(user_id, "salamander_hunt"), do: hunt_reward_amount(socket.assigns.definition, found), else: 0
 
     balance =
       if amount > 0 do
@@ -1707,7 +1744,7 @@ defmodule Server.WorldChannel do
   # elsewhere. (The client only sends this once per visit; even so, the grant is the maze's to make.)
   def handle_in("maze_complete", _payload, socket) do
     user_id = socket.assigns.user_id
-    amount = maze_reward_amount(socket.assigns.definition)
+    amount = if pays_again?(user_id, "hedge_maze"), do: maze_reward_amount(socket.assigns.definition), else: 0
 
     balance =
       if amount > 0 do
@@ -2090,36 +2127,68 @@ defmodule Server.WorldChannel do
     end
   end
 
-  # What a world hook is told (Server.WorldHook): who, where (the server's own last-known position), its own state.
-  defp hook_ctx(socket) do
+  # The hunt and the maze take the client's word that they were finished, so each pays only so many times a UTC day
+  # (`config :server, daily_payouts:`), and never twice within a minute. Finishing one is still yours to do as often as you like.
+  defp pays_again?(user_id, source) do
+    {today, last_s} = Economy.rewards_today(user_id, source)
+    today < Application.get_env(:server, :daily_payouts, 5) and (last_s == nil or last_s >= Application.get_env(:server, :payout_gap_s, 60))
+  end
+
+  defp shop_here(socket, id) do
+    core = get_in(socket.assigns.definition.spec, ["core"]) || %{}
+    Server.Shops.at(core, id, my_position(socket), System.system_time(:millisecond))
+  end
+
+  # What a world hook (or an item's) is told: who, where (the server's own last-known position), its own state.
+  defp hook_ctx(socket, whose \\ :world) do
     %{
       user_id: socket.assigns.user_id,
       world_id: socket.assigns.world_id,
       core: get_in(socket.assigns.definition.spec, ["core"]) || %{},
       name: Map.get(socket.assigns, :name, "a wanderer"),
       pos: my_position(socket),
-      state: Map.get(socket.assigns, :hook_state, %{}),
+      state: hook_state(socket, whose),
       now: System.monotonic_time(:millisecond)
     }
   end
 
-  # Do a world hook's actions, in order. Every event goes out as "w:<event>" (the client's Net.world_event).
-  defp run_hook_actions(socket, actions) when is_list(actions) do
+  defp hook_state(socket, :world), do: Map.get(socket.assigns, :hook_state, %{})
+  defp hook_state(socket, {:item, name}), do: socket.assigns |> Map.get(:item_state, %{}) |> Map.get(name, %{})
+
+  # Do a hook's actions, in order. A world's events go out as "w:<event>" (the client's Net.world_event), an item's as
+  # "i:<use>:<event>" (Net.item_event).
+  defp run_hook_actions(socket, actions, whose \\ :world)
+
+  defp run_hook_actions(socket, actions, whose) when is_list(actions) do
+    prefix =
+      case whose do
+        :world -> "w:"
+        {:item, name} -> "i:" <> name <> ":"
+      end
+
     Enum.reduce(actions, socket, fn
       {:push, event, %{} = payload}, sock when is_binary(event) ->
-        push(sock, "w:" <> event, payload)
+        push(sock, prefix <> event, payload)
         sock
 
       {:broadcast, event, %{} = payload}, sock when is_binary(event) ->
-        broadcast!(sock, "w:" <> event, payload)
+        broadcast!(sock, prefix <> event, payload)
         sock
 
       {:broadcast_from, event, %{} = payload}, sock when is_binary(event) ->
-        broadcast_from!(sock, "w:" <> event, payload)
+        broadcast_from!(sock, prefix <> event, payload)
         sock
 
       {:state, %{} = state}, sock ->
-        assign(sock, :hook_state, state)
+        case whose do
+          :world -> assign(sock, :hook_state, state)
+          {:item, name} -> assign(sock, :item_state, sock.assigns |> Map.get(:item_state, %{}) |> Map.put(name, state))
+        end
+
+      # something here is taken, until it grows back (as a felled tree is: HarvestDirector's and every tool's own list)
+      {:harvested, id, left_ms}, sock when is_binary(id) and is_integer(left_ms) ->
+        broadcast!(sock, "harvested", %{id: id, left_ms: left_ms, by: sock.assigns.user_id})
+        sock
 
       # a hook that took or gave an item: this player's bag, as the server now has it (the usual `inventory` push)
       :inventory, sock ->
@@ -2137,7 +2206,7 @@ defmodule Server.WorldChannel do
     end)
   end
 
-  defp run_hook_actions(socket, _), do: socket
+  defp run_hook_actions(socket, _, _whose), do: socket
 
   defp my_position(socket) do
     case Map.get(socket.assigns, :last_p) do
@@ -2295,6 +2364,10 @@ defmodule Server.WorldChannel do
           key: Map.get(row.attributes, "key", ""),
           color: Map.get(row.attributes, "color"),
           sell: Map.get(row.attributes, "sell"),
+          # what Use does with it, a line about it, and whatever else its own code needs (Server.Catalog)
+          use: Map.get(row.attributes, "use", ""),
+          desc: Map.get(row.attributes, "desc", ""),
+          attrs: Map.drop(row.attributes, ["key", "color", "sell", "use", "desc"]),
           quantity: row.quantity
         }
       end
@@ -2370,6 +2443,14 @@ defmodule Server.WorldChannel do
         r -> Map.put(out, "rest", r)
       end
 
+    # What we're doing with an item (the shops' tools and toys): { k: its key, ph: a word, at: [x, y], n: a count, c: a colour }, so
+    # friends see it. Display only, and every part checked.
+    out =
+      case using(Map.get(payload, "using")) do
+        nil -> out
+        u -> Map.put(out, "using", u)
+      end
+
     # A light our companion is carrying (the Ruin: the Cistern's ember to the brazier, a flame to a sconce), so friends
     # see it lit in the dark. Display only: one of two words, or nothing.
     out =
@@ -2394,6 +2475,14 @@ defmodule Server.WorldChannel do
       a -> Map.put(out, "activity", a)
     end
   end
+
+  defp using(%{"k" => k, "ph" => ph} = u) when is_binary(k) and byte_size(k) in 1..24 and is_binary(ph) and byte_size(ph) in 1..12 do
+    at = with([x, y] when is_number(x) and is_number(y) <- u["at"], do: %{"at" => [x, y]}, else: (_ -> %{}))
+    c = with([r, g, b] when is_number(r) and is_number(g) and is_number(b) <- u["c"], do: %{"c" => [r, g, b]}, else: (_ -> %{}))
+    %{"k" => k, "ph" => ph, "n" => int_param(u["n"], 0)} |> Map.merge(at) |> Map.merge(c)
+  end
+
+  defp using(_), do: nil
 
   # Each player in this world (Presence) and the nap spot their identity says their companion sleeps in (or nil).
   defp rests_here(socket) do

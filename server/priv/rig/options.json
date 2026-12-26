@@ -1,5 +1,5 @@
 {
-	"_comment": "What a player's look may be (docs/player-appearance-design.md, 'Player revamp', step 3). The client and the server clean every look by these rules (PlayerLook, Server.Look): an unknown choice, a bad colour or a missing field falls back to its default, sliders are clamped to their range, and a locked kind or style the player doesn't own falls back to the default. 'choices' lists what each field may be; '' means none. 'colours' must be '#rrggbb'; 'optional_colours' may also be '' (none). 'locked' lists the kinds and styles that need an unlock (empty: everything is free for now; step 6 fills it). The server keeps an identical copy in server/priv/rig/options.json, held equal by a test. Edit by hand, then copy it there.",
+	"_comment": "What a player's look may be (docs/player-appearance-design.md, 'Player revamp', step 3). The client and the server clean every look by these rules (PlayerLook, Server.Look): an unknown choice, a bad colour or a missing field falls back to its default, sliders are clamped to their range, and a locked choice (a kind, a style, a hat, a top or a bottom) the player doesn't own falls back to the default. 'choices' lists what each field may be; '' means none. 'colours' must be '#rrggbb'; 'optional_colours' may also be '' (none). 'locked' lists the choices that need an unlock, by field: what the Bazaar's tailor and hatter sell. Kinds and styles are free for now. The server keeps an identical copy in server/priv/rig/options.json, held equal by a test. Edit by hand, then copy it there.",
 	"version": 1,
 	"choices": {
 		"kind": ["person", "critter", "dino", "alien", "robot"],
@@ -9,8 +9,9 @@
 		"mouth_style": ["smile", "open", "cat", "flat", "fang"],
 		"ear": ["round", "pointy", "cat", "bear", "floppy", "none"],
 		"hair": ["none", "short", "bob", "long", "bun", "curly", "braids", "mohawk"],
-		"top": ["sweater", "tee", "coat", "dress", "overalls"],
-		"bottom": ["trousers", "shorts", "none"],
+		"top": ["sweater", "tee", "coat", "dress", "overalls", "robe", "cape", "poncho", "waistcoat"],
+		"bottom": ["trousers", "shorts", "none", "skirt", "baggy"],
+		"hat": ["", "straw", "beanie", "cap", "beret", "witch", "flowers", "turban"],
 		"tail": ["", "stub", "fluffy", "dino"]
 	},
 	"sliders": {
@@ -20,7 +21,7 @@
 		"belly": [0.0, 1.0],
 		"legs_len": [0.8, 1.25]
 	},
-	"colours": ["skin", "hair_color", "top_color", "bottom_color", "shoes", "accent"],
+	"colours": ["skin", "hair_color", "top_color", "bottom_color", "shoes", "accent", "hat_color"],
 	"optional_colours": ["beard", "glasses", "horns", "antennae", "spots", "scarf", "belly_color"],
 	"flags": ["nose", "blush", "freckles"],
 	"defaults": {
@@ -31,10 +32,14 @@
 		"ear": "round", "hair": "bob", "hair_color": "#7a4a2e", "beard": "", "glasses": "",
 		"horns": "", "antennae": "", "tail": "", "spots": "",
 		"top": "sweater", "top_color": "#c9603d", "bottom": "trousers", "bottom_color": "#4f6a8a",
-		"shoes": "#6b4630", "accent": "#f4e6cc", "scarf": "", "belly_color": ""
+		"shoes": "#6b4630", "accent": "#f4e6cc", "scarf": "", "belly_color": "",
+		"hat": "", "hat_color": "#d9b46a"
 	},
 	"locked": {
 		"kind": [],
-		"style": []
+		"style": [],
+		"hat": ["straw", "beanie", "cap", "beret", "witch", "flowers", "turban"],
+		"top": ["robe", "cape", "poncho", "waistcoat"],
+		"bottom": ["skirt", "baggy"]
 	}
 }

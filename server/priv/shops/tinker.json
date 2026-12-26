@@ -1,0 +1,17 @@
+{
+  "id": "tinker", "name": "The Tinker", "keeper": "Tamsin", "trade": "metal",
+  "greeting": "If it is broken, good. If it is not, also good.",
+  "gone": "Gone to find where that rattle is coming from.",
+  "buys": {"prices": {"cog": 4, "old_key": 4, "geode": 6, "gold_fleck": 4}},
+  "entries": [
+    {"id": "lantern", "makes": "lantern", "count": 1, "coins": 10, "needs": {"sea_glass": 1, "firefly": 1, "driftwood": 1}, "line": "A driftwood frame, a sea-glass window, and a firefly who'd like to stay."},
+    {"id": "axe", "makes": "axe", "count": 1, "coins": 0, "needs": {"driftwood": 3, "stone": 2}, "line": "A river stone knocked to an edge. It'll fell a tree in one good swing."},
+    {"id": "hammer", "makes": "hammer", "count": 1, "coins": 35, "needs": {"stone": 3, "wood": 2}, "line": "Listen to it. It tells you when."},
+    {"id": "spade", "makes": "spade", "count": 1, "coins": 35, "needs": {"stone": 1, "wood": 2}, "line": "Small, because the holes should be."},
+    {"id": "shears", "makes": "shears", "count": 1, "coins": 40, "needs": {"stone": 2}, "line": "Mind the points. And the plants."},
+    {"id": "pan", "makes": "pan", "count": 1, "coins": 40, "needs": {"stone": 2}, "line": "Gently. You are asking, not digging."},
+    {"id": "magnet", "makes": "magnet", "count": 1, "coins": 45, "needs": {"stone": 2, "fibre": 1}, "line": "You will find so many keys."},
+    {"id": "tap_pail", "makes": "tap_pail", "count": 1, "coins": 50, "needs": {"wood": 2, "stone": 2}, "line": "An hour. Go on, do something nice."},
+    {"id": "crack_geode", "count": 1, "coins": 4, "needs": {"geode": 1}, "line": "Shall we see?", "makes_one_of": [["crystal_plum", 3], ["crystal_ember", 3], ["crystal_sea", 3], ["gem_chip", 2]], "name": "Crack a geode", "icon": "geode"}
+  ]
+}

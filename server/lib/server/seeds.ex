@@ -19,8 +19,8 @@ defmodule Server.Seeds do
       blurb: "Turn over river stones with your companion and see who's hiding underneath.",
       tags: ["river", "search", "salamanders"], accent: [0.66, 0.8, 0.96]},
     %{world_id: "33333333-3333-3333-3333-333333333333", slug: "bazaar", name: "The Bazaar", file: "bazaar.json",
-      blurb: "A sun-warmed market of a thousand knots — dyes, wanderers, and trading with friends.",
-      tags: ["market", "shop", "trade", "colours"], accent: [0.96, 0.82, 0.5]},
+      blurb: "A market up a hillside: sixteen shops, a keeper in each, and things to buy, make and show off.",
+      tags: ["market", "shops", "trade", "crafts"], accent: [0.96, 0.82, 0.5]},
     %{world_id: "44444444-4444-4444-4444-444444444444", slug: "the-ruin", name: "The Ruin", file: "the-ruin.json",
       blurb: "An overgrown ruin whose doors only open when companions work together.",
       tags: ["puzzle", "co-op", "ancient"], accent: [0.55, 0.7, 0.55], featured: true},
@@ -99,7 +99,7 @@ defmodule Server.Seeds do
     seed_worlds()
 
     summary =
-      "Seeded #{length(@item_defs) + length(Server.Fishing.item_defs()) + length(Server.Crafting.item_defs()) + length(Server.Harvest.item_defs()) + length(Server.Circuit.item_defs()) + length(Server.Tea.item_defs())} item definitions, #{length(@seed_worlds)} worlds, and the demo account."
+      "Seeded #{length(@item_defs) + length(Server.Fishing.item_defs()) + length(Server.Crafting.item_defs()) + length(Server.Harvest.item_defs()) + length(Server.Circuit.item_defs()) + length(Server.Tea.item_defs()) + length(Server.Catalog.items())} item definitions, #{length(@seed_worlds)} worlds, and the demo account."
 
     summary
   end
@@ -115,6 +115,8 @@ defmodule Server.Seeds do
     Server.Circuit.seed_definitions()
     # Dozewood's herbs and the cup of drowse-tea they brew into (Server.Tea).
     Server.Tea.seed_definitions()
+    # Everything the Bazaar's shops sell, and everything its tools find (Server.Catalog).
+    Server.Catalog.seed_definitions()
 
     for attrs <- @item_defs do
       %ItemDefinition{}

@@ -53,11 +53,11 @@ static func comfort_bubble(cfg: Dictionary, bond: float) -> float:
 ## (run_distance fresh, so a fresh one is unchanged; steady.pace_slack bonded).
 static func follow_speed(cfg: Dictionary, perception: Dictionary, bond: float) -> float:
 	var dist: float = perception["dist_to_player"]
-	var run := float(cfg["run_speed"])
+	var pv := (perception.get("player_velocity", Vector2.ZERO) as Vector2).length()
+	var run := maxf(float(cfg["run_speed"]), pv * 1.08)   # it can always outrun you, even with a spring in your step
 	var run_at := float(cfg.get("run_distance", cfg.get("follow_far", 200.0)))
 	var speed := run if dist > run_at else float(cfg["walk_speed"])
 	var st: Dictionary = cfg.get("steady", {})
-	var pv := (perception.get("player_velocity", Vector2.ZERO) as Vector2).length()
 	if not bool(st.get("enabled", false)) or not st.has("pace_slack") or pv < float(st.get("walking_speed", 20.0)):
 		return speed
 	var slack := lerpf(run_at, float(st["pace_slack"]), clampf(bond, 0.0, 1.0))
@@ -1313,6 +1313,7 @@ class VisitAction extends CompanionAction:
 	# ARRIVE performance here — a verb reads as a little celebratory "did the thing" beat rather than
 	# a bare perk. The verb's actual world change is the controller's job, not the brain's.
 	var _verb := ""
+	var _meta: Dictionary = {}    # "arrive" (px) and "dwell" (s), when an order wants it closer or longer (a treat)
 
 	func _init(band_value: int) -> void:
 		id = "visit"
@@ -1336,6 +1337,7 @@ class VisitAction extends CompanionAction:
 				# The verb (if any) rides in command_meta; a bare visit leaves it "".
 				var meta: Variant = perception.get("command_meta", {})
 				_verb = String((meta as Dictionary).get("verb", "")) if meta is Dictionary else ""
+				_meta = meta if meta is Dictionary else {}
 		elif _active and (command == "come" or command == "pet"):
 			# Called back (or petted): cancel the visit and yield the command band so Come/Pet take over
 			# cleanly — otherwise the still-active visit would resume the moment they finished.
@@ -1348,7 +1350,7 @@ class VisitAction extends CompanionAction:
 		var move_target := companion_pos
 		var speed := 0.0
 		var reactions: Array = []
-		var arrive := float(visit.get("arrive_distance", 34.0))
+		var arrive := float(_meta.get("arrive", visit.get("arrive_distance", 34.0)))
 		match _phase:
 			GO:
 				if companion_pos.distance_to(_target) > arrive:
@@ -1356,7 +1358,7 @@ class VisitAction extends CompanionAction:
 					speed = float(visit.get("speed", cfg.get("walk_speed", 64.0)))
 				else:
 					_phase = ARRIVE
-					_dwell_left = float(visit.get("dwell_seconds", 1.4))
+					_dwell_left = float(_meta.get("dwell", visit.get("dwell_seconds", 1.4)))
 					if not _arrived:
 						reactions.append("perk")   # "here it is" — the acknowledge beat
 						reactions.append("look")
@@ -1889,6 +1891,7 @@ class FriskAction extends CompanionAction:
 	var _cd := 0.0
 	var _started := false
 	var _done := false
+	var _round: Variant = null    # where it circles, when that isn't you (playing with another companion: food's good company)
 	const STEP := 0.7
 
 	func _init(band_value: int) -> void:
@@ -1916,6 +1919,20 @@ class FriskAction extends CompanionAction:
 			return 0.0
 		if _on:
 			return float(al.get("frisk_score", 9.0))
+		var play: Variant = perception.get("play")   # [centre, which way round]: somebody to play with
+		if play is Array and not s.tries.running() and float(perception["dist_to_player"]) <= float(al.get("frisk_reach", 500.0)):
+			var centre: Vector2 = play[0]
+			var out: Vector2 = perception["companion_pos"] - centre
+			_on = true
+			_started = true
+			_done = false
+			_round = centre
+			_angle = out.angle()
+			_dir = float(play[1])
+			_swept = 0.0
+			_radius = clampf(out.length(), float(al.get("frisk_radius_min", 50.0)) * 0.6, float(al.get("frisk_radius_max", 110.0)) * 0.6)
+			_timer = float(al.get("frisk_max_time", 7.0))
+			return float(al.get("frisk_score", 9.0))
 		# M-1: it also runs one off when it is simply glad enough (a feeling with a cause, not a timer).
 		if _cd > 0.0 or s.tries.running() or (s.needs.play * s.you.liking("frisk") < _threshold and not s.feelings.wants_frisk()) or s.needs.energy < float(al.get("frisk_min_energy", 0.4)) \
 				or float(perception["dist_to_player"]) > float(al.get("frisk_reach", 500.0)):
@@ -1926,6 +1943,7 @@ class FriskAction extends CompanionAction:
 		_on = true
 		_started = true
 		_done = false
+		_round = null
 		_angle = rel.angle()
 		_dir = 1.0 if roll < 0.5 else -1.0
 		_swept = 0.0
@@ -1943,7 +1961,7 @@ class FriskAction extends CompanionAction:
 			reactions.append("hop")
 			_started = false
 		var companion_pos: Vector2 = perception["companion_pos"]
-		var player_pos: Vector2 = perception["player_pos"]
+		var player_pos: Vector2 = perception["player_pos"] if _round == null else _round
 		var target := player_pos + Vector2.from_angle(_angle + _dir * STEP) * _radius
 		if companion_pos.distance_to(target) <= float(al.get("frisk_reach_point", 26.0)):
 			_angle += _dir * STEP

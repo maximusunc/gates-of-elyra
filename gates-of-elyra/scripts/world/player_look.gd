@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## clean(): every field ends up valid. A field that's missing, of the wrong type or not one of its choices
 ## takes its default; sliders are clamped; a colour must be "#rrggbb" (any colour), an optional colour may
-## also be "" (none); a locked kind or style the player hasn't unlocked takes the default. Unknown fields are
+## also be "" (none); a locked choice the player hasn't unlocked takes the default. Unknown fields are
 ## dropped, so a look never grows past what the rules describe.
 
 const PATH := "res://data/rig/options.json"
@@ -41,14 +41,14 @@ static func is_colour(v: Variant) -> bool:
 	return s.substr(1).is_valid_hex_number(false)
 
 
-## Is this kind or style locked, needing an unlock? (Nothing is, for now.)
+## Is this choice locked, needing an unlock (a hat, say)?
 ## `locked` stands in for the rules' own lock list when given (tests).
 static func is_locked(field: String, value: String, locked: Variant = null) -> bool:
 	var l: Dictionary = locked if locked is Dictionary else rules().get("locked", {})
 	return value in (l.get(field, []) as Array)
 
 
-## `unlocks` holds "kind:dino" / "style:inked" strings the player owns.
+## `unlocks` holds "kind:dino" / "hat:straw" strings the player owns.
 static func clean(look: Variant, unlocks: Array = [], locked: Variant = null) -> Dictionary:
 	var r := rules()
 	var d := defaults()
@@ -79,6 +79,12 @@ static func clean(look: Variant, unlocks: Array = [], locked: Variant = null) ->
 		var v: Variant = src.get(field)
 		out[field] = v if v is bool else d[field]
 	return out
+
+
+## A look made valid for DRAWING, whoever's it is: everything but the locks. Who may wear what is the server's to say (it
+## cleans every look with its owner's unlocks before anybody sees it), and this screen doesn't know what a friend has bought.
+static func drawable(look: Variant) -> Dictionary:
+	return clean(look, [], {})
 
 
 ## The default look, cleaned (what a brand-new player starts as).

@@ -1,0 +1,13 @@
+{
+  "id": "rods", "name": "Rods and Nets", "keeper": "Hob", "trade": "rods",
+  "greeting": "Wood, string and patience. I sell the first two.",
+  "gone": "Out testing a line at the fountain.",
+  "buys": {"prices": {"driftwood": 3, "wood": 1, "hs_wren_feather": 2, "rb_heron_feather": 2, "wing_dragonfly": 4}},
+  "entries": [
+    {"id": "rod_willow", "makes": "rod_willow", "count": 1, "coins": 60, "needs": {"wood": 4, "driftwood": 2, "hs_wren_feather": 1}, "line": "Forgiving. Good for hands that shake."},
+    {"id": "rod_long", "makes": "rod_long", "count": 1, "coins": 90, "needs": {"wood": 6, "driftwood": 2, "lr_cloudwool": 2}, "line": "For the fish that think they are safe out there."},
+    {"id": "rod_night", "makes": "rod_night", "count": 1, "coins": 140, "needs": {"driftwood": 3, "firefly": 1, "gold_fleck": 2, "lr_cloudwool": 1}, "line": "Wait for the evening. Then wait a bit more."},
+    {"id": "net", "makes": "net", "count": 1, "coins": 30, "needs": {"driftwood": 1}, "line": "Walk softly, or do not bother walking."},
+    {"id": "picking_pole", "makes": "picking_pole", "count": 1, "coins": 30, "needs": {"wood": 3}, "line": "Leaves the tree where it is. The tree prefers that."}
+  ]
+}

@@ -14,6 +14,8 @@ const GLASS := Color(0.86, 0.95, 1.0, 0.75)
 
 var w := W                 # this tank's glass box
 var h := H
+var great := false          # the great tank: a brass frame, more water, room for six
+var _plain := Vector2(W, H)
 var _fish: Array = []      # [{ key, color: Color, phase, speed, depth }]
 var _t := 0.0
 
@@ -28,15 +30,23 @@ func set_fish(fish: Array) -> void:
 			"color": FishingDirector.color_of(f.get("color")),
 			"phase": float(i) * 2.1 + 0.4,
 			"speed": 0.32 + 0.09 * float(i),
-			"depth": 0.3 + 0.22 * float(i),   # how far down the water each swims (0 top .. 1 bottom)
+			# how far down the water each swims (0 top .. 1 bottom); a full great tank spreads them out
+			"depth": 0.3 + 0.22 * float(i) if fish.size() <= 3 else float(i) / float(fish.size() - 1),
 		})
 	queue_redraw()
 
 
 ## Make the glass box `size` (w, h) px; the fish swim the length of it.
 func set_size(size: Vector2) -> void:
-	w = size.x
-	h = size.y
+	_plain = size
+	set_great(great)
+
+
+## The great tank in its place (or the plain one back).
+func set_great(on: bool) -> void:
+	great = on
+	w = _plain.x + 14.0 if great else _plain.x
+	h = _plain.y + 10.0 if great else _plain.y
 	queue_redraw()
 
 
@@ -82,3 +92,11 @@ func _draw() -> void:
 	draw_rect(Rect2(top, Vector2(w, h)), GLASS, false, 1.2)
 	draw_line(top + Vector2(0, 3), top + Vector2(w, 3), Color(1, 1, 1, 0.45), 0.8)
 	draw_line(top + Vector2(4, 6), top + Vector2(4, h - 7), Color(1, 1, 1, 0.35), 1.0)
+	if great:
+		var brass := Color(0.86, 0.68, 0.30)
+		draw_rect(Rect2(top + Vector2(-2, -4), Vector2(w + 4, 4)), brass.darkened(0.25))
+		draw_rect(Rect2(top + Vector2(-2, -4), Vector2(w + 4, 1)), brass.lightened(0.35))
+		draw_rect(Rect2(top + Vector2(-2, h - 1), Vector2(w + 4, 2)), brass)
+		for x in [-2.0, w]:
+			draw_rect(Rect2(top + Vector2(x, -4), Vector2(2, h + 4)), brass)
+			draw_circle(top + Vector2(x + 1, -5), 2.0, brass.lightened(0.2))

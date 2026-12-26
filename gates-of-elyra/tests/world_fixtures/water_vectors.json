@@ -1,0 +1,5 @@
+{
+ "about": "The water tools' rules held on both sides (WaterTools / Server.Tackle and Server.Items.WaterTool): when it is evening on the water, and which cell of a bank a spot is in.",
+ "evening": [[0, false], [479999, false], [480000, true], [959999, true], [960000, false], [1798200000000, false], [1798200480000, true]],
+ "cell": [["pan", [0, 0], "pan:0:0"], ["pan", [63.9, 64], "pan:0:1"], ["magnet", [-1, -64], "magnet:-1:-1"], ["magnet", [-64.5, 200], "magnet:-2:3"]]
+}
