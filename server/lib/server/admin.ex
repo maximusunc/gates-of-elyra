@@ -101,7 +101,8 @@ defmodule Server.Admin do
     who = String.trim(who)
 
     cond do
-      Ecto.UUID.cast(who) != :error and Repo.get(Account, who) ->
+      # (written out in full: any 16 letters, "Thistle Bluebell", would do for a raw id)
+      byte_size(who) == 36 and Ecto.UUID.cast(who) != :error and Repo.get(Account, who) ->
         {:ok, who}
 
       id = Profiles.user_for_code(who) ->
