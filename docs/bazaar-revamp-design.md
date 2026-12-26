@@ -97,6 +97,10 @@ That's 16 shops. Every keeper named is somebody already in the Bazaar; matching 
 - **Getting about.** Two stairs from the Square to Makers' Row, one on to the High Terrace. You arrive among the shops used most: fishmonger,
   rods and tinker are 1 to 2 seconds' walk, Makers' Row 4 to 5, the furthest shop 8. (Today it's about 18 to the great arch.)
 - **The view.** The camera looks a little up the hill from you, so a shop shows whole while you stand in front of it.
+- **Where it ends (2026-12-26).** The owner couldn't tell the floor from the roofs beside it: they were the same sand colour, with nothing
+  between. Now each terrace has the south wall's twin down both sides (seen from above, so its tiles run along the top), with corner
+  posts and a drop to a street in shadow, and every house you can't get to is a dusky rose. **Sunlit sand is floor; rose is only a view.**
+  Pictures only: the floor and what stops you are the same.
 
 **Places to be together**
 

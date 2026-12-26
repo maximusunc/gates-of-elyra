@@ -101,8 +101,10 @@ for t,T in enumerate(TERRACES):
         elif (t,c) in STAIRS: flight(k,top,c)
         else: m=M_(k,STONE); box(m,0,FY,0,w4,.36,top,b=.01); band(top,w4); hung(-.9,FY-.3,2.9,.8,1.9,RG[c%4]); hung(.9,FY-.3,2.9,.8,1.9,RG[(c+1)%4])
         put('front_%d'%t if (t,c) in STAIRS else None,col(c),t)
+        FAR[0]=(t,c) not in STAIRS
         if (t,c) in STAIRS: steps()
         else: box(M_('e8c79a',STONE),0,4.3,top-.22,w4,2.7,.06,b=0)
+        FAR[0]=False
         put('ground',col(c),t)
         strung((-w4/2,2.35,4.0),(w4/2,2.35,4.0),.22,6,lambda p,j:moon(p.x,p.y,p.z-.20,LC[(j*3+c)%8],j%4,.10,.06)); put('front_%d'%t,col(c),t)
 for i,t,c,side in P.SHOPS: getattr(SH,i)(); over(side); put(None,col(c),t)
@@ -120,12 +122,23 @@ def low(a,b,so,flowers=()):
     for i in range(n): X=a+(i+.5)*w/n; prim('box',C(TI[2]),(X,so-.60,.39),(0,math.pi/4,0),(.10,.012,.10),smooth=False); prim('box',C(TI[1] if i%2 else TI[3]),(X,so-.615,.39),(0,math.pi/4,0),(.055,.012,.055),smooth=False)
     for k,X in enumerate(flowers): pot(X,so-.35,.84,['1f5f9a','d8703a','2f9a98'][k%3],.42,.24,1); [ball(C(['5f9a4a','4c8542','74ad54'][j%3]),X+.22*math.cos(j*2.4),so-.35+.16*math.sin(j*2.4),1.36+.14*(j%3),.19) for j in range(9)]; [ball(C(['e8557a','f6ecd2','f0912a'][k%3]),X+.26*math.cos(j*1.9),so-.55,1.36+.13*(j%4),.06) for j in range(7)]
 FLOWERS=[(-14.6,-6.9,-2.6,8.4),(-20.9,-13.2,-7.4,-1.6,8.2,14.9),(-6.0,-3.2,3.2,6.0)]
+WT=.76                                 # how wide the walls down the sides are (they stand just outside the floor)
+def side(x,q,y0,y1):                   # the same wall down a side (q: 1 on the east): its tiles run along the top, since that is all you see of it
+    X=x+q*WT/2; m=(y0+y1)/2; d=y1-y0; box(M_('eebf86',STONE),X,m,-.3,WT-.12,d,1.02); box(M_(LIGHT_,STONE),X,m,.72,WT,d,.12); box(C(TI[0]),X,m,.835,.34,d-.1,.02,b=.003); n=max(1,int(d/.62))
+    for i in range(n): Y=y0+(i+.5)*d/n; box(C(TI[2]),X,Y,.85,.17,.24,.012,rot=(0,0,math.pi/4),b=0); box(C(TI[1] if i%2 else TI[3]),X,Y,.862,.09,.13,.012,rot=(0,0,math.pi/4),b=0)
+def corner(x,q,y): X=x+q*WT/2; box(M_('eebf86',STONE),X,y,-.3,.84,.62,1.36); box(M_(LIGHT_,STONE),X,y,1.06,.98,.76,.13); ball(BR(),X,y,1.36,.19)
+for t,T in enumerate(TERRACES):
+    a,b=col(T['cols'][0])-w4/2,col(T['cols'][1])+w4/2
+    for x,q in((a,-1),(b,1)): side(x,q,T['south']-.1,P.ALLEY[0][1]-.1 if (t,q)==(1,-1) else FY-.2)
+    put('ground',0,t)
+side(-27.4,-1,-3.7,7.2); side(-30.2,-1,7.1,10.4); put('ground',0,1)
 for t,T in enumerate(TERRACES):
     a,b=col(T['cols'][0])-w4/2,col(T['cols'][1])+w4/2; xs=[a]+[v for h in sorted(P.wells(t)) for v in h[:2]]+[b]
     for u,v in zip(xs[::2],xs[1::2]): low(u,v,T['south'],[X for X in FLOWERS[t] if u<X<v])
-    if t==1: low(-27.4,-23.4,-3.6)
+    [corner(x,q,T['south']-.35) for x,q in((a,-1),(b,1))]
+    if t==1: low(-27.4,-23.4,-3.6); corner(-27.4,-1,-3.95); corner(a,-1,-3.95)
     put('wall_%d'%t,0,t)
-low(-30.2,-27.4,7.2); put('wall_alley',0,1)
+low(-30.2,-27.4,7.2); corner(-30.2,-1,6.85); put('wall_alley',0,1)
 for i,(t,c) in enumerate(STAIRS):      # rails round each well
     for q in(-1,1): x=q*(P.SW+.12); y0,y1=TERRACES[t+1]['south'],P.HEAD-UP[0]; box(M_(LIGHT_,STONE),x,(y0+y1)/2,0,.24,y1-y0,.62); ball(BR(),x,y1,.75,.13)
     put('rails' if i==0 else '_',col(c),t+1)
@@ -183,15 +196,18 @@ def life(x,y,z,w,d):                   # something on a roof
     elif k<.74: rug(tm((x,y,z),g.uniform(-.15,.15)),min(w*.7,2.4),1.1,RG[g.randrange(4)]); [pot(x+w*.36,y-.3+.35*j,z,g.choice(['d8703a','2f9a98','f3e6c4']),.4,.17,j) for j in(0,1)]
     elif k<.86: dome(x,y,z,g.choice(['2f9a98','1f6f9a','e8c08a']),min(w*.3,.85))
     else: [turn(C(g.choice(['d8703a','b5653a','e8c08a'])),x-w*.25+.42*j,y+.1*(j%2),z,[(.14,0),(.22,.25),(.17,.5),(.1,.6),(.13,.68)]) for j in range(4)]
-W_=wl
-W_(-24.6,1.8,-23.4,12,3.0,'e3a06c'); W_(-30.4,10.4,-24.6,14,3.2,'d98b6a'); W_(-36,-10,-30.2,14,3.4,'eebf86'); W_(-30.2,-10,-27.4,6.6,-.3,'f0cf9a'); W_(col(7)+w4/2,-8,40,3.2,3.6,'d98b6a'); W_(col(7)+w4/2,3.2,40,14,4.4,'e3a06c'); W_(-27.4,-9,-23.4,-4.3,-.9,'eebf86'); put('ground',0,1)
-W_(-23.4,5.2,col(2)-w4/2,14,4.4,'eebf86'); W_(col(6)+w4/2,5.2,col(7)+w4/2,14,4.4,'f0cf9a'); put('ground',0,1)
-W_(-40,-14,col(0)-w4/2,3,3.9,'d98b6a'); W_(col(6)+w4/2,-14,40,3,3.7,'e3a06c'); W_(-40,-16,40,-10.95,-.8,'e3a06c'); put('ground',0,0)
+W_=wl; FAR[0]=True; GAP=1.5; L0,R0,L1,R1,L2,R2=[col(T['cols'][k])+(-1,1)[k]*(w4/2+(GAP,WT)[t==2]) for t,T in enumerate(TERRACES) for k in(0,1)]        # (a drop between each terrace and the houses beside it)
+box(M_('8a6a8a',STONE),0,15,-7,90,90,.1,b=0); put('ground',0,0)
+W_(-24.6,1.8,-23.4,12,3.0,'e3a06c'); W_(-30.4,10.4,-24.6,14,3.2,'d98b6a'); W_(-36,-10,-30.2-WT,14,3.4,'eebf86'); W_(-30.2-WT,-10,-27.4-GAP,6.6,-2.2,'f0cf9a'); W_(R1,-8,40,3.2,3.6,'d98b6a'); W_(R1,3.2,40,14,4.4,'e3a06c'); W_(-27.4,-9,L1,-4.3,-2.4,'eebf86'); put('ground',0,1)
+W_(-23.4,5.2,L2,14,4.4,'eebf86'); W_(R2,5.2,col(7)+w4/2,14,4.4,'f0cf9a'); put('ground',0,1)
+W_(-40,-14,L0,3,3.9,'d98b6a'); W_(R0,-14,40,3,3.7,'e3a06c'); W_(-40,-16,40,-10.95,-2.4,'e3a06c'); put('ground',0,0)
 W_(-40,5.2,40,18,4.45,'e8c79a'); [W_(q*(w4*2.5)+min(0,q*30),2.95,q*(w4*2.5)+max(0,q*30),18,3.4,'e3a06c') for q in(-1,1)]; put('ground',0,2)
-for t,a,b,so in((0,col(0)-w4/2,col(6)+w4/2,-10.),(1,col(-1)-w4/2,col(0)-w4/2,-6.9),(1,col(6)+w4/2,col(7)+w4/2,-6.9),(1,-27.4,col(-1)-w4/2,-3.6)): box(M_(BROWN,STONE),(a+b)/2,so-.58,-2.4,b-a,.3,2.4,b=0); put('ground',0,t)      # (what a terrace stands on, where there's no shop under it)
+FAR[0]=False
+for t,a,b,so in((0,col(0)-w4/2-WT,col(6)+w4/2+WT,-10.),(1,col(-1)-w4/2-WT,col(0)-w4/2,-6.9),(1,col(6)+w4/2,col(7)+w4/2+WT,-6.9),(1,-27.4-WT,col(-1)-w4/2,-3.6)): box(M_(BROWN,STONE),(a+b)/2,so-.58,-7,b-a,.3,7,b=0); put('ground',0,t)      # (what a terrace stands on, where there's no shop under it)
 for t,x,y,z,c,r in((2,-9,3.9,4.5,'2f9a98',.7),(2,-4.4,3.9,4.5,'e8c08a',.6),(2,0,4.1,4.6,'1f6f9a',1.15),(2,4.6,3.9,4.5,'2f9a98',.6),(2,9,3.9,4.5,'e8c08a',.7)): dome(x,y,z,c,r); put('front_2',0,2)
+FAR[0]=True
 # (terrace, x0, x1, y0, y1, roof they stand on): houses to look at, none where anybody walks
-for t,x0,x1,y0,y1,z in((2,-33,-11,8.6,14,3.4),(2,11,30,8.6,14,3.4),(2,-33,-11,3.2,8.4,3.4),(2,11,30,3.2,8.4,3.4),(1,-36,-30.8,-8,12,3.4),(1,16.4,30,-7,2.8,3.7),(1,17.2,30,3.4,9,4.4),(0,-34,-20.4,-13,2,3.8),(0,11.2,30,-13,2,3.7)):
+for t,x0,x1,y0,y1,z in((2,-33,-11,8.6,14,3.4),(2,11,30,8.6,14,3.4),(2,-33,-11,3.2,8.4,3.4),(2,11,30,3.2,8.4,3.4),(1,-36,-31.1,-8,12,3.4),(1,16.4,30,-7,2.8,3.7),(1,17.2,30,3.4,9,4.4),(0,-34,-20.9,-13,2,3.8),(0,12.3,30,-13,2,3.7)):
     y=y1
     while y>y0+.6:
         x=x0; d=min(g.uniform(2.6,3.6),y-y0)
@@ -209,6 +225,7 @@ for x,y,k in((-21.6,-1.2,0),(-17.4,-1.6,1),(-13.2,-1.0,2),(-20.6,-4.3,1),(-16.2,
     if k==2: shade_(x,y,0,'2f7f86'); rug(tm((x,y,0)),2.2,1.2,RG[0])
     if k==3: dome(x,y,0,'2f9a98',.8)
     put('ground',0,2)
+FAR[0]=False
 def cat(x,y,z,rz,act='walk',fr=3): critter('cat',tm((x,y,z),rz,1.7),{q:C(v) for q,v in dict(coat='6a6470',default='6a6470',cream='f3ead6',saddle='544f5c',sock='f3ead6',nose='d98a86',eyes='20160f').items()},act,fr)
 cat(-14.9,3.1,4.42,1.2); put('ground',0,1)
 # ---- light

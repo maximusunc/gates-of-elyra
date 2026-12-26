@@ -5,7 +5,10 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../ru
 from lib import *
 EL=math.radians(36)     # how far the camera looks down
 _m={}
+FAR=[False]             # set while making the houses round about: everything there is in a dusky rose of its own, so it never looks like somewhere to walk
+def far(c): v=[int(c[i:i+2],16)/255 for i in(0,2,4)]; g=sum(v)/3; return ''.join('%02x'%round(255*min(1,(a*.78+g*.22)*k)) for a,k in zip(v,(.86,.68,.75)))
 def M_(col,kind='clay'):
+    if FAR[0]: col=far(col)
     k=(col,kind)
     if k in _m: return _m[k]
     if kind=='glow': m=glow(col,1)

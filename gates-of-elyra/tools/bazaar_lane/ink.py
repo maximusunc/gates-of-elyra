@@ -37,7 +37,7 @@ def layer(name):
     day=np.clip((light('day',7 if back else 2.4 if front else 1.6)-.16)/.30,0,1); eve=np.clip(light('eve',5)/.8,0,1); eve=np.sqrt(eve); own=np.where(hot,1.,np.where(gr>.5,.25,0)).astype('f')
     if name=='ground':
         own=cv2.dilate(own,el(5*k)); tx=float(z['tx']); m=np.zeros(a.shape,'f')       # the lamps light the terraces, not the neighbours' roofs
-        for x0,y0,x1,y1 in floors(): m[max(0,round((y0-60-VIEW[1])*tx)):round((y1+30-VIEW[1])*tx),max(0,round((x0-VIEW[0])*tx)):round((x1-VIEW[0])*tx)]=1
+        for x0,y0,x1,y1 in floors(): m[max(0,round((y0-60-VIEW[1])*tx)):round((y1+30-VIEW[1])*tx),max(0,round((x0-VIEW[0])*tx)):round((x1-VIEW[0])*tx)]=1; m[max(0,round((y0-4-VIEW[1])*tx)):round((y1+30-VIEW[1])*tx),max(0,round((x0-19-VIEW[0])*tx)):round((x1+19-VIEW[0])*tx)]=1      # (and the walls down their sides)
         eve=eve*blur(m,2*tx)
     sm=lambda v:cv2.resize(v.astype('f'),(a.shape[1]//2,a.shape[0]//2),interpolation=cv2.INTER_AREA)
     L=np.stack([sm(day),sm(eve),sm(cv2.dilate(own,el(3*k)) if name!='ground' else own)],-1)
