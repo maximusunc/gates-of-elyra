@@ -61,6 +61,10 @@ func place_action() -> Dictionary:
 	return { "verb": "Ring", "icon": "chimes", "rank": 1 }
 
 
+func place_look() -> void:
+	_near = kit.player.position.distance_to(BELL) <= REACH
+
+
 func place_use() -> void:
 	send_ring.call()
 

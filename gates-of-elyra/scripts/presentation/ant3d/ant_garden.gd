@@ -112,7 +112,6 @@ func setup(view: PerspectiveView, world: Node, scenery: Node2D, spec: Dictionary
 	_was = { "msaa": vp.msaa_3d, "scale": vp.scaling_3d_scale, "lod": vp.mesh_lod_threshold }
 	vp.mesh_lod_threshold = 2.0
 	_sharp = float(cfg.get("sharp", 0.85))
-	_dots(2.0)
 	vp.msaa_3d = Viewport.MSAA_2X
 	vp.scaling_3d_scale = _sharp
 	for d in world.find_children("*", "", true, false):
@@ -189,25 +188,7 @@ func let_go() -> void:
 	queue_free()
 
 
-## In a browser, draw no more than `most` dots to a point while you're here (0: as many as the screen has). A phone's screen has three, which
-## is nine for every one, and all the pictures a 3D view needs are that big: a phone's browser closes a page that holds too much. The engine
-## asks the page how many there are on every frame, so telling it otherwise is all it takes.
-static func _dots(most: float) -> void:
-	if not OS.has_feature("web"):
-		return
-	JavaScriptBridge.eval("""(() => {
-		if (!window.elyraDots) {
-			const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
-			const real = () => (own && own.get ? own.get.call(window) : 1) || 1;
-			window.elyraDots = { most: 0 };
-			Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => window.elyraDots.most ? Math.min(real(), window.elyraDots.most) : real() });
-		}
-		window.elyraDots.most = %s;
-	})()""" % str(most), true)
-
-
 func _exit_tree() -> void:
-	_dots(0.0)
 	var vp := get_viewport()
 	vp.msaa_3d = _was["msaa"]
 	vp.scaling_3d_scale = _was["scale"]

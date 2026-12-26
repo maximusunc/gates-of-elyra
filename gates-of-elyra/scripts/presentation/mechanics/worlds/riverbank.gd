@@ -805,6 +805,17 @@ func place_action() -> Dictionary:
 	return {}
 
 
+func place_look() -> void:
+	var p := kit.player.position
+	_look_bridge()
+	if _near_wash >= 0 and p.distance_to(_wash_entries[_near_wash]["pos"]) > float((_current.get("wash", {}) as Dictionary).get("reach", 30.0)):
+		_near_wash = -1
+	if _near_catch >= 0:
+		var f: Dictionary = _floaters.get(_near_catch, {})
+		if f.is_empty() or p.distance_to(RbRiver.floater_pos(f, now_ms(), _current)) > float(_current.get("reach", 28.0)):
+			_near_catch = -1
+
+
 func place_use() -> void:
 	if _near_catch >= 0:
 		catch_slot(_near_catch)

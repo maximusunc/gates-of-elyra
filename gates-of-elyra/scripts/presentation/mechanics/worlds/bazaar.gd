@@ -1147,6 +1147,10 @@ func place_action() -> Dictionary:
 	return _action
 
 
+func place_look() -> void:
+	_refresh_action()
+
+
 func place_use() -> void:
 	match _action_kind:
 		"pitch":

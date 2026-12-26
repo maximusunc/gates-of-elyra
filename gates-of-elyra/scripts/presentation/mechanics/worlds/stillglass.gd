@@ -322,6 +322,19 @@ func _draw_night() -> void:
 
 ## The slow looks (four times a second): which ledge or lily we're beside, and noticing a kept night.
 func _look_around() -> void:
+	_look_near()
+	var p := kit.player.position
+	if _kept_on and not _said.has("kept") and _layer != null:
+		var wl := _layer.waterline_below(p)
+		if not is_nan(wl):
+			var lines: Dictionary = _kept.get("lines", {})
+			_say_once("kept", String(lines.get("first", "")))
+			_gaze(Vector2(p.x, wl + 40.0), 5.0)
+			_companion_in = 3.5
+			_said["kept_companion"] = true
+
+
+func _look_near() -> void:
 	var p := kit.player.position
 	_near_ledge = -1
 	var reach := float(_skip.get("reach", 56.0))
@@ -334,14 +347,6 @@ func _look_around() -> void:
 	for k in _lily_entries.size():
 		if not bool(_lily_entries[k].get("_taken", true)) and p.distance_to(_lily_entries[k]["pos"]) <= lreach:
 			_near_lily = k
-	if _kept_on and not _said.has("kept") and _layer != null:
-		var wl := _layer.waterline_below(p)
-		if not is_nan(wl):
-			var lines: Dictionary = _kept.get("lines", {})
-			_say_once("kept", String(lines.get("first", "")))
-			_gaze(Vector2(p.x, wl + 40.0), 5.0)
-			_companion_in = 3.5
-			_said["kept_companion"] = true
 
 
 func _check_day() -> void:
@@ -689,6 +694,10 @@ func place_action() -> Dictionary:
 	if _near_ledge >= 0:
 		return { "verb": "Skip", "icon": "sg_skip_stone", "rank": 1 }
 	return {}
+
+
+func place_look() -> void:
+	_look_near()
 
 
 func place_use() -> void:

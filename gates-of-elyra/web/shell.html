@@ -187,6 +187,18 @@ body {
 
 		<script src="$GODOT_URL"></script>
 		<script>
+// Draw at most 2 dots to a point. A phone's screen has 3, which is 2.25 times the dots for a picture that looks the
+// very nearly the same, and drawing them warms the phone (and Thimblewick's 3D needs more memory than some allow a page). The
+// engine asks the page how many there are on every frame, so telling it fewer is all it takes.
+(function () {
+	const MOST = 2;
+	const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+	if (!own || !own.get) { return; }
+	try {
+		Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(own.get.call(window) || 1, MOST) });
+	} catch (e) { /* then it draws them all, as before */ }
+}());
+
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
