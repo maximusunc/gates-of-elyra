@@ -101,6 +101,26 @@ Still to be answered: is the plan right, and the size; the light's pace; what th
 (suggested: yes). To measure when building: the Vale is in the first download, so its pictures must stay small (trees are a few pictures used many
 times, not one big painting).
 
+**What the owner said (2026-12-26), so decided:** the layout; the light matches the Bazaar's day; before a newcomer has found their companion the
+Gateway stands asleep and "more covered up" in overgrowth, and the round door is hidden too. **What they asked:** is it big enough for how many
+people will pass through, and should the wake point be somewhere more secluded, "so someone new isn't bombarded with everyone else"?
+
+### The plan, second version (NOT agreed yet)
+
+`docs/worlds/shots/vale/plan/2_*.jpg`. The first version's heart was too small: the Vale is meant to hold thousands, with hundreds in one place
+(`docs/scaling-design.md`, SC-0), and it got tight at a few dozen.
+
+- **The heart is opened out:** a broad green in front of the Gateway, the hearth with six seats to one side, the oak and its door at the edge.
+- **The whole is 2200 x 1700 px** (the first version was 1560 x 1200; today is 3200 x 2600). The round walk takes about 40 seconds.
+- **A newcomer wakes in a glade of their own,** in the north-west, with one small path out and the search happening there. The heart is about six
+  seconds' walk away, with their companion beside them for the first time.
+- **Suggested, to be answered:**
+  - other players aren't drawn on a newcomer's screen until they've found their companion (today they are, and somebody else's companion looks just
+    like one of the wild flock), then fade in on the walk to the heart;
+  - the Gateway wakes, and the door is uncovered, as the two of them walk up to it, in place of today's camera glide;
+  - people coming back from other worlds step out spread across the green, not all on one spot;
+  - the Vale turns on the crowd settings that Lingerlong has.
+
 Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
 
 ## How Underroot does it (a pattern for the next)
