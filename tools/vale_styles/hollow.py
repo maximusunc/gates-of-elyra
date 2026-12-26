@@ -1,6 +1,6 @@
-"""The Vale as a soft, homey hollow in low morning sun: python hollow.py [size] [samples] [eve] -> hollow.npz (the lit picture and its passes)."""
+"""The Vale as a soft, homey hollow in low morning sun: python hollow.py [size] [samples] [eve|find] -> hollow.npz (the lit picture and its passes)."""
 import sys,os
-Q_,S_=(sys.argv[1:]+['.4','8'])[:2]; EVE='eve' in sys.argv; OUT='evening' if EVE else 'hollow'; HERE=os.path.dirname(os.path.abspath(__file__)); sys.argv=['x','oil',Q_,S_]
+Q_,S_=(sys.argv[1:]+['.4','8'])[:2]; EVE='eve' in sys.argv; FIND='find' in sys.argv; OUT='evening' if EVE else 'finding' if FIND else 'hollow'; HERE=os.path.dirname(os.path.abspath(__file__)); sys.argv=['x','oil',Q_,S_]
 exec(open(os.path.join(HERE,'scene.py')).read().split('# ---- ground, path, pond')[0].replace('__file__',repr(os.path.join(HERE,'scene.py'))))
 from mathutils import noise as nz
 KIND.update(leaf=4,grass=12,glow=13,cloth=14)
@@ -81,7 +81,7 @@ def gate():
     n=256; v,u=np.mgrid[1:-1:n*1j,-1:1:n*1j]; rr=np.hypot(u,v*1.25); an=np.arctan2(v*1.25,u); sw=.5+.5*np.sin(an*3+rr*6.5+1); core=np.exp(-(rr*1.5)**2); a_,b_,c_=[np.array([int(h[i:i+2],16)/255 for i in(0,2,4)]) for h in('dd8468','ffcf92','fff4d4')]; im=a_*(1-sw[...,None])+b_*sw[...,None]; k_=np.clip(core*1.1+.12*sw,0,1)[...,None]; im=im*(1-k_)+c_*k_; I=bpy.data.images.new('sw',n,n,float_buffer=False); I.pixels.foreach_set(np.dstack([im[::-1],np.ones((n,n))]).astype('f').ravel()); I.pack()
     bm=bmesh.new(); vs=[(-.92,0),(.92,0)]+[(.92*math.cos(a),1.68+.92*math.sin(a)) for a in np.linspace(0,math.pi,24)]; f=bm.faces.new([bm.verts.new((x,0,z_)) for x,z_ in vs]); uv=bm.loops.layers.uv.new('u')
     for l in f.loops: l[uv].uv=((l.vert.co.x+.95)/1.9,l.vert.co.z/2.65)
-    me=bpy.data.meshes.new('veil'); bm.to_mesh(me); bm.free(); m=bpy.data.materials.new('veil'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); ti=t.nodes.new('ShaderNodeTexImage'); ti.image=I; ou=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(ti.outputs[0],e.inputs[0]); e.inputs[1].default_value=.95; t.links.new(e.outputs[0],ou.inputs[0]); o=obj(me,m); o.location=(GX,GY+.05,z0); tag(o,'portal',0)
+    me=bpy.data.meshes.new('veil'); bm.to_mesh(me); bm.free(); m=bpy.data.materials.new('veil'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); ti=t.nodes.new('ShaderNodeTexImage'); ti.image=I; ou=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(ti.outputs[0],e.inputs[0]); e.inputs[1].default_value=.95 if EVE else .70; t.links.new(e.outputs[0],ou.inputs[0]); o=obj(me,m); o.location=(GX,GY+.05,z0); tag(o,'portal',0)
     light((GX,GY-.9,z0+1.2),'ffc890',60,.6)
     PP=[]; 
     for i in range(80): a=rg.gauss(math.pi*.55,.75); a=min(3.3,max(-.2,a)); q=r+.33+rg.uniform(-.1,.06); ball('moss',GX+q*math.cos(a),GY+rg.uniform(-.38,.3),zc+q*math.sin(a),rg.uniform(.09,.2),(1.2,1.1,.6),'plant',10)
@@ -139,7 +139,8 @@ def fern(x,y,h):
 for i in range(46):
     x,y=rg.uniform(-9,9),rg.uniform(-7,6.5); _,b,p=land(x,y)
     if b[0]>1.15 and p[0]>1.2 and (x-FX)**2+(y-FY)**2>5 and not(abs(x-GX)<2.2 and 1<y<5) and (abs(x)>3.5 or y>3): fern(x,y,rg.uniform(.5,.85))
-def drift(cx,cy,n,sp,col,r=.055,h=.2,c2='f3d070'):
+def drift(cx,cy,n,sp,col,r=.068,h=.24,c2='f3d070'):
+    n=int(n*1.7)
     PP=[]
     for i in range(n):
         x,y=cx+rg.gauss(0,sp),cy+rg.gauss(0,sp*.8); _,b,p=land(x,y)
@@ -148,13 +149,36 @@ def drift(cx,cy,n,sp,col,r=.055,h=.2,c2='f3d070'):
     if PP: P=np.array(PP); leaves(P,np.tile([0,-.6,.8],(len(P),1)),[col],r*.75,'flower',.7)
 for a in((-1.0,-5.0,20,.9,'f8f2e4'),(2.4,-2.6,18,.7,'f8f2e4'),(-6.3,-4.4,22,.9,'b9a5dc'),(2.6,1.0,14,.5,'f0b8b4'),(-2.9,2.0,16,.6,'b9a5dc'),(-6.9,.6,14,.6,'f8f2e4'),(7.2,-2.2,18,.7,'f3cf78'),(6.9,-5.2,18,.8,'f8f2e4'),(1.0,-6.4,18,.9,'f0b8b4'),(-4.6,-5.6,14,.7,'f3cf78'),(-.3,3.4,12,.5,'f3cf78')): drift(*a)
 for x,y,s_ in((-4.4,1.4,1),(-4.15,1.2,.7),(-4.6,1.15,.6),(6.6,2.6,.9),(6.9,2.4,.6),(-7.2,1.6,.8)): z=H(x,y); cyl('f0e4cc',x,y,z,.05*s_,.2*s_,kind='plant'); ball('cf5a42',x,y,z+.21*s_,.15*s_,(1,1,.65),'flower',16)
+# ---- the small things you find when you look: bark, pebbles, fallen leaves and petals, reeds, light on the brook
+def bark(x,y,r,h,n,c):
+    for i in range(n):
+        a=rg.uniform(-3.1,-.05); z0=rg.uniform(.2,h*.75); L_=rg.uniform(.4,1.1); q=[]
+        for t in np.linspace(0,1,7): zz=z0+L_*t; T_=min(1,zz/4.6); rr=r*(1.25-.55*T_ if T_>.12 else 1.6-3*T_)*1.0; b=a+.07*math.sin(t*6+i); q.append((x+math.cos(b)*rr,y+math.sin(b)*rr,H(x,y)-.1+zz))
+        if r>.8 and abs(q[0][0]-x-.1)<.72 and z0<1.5: continue
+        tag(rope(mat(c[i%len(c)]),q,[.045*r/.9*math.sin(math.pi*(.08+.84*t))+.004 for t in np.linspace(0,1,7)]),'trunk')
+bark(OX,OY,.95,4.6,120,['5f4334','8f6d54','a3815f','6b4c3a']); bark(7.6,4.0,.55,4.2,40,['5f4334','8f6d54'])
+for i in range(260):
+    P=PATHS[rg.randrange(2 if i%4 else 3)]; x,y=P[rg.randrange(len(P))]+N.normal(size=2)*.34; _,b,p=land(x,y)
+    if b[0]>1 and p[0]<.62 and abs(y)<8: r_=rg.uniform(.022,.06); ball(rg.choice(['b9a58a','a39684','d6c4a4','8f8474']),x,y,H(x,y)+r_*.2,r_,(1.2,1,.6),'stone',8)
+def fallen(cx,cy,n,sp,cols,size):
+    x,y=N.normal(size=n)*sp+cx,N.normal(size=n)*sp*.8+cy; z,b,p=land(x,y); q=(b>1.0)&(np.hypot(x-FX,y-FY)>.6); P=np.stack([x,y,z+.02+.10*(p>.7)],1)[q]; leaves(P,np.tile([0,0,1.6],(len(P),1)),cols,size,'flower',.6)
+fallen(4.0,3.2,260,1.1,['f6d8d2','fff0ea','eebdb9'],.045); fallen(-4.6,.9,170,2.0,['b98a42','c9a552','8f7a3a'],.06); fallen(.2,-1.5,120,3.2,['c9a552','a3a050','d8b866'],.05); fallen(6.4,2.4,120,1.4,['d8bf62','c9a552'],.055)
+for i in range(3,len(BROOK),2):
+    for q in(-1,1):
+        if rg.random()<.42 and abs(BROOK[i][1]-by)>1.0:
+            x,y=BROOK[i]+np.array([q*rg.uniform(.78,1.0),0]); m=rg.randrange(4,9); P=np.array([[x+rg.gauss(0,.10),y+rg.gauss(0,.08),-.3] for _ in range(m)]); fibres(P,N.normal(size=(m,3))*np.array([.5,.4,0]),N.uniform(.45,.95,m),.022,['6a9048','8fae58'],'plant')
+for i in range(34): j=rg.randrange(len(BROOK)-1); x,y=BROOK[j]+np.array([rg.uniform(-.5,.5),0]); d=BROOK[j+1]-BROOK[j]; o=prim('ball',mat('dff2e4','glass'),(x,y,-.40),(0,0,math.atan2(d[1],d[0])),(rg.uniform(.08,.20),.010,.004),n=8); tag(o,'water',0)
+for i in range(60): a=rg.uniform(0,6.28); R_=rg.uniform(.6,1.7); x,y=FX+R_*math.cos(a),FY+R_*math.sin(a)*.9; ball(rg.choice(['b9a58a','8f8474','c9b592']),x,y,H(x,y)+.01,rg.uniform(.02,.05),(1.2,1,.5),'stone',8)
 # ---- you, your fox, a rabbit
 def grp(e): [tag(q,'figure',0) for q in e.children_recursive]
 x,y=-.35,-2.1; M=Matrix.Translation((x,y,H(x,y)+.02))@Matrix.Rotation(.45,4,'Z')@Matrix.Scale(1.5,4); k=dict(skin=mat('f0c6a4'),hair=mat('6f4630'),top=mat('c9604a'),legs=mat('4a5f72'),shoe=mat('5f4030'),eye=mat('20160f')); e=person(M,k,.45,-.35); e2=group([prim('ball',mat('f0c878'),(0,-.01,.63),s=(.18,.155,.07)),prim('ball',mat('f0c878'),(.10,-.15,.52),s=(.045,.03,.11))],M); bpy.context.view_layer.update(); grp(e); grp(e2)
 fur={'coat':mat('d97f3e'),'default':mat('d97f3e'),'cream':mat('f8ecd8'),'saddle':mat('c2682e'),'sock':mat('5a3a2c'),'brush':mat('d97f3e'),'nose':mat('1c1210'),'eyes':mat('1c1210')}; wr={'default':mat('c9b496'),'cream':mat('f3e8d6'),'brush':mat('f8f0e2'),'eyes':mat('1c1210'),'nose':mat('b06a6a')}
 EVE and [setattr(o.data,'energy',o.data.energy*2.6) for o in bpy.data.objects if o.type=='LIGHT']
 def beast(kd,x,y,rz,sc,m,act,fr): tag(critter(kd,Matrix.Translation((x,y,H(x,y)+.02))@Matrix.Rotation(rz,4,'Z')@Matrix.Scale(sc,4),m,act,fr),'figure',0)
-beast('fox',1.0,-2.55,-.55,2.3,fur,'trot',3); beast('rabbit',2.8,-3.5,-.9,1.6,wr,'idle',1); beast('rabbit',-2.2,3.1,.6,1.5,wr,'idle',1)
+def coat(a,b,c,d='3a2c26'): return {'default':mat(a),'coat':mat(a),'head':mat(a),'brush':mat(a),'saddle':mat(b),'mask':mat(b),'wing':mat(b),'cream':mat(c),'sock':mat(d),'ear':mat(b),'eyes':mat('1c1210'),'nose':mat('4a2e2a'),'beak':mat('e0a040'),'legs':mat('c08a40')}
+if FIND:   # the search: a small wild flock, and one of them is yours
+    beast('fox',2.5,-2.7,-.9,2.2,fur,'idle',1); beast('cat',.9,-4.7,.9,2.0,coat('e0b27a','b98650','f8ecd8','b98650'),'trot',3); beast('wolf',3.2,.75,-1.9,2.3,coat('9a9aa2','6f7280','ece6da','5a5c68'),'trot',4); beast('rabbit',-1.4,2.0,.5,1.8,wr,'idle',1); beast('bird',-5.6,-3.6,.9,1.9,coat('6fa3b8','4a7f9c','f6ead2','c08a40'),'idle',1); beast('rabbit',7.0,-3.0,-.8,1.8,coat('8a6a52','6f5240','f0e2cc'),'idle',1); beast('cat',.9,1.55,2.7,1.9,coat('4f4a50','3a363c','ece4d8','ece4d8'),'idle',1)
+else: beast('fox',1.0,-2.55,-.55,2.3,fur,'trot',3); beast('rabbit',2.8,-3.5,-.9,1.6,wr,'idle',1); beast('rabbit',-2.2,3.1,.6,1.5,wr,'idle',1)
 # ---- low sun from behind the wood, through leaves
 o=cam((0,0,0),(math.pi/2-EL,0,0),ortho=16.6); up=Vector((0,math.sin(EL),math.cos(EL))); o.location=Vector((0,-30*math.cos(EL),30*math.sin(EL)))+up*1.35; o.data.clip_end=200
 N=np.random.default_rng(5); PP=[]   # boughs out of sight that dapple the light

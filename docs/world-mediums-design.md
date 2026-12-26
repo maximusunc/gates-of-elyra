@@ -59,6 +59,14 @@ lanterns in the boughs, a round door in the old oak. The new things in it are id
 7. **Model forest:** the same hollow as a lit miniature.
 8. **Coloured pencil:** soft pencils on cream paper, like an old bedtime book.
 
+**What the owner said to those:** they like the softness of the soft painting "for sure", but want enough detail for new players exploring and
+finding their companion for the first time, as the model forest has; the coloured pencil is "too washed out". So a middle ground (not decided yet):
+
+9. **Painted detail**, 10. **the same during the search for your companion**, and 11. close-ups: the model's detail, painted by hand. Crisp where
+   you walk and look (bark, planks, pebbles, petals, a thin brushed edge in each thing's own colour); soft in the light and the far trees.
+
+The pictures stand about 2.2 times closer than the game's camera does in the Vale today, so how close it stands is part of the choice.
+
 Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
 
 ## How Underroot does it (a pattern for the next)

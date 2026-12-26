@@ -12,3 +12,4 @@ Round two, the homey hollow:
 
 - `python hollow.py 0.8334 12`, then `python looks.py morning`, `diorama` or `pencil`.
 - `python hollow.py 0.8334 14 eve`, then `python looks.py evening`.
+- The middle ground: `python hollow.py 1.0 10`, then `python looks.py middle`; `python hollow.py 1.0 10 find`, then `python looks.py finding`.
