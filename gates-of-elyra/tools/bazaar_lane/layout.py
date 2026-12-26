@@ -20,7 +20,7 @@ BOARD=(-.33,2.16,.76)                                       # their "back soon" 
 STAIRS=[(0,2),(0,6),(1,4)]                                  # from this terrace up to the next, in this column
 FOOT=1.15; HEAD=UP[0]-4.65; SW=1.35                         # where a flight starts and lands (from the lower terrace), its half width
 ARCH=(2,4); PORTAL=(0,5.9,-5.5); SPAWN=(0,-.9,-3.3); DROP=(1,-28.9,9.3)
-ALLEY=[(-27.4,-3.6,-23.4,1.8),(-27.4,1.8,-24.6,10.4),(-30.2,7.2,-24.6,10.4)]        # x0,y0,x1,y1 on Makers' Row's level: past the yard, north, then a corner
+ALLEY=[(-27.4,-3.6,col(-1)-W/2,1.8),(-27.4,1.8,-24.6,10.4),(-30.2,7.2,-24.6,10.4)]        # x0,y0,x1,y1 on Makers' Row's level: past the yard (exactly to the edge of its floor: the least gap is a fence), north, then a corner
 # terrace, what, x, y, half sizes
 THINGS=[(0,'fountain',-5.6,-5.4,1.6,1.45),(0,'tea',-16.6,-3.6,1.5,.9),(0,'tea',-12.4,-6.7,1.5,.9),(0,'tea',-16.9,-8.1,1.5,.9),(0,'nim',-11.4,-3.2,.95,.5),(0,'pitch',-1.4,-8.6,1.5,.65),(0,'pitch',2.8,-8.6,1.5,.65),
  (0,'barrow',8.6,-7.6,.85,.45),(0,'tree',-13.2,-9.2,.45,.4),(0,'tree',-8.4,-9.2,.45,.4),(0,'tree',6.6,-9.3,.45,.4),
