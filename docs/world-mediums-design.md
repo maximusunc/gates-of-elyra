@@ -50,6 +50,17 @@ Nothing in the Vale is changed until one is chosen. Pictures in `docs/worlds/sho
 3. **Paper pop-up:** cut sheets standing up in layers, the pond cut down into the page.
 4. **Daylight oils:** thick paint in strong sun and cool shade.
 
+**The owner wasn't sold on any of the four.** What they want: "very homey, vale, soft forest feel", since it's the world everyone comes back to
+and the game's first impression. Round two (also NOT decided) changed the place as well as the medium: low sun through leaves, a mossy hollow, a
+brook and a plank bridge, a low Gateway half taken back by ivy with soft light in place of the spiral, a hearth with a kettle and cushioned logs,
+lanterns in the boughs, a round door in the old oak. The new things in it are ideas, to be agreed one by one.
+
+5. **Soft painting, morning**, and 6. **the same at evening:** a hand-painted background, soft brush, wet light, mist at the back of the wood.
+7. **Model forest:** the same hollow as a lit miniature.
+8. **Coloured pencil:** soft pencils on cream paper, like an old bedtime book.
+
+Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
+
 ## How Underroot does it (a pattern for the next)
 
 1. **Art at three texels a game px** (`@3x` files, `HiArt`): one texel a pixel on a 1080p screen. Drawn at a third of its

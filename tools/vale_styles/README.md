@@ -7,3 +7,8 @@ Needs `pip install bpy OpenEXR scipy numpy pillow opencv-python-headless`. Each 
 - `python scene.py felt 0.8334 16`: felted wool (`felt.png`).
 - `python scene.py paper 0.8334 16`: the paper pop-up (`paper.png`).
 - `python scene.py oil 0.8334 16`, then `python ../bazaar_styles/paint.py oil.png oil_out.png`: thick daylight oils (`oil_out.png`).
+
+Round two, the homey hollow:
+
+- `python hollow.py 0.8334 12`, then `python looks.py morning`, `diorama` or `pencil`.
+- `python hollow.py 0.8334 14 eve`, then `python looks.py evening`.
