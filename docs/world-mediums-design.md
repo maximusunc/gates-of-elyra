@@ -77,6 +77,30 @@ the day. **Still open:** the final yes to the style, how close the camera stands
 Seen in them: a tree standing in front of the clearing hides a good part of it (the bird is lost behind one), so clearings and paths need their
 south side kept open, as well as crowns that fade.
 
+**Then (2026-12-26):** "Yes to the style, middle camera, door leads home." So **decided:** painted detail; the camera 1.7 times closer than
+today; the round door in the oak leads to your own home. **Not answered, so still open:** how fast the light moves (suggested: the Bazaar's
+12-minute day on the shared clock, with a newcomer's first visit always in the morning).
+
+### The plan of the whole Vale (NOT agreed yet; nothing is built)
+
+`docs/worlds/shots/vale/plan/whole_named.jpg`, drawn by `tools/vale_styles/plan.py`.
+
+- **The heart** is the hollow from the samples, and fits on one phone screen: where you wake, the hearth, the Gateway, the round door, the
+  bridge. The rod and the fishing pool are just south of it.
+- **Three paths** lead out (west to the Hollow, over the bridge to the Overlook, south to the Meadow) and **one round walk** joins every glade:
+  the Hollow, the Birchwood, the Spring, the Overlook, the Lake, the Meadow. About half a minute to walk all of it.
+- **Smaller:** 1560 x 1200 px against 3200 x 2600 today, a bit under a quarter of the ground, because the camera is closer and a homey wood is a
+  small one with something always in sight.
+- **Everything there today is kept,** with its id, its words and what each animal can do with it. The common fire becomes the hearth. The warm
+  light, the rod and the signpost stay near where you wake.
+- **New on the ground:** the plank bridge by the heart, and stepping stones where the round walk crosses the brook in the south.
+- **Open sides:** nothing tall stands on the near side of a glade; along the paths it's kept to a few, and crowns fade.
+
+Still to be answered: is the plan right, and the size; the light's pace; what the Gateway looks like before a newcomer has found their companion
+(today it isn't there at all until then; suggested: a dark, sleeping, overgrown arch that lights up); whether the round door opens only after that too
+(suggested: yes). To measure when building: the Vale is in the first download, so its pictures must stay small (trees are a few pictures used many
+times, not one big painting).
+
 Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
 
 ## How Underroot does it (a pattern for the next)

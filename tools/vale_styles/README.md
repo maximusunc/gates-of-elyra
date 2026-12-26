@@ -15,3 +15,4 @@ Round two, the homey hollow:
 - The middle ground: `python hollow.py 1.0 10`, then `python looks.py middle`; `python hollow.py 1.0 10 find`, then `python looks.py finding`.
 - The light: `python hollow.py 1.0 8 gold`, then `python looks.py golden`; `python hollow.py 1.0 8 eve`, then `python looks.py dusk`.
 - The camera at phone size: `python hollow.py 1.0 8 find tall=12` (12 units high; 20.5 is the Vale's camera today), then `python looks.py phone_12`.
+- The plan of the whole Vale: `python plan.py .85 5`, `python looks.py plan`, then `python plan_names.py plan.png plan_marks.json out.jpg`.
