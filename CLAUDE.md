@@ -1361,6 +1361,11 @@ the owner choosing the ideas before anything is built, as was done for Dozewood.
    - When adding something that runs every frame, or that holds over every world (like the hotbar
      selection surviving portals), think about its cost in the worst world on the web build. If in
      doubt, measure it headless with `Time.get_ticks_usec()` around the call.
+   - A good frame rate isn't enough: a phone that holds it by working hard gets hot. A drawn node keeps its picture
+     until the next `queue_redraw()`, so draw again only when it would look different (`TreeView.looks_different`,
+     `PalView._in_view`, `WorldArt`'s `ART_HZ` and `LITTER_HZ`), and don't ask the disk or the resource loader anything
+     every frame. The web page draws at most 2 dots to a point (`tools/loading/shell_template.html`).
+     `tests/perf_worlds.gd` says what a world costs each frame, and which scripts it goes on.
 
 1. **A character stands on its origin; attachments ask where its parts are.** Every character drawer (players and
    the game's people, the companion, ambient pals, the first-meeting flock) draws a standing character's feet
