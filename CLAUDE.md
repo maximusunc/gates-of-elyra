@@ -1235,6 +1235,12 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Tests: `recovery_test.exs`, `developer_channel_test.exs`, and the three above.
 > - **Not built:** email, passkey or social logins.
 
+> **The dashboard (2026-12-27):** private stats for the owner (play time, sessions, bond, secrets, coins per player; days; worlds).
+> Never part of the game's web server: a second process from the same release (`SERVER_ROLE=dashboard`, `Server.Dashboard`,
+> page in `server/priv/dashboard`), port 4100 on 127.0.0.1 only, no login, read-only database connections, opened to the owner's VPN
+> with `tailscale serve`. `Server.PlayTime` writes a `play_visits` row per stay in a world (touched once a minute); `Server.Dashboard.Stats`
+> joins them into sessions (10 minutes away ends one). See `server/DEPLOYMENT.md`, "The dashboard". Test: `dashboard_test.exs`.
+
 > **When a world breaks (2026-12):** the server runs one channel process per player per world. If it crashes,
 > the connection stays up and only that world goes deaf (you can still walk about, but nothing reaches the server and
 > friends freeze). Phoenix says so with `phx_error` (or `phx_close`) for our join, and answers anything sent after with

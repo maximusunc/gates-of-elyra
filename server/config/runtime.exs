@@ -5,6 +5,15 @@ import Config
 # interfaces by default so it's reachable across a LAN / from outside a container. A public
 # deployment should sit behind a reverse proxy rather than widen this.
 #
+# SERVER_ROLE=dashboard starts the private stats dashboard INSTEAD of the game (Server.Dashboard, DEPLOYMENT.md
+# "The dashboard"): the same release, as a second process with its own port and none of the game's.
+dashboard? =
+  case System.get_env("SERVER_ROLE") do
+    "dashboard" -> true
+    role when role in [nil, "", "game"] -> false
+    role -> raise "SERVER_ROLE is #{inspect(role)}; it can be \"game\" (the default) or \"dashboard\"."
+  end
+
 # Under :test there is no listener (config/test.exs sets `server: false`), so skip the http config.
 if config_env() != :test do
   config :server, Server.Endpoint,
@@ -93,12 +102,31 @@ if config_env() == :prod do
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10")
 
-  secret_key_base =
-    System.get_env("SECRET_KEY_BASE") ||
-      raise """
-      environment variable SECRET_KEY_BASE is missing.
-      Generate one with: mix phx.gen.secret
-      """
+  # (The dashboard signs nothing, so it isn't handed the game's secret.)
+  if not dashboard? do
+    secret_key_base =
+      System.get_env("SECRET_KEY_BASE") ||
+        raise """
+        environment variable SECRET_KEY_BASE is missing.
+        Generate one with: mix phx.gen.secret
+        """
 
-  config :server, Server.Endpoint, secret_key_base: secret_key_base
+    config :server, Server.Endpoint, secret_key_base: secret_key_base
+  end
+end
+
+if dashboard? and config_env() != :test do
+  {:ok, ip} = (System.get_env("DASHBOARD_IP") || "127.0.0.1") |> String.to_charlist() |> :inet.parse_address()
+
+  config :server, role: :dashboard
+
+  # Only this machine can reach it unless DASHBOARD_IP says otherwise.
+  config :server, Server.Dashboard,
+    ip: ip,
+    port: String.to_integer(System.get_env("DASHBOARD_PORT") || "4100")
+
+  # Postgres itself refuses any write on these connections, and gives up on a question that takes too long.
+  config :server, Server.Repo,
+    pool_size: 3,
+    parameters: [default_transaction_read_only: "on", statement_timeout: "20000"]
 end

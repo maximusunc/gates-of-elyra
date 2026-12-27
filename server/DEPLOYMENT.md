@@ -247,6 +247,43 @@ were.
 
 ---
 
+## The dashboard
+
+Who plays, for how long, and how they're getting on: a private page of stats for whoever runs the server. For each
+player: when they were last seen, total play time, sessions and their average length, bond, secrets, coins and
+friends; press a name for their latest sessions, where their time goes and what they've found. Then players and
+hours for each day, and how much time each world gets.
+
+**It isn't on the game's server.** It's a second process from the same image (`dashboard` in `docker-compose.yml`)
+with its own port, 4100, so nothing on port 4000 leads to it, and its database connections can only read. **It has no
+login**: it's private because only the server's own machine can reach its port. `./redeploy.sh` starts it with
+everything else.
+
+**To open it on your VPN (Tailscale)**, run this once on the server. It is remembered across restarts:
+
+```sh
+tailscale serve --bg --http=4100 http://127.0.0.1:4100
+tailscale serve status          # 4100 should say "tailnet only"
+```
+
+Then, on any device signed in to your tailnet: `http://<your-box>:4100`. Everyone on the tailnet can open it, so if
+you share yours, limit port 4100 to yourself in its access rules. The game's Funnel is a separate setting and stays
+as it is. **Never** run `tailscale funnel` for 4100, or point a public proxy at it.
+
+- **Another VPN (WireGuard, ...):** in `docker-compose.yml`, change `127.0.0.1:4100:4100` to the server's address on
+  the VPN, e.g. `10.8.0.1:4100:4100` (the VPN has to be up before Docker starts). Don't drop the address: a bare `4100:4100` is every network the machine is
+  on, and Docker's published ports go round `ufw`.
+- **No VPN handy:** `ssh -L 4100:127.0.0.1:4100 you@server`, then `http://localhost:4100`.
+- **Without Docker:** install `deploy/gates-of-elyra-dashboard.service` beside the relay's unit.
+- **In development:** `make dashboard`.
+
+**What the times mean.** The server records each stay in a world (`play_visits`) and joins them into sessions; a
+session ends once somebody has been away for 10 minutes. It counts being connected, so a game left open counts.
+Recording starts with the release that brought the dashboard. For anyone who played before that, the total starts
+from what their companion had counted by then; those hours aren't in the averages or the charts.
+
+---
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -255,6 +292,9 @@ were.
 | `DATABASE_URL` | — (required in prod) | Postgres connection, `ecto://USER:PASS@HOST:PORT/DB`. Compose sets it for you; a bare/systemd deploy must provide it. Dev/test fall back to localhost defaults. |
 | `SECRET_KEY_BASE` | — (required in prod) | Phoenix endpoint signing key — a long, stable secret. It also signs the 60-second socket tickets (`POST /session`), so every node behind one address needs the same value; changing it only costs a client one retry. Generate with `mix phx.gen.secret` (or `bin/server eval "IO.puts(:crypto.strong_rand_bytes(48) \|> Base.encode64())"`). Compose ships a placeholder you must replace; dev/test use a built-in default. |
 | `POOL_SIZE` | `10` | DB connection pool size. |
+| `SERVER_ROLE` | `game` | `dashboard` runs the private stats dashboard instead of the game (see "The dashboard"). |
+| `DASHBOARD_PORT` | `4100` | The dashboard's port. |
+| `DASHBOARD_IP` | `127.0.0.1` | The address the dashboard listens on. It has no login, so think before widening it. |
 
 The relay **binds all interfaces** (`0.0.0.0`) so it's reachable across your LAN and from outside a
 container. Each device holds a client-generated token (the server stores only its hash), trades it

@@ -183,6 +183,10 @@ defmodule Server.WorldChannel do
     push(socket, "welcome", %{id: user_id, peers: peers})
     Server.Milestones.log(:joined, user_id, world: definition.name)
 
+    # How long people play, for the private dashboard (Server.PlayTime).
+    socket = assign(socket, :visit, Server.PlayTime.arrive(user_id, world_id))
+    Process.send_after(self(), :still_here, Server.PlayTime.every_ms())
+
     save = Saves.load(user_id)
     # The look (the rig's, Server.Look) is the server's: cleaned when it's set, and what everyone else is shown.
     look = Server.Look.get(user_id)
@@ -479,6 +483,12 @@ defmodule Server.WorldChannel do
     {:noreply, socket, :hibernate}
   end
 
+  def handle_info(:still_here, socket) do
+    Process.send_after(self(), :still_here, Server.PlayTime.every_ms())
+    Server.PlayTime.still_here(socket.assigns[:visit])
+    {:noreply, socket}
+  end
+
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   @impl true
@@ -494,6 +504,7 @@ defmodule Server.WorldChannel do
           e -> Logger.warning("couldn't save whereabouts on leave: #{Exception.message(e)}")
         end
 
+        Server.PlayTime.leave(socket.assigns[:visit])
         World.forget(world_id, user_id)
 
       _ ->

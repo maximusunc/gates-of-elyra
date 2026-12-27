@@ -100,6 +100,11 @@ about them (`Server.Milestones`): `new_player`, `joined` (with the world), `look
 `secret_found`, `left_world` (`how=left|dropped|crashed`). Follow a session with
 `docker compose logs -f relay | grep milestone=`.
 
+**The dashboard** (`Server.Dashboard`) is a private page of stats: play time, sessions, bond, secrets and coins for each
+player, and how each day and each world is doing. It is a separate process on its own port (4100), reachable only from the
+server's own machine until you open it to your VPN; how is in [DEPLOYMENT.md](DEPLOYMENT.md#the-dashboard). In
+development, `make dashboard`. `Server.PlayTime` records the visits it counts.
+
 `Server.Admin` has a few console helpers. Name a player by their generated name, friend code or id:
 
 ```bash

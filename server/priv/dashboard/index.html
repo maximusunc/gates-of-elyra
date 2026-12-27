@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gates of Elyra stats</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Gates of Elyra</h1>
+    <p id="asof" class="quiet" role="status">Loading…</p>
+  </header>
+
+  <main id="main" hidden>
+    <section class="top" aria-label="At a glance">
+      <div class="hero">
+        <p class="label">Playing now</p>
+        <p class="figure" id="now-count"></p>
+        <ul id="now-list"></ul>
+      </div>
+      <dl class="tiles" id="tiles"></dl>
+    </section>
+
+    <section aria-labelledby="players-title">
+      <div class="bar">
+        <h2 id="players-title">Players</h2>
+        <div class="controls">
+          <input id="search" type="search" placeholder="Find a player" aria-label="Find a player">
+          <select id="who" aria-label="Which players">
+            <option value="met">Who have a companion</option>
+            <option value="week">Seen in the last 7 days</option>
+            <option value="all">Everyone who ever connected</option>
+          </select>
+        </div>
+      </div>
+      <div class="scroll"><table id="players"><thead></thead><tbody></tbody></table></div>
+      <p class="quiet note" id="players-note"></p>
+    </section>
+
+    <section aria-label="Over time" id="over-time">
+      <div class="bar">
+        <h2>Over time</h2>
+        <div class="controls" id="range" role="group" aria-label="How far back"></div>
+      </div>
+      <div class="charts">
+        <figure><figcaption>Players each day</figcaption><div class="chart" id="chart-players"></div></figure>
+        <figure><figcaption>Hours played each day, everyone together</figcaption><div class="chart" id="chart-hours"></div></figure>
+      </div>
+      <details>
+        <summary>These days as a table</summary>
+        <div class="scroll short"><table id="days"><thead></thead><tbody></tbody></table></div>
+      </details>
+
+      <h2 id="worlds-title">Worlds</h2>
+      <div class="scroll"><table id="worlds" aria-labelledby="worlds-title"><thead></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <dialog id="player" aria-labelledby="player-name"></dialog>
+  <div id="tip" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
