@@ -126,7 +126,8 @@ if dashboard? and config_env() != :test do
     port: String.to_integer(System.get_env("DASHBOARD_PORT") || "4100")
 
   # Postgres itself refuses any write on these connections, and gives up on a question that takes too long.
+  # Compiling these queries first (its JIT) takes far longer than just answering them.
   config :server, Server.Repo,
     pool_size: 3,
-    parameters: [default_transaction_read_only: "on", statement_timeout: "20000"]
+    parameters: [default_transaction_read_only: "on", statement_timeout: "20000", jit: "off"]
 end

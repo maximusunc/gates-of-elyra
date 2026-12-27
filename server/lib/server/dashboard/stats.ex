@@ -39,6 +39,9 @@ defmodule Server.Dashboard.Stats do
 
   @here "ended_at IS NULL AND last_at > (now() AT TIME ZONE 'utc') - interval '#{@here_seconds} seconds'"
 
+  # Where a visit was, with everybody's homes counting as one place.
+  @place "CASE WHEN world_id LIKE 'home:%' THEN 'home' ELSE world_id END"
+
   @doc """
   Everything on the front page. `days` is how far back the charts and the worlds go (0 for all of it); `tz` is
   the time zone whose midnights split the days.
@@ -47,15 +50,16 @@ defmodule Server.Dashboard.Stats do
   def overview(days, tz) do
     tz = known_zone(tz)
     since = since(days, tz)
+    players = players()
 
     %{
       now: System.system_time(:millisecond),
       days: days,
       tz: tz,
       secrets: Enum.count(secrets()),
-      players: players(),
+      players: players,
       daily: daily(since, tz),
-      worlds: worlds(since)
+      worlds: worlds(since, players)
     }
   end
 
@@ -100,7 +104,10 @@ defmodule Server.Dashboard.Stats do
     |> Enum.map(&with_companion/1)
   end
 
-  @doc "How many people played each day since `since`, and for how long, with the empty days left in."
+  @doc """
+  How many people played each day since `since`, for how long, and the most there were online at once (`peak`), with
+  the empty days left in.
+  """
   @spec daily(NaiveDateTime.t() | nil, String.t()) :: [map()]
   def daily(since, tz) do
     rows(
@@ -112,51 +119,68 @@ defmodule Server.Dashboard.Stats do
           date_trunc('day', (coalesce($1::timestamp, (SELECT min(started_at) FROM play_visits), now() AT TIME ZONE 'utc')
             AT TIME ZONE 'utc') AT TIME ZONE $2),
           date_trunc('day', now() AT TIME ZONE $2), interval '1 day') d
+      ),
+      #{online("''")},
+      played AS (
+        SELECT d.day, count(DISTINCT v.user_id) AS players,
+               sum(extract(epoch FROM least(v.last_at, d.ends) - greatest(v.started_at, d.starts)))::float8 AS seconds
+        FROM play_visits v #{on_days("v.started_at", "v.last_at")}
+        WHERE $1::timestamp IS NULL OR v.last_at >= $1::timestamp
+        GROUP BY d.day
+      ),
+      peaks AS (
+        #{peaks("d.day", "greatest(o.starts, d.starts)", "least(o.ends, d.ends)", "online o " <> on_days("o.starts", "o.ends"))}
       )
-      SELECT d.day::text AS day, count(DISTINCT v.user_id) AS players,
-             coalesce(sum(extract(epoch FROM least(v.last_at, d.ends) - greatest(v.started_at, d.starts)))
-               FILTER (WHERE v.id IS NOT NULL), 0)::float8 AS seconds,
+      SELECT d.day::text AS day, coalesce(v.players, 0) AS players, coalesce(v.seconds, 0) AS seconds,
+             coalesce(p.peak, 0) AS peak,
              (SELECT count(*) FROM accounts a WHERE #{@people} AND a.inserted_at >= d.starts AND a.inserted_at < d.ends) AS new
       FROM days d
-      LEFT JOIN play_visits v ON v.started_at < d.ends AND v.last_at >= d.starts
-      GROUP BY d.day, d.starts, d.ends ORDER BY d.day
+      LEFT JOIN peaks p ON p.of = d.day
+      LEFT JOIN played v ON v.day = d.day
+      ORDER BY d.day
       """,
       [since, tz]
     )
   end
 
   @doc """
-  Every world: how long people have spent there since `since`, how many of them, and how many have ever found its
-  secret. Everybody's homes count as one.
+  Every world: how many of `players` are there now, how long people have spent there since `since`, how many of them,
+  the most there at once (`peak`), and how many have ever found its secret. Everybody's homes count as one.
   """
-  @spec worlds(NaiveDateTime.t() | nil) :: [map()]
-  def worlds(since) do
+  @spec worlds(NaiveDateTime.t() | nil, [map()]) :: [map()]
+  def worlds(since, players) do
+    # Counted from the players themselves, so it always adds up to the number online.
+    here = players |> Enum.filter(& &1.here_id) |> Enum.frequencies_by(&place(&1.here_id))
     found = rows("SELECT discovery_id AS id, count(*) AS n FROM discoveries GROUP BY discovery_id") |> Map.new(&{&1.id, &1.n})
     secret_of = Map.new(secrets(), &{&1.world_id, &1.id})
 
     rows(
       """
       WITH spent AS (
-        SELECT CASE WHEN world_id LIKE 'home:%' THEN 'home' ELSE world_id END AS world_id,
+        SELECT #{@place} AS world_id,
                sum(extract(epoch FROM last_at - greatest(started_at, coalesce($1::timestamp, started_at))))::float8 AS seconds,
                count(*) AS visits, count(DISTINCT user_id) AS players
         FROM play_visits WHERE $1::timestamp IS NULL OR last_at >= $1::timestamp
         GROUP BY 1
+      ),
+      #{online(@place)},
+      peaks AS (
+        #{peaks("place", "greatest(starts, coalesce($1::timestamp, starts))", "ends", "online")}
       ),
       known AS (
         SELECT world_id::text AS world_id, name FROM world_definitions WHERE status = 'active'
         UNION ALL SELECT 'home', 'Homes'
       )
       SELECT world_id AS id, coalesce(k.name, 'A world that''s gone') AS name, coalesce(s.seconds, 0) AS seconds,
-             coalesce(s.visits, 0) AS visits, coalesce(s.players, 0) AS players
-      FROM known k FULL JOIN spent s USING (world_id)
+             coalesce(s.visits, 0) AS visits, coalesce(s.players, 0) AS players, coalesce(p.peak, 0) AS peak
+      FROM known k FULL JOIN spent s USING (world_id) LEFT JOIN peaks p ON p.of = world_id
       ORDER BY 3 DESC, 2
       """,
       [since]
     )
     |> Enum.map(fn w ->
       secret = secret_of[w.id]
-      Map.put(w, :found, secret && Map.get(found, secret, 0))
+      Map.merge(w, %{found: secret && Map.get(found, secret, 0), here: Map.get(here, w.id, 0)})
     end)
   end
 
@@ -231,6 +255,53 @@ defmodule Server.Dashboard.Stats do
       %{s | worlds: Enum.uniq(worlds)}
     end)
   end
+
+  # When each person was online in each `place`, since $1: `online` (place, user_id, starts, ends). Somebody's visits
+  # that overlap are one stretch, so a player with two connections for a moment is still one player. Whoever is here
+  # is here until now, not until their visit was last touched.
+  defp online(place) do
+    """
+    spells AS (
+      SELECT #{place} AS place, user_id, id, started_at AS starts,
+             CASE WHEN #{@here} THEN greatest(last_at, now() AT TIME ZONE 'utc') ELSE last_at END AS ends
+      FROM play_visits WHERE $1::timestamp IS NULL OR last_at >= $1::timestamp
+    ),
+    joined AS (
+      SELECT s.*, CASE WHEN starts <= max(ends) OVER (PARTITION BY place, user_id ORDER BY starts, id
+          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) THEN 0 ELSE 1 END AS fresh
+      FROM spells s
+    ),
+    online AS (
+      SELECT place, user_id, min(starts) AS starts, max(ends) AS ends
+      FROM (SELECT j.*, sum(fresh) OVER (PARTITION BY place, user_id ORDER BY starts, id) AS n FROM joined j) j
+      GROUP BY place, user_id, n
+    )
+    """
+  end
+
+  # Joins each stretch of time to the `days` (d) it touches, by working out which those are: comparing every stretch
+  # with every day is far too slow once there's a year of them. $2 is the time zone.
+  defp on_days(starts, ends) do
+    day = &"date_trunc('day', #{&1} AT TIME ZONE 'utc' AT TIME ZONE $2)"
+
+    "CROSS JOIN LATERAL generate_series(#{day.(starts)}, #{day.(ends)}, interval '1 day') touched " <>
+      "JOIN days d ON d.day = touched::date"
+  end
+
+  # The most stretches of `from` going on at once, for each `of`: one up as each starts, one down as it ends.
+  defp peaks(of, starts, ends, from) do
+    """
+    SELECT of, max(n)::bigint AS peak FROM (
+      SELECT of, sum(step) OVER (PARTITION BY of ORDER BY at, step DESC) AS n FROM (
+        SELECT #{of} AS of, #{starts} AS at, 1 AS step FROM #{from}
+        UNION ALL SELECT #{of}, #{ends}, -1 FROM #{from}
+      ) steps
+    ) counts GROUP BY of
+    """
+  end
+
+  defp place("home:" <> _), do: "home"
+  defp place(world_id), do: world_id
 
   # The secret each open world hides.
   defp secrets do

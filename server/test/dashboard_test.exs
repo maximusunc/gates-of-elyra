@@ -253,6 +253,74 @@ defmodule Server.DashboardTest do
     assert "A friend's home" in Enum.map(Stats.player(b).worlds, & &1.name)
   end
 
+  describe "the most online at once" do
+    test "counts people, not visits, each day and in each world" do
+      [a, b, c] = [user(), user(), user()]
+      [w, x] = [seed_world("Busy"), seed_world("Quiet")]
+      day = 60 * 24 * 3
+      # a and b together, a with two connections at once for a moment, then c alone after they've gone
+      visit(a, w, day + 60, day + 30)
+      visit(a, w, day + 31, day + 20)
+      visit(b, w, day + 40, day + 25)
+      visit(c, w, day + 10, day + 5)
+      # c was elsewhere while they were together: three online, two of them there
+      visit(c, x, day + 35, day + 28)
+
+      all = Stats.overview(7, "UTC")
+      assert all.daily |> Enum.map(& &1.peak) |> Enum.max() == 3
+      assert List.last(all.daily).peak == 0
+      find = fn all, id -> Enum.find(all.worlds, &(&1.id == id)) end
+      assert %{peak: 2, players: 3, here: 0} = find.(all, w)
+      assert %{peak: 1} = find.(all, x)
+      # and out of range it's nothing
+      assert %{peak: 0} = find.(Stats.overview(1, "UTC"), w)
+      assert %{peak: 2} = find.(Stats.overview(0, "UTC"), w)
+    end
+
+    test "people who came one after another were never there together" do
+      w = seed_world("Turns")
+      for n <- 1..4, do: visit(user(), w, 60 * 48 + n * 10, 60 * 48 + n * 10 - 9)
+      all = Stats.overview(7, "UTC")
+      assert all.daily |> Enum.map(& &1.peak) |> Enum.max() == 1
+      assert %{peak: 1, players: 4} = Enum.find(all.worlds, &(&1.id == w))
+    end
+
+    test "somebody on over midnight counts on both days" do
+      midnight = DateTime.new!(Date.add(Date.utc_today(), -1), ~T[00:00:00.000000])
+      at = &DateTime.add(midnight, &1, :second)
+
+      for {from, to} <- [{-600, 600}, {-500, -100}, {-400, 60}] do
+        Repo.insert!(%PlayVisit{user_id: user(), world_id: "x", started_at: at.(from), last_at: at.(to), ended_at: at.(to)})
+      end
+
+      assert Stats.overview(3, "UTC").daily |> Enum.map(& &1.peak) == [3, 2, 0]
+    end
+
+    test "is never fewer than are here now, and the worlds add up to everybody online" do
+      [a, b, c] = [user(), user(), user()]
+      w = seed_world("Now")
+      now = DateTime.utc_now()
+      # Last heard from before the next one came, as anybody is between two touches.
+      for {who, world, came, heard} <- [{a, w, 100, 50}, {b, w, 30, 30}, {c, "home:" <> a, 5, 5}] do
+        Repo.insert!(%PlayVisit{
+          user_id: who,
+          world_id: world,
+          started_at: DateTime.add(now, -came, :second),
+          last_at: DateTime.add(now, -heard, :second)
+        })
+      end
+
+      all = Stats.overview(1, "UTC")
+      assert Enum.count(all.players, & &1.here) == 3
+      assert all.worlds |> Enum.map(& &1.here) |> Enum.sum() == 3
+      find = fn id -> Enum.find(all.worlds, &(&1.id == id)) end
+      assert %{here: 2, peak: 2} = find.(w)
+      assert %{here: 1, peak: 1} = find.("home")
+      # (the first minutes after midnight have some of them starting yesterday, and on today all the same)
+      assert List.last(all.daily).peak == 3
+    end
+  end
+
   describe "the web server" do
     defp fetch(path, method \\ :get),
       do: Dashboard.Router.call(conn(method, path), Dashboard.Router.init([]))

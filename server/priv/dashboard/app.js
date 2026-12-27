@@ -69,6 +69,7 @@ function draw() {
   const { players } = stats;
   const here = players.filter((p) => p.here);
   $("now-count").textContent = num(here.length);
+  $("now-peak").textContent = `Most at once today: ${num(stats.daily.at(-1).peak)}`;
   $("now-list").replaceChildren(...here.map((p) => el("li", {}, el("span", { class: "dot" }), `${nameOf(p)}, ${p.here}`)));
 
   const met = players.filter((p) => p.met).length;
@@ -159,12 +160,15 @@ function drawDays() {
     el("button", { type: "button", "aria-pressed": String(n === days), onclick: () => { days = n; load(); drawDays(); } }, label)));
 
   const daily = stats.daily;
+  const top = daily.reduce((a, d) => (d.peak > a.peak ? d : a));
+  $("peak-note").textContent = top.peak > 0 ? `Highest: ${num(top.peak)}, on ${day(top.day)}` : "Nobody yet";
+  columns($("chart-peak"), daily, (d) => d.peak, "Most online at once each day", true);
   columns($("chart-players"), daily, (d) => d.players, "Players each day", true);
   columns($("chart-hours"), daily, (d) => d.seconds / 3600, "Hours played each day");
 
-  $("days").tHead.replaceChildren(el("tr", {}, ["Day", "Players", "New", "Play time"].map((h) => el("th", { scope: "col" }, h))));
+  $("days").tHead.replaceChildren(el("tr", {}, ["Day", "Most at once", "Players", "New", "Play time"].map((h) => el("th", { scope: "col" }, h))));
   $("days").tBodies[0].replaceChildren(...[...daily].reverse().map((d) =>
-    el("tr", {}, el("th", { scope: "row" }, day(d.day)), el("td", {}, num(d.players)), el("td", {}, num(d.new)), el("td", {}, span(d.seconds)))));
+    el("tr", {}, el("th", { scope: "row" }, day(d.day)), el("td", {}, num(d.peak)), el("td", {}, num(d.players)), el("td", {}, num(d.new)), el("td", {}, span(d.seconds)))));
 }
 
 // A round top for the axis, and its middle line only when that's a whole number or the scale is small enough for halves.
@@ -232,10 +236,11 @@ function columns(box, data, value, title, whole = false) {
 
 function tip(d, x, y) {
   const t = $("tip");
-  t.replaceChildren(
+  t.replaceChildren(...[
     el("div", { class: "quiet" }, day(d.day)),
     el("div", {}, el("b", {}, num(d.players)), d.players === 1 ? " player" : " players", d.new > 0 && `, ${num(d.new)} new`),
-    el("div", {}, el("b", {}, span(d.seconds)), " played"));
+    d.players > 0 && el("div", {}, "at most ", el("b", {}, num(d.peak)), " online at once"),
+    el("div", {}, el("b", {}, span(d.seconds)), " played")].filter(Boolean));
   t.hidden = false;
   t.style.left = `${Math.min(x + 14, innerWidth - t.offsetWidth - 8)}px`;
   t.style.top = `${Math.max(8, y - t.offsetHeight - 10)}px`;
@@ -247,12 +252,13 @@ function drawWorlds() {
   const met = stats.players.filter((p) => p.met).length;
   const most = Math.max(1, ...stats.worlds.map((w) => w.seconds));
   $("worlds").tHead.replaceChildren(el("tr", {},
-    el("th", { scope: "col" }, "World"), el("th", { scope: "col", class: "left" }, "Time spent there"),
-    ["Players", "Visits", "Ever found its secret"].map((h) => el("th", { scope: "col" }, h))));
+    el("th", { scope: "col" }, "World"), el("th", { scope: "col" }, "Online now"), el("th", { scope: "col", class: "left" }, "Time spent there"),
+    ["Most at once", "Players", "Visits", "Ever found its secret"].map((h) => el("th", { scope: "col" }, h))));
   $("worlds").tBodies[0].replaceChildren(...stats.worlds.map((w) => el("tr", {},
     el("th", { scope: "row" }, w.name),
+    el("td", {}, w.here > 0 && el("span", { class: "dot" }), num(w.here)),
     el("td", { class: "spent left" }, el("div", {}, w.seconds > 0 && el("i", { style: { width: `${(w.seconds / most) * 75}%` } }), w.seconds > 0 ? span(w.seconds) : "–")),
-    el("td", {}, num(w.players)), el("td", {}, num(w.visits)),
+    el("td", {}, num(w.peak)), el("td", {}, num(w.players)), el("td", {}, num(w.visits)),
     el("td", {}, w.found == null ? "–" : `${num(w.found)} of ${num(met)}`))));
 }
 

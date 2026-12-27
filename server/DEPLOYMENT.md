@@ -251,8 +251,9 @@ were.
 
 Who plays, for how long, and how they're getting on: a private page of stats for whoever runs the server. For each
 player: when they were last seen, total play time, sessions and their average length, bond, secrets, coins and
-friends; press a name for their latest sessions, where their time goes and what they've found. Then players and
-hours for each day, and how much time each world gets.
+friends; press a name for their latest sessions, where their time goes and what they've found. Then who is
+online now, in all and in each world, and the most there have been at once (today, each day and in each world), players
+and hours for each day, and how much time each world gets.
 
 **It isn't on the game's server.** It's a second process from the same image (`dashboard` in `docker-compose.yml`)
 with its own port, 4100, so nothing on port 4000 leads to it, and its database connections can only read. **It has no
@@ -281,6 +282,10 @@ as it is. **Never** run `tailscale funnel` for 4100, or point a public proxy at 
 session ends once somebody has been away for 10 minutes. It counts being connected, so a game left open counts.
 Recording starts with the release that brought the dashboard. For anyone who played before that, the total starts
 from what their companion had counted by then; those hours aren't in the averages or the charts.
+
+**What "online" means.** The page asks again once a minute. Somebody whose connection dies without closing, or who was on
+when the server went down, can count as online for up to two and a half minutes more. The most at once is worked out
+from the same recorded stays, so it goes back as far as they do; everybody's homes count as one world.
 
 ---
 

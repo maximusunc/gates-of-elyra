@@ -16,8 +16,9 @@
   <main id="main" hidden>
     <section class="top" aria-label="At a glance">
       <div class="hero">
-        <p class="label">Playing now</p>
+        <p class="label">Online now</p>
         <p class="figure" id="now-count"></p>
+        <p class="quiet" id="now-peak"></p>
         <ul id="now-list"></ul>
       </div>
       <dl class="tiles" id="tiles"></dl>
@@ -45,6 +46,7 @@
         <div class="controls" id="range" role="group" aria-label="How far back"></div>
       </div>
       <div class="charts">
+        <figure><figcaption>Most online at once each day</figcaption><p class="quiet" id="peak-note"></p><div class="chart" id="chart-peak"></div></figure>
         <figure><figcaption>Players each day</figcaption><div class="chart" id="chart-players"></div></figure>
         <figure><figcaption>Hours played each day, everyone together</figcaption><div class="chart" id="chart-hours"></div></figure>
       </div>
