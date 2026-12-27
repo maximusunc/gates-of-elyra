@@ -223,15 +223,16 @@ def idle(a, t):
     return b
 
 
-# What it does its own way (elyra_rests.py has the rest). Sitting: tidy and upright, its paws
-# together, belly and haunches filling the space between them, its tail round them. Lying down: a loaf, paws tucked under.
+# What it does its own way (elyra_rests.py has the rest). Sitting: tidy and upright, its knees
+# folded forward to its elbows, so belly and haunches are one round line down to the ground with no hollow behind its front
+# legs, and its tail round its paws. Lying down: a loaf, paws tucked under.
 # Asleep: a tight ring, a tail that long goes most of the way round.
 RESTS = {
     "sit": dict(move=(0.120, 0, -0.285), hips=(-82, 0, 0), spine=(-66, 0, 0), chest=(-30, 0, 0), neck=(-24, 0, 0), head=(4, 0, 0),
                 tail=(-10, -2, 0, 0, 2), sway=(50, 88, 122, 150, 172),
-                fL=(-0.060, -0.006, 0, 0, 0, 24, 0), fR=(-0.060, -0.006, 0, 0, 0, 24, 0),
-                hL=(0.350, 0.030, 0, -76, 0, 0, 0.35), hR=(0.350, 0.030, 0, -76, 0, 0, 0.35),
-                full={"belly": (1.2, 1.3, 2.6), "ribs": (1.1, 1.1, 2.3), "haunch.L": (1.5, 1.2, 2.2), "haunch.R": (1.5, 1.2, 2.2)}),
+                fL=(-0.085, -0.006, 0, 0, 0, 25, 0), fR=(-0.085, -0.006, 0, 0, 0, 25, 0),
+                hL=(0.250, -0.020, 0, -60, 0, 0, 0.35), hR=(0.250, -0.020, 0, -60, 0, 0, 0.35),
+                full={"belly": (1.2, 1.3, 2.6), "ribs": (1.05, 1, 1.8), "haunch.L": (1.6, 1.8, 3.9), "haunch.R": (1.6, 1.8, 3.9)}),
     "lie": dict(move=(0.040, 0, -0.226), hips=(-14, 0, 0), spine=(-2, 0, 0), chest=(8, 0, 0), neck=(-22, 0, 0), head=(2, 0, 0),
                 tail=(-20, -14, 0, 2, 2), sway=(34, 74, 112, 142, 166),
                 fL=(0.085, -0.008, 0, -74, 0, 0, 0), fR=(0.085, -0.008, 0, -74, 0, 0, 0),

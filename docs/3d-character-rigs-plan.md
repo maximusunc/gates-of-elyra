@@ -752,8 +752,8 @@ columns, so that it still fits when a world redraws it at half as much again. `"
 (`data/pal_poses.json`). When it does what is `RestPose` (A-3 in `docs/companion-design.md`).
 
 **Soft parts (2026-12-27, the cat):** the owner saw that the sitting cat's stomach was far too sucked in. Its back folded
-sharply behind the ribs, and nothing filled the fold, as a real cat's belly and haunches do. It sits more upright now, paws
-together, and it has three small bones that only ever swell (`soft` in `elyra_quadruped.py`: a belly and two haunches). Each
+sharply behind the ribs, and nothing filled the fold, as a real cat's belly and haunches do. It sits more upright now, its
+knees folded forward to its elbows (knees pointing up left a hollow behind the front legs), and it has three small bones that only ever swell (`soft` in `elyra_quadruped.py`: a belly and two haunches). Each
 borrows its skin from the bone it goes with, so the walk is as it was; a pose says how full they are (`full` in
 `elyra_rests.py`). Lying down and scratching use them too. Watch for the builder's "a leg falls ... short of its paw": that
 paw is hanging in the air.
