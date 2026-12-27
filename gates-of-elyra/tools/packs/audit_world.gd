@@ -16,6 +16,10 @@ extends SceneTree
 ## Presentation-only tooling; nothing in the game runs this.
 
 const FRAMES := 40
+## The world's clock is held here (2026-12-27 15:00 UTC) for the whole of every run. Some art only comes in at certain times (a
+## Bazaar keeper out on an errand, a day's visitor), so with the clock running, the two passes could each see
+## something the other didn't. Any time does, so long as it's the same; what it doesn't show stays in the base.
+const HELD_MS := 1798383600000
 
 var _world: Node
 var _frames := 0
@@ -33,11 +37,12 @@ func _process(_delta: float) -> bool:
 		return false
 	if not _ready_to_build:
 		return false
+	var net := root.get_node("/root/Net")
+	net._clock_offset_ms += float(HELD_MS - net.server_unix_ms())
 	_frames += 1
 	if _world == null:
 		var args := OS.get_cmdline_user_args()
 		var router := root.get_node("/root/WorldRouter")
-		var net := root.get_node("/root/Net")
 		net.prime_world_spec(args[1], WorldData.load_json(args[0]))
 		router.current_world = args[1]
 		router.arrival_portal_id = ""

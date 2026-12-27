@@ -119,7 +119,8 @@ the project (so your checkout gets no `.import` churn):
 
 1. **Audit.** Every world is built headless with `godot --verbose` and the `res://assets/` files it
    loads are read off the log. Measured, not guessed. (The home is audited with *every* quality switched
-   on, since a real home only shows some of them.)
+   on, since a real home only shows some of them.) The world's clock is held at one moment for this and for step 4, because
+   some art only comes in at certain times (a Bazaar keeper out on an errand, a day's visitor).
 2. **Plan.** The Vale's and the homes' art, plus the shared things pinned in
    [`tools/packs/packs.json`](../gates-of-elyra/tools/packs/packs.json) (fonts, loading screen, wardrobe, the
    player and companion, portals, and every animal the companion can shift into), is the base. What only
