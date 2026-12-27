@@ -4,13 +4,26 @@ defmodule Server.Application do
   the per-world process infrastructure (a Registry + DynamicSupervisor that host one `Server.World`
   per world_id), and the Phoenix Endpoint (a `UserSocket` over WebSocket at `/ws`, plus `/health` and
   the world-catalog routes). The transport is Phoenix Channels; Bandit serves HTTP under the endpoint.
+
+  With `SERVER_ROLE=dashboard` it boots the private stats dashboard (`Server.Dashboard`) and nothing of the game.
   """
   use Application
   require Logger
 
   @impl true
   def start(_type, _args) do
-    children = [
+    Supervisor.start_link(children(Application.get_env(:server, :role, :game)),
+      strategy: :one_for_one,
+      name: Server.Supervisor
+    )
+  end
+
+  @doc "What runs in each role. The dashboard and the game are never in the same process."
+  @spec children(:game | :dashboard) :: [Supervisor.child_spec() | {module(), term()} | module()]
+  def children(:dashboard), do: [Server.Repo, Server.Dashboard]
+
+  def children(:game) do
+    [
       # The DB first: the endpoint accepts connections the instant it starts, so a channel could
       # query immediately — the Repo must already be up.
       Server.Repo,
@@ -50,14 +63,12 @@ defmodule Server.Application do
       # The HTTP/WebSocket listener (Phoenix Channels over Bandit). Bind/port come from config.
       Server.Endpoint
     ]
-
-    Supervisor.start_link(children, strategy: :one_for_one, name: Server.Supervisor)
   end
 
   # Tell Phoenix to refresh the endpoint config on a hot code upgrade.
   @impl true
   def config_change(changed, _new, removed) do
-    Server.Endpoint.config_change(changed, removed)
+    if Application.get_env(:server, :role, :game) == :game, do: Server.Endpoint.config_change(changed, removed)
     :ok
   end
 end

@@ -100,6 +100,11 @@ about them (`Server.Milestones`): `new_player`, `joined` (with the world), `look
 `secret_found`, `left_world` (`how=left|dropped|crashed`). Follow a session with
 `docker compose logs -f relay | grep milestone=`.
 
+**The dashboard** (`Server.Dashboard`) is a private page of stats: play time, sessions, bond, secrets and coins for each
+player, and how each day and each world is doing. It is a separate process on its own port (4100), reachable only from the
+server's own machine until you open it to your VPN; how is in [DEPLOYMENT.md](DEPLOYMENT.md#the-dashboard). In
+development, `make dashboard`. `Server.PlayTime` records the visits it counts.
+
 `Server.Admin` has a few console helpers. Name a player by their generated name, friend code or id:
 
 ```bash
@@ -110,6 +115,10 @@ bin/server rpc 'Server.Admin.reconnect("Mossy Lantern")'    # drop their connect
 bin/server rpc 'Server.Admin.unstick("Mossy Lantern")'      # back to the Vale's Gateway; forget where they stood
 bin/server rpc 'Server.Admin.rescue_code("Mossy Lantern")'  # they lost their device: prints a code to send them
 bin/server rpc 'Server.Admin.developer("Mossy Lantern", true)'  # let them use Developer mode (false takes it away)
+bin/server rpc 'Server.Admin.rename("Mossy Lantern", "Max")'    # any name up to 20 letters; at once if they're playing
+bin/server rpc 'Server.Admin.players()'                     # everyone, the least played first
+bin/server rpc 'Server.Admin.delete(["K7M2QX", "Quiet Fern"])'  # shows who would go, and deletes nobody
+bin/server rpc 'Server.Admin.delete(["K7M2QX", "Quiet Fern"], :forever)'  # deletes them and everything of theirs
 ```
 
 (In Docker, run them as `docker compose exec relay server/bin/server rpc '...'`. In development, call them from `iex -S mix phx.server`.)
@@ -117,6 +126,11 @@ bin/server rpc 'Server.Admin.developer("Mossy Lantern", true)'  # let them use D
 A **rescue code** is for somebody who lost every device they play on and never kept their six recovery words. It's good for
 a day and for one device, and whoever types it becomes that player, so be sure who's asking. **Developer mode** is off for
 everyone until it's given here, except on a development server, where everybody has it.
+
+**Deleting** can't be undone, so take a copy of the database first
+(`docker compose exec -T db pg_dump -U postgres gates_of_elyra > before-delete.sql`). It refuses if any of them is playing or
+can't be found. Their device isn't blocked: opened again, it starts as somebody new. The dashboard's past days are counted
+from who is left, so test players drop out of those too.
 
 ## Run the tests
 

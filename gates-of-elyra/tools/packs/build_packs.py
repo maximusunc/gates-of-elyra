@@ -305,7 +305,8 @@ def verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins, li
     check the hash, mount) against a local stand-in for the server, and must then load the same art
     the source project did. Pinned files are left out of the comparison: they live in the base so
     they can't go missing, and some (the companion's animal sheets) are chosen at random each run.
-    Listed ones (packs.json) are loaded bit by bit, so which came in this time varies: some must have.
+    Listed ones (packs.json) are loaded bit by bit, so which came in this time varies: all of them must be there to
+    load, and some must have been if the source project used any.
     """
     empty = scratch / "empty-cwd"
     empty.mkdir(exist_ok=True)
@@ -320,14 +321,18 @@ def verify(godot, out_dir, specs, seen, world_packs, manifest, scratch, pins, li
             # a headless Godot keeps it, and it keeps the check out of the real user's data.
             env = {"XDG_DATA_HOME": str(scratch / "xdg" / slug)}
             out = godot.run(["--verbose", "--main-pack", out_dir / "index.pck",
-                             "--script", "res://tools/packs/audit_world.gd", "--", spec, world_id, base_url],
+                             "--script", "res://tools/packs/audit_world.gd", "--", spec, world_id, base_url, *listed.get(slug, [])],
                             cwd=empty, timeout=300, check=False, env=env)
             def unpinned(paths):
                 return {p for p in paths if not any(fnmatch.fnmatch(p, pin) for pin in pins)}
             by_hand = set(listed.get(slug, []))
             got = unpinned(loaded_assets(out))
             want = unpinned(seen[slug])
-            if by_hand and not got & by_hand:
+            gone = re.findall(r"(?m)^LISTED_MISSING (\S+)", out)
+            if gone:
+                bad += 1
+                log(f"  FAIL {slug}: {len(gone)} of the files listed for it didn't arrive, e.g. {gone[0]}")
+            elif want & by_hand and not got & by_hand:
                 bad += 1
                 log(f"  FAIL {slug}: none of the art listed for it was used")
             got, want = got - by_hand, want - by_hand

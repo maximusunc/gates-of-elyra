@@ -43,5 +43,34 @@ services:
       retries: 3
       start_period: 5s
 
+  # The private stats dashboard (DEPLOYMENT.md, "The dashboard"): the same image as a second, separate process
+  # that only reads the database. It has no login. The 127.0.0.1 below is what keeps it private, because only
+  # this machine can reach it; open it to your own VPN from here with
+  #   tailscale serve --bg --http=4100 http://127.0.0.1:4100
+  # and never with `tailscale funnel`, which is the public internet.
+  dashboard:
+    image: gates-of-elyra-relay:latest
+    pull_policy: never # it's the image `relay` builds, never one from a registry
+    container_name: gates-of-elyra-dashboard
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["/home/app/server/bin/server", "start"]
+    ports:
+      - "127.0.0.1:4100:4100"
+    environment:
+      SERVER_ROLE: dashboard
+      DASHBOARD_IP: "0.0.0.0" # inside the container; `ports` above decides who can reach it
+      DASHBOARD_PORT: "4100"
+      DATABASE_URL: "ecto://postgres:postgres@db/gates_of_elyra"
+      RELEASE_DISTRIBUTION: none
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4100/"]
+      interval: 60s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
 volumes:
   pgdata:

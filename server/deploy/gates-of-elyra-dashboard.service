@@ -1,0 +1,28 @@
+# systemd unit for the private stats dashboard on the no-Docker path (DEPLOYMENT.md, "The dashboard"). It runs the
+# same release as gates-of-elyra-relay.service, as a second process that only reads the database, and listens on
+# 127.0.0.1 alone. Install it beside that one, with the same DATABASE_URL:
+#   sudo cp gates-of-elyra-dashboard.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now gates-of-elyra-dashboard
+#   curl -I localhost:4100
+
+[Unit]
+Description=Gates of Elyra stats dashboard (private)
+After=network-online.target gates-of-elyra-relay.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gates-of-elyra
+Group=gates-of-elyra
+WorkingDirectory=/opt/gates-of-elyra-relay
+Environment=SERVER_ROLE=dashboard
+Environment=DASHBOARD_PORT=4100
+Environment=RELEASE_DISTRIBUTION=none
+Environment=LANG=en_US.UTF-8
+Environment=DATABASE_URL=ecto://gates_of_elyra:somepassword@localhost/gates_of_elyra
+ExecStart=/opt/gates-of-elyra-relay/bin/server start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

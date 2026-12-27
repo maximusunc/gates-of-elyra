@@ -19,6 +19,8 @@ defmodule Server.Profiles do
               Lily Comet Badger Hedgehog Otter Button Cobble Ripple Bluebell Hazelnut Firefly Honeybee Puffin)
   @code_alphabet ~c"23456789ABCDEFGHJKMNPQRSTUVWXYZ"
   @code_length 6
+  # The longest a chosen name may be: a little over the longest generated one, so it fits wherever those do.
+  @longest_name 20
 
   @doc "A random two-word name. Never the same word twice."
   @spec random_name() :: String.t()
@@ -70,6 +72,32 @@ defmodule Server.Profiles do
     name = Stream.repeatedly(&random_name/0) |> Enum.find(&(&1 != current))
     set_name(user_id, name)
     name
+  end
+
+  @doc """
+  Give a player a name of the owner's choosing, from the console only (`Server.Admin.rename/2`): players never type
+  one, so nothing here is moderated. Up to #{@longest_name} letters and numbers, with single spaces, hyphens, dots or apostrophes
+  between them, and nobody else's. `{:ok, name}` (tidied), `{:error, :bad_name}` or `{:error, :taken}`.
+  """
+  @spec choose_name(Ecto.UUID.t(), String.t()) :: {:ok, String.t()} | {:error, :bad_name | :taken}
+  def choose_name(user_id, name) when is_binary(user_id) and is_binary(name) do
+    name = name |> String.split() |> Enum.join(" ")
+
+    cond do
+      String.length(name) > @longest_name or not Regex.match?(~r/^[\p{Latin}\p{N}]+(?:[ '.-][\p{Latin}\p{N}]+)*$/u, name) ->
+        {:error, :bad_name}
+
+      # (what a player with no name yet is called)
+      String.downcase(name) == "a wanderer" ->
+        {:error, :bad_name}
+
+      Repo.exists?(from(a in Account, where: a.user_id != ^user_id and fragment("lower(?)", a.display_name) == ^String.downcase(name))) ->
+        {:error, :taken}
+
+      true ->
+        set_name(user_id, name)
+        {:ok, name}
+    end
   end
 
   @doc "The user_id holding a friend code, or nil."
