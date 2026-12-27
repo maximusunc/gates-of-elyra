@@ -11,6 +11,7 @@ A pose, all of it optional (what isn't there stays as it stands), in a fox's met
   shut            its eyes: 0 open, 1 shut
   tail, sway      each of the five tail bones, in the world too: how far its end points above level, how far it's swung to its
                   right
+  full            its soft parts, if it has any (elyra_quadruped.py's "soft"): {name: how many times as (wide, long, deep)}
   fL fR hL hR     a paw: (forward, outward, up) from where it stands, how far its foot leans over it, its toes, a front
                   leg's shoulder blade, and how far out its elbow or knee points (1: as far out as forward)
 """
@@ -37,13 +38,14 @@ def standing(a):
     p["neck"], p["head"] = (a.neck["idle"], 0.0, 0.0), (a.head["idle"], 0.0, 0.0)
     p.update(move=(0, 0, 0), ears=(0, 0), shut=0.0, tail=tuple(np.add(a.tail["idle"], _modelled(a))), sway=(0,) * 5)
     p.update({leg: (0,) * 7 for leg in LEGS})
+    p["full"] = {}
     return p
 
 
 def mix(a, b, k):
     """Part of the way from pose a to pose b."""
     return {n: tuple(np.asarray(a[n], float) * (1 - k) + np.asarray(b[n], float) * k) if np.ndim(a[n]) else a[n] * (1 - k) + b[n] * k
-            for n in a}
+            for n in a if n != "full"} | {"full": b["full"]}
 
 
 def add(p, **more):
@@ -75,8 +77,9 @@ def body(a, p, scale=None):
         paw = np.array(a.J["knuckle" if end == "front" else "hknuckle"], float) + np.array([f, x, z]) * a.big
         toward = b.R["chest" if end == "front" else "hips"] @ np.array([-1.0 if end == "front" else 1.0, side * out, 0])
         b.leg(end, s, paw * (1, side, 1), heel, toes, blade, pole=toward)
-    if scale:
-        b.scale.update(scale)
+    b.scale.update(p["full"])
+    for name, k in (scale or {}).items():
+        b.scale[name] = tuple(np.multiply(b.scale.get(name, (1, 1, 1)), k))
     return b
 
 

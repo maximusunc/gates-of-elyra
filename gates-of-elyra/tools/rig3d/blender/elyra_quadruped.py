@@ -380,16 +380,19 @@ class Quadruped(Animal):
     from how it was modelled, in each pose. tail_out: it was modelled straight out behind, not hanging. poses: its own
     list of (name, frames, function), where it doesn't move as a fox does. parts: which
     bones move which shapes of its skin (elyra_sculpt.part_weights), where its legs fold too close against its body for
-    Blender's automatic weights to tell them apart. rests: it also has elyra_rests.py's held poses; what it changes in each."""
-
-    SCALED = ("ribs", "eye.L", "eye.R")
+    Blender's automatic weights to tell them apart. rests: it also has elyra_rests.py's held poses; what it changes in each.
+    soft: parts that fill out where a held pose folds them (a belly, haunches), each a bone of its own that only ever swells:
+    (name, the bone it goes with, its two ends as (f, x, z), the middle of what it moves, that one's half sizes). It borrows
+    its skin from the bone it goes with, so where nothing swells it moves exactly as it would without."""
 
     def __init__(self, J, scale, shift, big, sculpt, extras, regions, regions_of, ribs, eye, sockets, gaits, neck, head,
-                 tail, tail_out=False, poses=None, parts=None, rests=None):
+                 tail, tail_out=False, poses=None, parts=None, rests=None, soft=()):
         self.J, self.SCALE, self.SHIFT, self.big = J, scale, shift, big
         self.sculpt, self.EXTRAS, self.REGIONS, self.regions_of = sculpt, extras, regions, regions_of
         self.neck, self.head, self.tail, self.tail_out, self.parts = neck, head, tail, tail_out, parts
-        skeleton = self._skeleton(ribs, eye)
+        self.SOFT = {name: (goes_with, middle, half) for name, goes_with, _, _, middle, half in soft}
+        self.SCALED = ("ribs", "eye.L", "eye.R", *self.SOFT)
+        skeleton = self._skeleton(ribs, eye) + [part[:4] for part in soft]
         self._bones(skeleton, sockets)
         self.GAITS = {name: Gait(self, *g) for name, g in gaits.items()}
         self.POSES = {name: (frames, True, functools.partial(fn, self))
@@ -405,6 +408,17 @@ class Quadruped(Animal):
             return None
         weights, names = sculpt.part_weights(verts, self.parts, {n: (self.HEAD[n], self.TAIL[n]) for n in self.HEAD})
         return sculpt.even_weights(weights, names, verts[:, 1], quads, rounds=24, soft=True), names
+
+    def soften(self, verts, weights, names):
+        """Each soft part takes over its share of the skin its bone moves: all of it in the middle, none at the edge."""
+        for name, (goes_with, middle, half) in self.SOFT.items():
+            far = np.linalg.norm((verts - np.array(middle)) / np.array(half), axis=1)
+            share = np.clip(1 - far, 0, 1)
+            share = weights[:, names.index(goes_with)] * share * share * (3 - 2 * share)
+            weights = np.column_stack([weights, share])
+            weights[:, names.index(goes_with)] -= share
+            names = names + [name]
+        return weights, names
 
     def _skeleton(self, ribs, eye):
         """(name, parent, head, tail) in metres. Spine and tail run in several bones, so both can bend and sway; the

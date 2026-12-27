@@ -751,6 +751,13 @@ columns, so that it still fits when a world redraws it at half as much again. `"
 `"poses"` in `data/pals.json` how fast each plays, and `bake_pals.py --install` measures where each sits in its cell
 (`data/pal_poses.json`). When it does what is `RestPose` (A-3 in `docs/companion-design.md`).
 
+**Soft parts (2026-12-27, the cat):** the owner saw that the sitting cat's stomach was far too sucked in. Its back folded
+sharply behind the ribs, and nothing filled the fold, as a real cat's belly and haunches do. It sits more upright now, paws
+together, and it has three small bones that only ever swell (`soft` in `elyra_quadruped.py`: a belly and two haunches). Each
+borrows its skin from the bone it goes with, so the walk is as it was; a pose says how full they are (`full` in
+`elyra_rests.py`). Lying down and scratching use them too. Watch for the builder's "a leg falls ... short of its paw": that
+paw is hanging in the air.
+
 Ready to use: the Dozewood gestures (wave, yawn, hum) drawn on the body, carrying something, more seat poses, and, because the camera can turn, **true left-facing** art or **8
 bearings** for Farmeadow's perspective view without new drawing.
 
