@@ -37,6 +37,7 @@ func _process(delta: float) -> bool:
 		_dev = root.get_node("/root/DevMode")
 		_was_dev = _dev.on
 		_was_drawn = _dev.companion_drawn
+		_dev.allowed = true
 		_dev.on = false   # set aside, not saved
 		_dev.companion_drawn = "sheet"
 		net.prime_world_spec(VALE_ID, WorldData.load_json(FIXTURE))

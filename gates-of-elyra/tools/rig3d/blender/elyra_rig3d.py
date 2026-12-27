@@ -378,6 +378,8 @@ def _skin(rig, k, what):
         body.modifiers.new("rig", "ARMATURE").object = rig
     else:
         weights, names = _automatic_weights(rig, body, animal, verts, quads)
+    if hasattr(animal, "soften"):
+        weights, names = animal.soften(verts, weights, names)
     body.vertex_groups.clear()
     for i, name in enumerate(names):
         group = body.vertex_groups.new(name=name)
@@ -418,9 +420,9 @@ def _add_shapes(body, animal, verts):
 def _automatic_weights(rig, body, animal, verts, quads):
     """Blender's own weights for the skin (a row per vertex), evened out, and the bones they're for."""
     mesh = body.data
-    whole = {bone for bone, *_ in animal.EXTRAS if bone.startswith("eye")}
+    whole = {bone for bone, *_ in animal.EXTRAS if bone.startswith("eye")} | set(getattr(animal, "SOFT", {}))
     for name in whole:
-        rig.data.bones[name].use_deform = False   # the eyes' own bones mustn't pull on the skin
+        rig.data.bones[name].use_deform = False   # the eyes' own bones mustn't pull on the skin (and soft parts take theirs after)
     for o in bpy.data.objects:
         o.select_set(o in (rig, body))
     bpy.context.view_layer.objects.active = rig

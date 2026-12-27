@@ -30,7 +30,7 @@ var _stride := StrideClock.new()
 
 
 func _init() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 ## How fast the caster is moving and which way (read off its position, so it works for any puppet, local or

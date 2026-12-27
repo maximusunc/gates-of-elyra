@@ -42,6 +42,8 @@ extends Node
 ## carries a new device's REDEEM of a transfer code (POST /link/redeem, asked again every 2 s while the
 ## other device decides; LinkRedeem keeps the count). The rest rides the world channel: asking for a
 ## code, a new device asking to join (answered allow / not now), the device list, signing one out.
+## With no device left to ask, a player's six RECOVERY WORDS go through the same redeem in place of a code
+## and are let straight in.
 ## Newest device wins: when this player connects somewhere else, the server says "superseded" and closes
 ## this socket; when this device is signed out from another, "signed_out". Neither reconnects by
 ## itself: Net HOLDS (held()) until the gate's "Play here" (or a code, or a fresh start) asks again.
@@ -269,6 +271,12 @@ signal link_code_received(code: String, expires_in: int)
 signal link_requested(device_name: String)
 signal link_failed(reason: String)
 signal devices_received(devices: Array)
+## Who we are to the server, pushed on joining a world and whenever it changes: whether Developer mode is ours to
+## use (granted on the server only, issue 205; the DevMode autoload listens), and when we last made our recovery
+## words (unix ms; 0 = never; also kept, words_made_ms()).
+signal account_received(developer: bool, words_made_ms: int)
+## Our six new recovery words, the only time they're ever told (request_recovery_words).
+signal recovery_words_received(words: Array)
 ## This player just connected on another device (newest wins): the server closes this socket next, and
 ## nothing reconnects until the player asks (connect_to again, from the gate's "Play here").
 signal superseded()
@@ -276,7 +284,7 @@ signal superseded()
 ## turned our token away at connect time. Nothing reconnects; the gate offers a code or a fresh start.
 signal signed_out()
 ## A code redeem on THIS device moved on: LinkRedeem's state ("waiting", "linked", "denied", "invalid",
-## "slow_down", "expired", "failed", "cancelled"). Words for each: LinkRedeem.message(state).
+## "wrong_words", "unknown_word", "slow_down", "expired", "failed", "cancelled"). Words for each: LinkRedeem.message(state).
 signal redeem_changed(state: String)
 ## This device is someone else now: a redeem linked it to another player, or the player started fresh.
 ## The socket has been dropped quietly and everything Net kept about the old player forgotten; the
@@ -406,6 +414,7 @@ var _redeem_http: HTTPRequest
 var _ticket_pending := false
 var _held := ""
 var _devices: Array = []
+var _words_made_ms := 0
 var _redeem := LinkRedeem.new()
 var _redeem_token := ""
 var _redeem_shown := ""
@@ -1292,7 +1301,17 @@ func devices() -> Array:
 	return _devices
 
 
-## Bring a player here with a code typed on THIS device: offer the server a fresh token, and ask again
+## Make our six recovery words, ending any we had (answer: recovery_words_received, this once).
+func request_recovery_words() -> void:
+	_push_social("recovery_words", {})
+
+
+## When we last made our recovery words (unix ms), or 0 if we never have (see account_received).
+func words_made_ms() -> int:
+	return _words_made_ms
+
+
+## Bring a player here with a code (or their six recovery words) typed on THIS device: offer the server a fresh token, and ask again
 ## every couple of seconds until the other device answers. Works with or without a socket (a signed-out
 ## gate has none). Progress arrives as redeem_changed; once linked, this device becomes that player
 ## (identity_changed).
@@ -1309,6 +1328,11 @@ func cancel_redeem() -> void:
 	_redeem.cancel()
 	_redeem_http.cancel_request()
 	_note_redeem()
+
+
+## The word the server didn't know, when a redeem of recovery words ended in "unknown_word".
+func redeem_unknown_word() -> String:
+	return _redeem.unknown_word
 
 
 ## Where a redeem stands (LinkRedeem's state; "idle" before any).
@@ -1403,6 +1427,7 @@ func _start_over() -> void:
 	_friend_code = ""
 	_friends = {}
 	_devices = []
+	_words_made_ms = 0
 	_resume_pending = true
 	_resume = {}
 	hotbar_selected = 0
@@ -2085,6 +2110,13 @@ func _dispatch(event: String, payload: Dictionary) -> void:
 			var ds: Variant = payload.get("devices", [])
 			_devices = (ds as Array).duplicate(true) if ds is Array else []
 			devices_received.emit(_devices)
+		"account":
+			var made: Variant = payload.get("words_made_ms")
+			_words_made_ms = int(made) if made is float or made is int else 0
+			account_received.emit(payload.get("developer") == true, _words_made_ms)
+		"recovery_words":
+			var six: Variant = payload.get("words", [])
+			recovery_words_received.emit(six if six is Array else [])
 		"superseded":
 			_held = "superseded"
 			superseded.emit()

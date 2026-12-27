@@ -44,6 +44,7 @@
       8
     ]
   ],
+  "finish": {"eye": 1.0},
   "tones": {
     "coat": {
       "role": "base",

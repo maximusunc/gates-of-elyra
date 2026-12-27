@@ -369,6 +369,23 @@ ones in the Vale, the first meeting, the loading screen, the icon. `docs/rig3d-p
 - **`gen_pals.py` leaves any species with a `density` alone**; `bake_pals.py --install` refuses if the registry's
   layout and the kind's disagree.
 
+**Drawn smooth, like the players (2026-12-27).** The owner asked for animals that "don't look as pixel-y, similar to how the
+player looks". All five now have the players' **Soft** finish, from the same models, poses, coats and cells: flat colour,
+one darker shade, a thin dark-brown line, smooth edges (`tools/rig3d/soft_pals.py`; a kind asks for it with `"finish"`).
+
+- **How it's made:** the baker renders two facts for each of 4x4 points in a sheet pixel (which colour it is, and how far it is
+  turned from the light and how deep), and the finish draws from those and averages them. Lines fall round the outside and
+  where one part passes in front of another, never between two markings on one skin.
+- **The eyes are drawn nearly twice as big** as the model's, or they'd be lost. No glints: at this size they looked like frowns.
+- **In the game** a species is marked `"smooth": true` in `data/pals.json` and is simply filtered; `CrispPixels`' shader is now only for a
+  person in Pixel. Worlds that redraw everyone do it from these sheets.
+- **The loading screen's fox** is baked finer (`"big"` in `data/rig3d/fox.json`, `assets/loading/fox_trot.png`), because it's shown large.
+- **Download:** smooth edges cost about 0.75 MB more for all five (1.2 MB against 0.5), even at 96 colours a sheet.
+- Everyone's animals look like this whatever style their player wears. The native creatures of other worlds are as they were.
+- **The cats' walk:** a wandering cat's legs went about four strides a second and changed gait 20 times a second, because the server
+  moves it in ten small steps a second and its speed was read between them. `PalView` now goes by its average pace, and a cat
+  trots from 20 px/s instead of 40. Under two strides a second, like the others (`test_stride_clock`).
+
 **No more sliding paws (2026-12-22).** The legs used to keep their own time (10 frames a second) whatever the speed, so
 the ground slid by under them: a stride of the trot covers 17 px and your companion walks beside you at 118 px/s.
 
@@ -733,6 +750,13 @@ the fox's 32 columns, 52 more would be wider (6,720 px) than the 4,096 px many p
 columns, so that it still fits when a world redraws it at half as much again. `"poses"` in the kind's json says what's on it,
 `"poses"` in `data/pals.json` how fast each plays, and `bake_pals.py --install` measures where each sits in its cell
 (`data/pal_poses.json`). When it does what is `RestPose` (A-3 in `docs/companion-design.md`).
+
+**Soft parts (2026-12-27, the cat):** the owner saw that the sitting cat's stomach was far too sucked in. Its back folded
+sharply behind the ribs, and nothing filled the fold, as a real cat's belly and haunches do. It sits more upright now, its
+knees folded forward to its elbows (knees pointing up left a hollow behind the front legs), and it has three small bones that only ever swell (`soft` in `elyra_quadruped.py`: a belly and two haunches). Each
+borrows its skin from the bone it goes with, so the walk is as it was; a pose says how full they are (`full` in
+`elyra_rests.py`). Lying down and scratching use them too. Watch for the builder's "a leg falls ... short of its paw": that
+paw is hanging in the air.
 
 Ready to use: the Dozewood gestures (wave, yawn, hum) drawn on the body, carrying something, more seat poses, and, because the camera can turn, **true left-facing** art or **8
 bearings** for Farmeadow's perspective view without new drawing.

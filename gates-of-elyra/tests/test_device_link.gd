@@ -19,6 +19,26 @@ static func run_all() -> int:
 	fails += _test_redeem_runs_out()
 	fails += _test_redeem_forgives_a_blip()
 	fails += _test_redeem_cancel_ignores_late_answer()
+	fails += _test_recovery_words()
+	return fails
+
+
+static func _test_recovery_words() -> int:
+	var fails := 0
+	fails += _ok(DeviceLink.count_words("  Lantern, otter\nfern-moss  fox lark ") == 6, "six words, however they're separated")
+	fails += _ok(DeviceLink.count_words("lantern ott") == 2 and DeviceLink.count_words(" 12 ") == 0, "and fewer, counted as they're typed")
+	var day := 86_400_000
+	fails += _ok(DeviceLink.made_text(1000, 2000) == "today" and DeviceLink.made_text(0, day + 5) == "yesterday"
+		and DeviceLink.made_text(0, 9 * day) == "9 days ago" and DeviceLink.made_text(0, 200 * day) == "a while ago", "when they were made, in words")
+	var r := LinkRedeem.new()
+	r.start("lantrn otter fern moss fox lark", 0)
+	r.should_ask(0)
+	fails += _ok(r.on_answer(404, { "error": "unknown_word", "word": "lantrn" }, 10) == LinkRedeem.UNKNOWN_WORD and r.unknown_word == "lantrn", "a word that isn't one is named")
+	fails += _ok(LinkRedeem.message(r.state, true, r.unknown_word).contains("\"lantrn\""), "and said")
+	r.start("otter otter otter otter otter otter", 0)
+	r.should_ask(0)
+	fails += _ok(r.unknown_word == "" and r.on_answer(404, { "error": "wrong_words" }, 10) == LinkRedeem.WRONG_WORDS and LinkRedeem.message(r.state, true) != "", "words that are nobody's say so")
+	fails += _ok(LinkRedeem.message(LinkRedeem.WAITING, true) != LinkRedeem.message(LinkRedeem.WAITING), "with words, nobody's waiting on another device")
 	return fails
 
 

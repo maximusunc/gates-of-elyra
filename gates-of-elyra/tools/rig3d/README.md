@@ -7,8 +7,11 @@ game renders them itself, in Godot.
 - `blender/elyra_rig3d.py`: adds an **Elyra** tab to Blender's 3D view with its buttons: **Build mannequin**,
   **Build fox**, **Preview camera**, **Check** and **Export .glb**. The conventions it checks are in
   `docs/rig3d-conventions.md`.
-- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`, in the pixel look (Phase 3).
+- `bake_pals.py`: bakes an animal's sprite sheets from its `.glb`: its shapes and colours from the model, its finish by `soft_pals.py`
+  (`--pixel` for the older pixel look). `--install`, re-import, and for the fox run `tools/gen_loading.py` too.
   `gates-of-elyra/data/rig3d/<kind>.json` says how: the sheet's layout, the colour of each region, every coat, and its poses.
+- `soft_pals.py`: the animals' finish, the players' Soft look: flat colour, one darker shade, a thin dark-brown line, smooth edges. Used by
+  a kind whose description has a `"finish"`; it also cuts each sheet to 96 colours, which keeps the download small.
 - `compare_pals.py`: pictures of a bake beside the committed sheets, still and moving.
 - `styles.py`: draws the 3D player in the four smooth styles (Soft, Button, Storybook, Inked), as sheets to look at. The game's own renderer
   (`PlayerStudio`) draws the same thing; this is the one that's easy to read and to try things in. See `docs/player-3d-look-plan.md`.
@@ -19,7 +22,7 @@ game renders them itself, in Godot.
 - `try_player.py` (and `try_player.html`): packs the live player into a small web page to try, and measure, on a phone.
   The faces the smooth styles wear are drawn in `tests/player_faces/face_drawings.gd` and baked by `tests/bake_player_faces.gd`.
 - `check_live.py`: for a companion drawn **live** from its model (the plan's "Drawn live"; off for now). This checks,
-  pixel by pixel, that the live picture and the baked sheet are the same animal, and that its feet stand on the ground
+  pixel by pixel, that the live picture and the sheet in the pixel look (the live one is still pixel art) are the same animal, and that its feet stand on the ground
   whichever way it faces.
 
 Where things go:

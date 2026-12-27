@@ -9,8 +9,8 @@ continuous screen.
   C. the connection gate (scripts/presentation/lobby.gd), drawn live in Godot: the fox trots again
      while we connect
 
-All three share one background, one Silkscreen wordmark and one fox (fox_0's right-facing row from
-the pal sheets), laid out on the game's 640x360 canvas at the same spots, so each hand-off is seamless.
+All three share one background, one Silkscreen wordmark and one fox (the world's red fox drawn
+finer, assets/loading/fox_trot.png: "big" in data/rig3d/fox.json, baked by rig3d/bake_pals.py), laid out on the game's 640x360 canvas at the same spots, so each hand-off is seamless.
 The layout numbers below are mirrored in lobby.gd (search LOADING LAYOUT); keep the two in step.
 
 Outputs (committed, like the other bakes):
@@ -34,7 +34,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 
-FOX_SHEET = os.path.join(ROOT, "assets", "pals", "fox_0.png")
+FOX_SHEET = os.path.join(ROOT, "assets", "loading", "fox_trot.png")
 FONT = os.path.join(ROOT, "assets", "fonts", "Silkscreen-Regular.ttf")
 OUT_DIR = os.path.join(ROOT, "assets", "loading")
 SHELL_TEMPLATE = os.path.join(HERE, "loading", "shell_template.html")
@@ -55,10 +55,9 @@ SPLASH_SCALE = 2             # the splash PNG is the canvas at 2x (1280x720)
 
 # --- the fox sheet (data/pals.json) -----------------------------------------------------------
 CELL_W, CELL_H = 40, 32      # one cell, in game px
-DENSITY = 2                  # sheet pixels per game pixel, so at FOX_SCALE 2 one sheet pixel is one canvas px
-ROW_RIGHT = 2
+DENSITY = 6                  # picture pixels per game pixel
 TROT_FRAMES = 8              # move columns 0..7
-STAND_COL = 8                # the first idle-loop column: the calm standing pose
+STAND_COL = 8                # after the trot: standing
 FEET_ROW = 25                # the row the fox's feet stand on inside its cell, in game px
 SHADOW_W = 34
 
@@ -88,11 +87,11 @@ def wordmark():
 
 def fox_cell(sheet, col):
     w, h = CELL_W * DENSITY, CELL_H * DENSITY
-    return sheet.crop((col * w, ROW_RIGHT * h, (col + 1) * w, (ROW_RIGHT + 1) * h))
+    return sheet.crop((col * w, 0, (col + 1) * w, h))
 
 
 def fox_strip(sheet):
-    """The 8 trot frames side by side (640x64), for the web page's CSS sprite animation."""
+    """The 8 trot frames side by side, for the web page's CSS sprite animation."""
     w, h = CELL_W * DENSITY, CELL_H * DENSITY
     strip = Image.new("RGBA", (w * TROT_FRAMES, h), (0, 0, 0, 0))
     for i in range(TROT_FRAMES):
@@ -112,10 +111,12 @@ def splash(mark, sheet):
     w, h = CANVAS
     canvas = Image.new("RGBA", (w, h), BG + (255,))
     canvas.alpha_composite(mark, ((w - mark.width) // 2, WORDMARK_TOP))
-    fox = fox_cell(sheet, STAND_COL).resize((CELL_W * FOX_SCALE, CELL_H * FOX_SCALE), Image.NEAREST)
     shadow(canvas, w // 2, shadow_center_y(), SHADOW_W)
-    canvas.alpha_composite(fox, ((w - fox.width) // 2, FOX_TOP))
-    return canvas.convert("RGB").resize((w * SPLASH_SCALE, h * SPLASH_SCALE), Image.NEAREST)
+    canvas = canvas.resize((w * SPLASH_SCALE, h * SPLASH_SCALE), Image.NEAREST)
+    k = FOX_SCALE * SPLASH_SCALE
+    fox = fox_cell(sheet, STAND_COL).resize((CELL_W * k, CELL_H * k), Image.LANCZOS)
+    canvas.alpha_composite(fox, ((canvas.width - fox.width) // 2, FOX_TOP * SPLASH_SCALE))
+    return canvas.convert("RGB")
 
 
 ICON_SIZE = 256              # the project icon; Godot scales it down for the favicon
@@ -123,15 +124,15 @@ ICON_RADIUS = 36             # the tile's corner radius
 
 
 def icon(sheet):
-    """The standing fox, scaled up by a whole number so its pixels stay crisp, centred on a rounded
+    """The standing fox, as large as fits, centred on a rounded
     tile of the loading screen's deep blue. It reads at 16px because the fox fills the tile."""
     im = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(im).rounded_rectangle((0, 0, ICON_SIZE - 1, ICON_SIZE - 1), radius=ICON_RADIUS,
                                          fill=BG + (255,))
     fox = fox_cell(sheet, STAND_COL)
     fox = fox.crop(fox.getbbox())
-    k = max(1, int(ICON_SIZE * 0.82) // max(fox.size))
-    fox = fox.resize((fox.width * k, fox.height * k), Image.NEAREST)
+    k = ICON_SIZE * 0.86 / max(fox.size)
+    fox = fox.resize((round(fox.width * k), round(fox.height * k)), Image.LANCZOS)
     im.alpha_composite(fox, ((ICON_SIZE - fox.width) // 2, (ICON_SIZE - fox.height) // 2))
     return im
 

@@ -14,8 +14,8 @@ extends SceneTree
 
 const VALE_ID := "5407e5ee-0000-4000-8000-000000000001"
 const FIXTURE := "res://tests/world_fixtures/vale.json"
-const GLADE := Vector2(-765, 327)
-const OAK := Vector2(-893, 342)
+const GLADE := Vector2(-4, 192)
+const OAK := Vector2(-132, 202)
 
 var _world: Node
 var _frames := 0

@@ -40,6 +40,89 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## The Vale: style samples (2026-12-26, NOT decided)
+
+Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.
+Nothing in the Vale is changed until one is chosen. Pictures in `docs/worlds/shots/vale/styles/`, drawn by `tools/vale_styles/`:
+
+1. **Painted storybook:** opaque gouache, leaves put on dab by dab, coloured pencil lines, bare paper at the edge of the page.
+2. **Felted wool:** everything a little needle-felted model, with real fibres.
+3. **Paper pop-up:** cut sheets standing up in layers, the pond cut down into the page.
+4. **Daylight oils:** thick paint in strong sun and cool shade.
+
+**The owner wasn't sold on any of the four.** What they want: "very homey, vale, soft forest feel", since it's the world everyone comes back to
+and the game's first impression. Round two (also NOT decided) changed the place as well as the medium: low sun through leaves, a mossy hollow, a
+brook and a plank bridge, a low Gateway half taken back by ivy with soft light in place of the spiral, a hearth with a kettle and cushioned logs,
+lanterns in the boughs, a round door in the old oak. The new things in it are ideas, to be agreed one by one.
+
+5. **Soft painting, morning**, and 6. **the same at evening:** a hand-painted background, soft brush, wet light, mist at the back of the wood.
+7. **Model forest:** the same hollow as a lit miniature.
+8. **Coloured pencil:** soft pencils on cream paper, like an old bedtime book.
+
+**What the owner said to those:** they like the softness of the soft painting "for sure", but want enough detail for new players exploring and
+finding their companion for the first time, as the model forest has; the coloured pencil is "too washed out". So a middle ground (not decided yet):
+
+9. **Painted detail**, 10. **the same during the search for your companion**, and 11. close-ups: the model's detail, painted by hand. Crisp where
+   you walk and look (bark, planks, pebbles, petals, a thin brushed edge in each thing's own colour); soft in the light and the far trees.
+
+The pictures stand about 2.2 times closer than the game's camera does in the Vale today, so how close it stands is part of the choice.
+
+**What the owner said to those (2026-12-26):** "I like the style I think. I like the new things. Yes to move the light." So **decided:** the new
+things (the low ivy-covered Gateway, the hearth, the lanterns, the brook and bridge, the round door in the oak) and a light that moves through
+the day. **Still open:** the final yes to the style, how close the camera stands, how fast the light moves, and what the round door does.
+
+12. **Golden late afternoon** and 13. **evening**, in the painted-detail style.
+14. to 16. **The camera at phone size**, during the search: 1.35 times closer than the Vale today (what the Bazaar uses), 1.7 times, 2.2 times.
+
+Seen in them: a tree standing in front of the clearing hides a good part of it (the bird is lost behind one), so clearings and paths need their
+south side kept open, as well as crowns that fade.
+
+**Then (2026-12-26):** "Yes to the style, middle camera, door leads home." So **decided:** painted detail; the camera 1.7 times closer than
+today; the round door in the oak leads to your own home. **Not answered, so still open:** how fast the light moves (suggested: the Bazaar's
+12-minute day on the shared clock, with a newcomer's first visit always in the morning).
+
+### The plan of the whole Vale (NOT agreed yet; nothing is built)
+
+`docs/worlds/shots/vale/plan/whole_named.jpg`, drawn by `tools/vale_styles/plan.py`.
+
+- **The heart** is the hollow from the samples, and fits on one phone screen: where you wake, the hearth, the Gateway, the round door, the
+  bridge. The rod and the fishing pool are just south of it.
+- **Three paths** lead out (west to the Hollow, over the bridge to the Overlook, south to the Meadow) and **one round walk** joins every glade:
+  the Hollow, the Birchwood, the Spring, the Overlook, the Lake, the Meadow. About half a minute to walk all of it.
+- **Smaller:** 1560 x 1200 px against 3200 x 2600 today, a bit under a quarter of the ground, because the camera is closer and a homey wood is a
+  small one with something always in sight.
+- **Everything there today is kept,** with its id, its words and what each animal can do with it. The common fire becomes the hearth. The warm
+  light, the rod and the signpost stay near where you wake.
+- **New on the ground:** the plank bridge by the heart, and stepping stones where the round walk crosses the brook in the south.
+- **Open sides:** nothing tall stands on the near side of a glade; along the paths it's kept to a few, and crowns fade.
+
+Still to be answered: is the plan right, and the size; the light's pace; what the Gateway looks like before a newcomer has found their companion
+(today it isn't there at all until then; suggested: a dark, sleeping, overgrown arch that lights up); whether the round door opens only after that too
+(suggested: yes). To measure when building: the Vale is in the first download, so its pictures must stay small (trees are a few pictures used many
+times, not one big painting).
+
+**What the owner said (2026-12-26), so decided:** the layout; the light matches the Bazaar's day; before a newcomer has found their companion the
+Gateway stands asleep and "more covered up" in overgrowth, and the round door is hidden too. **What they asked:** is it big enough for how many
+people will pass through, and should the wake point be somewhere more secluded, "so someone new isn't bombarded with everyone else"?
+
+### The plan, second version (**AGREED 2026-12-26: "Yes to all three"**)
+
+`docs/worlds/shots/vale/plan/2_*.jpg`. The first version's heart was too small: the Vale is meant to hold thousands, with hundreds in one place
+(`docs/scaling-design.md`, SC-0), and it got tight at a few dozen.
+
+- **The heart is opened out:** a broad green in front of the Gateway, the hearth with six seats to one side, the oak and its door at the edge.
+- **The whole is 2200 x 1700 px** (the first version was 1560 x 1200; today is 3200 x 2600). The round walk takes about 40 seconds.
+- **A newcomer wakes in a glade of their own,** in the north-west, with one small path out and the search happening there. The heart is about six
+  seconds' walk away, with their companion beside them for the first time.
+- **Also agreed** (the first two by name; the last two were part of the plan):
+  - other players aren't drawn on a newcomer's screen until they've found their companion (today they are, and somebody else's companion looks just
+    like one of the wild flock), then fade in on the walk to the heart;
+  - the Gateway wakes, and the door is uncovered, as the two of them walk up to it, in place of today's camera glide;
+  - people coming back from other worlds step out spread across the green, not all on one spot;
+  - the Vale turns on the crowd settings that Lingerlong has.
+
+Tried and dropped: sheets of thin paper with a lamp behind them (washed out; the ground didn't read).
+
 ## How Underroot does it (a pattern for the next)
 
 1. **Art at three texels a game px** (`@3x` files, `HiArt`): one texel a pixel on a 1080p screen. Drawn at a third of its

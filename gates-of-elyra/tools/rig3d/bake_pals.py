@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Bake an animal's sprite sheets from its 3D model, in the pixel look (docs/3d-character-rigs-plan.md, Phase 3).
+"""Bake an animal's sprite sheets from its 3D model (docs/3d-character-rigs-plan.md, Phase 3).
 
-    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR] [--look JSON]
+The five animals have a "finish" in their file: they are drawn in the smooth look the players' Soft style has, by
+soft_pals.py. What follows is the pixel look, for a kind without one, or with --pixel.
+
+    python3 gates-of-elyra/tools/rig3d/bake_pals.py fox [--out DIR | --install] [--godot PATH] [--codes DIR] [--look JSON] [--pixel]
 
 Two steps:
   1. Godot renders the model's CODE sheet (tests/bake_rig3d_codes.gd): every facing and frame at 4x the sheet's
@@ -37,6 +40,8 @@ import tempfile
 
 import numpy as np
 from PIL import Image
+
+import soft_pals
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -372,23 +377,25 @@ def make_sheets(kind, kind_json, codes_dir, out_dir, a):
     """Every coat's sheet of one set of columns, over the game's own (no out_dir) or in out_dir."""
     if not a.codes:
         render_codes(kind_json, codes_dir, a.godot)
-    codes_png = os.path.join(codes_dir, a.kind + ".codes.png")
+    codes_png, what, turn = (os.path.join(codes_dir, a.kind + x) for x in (".codes.png", ".what.png", ".turn.png"))
     meta = json.load(open(os.path.join(codes_dir, a.kind + ".codes.json")))
     for v, variant in enumerate(kind["variants"]):
-        sheet = bake(codes_png, meta, variant, kind)
+        sheet = soft_pals.sheet(what, turn, meta, variant, kind) if "finish" in kind else bake(codes_png, meta, variant, kind)
         if "wrap" in kind:
             sheet = fold(sheet, kind["wrap"], *meta["cell"], len(meta["rows"]))
-        rel = kind["out"] % v
+        if "finish" in kind:
+            sheet = soft_pals.fewer_colours(sheet)
+        rel = kind["out"] % v if "%" in kind["out"] else kind["out"]
         if out_dir is None:
             path = os.path.join(GAME, rel)
-            sheet.save(path)
+            sheet.save(path, optimize=True)
             if not os.path.exists(path + ".import"):     # one that's there keeps its uid
                 with open(path + ".import", "w") as f:
                     f.write(import_text("res://" + rel))
         else:
             os.makedirs(out_dir, exist_ok=True)
             path = os.path.join(out_dir, os.path.basename(rel))
-            sheet.save(path)
+            sheet.save(path, optimize=True)
         print("wrote", path, "(%s)" % variant.get("name", v))
 
 
@@ -398,7 +405,7 @@ def measure_poses(name, kind, density):
     p = kind["poses"]
     reg = json.load(open(os.path.join(GAME, "data", "pals.json")))
     head_row = reg["rows"][reg["species"][name].get("head_row", "down")]
-    sheet = np.asarray(Image.open(os.path.join(GAME, p["out"] % 0)).convert("RGBA"))[..., 3] > 128
+    sheet = np.asarray(Image.open(os.path.join(GAME, p["out"] % 0)).convert("RGBA"))[..., 3] >= 128     # (as PalView.lowest_solid)
     cw, ch = (int(c) * density for c in kind["cell"])
     rows, out, col = len(kind["facings"]), {}, 0
     for action, frames in p["columns"]:
@@ -431,6 +438,7 @@ def main():
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--codes", help="use the code sheet already in this folder")
     ap.add_argument("--look", help='the player only: what differs from the starter, as JSON, e.g. {"height": 1.2, "hair": "bun"} (the colours are the variants\')')
+    ap.add_argument("--pixel", action="store_true", help="in the pixel look, whatever the kind's \"finish\" says")
     a = ap.parse_args()
 
     kind_json = os.path.join(KINDS, a.kind + ".json")
@@ -445,12 +453,16 @@ def main():
                              "(data/pals.json). Use --out to look at them." % (*makes, *reads))
         check_gaits(a.kind, kind, entry)
     codes_dir = a.codes or tempfile.mkdtemp(prefix="rig3d_codes_")
-    if a.look:
-        kind["look"] = json.loads(a.look)
+    if a.look or a.pixel:
+        if a.look:
+            kind["look"] = json.loads(a.look)
+        if a.pixel:
+            kind.pop("finish", None)
         os.makedirs(codes_dir, exist_ok=True)
         kind_json = os.path.join(codes_dir, a.kind + ".json")
         with open(kind_json, "w") as f:
             json.dump(kind, f)
+    whole = kind
     out_dir = None if a.install else (a.out or tempfile.mkdtemp(prefix="rig3d_%s_" % a.kind))
     make_sheets(kind, kind_json, codes_dir, out_dir, a)
     if "poses" in kind:
@@ -463,6 +475,15 @@ def main():
         make_sheets(kind, kind_json, codes_dir, out_dir, a)
         if a.install:
             measure_poses(a.kind, json.load(open(os.path.join(GAME, "data", "rig3d", a.kind + ".json"))), int(kind["density"]))
+    big = whole.get("big")
+    if big and "finish" in whole:                    # the same animal, finer, for where it is shown large
+        big = dict(whole, **big, variants=whole["variants"][:1], facings=[f for f in whole["facings"] if f[0] == big["facing"]])
+        codes_dir = os.path.join(codes_dir, "big")
+        os.makedirs(codes_dir, exist_ok=True)
+        kind_json = os.path.join(codes_dir, a.kind + ".json")
+        with open(kind_json, "w") as f:
+            json.dump(big, f)
+        make_sheets(big, kind_json, codes_dir, out_dir, argparse.Namespace(**dict(vars(a), codes=None)))
     if a.install:
         print("Now re-import: godot --headless --path gates-of-elyra --import")
         if a.kind == "fox":

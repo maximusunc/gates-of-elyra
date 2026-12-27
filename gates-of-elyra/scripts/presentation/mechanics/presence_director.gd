@@ -64,6 +64,8 @@ var _budget_t := 0.0           # seconds until the next re-rank
 var _queue: Array = []         # peer ids whose puppets need building, changing or freeing, in order
 var _retiring: Array = []      # puppet nodes leaving, freed a few a frame
 var _last_local := Vector2.ZERO
+var _alone := false           # nobody else is drawn (set_alone)
+var _fade_in_until := 0       # until then (ms), whoever comes into view fades in
 var _my_cell := Vector2i.ZERO  # our interest cell in a crowd world, to notice when we cross into another
 var _my_cell_known := false
 var _net_accum := 0.0          # accumulates toward the next NET_SEND_INTERVAL broadcast
@@ -579,8 +581,20 @@ func _rebudget() -> void:
 	_wake_near_screen()
 
 
+## Draw nobody else for now (a newcomer has the world to themselves until they've found their companion), or let everyone fade
+## in. Only a matter of drawing: who's here and where they are is kept up all along.
+func set_alone(alone: bool) -> void:
+	if alone == _alone:
+		return
+	_alone = alone
+	_fade_in_until = 0 if alone else Time.get_ticks_msec() + 4000
+	_rebudget()
+
+
 ## The puppet tier the budget wants for a peer: FULL or LITE, or -1 for no puppets.
 func _wanted_tier(peer_id: String) -> int:
+	if _alone:
+		return -1
 	var t := _crowd.tier_of(peer_id)
 	return t if t == CrowdBudget.FULL or t == CrowdBudget.LITE else -1
 
@@ -634,11 +648,18 @@ func _spawn_pair(peer_id: String, tier: int) -> void:
 	# On a world that re-lights its visitors (Nocthollow), friends wear the planet's light too.
 	OtherworldLook.apply(rp, _style.actor_look())
 	_remote_pairs[peer_id] = { "player": rp, "tier": CrowdBudget.LITE, "awake": true }
+	_fade_in(rp)
 	if tier == CrowdBudget.FULL:
 		_set_pair_tier(peer_id, CrowdBudget.FULL)
 	elif not (rec["ident"] as Dictionary).is_empty():
 		_apply_remote_identity(peer_id, rec["ident"])
 	_wake_pair(_remote_pairs[peer_id], _awake_rect())
+
+
+func _fade_in(n: Node2D) -> void:
+	if Time.get_ticks_msec() < _fade_in_until:
+		n.modulate.a = 0.0
+		n.create_tween().tween_property(n, "modulate:a", 1.0, 1.6)
 
 
 ## Move a drawn peer between FULL and LITE: their companion and the things in their hands come and go.
@@ -657,6 +678,7 @@ func _set_pair_tier(peer_id: String, tier: int) -> void:
 			rc.apply_remote_pose(rec.get("cp", 0))
 			_scenery.add_child(rc)
 			OtherworldLook.apply(rc, _style.actor_look(), 0.7)
+			_fade_in(rc)
 			pair["companion"] = rc
 			if not bool(pair.get("awake", true)):
 				rc.set_remote_awake(false)

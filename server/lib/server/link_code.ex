@@ -19,6 +19,8 @@ defmodule Server.LinkCode do
     field :pending_token_hash, :string
     field :pending_name, :string
     field :answered_at, :utc_datetime_usec
+    # Made from the console for a player with no device left to ask (Links.rescue_code/1).
+    field :rescue, :boolean, default: false
     timestamps(type: :utc_datetime_usec)
   end
 end

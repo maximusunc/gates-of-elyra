@@ -272,9 +272,9 @@ defmodule Server.AmbientPals do
     if organic, do: Map.put(base, :seed, pond_seed(cx, cy)), else: base
   end
 
-  # Every world draws wobbly ponds except one whose art renders its ground "soft".
+  # Every world draws wobbly ponds except one whose art renders its ground "soft" or "paint" (the Vale's are laid as true circles).
   defp organic_ponds?(core) do
-    get_in_map(core, ["art", "entities", "ground", "render"]) != "soft"
+    get_in_map(core, ["art", "entities", "ground", "render"]) not in ["soft", "paint"]
   end
 
   defp get_in_map(m, []), do: m

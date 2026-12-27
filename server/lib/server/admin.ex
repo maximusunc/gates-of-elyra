@@ -7,6 +7,8 @@ defmodule Server.Admin do
       bin/server rpc 'Server.Admin.grant_coins("K7M2QX", 50)'
       bin/server rpc 'Server.Admin.reconnect("Mossy Lantern")'
       bin/server rpc 'Server.Admin.unstick("Mossy Lantern")'
+      bin/server rpc 'Server.Admin.rescue_code("Mossy Lantern")'       # they lost their device: a code to send them
+      bin/server rpc 'Server.Admin.developer("Mossy Lantern", true)'   # let them use Developer mode
 
   (In Docker: `docker compose exec relay server/bin/server rpc '...'`. In development: `iex -S mix phx.server`,
   then call them directly.) Each prints what it did and returns `:ok` or `{:error, reason}`.
@@ -14,7 +16,7 @@ defmodule Server.Admin do
   Players are named by their generated name ("Mossy Lantern"), their friend code ("K7M2QX") or their id.
   """
   import Ecto.Query
-  alias Server.{Account, Economy, PlayerLocation, Presence, Profiles, Repo, Whereabouts, Worlds}
+  alias Server.{Account, Accounts, Economy, Friends, Links, PlayerLocation, Presence, Profiles, Repo, Whereabouts, Worlds}
 
   @online_topic "online"
 
@@ -47,6 +49,7 @@ defmodule Server.Admin do
         coins        #{Economy.balance(id, "coins")}
         online       #{online}
         last seen in #{where(id)}
+        developer    #{Accounts.developer?(id)}
       """)
 
       :ok
@@ -88,8 +91,41 @@ defmodule Server.Admin do
   def unstick(who) do
     with {:ok, id} <- resolve(who) do
       Repo.delete_all(from(l in PlayerLocation, where: l.user_id == ^id))
-      Server.Friends.notify(id, :admin_to_gateway)
+      Friends.notify(id, :admin_to_gateway)
       IO.puts("Sent #{Profiles.name(id)} back to the Vale's Gateway (if playing), and cleared where they last stood.")
+      :ok
+    end
+    |> report()
+  end
+
+  @doc """
+  A player lost every device they play on and has no recovery words: a code, good for a day and for one
+  device, that lets them back in as themselves. Send it to them; they type it on the welcome card ("Already have a
+  companion?") or in Menu, Devices. Whoever uses it becomes that player, so be sure who's asking.
+  """
+  @spec rescue_code(String.t()) :: :ok | {:error, term()}
+  def rescue_code(who) do
+    with {:ok, id} <- resolve(who) do
+      IO.puts("""
+      A code for #{Profiles.name(id)}: #{Links.rescue_code(id)}
+      Good for a day, on one device. It makes that device #{Profiles.name(id)}'s, so give it to nobody else.
+      """)
+
+      :ok
+    end
+    |> report()
+  end
+
+  @doc """
+  Let a player use Developer mode (issue 205), or take it away. Straight away, if they're playing: the
+  Developer row appears in their menu, or goes, and with it whatever they had switched on.
+  """
+  @spec developer(String.t(), boolean()) :: :ok | {:error, term()}
+  def developer(who, allow \\ true) when is_boolean(allow) do
+    with {:ok, id} <- resolve(who) do
+      Repo.update_all(from(a in Account, where: a.user_id == ^id), set: [developer: allow])
+      Friends.notify(id, {:account_changed})
+      IO.puts("#{Profiles.name(id)} #{if allow, do: "can use Developer mode now.", else: "can't use Developer mode any more."}")
       :ok
     end
     |> report()

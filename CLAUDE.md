@@ -97,7 +97,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **The HUD (2026-11):** one job per corner, tap only. **Top-left:** the Menu button and a chip naming where
 > you are ("The Vale · 2 here"); the menu is a sheet that slides in from the right (your name and friend code,
 > Bag / Look / Journal as the big tiles, Friends / Sound / Guide, Return where offered, Leave set apart, and
-> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away; server timings (the 3 s chop etc.) are untouched. **Right
+> a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away. **Who may use it is the server's to say** (#205): nobody, until `Server.Admin.developer("<name>", true)` on its console (`accounts.developer`; everyone on a dev server); nobody else has a Developer row, `DevMode.allowed` is never saved, and the server refuses their New Companion and Fill my bag. Server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
 > centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
@@ -163,13 +163,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
-> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
+> maps to sheets baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
 > done** (fox, wolf, cat, rabbit, bird), and the native creatures stay as they are. Plan and decisions:
 > `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`, how each is
 > baked in `data/rig3d/<species>.json`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
-> `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
-> an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
+> `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. They are drawn in
+> the players' Soft look (`"finish"` in the kind's file, `tools/rig3d/soft_pals.py`; `"smooth"` in `data/pals.json`: filtered); call
+> `CrispPixels.dress` when a node changes which sheet it draws. A wandering animal's legs go by its average pace (`PalView`), since the server moves it in steps.
 > Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
 > then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
 > Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
@@ -847,7 +848,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - **Your house is furnished by you** (`Server.Furnish`, spots in the home template): every house starts with its fixtures and your finds only, and
 >   everything else in it is bought.
 > - **Living in the market:** talk, what's fresh in, calling out wares, the pitches, Nim, the hidden river-glass (`docs/worlds/bazaar.md`).
-> - Developer mode's **Fill my bag** (a dev server, or `DEV_TOOLS=1`) gives the makings of everything.
+> - Developer mode's **Fill my bag** (a dev server, or `DEV_TOOLS=1` for a player who may use Developer mode) gives the makings of everything.
 > - Tests: `smoke_bazaar` (run with `--fixed-fps 60`), `smoke_bazaar_living`, `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`,
 >   `smoke_land_tools`, ...; `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
 
@@ -1120,17 +1121,20 @@ not a blocker** — pick it up if/when a shared world wants it.
 > keeps its glowing floor and has always-on fireflies only. Purely presentation: no collision or
 > network change.
 
-> **The Vale redrawn (2026-12):** the hub is now a lush, sparse old forest about twice as big each way
-> (3200x2600). The Gateway stands in a clearing at its heart, and you wake a short walk east of it. Glades
-> open round it (the Overlook, the Hollow, the Meadow, the Birchwood, the Pines, a lake), joined by a brook
-> with a footbridge. Every prop id, label and form effect is kept. Nothing has a straight edge: no region
-> tints, a mossy floor under the trees, and sun flecks through the canopy (the ground's `dapple`). Everything
-> upright (trees, ferns, flowers, stones, logs, props with `"upright": true`) is a standing sprite, so the
-> perspective view gives it height. Layout: `tools/gen_vale_world.py`; art: `gates-of-elyra/tools/gen_vale.py` over
-> `tools/pixelart/vale.py`. Built with it, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve`
-> (160+ solids), each server pal checking only its nearby solids, and the perspective view fading out trees at
-> the lens. Its inner wood is groves with open ground between (paths kept well clear), and a tree kind's
-> `see_through` makes a crown fade while you or your companion stand behind it. See `docs/worlds/vale.md`.
+> **The Vale redrawn (2026-12-26):** the hub is a homely forest valley drawn as a detailed painting (2200x1700, `camera_zoom` 1.7), in place of the
+> pixel-art forest: an ivied Gateway on a broad green, a hearth with six seats, lanterns in the boughs, a brook with a plank bridge, the glades, and
+> a round door in the old oak that leads to **your own home** (`go_home_by`; the spec's `arrivals` bring you back out of it). Every prop id, label
+> and form effect is kept. It turns from morning to evening in step with the Bazaar (`LaneLife`).
+> - **Everything standing** has a day and an evening picture (`assets/sprites/vale/`), paired in one texture and mixed by `assets/vale_light.gdshader`; the
+>   floor and water are `PaintGround` (`ground` render `"paint"`, `assets/vale_ground.gdshader`). `mechanics/worlds/vale.gd` runs it all from the spec's `wood` block.
+> - **A newcomer** wakes in their own glade, always in the morning, with nobody else drawn (`PresenceDirector.set_alone`), the Gateway asleep under
+>   overgrowth and the door hidden. It **wakes as the two of them walk up to it** (`gate_asleep`, kept on the device), on their own screen only.
+> - People arriving are spread over the green (a portal's `arrival_spread`).
+> - Pictures: `gates-of-elyra/tools/vale_wood/` (its README; `layout.py` is the one place the plan is written), then `tools/gen_vale_world.py`. Look with
+>   `tests/shot_vale.gd`. Test: `smoke_vale_newcomer`. The Ruin still grows the old pixel trees (`tools/ruin_wood.json`). See `docs/worlds/vale.md`.
+>
+> Built with the earlier one, for big worlds: a grid cull in Scenery, a grid in `Solids.resolve` (160+ solids), each server pal checking only its
+> nearby solids, and a tree kind's `see_through`, which makes a crown fade while you or your companion stand behind it.
 
 > **The Ruin redrawn (2026-12):** the Ruin is now **buried halls** in a hillside: the same rooms, beats and puzzles,
 > bigger, with solid rock between them, thick masonry walls you walk behind (`RuinLipView`), flagstone floors, fallen
@@ -1165,7 +1169,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > See the design doc's "Second slice" section.
 
 > **Loading screen & welcome (2026-11):** the three things you see before the world appear as one
-> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep sea-blue
+> continuous screen: the GATES OF ELYRA wordmark and a little fox (`assets/loading/fox_trot.png`, the red fox baked finer) on a deep sea-blue
 > background, at the same spots on the 640×360 canvas.
 > - **Web:** the download page is a custom HTML shell (`web/shell.html`, set in the Web export preset).
 >   The fox trots over a gold progress path.
@@ -1175,7 +1179,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
-> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_0.png` changes: the lobby reads it as
+> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_trot.png` changes: the lobby reads it as
 > it runs, these are baked from it).
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,
@@ -1183,11 +1187,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > 1. The **welcome** card, with a portrait of their starting look; its button is "Make yourself".
 > 2. The **creator screen** (`CreatorScreen`): Done sends their look to the server.
 > 3. The **find** card, as the search for their companion begins. The search is held until now.
-> 4. The bonding, then a little **cutscene**: the camera glides to the Vale's Gateway, which pops
->    into being (`PortalView.pop_in`), and back.
-> 5. The **explore** card.
+> 4. The bonding, then the walk down together to the sleeping **Gateway**, which wakes as they reach it (`gateway_waking` / `gateway_woken`; in the
+>    kit's other test worlds, with no sleeping one, the camera still glides to it).
+> 5. The **keep** card (six recovery words, or "Not now"; skipped by anyone who has made them), then the **explore** card.
 >
-> The Gateway is out of the world, on your own screen only, until your companion is met. **New
+> The Gateway can't be used, on your own screen only, until the two of you have woken it. **New
 > Companion** (a debugging aid) replays the whole path from step 1 on the same account, keeping your
 > name, friends, journal and coins. The gear menu's **Welcome** rereads all three cards.
 
@@ -1220,8 +1224,16 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   socket a second later, because Godot's `WebSocketPeer` drops a frame that arrives with the close.
 > - Pure logic: `DeviceLink`, `LinkRedeem` (`scripts/world`, tested). Tests: `test_device_link`,
 >   `smoke_devices`, `shot_devices`, and `e2e_devices` (the whole flow against a real server).
-> - **Not built:** a recovery phrase (decided against for now), so a player with ONE device still loses
->   their companion if its storage is wiped; and email, passkey or social logins.
+> - **Recovery words** (2026-12): six plain words that bring a companion back with no other device to ask, for a wiped browser
+>   or a lost phone (`Server.Recovery`, words in `server/priv/recovery_words.txt`: no two share their first four letters). Made in
+>   Menu, Devices (`RecoveryWordsBox`), or from the newcomer's "Keep it safe" card, the one time the game mentions them; shown
+>   once, kept only as a slow hash, usable again and again, and new ones end the old. Typed wherever a code is (`LinkJoinBox`
+>   switches between the two) and let straight in, by the same `POST /link/redeem`. At ten devices the one seen longest ago
+>   makes room.
+> - **Rescue codes:** for somebody who kept no words, `Server.Admin.rescue_code("<name>")` on the server's console prints a code to
+>   send them: a day, one device, nobody asked.
+> - Tests: `recovery_test.exs`, `developer_channel_test.exs`, and the three above.
+> - **Not built:** email, passkey or social logins.
 
 > **When a world breaks (2026-12):** the server runs one channel process per player per world. If it crashes,
 > the connection stays up and only that world goes deaf (you can still walk about, but nothing reaches the server and
@@ -1302,8 +1314,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 - **Proximity text chat** — deferred (was the last-named Rung-4 step, never built); pick up when a
   shared world wants it.
-- **Email, passkey or social logins** (and anything that collects personal data). Devices and
-  transfer codes are built (see "Devices and transfer codes"); real accounts wait on the audience,
+- **Email, passkey or social logins** (and anything that collects personal data). Devices,
+  transfer codes and recovery words are built (see "Devices and transfer codes"); real accounts wait on the audience,
   privacy and account-deletion decisions in issue #175.
 - **World-building / UGC tools** — authoring the mini-worlds ourselves is in scope; giving *players*
   tools to build worlds is the Rung-5 north star, not now.

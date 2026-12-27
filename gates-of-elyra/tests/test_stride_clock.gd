@@ -31,6 +31,7 @@ static func run_all() -> int:
 	fails += _test_flight()
 	fails += _test_lift()
 	fails += _test_an_uneven_mover_keeps_its_gait()
+	fails += _test_wandering_animals_keep_an_even_walk()
 	fails += _ok(not StrideClock.has_gaits({ "cols": 8 }), "a hand-drawn sheet has no gaits: it keeps its clock")
 	return fails
 
@@ -123,3 +124,33 @@ static func _ok(cond: bool, what: String) -> int:
 		return 0
 	printerr("  FAIL ", what)
 	return 1
+
+
+## The server moves a wandering animal 10 times a second and PalView glides it there, so it surges and slows between two
+## updates. Its legs don't: no species changes gait on the way, and none scurries (the Vale's cats once did both).
+static func _test_wandering_animals_keep_an_even_walk() -> int:
+	var fails := 0
+	for sp in ["cat", "fox", "rabbit", "wolf", "bird"]:
+		var pal := PalView.new()
+		pal.setup_species(sp, 0)
+		var sheet: Dictionary = PalView.sheet_info(sp, 0)["sheet"]
+		var clock := StrideClock.new()
+		var at := Vector2.ZERO
+		var gaits := {}
+		var steps := 0
+		var was := -1
+		for f in 360:
+			if f % 6 == 0:
+				at.x += 2.6      # 26 px/s, as Server.AmbientPals walks them
+				pal.set_remote_state(at, Vector2.RIGHT)
+			pal._process(1.0 / 60.0)
+			if f < 60:
+				continue         # (setting off)
+			var col := clock.column(sheet, pal._speed, f / 60.0)
+			gaits[clock._gait] = true
+			steps += 1 if col != was else 0
+			was = col
+		var strides := steps / 8.0 / 5.0
+		fails += _ok(gaits.size() == 1 and strides < 2.7, "a wandering %s keeps one gait, %.1f strides a second" % [sp, strides])
+		pal.free()
+	return fails

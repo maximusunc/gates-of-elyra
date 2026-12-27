@@ -11,7 +11,8 @@ defmodule Server.Router do
     * `POST /session`      — trade a device token (`Authorization: Bearer ...`) for a 60-second socket
       ticket (issue 175). The socket only takes tickets, so the long-lived token never rides in a URL.
     * `POST /link/redeem`  — a NEW device offers a "Link a device" code and its own fresh token, and
-      polls until the owner answers (Server.Links).
+      polls until the owner answers (Server.Links). Six recovery words in place of the code let it straight in
+      (Server.Recovery).
 
   The world endpoints are read-only and CDN-friendly (cache by the spec's `version`) — DEFERRED SEAM:
   front them with a CDN / move spec bodies to object storage when the catalog grows. The Godot client
@@ -112,6 +113,8 @@ defmodule Server.Router do
       :denied -> json(conn, 403, %{error: "denied"})
       :invalid -> json(conn, 404, %{error: "invalid"})
       :slow_down -> json(conn, 429, %{error: "slow_down"})
+      :wrong_words -> json(conn, 404, %{error: "wrong_words"})
+      {:unknown_word, word} -> json(conn, 404, %{error: "unknown_word", word: word})
     end
   end
 

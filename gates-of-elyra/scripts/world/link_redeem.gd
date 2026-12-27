@@ -8,6 +8,8 @@ extends RefCounted
 ##   202 { status: "pending" }  the other device hasn't answered yet: ask again in POLL_MS
 ##   200 { status: "linked" }   let in: this device is now that player
 ##   403 denied / 404 invalid / 429 slow_down: stop, and say so kindly
+## A player's six recovery words go the same way in place of a code, and are never kept waiting: linked, or 404
+## with which kind of wrong they were (wrong_words, or unknown_word and the word).
 ## A code lives 10 minutes, so after that we stop asking and say it ran out. A blip (no answer, or an
 ## answer we don't understand) while waiting is forgiven a few times before we give up.
 
@@ -23,12 +25,16 @@ const LINKED := "linked"
 const DENIED := "denied"
 const INVALID := "invalid"
 const SLOW_DOWN := "slow_down"
+## With recovery words instead of a code: not anyone's, or one of them isn't a recovery word at all.
+const WRONG_WORDS := "wrong_words"
+const UNKNOWN_WORD := "unknown_word"
 const EXPIRED := "expired"
 const FAILED := "failed"
 const CANCELLED := "cancelled"
 
 var state := IDLE
 var code := ""
+var unknown_word := ""   # which one, for UNKNOWN_WORD
 var _deadline_ms := 0
 var _next_ask_ms := 0
 var _blips := 0
@@ -42,6 +48,7 @@ func start(typed_code: String, now_ms: int) -> void:
 	_deadline_ms = now_ms + LIFETIME_MS
 	_next_ask_ms = now_ms
 	_blips = 0
+	unknown_word = ""
 
 
 func cancel() -> void:
@@ -82,7 +89,14 @@ func on_answer(status: int, body: Variant, now_ms: int) -> String:
 	elif status == 403:
 		state = DENIED
 	elif status == 404:
-		state = INVALID
+		match String(b.get("error", "")):
+			"wrong_words":
+				state = WRONG_WORDS
+			"unknown_word":
+				state = UNKNOWN_WORD
+				unknown_word = String(b.get("word", ""))
+			_:
+				state = INVALID
 	elif status == 429:
 		state = SLOW_DOWN
 	else:
@@ -103,9 +117,12 @@ func _wait(now_ms: int) -> void:
 
 
 ## What to tell the player in each state. Plain words: "device" and "code", nothing technical.
-static func message(s: String) -> String:
+## `by_words`: it was recovery words that were typed, not a code. `word`: the one that wasn't known.
+static func message(s: String, by_words := false, word := "") -> String:
 	match s:
 		SENDING, WAITING:
+			if by_words:
+				return "Looking for your companion…"
 			return "Waiting for your other device to let you in…"
 		LINKED:
 			return "You're in! Bringing your companion here…"
@@ -113,6 +130,10 @@ static func message(s: String) -> String:
 			return "Your other device said not now. You can ask again with a new code."
 		INVALID:
 			return "That code didn't work. Check it on your other device and try again."
+		WRONG_WORDS:
+			return "Those words didn't find anyone. Check them, and their order, and try again."
+		UNKNOWN_WORD:
+			return "\"%s\" isn't one of the words. Check how it's spelled and try again." % word
 		SLOW_DOWN:
 			return "That's a lot of tries. Have a little rest, then try again."
 		EXPIRED:

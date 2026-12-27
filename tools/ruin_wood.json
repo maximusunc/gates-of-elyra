@@ -1,0 +1,258 @@
+{
+ "_comment": "The pixel-art trees and undergrowth that grow in and round the Ruin (gen_ruin_world.py), as they once grew in the Vale too: how each is drawn, and how wide it blocks. Their pictures: gates-of-elyra/tools/gen_vale.py.",
+ "entities": {
+  "great_oak": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.25,
+   "shadow": 46,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_great_oak_trunk.png",
+     "canopy": "res://assets/sprites/vale_great_oak_canopy.png"
+    }
+   ]
+  },
+  "vale_beech": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.55,
+   "shadow": 19,
+   "ground_shade": 36,
+   "litter": true,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_beech_a_trunk.png",
+     "canopy": "res://assets/sprites/vale_beech_a_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_beech_b_trunk.png",
+     "canopy": "res://assets/sprites/vale_beech_b_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_beech_c_trunk.png",
+     "canopy": "res://assets/sprites/vale_beech_c_canopy.png"
+    }
+   ]
+  },
+  "vale_birch": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.8,
+   "shadow": 12,
+   "ground_shade": 22,
+   "litter": true,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_birch_a_trunk.png",
+     "canopy": "res://assets/sprites/vale_birch_a_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_birch_b_trunk.png",
+     "canopy": "res://assets/sprites/vale_birch_b_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_birch_c_trunk.png",
+     "canopy": "res://assets/sprites/vale_birch_c_canopy.png"
+    }
+   ]
+  },
+  "vale_bluebells": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_bluebells.png",
+   "sway": 0.3,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_bush_a": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_bush_a.png",
+   "sway": 0.15,
+   "shadow": 9,
+   "ground_shade": 10,
+   "small": true
+  },
+  "vale_bush_b": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_bush_b.png",
+   "sway": 0.15,
+   "shadow": 11,
+   "ground_shade": 10,
+   "small": true
+  },
+  "vale_daisies": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_daisies.png",
+   "sway": 0.3,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_fern_a": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_fern_a.png",
+   "sway": 0.25,
+   "shadow": 6,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_fern_b": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_fern_b.png",
+   "sway": 0.25,
+   "shadow": 7,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_fern_c": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_fern_c.png",
+   "sway": 0.25,
+   "shadow": 5,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_fir": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.3,
+   "shadow": 15,
+   "ground_shade": 28,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_fir_a_trunk.png",
+     "canopy": "res://assets/sprites/vale_fir_a_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_fir_b_trunk.png",
+     "canopy": "res://assets/sprites/vale_fir_b_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_fir_c_trunk.png",
+     "canopy": "res://assets/sprites/vale_fir_c_canopy.png"
+    }
+   ]
+  },
+  "vale_foxglove": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_foxglove.png",
+   "sway": 0.3,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_grass_a": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_grass_a.png",
+   "sway": 0.35,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_grass_b": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_grass_b.png",
+   "sway": 0.35,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_grass_c": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_grass_c.png",
+   "sway": 0.35,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_hawthorn": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.45,
+   "shadow": 12,
+   "ground_shade": 20,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_hawthorn_a_trunk.png",
+     "canopy": "res://assets/sprites/vale_hawthorn_a_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_hawthorn_b_trunk.png",
+     "canopy": "res://assets/sprites/vale_hawthorn_b_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_hawthorn_c_trunk.png",
+     "canopy": "res://assets/sprites/vale_hawthorn_c_canopy.png"
+    }
+   ]
+  },
+  "vale_mushrooms_red": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_mushrooms_red.png",
+   "sway": 0.0,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_mushrooms_tan": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_mushrooms_tan.png",
+   "sway": 0.0,
+   "shadow": 0,
+   "ground_shade": 0,
+   "small": true
+  },
+  "vale_oak": {
+   "render": "sprite",
+   "see_through": true,
+   "sway": 0.5,
+   "shadow": 22,
+   "ground_shade": 42,
+   "litter": true,
+   "variants": [
+    {
+     "trunk": "res://assets/sprites/vale_oak_a_trunk.png",
+     "canopy": "res://assets/sprites/vale_oak_a_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_oak_b_trunk.png",
+     "canopy": "res://assets/sprites/vale_oak_b_canopy.png"
+    },
+    {
+     "trunk": "res://assets/sprites/vale_oak_c_trunk.png",
+     "canopy": "res://assets/sprites/vale_oak_c_canopy.png"
+    }
+   ]
+  },
+  "vale_rock_a": {
+   "render": "sprite",
+   "sprite": "res://assets/sprites/vale_u_rock_a.png",
+   "sway": 0.0,
+   "shadow": 8,
+   "ground_shade": 0,
+   "small": true
+  }
+ },
+ "kind_radius": {
+  "vale_beech": 8,
+  "vale_birch": 5,
+  "vale_bluebells": 0,
+  "vale_bush_a": 0,
+  "vale_bush_b": 0,
+  "vale_daisies": 0,
+  "vale_fern_a": 0,
+  "vale_fern_b": 0,
+  "vale_fern_c": 0,
+  "vale_fir": 7,
+  "vale_foxglove": 0,
+  "vale_grass_a": 0,
+  "vale_grass_b": 0,
+  "vale_grass_c": 0,
+  "vale_hawthorn": 5,
+  "vale_mushrooms_red": 0,
+  "vale_mushrooms_tan": 0,
+  "vale_oak": 9,
+  "vale_rock_a": 7
+ }
+}

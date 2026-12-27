@@ -2,7 +2,8 @@ class_name DevicesPanel
 extends CozySheet
 ## Devices (issue 175), from the menu: playing as yourself on more than one device.
 ##   * Play on another device: Get a code, shown large with a quiet countdown and one line of how-to.
-##   * Bring your companion here: type a code from your other device (LinkJoinBox), with a plain
+##   * Your recovery words: six words for when there's no other device to ask (RecoveryWordsBox).
+##   * Bring your companion here: type a code from your other device, or your words (LinkJoinBox), with a plain
 ##     warning first if this device already has a companion of its own.
 ##   * Your devices: each one's name, "This device" or when it was last seen, and Sign out (with a
 ##     confirm) on the others.
@@ -38,8 +39,10 @@ func _build() -> void:
 	content.add_child(_code_box)
 	_show_ask()
 
+	section("Your recovery words", content)
+	content.add_child(RecoveryWordsBox.new())
+
 	section("Bring your companion here", content)
-	note("Playing on another device already? Type the code it shows you.", content)
 	var join := LinkJoinBox.new()
 	join.warn_met = companion_met
 	content.add_child(join)

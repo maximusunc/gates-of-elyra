@@ -7,7 +7,7 @@ extends RefCounted
 ## A pond is a gently irregular ring round its centre: the radius is nudged in and out by a few INTEGER
 ## harmonics (integer frequencies are what let the loop close seamlessly at a == TAU) whose phases are
 ## offset by a seed taken from the pond's position, so every body of water keeps its own stable shape.
-## A soft world (one whose art block renders its ground "soft": Bobbledown) has truly round water.
+## A soft or painted world (one whose art block renders its ground "soft" or "paint": Bobbledown, the Vale) has truly round water.
 
 const MAX_WOBBLE := 0.205   # the farthest the bank strays from the nominal radius (the harmonics' amplitudes summed)
 
@@ -47,7 +47,7 @@ static func outline_in(world_data: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## Does this world draw its ponds with the wobbly bank? (Every world but a soft one.)
+## Does this world draw its ponds with the wobbly bank? (Every world but a soft or a painted one.)
 static func organic_in(world_data: Dictionary) -> bool:
 	var art: Variant = world_data.get("art")
 	if not (art is Dictionary):
@@ -56,4 +56,4 @@ static func organic_in(world_data: Dictionary) -> bool:
 	if not (ents is Dictionary):
 		return true
 	var ground: Variant = (ents as Dictionary).get("ground")
-	return not (ground is Dictionary and String((ground as Dictionary).get("render", "")) == "soft")
+	return not (ground is Dictionary and String((ground as Dictionary).get("render", "")) in ["soft", "paint"])

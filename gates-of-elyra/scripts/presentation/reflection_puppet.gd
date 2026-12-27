@@ -37,6 +37,8 @@ func draw_like(actor: Node) -> void:
 func set_pose(kind: String, pose: Dictionary) -> void:
 	_kind = kind
 	_pose = pose
+	if kind == "pal" and bool((pose.get("sheet", {}) as Dictionary).get("smooth", false)):
+		texture_filter = TEXTURE_FILTER_LINEAR
 	queue_redraw()
 
 

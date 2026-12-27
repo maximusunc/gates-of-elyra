@@ -44,6 +44,7 @@
       8
     ]
   ],
+  "finish": "soft",
   "tones": {
     "coat": {
       "role": "base",

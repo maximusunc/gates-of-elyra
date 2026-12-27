@@ -500,7 +500,20 @@ static func _test_it_knows_a_picture_when_it_sees_one() -> int:
 	var sheet := (load("res://assets/pals/fox_0.png") as Texture2D).get_image()
 	if sheet.is_compressed():
 		sheet.decompress()
+	# the sheet is drawn smooth and the live picture isn't: each pixel in the nearest of the coat's own colours is what it draws
+	var coat := []
+	for role in coats[0]:
+		if String(coats[0][role]).begins_with("#"):
+			coat.append(Color.html(String(coats[0][role])))
 	var fox := sheet.get_region(Rect2i(PalView.portrait_rect(PalView.sheet_info("fox", 0)["sheet"], "down")))
+	for y in fox.get_height():
+		for x in fox.get_width():
+			var c := fox.get_pixel(x, y)
+			var best: Color = coat[0]
+			for k: Color in coat:
+				if Vector3(c.r - k.r, c.g - k.g, c.b - k.b).length() < Vector3(c.r - best.r, c.g - best.g, c.b - best.b).length():
+					best = k
+			fox.set_pixel(x, y, Color(best, 1.0 if c.a >= 0.5 else 0.0))
 	var fails := _ok(LiveRig.is_a_picture(fox, coats[0]), "a red fox is a picture of a red fox")
 	fails += _ok(not LiveRig.is_a_picture(fox, coats[1]), "and not of an arctic one")
 	var blank := Image.create(44, 44, false, Image.FORMAT_RGBA8)

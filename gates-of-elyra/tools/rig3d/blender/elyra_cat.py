@@ -223,19 +223,30 @@ def idle(a, t):
     return b
 
 
-# What it does its own way (elyra_rests.py has the rest). Sitting: tidy and upright, its tail round its paws. Lying down: a
-# loaf, paws tucked under. Asleep: a tight ring, a tail that long goes most of the way round.
+# What it does its own way (elyra_rests.py has the rest). Sitting: tidy and upright, its knees
+# folded forward to its elbows, so belly and haunches are one round line down to the ground with no hollow behind its front
+# legs, and its tail round its paws. Lying down: a loaf, paws tucked under.
+# Asleep: a tight ring, a tail that long goes most of the way round.
 RESTS = {
-    "sit": dict(move=(0.150, 0, -0.230), hips=(-66, 0, 0), spine=(-48, 0, 0), chest=(-8, 0, 0), neck=(-14, 0, 0), head=(4, 0, 0),
+    "sit": dict(move=(0.120, 0, -0.285), hips=(-82, 0, 0), spine=(-66, 0, 0), chest=(-30, 0, 0), neck=(-24, 0, 0), head=(4, 0, 0),
                 tail=(-10, -2, 0, 0, 2), sway=(50, 88, 122, 150, 172),
-                hL=(0.256, 0.014, 0, -72, 0, 0, 0.16), hR=(0.256, 0.014, 0, -72, 0, 0, 0.16)),
+                fL=(-0.085, -0.006, 0, 0, 0, 25, 0), fR=(-0.085, -0.006, 0, 0, 0, 25, 0),
+                hL=(0.250, -0.020, 0, -60, 0, 0, 0.35), hR=(0.250, -0.020, 0, -60, 0, 0, 0.35),
+                full={"belly": (1.2, 1.3, 2.6), "ribs": (1.05, 1, 1.8), "haunch.L": (1.6, 1.8, 3.9), "haunch.R": (1.6, 1.8, 3.9)}),
     "lie": dict(move=(0.040, 0, -0.226), hips=(-14, 0, 0), spine=(-2, 0, 0), chest=(8, 0, 0), neck=(-22, 0, 0), head=(2, 0, 0),
                 tail=(-20, -14, 0, 2, 2), sway=(34, 74, 112, 142, 166),
                 fL=(0.085, -0.008, 0, -74, 0, 0, 0), fR=(0.085, -0.008, 0, -74, 0, 0, 0),
-                hL=(0.190, 0.022, 0, -74, 0, 0, 0.2), hR=(0.190, 0.022, 0, -74, 0, 0, 0.2)),
+                hL=(0.190, 0.022, 0, -74, 0, 0, 0.2), hR=(0.190, 0.022, 0, -74, 0, 0, 0.2),
+                full={"belly": (1.1, 1.3, 1.25), "haunch.L": (1.3, 1.2, 2.2), "haunch.R": (1.3, 1.2, 2.2)}),
     "curl": dict(tail=(-10, -7, -3, 0, 0), sway=(92, 122, 154, 186, 214)),
-    "scratch": dict(move=(0.140, 0.034, -0.232), hips=(-70, 0, 12), spine=(-48, -8, 14)),
+    "scratch": dict(move=(0.140, 0.034, -0.232), hips=(-70, 0, 12), spine=(-48, -8, 14),
+                    full={"belly": (1.2, 1.2, 2.6), "ribs": (1.05, 1, 1.3), "haunch.L": (1.4, 1.1, 2.0)}),
 }
+
+# Where it fills out when it folds up: its belly (from its back down, so only the underside moves) and its two haunches.
+SOFT = [("belly", "spine", (-0.040, 0, 0.215), (0.020, 0, 0.215), (-0.020, 0, 0.130), (0.110, 0.100, 0.095))] + [
+    ("haunch." + s, "hind_leg." + s, (-0.140, 0.032 * k, 0.190), (-0.100, 0.037 * k, 0.140), (-0.118, 0.034 * k, 0.160),
+     (0.075, 0.060, 0.075)) for s, k in (("L", 1), ("R", -1))]
 
 ANIMAL = elyra_quadruped.Quadruped(
     J, SCALE, SHIFT, 0.62, sculpt, EXTRAS, REGIONS, regions_of,
@@ -249,4 +260,4 @@ ANIMAL = elyra_quadruped.Quadruped(
           "idle": (-20, 0, 32, 64, 84)},
     tail_out=True,
     poses=(("walk", 8, walk), ("trot", 8, elyra_quadruped.trot), ("run", 8, run), ("idle", 16, idle)),
-    rests=RESTS)
+    rests=RESTS, soft=SOFT)

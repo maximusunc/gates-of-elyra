@@ -11,13 +11,18 @@ defmodule Server.Links do
   ABCD-EFGH, good for 10 minutes and for one device. Asking for another voids the last. Codes live in
   Postgres (`Server.LinkCode`, hashed) so a restart or a second node doesn't lose one mid-link.
   Wrong guesses are rate limited (Server.LinkThrottle).
+
+  Two ways in ask nobody: a player's six recovery words, typed in place of a code (Server.Recovery), and a
+  RESCUE code, made from the server's console for a player who has lost every device (`rescue_code/1`).
   """
   import Ecto.Query
-  alias Server.{Devices, Friends, LinkCode, LinkThrottle, Repo}
+  alias Server.{Devices, Friends, LinkCode, LinkThrottle, Recovery, Repo}
 
   @alphabet ~c"ABCDEFGHJKMNPQRSTUVWXYZ23456789"
   @code_len 8
   @ttl_s 600
+  # A rescue code is sent to somebody, who may not read it until tomorrow.
+  @rescue_ttl_s 86_400
   # After an answer, the new device may hear it again for this long (a lost response mustn't strand it).
   @answer_grace_s 300
 
@@ -29,7 +34,17 @@ defmodule Server.Links do
   hasn't been answered stops working.
   """
   @spec new_code(Ecto.UUID.t()) :: String.t()
-  def new_code(user_id) do
+  def new_code(user_id), do: make_code(user_id, @ttl_s, false)
+
+  @doc """
+  A code that lets one device in as this player with nobody to ask, good for a day: for somebody who has lost
+  every device and never kept their recovery words. Only ever made from the console (`Server.Admin.rescue_code/1`),
+  by a person who knows who they're giving it to.
+  """
+  @spec rescue_code(Ecto.UUID.t()) :: String.t()
+  def rescue_code(user_id), do: make_code(user_id, @rescue_ttl_s, true)
+
+  defp make_code(user_id, ttl_s, rescue?) do
     now = DateTime.utc_now()
 
     Repo.update_all(
@@ -40,30 +55,39 @@ defmodule Server.Links do
     # Old codes are only kept long enough to answer a late poll; tidy them away as we go.
     Repo.delete_all(from(c in LinkCode, where: c.expires_at < ^DateTime.add(now, -86_400)))
 
-    insert_code(user_id, DateTime.add(now, @ttl_s), 5)
+    insert_code(%LinkCode{user_id: user_id, expires_at: DateTime.add(now, ttl_s), rescue: rescue?}, 5)
   end
 
-  defp insert_code(user_id, expires_at, tries) do
+  defp insert_code(row, tries) do
     code = for _ <- 1..@code_len, into: "", do: <<Enum.random(@alphabet)>>
 
-    %LinkCode{user_id: user_id, code_hash: hash(code), expires_at: expires_at}
+    %{row | code_hash: hash(code)}
     |> Ecto.Changeset.change()
     |> Ecto.Changeset.unique_constraint(:code_hash)
     |> Repo.insert()
     |> case do
       {:ok, _} -> String.slice(code, 0, 4) <> "-" <> String.slice(code, 4, 4)
-      {:error, _} when tries > 1 -> insert_code(user_id, expires_at, tries - 1)
+      {:error, _} when tries > 1 -> insert_code(row, tries - 1)
     end
   end
 
   @doc """
   A new device offers a code and its fresh token. Returns `:pending` (waiting for the owner; poll
-  again), `:linked`, `:denied`, `:invalid`, or `:slow_down` (too many wrong codes lately).
+  again), `:linked`, `:denied`, `:invalid`, or `:slow_down` (too many wrong codes lately). Anything longer than
+  a code is read as recovery words (Server.Recovery.redeem/4, which can also say `:wrong_words` or
+  `{:unknown_word, word}`).
 
   Polling one's own request never counts against the rate limit; anything else that fails does.
   """
-  @spec redeem(term(), term(), term(), term()) :: :pending | :linked | :denied | :invalid | :slow_down
+  @spec redeem(term(), term(), term(), term()) ::
+          :pending | :linked | :denied | :invalid | :slow_down | :wrong_words | {:unknown_word, String.t()}
   def redeem(code, token, name, ip) do
+    if is_binary(code) and String.length(normalize(code)) > @code_len,
+      do: Recovery.redeem(code, token, name, ip),
+      else: redeem_code(code, token, name, ip)
+  end
+
+  defp redeem_code(code, token, name, ip) do
     token_hash = if is_binary(token) and token != "", do: Devices.hash_token(token)
     row = if is_binary(code) and token_hash, do: Repo.get_by(LinkCode, code_hash: hash(normalize(code)))
     now = DateTime.utc_now()
@@ -84,6 +108,22 @@ defmodule Server.Links do
       "linked" -> if answered_recently, do: :linked, else: :invalid
       "denied" -> if answered_recently, do: :denied, else: :invalid
       _ -> :invalid
+    end
+  end
+
+  # A rescue code: nobody to ask, so the first device to bring it is let in there and then.
+  defp offer(%LinkCode{state: "open", rescue: true} = row, token_hash, name, now, ip) when is_binary(token_hash) do
+    with true <- live?(row, now),
+         false <- Devices.hash_taken?(token_hash),
+         {1, _} <-
+           Repo.update_all(
+             from(c in LinkCode, where: c.id == ^row.id and c.state == "open"),
+             set: [state: "linked", pending_token_hash: token_hash, pending_name: name, answered_at: now, updated_at: now]
+           ),
+         {:ok, _} <- Devices.add_making_room(row.user_id, token_hash, name) do
+      :linked
+    else
+      _ -> failed(ip)
     end
   end
 

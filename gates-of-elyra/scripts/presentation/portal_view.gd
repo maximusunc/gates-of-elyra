@@ -33,6 +33,7 @@ var _opening_r := Vector2(11.5, 18.5)
 var _motes := 7
 var _frame_tint := Color(1, 1, 1)
 var _tex_scale := 1.0             # world px a texel ("@3x" art is drawn at a third)
+var _bare := false                 # its stones are drawn by something else (the Vale's): only the sparks are ours
 var _soft_light := true           # false ("halo": false): no soft halo, hot heart or square sparks; its light is drawn into the art
 var _time := 0.0
 var _phase := 0.0
@@ -60,6 +61,7 @@ func setup(p_kind: String, p_color: Color, style: ArtStyle) -> void:
 		_frame_tint = WorldData.to_color(cfg["frame_tint"])
 	_tex_scale = HiArt.scale_of(String(cfg.get("frame", "")))
 	_soft_light = bool(cfg.get("halo", true))
+	_bare = bool(cfg.get("bare", false))
 	# Ohmstead: a doorway drawn as linework, like everything else there (the art block's portal "wire": the
 	# wire_actor shader's colours and knobs). The stone ring and its swirl become outlines of light.
 	if cfg.has("wire"):
@@ -124,6 +126,11 @@ func _draw_halo(ci: CanvasItem) -> void:
 
 func _draw() -> void:
 	var c := current_tint()
+	if _bare:
+		if _pop >= 0.0 and _pop < 1.0:
+			_draw_pop(c)
+		_draw_motes(c)
+		return
 	if _frame_tex == null:
 		_draw_procedural(c)
 		if _pop >= 0.0 and _pop < 1.0:

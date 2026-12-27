@@ -89,6 +89,31 @@ defmodule Server.Devices do
     end
   end
 
+  @doc """
+  Like `add/3`, for someone getting back in after losing their devices (recovery words, a rescue code): at
+  the cap, the device seen longest ago is signed out to make room, since lost ones can't be signed out by hand.
+  """
+  @spec add_making_room(Ecto.UUID.t(), String.t(), String.t() | nil) :: {:ok, Device.t()} | {:error, :taken}
+  def add_making_room(user_id, token_hash, name) do
+    with {:error, :too_many} <- add(user_id, token_hash, name) do
+      oldest =
+        Repo.one!(
+          from(d in Device,
+            where: d.user_id == ^user_id and is_nil(d.revoked_at),
+            order_by: [asc_nulls_first: d.last_seen_at, asc: d.inserted_at],
+            limit: 1
+          )
+        )
+
+      revoke(user_id, nil, oldest.device_id)
+      add_making_room(user_id, token_hash, name)
+    end
+    |> tap(fn
+      {:ok, _} -> Friends.notify(user_id, {:devices_changed})
+      _ -> :ok
+    end)
+  end
+
   @doc "How many devices an account is signed in on."
   @spec count_active(Ecto.UUID.t()) :: non_neg_integer()
   def count_active(user_id) do

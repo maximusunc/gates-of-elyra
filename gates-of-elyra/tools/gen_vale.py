@@ -1,24 +1,16 @@
 #!/usr/bin/env python3
-"""Bake the Vale's pixel art (tools/pixelart/vale.py) into game assets.
+"""Bake the pixel-art wood (tools/pixelart/vale.py) that grows in and round the Ruin.
 
-Writes, each with a .import sidecar (lossless, nearest-friendly, the same recipe as the other bakers):
+The Vale itself was drawn like this until 2026-12; it is a painting now (tools/vale_wood/). What's left here is what the Ruin still
+uses: the trees and undergrowth in tools/ruin_wood.json. Writes, each with a .import sidecar:
 
-  assets/sprites/vale_terrain.png + vale_details.png, data/vale_details.json   the ground and its flat litter
-  assets/sprites/vale_<tree>_{trunk,canopy}.png    oaks, beeches, birches, firs, willows, hawthorns
-  assets/sprites/vale_<great>_{trunk,canopy}.png   the great trees (landmarks)
-  assets/sprites/vale_u_<name>.png                 the understory: ferns, grasses, flowers, bushes, mushrooms,
-                                                   rocks, logs, stumps, reeds (all standing sprites)
-  assets/sprites/vale_prop_<type>_base.png         the Vale's props (signpost, bench, lantern...), drawn upright
-                                                   as scenery where the spec marks them "upright", flat otherwise
-  assets/sprites/vale_pond.png                     still woodland water (a seamless tile)
+  assets/sprites/vale_<tree>_{trunk,canopy}.png    oaks, beeches, birches, firs, hawthorns, the great oak
+  assets/sprites/vale_u_<name>.png                 ferns, grasses, flowers, bushes, mushrooms, a rock
 
-Its own names (prefix vale_) mean it edits no shared art. The Vale's spec "art" block (written by
-tools/gen_vale_world.py) points at these. Requires numpy + Pillow (tools-only); the PNGs are committed so the
-game never needs Python. After regenerating run `godot --headless --path gates-of-elyra --import`.
+Requires numpy + Pillow (tools-only). After regenerating run `godot --headless --path gates-of-elyra --import`.
 
 Run from anywhere:  python3 gates-of-elyra/tools/gen_vale.py [--preview <dir>]
 """
-import json
 import os
 import sys
 
@@ -40,25 +32,19 @@ def _save(img, rel):
 
 
 def export_all():
-    _save(art.terrain_atlas(), "assets/sprites/vale_terrain.png")
-    atlas, index = art.detail_atlas()
-    _save(atlas, "assets/sprites/vale_details.png")
-    with open(os.path.join(ROOT, "data", "vale_details.json"), "w") as f:
-        f.write("{\n" + ",\n".join('\t"%s": %s' % (k, json.dumps(v)) for k, v in index.items()) + "\n}\n")
-    n = 3
+    wood = open(os.path.join(ROOT, "..", "tools", "ruin_wood.json")).read()
+    n = 0
     for name, fn in list(art.TREES.items()) + list(art.GREAT.items()):
-        trunk, canopy = fn()
-        _save(trunk, "assets/sprites/vale_%s_trunk.png" % name)
-        _save(canopy, "assets/sprites/vale_%s_canopy.png" % name)
-        n += 2
+        if "vale_%s_trunk" % name in wood:
+            trunk, canopy = fn()
+            _save(trunk, "assets/sprites/vale_%s_trunk.png" % name)
+            _save(canopy, "assets/sprites/vale_%s_canopy.png" % name)
+            n += 2
     for name, fn in art.UNDERSTORY.items():
-        _save(fn(), "assets/sprites/vale_u_%s.png" % name)
-        n += 1
-    for name, fn in list(art.PROPS.items()) + list(art.FLAT_PROPS.items()):
-        _save(fn(), "assets/sprites/vale_prop_%s_base.png" % name)
-        n += 1
-    _save(art.pond_tile(), "assets/sprites/vale_pond.png")
-    print("wrote %d images" % (n + 1))
+        if "vale_u_%s" % name in wood:
+            _save(fn(), "assets/sprites/vale_u_%s.png" % name)
+            n += 1
+    print("wrote %d images" % n)
 
 
 if __name__ == "__main__":
