@@ -129,6 +129,7 @@ the project (so your checkout gets no `.import` churn):
    the audit never saw also stays in the base, so a gap makes the download bigger, **never a sprite
    missing**. A world whose art comes in bit by bit as you walk (the Ruin) can't be measured from one spot: `packs.json`
    **lists** it, and it goes in that world's own `<world>-more-N` packs of about 8 MB, because each download has a minute to finish.
+   The Bazaar's keepers walking are listed too: each only comes in while that keeper is out.
 3. **Export.** The base is the normal Web preset with the packed files excluded. Each pack is written by
    `make_pack.gd` (Godot's `PCKPacker`) holding only its assets, named by a hash of its contents.
 4. **Verify.** Every world is built again from the exported base, getting its packs through the game's

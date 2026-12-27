@@ -4,14 +4,15 @@ extends SceneTree
 ## each world really uses. The world is built exactly as the smoke tests build it (server-less, from
 ## its spec JSON), so what's logged is what a player standing in it would load.
 ##
-##   godot --headless --verbose --path gates-of-elyra --script res://tools/packs/audit_world.gd -- <spec.json> <world_id> [http://host:port/ | pack.pck ...]
+##   godot --headless --verbose --path gates-of-elyra --script res://tools/packs/audit_world.gd -- <spec.json> <world_id> [http://host:port/ | pack.pck | res://file ...]
 ##
 ## Extra arguments say how to get the world's packs, for the build's second pass over the EXPORTED
 ## base (which doesn't contain them): a `http://...` argument runs the real client path, AssetPacks.prepare(),
 ## against a local server (ask which packs, download, verify, mount); any other argument is a .pck to mount
 ## directly. The build checks the packed run loads exactly the same art as the source project did: if a
 ## pack were missing something, the renderers would silently fall back to a plainer look, and this is
-## the check that would notice.
+## the check that would notice. A `res://...` argument is a file that must be there once the packs are, whether or not
+## this run comes to load it (packs.json's "listed" art); one that isn't is printed as LISTED_MISSING.
 ##
 ## Presentation-only tooling; nothing in the game runs this.
 
@@ -63,6 +64,8 @@ func _prepare() -> void:
 		_failed = true
 		return
 	for extra in args.slice(2):
+		if extra.begins_with("res://"):
+			continue
 		if extra.begins_with("http"):
 			var packs := root.get_node("/root/AssetPacks")
 			packs.enabled = true
@@ -77,4 +80,7 @@ func _prepare() -> void:
 			push_error("cannot mount %s" % extra)
 			_failed = true
 			return
+	for extra in args.slice(2):
+		if extra.begins_with("res://") and not ResourceLoader.exists(extra) and not FileAccess.file_exists(extra):
+			print("LISTED_MISSING ", extra)
 	_ready_to_build = true
