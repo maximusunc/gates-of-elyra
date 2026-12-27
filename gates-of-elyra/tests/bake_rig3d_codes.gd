@@ -14,6 +14,10 @@ extends SceneTree
 ## The code, per texel, is assets/rig3d_code.gdshader's: which TONE it is (a region's base, or its shade on the side away
 ## from the light), how far it is from the camera, and its weight in the vote down to 1x.
 
+## A kind with a "finish" (the smooth look the players' Soft style has) is rendered as FACTS instead, as the player is by
+## bake_rig3d_facts.gd: <kind>.what.png (which region, and how far away, finely) and <kind>.turn.png (which way it faces).
+
+const Facts := preload("res://tests/bake_rig3d_facts.gd")
 const K := 4                  # texels a sheet pixel in the code
 const PX_PER_UNIT := 32.0     # the Blender convention (tools/rig3d/blender/elyra_rig3d.py)
 const FPS := 24.0             # Blender's frame rate: frame N is at N / 24 s
@@ -91,7 +95,10 @@ func _run() -> void:
 		for i in int(c[1]):
 			columns.append([c[0], i])
 	var facings: Array = kind.facings
-	var sheet := Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8)
+	var smooth: Array = _facts(scene, kind.tones) if kind.has("finish") else []
+	var sheets: Array[Image] = []
+	for i in (2 if kind.has("finish") else 1):
+		sheets.append(Image.create(px.x * columns.size(), px.y * facings.size(), false, Image.FORMAT_RGBA8))
 	for r in facings.size():
 		var look := float(facings[r][2]) if (facings[r] as Array).size() > 2 else 0.0
 		for c in columns.size():
@@ -111,17 +118,21 @@ func _run() -> void:
 				continue   # nobody is ever seen this way: left empty
 			var shift: Array = place.get("shift", [0, 0])
 			scene.position = _across_the_picture(float(shift[0]), float(shift[1]), deg_to_rad(float(kind.elevation)))
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
-			var img := _vp.get_texture().get_image()
-			img.convert(Image.FORMAT_RGBA8)
-			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
-	sheet.save_png(out.path_join(name + ".codes.png"))
+			for i in sheets.size():
+				for l in smooth:
+					(l[0] as MeshInstance3D).set_surface_override_material(l[1], l[2 + i])
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw   # two frames: make sure the skin has caught up
+				var img := _vp.get_texture().get_image()
+				img.convert(Image.FORMAT_RGBA8)
+				sheets[i].blit_rect(img, Rect2i(Vector2i.ZERO, px), Vector2i(c, r) * px)
+	for i in sheets.size():
+		sheets[i].save_png(out.path_join(name + ([".what.png", ".turn.png"][i] if kind.has("finish") else ".codes.png")))
 	var meta := {"cell": [world.x * density, world.y * density], "density": density, "k": K, "rows": facings.map(func(f): return f[0]), "columns": columns, "tones": tones, "tone_step": _tone_step}
 	var f := FileAccess.open(out.path_join(name + ".codes.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(meta, "  "))
 	f.close()
-	print("bake_rig3d_codes: ", out.path_join(name + ".codes.png"), " ", sheet.get_size())
+	print("bake_rig3d_codes: ", out.path_join(name), " ", sheets[0].get_size())
 	quit(0)
 
 
@@ -173,6 +184,23 @@ func _aim(cell: float, foot: float, elev: float) -> void:
 	var up := Vector3(0, cos(elev), -sin(elev))
 	var centre := up * (cell * 0.5 - foot)
 	_cam.look_at_from_position(centre - fwd * 20.0, centre, Vector3.UP)
+
+
+## [mesh, surface, its "what" material, its "turn" material], with each region numbered as _dress numbers it.
+func _facts(scene: Node3D, regions: Dictionary) -> Array:
+	var out := []
+	var coded := Shader.new()
+	coded.code = Facts.WHAT
+	var turn := ShaderMaterial.new()
+	turn.shader = Shader.new()
+	turn.shader.code = Facts.TURN
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var what := ShaderMaterial.new()
+			what.shader = coded
+			what.set_shader_parameter("part", float(regions.keys().find(mi.mesh.surface_get_material(i).resource_name.trim_prefix("region.")) + 1))
+			out.append([mi, i, what, turn])
+	return out
 
 
 ## Gives every surface the code shader for its region and returns the tone table: index -> {region, role,

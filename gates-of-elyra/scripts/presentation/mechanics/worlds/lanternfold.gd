@@ -774,7 +774,7 @@ class Figure extends Node2D:
 		f.tex = info.get("tex")
 		f.sheet = info.get("sheet", {})
 		f.look = dir
-		f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if bool(f.sheet.get("smooth", false)) else CanvasItem.TEXTURE_FILTER_NEAREST
 		return f
 
 	static func avatar(sheet: PlayerSheets.Sheet, dir: Vector2) -> Figure:

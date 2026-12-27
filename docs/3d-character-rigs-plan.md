@@ -369,6 +369,23 @@ ones in the Vale, the first meeting, the loading screen, the icon. `docs/rig3d-p
 - **`gen_pals.py` leaves any species with a `density` alone**; `bake_pals.py --install` refuses if the registry's
   layout and the kind's disagree.
 
+**Drawn smooth, like the players (2026-12-27).** The owner asked for animals that "don't look as pixel-y, similar to how the
+player looks". All five now have the players' **Soft** finish, from the same models, poses, coats and cells: flat colour,
+one darker shade, a thin dark-brown line, smooth edges (`tools/rig3d/soft_pals.py`; a kind asks for it with `"finish"`).
+
+- **How it's made:** the baker renders two facts for each of 4x4 points in a sheet pixel (which colour it is, and how far it is
+  turned from the light and how deep), and the finish draws from those and averages them. Lines fall round the outside and
+  where one part passes in front of another, never between two markings on one skin.
+- **The eyes are drawn nearly twice as big** as the model's, or they'd be lost. No glints: at this size they looked like frowns.
+- **In the game** a species is marked `"smooth": true` in `data/pals.json` and is simply filtered; `CrispPixels`' shader is now only for a
+  person in Pixel. Worlds that redraw everyone do it from these sheets.
+- **The loading screen's fox** is baked finer (`"big"` in `data/rig3d/fox.json`, `assets/loading/fox_trot.png`), because it's shown large.
+- **Download:** smooth edges cost about 0.75 MB more for all five (1.2 MB against 0.5), even at 96 colours a sheet.
+- Everyone's animals look like this whatever style their player wears. The native creatures of other worlds are as they were.
+- **The cats' walk:** a wandering cat's legs went about four strides a second and changed gait 20 times a second, because the server
+  moves it in ten small steps a second and its speed was read between them. `PalView` now goes by its average pace, and a cat
+  trots from 20 px/s instead of 40. Under two strides a second, like the others (`test_stride_clock`).
+
 **No more sliding paws (2026-12-22).** The legs used to keep their own time (10 frames a second) whatever the speed, so
 the ground slid by under them: a stride of the trot covers 17 px and your companion walks beside you at 118 px/s.
 

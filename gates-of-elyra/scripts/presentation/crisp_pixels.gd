@@ -1,8 +1,8 @@
 class_name CrispPixels
 extends RefCounted
-## Dresses a node for the animal sheet it draws. A sheet with more than one pixel to a game pixel ("density" in
-## data/pals.json: the animals baked from 3D rigs) needs assets/crisp_pixels.gdshader to keep its pixels even on
-## screen; every other sheet is drawn with plain nearest sampling, as pixel art always was here.
+## Dresses a node for the sheet it draws. Pixel art with more than one pixel to a game pixel (a person in Pixel) needs
+## assets/crisp_pixels.gdshader to keep its pixels even on screen; smooth art ("smooth": the five animals, in the players' Soft look) is simply filtered, and every other sheet is
+## drawn with plain nearest sampling, as pixel art always was here.
 ##
 ## A material is what tells Godot to run a shader on everything a node draws, and a node has only one. A world that
 ## redraws its visitors (OtherworldLook) puts its own there, and that one wins: the sheet is then sampled plainly.
@@ -41,7 +41,8 @@ static func dress(node: CanvasItem, sheet: Dictionary) -> void:
 		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	else:
 		undress(node)
-		node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var smooth := bool(sheet.get("smooth", false)) and not node.has_meta("brick_cell")
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 ## Take the shader off, if it's ours, before a world puts its own look on the node.

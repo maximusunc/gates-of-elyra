@@ -163,13 +163,14 @@ not a blocker** — pick it up if/when a shared world wants it.
 > columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
-> maps to pixel art baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
+> maps to sheets baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
 > done** (fox, wolf, cat, rabbit, bird), and the native creatures stay as they are. Plan and decisions:
 > `docs/3d-character-rigs-plan.md`; tools: `gates-of-elyra/tools/rig3d/` (its README); models in `art-src/rig3d/`, how each is
 > baked in `data/rig3d/<species>.json`. A baked
 > species has its own `cell`, `density` (2 sheet pixels to a game pixel, same size in the world) and `stand_col` in
-> `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. `CrispPixels` gives such
-> an animal the shader that keeps its pixels even; call `CrispPixels.dress` when a node changes which sheet it draws.
+> `data/pals.json`; read a sheet through `PalView.sheet_info` / `portrait_rect`, never as 32x32. They are drawn in
+> the players' Soft look (`"finish"` in the kind's file, `tools/rig3d/soft_pals.py`; `"smooth"` in `data/pals.json`: filtered); call
+> `CrispPixels.dress` when a node changes which sheet it draws. A wandering animal's legs go by its average pace (`PalView`), since the server moves it in steps.
 > Its legs turn over by the ground it covers (`gaits` in `data/pals.json`: each gait's stride; pure `StrideClock`), trotting
 > then running (a rabbit hops, then bounds), so its paws don't slide; the bird hops, then flies, in every direction, its wings beating by time (a gait with a `beat`); pass a drawer's own `stride` to `PalSprite.draw`.
 > Tests: `test_pal_sheets`, `test_stride_clock`, `test_character_feet`.
@@ -1168,7 +1169,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > See the design doc's "Second slice" section.
 
 > **Loading screen & welcome (2026-11):** the three things you see before the world appear as one
-> continuous screen: the GATES OF ELYRA wordmark and a little fox (fox_0's sheet) on a deep sea-blue
+> continuous screen: the GATES OF ELYRA wordmark and a little fox (`assets/loading/fox_trot.png`, the red fox baked finer) on a deep sea-blue
 > background, at the same spots on the 640×360 canvas.
 > - **Web:** the download page is a custom HTML shell (`web/shell.html`, set in the Web export preset).
 >   The fox trots over a gold progress path.
@@ -1178,7 +1179,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 >   which Godot's web export turns into the favicon).
 >
 > The shell and splash are baked by `gates-of-elyra/tools/gen_loading.py` from
-> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_0.png` changes: the lobby reads it as
+> `tools/loading/shell_template.html`; edit the template, then re-run (also after `fox_trot.png` changes: the lobby reads it as
 > it runs, these are baked from it).
 >
 > **A newcomer's path** (the ONBOARDING section of `world_controller.gd`, cards by `WelcomePanel`,

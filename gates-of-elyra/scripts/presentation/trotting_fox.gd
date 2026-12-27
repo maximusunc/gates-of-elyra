@@ -1,6 +1,6 @@
 class_name TrottingFox
 extends Control
-## The little fox from the loading screen: fox_0's right-facing row from the pal sheets, trotting in
+## The little fox from the loading screen: the world's red fox, drawn finer ("big" in data/rig3d/fox.json), trotting in
 ## place over a soft oval of shade, or standing still. It's the same fox, at the same size and the
 ## same spot, that the web loading page and the boot splash show (tools/gen_loading.py bakes those),
 ## so the connection gate continues the scene without a jump. The welcome panel borrows it too.
@@ -8,12 +8,11 @@ extends Control
 ## A Control that draws itself in _draw() (Godot calls _draw when the node needs repainting; we ask
 ## for a repaint each frame with queue_redraw() while it trots). Pure presentation.
 
-const SHEET_PATH := "res://assets/pals/fox_0.png"
+const SHEET_PATH := "res://assets/loading/fox_trot.png"
 const CELL := Vector2(40, 32)   # one sheet cell in game px (data/pals.json, the fox's "cell")
-const DENSITY := 2        # sheet pixels per game pixel (its "density")
-const ROW_RIGHT := 2      # the facing-right row
+const DENSITY := 6        # picture pixels per game pixel: finer than its sheet in the world, since it's shown large
 const TROT_FRAMES := 8    # move columns 0..7
-const STAND_COL := 8      # the first idle-loop column: the calm standing pose
+const STAND_COL := 8      # after the trot: standing
 const FEET_ROW := 25      # the row its feet stand on inside the cell, in game px (keep in step with gen_loading.py)
 const FPS := 10.0         # the pal sheets' walk rate
 const SHADOW_W := 17.0    # shade width per pixel of scale (34 at the loading screen's 2x)
@@ -36,7 +35,7 @@ func _init(px := 2) -> void:
 func _ready() -> void:
 	_tex = load(SHEET_PATH) as Texture2D
 	custom_minimum_size = CELL * _px
-	CrispPixels.dress(self, { "crisp": true })
+	CrispPixels.dress(self, { "smooth": true })
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -57,5 +56,5 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, w * 0.5, Color(0.0, 0.0, 0.0, 0.27))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var col := (int(_t * FPS) % TROT_FRAMES) if trotting else STAND_COL
-	var region := Rect2(Vector2(col, ROW_RIGHT) * CELL * DENSITY, CELL * DENSITY)
+	var region := Rect2(Vector2(col, 0) * CELL * DENSITY, CELL * DENSITY)
 	draw_texture_rect_region(_tex, Rect2(Vector2(cx - CELL.x * s * 0.5, 0.0), CELL * s), region)

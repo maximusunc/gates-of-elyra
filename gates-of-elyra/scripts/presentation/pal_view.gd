@@ -13,6 +13,7 @@ extends Node2D
 
 const REMOTE_LERP_RATE := 14.0  # match CompanionView's remote easing so pals move alike
 const LOOK_LERP_RATE := 6.0
+const PACE_RATE := 5.0
 # A world's native creatures notice someone walking up (see react_to): within NOTICE_RANGE a "shy" one
 # shrinks back (up to SHY_BACKOFF px, purely a drawn nudge — the server still owns where it really is)
 # and a "friendly" one turns to face you and bobs. REACT_RATE is how fast either eases in and out.
@@ -98,7 +99,7 @@ static func _frame_of(reg: Dictionary, species: String) -> Array:
 
 
 ## Sheet pixels per game pixel: 1 for the hand-drawn animals, 2 for a smooth @2x sheet ("hd") or one baked from a
-## 3D rig ("density": 2, still hard-edged pixel art, only finer).
+## 3D rig ("density": 2).
 static func _density(reg: Dictionary, species: String) -> int:
 	if _is_hd(reg, species):
 		return 2
@@ -124,6 +125,11 @@ static func portrait_rect(sheet: Dictionary, facing: String) -> Rect2:
 
 static func _is_hd(reg: Dictionary, species: String) -> bool:
 	return bool((reg.get("species", {}) as Dictionary).get(species, {}).get("hd", false))
+
+
+## Whether it's drawn from smooth, anti-aliased art, so it's filtered: "hd", or an animal in the players' Soft look.
+static func _is_smooth(reg: Dictionary, species: String) -> bool:
+	return _is_hd(reg, species) or bool((reg.get("species", {}) as Dictionary).get(species, {}).get("smooth", false))
 
 
 static func _size_in(reg: Dictionary, species: String) -> float:
@@ -232,7 +238,8 @@ static func sheet_info(species: String, variant: int) -> Dictionary:
 			"frame": _frame_of(reg, species)[0],
 			"scale": _frame_of(reg, species)[1],
 			"density": _density(reg, species),
-			"crisp": _density(reg, species) > 1 and not _is_hd(reg, species),   # CrispPixels.dress
+			"smooth": _is_smooth(reg, species),   # CrispPixels.dress
+			"crisp": _density(reg, species) > 1 and not _is_smooth(reg, species),
 			"stand_col": _stand_col(reg, species),
 			"size": _size_in(reg, species),
 			"head_top": head_top(species, variant),
@@ -339,12 +346,10 @@ func setup_species(species: String, variant: int) -> bool:
 	_fw = int(frame[0])
 	_fh = int(frame[1])
 	_scale = float(fr[1])
-	_smooth = _is_hd(reg, species)
+	_smooth = _is_smooth(reg, species)
 	_density_px = _density(reg, species)
 	# smooth art stays linearly filtered (it's drawn at half size); pixel art stays crisp
-	CrispPixels.dress(self, { "crisp": _density_px > 1 and not _smooth })
-	if _smooth:
-		texture_filter = TEXTURE_FILTER_LINEAR
+	CrispPixels.dress(self, { "smooth": _smooth, "crisp": _density_px > 1 and not _smooth })
 	_fps = float(reg.get("fps", 10.0))
 	_cols = int(reg.get("move_frames", 8))
 	_rows = reg.get("rows", {})
@@ -419,7 +424,9 @@ func _process(delta: float) -> void:
 		_seeded = true
 	var before := position
 	position = position.lerp(_target_pos, 1.0 - exp(-REMOTE_LERP_RATE * delta))
-	_speed = (position - before).length() / maxf(delta, 0.0001)
+	# The server moves it 10 times a second and we glide it there, so its speed from one frame to the next swings between
+	# half and nearly twice its real one. Its legs go by the average, or a cat would change gait ten times a second.
+	_speed = lerpf(_speed, (position - before).length() / maxf(delta, 0.0001), 1.0 - exp(-PACE_RATE * delta))
 	_look = _look.lerp(_target_look, 1.0 - exp(-LOOK_LERP_RATE * delta)).normalized()
 	_time += delta
 	_pulse = maxf(0.0, _pulse - delta * 0.9)

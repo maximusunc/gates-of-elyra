@@ -51,6 +51,7 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     kind = json.load(open(os.path.join(bake_pals.KINDS, a.kind + ".json")))
+    kind.pop("finish", None)            # the live picture is still pixel art; the sheets no longer are ("finish": soft_pals.py)
     live = kind["live"]
     walk = next(c for c in kind["columns"] if c[0] == live["walk"])
     kind.update(cell=[live["cell"], live["cell"]], foot=live["foot"], columns=[walk])   # the baker, in the live picture's cell
