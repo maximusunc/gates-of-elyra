@@ -22,9 +22,12 @@ defmodule Server.Account do
     field :password_hash, :string
     field :status, :string, default: "active"
     # FR-0/FR-2: a generated two-word name and a short friend code, both assigned lazily on first
-    # connect (Server.Profiles). Never typed by the player, so neither needs moderating.
+    # connect (Server.Profiles). Never typed by the player, so neither needs moderating
+    # (the owner can choose a name from the console, Server.Admin.rename/2).
     field :display_name, :string
     field :friend_code, :string
+    # What they had played before `play_visits` was kept (`Server.PlayTime`).
+    field :play_seconds_before, :integer, default: 0
     # Bumped on every socket connect (Server.Devices.next_session/1): the newest connection wins.
     field :session_gen, :integer, default: 0
     # May use Developer mode (issue 205). Set only from the console: Server.Admin.developer/2.

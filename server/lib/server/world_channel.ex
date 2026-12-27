@@ -409,6 +409,9 @@ defmodule Server.WorldChannel do
     {:noreply, socket}
   end
 
+  # We were given a name from the console (Server.Admin.rename/2).
+  def handle_info({:renamed, name}, socket), do: {:noreply, wear_name(socket, name)}
+
   def handle_info({:devices_changed}, socket) do
     push_devices(socket)
     {:noreply, socket}
@@ -1832,10 +1835,7 @@ defmodule Server.WorldChannel do
   # A fresh generated name (FR-0). Friends' lists pick it up; peers see it on our next identity.
   def handle_in("reroll_name", _payload, socket) do
     user_id = socket.assigns.user_id
-    name = Profiles.reroll_name(user_id)
-    socket = assign(socket, :name, name)
-    {:ok, _} = Presence.update(socket, user_id, fn meta -> put_in(meta, [:identity, "name"], name) end)
-    push(socket, "profile", %{id: user_id, name: name, friend_code: Profiles.ensure(user_id).friend_code})
+    socket = wear_name(socket, Profiles.reroll_name(user_id))
     Enum.each(Friends.friend_ids(user_id), &Friends.notify(&1, {:friends_changed}))
     {:noreply, socket}
   end
@@ -2058,6 +2058,14 @@ defmodule Server.WorldChannel do
   end
 
   def handle_in(_event, _payload, socket), do: {:noreply, socket}
+
+  # Our name changed: everyone here sees it, and our own client is told.
+  defp wear_name(socket, name) do
+    user_id = socket.assigns.user_id
+    {:ok, _} = Presence.update(socket, user_id, fn meta -> put_in(meta, [:identity, "name"], name) end)
+    push(socket, "profile", %{id: user_id, name: name, friend_code: Profiles.ensure(user_id).friend_code})
+    assign(socket, :name, name)
+  end
 
   defp push_account(socket) do
     made_at = Server.Recovery.made_at(socket.assigns.user_id)
