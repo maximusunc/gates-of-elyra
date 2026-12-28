@@ -958,7 +958,7 @@ the pitch; if any of it is wrong, say so and it is data or a small edit. Catalog
 listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/lanternfold.json` (and the test fixture) from `tools/gen_lanternfold_world.py`;
-art from `gates-of-elyra/tools/gen_lanternfold.py` over `tools/pixelart/lanternfold.py`.
+art from `gates-of-elyra/tools/gen_lanternfold_paper.py` over `tools/paperart/` (redrawn in paper, 2026-12-28).
 
 **The secret: reveal type `shadow`.** Spec shape (`secret.reveal`): `face` (the screen's face: x0, x1, base_y, height),
 `lantern` (its ground point), `spot` (the ground point the missing bird's shadow would be thrown from), `species`

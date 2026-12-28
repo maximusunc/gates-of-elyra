@@ -392,7 +392,7 @@ ART = {
         "far": {"render": "sprite", "sway": 0.14, "variants": tree_variants(FAR)},
         "great_tree": {"render": "sprite", "sway": 0.06, "variants": tree_variants(["great_a", "great_b"])},
         "building": {"screen": P + "screen@3x.png", "screen_foot": [260, 224]},
-        "props": {"prefix": P + "prop_", "extra_types": PROP_TYPES},
+        "props": {"prefix": P + "prop_", "extra_types": PROP_TYPES + ["paper_bird"]},
     },
 }
 

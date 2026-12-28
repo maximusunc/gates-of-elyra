@@ -532,6 +532,23 @@ def offcut():
     return s
 
 
+def bird():
+    """The one the mural was missing: dark card, wings up, slit so the light comes through, on a stick."""
+    z = .76                       # (its wing tips have to clear the cliff's foot)
+    w, h = 40, 28 + 8 / z
+    s = Stack(w, h, 101, z)
+    cx, foot = w / 2, 28
+    y = 17.
+    s.card(s.mask([(cx - .6, y + 2), (cx + .6, y + 2), (cx + .8, foot + 3), (cx - .8, foot + 3)]), (.42, .20, .10))
+    far = [(cx + 1, y), (cx + 1, y - 9), (cx + 6, y - 15), (cx + 11, y - 16.4), (cx + 9.6, y - 9), (cx + 6, y - 2)]
+    s.card(s.mask(far, holes=[leaf(cx + 3.4 + i * 2.2, y - 4 - i * 1.6, -PI / 2 + .42, 7.4 - i, 1.5) for i in range(3)]), (.40, .12, .10), .8)
+    body = [(cx - 15, y + 6.6), (cx - 9, y + 1.4), (cx - 2, y - 1.6), (cx + 5, y - 3.4), (cx + 8, y - 5.6), (cx + 11, y - 5), (cx + 12.4, y - 3.2), (cx + 15.6, y - 2.2), (cx + 12.2, y - 1.4), (cx + 9, y + 2.2), (cx + 3, y + 4.6), (cx - 4, y + 5), (cx - 9, y + 5), (cx - 14, y + 9.4), (cx - 12.6, y + 6.6)]
+    s.card(s.mask(body, holes=[scallops(cx + 10, y - 3.4, .75, .75, 10, 0)]), (.22, .08, .09), .8)
+    near = [(cx + 4, y - 1), (cx + 1, y - 10), (cx - 4, y - 15.4), (cx - 11, y - 16.6), (cx - 8.6, y - 11), (cx - 7.4, y - 5), (cx - 3, y + 1)]
+    s.card(s.mask(near, holes=[leaf(cx + .6 - i * 2.3, y - 2.6 - i * 1.7, -PI / 2 - .42, 9 - i * 1.2, 1.7) for i in range(3)]), (.26, .09, .09), .9)
+    return s
+
+
 def mote():
     """A speck of dust in the light."""
     y, x = np.mgrid[0:9, 0:9] - 4.
@@ -757,4 +774,4 @@ def ramp(n=256):
 PROPS = {"lf_great_lantern": great_lantern, "lf_lantern_post": lantern_post, "lf_rock": rock, "lf_signboard": signboard,
          "lf_fence": fence, "lf_reed": reed, "lf_cutout_tower": tower, "lf_cutout_house": house,
          "lf_cart": cart, "lf_moon": moon, "lf_puppet_stick": puppet}
-MORE = {"stump": stump, "portal_frame": portal_frame}
+MORE = {"stump": stump, "portal_frame": portal_frame, "prop_paper_bird_base": bird}

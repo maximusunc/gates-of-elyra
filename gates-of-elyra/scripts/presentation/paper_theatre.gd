@@ -6,6 +6,7 @@ extends Node2D
 ## Between the lantern and the cliff a shadow lies up to the cliff's foot and then stands up on it: that part is ShadowScreenView's,
 ## and the secret's, and isn't touched here. Presentation only.
 
+const WingView := preload("res://scripts/presentation/wing_view.gd")
 const FLAT := 0.80            # the ground is seen at a slant: what runs up and down it looks shorter
 const AIR := 620.0
 
@@ -99,7 +100,7 @@ func _look_who() -> void:
 	for n in _kit.scenery.get_children():        # (the way home and what lies about to be picked up come later than we do)
 		if n is PortalView and not n.has_lit_frame():
 			n.light_frame(_ground.material_for("stands"))
-		if n is HarvestDirector.PickupView and n.material == null:
+		if (n is HarvestDirector.PickupView or n is WingView) and n.material == null:
 			n.material = _ground.material_for("walks")
 	for id in _live.keys():
 		if not seen.has(id):
