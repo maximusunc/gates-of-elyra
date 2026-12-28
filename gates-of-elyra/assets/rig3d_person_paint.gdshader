@@ -29,6 +29,10 @@ uniform float face_lod = 0.0;
 uniform vec3 face_tinted = vec3(99.0);     // from which column on a drawing's black is one of face_inks: the first, the second, the third (glasses)
 uniform vec4 face_inks[3];
 uniform vec2 mouths = vec2(0.0);           // the mouths' columns, from and up to
+// A PAPER PUPPET (PlayerStudio's "paper" sheets, Lanternfold): every part one flat piece, throwing a hair of shadow on the piece behind
+// it, with light along its cut edges, a card backing round the whole, and a brass pin at each joint.
+uniform float paper = 0.0;
+uniform vec4 pins[20];                     // four a picture: where, how far away, and 1 if there is one
 
 bool line_between(Fact a, Fact b) {
 	float gap = abs(a.far - b.far);
@@ -93,6 +97,24 @@ float pattern_at(vec2 p) {
 	return t.x < 0.36 ? 1.0 : 0.0;
 }
 
+// How this texel's piece of paper stands to the pieces round it.
+vec3 cut_paper(vec3 c, ivec2 p, ivec4 box, Fact me) {
+	float shade = 0.0;
+	for (int i = 1; i <= 4; i++) {         // what stands over it, up and to the left, where the shadow comes from
+		Fact o = fact(p - ivec2(i, i * 3) * int(pen), box);
+		if (o.part > 0 && o.part != me.part && o.far < me.far - 0.012) {
+			shade = max(shade, 1.0 - float(i - 1) * 0.18);
+		}
+	}
+	c *= mix(vec3(1.0), vec3(0.50, 0.36, 0.50), shade);
+	Fact up = fact(p - ivec2(1, 3) * int(pen), box);
+	Fact low = fact(p + ivec2(1, 3) * int(pen), box);
+	bool lit = up.part == 0 || (up.part != me.part && up.far > me.far + 0.012);
+	bool lip = low.part != 0 && low.part != me.part && low.far > me.far + 0.012;
+	c += (vec3(0.10, 0.07, 0.03) + 0.30 * c) * (lit ? 0.85 : (lip ? 0.6 : 0.0));
+	return c;
+}
+
 void fragment() {
 	ivec2 p = ivec2(UV * vec2(textureSize(code, 0)));
 	ivec4 box = box_of(p);
@@ -114,6 +136,9 @@ void fragment() {
 			} else {
 				far_limb = abs(side_on - float(picture)) < 0.5;
 			}
+		}
+		if (paper > 0.5) {
+			c = cut_paper(c, p, box, me);
 		}
 		int may = int(takes[me.part] + 0.5);
 		if (may > 0) {
@@ -152,6 +177,25 @@ void fragment() {
 		if (line.a > 0.5) {
 			c = line.rgb;
 			alpha = 1.0;
+		}
+	}
+	if (paper > 0.5) {
+		if (me.part == 0) {                // the card behind, a little wider than the paper
+			for (int i = 0; i < 12 && alpha < 0.5; i++) {
+				float a = float(i) * 0.5236;
+				if (fact(p + ivec2(round(vec2(cos(a), sin(a)) * 3.4 * pen)), box).part > 0) {
+					c = fill[0].rgb;
+					alpha = 1.0;
+				}
+			}
+		} else {
+			for (int i = picture * 4; i < picture * 4 + 4; i++) {
+				float d = distance(at, pins[i].xy) / pen;
+				if (pins[i].w > 0.5 && d < 7.0 && me.far > pins[i].z - 0.10) {
+					vec3 brass = mix(vec3(0.98, 0.74, 0.30), vec3(1.0, 0.95, 0.72), smoothstep(3.4, 1.0, distance(at, pins[i].xy - vec2(1.6) * pen) / pen));
+					c = d < 5.4 ? brass : mix(c, vec3(0.26, 0.12, 0.14), 0.8);
+				}
+			}
 		}
 	}
 	COLOR = vec4(c * alpha, alpha);

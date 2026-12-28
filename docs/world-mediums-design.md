@@ -384,6 +384,23 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   uses the whole model (`mesh_lod_threshold` 0).
 - **Not known yet:** what a crowd there costs on a phone.
 
+## Lanternfold as a paper theatre: ONE VIEW (2026-12-28, waiting for the owner)
+
+The live world is unchanged. The trial is a patch the screenshot tool lays over it: `tests/shot_world.gd -- lanternfold <dir> paper x,y`
+(`tests/lanternfold_paper.json`).
+
+- **One light.** Everything is thin coloured paper lit from behind by the great lantern: gold beside it, then ember, rose and violet in
+  the far wood (one baked light map, `light.png`, read by every material and by the people).
+- **The floor** (`PaperGround`, `assets/paper_ground.gdshader`): sheets laid in rings round the lantern, scalloped and punched, leaves
+  pressed under them. Edges wander by sines, not by a picture: an 8-bit picture made them jagged.
+- **Shadows** (`PaperTheatre`) run straight away from the lantern: laid once for what stands still, live for whoever walks. Toward the
+  cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret changes.
+- **People are paper puppets**, drawn from their own 3D model as flat pieces pinned at shoulder and hip (`PlayerStudio`'s `"paper"`
+  sheets), not a filter over a sheet. Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
+- Art: `tools/gen_lanternfold_paper.py` over `tools/paperart/`.
+- **Still pixel art in the trial:** the portal, the cart, the moon, puppet sticks, scraps to pick up, floating motes, ponds, the plays
+  and slides. Not measured yet: what it costs a phone.
+
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 
 One room (the Gallery) is drawn this way, behind the shot script only. The live Ruin is unchanged.

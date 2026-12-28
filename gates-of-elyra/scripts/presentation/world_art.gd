@@ -48,6 +48,7 @@ var _wash: WashGround = null         # a watercolour world's sand (Ebbmere)
 var _grit: GritGround = null     # a pastel-on-sandpaper world's floor (Hollowsong)
 var _paint: PaintGround = null    # a painted world's floor, paths and water (the Vale)
 var _thread: ThreadGround = null # an embroidered world's floor and hedges (the Maze)
+var _paper: PaperGround = null    # a cut-paper world's floor, and the light everything there stands in (Lanternfold)
 var _scratch_walls: ScratchWalls = null   # ...and its tunnel walls, drawn once
 # The Ruin's ground (StoneGround): one shader, buried halls (floors, wall tops and faces) from the spec's stone grid.
 var _stone: StoneGround = null
@@ -600,6 +601,10 @@ static func _poly_box(pts: PackedVector2Array) -> Rect2:
 
 
 ## The Vale's painted ground, if this world has one (its light is turned by the world's director).
+func paper_ground() -> PaperGround:
+	return _paper
+
+
 func paint_ground() -> PaintGround:
 	return _paint
 
@@ -786,6 +791,25 @@ func _build_thread_ground(data: Dictionary) -> void:
 		"clear": data.get("understory_clear", []) })
 
 
+## The cut-paper floor (Lanternfold) draws the sheets and the small things standing on them; the shadows are PaperTheatre's.
+func _build_paper_ground(data: Dictionary) -> void:
+	var clear: Array = []
+	for p in data.get("props", []):
+		clear.append([WorldData.to_vec2(p["position"]), 20.0])
+	for p in data.get("portals", []):
+		clear.append([WorldData.to_vec2(p["position"]), 40.0])
+	for p in _ponds:
+		clear.append([p["center"], float(p["radius"]) + 10.0])
+	for b in data.get("buildings", []):
+		var r: Array = b["rect"]
+		for i in 9:
+			clear.append([Vector2(float(r[0]) + float(r[2]) * i / 8.0, float(r[1]) + float(r[3])), 44.0])
+	_paper = PaperGround.new()
+	_paper.name = "PaperGround"
+	add_child(_paper)
+	_paper.build(_bounds, _style, { "clear": clear })
+
+
 func _build_pixel_ground(data: Dictionary) -> void:
 	if _ground != null:
 		_ground.queue_free()
@@ -833,6 +857,9 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _paint != null:
 		_paint.queue_free()
 		_paint = null
+	if _paper != null:
+		_paper.queue_free()
+		_paper = null
 	if _scratch_walls != null:
 		_scratch_walls.queue_free()
 		_scratch_walls = null
@@ -871,6 +898,9 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		return
 	if ThreadGround.wanted(_style):
 		_build_thread_ground(data)
+		return
+	if PaperGround.wanted(_style):
+		_build_paper_ground(data)
 		return
 	if InkGround.wanted(_style):
 		_build_ink_ground(data)
@@ -1305,7 +1335,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null:
+	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1606,7 +1636,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _stone == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _paper == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1615,7 +1645,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null else _region_tints):  # (these grounds tint themselves)
+	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _stone != null else _region_tints):  # (these grounds tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1659,7 +1689,7 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null:
+		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _stone != null:
 			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
@@ -2231,7 +2261,7 @@ func _draw_form_highlight(p: Vector2) -> void:
 ## y-sorted Scenery layer as a PortalView, so you can walk behind it. The Gateway's light drifts
 ## through the hues in step with its PortalView (same clock source: both start with the scene).
 func _draw_portal_ground(p: Vector2, color: Color, kind: String) -> void:
-	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null:
+	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null:
 		return   # (the doorway's light there is scratched round it, and the dark's own)
 	var c := PortalView.tint_at(kind, color, _time)
 	var breathe := 0.5 + 0.5 * sin(_time * 1.6 + _phase_for(p))

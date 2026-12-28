@@ -24,6 +24,7 @@ var _at := -1
 var _phase_start := 0
 var _ready_at := 0
 var _zoom := 0.0
+var _paper := false            # "paper": Lanternfold as cut paper (tests/lanternfold_paper.json laid over it)
 
 
 func _process(_delta: float) -> bool:
@@ -41,6 +42,9 @@ func _process(_delta: float) -> bool:
 			if args[i] == "circuits":
 				_demo_circuits = true
 				continue
+			if args[i] == "paper":
+				_paper = true
+				continue
 			if args[i] == "still":
 				_still = true
 				continue
@@ -56,7 +60,10 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		var id := "5407e5ee-0000-4000-8000-000000000001"
-		net.prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/%s.json" % _fixture))
+		var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/%s.json" % _fixture)
+		if _paper:
+			_in_paper(spec)
+		net.prime_world_spec(id, spec)
 		router.current_world = id
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -103,6 +110,27 @@ func _process(_delta: float) -> bool:
 			return true
 		_next()
 	return false
+
+
+func _in_paper(spec: Dictionary) -> void:
+	var over: Dictionary = WorldData.load_json("res://tests/lanternfold_paper.json")
+	var art: Dictionary = spec["art"]
+	art["daycycle"] = over["daycycle"]
+	art["actor_look"] = over["actor_look"]
+	(art["entities"] as Dictionary).erase("prop_lights")
+	for k in over["entities"]:
+		if k in ["ground", "understory"]:
+			art["entities"][k] = over["entities"][k]
+		else:
+			(art["entities"][k] as Dictionary).merge(over["entities"][k], true)
+	for k in ["tree", "near", "mid", "far", "great_tree"]:
+		for v: Dictionary in art["entities"][k]["variants"]:
+			for layer in ["trunk", "canopy"]:
+				v[layer] = String(v[layer]).replace("sprites/lf_great_near", "sprites/lf_near_oak_a").replace("sprites/lf_great_mid", "sprites/lf_mid_oak_a").replace("sprites/lf_", "sprites/paper/").replace(".png", "@3x.png")
+	(spec["atmosphere"] as Dictionary).merge(over["atmosphere"], true)
+	for p: Dictionary in spec["props"]:
+		if p["type"] in over["upright"]:
+			p["upright"] = true
 
 
 func _next() -> void:

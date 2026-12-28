@@ -120,10 +120,18 @@ func set_sheet_size(size: String) -> void:
 		_send_for_sheet()
 
 
+## Have the sheet drawn in another style than the look's own: a world's (OtherworldLook).
+func set_sheet_style(style: String) -> void:
+	set_meta("sheet_style", style)
+	if not _look.is_empty():
+		_send_for_sheet()
+
+
 func _send_for_sheet() -> void:
 	_let_go(_coming)
 	# The local player's own sheet is built ahead of everyone else's.
-	_coming = PlayerSheets.acquire(_look, "", _size, _is_local)
+	# (a world of paper puppets has everyone's sheet drawn as one: OtherworldLook)
+	_coming = PlayerSheets.acquire(_look, String(get_meta("sheet_style", "")), _size, _is_local)
 	_coming.changed.connect(_refresh_avatar)
 	_refresh_avatar()
 

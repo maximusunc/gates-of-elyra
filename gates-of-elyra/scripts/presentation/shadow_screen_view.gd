@@ -28,6 +28,8 @@ const FLAP_FPS := 4.0
 
 var _guide: MuralGuide = null
 var _bird: Dictionary = {}              # { tex, sheet } of the bird sheet (drawn for the flock and the ghost)
+var _picture: Texture2D = null          # the cliff as one picture (the building entity's "screen": cut paper), and where its foot is in it
+var _picture_foot := Vector2.ZERO
 var _lantern := Vector2.ZERO            # the lantern's ground point, world px
 var _face: Dictionary = {}
 var _door := Rect2()                    # the door, in local px
@@ -52,6 +54,10 @@ var _gap_world := Vector2.ZERO          # the gap's centre on the face, world px
 func setup(s: Dictionary, style: ArtStyle) -> void:
 	super.setup(s, style)
 	_lantern = WorldData.to_vec2(s.get("lantern", [position.x, position.y + 190.0]))
+	var cfg := style.entity("building")
+	if cfg.has("screen"):
+		_picture = load(String(cfg["screen"]))
+		_picture_foot = WorldData.to_vec2(cfg.get("screen_foot", [0, 0]))
 	var d: Dictionary = s.get("door", {})
 	if not d.is_empty():
 		var dw := float(d.get("w", 30.0))
@@ -228,6 +234,10 @@ func _update_puppets(delta: float) -> void:
 
 # ── the static face ───────────────────────────────────────────────────────────────────────────────────
 func _draw() -> void:
+	if _picture != null:
+		var k := HiArt.scale_of(_picture.resource_path)
+		draw_texture_rect(_picture, Rect2(-_picture_foot, _picture.get_size() * k), false)
+		return
 	var hh := wall_h
 	# the cliff mass round the face, with a lit rim along its top and a ragged crown
 	draw_rect(Rect2(-hw - 12.0, -hh - depth - 10.0, hw * 2.0 + 24.0, hh + depth + 10.0), MASS)
