@@ -392,6 +392,10 @@ func add_understory(spots: Array, style: ArtStyle) -> void:
 		spr.centered = false
 		var sz := tex.get_size()
 		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 / sc - sz.y)  # feet on the ground, like the trees
+		if Sewn.on() and prefix == Sewn.ART:
+			spr.texture = Sewn.pair(tex)
+			spr.offset.y = Sewn.foot(ty) / sc - sz.y
+			Sewn.light(spr)
 		spr.position = s["pos"]
 		spr.set_meta("understory", true)
 		add_child(spr)
@@ -416,6 +420,14 @@ func add_prop_fronts(props: Array, style: ArtStyle) -> Dictionary:
 	for it in props:
 		var ty := String(it.get("type", ""))
 		if not fronts.has(ty) or not it.has("position"):
+			continue
+		if Sewn.on():
+			var lip := Sewn.sprite(PillowGround.picture_of(cfg, "", ty, Vector2.ZERO) + "_front", WorldData.to_vec2(it["position"]), float(fronts[ty]))
+			lip.set_meta("understory", true)
+			lip.visible = false
+			add_child(lip)
+			lip.name = "Front_" + String(it.get("id", ty))
+			out[String(it.get("id", ty))] = lip
 			continue
 		if not texs.has(ty):
 			var path := prefix + ty + "_front.png"

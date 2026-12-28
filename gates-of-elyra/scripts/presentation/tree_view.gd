@@ -295,7 +295,7 @@ func _draw() -> void:
 ## What's left of a felled tree: a short trunk with its cut face up, rings and all.
 func _draw_stump() -> void:
 	if stump_tex != null:
-		var sz := stump_tex.get_size() * HiArt.scale_of(stump_tex.resource_path)
+		var sz := stump_tex.get_size() * Sewn.scale_of(stump_tex)
 		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, 6.0 - sz.y), sz), false)
 		return
 	var bark := style.color("bark") if style != null else Color(0.42, 0.30, 0.20)

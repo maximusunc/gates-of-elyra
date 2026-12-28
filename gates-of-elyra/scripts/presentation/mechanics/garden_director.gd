@@ -112,7 +112,7 @@ func configure(data: Dictionary) -> void:
 		_on_inventory(Net.inventory())
 	var kinds: Array = cfg.get("kinds", [])
 	var atlas_path := String(cfg.get("atlas", ""))
-	var atlas: Texture2D = load(atlas_path) if atlas_path != "" and ResourceLoader.exists(atlas_path) else null
+	var atlas := Sewn.picture(atlas_path)
 	if atlas != null:
 		var fr: Array = cfg.get("frame", [16, 24])
 		var ft: Array = cfg.get("foot", [9, 21])

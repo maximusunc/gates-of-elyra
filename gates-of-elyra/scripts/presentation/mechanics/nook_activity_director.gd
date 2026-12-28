@@ -455,8 +455,7 @@ func _sky_walker(proj: ViewProjection) -> void:
 		_sky.show_walker(proj, null, 0.0, null, Rect2())
 		return
 	var sv := v as SleepwalkerView
-	var fr: Vector2 = sv._frame
-	_sky.show_walker(proj, st["pos"], 150.0, sv._sheet, Rect2(Vector2(fr.x * sv.frame(), 0), fr))
+	_sky.show_walker(proj, st["pos"], 150.0, sv.sheet(), sv.region())
 
 
 ## The world under the sky isn't drawn while the sky covers it all (it's back the moment the sky starts to go).

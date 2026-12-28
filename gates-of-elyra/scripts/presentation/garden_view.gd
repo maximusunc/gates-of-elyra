@@ -23,7 +23,7 @@ var _glow_colors: Dictionary = {}
 ## the plant's foot at `foot` in it). `kinds` names the atlas's rows; `glows` (kind -> Color) is each open flower's light.
 func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, spots: Array, kinds: Array, glows: Dictionary) -> void:
 	free_all()
-	_scale = HiArt.scale_of(atlas.resource_path)
+	_scale = Sewn.scale_of(atlas)
 	_kinds = kinds
 	_glow_colors = glows
 	var rows := maxi(1, kinds.size())
@@ -40,6 +40,7 @@ func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, sp
 			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sp.position = spots[i]
 		sp.visible = false
+		Sewn.light(sp)
 		var glow := GlowDot.new()
 		glow.position = Vector2(0, -float(frame.y) * 0.62)
 		glow.visible = false

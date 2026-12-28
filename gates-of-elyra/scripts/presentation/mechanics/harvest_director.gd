@@ -359,7 +359,10 @@ class PickupView extends Node2D:
 	func _ready() -> void:
 		var stem := "res://assets/sprites/pickup_" + kind
 		var suffix := HiArt.suffix(stem)
-		if suffix != "":
+		if Sewn.on() and ResourceLoader.exists(Sewn.ART + "herb_" + kind + "@3x.png"):
+			_pic = Sewn.named("herb_" + kind)
+			Sewn.light(self)
+		elif suffix != "":
 			_pic = load(stem + suffix)
 			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
@@ -395,12 +398,13 @@ class PickupView extends Node2D:
 		var up := Vector2(0, -_lift)
 		if has_meta("lit_body"):   # drawn from 3D, in a room painted by light: its shadow is the room's
 			return
-		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
-		var small := world_kind or kind in HERBS
-		draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not _pic is CanvasTexture:   # (on the duvet nothing has a round shadow)
+			draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
+			var small := world_kind or kind in HERBS
+			draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if _pic != null:   # drawn in the world's own medium (Underroot's pebbles)
-			var sz := _pic.get_size() * HiArt.scale_of(_pic.resource_path)
+			var sz := _pic.get_size() * Sewn.scale_of(_pic)
 			draw_texture_rect(_pic, Rect2(up + Vector2(-sz.x * 0.5, 3.0 - sz.y), sz), false, Color(1, 1, 1, a))
 		elif world_kind:
 			SoftGlow.draw(self, up + Vector2(0, -5), 13.0, Color(1.0, 0.96, 0.86, 0.14 * a), 0.8)

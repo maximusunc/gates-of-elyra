@@ -110,16 +110,16 @@ GARDEN_KINDS = {   # key -> (its name, a line about it when open, the colour of 
 # and your companion stand together); `gift` where its small lantern waits (clear of the thing itself).
 DAILY_DREAMS = [
     {"key": "three_stones", "position": [1010, -630], "gift": [1045, -645],
-     "picture": "res://assets/sprites/dz_dream_three_stones.png",
+     "picture": "res://assets/sprites/pillow/dream_three_stones@3x.png",
      "line": "Soft bubbles rise from it. In the biggest, a place: a still pond, and three smooth stones round it."},
     {"key": "lantern_log", "position": [-1180, -720], "gift": [-1150, -728],
-     "picture": "res://assets/sprites/dz_dream_lantern_log.png",
+     "picture": "res://assets/sprites/pillow/dream_lantern_log@3x.png",
      "line": "Soft bubbles rise from it. In the biggest, a place: a hollow log with a lamp glowing inside."},
     {"key": "toadstool_ring", "position": [-1290, 160], "gift": [-1290, 162],
-     "picture": "res://assets/sprites/dz_dream_toadstool_ring.png",
+     "picture": "res://assets/sprites/pillow/dream_toadstool_ring@3x.png",
      "line": "Soft bubbles rise from it. In the biggest, a place: a ring of small pale toadstools."},
     {"key": "sleeper_stone", "position": [1250, 600], "gift": [1226, 598],
-     "picture": "res://assets/sprites/dz_dream_sleeper_stone.png",
+     "picture": "res://assets/sprites/pillow/dream_sleeper_stone@3x.png",
      "line": "Soft bubbles rise from it. In the biggest, a place: a great mossy boulder with one eye shut."},
 ]
 
@@ -203,8 +203,8 @@ def seat(id, at, face, off, pose=None, pose_lift=None):
 
 
 FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
-CAP_LIFT = 5          # ...onto a toadstool
-HAMMOCK_LIFT = -3      # a lier's lift into a hammock's sling
+CAP_LIFT = 13          # ...onto a toadstool
+HAMMOCK_LIFT = 8      # a lier's lift into a hammock's sling
 for log_id, (lx, ly), facing, lift in FIRE_LOGS:
     FIRE_PROPS.append(prop(log_id, "dz_fire_log", (lx, ly), WHITE, "a log by the fire", solid=False))
     # The log blocks as a short capsule, so its seats can't be stood on by walking past: only sitting puts you there.
@@ -288,6 +288,7 @@ for reg, n in [("lampwick_reach", 3), ("yawning_rise", 3), ("moss_hollows", 3)]:
 props("yawning_rise", 4, "dz_moss_stone", "a mossy stone", r=18, solid=True, radius=6)
 
 S = "res://assets/sprites/"
+W = "res://assets/sprites/pillow/"      # everything there is sewn: gates-of-elyra/tools/softwood/
 
 # The fire's clearing: drop any scattered tree or prop that fell in it (filtered after the scatter, so the rest of
 # the forest is exactly as it was before the fire was added).
@@ -606,7 +607,7 @@ for i, (nx, ny) in enumerate(NOOKS):
 # naming the action (third pass, 2026-12-01): a free cottage's door ("Make it yours"), the little plan pinned to your own
 # one's back wall ("Arrange"), its chair and its hammock ("Settle in" in your own, else "Sit" / "Lie down").
 NOOK_COTTAGE = {
-    "atlas": S + "dz_cottage.png", "frame": [176, 204], "foot": [88, 150],
+    "atlas": W + "cottage@3x.png", "frame": [176, 204], "foot": [88, 150],
     "frames": {"trunk": 0, "canopy_a": 1, "canopy_b": 2, "canopy_c": 3, "lit": 4, "tag": 5, "back": 6, "strip": 7},
     "front": 40,                   # the trunk's front edge (its sort line; the cutaway strip's too)
     "back": -30,                   # where the back wall meets the floor (the cutaway's back, and what hangs on it)
@@ -706,7 +707,7 @@ NOOK_ACTIVITIES = {
     # from the room's middle), from the made-things atlas (one frame each; knitted pieces tinted with their yarn).
     "show": {
         "spots": 3, "at": [[-60, 42], [-45, 51], [-29, 56]],
-        "atlas": "res://assets/sprites/dz_nook_made.png", "frame": [22, 22], "foot": [11, 20],
+        "atlas": W + "made@3x.png", "frame": [24, 28], "foot": [12, 24],
         "frames": {"stand": 0, "scarf": 1, "beanie": 2, "mittens": 3, "throw": 4, "carve_fox": 5, "carve_cat": 6,
                    "carve_rabbit": 7, "carve_bird": 8, "carve_wolf": 9, "carve_owl": 10, "carve_mushroom": 11,
                    "carve_sleepwalker": 12},
@@ -757,7 +758,7 @@ HANGOUT = {
         "embers": 0.22, "per_sitter": 0.26, "rise_seconds": 6.0, "fall_seconds": 45.0,
         "tell_every": 7.0, "tell_first": 2.5,
         # what a companion may have dreamed of, and its picture (DozeDirector's dream; all five are baked)
-        "dreams": {lm: S + "dz_dream_%s.png" % lm for lm in ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone",
+        "dreams": {lm: W + "dream_%s@3x.png" % lm for lm in ["crooked_arch", "three_stones", "lantern_log", "toadstool_ring", "sleeper_stone",
                                                              "moon_hollow"]},
         "lines": {
             "sit": "You sit down by the fire. It's warm, and nobody here is in a hurry.",
@@ -790,7 +791,7 @@ HANGOUT = {
     # become (the atlas's rows, in order); the client works out each planting's stage from when it was planted.
     "garden": {
         "id": "night_garden", "center": list(GARDEN), "spots": GARDEN_SPOTS, "herbs": 2, "reach": 30, "notice": 160,
-        "kinds": list(GARDEN_KINDS), "atlas": S + "dz_garden.png", "frame": [16, 24], "foot": [9, 21],
+        "kinds": list(GARDEN_KINDS), "atlas": W + "blooms@3x.png", "frame": [24, 30], "foot": [13, 27],
         "names": {k: v[0] for k, v in GARDEN_KINDS.items()},
         "lore": {k: v[1] for k, v in GARDEN_KINDS.items()},
         "glows": {k: v[2] for k, v in GARDEN_KINDS.items()},
@@ -822,7 +823,7 @@ HANGOUT = {
     # `layout` is where each stands.
     "nooks": {
         "nooks": [{"at": list(n)} for n in NOOKS], "cottage": NOOK_COTTAGE,
-        "atlas": S + "dz_nook.png", "frame": [64, 52], "foot": [32, 48],
+        "atlas": W + "nook@3x.png", "frame": [64, 52], "foot": [32, 48],
         "frames": {"armchair_lilac": 0, "armchair_moss": 1, "armchair_amber": 2, "bench": 3, "lamp_paper": 4, "lamp_jar": 5,
                    "shelf": 6, "curio": 7, "pot_moss": 8, "pot_sleepbud": 9, "pot_fern": 10, "hammock": 11,
                    "hammock_front": 12, "plan": 13},
@@ -871,7 +872,7 @@ HANGOUT = {
     # same for everyone, MoonAlmanac / Server.MoonFlowers), shown only at deep night. Examine an open one (within
     # `reach`) and it's pressed into your Dream-book, a page of your journal (data/dream_book.json names them there).
     "moon_flowers": {
-        "per_day": 4, "reach": 60, "atlas": S + "dz_moon_flowers.png", "frame": [18, 26], "foot": [9, 23],
+        "per_day": 4, "reach": 60, "atlas": W + "moonflowers@3x.png", "frame": [26, 36], "foot": [13, 31],
         "notice": 220, "glows": MOON_GLOWS,
         "kinds": [{"key": k, "name": n, "at": list(MOON_SPOTS[i]), "line": ln} for i, (k, n, _r, ln) in enumerate(MOON_FLOWERS)],
         "lines": {
@@ -893,7 +894,7 @@ HANGOUT = {
     # (Server.MoonHollow). The dream goes into each dreamer's Dream-book ("Dreamed together with ...").
     "moon_hollow": {
         "at": list(MOON_HOLLOW), "reach": 70, "companion_reach": 110, "coins": 5, "hold": 2.0, "linger": 6.0,
-        "picture": S + "dz_dream_moon_hollow.png", "notice": 320,
+        "picture": W + "dream_moon_hollow@3x.png", "notice": 320,
         "gift": {"type": "dream_lantern", "color": [0.80, 0.88, 1.0], "label": "a moon-lantern",
                  "lore": "A small paper lantern with moonlight in it instead of a flame. It was left for two."},
         "lines": {
@@ -921,7 +922,7 @@ HANGOUT = {
     "odd_nights": {
         "sleepwalker": {
             "route": SLEEPER_PTS, "rests": SLEEPER_RESTS, "speed": 15.0, "rest_seconds": 150.0,
-            "sheet": S + "dz_sleepwalker.png", "frame": [184, 124], "foot": [92, 120], "walk_frames": 4, "rest_frame": 4,
+            "sheet": W + "walker@3x.png", "frame": [220, 160], "foot": [104, 136], "walk_frames": 4, "rest_frame": 4,
             "fps": 1.5, "notice": 360, "companion_notice": 320,
             "gift": {"type": "dz_sleeper_gift", "color": [1.0, 1.0, 1.0], "label": "something left in the moss", "reach": 90, "coins": 4,
                      "lore": "A curl of moss from the Sleepwalker's back, still warm, with a tuft of its soft fur caught in it and one small flower glowing."},
@@ -964,115 +965,81 @@ HANGOUT = {
 
 
 
-def ramp(*rows):
-    return [list(r) for r in rows]
 
-
-def tree_variants(names):
-    return [{"trunk": S + "dz_%s_trunk.png" % n, "canopy": S + "dz_%s_canopy.png" % n} for n in names]
+def trees_of(names, sway):
+    return {"render": "sprite", "sway": sway, "see_through": True, "shadow": 0, "foot": 8, "stump": W + "stump@3x.png",
+            "variants": [{"trunk": W + "%s_trunk@3x.png" % n, "canopy": W + "%s_canopy@3x.png" % n} for n in names]}
 
 
 ROUNDS = ["round_a", "round_b", "round_c"]
 OAKS = ["oak_a", "oak_b"]
-WILLOWS = ["willow_a", "willow_b", "willow_c"]
-PROP_TYPES = ["dz_hanging_lamp", "dz_hammock", "dz_nap_hollow", "dz_moss_mound", "dz_sleepy_log", "dz_fern_clump",
-              "dz_toadstool_ring", "dz_crooked_arch", "dz_still_stone", "dz_lantern_log", "dz_sleeper_stone", "dz_moss_stone", "dz_cap_seat",
-              "dz_fire_pit", "dz_fire_log", "dz_garden_bed", "dz_moon_hollow", "dz_sleeper_gift", "dz_cottage_floor",
-              "dz_nook_pit"]
+WILLOWS = ["willow_a", "willow_b"]
+# the picture each prop is drawn with (one of several, by where it stands), by its id or else its type
+PICTURES = {
+    "dz_hanging_lamp": ["lamp"], "dz_hammock": ["hammock"], "dz_nap_hollow": ["nap"], "dz_moss_mound": ["mound_a", "mound_b"],
+    "dz_sleepy_log": ["sleepy_a", "sleepy_b"], "dz_fern_clump": ["fern_a", "fern_b"], "dz_toadstool_ring": ["toadring"],
+    "dz_crooked_arch": ["arch"], "dz_still_stone": ["still"], "dz_lantern_log": ["lantern_log"], "dz_sleeper_stone": ["sleeper"],
+    "dz_moss_stone": ["stone_a", "stone_b"], "old_stone": ["stone_old"], "dz_cap_seat": ["seat"],
+    "dz_fire_log": ["log_back"], "fire_log_n": ["log_back"], "fire_log_sw": ["log_sw"], "fire_log_se": ["log_se"], "dz_fire_pit": [],   # (PillowWood lights the fire itself)
+    "dz_garden_bed": ["bed"], "dz_moon_hollow": ["moonhollow"], "dz_cottage_floor": ["floor"], "dz_nook_pit": ["pit"],
+    "dz_sleeper_gift": ["parcel"],
+}
 ART = {
-    # a long lilac dusk: moss in a lavender shade, the lamps the only warm thing
+    # a long moonlit dusk over one enormous duvet: everything is stuffed and sewn, and the paper lamps and the fires are the only warm things
     "palette": {
         "ground_top": [0.34, 0.50, 0.40], "ground_bottom": [0.26, 0.40, 0.34],
-        "foliage_dark": [0.14, 0.24, 0.24], "foliage_mid": [0.30, 0.44, 0.36], "foliage_light": [0.55, 0.70, 0.50],
-        "bark": [0.34, 0.28, 0.30], "water": [0.17, 0.30, 0.34], "rim": [1.0, 0.92, 0.74],
-        "shadow": [0.10, 0.08, 0.22], "grass": [0.34, 0.50, 0.40], "water_rim": [0.78, 0.84, 0.66, 0.6],
+        "foliage_dark": [0.14, 0.24, 0.24], "foliage_mid": [0.36, 0.56, 0.55], "foliage_light": [0.55, 0.70, 0.62],
+        "bark": [0.34, 0.28, 0.30], "water": [0.20, 0.31, 0.50], "rim": [1.0, 0.92, 0.74],
+        "shadow": [0.10, 0.08, 0.22], "grass": [0.34, 0.50, 0.40], "water_rim": [0.70, 0.74, 0.86, 0.6],
     },
     "light": {"shadow_alpha": 0.20, "rim_strength": 0.14},
     "entities": {
-        "portal": {"frame_tint": [0.80, 0.76, 1.0]},
-        "ground": {
-            "render": "pixel", "terrain": S + "dz_terrain.png", "tile": 128,
-            "details": S + "dz_details.png", "details_index": "res://data/dz_details.json",
-            "shade": 0.20,
-            "ramps": {
-                "grass": ramp((0.20, 0.34, 0.30), (0.27, 0.43, 0.35), (0.35, 0.53, 0.41), (0.56, 0.72, 0.50)),
-                "lush": ramp((0.15, 0.28, 0.27), (0.21, 0.36, 0.32), (0.28, 0.45, 0.37), (0.44, 0.62, 0.46)),
-                "meadow": ramp((0.28, 0.42, 0.38), (0.36, 0.52, 0.44), (0.45, 0.62, 0.50), (0.66, 0.78, 0.60)),
-                "dirt": ramp((0.22, 0.20, 0.26), (0.30, 0.27, 0.33), (0.38, 0.34, 0.40), (0.52, 0.48, 0.52)),
-                "sand": ramp((0.34, 0.32, 0.30), (0.44, 0.40, 0.34), (0.54, 0.49, 0.40), (0.70, 0.64, 0.50)),
-                "path": ramp((0.26, 0.30, 0.30), (0.33, 0.37, 0.36), (0.40, 0.44, 0.42), (0.54, 0.58, 0.52)),
-                "worn": ramp((0.24, 0.32, 0.32), (0.31, 0.40, 0.38), (0.38, 0.47, 0.43), (0.52, 0.62, 0.54)),
-            },
-            "accents": [[0.96, 0.90, 0.62], [0.78, 0.70, 0.94]],
-            "patches": {"lush": {"scale": 0.0034, "threshold": 0.46}, "meadow": {"scale": 0.005, "threshold": 0.62},
-                        "dirt": {"scale": 0.006, "threshold": 1.6}},
-            "clump": {"scale": 0.008, "dark": 0.32, "light": 0.68},
-            "scatter": {
-                "density": 0.6,
-                "open": [
-                    {"names": ["mosstuft_a", "mosstuft_b"], "weight": 26, "count": [1, 4], "sway": 0.15},
-                    {"names": ["fernlet", "fernlet_b"], "weight": 16, "count": [1, 3], "sway": 0.2},
-                    {"names": ["fallenleaf", "leafpair"], "weight": 12, "count": [1, 3]},
-                    {"names": ["mosspebble"], "weight": 6, "count": [1, 2]},
-                    {"names": ["toadlet"], "weight": 5},
-                    {"names": ["sleepbud"], "weight": 7, "count": [1, 2]},
-                    {"names": ["drowsetwig"], "weight": 5},
-                ],
-                "under_trees": {"names": ["drowsetwig", "fallenleaf"], "ring": ["mosstuft_b"]},
-                "path_edge": [],
-                "reeds": ["reedlet"],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "dz_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.7},
-        # slow motes of lamp-coloured light always drift about; a few leaves let go, now and then
+        "ground": {"render": "pillow", "art": W, "fire": [FIRE[0], FIRE[1] - 4]},
+        "portal": {"render": "sprite", "frame": W + "portal_frame@3x.png", "swirl": W + "portal_satin@3x.png", "runes": W + "portal_ring@3x.png",
+                   "frames": 8, "fps": 1.2, "anchor_y": 79, "opening": [0, -24, 17, 26], "motes": 0, "halo": True},
+        "understory": {"render": "sprite", "prefix": W, "types": ["flower_a", "flower_b", "flower_c", "bush_a", "bush_b", "stump"], "density": 0.8},
+        # slow motes of lamp-coloured light always drift about
         "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 20, "always": True, "color": [1.0, 0.92, 0.62]},
-                         "clouds": {"count": 4, "alpha": 0.07, "speed": 3},
-                         "leaves": {"rate": 0.3, "colors": [[0.62, 0.74, 0.48], [0.82, 0.70, 0.46]]}},
-        "tree": {"render": "sprite", "sway": 0.12, "variants": tree_variants(ROUNDS + OAKS + WILLOWS * 2)},
-        "round": {"render": "sprite", "sway": 0.12, "variants": tree_variants(ROUNDS)},
-        "oak": {"render": "sprite", "sway": 0.1, "variants": tree_variants(OAKS)},
-        "willow": {"render": "sprite", "sway": 0.2, "variants": tree_variants(WILLOWS)},
-        "great_tree": {"render": "sprite", "sway": 0.08, "variants": tree_variants(["great_oak", "great_willow"])},
-        "water": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "dz_pond.png", "world_tile": 64},
-        # the hammock's front lip (prop_dz_hammock_front.png) stands in the depth-sorted layer just in front of
-        # whoever lies in it (the seat's anchor is the prop's point + 1), so they lie IN the sling
-        "props": {"extra_types": PROP_TYPES, "front": {"dz_hammock": 2}},
-        # the lamps' slow pale light: a soft halo that breathes
-        # the lamps rest dim (still a faint glow, so the wood isn't dark) and burn warm once someone lights one
-        # (the Lamp Round): a bigger, warmer pool that flickers a little, and a bright core in the paper
-        "prop_lights": {"dz_hanging_lamp": {"radius": 28, "y": -16, "alpha": 0.20,
-                                            "warm": {"radius": 66, "alpha": 0.62, "color": [1.0, 0.70, 0.38],
-                                                     "flicker": 0.07, "core": [3, -12], "core_radius": 8}},
-                        "dz_lantern_log": {"radius": 34, "y": -10, "alpha": 0.36},
-                        "dz_fire_pit": {"radius": 30, "y": -8, "alpha": 0.30}},
+                         "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": trees_of(ROUNDS + OAKS + WILLOWS, 0.05),
+        "round": trees_of(ROUNDS, 0.05),
+        "oak": trees_of(OAKS, 0.05),
+        "willow": trees_of(WILLOWS, 0.10),
+        "great_tree": trees_of(["great_oak", "great_willow"], 0.04),
+        # "shift": where a picture's foot goes, from the prop's own place. "front": the hammock's near edge stands in the depth-sorted layer
+        # just in front of whoever lies in it (the seat's anchor is the prop's point + 1), so they lie IN the sling
+        "props": {"types": [], "extra_types": ["dz_sleeper_gift"], "pictures": PICTURES, "foot": {"dz_sleeper_gift": 10.9},
+                  "shift": {"dz_fire_log": [0, -9], "dz_cottage_floor": [0, -33], "dz_garden_bed": [0, -8]},
+                  "sort": {"dz_cap_seat": -7, "dz_nook_pit": -2},          # drawn as if it stood this far down the screen: under whoever sits on it
+                  "front": {"dz_hammock": 2}},
+        # The lamps' own light, dim at rest and warm once someone lights one (the Lamp Round), is the duvet's (PillowGround)
+        "prop_lights": {},
     },
+    "actor_look": {"pillow": True},
     "daycycle": {"enabled": True, "period_sec": 700, "loop": True, "stops": [
-        {"t": 0.0, "tint": [0.92, 0.90, 1.0], "vignette": [0.08, 0.06, 0.18], "vstrength": 0.40},
-        {"t": 1.0, "tint": [0.86, 0.86, 1.0], "vignette": [0.10, 0.07, 0.22], "vstrength": 0.48},
+        {"t": 0.0, "tint": [1.0, 0.99, 1.0], "vignette": [0.05, 0.05, 0.16], "vstrength": 0.34},
+        {"t": 1.0, "tint": [0.92, 0.92, 1.0], "vignette": [0.06, 0.05, 0.19], "vstrength": 0.42},
     ]},
 }
 
 ATMOSPHERE = {
-    "day_tint": [0.92, 0.90, 1.0],
-    "vignette": {"strength": 0.40, "color": [0.08, 0.06, 0.18]},
-    "wind": {"strength": 0.35, "speed": 0.25},
-    "pollen": {"amount": 55, "color": [1.0, 0.94, 0.72]},
+    "day_tint": [1.0, 0.99, 1.0],
+    "vignette": {"strength": 0.34, "color": [0.05, 0.05, 0.16]},
+    "wind": {"strength": 1.4, "speed": 0.6},
+    "pollen": {"amount": 55, "color": [1.0, 0.94, 0.80]},
     "glow": {"pulse_speed": 0.45},
-    "region_tint_alpha": 0.06,
+    "region_tint_alpha": 0,
     "grass": {"max": 0},
-    "sparkles": {"count": 260, "colors": [[1.0, 0.94, 0.72], [0.82, 0.78, 1.0]]},
+    "sparkles": {"count": 0},
 }
 
 HEADER = ("DOZEWOOD - a drowsy forest held at a long lilac dusk. A walk-and-nap world (no goal, no puzzle): mossy hollows, "
           "hammocks, hanging lamps of slow pale light, round trees and willows trailing their vines. Everything moves at half "
           "speed. Eight regions: Drowse Landing (where you arrive), Burrow Banks, Moss Hollows, Lullaby Water, Hammock Wood, "
           "Yawning Rise, Lampwick Reach and the Quiet End. It RE-SKINS ITSELF through its 'art' block (deep-merged over "
-          "data/art.json): its own moss terrain + litter atlas, dusky trees (tree entries [x, y, kind]: round/oak/willow), a "
+          "data/art.json): it is all pillows on one enormous duvet, sewn trees (tree entries [x, y, kind]: round/oak/willow), a "
           "still dark pond, breathing lamp lights, a slow day cycle. Its secret is a place your companion dreams of: see the "
-          "'secret' block (reveal type 'dream'). Generated by tools/gen_dozewood_world.py (art: gates-of-elyra/tools/gen_dozewood.py) - "
+          "'secret' block (reveal type 'dream'). Generated by tools/gen_dozewood_world.py (art: gates-of-elyra/tools/softwood/) - "
           "edit that and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Dozewood'). reveal.type 'dream': the companion "
@@ -1090,7 +1057,7 @@ SECRET = {
         "type": "dream",
         "landmark": "crooked_arch",
         "landmark_position": list(ARCH),
-        "picture": S + "dz_dream_crooked_arch.png",
+        "picture": W + "dream_crooked_arch@3x.png",
         "spots": [list(p) for p in NAP_SPOTS],
         "spot_radius": 120.0, "player_radius": 150.0, "together_distance": 100.0, "still_speed": 12.0,
         "pet_window": 40.0, "calm_arousal": 0.40, "calm_valence": -0.05,

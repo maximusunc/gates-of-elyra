@@ -137,7 +137,7 @@ func _draw() -> void:
 	SoftGlow.draw(self, c, r * (1.7 + 0.4 * sh), Color(0.78, 0.82, 1.0, (0.22 + 0.16 * sh) * d), 1.0)
 	draw_circle(c, r, Color(0.96, 0.95, 1.0, 0.62 * d), true, -1.0, true)
 	if _picture != null:
-		var sz := _picture.get_size() * (r / BUBBLE_R)
+		var sz := _picture.get_size() * Sewn.scale_of(_picture) * (r / BUBBLE_R)
 		draw_picture(self, _picture, c, sz, Color(1, 1, 1, 0.92 * d))
 	# a pale sheen on the upper left, and the rim (moon-silver, doubled, when shared)
 	draw_arc(c, r - 1.0, PI * 1.05, PI * 1.55, 10, Color(1, 1, 1, 0.85 * d), 1.6, true)

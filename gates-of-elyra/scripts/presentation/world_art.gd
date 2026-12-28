@@ -17,6 +17,7 @@ var _paths: Array = []     # [ { from: Vector2, to: Vector2, color: Color } ]
 var _hedges: Array = []    # [ { a: Vector2, b: Vector2, t: float } ] — the maze's tall hedge walls
 var _plates: Array = []    # [ { rect, kind, color, tex, raised, shimmer } ] — Clickton's flat studded/smooth plates (roads, pavements, water)
 var _unseen := {}          # prop types WorldArt never draws: something else paints them (Clickton's wall-set secret brick)
+var _stood := {}           # prop types that stand in the scenery as pictures of their own (a pillow world's, PillowWood): the light under them is still ours
 var _flowers: Array = []   # [ { pos: Vector2, color: Color, phase: float } ]
 var _grass: Array = []     # [ { pos: Vector2, len: float, color: Color, phase: float } ]
 var _interactables: Array = []  # [ { pos, color, type, pulse, examined: bool, content: String } ]
@@ -339,11 +340,19 @@ func _load_prop_sprites() -> void:
 	_unseen.clear()
 	for t in props_cfg.get("unseen", []):
 		_unseen[String(t)] = true
+	_stood.clear()
+	for t in props_cfg.get("pictures", {}):
+		if not (props_cfg.get("extra_types", []) as Array).has(t):
+			_stood[String(t)] = true
 	if String(props_cfg.get("render", "")) == "sprite":
 		var prefix := String(props_cfg.get("prefix", "res://assets/sprites/prop_"))
 		# A world's art override can ADD its own prop types ("extra_types") without restating the shared list.
 		for t in props_cfg.get("types", []) + props_cfg.get("extra_types", []):
 			var ty := String(t)
+			if (props_cfg.get("pictures", {}) as Dictionary).has(ty):   # (a pillow world's, by the picture's own name)
+				_prop_base[ty] = Sewn.named(String(props_cfg["pictures"][ty][0]))
+				_prop_scale[ty] = 1.0 / Sewn.TX
+				continue
 			# A world's own prop art may be named for the world rather than for props (Lingerlong's ll_bench_base@2x.png,
 			# not prop_ll_bench_base@2x.png): look beside the prefix for the bare name too.
 			var pre := prefix
@@ -901,7 +910,11 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		_pillow = PillowGround.new()
 		_pillow.name = "PillowGround"
 		add_child(_pillow)
-		_pillow.build(_bounds, _style, PillowGround.shapes(data))
+		_pillow.build(_bounds, _style, PillowGround.shapes(data, _style, pond_rings()))
+		var at: Array = data.get("trees", []).map(func(t: Variant) -> Vector2: return WorldData.to_vec2(t))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 0xD02E
+		_pick_understory(rng, at, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
 		return
 	if PaperGround.wanted(_style):
 		_build_paper_ground()
@@ -1458,6 +1471,11 @@ func set_prop_warm(index: int, to: float) -> void:
 		_warming.append(index)
 
 
+## How warm it glows: lit by somebody, or a little for the night.
+func prop_glow(index: int) -> float:
+	return _warmth(_interactables[index]) if index >= 0 and index < _interactables.size() else 0.0
+
+
 ## How warm the prop at `index`'s light is right now (0 resting .. 1 warm).
 func prop_warmth(index: int) -> float:
 	if index < 0 or index >= _interactables.size():
@@ -1808,7 +1826,7 @@ func _draw() -> void:
 			continue  # painted by something else entirely (Clickton's wall brick): no shadow, glow or ring here either
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
-		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not (_ruin != null and _ruin.handles(it["type"])):
+		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not _stood.has(String(it["type"])) and not (_ruin != null and _ruin.handles(it["type"])):
 			_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)  # smooth @2x art bakes its own soft shadow
 		if _form_highlights.has(i):
 			_draw_form_highlight(it["pos"])
@@ -1829,7 +1847,7 @@ func _draw() -> void:
 ## One prop's own figure (no shadow, light or highlight): a baked sprite when it has one, else its
 ## procedural drawing.
 func _draw_prop_body(it: Dictionary) -> void:
-	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
+	if _unseen.has(String(it["type"])) or _stood.has(String(it["type"])) or bool(it.get("upright", false)):
 		return
 	if bool(it.get("cut", false)):
 		_draw_cut_prop(it)
@@ -2459,6 +2477,12 @@ func _blit_prop_sprite(type: String, p: Vector2, color: Color, lift := 0.0, wobb
 ## something asleep. `k` scales it (the keepsake is a touch smaller).
 func _draw_dream_lantern(c: Vector2, tint: Color, k: float) -> void:
 	var breathe := 0.5 + 0.5 * sin(_time * 0.7)
+	if _pillow != null:
+		var pic := Sewn.named("dreamlamp")
+		var sz := pic.get_size() / Sewn.TX * k
+		SoftGlow.draw(self, c + Vector2(0, -8.0 * k), 34.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.30 + 0.20 * breathe), 0.9)
+		draw_texture_rect(pic, Rect2(c + Vector2(-sz.x * 0.5, 6.0 * k - sz.y), sz), false, Color.WHITE.lerp(Color(1.15, 1.1, 1.0), breathe))
+		return
 	SoftGlow.draw(self, c + Vector2(0, -6.0 * k), 26.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.20 + 0.16 * breathe), 1.0)
 	var body := PackedVector2Array()
 	for i in 20:

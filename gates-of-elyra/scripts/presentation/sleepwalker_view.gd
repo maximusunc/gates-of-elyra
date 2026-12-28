@@ -12,6 +12,7 @@ extends Node2D
 const REDRAW := 1.0 / 10.0   # s between redraws at rest / for the z's
 
 var _sheet: Texture2D = null
+var _body: Sprite2D = null       # in a pillow wood it's a picture lit like everything else, so it has a node of its own
 var _frame := Vector2(184, 124)
 var _foot := Vector2(92, 120)
 var _walk_frames := 4
@@ -27,13 +28,21 @@ var _rest_ease := 0.0
 
 func setup(cfg: Dictionary) -> void:
 	var path := String(cfg.get("sheet", ""))
-	_sheet = load(path) as Texture2D if path != "" and ResourceLoader.exists(path) else null
+	_sheet = Sewn.picture(path)
 	_frame = WorldData.to_vec2(cfg.get("frame", [184, 124]))
 	_foot = WorldData.to_vec2(cfg.get("foot", [92, 120]))
 	_walk_frames = maxi(1, int(cfg.get("walk_frames", 4)))
 	_rest_frame = int(cfg.get("rest_frame", 4))
 	_fps = float(cfg.get("fps", 1.5))
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _sheet is CanvasTexture:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_body = Sprite2D.new()
+		_body.texture = _sheet
+		_body.centered = false
+		_body.offset = -_foot / Sewn.scale_of(_sheet)
+		Sewn.light(_body)
+		add_child(_body)
 
 
 ## Where it is and what it's doing (one SleepwalkerPath state), and the shared clock `t` (s) its gait is timed by.
@@ -52,6 +61,18 @@ func show_state(st: Dictionary, t: float) -> void:
 
 func is_resting() -> bool:
 	return _resting
+
+
+## Its sheet, and the part of it that shows it as it is now (texels).
+func sheet() -> Texture2D:
+	return _sheet
+
+
+func region() -> Rect2:
+	if _body != null:
+		Sewn.cut(_body, _f, _frame)
+		return _body.region_rect
+	return Rect2(Vector2(float(_f) * _frame.x, 0.0), _frame)
 
 
 func frame() -> int:
@@ -80,10 +101,15 @@ func _draw() -> void:
 		draw_circle(Vector2(0, -50), 50.0, Color(0.46, 0.44, 0.60))
 		return
 	var breath := 1.0 + 0.012 * sin(_time * 1.3) * _rest_ease
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, breath))
-	var src := Rect2(Vector2(float(_f) * _frame.x, 0.0), _frame)
-	draw_texture_rect_region(_sheet, Rect2(-_foot, _frame), src)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _body != null:
+		Sewn.cut(_body, _f, _frame)
+		_body.scale = Vector2(_facing, breath) * Sewn.scale_of(_sheet)
+	else:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, breath))
+		draw_texture_rect_region(_sheet, Rect2(-_foot, _frame), region())
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _body != null:   # (its z's belong over it: a child is drawn after us)
+		_body.show_behind_parent = true
 	# z's drifting up from its nightcap (more of them while it rests)
 	var head := Vector2((_frame.x - _foot.x - 16.0) * _facing, -_frame.y * (0.48 if _resting else 0.62))
 	var n := 3 if _resting else 2

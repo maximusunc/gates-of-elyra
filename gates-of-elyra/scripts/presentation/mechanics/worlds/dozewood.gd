@@ -5,12 +5,12 @@ extends WorldKitDirector
 var _wood: PillowWood = null
 
 
-func configure(_data: Dictionary) -> void:
+func configure(data: Dictionary) -> void:
 	var ground := kit.world_art.pillow_ground()
 	if ground != null:
 		_wood = PillowWood.new()
 		kit.scenery.get_parent().add_child(_wood)
-		_wood.setup(kit, ground)
+		_wood.setup(kit, ground, data)
 
 
 func update(delta: float) -> void:

@@ -182,12 +182,13 @@ func show_walker(proj: ViewProjection, at: Variant, up: float, tex: Texture2D, r
 	var pos := _size * 0.5 + Vector2(c.x, c.y)
 	_walker.visible = true
 	_walker.texture = tex
+	_walker.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if Sewn.scale_of(tex) == 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 	_walker.region_enabled = true
 	_walker.region_rect = region
 	_walker.position = pos
 	var out := Vector2(c.x, c.y)
 	_walker.rotation = (out.angle() + PI * 0.5) if out.length() > 1.0 else 0.0
-	_walker.scale = Vector2.ONE * clampf(c.z * 1.4, 0.3, 3.0)
+	_walker.scale = Vector2.ONE * clampf(c.z * 1.4, 0.3, 3.0) * Sewn.scale_of(tex)
 	_walker.modulate = Color(_leaf.lerp(_rim, 0.5), 0.92)
 
 

@@ -22,12 +22,19 @@ var _lit := 0.0
 var _time := 0.0
 var _since_draw := INF
 var _check := 0.0
+var _stones: Sprite2D = null         # in a pillow wood: its seven pompoms, lit
+var _rim := RIM
 var _motes: Array = []   # [{ x, phase, speed }]
 
 
 func _ready() -> void:
 	visible = false
 	set_process(false)
+	if Sewn.on():
+		_rim = Vector2(39.0, 25.5)
+		_stones = Sewn.sprite("moonstones", Vector2(0, SORT_LIFT), 0.0, "own")
+		_stones.show_behind_parent = true
+		add_child(_stones)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 188
 	for k in MOTES:
@@ -100,10 +107,13 @@ func _draw() -> void:
 	# the seven stones, glowing in slow turns
 	for k in STONES:
 		var ang := float(k) / float(STONES) * TAU + 0.45
-		var p := Vector2(cos(ang) * RIM.x, sin(ang) * RIM.y)
+		var p := Vector2(cos(ang) * _rim.x, sin(ang) * _rim.y)
 		var pulse := 0.55 + 0.45 * sin(_time * 0.9 - float(k) * TAU / float(STONES))
 		SoftGlow.draw(self, p, 9.0, Color(0.86, 0.92, 1.0, 0.75 * a * pulse), 0.8)
-		draw_rect(Rect2(p - Vector2(1, 0.5), Vector2(2, 1)), Color(0.97, 0.98, 1.0, 0.9 * a * pulse))
+		if _stones == null:
+			draw_rect(Rect2(p - Vector2(1, 0.5), Vector2(2, 1)), Color(0.97, 0.98, 1.0, 0.9 * a * pulse))
+	if _stones != null:
+		_stones.modulate.a = a
 	# motes rising out of the moss and fading
 	for m in _motes:
 		var t := fposmod(_time * float(m["speed"]) + float(m["phase"]), 1.0)

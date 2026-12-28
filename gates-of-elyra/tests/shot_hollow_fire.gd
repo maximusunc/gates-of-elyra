@@ -8,7 +8,7 @@ extends SceneTree
 ## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
 ## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim), "tea" (drowse-tea: you and a
 ## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
-## the kettle, Use offering Brew), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
+## the kettle, Use offering Brew), "pals" (every animal in every coat, by the landing), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
 ## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
 ## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted),
 ## "deep_night" (lying in a hammock at deep night), "moon_flower" (up again in the held night, standing by an open
@@ -98,7 +98,7 @@ func _process(_delta: float) -> bool:
 	if stage == "fire":
 		hd.fire()._cfg["rise_seconds"] = 0.3
 		if t == 100:
-			hd.fire_view().tell(load("res://assets/sprites/dz_dream_three_stones.png"))
+			hd.fire_view().tell(load("res://assets/sprites/pillow/dream_three_stones@3x.png"))
 		if t == 145:
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
@@ -130,6 +130,8 @@ func _process(_delta: float) -> bool:
 	if stage == "nook_read" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.open_book("lamp_round")
+	if stage.begins_with("nook_"):   # (there is no server here: when the connection gives up it forgets who we are)
+		root.get_node("/root/Net")._my_id = "me"
 	if stage.begins_with("nook_watch") and t == 40:
 		var ad = _world._nook_act_dir
 		ad._look()
@@ -231,8 +233,25 @@ func _next() -> void:
 				_world._player.stand_up()
 			_world._player.position = Vector2(620, 640)
 			_world._companion.position = Vector2(700, 660)
+		"pals":
+			_world._player.position = Vector2(60, 840)
+			_world._companion.position = Vector2(20, 960)
+			var i := 0
+			for kind: String in ["fox", "wolf", "cat", "rabbit", "bird"]:
+				for v in (3 if kind == "fox" else 4):
+					_peer_standing(Vector2(-90 + (i % 7) * 48, 800 + i / 7 * 46), 0, Vector2.DOWN)
+					var pair: Dictionary = _world._presence_dir._remote_pairs["peer-%d" % _peers]
+					_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "companion_form": { "species": kind, "variant": v } })
+					pair["player"].modulate.a = 0.0
+					i += 1
 		"toadstool":
 			_sit_me("landing_seat")
+		_ when String(_stages[_at]).begins_with("at,"):   # stood at a spot: "at,-60,-900"
+			var xy := String(_stages[_at]).split_floats(",")
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(xy[1], xy[2])
+			_world._companion.position = Vector2(xy[1] + 40.0, xy[2] + 14.0)
 		"tea":
 			_sit_me("fire_log_sw_a")
 			_peer_on(seats, "fire_log_n_b", 1)
@@ -386,7 +405,7 @@ func _next() -> void:
 			var b := DreamBubble.new()
 			b.name = "ShotBubble"
 			_world._companion.add_child(b)
-			b.set_picture(load("res://assets/sprites/dz_dream_three_stones.png"))
+			b.set_picture(load("res://assets/sprites/pillow/dream_three_stones@3x.png"))
 			b.set_sleep(1.0)
 			b.set_dream(1.0)
 			_world._companion.set_resting(true)

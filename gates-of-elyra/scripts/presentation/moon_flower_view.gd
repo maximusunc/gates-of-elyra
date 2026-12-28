@@ -10,6 +10,7 @@ extends RefCounted
 ## (`GLOW_BOOST`) to stay luminous against it.
 
 const GLOW_BOOST := Color(1.9, 1.85, 1.7)
+const FELT_BOOST := Color(1.55, 1.55, 1.45)
 
 var _sprites: Array = []     # Sprite2D per kind
 var _open: Dictionary = {}   # kind index -> true, today
@@ -27,13 +28,17 @@ func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, sp
 		sp.hframes = maxi(1, spots.size())
 		sp.frame = i
 		sp.centered = false
-		sp.offset = -foot
+		var k := Sewn.scale_of(atlas)
+		sp.offset = -foot / k
+		sp.scale = Vector2(k, k)
+		Sewn.light(sp)
 		sp.position = spots[i]
 		sp.visible = false
-		sp.self_modulate = GLOW_BOOST
+		sp.self_modulate = GLOW_BOOST if k == 1.0 else FELT_BOOST
 		var glow := Glow.new()
 		glow.color = glows[i] if i < glows.size() else Color(0.9, 0.92, 1.0)
-		glow.position = Vector2(0, -float(frame.y) * 0.45)
+		glow.position = Vector2(0, -float(frame.y) * 0.45) / k
+		glow.scale = Vector2.ONE / k
 		glow.show_behind_parent = true
 		sp.add_child(glow)
 		scenery.add_child(sp)
@@ -65,7 +70,7 @@ func _apply() -> void:
 		if on:
 			sp.modulate = Color(1, 1, 1, _alpha)
 			# opening: it rises a little out of the moss as the night comes down
-			sp.scale = Vector2(1.0, lerpf(0.55, 1.0, _alpha))
+			sp.scale = Vector2(sp.scale.x, sp.scale.x * lerpf(0.55, 1.0, _alpha))
 
 
 ## Whether kind `i`'s flower is showing (tests).
