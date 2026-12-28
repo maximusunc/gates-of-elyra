@@ -1,5 +1,8 @@
 # Dozewood — Replayability (proposal, every item OPEN)
 
+**Its look (2026-12-28):** everything here is now made of pillows ("Dozewood" in `world-mediums-design.md`); the `dz_*` pixel pictures named
+below are the old look. What each thing does is unchanged.
+
 **Status:** a proposal for the owner's review. Nothing here is built or decided (CLAUDE.md: confirm in words
 before building). Every item below is ⬜ Open. It extends the built Dozewood in
 `home-world-and-secrets-design.md` ("Dozewood") and follows the replay loop in `usable-items-design.md`

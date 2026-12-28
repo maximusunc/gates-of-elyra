@@ -1826,7 +1826,7 @@ func _draw() -> void:
 			continue  # painted by something else entirely (Clickton's wall brick): no shadow, glow or ring here either
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
-		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not _stood.has(String(it["type"])) and not (_ruin != null and _ruin.handles(it["type"])):
+		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not _stood.has(String(it["type"])) and not Sewn.on() and not (_ruin != null and _ruin.handles(it["type"])):
 			_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)  # smooth @2x art bakes its own soft shadow
 		if _form_highlights.has(i):
 			_draw_form_highlight(it["pos"])

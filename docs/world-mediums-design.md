@@ -56,17 +56,22 @@ south-east of the fire is left out of both, because it hid a log.
   So the floor is now ONE thing: an enormous puffy **duvet**, dark and quiet, quilted in big squares, the fire on a lilac blanket of its own
   (`sample_duvet.jpg`, `sample_duvet_close.jpg`). The rule it gives the whole world: the ground is one continuous cloth; anything
   pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark.
-- **The test view** (2026-12-28: the owner said "go ahead and build the Hollow Fire test view"): that one corner running in the real game code, with
-  real players in any look and a companion, to try on a phone (`tools/softwood/demo/`). **The live wood is untouched:** its spec doesn't ask for any
-  of this, and the pictures are left out of the game's export until it does. Awaiting the owner's word after playing it.
-  - **Everything standing** is two pictures (`tools/softwood/stand.py`): how it looks by moonlight, and which way each bit of it faces. Lamps and
-    the fire are added as it's drawn (`assets/pillow_warm.gdshaderinc`), so a cushion is warm on the side toward the fire, and one material does for all.
-  - **The duvet** is one shader over a tile that repeats (`PillowGround`, `ground` render `"pillow"`). It dents under feet and puffs back. How high it is
-    is a small sum (`Quilt`, the same in the shader), so everyone rides up and down over it. Only the drawing moves, never where anyone is.
+- **The test view, then the whole world** (2026-12-28). A corner to walk about in first; the owner's words after playing it: "I don't like the up and down
+  when walking, and I think the footprints are too quick to disappear. But I like the look and feel. Let's go ahead with implementing it in the world."
+  So nobody rides up and down the duvet, footprints last a minute and a half, and all of Dozewood is made of pillows. The plan of the world, every
+  prop's id and everything that can be done there are as they were.
+  - **Everything standing** is two pictures (`tools/softwood/stand.py`, `wood.py`): how it looks by moonlight, and which way each bit of it faces. Lamps,
+    fires and the cottages' doors are added as it's drawn (`assets/pillow_warm.gdshaderinc`), so a cushion is warm on the side toward the light, and one
+    material does for all of it. `Sewn` finds the pictures; the views (nooks, garden, moon-flowers, chimes, the Sleepwalker, the whale, ...) ask it.
+  - **The duvet** is one shader over a tile that repeats (`PillowGround`, `ground` render `"pillow"`). Two small maps are drawn once for the whole wood, not
+    each frame: the moon's shadows, and how much lamplight falls where (drawn again only when a light changes). Ponds are satin inside a rope hem.
   - **People** are the game's own model, stuffed by a shader as their sheet is drawn (`PlayerStudio`'s `"pillow"`): every kind, hairstyle and garment works.
-  - **Animals** are sewn dolls, baked per coat (`tools/softwood/pals.py`, `data/rig3d/pillow_dolls.json`). Only the fox so far, in two coats.
-  - **Left for the whole world:** the other four animals and all coats (about 5 minutes of baking each), the cottages, hammocks, ponds, nap hollows,
-    landmarks, the Sleepwalker, the moon-flowers, the wild wings, and everyone's held things.
+  - **Animals** are sewn dolls, all five in every coat. Each kind has ONE undyed sheet (how it's lit, which way it faces, which of four cloths each
+    bit is), and `assets/pillow_actor.gdshader` dyes it as it's drawn (`data/pillow_pals.json` has each coat's cloths), so nineteen coats cost no more than
+    five. `tone.png` is the baker's own film curve, so they match what stands round them.
+  - **What a cottage hides:** its trunk's picture has only the near side, or it would hide you when you walk behind and the crown fades.
+  - **Still pixel art there:** the item icons, your companion's portrait, and what people carry in their hands.
+  - **Open:** whether these trees should still be choppable (they are), and whether the old pixel art can be deleted (it's still in the project, unused).
 
 ## The Vale: style samples (2026-12-26, NOT decided)
 

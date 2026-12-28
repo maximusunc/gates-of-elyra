@@ -1,7 +1,7 @@
 # Dozewood in soft things: two samples
 
 The Hollow Fire, to the world's own plan (`dozewood.json`), made of felt and made of pillows, for the owner to choose between
-(`docs/world-mediums-design.md`, "Dozewood"), and then the pillow one as a corner of the real game to walk about in.
+(`docs/world-mediums-design.md`, "Dozewood"), and then everything in the live Dozewood, which is made of the pillows.
 
 Needs Blender's Python module: `pip install bpy numpy pillow scipy OpenEXR`.
 
@@ -11,12 +11,18 @@ Needs Blender's Python module: `pip install bpy numpy pillow scipy OpenEXR`.
   sewn together and blown up by Blender's cloth simulation, which is where the creases come from. About 20 seconds each, once.
 - `pillow.py <out> 1920 22`: about 3 minutes, on the duvet (`GROUND=fleece` for the other floor tried). The people and animals there are pillow dolls, not the game's models.
 
-## The test view (pillows, in the real game)
+## The live wood (pillows)
 
-- `stand.py <out> [samples] [part/parts]`: every standing thing, by moonlight, with a second picture of which way it faces (`stand_normal.py`). `ONLY=cap,lamp` for some.
-- `ground.py <out>`: a square of the duvet that repeats without a seam, and which way it faces.
-- `stand_pack.py <things> <duvet>`: both into `assets/sprites/pillow/` and `data/dz_pillow.json`.
-- `pals.py <out> <kind> <coat> [samples] [part/parts]`, then `pals_pack.py <out> <kind> <coat>`: an animal as a pillow doll in every pose, into
-  `assets/pals/pillow/` and `data/pillow_pals.json`. About 5 minutes a coat in two halves.
-- `demo/spec.py` writes the corner as a world; `demo/make_demo.py <work dir>` builds the page. Look with `tests/shot_pillow_fire.gd`, and at the
-  people alone with `tests/look_pillow.gd`.
+Bake into work folders, then pack. Only the packing writes into the game.
+
+- `stand.py <things> [samples] [part/parts]`: every standing thing, by moonlight, with a second picture of which way it faces (`stand_normal.py`); what each
+  one is made of is in `wood.py`. `ONLY=cap,lamp` for some.
+- `ground.py <duvet>`: a square of the duvet that repeats without a seam, and which way it faces.
+- `stand_pack.py <things> <duvet>`: both into `assets/sprites/pillow/` and `data/dz_pillow.json` (how far below its foot each goes, and its shadow).
+- `dreams.py <things>`: the pictures inside dream bubbles, put together from the same things. Run it after `stand_pack.py`.
+- `pals.py <dolls> <kind> [samples] [part/parts]`: an animal as an undyed pillow doll in every pose. `pals_pack.py <dolls> [kind...]` makes its sheets
+  (`assets/pals/pillow/`) and writes every coat's four cloths (`data/pillow_pals.json`); a new coat needs only that. How each doll is sewn: `data/rig3d/pillow_dolls.json`.
+- `tone.py`: the film curve the dyed animals go through (`tone.png`), only if the light in `base.py` changes.
+
+Then have Godot import the pictures (`--headless --import`), run `python3 tools/gen_cover.py` if a tree changed, and look with
+`tests/shot_hollow_fire.gd -- <dir> <stage> ...` (`pals` lines up every coat; `at,<x>,<y>` stands you anywhere).

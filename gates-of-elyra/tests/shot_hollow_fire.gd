@@ -246,6 +246,11 @@ func _next() -> void:
 					i += 1
 		"toadstool":
 			_sit_me("landing_seat")
+		"gifts":   # what can be found: the Sleepwalker's gift, and a dream-lantern
+			var there := Vector2(-60, -880)
+			_world._player.position = there
+			_world._world_art.add_interactable(there + Vector2(-40, 10), Color.WHITE, "dz_sleeper_gift")
+			_world._world_art.add_interactable(there + Vector2(44, 6), Color(1.0, 0.9, 0.62), "dream_lantern")
 		_ when String(_stages[_at]).begins_with("at,"):   # stood at a spot: "at,-60,-900"
 			var xy := String(_stages[_at]).split_floats(",")
 			if _world._player.is_sitting():
