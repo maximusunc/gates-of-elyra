@@ -40,6 +40,22 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## Dozewood: two samples (2026-12-28, NOT decided)
+
+The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
+Both are the Hollow Fire to the world's own plan, from `gates-of-elyra/tools/softwood/`; pictures in `docs/worlds/shots/dozewood/`. One tree
+south-east of the fire is left out of both, because it hid a log. **Nothing is in the game.**
+
+- **Felt, as stop-motion** (`sample_felt.jpg`, `sample_felt_close.jpg`, `sample_felt.mp4`): a sheet of wool with mossy shapes cut from others and sewn on in
+  blanket stitch, pompom trees, willows of hanging yarn, logs that are rolls of felt. People and animals are the game's own models covered in
+  wool, so outfits, hair and coats stay themselves. Things move in held steps, and the wool stirs a little from picture to picture.
+- **Pillows** (`sample_pillow.jpg`, `sample_pillow_close.jpg`): the ground is cushions thrown down any old how, plain, spotted, striped and shaggy; trees
+  are stacks of them, the fire is satin, its steam is stuffing, and feathers have got out. The creases are a real cloth simulation. People
+  and animals are pillow dolls, NOT the game's models.
+- **What the samples don't prove:** both are rendered ahead of time. Scenery could be baked like this (as the Ruin and the Vale are), but players
+  are drawn live in any look, so their wool or stuffing would have to be imitated by a shader or built into the model, and may look
+  plainer. That's the first thing to try, whichever is chosen. For pillows it also means a puffed-up version of every hairstyle, garment and kind.
+
 ## The Vale: style samples (2026-12-26, NOT decided)
 
 Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.
