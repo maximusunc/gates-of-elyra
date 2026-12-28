@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Generate LANTERNFOLD, the shadow-puppet world, as a world spec.
 
-A modest (3200 x 2400), walk-and-wonder world cut from paper: flat, layered silhouettes against a warm amber sky,
-all lit by one great lantern at the north end. Trees are dark paper cut-outs in three depths (the far ones pale,
-the near ones almost black), the ground is warm paper, the houses are flat shapes with a lit window. At the
-north end a pale cliff face stands like a theatre's screen, and the great lantern in front of it throws a shadow
-of everything that stands in its light onto it. No goal: a place to look at.
+A modest (3200 x 2400), walk-and-wonder world where everything is plain white paper and one great lantern at the north
+end is the only light: all the colour there is comes from it (gold beside it, rose further out, violet in the far wood),
+and everything that stands throws its own shadow away from it. At the north end a cliff face stands like a theatre's
+screen, and the lantern in front of it throws a shadow of everything that stands in its light onto it. No goal: a place
+to look at.
 
 Its one SECRET (docs/home-world-and-secrets-design.md, "Lanternfold"): a shadow mural with one figure missing,
 a bird in flight. Reveal type "shadow". You choose your companion's FORM and stand it in the lantern's light
@@ -18,7 +18,9 @@ Hand-authored: regions, ponds, the stage, the landmarks, every lore line, the ar
 Procedural (seeded, so re-running reproduces it): the scatter of trees and props, kept clear of the stage, the
 door, the lantern road and the ponds.
 
-Art assets come from gates-of-elyra/tools/gen_lanternfold.py. Writes the server seed and the client test fixture.
+Art assets come from gates-of-elyra/tools/gen_lanternfold_paper.py. Writes the server seed and the client test fixture.
+THE SHADOWS ARE BAKED FROM WHERE THINGS STAND: after moving, adding or taking away a tree or a prop, write down what
+stands there again and bake them again (gates-of-elyra/tools/paperart/README.md says how).
 Run from the repo root:  python3 tools/gen_lanternfold_world.py
 """
 import json
@@ -348,15 +350,12 @@ HANGOUT = {
 }
 ALL_PROPS = SPECIAL + PROPS
 
-S = "res://assets/sprites/"
-
-
-def ramp(*rows):
-    return [list(r) for r in rows]
+# ── how it looks: everything is plain white paper, and the great lantern is the only light (docs/world-mediums-design.md) ──
+P = "res://assets/sprites/paper/"       # gates-of-elyra/tools/gen_lanternfold_paper.py
 
 
 def tree_variants(names):
-    return [{"trunk": S + "lf_%s_trunk.png" % n, "canopy": S + "lf_%s_canopy.png" % n} for n in names]
+    return [{"trunk": P + "%s_trunk@3x.png" % n, "canopy": P + "%s_canopy@3x.png" % n} for n in names]
 
 
 NEAR = ["near_pine_a", "near_pine_b", "near_pine_c", "near_round_a", "near_oak_a"]
@@ -364,95 +363,57 @@ MID = ["mid_pine_a", "mid_round_a", "mid_oak_a", "mid_willow_a"]
 FAR = ["far_pine_a", "far_round_a", "far_oak_a"]
 PROP_TYPES = ["lf_great_lantern", "lf_lantern_post", "lf_cutout_house", "lf_cutout_tower", "lf_fence", "lf_signboard",
               "lf_puppet_stick", "lf_reed", "lf_rock", "lf_cart", "lf_moon"]
+# every one of them stands in the scenery, a sprite of its own, so the light can fall on it
+for p in ALL_PROPS:
+    if p["type"] in PROP_TYPES:
+        p["upright"] = True
 ART = {
-    # warm paper under an amber sky; dark umber cut-outs; the lantern the only thing that glows
     "palette": {
-        "ground_top": [0.95, 0.72, 0.42], "ground_bottom": [0.86, 0.60, 0.34],
-        "foliage_dark": [0.12, 0.06, 0.05], "foliage_mid": [0.30, 0.15, 0.10], "foliage_light": [0.56, 0.32, 0.18],
-        "bark": [0.16, 0.08, 0.06], "water": [0.16, 0.08, 0.08], "rim": [1.0, 0.86, 0.56],
-        "shadow": [0.28, 0.10, 0.04], "grass": [0.92, 0.68, 0.38], "water_rim": [1.0, 0.82, 0.5, 0.7],
+        "ground_top": [0.80, 0.56, 0.56], "ground_bottom": [0.80, 0.56, 0.56],
+        "foliage_dark": [0.62, 0.50, 0.56], "foliage_mid": [0.86, 0.76, 0.78], "foliage_light": [1.0, 0.95, 0.90],
+        "bark": [0.30, 0.20, 0.26], "water": [0.34, 0.30, 0.44], "rim": [1.0, 0.95, 0.88],
+        "shadow": [0.14, 0.10, 0.22], "grass": [0.90, 0.80, 0.78], "water_rim": [1.0, 0.95, 0.88, 0.7],
     },
-    "light": {"shadow_alpha": 0.30, "rim_strength": 0.18},
+    "light": {"shadow_alpha": 0.0, "rim_strength": 0.0},
+    "actor_look": {"paper": {}},
+    "daycycle": {"enabled": False},
     "entities": {
-        "portal": {"frame_tint": [1.0, 0.80, 0.48]},
-        "ground": {
-            "render": "pixel", "terrain": S + "lf_terrain.png", "tile": 128,
-            "details": S + "lf_details.png", "details_index": "res://data/lf_details.json",
-            "shade": 0.20,
-            "ramps": {
-                "grass": ramp((0.80, 0.54, 0.30), (0.88, 0.64, 0.36), (0.95, 0.74, 0.44), (0.99, 0.84, 0.54)),
-                "lush": ramp((0.74, 0.46, 0.26), (0.82, 0.55, 0.31), (0.90, 0.65, 0.38), (0.96, 0.76, 0.48)),
-                "meadow": ramp((0.90, 0.68, 0.40), (0.96, 0.77, 0.47), (0.99, 0.85, 0.56), (1.00, 0.93, 0.70)),
-                "dirt": ramp((0.58, 0.32, 0.18), (0.68, 0.40, 0.22), (0.77, 0.48, 0.27), (0.88, 0.62, 0.38)),
-                "sand": ramp((0.92, 0.72, 0.46), (0.96, 0.80, 0.54), (0.99, 0.88, 0.64), (1.00, 0.95, 0.78)),
-                "path": ramp((0.70, 0.44, 0.26), (0.78, 0.52, 0.31), (0.86, 0.62, 0.38), (0.94, 0.74, 0.50)),
-                "worn": ramp((0.76, 0.50, 0.30), (0.84, 0.59, 0.36), (0.91, 0.69, 0.43), (0.97, 0.80, 0.54)),
-            },
-            "accents": [[1.0, 0.84, 0.44], [0.82, 0.38, 0.22]],
-            "patches": {"lush": {"scale": 0.0036, "threshold": 0.58}, "meadow": {"scale": 0.0046, "threshold": 0.50},
-                        "dirt": {"scale": 0.0055, "threshold": 0.78}},
-            "clump": {"scale": 0.008, "dark": 0.34, "light": 0.66},
-            "scatter": {
-                "density": 0.7,
-                "open": [
-                    {"names": ["bladetuft_a", "bladetuft_b"], "weight": 24, "count": [1, 4], "sway": 0.3},
-                    {"names": ["midtuft"], "weight": 8, "count": [1, 3], "sway": 0.2},
-                    {"names": ["scrap_a", "scrap_b"], "weight": 14, "count": [1, 3]},
-                    {"names": ["star"], "weight": 3},
-                    {"names": ["pebbles", "flatstone"], "weight": 6, "count": [1, 2]},
-                    {"names": ["ribbonbit"], "weight": 3},
-                    {"names": ["ember"], "weight": 2},
-                ],
-                "under_trees": {"names": ["scrap_a", "midtuft"], "ring": ["bladetuft_a"]},
-                "path_edge": [],
-                "reeds": [],
-                "lilies": [],
-            },
-        },
-        "understory": {"render": "sprite", "prefix": S + "lf_understory_", "types": ["bush_a", "bush_b", "stump"], "density": 0.35},
-        # paper scraps drift down now and then; no butterflies or fireflies: only the lantern glows
-        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0},
-                         "clouds": {"count": 3, "alpha": 0.06, "speed": 5},
-                         "leaves": {"rate": 0.45, "colors": [[0.20, 0.09, 0.07], [0.90, 0.60, 0.30], [1.0, 0.86, 0.54]]}},
+        "portal": {"render": "sprite", "frame": P + "portal_frame@3x.png", "swirl": P + "portal_swirl@3x.png",
+                   "runes": P + "portal_ring@3x.png", "anchor_y": 71, "fps": 3.0, "motes": 0, "halo": False},
+        # white: 1 plain white paper, 0 coloured sheets (both are in the pictures: the shader takes the colour out)
+        "ground": {"render": "paper", "art": P, "index": "res://data/lf_paper.json", "lantern": list(LANTERN), "white": 1.0},
+        "understory": {"render": "none"},
+        # a scrap of paper comes away from a tree now and then
+        "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0},
+                         "leaves": {"rate": 0.3, "dabs": True, "colors": [[0.96, 0.84, 0.80], [0.86, 0.68, 0.72], [1.0, 0.90, 0.76]]}},
         "tree": {"render": "sprite", "sway": 0.12, "variants": tree_variants(NEAR + MID + FAR)},
         "near": {"render": "sprite", "sway": 0.10, "variants": tree_variants(NEAR)},
         "mid": {"render": "sprite", "sway": 0.12, "variants": tree_variants(MID)},
         "far": {"render": "sprite", "sway": 0.14, "variants": tree_variants(FAR)},
-        "great_tree": {"render": "sprite", "sway": 0.08, "variants": tree_variants(["great_near", "great_mid"])},
-        "water": {"render": "sprite", "tile": S + "lf_pool.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "lf_pool.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "lf_pool.png", "world_tile": 64},
-        "building": {"render": "sprite", "wall": S + "lf_face.png", "roof": S + "lf_face.png", "slope": S + "lf_face.png"},
-        "props": {"extra_types": PROP_TYPES},
-        "prop_lights": {"lf_great_lantern": {"radius": 150, "y": -26, "alpha": 0.42},
-                        "lf_lantern_post": {"radius": 30, "y": -22, "alpha": 0.40},
-                        "lf_cutout_tower": {"radius": 18, "y": -30, "alpha": 0.25},
-                        "lf_cart": {"radius": 26, "y": -14, "alpha": 0.30}},
+        "great_tree": {"render": "sprite", "sway": 0.06, "variants": tree_variants(["great_a", "great_b"])},
+        "building": {"screen": P + "screen@3x.png", "screen_foot": [260, 224]},
+        "props": {"prefix": P + "prop_", "extra_types": PROP_TYPES + ["paper_bird"]},
     },
-    "daycycle": {"enabled": True, "period_sec": 900, "loop": True, "hold": 0.4, "stops": [
-        {"t": 0.0, "tint": [1.0, 0.92, 0.78], "vignette": [0.30, 0.10, 0.04], "vstrength": 0.34},
-        {"t": 1.0, "tint": [1.0, 0.84, 0.66], "vignette": [0.30, 0.08, 0.04], "vstrength": 0.46},
-    ]},
 }
 
 ATMOSPHERE = {
-    "day_tint": [1.0, 0.88, 0.70],
-    "vignette": {"strength": 0.40, "color": [0.30, 0.09, 0.03]},
+    "day_tint": [1.0, 1.0, 1.0],
+    "vignette": {"strength": 0.30, "color": [0.07, 0.03, 0.12]},
     "wind": {"strength": 0.5, "speed": 0.45},
-    "pollen": {"amount": 24, "color": [1.0, 0.82, 0.46]},
+    "pollen": {"amount": 20, "color": [1.0, 0.88, 0.64], "picture": P + "mote@3x.png", "min": 0.5, "max": 1.1},   # dust in the light
     "glow": {"pulse_speed": 0.6},
-    "region_tint_alpha": 0.06,
+    "region_tint_alpha": 0.0,
     "grass": {"max": 0},
 }
 
-HEADER = ("LANTERNFOLD - a shadow-puppet world. A walk-and-wonder world cut from paper: flat, layered silhouettes against a warm "
-          "amber sky, all lit by one great lantern at the north end, which throws a shadow of whatever stands before it onto a "
+HEADER = ("LANTERNFOLD - a shadow-puppet world. A walk-and-wonder world of plain white paper, all lit by one great lantern at the "
+          "north end, which throws every shadow there is, and one of whatever stands before it onto a "
           "cliff-face screen (ShadowScreenView, spec 'view': 'shadow_screen'). Nine regions: Paper Landing (where you arrive), "
           "Long Shadow, Moon Hill, Marionette Lane, Cutout Village, Reed Pools, Far Wood, Near Wood and the Footlights (the "
-          "stage). It RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): its own paper terrain + litter "
-          "atlas, trees in three depths (tree entries [x, y, kind]: far/mid/near), an ink pool, cut-out props, one great "
-          "lantern that glows. Its secret is a mural with a bird missing: see the 'secret' block (reveal type 'shadow'). "
-          "Generated by tools/gen_lanternfold_world.py (art: gates-of-elyra/tools/gen_lanternfold.py) - edit that and re-run, "
+          "stage). It RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): a cut-paper floor (PaperGround) "
+          "that keeps the one light, trees in three depths (tree entries [x, y, kind]: far/mid/near) and cut-out props, all lit "
+          "by it (PaperTheatre). Its secret is a mural with a bird missing: see the 'secret' block (reveal type 'shadow'). "
+          "Generated by tools/gen_lanternfold_world.py (art: gates-of-elyra/tools/gen_lanternfold_paper.py) - edit that and re-run, "
           "don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Lanternfold'). reveal.type 'shadow': the great "
@@ -522,6 +483,8 @@ region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "lanternfold",')
+out.append('\t"_chopping_comment": "You fell a tree for wood to make paper, and these are paper already: no axe works here (Server.Harvest).",')
+out.append('\t"chopping": false,')
 # The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
 # (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
 out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["bird"]}, separators=(", ", ": ")))
@@ -531,7 +494,7 @@ out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN
 out.append('\t"music": { "track": "res://assets/music/lanternfold.ogg", "volume_db": -22 },')  # tools/music/scores/lanternfold.score
 out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 34, "rows": 2, "row_gap": 60 },')
 out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": true, "body_radius": 6, "margin": 2 },')
-out.append('\t"ground_color": [0.95, 0.72, 0.42],')
+out.append('\t"ground_color": [0.80, 0.56, 0.56],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))

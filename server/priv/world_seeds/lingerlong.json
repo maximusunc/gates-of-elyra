@@ -3,6 +3,8 @@
 	"world_id": "lingerlong",
 	"intro": "A marble plaza in the sky, where it is always the same late afternoon. Everyone's a little late here. The plaza doesn't mind.",
 	"chopping": false,
+	"shaking": false,
+	"tapping": false,
 	"fishing": false,
 	"regions": [
 		{"id": "the_porch", "min": [-300, 880], "max": [300, 1200], "tint": [0.984, 0.851, 0.749]},

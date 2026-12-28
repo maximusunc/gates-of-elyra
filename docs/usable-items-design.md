@@ -387,7 +387,8 @@ Asked for by the owner (issue #141, then "go ahead and build this", 2026-11-15).
 3. **Chopping.** Stand beside a tree and tap **Use** (or F): you turn to it and swing for 3 seconds (walk off to stop), and it topples with a puff of
    leaves, leaving a stump; **+2 wood**. The stump is shared: everyone in that world sees it, until the tree grows back
    up out of it 5 minutes later. The use button dims when there's no tree in reach. **Not in the Vale or any home**
-   (`"chopping": false`), and only trees that are wood: not Thimblewick's fence pickets (its secret's gaps) or flower
+   (`"chopping": false`; shaking a tree for nuts and tapping it for syrup are settings of their own, `"shaking"` and
+   `"tapping"`, on unless a world says `false`), and only trees that are wood: not Thimblewick's fence pickets (its secret's gaps) or flower
    stalks, not crystal spires, glow-flowers, sweets, stone pillars or giant mushrooms.
 4. **The carpenter.** The stallholder next to the tinker became the carpenter (a stall with planks, a saw and a little
    sample house). Her window shows the wood and coins she asks for against what you have, a **Build my house** button

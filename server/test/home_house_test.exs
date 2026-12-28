@@ -42,7 +42,7 @@ defmodule Server.HomeHouseTest do
   defp house(core), do: Enum.find(core["buildings"] || [], &(&1["view"] == "house"))
 
   test "the home is a place no axe works" do
-    assert core(:none)["chopping"] == false
+    for tool <- ["chopping", "shaking", "tapping"], do: assert(core(:none)[tool] == false)
   end
 
   test "no house: the glade as it was" do

@@ -384,6 +384,31 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   uses the whole model (`mesh_lod_threshold` 0).
 - **Not known yet:** what a crowd there costs on a phone.
 
+## Lanternfold as a paper theatre: THE WHOLE WORLD, live (2026-12-28)
+
+The owner's idea: *everything is paper, the lantern is the only light source and shadows are cast from it.* Of the two trials (coloured
+paper, plain white paper) they chose **white**: only the lantern, the screen, the way home's light, lit windows and living things have a
+colour of their own; everything else is whatever colour the light is there, from cream by the lantern to violet at the edges.
+
+- **One lamp** (`assets/paper_lamp.gdshaderinc`, read by every material there): how its light goes with distance and what is left where
+  it doesn't reach (`ramp.png`), what stands in its way (`vis.png`), and what is cut in its drum (`drum.png`): birds, leaves, moons
+  and stars of light that turn slowly over everything and grow as they go. The small lamps don't shine: they are paper too.
+- **Real shadows** (`tools/paperart/cast.py`): every tree, post, house and tuft throws its own outline away from the lantern, traced ray
+  by ray beforehand: clear through cut-out windows, softer further off. They fall on the things behind too (`tiles.png`, a small picture
+  for each). The ring of trees the server plants round the world is in it (`lanternfold_border.json`). The lantern "hangs" higher for
+  things further away, or the far wood would be all dark.
+- **Whoever walks** throws one live (`PaperTheatre`, `assets/paper_shadow.gdshader`): the same shade as the others, never darkening one twice.
+  Toward the cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret, the plays or
+  where anything stands has changed.
+- **Paper:** crumpled once and smoothed out, so facets catch the low light; sheets with white cut edges; trees are cards with one fold;
+  pools are cut down through two sheets to rows of cut waves that rock.
+- **People are paper puppets**, drawn from their own 3D model as flat pieces pinned at shoulder and hip (`PlayerStudio`'s `"paper"`
+  sheets). Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
+- Art: `tools/gen_lanternfold_paper.py`; how to re-cast the shadows when the layout or a picture changes: `tools/paperart/README.md`.
+- **No axe works here** (the owner: you fell a tree for wood to make paper, and these are paper already). It also keeps the baked
+  shadows true. Trees still give nuts to a picking pole and syrup to a pail: those are settings of their own (`"shaking"`, `"tapping"`).
+- `tools/gen_lanternfold.py` (the pixel art's) is still what makes the world's item icons and `data/lf_cutouts.json`.
+
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 
 One room (the Gallery) is drawn this way, behind the shot script only. The live Ruin is unchanged.

@@ -4077,6 +4077,8 @@
       ]
     }
   ],
+  "shaking": false,
+  "tapping": false,
   "trees": [
     [
       -250,

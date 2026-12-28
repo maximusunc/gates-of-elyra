@@ -10,7 +10,8 @@
 > `LfStage` (`scripts/world/lf_stage.gd`) and the secret's own `MuralGuide`, with a server hook for what is shared or
 > takes and gives things (`server/lib/server/worlds/lanternfold.ex`). Item ids 1180-1186. Layout, words and numbers are
 > the spec's `lanternfold` and `hangout` blocks, written by `tools/gen_lanternfold_world.py` ("LIVING BY THE LANTERN"); art
-> in `gates-of-elyra/tools/pixelart/lanternfold.py`, baked by `gen_lanternfold.py`. Shots in `shots/lanternfold/`.
+> is paper (`gates-of-elyra/tools/gen_lanternfold_paper.py`; see "Lanternfold as a paper theatre" in
+> `docs/world-mediums-design.md`), the item icons and cut-outs `gen_lanternfold.py`. Shots in `shots/lanternfold/`.
 >
 > **Tonight's bill.** While the bird is missing, the painted notice by the stage says the theatre opens when the flock is
 > whole. Once it is (your own mural, from the secret), there is a play every UTC day, in turn: *The Fox Who Borrowed the
@@ -77,4 +78,4 @@
 > `tests/smoke_lanternfold_living.gd` (every piece through the real scene, plus the director's cost a frame),
 > `server/test/lanternfold_living_test.exs` (the seed, the projection's vectors, keeping and the join, cutting, holding up,
 > the bill's payout), and `smoke_lanternfold` for the secret, untouched. Look with
-> `tests/shot_lanternfold.gd -- <dir> bill played kept slide meet cart`.
+> `tests/shot_lanternfold.gd -- <dir> bill played kept slide meet cart bird`.

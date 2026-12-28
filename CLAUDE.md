@@ -117,7 +117,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > **Home building (2026-11):** chop wood, then have a house built at home (docs/usable-items-design.md, "Home
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
-> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin or homes (`"chopping": false`),
+> and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin, Lanternfold or homes (`"chopping": false`; shaking for nuts and tapping for syrup are their own, `"shaking"` / `"tapping"`),
 > and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
 > `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
@@ -829,6 +829,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > lights as the world has them now (`LitHalls`, `LitRoom`, `assets/ruin_light/`; made by `tools/ruin3d/`), over the pixel Ruin, which runs on
 > underneath and is the fallback. You are your own 3D model, lit by the room (`LitFigure`, from a "lit" sheet by `PlayerSheets`). Developer
 > mode's menu shows the pixel one. Look with `tests/shot_lit_ruin.gd`.
+> **Lanternfold is a paper theatre with one lamp:** everything is plain white paper, and the great lantern is the only light, so all colour is its light
+> (`assets/paper_lamp.gdshaderinc`, read by every material there; kept colour: the lantern, the screen, the portal's light, windows, living things).
+> Shadows of what stands are baked (`tools/paperart/cast.py`): **move anything there, or change a tree's picture, and they must be dumped and cast again**
+> (`tools/paperart/README.md`). Whoever walks throws one live and is a paper puppet (`PaperTheatre`); floor `PaperGround` (`ground` render `"paper"`).
+> `@3x` art in `assets/sprites/paper/`, from `tools/gen_lanternfold_paper.py`. Look with `tests/shot_lanternfold.gd`.
 > **Thimblewick is an ant's eye, in live 3D:** the spec's `view.solid` makes `PerspectiveView` hand its drawing to `AntGarden`
 > (`scripts/presentation/ant3d/`): real 3D plants, props and people round you, made as you walk, lit by one sun with no engine lights, seen through
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
@@ -852,9 +857,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > - Tests: `smoke_bazaar` (run with `--fixed-fps 60`), `smoke_bazaar_living`, `smoke_shops`, `smoke_furnish`, `smoke_food`, `smoke_play_items`,
 >   `smoke_land_tools`, ...; `tests/e2e_bazaar.gd` goes round every shop on a real dev server.
 
-> **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): flat paper-cut silhouettes (trees in three depths,
-> pale far to near-black) on warm paper under an amber sky, all lit by **one great lantern** at the north end, in front
-> of a pale cliff-face **screen**. Reached through the Gateway (featured). Everything standing in the lantern's light
+> **Lanternfold (2026-11):** a **shadow-puppet world** (3200x2400): a theatre cut from plain white paper,
+> all lit by **one great lantern** at the north end, in front of a glowing cliff-face **screen**. Reached through the Gateway (featured). Everything standing in the lantern's light
 > throws a real projected shadow on the screen (pure `ShadowCast`: scale `D/d`, slides with the thing, feet on the face's
 > foot): you, your companion, and every friend's pair. **Secret:** a mural of a flock of birds with one missing, in flight.
 > You choose your companion's FORM and **tap the lit ground** to stand it there; its shadow is its current form's sprite
@@ -863,8 +867,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > settles onto the spot). The gap glows as a shadow nears it; then a door in the cliff opens on a paper bird. New reveal
 > type `shadow` (server: "this world, standing at it"). `ShadowDirector` (`mechanics/`) places the companion (a Call ends
 > it, a Pet is enjoyed, form drift held off), points at the gap by bond, and lifts the camera toward the mural;
-> `ShadowScreenView` is a `BuildingView` (`"view": "shadow_screen"`). Art: `gates-of-elyra/tools/gen_lanternfold.py` over
-> `tools/pixelart/lanternfold.py`; layout, lore and the secret: `tools/gen_lanternfold_world.py`. Every finer choice is
+> `ShadowScreenView` is a `BuildingView` (`"view": "shadow_screen"`). Art: `gates-of-elyra/tools/gen_lanternfold_paper.py` over
+> `tools/paperart/`; layout, lore and the secret: `tools/gen_lanternfold_world.py`. Every finer choice is
 > listed, open for review, in `docs/home-world-and-secrets-design.md` ("Lanternfold").
 
 > **Stillglass (2026-11):** **a mirror lake** (3400x2600): a perfectly flat lake of silver leaf, teal willows and amber

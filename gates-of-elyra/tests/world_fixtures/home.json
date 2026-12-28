@@ -835,5 +835,6 @@
       205
     ]
   ],
-  "world_id": "home"
+  "world_id": "home",
+  "tapping": false
 }

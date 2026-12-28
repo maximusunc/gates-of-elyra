@@ -17,6 +17,8 @@ extends Node
 ## colours and drawn face, in the proportions of their own style; its bottom half, which way each bit of them faces, seen by a
 ## second camera (_turn_vp). LitFigure lights them from those.
 ##
+## A PAPER sheet ("paper" for a style: Lanternfold) is a jointed puppet: the same parts as flat cut pieces, pinned at the joints.
+##
 ## A viewport (an offscreen picture) draws only when asked to. Godot draws the ones inside another first, and the rest in the
 ## order they were made; the strip is made before any sheet, so a whole shot is done within the frame that asked for it and
 ## nothing is ever read back to the CPU.
@@ -45,6 +47,9 @@ const INK := Color("#141014")
 const DARK_TO := Color("#3b2647")
 const LIGHT_TO := Color("#fff4d8")
 const PAPER := Color("#b9ab96")
+const CARD := Color("#2b1626")            # a paper puppet's backing
+const PAPER_DARK := Color("#7a4a78")      # what black paper looks like with a lantern behind it
+const PIN_UNDER := {"upper_arm": 0.03, "thigh": 0.10}      # how far along each limb its pin is
 
 var _live: Dictionary                # data/rig3d/player.json, "sheets"
 var _tones: Dictionary               # ...and "tones": the Pixel style's parts
@@ -93,6 +98,7 @@ class Ink extends RefCounted:
 	var name := ""
 	var pixel := false
 	var lit := false
+	var paper := false
 	var head_k := 1.0
 	var high_k := 1.0
 	var fill := PackedVector4Array()
@@ -188,7 +194,8 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 	var k := Ink.new()
 	k.look = look
 	k.lit = style_name == "lit"
-	if k.lit:
+	k.paper = style_name == "paper"
+	if k.lit or k.paper:
 		style_name = String(look.get("style", "soft"))
 		if style_name == "pixel":
 			style_name = "soft"
@@ -210,6 +217,19 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 			k.line[i + 1] = _vec(_mix(Color(k.fill[i + 1].x, k.fill[i + 1].y, k.fill[i + 1].z), DARK_TO, 0.5))
 		k.style["pattern"] = ""
 		k.style["sketch"] = false
+		k.dark = k.fill
+		k.glow = Vector4(1, 1, 1, -1)
+	elif k.paper:      # flat pieces: no shade of their own, no lines, no strokes
+		k.style = k.style.duplicate()
+		k.style["line"] = false
+		k.style["pattern"] = ""
+		k.style["sketch"] = false
+		for i in _names.size():      # (paper is never quite black: light comes through it)
+			var c := Color(k.fill[i + 1].x, k.fill[i + 1].y, k.fill[i + 1].z)
+			c.s = minf(1.0, c.s * 1.14)
+			c.v = minf(1.0, c.v * 1.06)
+			k.fill[i + 1] = _vec(_mix(c, PAPER_DARK, 0.42 * clampf(1.0 - c.get_luminance() / 0.32, 0.0, 1.0)), k.fill[i + 1].w)
+		k.fill[0] = _vec(CARD)
 		k.dark = k.fill
 		k.glow = Vector4(1, 1, 1, -1)
 	return k
@@ -303,6 +323,8 @@ func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport, 
 	else:
 		_paint.set_shader_parameter("side_on", float(facings.find(PlayerSheetPlan.RIGHT)))
 		_place_faces(shot, ink_)
+		if ink_.paper:
+			_paint.set_shader_parameter("pins", _pins(shot))
 		_paint_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_code_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var size := Vector2(shot["size"] * _cell)
@@ -318,6 +340,27 @@ func shoot(ink_: Ink, shot: Dictionary, quad: ColorRect, sheet_vp: SubViewport, 
 		(turned.material as ShaderMaterial).set_shader_parameter("size", size)
 	sheet_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return _hands(shot)
+
+
+## A paper puppet's pins: its shoulders and hips in each picture (texels), how far away, and whether each is on our side.
+func _pins(shot: Dictionary) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	out.resize(PLACES * 4)
+	var shift := _shift(shot)
+	var towards := Vector3(0, sin(_elev), cos(_elev))
+	var at: Array[Vector3] = []
+	for limb: String in ["upper_arm", "thigh"]:
+		for side: String in ["R", "L"]:
+			at.append(_figure.bone(limb + "." + side) * Vector3(0, PIN_UNDER[limb], 0))
+	var facings: PackedInt32Array = shot["facings"]
+	for i in facings.size():
+		var turned := Basis(Vector3.UP, deg_to_rad(PlayerSheetPlan.TURN[facings[i]]))
+		var from := turned * _figure.bone("chest").origin
+		for j in at.size():
+			var p := turned * at[j]
+			var on := _on(p + shift, shot["wide"])
+			out[i * 4 + j] = Vector4(on.x, on.y, 0.0, 1.0 if (p - from).dot(towards) > -0.06 else 0.0)
+	return out
 
 
 func _hands(shot: Dictionary) -> PackedVector2Array:
@@ -572,6 +615,7 @@ func _wear(k: Ink) -> void:
 	var mute := float(st.get("mute", 0.0))
 	_paint.set_shader_parameter("face_inks", PackedVector4Array([_vec(_toned(_mix(skin, DARK_TO, 0.4), mute)), _vec(_toned(_mix(skin, DARK_TO, 0.45), mute)),
 			_vec(_toned(_colour(k.look, "glasses"), mute))]))
+	_paint.set_shader_parameter("paper", 1.0 if k.paper else 0.0)
 	_paint.set_shader_parameter("takes", k.takes)
 	_paint.set_shader_parameter("sewn", _sewn[1 if k.look["kind"] == "robot" else 0])
 	_paint.set_shader_parameter("fill", k.fill)

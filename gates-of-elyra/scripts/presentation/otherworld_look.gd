@@ -90,6 +90,11 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	# Underroot: a `scratch` look redraws the actor in scratchboard. The sheet drawers do it (ScratchLook): the
 	# node only carries the mark. Smooth art, so it is filtered.
 	# Steamhollow: an `ink` look does the same in ink wash.
+	# Lanternfold: people are drawn as paper puppets from their own 3D model (PlayerStudio), not redrawn from a sheet.
+	if look.has("paper") and actor is PlayerView:
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		(actor as PlayerView).set_sheet_style("paper")
+		return
 	for medium in ScratchLook.MEDIUMS:
 		if not look.has(medium):
 			continue
