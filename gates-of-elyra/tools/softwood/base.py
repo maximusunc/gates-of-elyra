@@ -24,13 +24,14 @@ def mesh(v,f,mat=None,smooth=True):
     return o
 def hexf(c): return np.array(lin(c)[:3])
 # ---- cloth-like materials. rgb: linear colour
-def soft(col,sheen=.5,trans=.0,glow=0,bump=None,rough=1.,vary=.10,pat=None):
+def soft(col,sheen=.5,trans=.0,glow=0,bump=None,rough=1.,vary=.10,pat=None,attr=False):
     m=bpy.data.materials.new('soft'); m.use_nodes=True; t=m.node_tree; n=t.nodes; L=t.links.new; p=n['Principled BSDF']; p.inputs['Roughness'].default_value=rough
     c=lin(col) if isinstance(col,str) else (*col,1); m['rgb']=list(c[:3])
     p.inputs['Sheen Weight'].default_value=sheen; p.inputs['Sheen Roughness'].default_value=.6; p.inputs['Sheen Tint'].default_value=tuple(min(1,.5+.5*x**.5) for x in c[:3])+(1,); p.inputs['Specular IOR Level'].default_value=.12
     x=n.new('ShaderNodeTexNoise'); g=n.new('ShaderNodeNewGeometry'); x.inputs['Scale'].default_value=1.6; x.inputs['Detail'].default_value=6; L(g.outputs['Position'],x.inputs['Vector'])
     r=n.new('ShaderNodeMapRange'); L(x.outputs[0],r.inputs[0]); r.inputs[1].default_value=.3; r.inputs[2].default_value=.7; r.inputs[3].default_value=1-vary*1.6; r.inputs[4].default_value=1+vary
     base=n.new('ShaderNodeRGB'); base.outputs[0].default_value=c; src=base.outputs[0]
+    if attr: a=n.new('ShaderNodeAttribute'); a.attribute_name='col'; src=a.outputs['Color']      # (each point's own colour)
     if pat:
         a=n.new('ShaderNodeAttribute'); a.attribute_name='rest'; src=pat(n,L,a.outputs['Vector'],src)
     v=n.new('ShaderNodeVectorMath'); v.operation='SCALE'; L(src,v.inputs[0]); L(r.outputs[0],v.inputs['Scale']); L(v.outputs[0],p.inputs['Base Color'])
@@ -88,6 +89,7 @@ def fibres():
         k=nr.choice(nt,n,p=ar/tot); u,v=nr.random((2,n)); w=u+v>1; u[w],v[w]=1-u[w],1-v[w]; bc=np.stack([1-u-v,u,v],1)[...,None]
         P=(co[tr[k]]*bc).sum(1); N=(no[tr[k]]*bc).sum(1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
         cols=np.array([list(m['rgb']) if m and 'rgb' in m else [.5]*3 for m in [q.material for q in o.material_slots]] or [[.5]*3]); C=cols[np.clip(mi[k],0,len(cols)-1)]*(1+jit*nr.normal(size=(n,1)))+jit*.25*C_(cols,mi,k)*nr.normal(size=(n,3))
+        if 'col' in me.attributes: q=np.empty(len(me.vertices)*4,'f'); me.attributes['col'].data.foreach_get('color',q); C=(q.reshape(-1,4)[tr[k]][...,:3]*bc).sum(1)*(1+jit*nr.normal(size=(n,1)))
         if fleck: q=nr.random(n)<fleck[1]; C[q]=hexf(fleck[0])
         T=nr.normal(size=(n,3)); T-=N*(T*N).sum(1,keepdims=True); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; B=np.cross(N,T)
         ln=(length*nr.uniform(.45,1.2,n))[:,None]; lf=np.clip(nr.normal(lift,.10+.12*(nr.random(n)<.12),n),.02,1.3)[:,None]; cu=(curl*nr.normal(size=n))[:,None]; pts=np.empty((n,K,3)); t=np.linspace(0,1,K)

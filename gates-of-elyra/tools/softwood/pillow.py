@@ -27,22 +27,35 @@ def check(b,f=3.):
     return g
 PAT=[stripes('b9d8b4'),dots('d5e6c4'),check('a9cdb0'),dots('c9bdf0',4.,.17),stripes('9cc4b6',9.)]
 flatfuzz=dict(fuzzy,dens=2600,length=.045)
+# ---- the floor: ONE soft thing, dark and quiet, so whatever is pillow-shaped is a thing and not the ground
+KIND=os.environ.get('GROUND','duvet'); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); Q=2.35      # a square of the quilting
+_nz=[np.random.default_rng(k).random((64,64)) for k in range(6)]
+def vnoise(x,y,k=0):
+    x,y=np.asarray(x,float),np.asarray(y,float); i,j=np.floor(x).astype(int),np.floor(y).astype(int); u,v=x-i,y-j; u,v=u*u*(3-2*u),v*v*(3-2*v); g=lambda a,b:_nz[k][(j+b)%64,(i+a)%64]
+    return (g(0,0)*(1-u)+g(1,0)*u)*(1-v)+(g(0,1)*(1-u)+g(1,1)*u)*v-.5
+def height(X,Y):
+    f=ss(1.75,2.6,np.hypot(X,Y*1.05+.1))*ss(1.5,2.3,np.hypot((X-3.6)*.75,Y-.1))          # flat where the fire's blanket and the garden lie
+    if KIND=='fleece': return (.16*vnoise(X*.45,Y*.45)+.07*vnoise(X*1.1,Y*1.1,1))*f
+    a,b=(X+Y*1.0)/Q,(X-Y*1.0)/Q; da,db=np.abs(a-np.round(a))*Q*.707,np.abs(b-np.round(b))*Q*.707       # how far to the nearest seam each way
+    puff=(np.abs(np.sin(np.pi*a))*np.abs(np.sin(np.pi*b)))**.50; w=lambda d,t,k:np.exp(-d/.20)*(1-np.exp(-d/.03))*vnoise(t*4.6,np.round(t*0)+k,k)
+    return (.50*puff-.36+.15*(w(da,b*Q,2)+w(db,a*Q,3))+.05*vnoise(X*1.3,Y*1.3,1))*f
+flat_at=at
+def at(x,y,z=0): p=flat_at(x,y,z); p.z+=float(height(np.array(p.x),np.array(p.y))); return p
 def ground():
-    """Thrown down any old how: big ones first, smaller ones filling in, each lying a little on its neighbours."""
-    R.prim('box',M('3c6664'),VC*1+Vector((0,0,-1.1)),s=(14,12,.3)); hx,hy=VW/2+1.1,VW*9/32/LS+1.2; got=[]
-    def lay(p,k,z,front):
-        gx,gy=X0+p.x*PX,Y0-p.y*PX*LS; d=math.hypot(gx-250,(gy-790)*1.35); w=MN.noise(Vector((gx/170,gy/120,3)))
-        c=rng.choice(('8f7ba6','a08cb4','83719e','b39cc2')) if d<66 else rng.choice(('4c8a84','5b9891','457f7e','68a49a')) if d<128 else rng.choice(('86b98a','98c794','7db08a','acd2a0')) if w>.05 else rng.choice(('5fa08a','69a994','579684','7bb8a2'))
-        shaggy=front and rng.random()<.20 and d>66; c='fbeed8' if shaggy and rng.random()<.35 else c; pt=rng.choice(PAT) if front and not shaggy and rng.random()<.26 and d>128 else None; lc=[min(255,int(int(c[i:i+2],16)*1.0+38)) for i in (0,2,4)]
-        cushion(('square','square','round')[rng.randrange(3)],c,put(p+Vector((0,0,z)),('Z',rng.uniform(0,360)),('X',rng.uniform(-6,6)),('Y',rng.uniform(-6,6))),(k,k,.60*k),pipe='%02x%02x%02x'%tuple(lc) if front and not shaggy else None,fuzz=dict(shag,cap=75000) if shaggy else flatfuzz,button='e2ecd8' if front and not shaggy and rng.random()<.75 else None,pat=pt)
-    for i in range(-9,10):
-        for j in range(-8,9):
-            p=Vector((VC.x+(i+.5*(j%2))*1.25,VC.y+j*1.1,0))
-            if abs(p.x-VC.x)<hx and abs(p.y-VC.y)<hy: lay(p,1.02,-.52,False)
-    for t in range(9000):                 # scattered, no two too close
-        k=1.12 if t<900 else .92 if t<3500 else .74; p=Vector((VC.x+rng.uniform(-hx,hx),VC.y+rng.uniform(-hy,hy),0))
-        if all((p-q).length>(k+r)*.66 for q,r in got): got.append((p,k))
-    for p,k in got: lay(p,k,-.31*k,True)
+    hx,hy=VW/2+.6,VW*9/32/LS+.7; st=max(.02,VW/W*1.6); nx,ny=int(2*hx/st),int(2*hy/st); X,Y=np.meshgrid(np.linspace(VC.x-hx,VC.x+hx,nx),np.linspace(VC.y-hy,VC.y+hy,ny)); Z=height(X,Y)
+    i=np.arange(nx*ny).reshape(ny,nx); me=bpy.data.meshes.new('g'); q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4).astype('i'); me.vertices.add(nx*ny); me.vertices.foreach_set('co',np.stack([X,Y,Z],-1).astype('f').ravel()); me.loops.add(q.size); me.loops.foreach_set('vertex_index',q.ravel()); me.polygons.add(len(q)); me.polygons.foreach_set('loop_start',np.arange(0,q.size,4,dtype='i')); me.update(calc_edges=True); me.shade_smooth()
+    w=vnoise(X*.21,Y*.26,4)*1.5+vnoise(X*.6,Y*.7,5)*.5; g=ss(-.35,.45,w)[...,None]; C=hexf('356c6c')*(1-g)+hexf('568b70')*g
+    me.attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',np.concatenate([C,np.ones((ny,nx,1))],-1).astype('f').ravel()); me.materials.append(soft('447a70',sheen=.6,vary=.04,bump=(60,.10),attr=True)); o=link(bpy.data.objects.new('g',me))
+    wool(o,**(dict(dens=15000,length=.135,rad=.0019,lift=.62,curl=2.2,jit=.10,cap=2300000) if KIND=='fleece' else dict(dens=5000,length=.030,rad=.0013,lift=.7,curl=1.,jit=.03,cap=900000)))
+    if KIND=='duvet':                    # the quilting: a running stitch down every seam
+        t=M('8fb8ab',sheen=.2); n=int((hx+hy)*2/.17)
+        for s_ in (1,-1):
+            for k in range(-14,15):
+                for v in range(-n,n):
+                    a=[(k*Q/2+(v+e)*.085,s_*(k*Q/2-(v+e)*.085)) for e in (0,.35,.7)]
+                    if abs(a[0][0]-VC.x)<hx and abs(a[0][1]-VC.y)<hy and math.hypot(*a[0])>1.9: tube(t,[(x,y,float(height(np.array(x),np.array(y)))+(.016 if e==1 else .004)) for e,(x,y) in enumerate(a)],.011)
+    # the fire's own blanket, laid on top: lilac, thick, with a cord round it
+    cushion('round','8d7aa8',put(flat_at(250,791,.035)),(2.25,2.0,.24),pipe='d9cdf0',fuzz=dict(flatfuzz,length=.03),pr=.030,pat=None)
 def down(p,k=1.,rz=0,tilt=30):
     """A feather that got out."""
     m=put(p,('Z',rz),('X',tilt)); n=9; pts=[Vector((t*.26*k,0,.05*k*math.sin(t*3))) for t in np.linspace(0,1,n)]; w=M('ffffff',glow=.06); tube(w,[m@q for q in pts],.005*k,.002)
@@ -151,8 +164,8 @@ for q in SPEC['props']:
         elif t=='dz_moss_mound': mound(x,y)
 for x,y,c in ((205,867,'c2b0ee'),(212,873,'dcd3fa'),(156,958,'f0a6c2'),(90,820,'c2b0ee'),(320,868,'dcd3fa'),(440,760,'f0a6c2'),(120,700,'ffc77a'),(330,720,'dcd3fa')): flower(at(x,y,.04),c,.95)
 cap(100,880,.62); cap(117,889,.42)
-for i in range(26): x,y=rng.uniform(60,480),rng.uniform(650,900); down(at(x,y,.10 if i%3 else rng.uniform(.5,1.6)),rng.uniform(.8,1.2),rng.random()*360,rng.uniform(-10,40))
+for i in range(13): x,y=rng.uniform(60,480),rng.uniform(650,900); down(at(x,y,.10 if i%3 else rng.uniform(.5,1.6)),rng.uniform(.8,1.2),rng.random()*360,rng.uniform(-10,40))
 say('SET')
 person(at(232,752),12,'8f5733','e2734a','55649c','f3cdb0',lift=.36,pat=stripes('f3a27c',6.)); person(at(197,826),58,'5b4a86','9a84d8','6a628c','b98362',lift=.36); person(at(322,800),-34,'eebf6c','5fb3bd','86607a','f6d6bc',sit=False,lift=.03,bun='7fd0d8',pat=dots('d9f2f2',5.,.2))
 pal(at(286,768,.02),40,'ea8a45','c96f33','5a3b3a','fff1dc'); pal(at(232,848,.02),62,'9aa1bd','7c84a3','5d6284','f3f4fa',True); say('PEOPLE')
-tubes(); bpy.context.view_layer.update(); fibres(); light_set(); done('pillow.png')
+tubes(); bpy.context.view_layer.update(); fibres(); light_set(); done('pillow_%s.png'%KIND)

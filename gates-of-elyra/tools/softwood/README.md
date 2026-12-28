@@ -9,4 +9,4 @@ Needs Blender's Python module: `pip install bpy numpy pillow scipy OpenEXR`.
 - `felt.py <out> 1920 26`: about 3 minutes. The people and animals are the game's own 3D models, covered in wool.
 - `sew.py <shape>.npz <shape>` for `square round leaf drop tri petal bolster`, into a `sewn/` folder here (or set `SEWN`): two flat pieces
   sewn together and blown up by Blender's cloth simulation, which is where the creases come from. About 20 seconds each, once.
-- `pillow.py <out> 1920 26`: about 4 minutes. The people and animals there are pillow dolls, not the game's models.
+- `pillow.py <out> 1920 22`: about 3 minutes, on the duvet (`GROUND=fleece` for the other floor tried). The people and animals there are pillow dolls, not the game's models.

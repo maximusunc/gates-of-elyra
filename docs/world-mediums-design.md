@@ -40,7 +40,7 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
-## Dozewood: two samples (2026-12-28, NOT decided)
+## Dozewood: pillows (chosen 2026-12-28; the ground being settled)
 
 The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
 Both are the Hollow Fire to the world's own plan, from `gates-of-elyra/tools/softwood/`; pictures in `docs/worlds/shots/dozewood/`. One tree
@@ -52,6 +52,10 @@ south-east of the fire is left out of both, because it hid a log. **Nothing is i
 - **Pillows** (`sample_pillow.jpg`, `sample_pillow_close.jpg`): the ground is cushions thrown down any old how, plain, spotted, striped and shaggy; trees
   are stacks of them, the fire is satin, its steam is stuffing, and feathers have got out. The creases are a real cloth simulation. People
   and animals are pillow dolls, NOT the game's models.
+- **The owner chose pillows**, but not that ground: "with it being small pillows, it makes it very hard to tell what's ground vs everything else."
+  So the floor is now ONE thing: an enormous puffy **duvet**, dark and quiet, quilted in big squares, the fire on a lilac blanket of its own
+  (`sample_duvet.jpg`, `sample_duvet_close.jpg`). The rule it gives the whole world: the ground is one continuous cloth; anything
+  pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark. **Awaiting the owner's yes.**
 - **What the samples don't prove:** both are rendered ahead of time. Scenery could be baked like this (as the Ruin and the Vale are), but players
   are drawn live in any look, so their wool or stuffing would have to be imitated by a shader or built into the model, and may look
   plainer. That's the first thing to try, whichever is chosen. For pillows it also means a puffed-up version of every hairstyle, garment and kind.
