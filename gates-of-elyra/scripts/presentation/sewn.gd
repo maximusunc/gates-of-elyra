@@ -12,6 +12,7 @@ const TX := 3.0                       # texels a game px
 static var ground: PillowGround = null
 static var _index: Dictionary = {}
 static var _pairs: Dictionary = {}
+static var _blank: CanvasTexture = null
 
 
 static func on() -> bool:
@@ -30,7 +31,17 @@ static func named(n: String) -> Texture2D:
 
 
 static func picture(path: String) -> Texture2D:
-	return pair(load(path) as Texture2D) if path != "" and ResourceLoader.exists(path) else null
+	if path != "" and ResourceLoader.exists(path):
+		return pair(load(path) as Texture2D)
+	return _nothing() if path.begins_with(ART) else null
+
+
+## What stands in for a picture that never arrived (a bad connection: the world opens anyway, AssetPacks): there, but nothing to see.
+static func _nothing() -> Texture2D:
+	if _blank == null:
+		_blank = CanvasTexture.new()
+		_blank.diffuse_texture = ImageTexture.create_from_image(Image.create(12, 12, false, Image.FORMAT_RGBA8))
+	return _blank
 
 
 static func pair(t: Texture2D) -> Texture2D:

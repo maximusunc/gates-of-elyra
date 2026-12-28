@@ -20,7 +20,7 @@ static func sheet(tex: Texture2D, cfg: Dictionary) -> Array:
 		_index = WorldData.load_json("res://data/pillow_pals.json")
 	var own: Array = []
 	var name := file.split("_")            # kind, coat[, "poses"]
-	if name.size() >= 2 and _index.has(name[0]) and name[1].is_valid_int():
+	if name.size() >= 2 and _index.has(name[0]) and name[1].is_valid_int() and ResourceLoader.exists(DIR + name[0] + ("_poses.png" if name.size() > 2 else ".png")):
 		var kind: Dictionary = _index[name[0]]
 		var coats: Array = kind["coats"]
 		var posed := name.size() > 2
