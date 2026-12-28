@@ -128,8 +128,12 @@ defmodule Server.Seeds do
     end
   end
 
+  @doc "The token of the demo account every server is seeded with. Nobody plays it, so the dashboard leaves it out."
+  @spec demo_token() :: String.t()
+  def demo_token, do: "demo-token"
+
   defp seed_demo_account do
-    {:ok, demo} = Accounts.resolve_token("demo-token")
+    {:ok, demo} = Accounts.resolve_token(demo_token())
     {:ok, _} = Saves.store(demo.user_id, %{"bond" => 0.5})
     # Top the demo wallet up to a known floor so it can always afford a few things in the bazaar,
     # even on a re-seed of an existing account (resolve_token only gifts a brand-new one).

@@ -89,6 +89,7 @@ class Keeper extends Person:
 	var inside: Node2D            # what they're drawn in while they're in
 	var out_y := 0.0              # south of this they're out among everyone
 	var walking: Texture2D
+	var walks := true             # (false if their walking pictures never arrived: they stay in, with the board up)
 	var board: Board
 	var out := false
 	var doing := "in"
@@ -259,6 +260,7 @@ func _add_keepers(inside: Node2D, over: Node2D, terrace: int) -> void:
 			continue
 		var k := _person(Keeper.new(), "keepers.png") as Keeper
 		k.shop = String(c["shop"])
+		k.walks = ResourceLoader.exists(_walk_sheet(k))
 		_named[k.shop] = k
 		k.row = i
 		k.home = WorldData.to_vec2(c["at"])
@@ -411,6 +413,9 @@ func _keep(k: Keeper, ms: int, ease_by: float) -> void:
 			k.board.show_at(0.0, 0.0)
 		_:
 			k.board.show_at(1.0, 0.0)
+			if not k.walks:
+				_stand(k, 0)
+				return
 			if k.walking == null:
 				var path := _walk_sheet(k)
 				var loading := ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS

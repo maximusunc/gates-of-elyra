@@ -17,7 +17,7 @@ def art(*names):
 
 class PlanTests(unittest.TestCase):
     def plan(self, seen, pins=()):
-        return bp.plan(seen, CONFIG, list(pins))
+        return bp.plan(seen, CONFIG, list(pins), {}, lambda path: 0)
 
     def test_what_only_one_other_world_loads_becomes_its_pack(self):
         packs, worlds = self.plan({"vale": art("grass"), "noct": art("grass", "glow", "moss")})

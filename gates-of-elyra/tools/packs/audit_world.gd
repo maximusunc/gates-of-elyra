@@ -4,18 +4,23 @@ extends SceneTree
 ## each world really uses. The world is built exactly as the smoke tests build it (server-less, from
 ## its spec JSON), so what's logged is what a player standing in it would load.
 ##
-##   godot --headless --verbose --path gates-of-elyra --script res://tools/packs/audit_world.gd -- <spec.json> <world_id> [http://host:port/ | pack.pck ...]
+##   godot --headless --verbose --path gates-of-elyra --script res://tools/packs/audit_world.gd -- <spec.json> <world_id> [http://host:port/ | pack.pck | res://file ...]
 ##
 ## Extra arguments say how to get the world's packs, for the build's second pass over the EXPORTED
 ## base (which doesn't contain them): a `http://...` argument runs the real client path, AssetPacks.prepare(),
 ## against a local server (ask which packs, download, verify, mount); any other argument is a .pck to mount
 ## directly. The build checks the packed run loads exactly the same art as the source project did: if a
 ## pack were missing something, the renderers would silently fall back to a plainer look, and this is
-## the check that would notice.
+## the check that would notice. A `res://...` argument is a file that must be there once the packs are, whether or not
+## this run comes to load it (packs.json's "listed" art); one that isn't is printed as LISTED_MISSING.
 ##
 ## Presentation-only tooling; nothing in the game runs this.
 
 const FRAMES := 40
+## The world's clock is held here (2026-12-27 15:00 UTC) for the whole of every run. Some art only comes in at certain times (a
+## Bazaar keeper out on an errand, a day's visitor), so with the clock running, the two passes could each see
+## something the other didn't. Any time does, so long as it's the same; what it doesn't show stays in the base.
+const HELD_MS := 1798383600000
 
 var _world: Node
 var _frames := 0
@@ -33,11 +38,12 @@ func _process(_delta: float) -> bool:
 		return false
 	if not _ready_to_build:
 		return false
+	var net := root.get_node("/root/Net")
+	net._clock_offset_ms += float(HELD_MS - net.server_unix_ms())
 	_frames += 1
 	if _world == null:
 		var args := OS.get_cmdline_user_args()
 		var router := root.get_node("/root/WorldRouter")
-		var net := root.get_node("/root/Net")
 		net.prime_world_spec(args[1], WorldData.load_json(args[0]))
 		router.current_world = args[1]
 		router.arrival_portal_id = ""
@@ -58,6 +64,8 @@ func _prepare() -> void:
 		_failed = true
 		return
 	for extra in args.slice(2):
+		if extra.begins_with("res://"):
+			continue
 		if extra.begins_with("http"):
 			var packs := root.get_node("/root/AssetPacks")
 			packs.enabled = true
@@ -72,4 +80,7 @@ func _prepare() -> void:
 			push_error("cannot mount %s" % extra)
 			_failed = true
 			return
+	for extra in args.slice(2):
+		if extra.begins_with("res://") and not ResourceLoader.exists(extra) and not FileAccess.file_exists(extra):
+			print("LISTED_MISSING ", extra)
 	_ready_to_build = true

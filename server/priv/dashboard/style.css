@@ -1,0 +1,129 @@
+/* The game's Sea Glass colours, for reading: one accent, everything else in ink. */
+:root {
+  color-scheme: light;
+  --page: #f3f7f7;
+  --surface: #ffffff;
+  --ink: #14262e;
+  --quiet: #55696f;
+  --line: #e0e8e8;
+  --axis: #b9c7c8;
+  --accent: #008c80;
+  --track: #d3e9e6;
+  --here: #0aac23;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0c181e;
+    --surface: #13232b;
+    --ink: #e6f1ef;
+    --quiet: #9ab0b3;
+    --line: #22363f;
+    --axis: #3c545d;
+    --accent: #1fa899;
+    --track: #1c3f43;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 20px 20px 60px;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[hidden] { display: none !important; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
+h1 { margin: 0; font-size: 20px; }
+h2 { margin: 0; font-size: 17px; }
+p, dl, dd, ul, figure { margin: 0; padding: 0; }
+.quiet { color: var(--quiet); }
+.note { margin-top: 8px; font-size: 13px; }
+.problem { color: var(--ink); font-weight: 600; }
+section { margin-top: 28px; }
+
+.top { display: grid; grid-template-columns: minmax(220px, 1fr) 3fr; gap: 12px; margin-top: 16px; }
+.hero, .tiles > div, .scroll, figure { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.hero { padding: 16px 18px; }
+.label, .tiles dt { color: var(--quiet); font-size: 13px; }
+.figure { font-size: 52px; font-weight: 650; line-height: 1.1; }
+.hero ul { list-style: none; margin-top: 8px; font-size: 14px; max-height: 130px; overflow-y: auto; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tiles > div { padding: 14px 16px; }
+.tiles dd { font-size: 25px; font-weight: 600; }
+.tiles dd.sub { font-size: 13px; font-weight: 400; color: var(--quiet); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+input, select, button { font: inherit; color: inherit; }
+input, select, .controls button { background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 10px; }
+.controls button { cursor: pointer; }
+.controls button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.scroll { overflow-x: auto; }
+.short { max-height: 320px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 14px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+tbody tr:last-child > * { border-bottom: 0; }
+th { font-weight: 500; font-size: 13px; color: var(--quiet); }
+th:first-child, td:first-child, .left { text-align: left; }
+tbody th { font-size: inherit; font-weight: 600; color: var(--ink); position: sticky; left: 0; background: var(--surface); }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+th[aria-sort] { color: var(--ink); font-weight: 600; }
+.name { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px; }
+.name:hover { text-decoration-color: var(--accent); }
+.name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--here); }
+.meter { display: inline-block; vertical-align: middle; width: 56px; height: 6px; margin-right: 8px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.percent { display: inline-block; min-width: 2.7em; }
+.spent { width: 40%; min-width: 220px; }
+.spent div { display: flex; align-items: center; gap: 8px; }
+.spent i { display: block; height: 12px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 1px; }
+.empty { text-align: left; color: var(--quiet); }
+
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.charts figure:first-child { grid-column: 1 / -1; }
+figure { padding: 14px 16px 10px; min-width: 0; }
+figcaption { font-weight: 600; }
+figure p { font-size: 13px; }
+.chart { height: 190px; margin-top: 6px; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart text { fill: var(--quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); }
+.chart .base { stroke: var(--axis); }
+.chart .column { fill: var(--accent); }
+.chart .slot { fill: transparent; }
+.chart g:hover .column, .chart g.on .column { opacity: 0.75; }
+.chart g:hover .slot, .chart g.on .slot { fill: var(--ink); fill-opacity: 0.05; }
+.chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+details { margin: 12px 0 28px; }
+summary { cursor: pointer; color: var(--quiet); }
+details .scroll { margin-top: 8px; }
+#worlds-title { margin-bottom: 10px; }
+
+#tip { position: fixed; z-index: 5; pointer-events: none; padding: 8px 12px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); font-size: 13px; }
+#tip b { font-size: 14px; }
+
+dialog { width: min(560px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 22px 24px 40px; border: 0; border-left: 1px solid var(--line); background: var(--page); color: var(--ink); overflow-y: auto; }
+dialog::backdrop { background: rgb(5 15 20 / 0.45); }
+dialog h2 { font-size: 22px; }
+dialog h3 { margin: 24px 0 8px; font-size: 15px; }
+dialog .bar { align-items: flex-start; }
+dialog .close { background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+dialog .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+dialog .facts dt { color: var(--quiet); font-size: 13px; }
+dialog .facts dd { font-weight: 600; }
+dialog td, dialog th { vertical-align: top; }
+dialog td:nth-child(2):not(:last-child), dialog th:nth-child(2):not(:last-child) { width: 60%; text-align: left; white-space: normal; }
+code { font-size: 12px; user-select: all; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .top, .charts { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  body { padding: 14px 14px 40px; }
+}

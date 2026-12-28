@@ -3,6 +3,7 @@ defmodule Server.LedgerEntry do
   An immutable row in the append-only `economy_ledger`. Every currency or item movement writes one
   (or more, sharing a `correlation_id`) INSIDE the same transaction as the mutation — the audit trail
   for scam reports, dupe investigations, and rollbacks. NEVER `UPDATE` or `DELETE` a ledger row.
+  (One exception: deleting a player from the console, `Server.Admin.delete/2`.)
 
   `from_user`/`to_user` are nullable: a mint (grant/reward) has no `from_user`; a sink (burn) has no
   `to_user`. `asset_ref` is the currency_type or the item_instance_id, per `asset_kind`. The schema's

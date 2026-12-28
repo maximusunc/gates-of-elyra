@@ -1,6 +1,6 @@
 # Convenience wrapper around the common actions. `make help` lists them.
 .DEFAULT_GOAL := help
-.PHONY: help deps run test release docker-build docker-run compose-up compose-down
+.PHONY: help deps run dashboard test release docker-build docker-run compose-up compose-down
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -10,6 +10,9 @@ deps: ## Fetch dependencies
 
 run: ## Run the relay in the foreground (dev): ws://127.0.0.1:4000/ws
 	mix run --no-halt
+
+dashboard: ## Run the private stats dashboard in the foreground (dev): http://127.0.0.1:4100
+	SERVER_ROLE=dashboard mix run --no-halt
 
 test: ## Run the test suite
 	mix test
