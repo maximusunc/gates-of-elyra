@@ -384,22 +384,30 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   uses the whole model (`mesh_lod_threshold` 0).
 - **Not known yet:** what a crowd there costs on a phone.
 
-## Lanternfold as a paper theatre: ONE VIEW (2026-12-28, waiting for the owner)
+## Lanternfold as a paper theatre: ONE VIEW, second pass (2026-12-28, waiting for the owner)
+
+The owner likes the idea: *everything is paper, the lantern is the only light source and shadows are cast from it.* The first pass
+didn't show it well (an evenly lit floor, thirty small lamps glowing too, short faint shadows), so the light was rebuilt round that.
 
 The live world is unchanged. The trial is a patch the screenshot tool lays over it: `tests/shot_world.gd -- lanternfold <dir> paper x,y`
-(`tests/lanternfold_paper.json`).
+(`tests/lanternfold_paper.json`; add `white=1` for the plain white paper version).
 
-- **One light.** Everything is thin coloured paper lit from behind by the great lantern: gold beside it, then ember, rose and violet in
-  the far wood (one baked light map, `light.png`, read by every material and by the people).
-- **The floor** (`PaperGround`, `assets/paper_ground.gdshader`): sheets laid in rings round the lantern, scalloped and punched, leaves
-  pressed under them. Edges wander by sines, not by a picture: an 8-bit picture made them jagged.
-- **Shadows** (`PaperTheatre`) run straight away from the lantern: laid once for what stands still, live for whoever walks. Toward the
-  cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret changes.
+- **One lamp** (`assets/paper_lamp.gdshaderinc`, read by every material there): how its light goes with distance and what is left where
+  it doesn't reach (`ramp.png`), what stands in its way (`vis.png`), and what is cut in its drum (`drum.png`): birds, leaves, moons
+  and stars of light that turn slowly over everything and grow as they go. The small lamps no longer shine: they are paper too.
+- **Real shadows** (`tools/paperart/cast.py`): every tree, post, house and tuft throws its own outline away from the lantern, traced ray
+  by ray beforehand: coloured through leaves, clear through cut-out windows, softer further off. They fall on the things behind too
+  (`tiles.png`, a small picture for each). The lantern "hangs" higher for things further away, or the far wood would be all dark.
+- **Whoever walks** throws one live (`PaperTheatre`, `assets/paper_shadow.gdshader`): the same shade as the others, never darkening one twice.
+  Toward the cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret changes.
+- **Paper:** crumpled once and smoothed out, so facets catch the low light; sheets with white cut edges; trees are cards with one fold.
 - **People are paper puppets**, drawn from their own 3D model as flat pieces pinned at shoulder and hip (`PlayerStudio`'s `"paper"`
-  sheets), not a filter over a sheet. Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
-- Art: `tools/gen_lanternfold_paper.py` over `tools/paperart/`.
+  sheets). Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
+- Art: `tools/gen_lanternfold_paper.py`. **The shadows are worked out from where things stand:** if the layout changes, write that down
+  again (`shot_world.gd ... paper dump=<file>` into `tools/paperart/lanternfold_stands.json`) and run it with `cast`.
 - **Still pixel art in the trial:** the portal, the cart, the moon, puppet sticks, scraps to pick up, floating motes, ponds, the plays
-  and slides. Not measured yet: what it costs a phone.
+  and slides. Not measured yet: what it costs a phone (each standing thing has its own material now).
+- **To choose:** coloured paper, or plain white paper where only the lantern, the screen and living things have colour.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

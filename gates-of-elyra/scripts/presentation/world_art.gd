@@ -791,23 +791,12 @@ func _build_thread_ground(data: Dictionary) -> void:
 		"clear": data.get("understory_clear", []) })
 
 
-## The cut-paper floor (Lanternfold) draws the sheets and the small things standing on them; the shadows are PaperTheatre's.
-func _build_paper_ground(data: Dictionary) -> void:
-	var clear: Array = []
-	for p in data.get("props", []):
-		clear.append([WorldData.to_vec2(p["position"]), 20.0])
-	for p in data.get("portals", []):
-		clear.append([WorldData.to_vec2(p["position"]), 40.0])
-	for p in _ponds:
-		clear.append([p["center"], float(p["radius"]) + 10.0])
-	for b in data.get("buildings", []):
-		var r: Array = b["rect"]
-		for i in 9:
-			clear.append([Vector2(float(r[0]) + float(r[2]) * i / 8.0, float(r[1]) + float(r[3])), 44.0])
+## The cut-paper floor (Lanternfold) draws the sheets and the small things standing on them, and keeps the one light.
+func _build_paper_ground() -> void:
 	_paper = PaperGround.new()
 	_paper.name = "PaperGround"
 	add_child(_paper)
-	_paper.build(_bounds, _style, { "clear": clear })
+	_paper.build(_bounds, _style)
 
 
 func _build_pixel_ground(data: Dictionary) -> void:
@@ -900,7 +889,7 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		_build_thread_ground(data)
 		return
 	if PaperGround.wanted(_style):
-		_build_paper_ground(data)
+		_build_paper_ground()
 		return
 	if InkGround.wanted(_style):
 		_build_ink_ground(data)

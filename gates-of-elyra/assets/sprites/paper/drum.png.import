@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wtjkkkdoogse"
-path="res://.godot/imported/light.png-4ebd1b8e400f59939567835c41c1d53e.ctex"
+uid="uid://d4cpde8wbnd2g"
+path="res://.godot/imported/drum.png-351688eead644a254a0e0a36dab406c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/paper/light.png"
-dest_files=["res://.godot/imported/light.png-4ebd1b8e400f59939567835c41c1d53e.ctex"]
+source_file="res://assets/sprites/paper/drum.png"
+dest_files=["res://.godot/imported/drum.png-351688eead644a254a0e0a36dab406c8.ctex"]
 
 [params]
 

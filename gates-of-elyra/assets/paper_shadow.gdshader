@@ -1,20 +1,26 @@
 shader_type canvas_item;
 render_mode unshaded, blend_mul;
-// A shadow lying along Lanternfold's paper floor: only the shape of whatever is drawn, deepest at the foot and thinning as it goes
-// (COLOR's alpha for the ones laid once, `reach` for somebody who walks). Multiplied over the floor, so its colour shows through.
+// The shadow of somebody walking in Lanternfold: their shape laid along the floor, away from the lantern. It takes away exactly the
+// light that would have come (paper_lamp.gdshaderinc), so it is the same shade as every other shadow there and can't darken one twice.
+#include "res://assets/paper_lamp.gdshaderinc"
 
-uniform vec3 shade = vec3(0.40, 0.22, 0.42);
-uniform float reach = 0.0;        // px of the shape's own height over which it thins; 0: by COLOR
+uniform float reach = 22.0;       // px of the shape's own height over which its edge goes soft
 uniform float stop_y = -100000.0; // nothing north of here (the cliff's foot: there it climbs the cliff instead)
-varying float thin;
-varying float at_y;
+varying vec2 at;
+varying float up;
 
 void vertex() {
-	thin = reach > 0.0 ? clamp(1.0 + VERTEX.y / reach, 0.0, 1.0) : 1.0;
-	at_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+	up = -VERTEX.y;
+	at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
 void fragment() {
-	float a = COLOR.a * (reach > 0.0 ? 0.30 + 0.70 * thin : 1.0) * step(stop_y, at_y);
-	COLOR = vec4(mix(vec3(1.0), shade, a), 1.0);
+	vec2 px = TEXTURE_PIXEL_SIZE * clamp(up / reach, 0.0, 2.2) * 1.1;
+	float a = texture(TEXTURE, UV).a * 0.36;
+	a += (texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a + texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a) * 0.16;
+	a *= step(stop_y, at.y) * COLOR.a;
+	float d = seen_from_lamp(at).z;
+	vec3 dark = in_the_dark(d);
+	vec3 l = lamp(at, d) * reaches(at);
+	COLOR = vec4(mix(vec3(1.0), (dark + l * 0.10) / (dark + l), a), 1.0);
 }

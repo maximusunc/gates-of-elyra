@@ -129,7 +129,7 @@ func configure(data: Dictionary) -> void:
 		_theatre.setup(kit, paper, float(_face.get("base_y", -INF)))
 		if _screen != null:
 			_screen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			_screen.material = paper.material_for("stands")
+			_screen.material = paper.material_for("stage")
 
 
 func _load_outlines(path: String) -> Dictionary:

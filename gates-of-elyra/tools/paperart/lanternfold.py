@@ -170,7 +170,7 @@ def tree(name):
 
 def great_lantern():
     """The lantern everything is lit by: a tall drum of oiled paper in a cut-card frame, with stars and birds cut round it."""
-    z = .74
+    z = 1.12
     w, h = 76, 120 + 8 / z
     s = Stack(w, h, 77, z)
     cx, foot = w / 2, 120
@@ -211,9 +211,7 @@ def lantern_post():
     cx, foot = w / 2, h - 8
     s.card(s.mask([(cx - 1.2, 22), (cx + 1.2, 22), (cx + 1.6, foot), (cx - 1.6, foot)], [(cx - 5.5, foot + 1.6), (cx, foot - 3), (cx + 5.5, foot + 1.6)]))
     b = s.mask(scallops(cx, 15, 7.6, 9., 12, .05))
-    s.lay(b, (1., .86, .50), 0)
-    hot = np.exp(-(((s.x - cx) / 4.4) ** 2 + ((s.y - 16) / 5.6) ** 2))
-    s.glow(b * hot, (.1, .2, .36))
+    s.lay(b, "cream", 0, 1.2)                 # (never lit: nothing shines here but the great lantern)
     s.card(s.mask(*[s.stroke(bend(cx + q * 2, 6.4, cx + q * 2, 23.6, -q * .33), .7, .7) for q in (-1, 0, 1)], [(cx - 4, 7.4), (cx - 1.6, 4), (cx + 1.6, 4), (cx + 4, 7.4)],
                   [(cx - 4, 22.6), (cx + 4, 22.6), (cx + 2.4, 25), (cx - 2.4, 25)]), (.26, .10, .07), .4)
     return s
@@ -469,59 +467,114 @@ def bit(name):
     return s
 
 
-def ground_tile(n=512):
-    """What the floor's shader reads, all of it tiling. R: leaves pressed under the sheet, soft with depth. G: the paper's fibres.
-    B: slow noise."""
-    g = np.random.default_rng(7)
-    im = Image.new("L", (n * 3, n * 3), 0)
-    d = ImageDraw.Draw(im)
-    for _ in range(46):
-        x, y, a, q = g.uniform(0, n), g.uniform(0, n), g.uniform(0, 6.28), g.uniform(.7, 1.3)
-        cut = []
-        kind = g.integers(0, 3)
-        if kind == 0:
-            line = bend(x, y, x + np.cos(a) * 110 * q, y + np.sin(a) * 110 * q, g.uniform(-.2, .2))
-            for j in range(1, 14, 2):
-                for sd in (-1, 1):
-                    cut.append(leaf(line[j][0], line[j][1], a + sd * .9, 40 * q * (1.1 - j / 16), 14 * q))
-        elif kind == 1:
-            cut = [leaf(x, y, a + i * PI / 4, 44 * q, 20 * q) for i in range(8)]
-        else:
-            cut = [leaf(x + g.uniform(-30, 30), y + g.uniform(-30, 30), g.uniform(0, 6.28), 46 * q, 19 * q) for _ in range(3)]
-        for ox in (0, n, 2 * n):
-            for oy in (0, n, 2 * n):
-                for c in cut:
-                    d.polygon([(p + ox, r + oy) for p, r in c], fill=255)
-    R = ndi.gaussian_filter(np.asarray(im) / 255., 1.1)[n:2 * n, n:2 * n]
-    F = .5 + .11 * noise((n, n), (1.6, 9), 1) + .11 * noise((n, n), (9, 1.6), 2) + .06 * noise((n, n), (1.2, 1.2), 3)
-    B = .5 + .20 * noise((n, n), (n * .16, n * .16), 4) + .03 * noise((n, n), (n * .05, n * .05), 5)
-    return Image.fromarray((np.clip(np.dstack([R, F, B]), 0, 1) * 255 + .5).astype(np.uint8), "RGB")
-
-
-# how the lantern's light goes, by how far it has come (px): gold beside it, ember, rose, then the blue of the far wood
-FALL = ((0, (1.12, 1.02, .80)), (170, (1.13, .95, .60)), (380, (1.12, .80, .42)), (640, (1.08, .61, .36)), (950, (.95, .45, .38)),
-        (1350, (.76, .36, .46)), (1800, (.56, .34, .56)), (2300, (.41, .34, .62)), (3200, (.28, .29, .56)))
-LIGHT_MAX = 1.4
-
-
-def light(spec, cell=16):
-    """How much light reaches each place, and what colour it is by then: one texel to `cell` px. RGB over LIGHT_MAX."""
+def scatter(spec, seed=1798):
+    """Tufts and flowers, in drifts: [name, x, y], north to south."""
+    r = np.random.default_rng(seed)
     x0, y0 = spec["bounds"]["min"]
     x1, y1 = spec["bounds"]["max"]
-    y, x = np.mgrid[y0:y1:cell, x0:x1:cell] + cell / 2.
-    lx, ly = spec["buildings"][0]["lantern"]
-    d = np.hypot(x - lx, (y - ly) * 1.12)
-    at = [f[0] for f in FALL]
-    out = np.stack([np.interp(d, at, [f[1][i] for f in FALL]) for i in range(3)], -1)
-    for p in spec["props"]:
-        r, c = {"lf_lantern_post": (74, (.42, .27, .10)), "lf_cutout_house": (90, (.40, .24, .08)), "lf_cutout_tower": (90, (.40, .24, .08)),
-                "lf_cart": (80, (.34, .20, .08))}.get(p["type"], (0, None))
-        if r:
-            px, py = p["position"]
-            q = np.exp(-((x - px) ** 2 + ((y - py) * 1.2) ** 2) / (r * r * .5))
-            out += q[..., None] * np.array(c) * np.clip(1.25 - out.mean(-1), 0, 1)[..., None]
-    g = np.random.default_rng(3).uniform(-.5, .5, out.shape)
-    return Image.fromarray(np.clip(out / LIGHT_MAX * 255 + .5 + g * .9, 0, 255).astype(np.uint8), "RGB")
+    step = 30
+    n = ((y1 - y0) // step + 1, (x1 - x0) // step + 1)
+    drift, kind = noise(n, (3.4, 3.4), 5), noise(n, (4.5, 4.5), 6)
+    keep = [(p["position"], 22) for p in spec["props"]] + [(p["position"], 46) for p in spec["portals"]] + [(p["center"], p["radius"] + 10) for p in spec["ponds"]]
+    b = spec["buildings"][0]["rect"]
+    keep += [((b[0] + b[2] * i / 8, b[1] + b[3]), 48) for i in range(9)] + [(spec["buildings"][0]["lantern"], 70)]
+    at, far = np.array([k[0] for k in keep], float), np.array([k[1] for k in keep], float)
+    out = []
+    for j in range(n[0]):
+        for i in range(n[1]):
+            x, y = x0 + (i + r.random()) * step, y0 + (j + r.random()) * step
+            roll, pick, k = r.random(), r.random(), kind[j, i]
+            if roll > .02 + .60 * smooth(.45, 1.7, drift[j, i]) or (np.hypot(at[:, 0] - x, at[:, 1] - y) < far).any():
+                continue
+            if pick < .10:
+                name = "scrap_a" if pick < .05 else "scrap_b"
+            elif pick > .72:
+                name = "flower_a" if k > .4 else "flower_c" if k > -.4 else "flower_b"
+            elif pick > .62:
+                name = "fern_a"
+            else:
+                name = "tuft_a" if k > .2 else "tuft_c" if pick < .4 else "tuft_b"
+            out.append([name, round(x, 1), round(y, 1)])
+    return sorted(out, key=lambda b: b[2])
+
+
+def ground_tile(n=1024):
+    """The floor's paper, all of it tiling: crumpled once and smoothed out again. RG: which way each facet leans. B: fibres."""
+    g = np.random.default_rng(7)
+    H = np.zeros((n, n))
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    wx, wy = noise((n, n), (n * .05, n * .05), 11) * n * .005, noise((n, n), (n * .05, n * .05), 12) * n * .005
+    nx, ny = np.zeros((n, n)), np.zeros((n, n))
+    for count, k in ((26, .60), (90, .42), (300, .20)):            # facets, big to small
+        pts = g.uniform(0, n, (count, 2))
+        all_ = np.concatenate([pts + (a * n, b * n) for a in (-1, 0, 1) for b in (-1, 0, 1)])
+        from scipy.spatial import cKDTree
+        _, who = cKDTree(all_).query(np.stack([(x + wx) % n, (y + wy) % n], -1).reshape(-1, 2), workers=4)
+        lean = g.normal(0, 1, (count, 2))
+        nx += k * ndi.gaussian_filter(lean[who % count, 0].reshape(n, n), 1.3, mode="wrap")
+        ny += k * ndi.gaussian_filter(lean[who % count, 1].reshape(n, n), 1.3, mode="wrap")
+    F = .5 + .11 * noise((n, n), (1.6, 9), 1) + .11 * noise((n, n), (9, 1.6), 2) + .08 * noise((n, n), (1.2, 1.2), 3)
+    return Image.fromarray((np.clip(np.dstack([.5 + nx * .2, .5 + ny * .2, F]), 0, 1) * 255 + .5).astype(np.uint8), "RGB")
+
+
+def drum(n=512):
+    """What is cut round the great lantern's drum, tiling both ways: birds, leaves, moons, stars and a fox. Up is away from the
+    lantern. R: 1 where the light comes through, soft at the edge."""
+    q = 2
+    im = Image.new("L", (n * 3 * q, n * 3 * q), 0)
+    d = ImageDraw.Draw(im)
+
+    def put(polys, x, y, k, a=0., holes=()):
+        c, s = np.cos(a), np.sin(a)
+        for fill, group in ((255, polys), (0, holes)):
+            for pts in group:
+                P = np.array(pts, float) * k
+                P = np.stack([P[:, 0] * c - P[:, 1] * s + x, P[:, 0] * s + P[:, 1] * c + y], -1)
+                for ox in range(3):
+                    for oy in range(3):
+                        d.polygon([((u + ox * n) * q, (v + oy * n) * q) for u, v in P], fill=fill)
+    def curve(*pts):
+        """A closed smooth outline through pts."""
+        P = np.array(pts, float)
+        m = len(P)
+        out = []
+        for i in range(m):
+            a, b, c, e = P[i - 1], P[i], P[(i + 1) % m], P[(i + 2) % m]
+            for t in np.linspace(0, 1, 8, endpoint=False):
+                out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3))
+        return out
+    body = curve((-52, 2), (-30, -7), (0, -10), (26, -13), (40, -19), (52, -15), (66, -11), (52, -7), (40, 3), (12, 12), (-20, 9))
+    tail = [(-44, 1), (-86, -14), (-74, 0), (-88, 12)]
+    wing = curve((22, -8), (6, -40), (-24, -72), (-46, -80), (-36, -48), (-26, -20), (-14, -4))
+    wing2 = curve((16, 4), (2, 34), (-22, 58), (-38, 62), (-30, 36), (-16, 10))
+    slit = [leaf(-4 - i * 9, -26 - i * 10, 2.5, 26, 6) for i in range(3)]
+    for x, y, k, a in ((110, 120, .92, -.12), (372, 372, .98, .10)):
+        put([body, tail, wing, wing2], x, y, k, a, slit)
+    put([scallops(0, 0, 52, 52, 40, 0)], 372, 112, 1., 0, [scallops(20, -10, 44, 44, 40, 0)])                    # a moon
+    for x, y, k in ((252, 58, 1.), (478, 226, .8), (238, 226, .62), (36, 250, .8), (250, 462, .7), (500, 470, .9), (470, 30, .5)):
+        put([scallops(0, 0, 24, 24, 5, .58, -PI / 2, 1.)], x, y, k)
+    line = bend(0, 60, 14, -64, .10)                                                                             # a spray of leaves
+    spray = [Stack.stroke(None, line, 5, 2)] + [leaf(line[j][0], line[j][1], -PI / 2 + sd * .9, 46 * (1.15 - j / 18), 17) for j in range(1, 14, 2) for sd in (-1, 1)]
+    put(spray, 128, 366, 1.15, .5)
+    put(spray, 300, 236, .8, -.9)
+    a = np.asarray(im) / 255.
+    a = ndi.gaussian_filter(a, 1.5 * q)[n * q:2 * n * q, n * q:2 * n * q].reshape(n, q, n, q).mean((1, 3))
+    return Image.fromarray((a * 255 + .5).astype(np.uint8), "L")
+
+
+# how the lantern's light goes, by how far it has come (px): gold beside it, ember, rose, then violet in the far wood; and what is
+# left where it doesn't reach, which is only what the paper all about gives back
+FALL = ((0, (.86, .80, .58)), (170, (.90, .78, .47)), (380, (.98, .74, .37)), (640, (1.00, .66, .33)), (950, (1.00, .58, .34)),
+        (1350, (.96, .52, .37)), (1800, (.86, .47, .42)), (2300, (.72, .41, .46)), (3200, (.54, .35, .50)))
+DARK = ((0, (.33, .20, .19)), (380, (.27, .155, .21)), (950, (.205, .125, .235)), (1800, (.160, .125, .275)), (3200, (.140, .130, .300)))
+LIGHT_MAX, REACH = 1.6, 3200
+
+
+def ramp(n=256):
+    """Top row the light, bottom row the dark, by distance from the lantern (REACH px across); over LIGHT_MAX."""
+    x = np.linspace(0, REACH, n)
+    rows = [np.stack([ndi.gaussian_filter1d(np.interp(x, [f[0] for f in t], [f[1][i] for f in t]), 4, mode="nearest") for i in range(3)], -1) for t in (FALL, DARK)]
+    return Image.fromarray((np.clip(np.stack(rows) / LIGHT_MAX, 0, 1) * 255 + .5).astype(np.uint8), "RGB")
 
 
 PROPS = {"lf_great_lantern": great_lantern, "lf_lantern_post": lantern_post, "lf_rock": rock, "lf_signboard": signboard,

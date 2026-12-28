@@ -94,7 +94,7 @@ class Stack:
             thro = thro * (1 - deeper[..., None] * (1 - c) * .75)
         inner = ndi.gaussian_filter(m, K * .22)
         rim = np.clip((1 - inner) * 2.1, 0, 1) * m
-        thro = thro + rim[..., None] * edge * (c * .55 + .45) * (.35 + .65 * behind)
+        thro = thro + rim[..., None] * edge * (c * .30 + .70) * (.45 + .55 * behind)      # (the cut edge is the paper's white core)
         self.t = self.t * (1 - m[..., None]) + thro * m[..., None]
         self.a = np.maximum(self.a, m)
         return m

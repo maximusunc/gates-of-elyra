@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdy5gdugwwi2r"
-path="res://.godot/imported/shadows.png-ad1143027b222064eac95549788af20f.ctex"
+uid="uid://d1blbqj4ifnxg"
+path="res://.godot/imported/tiles.png-a5c7aac821ddc38f6e01ba685edff7eb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/paper/shadows.png"
-dest_files=["res://.godot/imported/shadows.png-ad1143027b222064eac95549788af20f.ctex"]
+source_file="res://assets/sprites/paper/tiles.png"
+dest_files=["res://.godot/imported/tiles.png-a5c7aac821ddc38f6e01ba685edff7eb.ctex"]
 
 [params]
 

@@ -24,6 +24,8 @@ var _at := -1
 var _phase_start := 0
 var _ready_at := 0
 var _zoom := 0.0
+var _dump := ""                # "dump=<file>": write down everything standing in the paper world, for its shadows (gen_lanternfold_paper.py)
+var _white := 0.0
 var _paper := false            # "paper": Lanternfold as cut paper (tests/lanternfold_paper.json laid over it)
 
 
@@ -44,6 +46,12 @@ func _process(_delta: float) -> bool:
 				continue
 			if args[i] == "paper":
 				_paper = true
+				continue
+			if String(args[i]).begins_with("dump="):
+				_dump = String(args[i]).substr(5)
+				continue
+			if String(args[i]).begins_with("white="):      # paper: how far everything's paper is plain white
+				_white = float(String(args[i]).substr(6))
 				continue
 			if args[i] == "still":
 				_still = true
@@ -74,6 +82,19 @@ func _process(_delta: float) -> bool:
 	paused = false
 	if _frames < 120:
 		return false
+	if _frames == 120 and _dump != "":
+		var all: Array = []
+		for n in _world._scenery.get_children():
+			if n.get("canopy_tex") is Texture2D or n.get("tex") is Texture2D:      # (a class named here is loaded before the autoloads)
+				var tex: Texture2D = n.get("canopy_tex") if n.get("canopy_tex") != null else n.get("tex")
+				if tex != null and tex.resource_path.contains("/paper/"):
+					all.append([tex.resource_path.get_file().replace("_canopy", "").replace("@3x.png", "").trim_prefix("prop_"), snappedf(n.position.x, 0.1), snappedf(n.position.y, 0.1)])
+		var f := FileAccess.open(_dump, FileAccess.WRITE)
+		f.store_string(JSON.stringify(all))
+		f.close()
+		print("DUMP ", all.size())
+		quit(0)
+		return true
 	if _frames == 120:
 		if not _keep_ui:
 			for n in ["UI", "DebugOverlay"]:
@@ -127,6 +148,7 @@ func _in_paper(spec: Dictionary) -> void:
 		for v: Dictionary in art["entities"][k]["variants"]:
 			for layer in ["trunk", "canopy"]:
 				v[layer] = String(v[layer]).replace("sprites/lf_great_near", "sprites/lf_near_oak_a").replace("sprites/lf_great_mid", "sprites/lf_mid_oak_a").replace("sprites/lf_", "sprites/paper/").replace(".png", "@3x.png")
+	art["entities"]["ground"]["white"] = _white
 	(spec["atmosphere"] as Dictionary).merge(over["atmosphere"], true)
 	for p: Dictionary in spec["props"]:
 		if p["type"] in over["upright"]:
