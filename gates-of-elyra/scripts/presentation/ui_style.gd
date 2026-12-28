@@ -46,6 +46,25 @@ const DARK_PILL_BG := Color(10.0 / 255.0, 22.0 / 255.0, 34.0 / 255.0, 0.76)
 const DARK_PILL_BORDER := Color(233.0 / 255.0, 241.0 / 255.0, 240.0 / 255.0, 0.28)
 
 
+# ---- sizes: made for a thumb ----
+## The smallest side of anything you tap, in canvas units. The canvas is 360 tall, so on a phone held sideways a unit is
+## about one point (0.92 to 1.08 of one, with and without the browser's bar), and 48 of them keep to the 44 points that
+## Apple and Google both ask for. Everything tappable takes its size from here.
+const TOUCH := 48.0
+## The one big button of a window (Make, Put it on).
+const TOUCH_MAIN := 52.0
+## The type sizes the windows share.
+const TITLE := 17
+const BODY := 12
+const SMALL := 11
+const BUTTON_TEXT := 14
+
+
+## Make sure a button is at least big enough to press (and no narrower than `min_w`).
+static func touchable(b: Control, min_w := TOUCH, min_h := TOUCH) -> void:
+	b.custom_minimum_size = b.custom_minimum_size.max(Vector2(min_w, min_h))
+
+
 # ---- text ----
 static func label(text: String, size: int, color: Color, weight := 400) -> Label:
 	var l := Label.new()
@@ -125,7 +144,7 @@ static func panel_box(radius := 12, margin := 14.0) -> StyleBoxFlat:
 
 # ---- buttons ----
 ## An on-world (HUD) button: deep-blue tile, dark border, hard bottom drop, foam text.
-static func hud_button(b: Button, font_size := 11, weight := 600, radius := 10, pad_h := 12.0, pad_v := 5.0) -> void:
+static func hud_button(b: Button, font_size := BUTTON_TEXT, weight := 600, radius := 10, pad_h := 12.0, pad_v := 5.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, weight, font_size)
 	set_button_text_color(b, INK_SOFT)
@@ -134,7 +153,7 @@ static func hud_button(b: Button, font_size := 11, weight := 600, radius := 10, 
 
 ## The primary-action button (the wardrobe's Equip look): sea-glass fill inside a hard ink
 ## frame whose thick bottom edge is the drop shadow.
-static func gold_button(b: Button, font_size := 10, radius := 8, pad_h := 12.0, pad_v := 7.0) -> void:
+static func gold_button(b: Button, font_size := BUTTON_TEXT, radius := 12, pad_h := 12.0, pad_v := 7.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, 700, font_size)
 	set_button_text_color(b, INK)
@@ -156,11 +175,11 @@ static func gold_button(b: Button, font_size := 10, radius := 8, pad_h := 12.0, 
 	off.bg_color = PILL_BG
 	off.border_color = INK
 	b.add_theme_stylebox_override("disabled", off)
-	b.add_theme_color_override("font_disabled_color", LEGEND_TEXT)
+	b.add_theme_color_override("font_disabled_color", LABEL)
 
 
 ## A quiet pill button (the wardrobe's idle category pill) — secondary actions on panels.
-static func pill_button(b: Button, font_size := 10, weight := 600, radius := 999, pad_h := 12.0, pad_v := 5.0) -> void:
+static func pill_button(b: Button, font_size := BUTTON_TEXT, weight := 600, radius := 12, pad_h := 12.0, pad_v := 5.0) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	set_font(b, weight, font_size)
 	set_button_text_color(b, PILL_TEXT)
@@ -176,3 +195,63 @@ static func pill_button(b: Button, font_size := 10, weight := 600, radius := 999
 	var pressed := sb.duplicate() as StyleBoxFlat
 	pressed.bg_color = PILL_BG.lightened(0.06)
 	set_button_boxes(b, sb, pressed)
+	# Disabled: the same shape, its outline and words dimmed, so it never looks like bare text.
+	var off := sb.duplicate() as StyleBoxFlat
+	off.bg_color = Color(PILL_BG, 0.5)
+	off.border_color = Color(PILL_BORDER, 0.5)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_color_override("font_disabled_color", LEGEND_TEXT)
+
+
+## One of a row of tabs: foam when it's the one showing, quiet otherwise.
+static func tab_button(b: Button, on: bool, font_size := BUTTON_TEXT, pad_h := 12.0) -> void:
+	pill_button(b, font_size, 700, 12, pad_h, 4.0)
+	if not on:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = TAB_ON_BG
+	sb.set_border_width_all(2)
+	sb.border_color = TAB_ON_BG
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	set_button_boxes(b, sb)
+	set_button_text_color(b, TAB_ON_TEXT)
+
+
+## A slider a thumb can take hold of: a deep track, sea glass where it's filled, a big foam knob. The whole of its
+## height is live, so a thumb that lands above or below the track still moves it.
+static func slider(s: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = TOGGLE_TRACK
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 4
+	track.content_margin_bottom = 4
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = ACCENT
+	s.focus_mode = Control.FOCUS_NONE
+	s.custom_minimum_size.y = maxf(s.custom_minimum_size.y, TOUCH)
+	s.add_theme_stylebox_override("slider", track)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill)
+	s.add_theme_icon_override("grabber", _knob_tex())
+	s.add_theme_icon_override("grabber_highlight", _knob_tex())
+
+
+static var _knob: Texture2D = null
+
+
+## The knob: a foam circle in an ink ring, drawn once.
+static func _knob_tex() -> Texture2D:
+	if _knob == null:
+		var n := 26
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var c := Vector2(n, n) * 0.5
+		for y in n:
+			for x in n:
+				var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+				var ink := TEXT if d < n * 0.5 - 2.5 else INK
+				ink.a = clampf(n * 0.5 - d, 0.0, 1.0)
+				img.set_pixel(x, y, ink)
+		_knob = ImageTexture.create_from_image(img)
+	return _knob

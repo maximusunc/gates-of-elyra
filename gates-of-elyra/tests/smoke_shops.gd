@@ -77,11 +77,28 @@ func _process(_delta: float) -> bool:
 		4:
 			var p = _dir._panel
 			_ok(is_instance_valid(p) and "Sit, sit." in p._says.text, "the window opens with the keeper's greeting")
-			_ok(_texts(p).has("Hammer") and _texts(p).has("River stone 3/3"), "it shows what's made, and what to bring")
+			_ok(_texts(p).has("Hammer") and _texts(p).has("River stone") and _texts(p).has("3 of 3"), "it shows what's made, and what to bring")
+			p._tab(true)
+		5:
+			# A tool bought while the bar is full: its slots show, and a tap puts it in one.
+			var p = _dir._panel
+			p._tab(false)
+			_net._dispatch("shop_done", { "shop": "tea", "entry": "hammer", "key": "hammer", "name": "Hammer", "count": 1, "balance": 15 })
+			_net._dispatch("hotbar", { "slots": [10, 2021, 2030, 200, null] })
+			_ok(p._placing.is_empty(), "a tool that found a place on the bar needs nothing more")
+			_net._dispatch("shop_done", { "shop": "tea", "entry": "hammer", "key": "hammer", "name": "Hammer", "count": 1, "balance": 15 })
+			_net._dispatch("hotbar", { "slots": [10, 2030, 200, 243, 11] })
+			_ok(String(p._placing.get("key", "")) == "hammer", "with a full bar, the shop asks where it goes")
+			p.refresh_detail()
+			_ok(p.find_child("Slot_5", true, false) != null, "and shows the five slots")
+			(p.find_child("Slot_2", true, false) as Button).pressed.emit()
+			_ok("clay is back in your bag" in p._placed, "a tap puts it there and says what came off")
+			(p.find_child("PlacingDone", true, false) as Button).pressed.emit()
+			p._shop["balance"] = 50
 			p._tab(true)
 		6:
 			var t := _texts(_dir._panel)
-			_ok(t.has("Clay  x4") and t.has("Minnow") and not t.has("River stone  x3"), "it buys what this trade wants, and only that")
+			_ok(_dir._panel._tiles.keys() == ["2030", "200"] and t.has("Clay") and t.has("x4"), "it buys what this trade wants, and only that")
 			_net.sold.emit(2030, 4, 12, 62)
 			_ok("12 coins" in _dir._panel._says.text and int(_dir._panel._shop["balance"]) == 62, "a sale is said, and the coins counted")
 			_net.shop_refused.emit("tea", "hammer", "have")
@@ -118,10 +135,7 @@ func _process(_delta: float) -> bool:
 			_ok(_tool.held.is_empty(), "put away, it hears so")
 			_bag = load("res://scripts/presentation/bag_panel.gd")
 			_net._hotbar = [10, null, null, null, null]
-			_ok(_bag.slot_for_new() == 1 and _bag.slot_of(10) == 0 and _bag.usable(BAG[3]) and not _bag.usable(BAG[1]), "the bag knows where a tool would go")
-			_net._hotbar = [1, 2, 3, 4, 5]
-			_net.hotbar_selected = 2
-			_ok(_bag.slot_for_new() == 2, "a full bar gives up the selected place")
+			_ok(_bag.slot_of(10) == 0 and _bag.slot_of(2021) == -1 and _bag.usable(BAG[3]) and not _bag.usable(BAG[1]), "the bag knows what goes on the bar, and what is")
 			print("smoke_shops: ", "OK" if _fails == 0 else "%d FAILED" % _fails)
 			quit(_fails)
 	return false

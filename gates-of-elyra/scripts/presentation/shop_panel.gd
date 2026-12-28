@@ -1,9 +1,13 @@
 class_name ShopPanel
-extends CozySheet
-## A SHOP'S WINDOW (docs/shops-kit.md): what it sells and makes, and what it will buy from you, as two tabs. One window for all of
+extends GridSheet
+## A SHOP'S WINDOW (docs/shops-kit.md): what it sells and makes, and what it will buy from you, as two tabs. A picture for each
+## thing with its price; tap one and the pane says what it is and what to bring, over one big button. One window for all of
 ## them: everything in it comes from the server (Server.Shops.view), so a new shop needs nothing here.
 ##
 ## A thing to WEAR (an entry with "unlock": "hat:straw") is pictured ON YOU, and once it's yours it can be put on from here.
+##
+## A tool goes straight onto the item bar if there's room (the server does it). When the bar is FULL the bar's five slots show here,
+## so you can say where it goes there and then, or leave it in the bag.
 
 var shop_id := ""
 var shop_name := ""
@@ -15,36 +19,28 @@ var _busy := false
 var _says: Label
 var _coins: Label
 var _tabs: HBoxContainer
-var _list: VBoxContainer
+var _picks := { false: "", true: "" }   # what's picked on each tab, so flipping between them keeps your place
+var _bought := ""                       # the key of what was just handed over, until we know whether it's on the bar
+var _placing: Dictionary = {}           # the tool the full bar had no room for, while its slots show
+var _placed := ""                       # what the slot tap did with it
 
 
 func _build() -> void:
-	width = 380.0
-	body.custom_minimum_size.x = minf(width, get_viewport_rect().size.x - 32.0)
 	eyebrow(shop_name)
 	_says = heading("...")
-	_coins = note("", null, UiStyle.LABEL)
-	_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_says.add_theme_font_size_override("font_size", 15)
+	_coins = UiStyle.label("", 15, UiStyle.GEM_GOLD, 700)
+	_coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header_side.add_child(_coins)
 	_tabs = HBoxContainer.new()
-	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tabs.add_theme_constant_override("separation", 6)
-	body.add_child(_tabs)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(236.0, get_viewport_rect().size.y - 178.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_list)
-	body.add_child(scroll)
-	var done := CozySheet.pill("Done", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	header_side.add_child(_tabs)
+	build_split()
 	Net.shop_received.connect(_on_shop)
 	Net.shop_done.connect(_on_done)
 	Net.shop_refused.connect(_on_refused)
 	Net.sold.connect(_on_sold)
-	Net.inventory_received.connect(func(_i: Array) -> void: _fill())
+	Net.inventory_received.connect(func(_i: Array) -> void: refresh_soon())
+	Net.hotbar_received.connect(_on_hotbar)
 	Net.shop_open(shop_id)
 
 
@@ -61,7 +57,9 @@ func _on_shop(shop: Dictionary) -> void:
 	if first:
 		say("\"%s\"" % String(shop.get("greeting", "")))
 		_selling = (shop.get("entries", []) as Array).is_empty()
-	_fill()
+		_fill_all()
+	else:
+		refresh_soon()
 
 
 ## The items you carry that this shop pays for: [{ item, coins }].
@@ -84,105 +82,161 @@ func _wanted() -> Array:
 	return out
 
 
-func _fill() -> void:
+func _fill_all() -> void:
 	if _shop.is_empty():
 		return
 	var balance := int(_shop.get("balance", 0))
-	_coins.text = "You have %d coin%s." % [balance, "" if balance == 1 else "s"]
+	_coins.text = _coins_word(balance)
 	var entries: Array = _shop.get("entries", [])
 	var buys: Dictionary = _shop.get("buys", {})
 	var takes: bool = not (buys.get("prices", []) as Array).is_empty() or not (buys.get("categories", []) as Array).is_empty()
-	for c in _tabs.get_children() + _list.get_children():
+	for c in _tabs.get_children():
+		_tabs.remove_child(c)
 		c.queue_free()
 	if takes and not entries.is_empty():
-		_tabs.add_child(CozySheet.pill("Buy", _tab.bind(false), not _selling, 10))
-		_tabs.add_child(CozySheet.pill("Sell", _tab.bind(true), _selling, 10))
+		_tabs.add_child(CozySheet.tabs([["buy", "Buy"], ["sell", "Sell"]], "sell" if _selling else "buy", func(k: String) -> void: _tab(k == "sell")))
+	picked = String(_picks[_selling])
+	clear_tiles()
+	var keys: Array = []
 	if _selling:
-		_fill_sell()
-		return
-	if entries.is_empty():
-		note("Nothing on the shelves just yet.", _list)
-	for e: Dictionary in entries:
-		_entry(e, balance)
+		for w: Dictionary in _wanted():
+			var it: Dictionary = w["item"]
+			var key := str(int(it["item_def_id"]))
+			keys.append(key)
+			add_tile(key, String(it.get("name", "")), ItemIconView.of(it, ART), _coins_word(int(w["coins"])), UiStyle.GEM_GOLD, int(it.get("quantity", 1)))
+		if keys.is_empty():
+			note("You have nothing they're after just now.", left)
+	else:
+		for e: Dictionary in entries:
+			keys.append(String(e["id"]))
+			_entry_tile(e, balance)
+		if keys.is_empty():
+			note("Nothing on the shelves just yet.", left)
+	pick(picked if picked in keys else (String(keys[0]) if not keys.is_empty() else ""))
 
 
 func _tab(selling: bool) -> void:
 	_selling = selling
-	_fill()
+	_placing = {}
+	_fill_all()
 
 
-func _entry(e: Dictionary, balance: int) -> void:
+func _on_tile(key: String) -> void:
+	_placing = {}
+	pick(key)
+
+
+func pick(key: String) -> void:
+	_picks[_selling] = key
+	super(key)
+
+
+func _entry(id: String) -> Dictionary:
+	for e: Dictionary in _shop.get("entries", []):
+		if String(e["id"]) == id:
+			return e
+	return {}
+
+
+func _entry_tile(e: Dictionary, balance: int) -> void:
+	var coins := int(e.get("coins", 0))
+	var caption := "Free" if coins == 0 else _coins_word(coins)
+	var colour := UiStyle.GEM_GOLD
+	var dim := false
+	if e.has("special"):
+		caption = String(e.get("name", ""))
+		colour = UiStyle.INK_STRONG
+	elif bool(e.get("owned", false)):
+		caption = "Wearing" if _wearing(e) else "Yours"
+		colour = UiStyle.EYEBROW
+	elif _short_of(e, balance) != "":
+		colour = UiStyle.MUTED
+		dim = true
+	add_tile(String(e["id"]), String(e.get("name", "")), _picture(e, ART), caption, colour, int(e.get("count", 1)), dim)
+
+
+## The entry's picture: you, wearing it, or the thing itself.
+func _picture(e: Dictionary, px: float) -> Control:
+	if String(e.get("unlock", "")) != "" and _my_look().size() > 0:
+		return _on_you(e, px)
+	return ItemIconView.of(e, px)
+
+
+## What stands between you and having it, said gently ("" for nothing).
+func _short_of(e: Dictionary, balance: int) -> String:
+	for n: Dictionary in e.get("needs", []):
+		var short := int(n["quantity"]) - _have(int(n["item_def_id"]))
+		if short > 0:
+			return "Bring %d more %s" % [short, String(n.get("name", "")).to_lower()]
+	return "Not quite enough coins" if balance < int(e.get("coins", 0)) else ""
+
+
+func _fill_detail(key: String) -> void:
+	if not _placing.is_empty():
+		_fill_placing()
+	elif _selling:
+		_fill_sell(key)
+	else:
+		_fill_buy(_entry(key))
+
+
+func _fill_buy(e: Dictionary) -> void:
+	if e.is_empty():
+		return
+	var id := String(e["id"])
 	var needs: Array = e.get("needs", [])
 	var coins := int(e.get("coins", 0))
-	var makes := not needs.is_empty()
-	var can := balance >= coins
-	for n: Dictionary in needs:
-		can = can and _have(int(n["item_def_id"])) >= int(n["quantity"])
-	var buttons: Array = []
-	var id := String(e["id"])
+	var balance := int(_shop.get("balance", 0))
+	var owned := bool(e.get("owned", false))
 	var wear := String(e.get("unlock", ""))
-	if wear != "" and bool(e.get("owned", false)):
-		buttons.append(UiStyle.label("Yours already", 8, UiStyle.LABEL, 700))
+	var count := int(e.get("count", 1))
+	var price := _coins_word(coins) if coins > 0 else "No charge"
+	if e.has("special"):
+		price = ""
+	elif owned:
+		price = "Yours already" if wear != "" else "Yours"
+	about(_picture(e, 46.0), String(e.get("name", "")) + ("  x%d" % count if count > 1 else ""), price,
+		UiStyle.GEM_GOLD if not owned and balance >= coins else UiStyle.LABEL)
+	var desc := String(e.get("desc", "")) if String(e.get("desc", "")) != "" else String(e.get("line", ""))
+	if desc != "":
+		note(desc, pane, UiStyle.INK_SOFT)
+	if not needs.is_empty() and not owned:
+		_needs(needs)
+	if e.has("special"):
+		act_button("Look", func() -> void: _special(String(e["special"])))
+	elif wear != "" and owned:
 		var on := _wearing(e)
-		var put := CozySheet.pill("Wearing" if on else "Put it on", _put_on.bind(e), not on, 9)
+		var put := act_button("Wearing" if on else "Put it on", _put_on.bind(e))
 		put.name = "PutOn_" + id
 		put.disabled = on
-		buttons.append(put)
-	elif e.has("special"):
-		buttons.append(CozySheet.pill("Look", func() -> void: _special(String(e["special"])), true, 10))
-	elif bool(e.get("owned", false)):
-		buttons.append(UiStyle.label("Yours", 9, UiStyle.LABEL, 700))
+	elif owned:
+		act_button("You have one", func() -> void: pass).disabled = true
 	else:
-		var b := CozySheet.pill("Make" if makes else "Buy", func() -> void: _buy(id), true, 10)
+		var short := _short_of(e, balance)
+		var b := act_button(short if short != "" else (("Make it" if not needs.is_empty() else "Buy") + ("" if coins == 0 else " for %s" % _coins_word(coins))), func() -> void: _buy(id))
 		b.name = "Buy_" + id
-		b.disabled = not can
-		buttons.append(b)
-	var price := "" if e.has("special") else ("%d coin%s" % [coins, "" if coins == 1 else "s"] if coins > 0 else "No charge")
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 7)
-	if wear != "" and _my_look().size() > 0:
-		head.add_child(_on_you(e))
-	else:
-		head.add_child(ItemIconView.make(String(e.get("key", "")), String(e.get("category", "")), FishingDirector.color_of(e.get("color")), 26.0))
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", 0)
-	var count := int(e.get("count", 1))
-	words.add_child(UiStyle.label(String(e.get("name", "")) + ("  x%d" % count if count > 1 else ""), 10, UiStyle.INK_STRONG, 700))
-	var about := String(e.get("desc", "")) if String(e.get("desc", "")) != "" else String(e.get("line", ""))
-	if about != "":
-		note(about, words)
-	head.add_child(words)
-	if price != "" and not bool(e.get("owned", false)):
-		var p := UiStyle.label(price, 9, UiStyle.INK_STRONG if balance >= coins else UiStyle.MUTED, 700)
-		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(p)
-	for b: Control in buttons:
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(b)
-	_list.add_child(head)
-	if makes and not bool(e.get("owned", false)):
-		_list.add_child(_needs(needs))
-	var rule := HSeparator.new()
-	rule.modulate.a = 0.25
-	_list.add_child(rule)
+		b.disabled = short != ""
 
 
-## "Bring: 3 wood (2 of 3), ..." as small pictures with counts.
-func _needs(needs: Array) -> Control:
-	var box := HFlowContainer.new()
-	box.add_theme_constant_override("h_separation", 9)
-	box.add_theme_constant_override("v_separation", 2)
-	box.add_child(UiStyle.label("Bring", 8, UiStyle.MUTED, 600))
+## What to bring, one line each: its picture, its name, and how many of them you have.
+func _needs(needs: Array) -> void:
+	section("Bring", pane)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 3)
+	pane.add_child(list)
 	for n: Dictionary in needs:
-		var have := _have(int(n["item_def_id"]))
 		var need := int(n["quantity"])
+		var have := mini(_have(int(n["item_def_id"])), need)
 		var one := HBoxContainer.new()
-		one.add_theme_constant_override("separation", 3)
-		one.add_child(ItemIconView.make(String(n.get("key", "")), String(n.get("category", "")), FishingDirector.color_of(n.get("color")), 14.0))
-		one.add_child(UiStyle.label("%s %d/%d" % [String(n.get("name", "")), mini(have, need), need], 8, UiStyle.INK_STRONG if have >= need else UiStyle.MUTED, 600))
-		box.add_child(one)
-	return box
+		one.add_theme_constant_override("separation", 8)
+		one.add_child(ItemIconView.of(n, 20.0))
+		var l := UiStyle.label(String(n.get("name", "")), UiStyle.BODY, UiStyle.INK_STRONG, 600)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		one.add_child(l)
+		one.add_child(UiStyle.label("%d of %d" % [have, need], UiStyle.BODY, UiStyle.EYEBROW if have >= need else UiStyle.DANGER, 700))
+		list.add_child(one)
 
 
 func _my_look() -> Dictionary:
@@ -206,12 +260,12 @@ func _wearing(e: Dictionary) -> bool:
 
 
 ## A little picture of you wearing it.
-func _on_you(e: Dictionary) -> Control:
+func _on_you(e: Dictionary, px: float) -> Control:
 	var thumb := RigThumb.new()
 	var field := String(e.get("unlock", "")).get_slice(":", 0)
 	thumb.crop = "head" if field == "hat" else ("lower" if field == "bottom" else "full")
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	thumb.custom_minimum_size = Vector2(36, 40)
+	thumb.custom_minimum_size = Vector2(px, px)
 	thumb.size = thumb.custom_minimum_size
 	thumb.show_look.call_deferred(_with(e))
 	return thumb
@@ -221,33 +275,70 @@ func _put_on(e: Dictionary) -> void:
 	if host != null and host.has_method("wear"):
 		host.wear(_with(e))
 		say("\"Oh, yes. That's you.\"")
-		_fill()
+		refresh_soon()
 
 
 static func _have(item_def_id: int) -> int:
-	for it in Net.inventory():
-		if it is Dictionary and int((it as Dictionary).get("item_def_id", 0)) == item_def_id:
-			return int((it as Dictionary).get("quantity", 0))
-	return 0
+	return int(SlotPicker.item_of(item_def_id).get("quantity", 0))
 
 
-func _fill_sell() -> void:
-	var wanted := _wanted()
-	for w: Dictionary in wanted:
+static func _coins_word(n: int) -> String:
+	return "%d coin%s" % [n, "" if n == 1 else "s"]
+
+
+func _fill_sell(key: String) -> void:
+	for w: Dictionary in _wanted():
 		var it: Dictionary = w["item"]
 		var id := int(it["item_def_id"])
+		if str(id) != key:
+			continue
 		var coins := int(w["coins"])
 		var q := int(it.get("quantity", 1))
-		var buttons: Array = [CozySheet.pill("Sell 1", func() -> void: _sell(id, 1), false, 9)]
-		if q > 1:
-			buttons.append(CozySheet.pill("All (%d)" % (coins * q), func() -> void: _sell(id, 0), true, 9))
-		_list.add_child(BagPanel.item_row(it, buttons, "%d coin%s each" % [coins, "" if coins == 1 else "s"]))
-	var others: Array = []
-	for p: Dictionary in (_shop.get("buys", {}) as Dictionary).get("prices", []):
-		if _have(int(p["item_def_id"])) <= 0:
-			others.append(p)
-	if wanted.is_empty():
-		note("You have nothing they're after just now.", _list)
+		about(ItemIconView.of(it, 52.0), String(it.get("name", "")), "You have %d, %s each" % [q, _coins_word(coins)] if q > 1 else _coins_word(coins), UiStyle.GEM_GOLD)
+		if String(it.get("desc", "")) != "":
+			note(String(it["desc"]), pane, UiStyle.INK_SOFT)
+		if q == 1:
+			act_button("Sell it for %s" % _coins_word(coins), func() -> void: _sell(id, 1)).name = "Sell_1"
+			return
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		act.add_child(r)
+		var one := act_button("Sell 1", func() -> void: _sell(id, 1), false, r)
+		one.name = "Sell_1"
+		var all := act_button("Sell all, %d" % (coins * q), func() -> void: _sell(id, 0), true, r)
+		all.name = "Sell_all"
+		all.size_flags_stretch_ratio = 1.7
+
+
+## The bar was full when the tool was handed over: its slots, here and now.
+func _fill_placing() -> void:
+	var id := int(_placing.get("item_def_id", 0))
+	about(ItemIconView.of(_placing, 52.0), String(_placing.get("name", "")), "Yours now")
+	if _placed == "":
+		note("Your item bar is full. Put it in a slot and what's there goes back to your bag.", pane, UiStyle.INK_SOFT)
+	var s := SlotPicker.new()
+	act.add_child(s)
+	s.show_bar(_placed if _placed != "" else "Where should it go?", BagPanel.slot_of(id))
+	s.slot_tapped.connect(func(slot: int) -> void:
+		var said := SlotPicker.ask(_placing, slot)
+		if said != "":
+			_placed = said)
+	var b := act_button("Done" if _placed != "" else "Leave it in the bag", func() -> void:
+		_placing = {}
+		refresh_detail.call_deferred(), _placed != "")
+	b.name = "PlacingDone"
+
+
+## The bar as the server has it now. After a purchase, this is when we know whether the new tool found a place on it.
+func _on_hotbar(_slots: Array) -> void:
+	if _bought != "":
+		for it in Net.inventory():
+			if it is Dictionary and String((it as Dictionary).get("key", "")) == _bought and String((it as Dictionary).get("category", "")) == "tool" \
+					and BagPanel.slot_of(int(it["item_def_id"])) < 0 and HotbarPlan.is_full(Net.hotbar_slots()):
+				_placing = it
+				_placed = ""
+		_bought = ""
+	refresh_soon()
 
 
 func _buy(entry: String) -> void:
@@ -280,6 +371,7 @@ func _on_done(deal: Dictionary) -> void:
 	if deal.get("unlock") != null:
 		say("\"There you are. Shall we try it on?\"")
 		return
+	_bought = String(deal.get("key", ""))
 	say("\"There you are: %s%s.\"" % [String(deal.get("name", "")).to_lower(), " x%d" % n if n > 1 else ""])
 
 
@@ -288,8 +380,8 @@ func _on_sold(_id: int, quantity: int, coins: int, new_balance: int) -> void:
 	_shop["balance"] = new_balance
 	if host != null:
 		host.set_wallet_balance(new_balance)
-	say("\"%d coin%s for %s. Pleasure.\"" % [coins, "" if coins == 1 else "s", "that" if quantity == 1 else "those"])
-	_fill()
+	say("\"%s for %s. Pleasure.\"" % [_coins_word(coins), "that" if quantity == 1 else "those"])
+	refresh_soon()
 
 
 func _on_refused(shop: String, _entry_id: String, reason: String) -> void:

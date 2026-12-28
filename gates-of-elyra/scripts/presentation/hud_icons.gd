@@ -23,6 +23,9 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, size: float, color: Col
 		"close":
 			ci.draw_line(P.call(6, 6), P.call(18, 18), color, w, true)
 			ci.draw_line(P.call(18, 6), P.call(6, 18), color, w, true)
+		"plus":
+			ci.draw_line(P.call(12, 5), P.call(12, 19), color, w, true)
+			ci.draw_line(P.call(5, 12), P.call(19, 12), color, w, true)
 		"chevron":
 			_poly(ci, [P.call(9, 6), P.call(15, 12), P.call(9, 18)], color, w)
 		"compass":
