@@ -24,7 +24,7 @@ shared list.
 
 `server/priv/shops/<id>.json` (`Server.Shops`): `entries` (what it makes or sells), `buys` (`prices` by key, whole `categories`).
 Where it stands is its world's spec: `"shops": [{"id", "at": [x, y], "name", "keeper", "gone"}]`. One window serves them all
-(`ShopPanel`), one director opens it (`ShopDirector`). Events: `shop_open` -> `shop`; `shop_buy` -> `shop_done` or `shop_refused`;
+(`ShopPanel`, a grid of pictures with one big button), one director opens it (`ShopDirector`). Events: `shop_open` -> `shop`; `shop_buy` -> `shop_done` or `shop_refused`;
 `shop_sell` -> `sold` or `shop_refused`. Every deal is one ledgered transaction, at the counter, with the keeper in. A test checks
 that no shop makes anything that sells for more than it cost.
 

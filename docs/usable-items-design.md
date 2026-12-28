@@ -249,7 +249,7 @@ Decided 2026-11-12: build **the bag** first (there was nowhere to see your catch
 with both **Sell 1** and **Sell all** for each kind.
 
 - **The bag** (`BagPanel`, gear menu → Bag): everything you carry with how many of each, grouped as Tools,
-  Fish, Rare fish, and Odds and ends. Read-only; rearranging the hotbar comes once there's more than one
+  Fish, Rare fish, and Odds and ends. (Since 2026-12-28 it's a picture grid, and you choose a slot of the bar for anything in it.) Read-only then; rearranging the hotbar comes once there's more than one
   tool.
 - **The fishmonger** in the bazaar: the stall nearest where you arrive (about 140 px away) became the
   fishmonger's stall (`fish_stall`, a weathered awning, fish on the counter, a barrel of ice) and its
