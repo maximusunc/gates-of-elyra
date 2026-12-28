@@ -1,0 +1,2374 @@
+{
+ "collision": {
+  "tree_radius": 7,
+  "great_tree_radius": 16,
+  "pond_blocks": true,
+  "body_radius": 6,
+  "margin": 2
+ },
+ "ground_color": [
+  0.34,
+  0.5,
+  0.4
+ ],
+ "world_id": "dozewood",
+ "bounds": {
+  "min": [
+   -150,
+   470
+  ],
+  "max": [
+   680,
+   1010
+  ]
+ },
+ "camera_zoom": 1.4,
+ "music": {
+  "track": "res://assets/music/dozewood.ogg",
+  "volume_db": -22
+ },
+ "regions": [],
+ "ponds": [],
+ "paths": [],
+ "landmarks": [],
+ "portals": [],
+ "trees": [
+  [
+   472,
+   427,
+   "round"
+  ],
+  [
+   513,
+   499,
+   "round"
+  ],
+  [
+   656,
+   408,
+   "round"
+  ],
+  [
+   977,
+   521,
+   "round"
+  ],
+  [
+   926,
+   559,
+   "round"
+  ],
+  [
+   762,
+   461,
+   "round"
+  ],
+  [
+   871,
+   624,
+   "round"
+  ],
+  [
+   560,
+   206,
+   "round"
+  ],
+  [
+   815,
+   580,
+   "round"
+  ],
+  [
+   417,
+   191,
+   "round"
+  ],
+  [
+   423,
+   566,
+   "round"
+  ],
+  [
+   549,
+   622,
+   "oak"
+  ],
+  [
+   947,
+   212,
+   "oak"
+  ],
+  [
+   622,
+   282,
+   "willow"
+  ],
+  [
+   593,
+   432,
+   "willow"
+  ],
+  [
+   647,
+   565,
+   "willow"
+  ],
+  [
+   535,
+   301,
+   "willow"
+  ],
+  [
+   750,
+   609,
+   "willow"
+  ],
+  [
+   355,
+   203,
+   "willow"
+  ],
+  [
+   216,
+   492,
+   "round"
+  ],
+  [
+   47,
+   499,
+   "round"
+  ],
+  [
+   115,
+   529,
+   "round"
+  ],
+  [
+   59,
+   565,
+   "round"
+  ],
+  [
+   299,
+   459,
+   "willow"
+  ],
+  [
+   -13,
+   578,
+   "willow"
+  ],
+  [
+   -342,
+   374,
+   "willow"
+  ],
+  [
+   -393,
+   586,
+   "willow"
+  ],
+  [
+   269,
+   533,
+   "willow"
+  ],
+  [
+   -236,
+   615,
+   "willow"
+  ],
+  [
+   205,
+   586,
+   "willow"
+  ],
+  [
+   -411,
+   299,
+   "willow"
+  ],
+  [
+   371,
+   1007,
+   "round"
+  ],
+  [
+   488,
+   676,
+   "round"
+  ],
+  [
+   489,
+   807,
+   "round"
+  ],
+  [
+   423,
+   640,
+   "round"
+  ],
+  [
+   354,
+   897,
+   "round"
+  ],
+  [
+   -335,
+   1055,
+   "round"
+  ],
+  [
+   -217,
+   1053,
+   "round"
+  ],
+  [
+   -329,
+   960,
+   "round"
+  ],
+  [
+   274,
+   934,
+   "oak"
+  ],
+  [
+   -227,
+   823,
+   "oak"
+  ],
+  [
+   446,
+   1052,
+   "oak"
+  ],
+  [
+   -153,
+   738,
+   "willow"
+  ],
+  [
+   493,
+   926,
+   "willow"
+  ],
+  [
+   263,
+   1039,
+   "willow"
+  ],
+  [
+   56,
+   661,
+   "willow"
+  ],
+  [
+   -413,
+   910,
+   "willow"
+  ],
+  [
+   196,
+   972,
+   "willow"
+  ],
+  [
+   213,
+   662,
+   "willow"
+  ],
+  [
+   955,
+   678,
+   "round"
+  ],
+  [
+   874,
+   854,
+   "round"
+  ],
+  [
+   796,
+   974,
+   "round"
+  ],
+  [
+   692,
+   774,
+   "round"
+  ],
+  [
+   590,
+   743,
+   "round"
+  ],
+  [
+   722,
+   874,
+   "round"
+  ],
+  [
+   788,
+   852,
+   "round"
+  ],
+  [
+   541,
+   862,
+   "round"
+  ],
+  [
+   648,
+   1049,
+   "round"
+  ],
+  [
+   634,
+   862,
+   "round"
+  ],
+  [
+   813,
+   681,
+   "oak"
+  ],
+  [
+   950,
+   787,
+   "oak"
+  ],
+  [
+   789,
+   778,
+   "oak"
+  ],
+  [
+   670,
+   700,
+   "oak"
+  ],
+  [
+   557,
+   1001,
+   "willow"
+  ],
+  [
+   694,
+   968,
+   "willow"
+  ],
+  [
+   850,
+   931,
+   "willow"
+  ],
+  [
+   928,
+   925,
+   "willow"
+  ],
+  [
+   905,
+   732,
+   "willow"
+  ],
+  [
+   612,
+   800,
+   "willow"
+  ],
+  [
+   -434,
+   1036,
+   "oak"
+  ]
+ ],
+ "props": [
+  {
+   "id": "cap_0",
+   "type": "cap",
+   "position": [
+    130,
+    940
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "lamp_1",
+   "type": "lamp",
+   "position": [
+    -150,
+    880
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "fern_a_2",
+   "type": "fern_a",
+   "position": [
+    927,
+    377
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_3",
+   "type": "fern_b",
+   "position": [
+    714,
+    482
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_4",
+   "type": "fern_a",
+   "position": [
+    725,
+    386
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_5",
+   "type": "fern_b",
+   "position": [
+    530,
+    357
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_6",
+   "type": "mound_b",
+   "position": [
+    915,
+    508
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_7",
+   "type": "mound_a",
+   "position": [
+    671,
+    455
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_8",
+   "type": "mound_a",
+   "position": [
+    420,
+    379
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_9",
+   "type": "mound_a",
+   "position": [
+    367,
+    294
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_10",
+   "type": "fern_a",
+   "position": [
+    316,
+    535
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_11",
+   "type": "fern_b",
+   "position": [
+    33,
+    453
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_12",
+   "type": "fern_b",
+   "position": [
+    -389,
+    406
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_13",
+   "type": "mound_a",
+   "position": [
+    -125,
+    481
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_14",
+   "type": "mound_a",
+   "position": [
+    -124,
+    534
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_15",
+   "type": "mound_b",
+   "position": [
+    -73,
+    531
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_16",
+   "type": "fern_b",
+   "position": [
+    409,
+    688
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_17",
+   "type": "fern_a",
+   "position": [
+    -237,
+    664
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_18",
+   "type": "fern_a",
+   "position": [
+    -249,
+    897
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_19",
+   "type": "fern_b",
+   "position": [
+    443,
+    803
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_20",
+   "type": "fern_a",
+   "position": [
+    -98,
+    647
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_21",
+   "type": "fern_a",
+   "position": [
+    145,
+    741
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_22",
+   "type": "fern_b",
+   "position": [
+    -271,
+    1032
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_23",
+   "type": "fern_b",
+   "position": [
+    149,
+    660
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_24",
+   "type": "fern_a",
+   "position": [
+    -386,
+    959
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_25",
+   "type": "fern_a",
+   "position": [
+    -329,
+    887
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_26",
+   "type": "fern_b",
+   "position": [
+    -149,
+    641
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_27",
+   "type": "fern_b",
+   "position": [
+    -194,
+    768
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_28",
+   "type": "mound_b",
+   "position": [
+    -232,
+    981
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_29",
+   "type": "mound_a",
+   "position": [
+    -227,
+    945
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_30",
+   "type": "mound_b",
+   "position": [
+    -9,
+    690
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_31",
+   "type": "fern_b",
+   "position": [
+    591,
+    959
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_32",
+   "type": "fern_a",
+   "position": [
+    541,
+    700
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_33",
+   "type": "fern_a",
+   "position": [
+    838,
+    744
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_a_34",
+   "type": "fern_a",
+   "position": [
+    712,
+    1022
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_35",
+   "type": "fern_b",
+   "position": [
+    773,
+    733
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "fern_b_36",
+   "type": "fern_b",
+   "position": [
+    512,
+    738
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_37",
+   "type": "mound_a",
+   "position": [
+    764,
+    1039
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_38",
+   "type": "mound_b",
+   "position": [
+    510,
+    1012
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_39",
+   "type": "mound_a",
+   "position": [
+    507,
+    1059
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_40",
+   "type": "mound_b",
+   "position": [
+    898,
+    789
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_41",
+   "type": "mound_b",
+   "position": [
+    605,
+    675
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_a_42",
+   "type": "mound_a",
+   "position": [
+    587,
+    1042
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "mound_b_43",
+   "type": "mound_b",
+   "position": [
+    637,
+    947
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "lamp_44",
+   "type": "lamp",
+   "position": [
+    -186,
+    675
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_45",
+   "type": "lamp",
+   "position": [
+    486,
+    875
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_46",
+   "type": "lamp",
+   "position": [
+    343,
+    949
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_47",
+   "type": "lamp",
+   "position": [
+    872,
+    405
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_48",
+   "type": "lamp",
+   "position": [
+    473,
+    361
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_49",
+   "type": "lamp",
+   "position": [
+    787,
+    535
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_50",
+   "type": "lamp",
+   "position": [
+    835,
+    526
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_51",
+   "type": "lamp",
+   "position": [
+    279,
+    596
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_52",
+   "type": "lamp",
+   "position": [
+    296,
+    385
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_53",
+   "type": "lamp",
+   "position": [
+    317,
+    339
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_54",
+   "type": "lamp",
+   "position": [
+    -404,
+    246
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "lamp_55",
+   "type": "lamp",
+   "position": [
+    765,
+    662
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "label": "a paper lamp",
+   "lore": "A pillow of light on a string. It is warm when you lean on it."
+  },
+  {
+   "id": "cap_56",
+   "type": "cap",
+   "position": [
+    447,
+    246
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "log_back_57",
+   "type": "log_back",
+   "position": [
+    250,
+    737
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "log_sw_58",
+   "type": "log_sw",
+   "position": [
+    202,
+    811
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "log_se_59",
+   "type": "log_se",
+   "position": [
+    298,
+    811
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "chimes_60",
+   "type": "chimes",
+   "position": [
+    172,
+    764
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "cap_61",
+   "type": "cap",
+   "position": [
+    100,
+    880
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "cap_s_62",
+   "type": "cap_s",
+   "position": [
+    117,
+    889
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "garden_63",
+   "type": "garden",
+   "position": [
+    366,
+    797
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "solid": true,
+   "collision_rect": [
+    318,
+    772,
+    96,
+    30
+   ]
+  },
+  {
+   "id": "flower_c_64",
+   "type": "flower_c",
+   "position": [
+    210,
+    532
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_65",
+   "type": "flower_a",
+   "position": [
+    17,
+    767
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_66",
+   "type": "bush_b",
+   "position": [
+    492,
+    463
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_67",
+   "type": "flower_b",
+   "position": [
+    -79,
+    672
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_68",
+   "type": "flower_b",
+   "position": [
+    365,
+    845
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_69",
+   "type": "flower_a",
+   "position": [
+    722,
+    429
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_a_70",
+   "type": "bush_a",
+   "position": [
+    500,
+    566
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_71",
+   "type": "flower_c",
+   "position": [
+    395,
+    535
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_72",
+   "type": "flower_a",
+   "position": [
+    756,
+    577
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_73",
+   "type": "bush_b",
+   "position": [
+    712,
+    1095
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_74",
+   "type": "flower_c",
+   "position": [
+    463,
+    605
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_75",
+   "type": "bush_b",
+   "position": [
+    27,
+    1103
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_a_76",
+   "type": "bush_a",
+   "position": [
+    164,
+    1086
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_77",
+   "type": "flower_c",
+   "position": [
+    398,
+    1047
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_78",
+   "type": "flower_b",
+   "position": [
+    -289,
+    385
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_79",
+   "type": "flower_c",
+   "position": [
+    113,
+    977
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_80",
+   "type": "flower_b",
+   "position": [
+    346,
+    693
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_81",
+   "type": "flower_b",
+   "position": [
+    -233,
+    393
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_a_82",
+   "type": "bush_a",
+   "position": [
+    373,
+    1107
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_83",
+   "type": "flower_b",
+   "position": [
+    -254,
+    733
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_a_84",
+   "type": "bush_a",
+   "position": [
+    63,
+    378
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_85",
+   "type": "bush_b",
+   "position": [
+    31,
+    1128
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_86",
+   "type": "flower_b",
+   "position": [
+    816,
+    723
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_87",
+   "type": "bush_b",
+   "position": [
+    -52,
+    696
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_88",
+   "type": "flower_a",
+   "position": [
+    705,
+    998
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_89",
+   "type": "flower_c",
+   "position": [
+    -88,
+    379
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_90",
+   "type": "flower_b",
+   "position": [
+    -26,
+    512
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_91",
+   "type": "flower_c",
+   "position": [
+    171,
+    554
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_92",
+   "type": "bush_b",
+   "position": [
+    155,
+    1053
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_93",
+   "type": "flower_a",
+   "position": [
+    684,
+    910
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_94",
+   "type": "flower_b",
+   "position": [
+    259,
+    422
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_95",
+   "type": "bush_b",
+   "position": [
+    35,
+    718
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_c_96",
+   "type": "flower_c",
+   "position": [
+    -57,
+    975
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_97",
+   "type": "flower_b",
+   "position": [
+    16,
+    840
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "bush_b_98",
+   "type": "bush_b",
+   "position": [
+    -156,
+    1105
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_99",
+   "type": "flower_a",
+   "position": [
+    477,
+    712
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_100",
+   "type": "flower_b",
+   "position": [
+    544,
+    1073
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_b_101",
+   "type": "flower_b",
+   "position": [
+    602,
+    515
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flower_a_102",
+   "type": "flower_a",
+   "position": [
+    -169,
+    982
+   ],
+   "upright": true,
+   "shadow": 0,
+   "color": [
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "player_spawn": [
+  250,
+  868
+ ],
+ "companion_spawn": [
+  286,
+  872
+ ],
+ "border": {
+  "enabled": false
+ },
+ "seats": [
+  {
+   "id": "fire_log_n_a",
+   "at": [
+    239,
+    741
+   ],
+   "face": [
+    0.259,
+    0.966
+   ],
+   "off": [
+    239,
+    728
+   ],
+   "pose_lift": -4
+  },
+  {
+   "id": "fire_log_n_b",
+   "at": [
+    261,
+    741
+   ],
+   "face": [
+    -0.259,
+    0.966
+   ],
+   "off": [
+    261,
+    728
+   ],
+   "pose_lift": -4
+  },
+  {
+   "id": "fire_log_sw_a",
+   "at": [
+    191,
+    815
+   ],
+   "face": [
+    0.873,
+    -0.488
+   ],
+   "off": [
+    191,
+    829
+   ],
+   "pose_lift": -1
+  },
+  {
+   "id": "fire_log_sw_b",
+   "at": [
+    213,
+    815
+   ],
+   "face": [
+    0.746,
+    -0.666
+   ],
+   "off": [
+    213,
+    829
+   ],
+   "pose_lift": -1
+  },
+  {
+   "id": "fire_log_se_a",
+   "at": [
+    287,
+    815
+   ],
+   "face": [
+    -0.746,
+    -0.666
+   ],
+   "off": [
+    287,
+    829
+   ],
+   "pose_lift": -1
+  },
+  {
+   "id": "fire_log_se_b",
+   "at": [
+    309,
+    815
+   ],
+   "face": [
+    -0.873,
+    -0.488
+   ],
+   "off": [
+    309,
+    829
+   ],
+   "pose_lift": -1
+  },
+  {
+   "id": "landing_seat",
+   "at": [
+    130,
+    939
+   ],
+   "face": [
+    0.0,
+    1.0
+   ],
+   "off": [
+    130,
+    954
+   ],
+   "pose_lift": 5
+  }
+ ],
+ "art": {
+  "palette": {
+   "ground_top": [
+    0.34,
+    0.5,
+    0.4
+   ],
+   "ground_bottom": [
+    0.26,
+    0.4,
+    0.34
+   ],
+   "foliage_dark": [
+    0.14,
+    0.24,
+    0.24
+   ],
+   "foliage_mid": [
+    0.3,
+    0.44,
+    0.36
+   ],
+   "foliage_light": [
+    0.55,
+    0.7,
+    0.5
+   ],
+   "bark": [
+    0.34,
+    0.28,
+    0.3
+   ],
+   "water": [
+    0.17,
+    0.3,
+    0.34
+   ],
+   "rim": [
+    1.0,
+    0.92,
+    0.74
+   ],
+   "shadow": [
+    0.1,
+    0.08,
+    0.22
+   ],
+   "grass": [
+    0.34,
+    0.5,
+    0.4
+   ],
+   "water_rim": [
+    0.78,
+    0.84,
+    0.66,
+    0.6
+   ]
+  },
+  "light": {
+   "shadow_alpha": 0.2,
+   "rim_strength": 0.14
+  },
+  "entities": {
+   "round": {
+    "render": "sprite",
+    "sway": 0.05,
+    "see_through": true,
+    "shadow": 0,
+    "foot": 7.76,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/pillow/round_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_a_canopy@3x.png",
+      "foot": 7.76
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/round_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_b_canopy@3x.png",
+      "foot": 8.03
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/round_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_c_canopy@3x.png",
+      "foot": 8.12
+     }
+    ]
+   },
+   "oak": {
+    "render": "sprite",
+    "sway": 0.05,
+    "see_through": true,
+    "shadow": 0,
+    "foot": 8.29,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/pillow/oak_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/oak_a_canopy@3x.png",
+      "foot": 8.29
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/oak_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/oak_b_canopy@3x.png",
+      "foot": 7.77
+     }
+    ]
+   },
+   "willow": {
+    "render": "sprite",
+    "sway": 0.1,
+    "see_through": true,
+    "shadow": 0,
+    "foot": 8.08,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/pillow/willow_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/willow_a_canopy@3x.png",
+      "foot": 8.08
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/willow_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/willow_b_canopy@3x.png",
+      "foot": 7.77
+     }
+    ]
+   },
+   "ground": {
+    "render": "pillow",
+    "art": "res://assets/sprites/pillow/",
+    "fire": [
+     250,
+     786
+    ]
+   },
+   "understory": {
+    "render": "none",
+    "density": 0
+   },
+   "water": {
+    "render": "sprite",
+    "tile": "res://assets/sprites/dz_pond.png",
+    "world_tile": 64
+   },
+   "portal": {
+    "frame_tint": [
+     0.8,
+     0.76,
+     1.0
+    ]
+   },
+   "ambient_life": {
+    "butterflies": {
+     "count": 0
+    },
+    "fireflies": {
+     "count": 14,
+     "always": true,
+     "color": [
+      1.0,
+      0.92,
+      0.62
+     ]
+    },
+    "clouds": {
+     "count": 0
+    },
+    "leaves": {
+     "rate": 0
+    }
+   },
+   "props": {
+    "prefix": "res://assets/sprites/pillow/",
+    "feet": {
+     "bush_a": 9.27,
+     "bush_b": 8.15,
+     "cap": 5.07,
+     "cap_s": 3.44,
+     "chimes": 2.82,
+     "fern_a": 5.84,
+     "fern_b": 3.51,
+     "fire_pit": 24.48,
+     "fire_rug": 43.37,
+     "flame_00": 8.67,
+     "flame_01": 8.67,
+     "flame_02": 8.67,
+     "flame_03": 8.67,
+     "flame_04": 8.67,
+     "flame_05": 8.67,
+     "flame_06": 8.67,
+     "flame_07": 8.67,
+     "flame_08": 8.67,
+     "flame_09": 8.67,
+     "flame_10": 8.67,
+     "flame_11": 8.67,
+     "flower_a": 4.36,
+     "flower_b": 1.74,
+     "flower_c": 4.36,
+     "garden": 20.29,
+     "lamp": 2.82,
+     "log_back": 3.87,
+     "log_se": 7.1,
+     "log_sw": 8.1,
+     "mound_a": 9.03,
+     "mound_b": 10.06,
+     "oak_a_canopy": 8.29,
+     "oak_a_trunk": 8.29,
+     "oak_b_canopy": 7.77,
+     "oak_b_trunk": 7.77,
+     "puff": 8.73,
+     "round_a_canopy": 7.76,
+     "round_a_trunk": 7.76,
+     "round_b_canopy": 8.03,
+     "round_b_trunk": 8.03,
+     "round_c_canopy": 8.12,
+     "round_c_trunk": 8.12,
+     "willow_a_canopy": 8.08,
+     "willow_a_trunk": 8.08,
+     "willow_b_canopy": 7.77,
+     "willow_b_trunk": 7.77
+    }
+   },
+   "tree": {
+    "render": "sprite",
+    "sway": 0.05,
+    "see_through": true,
+    "shadow": 0,
+    "foot": 7.76,
+    "variants": [
+     {
+      "trunk": "res://assets/sprites/pillow/round_a_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_a_canopy@3x.png",
+      "foot": 7.76
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/round_b_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_b_canopy@3x.png",
+      "foot": 8.03
+     },
+     {
+      "trunk": "res://assets/sprites/pillow/round_c_trunk@3x.png",
+      "canopy": "res://assets/sprites/pillow/round_c_canopy@3x.png",
+      "foot": 8.12
+     }
+    ]
+   }
+  },
+  "actor_look": {
+   "pillow": true
+  },
+  "daycycle": {
+   "enabled": false
+  }
+ },
+ "atmosphere": {
+  "vignette": {
+   "strength": 0.34,
+   "color": [
+    0.05,
+    0.05,
+    0.16
+   ]
+  },
+  "wind": {
+   "strength": 1.4,
+   "speed": 0.6
+  },
+  "pollen": {
+   "amount": 26,
+   "color": [
+    1,
+    0.94,
+    0.8
+   ]
+  },
+  "region_tint_alpha": 0,
+  "grass": {
+   "max": 0
+  },
+  "sparkles": {
+   "count": 0
+  }
+ }
+}

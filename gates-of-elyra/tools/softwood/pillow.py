@@ -152,20 +152,21 @@ def pal(p,rz,c,c2,dark,cream,lying=False,k=1.4):
         cushion('drop',c,h@Matrix.Translation((sx*.088,.01,.118))@turn('Y',sx*16)@turn('X',82),(.062,.070,.075),fuzz=f); cushion('drop',cream,h@Matrix.Translation((sx*.088,-.018,.112))@turn('Y',sx*16)@turn('X',82),(.034,.045,.045),fuzz=None)
         o=ball(cloth(cream),h@Vector((sx*.082,-.075,-.035)),.062*k,(1,.8,.75),0,sub=3); wool(o,**f); ball(BTN,h@Vector((sx*.066,-.108,.020)),.0195*k,(1,.7,1.1),0,sub=3)
     o=ball(cloth(cream),h@Vector((0,-.125,-.030)),.052*k,(.9,1.15,.75),0,sub=3); wool(o,**f); ball(BTN,h@Vector((0,-.183,-.012)),.021*k,(1.15,.8,.85),0,sub=3)
-ground(); say('GROUND'); fire(); chimes(); garden(); log(250,748,0); log(202,822,-14); log(298,822,14)
-for t in SPEC['trees']:
-    if near(t) and tuple(t[:2])!=(289,877): tree(*t)
-for q in SPEC['props']:
-    t,(x,y)=q['type'],q['position']
-    if near((x,y)):
-        if t=='dz_fern_clump': fern(x,y)
-        elif t=='dz_hanging_lamp': lamp(x,y)
-        elif t=='dz_cap_seat': cap(x,y)
-        elif t=='dz_moss_mound': mound(x,y)
-for x,y,c in ((205,867,'c2b0ee'),(212,873,'dcd3fa'),(156,958,'f0a6c2'),(90,820,'c2b0ee'),(320,868,'dcd3fa'),(440,760,'f0a6c2'),(120,700,'ffc77a'),(330,720,'dcd3fa')): flower(at(x,y,.04),c,.95)
-cap(100,880,.62); cap(117,889,.42)
-for i in range(13): x,y=rng.uniform(60,480),rng.uniform(650,900); down(at(x,y,.10 if i%3 else rng.uniform(.5,1.6)),rng.uniform(.8,1.2),rng.random()*360,rng.uniform(-10,40))
-say('SET')
-person(at(232,752),12,'8f5733','e2734a','55649c','f3cdb0',lift=.36,pat=stripes('f3a27c',6.)); person(at(197,826),58,'5b4a86','9a84d8','6a628c','b98362',lift=.36); person(at(322,800),-34,'eebf6c','5fb3bd','86607a','f6d6bc',sit=False,lift=.03,bun='7fd0d8',pat=dots('d9f2f2',5.,.2))
-pal(at(286,768,.02),40,'ea8a45','c96f33','5a3b3a','fff1dc'); pal(at(232,848,.02),62,'9aa1bd','7c84a3','5d6284','f3f4fa',True); say('PEOPLE')
-tubes(); bpy.context.view_layer.update(); fibres(); light_set(); done('pillow_%s.png'%KIND)
+if __name__=='__main__':
+    ground(); say('GROUND'); fire(); chimes(); garden(); log(250,748,0); log(202,822,-14); log(298,822,14)
+    for t in SPEC['trees']:
+        if near(t) and tuple(t[:2])!=(289,877): tree(*t)
+    for q in SPEC['props']:
+        t,(x,y)=q['type'],q['position']
+        if near((x,y)):
+            if t=='dz_fern_clump': fern(x,y)
+            elif t=='dz_hanging_lamp': lamp(x,y)
+            elif t=='dz_cap_seat': cap(x,y)
+            elif t=='dz_moss_mound': mound(x,y)
+    for x,y,c in ((205,867,'c2b0ee'),(212,873,'dcd3fa'),(156,958,'f0a6c2'),(90,820,'c2b0ee'),(320,868,'dcd3fa'),(440,760,'f0a6c2'),(120,700,'ffc77a'),(330,720,'dcd3fa')): flower(at(x,y,.04),c,.95)
+    cap(100,880,.62); cap(117,889,.42)
+    for i in range(13): x,y=rng.uniform(60,480),rng.uniform(650,900); down(at(x,y,.10 if i%3 else rng.uniform(.5,1.6)),rng.uniform(.8,1.2),rng.random()*360,rng.uniform(-10,40))
+    say('SET')
+    person(at(232,752),12,'8f5733','e2734a','55649c','f3cdb0',lift=.36,pat=stripes('f3a27c',6.)); person(at(197,826),58,'5b4a86','9a84d8','6a628c','b98362',lift=.36); person(at(322,800),-34,'eebf6c','5fb3bd','86607a','f6d6bc',sit=False,lift=.03,bun='7fd0d8',pat=dots('d9f2f2',5.,.2))
+    pal(at(286,768,.02),40,'ea8a45','c96f33','5a3b3a','fff1dc'); pal(at(232,848,.02),62,'9aa1bd','7c84a3','5d6284','f3f4fa',True); say('PEOPLE')
+    tubes(); bpy.context.view_layer.update(); fibres(); light_set(); done('pillow_%s.png'%KIND)

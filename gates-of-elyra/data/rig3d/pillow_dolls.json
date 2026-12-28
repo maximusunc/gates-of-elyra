@@ -1,0 +1,7 @@
+{
+ "_comment": "Dozewood's animals as pillow dolls (tools/softwood/pals.py): where each cushion is on the animal's own skeleton at rest, in the model's units (32 px; it faces -y), and how thick. k: the whole doll's size.",
+ "fox": {"k": 1.12, "cell": [48, 42], "foot": 8, "rump": [0, 0.115, 0.232], "waist": [0, 0.0, 0.232], "breast": [0, -0.125, 0.236], "girth": 0.132, "leg": 0.056,
+  "front": [[0.060, -0.115, 0.19], [0.060, -0.135, 0.035]], "hind": [[0.060, 0.115, 0.19], [0.060, 0.135, 0.035]],
+  "bib": [0, -0.205, 0.255], "head": [0, -0.235, 0.385], "head_k": 1.08, "tail_w": 0.12,
+  "tail": [["tail.1", [0, 0.17, 0.27]], ["tail.4", [0, 0.40, 0.20]], ["tail.5", [0, 0.50, 0.17]]]}
+}
