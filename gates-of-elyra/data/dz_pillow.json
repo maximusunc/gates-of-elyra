@@ -1,0 +1,129 @@
+{
+ "_comment": "Made by tools/softwood/stand_pack.py; read by PillowWood.",
+ "feet": {
+  "bush_a": 9.27,
+  "bush_b": 8.15,
+  "cap": 5.07,
+  "cap_s": 3.44,
+  "chimes": 2.82,
+  "fern_a": 5.84,
+  "fern_b": 3.51,
+  "fire_pit": 24.48,
+  "fire_rug": 43.37,
+  "flame_00": 8.67,
+  "flame_01": 8.67,
+  "flame_02": 8.67,
+  "flame_03": 8.67,
+  "flame_04": 8.67,
+  "flame_05": 8.67,
+  "flame_06": 8.67,
+  "flame_07": 8.67,
+  "flame_08": 8.67,
+  "flame_09": 8.67,
+  "flame_10": 8.67,
+  "flame_11": 8.67,
+  "flower_a": 4.36,
+  "flower_b": 1.74,
+  "flower_c": 4.36,
+  "garden": 20.29,
+  "lamp": 2.82,
+  "log_back": 3.87,
+  "log_se": 7.1,
+  "log_sw": 8.1,
+  "mound_a": 9.03,
+  "mound_b": 10.06,
+  "oak_a_canopy": 8.29,
+  "oak_a_trunk": 8.29,
+  "oak_b_canopy": 7.77,
+  "oak_b_trunk": 7.77,
+  "puff": 8.73,
+  "round_a_canopy": 7.76,
+  "round_a_trunk": 7.76,
+  "round_b_canopy": 8.03,
+  "round_b_trunk": 8.03,
+  "round_c_canopy": 8.12,
+  "round_c_trunk": 8.12,
+  "willow_a_canopy": 8.08,
+  "willow_a_trunk": 8.08,
+  "willow_b_canopy": 7.77,
+  "willow_b_trunk": 7.77
+ },
+ "bulb": [
+  14.7,
+  -33.2
+ ],
+ "shadows": {
+  "round": [
+   34,
+   66
+  ],
+  "oak": [
+   42,
+   74
+  ],
+  "willow": [
+   40,
+   72
+  ],
+  "fern": [
+   12,
+   8
+  ],
+  "mound": [
+   24,
+   12
+  ],
+  "lamp": [
+   6,
+   44
+  ],
+  "cap": [
+   15,
+   16
+  ],
+  "cap_s": [
+   9,
+   8
+  ],
+  "log_back": [
+   26,
+   8
+  ],
+  "log_sw": [
+   26,
+   8
+  ],
+  "log_se": [
+   26,
+   8
+  ],
+  "garden": [
+   44,
+   4
+  ],
+  "chimes": [
+   20,
+   30
+  ],
+  "flower_a": [
+   7,
+   8
+  ],
+  "flower_b": [
+   6,
+   8
+  ],
+  "flower_c": [
+   9,
+   8
+  ],
+  "bush_a": [
+   24,
+   14
+  ],
+  "bush_b": [
+   24,
+   14
+  ]
+ }
+}

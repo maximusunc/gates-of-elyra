@@ -40,11 +40,11 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
-## Dozewood: pillows (chosen 2026-12-28; the ground being settled)
+## Dozewood: pillows (chosen 2026-12-28; a test view built)
 
 The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
 Both are the Hollow Fire to the world's own plan, from `gates-of-elyra/tools/softwood/`; pictures in `docs/worlds/shots/dozewood/`. One tree
-south-east of the fire is left out of both, because it hid a log. **Nothing is in the game.**
+south-east of the fire is left out of both, because it hid a log.
 
 - **Felt, as stop-motion** (`sample_felt.jpg`, `sample_felt_close.jpg`, `sample_felt.mp4`): a sheet of wool with mossy shapes cut from others and sewn on in
   blanket stitch, pompom trees, willows of hanging yarn, logs that are rolls of felt. People and animals are the game's own models covered in
@@ -55,10 +55,18 @@ south-east of the fire is left out of both, because it hid a log. **Nothing is i
 - **The owner chose pillows**, but not that ground: "with it being small pillows, it makes it very hard to tell what's ground vs everything else."
   So the floor is now ONE thing: an enormous puffy **duvet**, dark and quiet, quilted in big squares, the fire on a lilac blanket of its own
   (`sample_duvet.jpg`, `sample_duvet_close.jpg`). The rule it gives the whole world: the ground is one continuous cloth; anything
-  pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark. **Awaiting the owner's yes.**
-- **What the samples don't prove:** both are rendered ahead of time. Scenery could be baked like this (as the Ruin and the Vale are), but players
-  are drawn live in any look, so their wool or stuffing would have to be imitated by a shader or built into the model, and may look
-  plainer. That's the first thing to try, whichever is chosen. For pillows it also means a puffed-up version of every hairstyle, garment and kind.
+  pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark.
+- **The test view** (2026-12-28: the owner said "go ahead and build the Hollow Fire test view"): that one corner running in the real game code, with
+  real players in any look and a companion, to try on a phone (`tools/softwood/demo/`). **The live wood is untouched:** its spec doesn't ask for any
+  of this, and the pictures are left out of the game's export until it does. Awaiting the owner's word after playing it.
+  - **Everything standing** is two pictures (`tools/softwood/stand.py`): how it looks by moonlight, and which way each bit of it faces. Lamps and
+    the fire are added as it's drawn (`assets/pillow_warm.gdshaderinc`), so a cushion is warm on the side toward the fire, and one material does for all.
+  - **The duvet** is one shader over a tile that repeats (`PillowGround`, `ground` render `"pillow"`). It dents under feet and puffs back. How high it is
+    is a small sum (`Quilt`, the same in the shader), so everyone rides up and down over it. Only the drawing moves, never where anyone is.
+  - **People** are the game's own model, stuffed by a shader as their sheet is drawn (`PlayerStudio`'s `"pillow"`): every kind, hairstyle and garment works.
+  - **Animals** are sewn dolls, baked per coat (`tools/softwood/pals.py`, `data/rig3d/pillow_dolls.json`). Only the fox so far, in two coats.
+  - **Left for the whole world:** the other four animals and all coats (about 5 minutes of baking each), the cottages, hammocks, ponds, nap hollows,
+    landmarks, the Sleepwalker, the moon-flowers, the wild wings, and everyone's held things.
 
 ## The Vale: style samples (2026-12-26, NOT decided)
 
