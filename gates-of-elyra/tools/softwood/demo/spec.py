@@ -24,4 +24,4 @@ for i in range(60):
 o={k:d[k] for k in ('collision','ground_color')}
 o.update(world_id='dozewood',bounds={'min':list(LO),'max':list(HI)},camera_zoom=1.4,music=d.get('music'),regions=[],ponds=[],paths=[],landmarks=[],portals=[],trees=T,props=props,player_spawn=[250,868],companion_spawn=[286,872],border={'enabled':False},
  seats=[s for s in d['seats'] if near(s['at'],0) and s['id'].startswith(('fire_log','landing'))],art={'palette':d['art']['palette'],'light':d['art']['light'],'entities':E,'actor_look':{'pillow':True},'daycycle':{'enabled':False}},atmosphere={'vignette':{'strength':.34,'color':[.05,.05,.16]},'wind':{'strength':1.4,'speed':.6},'pollen':{'amount':26,'color':[1,.94,.8]},'region_tint_alpha':0,'grass':{'max':0},'sparkles':{'count':0}})
-ec=d['art'].keys(); print(ec); json.dump(o,open(H+'/hollow_fire.json','w'),indent=1); print(len(T),len(props),o['seats'][0])
+ec=None; I_=52; C_=[[LO[0]+I_,LO[1]+I_+14],[HI[0]-I_,LO[1]+I_+14],[HI[0]-I_,HI[1]-I_+20],[LO[0]+I_,HI[1]-I_+20]]; o['fences']=[{'from':C_[i],'to':C_[(i+1)%4],'thickness':16} for i in range(4)]; json.dump(o,open(H+'/hollow_fire.json','w'),indent=1); print(len(T),len(props),o['seats'][0])

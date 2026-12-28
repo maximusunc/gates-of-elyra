@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of the Hollow Fire in pillows (tools/softwood/demo): xvfb-run godot --path . -s tests/shot_pillow_fire.gd -- <dir> [which,...] [times bigger]
+## Pictures of the Hollow Fire in pillows (tools/softwood/demo): xvfb-run godot --path . -s tests/shot_pillow_fire.gd -- <dir> [which,...] [times bigger] [bare]
 var demo: Node
 var out := ""
 var n := 0
@@ -28,6 +28,7 @@ func _process(_d: float) -> bool:
 			root.size = Vector2i(1280, 720) * int(OS.get_cmdline_user_args()[2])
 		if want[i] == "sit":
 			demo.world._player.refresh_seat()
+	demo.world.get_node("UI").visible = not OS.get_cmdline_user_args().has("bare")
 	if (n - 20) % EACH == EACH - 1:
 		root.get_texture().get_image().save_png("%s/%s.png" % [out, want[i]])
 	return false

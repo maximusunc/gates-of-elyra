@@ -3,6 +3,7 @@
 import sys,os; A=sys.argv[1:]; OUTD=A[0]; SPP_=A[1] if len(A)>1 else '32'
 sys.argv=[sys.argv[0],OUTD,'600',SPP_,'250,782,320']; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import pillow as P; from pillow import *; import base
 import cv2
+base.seen=lambda P,m=.4: np.ones(len(P),bool)           # (wool all over: the picture is square, not the wide view the samples have)
 QX,QY=72.,48.; T_=288; N=8                              # (N: how many wrinkle-noise cells to a tile: whole numbers, so it closes on itself)
 sx=lambda X:X*PX; sy=lambda Y:Y*PX*LS                    # game px, y up
 def tiled(x,y,c,k): return np.array(vn(x/T_*c,y/T_*c,c,k))
@@ -17,7 +18,7 @@ def height(X,Y):
     return .42*puff(X,Y)-.30+.17*fold+.05*vn(x/T_*7,y/T_*7,7,5)+.025*vn(x/T_*17,y/T_*17,17,6)
 hx=hy=T_*.5
 def go():
-    s.render.resolution_x=s.render.resolution_y=(T_+96)*3; cam=s.camera; cam.data.ortho_scale=(T_+96)/PX; cam.location=BACK*30; w=(T_+240)/2/PX; h=w/LS; st=.02; nx,ny=int(2*w/st),int(2*h/st); X,Y=np.meshgrid(np.linspace(-w,w,nx),np.linspace(-h,h,ny)); Z=height(X,Y)
+    s.render.resolution_x=s.render.resolution_y=(T_+96)*3; cam=s.camera; cam.data.ortho_scale=(T_+96)/PX; cam.location=BACK*30; w=(T_+130)/2/PX; h=w/LS; st=.02; nx,ny=int(2*w/st),int(2*h/st); X,Y=np.meshgrid(np.linspace(-w,w,nx),np.linspace(-h,h,ny)); Z=height(X,Y)
     i=np.arange(nx*ny).reshape(ny,nx); me=bpy.data.meshes.new('g'); q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4).astype('i'); me.vertices.add(nx*ny); me.vertices.foreach_set('co',np.stack([X,Y,Z],-1).astype('f').ravel()); me.loops.add(q.size); me.loops.foreach_set('vertex_index',q.ravel()); me.polygons.add(len(q)); me.polygons.foreach_set('loop_start',np.arange(0,q.size,4,dtype='i')); me.update(calc_edges=True); me.shade_smooth()
     me.materials.append(soft('447a70',sheen=.6,vary=0,bump=None)); o=link(bpy.data.objects.new('g',me)); wool(o,dens=4200,length=.034,rad=.0014,lift=.7,curl=1.,jit=.05,cap=1200000)
     t=M('8fb8ab',sheen=.2); stp=2.7                      # px along x between stitches; a seam runs 72 by 48
