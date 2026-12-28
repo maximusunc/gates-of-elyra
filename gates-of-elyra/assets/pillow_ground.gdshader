@@ -11,6 +11,8 @@ uniform float tile = 288.0;
 uniform vec4 feet[24];                                        // x, y, how wide, how deep (0: nobody)
 uniform int count = 0;
 uniform vec4 about = vec4(0.0);                               // the box all of them are in: nobody's foot reaches further
+uniform sampler2D prints : filter_linear, repeat_disable;     // the footprints in view (PillowPrints): rg the way the cloth leans, b how deep
+uniform vec4 prints_rect = vec4(0.0, 0.0, 0.0, 0.0);
 varying vec2 at;
 
 void vertex() { at = VERTEX; }
@@ -34,6 +36,12 @@ void fragment() {
 			float on = dot(d, dir), off = abs(d.x * dir.y - d.y * dir.x);
 			hid *= 1.0 - 0.75 * smoothstep(-2.0, 5.0, on) * smoothstep(64.0, 10.0, on) * smoothstep(7.0 + on * 0.16, 2.0, off);
 		}
+	}
+	vec2 pr = (at - prints_rect.xy) / max(prints_rect.zw, vec2(1.0));
+	if (prints_rect.z > 0.0 && pr.x > 0.0 && pr.y > 0.0 && pr.x < 1.0 && pr.y < 1.0) {
+		vec4 t = texture(prints, pr);                         // (drawn over nothing, so it comes times its own cover)
+		push += (t.rg - 0.5 * t.a) * 2.0 * (1.0 - min(1.0, length(push)));
+		shade *= 1.0 - 0.46 * t.b;
 	}
 	vec2 uv = (q - push * 1.4) / tile + 0.5;
 	vec3 c = texture(duvet, uv).rgb;

@@ -1,9 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 // Anything sewn that stands (or lies) in the pillow wood: its picture by moonlight, and beside it which way each bit of it faces (handed over
-// as the picture's NORMAL_TEXTURE, so everything shares one material), with the lamps and the fire added. It rides up and down the duvet.
+// as the picture's NORMAL_TEXTURE, so everything shares one material), with the lamps and the fire added.
 #include "res://assets/pillow_warm.gdshaderinc"
-#include "res://assets/pillow_quilt.gdshaderinc"
 
 uniform float own = 0.0;          // 1: painted with the fire's light on it already (the fire's own stones and rug): it only flickers
 varying vec2 spot;
@@ -15,7 +14,6 @@ void vertex() {
 	vec2 here = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	high = spot.y - here.y;
 	spot.x = here.x;
-	VERTEX.y -= quilt_up((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy) / length(MODEL_MATRIX[1].xy);
 	tint = COLOR;
 }
 

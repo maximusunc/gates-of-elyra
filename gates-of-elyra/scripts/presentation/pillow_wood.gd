@@ -1,8 +1,7 @@
 class_name PillowWood
 extends Node2D
-## DOZEWOOD sewn out of pillows: gives everything standing there its light (PillowGround's materials), sets the fire going, and carries
-## whoever walks up and down over the duvet, which gives under their feet and puffs slowly back. Presentation only: where anyone IS never
-## changes, only where they're drawn (the camera and the rules follow the real spot).
+## DOZEWOOD sewn out of pillows: gives everything standing there its light (PillowGround's materials), sets the fire going, and has the duvet
+## give under everyone's feet and keep their footprints. Presentation only.
 ##
 ## Its pictures are in assets/sprites/pillow/ (tools/softwood/): <name>@3x.png, and <name>_n.png, which way each bit of it faces.
 
@@ -10,9 +9,6 @@ const ART := "res://assets/sprites/pillow/"
 const TX := 3.0
 const FLAMES := 12
 const FLAME_FPS := 9.0
-const PRINT_EVERY := 9.0         # px walked to a dent
-const PRINT_LASTS := 1.5
-const PRINTS := 10
 const PUFFS := 4
 
 var kit: WorldKit
@@ -23,8 +19,7 @@ var _alive: Array[Node2D] = []
 var _look := 0.0
 var _t := 0.0
 var _beat := 0.0
-var _last: Dictionary = {}        # an actor's id -> where it last left a dent
-var _prints: Array = []           # [x, y, wide, when]
+var _prints := PillowPrints.new()
 var _flame: Sprite2D
 var _flames: Array[Texture2D] = []
 var _puffs: Array[Sprite2D] = []
@@ -57,18 +52,13 @@ func setup(k: WorldKit, ground: PillowGround) -> void:
 	var bulb := WorldData.to_vec2(_index["bulb"])
 	for n in kit.scenery.get_children():
 		if n is TreeView and (n as TreeView).tex != null and (n as TreeView).has_meta("pillow_lamp"):
-			_glow.at.append([n.position + bulb - Vector2(0, Quilt.up(n.position)), 34.0, Color(1.0, 0.76, 0.42, 0.34)])
+			_glow.at.append([n.position + bulb, 34.0, Color(1.0, 0.76, 0.42, 0.34)])
 	if ground.fire != Vector2.INF:
 		_light_fire(ground.fire)
 	kit.scenery.get_parent().add_child(_glow)
 	kit.scenery.get_parent().move_child(_glow, kit.scenery.get_index() + 1)
-	RenderingServer.frame_pre_draw.connect(_carry)
+	add_child(_prints)
 	update(0.0)
-
-
-func _exit_tree() -> void:
-	if RenderingServer.frame_pre_draw.is_connected(_carry):
-		RenderingServer.frame_pre_draw.disconnect(_carry)
 
 
 func _picture(n: String) -> Texture2D:
@@ -151,7 +141,7 @@ func update(delta: float) -> void:
 		s.scale = Vector2.ONE / TX * (0.45 + 1.1 * u)
 		s.offset = Vector2(-s.texture.get_width() * 0.5, -s.texture.get_height() * 0.5) + up * TX / (0.45 + 1.1 * u)
 		s.modulate.a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.55, 1.0, u)) * 0.9
-	_press()
+	_press(delta)
 
 
 func _look_who() -> void:
@@ -163,36 +153,18 @@ func _look_who() -> void:
 				n.material = _ground.material_for("walks")
 
 
-## The dents: one under everybody, and the last few steps of whoever is walking.
-func _press() -> void:
-	_prints = _prints.filter(func(p: Array) -> bool: return _t - float(p[3]) < PRINT_LASTS)
+## The duvet gives under everybody, and keeps their footprints for a good while (PillowPrints).
+func _press(delta: float) -> void:
 	var feet := PackedVector4Array()
-	var seen := ViewCull.visible_world_rect(kit.scenery, 60.0)
+	var view := ViewCull.visible_world_rect(kit.scenery, 0.0)
+	var near := view.grow(60.0)
 	for n in _alive:
-		if not is_instance_valid(n) or not n.visible or feet.size() >= PillowGround.FEET - PRINTS or not seen.has_point(n.position):
+		if not is_instance_valid(n) or not n.visible or not near.has_point(n.position):
 			continue
-		var wide := 10.0 if n is PlayerView else 11.0
-		var p := n.position - Vector2(0, Quilt.under(n.position) - 1.0)
-		feet.append(Vector4(p.x, p.y, wide, 1.0))
-		var id := n.get_instance_id()
-		if not _last.has(id):
-			_last[id] = n.position
-		elif (_last[id] as Vector2).distance_to(n.position) > PRINT_EVERY:
-			_last[id] = n.position
-			_prints.append([p.x, p.y, wide * 0.72, _t])
-	while _prints.size() > PRINTS:
-		_prints.pop_front()
-	for q: Array in _prints:
-		feet.append(Vector4(q[0], q[1], q[2], 0.72 * (1.0 - smoothstep(0.15, 1.0, (_t - float(q[3])) / PRINT_LASTS))))
+		var person := n is PlayerView
+		var p := n.position + Vector2(0, 1)
+		if feet.size() < PillowGround.FEET:
+			feet.append(Vector4(p.x, p.y, 10.0 if person else 11.0, 1.0))
+		_prints.walk(n.get_instance_id(), p, 8.6 if person else 7.0, 13.0 if person else 10.0)
 	_ground.set_feet(feet)
-
-
-## Just before each picture is drawn: everyone at the height of the duvet under them.
-func _carry() -> void:
-	if PerspectiveView.active != null:
-		return
-	for n in _alive:
-		if is_instance_valid(n) and n.visible and n.is_inside_tree():
-			var x := n.transform
-			x.origin.y -= Quilt.under(n.position)
-			RenderingServer.canvas_item_set_transform(n.get_canvas_item(), x)
+	_ground.set_prints(_prints.get_texture(), _prints.update(delta, view))

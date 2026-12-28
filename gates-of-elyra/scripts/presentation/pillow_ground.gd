@@ -109,6 +109,13 @@ func set_feet(at: PackedVector4Array) -> void:
 		m.set_shader_parameter("feet", at)
 
 
+## The footprints in view (PillowPrints' map) and the part of the world they're in.
+func set_prints(map: Texture2D, box: Rect2) -> void:
+	var m := _mats["ground"] as ShaderMaterial
+	m.set_shader_parameter("prints", map)
+	m.set_shader_parameter("prints_rect", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+
+
 func _lamp_map(size: Vector2i, shapes: Dictionary) -> Image:
 	var sum := PackedVector3Array()
 	sum.resize(size.x * size.y)
