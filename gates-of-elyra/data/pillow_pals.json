@@ -1,0 +1,47 @@
+{
+ "_comment": "How the pillow animals' sheets are laid out (tools/softwood/pals_pack.py; read by PillowPals).",
+ "fox_0": {
+  "frame": [
+   96,
+   84
+  ],
+  "density": 2,
+  "foot": 16,
+  "wrap_rows": 5,
+  "wrap": 16,
+  "head_top": 15.5
+ },
+ "fox_0_poses": {
+  "frame": [
+   96,
+   84
+  ],
+  "density": 2,
+  "foot": 16,
+  "wrap_rows": 5,
+  "wrap": 20,
+  "head_top": 12.0
+ },
+ "fox_2": {
+  "frame": [
+   96,
+   84
+  ],
+  "density": 2,
+  "foot": 16,
+  "wrap_rows": 5,
+  "wrap": 16,
+  "head_top": 15.5
+ },
+ "fox_2_poses": {
+  "frame": [
+   96,
+   84
+  ],
+  "density": 2,
+  "foot": 16,
+  "wrap_rows": 5,
+  "wrap": 20,
+  "head_top": 12.0
+ }
+}
