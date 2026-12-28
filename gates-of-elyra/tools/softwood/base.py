@@ -74,7 +74,7 @@ def wool(o,dens=1500,length=.10,rad=.0036,lift=.35,curl=.5,jit=.16,fleck=None,ca
 def seen(P,m=.4):
     q=P-np.array(VC); u=q[:,0]; v=q@np.array(UP); return (abs(u)<VW/2+m)&(abs(v)<VW*9/32+m)
 def fibres():
-    dg=bpy.context.evaluated_depsgraph_get(); allp=[]; allr=[]; allc=[]; K=5; bk=np.array(BACK)
+    dg=bpy.context.evaluated_depsgraph_get(); allp=[]; allr=[]; allc=[]; allq=[]; K=5; bk=np.array(BACK)
     for o,dens,length,rad,lift,curl,jit,fleck,cap in WOOL:
         c_=np.array(o.matrix_world.translation); R_=max(o.dimensions)
         if not seen(c_[None],.5+R_)[0]: continue
@@ -90,6 +90,9 @@ def fibres():
         P=(co[tr[k]]*bc).sum(1); N=(no[tr[k]]*bc).sum(1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
         cols=np.array([list(m['rgb']) if m and 'rgb' in m else [.5]*3 for m in [q.material for q in o.material_slots]] or [[.5]*3]); C=cols[np.clip(mi[k],0,len(cols)-1)]*(1+jit*nr.normal(size=(n,1)))+jit*.25*C_(cols,mi,k)*nr.normal(size=(n,3))
         if 'col' in me.attributes: q=np.empty(len(me.vertices)*4,'f'); me.attributes['col'].data.foreach_get('color',q); C=(q.reshape(-1,4)[tr[k]][...,:3]*bc).sum(1)*(1+jit*nr.normal(size=(n,1)))
+        if any(m_ and 'part' in m_ for m_ in [q.material for q in o.material_slots]): Q_=np.array([list(m_.material.get('part',(0,0,0))) for m_ in o.material_slots])[mi[k]]
+        else: Q_=np.zeros((n,3))
+        allq.append(Q_)
         if fleck: q=nr.random(n)<fleck[1]; C[q]=hexf(fleck[0])
         T=nr.normal(size=(n,3)); T-=N*(T*N).sum(1,keepdims=True); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; B=np.cross(N,T)
         ln=(length*nr.uniform(.45,1.2,n))[:,None]; lf=np.clip(nr.normal(lift,.10+.12*(nr.random(n)<.12),n),.02,1.3)[:,None]; cu=(curl*nr.normal(size=n))[:,None]; pts=np.empty((n,K,3)); t=np.linspace(0,1,K)
@@ -98,6 +101,7 @@ def fibres():
     P=np.concatenate(allp); r=np.concatenate(allr); C=np.concatenate(allc); n=len(P); say('FIBRES',n)
     h=bpy.data.hair_curves.new('wool'); h.add_curves([K]*n); h.attributes['position'].data.foreach_set('vector',P.astype('f').ravel())
     (h.attributes.get('radius') or h.attributes.new('radius','FLOAT','POINT')).data.foreach_set('value',r.astype('f').ravel()); h.attributes.new('col','FLOAT_COLOR','CURVE').data.foreach_set('color',np.concatenate([C,np.ones((n,1))],1).astype('f').ravel())
+    h.attributes.new('part','FLOAT_COLOR','CURVE').data.foreach_set('color',np.concatenate([np.concatenate(allq),np.ones((n,1))],1).astype('f').ravel())
     m=bpy.data.materials.new('wool'); m.use_nodes=True; t=m.node_tree; a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='col'; p=t.nodes['Principled BSDF']; t.links.new(a.outputs['Color'],p.inputs['Base Color']); p.inputs['Roughness'].default_value=.9; p.inputs['Specular IOR Level'].default_value=.1; p.inputs['Sheen Weight'].default_value=.25
     h.materials.append(m); link(bpy.data.objects.new('wool',h))
 def C_(cols,mi,k): return cols[np.clip(mi[k],0,len(cols)-1)].mean(1,keepdims=True)

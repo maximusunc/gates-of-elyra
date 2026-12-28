@@ -1,47 +1,247 @@
 {
- "_comment": "How the pillow animals' sheets are laid out (tools/softwood/pals_pack.py; read by PillowPals).",
- "fox_0": {
-  "frame": [
-   96,
-   84
-  ],
-  "density": 2,
-  "foot": 16,
-  "wrap_rows": 5,
-  "wrap": 16,
-  "head_top": 15.5
+ "_comment": "How the pillow animals' sheets are laid out, and each coat's four cloths (tools/softwood/pals_pack.py; read by PillowPals).",
+ "fox": {
+  "main": {
+   "frame": [
+    96,
+    84
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 16,
+   "head_top": 15.5
+  },
+  "poses": {
+   "frame": [
+    96,
+    84
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 20,
+   "head_top": 12.0
+  },
+  "coats": [
+   [
+    "#c85f23",
+    "#f5e1c8",
+    "#703a21",
+    "#9a4218"
+   ],
+   [
+    "#cdd2da",
+    "#fafafc",
+    "#a1a7b1",
+    "#b4bac4"
+   ],
+   [
+    "#767069",
+    "#e4daca",
+    "#514f50",
+    "#5a5550"
+   ]
+  ]
  },
- "fox_0_poses": {
-  "frame": [
-   96,
-   84
-  ],
-  "density": 2,
-  "foot": 16,
-  "wrap_rows": 5,
-  "wrap": 20,
-  "head_top": 12.0
+ "cat": {
+  "main": {
+   "frame": [
+    92,
+    80
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 16,
+   "head_top": 13.0
+  },
+  "poses": {
+   "frame": [
+    92,
+    80
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 20,
+   "head_top": 9.0
+  },
+  "coats": [
+   [
+    "#a0a0aa",
+    "#d9d9df",
+    "#73737d",
+    "#73737d"
+   ],
+   [
+    "#494955",
+    "#5b5b69",
+    "#383843",
+    "#383843"
+   ],
+   [
+    "#f0aa5a",
+    "#fbe3bd",
+    "#cd7d2d",
+    "#cd7d2d"
+   ],
+   [
+    "#af8c5f",
+    "#dcc49a",
+    "#7a5838",
+    "#7a5838"
+   ]
+  ]
  },
- "fox_2": {
-  "frame": [
-   96,
-   84
-  ],
-  "density": 2,
-  "foot": 16,
-  "wrap_rows": 5,
-  "wrap": 16,
-  "head_top": 15.5
+ "rabbit": {
+  "main": {
+   "frame": [
+    80,
+    88
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 16,
+   "head_top": 16.5
+  },
+  "poses": {
+   "frame": [
+    80,
+    88
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 20,
+   "head_top": 9.5
+  },
+  "coats": [
+   [
+    "#a07850",
+    "#cdaa7d",
+    "#7c5a3c",
+    "#7c5a3c"
+   ],
+   [
+    "#e6e6ea",
+    "#fafafa",
+    "#c9c9d0",
+    "#c9c9d0"
+   ],
+   [
+    "#7c7c85",
+    "#a8a8b0",
+    "#5e5e66",
+    "#5e5e66"
+   ],
+   [
+    "#cda56e",
+    "#ebcd9b",
+    "#a87e4c",
+    "#a87e4c"
+   ]
+  ]
  },
- "fox_2_poses": {
-  "frame": [
-   96,
-   84
-  ],
-  "density": 2,
-  "foot": 16,
-  "wrap_rows": 5,
-  "wrap": 20,
-  "head_top": 12.0
+ "wolf": {
+  "main": {
+   "frame": [
+    112,
+    96
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 16,
+   "head_top": 17.0
+  },
+  "poses": {
+   "frame": [
+    112,
+    96
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 20,
+   "head_top": 16.5
+  },
+  "coats": [
+   [
+    "#85858f",
+    "#d9d5d0",
+    "#9d9999",
+    "#5a5a64"
+   ],
+   [
+    "#43434f",
+    "#5f5f6e",
+    "#3d3d48",
+    "#2e2e38"
+   ],
+   [
+    "#a47a4e",
+    "#e2cba6",
+    "#b08a5e",
+    "#6f4e33"
+   ],
+   [
+    "#e4e4e8",
+    "#fafafc",
+    "#dedee2",
+    "#c6c6cd"
+   ]
+  ]
+ },
+ "bird": {
+  "main": {
+   "frame": [
+    92,
+    88
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 16,
+   "head_top": 23.0
+  },
+  "poses": {
+   "frame": [
+    92,
+    88
+   ],
+   "density": 2,
+   "foot": 16,
+   "wrap_rows": 5,
+   "wrap": 20,
+   "head_top": 20.0
+  },
+  "coats": [
+   [
+    "#343c54",
+    "#465070",
+    "#2a3046",
+    "#5a6078"
+   ],
+   [
+    "#a07a4c",
+    "#e6d8bc",
+    "#7c5a38",
+    "#8a7050"
+   ],
+   [
+    "#c4c4cc",
+    "#ececf0",
+    "#b0b0ba",
+    "#8a7880"
+   ],
+   [
+    "#3a78c0",
+    "#cc7840",
+    "#2e62a8",
+    "#5c5a68"
+   ]
+  ]
  }
 }
