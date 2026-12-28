@@ -480,6 +480,8 @@ out.append('\t"world_id": "farmeadow",')
 out.append('\t"intro": %s,' % json.dumps("A meadow, and a long road. At the far end of it, very small, an old keep. There's no hurry."))
 out.append('\t"view": %s,' % json.dumps(VIEW))
 out.append('\t"chopping": false,')
+out.append('\t"shaking": false,')
+out.append('\t"tapping": false,')
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/farmeadow.ogg", "volume_db": -22 },')  # tools/music/scores/farmeadow.score

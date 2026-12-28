@@ -351,7 +351,8 @@ assert any((c[0] - TANK[0]) ** 2 + (c[1] - TANK[1]) ** 2 <= 34 * 34 for c in see
 
 with open(TEMPLATE) as f:
     tpl = json.load(f)
-tpl["base"]["chopping"] = False
+for tool in ("chopping", "shaking", "tapping"):
+    tpl["base"][tool] = False
 tpl["house"] = house
 with open(TEMPLATE, "w") as f:
     f.write(json.dumps(tpl, indent=1, ensure_ascii=False))

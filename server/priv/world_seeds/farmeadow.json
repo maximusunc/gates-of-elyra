@@ -4,6 +4,8 @@
 	"intro": "A meadow, and a long road. At the far end of it, very small, an old keep. There's no hurry.",
 	"view": {"projection": "perspective", "backdrop": {"hills": "res://assets/sprites/hz_hills.png", "clouds": "res://assets/sprites/hz_clouds.png", "cloud_drift": 0.0015}},
 	"chopping": false,
+	"shaking": false,
+	"tapping": false,
 	"regions": [
 		{"id": "road_end", "min": [-600, 800], "max": [600, 1500], "tint": [0.96, 0.92, 0.78]},
 		{"id": "west_fields", "min": [-1800, 100], "max": [-600, 1500], "tint": [0.86, 0.94, 0.72]},

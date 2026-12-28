@@ -387,7 +387,9 @@
     "target_portal": "vale_gateway"
    }
   ],
-  "chopping": false
+  "chopping": false,
+  "shaking": false,
+  "tapping": false
  },
  "growth": {
   "per_spot": [

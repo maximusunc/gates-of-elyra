@@ -27,7 +27,9 @@ core = %{
   "companion_spawn" => [half - 34, half + 26],
   "crowd" => %{"cell" => cell, "full" => 40, "lite" => 80},
   "fishing" => false,
-  "chopping" => false
+  "chopping" => false,
+  "shaking" => false,
+  "tapping" => false
 }
 
 attrs = %{

@@ -832,6 +832,7 @@ region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "thimblewick",')
+out.append('\t"tapping": false,')  # (flower stalks and fence pickets have no syrup)
 # The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
 # (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
 out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["rabbit"]}, separators=(", ", ": ")))

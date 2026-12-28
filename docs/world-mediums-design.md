@@ -406,7 +406,7 @@ colour of their own; everything else is whatever colour the light is there, from
   sheets). Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
 - Art: `tools/gen_lanternfold_paper.py`; how to re-cast the shadows when the layout or a picture changes: `tools/paperart/README.md`.
 - **No axe works here** (the owner: you fell a tree for wood to make paper, and these are paper already). It also keeps the baked
-  shadows true. Trees still give nuts to a picking pole and syrup to a pail (`shake.also_in` in `plants.json`).
+  shadows true. Trees still give nuts to a picking pole and syrup to a pail: those are settings of their own (`"shaking"`, `"tapping"`).
 - `tools/gen_lanternfold.py` (the pixel art's) is still what makes the world's item icons and `data/lf_cutouts.json`.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
