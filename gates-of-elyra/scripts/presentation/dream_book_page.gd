@@ -117,7 +117,7 @@ static func _grid(list: Array, have: Dictionary, row: int, columns: int, name: S
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		box.add_child(pic)
-		var l := UiStyle.label(String(list[i].get("name", key)) if on else "?", 8, UiStyle.INK_SOFT if on else UiStyle.MUTED_2, 600)
+		var l := UiStyle.label(String(list[i].get("name", key)) if on else "?", UiStyle.SMALL, UiStyle.INK_SOFT if on else UiStyle.MUTED_2, 600)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(l)
@@ -139,10 +139,10 @@ static func _atlas_tex() -> Texture2D:
 
 
 static func _note(text: String, color: Color) -> Label:
-	var l := UiStyle.label(text, 9, color, 500)
+	var l := UiStyle.label(text, UiStyle.BODY, color, 500)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
 static func _section(text: String) -> Label:
-	return UiStyle.pixel_label(text.to_upper(), 6, UiStyle.LABEL, 1)
+	return UiStyle.pixel_label(text.to_upper(), 8, UiStyle.LABEL, 1)

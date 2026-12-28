@@ -21,7 +21,7 @@ const HOW_CODE := "On the device you already play on, open Menu, Devices, and ta
 const HOW_WORDS := "Type your six recovery words, in order, with a space between them."
 
 var _how: Label
-var _swap: LinkButton
+var _swap: Button
 var _field: LineEdit
 var _join: Button
 var _status: Label
@@ -30,12 +30,12 @@ var _confirm: VBoxContainer
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 5)
-	_how = UiStyle.label("", 9, UiStyle.MUTED, 500)
+	add_theme_constant_override("separation", 8)
+	_how = UiStyle.label("", UiStyle.BODY, UiStyle.MUTED, 500)
 	_how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_how)
 	var entry := HBoxContainer.new()
-	entry.add_theme_constant_override("separation", 5)
+	entry.add_theme_constant_override("separation", 8)
 	_field = CozySheet.field("")
 	_field.add_theme_color_override("font_uneditable_color", UiStyle.MUTED)   # still readable while it waits
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -48,21 +48,21 @@ func _ready() -> void:
 	add_child(entry)
 
 	_confirm = VBoxContainer.new()
-	_confirm.add_theme_constant_override("separation", 5)
+	_confirm.add_theme_constant_override("separation", 8)
 	_confirm.visible = false
-	var warn := UiStyle.label("This device's own companion will be left behind, and you'll play here with the one you're bringing. Go ahead?", 9, UiStyle.INK_STRONG, 600)
+	var warn := UiStyle.label("This device's own companion will be left behind, and you'll play here with the one you're bringing. Go ahead?", UiStyle.BODY, UiStyle.INK_STRONG, 600)
 	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_confirm.add_child(warn)
 	var answers := HBoxContainer.new()
-	answers.add_theme_constant_override("separation", 5)
+	answers.add_theme_constant_override("separation", 8)
 	answers.add_child(CozySheet.pill("Bring it here", _start, true))
 	answers.add_child(CozySheet.pill("Keep this one", func() -> void: _confirm.visible = false))
 	_confirm.add_child(answers)
 	add_child(_confirm)
 
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 5)
-	_status = UiStyle.label("", 9, UiStyle.MUTED, 500)
+	foot.add_theme_constant_override("separation", 8)
+	_status = UiStyle.label("", UiStyle.BODY, UiStyle.MUTED, 500)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_status)
@@ -71,15 +71,8 @@ func _ready() -> void:
 	foot.add_child(_cancel)
 	add_child(foot)
 
-	_swap = LinkButton.new()
-	_swap.focus_mode = Control.FOCUS_NONE
-	_swap.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	_swap = CozySheet.quiet("", func() -> void: use_words(not by_words))
 	_swap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	UiStyle.set_font(_swap, 600, 9)
-	_swap.add_theme_color_override("font_color", UiStyle.LABEL)
-	_swap.add_theme_color_override("font_hover_color", UiStyle.INK_STRONG)
-	_swap.add_theme_color_override("font_pressed_color", UiStyle.INK_STRONG)
-	_swap.pressed.connect(func() -> void: use_words(not by_words))
 	add_child(_swap)
 	use_words(by_words)
 
@@ -94,7 +87,7 @@ func use_words(yes: bool) -> void:
 	_field.placeholder_text = "Your six words" if yes else "Enter a code"
 	_field.max_length = 90 if yes else 12   # room for a dash or a space or two
 	_field.text = ""
-	_swap.text = "Use a code from another device" if yes else "No other device? Use your recovery words"
+	_swap.text = "Use a code from another device" if yes else "No other device? Use your words"
 	_confirm.visible = false
 	_status.text = ""
 	_status.visible = false

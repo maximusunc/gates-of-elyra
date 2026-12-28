@@ -17,8 +17,11 @@ extends Control
 signal done(look: Dictionary)
 signal closed()
 
-const TILE := Vector2(52, 46)
-const DOT := 20.0
+const TILE := Vector2(66, 58)
+const NAME_H := 15.0
+## A colour's button, and the round of paint drawn in it (the button is bigger, for a thumb).
+const DOT := 46.0
+const DOT_R := 17.0
 const PREVIEW_EVERY := 0.1
 
 var editor: LookEditor
@@ -27,15 +30,13 @@ var _tab := 0
 var _preview: RigThumb
 var _tab_buttons: Array[Button] = []
 var _page: VBoxContainer
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 var _tiles: Array = []        # [{field, value, thumb, button}] on the open tab
 var _refreshers: Array = []   # Callables that bring the open tab's controls up to date with the look
 var _closed := false
 var _words: Dictionary = {}
 var _shown_at := -100000
 var _show_pending := false
-
-static var _grabber: Texture2D = null
 
 
 ## Start from this look (your own), offering what you own of the things the Bazaar sells.
@@ -118,11 +119,12 @@ func _build_dock() -> Control:
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", 1)
-	titles.add_child(UiStyle.pixel_label(String(_words.get("eyebrow", "Make yourself")).to_upper(), 7, UiStyle.EYEBROW, 1))
-	titles.add_child(UiStyle.label(String(_words.get("heading", "Who are you today?")), 14, UiStyle.INK_STRONG, 700))
+	titles.add_child(UiStyle.pixel_label(String(_words.get("eyebrow", "Make yourself")).to_upper(), 8, UiStyle.EYEBROW, 1))
+	titles.add_child(UiStyle.label(String(_words.get("heading", "Who are you today?")), UiStyle.TITLE, UiStyle.INK_STRONG, 700))
 	head.add_child(titles)
-	var done_btn := CozySheet.pill(String(_words.get("done", "Done")), _on_done, true, 11)
+	var done_btn := CozySheet.pill(String(_words.get("done", "Done")), _on_done, true)
 	done_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.touchable(done_btn, 96.0)
 	head.add_child(done_btn)
 	col.add_child(head)
 
@@ -132,45 +134,29 @@ func _build_dock() -> Control:
 	for t in LookEditor.tabs():
 		var b := Button.new()
 		b.text = String(t.get("label", ""))
-		UiStyle.pill_button(b, 9, 600, 999, 9.0, 4.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_tab(b, false)
 		b.pressed.connect(_show_tab.bind(i))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
 		i += 1
 	col.add_child(tabs)
 
-	_scroll = ScrollContainer.new()
+	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(_scroll)
-	_style_scrollbar(_scroll.get_v_scroll_bar())
 	# room round the page so a chosen dot's ring is never cut off, and for the scroll bar
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 3)
-	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_right", 4)
 	_scroll.add_child(margin)
 	_page = VBoxContainer.new()
 	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page.add_theme_constant_override("separation", 8)
 	margin.add_child(_page)
 	return dock
-
-
-func _style_scrollbar(bar: VScrollBar) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = UiStyle.TOGGLE_TRACK
-	track.set_corner_radius_all(3)
-	track.content_margin_left = 2
-	track.content_margin_right = 2
-	var grab := track.duplicate() as StyleBoxFlat
-	grab.bg_color = UiStyle.PILL_BORDER
-	bar.add_theme_stylebox_override("scroll", track)
-	bar.add_theme_stylebox_override("grabber", grab)
-	bar.add_theme_stylebox_override("grabber_highlight", grab)
-	bar.add_theme_stylebox_override("grabber_pressed", grab)
-	bar.custom_minimum_size = Vector2(5, 0)
 
 
 func _show_tab(i: int) -> void:
@@ -189,7 +175,7 @@ func _show_tab(i: int) -> void:
 			continue
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
-		box.add_child(UiStyle.label(String(sec.get("label", "")), 9, UiStyle.LABEL, 600))
+		box.add_child(UiStyle.label(String(sec.get("label", "")), UiStyle.BODY, UiStyle.LABEL, 600))
 		match String(sec.get("type", "")):
 			"tiles": box.add_child(_tiles_row(sec))
 			"colour": box.add_child(_colour_row(sec))
@@ -198,7 +184,7 @@ func _show_tab(i: int) -> void:
 		_page.add_child(box)
 	var more := String(tab.get("more", ""))
 	if more != "" and (tab.get("sections", []) as Array).any(func(sec: Dictionary) -> bool: return sec.has("field") and editor.has_locked(String(sec.field))):
-		var l := UiStyle.label(more, 8, UiStyle.MUTED, 500)
+		var l := UiStyle.label(more, UiStyle.SMALL, UiStyle.MUTED, 500)
 		l.name = "More"
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_page.add_child(l)
@@ -207,17 +193,8 @@ func _show_tab(i: int) -> void:
 
 
 func _style_tab(b: Button, on: bool) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiStyle.TAB_ON_BG if on else UiStyle.PILL_BG
-	sb.set_border_width_all(2)
-	sb.border_color = UiStyle.TAB_ON_BG if on else UiStyle.PILL_BORDER
-	sb.set_corner_radius_all(999)
-	sb.content_margin_left = 9
-	sb.content_margin_right = 9
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	UiStyle.set_button_boxes(b, sb)
-	UiStyle.set_button_text_color(b, UiStyle.TAB_ON_TEXT if on else UiStyle.PILL_TEXT)
+	UiStyle.tab_button(b, on, 13, 7.0)
+	UiStyle.touchable(b)
 
 
 # ---- the kinds of row -----------------------------------------------------------------------------------------
@@ -232,7 +209,8 @@ func _tiles_row(sec: Dictionary) -> Control:
 		var value := String(v)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = TILE + Vector2(0, 11)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.custom_minimum_size = TILE + Vector2(0, NAME_H)
 		b.tooltip_text = LookEditor.choice_name(sec, value)
 		b.pressed.connect(_choose.bind(field, value))
 		var thumb := RigThumb.new()
@@ -242,11 +220,11 @@ func _tiles_row(sec: Dictionary) -> Control:
 		thumb.size = Vector2(TILE.x - 8, TILE.y - 6)
 		thumb.custom_minimum_size = thumb.size
 		b.add_child(thumb)
-		var name_l := UiStyle.label(LookEditor.choice_name(sec, value), 7, UiStyle.PILL_TEXT, 600)
+		var name_l := UiStyle.label(LookEditor.choice_name(sec, value), UiStyle.SMALL, UiStyle.PILL_TEXT, 600)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_l.clip_text = true
-		name_l.position = Vector2(0, TILE.y - 3)
-		name_l.size = Vector2(TILE.x, 10)
+		name_l.position = Vector2(2, TILE.y - 3)
+		name_l.size = Vector2(TILE.x - 4, NAME_H)
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(name_l)
 		flow.add_child(b)
@@ -257,8 +235,8 @@ func _tiles_row(sec: Dictionary) -> Control:
 ## Suggested colours, None where the part may be left off, and "+" for any colour.
 func _colour_row(sec: Dictionary) -> Control:
 	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 6)
+	flow.add_theme_constant_override("h_separation", 0)
+	flow.add_theme_constant_override("v_separation", 0)
 	var field := String(sec.field)
 	var swatches: Array = sec.get("swatches", [])
 	var dots: Array = []   # [button, value]
@@ -291,32 +269,35 @@ func _colour_row(sec: Dictionary) -> Control:
 func _dot(value: String, on: bool) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.custom_minimum_size = Vector2(DOT, DOT)
-	if value == "+":
-		b.text = "+"
-		b.tooltip_text = "Any colour"
-		UiStyle.set_font(b, 700, 11)
-		UiStyle.set_button_text_color(b, UiStyle.TEXT)
-	elif value == "":
-		b.tooltip_text = "None"
-		b.draw.connect(func() -> void:
-			b.draw_line(Vector2(5, b.size.y - 5), Vector2(b.size.x - 5, 5), UiStyle.DANGER, 2.0))
+	b.tooltip_text = "Any colour" if value == "+" else ("None" if value == "" else value)
+	UiStyle.set_button_boxes(b, StyleBoxEmpty.new())
+	b.draw.connect(_draw_dot.bind(b))
 	_style_dot(b, value, on)
 	return b
 
 
 func _style_dot(b: Button, value: String, on: bool) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(value) if PlayerLook.is_colour(value) else UiStyle.PILL_BG
-	sb.set_corner_radius_all(999)
-	sb.set_border_width_all(3 if on else 2)
-	sb.border_color = UiStyle.ACCENT if on else UiStyle.INK
-	if on:
-		sb.expand_margin_left = 2
-		sb.expand_margin_right = 2
-		sb.expand_margin_top = 2
-		sb.expand_margin_bottom = 2
-	UiStyle.set_button_boxes(b, sb)
+	if b.has_meta("dot") and b.get_meta("dot") == [value, on]:
+		return
+	b.set_meta("dot", [value, on])
+	b.queue_redraw()
+
+
+## A round of paint in the middle of its button, ringed when it's the one you're wearing.
+static func _draw_dot(b: Button) -> void:
+	var d: Array = b.get_meta("dot")
+	var value := String(d[0])
+	var c := b.size * 0.5
+	if bool(d[1]):
+		b.draw_circle(c, DOT_R + 4.5, UiStyle.ACCENT, true, -1.0, true)
+	b.draw_circle(c, DOT_R + 2.0, UiStyle.INK, true, -1.0, true)
+	b.draw_circle(c, DOT_R, Color(value) if PlayerLook.is_colour(value) else UiStyle.PILL_BG, true, -1.0, true)
+	if value == "+":
+		HudIcons.draw(b, "plus", c, 22.0, UiStyle.TEXT, 2.6)
+	elif value == "":
+		b.draw_line(c + Vector2(-9, 9), c + Vector2(9, -9), UiStyle.DANGER, 3.0, true)
 
 
 ## A slider over the field's range, its two ends named.
@@ -326,8 +307,8 @@ func _slider_row(sec: Dictionary) -> Control:
 	var ends: Array = sec.get("ends", ["", ""])
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var lo := UiStyle.label(String(ends[0]), 8, UiStyle.MUTED, 500)
-	lo.custom_minimum_size = Vector2(34, 0)
+	var lo := UiStyle.label(String(ends[0]), UiStyle.SMALL, UiStyle.MUTED, 500)
+	lo.custom_minimum_size = Vector2(42, 0)
 	lo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(lo)
 	var s := HSlider.new()
@@ -337,44 +318,15 @@ func _slider_row(sec: Dictionary) -> Control:
 	s.max_value = float(rng[1])
 	s.step = 0.01
 	s.focus_mode = Control.FOCUS_NONE
-	_style_slider(s)
+	UiStyle.slider(s)
+	s.mouse_filter = Control.MOUSE_FILTER_PASS
 	s.value = float(editor.look.get(field, rng[0]))
 	s.value_changed.connect(func(v: float) -> void: _choose(field, v))
 	row.add_child(s)
-	var hi := UiStyle.label(String(ends[1]), 8, UiStyle.MUTED, 500)
-	hi.custom_minimum_size = Vector2(34, 0)
+	var hi := UiStyle.label(String(ends[1]), UiStyle.SMALL, UiStyle.MUTED, 500)
+	hi.custom_minimum_size = Vector2(42, 0)
 	row.add_child(hi)
 	return row
-
-
-func _style_slider(s: HSlider) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = UiStyle.TOGGLE_TRACK
-	track.set_corner_radius_all(4)
-	track.content_margin_top = 3
-	track.content_margin_bottom = 3
-	var fill := track.duplicate() as StyleBoxFlat
-	fill.bg_color = UiStyle.ACCENT
-	s.add_theme_stylebox_override("slider", track)
-	s.add_theme_stylebox_override("grabber_area", fill)
-	s.add_theme_stylebox_override("grabber_area_highlight", fill)
-	s.add_theme_icon_override("grabber", _grabber_tex())
-	s.add_theme_icon_override("grabber_highlight", _grabber_tex())
-
-
-## The slider's knob: a foam circle in an ink ring, drawn once.
-static func _grabber_tex() -> Texture2D:
-	if _grabber == null:
-		var n := 14
-		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		var c := Vector2(n, n) * 0.5 - Vector2(0.5, 0.5)
-		for y in n:
-			for x in n:
-				var d := Vector2(x, y).distance_to(c)
-				if d <= n * 0.5 - 0.5:
-					img.set_pixel(x, y, UiStyle.TEXT if d < n * 0.5 - 2.2 else UiStyle.INK)
-		_grabber = ImageTexture.create_from_image(img)
-	return _grabber
 
 
 ## On/off switches (a nose, blush, freckles).
@@ -386,7 +338,7 @@ func _toggles_row(sec: Dictionary) -> Control:
 		var b := Button.new()
 		b.text = LookEditor.choice_name(sec, field)
 		b.focus_mode = Control.FOCUS_NONE
-		UiStyle.set_font(b, 600, 9)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.pressed.connect(func() -> void: _choose(field, not bool(editor.look.get(field, false))))
 		row.add_child(b)
 		_refreshers.append(func() -> void: _style_tab(b, bool(editor.look.get(field, false))))

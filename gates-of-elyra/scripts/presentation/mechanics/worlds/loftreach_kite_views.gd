@@ -181,7 +181,7 @@ class KitePreview extends Control:
 	var _t := 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(120, 96)
+		custom_minimum_size = Vector2(120, 104)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
@@ -211,43 +211,38 @@ class KiteSheet extends CozySheet:
 	var _busy := false
 
 	func _build() -> void:
-		width = 320.0
+		width = 640.0
 		eyebrow("The kite-maker's table")
 		heading("Your kite" if have else "Make a kite")
+		var cols := CozySheet.columns(body)
 		_preview = KitePreview.new()
-		_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		body.add_child(_preview)
+		_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols[0].add_child(_preview)
+		var cost := int(cfg.get("cost", 5))
+		_make_button = CozySheet.pill("Re-dress it" if have else "Make it (%d coins)" % cost, _on_make, true)
+		cols[0].add_child(_make_button)
 		var lists := ["shapes", "colors", "tails"]
 		var titles := ["Shape", "Colour", "Tail"]
 		for k in 3:
 			var r := HBoxContainer.new()
-			r.add_theme_constant_override("separation", 4)
-			var back := CozySheet.pill("‹", func() -> void: step(k, -1), false, 10)
-			var words := UiStyle.label("", 9, UiStyle.INK_SOFT, 600)
+			r.add_theme_constant_override("separation", 6)
+			var back := CozySheet.arrow("‹", func() -> void: step(k, -1))
+			var words := UiStyle.label("", UiStyle.BUTTON_TEXT, UiStyle.INK_SOFT, 600)
 			words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var fwd := CozySheet.pill("›", func() -> void: step(k, 1), false, 10)
+			var fwd := CozySheet.arrow("›", func() -> void: step(k, 1))
 			r.add_child(back)
 			r.add_child(words)
 			r.add_child(fwd)
-			body.add_child(r)
+			cols[1].add_child(r)
 			_rows.append([words, titles[k], lists[k]])
-		var buttons := HBoxContainer.new()
-		buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-		buttons.add_theme_constant_override("separation", 8)
-		buttons.add_child(CozySheet.pill("Not now", close, false, 10))
-		var cost := int(cfg.get("cost", 5))
-		_make_button = CozySheet.pill("Re-dress it" if have else "Make it (%d coins)" % cost, _on_make, true, 10)
-		buttons.add_child(_make_button)
-		body.add_child(buttons)
 		section("A paper bird")
 		var papers: Array = bird_cfg.get("papers", [])
 		var pname := String((papers[paper] as Dictionary).get("name", "")) if paper >= 0 and paper < papers.size() else ""
-		note("Today's paper is %s. Fold one, carry it, and let the wind have it. Free." % pname if pname != "" else "Fold one, carry it, and let the wind have it. Free.")
-		_fold_button = CozySheet.pill("Fold a paper bird", _on_fold, false, 10)
-		_fold_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		body.add_child(_fold_button)
+		_fold_button = CozySheet.pill("Fold a paper bird", _on_fold, false)
+		row("Today's paper is %s" % pname if pname != "" else "Fold a bird", [_fold_button], body, "Carry it, and let the wind have it. Free.")
 		_refresh()
 
 	func step(k: int, by: int) -> void:

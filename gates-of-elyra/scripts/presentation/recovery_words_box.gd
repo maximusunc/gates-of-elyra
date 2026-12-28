@@ -12,7 +12,7 @@ var _shown := false   # the words are up: nothing may redraw over them
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", 8)
 	Net.account_received.connect(_on_account)
 	Net.recovery_words_received.connect(_show_words)
 	_render()
@@ -30,7 +30,7 @@ func _clear() -> void:
 
 
 func _note(text: String, color := UiStyle.MUTED) -> Label:
-	var l := UiStyle.label(text, 9, color, 500)
+	var l := UiStyle.label(text, UiStyle.BODY, color, 500)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
@@ -38,7 +38,7 @@ func _note(text: String, color := UiStyle.MUTED) -> Label:
 func _render() -> void:
 	_clear()
 	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 5)
+	r.add_theme_constant_override("separation", 8)
 	var made := Net.words_made_ms()
 	var words: Label
 	var b: Button
@@ -96,13 +96,13 @@ func _show_words(words: Array) -> void:
 		var cell := HBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_constant_override("separation", 4)
-		cell.add_child(UiStyle.label(str(i + 1), 8, UiStyle.MUTED, 500))
-		cell.add_child(UiStyle.label(String(words[i]), 13, UiStyle.INK_STRONG, 700))
+		cell.add_child(UiStyle.label(str(i + 1), UiStyle.SMALL, UiStyle.MUTED, 500))
+		cell.add_child(UiStyle.label(String(words[i]), 16, UiStyle.INK_STRONG, 700))
 		grid.add_child(cell)
 	frame.add_child(grid)
 	add_child(frame)
 	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 5)
+	r.add_theme_constant_override("separation", 8)
 	var how := _note("Write them down somewhere safe: they're only shown now. Anyone who has them can play as you.", UiStyle.INK_SOFT)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(how)

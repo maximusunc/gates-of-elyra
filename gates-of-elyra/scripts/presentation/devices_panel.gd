@@ -22,39 +22,29 @@ var _shown_secs := -1
 
 
 func _build() -> void:
-	width = 360.0
+	width = 660.0
 	eyebrow("Devices")
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 6)
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(330.0, get_viewport_rect().size.y - 110.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(content)
-	body.add_child(scroll)
+	heading("Play as yourself anywhere")
+	var cols := CozySheet.columns(body)
 
-	section("Play on another device", content)
+	section("Play on another device", cols[0])
 	_code_box = VBoxContainer.new()
 	_code_box.add_theme_constant_override("separation", 4)
-	content.add_child(_code_box)
+	cols[0].add_child(_code_box)
 	_show_ask()
 
-	section("Your recovery words", content)
-	content.add_child(RecoveryWordsBox.new())
-
-	section("Bring your companion here", content)
+	section("Bring your companion here", cols[0])
 	var join := LinkJoinBox.new()
 	join.warn_met = companion_met
-	content.add_child(join)
+	cols[0].add_child(join)
 
-	section("Your devices", content)
+	section("Your recovery words", cols[1])
+	cols[1].add_child(RecoveryWordsBox.new())
+
+	section("Your devices", cols[1])
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 6)
-	content.add_child(_list)
-
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	cols[1].add_child(_list)
 
 	Net.devices_received.connect(_on_devices)
 	Net.link_code_received.connect(_on_code)
@@ -79,7 +69,7 @@ func _show_ask(line := "") -> void:
 	if line != "":
 		note(line, _code_box, UiStyle.INK_STRONG)
 	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 5)
+	r.add_theme_constant_override("separation", 8)
 	var words := note("Get a code here, then type it on your other device.", r)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ask := CozySheet.pill("Get a code", _ask_code, true)
@@ -98,10 +88,10 @@ func _on_code(code: String, expires_in: int) -> void:
 	if not is_inside_tree():
 		return
 	_clear_code_box()
-	_code_label = UiStyle.label(DeviceLink.format(code), 24, UiStyle.INK_STRONG, 700)
+	_code_label = UiStyle.label(DeviceLink.format(code), 28, UiStyle.INK_STRONG, 700)
 	_code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_code_box.add_child(_code_label)
-	_countdown = UiStyle.label("", 9, UiStyle.MUTED, 500)
+	_countdown = UiStyle.label("", UiStyle.BODY, UiStyle.MUTED, 500)
 	_countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_code_box.add_child(_countdown)
 	var how := note("On your other device, open Menu, Devices, Enter a code.", _code_box, UiStyle.INK_SOFT)

@@ -24,25 +24,16 @@ var _loaded := false
 
 
 func _build() -> void:
-	width = 360.0
+	width = 540.0
 	eyebrow("Journal")
 	_title = heading("…")
 	_tabs = HBoxContainer.new()
-	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tabs.add_theme_constant_override("separation", 6)
-	body.add_child(_tabs)
+	header_side.add_child(_tabs)
 	_build_tabs()
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(300.0, get_viewport_rect().size.y - 150.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-	body.add_child(scroll)
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	_list.add_theme_constant_override("separation", 12)
+	body.add_child(_list)
 	note("Opening the book…", _list)
 	Net.dream_book_received.connect(_on_dream_book)
 	Net.journal_received.connect(_on_journal)
@@ -53,32 +44,17 @@ func _build() -> void:
 func show_page(p: String) -> void:
 	page = "book" if p == "book" else "finds"
 	_build_tabs()
+	if scroll != null:
+		scroll.scroll_vertical = 0
 	if _loaded:
 		_render()
 
 
 func _build_tabs() -> void:
 	for c in _tabs.get_children():
+		_tabs.remove_child(c)
 		c.queue_free()
-	_tabs.add_child(_tab("Finds", "finds"))
-	_tabs.add_child(_tab(String(DreamBookPage.data().get("words", {}).get("title", "Dream-book")), "book"))
-
-
-func _tab(text: String, key: String) -> Button:
-	var b := CozySheet.pill(text, show_page.bind(key), false, 9)
-	b.name = "Tab_" + key
-	if page == key:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiStyle.TAB_ON_BG
-		sb.set_corner_radius_all(999)
-		sb.content_margin_left = 12
-		sb.content_margin_right = 12
-		sb.content_margin_top = 5
-		sb.content_margin_bottom = 5
-		for st in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(st, sb)
-		UiStyle.set_button_text_color(b, UiStyle.TAB_ON_TEXT)
-	return b
+	_tabs.add_child(CozySheet.tabs([["finds", "Finds"], ["book", String(DreamBookPage.data().get("words", {}).get("title", "Dream-book"))]], page, show_page))
 
 
 func _on_dream_book(owner: String, book: Dictionary) -> void:
@@ -115,7 +91,7 @@ func _entry(e: Dictionary) -> Control:
 	top.add_theme_constant_override("separation", 6)
 	var keepsake: Dictionary = e.get("keepsake", {})
 	var dot := Panel.new()
-	dot.custom_minimum_size = Vector2(12, 12)
+	dot.custom_minimum_size = Vector2(16, 16)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = WorldData.to_color(keepsake.get("color", [0.7, 0.7, 0.7]))
@@ -123,7 +99,7 @@ func _entry(e: Dictionary) -> Control:
 	dot.add_theme_stylebox_override("panel", sb)
 	top.add_child(dot)
 	var label := String(keepsake.get("label", "a keepsake"))
-	var name_label := UiStyle.label(label.capitalize() if label == label.to_lower() else label, 10, UiStyle.INK_STRONG, 700)
+	var name_label := UiStyle.label(label.capitalize() if label == label.to_lower() else label, UiStyle.BUTTON_TEXT, UiStyle.INK_STRONG, 700)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_label)
 	var world_id := String(e.get("world_id", "")) if e.get("world_id") != null else ""

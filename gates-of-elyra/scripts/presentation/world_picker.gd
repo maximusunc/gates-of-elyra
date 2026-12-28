@@ -21,16 +21,13 @@ extends Control
 signal fetch_requested(query: String, req: int, offset: int)
 ## The player picked a world to travel to.
 signal world_chosen(world_id: String, world_name: String)
-## The player backed out (Stay here / Esc). The world resumes.
+## The player backed out (the X, or Esc). The world resumes.
 signal closed()
 
 ## How long typing must pause before the search is sent (so "riverbank" isn't nine requests).
 const SEARCH_DEBOUNCE := 0.25
-const PANEL_W := 380.0
-const LIST_H := 190.0
-## How far a finger must travel before a touch counts as a scroll rather than a tap. Below it, a slightly
-## wobbly tap still picks the card; past it, the list scrolls and the card under the finger lets go.
-const DRAG_DEADZONE := 8
+const PANEL_W := 700.0
+const CARD_H := 56.0
 ## How far the panel drifts up into place as it appears, and the scale it settles from.
 const SETTLE_RISE := 6.0
 const SETTLE_SCALE := 0.96
@@ -47,18 +44,14 @@ var homes: Array = []
 var _dir := WorldDirectory.new()
 var _search: LineEdit
 var _list: VBoxContainer
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 var _status: Label
 var _debounce: Timer
 var _backdrop: ColorRect
 var _center: CenterContainer
 var _chosen := false  # latched once a world is picked, so a double-tap can't fire two trips
 var _tab := "worlds"  # "worlds" (the catalog) or "homes"
-var _tab_buttons: Dictionary = {}  # tab id -> its Button
-## The list button (card or "Show more") the finger went down on, and whether the list has scrolled
-## since. A press that turned into a scroll is cancelled, so lifting the finger never travels.
-var _held: BaseButton = null
-var _scrolled := false
+var _tabs: HBoxContainer
 
 
 func _ready() -> void:
@@ -108,82 +101,52 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(12, 12.0))
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(16, 10.0))
 	center.add_child(panel)
 
+	# As tall as the screen allows, so the cards can be big and there are still plenty of them to see at once.
+	var view := get_viewport_rect().size
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(PANEL_W, 0)
-	box.add_theme_constant_override("separation", 6)
+	box.custom_minimum_size = Vector2(minf(PANEL_W, view.x - 40.0), view.y - 40.0)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
 
-	var eyebrow := UiStyle.pixel_label("THE GREAT GATE", 7, UiStyle.EYEBROW, 1)
-	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(eyebrow)
-	var title := UiStyle.label("Where to?", 13, UiStyle.INK_STRONG, 700)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+	var titles := VBoxContainer.new()
+	titles.alignment = BoxContainer.ALIGNMENT_CENTER
+	titles.add_theme_constant_override("separation", 0)
+	titles.add_child(UiStyle.pixel_label("THE GREAT GATE", 8, UiStyle.EYEBROW, 1))
+	titles.add_child(UiStyle.label("Where to?", UiStyle.TITLE, UiStyle.INK_STRONG, 700))
+	head.add_child(titles)
 
-	# Two tabs: the catalog of worlds, and homes (yours, and later your friends').
-	var tabs := HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 6)
-	box.add_child(tabs)
-	for tab in [["worlds", "Worlds"], ["homes", "Homes"]]:
-		var b := Button.new()
-		b.text = String(tab[1])
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		UiStyle.pill_button(b, 9)
-		b.pressed.connect(_on_tab_pressed.bind(String(tab[0])))
-		tabs.add_child(b)
-		_tab_buttons[tab[0]] = b
-
-	_search = LineEdit.new()
-	_search.placeholder_text = "Search worlds…"
+	_search = CozySheet.field("Search worlds…")
 	_search.clear_button_enabled = true
-	UiStyle.set_font(_search, 500, 10)
-	_search.add_theme_color_override("font_color", UiStyle.INK_STRONG)
-	_search.add_theme_color_override("font_placeholder_color", UiStyle.MUTED_2)
-	_search.add_theme_color_override("caret_color", UiStyle.TEXT)
-	var field := StyleBoxFlat.new()
-	field.bg_color = UiStyle.PILL_BG
-	field.set_border_width_all(2)
-	field.border_color = UiStyle.PILL_BORDER
-	field.set_corner_radius_all(8)
-	field.content_margin_left = 10
-	field.content_margin_right = 8
-	field.content_margin_top = 4
-	field.content_margin_bottom = 4
-	_search.add_theme_stylebox_override("normal", field)
-	var focused := field.duplicate() as StyleBoxFlat
-	focused.border_color = UiStyle.ACCENT
-	_search.add_theme_stylebox_override("focus", focused)
 	_search.text_changed.connect(_on_search_changed)
-	box.add_child(_search)
+	var middle := HBoxContainer.new()
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.add_child(_search)
+	head.add_child(middle)
 
-	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(0, LIST_H)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Touch drag-to-scroll: the cards PASS their touches up to this container (see _list_button), and it
-	# only starts scrolling once the finger has moved past the deadzone, so a tap stays a tap.
-	_scroll.scroll_deadzone = DRAG_DEADZONE
-	_scroll.scroll_started.connect(_on_scroll_started)
+	# Two tabs: the catalog of worlds, and homes (yours, and your friends').
+	_tabs = HBoxContainer.new()
+	head.add_child(_tabs)
+	# (the X is "stay here": the world was never left)
+	head.add_child(CozySheet.close_button(_close))
+
+	_scroll = TouchScroll.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 5)
+	_list.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_list)
 
-	_status = UiStyle.label("", 9, UiStyle.MUTED, 500)
+	_status = UiStyle.label("", UiStyle.BODY, UiStyle.MUTED, 500)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	var stay := Button.new()
-	stay.text = "Stay in the Vale"
-	UiStyle.pill_button(stay, 10)
-	stay.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stay.pressed.connect(_close)
-	box.add_child(stay)
 
 	# A one-shot Timer restarted on every keystroke: the search only fires once typing settles.
 	_debounce = Timer.new()
@@ -200,33 +163,39 @@ func _render() -> void:
 		_list.remove_child(child)
 		if child != _status:
 			child.queue_free()
-	for id in _tab_buttons:
-		(_tab_buttons[id] as Button).set_pressed_no_signal(id == _tab)
+	for c in _tabs.get_children():
+		_tabs.remove_child(c)
+		c.queue_free()
+	_tabs.add_child(CozySheet.tabs([["worlds", "Worlds"], ["homes", "Homes"]], _tab, _on_tab_pressed))
 	_search.visible = _tab == "worlds"
 	if _tab == "homes":
-		for h in homes:
-			_list.add_child(_card(h))
+		_list.add_child(_cards(homes))
 		return
 	var status := _dir.status_text()
 	if status != "":
 		_status.text = status
 		_list.add_child(_status)
 	for section in _dir.sections():
-		var heading := UiStyle.pixel_label(String(section["title"]).to_upper(), 6, UiStyle.LABEL, 1)
-		_list.add_child(heading)
-		for w in section["worlds"]:
-			_list.add_child(_card(w))
+		_list.add_child(UiStyle.pixel_label(String(section["title"]).to_upper(), 8, UiStyle.LABEL, 1))
+		_list.add_child(_cards(section["worlds"]))
 	if _dir.has_more():
-		var more := Button.new()
-		more.text = "Loading…" if _dir.is_loading() else "Show more"
+		var more := CozySheet.pill("Loading…" if _dir.is_loading() else "Show more", func() -> void: _send(_dir.begin_more()))
 		more.disabled = _dir.is_loading()
-		UiStyle.pill_button(more, 9)
 		more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		_list_button(more)
-		more.pressed.connect(func() -> void:
-			if _tap_ok(more):
-				_send(_dir.begin_more()))
+		UiStyle.touchable(more, 140.0)
 		_list.add_child(more)
+
+
+## Cards two across.
+func _cards(worlds: Array) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	for w in worlds:
+		grid.add_child(_card(w))
+	return grid
 
 
 ## One world as a tappable card. The whole card is the Button (a big touch target); everything drawn
@@ -234,7 +203,8 @@ func _render() -> void:
 func _card(w: Dictionary) -> Button:
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(0, 40)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS   # so the list can be dragged by its cards (TouchScroll)
+	card.custom_minimum_size = Vector2(0, CARD_H)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiStyle.PILL_BG
@@ -254,10 +224,7 @@ func _card(w: Dictionary) -> Button:
 	else:
 		card.add_theme_stylebox_override("hover", sb)
 		card.add_theme_stylebox_override("hover_pressed", pressed)
-	_list_button(card)
-	card.pressed.connect(func() -> void:
-		if _tap_ok(card):
-			_on_card_pressed(String(w["world_id"]), String(w["name"])))
+	card.pressed.connect(func() -> void: _on_card_pressed(String(w["world_id"]), String(w["name"])))
 
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -289,14 +256,14 @@ func _card(w: Dictionary) -> Button:
 	name_row.add_theme_constant_override("separation", 6)
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(name_row)
-	var name_label := UiStyle.label(String(w["name"]), 10, UiStyle.INK_STRONG, 700)
+	var name_label := UiStyle.label(String(w["name"]), UiStyle.BUTTON_TEXT, UiStyle.INK_STRONG, 700)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_child(name_label)
 	# A world whose secret you've already found carries a small gold tag, so you can see where you've been.
 	if bool(w.get("found", false)):
 		name_row.add_child(_found_tag())
 	if String(w.get("blurb", "")) != "":
-		var blurb := UiStyle.label(String(w["blurb"]), 8, UiStyle.MUTED, 500)
+		var blurb := UiStyle.label(String(w["blurb"]), UiStyle.SMALL, UiStyle.MUTED, 500)
 		blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		blurb.clip_text = true
 		blurb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,7 +274,7 @@ func _card(w: Dictionary) -> Button:
 	if not w.has("players"):
 		return card
 	var players := int(w["players"])
-	var here := UiStyle.label(WorldDirectory.presence_text(players), 8, UiStyle.ACCENT if players > 0 else UiStyle.MUTED_2, 700)
+	var here := UiStyle.label(WorldDirectory.presence_text(players), UiStyle.SMALL, UiStyle.INK if players > 0 else UiStyle.MUTED_2, 700)
 	here.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	here.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if players > 0:
@@ -325,7 +292,7 @@ func _card(w: Dictionary) -> Button:
 
 ## The "Secret found" tag beside a world's name: a small gold pill, quiet enough not to shout.
 static func _found_tag() -> Label:
-	var tag := UiStyle.label("Secret found", 7, UiStyle.INK, 700)
+	var tag := UiStyle.label("Secret found", 9, UiStyle.INK, 700)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
@@ -339,38 +306,6 @@ static func _found_tag() -> Label:
 	return tag
 
 
-# --- tap vs scroll -------------------------------------------------------------------------
-
-## Make a button inside the scrolling list play nicely with drag-to-scroll. A Button normally STOPs its
-## touches, so the ScrollContainer behind it never sees the drag and the list won't move. PASS lets the
-## button react to the press AND hands the same touch on up to the ScrollContainer (Godot offers each
-## input event to the control under the finger first, then to its parents unless one STOPs it).
-func _list_button(b: BaseButton) -> void:
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.button_down.connect(func() -> void:
-		_held = b
-		_scrolled = false)
-
-
-## The list has started a touch scroll: whatever card the finger went down on is no longer being
-## pressed. Flicking `disabled` on and off is BaseButton's way to drop a press in progress (it clears the
-## pressed look and means the release won't fire `pressed`), all within one frame so nothing flickers.
-func _on_scroll_started() -> void:
-	_scrolled = true
-	if _held != null and is_instance_valid(_held) and not _held.disabled:
-		_held.disabled = true
-		_held.disabled = false
-	_held = null
-
-
-## A release counts as a tap only if the list didn't scroll in between (belt and braces for the cancel).
-func _tap_ok(b: BaseButton) -> bool:
-	var ok := not (_scrolled and _held == null)
-	if _held == b:
-		_held = null
-	return ok
-
-
 # --- events -------------------------------------------------------------------------------
 
 ## Fresh Homes cards (a friend just came home, or the snapshot arrived): re-draw if they're showing.
@@ -382,6 +317,7 @@ func set_homes(cards: Array) -> void:
 
 func _on_tab_pressed(tab: String) -> void:
 	_tab = tab
+	_scroll.scroll_vertical = 0
 	_render()
 
 

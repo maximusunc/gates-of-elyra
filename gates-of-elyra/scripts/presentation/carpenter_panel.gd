@@ -15,16 +15,13 @@ var _busy := false
 
 
 func _build() -> void:
-	width = 320.0
+	width = 460.0
 	eyebrow("The carpenter")
 	heading("\"A house of your own?\"")
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 6)
 	body.add_child(_list)
-	var done := CozySheet.pill("Done", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
 	Net.inventory_received.connect(func(_items: Array) -> void: _fill())
 	Net.house_status_received.connect(func(_s: Dictionary) -> void: _fill())
 	Net.house_commissioned.connect(_on_commissioned)
@@ -41,8 +38,10 @@ func _have(key: String) -> int:
 
 
 func _fill() -> void:
-	for c in _list.get_children():
-		c.queue_free()
+	for box in [_list, foot]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	var st := Net.house_status()
 	var state := String(st.get("state", "none"))
 	if state == "building":
@@ -60,17 +59,18 @@ func _fill() -> void:
 	needs.add_theme_constant_override("separation", 2)
 	var wl := HBoxContainer.new()
 	wl.add_theme_constant_override("separation", 5)
-	wl.add_child(ItemIconView.make("wood", "material", Color(0.66, 0.46, 0.28), 16.0))
-	wl.add_child(UiStyle.label("%s  Wood  (%d of %d)" % ["✓" if wood >= wood_need else "·", mini(wood, wood_need), wood_need], 9,
+	wl.add_child(ItemIconView.make("wood", "material", Color(0.66, 0.46, 0.28), 22.0))
+	wl.add_child(UiStyle.label("%s  Wood  (%d of %d)" % ["✓" if wood >= wood_need else "·", mini(wood, wood_need), wood_need], UiStyle.BUTTON_TEXT,
 		UiStyle.INK_STRONG if wood >= wood_need else UiStyle.MUTED, 600))
 	needs.add_child(wl)
-	needs.add_child(UiStyle.label("%s  %d coins  (you have %d)" % ["✓" if balance >= coins_need else "·", coins_need, balance], 9,
+	needs.add_child(UiStyle.label("%s  %d coins  (you have %d)" % ["✓" if balance >= coins_need else "·", coins_need, balance], UiStyle.BUTTON_TEXT,
 		UiStyle.INK_STRONG if balance >= coins_need else UiStyle.MUTED, 600))
 	_list.add_child(needs)
-	var build := CozySheet.pill("Build my house", _commission, true, 10)
+	var build := CozySheet.pill("Build my house", _commission, true)
 	build.disabled = wood < wood_need or balance < coins_need
-	build.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_list.add_child(build)
+	UiStyle.touchable(build, 200.0, UiStyle.TOUCH_MAIN)
+	foot.add_child(build)
+	_fit.call_deferred()
 	if wood < wood_need:
 		note("Wood comes from trees, in any world but the Vale. You'll need an axe: the tinker makes one from three pieces of driftwood and two river stones, both lying about on the Riverbank.", _list, UiStyle.MUTED)
 

@@ -11,15 +11,12 @@ var box: LinkJoinBox
 
 
 func _build() -> void:
-	width = 290.0
+	width = 380.0
 	eyebrow("Devices")
 	heading("Bring your companion here")
 	box = LinkJoinBox.new()
 	box.warn_met = warn_met
 	body.add_child(box)
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
 	# However it's closed, a wait in progress stops with it: nothing is left asking in the background.
 	closed.connect(func() -> void:
 		if Net.is_redeeming():

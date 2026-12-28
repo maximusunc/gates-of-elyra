@@ -241,7 +241,7 @@ func _arrange_checks() -> void:
 	_check(panel != null and is_instance_valid(panel) and panel.can_arrange, "a tap on the plan opens the arrange sheet")
 	if panel == null:
 		return
-	_check(panel.body.get_child_count() > 3, "it lists the slots")
+	_check(panel._list.get_child_count() > 3, "it lists the slots")
 	panel._choose("lamp", "jar")
 	panel._choose("shelf", "shelf")
 	panel._choose("pot", "fern")

@@ -17,21 +17,25 @@ var _answered := false
 
 
 func _build() -> void:
-	width = 280.0
+	width = 380.0
 	closed.connect(func() -> void:
 		if not _answered:
 			chosen.emit(""))
 	heading(title)
 	if text != "":
-		var t := note(text)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 5)
+		note(text)
+	# Two across, so even a player's card with everything on it fits a phone held sideways.
+	var buttons := GridContainer.new()
+	buttons.columns = 2 if choices.size() > 1 else 1
+	buttons.add_theme_constant_override("h_separation", 8)
+	buttons.add_theme_constant_override("v_separation", 8)
 	body.add_child(buttons)
 	for c in choices:
 		var id := String(c["id"])
-		var b := CozySheet.pill(String(c["label"]), _choose.bind(id), bool(c.get("gold", false)), 10)
+		var b := CozySheet.pill(String(c["label"]), _choose.bind(id), bool(c.get("gold", false)))
 		b.disabled = bool(c.get("disabled", false))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.x = 150.0
 		buttons.add_child(b)
 		if default_choice != null and id == String(default_choice):
 			b.focus_mode = Control.FOCUS_ALL
