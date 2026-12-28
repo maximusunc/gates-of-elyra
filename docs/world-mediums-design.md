@@ -401,11 +401,12 @@ colour of their own; everything else is whatever colour the light is there, from
   Toward the cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret, the plays or
   where anything stands has changed.
 - **Paper:** crumpled once and smoothed out, so facets catch the low light; sheets with white cut edges; trees are cards with one fold;
-  pools are cut down through two sheets to rows of cut waves that rock. Felled trees leave a paper stump.
+  pools are cut down through two sheets to rows of cut waves that rock.
 - **People are paper puppets**, drawn from their own 3D model as flat pieces pinned at shoulder and hip (`PlayerStudio`'s `"paper"`
   sheets). Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
 - Art: `tools/gen_lanternfold_paper.py`; how to re-cast the shadows when the layout or a picture changes: `tools/paperart/README.md`.
-- **Known limit:** the shadows are baked, so a felled tree's stays on the ground until the tree grows back (5 minutes).
+- **No axe works here** (the owner: you fell a tree for wood to make paper, and these are paper already). It also keeps the baked
+  shadows true. Trees still give nuts to a picking pole and syrup to a pail (`shake.also_in` in `plants.json`).
 - `tools/gen_lanternfold.py` (the pixel art's) is still what makes the world's item icons and `data/lf_cutouts.json`.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner

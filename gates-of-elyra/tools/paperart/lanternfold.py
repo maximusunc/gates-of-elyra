@@ -513,15 +513,6 @@ def puppet():
     return s
 
 
-def stump():
-    s = Stack(28, 24, 98)
-    f = 18
-    s.card(s.mask([(8.6, 8), (19.4, 8), (20, f - 3), (24, f + 1.2), (4, f + 1.2), (8, f - 3)]), (.24, .11, .13))
-    s.lay(s.mask(scallops(14, 8, 6, 3., 14, .05)), "cream", 0, .8)
-    s.lay(s.mask(scallops(14, 8, 3.6, 1.8, 14, .05), holes=[scallops(14, 8, 2.6, 1.2, 14, 0)]), "coral", 0, .7, edge=0)
-    return s
-
-
 def offcut():
     """What's left when somebody has cut something out: a curl or two of paper, and the hole a bird went out by."""
     s = Stack(24, 18, 99)
@@ -774,4 +765,4 @@ def ramp(n=256):
 PROPS = {"lf_great_lantern": great_lantern, "lf_lantern_post": lantern_post, "lf_rock": rock, "lf_signboard": signboard,
          "lf_fence": fence, "lf_reed": reed, "lf_cutout_tower": tower, "lf_cutout_house": house,
          "lf_cart": cart, "lf_moon": moon, "lf_puppet_stick": puppet}
-MORE = {"stump": stump, "portal_frame": portal_frame, "prop_paper_bird_base": bird}
+MORE = {"portal_frame": portal_frame, "prop_paper_bird_base": bird}

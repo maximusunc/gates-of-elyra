@@ -78,4 +78,4 @@
 > `tests/smoke_lanternfold_living.gd` (every piece through the real scene, plus the director's cost a frame),
 > `server/test/lanternfold_living_test.exs` (the seed, the projection's vectors, keeping and the join, cutting, holding up,
 > the bill's payout), and `smoke_lanternfold` for the secret, untouched. Look with
-> `tests/shot_lanternfold.gd -- <dir> bill played kept slide meet cart bird stump`.
+> `tests/shot_lanternfold.gd -- <dir> bill played kept slide meet cart bird`.

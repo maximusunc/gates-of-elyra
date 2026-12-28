@@ -41,7 +41,7 @@
     "reach": 60,
     "regrow_s": 240,
     "daily": 100,
-    "also_in": ["vale"],
+    "also_in": ["vale", "lanternfold"],
     "skip": ["vale_fern_a", "vale_fern_b", "vale_fern_c", "vale_grass_a", "vale_grass_b", "vale_grass_c", "vale_daisies",
       "vale_buttercups", "vale_campion", "vale_meadow_mix", "vale_foxglove", "vale_bluebells", "vale_bush_a", "vale_bush_b",
       "vale_bush_c", "vale_bush_berry", "vale_bush_bloom", "vale_mushrooms_red", "vale_mushrooms_tan", "vale_rock_a",

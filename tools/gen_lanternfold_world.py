@@ -386,7 +386,7 @@ ART = {
         # a scrap of paper comes away from a tree now and then
         "ambient_life": {"butterflies": {"count": 0}, "fireflies": {"count": 0}, "clouds": {"count": 0},
                          "leaves": {"rate": 0.3, "dabs": True, "colors": [[0.96, 0.84, 0.80], [0.86, 0.68, 0.72], [1.0, 0.90, 0.76]]}},
-        "tree": {"render": "sprite", "sway": 0.12, "stump": P + "stump@3x.png", "variants": tree_variants(NEAR + MID + FAR)},
+        "tree": {"render": "sprite", "sway": 0.12, "variants": tree_variants(NEAR + MID + FAR)},
         "near": {"render": "sprite", "sway": 0.10, "variants": tree_variants(NEAR)},
         "mid": {"render": "sprite", "sway": 0.12, "variants": tree_variants(MID)},
         "far": {"render": "sprite", "sway": 0.14, "variants": tree_variants(FAR)},
@@ -483,6 +483,8 @@ region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "lanternfold",')
+out.append('\t"_chopping_comment": "You fell a tree for wood to make paper, and these are paper already: no axe works here (Server.Harvest).",')
+out.append('\t"chopping": false,')
 # The companion's shape (L-1): what this place adds to a feeling, and the shape a feeling leaves alone here
 # (the one the secret needs, so the place never gives it away). See FormFeeling / CompanionForm.
 out.append('\t"form_mood": %s,' % json.dumps({"avoid": ["bird"]}, separators=(", ", ": ")))
