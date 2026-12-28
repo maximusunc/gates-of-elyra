@@ -12,8 +12,8 @@ const H := 27.0             # the pill's height
 const MIN_W := 168.0
 const PAD := 12.0
 const TRACK_H := 4.0
-const FONT_SIZE := 10
-const ABOVE_BAR := 78.0     # its bottom, this far up from the screen's bottom (just over the selected item's name)
+const FONT_SIZE := 11
+const ABOVE_BAR := Hotbar.CLEAR     # its bottom, this far up from the screen's bottom (just over the selected item's name)
 
 var _words := ""
 var _widest := ""

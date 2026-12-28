@@ -38,7 +38,8 @@ func _ready() -> void:
 	_button = Button.new()
 	_button.text = "Examine"  # never names the object; at most the action (see class docs)
 	_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	UiStyle.hud_button(_button, 10, 600, 8, 10.0, 3.0)
+	UiStyle.hud_button(_button, UiStyle.BUTTON_TEXT, 600, 12, 16.0, 6.0)
+	UiStyle.touchable(_button, 84.0)
 	_button.pressed.connect(func() -> void: pressed.emit())
 	add_child(_button)
 

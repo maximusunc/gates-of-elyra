@@ -1680,7 +1680,9 @@ var _hint_laid := ""
 var _hint_lift := 0.0   # room kept between the hint and the item bar (the nook's progress bar sits there)
 func _layout_hint() -> void:
 	var view := get_viewport().get_visible_rect().size
-	var key := _hint.text + "|" + str(view) + "|" + str(_hint_lift)
+	# (room is kept for the gestures, when they're up, on a narrow screen)
+	var widest := minf(minf(400.0, view.x - 140.0), view.x - 2.0 * _gesture_bar.reach())
+	var key := _hint.text + "|" + str(view) + "|" + str(_hint_lift) + "|" + str(widest)
 	if key == _hint_laid:
 		return
 	_hint_laid = key
@@ -1691,13 +1693,13 @@ func _layout_hint() -> void:
 	if font == null:
 		return
 	var one_line := font.get_string_size(_hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 26.0
-	var w := minf(one_line, minf(400.0, view.x - 140.0))
+	var w := minf(one_line, widest)
 	# The words' height when wrapped to the pill's inside width, plus the pill's own top and bottom.
 	var text_h := font.get_multiline_string_size(_hint.text, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, 11).y
 	var h := text_h + 9.0
 	_hint.custom_minimum_size = Vector2(w, h)
 	_hint.size = Vector2(w, h)
-	_hint.position = Vector2(round((view.x - w) * 0.5), round(view.y - 82.0 - _hint_lift - h))
+	_hint.position = Vector2(round((view.x - w) * 0.5), round(view.y - Hotbar.CLEAR - 4.0 - _hint_lift - h))
 
 
 ## Keep `px` of room between the hint pill and the item bar (0: none), for something shown just over the bar.
@@ -2171,10 +2173,24 @@ func _install_item_hud() -> void:
 	_hotbar.bag_pressed.connect(func() -> void:
 		if _world_built and Net.is_active():
 			open_sheet(BagPanel.new()))
+	_hotbar.fill_pressed.connect(func(index: int) -> void:
+		if _world_built and Net.is_active():
+			var bag := BagPanel.new()
+			bag.fill_slot = index
+			open_sheet(bag))
+	_radial.laid_out.connect(func() -> void: _gesture_bar.set_column(_radial.chip_rect()))
 	# The walking stick reaches out of its corner to meet your thumb, but never takes a press meant for
 	# the HUD (it reads input before the GUI does).
 	_joystick.avoid = _hotbar.tap_targets() + _use_button.tap_targets() + _examine_prompt.tap_targets() \
 		+ _gear.tap_targets() + _radial.tap_targets()
+
+
+## An instrument's notes are up, just over the item bar (none: they've gone): the hint line moves up over them, and the
+## walking stick leaves them alone. Says where the companion column is, for the row to keep clear of.
+func make_room_for_notes(buttons: Array, height: float) -> Rect2:
+	set_hint_lift(height + 6.0 if not buttons.is_empty() else 0.0)
+	_joystick.avoid = _joystick.avoid.filter(func(c: Variant) -> bool: return is_instance_valid(c)) + buttons
+	return _radial.chip_rect()
 
 
 ## Set up the single WORLD-TAP CATCHER: a full-screen surface placed UNDER all the HUD (moved to the

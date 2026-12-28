@@ -16,11 +16,12 @@ signal item_selected(id: String)
 signal opened  ## the sheet slid open, so the controller can close the companion's shapes row
 
 const MARGIN := 10.0
-const BUTTON := 44.0
-const CHIP_H := 28.0
+const BUTTON := 50.0
+const CHIP_H := 30.0
 const PAD := 12.0
-const TILE_H := 58.0
-const ROW_H := 34.0
+const GAP := 6.0
+const TILE_H := 60.0
+const ROW_H := 48.0
 
 ## The tiles, in order; the first three are the everyday ones and stand out.
 const GRID_ORDER := ["bag", "wardrobe", "journal", "friends", "devices", "sound", "welcome"]
@@ -64,7 +65,7 @@ func _ready() -> void:
 	_menu_btn = HudTile.new()
 	_menu_btn.look = "round"
 	_menu_btn.icon = "menu"
-	_menu_btn.icon_size = 24.0
+	_menu_btn.icon_size = 27.0
 	_menu_btn.size = Vector2(BUTTON, BUTTON)
 	_menu_btn.pressed.connect(_toggle)
 	add_child(_menu_btn)
@@ -260,7 +261,7 @@ func _label_of(id: String) -> String:
 
 func _build_sheet() -> void:
 	_clear_sheet()
-	var w := clampf(size.x * 0.42, 260.0, 330.0)
+	var w := clampf(size.x * 0.44, 310.0, 360.0)
 	_sheet.size = Vector2(w, size.y)
 	var inner := w - PAD * 2.0
 	var y := PAD
@@ -268,65 +269,73 @@ func _build_sheet() -> void:
 	# Who you are, with your companion's picture, and the close button.
 	var portrait := HudTile.new()
 	portrait.look = "quiet"
-	portrait.radius = 17.0
+	portrait.radius = 24.0
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.size = Vector2(34, 34)
+	portrait.size = Vector2(48, 48)
 	portrait.position = Vector2(PAD, y)
 	if _portrait_tex != null:
-		portrait.set_sprite(_portrait_tex, _portrait_region, 30.0 / maxf(_portrait_region.size.y, 1.0))
+		portrait.set_sprite(_portrait_tex, _portrait_region, 42.0 / maxf(_portrait_region.size.y, 1.0))
 	_sheet.add_child(portrait)
-	var who := UiStyle.label(_profile_name if _profile_name != "" else "You", 13, UiStyle.INK_STRONG, 700)
-	who.position = Vector2(PAD + 42, y)
+	var who := UiStyle.label(_profile_name if _profile_name != "" else "You", UiStyle.TITLE, UiStyle.INK_STRONG, 700)
+	who.position = Vector2(PAD + 58, y + 3)
 	who.clip_text = true
-	who.size = Vector2(inner - 42 - 40, 18)
+	who.size = Vector2(inner - 58 - 54, 23)
 	_sheet.add_child(who)
 	if _profile_code != "":
-		var code := UiStyle.label("Friend code %s" % _profile_code, 10, UiStyle.LABEL, 500)
-		code.position = Vector2(PAD + 42, y + 17)
+		var code := UiStyle.label("Friend code %s" % _profile_code, UiStyle.BODY, UiStyle.LABEL, 500)
+		code.position = Vector2(PAD + 58, y + 26)
 		_sheet.add_child(code)
-	var close_btn := _tile("ghost", "close", "", Vector2(PAD + inner - 34, y), Vector2(34, 34))
-	close_btn.icon_size = 16.0
-	close_btn.radius = 17.0
+	var close_btn := _tile("ghost", "close", "", Vector2(PAD + inner - 48, y), Vector2(48, 48))
+	close_btn.icon_size = 21.0
+	close_btn.radius = 24.0
 	close_btn.pressed.connect(_close)
-	y += 34 + 12
+	y += 48 + 10
 
 	if _dev_open:
-		# The folded-away tools, as plain rows in the tiles' place.
+		# The folded-away tools, two across, in the tiles' place.
+		var half := (inner - GAP) * 0.5
+		var n := 0
 		for id in DEV:
 			if not _has(id):
 				continue
-			var row := _tile("quiet", "", _label_of(id), Vector2(PAD, y), Vector2(inner, ROW_H))
+			var at := Vector2(PAD + float(n % 2) * (half + GAP), y + float(n / 2) * (ROW_H + GAP))
+			# (they're all developer's tools here, so the "(dev)" some carry can go)
+			var row := _tile("quiet", "", _label_of(id).trim_suffix(" (dev)").trim_suffix(" (fast bond)"), at, Vector2(half, ROW_H))
 			row.font_size = 11
 			row.pressed.connect(_pick.bind(id))
-			y += ROW_H + 6
+			n += 1
 	else:
-		var gap := 6.0
-		var tw := (inner - gap * 2.0) / 3.0
-		var k := 0
-		for id in GRID_ORDER:
-			if not _has(id):
+		# The everyday things in a row of big tiles, then the rest four across, so everything fits a phone held sideways.
+		for primary in [true, false]:
+			var ids: Array = []
+			for id in GRID_ORDER:
+				if _has(id) and (id in PRIMARY) == primary:
+					ids.append(id)
+			if ids.is_empty():
 				continue
-			var at := Vector2(PAD + float(k % 3) * (tw + gap), y + float(k / 3) * (TILE_H + gap))
-			var tile := _tile("primary" if id in PRIMARY else "quiet", String(ICONS.get(id, "")), _label_of(id), at, Vector2(tw, TILE_H))
-			tile.icon_size = 20.0
-			tile.font_size = 11
-			tile.pressed.connect(_pick.bind(id))
-			k += 1
-		if k > 0:
-			y += float((k + 2) / 3) * (TILE_H + gap) + 2.0
+			var tw := (inner - GAP * float(ids.size() - 1)) / float(ids.size())
+			for k in ids.size():
+				var id := String(ids[k])
+				var tile := _tile("primary" if primary else "quiet", String(ICONS.get(id, "")), _label_of(id),
+					Vector2(PAD + float(k) * (tw + GAP), y), Vector2(tw, TILE_H))
+				tile.icon_size = 24.0 if not primary or tw > 104.0 else 21.0
+				tile.font_size = 13 if primary and tw > 104.0 else 12
+				tile.pressed.connect(_pick.bind(id))
+			y += TILE_H + GAP
 		if _has("return"):
 			var ret := _tile("quiet", "return", _label_of("return"), Vector2(PAD, y), Vector2(inner, ROW_H))
-			ret.icon_size = 16.0
+			ret.icon_size = 21.0
+			ret.font_size = UiStyle.BUTTON_TEXT
 			ret.pressed.connect(_pick.bind("return"))
-			y += ROW_H + 6
 
 	# The foot: the Developer fold, and Leave set apart.
 	var foot_y := size.y - PAD - ROW_H - 2.0
 	var leave_w := 0.0
 	if _has("leave"):
-		leave_w = 86.0
+		leave_w = 116.0
 		var leave := _tile("danger", "leave", _label_of("leave"), Vector2(PAD + inner - leave_w, foot_y), Vector2(leave_w, ROW_H))
-		leave.icon_size = 15.0
+		leave.icon_size = 20.0
+		leave.font_size = UiStyle.BUTTON_TEXT
 		leave.pressed.connect(_pick.bind("leave"))
 	var any_dev := false
 	for id in DEV:
@@ -334,8 +343,8 @@ func _build_sheet() -> void:
 	if any_dev:
 		var dev_w := inner - (leave_w + 8.0 if leave_w > 0.0 else 0.0)
 		var dev := _tile("ghost", "dev", "Back" if _dev_open else "Developer", Vector2(PAD, foot_y), Vector2(dev_w, ROW_H))
-		dev.icon_size = 15.0
-		dev.font_size = 11
+		dev.icon_size = 19.0
+		dev.font_size = 13
 		dev.pressed.connect(func() -> void:
 			_dev_open = not _dev_open
 			_build_sheet())

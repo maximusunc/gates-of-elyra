@@ -11,9 +11,12 @@ extends Control
 
 signal used
 
-const DIAMETER := 50.0
+const DIAMETER := 66.0
 const MARGIN := Vector2(12, 12)
-const LABEL_H := 18.0
+const LABEL_H := 22.0
+const LABEL_FONT := 13
+## The button's top, this far up from the bottom of the screen (what sits above it starts here).
+const CLEAR := MARGIN.y + DIAMETER + 4.0
 
 var _button: Control
 var _label: Control
@@ -63,10 +66,13 @@ func _layout() -> void:
 	var font := UiFonts.grotesk(700)
 	var w := 0.0
 	if _verb != "" and font != null:
-		w = font.get_string_size(_verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 18.0
+		w = font.get_string_size(_verb, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FONT).x + 20.0
 	_label.visible = w > 0.0
 	_label.size = Vector2(w, LABEL_H)
 	_label.position = Vector2(_button.position.x - 6.0 - w, _button.position.y + DIAMETER * 0.5 - LABEL_H * 0.5)
+	if _label.position.x < (size.x + Hotbar.WIDTH) * 0.5 + 4.0:
+		# A narrow screen: up beside the button's shoulder, clear of the item bar's end.
+		_label.position.y = size.y - Hotbar.BOTTOM_MARGIN - Hotbar.SLOT - Hotbar.PAD * 2.0 - LABEL_H - 2.0
 	_label.queue_redraw()
 
 
@@ -159,7 +165,7 @@ func _draw_button() -> void:
 		# Ready: a sea-glass disc with a dark rim and a hard drop, the one primary thing on screen.
 		_button.draw_circle(c + Vector2(0, 3), r, Color(UiStyle.INK, 0.85))
 		_button.draw_circle(c, r, UiStyle.INK)
-		_button.draw_circle(c, r - 2.5, UiStyle.ACCENT)
+		_button.draw_circle(c, r - 3.0, UiStyle.ACCENT)
 	else:
 		# Not now: a dim disc with a dashed rim, the picture faded.
 		_button.draw_circle(c, r - 1.0, Color(UiStyle.HUD_BG, 0.8))
@@ -180,7 +186,7 @@ func _draw_label() -> void:
 	sb.anti_aliasing = true
 	_label.draw_style_box(sb, Rect2(Vector2.ZERO, _label.size))
 	var ink := UiStyle.INK_SOFT if (_ready_now or _alert) else UiStyle.LEGEND_TEXT
-	_label.draw_string(font, Vector2(9, LABEL_H - 5.0), _verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
+	_label.draw_string(font, Vector2(10, LABEL_H - 6.5), _verb, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FONT, ink)
 
 
 ## The interactive Controls the joystick must leave alone.
