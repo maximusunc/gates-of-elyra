@@ -30,7 +30,8 @@ static func wanted(style: ArtStyle) -> bool:
 	return String(style.entity("ground").get("render", "")) == "paper"
 
 
-func build(bounds: Rect2, style: ArtStyle) -> void:
+## `ponds`: [{ center, radius, seed }], cut down into the sheets.
+func build(bounds: Rect2, style: ArtStyle, ponds: Array) -> void:
 	show_behind_parent = true
 	_rect = bounds.grow(MARGIN)
 	_map = bounds
@@ -41,6 +42,7 @@ func build(bounds: Rect2, style: ArtStyle) -> void:
 	_white = float(cfg.get("white", 0.0))
 	var mat := lit("res://assets/paper_ground.gdshader")
 	mat.set_shader_parameter("tile", load(_art + "ground.png"))
+	mat.set_shader_parameter("pools", ImageTexture.create_from_image(ScratchGround._pool_map(bounds, Vector2i((bounds.size / ScratchGround.POOL_TEXEL).ceil()), ponds)))
 	material = mat
 	queue_redraw()
 	_bits(load(_art + "bits@3x.png"))
@@ -80,10 +82,12 @@ func material_for(sort: String) -> ShaderMaterial:
 
 ## The material of one thing that never moves: it knows what falls on it. `box`: its picture, px from its foot. `fold`: how sharply it
 ## is folded down the middle.
-func material_at(foot: Vector2, box: Rect2, fold: float) -> ShaderMaterial:
+## `panes`: its windows are lit through.
+func material_at(foot: Vector2, box: Rect2, fold: float, panes := false) -> ShaderMaterial:
 	var at: Variant = (index["tiles"] as Dictionary).get("%d,%d" % [roundi(foot.x), roundi(foot.y)])
 	var m := material_for("stands").duplicate() as ShaderMaterial
 	m.set_shader_parameter("fold", fold)
+	m.set_shader_parameter("panes", 1.0 if panes else 0.0)
 	if at != null:
 		var size := (load(_art + "tiles.png") as Texture2D).get_size()
 		var k := TILE / size

@@ -6,7 +6,8 @@ extends SceneTree
 ## Stages: "bill" (tonight's part, a pale gap on the cliff, your companion in the right shape nearly on it), "played"
 ## (the part played: inked in, confetti falling), "kept" (shadows kept on the cliff: yours and your companion's, a friend's,
 ## one sinking back), "slide" (a paper whale's giant shadow sailing across), "meet" (you by the cliff, a friend by the
-## lantern, your shadows touching and a paper heart), "cart" (the puppeteer's cart with offcuts lying about).
+## lantern, your shadows touching and a paper heart), "cart" (the puppeteer's cart with offcuts lying about),
+## "bird" (the paper bird waiting on the door's threshold), "stump" (two trees felled by the landing, one still falling to scraps).
 
 const LF_ID := "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
 const LOOK := { "hair": "long", "top": "tee", "top_color": "#6f8a4a", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
@@ -18,6 +19,7 @@ var _stages: Array = []
 var _at := -1
 var _start := 0
 var _spec: Dictionary
+var _fall: Node2D           # the tree that comes down in "stump"
 
 
 func _process(_delta: float) -> bool:
@@ -74,6 +76,8 @@ func _process(_delta: float) -> bool:
 					lf._on_meet(cs[i], cs[j])
 					done = true
 		print("meet: casters %d, met %s" % [cs.size(), done])
+	if stage == "stump" and t == 70:
+		_fall.fell()
 	if t == 120:
 		_shot(stage)
 	if t == 124:
@@ -140,6 +144,20 @@ func _next() -> void:
 		"cart":
 			var cart: Vector2 = WorldData.to_vec2(_spec["props"].filter(func(p): return p["id"] == "puppeteer_cart")[0]["position"])
 			_stand(cart + Vector2(30, 34), cart + Vector2(56, 40))
+
+
+		"bird":
+			_stand(Vector2(150, -905), Vector2(100, -900))
+			_world._secret_dir._reveal("")
+		"stump":
+			_stand(Vector2(-900, 700), Vector2(-920, 710))
+			var near := []
+			for i in (_spec["trees"] as Array).size():
+				near.append([WorldData.to_vec2(_spec["trees"][i]).distance_to(Vector2(-900, 700)), i])
+			near.sort()
+			_world._scenery.spec_tree(near[0][1]).set_felled_now()
+			_world._scenery.spec_tree(near[1][1]).set_felled_now()
+			_fall = _world._scenery.spec_tree(near[2][1])
 
 
 func _peer_at(at: Vector2) -> void:

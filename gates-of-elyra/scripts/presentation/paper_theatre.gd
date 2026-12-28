@@ -42,7 +42,8 @@ func _dress(t: TreeView) -> void:
 	var tree := t.canopy_tex != null
 	var size := tex.get_size() * t.tex_scale
 	var foot := t.foot if t.foot >= 0.0 else 8.0 if t.is_great else 6.0
-	t.material = _ground.material_for("lamp") if great else _ground.material_at(t.position, Rect2(-size.x * 0.5, foot - size.y, size.x, size.y - foot), 1.0 if tree else 0.7)
+	t.material = _ground.material_for("lamp") if great else _ground.material_at(t.position, Rect2(-size.x * 0.5, foot - size.y, size.x, size.y - foot), 1.0 if tree else 0.7,
+			["cutout", "cart"].any(func(w: String) -> bool: return tex.resource_path.contains(w)))
 	t.see_through = tree or great      # (it's thin paper: you show through it)
 	t.queue_redraw()
 
@@ -95,6 +96,11 @@ func _look_who() -> void:
 		if n.material == null:
 			n.material = _ground.material_for("walks")
 		_live[id] = s
+	for n in _kit.scenery.get_children():        # (the way home and what lies about to be picked up come later than we do)
+		if n is PortalView and not n.has_lit_frame():
+			n.light_frame(_ground.material_for("stands"))
+		if n is HarvestDirector.PickupView and n.material == null:
+			n.material = _ground.material_for("walks")
 	for id in _live.keys():
 		if not seen.has(id):
 			(_live[id] as ShadowPuppet).queue_free()

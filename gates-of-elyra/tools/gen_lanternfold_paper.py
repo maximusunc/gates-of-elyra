@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake Lanternfold in CUT PAPER, lit from behind: assets/sprites/paper/*. Run from anywhere:
 
-  python3 gates-of-elyra/tools/gen_lanternfold_paper.py [name ...]      (trees screen bits maps props; all of them if none)
+  python3 gates-of-elyra/tools/gen_lanternfold_paper.py [name ...]      (trees props more screen bits maps cast; all of them if none)
 
 The drawing engine is tools/paperart/sheets.py, the things tools/paperart/lanternfold.py. Tools only (numpy, scipy, Pillow)."""
 import json
@@ -18,7 +18,7 @@ from paperart import lanternfold as L                # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "assets", "sprites", "paper")
-STANDS = os.path.join(HERE, "paperart", "lanternfold_stands.json")      # everything standing there (tests/shot_world.gd, "dump=")
+STANDS = os.path.join(HERE, "paperart", "lanternfold_stands.json")      # everything standing there (paperart/README.md)
 SPEC = os.path.join(ROOT, "tests", "world_fixtures", "lanternfold.json")
 
 
@@ -35,6 +35,10 @@ def _prop(n):
     im = L.PROPS[n]().image()
     im.save(f"{OUT}/prop_{n}@3x.png", optimize=True)
     return n, im, 8
+
+
+def _more(n):
+    L.MORE[n]().image().save(f"{OUT}/{n}@3x.png", optimize=True)
 
 
 def _bit(n):
@@ -55,6 +59,11 @@ def shelve(items, width):
     for n, im in items:
         sheet.paste(im, tuple(at[n][:2]))
     return sheet, at
+
+
+def _where(v):
+    """As Godot rounds it (roundi)."""
+    return int(np.floor(abs(v) + .5)) * (1 if v >= 0 else -1)
 
 
 def _through(n):
@@ -98,8 +107,11 @@ def cast():
     for k, i in enumerate(own):
         n, x, y = lamp.things[i]
         r, c = k // across * C.TH, k % across * C.TW
-        tiles[r:r + C.TH, c:c + C.TW] = lamp.tile(i, *size[n])
-        at["%d,%d" % (round(x), round(y))] = [k % across, k // across]
+        t = lamp.tile(i, *size[n])
+        if n in ("lf_moon", "lf_cart"):                  # (you're meant to find these: thin paper, and not lost in a shadow)
+            t = 1 - (1 - t) * .5
+        tiles[r:r + C.TH, c:c + C.TW] = t
+        at["%d,%d" % (_where(x), _where(y))] = [k % across, k // across]
     Image.fromarray((np.clip(tiles, 0, 1) * 255 + .5).astype(np.uint8), "RGB").save(f"{OUT}/tiles.png", optimize=True)
     index["tiles"] = at
     index["scatter"] = bits
@@ -110,7 +122,7 @@ INDEX = os.path.join(ROOT, "data", "lf_paper.json")
 
 
 def main():
-    want = sys.argv[1:] or ["trees", "props", "bits", "screen", "maps", "cast"]
+    want = sys.argv[1:] or ["trees", "props", "more", "bits", "screen", "maps", "cast"]
     os.makedirs(OUT, exist_ok=True)
     if "maps" in want:
         L.ramp().save(f"{OUT}/ramp.png")
@@ -123,6 +135,12 @@ def main():
             list(pool.map(_tree, L.TREES))
         if "props" in want:
             list(pool.map(_prop, L.PROPS))
+        if "more" in want:
+            list(pool.map(_more, L.MORE))
+            L.mote().save(f"{OUT}/mote@3x.png", optimize=True)
+            L.portal_light().save(f"{OUT}/portal_ring@3x.png", optimize=True)
+            L.portal_swirl().save(f"{OUT}/portal_swirl@3x.png", optimize=True)
+            L.offcut().image().save(os.path.join(ROOT, "assets", "sprites", "pickup_lf_offcut@3x.png"), optimize=True)
         if "bits" in want:
             sheet, at = shelve([(n, im) for n, im, _ in pool.map(_bit, L.BITS)], 420)
             sheet.save(f"{OUT}/bits@3x.png", optimize=True)

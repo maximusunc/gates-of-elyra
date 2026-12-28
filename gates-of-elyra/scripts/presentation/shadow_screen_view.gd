@@ -454,19 +454,20 @@ func _draw_door_fx() -> void:
 		var arch := r.size.x * 0.5
 		var half := r.size.x * 0.5 * o
 		var cx := r.position.x + arch
-		var pts := PackedVector2Array()
-		pts.append(Vector2(cx - half, 0.0))
-		pts.append(Vector2(cx - half, r.position.y + arch))
-		for i in 9:
-			var a := PI + PI * float(i) / 8.0
-			pts.append(Vector2(cx + cos(a) * half, r.position.y + arch + sin(a) * arch))
-		pts.append(Vector2(cx + half, r.position.y + arch))
-		pts.append(Vector2(cx + half, 0.0))
-		_door_fx.draw_colored_polygon(pts, Color(1.0, 0.84, 0.46))
-		_door_fx.draw_colored_polygon(PackedVector2Array([Vector2(cx - half * 0.55, 0.0), Vector2(cx - half * 0.55, r.position.y + arch + 6.0),
-			Vector2(cx + half * 0.55, r.position.y + arch + 6.0), Vector2(cx + half * 0.55, 0.0)]), Color(1.0, 0.96, 0.78))
+		_door_fx.draw_colored_polygon(_arch(cx, half, r.position.y + arch, arch), Color(1.0, 0.84, 0.46))
+		_door_fx.draw_colored_polygon(_arch(cx, half * 0.55, r.position.y + arch + 5.0, arch * 0.62), Color(1.0, 0.96, 0.78))
 		SoftGlow.draw(_door_fx, Vector2(cx, -r.size.y * 0.5), r.size.y * 1.4 * o, Color(1.0, 0.8, 0.36, 0.30 * o), 0.8)
 		draw_dark_leaves(o, r, cx, half)
+
+
+## An arched opening: `half` its half width, its sides up to `y`, its top `rise` above that.
+static func _arch(cx: float, half: float, y: float, rise: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(cx - half, 0.0)])
+	for i in 17:
+		var a := PI + PI * float(i) / 16.0
+		pts.append(Vector2(cx + cos(a) * half, y + sin(a) * rise))
+	pts.append(Vector2(cx + half, 0.0))
+	return pts
 
 
 ## The door's two leaves, dark slivers at its sides, standing open.

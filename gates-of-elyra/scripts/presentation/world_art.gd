@@ -796,7 +796,7 @@ func _build_paper_ground() -> void:
 	_paper = PaperGround.new()
 	_paper.name = "PaperGround"
 	add_child(_paper)
-	_paper.build(_bounds, _style)
+	_paper.build(_bounds, _style, _ponds.map(func(pd: Dictionary) -> Dictionary: return { "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) }))
 
 
 func _build_pixel_ground(data: Dictionary) -> void:
@@ -1731,7 +1731,7 @@ func _draw() -> void:
 	# ripples. Both keep a lighter rim where the bank meets the water — all the water first, then
 	# the (pre-baked, see render_world) shores, so overlapping ponds join without a seam.
 	var shown: Array = []  # the ponds on screen, whose shores the rim pass then draws
-	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null else _ponds):   # (a faceted or scratched ground draws its own water)
+	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null else _ponds):   # (a faceted or scratched ground draws its own water)
 		var center: Vector2 = pond["center"]
 		var radius: float = pond["radius"]
 		var rmax := radius * 1.25  # the organic bank can bulge past the nominal radius

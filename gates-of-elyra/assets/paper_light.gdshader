@@ -14,6 +14,7 @@ uniform bool walks = false;
 uniform bool open = false;           // the screen: nothing stands between it and the lantern
 uniform float own = 0.0;             // the great lantern: a light behind its own paper
 uniform float fold = 0.0;
+uniform float panes = 0.0;           // it has windows: they're holes, and the lantern's light comes straight through them
 uniform bool keeps = false;          // keeps its own colours, whatever the rest is made of (people, the screen, the lantern)
 varying vec2 foot;
 varying vec2 here;
@@ -42,13 +43,16 @@ void fragment() {
 		v = reaches(flat_down ? foot - s.xy * 5.0 : lands);
 	}
 	vec3 dark = in_the_dark(s.z);
-	vec3 l = lamp(lands, s.z + up * 2.0) * v;
+	// (far out a thing the lantern lights through is bigger than whatever it falls on: then it's in that patch of light or it isn't)
+	float whole = flat_down || walks ? 0.0 : smoothstep(200.0, 480.0, s.z);
+	vec3 l = lamp(mix(lands, foot, whole), s.z + up * 2.0 * (1.0 - whole)) * v;
 	// the fold: the half whose face is turned to the lantern has more of it
 	float side = clamp(here.x / 3.0, -1.0, 1.0);
 	l *= 1.0 - fold * side * s.x * 0.42 - fold * 0.05 * side;
 	// the edge toward the lantern catches it
 	float edge = px.a * (1.0 - texture(TEXTURE, UV - s.xy * TEXTURE_PIXEL_SIZE * 3.2).a);
 	vec3 c = paper * (dark + l) + edge * l * 0.42 * (walks ? 0.55 : 1.0);
+	c += panes * smoothstep(0.82, 0.92, px.r) * smoothstep(0.30, 0.42, px.r - px.b) * vec3(1.0, 0.70, 0.34) * 0.55;
 	c = mix(c, px.rgb * vec3(1.42, 1.32, 1.12), own * smoothstep(0.42, 0.74, px.r * 0.6 + px.g * 0.4));
 	if (walks) {                     // (nobody is ever lost in the dark)
 		c = max(c, px.rgb * mix(vec3(0.50, 0.44, 0.56), vec3(1.0), 0.45 * l));

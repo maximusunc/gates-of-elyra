@@ -25,8 +25,7 @@ var _phase_start := 0
 var _ready_at := 0
 var _zoom := 0.0
 var _dump := ""                # "dump=<file>": write down everything standing in the paper world, for its shadows (gen_lanternfold_paper.py)
-var _white := 0.0
-var _paper := false            # "paper": Lanternfold as cut paper (tests/lanternfold_paper.json laid over it)
+var _border := ""              # "border=<file>": the ring of trees the server plants round this world, which the fixture doesn't have
 
 
 func _process(_delta: float) -> bool:
@@ -44,14 +43,11 @@ func _process(_delta: float) -> bool:
 			if args[i] == "circuits":
 				_demo_circuits = true
 				continue
-			if args[i] == "paper":
-				_paper = true
-				continue
 			if String(args[i]).begins_with("dump="):
 				_dump = String(args[i]).substr(5)
 				continue
-			if String(args[i]).begins_with("white="):      # paper: how far everything's paper is plain white
-				_white = float(String(args[i]).substr(6))
+			if String(args[i]).begins_with("border="):
+				_border = String(args[i]).substr(7)
 				continue
 			if args[i] == "still":
 				_still = true
@@ -69,8 +65,8 @@ func _process(_delta: float) -> bool:
 		var net := root.get_node("/root/Net")
 		var id := "5407e5ee-0000-4000-8000-000000000001"
 		var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/%s.json" % _fixture)
-		if _paper:
-			_in_paper(spec)
+		if _border != "":
+			spec["border_trees"] = JSON.parse_string(FileAccess.get_file_as_string(_border))
 		net.prime_world_spec(id, spec)
 		router.current_world = id
 		router.arrival_portal_id = ""
@@ -88,7 +84,7 @@ func _process(_delta: float) -> bool:
 			if n.get("canopy_tex") is Texture2D or n.get("tex") is Texture2D:      # (a class named here is loaded before the autoloads)
 				var tex: Texture2D = n.get("canopy_tex") if n.get("canopy_tex") != null else n.get("tex")
 				if tex != null and tex.resource_path.contains("/paper/"):
-					all.append([tex.resource_path.get_file().replace("_canopy", "").replace("@3x.png", "").trim_prefix("prop_"), snappedf(n.position.x, 0.1), snappedf(n.position.y, 0.1)])
+					all.append([tex.resource_path.get_file().replace("_canopy", "").replace("@3x.png", "").trim_prefix("prop_"), snappedf(n.position.x, 0.001), snappedf(n.position.y, 0.001)])
 		var f := FileAccess.open(_dump, FileAccess.WRITE)
 		f.store_string(JSON.stringify(all))
 		f.close()
@@ -131,28 +127,6 @@ func _process(_delta: float) -> bool:
 			return true
 		_next()
 	return false
-
-
-func _in_paper(spec: Dictionary) -> void:
-	var over: Dictionary = WorldData.load_json("res://tests/lanternfold_paper.json")
-	var art: Dictionary = spec["art"]
-	art["daycycle"] = over["daycycle"]
-	art["actor_look"] = over["actor_look"]
-	(art["entities"] as Dictionary).erase("prop_lights")
-	for k in over["entities"]:
-		if k in ["ground", "understory"]:
-			art["entities"][k] = over["entities"][k]
-		else:
-			(art["entities"][k] as Dictionary).merge(over["entities"][k], true)
-	for k in ["tree", "near", "mid", "far", "great_tree"]:
-		for v: Dictionary in art["entities"][k]["variants"]:
-			for layer in ["trunk", "canopy"]:
-				v[layer] = String(v[layer]).replace("sprites/lf_great_near", "sprites/lf_near_oak_a").replace("sprites/lf_great_mid", "sprites/lf_mid_oak_a").replace("sprites/lf_", "sprites/paper/").replace(".png", "@3x.png")
-	art["entities"]["ground"]["white"] = _white
-	(spec["atmosphere"] as Dictionary).merge(over["atmosphere"], true)
-	for p: Dictionary in spec["props"]:
-		if p["type"] in over["upright"]:
-			p["upright"] = true
 
 
 func _next() -> void:

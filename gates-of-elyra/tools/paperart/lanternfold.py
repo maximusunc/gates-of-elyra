@@ -13,6 +13,8 @@ TREES = {
     "mid_oak_a": ("oak", 96, 92, ["amber", "coral", "crimson"], 1.0, 23), "mid_willow_a": ("willow", 88, 92, ["sage", "teal", "teal"], 1.0, 24),
     "far_pine_a": ("pine", 50, 80, ["sky", "sea", "teal"], .75, 31), "far_round_a": ("round", 70, 78, ["straw", "amber", "coral"], .85, 32),
     "far_oak_a": ("oak", 86, 84, ["rose", "rose", "plum"], .85, 33),
+    # the three you find your way by: twice the others, with cut stars hung in them
+    "great_a": ("oak", 176, 172, ["plum", "coral", "rose"], .95, 41), "great_b": ("round", 150, 166, ["crimson", "coral", "amber"], .92, 42),
 }
 FOOT = 6         # px of picture below the line it stands on (TreeView)
 
@@ -80,8 +82,19 @@ def _trunk(w, h, cx, top, wide, seed, roots=True):
     return s
 
 
+def _hung(s, g, cx, y, half):
+    """Stars and moons cut from white paper, hung in a great tree on threads."""
+    for i in range(7):
+        f = (i + .5) / 7 * 2 - 1
+        x, y1 = cx + f * half, y + 13 + g.uniform(-4, 8) + 9 * (1 - f * f)
+        s.card(s.mask(s.stroke([(x, y1 - 11), (x, y1)], .5, .5)), edge=.1)
+        cut = [scallops(x, y1 + 4, 5.2, 5.2, 5, .55, -PI / 2, 1.)] if i % 3 else [scallops(x, y1 + 4, 5, 5, 20, 0)]
+        s.lay(s.mask(*cut, holes=[] if i % 3 else [scallops(x + 2.4, y1 + 3, 4.2, 4.2, 20, 0)]), "cream", 0, .4)
+
+
 def tree(name):
     kind, w, h, c, k, seed = TREES[name]
+    many = 1.6 if name.startswith("great") else 1.          # (its leaves are no bigger than the others')
     s = Stack(w, h, seed)
     g = np.random.default_rng(seed)
     cx = w / 2
@@ -126,23 +139,27 @@ def tree(name):
     if kind == "round":
         r = w * .40
         cy = r + 6
-        tr = _trunk(w, h, cx, cy + r * .55, 6.2, seed)
-        s.lay(s.mask(*_fringe(cx, cy, r * 1.04, 30, seed)), c[0], 0, k * .8)
+        tr = _trunk(w, h, cx, cy + r * .55, 6.2 * max(1., w / 100), seed)
+        s.lay(s.mask(*_fringe(cx, cy, r * 1.04, int(30 * many), seed)), c[0], 0, k * .8)
         s.card(s.mask(*_branches(s, cx, cy + r * .95, cy - r * .62, r * .78, 5, 3.4)))
         for i, (dx, dy, q) in enumerate(((-.40, .30, .56), (.42, .26, .54), (.02, -.34, .60), (-.02, .42, .46))):
             x, y, rr = cx + dx * r, cy + dy * r, q * r
-            s.lay(s.mask(*_fringe(x, y, rr, 18, seed + i, spin=i), holes=_slits(g, x, y, rr, 4)), c[1 if i < 3 else 2], 2.6, k * .85)
+            s.lay(s.mask(*_fringe(x, y, rr, int(18 * many), seed + i, spin=i), holes=_slits(g, x, y, rr, 4)), c[1 if i < 3 else 2], 2.6, k * .85)
+        if name.startswith("great"):
+            _hung(s, g, cx, cy + r * .5, r * .8)
         return tr, s
     if kind == "oak":
         ry = h * .36
         cy = ry + 6
-        tr = _trunk(w, h, cx, cy + ry * .55, 8.4, seed)
+        tr = _trunk(w, h, cx, cy + ry * .55, 8.4 * max(1., w / 118), seed)
         big = [(-.60, .16, .60), (.60, .12, .60), (-.24, -.30, .66), (.28, -.34, .62), (0, .22, .66)]
-        s.lay(s.mask(*[p for i, (dx, dy, q) in enumerate(big) for p in _fringe(cx + dx * w * .46, cy + dy * ry, q * ry, 20, seed + i)]), c[0], 0, k * .8)
+        s.lay(s.mask(*[p for i, (dx, dy, q) in enumerate(big) for p in _fringe(cx + dx * w * .46, cy + dy * ry, q * ry, int(20 * many), seed + i)]), c[0], 0, k * .8)
         s.card(s.mask(*_branches(s, cx, cy + ry * .98, cy - ry * .55, w * .36, 7, 4.2)))
         for i, (dx, dy, q) in enumerate(((-.66, .26, .42), (.66, .22, .42), (-.34, -.30, .46), (.36, -.34, .44), (0, .02, .48), (-.30, .46, .36), (.34, .46, .36))):
             x, y, rr = cx + dx * w * .44, cy + dy * ry, q * ry
-            s.lay(s.mask(*_fringe(x, y, rr, 16, seed + 20 + i, spin=i), holes=_slits(g, x, y, rr, 3)), c[1 if i < 5 else 2], 2.6, k * .85)
+            s.lay(s.mask(*_fringe(x, y, rr, int(16 * many), seed + 20 + i, spin=i), holes=_slits(g, x, y, rr, 3)), c[1 if i < 5 else 2], 2.6, k * .85)
+        if name.startswith("great"):
+            _hung(s, g, cx, cy + ry * .55, w * .36)
         return tr, s
     # willow: long cut strips hanging from an arched crown
     r = w * .30
@@ -221,7 +238,7 @@ def rock(seed=1):
     w, h = 34, 24
     s = Stack(w, h, 80 + seed)
     foot = h - 8
-    for i, (x, hw, hh, c, k) in enumerate(((13, 11, 13, "dusk", 1.1), (22, 10, 10, "plum", 1.0), (16, 8, 6.5, "plum", 1.7))):
+    for i, (x, hw, hh, c, k) in enumerate(((13, 11, 13, "dusk", 1.1), (22, 10, 10, "rose", 1.0), (16, 8, 6.5, "cream", 1.))):
         pts = [(x - hw, foot + 1), (x - hw * .86, foot - hh * .55), (x - hw * .35, foot - hh), (x + hw * .30, foot - hh * .92), (x + hw * .82, foot - hh * .48), (x + hw, foot + 1)]
         s.lay(s.mask(pts), c, 1.6, k)
         s.lay(s.mask(s.stroke([(x - hw * .3, foot - hh * .8), (x - hw * .05, foot - hh * .3), (x - hw * .3, foot - 1)], .5, .3)), "crimson", 0, .5, edge=0)
@@ -430,6 +447,166 @@ def screen(door=(120, 28, 44)):
     return s
 
 
+def cart():
+    """The puppeteer's: a little stage on two wheels, curtain drawn back, set for a play about a moon and a bird."""
+    w, h = 72, 74
+    s = Stack(w, h, 95)
+    cx, foot = w / 2, h - 8
+    s.card(s.mask([(cx + 20, foot - 14), (cx + 34, foot - 5), (cx + 34, foot - 2.6), (cx + 18, foot - 11)], [(cx - 23, foot - 12), (cx - 20.6, foot - 12), (cx - 20.6, foot + 1), (cx - 23, foot + 1)]))
+    s.lay(s.mask([(cx - 24, 18), (cx + 24, 18), (cx + 24, foot - 11), (cx - 24, foot - 11)]), "crimson", 0, 1.1)
+    # the stage: a lit cloth, a moon, hills, and room for a bird
+    s.light(s.mask([(cx - 16, 22), (cx + 16, 22), (cx + 16, 44), (cx - 16, 44)]), (.99, .86, .56))
+    s.lay(s.mask(scallops(cx + 7, 29, 4.2, 4.2, 20, 0), holes=[scallops(cx + 9, 28, 3.5, 3.5, 20, 0)]), "coral", 0, .8, edge=.1)
+    s.lay(s.mask([(cx - 16, 44.5)] + [(cx + x, 40 - 2.4 * np.sin(x * .3 + 1)) for x in range(-16, 17, 2)] + [(cx + 16, 44.5)]), "plum", .6, .9)
+    for sd in (-1, 1):                                                   # the curtain, caught back at each side
+        for j in range(3):
+            x = cx + sd * (17.5 - j * 2.6)
+            s.lay(s.mask([(x + sd * 1.6, 20), (x - sd * 3.4, 20), (x - sd * 1.6, 31 + j), (x + sd * .6, 37 - j), (x + sd * .4, 45), (x + sd * 2.6, 45)]), "coral", .5, .9)
+    s.card(s.mask([(cx - 26, 17), (cx + 26, 17), (cx + 26, 20), (cx - 26, 20)], [(cx - 26, 44), (cx + 26, 44), (cx + 26, 47), (cx - 26, 47)], [(cx - 26, 18), (cx - 23.4, 18), (cx - 23.4, foot - 10), (cx - 26, foot - 10)], [(cx + 26, 18), (cx + 23.4, 18), (cx + 23.4, foot - 10), (cx + 26, foot - 10)]), (.24, .10, .13))
+    s.lay(s.mask(*[leaf(cx + i * 7.4, 51.6, a, 5, 3) for i in range(-2, 3) for a in (0, PI / 2, PI, -PI / 2)]), "straw", 0, .6)
+    # its awning, and a pennant
+    s.lay(s.mask([(cx - 21, 7), (cx + 21, 7), (cx + 29, 18), (cx - 29, 18)], *[scallops(cx - 25.4 + i * 7.25, 18, 3.6, 4.4, 14, 0) for i in range(8)]), "crimson", 1.4, .8)
+    s.lay(s.mask(*[[(cx - 21 + i * 10.5, 7), (cx - 15.75 + i * 10.5, 7), (cx - 21.75 + i * 14.5, 18), (cx - 29 + i * 14.5, 18)] for i in range(4)], *[scallops(cx - 25.4 + i * 14.5, 18, 3.6, 4.4, 14, 0) for i in range(4)]), "cream", .4, .9)
+    s.card(s.mask([(cx - .5, 0.6), (cx + .5, .6), (cx + .5, 8), (cx - .5, 8)], [(cx + .5, .8), (cx + 8, 3), (cx + .5, 5.4)]))
+    for x in (cx - 12, cx + 13):
+        r = 9.6
+        y = foot + 1 - r
+        s.card(s.mask(scallops(x, y, r, r, 16, .05), holes=[[(x + np.cos(a - .30) * r * .30, y + np.sin(a - .30) * r * .30), (x + np.cos(a - .30) * r * .76, y + np.sin(a - .30) * r * .76), (x + np.cos(a + .30) * r * .76, y + np.sin(a + .30) * r * .76), (x + np.cos(a + .30) * r * .30, y + np.sin(a + .30) * r * .30)] for a in np.arange(6) * PI / 3]), (.22, .09, .13))
+    return s
+
+
+def moon():
+    w, h = 44, 76
+    s = Stack(w, h, 96)
+    cx, foot = w / 2, h - 8
+    s.card(s.mask([(cx - 1, 6), (cx + 1, 6), (cx + 1.5, foot), (cx - 1.5, foot)], [(cx - 8, foot + 1.6), (cx, foot - 4), (cx + 8, foot + 1.6)], s.stroke(bend(cx, 8, cx + 14, 9, -.22), 1.4, 1.)))
+    s.card(s.mask([(cx + 13.4, 8), (cx + 14, 8), (cx + 14, 22), (cx + 13.4, 22)]), edge=.1)
+    x, y = cx + 4, 31
+    s.lay(s.mask(scallops(x, y, 15, 15, 26, .04), holes=[scallops(x - 6.6, y - 2.4, 12.4, 12.4, 26, 0)]), "straw", 0, .6)
+    s.lay(s.mask(scallops(x + .6, y + .6, 11.8, 11.8, 26, .0), holes=[scallops(x - 5.0, y - 1.6, 11.6, 11.6, 26, 0), leaf(x + 7.4, y - 1, 1.9, 3.4, 1.5)]), "cream", .8, .7)
+    for dx, y1 in ((-9, 26), (-13, 38)):
+        s.card(s.mask([(cx + dx - .25, 9), (cx + dx + .25, 9), (cx + dx + .25, y1), (cx + dx - .25, y1)]), edge=.1)
+        s.lay(s.mask(scallops(cx + dx, y1 + 2, 4.4, 4.4, 5, .55, -PI / 2, 1.)), "straw", 0, .7)
+    s.card(s.mask(s.stroke(bend(cx, 9, cx - 14, 9.4, .10), 1.3, .9)))
+    return s
+
+
+def puppet():
+    """A jointed puppet on its stick, one arm up."""
+    w, h = 36, 62
+    s = Stack(w, h, 97)
+    cx, foot = w / 2, h - 8
+    s.card(s.mask([(cx - .9, 26), (cx + .9, 26), (cx + 1.2, foot), (cx - 1.2, foot)], [(cx - 5.5, foot + 1.4), (cx, foot - 3), (cx + 5.5, foot + 1.4)]))
+    for sd, a, b in ((-1, 2.05, 1.75), (1, -.62, -1.25)):                 # arms: two pieces each, pinned
+        x0, y0 = cx + sd * 5, 20.6
+        x1, y1 = x0 + np.cos(a) * 7.4, y0 + np.sin(a) * 7.4
+        s.lay(s.mask(leaf(x0 - np.cos(a) * 1.4, y0 - np.sin(a) * 1.4, a, 10, 4.2)), "crimson", .6, .9)
+        s.lay(s.mask(leaf(x1 - np.cos(b) * 1.4, y1 - np.sin(b) * 1.4, b, 9, 3.4)), "coral", .5, .9)
+        s.card(s.mask(scallops(x1, y1, .8, .8, 8, 0)), edge=.6)
+    for sd in (-1, 1):                                                 # legs
+        s.lay(s.mask(leaf(cx + sd * 2.6, 34, PI / 2 - sd * .16, 13, 4.2)), "plum", .5, .9)
+        s.card(s.mask([(cx + sd * 4.2 - 2, 46), (cx + sd * 4.2 + 2, 46), (cx + sd * 6.2 + 1.6, 48.6), (cx + sd * 4.2 - 2, 48.6)]))
+    s.lay(s.mask([(cx - 5.4, 18), (cx + 5.4, 18), (cx + 8, 37)] + [(cx + 8 - i * 4, 37 + (i % 2) * 2.4) for i in range(5)], holes=[leaf(cx, 23 + i * 5, -PI / 2, 3, 2.2) for i in range(3)]), "crimson", .8, .8)
+    s.lay(s.mask(scallops(cx, 18, 6.4, 2.8, 9, .25)), "cream", .5, .8)
+    s.lay(s.mask(scallops(cx, 11.4, 5.6, 6., 24, 0), [(cx + 4.4, 10.6), (cx + 7.6, 12.4), (cx + 4.6, 13.4)], holes=[scallops(cx + 2.2, 10.8, .9, 1.1, 10, 0)]), "cream", .6, .8)
+    s.card(s.mask([(cx - 6.4, 9.4), (cx - 1.6, -.4 + 1), (cx + 6.6, 8), (cx + 7.4, 9.4), (cx - 7.2, 10.4)], scallops(cx - 1.8, 1.8, 1.7, 1.7, 10, .2)), (.30, .11, .13))
+    return s
+
+
+def stump():
+    s = Stack(28, 24, 98)
+    f = 18
+    s.card(s.mask([(8.6, 8), (19.4, 8), (20, f - 3), (24, f + 1.2), (4, f + 1.2), (8, f - 3)]), (.24, .11, .13))
+    s.lay(s.mask(scallops(14, 8, 6, 3., 14, .05)), "cream", 0, .8)
+    s.lay(s.mask(scallops(14, 8, 3.6, 1.8, 14, .05), holes=[scallops(14, 8, 2.6, 1.2, 14, 0)]), "coral", 0, .7, edge=0)
+    return s
+
+
+def offcut():
+    """What's left when somebody has cut something out: a curl or two of paper, and the hole a bird went out by."""
+    s = Stack(24, 18, 99)
+    f = 14
+    s.lay(s.mask([(4, f), (3, 6), (12, 4), (13.4, f - 1.6)], holes=[[(6, 9), (8.4, 9.4), (10.8, 6.8), (10.2, 10), (8, 11.4)]]), "cream", 0, .5)
+    s.lay(s.mask(s.stroke([(11, f), (13, 8), (17, 6.4), (19.4, 9), (17.6, 11), (16, 9.6)], 3., 2.2)), "coral", 1., .7)
+    s.lay(s.mask(leaf(9, f + 1, -.12, 11, 3.6)), "straw", .8, .6)
+    return s
+
+
+def mote():
+    """A speck of dust in the light."""
+    y, x = np.mgrid[0:9, 0:9] - 4.
+    a = np.clip(1 - np.hypot(x, y) / 4.4, 0, 1) ** 1.3
+    return Image.fromarray((np.dstack([np.ones((9, 9, 3)), a]) * 255 + .5).astype(np.uint8), "RGBA")
+
+
+# ---- the way home
+DOOR_ = (60, 80, 71)            # its picture, and the row it stands on (PortalView: anchor_y)
+
+
+def _oval(k, n=0, depth=0., spin=0.):
+    """The doorway, k times as big."""
+    return scallops(30, 45, 11.5 * k, 18.5 * (1 + (k - 1) * .72), max(n, 40) if not n else n, depth, spin)
+
+
+def portal_frame():
+    w, h, foot = DOOR_
+    s = Stack(w, h, 110)
+    way = [_oval(1.)]
+    # a wreath of leaves round it, three sheets deep, and the arch they hang on
+    for ring, c, k, n, ln in ((1.62, "dusk", .9, 23, 12), (1.42, "rose", .8, 21, 11), (1.24, "cream", .8, 19, 9.5)):
+        cut = [_oval(ring)]
+        for i in range(n):
+            a = 2 * PI * (i + .5 * (ring < 1.5)) / n
+            if abs(np.sin(a)) > .82 and np.sin(a) > 0:
+                continue
+            x, y = 30 + np.cos(a) * 11.5 * ring, 45 + np.sin(a) * 18.5 * (1 + (ring - 1) * .72)
+            cut.append(leaf(x - np.cos(a) * 3, y - np.sin(a) * 3, a - .34, ln, ln * .42))
+        m = s.mask(*cut, holes=way) * (s.y < foot - 6)
+        s.drop(m, 0, 1., 1.6, .25)
+        s.lay(m, c, 1.2, k)
+    holes = [leaf(30 + np.cos(a) * 11.5 * 1.10, 45 + np.sin(a) * 18.5 * 1.07, a, 3.4, 2.) for a in np.arange(18) * PI / 9 + .17 if np.sin(a) < .8]
+    s.card(s.mask(_oval(1.36), holes=way + holes), (.26, .11, .16), .5)
+    s.a *= 1 - s.mask(*holes)
+    s.lay(s.mask(scallops(30, 13.6, 6.4, 6.4, 5, .52, -PI / 2, 1.)), "straw", 1., .5)
+    for i, (hw, y, c) in enumerate(((19, foot - 7, "rose"), (24, foot - 3.6, "cream"))):
+        m = s.mask([(30 - hw + 2, y), (30 + hw - 2, y), (30 + hw, y + 5), (30 - hw, y + 5)])
+        s.drop(m, 0, -1, 1.4, .3)
+        s.lay(m, c, .6, .8)
+    return s
+
+
+def portal_light():
+    """What shines through the holes in its frame."""
+    m = Stack(*DOOR_[:2], 111).mask(_oval(1.34), holes=[_oval(1.02)])
+    m = ndi.gaussian_filter(m, K * .3)
+    n = SS
+    a = m.reshape(m.shape[0] // n, n, m.shape[1] // n, n).mean((1, 3))
+    return Image.fromarray((np.dstack([np.ones(a.shape + (3,)), a]) * 255 + .5).astype(np.uint8), "RGBA")
+
+
+def portal_swirl(frames=8):
+    """Looking in: ring behind ring of scalloped paper, each turned a little on the last, going back to the light. Greys (tinted)."""
+    w, h, _ = DOOR_
+    out = Image.new("RGBA", (w * S * frames, h * S))
+    for f in range(frames):
+        s = Stack(w, h, 112)
+        lit = s.mask(_oval(1.04))
+        s.a = lit
+        s.t = np.ones_like(s.t)
+        n = 7
+        for i in range(n - 1, -1, -1):                      # the deepest first
+            k = 1.04 * (1 - i / n) ** 1.05 if i else 1.04
+            hole = scallops(30, 45 + (n - i) * 0., 11.5 * k * (n - i - .55) / (n - i), 18.5 * k * (n - i - .55) / (n - i), 7, .20, (1 if i % 2 else -1) * 2 * PI * f / (7 * frames) + i * .4)
+            m = lit * (1 - s.mask(hole))
+            v = .74 + .26 * (i / (n - 1)) ** .8
+            sh = ndi.gaussian_filter(m, K * 1.1)
+            s.t *= (1 - sh * .34)[..., None]
+            rim = np.clip((1 - ndi.gaussian_filter(m, K * .22)) * 2, 0, 1) * m * (hole is not None)
+            s.t = s.t * (1 - m[..., None]) + (v * s.fibre + rim * .30)[..., None] * m[..., None]
+        out.paste(s.image(), (f * w * S, 0))
+    return out
+
+
 # ---- the ground's own small things, and the maps the game lights it by
 BITS = ("tuft_a", "tuft_b", "tuft_c", "flower_a", "flower_b", "flower_c", "scrap_a", "scrap_b", "stone_a", "fern_a")
 
@@ -578,4 +755,6 @@ def ramp(n=256):
 
 
 PROPS = {"lf_great_lantern": great_lantern, "lf_lantern_post": lantern_post, "lf_rock": rock, "lf_signboard": signboard,
-         "lf_fence": fence, "lf_reed": reed, "lf_cutout_tower": tower, "lf_cutout_house": house}
+         "lf_fence": fence, "lf_reed": reed, "lf_cutout_tower": tower, "lf_cutout_house": house,
+         "lf_cart": cart, "lf_moon": moon, "lf_puppet_stick": puppet}
+MORE = {"stump": stump, "portal_frame": portal_frame}
