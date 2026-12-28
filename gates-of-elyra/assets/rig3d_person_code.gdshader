@@ -17,6 +17,7 @@ uniform vec2 light_far = vec2(1.0, 0.0);   // which way that is, across and down
 uniform float shines = 0.0;                // hair
 uniform float limb = 0.0;
 uniform float hidden = 0.0;                // the model's own eyes, mouth and blush: the smooth styles draw theirs
+uniform float puff = 0.0;                  // stuffed ("pillow" sheets): how far out from itself it's plumped, in units
 uniform float room = 1.0;                  // how wide a picture is: five stand side by side, and a long tail mustn't reach into the next
 // A second camera, seeing layer 2 as well, asks something else of the same people at the same moment: which way each texel FACES
 // (right, up, toward us: 0.3 + 0.7 each), for a world that lights them itself (PlayerStudio's "lit" sheets).
@@ -24,6 +25,7 @@ varying float toward;
 varying float aside;
 
 void vertex() {
+	VERTEX += NORMAL * puff;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	toward = at.z;
 	aside = at.x - MODEL_MATRIX[3].x;

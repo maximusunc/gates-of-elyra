@@ -288,13 +288,13 @@ func _open(s: Sheet, by: PlayerStudio) -> void:
 	var of: Array = s.get_meta("look")
 	s.remove_meta("look")
 	s._ink = by.ink(of[0], of[1])
-	s._vp = PlayerStudio._flat(s.plan.pixels() * (Vector2i(1, 2) if s._ink.lit else Vector2i.ONE))
+	s._vp = PlayerStudio._flat(s.plan.pixels() * (Vector2i(1, 2) if s._ink.two_halves() else Vector2i.ONE))
 	s._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE      # then never: shots are added to what's there
 	s._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	s._vp.gui_disable_input = true
 	s._quad = by.new_quad(s._ink)
 	s._vp.add_child(s._quad)
-	if s._ink.lit:
+	if s._ink.two_halves():
 		s._turned = by.new_turned_quad()
 		s._vp.add_child(s._turned)
 	add_child(s._vp)

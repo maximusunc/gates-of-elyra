@@ -32,6 +32,12 @@ uniform vec2 mouths = vec2(0.0);           // the mouths' columns, from and up t
 // A PAPER PUPPET (PlayerStudio's "paper" sheets, Lanternfold): every part one flat piece, throwing a hair of shadow on the piece behind
 // it, with light along its cut edges, a card backing round the whole, and a brass pin at each joint.
 uniform float paper = 0.0;
+// A STUFFED DOLL (PlayerStudio's "pillow" sheets, Dozewood): each part a little cushion, fat in its middle and gathered at its seams,
+// in the wood's own moonlight. Its warm light is the world's to add (assets/pillow_actor.gdshader), from the sheet's other half.
+uniform float pillow = 0.0;
+uniform sampler2D turned : filter_nearest, repeat_disable;     // which way each texel faces (rig3d_person_code)
+uniform vec3 sky_light = vec3(0.80, 0.77, 0.94);
+uniform vec3 key_light = vec3(0.74, 0.69, 0.68);
 uniform vec4 pins[20];                     // four a picture: where, how far away, and 1 if there is one
 
 bool line_between(Fact a, Fact b) {
@@ -115,6 +121,48 @@ vec3 cut_paper(vec3 c, ivec2 p, ivec4 box, Fact me) {
 	return c;
 }
 
+float hash(vec2 q) {
+	return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float soft_noise(vec2 q) {
+	vec2 i = floor(q), f = fract(q);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// The nap of the cloth: short fibres lying every way.
+float nap(vec2 q) {
+	return soft_noise(q * vec2(0.55, 0.16)) * 0.5 + soft_noise(vec2(q.x * 0.17 + q.y * 0.5, q.y * 0.17 - q.x * 0.5)) * 0.5;
+}
+
+vec3 stuffed(vec3 c, ivec2 p, ivec4 box, Fact me, vec2 at) {
+	vec3 n = normalize((texelFetch(turned, p, 0).rgb - 0.3) / 0.7 * 2.0 - 1.0);
+	float near = 1.0;                      // how far it is to this part's own edge, 1: well inside
+	vec2 out_ = vec2(0.0);                 // and which way
+	for (int i = 0; i < 12; i++) {
+		vec2 d = vec2(cos(float(i) * 0.5236), sin(float(i) * 0.5236));
+		float hit = 1.0;
+		for (int j = 1; j <= 4; j++) {
+			float r = float(j * j) * 1.35 * pen;
+			Fact o = fact(p + ivec2(round(d * r)), box);
+			if (o.part != me.part || abs(o.far - me.far) > 0.10) {
+				hit = float(j - 1) / 4.0;
+				break;
+			}
+		}
+		near = min(near, hit);
+		out_ += d * (1.0 - hit);
+	}
+	float along = dot(at, normalize(vec2(-out_.y, out_.x) + 0.0001)) / pen;
+	float gather = (soft_noise(vec2(along * 0.24, float(me.part) * 7.0)) - 0.5) * (1.0 - near) * step(0.6, length(out_));
+	n = normalize(n + vec3(out_.x, -out_.y, 0.0) * 0.16 * (1.0 - near) + vec3(gather * 0.9, gather * 0.3, 0.0));
+	float key = max(0.0, dot(n, normalize(vec3(-0.45, 0.72, 0.55))) * 0.8 + 0.2);
+	vec3 light = sky_light * (0.62 + 0.38 * n.y) + key_light * key;
+	float deep = mix(0.66, 1.0, smoothstep(0.0, 0.75, near)) * (1.0 + gather * 0.5);
+	return c * light * deep * (0.90 + 0.20 * nap(at / pen));
+}
+
 void fragment() {
 	ivec2 p = ivec2(UV * vec2(textureSize(code, 0)));
 	ivec4 box = box_of(p);
@@ -139,6 +187,9 @@ void fragment() {
 		}
 		if (paper > 0.5) {
 			c = cut_paper(c, p, box, me);
+		}
+		if (pillow > 0.5) {
+			c = stuffed(c, p, box, me, at);
 		}
 		int may = int(takes[me.part] + 0.5);
 		if (may > 0) {
@@ -177,6 +228,16 @@ void fragment() {
 		if (line.a > 0.5) {
 			c = line.rgb;
 			alpha = 1.0;
+		}
+	}
+	if (pillow > 0.5 && me.part == 0) {    // the fluff that stands off its edge
+		for (int i = 0; i < 8 && alpha < 0.1; i++) {
+			vec2 d = vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * 2.6 * pen;
+			Fact o = fact(p + ivec2(round(d)), box);
+			if (o.part > 0) {
+				c = fill[o.part].rgb * (sky_light * 0.8 + key_light * (d.y > 0.0 ? 0.7 : 0.15));
+				alpha = 0.6 * step(0.52, nap(at / pen * 1.7));
+			}
 		}
 	}
 	if (paper > 0.5) {
