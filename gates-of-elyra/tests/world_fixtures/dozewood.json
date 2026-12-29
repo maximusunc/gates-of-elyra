@@ -1358,33 +1358,35 @@
 		{"from": [-1380.2, -537.1], "to": [-1401.0, -529.9], "thickness": 8}
 	],
 	"seats": [
-		{"id": "fire_log_n_a", "at": [239, 741], "face": [0.259, 0.966], "off": [239, 728], "pose_lift": -4},
-		{"id": "fire_log_n_b", "at": [261, 741], "face": [-0.259, 0.966], "off": [261, 728], "pose_lift": -4},
-		{"id": "fire_log_sw_a", "at": [191, 815], "face": [0.873, -0.488], "off": [191, 829], "pose_lift": -1},
-		{"id": "fire_log_sw_b", "at": [213, 815], "face": [0.746, -0.666], "off": [213, 829], "pose_lift": -1},
-		{"id": "fire_log_se_a", "at": [287, 815], "face": [-0.746, -0.666], "off": [287, 829], "pose_lift": -1},
-		{"id": "fire_log_se_b", "at": [309, 815], "face": [-0.873, -0.488], "off": [309, 829], "pose_lift": -1},
-		{"id": "landing_seat", "at": [130, 939], "face": [0.0, 1.0], "off": [130, 954], "pose_lift": 13},
+		{"id": "fire_log_n_a", "at": [239, 741], "face": [0.259, 0.966], "off": [239, 728], "pose_lift": 3},
+		{"id": "fire_log_n_b", "at": [261, 741], "face": [-0.259, 0.966], "off": [261, 728], "pose_lift": 3},
+		{"id": "fire_log_sw_a", "at": [191, 815], "face": [0.873, -0.488], "off": [191, 829], "pose_lift": 5},
+		{"id": "fire_log_sw_b", "at": [213, 815], "face": [0.746, -0.666], "off": [213, 829], "pose_lift": 5},
+		{"id": "fire_log_se_a", "at": [287, 815], "face": [-0.746, -0.666], "off": [287, 829], "pose_lift": 5},
+		{"id": "fire_log_se_b", "at": [309, 815], "face": [-0.873, -0.488], "off": [309, 829], "pose_lift": 5},
+		{"id": "landing_seat", "at": [130, 939], "face": [0.0, 1.0], "off": [130, 954], "pose_lift": 16},
 		{"id": "hammock_1", "at": [560, 561], "face": [-1.0, 0.0], "off": [560, 576], "pose": "lie", "pose_lift": 8},
 		{"id": "hammock_2", "at": [-1000, 801], "face": [-1.0, 0.0], "off": [-1000, 816], "pose": "lie", "pose_lift": 8},
-		{"id": "moss_hollows_dz_cap_seat_0", "at": [-673, 898], "face": [0.0, 1.0], "off": [-673, 913], "pose_lift": 13},
-		{"id": "moss_hollows_dz_cap_seat_1", "at": [-1433, 659], "face": [0.0, 1.0], "off": [-1433, 674], "pose_lift": 13},
-		{"id": "moss_hollows_dz_cap_seat_2", "at": [-630, 412], "face": [0.0, 1.0], "off": [-630, 427], "pose_lift": 13},
-		{"id": "moss_hollows_dz_cap_seat_3", "at": [-580, 441], "face": [0.0, 1.0], "off": [-580, 456], "pose_lift": 13},
-		{"id": "hammock_wood_dz_cap_seat_0", "at": [1373, 282], "face": [0.0, 1.0], "off": [1373, 297], "pose_lift": 13},
-		{"id": "hammock_wood_dz_cap_seat_1", "at": [955, -300], "face": [0.0, 1.0], "off": [955, -285], "pose_lift": 13},
-		{"id": "hammock_wood_dz_cap_seat_2", "at": [1285, 263], "face": [0.0, 1.0], "off": [1285, 278], "pose_lift": 13},
-		{"id": "hammock_wood_dz_cap_seat_3", "at": [447, 245], "face": [0.0, 1.0], "off": [447, 260], "pose_lift": 13},
-		{"id": "quiet_end_dz_cap_seat_0", "at": [-417, -546], "face": [0.0, 1.0], "off": [-417, -531], "pose_lift": 13},
-		{"id": "quiet_end_dz_cap_seat_1", "at": [-414, -893], "face": [0.0, 1.0], "off": [-414, -878], "pose_lift": 13},
-		{"id": "burrow_banks_dz_cap_seat_0", "at": [945, 986], "face": [0.0, 1.0], "off": [945, 1001], "pose_lift": 13},
-		{"id": "burrow_banks_dz_cap_seat_1", "at": [1104, 693], "face": [0.0, 1.0], "off": [1104, 708], "pose_lift": 13},
-		{"id": "burrow_banks_dz_cap_seat_2", "at": [994, 639], "face": [0.0, 1.0], "off": [994, 654], "pose_lift": 13}
+		{"id": "moss_hollows_dz_cap_seat_0", "at": [-673, 898], "face": [0.0, 1.0], "off": [-673, 913], "pose_lift": 16},
+		{"id": "moss_hollows_dz_cap_seat_1", "at": [-1433, 659], "face": [0.0, 1.0], "off": [-1433, 674], "pose_lift": 16},
+		{"id": "moss_hollows_dz_cap_seat_2", "at": [-630, 412], "face": [0.0, 1.0], "off": [-630, 427], "pose_lift": 16},
+		{"id": "moss_hollows_dz_cap_seat_3", "at": [-580, 441], "face": [0.0, 1.0], "off": [-580, 456], "pose_lift": 16},
+		{"id": "hammock_wood_dz_cap_seat_0", "at": [1373, 282], "face": [0.0, 1.0], "off": [1373, 297], "pose_lift": 16},
+		{"id": "hammock_wood_dz_cap_seat_1", "at": [955, -300], "face": [0.0, 1.0], "off": [955, -285], "pose_lift": 16},
+		{"id": "hammock_wood_dz_cap_seat_2", "at": [1285, 263], "face": [0.0, 1.0], "off": [1285, 278], "pose_lift": 16},
+		{"id": "hammock_wood_dz_cap_seat_3", "at": [447, 245], "face": [0.0, 1.0], "off": [447, 260], "pose_lift": 16},
+		{"id": "quiet_end_dz_cap_seat_0", "at": [-417, -546], "face": [0.0, 1.0], "off": [-417, -531], "pose_lift": 16},
+		{"id": "quiet_end_dz_cap_seat_1", "at": [-414, -893], "face": [0.0, 1.0], "off": [-414, -878], "pose_lift": 16},
+		{"id": "burrow_banks_dz_cap_seat_0", "at": [945, 986], "face": [0.0, 1.0], "off": [945, 1001], "pose_lift": 16},
+		{"id": "burrow_banks_dz_cap_seat_1", "at": [1104, 693], "face": [0.0, 1.0], "off": [1104, 708], "pose_lift": 16},
+		{"id": "burrow_banks_dz_cap_seat_2", "at": [994, 639], "face": [0.0, 1.0], "off": [994, 654], "pose_lift": 16}
 	],
 	"items": [
 		{"id": 1040, "key": "dz_feather", "name": "Pillow Feather", "category": "material", "color": [0.95, 0.93, 0.97]}
 	],
 	"felled": {"gives": "dz_feather", "says": "Feathers everywhere!"},
+	"shaking": false,
+	"tapping": false,
 	"_pickups_comment": "Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire.",
 	"pickups": [
 		{"id": "herb_drowse_landing_1", "kind": "drowsy_blossom", "position": [-56, 851]},
@@ -1802,7 +1804,7 @@
 						5
 					],
 					"offer": false,
-					"pose_lift": 4
+					"pose_lift": 8
 				},
 				"bench": {
 					"at": [
@@ -1818,11 +1820,11 @@
 						5
 					],
 					"offer": false,
-					"pose_lift": 2
+					"pose_lift": 8
 				},
 				"hammock": {
 					"at": [
-						87,
+						94,
 						24
 					],
 					"face": [
@@ -1830,12 +1832,12 @@
 						0
 					],
 					"off": [
-						87,
+						94,
 						40
 					],
 					"offer": false,
 					"pose": "lie",
-					"pose_lift": 8
+					"pose_lift": 4
 				}
 			},
 			"slots": [
@@ -2247,11 +2249,12 @@
 					"knit": "You cast on %s. The needles click softly; your companion watches the yarn, very interested.",
 					"knit_again": "You pick up %s where you left off. Click, click.",
 					"knit_stop": "You tuck the needles into the yarn. It'll keep till you're back.",
-					"knit_done": "You cast off: %s, soft as moss. You could put it on show in your nook (Arrange).",
+					"knit_done": "You cast off: %s, soft as moss. The plan on your wall (Arrange) chooses what stands out by your door.",
 					"whittle": "You start on %s. Curls of wood drop into your lap; your companion sniffs one.",
 					"whittle_again": "You pick up %s again and find where the knife left off.",
 					"whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
-					"whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
+					"whittle_done": "There: %s. You blow the last shavings off it. The plan on your wall (Arrange) chooses what stands out by your door.",
+					"made_out": "There: %s. You set it out on a little stone by your door, where people passing can see it.",
 					"watch": "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion curls up under the hammock.",
 					"watch_stop": "You close your eyes for a moment, and open them on the wood again.",
 					"watch_star": "A shooting star.",

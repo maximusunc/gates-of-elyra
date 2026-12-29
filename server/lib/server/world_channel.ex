@@ -801,7 +801,7 @@ defmodule Server.WorldChannel do
   # carry on with) piece `key` (one the spec's lists can make), "stop" (whatever is running; its time kept), or "finish"
   # it, which is honoured only once its time is in (the server's own clock, give or take a few seconds). Starting and
   # finishing need our own nook, standing (sitting) in it. We get `nook_work` (made, wip, what's running and how far:
-  # `made_key` on a finish), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
+  # `made_key` on a finish, and `put_out` if it went on show by the door, when everyone gets `nooks` too), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
   # or "not_yet" with `left_ms`).
   def handle_in("nook_work", %{"act" => act} = payload, socket) when act in ["start", "stop", "finish"] do
     %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
@@ -821,6 +821,8 @@ defmodule Server.WorldChannel do
 
     case result do
       {:ok, view} ->
+        {claim, view} = Map.pop(view, :claim)
+        if claim, do: broadcast!(socket, "nooks", %{full: false, nooks: [claim], freed: []})
         push(socket, "nook_work", view)
         {:noreply, socket}
 

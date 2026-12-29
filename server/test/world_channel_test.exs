@@ -971,7 +971,23 @@ defmodule Server.WorldChannelTest do
 
       Process.sleep(300)
       push(s1, "nook_work", %{"act" => "finish", "key" => "knit:scarf:moss"})
-      assert_push "nook_work", %{made_key: "knit:scarf:moss", made: %{"knit:scarf:moss" => 1}, on: nil}
+      # finished: it's put out by the door by itself, for everyone to see
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, show: ["knit:scarf:moss"]}]}
+
+      assert_push "nook_work", %{
+        made_key: "knit:scarf:moss",
+        put_out: "knit:scarf:moss",
+        made: %{"knit:scarf:moss" => 1},
+        on: nil
+      }
+
+      # another just the same: made, but one is out already
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "start", "key" => "knit:scarf:moss"})
+      assert_push "nook_work", %{on: "knit:scarf:moss"}
+      Process.sleep(300)
+      push(s1, "nook_work", %{"act" => "finish", "key" => "knit:scarf:moss"})
+      assert_push "nook_work", %{made: %{"knit:scarf:moss" => 2}, put_out: nil}
 
       # a long one: too soon to finish, and it says how long is left
       Process.sleep(300)
@@ -986,6 +1002,9 @@ defmodule Server.WorldChannelTest do
       assert done > 0
 
       # on show: only what we've made; everyone sees it
+      Process.sleep(300)
+      push(s1, "nook_show", %{"show" => []})
+      assert_push "nooks", %{full: false, nooks: [%{nook: 0, show: []}]}
       Process.sleep(300)
       push(s1, "nook_show", %{"show" => ["whittle:fox"]})
       assert_push "nook_refused", %{reason: "bad"}

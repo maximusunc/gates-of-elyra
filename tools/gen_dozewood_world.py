@@ -84,9 +84,9 @@ FIRE = (250, 790)          # the pit's ground point; its flames stand FIRE_LIFT 
 FIRE_LIFT = 8
 FIRE_CLEAR = 92            # trees and scattered props are kept this far off (a clearing round the fire)
 FIRE_LOGS = [              # (id, centre, which way the sitters face, their lift onto it: tuned by eye)
-    ("fire_log_n", (FIRE[0], FIRE[1] - 44), "south", -4),   # facing you: the log is behind the hips
-    ("fire_log_sw", (FIRE[0] - 48, FIRE[1] + 30), "north", -1),   # your back to the camera, on the log
-    ("fire_log_se", (FIRE[0] + 48, FIRE[1] + 30), "north", -1),
+    ("fire_log_n", (FIRE[0], FIRE[1] - 44), "south", 3),   # facing you: the log is behind the hips
+    ("fire_log_sw", (FIRE[0] - 48, FIRE[1] + 30), "north", 5),   # your back to the camera, on the log
+    ("fire_log_se", (FIRE[0] + 48, FIRE[1] + 30), "north", 5),
 ]
 
 # THE NIGHT GARDEN's bed (issue #184): just east of the fire's clearing, so it's in view of the logs. The spots match
@@ -203,7 +203,7 @@ def seat(id, at, face, off, pose=None, pose_lift=None):
 
 
 FIRE_FLAME = (FIRE[0], FIRE[1] - FIRE_LIFT)
-CAP_LIFT = 13          # ...onto a toadstool
+CAP_LIFT = 16          # ...onto a toadstool
 HAMMOCK_LIFT = 8      # a lier's lift into a hammock's sling
 for log_id, (lx, ly), facing, lift in FIRE_LOGS:
     FIRE_PROPS.append(prop(log_id, "dz_fire_log", (lx, ly), WHITE, "a log by the fire", solid=False))
@@ -623,9 +623,9 @@ NOOK_SEATS = {
     # the armchair (the "cushion" slot, so arrangements kept from the nooks still read) and the log bench, inside on the
     # same place; the hammock outside, slung to the next tree. `offer: false`: each is sat on through its own bubble, not
     # the use button's ordinary "Sit".
-    "cushion": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 4},
-    "bench": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 2},
-    "hammock": {"at": [87, 24], "face": [-1, 0], "off": [87, 40], "offer": False, "pose": "lie", "pose_lift": HAMMOCK_LIFT},
+    "cushion": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 8},
+    "bench": {"at": [-30, -12], "face": [0, 1], "off": [-30, 5], "offer": False, "pose_lift": 8},
+    "hammock": {"at": [94, 24], "face": [-1, 0], "off": [94, 40], "offer": False, "pose": "lie", "pose_lift": 4},
 }
 NOOK_SLOTS = [   # each slot's authored choices (all free); the first listed of the `default`
     {"key": "cushion", "name": "A seat", "default": "moss", "choices": [
@@ -725,11 +725,12 @@ NOOK_ACTIVITIES = {
         "knit": "You cast on %s. The needles click softly; your companion watches the yarn, very interested.",
         "knit_again": "You pick up %s where you left off. Click, click.",
         "knit_stop": "You tuck the needles into the yarn. It'll keep till you're back.",
-        "knit_done": "You cast off: %s, soft as moss. You could put it on show in your nook (Arrange).",
+        "knit_done": "You cast off: %s, soft as moss. The plan on your wall (Arrange) chooses what stands out by your door.",
         "whittle": "You start on %s. Curls of wood drop into your lap; your companion sniffs one.",
         "whittle_again": "You pick up %s again and find where the knife left off.",
         "whittle_stop": "You fold the knife away and pocket the carving. It'll keep.",
-        "whittle_done": "There: %s. You blow the last shavings off it. You could put it on show in your nook (Arrange).",
+        "whittle_done": "There: %s. You blow the last shavings off it. The plan on your wall (Arrange) chooses what stands out by your door.",
+        "made_out": "There: %s. You set it out on a little stone by your door, where people passing can see it.",
         "watch": "Lie back and close your eyes a moment. When you open them, the sky is full of stars. Your companion curls up under the hammock.",
         "watch_stop": "You close your eyes for a moment, and open them on the wood again.",
         "watch_star": "A shooting star.",
@@ -1144,6 +1145,8 @@ out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
 # Every tree here is a stuffed one: chop it and out come feathers, not wood (Server.Harvest.felled_item, HarvestDirector).
 out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
 out.append('\t"felled": %s,' % json.dumps(FELLED))
+out.append('\t"shaking": false,')      # (a stuffed tree has no nuts to shake down, and nothing to tap)
+out.append('\t"tapping": false,')
 out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
