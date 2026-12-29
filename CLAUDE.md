@@ -118,7 +118,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin, Lanternfold or homes (`"chopping": false`; shaking for nuts and tapping for syrup are their own, `"shaking"` / `"tapping"`),
-> and only trees that are wood. Dozewood's stuffed trees give **feathers** instead (the spec's `felled`, `Server.Harvest.felled_item`). A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
+> and only trees that are wood. Dozewood's stuffed trees give **feathers** instead (the spec's `felled`, `Server.Harvest.felled_item`), which make a feather bed, and no nuts or syrup. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
 > `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
 > away (a cutaway): a kitchen, a living room with a fire, a bedroom, all bare until you furnish them. Your keepsakes stand on display plinths
@@ -160,7 +160,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. **Sitting and lying
 > (2026-11, #191):** a player's sheet (see "Player revamp") has a seated pose per facing, and lying on your back, face up with eyes shut (across the screen in
 > profile, face and toes to the sky, mirrored for a head to the right; or seen from above for a lounger running up the screen). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
-> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
+> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`). What someone carries is put by while they sit or lie (`PlayerView.hands_free`; back out while it's used: `HeldItemView.keep_out`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
 > maps to sheets baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
@@ -693,7 +693,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > clicking and the piece growing in your lap; a small bar just over the item bar, yours only, says what it is and roughly how
 > long is left ("Moss scarf, about 2 min to go", `NookProgressView`, from the server's `done_ms`/`need_ms`); Use says "Stop"
 > and it keeps. **Whittle** (inside): the same with a knife: your
-> companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, shavings curling into your lap. **Watch the
+> companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, the wood turning into it as you go. (What's in your
+> hands is soft pictures moved every frame, `NookActivityFx`, `hands@3x.png`. A piece survives a dropped connection: the client asks the
+> server to carry on.) **Watch the
 > night** (the hammock only) goes **first person**, by your **eyes** (no tilt): they close on the wood, and while they're
 > shut the view becomes the sky overhead (pure `NookWatch`: the lids' keys over time and when the sky takes over; a fixed
 > look-up camera over `ViewProjection.project3`); they open with a slow first blink, half-open and shut again, the sky a
@@ -705,7 +707,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > quiet word and your companion's eyes follow it). On an odd night the lantern-whale swims over or the Sleepwalker passes
 > over the treetops; the world under it isn't drawn while the sky is up. Stop, the stick or getting up: the eyes close, and
 > open on the wood again. What you make is kept with your nook (`made`), and the
-> arrange sheet's **On show** sets up to three out on little stones by the door for passers-by (`nook_show`, the claim's
+> arrange sheet's **On show** (its first row; a finished piece goes out by itself while there's room, `put_out`) sets up to three out on little stones by the door for passers-by (`nook_show`, the claim's
 > `show`, `made@3x.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
 > failure; your companion curls up against your side. Friends see it: your identity's `activity` ("read:<book>",
 > "knit:scarf:moss", "watch"; pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).

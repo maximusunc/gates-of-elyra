@@ -73,8 +73,11 @@ south-east of the fire is left out of both, because it hid a log.
   - **Still pixel art there:** the item icons, your companion's portrait, and what people carry in their hands.
   - **Decided (2026-12-29):** chopping these trees gives feathers instead of wood (`Pillow Feather`; the spec's `felled`). Each bite lets a few
     out, and a falling tree a whole drift of them (`TreeView.stuffing`, `tools/softwood/feather.py`). The old pixel art is deleted.
-  - **Open:** what feathers should make (for now the weaver buys them for a coin), and whether a pillow tree should still give nuts when shaken
-    and syrup when tapped (it does).
+  - **Decided (2026-12-29):** feathers make a **Feather Bed** for your house (`bed_feather`, the carpenter's: 24 feathers, 8 wood, 60 coins;
+    the weaver still buys spare ones for a coin). Pillow trees give **no nuts and no syrup** (`"shaking": false`, `"tapping": false`).
+  - **From playing it (2026-12-29):** everyone sat too low: each seat's `pose_lift` was set again by eye against the new art. What you carry is
+    put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
+    (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
 ## The Vale: style samples (2026-12-26, NOT decided)
 
