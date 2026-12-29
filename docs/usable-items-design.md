@@ -371,7 +371,7 @@ once you're close. Nothing else changed: the server still honours a catch only a
 Asked for by the owner (issue #141, then "go ahead and build this", 2026-11-15). What the owner decided:
 - **The axe** takes **3 driftwood and 2 stones**, both picked up on **the Riverbank**. The tinker in the bazaar makes it.
 - With the axe you can **chop trees in every world except the Vale**. A chop takes **3 seconds, configurable** (it was instant at first).
-- A tree gives **2 wood** and **grows back after 5 minutes**.
+- A tree gives **2 wood** and **grows back after 5 minutes**. (Dozewood's are stuffed: 2 Pillow Feathers, the spec's `felled`.)
 - **The carpenter** in the bazaar builds your house for **100 wood and 300 coins**. Once paid, she shows up at your
   home working on a house in progress. It takes **10 minutes, configurable**.
 - The house is **fairly large**, in the **north of your home**, and **you can go inside**. It's homey (a kitchen, a

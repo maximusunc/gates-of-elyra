@@ -92,6 +92,10 @@ the base download (`tools/packs/packs.json`, `pin_base`), because items show in 
 tiny. Make them with your world's pixel-art generator (save into `assets/sprites/items/`), then run
 `godot --headless --path gates-of-elyra --import`.
 
+**What a felled tree gives:** wood, unless your world says it's one of its own items: `"felled": {"gives": "dz_feather", "says": "Feathers
+everywhere!"}` (`Server.Harvest.felled_item/1`; Dozewood). A tree given a `stuffing` picture lets it out as it's chopped (`TreeView`).
+Give it a buyer (`server/priv/shops/`). Fences, stalks and crystals still can't be chopped at all.
+
 **Item id blocks** (20 each; ask before going past yours):
 
 | World | Prefix | Ids | World | Prefix | Ids |
@@ -310,7 +314,7 @@ planting time and the server's clock (`NightGarden`, `Server.Garden`), so nothin
 - `kinds`: the server picks one per planting. `names` and `lore` are what examine says. The full set of `lines` keys
   is in `tools/gen_dozewood_world.py` (`HANGOUT["garden"]`).
 - **Art:** an atlas with **a row per kind, a column per stage** (sprout, leafy, bud, open, wilted), each `frame` px,
-  with the plant's foot at `foot`. Copy `garden_atlas()` in `tools/pixelart/dozewood.py`. The bed under it (soil, a
+  with the plant's foot at `foot`. Dozewood's is `assets/sprites/pillow/blooms@3x.png`; `garden_frame()` in `tools/pixelart/dream_book.py` draws one in code. The bed under it (soil, a
   border) is an ordinary prop.
 - Dozewood also presses an open flower into the Dream-book. That stays Dozewood's.
 - **Cost:** one `Sprite2D` per spot, touched only when its stage changes.

@@ -23,7 +23,7 @@ Hand-authored: regions, ponds, the nap spots, the landmarks, every lore line, th
 secret. Procedural (seeded, so re-running reproduces it): the scatter of trees and props, kept clear of
 the landmarks, nap spots, ponds and the landing.
 
-Art assets come from gates-of-elyra/tools/gen_dozewood.py. Writes the server seed and the client test fixture.
+Art assets come from gates-of-elyra/tools/softwood/ (its README). Writes the server seed and the client test fixture.
 Run from the repo root:  python3 tools/gen_dozewood_world.py
 """
 import json
@@ -90,7 +90,7 @@ FIRE_LOGS = [              # (id, centre, which way the sitters face, their lift
 ]
 
 # THE NIGHT GARDEN's bed (issue #184): just east of the fire's clearing, so it's in view of the logs. The spots match
-# the bed sprite's soil dimples (tools/pixelart/dozewood.py, GARDEN_SPOTS, relative to its centre); the bed prop
+# the bed sprite's soil dimples (tools/softwood/wood.py, bed, relative to its centre); the bed prop
 # stands at the bed's centre + (0, half its height - 8), since a prop's sprite bottom sits 8 px below its point.
 GARDEN = (366, 776)
 GARDEN_HALF_H = 18
@@ -332,6 +332,9 @@ def herb_clear(x, y):
 
 
 PICKUPS = []
+# What this wood's stuffed trees are full of (the weaver buys them): this world's own items, and what a felled tree gives.
+ITEMS = [{"id": 1040, "key": "dz_feather", "name": "Pillow Feather", "category": "material", "color": [0.95, 0.93, 0.97]}]
+FELLED = {"gives": "dz_feather", "says": "Feathers everywhere!"}
 herb_count = {}
 for reg, kind, n in HERB_REGIONS:
     rmin, rmax = next((a, b) for rid, a, b, _ in REGIONS if rid == reg)
@@ -370,7 +373,7 @@ for p in ALL_PROPS:
 # any UTC day (MoonAlmanac / Server.MoonFlowers), and they only show at deep night on your own screen (lie a while in
 # a hammock). Placed LAST, with their own random stream (not one tree, prop, herb or seat moves), clear of all of
 # them, of the ponds, the fire, the garden and the landmarks, and well apart from each other. The art's frames are
-# in this order (tools/pixelart/dozewood.py, MOON_KINDS). ────────────────────────────────────────────────────────────
+# in this order (tools/pixelart/dream_book.py, MOON_KINDS). ────────────────────────────────────────────────────────────
 MOON_FLOWERS = [   # key, name, region, the line it says when you find it open
     ("moonpenny", "moonpenny", "drowse_landing", "A round pale face, flat as a coin, held up to where the moon would be."),
     ("owl_lantern", "owl's lantern", "burrow_banks", "It hangs from its crook like a little lantern some owl forgot to take home."),
@@ -385,7 +388,7 @@ MOON_FLOWERS = [   # key, name, region, the line it says when you find it open
     ("drift_poppy", "drift poppy", "burrow_banks", "A soft cupped poppy, its petals thin as the paper of an old letter."),
     ("pillowcap", "pillowcap", "yawning_rise", "A round puffy bloom, plump as a pillow somebody has just plumped."),
 ]
-MOON_GLOWS = {   # the soft light under each (the art's glow colours, tools/pixelart/dozewood.py MOON_KINDS)
+MOON_GLOWS = {   # the soft light under each (the art's glow colours, tools/pixelart/dream_book.py MOON_KINDS)
     "moonpenny": [0.90, 0.94, 1.0], "owl_lantern": [1.0, 0.86, 0.56], "hushbell": [0.66, 0.80, 1.0],
     "silver_yawn": [0.84, 0.80, 1.0], "starmoss": [0.66, 1.0, 0.84], "dreamthistle": [0.80, 0.64, 1.0],
     "lullaby_lily": [0.86, 0.94, 1.0], "night_candle": [1.0, 0.94, 0.66], "mothwing": [1.0, 0.78, 0.86],
@@ -1138,6 +1141,9 @@ out.append('\t"trees": [\n%s\n\t],' % block(TREES))
 out.append('\t"props": [\n%s\n\t],' % block(ALL_PROPS))
 out.append('\t"fences": [\n%s\n\t],' % block(FENCES))
 out.append('\t"seats": [\n%s\n\t],' % block(SEATS))
+# Every tree here is a stuffed one: chop it and out come feathers, not wood (Server.Harvest.felled_item, HarvestDirector).
+out.append('\t"items": [\n%s\n\t],' % block(ITEMS))
+out.append('\t"felled": %s,' % json.dumps(FELLED))
 out.append('\t"_pickups_comment": %s,' % json.dumps("Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire."))
 out.append('\t"pickups": [\n%s\n\t],' % block(PICKUPS))
 out.append('\t"sit_lines": %s,' % json.dumps(SIT_LINES, ensure_ascii=False))
@@ -1184,6 +1190,9 @@ for st in d["seats"]:
     assert math.hypot(st["off"][0] - FIRE[0], st["off"][1] - FIRE[1]) > 14 + 8, st["id"]
 assert len(d["pickups"]) == sum(n for _, _, n in HERB_REGIONS)
 assert len({h["id"] for h in d["pickups"]}) == len(d["pickups"]), "duplicate herb ids"
+assert d["felled"]["gives"] in [i["key"] for i in d["items"]]
+for i in d["items"]:
+    assert 1040 <= i["id"] <= 1059 and i["key"].startswith("dz_"), i
 for h in d["pickups"]:
     assert h["kind"] in HERB_KINDS
     for pd in PONDS:
@@ -1233,7 +1242,7 @@ for k, (x, y) in zip([m[0] for m in MOON_FLOWERS], MOON_SPOTS):
         assert math.hypot(t[0] - x, t[1] - y) >= MOON_CLEAR, "a tree on the %s" % k
 assert len(MOON_SPOTS) == 12
 # THE DREAM-BOOK (the journal's page, shown in any world): the moon-flowers and the Night Garden's flowers by name, in
-# the order of the pictures in assets/sprites/dream_book.png (tools/pixelart/dozewood.py, dream_book_atlas).
+# the order of the pictures in assets/sprites/dream_book.png (tools/pixelart/dream_book.py).
 DREAM_BOOK = {
     "_comment": "Written by tools/gen_dozewood_world.py. The Dream-book page of the journal (DreamBookPage).",
     "atlas": "res://assets/sprites/dream_book.png", "cell": [18, 26],

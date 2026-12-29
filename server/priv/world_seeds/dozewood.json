@@ -1381,6 +1381,10 @@
 		{"id": "burrow_banks_dz_cap_seat_1", "at": [1104, 693], "face": [0.0, 1.0], "off": [1104, 708], "pose_lift": 13},
 		{"id": "burrow_banks_dz_cap_seat_2", "at": [994, 639], "face": [0.0, 1.0], "off": [994, 654], "pose_lift": 13}
 	],
+	"items": [
+		{"id": 1040, "key": "dz_feather", "name": "Pillow Feather", "category": "material", "color": [0.95, 0.93, 0.97]}
+	],
+	"felled": {"gives": "dz_feather", "says": "Feathers everywhere!"},
 	"_pickups_comment": "Herbs growing wild (drowse-tea, Server.Tea): examine one and it's yours, gone for everyone until it grows back a few minutes later (Server.Harvest's pickups). Two brew a cup at the kettle over the Hollow Fire.",
 	"pickups": [
 		{"id": "herb_drowse_landing_1", "kind": "drowsy_blossom", "position": [-56, 851]},

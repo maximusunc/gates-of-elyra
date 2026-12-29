@@ -6,7 +6,9 @@ defmodule Server.Harvest do
     * **Trees.** With an **axe** on you, any tree in a world's spec `trees` can be chopped down, except in a
       world that opts out (`"chopping": false`: the Vale, the Ruin, Lanternfold and every home) and except growths that aren't
       wood (a fence picket, a crystal spire, a flower stalk; `@not_wood`). A tree gives `wood_per_tree`
-      pieces of **wood** and grows back after `tree_regrow_ms`.
+      pieces of **wood** and grows back after `tree_regrow_ms`. A world whose trees are made of something else
+      says so (`"felled": {"gives": "dz_feather", "says": "Feathers everywhere!"}`, one of its own `items`:
+      Dozewood's pillow trees).
     * **Pickups.** Loose things lying about (a world spec's `pickups`: `%{"id", "kind", "position"}`), picked
       up with nothing in hand: **stones** and **driftwood** on the Riverbank. One each, back after
       `pickup_regrow_ms`.
@@ -67,6 +69,20 @@ defmodule Server.Harvest do
   def axe_id, do: @axe_id
   def stone_id, do: @stone_id
   def wood_id, do: @wood_id
+
+  @doc """
+  What a felled tree gives in this world (an item definition id): wood, unless its spec's `felled.gives` names one of
+  the world's own items (`Server.WorldItems`). A name that isn't one of them means wood.
+  """
+  @spec felled_item(map() | nil) :: integer()
+  def felled_item(%{"felled" => %{"gives" => key}} = core) do
+    case Enum.find(Server.WorldItems.from_core(core), &(&1.key == key)) do
+      %{id: id} -> id
+      nil -> @wood_id
+    end
+  end
+
+  def felled_item(_core), do: @wood_id
 
   # ── items ──
 

@@ -22,6 +22,7 @@ Bake into work folders, then pack. Only the packing writes into the game.
 - `dreams.py <things>`: the pictures inside dream bubbles, put together from the same things. Run it after `stand_pack.py`.
 - `pals.py <dolls> <kind> [samples] [part/parts]`: an animal as an undyed pillow doll in every pose. `pals_pack.py <dolls> [kind...]` makes its sheets
   (`assets/pals/pillow/`) and writes every coat's four cloths (`data/pillow_pals.json`); a new coat needs only that. How each doll is sewn: `data/rig3d/pillow_dolls.json`.
+- `feather.py`: the feathers the trees are stuffed with (chop one), and the one in your bag. No Blender.
 - `tone.py`: the film curve the dyed animals go through (`tone.png`), only if the light in `base.py` changes.
 
 Then have Godot import the pictures (`--headless --import`), run `python3 tools/gen_cover.py` if a tree changed, and look with

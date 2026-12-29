@@ -257,6 +257,8 @@ func _next() -> void:
 				_world._player.stand_up()
 			_world._player.position = Vector2(xy[1], xy[2])
 			_world._companion.position = Vector2(xy[1] + 40.0, xy[2] + 14.0)
+		_ when String(_stages[_at]).begins_with("felling,"):   # a tree being chopped, held `s` seconds after it went down ("felling,0": still being swung at)
+			_fell(float(String(_stages[_at]).get_slice(",", 1)))
 		"tea":
 			_sit_me("fire_log_sw_a")
 			_peer_on(seats, "fire_log_n_b", 1)
@@ -568,6 +570,28 @@ func _next() -> void:
 				_world._player.stand_up()
 			_world._player.position = Vector2(150, 900)
 			_world._companion.position = Vector2(120, 915)
+
+
+## The standing tree nearest the landing, with you beside it and the axe out: it's kept at that moment while the picture is taken.
+func _fell(s: float) -> void:
+	if _world._player.is_sitting():
+		_world._player.stand_up()
+	var tree: TreeView = null
+	for i in 400:
+		var t: TreeView = _world._scenery.spec_tree(i)
+		if t != null and t.tex_scale < 1.0 and not t.is_great and (tree == null or t.position.distance_to(Vector2(0, 700)) < tree.position.distance_to(Vector2(0, 700))):
+			tree = t
+	_world._player.position = tree.position + Vector2(-26, 8)
+	_world._companion.position = tree.position + Vector2(-70, 20)
+	_world._harvest_dir.set_held(true)
+	process_frame.connect(func() -> void:
+		if s <= 0.0:
+			tree._shake_at = tree._time - 0.1
+			tree._bites = [tree._time - 0.2, tree._time - 0.7, tree._time - 1.2, tree._time - 1.7]
+		else:
+			tree.felled = true
+			tree._fell_at = tree._time - s
+		tree.queue_redraw())
 
 
 func _index(id: String) -> int:

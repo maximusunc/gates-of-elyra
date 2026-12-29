@@ -71,7 +71,10 @@ south-east of the fire is left out of both, because it hid a log.
     five. `tone.png` is the baker's own film curve, so they match what stands round them.
   - **What a cottage hides:** its trunk's picture has only the near side, or it would hide you when you walk behind and the crown fades.
   - **Still pixel art there:** the item icons, your companion's portrait, and what people carry in their hands.
-  - **Open:** whether these trees should still be choppable (they are), and whether the old pixel art can be deleted (it's still in the project, unused).
+  - **Decided (2026-12-29):** chopping these trees gives feathers instead of wood (`Pillow Feather`; the spec's `felled`). Each bite lets a few
+    out, and a falling tree a whole drift of them (`TreeView.stuffing`, `tools/softwood/feather.py`). The old pixel art is deleted.
+  - **Open:** what feathers should make (for now the weaver buys them for a coin), and whether a pillow tree should still give nuts when shaken
+    and syrup when tapped (it does).
 
 ## The Vale: style samples (2026-12-26, NOT decided)
 

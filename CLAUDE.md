@@ -118,7 +118,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin, Lanternfold or homes (`"chopping": false`; shaking for nuts and tapping for syrup are their own, `"shaking"` / `"tapping"`),
-> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
+> and only trees that are wood. Dozewood's stuffed trees give **feathers** instead (the spec's `felled`, `Server.Harvest.felled_item`). A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
 > `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
 > away (a cutaway): a kitchen, a living room with a fire, a bedroom, all bare until you furnish them. Your keepsakes stand on display plinths

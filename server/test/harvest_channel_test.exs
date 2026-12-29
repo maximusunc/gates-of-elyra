@@ -86,6 +86,24 @@ defmodule Server.HarvestChannelTest do
     assert_push("harvest_refused", %{reason: "too_far"})
   end
 
+  test "a world whose trees aren't wood gives what they're made of" do
+    core =
+      Map.merge(@core, %{
+        "items" => [%{"id" => 1040, "key" => "dz_feather", "name" => "Pillow Feather"}],
+        "felled" => %{"gives" => "dz_feather", "says" => "Feathers everywhere!"}
+      })
+
+    :ok = Server.WorldItems.seed(Server.WorldItems.from_core(core))
+    w = seed_world(core)
+    {socket, uid} = join_world(w)
+    {:ok, _} = Economy.grant_item(uid, Harvest.axe_id())
+    stand_at(socket, w, uid, [110.0, 115.0])
+    push(socket, "chop", %{"tree" => 0})
+    assert_push("harvest_got", %{id: "t0", key: "dz_feather", name: "Pillow Feather", count: 2, total: 2})
+    assert Economy.owned_quantity(uid, 1040) == 2
+    assert Economy.owned_quantity(uid, Harvest.wood_id()) == 0
+  end
+
   test "no chopping in a world that doesn't allow it" do
     w = seed_world(Map.put(@core, "chopping", false))
     {socket, uid} = join_world(w)

@@ -68,6 +68,7 @@ func _dress(tree: TreeView) -> void:
 	tree.trunk_tex = Sewn.pair(tree.trunk_tex)
 	tree.canopy_tex = Sewn.pair(tree.canopy_tex)
 	tree.stump_tex = Sewn.pair(tree.stump_tex)
+	tree.stuffing = Sewn.named("feather")
 	tree.queue_redraw()
 
 
