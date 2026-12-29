@@ -126,13 +126,36 @@ func _seat_checks_sat() -> void:
 	var seats: SeatLogic = PlayerView.seats
 	_check(p.is_sitting() and p.position == seats.seat(_seat_i)["at"], "a tap sits you on the bench")
 	_check(p.seat_index() == _seat_i, "and you're drawn sitting on it")
+	_carried_checks(p, true)
 	_world._fishing_dir._refresh_use()
 	_check(_world._use_button._verb == "Toss a coin", "sitting by the fountain you can still toss a coin (%s)" % _world._use_button._verb)
+
+
+## What you carry is put by while you sit (a rod on the back would show in front), unless it's being used.
+func _carried_checks(p: PlayerView, seated: bool) -> void:
+	_check(p.hands_free() == seated, "hands free only while sitting")
+	var rod := RodView.new()
+	var axe := AxeView.new()
+	var spade := HeldItemView.make("spade")
+	for v: Node2D in [rod, axe, spade]:
+		p.add_child(v)
+		v._process(0.01)
+		_check(v.self_modulate.a == (0.0 if seated else 1.0), "%s %s" % [v.get_script().resource_path.get_file(), "put by, sitting" if seated else "in hand again, standing"])
+	if seated:
+		spade.play("poke")
+		spade._process(0.01)
+		_check(spade.self_modulate.a == 1.0, "used where you sit, it comes out")
+		for k in 60:
+			spade._process(0.1)
+		_check(spade.self_modulate.a == 0.0, "and is put by again after")
+	for v: Node2D in [rod, axe, spade]:
+		v.free()
 
 
 func _seat_checks_stood() -> void:
 	var p = _world._player
 	_check(not p.is_sitting() and p.seat_index() == -1, "a step on the stick gets you up")
+	_carried_checks(p, false)
 	_check(p.position.distance_to(PlayerView.seats.stand_point(_seat_i)) < 30.0, "in front of the bench (%s)" % p.position)
 	_check(not _world._companion.is_resting(), "and your companion gets up with you")
 

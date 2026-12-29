@@ -45,6 +45,7 @@ func _process(delta: float) -> void:
 	var parent := get_parent()
 	if parent is PlayerView:
 		show_behind_parent = (parent as PlayerView).faces_away() and _swing < 0.0
+		self_modulate.a = 0.0 if (parent as PlayerView).hands_free() and _swing < 0.0 else 1.0      # (put by, sitting)
 	queue_redraw()
 
 
