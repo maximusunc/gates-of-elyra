@@ -9,7 +9,7 @@ extends Node2D
 ## It is a child of the companion, drawn above everything (absolute z), in the companion's local space:
 ## three small circles trail up from the head to the bubble, which bobs very slowly. Inside the bubble the
 ## picture sits under a soft sheen, with a few pale motes turning round the rim. Dream pictures are baked
-## little vignettes (tools/gen_dozewood.py), already hazed and round-edged, so they read as remembered.
+## little vignettes (tools/softwood/dreams.py), already hazed and round-edged, so they read as remembered.
 
 const BUBBLE_R := 27.0
 const BUBBLE_AT := Vector2(14.0, -78.0)

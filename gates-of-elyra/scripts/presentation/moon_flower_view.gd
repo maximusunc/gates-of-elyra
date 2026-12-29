@@ -1,7 +1,7 @@
 class_name MoonFlowerView
 extends RefCounted
 ## DEEP NIGHT's MOON-FLOWERS, drawn (Dozewood, issue #189): one Sprite2D per kind standing in the y-sorted Scenery at
-## its spot (so you walk in front of a flower or behind it), a frame of `dz_moon_flowers.png` each, with a soft light
+## its spot (so you walk in front of a flower or behind it), a frame of `moonflowers@3x.png` each, with a soft light
 ## of its own colour under it. Only the kinds open today are ever shown, and only at deep night on your own screen:
 ## DeepNightDirector says which are open (`set_open`) and how strongly the night shows them (`set_alpha`).
 ##

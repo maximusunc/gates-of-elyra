@@ -4,7 +4,7 @@ extends RefCounted
 ## moss border) is an ordinary prop (WorldArt, `dz_garden_bed`); this is the plantings on it.
 ##
 ## One Sprite2D per spot, standing in the y-sorted Scenery at the spot (so you walk in front of a flower or behind
-## it), showing one frame of the garden atlas (`assets/sprites/dz_garden.png`: a row per flower kind, a column per
+## it), showing one frame of the garden atlas (`assets/sprites/pillow/blooms@3x.png`: a row per flower kind, a column per
 ## stage: sprout, leafy, bud, open, wilted; each with the planter's little tag). An open flower also gets a soft
 ## glow under it. GardenDirector says what each spot shows (`show_spot`); nothing here runs per frame: a sprite is
 ## only touched when its stage changes, and Godot skips drawing whatever is off screen.

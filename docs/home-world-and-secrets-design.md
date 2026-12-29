@@ -580,7 +580,7 @@ day cycle). The pitch was agreed (a sleepy forest; a secret that is a place your
 only dozes where it feels safe, dreams of a landmark, and you walk there together). **Everything finer was
 decided by the builder and is listed here for review.** Catalog id `bbbbbbbb-...`, slug `dozewood`, listed
 and featured, with the standard small portal home in view of the arrival spot. Layout and lore:
-`tools/gen_dozewood_world.py`; art: `gates-of-elyra/tools/gen_dozewood.py` over `tools/pixelart/dozewood.py`.
+`tools/gen_dozewood_world.py`; art: `gates-of-elyra/tools/softwood/` (pillows, since 2026-12-28).
 
 **The secret: reveal type `dream`.** Code: pure `DreamGate` (`scripts/world`, 16 tests), presentation
 `DozeDirector` (`scripts/presentation/mechanics`) + `DreamBubble`, plus small hooks on `CompanionView`
@@ -624,7 +624,7 @@ and featured, with the standard small portal home in view of the arrival spot. L
     companion and have not petted it, or it is too wound up.
 12. **Ambient yawn** (optional): stand still anywhere for 45 s and your companion yawns (hint plus a z),
     then not again for 150 s. Data in `reveal`.
-13. **Look.** Dusky moss palette, own terrain + litter atlas (`dz_terrain`, `dz_details`), round/oak/willow
+13. **Look** (the first one, in pixel art; now pillows). Dusky moss palette, own terrain + litter atlas, round/oak/willow
     trees, a still dark pond, breathing lamp lights (`prop_lights`), always-on slow motes, a slow day cycle,
     no butterflies. Visitors are not re-lit. No native creatures (optional).
 14. **Keepsake and qualities.** `kept_dream_lantern` (the lantern on a cushion of moss), drawn by `WorldArt`

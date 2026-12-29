@@ -1,7 +1,8 @@
 # Dozewood — Replayability (proposal, every item OPEN)
 
-**Its look (2026-12-28):** everything here is now made of pillows ("Dozewood" in `world-mediums-design.md`); the `dz_*` pixel pictures named
-below are the old look. What each thing does is unchanged.
+**Its look (2026-12-28):** everything here is now made of pillows ("Dozewood" in `world-mediums-design.md`); the `dz_*` pixel pictures and
+`tools/pixelart/dozewood.py` named below were the old look, and are deleted. What each thing does is unchanged, but for one: chopping a tree
+here gives **Pillow Feathers** (item 1040), not wood; the weaver buys them for a coin.
 
 **Status:** a proposal for the owner's review. Nothing here is built or decided (CLAUDE.md: confirm in words
 before building). Every item below is ⬜ Open. It extends the built Dozewood in

@@ -12,7 +12,7 @@ extends Node2D
 
 const FPS := 12.0
 const STONES := 7
-const RIM := Vector2(23.0, 8.2)     # the stones' ring in the prop's art (tools/pixelart/dozewood.py, _p_moon_hollow)
+const RIM := Vector2(23.0, 8.2)     # the stones' ring in the prop's art (tools/softwood/wood.py)
 const MOON := Color(0.84, 0.90, 1.0)
 const MOTES := 9
 const SORT_LIFT := 30.0   # px from the dip's centre up to where this node stands (its y-sort point)

@@ -3,12 +3,12 @@ extends RefCounted
 ## DOZEWOOD's NOOKS, drawn (issue #186; "Nook cottages, as built"): each nook is a TREE-HOLLOW COTTAGE, a great old tree
 ## with a round doorway, two little windows and one cosy room inside. Its floor is an ordinary flat prop (WorldArt,
 ## `dz_cottage_floor`); everything else is Sprite2Ds standing in the y-sorted Scenery, cut from two atlases:
-##   * the COTTAGE (`cottage.atlas`, dz_cottage.png, every frame on the room's middle): the TRUNK (sorted at its front
+##   * the COTTAGE (`cottage.atlas`, cottage@3x.png, every frame on the room's middle): the TRUNK (sorted at its front
 ##     edge, so you walk behind it and it hides the room), its CROWN, and over it while someone has made it theirs the
 ##     LIT windows and doorway and their little TAG on the peg by the door (a free one has a dark doorway and an empty
 ##     peg). For the CUTAWAY (you inside): the trunk and its crown fade and the crown lifts away, and the BACK (the inside
 ##     of the trunk's back half, sorted at the back wall) and the STRIP (its front half cut low, the doorway a gap) show.
-##   * the FURNISHINGS (`atlas`, dz_nook.png, each frame standing on its `foot`): an armchair or a log bench, a lamp and
+##   * the FURNISHINGS (`atlas`, nook@3x.png, each frame standing on its `foot`): an armchair or a log bench, a lamp and
 ##     a shelf on the back wall (the curio in its bell-jar tinted with the owner's find), a plant pot; outside, the
 ##     hammock slung to the next tree (its front lip over whoever lies in it); and the little PLAN of the room pinned to
 ##     the back wall (third pass: its owner taps it to arrange the place; NookDirector).
