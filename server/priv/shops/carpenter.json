@@ -19,6 +19,7 @@
     {"id": "bed_oak", "makes": "bed_oak", "count": 1, "coins": 60, "needs": {"wood": 16, "wool_tuft": 3}, "line": "It will outlive all of us, and the house."},
     {"id": "bed_painted", "makes": "bed_painted", "count": 1, "coins": 70, "needs": {"wood": 14, "dye_flower": 4, "wool_tuft": 3}, "line": "The birds were my idea."},
     {"id": "bed_canopy", "makes": "bed_canopy", "count": 1, "coins": 110, "needs": {"wood": 20, "lr_cloudwool": 4, "fibre": 6}, "line": "A bit much? Yes."},
+    {"id": "bed_feather", "makes": "bed_feather", "count": 1, "coins": 60, "needs": {"wood": 8, "dz_feather": 24}, "line": "I only made the edges. The rest is feathers."},
     {"id": "couch_moss", "makes": "couch_moss", "count": 1, "coins": 60, "needs": {"wood": 8, "wool_tuft": 5, "dye_flower": 2}, "line": "Sit. See? You are not getting up."},
     {"id": "armchairs_wing", "makes": "armchairs_wing", "count": 1, "coins": 60, "needs": {"wood": 10, "wool_tuft": 4}, "line": "One for you, one for whoever stays."},
     {"id": "table_round", "makes": "table_round", "count": 1, "coins": 45, "needs": {"wood": 12, "resin": 1}, "line": "No corners. No arguments."},
