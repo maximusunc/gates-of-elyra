@@ -8,14 +8,14 @@ OUT = os.path.join(HERE, "..", "..", "assets", "sprites")
 N = 960
 
 
-def plume(size, wide=.40, barbs=150, outline=0.0):
+def plume(size, wide=.36, barbs=150, outline=0.0):
     im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     r = np.random.default_rng(4)
     t = np.linspace(0, 1, 200)
     # the quill: up from the lower left, curling over to the right
     x = N * (.20 + .50 * t + .14 * np.sin(t * np.pi * .9) * -1 + .10 * t ** 3)
-    y = N * (.90 - .84 * t + .10 * t ** 4)
+    y = N * (.92 - .74 * t + .10 * t ** 4)
     at = lambda k: (np.interp(k, t, x), np.interp(k, t, y))
     for far in (True, False):
         for k in np.linspace(.20, .985, barbs):
