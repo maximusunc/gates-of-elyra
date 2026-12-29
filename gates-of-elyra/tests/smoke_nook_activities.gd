@@ -426,9 +426,33 @@ func _whittled_checks() -> void:
 	_check(_world._hint.text.contains("Curls of wood"), "a word: %s" % _world._hint.text)
 	_check(String(ad.place_action().get("verb", "")) == "Stop", "Use says Stop")
 	_check(ad.progress_view().visible and ad.progress_view().words() == "Carved owl, about 3 min to go", "whittling has the bar too: %s" % ad.progress_view().words())
+	for part in ["pile", "piece", "knife"]:
+		_check((fx._p[part] as Sprite2D).texture != null and (fx._p[part] as Sprite2D).visible, "the %s, a picture" % part)
+	fx.progress = 0.05
+	fx._process(0.1)
+	var rough: Rect2 = (fx._p["piece"] as Sprite2D).region_rect
+	fx.progress = 0.8
+	fx._process(0.1)
+	_check((fx._p["piece"] as Sprite2D).region_rect != rough, "the wood turns into the owl as it goes")
+	var knife: Vector2 = (fx._p["knife"] as Sprite2D).position
+	fx._process(0.3)
+	_check((fx._p["knife"] as Sprite2D).position != knife, "and the knife moves")
+	# the connection dropped while we sat: the server has stopped counting, and is asked to go on
+	var asked := _work.size()
+	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": { "whittle:owl": 90000 }, "on": null, "done_ms": 0, "need_ms": 0 })
+	_check(ad.activity() == "whittle:owl", "back after the connection dropped: still whittling")
+	for k in 40:
+		ad.update(0.05)
+	_check(_work.size() == asked + 1 and _work[-1] == ["start", "whittle:owl"], "and the server asked to go on from there: %s" % [_work.slice(asked)])
+	_net._dispatch("nook_work_refused", { "reason": "not_working" })
+	_check(ad.activity() == "whittle:owl", "told it isn't counting: we don't lose the piece")
+	for k in 40:
+		ad.update(0.05)
+	_check(_work.size() == asked + 2 and _work[-1] == ["start", "whittle:owl"], "but ask again")
+	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1 }, "wip": { "whittle:owl": 90000 }, "on": "whittle:owl", "done_ms": 90000, "need_ms": 180000 })
 	_net._dispatch("nook_work", { "made": { "knit:scarf:moss": 1, "whittle:owl": 1 }, "wip": {}, "on": null,
-		"done_ms": 0, "need_ms": 0, "made_key": "whittle:owl" })
-	_check(ad.activity() == "" and _world._hint.text.contains("There: a little carved owl"), "finished: %s" % _world._hint.text)
+		"done_ms": 0, "need_ms": 0, "made_key": "whittle:owl", "put_out": "whittle:owl" })
+	_check(ad.activity() == "" and _world._hint.text.contains("There: a little carved owl") and _world._hint.text.contains("by your door"), "finished, and where it is: %s" % _world._hint.text)
 	_world._player.stand_up()
 	var nd = _nd()
 	_world._player.position = nd.rules().position_of(NOOK)

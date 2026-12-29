@@ -9,6 +9,7 @@ OLD={'garden','chimes','cap','three_stones'}          # (the first test view's o
 SHEETS={'cottage':(4,['cot_'+n for n in 'trunk crown_a crown_b crown_c lit tag back strip'.split()]),
  'nook':(7,['nook_'+n for n in 'armchair_lilac armchair_moss armchair_amber bench lamp_paper lamp_jar shelf curio pot_moss pot_sleepbud pot_fern hammock hammock_front plan'.split()]),
  'made':(13,['made_'+n for n in 'stand scarf beanie mittens throw fox cat rabbit bird wolf owl toadstool sleepwalker'.split()]),
+ 'hands':(11,['hand_'+n for n in 'block rough knife curl pile needle yarn knit cover pages leaf'.split()]),
  'moonflowers':(12,['moonf_'+n for n in 'moonpenny owl_lantern hushbell silver_yawn starmoss dreamthistle lullaby_lily night_candle mothwing sleepy_eye drift_poppy pillowcap'.split()]),
  'blooms':(5,[f'bloom_{k}_{i}' for k in 'moonbell starcup lampflower hushrose sleepwort'.split() for i in range(5)]),
  'walker':(3,[f'walker_{i}' for i in range(5)]),'tubes':(6,[f'chimetube_{i}' for i in range(6)]),'portal_frame':(1,['portal_frame']),'portal_ring':(1,['portal_ring'])}

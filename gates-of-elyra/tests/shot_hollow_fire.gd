@@ -33,7 +33,7 @@ extends SceneTree
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
 ## things you've made to put on show), "nook_on_show" (three things on show by the door), "nook_whittle_sheet" (the
 ## whittling sheet), "nook_whittling" (you whittling; "_start" and "_nearly" for the progress bar just begun and nearly done, as for
-## "nook_knitting"), "nook_watch" (lying in your hammock watching the night: first
+## "nook_knitting"; "nook_whittling,0.8" films the hands, that far through), "nook_watch" (lying in your hammock watching the night: first
 ## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
 ## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_eyes" (a shot every sixth of a
 ## second through the eyes closing on the wood, opening on the sky with their first slow blink, and closing and opening
@@ -95,6 +95,13 @@ func _process(_delta: float) -> bool:
 	var t := _frames - _start
 	var stage := String(_stages[_at])
 	var hd = _world._hangout_dir
+	if OS.get_environment("ROD") != "":      # (ROD=1: everybody carries a rod)
+		for who: Node2D in [_world._player] + _world._presence_dir._remote_pairs.keys().map(func(p: String) -> Node2D: return _world._presence_dir.peer_avatar(p)):
+			if who != null and who.get_node_or_null("ShotRod") == null:
+				var rod := RodView.new()
+				rod.name = "ShotRod"
+				who.add_child(rod)
+				rod.set_held(true)
 	if stage == "fire":
 		hd.fire()._cfg["rise_seconds"] = 0.3
 		if t == 100:
@@ -189,10 +196,24 @@ func _process(_delta: float) -> bool:
 		ad._done_ms = 0.0 if stage.ends_with("_start") else (172000.0 if stage.ends_with("_nearly") else 100000.0)
 		ad._run_s = 0.0
 		ad._refresh_progress()
+	if (stage.begins_with("nook_whittling") or stage.begins_with("nook_knitting")) and stage.get_slice_count(",") > 1 and t >= 60 and t < 156:
+		# "nook_whittling,0.8": twelve moments of the hands at work, that far through the piece
+		var ad = _world._nook_act_dir
+		var fx: Node = _world._player.get_node_or_null("NookActivity")
+		var k := (t - 60) / 8
+		ad._done_ms = float(stage.get_slice(",", 1)) * 180000.0
+		ad._run_s = 0.0
+		if fx != null:
+			fx.progress = float(stage.get_slice(",", 1))
+			fx._age = k * (0.6 if stage.begins_with("nook_whittling") else 0.12)
+		if (t - 60) % 8 == 7:
+			_shot("%s_%02d" % [stage, k])
 	if stage == "nook_reading" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.start("read")
 		_world._nook_act_dir._set_activity("read:hollow_fire")
+	if stage == "nook_reading" and t > 60 and _world._player.get_node_or_null("NookActivity") != null:
+		_world._player.get_node("NookActivity")._turn = 0.36      # (a page half over)
 	if t == 162 and stage != "nook_watch_eyes":
 		_shot(stage)
 	if (t == 166 and stage != "nook_watch_eyes") or (stage == "nook_watch_eyes" and t == 550):
@@ -207,7 +228,7 @@ func _next() -> void:
 	_at += 1
 	_start = _frames
 	var seats: SeatLogic = PlayerView.seats
-	match String(_stages[_at]):
+	match String(_stages[_at]).get_slice(",", 0) if String(_stages[_at]).begins_with("nook_") else String(_stages[_at]):
 		"fire":
 			_sit_me("fire_log_se_a")
 			_peer_on(seats, "fire_log_n_a", 0)

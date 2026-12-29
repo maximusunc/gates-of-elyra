@@ -260,6 +260,37 @@ def made(k):
     elif k=='owl': C(V(0,0,.29),(.195,.17,.28)); [C(V(x,-5,.42),(.082,.03,.082)) for x in (-2.8,2.8)]; [E(x,.42,-6) for x in (-2.8,2.8)]; [C(V(x,0,.57),(.035,.035,.085),('Y',x*5)) for x in (-4,4)]; [C(V(x,-1,.26),(.045,.10,.18),('Y',x*-1)) for x in (-6,6)]; C(V(0,-6,.36),(.022,.03,.04))
     elif k=='toadstool': C(V(0,0,.17),(.085,.08,.18)); C(V(0,0,.42),(.26,.24,.15))
     else: C(V(2,1,.20),(.28,.19,.20)); C(V(-5,-3,.18),(.135,.13,.125)); C(V(-5,-2,.33),(.11,.10,.09)); C(V(-3.6,-2,.45),(.055,.055,.10),('Y',30)); C(V(-1.6,-2,.50),(.04,.04,.04)); curve(M('4a2f22'),[V(-7,-7.4,.20),V(-5.8,-7.6,.18),V(-4.6,-7.4,.20)],.010)
+# ---- what's in the hands of somebody whittling, knitting or reading (each drawn upright; the game turns and moves them: NookActivityFx)
+def hand(k):
+    w=WOODY(); pale=M('e6c79a',rough=.6,sheen=.4,bump=(40,.10)); W_='f7f5fa'; knit=dict(SMALL,length=.018)
+    def el(p,s_,*rot,mat=w): o=ball(mat,(0,0,0),1,s_,.012,sub=4); o.matrix_world=put(p,*rot); return o
+    def curl(p,r,t0=0.,turns=1.6,n=26,flat=0):
+        q=[]
+        for t in np.linspace(0,1,n): a=t0+t*turns*6.283; e=r*(1-.62*t); q.append(p+Vector((e*math.cos(a),-.05*t,e*math.sin(a))) if not flat else p+Vector((e*math.cos(a),e*math.sin(a),.03+.05*t)))
+        strap('e6c79a',q,.050,.016,n=n,fuzz=None,mat=pale)
+    if k=='block': cushion('square','c99a66',put(V(0,0,.23),('X',90)),(.20,.25,.26),mat=w,pipe=None,fuzz=None); strap('8a6557',[V(-5.4,-1,.03),V(-5.8,-1,.23),V(-5.4,-1,.42)],.05,.05,n=8,fuzz=None); return
+    if k=='rough': el(V(0,0,.17),(.150,.14,.18)); el(V(.4,0,.40),(.115,.11,.105)); el(V(-3.2,-2,.30),(.05,.06,.08),('Y',24)); return
+    if k=='knife': bar(V(0,0,.30),V(8,0,.30),.052,'8a5a78',pipe='e6c6d8',pr=.007); strap('f0d8a8',[V(.2,0,.30)+Vector((0,math.cos(t)*.055,math.sin(t)*.055)) for t in np.linspace(0,6.284,12)],.03,.02,n=10); el(V(-4.6,0,.31),(.155,.022,.050),mat=M('dfe6f4',rough=.28,sheen=.3)); return
+    if k=='curl': curl(V(0,0,.12),.085); return
+    if k=='pile':
+        for i in range(11): a=i*2.4; r=1.1*math.sqrt(i); curl(V(r*1.9*math.cos(a),r*1.1*math.sin(a),.02+.05*(i<4)),.060+.012*(i%3),a,1.4,18,flat=i%2)
+        return
+    if k=='needle': bar(V(0,0,.02),V(0,0,.56),.021,'f0dcae'); el(V(0,0,.60),(.045,.045,.045),mat=M('e98aa8')); return
+    if k=='yarn':
+        wool(el(V(0,0,.15),(.145,.145,.145),mat=cloth(W_)),**knit)
+        for i in range(9): m=put(V(0,0,.15),('Z',i*47),('X',i*61+20)); tube(cloth('e2dfec'),[m@Vector((.150*math.cos(t),.150*math.sin(t),.045*math.sin(3*t+i))) for t in np.linspace(0,6.284,20)],.013)
+        return
+    if k=='knit':
+        for r in range(9): strap(W_ if r%2 else 'e4e1ee',[V(x,-.4*math.cos(x*.3),.03+.052*r) for x in np.linspace(-5,5,9)],.050,.045,n=10,fuzz=knit)
+        return
+    if k=='cover': [cushion('square',W_,put(V(e*4.1,0,.10),('Y',-e*10)),(.165,.215,.07),pipe='ffffff',pr=.010) for e in (-1,1)]; return
+    if k=='pages':
+        for e in (-1,1):
+            m=put(V(e*3.9,0,.15),('Y',-e*10)); cushion('square','fff3dc',m,(.150,.195,.06),pipe=None,fuzz=None)
+            for i in range(4): tube(M('8d7f9a'),[m@Vector((-.085,.10-.066*i,.036)),m@Vector((.05+.04*((i*7)%3)/2,.10-.066*i,.036))],.0075)
+        return
+    if k=='leaf': m=put(V(3.9,0,.17),('Y',-6)); cushion('square','fff6e4',m,(.150,.195,.022),pipe='f0e0c0',pr=.004,fuzz=None); return
+HANDS=('block','rough','knife','curl','pile','needle','yarn','knit','cover','pages','leaf')
 # ---- flowers
 def petals(q,c,n,r,l,w,tilt=0,th=.10): [cushion('petal',c,q@turn('Z',j*360/n)@Matrix.Translation((0,r,0))@turn('X',tilt),(w*1.75,l*1.08,th),fuzz=SMALL) for j in range(n)]
 FACE=lambda p,x=48,z=0:put(p,('X',x),('Z',z))

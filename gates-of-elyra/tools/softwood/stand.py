@@ -104,7 +104,9 @@ JOBS+=[('herb_'+k,C(WD.herb,k)) for k in('drowsy_blossom','moss_mint','sleepbud'
 JOBS+=[('cot_trunk',F(WD.trunk,176,204,88,150,above=lambda:WD.crown(1)))]+[(f'cot_crown_{"abc"[k]}',F(WD.crown,176,204,88,150,k)) for k in range(3)]+[('cot_lit',F(WD.lit,176,204,88,150,over=WD.trunk)),('cot_tag',F(WD.tag,176,204,88,150)),('cot_back',F(WD.back,176,204,88,150)),('cot_strip',F(WD.strip,176,204,88,150))]
 JOBS+=[('nook_'+n,F(f,64,52,32,48,*a)) for n,f,a in (('armchair_lilac',WD.armchair,('a48fdc','c2b0ee','efe6ff')),('armchair_moss',WD.armchair,('6fae80','9bd09a','e4f0d2')),('armchair_amber',WD.armchair,('e0913f','ffc77a','fff0d0')),('bench',WD.bench,()),('lamp_paper',WD.paperlamp,()),('lamp_jar',WD.jarlamp,()),('shelf',WD.shelf,()),('curio',WD.curio,()),('pot_moss',WD.pot,('moss',)),('pot_sleepbud',WD.pot,('sleepbud',)),('pot_fern',WD.pot,('fern',)),('hammock',WD.rest,(False,)),('hammock_front',WD.rest,(True,)),('plan',WD.plan,()))]
 JOBS+=[('made_'+k,F(WD.made,24,28,12,24,k)) for k in ('stand','scarf','beanie','mittens','throw')+KN]+[('moonf_'+k,F(WD.moonflower,26,36,13,31,k)) for k in MF]+[(f'bloom_{k}_{i}',F(WD.bloom,24,30,13,27,k,i)) for k in GF for i in range(5)]
+HANDJOBS=[('hand_'+k,F(WD.hand,24,28,12,24,k)) for k in WD.HANDS]
 JOBS+=[(f'walker_{i}',F(WD.sleepwalker,220,160,104,136,i)) for i in range(4)]+[('walker_4',F(WD.sleepwalker,220,160,104,136)),('whale',C(WD.whale)),('three_stones',pondthree)]
+JOBS+=HANDJOBS          # (last, so nothing else changes: each is sewn from its own number in this list)
 if __name__=='__main__':
     want=os.environ.get('ONLY')
     for j,(name,fn) in enumerate(JOBS):
