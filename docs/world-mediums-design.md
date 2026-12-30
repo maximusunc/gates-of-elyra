@@ -79,7 +79,11 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
-## Nocthollow: a long exposure (a sample, NOT decided; nothing in the world is changed)
+## Nocthollow: a long exposure (a sample, NOT chosen; nothing in the world is changed)
+
+**What the owner said to it (2026-12-30):** "This didn't really land." It looks as if the player is moving really fast; the jellyfish would need trails
+too, and with everything trailing it would be messy and hard to navigate. So: **no trails there**. What to start from instead: it's dark, all the
+creatures are bioluminescent, and the secret is about movement (you find it by standing still). The rest of this section is the idea as it was tried.
 
 The owner picked Nocthollow next and was "interested by" this idea (2026-12-30). A sample of the shore of the Lumen Mere, by its bench:
 `sample_exposure.mp4`, `sample_walking.jpg`, `sample_still.jpg` and `sample_still_close.jpg` in `docs/worlds/shots/nocthollow/`, made by
@@ -91,7 +95,7 @@ The owner picked Nocthollow next and was "interested by" this idea (2026-12-30).
 - **Standing still, it opens:** light fills the ground outward from you, whatever drifts draws longer threads, and the stars lying in the lake turn
   into rings. It suits a world whose secret is standing still by the Mere (though today's secret takes 20 seconds, and the sample about 6).
 - **People and animals** are the game's own models, lit by coloured light.
-- **To settle if it goes ahead:** how dark it is while you walk (most of the time), how long the streaks are, whether the picture opens at the pace
+- **What would have been settled had it gone ahead:** how dark it is while you walk (most of the time), how long the streaks are, whether the picture opens at the pace
   shown, and what a phone can carry (the streaks need the last picture kept and faded each frame, which no world does yet).
 
 ## The Vale: style samples (2026-12-26, NOT decided)
