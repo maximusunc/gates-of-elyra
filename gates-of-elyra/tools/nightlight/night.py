@@ -1,7 +1,7 @@
 """The Lumen Mere as a long exposure (a sample): the pieces, lit only by themselves.
 night.py <out dir> <width> <samples> <x,y,width in game px>; WHAT=plate|rest|walk|fox|jelly. Writes float EXRs; expose.py develops them."""
 import os, sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../softwood')); from felt import *
-WHAT=os.environ.get('WHAT','plate'); NH=json.load(open(REPO+'server/priv/world_seeds/nocthollow.json')); V=Vector
+WHAT=os.environ.get('WHAT','plate'); PASS=os.environ.get('PASS',''); EMK=0. if PASS in ('soft','under') else 1.; BASE=[0,0,0]; NH=json.load(open(REPO+'server/priv/world_seeds/nocthollow.json')); V=Vector
 TEAL,PINK,BLUE,GOLD,VIO=[np.array(c) for c in ((.10,1.,.72),(1.,.16,.62),(.18,.42,1.),(1.,.62,.16),(.52,.26,1.))]
 hue=lambda c:np.array(c)**2.2/max(np.array(c)**2.2)
 LAMP=float(os.environ.get('LAMP','7'))
@@ -19,11 +19,11 @@ def stuff(rough=.55,trans=.25,spec=.4):
 SOFT_,DRY=stuff(),stuff(.9,0,.15); PARTS={}
 def add(v,f,col,em,m=None):
     """Gathered up: one mesh a material."""
-    v=np.asarray(v,float).reshape(-1,3); n=len(v); g=PARTS.setdefault(m or SOFT_,[[],[],[],[],0]); g[0].append(v); g[1].append(np.asarray(f)+g[4]); g[2].append(np.broadcast_to(col,(n,3))); g[3].append(np.broadcast_to(em,(n,3))); g[4]+=n
+    v=np.asarray(v,float).reshape(-1,3); n=len(v); g=PARTS.setdefault(m or SOFT_,[[],[],[],[],0,[]]); g[5].append(np.broadcast_to(np.array(BASE,float),(n,3))); g[0].append(v); g[1].append(np.asarray(f)+g[4]); g[2].append(np.broadcast_to(col,(n,3))); g[3].append(np.broadcast_to(em,(n,3))); g[4]+=n
 def parts():
-    for m,(v,f,c,e,n) in PARTS.items():
+    for m,(v,f,c,e,n,b) in PARTS.items():
         me=bpy.data.meshes.new('p'); me.from_pydata(np.concatenate(v).tolist(),[],np.concatenate(f).tolist()); me.shade_smooth()
-        for k,q in (('col',c),('em',e)): me.attributes.new(k,'FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.concatenate(q),np.ones(n)].astype('f').ravel())
+        for k,q in (('col',c),('em',e),('base',b)): me.attributes.new(k,'FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.concatenate(q)*(EMK if k=='em' else 1),np.ones(n)].astype('f').ravel())
         me.materials.append(m); link(bpy.data.objects.new('p',me))
 def lathe(prof,M_,col,em,n=40,wob=0,m=None):
     """prof: (radius, height) up the middle; col and em: one, or one for each ring."""
@@ -34,7 +34,8 @@ def stem(pts,r0,r1,col,em,n=10,m=None):
     P,d,a,b=frame(pts); k=len(P); R_=np.linspace(r0,r1,k)[:,None,None] if not hasattr(r0,'__len__') else np.asarray(r0)[:,None,None]; t=np.linspace(0,2*math.pi,n,endpoint=False)[None,:,None]; v=(P[:,None]+R_*(a[:,None]*np.cos(t)+b[:,None]*np.sin(t))).reshape(-1,3); i=np.arange(k-1)[:,None]*n; j=np.arange(n)[None]
     ex=lambda q:np.repeat(np.broadcast_to(np.asarray(q,float),(k,3)),n,0); add(v,np.stack([i+j,i+(j+1)%n,i+n+(j+1)%n,i+n+j],-1).reshape(-1,4),ex(col),ex(em),m)
 def dot(p,r,em,col=(.1,.1,.1),sq=1.): lathe([(math.sin(t)*r,-math.cos(t)*r*sq) for t in np.linspace(0,math.pi,7)],Matrix.Translation(p),col,em,9)
-def lamp_(p,c,w,r=.12): R.light(tuple(p),'ffffff',w*LAMP,r); bpy.context.collection.objects[-1].data.color=tuple(c)
+def lamp_(p,c,w,r=.12):
+    if EMK: R.light(tuple(p),'ffffff',w*LAMP,r); bpy.context.collection.objects[-1].data.color=tuple(c)
 def height(x,y): return .16+.10*np.sin(x*.021+y*.013)+.07*np.sin(x*.05-y*.041)+.03*np.sin(x*.13+y*.11)
 def on(x,y,z=0): return at(x,y,float(height(x,y))+z)
 # ---- ground and water
@@ -115,13 +116,16 @@ def world():
     near_=lambda q:abs(q[0]-X)<hw and abs(q[1]-Y)<hh+50; vs=[TEAL*.8+BLUE*.35,VIO*.75+PINK*.4,BLUE,TEAL]
     for i,t in enumerate(NH['trees']):
         if not near_(t): continue
+        BASE[:]=(t[0]/1000+4,t[1]/1000+4,1)
         if len(t)<3: k=rng.uniform(.88,1.12); shroom(t[0],t[1],vs[(i*7+int(abs(t[0])))%4],k)
         elif t[2]=='bell_flower': bell(t[0],t[1],GOLD if t[0]==-254 else PINK*.8+VIO*.2,.95)
     for q in NH['props']:
         t,(x,y)=q['type'],q['position']; c=hue(q.get('color',(1,1,1)))*.9+.02
         if not near_((x,y)): continue
+        BASE[:]=(x/1000+4,y/1000+4,1)
         {'glow_moss':moss,'glowcaps':caps,'curl_fern':fern,'lily_light':lily,'lumen_bloom':caps}.get(t,lambda *a:0)(x,y,c)
-    for x,y,c in ((-470,-150,PINK),(-385,-120,TEAL),(-130,-120,BLUE),(-650,-150,VIO)): caps(x,y,c,.8)
+    BASE[:]=(0,0,0)
+    for x,y,c in ((-470,-150,PINK),(-385,-120,TEAL),(-130,-120,BLUE),(-650,-150,VIO)): (BASE.__setitem__(slice(None),(x/1000+4,y/1000+4,1)),caps(x,y,c,.8),BASE.__setitem__(slice(None),(0,0,0)))
     for x,y,c in ((-345,-95,VIO),(-600,-110,TEAL),(-215,-88,PINK),(-60,-90,TEAL)): moss(x,y,c,.8)
     fern(-452,-262,BLUE); fern(-190,-120,TEAL,.6); fern(-690,-120,PINK,.7); say('SET')
 # ---- you, and your companion
@@ -134,12 +138,21 @@ def finish(name,clear=False):
     s.view_settings.view_transform='Raw'; s.view_settings.look='None'; s.render.film_transparent=clear
     s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth='16'; s.render.filepath=OUT+'/'+name; bpy.context.view_layer.update(); say('READY'); bpy.ops.render.render(write_still=True); say('DONE',name)
 def sky(k=1.): R.world('2c4a9c',.050*k); R.light((VC.x-10,VC.y+16,16),'6f8cff',330*k,8,'AREA',rot=(math.radians(-48),math.radians(-20),0))
-FOOT=VC-UP*.62
+FOOT=VC-UP*(.85 if PASS else .62)
 def studio():
     c=FOOT; R.world('5a6fd0',.30); R.light(tuple(c+V((-3,-2.5,1.6))),'50ffcf',420,.5); R.light(tuple(c+V((3,-3,2.4))),'ffcf9a',900,.5); R.light(tuple(c+V((1.5,3.5,3))),'c070ff',1300,.5)
 if __name__=='__main__':
     if WHAT in ('plate','rest'):
-        world(); sky()
+        world()
+        if PASS=='soft': R.world('ffffff',.55); R.light((VC.x-8,VC.y-6,16),'ffffff',2600,9,'AREA',rot=(math.radians(20),math.radians(-24),0))      # how everything is made, evenly lit
+        elif PASS=='glow': R.world('000000',0)
+        elif PASS=='base':                       # where each thing stands (px / 1000 + 4: a light can't be less than none), for lighting it all at once
+            R.world('000000',0); WOOL.clear(); tubes(); parts(); k=R.glow('000000',0); m=bpy.data.materials.new('b'); m.use_nodes=True; q=m.node_tree; q.nodes.clear(); e=q.nodes.new('ShaderNodeEmission'); o_=q.nodes.new('ShaderNodeOutputMaterial'); a=q.nodes.new('ShaderNodeAttribute'); a.attribute_name='base'; v=q.nodes.new('ShaderNodeVectorMath'); v.operation='MULTIPLY'; v.inputs[1].default_value=(1,1,0); q.links.new(a.outputs['Vector'],v.inputs[0]); q.links.new(v.outputs[0],e.inputs[0]); q.links.new(e.outputs[0],o_.inputs[0])
+            for o in bpy.data.objects:
+                if o.type in ('MESH','CURVE'): p_=o.name.split('.')[0]=='p'; o.data.materials.clear(); o.data.materials.append(m if p_ else k)
+                elif o.type=='LIGHT': o.hide_render=True
+            TUBES.clear(); PARTS.clear(); s.cycles.samples=1; s.cycles.use_denoising=False; s.cycles.pixel_filter_type='BOX'; s.cycles.filter_width=.01; finish('base'); sys.exit()
+        else: sky()
         if WHAT=='rest': you(on(-310,-268),10,'idle',0); fox(on(-346,-262),30,'sit',7); lamp_(on(-318,-238,1.5),np.array([1.,.86,.70]),5.5,.7)
         if os.environ.get('WATER'):                      # only where the lake shows: white, everything else black
             for o in bpy.data.objects:
@@ -151,7 +164,7 @@ if __name__=='__main__':
             TUBES.clear(); PARTS.clear(); finish('water'); sys.exit()
         if WHAT=='rest' and 'WHOLE' not in os.environ:                      # only the part they change
             x,y=xy(VC); u=lambda v:(v-x)/(VW*PX)+.5; w=lambda v:.5-(v-y)/(VW*PX*9/16); r=s.render; r.use_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=u(-450),u(-180),w(-170),w(-350)
-        finish(WHAT)
+        finish(WHAT if not PASS else PASS)
     else:
         n=int(os.environ['N']); studio()
         if WHAT=='walk': you(FOOT.copy(),80,'walk',n)

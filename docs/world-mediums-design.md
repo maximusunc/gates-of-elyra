@@ -79,6 +79,23 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
+## Nocthollow: the dark wakes where you touch it (a sample, NOT decided; nothing in the world is changed)
+
+Four ideas followed the long exposure: the deep sea on land (everything see-through), the dark that wakes where you touch it, creatures made only of
+dots, and a blacklight poster. The owner (2026-12-30): "I lean more towards 2 than 1", so this is the second. Pictures: `sample_wake.mp4` and
+`sample_wake_walking.jpg`, `_still.jpg`, `_moving_again.jpg` in `docs/worlds/shots/nocthollow/`, made by `gates-of-elyra/tools/nightlight/`
+(`night.py` the place, `life.py` who is in it, `wake.py` lights and plays it).
+
+- **Move:** the world is dark, with shapes enough to find your way. Every other step sends ONE ring out through the moss, like glowing plankton
+  disturbed: the blades it passes light and fade, and each plant it reaches lights whole, in its own colour, and holds it a moment longer. Nothing is
+  drawn behind anybody. Creatures near you put their lights out.
+- **Be still:** the rings stop, it goes quiet, and one after another the creatures light up and come closer, each lighting the ground round it.
+  Move again and those near you go dark. So the whole place teaches its secret.
+- **The five native creatures** are modelled here for the first time, in the shapes of their pixel sheets.
+- **Its camera is closer** than Nocthollow's today (about 1.35 times, what the Bazaar uses).
+- **To settle if it goes ahead:** how dark, how often a ring and how far, what twenty people's rings look like together, how friends' stillness counts
+  (it should be each player's own), and how it runs on a phone.
+
 ## Nocthollow: a long exposure (a sample, NOT chosen; nothing in the world is changed)
 
 **What the owner said to it (2026-12-30):** "This didn't really land." It looks as if the player is moving really fast; the jellyfish would need trails
