@@ -104,6 +104,10 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 			(actor as PlayerView).set_sheet_style("pillow")
 		actor.queue_redraw()
 		return
+	# A world always aglow: people and animals are drawn as they are, and GlowWood gives them its light.
+	if look.has("glow"):
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		return
 	for medium in ScratchLook.MEDIUMS:
 		if not look.has(medium):
 			continue

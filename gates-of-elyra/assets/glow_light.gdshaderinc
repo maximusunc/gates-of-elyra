@@ -1,0 +1,60 @@
+// The light of the glowing Nocthollow, the same for its ground, its plants and whoever walks there (GlowGround hands it out). Everything there shines by
+// itself, slowly, like breath; how brightly goes by how still the people near it are (scripts/world/glow_calm.gd; level_at is its twin).
+
+const int WHO = 12;
+const float DIM = 0.34;         // while somebody walks here
+const float FULL = 1.18;        // once they've long been still
+const float FLAT = 0.72;
+uniform int count = 0;
+uniform vec4 dials[WHO];        // where, how still it is at their feet, how still REACH away (-1: an animal, who doesn't count)
+uniform vec4 trail[WHO];        // where they were a moment ago, and a little before that
+uniform vec4 about = vec4(0.0); // what part of the world their feet are in
+uniform sampler2D glow_map : filter_linear, repeat_disable;     // how much light there is round here, in what colour (half of it)
+uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
+
+float still_at(vec2 at) {
+	float sum = 0.0;
+	float all = 0.04;
+	for (int i = 0; i < count; i++) {
+		if (dials[i].w < 0.0) {
+			continue;
+		}
+		vec2 d = at - dials[i].xy;
+		d.y /= FLAT;
+		float r2 = dot(d, d);
+		float w = exp(-r2 / 57800.0);
+		float v = mix(dials[i].z, dials[i].w, min(sqrt(r2) / 350.0, 1.0));
+		sum += w * v * v * (3.0 - 2.0 * v);
+		all += w;
+	}
+	return sum / all;
+}
+
+// How near a place is to where somebody is and has just been: 1 at their feet, fading along the way they came.
+float along(vec2 at, vec2 now, vec2 was, float r) {
+	vec2 a = at - now;
+	vec2 b = was - now;
+	a.y /= FLAT;
+	b.y /= FLAT;
+	float t = clamp(dot(a, b) / max(dot(b, b), 0.01), 0.0, 1.0);
+	vec2 d = a - b * t;
+	return exp(-dot(d, d) / (r * r)) * (1.0 - 0.8 * t);
+}
+
+float breath(vec2 at, float t) {
+	return 0.80 + 0.20 * sin(t * 0.80 + at.x * 0.012 + at.y * 0.017) + 0.10 * sin(t * 1.27 - at.x * 0.021 + at.y * 0.008);
+}
+
+vec3 around(vec2 at) {
+	return textureLod(glow_map, (at - map_rect.xy) / map_rect.zw, 0.0).rgb * 2.0;
+}
+
+// Light to what the screen shows. Faint light keeps its colour, bright light goes to white slowly.
+vec3 shown(vec3 light) {
+	return pow(1.0 - exp(-1.7 * max(light - 0.003, vec3(0.0))), vec3(1.0 / 2.2));
+}
+
+// ...and how much brighter a haze of it makes what's behind it.
+vec3 haze(vec3 light) {
+	return shown(light + 0.03) - shown(vec3(0.03));
+}

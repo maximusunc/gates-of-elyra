@@ -79,7 +79,7 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
-## Nocthollow: always aglow (a sample, NOT decided; nothing in the world is changed)
+## Nocthollow: always aglow (the chosen look; a test shore is built, the world itself is not changed yet)
 
 The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We take
 the feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Pictures:
@@ -95,9 +95,21 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
   moving. That would lead into the secret better. I also wonder if that's a little too many plants, and maybe we try like 90% of that coverage?"):
   while you walk the plants and creatures are at about a third of their full light (the path stays brighter, so you can see your way); half a second
   after you stop it brightens, outward from you, over about five seconds; walk on and it eases down over three. One plant in ten is left out
-  (`COVER=.9`). Pictures: `sample_hush.mp4`, `sample_hush_walking.jpg`, `_still.jpg`. In a crowd this should go by your own stillness, on your own screen.
-- **How it could be drawn in the game:** each plant is two pictures (what it looks like, and its light), and a shader breathes the second one, so
-  nearly all of it is baked. Not tried on a phone yet.
+  (`COVER=.9`). Pictures: `sample_hush.mp4`, `sample_hush_walking.jpg`, `_still.jpg`. **Friends count too**
+  (the owner, 2026-12-30: "I would like friends to affect your surroundings as well"): see the test shore below.
+- **The test shore** (2026-12-30, "Go ahead with the small piece"): a stretch of the Mere's shore to walk about in, in the real game with no server, with a
+  pretend friend and the five creatures: `gates-of-elyra/tools/nightlight/demo/` (`make_demo.py` builds a page for a phone). Pictures: `shore_walking.jpg`,
+  `shore_still.jpg`. The live world doesn't ask for any of it. How it's drawn:
+  - **How bright:** everybody near a place counts by how near they are (`GlowCalm`, pure, and `assets/glow_light.gdshaderinc`, its twin): somebody
+    walking about beside you dims what's round you to about half, and people who go quiet together light the whole place. Animals don't count. It's worked
+    out from where people are, so nothing is sent.
+  - **Plants:** what grows where is worked out as you come near (`GlowPlanting`, pure), a 256 px square a frame; every strip of 11 px is one drawing, so
+    people walk among them (`GlowWood`). About 160 draw calls and 0.4 ms a frame on desktop. Each picture holds how it's made, its light and how solid it
+    is, and the game gives it its colour (`tools/nightlight/pieces.py` bakes them, `pack.py` lays out the sheets in `assets/sprites/glow/`).
+  - **Ground:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
+  - **Tests:** `test_glow_calm`, `smoke_glow_shore`; look with `tests/shot_glow_shore.gd`.
+- **To settle after playing it:** the timing, how strongly a friend counts, how it runs on a phone, how much the plants may hide you and your companion
+  off the paths, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
 

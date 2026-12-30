@@ -103,6 +103,7 @@ var _snails_cfg: Dictionary = {}
 var _snail_trails: NhSnailTrails = null
 
 var _rng := RandomNumberGenerator.new()
+var _glow: GlowWood = null         # what grows here, where the spec asks for the moss that's always aglow
 
 
 func kit_setup(k: WorldKit) -> void:
@@ -113,6 +114,10 @@ func kit_setup(k: WorldKit) -> void:
 
 
 func configure(data: Dictionary) -> void:
+	if kit.world_art != null and kit.world_art.glow_ground() != null:
+		_glow = GlowWood.new()
+		kit.scenery.get_parent().add_child(_glow)
+		_glow.setup(kit, kit.world_art.glow_ground(), data)
 	var nh: Dictionary = data.get("nh", {})
 	var props: Array = data.get("props", [])
 	_answer = nh.get("answer", {})
@@ -178,8 +183,14 @@ func configure(data: Dictionary) -> void:
 	_refresh_day()
 
 
+func glow() -> GlowWood:
+	return _glow
+
+
 # ------------------------------------------------------------------------------------------------ per frame
 func update(delta: float) -> void:
+	if _glow != null:
+		_glow.update(delta)
 	_clock += delta
 	_day_acc += delta
 	if _day_acc >= DAY_CHECK:
