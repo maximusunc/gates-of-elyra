@@ -92,7 +92,7 @@ func step(delta: float, you: Vector2) -> void:
 			_rest = _rng.randf_range(3.0, 9.0)
 			var p := home + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(8.0, 34.0) * Vector2(1.0, 0.7)
 			var off := position.distance_to(you)
-			if still > 0.55 and off < 190.0:                      # it's quiet: nearer, but never right up to you
+			if still > 0.68 and off < 190.0:                      # it's quiet: nearer, but never right up to you
 				p = you + (position - you).normalized().rotated(_rng.randf_range(-0.5, 0.5)) * maxf(46.0, off - _rng.randf_range(20.0, 50.0))
 				_rest = _rng.randf_range(2.0, 4.0)
 			if ask.call(p, kind):

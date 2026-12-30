@@ -15,7 +15,7 @@ const TEXEL := 8.0
 const STEP := 32.0            # the grid's
 const WHO := 12
 const SHADERS := { "ground": "res://assets/glow_ground.gdshader", "vein": "res://assets/glow_vein.gdshader", "plant": "res://assets/glow_plant.gdshader",
-	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader" }
+	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader" }
 
 var planting: GlowPlanting
 var _map := Rect2()
@@ -72,7 +72,7 @@ func material_for(sort: String) -> ShaderMaterial:
 	return _mats[sort]
 
 
-## Everybody about: for each [where, near, far (-1: an animal), a moment ago, a little before].
+## Everybody about: for each [where, how still, 1 (-1: an animal), a moment ago, a little before].
 func set_people(who: Array) -> void:
 	var dials := PackedVector4Array()
 	var trail := PackedVector4Array()

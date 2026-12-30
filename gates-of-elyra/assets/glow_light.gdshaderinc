@@ -1,20 +1,21 @@
 // The light of the glowing Nocthollow, the same for its ground, its plants and whoever walks there (GlowGround hands it out). Everything there shines by
-// itself, slowly, like breath; how brightly goes by how still the people near it are (scripts/world/glow_calm.gd; level_at is its twin).
+// itself, slowly, like breath; it goes dark round whoever is walking (scripts/world/glow_calm.gd is its twin).
 
 const int WHO = 12;
 const float DIM = 0.025;         // while somebody walks here
 const float FULL = 1.18;        // once they've long been still
 const float FLAT = 0.72;
 uniform int count = 0;
-uniform vec4 dials[WHO];        // where, how still it is at their feet, how still REACH away (-1: an animal, who doesn't count)
+uniform vec4 dials[WHO];        // where, how still they are 0..1, -1 for an animal (who brings no darkness)
 uniform vec4 trail[WHO];        // where they were a moment ago, and a little before that
 uniform vec4 about = vec4(0.0); // what part of the world their feet are in
 uniform sampler2D glow_map : filter_linear, repeat_disable;     // how much light there is round here, in what colour (half of it)
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
+// How bright it is there, 0 (dark: somebody's walking by) .. 1.
 float still_at(vec2 at) {
-	float sum = 0.0;
-	float all = 0.04;
+	float lit = 1.0;
+	float calm = 0.0;
 	for (int i = 0; i < count; i++) {
 		if (dials[i].w < 0.0) {
 			continue;
@@ -22,12 +23,11 @@ float still_at(vec2 at) {
 		vec2 d = at - dials[i].xy;
 		d.y /= FLAT;
 		float r2 = dot(d, d);
-		float w = exp(-r2 / 57800.0);
-		float v = mix(dials[i].z, dials[i].w, min(sqrt(r2) / 350.0, 1.0));
-		sum += w * v * v * (3.0 - 2.0 * v);
-		all += w;
+		float stir = 1.0 - smoothstep(0.0, 1.0, dials[i].z);
+		lit *= 1.0 - smoothstep(0.0, 0.15, stir) * (1.0 - smoothstep(45.0 * stir, 125.0 * stir + 0.01, sqrt(r2)));
+		calm = max(calm, (1.0 - stir) * exp(-r2 / 57800.0));
 	}
-	return sum / all;
+	return lit * mix(0.45, 1.0, calm);
 }
 
 // How near a place is to where somebody is and has just been: 1 at their feet, fading along the way they came.

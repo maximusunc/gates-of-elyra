@@ -10,24 +10,25 @@ static func run_all() -> int:
 	var ok := func(what: String, yes: bool) -> void:
 		if not yes:
 			bad.append(what)
-	# you walk, then stop: it brightens at your feet first, then outward, and is all there about five seconds later
+	# you walk: dark round you, and further off it shines on
 	var c := GlowCalm.new()
 	var at := Vector2.ZERO
 	for i in 60:
 		at.x += 80.0 * DT
 		c.walk(1, at, DT)
-	ok.call("walking: it's dim", GlowCalm.level_at(at, c.people()) < 0.1)
-	_stand(c, 1, at, 2.0)
-	var here := GlowCalm.level_at(at, c.people())
-	var off := GlowCalm.level_at(at + Vector2(300, 0), c.people())
-	ok.call("two seconds on: brighter at your feet (%.2f) than far off (%.2f)" % [here, off], here > off + 0.15)
-	_stand(c, 1, at, 4.0)
-	ok.call("six seconds on: it's all there", GlowCalm.level_at(at, c.people()) > 0.9 and GlowCalm.level_at(at + Vector2(200, 0), c.people()) > 0.8)
+	var lit := func(where: Vector2) -> float: return GlowCalm.level_at(where, c.people())
+	ok.call("walking: dark at your feet and round you", lit.call(at) < 0.01 and lit.call(at + Vector2(40, 0)) < 0.01)
+	ok.call("...and as bright as ever further off", absf(lit.call(at + Vector2(130, 0)) - GlowCalm.USUAL) < 0.02 and absf(lit.call(at + Vector2(0, 95)) - GlowCalm.USUAL) < 0.02)
+	# you stop: the darkness closes in on you, and then it's brighter than anywhere
+	_stand(c, 1, at, 2.7)
+	ok.call("you stop: light again near by (%.2f) before at your feet (%.2f)" % [lit.call(at + Vector2(80, 0)), lit.call(at)], lit.call(at + Vector2(80, 0)) > 0.4 and lit.call(at) < 0.2)
+	_stand(c, 1, at, 3.3)
+	ok.call("six seconds on: brightest where you are", lit.call(at) > 0.95 and lit.call(at) > lit.call(at + Vector2(200, 0)) + 0.1)
 	# ...and out again at once when you set off
 	for i in 20:
 		at.x += 80.0 * DT
 		c.walk(1, at, DT)
-	ok.call("you set off: out in well under a second", GlowCalm.level_at(at, c.people()) < 0.1)
+	ok.call("you set off: out in well under a second", GlowCalm.level_at(at, c.people()) < 0.01)
 	# what you walk up to shuts, each at its own moment; what's behind you opens; standing still opens it all
 	for i in 60:
 		at.x += 80.0 * DT
@@ -52,7 +53,6 @@ static func run_all() -> int:
 		c.walk(2, them, DT)
 	var stirred := GlowCalm.level_at(at, c.people())
 	ok.call("a friend walks about beside you: dimmer (%.2f)" % stirred, stirred < both - 0.25)
-	ok.call("...but not out: you are still", stirred > 0.3)
 	_stand2(c, at, them, 7.0)
 	ok.call("they stop: bright again", GlowCalm.level_at(at, c.people()) > 0.9)
 	# they walk about a long way off: nothing changes round you
@@ -64,7 +64,7 @@ static func run_all() -> int:
 	ok.call("a friend far off changes nothing here", GlowCalm.level_at(at, c.people()) > 0.9)
 	c.keep([1])
 	ok.call("somebody who left is forgotten", c.people().size() == 1)
-	ok.call("nobody about: dim", GlowCalm.level_at(at, []) < 0.05)
+	ok.call("nobody about: it glows", absf(GlowCalm.level_at(at, []) - GlowCalm.USUAL) < 0.001)
 
 	# what grows where
 	var g := GlowPlanting.new()

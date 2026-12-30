@@ -150,7 +150,6 @@ func update(delta: float) -> void:
 			var k := lerpf(w.modulate.r, 0.10 + 0.90 * still_at(w.position), 1.0 - exp(-delta * 6.0))
 			w.modulate = Color(k, k, k)
 	_motes.position = view.position
-	(_motes.material as ShaderMaterial).set_shader_parameter("still", still_at(view.get_center()))
 	(_motes.material as ShaderMaterial).set_shader_parameter("view", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
 
 
@@ -262,12 +261,12 @@ func _tell(delta: float, view: Rect2) -> void:
 		var person := n is PlayerView
 		if person:
 			_people.append(p)
-		who.append([n.position, p["near"], p["far"] if person else -1.0, p["quick"], p["slow"]])
+		who.append([n.position, p["near"], 1.0 if person else -1.0, p["quick"], p["slow"]])
 	_calm.keep(ids)
 	_ground.set_people(who)
 
 
-## How still it is somewhere just now, 0..1 (what lives here drifts nearer by it).
+## How bright it is somewhere just now, 0..1.
 func still_at(at: Vector2) -> float:
 	return GlowCalm.level_at(at, _people)
 
@@ -300,8 +299,6 @@ func _let_motes_go() -> void:
 	_motes = MultiMeshInstance2D.new()
 	_motes.name = "Motes"
 	_motes.multimesh = mm
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/glow_mote.gdshader")
-	_motes.material = m
+	_motes.material = _ground.material_for("mote")
 	kit.scenery.get_parent().add_child(_motes)
 	kit.scenery.get_parent().move_child(_motes, kit.scenery.get_index() + 1)

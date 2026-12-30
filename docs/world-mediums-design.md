@@ -100,9 +100,8 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
 - **The test shore** (2026-12-30, "Go ahead with the small piece"): a stretch of the Mere's shore to walk about in, in the real game with no server, with a
   pretend friend and the five creatures: `gates-of-elyra/tools/nightlight/demo/` (`make_demo.py` builds a page for a phone). Pictures: `shore_walking.jpg`,
   `shore_still.jpg`. The live world doesn't ask for any of it. How it's drawn:
-  - **How bright:** everybody near a place counts by how near they are (`GlowCalm`, pure, and `assets/glow_light.gdshaderinc`, its twin): somebody
-    walking about beside you dims what's round you to about half, and people who go quiet together light the whole place. Animals don't count. It's worked
-    out from where people are, so nothing is sent.
+  - **How bright:** by who is moving about near (`GlowCalm`, pure, and `assets/glow_light.gdshaderinc`, its twin): see the third pass. It's worked out from
+    where people are, so nothing is sent.
   - **Plants:** what grows where is worked out as you come near (`GlowPlanting`, pure), a 256 px square a frame; every strip of 11 px is one drawing, so
     people walk among them (`GlowWood`). About 160 draw calls and 0.4 ms a frame on desktop. Each picture holds how it's made, its light and how solid it
     is, and the game gives it its colour (`tools/nightlight/pieces.py` bakes them, `pack.py` lays out the sheets in `assets/sprites/glow/`).
@@ -119,6 +118,12 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
   - **Creatures flinch,** put their lights out and make off (a snail draws in, a glimmerhop shuts its eyes), and drift nearer once it's quiet. On the
     shore that is `demo/creature.gd`; in the world their movement is the server's (ambient pals), so it has to be built there.
   - The drifting lights a net catches keep to the same rule.
+- **Third pass, how it is now** (the owner, 2026-12-30: "I want smaller patches of darkness around the player when moving instead of the whole screen
+  going dark, and you could still see light fauna further away."):
+  - **Whoever walks carries a pool of darkness** (whole to 45 px, gone by 125): what lives in it goes dark and shuts; further off everything shines on,
+    a little under half as bright as it can be. Each friend has their own pool. Animals bring none; plants only shut right by them.
+  - **Stop, and the pool closes in on you** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter
+    than anywhere, so being still is still worth it.
 - **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
