@@ -14,8 +14,10 @@ const ART := "res://assets/sprites/glow/"
 const TEXEL := 8.0
 const STEP := 32.0            # the grid's
 const WHO := 12
+const TURNS := { "thing": 0.0, "thing_b": 0.95, "thing_c": -0.85 }      # the same creature in other colours: how far round the wheel
 const SHADERS := { "ground": "res://assets/glow_ground.gdshader", "vein": "res://assets/glow_vein.gdshader", "plant": "res://assets/glow_plant.gdshader",
-	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "people": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader", "air": "res://assets/glow_air.gdshader" }
+	"thing": "res://assets/glow_thing.gdshader", "thing_b": "res://assets/glow_thing.gdshader", "thing_c": "res://assets/glow_thing.gdshader",
+	"walks": "res://assets/glow_actor.gdshader", "people": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader", "air": "res://assets/glow_air.gdshader" }
 
 var planting: GlowPlanting
 var _map := Rect2()
@@ -36,7 +38,8 @@ static func wanted(style: ArtStyle) -> bool:
 func build(bounds: Rect2, data: Dictionary, ways: Array) -> void:
 	show_behind_parent = true
 	planting = GlowPlanting.new()
-	planting.ways = ways
+	planting.set_ways(ways)
+	planting.set_regions(data.get("regions", []))
 	for p: Dictionary in data.get("ponds", []):
 		planting.ponds.append([WorldData.to_vec2(p["center"]), float(p["radius"])])
 	_map = bounds.grow(300.0)
@@ -60,9 +63,11 @@ func build(bounds: Rect2, data: Dictionary, ways: Array) -> void:
 		_mats[sort] = m
 	_mats["ground"].set_shader_parameter("stuff", load(ART + "ground.png"))
 	_mats["ground"].set_shader_parameter("map", _about.get_texture())
-	_mats["thing"].set_shader_parameter("lights", load(ART + "things_glow.png"))
+	for t: String in TURNS:
+		_mats[t].set_shader_parameter("lights", load(ART + "things_glow.png"))
+		_mats[t].set_shader_parameter("shapes", load(ART + "things_n.png"))
+		_mats[t].set_shader_parameter("turn", TURNS[t])
 	_mats["people"].set_shader_parameter("person", true)
-	_mats["thing"].set_shader_parameter("shapes", load(ART + "things_n.png"))
 	_mats["plant"].set_shader_parameter("shapes", load(ART + "plants_n.png"))
 	_mats["ground"].set_shader_parameter("humps", _noise(256, 7, 0.022, true))
 	_mats["air"].set_shader_parameter("wisps", _noise(128, 11, 0.03, false))

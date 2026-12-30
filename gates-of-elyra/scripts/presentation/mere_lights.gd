@@ -45,7 +45,7 @@ func _draw() -> void:
 		var p := loose.lerp(on_ring, gather)
 		var a := 0.18 + 0.62 * gather
 		SoftGlow.draw(self, p, 10.0 + 8.0 * gather, Color(color.r, color.g, color.b, a * 0.5), 0.6)
-		draw_circle(p, 2.2 + 1.2 * gather, Color(1, 1, 1, a))
+		SoftGlow.draw(self, p, 3.4 + 2.0 * gather, Color(1, 1, 1, minf(1.0, a * 1.3)), 1.0)
 	if gather > 0.6:
 		# The ring's own soft heart, once it has mostly gathered.
 		SoftGlow.draw(self, center, ring_radius * 0.8, Color(color.r, color.g, color.b, (gather - 0.6) * 0.35), 0.55)

@@ -19,6 +19,7 @@ const INK := Color(0.14, 0.10, 0.18, 0.85)
 var kind := "wing_blue"
 var settled := false
 var fade := 1.0
+var glowing := false          # in a world where everything shines by itself (GlowWood says so): wings and body of light
 var _t := 0.0
 var _letter := "e"
 
@@ -48,6 +49,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, -up))
 	# wings: quick in the air, a slow opening and closing while it rests
 	var open := 0.62 + 0.38 * sin(_t * 1.7) if settled else 0.25 + 0.75 * absf(sin(_t * 11.0))
+	if glowing:
+		_draw_glowing(c, open, Vector2(0, -up))
+		return
 	match kind:
 		"loose_letter":
 			var font := ThemeDB.fallback_font
@@ -87,4 +91,23 @@ func _draw() -> void:
 				draw_polyline(edge, INK if (c[0] as Color).a > 0.9 else Color(c[1], 0.9), 0.6)
 				draw_circle(Vector2(4.4 * w, -2.4), 0.9, c[1])
 			draw_line(Vector2(0, -3), Vector2(0, 3.5), INK, 1.4)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Four soft wings, and a body that's a short string of lights.
+func _draw_glowing(c: Array, open: float, at: Vector2) -> void:
+	var wide := 1.0 if kind == "wing_dragonfly" else open
+	var c0: Color = c[0]
+	var flick := 0.0 if settled or kind != "wing_dragonfly" else sin(_t * 38.0) * 0.12
+	SoftGlow.draw(self, at, 15.0, Color(c0, 0.22), 1.0)
+	for side: float in [-1.0, 1.0]:
+		for k in 2:
+			var a := (-0.42 + flick if k == 0 else 0.42 - flick) * side
+			draw_set_transform(at, a, Vector2(maxf(0.15, wide), 1.0))
+			var slim := 0.24 if kind == "wing_dragonfly" else 0.62
+			SoftGlow.draw(self, Vector2(side * (4.6 - k * 0.8), 0), 5.6 - k, Color(c0, 0.75), slim)
+			SoftGlow.draw(self, Vector2(side * (4.6 - k * 0.8), 0), 3.4 - k * 0.6, Color((c[1] as Color).lerp(Color.WHITE, 0.3), 0.6), slim)
+	draw_set_transform(at)
+	for i in 4:
+		SoftGlow.draw(self, Vector2(0, -2.6 + i * (2.4 if kind == "wing_dragonfly" else 1.5)), 2.4 - i * 0.3, Color((c[1] as Color).lerp(Color.WHITE, 0.55), 1.0), 1.0)
 	draw_set_transform(Vector2.ZERO)

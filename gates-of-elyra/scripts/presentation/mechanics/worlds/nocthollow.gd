@@ -78,6 +78,7 @@ var _star_now: Dictionary = {}
 var _star_entry: Dictionary = {}
 var _star_view: Node2D = null
 var _star_glow: Node2D = null
+var _star_body: Sprite2D = null
 var _near_star := false
 var _noticed_n := -1
 
@@ -369,19 +370,14 @@ func glints() -> int:
 func _build_star() -> void:
 	if _star.is_empty() or kit.scenery == null:
 		return
-	var path := String(_star.get("sprite", ""))
-	var tex: Texture2D = load(path) as Texture2D if path != "" and ResourceLoader.exists(path) else null
 	_star_view = Node2D.new()
 	_star_view.name = "NhFallenStar"
 	_star_view.visible = false
 	_star_glow = NhStarGlow.new()
 	_star_view.add_child(_star_glow)
-	var spr := Sprite2D.new()
-	spr.texture = tex
-	spr.centered = false
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.position = -WorldData.to_vec2(_star.get("foot", [7, 12]))
-	_star_view.add_child(spr)
+	if _glow != null and _star.has("picture"):
+		_star_body = _glow.thing(String(_star["picture"]), Vector2.ZERO)
+		_star_view.add_child(_star_body)
 	kit.scenery.add_child(_star_view)
 	_star_entry = {
 		"pos": Vector2.ZERO, "label": String(_star.get("label", "a fallen star")), "id": "nh_fallen_star",
@@ -423,6 +419,8 @@ func _update_star() -> void:
 	var on_screen := ViewCull.visible_world_rect(kit.player, 60.0).has_point(pos2)
 	if on_screen and _star_glow != null:
 		_star_glow.beat(_clock)
+		if _star_body != null:                # (it brought its own light: nobody walking by puts it out)
+			_star_body.self_modulate.r = 1.5 + 0.12 * sin(_clock * 2.4)
 	if _noticed_n != _star_n and _had_day != kit.today() and kit.companion.is_met() \
 			and kit.companion.position.distance_to(pos2) < float(_star.get("notice", 260.0)) and me.distance_to(pos2) < 320.0:
 		_noticed_n = _star_n

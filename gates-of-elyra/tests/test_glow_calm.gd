@@ -69,8 +69,8 @@ static func run_all() -> int:
 	# what grows where
 	var g := GlowPlanting.new()
 	g.ponds = [[Vector2(380, 128), 90.0]]
-	g.ways = [[Vector2(-50, 60), Vector2(300, 60)]]
-	g.clear = [[Vector2(100, 180), 40.0]]
+	g.set_ways([[Vector2(-50, 60), Vector2(300, 60)]])
+	g.keep_clear(Vector2(100, 180), 40.0)
 	var a := g.square(Vector2i.ZERO)
 	ok.call("a square comes out the same each time", str(a) == str(g.square(Vector2i.ZERO)))
 	ok.call("plenty grows there (%d)" % a["plants"].size(), a["plants"].size() > 60)
@@ -88,6 +88,13 @@ static func run_all() -> int:
 			n += open.square(Vector2i(x, y))["plants"].size()
 	var share := n / (16.0 * GlowPlanting.SIDE * GlowPlanting.SIDE / (GlowPlanting.ACROSS * GlowPlanting.DOWN))
 	ok.call("about nine spots in ten are taken (%.2f)" % share, share > 0.86 and share < 0.94)
+	# a region grows what it says, and not far outside it
+	var odd := GlowPlanting.new()
+	odd.set_regions([{ "min": [0, 0], "max": [1024, 1024], "grows": { "mix": { "stars": 1.0 }, "hues": [[1, 0, 0]], "cover": 0.5 } }])
+	var inside: Array = odd.square(Vector2i(1, 1))["plants"]
+	ok.call("what the region says grows in it", inside.all(func(p: Array) -> bool: return p[0] == "stars" and p[3] == Color(1, 0, 0)))
+	ok.call("as thickly as it says (%d)" % inside.size(), absf(inside.size() / 180.6 - 0.5) < 0.12)
+	ok.call("and the usual, well outside", odd.square(Vector2i(6, 1))["plants"].all(func(p: Array) -> bool: return p[0] != "stars"))
 	for b: String in bad.slice(0, 12):
 		print("  FAIL glow_calm: ", b)
 	print("TestGlowCalm: %s" % ("ok" if bad.is_empty() else "%d failed" % bad.size()))

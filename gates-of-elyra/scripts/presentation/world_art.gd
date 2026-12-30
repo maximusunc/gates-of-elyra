@@ -1497,6 +1497,25 @@ func prop_warmth(index: int) -> float:
 	return float(_interactables[index].get("warm", 0.0))
 
 
+## How brightly it's flaring from a touch, 1 dying down to 0 (just looked into: half that).
+func prop_flare(index: int) -> float:
+	if index < 0 or index >= _interactables.size():
+		return 0.0
+	return maxf(float(_interactables[index].get("flare", 0.0)), 0.5 * float(_interactables[index]["pulse"]))
+
+
+func interactable_count() -> int:
+	return _interactables.size()
+
+
+func interactable_type(index: int) -> String:
+	return String(_interactables[index]["type"])
+
+
+func interactable_position(index: int) -> Vector2:
+	return _interactables[index]["pos"]
+
+
 ## Briefly glow the interactable at this index (called when it's touched).
 func set_prop_cut(id: String, on: bool) -> void:
 	for it in _interactables:

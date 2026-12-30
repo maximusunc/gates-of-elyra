@@ -7,13 +7,15 @@ each with its own growths, props and native creatures; glowing moss-veins lead o
 to all of them.
 
 Hand-authored: the regions, the veins (paths), the lake, the landmark trees, every lore line, and the
-WORLD'S OWN ART OVERRIDE (the "art" block: night palette, glowing trees, luminous water, the
-visitors' palette-shift + glow, prop lights). Procedural (seeded, so re-running reproduces it): the
+WORLD'S OWN ART OVERRIDE (the "art" block). Procedural (seeded, so re-running reproduces it): the
 scatter of trees/growths/props inside each region, placed with spacing and kept clear of the water,
 the veins and the landing.
 
-Art assets come from gates-of-elyra/tools/gen_nocthollow.py (tools/pixelart/nocthollow.py). Writes both the
-server seed and the client test fixture. Run from the repo root:  python3 tools/gen_nocthollow_world.py
+HOW IT LOOKS (docs/world-mediums-design.md, "Nocthollow: always aglow"): moss, plants and creatures that shine by themselves, and go
+dark round whoever is walking. The client plants the moss (GlowGround, GlowWood, GlowPlanting); this file says what grows in
+each region (REGIONS' "grows") and which picture each prop and growth wears. The pictures are made by gates-of-elyra/tools/nightlight/.
+
+Writes both the server seed and the client test fixture. Run from the repo root:  python3 tools/gen_nocthollow_world.py
 """
 import json
 import math
@@ -41,6 +43,42 @@ REGIONS = [
     ("skyward_rise",     (700, -1700),   (2200, -880),  (0.40, 0.50, 1.00)),
     ("bellbloom_meadow", (560, 600),     (2200, 1700),  (1.00, 0.50, 0.90)),
 ]
+
+# What grows in each, between the things placed by hand below (GlowPlanting.set_regions): which small plants and how much of each, in which
+# colours (of light, so not as the screen shows them), how much of the ground they take, and how low they keep.
+TEAL_, PINK_, BLUE_, GOLD_, VIO_ = (0.10, 1.0, 0.72), (1.0, 0.16, 0.62), (0.18, 0.42, 1.0), (1.0, 0.62, 0.16), (0.52, 0.26, 1.0)
+
+
+def _mixed(a, ka, b, kb):
+    return [round(x * ka + y * kb, 3) for x, y in zip(a, b)]
+
+
+GROWS = {
+    # a gentle bit of everything
+    "the_landing": {"mix": {"leafy": 28, "frond": 22, "grass": 28, "cups": 10, "stars": 12},
+                    "hues": [_mixed(TEAL_, .5, BLUE_, .5), _mixed(VIO_, .8, BLUE_, .3), list(TEAL_), _mixed(PINK_, .6, VIO_, .5)], "cover": 0.86},
+    # grass and ferns down to the water
+    "the_lumen_mere": {"mix": {"grass": 38, "frond": 26, "leafy": 22, "cups": 8, "fan": 6},
+                       "hues": [_mixed(TEAL_, .55, BLUE_, .45), _mixed(BLUE_, .8, TEAL_, .25), list(TEAL_), _mixed(VIO_, .8, BLUE_, .3)]},
+    # deep, leafy and green-blue, the mushrooms standing over it
+    "glowcap_wood": {"mix": {"frond": 40, "leafy": 34, "grass": 12, "cups": 14},
+                     "hues": [list(TEAL_), _mixed(TEAL_, .7, BLUE_, .3), _mixed(TEAL_, .8, GOLD_, .22), _mixed(BLUE_, .7, VIO_, .3)], "cover": 0.94},
+    # old, low and violet: cups and star-flowers under the Elders
+    "elder_hollow": {"mix": {"cups": 30, "stars": 26, "leafy": 24, "fan": 20},
+                     "hues": [list(VIO_), _mixed(PINK_, .6, VIO_, .5), _mixed(VIO_, .5, BLUE_, .6), list(PINK_)], "cover": 0.8, "small": 0.92},
+    # rushes and puffballs, gold-green
+    "breathing_fen": {"mix": {"grass": 52, "puff": 12, "cups": 14, "frond": 22},
+                      "hues": [_mixed(TEAL_, .55, GOLD_, .5), list(TEAL_), _mixed(GOLD_, .8, TEAL_, .2), _mixed(TEAL_, .8, GOLD_, .3)], "cover": 0.84},
+    # bare and cold: little crystals and thin grass
+    "crystal_steppe": {"mix": {"shard": 26, "grass": 40, "stars": 20, "fan": 14},
+                       "hues": [list(BLUE_), _mixed(BLUE_, .6, TEAL_, .5), _mixed(VIO_, .7, BLUE_, .4)], "cover": 0.56, "small": 0.86},
+    # the high ground: like stars lying about
+    "skyward_rise": {"mix": {"stars": 46, "fan": 22, "grass": 22, "shard": 10},
+                     "hues": [list(BLUE_), list(VIO_), _mixed(BLUE_, .7, VIO_, .4), _mixed(GOLD_, .9, PINK_, .1)], "cover": 0.5, "small": 0.86},
+    # flowers, as far as you can see
+    "bellbloom_meadow": {"mix": {"bloom": 7, "stars": 28, "leafy": 27, "cups": 20, "grass": 18},
+                         "hues": [list(PINK_), _mixed(PINK_, .6, VIO_, .5), list(VIO_), _mixed(GOLD_, .8, PINK_, .2), _mixed(BLUE_, .7, VIO_, .3)], "cover": 0.88},
+}
 
 # ── the Lumen Mere: overlapping ponds make one organic lake, plus fen pools ─────────────────────────
 LAKE_COLOR = [0.06, 0.12, 0.26]
@@ -120,7 +158,7 @@ SPECIAL += [
     prop("landing_bench", "lumen_bench", (120, 990), CYAN, "a bench of pale fungus-wood",
          "A bench grown rather than built, from pale, springy fungus-wood. From here you can see the light of the Mere spilling over the hill."),
     prop("landing_moss", "glow_moss", (-110, 960), CYAN, "a cushion of starmoss",
-         "Starmoss: soft as a pillow and faintly warm. Every footstep across it leaves a little print of light behind."),
+         "Starmoss: soft as a pillow and faintly warm. It goes dark under your feet as you cross it. Stand still, and it comes back."),
 ]
 
 # The Lumen Mere's shore and water.
@@ -308,12 +346,16 @@ trees("the_landing", 6, "crystal_spire")
 
 # ── native creatures: ambient pals, server-simulated, examinable (their lore lives in data/pals.json) ─
 CREATURES = []
+PACES = {"lumejelly": 13, "glimmerhop": 30, "stiltwhisk": 20, "driftray": 24, "lanternsnail": 7}      # px a second
+# They mind people (Server.AmbientPals): somebody walking within `reach` sends them off, and once somebody has long been still they come nearer.
+SHY = {"reach": 125, "haste": 2.6, "calm_s": 3.0, "near": 46, "notice": 190}
 
 
 def creatures(region, species, n, roam, variants=3):
     for i, (x, y) in enumerate(scatter(region, n, 40)):
         CREATURES.append({"id": "%s_%s_%d" % (region, species, i), "home": [x, y], "roam_radius": roam,
-                          "region": region, "species": species, "variant": random.randrange(variants)})
+                          "region": region, "species": species, "variant": random.randrange(variants), "speed": PACES[species],
+                          **({"shy": False} if species == "lanternsnail" else {})})
 
 
 creatures("the_lumen_mere", "lumejelly", 5, 220)
@@ -372,7 +414,9 @@ def seat(id, at, face, off, pose=None, pose_lift=None):
 for bid in ("landing_bench", "mere_bench", "rise_bench"):
     b = next(p for p in SPECIAL if p["id"] == bid)
     x, y = b["position"]
-    seat("nh_" + bid, (x, y - 2), (0, 1), (x, y + 14), pose_lift=5)
+    seat("nh_" + bid, (x, y - 2), (0, 1), (x, y + 16), pose_lift=9)
+    b["solid"] = True
+    b["collision_rect"] = [x - 26, y - 8, 52, 12]
 
 # ── STARFALL: where a falling star may come down. One falls every few minutes (a pure function of the shared clock:
 # NhSky.star_at on the client, Server.Worlds.Nocthollow.star_at on the server), lands on one of these, freshly
@@ -393,133 +437,100 @@ BRIGHT_RULE = {"occasional": {"every": 6, "salt": 17}}
 ALL_PROPS = SPECIAL + PROPS
 
 # ── the world's own ART OVERRIDE (deep-merged over data/art.json by ArtStyle.load_style) ─────────────
-S = "res://assets/sprites/"
+def pictures(kind, n):
+    return [{"picture": "%s_%d" % (kind, i)} for i in range(n)]
+
+
 ART = {
     "palette": {
-        "ground_top": [0.07, 0.06, 0.17],
-        "ground_bottom": [0.04, 0.09, 0.17],
-        "foliage_dark": [0.10, 0.08, 0.26],
-        "foliage_mid": [0.16, 0.16, 0.40],
-        "foliage_light": [0.30, 0.56, 0.70],
-        "bark": [0.30, 0.26, 0.46],
-        "water": [0.06, 0.12, 0.26],
-        "rim": [0.70, 1.00, 0.95],
-        "shadow": [0.0, 0.0, 0.04],
-        "grass": [0.10, 0.28, 0.34],
-        "water_rim": [0.45, 0.95, 1.00, 0.75],
+        "ground_top": [0.02, 0.03, 0.07], "ground_bottom": [0.02, 0.03, 0.07],
+        "foliage_dark": [0.10, 0.08, 0.26], "foliage_mid": [0.16, 0.16, 0.40], "foliage_light": [0.30, 0.56, 0.70],
+        "bark": [0.30, 0.26, 0.46], "water": [0.06, 0.12, 0.26], "rim": [0.70, 1.00, 0.95], "shadow": [0.0, 0.0, 0.04],
+        "grass": [0.10, 0.28, 0.34], "water_rim": [0.45, 0.95, 1.00, 0.75],
     },
     "light": {"shadow_alpha": 0.32, "rim_strength": 0.3},
     "entities": {
-        # The way home's stone ring, re-lit for the night: the stone sinks into the indigo dark so the
-        # swirl and its glowing runes carry the light (the art is shared, only its lighting changes).
-        "portal": {"frame_tint": [0.46, 0.46, 0.68]},
-        # The meadow's pixel ground, re-grown as night moss: deep indigo-teal floor with glowing specks
-        # where the meadow would have flowers, trails of luminous moss (its glowing paths baked into the
-        # floor), a pale lumen-sand rim round the mere, and its own litter -- glow-tipped moss, glowcaps,
-        # crystal shards, star-moss and glinting stones, glowing reeds and lilies -- each softly haloed.
-        "ground": {
-            "render": "pixel",
-            "ramps": {"grass": [[0.055, 0.086, 0.18], [0.078, 0.133, 0.243], [0.102, 0.173, 0.29], [0.157, 0.275, 0.384]], "lush": [[0.039, 0.133, 0.188], [0.055, 0.188, 0.251], [0.078, 0.243, 0.306], [0.133, 0.376, 0.408]], "meadow": [[0.071, 0.094, 0.204], [0.094, 0.141, 0.267], [0.118, 0.18, 0.314], [0.18, 0.282, 0.408]], "dirt": [[0.102, 0.071, 0.173], [0.141, 0.102, 0.227], [0.173, 0.125, 0.267], [0.259, 0.196, 0.361]], "sand": [[0.118, 0.18, 0.275], [0.165, 0.251, 0.353], [0.212, 0.314, 0.416], [0.337, 0.486, 0.573]], "path": [[0.071, 0.259, 0.314], [0.11, 0.376, 0.408], [0.149, 0.471, 0.478], [0.376, 0.8, 0.729]], "worn": [[0.063, 0.157, 0.235], [0.086, 0.212, 0.29], [0.11, 0.259, 0.337], [0.173, 0.376, 0.431]]},
-            "accents": [list(CYAN), list(PINK), list(LIME), list(GOLD)],
-            "patches": {"lush": {"scale": 0.004, "threshold": 0.56}, "meadow": {"scale": 0.006, "threshold": 0.58},
-                        "dirt": {"scale": 0.006, "threshold": 0.78}},
-            "shade": 0.35,
-            "scatter": {
-                "density": 0.9,
-                "open": [
-                    {"names": ["glowtuft_a"], "weight": 40, "count": [3, 8], "sway": 0.35},
-                    {"names": ["glowtuft_b"], "weight": 14, "count": [2, 6], "sway": 0.35},
-                    {"names": ["starmoss"], "weight": 12, "count": [1, 4]},
-                    {"names": ["glowpebble"], "weight": 8, "count": [1, 3]},
-                    {"names": ["glowcap"], "weight": 7, "count": [2, 5]},
-                    {"names": ["shard"], "weight": 5, "count": [1, 3]},
-                ],
-                "under_trees": {"names": ["starmoss", "glowpebble"], "ring": ["glowcap"]},
-                "path_edge": ["glowpebble", "glowpebble", "starmoss", "shard"],
-                "reeds": ["glowreed"],
-                "lilies": ["lumen_lily"],
-                "glow": {"glowcap": list(CYAN), "shard": list(AZURE), "starmoss": list(LIME),
-                         "glowtuft_b": list(PINK), "glowreed": list(CYAN), "lumen_lily": list(PINK)},
-            },
-        },
-        # no meadow bushes on another planet
-        "understory": {"density": 0},
-        # An endless night: no butterflies, cloud shadows or falling leaves, but its fireflies never sleep.
-        "ambient_life": {"butterflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0},
-                         "fireflies": {"count": 14, "always": True, "color": [0.62, 1.0, 0.94]}},
-        "tree": {"render": "sprite", "glow_radius": 30, "glow_y": -36, "sway": 0.5, "variants": [
-            {"trunk": S + "noct_glowcap_teal_trunk.png", "canopy": S + "noct_glowcap_teal_canopy.png", "glow": [0.56, 1.0, 0.92]},
-            {"trunk": S + "noct_glowcap_violet_trunk.png", "canopy": S + "noct_glowcap_violet_canopy.png", "glow": [1.0, 0.58, 0.96]},
-            {"trunk": S + "noct_glowcap_azure_trunk.png", "canopy": S + "noct_glowcap_azure_canopy.png", "glow": [0.58, 0.8, 1.0]},
-        ]},
-        "great_tree": {"render": "sprite", "glow_radius": 70, "glow_y": -70, "sway": 0.4, "variants": [
-            {"trunk": S + "noct_elder_cyan_trunk.png", "canopy": S + "noct_elder_cyan_canopy.png", "glow": [0.5, 0.98, 1.0]},
-            {"trunk": S + "noct_elder_magenta_trunk.png", "canopy": S + "noct_elder_magenta_canopy.png", "glow": [1.0, 0.52, 0.9]},
-        ]},
-        "crystal_spire": {"render": "sprite", "glow_radius": 28, "glow_y": -26, "sway": 0.0, "variants": [
-            {"sprite": S + "noct_crystal_spire_cyan.png", "glow": [0.5, 0.95, 1.0]},
-            {"sprite": S + "noct_crystal_spire_rose.png", "glow": [1.0, 0.6, 0.95]},
-            {"sprite": S + "noct_crystal_spire_gold.png", "glow": [1.0, 0.88, 0.5]},
-        ]},
-        "bell_flower": {"render": "sprite", "glow_radius": 20, "glow_y": -26, "sway": 0.8, "variants": [
-            {"sprite": S + "noct_bell_flower_blue.png", "glow": [0.55, 0.85, 1.0]},
-            {"sprite": S + "noct_bell_flower_pink.png", "glow": [1.0, 0.62, 0.92]},
-            {"sprite": S + "noct_bell_flower_lime.png", "glow": [0.78, 1.0, 0.6]},
-        ]},
-        "spore_stalk": {"render": "sprite", "glow_radius": 22, "glow_y": -40, "sway": 0.6, "variants": [
-            {"sprite": S + "noct_spore_stalk_amber.png", "glow": [1.0, 0.8, 0.42]},
-            {"sprite": S + "noct_spore_stalk_mint.png", "glow": [0.62, 1.0, 0.78]},
-        ]},
-        "water": {"render": "sprite", "tile": S + "water_lumen.png", "world_tile": 64},
-        "pool": {"render": "sprite", "tile": S + "water_lumen.png", "world_tile": 64},
-        "river": {"render": "sprite", "tile": S + "water_lumen.png", "world_tile": 64},
-        "props": {"extra_types": ["glowcaps", "lumen_bloom", "spore_puff", "curl_fern", "moonstone", "star_shard",
-                                  "lily_light", "glow_moss", "vent", "lumen_bench"]},
-        "prop_lights": {
-            # where two answers meet in the blooms (the world's director) they turn gold a few seconds
-            "lumen_bloom": {"radius": 34, "y": -12, "alpha": 0.5,
-                            "warm": {"radius": 54, "alpha": 0.7, "color": [1.0, 0.86, 0.46], "flicker": 0.03,
-                                     "core": [0, -12], "core_radius": 4}},
-            "glowcaps": {"radius": 26, "y": -6, "alpha": 0.42},
-            "glow_moss": {"radius": 26, "y": -2, "alpha": 0.36},
-            "curl_fern": {"radius": 20, "y": -10, "alpha": 0.32},
-            "moonstone": {"radius": 28, "y": -14, "alpha": 0.36},
-            "star_shard": {"radius": 34, "y": -6, "alpha": 0.5, "motes": 2},
-            # on the Mere's bright nights (the world's director) every lily-light opens wide and blazes
-            "lily_light": {"radius": 24, "y": -2, "alpha": 0.5,
-                           "warm": {"radius": 58, "alpha": 0.72, "color": [0.62, 1.0, 1.0], "flicker": 0.05,
-                                    "core": [-1, -4], "core_radius": 5}},
-            "spore_puff": {"radius": 26, "y": -6, "alpha": 0.4, "motes": 3},
-            "vent": {"radius": 30, "y": -2, "alpha": 0.42, "motes": 5},
-            "lumen_bench": {"radius": 20, "y": -8, "alpha": 0.28},
-        },
+        # The moss that's always aglow (GlowGround), what grows on it (GlowWood), and the one light everything there is seen by.
+        "ground": {"render": "glow"},
+        # The way home: old roots wound together overhead, always alight (tools/nightlight/portal.py).
+        "portal": {"render": "sprite", "frame": "res://assets/sprites/glow/portal_frame@3x.png", "swirl": "res://assets/sprites/glow/portal_swirl@3x.png",
+                   "runes": "res://assets/sprites/glow/portal_ring@3x.png", "frames": 8, "fps": 2.4, "anchor_y": 78.7, "opening": [2.3, -24.7, 22.0, 32.7], "motes": 0, "halo": False},
+        "understory": {"render": "none", "density": 0},
+        "ambient_life": {"butterflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}, "fireflies": {"count": 0}},
+        # The growths, each in one of its pictures (tools/nightlight/), a kind's variants picked by where it stands like any world's.
+        "tree": {"render": "sprite", "variants": pictures("shroom", 3)},
+        "great_tree": {"render": "sprite", "variants": pictures("elder", 2)},
+        "crystal_spire": {"render": "sprite", "variants": pictures("crystal", 3)},
+        "bell_flower": {"render": "sprite", "variants": pictures("bell", 2)},
+        "spore_stalk": {"render": "sprite", "variants": pictures("stalk", 2)},
+        # What each prop is drawn as. WorldArt draws none of them, only knows when they're touched.
+        "props": {"unseen": ["glow_moss", "glowcaps", "curl_fern", "lily_light", "lumen_bloom", "spore_puff", "star_shard", "moonstone", "vent", "lumen_bench", "mere_pearl"],
+                  "pictures": {"glow_moss": "moss", "glowcaps": "caps", "curl_fern": "fern", "lily_light": "lily", "lumen_bloom": "bloom", "spore_puff": "puff",
+                               "star_shard": "shard", "moonstone": "moonstone", "vent": "vent", "lumen_bench": "bench", "mere_pearl": "pearl_0"}},
     },
-    "daycycle": {"enabled": True, "period_sec": 300, "loop": True, "stops": [
-        {"t": 0.0, "tint": [0.98, 0.98, 1.06], "vignette": [0.02, 0.02, 0.10], "vstrength": 0.46},
-        {"t": 1.0, "tint": [0.92, 0.88, 1.04], "vignette": [0.08, 0.02, 0.14], "vstrength": 0.56},
-    ]},
-    "actor_look": {
-        "shadow_mult": [0.54, 0.48, 1.0], "shadow_boost": 1.15,
-        "light_mult": [0.85, 0.96, 1.0], "light_boost": 1.12,
-        "cast": [0.30, 0.40, 0.85], "cast_amount": 0.12,
-        "saturation": 1.1,
-        "line_glow": [0.45, 0.95, 1.0], "line_amount": 0.7, "line_cut": 0.16,
-        "aura": [0.5, 0.95, 1.0], "aura_radius": 24, "motes": 3,
-    },
+    "daycycle": {"enabled": False},
+    # Everybody's lit by what grows round them (glow_actor.gdshader), never shining themselves.
+    "actor_look": {"glow": True},
 }
 
 ATMOSPHERE = {
-    "day_tint": [0.98, 0.98, 1.06],
-    "vignette": {"strength": 0.5, "color": [0.02, 0.02, 0.10]},
-    "wind": {"strength": 1.2, "speed": 0.6},
-    "ground_noise": {"contrast": 0.24, "tint": [0.22, 0.10, 0.42]},
-    "pollen": {"amount": 80, "color": [0.6, 1.0, 0.95]},
-    "glow": {"pulse_speed": 0.9},
-    "region_tint_alpha": 0.07,
-    "grass": {"max": 900},
-    "sparkles": {"count": 1100, "colors": [list(CYAN), list(PINK), list(VIOLET), list(GOLD), list(AZURE)]},
-    "footprints": {"color": [0.55, 1.0, 0.9], "life": 5.0, "spacing": 15},
+    "day_tint": [1, 1, 1],
+    "vignette": {"strength": 0.42, "color": [0.0, 0.0, 0.03]},
+    "wind": {"strength": 1.0, "speed": 0.6},
+    "pollen": {"amount": 0},
+    "region_tint_alpha": 0,
+    "grass": {"max": 0},
+    "sparkles": {"count": 0},
 }
+
+# ── the water's edge: you stop at the water you see. Its outline is worked out by the client from the ponds (GlowPlanting.shore: they run together, a
+# little uneven), so a low wall is laid along the same line here.
+def shore(x, y):
+    e = 1e6
+    for pd in PONDS:
+        q = math.hypot(x - pd["center"][0], y - pd["center"][1]) - pd["radius"]
+        h = min(1.0, max(0.0, 0.5 + 0.5 * (q - e) / 46))
+        e = q * (1 - h) + e * h - 46 * h * (1 - h)
+    return e + 7 * math.sin(x * .031 + y * .017) + 4 * math.sin(x * .083 - y * .05 + 1.3)
+
+
+def waterside(edge=5.0, step=16, slack=1.2):
+    """[(from, to)] all along the line `edge` px out from the water, as few straight lengths as keep within `slack` px of it."""
+    at = lambda x, y: shore(x, y) - edge
+    nexts = {}
+    cells = set()
+    for pd in PONDS:
+        (cx, cy), r = pd["center"], pd["radius"] + 50
+        cells |= {(i, j) for i in range(math.floor((cx - r) / step), math.ceil((cx + r) / step)) for j in range(math.floor((cy - r) / step), math.ceil((cy + r) / step))}
+    for i, j in sorted(cells):
+        c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        v = [at(p[0] * step, p[1] * step) for p in c]
+        cut = {}
+        for k in range(4):
+            a, b = v[k], v[(k + 1) % 4]
+            if (a < 0) != (b < 0):
+                t = a / (a - b)
+                p, q = c[k], c[(k + 1) % 4]
+                cut[a < 0] = cut.get(a < 0, []) + [(round((p[0] + (q[0] - p[0]) * t) * step, 1), round((p[1] + (q[1] - p[1]) * t) * step, 1))]
+        for a, b in zip(cut.get(True, []), cut.get(False, [])):
+            nexts[a] = b
+    out = []
+    while nexts:
+        a = next(iter(nexts))
+        ring = [a]
+        while ring[-1] in nexts:
+            ring.append(nexts.pop(ring[-1]))
+        i = 0
+        while i < len(ring) - 1:
+            j = i + 1
+            while j + 1 < len(ring) and j - i < 8 and all(_seg_dist(p, ring[i], ring[j + 1]) < slack for p in ring[i + 1:j + 1]):
+                j += 1
+            out.append((ring[i], ring[j]))
+            i = j
+    return out
+
+
+WATERSIDE = [{"from": list(a), "to": list(b), "thickness": 4} for a, b in waterside()]
 
 # ══ LIVING ON THE PLANET: the spec blocks (docs/worlds/nocthollow.md) ═══════════════════════════════════════════
 # The planet's own small thing (item ids 1260-1279): what a fallen star crumbles into in your hand.
@@ -554,7 +565,7 @@ NH = {
     "starfall": {"period_s": 360, "lie_s": 300, "salt": 31, "bright": BRIGHT_RULE,
                  "spots": [list(m) for m in STAR_SPOTS], "mere_spots": [list(m) for m in MERE_STAR_SPOTS],
                  "reach": 56, "notice": 260, "burst": 140, "fall_seconds": 1.4, "coins": 3, "item": "nh_stardust",
-                 "sprite": "res://assets/sprites/nh_star_mote.png", "foot": [7, 12],
+                 "picture": "star_0",
                  "label": "a fallen star",
                  "lore": "A star, fallen only a little while ago, still warm in the dimple it pressed into the moss.",
                  "lines": {"fall": "A star falls, away to the %s.",
@@ -579,13 +590,13 @@ NH = {
 HEADER = ("NOCTHOLLOW - the night planet. A walk-and-wonder world (no goal, no puzzle): a night that never "
           "ends and a land that glows to fill it. Eight regions ring the Lumen Mere (a luminous lake): the "
           "Landing (where you arrive), Glowcap Wood, Elder Hollow, the Breathing Fen, the Crystal Steppe, the "
-          "Skyward Rise and the Bellbloom Meadow, linked by glowing moss-veins. It RE-SKINS ITSELF through its "
-          "'art' block (deep-merged over data/art.json): night palette, glowing mushroom-trees / Lumen Elders / "
-          "crystal spires / bell-flowers / spore-stalks (tree entries [x, y, kind]), luminous water, prop lights, "
-          "a slow aurora day-cycle, and actor_look - the palette shift + glow its visitors wear. Native creatures "
+          "Skyward Rise and the Bellbloom Meadow, linked by glowing moss-veins. Everything SHINES BY "
+          "ITSELF, and goes dark round whoever is walking (its 'art' block's ground render 'glow'; docs/world-mediums-design.md): "
+          "glowing mushroom-trees / Lumen Elders / crystal spires / bell-flowers / spore-stalks (tree entries [x, y, kind]), "
+          "small plants by region ('grows'), and visitors lit by what's round them. Native creatures "
           "(lumejelly, glimmerhop, stiltwhisk, driftray, lanternsnail) are ambient pals; their lore and temperament "
           "live in data/pals.json. Props with 'flare': true blaze up when touched, relayed to everyone in the world. "
-          "Generated by tools/gen_nocthollow_world.py (art: gates-of-elyra/tools/gen_nocthollow.py) - edit that and re-run, "
+          "Generated by tools/gen_nocthollow_world.py (pictures: gates-of-elyra/tools/nightlight/) - edit that and re-run, "
           "don't hand-tune positions.")
 
 
@@ -597,7 +608,7 @@ def block(items):
     return ",\n".join(line(x) for x in items)
 
 
-region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round(c, 2) for c in r[3]]} for r in REGIONS]
+region_objs = [{"id": r[0], "min": list(r[1]), "max": list(r[2]), "tint": [round(c, 2) for c in r[3]], "grows": GROWS[r[0]]} for r in REGIONS]
 path_objs = [{"from": a, "to": b, "color": VEIN, "glow": PATH_GLOW} for a, b in PATHS]
 
 SECRET_COMMENT = "This world's one SECRET (docs/home-world-and-secrets-design.md, W-2). 'reveal' says how it becomes findable (see SecretDirector / Server.SecretReveal); the server honours a claim only here, within 'radius' of 'position', and only once the reveal's condition holds."
@@ -663,16 +674,24 @@ SECRET = {
     }
 }
 
+# nothing small grows where a star lands, round a seat, or where the pearl comes up
+CLEAR = [[x, y, 26] for x, y in STAR_SPOTS + MERE_STAR_SPOTS] + [[st["off"][0], st["off"][1], 26] for st in SEATS] + [[SECRET["position"][0], SECRET["position"][1], 22]]
+
 out = ["{"]
 out.append('\t"_comment": %s,' % json.dumps(HEADER))
 out.append('\t"world_id": "nocthollow",')
-out.append('\t"intro": %s,' % json.dumps("The air hums, and everything glows. Wander, look closer, and touch the light — your footsteps will shine."))
+out.append('\t"intro": %s,' % json.dumps("The air hums, and everything glows. It hushes and goes dark where you walk. Be still a while, and it all comes back."))
 out.append('\t"regions": [\n%s\n\t],' % block(region_objs))
 out.append('\t"bounds": { "min": %s, "max": %s },' % (json.dumps(list(BOUNDS_MIN)), json.dumps(list(BOUNDS_MAX))))
 out.append('\t"music": { "track": "res://assets/music/nocthollow.ogg", "volume_db": -22 },')  # tools/music/scores/nocthollow.score
 out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 34, "rows": 2, "row_gap": 60 },')
-out.append('\t"collision": { "tree_radius": 7, "great_tree_radius": 16, "pond_blocks": true, "body_radius": 6, "margin": 2 },')
-out.append('\t"ground_color": [0.06, 0.07, 0.17],')
+out.append('\t"collision": { "tree_radius": 9, "great_tree_radius": 14, "kind_radius": {"crystal_spire": 10, "bell_flower": 6, "spore_stalk": 5}, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
+out.append('\t"camera_zoom": 1.35,')
+out.append('\t"path_meander": 6,')
+out.append('\t"shy": %s,' % json.dumps(SHY))
+out.append('\t"fences": [\n%s\n\t],' % block(WATERSIDE))
+out.append('\t"understory_clear": %s,' % json.dumps(CLEAR))
+out.append('\t"ground_color": [0.02, 0.03, 0.07],')
 out.append('\t"art": %s,' % json.dumps(ART, indent="\t").replace("\n", "\n\t"))
 out.append('\t"atmosphere": %s,' % json.dumps(ATMOSPHERE, separators=(", ", ": ")))
 out.append('\t"player_spawn": %s,' % json.dumps(PLAYER_SPAWN))
@@ -719,6 +738,8 @@ for sp in d["nh"]["starfall"]["spots"] + d["nh"]["starfall"]["mere_spots"]:
         assert math.hypot(p["position"][0] - sp[0], p["position"][1] - sp[1]) > 18, "a prop where a star lands %s" % sp
 for i in d["items"]:
     assert 1260 <= i["id"] <= 1279 and i["key"].startswith("nh_"), i
+assert len(d["fences"]) < 420, len(d["fences"])
+print("the water's edge:", len(d["fences"]), "lengths")
 print("living: seats", len(d["seats"]), "| star spots", len(d["nh"]["starfall"]["spots"]), "+",
       len(d["nh"]["starfall"]["mere_spots"]), "| blooms", sum(1 for p in d["props"] if p["type"] == "lumen_bloom"))
 kinds = {}
