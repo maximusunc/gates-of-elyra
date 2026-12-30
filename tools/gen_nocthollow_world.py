@@ -687,6 +687,7 @@ out.append('\t"music": { "track": "res://assets/music/nocthollow.ogg", "volume_d
 out.append('\t"border": { "ring": true, "spacing": 120, "inset": 24, "jitter": 34, "rows": 2, "row_gap": 60 },')
 out.append('\t"collision": { "tree_radius": 9, "great_tree_radius": 14, "kind_radius": {"crystal_spire": 10, "bell_flower": 6, "spore_stalk": 5}, "pond_blocks": false, "body_radius": 6, "margin": 2 },')
 out.append('\t"camera_zoom": 1.35,')
+out.append('\t"crowd": {"crowded": 8},')      # (people are drawn finely here: about 8 MB each, 4 once there are more than this)
 out.append('\t"path_meander": 6,')
 out.append('\t"shy": %s,' % json.dumps(SHY))
 out.append('\t"fences": [\n%s\n\t],' % block(WATERSIDE))

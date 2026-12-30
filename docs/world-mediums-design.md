@@ -108,7 +108,9 @@ a stretch of shore to walk about in on a phone (60 fps), then built everywhere (
   The styles tried and turned down are kept as text in `tools/nightlight/styles/` (`styles*_still.jpg`).
 - **Insects** a net catches are made of light there (`WingView.glowing`) and keep to the same rule.
 - **The way home** is an arch grown out of the ground (`tools/nightlight/portal.py`).
-- **Cost:** about the same script time a frame as Dozewood (3.6 ms on the test machine); about 125 drawings.
+- **Cost:** about the same script time a frame as Dozewood (3.6 ms on the test machine); about 125 drawings. A person's finer sheet
+  takes about 8 MB of graphics memory (yours 17), against 2 (5) elsewhere, so with more than eight others there they come from the smaller crowd sheets, 4 MB each
+  (the spec's `crowd.crowded`).
 
 **Making the pictures:** `gates-of-elyra/tools/nightlight/`: `night.py` (the first plants), `wild.py` (the rest of the world's), `life.py` (creatures), `pieces.py` with
 `pieces_list.py` (bakes them all), `pack.py` (lays out the sheets in `assets/sprites/glow/` and `data/nh_glow.json`). After packing again, run `tools/gen_cover.py`.

@@ -31,14 +31,15 @@ const DEFAULT_LITE := 80
 const STICKY_SHARE := 0.15
 const STICKY_PX := 40.0
 const CELL_MARGIN_SHARE := 0.2
-const CROWDED := 24        # with more people drawn than this, everyone's sheet holds less (PlayerSheets), until...
-const ROOMY := 18          # ...there are no more than this again
+const CROWDED := 24        # with more people drawn than this, everyone's sheet holds less (PlayerSheets), until there are a quarter fewer again
 
 ## The interest cell size in px, or 0 for a world with no interest cells (everyone is in sight).
 var cell := 0.0
 ## How many peers are drawn fully, and how many more as the person only.
 var full := DEFAULT_FULL
 var lite := DEFAULT_LITE
+## With more people drawn than this they come from smaller sheets (a world that draws people finely asks for that sooner).
+var crowded := CROWDED
 
 # Each peer's tier from the last ask (only peers that were passed in), for the hysteresis.
 var _tiers: Dictionary = {}
@@ -49,10 +50,10 @@ func _init(settings: Dictionary = {}) -> void:
 	configure(settings)
 
 
-## Read a world spec's `crowd` block ({ cell, full, lite }), untrusted: anything missing or junk falls back
+## Read a world spec's `crowd` block ({ cell, full, lite, crowded }), untrusted: anything missing or junk falls back
 ## to no interest cells and the default budget, so a world with no block behaves as every world did.
 static func settings_from(block: Variant) -> Dictionary:
-	var out := { "cell": 0.0, "full": DEFAULT_FULL, "lite": DEFAULT_LITE }
+	var out := { "cell": 0.0, "full": DEFAULT_FULL, "lite": DEFAULT_LITE, "crowded": CROWDED }
 	if not (block is Dictionary):
 		return out
 	var b := block as Dictionary
@@ -62,6 +63,8 @@ static func settings_from(block: Variant) -> Dictionary:
 		out["full"] = maxi(0, int(b["full"]))
 	if _is_number(b.get("lite")):
 		out["lite"] = maxi(0, int(b["lite"]))
+	if _is_number(b.get("crowded")):
+		out["crowded"] = maxi(0, int(b["crowded"]))
 	return out
 
 
@@ -71,6 +74,7 @@ func configure(settings: Dictionary) -> void:
 	cell = float(s["cell"])
 	full = int(s["full"])
 	lite = int(s["lite"])
+	crowded = int(s.get("crowded", CROWDED))
 
 
 ## Give every peer its tier. `peers` is { id: last known position (Vector2) } for every peer we have a
@@ -166,7 +170,7 @@ func _fill(ids: Array, dist: PackedFloat32Array, prev: PackedByteArray, out: Dic
 ## Which size of sheet everyone else is drawn from ("others" or "crowd", data/rig3d/player.json), with `drawn` of them
 ## drawn. A crowd's takes under half the memory and is ready sooner; they no longer turn to the diagonals.
 func sheet_size(drawn: int) -> String:
-	_packed = drawn > (ROOMY if _packed else CROWDED)
+	_packed = drawn > (crowded * 3 / 4 if _packed else crowded)
 	return "crowd" if _packed else "others"
 
 

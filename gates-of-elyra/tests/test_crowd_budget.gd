@@ -186,8 +186,13 @@ static func _test_smaller_sheets_in_a_crowd() -> int:
 	var got: Array[String] = []
 	for n in [3, 24, 25, 19, 18, 24]:
 		got.append(b.sheet_size(n))
+	var sooner := CrowdBudget.new({ "crowded": 8 })
+	var few: Array[String] = []
+	for n in [8, 9, 7, 6]:
+		few.append(sooner.sheet_size(n))
 	return _check("a crowd gets the smaller sheets, without flickering at the edge",
-		got == (["others", "others", "crowd", "crowd", "others", "others"] as Array[String]))
+		got == (["others", "others", "crowd", "crowd", "others", "others"] as Array[String])) + _check("...and sooner where a world asks for that (which brings it no interest cells)",
+		few == (["others", "crowd", "crowd", "others"] as Array[String]) and sooner.cell == 0.0)
 
 
 static func _check(label: String, cond: bool) -> int:

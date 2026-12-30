@@ -16,9 +16,10 @@
 	"listed": {
 		"the-ruin": ["res://assets/ruin_light/*"],
 		"bazaar": ["res://assets/sprites/line/keeper_*.png"],
-		"dozewood": ["res://assets/sprites/pillow/*", "res://assets/pals/pillow/*"]
+		"dozewood": ["res://assets/sprites/pillow/*", "res://assets/pals/pillow/*"],
+		"nocthollow": ["res://assets/sprites/glow/*", "res://assets/pals/glow/*"]
 	},
-	"_listed_comment": "Art a world loads bit by bit as you walk about, so standing where you arrive for a moment (the audit) sees only some of it: all of it goes in packs of that world's own (<world>-more-1, -2, ...), after the ones it was measured to need. The Ruin painted by light: if any of them can't be fetched you get the pixel Ruin, whose art is in the measured pack; that is told by its .json files, so those go in the last. The Bazaar's keepers walking: each comes in only while that keeper is out on an errand; if they can't be fetched a keeper stays behind the counter. Dozewood's pillows: which animals are about, and which cottages, dreams and flowers, differs every time.",
+	"_listed_comment": "Art a world loads bit by bit as you walk about, so standing where you arrive for a moment (the audit) sees only some of it: all of it goes in packs of that world's own (<world>-more-1, -2, ...), after the ones it was measured to need. The Ruin painted by light: if any of them can't be fetched you get the pixel Ruin, whose art is in the measured pack; that is told by its .json files, so those go in the last. The Bazaar's keepers walking: each comes in only while that keeper is out on an errand; if they can't be fetched a keeper stays behind the counter. Dozewood's pillows: which animals are about, and which cottages, dreams and flowers, differs every time. Nocthollow's glow: which animal your companion is just then.",
 	"listed_pack_mb": 8,
 	"_listed_pack_mb_comment": "About how big one of those may be. The game gives each download a minute (AssetPacks.REQUEST_TIMEOUT), and a phone on a poor connection gets some 8 MB in that; what has arrived is kept if a later one fails.",
 	"kit_max_worlds": 3,
