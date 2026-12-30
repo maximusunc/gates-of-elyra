@@ -16,6 +16,9 @@ var _vein: Dictionary = {}   # { rect, color, rim, cracks } — a dry riverbed (
 var _paths: Array = []     # [ { from: Vector2, to: Vector2, color: Color } ]
 var _hedges: Array = []    # [ { a: Vector2, b: Vector2, t: float } ] — the maze's tall hedge walls
 var _plates: Array = []    # [ { rect, kind, color, tex, raised, shimmer } ] — Clickton's flat studded/smooth plates (roads, pavements, water)
+var _drawn := PackedInt32Array()   # the props it does draw, by number
+var _drawn_of := -1
+var _stirred := {}         # props touched lately, by number: still flaring or pulsing
 var _unseen := {}          # prop types WorldArt never draws: something else paints them (Clickton's wall-set secret brick)
 var _stood := {}           # prop types that stand in the scenery as pictures of their own (a pillow world's, PillowWood): the light under them is still ours
 var _flowers: Array = []   # [ { pos: Vector2, color: Color, phase: float } ]
@@ -339,6 +342,8 @@ func _load_prop_sprites() -> void:
 	_prop_foot = props_cfg.get("foot", {})
 	_prop_float = props_cfg.get("float", {})
 	_unseen.clear()
+	_drawn_of = -1
+	_stirred.clear()
 	for t in props_cfg.get("unseen", []):
 		_unseen[String(t)] = true
 	_stood.clear()
@@ -1455,6 +1460,7 @@ func flare_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["flare"] = 1.0
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## C-3 — light the objects the companion's CURRENT form could act on, in that form's colour. The
@@ -1551,6 +1557,7 @@ func _draw_cut_prop(it: Dictionary) -> void:
 func pulse_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## Turn over the rock at this index: mark it searched and record what it revealed
@@ -1564,6 +1571,7 @@ func reveal_rock(index: int, content: String, missed: bool = false) -> void:
 		_interactables[index]["content"] = content
 		_interactables[index]["missed"] = missed
 		_interactables[index]["pulse"] = 0.0 if missed else 1.0
+		_stirred[index] = true
 
 
 ## The entries of the pieces that move or change in play (wards' doors, gaps, plates...), as they stand: for LitHalls, which draws them
@@ -1587,6 +1595,7 @@ func add_interactable(pos: Vector2, color: Color, type: String) -> int:
 		"pos": pos, "color": color, "type": type, "pulse": 1.0,
 		"examined": false, "content": "", "missed": false, "flare": 0.0,
 	})
+	_stirred[_interactables.size() - 1] = true
 	queue_redraw()
 	return _interactables.size() - 1
 
@@ -1621,6 +1630,7 @@ func open_slab(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["opened"] = true
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## Toggle an interactable's lit/held state (the Paired Hall plate glow, which comes and goes as weight
@@ -1629,16 +1639,21 @@ func set_lit(index: int, on: bool, quiet := false) -> void:
 	if index >= 0 and index < _interactables.size():
 		if on and not quiet and not bool(_interactables[index].get("opened", false)):
 			_interactables[index]["pulse"] = 1.0
+			_stirred[index] = true
 		_interactables[index]["opened"] = on
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	for it in _interactables:
-		if it["pulse"] > 0.0:
-			it["pulse"] = maxf(0.0, it["pulse"] - delta * 1.5)
-		if it.get("flare", 0.0) > 0.0:
-			it["flare"] = maxf(0.0, it["flare"] - delta * FLARE_FADE)
+	for si: int in _stirred.keys():        # (only what's been touched lately: a big world has hundreds of props)
+		if si >= _interactables.size():
+			_stirred.erase(si)
+			continue
+		var it: Dictionary = _interactables[si]
+		it["pulse"] = maxf(0.0, it["pulse"] - delta * 1.5)
+		it["flare"] = maxf(0.0, float(it.get("flare", 0.0)) - delta * FLARE_FADE)
+		if it["pulse"] <= 0.0 and it["flare"] <= 0.0:
+			_stirred.erase(si)
 	# lamps easing warm or back to rest (Lamp Round); dropped from the list once they've arrived
 	var k := _warming.size() - 1
 	while k >= 0:
@@ -1845,7 +1860,13 @@ func _draw() -> void:
 	_draw_hedges()
 	# interactable props: contact shadow, the form-hint halo, optional warm glow, then the silhouette.
 	# Indexed (not a plain for-in) because the C-3 highlight set is keyed by index.
-	for i in _interactables.size():
+	if _drawn_of != _interactables.size():
+		_drawn_of = _interactables.size()
+		_drawn.clear()
+		for i in _drawn_of:
+			if not _unseen.has(String(_interactables[i]["type"])):   # (something else entirely paints those: Clickton's wall brick)
+				_drawn.append(i)
+	for i in _drawn:
 		var it: Dictionary = _interactables[i]
 		if cull and not vis.has_point(it["pos"]):
 			continue
@@ -1855,8 +1876,6 @@ func _draw() -> void:
 			continue  # not here for now (the Gateway, until a newcomer has found their companion)
 		if bool(it.get("person", false)):
 			continue  # stands as a real person (a PlayerView, AmbientPalDirector), not drawn here
-		if _unseen.has(String(it["type"])):
-			continue  # painted by something else entirely (Clickton's wall brick): no shadow, glow or ring here either
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
 		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not _stood.has(String(it["type"])) and not Sewn.on() and not (_ruin != null and _ruin.handles(it["type"])):
