@@ -15,6 +15,7 @@ extends Node
 const STRIP := 11.0
 const KEEP := 2                       # squares past the view a square is kept for
 const MOTES := 110
+const UNDER := 64                     # how many people and animals get a shade under them
 const FOLDS := { "moss": 0.0, "bits": 0.0, "lily": 0.0, "grass": 0.55, "reeds": 0.4, "caps": 0.8 }      # how much each shuts when somebody walks up (1: all the way)
 const THINGS_FOLD := { "bell": 0.5, "shroom": 0.16 }
 const TINTED := ["leafy", "frond", "grass", "cups", "fern", "caps", "moss", "bits", "reeds", "lily"]
@@ -42,6 +43,7 @@ var _wings: Array = []                # the drifting lights a net catches (WingV
 var _quad: ArrayMesh
 var _shade := ShaderMaterial.new()
 var _motes: MultiMeshInstance2D
+var _under: MultiMesh                  # the shade under everybody's feet
 
 
 func setup(k: WorldKit, ground: GlowGround, data: Dictionary) -> void:
@@ -71,6 +73,19 @@ func setup(k: WorldKit, ground: GlowGround, data: Dictionary) -> void:
 	kit.scenery.get_parent().move_child(_ground.air(), kit.scenery.get_index() + 1)
 	_place(data)
 	_let_motes_go()
+	_under = MultiMesh.new()
+	_under.transform_format = MultiMesh.TRANSFORM_2D
+	_under.use_colors = true
+	_under.mesh = _quad
+	_under.instance_count = UNDER
+	_under.visible_instance_count = 0
+	_under.custom_aabb = AABB(Vector3(-1e5, -1e5, -1), Vector3(2e5, 2e5, 2))
+	var shade := MultiMeshInstance2D.new()
+	shade.name = "Under"
+	shade.multimesh = _under
+	shade.material = _shade
+	shade.z_index = 0
+	_ground.add_child(shade)
 	_look_who()
 	update(0.0)
 
@@ -284,6 +299,7 @@ func _tell(delta: float, view: Rect2) -> void:
 	var ids: Array = []
 	var who: Array = []
 	_people.clear()
+	var shades := 0
 	for n in _alive:                       # (somebody may have left since we last looked)
 		if not is_instance_valid(n) or not n.visible or not near.has_point(n.position):
 			continue
@@ -294,6 +310,12 @@ func _tell(delta: float, view: Rect2) -> void:
 		if person:
 			_people.append(p)
 		who.append([n.position, p["near"], 1.0 if person else -1.0, p["quick"], p["slow"]])
+		if shades < UNDER:
+			var wide := 22.0 if person else 32.0
+			_under.set_instance_transform_2d(shades, Transform2D(Vector2(wide, 0), Vector2(0, 9.0), n.position - Vector2(wide * 0.5, 4.5)))
+			_under.set_instance_color(shades, Color(1, 1, 1, 0.85))
+			shades += 1
+	_under.visible_instance_count = shades
 	_calm.keep(ids)
 	_ground.set_people(who)
 

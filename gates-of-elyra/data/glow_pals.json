@@ -1,0 +1,313 @@
+{
+ "_comment": "How the animals' sheets for the glowing Nocthollow are laid out, and each coat's eight colours (tools/nightlight/pals.py; read by GlowPals). cut: how much of the empty space under a cell was cut off, sheet px.",
+ "bird": {
+  "coats": [
+   [
+    "#343c54",
+    "#2a3046",
+    "#465070",
+    "#1f2436",
+    "#3e4862",
+    "#5a6078",
+    "#98a4c0",
+    "#f2f6ff"
+   ],
+   [
+    "#a07a4c",
+    "#7c5a38",
+    "#e6d8bc",
+    "#5a3f28",
+    "#cbb18a",
+    "#8a7050",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#c4c4cc",
+    "#b0b0ba",
+    "#ececf0",
+    "#84848e",
+    "#d8ccd0",
+    "#8a7880",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#3a78c0",
+    "#2e62a8",
+    "#ece6da",
+    "#1f4480",
+    "#cc7840",
+    "#5c5a68",
+    "#191419",
+    "#f2f6ff"
+   ]
+  ],
+  "main": {
+   "cut": 16,
+   "density": 3,
+   "frame": [
+    70,
+    64
+   ],
+   "wrap": 16,
+   "wrap_rows": 5
+  },
+  "poses": {
+   "cut": 8,
+   "density": 3,
+   "frame": [
+    48,
+    47
+   ],
+   "wrap": 20,
+   "wrap_rows": 5
+  }
+ },
+ "cat": {
+  "coats": [
+   [
+    "#a0a0aa",
+    "#73737d",
+    "#d9d9df",
+    "#a0a0aa",
+    "#d9d9df",
+    "#9a6a6c",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#494955",
+    "#383843",
+    "#5b5b69",
+    "#494955",
+    "#5b5b69",
+    "#191419",
+    "#c9d45a",
+    "#f2f6ff"
+   ],
+   [
+    "#f0aa5a",
+    "#cd7d2d",
+    "#fbe3bd",
+    "#f0aa5a",
+    "#fbe3bd",
+    "#a8543a",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#af8c5f",
+    "#7a5838",
+    "#dcc49a",
+    "#af8c5f",
+    "#dcc49a",
+    "#7c4a3c",
+    "#191419",
+    "#f2f6ff"
+   ]
+  ],
+  "main": {
+   "cut": 11,
+   "density": 3,
+   "frame": [
+    94,
+    75
+   ],
+   "wrap": 16,
+   "wrap_rows": 5
+  },
+  "poses": {
+   "cut": 12,
+   "density": 3,
+   "frame": [
+    86,
+    71
+   ],
+   "wrap": 20,
+   "wrap_rows": 5
+  }
+ },
+ "fox": {
+  "coats": [
+   [
+    "#c85f23",
+    "#9a4218",
+    "#f5e1c8",
+    "#3a2420",
+    "#f5e1c8",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#cdd2da",
+    "#b4bac4",
+    "#fafafc",
+    "#868c98",
+    "#fafafc",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#767069",
+    "#5a5550",
+    "#e4daca",
+    "#3a3a40",
+    "#e4daca",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ]
+  ],
+  "main": {
+   "cut": 12,
+   "density": 3,
+   "frame": [
+    108,
+    68
+   ],
+   "wrap": 16,
+   "wrap_rows": 5
+  },
+  "poses": {
+   "cut": 11,
+   "density": 3,
+   "frame": [
+    106,
+    78
+   ],
+   "wrap": 20,
+   "wrap_rows": 5
+  }
+ },
+ "rabbit": {
+  "coats": [
+   [
+    "#a07850",
+    "#7c5a3c",
+    "#cdaa7d",
+    "#a07850",
+    "#ead9bd",
+    "#5c3c30",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#e6e6ea",
+    "#c9c9d0",
+    "#fafafa",
+    "#e6e6ea",
+    "#ffffff",
+    "#d08c8c",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#7c7c85",
+    "#5e5e66",
+    "#a8a8b0",
+    "#7c7c85",
+    "#d2d2d8",
+    "#3c3038",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#cda56e",
+    "#a87e4c",
+    "#ebcd9b",
+    "#cda56e",
+    "#f7e6c4",
+    "#7c4c38",
+    "#191419",
+    "#f2f6ff"
+   ]
+  ],
+  "main": {
+   "cut": 12,
+   "density": 3,
+   "frame": [
+    78,
+    55
+   ],
+   "wrap": 16,
+   "wrap_rows": 5
+  },
+  "poses": {
+   "cut": 16,
+   "density": 3,
+   "frame": [
+    56,
+    61
+   ],
+   "wrap": 20,
+   "wrap_rows": 5
+  }
+ },
+ "wolf": {
+  "coats": [
+   [
+    "#85858f",
+    "#5a5a64",
+    "#d9d5d0",
+    "#aba59f",
+    "#d9d5d0",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#43434f",
+    "#2e2e38",
+    "#5f5f6e",
+    "#393944",
+    "#5f5f6e",
+    "#191419",
+    "#e0b050",
+    "#f2f6ff"
+   ],
+   [
+    "#a47a4e",
+    "#6f4e33",
+    "#e2cba6",
+    "#b89468",
+    "#e2cba6",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ],
+   [
+    "#e4e4e8",
+    "#c6c6cd",
+    "#fafafc",
+    "#dadadf",
+    "#fafafc",
+    "#191419",
+    "#191419",
+    "#f2f6ff"
+   ]
+  ],
+  "main": {
+   "cut": 10,
+   "density": 3,
+   "frame": [
+    118,
+    83
+   ],
+   "wrap": 16,
+   "wrap_rows": 5
+  },
+  "poses": {
+   "cut": 10,
+   "density": 3,
+   "frame": [
+    122,
+    90
+   ],
+   "wrap": 20,
+   "wrap_rows": 5
+  }
+ }
+}
