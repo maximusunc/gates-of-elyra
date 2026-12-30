@@ -142,6 +142,10 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
     their own colours, dark while they walk and lighting up once they've stood still. The face is only softly lit; nothing is drawn on it.
   - **Animals** have no such sheet: how round they are is worked out from their outline. They get the light, a little fur, and glowing white patches.
   - Tried and dropped: a net of veins (giraffe), strong threads (wood grain). Cost: none that shows (65 ms a frame both ways, 1280x720 in software).
+- **Which style for people? (open)** The owner, 2026-12-30: "the current design is too wooden/drab for the light around them", and asked for some different
+  styles to choose from. Six mocked up on the shore itself (`docs/worlds/shots/nocthollow/styles_still.jpg`, `styles_walk.jpg`): **A** black light, **B** lit
+  from inside, **C** petals, **D** moonlit, **E** edges only, **F** night sky. Each is a whole `glow_actor.gdshader`, kept as text in
+  `gates-of-elyra/tools/nightlight/styles/`. Suggested: A. Nothing is chosen, and the shore still has the fifth pass's.
 - **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
