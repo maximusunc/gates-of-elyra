@@ -62,7 +62,7 @@ GROWS = {
                        "hues": [_mixed(TEAL_, .55, BLUE_, .45), _mixed(BLUE_, .8, TEAL_, .25), list(TEAL_), _mixed(VIO_, .8, BLUE_, .3)]},
     # deep, leafy and green-blue, the mushrooms standing over it
     "glowcap_wood": {"mix": {"frond": 40, "leafy": 34, "grass": 12, "cups": 14},
-                     "hues": [list(TEAL_), _mixed(TEAL_, .7, BLUE_, .3), _mixed(TEAL_, .8, GOLD_, .22), _mixed(BLUE_, .7, VIO_, .3)], "cover": 0.94},
+                     "hues": [list(TEAL_), _mixed(TEAL_, .7, BLUE_, .3), _mixed(TEAL_, .8, GOLD_, .22), _mixed(BLUE_, .7, VIO_, .3)], "cover": 0.86},
     # old, low and violet: cups and star-flowers under the Elders
     "elder_hollow": {"mix": {"cups": 30, "stars": 26, "leafy": 24, "fan": 20},
                      "hues": [list(VIO_), _mixed(PINK_, .6, VIO_, .5), _mixed(VIO_, .5, BLUE_, .6), list(PINK_)], "cover": 0.8, "small": 0.92},

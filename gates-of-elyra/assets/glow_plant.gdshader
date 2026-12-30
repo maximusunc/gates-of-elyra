@@ -43,7 +43,7 @@ void vertex() {
 	VERTEX.x += up * up * sway * (1.0 - 0.7 * shut) * min(does * 3.0, 1.0) / max(length(MODEL_MATRIX[0].xy), 0.01);
 	float level = mix(DIM, FULL, still_at(at)) * breath(at, TIME);
 	vec3 c = COLOR.rgb;
-	own = c * (min(COLOR.a, 1.0) * 2.0 * level * (1.0 - 0.93 * shut) + ablaze * 1.6);
+	own = c * (min(COLOR.a, 1.0) * 2.0 * level * (1.0 - 0.93 * shut) + ablaze * 1.15);
 	level = max(level, ablaze);
 	leaf = vec3(0.12, 0.40, 0.44) * (1.0 - 0.6 * c) + c * 0.85;
 	float near = level * 0.42;
