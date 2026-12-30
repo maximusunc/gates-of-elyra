@@ -79,81 +79,43 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
-## Nocthollow: always aglow (the chosen look; a test shore is built, the world itself is not changed yet)
+## Nocthollow: always aglow (built, the whole world)
 
-The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We take
-the feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Pictures:
-`sample_aglow.mp4`, `sample_aglow_walking.jpg`, `sample_aglow_still.jpg` in `docs/worlds/shots/nocthollow/`, made by `gates-of-elyra/tools/nightlight/`
-(`LUSH=1 night.py`, which `lush.py` plants; `life.py`; `breathe.py` lights and plays it).
+The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We took the
+feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Tried first as a film, then as
+a stretch of shore to walk about in on a phone (60 fps), then built everywhere ("Yes, A is good. Let's go ahead with the whole world now."). Pictures:
+`world_*.jpg` in `docs/worlds/shots/nocthollow/`. The plan of the world is as it was: every tree, prop and creature stands where it stood, with the same ids.
 
-- **Nothing switches.** Every plant has its own light and it comes and goes as slowly as breath; leaves sway; light drifts in the air. No rings, no trails.
-- **Overgrown:** broad leaves with lit veins, fronds, sea-grass, cups, a Lumen Elder hung with light. Threads of light in the moss show the way.
-- **Your touch is soft:** the moss is warm with light round your feet and settles after; plants you brush brighten slowly and settle more slowly.
-- **Be still** and what lives here, always softly lit, brightens and drifts nearer over several seconds. Walk on and it eases back, never out. So
-  the secret is still about being quiet.
-- **Second pass** (the owner, 2026-12-30: "I think I want things to be a little dimmer when the player is walking and brighten once they've stopped
-  moving. That would lead into the secret better. I also wonder if that's a little too many plants, and maybe we try like 90% of that coverage?"):
-  while you walk the plants and creatures are at about a third of their full light (the path stays brighter, so you can see your way); half a second
-  after you stop it brightens, outward from you, over about five seconds; walk on and it eases down over three. One plant in ten is left out
-  (`COVER=.9`). Pictures: `sample_hush.mp4`, `sample_hush_walking.jpg`, `_still.jpg`. **Friends count too**
-  (the owner, 2026-12-30: "I would like friends to affect your surroundings as well"): see the test shore below.
-- **The test shore** (2026-12-30, "Go ahead with the small piece"): a stretch of the Mere's shore to walk about in, in the real game with no server, with a
-  pretend friend and the five creatures: `gates-of-elyra/tools/nightlight/demo/` (`make_demo.py` builds a page for a phone). Pictures: `shore_walking.jpg`,
-  `shore_still.jpg`. The live world doesn't ask for any of it. How it's drawn:
-  - **How bright:** by who is moving about near (`GlowCalm`, pure, and `assets/glow_light.gdshaderinc`, its twin): see the third pass. It's worked out from
-    where people are, so nothing is sent.
-  - **Plants:** what grows where is worked out as you come near (`GlowPlanting`, pure), a 256 px square a frame; every strip of 11 px is one drawing, so
-    people walk among them (`GlowWood`). About 160 draw calls and 0.4 ms a frame on desktop. Each picture holds how it's made, its light and how solid it
-    is, and the game gives it its colour (`tools/nightlight/pieces.py` bakes them, `pack.py` lays out the sheets in `assets/sprites/glow/`).
-  - **Ground:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
-  - **Tests:** `test_glow_calm`, `smoke_glow_shore`; look with `tests/shot_glow_shore.gd`.
-- **Second pass on the shore** (the owner, 2026-12-30, after playing it at 60 fps on a phone: "I think that the darkness could be a little more. I really am
-  imagining the same effects as Pandora, where the fauna shrinks back when someone approaches and only shows its light when there's stillness. I would
-  also shorten the dimming time so it's more instantaneous."). These replace the numbers above:
-  - **Dark while anybody walks near:** plants and creatures give next to no light then (the path's threads and the moss under feet show the way). It
-    goes out in half a second and still takes about five to come back.
-  - **Plants shut and sink** as somebody walks up, each at its own distance (about 45 to 65 px; an animal has to be nearer), and open again behind them,
-    or one after another once they're still (`GlowCalm.fold_at`, `fold_at` in the shader). Right at your feet they stay low, so you can be seen. Moss,
-    lilies and tiny flowers only go dark; mushrooms and bell-lamps draw in a little.
-  - **Creatures flinch,** put their lights out and make off (a snail draws in, a glimmerhop shuts its eyes), and drift nearer once it's quiet. On the
-    shore that is `demo/creature.gd`; in the world their movement is the server's (ambient pals), so it has to be built there.
-  - The drifting lights a net catches keep to the same rule.
-- **Third pass, how it is now** (the owner, 2026-12-30: "I want smaller patches of darkness around the player when moving instead of the whole screen
-  going dark, and you could still see light fauna further away."):
-  - **Whoever walks carries a pool of darkness** (whole to 105 px, gone by 230: twice as wide as first tried, the owner: "maybe 100% bigger"): what lives in it goes dark and shuts; further off everything shines on,
-    a little under half as bright as it can be. Each friend has their own pool. Animals bring none; plants only shut right by them.
-  - **Stop, and the pool closes in on you** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter
-    than anywhere, so being still is still worth it.
-- **Fourth pass, the look** (the owner, 2026-12-30: "I like the interaction now. ... It still feels a little too flat and pixel-y."). The interaction is
-  settled; how it's drawn changed:
-  - **Everything has a shape.** Beside each picture is one saying which way each bit of it faces (`plants_n.png`, `things_n.png`), and `falls_on` in
-    `glow_light.gdshaderinc` lights it by whatever shines to its left, its right, behind and in front. Leaves are dark where they meet and each
-    plant has a dark place under it (`glow_shade.gdshader`, one drawing a square).
-  - **A living surface:** caps, leaves and creatures are baked a little bumpy, their light in fine veins with soft patches between (`skin` in `pieces.py`).
-  - **Finer:** the moss is baked at 4 texels a game px (was 2) and only its tips catch the light; the creatures at about 3 (was about 2). The lake's
-    edge is smooth, with a thread of light where it laps.
-  - **Air:** one drawing over everything (`glow_air.gdshader`): light spills into it, and a low mist drifts through, thicker further off.
-  - Cost: a frame takes about 30% longer to draw than before, drawn in software (77 ms against 60, 1280x720); 174 drawings (168).
-- **Fifth pass, the people** (the owner, 2026-12-30: "Can you update how the player is displayed? Now they look out of place."). The shore had moved on and
-  they were still the ordinary flat sprite, shaded by a daylight of its own. Now (`assets/glow_actor.gdshader`):
-  - **They have their real shape.** Their sheet is drawn from their own 3D model with no shading in it, as the Ruin's is, but in a kind of its own
-    ("aglow", `PlayerStudio`): plain colours, which way each bit faces, and whether it's skin, hair or cloth. The plants' light wraps round them.
-  - **They shine like everything else,** by the same rule: fine strands in the hair and threads in the cloth, brightest where they turn away from us, in
-    their own colours, dark while they walk and lighting up once they've stood still. The face is only softly lit; nothing is drawn on it.
-  - **Animals** have no such sheet: how round they are is worked out from their outline. They get the light, a little fur, and glowing white patches.
-  - Tried and dropped: a net of veins (giraffe), strong threads (wood grain). Cost: none that shows (65 ms a frame both ways, 1280x720 in software).
-- **Which style for people? (open)** The owner, 2026-12-30: "the current design is too wooden/drab for the light around them", and asked for some different
-  styles to choose from. Six mocked up on the shore itself (`docs/worlds/shots/nocthollow/styles_still.jpg`, `styles_walk.jpg`): **A** black light, **B** lit
-  from inside, **C** petals, **D** moonlit, **E** edges only, **F** night sky. Each is a whole `glow_actor.gdshader`, kept as text in
-  `gates-of-elyra/tools/nightlight/styles/`. Suggested: A. Nothing is chosen, and the shore still has the fifth pass's.
-- **Second round (open).** The owner on those six: "I'm not sold on any of these ... the black light is somewhat in the right direction maybe? ... I don't
-  think I want the player glowing quite as much." What was found: orange under teal light alone goes brown (that was the drabness), and people were drawn at two
-  sheet pixels a game pixel, so on a phone they were a blur beside sharp plants. The second round (`styles2_still.jpg`, `styles2_walk.jpg`,
-  `styles2_before_after.jpg`) draws them at six, with clean colour, violet shade, a thin edge of the plants' light, no halo, and moss over their feet: **A** just
-  that, **B** hems that light up when still, **C** mushroom spots, **D** teal light one side and pink the other. Suggested: A, perhaps with B's hems. Kept as
-  text in `tools/nightlight/styles/` (`two_*.txt`, and `try_styles.txt`, which takes the pictures). To work out if chosen: a finer sheet's cost (three or
-  four sheet pixels would do on a phone; a full sheet at four is wider than some graphics chips allow, so it has to fold), and finer animals too.
-- **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
+**What happens there** (settled; the owner: "I like the interaction now"):
+- **Everything alive has its own light,** and it comes and goes as slowly as breath. Nothing switches, and nothing leaves a trail.
+- **Whoever walks carries a pool of darkness:** all dark to 105 px round them, gone by 230. What lives in it puts its light out, and plants shut and sink as they
+  come near. Further off everything shines on. **Friends count too**, each with their own pool. Animals bring no dark; plants only shut right by them.
+- **Stop, and the pool closes in** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter than anywhere, which is
+  how the world teaches its secret.
+- **Creatures** flinch, put their lights out and make off, and drift nearer to somebody who has long been still. Where they go is the server's (ambient pals: the
+  spec's `shy` block, `Server.AmbientPals`); how they look about it is each client's (`GlowCreature`).
+- **Touching a bloom** still sets it ablaze, in the dark too, and its neighbours answer.
+
+**How it's drawn:**
+- **The light:** `GlowCalm` (pure, tested) and its twin `assets/glow_light.gdshaderinc`, from where people are, so nothing is sent.
+- **Plants:** `GlowPlanting` (pure) works out what grows where as you come near, a 256 px square a frame, by region (the spec's `grows`); every strip of 11 px is one
+  drawing, so people walk among them (`GlowWood`). By somebody's feet, and just in front of them, plants stay low, so you can always be seen.
+- **Trees, growths, props and creatures** are pictures too: `things.png`, named in the spec's art block (`pictures`, a tree kind's `picture`).
+- **Everything has a shape:** beside each picture is one saying which way each bit of it faces, and `falls_on` lights it by whatever shines round it.
+- **Ground and lake:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
+- **People, style A, "lit, not glowing"** (`assets/glow_actor.gdshader`): their own 3D model drawn with no shading ("aglow", `PlayerStudio`) and lit by what grows round
+  them, with clean colour, violet shade, a thin edge of the plants' light and moss over their feet. They are drawn finer than elsewhere, or they blurred beside the plants.
+  The styles tried and turned down are kept as text in `tools/nightlight/styles/` (`styles*_still.jpg`).
+- **Insects** a net catches are made of light there (`WingView.glowing`) and keep to the same rule.
+- **The way home** is an arch grown out of the ground (`tools/nightlight/portal.py`).
+- **Cost:** about the same script time a frame as Dozewood (3.6 ms on the test machine); about 125 drawings.
+
+**Making the pictures:** `gates-of-elyra/tools/nightlight/`: `night.py` (the first plants), `wild.py` (the rest of the world's), `life.py` (creatures), `pieces.py` with
+`pieces_list.py` (bakes them all), `pack.py` (lays out the sheets in `assets/sprites/glow/` and `data/nh_glow.json`). After packing again, run `tools/gen_cover.py`.
+
+**Tests:** `test_glow_calm`, `smoke_nocthollow` (run it with `--fixed-fps 60`), `smoke_nocthollow_living`; look with `tests/shot_nocthollow.gd`.
+
+**Still pixel art there:** item icons, your companion's portrait, what people carry, and whatever they plant or hang.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
 
