@@ -12,8 +12,8 @@ extends RefCounted
 const WAIT := 0.5          # still this long before anything happens
 const RISE := 4.5          # seconds for the light to come back
 const FALL := 0.5          # and to go out: at once, nearly
-const POOL := 125.0        # how far the darkness round somebody walking reaches, px...
-const POOL_IN := 45.0      # ...and how far it's whole
+const POOL := 230.0        # how far the darkness round somebody walking reaches, px...
+const POOL_IN := 105.0      # ...and how far it's whole
 const USUAL := 0.45         # how bright it is where nobody is, of 1: round somebody long still
 const NEAR := 170.0        # how far their stillness brightens it (a bell-shaped falling off)
 const FLAT := 0.72         # the ground is seen aslant: a step up the screen is further than it looks

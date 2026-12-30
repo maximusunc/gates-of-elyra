@@ -17,11 +17,11 @@ static func run_all() -> int:
 		at.x += 80.0 * DT
 		c.walk(1, at, DT)
 	var lit := func(where: Vector2) -> float: return GlowCalm.level_at(where, c.people())
-	ok.call("walking: dark at your feet and round you", lit.call(at) < 0.01 and lit.call(at + Vector2(40, 0)) < 0.01)
-	ok.call("...and as bright as ever further off", absf(lit.call(at + Vector2(130, 0)) - GlowCalm.USUAL) < 0.02 and absf(lit.call(at + Vector2(0, 95)) - GlowCalm.USUAL) < 0.02)
+	ok.call("walking: dark at your feet and round you", lit.call(at) < 0.01 and lit.call(at + Vector2(100, 0)) < 0.01)
+	ok.call("...and as bright as ever further off", absf(lit.call(at + Vector2(235, 0)) - GlowCalm.USUAL) < 0.02 and absf(lit.call(at + Vector2(0, 170)) - GlowCalm.USUAL) < 0.02)
 	# you stop: the darkness closes in on you, and then it's brighter than anywhere
 	_stand(c, 1, at, 2.7)
-	ok.call("you stop: light again near by (%.2f) before at your feet (%.2f)" % [lit.call(at + Vector2(80, 0)), lit.call(at)], lit.call(at + Vector2(80, 0)) > 0.4 and lit.call(at) < 0.2)
+	ok.call("you stop: light again near by (%.2f) before at your feet (%.2f)" % [lit.call(at + Vector2(130, 0)), lit.call(at)], lit.call(at + Vector2(130, 0)) > 0.4 and lit.call(at) < 0.2)
 	_stand(c, 1, at, 3.3)
 	ok.call("six seconds on: brightest where you are", lit.call(at) > 0.95 and lit.call(at) > lit.call(at + Vector2(200, 0)) + 0.1)
 	# ...and out again at once when you set off

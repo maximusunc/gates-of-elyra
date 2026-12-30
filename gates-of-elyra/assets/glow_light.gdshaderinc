@@ -24,7 +24,7 @@ float still_at(vec2 at) {
 		d.y /= FLAT;
 		float r2 = dot(d, d);
 		float stir = 1.0 - smoothstep(0.0, 1.0, dials[i].z);
-		lit *= 1.0 - smoothstep(0.0, 0.15, stir) * (1.0 - smoothstep(45.0 * stir, 125.0 * stir + 0.01, sqrt(r2)));
+		lit *= 1.0 - smoothstep(0.0, 0.15, stir) * (1.0 - smoothstep(105.0 * stir, 230.0 * stir + 0.01, sqrt(r2)));
 		calm = max(calm, (1.0 - stir) * exp(-r2 / 57800.0));
 	}
 	return lit * mix(0.45, 1.0, calm);

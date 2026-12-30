@@ -120,7 +120,7 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
   - The drifting lights a net catches keep to the same rule.
 - **Third pass, how it is now** (the owner, 2026-12-30: "I want smaller patches of darkness around the player when moving instead of the whole screen
   going dark, and you could still see light fauna further away."):
-  - **Whoever walks carries a pool of darkness** (whole to 45 px, gone by 125): what lives in it goes dark and shuts; further off everything shines on,
+  - **Whoever walks carries a pool of darkness** (whole to 105 px, gone by 230: twice as wide as first tried, the owner: "maybe 100% bigger"): what lives in it goes dark and shuts; further off everything shines on,
     a little under half as bright as it can be. Each friend has their own pool. Animals bring none; plants only shut right by them.
   - **Stop, and the pool closes in on you** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter
     than anywhere, so being still is still worth it.
