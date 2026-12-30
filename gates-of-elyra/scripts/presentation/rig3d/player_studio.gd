@@ -22,6 +22,8 @@ extends Node
 ## A PILLOW sheet ("pillow": Dozewood) is a stuffed doll: the same person plumped up, every part a small cushion, and a second half like a
 ## lit sheet's for the world's lamps to light.
 ##
+## An AGLOW sheet ("aglow": Nocthollow) is a lit sheet that also says which bits are skin, hair and cloth (assets/glow_actor.gdshader).
+##
 ## A viewport (an offscreen picture) draws only when asked to. Godot draws the ones inside another first, and the rest in the
 ## order they were made; the strip is made before any sheet, so a whole shot is done within the frame that asked for it and
 ## nothing is ever read back to the CPU.
@@ -44,6 +46,9 @@ const STAMP_INKS := 12                                    # how many colours the
 const ROBOT_FRONT := 94.0                                 # how far a robot's flat screens stand from the middle of its head
 const EYE_SHAPES := 24                                    # the eyes' first shape: four stamps before them, six shapes each
 const STAMP_CELL := 8                                     # room for one stamp's pixels, in the picture of them all
+
+const SKIN := ["skin", "hand", "ear", "ear_in", "bare", "blush_l", "blush_r", "nose", "mouth", "eye_l", "eye_r", "dark", "mask"]
+const HAIR := ["hair", "knot", "beard", "tuft"]
 
 const LINE := Color("#33251f")
 const INK := Color("#141014")
@@ -91,6 +96,7 @@ var _rim_arm := 6                    # ...and how long the arm is
 var _sewn: Array = []                # which parts are sewn to which: everyone's, and a robot's, whose screen has a line round it
 var _pixel_now := -1
 var _stuffed := false                # plumped up, for a pillow sheet
+var _told := false                   # ...and whether they say what they are made of ("aglow" sheets)
 var _part_of := {}                   # each coat's part
 var _dressed_for: Ink
 var _bodied_for: Ink
@@ -105,6 +111,7 @@ class Ink extends RefCounted:
 	var lit := false
 	var paper := false
 	var pillow := false
+	var aglow := false
 	var head_k := 1.0
 	var high_k := 1.0
 	var fill := PackedVector4Array()
@@ -203,7 +210,8 @@ static func pixel_colours(look: Dictionary) -> Dictionary:
 func ink(look: Dictionary, style_name: String) -> Ink:
 	var k := Ink.new()
 	k.look = look
-	k.lit = style_name == "lit"
+	k.aglow = style_name == "aglow"
+	k.lit = style_name == "lit" or k.aglow
 	k.paper = style_name == "paper"
 	k.pillow = style_name == "pillow"
 	if k.lit or k.paper:
@@ -223,7 +231,8 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 		_smooth_ink(k)
 	if k.lit:      # the world's own light shades them
 		k.style = k.style.duplicate()
-		k.style["line"] = true      # only a fine seam where one part stands clear of another, in its own colour, deeper
+		# only a fine seam where one part stands clear of another, in its own colour, deeper
+		k.style["line"] = not k.aglow      # (nor that, where they shine)
 		k.style["lw"] = 0.6
 		k.style["tint"] = 0.5
 		for i in _names.size():
@@ -638,6 +647,11 @@ func _wear(k: Ink) -> void:
 		_stuffed = k.pillow
 		for m in _coats:
 			m.set_shader_parameter("puff", float(_live["stuffing"].get(_part_of[m], _live["stuffing"]["all"])) if k.pillow else 0.0)
+	if k.aglow != _told:
+		_told = k.aglow
+		for m in _coats:
+			var part := String(_part_of[m])
+			m.set_shader_parameter("made_of", -1.0 if not k.aglow else 0.0 if part in SKIN else 0.5 if part in HAIR else 1.0)
 	_paint.set_shader_parameter("takes", k.takes)
 	_paint.set_shader_parameter("sewn", _sewn[1 if k.look["kind"] == "robot" else 0])
 	_paint.set_shader_parameter("fill", k.fill)

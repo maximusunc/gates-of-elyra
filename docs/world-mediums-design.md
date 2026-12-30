@@ -133,8 +133,15 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
   - **Finer:** the moss is baked at 4 texels a game px (was 2) and only its tips catch the light; the creatures at about 3 (was about 2). The lake's
     edge is smooth, with a thread of light where it laps.
   - **Air:** one drawing over everything (`glow_air.gdshader`): light spills into it, and a low mist drifts through, thicker further off.
-  - **You and your companion** are lit at the edges by what shines on that side.
   - Cost: a frame takes about 30% longer to draw than before, drawn in software (77 ms against 60, 1280x720); 174 drawings (168).
+- **Fifth pass, the people** (the owner, 2026-12-30: "Can you update how the player is displayed? Now they look out of place."). The shore had moved on and
+  they were still the ordinary flat sprite, shaded by a daylight of its own. Now (`assets/glow_actor.gdshader`):
+  - **They have their real shape.** Their sheet is drawn from their own 3D model with no shading in it, as the Ruin's is, but in a kind of its own
+    ("aglow", `PlayerStudio`): plain colours, which way each bit faces, and whether it's skin, hair or cloth. The plants' light wraps round them.
+  - **They shine like everything else,** by the same rule: fine strands in the hair and threads in the cloth, brightest where they turn away from us, in
+    their own colours, dark while they walk and lighting up once they've stood still. The face is only softly lit; nothing is drawn on it.
+  - **Animals** have no such sheet: how round they are is worked out from their outline. They get the light, a little fur, and glowing white patches.
+  - Tried and dropped: a net of veins (giraffe), strong threads (wood grain). Cost: none that shows (65 ms a frame both ways, 1280x720 in software).
 - **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")

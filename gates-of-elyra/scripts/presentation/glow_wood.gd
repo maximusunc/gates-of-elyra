@@ -276,7 +276,7 @@ func _look_who() -> void:
 		if n != null:
 			_alive.append(n)
 			if n.material == null or n.material is CanvasItemMaterial:
-				n.material = _ground.material_for("walks")
+				n.material = _ground.material_for("people" if n is PlayerView else "walks")
 
 
 func _tell(delta: float, view: Rect2) -> void:

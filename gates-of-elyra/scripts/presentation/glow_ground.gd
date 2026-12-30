@@ -15,7 +15,7 @@ const TEXEL := 8.0
 const STEP := 32.0            # the grid's
 const WHO := 12
 const SHADERS := { "ground": "res://assets/glow_ground.gdshader", "vein": "res://assets/glow_vein.gdshader", "plant": "res://assets/glow_plant.gdshader",
-	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader", "air": "res://assets/glow_air.gdshader" }
+	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "people": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader", "air": "res://assets/glow_air.gdshader" }
 
 var planting: GlowPlanting
 var _map := Rect2()
@@ -61,6 +61,7 @@ func build(bounds: Rect2, data: Dictionary, ways: Array) -> void:
 	_mats["ground"].set_shader_parameter("stuff", load(ART + "ground.png"))
 	_mats["ground"].set_shader_parameter("map", _about.get_texture())
 	_mats["thing"].set_shader_parameter("lights", load(ART + "things_glow.png"))
+	_mats["people"].set_shader_parameter("person", true)
 	_mats["thing"].set_shader_parameter("shapes", load(ART + "things_n.png"))
 	_mats["plant"].set_shader_parameter("shapes", load(ART + "plants_n.png"))
 	_mats["ground"].set_shader_parameter("humps", _noise(256, 7, 0.022, true))

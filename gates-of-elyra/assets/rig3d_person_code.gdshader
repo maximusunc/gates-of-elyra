@@ -18,9 +18,11 @@ uniform float shines = 0.0;                // hair
 uniform float limb = 0.0;
 uniform float hidden = 0.0;                // the model's own eyes, mouth and blush: the smooth styles draw theirs
 uniform float puff = 0.0;                  // stuffed ("pillow" sheets): how far out from itself it's plumped, in units
+uniform float made_of = -1.0;             // ("aglow" sheets) what it is: 0 skin, 0.5 hair, 1 cloth
 uniform float room = 1.0;                  // how wide a picture is: five stand side by side, and a long tail mustn't reach into the next
 // A second camera, seeing layer 2 as well, asks something else of the same people at the same moment: which way each texel FACES
-// (right, up, toward us: 0.3 + 0.7 each), for a world that lights them itself (PlayerStudio's "lit" sheets).
+// (right, up, toward us: 0.3 + 0.7 each), for a world that lights them itself (PlayerStudio's "lit" sheets). An "aglow" sheet has what it's made
+// of in place of how far it faces us, which the other two say anyway.
 varying float toward;
 varying float aside;
 
@@ -37,7 +39,7 @@ void fragment() {
 	}
 	vec3 n = normalize(NORMAL);
 	if ((CAMERA_VISIBLE_LAYERS & 2u) != 0u) {
-		ALBEDO = vec3(0.3) + 0.7 * (n * 0.5 + 0.5);
+		ALBEDO = vec3(0.3) + 0.7 * vec3(n.xy * 0.5 + 0.5, made_of < 0.0 ? n.z * 0.5 + 0.5 : made_of);
 	} else {
 	float shaded = n.x * light_far.x - n.y * light_far.y > shade_from ? 1.0 : 0.0;
 	float special = 0.0;
