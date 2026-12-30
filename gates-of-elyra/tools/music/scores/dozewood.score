@@ -1,35 +1,75 @@
-# Dozewood: a drowsy forest at a long lilac dusk, everything at half speed. A lullaby in 3/4.
-# Ab major, 54 bpm. Slow strings, a harp turning over, a music-box lullaby.
+# Dozewood: a wood made of pillows on one enormous duvet, at a long lilac dusk, everything at half speed.
+# A lullaby falling asleep as it plays, off a worn-out tape. Somebody turns the key of an old music box; it plays a cradle song through; the
+# people round the fire hum it back; they dream a second tune over it; then one after another they nod off, and the box carries on alone,
+# missing teeth, slower and slower, and stops before its last note. That note falls out as the track comes round, and the key is turned again.
+# Ab major, 3/4, about 56. The tune is a rock (Eb F C) and each phrase ends in a drop, a head nodding: Bb down to Eb, C down to Ab.
+# The Db tooth has broken off (a soft tup where it should be); the hummers know the tune and put it in.
+# The timing is the kit's: the verses here aren't in `play`, it plays them itself (turn one two dream nod), slowing at every phrase end.
+# [clock] is only how long the loop is.
 
 title Dozewood
-tempo 54
+tempo 56
 beats 3
 steps 2        # 6 steps a bar
 seed  97
+human 0.018
+room  parlour rt=1.1 tone=3000 early=0.3 wet=0.35 seed=86      # little of it, and a room (seed) that doesn't favour some teeth over others
+master tape=1.1 lp=5500 bed=-34.5
 
-voice str   kind=strings   octave=4  gain=0.46  reverb=0.65
-voice bass  kind=bass      octave=2  gain=0.26  reverb=0.2
-voice harp  kind=harp      octave=3  gain=0.20  pan=-0.25 reverb=0.5
-voice cel   kind=musicbox  octave=5  gain=0.30  pan=0.2   reverb=0.6
+voice box   kind=tiredbox  level=-18.5 pan=0.12  reverb=0.35       # the tune
+voice comb  kind=tiredbox  level=-26   pan=0.22  reverb=0.35       # its lower teeth, in the tune's gaps
+voice hum   kind=hums      level=-18   pan=-0.12 reverb=0.3  singers=3
+voice hum2  kind=hums      level=-22.5 pan=-0.38 reverb=0.3  singers=2
+voice last  kind=hums      level=-25   pan=-0.2  reverb=0.3  singers=1  sleepy=1.2     # the last one awake
+voice felt  kind=quilted   level=-22.5 pan=-0.05 reverb=0.3  lp=1500
+voice yarn  kind=yarn      level=-22  pan=0.35  reverb=0.35
+voice gap   kind=gap       level=-35   pan=0.12  reverb=0.3 note=63
+voice key   kind=turnkey   level=-28   pan=0.1   reverb=0.3 note=63
+voice sigh  kind=sigh      level=-37   pan=-0.45 reverb=0.3 note=63
 
-[intro]
-chords | Ab | Fm7 | Db | Eb |
-str    | * - - - - - |
-bass   | 1 - - - - - |
-harp   | 1 . 2 . 3 . |
+[turn]
+chords | Ab | Ab |
+box    | Ab4? - - - - - | . . . . . . |
+key    | . . . . x - | . x - . x - |
 
-[a]
-chords | Ab | Fm7 | Db | Eb | Ab | Fm7 | Bbm7 | Eb |
-str    | * - - - - - |
-bass   | 1 - - - - - |
-harp   | 1 . 2 . 3 . |
-cel    | C5 - - Eb5 - - | Ab5 - - - - - | F5 - - Ab5 - - | G5 - - - - - | C5 - - Eb5 - - | Ab5 - - C6 - - | Bb5 - - Ab5 - F5 | G5 - - - - - |
+# the box by itself; a piano under a blanket comes in as it answers
+[one]
+chords | Ab | Cm7/G | Bbm7/F | Eb7 | Ab | Ab/C | Db Eb | Ab |
+box    | Eb5 - - F5 C5 - | Eb5 - - F5 C5 - | Bb4 - C5 . C5 - | Bb4 - Eb4 - - - | Eb5 - - F5 C5 - | Eb5 - - F5 Ab5 - | F5 - Eb5 C5 Bb4 - | C5 - Ab4 - - - |
+comb   | . . Ab4 - - Eb4 | . . G4 - - Eb4 | . . . . . F4 | . . . . . . | . . Ab4 - - Eb4 | . . Ab4 - - . | . . . . . . | . . . . . . |
+gap    | . . . . . . | . . . . . . | . . . x . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+felt   | . . . . . . | . . . . . . | . . . . . . | . . . . G3+Db4 - | Ab2 - - - - - | C3 - - - - - | Db3 - - Eb3 - - | Ab2 - - - Eb3+C4 - |
 
-[b]
-chords | Db | Eb | Cm7 | Fm7 | Db | Eb | Ab | Ab |
-str    | * - - - - - |
-bass   | 1 - - - - - |
-harp   | 1 . 2 . 3 . |
-cel    | Ab5 - - F5 - - | G5 - - Eb5 - - | Eb5 - - G5 - - | C5 - - - - - | Db5 - - F5 - - | Bb5 - - G5 - - | Ab5 - - - - - | . . . . . . |
+# the people hum it; the box only answers
+[two]
+chords | Ab | Cm7/G | Bbm7/F | Eb7 | Ab | Ab/C | Db Eb | Ab |
+hum    | Eb4 - - F4 C4 - | Eb4 - - F4 C4 - | Bb3 - C4 Db4 C4 - | Bb3 - Bb3>Eb3 - - - | Eb4 - F4 Eb4 C4 - | Eb4 - - F4 F4>Ab4 - | F4 - Eb4 C4 Bb3 - | C4 - C4>Ab3 - - - |
+hum2   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | C4 - - - Ab3 - | C4 - - Db4 Eb4 - | Db4 - C4 Ab3 G3 - | Ab3 - Ab3>Eb3 - - - |
+box    | . . . . . . | . . . . . . | . . . . . . | . . . Eb5 F5 Bb4 | . . . . . . | . . . . . . | . . . . . . | . . . Eb5 F5 C5 |
+felt   | Ab2 - - Eb3+Ab3 - - | G2 - - Eb3+Bb3 - - | F2 - - Db3+Ab3 - - | Eb2 - - - Db3+G3 - | Ab2 - - Eb3+Ab3 - - | C3 - - Ab3 - - | Db3 - - Eb3 - - | Ab2 - - - Eb3 - |
 
-play intro a b a
+# the dream: the box floats a second tune over them, then they take it and it goes highest
+[dream]
+level  | felt=-2
+chords | Dbmaj9 | Ab/C | Bbm7 | Eb7 | Dbmaj9 | Cm7 Fm7 | Bbm7 Eb7 | Ab |
+box    | F5 - - - Eb5 C5 | Eb5 - - - C5 Ab4 | Bb4 - C5 - F5 - | Eb5 - Bb4 - - - | . . C6? - - - | . . . Ab5 Bb5 Ab5 | . . . . . . | . . . . F5 C5 |
+hum    | . . F3 - Ab3 - | C4 - - - - - | Bb3 - Ab3 - Db4 - | Bb3 - G3 - - - | F4 - - - Eb4 C4 | Eb4 - - Ab4 Bb4 Ab4 | F4 - Eb4 C4 Bb3 - | C4 - C4>Ab3 - - - |
+hum2   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | Ab3 - - - C4 Ab3 | G3 - - C4 - - | Db4 - C4 Ab3 G3 - | Ab3 - Ab3>Eb3 - - - |
+yarn   | . Ab3 C4 Ab3 . . | . Ab3 Eb4 Ab3 . . | . F3 . Ab3 . Db4 | . . . Bb3 Db4 G4 | . Ab3 C4 Ab3 . . | . G3 Bb3 . C4 . | . F3 . . G3 . | . Eb3 . Ab3 . . |
+felt   | Db2+Db3 - - - - - | C2+C3 - - - - - | Bb2 - - - - - | Eb2 - - - - - | Db2+Db3 - - - - - | C3 - - F2 - - | Bb2 - - Eb2 - - | Ab2 - - - - - |
+
+# they've nodded off: one of them gets two bars in, wakes to drop the note the box missed, and is gone
+[nod]
+level  | box=1
+chords | Ab | Cm7/G | Bbm7/F | Eb7 | Ab | Ab/C | Db Eb | Ab |
+box    | Eb5 - - F5 C5 - | Eb5 - - . C5 - | Bb4 - C5 . C5 - | Bb4 - . . . . | Eb5 - - F5 . . | Eb5 - - . Ab5 - | F5 - . C5 Bb4 - | C5 - - - - - |
+comb   | . . Ab4 - - Eb4 | . . G4 - - . | . . . . . . | . . . . . . | . . Ab4 - - Eb4 | . . . . . . | . . . . . . | . . . . . . |
+gap    | . . . . . . | . . . x . . | . . . x . . | . . . . . . | . . . . x . | . . . x . . | . . x . . . | . . x . . . |
+last   | Eb4 - - F4 C4 - | Eb4? - - - - - | . . . . . . | . . Eb3 - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+sigh   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . x - - | . . . . . . | . . . . . . | . . . . . . |
+felt   | Ab2 - - - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+
+[clock]
+chords | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | Ab | 
+
+play clock clock

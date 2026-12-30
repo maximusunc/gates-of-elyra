@@ -1,46 +1,103 @@
-# The Bazaar: a sun-baked souk under strung lights. Warm, a little exotic, never busy.
-# D dorian, 84 bpm. A low drone, a soft hand drum like a slow heartbeat, an oud picking, a reed singing.
+# The Bazaar: a market band that has played this corner for years. The tune is a seller's cry (three calls and a fall: A A Bb A,
+# G F# G A), passed round the way the wares are: the oud has it, the clarinet answers, then both play it at once, each in their own way.
+# D throughout, in three lights like the three terraces: hijaz (D Eb F# G) for the cry, a warm G minor when the concertina takes over,
+# and a bright D with a low seventh when the crowd claps along. Then the drum stops, the oud wanders off alone (kits/bazaar.py has what it
+# plays, and every stroke of the drum), and the band picks it up again. At the end
+# they drop out to the drum it began with. Heard from round the corner: a stone lane, never loud.
 
 title The Bazaar
-tempo 84
+tempo 106
 beats 4
-steps 2
-seed  23
+steps 4
+seed  41
+human 0.008
+room  parlour rt=0.75 pre=0.014 tone=3800 early=1.0 wet=0.55
+master bed=-37 lp=12000 width=0.8
 
-voice drone  kind=drone  octave=2  gain=0.30  reverb=0.3
-voice pad    kind=pad    octave=4  gain=0.28  reverb=0.55
-voice drum   kind=drum   octave=2  gain=0.30  reverb=0.2
-voice oud    kind=koto   octave=3  gain=0.26  pan=-0.25 reverb=0.4
-voice reed   kind=reed   octave=5  gain=0.28  pan=0.2   reverb=0.45
+voice oud    kind=oud octave=3 bright=0.6              level=-18  pan=-0.22 reverb=0.35
+voice clar   kind=clarinet            level=-18.5 pan=0.24  reverb=0.45 delay=0.1   # a hair behind the beat
+voice box    kind=concertina          level=-20  pan=0.05  reverb=0.4  attack=0.03
+voice pump   kind=concertina octave=4 level=-28  pan=0.05  reverb=0.4  attack=0.02 lead=1   # its left hand: short chords
+voice drone  kind=concertina          level=-31  pan=0.05  reverb=0.5  attack=0.5 bellows=0.6
+voice bass   kind=gut                 level=-21.5 pan=-0.05 reverb=0.2
+voice doum   kind=doum                level=-23  pan=-0.08 reverb=0.25
+voice tek    kind=tek                 level=-26  pan=-0.10 reverb=0.35
+voice clap   kind=clap                level=-28  spread=0.5 reverb=0.7
+voice zill   kind=zill  note=55       level=-35  pan=0.4   reverb=0.6
+voice cry    kind=seller              level=-33  pan=0.7   reverb=1.6
 
+# The drum, somebody calling far off, then the oud's riff.
 [intro]
-chords | Dm | C | Dm | G |
-drone  | D2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-drum   | D2 . . . . . A1 . |
-oud    | 1 . 3 2 . 1 . 3 |
+chords | D | D | D | D |
+cry    | . . . . . . . . . . . . . . . . | . . A3 - - A3 - - Bb3 - A3 - - G3 - G3>F#3 | - - - - . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+oud    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . A2? C3? | D3 - - A3 - D3 F#3 - G3 - A3>F#3 - Eb3 - D3 - | D3 - - A3 - D3 F#3 G3 A3 - G3 F#3 Eb3 - C3 - |
+bass   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | D2 - - - . . A2 - D2 - - - C3 - A2 - | D2 - - - . . A2 - D2 - F#2 - G2 - A2 - |
 
-[a]
-chords | Dm | C | Dm | G | Dm | C | Dm | G |
-drone  | D2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-drum   | D2 . . . . . A1 . |
-oud    | 1 . 3 2 . 1 . 3 |
-reed   | D5 - E5 F5 - - E5 D5 | E5 - - - C5 - - - | A4 - C5 D5 - - F5 E5 | D5 - - - B4 - - - | D5 - E5 F5 - - G5 A5 | G5 - E5 - C5 - - - | D5 - F5 E5 - - D5 C5 | D5 - - - - - . . |
+# The oud has the tune; the clarinet talks in its gaps.
+[a1]
+chords | D | D | D Gm | Cm D | Gm | Cm D | Gm D | D |
+oud    | A3 - - A3 - - Bb3 - Bb3>A3 - - - G3 - F#3 - | G3 - - G3>A3 - - - - . . . . . . . . | A3 - - A3 - - Bb3 - Bb3>C4 - - - Bb3 - A3 - | G3 - A3 G3 F#3 - Eb3 - D3 - - - . . . . | D4 - - D4 - - Eb4 - Eb4>D4 - - - C4 - Bb3 - | C4 - - C4>D4 - - - - . . . . A3 - Bb3 - | C4 - Bb3 A3 - - Bb3 - A3 - G3 F#3 - - G3 - | A3 - G3 F#3 Eb3 - F#3 Eb3 D3 - - - - - . . |
+clar   | . . . . . . . . . . . . . . . . | . . . . . . . . D5 - C5 D5 Bb4 C5 A4 - | - - . . . . . . . . . . . . . . | . . . . . . . . . . A4? Bb4? C5 - D5 - | - - - . . . . . . . . . . . . . | . . . . . . . . F#5 - Eb5 D5 C5 - D5 - | - - . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+box    | . . . . . . . . . . . . . . . . | % | % | % | % | % | % | . . . . . . . . . . A4 - Bb4 - C5 - |
+pump   | . . . . . . . . . . . . . . . . | % | % | % | . . * . . . * . . . . . * . . . | % | % | % |
+bass   | D2 - - - . . A2 - D2 - - - C3 - A2 - | D2 - - - . . A2 - D2 - F#2 - G2 - A2 - | D2 - - - . . A2 - G2 - - - Bb2 - A2 - | C3 - - - G2 - C3 - D2 - - - A2 - F#2 - | G2 - - - . . D3 - G2 - - - A2 - Bb2 - | C3 - - - . . G2 - D2 - - - D3 - C3 - | G2 - - - Bb2 - G2 - D2 - - - F#2 - A2 - | A2 - - - Eb3 - C3 - D3 - - - D2 - - - |
+zill   | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | % | % | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | % | % |
+level  | oud=1.5 pump=-1
 
+# The second half again, both at once: the clarinet sings it, the oud plays it with everything in between.
+[a2]
+chords | Gm | Cm D | Gm D | D |
+clar   | D5 - - D5 - - Eb5 - D5 - - - C5 - Bb4 - | C5 - - C5>D5 - - - - - - . . A4 - Bb4 - | C5 - Bb4 A4 - - Bb4 - A4 - G4 F#4 - - G4 - | A4 - G4 F#4 Eb4 - F#4 Eb4 D4 - - - - - . . |
+oud    | D4 D4? . D4 - C4 Eb4 - D4 Eb4 D4 - C4 D4 Bb3 - | C4 - Bb3 D4 - - D4? D4? D4 C4 Bb3 C4 A3 - Bb3 - | C4 D4 Bb3 A3 - G3 Bb3 - A3 Bb3 G3 F#3 - Eb3 G3 - | A3 Bb3 G3 F#3 Eb3 - F#3 Eb3 D3 - D3? A2? D3 - . . |
+box    | D5 - - - . . . . . . . . . . . . | . . . . . . . . . F#4 G4 A4 . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . A4 - A4 - A4 - |
+pump   | . . * . . . * . . . . . * . . . |
+bass   | G2 - - - . . D3 - G2 - - - A2 - Bb2 - | C3 - - - . . G2 - D2 - - - D3 - C3 - | G2 - - - Bb2 - G2 - D2 - - - F#2 - A2 - | A2 - - - Eb3 - C3 - D3 - - - . . . . |
+zill   | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . x . . . | . . . . . . . . . . . . . . . . | % |
+level  | oud=-2.5 box=-2
+
+# The shady side: G minor, long notes, the concertina's tune with the clarinet low beneath it; halfway, the oud starts to pick.
 [b]
-chords | Fmaj7 | C | Am7 | Dm | Fmaj7 | C | G | Dm |
-drone  | D2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-drum   | D2 . . . . . A1 . |
-oud    | 1 . 2 . 3 . 2 . |
-reed   | A5 - - G5 F5 - - - | E5 - - D5 C5 - - - | E5 - - D5 C5 - A4 - | D5 - - - - - . . | C6 - - A5 G5 - F5 - | G5 - - E5 C5 - - - | B4 - D5 - G5 - F5 E5 | D5 - - - - - . . |
+chords | Gm | Gm Bb | Cm | Cm F | Bb | Eb Cm | Am7b5 D | Cm D |
+box    | Bb4 - - - - - A4 - G4 - - - - - A4 - | Bb4 - - C5 - - Bb4 - D5 - - - - - . . | Eb5 - - - - - D5 - C5 - - - - - D5 - | Eb5 - D5 C5 - - Bb4 - A4 - - - - - . . | Bb4 - - - - - C5 - D5 - - - - - F5 - | Eb5 - - D5 - - C5 - Bb4 - - - A4 - G4 - | A4 - - Bb4 - - C5 - Bb4 - A4 - G4 - F#4 - | G4 - - F#4 - - Eb4 - D4 - - - - - . . |
+clar   | D4 - - - - - - - Bb3 - C4 - D4 - - - | G3 - - - - - - - . . F4 Eb4 D4 - Bb3 - | C4 - - - - - - - G4 - - - F4 - - - | Eb4 - - - - - - - . C4 D4 Eb4 F4 - Eb4 - | D4 - - - - - - - F4 - - - - - D4 - | G4 - - - - - - - Eb4 - - - - - . . | Eb4 - - - - - - - D4 - - - C4 - - - | Eb4 - - - C4 - - - . . A4 - B4 - C5 - |
+oud    | . . . . D3+Bb3 - - . . . . . D3+G3 - . . | . . . . D3+Bb3 - - . . . F3+Bb3 - - . . . | . . . . Eb3+G3 - - . . . . . Eb3+C4 - . . | . . . . Eb3+G3 - - . . . F3+C4 - - . . . | D4 D4? D4? D4 D4? D4? F4 F4? F4 F4? F4? F4 F4? F4? D4 D4? | Bb3 Bb3? Bb3? Bb3 Bb3? Bb3? C4 C4? G3 G3? G3? G3 G3? G3? Eb3 Eb3? | C4 C4? C4? C4 C4? C4? Eb4 Eb4? D4 D4? C4 C4? Bb3 Bb3? A3 A3? | Eb4 - - C4 - - G3 - F#3 - - - . . . . |
+bass   | G2 - - - - - D3 - G2 - - - - - A2 - | Bb2 - - - - - G2 - Bb2 - - - - - D3 - | C3 - - - - - G2 - C3 - - - - - G2 - | C3 - - - - - G2 - F2 - - - A2 - C3 - | Bb2 - - - - - F2 - Bb2 - - - - - D3 - | Eb3 - - - - - Bb2 - C3 - - - - - G2 - | A2 - - - - - Eb3 - D3 - - - C3 - A2 - | C3 - - - - - G2 - D2 - - - . . . . |
+level  | clar=-5 oud=-6 bass=-1
 
+# Out in the sun: the same cry with its third lifted. The clarinet calls, everybody answers, the crowd claps.
 [c]
-chords | Dm | C | G | Dm |
-drone  | D2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-drum   | D2 . . . . . . . |
-oud    | 1 . . . 3 . . . |
+chords | D | C G | D | G D | D | C D | C G | C D |
+clar   | D5 - - D5 - - E5 - F#5 - - - E5 - D5 - | . . . . . . . . . . . . . . . . | D5 - - D5 - - E5 - F#5 - - - G5 - G5>A5 - | - - . . . . . . . . . . . . . . | A5 - - A5 - - B5 - A5 - - - G5 - F#5 - | G5 - - G5>A5 - - - - - - . . . . . . | G5 - F#5 E5 - - F#5 - E5 - D5 C5 - - D5 - | E5 - D5 C5 B4 - C5 - D5 - - - . . . . |
+box    | . . . . . . . . . . . . . . . . | E5 - - D5 - - C5 - B4 - A4 - . . . . | . . . . . . . . . . . . . . . . | G4 - F#4 E4 - - F#4 - E4 - D4 - . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . D5 - C5 B4 A4 - B4 - | E5 - D5 C5 - - D5 - C5 - B4 A4 - - B4 - | C5 - B4 A4 G4 - G4 - A4 - - - . . . . |
+oud    | D3 - - D3 - - A3 - D4 - - - A3 - - - | E4 - D4 D4 - - C4 - B3 C4 A3 - . . . . | D3 - - D3 - - A3 - D4 - - - A3 - - - | G4 - F#4 E4 - - F#4 - E4 F#4 D4 - . . . . | D3 - - D3 - - A3 - D4 - - - B3 - A3 - | G3 - - A3 - - - - D4 E4 C4 B3 A3 - B3 - | C4 - B3 G3 - - A3 - G3 - F#3 E3 - - F#3 - | G3 - F#3 E3 D3 - E3 - D3+A3 - - - - - . . |
+pump   | . . * . . . * . . . * . . . * . | . . . . . . . . . . . . . . . . | . . * . . . * . . . * . . . * . | . . . . . . . . . . . . . . . . | . . * . . . * . . . * . . . * . | . . . . . . . . . . . . . . . . | % | % |
+bass   | D2 - - D2 - - A2 - D3 - - - A2 - F#2 - | C3 - - C3 - - G2 - G2 - - - B2 - A2 - | D2 - - D2 - - A2 - D3 - - - A2 - F#2 - | G2 - - G2 - - B2 - D3 - - - A2 - D2 - | D2 - - D2 - - G2 - D3 - - - B2 - A2 - | C3 - - C3 - - G2 - D3 - - - C3 - B2 - | C3 - - C3 - - A2 - G2 - - - B2 - D3 - | C3 - - C3 - - C3 - D2 - - - . . . . |
+clap   | . . . . x . . . . . . . x . . . | x . . x . . x . . . . . x . . . | . . . . x . . . . . . . x . . . | x . . x . . x . . . . . x . . . | . . . . x . . . . . . . x . x? . | x . . x . . x . . . . . x . . . | . . . . x . . . . . . . x . x? . | x . . x . . x . x! . . . . . . . |
+zill   | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . x . . . . . . . | . . . . . . . . . . . . . . . . | % | . . . . . . . . x . . . . . . . |
+level  | clar=-1 oud=-1
 
-play intro a b c a
+# The drum stops. The oud alone, over two held notes (its music is in the kit).
+[taqsim]
+chords | D5 | D5 | D5 | D5 | D5 | D5 | D5 | D5 |
+drone  | . . . . D3+A3 - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - . . . | D3+A3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - . . . . | D3+A3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - . . . . |
+
+# Everybody. The concertina and the clarinet take turns, then the high phrase in thirds.
+[a3]
+chords | D | D | D Gm | Cm D | Gm | Cm D | Gm D | D |
+box    | A4 - - A4 - - Bb4 - A4 - - - G4 - F#4 - | G4 - - A4 - - - - - - . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . Bb4 A4 G4 - A4 - | Bb4 - - Bb4 - - C5 - Bb4 - - - A4 - G4 - | A4 - - Bb4 - - A4 - F#4 - - - . . . . | C5 - Bb4 A4 - - Bb4 - A4 - G4 F#4 - - G4 - | A4 - G4 F#4 Eb4 - F#4 Eb4 D4 - - - - - . . |
+clar   | . . . . . . . . . . . . . . . . | . . . . . . . . D5 Eb5 D5 C5 Bb4 C5 A4 - | A4 - G4 A4 - - Bb4 - C5 - D5 C5 C5>Bb4 - A4 - | G4 - A4 G4 F#4 - F#4>Eb4 - D4 - - - - - . . | D5 - - D5 - - Eb5 - Eb5>D5 - - - C5 D5 Bb4 - | C5 - - C5>D5 - - - - - - - . A4 - Bb4 - | C5 - Bb4 A4 - G4 Bb4 - Bb4>A4 - G4 F#4 - - G4 - | A4 Bb4 G4 F#4 Eb4 - F#4 Eb4 D4 - - - - - . . |
+oud    | A3 A3? A3 A3 - G3 Bb3 - A3 Bb3 A3 - G3 A3 F#3 - | G3 - F#3 A3 - - A3? A3? A3? A3? A3 - . . . . | A3 - A3 A3 - G3 Bb3 - C4 Bb3 C4 - Bb3 C4 A3 - | G3 - A3 G3 F#3 G3 Eb3 - D3 Eb3 F#3 - . . . . | D4 D4? . D4 - C4 Eb4 - D4 Eb4 D4 - C4 D4 Bb3 - | C4 - Bb3 D4 - - D4? D4? D4 C4 Bb3 C4 A3 - Bb3 - | C4 D4 Bb3 A3 - G3 Bb3 - A3 Bb3 G3 F#3 - Eb3 G3 - | A3 Bb3 G3 F#3 Eb3 - F#3 Eb3 D3 - D3? A2? D3 - . . |
+pump   | . . * . . . * . . . . . * . . . |
+bass   | D2 - - - . . A2 - D2 - - - C3 - A2 - | D2 - - - . . A2 - D2 - F#2 - G2 - A2 - | D2 - - - . . A2 - G2 - - - Bb2 - A2 - | C3 - - - G2 - C3 - D2 - - - A2 - F#2 - | G2 - - - . . D3 - G2 - - - A2 - Bb2 - | C3 - - - . . G2 - D2 - - - D3 - C3 - | G2 - - - Bb2 - G2 - D2 - - - F#2 - A2 - | A2 - - - Eb3 - C3 - D3 - - - D2 - - - |
+zill   | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . x . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . x . . . | . . . . . . . . . . . . . . . . | % |
+level  | oud=-2 box=-1
+
+# The last phrase once more, the oud by itself; the clarinet sighs, the riff goes by, and there's only the drum again.
+[tag]
+chords | Gm D | D | D | D |
+oud    | C4 - Bb3 A3 - - Bb3 - Bb3>A3 - G3 F#3 - - G3 - | A3 - G3 F#3 Eb3 - F#3 Eb3 D3 - - - . . . . | D3 - - A3 - D3 F#3 - G3 - A3>F#3 - Eb3 - D3 - | D3? - - - . . . . . . . . . . . . |
+clar   | . . . . . . . . . . . . . . . . | . . . . . . . . . . A4? - D5? - C5? - | C5>A4? - - - - - - - - - . . . . . . | . . . . . . . . . . . . . . . . |
+bass   | G2 - - - . . G2 - D2 - - - F#2 - A2 - | A2 - - - Eb3 - C3 - D3 - - - . . . . | D2 - - - . . A2 - D2 - - - C3 - A2 - | D2 - - - . . . . . . . . . . . . |
+level  | clar=-1 bass=-1
+
+play intro a1 a2 b c taqsim a3 tag

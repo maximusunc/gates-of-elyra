@@ -1,35 +1,51 @@
-# Home: your own place, where your finds are kept and a friend's companion naps. Gentle and familiar,
-# a little lullaby of coming back. C major, 66 bpm. A music box over a pad and a slow harp.
+# Home: your own place. A glade and a pond, a house you furnish yourself, your finds on their plinths, a fire, a friend's
+# companion asleep by it. So: one person alone at an old upright piano with felt over its hammers, in the next room, in the
+# evening, remembering a tune. It is the Vale's tune (5 | 1 2 3 1 | 6 1 5), slowed to three in a bar. At first the fingers only
+# find the beginning of it ("find"); then it comes; then it comes again with other chords under it; there's a middle; it is
+# picked out alone, with nothing under it; and last it goes down to the left hand while the right answers from above.
+# C major, 3/4, about 68, never quite in time.
+#
+# The notes themselves are in kits/home.py, written the same way as here, because the kit plays them: it leans on the time, rolls
+# the tenths and works the pedal. The chords here say what the pedal holds; `level` and `play` work as they do anywhere.
 
 title Home
-tempo 66
-beats 4
+tempo 68
+beats 3
 steps 2
 seed  191
+human 0.005
+room  parlour rt=0.8 tone=3600 early=0.6
+master bed=-43 lp=8500 width=0.75
 
-voice pad   kind=pad       octave=4  gain=0.46  reverb=0.6
-voice bass  kind=bass      octave=2  gain=0.26  reverb=0.15
-voice harp  kind=harp      octave=4  gain=0.20  pan=-0.25 reverb=0.5
-voice bell  kind=musicbox  octave=5  gain=0.32  pan=0.2   reverb=0.55
+voice tune   kind=felt  level=-18  pan=0.14   reverb=0.34
+voice inner  kind=felt  level=-25  pan=0.02   reverb=0.38
+voice bass   kind=felt  level=-22  pan=-0.16  reverb=0.28
 
-[intro]
-chords | Cmaj7 | Am7 | Fmaj7 | G |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . . 3 . . 2 . |
+[find]
+chords | Cadd9 | Fmaj7/C | Cadd9 | Am7 | G7sus4 |
+level  | tune=-1 inner=-1 bass=-2
 
-[a]
-chords | Cmaj7 | Am7 | Fmaj7 | G | Cmaj7 | Em7 | Fmaj7 | Gsus4 G |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . . 3 . . 2 . |
-bell   | E5 - - - G5 - C6 - | B5 - - - A5 - - - | A5 - - - G5 - F5 - | D5 - - - - - . . | E5 - - - G5 - C6 - | D6 - - - B5 - G5 - | A5 - - - C6 - A5 - | G5 - - - - - . . |
+[theme]
+chords | C | Am7 | Em7/G | Fmaj7 | C/E | Fmaj9 | Dm7 | G7sus4 |
 
-[b]
-chords | Fmaj7 | G | Em7 | Am7 | Fmaj7 | G | Cmaj7 | Cmaj7 |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . . 3 . . 2 . |
-bell   | C6 - - - A5 - - - | B5 - - - G5 - - - | G5 - - - E5 - - - | C5 - - - - - . . | A5 - - - C6 - - - | D6 - - - B5 - - - | C6 - - - - - - - | . . . . . . . . |
+[again]
+chords | Fmaj7 | D7/F# | C/G | E7/G# | Am7 | Em7/G | Dm7/F | G7 | Cadd9 |
+level  | tune=1 bass=1
 
-play intro a b a
+[middle]
+chords | Dm7 | G/B | C | Fmaj7 | D7/F# | C/G | Fm6/Ab | C/G |
+level  | inner=2 bass=1
+
+[alone]
+chords | C5 | C5 | C5 | C5 |
+level  | tune=2
+
+[low]
+chords | C | Am7 | Em7 | Fmaj7 | C/E | Fmaj9 | G7sus4 |
+level  | bass=-3
+
+[rest]
+chords | Am7 | Fmaj7 | Fm6 | Cadd9 | G7sus4 |
+level  | tune=-1 bass=-1
+
+play find theme again middle alone low rest

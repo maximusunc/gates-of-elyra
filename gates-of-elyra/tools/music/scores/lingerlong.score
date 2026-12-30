@@ -1,39 +1,113 @@
-# Lingerlong: a marble plaza in the sky where it is always the same late afternoon, the place everyone
-# meets. Less a tune than a warm hum to sit in: a hazy pad that wavers like warm air over marble, an old
-# electric piano heard from across the square turning slowly through each chord, a soft round bass, and
-# a few high notes now and then like the sun catching the fountain. Major sevenths throughout, lots of
-# room, no drums. D major, 60 bpm. Instruments of its own: haze and epiano.
+# Lingerlong: a candlelit lounge floating in the sky at dusk, where you go to meet people and nobody hurries you. So it's
+# the house trio, late, with two friends sitting in: brushes, double bass and electric piano, a vibraphone and a muted
+# trumpet passing one tune between them. A 32-bar song in D (AABA). The tune climbs A C# E, thinks about it, and comes down
+# late; under it E9 turns into G minor, the one dim light in the room. The bridge climbs by a half step, from Bb to B. Then half
+# a chorus of electric piano, the bass alone with the brushes, and the trumpet takes the tune out over a bass line that
+# slides down F# F E Eb to where it started.
+# On this grid a beat is long-short: its 1st and 3rd steps are swung eighths, and its first three are a triplet.
 
 title Lingerlong
-tempo 60
+tempo 88
 beats 4
-steps 2
-seed  171
+steps 4
+seed  84
+swing 0.65
+human 0.009
+room  club rt=0.9
+master bed=-41
 
-voice hum    kind=haze    octave=4  gain=0.50  reverb=0.6
-voice bass   kind=bass    octave=2  gain=0.22  reverb=0.3
-voice keys   kind=epiano  octave=4  gain=0.34  pan=-0.2  reverb=0.55
-voice bell   kind=epiano  octave=5  gain=0.20  pan=0.25  reverb=0.7
-voice sun    kind=chime   octave=6  gain=0.16  spread=0.6 reverb=0.85
+# The tune lies a little behind the beat, the trumpet more than the vibes.
+voice vib    kind=vibes    level=-18.5 pan=0.22  reverb=0.40 motor=3.7 delay=0.10
+voice tpt    kind=muted    level=-19.5 pan=-0.12 reverb=0.45 delay=0.18 lp=3400
+voice solo   kind=rhodes   level=-17.5 pan=-0.28 reverb=0.30 bark=0.55 delay=0.08 lp=6000
+voice keys   kind=rhodes   level=-26   pan=-0.28 reverb=0.35 bark=0.3  lp=4000 trem=4.4 trem_depth=0.18
+voice bass   kind=upright  level=-20.5  pan=0.05  reverb=0.15 bright=0.26
+voice stir   kind=stir     level=-35.5   pan=0.30  reverb=0.25 delay=-0.5 human=0.004
+voice tap    kind=tap      level=-31   pan=0.36  reverb=0.30
+voice ride   kind=thin_ride level=-35  pan=0.45  reverb=0.30 human=0.006
+voice snap   kind=snapf    level=-35   spread=0.7 reverb=0.60 lp=4000 human=0.016
 
-[a]
-chords | Dmaj7 | Bm9 | Gmaj7 | Em9 | Dmaj7 | F#m7 | Gmaj7 | Asus4 |
-hum    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-keys   | 1 . . 3 . . 2 . |
-sun    | . . . . . . . . | . . . . . . . . | . . . . . . F#6 - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . C#6 - . . |
+# The head. Vibes, bass and brushes; the piano waits a bar before it says anything.
+[a1]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | F#m7 B7b9 | Em9 Eb9 |
+vib    | . . . .  A4? - C#5 -  E5! - - -  - - B4 - | - - - -  - - A#4 -  - - C#5 -  G5! - F#5 - | - - - -  - - - -  - . E5 -  C#5 - D5 - | - - - -  - - B4 -  G#4 - - -  - - - . | . . . .  Bb4? - D5 -  F5! - - -  - - E5 - | - - - -  - - D5 -  A4 - - -  - - . . | . . C#5 -  E5 - A4 -  F#5! - D#5 -  C5 - A4 - | B4 - - -  - - - -  A4? - - -  - - - . |
+keys   | . . . .  . . . .  . . . .  . . . . | . . . .  . . G3+A#3+C#4+E4 -  - - - -  . . . . | . . . .  F#3+A3+C#4+D4 - - -  - - . .  . . . . | . . . .  . . . .  . . F#3+G#3+B3+D4 -  - - . . | F3+A3+Bb3+D4 - - -  - - . .  . . . .  . . E3+A3+Bb3+D4 - | - - - -  . . . .  . . E3+Bb3+D4? -  . . . . | E3+A3+C#4 - - -  . . . .  D#3+A3+C4 - - -  . . . . | D3+G3+B3+F#4 - - -  - - . .  . . Db3+G3+A3+F4 -  - - . . |
+bass   | D2 - - -  - - - .  A2 - - -  - - - - | C#2 - - -  - - - .  F#2 - - -  - - - - | B1 - - -  - - - .  F#2 - - -  F2 - - - | E2 - - -  - - - .  B2 - - -  G#2 - - - | G2 - - -  - - - .  D3 - - -  Db3 - - - | C3 - - -  - - - .  G2 - - -  F2 - - - | F#2 - - -  - - - .  B1 - - -  D#2 - - - | E2 - - -  - - - .  Eb2 - - -  - - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x - - -  . . . .  x - - - | . . . .  x - - -  . . . .  x - x? - |
+level  | keys=-1 vib=-1.5 bass=-1
 
+[a2]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | Em9 A7b9 | D69 G7b9 |
+vib    | . . . .  A4? - C#5 -  E5! - - F#5?  E5 - B4 - | - - - -  - - A#4 -  - - C#5 -  G5! - F#5 - | - - - -  - - - -  - . A5 -  F#5 C#5 D5 - | - - - -  - - B4 -  G#4 - - -  - - - . | . . . .  Bb4? D5 F5 -  A5! - - -  - - G5 - | - - - -  - - E5 -  D5 - A4 -  - - . . | . . G5 -  F#5 - E5 -  C#5 - Bb4 -  A4 - D5 - | - - - -  - - - -  - - - .  . . . . |
+tpt    | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  G4? - B4? - |
+keys   | C#3+F#3+A3+E4 - - -  - - . .  . . . .  . . G3+B3+C#4+E4? - | - - . .  . . G3+A#3+C#4+E4 -  - - . .  . . . . | . . F#3+A3+C#4+D4 -  . . . .  F#3+A3+C#4+D4? - . .  . . . . | . . . .  F#3+G#3+B3+D4 - - -  - - . .  . . F#3+G#3+D4? - | . . . .  F3+A3+Bb3+D4 - . .  . . . .  . . E3+A3+Bb3+D4 - | - - - -  . . . .  . . . .  E3+Bb3+D4 - - . | D3+G3+B3+F#4 - - -  . . . .  G3+Bb3+C#4+F#4 - - -  . . . . | . . F#3+A3+B3+E4 -  - - . .  F3+Ab3+B3+D4 - - -  - . . . |
+bass   | D2 - - -  - - D2? .  A2 - - -  - - D3 - | C#3 - - -  - - - .  F#2 - - -  A#2 - - - | B2 - - -  - - B2? .  F#2 - - -  F2 - - - | E2 - - -  - - - .  G#2 - - -  B2 A2? G#2? - | G2 - - -  - - - .  D3 - - -  Db3 - - - | C3 - - -  - - G2? .  C3 - - -  F2 - - - | E2 - - -  G2 - - -  A2 - - -  Eb2 - - - | D2 - - -  A2 - - -  G2 - - -  Db2 - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x - - -  . . . .  x - x? - | . . . .  x - - -  . . x? -  x - - - |
+
+# The bridge. The trumpet, and the bass starts to walk.
 [b]
-chords | Gmaj7 | F#m7 | Em9 | Dmaj7 | Bm9 | Gmaj7 | Em9 | A7sus4 |
-hum    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-keys   | . . 2 . . 3 . 4 |
-bell   | . . B5 - - - A5 - | F#5 - - - - - . . | . . G5 - F#5 - E5 - | F#5 - - - - - - - | . . D5 - - - E5 - | F#5 - - - A5 - - - | G5 - - - - - . . | E5 - - - - - . . |
+chords | Cm9 | F13 | Bbmaj9 | Bbmaj9 | C#m9 F#13 | Bmaj9 | Em9 | Bb9 A7b9 |
+tpt    | C5>D5! - - -  - - - -  - - Eb5 -  D5 - C5 - | A4 - - -  - - C5 -  D5 - - -  - - - . | . . . .  F4? - A4 -  C5 - - -  - - D5 - | - - - -  - - - .  . . . .  . . C#5? - | D#5 - - -  - - E5 -  D#5 - C#5 -  A#4 - C#5 - | F#5! - - -  - - - -  - - F#5>G#5! -  - - F#5 - | - - - -  - - E5 -  D5 - B4 -  G4 - - - | - - - .  E5 - D5 -  C#5 - - -  - - - . |
+vib    | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . F5? -  D5? A4? C5? -  - - . . | . . . .  . . . .  . . . .  . . . . | . . . .  D#5+A#5? - - -  - - . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . |
+keys   | Eb3+G3+Bb3+D4 - - -  - - . .  . . . .  . . . . | . . Eb3+G3+A3+D4 -  - - . .  . . . .  Eb3+A3+D4? - . . | D3+F3+A3+C4 - - -  - - . .  . . . .  . . D3+G3+A3+C4? - | - - - -  . . . .  . . . .  . . E3+G#3+B3+D#4 - | - - - -  . . . .  E3+G#3+A#3+D#4 - - -  . . D#3+F#3+A#3+C#4 - | - - - -  - - - -  . . . .  F#3+A#3+C#4? - . . | D3+F#3+G3+B3 - - -  - - . .  . . . .  . . D3+G3+B3? - | D3+E3+G#3+C4 - - -  - - . .  C#3+G3+Bb3+F#4 - - -  - - . . |
+bass   | C2 - - -  D2 - - -  Eb2 - - -  E2 - - - | F2 - - -  A2 - - -  C3 - - -  B2 - - - | Bb2 - - -  A2 - - -  F2 - - -  D2 - - - | G2 - - -  F2 - - -  D2 - - -  C2 - - - | C#2 - - -  G#2 - - -  F#2 - - -  A#2 - - - | B2 - - -  G#2 - - -  F#2 - - -  D#2 - - - | E2 - - -  F#2 - - -  G2 - - -  B2 - - - | Bb2 - - -  - - - .  A2 - - -  C#2 - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x - - -  . . x? -  x - - - |
+ride   | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | x - - -  x - - -  x - - -  x - x? - | x! - - -  x - - -  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . |
+level  | tpt=1.5
 
-[c]
-chords | Dmaj7 | Gmaj7 | Dmaj7 | Gmaj7 |
-hum    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-sun    | . . . . A6 - . . | . . . . . . . . | . . . . . . . . | . . F#6 - . . . . |
+# The tune again, two in a bar, and the trumpet murmurs in its gaps.
+[a3]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | Em9 A7b9 | D69 |
+vib    | . . . .  A4? - C#5 -  C#5+E5! - - -  - - G4+B4 - | - - - -  - - - -  A#4 C#5 E5 -  G5! - F#5 - | - - - -  - - - -  - . E5 -  C#5 - D5 - | - - - -  - - B4 -  G#4 - - -  - - - . | . . . .  Bb4? - D5 -  D5+F5! - - -  - - Bb4+E5 - | - - - -  - - Bb4+D5 -  E4+A4 - - -  - - . . | . . G5 -  A5! - F#5 -  C#5 - Bb4 -  A4 - D5 - | - - - -  - - - -  - - - .  . . . . |
+tpt    | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . E5? -  F#5? - D5? - | - - - .  . . . .  . . . .  . . . . | . . . .  . . . .  . . G5? -  E5? - D5? - | B4? - - -  - - - .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . |
+solo   | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . F#4? -  A4 - B4 - |
+keys   | C#3+F#3+A3+E4 - - -  - - . .  . . . .  . . . . | G3+B3+C#4+E4? - . .  . . . .  G3+A#3+C#4+E4 - - -  . . . . | . . . .  F#3+A3+C#4+D4 - - -  - - . .  . . . . | F#3+G#3+B3+D4? - . .  . . . .  . . F#3+G#3+B3+D4 -  - - . . | F3+A3+Bb3+D4 - - -  - - . .  . . . .  . . E3+A3+Bb3+D4 - | - - - -  . . . .  . . . .  . . . . | D3+G3+B3+F#4 - - -  . . . .  G3+Bb3+C#4+F#4 - - -  . . . . | . . F#3+A3+B3+E4 -  - - - -  . . . .  . . . . |
+bass   | D2 - - -  - - - .  A2 - - -  - - - - | C#2 - - -  - - G2? .  F#2 - - -  A#2 - - - | B2 - - -  - - - .  F#2 - - -  F2 - - - | E2 - - -  - - - .  B2 - - -  Ab2 - - - | G2 - - -  - - - .  D3 - - -  Db3 - - - | C3 - - -  - - - .  Bb2 - - -  F2 - - - | E2 - - -  B2 - - -  A2 - - -  C#2 - - - | D2 - - -  F#2 - - -  A2 - - -  C#3 - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x - - -  . . . .  x - - - | . . . .  x - - -  . . . .  x - x? - |
+level  | tpt=-2
 
-play a b a c
+# Half a chorus of electric piano, over a walking bass: the drummer only pats the skin, then finds the ride cymbal.
+[s1]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | F#m7 B7b9 | Em9 Eb9 |
+solo   | C#5! - E5 -  F#5 - A5! -  - - F#5 -  E5 - . . | . . G5 -  F#5 E5 C#5 -  A#4! - C#5 -  E5? - D5 - | - - - -  . . . .  . . F#4 -  A4 - C#5 - | D5! - B4 -  F#5! - - -  - - E5 D5  B4 G#4 F#4 - | A4 - - -  - . . .  Bb4 D5 F5 -  A5! - - - | G5 - E5 -  D5 - Bb4 -  A4 - - -  . . . . | . . A4? -  C#5 E5 G#5! -  F#5 - D#5 -  C5 - A4 - | B4 - G4 -  . . F#5! -  F5 - Eb5 -  Db5 - Bb4 - |
+keys   | . . . .  . . . .  . . . .  . . E3+G3+B3? - | . . . .  . . . .  . . G3+A#3+E4? -  . . . . | . . . .  F#3+A3+C#4+D4 - - -  - - . .  . . . . | . . . .  . . F#3+G#3+D4? -  . . . .  . . F3+A3+Bb3+D4 - | - - - -  - - . .  . . . .  . . . . | E3+Bb3+D4? - . .  . . . .  . . E3+A3+Bb3+D4 -  - - . . | E3+A3+C#4 - - -  . . . .  . . D#3+A3+C4? -  . . . . | . . . .  D3+G3+B3 - - -  Db3+F3+G3 - - -  . . . . |
+bass   | D3 - - -  A2 - - -  F#2 - - -  D2 - - - | C#2 - - -  G2 - - -  F#2 - - -  A#2 - - - | B2 - - -  A2 - - -  F#2 - - -  D#2 - - - | E2 - - -  D3 - - -  B2 - - -  G#2 - - - | G2 - - -  Bb2 - - -  D3 - - -  Db3 - - - | C3 - - -  Bb2 - - -  A2 - - -  G2 - - - | F#2 - - -  A2 - - -  B2 - - -  D#2 - - - | E2 - - -  B2 - - -  Eb3 - - -  Db3 - - - |
+level  | keys=1 solo=1
+tap    | . . . .  x - - -  . . . .  x - - - | . . . .  x - - -  . . x? -  x - x? - |
+
+[s2]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | Em9 A7b9 | D69 |
+solo   | A4! - - -  . . . F5?  D5+F#5! - D5 -  B4 - A4 - | . . . F5?  F#5 - E5 -  C#5 - A4? -  A#4! - C#5 - | D5 - F#5 -  A5! - - -  - - . .  . . . . | . . G#5 -  F#5 - D5 -  B4 D5 F#5 -  G#5! - F#5 - | F5! - - -  D5 - Bb4 -  A4 - - -  . . . . | . . E5 -  G5 - A5 -  D5+Bb5! - C5+A5 -  G5 E5 D5 - | F#5 - - -  - - D5 -  C#5 - Bb4 -  A4 - F#4 - | E4 - D4? -  - - - -  - - . .  . . . . |
+keys   | . . . .  . . . .  . . . .  . . . . | G3+B3+E4? - . .  . . . .  . . . .  G3+A#3+E4? - - - | . . . .  . . . .  F#3+A3+C#4+D4 - - -  - - . . | . . . .  F#3+G#3+D4? - . .  . . . .  . . . . | F3+A3+Bb3+D4 - - -  - - . .  . . . .  . . E3+Bb3+D4? - | - - . .  . . . .  E3+A3+Bb3+D4 - - -  . . . . | D3+G3+B3 - - -  . . . .  C#3+G3+Bb3 - - -  . . . . | . . F#3+A3+B3 -  - - - -  - - - -  . . . . |
+bass   | D3 - - -  C#3 - - -  A2 - - -  F#2 - - - | E2 - - -  G2 - - -  F#2 - - -  C#2 - - - | B1 - - -  D2 - - -  F#2 - - -  F2 - - - | E2 - - -  F#2 - - -  G#2 - - -  F#2 - - - | G2 - - -  A2 - - -  Bb2 - - -  B2 - - - | C3 - - -  Bb2 - - -  G2 - - -  F2 - - - | E2 - - -  G2 - - -  A2 - - -  Eb2 - - - | D2 - - -  - - - -  - - - .  . . . . |
+stir   | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | x - - -  x! - - -  x - - -  x! - - - |
+vib    | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  F#5? C#5? A4? - | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . | . . . .  . . . .  . . . .  . . . . |
+level  | ride=1.5 keys=1 solo=2.5 bass=1
+tap    | . . . .  x? - - -  . . . .  x? - - - |
+ride   | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - x? -  x - - -  x! - x? - | x - - -  x! - - -  x - - -  x - - - | x? - - -  - - - -  . . . .  . . . . |
+
+# The bass alone, turning the tune over to itself; somebody at a near table clicks their fingers.
+[bs]
+chords | Dmaj9 | Em9 A7b9 | F#m7 B7b9 | Em9 A7b9 |
+bass   | . . . .  A2 - C#3 -  E3! - - -  - - B2 - | - - - -  - - A2? -  C#3 E3 G3! -  - - F#3 - | - - - -  - - E3 -  D#3 - C3 -  A2 - F#2 - | G2! - - -  B2? D3? C#3 -  - - A2 -  Eb2 - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x? - - -  . . . .  x? - - - |
+snap   | . . . .  x - - -  . . . .  x - - - |
+level  | bass=5
+
+# Out: the trumpet has the tune and the vibes go along underneath it. The A stays put while everything under it steps down.
+[a4]
+chords | Dmaj9 | C#m7b5 F#7b9 | Bm9 | E9 | Gm9 | C13 | F#m7 F13 | Em9 Eb9 |
+tpt    | . . . .  A4? - C#5 -  D5>E5! - - F#5?  E5 - B4 - | - - - -  - - A#4 -  A#4 C#5 E5 -  F#5>G5! - F#5 - | - - - -  - - - -  - . E5 -  C#5 - D5 - | - - - -  - - B4 -  G#4 - - -  - - - . | . . . .  . . D5? -  F5! - - -  - - E5 - | - - - -  - - D5 -  A4 - - -  - - - . | . . . .  E5 - C#5 -  A4 - - -  - - D5? - | B4 - A4 -  - - - -  - - - -  - - . . |
+vib    | . . . .  F#4? - A4 -  C#5 - - D5?  C#5 - G4 - | - - - -  - - E4 -  - - - -  E5 - D5 - | - - - -  - - - -  - . C#5 -  A4 - B4 - | - - - -  - - G#4 -  D4 - - -  F#4 B4 D5 - | - - - .  G4? - Bb4 -  D5 - - -  - - Bb4 - | - - - -  - - Bb4 -  E4 - - -  - - - . | . . . .  . . . .  . . . .  . . . . | . . . .  . . F#5? -  . . . .  F5? - - - |
+keys   | . . . .  . . . .  . . . .  . . . . | . . . .  . . G3+A#3+C#4+E4? -  - - . .  . . . . | . . . .  F#3+A3+C#4+D4 - - -  - - . .  . . . . | . . . .  . . . .  F#3+G#3+B3+D4? - - -  . . . . | F3+A3+Bb3+D4 - - -  - - . .  . . . .  . . E3+A3+Bb3+D4 - | - - - -  . . . .  . . . .  . . . . | E3+A3+C#4+F#4 - - -  - - - .  Eb3+A3+C4+G4 - - -  - - - . | D3+G3+B3+F#4 - - -  - - - .  Db3+G3+A3+F4 - - -  - - - . |
+bass   | D2 - - -  - - - .  A2 - - -  - - - - | C#2 - - -  - - - .  F#2 - - -  A#2 - - - | B2 - - -  - - B2? .  F#2 - - -  F2 - - - | E2 - - -  - - - .  B2 - - -  G#2 - - - | G2 - - -  - - - .  D3 - - -  Db3 - - - | C3 - - -  - - - .  G2 - - -  G2? - - - | F#2 - - -  - - - -  F2 - - -  - - - - | E2 - - -  - - - -  Eb2 - - -  - - - - |
+stir   | x - - -  x! - - -  x - - -  x! - - - |
+tap    | . . . .  x - - -  . . . .  x - x? - | . . . .  x - - -  . . x? -  x - - - | . . . .  x - - -  . . . .  x - x? - | . . . .  x - - -  . . x? -  x - - - | . . . .  x - - -  . . . .  x - x? - | . . . .  x - - -  . . . .  x - - - | . . . .  x? - - -  . . . .  x? - - - | . . . .  x? - - -  . . . .  x? - - - |
+level  | vib=-5
+
+play a1 a2 b a3 s1 s2 bs a4

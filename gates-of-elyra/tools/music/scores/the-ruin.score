@@ -1,35 +1,68 @@
-# The Ruin: old stone, wards, a descent. Mysterious and patient, but never threatening.
-# A aeolian, 60 bpm. A drone under everything, a far singing bowl, a glass tune that blooms slowly.
+# The Ruin: voices in stone. Buried halls, where the last of the Wardens kept the lamps and walked two by two; what's left of them is their
+# singing. An invented plainchant, unmeasured, and between its phrases nothing at all but the room (6 seconds of it).
+#
+# The tune's seed is four notes: a fifth up, a lean on the note above, and back (E B C B). Changing one note at a time changes the light in the
+# room. The hall is phrygian (F and C natural); two by two, in parallel fifths over a held note, F turns to F#; where the roof fell in, C and G
+# turn to C# and G#, and it is E major, once (E B C# B). Then the dark again.
+#
+# In the singing voices a rest is a breath, and `?` slurs a note on from the one before, on the same syllable (kits/the-ruin.py).
 
-title The Ruin
-tempo 60
+title Voices in Stone
+tempo 50
 beats 4
-steps 2
+steps 4
 seed  31
+human 0.02
+room  cathedral rt=6 pre=0.06 tone=2600
+master width=0.65
 
-voice drone  kind=drone  octave=1  gain=0.32  reverb=0.4
-voice pad    kind=pad    octave=4  gain=0.36  reverb=0.7
-voice bowl   kind=bowl   octave=3  gain=0.30  pan=-0.2 reverb=0.75
-voice glass  kind=glass  octave=5  gain=0.30  pan=0.15 reverb=0.7
-voice sky    kind=chime  octave=6  gain=0.26  spread=0.6 reverb=0.85
+voice cantor kind=chant singers=2 text=aoeauo  level=-16   reverb=0.38 spread=0.15
+voice low    kind=chant singers=5 text=aoeauo  level=-17   reverb=0.38 spread=0.4
+voice fifth  kind=chant singers=4 text=aoeauo  level=-19.5 reverb=0.42 spread=0.5 high=1
+voice ison   kind=chant singers=4 text=ouo     level=-23   reverb=0.5  spread=0.3
+voice far    kind=chant singers=4 text=aeoa    level=-28   reverb=1.7  spread=0.5 high=1 lp=2600
+voice high   kind=chant singers=6 text=aaeoa   level=-17   reverb=0.5  spread=0.6 high=1
+voice bell   kind=greatbell           level=-22 pan=-0.1 reverb=0.5
+voice dawn   kind=greatbell tierce=4  level=-23 pan=0.1  reverb=0.6
+voice shaft  kind=section attack=1.4 bright=0.2 level=-24 pan=0.3 reverb=0.6 lead=0
+voice floor  kind=section attack=1.2 bright=0.5 level=-23 pan=-0.25 reverb=0.45 lead=0
+voice lamp   kind=lamp level=-33 spread=0.6 reverb=1.1
 
-[intro]
-chords | Am | Fmaj7 | Am | Em |
-drone  | A1 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-bowl   | A3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+# The bell. One or two of them sing; from the far end of the hall, higher, somebody answers; then a few more take it up.
+[hall]
+chords | E5 | Em | Em | Em | Am/E | Am/E | Em | Em | Am/E | E5 |
+bell   | E3 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+cantor | . . . . . . . . . . E3 - - B3 - - | C4? - B3? - - B3 - B3 - A3 - C4? - B3 - - | - . . . B3 - A3 - G3 - A3? G3? F3 - - G3 | - E3 - - - - - - - . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+low    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . G3 - A3 - | C4 - - D4? C4? - B3 - - . A3 - B3 - G3 - | F3? G3? A3 - - G3 - F3? - E3 - - - - - - | - . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+far    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . B4 - - | E5 - - F5? - E5? - - D5 - C5 - D5? C5? A4 - | B4 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . B4 - - E5 - - F5? - E5? - - D5 - | C5? D5? C5 - B4 - - - - - - - . . . . |
+lamp   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . B5 - - - . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . E6 - - - . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . B5 - | E6 - . . . . . . . . . . . . . . | . . . . . . . . . . . . . E6 - - |
 
-[a]
-chords | Am | Fmaj7 | Am | Em | Dm7 | Fmaj7 | G | Esus4 E |
-drone  | A1 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-glass  | E5 - - - - - D5 - | C5 - - - - - - - | E5 - - - A5 - - - | G5 - - - - - - - | F5 - - - E5 - - - | C5 - - - A4 - - - | B4 - - - D5 - - - | B4 - - - G#4 - - - |
+# Two by two: the same tune in parallel fifths, over a held note that moves only when they breathe (E, A, C).
+[procession]
+chords | E5 | Em | Em | Am7 | Am7 | C | C |
+bell   | E3 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+low    | . . . . . . . . E3 - - B3 - - C4? - | B3? - - B3 - A3 - G3 - A3? - B3 - G3 - F#3? | - E3 - - - - - - . . . . . G3 - A3 | - B3 - - C4? D4? - - C4 - B3 - A3? B3? A3 - | - - - - - . . . . A3 - B3 - C4 - - | D4? C4? - D4 - E4 - - D4? - C4 - - - - - | - - . . . . . . . . . . . . . . |
+fifth  | . . . . . . . . B3 - - F#4 - - G4? - | F#4? - - F#4 - E4 - D4 - E4? - F#4 - D4 - B3? | - B3 - - - - - - . . . . . D4 - E4 | - F#4 - - G4? A4? - - G4 - F#4 - E4? F#4? E4 - | - - - - - . . . . E4 - F#4 - G4 - - | A4? G4? - A4 - B4 - - A4? - G4 - - - - - | - - . . . . . . . . . . . . . . |
+ison   | . . . . E2 - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - . A2 - - - | - - - - - - - - - - - - - - - - | - - - - - - . . C3 - - - - - - - | - - - - - - - - - - - - - - - - | - - . . . . . . . . . . . . . . |
+far    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . E5 - - - - - | - - . . . . . . . . . . . . . . |
+lamp   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . E6 - - - . . . . . . |
+level  | low=-1.5 fifth=-1.5 far=-6
 
-[b]
-chords | Fmaj7 | G | Am | Am | Fmaj7 | G | Esus4 | E |
-drone  | A1 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-bowl   | F3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | E3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . |
-sky    | . . . . . . . . | . . . . B6 - . . | . . . . . . . . | . . E6 - . . . . | . . . . . . . . | . . . . . . D6 - | . . . . . . . . | . . . . . . . . |
+# Bowed strings, this once: C and G are let go, only E is left, and a G# comes down through the roof to meet it.
+[shaft]
+chords | E5 | E | E | A E | C#m | A | E/B B | E |
+dawn   | . . . . . . . . . . . . . . . . | E3 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+low    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . E3 - - - F#3 - - - G#3 - - - | A3 - - - - - B3 - - - C#4 - - - - . | B3 - - - - - - - A3 - - - - - - - | G#3 - - - - - - - - - . . . . . . |
+high   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | E4 - - B4 - - - C#5? - B4? - - - - . . | B4 - B4 - A4 - C#5? - - B4 - - - - . . | B4 - C#5 - E5 - - - - F#5? E5? - - . . . | D#5 - C#5 - - D#5? C#5? - B4 - - - A4 - - . | G#4 - - A4? G#4? - - F#4 - - - - - - - - | E4 - - - - - - - - - . . . . . . |
+shaft  | . . . . . . . . E4 - - - - - - - | G#4 - - - - - - - - - - - - - - - | G#4 - - - - - - - - - F#4 - - - - - | E4 - - - - - - - D#4 - - - - - - - | C#4 - - - - - - - - - - - - - - - | E4 - - - - - - - - - - - - - - - | E4 - - - - - - - D#4 - - - - - - - | B3 - - - - - - - - - - - . . . . |
+floor  | E2+B2 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | E2+B2 - - - - - - - - - - - - - - - | A2+E3 - - - - - - - E2+B2 - - - - - - - | C#3+G#3 - - - - - - - - - - - - - - - | A2+E3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | E2+B2 - - - - - - - - - - - . . . . |
+lamp   | . . . . . . . . . . . . B5 - - - | . . . . . . . . . . . . G#5 - E6 - | . . . . . . . . . . . . . . F#6 - | . . . . . . . . . . . . . . B5 - | . . . . . . . . . . . . . . C#6 - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . B5 - G#5 - E6 - |
 
-play intro a b a
+# One voice, and C is natural again. This time it stays to hold a note under the far one, which stops on B, asking; the bell answers.
+[dark]
+chords | E5 | Em | Em | Em | E5 |
+cantor | . . . . . . . . E3 - - B3 - - C4? - | B3? - - - A3 - G3 - A3? G3? F3 - - - E3 - | - - - - - - . . . . . . . . . . | . E3 - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . |
+far    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . B4 - - C5? | - B4? - A4 - G4 - A4? - B4 - - - - - - | - . . . . . . . . . . . . . . . |
+lamp   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . E6 - - . . . . . | . . . . . . . . . . . . . . . . | . . B5 - - E6 - - - . . . . . . . |
+
+play hall procession shaft dark

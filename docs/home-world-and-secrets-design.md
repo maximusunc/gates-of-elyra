@@ -1732,11 +1732,8 @@ authored one, `holes`, `source`, `sink`. Code: pure `CircuitBoard` (`scripts/wor
     off their line when someone is within 46 px. They are not examinable and do not change their routes when the sector
     lights.
 19. **Opt-outs.** No fishing and no chopping here (there is no water, and the trees are not wood).
-20. **Music.** `ohmstead.score`: A minor, 96 bpm, in sixteenths, and plainly electronic, unlike every other world's:
-    a hollow square-wave sequencer and its echo, a synth bass, a pad, a soft synth lead (three new instruments in
-    `synth.py`: `pulse`, `synthbass`, `synthlead`). The first version used the music-box tine over a pad, the same soft
-    sounds as the Vale's track, and the owner took it for the Vale's music. Rendered and loudness-matched like the others,
-    measurably brighter and busier than the Vale's, but still **not listened to by the builder**.
+20. **Music.** `ohmstead.score`, written afresh on 2026-12-30 like every world's (`gates-of-elyra/tools/music/README.md` says what each is). The first one was so like the
+    Vale's that the owner took it for the Vale's.
 21. **Cost.** Under software rendering at 1280 x 720 (a stand-in for a slow GPU, not a web measurement) Ohmstead's frame took
     about 38 ms, the same as Lanternfold and less than Nocthollow (51) or Steamhollow (44). The board view redraws only when
     a board changes; the hint search runs once per change.
@@ -1799,8 +1796,7 @@ Design" artifact.
 17. **The server** checks only "this world, standing at it". It cannot tell a closed stone from a walked-up-to one.
 18. **Not solid.** You can walk through the Unfinished. Hills are solid (a silent fence each).
 19. **Fishing and chopping.** Both on. Pines and round trees are wood; spires, hills and boulders are not.
-20. **Music.** `glintwold.score`: A lydian, 63 bpm, a new `prism` instrument, a six-step figure against eight-step bars so
-    it comes round every three bars. Rendered and loudness-matched, **not listened to by the builder**.
+20. **Music.** `glintwold.score`, written afresh on 2026-12-30 like every world's (`gates-of-elyra/tools/music/README.md` says what each is).
 
 **Not built or not checked:** the sky and stone rim past the world's edge are drawn by the shader but the camera stays
 inside the bounds, so they were never seen in a screenshot. Water glints are timed and none was caught in a shot. The
@@ -1843,7 +1839,7 @@ else to be decided and built in one go, so nothing here was agreed item by item:
 16. **Sitting** is a pose, not a state: anyone standing still on a seat's anchor is drawn seated. 34 seats: benches,
     loungers, the pool's edge, the terrace's chair and cushion. On a lounger you sit up, you don't lie down.
 17. **Only your own companion rests beside you.** Friends' companions stand, since the resting pose isn't sent.
-18. **Music.** A slow hum of a track in D major, 60 bpm, 112 s, no drums (`lingerlong.score`).
+18. **Music.** `lingerlong.score`, written afresh on 2026-12-30 like every world's (`gates-of-elyra/tools/music/README.md` says what each is).
 19. **Crowd numbers.** Cells of 480 px, 40 players drawn fully, 80 more drawn without companions.
 
 **Known rough edges:** petting your companion while it is inside the picture says it is too far to reach; the halo
@@ -1961,8 +1957,7 @@ described below.
     wooden block, drawn at home in the ordinary art. The lore and lines are in the generator, to be tuned.
 14. **Things that are not text:** the HUD, the message pill, every panel and card, and the vignette (agreed).
 15. **Fishing and chopping** are left on. A rod is written with you; a felled tree becomes a stump within half a second.
-16. **Music.** `glyphfall.score`: E dorian, 84 bpm, short dry marimba runs like somebody typing, a koto like the bell at
-    the end of a line, a quiet pad and bass. **Not listened to by the builder.**
+16. **Music.** `glyphfall.score`, written afresh on 2026-12-30 like every world's (`gates-of-elyra/tools/music/README.md` says what each is).
 17. **The font** is DejaVu Sans Mono Bold (free to use), read from the machine when the atlas is baked: 122 characters
     (printable ASCII and the drawing characters) in a 512 x 384 PNG. Line-drawing characters are stretched to reach
     the edges of their cell so the lines of neighbouring cells meet.

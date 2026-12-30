@@ -1,26 +1,57 @@
-# Drifthallow: a snowfield at blue hour. Hushed and sparse: a few celesta notes with a lot of
-# quiet between them, like falling snow. D lydian, 60 bpm.
+# Drifthallow: a snowfield printed from a woodblock, where the snow is the paper nobody printed on. So most of this page is
+# left blank: one bamboo flute, a phrase and then as much silence, a few low strings laid down like single strokes of ink,
+# two blocks of wood, ice settling. Cold sun, dry air, wide awake.
+#
+# D E G A B, with D as home. There is no third in that, so the G hangs over the D all through. In one place, at the top of the
+# piece, the G gives way to an F# (nothing else ever plays one) and for one breath it's plain D major: the sun on the snow.
+# Then the first call comes back with notes missing, like footprints filling in, until only two are left and the strings hop off with them.
+#
+# The tune: D E A, a call that goes up; B A G E G, an answer that doesn't land.
 
 title Drifthallow
-tempo 60
+tempo 56
 beats 4
-steps 2
-seed  83
+steps 4
+seed  29
+human 0.03
+room  outdoors rt=1.2 pre=0.07 tone=3600 early=0.1 wet=0.34
+master bed=-41 width=0.6 lp=8500
 
-voice pad  kind=pad       octave=4  gain=0.44  reverb=0.7
-voice bass kind=drone     octave=2  gain=0.20  reverb=0.4
-voice cel  kind=musicbox  octave=5  gain=0.30  pan=0.15 reverb=0.7
-voice sky  kind=chime     octave=6  gain=0.26  spread=0.6 reverb=0.85
+voice flute kind=snowflute          level=-17 pan=0.08  reverb=0.55
+voice kin   kind=longzither         level=-23 pan=-0.28 reverb=0.4
+voice hop   kind=fleck              level=-26 pan=0.34  reverb=0.6
+voice wood  kind=clappers  note=60  level=-34 pan=-0.55 reverb=0.8
+voice ice   kind=ice                level=-29 spread=0.6 reverb=0.8
 
-[b]
-chords | Gmaj7 | Dmaj7 | Gmaj7 | A |
-pad    | * - - - - - - - |
-sky    | . . . . . . . . | . . . . G#6 - . . | . . . . . . . . | . . . . . . E6 - |
-
+# The call, its answer, the call reaching further, and home.
 [a]
-chords | Dmaj7 | E | Dmaj7 | E | Bm7 | Gmaj7 | Em7 | Asus4 A |
-pad    | * - - - - - - - |
-bass   | D2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
-cel    | F#5 - - - . . . . | G#5 - - - . . . . | A5 - - - . . C#6 - | B5 - - - . . . . | D5 - - - . . F#5 - | B4 - - - . . . . | G5 - - - . . E5 - | E5 - - - . . . . |
+chords | D5 | A5 | G5 | G5 | D5 | E5 | D5 | A5 |
+flute  | . . . . . D5 - - E5 A5 - - - - - - | - - - - . . . . . . . . . . . . | . . . . B5 - A5 G5 - - - E5 G5 - - - | - - - - - . . . . . . . . . . . | . . D5 - - E5 A5 - - B5! - - - - - - | - - - . . . . . . . A5 - - G5 E5 - | D5 - - - - - - - - . . . . . . . | . . . . . . . . . . . . . . . . |
+kin    | D3! - - - - - - - - - - - - - - - | - - . . . . . G2>A2 - - - - - - - - | - - . . . . . . . . . . . . . . | . . . . . . . G2 - - - D3? - - - - | - - . . . . . . . . . . . . . . | . . . . . A2>B2 - - - - - - - . . . | . . . . D3 - - A2? - - - - - - - - | - - . . . . . . . . . . . . . . |
+wood   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . x . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . x . . . . . . . |
 
-play b a b a
+# The hare: small paired prints, hop, hop. The strings start it and the flute copies.
+[b]
+chords | A5 | A5 | G5 | E5 | G5 | A5 |
+flute  | . . A4 - - B4 D5 - - - - - - - . . | . . . . . . . . . . . . . . . . | . . E5? A5 . . . E5? A5 B5 - - - - - - | - . . . . . . . . . . . . . . . | . . B4 - - D5 E5 - - - G5 - - - - - | - - - . . . . . . . . . . . . . |
+hop    | . . . . . . . . . . . . . . . . | . . . . E5 A5 . . . . E5? A5 . . . . | . . . . . . . . . . . . . . . . | . . . A5? B5 . . . . D5? E5 . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+kin    | . . . . . . . . . A2 - - - - - - | - - . . . . . . . . . . . . . . | . . . . . . . . . . . . . G2 - - | - - - . . . . . . . . . . D3>E3 - - | - - - . . . . . . . . . . . . . | . . . . . G2>A2 - - - - - - - - - - |
+
+# The climb, and the one F#.
+[c]
+chords | G5 | E5 | A5 | D | D | D5 |
+flute  | . . . . A5 - B5 - - D6! - - - - - - | - - - B5 A5 - - - - - . . . . . . | . . . . . . . . A5 - - - G5 - - - | G5>F#5! - - - - - - - - - - - - - - . | . . . . . . . . . . . . . . . . | . . E5 - - D5 - - - - - - - - . . |
+kin    | . . G2 - - - - - - - - - - - - - | . . . . . . . . . . . . E3 - - - | - - - - . . A2 - - - - - - - - - | . D3! - A3? - - D4? - - - - - - - - - | - - . . . . . . . . . . . . . . | . . . . . . . . . A2 - D3? - - - - |
+ice    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . D6 - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . |
+wood   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . x . | . . . . . . . . . . . . . . . . |
+
+# The first call again, the snow filling it in.
+[d]
+chords | D5 | A5 | G5 | G5 | D5 | A5 | D5 | A5 |
+flute  | . . . . . D5 - - . A5 - - - - - - | - - . . . . . . . . . . . . . . | . . . . B5 - . . G5 - - - - - - . | . . . . . . . . . . . . . . . . | . . . . . . D5 - - . . A5 - - - - | - - - . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+kin    | . . . . . . . . . . . . . . . . | . . . . . . G2>A2 - - - - - - - - - | - - . . . . . . . . . . . . . . | . . . . . . G2 - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . A2 - - - - - - - |
+hop    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . E5 A5? . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+ice    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . D6 - - - - - - - - - - - | . . . . . . . . . . . . . . . . |
+wood   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . x . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+
+play a b c d

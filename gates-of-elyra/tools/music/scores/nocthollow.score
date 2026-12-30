@@ -1,34 +1,44 @@
-# Nocthollow: a bioluminescent night on another planet. Everything glows and hums.
-# Eb lydian, 56 bpm. Glass tones bloom over a lush pad; high sparkles drift like the glowing spores.
+# Nocthollow: night on another planet, where light is how everything talks. Nothing here is an instrument from Earth.
+# Something vast breathes, once every 13 seconds. Blooms open and answer each other, ring by ring, every 7.15. Every 11 a creature
+# calls in one long glide (up a fifth, a curl over the raised fourth, down to the third) and another answers from across the dark.
+# 13 x 11 = 7.15 x 20 = 143 seconds: the three cycles only meet again where the track loops, so there is no beat to tap.
+#
+# The harmony is one chord a breath, each a slice of the overtone series on its root (so the raised fourth is a true 11/8).
+# The roots sink D C Bb, climb by whole tones to F#, and come down with the stars: G, Eb, D.
+# The chords lines below are read by the kit (kits/nocthollow.py), which plays everything: the calls, the blooms, the stars.
 
 title Nocthollow
-tempo 56
-beats 4
-steps 2
+tempo 60
+beats 13
+steps 1
 seed  53
+room  void rt=5.5 pre=0.06 tone=4200 wet=0.85
+master bed=-39 lp=5500 width=0.75
 
-voice drone  kind=drone  octave=2  gain=0.26  reverb=0.4
-voice pad    kind=pad    octave=4  gain=0.46  reverb=0.7
-voice glass  kind=glass  octave=5  gain=0.30  pan=0.15 reverb=0.7
-voice sky    kind=chime  octave=6  gain=0.30  spread=0.7 reverb=0.85
+voice breath  kind=breath  level=-21 reverb=0.25
+voice caller  kind=caller  level=-17 pan=-0.5 reverb=0.45
+voice answer  kind=caller  level=-18.5 pan=0.55 reverb=0.8 throat=1.35
+voice little  kind=caller  level=-22.5 pan=0.1 reverb=0.9 throat=1.9 quick=1
+voice bloom   kind=bloom   level=-21 reverb=0.5
+voice left    kind=bloom   level=-22 pan=-0.7 reverb=0.6
+voice right   kind=bloom   level=-22 pan=0.7  reverb=0.6
+voice gold    kind=bloom   level=-20 reverb=0.5 gold=1
+voice star    kind=glint   level=-29 spread=0.7 reverb=0.8
+voice trail   kind=trail   level=-32 pan=0.2 reverb=0.8
 
-[intro]
-chords | Ebmaj7 | F | Ebmaj7 | F |
-drone  | Eb2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-sky    | . . . . . . A6 - | . . . . . . . . | . . . . D6 - . . | . . . . . . . . |
+[dark]
+chords | Dmaj7#11 | Cmaj7#11 |
 
-[a]
-chords | Ebmaj7 | F | Ebmaj7 | F | Cm7 | Abmaj7 | Bbsus4 | Bb |
-drone  | Eb2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-glass  | G5 - - - - - Bb5 - | A5 - - - - - F5 - | G5 - - - D5 - - - | C5 - - - - - - - | Eb5 - - - G5 - - - | C5 - - - Eb5 - - - | F5 - - - - - - - | D5 - - - - - . . |
-sky    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . A6 - . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . F6 - |
+[lights]
+chords | Bbmaj7#11 | Cmaj7#11 |
 
-[b]
-chords | Abmaj7 | Bb | Gm7 | Cm7 | Abmaj7 | Bb | Ebmaj7 | F |
-drone  | Eb2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-glass  | C6 - - - Bb5 - - - | D5 - - - F5 - - - | Bb5 - - - G5 - - - | Eb5 - - - - - - - | C5 - - - Eb5 - G5 - | F5 - - - D5 - - - | G5 - - - - - Bb5 - | A5 - - - - - . . |
+[answers]
+chords | Dmaj7#11 | Emaj7#11 | F#maj7#11 |
 
-play intro a b intro
+[starfall]
+chords | Gmaj7#11 | Ebmaj7#11 |
+
+[dark_again]
+chords | Dmaj7#11 | Emaj7#11 |
+
+play dark lights answers starfall dark_again

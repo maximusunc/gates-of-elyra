@@ -1,29 +1,141 @@
-# Thimblewick: a tiny cottage garden seen at ant size, on a warm late afternoon. A small, dainty
-# waltz. F major, 3/4, 108 bpm. A soft oom-pah-pah under a music-box tune.
+# Thimblewick: a cottage garden from an ant's height. A scherzo for a very small orchestra: plucked strings that scurry,
+# a glockenspiel and a whistle cut from a grass straw with the tune, a clarinet that can't stop talking. Under them walks
+# somebody enormous (bassoon, double bass, the tread of a boot), one step to every four of theirs.
+#
+# Everything is one scrap of tune, the one somebody whistles in the house (tw_house_3): A C A, F G A. The small ones
+# have it at three speeds: the tune at its own, the plucked strings twice as fast. The giant hums it too, four times slower,
+# so its steps fall across their bars and only meet the bar line every fourth (section a2: A - C - A, F - G). A bee goes over. The
+# picnic in the clover shade is in Bb, and turns the scrap's end round (Bb C D); there the giant sits down and sings along.
+# When the tune comes back they all stop dead one note short of its top, look round, see nothing, and go on.
+#
+# F major, 3/4 at 152, felt one in a bar. The garden's own sounds play F G A C D at any time.
 
 title Thimblewick
-tempo 108
+tempo 152
 beats 3
 steps 2        # 6 steps a bar
 seed  173
+human 0.006
+room  outdoors rt=0.8 pre=0.03 tone=2400 early=0.5 wet=0.5
 
-voice pad   kind=pad       octave=4  gain=0.32  reverb=0.5
-voice bass  kind=bass      octave=2  gain=0.28  reverb=0.15
-voice pah   kind=harp      octave=4  gain=0.16  pan=-0.25 reverb=0.4
-voice bell  kind=musicbox  octave=5  gain=0.32  pan=0.2   reverb=0.5
+voice glk   kind=glock              level=-20 pan=0.22  reverb=0.35
+voice whi   kind=straw              level=-19 pan=-0.12 reverb=0.3
+voice cl    kind=clarinet  attack=0.022 level=-22 pan=0.38  reverb=0.25
+voice ob    kind=oboe               level=-18 pan=-0.08 reverb=0.4
+voice pz1   kind=pizz  octave=4 bright=0.42 lp=5000 level=-21 pan=-0.5 reverb=0
+voice pz2   kind=pizz  octave=3 lp=5000 level=-24 pan=0.5   reverb=0
+voice vc    kind=pizz  octave=3 ring=1.1 level=-20 pan=0.1  reverb=0
+voice sec   kind=section octave=3 attack=0.28 hp=170 level=-28 reverb=0.5
+voice bsn   kind=bassoon            level=-20 pan=0.05  reverb=0.6      # the giant: further off, so more of the air is in it
+voice up    kind=upright            level=-23 reverb=0.5
+voice tread kind=tread              level=-28 reverb=0.7
+voice feet  kind=feet               level=-35 pan=-0.2 spread=0.6 reverb=0.15
+voice bee   kind=bee                level=-23 reverb=0.25
 
-[a]
-chords | F | F | C7 | C7 | C7 | C7 | F | F | F | F | Bb | Bb | F | C7 | F | F |
-pad    | * - - - - - |
-bass   | 1 - . . . . |
-pah    | . . * . * . |
-bell   | A5 - - - C6 - | A5 - - - F5 - | G5 - - - E5 - | C5 - - - - - | Bb5 - - - G5 - | E5 - - - C5 - | A5 - - - G5 - | F5 - - - - - | A5 - - - C6 - | F6 - - - C6 - | D6 - - - Bb5 - | G5 - - - - - | A5 - - - F5 - | G5 - - - E5 - | F5 - - - - - | . . . . . . |
+# Out of the grass: one, then another, half the length of the tune to come. A step, far off. They wait. They go on.
+[in]
+chords | F | F | F | C7 | C7 | C7 |
+pz1    | A4 C5 A4 F4 . G4 | A4 . . . . . | . . . . . . | . . . . . . | . . . . . . | G4 Bb4 G4 E4 . C4 |
+pz2    | . . . . . . | F4 A4 F4 C4 . D4 | . . . . . . | . . . . . . | E4 G4 E4 C4 . D4 | E4 . . . . . |
+feet   | x . . . . . | . . . . . . | . . . . . . | . . . . . . | x . . . . . | . . . . . . |
+cl     | . . . . . . | . . . . . . | . . . . . . | . . . G4 Bb4 . | . . . . . . | . . . . . . |
+bsn    | . . . . . . | . . . . . . | F2 - - - - . | . . . . . . | . . . . . . | . . . . . . |
+up     | . . . . . . | . . . . . . | F2 - - - - - | . . . . . . | . . . . . . | . . . . . . |
+tread  | . . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . |
+vc     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | C3 . . . . . | . . . . E3 . |
 
-[b]
-chords | Dm | Dm | Gm | Gm | C7 | C7 | F | F |
-pad    | * - - - - - |
-bass   | 1 - . . . . |
-pah    | . . * . * . |
-bell   | F5 - - A5 - D6 | C6 - - - A5 - | Bb5 - - - D5 - | G5 - - - - - | E5 - - G5 - Bb5 | C6 - - - Bb5 - | A5 - - - - - | . . . . . . |
+# The tune, on the glockenspiel; the whistle joins at the leap. The strings answer with it at the double.
+[a1]
+chords | F | F | F | F/C | Gm | Gm | C7 | C7 | F | Dm | Gm | C7 | Gm | C7 | F | F |
+glk    | A5 . C6 . A5 . | F5 - . . G5 . | A5 - - . . . | . . . . . . | Bb5 . D6 . Bb5 . | G5 - . . A5 . | Bb5 - - . . . | . . C6 . E6 . | F6! . . C6 D6 C6 | A5 . F5 . . . | D6 . . Bb5 C6 Bb5 | G5 . E5 . . . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 . . . . . | . . . . . . |
+whi    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | F6 - . C6 D6 C6 | A5 . F5 . . . | D6 - . Bb5 C6 Bb5 | G5 . E5 . . . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 . . . . . | . . . . . . |
+pz1    | . . . . . . | . . . . . . | . . . . . . | A4 C5 A4 F4 . G4 | Bb4 . . . . . | . . . . . . | . . . . . . | . . . . . . | F4 . . . . . | . . . A4 F4 D4 | G4 . . . . . | . . . G4 E4 C4 | . . . . . . | . . . . . . | . . A4 C5 A4 F4 | . G4 A4 . . . |
+pz2    | . . A3+C4 . . . | . . . . A3+C4 . | . . A3+C4 . A3+C4 . | . . . . . . | . . Bb3+D4 . . . | . . . . Bb3+D4 . | . . Bb3+E4 . Bb3+E4 . | . . . . . . | . . A3+C4 . . . | A3+D4 . . . . . | . . Bb3+D4 . . . | Bb3+E4 . . . . . | D4+G4 . . . C4+F4 . | . . Bb3+E4 . . . | A3+F4 . . . . . | . . . . . . |
+vc     | F3 . . . . . | . . . . C3 . | F3 . . . . . | . . . . C3 . | G3 . . . . . | . . . . D3 . | C3 . . . . . | . . . . . . | F3 . . . . . | D3 . . . . . | Bb2 . . . . . | C3 . . . . . | Bb2 . . . C3 . | . . E3 . . . | F3 . . . . . | . . C3 . F2 . |
+cl     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . E4 G4 Bb4 G4 | E4 . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+feet   | . . . . . . | . . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . x . . | . . . . . . | . . . x . . | . . . . . . | . . . . . . | . . x . . . | . . . . . . |
 
-play a b a b
+# The whistle has it, and the giant walks underneath, humming the same thing four times slower. The clarinet talks.
+[a2]
+chords | F | F | F | F/C | Bb/F | Gm/F | Gm/F | C7/G | F/A | Dm | Gm | C7 | Gm | C7 | F | F |
+whi    | A5 . C6 Bb5 A5 . | F5 - . F5 G5 . | G5>A5 - - - . . | . . . . . . | Bb5 . D6 C6 Bb5 . | G5 - . G5 A5 . | A5>Bb5 - - - . . | . . C6 D6 E6 . | F6 - . C6 D6 C6 | A5 . F5 . . . | D6 - . Bb5 C6 Bb5 | G5 . E5 . . . | D6 C6 D6 . C6 Bb5 | A5 . Bb5 G5 E5 . | C6 - - . . . | . . . . . . |
+glk    | . . . . . . | . . . . . . | . . . . F6 . | C6 . . . . . | . . . . . . | . . . . . . | . . . . G6 . | . . . . . . | F6 . . . . . | . . . . . . | D6 . . . . . | . . . . C6 . | D6 . . . C6 . | . . Bb5 . . . | C6 . . . . . | . . . . . . |
+cl     | . . . . . . | . . . . . . | . . A4 C5 A4 F4 | G4 A4 Bb4 A4 G4 F4 | D4 . . . . . | . . . . . . | . . G4 Bb4 D5 Bb4 | C5 Bb4 G4 . . . | A4 . . . . . | . . . D5 C5 D5 | Bb4 . . . . . | . . . C5 Bb4 C5 | D4 . . . F4 . | . . E4 . . . | . . A4 C5 A4 F4 | . G4 A4 . C4 . |
+pz2    | . . A3+C4 . A3+C4 . | . . A3+C4 . . . | . . . . A3+C4 . | . . A3+C4 . . . | . . Bb3+D4 . Bb3+D4 . | . . Bb3+D4 . . . | . . . . Bb3+D4 . | . . Bb3+E4 . . . | . . A3+C4 . A3+C4 . | A3+D4 . . . . . | . . Bb3+D4 . Bb3+D4 . | Bb3+E4 . . . . . | D4+G4 . . . C4+F4 . | . . Bb3+E4 . . . | A3+C4 . . . . . | . . . . A3+C4 . |
+bsn    | A2 - - - - - | . . C3 - - - | - - . . A2 - | - - - - . . | F2 - - - - - | - - - - - - | - . . . G2 - | - - - - . . | A2 - - - - - | . . D3 - - - | - - . . Bb2 - | - - - - . . | G2 - - - - - | . . C3 - - - | - - . . F2 - | - - - - . . |
+up     | A2 - - - . . | . . C3 - - - | . . . . A2 - | - - . . . . | F2 - - - . . | . . . . . . | . . . . G2 - | - - . . . . | A2 - - - . . | . . D3 - - - | . . . . Bb2 - | - - . . . . | G2 - - - . . | . . C3 - - - | . . . . F2 - | - - . . . . |
+tread  | x . . . . . | . . x . . . | . . . . x . | . . . . . . | x . . . . . | . . . . . . | . . . . x . | . . . . . . | x . . . . . | . . x . . . | . . . . x . | . . . . . . | x . . . . . | . . x . . . | . . . . x . | . . . . . . |
+level  | bsn=-1 up=-2
+
+# A bee (the kit flies it): in from the left, round, down on a flower, off again to the right. Everybody else on tiptoe.
+[bee]
+chords | C7 | C7 | F | F | Gm | C7 | F | F | Gm | C7 | F7 | F7 |
+vc     | C3 . . . . . | . . . . G3 . | F3 . . . . . | . . . . C3 . | Bb2 . . . . . | . . . . C3 . | F3 . . . . . | . . . . . . | G3 . . . . . | . . . . C3 . | F3 . . . . . | . . F2 . . . |
+pz1    | . . . . . . | . . . . . . | . . . . A4 . | . . F4 . . . | . . . . G4 . | . . E4 . . . | F4 . . . . . | . . . . . . | . . . . Bb4 . | . . G4 . . . | . . . . . . | . . . . . . |
+glk    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . F6 . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+cl     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . C5 - A4 - | F4 - Eb4 - - . |
+
+# The picnic in the clover shade. Longer notes, warmer air; somebody touches cups.
+[t1]
+chords | Bb | Gm | Eb | F7 | Bb | Gm | C7 | F7 |
+ob     | F5 - - - D5 - | Bb4 - - - C5 - | D5 - Eb5 - G5 - | F5 - - - - . | F5 - - - D5 - | G5 - - F5 D5 - | E5 - - - G5 - | F5 - - - . . |
+sec    | * - - - - - | * - - - - - | * - - - - - | * - - - . . | * - - - - - | * - - - - - | * - - - - - | * - - - . . |
+up     | Bb2 - - - . . | G2 - - - . . | Eb3 - - - . . | F2 - - - . . | Bb2 - - - . . | G2 - - - . . | C3 - - - . . | F2 - - - . . |
+pz2    | . . 2 . 3 . | . . 3 . . . | . . 2 . 3 . | . . 3 . . . | . . 2 . 3 . | . . 3 . . . | . . 2 . 3 . | . . 3 . . . |
+whi    | . . . . . . | . . . . . . | . . . . . . | . . A5 C6 A5 . | . . . . . . | . . . . . . | . . . . . . | . . A5 C6 Eb6 C6 |
+glk    | . . . . . . | . . F6+Bb6 . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+level  | pz2=-1 glk=-4 whi=-2
+
+# The giant has sat down in the grass, and sings it. The small ones keep very quiet; then all have the rest of it together.
+[t2]
+chords | Bb | Gm | Eb | F7 | Bb | Gm | C7 | F7 | Eb | F/Eb | Dm | Gm | Cm | F7 | Bb | Bb |
+bsn    | F4 - - - D4 - | Bb3 - - - C4 - | D4 - Eb4 - G4 - | F4 - - - - . | F4 - - - D4 - | G4 - - F4 D4 - | E4 - - - G4 - | F4 - - - . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | Bb2 - - - - - | - - - - . . |
+ob     | . . . . . . | . . . . . . | . . . . . . | . . C5 - Eb5 - | D5 - - . . . | . . . . . . | . . . . . . | . . A4 C5 Eb5 F5 | G5 - - - Bb5 - | A5 - - G5 F5 - | F5 - - - A5 - | G5 - - F5 D5 - | Eb5 - - D5 C5 - | A4 - C5 - Eb5 - | D5 - - - C5 - | Bb4 - - - - . |
+whi    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | Eb6 - - - G6 - | F6 - - Eb6 C6 - | D6 - - - F6 - | D6 - - . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+cl     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | Bb4 - - - Eb5 - | C5 - - - A4 - | A4 - - - D5 - | Bb4 - - - G4 - | G4 - - - Eb4 - | F4 - - - A4 - | F4 - - - - - | D4 - - - - . |
+sec    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | * - - - - - | * - - - - - | * - - - - - | * - - - - - | * - - - - - | * - - - - - | * - - - - - | - - - - . . |
+up     | Bb2 - - - . . | . . . . . . | Eb3 - - - . . | F2 - - - . . | Bb2 - - - . . | . . . . . . | C3 - - - . . | F2 - - - . . | Eb3 - - - . . | Eb3 - - - . . | D3 - - - . . | G2 - - - . . | C3 - - - . . | F2 - - - . . | . . . . . . | . . . . . . |
+pz1    | . . . . D5 . | . . Bb4 . . . | . . . . G4 . | . . . . . . | . . . . F4 . | . . Bb4 . . . | . . . . Bb4 . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+glk    | . . . . . . | . . . . F6 . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . C6+E6 . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . F6+Bb6 . . . | . . . . . . |
+level  | whi=-5 glk=-4
+
+# The giant gets up and goes. A foot out of the clover; another; then all of them.
+[back]
+chords | Gm | C7 | C7 | C7 | C7 | C7 |
+bsn    | G2 - - - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+up     | G2 - - - . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+tread  | x . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+pz1    | . . . . . . | . . . . G4 . | . . . . . . | G4? Bb4? G4? E4? . . | . . . . . . | G4 Bb4 G4 E4 . F4 |
+pz2    | . . . . . . | . . . . . . | . . E4 . . . | . . . . . . | E4 G4 E4 C4 . D4 | E4 . . . . . |
+vc     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | C3 . . . . . | . . C3 . E3 . |
+feet   | . . . . . . | . . . . . . | . . . . . . | x? . . . . . | x . . . . . | x . . . . . |
+cl     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . G4 A4 Bb4 C5 |
+
+# All of them at once, and the giant too. They stop dead on the note before the top. Left: nothing. Right: nothing. On.
+[a4]
+chords | F | F | F | F/C | C7 | C7 | C7 | C7 | C7 | F | Dm | Gm | C7 | Gm | C7 | F | F |
+whi    | A5 . C6 . A5 . | F5 - . . G5 . | G5>A5 - - - . . | . . . . . . | Bb5 . D6 . Bb5 . | . . C6 . E6 . | . . . . . . | . . . . . . | . . C6? . E6? . | F6 - . C6 D6 C6 | A5 . F5 . . . | D6 - . Bb5 C6 Bb5 | G5 . E5 . . . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 - - . . . | . . . . . . |
+glk    | A5 . C6 . A5 . | F5 - . . G5 . | A5 - - . . . | . . C6 . A5 . | Bb5 . D6 . Bb5 . | . . C6 . E6 . | . . . . . . | . . . . . . | . . . . . . | F6! . . C6 D6 C6 | A5 . F5 . . . | D6 . . Bb5 C6 Bb5 | G5 . E5 . . . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 . . . . . | . . . . . . |
+cl     | F5 . A5 . F5 . | C5 - . . E5 . | F5 - - . . . | C5 D5 C5 A4 F4 . | G5 . Bb5 . G5 . | . . G4 . Bb4 . | . . . . . . | . . . . . . | . . . . . . | A4 . . . . . | . . . D5 C5 D5 | Bb4 . . . . . | . . . C5 Bb4 C5 | D5 . . . C5 . | . . Bb4 . . . | A4 . . . . . | . . . . . . |
+pz1    | . . . . . . | . . . C5 A4 F4 | . . . . . . | A4 C5 A4 F4 . G4 | Bb4 . . . . . | . . . . . . | . . . . . . | C5? . . . . . | . . . . . . | F4 . . . . . | . . . A4 F4 D4 | G4 . . . . . | . . . G4 E4 C4 | . . . . . . | . . . . . . | . . A4 C5 A4 F4 | . G4 A4 . . . |
+pz2    | . . A3+C4 . A3+C4 . | . . A3+C4 . . . | . . . . A3+C4 . | . . A3+C4 . . . | . . Bb3+E4 . Bb3+E4 . | . . Bb3+E4 . Bb3+E4 . | . . . . . . | . . . . E4? . | . . . . . . | . . A3+C4 . . . | A3+D4 . . . . . | . . Bb3+D4 . . . | Bb3+E4 . . . . . | D4+G4 . . . C4+F4 . | . . Bb3+E4 . . . | A3+F4 . . . . . | . . . . . . |
+bsn    | A2 - - - . . | . . C3 - - - | . . . . A2 - | - - . . . . | C3 - - - . . | . . . . Bb2 . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+up     | A2 - - - . . | . . C3 - - - | . . . . A2 - | - - . . . . | C3 - - - . . | . . . . Bb2 . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+tread  | x . . . . . | . . x . . . | . . . . x . | . . . . . . | x . . . . . | . . . . x . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+vc     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | F3 . . . . . | D3 . . . . . | Bb2 . . . . . | C3 . . . . . | Bb2 . . . C3 . | . . E3 . . . | F3 . . . . . | . . C3 . F2 . |
+feet   | . . . . . . | . . . x . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . x . . | . . . . . . | . . . x . . | . . . . . . | . . . . . . | . . x . . . | . . . . . . |
+level  | glk=-3 bsn=-2 up=-2
+
+# Handed round at the double: whistle, clarinet, and then the giant tries it at their speed. Somebody giggles. One last step, far off.
+[coda]
+chords | F | C7 | F | F | Gm | C7 | F | F |
+whi    | A5 C6 A5 F5 . G5 | A5 . . . . . | . . . . . . | . . . . . . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 . . . . . | . . . . . . |
+cl     | . . . . . . | G4 Bb4 G4 E4 . F4 | G4 . . . . . | . . . . . . | D5 . . . C5 . | . . Bb4 . . . | A4 . . . . . | . . . . . . |
+bsn    | . . . . . . | . . . . . . | A2 C3 A2 F2 . G2 | A2 . . . . . | . . . . . . | . . . . . . | . . . . . . | F2? - - - - - |
+glk    | . . . . . . | . . . . . . | . . . . . . | . . A5 C6 A5 . | Bb5 C6 Bb5 . A5 Bb5 | A5 . G5 A5 E5 . | F5 . . . . . | . . . . . . |
+pz2    | . . . . A3+C4 . | . . . . Bb3+E4 . | . . . . . . | . . . . . . | D4+G4 . . . C4+F4 . | . . Bb3+E4 . . . | A3+F4 . C3 . F3 . | . . . . . . |
+vc     | F3 . . . . . | C3 . . . . . | . . . . . . | . . . . . . | Bb2 . . . C3 . | . . E3 . . . | F3 . C3 . F2 . | . . . . . . |
+up     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | F2? - - - - - |
+tread  | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | x? . . . . . |
+
+play in a1 a2 bee t1 t2 back a4 coda

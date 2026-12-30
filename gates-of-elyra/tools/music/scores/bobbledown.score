@@ -1,37 +1,109 @@
-# Bobbledown: a soft, round, pastel world that was breathed, not built. Bubbly and a little silly,
-# but soft-edged. Bb major, 92 bpm. Two soft-mallet marimbas bounce; bubbles pop high above.
+# Bobbledown: a world that was breathed, not built, so nobody in this band has a corner either. A bouncing 12/8 in Bb: a
+# steel pan has the tune, a bass with a bubble in its throat slides under it, jelly people answer "boo-bah", and the drums
+# are mouth pops. Twice the Old Burbler breathes out: the band goes under water, one huge bubble comes up and pops.
+# What rains down after the first pop is his lullaby (C Bb G F D C Bb), as the seven chime-bubbles in the world ring it, and
+# section d is that lullaby hummed to him, slowly. After the second pop it floats back up, and lifts the loop into its beginning.
+# The chimes ring Bb C D F G at any moment, so A, Ab and Eb only ever pass by or sit where those notes suit them.
 
 title Bobbledown
-tempo 92
+tempo 112
 beats 4
-steps 2
+steps 3
 seed  61
+human 0.006
+room  plate rt=1.0 tone=5200 early=0.35 pre=0.006 wet=0.6
+master bed=-41
 
-voice pad   kind=pad      octave=4  gain=0.38  reverb=0.55
-voice bass  kind=bass     octave=2  gain=0.30  reverb=0.15
-voice bub   kind=marimba  octave=4  gain=0.21  pan=-0.25 reverb=0.4
-voice tune  kind=marimba  octave=5  gain=0.27  pan=0.2   reverb=0.45
-voice pop   kind=chime    octave=6  gain=0.28  spread=0.8 reverb=0.7
+voice pan    kind=wetpan             level=-17 pan=0.16  reverb=0.4
+voice croon  kind=jelly  singers=1   level=-18 pan=-0.12 reverb=0.35
+voice hum    kind=jelly  singers=2 mouth=0.3 shake=0.4  level=-19 pan=-0.1 reverb=0.5
+voice jel    kind=jelly  singers=2   level=-21 pan=-0.3  reverb=0.4
+voice bass   kind=blub               level=-20 reverb=0.10
+voice pops   kind=drop   octave=4    level=-25 pan=0.35 spread=0.3 reverb=0.35
+voice rain   kind=drop   ring=0.5    level=-19 pan=-0.05 spread=0.4 reverb=0.7
+voice burb   kind=burbler            level=-17 reverb=0.35
+voice blup   kind=blup               level=-24 reverb=0.1
+voice plop   kind=plop               level=-27 pan=0.1 reverb=0.3
+voice smack  kind=smack              level=-36 pan=-0.4 reverb=0.2
 
-[c]
-chords | Bbmaj7 | Gm7 | Ebmaj7 | F |
-pad    | * - - - - - - - |
-bub    | 1 . . . 3 . . . |
-pop    | . . . . . . F6 - | . . D6 - . . . . | . . . . . . G6 - | . . . . C7 - . . |
+[in]        # one at a time, out of the water
+chords | Bb6 | Gm7 | Ebmaj7 | F7sus4 |
+bass   | Bb2 - . . . F2 G2 - Bb2 . . D3 | G2 - . . . D2 F2 - G2 . . Bb2 | Eb2 - . . . Bb2 C3 - Bb2 . . G2 | F2 - . . . C3 Eb3 - C3 . . F2 |
+plop   | . . . . . . . . . . . . | . . . . . . . . . x . . | . . . x . . . . . x . . | . . . x . . . . . x . x |
+pops   | . . . . . . . . . . . . | . . . . 3 . . . . . 2 4 | . . . . 3 . . . . . 2 4 | . . . . 3 . . . . . 3 4 |
+jel    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . Eb4+G4 G4+Bb4 - - | . . . . . . . . C4+Eb4 C4+F4 - . |
 
-[a]
-chords | Bbmaj7 | Gm7 | Ebmaj7 | F | Bbmaj7 | Gm7 | Cm7 F | Bb |
-pad    | * - - - - - - - |
-bass   | 1 . . 3 . . 1 . |
-bub    | 1 . 3 . 5 . 3 . |
-tune   | D5 - F5 - Bb5 - - - | G5 - - - D5 - - - | Eb5 - G5 - Bb5 - G5 - | F5 - - - - - . . | D5 - F5 - Bb5 - C6 - | Bb5 - G5 - D5 - - - | C5 - Eb5 - G5 - F5 - | Bb4 - - - - - . . |
+[a]         # the tune, with plenty of air in it
+chords | Bb6 | Gm7 | Ebmaj7 | F7sus4 | Bb6 | Gm7 | Cm7 | F7 Bb6 |
+pan    | D5 - F5 . . D5 G5 - F5 . . . | Bb5! - - G5 - F5 D5 . . . . . | Eb5 - G5 . . Eb5 Bb5 - G5 . . . | C6! - - Bb5 - G5 F5 - . . . . | D5 - F5 . . D5 G5 - F5 . . . | Bb5 - - D6! - Bb5 G5 - . . . F5 | Eb5 - G5 . . F5 Eb5 - D5 C5 - D5 | C5 - A4 C5 - D5 Bb4 - . . . . |
+bass   | Bb2 - . . . F2 G2 - Bb2 . . D3 | G2 - . . . D2 F2 - G2 . . Bb2 | Eb2 - . . . Bb2 C3 - Bb2 . . G2 | F2 - . . . C3 F2>F3 - - . . F2 | Bb2 - . . . F2 G2 - Bb2 . . D3 | G2 - . . . D3 F3 - D3 . . G2 | C3 - . . . G2 Bb2 - G2 . . C3 | F2 - . F2 - A2 Bb2 - - . F2 . |
+jel    | . . . . . . . . . . . . | . . . . . . . . D4+F4 D4+Bb4 - - | . . . . . . . . . . . . | . . . . . . . . . C4+Eb4 C4+Eb4 C4+F4 | . . . . . . . . . . . . | . . . . . . . . D4+F4 Bb3+D4 - . | . . . . . . . . . . . . | . . . . . . . . . D4+F4 D4+Bb4 - |
+pops   | . . . . 3 . . . . . 4 2 | . . . . . . . . . . . . |
+blup   | x . . . . . x . . . . . |
+plop   | . . . x . . . . . x . . |
 
-[b]
-chords | Ebmaj7 | F | Dm7 | Gm7 | Ebmaj7 | F | Gm7 | F |
-pad    | * - - - - - - - |
-bass   | 1 . . 3 . . 1 . |
-bub    | 1 . 3 . 5 . 3 . |
-tune   | G5 - - Bb5 - - G5 - | A5 - - - F5 - - - | F5 - - A5 - - D5 - | D5 - - - Bb4 - - - | Eb5 - G5 - Bb5 - G5 - | C6 - - - A5 - - - | Bb5 - - G5 - - D5 - | C5 - - - - - . . |
-pop    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . F6 - . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+[a2]        # again, everybody in, up to the top
+chords | Bb6 | Gm7 | Ebmaj7 | F7sus4 | Bb7 | Ebmaj7 | Cm7 | F7 Bb6 |
+pan    | D5 - F5 . . D5 G5 - F5 . . . | Bb5! - C6 Bb5 - G5 D5 - . . . . | Eb5 - G5 . . Eb5 Bb5 - G5 . . . | C6! - D6 C6 - Bb5 F5 - - . . . | F5 - Ab5 . . F5 D6! - C6 . . . | Bb5 - - G5 - Eb5 G5 - - . . . | Eb5 - G5 . . Bb5 C6 - Bb5 G5 - Eb5 | F5 - A5 C6 - A5 Bb5 - - . . . |
+bass   | Bb2 - . . F2 F2 G2 - Bb2 . . D3 | G2 - . . D2 D2 F2 - G2 . . Bb2 | Eb2 - . . Bb2 Bb2 C3 - Bb2 . . G2 | F2 - . . C3 C3 F2>F3 - - . . F2 | Bb2 - . . F2 F2 Ab2 - Bb2 . Bb2>D3 - | Eb3 - . . Bb2 Bb2 G2 - Bb2 . . Eb2 | C3 - . . G2 G2 Bb2 - G2 . . C3 | F2 - . F2 - A2 Bb2 - - . F2 . |
+jel    | . . . . . . . . . D4+G4 . D4+F4 | . . . . . . . . D4+F4 F4+Bb4 - - | . . . . . . . . . G4+Bb4 . Eb4+G4 | . . . . . . . . . Eb4+G4 Eb4+G4 C4+F4 | . . . . . . . . . F4+D5 . F4+C5 | . . . . . . . . . G4+Bb4 - - | . . . . . . . . . . . . | . . . . . . . . D4+F4 F4+Bb4 - - |
+pops   | . . . . 3 . . . . . . . | . . . . . . . . . . . . |
+blup   | x . . . . . x . x . . . |
+plop   | . . . x . . . . . x . . | . . . x . . . . . x . x |
+smack  | x? . x x . x? x? . x x . x? |
 
-play c a b c a
+[b]         # a jelly croons, and the bubbles go up behind it
+chords | Ebmaj9 | Abmaj9 | Gm7 | Cm7 | Ebmaj9 | Abmaj9 | Eb6/F | F7 |
+croon  | G4 - - - - Bb4 Bb4>D5 - - - - C5 | Bb4 - - - - G4 G4>C5 - - . . . | D5 - C5 Bb4 - G4 Bb4 - - . . . | G4 - F4 Eb4 - F4 G4 - - . . . | G4 - - - - Bb4 Bb4>D5 - - - - D5 | Eb5! - - D5 - C5 Bb4 - - . . . | D5 - - C5 - Bb4 C5 - - C5>G4 - - | A4 - C5 F4 - . . . . . . . |
+pan    | . . . . . . . . . . . . | . . . . . . . . . Eb5 G5 Bb5 | . . . . . . . . . F5 G5 D5 | . . . . . . . . . G5 Bb5 C6 | D6 - - - - - . . . . . . | . . . . . . . . . Eb5 G5 C6 | Bb5 - - - - - . . . . . . | . . . . . . . . . . . . |
+bass   | Eb2 - - - - - Bb2 - - . . G2 | Ab2 - - - - - Eb3 - - . . Ab2 | G2 - - - - - D3 - - . . F2 | C3 - - - - - G2 - - . . D2 | Eb2 - - - - - Bb2 - - . . G2 | Ab2 - - - - - Eb3 - - . . Eb2 | F2 - - - - - C3 - - . . G2 | F2 - - - - . . . . . . . |
+pops   | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . 2 3 4 5 . . . . . . | . . . . . . . . . . . . |
+blup   | x . . . . . . . . . . . |
+plop   | . . . . . . . . . x . . |
+level  | pan=-4 bass=-1
+
+[breath1]   # he breathes out; it pops; the lullaby comes down as rain, and somebody giggles
+chords | Bb6 | Bb6 | Eb6/F | F7sus4 |
+burb   | Bb1 - - - - - - - - - - - | - - - - - - - - - . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+bass   | Bb2 - . . . F2 G2 - Bb2 . . D3 | Bb2 - . . . F2 G2 - Bb2 . . . | . . . . . . . . . . . . | . . . . . . . . . . . F2 |
+pops   | . . . . 3 . . . . . 4 2 | . . . . 3 . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+blup   | x . . . . . x . . . . . | x . . . . . x . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+rain   | . . . . . . . . . . . . | . . . . . . . . . . . . | C6 - - Bb5 - - G5 - - F5 - - | D5 - - C5 - - Bb4 - - . . . |
+jel    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . D4+F4 D4+F4 Bb3+D4 |
+
+[c]         # the giggles catch: pan and jellies trade them, then all stop, and one pop
+chords | Gm7 | Ebmaj7 | Bb6/D | F7sus4 | Gm7 | Ebmaj7 | Cm7 | F7 |
+pan    | D6 C6 Bb5 . . . C6 Bb5 G5 . . . | Bb5 - G5 Eb5 - . . . . . . . | F5 G5 F5 . . . D5 F5 D5 . . . | C5 - D5 F5 - . . . . . . . | . . . Bb5 C6 D6 . . . G5 Bb5 C6 | . . . . . . . . . Bb5 G5 Eb5 | G5 - - Bb5 - - C6 - - D6 - - | Eb6! - . . . . . . . . . . |
+jel    | . . . D4+G4 D4+G4 D4+G4 . . . D4+F4 D4+F4 D4+F4 | . . . . . . Eb4+Bb4 - - . . . | . . . D4+F4 D4+F4 D4+F4 . . . Bb3+D4 Bb3+D4 Bb3+D4 | . . . . . . C4+F4 - - . . . | G4+Bb4 F4+Bb4 D4+G4 . . . F4+Bb4 D4+G4 D4+F4 . . . | Eb4+G4 - - G4+D5 - - - . . . . . | Eb4+G4 . Eb4+G4 . . . Eb4+G4 . G4+Bb4 . . . | F4+C5 - . . . . . . . . . . |
+bass   | G2 . . . . . G2 . . . . D2 | Eb2 - . . . . Bb2 - . . . Eb2 | D2 . . . . . D2 . . . . D2 | F2 - . . . . C3 - . . . F2 | G2 . . . . . G2 . . . . D2 | Eb2 - . . . . Bb2 - . . . G2 | C3 - . Bb2 - . G2 - . Eb2 - . | F2 - . . . . . . . . . . |
+blup   | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . x . . x . . x . . | x . . . . . . . . . . . |
+plop   | x . x . . . x . x . . . | . . . x . . . . . x . x | x . x . . . x . x . . . | . . . x . . . . . x . x | . . . x . x . . . x . x | . . . x . . . . . x . x | . . x . . x . . x . . x | . . . . . . . . . x! . . |
+
+[a3]        # the tune again: first a jelly tries it, then the pan, then the pair of them
+chords | Bb6 | Gm7 | Ebmaj7 | F7sus4 | Bb7 | Ebmaj7 | Cm7 | F7 Bb6 |
+croon  | D4 - F4 . . D4 G4 - F4 . . . | Bb4! - - G4 - F4 D4 - . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | F4 - Ab4 . . F4 D5! - C5 . . . | Bb4 - - G4 - Eb4 G4 - - . . . | Eb4 - G4 . . Bb4 C5 - Bb4 G4 - Eb4 | F4 - A4 C5 - A4 Bb4 - - . . . |
+pan    | . . . . . . . . . F5 G5 Bb5 | . . . . . . . . . D6 Bb5 G5 | Eb5 - G5 . . Eb5 Bb5 - G5 . . . | C6! - D6 C6 - Bb5 F5 - - . . . | D5+F5 - F5+Ab5 . . D5+F5 Bb5+D6! - Ab5+C6 . . . | G5+Bb5 - - Eb5+G5 - Eb5 Eb5+G5 - - . . . | C5+Eb5 - Eb5+G5 . . G5+Bb5 Eb5+C6 - G5+Bb5 Eb5+G5 - Eb5 | C5+F5 - F5+A5 A5+C6 - F5+A5 F5+Bb5 - - . . . |
+bass   | Bb2 . . . . . F2 . . . . . | G2 . . . . . D2 . . . . Bb2 | Eb2 - . . . Bb2 C3 - Bb2 . . G2 | F2 - . . C3 C3 Eb3 - C3 F2 G2 A2 | Bb2 - F2 . Bb2 - Ab2 - Bb2 . . D3 | Eb3 - Bb2 . Eb3 - G2 - Bb2 . . Eb2 | C3 - G2 . C3 - Bb2 - G2 . . C3 | F2 - . F2 - A2 Bb2 - - . . . |
+jel    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . Eb4+G4 . D4+G4 | . . . . . . . . . Eb4+G4 Eb4+G4 C4+F4 | . . . . . . . . . . . . | . . . . . . . . . G4+Bb4 - - | . . . . . . . . . . . . | . . . . . . . . D4+F4 F4+Bb4 - - |
+pops   | . . . . 3 . . . . . . . |
+blup   | x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . x . . . . . | x . . . . . x . x . . . | x . . . . . x . x . . . | x . . . . . x . x . . . | x . . . . . x . x . . . | x . . . . . x . . . . . |
+plop   | . . . . . . . . . x . . | . . . . . . . . . x . . | . . . x . . . . . x . . | . . . x . . . . . x . x | . . . x . . . . . x . . | . . . x . . . . . x . x | . . . x . . . . . x . . | . . . x . . . . . x . x |
+smack  | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | x? . x x . x? x? . x x . x? | x? . x x . x? x? . x x . x? | x? . x x . x? x? . x x . x? | x? . x x . x? x? . x x . x? | x? . x x . x? x? . x x . x? |
+
+[d]         # his lullaby, hummed to him, the bass walking up to meet it; then the pan, half asleep, answers
+chords | Cm7 | Bb6/D | Ebmaj9 | F7sus4 | Gm7 | Ebmaj7 | Cm7 | F7sus4 |
+hum    | C5 - - - - - Bb4 - - - - - | G4 - - - - - F4 - - - - - | D4 - - - - - C4 - - - - - | Bb3 - - - - - - - . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+pan    | . . . C6? - . . . . Bb5? - . | . . . G5? - . . . . F5? - . | . . . D5? - . . . . C5? - . | . . . . . . Bb4 - - C5 - - | D5 - - F5 - D5 G5 - - - - - | Bb5 - - G5 - F5 D5 - - - - - | Eb5 - - F5 - G5 C5 - - - - - | C5 - - D5 - - C5 - - . . . |
+jel    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . G4+Bb4 - - | . . . . . . . . . Eb4+G4 - - | . . . . . . . . . C4+F4 - - |
+bass   | C2 - - - - - - - - . . . | D2 - - - - - - - - . . . | Eb2 - - - - - - - - . . . | F2 - - - - - - - - . . . | G2 - - - - - - - - . . . | Eb2 - - - - - - - - . . . | C2 - - - - - - - - . . . | F2 - - - - - . . . . . . |
+level  | bass=-4 pan=-2 jel=-3
+
+[breath2]   # and out again; this time it all floats back up
+chords | Bb6 | Bb6 | Eb6/F | F7sus4 |
+burb   | Bb1 - - - - - - - - - - - | - - - - - - - - - . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+bass   | Bb2 - . . . F2 G2 - Bb2 . . D3 | Bb2 - . . . F2 G2 - Bb2 . . . | . . . . . . . . . . . . | . . . . . . . . . . . F2 |
+pops   | . . . . 3 . . . . . 4 2 | . . . . 3 . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+blup   | x . . . . . x . . . . . | x . . . . . x . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+rain   | . . . . . . . . . . . . | . . . . . . . . . . . . | Bb4 - - C5 - - D5 - - F5 - - | G5 - - Bb5 - - C6 - - . . . |
+
+play in a a2 b breath1 c a3 d breath2

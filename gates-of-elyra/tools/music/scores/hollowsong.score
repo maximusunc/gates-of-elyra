@@ -1,31 +1,71 @@
-# Hollowsong: an echo canyon at sunset. Warm stone, long shadows, and every sound comes back.
-# E dorian, 66 bpm. A flute over a drone, and a quieter flute that answers it half a bar later, an
-# octave down: the canyon's echo. A low guitar picks now and then.
+# Hollowsong: an echo canyon at sunset, where everything you call comes back.
+# E minor pentatonic (what the wind-harps sing), a slow 6/8. A low electric guitar with a slow tremolo, and somebody whistling.
+# The canyon is the other player: every note comes back exactly one bar later off the far wall (kits/hollowsong.py, `walls`),
+# so the whole piece is a round with the cliffs. Each bar is written to sound well against the bar BEFORE it: a long note is
+# held where the echo moves, and in the third phrase the whistler calls, stops, and listens.
+# F# is a passing colour; C# is in the A major bars, where the sun catches the rock.
 
 title Hollowsong
-tempo 66
-beats 4
-steps 2
+tempo 63
+beats 2
+steps 3
 seed  113
+human 0.012
+room  canyon wet=0.8 tone=1900 pre=0.16
+master bed=-39
 
-voice drone  kind=drone  octave=2  gain=0.30  reverb=0.4
-voice pad    kind=pad    octave=4  gain=0.28  reverb=0.7
-voice pick   kind=harp   octave=3  gain=0.20  pan=-0.3 reverb=0.6
-voice flute  kind=flute  octave=5  gain=0.32  pan=0.2  reverb=0.8
-voice echo   kind=flute  octave=4  gain=0.12  pan=-0.4 reverb=0.9 delay=4
+voice low   kind=twang     octave=2  level=-21 pan=-0.25 reverb=0.12 bright=0.42
+voice gtr   kind=twang     octave=3  level=-19 pan=-0.3  reverb=0.28 bright=0.54
+voice wh    kind=whistler            level=-18 pan=0.3   reverb=0.4
+voice reed  kind=mouthharp           level=-22 pan=0.45  reverb=0.9  lp=1900 hp=260
+voice sand  kind=brush               level=-34 pan=0.12  reverb=0.15
+voice skin  kind=drum                level=-30 pan=0.05  reverb=0.3
 
-[b]
-chords | Am7 | Em7 | Am7 | Bm7 |
-drone  | E2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-pick   | 1 . . . 3 . . . |
+# The guitar, alone with its echo: up the open strings, stop, listen.
+[in]
+chords | Em | Em | Em | A7sus4 | C | Cmaj7 | G | D |
+low    | E2 - - - - - | . . . . . . | . . . . . . | A2 - - - - - | C3 - - - - - | . . . . . . | G2 - - - - - | . . . . . . |
+gtr    | . . . B2 - D3 | E3 - - - - - | . . . G3 - E3 | D3>E3 - - - - - | . . . G3 - A3 | A3>B3 - - - - - | . . . A3 - G3 | D3 - - - - - |
 
+# The tune. Out, up, and home in four phrases of four.
 [a]
-chords | Em7 | D | Cmaj7 | D | Em7 | Bm7 | Cmaj7 | D |
-drone  | E2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-pick   | 1 . . . . . 3 . |
-flute  | B4 - - - E5 - - - | F#5 - - - D5 - - - | E5 - - - G5 - - - | A5 - - - - - . . | B5 - - - A5 - G5 - | F#5 - - - D5 - - - | E5 - - - - - - - | . . . . . . . . |
-echo   | B3 - - - E4 - - - | F#4 - - - D4 - - - | E4 - - - G4 - - - | A4 - - - - - . . | B4 - - - A4 - G4 - | F#4 - - - D4 - - - | E4 - - - - - - - | . . . . . . . . |
+chords | Em | Em | Am7 | G | C | G | Bm7 | Em | C | C | A | A | G | D7sus4 | Em | Em |
+wh     | B4>E5 - - G5 - G5>E5 | E5>B5 - - - - - | G5 - A5 G5 - E5 | E5>D5 - - - - . | G5 - - A5 - G5 | G5>D6 - - - - - | B5 - D6 B5 - A5 | A5>G5 - - - - . | D5 D5>G5 - - - . | . . . . . . | E5 E5>A5 - - - . | . . . . . . | B5 - - A5 - G5 | G5 - E5 D5 - E5 | E5 - - - - - | - - - . . . |
+low    | E2 - - - - - | . . . . . . | A2 - - - - - | G2 - - - - - | C3 - - - - - | G2 - - - - - | B2 - - - - - | E2 - - - - - | C3 - - - - - | . . . . . . | A2 - - - - - | . . . . . . | G2 - - - - - | D3 - - - - - | E2 - - - - - | . . . . . . |
+gtr    | . . . . . . | . . . E3 - D3 | . . . . . . | . . . B3 - G3 | . . . . . . | . . . D3 - G3 | . . . . . . | . . . B3 - A3 | . . . . . . | . . . . E3 G3 | . . . . . . | . . . E3 - C#4 | B3 - - - . . | . . . . . . | . . . B2 - D3 | E3 - - - - - |
 
-play b a b a
+# The guitar's own tune, and the walking pulse: sand and one drum. The whistler joins at the end, high and far from it.
+[b]
+chords | G | G | C | C | Am | Am | G | D | G | G | C | D |
+gtr    | D3 - G3 B3 - - | A3 - G3 D3 - - | E3 - G3 A3 - - | B3 - A3 G3 - - | A3 - B3 C4 - - | E4 - - D4 - - | B3 - - G3 - A3 | G3>A3 - - - . . | D3 - G3 B3 - - | A3 - G3 D3 - - | E3 - G3 A3 - G3 | D3 - - A3 - - |
+low    | G2 - - - - - | . . . . . . | C3 - - - - - | . . . . . . | A2 - - - - - | . . . . . . | G2 - - - - - | D3 - - - - - | G2 - - - - - | . . . . . . | C3 - - - - - | D3 - - - - - |
+wh     | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . D5 | D5>B5 - - - - . | . . . . . A5 | G5 - - - - G5 | G5>E5 - - - - . |
+sand   | C4 - - G3? - - |
+skin   | C4 . . . . G4? | . . . A4? . . | C4 . . . . . | . . . A4? . G4? |
+
+# A harmonica, somebody else's camp, far down the canyon. The pulse stops to listen; the guitar only marks the ground.
+[c]
+chords | A | A | Em | Em | G | G | D | D | C | C | Bm7 | Em |
+reed   | A4 - - C#5 - - | E5 - - - - D5 | B4 - - - - - | - - - . . . | G4 - - B4 - - | D5 - - - - B4 | A4 - - - - - | - - - . . . | E5 - - D5 - B4 | G4 - - - . . | B4 - - A4 - F#4 | E4 - - - - . |
+low    | A2 - - - - - | . . . . . . | E2 - - - - - | . . . . . . | G2 - - - - - | . . . . . . | D3 - - - - - | . . . . . . | C3 - - - - - | . . . . . . | B2 - - - - - | E2 - - - - - |
+gtr    | . . . . . . | . . . . . . | . . . . . . | . . E3 G3 - - | . . . . . . | . . . . . . | . . . F#3 - A3 | D3 - - - . . | . . . . . . | . . . G3 - E3 | . . . . . . | . . . B2 - D3 |
+sand   | C4? - - - - . | . . . . . . |
+
+# The tune again with everybody, and this time it gets to the top. Whoever has the harmonica answers one call, and says good night.
+[a2]
+chords | Em | Em | Am7 | G | C | G | Bm7 | Em | C | C | A | D | G | D7sus4 | Em | Em |
+wh     | B4>E5 - F#5 G5 - G5>E5 | E5>B5 - - - - - | G5 B5 A5 G5 - E5 | E5>D5 - - - - . | G5 - - A5 - B5 | B5>D6 - - D6>E6 - - | D6 - - B5 - A5 | A5>G5 - - - - . | D5 D5>G5 - - - . | . . . . . . | E5 E5>A5 - - - . | B5 B5>D6 - - - - | B5 - - A5 - G5 | G5 - E5 D5 - E5 | E5 - - - - - | - - - - . . |
+low    | E2 - - B2 - - | E2 - - - - - | A2 - - E3 - - | G2 - - - - - | C3 - - - - - | G2 - - D3 - - | B2 - - - - - | E2 - - - - - | C3 - - - - - | . . . . . . | A2 - - - - - | D3 - - - - - | G2 - - - - - | D3 - - - - - | E2 - - - - - | . . . . . . |
+gtr    | . . . . . . | . . . E3 - G3 | . . . . . . | . . . B3 - A3 | G3 - - - . . | . . . . . . | . . . D3 - - | E3 - - B3 - A3 | G3 - - - . . | . . . E3 - G3 | A3 - - E4 - - | . . . . . . | D4 - - - . . | . . . . . . | . . . . . . | . . . . . . |
+reed   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . D4 G4 - | - - . . . . | . . . . . . | . . . . . . | . . . . . . | . . . B4 - A4 | G4 - - E4 - - |
+sand   | C4 - - G3? - - |
+skin   | C4 . . . . G4? | . . . A4? . . | C4 . . . . . | . . . A4? . G4? |
+
+# The light goes. Only the guitar, remembering the tune, and the canyon saying it back.
+[out]
+chords | Em | Em | Em | Am7 | G | G | Am7 | Em | Em | Em |
+low    | . . . . . . | . . . . . . | E2 - - - - - | A2 - - - - - | G2 - - - - - | . . . . . . | A2 - - - - - | . . . . . . | E2 - - - - - | . . . . . . |
+gtr    | E3 - - G3 - E3 | A3>B3 - - - - - | . . . . . . | G3 - A3 G3 - E3 | E3>D3 - - - - - | . . . . . . | . . . G3? - E3? | D3? - - - - - | . . . B2? - . | E3? - - - - - |
+level  | gtr=1 low=0
+
+play in a b c a2 out

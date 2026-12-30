@@ -1,36 +1,145 @@
-# The Maze: hedge walls, wrong turns, a seed at its heart. Curious and gently playful; the tune
-# itself turns back on itself like a path in the hedges.
-# G major with a lydian lean (C major chords over a G-major scale), 80 bpm.
+# The Maze: a tapestry of wool and small flowers, so the music is from the tapestry's own century: a lute, a consort of
+# recorders, a viol, a small tabor, in a panelled hall. A dance in three, G mixolydian, with F sharp and B flat where the old
+# players would have put them.
+#
+# The maze is in how it's made. The lute walks the path once (gate). A recorder sets off along it and a second follows it, note
+# for note, two bars behind (way): they meet on one G at the end. Then a wrong turn (deadend): two recorders walk up to a wall,
+# knock, stop, and every note is played again backwards to get out. Deep in the hedges the viol has the turn of the tune upside
+# down, in the minor (deep). Then the heart: all of them in step for the first time, twice, the second time with divisions. The
+# path once more with everybody on it, the follower now the tenor, an octave down, and the lute goes out by the gate, backwards.
+#
+# The path begins D G F E | C D. Every pair of parts is written to agree on the beats, except where a suspension leans on one.
 
 title The Maze
-tempo 80
-beats 4
-steps 2
-seed  41
+tempo 114
+beats 3
+steps 4
+seed  19
+human 0.009
+room  hall rt=1.15 pre=0.014 early=0.6 tone=4200 wet=0.6
 
-voice pad   kind=pad       octave=4  gain=0.40  reverb=0.55
-voice bass  kind=bass      octave=2  gain=0.28  reverb=0.15
-voice harp  kind=harp      octave=4  gain=0.19  pan=-0.25 reverb=0.45
-voice bell  kind=musicbox  octave=5  gain=0.28  pan=0.2   reverb=0.55
+voice sop    kind=pearwood size=1 level=-18 pan=-0.32 reverb=0.40
+voice alto   kind=pearwood size=2 level=-19.5 pan=0.34 reverb=0.40
+voice tenor  kind=pearwood size=3 level=-19.5 pan=-0.10 reverb=0.42
+voice viol   kind=viol     level=-20 pan=0.16 reverb=0.42
+voice lute   kind=lute     octave=3 level=-22 pan=0.06 reverb=0.34 bright=0.5
+voice low    kind=courses  level=-21 pan=-0.04 reverb=0.28
+voice strum  kind=lute     level=-25 pan=0.10 reverb=0.34 bright=0.45
+voice tabor  kind=tabor    note=55 level=-29 pan=0.22 reverb=0.45
+voice bell   kind=littlebell level=-31 pan=-0.24 reverb=0.6
 
-[c]
-chords | Cmaj7 | D | Cmaj7 | D |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . . . 3 . . . |
+[gate]  # the lute alone: the whole path, once
+chords | G | C Am G | G | C Am G | G G Dm | F Dm G | G Am Am | G D G |
+lute   | D4+B3 - - - G4 - - - - - F4 - | E4+G3 - - - C4 - - - D4+B3 - - - | B4+D4 - - - - - C5 - D5+G4 - - - | C5+E4 - - - A4+C4 - - - B4+D4 - - - | G4+B3 - - - D4 - E4 - F4+A3 - - - | A4+C4 - G4 - F4 - E4 - D4+B3 - - - | B4+D4 - - - A4+C4 - - - E4+C4 - F#4 - | G4+B3 - - - A3 - F#4 - G4+B3 - - - |
+low    | G2 - - - - - - - D3 - - - | C3 - - - A2 - - - G2 - - - | G2 - - - - - - - B2 - - - | C3 - - - A2 - - - G2 - - - | G2 - - - - - - - D3 - - - | F2 - - - D3 - - - G2 - - - | G2 - - - A2 - - - C3 - - - | D3 - - - - - - - G2 - - - |
+level  | lute=3 low=1 |
 
-[a]
-chords | Cmaj7 | D | Cmaj7 | D | Am7 | Bm7 | Cmaj7 | D |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 2 . 3 . 2 . |
-bell   | E5 - G5 - F#5 - D5 - | F#5 - - - A5 - - - | G5 - E5 - F#5 - B4 - | A4 - - - - - . . | C5 - E5 - D5 - A4 - | B4 - D5 - F#5 - - - | E5 - G5 - B5 - G5 - | F#5 - - - - - . . |
+[way1]  # the first recorder sets off; the second follows two bars behind, on the same notes
+chords | G | C Am G | G | C Am G | G G Dm | F F G |
+sop    | D5 - - - G5 - - - - - F5 - | E5 - - - C5 - - - D5 - - - | B5 - - - - - C6 - D6 - - - | C6 - - - A5 - - - B5 - - - | G5 - - - D5 - E5 - F5 - - - | A5 - G5 - F5 - E5 - D5 - - - |
+alto   | . . . . . . . . . . . . | % | D5 - - - G5 - - - - - F5 - | E5 - - - C5 - - - D5 - - - | B5 - - - - - C6 - D6 - - - | C6 - - - A5 - - - B5 - - - |
+lute   | . . . . . . . . . . . . | % | % | % | . . 3 - . . 1' - . . 3 - | . . 3 - . . 2 - 3 - - - |
+low    | . . . . . . . . . . . . | % | % | % | G2 - - - - - - - D3 - - - | F2 - - - - - - - G2 - - - |
+level  | sop=-2.5 alto=-2 lute=-2 |
 
-[b]
-chords | Em7 | Cmaj7 | Gmaj7 | D | Em7 | Cmaj7 | Am7 | D |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 2 . 3 . 2 . |
-bell   | B4 - - - E5 - G5 - | G5 - - - E5 - - - | D5 - - - B4 - D5 - | F#5 - - - - - . . | B5 - - - G5 - E5 - | E5 - - - G5 - B4 - | C5 - - - E5 - A5 - | F#5 - - - - - . . |
+[way2]
+chords | G G Dm | Dm | G C Am | Dm Dm Am | G C C | Dm Dm F |
+sop    | B5 - - - G5 - - - A5 - - - | F5 - - - - - G5 - A5 - - - | D5 - - - E5 - - - C5 - - - | D5 - E5 - F5 - - - - - E5 - | G5 - - - C6 - - - - - B5 - | A5 - - - - - B5 - C6 - - - |
+alto   | G5 - - - D5 - E5 - F5 - - - | A5 - G5 - F5 - E5 - D5 - - - | B5 - - - G5 - - - A5 - - - | F5 - - - - - G5 - A5 - - - | D5 - - - E5 - - - C5 - - - | D5 - E5 - F5 - - - - - E5 - |
+lute   | . . 3 - . . 2 - . . 3 - | . . 2 - . . 3 - 1' - - - | . . 3 - . . 2 - . . 3 - | % | . . 3 - . . 2 - 3 - - - | . . 3 - . . 2 - . . 3 - |
+low    | G2 - - - B2 - - - D3 - - - | D3 - - - - - - - F2 - - - | G2 - - - C3 - - - A2 - - - | D3 - - - - - - - A2 - - - | B2 - - - C3 - - - E3 - - - | F2 - - - - - - - A2 - - - |
+tabor  | . . . . . . . . . . . . | % | x? . . . . . . . x? . . . | . . . . x? . . . . . . . | x . . . . . x? . x? . . . | x? . . . x? . . . . . . . |
+level  | sop=-1.5 alto=-1.5 lute=-1 |
 
-play c a b c a
+[way3]  # and here they meet
+chords | G F C | Dm Dm Am | G Am C | G D Em | G Am Am | G D G |
+sop    | B5 - - - A5 - F5 - G5 - - - | D5 - - - - - - - . . . . | D6 - - - C6 - - - - - - - | B5 - - - A5 - - - G5 - - - | B5 - - - A5 - - - E5 - F#5 - | G5 - - - - - F#5 - G5 - - - |
+alto   | G5 - - - C6 - - - - - B5 - | A5 - - - - - B5 - C6 - - - | B5 - - - A5 - F5 - G5 - - - | D5 - - - - - - - . . . . | D6 - - - C6 - - - - - - - | B5 - - - A5 - - - G5 - - - |
+lute   | . . 3 - . . 2 - . . 3 - | . . 3 - 1' - - - . . 2 - | . . 3 - . . 2 - . . 3 - | . . 2 - . . 3 - . . 2 - | . . 2 - . . 3 - . . 1' - | . . 3 - . . 1' - 2 - - - |
+low    | G2 - - - F2 - - - C3 - - - | D3 - - - - - - - A2 - - - | G2 - - - A2 - - - E3 - - - | G2 - - - D3 - - - E3 - - - | G2 - - - A2 - - - C3 - - - | D3 - - - D3 - - - G2 - - - |
+tabor  | x . . . . . x? . x? . . . | x? . . . x? . . . . . . . | x . . . . . x? . x? . . . | x? . . . x . . . x? . . . | x . . . x . . . x . . . | % |
+level  | sop=-1 alto=-1 |
+
+[deadend]  # out for six bars, a wall, a knock; then the same bars backwards
+chords | G | C C G | F F C | Dm | Bb Bb Dm | A5 | A5 | A5 | A5 | Dm Bb Bb | Dm | C F F | G C C | G |
+alto   | D5 - - - G5 - - - - - F5 - | E5 - - - C5 - - - D5 - E5 - | F5 - - - A5 - - - - - G5 - | F5 - - - D5 - - - D5 - F5 - | G5 - F5 - D5 - - - F5 - - - | E5 - - - E5 - - - - - - - | . . . . . . . . . . . . | % | E5 - - - - - - - E5 - - - | F5 - - - D5 - - - F5 - G5 - | F5 - D5 - D5 - - - F5 - - - | G5 - A5 - - - - - F5 - - - | E5 - D5 - C5 - - - E5 - - - | F5 - G5 - - - - - D5 - - - |
+tenor  | B4 - - - G4 - - - D4 - - - | C4 - - - E4 - - - G4 - - - | A4 - - - F4 - - - E4 - - - | D4 - - - F4 - - - A4 - - - | Bb4 - - - F4 - - - - - - - | A4 - - - A4 - - - - - - - | . . . . . . . . . . . . | % | A4 - - - - - - - A4 - - - | F4 - - - - - - - Bb4 - - - | A4 - - - F4 - - - D4 - - - | E4 - - - F4 - - - A4 - - - | G4 - - - E4 - - - C4 - - - | D4 - - - G4 - - - B4 - - - |
+low    | G2 - - - - - - - G2 - - - | C3 - - - - - - - G2 - - - | F2 - - - - - - - C3 - - - | D3 - - - - - - - D3 - - - | Bb2 - - - - - - - D3 - - - | A2 - - - A2 - - - - - - - | . . . . . . . . . . . . | % | A2 - - - - - - - A2 - - - | D3 - - - Bb2 - - - - - - - | D3 - - - D3 - - - - - - - | C3 - - - F2 - - - - - - - | G2 - - - C3 - - - - - - - | G2 - - - G2 - - - - - - - |
+tabor  | x? - . . . . . . . . . . | . . . . . . . . . . . . | x? - . . . . . . . . . . | . . . . . . . . . . . . | x? - . . . . . . x? - . . | x - . . x - . . . . . . | . . . . x - . . x? - . . | . . x? - . . x - . . . . | . . . . . . x - . . x - | . . x? - . . . . . . x? - | . . . . . . . . . . . . | . . . . . . . . . . x? - | . . . . . . . . . . . . | . . . . . . . . . . x? - |
+bell   | . . . . . . . . . . . . | % | % | % | % | % | % | D6 - - - - - - - - - - - | . . . . . . . . . . . . | % | % | % | % | % |
+level  | alto=2 tenor=1 low=2 |
+
+[deep1]  # the viol: the tune's first turn upside down
+chords | Gm | F F C | Gm Gm C | D5 | Dm | F | Gm D5 D5 | Gm |
+viol   | G4 - - - D4 - - - - - E4 - | F4 - - - A4 - - - G4 - - - | Bb4 - - - - - A4 - G4 - - - | A4 - - - D4 - - - - - - - | D5 - - - A4 - - - - - Bb4 - | C5 - - - - - Bb4 - A4 - - - | Bb4 - - - A4 - G4 - - - F#4 - | G4 - - - - - - - . . . . |
+lute   | . . . . 1+3 - - - 2 - - - | . . . . 2+3 - - - 2 - - - | . . . . 1+3 - - - . . 3 - | . . 1 - 2 - 3 - 2 - - - | . . . . 1+2 - - - 3 - - - | . . . . 2+3 - - - 1 - - - | . . . . 2 - - - 1 - - - | . . 1 - G3 - A3 - Bb3 - C4 - |
+low    | G2 - - - - - - - - - - - | F2 - - - - - - - C3 - - - | G2 - - - - - - - C3 - - - | D3 - - - - - - - - - - - | % | F2 - - - - - - - - - - - | G2 - - - D3 - - - - - - - | G2 - - - - - - - - - - - |
+level  | viol=2 |
+
+[deep2]  # a recorder calls over the hedge
+chords | Bb | F | Gm | Bb Bb Dm | C | F F Dm | Dm C A5 | D |
+alto   | F5 - - - D5 - E5 - F5 - - - | F5 - - - - - - - C5 - - - | D5 - - - Bb4 - C5 - D5 - - - | D5 - - - - - - - A4 - - - | E5 - - - - - F5 - G5 - - - | F5 - - - A5 - - - - - G5 - | F5 - - - E5 - D5 - - - C#5 - | D5 - - - - - - - - - - - |
+viol   | D5 - - - Bb4 - - - - - C5 - | D5 - - - - - C5 - A4 - - - | Bb4 - - - G4 - - - - - A4 - | Bb4 - - - - - A4 - F4 - - - | G4 - - - C5 - - - - - Bb4 - | A4 - - - F4 - - - D4 - - - | A4 - - - G4 - F4 - E4 - - - | F#4 - - - - - - - - - - - |
+lute   | . . . . 1+3 - - - . . 2 - | . . . . 3 - - - 2 - - - | . . . . 1+3 - - - 3 - - - | . . . . 1+3 - - - 2 - - - | . . . . 1+3 - - - . . 2 - | . . . . 2+3 - - - 1 - - - | . . . . 1 - - - 1 - - - | . . D3 - F#3 - A3 - B3 - C4 - |
+low    | Bb2 - - - - - - - - - - - | F2 - - - - - - - A2 - - - | G2 - - - - - - - - - - - | Bb2 - - - - - - - D3 - - - | C3 - - - - - - - E3 - - - | F3 - - - - - - - D3 - - - | D3 - - - C3 - - - A2 - - - | D3 - - - - - - - - - - - |
+level  | viol=1 alto=-1 |
+
+[heart1]  # the middle: everybody in step
+chords | G G C | G Dm G | F Em Am | D D G | G C C | F F G | G D D | G |
+sop    | B5 - - - B5 - - - C6 - - - | D6 - - - - - C6 - B5 - - - | A5 - - - B5 - - - C6 - - - | A5 - - - - - - - G5 - B5 - | D6 - - - E6 - D6 - C6 - - - | A5 - - - - - - - B5 - - - | - - - - A5 - G5 - - - F#5 - | G5 - - - - - - - . . . . |
+alto   | G5 - - - G5 - - - G5 - - - | G5 - - - F5 - - - D5 - - - | F5 - - - G5 - - - E5 - - - | F#5 - - - - - - - G5 - - - | G5 - - - G5 - - - G5 - - - | F5 - - - - - - - D5 - - - | - - - - D5 - - - - - - - | D5 - - - - - - - . . . . |
+tenor  | D5 - - - D5 - - - C5 - - - | B4 - - - A4 - - - G4 - - - | C5 - - - G4 - - - A4 - - - | A4 - - - - - - - B4 - - - | B4 - - - C5 - - - C5 - - - | C5 - - - - - - - G4 - - - | - - - - A4 - - - - - - - | B4 - - - - - - - . . . . |
+viol   | G3 - - - G3 - - - E3 - - - | G3 - - - D3 - - - G3 - - - | F3 - - - E3 - - - C3 - - - | D3 - - - - - - - G3 - - - | G3 - - - C3 - - - E3 - - - | F3 - - - - - - - G3 - - - | - - - - D3 - - - - - - - | G3 - - - - - - - . . . . |
+lute   | . . . . . . . . . . . . | % | % | % | % | % | % | . . . . . . . . D4 - E4 F4 |
+low    | G2 - - - G2 - - - E2 - - - | G2 - - - D3 - - - G2 - - - | F2 - - - E2 - - - C3 - - - | D3 - - - - - - - G2 - - - | G2 - - - C3 - - - E3 - - - | F3 - - - - - - - G2 - - - | - - - - D3 - - - - - - - | G2 - - - - - - - - - - - |
+tabor  | x! . . . x . . . x . x? . | x . . . . . x? . x . . . | x . . . x . . . x . x? . | x . . . . . . . x? . x? . | x! . . . x . . . x . x? . | x . . . . . x? . x . . . | . . . . x . . . . . x? . | x . . . . . . . . . . . |
+bell   | D6 - - - - - - - - - - - | . . . . . . . . . . . . | % | % | G5 - - - - - - - - - - - | . . . . . . . . . . . . | % | % |
+level  | sop=1 low=1 |
+
+[heart2]  # again, the top line in divisions
+chords | G G C | G Dm G | F Em Am | D D G | G C C | F F G | G D D | G |
+sop    | B5 - A5 - G5 - B5 - C6 - - - | D6 - B5 - D6 - C6 - B5 - G5 - | A5 - G5 - B5 - A5 - C6 - B5 - | A5 - - - - - - - G5 - B5 - | D6 - - - E6 - D6 - C6 - B5 - | A5 - - - C6 - B5 A5 B5 - - - | - - - - A5 - G5 F#5 G5 F#5 E5 F#5 | G5 - - - - - - - . . . . |
+alto   | G5 - - - G5 - - - G5 - - - | G5 - - - F5 - - - D5 - - - | F5 - - - G5 - - - E5 - - - | F#5 - - - - - - - G5 - - - | G5 - - - G5 - - - G5 - - - | F5 - - - - - - - D5 - - - | - - - - D5 - - - - - - - | D5 - - - - - - - . . . . |
+tenor  | D5 - - - D5 - - - C5 - - - | B4 - - - A4 - - - G4 - - - | C5 - - - G4 - - - A4 - - - | A4 - - - - - - - B4 - - - | B4 - - - C5 - - - C5 - - - | C5 - - - - - - - G4 - - - | - - - - A4 - - - - - - - | B4 - - - - - - - . . . . |
+viol   | G3 - - - G3 - - - E3 - - - | G3 - - - D3 - - - G3 - - - | F3 - - - E3 - - - C3 - - - | D3 - - - - - - - G3 - - - | G3 - - - C3 - - - E3 - - - | F3 - - - - - - - G3 - - - | - - - - D3 - - - - - - - | G3 - - - - - - - . . . . |
+low    | G2 - - - G2 - - - E2 - - - | G2 - - - D3 - - - G2 - - - | F2 - - - E2 - - - C3 - - - | D3 - - - - - - - G2 - - - | G2 - - - C3 - - - E3 - - - | F3 - - - - - - - G2 - - - | - - - - D3 - - - - - - - | G2 - - - - - - - - - - - |
+tabor  | x! . . . x . x? . x . x? . | x . . . x? . x? . x . . . | x . . . x . x? . x . x? . | x . . . . . x? x? x . x? . | x! . . . x . x? . x . x? . | x . . . x? . x? . x . x? . | . . . . x . x? . x? . x? . | x . . . . . x? . . . . . |
+bell   | D6 - - - - - - - - - - - | . . . . . . . . . . . . | % | % | G5 - - - - - - - - - - - | . . . . . . . . . . . . | % | D6 - - - - - - - - - - - |
+level  | sop=1 alto=-2 tenor=-2 low=1 |
+
+[again1]  # the path once more, the tenor following an octave below
+chords | G | C C G | G | C Am G |
+sop    | D5 - - - G5 - - - - - F5 - | E5 - - - C5 - - - D5 - - - | B5 - - - - - C6 - D6 - - - | C6 - - - A5 - - - B5 - - - |
+alto   | B4 - - - D5 - - - B4 - - - | G4 - - - - - - - B4 - - - | G5 - - - D5 - - - - - - - | G5 - - - F5 - - - D5 - - - |
+tenor  | . . . . . . . . . . . . | % | D4 - - - G4 - - - - - F4 - | E4 - - - C4 - - - D4 - - - |
+viol   | G3 - - - - - - - - - - - | C4 - - - - - - - G3 - - - | G3 - - - - - - - B3 - - - | E3 - - - A3 - - - G3 - - - |
+lute   | . . 3 - . . 2 - . . 3 - | . . 3 - . . 2 - 3 - - - | . . 2 - . . 3 - . . 2 - | . . 3 - . . 2 - 3 - - - |
+low    | G2 - - - - - - - - - - - | C3 - - - - - - - G2 - - - | G2 - - - - - - - B2 - - - | E3 - - - A2 - - - G2 - - - |
+tabor  | x . . . . . x? . x . . . | x? . . . x? . . . x? . . . | x . . . . . x? . x . . . | x? . . . x? . . . x? . . . |
+bell   | G5 - - - - - - - - - - - | . . . . . . . . . . . . | % | % |
+
+[again2]  # the end of it, straight to the cadence
+chords | G G Dm | F F G | G G Dm | Dm | G Am Am | G D G |
+sop    | G5 - - - D5 - E5 - F5 - - - | A5 - G5 - F5 - E5 - D5 - - - | B5 - - - G5 - - - A5 - - - | F5 - - - - - G5 - A5 - - - | B5 - - - A5 - - - E5 - F#5 - | G5 - - - - - F#5 - G5 - - - |
+alto   | . . . . . . . . . . . . | % | D5 - - - D5 - - - - - - - | D5 - - - - - - - . . . . | G5 - - - E5 - - - A4 - - - | D5 - - - - - - - B4 - - - |
+tenor  | B4 - - - - - C5 - D5 - - - | C5 - - - A4 - - - B4 - - - | G4 - - - D4 - E4 - F4 - - - | A4 - G4 - F4 - E4 - D4 - - - | D5 - - - C5 - - - - - - - | B4 - - - A4 - - - G4 - - - |
+viol   | G3 - - - - - - - D3 - - - | F3 - - - - - - - G3 - - - | G3 - - - B3 - - - D3 - - - | D3 - - - - - - - F3 - - - | G3 - - - A3 - - - C4 - - - | D4 - - - D3 - - - G3 - - - |
+lute   | . . 3 - . . 1' - . . 3 - | . . 3 - . . 2 - 3 - - - | . . 3 - . . 2 - . . 3 - | . . 2 - . . 3 - 2 - - - | . . 3 - . . 2 - . . 3 - | . . 3 - . . 1' - 2 - - - |
+low    | G2 - - - - - - - D3 - - - | F2 - - - - - - - G2 - - - | G2 - - - B2 - - - D3 - - - | D3 - - - - - - - F2 - - - | G2 - - - A2 - - - C3 - - - | D3 - - - D3 - - - G2 - - - |
+tabor  | x . . . . . x? . x . . . | x? . . . x? . . . x? . . . | x . . . . . x? . x . . . | x? . . . x? . . . x? . . . | x . . . x . . . x . . . | x . . . x . . . x . x? . |
+bell   | . . . . . . . . . . . . | % | D6 - - - - - - - - - - - | . . . . . . . . . . . . | % | % |
+level  | sop=0.5 |
+
+[out]  # the lute, backwards, to the gate
+chords | G | C | G | D |
+sop    | G5 - - - - - - - - - . . | . . . . . . . . . . . . | % | % |
+alto   | B4 - - - - - - - - - . . | . . . . . . . . . . . . | % | % |
+tenor  | G4 - - - - - - - - - . . | . . . . . . . . . . . . | % | % |
+viol   | G3 - - - - - - - - - . . | . . . . . . . . . . . . | % | % |
+lute   | . . 1 - 2 - 3 - . . . . | D4+B3 - - - C4 - - - E4+G3 - - - | F4 - G4 - - - - - D4+B3 - - - | A3+F#4 - - - - - - - . . . . |
+low    | G2 - - - - - - - - - - - | G2 - - - A2 - - - C3 - - - | D3 - G2 - - - - - B2 - - - | D3 - - - - - - - - - - - |
+tabor  | x - . . . . . . . . . . | . . . . . . . . . . . . | % | % |
+bell   | . . . . . . . . . . . . | % | % | D6 - - - - - - - - - - - |
+level  | lute=2 |
+
+play gate way1 way2 way3 deadend deep1 deep2 heart1 heart2 again1 again2 out

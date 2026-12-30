@@ -1,44 +1,91 @@
-# The Riverbank: a gentle stream, stones and driftwood. Flowing, unhurried, a little bright.
-# G major, 76 bpm. A harp ripples like moving water; a wooden flute wanders over it.
+# The Riverbank: a wide river that never stops going past, a brook with a plank bridge, stones, driftwood, sticks to race.
+# A slow jig for running water, G major with the flat seventh of old tunes (F where you expect F#). The dulcimer IS the river: quick
+# unbroken ripples whose shape keeps changing (rolling waves, eddies of four across the 6/8, a pedal it circles, then suddenly
+# still). The whistle's tune bobs the way a stick does going downstream: long-short, short-long.
+# shallows: the river alone. a: the tune; the second time the river answers it (answer). b: it opens out, and the bass waits. bridge: the dulcimer has the tune, boots on the planks, two sticks
+# race under it, 4 against 3. b2: everything, the high point, the ripples in fives across the beat. pool: the dulcimer stops; water and one held note. away: drops
+# become ripples again, and the tune goes by, low, on its way round the bend.
 
 title The Riverbank
-tempo 76
-beats 4
-steps 2
-seed  11
+tempo 61            # a dotted quarter: 6/8, in sixteenths, so twelve to a bar
+beats 2
+steps 6
+seed  23
+human 0.008
+room  outdoors
+master bed=-27.5
 
-voice pad    kind=pad    octave=4  gain=0.45  reverb=0.6
-voice bass   kind=bass   octave=2  gain=0.28  reverb=0.15
-voice harp   kind=harp   octave=4  gain=0.22  pan=-0.3  reverb=0.5
-voice flute  kind=flute  octave=5  gain=0.32  pan=0.2   reverb=0.55
-voice sky    kind=chime  octave=6  gain=0.30  pan=0.3   spread=0.5 reverb=0.8
+voice whistle kind=fingers  level=-18 pan=0.14  reverb=0.6 human=0.012
+voice dulc    kind=hammers  level=-20.5 pan=-0.12 reverb=0.35 human=0.006
+voice bass    kind=upright  octave=2 level=-21.5 pan=0.05 reverb=0.12 bright=0.28 ring=1.5
+voice planks  kind=plank    level=-28.5 pan=-0.05 reverb=0.3
+voice sticka  kind=stick    level=-33 note=82   reverb=0.5
+voice stickb  kind=stick    level=-33 note=87   reverb=0.5
+voice still   kind=fingers  level=-22 pan=0.1   reverb=1.0 swell=1
 
-[intro]
-chords | Gmaj7 | Em7 | Cmaj7 | D |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . 2 . 3 . 4 . |
-sky    | . . . . . . . . | . . . . B6 - . . | . . . . . . . . | . . . . . . A6 - |
+[shallows]
+chords | G | G | G | F |
+level  | dulc=2
+dulc   | G4 D4 A4 D4 B4 D4  A4 D4 G4 D4 E4 D4 | G4 D4 A4 D4 B4 D4  D5 - - - . . | B4 G4 D5 G4 E5 G4  D5 G4 B4 G4 A4 G4 | C5 A4 F4 A4 C5 A4  F4 C4 F4 - - - |
 
-[a]
-chords | Gmaj7 | Em7 | Cmaj7 | D | Gmaj7 | Bm7 | Cmaj7 | Dsus4 D |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 2 . 3 . 4 . |
-flute  | D5 - - B4 - - G4 - | E5 - - D5 - - B4 - | C5 - - E5 - - G5 - | F#5 - - - - - . . | D5 - - B4 - - G4 - | F#5 - - D5 - - B4 - | C5 - E5 - D5 - C5 - | A4 - - - - - . . |
+[a1]
+chords | G | G | C | D | G/B | C | Am7 | D |
+whistle | D6 - - - B5 -  C6 - A5 - - - | B4>B5 - - - - -  - - . . G5 - | A5 - - - B5 -  G5 - E5 - - - | E5>D5 - - - - -  - - . . D5 - | F#5>G5 - - - A5 -  B5 - D6 - - - | E6 - - - - -  D6 - B5 - G5 - | A5 - - - B5 -  C6 - B5>A5 - - - | G5>A5 - - - - -  - - . A5? B5? C6? |
+dulc   | G3 D4 G4 A4 B4 G4  D4 G4 A4 G4 D4 B3 | G3 D4 G4 B4 D5 B4  A4 B4 D5 G5 D5 B4 | C4 G4 C5 D5 C5 G4  E4 G4 C5 G4 E4 C4 | D4 A4 D5 E5 F#5 E5  D5 A4 F#4 A4 D5 A4 | B3 D4 G4 B3 D4 G4  B4 G4 D4 B4 G4 D4 | C4 E4 G4 C5 G4 E4  C4 E4 G4 D5 C5 G4 | A3 E4 G4 A4 C5 A4  G4 E4 A4 G4 E4 C4 | D4 A4 D5 - - -  . . D4 E4 F#4 A4 |
+bass   | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . D3 - | B2 - - - - -  - - - - B2 - | C3 - - - - -  - - - - G2 - | A2 - - - - -  E3 - - - C3 - | D3 - - - - -  F#2 - - - A2 - |
+
+[a2]
+chords | G | Em |
+whistle | E6>D6 - - - B5 -  C6 - A5 - - - | B5 - - C6 B5 A5  G5 - - - D5 - |
+dulc   | D4 G4 B4 G4 D4 G4  B4 G4 D4 G4 B4 G4 | E4 G4 B4 G4 E4 G4  B4 D5 E5 D5 B4 G4 |
+bass   | G2 - - - D3 -  B2 - - - - - | E3 - - - B2 -  G2 - - - - - |
+
+[answer]
+chords | C | D |
+level  | dulc=4
+dulc   | D5>E5! G4? C5? G4? G5! C5?  A5! C5? C6! G5? E5? C5? | B5>A5! F#5? D5? A4? D5? F#5?  A5! F#5? D5 A4 F#4 A4 |
+bass   | C3 - - - G2 -  E3 - - - - - | D3 - - - A2 -  F#2 - - - A2 - |
+
+[a3]
+chords | G/B | C | F | G |
+whistle | A5>B5 - - - A5 -  B5 - D6 - - - | E6 - - - D6 -  B5 - G5 - - - | A5 - - - C6 -  A5 - G5>F5 - - - | F5>G5 - - - - -  - - - - . . |
+dulc   | D4 G4 D5 G4 D4 G4  D5 G4 B4 G4 D4 G4 | E4 G4 C5 E5 C5 G4  E5 C5 G4 E4 G4 C5 | F4 A4 C5 A4 F4 A4  C5 A4 F4 A4 C5 F4 | G4 B4 D5 G5 - -  - - D5 B4 G4 D4 |
+bass   | B2 - - - D3 -  G2 - - - - - | C3 - - - - -  E3 - - - C3 - | F3 - - - C3 -  A2 - - - - - | G2 - - - D3 -  G3 - - - . . |
 
 [b]
-chords | Am7 | D | Bm7 | Em7 | Cmaj7 | D | Gmaj7 | Gmaj7 |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 3 . 2 . 3 . |
-flute  | C5 - - - E5 - D5 - | D5 - - - A4 - - - | D5 - - - F#5 - E5 - | E5 - - - B4 - - - | E5 - - G5 - - E5 - | F#5 - - - A5 - - - | G5 - - - - - - - | . . . . . . . . |
+chords | C | G | F | C | Am | Em | Am7 | D |
+level  | dulc=-2
+whistle | E6 - - - - -  - - D6 - C6 - | B5 - - - D6 -  G5 - - - - . | B5>A5 - - - - -  - - G5 - F5 - | E5 - - - G5 -  B5>C6 - - - . . | C6 - - - D6 -  E6 - D6>C6 - - - | D6 - - - B5 -  G5 - - - - . | A5 - - - B5 -  C6 - B5 - A5 - | C6>D6 - - - - -  - - - - . . |
+dulc   | C4 G4 C5 E5 G5 E5  C5 G4 C4 . . . | G3 . D4 . B4 .  G4 B4 D5 G5 D5 B4 | F3 C4 F4 A4 C5 A4  F4 C4 F3 . . . | C4 . G4 . E4 .  G4 C5 E5 G5 E5 C5 | A3 E4 A4 C5 E5 C5  A4 E4 A4 C5 E5 A5 | G5 E5 B4 G4 E4 B3  E4 G4 B4 E5 B4 G4 | A4 . G4 . E4 .  C4 . E4 . G4 . | D4 A4 D5 E5 F#5 A5  D6 A5 F#5 - - - |
+bass   | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  C3 - - - B2 - | A2 - - - - -  C3 - - - - - | E3 - - - - -  B2 - - - - - | C3 - - - - -  A2 - - - - - | D3 - - - - -  F#2 - - - . . |
 
-[c]
-chords | Cmaj7 | Gmaj7 | Am7 | Dsus4 D |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . . . 3 . . . |
-sky    | . . . . E6 - . . | . . . . . . D6 - | . . C6 - . . . . | . . . . . . . . |
+[bridge]
+chords | Em | Em | C | D | Em | G/B | F | C | Am | Em | F | D7 |
+level  | dulc=3 bass=1 whistle=-1
+dulc   | D5>E5! E4? B3? E4? B4 E4?  D5 E4? B4! E4? B3? E4? | A4>G4! E4? B3? E4? G4 E4?  A4 E4? B4! - - - | D5>E5! C4? G4? C4? C5 C4?  D5 C4? C5! G4? E4? G4? | B4>A4! D4? A3? D4? F#4 D4?  G4 D4? A4! - - - | D5>E5! E4? B3? E4? G5 E4?  F#5 E4? E5! E4? B4? E4? | C5>D5! G4? D4? G4? B4 G4?  D5 G4? G5! - - - | E5>F5! F4? C4? F4? C5 F4?  A4 F4? C5! F4? A4? F4? | A4>G4! C4? E4? C4? C5 C4?  E5 C4? G5! - - - | A4 E4? C4? E4? A4 E4?  B4 E4? C5 E4? A4? E4? | G4 E4? B3? E4? G4 E4?  B4 E4? G4 E4? B3? E4? | A4 F4? C4? F4? A4 F4?  C5 F4? A4 F4? C4? F4? | A4 F#4? D4? F#4? A4 C5  D5 A4 F#4 A4 D5 F#5 |
+whistle | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . F#5? - A5 - | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . D5? - | E5 - - - A5 -  B5 - C6 - - - | C6>B5 - - - G5 -  E5 - - - - . | C6 - - - A5 -  F5 - - - - . | A5 - - - B5 -  C6 - C6>D6 - - - |
+bass   | E2 - - . B2 .  E3 - - . . . | E2 - - . B2 .  G2 - A2 - B2 - | C3 - - . G2 .  C3 - - . . . | D3 - - . A2 .  F#2 - G2 - F#2 - | E2 - - . B2 .  E3 - - . . . | B2 - - . D3 .  G2 - - . . . | F2 - - . C3 .  F3 - - . . . | C3 - - . G2 .  E3 - D3 - C3 - | A2 - - . E3 .  A2 - - . . . | G2 - - . B2 .  E3 - - . . . | F2 - - . C3 .  A2 - - . . . | D3 - - . A2 .  D3 - A2 - B2 - |
+planks | x . . . . .  x? . . . x? . | x . . . . .  x? . . . . . |
+sticka | . . . . . .  . . . . . . | . . . . . .  . . . x . . | . . . . . .  . . . . . . | . . . . . .  . . . x . x? | x . . . x .  . . x . . . | x . . . x .  . . x . . . | x . . . x .  . . x . . . | x . . . x .  . . x . . . | x . . . . .  . . . . . . | . . . x . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . |
+stickb | . . . . . .  . . . . . . | . . . . . .  . . . . x . | . . . . . .  . . . . . . | . . . . . .  . . . . x . | . x . . x .  . x . . x . | . x . . x .  . x . . x . | . x . . x .  . x . . x . | . x . . x .  . x . x x . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . |
 
-play intro a b c a
+[b2]
+chords | C | G | F | C | Am7/C | Em | F | G |
+level  | whistle=1 planks=-4
+whistle | E6 - - - - -  - - D6 - C6 - | C6>B5 - - - D6 -  G5 - - - - . | B5>A5 - - - - -  - - G5 - F5 - | E5 - - - G5 -  C6 - D6 - - - | E6 - - - D6 -  E6 - F6>G6 - - - | E6>D6 - - - - -  - - B5 - G5 - | C6 - - - A5 -  G5 - F5 - - - | G4>G5 - - - - -  - - - - . . |
+dulc   | C4 E4 G4 C5 E5 C4  E4 G4 C5 E5 G5 E5 | B3 D4 G4 B4 D5 B3  D4 G4 B4 D5 G5 D5 | F4 C5 A4 F5 C5 A4  F5 C5 A4 C5 F4 A4 | E4 G4 C5 G4 E4 G4  C5 E5 G5 E5 C5 G4 | A4 C5 E5 A4 C5 E5  G5 E5 C5 A5 E5 C5 | B4 E5 G5 B5 G5 E5  B4 G4 E4 B3 E4 G4 | F4 A4 C5 A4 F4 A4  C5 A4 F4 C4 F4 A4 | B4 G4 D4 G4 B4 D5  G5 - - - - - |
+bass   | C3 - - - G2 -  C3 - - - - - | B2 - - - G2 -  D3 - - - - - | F2 - - - A2 -  C3 - - - - - | E3 - - - C3 -  G2 - A2 - B2 - | C3 - - - E3 -  A2 - - - - - | G2 - - - B2 -  E3 - - - - - | F3 - - - C3 -  A2 - - - F2 - | G2 - - - - -  - - - - - - |
+planks | x . . . . .  x? . . . . . | x . . . . .  x? . . . x? . | x . . . . .  x? . . . . . | x . . . . .  x? . . . x? . | x . . . . .  x? . . . . . | x . . . . .  . . . . . . | x? . . . . .  . . . . . . | . . . . . .  . . . . . . |
+
+[pool]
+chords | G | G | G | G | G | G |
+still  | . . . . . .  . . D5 - - - | - - - - - -  - - - - - - | - - - - - -  - - - - - - | - - - - - -  - - - - - - | . . . . . .  . . . . . . | . . . . . .  . . . . . . |
+
+[away]
+chords | G | G | C | C | G | Em | C | D |
+level  | dulc=1 whistle=-4
+dulc   | . . . . . .  D5 - - - - - | . . . . . .  G4 - - - D5 - | E4 - - - G4 -  D5 - - - G4 - | E4 - G4 - C5 -  D5 - C5 G4 E4 G4 | G3 D4 A3 D4 B3 D4  A3 D4 G3 D4 B3 D4 | E4 B3 G4 B3 E4 G4  D5 G4 E4 G4 D4 G4 | C4 G4 C5 G4 E4 G4  C5 E5 G5 E5 C5 G4 | F#4 A4 D5 A4 F#4 A4  D5 A4 F#4 D4 F#4 A4 |
+whistle | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | . . . . . .  . . . . . . | D5 - - - B4 -  C5 - A4 - - - | A4>B4 - - - - -  - - - - . . | E5 - - - D5 -  C5 - E5 - - - | E5>D5 - - - - -  - - - - - . |
+bass   | . . . . . .  . . . . . . | . . . . . .  . . . . . . | C3 - - - - -  - - - - - - | C3 - - - - -  - - - B2 - A2 | G2 - - - - -  - - - - D3 - | E3 - - - - -  B2 - - - - - | C3 - - - - -  E3 - - - - - | D3 - - - - -  A2 - - - . . |
+
+play shallows a1 a2 answer a3 b bridge b2 pool away
