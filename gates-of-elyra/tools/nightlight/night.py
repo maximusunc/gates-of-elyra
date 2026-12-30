@@ -1,7 +1,7 @@
 """The Lumen Mere as a long exposure (a sample): the pieces, lit only by themselves.
 night.py <out dir> <width> <samples> <x,y,width in game px>; WHAT=plate|rest|walk|fox|jelly. Writes float EXRs; expose.py develops them."""
 import os, sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../softwood')); from felt import *
-WHAT=os.environ.get('WHAT','plate'); PASS=os.environ.get('PASS',''); EMK=0. if PASS in ('soft','under') else 1.; BASE=[0,0,0]; NH=json.load(open(REPO+'server/priv/world_seeds/nocthollow.json')); V=Vector
+WHAT=os.environ.get('WHAT','plate'); PASS=os.environ.get('PASS',''); EMK=0. if PASS in ('soft','under') else 1.; BASE=[0,0,0]; LUSH='LUSH' in os.environ; NH=json.load(open(REPO+'server/priv/world_seeds/nocthollow.json')); V=Vector
 TEAL,PINK,BLUE,GOLD,VIO=[np.array(c) for c in ((.10,1.,.72),(1.,.16,.62),(.18,.42,1.),(1.,.62,.16),(.52,.26,1.))]
 hue=lambda c:np.array(c)**2.2/max(np.array(c)**2.2)
 LAMP=float(os.environ.get('LAMP','7'))
@@ -47,7 +47,7 @@ def ground():
     me.materials.append(DRY); me.transform(Matrix.Translation(-VC)); o=link(bpy.data.objects.new('g',me)); o.location=VC; bpy.context.view_layer.update()
     wool(o,dens=float(os.environ.get('DENS','2300')),length=.17,rad=.0085,lift=.95,curl=.5,jit=.30,cap=1700000)
     m=bpy.data.materials.new('water'); m.use_nodes=True; p=m.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value=(.002,.004,.012,1); p.inputs['Roughness'].default_value=.20; p.inputs['IOR'].default_value=1.6; q=R.prim('box',m,V((VC.x,VC.y,-.30)),(0,0,0),(w+3,h+3,.12)); q.pass_index=1
-def bit(n=380):
+def bit(n):
     """The little night flowers in the moss: points of light on hairs."""
     for _ in range(int(n*(VW/28)**1.2)):
         x=VC.x*PX+X0+rng.uniform(-.5,.5)*VW*PX; y=Y0-VC.y*PX*LS+rng.uniform(-.55,.6)*VW*PX*9/16
@@ -112,7 +112,7 @@ def bench():
     for i in range(16): x=-.85+i*.11; dot(p+V((x,-.15+rng.uniform(-.02,.02),.58+rng.uniform(-.04,.05))),.018,TEAL*6)
 MOSS=soft((.05,.20,.13),sheen=.2); MOSS['rgb']=[.05,.20,.13]
 def world():
-    ground(); say('GROUND'); bit(); reeds(); bench(); m=PX*2.; X,Y=xy(VC); hw,hh=VW*PX/2+90,VW*PX*9/32+110
+    ground(); say('GROUND'); bit(900 if LUSH else 380); reeds(); bench(); m=PX*2.; X,Y=xy(VC); hw,hh=VW*PX/2+90,VW*PX*9/32+110
     near_=lambda q:abs(q[0]-X)<hw and abs(q[1]-Y)<hh+50; vs=[TEAL*.8+BLUE*.35,VIO*.75+PINK*.4,BLUE,TEAL]
     for i,t in enumerate(NH['trees']):
         if not near_(t): continue
@@ -127,7 +127,9 @@ def world():
     BASE[:]=(0,0,0)
     for x,y,c in ((-470,-150,PINK),(-385,-120,TEAL),(-130,-120,BLUE),(-650,-150,VIO)): (BASE.__setitem__(slice(None),(x/1000+4,y/1000+4,1)),caps(x,y,c,.8),BASE.__setitem__(slice(None),(0,0,0)))
     for x,y,c in ((-345,-95,VIO),(-600,-110,TEAL),(-215,-88,PINK),(-60,-90,TEAL)): moss(x,y,c,.8)
-    fern(-452,-262,BLUE); fern(-190,-120,TEAL,.6); fern(-690,-120,PINK,.7); say('SET')
+    fern(-452,-262,BLUE); fern(-190,-120,TEAL,.6); fern(-690,-120,PINK,.7)
+    if LUSH: sys.modules['night']=sys.modules[__name__]; import lush; lush.plant()
+    say('SET')
 # ---- you, and your companion
 SK=lambda top,pants,skin,hc:dict(skin=skin,hand=skin,hair=hc,top=top,sleeve=top,band='f3dfb8',bottom=pants,shoes='6b3f35',eye_l=skin,eye_r=skin,nose=skin,mouth=skin,blush_l='e58f86',blush_r='e58f86')
 def you(p,rz,act,fr,lift=0): person(p,rz,'bob','a5522c','e2643c','46619c','f0c6a4',act,fr,lift)

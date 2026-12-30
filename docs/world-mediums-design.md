@@ -79,7 +79,22 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
-## Nocthollow: the dark wakes where you touch it (a sample, NOT decided; nothing in the world is changed)
+## Nocthollow: always aglow (a sample, NOT decided; nothing in the world is changed)
+
+The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We take
+the feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Pictures:
+`sample_aglow.mp4`, `sample_aglow_walking.jpg`, `sample_aglow_still.jpg` in `docs/worlds/shots/nocthollow/`, made by `gates-of-elyra/tools/nightlight/`
+(`LUSH=1 night.py`, which `lush.py` plants; `life.py`; `breathe.py` lights and plays it).
+
+- **Nothing switches.** Every plant has its own light and it comes and goes as slowly as breath; leaves sway; light drifts in the air. No rings, no trails.
+- **Overgrown:** broad leaves with lit veins, fronds, sea-grass, cups, a Lumen Elder hung with light. Threads of light in the moss show the way.
+- **Your touch is soft:** the moss is warm with light round your feet and settles after; plants you brush brighten slowly and settle more slowly.
+- **Be still** and what lives here, always softly lit, brightens and drifts nearer over several seconds. Walk on and it eases back, never out. So
+  the secret is still about being quiet.
+- **How it could be drawn in the game:** each plant is two pictures (what it looks like, and its light), and a shader breathes the second one, so
+  nearly all of it is baked. Not tried on a phone yet.
+
+## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
 
 Four ideas followed the long exposure: the deep sea on land (everything see-through), the dark that wakes where you touch it, creatures made only of
 dots, and a blacklight poster. The owner (2026-12-30): "I lean more towards 2 than 1", so this is the second. Pictures: `sample_wake.mp4` and
