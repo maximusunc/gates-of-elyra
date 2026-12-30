@@ -25,7 +25,7 @@ def snail():
 def whisk():
     """A stiltwhisk, looking down to see who it is."""
     g=np.array([.12,.85,1.]); c=(.24,.23,.46); H=1.42; b=F_+V((0,0,H+.18)); egg(b,.44,.25,.26,c,rot=turn('Y',4)); 
-    for i,(x,y) in enumerate(((-.27,-.10),(-.21,.10),(.23,-.10),(.29,.10))): q=F_+V((x*1.12,y,0)); stem(smooth([q,q+V((.03,0,H*.5)),b+V((x,y,-.08))],12),[.045,.034,.030,.030,.040,.048,.036,.032,.036,.045,.06,.08],None,c,g*.004,9); [dot(q+V((.02,-.04,H*z)),.018,g*2.2) for z in (.18,.34,.50,.66)]
+    for i,(x,y) in enumerate(((-.27,-.10),(-.21,.10),(.23,-.10),(.29,.10))): f=(N-1)/6*6.283+(0,3.14,1.9,5.04)[i] if N else 0; q=F_+V((x*1.12+(.20*math.sin(f) if N else 0),y,max(0,math.cos(f))*.16 if N else 0)); stem(smooth([q,(q+b+V((x,y,-.08)))/2+V((.03+(.10*max(0,math.cos(f)) if N else 0),0,0)),b+V((x,y,-.08))],12),[.045,.034,.030,.030,.040,.048,.036,.032,.036,.045,.06,.08],None,c,g*.004,9); [dot(q+V((.02,-.04,H*z)),.018,g*2.2) for z in (.18,.34,.50,.66)]
     P=smooth([b+V((.34,0,.10)),b+V((.55,-.03,.42)),b+V((.74,-.08,.66)),b+V((.98,-.14,.60)),b+V((1.10,-.18,.36))],30); stem(P,np.linspace(.11,.055,30),None,c,g*.006,12); h=b+V((1.14,-.20,.26)); egg(h,.13,.12,.17,c,rot=turn('Y',-28)); eye(h+V((-.01,-.11,.03)),.052,(0,-1,0))
     for sy in (-1,1): stem([h+V((-.03,sy*.07,.14)),h+V((-.10,sy*.12,.30)),h+V((-.05,sy*.15,.42))],.020,.010,c,g*.1,6); dot(h+V((-.05,sy*.15,.44)),.036,g*7)
     for i in range(9): x=-.36+i*.09; dot(b+V((x,-.05,.255-.6*x*x)),.030,g*(3+4*(i%3==0)))
@@ -35,15 +35,15 @@ def ray():
     g=np.array([.10,.60,1.]); c=np.array([.08,.14,.36]); z0=F_+V((0,0,.9)); nx,ny=41,21; v=[]; e=[]; co=[]
     for j in range(ny):
         for i in range(nx):
-            x=i/(nx-1)*2-1; y=j/(ny-1)*2-1; w=(1-abs(x)**1.5)*.46+.02; v.append(z0+V((x*1.05,y*w-.10*abs(x),.20*abs(x)**1.7+.10*(1-abs(y)**2)*(1-abs(x))+.05*math.sin(x*5)))); q=max(abs(x)**3*.5,abs(y)**6)*(1-.2*abs(x)); e.append(g*.75*q); co.append(c*(1.1+.5*abs(x)))
+            x=i/(nx-1)*2-1; y=j/(ny-1)*2-1; w=(1-abs(x)**1.5)*.46+.02; v.append(z0+V((x*1.05,y*w-.10*abs(x),(.10+.36*math.sin(N/6*6.283-abs(x)*1.1))*abs(x)**1.7+.10*(1-abs(y)**2)*(1-abs(x))+.05*math.sin(x*5)))); q=max(abs(x)**3*.5,abs(y)**6)*(1-.2*abs(x)); e.append(g*.75*q); co.append(c*(1.1+.5*abs(x)))
     j=np.arange((ny-1)*nx).reshape(ny-1,nx)[:,:-1]; f=np.stack([j,j+1,j+nx+1,j+nx],-1).reshape(-1,4); add([tuple(p) for p in v],f,np.array(co),np.array(e))
     for sx in (-1,1):
         eye(z0+V((sx*.13,-.36,.09)),.045)
         for i in range(6): dot(z0+V((sx*(.22+i*.14),-.02*i,.13+.02*i)),.024-.002*i,g*7)
     T=smooth([z0+V((0,.40,.02)),z0+V((-.10,.75,-.02)),z0+V((.06,1.1,.05)),z0+V((-.02,1.45,.12))],26); stem(T,.040,.010,c,np.array([g*(.1+1.4*t) for t in np.linspace(0,1,26)]),7); lamp_(z0+V((0,-.2,-.6)),g,26,.4); lamp_(z0+V((0,-.3,.8)),g,22,.5)
 def jelly():
-    c=(PINK*.6+VIO*.5) if N==0 else (TEAL*.75+BLUE*.4); M_=Matrix.Translation(F_+V((0,0,.95))); t=np.linspace(0,1.65,16); lathe([(.40*math.sin(a),.32*math.cos(a)) for a in t],M_,c*.3,np.array([c*(.10+.9*(a/1.65)**5) for a in t]),40)
-    for i in range(13): a=i/13*6.283; q=M_@V((math.cos(a)*.34,math.sin(a)*.34,-.03)); l=rng.uniform(.5,.95); stem([q+V((.05*math.sin(z*7+i),0,-l*z)) for z in np.linspace(0,1,10)],.014,.004,c*.2,np.array([c*(1.3-z) for z in np.linspace(0,1,10)]),5)
+    c=PINK*.6+VIO*.5; rng.seed(3); f=N/6*6.283; M_=Matrix.Translation(F_+V((0,0,.95)))@Matrix.Diagonal((1-.10*math.sin(f),1-.10*math.sin(f),1+.13*math.sin(f),1)); t=np.linspace(0,1.65,16); lathe([(.40*math.sin(a),.32*math.cos(a)) for a in t],M_,c*.3,np.array([c*(.10+.9*(a/1.65)**5) for a in t]),40)
+    for i in range(13): a=i/13*6.283; q=M_@V((math.cos(a)*.34,math.sin(a)*.34,-.03)); l=rng.uniform(.5,.95); stem([q+V(((.05+.05*z)*math.sin(z*6-f+i*.5),0,-l*z*(1+.10*math.sin(f-1.2)))) for z in np.linspace(0,1,10)],.014,.004,c*.2,np.array([c*(1.3-z) for z in np.linspace(0,1,10)]),5)
     dot(M_@V((0,0,.08)),.10,(c+.3)*7)
     for sx in (-1,1): dot(M_@V((sx*.13,-.375,.05)),.030,(0,0,0),(.004,.004,.01))
 if __name__=='__main__':

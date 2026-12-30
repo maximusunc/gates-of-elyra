@@ -8,7 +8,7 @@ const PACE := 64.0
 const ME := { "skin": "#f0c8a8", "hair_color": "#8a4f2c", "top_color": "#d8643a", "bottom_color": "#3f4a78", "shoes": "#5a3a30" }
 const FRIEND := { "skin": "#b98362", "hair": "bun", "hair_color": "#eebf6c", "top_color": "#5fb3bd", "bottom_color": "#86607a", "shoes": "#6a4540" }
 const WAY := [[-560, -184, 9.0], [-440, -212, 0.0], [-352, -240, 14.0], [-440, -210, 0.0], [-385, -150, 0.0], [-300, -120, 7.0], [-180, -60, 5.0], [-300, -120, 0.0], [-385, -150, 0.0], [-440, -210, 0.0]]
-const LIFE := [["hop_0", -392, -186], ["snail_0", -243, -241], ["jelly_0", -210, -335], ["whisk_0", -168, -262], ["hop_2", -232, -176], ["jelly_1", -420, -372], ["ray_0", -300, -370], ["hop_2", -585, -148],
+const LIFE := [["hop_0", -392, -186], ["snail_0", -243, -241], ["jelly_0", -210, -335], ["whisk_0", -168, -262], ["hop_0", -232, -176], ["jelly_1", -420, -372], ["ray_0", -300, -370], ["hop_0", -585, -148],
 	["jelly_1", -520, -236], ["snail_0", -640, -120], ["hop_0", -90, -10], ["jelly_0", -760, -110], ["whisk_0", -640, -20]]
 const Creature := preload("res://tools/nightlight/demo/creature.gd")
 

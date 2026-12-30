@@ -22,7 +22,7 @@ def add(v,f,col,em,m=None):
     v=np.asarray(v,float).reshape(-1,3); n=len(v); g=PARTS.setdefault(m or SOFT_,[[],[],[],[],0,[]]); g[5].append(np.broadcast_to(np.array(BASE,float),(n,3))); g[0].append(v); g[1].append(np.asarray(f)+g[4]); g[2].append(np.broadcast_to(col,(n,3))); g[3].append(np.broadcast_to(em,(n,3))); g[4]+=n
 def parts():
     for m,(v,f,c,e,n,b) in PARTS.items():
-        me=bpy.data.meshes.new('p'); me.from_pydata(np.concatenate(v).tolist(),[],np.concatenate(f).tolist()); me.shade_smooth()
+        me=bpy.data.meshes.new('p'); me.from_pydata(np.concatenate(v).tolist(),[],[k for a in f for k in a.tolist()]); me.shade_smooth()
         for k,q in (('col',c),('em',e),('base',b)): me.attributes.new(k,'FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.concatenate(q)*(EMK if k=='em' else 1),np.ones(n)].astype('f').ravel())
         me.materials.append(m); link(bpy.data.objects.new('p',me))
 def lathe(prof,M_,col,em,n=40,wob=0,m=None):

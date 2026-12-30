@@ -36,11 +36,11 @@ def atlas(ks,W,put):
         (x,y),(h,w)=at[n],c[2].shape; out[n]=np.s_[y:y+h,x:x+w]; index.setdefault(put,{'size':[W,H],'at':{}})['at'][n]=[x,y,w,h,round(float(c[3][0]),1),round(float(c[3][1]),1),c[4]]
     return C,out,(H,W)
 u8=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save=lambda n,a:cv2.imwrite(ART+n,a,[cv2.IMWRITE_PNG_COMPRESSION,9])
-C,at,sz=atlas(('leafy','frond','grass','cups','fern','caps','moss','bits','reeds','lily'),1024,'plants'); I=np.zeros((*sz,3),f32); F=np.zeros((*sz,3),f32)+.5
+C,at,sz=atlas(('leafy','frond','grass','cups','fern','caps','moss','bits','reeds','lily','shard','puff','bloom','stars','fan'),1024,'plants'); I=np.zeros((*sz,3),f32); F=np.zeros((*sz,3),f32)+.5
 face=lambda f:np.stack([f[...,0]*0+.5,f[...,1]*.5+.5,f[...,0]*.5+.5],-1)
 for n,(a,g,al,_,_,f) in C.items(): s=luma(a)/np.maximum(al,.1); I[at[n]]=np.stack([al,root(luma(g)),np.sqrt(np.clip(s*al/.35,0,1))],-1); F[at[n]]=face(f)          # (written blue first)
 save('plants.png',u8(I)); save('plants_n.png',u8(F)); print('plants',sz)
-C,at,sz=atlas(('shroom','bell','elder','bench','hop','snail','jelly','whisk','ray'),1024,'things'); I=np.zeros((*sz,4),f32); J=np.zeros((*sz,3),f32); F=np.zeros((*sz,3),f32)+.5
+C,at,sz=atlas(('shroom','bell','elder','bench','crystal','stalk','moonstone','vent','star','pearl','hop','snail','jelly','whisk','ray'),2048,'things'); I=np.zeros((*sz,4),f32); J=np.zeros((*sz,3),f32); F=np.zeros((*sz,3),f32)+.5
 for n,(a,g,al,_,_,f) in C.items(): I[at[n]]=np.concatenate([np.clip(a[...,::-1]/np.maximum(al[...,None],.04),0,1)**(1/2.2),al[...,None]],-1); J[at[n]]=root(g[...,::-1]); F[at[n]]=face(f)
 save('things.png',u8(I)); save('things_glow.png',u8(J)); save('things_n.png',u8(F)); print('things',sz)
 # ---- the ground: what repeats
