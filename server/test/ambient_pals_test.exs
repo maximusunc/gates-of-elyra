@@ -218,4 +218,55 @@ defmodule Server.AmbientPalsTest do
     [sx, sy] = dry_soft.p
     assert :math.sqrt(:math.pow(sx - 300, 2) + :math.pow(sy - 200, 2)) >= 100 + 8 - 0.5
   end
+
+  describe "shy creatures" do
+    defp shy_core(pal \\ %{}) do
+      core(%{
+        "shy" => %{"reach" => 125, "haste" => 2.6, "calm_s" => 3, "near" => 46, "notice" => 190},
+        "ambient_pals" => [Map.merge(%{"id" => "hop", "home" => [300, 200], "roam_radius" => 120}, pal)]
+      })
+    end
+
+    defp off(sim, {x, y}) do
+      [%{p: [px, py]}] = AmbientPals.to_list(sim)
+      :math.sqrt(:math.pow(px - x, 2) + :math.pow(py - y, 2))
+    end
+
+    # somebody walking up to where it is, a step at a time
+    defp walk_up(sim, from, ticks) do
+      Enum.reduce(1..ticks, {sim, from}, fn _, {s, {x, y}} ->
+        at = {x + 6.0, y}
+        {AmbientPals.tick(s, 0.1, %{"me" => at}), at}
+      end)
+    end
+
+    test "make off from somebody walking up, and only a little past their own ground" do
+      {sim, me} = walk_up(AmbientPals.new(shy_core()), {200.0, 200.0}, 14)
+      {calm, _} = walk_up(AmbientPals.new(shy_core(%{"shy" => false})), {200.0, 200.0}, 14)
+      assert off(sim, me) > 35.0
+      assert off(sim, me) > off(calm, me)
+      assert off(sim, {300.0, 200.0}) <= 151.0
+    end
+
+    test "come nearer to somebody long still, never right up to them" do
+      me = {180.0, 200.0}
+      sim = AmbientPals.new(shy_core())
+
+      {_, nearest} =
+        Enum.reduce(1..900, {sim, 1.0e9}, fn _, {s, d} ->
+          s = AmbientPals.tick(s, 0.1, %{"me" => me})
+          {s, min(d, off(s, me))}
+        end)
+
+      assert nearest < 80.0
+      assert nearest > 40.0
+    end
+
+    test "a world without a shy block pays people no mind" do
+      a = AmbientPals.new(core(%{})) |> then(&Enum.reduce(1..60, &1, fn _, s -> AmbientPals.tick(s, 0.1) end))
+      b = AmbientPals.new(core(%{})) |> then(&Enum.reduce(1..60, &1, fn i, s -> AmbientPals.tick(s, 0.1, %{"me" => {i * 6.0, 200.0}}) end))
+      assert AmbientPals.to_list(a) == AmbientPals.to_list(b)
+      refute AmbientPals.shy?(a)
+    end
+  end
 end
