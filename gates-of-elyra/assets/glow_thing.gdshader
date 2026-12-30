@@ -6,7 +6,12 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://assets/glow_light.gdshaderinc"
 
 uniform sampler2D lights : filter_linear, repeat_disable;
-varying vec3 falls;
+uniform sampler2D shapes : filter_linear, repeat_disable;       // which way each bit of it faces: right, up
+varying vec3 from_left;
+varying vec3 from_right;
+varying vec3 from_back;
+varying vec3 from_front;
+varying vec2 how;               // how far up it we are, px; which way round it is
 varying float level;
 varying float seen;
 
@@ -17,14 +22,21 @@ void vertex() {
 	float shut = COLOR.g > 0.01 && by_somebody(at, 95.0) ? fold_at(at, mind(at)) : 0.0;
 	VERTEX.y *= 1.0 - 0.5 * COLOR.g * shut;
 	float lev = mix(DIM, FULL, still_at(at)) * breath(at, TIME) * (1.0 - 0.9 * shut);
-	falls = vec3(0.020, 0.032, 0.076) + around(at) * lev * 0.5;
-	level = lev * COLOR.r * 2.0 * 0.80;
+	float near = lev * 0.42;
+	from_left = around(at + vec2(-40.0, 0.0)) * near;
+	from_right = around(at + vec2(40.0, 0.0)) * near;
+	from_back = around(at + vec2(0.0, -34.0)) * near;
+	from_front = around(at + vec2(0.0, 30.0)) * near;
+	how = vec2(high, sign(MODEL_MATRIX[0].x));
+	level = lev * COLOR.r * 2.0 * 0.62;
 	seen = COLOR.a;
 }
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec3 g = texture(lights, UV).rgb;
+	vec2 n = (texture(shapes, UV).rg * 2.0 - 1.0) * vec2(how.y, 1.0);
+	float deep = mix(0.25, 1.0, smoothstep(0.0, 26.0, how.x));
 	vec3 light = g * g * 8.0 * level;
-	COLOR = vec4(shown(pow(c.rgb, vec3(2.2)) * falls + light) * c.a + haze(light) * (1.0 - c.a), c.a) * seen;
+	COLOR = vec4(shown(pow(c.rgb, vec3(2.2)) * falls_on(n, from_left, from_right, from_back, from_front, 1.0) * deep + light) * c.a + haze(light) * (1.0 - c.a), c.a) * seen;
 }

@@ -124,6 +124,17 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
     a little under half as bright as it can be. Each friend has their own pool. Animals bring none; plants only shut right by them.
   - **Stop, and the pool closes in on you** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter
     than anywhere, so being still is still worth it.
+- **Fourth pass, the look** (the owner, 2026-12-30: "I like the interaction now. ... It still feels a little too flat and pixel-y."). The interaction is
+  settled; how it's drawn changed:
+  - **Everything has a shape.** Beside each picture is one saying which way each bit of it faces (`plants_n.png`, `things_n.png`), and `falls_on` in
+    `glow_light.gdshaderinc` lights it by whatever shines to its left, its right, behind and in front. Leaves are dark where they meet and each
+    plant has a dark place under it (`glow_shade.gdshader`, one drawing a square).
+  - **A living surface:** caps, leaves and creatures are baked a little bumpy, their light in fine veins with soft patches between (`skin` in `pieces.py`).
+  - **Finer:** the moss is baked at 4 texels a game px (was 2) and only its tips catch the light; the creatures at about 3 (was about 2). The lake's
+    edge is smooth, with a thread of light where it laps.
+  - **Air:** one drawing over everything (`glow_air.gdshader`): light spills into it, and a low mist drifts through, thicker further off.
+  - **You and your companion** are lit at the edges by what shines on that side.
+  - Cost: a frame takes about 30% longer to draw than before, drawn in software (77 ms against 60, 1280x720); 174 drawings (168).
 - **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")

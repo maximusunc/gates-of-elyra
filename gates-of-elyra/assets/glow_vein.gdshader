@@ -13,5 +13,5 @@ void vertex() {
 void fragment() {
 	float v = texture(TEXTURE, UV).g / 0.8;
 	vec3 c = mix(vec3(0.14, 0.79, 0.88), vec3(0.52, 0.26, 1.0), smoothstep(0.55, 0.75, 0.5 + 0.5 * sin(UV.y * 55.0 + UV.x * 1.7)));
-	COLOR = vec4(haze(c * v * v * 0.24 * level) * COLOR.a, 1.0);
+	COLOR = vec4(haze(c * v * v * 0.30 * level) * COLOR.a, 1.0);
 }

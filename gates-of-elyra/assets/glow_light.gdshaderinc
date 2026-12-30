@@ -77,3 +77,12 @@ vec3 shown(vec3 light) {
 vec3 haze(vec3 light) {
 	return shown(light + 0.03) - shown(vec3(0.03));
 }
+
+// What a bit of something looks like by its neighbours' light: which way it faces (right, up, 0 0 straight at us), and the light that reaches it from the
+// left, the right, behind and in front (vertex: around() a step each way), under a little moonlight.
+vec3 falls_on(vec2 n, vec3 left, vec3 right, vec3 back, vec3 front, float moon) {
+	float nz = sqrt(max(1.0 - dot(n, n), 0.0));
+	vec4 w = clamp(vec4(-n.x, n.x, n.y * 0.9 - nz * 0.15, nz * 0.75 - n.y * 0.55) * 0.68 + 0.32, 0.0, 1.0);
+	w *= w;
+	return left * w.x + right * w.y + back * w.z + front * w.w + vec3(0.020, 0.034, 0.080) * moon * (0.30 + 1.1 * max(n.y * 0.75 + nz * 0.35, 0.0));
+}

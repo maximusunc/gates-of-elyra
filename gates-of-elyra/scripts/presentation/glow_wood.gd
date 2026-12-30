@@ -40,6 +40,7 @@ var _people: Array = []               # how still each person near is (GlowCalm)
 var _look := 0.0
 var _wings: Array = []                # the drifting lights a net catches (WingView): they hold their light by the same rule
 var _quad: ArrayMesh
+var _shade := ShaderMaterial.new()
 var _motes: MultiMeshInstance2D
 
 
@@ -65,6 +66,9 @@ func setup(k: WorldKit, ground: GlowGround, data: Dictionary) -> void:
 	a[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_VERTEX]
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	_quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_shade.shader = load("res://assets/glow_shade.gdshader")
+	kit.scenery.get_parent().add_child(_ground.air())
+	kit.scenery.get_parent().move_child(_ground.air(), kit.scenery.get_index() + 1)
 	_place(data)
 	_let_motes_go()
 	_look_who()
@@ -80,6 +84,7 @@ func _place(data: Dictionary) -> void:
 		clear.append([WorldData.to_vec2(q["position"]), 46.0])
 	var cfg := kit.style.entity("props")
 	var pools: Array = []
+	var feet: Array = []
 	for p: Dictionary in data.get("props", []):
 		var at := WorldData.to_vec2(p["position"])
 		var n := String((cfg.get("pictures", {}) as Dictionary).get(String(p["type"]), ""))
@@ -101,12 +106,15 @@ func _place(data: Dictionary) -> void:
 			n = "%s_%d" % [n, pick]
 		var s := thing(n, at)
 		s.name = String(p.get("id", n))
+		feet.append(["leafy", 0, at, Color.WHITE, { "elder": 1.6, "bench": 1.3, "bell": 0.7 }.get(kind, 0.85)])
 		kit.scenery.add_child(s)
 		if kind in ["shroom", "elder"]:
 			_tall.append([s, 38.0 if kind == "shroom" else 62.0, 92.0 if kind == "shroom" else 140.0])
 		if LIGHT_OF.has(n):
 			pools.append([at + Vector2(16 if kind == "bell" else 0, 2), LIGHT_OF[n] * float(HOW_BRIGHT[kind]), SPREAD[kind]])
 	_ground.add_light(pools)
+	if not feet.is_empty():
+		_ground.add_child(_shadows(feet, Vector2.ZERO))
 
 
 ## One of the things that keep their own colours, standing at `at`.
@@ -188,6 +196,10 @@ func _plant(sq: Vector2i) -> void:
 			strips[k] = []
 		strips[k].append(p)
 	var made: Array = []
+	if not plants.is_empty():
+		var n := _shadows(plants, Vector2(sq) * GlowPlanting.SIDE)
+		_ground.add_child(n)
+		made.append(n)
 	if not what["bits"].is_empty():
 		var n := _strip(what["bits"], Vector2(sq) * GlowPlanting.SIDE)
 		_ground.add_child(n)
@@ -206,6 +218,26 @@ func _plant(sq: Vector2i) -> void:
 		for p: Array in plants:
 			pools.append([p[2] + Vector2(0, -3), (p[3] as Color) * float(HOW_BRIGHT[p[0]]) * float(p[5]), float(SPREAD[p[0]]) * float(p[4])])
 		_ground.add_light(pools)
+
+
+## The dark under a square's plants, one drawing.
+func _shadows(plants: Array, at: Vector2) -> MultiMeshInstance2D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.use_colors = true
+	mm.mesh = _quad
+	mm.instance_count = plants.size()
+	for i in plants.size():
+		var p: Array = plants[i]
+		var r := float(SPREAD[p[0]]) * float(p[4]) * 0.62
+		var thick := 0.0 if p[0] in ["reeds", "lily"] else 0.42 if p[0] == "grass" else 0.72
+		mm.set_instance_transform_2d(i, Transform2D(Vector2(r * 2.0, 0), Vector2(0, r * 1.0), p[2] - at - Vector2(r, r * 0.45)))
+		mm.set_instance_color(i, Color(1, 1, 1, thick))
+	var m := MultiMeshInstance2D.new()
+	m.multimesh = mm
+	m.material = _shade
+	m.position = at
+	return m
 
 
 ## One strip's worth of plants: one drawing, whose own place is `at`.

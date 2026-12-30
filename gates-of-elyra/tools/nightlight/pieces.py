@@ -15,6 +15,19 @@ os.environ['PASS']=PASS_; os.environ.setdefault('LAMP','1.3' if kind in('hop','s
 sys.argv=[sys.argv[0],out,str(int(wide*den)),'16' if kind=='tile' else '96',f'0,300,{wide}']
 import life, night; from night import *; import lush
 s.render.resolution_y=s.render.resolution_x; low=LOW.get(kind,.14)
+
+def skin(m,cells,bump):
+    """A living surface: a little bumpy, its colour uneven, and its light in a net of fine veins with soft patches between, not one flat glow."""
+    t=m.node_tree; n,L=t.nodes,t.links.new; p=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry').outputs['Position']
+    z=n.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value=cells*.55; z.inputs['Detail'].default_value=5; L(g,z.inputs['Vector'])
+    v=n.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=cells; q=n.new('ShaderNodeVectorMath'); q.operation='MULTIPLY_ADD'; q.inputs[1].default_value=(.16,)*3; L(z.outputs['Color'],q.inputs[0]); L(g,q.inputs[2]); L(q.outputs[0],v.inputs['Vector'])
+    def ramp(s,a,b,x,y): r=n.new('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; [setattr(r.inputs[i],'default_value',k) for i,k in ((1,a),(2,b),(3,x),(4,y))]; L(s,r.inputs[0]); return r.outputs[0]
+    def mul(a,b): r=n.new('ShaderNodeMath'); r.operation='MULTIPLY'; L(a,r.inputs[0]); L(b,r.inputs[1]); return r.outputs[0]
+    def tint(sock,k): o=sock.links[0].from_socket; r=n.new('ShaderNodeVectorMath'); r.operation='SCALE'; L(o,r.inputs[0]); L(k,r.inputs['Scale']); L(r.outputs[0],sock)
+    vein=ramp(v.outputs['Distance'],.0,.13,1.9,.62); patch=ramp(z.outputs['Fac'],.32,.70,.45,1.45); tint(p.inputs['Emission Color'],mul(vein,patch)); tint(p.inputs['Base Color'],ramp(z.outputs['Fac'],.3,.7,.62,1.25))
+    b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.05; L(mul(patch,ramp(v.outputs['Distance'],.0,.2,1.15,.9)),b.inputs['Height']); L(b.outputs[0],p.inputs['Normal'])
+if kind not in ('bits','tile','reeds'): skin(night.SOFT_,dict(shroom=5.,elder=4.,bench=6.,bell=6.).get(kind,9.),dict(leafy=.25,frond=.2,grass=.1).get(kind,.45))
+s.view_layers[0].use_pass_normal=PASS_=='soft'
 import base; base.seen=lambda P,m=0:np.ones(len(P),bool)
 cam=s.camera; cam.location=cam.location+UP*(VW*(.5-low)); night.height=lambda x,y:0.; night.on=lambda x,y,z=0:at(x,y,z); lush.on=night.on; rng.seed(100+n*17); X,Y=AT; W1=np.array([1.,1.,1.])
 if kind=='tile':                                          # the moss itself, and the way people walk, side by side
@@ -39,4 +52,4 @@ elif kind=='bench': night.on=lambda x,y,z=0:at(X,Y,z); night.bench()
 else: F_=at(X,Y); life.F_=F_; night.FOOT=F_; getattr(life,kind)()
 R.world('ffffff' if PASS_=='soft' else '000000',.8 if PASS_=='soft' else 0)
 if PASS_=='soft': R.light(tuple(at(X,Y)+V((-3,-4,7))),'ffffff',620,2.5) if kind!='tile' else R.light((VC.x-8,VC.y-6,16),'ffffff',2600,9,'AREA',rot=(math.radians(20),math.radians(-24),0))
-finish(name+'_'+PASS_,kind!='tile')
+np.save(out+'/cam.npy',np.array(cam.matrix_world)[:3,:3]); finish(name+'_'+PASS_,kind!='tile')

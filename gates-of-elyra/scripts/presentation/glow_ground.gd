@@ -15,7 +15,7 @@ const TEXEL := 8.0
 const STEP := 32.0            # the grid's
 const WHO := 12
 const SHADERS := { "ground": "res://assets/glow_ground.gdshader", "vein": "res://assets/glow_vein.gdshader", "plant": "res://assets/glow_plant.gdshader",
-	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader" }
+	"thing": "res://assets/glow_thing.gdshader", "walks": "res://assets/glow_actor.gdshader", "mote": "res://assets/glow_mote.gdshader", "air": "res://assets/glow_air.gdshader" }
 
 var planting: GlowPlanting
 var _map := Rect2()
@@ -23,6 +23,7 @@ var _mats: Dictionary = {}
 var _about: SubViewport       # the map: the water's edge, the ways, the clumps
 var _light: SubViewport       # how much light there is, where
 var _floor: MeshInstance2D
+var _air: MeshInstance2D       # the light and mist in the air, over everything (GlowWood puts it there)
 var _cells := Vector2i.ZERO
 var _splats: Array = []       # added to the map already, to be let go of
 
@@ -60,12 +61,36 @@ func build(bounds: Rect2, data: Dictionary, ways: Array) -> void:
 	_mats["ground"].set_shader_parameter("stuff", load(ART + "ground.png"))
 	_mats["ground"].set_shader_parameter("map", _about.get_texture())
 	_mats["thing"].set_shader_parameter("lights", load(ART + "things_glow.png"))
+	_mats["thing"].set_shader_parameter("shapes", load(ART + "things_n.png"))
+	_mats["plant"].set_shader_parameter("shapes", load(ART + "plants_n.png"))
+	_mats["ground"].set_shader_parameter("humps", _noise(256, 7, 0.022, true))
+	_mats["air"].set_shader_parameter("wisps", _noise(128, 11, 0.03, false))
+	_air = MeshInstance2D.new()
+	_air.name = "Air"
+	_air.material = _mats["air"]
 	_floor = MeshInstance2D.new()
 	_floor.name = "Moss"
 	_floor.material = _mats["ground"]
 	add_child(_floor)
 	for w: Array in ways:
 		_lay_vein(w)
+
+
+func air() -> Node2D:
+	return _air
+
+
+## A cloudy picture whose edges meet; or, as slopes, which way each bit of ground shaped like it would face.
+static func _noise(size: int, seed_: int, often: float, slopes: bool) -> ImageTexture:
+	var n := FastNoiseLite.new()
+	n.seed = seed_
+	n.frequency = often
+	n.fractal_octaves = 3
+	var img := n.get_seamless_image(size, size)
+	if slopes:
+		img.convert(Image.FORMAT_RGBA8)
+		img.bump_map_to_normal_map(9.0)
+	return ImageTexture.create_from_image(img)
 
 
 func material_for(sort: String) -> ShaderMaterial:
@@ -100,7 +125,10 @@ func follow(view: Rect2) -> void:
 	if n.x > _cells.x or n.y > _cells.y:
 		_cells = Vector2i(maxi(n.x, _cells.x), maxi(n.y, _cells.y))
 		_floor.mesh = _grid(_cells)
+		_air.mesh = _floor.mesh
 	_floor.position = (view.position / STEP).floor() * STEP - Vector2.ONE * STEP
+	_air.position = _floor.position
+	_mats["air"].set_shader_parameter("view", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
 
 
 ## New plants' light on what's round them: [where, colour, how far] each.

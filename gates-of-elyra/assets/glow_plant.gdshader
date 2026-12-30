@@ -6,9 +6,14 @@ render_mode unshaded, blend_premul_alpha;
 #include "res://assets/glow_light.gdshaderinc"
 
 uniform vec4 cells[64];         // where each picture is in the sheet, 0..1
+uniform sampler2D shapes : filter_linear, repeat_disable;       // which way each bit of it faces: right, up
 varying vec3 own;               // its light
-varying vec3 made;              // its leaves, in what light falls on them
-varying float white;
+varying vec3 leaf;              // its colour by day
+varying vec3 from_left;
+varying vec3 from_right;
+varying vec3 from_back;
+varying vec3 from_front;
+varying vec3 how;               // how white its light gets; how far up it we are; which way round it is
 
 void vertex() {
 	vec2 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
@@ -33,17 +38,24 @@ void vertex() {
 	VERTEX.x += up * up * sway * (1.0 - 0.7 * shut) * min(does * 3.0, 1.0) / max(length(MODEL_MATRIX[0].xy), 0.01);
 	float level = mix(DIM, FULL, still_at(at)) * breath(at, TIME);
 	vec3 c = COLOR.rgb;
-	own = c * COLOR.a * 2.0 * level * (1.0 - 0.93 * shut) * 0.88;
-	white = 0.16 * level * (1.0 - shut);
-	vec3 leaf = vec3(0.035, 0.10, 0.12) * (1.0 - 0.4 * c) + c * 0.05;
-	made = leaf / dot(leaf, vec3(0.3333)) * (vec3(0.017, 0.029, 0.072) + around(at) * level * 0.45);
+	own = c * COLOR.a * 2.0 * level * (1.0 - 0.93 * shut);
+	leaf = vec3(0.12, 0.40, 0.44) * (1.0 - 0.6 * c) + c * 0.85;
+	float near = level * 0.42;
+	from_left = around(at + vec2(-30.0, 0.0)) * near;
+	from_right = around(at + vec2(30.0, 0.0)) * near;
+	from_back = around(at + vec2(0.0, -26.0)) * near;
+	from_front = around(at + vec2(0.0, 24.0)) * near;
+	how = vec3(0.09 * level * (1.0 - shut), up, sign(MODEL_MATRIX[0].x));
 	vec4 cell = cells[int(INSTANCE_CUSTOM.x + 0.5)];
 	UV = cell.xy + UV * cell.zw;
 }
 
 void fragment() {
 	vec3 t = texture(TEXTURE, UV).rgb;
+	vec2 n = (texture(shapes, UV).rg * 2.0 - 1.0) * vec2(how.z, 1.0);
 	float g = t.g * t.g * 8.0;
-	vec3 light = own * g + vec3(white * max(g - 1.2, 0.0));
-	COLOR = vec4(shown(made * t.r * t.r * 0.35 + light) * t.b + haze(light) * (1.0 - t.b), t.b);
+	float deep = mix(0.10, 1.0, smoothstep(0.02, 0.62, how.y));          // (dark down where the leaves meet)
+	vec3 light = own * g * (0.35 + 0.65 * deep) + vec3(how.x * max(g - 1.2, 0.0));
+	light += leaf * t.r * t.r * falls_on(n, from_left, from_right, from_back, from_front, 1.0) * deep;
+	COLOR = vec4(shown(light) * t.b + haze(light) * (1.0 - t.b), t.b);
 }
