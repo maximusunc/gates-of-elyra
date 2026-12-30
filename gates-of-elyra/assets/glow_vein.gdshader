@@ -7,7 +7,7 @@ varying float level;
 
 void vertex() {
 	vec2 at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	level = (0.45 + 0.55 * mix(DIM, FULL, still_at(at))) * breath(at, TIME);
+	level = (0.36 + 0.64 * mix(DIM, FULL, still_at(at))) * breath(at, TIME);
 }
 
 void fragment() {

@@ -23,6 +23,24 @@ static func run_all() -> int:
 	ok.call("two seconds on: brighter at your feet (%.2f) than far off (%.2f)" % [here, off], here > off + 0.15)
 	_stand(c, 1, at, 4.0)
 	ok.call("six seconds on: it's all there", GlowCalm.level_at(at, c.people()) > 0.9 and GlowCalm.level_at(at + Vector2(200, 0), c.people()) > 0.8)
+	# ...and out again at once when you set off
+	for i in 20:
+		at.x += 80.0 * DT
+		c.walk(1, at, DT)
+	ok.call("you set off: out in well under a second", GlowCalm.level_at(at, c.people()) < 0.1)
+	# what you walk up to shuts, each at its own moment; what's behind you opens; standing still opens it all
+	for i in 60:
+		at.x += 80.0 * DT
+		c.walk(1, at, DT)
+	var ahead := func(px: float, own: float) -> float: return GlowCalm.fold_at(at + Vector2(px, 0), c.people(), own)
+	ok.call("shut at your feet", ahead.call(8.0, 0.0) > 0.95 and ahead.call(8.0, 1.0) > 0.95)
+	ok.call("open well ahead of you", ahead.call(100.0, 0.0) < 0.01)
+	ok.call("some let you nearer than others", ahead.call(50.0, 0.0) > ahead.call(50.0, 1.0) + 0.3)
+	ok.call("open again a good way behind", ahead.call(-190.0, 0.5) < 0.05 and ahead.call(-40.0, 0.5) > 0.9)
+	_stand(c, 1, at, 1.0)
+	ok.call("you stop: not at once", ahead.call(15.0, 0.5) > 0.8)
+	_stand(c, 1, at, 5.0)
+	ok.call("but they trust you in a while", ahead.call(15.0, 0.0) < 0.01 and ahead.call(15.0, 1.0) < 0.05)
 	# a friend beside you sets off: it dims, though you never stirred, and comes back once they stop
 	var them := at + Vector2(60, 0)
 	_stand2(c, at, them, 8.0)

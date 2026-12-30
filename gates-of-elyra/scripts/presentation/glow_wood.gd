@@ -15,6 +15,8 @@ extends Node
 const STRIP := 11.0
 const KEEP := 2                       # squares past the view a square is kept for
 const MOTES := 110
+const FOLDS := { "moss": 0.0, "bits": 0.0, "lily": 0.0, "grass": 0.55, "reeds": 0.4, "caps": 0.8 }      # how much each shuts when somebody walks up (1: all the way)
+const THINGS_FOLD := { "bell": 0.5, "shroom": 0.16 }
 const TINTED := ["leafy", "frond", "grass", "cups", "fern", "caps", "moss", "bits", "reeds", "lily"]
 const SPREAD := { "leafy": 30.0, "frond": 32.0, "grass": 22.0, "cups": 26.0, "fern": 34.0, "caps": 38.0, "moss": 42.0, "bits": 15.0, "reeds": 18.0, "lily": 46.0,
 	"shroom": 88.0, "bell": 84.0, "elder": 130.0 }
@@ -36,6 +38,7 @@ var _tall: Array = []                 # things a person can be hidden by: [node,
 var _alive: Array = []
 var _people: Array = []               # how still each person near is (GlowCalm)
 var _look := 0.0
+var _wings: Array = []                # the drifting lights a net catches (WingView): they hold their light by the same rule
 var _quad: ArrayMesh
 var _motes: MultiMeshInstance2D
 
@@ -119,7 +122,7 @@ func thing(n: String, at: Vector2) -> Sprite2D:
 	s.position = at
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.material = _ground.material_for("thing")
-	s.self_modulate = Color(0.5, 0.0, 1.0 if n.begins_with("elder") else 0.35)
+	s.self_modulate = Color(0.5, float(THINGS_FOLD.get(n.get_slice("_", 0), 0.0)), 1.0 if n.begins_with("elder") else 0.35)
 	s.set_meta("understory", true)             # (cleared with the scenery on a rebuild)
 	return s
 
@@ -142,7 +145,12 @@ func update(delta: float) -> void:
 			var d := who.position - s.position
 			hides = hides or (who.visible and d.y < -1.0 and d.y > -float(t[2]) and absf(d.x) < float(t[1]))
 		s.self_modulate.a = move_toward(s.self_modulate.a, 0.42 if hides else 1.0, delta * 2.0)
+	for w in _wings:
+		if is_instance_valid(w):
+			var k := lerpf(w.modulate.r, 0.10 + 0.90 * still_at(w.position), 1.0 - exp(-delta * 6.0))
+			w.modulate = Color(k, k, k)
 	_motes.position = view.position
+	(_motes.material as ShaderMaterial).set_shader_parameter("still", still_at(view.get_center()))
 	(_motes.material as ShaderMaterial).set_shader_parameter("view", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
 
 
@@ -220,7 +228,7 @@ func _strip(plants: Array, at: Vector2) -> MultiMeshInstance2D:
 		# (its place is its FOOT, so the shader knows where it stands: the picture hangs from there by its custom numbers)
 		mm.set_instance_transform_2d(i, Transform2D(Vector2(-w if p[6] else w, 0), Vector2(0, h), p[2] - at))
 		mm.set_instance_color(i, Color(p[3].r, p[3].g, p[3].b, float(p[5]) * 0.5))
-		mm.set_instance_custom_data(i, Color(float(_cell_of[n]), 0.0 if p[0] in ["moss", "bits", "lily"] else 1.0, foot.x / w, foot.y / h))
+		mm.set_instance_custom_data(i, Color(float(_cell_of[n]), float(FOLDS.get(p[0], 1.0)), foot.x / w, foot.y / h))
 	var m := MultiMeshInstance2D.new()
 	m.multimesh = mm
 	m.texture = load(GlowGround.ART + "plants.png")
@@ -232,6 +240,7 @@ func _strip(plants: Array, at: Vector2) -> MultiMeshInstance2D:
 
 func _look_who() -> void:
 	_alive.clear()
+	_wings = kit.scenery.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Wing"))
 	for n: Node2D in [kit.player, kit.companion] + kit.presence.drawn_nodes():
 		if n != null:
 			_alive.append(n)
@@ -261,6 +270,16 @@ func _tell(delta: float, view: Rect2) -> void:
 ## How still it is somewhere just now, 0..1 (what lives here drifts nearer by it).
 func still_at(at: Vector2) -> float:
 	return GlowCalm.level_at(at, _people)
+
+
+## Somebody walking within `reach` of a place: { at, how near 0..1 }, or nothing. What lives here shies from them.
+func who_stirs(at: Vector2, reach: float) -> Dictionary:
+	var out: Dictionary = {}
+	for p: Dictionary in _people:
+		var near := 1.0 - (p["at"] as Vector2).distance_to(at) / reach
+		if p["still"] < GlowCalm.WAIT and near > float(out.get("near", 0.0)):
+			out = { "at": p["at"], "near": near }
+	return out
 
 
 func _let_motes_go() -> void:

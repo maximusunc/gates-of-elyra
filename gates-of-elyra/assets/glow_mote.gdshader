@@ -3,6 +3,7 @@ render_mode unshaded, blend_add, skip_vertex_transform;
 // Motes of light adrift in the air of the glowing Nocthollow (GlowWood): each wanders about its own place in the world, and comes round again as the view moves.
 
 uniform vec4 view = vec4(0.0, 0.0, 480.0, 270.0);
+uniform float still = 1.0;         // (they go faint round somebody walking)
 varying float bright;
 
 void vertex() {
@@ -12,7 +13,7 @@ void vertex() {
 	p = mod(p - view.xy * (0.85 + 0.3 * k.z), span) - 12.0 + view.xy;
 	float r = 1.0 + 1.5 * k.z;
 	VERTEX = (CANVAS_MATRIX * vec4(p + (UV - 0.5) * r * 2.6, 0.0, 1.0)).xy;
-	bright = k.z * (0.55 + 0.45 * sin(TIME * 0.9 + k.w * 20.0));
+	bright = (0.22 + 0.78 * still) * k.z * (0.55 + 0.45 * sin(TIME * 0.9 + k.w * 20.0));
 }
 
 void fragment() {

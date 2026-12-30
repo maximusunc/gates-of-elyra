@@ -1,6 +1,6 @@
 extends Node2D
-## One of Nocthollow's own creatures, for trying the shore out (demo.gd): it potters about where it lives, its light dim while people walk by, and when
-## it has been still for a while it comes a little nearer. In the finished world the server moves them (ambient pals); this only stands in for that.
+## One of Nocthollow's own creatures, for trying the shore out (demo.gd): it potters about where it lives. Somebody walking up makes it flinch,
+## put its light out and make off; once it has been still for a while its light comes up and it drifts nearer. In the finished world the server moves them (ambient pals); this only stands in for that.
 
 const PACE := { "hop": 26.0, "snail": 5.0, "jelly": 9.0, "whisk": 14.0, "ray": 16.0 }
 const SIZE := { "hop": 0.62, "snail": 0.66, "jelly": 0.70, "whisk": 0.95, "ray": 0.80 }
@@ -18,7 +18,9 @@ var _pool: Sprite2D
 var _to := Vector2.ZERO
 var _rest := 0.0
 var _t := 0.0
-var _lit := 0.3
+var _lit := 0.0
+var _shy := 0.0                  # how far it has shrunk into itself
+var _size := Vector2.ONE
 var _rng := RandomNumberGenerator.new()
 
 
@@ -40,7 +42,7 @@ func begin(w: GlowWood, n: String, at: Vector2, may: Callable) -> void:
 	_pool.material = add
 	add_child(_pool)
 	_body = w.thing(n, Vector2.ZERO)
-	_body.scale *= 1.0
+	_size = _body.scale
 	add_child(_body)
 	if kind == "hop":
 		_shut = w.thing("hop_%d" % (int(n.get_slice("_", 1)) + 1), Vector2.ZERO)
@@ -64,13 +66,26 @@ static func _soft() -> Texture2D:
 func step(delta: float, you: Vector2) -> void:
 	_t += delta
 	var still := wood.still_at(position)
-	_lit = lerpf(_lit, 0.32 + 0.63 * still, 1.0 - exp(-delta * 1.5))
+	var scare := wood.who_stirs(position, 125.0)
+	var glow := 0.05 + 0.90 * still if scare.is_empty() else 0.0
+	_lit = lerpf(_lit, glow, 1.0 - exp(-delta * (1.3 if glow > _lit else 9.0)))
+	_shy = lerpf(_shy, 0.0 if scare.is_empty() else 1.0, 1.0 - exp(-delta * (1.6 if scare.is_empty() else 11.0)))
+	var pace: float = PACE[kind]
+	if not scare.is_empty() and kind != "snail":                   # (a snail only draws in)
+		pace *= 2.6
+		var away: Vector2 = (position - scare["at"]).normalized()
+		for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var p := position + away.rotated(turn) * 46.0
+			if ask.call(p, kind):
+				_to = p
+				_rest = 1.5
+				break
 	var gone := position.distance_to(_to)
 	if gone > 1.5:
 		var d := (_to - position) / gone
-		position += d * minf(PACE[kind] * delta, gone)
+		position += d * minf(pace * delta, gone)
 		if absf(d.x) > 0.2 and kind in ["snail", "whisk"]:
-			_body.scale.x = absf(_body.scale.x) * signf(d.x)
+			_size.x = absf(_size.x) * signf(d.x)
 	else:
 		_rest -= delta
 		if _rest <= 0.0:
@@ -88,13 +103,15 @@ func step(delta: float, you: Vector2) -> void:
 	elif kind in ["jelly", "ray"]:
 		up = 9.0 + 3.5 * sin(_t * 1.1) + (15.0 if kind == "ray" else 0.0)
 	_body.position.y = -up
+	_body.scale = _size * Vector2(1.0 - 0.10 * _shy, 1.0 - (0.34 if kind in ["hop", "snail"] else 0.16) * _shy)
 	var own := Color(_lit * 0.62, 0.0, 0.35 if kind == "jelly" else 0.0)
 	_body.self_modulate = own
 	if _shut != null:
-		var blink := fposmod(_t, 3.4) < 0.14
+		var blink := fposmod(_t, 3.4) < 0.14 or _shy > 0.5
 		_shut.visible = blink
 		_body.visible = not blink
 		_shut.position.y = -up
+		_shut.scale = _body.scale
 		_shut.self_modulate = own
 	var c: Color = HUE[_name]
 	_pool.self_modulate = Color(c.r, c.g, c.b) * (_lit * 1.25)

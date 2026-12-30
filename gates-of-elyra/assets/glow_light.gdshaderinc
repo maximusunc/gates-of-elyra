@@ -2,7 +2,7 @@
 // itself, slowly, like breath; how brightly goes by how still the people near it are (scripts/world/glow_calm.gd; level_at is its twin).
 
 const int WHO = 12;
-const float DIM = 0.34;         // while somebody walks here
+const float DIM = 0.025;         // while somebody walks here
 const float FULL = 1.18;        // once they've long been still
 const float FLAT = 0.72;
 uniform int count = 0;
@@ -39,6 +39,25 @@ float along(vec2 at, vec2 now, vec2 was, float r) {
 	float t = clamp(dot(a, b) / max(dot(b, b), 0.01), 0.0, 1.0);
 	vec2 d = a - b * t;
 	return exp(-dot(d, d) / (r * r)) * (1.0 - 0.8 * t);
+}
+
+// How far shut a plant there is: people walking up to it shut it (animals too, from nearer), and it opens once they've passed or are still. own: its own mind.
+float fold_at(vec2 at, float own) {
+	float most = 0.0;
+	for (int i = 0; i < count; i++) {
+		float close = along(at, dials[i].xy, trail[i].zw, dials[i].w < 0.0 ? 26.0 : 60.0);
+		float trust = smoothstep(0.10 + 0.3 * own, 0.45 + 0.3 * own, dials[i].z);
+		most = max(most, smoothstep(0.30 + 0.25 * own, 0.52 + 0.25 * own, close) * (1.0 - trust));
+	}
+	return most;
+}
+
+float mind(vec2 at) {
+	return fract(sin(dot(floor(at), vec2(12.99, 78.23))) * 437.58);
+}
+
+bool by_somebody(vec2 at, float r) {
+	return at.x > about.x - r && at.y > about.y - r && at.x < about.z + r && at.y < about.w + r;
 }
 
 float breath(vec2 at, float t) {

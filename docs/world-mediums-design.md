@@ -108,8 +108,18 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
     is, and the game gives it its colour (`tools/nightlight/pieces.py` bakes them, `pack.py` lays out the sheets in `assets/sprites/glow/`).
   - **Ground:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
   - **Tests:** `test_glow_calm`, `smoke_glow_shore`; look with `tests/shot_glow_shore.gd`.
-- **To settle after playing it:** the timing, how strongly a friend counts, how it runs on a phone, how much the plants may hide you and your companion
-  off the paths, and whether people being still together should do anything more.
+- **Second pass on the shore** (the owner, 2026-12-30, after playing it at 60 fps on a phone: "I think that the darkness could be a little more. I really am
+  imagining the same effects as Pandora, where the fauna shrinks back when someone approaches and only shows its light when there's stillness. I would
+  also shorten the dimming time so it's more instantaneous."). These replace the numbers above:
+  - **Dark while anybody walks near:** plants and creatures give next to no light then (the path's threads and the moss under feet show the way). It
+    goes out in half a second and still takes about five to come back.
+  - **Plants shut and sink** as somebody walks up, each at its own distance (about 45 to 65 px; an animal has to be nearer), and open again behind them,
+    or one after another once they're still (`GlowCalm.fold_at`, `fold_at` in the shader). Right at your feet they stay low, so you can be seen. Moss,
+    lilies and tiny flowers only go dark; mushrooms and bell-lamps draw in a little.
+  - **Creatures flinch,** put their lights out and make off (a snail draws in, a glimmerhop shuts its eyes), and drift nearer once it's quiet. On the
+    shore that is `demo/creature.gd`; in the world their movement is the server's (ambient pals), so it has to be built there.
+  - The drifting lights a net catches keep to the same rule.
+- **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
 

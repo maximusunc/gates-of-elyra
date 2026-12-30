@@ -25,7 +25,6 @@ void fragment() {
 	vec3 m = texture(map, q).rgb;
 	float off = (m.r - 0.5) * 96.0;
 	float water = 1.0 - smoothstep(-1.0, 0.6, off + (texture(stuff, at / 90.0).r - 0.4) * 5.0);
-	float level = 0.45 + 0.55 * mix(DIM, FULL, still);
 	vec3 near = around(at) * mix(DIM, FULL, still) * breath(at, TIME);
 	float under = 0.0;                // light under feet
 	float pool = 0.0;                 // and round them
@@ -44,7 +43,7 @@ void fragment() {
 		float n = 0.5 + 0.5 * sin(at.x * 0.013 + at.y * 0.02) * sin(at.x * 0.019 - at.y * 0.011 + 2.0);
 		vec3 c = mix(vec3(0.045, 0.15, 0.10), vec3(0.085, 0.080, 0.19), n);
 		c = mix(c, vec3(0.10, 0.10, 0.14), m.g * 0.55) * max(1.0 + moss * 0.27, 0.25);
-		light = c * (vec3(0.026, 0.044, 0.11) * 1.3 + near * 2.1) * mix(0.55, 1.2, m.b);
+		light = c * (vec3(0.026, 0.044, 0.11) * 0.88 + near * 2.1) * mix(0.55, 1.2, m.b);
 		float blade = pow(clamp(moss * 0.40 + 0.40, 0.0, 2.0), 1.5);
 		light += sea * (under * 0.85 + pool * 0.45) * (blade * 0.42 + 0.02) * 0.5;
 		light *= mix(0.7, 1.0, smoothstep(0.0, 9.0, off));
@@ -57,8 +56,8 @@ void fragment() {
 		float b = (texture(stuff, vec2(at.x - TIME * 2.2, at.y + TIME * 1.1) / vec2(371.0, 290.0) + 0.37).b - 0.4) / 0.18;
 		float rip = pow(clamp(a * 0.6 + b * 0.7 - 0.35, 0.0, 3.0), 1.5);
 		float bank = smoothstep(-46.0, 0.0, off);
-		vec3 w = vec3(0.004, 0.020, 0.052) * (0.5 + 0.9 * m.b) + vec3(0.01, 0.16, 0.20) * bank * bank * (0.42 + rip * 0.55) + sea * pool * 0.4 * (rip * 0.5 + 0.05);
-		w += near * (0.03 + rip * 0.10) + vec3(0.02, 0.06, 0.11) * rip * 0.35;
+		vec3 w = vec3(0.003, 0.014, 0.038) * (0.5 + 0.9 * m.b) + vec3(0.01, 0.16, 0.20) * bank * bank * (0.42 + rip * 0.55) * (0.40 + 0.60 * still) + sea * pool * 0.4 * (rip * 0.5 + 0.05);
+		w += near * (0.03 + rip * 0.10) + vec3(0.02, 0.06, 0.11) * rip * (0.20 + 0.15 * still);
 		vec2 cell = floor(at / 11.0);              // (stars in it, or something that shines down there)
 		float h = hash(cell);
 		vec2 d = fract(at / 11.0) - vec2(0.25 + 0.5 * hash(cell + 7.0), 0.25 + 0.5 * hash(cell + 13.0));
