@@ -91,6 +91,11 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
 - **Your touch is soft:** the moss is warm with light round your feet and settles after; plants you brush brighten slowly and settle more slowly.
 - **Be still** and what lives here, always softly lit, brightens and drifts nearer over several seconds. Walk on and it eases back, never out. So
   the secret is still about being quiet.
+- **Second pass** (the owner, 2026-12-30: "I think I want things to be a little dimmer when the player is walking and brighten once they've stopped
+  moving. That would lead into the secret better. I also wonder if that's a little too many plants, and maybe we try like 90% of that coverage?"):
+  while you walk the plants and creatures are at about a third of their full light (the path stays brighter, so you can see your way); half a second
+  after you stop it brightens, outward from you, over about five seconds; walk on and it eases down over three. One plant in ten is left out
+  (`COVER=.9`). Pictures: `sample_hush.mp4`, `sample_hush_walking.jpg`, `_still.jpg`. In a crowd this should go by your own stillness, on your own screen.
 - **How it could be drawn in the game:** each plant is two pictures (what it looks like, and its light), and a shader breathes the second one, so
   nearly all of it is baked. Not tried on a phone yet.
 

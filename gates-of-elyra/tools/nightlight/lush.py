@@ -53,15 +53,18 @@ def veins(g=1.):
         if len(P)>4: stem(P,.007,.002,TEAL*.1,(TEAL*.5+BLUE*.5)*rng.uniform(.10,.4)*g,4)
 SPOTS=[(-392,-196),(-341,-236),(-243,-243),(-277,-252),(-168,-272),(-232,-192),(-300,-186),(-585,-142),(-452,-176),(-300,-200)]
 def plant():
+    import random; thin=random.Random(11); left=0
     veins(); BASE[:]=(-470/1000+4,-332/1000+4,1); elder(-470,-332); had=[tuple(t[:2]) for t in NH['trees']]+[tuple(q['position']) for q in NH['props']]+[(-470,-332)]; put_=[]; x0,y0=xy(VC); n=0
     hue_=lambda x,y:[TEAL*.55+BLUE*.45,VIO*.8+BLUE*.3,TEAL*.9,PINK*.6+VIO*.5,BLUE*.8+TEAL*.25][int(2.5+2.4*math.sin(x*.0125+y*.009+1)*math.cos(y*.016-x*.004)+rng.uniform(-.7,.7))%5]
     for _ in range(9000):
         x,y=x0+rng.uniform(-.55,.55)*VW*PX,y0+rng.uniform(-.55,.70)*VW*PX*9/16
         if shore(x,y)<13 or clear(x,y)<(24 if y<np.interp(x,wx,wy) else 37) or min(math.hypot(a-x,(b-y)/.8) for a,b in had)<19 or min(math.hypot(a-x,(b-y)/.8) for a,b in SPOTS)<21 or (put_ and min(math.hypot(a-x,(b-y)/.75) for a,b in put_)<17.5) or (abs(x+300)<50 and abs(y+205)<22): continue
-        put_.append((x,y)); n+=1; c=hue_(x,y); BASE[:]=(x/1000+4,y/1000+4,1); near=clear(x,y); low=near<62 and y>np.interp(x,wx,wy) or x>-330 and y<-215 and y>-300; k=.62 if low else 1.; q=rng.random(); g=rng.uniform(.6,1.1)
+        put_.append((x,y))
+        if thin.random()>float(os.environ.get('COVER','.9')): left+=1; continue      # some room between them
+        n+=1; c=hue_(x,y); BASE[:]=(x/1000+4,y/1000+4,1); near=clear(x,y); low=near<62 and y>np.interp(x,wx,wy) or x>-330 and y<-215 and y>-300; k=.62 if low else 1.; q=rng.random(); g=rng.uniform(.6,1.1)
         if q<.30: leafy(x,y,c,.72*k*rng.uniform(.8,1.3),g=g)
         elif q<.58: frond(x,y,c,.95*k*rng.uniform(.85,1.25),g=g)
         elif q<.88: grass(x,y,c,.80*k,g=g)
         else: cups(x,y,c,rng.choice((3,5,7)),g)
         if n%3==0: lamp_(on(x,y,.55*k)-V((0,.1,0)),c,3.2*g,.3)
-    BASE[:]=(0,0,0); say('PLANTED',n)
+    BASE[:]=(0,0,0); say('PLANTED',n,'left out',left)
