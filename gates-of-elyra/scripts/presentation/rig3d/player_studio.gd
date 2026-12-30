@@ -19,6 +19,9 @@ extends Node
 ##
 ## A PAPER sheet ("paper" for a style: Lanternfold) is a jointed puppet: the same parts as flat cut pieces, pinned at the joints.
 ##
+## A PILLOW sheet ("pillow": Dozewood) is a stuffed doll: the same person plumped up, every part a small cushion, and a second half like a
+## lit sheet's for the world's lamps to light.
+##
 ## A viewport (an offscreen picture) draws only when asked to. Godot draws the ones inside another first, and the rest in the
 ## order they were made; the strip is made before any sheet, so a whole shot is done within the frame that asked for it and
 ## nothing is ever read back to the CPU.
@@ -87,6 +90,8 @@ var _rim_row := 2                    # which of a rim's rows the bridge and the 
 var _rim_arm := 6                    # ...and how long the arm is
 var _sewn: Array = []                # which parts are sewn to which: everyone's, and a robot's, whose screen has a line round it
 var _pixel_now := -1
+var _stuffed := false                # plumped up, for a pillow sheet
+var _part_of := {}                   # each coat's part
 var _dressed_for: Ink
 var _bodied_for: Ink
 
@@ -99,6 +104,7 @@ class Ink extends RefCounted:
 	var pixel := false
 	var lit := false
 	var paper := false
+	var pillow := false
 	var head_k := 1.0
 	var high_k := 1.0
 	var fill := PackedVector4Array()
@@ -110,6 +116,10 @@ class Ink extends RefCounted:
 	var stamp := PackedVector4Array()          # Pixel: per part: how wide and tall it's stamped, on which part, and 1 if it is
 	var takes := PackedFloat32Array()          # the smooth styles: per part, what may be drawn on it (PlayerFace.takes)
 	var glow := Vector4(1, 1, 1, -1)
+
+	## Is there a second half to its sheet, saying which way each bit of them faces?
+	func two_halves() -> bool:
+		return lit or pillow
 
 
 # ------------------------------------------------------------------ a look's colours
@@ -195,10 +205,13 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 	k.look = look
 	k.lit = style_name == "lit"
 	k.paper = style_name == "paper"
+	k.pillow = style_name == "pillow"
 	if k.lit or k.paper:
 		style_name = String(look.get("style", "soft"))
 		if style_name == "pixel":
 			style_name = "soft"
+	elif k.pillow:
+		style_name = "button"      # everyone the same kind of doll, with button eyes
 	k.name = style_name
 	k.style = PlayerStyles.style(style_name)
 	k.pixel = style_name == "pixel"
@@ -217,6 +230,9 @@ func ink(look: Dictionary, style_name: String) -> Ink:
 			k.line[i + 1] = _vec(_mix(Color(k.fill[i + 1].x, k.fill[i + 1].y, k.fill[i + 1].z), DARK_TO, 0.5))
 		k.style["pattern"] = ""
 		k.style["sketch"] = false
+		k.dark = k.fill
+		k.glow = Vector4(1, 1, 1, -1)
+	elif k.pillow:
 		k.dark = k.fill
 		k.glow = Vector4(1, 1, 1, -1)
 	elif k.paper:      # flat pieces: no shade of their own, no lines, no strokes
@@ -441,6 +457,7 @@ func new_turned_quad() -> ColorRect:
 		var cam := _camera()
 		cam.cull_mask = 3
 		_turn_vp.add_child(cam)
+		_paint.set_shader_parameter("turned", _turn_vp.get_texture())
 		_code_vp.add_child(_turn_vp)      # (inside the strip's own viewport it sees the same people, and is drawn before it)
 	var q := ColorRect.new()
 	var m := ShaderMaterial.new()
@@ -616,6 +633,11 @@ func _wear(k: Ink) -> void:
 	_paint.set_shader_parameter("face_inks", PackedVector4Array([_vec(_toned(_mix(skin, DARK_TO, 0.4), mute)), _vec(_toned(_mix(skin, DARK_TO, 0.45), mute)),
 			_vec(_toned(_colour(k.look, "glasses"), mute))]))
 	_paint.set_shader_parameter("paper", 1.0 if k.paper else 0.0)
+	_paint.set_shader_parameter("pillow", 1.0 if k.pillow else 0.0)
+	if k.pillow != _stuffed:
+		_stuffed = k.pillow
+		for m in _coats:
+			m.set_shader_parameter("puff", float(_live["stuffing"].get(_part_of[m], _live["stuffing"]["all"])) if k.pillow else 0.0)
 	_paint.set_shader_parameter("takes", k.takes)
 	_paint.set_shader_parameter("sewn", _sewn[1 if k.look["kind"] == "robot" else 0])
 	_paint.set_shader_parameter("fill", k.fill)
@@ -769,6 +791,7 @@ func _dress(mi: MeshInstance3D) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = shader
 		_coats.append(m)
+		_part_of[m] = part
 		# Which part it is, as the colour it writes (rig3d_person_code): twice its number, and one more in shade. The model's own
 		# marks are never in shade, so they take one each at the top, which leaves room for more parts below them.
 		var number := _names.find(part) + 1

@@ -873,6 +873,8 @@ func _hands(n: Node2D, b: Dictionary, delta: float) -> void:
 			_hide(c)
 		elif c is RodView and not c.has_meta("solid_body"):
 			c.set_meta("solid_body", true)
+	if what in ["axe", "lantern"] and n is PlayerView and (n as PlayerView).hands_free() or from is RodView and (from as RodView)._put_by():
+		what = ""      # (sat down, it's put by)
 	var being: AntBeing = b["being"]
 	if b.get("held", "") != what:
 		b["held"] = what

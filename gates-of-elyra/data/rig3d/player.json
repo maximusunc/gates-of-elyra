@@ -75,6 +75,7 @@
       "run": {"stride": 54, "from": 42, "until": 34}
     },
     "breath": 4.0,
+    "stuffing": {"_comment": "Dozewood's pillow dolls: how far each part is plumped out, in units (32 px).", "all": 0.022, "skin": 0.012, "ear_in": 0.012, "hand": 0.030, "shoes": 0.026, "sleeve": 0.034, "bottom": 0.030, "bare": 0.030, "hair": 0.030, "knot": 0.04, "eye_l": 0.0, "eye_r": 0.0},
     "place": {
       "sit": {"cut": {"up": 6}},
       "lie": {"shift": [1.5, -7.5]}

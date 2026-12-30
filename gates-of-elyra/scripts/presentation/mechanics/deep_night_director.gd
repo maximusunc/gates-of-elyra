@@ -114,7 +114,7 @@ func configure(data: Dictionary) -> void:
 		_kinds.append({ "key": String(k.get("key", "")), "name": String(k.get("name", "")), "at": at, "line": String(k.get("line", "")) })
 		spots.append(at)
 	var atlas_path := String(mf.get("atlas", ""))
-	var atlas: Texture2D = load(atlas_path) if atlas_path != "" and ResourceLoader.exists(atlas_path) else null
+	var atlas := Sewn.picture(atlas_path)
 	if atlas != null and not spots.is_empty():
 		var fr: Array = mf.get("frame", [18, 26])
 		var ft: Array = mf.get("foot", [9, 23])

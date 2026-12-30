@@ -95,6 +95,15 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		(actor as PlayerView).set_sheet_style("paper")
 		return
+	# Dozewood: everyone is a pillow doll: people from their own 3D model (PlayerStudio), animals from a sheet of their own
+	# (PillowPals). PillowWood gives them the light.
+	if look.has("pillow"):
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		actor.set_meta("redrawn_in", "pillow")
+		if actor is PlayerView:
+			(actor as PlayerView).set_sheet_style("pillow")
+		actor.queue_redraw()
+		return
 	for medium in ScratchLook.MEDIUMS:
 		if not look.has(medium):
 			continue

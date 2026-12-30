@@ -39,6 +39,7 @@ var _sparks_on := true
 var _smoke_on := true
 var _scale := 1.0
 var _glow_scale := 1.0
+var _sewn := false             # PillowWood's own flames and kettle stand here: ours is only the smoke, the steam and the dreams
 
 var _target := 0.22
 var _warmth := 0.22
@@ -61,6 +62,7 @@ const POLE := Color(0.36, 0.27, 0.24)
 func _ready() -> void:
 	_rng.randomize()
 	set_process(true)
+	_sewn = Sewn.on() and Sewn.ground.fire.distance_to(position) < 24.0
 
 
 ## How warm it burns, 0..1 (eased).
@@ -135,7 +137,10 @@ func _process(delta: float) -> void:
 	_time += delta
 	_brew = maxf(0.0, _brew - delta)
 	_warmth += (_target - _warmth) * (1.0 - exp(-1.5 * delta))
-	if _sparks_on:
+	if _sewn and Sewn.on():
+		Sewn.ground.warmth = _warmth
+		Sewn.ground.brewing = _brew > 0.0
+	if _sparks_on and not _sewn:
 		_step_sparks(delta)
 	for d in _dreams:
 		d["age"] = float(d["age"]) + delta
@@ -160,6 +165,10 @@ func _step_sparks(delta: float) -> void:
 
 func _draw() -> void:
 	var w := _warmth
+	if _sewn:
+		for d in _dreams:
+			_draw_dream(d)
+		return
 	# The pool of light on the moss round the fire, breathing with the flames.
 	var breathe := 1.0 + 0.05 * sin(_time * 2.3) + 0.03 * sin(_time * 5.1)
 	SoftGlow.draw(self, Vector2(0, 4), (44.0 + 64.0 * w) * breathe * _glow_scale, Color(GLOW, 0.20 + 0.36 * w), 0.55)

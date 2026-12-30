@@ -41,6 +41,7 @@ var spacing := 7.0
 var _swing: Array = []        # per tube: amplitude (radians), decays
 var _phase: Array = []
 var _gleam: Array = []        # per tube: 0..1, fades
+var _tubes: Array = []        # in a pillow wood: the frame and each tube are pictures of their own (Sprite2D)
 var _players: Array = []      # AudioStreamPlayer2D per tube
 var _level_db := -14.0
 var _time := 0.0
@@ -72,7 +73,32 @@ func setup(n: int, gap: float, sounds: Array) -> void:
 			player.stream = load(path)
 		add_child(player)
 		_players.append(player)
+	if Sewn.on():
+		_sew()
 	queue_redraw()
+
+
+func _sew() -> void:
+	for t in _tubes:
+		(t as Node).queue_free()
+	_tubes = []
+	add_child(Sewn.sprite("chimeframe", Vector2.ZERO))
+	for i in count:
+		var t := Sprite2D.new()
+		t.texture = Sewn.named("tubes")
+		t.centered = false
+		t.scale = Vector2.ONE / Sewn.TX
+		t.position = Vector2(tube_x(i), -POST_H)
+		t.offset = -Vector2(4, 1) * Sewn.TX
+		Sewn.cut(t, i % 6, Vector2(8, 36))
+		Sewn.light(t)
+		add_child(t)
+		_tubes.append(t)
+
+
+## How far tube `i` leans just now.
+func _angle(i: int) -> float:
+	return sin(_time * 0.7 + float(_phase[i])) * 0.04 + float(_swing[i]) * sin(_time * 7.0 + float(_phase[i]))
 
 
 ## Where tube `i` hangs (x, in this node's space).
@@ -139,6 +165,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if not _tubes.is_empty():
+		for i in count:
+			var t: Sprite2D = _tubes[i]
+			t.rotation = -_angle(i)
+			t.self_modulate = Color.WHITE.lerp(Color(1.5, 1.4, 1.15), float(_gleam[i]))
+		return
 	var half := float(count - 1) * 0.5 * spacing + 8.0
 	# the posts and the crossbar
 	for sx in [-half, half]:
@@ -152,8 +184,7 @@ func _draw() -> void:
 	for i in count:
 		var top := Vector2(tube_x(i), -POST_H)
 		var length := 14.0 - float(i) * 1.2
-		var idle := sin(_time * 0.7 + float(_phase[i])) * 0.04
-		var ang := idle + float(_swing[i]) * sin(_time * 7.0 + float(_phase[i]))
+		var ang := _angle(i)
 		var dir := Vector2(sin(ang), cos(ang))
 		var hang := top + dir * 5.0
 		draw_line(top, hang, THREAD, 1.0)

@@ -96,6 +96,10 @@ func _fill() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_fit.call_deferred()
+	# (what you've made comes first once there is any: the sheet scrolls, and nobody should have to look for it)
+	var any := made.values().any(func(n: Variant) -> bool: return int(n) > 0)
+	if any:
+		_fill_show()
 	for sl in rules.slots():
 		var key := String(sl["key"])
 		section(String(sl["name"]), _list)
@@ -110,7 +114,8 @@ func _fill() -> void:
 		if key == "shelf" and String(arrangement.get("shelf", "none")) != "none":
 			var what := String(shelf.get("label", ""))
 			note(("On it: %s." % what) if what != "" else "On it: your favourite keepsake, or the newest thing you've found. Nothing yet? A pale pebble, kept for later.", _list)
-	_fill_show()
+	if not any:
+		_fill_show()
 
 
 ## The list as tall as it wants to be, up to what the screen has room for (then it scrolls).

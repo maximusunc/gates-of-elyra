@@ -88,7 +88,7 @@ func _layout_checks() -> void:
 	var mid: Vector2 = (g.position_of(0) + g.position_of(g.size() - 1)) * 0.5
 	_check(mid.distance_to(fire) < 160.0 and mid.distance_to(fire) > 80.0, "the bed lies beside the fire (%d px)" % int(mid.distance_to(fire)))
 	var bed: Array = _world._world_art._interactables.filter(func(it: Dictionary) -> bool: return String(it.get("type", "")) == "dz_garden_bed")
-	_check(bed.size() == 1 and _world._world_art._prop_base.has("dz_garden_bed"), "the bed is drawn (its soil and moss border)")
+	_check(bed.size() == 1 and _world.get_node("Scenery").has_node("night_garden"), "the bed is drawn (its soil and moss border)")
 	_t0 = 20500 * NightGarden.DAY_MS + 10 * HOUR
 	_now = _t0
 	gd.now_ms = func() -> int: return _now

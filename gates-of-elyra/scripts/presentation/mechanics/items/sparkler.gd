@@ -173,6 +173,8 @@ class Trail extends Node2D:
 
 	func _process(delta: float) -> void:
 		_t += delta
+		if burn and is_instance_valid(view):
+			view.keep_out(0.3)      # (lit, it's in the hand though they're sat down)
 		if burn and not is_instance_valid(who):
 			burn = false   # whoever held it has gone
 		for q in _pts:

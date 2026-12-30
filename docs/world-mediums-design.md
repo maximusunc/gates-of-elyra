@@ -40,6 +40,45 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## Dozewood: pillows (chosen 2026-12-28; a test view built)
+
+The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
+Both are the Hollow Fire to the world's own plan, from `gates-of-elyra/tools/softwood/`; pictures in `docs/worlds/shots/dozewood/`. One tree
+south-east of the fire is left out of both, because it hid a log.
+
+- **Felt, as stop-motion** (`sample_felt.jpg`, `sample_felt_close.jpg`, `sample_felt.mp4`): a sheet of wool with mossy shapes cut from others and sewn on in
+  blanket stitch, pompom trees, willows of hanging yarn, logs that are rolls of felt. People and animals are the game's own models covered in
+  wool, so outfits, hair and coats stay themselves. Things move in held steps, and the wool stirs a little from picture to picture.
+- **Pillows** (`sample_pillow.jpg`, `sample_pillow_close.jpg`): the ground is cushions thrown down any old how, plain, spotted, striped and shaggy; trees
+  are stacks of them, the fire is satin, its steam is stuffing, and feathers have got out. The creases are a real cloth simulation. People
+  and animals are pillow dolls, NOT the game's models.
+- **The owner chose pillows**, but not that ground: "with it being small pillows, it makes it very hard to tell what's ground vs everything else."
+  So the floor is now ONE thing: an enormous puffy **duvet**, dark and quiet, quilted in big squares, the fire on a lilac blanket of its own
+  (`sample_duvet.jpg`, `sample_duvet_close.jpg`). The rule it gives the whole world: the ground is one continuous cloth; anything
+  pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark.
+- **The test view, then the whole world** (2026-12-28). A corner to walk about in first; the owner's words after playing it: "I don't like the up and down
+  when walking, and I think the footprints are too quick to disappear. But I like the look and feel. Let's go ahead with implementing it in the world."
+  So nobody rides up and down the duvet, footprints last a minute and a half, and all of Dozewood is made of pillows. The plan of the world, every
+  prop's id and everything that can be done there are as they were.
+  - **Everything standing** is two pictures (`tools/softwood/stand.py`, `wood.py`): how it looks by moonlight, and which way each bit of it faces. Lamps,
+    fires and the cottages' doors are added as it's drawn (`assets/pillow_warm.gdshaderinc`), so a cushion is warm on the side toward the light, and one
+    material does for all of it. `Sewn` finds the pictures; the views (nooks, garden, moon-flowers, chimes, the Sleepwalker, the whale, ...) ask it.
+  - **The duvet** is one shader over a tile that repeats (`PillowGround`, `ground` render `"pillow"`). Two small maps are drawn once for the whole wood, not
+    each frame: the moon's shadows, and how much lamplight falls where (drawn again only when a light changes). Ponds are satin inside a rope hem.
+  - **People** are the game's own model, stuffed by a shader as their sheet is drawn (`PlayerStudio`'s `"pillow"`): every kind, hairstyle and garment works.
+  - **Animals** are sewn dolls, all five in every coat. Each kind has ONE undyed sheet (how it's lit, which way it faces, which of four cloths each
+    bit is), and `assets/pillow_actor.gdshader` dyes it as it's drawn (`data/pillow_pals.json` has each coat's cloths), so nineteen coats cost no more than
+    five. `tone.png` is the baker's own film curve, so they match what stands round them.
+  - **What a cottage hides:** its trunk's picture has only the near side, or it would hide you when you walk behind and the crown fades.
+  - **Still pixel art there:** the item icons, your companion's portrait, and what people carry in their hands.
+  - **Decided (2026-12-29):** chopping these trees gives feathers instead of wood (`Pillow Feather`; the spec's `felled`). Each bite lets a few
+    out, and a falling tree a whole drift of them (`TreeView.stuffing`, `tools/softwood/feather.py`). The old pixel art is deleted.
+  - **Decided (2026-12-29):** feathers make a **Feather Bed** for your house (`bed_feather`, the carpenter's: 24 feathers, 8 wood, 60 coins;
+    the weaver still buys spare ones for a coin). Pillow trees give **no nuts and no syrup** (`"shaking": false`, `"tapping": false`).
+  - **From playing it (2026-12-29):** everyone sat too low: each seat's `pose_lift` was set again by eye against the new art. What you carry is
+    put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
+    (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
+
 ## The Vale: style samples (2026-12-26, NOT decided)
 
 Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.

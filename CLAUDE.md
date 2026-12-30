@@ -118,7 +118,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > building"; issue #141). **Pick up** river stones and driftwood on the Riverbank (the spec's `pickups`; examine one).
 > The tinker makes an **axe** from 3 driftwood + 2 stones. With it selected, **Use** beside a tree fells it: +2 **wood**,
 > and a stump everyone in that world sees until it grows back (5 min). Not in the Vale, the Ruin, Lanternfold or homes (`"chopping": false`; shaking for nuts and tapping for syrup are their own, `"shaking"` / `"tapping"`),
-> and only trees that are wood. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
+> and only trees that are wood. Dozewood's stuffed trees give **feathers** instead (the spec's `felled`, `Server.Harvest.felled_item`), which make a feather bed, and no nuts or syrup. A chop takes 3 s (`chop_ms`; several swings). The **carpenter** in the Bazaar (her shop;
 > `CarpenterPanel`) builds you a **house** for 100 wood + 300 coins. At home, just north of the pond (in line with the way
 > in), she works on it, a frame rising for 10 min (`build_ms`), then it's finished in front of you. Walk in and the roof lifts
 > away (a cutaway): a kitchen, a living room with a fire, a bedroom, all bare until you furnish them. Your keepsakes stand on display plinths
@@ -160,7 +160,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > leg cycles (walk/trot/lope/hop) plus a 16-frame idle loop PalSprite plays at rest. **Sitting and lying
 > (2026-11, #191):** a player's sheet (see "Player revamp") has a seated pose per facing, and lying on your back, face up with eyes shut (across the screen in
 > profile, face and toes to the sky, mirrored for a head to the right; or seen from above for a lounger running up the screen). A seat chooses `pose` ("sit"/"lie") and `pose_lift`/`pose_clip` (`SeatLogic`); art with no pose
-> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`).
+> columns falls back to the old standing-frame-with-the-legs-cut fake (`lift`/`clip`). What someone carries is put by while they sit or lie (`PlayerView.hands_free`; back out while it's used: `HeldItemView.keep_out`).
 
 > **Animals from 3D rigs (2026-12, in progress):** the companion animals are moving, one at a time, from hand-drawn
 > maps to sheets baked from a rigged 3D model, for consistent bodies and cheap new poses. **All five are
@@ -552,7 +552,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > still beside it, calm; bond makes it quicker), then dreams of the Crooked Arch in a thought bubble; walk
 > there together and a dream-lantern is waiting. New reveal type `dream` (server checks "this world, standing
 > at it"). Pure `DreamGate` (`scripts/world`, tested), `DozeDirector` + `DreamBubble` (presentation), and
-> `CompanionView.set_resting`. Art: `gates-of-elyra/tools/gen_dozewood.py`; layout, lore and the secret:
+> `CompanionView.set_resting`. Everything is **pillows** (see "Each world in its own medium"); layout, lore and the secret:
 > `tools/gen_dozewood_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Dozewood").
 >
@@ -594,8 +594,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 >
 > **Odd Nights** (#190): about one UTC day in six is odd, never announced (exactly one day in each block of six, and which kind,
 > from a hash of the block: pure `OddNights`, with an Elixir twin `Server.OddNights` held to the same vectors). On a
-> **Sleepwalker** night a vast, gentle, sleeping creature in a nightcap (`dz_sleepwalker.png`, 4 walking frames and a resting
-> one, `tools/pixelart/dozewood.py`) crosses the wood through the trees (y-sorted in Scenery, no collision) on a loop that is a
+> **Sleepwalker** night a vast, gentle, sleeping creature in a nightcap (`pillow/walker@3x.png`, 4 walking frames and a resting
+> one) crosses the wood through the trees (y-sorted in Scenery, no collision) on a loop that is a
 > pure function of the shared clock (`SleepwalkerPath` over `Net.server_unix_ms`, ~18 min a round), resting 150 s at four
 > places in open moss; when it moves on, something lies where it rested (`dz_sleeper_gift`) until it leaves the next one:
 > examine it for 4 coins once a UTC day (`sleepwalker_gift`: the server checks a Sleepwalker night, a resting place, the ledger).
@@ -642,7 +642,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the server's clock (`NightGarden`, `Server.Garden`, the same fractions), so nothing is sent as it grows. An open flower
 > presses into your Dream-book (below) through `GardenDirector.on_press`. Your companion
 > sniffs a flower that opened lately, now and then. `GardenDirector` (`mechanics/`), `GardenView` (one `Sprite2D` per spot
-> from the `dz_garden.png` atlas, touched only when a stage changes); spec `hangout.garden`; `GARDEN_GROW_SECONDS` etc. at
+> from the `blooms@3x.png` atlas, touched only when a stage changes); spec `hangout.garden`; `GARDEN_GROW_SECONDS` etc. at
 > boot. Tests: `test_night_garden`, `smoke_garden`, `server/test/garden_test.exs`; look with
 > `tests/shot_hollow_fire.gd -- <dir> garden garden_open garden_empty`.
 >
@@ -657,7 +657,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > `prompt`, shown by `ExaminePrompt`; one at a time, for whichever is nearest; Use offers the same): a free cottage's **door**
 > says "Make it yours" (the server gives it to you, one each per world; claiming another asks first, the bubble then saying
 > "Move here", then lets the old one go: `nook_claim` -> `nooks`, `Server.NookWood`); in your own, the little **plan** pinned
-> to the back wall (`dz_nook.png`'s `plan`, `layout.plan`) says "Arrange"; the **chair** inside and the **hammock** outside
+> to the back wall (`nook@3x.png`'s `plan`, `layout.plan`) says "Arrange"; the **chair** inside and the **hammock** outside
 > say "Settle in" in your own (a tap sits you down and opens the activity sheet) and "Sit" / "Lie down" anywhere else
 > (SeatLogic seats with `offer: false`, so SeatDirector's own "Sit" leaves them to their bubbles). Nothing prompts while you
 > sit; the door doesn't from inside, the plan and chair only from inside, the hammock only from outside. **It's held
@@ -675,8 +675,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > shelf. A small stone-ringed **fire pit** stands in front of each, south-east of the door (a solid prop, `dz_nook_pit`,
 > `layout.pit`): cold ash while it's free, burning while it's claimed (`NookFireView`: catches when a claim lands, dies down
 > gently when it's let go, nothing runs while cold or off screen). Your companion is pleased when you walk into your own. Pure `NookRules` (room, crown, plan, claim reach) and `Server.Nooks`
-> (rules), `NookDirector` (`mechanics/`: the bubbles, `skip_entry`), `NookView` (the cottage from `dz_cottage.png`, furnishings
-> and the plan from `dz_nook.png`, in the Scenery, rebuilt only when a claim changes); spec `hangout.nooks` (`cottage`, `layout`, `seats`).
+> (rules), `NookDirector` (`mechanics/`: the bubbles, `skip_entry`), `NookView` (the cottage from `cottage@3x.png`, furnishings
+> and the plan from `nook@3x.png`, in the Scenery, rebuilt only when a claim changes); spec `hangout.nooks` (`cottage`, `layout`, `seats`).
 > Tests: `test_nook_rules`, `test_seat_logic`, `smoke_nooks`, `server/test/nooks_test.exs`; look with
 > `tests/shot_hollow_fire.gd -- <dir> nook_bare nook_doorstep nook nook_pair nook_inside nook_plan nook_chair_tap nook_sit
 > nook_bench nook_friend_chair nook_hammock_near nook_hammock nook_behind nook_sheet nook_far`.
@@ -693,7 +693,9 @@ not a blocker** — pick it up if/when a shared world wants it.
 > clicking and the piece growing in your lap; a small bar just over the item bar, yours only, says what it is and roughly how
 > long is left ("Moss scarf, about 2 min to go", `NookProgressView`, from the server's `done_ms`/`need_ms`); Use says "Stop"
 > and it keeps. **Whittle** (inside): the same with a knife: your
-> companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, shavings curling into your lap. **Watch the
+> companion's animal as it is right now, an owl, a toadstool or the Sleepwalker, the wood turning into it as you go. (What's in your
+> hands is soft pictures moved every frame, `NookActivityFx`, `hands@3x.png`. A piece survives a dropped connection: the client asks the
+> server to carry on.) **Watch the
 > night** (the hammock only) goes **first person**, by your **eyes** (no tilt): they close on the wood, and while they're
 > shut the view becomes the sky overhead (pure `NookWatch`: the lids' keys over time and when the sky takes over; a fixed
 > look-up camera over `ViewProjection.project3`); they open with a slow first blink, half-open and shut again, the sky a
@@ -705,8 +707,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > quiet word and your companion's eyes follow it). On an odd night the lantern-whale swims over or the Sleepwalker passes
 > over the treetops; the world under it isn't drawn while the sky is up. Stop, the stick or getting up: the eyes close, and
 > open on the wood again. What you make is kept with your nook (`made`), and the
-> arrange sheet's **On show** sets up to three out on little stones by the door for passers-by (`nook_show`, the claim's
-> `show`, `dz_nook_made.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
+> arrange sheet's **On show** (its first row; a finished piece goes out by itself while there's room, `put_out`) sets up to three out on little stones by the door for passers-by (`nook_show`, the claim's
+> `show`, `made@3x.png`: knitting tinted with its yarn, carvings as carved). Standing up ends any activity, never a
 > failure; your companion curls up against your side. Friends see it: your identity's `activity` ("read:<book>",
 > "knit:scarf:moss", "watch"; pure `NookActivities.valid`, whitelisted by `Server.NookActivities.activity/1`).
 > `NookActivityDirector` (`mechanics/`). Tests: `test_nook_activities`, `test_view_projection`, `smoke_nook_activities`,
@@ -825,6 +827,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > (`ThreadGround`, `assets/thread_ground.gdshader`; `ground` render `"thread"`; hedges must stand on a square grid); everyone redrawn
 > by the same step (`actor_look.thread`, `assets/thread_actor.gdshader`). Art is built only of single stitches (`tools/threadart/`),
 > `@3x` in `assets/sprites/thread/`, from `tools/gen_maze_thread.py`. Look with `tests/shot_maze.gd`.
+> **Dozewood is made of pillows, on one enormous duvet:** the ground is one cloth and anything pale-edged is a thing (`PillowGround`, `assets/pillow_ground.gdshader`;
+> `ground` render `"pillow"`). Every picture has a second one beside it saying which way its cloth faces, so lamps and fires light the side toward them (`Sewn` finds
+> both and `PillowGround.material_for` lights them; props are named in the art block's `pictures`, stood up by `PillowWood`). Feet leave dents for 90 s; nobody rides
+> up and down (the owner's call). Players are stuffed as their sheet is drawn; an animal is one undyed sheet a kind, dyed per coat by `assets/pillow_actor.gdshader`. `@3x`
+> art in `assets/sprites/pillow/` and `assets/pals/pillow/`, from `tools/softwood/` (its README). Look with `tests/shot_hollow_fire.gd`.
 > **The Ruin is painted by light**, and isn't pixel art under a texture: every room is baked from 3D, and its shader adds up the room's fixed
 > lights as the world has them now (`LitHalls`, `LitRoom`, `assets/ruin_light/`; made by `tools/ruin3d/`), over the pixel Ruin, which runs on
 > underneath and is the fallback. You are your own 3D model, lit by the room (`LitFigure`, from a "lit" sheet by `PlayerSheets`). Developer

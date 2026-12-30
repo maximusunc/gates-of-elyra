@@ -28,12 +28,21 @@ var _check := 0.0
 var _rng := RandomNumberGenerator.new()
 var _sparks: Array = []        # [{ p, v, age, life }]
 var _spark_due := 0.5
+var _flame: Sprite2D = null    # in a pillow wood: a felt flame, and the light it gives the duvet
+var _light := -1
+const FELT := 0.46             # (the Hollow Fire's flames, this much smaller)
 
 
 func _ready() -> void:
 	_rng.seed = int(absf(position.x) * 7.0 + absf(position.y) * 13.0)
 	_time = _rng.randf_range(0.0, 10.0)   # (neighbouring fires don't flicker in step)
 	set_process(_w != _to or _w > 0.0)
+	if Sewn.on():
+		_flame = Sewn.sprite("flame_00", Vector2(0, -1), 0.0, "own")
+		_flame.visible = false
+		add_child(_flame)
+		_light = Sewn.ground.add_light(global_position, 0.0, 120.0)
+		_show_flame()
 
 
 ## Lit (someone has made the cottage theirs) or cold; `now`: straight there, no catching (a world built with it lit).
@@ -44,6 +53,7 @@ func set_lit(on: bool, now := false) -> void:
 		if _w <= 0.0:
 			_sparks.clear()
 	set_process(_w > 0.0 or _to > 0.0)
+	_show_flame()
 	queue_redraw()
 
 
@@ -61,6 +71,7 @@ func _process(delta: float) -> void:
 	if _w <= 0.0 and _to <= 0.0:
 		_sparks.clear()
 		set_process(false)
+		_show_flame()
 		queue_redraw()
 		return
 	_check -= delta
@@ -77,7 +88,19 @@ func _process(delta: float) -> void:
 	_since_draw += delta
 	if _since_draw >= 1.0 / FPS:
 		_since_draw = 0.0
+		_show_flame()
 		queue_redraw()
+
+
+## The felt flame, and how much light it gives.
+func _show_flame() -> void:
+	if _flame == null:
+		return
+	_flame.visible = _w > 0.02
+	_flame.texture = Sewn.named("flame_%02d" % (int(_time * 9.0) % 12))
+	_flame.scale = Vector2.ONE / Sewn.TX * FELT * Vector2(0.6 + 0.4 * _w, 0.25 + 0.75 * _w)
+	if Sewn.on():
+		Sewn.ground.set_light(_light, _w * 0.9)
 
 
 func _step_sparks(delta: float) -> void:
@@ -97,6 +120,9 @@ func _draw() -> void:
 	if w <= 0.0:
 		return
 	var breathe := 1.0 + 0.06 * sin(_time * 2.3) + 0.03 * sin(_time * 5.7)
+	if _flame != null:   # (its light on things is the duvet's; here, only a little in the air)
+		SoftGlow.draw(self, Vector2(0, -8), 26.0 * w * breathe, Color(GLOW, 0.20 * w), 1.0)
+		return
 	SoftGlow.draw(self, Vector2(0, 3), 58.0 * w * breathe, Color(GLOW, 0.55 * w), 0.5)
 	SoftGlow.draw(self, Vector2(0, -5), 20.0 * w * breathe, Color(GLOW, 0.45 * w), 1.0)
 	SoftGlow.draw(self, Vector2(0, 0), 9.0 * w, Color(EMBER, 0.55 * w), 0.45)   # the ash glowing under the flames

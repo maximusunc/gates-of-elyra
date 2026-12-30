@@ -4,7 +4,7 @@ extends RefCounted
 ## moss border) is an ordinary prop (WorldArt, `dz_garden_bed`); this is the plantings on it.
 ##
 ## One Sprite2D per spot, standing in the y-sorted Scenery at the spot (so you walk in front of a flower or behind
-## it), showing one frame of the garden atlas (`assets/sprites/dz_garden.png`: a row per flower kind, a column per
+## it), showing one frame of the garden atlas (`assets/sprites/pillow/blooms@3x.png`: a row per flower kind, a column per
 ## stage: sprout, leafy, bud, open, wilted; each with the planter's little tag). An open flower also gets a soft
 ## glow under it. GardenDirector says what each spot shows (`show_spot`); nothing here runs per frame: a sprite is
 ## only touched when its stage changes, and Godot skips drawing whatever is off screen.
@@ -23,7 +23,7 @@ var _glow_colors: Dictionary = {}
 ## the plant's foot at `foot` in it). `kinds` names the atlas's rows; `glows` (kind -> Color) is each open flower's light.
 func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, spots: Array, kinds: Array, glows: Dictionary) -> void:
 	free_all()
-	_scale = HiArt.scale_of(atlas.resource_path)
+	_scale = Sewn.scale_of(atlas)
 	_kinds = kinds
 	_glow_colors = glows
 	var rows := maxi(1, kinds.size())
@@ -40,6 +40,7 @@ func setup(scenery: Node2D, atlas: Texture2D, frame: Vector2i, foot: Vector2, sp
 			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sp.position = spots[i]
 		sp.visible = false
+		Sewn.light(sp)
 		var glow := GlowDot.new()
 		glow.position = Vector2(0, -float(frame.y) * 0.62)
 		glow.visible = false

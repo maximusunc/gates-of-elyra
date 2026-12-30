@@ -2,7 +2,7 @@
   "id": "weaver", "name": "The Weaver", "keeper": "Kasimir", "trade": "thread",
   "greeting": "Feel that. No, properly.",
   "gone": "Gone to look at the vats.",
-  "buys": {"prices": {"wool_tuft": 3, "fibre": 2, "lr_cloudwool": 3, "dh_hare_tuft": 2, "dye_flower": 3}},
+  "buys": {"prices": {"wool_tuft": 3, "fibre": 2, "lr_cloudwool": 3, "dh_hare_tuft": 2, "dz_feather": 1, "dye_flower": 3}},
   "entries": [
     {"id": "home_rug", "makes": "home_rug", "count": 1, "coins": 12, "needs": {"fibre": 3}, "line": "A rug. What more do you want?"},
     {"id": "rug_sun", "makes": "rug_sun", "count": 1, "coins": 50, "needs": {"wool_tuft": 5, "dye_flower": 3}, "line": "Put it where you put your feet first."},

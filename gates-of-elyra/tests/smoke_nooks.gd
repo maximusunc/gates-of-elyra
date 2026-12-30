@@ -146,7 +146,7 @@ func _layout_checks() -> void:
 		parts[String(e["part"])] = int(parts.get(String(e["part"]), 0)) + 1
 	_check(parts == { "door": 14, "plan": 14, "seat": 14, "hammock": 14 }, "one of each per cottage: %s" % [parts])
 	var floors: Array = _world._world_art._interactables.filter(func(it: Dictionary) -> bool: return String(it.get("type", "")) == "dz_cottage_floor")
-	_check(floors.size() == r.size() and _world._world_art._prop_base.has("dz_cottage_floor"), "each has its floor (drawn)")
+	_check(floors.size() == r.size() and _world.get_node("Scenery").has_node("nook_14"), "each has its floor (drawn)")
 	var all_free := true
 	for i in r.size():
 		var sh: Dictionary = nd.view().shell(i)

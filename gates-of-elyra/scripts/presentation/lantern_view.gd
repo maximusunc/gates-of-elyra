@@ -38,6 +38,8 @@ func _draw() -> void:
 	if not (parent != null and (parent.has_meta("redrawn_in") or parent.has_meta("lit_body"))):   # (scratchboard and ink wash have no haze: the dark or the paper takes the light; painted by light, the room itself does)
 		draw_circle(Vector2(0, -2), GLOW_RADIUS, Color(1.0, 0.82, 0.46, 0.06 * breathe))
 		draw_circle(Vector2(0, -2), GLOW_RADIUS * 0.6, Color(1.0, 0.86, 0.52, 0.08 * breathe))
+	if parent is PlayerView and (parent as PlayerView).hands_free():
+		return      # (sat down it's put by, and only its light is left)
 	# the lantern hangs from the hand by its bail, its handle in your grip, swinging a little as you walk
 	var tilt := _swing + sin(_t * 1.6) * 0.05
 	var hang := hand + Vector2(sin(tilt) * 2.5, LANTERN_SCALE * 10.2)

@@ -3,12 +3,12 @@ extends RefCounted
 ## DOZEWOOD's NOOKS, drawn (issue #186; "Nook cottages, as built"): each nook is a TREE-HOLLOW COTTAGE, a great old tree
 ## with a round doorway, two little windows and one cosy room inside. Its floor is an ordinary flat prop (WorldArt,
 ## `dz_cottage_floor`); everything else is Sprite2Ds standing in the y-sorted Scenery, cut from two atlases:
-##   * the COTTAGE (`cottage.atlas`, dz_cottage.png, every frame on the room's middle): the TRUNK (sorted at its front
+##   * the COTTAGE (`cottage.atlas`, cottage@3x.png, every frame on the room's middle): the TRUNK (sorted at its front
 ##     edge, so you walk behind it and it hides the room), its CROWN, and over it while someone has made it theirs the
 ##     LIT windows and doorway and their little TAG on the peg by the door (a free one has a dark doorway and an empty
 ##     peg). For the CUTAWAY (you inside): the trunk and its crown fade and the crown lifts away, and the BACK (the inside
 ##     of the trunk's back half, sorted at the back wall) and the STRIP (its front half cut low, the doorway a gap) show.
-##   * the FURNISHINGS (`atlas`, dz_nook.png, each frame standing on its `foot`): an armchair or a log bench, a lamp and
+##   * the FURNISHINGS (`atlas`, nook@3x.png, each frame standing on its `foot`): an armchair or a log bench, a lamp and
 ##     a shelf on the back wall (the curio in its bell-jar tinted with the owner's find), a plant pot; outside, the
 ##     hammock slung to the next tree (its front lip over whoever lies in it); and the little PLAN of the room pinned to
 ##     the back wall (third pass: its owner taps it to arrange the place; NookDirector).
@@ -105,7 +105,24 @@ func setup(scenery: Node2D, cfg: Dictionary, centres: Array) -> void:
 
 
 static func _tex(path: String) -> Texture2D:
-	return load(path) if path != "" and ResourceLoader.exists(path) else null
+	return Sewn.picture(path)
+
+
+## Sprite `sp` shows frame `f` of `atlas` with its foot `foot` (game px in the frame) `sort` px behind the sprite's own place. In a pillow wood
+## it's lit like everything else there (sort "own": it's a light itself).
+static func _dress(sp: Sprite2D, atlas: Texture2D, f: int, frame: Vector2i, foot: Vector2, sort: float, light := "stands") -> void:
+	var k := Sewn.scale_of(atlas)
+	sp.texture = atlas
+	sp.centered = false
+	Sewn.cut(sp, f, Vector2(frame))
+	sp.scale = Vector2(k, k)
+	sp.offset = (-foot - Vector2(0, sort)) / k
+	Sewn.light(sp, light)
+
+
+## `child` is drawn in its parent's frame, which has shrunk it already.
+static func _within(child: Node2D) -> void:
+	child.scale = Vector2.ONE
 
 
 ## The cottage itself: its trunk (sorted at its front edge) with the crown, lit windows and tag over it, and the
@@ -121,12 +138,16 @@ func _build_shell(i: int, c: Vector2) -> Dictionary:
 	out["trunk"] = trunk
 	var crown := _cot_sprite(["canopy_a", "canopy_b", "canopy_c"][i % 3], _front)
 	crown.name = "Crown"
+	_within(crown)
 	for part in ["lit", "tag"]:
-		var sp := _cot_sprite(part, _front)
+		var sp := _cot_sprite(part, _front, "own" if part == "lit" else "stands")
+		_within(sp)
 		sp.name = part.capitalize()
 		sp.visible = false
 		trunk.add_child(sp)
 		out[part] = sp
+	if Sewn.on():   # (the light out of its door, on the duvet)
+		out["light"] = Sewn.ground.add_light(c + Vector2(0, _front + 26.0), 0.0, 90.0)
 	trunk.add_child(crown)
 	out["crown"] = crown
 	var back := _cot_sprite("back", _back_y)
@@ -163,13 +184,9 @@ func fire(i: int) -> NookFireView:
 
 
 ## A cottage frame drawn on the room's middle, for a sprite whose position is the middle + (0, `sort`).
-func _cot_sprite(name: String, sort: float) -> Sprite2D:
+func _cot_sprite(name: String, sort: float, light := "stands") -> Sprite2D:
 	var sp := Sprite2D.new()
-	sp.texture = _cot_atlas
-	sp.centered = false
-	sp.region_enabled = true
-	sp.region_rect = Rect2(int(_cot_frames.get(name, 0)) * _cot_frame.x, 0, _cot_frame.x, _cot_frame.y)
-	sp.offset = -_cot_foot - Vector2(0, sort)
+	_dress(sp, _cot_atlas, int(_cot_frames.get(name, 0)), _cot_frame, _cot_foot, sort, light)
 	return sp
 
 
@@ -193,6 +210,8 @@ func show_nook(i: int, claim: Dictionary, pop := false) -> Sprite2D:
 	for part in ["lit", "tag"]:
 		if shell.has(part):
 			(shell[part] as Sprite2D).visible = not claim.is_empty()
+	if shell.has("light") and Sewn.on():
+		Sewn.ground.set_light(int(shell["light"]), 0.0 if claim.is_empty() else 0.6)
 	# its fire catches the moment it's someone's, and dies down when it's let go (straight there on a fresh join)
 	var f: NookFireView = _fires[i] if i < _fires.size() else null
 	if f != null and (before == "free") != claim.is_empty():
@@ -210,7 +229,9 @@ func show_nook(i: int, claim: Dictionary, pop := false) -> Sprite2D:
 	if lamp != "none" and _frames.has("lamp_" + lamp):
 		var l := _piece(i, "lamp_" + lamp, c + _at("lamp"), 0.0, true)
 		var glow := GardenView.GlowDot.new()
-		glow.position = Vector2(2, -25) if lamp == "paper" else Vector2(0, -24)   # (the lamp's light, from its foot)
+		var k := 1.0 / l.scale.x
+		glow.position = (Vector2(2, -25) if lamp == "paper" else Vector2(0, -24)) * k   # (the lamp's light, from its foot)
+		glow.scale = Vector2(k, k)
 		glow.set_color(_glow_colors.get(lamp, Color(1.0, 0.86, 0.6)))
 		glow.show_behind_parent = true
 		l.add_child(glow)
@@ -321,7 +342,7 @@ func _apply(i: int) -> void:
 	trunk.modulate.a = 1.0 - e
 	trunk.visible = e < 0.999
 	var crown: Sprite2D = sh["crown"]
-	crown.position.y = -CROWN_LIFT * e
+	crown.position.y = -CROWN_LIFT * e / trunk.scale.x
 	crown.modulate.a = float(_behind[i])   # (behind it, only the crown is over you)
 	for part in ["back", "strip"]:
 		var sp: Sprite2D = sh[part]
@@ -397,9 +418,8 @@ func _at(slot: String) -> Vector2:
 
 ## A furnishing standing on `ground`, sorted `sort` px from it; `inside`: in the room (hidden while it's shut).
 func _piece(i: int, name: String, ground: Vector2, sort: float, inside := false) -> Sprite2D:
-	var sp := _sprite(name)
+	var sp := _sprite(name, sort)
 	sp.position = ground + Vector2(0, sort)
-	sp.offset = -_foot - Vector2(0, sort)
 	sp.name = "Nook%d_%s" % [i, name]
 	sp.set_meta("piece", name)
 	sp.set_meta("inside", inside)
@@ -417,43 +437,36 @@ func _made(i: int, key: String, ground: Vector2) -> void:
 		return
 	var stand := _made_sprite("stand")
 	stand.position = ground
-	stand.offset = -_made_foot
 	stand.name = "Nook%d_show_%s" % [i, key.replace(":", "_")]
 	stand.set_meta("piece", "show_" + key)
 	stand.set_meta("understory", true)
 	_scenery.add_child(stand)
 	_nodes[i].append(stand)
 	var piece := _made_sprite(frame)
-	piece.offset = stand.offset
+	_within(piece)
 	piece.modulate = _acts.tint(key)
 	stand.add_child(piece)
 
 
 func _made_sprite(name: String) -> Sprite2D:
 	var sp := Sprite2D.new()
-	sp.texture = _made_atlas
-	sp.centered = false
-	sp.region_enabled = true
-	sp.region_rect = Rect2(int(_made_frames.get(name, 0)) * _made_frame.x, 0, _made_frame.x, _made_frame.y)
+	_dress(sp, _made_atlas, int(_made_frames.get(name, 0)), _made_frame, _made_foot, 0.0)
 	return sp
 
 
 ## A piece drawn in its parent's frame (the curio in the shelf's bell-jar).
 func _child(parent: Sprite2D, name: String) -> Sprite2D:
 	var sp := _sprite(name)
+	_within(sp)
 	sp.offset = parent.offset
 	sp.set_meta("piece", name)
 	parent.add_child(sp)
 	return sp
 
 
-func _sprite(name: String) -> Sprite2D:
+func _sprite(name: String, sort := 0.0) -> Sprite2D:
 	var sp := Sprite2D.new()
-	sp.texture = _atlas
-	sp.centered = false
-	sp.region_enabled = true
-	var f := int(_frames.get(name, 0))
-	sp.region_rect = Rect2(f * _frame.x, 0, _frame.x, _frame.y)
+	_dress(sp, _atlas, int(_frames.get(name, 0)), _frame, _foot, sort)
 	return sp
 
 
@@ -469,6 +482,7 @@ func _hammock_at(i: int, p: Vector2) -> void:
 
 
 static func _spring(n: Node2D) -> void:
-	n.scale = Vector2(0.5, 0.5)
+	var full := n.scale
+	n.scale = full * 0.5
 	var tw := n.create_tween()
-	tw.tween_property(n, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", full, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

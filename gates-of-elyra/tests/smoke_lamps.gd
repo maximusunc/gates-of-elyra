@@ -7,7 +7,8 @@ extends SceneTree
 ##   * the server's `lamp_lit` lights it (its light eases warm), for anyone's touch;
 ##   * a lamp dims once its time is up;
 ##   * the join's `lamps` is exactly what's warm, and a rebuilt world picks it up again;
-##   * out walking, your companion notices a dim lamp now and then.
+##   * out walking, your companion notices a dim lamp now and then;
+##   * and that a tree chopped here gives feathers, not wood.
 ## Run on its own:
 ##   godot --headless --path gates-of-elyra --script res://tests/smoke_lamps.gd
 
@@ -61,8 +62,26 @@ func _process(_delta: float) -> bool:
 			_join_checks()
 		10:
 			_notice_checks()
+			_feather_checks()
 			return _finish()
 	return false
+
+
+## This wood's trees are stuffed: chop one and out come feathers, not wood.
+func _feather_checks() -> void:
+	var net := root.get_node("/root/Net")
+	var i := 0
+	while _world._scenery.spec_tree(i) == null or _world._scenery.spec_tree(i).is_great:
+		i += 1
+	var tree: TreeView = _world._scenery.spec_tree(i)
+	_check(tree.stuffing != null and tree.stuffing.get_width() > 12, "its trees are stuffed with feathers")
+	tree.shake()
+	_check(tree._bites.size() == 1, "a bite of the axe lets some out")
+	net._dispatch("harvested", { "id": "t%d" % i, "left_ms": 60000, "by": net.local_id() })
+	net._dispatch("harvest_got", { "id": "t%d" % i, "key": "dz_feather", "name": "Pillow Feather", "count": 2, "total": 5 })
+	_check(tree.felled, "the tree goes down")
+	_check(_world.hint_text() == "Feathers everywhere! +2 pillow feathers (you have 5).", "and you're told it was feathers (%s)" % _world.hint_text())
+	_check(ItemIcon.item_texture("dz_feather") != null, "a feather has its picture in the bag")
 
 
 func _ld():

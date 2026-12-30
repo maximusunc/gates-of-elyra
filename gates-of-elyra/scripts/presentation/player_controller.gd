@@ -426,6 +426,12 @@ func _seat_lift() -> float:
 	return float(seats.seat(_seat).get("pose_lift", 0.0))
 
 
+## Whether what they carry is put by out of sight: sat or lying down, a rod on the back, an axe or a lantern has nowhere
+## to go. (Something they're using comes out again: HeldItemView.keep_out, a line in the water.)
+func hands_free() -> bool:
+	return _seat >= 0
+
+
 func is_sitting() -> bool:
 	return _sitting
 

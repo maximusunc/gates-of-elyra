@@ -1,0 +1,212 @@
+{
+ "_comment": "Made by tools/softwood/stand_pack.py; read by Sewn, PillowGround and PillowWood.",
+ "feet": {
+  "arch": 12.36,
+  "bed": 22.73,
+  "bush_a": 9.27,
+  "bush_b": 8.15,
+  "cap_s": 3.44,
+  "chimeframe": 5.77,
+  "dreamlamp": 5.86,
+  "fern_a": 5.84,
+  "fern_b": 3.51,
+  "fire_pit": 24.48,
+  "fire_rug": 43.37,
+  "flame_00": 8.67,
+  "flame_01": 8.67,
+  "flame_02": 8.67,
+  "flame_03": 8.67,
+  "flame_04": 8.67,
+  "flame_05": 8.67,
+  "flame_06": 8.67,
+  "flame_07": 8.67,
+  "flame_08": 8.67,
+  "flame_09": 8.67,
+  "flame_10": 8.67,
+  "flame_11": 8.67,
+  "floor": 43.41,
+  "flower_a": 4.36,
+  "flower_b": 1.74,
+  "flower_c": 4.36,
+  "great_oak_canopy": 14.83,
+  "great_oak_trunk": 14.83,
+  "great_willow_canopy": 23.31,
+  "great_willow_trunk": 23.31,
+  "hammock": 3.14,
+  "hammock_front": -4.93,
+  "herb_drowsy_blossom": 1.72,
+  "herb_moss_mint": 1.69,
+  "herb_sleepbud": 1.86,
+  "lamp": 2.82,
+  "lamp_lit": -23.92,
+  "lamp_up": 5.04,
+  "lantern_log": 14.22,
+  "lily_a": 8.19,
+  "lily_b": 11.85,
+  "log_back": 3.87,
+  "log_se": 7.1,
+  "log_sw": 8.1,
+  "moonhollow": 37.62,
+  "moonstones": 28.0,
+  "mound_a": 9.03,
+  "mound_b": 10.06,
+  "nap": 24.53,
+  "oak_a_canopy": 8.29,
+  "oak_a_trunk": 8.29,
+  "oak_b_canopy": 7.77,
+  "oak_b_trunk": 7.77,
+  "parcel": 10.93,
+  "pit": 10.99,
+  "puff": 8.73,
+  "reeds": 6.48,
+  "round_a_canopy": 7.76,
+  "round_a_trunk": 7.76,
+  "round_b_canopy": 8.03,
+  "round_b_trunk": 8.03,
+  "round_c_canopy": 8.12,
+  "round_c_trunk": 8.12,
+  "seat": 7.19,
+  "sleeper": 16.16,
+  "sleepy_a": 9.46,
+  "sleepy_b": 8.46,
+  "still": 6.76,
+  "stone_a": 7.76,
+  "stone_b": 6.85,
+  "stone_old": 8.58,
+  "stump": 13.89,
+  "toadring": 26.26,
+  "whale": 18.05,
+  "willow_a_canopy": 8.08,
+  "willow_a_trunk": 8.08,
+  "willow_b_canopy": 7.77,
+  "willow_b_trunk": 7.77
+ },
+ "bulb": [
+  14.7,
+  -33.2
+ ],
+ "flat": {
+  "floor": 42.3,
+  "nap": 29.1,
+  "moonhollow": 40.0,
+  "toadring": 33.1,
+  "bed": 26.6,
+  "fire_rug": 28.6,
+  "lily_a": 14.8,
+  "lily_b": 13.5
+ },
+ "shadows": {
+  "round": [
+   34,
+   66
+  ],
+  "oak": [
+   42,
+   74
+  ],
+  "willow": [
+   40,
+   72
+  ],
+  "great": [
+   74,
+   140
+  ],
+  "fern_a": [
+   12,
+   8
+  ],
+  "fern_b": [
+   12,
+   8
+  ],
+  "mound_a": [
+   24,
+   12
+  ],
+  "mound_b": [
+   24,
+   12
+  ],
+  "lamp": [
+   6,
+   44
+  ],
+  "cap_s": [
+   9,
+   8
+  ],
+  "seat": [
+   17,
+   18
+  ],
+  "log_back": [
+   26,
+   8
+  ],
+  "log_sw": [
+   26,
+   8
+  ],
+  "log_se": [
+   26,
+   8
+  ],
+  "sleepy_a": [
+   26,
+   10
+  ],
+  "sleepy_b": [
+   26,
+   10
+  ],
+  "stone_a": [
+   14,
+   11
+  ],
+  "stone_b": [
+   14,
+   11
+  ],
+  "stone_old": [
+   15,
+   16
+  ],
+  "still": [
+   16,
+   16
+  ],
+  "sleeper": [
+   36,
+   30
+  ],
+  "arch": [
+   30,
+   50
+  ],
+  "lantern_log": [
+   32,
+   24
+  ],
+  "hammock": [
+   28,
+   8
+  ],
+  "floor": [
+   86,
+   120
+  ],
+  "pit": [
+   18,
+   4
+  ],
+  "chimeframe": [
+   26,
+   24
+  ],
+  "dreamlamp": [
+   8,
+   12
+  ]
+ }
+}

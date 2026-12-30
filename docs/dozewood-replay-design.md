@@ -1,5 +1,10 @@
 # Dozewood — Replayability (proposal, every item OPEN)
 
+**Its look (2026-12-28):** everything here is now made of pillows ("Dozewood" in `world-mediums-design.md`); the `dz_*` pixel pictures and
+`tools/pixelart/dozewood.py` named below were the old look, and are deleted. What each thing does is unchanged, but for one: chopping a tree
+here gives **Pillow Feathers** (item 1040), not wood; the carpenter makes a **Feather Bed**
+of them, and the weaver buys spares for a coin. Nothing falls when these trees are shaken or tapped.
+
 **Status:** a proposal for the owner's review. Nothing here is built or decided (CLAUDE.md: confirm in words
 before building). Every item below is ⬜ Open. It extends the built Dozewood in
 `home-world-and-secrets-design.md` ("Dozewood") and follows the replay loop in `usable-items-design.md`
@@ -972,7 +977,7 @@ checked:* the channel test (written, "nook activities: what you're doing in your
     yours, or your session going (NookWood already watches each world session; the running stretch is added in then).
     A server restart mid-stretch loses only that stretch (the running stamp is kept in memory; `wip` in the table).
 14. **Use says "Stop"** while you knit (rank 4); the needles go into the yarn ("It'll keep till you're back.").
-15. **In your lap:** two needles crossed, their tips clicking (a redraw about 5 times a second, one small node), the
+15. **In your lap:** two needles crossed, their tips clicking (since 2026-12-29 soft pictures moved every frame, never redrawn: `hands@3x.png`), the
     piece hanging from them in its yarn with darker rows, 2 px long at the start and 6 px when it's done, and a ball of
     the same yarn beside you. A friend's knitting is drawn in its yarn too (`activity: "knit:<piece>:<colour>"`), its
     length growing from when we first saw them start (nothing about progress is sent). No clicking sound: the brief made
@@ -991,6 +996,10 @@ checked:* the channel test (written, "nook activities: what you're doing in your
     piece drawn in pale greys in the made-things atlas (`dz_nook_made.png`) and tinted with its yarn. What's on show is
     remembered with the arrangement, so a nook you make yours again shows it too. Examining a friend's nook names it
     ("Set out on little stones: a little gold throw and a pair of river mittens.").
+    **Since 2026-12-29:** a finished piece is **set out by the door by itself** if there's room and none like it is out already (`put_out` in the
+    server's `nook_work`; everyone gets `nooks`), and says so. "On show" is the arrange sheet's **first** row once you've made anything. If the
+    connection drops while you work (a phone's screen going off), the server keeps your time but stops counting: the client asks it to carry
+    on when it's back, where before the piece was lost.
 19. **The arrange sheet scrolls** now: with "On show" it ran off a 360 px-tall screen (seen in the screenshot), so its
     slots sit in a scroll box as tall as the screen has room for, with "Let it go" and "Done" always showing. Closing it
     sends a waiting change at once (it used to wait for the sheet to fade).
