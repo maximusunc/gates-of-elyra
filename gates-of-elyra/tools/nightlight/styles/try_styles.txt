@@ -1,0 +1,85 @@
+extends SceneTree
+const S := "/tmp/claude-0/s/466464120688/scratchpad/"
+var d: Node
+var n := 0
+var at := Vector2(-160, -10)
+var names: Array = []
+var me: Sprite2D
+var fox: Sprite2D
+var sheet
+var busy := false
+func _initialize() -> void:
+	for f in DirAccess.get_files_at(S + "var2"): names.append(f.get_basename())
+	names.sort()
+	d = load("res://tools/nightlight/demo/demo.tscn").instantiate(); root.add_child(d)
+func setup() -> void:
+	var w: Node = d.world
+	var PS = load("res://scripts/presentation/rig3d/player_sheets.gd")
+	var plan = PlayerSheetPlan.of("crowd", 6)
+	var inst = PS._instance()
+	var st = load("res://scripts/presentation/rig3d/player_studio.gd").new(5, 6)
+	inst._panel_studios[6] = st; inst.add_child(st); inst._panel_rest = -9999.0
+	sheet = PS._new_sheet("mock", plan, "aglow")
+	sheet.users = 1
+	sheet.still = true
+	sheet.set_meta("look", [w._player.look(), "aglow"])
+	for shot in plan.shots:
+		if shot["action"] in ["idle", "walk", "run"]: inst._stills.append([sheet, shot])
+	print("plan ", plan.pixels(), plan.columns, " ", inst._stills.size())
+	me = Sprite2D.new(); fox = Sprite2D.new()
+	for s in [me, fox]:
+		s.region_enabled = true
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		s.scale = Vector2.ONE / 6.0
+		s.material = ShaderMaterial.new()
+		w._player.get_parent().add_child(s)
+		var sh := Sprite2D.new()
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new(); g.gradient.colors = PackedColorArray([Color(0, 0.01, 0.03, 0.85), Color(0, 0.01, 0.03, 0)])
+		g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(1, .5)
+		sh.texture = g; sh.show_behind_parent = true
+		sh.scale = Vector2(22 if s == me else 34, 8) * 6.0 / 64.0
+		s.add_child(sh)
+	fox.texture = load("res://assets/loading/fox_trot.png")
+	w._player.self_modulate.a = 0; w._companion.visible = false
+func place(p: Vector2, walking: bool) -> void:
+	var w: Node = d.world
+	w._player.position = p; w._companion.position = p + Vector2(-32, 7)
+	if me == null or sheet.texture == null: return
+	var plan = sheet.plan
+	me.texture = sheet.texture
+	var r: Rect2 = plan.rect("run" if walking else "idle", 0.3, 2 if walking else 0)
+	me.region_rect = r
+	me.offset = Vector2(0, -r.size.y * 0.5 + (plan.foot - 1.0) * 6.0)
+	me.position = p
+	fox.region_rect = Rect2(240 * (2 if walking else 8), 0, 240, 192)
+	fox.offset = Vector2(0, -96 + 8 * 6)
+	fox.position = p + Vector2(-32, 7)
+func _process(_d: float) -> bool:
+	if busy: return false
+	n += 1
+	if n < 40: return false
+	if n == 40: setup()
+	var t := (n - 40) / 30.0
+	var p := at + Vector2(-90, 6) * maxf(2.0 - t, 0.0)
+	place(p, n < 100)
+	if n == 41: d.world._camera.snap_to(p)
+	if n == 86: begin("walk")
+	if n == 290: begin("still")
+	return n > 291
+func begin(what: String) -> void:
+	busy = true
+	d.process_mode = Node.PROCESS_MODE_DISABLED
+	for nm in names:
+		var sh := Shader.new()
+		sh.code = FileAccess.get_file_as_string(S + "var2/%s.gdshader" % nm)
+		for s in [me, fox]:
+			for q in d.world._player.material.shader.get_shader_uniform_list():
+				s.material.set_shader_parameter(q.name, d.world._player.material.get_shader_parameter(q.name))
+			s.material.shader = sh
+			s.material.set_shader_parameter("person", s == me)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(S + "nh/v2/%s_%s.png" % [nm, what])
+	d.process_mode = Node.PROCESS_MODE_INHERIT
+	busy = false

@@ -1,0 +1,142 @@
+shader_type canvas_item;
+// People and their companions in the glowing Nocthollow: themselves, in the light of whatever grows round them. It wraps round them from the side it comes
+// from, the sky cools their tops a little and the moss they stand on lights them from under. A person's sheet is in two halves (PlayerStudio's "aglow"): their
+// plain colours, and which way each bit of them faces and what it's made of: hair has fine strands and cloth fine threads running down it, and once they've been still
+// a while those shine in their own colours, as everything that lives here does. An animal's has only the first, so how round it is comes from how near its edge it is.
+// Anything else their node draws goes on as it is (only a sheet is this tall).
+#include "res://assets/glow_light.gdshaderinc"
+
+uniform bool person = false;
+uniform float dense = 6.0;
+varying vec2 world;
+varying vec3 from_left;
+varying vec3 from_right;
+varying vec3 from_back;
+varying vec3 from_front;
+varying float high;
+varying float still;
+varying vec2 on;                // where on them this is, px from their feet, whichever way they face
+varying vec4 tint;
+
+void vertex() {
+	vec2 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
+	high = at.y - (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+	still = still_at(at);
+	on = (MODEL_MATRIX * vec4(VERTEX, 0.0, 0.0)).xy;
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	float lev = mix(0.30, 1.0, still) * 1.5;
+	from_left = around(at + vec2(-36.0, -4.0)) * lev;
+	from_right = around(at + vec2(36.0, -4.0)) * lev;
+	from_back = around(at + vec2(0.0, -40.0)) * lev;
+	from_front = around(at + vec2(0.0, 26.0)) * lev;
+	tint = COLOR;
+}
+
+// Fine threads of light running down cloth, wandering as they go, each brighter in places: 1 on one, falling away beside it.
+float threads(vec2 p, float often, float turn) {
+	float x = p.x * often + turn + 0.7 * sin(p.y * 0.30 + p.x * 0.30 + turn * 3.0) + 0.35 * sin(p.y * 0.83 + turn);
+	float k = floor(x);
+	float d = abs(fract(x) - 0.5) * 2.0;
+	return exp(-d * d * 7.0) * (0.30 + 0.70 * pow(0.5 + 0.5 * sin(p.y * 0.42 + k * 2.4 + turn), 2.0));
+}
+
+// A person's sheet at one spot: their colour, by how much of each texel they cover, and (e) which way they face and what they're made of.
+vec4 dressed_at(sampler2D sheet, vec2 uv, out vec3 e) {
+	ivec2 size = textureSize(sheet, 0);
+	ivec2 down = ivec2(0, size.y / 2);
+	vec2 q = uv * vec2(size) - 0.5;
+	ivec2 i = ivec2(floor(q));
+	vec2 f = fract(q);
+	vec4 sum = vec4(0.0);
+	vec3 n = vec3(0.0);
+	for (int k = 0; k < 4; k++) {
+		ivec2 o = ivec2(k % 2, k / 2);
+		ivec2 t = clamp(i + o, ivec2(0), down + ivec2(size.x, 0) - 1);
+		vec4 c = texelFetch(sheet, t, 0);
+		float w = c.a * mix(1.0 - f.x, f.x, float(o.x)) * mix(1.0 - f.y, f.y, float(o.y));
+		sum += vec4(c.rgb, 1.0) * w;
+		n += texelFetch(sheet, t + down, 0).rgb * w;
+	}
+	e = clamp((n / max(sum.a, 0.001) - 0.3) / 0.7, 0.0, 1.0);
+	return vec4(sum.rgb / max(sum.a, 0.001), sum.a);
+}
+
+void fragment() {
+	float tall = float(textureSize(TEXTURE, 0).y);
+	vec3 e = vec3(0.0);
+	vec4 c = person && tall > 500.0 ? dressed_at(TEXTURE, UV, e) : texture(TEXTURE, UV);
+	if (tall > (person ? 500.0 : 110.0) && c.a > 0.01) {
+		float turned = dFdx(UV.x) < 0.0 ? -1.0 : 1.0;          // (a left-facing one is the right-facing one, mirrored)
+		vec2 n;
+		float own = 0.0;
+		float hair = 0.0;
+		float cloth = 0.0;
+		float strand = 0.5;
+		float thread = 0.0;
+		float turn = 0.0;
+		vec2 p = vec2(0.0);
+		float grain = 1.0;
+		float skin = 0.0;
+		if (person) {
+			n = e.xy * 2.0 - 1.0;
+			p = vec2(on.x * turned, on.y) + n * vec2(1.6, -1.2);
+			hair = 1.0 - smoothstep(0.10, 0.30, abs(e.z - 0.5));
+			cloth = smoothstep(0.80, 0.95, e.z);
+			float a = atan(p.x, p.y + 44.0);                  // (hair falls away from the crown)
+			strand = 0.5 + 0.28 * sin(a * 84.0 + 1.6 * sin(p.y * 0.5 + a * 9.0)) + 0.22 * sin(a * 47.0 + 2.0 * sin(p.y * 0.31));
+			thread = max(threads(p, 1.02, 0.3), 0.6 * threads(p, 0.71, 2.1));
+			turn = dot(n, n);                          // (brightest where it turns away from us, as in a leaf)
+			float drift = 0.5 + 0.5 * sin(p.x * 0.33 + p.y * 0.21 + 1.0);
+			own = hair * (0.05 + strand * strand * 0.22 + (0.35 + 0.65 * strand) * 1.05 * turn) + cloth * (0.10 + thread * (0.14 + 0.20 * drift) + 1.35 * turn);
+			skin = (1.0 - hair) * (1.0 - cloth);
+			grain = 1.0 + hair * (strand - 0.5) * 0.26 + cloth * (thread - 0.3) * 0.18;
+			grain *= mix(1.0, 0.42, cloth * smoothstep(5.5, 0.0, abs(high - 19.5)));           // (dark under the chin)
+		} else {
+			vec2 px = TEXTURE_PIXEL_SIZE * dense * 0.5;
+			n = vec2(0.0);
+			for (float i = 1.0; i < 5.0; i++) {
+				n.x += texture(TEXTURE, UV - vec2(px.x * i * 1.6, 0.0)).a - texture(TEXTURE, UV + vec2(px.x * i * 1.6, 0.0)).a;
+				n.y += texture(TEXTURE, UV + vec2(0.0, px.y * i * 1.6)).a - texture(TEXTURE, UV - vec2(0.0, px.y * i * 1.6)).a;
+			}
+			n *= 0.24;
+			float fur = 0.5 + 0.5 * sin(on.x * turned * 0.9 + on.y * 2.6 + 1.5 * sin(on.x * turned * 0.35 + on.y * 0.8));
+			own = (0.35 + 0.65 * fur) * (0.03 + 0.42 * dot(n, n) + 0.34 * smoothstep(0.55, 0.85, min(c.g, c.b)));      // (its edges, and what's white on it)
+			grain = 0.93 + 0.14 * fur;
+		}
+		n.x *= turned;
+		n *= min(1.0, 0.98 / max(length(n), 0.001));
+		float nz = sqrt(1.0 - dot(n, n));
+		vec3 mine = pow(c.rgb, vec3(2.2));
+		mine = mix(vec3(dot(mine, vec3(0.3, 0.6, 0.1))), mine, 0.88);
+		float low = clamp(1.0 - high / 34.0, 0.0, 1.0);
+		float lum = dot(mine, vec3(0.3, 0.6, 0.1));
+		vec3 rich = max(mix(vec3(lum), mine, 1.35), vec3(0.0));
+		vec3 hue = rich / max(max(rich.r, rich.g), max(rich.b, 0.04));
+		vec3 pure = pow(hue, vec3(1.25)) * mix(0.42, 1.0, smoothstep(0.0, 0.5, max(rich.r, max(rich.g, rich.b))));
+		float rimmed = 1.0 - nz;
+		float crisp = smoothstep(0.42, 0.72, rimmed);
+		float wake = still;
+		float up = smoothstep(-0.70, 0.90, dot(vec3(n, nz), normalize(vec3(-0.35, 0.60, 0.60))));
+		vec3 left = from_left + vec3(0.02, 0.20, 0.24);
+		vec3 right = from_right + vec3(0.22, 0.04, 0.26);
+		vec3 rim = (left * smoothstep(0.15, 0.75, -n.x) + right * smoothstep(0.15, 0.75, n.x) + (from_back + vec3(0.06, 0.12, 0.20)) * smoothstep(0.3, 0.9, n.y)) * crisp * (person ? 1.0 : 0.42);
+		vec3 light = vec3(0.0);
+		vec3 violet = pure * vec3(0.24, 0.08, 0.40) + vec3(0.022, 0.008, 0.075);
+		light = mix(violet, pure * 0.66 + 0.008, up * up);
+		light = mix(light, mine * mix(vec3(0.34, 0.20, 0.56), vec3(0.98, 0.80, 0.74), up), skin);
+		light *= mix(0.44, 0.95, wake) * (1.0 + (strand - 0.5) * hair * 0.40);
+		light += rim * 0.9;
+
+		float l = smoothstep(0.15, 0.95, -n.x + 0.10) * (1.0 - 0.45 * skin);
+		float r = smoothstep(0.15, 0.95, n.x + 0.10) * (1.0 - 0.45 * skin);
+		vec3 both = vec3(0.02, 0.52, 0.66) * l + vec3(0.72, 0.06, 0.62) * r;
+		light = mix(light, both * (0.35 + 0.9 * mine) + pure * 0.10, max(l, r) * 0.85 * mix(0.55, 1.0, wake) * (person ? 1.0 : 0.6));
+		light *= mix(1.0, 0.70, clamp(1.0 - high / 7.0, 0.0, 1.0));
+		c.rgb = shown(light);
+		// their feet are in the moss: its blades stand in front
+		float bx = world.x * 2.3;
+		float blade = fract(sin(floor(bx) * 91.7) * 4375.5) * (person ? 1.9 : 1.2) * (1.0 - abs(fract(bx) - 0.5) * 1.2);
+		c.a *= smoothstep(blade - 0.5, blade + 0.5, high + (person ? 0.4 : 0.8));
+	}
+	COLOR = c * tint;
+}

@@ -146,6 +146,13 @@ the feeling (a lush night jungle, softly lit by everything living in it) and not
   styles to choose from. Six mocked up on the shore itself (`docs/worlds/shots/nocthollow/styles_still.jpg`, `styles_walk.jpg`): **A** black light, **B** lit
   from inside, **C** petals, **D** moonlit, **E** edges only, **F** night sky. Each is a whole `glow_actor.gdshader`, kept as text in
   `gates-of-elyra/tools/nightlight/styles/`. Suggested: A. Nothing is chosen, and the shore still has the fifth pass's.
+- **Second round (open).** The owner on those six: "I'm not sold on any of these ... the black light is somewhat in the right direction maybe? ... I don't
+  think I want the player glowing quite as much." What was found: orange under teal light alone goes brown (that was the drabness), and people were drawn at two
+  sheet pixels a game pixel, so on a phone they were a blur beside sharp plants. The second round (`styles2_still.jpg`, `styles2_walk.jpg`,
+  `styles2_before_after.jpg`) draws them at six, with clean colour, violet shade, a thin edge of the plants' light, no halo, and moss over their feet: **A** just
+  that, **B** hems that light up when still, **C** mushroom spots, **D** teal light one side and pink the other. Suggested: A, perhaps with B's hems. Kept as
+  text in `tools/nightlight/styles/` (`two_*.txt`, and `try_styles.txt`, which takes the pictures). To work out if chosen: a finer sheet's cost (three or
+  four sheet pixels would do on a phone; a full sheet at four is wider than some graphics chips allow, so it has to fold), and finer animals too.
 - **To settle after playing it again:** the timing, how near is near, and whether people being still together should do anything more.
 
 ## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
