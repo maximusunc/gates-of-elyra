@@ -48,6 +48,7 @@ func _shake(tree: int) -> void:
 	if tv == null or tv.felled:
 		return
 	tv.shake()
+	ActionSounds.play(kit.scenery, "rustle", tv.position)
 	var leaves := Leaves.new()
 	leaves.position = tv.position + Vector2(0, 2)
 	kit.scenery.add_child(leaves)
@@ -165,6 +166,7 @@ func update(delta: float) -> void:
 		if drop.tick(delta, kit.player.position):
 			_falls.erase(drop)
 			if drop.caught:
+				ActionSounds.play(kit.scenery, "catch", drop.position)
 				_caught.append(drop.index)
 	if _falls.is_empty():
 		items.show_using({})

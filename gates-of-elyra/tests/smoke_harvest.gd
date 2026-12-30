@@ -87,6 +87,7 @@ func _process(_delta: float) -> bool:
 		1:
 			var stone: Dictionary = _pickups()[0]
 			_ok(bool(stone.get("_taken", false)), "picked up: it's gone")
+			_ok(ActionSounds.recent == ["stone"], "with a stone's knock, and nothing for the tree already down when we came")
 			_world._invalidate_nearest()
 			var n: int = _world._nearest_interactable()
 			_ok(n < 0 or _world._interactables[n] != stone, "and no longer prompts")
@@ -129,12 +130,14 @@ func _process(_delta: float) -> bool:
 			hv._invalidate_ready()
 			fish.use_item()
 			_ok(_world._player.get_node("Axe").is_swinging(), "Use: you swing")
+			ActionSounds.recent.clear()
 			# The server's answer: the tree is down, and the wood is ours.
 			_net._dispatch("harvested", { "id": "t20", "left_ms": 600, "by": ME })
 			_net._dispatch("harvest_got", { "id": "t20", "key": "wood", "name": "Wood", "count": 2, "total": 2 })
 			_step = 4
 		4:
 			_ok(sc.spec_tree(20).felled, "the tree topples")
+			_ok(ActionSounds.recent == ["timber"], "with a creak and a thud")
 			_ok(_world.hint_text().contains("+2 wood"), "and you have two pieces of wood")
 			hv._invalidate_ready()
 			_ok(not hv.can_chop() or hv._target(true) != 20, "a stump can't be chopped again")
@@ -154,6 +157,7 @@ func _process(_delta: float) -> bool:
 			_wait += 1
 			if not sc.spec_tree(20).felled:
 				_ok(true, "the tree grows back")
+				_ok(ActionSounds.recent == ["timber", "chop"], "the axe was heard as it bit, and trees grow back in silence")
 				_step = 9
 			elif _wait > 600:
 				_ok(false, "the tree grows back")

@@ -13,11 +13,13 @@ extends RefCounted
 const PASS_SECONDS := 1.4   # one pass at speed 1.0
 const TARGET := 0.7         # where in a pass the closing ring meets the target circle
 const PASSES := 2
+const CUE_STEPS := 4
 
 var window := 0.2           # how wide the tap window is, as a share of one pass
 var speed := 1.0            # passes per PASS_SECONDS
 
 var _t := 0.0
+var _cued := 0               # the last step of the climb given out (see cue)
 var _result := ""           # "" while running, then "landed", "missed" or "timeout"
 
 
@@ -50,6 +52,23 @@ func progress() -> float:
 ## moment it meets the target circle.
 func ring_scale() -> float:
 	return 1.0 - progress()
+
+
+## The climb you can HEAR, so a fish can be landed by ear: each pass is four even steps up to the moment the ring meets the
+## target. Returns the step just reached, 0 (the pass begins) to CUE_STEPS (now!), once each, or -1 while there's nothing new.
+## `lead` is how many seconds early to say so (the time a sound takes to get out of the speaker). The first pass has no
+## step 0: the bell of the bite is that one.
+func cue(lead := 0.0) -> int:
+	if _result != "":
+		return -1
+	var at := (_t + lead) / pass_seconds()
+	var pass_no := mini(int(at), PASSES - 1)
+	var step := mini(int((at - pass_no) * CUE_STEPS / TARGET + 0.0001), CUE_STEPS)
+	var n := pass_no * (CUE_STEPS + 1) + step
+	if n <= _cued:
+		return -1
+	_cued = n
+	return step
 
 
 ## The target circle's size as a share of the ring's widest.

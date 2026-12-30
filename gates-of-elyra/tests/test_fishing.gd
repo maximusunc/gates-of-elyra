@@ -13,6 +13,7 @@ static func run_all() -> int:
 	fails += _test_the_first_tap_decides()
 	fails += _test_the_ring_meets_the_target_at_the_window()
 	fails += _test_a_quicker_ring_is_quicker()
+	fails += _test_the_climb_tops_out_as_the_ring_meets_the_target()
 	fails += _test_ponds_and_rivers_are_water()
 	fails += _test_pond_water_follows_its_bank()
 	fails += _test_a_cast_lands_in_the_water_ahead()
@@ -32,6 +33,29 @@ static func _ok(cond: bool, label: String) -> int:
 
 
 # Run the ring to `share` of the way through its first pass.
+## The notes heard as the ring closes: one a step, evenly, the top one within a frame of the target, both passes, at any speed.
+static func _test_the_climb_tops_out_as_the_ring_meets_the_target() -> int:
+	var fails := 0
+	for speed: float in [1.0, 1.7]:
+		var ring := FishingRing.new(0.2, speed)
+		var steps: Array[int] = []
+		var tops: Array[float] = []
+		while not ring.is_over():
+			ring.update(1.0 / 60.0)
+			var s := ring.cue()
+			if s >= 0:
+				steps.append(s)
+			if s == FishingRing.CUE_STEPS:
+				tops.append(absf(ring.progress() - FishingRing.TARGET) * ring.pass_seconds())
+		fails += _ok(steps == [1, 2, 3, 4, 0, 1, 2, 3, 4], "each pass climbs to the target, the bite's bell standing in for the first note (%s)" % [steps])
+		fails += _ok(tops.size() == 2 and tops.max() < 0.02, "the top note sounds as the ring meets the circle")
+	var early := FishingRing.new(0.2, 1.0)
+	early.update(early.pass_seconds() * FishingRing.TARGET - 0.1)
+	fails += _ok(early.cue(0.05) == 3 and early.cue(0.1001) == 4, "asked for early, it comes early (a slow speaker)")
+	early.tap()
+	return fails + _ok(early.cue(1.0) == -1, "and nothing more once you've tapped")
+
+
 static func _ring_at(ring: FishingRing, share: float) -> FishingRing:
 	ring.update(ring.pass_seconds() * share)
 	return ring

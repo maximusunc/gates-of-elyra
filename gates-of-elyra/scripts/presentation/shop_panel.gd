@@ -276,6 +276,7 @@ func _on_done(deal: Dictionary) -> void:
 	_shop["balance"] = int(deal.get("balance", 0))
 	if host != null:
 		host.set_wallet_balance(int(deal.get("balance", 0)))
+	_chink("coin")
 	var n := int(deal.get("count", 1))
 	if deal.get("unlock") != null:
 		say("\"There you are. Shall we try it on?\"")
@@ -286,10 +287,16 @@ func _on_done(deal: Dictionary) -> void:
 func _on_sold(_id: int, quantity: int, coins: int, new_balance: int) -> void:
 	_busy = false
 	_shop["balance"] = new_balance
+	_chink("coins")
 	if host != null:
 		host.set_wallet_balance(new_balance)
 	say("\"%d coin%s for %s. Pleasure.\"" % [coins, "" if coins == 1 else "s", "that" if quantity == 1 else "those"])
 	_fill()
+
+
+## A coin on the counter, or a few into your hand.
+func _chink(name: String) -> void:
+	ActionSounds.play(host.get("_player") as Node2D if host != null else null, name)
 
 
 func _on_refused(shop: String, _entry_id: String, reason: String) -> void:

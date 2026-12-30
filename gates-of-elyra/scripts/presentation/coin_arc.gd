@@ -42,6 +42,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	_t += delta / TIME
 	if _t >= 1.0:
+		ActionSounds.play(get_parent() as Node2D, "plip", _to)
 		if _land.is_valid():
 			_land.call(_to)
 		set_process(false)

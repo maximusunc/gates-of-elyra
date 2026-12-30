@@ -379,10 +379,12 @@ func _say_world(key: String, fallback: String) -> void:
 class SipFx extends Node2D:
 	const LAP := Vector2(5, -2)      # the cup held in the lap (x mirrored to the side you face)
 	const LIPS := Vector2(2, -8)     # ...and lifted to the lips
+	const SIPS := [0.25, 0.62]       # when, as shares of its life
 	var tint := Color(0.84, 0.66, 0.46)
 	var life := 4.5
 	var key := "drowse_tea"          # which drink: a cup of tea, or a glass (ItemIcon.draw_drink)
 	var _age := 0.0
+	var _sips := 0
 
 	static func show_on(parent: Node2D, color: Color, seconds: float, drink := "drowse_tea") -> SipFx:
 		var old := parent.get_node_or_null("TeaSip")
@@ -401,6 +403,9 @@ class SipFx extends Node2D:
 		if _age >= life:
 			queue_free()
 			return
+		if _sips < SIPS.size() and _age >= life * float(SIPS[_sips]):
+			_sips += 1
+			LandFx.sound(self, "res://assets/audio/food_sip.ogg", Vector2.ZERO, -13.0)
 		queue_redraw()
 
 	func _draw() -> void:
@@ -416,7 +421,7 @@ class SipFx extends Node2D:
 			raise = float(PlayerView.seats.seat((p as PlayerView).seat_index()).get("pose_lift", 0.0))
 		# lifted to the lips twice, held in the lap between
 		var lift := 0.0
-		for at in [0.25, 0.62]:
+		for at in SIPS:
 			var t := (_age / life - float(at)) / 0.14
 			if t > -1.0 and t < 1.0:
 				lift = maxf(lift, cos(t * PI * 0.5))
