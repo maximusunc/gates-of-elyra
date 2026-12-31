@@ -95,7 +95,7 @@ def table(x,y):
     tube(flat('c95a86'),[p+Vector((.62,0,.67)),p+Vector((.62,0,.92))],.10); tag()
 def figure(blend,meshes,act,fr,m,cols,kind,y):
     with bpy.data.libraries.load(REPO+'art-src/rig3d/'+blend+'.blend') as (f,t): t.objects=['rig']+meshes; t.actions=[a for a in f.actions if a==act]
-    rig=t.objects[0]; a=t.actions[0]; [link(o) for o in t.objects]; rig.animation_data_create(); rig.animation_data.action=a; rig.animation_data.action_slot=a.slots[0]; s.frame_set(fr); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); out=[]; got={}
+    rig=t.objects[0]; a=t.actions[0]; [link(o) for o in t.objects]; rig.animation_data_create(); rig.animation_data.action=a; rig.animation_data.action_slot=a.slots[0]; s.frame_set(int(fr),subframe=fr%1); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); out=[]; got={}
     for o in t.objects[1:]:
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
         for i,q in enumerate(me.materials):
@@ -109,14 +109,17 @@ def figure(blend,meshes,act,fr,m,cols,kind,y):
     bpy.context.view_layer.update(); return got
 def person(x,y,rz,hair,c,act='idle',fr=0,meshes=('top_sweater','bottom_trousers','scarf')):
     m=put(at(x,y,.03),('Z',rz),('X',-9))@Matrix.Scale(1.42,4); g=figure('player',['kind_person','body','hair_'+hair,*meshes],act,fr,m,c,'person',y); thing('eye',y+.5)
-    for e in('eye_l','eye_r'): q,n,_=g[e]; ball(bead(),m@(q+n*.006),.034,(.85,.8,1.25),sub=3,lump=0)
+    for e in('eye_l','eye_r'): q,n,_=g[e]; ball(bead(),m@(q-n*.004),.034,(.85,.8,1.25),sub=3,lump=0)
     tag()
     for e,c_,z in(('mouth','8c3f3a',.012),): q,n,_=g[e]; sd=n.cross(Vector((0,0,1))).normalized(); thing('mouth',y+.5); tube(flat(c_),[m@(q+n*z+sd*t+Vector((0,0,-.014+9*t*t))) for t in np.linspace(-.038,.038,7)],.008); tag()
 def pal(x,y,rz,act,fr,cols,k=1.6):
     m=put(at(x,y,.03),('Z',rz))@Matrix.Scale(k,4); g=figure('fox',['body'],act,fr,m,cols,'pal',y); thing('eye',y+.5)
-    for sd in(-1,1): q=[c for c in g['eyes'][2] if c.x*sd>0]; c=sum(q,Vector())/len(q); ball(bead(),m@(c+Vector((sd*.006,-.006,.002))),.0135*k,(1,.9,1.2),sub=3,lump=0)
+    E_=sorted(g['eyes'][2],key=lambda c:c.x); mid=(E_[0].x+E_[-1].x)/2        # (it may have turned its head)
+    for sd in(-1,1): q=[c for c in E_ if (c.x-mid)*sd>0]; c=sum(q,Vector())/len(q); ball(bead(),m@(c+Vector((sd*.006,-.006,.002))),.0135*k,(1,.9,1.2),sub=3,lump=0)
     ball(bead(),m@g['nose'][0],.0155*k,(1.1,.9,.8),sub=3,lump=0); tag()
-if __name__=='__main__':
+YOU=dict(skin='f2c39c',hand='f2c39c',hair='7a3f22',top='e9a62f',sleeve='e9a62f',band='fff0d0',bottom='39508c',shoes='6a3b30',scarf='d8432f',eye_l='f2c39c',eye_r='f2c39c',nose='eeb48c',mouth='f2c39c',blush_l='ee8f7c',blush_r='ee8f7c'); YOU['*']='d8432f'
+FOX=dict(coat='f08734',head='f08734',brush='f08734',saddle='dd7430',sock='54322f',cream='fdeed6',nose='1a1418',eyes='f08734'); FOX['*']='f08734'
+def place():
     near=lambda x,y,mx=70,up=120:abs(x-CROP[0])<CROP[2]/2+mx and -CROP[2]*9/32-40<y-CROP[1]<CROP[2]*9/32+up
     for i in SKY['islands']:
         if i['id']=='kite': island(i)
@@ -130,11 +133,14 @@ if __name__=='__main__':
     for q in SPEC['props']:
         t=q['type'][3:]; x,y=q['position']
         if near(x,y) and x>0 and t in('kite_stake','hammock','barrel','sign','pennant','kite_table'): dict(kite_stake=stake,hammock=hammock,barrel=barrel,sign=sign,pennant=pennant,kite_table=table)[t](x,y)
-    kite(155,806,190,'ef4f3a','ffd98a',13,6); kite(220,870,215,'8a5cd0','ffc857',12,-8,.72); kite(386,892,190,'f07aa8','fff0d6',12,10)
-    c=dict(skin='f2c39c',hand='f2c39c',hair='7a3f22',top='e9a62f',sleeve='e9a62f',band='fff0d0',bottom='39508c',shoes='6a3b30',scarf='d8432f',eye_l='f2c39c',eye_r='f2c39c',nose='eeb48c',mouth='f2c39c',blush_l='ee8f7c',blush_r='ee8f7c'); c['*']='d8432f'
-    person(222,925,-14,'bob',c)
-    f=dict(coat='f08734',head='f08734',brush='f08734',saddle='dd7430',sock='54322f',cream='fdeed6',nose='1a1418',eyes='e27a2c'); f['*']='e27a2c'; pal(266,938,-52,'sit',2,f)
+def kites(t=0.):
+    """t: seconds. They tug and swing on the wind."""
+    q=lambda f,p,a:a*(math.sin(t*f+p)*.7+math.sin(t*f*2.3+p*1.7)*.3) if t else 0
+    kite(155,806,190,'ef4f3a','ffd98a',13,6+q(1.7,0,9)); kite(220,870,215+q(1.3,1,9),'8a5cd0','ffc857',12,-8+q(2.1,2,13),.72+q(1.6,.5,.06)); kite(386,892,190+q(1.5,3,8),'f07aa8','fff0d6',12,10+q(1.9,1,10),1.+q(1.2,2,.05))
+def light_and_look():
     R.world('86b4f5',.95); sun=R.light((0,0,20),'ffe2ae',4.6,.02,'SUN',rot=(math.radians(38),math.radians(-46),0))
     s.view_settings.view_transform='Standard'; vl=s.view_layers[0]; vl.use_pass_normal=vl.use_pass_z=vl.use_pass_object_index=True; s.cycles.filter_width=.8; s.render.film_transparent=True
-    s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth='32'; s.render.filepath=OUT+'/ref.exr'
-    json.dump(dict(ids=IDS,crop=CROP),open(OUT+'/ref.json','w')); bpy.context.view_layer.update(); say('READY'); bpy.ops.render.render(write_still=True); say('DONE')
+    s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth='32'; pass
+def shoot(name):
+    json.dump(dict(ids=IDS,crop=CROP),open(OUT+'/'+name+'.json','w')); s.render.filepath=OUT+'/'+name+'.exr'; bpy.context.view_layer.update(); bpy.ops.render.render(write_still=True); say('DONE',name)
+if __name__=='__main__': place(); kites(); person(222,925,-14,'bob',YOU); pal(266,938,-52,'sit',2,FOX); light_and_look(); shoot('ref')

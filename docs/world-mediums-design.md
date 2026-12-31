@@ -40,7 +40,7 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
-## Loftreach: a moving oil painting (a sample picture, waiting on the owner)
+## Loftreach: a moving oil painting (chosen 2026-12-31; a sample picture and a clip)
 
 The owner chose Loftreach next (2026-12-31) and asked for "a starter image that I can judge". The idea: up there everything belongs to the wind,
 and in thick oil paint **the brushstrokes are the wind**. They stream across the sea of cloud and comb the grass; when the wind turns, the whole
@@ -53,7 +53,13 @@ painting turns.
   canvas and is lit. No picture is filtered: everything seen is a stroke.
 - **Learned on the way:** open blue below an island reads as the SEA, whatever is painted on it, so the drop must be mostly heaped cloud with small gaps
   of blue, and birds far down say how high it is. Trees need their own blue-green shade or they melt into the lawn.
-- **Open:** the medium itself; how much moves (too much could be hard to read), which a short clip should settle next.
+- **The owner**: "Yes, I love this direction."
+- **The clip** (`oil_wind.mp4`, six seconds; `film_scene.py`, `film.py`): about 13,000 of the strokes move, each keeping its place and colours from picture
+  to picture. Cloud strokes are born, slide along the wind (17 px a second) and are painted over within 3 s, over cloud that itself stays put; a
+  gust (95 px a second) combs grass flat and shows its pale side; leaves flutter slowly; bridges and rock don't move. You, the fox and the kites are painted
+  afresh 12 times a second, and your shadow turns the grass strokes under it blue. Painted slowly by a script, NOT by the game: whether a phone
+  can lay this many strokes is what a small live piece has to show.
+- **Open:** how much moves, and how fast.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 

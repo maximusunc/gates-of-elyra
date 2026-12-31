@@ -49,6 +49,9 @@ def sky():
     lit=np.clip(lit+.28*(st(.5,1.2,CH)-.4),-1,1); cv=0*CH; far=smear(noise(46,71,3),14,2.4*S)
     air=ramp(st(.25,.75,far),(0,'2f86d6'),(.5,'58aee8'),(1,'98d6f2')); body=ramp(.5+.5*lit,(0,'7189d6'),(.18,'92a2e4'),(.34,'b9b3ea'),(.46,'dcc2e2'),(.56,'f6d0cb'),(.68,'ffe2bf'),(.82,'fff2d6'),(1,'fffdf4')); col=mix(air,body,cv)
     sh=np.roll(np.roll(cv2.GaussianBlur(land.astype('f4'),(0,0),8*S),int(20*S),0),int(4*S),1); return mix(col,col*np.array([.66,.74,.95]),.5*sh)      # the island's own shadow, far down on the cloud
+def plain(srgb,km):
+    """Things and people: their own colours, blue in the shade, warm in the sun."""
+    L=lum(srgb); o=srgb*1.10; o=mix(o,o*.55+hx('4a4f9c')*.42,st(.55,.12,L)*np.where(np.isin(km,('person','pal')),.26,.55)); o=np.clip(mix(o,o*np.array([1.1,1.03,.88]),st(.4,.8,L)),0,1); q=km=='eye'; o[q]=np.where(L[q][:,None]>.93,hx('fff6e6'),hx('241823')); return o
 def ref():
     rgb=np.clip(CB[...,:3]/np.maximum(CB[...,3:],1e-3),0,4); srgb=np.clip(rgb,0,1)**(1/2.2); out=sky(); L=lum(srgb); g=np.isin(KM,('grass',))
     u_=gx*WIND[0]+gy*WIND[1]; v_=-gx*WIND[1]+gy*WIND[0]; b_=30*(noise(85,22,2)-.5); wave=noise(74,21,4,(u_+b_*1.6)*1.25,(v_+b_)*.85)
@@ -67,7 +70,7 @@ def ref():
         if KIND[i]['kind']!='leaf' or not (ID==i).any(): continue
         m=ID==i; lo,hi=np.percentile(L[m],4),np.percentile(L[m],96); yy=(gy-gy[m].min())/np.ptp(gy[m]); xx=(gx-gx[m].min())/np.ptp(gx[m]); t=np.clip((L-lo)/(hi-lo),0,1)**.8*.80+.34*np.clip(1.15-yy*.85-xx*.45,0,1)-.06; b=KIND[i].get('sp')=='birch'
         R_=ramp(t,(0,'5a3a5e'),(.22,'8f5a3e'),(.45,'cf8f2c'),(.7,'f3c53a'),(1,'fff3a8')) if b else ramp(t,(0,'1a3a66'),(.2,'165f6c'),(.4,'208a5e'),(.6,'4db14c'),(.78,'a6d04a'),(.92,'ecec86'),(1,'fff8c4')); out[m]=R_[m]
-    q=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); sh=st(.55,.12,L); o=srgb*1.10; o=mix(o,o*.55+hx('4a4f9c')*.42,sh*.55); o=mix(o,o*np.array([1.1,1.03,.88]),st(.4,.8,L)); out[q]=np.clip(o,0,1)[q]; q=KM=='eye'; out[q]=np.where(L[q][:,None]>.93,hx('fff6e6'),hx('241823'))
+    q=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); out[q]=plain(srgb,KM)[q]
     return np.clip(out,0,1).astype('f4')
 U=np.stack([NX,NY*0.68-NZ*.73],-1); SUN=sun_dir()
 RD=nd.distance_transform_edt(KM!='grass').astype('f4')/S
@@ -88,7 +91,7 @@ nl=np.hypot(U[...,0],U[...,1])+1e-5; sg=np.where(U[...,0]*0+(-U[...,1]*WIND[0]+U
 o_=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); way(o_,TX,TY)
 m_=np.hypot(DX,DY)+1e-6; DX/=m_; DY/=m_
 # ---- the canvas: a warm ground, then paint
-rgb=np.ascontiguousarray(REF*.72+hx('b5744a')*.28).astype('f4'); ht=np.zeros((H,W),'f4'); order=[0]+sorted(KIND,key=lambda i:KIND[i]['y']); RANK=np.zeros(len(KIND)+1,int); RANK[order]=np.arange(len(order)); total=0
+rgb=np.ascontiguousarray(REF*.72+hx('b5744a')*.28).astype('f4'); rgb[AIR]=REF[AIR]; ht=np.zeros((H,W),'f4'); order=[0]+sorted(KIND,key=lambda i:KIND[i]['y']); RANK=np.zeros(len(KIND)+1,int); RANK[order]=np.arange(len(order)); total=0
 samp=lambda im,x,y:im[np.clip(y,0,H-1).astype(int),np.clip(x,0,W-1).astype(int)]
 WARM,COOL=hx('ffd27a'),hx('6a7ad8')
 def coat(kinds,cover,r,ln,op=.96,thick=1.,dry=.5,bw=.55,spill=1.,taper=.5,jit=.05,two=.10,err=0,bend=1.,K=9,thr=None,lift=0,pick=None,ref=REF,flip=False):
@@ -149,4 +152,4 @@ def light():
     """The paint stands up off the canvas; the room's light is up and to the left."""
     h=cv2.GaussianBlur(ht,(0,0),.55); y,x=np.gradient(h); k=.62; nx,ny=-x*k,-y*k; q=1/np.sqrt(nx*nx+ny*ny+1); l=np.array([-.48,-.56,.68]); l/=np.linalg.norm(l); d=(nx*l[0]+ny*l[1]+l[2])*q; hv=l+np.array([0,0,1]); hv/=np.linalg.norm(hv); s_=np.clip((nx*hv[0]+ny*hv[1]+hv[2])*q,0,1)**70; base=hv[2]**70
     o=rgb*(1+.62*(d-l[2]))[...,None]; o=o+np.clip(s_-base,0,1)[...,None]*.13*np.array([1,.97,.9]); return np.clip(o,0,1)
-scene(); img=light(); cv2.imwrite(D+'/'+NAME,(img[...,::-1]*255+.5).astype('u1')); print('strokes',total,'secs',round(time.time()-T0,1))
+if __name__=='__main__': scene(); img=light(); cv2.imwrite(D+'/'+NAME,(img[...,::-1]*255+.5).astype('u1')); print('strokes',total,'secs',round(time.time()-T0,1))
