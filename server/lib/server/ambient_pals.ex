@@ -27,6 +27,14 @@ defmodule Server.AmbientPals do
   pal that gets wedged abandons its target after a moment (the stuck-guard) rather than grinding into a
   trunk forever.
 
+  ## Shy creatures (Nocthollow)
+
+  A world whose spec has a `shy` block has creatures that mind people: anyone WALKING within `reach` px sends them
+  off, `haste` times as fast as they usually go, and once somebody has been still for `calm_s` seconds they come nearer,
+  up to `near` px of them (never closer) from as far as `notice`. A pal that says `"shy": false` stays put and lets
+  the client draw it shutting (a snail). A pal may have its own `speed`. `tick/3` is told where the people are; how
+  long each has been still is kept here. It never leaves the ground round its home by much.
+
   Wire shape (`to_list/1`): `[%{id: String, p: [x, y], l: [lx, ly]}]` — position and a facing unit
   vector, the same `[x, y]` JSON encoding the live-transform fan-out uses.
   """
@@ -52,7 +60,11 @@ defmodule Server.AmbientPals do
     "berry_bush" => 9.0
   }
 
-  defstruct pals: [], obstacles: [], bounds: nil, radius: @default_radius
+  @walking 9.0         # px/sec: somebody going faster than this is walking about
+  @flee_step 46.0      # how far a shy one makes off at a time...
+  @flee_slack 30.0     # ...and how far past its usual ground it will go to do it
+
+  defstruct pals: [], obstacles: [], bounds: nil, radius: @default_radius, shy: nil, people: %{}
 
   @doc """
   Build the sim from a world spec's `core` map. Reads `ambient_pals` (the pals) plus the geometry it
@@ -66,7 +78,8 @@ defmodule Server.AmbientPals do
       geom = %__MODULE__{
         obstacles: build_obstacles(core),
         bounds: build_bounds(core),
-        radius: build_radius(core)
+        radius: build_radius(core),
+        shy: build_shy(core)
       }
 
       pals =
@@ -89,10 +102,86 @@ defmodule Server.AmbientPals do
   @doc "Whether this world has any ambient pals (so `Server.World` can skip ticking when it doesn't)."
   def any?(%__MODULE__{pals: pals}), do: pals != []
 
-  @doc "Advance every pal by `dt` seconds, returning the new sim state."
-  def tick(%__MODULE__{pals: pals} = state, dt) when is_number(dt) do
+  @doc "Whether its creatures mind people, so `tick/3` wants to be told where they are."
+  def shy?(%__MODULE__{shy: shy}), do: shy != nil
+
+  @doc """
+  Advance every pal by `dt` seconds, returning the new sim state. `people`: `%{id => {x, y}}`, everybody who is here
+  (only a world with a `shy` block looks at them).
+  """
+  def tick(state, dt, people \\ %{})
+
+  def tick(%__MODULE__{shy: nil, pals: pals} = state, dt, _people) when is_number(dt) do
     # each pal only ever checks the solids near its home disk (a big wood has thousands of trees)
     %{state | pals: Enum.map(pals, fn pal -> step(pal, dt, %{state | obstacles: pal.obs}) end)}
+  end
+
+  def tick(%__MODULE__{pals: pals, shy: shy} = state, dt, people) when is_number(dt) do
+    who = watch(state.people, people, dt)
+    {walking, still} = who |> Map.values() |> Enum.split_with(&(&1.still < 0.5))
+    still = Enum.filter(still, &(&1.still >= shy.calm_s))
+
+    pals =
+      Enum.map(pals, fn pal ->
+        near = %{state | obstacles: pal.obs}
+        pal |> mind(walking, still, shy, near) |> step(dt, near)
+      end)
+
+    %{state | pals: pals, people: who}
+  end
+
+  # How long each person has been standing still.
+  defp watch(before, people, dt) do
+    Map.new(people, fn {id, pos} ->
+      still =
+        case Map.get(before, id) do
+          nil -> 0.0
+          %{pos: was, still: s} -> if distance(was, pos) / dt > @walking, do: 0.0, else: s + dt
+        end
+
+      {id, %{pos: pos, still: still}}
+    end)
+  end
+
+  # What a shy pal makes of who's about: somebody walking up sends it off; when all is quiet it means to come nearer
+  # to somebody who has long been still, the next time it sets out.
+  defp mind(%{shy: false} = pal, _walking, _still, _shy, _state), do: pal
+
+  defp mind(pal, walking, still, shy, state) do
+    case nearest(walking, pal.pos) do
+      {d, from} when d < shy.reach ->
+        if pal.haste > 1.0 and pal.phase == :roam and distance(pal.pos, pal.target) > 12.0,
+          do: pal,
+          else: flee(pal, from, shy, state)
+
+      _ ->
+        friend =
+          case nearest(still, pal.pos) do
+            {d, at} when d < shy.notice -> at
+            _ -> nil
+          end
+
+        %{pal | haste: if(pal.phase == :roam, do: pal.haste, else: 1.0), friend: friend}
+    end
+  end
+
+  defp nearest(people, pos) do
+    people |> Enum.map(&{distance(&1.pos, pos), &1.pos}) |> Enum.min(fn -> nil end)
+  end
+
+  defp flee(%{pos: {x, y}} = pal, {fx, fy}, shy, state) do
+    away = :math.atan2(y - fy, x - fx)
+
+    to =
+      Enum.find_value([0.0, 0.7, -0.7, 1.4, -1.4], fn turn ->
+        p = {x + @flee_step * :math.cos(away + turn), y + @flee_step * :math.sin(away + turn)}
+        if distance(p, pal.home) <= pal.roam + @flee_slack and not blocked?(p, state), do: p
+      end)
+
+    # with nowhere to go it stays where it is (and is drawn shut)
+    if to,
+      do: %{pal | phase: :roam, target: to, haste: shy.haste, stuck: 0.0, friend: nil},
+      else: %{pal | phase: :pause, timer: 0.5, haste: 1.0, friend: nil}
   end
 
   @doc "The current pal transforms as the client wire shape: `[%{id, p: [x, y], l: [lx, ly]}]`."
@@ -128,7 +217,11 @@ defmodule Server.AmbientPals do
       timer: pause,
       stuck: 0.0,
       rng: rng,
-      obs: obs
+      obs: obs,
+      speed: num(Map.get(d, "speed", @speed)),
+      shy: Map.get(d, "shy", true) == true,
+      haste: 1.0,
+      friend: nil
     }
   end
 
@@ -156,7 +249,7 @@ defmodule Server.AmbientPals do
     dx = tx - px
     dy = ty - py
     dist = :math.sqrt(dx * dx + dy * dy)
-    step_len = @speed * dt
+    step_len = pal.speed * pal.haste * dt
 
     if dist <= max(@arrive, step_len) do
       {linger, rng} = rand_range(pal.rng, @linger_min, @linger_max)
@@ -179,7 +272,21 @@ defmodule Server.AmbientPals do
   # then settle for home, which is already clear), and head for it.
   defp start_roam(%{home: home, roam: roam, rng: rng} = pal, state) do
     {target, rng} = pick_target(home, roam, rng, state, @target_tries)
-    %{pal | phase: :roam, target: target, rng: rng}
+    {closer, rng} = come_nearer(%{pal | rng: rng}, state)
+    %{pal | phase: :roam, target: closer || target, rng: rng}
+  end
+
+  # A step or two nearer to somebody who has long been still, but never right up to them.
+  defp come_nearer(%{friend: nil, rng: rng}, _state), do: {nil, rng}
+
+  defp come_nearer(%{friend: {fx, fy} = at, pos: {x, y} = pos, rng: rng} = pal, state) do
+    {turn, rng} = rand_range(rng, -0.5, 0.5)
+    {by, rng} = rand_range(rng, 20.0, 50.0)
+    r = max(state.shy.near, distance(pos, at) - by)
+    a = :math.atan2(y - fy, x - fx) + turn
+    p = {fx + r * :math.cos(a), fy + r * :math.sin(a)}
+    ok = distance(p, pal.home) <= pal.roam + @flee_slack and not blocked?(p, state)
+    {if(ok, do: p), rng}
   end
 
   defp pick_target(home, roam, rng, state, tries) do
@@ -272,9 +379,9 @@ defmodule Server.AmbientPals do
     if organic, do: Map.put(base, :seed, pond_seed(cx, cy)), else: base
   end
 
-  # Every world draws wobbly ponds except one whose art renders its ground "soft" or "paint" (the Vale's are laid as true circles).
+  # Every world draws wobbly ponds except one whose art renders its ground "soft", "paint" or "glow" (the Vale's are laid as true circles).
   defp organic_ponds?(core) do
-    get_in_map(core, ["art", "entities", "ground", "render"]) not in ["soft", "paint"]
+    get_in_map(core, ["art", "entities", "ground", "render"]) not in ["soft", "paint", "glow"]
   end
 
   defp get_in_map(m, []), do: m
@@ -324,6 +431,17 @@ defmodule Server.AmbientPals do
   defp build_radius(core) do
     cfg = Map.get(core, "collision", %{})
     num(Map.get(cfg, "body_radius", 6.0)) + num(Map.get(cfg, "margin", 2.0))
+  end
+
+  defp build_shy(core) do
+    case Map.get(core, "shy") do
+      s when is_map(s) ->
+        get = fn k, d -> num(Map.get(s, k, d)) end
+        %{reach: get.("reach", 125.0), haste: get.("haste", 2.6), calm_s: get.("calm_s", 3.0), near: get.("near", 46.0), notice: get.("notice", 190.0)}
+
+      _ ->
+        nil
+    end
   end
 
   # Keep a body of the sim's pal radius inside bounds and out of every circle: clamp, then two push

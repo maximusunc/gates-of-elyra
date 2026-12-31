@@ -272,6 +272,7 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 			"trunk": SpriteSlot.resolve(vc, "trunk"),
 			"canopy": SpriteSlot.resolve(vc, "canopy"),
 			"glow": WorldData.to_color(vc["glow"]) if vc.has("glow") else Color(0, 0, 0, 0),
+			"picture": String(vc.get("picture", "")),
 		})
 	# Perspective worlds: a kind drawn from several bearings ("angles": [paths, frame 0 = its front, then
 	# clockwise]), or a flat one foreshortened by the angle it's seen at ("card": true). See TreeView.facing.
@@ -309,6 +310,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.tex = v.get("tex")
 	tree.trunk_tex = v.get("trunk")
 	tree.canopy_tex = v.get("canopy")
+	tree.picture = v.get("picture", "")
 	tree.glow_color = v.get("glow", Color(0, 0, 0, 0))
 	tree.glow_radius = art["glow_radius"]
 	# Crisp pixel art when the 640x360 view is scaled up to the window. A glowing growth (Nocthollow's)

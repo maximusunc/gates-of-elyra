@@ -462,25 +462,19 @@ not a blocker** — pick it up if/when a shared world wants it.
 > small ones, a grand carved arch for the Gateway, each with a tinted swirl and glowing runes, drawn by
 > `PortalView` as y-sorted nodes in the Scenery layer so you can walk behind them.
 
-> **Nocthollow (2026-10):** the first world that looks like **another planet**. It's a big (4500×3500)
-> bioluminescent night world for walking, looking and touching, with no goal and no puzzle. Eight
-> regions ring a glowing lake, and it's reached through the Gateway (featured). It **re-skins itself**
-> through a per-world `art` block in its spec, deep-merged over `data/art.json` by
-> `ArtStyle.load_style`. That block sets the night palette and the glowing growths: mushroom-trees,
-> Lumen Elders, crystal spires, bell-flowers and spore-stalks. Tree entries take an optional kind,
-> `[x, y, "crystal_spire"]`, and collide like trees. It also sets luminous water, per-type prop
-> lights, a slow aurora day-cycle, and an `actor_look`. The `actor_look` is how visitors are lit:
-> `OtherworldLook` gives every player and companion pair a palette-shift shader with glowing
-> linework, plus a soft aura. Their outfits and animals stay recognisable. **Native creatures**
-> (lumejelly, glimmerhop, stiltwhisk, driftray, lanternsnail) are server-simulated ambient pals:
-> - they glow, and react shy or friendly to anyone nearby;
-> - they're examinable for their lore;
-> - they're flagged `"form": false` in `data/pals.json`, so the companion never shifts into them.
+> **Nocthollow (2026-10, redrawn 2026-12-30):** a big (4500×3500) bioluminescent night planet for walking, looking and touching, with no goal
+> and no puzzle. Eight regions ring a glowing lake, and it's reached through the Gateway (featured). It **re-skins itself** through a per-world
+> `art` block in its spec, deep-merged over `data/art.json` by `ArtStyle.load_style`; any later world can do the same. Tree entries take an
+> optional kind, `[x, y, "crystal_spire"]`, and collide like trees.
+> - **Whoever walks carries a pool of darkness** (friends too): plants and creatures in it put their light out and shut, and the light closes back in
+>   once they stop. How it's drawn: see "Each world in its own medium".
+> - **Native creatures** (lumejelly, glimmerhop, stiltwhisk, driftray, lanternsnail) are server-simulated ambient pals. They make off from whoever walks
+>   by and come nearer to somebody long still (the spec's `shy`, `Server.AmbientPals`), they're examinable for their lore, and they're flagged
+>   `"form": false` in `data/pals.json`, so the companion never shifts into them.
+> - Glow-plants marked `"flare": true` blaze up when touched, and the server relays the flare to everyone in the world (`flare` → `flared`, a
+>   stateless relay).
 >
-> Glow-plants marked `"flare": true` blaze up when touched, and the server relays the flare to
-> everyone in the world (`flare` → `flared`, a stateless relay). Footsteps leave fading prints of
-> light (`GlowTrail`). Art: `gates-of-elyra/tools/gen_nocthollow.py` over `tools/pixelart/nocthollow.py`.
-> Layout and lore: `tools/gen_nocthollow_world.py`. Any later world can re-skin itself the same way.
+> Layout, lore and what grows where: `tools/gen_nocthollow_world.py`.
 
 > **Bobbledown (2026-11):** the one world that **breaks from the pixel art**. It's a soft, round,
 > pastel world (3800×3000) that was *breathed, not built*. Its story: the Old Burbler sleeps under
@@ -841,6 +835,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > Shadows of what stands are baked (`tools/paperart/cast.py`): **move anything there, or change a tree's picture, and they must be dumped and cast again**
 > (`tools/paperart/README.md`). Whoever walks throws one live and is a paper puppet (`PaperTheatre`); floor `PaperGround` (`ground` render `"paper"`).
 > `@3x` art in `assets/sprites/paper/`, from `tools/gen_lanternfold_paper.py`. Look with `tests/shot_lanternfold.gd`.
+> **Nocthollow is always aglow:** everything alive has its own light and goes dark round whoever walks (pure `GlowCalm`, twin `assets/glow_light.gdshaderinc`,
+> worked out from where people are, so nothing is sent). Plants are grown as you come near, by region (`GlowPlanting`, `GlowWood`: a strip of ground is one
+> drawing), and trees, props and creatures are pictures out of one sheet, each lit by what shines round it (`GlowGround.material_for`; `ground` render `"glow"`;
+> `GlowCreature` over a bare `PalView`). People are drawn finer there and lit, not glowing (`assets/glow_actor.gdshader`). `@3x` art in `assets/sprites/glow/`, from
+> `tools/nightlight/`; run `tools/gen_cover.py` after packing it. Look with `tests/shot_nocthollow.gd`.
 > **Thimblewick is an ant's eye, in live 3D:** the spec's `view.solid` makes `PerspectiveView` hand its drawing to `AntGarden`
 > (`scripts/presentation/ant3d/`): real 3D plants, props and people round you, made as you walk, lit by one sun with no engine lights, seen through
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new

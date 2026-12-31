@@ -55,12 +55,14 @@ var _animate_idle := false
 var _temperament := ""
 var _lore := ""
 var _species := ""
+var _coat := 0
 # Eased reaction state: 0..1 how strongly it's reacting, the nudge it has backed off by, and where the
 # person it noticed stands (local space-free: a world position).
 var _react := 0.0
 var _shy_off := Vector2.ZERO
 var _notice_pos := Vector2.ZERO
 var _pulse := 0.0  # a brief brightening when examined
+var bare := false  # its world draws its body itself (GlowWood): this node only says where it is
 
 
 static func registry() -> Dictionary:
@@ -358,6 +360,7 @@ func setup_species(species: String, variant: int) -> bool:
 	_idle_cols = int(entry.get("idle_frames", 0))
 	_idle_fps = float(reg.get("idle_fps", 5.0))
 	_species = species
+	_coat = variant
 	_animate_idle = bool(entry.get("animate_idle", false))
 	_feet = foot_gaps(species, variant)
 	_hover = hover_of(species)
@@ -382,6 +385,16 @@ func anchor(name: String) -> Vector2:
 
 func lore() -> String:
 	return _lore
+
+
+## Which of its species' coats it has.
+func coat() -> int:
+	return _coat
+
+
+## How much of a touch's brightness is left, 1..0.
+func pulsing() -> float:
+	return _pulse
 
 
 func species_name() -> String:
@@ -433,10 +446,10 @@ func _process(delta: float) -> void:
 	# Reactions ease out on their own; react_to() pushes them back up each frame someone stays near.
 	_react = maxf(0.0, _react - delta * REACT_RATE * 0.25)
 	var away := Vector2.ZERO
-	if _temperament == "shy" and _react > 0.0:
+	if _temperament == "shy" and _react > 0.0 and not bare:
 		away = (position - _notice_pos).normalized() * SHY_BACKOFF * _react
 	_shy_off = _shy_off.lerp(away, 1.0 - exp(-REACT_RATE * delta))
-	if _in_view():
+	if not bare and _in_view():
 		queue_redraw()
 
 
@@ -455,6 +468,8 @@ func _in_view() -> bool:
 
 
 func _draw() -> void:
+	if bare:
+		return
 	# A native creature's own light: a soft breathing halo behind its body (higher for a floater, which hovers),
 	# flaring when examined. The meadow animals carry no glow and skip this entirely.
 	if _glow.a > 0.0:

@@ -21,6 +21,7 @@ var style: ArtStyle
 var tex: Texture2D = null
 var trunk_tex: Texture2D = null
 var canopy_tex: Texture2D = null
+var picture := ""          # one of its world's own pictures, for the world's own helper to dress it in (GlowWood)
 var wind_strength := 2.6
 var wind_speed := 1.15
 # How much of the wind this kind catches (a crystal spire is 0: it doesn't sway at all).
@@ -311,8 +312,9 @@ func _draw_tree() -> void:
 ## What's left of a felled tree: a short trunk with its cut face up, rings and all.
 func _draw_stump() -> void:
 	if stump_tex != null:
-		var sz := stump_tex.get_size() * Sewn.scale_of(stump_tex)
-		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, 6.0 - sz.y), sz), false)
+		var own := stump_tex is AtlasTexture          # (cut from the tree's own picture: GlowWood)
+		var sz := stump_tex.get_size() * (tex_scale if own else Sewn.scale_of(stump_tex))
+		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, (foot if own else 6.0) - sz.y), sz), false)
 		return
 	var bark := style.color("bark") if style != null else Color(0.42, 0.30, 0.20)
 	draw_set_transform(Vector2(0, 4), 0.0, Vector2(1.0, 0.42))
@@ -457,7 +459,7 @@ func _draw_sprite(canopy_sway: float, base_y: float) -> bool:
 		_blit(canopy_tex, canopy_sway, base_y, v)
 		return true
 	if tex != null:
-		_blit(tex, canopy_sway, base_y)
+		_blit(tex, canopy_sway, base_y, _veil if PerspectiveView.active == null else 1.0)
 		return true
 	return false
 

@@ -41,6 +41,13 @@ static func of(name: String, fine := DENSITY) -> PlayerSheetPlan:
 	return _plans[key]
 
 
+## The plan a sheet of this size has in a style. A world that shows people more finely says so in "finer" (data/rig3d/player.json): how many
+## sheet pixels a game pixel, and which size stands in for one that would come out too wide for a phone.
+static func for_style(size: String, style: String) -> PlayerSheetPlan:
+	var finer: Dictionary = (rules().get("finer", {}) as Dictionary).get(style, {})
+	return of(String(finer.get(size, size)), int(finer.get("density", DENSITY)))
+
+
 static func rules() -> Dictionary:
 	if _rules.is_empty():
 		_rules = WorldData.load_json("res://data/rig3d/player.json")["sheets"]

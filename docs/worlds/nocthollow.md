@@ -6,8 +6,9 @@ These pieces make it somewhere to live in and come back to. They grow from one i
 glow-plant already made it flare for everyone in the world, your footsteps already left prints of light, and the
 creatures already glowed and turned shy or friendly. Every piece below is composed from those, over small pure rules,
 with no new mechanic. Layout, words and numbers are in `tools/gen_nocthollow_world.py` (it writes
-`server/priv/world_seeds/nocthollow.json` and the test fixture; the director reads the spec's `nh` block). The art is
-in `gates-of-elyra/tools/gen_nocthollow.py` over `tools/pixelart/nocthollow.py`. The client is one director,
+`server/priv/world_seeds/nocthollow.json` and the test fixture; the director reads the spec's `nh` block). The world
+was redrawn on 2026-12-30: how it looks, and the dark that goes with whoever walks, are in `docs/world-mediums-design.md` ("Nocthollow: always
+aglow"), and its art is in `gates-of-elyra/tools/nightlight/`. The client is one director,
 `scripts/presentation/mechanics/worlds/nocthollow.gd`; the server's part is `Server.Worlds.Nocthollow`. Screenshots
 are in `docs/worlds/shots/nocthollow/`.
 
@@ -17,7 +18,7 @@ already, so every screen works the answer out for itself from that and nothing n
 different places meet (two people touching blooms near each other, or you and your companion), the blooms where they
 cross turn gold for a few seconds: a quiet "you're here, I'm here" without a word. The first answer of a visit gets
 one line. The planet's creatures caught in an answer blink back at it. Spec: `nh.answer`. Pure: `NhRipples`
-(`scripts/world/nh_ripples.gd`). The gold is the lumen-bloom's `warm` light in the art block. Shot: `answer.png`.
+(`scripts/world/nh_ripples.gd`). The gold is the lumen-bloom's `warm` light (`GlowWood`). Shot: `answer.png`.
 *Only here:* only Nocthollow's plants flare at a touch and have that flare relayed to everyone.
 
 **Companions brushing the blooms.** Your companion, and every friend's near you, lights the lumen-blooms it trots
@@ -41,7 +42,7 @@ and, if it's near, lights the blooms round it. Walk over and take it ("Take"): 3
 seconds' grace, and that you're standing by it). On a bright night (below) the star comes down on the Mere's shore.
 Where and when is a pure function of the clock (`NhSky.star_at`, with an Elixir twin
 `Server.Worlds.Nocthollow.star_at/2` held to the same vectors), so nothing is broadcast. Spec: `nh.starfall`. Channel:
-`w:star_gift` -> `star_gift_ok` / `star_gift_refused`. Art: `nh_star_mote.png`, the stardust icon. Shot: `star.png`.
+`w:star_gift` -> `star_gift_ok` / `star_gift_refused`. Art: `star_0` in the glow sheet, the stardust icon. Shot: `star.png`.
 *Only here:* the Starfall is the planet's origin story, and its sky is the only one stars land from.
 
 **Your way, remembered.** Stand still a while (9 s) and the prints you and your companion left this visit light up

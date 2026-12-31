@@ -79,6 +79,82 @@ south-east of the fire is left out of both, because it hid a log.
     put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
     (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
 
+## Nocthollow: always aglow (built, the whole world)
+
+The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We took the
+feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Tried first as a film, then as
+a stretch of shore to walk about in on a phone (60 fps), then built everywhere ("Yes, A is good. Let's go ahead with the whole world now."). Pictures:
+`world_*.jpg` in `docs/worlds/shots/nocthollow/`. The plan of the world is as it was: every tree, prop and creature stands where it stood, with the same ids.
+
+**What happens there** (settled; the owner: "I like the interaction now"):
+- **Everything alive has its own light,** and it comes and goes as slowly as breath. Nothing switches, and nothing leaves a trail.
+- **Whoever walks carries a pool of darkness:** all dark to 105 px round them, gone by 230. What lives in it puts its light out, and plants shut and sink as they
+  come near. Further off everything shines on. **Friends count too**, each with their own pool. Animals bring no dark; plants only shut right by them.
+- **Stop, and the pool closes in** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter than anywhere, which is
+  how the world teaches its secret.
+- **Creatures** flinch, put their lights out and make off, and drift nearer to somebody who has long been still. Where they go is the server's (ambient pals: the
+  spec's `shy` block, `Server.AmbientPals`); how they look about it is each client's (`GlowCreature`).
+- **Touching a bloom** still sets it ablaze, in the dark too, and its neighbours answer.
+
+**How it's drawn:**
+- **The light:** `GlowCalm` (pure, tested) and its twin `assets/glow_light.gdshaderinc`, from where people are, so nothing is sent.
+- **Plants:** `GlowPlanting` (pure) works out what grows where as you come near, a 256 px square a frame, by region (the spec's `grows`); every strip of 11 px is one
+  drawing, so people walk among them (`GlowWood`). By somebody's feet, and just in front of them, plants stay low, so you can always be seen.
+- **Trees, growths, props and creatures** are pictures too: `things.png`, named in the spec's art block (`pictures`, a tree kind's `picture`).
+- **Everything has a shape:** beside each picture is one saying which way each bit of it faces, and `falls_on` lights it by whatever shines round it.
+- **Ground and lake:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
+- **People, style A, "lit, not glowing"** (`assets/glow_actor.gdshader`): their own 3D model drawn with no shading ("aglow", `PlayerStudio`) and lit by what grows round
+  them, with clean colour, violet shade, a thin edge of the plants' light and moss over their feet. They are drawn finer than elsewhere, or they blurred beside the plants.
+  The styles tried and turned down are kept as text in `tools/nightlight/styles/` (`styles*_still.jpg`).
+- **Insects** a net catches are made of light there (`WingView.glowing`) and keep to the same rule.
+- **The way home** is an arch grown out of the ground (`tools/nightlight/portal.py`).
+- **Cost:** about the same script time a frame as Dozewood (3.6 ms on the test machine); about 125 drawings. A person's finer sheet
+  takes about 8 MB of graphics memory (yours 17), against 2 (5) elsewhere, so with more than eight others there they come from the smaller crowd sheets, 4 MB each
+  (the spec's `crowd.crowded`).
+
+**Making the pictures:** `gates-of-elyra/tools/nightlight/`: `night.py` (the first plants), `wild.py` (the rest of the world's), `life.py` (creatures), `pieces.py` with
+`pieces_list.py` (bakes them all), `pack.py` (lays out the sheets in `assets/sprites/glow/` and `data/nh_glow.json`). After packing again, run `tools/gen_cover.py`.
+
+**Tests:** `test_glow_calm`, `smoke_nocthollow` (run it with `--fixed-fps 60`), `smoke_nocthollow_living`; look with `tests/shot_nocthollow.gd`.
+
+**Still pixel art there:** item icons, your companion's portrait, what people carry, and whatever they plant or hang.
+
+## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
+
+Four ideas followed the long exposure: the deep sea on land (everything see-through), the dark that wakes where you touch it, creatures made only of
+dots, and a blacklight poster. The owner (2026-12-30): "I lean more towards 2 than 1", so this is the second. Pictures: `sample_wake.mp4` and
+`sample_wake_walking.jpg`, `_still.jpg`, `_moving_again.jpg` in `docs/worlds/shots/nocthollow/`, made by `gates-of-elyra/tools/nightlight/`
+(`night.py` the place, `life.py` who is in it, `wake.py` lights and plays it).
+
+- **Move:** the world is dark, with shapes enough to find your way. Every other step sends ONE ring out through the moss, like glowing plankton
+  disturbed: the blades it passes light and fade, and each plant it reaches lights whole, in its own colour, and holds it a moment longer. Nothing is
+  drawn behind anybody. Creatures near you put their lights out.
+- **Be still:** the rings stop, it goes quiet, and one after another the creatures light up and come closer, each lighting the ground round it.
+  Move again and those near you go dark. So the whole place teaches its secret.
+- **The five native creatures** are modelled here for the first time, in the shapes of their pixel sheets.
+- **Its camera is closer** than Nocthollow's today (about 1.35 times, what the Bazaar uses).
+- **To settle if it goes ahead:** how dark, how often a ring and how far, what twenty people's rings look like together, how friends' stillness counts
+  (it should be each player's own), and how it runs on a phone.
+
+## Nocthollow: a long exposure (a sample, NOT chosen; nothing in the world is changed)
+
+**What the owner said to it (2026-12-30):** "This didn't really land." It looks as if the player is moving really fast; the jellyfish would need trails
+too, and with everything trailing it would be messy and hard to navigate. So: **no trails there**. What to start from instead: it's dark, all the
+creatures are bioluminescent, and the secret is about movement (you find it by standing still). The rest of this section is the idea as it was tried.
+
+The owner picked Nocthollow next and was "interested by" this idea (2026-12-30). A sample of the shore of the Lumen Mere, by its bench:
+`sample_exposure.mp4`, `sample_walking.jpg`, `sample_still.jpg` and `sample_still_close.jpg` in `docs/worlds/shots/nocthollow/`, made by
+`gates-of-elyra/tools/nightlight/` (`night.py` renders the pieces, `expose.py` develops them).
+
+- **The idea:** a night photograph taken with the shutter held open. Nothing is lit except by what glows, and one number runs everything: how long the
+  shutter has been open.
+- **Walking, it is short:** the world is dim and grainy, you and your companion are clear, and your own colours are drawn out behind you.
+- **Standing still, it opens:** light fills the ground outward from you, whatever drifts draws longer threads, and the stars lying in the lake turn
+  into rings. It suits a world whose secret is standing still by the Mere (though today's secret takes 20 seconds, and the sample about 6).
+- **People and animals** are the game's own models, lit by coloured light.
+- **What would have been settled had it gone ahead:** how dark it is while you walk (most of the time), how long the streaks are, whether the picture opens at the pace
+  shown, and what a phone can carry (the streaks need the last picture kept and faded each frame, which no world does yet).
+
 ## The Vale: style samples (2026-12-26, NOT decided)
 
 Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.

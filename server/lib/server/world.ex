@@ -306,7 +306,7 @@ defmodule Server.World do
 
       ambient =
         if rem(n, @ambient_every) == 0 and Server.AmbientPals.any?(state.ambient) do
-          a = Server.AmbientPals.tick(state.ambient, @ambient_dt)
+          a = Server.AmbientPals.tick(state.ambient, @ambient_dt, who_is_where(state))
           Server.Endpoint.broadcast(topic, "ambient_state", %{pals: Server.AmbientPals.to_list(a)})
           a
         else
@@ -321,6 +321,13 @@ defmodule Server.World do
   def handle_info(_msg, state), do: {:noreply, state}
 
   # --- internals ---
+
+  # Where everybody is, for a world whose creatures mind people (`shy` in its spec).
+  defp who_is_where(state) do
+    if Server.AmbientPals.shy?(state.ambient),
+      do: for({id, %{"p" => [x, y | _]}} <- state.transforms, is_number(x) and is_number(y), into: %{}, do: {id, {x * 1.0, y * 1.0}}),
+      else: %{}
+  end
 
   # Whether a cleaned transform says the same as the stored one. The load-test send stamp `t` changes on
   # every packet, so it's left out of the comparison: an unchanged pose with a new `t` is not a change
