@@ -189,7 +189,9 @@ so add it there too. A home's comes from the `base` of `server/priv/home/home.js
 
 `volume_db` is the listening level in the game. `gen_music.py` brings every file to the same
 loudness, **-16 LUFS** (perceived loudness, measured with ffmpeg's `ebur128`), so `volume_db` means the
-same thing in every world: **-22** plays a track at about **-38 LUFS**, quiet background. For scale,
+same thing in every world: **-22** plays a track at about **-44 LUFS**, quiet background. (6 dB of that is
+`TRIM_DB` in `music_player.gd`: at -38 the owner found the music too loud. Change that one number to turn every
+track up or down together; the sounds stay where they are.) For scale,
 console games aim their *whole* sound (dialogue, effects and music together) at about -24 LUFS, and
 handhelds at about -18. Start new worlds at -22 and nudge from there.
 
