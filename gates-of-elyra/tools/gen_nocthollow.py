@@ -3,15 +3,12 @@
 
 Writes, each with a .import sidecar (lossless, nearest-friendly — same as the other bakers):
 
-  assets/sprites/noct_glowcap_<variant>_{trunk,canopy}.png   the mushroom-trees (3 colours)
-  assets/sprites/noct_elder_<variant>_{trunk,canopy}.png     the Lumen Elder great trees (2 colours)
-  assets/sprites/noct_<growth>_<variant>.png                 tall y-sorted growths (spires, bells, stalks)
   assets/sprites/prop_<name>_base.png (+ _tint.png)          small props, the props.py convention
   assets/pals/<species>_<variant>.png                        the planet's creatures, PalView sheets
-  assets/sprites/nh_star_mote.png                            a fallen star, lying where it landed (STARFALL)
   assets/sprites/items/nh_<item>.png                         the planet's own item (stardust, in the bag)
 
-The ART lives in tools/pixelart/nocthollow.py; this tool only bakes it. The world's per-world art
+The world itself was redrawn on 2026-12-30 (tools/nightlight/), and the old trees, growths, water and star are gone.
+The ART lives in tools/pixelart/nocthollow.py (other worlds' art tools borrow from it); this tool only bakes it. The world's per-world art
 override (server/priv/world_seeds/nocthollow.json "art") and data/pals.json point at these files.
 Requires Pillow, like tools/pixelart; the PNGs are committed so the game never needs Python. After
 regenerating, run `godot --headless --path gates-of-elyra --import`.
@@ -34,13 +31,6 @@ SPRITES = os.path.join(ROOT, "assets", "sprites")
 ITEMS = os.path.join(SPRITES, "items")
 PALS = os.path.join(ROOT, "assets", "pals")
 
-GROWTHS = {
-    "crystal_spire": (art.crystal_spire, ["cyan", "rose", "gold"]),
-    "bell_flower": (art.bell_flower, ["blue", "pink", "lime"]),
-    "spore_stalk": (art.spore_stalk, ["amber", "mint"]),
-}
-
-
 def _save(img, folder, name):
     path = os.path.join(folder, name)
     img.save(path)
@@ -55,23 +45,11 @@ def _save(img, folder, name):
 def export_all():
     os.makedirs(SPRITES, exist_ok=True)
     os.makedirs(PALS, exist_ok=True)
-    for v in art.CAP_VARIANTS:
-        trunk, canopy = art.glowcap_tree(v)
-        _save(trunk, SPRITES, "noct_glowcap_%s_trunk.png" % v)
-        _save(canopy, SPRITES, "noct_glowcap_%s_canopy.png" % v)
-    for v in art.ELDER_VARIANTS:
-        trunk, canopy = art.elder_tree(v)
-        _save(trunk, SPRITES, "noct_elder_%s_trunk.png" % v)
-        _save(canopy, SPRITES, "noct_elder_%s_canopy.png" % v)
-    for name, (fn, variants) in GROWTHS.items():
-        for v in variants:
-            _save(fn(v), SPRITES, "noct_%s_%s.png" % (name, v))
     for name in art.PROP_BUILDERS:
         base, tint = art.make_prop(name)
         _save(base, SPRITES, "prop_%s_base.png" % name)
         if tint is not None:
             _save(tint, SPRITES, "prop_%s_tint.png" % name)
-    _save(art.star_mote(), SPRITES, "nh_star_mote.png")
     os.makedirs(ITEMS, exist_ok=True)
     for key in art.ITEM_ICONS:
         _save(art.item_icon(key), ITEMS, "%s.png" % key)
