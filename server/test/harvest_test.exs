@@ -26,6 +26,19 @@ defmodule Server.HarvestTest do
     refute Harvest.chopping_allowed?(%{"chopping" => false})
   end
 
+  test "a felled tree gives wood, or the world's own thing it names" do
+    items = [%{"id" => 1040, "key" => "dz_feather", "name" => "Pillow Feather"}]
+    assert Harvest.felled_item(@core) == Harvest.wood_id()
+    assert Harvest.felled_item(%{"items" => items, "felled" => %{"gives" => "dz_feather"}}) == 1040
+    # a name that isn't one of its items is wood, not nothing
+    assert Harvest.felled_item(%{"items" => items, "felled" => %{"gives" => "gold"}}) == Harvest.wood_id()
+    assert Harvest.felled_item(nil) == Harvest.wood_id()
+
+    # and Dozewood's, as committed
+    seed = Path.join(:code.priv_dir(:server), "world_seeds/dozewood.json") |> File.read!() |> Jason.decode!()
+    assert Harvest.felled_item(seed) == 1040
+  end
+
   test "a tree is chopped only if it's wood, the world allows it, and you're within reach" do
     assert {:ok, {100, 100, "tree"}} = Harvest.check_tree(@core, 0, [120, 110])
     assert {:ok, {300, 100, "oak"}} = Harvest.check_tree(@core, 2, [300, 130])

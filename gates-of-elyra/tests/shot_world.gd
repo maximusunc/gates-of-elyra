@@ -24,6 +24,8 @@ var _at := -1
 var _phase_start := 0
 var _ready_at := 0
 var _zoom := 0.0
+var _dump := ""                # "dump=<file>": write down everything standing in the paper world, for its shadows (gen_lanternfold_paper.py)
+var _border := ""              # "border=<file>": the ring of trees the server plants round this world, which the fixture doesn't have
 
 
 func _process(_delta: float) -> bool:
@@ -41,6 +43,12 @@ func _process(_delta: float) -> bool:
 			if args[i] == "circuits":
 				_demo_circuits = true
 				continue
+			if String(args[i]).begins_with("dump="):
+				_dump = String(args[i]).substr(5)
+				continue
+			if String(args[i]).begins_with("border="):
+				_border = String(args[i]).substr(7)
+				continue
 			if args[i] == "still":
 				_still = true
 				continue
@@ -56,7 +64,10 @@ func _process(_delta: float) -> bool:
 		var router := root.get_node("/root/WorldRouter")
 		var net := root.get_node("/root/Net")
 		var id := "5407e5ee-0000-4000-8000-000000000001"
-		net.prime_world_spec(id, WorldData.load_json("res://tests/world_fixtures/%s.json" % _fixture))
+		var spec: Dictionary = WorldData.load_json("res://tests/world_fixtures/%s.json" % _fixture)
+		if _border != "":
+			spec["border_trees"] = JSON.parse_string(FileAccess.get_file_as_string(_border))
+		net.prime_world_spec(id, spec)
 		router.current_world = id
 		router.arrival_portal_id = ""
 		_world = (load("res://scenes/world.tscn") as PackedScene).instantiate()
@@ -67,6 +78,19 @@ func _process(_delta: float) -> bool:
 	paused = false
 	if _frames < 120:
 		return false
+	if _frames == 120 and _dump != "":
+		var all: Array = []
+		for n in _world._scenery.get_children():
+			if n.get("canopy_tex") is Texture2D or n.get("tex") is Texture2D:      # (a class named here is loaded before the autoloads)
+				var tex: Texture2D = n.get("canopy_tex") if n.get("canopy_tex") != null else n.get("tex")
+				if tex != null and tex.resource_path.contains("/paper/"):
+					all.append([tex.resource_path.get_file().replace("_canopy", "").replace("@3x.png", "").trim_prefix("prop_"), snappedf(n.position.x, 0.001), snappedf(n.position.y, 0.001)])
+		var f := FileAccess.open(_dump, FileAccess.WRITE)
+		f.store_string(JSON.stringify(all))
+		f.close()
+		print("DUMP ", all.size())
+		quit(0)
+		return true
 	if _frames == 120:
 		if not _keep_ui:
 			for n in ["UI", "DebugOverlay"]:

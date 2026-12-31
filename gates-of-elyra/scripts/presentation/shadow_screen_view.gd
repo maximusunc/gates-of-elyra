@@ -28,6 +28,8 @@ const FLAP_FPS := 4.0
 
 var _guide: MuralGuide = null
 var _bird: Dictionary = {}              # { tex, sheet } of the bird sheet (drawn for the flock and the ghost)
+var _picture: Texture2D = null          # the cliff as one picture (the building entity's "screen": cut paper), and where its foot is in it
+var _picture_foot := Vector2.ZERO
 var _lantern := Vector2.ZERO            # the lantern's ground point, world px
 var _face: Dictionary = {}
 var _door := Rect2()                    # the door, in local px
@@ -52,6 +54,10 @@ var _gap_world := Vector2.ZERO          # the gap's centre on the face, world px
 func setup(s: Dictionary, style: ArtStyle) -> void:
 	super.setup(s, style)
 	_lantern = WorldData.to_vec2(s.get("lantern", [position.x, position.y + 190.0]))
+	var cfg := style.entity("building")
+	if cfg.has("screen"):
+		_picture = load(String(cfg["screen"]))
+		_picture_foot = WorldData.to_vec2(cfg.get("screen_foot", [0, 0]))
 	var d: Dictionary = s.get("door", {})
 	if not d.is_empty():
 		var dw := float(d.get("w", 30.0))
@@ -228,6 +234,10 @@ func _update_puppets(delta: float) -> void:
 
 # ── the static face ───────────────────────────────────────────────────────────────────────────────────
 func _draw() -> void:
+	if _picture != null:
+		var k := HiArt.scale_of(_picture.resource_path)
+		draw_texture_rect(_picture, Rect2(-_picture_foot, _picture.get_size() * k), false)
+		return
 	var hh := wall_h
 	# the cliff mass round the face, with a lit rim along its top and a ragged crown
 	draw_rect(Rect2(-hw - 12.0, -hh - depth - 10.0, hw * 2.0 + 24.0, hh + depth + 10.0), MASS)
@@ -444,19 +454,20 @@ func _draw_door_fx() -> void:
 		var arch := r.size.x * 0.5
 		var half := r.size.x * 0.5 * o
 		var cx := r.position.x + arch
-		var pts := PackedVector2Array()
-		pts.append(Vector2(cx - half, 0.0))
-		pts.append(Vector2(cx - half, r.position.y + arch))
-		for i in 9:
-			var a := PI + PI * float(i) / 8.0
-			pts.append(Vector2(cx + cos(a) * half, r.position.y + arch + sin(a) * arch))
-		pts.append(Vector2(cx + half, r.position.y + arch))
-		pts.append(Vector2(cx + half, 0.0))
-		_door_fx.draw_colored_polygon(pts, Color(1.0, 0.84, 0.46))
-		_door_fx.draw_colored_polygon(PackedVector2Array([Vector2(cx - half * 0.55, 0.0), Vector2(cx - half * 0.55, r.position.y + arch + 6.0),
-			Vector2(cx + half * 0.55, r.position.y + arch + 6.0), Vector2(cx + half * 0.55, 0.0)]), Color(1.0, 0.96, 0.78))
+		_door_fx.draw_colored_polygon(_arch(cx, half, r.position.y + arch, arch), Color(1.0, 0.84, 0.46))
+		_door_fx.draw_colored_polygon(_arch(cx, half * 0.55, r.position.y + arch + 5.0, arch * 0.62), Color(1.0, 0.96, 0.78))
 		SoftGlow.draw(_door_fx, Vector2(cx, -r.size.y * 0.5), r.size.y * 1.4 * o, Color(1.0, 0.8, 0.36, 0.30 * o), 0.8)
 		draw_dark_leaves(o, r, cx, half)
+
+
+## An arched opening: `half` its half width, its sides up to `y`, its top `rise` above that.
+static func _arch(cx: float, half: float, y: float, rise: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(cx - half, 0.0)])
+	for i in 17:
+		var a := PI + PI * float(i) / 16.0
+		pts.append(Vector2(cx + cos(a) * half, y + sin(a) * rise))
+	pts.append(Vector2(cx + half, 0.0))
+	return pts
 
 
 ## The door's two leaves, dark slivers at its sides, standing open.

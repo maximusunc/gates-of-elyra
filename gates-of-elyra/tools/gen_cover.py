@@ -42,8 +42,13 @@ def merge(a, b):
     return out
 
 
+GLOW = HERE + "/assets/sprites/glow/things.png"      # Nocthollow's own (tools/nightlight/pack.py), which its trees name a picture of
+
+
 def files(art):
     """The pictures it is drawn from: [(which, where)]."""
+    if art.get("picture"):
+        return [(art["picture"], GLOW)]
     keys = ("trunk", "canopy") if art.get("trunk") and art.get("canopy") else ("sprite",)
     paths = [(k, str(art.get(k, "")).replace("res://", HERE + "/")) for k in keys]
     return [(k, p) for k, p in paths if p and os.path.exists(p)]
@@ -56,7 +61,7 @@ def mark_of(kinds, ents):
         art = ents.get(kind) or ents.get("great_tree" if great else "tree") or {}
         for v in art.get("variants") or [{}]:
             for _k, path in files(merge(art, v)):
-                said.append(kind + hashlib.md5(open(path, "rb").read()).hexdigest())
+                said.append(kind + (_k if art.get("picture") or v.get("picture") else "") + hashlib.md5(open(path, "rb").read()).hexdigest())
     return hashlib.md5("|".join(said).encode()).hexdigest()[:8]
 
 
@@ -67,6 +72,12 @@ def px_of(path):
 
 def picture(art):
     """The kind's picture as an array of how solid each world pixel is, or None."""
+    if art.get("picture"):   # cut out as GlowWood does: its foot in the middle
+        x, y, w, h, fx, _fy, px = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][art["picture"]]
+        half = max(fx, w - fx)
+        cut = Image.new("L", (round(half * 2), h))
+        cut.paste(Image.open(GLOW).convert("RGBA").getchannel("A").crop((x, y, x + w, y + h)), (round(half - fx), 0))
+        return np.asarray(cut.resize((round(cut.width / px), round(h / px)), Image.BOX)) / 255.0
     layers = [Image.open(p).convert("RGBA") for _k, p in files(art)]
     if not layers:
         return None
@@ -136,6 +147,9 @@ def main():
             pictures = [picture(a) for a in arts]
             foot = float(art.get("foot", -1))
             foot = (8.0 if great else 6.0) if foot < 0 else foot
+            if arts[0].get("picture"):
+                q = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][arts[0]["picture"]]
+                foot = (q[3] - q[5]) / q[6]
             radius = solid.get("kind_radius", {}).get(kind, solid.get("great_tree_radius", 16) if great else solid.get("tree_radius", 7))
             hides = [cover_of(p, foot, radius) if p is not None else None for p in pictures]
             if any(hides):

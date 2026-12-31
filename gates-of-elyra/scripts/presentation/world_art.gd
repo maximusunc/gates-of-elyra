@@ -16,7 +16,11 @@ var _vein: Dictionary = {}   # { rect, color, rim, cracks } — a dry riverbed (
 var _paths: Array = []     # [ { from: Vector2, to: Vector2, color: Color } ]
 var _hedges: Array = []    # [ { a: Vector2, b: Vector2, t: float } ] — the maze's tall hedge walls
 var _plates: Array = []    # [ { rect, kind, color, tex, raised, shimmer } ] — Clickton's flat studded/smooth plates (roads, pavements, water)
+var _drawn := PackedInt32Array()   # the props it does draw, by number
+var _drawn_of := -1
+var _stirred := {}         # props touched lately, by number: still flaring or pulsing
 var _unseen := {}          # prop types WorldArt never draws: something else paints them (Clickton's wall-set secret brick)
+var _stood := {}           # prop types that stand in the scenery as pictures of their own (a pillow world's, PillowWood): the light under them is still ours
 var _flowers: Array = []   # [ { pos: Vector2, color: Color, phase: float } ]
 var _grass: Array = []     # [ { pos: Vector2, len: float, color: Color, phase: float } ]
 var _interactables: Array = []  # [ { pos, color, type, pulse, examined: bool, content: String } ]
@@ -48,6 +52,9 @@ var _wash: WashGround = null         # a watercolour world's sand (Ebbmere)
 var _grit: GritGround = null     # a pastel-on-sandpaper world's floor (Hollowsong)
 var _paint: PaintGround = null    # a painted world's floor, paths and water (the Vale)
 var _thread: ThreadGround = null # an embroidered world's floor and hedges (the Maze)
+var _paper: PaperGround = null    # a cut-paper world's floor, and the light everything there stands in (Lanternfold)
+var _aglow: GlowGround = null     # a world always aglow: its moss, and the one light everything there is seen by
+var _pillow: PillowGround = null  # a pillow world's duvet, and the warm light everything there stands in (Dozewood)
 var _scratch_walls: ScratchWalls = null   # ...and its tunnel walls, drawn once
 # The Ruin's ground (StoneGround): one shader, buried halls (floors, wall tops and faces) from the spec's stone grid.
 var _stone: StoneGround = null
@@ -335,13 +342,23 @@ func _load_prop_sprites() -> void:
 	_prop_foot = props_cfg.get("foot", {})
 	_prop_float = props_cfg.get("float", {})
 	_unseen.clear()
+	_drawn_of = -1
+	_stirred.clear()
 	for t in props_cfg.get("unseen", []):
 		_unseen[String(t)] = true
+	_stood.clear()
+	for t in props_cfg.get("pictures", {}):
+		if not (props_cfg.get("extra_types", []) as Array).has(t):
+			_stood[String(t)] = true
 	if String(props_cfg.get("render", "")) == "sprite":
 		var prefix := String(props_cfg.get("prefix", "res://assets/sprites/prop_"))
 		# A world's art override can ADD its own prop types ("extra_types") without restating the shared list.
 		for t in props_cfg.get("types", []) + props_cfg.get("extra_types", []):
 			var ty := String(t)
+			if (props_cfg.get("pictures", {}) as Dictionary).has(ty):   # (a pillow world's, by the picture's own name)
+				_prop_base[ty] = Sewn.named(String(props_cfg["pictures"][ty][0]))
+				_prop_scale[ty] = 1.0 / Sewn.TX
+				continue
 			# A world's own prop art may be named for the world rather than for props (Lingerlong's ll_bench_base@2x.png,
 			# not prop_ll_bench_base@2x.png): look beside the prefix for the bare name too.
 			var pre := prefix
@@ -600,6 +617,19 @@ static func _poly_box(pts: PackedVector2Array) -> Rect2:
 
 
 ## The Vale's painted ground, if this world has one (its light is turned by the world's director).
+func paper_ground() -> PaperGround:
+	return _paper
+
+
+## Dozewood's duvet, if this world has one.
+func pillow_ground() -> PillowGround:
+	return _pillow
+
+
+func glow_ground() -> GlowGround:
+	return _aglow
+
+
 func paint_ground() -> PaintGround:
 	return _paint
 
@@ -786,6 +816,14 @@ func _build_thread_ground(data: Dictionary) -> void:
 		"clear": data.get("understory_clear", []) })
 
 
+## The cut-paper floor (Lanternfold) draws the sheets and the small things standing on them, and keeps the one light.
+func _build_paper_ground() -> void:
+	_paper = PaperGround.new()
+	_paper.name = "PaperGround"
+	add_child(_paper)
+	_paper.build(_bounds, _style, _ponds.map(func(pd: Dictionary) -> Dictionary: return { "center": pd["center"], "radius": pd["radius"], "seed": PondShape.seed_for(pd["center"]) }))
+
+
 func _build_pixel_ground(data: Dictionary) -> void:
 	if _ground != null:
 		_ground.queue_free()
@@ -833,6 +871,15 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _paint != null:
 		_paint.queue_free()
 		_paint = null
+	if _pillow != null:
+		_pillow.queue_free()
+		_pillow = null
+	if _aglow != null:
+		_aglow.queue_free()
+		_aglow = null
+	if _paper != null:
+		_paper.queue_free()
+		_paper = null
 	if _scratch_walls != null:
 		_scratch_walls.queue_free()
 		_scratch_walls = null
@@ -871,6 +918,25 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		return
 	if ThreadGround.wanted(_style):
 		_build_thread_ground(data)
+		return
+	if GlowGround.wanted(_style):
+		_aglow = GlowGround.new()
+		_aglow.name = "GlowGround"
+		add_child(_aglow)
+		_aglow.build(_bounds, data, _paths.map(func(q: Dictionary) -> Array: return Array(q["pts"])))
+		return
+	if PillowGround.wanted(_style):
+		_pillow = PillowGround.new()
+		_pillow.name = "PillowGround"
+		add_child(_pillow)
+		_pillow.build(_bounds, _style, PillowGround.shapes(data, _style, pond_rings()))
+		var at: Array = data.get("trees", []).map(func(t: Variant) -> Vector2: return WorldData.to_vec2(t))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 0xD02E
+		_pick_understory(rng, at, float((_style.entity("understory") as Dictionary).get("density", 1.0)) * detail_quality(_style))
+		return
+	if PaperGround.wanted(_style):
+		_build_paper_ground()
 		return
 	if InkGround.wanted(_style):
 		_build_ink_ground(data)
@@ -1305,7 +1371,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null:
+	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1394,6 +1460,7 @@ func flare_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["flare"] = 1.0
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## C-3 — light the objects the companion's CURRENT form could act on, in that form's colour. The
@@ -1424,11 +1491,35 @@ func set_prop_warm(index: int, to: float) -> void:
 		_warming.append(index)
 
 
+## How warm it glows: lit by somebody, or a little for the night.
+func prop_glow(index: int) -> float:
+	return _warmth(_interactables[index]) if index >= 0 and index < _interactables.size() else 0.0
+
+
 ## How warm the prop at `index`'s light is right now (0 resting .. 1 warm).
 func prop_warmth(index: int) -> float:
 	if index < 0 or index >= _interactables.size():
 		return 0.0
 	return float(_interactables[index].get("warm", 0.0))
+
+
+## How brightly it's flaring from a touch, 1 dying down to 0 (just looked into: half that).
+func prop_flare(index: int) -> float:
+	if index < 0 or index >= _interactables.size():
+		return 0.0
+	return maxf(float(_interactables[index].get("flare", 0.0)), 0.5 * float(_interactables[index]["pulse"]))
+
+
+func interactable_count() -> int:
+	return _interactables.size()
+
+
+func interactable_type(index: int) -> String:
+	return String(_interactables[index]["type"])
+
+
+func interactable_position(index: int) -> Vector2:
+	return _interactables[index]["pos"]
 
 
 ## Briefly glow the interactable at this index (called when it's touched).
@@ -1466,6 +1557,7 @@ func _draw_cut_prop(it: Dictionary) -> void:
 func pulse_interactable(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## Turn over the rock at this index: mark it searched and record what it revealed
@@ -1479,6 +1571,7 @@ func reveal_rock(index: int, content: String, missed: bool = false) -> void:
 		_interactables[index]["content"] = content
 		_interactables[index]["missed"] = missed
 		_interactables[index]["pulse"] = 0.0 if missed else 1.0
+		_stirred[index] = true
 
 
 ## The entries of the pieces that move or change in play (wards' doors, gaps, plates...), as they stand: for LitHalls, which draws them
@@ -1502,6 +1595,7 @@ func add_interactable(pos: Vector2, color: Color, type: String) -> int:
 		"pos": pos, "color": color, "type": type, "pulse": 1.0,
 		"examined": false, "content": "", "missed": false, "flare": 0.0,
 	})
+	_stirred[_interactables.size() - 1] = true
 	queue_redraw()
 	return _interactables.size() - 1
 
@@ -1536,6 +1630,7 @@ func open_slab(index: int) -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["opened"] = true
 		_interactables[index]["pulse"] = 1.0
+		_stirred[index] = true
 
 
 ## Toggle an interactable's lit/held state (the Paired Hall plate glow, which comes and goes as weight
@@ -1544,16 +1639,21 @@ func set_lit(index: int, on: bool, quiet := false) -> void:
 	if index >= 0 and index < _interactables.size():
 		if on and not quiet and not bool(_interactables[index].get("opened", false)):
 			_interactables[index]["pulse"] = 1.0
+			_stirred[index] = true
 		_interactables[index]["opened"] = on
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	for it in _interactables:
-		if it["pulse"] > 0.0:
-			it["pulse"] = maxf(0.0, it["pulse"] - delta * 1.5)
-		if it.get("flare", 0.0) > 0.0:
-			it["flare"] = maxf(0.0, it["flare"] - delta * FLARE_FADE)
+	for si: int in _stirred.keys():        # (only what's been touched lately: a big world has hundreds of props)
+		if si >= _interactables.size():
+			_stirred.erase(si)
+			continue
+		var it: Dictionary = _interactables[si]
+		it["pulse"] = maxf(0.0, it["pulse"] - delta * 1.5)
+		it["flare"] = maxf(0.0, float(it.get("flare", 0.0)) - delta * FLARE_FADE)
+		if it["pulse"] <= 0.0 and it["flare"] <= 0.0:
+			_stirred.erase(si)
 	# lamps easing warm or back to rest (Lamp Round); dropped from the list once they've arrived
 	var k := _warming.size() - 1
 	while k >= 0:
@@ -1606,7 +1706,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _stone == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _paper == null and _pillow == null and _aglow == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1615,7 +1715,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null else _region_tints):  # (these grounds tint themselves)
+	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _stone != null else _region_tints):  # (these grounds tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1659,7 +1759,7 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _stone != null:
+		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _stone != null:
 			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
@@ -1712,7 +1812,7 @@ func _draw() -> void:
 	# ripples. Both keep a lighter rim where the bank meets the water — all the water first, then
 	# the (pre-baked, see render_world) shores, so overlapping ponds join without a seam.
 	var shown: Array = []  # the ponds on screen, whose shores the rim pass then draws
-	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null else _ponds):   # (a faceted or scratched ground draws its own water)
+	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null else _ponds):   # (a faceted or scratched ground draws its own water)
 		var center: Vector2 = pond["center"]
 		var radius: float = pond["radius"]
 		var rmax := radius * 1.25  # the organic bank can bulge past the nominal radius
@@ -1760,7 +1860,13 @@ func _draw() -> void:
 	_draw_hedges()
 	# interactable props: contact shadow, the form-hint halo, optional warm glow, then the silhouette.
 	# Indexed (not a plain for-in) because the C-3 highlight set is keyed by index.
-	for i in _interactables.size():
+	if _drawn_of != _interactables.size():
+		_drawn_of = _interactables.size()
+		_drawn.clear()
+		for i in _drawn_of:
+			if not _unseen.has(String(_interactables[i]["type"])):   # (something else entirely paints those: Clickton's wall brick)
+				_drawn.append(i)
+	for i in _drawn:
 		var it: Dictionary = _interactables[i]
 		if cull and not vis.has_point(it["pos"]):
 			continue
@@ -1770,11 +1876,9 @@ func _draw() -> void:
 			continue  # not here for now (the Gateway, until a newcomer has found their companion)
 		if bool(it.get("person", false)):
 			continue  # stands as a real person (a PlayerView, AmbientPalDirector), not drawn here
-		if _unseen.has(String(it["type"])):
-			continue  # painted by something else entirely (Clickton's wall brick): no shadow, glow or ring here either
 		_draw_prop_light(it)
 		_draw_light_pool(it["type"], it["pos"])
-		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not (_ruin != null and _ruin.handles(it["type"])):
+		if not _prop_scale.has(it["type"]) and not bool(it.get("upright", false)) and not _stood.has(String(it["type"])) and not Sewn.on() and not (_ruin != null and _ruin.handles(it["type"])):
 			_draw_shadow(it["pos"] + Vector2(0, 6), 11.0, 0.16)  # smooth @2x art bakes its own soft shadow
 		if _form_highlights.has(i):
 			_draw_form_highlight(it["pos"])
@@ -1795,7 +1899,7 @@ func _draw() -> void:
 ## One prop's own figure (no shadow, light or highlight): a baked sprite when it has one, else its
 ## procedural drawing.
 func _draw_prop_body(it: Dictionary) -> void:
-	if _unseen.has(String(it["type"])) or bool(it.get("upright", false)):
+	if _unseen.has(String(it["type"])) or _stood.has(String(it["type"])) or bool(it.get("upright", false)):
 		return
 	if bool(it.get("cut", false)):
 		_draw_cut_prop(it)
@@ -2231,7 +2335,7 @@ func _draw_form_highlight(p: Vector2) -> void:
 ## y-sorted Scenery layer as a PortalView, so you can walk behind it. The Gateway's light drifts
 ## through the hues in step with its PortalView (same clock source: both start with the scene).
 func _draw_portal_ground(p: Vector2, color: Color, kind: String) -> void:
-	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null:
+	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null:
 		return   # (the doorway's light there is scratched round it, and the dark's own)
 	var c := PortalView.tint_at(kind, color, _time)
 	var breathe := 0.5 + 0.5 * sin(_time * 1.6 + _phase_for(p))
@@ -2425,6 +2529,12 @@ func _blit_prop_sprite(type: String, p: Vector2, color: Color, lift := 0.0, wobb
 ## something asleep. `k` scales it (the keepsake is a touch smaller).
 func _draw_dream_lantern(c: Vector2, tint: Color, k: float) -> void:
 	var breathe := 0.5 + 0.5 * sin(_time * 0.7)
+	if _pillow != null:
+		var pic := Sewn.named("dreamlamp")
+		var sz := pic.get_size() / Sewn.TX * k
+		SoftGlow.draw(self, c + Vector2(0, -8.0 * k), 34.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.30 + 0.20 * breathe), 0.9)
+		draw_texture_rect(pic, Rect2(c + Vector2(-sz.x * 0.5, 6.0 * k - sz.y), sz), false, Color.WHITE.lerp(Color(1.15, 1.1, 1.0), breathe))
+		return
 	SoftGlow.draw(self, c + Vector2(0, -6.0 * k), 26.0 * k * (0.9 + 0.2 * breathe), Color(tint.r, tint.g, tint.b, 0.20 + 0.16 * breathe), 1.0)
 	var body := PackedVector2Array()
 	for i in 20:

@@ -90,6 +90,28 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 	# Underroot: a `scratch` look redraws the actor in scratchboard. The sheet drawers do it (ScratchLook): the
 	# node only carries the mark. Smooth art, so it is filtered.
 	# Steamhollow: an `ink` look does the same in ink wash.
+	# Lanternfold: people are drawn as paper puppets from their own 3D model (PlayerStudio), not redrawn from a sheet.
+	if look.has("paper") and actor is PlayerView:
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		(actor as PlayerView).set_sheet_style("paper")
+		return
+	# Dozewood: everyone is a pillow doll: people from their own 3D model (PlayerStudio), animals from a sheet of their own
+	# (PillowPals). PillowWood gives them the light.
+	if look.has("pillow"):
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		actor.set_meta("redrawn_in", "pillow")
+		if actor is PlayerView:
+			(actor as PlayerView).set_sheet_style("pillow")
+		actor.queue_redraw()
+		return
+	# A world always aglow: GlowWood gives everyone its light, people and animals by their own models' shapes (assets/glow_actor.gdshader, GlowPals).
+	if look.has("glow"):
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		actor.set_meta("redrawn_in", "glow")
+		if actor is PlayerView:
+			(actor as PlayerView).set_sheet_style("aglow")
+		actor.queue_redraw()
+		return
 	for medium in ScratchLook.MEDIUMS:
 		if not look.has(medium):
 			continue

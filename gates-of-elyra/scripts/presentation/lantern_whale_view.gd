@@ -104,6 +104,9 @@ func _draw() -> void:
 		spine.append(c)
 		top.append(c + Vector2(0, -h))
 		bottom.append(c + Vector2(0, h * 0.72))
+	if Sewn.on():
+		_draw_sewn(a, dir, sway)
+		return
 	# a soft warm haze round the whole of it
 	SoftGlow.draw(self, _spine(0.35, dir, sway), LENGTH * 0.75, Color(GLOW.r, GLOW.g, GLOW.b, 0.26 * a), 0.5)
 	# the tail fluke: two paper lanterns swept out to either side of the tail
@@ -171,6 +174,27 @@ func _draw() -> void:
 		var src: Vector2 = bottom[2 + k * 2]
 		var mp := src + Vector2(sin(sway * 0.5 + k) * 6.0, 6.0 + u * 70.0)
 		draw_circle(mp, 1.3, Color(1.0, 0.92, 0.70, (1.0 - u) * 0.8 * a))
+
+
+## Sewn, in a pillow wood: one stuffed whale lit from inside, its picture bent along the swim.
+func _draw_sewn(a: float, dir: float, sway: float) -> void:
+	var tex := Sewn.named("whale")
+	var size := tex.get_size() / Sewn.TX
+	SoftGlow.draw(self, _spine(0.35, dir, sway), LENGTH * 0.8, Color(GLOW.r, GLOW.g, GLOW.b, 0.30 * a), 0.6)
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var n := 12
+	for row in 2:   # along the top, and back along the bottom
+		for i in n + 1:
+			var u := float(i if row == 0 else n - i) / n
+			pts.append(_spine(u, dir, sway) + Vector2(0, size.y * (-0.5 if row == 0 else 0.5)))
+			uvs.append(Vector2(1.0 - u, float(row)))
+	draw_colored_polygon(pts, Color(1.12, 1.10, 1.02, a), uvs, tex)
+	SoftGlow.draw(self, _spine(0.28, dir, sway), HEIGHT * 1.4, Color(1.0, 0.95, 0.78, 0.34 * a), 0.7)
+	for k in 6:   # a little stuffing drifts down from it
+		var u := fposmod(sway * 0.06 + float(k) / 6.0, 1.0)
+		var p := _spine(0.2 + 0.1 * k, dir, sway) + Vector2(sin(sway * 0.5 + k) * 6.0, HEIGHT + u * 70.0)
+		SoftGlow.draw(self, p, 3.2, Color(1.0, 0.96, 0.86, (1.0 - u) * 0.9 * a))
 
 
 ## A point along the spine (0 the nose .. 1 the tail), in local space: it swims `dir`-wards, waving more toward the tail.

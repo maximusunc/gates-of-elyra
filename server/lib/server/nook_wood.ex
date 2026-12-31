@@ -226,7 +226,9 @@ defmodule Server.NookWood do
           case NookActivities.finish(crafts, wip, running, made, key, now) do
             {:ok, wip, made} ->
               st = put_making(st, world_id, user_id, %{wip: wip, made: made}) |> put_running(k, nil)
-              {:reply, {:ok, Map.put(work_view(crafts, made, wip, nil, now), :made_key, key)}, st}
+              {put_out, claim, st} = put_out(st, world_id, user_id, crafts, made, key)
+              view = Map.merge(work_view(crafts, made, wip, nil, now), %{made_key: key, put_out: put_out, claim: claim})
+              {:reply, {:ok, view}, st}
 
             err ->
               {:reply, err, st}
@@ -289,6 +291,23 @@ defmodule Server.NookWood do
   defp remember(st, world_id, user_id, c) do
     p = %{arrangement: c.arrangement, shelf: c.shelf, show: Map.get(c, :show, [])}
     %{st | prefs: Map.update(st.prefs, {world_id, user_id}, p, &Map.merge(&1, p))}
+  end
+
+  # A piece just finished goes out by the door by itself, if there's room and one like it isn't out already:
+  # `{key, claim_view, st}`, or `{nil, nil, st}`.
+  defp put_out(st, world_id, user_id, crafts, made, key) do
+    claims = claims(st, world_id)
+
+    with i when is_integer(i) <- Nooks.owned_by(claims, user_id),
+         show = Map.get(claims[i], :show) || [],
+         false <- key in show,
+         {:ok, keys} <- NookActivities.show(made, show ++ [key], crafts.spots),
+         :ok <- safely(fn -> update_row(world_id, user_id, show: keys) end) do
+      c = Map.put(claims[i], :show, keys)
+      {key, Nooks.view(c), st |> put_claims(world_id, Map.put(claims, i, c)) |> remember(world_id, user_id, c)}
+    else
+      _ -> {nil, nil, st}
+    end
   end
 
   # What's made and half-made changed (`fields`: made, wip): in memory and the table.

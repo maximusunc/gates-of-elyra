@@ -44,6 +44,7 @@ var _lantern := Vector2.ZERO
 var _outlines: Dictionary = {}
 
 var _screen: ShadowScreenView = null
+var _theatre: PaperTheatre = null   # the light and the shadows, where the world is cut from paper
 var _shadow: Node = null            # the secret's ShadowDirector (the mural, the stage taps)
 var _layer: Node2D = null           # everything of ours on the screen, in its face's space
 var _ink_mat: ShaderMaterial
@@ -121,6 +122,14 @@ func configure(data: Dictionary) -> void:
 	if not cart.is_empty() and _slides.has("lines"):
 		cart["lore"] = String(cart.get("lore", "")) + " " + String((_slides["lines"] as Dictionary).get("need", ""))
 	_bind()
+	var paper := kit.world_art.paper_ground()
+	if paper != null:
+		_theatre = PaperTheatre.new()
+		kit.world_art.add_child(_theatre)
+		_theatre.setup(kit, paper, float(_face.get("base_y", -INF)))
+		if _screen != null:
+			_screen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			_screen.material = paper.material_for("stage")
 
 
 func _load_outlines(path: String) -> Dictionary:
@@ -194,6 +203,8 @@ func update(delta: float) -> void:
 		_acc = 0.0
 		_bind()
 		_look_round()
+	if _theatre != null:
+		_theatre.update(delta)
 	_update_bill(delta)
 	_update_hold(delta)
 	_update_slide(delta)

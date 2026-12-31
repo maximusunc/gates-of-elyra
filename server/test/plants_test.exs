@@ -46,8 +46,22 @@ defmodule Server.PlantsTest do
     assert {:ok, %{gives: "syrup"}} = Plants.tappable(core, "t1")
     assert {:ok, _} = Plants.tappable(core, "l1")
     assert {:error, :no_tree} = Plants.tappable(core, "l0")
-    assert {:error, :not_here} = Plants.shakeable(%{"world_id" => "home", "chopping" => false, "trees" => [[0, 0]]}, 0)
     assert Plants.falls(%{"world_id" => "riverbank"}, "tree") == "apple"
+  end
+
+  test "chopping, shaking and tapping are each a world's own to turn off" do
+    core = %{"world_id" => "vale", "trees" => [[100, 0, "vale_oak"]]}
+
+    works = fn c ->
+      {Harvest.chopping_allowed?(c), match?({:ok, _}, Plants.shakeable(c, 0)), match?({:ok, _}, Plants.tappable(c, "t0"))}
+    end
+
+    assert works.(core) == {true, true, true}
+    assert works.(Map.put(core, "chopping", false)) == {false, true, true}
+    assert works.(Map.put(core, "shaking", false)) == {true, false, true}
+    assert works.(Map.put(core, "tapping", false)) == {true, true, false}
+    assert {:error, :not_here} = Plants.shakeable(Map.put(core, "shaking", false), 0)
+    assert {:error, :not_here} = Plants.tappable(Map.put(core, "tapping", false), "t0")
   end
 
   defp seed_world(core) do

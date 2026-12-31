@@ -22,6 +22,7 @@ static func draw(ci: CanvasItem, kind: String, w: float, face: String, t: float,
 		"bed_oak": _bed_oak(ci, w)
 		"bed_painted": _bed_painted(ci, w)
 		"bed_canopy": _bed_canopy(ci, w)
+		"bed_feather": _bed_feather(ci, w)
 		"couch_moss": _couch_moss(ci, w)
 		"armchairs_wing": _wing_chair(ci, w, face)
 		"table_round": _table_round(ci, w)
@@ -179,6 +180,70 @@ static func _bed_painted(ci: CanvasItem, w: float) -> void:
 	for x in [-hw - 2.0, hw - 2.0]:
 		_r(ci, x, -13, 4, 13, teal.darkened(0.2))
 		ci.draw_circle(Vector2(x + 2, -14), 2.5, Color(0.93, 0.55, 0.30))
+
+
+## All pillow, like the wood its feathers come from: a low padded headboard, a mattress that bulges over its frame, a duvet blown up
+## into diamonds, and two enormous pillows.
+static func _bed_feather(ci: CanvasItem, w: float) -> void:
+	var hw := w * 0.5
+	var lilac := Color(0.64, 0.56, 0.86)
+	var cord := Color(0.93, 0.90, 1.0)
+	var top := -BED_LEN - 14.0
+	_oval(ci, Vector2(0, -2), hw + 6, 6, Color(0, 0, 0, 0.16))
+	# the headboard: five fat tubes side by side, each corded
+	for k in 5:
+		var x := lerpf(-hw + 6, hw - 6, k / 4.0)
+		var up := 5.0 * (1.0 - absf(k - 2.0) / 2.0)
+		_oval(ci, Vector2(x, top + 13 - up * 0.5), 8.6, 15 + up * 0.5, cord)
+		_oval(ci, Vector2(x, top + 13 - up * 0.5), 7.6, 14 + up * 0.5, lilac.darkened(0.16))
+		_oval(ci, Vector2(x - 1.5, top + 9 - up), 4.6, 8, lilac)
+		_oval(ci, Vector2(x - 2.5, top + 5 - up), 2.0, 3.2, lilac.lightened(0.35))
+	# the frame, what there is of it, and the mattress over it
+	_r(ci, -hw, -12, w, 12, Color(0.45, 0.33, 0.31))
+	_r(ci, -hw, -3, w, 3, Color(0.36, 0.26, 0.25))
+	_padded(ci, Rect2(-hw - 3, -BED_LEN + 2, w + 6, BED_LEN - 8), 8, Color(0.86, 0.82, 0.90))
+	_padded(ci, Rect2(-hw - 2, -BED_LEN + 2, w + 4, BED_LEN - 11), 8, Color(0.98, 0.96, 0.94))
+	# the duvet, hanging over the sides and the end
+	_padded(ci, Rect2(-hw - 5, -BED_LEN + 21, w + 10, BED_LEN - 25), 9, cord)
+	_padded(ci, Rect2(-hw - 4, -BED_LEN + 22, w + 8, BED_LEN - 27), 8, lilac.darkened(0.22))
+	var row := 0
+	var y := -BED_LEN + 29.0
+	while y < -8.0:
+		var n := 4 if row % 2 == 0 else 3
+		for k in n:
+			var c := Vector2((k - (n - 1) * 0.5) * 16.5, y)
+			_poly(ci, [c + Vector2(0, -8.2), c + Vector2(8, 0), c + Vector2(0, 8.2 if y < -14.0 else 5.0), c + Vector2(-8, 0)], lilac.darkened(0.06))
+			_oval(ci, c + Vector2(-0.5, -0.7), 5.2, 4.8, lilac.lightened(0.08))
+			_oval(ci, c + Vector2(-1.6, -2.2), 2.6, 2.0, lilac.lightened(0.34))
+		if row % 2 == 1:
+			for k in 4:
+				_oval(ci, Vector2((k - 1.5) * 16.5, y), 1.4, 1.2, cord)
+		y += 8.2
+		row += 1
+	_padded(ci, Rect2(-hw - 5, -BED_LEN + 20, w + 10, 7), 3, Color(0.97, 0.94, 1.0))      # its turned-down edge
+	# two pillows, each as fat as a loaf
+	for side: float in [-1.0, 1.0]:
+		var at := Vector2(side * hw * 0.48, -BED_LEN + 11)
+		_oval(ci, at + Vector2(0, 2), hw * 0.50, 10, Color(0.78, 0.74, 0.86))
+		_oval(ci, at, hw * 0.50, 9.5, Color(1.0, 0.98, 0.95))
+		_oval(ci, at + Vector2(0, 1.5), hw * 0.30, 4.0, Color(0.92, 0.89, 0.93))
+		_oval(ci, at + Vector2(-hw * 0.12, -4), hw * 0.24, 2.4, Color(1, 1, 1))
+	# a feather or two that got away
+	for f in [[Vector2(hw + 3, -5), 0.5], [Vector2(-6, -BED_LEN + 22), -0.7]]:
+		ci.draw_set_transform(f[0], f[1])
+		_oval(ci, Vector2.ZERO, 4.0, 1.5, Color(1, 1, 1))
+		_r(ci, -5, -0.3, 9, 0.6, Color(0.76, 0.72, 0.84))
+		ci.draw_set_transform(Vector2.ZERO)
+
+
+## A rect with its corners rounded off by `r`.
+static func _padded(ci: CanvasItem, b: Rect2, r: float, col: Color) -> void:
+	var pts: Array = []
+	for q in 4:
+		var c := Vector2(b.end.x - r if q in [0, 3] else b.position.x + r, b.end.y - r if q < 2 else b.position.y + r)
+		for i in 6:
+			pts.append(c + Vector2.from_angle((q + i / 5.0) * PI * 0.5) * r)
+	_poly(ci, pts, col)
 
 
 static func _bed_canopy(ci: CanvasItem, w: float) -> void:

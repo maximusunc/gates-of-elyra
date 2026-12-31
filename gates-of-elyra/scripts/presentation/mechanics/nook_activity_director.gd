@@ -35,6 +35,10 @@ const STEP := 0.25
 const SNUGGLE := { "cushion": Vector2(15, -2), "bench": Vector2(12, 9), "hammock": Vector2(4, 13) }
 const SNUGGLE_NEAR := 60.0     # it only creeps in this last bit (it came to you on its own first)
 const SETTINGS_PATH := "user://settings.json"
+## The server stops counting when our connection drops (a phone's screen dims while we sit here): how often, and how many
+## times in a row, we pick the piece up again before letting it be.
+const RESUME_EVERY := 1.5
+const RESUME_TRIES := 6
 const MARKS_KEY := "nook_bookmarks"
 
 var _host: Node
@@ -69,6 +73,8 @@ var _done_ms := 0.0
 var _need_ms := 0.0
 var _run_s := 0.0
 var _finish_wait := 0.0
+var _resumes := 0              # how many times in a row we've asked to carry on after the server lost count
+var _resume_wait := -1.0       # s until we ask again, or -1
 
 ## WATCHING THE NIGHT: the eyes and the sky (NookWatch), the sky drawn (NightWatchView, made the first time), and what's
 ## out tonight (OddNightDirector, via the world; a test swaps in its own).
@@ -161,6 +167,10 @@ func update(delta: float) -> void:
 	if _making != "":
 		_run_s += delta
 		_finish_wait = maxf(0.0, _finish_wait - delta)
+		if _resume_wait >= 0.0:
+			_resume_wait -= delta
+			if _resume_wait < 0.0:
+				send_work.call("start", _making)
 	if _watch != null and (_activity == "watch" or _watch.active()):
 		_watch_step(delta)
 	_acc += delta
@@ -276,6 +286,8 @@ func make(key: String) -> void:
 	_need_ms = _acts.seconds(NookActivities.decode(key)["kind"]) * 1000.0
 	_run_s = 0.0
 	_finish_wait = 0.0
+	_resumes = 0
+	_resume_wait = -1.0
 	_set_activity(key)
 	send_work.call("start", key)
 	_refresh_progress()
@@ -455,8 +467,7 @@ func _sky_walker(proj: ViewProjection) -> void:
 		_sky.show_walker(proj, null, 0.0, null, Rect2())
 		return
 	var sv := v as SleepwalkerView
-	var fr: Vector2 = sv._frame
-	_sky.show_walker(proj, st["pos"], 150.0, sv._sheet, Rect2(Vector2(fr.x * sv.frame(), 0), fr))
+	_sky.show_walker(proj, st["pos"], 150.0, sv.sheet(), sv.region())
 
 
 ## The world under the sky isn't drawn while the sky covers it all (it's back the moment the sky starts to go).
@@ -518,7 +529,7 @@ func _work_step() -> void:
 	var fx := _player.get_node_or_null("NookActivity") as NookActivityFx
 	if fx != null:
 		fx.progress = f
-	if f >= 1.0 and _finish_wait <= 0.0:
+	if f >= 1.0 and _finish_wait <= 0.0 and _resume_wait < 0.0:
 		_finish_wait = 4.0     # (asked again if no answer comes)
 		send_work.call("finish", _making)
 
@@ -560,22 +571,45 @@ func progress_view() -> NookProgressView:
 func _on_work(w: Dictionary) -> void:
 	if _acts == null:
 		return
-	var made_key := String(w.get("made_key", ""))
+	var made_key := _word(w, "made_key")
 	if made_key != "" and made_key == _making:
 		_making = ""
 		_refresh_progress()
 		_set_activity("")
 		var line := _acts.line(String(NookActivities.decode(made_key).get("kind", "knit")) + "_done")
+		if _word(w, "put_out") == made_key and _acts.line("made_out") != "":
+			line = _acts.line("made_out")
 		if line.contains("%s"):
 			line = line % _acts.label(made_key)
 		_host.show_hint(line)
 		_companion.delight_at(_player.position)
 		return
-	if _making != "" and String(w.get("on", "")) == _making:
+	if _making != "" and _word(w, "on") == _making:
 		_done_ms = float(w.get("done_ms", _done_ms))
 		_need_ms = maxf(1.0, float(w.get("need_ms", _need_ms)))
 		_run_s = 0.0
+		_resumes = 0
+		_resume_wait = -1.0
 		_refresh_progress()
+	elif _making != "":
+		_resume()
+
+
+## A piece's key in the server's word on our work, or "" (it says null for none).
+static func _word(w: Dictionary, field: String) -> String:
+	var v: Variant = w.get(field)
+	return v if v is String else ""
+
+
+## The server isn't counting our piece (we lost touch and came back, or it restarted): pick it up again from what it kept,
+## in a moment (it needs to hear where we are first). Whether we'll try.
+func _resume() -> bool:
+	if _settled == "" or _resumes >= RESUME_TRIES:
+		return false
+	if _resume_wait < 0.0:
+		_resumes += 1
+		_resume_wait = RESUME_EVERY
+	return true
 
 
 func _on_work_refused(reason: String, left_ms: int) -> void:
@@ -593,6 +627,8 @@ func _on_work_refused(reason: String, left_ms: int) -> void:
 		_done_ms = maxf(0.0, _need_ms - float(left_ms))
 		_run_s = 0.0
 		_finish_wait = 0.0
+		return
+	if reason in ["not_working", "away"] and _resume():
 		return
 	_making = ""
 	_refresh_progress()

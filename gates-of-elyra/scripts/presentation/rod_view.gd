@@ -166,6 +166,7 @@ func _process(delta: float) -> void:
 	# In your hand it's behind you while you face away; on your back it's behind you unless you face away
 	# (then your back, and the rod on it, faces us).
 	show_behind_parent = (pose == 1) == _in_hand()
+	self_modulate.a = 0.0 if _put_by() else 1.0
 	# Both hands up on the rod while the line is out (the holder's sheet's holding pose).
 	var parent := get_parent()
 	if parent is PlayerView:
@@ -186,6 +187,12 @@ func _pose_now() -> int:
 ## The rod comes off your back only to fish (and stays out while a catch comes up).
 func _in_hand() -> bool:
 	return _phase in ["cast", "wait", "bite", "caught"]
+
+
+## Sat or lying down with no line out, it's off your back and out of sight.
+func _put_by() -> bool:
+	var parent := get_parent()
+	return parent is PlayerView and (parent as PlayerView).hands_free() and not _in_hand()
 
 
 func _facing() -> Vector2:

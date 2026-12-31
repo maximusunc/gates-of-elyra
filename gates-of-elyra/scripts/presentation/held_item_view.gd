@@ -25,6 +25,9 @@ var tex: Texture2D
 var _move := ""
 var _t := -1.0                # 0 to 1 through a move; under 0 at rest
 var _was: Array = []
+var _out := 0.0               # s it stays out though they're sat down (it's put by, sitting, unless it's in use)
+
+const LINGER := 4.0
 
 
 ## Whether an item shows in the hand at all: it has a picture for it, or a view of its own.
@@ -47,6 +50,18 @@ static func make(k: String) -> HeldItemView:
 func play(kind: String) -> void:
 	_move = kind
 	_t = 0.0
+	keep_out()
+
+
+## It's being used: sat down, it's in the hand for a while longer (a drum between beats).
+func keep_out(seconds := LINGER) -> void:
+	_out = maxf(_out, seconds)
+
+
+## Sat down with nothing doing, it's put by.
+func put_by() -> bool:
+	var w := wearer()
+	return w != null and w.hands_free() and _out <= 0.0
 
 
 func is_moving() -> bool:
@@ -97,6 +112,7 @@ func angle() -> float:
 
 
 func _process(delta: float) -> void:
+	_out = maxf(0.0, _out - delta)
 	if _t >= 0.0:
 		_t += delta / float(TIMES.get(_move, 0.4))
 		if _t >= 1.0:
@@ -106,6 +122,7 @@ func _process(delta: float) -> void:
 	if w == null:
 		return
 	show_behind_parent = w.faces_away()
+	self_modulate.a = 0.0 if put_by() else 1.0
 	var now := [side(), hand()]
 	if now != _was:
 		_was = now

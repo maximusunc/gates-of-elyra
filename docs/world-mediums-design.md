@@ -40,6 +40,121 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## Dozewood: pillows (chosen 2026-12-28; a test view built)
+
+The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
+Both are the Hollow Fire to the world's own plan, from `gates-of-elyra/tools/softwood/`; pictures in `docs/worlds/shots/dozewood/`. One tree
+south-east of the fire is left out of both, because it hid a log.
+
+- **Felt, as stop-motion** (`sample_felt.jpg`, `sample_felt_close.jpg`, `sample_felt.mp4`): a sheet of wool with mossy shapes cut from others and sewn on in
+  blanket stitch, pompom trees, willows of hanging yarn, logs that are rolls of felt. People and animals are the game's own models covered in
+  wool, so outfits, hair and coats stay themselves. Things move in held steps, and the wool stirs a little from picture to picture.
+- **Pillows** (`sample_pillow.jpg`, `sample_pillow_close.jpg`): the ground is cushions thrown down any old how, plain, spotted, striped and shaggy; trees
+  are stacks of them, the fire is satin, its steam is stuffing, and feathers have got out. The creases are a real cloth simulation. People
+  and animals are pillow dolls, NOT the game's models.
+- **The owner chose pillows**, but not that ground: "with it being small pillows, it makes it very hard to tell what's ground vs everything else."
+  So the floor is now ONE thing: an enormous puffy **duvet**, dark and quiet, quilted in big squares, the fire on a lilac blanket of its own
+  (`sample_duvet.jpg`, `sample_duvet_close.jpg`). The rule it gives the whole world: the ground is one continuous cloth; anything
+  pillow-shaped and pale-edged is a thing. A deep fleece was tried too (`GROUND=fleece`) and only looked flat and dark.
+- **The test view, then the whole world** (2026-12-28). A corner to walk about in first; the owner's words after playing it: "I don't like the up and down
+  when walking, and I think the footprints are too quick to disappear. But I like the look and feel. Let's go ahead with implementing it in the world."
+  So nobody rides up and down the duvet, footprints last a minute and a half, and all of Dozewood is made of pillows. The plan of the world, every
+  prop's id and everything that can be done there are as they were.
+  - **Everything standing** is two pictures (`tools/softwood/stand.py`, `wood.py`): how it looks by moonlight, and which way each bit of it faces. Lamps,
+    fires and the cottages' doors are added as it's drawn (`assets/pillow_warm.gdshaderinc`), so a cushion is warm on the side toward the light, and one
+    material does for all of it. `Sewn` finds the pictures; the views (nooks, garden, moon-flowers, chimes, the Sleepwalker, the whale, ...) ask it.
+  - **The duvet** is one shader over a tile that repeats (`PillowGround`, `ground` render `"pillow"`). Two small maps are drawn once for the whole wood, not
+    each frame: the moon's shadows, and how much lamplight falls where (drawn again only when a light changes). Ponds are satin inside a rope hem.
+  - **People** are the game's own model, stuffed by a shader as their sheet is drawn (`PlayerStudio`'s `"pillow"`): every kind, hairstyle and garment works.
+  - **Animals** are sewn dolls, all five in every coat. Each kind has ONE undyed sheet (how it's lit, which way it faces, which of four cloths each
+    bit is), and `assets/pillow_actor.gdshader` dyes it as it's drawn (`data/pillow_pals.json` has each coat's cloths), so nineteen coats cost no more than
+    five. `tone.png` is the baker's own film curve, so they match what stands round them.
+  - **What a cottage hides:** its trunk's picture has only the near side, or it would hide you when you walk behind and the crown fades.
+  - **Still pixel art there:** the item icons, your companion's portrait, and what people carry in their hands.
+  - **Decided (2026-12-29):** chopping these trees gives feathers instead of wood (`Pillow Feather`; the spec's `felled`). Each bite lets a few
+    out, and a falling tree a whole drift of them (`TreeView.stuffing`, `tools/softwood/feather.py`). The old pixel art is deleted.
+  - **Decided (2026-12-29):** feathers make a **Feather Bed** for your house (`bed_feather`, the carpenter's: 24 feathers, 8 wood, 60 coins;
+    the weaver still buys spare ones for a coin). Pillow trees give **no nuts and no syrup** (`"shaking": false`, `"tapping": false`).
+  - **From playing it (2026-12-29):** everyone sat too low: each seat's `pose_lift` was set again by eye against the new art. What you carry is
+    put by while you sit or lie (every world: `PlayerView.hands_free`). Whittling, knitting and reading are soft pictures that move smoothly
+    (`hands@3x.png`, `NookActivityFx`), and the wood turns into the carving as you go.
+
+## Nocthollow: always aglow (built, the whole world)
+
+The owner on the rings below (2026-12-30): "This still seems a little too abrupt. I'm imagining something like a night in Pandora from Avatar." We took the
+feeling (a lush night jungle, softly lit by everything living in it) and nothing else: no plant, creature or name from the film. Tried first as a film, then as
+a stretch of shore to walk about in on a phone (60 fps), then built everywhere ("Yes, A is good. Let's go ahead with the whole world now."). Pictures:
+`world_*.jpg` in `docs/worlds/shots/nocthollow/`. The plan of the world is as it was: every tree, prop and creature stands where it stood, with the same ids.
+
+**What happens there** (settled; the owner: "I like the interaction now"):
+- **Everything alive has its own light,** and it comes and goes as slowly as breath. Nothing switches, and nothing leaves a trail.
+- **Whoever walks carries a pool of darkness:** all dark to 105 px round them, gone by 230. What lives in it puts its light out, and plants shut and sink as they
+  come near. Further off everything shines on. **Friends count too**, each with their own pool. Animals bring no dark; plants only shut right by them.
+- **Stop, and the pool closes in** over about five seconds, the light creeping back from outside. Round somebody long still it is brighter than anywhere, which is
+  how the world teaches its secret.
+- **Creatures** flinch, put their lights out and make off, and drift nearer to somebody who has long been still. Where they go is the server's (ambient pals: the
+  spec's `shy` block, `Server.AmbientPals`); how they look about it is each client's (`GlowCreature`).
+- **Touching a bloom** still sets it ablaze, in the dark too, and its neighbours answer.
+
+**How it's drawn:**
+- **The light:** `GlowCalm` (pure, tested) and its twin `assets/glow_light.gdshaderinc`, from where people are, so nothing is sent.
+- **Plants:** `GlowPlanting` (pure) works out what grows where as you come near, a 256 px square a frame, by region (the spec's `grows`); every strip of 11 px is one
+  drawing, so people walk among them (`GlowWood`). By somebody's feet, and just in front of them, plants stay low, so you can always be seen.
+- **Trees, growths, props and creatures** are pictures too: `things.png`, named in the spec's art block (`pictures`, a tree kind's `picture`).
+- **Everything has a shape:** beside each picture is one saying which way each bit of it faces, and `falls_on` lights it by whatever shines round it.
+- **Ground and lake:** `GlowGround` (`ground` render `"glow"`), which also keeps the map of how much light there is where; people and animals are lit by it.
+- **People, style A, "lit, not glowing"** (`assets/glow_actor.gdshader`): their own 3D model drawn with no shading ("aglow", `PlayerStudio`) and lit by what grows round
+  them, with clean colour, violet shade, a thin edge of the plants' light and moss over their feet. They are drawn finer than elsewhere, or they blurred beside the plants.
+  The styles tried and turned down are kept as text in `tools/nightlight/styles/` (`styles*_still.jpg`).
+- **Insects** a net catches are made of light there (`WingView.glowing`) and keep to the same rule.
+- **The way home** is an arch grown out of the ground (`tools/nightlight/portal.py`).
+- **Cost:** about the same script time a frame as Dozewood (3.6 ms on the test machine); about 125 drawings. A person's finer sheet
+  takes about 8 MB of graphics memory (yours 17), against 2 (5) elsewhere, so with more than eight others there they come from the smaller crowd sheets, 4 MB each
+  (the spec's `crowd.crowded`).
+
+**Making the pictures:** `gates-of-elyra/tools/nightlight/`: `night.py` (the first plants), `wild.py` (the rest of the world's), `life.py` (creatures), `pieces.py` with
+`pieces_list.py` (bakes them all), `pack.py` (lays out the sheets in `assets/sprites/glow/` and `data/nh_glow.json`). After packing again, run `tools/gen_cover.py`.
+
+**Tests:** `test_glow_calm`, `smoke_nocthollow` (run it with `--fixed-fps 60`), `smoke_nocthollow_living`; look with `tests/shot_nocthollow.gd`.
+
+**Still pixel art there:** item icons, your companion's portrait, what people carry, and whatever they plant or hang.
+
+## Nocthollow: the dark wakes where you touch it (a sample, NOT chosen: "a little too abrupt")
+
+Four ideas followed the long exposure: the deep sea on land (everything see-through), the dark that wakes where you touch it, creatures made only of
+dots, and a blacklight poster. The owner (2026-12-30): "I lean more towards 2 than 1", so this is the second. Pictures: `sample_wake.mp4` and
+`sample_wake_walking.jpg`, `_still.jpg`, `_moving_again.jpg` in `docs/worlds/shots/nocthollow/`, made by `gates-of-elyra/tools/nightlight/`
+(`night.py` the place, `life.py` who is in it, `wake.py` lights and plays it).
+
+- **Move:** the world is dark, with shapes enough to find your way. Every other step sends ONE ring out through the moss, like glowing plankton
+  disturbed: the blades it passes light and fade, and each plant it reaches lights whole, in its own colour, and holds it a moment longer. Nothing is
+  drawn behind anybody. Creatures near you put their lights out.
+- **Be still:** the rings stop, it goes quiet, and one after another the creatures light up and come closer, each lighting the ground round it.
+  Move again and those near you go dark. So the whole place teaches its secret.
+- **The five native creatures** are modelled here for the first time, in the shapes of their pixel sheets.
+- **Its camera is closer** than Nocthollow's today (about 1.35 times, what the Bazaar uses).
+- **To settle if it goes ahead:** how dark, how often a ring and how far, what twenty people's rings look like together, how friends' stillness counts
+  (it should be each player's own), and how it runs on a phone.
+
+## Nocthollow: a long exposure (a sample, NOT chosen; nothing in the world is changed)
+
+**What the owner said to it (2026-12-30):** "This didn't really land." It looks as if the player is moving really fast; the jellyfish would need trails
+too, and with everything trailing it would be messy and hard to navigate. So: **no trails there**. What to start from instead: it's dark, all the
+creatures are bioluminescent, and the secret is about movement (you find it by standing still). The rest of this section is the idea as it was tried.
+
+The owner picked Nocthollow next and was "interested by" this idea (2026-12-30). A sample of the shore of the Lumen Mere, by its bench:
+`sample_exposure.mp4`, `sample_walking.jpg`, `sample_still.jpg` and `sample_still_close.jpg` in `docs/worlds/shots/nocthollow/`, made by
+`gates-of-elyra/tools/nightlight/` (`night.py` renders the pieces, `expose.py` develops them).
+
+- **The idea:** a night photograph taken with the shutter held open. Nothing is lit except by what glows, and one number runs everything: how long the
+  shutter has been open.
+- **Walking, it is short:** the world is dim and grainy, you and your companion are clear, and your own colours are drawn out behind you.
+- **Standing still, it opens:** light fills the ground outward from you, whatever drifts draws longer threads, and the stars lying in the lake turn
+  into rings. It suits a world whose secret is standing still by the Mere (though today's secret takes 20 seconds, and the sample about 6).
+- **People and animals** are the game's own models, lit by coloured light.
+- **What would have been settled had it gone ahead:** how dark it is while you walk (most of the time), how long the streaks are, whether the picture opens at the pace
+  shown, and what a phone can carry (the streaks need the last picture kept and faded each frame, which no world does yet).
+
 ## The Vale: style samples (2026-12-26, NOT decided)
 
 Four samples of the same clearing (the Gateway, the lantern and its logs, the pond, you and a fox), for the owner to choose from.
@@ -383,6 +498,31 @@ from above; this is drawn live, at ground level, in sunlight. The owner asked fo
   triangles, where they used to add 200,000, and about 140 draw calls. `PlayerStudio`, which draws players' sheets for every other world, always
   uses the whole model (`mesh_lod_threshold` 0).
 - **Not known yet:** what a crowd there costs on a phone.
+
+## Lanternfold as a paper theatre: THE WHOLE WORLD, live (2026-12-28)
+
+The owner's idea: *everything is paper, the lantern is the only light source and shadows are cast from it.* Of the two trials (coloured
+paper, plain white paper) they chose **white**: only the lantern, the screen, the way home's light, lit windows and living things have a
+colour of their own; everything else is whatever colour the light is there, from cream by the lantern to violet at the edges.
+
+- **One lamp** (`assets/paper_lamp.gdshaderinc`, read by every material there): how its light goes with distance and what is left where
+  it doesn't reach (`ramp.png`), what stands in its way (`vis.png`), and what is cut in its drum (`drum.png`): birds, leaves, moons
+  and stars of light that turn slowly over everything and grow as they go. The small lamps don't shine: they are paper too.
+- **Real shadows** (`tools/paperart/cast.py`): every tree, post, house and tuft throws its own outline away from the lantern, traced ray
+  by ray beforehand: clear through cut-out windows, softer further off. They fall on the things behind too (`tiles.png`, a small picture
+  for each). The ring of trees the server plants round the world is in it (`lanternfold_border.json`). The lantern "hangs" higher for
+  things further away, or the far wood would be all dark.
+- **Whoever walks** throws one live (`PaperTheatre`, `assets/paper_shadow.gdshader`): the same shade as the others, never darkening one twice.
+  Toward the cliff they stop at its foot, where the screen's own shadows (the secret) take over. Nothing about the secret, the plays or
+  where anything stands has changed.
+- **Paper:** crumpled once and smoothed out, so facets catch the low light; sheets with white cut edges; trees are cards with one fold;
+  pools are cut down through two sheets to rows of cut waves that rock.
+- **People are paper puppets**, drawn from their own 3D model as flat pieces pinned at shoulder and hip (`PlayerStudio`'s `"paper"`
+  sheets). Animals have only sheets, so they are recut from those (`assets/paper_actor.gdshader`), with no pins.
+- Art: `tools/gen_lanternfold_paper.py`; how to re-cast the shadows when the layout or a picture changes: `tools/paperart/README.md`.
+- **No axe works here** (the owner: you fell a tree for wood to make paper, and these are paper already). It also keeps the baked
+  shadows true. Trees still give nuts to a picking pole and syrup to a pail: those are settings of their own (`"shaking"`, `"tapping"`).
+- `tools/gen_lanternfold.py` (the pixel art's) is still what makes the world's item icons and `data/lf_cutouts.json`.
 
 ## The Ruin as an old engraving: ONE VIEW, turned down by the owner
 

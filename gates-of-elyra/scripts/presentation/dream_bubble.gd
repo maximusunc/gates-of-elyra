@@ -9,7 +9,7 @@ extends Node2D
 ## It is a child of the companion, drawn above everything (absolute z), in the companion's local space:
 ## three small circles trail up from the head to the bubble, which bobs very slowly. Inside the bubble the
 ## picture sits under a soft sheen, with a few pale motes turning round the rim. Dream pictures are baked
-## little vignettes (tools/gen_dozewood.py), already hazed and round-edged, so they read as remembered.
+## little vignettes (tools/softwood/dreams.py), already hazed and round-edged, so they read as remembered.
 
 const BUBBLE_R := 27.0
 const BUBBLE_AT := Vector2(14.0, -78.0)
@@ -137,7 +137,7 @@ func _draw() -> void:
 	SoftGlow.draw(self, c, r * (1.7 + 0.4 * sh), Color(0.78, 0.82, 1.0, (0.22 + 0.16 * sh) * d), 1.0)
 	draw_circle(c, r, Color(0.96, 0.95, 1.0, 0.62 * d), true, -1.0, true)
 	if _picture != null:
-		var sz := _picture.get_size() * (r / BUBBLE_R)
+		var sz := _picture.get_size() * Sewn.scale_of(_picture) * (r / BUBBLE_R)
 		draw_picture(self, _picture, c, sz, Color(1, 1, 1, 0.92 * d))
 	# a pale sheen on the upper left, and the rim (moon-silver, doubled, when shared)
 	draw_arc(c, r - 1.0, PI * 1.05, PI * 1.55, 10, Color(1, 1, 1, 0.85 * d), 1.6, true)

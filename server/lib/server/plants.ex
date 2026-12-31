@@ -171,8 +171,8 @@ defmodule Server.Plants do
 
   # ── the picking pole ──
 
-  @doc "Whether this world's trees may be shaken: where the axe may fell, and a few more (the Vale)."
-  def shaking?(core), do: Harvest.chopping_allowed?(core) or world(core) in cfg("shake", "also_in")
+  @doc "Whether this world's trees may be shaken: on unless its spec says `\"shaking\": false`. The axe has its own (`Harvest`)."
+  def shaking?(core), do: is_map(core) and Map.get(core, "shaking", true) != false
 
   @doc "A tree that can be hooked: `{:ok, {x, y, kind}}` or `{:error, reason}`."
   def shakeable(core, i) do
@@ -195,12 +195,15 @@ defmodule Server.Plants do
 
   # ── tap and pail ──
 
+  @doc "Whether this world's trees may be tapped: on unless its spec says `\"tapping\": false`."
+  def tapping?(core), do: is_map(core) and Map.get(core, "tapping", true) != false
+
   @doc """
   A big old tree a pail can hang on: node `"t<i>"` (a large kind) or `"l<i>"` (a great tree among the landmarks).
   `{:ok, %{x, y, kind, gives}}` or `{:error, reason}`.
   """
   def tappable(core, node) when is_binary(node) do
-    with true <- (is_map(core) and world(core) not in cfg("tap", "worlds_off") and shaking?(core)) || {:error, :not_here},
+    with true <- tapping?(core) || {:error, :not_here},
          {x, y, kind} <- big_tree(core, node) || {:error, :no_tree} do
       {:ok, %{x: x, y: y, kind: kind, gives: if(kind in cfg("tap", "pines"), do: "resin", else: "syrup")}}
     end

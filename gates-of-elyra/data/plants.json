@@ -1,5 +1,5 @@
 {
-  "_comment": "The plant tools (shears, picking pole, tap and pail, watering can): what in each world they work on. The server has a copy, server/priv/plants.json; a test holds the two equal, so edit this one and copy it over. Numbers a player would feel are here; the items' own are in server/priv/items/plants.json (attrs).",
+  "_comment": "The plant tools (shears, picking pole, tap and pail, watering can): what in each world they work on. The server has a copy, server/priv/plants.json; a test holds the two equal, so edit this one and copy it over. Numbers a player would feel are here; the items' own are in server/priv/items/plants.json (attrs). Whether a world's trees may be shaken or tapped at all is in its own spec: 'shaking': false, 'tapping': false (as 'chopping': false is for the axe), each on unless it says so.",
   "shears": {
     "secs": 1.2,
     "reach": 36,
@@ -41,7 +41,6 @@
     "reach": 60,
     "regrow_s": 240,
     "daily": 100,
-    "also_in": ["vale"],
     "skip": ["vale_fern_a", "vale_fern_b", "vale_fern_c", "vale_grass_a", "vale_grass_b", "vale_grass_c", "vale_daisies",
       "vale_buttercups", "vale_campion", "vale_meadow_mix", "vale_foxglove", "vale_bluebells", "vale_bush_a", "vale_bush_b",
       "vale_bush_c", "vale_bush_berry", "vale_bush_bloom", "vale_mushrooms_red", "vale_mushrooms_tan", "vale_rock_a",
@@ -57,8 +56,7 @@
     "great": ["great_tree", "great_oak", "great_beech", "great_willow", "great_apple"],
     "kinds": ["vale_oak", "vale_beech", "vale_willow", "vale_fir", "great_oak", "cedar"],
     "kinds_in": { "drifthallow": ["pine", "oak"] },
-    "pines": ["pine", "vale_fir", "cedar", "dune_pine", "juniper"],
-    "worlds_off": ["thimblewick", "the-ruin", "farmeadow", "lingerlong", "ohmstead", "home", "bazaar"]
+    "pines": ["pine", "vale_fir", "cedar", "dune_pine", "juniper"]
   },
   "flowers": {
     "worlds_off": ["the-ruin"],

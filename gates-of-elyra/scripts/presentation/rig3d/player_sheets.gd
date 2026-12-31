@@ -31,7 +31,7 @@ static var _people := {}           # what BAKED_LIST says: a sheet's file -> its
 static var use_baked := true       # off while baking them
 
 var studio: PlayerStudio
-var _panel_studios := {}           # how fine -> PlayerStudio: they draw the finer stills, while there are any
+var _panel_studios := {}           # how fine -> PlayerStudio: they draw the finer stills, while there are any (and, as "3 full", a finer world's whole sheets)
 var _panel_rest := 0.0
 var _stills: Array = []            # [Sheet, shot] waiting, before anyone's sheets
 var _first: Array = []             # [Sheet, shot] waiting: everyone's standing pose
@@ -120,7 +120,7 @@ static func acquire(look: Dictionary, style := "", size := "others", first := fa
 	var key := "%s|%s|%s" % [size, style, _said(clean)]
 	var s: Sheet = _sheets.get(key)
 	if s == null:
-		s = _new_sheet(key, PlayerSheetPlan.of(size), style)
+		s = _new_sheet(key, PlayerSheetPlan.for_style(size, style), style)
 		if not (size == "people" and use_baked and _baked(s)):
 			_instance()._start(s, clean, style, first)
 	elif s.users == 0:
@@ -271,7 +271,7 @@ func _start(s: Sheet, look: Dictionary, style: String, first: bool) -> void:
 		else:
 			_stills.append([s, s.plan.shots[0]])
 		return
-	_open(s, studio)
+	_open(s, _studio_for(s))
 	var mine := []
 	for shot in s.plan.shots:
 		mine.append([s, shot])
@@ -288,13 +288,13 @@ func _open(s: Sheet, by: PlayerStudio) -> void:
 	var of: Array = s.get_meta("look")
 	s.remove_meta("look")
 	s._ink = by.ink(of[0], of[1])
-	s._vp = PlayerStudio._flat(s.plan.pixels() * (Vector2i(1, 2) if s._ink.lit else Vector2i.ONE))
+	s._vp = PlayerStudio._flat(s.plan.pixels() * (Vector2i(1, 2) if s._ink.two_halves() else Vector2i.ONE))
 	s._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE      # then never: shots are added to what's there
 	s._vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	s._vp.gui_disable_input = true
 	s._quad = by.new_quad(s._ink)
 	s._vp.add_child(s._quad)
-	if s._ink.lit:
+	if s._ink.two_halves():
 		s._turned = by.new_turned_quad()
 		s._vp.add_child(s._turned)
 	add_child(s._vp)
@@ -303,16 +303,18 @@ func _open(s: Sheet, by: PlayerStudio) -> void:
 	s._hands.fill(Vector2.INF)
 
 
-## Who draws this sheet: a finer still has a studio of its own, made when first asked for.
+## Who draws this sheet: a finer still has a studio of its own, made when first asked for, and so do the finer sheets of a world
+## that shows people more finely (PlayerSheetPlan.for_style).
 func _studio_for(s: Sheet) -> PlayerStudio:
 	if s.plan.density == PlayerSheetPlan.DENSITY:
 		return studio
-	if not _panel_studios.has(s.plan.density):
-		var made := PlayerStudio.new(1, s.plan.density)
-		_panel_studios[s.plan.density] = made
+	var which: Variant = s.plan.density if s.still else "%d full" % s.plan.density
+	if not _panel_studios.has(which):
+		var made := PlayerStudio.new(1 if s.still else PlayerStudio.PLACES, s.plan.density)
+		_panel_studios[which] = made
 		add_child(made)
 		move_child(made, 0)
-	return _panel_studios[s.plan.density]
+	return _panel_studios[which]
 
 
 func _process(delta: float) -> void:
@@ -330,7 +332,7 @@ func _process(delta: float) -> void:
 func _any_panel() -> bool:
 	_panel_rest = 0.0
 	for s: Sheet in _sheets.values():
-		if s.still and s.users > 0:
+		if (s.still and s.users > 0) or (not s.still and s.plan.density != PlayerSheetPlan.DENSITY and not s.whole()):
 			return true
 	return false
 

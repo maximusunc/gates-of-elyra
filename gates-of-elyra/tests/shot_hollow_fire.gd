@@ -8,7 +8,7 @@ extends SceneTree
 ## the wood's other seats), "hammock_empty" (standing beside an empty hammock: its front lip is hidden, so it is
 ## exactly the prop), "lamps" (the Lamp Round: one lamp lit warm, its neighbour still dim), "tea" (drowse-tea: you and a
 ## friend sipping by the fire, steam rising, saucers by the companions, the kettle singing), "kettle" (standing at
-## the kettle, Use offering Brew), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
+## the kettle, Use offering Brew), "pals" (every animal in every coat, by the landing), "herbs" (herbs growing by the landing), "garden" (the Night Garden beside the fire,
 ## its spots at every stage, standing by a free one with herbs so Use offers Plant), "garden_open" (every spot in
 ## flower, all five kinds, with a friend standing among them), "garden_empty" (the bed with nothing planted),
 ## "deep_night" (lying in a hammock at deep night), "moon_flower" (up again in the held night, standing by an open
@@ -33,7 +33,7 @@ extends SceneTree
 ## "nook_knit_sheet" (the knitting sheet), "nook_knitting" (you knitting), "nook_show_sheet" (the arrange sheet with
 ## things you've made to put on show), "nook_on_show" (three things on show by the door), "nook_whittle_sheet" (the
 ## whittling sheet), "nook_whittling" (you whittling; "_start" and "_nearly" for the progress bar just begun and nearly done, as for
-## "nook_knitting"), "nook_watch" (lying in your hammock watching the night: first
+## "nook_knitting"; "nook_whittling,0.8" films the hands, that far through), "nook_watch" (lying in your hammock watching the night: first
 ## person, looking up), "nook_watch_whale" (the lantern-whale swimming over),
 ## "nook_watch_sleepwalker" (the Sleepwalker passing over the treetops), "nook_watch_eyes" (a shot every sixth of a
 ## second through the eyes closing on the wood, opening on the sky with their first slow blink, and closing and opening
@@ -95,10 +95,17 @@ func _process(_delta: float) -> bool:
 	var t := _frames - _start
 	var stage := String(_stages[_at])
 	var hd = _world._hangout_dir
+	if OS.get_environment("ROD") != "":      # (ROD=1: everybody carries a rod)
+		for who: Node2D in [_world._player] + _world._presence_dir._remote_pairs.keys().map(func(p: String) -> Node2D: return _world._presence_dir.peer_avatar(p)):
+			if who != null and who.get_node_or_null("ShotRod") == null:
+				var rod := RodView.new()
+				rod.name = "ShotRod"
+				who.add_child(rod)
+				rod.set_held(true)
 	if stage == "fire":
 		hd.fire()._cfg["rise_seconds"] = 0.3
 		if t == 100:
-			hd.fire_view().tell(load("res://assets/sprites/dz_dream_three_stones.png"))
+			hd.fire_view().tell(load("res://assets/sprites/pillow/dream_three_stones@3x.png"))
 		if t == 145:
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-1"), "wave")
 			GestureFx.show_on(_world._presence_dir.peer_avatar("peer-2"), "hum")
@@ -130,6 +137,8 @@ func _process(_delta: float) -> bool:
 	if stage == "nook_read" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.open_book("lamp_round")
+	if stage.begins_with("nook_"):   # (there is no server here: when the connection gives up it forgets who we are)
+		root.get_node("/root/Net")._my_id = "me"
 	if stage.begins_with("nook_watch") and t == 40:
 		var ad = _world._nook_act_dir
 		ad._look()
@@ -187,10 +196,24 @@ func _process(_delta: float) -> bool:
 		ad._done_ms = 0.0 if stage.ends_with("_start") else (172000.0 if stage.ends_with("_nearly") else 100000.0)
 		ad._run_s = 0.0
 		ad._refresh_progress()
+	if (stage.begins_with("nook_whittling") or stage.begins_with("nook_knitting")) and stage.get_slice_count(",") > 1 and t >= 60 and t < 156:
+		# "nook_whittling,0.8": twelve moments of the hands at work, that far through the piece
+		var ad = _world._nook_act_dir
+		var fx: Node = _world._player.get_node_or_null("NookActivity")
+		var k := (t - 60) / 8
+		ad._done_ms = float(stage.get_slice(",", 1)) * 180000.0
+		ad._run_s = 0.0
+		if fx != null:
+			fx.progress = float(stage.get_slice(",", 1))
+			fx._age = k * (0.6 if stage.begins_with("nook_whittling") else 0.12)
+		if (t - 60) % 8 == 7:
+			_shot("%s_%02d" % [stage, k])
 	if stage == "nook_reading" and t == 40:
 		_world._nook_act_dir._look()
 		_world._nook_act_dir.start("read")
 		_world._nook_act_dir._set_activity("read:hollow_fire")
+	if stage == "nook_reading" and t > 60 and _world._player.get_node_or_null("NookActivity") != null:
+		_world._player.get_node("NookActivity")._turn = 0.36      # (a page half over)
 	if t == 162 and stage != "nook_watch_eyes":
 		_shot(stage)
 	if (t == 166 and stage != "nook_watch_eyes") or (stage == "nook_watch_eyes" and t == 550):
@@ -205,7 +228,7 @@ func _next() -> void:
 	_at += 1
 	_start = _frames
 	var seats: SeatLogic = PlayerView.seats
-	match String(_stages[_at]):
+	match String(_stages[_at]).get_slice(",", 0) if String(_stages[_at]).begins_with("nook_") else String(_stages[_at]):
 		"fire":
 			_sit_me("fire_log_se_a")
 			_peer_on(seats, "fire_log_n_a", 0)
@@ -231,8 +254,32 @@ func _next() -> void:
 				_world._player.stand_up()
 			_world._player.position = Vector2(620, 640)
 			_world._companion.position = Vector2(700, 660)
+		"pals":
+			_world._player.position = Vector2(60, 840)
+			_world._companion.position = Vector2(20, 960)
+			var i := 0
+			for kind: String in ["fox", "wolf", "cat", "rabbit", "bird"]:
+				for v in (3 if kind == "fox" else 4):
+					_peer_standing(Vector2(-90 + (i % 7) * 48, 800 + i / 7 * 46), 0, Vector2.DOWN)
+					var pair: Dictionary = _world._presence_dir._remote_pairs["peer-%d" % _peers]
+					_world._presence_dir._apply_remote_identity("peer-%d" % _peers, { "companion_form": { "species": kind, "variant": v } })
+					pair["player"].modulate.a = 0.0
+					i += 1
 		"toadstool":
 			_sit_me("landing_seat")
+		"gifts":   # what can be found: the Sleepwalker's gift, and a dream-lantern
+			var there := Vector2(-60, -880)
+			_world._player.position = there
+			_world._world_art.add_interactable(there + Vector2(-40, 10), Color.WHITE, "dz_sleeper_gift")
+			_world._world_art.add_interactable(there + Vector2(44, 6), Color(1.0, 0.9, 0.62), "dream_lantern")
+		_ when String(_stages[_at]).begins_with("at,"):   # stood at a spot: "at,-60,-900"
+			var xy := String(_stages[_at]).split_floats(",")
+			if _world._player.is_sitting():
+				_world._player.stand_up()
+			_world._player.position = Vector2(xy[1], xy[2])
+			_world._companion.position = Vector2(xy[1] + 40.0, xy[2] + 14.0)
+		_ when String(_stages[_at]).begins_with("felling,"):   # a tree being chopped, held `s` seconds after it went down ("felling,0": still being swung at)
+			_fell(float(String(_stages[_at]).get_slice(",", 1)))
 		"tea":
 			_sit_me("fire_log_sw_a")
 			_peer_on(seats, "fire_log_n_b", 1)
@@ -386,7 +433,7 @@ func _next() -> void:
 			var b := DreamBubble.new()
 			b.name = "ShotBubble"
 			_world._companion.add_child(b)
-			b.set_picture(load("res://assets/sprites/dz_dream_three_stones.png"))
+			b.set_picture(load("res://assets/sprites/pillow/dream_three_stones@3x.png"))
 			b.set_sleep(1.0)
 			b.set_dream(1.0)
 			_world._companion.set_resting(true)
@@ -544,6 +591,28 @@ func _next() -> void:
 				_world._player.stand_up()
 			_world._player.position = Vector2(150, 900)
 			_world._companion.position = Vector2(120, 915)
+
+
+## The standing tree nearest the landing, with you beside it and the axe out: it's kept at that moment while the picture is taken.
+func _fell(s: float) -> void:
+	if _world._player.is_sitting():
+		_world._player.stand_up()
+	var tree: TreeView = null
+	for i in 400:
+		var t: TreeView = _world._scenery.spec_tree(i)
+		if t != null and t.tex_scale < 1.0 and not t.is_great and (tree == null or t.position.distance_to(Vector2(0, 700)) < tree.position.distance_to(Vector2(0, 700))):
+			tree = t
+	_world._player.position = tree.position + Vector2(-26, 8)
+	_world._companion.position = tree.position + Vector2(-70, 20)
+	_world._harvest_dir.set_held(true)
+	process_frame.connect(func() -> void:
+		if s <= 0.0:
+			tree._shake_at = tree._time - 0.1
+			tree._bites = [tree._time - 0.2, tree._time - 0.7, tree._time - 1.2, tree._time - 1.7]
+		else:
+			tree.felled = true
+			tree._fell_at = tree._time - s
+		tree.queue_redraw())
 
 
 func _index(id: String) -> int:

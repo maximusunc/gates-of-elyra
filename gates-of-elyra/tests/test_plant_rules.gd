@@ -25,7 +25,9 @@ static func run_all() -> int:
 		PlantRules.cuttable(vale, 1).size() == 1,
 		PlantRules.shakeable(vale).size() == 1 and PlantRules.shakeable(vale)[0]["tree"] == 1,
 		PlantRules.tappable(vale).size() == 1,
-		PlantRules.shakeable({ "world_id": "home", "chopping": false, "trees": [[0, 0]] }).is_empty(),
+		_works(vale, "chopping") == [true, true],
+		_works(vale, "shaking") == [false, true],
+		_works(vale, "tapping") == [true, false],
 		PlantRules.cuttable({ "world_id": "the-ruin", "trees": [[0, 0, "vale_grass_a"]] }, 1).is_empty(),
 	]
 	for i in checks.size():
@@ -33,3 +35,12 @@ static func run_all() -> int:
 			printerr("plant rules check ", i)
 			fails += 1
 	return fails
+
+
+## With one of a world's three switches off: whether its trees can still be shaken, and tapped. (Each stands on its own; the axe
+## doesn't read the other two: HarvestDirector.)
+static func _works(core: Dictionary, off: String) -> Array:
+	var c := core.duplicate()
+	c.erase("chopping")
+	c[off] = false
+	return [not PlantRules.shakeable(c).is_empty(), not PlantRules.tappable(c).is_empty()]

@@ -173,8 +173,8 @@ func _fire_checks() -> void:
 	_check(hd.fire().warmth > 0.65 and hd.fire().warmth > w0, "two round it: the fire builds up (%.2f)" % hd.fire().warmth)
 	_check(_world._presence_dir.local_dream() == "crooked_arch", "our companion's dream is published")
 	_check(_world._presence_dir._local_identity().get("dream", "") == "crooked_arch", "in our identity, for friends")
-	_check(told.size() == 2 and told.any(func(p: String) -> bool: return p.ends_with("dz_dream_crooked_arch.png"))
-		and told.any(func(p: String) -> bool: return p.ends_with("dz_dream_three_stones.png")),
+	_check(told.size() == 2 and told.any(func(p: String) -> bool: return p.ends_with("dream_crooked_arch@3x.png"))
+		and told.any(func(p: String) -> bool: return p.ends_with("dream_three_stones@3x.png")),
 		"both dreams drift up in the smoke (%s)" % str(told))
 	_check(hd._said.has("dream"), "and the fire says so")
 

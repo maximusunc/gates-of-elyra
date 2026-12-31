@@ -8,7 +8,8 @@ extends Node
 ##     it (a chop that takes time, `Net.chop_ms()` > 0, is several swings, the crown shivering at each). The
 ##     server gives you the wood and tells everyone here the tree is down: it topples, and a stump stays until
 ##     it grows back (the server's regrow time). Not in the Vale or at home (`"chopping": false`), and only
-##     trees that are wood (not a fence picket, a crystal, a flower stalk; mirrors Server.Harvest's list).
+##     trees that are wood (not a fence picket, a crystal, a flower stalk; mirrors Server.Harvest's list). A world
+##     whose trees are made of something else names what they give (its spec's `felled`: Dozewood's feathers).
 ##   * **Pick up.** A stone or a piece of driftwood is examinable; examining it picks it up. It's gone for
 ##     everyone until it washes back.
 ##
@@ -28,6 +29,8 @@ const PICKUP_NAMES := { "stone": "a river stone", "driftwood": "a piece of drift
 const HERBS := ["drowsy_blossom", "moss_mint", "sleepbud"]
 ## What picking up the first herb of a visit adds (a world's `hangout.tea.lines.first_herb`), or "".
 var _herb_line := ""
+## What a felled tree gives here when it isn't wood (the spec's `felled`: { gives: an item's key, says: a cry }), or {}.
+var _felled: Dictionary = {}
 
 var _host: Node
 var _player: PlayerView
@@ -75,6 +78,7 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, scenery: Sc
 ## already down.
 func configure(data: Dictionary, interactables: Array) -> void:
 	_allowed = data.get("chopping", true) != false
+	_felled = data.get("felled", {})
 	_herb_line = String((((data.get("hangout", {}) as Dictionary).get("tea", {}) as Dictionary).get("lines", {}) as Dictionary).get("first_herb", ""))
 	_trees.clear()
 	var trees: Array = data.get("trees", [])
@@ -272,6 +276,8 @@ func _on_got(info: Dictionary) -> void:
 	_companion.delight_at(_player.position)
 	if key == "wood":
 		_host.show_hint("Timber! +%d wood (you have %d)." % [n, total])
+	elif not _felled.is_empty() and key == String(_felled.get("gives", "")):
+		_host.show_hint("%s +%d %s%s (you have %d)." % [String(_felled.get("says", "Timber!")), n, name, "" if n == 1 else "s", total])
 	elif key in HERBS:
 		var said := "You pick %s (you have %d)." % [String(PICKUP_NAMES[key]), total]
 		if _herb_line != "":
@@ -359,7 +365,10 @@ class PickupView extends Node2D:
 	func _ready() -> void:
 		var stem := "res://assets/sprites/pickup_" + kind
 		var suffix := HiArt.suffix(stem)
-		if suffix != "":
+		if Sewn.on() and ResourceLoader.exists(Sewn.ART + "herb_" + kind + "@3x.png"):
+			_pic = Sewn.named("herb_" + kind)
+			Sewn.light(self)
+		elif suffix != "":
 			_pic = load(stem + suffix)
 			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
@@ -395,12 +404,13 @@ class PickupView extends Node2D:
 		var up := Vector2(0, -_lift)
 		if has_meta("lit_body"):   # drawn from 3D, in a room painted by light: its shadow is the room's
 			return
-		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
-		var small := world_kind or kind in HERBS
-		draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not _pic is CanvasTexture:   # (on the duvet nothing has a round shadow)
+			draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
+			var small := world_kind or kind in HERBS
+			draw_circle(Vector2.ZERO, 6.0 if small else 9.0, Color(0, 0, 0, (0.10 if small else 0.16) * a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if _pic != null:   # drawn in the world's own medium (Underroot's pebbles)
-			var sz := _pic.get_size() * HiArt.scale_of(_pic.resource_path)
+			var sz := _pic.get_size() * Sewn.scale_of(_pic)
 			draw_texture_rect(_pic, Rect2(up + Vector2(-sz.x * 0.5, 3.0 - sz.y), sz), false, Color(1, 1, 1, a))
 		elif world_kind:
 			SoftGlow.draw(self, up + Vector2(0, -5), 13.0, Color(1.0, 0.96, 0.86, 0.14 * a), 0.8)

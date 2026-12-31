@@ -18,6 +18,7 @@
     {"id": 2170, "key": "bed_oak", "name": "Oak Bed", "category": "furniture", "color": [0.6, 0.42, 0.23], "desc": "Carved posts, and a quilt of green squares.", "stackable": true, "attrs": {"fits": "bed"}},
     {"id": 2171, "key": "bed_painted", "name": "Painted Bed", "category": "furniture", "color": [0.31, 0.63, 0.63], "desc": "Blue-green, with birds along the headboard.", "stackable": true, "attrs": {"fits": "bed"}},
     {"id": 2172, "key": "bed_canopy", "name": "Canopy Bed", "category": "furniture", "color": [0.54, 0.29, 0.48], "desc": "Four posts and a roof of its own.", "stackable": true, "attrs": {"fits": "bed"}},
+    {"id": 2234, "key": "bed_feather", "name": "Feather Bed", "category": "furniture", "color": [0.64, 0.56, 0.86], "desc": "So soft there is hardly any bed in it.", "stackable": true, "attrs": {"fits": "bed"}},
     {"id": 2173, "key": "couch_moss", "name": "Moss Couch", "category": "furniture", "color": [0.42, 0.54, 0.29], "desc": "You sink in and stay.", "stackable": true, "attrs": {"fits": "couch"}},
     {"id": 2174, "key": "armchairs_wing", "name": "Wing Chairs", "category": "furniture", "color": [0.75, 0.48, 0.23], "desc": "High backs, for serious reading.", "stackable": true, "attrs": {"fits": "armchairs"}},
     {"id": 2175, "key": "table_round", "name": "Round Table", "category": "furniture", "color": [0.66, 0.44, 0.25], "desc": "Nobody sits at the head.", "stackable": true, "attrs": {"fits": "table"}},

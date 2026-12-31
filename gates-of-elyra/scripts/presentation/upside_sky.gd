@@ -8,6 +8,7 @@ extends Node2D
 
 const REDRAW := 1.0 / 8.0
 
+var _seams: Array = []   # where a sewn wood's ponds run into each other, its cord rounds the corner off: rings that do the same
 var _ponds: Array = []   # [{ ring: PackedVector2Array, c: Vector2, r: float, stars: [Vector2, phase] }]
 var _deep := Color(0.10, 0.10, 0.30)
 var _pale := Color(0.46, 0.44, 0.78)
@@ -27,6 +28,7 @@ func setup(rings: Array, cfg: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 190
 	var biggest := 0.0
+	_seams = _rounded(rings) if Sewn.on() else []
 	for ring in rings:
 		var pts: PackedVector2Array = ring
 		if pts.size() < 3:
@@ -53,6 +55,28 @@ func setup(rings: Array, cfg: Dictionary) -> void:
 	queue_redraw()
 
 
+## The ponds that touch as one ring, its inner corners filled in.
+static func _rounded(rings: Array) -> Array:
+	var out: Array = rings.duplicate()
+	var i := 0
+	while i < out.size():
+		var j := i + 1
+		while j < out.size():
+			var both := Geometry2D.merge_polygons(out[i], out[j])
+			if both.size() == 1:
+				out[i] = both[0]
+				out.remove_at(j)
+				j = i + 1
+			else:
+				j += 1
+		i += 1
+	var closed: Array = []
+	for ring in out:
+		for big in Geometry2D.offset_polygon(ring, 26.0, Geometry2D.JOIN_ROUND):
+			closed.append_array(Geometry2D.offset_polygon(big, -26.0, Geometry2D.JOIN_ROUND).filter(func(r: PackedVector2Array) -> bool: return not Geometry2D.is_polygon_clockwise(r)))
+	return closed
+
+
 func pond_count() -> int:
 	return _ponds.size()
 
@@ -73,6 +97,8 @@ func _draw() -> void:
 		if cull and not vis.grow(float(pd["r"])).has_point(pd["c"]):
 			continue
 		SoftGlow.draw(self, pd["c"], float(pd["r"]) * 1.35, Color(_pale.r, _pale.g, _pale.b, 0.16 * _alpha), 0.8)
+	for ring in _seams:
+		draw_colored_polygon(ring, Color(_deep.r, _deep.g, _deep.b, 1.0))
 	for pd in _ponds:   # then the sky in the water
 		if cull and not vis.grow(float(pd["r"])).has_point(pd["c"]):
 			continue

@@ -35,6 +35,7 @@ var _frame_tint := Color(1, 1, 1)
 var _tex_scale := 1.0             # world px a texel ("@3x" art is drawn at a third)
 var _bare := false                 # its stones are drawn by something else (the Vale's): only the sparks are ours
 var _soft_light := true           # false ("halo": false): no soft halo, hot heart or square sparks; its light is drawn into the art
+var _front: DrawProxy = null       # its frame, when that is lit by something its light isn't (light_frame)
 var _time := 0.0
 var _phase := 0.0
 var _halo: DrawProxy
@@ -83,6 +84,23 @@ func setup(p_kind: String, p_color: Color, style: ArtStyle) -> void:
 	_halo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_halo.draw_fn = _draw_halo
 	add_child(_halo)
+
+
+## Draw the frame with a material of its own, in front of everything else here: a cut-paper world's is lit by its one lantern, and
+## what shines in the doorway shows through the holes cut in it.
+func light_frame(mat: Material) -> void:
+	_front = DrawProxy.new()
+	_front.texture_filter = texture_filter
+	_front.material = mat
+	_front.draw_fn = func(ci: CanvasItem) -> void:
+		var sz := _frame_tex.get_size() * _tex_scale
+		ci.draw_texture_rect(_frame_tex, Rect2(Vector2(-sz.x * 0.5, GROUND_Y - _anchor_y), sz), false, _frame_tint)
+	add_child(_front)
+	queue_redraw()
+
+
+func has_lit_frame() -> bool:
+	return _front != null
 
 
 func _ready() -> void:
@@ -156,7 +174,8 @@ func _draw() -> void:
 		var hb := _breathe(2.2)
 		if _soft_light:
 			draw_circle(_opening, 2.0 + 1.2 * hb, Color(1, 1, 1, 0.35 + 0.25 * hb))
-	draw_texture_rect(_frame_tex, Rect2(top_left, sz), false, _frame_tint)
+	if _front == null:
+		draw_texture_rect(_frame_tex, Rect2(top_left, sz), false, _frame_tint)
 	if _pop >= 0.0 and _pop < 1.0:
 		_draw_pop(c)
 	# the runes glow in the portal's colour, lifted toward white so they read as light on stone

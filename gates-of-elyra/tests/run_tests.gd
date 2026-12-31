@@ -19,6 +19,7 @@ func _init() -> void:
 	failures += TestCompanionGuide.run_all()
 	failures += TestTrailGuide.run_all()
 	failures += TestDreamGate.run_all()
+	failures += TestGlowCalm.run_all()
 	failures += TestListenGuide.run_all()
 	failures += TestEcho.run_all()
 	failures += TestFollowGuide.run_all()

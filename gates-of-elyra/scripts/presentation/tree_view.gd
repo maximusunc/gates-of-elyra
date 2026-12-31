@@ -21,6 +21,7 @@ var style: ArtStyle
 var tex: Texture2D = null
 var trunk_tex: Texture2D = null
 var canopy_tex: Texture2D = null
+var picture := ""          # one of its world's own pictures, for the world's own helper to dress it in (GlowWood)
 var wind_strength := 2.6
 var wind_speed := 1.15
 # How much of the wind this kind catches (a crystal spire is 0: it doesn't sway at all).
@@ -110,6 +111,13 @@ var _fell_at := -100.0      # when it began to topple (in _time)
 var _grow_at := -100.0      # when it began to grow back
 var _shake_at := -100.0     # an axe's last bite (while a chop takes time)
 var _fall_dir := 1.0
+## What's inside it, if it's a stuffed one (Dozewood's: a feather). A bite of the axe lets a few out, and felling it a whole drift of
+## them, in place of the puff of leaves.
+var stuffing: Texture2D = null
+const BITE_FEATHERS := 3
+const FELL_FEATHERS := 22
+const DRIFT_TIME := 2.6     # s a feather let out by a bite is in the air; the last ones of a felled tree take twice that
+var _bites: Array[float] = []   # when each bite still showing was taken (in _time)
 
 
 # The shears: a plant snipped short (only its foot left, the ends pale) until it grows back.
@@ -250,10 +258,19 @@ func regrow() -> void:
 ## An axe bites (while a chop takes several swings): a shiver through the crown.
 func shake() -> void:
 	_shake_at = _time
+	if stuffing != null:
+		_bites = _bites.filter(func(t: float) -> bool: return _time - t < DRIFT_TIME)
+		_bites.append(_time)
 	queue_redraw()
 
 
 func _draw() -> void:
+	_draw_tree()
+	if stuffing != null:
+		_draw_feathers()
+
+
+func _draw_tree() -> void:
 	if cut and (tex != null or canopy_tex != null):
 		_draw_cut()
 		return
@@ -271,7 +288,7 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, _fall_dir * 1.45 * k * k, Vector2.ONE)
 			_draw_normal()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		elif t < FALL_TIME + POOF_TIME:
+		elif t < FALL_TIME + POOF_TIME and stuffing == null:
 			_draw_poof((t - FALL_TIME) / POOF_TIME)
 		return
 	var g := _time - _grow_at
@@ -295,8 +312,9 @@ func _draw() -> void:
 ## What's left of a felled tree: a short trunk with its cut face up, rings and all.
 func _draw_stump() -> void:
 	if stump_tex != null:
-		var sz := stump_tex.get_size() * HiArt.scale_of(stump_tex.resource_path)
-		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, 6.0 - sz.y), sz), false)
+		var own := stump_tex is AtlasTexture          # (cut from the tree's own picture: GlowWood)
+		var sz := stump_tex.get_size() * (tex_scale if own else Sewn.scale_of(stump_tex))
+		draw_texture_rect(stump_tex, Rect2(Vector2(-sz.x * 0.5, (foot if own else 6.0) - sz.y), sz), false)
 		return
 	var bark := style.color("bark") if style != null else Color(0.42, 0.30, 0.20)
 	draw_set_transform(Vector2(0, 4), 0.0, Vector2(1.0, 0.42))
@@ -322,6 +340,44 @@ func _draw_poof(k: float) -> void:
 		var a := TAU * float(i) / 9.0 + phase
 		var r := 4.0 + 18.0 * k
 		draw_circle(base + Vector2(cos(a), sin(a) * 0.6) * r, 4.0 * (1.0 - k) + 1.0, Color(f.r, f.g, f.b, 1.0 - k))
+
+
+## Everything let out of a stuffed tree and still in the air: flung out, then down in slow swings from side to side, to lie a moment and fade.
+func _draw_feathers() -> void:
+	for at in _bites:
+		var t := _time - at
+		if t < DRIFT_TIME:
+			for i in BITE_FEATHERS:
+				_draw_feather(t, DRIFT_TIME, i + int(at * 10.0), Vector2(0, -26), 12.0, 14.0)
+	var t := _time - _fell_at - FALL_TIME * 0.8
+	if felled and t > 0.0 and t < DRIFT_TIME * 2.0:
+		for i in FELL_FEATHERS:
+			# along where it lies, from its foot to its crown
+			var along := (float(i) + 0.5) / FELL_FEATHERS
+			_draw_feather(t, DRIFT_TIME * (1.1 + 0.9 * _chance(i, 5)), i,
+				Vector2(_fall_dir * (4.0 + 58.0 * sqrt(along)), -4.0 - 18.0 * along * _chance(i, 9)), 30.0, 16.0 + 40.0 * _chance(i, 10))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## One feather, `t` s after it got out at `from`, of the `life` s it has: `wide` px it's flung to either side, `high` px up.
+func _draw_feather(t: float, life: float, i: int, from: Vector2, wide: float, high: float) -> void:
+	if t >= life:
+		return
+	var k := t / life
+	var out := 1.0 - pow(1.0 - k, 4.0)
+	var down := clampf(k * 1.25, 0.0, 1.0)      # (it has landed by four fifths of the way)
+	var ground := -7.0 + 22.0 * _chance(i, 3)
+	var swing := sin(t * (2.2 + _chance(i, 4)) + TAU * _chance(i, 2)) * (1.0 - down)
+	var at := Vector2(from.x + (_chance(i, 1) * 2.0 - 1.0) * wide * out + swing * 6.0,
+		lerpf(from.y, ground, down * down) - high * (0.5 + 0.5 * _chance(i, 6)) * sin(minf(k * 1.25, 1.0) * PI) * (1.0 - 0.4 * down))
+	var sz := stuffing.get_size() * Sewn.scale_of(stuffing) * (0.75 + 0.45 * _chance(i, 7))
+	draw_set_transform(at, TAU * _chance(i, 8) + swing * 0.7, Vector2.ONE)
+	draw_texture_rect(stuffing, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, minf(1.0, (1.0 - k) * 5.0)))
+
+
+## The same 0..1 for the same feather of the same tree, every time it's drawn.
+func _chance(i: int, what: int) -> float:
+	return fposmod(sin(float(i) * 12.9898 + float(what) * 78.233 + phase * 3.7) * 43758.5453, 1.0)
 
 
 func _draw_normal() -> void:
@@ -403,7 +459,7 @@ func _draw_sprite(canopy_sway: float, base_y: float) -> bool:
 		_blit(canopy_tex, canopy_sway, base_y, v)
 		return true
 	if tex != null:
-		_blit(tex, canopy_sway, base_y)
+		_blit(tex, canopy_sway, base_y, _veil if PerspectiveView.active == null else 1.0)
 		return true
 	return false
 

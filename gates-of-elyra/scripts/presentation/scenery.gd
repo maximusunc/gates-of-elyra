@@ -272,6 +272,7 @@ func _art_for(cache: Dictionary, style: ArtStyle, kind: String, fallback: String
 			"trunk": SpriteSlot.resolve(vc, "trunk"),
 			"canopy": SpriteSlot.resolve(vc, "canopy"),
 			"glow": WorldData.to_color(vc["glow"]) if vc.has("glow") else Color(0, 0, 0, 0),
+			"picture": String(vc.get("picture", "")),
 		})
 	# Perspective worlds: a kind drawn from several bearings ("angles": [paths, frame 0 = its front, then
 	# clockwise]), or a flat one foreshortened by the angle it's seen at ("card": true). See TreeView.facing.
@@ -309,6 +310,7 @@ func _spawn_tree(pos: Vector2, is_great: bool, art: Dictionary, style: ArtStyle,
 	tree.tex = v.get("tex")
 	tree.trunk_tex = v.get("trunk")
 	tree.canopy_tex = v.get("canopy")
+	tree.picture = v.get("picture", "")
 	tree.glow_color = v.get("glow", Color(0, 0, 0, 0))
 	tree.glow_radius = art["glow_radius"]
 	# Crisp pixel art when the 640x360 view is scaled up to the window. A glowing growth (Nocthollow's)
@@ -392,6 +394,10 @@ func add_understory(spots: Array, style: ArtStyle) -> void:
 		spr.centered = false
 		var sz := tex.get_size()
 		spr.offset = Vector2(-roundf(sz.x * 0.5), 5.0 / sc - sz.y)  # feet on the ground, like the trees
+		if Sewn.on() and prefix == Sewn.ART:
+			spr.texture = Sewn.pair(tex)
+			spr.offset.y = Sewn.foot(ty) / sc - sz.y
+			Sewn.light(spr)
 		spr.position = s["pos"]
 		spr.set_meta("understory", true)
 		add_child(spr)
@@ -416,6 +422,14 @@ func add_prop_fronts(props: Array, style: ArtStyle) -> Dictionary:
 	for it in props:
 		var ty := String(it.get("type", ""))
 		if not fronts.has(ty) or not it.has("position"):
+			continue
+		if Sewn.on():
+			var lip := Sewn.sprite(PillowGround.picture_of(cfg, "", ty, Vector2.ZERO) + "_front", WorldData.to_vec2(it["position"]), float(fronts[ty]))
+			lip.set_meta("understory", true)
+			lip.visible = false
+			add_child(lip)
+			lip.name = "Front_" + String(it.get("id", ty))
+			out[String(it.get("id", ty))] = lip
 			continue
 		if not texs.has(ty):
 			var path := prefix + ty + "_front.png"

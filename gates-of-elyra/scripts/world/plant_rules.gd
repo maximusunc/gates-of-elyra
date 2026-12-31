@@ -182,8 +182,14 @@ static func cuttable(core: Dictionary, day: int) -> Array:
 	return out
 
 
+## Whether a world lets its trees be shaken for what falls, and tapped for syrup: each on unless its spec says `"shaking": false` or
+## `"tapping": false`. Neither has anything to do with the axe (`"chopping"`, HarvestDirector).
 static func shaking(core: Dictionary) -> bool:
-	return core.get("chopping", true) != false or world_of(core) in (config()["shake"]["also_in"] as Array)
+	return core.get("shaking", true) != false
+
+
+static func tapping(core: Dictionary) -> bool:
+	return core.get("tapping", true) != false
 
 
 ## Every tree the picking pole can hook here: [{ tree: index, pos }].
@@ -205,7 +211,7 @@ static func shakeable(core: Dictionary) -> Array:
 static func tappable(core: Dictionary) -> Array:
 	var out: Array = []
 	var tap: Dictionary = config()["tap"]
-	if world_of(core) in (tap["worlds_off"] as Array) or not shaking(core):
+	if not tapping(core):
 		return out
 	var kinds: Array = (tap["kinds"] as Array) + ((tap["kinds_in"] as Dictionary).get(world_of(core), []) as Array)
 	var trees: Array = core.get("trees", [])

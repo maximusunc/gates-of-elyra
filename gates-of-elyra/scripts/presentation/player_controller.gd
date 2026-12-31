@@ -120,10 +120,18 @@ func set_sheet_size(size: String) -> void:
 		_send_for_sheet()
 
 
+## Have the sheet drawn in another style than the look's own: a world's (OtherworldLook).
+func set_sheet_style(style: String) -> void:
+	set_meta("sheet_style", style)
+	if not _look.is_empty():
+		_send_for_sheet()
+
+
 func _send_for_sheet() -> void:
 	_let_go(_coming)
 	# The local player's own sheet is built ahead of everyone else's.
-	_coming = PlayerSheets.acquire(_look, "", _size, _is_local)
+	# (a world of paper puppets has everyone's sheet drawn as one: OtherworldLook)
+	_coming = PlayerSheets.acquire(_look, String(get_meta("sheet_style", "")), _size, _is_local)
 	_coming.changed.connect(_refresh_avatar)
 	_refresh_avatar()
 
@@ -416,6 +424,12 @@ func _seat_lift() -> float:
 	if _seat < 0 or seats == null or _seat >= seats.size():
 		return 0.0
 	return float(seats.seat(_seat).get("pose_lift", 0.0))
+
+
+## Whether what they carry is put by out of sight: sat or lying down, a rod on the back, an axe or a lantern has nowhere
+## to go. (Something they're using comes out again: HeldItemView.keep_out, a line in the water.)
+func hands_free() -> bool:
+	return _seat >= 0
 
 
 func is_sitting() -> bool:

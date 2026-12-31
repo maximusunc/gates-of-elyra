@@ -6,7 +6,8 @@ extends SceneTree
 ## Stages: "bill" (tonight's part, a pale gap on the cliff, your companion in the right shape nearly on it), "played"
 ## (the part played: inked in, confetti falling), "kept" (shadows kept on the cliff: yours and your companion's, a friend's,
 ## one sinking back), "slide" (a paper whale's giant shadow sailing across), "meet" (you by the cliff, a friend by the
-## lantern, your shadows touching and a paper heart), "cart" (the puppeteer's cart with offcuts lying about).
+## lantern, your shadows touching and a paper heart), "cart" (the puppeteer's cart with offcuts lying about),
+## "bird" (the paper bird waiting on the door's threshold).
 
 const LF_ID := "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
 const LOOK := { "hair": "long", "top": "tee", "top_color": "#6f8a4a", "hair_color": "#e3cf9a", "skin": "#8a5a3c" }
@@ -140,6 +141,11 @@ func _next() -> void:
 		"cart":
 			var cart: Vector2 = WorldData.to_vec2(_spec["props"].filter(func(p): return p["id"] == "puppeteer_cart")[0]["position"])
 			_stand(cart + Vector2(30, 34), cart + Vector2(56, 40))
+
+
+		"bird":
+			_stand(Vector2(150, -905), Vector2(100, -900))
+			_world._secret_dir._reveal("")
 
 
 func _peer_at(at: Vector2) -> void:

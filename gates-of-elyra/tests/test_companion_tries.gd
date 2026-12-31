@@ -249,6 +249,9 @@ static func test_the_table_of_trees() -> void:
 				art = style.entity(kinds[kind])
 			for v in art.get("variants", [{}]):
 				var one := ArtStyle.deep_merge(art, v)
+				if one.has("picture"):          # (one of Nocthollow's own: GlowWood)
+					said.append(kind + String(one["picture"]) + FileAccess.get_md5("res://assets/sprites/glow/things.png"))
+					continue
 				for key in ["trunk", "canopy"] if one.has("trunk") and one.has("canopy") else ["sprite"]:
 					if one.has(key) and FileAccess.file_exists(String(one[key])):
 						said.append(kind + FileAccess.get_md5(String(one[key])))

@@ -801,7 +801,7 @@ defmodule Server.WorldChannel do
   # carry on with) piece `key` (one the spec's lists can make), "stop" (whatever is running; its time kept), or "finish"
   # it, which is honoured only once its time is in (the server's own clock, give or take a few seconds). Starting and
   # finishing need our own nook, standing (sitting) in it. We get `nook_work` (made, wip, what's running and how far:
-  # `made_key` on a finish), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
+  # `made_key` on a finish, and `put_out` if it went on show by the door, when everyone gets `nooks` too), or `nook_work_refused` ("no_crafts", "no_nook", "away", "too_soon", "bad", "not_working",
   # or "not_yet" with `left_ms`).
   def handle_in("nook_work", %{"act" => act} = payload, socket) when act in ["start", "stop", "finish"] do
     %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
@@ -821,6 +821,8 @@ defmodule Server.WorldChannel do
 
     case result do
       {:ok, view} ->
+        {claim, view} = Map.pop(view, :claim)
+        if claim, do: broadcast!(socket, "nooks", %{full: false, nooks: [claim], freed: []})
         push(socket, "nook_work", view)
         {:noreply, socket}
 
@@ -1575,7 +1577,8 @@ defmodule Server.WorldChannel do
   # Chop down tree `index` of this world's spec. Honoured only with an axe in our inventory, in a world that
   # allows chopping, for a tree that's wood, within reach, and still standing (and, while chops take time,
   # long enough after `chop_start`). The tree is down for everyone (`harvested`, broadcast) until it grows
-  # back; we get the wood (`harvest_got`, then the fresh `inventory`), or `harvest_refused` with a reason.
+  # back; we get the wood, or what this world's trees are made of (`Server.Harvest.felled_item/1`), as
+  # `harvest_got`, then the fresh `inventory`; or `harvest_refused` with a reason.
   def handle_in("chop", %{"tree" => index}, socket) when is_integer(index) do
     %{user_id: user_id, world_id: world_id, definition: definition} = socket.assigns
     core = get_in(definition.spec, ["core"]) || %{}
@@ -1592,9 +1595,10 @@ defmodule Server.WorldChannel do
                {:error, :not_yet},
            :ok <- Server.Harvest.take(world_id, node, Server.Harvest.tree_regrow_ms()) do
         n = Server.Harvest.wood_for(user_id)
+        item = Server.Harvest.felled_item(core)
 
         {:ok, _} =
-          Economy.grant_stack(user_id, Server.Harvest.wood_id(), n,
+          Economy.grant_stack(user_id, item, n,
             txn_type: "gather",
             context: %{"source" => "tree"}
           )
@@ -1605,7 +1609,7 @@ defmodule Server.WorldChannel do
           by: user_id
         })
 
-        {:ok, Server.Harvest.wood_id(), n}
+        {:ok, item, n}
       end
 
     harvest_answer(socket, node, result)
