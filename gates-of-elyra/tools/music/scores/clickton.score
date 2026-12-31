@@ -1,35 +1,159 @@
-# Clickton: a small city made entirely of colourful bricks. Tidy, toy-like and cheerful, kept small.
-# C major, 100 bpm. A toy piano tune, little off-beat chords, a soft walking bass.
+# Clickton: a toy city going about its day. A jaunty stride piano, a size too small, and a band made of plastic like everything
+# else here: a melodica, a rubber band for a bass, a chopped plastic ukulele, a toy piano that clanks, and well in front of them
+# all a drum kit of bricks. The clicks lock together as bricks do: whatever one leaves out another fills.
+# It is BUILT, like the model on the Lot: one click and one note, then a part snaps on every few bars (the tune itself is put
+# together a note at a time, each one already in its place) until the whole street is playing. The second strain is the traffic: a
+# melodica ambling along and a toy car that beeps at it. A trio in F for the fountain square; the tub of bricks tipped out in
+# the road; the street once more; then it comes neatly apart again to one click, which is where it starts.
+# Close and dry: it is all on a table top in front of you.
 
 title Clickton
-tempo 100
+tempo 126
 beats 4
 steps 2
 seed  71
+swing 0.57
+human 0.006
+room  dry rt=0.28 wet=0.28
+master width=0.75
 
-voice pad    kind=pad       octave=4  gain=0.32  reverb=0.5
-voice bass   kind=bass      octave=2  gain=0.30  reverb=0.15
-voice plink  kind=toypiano  octave=4  gain=0.18  pan=-0.3 reverb=0.4
-voice toy    kind=toypiano  octave=5  gain=0.30  pan=0.15 reverb=0.45
+voice rh    kind=toyupright           level=-17   pan=0.1  reverb=0.25
+voice bs    kind=toyupright           level=-22   pan=-0.15  reverb=0.15 ring=1.3
+voice pah   kind=toyupright           level=-26   pan=-0.08  reverb=0.2  ring=0.7
+voice band  kind=band                 level=-19   pan=0.0   reverb=0.15
+voice uke   kind=ukechop              level=-24   pan=-0.4  reverb=0.3
+voice beep  kind=beeper               level=-22   pan=0.55  reverb=0.3
+voice mel   kind=melodica             level=-19   pan=0.32  reverb=0.3
+voice rod   kind=rods                 level=-20   pan=0.3   reverb=0.35
+# the brick kit: a big one, a middling one, a small one (hardly ever two at once), the snap, the baseplate, the tub
+voice big   kind=brick  note=55.5     level=-22   pan=-0.45  reverb=0.4
+voice mid   kind=brick  note=61.5     level=-23   pan=0.25  reverb=0.4
+voice small kind=brick  note=68.5     level=-24   pan=0.6  reverb=0.4
+voice snap  kind=snap   note=60.5     level=-21   pan=0.0  reverb=0.4
+voice plate kind=plate  note=60.5     level=-23   pan=0.0  reverb=0.15
+voice tub   kind=tub    note=60.5     level=-28   pan=-0.5  reverb=0.4
+voice tip   kind=tub    pour=1 thick=75 level=-22 pan=-0.1  reverb=0.5
 
-[intro]
-chords | C | Am | F | G |
-pad    | * - - - - - - - |
-bass   | 1 . . . 3 . . . |
-plink  | . . 1 . . . 3 . |
+# ---- one brick, one note
+[one]
+chords | C | C/E A7 | D7 | G7 |
+rh     | G4 . . . . . . . | A4 . . . . . . . | A4 . . . . . . . | G4 . . . . . . . |
+big    | x . . . . . . . | x . . . . . . . | x . . . . . x . | x . . . . . . . |
+snap   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . x . |
 
+# ---- a second note beside it, and something to stand on
+[two]
+chords | C | C/E A7 | D7 | G7 |
+rh     | G4 E5 . . . . . . | A4 E5 . . . . . . | A4 F#5 . . . . . . | B4 D5 . . . . . . |
+band   | C3 . . . G2 . . . | E3 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . B2 . . . |
+big    | x . . x . . x . |
+mid    | . . . . . . . . | . . . . x . . x | . x . . x . . x | . x . . x . . . |
+snap   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . x . |
+
+# ---- a third, chords on the off-beats, all three bricks
+[three]
+chords | C | C/E A7 | D7 | G7 |
+rh     | G4 E5 . G5! . . . . | A4 E5 . G5! . . . . | A4 F#5 . A5! . . . . | G5 - - F5! . . . . |
+pah    | . . G3+C4+E4 . . . G3+C4+E4 . | . . G3+C4+E4 . . . G3+C#4+E4 . | . . F#3+A3+C4 . . . F#3+C4+D4 . | . . F3+B3+D4 . . . F3+B3+D4 . |
+band   | C3 . . . G2 . . . | E3 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . A2 . B2 . |
+big    | x . . x . . x . |
+mid    | . x . . x . . x |
+small  | . . x . . x . . |
+plate  | . . . . . . . . | . . . . . . . . | x . . . x . . . | x . . . x . . . |
+tub    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . x - - - |
+snap   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . x . |
+
+# ---- the street, all of it; halfway, the melodica comes in underneath
 [a]
-chords | C | Am | F | G | C | Am | Dm7 | G |
-pad    | * - - - - - - - |
-bass   | 1 . . . 3 . . . |
-plink  | . . 1 . . . 3 . |
-toy    | E5 - G5 - C6 - G5 - | A5 - - - E5 - - - | F5 - A5 - C6 - A5 - | G5 - - - - - . . | E5 - G5 - C6 - D6 - | C6 - A5 - E5 - - - | F5 - - A5 - - D5 - | G5 - - - B4 - . . |
+level  | mel=-3 band=-4
+chords | C | C/E A7 | D7 | G7 | F F#dim7 | C/G A7 | D7 G7 | C |
+rh     | G4 E5 . G5! . E5 C5 . | A4 E5 . G5! . E5 C#5 . | A4 F#5 . A5! . F#5 D5 . | G5 - - F5! - D5 B4 . | A4 C5 . A4+F5! . F#5 A5 . | E5+C6 - - G5! . E5 C#5 . | D5 F#5 . A5! . F5 B4 . | C5 - - . . . . . |
+pah    | . . G3+C4+E4 . . . G3+C4+E4 . | . . G3+C4+E4 . . . G3+C#4+E4 . | . . F#3+A3+C4 . . . F#3+C4+D4 . | . . F3+B3+D4 . . . F3+B3+D4 . | . . A3+C4+F4 . . . A3+C4+Eb4 . | . . G3+C4+E4 . . . G3+C#4+E4 . | . . F#3+C4+D4 . . . F3+B3+D4 . | . . E3+G3+C4 . . . . . |
+bs     | C3 . . . G2 . . . | E3 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . D3 . E3 . | F3 . . . F#3 . . . | G3 . . . A2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 . |
+band   | C3 . . . G2 . . . | E3 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . D3 . E3 . | F3 . . . F#3 . . . | G3 . . . A2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 . |
+mel    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . B3 - | C4 - - . Eb4 - - . | E4 - - - C#4 - - - | C4 - - . B3 - - . | E4 . G4 . C4 . . . |
+rod    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . E6 G6 C7? |
+big    | x . . x . . x . | % | % | x . . . . . x . | x . . . x . . . | x . . . . x . . | x . . . x . . . | x . . x . . . . |
+mid    | . x . . x . . x | % | % | . x . . x . . . | . x . . . x . . | . . x x . . x . | . x . . . x . . | . x . . x . . . |
+small  | . . x . . x . . | % | % | . . . x . x . x | . . . x . . . x | . . . . x . . x | . . . x . . . x | . . x . . . . . |
+snap   | . . . . . . . . | % | % | % | % | % | % | . . . . . . x . |
+plate  | x . . . x . . . |
 
-[b]
-chords | F | G | Em | Am | F | G | C | C |
-pad    | * - - - - - - - |
-bass   | 1 . . . 3 . . . |
-plink  | . . 1 . . . 3 . |
-toy    | A5 - - G5 F5 - - - | G5 - - F5 E5 - D5 - | E5 - - D5 B4 - - - | C5 - - - A4 - - - | F5 - - E5 D5 - - - | D5 - - E5 F5 - G5 - | E5 - - - C5 - - - | . . . . . . . . |
+# ---- the traffic: the melodica ambles down the lane and is beeped at; then the toy piano crosses on tiptoe, to the street
+# tune's own rhythm, over nothing but the bass and the bricks
+[lane]
+level  | big=-2 mid=-2 small=-3
+chords | Am | E7 | Am | C7 | F | C/E | D7 | G7 | F F#dim7 | C/G A7 | D7 G7 | C C7 |
+mel    | A4 . C5 . E5 - - . | D5 . B4 . G#4 - . . | A4 . C5 . E5 . A5 . | G5 - - E5! - C5 . . | A4 . C5 . F5 - - E5 | E5 . C5 . G4 - . . | F#4 . A4 . C5 . D5 . | B4 - - G4! - . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+beep   | . . . . . . . . | . . . . . . D5+E5 D5+E5? | . . . . . . . . | . . . . . . Bb4+C5 Bb4+C5? | . . . . . . . . | . . . . . . C5+D5 C5+D5? | . . . . . . . . | . . . . . F5+G5 . F5+G5? | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+rh     | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . G4? A4? Bb4? |
+rod    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | A4 C5 . F5! . Eb5 C5 . | E5 . . G5! . E5 C#5 . | D5 F#5 . C5! . B4 F5 . | E5 . . . . . . . |
+band   | A2 . . . E3 . . . | E3 . . . B2 . . . | A2 . . . C3 . . . | E3 . . . C3 . . . | F3 . . . C3 . . . | E3 . . . C3 . . . | D3 . . . A2 . . . | G2 . . . G2 . B2 . | F3 . . . F#3 . . . | G3 . . . A2 . . . | D3 . . . G2 . . . | C3 . G2 . C3 . . . |
+uke    | . . C4+E4+A4 . . . C4+E4+A4 . | . . B3+D4+G#4 . . . . . | . . C4+E4+A4 . . . C4+E4+A4 . | . . Bb3+E4+G4 . . . . . | . . A3+C4+F4 . . . A3+C4+F4 . | . . C4+E4+G4 . . . . . | . . A3+C4+F#4 . . . A3+C4+F#4 . | . . B3+F4+G4 . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+big    | x . . . . . . . | x . . x . . . . | x . . . . . . . | x . . x . . . . | x . . . . . . . | x . . x . . . . | x . . . . . . . | x . . x . . . . | x . . . x . . . | % | % | x . . . . . . . |
+mid    | . . . x . . . . | . . . . . . . . | . . . x . . . . | . . . . . . . . | . . . x . . . . | . . . . . . . . | . . . x . . . . | . . . . . . . . | . . . . . . . . | % | % | . x . . . . . . |
+small  | . . . . . . x . | . x . . . . . . | . . . . . . x . | . x . . . . . . | . . . . . . x . | . x . . . . . . | . . . . . . x . | . x . . . . . . | . . x . . . x x | % | % | . . x . . . . . |
+tub    | . . . . . . . . | . . x - . . x - | . . . . . . . . | . . x - . . x - | . . . . . . . . | . . x - . . x - | . . . . . . . . | . . x - . . x - | . . . . . . . . | % | % | . . . . . . . . |
+snap   | . . . . . . . . | % | % | % | % | % | % | % | % | % | % | . . . . x . . . |
+plate  | x . . . x . . . | % | % | % | % | % | % | % | . . . . . . . . | % | % | % |
 
-play intro a b a b
+# ---- the fountain square: the toy piano up high, and hardly a brick
+[t1]
+level  | rod=4 rh=-4 band=-3 small=-6
+chords | F | D7 | Gm | Gm | C7 | C7 | F | F C7 |
+rod    | C6 - - A6 - - G6 - | F#6 - - - - - D6 - | Bb5 - - G6 - - F6 - | D6 - - - - - . . | E6 - - G6 - - Bb6 - | A6 - G6 - E6 - C6 - | A6 - - G6 - - F6 - | C6 - - - - - . . |
+rh     | C5? - - A5? - - G5? - | F#5? - - - - - D5? - | Bb4? - - G5? - - F5? - | D5? - - - - - . . | E5? - - G5? - - Bb5? - | A5? - G5? - E5? - C5? - | A5? - - G5? - - F5? - | C5? - - - - - . . |
+band   | F2+F3 . . . A3 . . . | D3 . . . F#3 . . . | G2+G3 . . . D3 . . . | G3 . . . Bb3 . . . | C3 . . . G3 . . . | E3 . . . G3 . . . | F3 . . . A3 . . . | F3 . . . G3 . . . |
+uke    | . . A3+C4+F4 . . . A3+C4+F4 . | . . A3+C4+F#4 . . . A3+C4+F#4 . | . . Bb3+D4+G4 . . . Bb3+D4+G4 . | . . Bb3+D4+G4 . . . Bb3+D4+G4 . | . . Bb3+E4+G4 . . . Bb3+E4+G4 . | . . Bb3+E4+G4 . . . Bb3+E4+G4 . | . . A3+C4+F4 . . . A3+C4+F4 . | . . A3+C4+F4 . . . Bb3+E4+G4 . |
+small  | . . x . . . x . | % | % | . . x . . x . . | . . x . . . x . | % | % | . . x . x . . x |
+
+[t2]
+level  | rh=-1 mel=-5 band=-1 big=-6 mid=-5 small=-5 plate=-2
+chords | F | F7 | Bb | Bdim7 | F/C | D7 | Gm7 C7 | F |
+rh     | A4+C5 - - F5+A5! - - E5+G5 - | C5+F5 - - - - - Eb5 - | Bb4+D5 - - F5+Bb5! - - F5+A5 - | D5+Ab5 - - - - - F5 - | F5+A5 - - A5+C6! - - F5+A5 - | F#5 - - A5! - - D5 - | Bb4+G5 - - Bb5! - A5 G5 E5 | A4+F5 - - - . . . . |
+rod    | . . . . . . . . | . . . . . . . C7 | . . . . . . . . | . . . . . . . Ab6 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . C6 F6 A6 |
+mel    | F3 - - - A3 - - - | A3 - - - C4 - - - | D4 - - - Bb3 - - - | B3 - - - D4 - - - | C4 - - - - - - - | C4 - - - A3 - - - | Bb3 - - - Bb3 - - - | A3 . C4 . F4 . . . |
+band   | F3 . . . C3 . . . | F3 . . . A2 . . . | Bb2 . . . F3 . . . | B2 . . . Ab3 . . . | C3 . . . A3 . . . | D3 . . . F#3 . . . | G2 . . . C3 . . . | F3 . . . F2+F3 . . . |
+uke    | . . A3+C4+F4 . . . A3+C4+F4 . | . . A3+Eb4+F4 . . . A3+Eb4+F4 . | . . Bb3+D4+F4 . . . Bb3+D4+F4 . | . . Ab3+D4+F4 . . . Ab3+D4+F4 . | . . A3+C4+F4 . . . A3+C4+F4 . | . . A3+C4+F#4 . . . A3+C4+F#4 . | . . Bb3+D4+F4 . . . Bb3+E4+G4 . | . . A3+C4+F4 . . . . . |
+big    | x . . . x . . . |
+mid    | . . . . . . . . | . . . x . . x . | . . . . . . . . | . . . x . . x . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+small  | . . x . . . x . |
+plate  | x . . . x . . . |
+
+# ---- somebody tips the tub out in the road; everyone waits while it is picked up and clicked together again, each brick on the
+# stack a little smaller than the last (the spill is in the kit)
+[bricks]
+chords | G7 | G7 | D7 | G7 |
+big    | . . . . . . . . | F3 . . G3 . . A3 . | G3 . . A3 . . C4 . | x . . x . . x . |
+mid    | . . . . . . . . | . . . . . . . . | . C#4 . . D4 . . . | . x . . x . . x |
+small  | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . x . . x . . |
+bs     | . . . . . . . . | . . . . . . . . | . . . . . . . . | G2 . . . A2 . B2 . |
+rh     | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . B4? A4? . |
+snap   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . x . |
+
+# ---- the street once more, with the turning it didn't take before
+[last]
+level  | mel=-3 band=-4 mid=-1
+chords | C | E7 Am | D7 | G7 | F F#dim7 | C/G A7 | D7 G7 | C |
+rh     | G4 E5 . E5+G5! . E5 C5 . | G#4 E5 . G#5+B5! - A5 E5 . | A5 . F#5 C5+A5! . F#5 D5 . | G5 - - F5! - D5 B4 . | A4 C5 . A4+F5! . F#5 A5 . | E5+C6 - - G5! . E5 C#5 . | D5 F#5 . A5! . F5 B4 . | C5 - - . . . . . |
+pah    | . . G3+C4+E4 . . . G3+C4+E4 . | . . G#3+B3+D4 . . . A3+C4+E4 . | . . F#3+A3+C4 . . . F#3+C4+D4 . | . . F3+B3+D4 . . . F3+B3+D4 . | . . A3+C4+F4 . . . A3+C4+Eb4 . | . . G3+C4+E4 . . . G3+C#4+E4 . | . . F#3+C4+D4 . . . F3+B3+D4 . | . . E3+G3+C4 . . . . . |
+bs     | C3 . . . G2 . . . | G#2 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . D3 . E3 . | F3 . . . F#3 . . . | G3 . . . A2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 . |
+band   | C3 . . . G2 . . . | G#2 . . . A2 . . . | D3 . . . A2 . . . | G2 . . . D3 . E3 . | F3 . . . F#3 . . . | G3 . . . A2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 . |
+mel    | . . . . G3 - A3 - | B3 - - - C4 - - - | D4 - - - C4 - - - | B3 - - . . . B3 - | C4 - - . Eb4 - - . | E4 - - - C#4 - - - | C4 - - . B3 - - . | E4 . G4 . C4 . . . |
+rod    | . . . . . . G6 . | . . . . . . A6 . | . . . . . . F#6 . | . . . . . . . G6 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . G6 E6 C6? |
+big    | x . . . . x . . | % | % | x . . . . . x . | x . . . x . . . | x . . . . x . . | x . . . x . . . | x . . x . . x . |
+mid    | . . x x . . x . | % | % | . x . . x . . . | . x . . . x . . | . . x x . . x . | . x . . . x . . | . x . . x . . x |
+small  | . . . . x . . x | % | % | . . . x . x . x | . . . x . . . x | . . . . x . . x | . . . x . . . x | . . x . . x . . |
+plate  | x . . . x . . . |
+
+# ---- and it comes apart: off with the chords, the third note, the second, and one brick is left (the first)
+[off]
+chords | C | G7 | C | G7 |
+rh     | G4 E5 . G5! . . . . | G5 - - F5! . . . . | G4 E5 . . . . . . | B4 D5 . . . . . . |
+band   | C3 . . . G2 . . . | G2 . . . B2 . . . | C3 . . . G2 . . . | G2 . . . . . . . |
+uke    | . . C4+E4+G4 . . . C4+E4+G4 . | . . B3+F4+G4 . . . . . | . . . . . . . . | . . . . . . . . |
+big    | x . . x . . x . | x . . x . . x . | x . . x . . x . | x . . x . . . . |
+mid    | . x . . x . . x | . x . . x . . x | . . . . x . . . | . . . . . . . . |
+small  | . . x . . x . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+
+play one two three a lane t1 t2 bricks last off
