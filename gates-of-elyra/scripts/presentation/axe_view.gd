@@ -8,6 +8,9 @@ extends Node2D
 ##
 ## It sits at the avatar's own depth (y-sorted with it), so a tree you walk behind hides the axe too.
 
+## The head has come down on whatever it was swung at.
+signal bit
+
 const SWING_TIME := 0.32
 const HAFT := 10.0          # px from the hand to the head
 
@@ -35,6 +38,7 @@ func _process(delta: float) -> void:
 		_swing += delta / SWING_TIME
 		if before < 0.55 and _swing >= 0.55:
 			_spray()
+			bit.emit()
 		if _swing >= 1.0:
 			_swing = -1.0
 	for c in _chips:

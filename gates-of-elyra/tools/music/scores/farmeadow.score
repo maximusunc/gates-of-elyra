@@ -1,35 +1,186 @@
-# Farmeadow: a rolling meadow and one long road, windmills, an old keep far off. A walking song,
-# folk-like and open. D major, 72 bpm. A wooden flute over a softly picked guitar.
+# Farmeadow: one long road over a meadow, seen from inside, with a ruined keep you can see from the first step. So it is a walking
+# tune: an old-time string band on a porch, playing for the road and not for a stage. A fiddle tune in two strains, eight bars each.
+# The first ("the road") climbs three notes, holds, and climbs again, up on the top strings in D major. The second ("the wind")
+# is low on the fiddle, in D mixolydian: a C chord blows in under it and it comes home by C and G.
+# Then the band changes as you walk: all four of them; the banjo and a boot; the fiddle out in the open on its own, its open strings
+# ringing, with a skylark over it; the guitar, playing the tune on its low strings with the fiddle answering; and everybody, with a
+# second fiddle an octave under and somebody dancing on the boards.
+# Bars are cut time: two boots to a bar, a little over a hundred a minute. A step is an eighth, swung a little.
 
-title Farmeadow
-tempo 72
+title The Long Road
+tempo 204
 beats 4
 steps 2
-seed  181
+seed  1887
+swing 0.57
+human 0.008
+room  outdoors rt=0.55 pre=0.014 tone=3600 early=0.5 wet=0.4
+master bed=-41
 
-voice pad    kind=pad    octave=4  gain=0.38  reverb=0.55
-voice bass   kind=bass   octave=2  gain=0.28  reverb=0.15
-voice guitar kind=harp   octave=3  gain=0.22  pan=-0.3 reverb=0.4
-voice flute  kind=flute  octave=5  gain=0.30  pan=0.2  reverb=0.55
+voice fid   kind=bow                 level=-15.5 pan=0.12  reverb=0.3
+voice dbl   kind=bow     open=1      level=-25 pan=0.12  reverb=0.3
+voice lo    kind=bow     bite=0.7    level=-23 pan=0.32  reverb=0.35 lp=4500
+# the same two fiddles: answering the guitar, and up the neck for the last time round
+voice ans   kind=bow     bite=0.8    level=-22 pan=0.12  reverb=0.35
+voice ansd  kind=bow     open=1      level=-28 pan=0.12  reverb=0.35
+voice high  kind=bow     bite=0.8    level=-16 pan=0.12  reverb=0.35 lp=6500
+voice open  kind=bow     open=1      level=-26 pan=0.08  reverb=0.6
+voice ban   kind=claw                level=-20 pan=-0.38 reverb=0.25
+voice back  kind=claw    bright=0.6  level=-26 pan=-0.38 reverb=0.25
+voice gtr   kind=steel   bright=0.75 level=-17 pan=0.28  reverb=0.25 damped=1
+voice boom  kind=steel   bright=0.55 level=-24 pan=0.34  reverb=0.2  damped=1
+voice chick kind=strum               level=-28 pan=0.34  reverb=0.2
+voice ub    kind=upright             level=-22 pan=-0.06 reverb=0.12
+voice foot  kind=boards              level=-26 pan=-0.12 reverb=0.2
+voice shoes kind=boards  tap=1 note=67 level=-31 pan=-0.25 reverb=0.3
+voice lark  kind=lark                level=-37 pan=0.6   reverb=0.8
 
-[intro]
-chords | D | G | D | A |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-guitar | 1 . 3 . 2 . 3 . |
+# two boots, the banjo finding its feet, then the fiddle's "potatoes" to say how fast
+[start]
+chords | D | D | D | A |
+foot   | x . . . x . . . |
+back   | . . . . D4 A4? . . | A3 . D4+F#4? A4? A3 B3 D4 A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | A3 . C#4+E4? A4? E3 . C#4+E4? A4? |
+fid    | . . . . . . . . | % | D5! - D5? D5? D5! - D5? D5? | D5! - D5? D5? D5! - . . |
+dbl    | . . . . . . . . | % | A4! - A4? A4? A4! - A4? A4? | A4! - A4? A4? A4! - . . |
+boom   | . . . . . . . . | % | D3 - . . A2 - . . | A2 - B2 - C#3 - . . |
+ub     | . . . . . . . . | % | D2 - - - A2 - - . | A2 - - - E2 - - . |
 
-[a]
-chords | D | G | D | A | D | G | Em7 A | D |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-guitar | 1 . 3 . 2 . 3 . |
-flute  | F#5 - - E5 D5 - - - | B4 - - D5 G5 - - - | F#5 - - E5 D5 - A4 - | E5 - - - - - . . | F#5 - - E5 D5 - - - | B4 - - D5 G5 - B5 - | G5 - - F#5 E5 - C#5 - | D5 - - - - - . . |
+# the road, plainly: fiddle, guitar, bass, boot
+[road1]
+chords | D | D | G | A | D | D | G A | D |
+fid    | A4 B4? D5! - - E5 F#5 - | A5 - F#5 E5? D5 - B4 - | B4 D5? G5! - - F#5 E5 D5? | E5 - F#5? E5? A4 - - . | A4 B4? D5! - - E5 E5>F#5 - | A5 - B5! A5? F#5 - D5 - | G5 F#5? E5 D5? C#5 - E5 - | D5 - D5 D5? D5 - - . |
+dbl    | . . A4 - - . . . | A4 - . . A4 - . . | . . B4 - - . . . | A4 - . . . . . . | . . A4 - - . A4 - | A4 - . . A4 - . . | B4 - . . E5 - . . | A4 - A4 A4? A4 - - . |
+boom   | D3 - . . A2 - . . | D3 - . . F#3 - . . | G2 - . . D3 - . . | A2 - . . E3 - . . | D3 - . . A2 - . . | D3 - C#3 - B2 - A2 - | G2 - . . A2 - C#3 - | D3 - . . A2 - . . |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | % | . . B3+D4+G4 . . . B3+D4+G4+B4? . | . . A3+C#4+E4+A4 . . . A3+C#4+E4+A4 A4? | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4 . . . A3+D4+F#4 . | . . B3+D4+G4 . . . A3+C#4+E4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 A4? |
+ub     | D2 - - . A2 - - . | D2 - - . F#2 - - . | G2 - - . D2 - - . | A2 - - . E2 - - . | D2 - - . A2 - - . | D2 - - . F#2 - - . | G2 - - . A2 - - . | D2 - - . D2 - A2 . |
+foot   | x . . . x . . . |
 
-[b]
-chords | G | D | Bm7 | A | G | D | Em7 | A |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-guitar | 1 . 3 . 2 . 3 . |
-flute  | B5 - - A5 G5 - - - | A5 - - F#5 D5 - - - | D5 - - F#5 B5 - - - | A5 - - - E5 - - - | D5 - - G5 B5 - - - | A5 - - F#5 D5 - F#5 - | E5 - - - G5 - - - | E5 - - - - - . . |
+# again, with the banjo in, and the bow busier
+[road2]
+chords | D | D | G | A | D | D | G A | D |
+fid    | A4 B4? D5 - D5! E5? F#5 E5? | A5 - F#5 A5? F#5 E5? D5 B4? | B4 D5? F#5>G5 - G5! F#5? E5 D5? | E5 F#5? E5 C#5? A4! - A4 A4? | A4 B4? D5 - D5! E5? F#5 G5? | A5 - B5! A5? F#5 A5? F#5 D5? | G5 - F#5 E5? C#5 D5? E5 C#5? | D5! - D5 D5? D5 - - . |
+dbl    | . . A4 - A4 . A4 . | A4 - . . A4 - . . | . . B4 - B4 . . . | A4 - . . E4 - E4 E4? | . . A4 - A4 . . . | A4 - . . A4 - . . | B4 - . . . . . . | A4 - A4 A4? A4 - - . |
+boom   | D3 - . . A2 - . . | D3 - . . A2 - B2 - | G2 - . . D3 - . . | A2 - . . E3 - . . | D3 - . . A2 - . . | D3 - . . F#3 - . . | G2 - . . A2 - . . | D3 - E3 F3 F#3 - A3 . |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . . . | . . B3+D4+G4 . . . B3+D4+G4+B4 . | . . A3+C#4+E4+A4 . . . A3+C#4+E4+A4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | % | . . B3+D4+G4 . . . A3+C#4+E4 . | . . A3+D4+F#4+A4 . . . . . |
+ub     | D2 - - . A2 - - . | D2 - - . A2 - - . | G2 - - . D2 - - . | A2 - - . E2 - - . | D2 - - . A2 - - . | D2 - - . F#2 - - . | G2 - - . A2 - - . | D2 - - . D2 - - . |
+foot   | x . . . x . . . |
+back   | D4 . D4+F#4? . A3 . D4+F#4? A4? | D4 . D4+F#4? A4? A3 B3 D4 A4? | G3 . B3+D4+G4? . D4 . B3+D4+G4? A4? | A3 . C#4+E4? . A3 . C#4+E4? A4? | D4 . D4+F#4? . A3 . D4+F#4? A4? | D4 . D4+F#4? . F#4 . D4+F#4? A4? | G3 . B3+D4? A4? A3 . C#4+E4? A4? | D4 . D4+F#4? A4? D4 A3 D3 . |
 
-play intro a b a
+# the wind: the fiddle drops to its low strings and the guitar stops chopping to let it
+[wind1]
+chords | D | D | C | C | D | D | C G | D |
+fid    | C5>D5! - - C5 A4 - G4 - | F4>F#4 - G4? - A4! - A4 A4? | C5! - - A4 G4 - E4 - | G4 - A4? - C5! - C5 C5? | D5! - - C5 A4 - G4 - | F#4 - G4? - A4 - D5 - | E5! - D5 C5? B4 - G4 - | A4 - F#4 E4? D4! - D4 D4? |
+dbl    | D4 - - . . . . . | . . . . D4 - D4 D4? | E4 - - . . . . . | . . . . E4 - E4 E4? | D4 - - . . . . . | . . . . D4 - D4 - | G4 - . . D4 - D4 - | . . . . A3 - A3 A3? |
+back   | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? A4? A3 B3 D4 A4? | C4 . E4+G4? . G3 . E4+G4? G4? | C4 . E4+G4? . G3 A3 C4 A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | C4 . E4+G4? . G3 . B3+D4? A4? | D4 . D4+F#4? . D4 . D4+F#4? A4? |
+boom   | . . . . . . . . | . . . . A2 - B2 - | C3 - . . G2 - . . | C3 - . . G2 - B2 C3? | D3 - . . . . . . | . . . . A2 - B2 - | C3 - . . G2 - . . | D3 - . . A2 - C3 - |
+ub     | D2 - - - - - - . | D2 - - . A2 - B2 . | C2 - - - G2 - - . | C2 - - . G2 - - . | D2 - - - - - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | D2 - - . A2 - - . |
+foot   | x . . . x . . . |
+
+# the wind again, all in
+[wind2]
+chords | D | D | C | C | D | D | C G | D |
+fid    | D5! D5? D5 C5? A4 C5? A4 G4? | F#4 G4? A4 F#4? A4! - A4 A4? | C5! C5? C5 A4? G4 A4? G4 E4? | G4 A4? C5 A4? C5! - C5 D5? | D5! - - C5 A4 B4? A4 G4? | F4>F#4 G4? A4 B4? D5! - D5 - | E5! - D5 C5? B4 D5? B4 G4? | A4 B4? A4 F#4? D4! - - . |
+dbl    | D4 D4? . . . . . . | . . . . D4 - D4 D4? | E4 E4? . . . . . . | . . . . E4 - E4 . | D4 - - . . . . . | . . . . D4 - D4 - | G4 - . . D4 - . . | . . . . A3 - - . |
+back   | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? A4? A3 B3 D4 A4? | C4 . E4+G4? . G3 . E4+G4? G4? | C4 . E4+G4? . G3 A3 C4 A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | C4 . E4+G4? . G3 . B3+D4? A4? | D4 . D4+F#4? . D4 . . . |
+boom   | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - . . | C3 - . . G2 - B2 - | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - B2 - | D3 - E3 F3 F#3 - . . |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . . . | . . G3+C4+E4+G4 . . . G3+C4+E4+G4 . | . . G3+C4+E4+G4 . . . . . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . . . | . . G3+C4+E4+G4 . . . . . | . . . . . . . . |
+ub     | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | C3 - - . G2 - B2 . | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | D2 - - . D2 - . . |
+foot   | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . x? . |
+
+# just the banjo and the boot
+[banjo1]
+chords | D | D | G | A | D | D | G A | D |
+ban    | A3 B3 D4! A4? D4 E4 F#4 A4? | A4! . F#4 E4 D4 A4? B3 A4? | B3 D4 G4! A4? G4 F#4 E4 D4 | E4 A4? F#4 E4 A3 A4? A3+C#4+E4? A4? | A3 B3 D4! A4? D4 E4 E4>F#4 A4? | A4! . B4 A4 F#4 A4? D4 A4? | G4 F#4 E4 D4 C#4 A4? E4 A4? | D4! . A3+D4+F#4? A4? D4 . A3+D4+F#4? A4? |
+foot   | x . . . x . . . |
+
+[banjo2]
+chords | D | D | G | A | D | D | G A | D |
+ban    | A3 B3 D4! A4? D4 E4 E4>F#4 A4? | A4! A4? F#4 E4 D4 A4? B3 D4 | B3 D4 G4! A4? B4 G4 E4 D4 | E4 F#4 E4 C#4 A3 A4? A3+C#4+E4? A4? | A3 B3 D4! A4? D4 E4 F#4 G4 | A4! B4 A4 F#4 D4 A4? F#4 A4? | G4 A4? E4 D4 C#4 A4? E4 A4? | D4! . A3+D4+F#4? A4? D4 A3 D3 . |
+foot   | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . |
+shoes  | . . x? . . . x? . | . . x? . . . x? . | . . x? . . . x? . | . . x? . . . x? x? | . . x? . . . x? . | . . x? . . . x? . | . . x? . . . x? . | . . x? . . . . . |
+
+# out in the open: the fiddle by itself, long bows, open strings; the lark is over it
+[open1]
+chords | D | D | C | C | D | D | C G | D |
+fid    | C5>D5 - - C5? A4 - G4? - | F4>F#4 - G4? - A4 - - - | C5 - - A4? G4 - E4? - | G4 - A4? - C5 - - - | C5>D5 - - C5? A4 - G4? - | F4>F#4 - G4? - A4 - D5 - | E5 - D5? C5? B4 - G4? - | A4 - F#4 E4? D4 - - - |
+open   | D4 - - - D4 - - - | A4 - - - D4 - - - | G3 - - - G3 - - - | D4 - - - G3 - - - | D4 - - - D4 - - - | A4 - - - D4 - - - | A4 - - - G3 - - - | D4 - - - A3 - - - |
+
+[open2]
+chords | D | D | C | C | D | D | C G | D |
+fid    | D5 - E5? D5? C5 A4? G4 - | F4>F#4 - A4? G4? A4 - - - | C5 - D5? C5? A4 G4? E4 - | G4 A4? C5 D5? E5 - - - | F#5 - - E5? D5 - A4? - | C5 B4? A4 G4? A4 - D5 - | E5 - D5? C5? B4 D5? B4? G4? | A4 - F#4 E4? D4 - - . |
+open   | A4 - - - D4 - - - | A4 - - - D4 - - - | D4 - - - G3 - - - | D4 - - - A4 - - - | A4 - - - A4 - - - | D4 - - - A4 - - - | A4 - - - G3 - - - | D4 - - - A3 - - . |
+foot   | . . . . . . . . | % | % | % | % | % | x? . . . x? . . . | x . . . x . . . |
+boom   | . . . . . . . . | % | % | % | % | % | % | . . . . D3 - C#3 B2 |
+
+# the guitar has it, down on the low strings, with a brush wherever the tune stops for breath
+[gtr1]
+chords | D | D | G | A | D | D | G A | D |
+gtr    | A2 B2 D3! - - E3 F#3 - | A3! - F#3 E3 D3 - B2 - | B2 D3 G3! - - F#3 E3 D3 | E3 - F#3 E3 A2 - - - | A2 B2 D3! - - E3 E3>F#3 - | A3! - B3 A3 F#3 - D3 - | G3 F#3 E3 D3 C#3 - E3 - | D3! - - - A2 - - . |
+chick  | . . . . A3+D4+F#4+A4 . . . | . . . . . . . A3+D4+F#4? | . . . . B3+D4+G4 . . . | . . . . . . A3+C#4+E4+A4 A4? | . . . . A3+D4+F#4+A4 . . . | . . . . . . . A3+D4+F#4? | . . . . . . . . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 A4? |
+ub     | D2 - - - . . . . | D2 - - - A2 - - . | G2 - - - . . . . | A2 - - - E2 - - . | D2 - - - . . . . | D2 - - - F#2 - - . | G2 - - - A2 - - . | D2 - - . A2 - - . |
+foot   | x . . . x . . . |
+ans    | . . . . . . . . | % | % | . . . . . . C#5? E5? | . . . . . . . . | % | % | . . . . D5 - D5 - |
+ansd   | . . . . . . . . | % | % | % | % | % | % | . . . . A4 - A4 - |
+level  | ub=-3
+
+[gtr2]
+chords | D | D | C | C | D | D | C G | D |
+gtr    | D4! - - C4 A3 - G3 - | F3>F#3 - G3 - A3! - - - | C4! - - A3 G3 - E3 - | G3 - A3 - C4! - - - | D4! - - C4 A3 - G3 - | F#3 - G3 - A3 - D4 - | E4! - D4 C4 B3 - G3 - | A3 - F#3 E3 D3! - - . |
+chick  | . . . . . . . . | . . . . . . A3+D4+F#4+A4 . | . . . . . . . . | . . . . . . C4+E4+G4 . | . . . . . . . . | % | % | . . . . . . . . |
+ub     | D2 - - - A2 - - . | D2 - - - A2 - B2 . | C3 - - - G2 - - . | C3 - - - G2 - - . | D2 - - - A2 - - . | D2 - - - A2 - B2 . | C3 - - - G2 - - . | A2 - - - A2 - - . |
+foot   | x . . . x . . . |
+back   | D3 . . A4? . . . A4? | D3 . . A4? . . . A4? | C4 . . A4? . . . A4? | C4 . . A4? . . . A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | C4 . E4+G4? . G3 . B3+D4? A4? | D4 . D4+F#4? A4? D4 A3 D4 A4? |
+ans    | . . . . . . . . | . . . . . . D5? F#5? | E5 - - . . . . . | . . . . . . G4? A4? | A4 - - - - - - - | D5 - - - F#5 - - - | G5 - - - D5 - - - | D5! - D5? D5? D5! - D5? D5? |
+ansd   | . . . . . . . . | % | . . . . . . . . | % | % | . . . . A4 - - - | . . . . . . . . | A4! - A4? A4? A4! - A4? A4? |
+level  | ub=-2
+
+# everybody: the road, with a second fiddle an octave down and shoes on the boards
+[all1]
+chords | D | Bm7 | G | A | D | D/F# | G A | D |
+fid    | A4 B4? D5! - D5 E5? F#5 E5? | A5! - F#5 A5? F#5 E5? D5 B4? | B4 D5? F#5>G5! - G5 F#5? E5 D5? | E5 F#5? E5 C#5? A4! - A4 A4? | A4 B4? D5! - D5 E5? F#5 G5? | A5 - B5! A5? F#5 A5? F#5 D5? | G5 B5? G5 E5? C#5 D5? E5 C#5? | D5! - D5 D5? D5 - - . |
+dbl    | . . A4 - A4 . A4 . | A4 - . . A4 - . . | . . B4 - B4 . . . | A4 - . . E4 - E4 E4? | . . A4 - A4 . . . | A4 - A4 - A4 - . . | B4 - . . . . . . | A4 - A4 A4? A4 - - . |
+lo     | A3 B3? D4 - - E4 F#4 - | A4 - F#4 E4? D4 - B3 - | B3 D4? G4 - - F#4 E4 D4? | E4 - F#4? E4? A3 - - . | A3 B3? D4 - - E4 F#4 - | A4 - B4 A4? F#4 - D4 - | G4 F#4? E4 D4? C#4 - E4 - | F#4 - F#4 F#4? F#4 - - . |
+back   | D4 . D4+F#4? . A3 . D4+F#4? A4? | B3 . D4+F#4? . B3 . D4+F#4? A4? | G3 . B3+D4+G4? . D4 . B3+D4+G4? A4? | A3 . C#4+E4? . A3 . C#4+E4? A4? | D4 . D4+F#4? . A3 . D4+F#4? A4? | F#3 . D4+F#4? . A3 . D4+F#4? A4? | G3 . B3+D4? A4? A3 . C#4+E4? A4? | D4 . D4+F#4? A4? D4 A3 D3 . |
+boom   | D3 - . . A2 - C#3 - | B2 - . . F#3 - . . | G2 - . . D3 - . . | A2 - . . E3 - . . | D3 - . . A2 - . . | F#3 - . . D3 - F#3 - | G3 - . . A2 - . . | D3 - . . A2 - C#3 - |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . B3+D4+F#4+A4 . . . B3+D4+F#4+A4 . | . . B3+D4+G4 . . . B3+D4+G4+B4 . | . . A3+C#4+E4+A4 . . . A3+C#4+E4+A4 A4? | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | % | . . B3+D4+G4 . . . A3+C#4+E4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 A4? |
+ub     | D2 - - . A2 - - . | B2 - - . F#2 - - . | G2 - - . D2 - - . | A2 - - . E2 - - . | D2 - - . A2 - - . | F#2 - - . D2 - - . | G2 - - . A2 - - . | D2 - - . A2 - - . |
+foot   | x . . . x . . . |
+shoes  | x? . x x? x? . x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? x? x x? x . x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? x? x x? x . . . |
+
+# and the wind, up an octave over its own low self, coming down at the end to where it belongs
+[all2]
+chords | D | D | C | C | D | D | C G | D |
+fid    | D5! D5? D5 C5? A4 C5? A4 G4? | F4>F#4 G4? A4 F#4? A4! - A4 A4? | C5! C5? C5 A4? G4 A4? G4 E4? | G4 A4? C5 A4? C5! - D5 E5? | D5! D5? D5 C5? A4 B4? A4 G4? | F#4 G4? A4 B4? D5! - D5 - | E5! - D5 C5? B4 D5? B4 G4? | A4 B4? A4 F#4? D4! F#4? A4 C5? |
+dbl    | D4 D4? . . . . . . | . . . . D4 - D4 D4? | E4 E4? . . . . . . | . . . . E4 - . . | D4 D4? . . . . . . | . . . . D4 - D4 - | G4 - . . D4 - . . | . . . . A3 - . . |
+lo     | . . . . . . . . | . . . . F#4 - F#4 F#4? | . . . . . . . . | . . . . G4 - G4 G4? | . . . . . . . . | . . . . F#4 - A4 - | G4 - - - D4 - - - | . . . . . . . . |
+back   | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? A4? A3 B3 D4 A4? | C4 . E4+G4? . G3 . E4+G4? G4? | C4 . E4+G4? . G3 A3 C4 A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | C4 . E4+G4? . G3 . B3+D4? A4? | D4 . D4+F#4? . D4 . D4+F#4? A4? |
+boom   | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - . . | C3 - . . G2 - B2 C3? | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - . . | D3 - . . A2 - C#3 - |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . . . | . . G3+C4+E4+G4 . . . G3+C4+E4+G4 . | . . G3+C4+E4+G4 . . . . . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . . . | . . G3+C4+E4+G4 . . . B3+D4+G4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . |
+ub     | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | C3 - - . G2 - B2 . | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | D2 - - . A2 - - . |
+foot   | x . . . x . . . |
+shoes  | x? . x x? x? . x x? | x? . x x? x? x? x x? | x? . x x? x? . x x? | x? . x x? x? x? x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? x? x x? x . x x? |
+
+[all3]
+chords | D | D | C | C | D | D | C G | D |
+high   | D6! - - C6 A5 - G5 - | F5>F#5 - G5? - A5! - A5 A5? | C6! - - A5 G5 - E5 - | G5 - A5? - C6! - A5 G5? | D6! - - C6 A5 B5? A5 G5? | F#5 G5? A5 B5? D6! - A5 F#5? | E5! - D5 C5? B4 D5? B4 G4? | A4 B4? A4 F#4? D4! - - . |
+dbl    | . . . . . . . . | . . . . A4 - A4 A4? | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | G4 - . . D4 - . . | . . . . A3 - - . |
+lo     | D5 - - C5 A4 - G4 - | F#4 - G4? - A4 - A4 A4? | C5 - - A4 G4 - E4 - | G4 - A4? - C5 - C5 - | D5 - - C5 A4 - G4 - | F#4 - G4? - A4 - A4 - | C5 - B4 A4? G4 - D4 - | F#4 - D4 C#4? D4 - - . |
+back   | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? A4? A3 B3 D4 A4? | C4 . E4+G4? . G3 . E4+G4? G4? | C4 . E4+G4? . G3 A3 C4 A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | D3 . D4+F#4? . A3 . D4+F#4? A4? | C4 . E4+G4? . G3 . B3+D4? A4? | D4 . D4+F#4? . D4 . . . |
+boom   | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - . . | C3 - . . G2 - B2 C3? | D3 - . . A2 - . . | D3 - . . A2 - B2 - | C3 - . . G2 - B2 - | D3 - . . D3 - . . |
+chick  | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 A4? | . . G3+C4+E4+G4 . . . G3+C4+E4+G4 . | . . G3+C4+E4+G4 . . . G3+C4+E4+G4 G4? | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . A3+D4+F#4+A4 . . . A3+D4+F#4+A4 . | . . G3+C4+E4+G4 . . . B3+D4+G4 . | . . A3+D4+F#4+A4 . . . . . |
+ub     | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | C3 - - . G2 - B2 . | D2 - - . A2 - - . | D2 - - . A2 - B2 . | C3 - - . G2 - - . | D2 - - . D2 - - . |
+foot   | x . . . x . . . |
+shoes  | x? . x x? x? . x x? | x? . x x? x? x? x x? | x? . x x? x? . x x? | x? . x x? x? x? x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? . x x? x? . x x? | x? x? x x? x . . . |
+
+# the last of it: the road once more, then the boot goes on by itself, back to where it set out
+[tag]
+chords | D | C G | D | D |
+fid    | A4 B4? D5! - - E5 F#5 - | G5 - E5 C5? B4 - G4 - | A4 - C#5 - D5 - - - | - - - . . . . . |
+dbl    | . . A4 - - . . . | . . . . . . . . | . . . . A4 - - - | - - - . . . . . |
+lo     | . . . . . . . . | E4 - G4 E4? D4 - D4 - | E4 - G4 - F#4 - - - | - - - . . . . . |
+back   | . . D4 A4? . . F#4 A4? | C4 . E4+G4? . G3 . B3+D4? A4? | A3 . C#4+E4? . D4 . D4+F#4? A4? | A3 B3 D4 A4? D4 . D3 . |
+boom   | D3 - . . . . . . | C3 - . . G2 - . . | A2 - . . D3 - . . | . . . . . . . . |
+ub     | D2 - - - - - - . | C3 - - . G2 - - . | A2 - - . D2 - - - | - - - . . . . . |
+foot   | x . . . x . . . | x . . . x . . . | x . . . x . . . | x . . . x . . . |
+
+play start road1 road2 wind1 wind2 banjo1 banjo2 open1 open2 gtr1 gtr2 all1 all2 all3 tag

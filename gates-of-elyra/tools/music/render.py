@@ -1,98 +1,176 @@
-"""Render a parsed Score to a seamlessly looping stereo track."""
+"""Render a parsed Score to a seamlessly looping stereo track.
+
+Each voice is played into a loop of its own (what rings past the end comes round to the start), gets its own effects, is set
+to its level, and is sent to the room. Every step wraps round the loop's end, so there is no seam to hide.
+
+A world's kit, kits/<name>.py, is loaded if it's there. All of these are optional:
+    VOICES = {"name": fn}            instruments of its own (see palette.py for the building blocks)
+    FX = {"voice": fn(bus, sc)}      something more done to one voice (its bus is a (2, n) loop)
+    def events(sc, rng)              more notes than the grid can say: [{voice, start, dur, midi: [..], vel}]
+    def when(sc, t)                  a tempo that leans: the grid's time t -> when it's really played (seconds, both)
+    def bed(n, sc, rng)              (2, n): wind, water, a room's murmur. Set `bed=-34` on the score's `master` line for its level
+    def master(x, sc, rng)           the last word on the whole mix
+"""
+
+import importlib.util
+import inspect
+from pathlib import Path
 
 import numpy as np
 
+import fx
+from palette import PALETTE
 from score import Score
-from synth import SR, VOICES, convolve, impulse_response
+from synth import SR, VOICES
 
-TAIL_SECONDS = 10.0  # longest ring-out (pad release + reverb) folded back onto the loop's start
+KITS = Path(__file__).resolve().parent / "kits"
+SOFT_PADS = ("pad", "saws", "section", "haze", "strings", "harmonium", "choir")
+# Voice options render.py deals with; anything else on a voice line is for the instrument.
+MIX = {"name", "kind", "octave", "gain", "level", "pan", "spread", "reverb", "delay", "note", "lead", "lp", "hp", "echo", "echo_fb",
+       "echo_mix", "echo_tone", "chorus", "trem", "trem_depth", "autopan", "drive", "crush", "duck", "duck_depth", "width", "human"}
+
+
+def load_kit(name):
+    path = KITS / f"{name}.py"
+    if not name or not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location(f"kit_{path.stem.replace('-', '_')}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _revoice(events):
-    """Voice-lead the pad: place each chord's tones nearest the previous chord's, so the harmony
-    glides instead of jumping between root positions."""
+    """Voice-lead a pad: place each chord's tones nearest the previous chord's, so the harmony glides instead of jumping
+    between root positions."""
     prev_center = None
     for e in events:
         notes = e["midi"]
         if len(notes) < 2:
             continue
-        center = prev_center if prev_center is not None else float(np.mean(notes))
-        center = 0.7 * center + 0.3 * 64.0  # gently pulled back toward the middle (E4)
-        placed = []
-        for m in notes:
-            pc = m % 12
-            cands = [pc + 12 * o for o in range(3, 7)]
-            placed.append(min(cands, key=lambda c: abs(c - center)))
-        placed = sorted(set(placed))
-        e["midi"] = placed
-        prev_center = float(np.mean(placed))
+        home = float(np.mean(notes))
+        center = home if prev_center is None else 0.7 * prev_center + 0.3 * home
+        e["midi"] = sorted({min((m % 12 + 12 * o for o in range(2, 8)), key=lambda c: abs(c - center)) for m in notes})
+        prev_center = float(np.mean(e["midi"]))
 
 
-def render(text):
+def _effects(bus, v, sc, starts):
+    if "hp" in v:
+        bus = fx.highpass(bus, v["hp"])
+    if "drive" in v:
+        bus = fx.drive(bus, v["drive"])
+    if "crush" in v:
+        bus = fx.crush(bus, v["crush"])
+    if "lp" in v:
+        bus = fx.lowpass(bus, v["lp"])
+    if "chorus" in v:
+        bus = fx.chorus(bus, 3.0, 0.6, v["chorus"])
+    if "trem" in v:
+        bus = fx.tremolo(bus, v["trem"], v.get("trem_depth", 0.5))
+    if "autopan" in v:
+        bus = fx.tremolo(bus, v["autopan"], 0.8, 1.0)
+    if "echo" in v:
+        bus = fx.echo(bus, v["echo"] * sc.step_seconds, v.get("echo_fb", 0.4), v.get("echo_mix", 0.35), True, v.get("echo_tone", 3500.0))
+    if "duck" in v:
+        bus = fx.duck(bus, starts.get(v["duck"], []), v.get("duck_depth", 0.5))
+    if "width" in v:
+        bus = fx.width(bus, v["width"])
+    return bus
+
+
+def render(text, name=""):
+    """(Score, the loop as (2, n), facts about it)."""
     sc = Score(text)
+    kit = load_kit(name)
     rng = np.random.default_rng(sc.seed)
+    n = int(round(sc.length_bars() * sc.steps_per_bar * sc.step_seconds * SR))
+    fit = 1.0
+    if n % 4410:                            # a length the FFT likes: the whole track is stretched by under 0.05%
+        fit = (round(n / 4410) * 4410) / n
+        n = round(n / 4410) * 4410
     events = sc.events()
-    loop_len = sc.length_bars() * sc.steps_per_bar * sc.step_seconds
-    n_loop = int(round(loop_len * SR))
-    n = n_loop + int(TAIL_SECONDS * SR)
+    if kit and hasattr(kit, "when"):
+        for e in events:
+            a, b = kit.when(sc, e["start"]), kit.when(sc, e["start"] + e["dur"])
+            e["start"], e["dur"] = a, b - a
+    if kit and hasattr(kit, "events"):
+        for e in kit.events(sc, rng):
+            events.append({"vel": 1.0, "bend": 0.0, "accent": True, "beat": -1, "section": "", **e})
+    instruments = {**VOICES, **PALETTE, **(getattr(kit, "VOICES", {}) if kit else {})}
 
-    pads = sorted((e for e in events if sc.voices[e["voice"]]["kind"] == "pad"), key=lambda e: e["start"])
-    _revoice(pads)
+    starts = {}
+    for e in events:
+        e["start"] *= fit
+        e["dur"] *= fit
+        starts.setdefault(e["voice"], []).append(e["start"])
 
     dry = np.zeros((2, n))
     send = np.zeros((2, n))
-    for e in sorted(events, key=lambda e: e["start"]):
-        v = sc.voices[e["voice"]]
+    facts = {"voices": {}, "events": events, "fit": fit}
+    for vname, v in sc.voices.items():
+        mine = sorted((e for e in events if e["voice"] == vname), key=lambda e: e["start"])
+        if not mine:
+            continue
         kind = v["kind"]
-        fn = VOICES[kind]
-        vel = v.get("gain", 0.5) * (1.0 if e["accent"] else 0.82) * rng.uniform(0.88, 1.0)
-        if e["beat"] == 0 and e["accent"]:
-            vel *= 1.06
-        start = e["start"] + (0.0 if kind == "pad" else rng.normal(0.0, 0.007))
-        pan = float(np.clip(v.get("pan", 0.0) + v.get("spread", 0.0) * rng.uniform(-1, 1), -1, 1))
-        gl, gr = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
-        # A whole chord on a ringing instrument: each note rings for its own time, so pad to the longest.
-        parts = [fn(m, e["dur"], vel / np.sqrt(len(e["midi"])), rng) for m in e["midi"]]
-        sig = np.zeros(max(len(x) for x in parts))
-        for x in parts:
-            sig[: len(x)] += x
-        i0 = max(0, int(start * SR))
-        i1 = min(n, i0 + len(sig))
-        sig = sig[: i1 - i0]
-        dry[0, i0:i1] += gl * sig
-        dry[1, i0:i1] += gr * sig
-        wet = v.get("reverb", 0.35)
-        send[0, i0:i1] += wet * gl * sig
-        send[1, i0:i1] += wet * gr * sig
+        if kind not in instruments:
+            raise ValueError(f"voice {vname}: no instrument called {kind!r}")
+        fn = instruments[kind]
+        takes = inspect.signature(fn).parameters
+        opts = {k: x for k, x in v.items() if k not in MIX}
+        for k in opts:
+            if k not in takes:
+                raise ValueError(f"voice {vname}: {kind} has no option {k!r} (it has {[p for p in takes][4:]})")
+        if v.get("lead", 1.0 if kind in SOFT_PADS else 0.0):
+            _revoice(mine)
+        human = v.get("human", 0.0 if kind in SOFT_PADS else sc.human)
+        bus = np.zeros((2, n))
+        takes_of = {}                       # notes already played: each is kept as up to 4 different takes, used in turn
 
-    room = convolve(send, impulse_response())[:, :n]
-    mix = dry + 0.9 * room
+        def play(m, dur, vel, more):
+            touch = max(1, round(vel * 5)) / 5      # (some instruments change with how hard they're played)
+            key = (m, round(dur, 2), touch, tuple(sorted(more.items())))
+            count, takes = takes_of.setdefault(key, [0, []])
+            takes_of[key][0] += 1
+            if len(takes) < 4:
+                takes.append(fn(m, dur, touch, rng, **more))
+            return takes[count % 4] * (vel / touch)
 
-    # Fold everything past the loop's end back onto its start: what rings out at the end of the track
-    # is exactly what should still be ringing as it begins again, so the loop has no seam.
-    out = mix[:, :n_loop].copy()
-    tail = mix[:, n_loop:]
-    for k in range(0, tail.shape[1], n_loop):
-        chunk = tail[:, k:k + n_loop]
-        out[:, : chunk.shape[1]] += chunk
+        for e in mine:
+            vel = e["vel"] * (1.0 if e["accent"] else 0.82) * rng.uniform(0.88, 1.0) * (1.06 if e["beat"] == 0 and e["accent"] else 1.0)
+            if "level" not in v:
+                vel *= v.get("gain", 0.5)
+            pan = float(np.clip(v.get("pan", 0.0) + v.get("spread", 0.0) * rng.uniform(-1, 1), -1, 1))
+            more = dict(opts, bend=e["bend"]) if e["bend"] and "bend" in takes else opts
+            start = e["start"] + rng.normal(0.0, human)
+            for m in e["midi"]:
+                fx.place(bus, play(m, e["dur"], vel / np.sqrt(len(e["midi"])), more), start, 1.0, pan)
+        bus = _effects(bus, v, sc, starts)
+        if kit and vname in getattr(kit, "FX", {}):
+            bus = kit.FX[vname](bus, sc)
+        if "level" in v:
+            bus = bus * 10 ** ((v["level"] - fx.loudness(bus)) / 20)
+        facts["voices"][vname] = {"kind": kind, "notes": len(mine), "lufs": round(fx.loudness(bus), 1)}
+        dry += bus
+        send += v.get("reverb", 0.35) * bus
 
-    out -= out.mean(axis=1, keepdims=True)
-    peak = np.max(np.abs(out))
-    out *= 0.89 / peak  # -1 dBFS peak for now; gen_music.py then sets its loudness (TARGET_LUFS)
-    return sc, out
+    if sc.room["name"] not in fx.ROOMS:
+        raise ValueError(f"no room called {sc.room['name']!r}: {sorted(fx.ROOMS)}")
+    room = {**fx.ROOMS[sc.room["name"]], **{k: x for k, x in sc.room.items() if k != "name"}}
+    out = dry + room["wet"] * fx.reverb(send, fx.room_ir(**room))
 
-
-def stats(sc, out):
-    rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-12)
-    seam = np.max(np.abs(out[:, 0] - out[:, -1]))
-    step = np.max(np.abs(np.diff(out, axis=1)))
-    blocks = [rms(out[:, i:i + 10 * SR]) for i in range(0, out.shape[1], 10 * SR)]
-    return {
-        "title": sc.title,
-        "seconds": round(out.shape[1] / SR, 2),
-        "bars": sc.length_bars(),
-        "rms_db": round(rms(out), 1),
-        "rms_db_per_10s": [round(b, 1) for b in blocks],
-        "loop_seam_jump": round(float(seam), 4),
-        "largest_sample_step": round(float(step), 4),
-    }
+    if kit and hasattr(kit, "bed"):
+        bed = kit.bed(n, sc, rng)
+        bed = bed * 10 ** ((sc.master.get("bed", -34.0) - fx.loudness(bed)) / 20)
+        facts["voices"]["(bed)"] = {"kind": "bed", "notes": 0, "lufs": round(fx.loudness(bed), 1)}
+        out = out + bed
+    if "tape" in sc.master:
+        out = fx.tape(out, sc.master["tape"], sc.master.get("flutter", 0.4 * sc.master["tape"]))
+    if "lp" in sc.master:
+        out = fx.lowpass(out, sc.master["lp"])
+    if "width" in sc.master:
+        out = fx.width(out, sc.master["width"])
+    if kit and hasattr(kit, "master"):
+        out = kit.master(out, sc, rng)
+    out = fx.highpass(out, 28, 1)           # nothing useful down there, only headroom lost
+    out = out * 0.89 / np.max(np.abs(out))  # -1 dBFS for now; gen_music.py then sets its loudness (TARGET_LUFS)
+    return sc, out, facts

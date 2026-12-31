@@ -1,36 +1,93 @@
-# Ebbmere: tidal flats, wet sand holding the sky, a lighthouse. The harmony breathes like the tide:
-# each chord is held for two bars, the pad swelling in and drawing back out. A low flute calls now
-# and then, like a far-off bird. A major, 64 bpm.
+# Ebbmere: tidal flats in watercolour, a lighthouse, an old slipway. Somebody is sitting on the slipway with a
+# concertina, playing a slow sea-song half to themselves, and the sea is the other half of the piece: every wave in the kit's
+# bed is its own, breaking where the tune stops for breath. A verse and a refrain a crew could sing, swaying in 6/8. A guitar and
+# a ukulele find it, a fiddle answers, and then the band goes out like the tide, one by one, until there's one concertina
+# note and the water. It comes back in low, and a few rough voices hum the refrain at the top of the flood.
+# A major with a mixolydian G natural (the tune's falls to G, and G to A at its cadences), 50 to the dotted quarter.
+# A note with `!` on the concertina or fiddle is flicked from the note above (the kit does it).
 
 title Ebbmere
-tempo 64
-beats 4
-steps 2
-seed  157
+tempo 50
+beats 2
+steps 6
+seed  1707
+human 0.013
+room  outdoors
+master bed=-25.5 width=0.9
 
-voice pad    kind=pad    octave=4  gain=0.48  reverb=0.65
-voice bass   kind=bass   octave=2  gain=0.26  reverb=0.2
-voice harp   kind=harp   octave=4  gain=0.20  pan=-0.25 reverb=0.5
-voice flute  kind=flute  octave=5  gain=0.28  pan=0.25  reverb=0.65
+voice con   kind=box     level=-18   pan=-0.08 reverb=0.4
+voice low   kind=box     level=-26   pan=-0.12 reverb=0.35 bellows=0.45
+voice gtr   kind=steel   level=-21.5 pan=-0.38 reverb=0.35 bright=0.5 ring=3.2
+voice uke   kind=uke     level=-26.5 pan=0.42  reverb=0.4  human=0.001
+voice fid   kind=fiddle  level=-20.5 pan=0.26  reverb=0.6  bright=0.5 attack=0.07
+voice crew  kind=crew    level=-19.5 pan=0.05  spread=0.1 reverb=0.55 open=0.3
+voice crewb kind=crew    level=-23   pan=0.3   reverb=0.55 singers=2 open=0.3
+voice boot  kind=boot    level=-29   pan=0.0   reverb=0.3 note=45
+voice gull  kind=gull    level=-37   pan=0.7   reverb=1.6
 
-[tide]
-chords | Amaj7 | Amaj7 | F#m7 | F#m7 | Dmaj7 | Dmaj7 | Esus4 | E |
-pad    | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | * - - - - - - - |
-bass   | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | 1 - - - - - - - |
-harp   | 1 . . 2 . . 3 . |
+# the concertina alone; a guitar feels for the bass halfway through
+[v1]
+level  | con=-2 low=-1
+chords | A | D A | A | G | F#m D | A E | F#m G | A |
+con    | A4! - - B4 C#5 - B4 - - - A4 - | F#4 - - A4 F#4 - E4 - - - E4 - | A4 - - B4 C#5 - E5 - - - C#5 - | D5! - - C#5 B4 - G4 - - - A4 B4 | C#5 - D5 - E5 - F#5 - - - - - | E5 - - D5 C#5 - B4 - - - E4 - | C#5! - - B4 A4 - B4 - - - G4 - | A4 - - - - - - - . . E5 - |
+low    | A3 - - - - - - - - - - - | A3 - - - - - - - - - . . | A3 - - - - - - - - - - - | G3 - - - - - G3+D4 - - - . . | F#3 - - - - - D4 - - - - - | C#4 - - - - - E3+B3 - - - . . | F#3 - - - - - G3+D4 - - - - - | A3+E4 - - - - - - - . . . . |
+gtr    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | F#2 - - - - - D3 - - - A3 - | A2 - - - C#4 - E2 - - - B3 - | F#2 - - - A3 - G2 - - - B3 - | A2 - - - C#4+E4 - E3 - - - C#3 - |
 
-[a]
-chords | Amaj7 | Amaj7 | F#m7 | F#m7 | Dmaj7 | Dmaj7 | Esus4 | E |
-pad    | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | * - - - - - - - |
-bass   | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | 1 - - - - - - - |
-harp   | 1 . . 2 . . 3 . |
-flute  | C#5 - - - - - E5 - | A5 - - - - - - - | A5 - - - G#5 - F#5 - | C#5 - - - - - - - | D5 - - - F#5 - A5 - | C#6 - - - B5 - A5 - | B5 - - - - - - - | G#5 - - - - - . . |
+# the refrain, with the strings in
+[r1]
+chords | D | A | G | A | D | A F#m | D E | A |
+con    | F#5! - - - - - E5 - - - D5 - | A4+C#5 - - - - - - - . . A4 - | B4 - - C#5 D5 - B4 - - - G4 - | E4+A4 - - - - - - - . . E5 - | F#5! - - - - - E5 - - - D5 - | C#5 - - D5 E5 - A5 - - - - - | F#5 - - E5 D5 - B4! - - - E4 - | A4 - - - - - - - . . E4 - |
+gtr    | D3 - - - A3+D4 - A2 - - - D4+F#4 - | A2 - - - A3+C#4 - E3 - - - C#4+E4 - | G2 - - - G3+B3 - D3 - - - B3+D4 - | A2 - - - C#4+E4 - E3 - - - C#3 - | D3 - - - D4+F#4 - A3 - - - D4 - | A2 - - - C#4+E4 - F#2 - - - A3+C#4 - | D3 - - - A3+D4 - E2 - - - G#3+B3 - | A2 - - - A3+C#4 - E3 - - - C#4+E4 - |
 
-[b]
-chords | Dmaj7 | Dmaj7 | C#m7 | C#m7 | Bm7 | Bm7 | Esus4 | E |
-pad    | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | - - - - - - - - | * - - - - - - - | * - - - - - - - |
-bass   | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | 1 - - - - - - - |
-harp   | 1 . . 2 . . 3 . |
-flute  | F#5 - - - E5 - - - | A4 - - - - - - - | G#5 - - - E5 - - - | C#5 - - - - - - - | D5 - - - F#5 - - - | A5 - - - B5 - - - | A5 - - - - - - - | . . . . . . . . |
+# the second verse: the fiddle answers wherever the tune holds
+[v2]
+level  | con=-1
+chords | A | D A | A | G | F#m D | A E | F#m G | A |
+con    | A4 - - B4 C#5 - B4! - - - A4 - | F#4 - - A4 F#4 - E4 - - - E4 - | A4 - B4 - C#5 - E5! - - - C#5 - | D5 - - C#5 B4 - G4 - - - A4 B4 | C#5! - - D5 E5 - F#5 - - - - - | E5 - - D5 C#5 - B4! - - - E4 - | C#5 - - B4 A4 - B4 - - - G4 - | A4 - - - - - - - . . . . |
+fid    | . . . . . . . . . . . . | . . . . . . . E5 - C#5 B4 - | A4 - - - . . . . . . . . | . . . . . . . B4 - D5 G5 - | A4 - - - - - D5 - - - - - | A4 - - - - - G#4 - - - . . | F#4 - - - - - D5! - - - - - | C#5 - - D5 E5 - A5! - - G5 E5 - |
+gtr    | A2 - - - A3 - E3 - - - C#4 - | D3 - - - A3 - A2 - - - E3 - | A2 - - - C#4 - E3 - - - A2 - | G2 - - - B3 - D3 - - - G3 - | F#2 - - - C#4 - D3 - - - A3 - | A2 - - - C#4 - E2 - - - B3 - | F#2 - - - A3 - G2 - - - B3 - | A2 - - - C#4+E4 - E3 - - - C#3 - |
 
-play tide a b a
+# the refrain again: the fiddle has the tune, the concertina goes under it, a boot on the planks
+[r2]
+level  | con=-4 fid=2
+chords | D | A | G | A |
+fid    | F#5 - - - - - E5! - - - D5 - | C#5 - - - - - - - . . A4 - | B4! - - C#5 D5 - B4 - - - G4 - | A4 - - - - - - - . . D5 E5 |
+con    | A4+D5 - - - - - A4 - - - - - | E4+A4 - - - - - . . E4 - - - | G4 - - A4 B4 - D4 - - - - - | C#4+E4 - - - - - . . G4! - E4 - |
+gtr    | D3 - - - A3+D4 - A2 - - - D4+F#4 - | A2 - - - A3+C#4 - E3 - - - C#4+E4 - | G2 - - - G3+B3 - D3 - - - B3+D4 - | A2 - - - C#4+E4 - E3 - - - C#3 - |
+boot   | x - . . . . x? - . . . . |
+
+# halfway through it the tide goes out: the ukulele and the boot, the fiddle, the tune, the guitar, and one note left
+[ebb]
+level  | con=-3 fid=-1 gtr=-1
+chords | D | A | F#m G | A | D A | G | A | A | A |
+fid    | F#5! - - - - - E5 - - - D5 - | C#5 - - - - - - - - - . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+con    | D4+A4 - - - - - - - . . . . | . . . . . . . . . . E4 - | C#5 - - B4 A4 - B4 - - - G4 - | A4 - - - - - - - - - . . | . . . . . . . . . . . . | . . . . . . . . . . . . | E4? - - - - - - - - - - - | - - - - - - - - - - - - | - - - - . . . . . . E3 - |
+gtr    | D3 - - - A3 - A2 - - - D4 - | A2 - - - C#4 - E3 - - - A3 - | F#2 - - - A3 - G2 - - - B3 - | A2 - - - C#4 - E3 - - - . . | D3 - A3 - D4 - A2 - E3 - C#4 - | G2 - - - D3 - B3 - - - . . | A2 - - - - - . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+gull   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . C5 - - - - - | - - - - - - . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . A4? - - - - - |
+
+# and turns: half a verse on the concertina's low reeds, the guitar answering up high
+[v3]
+chords | A | D A | A | G |
+con    | A3 - - B3 C#4 - B3 - - - A3 - | F#3 - - A3 F#3 - E3 - - - E3 - | A3 - - B3 C#4 - E4! - - - C#4 - | D4! - - C#4 B3 - G3 - - - - - |
+gtr    | A2 - - - - - E3 - - - . . | D3 - - - - - A2 - C#5 - B4 - | A4 - - - . . E3 - - - . . | G2 - - - . . D3 - B4 - D5 - |
+
+# high water: the crew hums it; the concertina and the fiddle join for the last of it
+[r3]
+level  | con=-3 fid=-1
+chords | D | A | G | A | D | A F#m | D E | A |
+crew   | F#4 - - - - - E4 - - - D4 - | C#4 - - - - - - - . . A3 - | B3 - - C#4 D4 - B3 - - - G3 - | A3 - - - - - - - . . E4 - | F#4 - - - - - E4 - - - D4 - | C#4 - - D4 E4 - F#4 - - - - - | F#4 - - E4 D4 - B3 - - - C#4 B3 | A3 - - - - - - - - - . . |
+crewb  | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | D4 - - - - - A3 - - - B3 - | A3 - - B3 C#4 - C#4 - - - - - | A3 - - - - - G#3 - - - - - | E3 - - - - - - - - - . . |
+con    | . . . . . . . . . . . . | . . . . . . . . E5 - C#5 - | . . . . . . . . . . . . | . . . . . . . . . . E5 - | F#5! - - - - - E5 - - - D5 - | C#5 - - D5 E5 - A5 - - - - - | F#5 - - E5 D5 - B4! - - - E4 - | A4 - - - - - - - . . . . |
+fid    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . C#5 - - D5 E5 - | A4 - - - - - - - - - - - | A4 - - - - - C#5 - - - E5 - | D5 - - - - - G#4 - - - - - | A4+E5 - - - - - - - - - . . |
+gtr    | D3 - - - A3+D4 - A2 - - - D4+F#4 - | A2 - - - A3+C#4 - E3 - - - C#4+E4 - | G2 - - - G3+B3 - D3 - - - B3+D4 - | A2 - - - C#4+E4 - E3 - - - C#3 - | D3 - - - D4+F#4 - A3 - - - D4 - | A2 - - - C#4+E4 - F#2 - - - A3+C#4 - | D3 - - - A3+D4 - E2 - - - G#3+B3 - | A2 - - - A3+C#4 - E3 - - - C#4+E4 - |
+boot   | x - . . . . x? - . . . . |
+
+# they drift off, and it's one person on a slipway again
+[out]
+level  | con=-2
+chords | G | Esus4 E |
+con    | B4 - - C#5 D5 - B4 - - - G4 - | A4 - - - B4 - E4 - - - E4 - |
+low    | G3 - - - - - D4 - - - . . | E3+B3 - - - - - - - - - . . |
+gtr    | G2 - - - B3 - . . . . . . | E2 - - - . . . . . . . . |
+
+play v1 r1 v2 r2 ebb v3 r3 out

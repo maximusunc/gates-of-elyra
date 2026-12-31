@@ -1,30 +1,64 @@
-# Stillglass: a mirror lake so still it keeps a second copy of everything. The tune is its own
-# reflection (each four-bar phrase reads the same backwards), and a quieter glass an octave down
-# answers it half a bar late, like the lake. E lydian, 54 bpm.
+# Stillglass: a mirror lake. The land plays on the left, above the note B; the lake answers on the right, below it, and
+# everything it says is the land's line upside down: each step up is a step down, so they part from B and meet at B, the
+# waterline. Between them, wet glasses hum E, G# and B, which is all the lake can sing by itself.
+#   call     the land says a line, the lake gives it back
+#   mirror   then the rest of the tune, both at once; a stone skips over
+#   apart    they walk away from the waterline, a step at a time, each with a small glass that only knows E, G#, B; then
+#            back, and at the very last step the lake gives A# for A
+#   astray   the lake goes off on its own tune, in its own (lydian) light and its own walk (dotted beats). For a while the
+#            land has to reflect IT. Then the land asks again, and gets its true answer
+#   again    in step to the end, though the land has kept the A#. The last stone sinks and its reflection skips on.
 
 title Stillglass
-tempo 54
-beats 4
+tempo 64
+beats 6
 steps 2
 seed  149
+human 0.004
+room  hall rt=2.8 pre=0.02 tone=6500 early=0.1 wet=0.55
 
-voice drone   kind=drone  octave=2  gain=0.22  reverb=0.45
-voice pad     kind=pad    octave=4  gain=0.44  reverb=0.7
-voice glass   kind=glass  octave=5  gain=0.30  pan=0.2   reverb=0.7
-voice mirror  kind=glass  octave=4  gain=0.12  pan=-0.3  reverb=0.85 delay=4
-voice sky     kind=chime  octave=6  gain=0.24  spread=0.6 reverb=0.85
+voice land   kind=pane level=-18 pan=-0.92 reverb=0.35
+voice lake   kind=pane level=-18.5 pan=0.92 reverb=0.5 under=1
+voice tl     kind=ting level=-26 pan=-0.75 reverb=0.6
+voice tr     kind=ting level=-29 pan=0.75 reverb=0.6
+voice west   kind=rim  level=-23.5 pan=-0.8 reverb=0.6 beat=0.55
+voice east   kind=rim  level=-23.5 pan=0.8 reverb=0.6 beat=0.43 cents=-3.5
+voice stone  kind=ting level=-28 reverb=0.7
+voice under  kind=ting level=-28 reverb=0.7
 
-[b]
-chords | Amaj7 | Emaj7 | Amaj7 | Bsus4 |
-drone  | E2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-sky    | . . . . . . . . | . . . . D#6 - . . | . . . . . . . . | . . . . . . . . |
+[call]
+chords | E | E |
+land   | B4 - - C#5 D#5 - F#5 - - - - . | . . . . . . . . . . . . |
+lake   | . . . . . . . . . . . . | B4 - - A4 G#4 - E4 - - - - . |
 
-[a]
-chords | Emaj7 | F# | Emaj7 | F# | C#m7 | Amaj7 | Emaj7 | Bsus4 |
-drone  | E2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-glass  | G#5 - - - B5 - - - | A#5 - - - F#5 - - - | F#5 - - - A#5 - - - | B5 - - - G#5 - - - | E5 - - - G#5 - - - | C#6 - - - - - - - | C#6 - - - - - - - | G#5 - - - E5 - - - |
-mirror | G#4 - - - B4 - - - | A#4 - - - F#4 - - - | F#4 - - - A#4 - - - | B4 - - - G#4 - - - | E4 - - - G#4 - - - | C#5 - - - - - - - | C#5 - - - - - - - | G#4 - - - E4 - - - |
+[mirror]
+chords | G#m | F#m | E | B | A | E |
+land   | G#5 - - - F#5 E5 D#5 - - - - . | B4 - - C#5 D#5 - F#5 - A5 - - - | G#5 - F#5 - - - - . . . . . | B5! - - A5 G#5 - E5 - - - - . | F#5 - G#5 - A5 - - - C#5 - - - | E5 - D#5 - C#5 - B4 - - - - - |
+lake   | D#4 - - - E4 F#4 G#4 - - - - . | B4 - - A4 G#4 - E4 - C#4 - - - | D#4 - E4 - - - - . . . . . | B3! - - C#4 D#4 - F#4 - - - - . | E4 - D#4 - C#4 - - - A4 - - - | F#4 - G#4 - A4 - B4 - - - - - |
+west   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . B4 - - - - - - - | - - - - . . . . . . . . | . . . . . . E5 - - - - - | - . . . . . G#4 - - - - - |
+east   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . B4 - - - - - - | - - - - . . . . . . . . | . . . . . . . E4 - - - - | - - . . . . . E4 - - - - |
 
-play b a b a
+[apart]
+chords | E | E | E | E | F#/E |
+land   | C#5 - - - D#5 - - - E5 - - - | F#5 - - G#5 - - A5 - - - - - | B5! - - - - - - - - - . . | A5 - - - G#5 - - - F#5 - - - | E5 - - - D#5 - - - C#5 - - - |
+lake   | A4 - - - G#4 - - - F#4 - - - | E4 - - D#4 - - C#4 - - - - - | B3! - - - - - - - - - . . | C#4 - - - D#4 - - - E4 - - - | F#4 - - - G#4 - - - A#4 - - - |
+tl     | . . E5 - . . G#5 - . . G#5 - | . B5 - . B5 - . . E6 - - - | . . E6 - . . G#6? - - - - - | . . B5 - . . B5? - . . . . | . . G#5? - . . . . . . . . |
+tr     | . . . E4 . . . E4 . . . B3 | . . B3 . . B3 . . . . . . | . . . G#3 . . . E3? . . . . | . . . B3 . . . B3? . . . . | . . . . . . . . . . . . |
+west   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . B4 - - - - - - - - - | - - - - . . . . . . . . | . . . . . . . . . . . . |
+east   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . B4 - - - - - - - - | - - - - - . . . . . . . | . . . . . . . . . . . . |
+
+[astray]
+chords | F#/E | F#/E | F#/E | C#m | E | E |
+land   | B4 - - - . . . . . . . . | . . . . . . . . . . . . | E4? - - - - - F#4? - - G#4? - - | E4? - - C#4? - - D#4? - - - . . | B4 - - C#5 D#5 - F#5 - - - - . | . . . . . . . . . . . . |
+lake   | . . . . . . C#5 - - D#5 - - | F#5! - - - - - E5 - - D#5 - - | F#5 - - A#5! - - G#5 - - - - - | F#5 - - D#5 - - C#5 - - - - . | . . . . . . . . . . . . | B4 - - A4 G#4 - E4 - - - - . |
+west   | . . . . . E4 - - - - - - | - - - - - . . . . . . . | . . . . . G#4 - - - - - - | - - - - . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+east   | . . . . . . E4 - - - - - | - - - - - - . . . . . . | . . . . . . G#4 - - - - - | - - - - - . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+
+[again]
+chords | B | F#/E | E |
+land   | B5! - - A5 G#5 - E5 - - - - . | F#5 - G#5 - A#5 - - - D#5 - C#5 - | B4 - - - - - - - . . . . |
+lake   | B3! - - C#4 D#4 - F#4 - - - - . | E4 - D#4 - C#4 - - - G#4 - A4 - | B4 - - - - - - - . . . . |
+west   | . B4 - - - - - - - - - - | . . . . . . . . . . . . | . G#4 - - - - - - - - - - |
+east   | . . B4 - - - - - - - - - | . . . . . . . . . . . . | . . E4 - - - - - - - - - |
+
+play call mirror apart astray again

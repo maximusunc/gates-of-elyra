@@ -144,12 +144,21 @@ not a blocker** — pick it up if/when a shared world wants it.
 
 > **Background music (2026-11):** each world can have one looping track, written as a text score
 > (`gates-of-elyra/tools/music/scores/<world>.score`) and rendered by `gates-of-elyra/tools/gen_music.py`. The synth is
-> numpy only (no samples). The `.ogg` files are committed, like the pixel art. A world asks for its track with
+> numpy only (no samples): `tools/music/palette.py` is the shared instruments, `fx.py` the rooms and effects, and a world's own
+> instruments and sounds are in `tools/music/kits/<world>.py`. `tools/music/listen.py --compare` says how alike any two tracks are. The `.ogg` files are committed, like the pixel art. A world asks for its track with
 > a `music` block in its spec (`track`, `volume_db`), and the `Music` autoload (`music_player.gd`) crossfades
 > as you travel. A world with no block is quiet. Every file is rendered to -16 LUFS, and `volume_db: -22` plays it at
 > about -38 LUFS, quiet background. The gear menu's **Sound** sheet (`SoundPanel`) has a volume slider whose middle is
 > that level; it's saved in `user://settings.json`. Every world has its own track (and homes share one), each
 > with its own instruments; the scores say what each is for. See `gates-of-elyra/tools/music/README.md`.
+
+> **The sounds of what you do (2026-12-30):** chopping, a tree going over, the whir of a cast, the bobber, a bite's bell, the reel, a
+> catch (a rare one has its own tune), picking things up, digging, shaking a tree, coins in a shop. As the timing ring closes, notes
+> **climb** and the top one sounds as it meets the circle, so a fish can be landed by ear (`FishingRing.cue`). Friends' are heard
+> softer, from where they are (never their bell: you'd reach for your own rod). Play one with
+> `ActionSounds.play(on, "chop", at)`: one table of them all, with their levels. The files are `assets/audio/act_*.ogg`, made by
+> `gates-of-elyra/tools/gen_action_sounds.py`, all equally loud. They follow the Sound slider. Tests: `test_fishing`, `smoke_fishing`,
+> `smoke_harvest`.
 
 > **Ambient pals (2026-06):** the Vale now has **server-authoritative ambient pals** — set-dressing
 > creatures that wander as shared atmosphere so the world reads as alive at low population. This is the

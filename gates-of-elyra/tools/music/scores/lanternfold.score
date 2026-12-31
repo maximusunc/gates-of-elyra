@@ -1,35 +1,168 @@
-# Lanternfold: a shadow-puppet world of paper cut-outs, lit by one great lantern. A storybook tale,
-# warm amber. D minor, 72 bpm. A small reed sings the tale over a harp.
+# Lanternfold: a paper theatre with one great lamp, and this is its pit band, playing tonight's play. It's a poor little cabaret
+# band: the storyteller hums through a comb and a sheet of paper, a wheezing fairground organ (reeds, not pipes), a tuba, a man with
+# brushes, and somebody at the back who can play the saw. Close, dark and nearly mono: one small wooden room with one lamp in it.
+# A crooked, swung waltz: the tune goes in two threes across the band's three twos.
+#
+# The bird is three notes and a leap (D E D, up to A). The villain is the same three notes upside down, falling a tritone (D C# D,
+# down to Ab); he is the tuba, who has been keeping time all along. The play: overture, curtain, the bird's tune, a quieter scene
+# (the saw), the villain creeping up, everyone frozen, the flight (the same tune in D major on the organ, thumbs running along the
+# comb's teeth), the bows, the lamp turned down, and the crank wound up again.
+# The kit moves the tempo from scene to scene, and leans it a little with each turn of the crank.
 
 title Lanternfold
-tempo 72
-beats 4
+tempo 120
+beats 3
 steps 2
+swing 0.57
 seed  139
+human 0.012
+room  parlour rt=0.6 tone=2300 early=1.0 wet=0.55
+master bed=-44 lp=8500 width=0.4
 
-voice pad   kind=pad   octave=4  gain=0.38  reverb=0.55
-voice bass  kind=bass  octave=2  gain=0.28  reverb=0.15
-voice harp  kind=harp  octave=4  gain=0.22  pan=-0.25 reverb=0.45
-voice reed  kind=reed  octave=5  gain=0.28  pan=0.2   reverb=0.5
+voice comb   kind=combpaper  level=-18 pan=0.10  reverb=0.35
+voice organ  kind=wheezer    level=-18 pan=-0.12 reverb=0.35 lp=5000 deep=0.65
+voice pah    kind=wheezer    octave=3 level=-26 pan=-0.22 reverb=0.35 lead=1 deep=0 lp=3000
+voice harm   kind=harmonium  octave=4 level=-25 pan=0.25  reverb=0.35 attack=0.12 lead=0
+voice saw    kind=handsaw    level=-20 pan=0.30  reverb=0.6
+voice boots  kind=tuba       level=-18 pan=0.10  reverb=0.35 growl=0.5
+voice oom    kind=tuba       octave=2 level=-20 pan=0.05  reverb=0.3
+voice teeth  kind=teeth      octave=5 level=-27 pan=-0.30 reverb=0.4  lead=1
+voice whirl  kind=teeth      level=-26 pan=-0.30 reverb=0.4  ring=0.16
+voice swish  kind=brush      note=55  level=-33 pan=0.35  reverb=0.3
+voice pat    kind=brush      note=52  level=-32 pan=0.35  reverb=0.3 tap=1
+voice block  kind=block      note=54  level=-32 pan=0.45  reverb=0.4
+voice tri    kind=triangle   level=-38 pan=-0.4  reverb=0.4
+voice crank  kind=crank      level=-35 pan=-0.2  reverb=0.3
+voice ratchet kind=ratchet   level=-34 pan=-0.2  reverb=0.4
+voice rustle kind=rustle     level=-34 pan=0.0   reverb=0.4 spread=0.6
+voice flap   kind=flap       level=-34 pan=-0.3  reverb=0.4
+voice drape  kind=drape      level=-33 pan=0.1   reverb=0.4
+voice bird   kind=birdcall   level=-36 pan=0.4   reverb=0.6
 
-[intro]
-chords | Dm | Bb | F | A |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . 3 . 2 . 3 . |
+[overture]      # two rushes up, two answers, a stop, and the curtain
+chords | Dm | Dm | Bb | A7 | Dm | Gm | A7 | A7 |
+organ  | D5+F5+A4! . . . . . | D6! - - . A5 . | Bb5 - A5 G5 - F5 | E5 - - . . . | D5+F5+A4! . . . . . | D6! - Bb5 A5 - G5 | F5 - E5 D5 - C#5 | E5+C#5+A4 . . . . . |
+comb   | . . . . . . | . . . . . . | . . . . . . | . . . E4 F4 E4 | . . . . . . | . . . . . . | A4 - G4 F4 - E4 | A4? . . . . . |
+oom    | D3 - . . A2 . | D3 - . . F3 . | G3 - . . G2 . | A2 - . . C#3 . | D3 - . . F3 . | G3 - . . E3 . | A3 - . . A2 . | A2 - . . . . |
+pah    | . . . . . . | . . * . * . | . . * . . . | . . * . . . | . . . . . . | . . * . * . | . . * . * . | * . . . . . |
+tri    | x . . . . . | x! . . . . . | . . . . . . | . . . . . . | x . . . . . | x! . . . . . | . . . . . . | x . . . . . |
+swish  | . . . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | . . . . . . |
+pat    | . . . . . . | . . x . x? . | . . x . x? . | . . . . . . | . . . . . . | . . x . x? . | . . x . x? . | . . . . . . |
 
-[a]
-chords | Dm | Bb | F | C | Dm | Bb | Gm | A |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 3 . 2 . 3 . |
-reed   | A4 - D5 - F5 - - E5 | D5 - - - Bb4 - - - | C5 - F5 - A5 - - G5 | E5 - - - C5 - - - | A4 - D5 - F5 - A5 - | Bb5 - - A5 - - F5 - | G5 - - F5 E5 - D5 - | C#5 - - - E5 - . . |
+[curtain]       # the band tiptoes on
+chords | Dm | Dm | Edim | A7 |
+oom    | D3 - . . A2 . | D3 . E3 . F3 . | E3 - . . Bb2 . | A2 . B2 . C#3 . |
+teeth  | . . . . . . | . . . . . . | . . * . . . | . . * . * . |
+block  | . . x . . . | . . . . . . | . . x . . x? | . . . . . . |
 
-[b]
-chords | Gm | Dm | Bb | F | Gm | Dm | Bb A | Dm |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - - - |
-harp   | 1 . 3 . 2 . 3 . |
-reed   | D5 - - - G5 - Bb5 - | A5 - - - F5 - D5 - | D5 - - - F5 - Bb5 - | A5 - - - - - . . | Bb5 - - A5 G5 - - - | F5 - - E5 D5 - - - | D5 - F5 - E5 - C#5 - | D5 - - - - - . . |
+[hero]          # the bird's tune, told on comb and paper, first on tiptoe and then with the whole band waltzing
+chords | Dm | Dm/F | C#dim7/E | C#dim7 | Dm7 | Bb | Gm | A7 | Dm | Dm/C | Bb | C | F/A | Gm | A7 | Dm |
+comb   | D4 E4 D4 A4 - - | - - G4 F4 - E4 | E4 F4 E4 Bb4 - - | - - A4 G4 - E4 | F4 G4 F4 B4>C5 - - | - - D5 C5 Bb4 A4 | Bb4 - A4 G4 - F4 | E4 - - - . . | D4 E4 D4 A4 - - | - - G4 F4 - E4 | F4 G4 F4 C5>D5! - - | - - E5 D5 - C5 | C5 - - A4 - F4 | G4 - Bb4 A4 - - | - - G4 F4 - E4 | D4 - - - . . |
+oom    | D3 - . . A2 . | F3 - . . D3 . | E3 - . . Bb2 . | C#3 - . . A2 . | D3 - . . C3 . | Bb2 - . . D3 . | G2 - . . Bb2 . | A2 - . A2 B2 C#3 | D3 - . . A2 . | C3 - . . A2 . | Bb2 - . . F3 . | C3 - . . G2 . | A2 - . . C3 . | G2 - . . Bb2 . | A2 - . . C#3 . | D3 . A2 . D3 . |
+teeth  | . . * . . . | . . * . * . | . . * . . . | . . * . * . | . . * . . . | . . * . * . | . . * . . . | . . * . * . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+harm   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | A3 - - - - - | - - - - - - | Bb3 - - - - - | C4 - - - - - | - - - - . . | Bb3 - - - - - | G3 - - - - - | F3 - - - . . |
+block  | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . x x . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+pah    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . . . |
+swish  | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . |
+pat    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . |
+level  | harm=-4
 
-play intro a b a
+[bridge]        # a quieter scene: the saw remembers something, the comb answers from below
+chords | F | C/E | Dm | A/C# | Bb | F/A | Gm | A7 |
+harm   | F3+A3+C4 - - - - - | E3+G3+C4 - - - - - | D3+A3+D4 - - - - - | E3+A3 - - - . . | F3+Bb3 - - - - - | F3+A3+C4 - - - - - | D3+G3+Bb3 - - - - - | E3+G3 - - - . . |
+comb   | . . . . . . | . . . E4 D4 C4 | . . . . . . | . . A3 C#4 E4 . | . . . . . . | . . . F4 E4 F4 | D4 - - - - - | . . . A3 B3 C#4 |
+oom    | F3 - - - . . | E3 - - - . . | D3 - - - A2 . | C#3 - - - . . | Bb2 - - - . . | A2 - - - . . | G2 - - - . . | A2 - - - . . |
+tri    | x . . . . . | . . . . . . | . . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . |
+saw    | A4 - - - C5 - | G4 - - - - - | F4 - - - A4 - | E4 - - - . . | D5 - - C5 - Bb4 | C5 - A4 - - - | Bb4 - - A4 - G4 | A4 - - - . . |
+level  | comb=-3 harm=-3 oom=-3
+
+[again]         # the bird again, higher and surer, the comb's teeth hopping along on top of it
+chords | Dm | Dm/C | Bb | C | F/A | Gm6 | A7 | Dm |
+comb   | D4 E4 D4 A4 - - | - C5 A4 G4 F4 E4 | F4 G4 F4 D5 - - | - - E5 D5 C5 G4 | A4 - C5 E5>F5! - - | - - E5 D5 - Bb4 | A4 - G4 F4 E4 C#4 | D4 - . . . . |
+teeth  | D5 E5 D5 A5 . . | . C6 A5 G5 F5 E5 | F5 G5 F5 D6 . . | . . E6 D6 C6 G5 | A5 . C6 F6 . . | . . E6 D6 . Bb5 | A5 . G5 F5 E5 C#5 | D5 . . . . . |
+oom    | D3 . A2 . D3 . | C3 . A2 . C3 . | Bb2 . F2 . Bb2 . | C3 . G2 . E3 . | A2 . F3 . C3 . | G2 . Bb2 . E3 . | A2 - . . A2 . | D3 - . . . . |
+harm   | F3 - - - - - | A3 - - - - - | D3+Bb3 - - - - - | E3+G3 - - - - - | F3+C4 - - - - - | G3+Bb3 - - - - - | G3 - - - . . | F3 - . . . . |
+swish  | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | . . . . . . |
+pat    | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . . . . . |
+pah    | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . . . . . |
+level  | harm=-3 teeth=1
+
+[villain]       # on tiptoe, in very large boots
+chords | Ddim | Ddim | Cdim | Cdim | Edim | Edim | Abdim | A7 |
+boots  | D3 C#3 D3 A2>Ab2 - - | - - A2 Bb2 - B2 | C3 B2 C3 G2>F#2 - - | - - G2 Ab2 - A2 | Bb2 A2 Bb2 F2>E2 - - | - - F2 F#2 - G2 | Ab2 . G2 F#2 . F2 | E2 - - A2 . . |
+teeth  | . . . . F4+Ab4 . | F4+Ab4 . . . . . | . . . . Eb4+Gb4 . | Eb4+Gb4 . . . . . | . . . . Db4+G4 . | Db4+G4 . . . . . | . . . . . . | . . . . C#4+G4 . |
+block  | . . . . . . | . . . x? . x? | . . . . . . | . . . x? . x? | . . . . . . | . . . x? . x? | x? . x? x . x | . . . . . . |
+
+[closer]        # nearer each step, and the bird not looking
+chords | Dm | A7 | Edim | Ddim | Edim | F#dim | Abdim | A7 |
+boots  | A2 . Bb2 . B2 . | C3 . C#3 - - . | B2 . C3 . C#3 . | D3 . Eb3 - - . | C#3 . D3 . Eb3 . | E3 . F3 . F#3 . | G3 . Ab3 . G3 Ab3 | A3 . . . . . |
+comb   | . . . . . . | . . . . A4 Bb4 | A4 . . . . . | . . . . B4 C5 | B4 . . . . . | . . . . C#5 D5 | C#5 . D5 C#5 D5 C#5 | E5 . . . . . |
+teeth  | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | C#5+G5+Bb4 . . . . . |
+block  | . x? . x? . x? | . . . . . . | . x? . x? . x? | . . . . . . | x . x . x . | x . x . x . | x . x . x x | . . . . . . |
+pat    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | x . x . x . | x . x . x . | x . x . x x | . . . . . . |
+pah    | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | * . . . . . |
+level  | comb=-3 boots=-1
+
+[freeze]        # nobody move. One reed left sounding; then, very small, the three notes, and a major third
+chords | A5 | A5 | D | A7 |
+organ  | . . A4 - - - | - - - - - - | - - . . . . | . . . . . . |
+block  | . . . . . . | . . x . . . | . . . . . . | . . . . . . |
+comb   | . . . . . . | . . . . . . | . . . D4 E4 D4 | F#4 - - - . . |
+harm   | . . . . . . | . . . . . . | . . . . . . | . . A3 - C#4 - |
+level  | organ=-6 comb=-4 harm=0 block=-3
+
+[flight]        # the bird's tune in the major, on the organ, with the whole band under it
+chords | D | D/F# | A7/E | A7/C# | Bm | G | Em7 | A7 |
+organ  | D5 E5 D5 A5! - - | - - G5 F#5 - E5 | E5 F#5 E5 B5! - - | - - A5 G5 - E5 | F#5 G5 F#5 D6! - - | - - C#6 B5 - A5 | G5 - B5 A5 - G5 | E5 - - . . . |
+comb   | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . A4 B4 A4 |
+oom    | D3 - . . A2 . | F#3 - . . D3 . | E3 - . . A2 . | C#3 - . . E3 . | B2 - . . F#2 . | G2 - . . B2 . | E3 - . . B2 . | A2 . B2 . C#3 . |
+pah    | . . * . * . |
+tri    | x . . . . . | . . . . . . | x . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . |
+saw    | F#4 - - - - - | A4 - - - - - | G4 - - - - - | E4 - - - C#4 - | D4 - - - F#4 - | D4 - - - - - | E4 - - - - - | . . . . . . |
+swish  | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . |
+pat    | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . |
+level  | saw=-5 comb=-4
+
+[glide]         # high up: the saw's slow line, and the comb's teeth going round and round it
+chords | G | A/G | F#m | Bm | G | Gm6 | D/A | A7 |
+harm   | B4 - - - B4 - | A4 - - - - - | A4 - - - A4 - | F#4 - - - - - | G4 - - G4 - G4 | Bb4 - - Bb4 - G4 | F#4 - - - A4 - | G4 - - - - . |
+oom    | G2 - . . D3 . | G2 - . . E3 . | F#2 - . . C#3 . | B2 - . . F#2 . | G2 - . . B2 . | Bb2 - . . G2 . | A2 - . . D3 . | A2 - . . E3 . |
+tri    | x . . . . . | . . . . . . | . . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . |
+saw    | D5 - - - E5 - | C#5 - - - - - | C#5 - - - D5 - | B4 - - - - - | B4 - - C#5 - D5 | E5 - - D5 - Bb4 | A4 - - - D5 - | C#5 - - - - . |
+level  | saw=1 harm=-1
+
+[home]          # once more, over the top (the E is as high as it goes) and down to land
+chords | D | D7/C | G/B | Gm6/Bb | D/A | Em7 | A7 | D |
+organ  | D5 E5 D5 A5! - - | - - G5 F#5 - D5 | G5 A5 G5 E6! - - | - - D6 Bb5 - G5 | A5 - - F#5 - D5 | G5 - B5 A5 - - | - - G5 F#5 - E5 | D5 - - - . . |
+comb   | D4 E4 D4 A4 - - | - - G4 F#4 - D4 | G4 A4 G4 E5 - - | - - D5 Bb4 - G4 | A4 - - F#4 - D4 | G4 - B4 A4 - - | - - G4 F#4 - E4 | D4 - - - . . |
+oom    | D3 - . . A2 . | C3 - . . A2 . | B2 - . . D3 . | Bb2 - . . G2 . | A2 - . . D3 . | E3 - . . B2 . | A2 - . . C#3 . | D3 . A2 . D2 . |
+pah    | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . * . * . | . . . . * . |
+tri    | x . . . . . | . . . . . . | x . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | x . . . . . |
+swish  | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | x - . . . . | . . . . . . |
+pat    | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . x . x? . | . . . . . . |
+level  | comb=-5
+
+[bow]           # the comb bows, the villain bows (he's quite nice), the organ bows, and the paper house claps
+chords | A7 | D | A7 | D | Em7 | A7 | D | D |
+comb   | E4 F#4 E4 C#5 - - | D5 - - . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | F#4? - - . . . | . . . . . . |
+boots  | . . . . . . | . . . . . . | E3 D#3 E3 A2 - - | D3 - - . . . | . . . . . . | . . . . . . | D3? - - . . . | . . . . . . |
+organ  | . . . . . . | . . . . . . | . . . . . . | . . . . . . | B5 - A5 G5 - F#5 | E5 - - - . . | D5+F#5? - - . . . | . . . . . . |
+oom    | A2 - . . . . | . . . . D3 . | A2 - . . . . | . . . . D3 . | E3 - . . B2 . | A2 - . . . . | D3 - . . . . | . . . . . . |
+teeth  | . . . . . . | . . . . D5+F#5 . | . . . . . . | . . . . D5+F#5 . | . . . . . . | . . . . . . | A5 . . . . . | . . . . . . |
+block  | . . . . . . | . . . . . . | . . . . . . | . . . . x . | . . . . . . | . . . . . . | . . . . . . | . . . . . . |
+tri    | . . . . . . | . . . . x . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | x . . . . . | . . . . . . |
+
+[lights]        # the lamp turned down, and the tune left on its own for a moment
+chords | Bb | Gm | Edim | A7 |
+comb   | D4 E4 D4 A4 - - | - - G4 D4 - - | E4 F4 E4 A4>Bb4 - - | - - A4 - - . |
+harm   | F3+D4 - - - - - | D3+Bb3 - - - - - | E3+Bb3 - - - - - | E3+G3 - - - - . |
+oom    | Bb2 - - . . . | G2 - - . . . | E3 - - . . . | . . A2 - - . |
+level  | comb=-3 harm=-3 oom=-4
+
+[wind]          # the handle taken out and the spring wound: the organ comes back up to pressure, and round we go
+chords | A7 | A7 | A7 | A7 |
+organ  | . . . . . . | G4>A4 - - A4>Bb4 - - | A4>B4 - B4>C5 - C5>C#5 - | D5 - Eb5 E5 F5 G#5 |
+oom    | . . . . . . | A2 - . . . . | A2 - . . A2 . | A2 . A2 . A2 . |
+level  | organ=-5
+
+play overture curtain hero bridge again villain closer freeze flight glide home bow lights wind

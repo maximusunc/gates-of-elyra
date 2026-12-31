@@ -1,50 +1,148 @@
-# Ohmstead: the machine behind the Gateway. A grid of light in the dark, and an arcade somewhere in it.
-# A minor, 96 bpm, in sixteenths. Unlike every other world's track this one is plainly ELECTRONIC: a hollow
-# square-wave sequencer line runs through each chord (with a fainter echo of itself off to one side), a synth
-# bass pulses under it, a pad fills the dark, and a soft synth lead sings slowly over the top. No drums and
-# nothing sharp: an arcade heard from the next room.
+# Ohmstead: the machine behind the Gateway, seen from inside. A dark floor ruled with light, packets running along the lines.
+# The one fully electronic track, and played like a machine (human 0). It is shaped like a circuit closing: one lamp blinks, the
+# lines light one by one, the tune runs; then the power fails and there is only a hum and the lamp; then it all sweeps back.
+#
+# Two leads, for the two outlines on the grid: `neon` (magenta, you) has the tune, `amber` (your companion) has the middle
+# tune, keeps humming in the dark, and joins in under yours when the light's back. The tune climbs in threes (A C E, held)
+# while the bass walks down the whole scale under it: A G F E D C Bb. In the middle tune they both climb.
+# The sequencer's filter, the runners (`mint`, in threes) and the power going and coming back are in kits/ohmstead.py.
+# A minor, 112, sixteenths.
 
 title Ohmstead
-tempo 96
+tempo 112
 beats 4
 steps 4
 seed  157
+human 0
+room  plate rt=1.4 tone=6000 wet=0.6
+master width=1.3
 
-voice pad   kind=pad        octave=4  gain=0.34  reverb=0.6
-voice bass  kind=synthbass  octave=2  gain=0.40  reverb=0.15
-voice seq   kind=pulse      octave=4  gain=0.30  pan=-0.25 reverb=0.3
-voice echo  kind=pulse      octave=5  gain=0.12  pan=0.4   reverb=0.55 delay=3
-voice lead  kind=synthlead  octave=5  gain=0.30  pan=0.1   reverb=0.6
-voice sky   kind=chime      octave=6  gain=0.20  spread=0.7 reverb=0.85
+voice neon   kind=neon    level=-18 pan=-0.06 reverb=0.3  echo=3 echo_fb=0.35 echo_mix=0.2 echo_tone=2200
+voice amber  kind=amber   level=-18.5 pan=0.12 reverb=0.4  echo=3 echo_fb=0.3 echo_mix=0.2 echo_tone=2000
+voice bass   kind=rubber  octave=2 level=-22 reverb=0.03
+voice seq    kind=wire    octave=3 level=-24.5 pan=-0.3 reverb=0.25 echo=3 echo_fb=0.45 echo_mix=0.4 echo_tone=3200 width=1.5
+voice glow   kind=saws    octave=3 lead=0 level=-27 reverb=0.4 open=2000 attack=0.05 release=0.35 chorus=0.5 width=1.7 duck=kick duck_depth=0.6
+voice blink  kind=blink   level=-23.5 pan=0.3 reverb=0.5 echo=3 echo_fb=0.5 echo_mix=0.4 echo_tone=2500
+voice mint   kind=mint    level=-31 pan=0.55 reverb=0.4 echo=2 echo_fb=0.3 echo_mix=0.3
+voice packet kind=chip    octave=4 duty=0.5 level=-32 reverb=0.4 autopan=0.2333 lp=3200 echo=3 echo_mix=0.25
+voice zip    kind=zip2    level=-32 pan=-0.65 reverb=0.6 lp=3500 echo=6 echo_mix=0.35
+voice hum    kind=mains   octave=1 level=-25 reverb=0.1 lp=700
+voice down   kind=dying   level=-26 reverb=0.5
+voice up     kind=waking  level=-26 reverb=0.4
+voice kick   kind=kick    note=66 soft=0.75 level=-25.5 reverb=0.04
+voice clap   kind=gclap   level=-31 reverb=0.35 pan=0.05
+voice hat    kind=hat     level=-35 pan=0.25 reverb=0.12 lp=10000
 
+# One lamp, then a line under it.
 [intro]
-chords | Am7 | Fmaj7 | Am7 | Fmaj7 |
-pad    | * - - - - - - - - - - - - - - - |
-seq    | 1 . 3 . 2 . 3 . 1' . 3 . 2 . 3 . |
-bass   | 1 - - - - - - - . . . . . . . . |
+chords | Am7 | Am7 | Fmaj7 | Dm7 |
+hum    | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+blink  | A4! . . . A4 . . . A4 . . . A4 . . . |
+seq    | . . . . . . . . . . . . . . . . | 1 . . . . . 3 . . . . . 2 . . . | 1 . . 3 . . 2 . 1 . . 3 . . 4 . | 1 . 3 . 2 . 4 . 1 . 3 . 2 . 5 . |
 
-[a]
-chords | Am7 | Fmaj7 | C | G | Am7 | Fmaj7 | C | Esus4 |
-pad    | * - - - - - - - - - - - - - - - |
-bass   | 1 - - . 1 - . . 1 - - . 1 . 1 . |
-seq    | 1 3 2 3 1' 3 2 3 1 3 2 3 1' 3 2 3 |
-echo   | 1 . . . . . . . 3 . . . . . . . |
-lead   | E5 - - - - - - - - - - - C5 - - - | A5 - - - - - - - - - - - G5 - - - | E5 - - - - - - - G5 - - - - - - - | D5 - - - - - - - - - - - - - - - | C5 - - - - - - - E5 - - - - - - - | A5 - - - - - - - - - - - C6 - - - | G5 - - - - - - - E5 - - - - - - - | E5 - - - - - - - - - - - . . . . |
+# More lines: the sequencer fills in, the bass and the hats, then the kick and a runner.
+[lines]
+chords | Am7 | Em7/G | Fmaj7 | E7sus4 E7 |
+blink  | A4! . . . . . . . A4 . . . . . . . | B4! . . . . . . . . . . . . . . . | A4! . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+seq    | 1 3 2 3 5 3 2 3 1 3 2 3 4 3 2 3 |
+bass   | . . . . . . . . . . . . . . . . | . . 0 . . . 0 . . . 0 . . . 0 . | . . 0 . . . 0 . . . 0 . . . 0 . | . . 0 . . . 0 . . . 0 . 0' . 0 . |
+hat    | . . . . . . . . . . . . . . . . | . . x . . . x . . . x . . . x . |  . . x . . . x . . . x . . . x x? | . . x . . . x . . . x . . . x x? |
+kick   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . |
+level  | kick=-3
 
+# The tune, with nothing held under it: only the wire, the bass and the drums.
+[a1]
+chords | Am7 | Em7/G | Fmaj7 | C/E | Dm7 | Am7/C | Bbmaj7 | E7sus4 E7 |
+neon   | A4 - - C5 - - E5 - - - - - D5 - C5 - | D5 - - - - - B4 - G4 - - - - - . . | A4 - - C5 - - C5>G5 - - - - - F5 - E5 - | E5 - C5 - - - D5 - - - - - - - . . | F5 - - E5 - - D5 - - - - - A4 - D5 - | E5 - - - - - C5 - A4 - - - - - . . | D5 - - E5 - - F5 - - - - - E5 - D5 - | E5 - - - - - D5 - B4 - - - - - . . |
+seq    | 1 3 2 5 3 2 4 3 1 3 2 5 3 2 4 3 |
+bass   | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0, . . . 0, . . . 0, . . . 0 . | . . 0 . . . 0 . . . 0 . 0' . B2 . |
+packet | . . . . . . . . . . . . . . . . | . . . . . . . . . . 1 2 3 4 3 2 | . . . . . . . . . . . . . . . . | . . . . . . . . . . 3 2 1 2 3 5 | . . . . . . . . . . . . . . . . | . . . . . . . . . . 1 2 3 4 5 3 | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+kick   | x . . . x . . . x . . . x . . . |
+clap   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . |
+hat    | . . x . . . x . . . x . . . x x? | . . x . . . x . . . x x? . . x . |
+
+# Again, going up where it went down before; the chords breathe round the kick, and it leans over into F.
+[a2]
+chords | Am7 | Em7/G | Fmaj7 | C/E | Dm7 | Am7/C | Bbmaj7 | C7sus4 C |
+neon   | A4 - - C5 - - E5 - - - - - D5 - C5 - | D5 - - - B4 - D5 - G5 - - - - - . . | G5>A5 - - G5 - - F5 - - - - - E5 - F5 - | G5 - - - - - E5 - C5 - - - . . . . | F5 - - E5 - - D5 - - - - - F5 - A5 - | G5 - - - E5 - - - C5 - - - - - . . | F5 - - G5 - - G5>A5 - - - - - G5 - F5 - | G5 - - - - - F5 - E5 - - - - - . . |
+glow   | G3+C4+E4+A4 - - - - - - - - - - - - - - - | G3+B3+D4+G4 - - - - - - - - - - - - - - - | A3+C4+F4+A4 - - - - - - - - - - - - - - - | G3+C4+E4+G4 - - - - - - - - - - - - - - - | F3+C4+D4+A4 - - - - - - - - - - - - - - - | G3+C4+E4+A4 - - - - - - - - - - - - - - - | A3+D4+F4+A4 - - - - - - - - - - - - - - - | G3+C4+F4+Bb4 - - - - - - - G3+C4+E4+G4 - - - - - - - |
+seq    | 1 5 3 2 5 3 4 2 1 5 3 2 5 3 4 2 |
+bass   | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . 0 0' . | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . 0 0' . | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . 0 0' . | . . 0, . . . 0, 0 . . 0, . . . 0 . | . . 0 . . . 0 . . . 0 . 0' . E2 . |
+zip    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . B5 . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . G5 . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . E5 . A5 . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+kick   | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . . . . . . . . . |
+clap   | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . . . . . |
+hat    | . . x x? . . x . . . x x? . . x . | . . x x? . . x . . x? x . . . x x? | . . x x? . . x . . . x x? . . x . | . . x x? . . x . . x? x . . . x x? | . . x x? . . x . . . x x? . . x . | . . x x? . . x . . x? x . . . x x? | . . x x? . . x . . . x x? . . x . | . . x x? . . x . . . . . . . . . |
+
+# The middle tune, amber's: longer, and everything climbs together. The drums stop and the wire
+# thins out to let it by; they come back under it as it climbs.
 [b]
-chords | Dm7 | Am7 | Fmaj7 | G | Dm7 | Am7 | Fmaj7 | Esus4 |
-pad    | * - - - - - - - - - - - - - - - |
-bass   | 1 - - . . . 1 - 1 - - . . . 1 . |
-seq    | 1 2 3 1' 3 2 3 1' 1 2 3 1' 3 2 3 2 |
-echo   | 3 . . . . . . . 1 . . . . . . . |
-lead   | F5 - - - - - - - A5 - - - - - - - | E5 - - - - - - - - - - - C5 - - - | A5 - - - - - - - - - - - F5 - - - | G5 - - - - - - - D5 - - - - - - - | F5 - - - - - - - D5 - - - - - - - | E5 - - - - - - - - - - - A5 - - - | C6 - - - - - - - A5 - - - - - - - | B5 - - - - - - - - - - - . . . . |
-sky    | . . . . . . . . . . . . . . . . | . . . . . . . . E6 - - - . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . D6 - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . E6 - - - . . . . . . . . | . . . . . . . . . . . . . . . . |
+chords | Fmaj7 | G/F | Em7 | Am7 | Dm7 | Em7 | Fmaj7 | Gsus4 G |
+amber  | C5 - - - - - - - - - D5 - E5 - - - | D5 - - - - - - - - - - - . . . . | B4 - - D5 - - D5>G5 - - - - - - - - - | E5 - - - - - - - - - - - . . . . | D5 - - F5 - - F5>A5 - - - - - - - G5 - | E5 - - G5 - - G5>B5 - - - - - - - A5 - | F5 - - A5 - - A5>C6 - - - - - - - - - | - - - - - - A5 - B5 - - - G5 - - - |
+glow   | A3+C4+E4+G4 - - - - - - - - - - - - - - - | G3+B3+D4+G4 - - - - - - - - - - - - - - - | B3+D4+E4+G4 - - - - - - - - - - - - - - - | C4+E4+G4+B4 - - - - - - - - - - - - - - - | A3+C4+F4+A4 - - - - - - - - - - - - - - - | B3+D4+G4+B4 - - - - - - - - - - - - - - - | C4+F4+A4+C5 - - - - - - - - - - - - - - - | C4+D4+G4+C5 - - - - - - - B3+D4+G4+B4 - - - - - - - |
+packet | . . . . . . . . . . . . . . . . | . . . . . . . . 1' . 3 . 2 . 3 . | . . . . . . . . . . . . . . . . | . . . . . . . . 5 . 4 . 3 . 2 . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+seq    | 1 . 3 . . 2 . . 5 . 3 . . 4 . . | 1 . 3 . . 2 . . 5 . 3 . . 4 . . | 1 . 3 . . 2 . . 5 . 3 . . 4 . . | 1 . 3 . . 2 . . 5 . 3 . . 4 . . | 1 3 2 3 5 3 2 3 1 3 2 3 5 3 2 3 | 1 3 2 3 5 3 2 3 1 3 2 3 5 3 2 3 | 1 3 5 3 2 3 5 3 1 3 5 3 2 3 5 3 | 1 3 5 3 2 3 5 3 1 3 5 3 2 3 5 3 |
+bass   | 0 - - - - - - - . . . . . . . . | 0 - - - - - - - . . . . . . . . | 0 - - - - - - - . . . . 0 - 0 - | 0 - - - - - - - . . . . 0 . 0, . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . 0 - - - - - - - |
+kick   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . . . . . . . . . |
+clap   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . . . . . |
+hat    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . x . . . x . . . x . . . x . | . . x . . . x . . . x . . . x . | x? . x . x? . x . x? . x . x? . x . | x? . x . x? . x . x? . x . x? . x . | x? . x x? x? . x x? x? . x x? x? . x x? | x? . x x? x? . x x? x? . . . . . . . |
 
-[c]
-chords | Fmaj7 | G | Am7 | Am7 | Fmaj7 | G | C | Esus4 |
-pad    | * - - - - - - - - - - - - - - - |
-bass   | 1 - - - - - - - - - - - . . . . |
-seq    | 1 . . 3 . . 2 . 1' . . 3 . . 2 . |
-sky    | . . . . . . . . A6 - - - . . . . | . . . . . . . . . . . . . . . . | . . . . E6 - - - . . . . . . . . | . . . . . . . . . . . . C6 - - - | . . . . . . . . . . . . . . . . | . . . . D6 - - - . . . . . . . . | . . . . . . . . . . . . G6 - - - | . . . . . . . . . . . . . . . . |
+# The power fails. A hum, a lamp that can't quite keep time, and after a while amber, humming the tune slowly in the dark.
+[fail]
+chords | Am7 | Am7 | Fmaj7/A | Fmaj7/A | Dm7/A | Dm7/A | Bbmaj7/A | E7sus4 |
+down   | G3+D4+B4 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+hum    | . . . . A1 - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | E2 - - - - - - - - - - - - - - - |
+seq    | 1 3 5 3 2 . 5 . 1 . . 3 . . . 2 | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+blink  | . . . . . . . . . . . . . . . . | . . . . E5 . . . . . . . . . . . | E5 . . . . . . . . . E5? . E5 . . . | . . . . . . . . E5 . . . . . . . | E5? . . . . . . . . . . . . . . . | . . . . . . . . . . . . E5? . . . | . . . . . . . . . . . . . . . . | E5 . . . . . . . E5 . . . . . . . |
+amber  | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | A4 - - - - - D5 - - - - - F5 - - - | - - - - - - - - E5 - - - D5 - - - | D5 - - - - - - - C5 - - - D5 - - - | E5 - - - - - - - - - - - . . . . |
+level  | amber=-5 blink=2
 
-play intro a b a c b
+# ... and sweeps back: the lamp finds the beat, then doubles; the filter opens the whole way.
+[sweep]
+chords | Am7/E | Am7/E | E7sus4 | E7 |
+blink  | E5 . . . E5 . . . E5 . . . E5 . . . | E5 . . . E5 . . . E5 . E5 . E5 . E5 . | E5 . E5 . E5 . E5 . E5 . E5 . E5 . E5 . | . . . . . . . . . . . . . . . . |
+seq    | 1 . . . 3 . . . 2 . . . 4 . . . | 1 . 3 . 2 . 4 . 1 . 3 . 2 . 5 . | 1 3 2 4 1 3 2 5 1 3 2 4 1 3 2 5 | 1 3 2 5 3 2 5 4 6 3 5 4 7 5 6 8 |
+bass   | . . . . . . . . . . . . . . . . | . . 0 . . . 0 . . . 0 . . . 0 . | . . 0 . . . 0 . . . 0 . . . 0 . | . . 0 . . . 0 . 0 . 0 . 0 . 0' . |
+up     | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | E3+B3+E4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - |
+kick   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . . . . . |
+hat    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . x . . . x . . . x . . . x . | x? . x . x? . x . x? x? x x? x? x? x x? |
+level  | kick=-3 blink=-2
+
+# Both of them. The chords come in threes now, and the last four bars go up in thirds.
+[a3]
+chords | Am7 | Em7/G | Fmaj7 | C/E | Dm7 | Am7/C | Bbmaj7 | C7sus4 C |
+neon   | A4 - - C5 - - E5 - - - - - D5 - C5 - | D5 - - - - - B4 - G4 - - - - - . . | A4 - - C5 - - C5>G5 - - - - - F5 - E5 - | E5 - C5 - - - D5 - - - - - - - . . | F5 - - E5 - - D5 - - - - - F5 - A5 - | G5 - - - E5 - - - C5 - - - - - . . | F5 - - G5 - - G5>A5 - - - - - G5 - F5 - | G5 - - - - - F5 - E5 - - - - - . . |
+amber  | . . . . . . . . A4 - - - G4 - - - | G4 - - - - - - - D5 - - - B4 - - - | A4 - - - - - - - C5 - - - - - - - | G4 - - - - - - - . . B4 - G4 - E4 - | F4 - - - - - A4 - - - - - D5 - F5 - | E5 - - - C5 - - - A4 - - - - - . . | D5 - - E5 - - F5 - - - - - E5 - D5 - | C5 - - - - - D5 - C5 - - - - - . . |
+glow   | G3+C4+E4+A4 - . G3+C4+E4+A4 - . G3+C4+E4+A4 - - - - . . . . . | G3+B3+D4+G4 - . G3+B3+D4+G4 - . G3+B3+D4+G4 - - - - . . . . . | A3+C4+E4+G4 - . A3+C4+E4+G4 - . A3+C4+E4+G4 - - - - . . . . . | G3+C4+E4+G4 - . G3+C4+E4+G4 - . G3+C4+E4+G4 - - - - . . . . . | F3+C4+D4+A4 - . F3+C4+D4+A4 - . F3+C4+D4+A4 - - - - . . . . . | G3+C4+E4+A4 - . G3+C4+E4+A4 - . G3+C4+E4+A4 - - - - . . . . . | A3+D4+F4+A4 - . A3+D4+F4+A4 - . A3+D4+F4+A4 - - - - . . . . . | G3+C4+F4+Bb4 - - - - - - - G3+C4+E4+G4 - - - - - - - |
+seq    | 1 5 3 2 5 3 4 2 1 5 3 2 5 3 4 2 |
+bass   | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 0' . . 0 . . . 0' . | . . 0, . . . 0, . . . 0, . . . 0 . | . . 0 . . . 0 . . . 0 . 0' . E2 . |
+kick   | x . . . x . . . x . . . x . . . |
+clap   | . . . . x . . . . . . . x . . . |
+hat    | . . x x? . . x . . . x x? . . x . | . . x x? . . x . . x? x . . . x x? |
+level  | amber=-4
+
+# The middle tune once more, the two leads side by side, the wire running high above one held note.
+[b2]
+chords | Fmaj7 | G/F | Em7 | Am7 | Dm7 | Em7 | Fmaj7 | Gsus4 G |
+amber  | C5 - - - - - - - - - D5 - E5 - - - | D5 - - - - - - - - - - - . . . . | B4 - - D5 - - D5>G5 - - - - - - - - - | E5 - - - - - - - - - - - . . . . | D5 - - F5 - - F5>A5 - - - - - - - G5 - | E5 - - G5 - - G5>B5 - - - - - - - A5 - | F5 - - A5 - - A5>C6 - - - - - - - - - | - - - - - - A5 - B5 - - - G5 - - - |
+neon   | A4 - - - - - - - - - B4 - C5 - - - | B4 - - - - - - - G4 - B4 - D5 - G5 - | . . . B4 - - D5 - - - - - - - - - | C5 - - - - - - - G5 - E5 - C5 - B4 - | A4 - - D5 - - F5 - - - - - - - E5 - | B4 - - E5 - - G5 - - - - - - - . . | C5 - - F5 - - A5 - - - - - - - - - | G5 - - - - - - - D5 - - - - - - - |
+glow   | A3+C4+E4+G4 - - - - - - - - - - - - - - - | G3+B3+D4+G4 - - - - - - - - - - - - - - - | B3+D4+E4+G4 - - - - - - - - - - - - - - - | C4+E4+G4+A4 - - - - - - - - - - - - - - - | A3+C4+F4+A4 - - - - - - - - - - - - - - - | B3+D4+G4+B4 - - - - - - - - - - - - - - - | C4+F4+A4+C5 - - - - - - - - - - - - - - - | C4+D4+G4+C5 - - - - - - - B3+D4+G4+B4 - - - - - - - |
+seq    | 5 3 6 3 7 3 6 3 5 3 4 3 5 3 2 3 |
+bass   | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0, . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . 0 . 0 . . . 0 . 0 . 0' . | . . 0 . . . 0 . . . 0 . . . 0 . |
+kick   | x . . . x . . . x . . . x . . . |
+clap   | . . . . x . . . . . . . x . . . |
+hat    | x? . x . x? . x . x? . x . x? . x x? |
+level  | neon=-4 seq=-2
+
+# Lines going out again, one at a time, until there's the lamp.
+[out]
+chords | Am7 | Fmaj7 | Dm7 | E7sus4 |
+neon   | A4 - - C5 - - E5 - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+amber  | . . . . . . . . . . . . . . . . | A4 - - C5 - - E5 - - - - - D5 - C5 - | D5 - - - - - - - - - - - . . . . | . . . . . . . . . . . . . . . . |
+seq    | 1 3 2 3 5 3 2 3 1 3 2 3 4 3 2 3 | 1 . 3 . 2 . 4 . 1 . 3 . 2 . 5 . | 1 . . 3 . . 2 . 1 . . 3 . . 4 . | 1 . . . . . 3 . . . . . 2 . . . |
+bass   | . . 0 . . . 0 . . . 0 . . . 0' . | . . 0 . . . 0 . . . 0 . . . 0 . | . . 0 - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . |
+blink  | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | A4 . . . . . . . A4 . . . . . . . | A4 . . . A4 . . . A4 . . . A4 . . . |
+kick   | x . . . x . . . x . . . x . . . | x . . . . . . . x . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+hat    | . . x . . . x . . . x . . . x . | . . x . . . x . . . x . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+level  | neon=-3 amber=-5
+
+play intro lines a1 a2 b fail sweep a3 b2 out

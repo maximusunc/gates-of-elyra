@@ -1,54 +1,89 @@
-# The Vale: the companion's own meadow, the hub everyone comes home to.
-# Warm, unhurried, a little sunlit. F major, 72 bpm, two minutes, then it loops.
-# A soft pad carries it and a muted kalimba ripples slowly underneath; a celesta tune comes and goes;
-# the "c" section is a breath with no tune at all, just the meadow and a few faraway chimes.
+# The Vale: the green before the Gateway, the wood everyone comes home to. This is the game's own theme.
+# A few friends round the hearth on a bright morning, playing for nobody. One picks a guitar and finds the tune; the clarinet
+# takes it up; the cello has something of its own to say; the tune is passed round the log seats, each hearing it a little
+# differently; then they all have it at once, somebody patting time on the guitar. No pad: the air between them is the wood.
+# A small bird across the brook is learning it too. It gets two notes, then three (the last one wrong), and at the very end all of it.
+#
+# The tune:  C5 | F5 . G5 A5 . . F5 . | D5 . F5 C5   (Home plays it too, slowly, on a piano.)
+# F major, 88, a slight lilt.
 
 title The Vale
-tempo 72
+tempo 88
 beats 4
-steps 2        # eighth-note grid: 8 steps a bar
-seed  7
+steps 2
+seed  11
+swing 0.545
+human 0.009
+room  outdoors rt=0.8 pre=0.03 tone=3000 early=0.4 wet=0.55
+master width=0.45
 
-voice pad   kind=pad       octave=4  gain=0.55  pan=0.0   reverb=0.60
-voice bass  kind=bass      octave=2  gain=0.32  pan=0.0   reverb=0.15
-voice harp  kind=kalimba   octave=4  gain=0.26  pan=-0.25 reverb=0.55
-voice bell  kind=musicbox  octave=5  gain=0.40  pan=0.2   reverb=0.60
-voice sky   kind=chime     octave=6  gain=0.45  pan=0.35  spread=0.5 reverb=0.8
+voice tune  kind=treble          level=-18 pan=-0.12 reverb=0.35
+voice gtr   kind=nylon           level=-23.5 pan=-0.28 reverb=0.3  bright=0.3 ring=1.8
+voice clar  kind=clar            level=-18 pan=0.25  reverb=0.45
+voice cello kind=cello           level=-20 pan=0.05  reverb=0.4  bright=0.3 attack=0.09
+voice bass  kind=upright         level=-22 pan=0.0   reverb=0.12
+voice bell  kind=touched         level=-28 pan=-0.35 reverb=0.7
+voice pat   kind=pat             level=-27 pan=-0.2  reverb=0.2
+voice tap   kind=tap             level=-31 pan=-0.3  reverb=0.25
+voice bird  kind=bird            level=-29 pan=0.6   reverb=1.0
 
-[intro]
-chords | Fmaj7 | Am7 | Bbmaj7 | Csus4 C |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . . 3 . . 2 . |
-sky    | . . . . . . . . | . . . . . . E6 - | . . . . . . . . | . . . . C6 - . . |
+[in]            # the guitar, alone, finding its way in (the clarinet lands from the end of the last time round)
+chords | F | Bb/F |
+gtr    | F2 . C4 A3 C3 . A3 C4 | F2 . D4 Bb3 F3 . Bb3 . |
+tune   | . . . . . . . . | . . . . . . . C4 |
+clar   | F4? - - - . . . . | . . . . . . . . |
 
-[a1]
-chords | Fmaj7 | Am7 | Bbmaj7 | Csus4 C |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - 3 - |
-harp   | 1 . . 3 . . 2 . |
-bell   | A4 - - C5 - - F5 - | E5 - - - C5 - A4 - | D5 - - F5 - - E5 D5 | C5 - - - - - . . |
+[a1]            # the tune, plainly: one guitar playing both parts, the picking only where the tune leaves room
+chords | F | Bb F/A | Dm7 | Gm7 C | F/A | Bb F/A | Gm7 C7 | F |
+tune   | F4 - G4 A4 - - F4 - | D4 - F4 C4 - - - C4 | F4 - G4 A4 - - Bb4 - | G4! - - - - - - C4 | F4 - G4 A4 - - C5 - | D5! - C5 A4 - - - - | Bb4 - A4 G4 - - D4 E4 | F4 - - - - - - - |
+gtr    | F2 C4 . . C3 A3 . C4 | Bb2 F3 . . A2 F3 A3 . | D3 A3 . . F3 A3 . C4 | G2 D3 Bb3 D4 C3 E3 Bb3 . | A2 C4 . . F3 A3 . C4 | Bb2 F3 . . A2 F3 C4 . | G2 D3 . . C3 Bb3 . . | F2 C3 F3 A3 C4 A3 F3 . |
+clar   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . C5 |
 
-[a2]
-chords | Fmaj7 | Am7 | Bbmaj7 | Gm7 C |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - 3 - |
-harp   | 1 . . 3 . . 2 . |
-bell   | A4 - - C5 - - F5 - | G5 - - - E5 - C5 - | D5 - - C5 - - A4 - | G4 - - - - - . . |
+[a2]            # the clarinet has it; the cello answers whenever it takes a breath, with the tune's own notes;
+                # the guitar leans where the tune leans (3 3 2), and only ripples through the long notes
+chords | F | Bb F/A | Dm7 | Gm7 C | F/A | Bb F/A | Gm7 C7 | F |
+clar   | F5 - G5 A5 - - F5 - | D5 - F5 C5 - - . C5 | F5 - G5 A5 - - Bb5 - | G5 - - - - - . C5 | F5 - G5 A5 - - C6 - | D6 - C6 A5 - - - - | Bb5 - A5 G5 - - D5 E5 | F5 - - - - - - . |
+cello  | . . . . . . . . | . . . . . F3 G3 A3 | D4 - - - C4 - - - | Bb3 - D4 G3 - - - . | . . . . . . . . | . . . . . F3 A3 C4 | D4 - - - Bb3 - - - | A3 - - - - - - . |
+gtr    | F3 . . C4+F4 . . A3+C4 . | F3 . . Bb3+D4 . C4 A3 . | D3 . . A3+F4 . . C4+F4 . | D3 . . Bb3+F4 E3 G3 C4 E4 | C3 . . A3+C4 . . A3+F4 . | D3 . . Bb3+F4 C3 F3 A3 C4 | D3 . . Bb3+D4 E3 . Bb3+C4 . | F3 . A3 C4 F4 C4 A3 . |
+bass   | F2 - - - C3 - - . | Bb2 - - - A2 - - . | D3 - - - - - A2 - | G2 - - - C3 - - . | A2 - - - - - F2 - | Bb2 - - - A2 - - . | G2 - - - C3 - Bb2 - | F2 - - - - - . . |
 
-[b]
-chords | Dm7 | Bbmaj7 | F | C | Dm7 | Bbmaj7 | Gm7 | Csus4 C |
-pad    | * - - - - - - - |
-bass   | 1 - - - 3 - 1 - |
-harp   | 1 . . 3 . . 2 . |
-bell   | F5 - E5 - D5 - - - | D5 - C5 - - - A4 - | C5 - - A4 - - F4 - | G4 - - - - - . . | F5 - E5 - D5 - A5 - | G5 - - F5 - - D5 - | F5 - - E5 - - D5 - | F5 - - E5 - - . . |
-sky    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . G6 - . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+[b]             # evening coming on: the cello's own song, in long uneven steps (3 3 2); the clarinet climbs up in between,
+                # and the guitar only touches a chord now and then
+chords | Dm | Am7 | Bb | F/A | Gm7 | Bbm6/Db | F/C | C7 |
+cello  | A3 - - D4 - - E4 - | C4 - - A3 - - - - | Bb3 - - D4 - - F4 - | E4 - - C4 - - - - | D4 - - F4 - - G4 - | G4! - - F4 - - Db4 - | C4 - - - A3 - C4 - | Bb3 - - G3 - - - . |
+clar   | . . . . . . . . | . . . . . E4 G4 C5 | D5 - - - . . . . | . . . . . A4 C5 F5 | G5 - - - - . . . | Bb4 - - - - - - - | A4 - - - - - - - | G4 - - - Bb4 - . . |
+gtr    | D3 . . . F4+A4 . . A3 | C3 . . . E4+A4 . . . | D3 . . . F4+Bb4 . . D4 | C3 . . . A3+F4 . . . | D3 . . . Bb3+D4 . . Bb3 | F3 . . . Bb3+Db4 . . . | F3 . A3 . F4 . . . | E3 . G3 Bb3 C4 . . . |
+bass   | D3 - - - - - A2 - | A2 - - - - - . . | Bb2 - - - - - F2 - | A2 - - - - - . . | G2 - - - - - D2 - | Db3 - - - - - Bb2 - | C3 - - - - - - - | C3 - - - - - . . |
+tune   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . F4 |
+level  | clar=-3 cello=2 gtr=-1
 
-[c]
-chords | Bbmaj7 | Am7 | Gm7 | Csus4 | Bbmaj7 | Am7 | Gm7 | Csus4 C |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-harp   | 1 . . . . . . . |
-sky    | . . . . D6 - . . | . . . . . . C6 - | . . . . Bb5 - . . | . . . . . . . . | . . . . F6 - . . | . . . . E6 - . . | . . D6 - . . Bb5 - | . . . . . . . . |
+[c]             # the tune goes round the seats with hardly anyone else playing: guitar, clarinet, cello, each a third lower. The bird tries it
+chords | Bb | Eb Bb/D | Gm | Cm7 Gm/Bb | Dm | Gm7 C7 |
+tune   | Bb4 - C5 D5 - - Bb4 - | G4 - Bb4 F4 - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+clar   | . . . . . . . . | . . . . . . . D4 | G4 - A4 Bb4 - - G4 - | Eb4 - G4 D4 - - - . | . . . . . . . . | . . . . E4 G4 Bb4 C5 |
+cello  | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . A3 | D4 - E4 F4 - - D4 - | Bb3 - D4 C4 - - - - |
+gtr    | Bb2 . F3 . . . D4 . | Eb3 . . . D3 . . . | G2 . D3 . . . D4 . | C3 . . . Bb2 . D3 . | D3 . A3 . . . F3 . | G2 . D3 . E3 G3 C4 G3 |
+bell   | . . . . . . . . | . . . . F5 - - - | . . . . . . . . | . . . . . . . . | . . . . A5 - - - | . . . . . . . . |
+bird   | . . . . . . . . | . . . . . Bb6 C7 . | . . . . . . . . | . . . . . G6 A6 C7 | . . . . . . . . | . . . . . . . . |
+bass   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . C3 - G2 - |
+pat    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . x? . x . |
+level  | tune=-1 clar=-1 gtr=-2
 
-play intro a1 a2 b c a1 a2
+[a3]            # everyone, a hand patting time on the guitar's wood: the cello's uneven steps under the tune, then the two of them on it together
+chords | F | Bb F/A | Dm7 | Gm7 C | Bbmaj7 | Am7 Dm7 | Gm7 C7 | F |
+clar   | F5 - G5 A5 - - F5 - | D5 - F5 C5 - - D5 E5 | F5 - G5 A5 - - Bb5 - | G5 - - - - A5 G5 C5 | F5 - G5 A5 - - C6 - | D6! - C6 A5 - - F5 A5 | Bb5 - A5 G5 - - D5 E5 | F5 - - - - - - . |
+cello  | A3 - - C4 - - D4 - | F4 - D4 - C4 - A3 - | A3 - - D4 - - F4 - | D4 - F4 E4 - - - C4 | F4 - G4 A4 - - C5 - | D5 - C5 A4 - - - - | Bb4 - A4 G4 - - D4 E4 | F4 - - - - - - . |
+gtr    | F3 . C4+F4 . C3 . C4+F4 A3 | F3 . Bb3+D4 . C3 . A3+C4 . | D3 . A3+C4 . F3 . C4+F4 A3 | D3 . Bb3+F4 D4 E3 G3 C4 . | D3 . A3+D4 . F3 . A3+D4 F4 | C3 . G3+E4 . D3 . A3+F4 . | D3 . Bb3+F4 . E3 . Bb3+C4 . | F3 . C4 F4 A4 F4 C4 . |
+bass   | F2 - - - C3 - A2 - | Bb2 - - - A2 - F2 - | D3 - - - A2 - D3 - | G2 - - - C3 - C3 - | Bb2 - - - F2 - Bb2 - | A2 - - - D3 - - . | G2 - - - C3 - G2 - | F2 - - - - - . . |
+pat    | x . . . x? . . x? | x . . . x? . . . | x . . . x? . . x? | x . . . x? . . . | x . . . x? . . x? | x . . . x? . . . | x . . . x? . . x? | x . . . . . . . |
+tap    | . . x x? . . x . | . . x . . x? x x? | . . x x? . . x . | . . x . . x? x x? | . . x x? . . x . | . . x . . x? x x? | . . x x? . . x . | . . x? . . . . . |
+bird   | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . C6 |
+
+[k]             # only the guitar left playing, and across the brook the bird has got it, every note. The door's open: round again
+chords | F | Bb/F C7 |
+gtr    | F2 . C4 A3 C3 . A3 C4 | F2 . D4 Bb3 C3 G3 Bb3 . |
+bird   | F6 - G6 A6 - - F6 - | D6 - F6 C6 - - - . |
+clar   | . . . . . . . . | . . . . G4 - E4 - |
+level  | clar=-4
+
+play in a1 a2 b c a3 k

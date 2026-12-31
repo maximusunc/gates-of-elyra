@@ -68,6 +68,7 @@ func setup(host: Node, player: PlayerView, companion: CompanionView, scenery: Sc
 	_axe.name = "Axe"
 	_axe.visible = false
 	_player.add_child(_axe)
+	_axe.bit.connect(func() -> void: ActionSounds.play(_axe, "pomf" if _soft() else "chop"))
 	Net.harvest_received.connect(func(_d: Array, _ms: int) -> void: _apply_down())
 	Net.harvested.connect(_on_harvested)
 	Net.harvest_got.connect(_on_got)
@@ -242,13 +243,17 @@ func _set_down(id: String, animate: bool, by := "") -> void:
 			# It falls away from whoever chopped it (us, or a friend), or to the right.
 			var from := _player.position if by == Net.local_id() or by == "" else tv.position + Vector2(-1, 0)
 			tv.fell(1.0 if tv.position.x >= from.x else -1.0)
+			ActionSounds.play(_scenery, "flump" if _soft() else "timber", tv.position)
 		else:
 			tv.set_felled_now()
 		_invalidate_ready()
 		return
 	if _pickups.has(id):
 		var pk: Dictionary = _pickups[id]
-		(pk["view"] as PickupView).set_taken(true, animate)
+		var view: PickupView = pk["view"]
+		view.set_taken(true, animate)
+		if animate:
+			ActionSounds.play(_scenery, ActionSounds.pickup(view.kind), view.position, 0.0 if by == Net.local_id() else ActionSounds.FRIEND_DB)
 		(pk["entry"] as Dictionary)["_taken"] = true
 		_host.secret_taken()   # (the examine scan's cache is stale)
 
@@ -335,6 +340,11 @@ func _target(wood_only: bool) -> int:
 			best_score = score
 			best = i
 	return best
+
+
+## Whether the trees here are stuffed rather than wood (Dozewood's, full of feathers): an axe goes "pomf".
+func _soft() -> bool:
+	return String(_felled.get("gives", "")).contains("feather")
 
 
 func _stop_chop() -> void:

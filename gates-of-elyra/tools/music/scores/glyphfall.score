@@ -1,30 +1,104 @@
-# Glyphfall: a valley somebody wrote down, drawn in letters. Somebody typing slowly, and thinking between
-# the words: short dry marimba notes in little runs, like keys, with gaps; a koto answering now and then like
-# the bell at the end of a line; a quiet pad under it. E dorian, 84 bpm.
+# Glyphfall: a valley that somebody described so carefully that it's there. This is them, writing it down at night: a typewriter,
+# a piano with felt and paper on its strings, and a small lamp.
+#
+# THE RHYTHM IS TEXT. The typewriter types the paths' own sentences, one character a sixteenth: a letter is its own key (always
+# the same one), a space is the space bar, a full stop is a breath (kits/glyphfall.py, TYPED). When the writer gets going, the
+# typing is the hi-hat, and the space bars fall where the words end.
+# THE TUNE IS THE SAME SENTENCES SPOKEN, a note a syllable:
+#   a1, a2, d   there IS a VAL-ley / and a PATH goes through it      B D C# B F# / E F# A B C# B
+#   b1, b3      i WROTE it DOWN so that it would KEEP. if you are READ-ing THIS then it KEPT.
+#   b2          NO-thing HERE needs DO-ing. you are WEL-come to STAY.
+#   ends of a1, b2, d   and the PATH goes ON, and                    E F# A B A, G ... and round to "there is a valley"
+# a2 crosses something out: "and will tell you so" comes to rest on E; back up, x x x x x; again, and now it ends on F#.
+# THE AMPERSAND: the last "and" of the loop is one key instead of three, and its G is a G#, on the one bare string in the piano.
+# It's the only G# there is.
+#
+# E dorian. 84 to the quarter; the score counts in eighths (tempo 168, 8 to a bar) so that the sixteenths can swing.
 
 title Glyphfall
-tempo 84
-beats 4
+tempo 168
+beats 8
 steps 2
-seed  159
+seed  38
+swing 0.57
+human 0.011
+room  dry rt=0.35 tone=3600
+master bed=-44 tape=0.35 lp=8500 width=0.35
 
-voice pad   kind=pad       octave=4  gain=0.34  reverb=0.6
-voice bass  kind=bass      octave=2  gain=0.22  reverb=0.2
-voice keys  kind=marimba   octave=4  gain=0.34  pan=-0.2  reverb=0.3
-voice bell  kind=koto      octave=5  gain=0.26  pan=0.25  reverb=0.55
+voice tune   kind=inkpiano                 level=-17 pan=0.1   reverb=0.35
+voice open   kind=inkpiano  mute=0 paper=0 level=-21 pan=0.1   reverb=0.6
+voice hand   kind=inkpiano  mute=0.85 paper=0.5  level=-25 pan=-0.25 reverb=0.35 lp=2600
+voice hum    kind=hum                      level=-25 pan=-0.1  reverb=0.45 human=0.02
+voice bass   kind=upright   bright=0.16    level=-20           reverb=0.12 lp=2200
+voice kick   kind=kick      soft=0.85 note=64    level=-26     reverb=0.1
+voice snare  kind=paper                    level=-29 pan=0.05  reverb=0.4  delay=0.13
+voice keys   kind=key                      level=-25.5 pan=0.15  reverb=0.3 hp=340
+voice space  kind=spacebar                 level=-27 pan=0.05  reverb=0.3
+voice back   kind=backspace                level=-31 pan=-0.1  reverb=0.3
+voice bell   kind=margin                   level=-29 pan=-0.4  reverb=0.6
+voice return kind=carriage                 level=-28           reverb=0.3
 
-[a]
-chords | Em7 | Em7 | A | A | Em7 | Em7 | Gmaj7 | A |
-pad    | * - - - - - - - |
-bass   | 1 - - - . . . . |
-keys   | E4 G4 B4 . . . D5 . | B4 . . . . . . . | A4 C#5 E5 . . . F#5 E5 | C#5 . . . . . . . | E4 G4 B4 D5 . . E5 . | D5 B4 . . . . . . | G4 B4 D5 . F#5 . . . | E5 C#5 A4 . . . . . |
-bell   | . . . . . . . . | . . . . G5 - . . | . . . . . . . . | . . . . . . A5 - | . . . . . . . . | . . . . . . B5 - | . . . . . . . . | . . . . . . E5 - |
+# It types a few words; the piano says them.
+[a1]
+chords | Em9 | Em9 | A9 | A9 | Gmaj9 | F#m7 | Em9 | A |
+tune   | . . . . . . . . . . . . . . . . | . . B4 - D5 - C#5 - B4! - - - F#4? - - - | - . . . . . . . . . . . . . . . | . . E4 - F#4 - A4! - - - B4 - C#5 - B4? - | - - - - . . . . . . . . . . . . | . . A4 - C#5! - - - B4 - A4 - F#4? - - - | - . E4 - F#4 - A4! - - - B4 - - A4? - - | - - - - . . . . G4 - - - - - . . |
+hand   | . . . . . . . . . . . . . . . . | E3+B3 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | A3+C#4 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | F#3+E4 - - - - - - - . . . . . . . . | E3+B3 - - - - - - - . . . . . . . . | A3+C#4 - - - - - - - . . . . . . . . |
 
-[b]
-chords | Cmaj7 | Cmaj7 | Gmaj7 | Gmaj7 | Am7 | Bm7 | Em7 | Em7 |
-pad    | * - - - - - - - |
-bass   | 1 - - - . . . . |
-keys   | . . C5 E5 G5 . . . | E5 . D5 . . . . . | . . B4 D5 G5 . . . | F#5 . D5 . . . . . | A4 C5 E5 . . . G5 . | F#5 D5 B4 . . . . . | E4 . G4 . B4 . . . | . . . . . . . . |
-bell   | . . . . . . . . | . . . . . . B5 - | . . . . . . . . | . . . . . . A5 - | . . . . . . . . | . . . . . . . . | . . . . . . E6 - | . . . . B5 - . . |
+# Two sentences in one go, then the end of the second is struck out and written again, one note different; and they're away.
+[a2]
+chords | Em9 | A9 | Em9 | A9 | A9 | A9 | Em9 | A13 |
+tune   | . . B4 - D5 - C#5 - B4! - - - F#4? - - - | . . E4 - F#4 - A4! - - - B4 - C#5 - B4? - | - - . . B4 - E5! - - - D5 - C#5 - B4? - | . . A4 - B4 - C#5 - A4 - E4 - - - - - | . . . . . . . . . . . . . . . . | . . A4 - B4 - C#5 - A4 - F#5! - - - - - | - - - - . . . . . . . . . . . . | . . . . . . . . . . . . . . . B4? |
+hand   | G3+D4 - - - - - - - . . . . . . . . | G3+C#4 - - - - - - - . . . . . . . . | G3+D4 - - - - - - - . . . . B3 - - - | G3+C#4 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | G3+C#4 - - - - - - - . . . . . . . . | G3+B3+D4 - - . . . . G3+B3+D4? - . . . . . . . | G3+C#4 - - . . . . G3+C#4? - . . G3+C#4 - . . . |
+bass   | E2 - - - - - - - - - . . . . . . | A2 - - - - - - - - - . . . . . . | E2 - - - - - - - - - . . B2 - - - | A2 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | A2 - - - - - - - . . . . F#2 - - - | E2 - - - . . . B2 - - E2 - . . . . | A2 - - - . . . E2 - - A2 - . . F#2? - |
+kick   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . |
+snare  | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . x? . . . |
 
-play a b a b
+# "i wrote it down so that it would keep. if you are reading this then it kept."
+[b1]
+level  | keys=-2 space=-1.5
+chords | Gmaj9 | F#m7 | Bm7 | Em9 | Gmaj9 | F#m7 | Bm7 | Em9 |
+tune   | D5! - - C#5 - - B4 - - - . . E4? - F#4? - | A4 - - B4 - - C#5! - - - - - . B4? C#5? D5? | E5! - - - D5 - B4 - - - - - . . A4? F#4? | E4 - - - - - . . . . . . . . . B4? | D5! - - C#5 - - D5 - F#5! - - - . . F#4? A4? | B4 - C#5 - - - E5! - - - - - . . C#5? E5? | F#5! - - E5 - - D5 - - - B4 - C#5 - - - | B4 - - - - - . . . . . . . . . . |
+hand   | . . . . . . . . . . B3+D4 - . . . . | . . . . . . . . . . . A3+E4? - . . . | . . . . . . . . A3+D4 - . . . . . . | G3+D4 - - . . . F#4 - G4 - - F#4? - D4 - - | . . . . . . . . . . . B3+D4? - . . . | . . . . . . . . . . A3+E4 - . . . . | . . . . . . . . A3+D4 - . . . . . . | G3+D4 - - . . . D4 - F#4 - - D4? - B3 - - |
+bass   | G2! - - - . . . D3 - - G2 - . . G2? - | F#2! - - - . . . C#3 - - F#2 - . . A2? - | B2! - - - . . . F#2 - - B2 - . . F#2? - | E2! - - - . . . B2 - - D3 - E3? - . . | G2! - - - . . . D3 - - G2 - . . G2? - | F#2! - - - . . . C#3 - - F#2 - . . A2? - | B2! - - - . . . F#2 - - B2 - . . F#2? - | E2! - - - . . . B2 - - D3 - B2? - . . |
+kick   | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . x? . |
+snare  | . . . . x . . . . . . . x . . . |
+
+# "nothing here needs doing. you are welcome to stay." The writer starts to hum. At the last "and" they look up.
+[b2]
+chords | Gmaj9 | A13 | Dmaj9 | Bm7 | Gmaj9 | F#m7 | Em9 | A |
+tune   | F#5! - - - - - D5 - - - E5 - - - - - | . . E5 - F#5! - - E5 - - C#5 - - - - - | . . A4 B4 D5 - - - F#5 - - - E5 - D5 - | A5! - - - - - F#5 - - - - - . . . . | . . D5 - E5! - - D5 - - B4 - - - - - | . . C#5 - D5! - - C#5 - - A4 - - - - - | . . E4 - F#4 - A4! - - - B4 - - A4? - - | - - - - . . . . G4 - - - - - . . |
+hum    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | G4>A4 - - - - - F#4 - - - - - - - E4 - | D4 - - - - - - - . . B3 - - - D4 - | C#4 - - - - - - - . . A3 - - - - - | B3 - - - - - - - - - . . . . . . | . . . . . . . . . . . . . . . . |
+hand   | . . . B3+D4 - . . . . . . B3+D4? - . . . | A3+C#4+G4 - . . . . . . . . . G3+C#4? - . . . | . . . . . . F#3+C#4 - . . . . . . . . | A3+D4 - - . . . . . D4 - F#4 - - D4? - - | . . . . . . . . . . . B3+D4? - . . . | A3+E4 - . . . . . . . . . A3+E4? - . . . | . . . . . . . . G3+D4 - . . . . . . | A3+C#4 - - - - - - - . . . . . . . . |
+bass   | G2! - - - . . . D3 - - G2 - . . B2? - | A2! - - - . . . E3 - - A2 - . . C#3? - | D3! - - - . . . A2 - - D3 - . . C#3? - | B2! - - - . . . F#2 - - B2 - . . A2? - | G2! - - - . . . D3 - - G2 - . . G2? - | F#2! - - - . . . C#3 - - F#2 - . . F#2? - | E2! - - - . . . B2 - - E2 - . . G2? - | A2! - - - - - - - . . . . . . . . |
+kick   | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . | x . . x? . . . x? . . x . . . . . | x . . . . . . x? . . x . . . x? . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . . . . . . . . . . |
+snare  | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . x? | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . x? . . . | . . . . x . . . . . . . x . . . | . . . . . . . . . . . . . . . . |
+
+# The window. A few notes, a few keys; the bass walks down. Then the valley comes back, and the typing with it.
+[c]
+level  | tune=-2 hand=-1 bass=-1.5
+chords | Dmaj9 | A/C# | Bm7 | Em9 | A13 |
+tune   | . . . . F#5? - - - E5? - - - D5? - - - | C#5 - - - - - - - . . . . A4? - B4? - | D5 - - - - - B4 - - - F#4 - - - - - | . . B4 - D5 - C#5 - B4! - - - F#4? - - - | - . . . . . . . . . . . . . . B4? |
+hand   | A3 - - - - - - - . . . . . . . . | A3+E4 - - - - - - - . . . . . . . . | F#3+D4 - - - - - - - . . . . . . . . | G3+D4 - - - - - - - . . . . . . . . | G3+C#4 - - . . . . G3+C#4? - . . G3+C#4 - . . . |
+bass   | D3 - - - - - - - - - - - . . . . | C#3 - - - - - - - - - - - . . . . | B2 - - - - - - - - - - - . . . . | E2 - - - - - - - - - . . B2 - - - | A2 - - - . . . E2 - - A2 - . . F#2? - |
+kick   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . x? . . x . . . . . |
+snare  | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . x? . . . . . . . x . . . |
+
+# Now they hum it and the piano only answers; then both, and it thins out.
+[b3]
+chords | Gmaj9 | A13 | Dmaj9 | Bm7 |
+tune   | . . . . . . . . F#5? - D5 - B4? - . . | . . . . . . . . E5 - C#5 - A4? - A4? B4? | F#5! - - E5 - - D5 - - - - - . . A4? B4? | D5 - - C#5 - - B4? - - - - - . . . . |
+hum    | D4 - - C#4 - - B3 - - - - - . . E3 F#3 | A3 - - B3 - - C#4 - - - - - . . A3 B3 | D4 - - - - - F#4 - - - - - E4 - - - | D4 - - - - - B3 - - - - - . . . . |
+hand   | . . . . . . . . . . . . . . . . | G3+C#4 - . . . . . . . . . . . . . . | . . . . . . F#3+C#4 - . . . . . . . . | A3+D4 - - - . . . . . . . . . . . . |
+bass   | G2! - - - . . . D3 - - G2 - . . G2? - | A2! - - - . . . E3 - - A2 - . . C#3? - | D3! - - - . . . A2 - - D3 - . . C#3? - | B2 - - - - - - - - - . . A2? - - - |
+kick   | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . x? . . x . . . . . | x . . . . . . . . . . . . . . . |
+snare  | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . . x? | . . . . x . . . . . . . x . . . | . . . . . . . . . . . . . . . . |
+
+# There is a valley; the path goes on, &
+[d]
+chords | Gmaj9 | F#m7 | Em9 | A | A |
+tune   | . . B4 - D5 - C#5 - B4! - - - F#4? - - - | - - - - . . . . . . . . . . . . | . . E4 - F#4 - A4! - - - B4 - - A4? - - | - - - - . . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+open   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . G#4 - - - - - - - | - - - - - - - - - - - - - - - - |
+hand   | B3+D4 - - - - - - - . . . . . . . . | A3+C#4 - - - - - - - . . . . . . . . | G3+B3 - - - - - - - . . . . . . . . | A3+C#4 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . |
+bass   | G2 - - - - - - - - - . . . . . . | F#2 - - - - - - - - - . . . . . . | E2 - - - - - - - - - . . . . . . | A2 - - - - - - - - - - - . . . . | . . . . . . . . . . . . . . . . |
+
+play a1 a2 b1 b2 c b3 d

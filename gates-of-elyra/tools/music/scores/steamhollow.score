@@ -1,28 +1,94 @@
-# Steamhollow: a bathhouse village lost in fog. Lanterns, hot water, a faint bell somewhere.
-# D minor pentatonic, 58 bpm. A silk-string koto, a breathy flute, a far bowl, plenty of mist (reverb).
+# Steamhollow: an evening soak in a bathhouse village lost in fog. Water and wood keep the time: drips from two leaks that
+# never quite agree, bamboo knocks with a long dotted echo, a hand pushing warm water, a barrel drum far off on the third
+# beat, so it sways with its eyes half shut. A low two-stringed fiddle sings one slow tune over it (a leap up like a breath
+# in, then sinking), a zither answers with wet, wide bends, and every phrase goes into the mist as it ends. About twice a
+# minute the deer-scarer fills, tips and knocks.
+# D minor pentatonic, the notes the fog bell (A) and the lost bell (D, A) can ring over; a Bb or an E now and then for warmth.
 
 title Steamhollow
-tempo 58
+tempo 72
 beats 4
-steps 2
-seed  101
+steps 4
+swing 0.57
+human 0.012
+seed  113
+room  hall rt=2.7 pre=0.03 tone=2500 early=0.5 wet=0.85
+master bed=-42 lp=8500
 
-voice pad    kind=pad    octave=4  gain=0.40  reverb=0.7
-voice koto   kind=koto   octave=4  gain=0.22  pan=-0.3 reverb=0.55
-voice flute  kind=flute  octave=5  gain=0.28  pan=0.2  reverb=0.65
-voice bowl   kind=bowl   octave=3  gain=0.24  pan=0.1  reverb=0.75
+voice bow   kind=twostring              level=-17   reverb=0.2
+voice low   kind=twostring              level=-24   reverb=0.2
+voice zith  kind=wetsilk  bright=0.5    level=-19.5 pan=-0.28 reverb=0.2 echo=3 echo_fb=0.35 echo_mix=0.16 echo_tone=1800
+voice rip   kind=wetsilk  bright=0.42   level=-24   pan=-0.35 reverb=0.28 echo=3 echo_fb=0.5  echo_mix=0.35 echo_tone=1600
+voice deep  kind=wetsilk  bright=0.24 body=0.8 ring=2.4 level=-20 reverb=0.06 lp=1400
+voice drum  kind=taiko    note=62       level=-25   pan=0.1   reverb=0.35 lp=700
+voice knock kind=knock                  level=-28   pan=0.38  reverb=0.25 echo=3 echo_fb=0.55 echo_mix=0.45 echo_tone=1500
+voice hand  kind=slosh                  level=-33   spread=0.5 reverb=0.2
+voice drip  kind=drip                   level=-28   pan=0.1 spread=0.6 reverb=0.4 echo=3 echo_fb=0.5 echo_mix=0.4 echo_tone=1900
+voice fill  kind=filling                level=-35   pan=-0.5  reverb=0.25
+voice pour  kind=slosh                  level=-33   pan=-0.5  reverb=0.25
+voice tok   kind=scarer                 level=-25   pan=-0.5  reverb=0.5 echo=6 echo_fb=0.4 echo_mix=0.25 echo_tone=1400
 
-[b]
-chords | Bbmaj7 | Am7 | Gm7 | Am7 |
-pad    | * - - - - - - - |
-koto   | 1 . . . . . . . | . . . . 3 . . . | 1 . . . . . . . | . . . . . . . . |
-bowl   | D3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+[mist]
+chords | Dm7 | Dm7 | Gm7 | Dm7 |
+drum   | . . . . . . . . x . . . . . . . | . . . . . . . . x . . . . . . . | . . . . . . x? . x . . . . . . . | . . . . . . x? . x . . . . . x? . |
+hand   | . . . . x - - - - - . . . . . . | . . . . . . . . . . . . . . . . | . . . . x - - - - - . . . . . . | . . . . . . . . . . . . x - - - |
+knock  | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . |
+rip    | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . G3 . D4 . F4>G4 - - - . . | . . . . . . A3 . D4 . . . . . . . |
+deep   | . . . . . . . . . . . . . . . . | . . . . . . . . . . A2 - D2 - - - | G2 - - - - - . . . . D3 - G2 - - . | . . . . D2 - - . . . C3 - A2 - . . |
 
-[a]
-chords | Dm7 | Cadd9 | Dm7 | Am7 | Bbmaj7 | C | Dm7 | Am7 |
-pad    | * - - - - - - - |
-koto   | 1 . . 3 . 2 . . |
-flute  | A4 - - - C5 - D5 - | D5 - - - - - . . | F5 - - - G5 - A5 - | E5 - - - - - . . | D5 - - - F5 - - - | E5 - - - C5 - - - | D5 - - - - - - - | . . . . . . . . |
-bowl   | D3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |
+[soak]
+chords | Dm7 | Dm7 | Gm7 | F6 | Bbmaj7 | Am7 | Gm7 C | Dm7 |
+bow    | D4 - - - - - A4 - - - - - - - G4 - | F4 - G4 - D4 - - - - - - - . . . . | C4 - - - - - G4 - - - - - - - F4 - | D4 - F4 - C4 - - - - - - - . . . . | D4 - - - - - A4 - - - A4>C5 - - - - - | A4 - G4 - G4>A4 - - - - - - - - - . . | F4 - - - - - G4 - F4 - D4 - C4 - - - | C4>D4 - - - - - - - - - . . . . . . |
+rip    | . . . . . . . . . . D4 . . . . . | . . . . . . . . . . A3 . D4 . C5>D5 - | - - . . . . . . . . Bb3 . . . . . | . . . . . . . . . . A3 . C4 . G4>A4 - | - - . . . . . . . . . . . . . . | . . . . . . . . E4 . C4 . . . A3 . | . . . . . . . . . . . . . . . . | . . . . . . . . A3 . D4 . . . A4 . |
+deep   | D2 - - - - - . . . . A2 - D3 - - . | . . . . D2 - - . . . C3 - A2 - . . | G2 - - - - - . . . . D3 - G2 - - . | F2 - - - - - . . . . C3 - A2 - . . | Bb2 - - - - - . . . . F2 - Bb2 - - . | A2 - - - - - . . . . . . A2 - G2? - | G2 - - - - - . . C3 - - - G2 - - . | D2 - - - - - . . . . A2 - C3 - . . |
+drum   | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . x? . | . . . . . . x? . x . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . x? . | . . . . . . x? . x . . . . . . . | x . . . . . . . . . . . . . . . |
+knock  | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . | . . . . A4 . . . . . . . . . . . | . . . . D5 . . . . . . . . . . . |
+hand   | . . . . x - - - - - . . . . . . | . . . . . . . . . . . . x - - - |
 
-play b a b a
+[steep]
+chords | Dm7 | Dm7 | Gm7 | F6 | Gm7 C | Dm7 |
+zith   | D3+D4 . . . . . A4 . G4>A4 - - - - . D5 A4 | F4 . F4>G4 - D4 - - - - . . . . . . . | G3+C4 . . . . . G4 . F4>G4 - - - - . C5 G4 | D4 . D4>F4 - C4 - - - - . . . F4 . G4 . | A4 - G4 . D4 . F4>G4 - F4 . D4 . C4 - A3 . | C4>D4 - - - - . . . . . A3 . D4 - - - |
+bow    | . . . . . . . . . . . . . . . . | . . . . . . . . A3 - - - C4 - - - | D4 - - - - - . . . . . . . . . . | . . . . . . . . F3 - - - G3 - - - | - - - - - - . . . . . . . . . . | . . . . . . A3 - C4 - D4 - - - - - |
+deep   | . . . . . . D2 - - - . . A2 - . . | . . . . D2 - - . . . C3 - A2 - . . | . . . . . . G2 - - - . . D3 - . . | . . . . F2 - - . . . C3 - A2 - . . | G2 - - - - - . . C3 - - - G2 - - . | D2 - - - - - - - . . . . . . . . |
+drum   | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . x? . |
+knock  | . . . . D5 . . . . . . . . . . . | . . . . . . . . . . . . A4 . . . |
+hand   | . . . . x - - - - - . . . . . . | . . . . . . . . . . . . x - - - |
+
+[lamps]
+chords | Bbmaj7 | Bbmaj7 | F/A | F6 | Gm7 | C6 | Fmaj7 | Am7 |
+bow    | . . . . F4 - - - G4 - A4 - - - - - | A4>C5 - - - - - - - A4 - G4 - F4 - - - | F4>G4 - - - - - F4 - C4 - - - - - - - | - - - - . . . . . . . . . . . . | . . . . G4 - - - A4 - C5 - - - - - | C5>D5! - - - - - - - - - C5 - A4 - G4 - | G4>A4 - - - - - - - G4 - F4 - E4 - - - | - - - - D4 - C4 - A3? - - - - - . . |
+low    | D3 - - - - - - - - - - - - - - - | F3 - - - - - - - - - - - - - - - | C3 - - - - - - - - - - - - - . . | D3 - - - - - - - F3 - - - A3 - - - | G3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | F3 - - - - - - - - - - - C3 - - - | - - - - - - - - . . . . . . . . |
+rip    | . . F3 . Bb3 . D4 . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . F3 . A3 . C4 . | F4 . G4 . A4 . C5>D5 - - - A4 . F4 . . . | . . G3 . Bb3 . D4 . . . . . . . . . | . . . . . . G3 . C4 . E4 . . . . . | . . . . . . A3 . C4 . . . . . . . | . . . . . . . . . . E4 . C4 . A3 . |
+deep   | Bb2 - - - - - - - - - . . . . F2 - | Bb2 - - - - - . . . . . . . . . . | A2 - - - - - - - - - . . . . . . | F2 - - - - - . . . . . . . . . . | G2 - - - - - . . . . D3 - G2 - - . | C3 - - - - - . . . . G2 - C3 - - . | F2 - - - - - . . . . C3 - F2 - - . | A2 - - - - - - - - - . . . . . . |
+drum   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . x? . x? . | x . . . . . . . . . . . . . . . | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . . . | . . . . . . . . . . . . . . . . |
+hand   | . . . . x - - - - - - - . . . . | . . . . . . . . . . . . x - - - |
+
+[steam]
+chords | Dm7 | Dm7 | Gm7 | Am7 |
+rip    | D4! . . . . . A4 . . . . . . . . . | . . . . . . . . . . . . . . F4 . | G4>A4! - - - - - . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+deep   | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . D3 - G2 - - . | . . . . . . . . . . . . . . . . |
+drum   | x . . . . . . . . . . . . . . . | . . . . . . . . x . . . . . . . | . . . . . . . . x . . . . . . . | . . . . . . . . . . . . . . . . |
+knock  | . . . . D5 . . . . . . . . . . . | . . . . . . A4 . . . . . . . . . | . . . . D5 . . . . . F5? . . . . . | . . . . . . . . . . . . . . . . |
+hand   | . . . . . . . . x - - - - - - - | . . . . . . . . . . . . . . . . |
+
+[again]
+chords | Dm7 | Dm7/C | Bbmaj7 | F/A | Gm7 | Am7 | Bbmaj7 C | Dm7 |
+bow    | . . D4 - - - - - G4>A4 - - - - - G4 - | F4 - G4 - D4 - - - - - - - . . . . | . . C4 - - - F4>G4 - - - - - - - F4 - | D4 - F4 - C4 - - - - - - - . . . . | D4 - - - A4 - - - C5 - - - C5>D5 - - - | C5 - A4 - G4 - G4>A4 - - - - - - - . . | F4 - - - - - G4 - F4 - D4 - C4 - - - | C4>D4 - - - - - - - - - - - . . . . |
+low    | . . . . . . . . . . . . . . . . | . . . . . . . . F3 - - - - - - - | D3 - - - - - - - - - - - - - - - | C3 - - - - - - - F3 - - - - - - - | D3 - - - - - - - - - - - - - - - | E3 - - - - - - - C3 - - - - - - - | D3 - - - - - - - - - E3 - - - - - | F3 - - - - - - - - - - - . . . . |
+zith   | . . . . . D5 . . . . . A5 . . . G5 | . F5 . . . . D5 - - - . . . . . . | . . . . . C5 . . . . G5 . . . D5 . | . D5 . F5 . . C5 - - - . . . . . . | . . . D5 . . . A5 . . . A5 . . . . | . . . C5 . . . . G5>A5 - - - - - . . | . . . F5 . . . G5 . . F5 . . D5 . C5 | . . C5>D5 - - - - - . . A4 . D4 - - - |
+deep   | D2 - - - - - - - - - . . . . D2 - | C3 - - - - - . . . . G2 - C3 - - . | Bb2 - - - - - . . . . F2 - Bb2 - - . | A2 - - - - - . . . . F2 - A2 - . . | G2 - - - - - . . . . D3 - G2 - - . | A2 - - - - - . . . . . . A2 - . . | Bb2 - - - - - . . C3 - - - G2 - - . | D2 - - - - - . . . . A2 - D2 - . . |
+drum   | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . x . . . . . . . | . . . . . . . . x . . . . . x? . | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . x? . | . . . . . . x? . x . . . . . . . | . . . . . . . . x . . . . . . . |
+knock  | . . . . . . . . . . . . . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . | . . . . A4 . . . . . . . . . . . | . . . . A4 . . . . . . D5? . . . . | . . . . A4 . . . . . . . . . . . | . . . . . . . . . . . . . . . . |
+hand   | . . . . x - - - - - . . . . . . | . . . . . . . . . . . . x - - - |
+level  | zith=-4
+
+[drift]
+chords | Gm7 | Am7 |
+bow    | G4 - - - - - F4 - D4 - - - C4 - - - | C4>A3? - - - - - - - - - . . . . . . |
+rip    | . . . . . . . . . . . . . . . . | . . . . . . . . . . C4 . D4 . E4 . |
+deep   | G2 - - - - - . . . . D3 - G2 - . . | A2 - - - - - . . . . . . . . . . |
+drum   | . . . . . . . . x . . . . . . . | . . . . . . . . . . . . . . . . |
+knock  | . . . . A4 . . . . . . . . . . . | . . . . D5? . . . . . . . . . . . |
+hand   | . . . . . . . . . . . . . . . . | . . . . x - - - - - . . . . . . |
+
+play mist soak steep lamps steam again drift

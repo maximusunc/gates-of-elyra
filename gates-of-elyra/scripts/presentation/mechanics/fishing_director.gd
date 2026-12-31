@@ -88,6 +88,7 @@ var _hold := 0.0              # how long "caught" / "escaped" lingers
 var _answer_wait := 0.0       # how long we've waited on the server's answer to a cast / reel
 var _catches := 0             # catches this session (so a friend's screen pops each one once)
 var _last_catch: Dictionary = {}
+var _sound_lead := 0.0          # s early that the ring's notes are asked for
 
 
 func setup(host: Node, player: PlayerView, companion: CompanionView, presence: PresenceDirector, scenery: Node2D, hotbar: Hotbar, use: UseButton) -> void:
@@ -246,6 +247,10 @@ func update(delta: float) -> void:
 		"bite":
 			_companion.listen_toward(_bobber, 1.0)
 			_ring.update(delta)
+			# The climb to hear: the top note sounds as the ring meets the circle.
+			var step := _ring.cue(_sound_lead)
+			if step >= 0:
+				_rod.sound("ring_%d" % step)
 			if _ring.result() == "timeout":
 				Net.reel(false)
 				_let_go("It got away. Next time!")
@@ -299,6 +304,8 @@ func _on_fish_hooked(wait_ms: int, window: float, speed: float) -> void:
 
 func _bite() -> void:
 	_phase = "bite"
+	# How long a sound takes to reach the speaker here (asked once a bite: it's slow to answer).
+	_sound_lead = clampf(AudioServer.get_output_latency(), 0.0, 0.2)
 	_rod.set_fishing("bite", _bobber)
 	_rod.set_ring(_ring)
 	_companion.glance_toward(_bobber)
@@ -313,6 +320,7 @@ func _tap_ring() -> void:
 	if result == "landed":
 		_phase = "reel"
 		_answer_wait = 0.0
+		_rod.sound("reel")
 		Net.reel(true)
 	else:
 		Net.reel(false)
@@ -363,6 +371,7 @@ func _on_fish_refused(reason: String) -> void:
 func _let_go(line: String) -> void:
 	_phase = "escaped"
 	_hold = ESCAPED_HOLD
+	_rod.sound("slip")
 	_use.set_alert(false)
 	_rod.set_ring(null)
 	_rod.set_fishing("wait", _bobber)

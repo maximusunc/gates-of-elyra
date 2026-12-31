@@ -31,6 +31,7 @@ var _pop_color := Color.WHITE
 var _pop_key := ""
 var _pop_kind := ""
 var _pop_from := Vector2.ZERO
+var _friend := false        # a friend's rod (apply_remote), not yours
 var _remote_n := -1         # the last catch number a friend's identity showed (so each pops once)
 var _t := 0.0
 var _pose := -1             # which way the avatar faced at the last draw (_pose_now), to redraw on a turn
@@ -88,13 +89,24 @@ func glows() -> bool:
 func set_fishing(phase: String, bobber: Vector2) -> void:
 	if _phase in ["", "escaped", "caught"] and phase in ["cast", "wait", "bite"]:
 		_cast_t = 0.0
+		sound("cast")
+	elif phase == "bite" and _phase != "bite":
+		# (the bell is for whoever's fish it is; a friend's is only a splash, or you'd reach for your own)
+		sound("plip" if _friend else "bite", bobber)
 	_phase = phase
 	_bobber = bobber
 	_redraw()
 
 
+## One of the rod's sounds, from the rod or from out on the water; a friend's are softer than yours.
+func sound(name: String, at: Variant = null) -> void:
+	ActionSounds.play(self, name, at, ActionSounds.FRIEND_DB if _friend else 0.0)
+
+
 ## Reel the line in (nothing on the water any more).
 func clear_fishing() -> void:
+	if _phase in ["cast", "wait", "bite"]:
+		sound("reel")
 	_phase = ""
 	_ring = null
 	_redraw()
@@ -113,12 +125,14 @@ func show_catch(key: String, kind: String, color: Color) -> void:
 	_pop_key = key
 	_pop_kind = kind
 	_pop_from = _bobber
+	sound("rare" if kind == "rare_fish" else ("oddment" if kind == "material" else "land"), _bobber)
 	_phase = "caught"
 	_ring = null
 
 
 ## A friend's relayed activity (their identity's `held` + `fishing`): mirror it.
 func apply_remote(held: String, fishing: Variant) -> void:
+	_friend = true
 	set_rod(held)
 	set_held(RodStyle.is_rod(held))
 	if not (fishing is Dictionary) or not _held:
@@ -151,6 +165,8 @@ func _process(delta: float) -> void:
 	var busy := false
 	if _cast_t < 1.0:
 		_cast_t = minf(_cast_t + delta / CAST_SECONDS, 1.0)
+		if _cast_t >= 1.0 and _phase in ["cast", "wait", "bite"]:
+			sound("plip", _bobber)
 		busy = true
 	if _pop_t >= 0.0:
 		_pop_t += delta

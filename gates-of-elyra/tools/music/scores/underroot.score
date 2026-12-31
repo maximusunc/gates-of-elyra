@@ -1,31 +1,109 @@
-# Underroot: caves beneath the great tree, very dark and perfectly quiet. Hushed, safe-dark, not
-# scary: two low held tones, a dark pad, and the odd drop of water ringing in the tunnels.
-# C# minor, 50 bpm.
+# Underroot: small sounds in a big dark. It is drawn as scratches in black card wherever your light falls, so most of this is
+# black too: a felt drum like a slow heart, a double bass with long gaps, and a thumb piano, your small circle of light, going
+# round in two hands (the thumb in twos, the fingers in threes). Its tune is one small turn, E C# D# E, and then a note from
+# further off in the dark: A, then B, then up. Drops fall near and far and answer it. A second thumb piano, higher, is your
+# companion's light: in [b] it goes ahead, and you follow it an octave down. In the middle your light goes out ([dark]) and the
+# small folk's dance comes up a tunnel on acorn cups. It stops one note short of home as you reach it; you find the note
+# yourself ([folk]'s last bar), and turn their tune over slowly ([c]) on the way back to your own.
+# C# minor (natural), 12/8, 76 to the dotted beat. The drops and the dance are written in kits/underroot.py.
 
 title Underroot
-tempo 50
+tempo 76
 beats 4
-steps 2
+steps 3
 seed  127
+human 0.010
+room  cave rt=2.6 tone=1800 early=0.8
+master lp=9000 width=0.9
 
-voice lo    kind=drone  octave=2  gain=0.30  reverb=0.45
-voice fifth kind=drone  octave=2  gain=0.18  reverb=0.45
-voice pad   kind=pad    octave=3  gain=0.34  reverb=0.75
-voice drip  kind=chime  octave=6  gain=0.22  spread=0.8 reverb=0.9
-voice bowl  kind=bowl   octave=3  gain=0.20  reverb=0.8
+voice finger kind=tines level=-18 pan=0.05  reverb=0.24 buzz=0.45
+voice thumb  kind=tines level=-23 pan=-0.25 reverb=0.15 buzz=0.3 nail=0.3
+voice glim   kind=tines level=-23 pan=0.5   reverb=0.6 buzz=0.12 gourd=0.5 nail=0.2 lp=3500
+voice bass   kind=upright level=-21 pan=-0.05 reverb=0.1 ring=2.6 bright=0.26
+voice drum   kind=heart level=-26 note=37 reverb=0.1
+voice nib    kind=nib   level=-31 pan=-0.45 spread=0.25 reverb=0.15 human=0.016 note=61
+voice near   kind=drop  level=-29 pan=-0.6 reverb=0.25 echo=0.43 echo_fb=0.3 echo_mix=0.3
+voice mid    kind=drop  level=-31 pan=0.7  reverb=0.45  echo=1.3 echo_fb=0.4 echo_mix=0.4 echo_tone=2200 deep=0.3
+voice far    kind=drop  level=-32 pan=-0.85 reverb=0.7 echo=2.55 echo_fb=0.5 echo_mix=0.6 echo_tone=1300 deep=0.6
+voice well   kind=drop  level=-30 pan=0.35 reverb=0.5  echo=0.85 echo_fb=0.55 echo_mix=0.5 echo_tone=1000 deep=1
+voice cups   kind=cups  level=-20 reverb=0.12
+voice twig   kind=twig  level=-27 reverb=0.12
+
+[in]
+chords | C#m | C#m A | E | F#m G#m |
+thumb  | C#3 . . . C#4 . G#3 . . . . . | C#3 . C#4 . G#3 . A3 . C#4 . E3 . | E3 . B3 . G#3 . . . B3 . E4 . | F#3 . C#4 . A3 . G#3 . D#4 . B3 . |
+finger | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . G#4? . . | . . . A4? . . B4 . . . . D#5? |
+bass   | C#2 - - - - - - - . . . . | . . . . . . . . . . . . | E2 - - - - - . . . . . . | . . . . . . G#2 - - - . . |
+drum   | x . x? . . . . . . . . . |
+nib    | . . . . . . . . . . . . | . . . . . . . . . x . x? | . . . . . . . . . . . . | . . . . . . . . . . . . |
 
 [a]
-chords | C#m | Amaj7 | F#m | G#sus4 | C#m | Amaj7 | Emaj7 | G#sus4 |
-lo     | C#2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-fifth  | . . . . . . . . | G#2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-drip   | . . . G#5 . . . . | . . . . . . . . | . . E5 . . . . . | . . . . . . D#5 . | . . . . C#6 . . . | . . . . . . . . | B5 . . . . . . . | . . . . . . . . |
+chords | C#m A | C#m E | F#m A | E G#m |
+finger | E5 . . C#5 . D#5? E5 . . A4 - - | - . G#4? C#5 . D#5? E5 . . B4 - - | F#5 . . E5 . C#5? A4 . . C#5 . . | B4 . . . . G#4? B4 . . D#5 - - |
+thumb  | C#3 . G#3 . C#4 . A3 . E3 . C#4 . | C#3 . E4 . G#3 . E3 . B3 . G#3 . | F#3 . A3 . C#4 . A3 . E4 . C#4 . | E3 . B3 . G#3 . B3 . G#3 . . . |
+bass   | C#2 - - - - - . . . . . . | . . . . . . . . . E2 - - | F#2 - - - - - A2 - - . . . | . . . . . . G#2 - - - - . |
+drum   | x . x? . . . . . . . . . |
+nib    | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . x . x? . . . . . . |
 
-[b]
-chords | Amaj7 | F#m | C#m | G#sus4 |
-lo     | C#2 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - - |
-pad    | * - - - - - - - |
-bowl   | C#3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . |
-drip   | . . . . . . . . | . . . . . A5 . . | . . . . . . . . | . . G#5 . . . . . |
+[a2]
+chords | C#m A | C#m E | F#m A | E C#m |
+finger | E5 . . C#5 . D#5? E5 . . A5 - - | G#5 . E5? C#5 . . B4 . . E5 - - | C#5 . . F#5 . E5? C#5 . . A4 . . | B4 . . D#5 . B4? C#5 - - - - . |
+thumb  | C#3 . C#4 . G#3 . A3 . C#4 . E3 . | C#3 . G#3 . E4 . E3 . B3 . G#3 . | F#3 . C#4 . F#3 . A3 . E4 . . . | E3 . B3 . G#3 . C#3 . G#3 . . . |
+bass   | . . . . . . A2 - - - - . | . . . . . . . . . . . . | F#2 - - - - - - - . . . . | E2 - - . . . C#2 - - - - - |
+drum   | x . x? . . . . . . . . . | x . x? . . . x? . . . . . |
+nib    | . . . x . x? . . . . . . | . . . . . . . . . . . . | . . . . . . . . . x . x? | . . . . . . . . . . . . |
 
-play a b a b
+[b]                                # it goes ahead with the light; you follow
+chords | A | E | E F#m | F#m G#m |
+glim   | C#6 . . B5 . A5 E5 - - . . . | . . . . . . B5 . . G#5 . E5 | F#5 - - . . . A5 . . C#6 . E6 | C#6 - - . . . B5 - - - . . |
+finger | . . . . . . C#5 . . B4 . A4? | E4 - - . . . . . . . . . | B4 . . G#4 . E4? F#4 - - . . . | A4 . . C#5 . E5? D#5 - - - - . |
+thumb  | A3 . . . E3 . . . C#4 . . . | G#3 . . . E3 . . . B3 . . . | G#3 . . . . . A3 . . . F#3 . | . . . . F#3 . B3 . . . G#3 . |
+bass   | A2 - - - - - . . . G#2 - - | E2 - - - - - - - . . . . | . . . . . . F#2 - - - - - | . . . . . . G#2 - - B2 - - |
+drum   | x . x? . . . . . . . . . | . . . . . . . . . . . . | x . x? . . . . . . . . . | . . . . . . x . x? . . . |
+
+[a3]                               # the hands closer together now; and it stops before its far note (a drop lands there instead)
+chords | C#m A | C#m E |
+finger | E5 . . C#5 . D#5? E5 . . A4 - A4? | - . G#4? C#5 . D#5? E5 - - - - . |
+thumb  | C#3 C#4? . . G#3 . A3 C#4? . . E3 . | C#3 E4? . . G#3 . . . . . . . |
+bass   | C#2 - - - - - . . . . . . | . . . . . . . . . . . . |
+drum   | x . x? . . . . . . . . . | x . x? . . . . . . . . . |
+nib    | . . x? . . x . . x? . . x | . . x? . . x . . . . . . |
+level  | nib=-2
+
+[dark]                             # your light goes out
+chords | C#m | C#m |
+drum   | . . . . . . x . x? . . . | . . . . . . x . x? . . . |
+
+[folk]                             # someone is dancing
+chords | E | E | A E | A E | E | E | C#m | E |
+bass   | . . . . . . . . . . . . | E2? - - - - - . . . . . . | A2? - - - . . E2? - - - . . | A2 - - - . . B2? - - E2? - - | E2 - - - - . . . . G#2? - - | E2 - - - . . B2 - - . . . | . . . . . . . . . . . . | . . . . . . . . . . . . |
+drum   | x . x? . . . . . . . . . | x . x? . . . . . . . . . | x . x? . . . . . . . . . | x . x? . . . . . . . . . | x . x? . . . x? . . . . . | x . x? . . . x? . x? . . . | . . . . . . . . . . . . | x . x? . . . . . . . . . |
+finger | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . E5 - - - - - |
+
+[c]                                # turning their tune over, slowly
+chords | E A | E F#m | C#m A | F#m G#m |
+finger | G#4 . G#4? E4 . F#4? G#4 . B4? C#5 - - | B4 . G#4? E4 . G#4? F#4 - - . . . | G#4 . G#4? E4 . F#4? A4 . C#5? E5 - - | F#5 . E5? C#5 . A4? B4 . . D#5 - - |
+thumb  | E3 . . . B3 . . . . . E4? . | . . . . B3 . F#3 . C#4 . A3 . | C#3 . . . C#4 . A3 . . . . . | F#3 . C#4 . A3 . G#3 . D#4 . B3 . |
+glim   | . . . . . . . . . . . . | . . . . . . . . B5 . G#5? F#5 | - - . . . . . . . . . . | . . . . . . . . . . . . |
+bass   | . . . . . . A2 - - - - . | . . . . . . . . . . . . | C#2 - - - - - A2 - - - . . | F#2 - - . . . G#2 - - - - . |
+drum   | . . . . . . . . . . . . | . . . . . . . . . . . . | x . x? . . . . . . . . . | x . x? . . . . . . . . . |
+nib    | . . . . . . . . . . . x? | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . x . x? |
+
+[a4]                               # both lights together
+chords | C#m A | E C#m | F#m A | E G#m |
+finger | E5 . . C#5 . D#5? E5 . . A5 - - | G#5 . . E5 . F#5? G#5 . . C#6 - - | A5 . . F#5 . E5? C#5 . . E5 . . | G#4 . . B4 . E5? D#5 - - - - - |
+glim   | . . G#5 . . . . C#6 . . E6 . | . . B5 . . . . E6 . . . G#5 | . . C#6 . . . . A5 . . . C#6 | . . B5 . . . . . B5 . D#6 - |
+thumb  | C#3 . G#3 . C#4 . A3 . E3 . C#4 . | E3 . B3 . G#3 . C#3 . E4 . G#3 . | F#3 . C#4 . A3 . A3 . E3 . C#4 . | E3 . B3 . G#3 . G#3 . D#4 . . . |
+bass   | C#2 - - - - - A2 - - - . . | E2 - - - - - . . . C#2 - - | F#2 - - - - - A2 - - . . . | E2 - - . . . G#2 - - - - . |
+drum   | x . x? . . . x? . . . . . |
+nib    | . . . . . . . . . . . . | . . . x . x? . . . . . . | . . . . . . . . . . . . | . . . . . . . . . x . x? |
+
+[out]                              # only the notes from further off are left: A, B, C#
+chords | C#m A | C#m E | A G#m |
+finger | C#5 - - - - - . . . A4 - - | - . . . . . . . . B4 - - | - . . C#5? - - - - - . . . |
+thumb  | C#3 . G#3 . C#4 . A3 . . . E3 . | C#3 . G#3 . . . E3 . B3 . . . | A3 . . . E3 . G#3 . . . D#3 . |
+glim   | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . B5? . D#6? - |
+bass   | C#2 - - - - - - - . . . . | . . . . . . . . . . . . | A2 - - - - . G#2? - - - . . |
+drum   | x . x? . . . . . . . . . |
+
+play in a a2 b a3 dark folk c a4 out

@@ -4,8 +4,9 @@
     python3 tools/gen_music.py            # every score
     python3 tools/gen_music.py vale       # just one
     python3 tools/gen_music.py vale --wav # also keep a .wav next to the .ogg (for auditioning)
+    python3 tools/gen_music.py vale --png /tmp/vale.png   # also draw it (see tools/music/listen.py)
 
-Needs numpy and ffmpeg (with libvorbis). Like the pixel art, the .ogg files are committed; edit a
+Each render prints what listen.py makes of it. Needs numpy and ffmpeg (with libvorbis). Like the pixel art, the .ogg files are committed; edit a
 score and re-run. See tools/music/README.md for the score format.
 """
 
@@ -22,7 +23,9 @@ sys.path.insert(0, str(ROOT / "tools" / "music"))
 
 import numpy as np  # noqa: E402
 
-from render import render, stats  # noqa: E402
+import fx  # noqa: E402
+import listen  # noqa: E402
+from render import render  # noqa: E402
 from synth import SR  # noqa: E402
 
 SCORES = ROOT / "tools" / "music" / "scores"
@@ -56,31 +59,31 @@ def write_wav(path, out):
 
 def main(argv):
     keep_wav = "--wav" in argv
-    names = [a for a in argv if not a.startswith("--")] or sorted(p.stem for p in SCORES.glob("*.score"))
+    png = argv[argv.index("--png") + 1] if "--png" in argv else None
+    names = [a for a in argv if not a.startswith("--") and a != png] or sorted(p.stem for p in SCORES.glob("*.score"))
     OUT.mkdir(parents=True, exist_ok=True)
     for name in names:
-        sc, out = render((SCORES / f"{name}.score").read_text())
+        sc, out, facts = render((SCORES / f"{name}.score").read_text(), name)
         ogg = OUT / f"{name}.ogg"
         with tempfile.TemporaryDirectory() as tmp:
             wav = Path(tmp) / f"{name}.wav"
             write_wav(wav, out)
-            gain = 10 ** ((TARGET_LUFS - measure_lufs(wav)) / 20)
-            if np.max(np.abs(out)) * gain > PEAK_CEILING:
-                # A very sparse track (a few notes in a lot of quiet) can't reach the target without
-                # clipping: keep it at the ceiling instead, a little under the target, and say so.
-                gain = PEAK_CEILING / np.max(np.abs(out))
-                print(f"{name}: peak-limited, so it sits a little under {TARGET_LUFS} LUFS", file=sys.stderr)
-            out = out * gain
+            out = fx.limit(out * 10 ** ((TARGET_LUFS - measure_lufs(wav)) / 20), PEAK_CEILING)
+            write_wav(wav, out)
+            # (holding the peaks down takes a little loudness with it: put it back once)
+            out = fx.limit(out * 10 ** ((TARGET_LUFS - measure_lufs(wav)) / 20), PEAK_CEILING)
             write_wav(wav, out)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), "-c:a", "libvorbis",
                             "-q:a", QUALITY, "-map_metadata", "-1", "-fflags", "+bitexact",
                             "-flags:a", "+bitexact", str(ogg)], check=True)
             if keep_wav:
                 write_wav(OUT / f"{name}.wav", out)
-        info = stats(sc, out)
-        info["lufs"] = round(measure_lufs(ogg), 1)
-        info["ogg_kb"] = round(ogg.stat().st_size / 1024)
-        print(json.dumps({name: info}, indent=1))
+        if png:
+            listen.picture(name, sc, out, facts, png)
+        lufs = measure_lufs(ogg)
+        print(listen.report(name, sc, out, facts))
+        print(f"  file           {ogg.stat().st_size / 1024:.0f} KB, {lufs:.1f} LUFS"
+              + ("" if abs(lufs - TARGET_LUFS) < 1.0 else "   <-- not near -16: its peaks are too far above the rest of it"))
 
 
 if __name__ == "__main__":

@@ -28,11 +28,16 @@ Tokens on a part line, one per grid step:
     *              the whole chord (pads)
     -              hold the note before
     .              rest
+    x              a hit, for drums (the voice's `note=`, default 60)
+    0              the chord's bass note: its root, or what follows the slash in `C/E`
+    A4+C5+E5       several notes at once          G4>A4   start on G4 and slide up to A4
+    A4! A4?        played harder / softer         E4v F4^ a quarter tone flat / sharp
+A bar written `%` is the bar before it again, and a part may give 2 or 4 bars that go round for the whole section.
 """
 
 import re
 
-NOTE_RE = re.compile(r"^([A-Ga-g])([#b]?)(-?\d)$")
+NOTE_RE = re.compile(r"^([A-Ga-g])([#b]?)(-?\d)([v^]?)$")
 PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 # Chord qualities as semitones above the root.
@@ -50,6 +55,21 @@ QUALITIES = {
     "sus2": (0, 2, 7),
     "sus4": (0, 5, 7),
     "7sus4": (0, 5, 7, 10),
+    "5": (0, 7),
+    "9": (0, 4, 7, 10, 14),
+    "13": (0, 4, 10, 14, 21),
+    "7b9": (0, 4, 7, 10, 13),
+    "7#5": (0, 4, 8, 10),
+    "69": (0, 4, 7, 9, 14),
+    "maj7#11": (0, 4, 7, 11, 18),
+    "add4": (0, 4, 5, 7),
+    "m11": (0, 3, 7, 10, 14, 17),
+    "madd9": (0, 3, 7, 14),
+    "mmaj7": (0, 3, 7, 11),
+    "dim": (0, 3, 6),
+    "dim7": (0, 3, 6, 9),
+    "m7b5": (0, 3, 6, 10),
+    "aug": (0, 4, 8),
 }
 
 
@@ -57,25 +77,38 @@ def note_to_midi(tok):
     m = NOTE_RE.match(tok)
     if not m:
         raise ValueError(f"not a note: {tok!r}")
-    name, acc, octave = m.groups()
+    name, acc, octave, quarter = m.groups()
     pc = PC[name.upper()] + (1 if acc == "#" else -1 if acc == "b" else 0)
-    return 12 * (int(octave) + 1) + pc
+    return 12 * (int(octave) + 1) + pc + {"v": -0.5, "^": 0.5, "": 0}[quarter]
 
 
 def parse_chord(tok):
-    """'Bbmaj7' -> (root pitch class, intervals)."""
+    """'Bbmaj7' -> (root pitch class, intervals, bass pitch class); 'C/E' has E in the bass."""
+    tok, _, low = tok.partition("/")
     m = re.match(r"^([A-G])([#b]?)(.*)$", tok)
     if not m or m.group(3) not in QUALITIES:
         raise ValueError(f"unknown chord: {tok!r}")
     pc = (PC[m.group(1)] + (1 if m.group(2) == "#" else -1 if m.group(2) == "b" else 0)) % 12
-    return pc, QUALITIES[m.group(3)]
+    bass = PC[low[0]] + low.count("#") - low[1:].count("b") if low else pc
+    return pc, QUALITIES[m.group(3)], bass % 12
 
 
 def chord_tone(chord, index, octave):
     """The index-th chord tone (1 = root) starting from the root in `octave`; wraps up octaves."""
-    pc, ivs = chord
+    pc, ivs = chord[:2]
     i = index - 1
     return 12 * (octave + 1) + pc + ivs[i % len(ivs)] + 12 * (i // len(ivs))
+
+
+def _number(v):
+    try:
+        return float(v)
+    except ValueError:
+        return v
+
+
+def _options(words):
+    return {k: _number(v) for k, v in (w.split("=", 1) for w in words)}
 
 
 def _bars(line):
@@ -93,6 +126,10 @@ class Score:
         self.sections = {}
         self.order = []
         self.title = ""
+        self.swing = 0.5        # where the off-beat falls between two beats (0.5 straight, 0.66 a full swing)
+        self.human = 0.007      # how loosely it's played: seconds of wobble in each note's timing
+        self.room = {"name": "hall"}
+        self.master = {}
         self._parse(text)
 
     @property
@@ -122,16 +159,22 @@ class Score:
                     cfg = {"name": name}
                     for o in opts:
                         k, v = o.split("=")
-                        cfg[k] = v if k == "kind" else float(v)
+                        cfg[k] = v if k == "kind" else _number(v)
                     self.voices[name] = cfg
                 elif head == "title":
                     self.title = rest.strip()
-                elif head in ("tempo",):
-                    self.tempo = float(rest)
+                elif head in ("tempo", "swing", "human"):
+                    setattr(self, head, float(rest))
+                elif head == "room":
+                    self.room = {"name": rest.split()[0], **_options(rest.split()[1:])}
+                elif head == "master":
+                    self.master = _options(rest.split())
                 elif head in ("beats", "steps", "seed"):
                     setattr(self, head, int(rest))
                 else:
                     raise ValueError(f"unknown header line: {line!r}")
+            elif head == "level":   # this section's voices louder or softer, in dB: `level | pad=-4 bass=2`
+                self.sections[section]["level"] = _options(rest.strip().strip("|").split())
             else:
                 self.sections[section][head] = _bars(rest)
         for s in self.order:
@@ -151,14 +194,18 @@ class Score:
             chords = sec["chords"]
             n_bars = len(chords)
             for part, bars in sec.items():
-                if part == "chords":
+                if part in ("chords", "level"):
                     continue
                 if part not in self.voices:
                     raise ValueError(f"[{name}] unknown voice {part!r}")
                 voice = self.voices[part]
                 octave = int(voice.get("octave", 4))
-                if len(bars) == 1:
-                    bars = bars * n_bars
+                for i, toks in enumerate(bars):
+                    if toks == ["%"] and i:
+                        bars[i] = bars[i - 1]
+                if len(bars) < n_bars and n_bars % len(bars) == 0:
+                    bars = bars * (n_bars // len(bars))
+                lift = 10 ** (sec.get("level", {}).get(part, 0.0) / 20)
                 if len(bars) != n_bars:
                     raise ValueError(f"[{name}] {part}: {len(bars)} bars, chords have {n_bars}")
                 held = None  # the open event a '-' extends
@@ -176,22 +223,39 @@ class Score:
                         if tok == ".":
                             continue
                         chord = bar_chords[min(s * len(bar_chords) // spb, len(bar_chords) - 1)]
-                        if tok == "*":
-                            midi = [chord_tone(chord, i + 1, octave) for i in range(len(chord[1]))]
-                        elif tok[0].isdigit():
-                            shift = 12 * (tok.count("'") - tok.count(","))
-                            midi = [chord_tone(chord, int(tok.strip("',")), octave) + shift]
-                        else:
-                            midi = [note_to_midi(tok)]
-                        held = {"voice": part, "step": step, "steps": 1, "midi": midi,
-                                "accent": s % self.steps == 0, "beat": s // self.steps}
+                        push = 1.25 if tok.endswith("!") else 0.6 if tok.endswith("?") else 1.0
+                        tok = tok.rstrip("!?")
+                        start, _, tok = tok.rpartition(">")
+                        midi = []
+                        for one in tok.split("+"):
+                            if one == "*":
+                                midi += [chord_tone(chord, i + 1, octave) for i in range(len(chord[1]))]
+                            elif one == "x":
+                                midi.append(voice.get("note", 60))
+                            elif one[0] == "0":
+                                midi.append(12 * (octave + 1) + chord[2] + 12 * (one.count("'") - one.count(",")))
+                            elif one[0].isdigit():
+                                midi.append(chord_tone(chord, int(one.strip("',")), octave) + 12 * (one.count("'") - one.count(",")))
+                            else:
+                                midi.append(note_to_midi(one))
+                        held = {"voice": part, "step": step, "steps": 1, "midi": midi, "vel": push * lift,
+                                "bend": note_to_midi(start) - midi[0] if start else 0.0,
+                                "accent": s % self.steps == 0, "beat": s // self.steps, "section": name}
                         out.append(held)
             bar0 += n_bars
         st = self.step_seconds
+        # Swing moves everything between two beats late, by stretching the first half of the beat and squeezing the second.
+        half = self.steps / 2.0
+
+        def when(step):
+            beat, into = divmod(step, self.steps)
+            into = into * self.swing / 0.5 if into <= half else self.steps * self.swing + (into - half) * (1 - self.swing) / 0.5
+            return (beat * self.steps + into) * st
+
         for e in out:
             # A voice's `delay` (in grid steps) shifts all its notes later: an echo, a reflection. Notes
             # pushed past the end come round at the start (render folds the overhang onto the loop).
-            e["step"] += self.voices[e["voice"]].get("delay", 0.0)
-            e["start"] = e.pop("step") * st
-            e["dur"] = e.pop("steps") * st
+            step = e.pop("step") + self.voices[e["voice"]].get("delay", 0.0)
+            e["start"] = when(step)
+            e["dur"] = when(step + e.pop("steps")) - e["start"]
         return out

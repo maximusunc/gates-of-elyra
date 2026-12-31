@@ -102,8 +102,10 @@ func _process(_delta: float) -> bool:
 			_next()
 		4:
 			_ok(_world._use_button._ready_now, "beside the pond the use button is ready")
+			ActionSounds.recent.clear()
 			_fish.use_item()
 			_ok(_fish._phase == "cast", "tap: the line flies out")
+			_ok(ActionSounds.recent == ["cast"], "with a whir")
 			_ok(_fish._water.is_water(_fish._bobber), "the bobber lands in the pond")
 			_ok(_world._presence_dir._fishing.get("ph") == "cast", "friends see the cast")
 			_server("fish_hooked", { "wait_ms": 150, "window": 0.2, "speed": 1.0 })
@@ -122,8 +124,13 @@ func _process(_delta: float) -> bool:
 				return false
 			_fish.use_item()
 			_ok(_fish._phase == "reel", "tapped in the window: landed, the server is told")
+			var heard := ActionSounds.recent.duplicate()
+			_ok(heard.count("plip") == 1 and heard.count("bite") == 1, "the bobber's splash and the bite's bell were heard, once each")
+			heard = heard.filter(func(n: String) -> bool: return n.begins_with("ring_"))
+			_ok(heard.size() >= 3 and heard.slice(0, 3) == ["ring_1", "ring_2", "ring_3"], "and the notes climbing as the ring closed (%s)" % [heard])
 			_server("fish_caught", { "item_def_id": 220, "key": "koi", "name": "Moonscale Koi", "kind": "rare_fish", "color": [0.96, 0.94, 0.88], "count": 1 })
 			_ok(_fish._phase == "caught", "the catch comes up")
+			_ok(ActionSounds.recent[-1] == "rare", "to the rare fish's own little tune")
 			_ok(_fish._rod._pop_t >= 0.0, "it rises out of the water over your head")
 			_ok(_world.hint_text().contains("Moonscale Koi") and _world.hint_text().contains("rare"), "a rare one, and it says so")
 			var f: Dictionary = _world._presence_dir._fishing
@@ -141,6 +148,7 @@ func _process(_delta: float) -> bool:
 			if _fish._phase == "wait" and since < 60:
 				return false
 			_fish.use_item()   # straight away: the ring is wide open, nowhere near the circle
+			_ok(ActionSounds.recent[-1] == "slip", "a miss has its own soft sound")
 			_ok(_fish._phase == "escaped" and _world.hint_text().contains("Next time"), "a miss: it slips away, next time")
 			_next()
 		9:
@@ -153,6 +161,7 @@ func _process(_delta: float) -> bool:
 			_next()
 		10:
 			_ok(_fish._phase == "", "walking away reels the line in")
+			_ok(ActionSounds.recent[-1] == "reel", "and you hear it wind")
 			# Switching to an empty slot puts the rod away.
 			_fish.select_slot(1)
 			_ok(not _fish._rod.is_held() and _world._presence_dir._held == "", "an empty slot: nothing in hand")
@@ -172,6 +181,7 @@ func _process(_delta: float) -> bool:
 			_ok(rod != null and rod.is_held() and rod._phase == "wait", "a friend's rod and line are drawn")
 			_net.emit_signal("identity_received", "friend", { "held": "rod", "fishing": { "b": [640, 100], "ph": "caught", "n": 1, "k": "minnow", "r": "fish", "c": [0.8, 0.8, 0.9] } })
 			_ok(rod != null and rod._pop_t >= 0.0 and rod._pop_key == "minnow", "and their catch comes up")
+			_ok(ActionSounds.recent[-1] == "land" and not ActionSounds.recent.slice(-3).has("bite"), "heard too, but never their bell, which is for them")
 			_net.emit_signal("identity_received", "friend", { "held": "", "fishing": null })
 			_ok(rod != null and not rod.is_held(), "they put it away")
 			_next()

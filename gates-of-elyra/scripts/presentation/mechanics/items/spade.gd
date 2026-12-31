@@ -159,6 +159,7 @@ func _dig_on(delta: float) -> void:
 	if view != null:
 		view.play("poke")
 	LandFx.puff(kit.scenery, _at, Color(0.58, 0.42, 0.28), 7, 75.0)
+	ActionSounds.play(kit.scenery, "dig", _at)
 	if kit.companion != null and kit.companion.is_met():
 		kit.companion.glance_toward(_at)
 	if _strokes == 0:
@@ -178,6 +179,7 @@ func on_peer(peer_id: String, avatar: Node2D, u: Dictionary) -> void:
 		var at := WorldData.to_vec2(a)
 		if kit.player.position.distance_to(at) < 480.0:
 			LandFx.puff(kit.scenery, at, Color(0.58, 0.42, 0.28), 7, 75.0)
+			ActionSounds.play(kit.scenery, "dig", at, ActionSounds.FRIEND_DB)
 			LandFx.hole(kit.scenery, at, float(_cfg["spade"]["fill_s"]))
 
 

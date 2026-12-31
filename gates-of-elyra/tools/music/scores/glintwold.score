@@ -1,52 +1,70 @@
-# Glintwold: a world cut into flat faces by a light that is still slowly turning round it. Bright, glassy
-# and unhurried, with a lot of space. A lydian, 63 bpm.
+# Glintwold: a world cut into flat faces by a light that is still turning round it. The music is a process you can hear
+# turning. Three small cells, 3, 5 and 7 eighth notes long, go round against each other on soft mallets, so the accents keep
+# moving like light across facets, and only every 105 eighths (7 bars of 15) do all three land together. That is one turn, and
+# each turn the light has a new colour: gold (A lydian), sea-green (F# dorian), rose (E, all open and warm), violet (B
+# mixolydian, waiting), and gold again. Cells are built up a note at a time; one marimba slips an eighth ahead of the other,
+# then another, and another, until it has gone right round and is home. Then the stone joins: for four bars everybody has the same rhythm,
+# 5 and 7 and 3 end to end, and all four colours go by under the tune, a chord each. Then it is taken apart to begin again.
 #
-# What each voice is for:
-#   prism  the turning figure: a soft crystal bar (its own instrument, `prism` in synth.py). Its little
-#          three-note cell is six steps long against eight-step bars, so it comes round on a different
-#          beat every bar and only lines up again every third bar: the light going round the stone.
-#   glint  the same figure an octave up, much quieter and three steps late, off to the other side: the
-#          light catching a far face a moment after the near one.
-#   harp   a slow tune of long notes over the top, plucked, with room between the phrases.
-#   pad    the warm late-afternoon air everything sits in.
-#   bass   one round low note a bar: the ground the stone lies on.
-#   sky    a high chime now and then, a single facet flashing white.
+# The cells, the low clarinets' breathing and the joining are written in kits/glintwold.py. Here are the harmony and the tune.
+#
+#   low    the three: a low marimba, a root and its fifth
+#   one    the five, on a marimba at the left; `two` is the same five on another at the right, sliding ahead
+#   vib    the seven, on a vibraphone
+#   tune   a cut crystal bar (`facet`). Its motif is 3+2, 7 and 3 long: the cells' own numbers
+#   glint  the tune again, far off, small and an octave up
+#   pick   the same crystal, softly, picking out lines the mallets make by accident between them
+#   song   the rose turn's tune, on a clarinet: the only long breath in the piece
+#   reeds  low clarinets in quick repeated notes that swell and fade
+#   flash  the light landing on a new face
+#
+# All of it is in the notes of A lydian, since the world's spires ring those at any moment.
 
 title Glintwold
-tempo 63
-beats 4
-steps 2
-seed  171
+tempo 88          # a beat is three eighths, so the eighths are the ones you'd count at 132 a minute
+beats 5
+steps 3
+seed  317
+human 0.004
+room  hall rt=1.9 tone=5500
 
-voice pad    kind=pad     octave=4  gain=0.38  reverb=0.7
-voice bass   kind=bass    octave=2  gain=0.22  reverb=0.35
-voice prism  kind=prism   octave=5  gain=0.32  pan=0.2   reverb=0.6
-voice glint  kind=prism   octave=6  gain=0.11  pan=-0.4  reverb=0.85 delay=3
-voice harp   kind=harp    octave=4  gain=0.24  pan=-0.15 reverb=0.55
-voice sky    kind=chime   octave=6  gain=0.22  spread=0.6 reverb=0.85
+voice low    kind=rosewood level=-25 pan=0.05  reverb=0.2  stick=0.3 ring=0.5
+voice one    kind=rosewood level=-23 pan=-0.45 reverb=0.3
+voice two    kind=rosewood level=-24 pan=0.45  reverb=0.3
+voice vib    kind=vibes    level=-25 pan=0.2   reverb=0.35 motor=3.2
+voice tune   kind=facet    level=-16.5 pan=-0.08 reverb=0.4
+voice glint  kind=facet    level=-27 pan=0.35  reverb=0.6  ring=1.0
+voice under  kind=vibes    level=-24 pan=-0.15 reverb=0.35 motor=3.2
+voice pick   kind=facet    level=-26 pan=0.3   reverb=0.45 ring=0.8
+voice song   kind=clarinet level=-19 pan=-0.12 reverb=0.4  attack=0.07
+voice reeds  kind=clarinet level=-25 pan=0.0   reverb=0.3  attack=0.035 lp=1400
+voice flash  kind=facet    level=-25 spread=0.5 reverb=0.7 ring=2.2
 
-[b]
-chords | Amaj7 | B | Amaj7 | Esus4 E |
-pad    | * - - - - - - - |
-prism  | . . . . 5 . . . | 3 . . . . . . . | . . . . 5 . . . | 3 . . . . . . . |
-sky    | . . . . . . . . | . . . . . . D#6 - | . . . . . . . . | . . . . . . . . |
+[gold]
+chords | Amaj9 | Amaj9 | Amaj9 | Amaj7#11 | Amaj7#11 | Amaj7#11 | Amaj7#11 |
+tune   | . . . . . . . . . . . . . . . | E5? - - D#5? - - - - . . . . . . . | E5? - - D#5? - B4 - - - - - - . . . | . . . . . . . . . . . . . . . | E5 - - D#5 - B4! - - - - - - C#5 - - | . . . . . . . . . . . . . . . | E5 - - D#5 - G#5! - - - - - - . . . |
 
-[a]
-chords | Amaj7 | B | C#m7 | B | F#m7 | E | Amaj7 | Esus4 E |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-prism  | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . | 4 . 3 . 5 . 4 . | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . | 4 . 3 . 5 . 4 . | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . |
-glint  | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . | 4 . 3 . 5 . 4 . | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . | 4 . 3 . 5 . 4 . | 3 . 5 . 4 . 3 . | 5 . 4 . 3 . 5 . |
-harp   | E5 - - - C#5 - - - | D#5 - - - . . . . | E5 - - - G#5 - - - | F#5 - - - - - . . | A5 - - - E5 - - - | B4 - - - - - . . | C#5 - - - E5 - D#5 - | B4 - - - - - - - |
-sky    | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . G#6 - . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . B6 - |
+[green]
+chords | F#m9 | F#m9 | F#m9 | F#m9 | F#m9/C# | F#m9/C# | F#m9/C# |
+tune   | . . . . . . . . . . . . . . . | C#5 - - B4 - F#4! - - - - - - A4 - - | C#5 - - B4 - E5! - - - - - - . . . | F#5 - - E5 - C#5! - - - - - - B4 - - | A4 - - B4 - C#5! - - - - - - - - - | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . |
 
-[c]
-chords | C#m7 | G#m7 | Amaj7 | B | C#m7 | F#m7 | Bsus4 | B |
-pad    | * - - - - - - - |
-bass   | 1 - - - - - - - |
-prism  | 5 . . 3 . . 4 . | . . . . 5 . . 3 | . . 4 . . . . . | 5 . . 3 . . 4 . | . . . . 5 . . 3 | . . 4 . . . . . | 5 . . 3 . . 4 . | . . . . 5 . . 3 |
-glint  | 5 . . 3 . . 4 . | . . . . 5 . . 3 | . . 4 . . . . . | 5 . . 3 . . 4 . | . . . . 5 . . 3 | . . 4 . . . . . | 5 . . 3 . . 4 . | . . . . 5 . . 3 |
-harp   | G#5 - - - . . E5 - | D#5 - - - - - . . | C#5 - - - E5 - - - | F#5 - - - D#5 - - - | E5 - - - . . G#5 - | A5 - - - - - . . | F#5 - - - E5 - - - | D#5 - - - - - - - |
-sky    | . . . . . . . . | . . . . . . . . | . . . . . . E6 - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . F#6 - . . |
+[rose]
+level  | song=-1
+chords | E69 | E69 | E69 | E69 | C#m7 | C#m7 | A6 |
+song   | G#4 - - - - - - F#4 - - - - E4 - - | B3 - - - - - - C#4 - - E4 - F#4 - - | G#4 - - - - - - B4! - - - - C#5 - - | B4 - - - - - - - - - . . . . . | E4 - - F#4 - G#4! - - - - - - F#4 - - | E4 - - - - - - C#4 - - - - E4 - - | F#4 - - - - - - - - - - . . . . |
 
-play b a c a
+[violet]
+level  | tune=-1
+chords | B9 | B9 | A69 | A69 | E/G# | A69 | B7 |
+tune   | . . . . . . . . . . . . . . . | F#5 - - E5 - C#5! - - - - - - E5 - - | F#5 - - E5 - A5! - - - - - - . . . | B5 - - A5 - F#5! - - - - - - A5 - - | B5 - - C#6 - E6! - - - - - - C#6 - - | B5 - - A5 - F#5! - - - - - - E5 - - | D#5 - - - - - - - - - . . . . . |
+
+[full]
+chords | Amaj9 | Amaj9 | F#m9 | F#m9 | C#m7 | B9 | B9 |
+tune   | E5 - - D#5 - B4! - - - - - - C#5 - - | E5 - - D#5 - G#5! - - - - - - . . . | A5 - - G#5 - E5! - - - - - - D#5 - - | C#5 - - D#5 - E5! - - - - - - . . . | E5 - - D#5 - . . . . . G#5 - - F#5 - | . . . . . A5 - - G#5 - . . . . . | B5 - - A5 - F#5! - - - - - - D#5 - - |
+under  | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . | . . . . . E5 - - D#5 - . . . . . | F#5 - - E5 - . . . . . A5 - - G#5 - | . . . . . . . . . . . . . . . |
+
+[join]
+chords | A | C#m7 | F#m7 | B7 | Amaj9 | Amaj9 |
+tune   | E5! - - D#5 - B4! - - - - - - C#5 - - | E5! - - D#5 - G#5! - - - - - - - - - | A5! - - G#5 - E5! - - - - - - D#5 - - | C#5! - - D#5 - E5! - - - - - - - - - | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . |
+
+play gold green rose violet full join
