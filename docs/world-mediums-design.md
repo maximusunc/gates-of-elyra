@@ -40,6 +40,21 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## Loftreach: a moving oil painting (a sample picture, waiting on the owner)
+
+The owner chose Loftreach next (2026-12-31) and asked for "a starter image that I can judge". The idea: up there everything belongs to the wind,
+and in thick oil paint **the brushstrokes are the wind**. They stream across the sea of cloud and comb the grass; when the wind turns, the whole
+painting turns.
+
+- **The sample** is the west end of Kite Green to the world's own plan, at the size the game shows it (`shots/loftreach/oil_sample.jpg`), and close
+  up on you and a fox (`oil_sample_close.jpg`). A still: nothing moves yet, and nothing in the game has changed.
+- **How:** `gates-of-elyra/tools/oilpaint/`. `scene.py` builds the place in 3D (never seen itself), with the game's own player and fox; `paint.py` lays
+  about 27,000 strokes over it (`stroke.c`). A stroke is loaded with two colours, its bristles land and lift in their own time, and it stands up off the
+  canvas and is lit. No picture is filtered: everything seen is a stroke.
+- **Learned on the way:** open blue below an island reads as the SEA, whatever is painted on it, so the drop must be mostly heaped cloud with small gaps
+  of blue, and birds far down say how high it is. Trees need their own blue-green shade or they melt into the lawn.
+- **Open:** the medium itself; how much moves (too much could be hard to read), which a short clip should settle next.
+
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 
 The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".
