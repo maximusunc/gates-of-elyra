@@ -5,8 +5,8 @@ extends Node
 ## "volume_db": -22 }`. world_controller hands that block over on every build (play_world); a world
 ## with none fades to quiet. The tracks themselves are rendered from text scores by
 ## tools/gen_music.py (see tools/music/README.md), every file at the same loudness (-16 LUFS), so a
-## spec's volume_db means the same thing in every world: -22 puts the music at about -38 LUFS, well
-## under where a whole game's sound usually sits (-24 LUFS on consoles), because it's background.
+## spec's volume_db means the same thing in every world: -22, with TRIM_DB below, puts the music at about
+## -44 LUFS, far under where a whole game's sound usually sits (-24 LUFS on consoles), because it's background.
 ##
 ## Why an autoload: travelling reloads the world scene, which frees every node in it. An autoload
 ## (a node Godot keeps at the root for the whole run, reachable by its name, `Music`) lives through
@@ -32,8 +32,11 @@ const FADE_OUT := 2.0
 const SILENT_DB := -60.0
 const DEFAULT_DB := -22.0
 const DEFAULT_VOLUME := 0.5
+## All the music, everywhere, up or down together: the one number to change if it's too loud or too quiet.
+## (Sounds don't go through it: see sound_offset_db.)
+const TRIM_DB := -6.0
 
-## The slider: 0 (off) .. 1. DEFAULT_VOLUME plays a world's track at exactly its spec's volume_db.
+## The slider: 0 (off) .. 1. DEFAULT_VOLUME plays a world's track at its spec's volume_db plus TRIM_DB.
 var volume := DEFAULT_VOLUME
 
 var _players: Array[AudioStreamPlayer] = []
@@ -113,9 +116,9 @@ func sound_offset_db() -> float:
 	return 40.0 * log(volume / DEFAULT_VOLUME) / log(10.0)
 
 
-## The level to play at: the world's volume_db shifted by the slider.
+## The level to play at: the world's volume_db, trimmed, shifted by the slider.
 func _level_db() -> float:
-	return _world_db + 40.0 * log(volume / DEFAULT_VOLUME) / log(10.0)
+	return _world_db + TRIM_DB + 40.0 * log(volume / DEFAULT_VOLUME) / log(10.0)
 
 
 ## Fade the current track in on the other player, from the top.
