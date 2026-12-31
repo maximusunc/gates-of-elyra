@@ -125,7 +125,8 @@ func _apply_style() -> void:
 	_title.add_theme_constant_override("shadow_offset_y", 1)
 	UiStyle.set_font(_status, 500, 10)
 	_status.add_theme_color_override("font_color", UiStyle.PAPER)
-	UiStyle.gold_button(_retry_button, 11)
+	UiStyle.gold_button(_retry_button)
+	UiStyle.touchable(_retry_button, 128.0)
 	# Retry sits in a row with room for a second, quieter button (the signed-out state's).
 	_buttons = HBoxContainer.new()
 	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -134,7 +135,8 @@ func _apply_style() -> void:
 	_retry_button.reparent(_buttons)
 	_second_button = Button.new()
 	_second_button.visible = false
-	UiStyle.pill_button(_second_button, 11)
+	UiStyle.pill_button(_second_button)
+	UiStyle.touchable(_second_button, 128.0)
 	_second_button.pressed.connect(_on_second_pressed)
 	_buttons.add_child(_second_button)
 

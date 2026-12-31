@@ -10,15 +10,15 @@ extends Control
 
 signal gestured(kind: String)
 
-const SIZE := 32.0
-const GAP := 4.0
-const PAD := 4.0                 # the pill round the row
+const SIZE := 46.0
+const GAP := 2.0
+const PAD := 3.0                 # the pill round the row
 const MARGIN := Vector2(12, 12)
-const ABOVE_USE := 64.0          # the Use button's height and its gap, from the bottom margin
 const LABELS := { "wave": "Wave", "yawn": "Yawn", "hum": "Hum" }
 
 var _row: Control
 var _kinds: Array = []
+var _column := Rect2()           # the companion column above, to keep clear of
 var _shown := false
 ## Kept out of sight regardless (the first-meeting search).
 var suppressed := false:
@@ -56,7 +56,7 @@ func set_gestures(kinds: Array) -> void:
 		var b := HudTile.new()
 		b.look = "ghost"
 		b.icon = kind
-		b.icon_size = 18.0
+		b.icon_size = 26.0
 		b.radius = SIZE * 0.5
 		b.size = Vector2(SIZE, SIZE)
 		b.tooltip_text = String(LABELS.get(kind, kind.capitalize()))
@@ -65,6 +65,22 @@ func set_gestures(kinds: Array) -> void:
 		_row.add_child(b)
 	_layout()
 	_apply_visible()
+
+
+## Where the companion column is now (it grows by a button in a world with a trick of its own).
+func set_column(column: Rect2) -> void:
+	if column != _column:
+		_column = column
+		_layout()
+
+
+## Where a row of `row_size` sits in the corner over the Use button, on a screen of `view`: under the companion column
+## where there's room, else beside it, above the hint line. (An instrument's notes sit there too.)
+static func place(row_size: Vector2, view: Vector2, column: Rect2) -> Vector2:
+	var at := Vector2(view.x - MARGIN.x - row_size.x, view.y - UseButton.CLEAR - 5.0 - row_size.y)
+	if column.size.x > 0.0 and at.y < column.end.y + 2.0:
+		at = Vector2(column.position.x - 8.0 - row_size.x, view.y - Hotbar.CLEAR - 46.0 - row_size.y)
+	return at
 
 
 func set_shown(on: bool) -> void:
@@ -78,6 +94,11 @@ func is_shown() -> bool:
 	return visible
 
 
+## How far in from the right edge the row comes, with a little air (0 while it's away).
+func reach() -> float:
+	return _row.size.x + MARGIN.x + 6.0 if visible and _row != null else 0.0
+
+
 func _apply_visible() -> void:
 	visible = _shown and not suppressed and not _kinds.is_empty()
 
@@ -88,7 +109,7 @@ func _layout() -> void:
 	var n := _row.get_child_count()
 	var w := float(n) * SIZE + float(maxi(n - 1, 0)) * GAP + PAD * 2.0
 	_row.size = Vector2(w, SIZE + PAD * 2.0)
-	_row.position = Vector2(size.x - MARGIN.x - w, size.y - MARGIN.y - ABOVE_USE - _row.size.y)
+	_row.position = GestureBar.place(_row.size, size, _column)
 	var x := PAD
 	for c in _row.get_children():
 		(c as Control).position = Vector2(x, PAD)

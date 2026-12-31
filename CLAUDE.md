@@ -100,7 +100,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > a folded **Developer** row for the Developer mode switch, New Companion, the inside view and the debug readout) (`GearMenu`). **Developer mode** (`DevMode` autoload, saved in `user://settings.json`) grows the bond at `bond.dev_time_scale` instead of the real `time_scale` (1), and keeps the debug readout and inside view up across worlds. The inside view (P) and the debug readout (F3), keys and menu items, only answer while it's on, and switching it off puts them away. **Who may use it is the server's to say** (#205): nobody, until `Server.Admin.developer("<name>", true)` on its console (`accounts.developer`; everyone on a dev server); nobody else has a Developer row, `DevMode.allowed` is never saved, and the server refuses their New Companion and Fill my bag. Server timings (the 3 s chop etc.) are untouched. **Right
 > edge:** the companion column (`CompanionRadial`): its portrait, then Call, Pet and Go look as icons, then a
 > world's own trick lit sea-glass (Howl, Go up); tapping the portrait slides the shapes out along the top. **Bottom
-> centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above. **Bottom-right:**
+> centre:** the item bar (`Hotbar`), with the Bag at its end and the selected item's name above; an empty slot has a small plus: one tap
+> selects it (puts away what you hold), a second opens the bag to fill it. **Bottom-right:**
 > the Use button alone, with what a tap does beside it ("Cast", "Find water") (`UseButton`). A place that lends it an action and only looks round now and then needs `place_look()`, so it lets go as you walk off (`FishingDirector.places`). **Bottom-left:** the
 > joystick, a faint ring that comes to your thumb (`VirtualJoystick`). Messages show in a dark pill above the item
 > bar, which fades once it has been up long enough to read (`_show_hint`: about 18 characters a second, 3.5 to 14 s;
@@ -108,7 +109,17 @@ not a blocker** — pick it up if/when a shared world wants it.
 > names its portrait ("Tap its picture to ask for a shape.", 8 s or until tapped) and each icon beside it (4 s), once per
 > device (`user://settings.json`, `hud_tips_seen`); an icon that turns up later (Howl, Go up) is named the first time. A newcomer
 > in a private browser window is told on the welcome card that it will forget them (`WelcomePanel.browser_forgets`), and the web
-> shell asks the browser to keep the site's storage (`navigator.storage.persist`). Tests: `test_hud_tips`, `smoke_hud_tips`.
+> shell asks the browser to keep the site's storage (`navigator.storage.persist`). Tests: `test_hud_tips`, `smoke_hud_tips`, `test_hotbar_plan`, `smoke_bag`.
+
+> **Big enough for a thumb (2026-12-28):** anything you can tap is at least `UiStyle.TOUCH` (48) canvas units on both sides, on every device
+> (a unit is about a point on a phone held sideways). Build windows from `CozySheet`: its X (top right) is the way out, so no Close or Done
+> button (a `modal` card keeps its buttons), `foot_button` pins an action to the bottom, `header_side` puts one beside the X, `columns` splits
+> it in two, and it scrolls by itself when it's taller than the screen (by dragging anywhere: `TouchScroll`, so a hand-made button in one needs
+> `mouse_filter = PASS`). Sizes and text sizes are `UiStyle`'s (`touchable`, `BODY`, `BUTTON_TEXT`, `slider`, `tab_button`). **The shop and
+> the bag** are picture grids (`GridSheet`): tap a picture, and what it is and one big button are on the right. **What goes on the item bar** is
+> chosen by tapping one of its five slots, shown in the bag (`SlotPicker` over the pure `HotbarPlan`: something already there swaps); buying a
+> tool with the bar full asks where it should go. `tests/smoke_touch_sizes.gd` opens every window and the HUD and fails on anything under 44 or
+> off the screen: **add a new window to its list**. With a renderer it saves a picture of each.
 
 > **Colours: Sea Glass** (`UiStyle`, 2026-11): deep sea-blue panels and HUD tiles, foam text, sea-glass teal for
 > the one primary action, soft coral for Leave, gold kept only for treasure (coins, "Secret found", a bite). The

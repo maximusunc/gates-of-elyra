@@ -1,31 +1,25 @@
 class_name FriendsPanel
 extends CozySheet
 ## Friends (FR-0..FR-5), from the gear menu: who you are (your generated name, with a New name button,
-## and your friend code), adding someone by their code, requests waiting for you (Accept / Not now /
-## Block), your friends (whether they're home or playing; Remove / Block), and the switch that closes
+## and your friend code), adding someone by their code, requests waiting for you, your
+## friends (whether they're home or playing), with Remove and Block one tap further in, and the switch that closes
 ## your home to visitors. It reads Net's snapshot and re-draws whenever the server sends a fresh one, so
 ## it's never out of date while it's open.
 
-var _content: VBoxContainer
+var _you: VBoxContainer       # the left column: your name and code, adding someone, your home
+var _them: VBoxContainer      # the right one: requests, and your friends
 var _code_field: LineEdit
 var _result: Label
 var _copy_button: Button
 
 
 func _build() -> void:
-	width = 360.0
+	width = 660.0
 	eyebrow("Friends")
-	_content = VBoxContainer.new()
-	_content.add_theme_constant_override("separation", 6)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(330.0, get_viewport_rect().size.y - 150.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content)
-	body.add_child(scroll)
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
+	heading("You and your friends")
+	var cols := CozySheet.columns(body)
+	_you = cols[0]
+	_them = cols[1]
 	Net.friends_received.connect(func(_s: Dictionary) -> void: _render())
 	Net.profile_received.connect(func(_n: String, _c: String) -> void: _render())
 	Net.friend_result.connect(_on_friend_result)
@@ -36,65 +30,97 @@ func _build() -> void:
 func _render() -> void:
 	var typed := _code_field.text if _code_field != null else ""
 	var result_text := _result.text if _result != null else ""
-	for c in _content.get_children():
-		c.queue_free()
+	for box in [_you, _them]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	var snap := Net.friends_snapshot()
 
 	# Who you are.
-	section("You", _content)
-	row(Net.my_name() if Net.my_name() != "" else "…", [CozySheet.pill("New name", Net.reroll_name)], _content)
+	section("You", _you)
+	row(Net.my_name() if Net.my_name() != "" else "…", [CozySheet.pill("New name", Net.reroll_name)], _you)
 	_copy_button = CozySheet.pill("Copy", _copy_code)
 	_copy_button.disabled = Net.friend_code() == ""
-	row("Friend code: %s" % Net.friend_code(), [_copy_button], _content, "Send it to a friend so they can add you.")
+	row(Net.friend_code() if Net.friend_code() != "" else "…", [_copy_button], _you, "Your friend code. Send it to a friend.")
 
 	# Add by code.
-	section("Add a friend by code", _content)
+	section("Add a friend", _you)
 	var add := HBoxContainer.new()
-	add.add_theme_constant_override("separation", 5)
+	add.add_theme_constant_override("separation", 8)
 	_code_field = CozySheet.field("Their friend code")
 	_code_field.text = typed
 	_code_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_field.text_submitted.connect(func(_t: String) -> void: _send_code())
 	add.add_child(_code_field)
 	add.add_child(CozySheet.pill("Ask", _send_code, true))
-	_content.add_child(add)
-	_result = note(result_text, _content)
+	_you.add_child(add)
+	_result = note(result_text, _you)
+	_result.visible = result_text != ""
+
+	# Your home.
+	section("Your home", _you)
+	var home_closed := bool(snap.get("home_closed", false))
+	row("Closed to visitors" if home_closed else "Open to friends",
+		[CozySheet.pill("Open it" if home_closed else "Close it", _set_home_closed.bind(not home_closed), home_closed)], _you,
+		"Nobody can visit until you open it." if home_closed else "They can visit any time.")
 
 	# Requests waiting for you.
 	var incoming: Array = snap.get("incoming", [])
 	if not incoming.is_empty():
-		section("Waiting for you", _content)
+		section("Waiting for you", _them)
 		for r in incoming:
 			var id := String(r["id"])
-			row(String(r["name"]), [
+			var who := String(r["name"])
+			row(who, [
 				CozySheet.pill("Accept", Net.accept_friend.bind(id), true),
-				CozySheet.pill("Not now", Net.decline_friend.bind(id)),
-				CozySheet.pill("Block", Net.block_player.bind(id)),
-			], _content, "would like to be friends")
+				_more(_ask_about_request.bind(id, who)),
+			], _them, "Would like to be friends")
 
 	# Your friends.
-	section("Your friends", _content)
+	section("Your friends", _them)
 	var friends: Array = snap.get("friends", [])
 	if friends.is_empty():
-		note("No friends yet. Tap someone you meet, or share your code.", _content)
+		note("No friends yet. Tap someone you meet, or share your code.", _them)
 	for f in friends:
-		var id := String(f["id"])
-		row(String(f["name"]), [
-			CozySheet.pill("Remove", Net.remove_friend.bind(id)),
-			CozySheet.pill("Block", Net.block_player.bind(id)),
-		], _content, FriendsPanel.status_text(f))
+		row(String(f["name"]), [_more(_ask_about_friend.bind(String(f["id"]), String(f["name"])))], _them, FriendsPanel.status_text(f))
 
-	# Your home.
-	section("Your home", _content)
-	var closed_toggle := CheckButton.new()
-	closed_toggle.text = "Closed to visitors"
-	closed_toggle.focus_mode = Control.FOCUS_NONE
-	UiStyle.set_font(closed_toggle, 600, 10)
-	closed_toggle.add_theme_color_override("font_color", UiStyle.INK_STRONG)
-	closed_toggle.set_pressed_no_signal(bool(snap.get("home_closed", false)))
-	closed_toggle.toggled.connect(Net.set_home_closed)
-	_content.add_child(closed_toggle)
-	note("Friends can visit your home any time, even while you're away. Closing it pauses every visit.", _content)
+
+## The "..." at the end of a row: the things you'd seldom want, and never want to press by accident.
+func _more(on_press: Callable) -> Button:
+	var b := CozySheet.pill("···", on_press)
+	b.name = "More"
+	b.tooltip_text = "More"
+	b.add_theme_font_size_override("font_size", 20)
+	UiStyle.touchable(b, 52.0)
+	return b
+
+
+func _ask_about_friend(id: String, who: String) -> void:
+	_ask(who, "", [{ "id": "remove", "label": "Remove friend" }, { "id": "block", "label": "Block" }, { "id": "", "label": "Never mind", "gold": true }], id)
+
+
+func _ask_about_request(id: String, who: String) -> void:
+	_ask(who, "They'd like to be friends.", [{ "id": "decline", "label": "Not now" }, { "id": "block", "label": "Block" }, { "id": "", "label": "Never mind", "gold": true }], id)
+
+
+func _ask(title: String, text: String, choices: Array, id: String) -> void:
+	var card := ChoiceCard.new()
+	card.title = title
+	card.text = text
+	card.choices = choices
+	card.chosen.connect(_answer.bind(id))
+	get_parent().add_child(card)
+
+
+func _answer(choice: String, id: String) -> void:
+	match choice:
+		"remove": Net.remove_friend(id)
+		"decline": Net.decline_friend(id)
+		"block": Net.block_player(id)
+
+
+func _set_home_closed(yes: bool) -> void:
+	Net.set_home_closed(yes)
 
 
 ## Put our friend code on the clipboard (the browser's, on the web build), and say so on the button
@@ -122,7 +148,7 @@ func _send_code() -> void:
 	if code == "":
 		return
 	Net.request_friend_by_code(code)
-	_result.text = "Asking…"
+	_say("Asking…")
 
 
 func _on_friend_result(r: Dictionary) -> void:
@@ -130,10 +156,15 @@ func _on_friend_result(r: Dictionary) -> void:
 		return
 	if bool(r.get("ok", false)):
 		_code_field.text = ""
-		_result.text = ("You and %s are friends now." if String(r.get("status", "")) == "friends" \
-			else "Asked %s. They'll see it next time they look.") % String(r.get("name", "them"))
+		_say(("You and %s are friends now." if String(r.get("status", "")) == "friends" \
+			else "Asked %s. They'll see it next time they look.") % String(r.get("name", "them")))
 	else:
-		_result.text = FriendsPanel.reason_text(String(r.get("reason", "")))
+		_say(FriendsPanel.reason_text(String(r.get("reason", ""))))
+
+
+func _say(line: String) -> void:
+	_result.text = line
+	_result.visible = line != ""
 
 
 static func reason_text(reason: String) -> String:

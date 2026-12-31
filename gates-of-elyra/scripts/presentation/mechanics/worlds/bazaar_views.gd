@@ -188,21 +188,18 @@ class PedlarSheet extends CozySheet:
 	var _busy := false
 
 	func _build() -> void:
-		width = 320.0
+		width = 480.0
 		eyebrow(title.substr(0, 1).to_upper() + title.substr(1))
 		heading("Things from %s" % road)
 		if tale != "":
-			var t := note(tale)
-			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_coins = note("", null, UiStyle.LABEL)
-		_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			note(tale)
+		_coins = UiStyle.label("", 15, UiStyle.GEM_GOLD, 700)
+		_coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		header_side.add_child(_coins)
 		_list = VBoxContainer.new()
 		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_list.add_theme_constant_override("separation", 6)
 		body.add_child(_list)
-		var done := CozySheet.pill("Done", close, false, 10)
-		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		body.add_child(done)
 		_fill()
 
 	func refresh(new_items: Array, new_balance: int) -> void:
@@ -229,7 +226,7 @@ class PedlarSheet extends CozySheet:
 	func _fill() -> void:
 		if _list == null:
 			return
-		_coins.text = "You have %d coins." % balance
+		_coins.text = "%d coin%s" % [balance, "" if balance == 1 else "s"]
 		for c in _list.get_children():
 			c.queue_free()
 		if items.is_empty():
@@ -239,8 +236,9 @@ class PedlarSheet extends CozySheet:
 			var key := String(it.get("key", ""))
 			var price := int(it.get("price", 0))
 			var owned := bool(it.get("owned", false))
-			var b := CozySheet.pill("Yours" if owned else "Buy", func() -> void: _buy(key), not owned, 10)
+			var b := CozySheet.pill("Yours" if owned else "Buy", func() -> void: _buy(key), not owned)
 			b.disabled = owned or _busy or balance < price
+			UiStyle.touchable(b, 88.0)
 			var sub := ("%d coins" % price) + ("" if String(it.get("line", "")) == "" else "  ·  " + String(it.get("line", "")))
 			var r := BagPanel.item_row({ "key": key, "category": it.get("cat", "trinket"), "color": it.get("color"),
 				"name": it.get("name", "something"), "quantity": 1 }, [b], sub)

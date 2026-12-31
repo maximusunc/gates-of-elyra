@@ -16,22 +16,17 @@ var _busy := false
 
 
 func _build() -> void:
-	width = 300.0
+	width = 420.0
 	eyebrow("Fish tank")
 	heading("Your tank" if owner_mine else ("%s's tank" % owner_name if owner_name != "" else "A fish tank"))
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 5)
 	body.add_child(_list)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
 	if arrange.is_valid():
-		buttons.add_child(CozySheet.pill("Arrange", func() -> void:
+		header_side.add_child(CozySheet.pill("Arrange", func() -> void:
 			close()
-			arrange.call(), false, 10))
-	buttons.add_child(CozySheet.pill("Done", close, false, 10))
-	body.add_child(buttons)
+			arrange.call(), false))
 	Net.tank_received.connect(_on_tank)
 	Net.inventory_received.connect(func(_items: Array) -> void: _fill())
 	Net.tank_failed.connect(func(_reason: String) -> void:
@@ -58,7 +53,7 @@ func _fill() -> void:
 		var buttons: Array = []
 		if owner_mine:
 			var index := i
-			buttons.append(CozySheet.pill("Take out", func() -> void: _take(index), false, 9))
+			buttons.append(CozySheet.pill("Take out", func() -> void: _take(index), false))
 		_list.add_child(BagPanel.item_row(row_item, buttons))
 	if not owner_mine:
 		return
@@ -71,7 +66,7 @@ func _fill() -> void:
 		var id := int((it as Dictionary).get("item_def_id", 0))
 		var buttons: Array = []
 		if fish.size() < capacity:
-			buttons.append(CozySheet.pill("Put in", func() -> void: _put(id), true, 9))
+			buttons.append(CozySheet.pill("Put in", func() -> void: _put(id), true))
 		_list.add_child(BagPanel.item_row(it, buttons))
 	if not any:
 		note("You're not carrying any rare fish. They're rare, but they're out there.", _list)

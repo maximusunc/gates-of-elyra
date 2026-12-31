@@ -264,21 +264,18 @@ class DrinkSheet extends CozySheet:
 	var _busy := false
 
 	func _build() -> void:
-		width = 330.0
+		width = 480.0
 		eyebrow("The bar")
 		heading("What'll it be?")
 		if greeting != "":
-			var t := note(greeting)
-			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var coins := note("You have %d coins." % balance, null, UiStyle.LABEL)
-		coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			note(greeting)
+		var coins := UiStyle.label("%d coin%s" % [balance, "" if balance == 1 else "s"], 15, UiStyle.GEM_GOLD, 700)
+		coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		header_side.add_child(coins)
 		_list = VBoxContainer.new()
 		_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_list.add_theme_constant_override("separation", 6)
 		body.add_child(_list)
-		var done := CozySheet.pill("Done", close, false, 10)
-		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		body.add_child(done)
 		_fill()
 
 	func unbusy() -> void:
@@ -303,8 +300,9 @@ class DrinkSheet extends CozySheet:
 			var price := LoungeBar.price_today(d, special)
 			var pay := LoungeBar.paid(price, balance)
 			var label := "On the house" if pay == 0 else ("%d coin" % pay if pay == 1 else "%d coins" % pay)
-			var b := CozySheet.pill(label, func() -> void: _order(key), key == special, 10)
+			var b := CozySheet.pill(label, func() -> void: _order(key), key == special)
 			b.disabled = _busy
+			UiStyle.touchable(b, 112.0)
 			var sub := String(d.get("blurb", ""))
 			if key == special:
 				sub = special_word + ("  ·  " + sub if sub != "" else "")

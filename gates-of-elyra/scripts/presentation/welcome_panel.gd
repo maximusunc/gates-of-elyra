@@ -43,7 +43,7 @@ var _next: Button
 
 
 func _build() -> void:
-	width = 320.0
+	width = 460.0
 	var data := WelcomePanel.load_data()
 	var all: Dictionary = data.get("cards", {})
 	for id in card_ids:
@@ -59,14 +59,8 @@ func _build() -> void:
 	_dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	_dots.add_theme_constant_override("separation", 5)
 	body.add_child(_dots)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
-	_back = CozySheet.pill("Back", _go_back, false, 10)
-	_next = CozySheet.pill("Next", _go_next, true, 10)
-	buttons.add_child(_back)
-	buttons.add_child(_next)
-	body.add_child(buttons)
+	_back = foot_button("Back", _go_back)
+	_next = foot_button("Next", _go_next, true)
 	_show_page(0)
 
 
@@ -107,16 +101,15 @@ func _show_page(i: int) -> void:
 		fox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_page.add_child(fox)
 	if String(card.get("eyebrow", "")) != "":
-		var eb := UiStyle.pixel_label(String(card["eyebrow"]).to_upper(), 7, UiStyle.EYEBROW, 1)
+		var eb := UiStyle.pixel_label(String(card["eyebrow"]).to_upper(), 8, UiStyle.EYEBROW, 1)
 		eb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_page.add_child(eb)
-	var h := UiStyle.label(String(card.get("heading", "")), 13, UiStyle.INK_STRONG, 700)
+	var h := UiStyle.label(String(card.get("heading", "")), UiStyle.TITLE, UiStyle.INK_STRONG, 700)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_page.add_child(h)
 	for para in card.get("body", []):
-		var l := note(String(para), _page, UiStyle.INK_SOFT)
-		l.add_theme_font_size_override("font_size", 10)
+		note(String(para), _page, UiStyle.INK_SOFT)
 	if String(card.get("tip", "")) != "":
 		note(String(card["tip"]), _page)
 	if modal and storage_forgets and String(card.get("private_note", "")) != "":
@@ -124,17 +117,17 @@ func _show_page(i: int) -> void:
 	if String(card.get("action", "")) != "":
 		_page.add_child(_action_button(card))
 	if offer_link and String(card.get("link", "")) != "":
-		_page.add_child(_link_button(String(card["link"])))
+		_page.add_child(CozySheet.quiet(String(card["link"]), func() -> void: link_pressed.emit()))
 	_refresh_controls()
 
 
 ## A card's own offer, as a button under its words; once it's been taken up, a line saying so instead.
 func _action_button(card: Dictionary) -> Control:
 	if _action_taken:
-		var l := UiStyle.label(String(card.get("action_done", "")), 10, UiStyle.EYEBROW, 600)
+		var l := UiStyle.label(String(card.get("action_done", "")), UiStyle.BUTTON_TEXT, UiStyle.EYEBROW, 600)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		return l
-	var b := CozySheet.pill(String(card["action"]), func() -> void: action_pressed.emit(), true, 10)
+	var b := CozySheet.pill(String(card["action"]), func() -> void: action_pressed.emit(), true)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return b
 
@@ -145,21 +138,6 @@ func action_done() -> void:
 		_show_page(_index)
 
 
-## A quiet, underlined line of text that's a button: small, so it never competes with the card's own.
-func _link_button(text: String) -> LinkButton:
-	var b := LinkButton.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.underline = LinkButton.UNDERLINE_MODE_ALWAYS
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	UiStyle.set_font(b, 600, 9)
-	b.add_theme_color_override("font_color", UiStyle.LABEL)
-	b.add_theme_color_override("font_hover_color", UiStyle.INK_STRONG)
-	b.add_theme_color_override("font_pressed_color", UiStyle.INK_STRONG)
-	b.pressed.connect(func() -> void: link_pressed.emit())
-	return b
-
-
 func _refresh_controls() -> void:
 	for c in _dots.get_children():
 		_dots.remove_child(c)
@@ -167,7 +145,7 @@ func _refresh_controls() -> void:
 	if _cards.size() > 1:
 		for i in _cards.size():
 			var dot := Panel.new()
-			dot.custom_minimum_size = Vector2(6, 6)
+			dot.custom_minimum_size = Vector2(8, 8)
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = UiStyle.TEXT if i == _index else UiStyle.PILL_BORDER
 			sb.set_corner_radius_all(999)
@@ -181,9 +159,9 @@ func _refresh_controls() -> void:
 		_next.text = String((_cards[_index] as Dictionary).get("next", "Next")) if not _action_taken else "Next"
 	# While a card's own offer is waiting, that's the bright button and moving on is the quiet one.
 	if String((_cards[_index] as Dictionary).get("action", "")) != "" and not _action_taken:
-		UiStyle.pill_button(_next, 10)
+		UiStyle.pill_button(_next)
 	else:
-		UiStyle.gold_button(_next, 10)
+		UiStyle.gold_button(_next)
 
 
 func _is_last() -> bool:

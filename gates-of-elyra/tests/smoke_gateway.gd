@@ -140,8 +140,8 @@ func _find_portal(id: String) -> Dictionary:
 
 func _card_count(picker) -> int:
 	var n := 0
-	for child in picker._list.get_children():
-		if child is Button and child.custom_minimum_size.y >= 40:
+	for child in picker._list.find_children("*", "Button", true, false):
+		if child.custom_minimum_size.y >= 40:
 			n += 1
 	return n
 

@@ -479,7 +479,7 @@ class Paper:
 		v.add_theme_constant_override("separation", 4)
 		p.add_child(v)
 		for w in words:
-			var l := UiStyle.label(String(w), 11, INK_NOTE, 600)
+			var l := UiStyle.label(String(w), 13, INK_NOTE, 600)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
@@ -488,7 +488,7 @@ class Paper:
 			d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(d)
 		if name != "":
-			var s := UiStyle.label("— %s" % name, 10, INK_NOTE.lightened(0.15), 500)
+			var s := UiStyle.label("— %s" % name, 12, INK_NOTE.lightened(0.15), 500)
 			s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			v.add_child(s)
 		return p
@@ -513,9 +513,10 @@ class ComposeSheet extends CozySheet:
 	var _busy := false
 
 	func _build() -> void:
-		width = 330.0
+		width = 700.0
 		eyebrow("A message in a bottle")
 		heading("What will you say?")
+		var cols := CozySheet.columns(body)
 		if parts.size() != slots.size():
 			parts = []
 			for s in slots:
@@ -524,52 +525,45 @@ class ComposeSheet extends CozySheet:
 		for k in slots.size():
 			var r := HBoxContainer.new()
 			r.add_theme_constant_override("separation", 4)
-			var back := CozySheet.pill("‹", func() -> void: step(k, -1), false, 10)
-			var words_label := UiStyle.label("", 8, UiStyle.INK_SOFT, 600)
+			var back := CozySheet.arrow("‹", func() -> void: step(k, -1))
+			var words_label := UiStyle.label("", UiStyle.BODY, UiStyle.INK_SOFT, 600)
 			words_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			words_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			words_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			words_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			words_label.custom_minimum_size = Vector2(180, 0)
-			var fwd := CozySheet.pill("›", func() -> void: step(k, 1), false, 10)
+			var fwd := CozySheet.arrow("›", func() -> void: step(k, 1))
 			back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			fwd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(back)
 			r.add_child(words_label)
 			r.add_child(fwd)
-			body.add_child(r)
+			cols[1].add_child(r)
 			_rows.append(words_label)
-		section("A drawing")
-		var dr := HBoxContainer.new()
-		dr.alignment = BoxContainer.ALIGNMENT_CENTER
-		dr.add_theme_constant_override("separation", 4)
+		section("A drawing", cols[1])
+		var dr := CozySheet.flow()
 		for i in doodles:
 			var b := Button.new()
 			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(30, 30)
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
+			b.custom_minimum_size = Vector2(UiStyle.TOUCH, UiStyle.TOUCH)
 			b.tooltip_text = String(doodle_names[i]) if i < doodle_names.size() else ""
-			UiStyle.pill_button(b, 8, 600, 8, 2.0, 2.0)
+			UiStyle.pill_button(b, UiStyle.BUTTON_TEXT, 600, 10, 2.0, 2.0)
 			if i == 0:
 				b.text = "–"
 			else:
-				var d := Paper.doodle_rect(i, 22.0)
+				var d := Paper.doodle_rect(i, 34.0)
 				d.modulate = Color(0.92, 0.96, 0.95)
-				d.position = Vector2(4, 4)
-				d.size = Vector2(22, 22)
+				d.position = Vector2(7, 7)
+				d.size = Vector2(34, 34)
 				b.add_child(d)
 			b.pressed.connect(func() -> void: pick_doodle(i))
 			dr.add_child(b)
 			_doodle_buttons.append(b)
-		body.add_child(dr)
+		cols[1].add_child(dr)
 		_preview_holder = VBoxContainer.new()
-		body.add_child(_preview_holder)
-		var buttons := HBoxContainer.new()
-		buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-		buttons.add_theme_constant_override("separation", 8)
-		buttons.add_child(CozySheet.pill("Not now", close, false, 10))
-		_send_button = CozySheet.pill("Send it out", _on_send, true, 10)
-		buttons.add_child(_send_button)
-		body.add_child(buttons)
+		cols[0].add_child(_preview_holder)
+		_send_button = CozySheet.pill("Send it out", _on_send, true)
+		cols[0].add_child(_send_button)
 		_refresh()
 
 	func step(k: int, by: int) -> void:
@@ -625,12 +619,9 @@ class NoteSheet extends CozySheet:
 	var after := ""
 
 	func _build() -> void:
-		width = 300.0
-		eyebrow("A message in a bottle")
+		width = 400.0
+		heading("A message in a bottle")
 		body.add_child(Paper.paper(words, doodle, sign))
 		if after != "":
 			var n := note(after)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var done := CozySheet.pill("Done", close, false, 10)
-		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		body.add_child(done)

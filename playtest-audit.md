@@ -288,6 +288,7 @@ Priority levels:
   build.
 - **The browser bar on landscape phones** takes space. Android could request fullscreen on the first tap; iPhones can't.
 - **Phone sizes:** HUD text is 9-10 px, and the tap targets come to about 30 css px. They work, but watch for misses.
+  *(Done 2026-12-28: everything you tap is at least 44 units, see "Big enough for a thumb" in CLAUDE.md.)*
 - **Per-frame cost.**
   - `world_controller._process` rebuilds the action and menu dictionaries and their signature strings every frame.
   - During the search, the nearest-thing scan runs every frame (`world_controller.gd:1418`).

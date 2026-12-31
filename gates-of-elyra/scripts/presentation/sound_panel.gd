@@ -11,7 +11,7 @@ var _amount: Label
 
 
 func _build() -> void:
-	width = 260.0
+	width = 340.0
 	eyebrow("Sound")
 	heading("Music")
 	var r := HBoxContainer.new()
@@ -22,12 +22,10 @@ func _build() -> void:
 	slider.step = 0.05
 	slider.value = Music.volume
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.custom_minimum_size = Vector2(0, 22)
-	_style(slider)
+	UiStyle.slider(slider)
 	r.add_child(slider)
-	_amount = UiStyle.label("", 10, UiStyle.INK_STRONG, 700)
-	_amount.custom_minimum_size = Vector2(34, 0)
+	_amount = UiStyle.label("", UiStyle.BUTTON_TEXT, UiStyle.INK_STRONG, 700)
+	_amount.custom_minimum_size = Vector2(48, 0)
 	_amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	r.add_child(_amount)
 	body.add_child(r)
@@ -37,34 +35,9 @@ func _build() -> void:
 		_show(v))
 	slider.drag_ended.connect(func(_changed: bool) -> void: Music.set_volume(slider.value))
 	note("The middle is the quiet background level each world is made for.")
-	var done := CozySheet.pill("Close", close, false, 10)
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(done)
 	# A tap on the track (not a drag) still saves: drag_ended doesn't fire for it, so save on close too.
 	closed.connect(func() -> void: Music.set_volume(slider.value))
 
 
 func _show(v: float) -> void:
 	_amount.text = "Off" if v <= 0.0 else "%d%%" % roundi(v * 100.0)
-
-
-## The slider in the panel palette: a deep track, sea glass where it's filled, a foam grabber.
-static func _style(s: HSlider) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = UiStyle.TOGGLE_TRACK
-	track.set_corner_radius_all(3)
-	track.content_margin_top = 3
-	track.content_margin_bottom = 3
-	var fill := track.duplicate() as StyleBoxFlat
-	fill.bg_color = UiStyle.ACCENT
-	s.add_theme_stylebox_override("slider", track)
-	s.add_theme_stylebox_override("grabber_area", fill)
-	s.add_theme_stylebox_override("grabber_area_highlight", fill)
-	var knob := Image.create(14, 14, false, Image.FORMAT_RGBA8)
-	for y in 14:
-		for x in 14:
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(7, 7))
-			knob.set_pixel(x, y, UiStyle.TEXT if d <= 6.0 else (UiStyle.INK if d <= 7.0 else Color(0, 0, 0, 0)))
-	var tex := ImageTexture.create_from_image(knob)
-	s.add_theme_icon_override("grabber", tex)
-	s.add_theme_icon_override("grabber_highlight", tex)

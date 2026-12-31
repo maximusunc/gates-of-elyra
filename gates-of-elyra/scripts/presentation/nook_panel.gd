@@ -36,13 +36,12 @@ const SEND_AFTER := 0.35   # s after the last tap
 
 var _list: VBoxContainer
 var _pending := false
-var _scroll: ScrollContainer
 var _show_pending := false
 var _wait := 0.0
 
 
 func _build() -> void:
-	width = 320.0
+	width = 600.0
 	eyebrow("Your nook")
 	heading("Make it home" if can_arrange else "Your nook, for now")
 	# (one short note: the sheet is tall on a phone already)
@@ -52,20 +51,9 @@ func _build() -> void:
 		note(far_note if far_note != "" else "It's yours while you're in the wood, and a little after. The plan pinned up inside changes what's in it; or let it go, so someone else can make it home.")
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 3)
-	# (the slots and what's on show can run taller than a phone's screen: the list scrolls, the footer stays put)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
-	body.add_child(_scroll)
-	_list.minimum_size_changed.connect(_fit)
-	var foot := HBoxContainer.new()
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 8)
-	foot.add_child(CozySheet.pill("Let it go", _release, false, 9))
-	foot.add_child(CozySheet.pill("Done", close, false, 10))
-	body.add_child(foot)
+	_list.add_theme_constant_override("separation", 6)
+	body.add_child(_list)
+	foot_button("Let it go", _release)   # (down here, well away from the X)
 	closed.connect(_flush)
 	_fill()
 
@@ -95,7 +83,6 @@ func _fill() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	_fit.call_deferred()
 	# (what you've made comes first once there is any: the sheet scrolls, and nobody should have to look for it)
 	var any := made.values().any(func(n: Variant) -> bool: return int(n) > 0)
 	if any:
@@ -103,27 +90,17 @@ func _fill() -> void:
 	for sl in rules.slots():
 		var key := String(sl["key"])
 		section(String(sl["name"]), _list)
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 4)
-		row.add_theme_constant_override("v_separation", 4)
+		var row := CozySheet.flow()
 		for ch in sl["choices"]:
 			var choice := String(ch["key"])
 			var on := String(arrangement.get(key, sl["default"])) == choice
-			row.add_child(CozySheet.pill(String(ch["name"]), func() -> void: _choose(key, choice), on, 9))
+			row.add_child(CozySheet.pill(String(ch["name"]), func() -> void: _choose(key, choice), on))
 		_list.add_child(row)
 		if key == "shelf" and String(arrangement.get("shelf", "none")) != "none":
 			var what := String(shelf.get("label", ""))
 			note(("On it: %s." % what) if what != "" else "On it: your favourite keepsake, or the newest thing you've found. Nothing yet? A pale pebble, kept for later.", _list)
 	if not any:
 		_fill_show()
-
-
-## The list as tall as it wants to be, up to what the screen has room for (then it scrolls).
-func _fit() -> void:
-	if _scroll == null or not is_instance_valid(_list):
-		return
-	var room := get_viewport_rect().size.y - 150.0
-	_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y, maxf(120.0, room))
 
 
 ## ON SHOW: a pill for each thing we've made here, lit when it's out (as many as the nook has spots for).
@@ -136,14 +113,12 @@ func _fill_show() -> void:
 	if keys.is_empty():
 		note(acts.line("on_show_none"), _list)
 		return
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 4)
-	row.add_theme_constant_override("v_separation", 4)
+	var row := CozySheet.flow()
 	for k in keys:
 		var key := String(k)
 		var n := int(made[key])
 		var text := acts.short_label(key) + ((" ×%d" % n) if n > 1 else "")
-		row.add_child(CozySheet.pill(text, func() -> void: _toggle_show(key), key in show, 9))
+		row.add_child(CozySheet.pill(text, func() -> void: _toggle_show(key), key in show))
 	_list.add_child(row)
 
 

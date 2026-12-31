@@ -18,5 +18,10 @@ static func make(item_key: String, item_kind: String, color: Color, px := 22.0) 
 	return v
 
 
+## One for an item as the server tells it ({ key, category, color }).
+static func of(it: Dictionary, px := 34.0) -> ItemIconView:
+	return make(String(it.get("key", "")), String(it.get("category", "")), FishingDirector.color_of(it.get("color")), px)
+
+
 func _draw() -> void:
 	ItemIcon.draw(self, key, kind, size * 0.5, minf(size.x, size.y), tint)

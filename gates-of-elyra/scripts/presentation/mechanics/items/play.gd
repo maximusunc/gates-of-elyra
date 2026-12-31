@@ -62,6 +62,8 @@ func use(_item: Dictionary) -> void:
 	_row.tapped.connect(play_note)
 	var ui: Node = kit.host.get_node("UI")
 	ui.add_child(_row)
+	if kit.host.has_method("make_room_for_notes"):
+		_row.keep_clear(kit.host.make_room_for_notes(_row.buttons(), NoteRow.D))
 	_open_at = kit.player.position
 	kit.hint("Tap the notes. Nothing you play can go wrong.")
 
@@ -70,6 +72,8 @@ func _close() -> void:
 	if _row != null:
 		_row.queue_free()
 		_row = null
+		if kit.host.has_method("make_room_for_notes"):
+			kit.host.make_room_for_notes([], 0.0)
 
 
 ## Sound note `n` of what's in your hand.
@@ -166,15 +170,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The row of notes: round buttons, thumb-sized, low to high, just above the Use button.
+## The row of notes: round buttons, thumb-sized, low to high, just above the item bar and the Use button.
 class NoteRow extends Control:
 	signal tapped(n: int)
-	const D := 34.0
+	const D := 46.0
 	const GAP := 3.0
 	var voice := ""
 	var notes: Array = []
 	var _buttons: Array = []
 	var _lit: Array = []
+	var _column := Rect2()     # the companion column, to keep clear of
 
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -198,10 +203,21 @@ class NoteRow extends Control:
 
 	func _layout() -> void:
 		var n := _buttons.size()
-		var x := size.x - 12.0 - n * D - (n - 1) * GAP
+		var y := size.y - Hotbar.CLEAR - D
+		var right := size.x - 12.0
+		if _column.size.x > 0.0 and _column.end.y > y - 6.0:
+			right = _column.position.x - 8.0
+		var x := right - n * D - (n - 1) * GAP
 		for i in n:
 			# the drum's edge and higher notes sit a little higher: a hint of a tune's shape
-			(_buttons[i] as Control).position = Vector2(x + i * (D + GAP), size.y - 112.0 - float(i % 2) * 4.0)
+			(_buttons[i] as Control).position = Vector2(x + i * (D + GAP), y - float(i % 2) * 4.0)
+
+	func keep_clear(column: Rect2) -> void:
+		_column = column
+		_layout()
+
+	func buttons() -> Array:
+		return _buttons
 
 	func flash(i: int) -> void:
 		if i >= 0 and i < _lit.size():
@@ -236,7 +252,7 @@ class NoteRow extends Control:
 		b.draw_circle(c, D * 0.5, UiStyle.INK)
 		b.draw_circle(c, D * 0.5 - 2.0, fill)
 		# a little bar, longer for a lower note
-		var w := lerpf(17.0, 7.0, u)
+		var w := lerpf(22.0, 9.0, u)
 		b.draw_rect(Rect2(c.x - w * 0.5, c.y - 1.5, w, 3.0), Color(1, 1, 1, 0.9))
 
 

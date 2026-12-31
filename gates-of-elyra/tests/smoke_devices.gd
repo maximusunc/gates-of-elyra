@@ -259,11 +259,8 @@ func _check_link_request() -> void:
 func _check_welcome_link() -> void:
 	_world._open_cards(["welcome"], true, Callable(), true)
 	var panel: Node = _last("WelcomePanel")
-	var link: LinkButton = null
-	if panel != null:
-		for n in panel.find_children("*", "LinkButton", true, false):
-			link = n
-	_check(link != null and link.text == "Already have a companion? Bring it here", "the welcome card offers to bring a companion here")
+	var link: Button = _button(panel, "Already have a companion? Bring it here") if panel != null else null
+	_check(link != null, "the welcome card offers to bring a companion here")
 	if link == null:
 		return
 	link.pressed.emit()
@@ -274,7 +271,7 @@ func _check_welcome_link() -> void:
 	panel.free()
 	_world._open_cards([], false)
 	panel = _last("WelcomePanel")
-	_check(panel != null and panel.find_children("*", "LinkButton", true, false).is_empty(), "a reread doesn't offer it")
+	_check(panel != null and _button(panel, "Already have a companion? Bring it here") == null, "a reread doesn't offer it")
 	if panel != null:
 		panel.free()
 

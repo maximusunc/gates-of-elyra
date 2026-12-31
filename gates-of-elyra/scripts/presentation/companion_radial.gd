@@ -14,15 +14,17 @@ extends Control
 ## (set_portrait); this node lays them out and reports what was tapped (`action_selected`).
 
 signal action_selected(id: String)
+signal laid_out  ## the column changed size (a trick came or went): what sits below it may have to move
 signal opened  ## the shapes row slid out, so the controller can close the menu sheet
 
 const MARGIN := 10.0
-const WIDTH := 46.0
+const WIDTH := 56.0
 const PAD := 4.0
-const PORTRAIT := 38.0
-const ACTION := 34.0
-const GAP := 4.0
-const SHAPE := 38.0
+const PORTRAIT := 48.0
+const ACTION := 46.0
+const GAP := 2.0
+const SHAPE := 48.0
+const SHAPE_GAP := 6.0
 ## The actions that belong to every world, in the column's order; anything else offered (that isn't a
 ## shape) is a world's own trick and goes below the divider.
 const CORE := ["call", "pet", "seek"]
@@ -134,7 +136,7 @@ func set_actions(actions: Array) -> void:
 ## The column's rect on screen (the use button keeps below it).
 func chip_rect() -> Rect2:
 	if _column == null:
-		return Rect2(size - Vector2(56, 200), Vector2(WIDTH, 190))
+		return Rect2(size - Vector2(WIDTH + MARGIN, 200), Vector2(WIDTH, 190))
 	return Rect2(_column.position, _column.size)
 
 
@@ -174,6 +176,7 @@ func _layout() -> void:
 	_column.queue_redraw()
 	if _open:
 		_build_shapes()
+	laid_out.emit()
 	_maybe_tips()
 
 
@@ -184,7 +187,7 @@ func _action_button(id: String, label: String, at: Vector2, trick: bool) -> void
 	b.icon = String(ICONS.get(id, ""))
 	if b.icon == "":
 		b.text = label.substr(0, 1)  # an action with no drawn icon yet still gets a tappable letter
-	b.icon_size = 19.0
+	b.icon_size = 26.0
 	b.radius = ACTION * 0.5
 	b.glow = trick
 	b.size = Vector2(ACTION, ACTION)
@@ -263,7 +266,7 @@ func _build_shapes() -> void:
 		c.queue_free()
 	var ids := _shape_ids()
 	var n := ids.size()
-	var w := PAD * 2.0 + float(n) * SHAPE + float(maxi(n - 1, 0)) * GAP
+	var w := PAD * 2.0 + float(n) * SHAPE + float(maxi(n - 1, 0)) * SHAPE_GAP
 	_shapes.size = Vector2(w, SHAPE + PAD * 2.0)
 	_shapes.position = Vector2(_column.position.x - 8.0 - w, _column.position.y + _portrait.position.y + PORTRAIT * 0.5 - _shapes.size.y * 0.5)
 	for i in n:
@@ -273,7 +276,7 @@ func _build_shapes() -> void:
 		b.look = "tile"
 		b.radius = SHAPE * 0.5
 		b.size = Vector2(SHAPE, SHAPE)
-		b.position = Vector2(PAD + float(i) * (SHAPE + GAP), PAD)
+		b.position = Vector2(PAD + float(i) * (SHAPE + SHAPE_GAP), PAD)
 		b.selected = species == _current_form
 		b.hearted = species == _own_form
 		b.tooltip_text = species.capitalize() + (", its own animal" if b.hearted else "")
@@ -347,7 +350,7 @@ func _tip(text: String, row_y: float, hold: float) -> Control:
 	pill.anti_aliasing = true
 	l.add_theme_stylebox_override("normal", pill)
 	l.add_theme_color_override("font_color", UiStyle.PAPER)
-	UiStyle.set_font(l, 600, 10)
+	UiStyle.set_font(l, 600, UiStyle.BODY)
 	add_child(l)
 	l.size = l.get_combined_minimum_size()
 	l.position = Vector2(_column.position.x - 6.0 - l.size.x, _column.position.y + row_y - l.size.y * 0.5)

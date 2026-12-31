@@ -14,7 +14,7 @@ extends Node
 
 const LOOK := 0.25
 const CFG := "res://data/effects.json"
-const CHIP := Vector2(70, 24)
+const CHIP := Vector2(92, 46)
 
 var holds := EffectRules.Holds.new()
 
@@ -41,8 +41,8 @@ func setup(kit: WorldKit) -> void:
 	_edges.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chip = HudTile.new()
 	_chip.name = "EffectChip"
-	_chip.icon_size = 14.0
-	_chip.font_size = 10
+	_chip.icon_size = 20.0
+	_chip.font_size = 12
 	_chip.visible = false
 	ui.add_child(_chip)
 	_chip.position = Vector2(GearMenu.MARGIN, GearMenu.MARGIN + GearMenu.BUTTON + 6.0)

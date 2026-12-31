@@ -1,14 +1,14 @@
 class_name ColourPickerSheet
 extends CozySheet
 ## The creator screen's "+": any colour at all. A square of saturation and brightness for one hue, a hue strip under
-## it, and the colour so far beside its hex code. Drag or tap either; "Use this colour" hands it back. Both pickers
+## it, both big enough for a thumb, and beside them the colour so far with its hex code. Drag or tap either; "Use this colour" hands it back. Both pickers
 ## are one small shader each (assets/ui_hsv.gdshader), so nothing is redrawn per pixel on the CPU.
 
 ## The reader settled on a colour.
 signal picked(colour: Color)
 
-const SQUARE := Vector2(180, 96)
-const STRIP := Vector2(180, 14)
+const SQUARE := Vector2(260, 150)
+const STRIP := Vector2(260, 44)
 
 var title := "Any colour"
 var confirm := "Use this colour"
@@ -26,37 +26,40 @@ var _hex: Label
 
 
 func _build() -> void:
-	width = 230.0
+	width = 450.0
 	_h = colour.h
 	_s = colour.s
 	_v = colour.v
 	heading(title)
 	_square_mat = ShaderMaterial.new()
 	_square_mat.shader = load("res://assets/ui_hsv.gdshader")
-	_square = _picker(SQUARE, _square_mat, _on_square, _draw_square_mark)
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 14)
+	body.add_child(split)
+	var pickers := VBoxContainer.new()
+	pickers.add_theme_constant_override("separation", 10)
+	split.add_child(pickers)
+	_square = _picker(SQUARE, _square_mat, _on_square, _draw_square_mark, pickers)
 	var strip_mat := ShaderMaterial.new()
 	strip_mat.shader = _square_mat.shader
 	strip_mat.set_shader_parameter("mode", 1)
-	_strip = _picker(STRIP, strip_mat, _on_strip, _draw_strip_mark)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	_strip = _picker(STRIP, strip_mat, _on_strip, _draw_strip_mark, pickers)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", 8)
+	split.add_child(side)
 	_sample = ColorRect.new()
-	_sample.custom_minimum_size = Vector2(28, 18)
-	row.add_child(_sample)
-	_hex = UiStyle.label("", 10, UiStyle.INK_SOFT, 600)
-	row.add_child(_hex)
-	body.add_child(row)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
-	buttons.add_child(CozySheet.pill("Back", close, false, 10))
-	buttons.add_child(CozySheet.pill(confirm, _confirm, true, 10))
-	body.add_child(buttons)
+	_sample.custom_minimum_size = Vector2(0, 40)
+	_sample.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(_sample)
+	_hex = UiStyle.label("", UiStyle.BODY, UiStyle.INK_SOFT, 600)
+	_hex.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(_hex)
+	side.add_child(CozySheet.pill(confirm, _confirm, true))
 	_refresh()
 
 
-func _picker(sz: Vector2, mat: ShaderMaterial, on_at: Callable, mark: Callable) -> ColorRect:
+func _picker(sz: Vector2, mat: ShaderMaterial, on_at: Callable, mark: Callable, parent: Control) -> ColorRect:
 	var r := ColorRect.new()
 	r.custom_minimum_size = sz
 	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -75,7 +78,7 @@ func _picker(sz: Vector2, mat: ShaderMaterial, on_at: Callable, mark: Callable) 
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.draw.connect(mark.bind(m))
 	r.add_child(m)
-	body.add_child(r)
+	parent.add_child(r)
 	return r
 
 
@@ -101,13 +104,13 @@ func _refresh() -> void:
 
 func _draw_square_mark(m: Control) -> void:
 	var at := Vector2(_s, 1.0 - _v) * m.size
-	m.draw_arc(at, 5.0, 0.0, TAU, 16, UiStyle.INK, 3.0)
-	m.draw_arc(at, 5.0, 0.0, TAU, 16, UiStyle.TEXT, 1.5)
+	m.draw_arc(at, 9.0, 0.0, TAU, 16, UiStyle.INK, 4.5)
+	m.draw_arc(at, 9.0, 0.0, TAU, 16, UiStyle.TEXT, 2.5)
 
 
 func _draw_strip_mark(m: Control) -> void:
 	var x := _h * m.size.x
-	m.draw_rect(Rect2(x - 2.0, -2.0, 4.0, m.size.y + 4.0), UiStyle.TEXT, false, 1.5)
+	m.draw_rect(Rect2(x - 5.0, -3.0, 10.0, m.size.y + 6.0), UiStyle.TEXT, false, 2.5)
 
 
 func _confirm() -> void:

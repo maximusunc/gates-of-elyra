@@ -4,8 +4,9 @@ extends Control
 ## docs/usable-items-design.md) and, at its end, the BAG. One slot is SELECTED (a sea-glass frame, its item's
 ## name in a little pill above the bar) and the use button in the bottom-right corner uses whatever is in
 ## it; tap another slot to switch, or press 1-5 (the numbers show on a desktop). Empty slots are quiet
-## dashed outlines, so they don't read as buttons. They show from the start, empty, so a newcomer sees
-## where items will go.
+## dashed outlines with a small plus. They show from the start, empty, so a newcomer sees where items will go.
+## Tapping an empty slot selects it (that puts away whatever you were holding), and tapping it again asks for
+## something to put there (`fill_pressed`, which opens the bag for that slot).
 ##
 ## Pure presentation: FishingDirector pushes the slots (set_slots) and the selection (set_selected); this
 ## node draws them and reports a tapped slot (`slot_selected`) or the bag (`bag_pressed`). The bar's own
@@ -14,18 +15,26 @@ extends Control
 
 signal slot_selected(index: int)
 signal bag_pressed
+signal fill_pressed(index: int)   # the empty slot already selected was tapped again
 
-const SLOT := 32.0          # one slot's size
+const SLOT := 46.0          # one slot's size
 const GAP := 4.0            # between slots
 const PAD := 5.0            # the tray's inner margin
 const SEP := 14.0           # the room the divider before the bag takes
 const BOTTOM_MARGIN := 8.0
-const NAME_H := 16.0        # the selected item's name pill above the bar
+const NAME_H := 18.0        # the selected item's name pill above the bar
 const SLOT_COUNT := 5
+## How far up from the bottom of the screen the bar and the name over it reach, with a little air: what sits above it
+## (the hint, the nook's progress) starts here.
+const CLEAR := BOTTOM_MARGIN + SLOT + PAD * 2.0 + 4.0 + NAME_H + 6.0
+## The whole bar's width.
+const WIDTH := PAD * 2.0 + SLOT * (SLOT_COUNT + 1) + GAP * (SLOT_COUNT - 1) + SEP
+const FILL_TIP := "Empty. Tap again to fill it."
 
 var _bar: Control
 var _slots: Array = [{}, {}, {}, {}, {}]      # per slot: {} for empty, else { key, name, kind, color, quantity }
 var _selected := 0
+var _asked := false         # an empty slot was just tapped: say what a second tap does
 var _show_keys := true      # the 1-5 key hints (desktop only)
 ## Kept out of sight regardless (the first-meeting search, when the companion column hides too).
 var suppressed := false:
@@ -79,10 +88,13 @@ func set_slots(slots: Array) -> void:
 	_slots = slots.duplicate(true)
 	while _slots.size() < SLOT_COUNT:
 		_slots.append({})
+	_asked = _asked and not _filled(_selected)
 	_layout()
 
 
 func set_selected(index: int) -> void:
+	if index != _selected:
+		_asked = false
 	_selected = index
 	if _bar != null:
 		_bar.queue_redraw()
@@ -124,13 +136,28 @@ func _on_bar_input(event: InputEvent) -> void:
 		else:
 			for i in _slots_shown():
 				if _slot_rect(i).grow(GAP * 0.5).has_point(p):
-					slot_selected.emit(i)
+					_tap_slot(i)
 	_bar.accept_event()
+
+
+func _tap_slot(i: int) -> void:
+	var again := i == _selected and not _filled(i)
+	slot_selected.emit(i)
+	if again and _asked:
+		_asked = false
+		fill_pressed.emit(i)
+	else:
+		_asked = not _filled(i)
+	_bar.queue_redraw()
+
+
+func _filled(i: int) -> bool:
+	return i >= 0 and i < _slots.size() and _slots[i] is Dictionary and not (_slots[i] as Dictionary).is_empty()
 
 
 func _draw_bar() -> void:
 	var tray := Rect2(Vector2(0, _tray_top()), Vector2(_bar.size.x, SLOT + PAD * 2.0))
-	var sb := UiStyle.hud_box(12)
+	var sb := UiStyle.hud_box(15)
 	sb.anti_aliasing = true
 	_bar.draw_style_box(sb, tray)
 	var font := get_theme_default_font()
@@ -138,23 +165,25 @@ func _draw_bar() -> void:
 		var r := _slot_rect(i)
 		var sel := i == _selected
 		var s: Variant = _slots[i]
-		var filled: bool = s is Dictionary and not (s as Dictionary).is_empty()
+		var filled := _filled(i)
 		if filled or sel:
 			var box := StyleBoxFlat.new()
 			box.bg_color = UiStyle.SELECTED_BG if sel else UiStyle.PILL_BG
 			box.border_color = UiStyle.ACCENT if sel else UiStyle.PILL_BORDER
 			box.set_border_width_all(2 if not sel else 3)
-			box.set_corner_radius_all(8)
+			box.set_corner_radius_all(11)
 			box.anti_aliasing = true
 			_bar.draw_style_box(box, r)
 		else:
 			_dashed_round_rect(r.grow(-1.0), Color(UiStyle.PILL_BORDER, 0.9))
+		if not filled:
+			HudIcons.draw(_bar, "plus", r.get_center(), 16.0, Color(UiStyle.LEGEND_TEXT, 0.7), 2.0)
 		if filled:
 			var d: Dictionary = s
 			ItemIcon.draw(_bar, String(d.get("key", "")), String(d.get("kind", "")), r.get_center() + Vector2(0, -1),
 				SLOT * 0.7, d.get("color", Color(0.8, 0.84, 0.88)))
 		if _show_keys and font != null:
-			_bar.draw_string(font, r.position + Vector2(4, 10), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 7,
+			_bar.draw_string(font, r.position + Vector2(5, 12), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
 				Color(UiStyle.INK_SOFT, 0.5))
 	if _slots_shown() > 0:
 		var dx := _bag_rect().position.x - SEP * 0.5 + GAP * 0.5 - 2.0
@@ -163,32 +192,31 @@ func _draw_bar() -> void:
 	var bag := _bag_rect()
 	var bb := StyleBoxFlat.new()
 	bb.bg_color = UiStyle.PILL_BORDER
-	bb.set_corner_radius_all(8)
+	bb.set_corner_radius_all(11)
 	bb.anti_aliasing = true
 	_bar.draw_style_box(bb, bag)
-	HudIcons.draw(_bar, "bag", bag.get_center(), 22.0, UiStyle.PAPER)
+	HudIcons.draw(_bar, "bag", bag.get_center(), 30.0, UiStyle.PAPER)
 	# The selected item's name, in a small dark pill above its slot's bar.
 	var label_text := _selected_name()
 	if label_text != "":
 		var bold := UiFonts.grotesk(600)
 		if bold != null:
-			var tw := bold.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var tw := bold.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			var pill := Rect2(Vector2((_bar.size.x - tw) * 0.5 - 8.0, 0.0), Vector2(tw + 16.0, NAME_H))
 			var pb := StyleBoxFlat.new()
 			pb.bg_color = UiStyle.DARK_PILL_BG
 			pb.set_corner_radius_all(int(NAME_H * 0.5))
 			pb.anti_aliasing = true
 			_bar.draw_style_box(pb, pill)
-			_bar.draw_string(bold, Vector2(pill.position.x + 8.0, NAME_H - 4.5), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiStyle.PAPER)
+			_bar.draw_string(bold, Vector2(pill.position.x + 8.0, NAME_H - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.PAPER)
 
 
 func _selected_name() -> String:
 	if _selected < 0 or _selected >= _slots.size():
 		return ""
-	var s: Variant = _slots[_selected]
-	if not (s is Dictionary):
-		return ""
-	return String((s as Dictionary).get("name", ""))
+	if not _filled(_selected):
+		return FILL_TIP if _asked else ""
+	return String((_slots[_selected] as Dictionary).get("name", ""))
 
 
 func _dashed_round_rect(r: Rect2, color: Color) -> void:

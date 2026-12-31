@@ -90,6 +90,39 @@ func _process(_delta: float) -> bool:
 			var labels := _labels(bag) if bag != null else []
 			_ok(bag != null and labels.has("Fishing Rod") and labels.has("Moonscale Koi") and labels.has("Old Boot"), "the bag lists what you carry")
 			_ok(labels.has("TOOLS") and labels.has("RARE FISH") and labels.has("ODDS AND ENDS"), "grouped by what it is")
+			# (a slot tap asks the server; here we play its part)
+			_ok(bag.picked == "10" and bag.find_child("Slot_3", true, false) != null, "the rod, not on the bar yet, is picked, with the bar's slots under it")
+			(bag.find_child("Slot_3", true, false) as Button).pressed.emit()
+			_ok(bag._said == "There, on your bar.", "a tap on a slot says it's there")
+			_net._dispatch("hotbar", { "slots": [null, null, 10, null, null] })
+			_step = 4
+		4:
+			_step = 5
+		5:
+			var bag: Node = null
+			for c in _world.get_node("UI").get_children():
+				if _is(c, "bag_panel.gd"):
+					bag = c
+			_ok(_labels(bag).has("On the bar") and bag.find_child("OffBar", true, false) != null, "its tile says so, and it can be taken off again")
+			bag.pick("203") if bag._tiles.has("203") else bag.pick("200")
+			_ok(bag.find_child("Slot_1", true, false) == null, "a fish has no place on the bar")
+			bag.fill_slot = 0
+			bag._fill_all()
+			_ok(bag._tiles.keys() == ["10"] and _labels(bag).has("An empty slot"), "asked to fill a slot, it shows only what would go there")
+			bag._on_tile("10")
+			_ok(bag.fill_slot == -1 and bag._said == "There, moved over.", "and a tap on it puts it in")
+			bag.free()
+			_net._dispatch("hotbar", { "slots": [null, null, 10, null, null] })
+			# (with no server to talk to here the world opens nothing, so listen for the bar's own ask)
+			var asked: Array = []
+			_world._hotbar.fill_pressed.connect(func(i: int) -> void: asked.append(i))
+			_world._hotbar._tap_slot(3)
+			_ok(asked.is_empty() and _world._hotbar._selected == 3, "one tap on an empty slot only selects it")
+			_world._hotbar._tap_slot(3)
+			_ok(asked == [3], "a second asks for the bag, to fill that slot")
+			_world._hotbar._tap_slot(2)
+			_world._hotbar._tap_slot(2)
+			_ok(asked == [3], "a slot with something in it never does")
 			_step = 9
 		9:
 			print("")

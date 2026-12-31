@@ -19,26 +19,17 @@ var _list: VBoxContainer
 
 
 func _build() -> void:
-	width = 320.0
+	width = 460.0
 	eyebrow("The curio cabinet")
 	heading("Everything you've found" if owner_name == "" else "Everything %s has found" % owner_name)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, minf(240.0, get_viewport_rect().size.y - 150.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list)
-	body.add_child(scroll)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
+	body.add_child(_list)
 	if arrange.is_valid():
-		buttons.add_child(CozySheet.pill("Arrange the house", func() -> void:
+		header_side.add_child(CozySheet.pill("Arrange the house", func() -> void:
 			close()
-			arrange.call(), true, 10))
-	buttons.add_child(CozySheet.pill("Close", close, false, 10))
-	body.add_child(buttons)
+			arrange.call(), true))
 	_fill()
 
 
