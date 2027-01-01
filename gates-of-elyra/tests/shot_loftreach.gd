@@ -229,6 +229,7 @@ func _peer_at(pid: String, at: Vector2) -> void:
 	_net().emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(20, 10), "cl": Vector2.DOWN })
 	pd.flush_puppets()
 	var pair: Dictionary = pd._remote_pairs[pid]
+	pd._apply_remote_identity(pid, { "companion_form": { "species": "fox", "variant": 0 } })
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)
 	pair["companion"].position = at + Vector2(20, 10)

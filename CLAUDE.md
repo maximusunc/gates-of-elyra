@@ -860,6 +860,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > drawing), and trees, props and creatures are pictures out of one sheet, each lit by what shines round it (`GlowGround.material_for`; `ground` render `"glow"`;
 > `GlowCreature` over a bare `PalView`). People are drawn finer there and lit, not glowing (`assets/glow_actor.gdshader`). `@3x` art in `assets/sprites/glow/`, from
 > `tools/nightlight/`; run `tools/gen_cover.py` after packing it. Look with `tests/shot_nocthollow.gd`.
+> **Loftreach is an oil painting, and the brushstrokes are the wind:** the land is a small soft picture painted over as you look, in strokes that stay and thousands that
+> move (`OilGround`, `assets/oil_*.gdshader`; `ground` render `"oil"`). A stroke works itself out from its number and the shader's own clock: never deal strokes out or write
+> the wind per thing, that's what made it jitter. Bridges `OilSky`, what flies `OilAir` + `OilKites`, what stands `OilLoft` (a tree kind names its `picture`,
+> `props.pictures` the rest); everyone redrawn by the same step (`actor_look.oil`, `assets/oil_actor.gdshader`). `@3x` art in `assets/sprites/oil/`, from `tools/oilpaint/`
+> (its README); run `tools/gen_cover.py` after a tree's picture changes. Look with `tests/shot_loftreach.gd`.
 > **Thimblewick is an ant's eye, in live 3D:** the spec's `view.solid` makes `PerspectiveView` hand its drawing to `AntGarden`
 > (`scripts/presentation/ant3d/`): real 3D plants, props and people round you, made as you walk, lit by one sun with no engine lights, seen through
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new
@@ -942,8 +947,8 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the bridge unspools (`SkyLayer.set_bridge_reveal`) and the world rebuilds its barriers and routing with it open
 > (`reveal_sky_bridge`). A tap or a step brings it home; Go up again holds it; bond lengthens the stay, raises the view and
 > widens the companion's noticing. New reveal type `skyview` (server checks "this world, standing at it"). `SkyDirector`
-> (`mechanics/`), `SkyBird`, `CameraRig.hold_view`. Art: `gates-of-elyra/tools/gen_loftreach.py` over `tools/pixelart/loftreach.py`;
-> layout, lore and the secret: `tools/gen_loftreach_world.py`. Every finer choice is listed, open for review, in
+> (`mechanics/`), `SkyBird`, `CameraRig.hold_view`. Art: oil paint, `gates-of-elyra/tools/oilpaint/` (see "Each world in its own
+> medium"); layout, lore and the secret: `tools/gen_loftreach_world.py`. Every finer choice is listed, open for review, in
 > `docs/home-world-and-secrets-design.md` ("Loftreach").
 
 > **Thimblewick (2026-11):** **a tiny cottage garden** (3200x2400) seen at ant size: clover leaves for umbrellas, a teacup

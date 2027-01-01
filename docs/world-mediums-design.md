@@ -40,7 +40,7 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
-## Loftreach: a moving oil painting (chosen 2026-12-31; a sample picture and a clip)
+## Loftreach as a moving oil painting: THE WHOLE WORLD, live (2027-01-01)
 
 The owner chose Loftreach next (2026-12-31) and asked for "a starter image that I can judge". The idea: up there everything belongs to the wind,
 and in thick oil paint **the brushstrokes are the wind**. They stream across the sea of cloud and comb the grass; when the wind turns, the whole
@@ -60,18 +60,27 @@ painting turns.
   afresh 12 times a second, and your shadow turns the grass strokes under it blue. Painted slowly by a script, NOT by the game: whether a phone
   can lay this many strokes is what a small live piece has to show.
 - **The owner**: "I like it. Go ahead with the small walkable piece" (2026-12-31).
-- **The walkable piece (built 2027-01-01; waiting for the owner's phone):** the west end of Kite Green in the real engine, with no server
-  (`tools/oilpaint/demo/`; `oil_green.jpg`, `oil_green_bridge.jpg`). The live Loftreach is unchanged: nothing asks for the `"oil"` ground but this.
-  The game holds no finished painting of the land, only a small soft picture of its colours and sixteen brushstrokes, and lays the paint as you look:
-  - `OilGround` (`ground` render `"oil"`): one quad for the cloud and one for the land, both made of whole strokes that stay put, then about 33,000
-    strokes that move, in two drawings (`assets/oil_stroke.gdshader`). Each works out for itself where it lies, its colour and where the wind has it. They
-    are spread over the VIEW, so a bigger world costs no more.
-  - `OilThings`: trees whose leaves are single strokes (they come away when you are behind one), kites, the bridge, painted things.
-  - Everyone is redrawn by the same step as in the other worlds (`actor_look.oil`, `assets/oil_actor.gdshader`), every picture afresh, so walking flickers.
-  - Pictures: `bake_scene.py` (the soft colours, from 3D) then `pack.py`, into `assets/sprites/oil/` and `data/lr_oil.json`; kept out of the live web build.
-  - A button lays fewer strokes (60%, 30%), to compare how it runs.
-- **Open:** whether a phone can lay this many. For the whole world: the portal, windmill, weathervanes, lamps, the secret's bridge and flight, and the
-  catchable butterflies all still need painting, and the cloud picture repeats every 1024 px.
+- **The small walkable piece** (the west end of Kite Green, no server; `oil_green.jpg`, `oil_green_bridge.jpg`). **The owner**, on their phone: "I like it. The fps was
+  fine, 60fps for the most part, but there were some jitters and it would drop down to 50fps. Let's go ahead and put it in the world."
+
+**How the game paints it.** No finished painting of the land is kept, only a small soft picture of its colours and sixteen brushstrokes; the paint is laid as you look.
+
+- `OilGround` (`ground` render `"oil"`): one quad for the cloud and one for the land, made of whole strokes that stay put, then the strokes that move, in two
+  drawings (`assets/oil_stroke.gdshader`). They are spread over the VIEW, so a bigger world costs no more, and from high up they are bigger, not more. Grass
+  hanging over the edges, flowers and leaves are strokes that belong to a place (`dabs.scn`).
+- `OilSky` (bridges: one painted picture each, that gives under feet and unspools), `OilAir` (the mill's sails, kites, the clouds' pictures), `OilLoft` (trees, props,
+  lamps, vanes, the nest, and who throws a shadow), `OilKites` (kites in any colours), `OilLeaves`. What's alive is painted afresh 12 times a second.
+- **Everyone is redrawn** by the same step as in the other worlds (`actor_look.oil`, `assets/oil_actor.gdshader`).
+- **A tree you stand behind** goes see-through but for the foot of its trunk (`TreeView.veil_to`, `stays`), and its leaves come away.
+- Nothing about the secret, the kites' rules or where anything stands has changed; only how high you lie in a hammock.
+- **Pictures:** `tools/oilpaint/`: `bake_scene.py` (3D), `pack.py` (strokes), `install.py` (into the game). See its README.
+
+**The jitters.** Two causes, both gone: every frame wrote the wind into more than 200 materials (now one clock the shaders keep themselves), and walking far enough
+re-dealt about 33,000 strokes on the main thread in one go (now a stroke works itself out from nothing but its number, so nothing is dealt). If a device still can't
+hold 56 frames a second, `_keep_pace` lays fewer strokes by itself. Here a whole frame's scripts take about 5.5 ms, of which the paint is 0.3; Dozewood takes 6 to 7.
+MEMORY_LINE
+- **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
+- **Open:** how it holds up with a crowd on a phone.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 

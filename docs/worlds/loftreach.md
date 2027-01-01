@@ -21,9 +21,16 @@ There is no fire, no chimes, no garden bed and no gestures. Everything else is L
   use these, and their defaults draw the sky exactly as before.
 
 Layout, words and numbers are in `tools/gen_loftreach_world.py`, in the "LIVING IN LOFTREACH" section and the spec's
-`loftreach` block. The new trees and props use their own random stream, so nothing that was already there moved. The
-art is in `gates-of-elyra/tools/pixelart/loftreach.py`, baked by `gen_loftreach.py`. Shots are in
-`shots/loftreach/`.
+`loftreach` block. The new trees and props use their own random stream, so nothing that was already there moved. Shots
+are in `shots/loftreach/`.
+
+**It is an oil painting** (2027-01-01): the brushstrokes are the wind. `OilGround` paints the land and the clouds, `OilSky`
+(a `SkyLayer`) the bridges, `OilAir` (a `SkyAir`) what flies, `OilLoft` everything that stands; the pictures are made by
+`gates-of-elyra/tools/oilpaint/` and live in `assets/sprites/oil/`. The plan, what was learned and what it costs are in
+`docs/world-mediums-design.md` ("Loftreach as a moving oil painting"). Item icons are still the pixel ones, from
+`gen_loftreach.py`.
+
+![Kite Green](shots/loftreach/loftreach_green.jpg)
 
 ## Kites on Kite Green
 
@@ -81,7 +88,7 @@ go up for.
 - Client:
   - `LrSky.cloud_today`, `in_view`, `see_step`;
   - `SkyAir.set_day_picture` (round `lr_hicloud_puff` puffs, drawn only while the picture fades in at altitude).
-- Art: `lr_hicloud_puff.png`, `lr_cloudwool_tuft.png`, `items/lr_cloudwool.png`.
+- Art: `oil/hicloud@3x.png`, `oil/cloudwool@3x.png`, `items/lr_cloudwool.png`.
 
 ## The wind turns
 
@@ -111,7 +118,7 @@ they point at something.
   - `SkyLayer.set_drift` (the cloud sea eases round slowly).
   - The vane prop lost its baked arrow, which is now drawn turning.
 - Dev: `-- --lr-wind=turned` or `--lr-wind=still` forces it on the client, for looking only.
-- Art: `prop_lr_vane_base.png` (a pole and crossbar with a gold finial), `lr_lost_kite.png`, `items/lr_lost_kite.png`.
+- Art: the vane, its arrow and the lost kite, painted (`OilLoft`), `items/lr_lost_kite.png`.
 
 ## Over the drop
 
@@ -133,7 +140,7 @@ never been shown before.
   - `LrSky.drop_view` through `CameraRig.hold_view`;
   - `SkyLayer.set_below` (drawn under the islands, with parallax);
   - `LrSky.part_alpha` fades the cloud sea round the gap.
-- Art: `lr_below.png`, a lumpy oval, hazed and dithered at its rim so it reads as seen through a hole in the cloud.
+- Art: `oil/below@2x.png`; the clouds' own strokes part round it (`OilGround.part`).
 
 ## Bridges that give
 
@@ -193,11 +200,11 @@ the one that's yours.
     the preview);
   - the pure `LrKite` (`scripts/world/lr_kite.gd`): look encoding, let out, line length, the hand, and the tip over
     `LrSky.kite_tip`.
-- Art: `prop_lr_kite_table_base.png`, `items/lr_kite.png`. The kites themselves are drawn, so every combination costs
+- Art: the painted table, `items/lr_kite.png`. The kites are painted in white and coloured as they're drawn (`OilKites`), so every combination costs
   nothing.
 
-![Your own kite and a friend's over Kite Green](shots/loftreach/loftreach_own_kite.png)
-![The kite-maker's table](shots/loftreach/loftreach_kite_sheet.png)
+![Your own kite and a friend's over Kite Green](shots/loftreach/loftreach_own_kite.jpg)
+![The kite-maker's table](shots/loftreach/loftreach_kite_sheet.jpg)
 
 ## A paper bird
 
@@ -220,9 +227,9 @@ It could only be here because a paper thing given to the wind needs a wind, and 
   - `bird_release` consumes one (ledger `release`; the bar's slot frees with the last). It broadcasts `bird_flown`
     `%{by, name, at, seed, paper, t}`, or refuses with "none" or "too_soon".
 - Client: `LrKite.paper_today`, `bird_ground`, `bird_edge_time`, `bird_end` and `bird_at`.
-- Art: `items/lr_paper_bird.png`. The bird in the air is three drawn triangles.
+- Art: `items/lr_paper_bird.png`. The bird in the air is painted in white and given today's paper (`OilKites`).
 
-![Paper birds let go on the wind](shots/loftreach/loftreach_paper_bird.png)
+![Paper birds let go on the wind](shots/loftreach/loftreach_paper_bird.jpg)
 
 ## Cost
 
@@ -271,6 +278,6 @@ Everything else is throttled or limited:
   - the channel taking the tuft: only today's island, only standing by it, paced, once a day;
   - your own kite and paper birds: the look vectors (the same as the client's), today's paper, the seed, making,
     re-dressing, flying and landing, folding three at most, letting go, all ledgered and paced.
-- To look at it: `tests/shot_loftreach.gd -- <dir> green turned lost_kite vanes picture tuft bridge drop`. Put `drop`
+- To look at it: `tests/shot_loftreach.gd -- <dir> green turned lost_kite vanes picture tuft bridge trees hammock drop`. Put `drop`
   last, because it lingers. The kite and paper-bird stages run in this order:
-  `own_kite kite_bird kite_sheet paper_bird`.
+  `own_kite kite_bird kite_sheet paper_bird`. `way_home` is where you arrive, and `at:<x>,<y>` is anywhere.
