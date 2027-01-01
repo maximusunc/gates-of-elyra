@@ -148,7 +148,7 @@ not a blocker** — pick it up if/when a shared world wants it.
 > instruments and sounds are in `tools/music/kits/<world>.py`. `tools/music/listen.py --compare` says how alike any two tracks are. The `.ogg` files are committed, like the pixel art. A world asks for its track with
 > a `music` block in its spec (`track`, `volume_db`), and the `Music` autoload (`music_player.gd`) crossfades
 > as you travel. A world with no block is quiet. Every file is rendered to -16 LUFS, and `volume_db: -22` plays it at
-> about -38 LUFS, quiet background. The gear menu's **Sound** sheet (`SoundPanel`) has a volume slider whose middle is
+> about -44 LUFS (with `TRIM_DB` in `music_player.gd`, the one number that turns all the music up or down), quiet background. The gear menu's **Sound** sheet (`SoundPanel`) has a volume slider whose middle is
 > that level; it's saved in `user://settings.json`. Every world has its own track (and homes share one), each
 > with its own instruments; the scores say what each is for. See `gates-of-elyra/tools/music/README.md`.
 
