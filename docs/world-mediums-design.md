@@ -78,7 +78,8 @@ painting turns.
 **The jitters.** Two causes, both gone: every frame wrote the wind into more than 200 materials (now one clock the shaders keep themselves), and walking far enough
 re-dealt about 33,000 strokes on the main thread in one go (now a stroke works itself out from nothing but its number, so nothing is dealt). If a device still can't
 hold 56 frames a second, `_keep_pace` lays fewer strokes by itself. Here a whole frame's scripts take about 5.5 ms, of which the paint is 0.3; Dozewood takes 6 to 7.
-MEMORY_LINE
+In the real web build it holds 239 MB of graphics memory (Stillglass 207, Dozewood 214, the Vale 211), and about 35 more when your companion is a cat or a wolf, whose sheets
+are bigger, as in every redrawn world. Thimblewick closed the page at 301.
 - **What it weighs:** the pictures are stored lossy (what the shaders read as data is exact), in downloads of 8 MB or less (`packs.json`, `listed`).
   The bridges are 2 texels to a game px, all a phone shows; the country far below is fetched as the clouds part and let go after.
 - **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
