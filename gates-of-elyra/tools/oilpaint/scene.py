@@ -29,6 +29,7 @@ def bank(x,y,z,w,h,n,r0,deep):
         t=rng.gauss(0,.42); t=max(-1,min(1,t)); q=rng.gauss(0,.40); f=(1-abs(t)**1.6); r=r0*(.35+.75*f)*rng.uniform(.65,1.2); X=x+(ux*t*w-uy*q*h*.5); Y=y+(uy*t*w*.55+q*h*(.4+.6*f)); up=f*rng.random()*r0*.8
         ball(CLOUD_,at(X,Y+z*LC*PX,z+up),r,(1.15,1.,.86),.30,sub=4,f=1.7)
     tag()
+SAG=.55
 CLOUD_=None
 def cloud_sea():
     global CLOUD_; CLOUD_=flat('ffffff',vary=0); x0,x1,y0,y1=CROP[0]-CROP[2]/2-60,CROP[0]+CROP[2]/2+60,CROP[1]-CROP[2]*9/32-40,CROP[1]+CROP[2]*9/32+60
@@ -43,7 +44,7 @@ def trail(a,b,c,w=26):
     for p,q,h in zip(P,nn,W_): v+=[tuple(at(p[0]+q[0]*h,p[1]+q[1]*h,.03)),tuple(at(p[0]-q[0]*h,p[1]-q[1]*h,.03))]
     thing('trail',-9000); mesh(v,[(2*k,2*k+1,2*k+3,2*k+2) for k in range(39)],flat('d9b27a')); tag()
 def bridge(b):
-    a,e=Vector(b['a']),Vector(b['b']); n=int((e-a).length/9); d=(e-a).normalized(); s_=Vector((-d.y,d.x)); thing('bridge',-9500); sag=lambda t:-.55*4*t*(1-t)
+    a,e=Vector(b['a']),Vector(b['b']); n=int((e-a).length/9); d=(e-a).normalized(); s_=Vector((-d.y,d.x)); thing('bridge',-9500); sag=lambda t:-SAG*4*t*(1-t)
     for k in range(n+1):
         t=k/n; p=a+(e-a)*t; h=26; q=[p-s_*h-d*3.7,p-s_*h+d*3.7,p+s_*h+d*3.7,p+s_*h-d*3.7]; z=sag(t)+rng.uniform(-.03,.03); v=[at(*x,z) for x in q]+[at(*x,z-.1) for x in q]; mesh(v,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],flat(rng.choice(('b07a4c','9a6840','c48f5c','8a5d3c'))),False)
     for sd in(-1,1):

@@ -59,7 +59,19 @@ painting turns.
   gust (95 px a second) combs grass flat and shows its pale side; leaves flutter slowly; bridges and rock don't move. You, the fox and the kites are painted
   afresh 12 times a second, and your shadow turns the grass strokes under it blue. Painted slowly by a script, NOT by the game: whether a phone
   can lay this many strokes is what a small live piece has to show.
-- **Open:** how much moves, and how fast.
+- **The owner**: "I like it. Go ahead with the small walkable piece" (2026-12-31).
+- **The walkable piece (built 2027-01-01; waiting for the owner's phone):** the west end of Kite Green in the real engine, with no server
+  (`tools/oilpaint/demo/`; `oil_green.jpg`, `oil_green_bridge.jpg`). The live Loftreach is unchanged: nothing asks for the `"oil"` ground but this.
+  The game holds no finished painting of the land, only a small soft picture of its colours and sixteen brushstrokes, and lays the paint as you look:
+  - `OilGround` (`ground` render `"oil"`): one quad for the cloud and one for the land, both made of whole strokes that stay put, then about 33,000
+    strokes that move, in two drawings (`assets/oil_stroke.gdshader`). Each works out for itself where it lies, its colour and where the wind has it. They
+    are spread over the VIEW, so a bigger world costs no more.
+  - `OilThings`: trees whose leaves are single strokes (they come away when you are behind one), kites, the bridge, painted things.
+  - Everyone is redrawn by the same step as in the other worlds (`actor_look.oil`, `assets/oil_actor.gdshader`), every picture afresh, so walking flickers.
+  - Pictures: `bake_scene.py` (the soft colours, from 3D) then `pack.py`, into `assets/sprites/oil/` and `data/lr_oil.json`; kept out of the live web build.
+  - A button lays fewer strokes (60%, 30%), to compare how it runs.
+- **Open:** whether a phone can lay this many. For the whole world: the portal, windmill, weathervanes, lamps, the secret's bridge and flight, and the
+  catchable butterflies all still need painting, and the cloud picture repeats every 1024 px.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 

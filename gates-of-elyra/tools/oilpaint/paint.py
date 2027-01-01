@@ -14,16 +14,16 @@ def noise(sc,seed,oc=4,wx=None,wy=None):
     """Smooth noise over the world: sc game px to a lump."""
     x,y=(gx if wx is None else wx)/sc+500,(gy if wy is None else wy)/sc+500; out=0; a=1; t=0; r=np.random.default_rng(seed)
     for o in range(oc):
-        G=r.random((256,256)).astype('f4'); out=out+a*cv2.remap(G,((x*2**o)%255).astype('f4'),((y*2**o)%255).astype('f4'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_WRAP); t+=a; a*=.5
+        G=r.random((256,256)).astype('f4'); out=out+a*cv2.remap(G,((x*2**o)%256).astype('f4'),((y*2**o)%256).astype('f4'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_WRAP); t+=a; a*=.5
     return out/t
 def ramp(t,*stops):
     xs=[a for a,_ in stops]; cs=np.array([hx(c) for _,c in stops]); return np.stack([np.interp(t,xs,cs[:,k]) for k in range(3)],-1).astype('f4')
 lum=lambda c:(c*np.array([.3,.55,.15],'f4')).sum(-1); st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); mix=lambda a,b,t:a+(b-a)*t[...,None]
 # ---- the wind: across, and round whatever is in its way, with eddies in the lee
 WIND=np.array([.93,-.36]); solid=np.isin(KM,('grass','rock','trail'))|~np.isin(KM,('sky','cloud','bridge','string','kite'))
-lab,_=nd.label(solid); big=np.argmax(np.bincount(lab.ravel())[1:])+1; land=nd.binary_fill_holes(lab==big); sdf=cv2.GaussianBlur(nd.distance_transform_edt(~land).astype('f4')/S,(0,0),5*S)
+lab,_=nd.label(solid); big=np.argmax(np.bincount(lab.ravel())[1:])+1 if solid.any() else 0; land=nd.binary_fill_holes(lab==big) if solid.any() else solid; sdf=cv2.GaussianBlur(nd.distance_transform_edt(~land).astype('f4')/S,(0,0),5*S)
 psi=-(WIND[0]*gy-WIND[1]*gx)
-for x,y,r,a in ((-96,838,54,-56),(-150,968,46,46),(30,1010,38,-40),(-36,905,30,18),(-176,760,38,-42),(-70,1046,34,-36),(-8,770,27,-26)): psi=psi+a*np.exp(-((gx-x)**2+(gy-y)**2)/r**2)
+for x,y,r,a in(J['eddies'] if 'eddies' in J else ((-96,838,54,-56),(-150,968,46,46),(30,1010,38,-40),(-36,905,30,18),(-176,760,38,-42),(-70,1046,34,-36),(-8,770,27,-26))): psi=psi+a*np.exp(-((gx-x)**2+(gy-y)**2)/r**2)
 psi=psi+26*(noise(70,4,3)-.5); psi=psi*(.97+.03*st(0,20,sdf))
 FX,FY=(-np.gradient(psi,axis=0)).astype('f4'),np.gradient(psi,axis=1).astype('f4'); m_=np.hypot(FX,FY)+1e-6; FX/=m_; FY/=m_
 def smear(img,n,step):
@@ -41,7 +41,7 @@ def billow(sc,seed,X,Y):
     r=np.random.default_rng(seed); x0,x1,y0,y1=gx.min()-90,gx.max()+90,gy.min()-90,gy.max()+90; n=int((x1-x0)*(y1-y0)/sc**2*1.25); q=np.c_[r.uniform(x0,x1,n),r.uniform(y0,y1,n)]; z=r.uniform(.72,1.15,n); f=4 if S>2 else 2
     d,k=cKDTree(q).query(np.c_[X[::f,::f].ravel(),Y[::f,::f].ravel()],k=3); h=np.max(np.sqrt(np.clip(1-(d/(sc*z[k]*.95))**2,0,1))*z[k],1).reshape(X[::f,::f].shape).astype('f4'); return cv2.resize(h,(W,H),interpolation=cv2.INTER_LINEAR)
 def clouds():
-    X=gx+9*(noise(36,51,3)-.5)*2; Y=gy*1.30+9*(noise(36,52,3)-.5)*2; m=smear(noise(120,14,4),18,2.6*S); m=(m-m.min())/np.ptp(m); m=m+sum(a*np.exp(-(((gx-x)/rx)**2+((gy-y)/ry)**2)) for x,y,rx,ry,a in((-60,872,72,26,-.60),(-165,1010,60,22,-.45),(40,1050,40,30,-.35),(-190,800,30,18,-.3))); big=st(.02,.30,m); h=big*(.62*billow(62,1,X,Y)+.36*billow(29,2,X,Y)+.20*billow(13,3,X,Y)+.25)+(1-big)*.18*billow(20,4,X,Y); return big,cv2.GaussianBlur(h,(0,0),.7*S)
+    X=gx+9*(noise(36,51,3)-.5)*2; Y=gy*1.30+9*(noise(36,52,3)-.5)*2; m=smear(noise(120,14,4),18,2.6*S); m=(m-m.min())/np.ptp(m); m=m+sum(a*np.exp(-(((gx-x)/rx)**2+((gy-y)/ry)**2)) for x,y,rx,ry,a in(() if 'eddies' in J else((-60,872,72,26,-.60),(-165,1010,60,22,-.45),(40,1050,40,30,-.35),(-190,800,30,18,-.3)))); big=st(.02,.30,m); h=big*(.62*billow(62,1,X,Y)+.36*billow(29,2,X,Y)+.20*billow(13,3,X,Y)+.25)+(1-big)*.18*billow(20,4,X,Y); return big,cv2.GaussianBlur(h,(0,0),.7*S)
 CLOUD,CH=clouds()
 def sky():
     g1,g2=[cv2.GaussianBlur(CH,(0,0),q*S) for q in(1.3,6)]; lit=0
@@ -55,7 +55,7 @@ def plain(srgb,km):
 def ref():
     rgb=np.clip(CB[...,:3]/np.maximum(CB[...,3:],1e-3),0,4); srgb=np.clip(rgb,0,1)**(1/2.2); out=sky(); L=lum(srgb); g=np.isin(KM,('grass',))
     u_=gx*WIND[0]+gy*WIND[1]; v_=-gx*WIND[1]+gy*WIND[0]; b_=30*(noise(85,22,2)-.5); wave=noise(74,21,4,(u_+b_*1.6)*1.25,(v_+b_)*.85)
-    lo,hi=np.percentile(L[g],3),np.percentile(L[g],80); t=np.clip((L-lo)/(hi-lo),0,1.2)*.74+.24*st(.38,.66,wave)*st(.4,.9,np.clip((L-lo)/(hi-lo),0,1))
+    lo,hi=(np.percentile(L[g],3),np.percentile(L[g],80)) if g.any() else (0,1); t=np.clip((L-lo)/(hi-lo),0,1.2)*.74+.24*st(.38,.66,wave)*st(.4,.9,np.clip((L-lo)/(hi-lo),0,1))
     G=ramp(t,(0,'214a7c'),(.16,'23667a'),(.34,'2c8a66'),(.56,'52ab45'),(.76,'8fc741'),(.93,'d3da58'),(1.1,'fff0a0')); G=mix(G,G*np.array([.86,1.02,1.12]),st(.45,.7,noise(90,5,3))*.6); out[g]=G[g]
     for dp in(1,0):
         q=(KM=='cloud')&np.isin(ID,[i for i in KIND if KIND[i].get('deep')==dp])
@@ -73,8 +73,8 @@ def ref():
     q=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); out[q]=plain(srgb,KM)[q]
     return np.clip(out,0,1).astype('f4')
 U=np.stack([NX,NY*0.68-NZ*.73],-1); SUN=sun_dir()
-RD=nd.distance_transform_edt(KM!='grass').astype('f4')/S
-REF=ref(); AIR=np.isin(KM,('sky','cloud')); EDDY=((-96,838,70,1.7),(-150,968,60,-1.6),(30,1010,46,1.5),(-176,760,50,1.3),(-36,905,34,-1.2),(-70,1046,44,1.4),(-8,770,34,1.2))
+RD=(nd.distance_transform_edt(KM!='grass') if (KM=='grass').any() else np.zeros((H,W))).astype('f4')/S
+REF=ref(); AIR=np.isin(KM,('sky','cloud')); EDDY=[(x,y,r*1.25,-a*.031) for x,y,r,a in J['eddies']] if 'eddies' in J else ((-96,838,70,1.7),(-150,968,60,-1.6),(30,1010,46,1.5),(-176,760,50,1.3),(-36,905,34,-1.2),(-70,1046,44,1.4),(-8,770,34,1.2))
 def curl():
     k=nd.distance_transform_edt(~AIR,return_distances=False,return_indices=True); base=cv2.GaussianBlur(REF[k[0],k[1]],(0,0),.6*S); x,y=gx.copy(),gy.copy()
     for cx,cy,r,a in EDDY: dx,dy=x-cx,(y-cy)*1.25; t=a*np.exp(-(dx*dx+dy*dy)/r**2*1.6); x,y=cx+dx*np.cos(t)-dy*np.sin(t),cy+(dx*np.sin(t)+dy*np.cos(t))/1.25
