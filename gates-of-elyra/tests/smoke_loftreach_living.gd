@@ -136,14 +136,14 @@ func _wind_checks() -> void:
 	_tick(lr, 12.0)
 	var ok := true
 	for i in lr.vane_count():
-		var p: Vector2 = lr._vanes.vanes[i]["pos"]
+		var p: Vector2 = lr._vanes[i]["pos"]
 		var want: float = (lr.turned_at() - p).angle()
 		ok = ok and absf(angle_difference(lr.vane_angle(i), want)) < 0.3
 	_check(ok, "every vane has swung round to point at it")
 	_check(lr._air._wind.dot((lr.turned_at() - lr._stake_pos[0]).normalized()) > 0.95, "the kites stream that way too")
 	var d1: Vector2 = lr._layer._drift_to
 	_check(d1.normalized().dot(d0.normalized()) < 0.99, "and the cloud sea drifts with it")
-	_world._player.position = lr._vanes.vanes[0]["pos"] + Vector2(10, 20)
+	_world._player.position = lr._vanes[0]["pos"] + Vector2(10, 20)
 	_tick(lr, 0.5)
 	_check(lr._said.has("wind"), "near a vane, you notice: %s" % _world._hint.text)
 	lr.set_turned(-1)

@@ -18,6 +18,10 @@ def noise(sc,seed,oc=4,wx=None,wy=None):
     return out/t
 def ramp(t,*stops):
     xs=[a for a,_ in stops]; cs=np.array([hx(c) for _,c in stops]); return np.stack([np.interp(t,xs,cs[:,k]) for k in range(3)],-1).astype('f4')
+CROWN=dict(birch=((0,'5a3a5e'),(.22,'8f5a3e'),(.45,'cf8f2c'),(.7,'f3c53a'),(1,'fff3a8')),round=((0,'1a3a66'),(.2,'165f6c'),(.4,'208a5e'),(.6,'4db14c'),(.78,'a6d04a'),(.92,'ecec86'),(1,'fff8c4')),
+    oak=((0,'1c3560'),(.2,'1d5a5a'),(.42,'2f7d44'),(.62,'6fa83c'),(.8,'bcc84a'),(.93,'f2e07c'),(1,'fff6c0')),pine=((0,'152a52'),(.25,'174e68'),(.5,'1f786a'),(.72,'4aa47a'),(.9,'a6d09a'),(1,'f2f4c8')),
+    gold=((0,'4f2c5e'),(.22,'98402f'),(.45,'d9702a'),(.7,'f6a935'),(.9,'ffdb78'),(1,'fff4bc')),blossom=((0,'5a3f8c'),(.22,'9a4f98'),(.45,'d9719e'),(.68,'f5a3ba'),(.88,'ffdcd8'),(1,'fffaf0')))
+PUFF=((0,'8f9fe0'),(.3,'b6bcf0'),(.5,'dccdf0'),(.68,'f8dcd8'),(.84,'fff0dc'),(1,'fffefa'))
 lum=lambda c:(c*np.array([.3,.55,.15],'f4')).sum(-1); st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); mix=lambda a,b,t:a+(b-a)*t[...,None]
 # ---- the wind: across, and round whatever is in its way, with eddies in the lee
 WIND=np.array([.93,-.36]); solid=np.isin(KM,('grass','rock','trail'))|~np.isin(KM,('sky','cloud','bridge','string','kite'))
@@ -68,9 +72,10 @@ def ref():
     
     for i in KIND:
         if KIND[i]['kind']!='leaf' or not (ID==i).any(): continue
-        m=ID==i; lo,hi=np.percentile(L[m],4),np.percentile(L[m],96); yy=(gy-gy[m].min())/np.ptp(gy[m]); xx=(gx-gx[m].min())/np.ptp(gx[m]); t=np.clip((L-lo)/(hi-lo),0,1)**.8*.80+.34*np.clip(1.15-yy*.85-xx*.45,0,1)-.06; b=KIND[i].get('sp')=='birch'
-        R_=ramp(t,(0,'5a3a5e'),(.22,'8f5a3e'),(.45,'cf8f2c'),(.7,'f3c53a'),(1,'fff3a8')) if b else ramp(t,(0,'1a3a66'),(.2,'165f6c'),(.4,'208a5e'),(.6,'4db14c'),(.78,'a6d04a'),(.92,'ecec86'),(1,'fff8c4')); out[m]=R_[m]
-    q=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); out[q]=plain(srgb,KM)[q]
+        m=ID==i; lo,hi=np.percentile(L[m],4),np.percentile(L[m],96); yy=(gy-gy[m].min())/np.ptp(gy[m]); xx=(gx-gx[m].min())/np.ptp(gx[m]); t=np.clip((L-lo)/(hi-lo),0,1)**.8*.80+.34*np.clip(1.15-yy*.85-xx*.45,0,1)-.06
+        R_=ramp(t,*CROWN.get(KIND[i].get('sp'),CROWN['round'])); out[m]=R_[m]
+    q=~np.isin(KM,('sky','cloud','grass','trail','rock','leaf')); out[q]=plain(srgb,KM)[q]; q=KM=='puff'
+    if q.any(): lo,hi=np.percentile(L[q],3),np.percentile(L[q],97); out[q]=ramp(np.clip((L-lo)/(hi-lo),0,1),*PUFF)[q]
     return np.clip(out,0,1).astype('f4')
 U=np.stack([NX,NY*0.68-NZ*.73],-1); SUN=sun_dir()
 RD=(nd.distance_transform_edt(KM!='grass') if (KM=='grass').any() else np.zeros((H,W))).astype('f4')/S

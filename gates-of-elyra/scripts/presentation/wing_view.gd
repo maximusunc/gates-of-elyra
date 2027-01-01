@@ -20,6 +20,7 @@ var kind := "wing_blue"
 var settled := false
 var fade := 1.0
 var glowing := false          # in a world where everything shines by itself (GlowWood says so): wings and body of light
+var painted := false         # a world in oils paints it (OilLoft)
 var _t := 0.0
 var _letter := "e"
 
@@ -49,6 +50,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, -up))
 	# wings: quick in the air, a slow opening and closing while it rests
 	var open := 0.62 + 0.38 * sin(_t * 1.7) if settled else 0.25 + 0.75 * absf(sin(_t * 11.0))
+	if painted:
+		OilKites.draw_fly(self, Vector2(0, -up), open, c[0])
+		draw_set_transform(Vector2.ZERO)
+		return
 	if glowing:
 		_draw_glowing(c, open, Vector2(0, -up))
 		return

@@ -6,6 +6,8 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 2600x1400x24" godot --path gates-of-elyra --rendering-driver opengl3 --audio-driver Dummy \
 ##     --fixed-fps 60 --resolution 320x180 --script res://tests/perf_worlds.gd -- <fixture> [out.json]
 ##
+## "bare" among the arguments leaves out whatever is drawn by the thousand (Loftreach's brushstrokes take a software renderer
+## minutes): what the scripts cost is the same. "worst" is the longest frame but two: jitter shows there, not in a mean.
 ## A small window keeps the rendering out of the way. For what the PIXELS cost, run it at a few --resolution sizes and compare
 ## "frame_ms" (844x390, 1688x780 and 2532x1170 are a phone at 1, 2 and 3 dots to a point).
 ## --fixed-fps matters: every frame is then a sixtieth of a second long however fast it ran, so whatever goes by time (drawing 30
@@ -19,6 +21,7 @@ const FRAMES := 240
 var _world: Node
 var _fixture := "vale"
 var _out := ""
+var _bare := false
 var _phase := "settle"
 var _at := 0
 var _began := 0
@@ -55,6 +58,10 @@ func _process(_delta: float) -> bool:
 		_build()
 		return false
 	paused = false
+	if _bare:
+		for n in root.find_children("*", "MultiMeshInstance2D", true, false) if _at % 60 == 2 else []:
+			n.self_modulate.a = 0.0
+			n.multimesh.visible_instance_count = 1
 	var lobby := _world.get_node_or_null("UI/Lobby") as Control
 	if lobby != null:      # (no server: the gate would be up, its fox trotting)
 		lobby.visible = false
@@ -87,7 +94,9 @@ func _process(_delta: float) -> bool:
 
 
 func _build() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := Array(OS.get_cmdline_user_args())
+	_bare = "bare" in args
+	args.erase("bare")
 	if args.size() > 0:
 		_fixture = args[0]
 	if args.size() > 1:
@@ -137,7 +146,13 @@ func _frame_end() -> void:
 
 
 func _note(tag: String) -> void:
-	_res[tag] = { "script_ms": _mean(_script), "frame_ms": _mean(_frame), "draw_calls": roundi(_draws / maxf(1.0, _script.size())) }
+	_res[tag] = { "script_ms": _mean(_script), "worst_script_ms": _worst(_script), "frame_ms": _mean(_frame), "draw_calls": roundi(_draws / maxf(1.0, _script.size())) }
+
+
+func _worst(us: Array) -> float:
+	var by := us.duplicate()
+	by.sort()
+	return snappedf(by[maxi(0, by.size() - 3)] / 1000.0, 0.01)
 
 
 func _mean(us: Array) -> float:

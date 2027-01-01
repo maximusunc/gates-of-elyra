@@ -16,7 +16,7 @@ void vertex() {
 	vec2 c = MODEL_MATRIX[3].xy, along = MODEL_MATRIX[0].xy, over = MODEL_MATRIX[1].xy;
 	vec2 foot = held < 0.25 ? c - along * 0.5 : c;
 	float g = gust_at(foot);
-	float x = VERTEX.x + held, t = clock;
+	float x = VERTEX.x + held, t = TIME;
 	vec2 p;
 	if (held > 0.25) {
 		float f = sin(t * (2.6 + 2.8 * r.x) + r.y * 6.28), a = f * (0.10 + 0.35 * g);
@@ -25,7 +25,7 @@ void vertex() {
 		p = c + off + vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a));
 	} else {
 		x = VERTEX.x + 0.5;
-		p = c + along * VERTEX.x + over * VERTEX.y + vec2(g * 5.0 * WIND.x + 0.7 * sin(t * 5.0 + c.x * 0.15), g * 2.4 * WIND.y) * x * sqrt(x);
+		p = c + along * VERTEX.x + over * VERTEX.y + vec2(g * 5.0 * wind.x + 0.7 * sin(t * 5.0 + c.x * 0.15), g * 2.4 * wind.y) * x * sqrt(x);
 	}
 	row = floor(r.z * 15.99);
 	one = COLOR.rgb + g * 0.07;

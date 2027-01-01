@@ -1028,7 +1028,14 @@ func _build_sky(data: Dictionary) -> void:
 	if is_instance_valid(_sky_layer):
 		_sky_layer.queue_free()
 	_sky_layer = null
-	if not data.has("sky") or OilGround.wanted(_style):      # (the oils paint their own)
+	if not data.has("sky"):
+		return
+	if _oil != null:
+		var painted := OilSky.new()
+		painted.name = "SkyLayer"
+		add_child(painted)
+		painted.build_in(_oil, data["sky"], _bounds)
+		_sky_layer = painted
 		return
 	_sky_layer = SkyLayer.new()
 	_sky_layer.name = "SkyLayer"

@@ -10,7 +10,8 @@ extends SceneTree
 ## "drop" (lying in the hammock: the cloud parted on the world far below), "bridge" (you and your companion on a rope
 ## bridge, giving under you), "own_kite" (your own kite and a friend's flying from your hands on Kite Green, your
 ## companion after the tail), "kite_bird" (your companion as a bird, up beside your kite), "kite_sheet" (the kite-maker's
-## table's sheet), "paper_bird" (paper birds let go on the wind).
+## table's sheet), "paper_bird" (paper birds let go on the wind), "way_home" (where you arrive), and "at:<x>,<y>" for anywhere else.
+## Only the frames that matter are drawn, or a software renderer would take all day over it.
 
 const LR_ID := "12121212-1212-1212-1212-121212121212"
 
@@ -49,6 +50,7 @@ func _process(_delta: float) -> bool:
 	if gate != null and gate.visible:
 		gate.visible = false
 	if _frames < 100:
+		RenderingServer.render_loop_enabled = _frames % 5 == 0
 		return false
 	if _frames == 100:
 		for n in ["DebugOverlay", "UI"]:
@@ -62,6 +64,7 @@ func _process(_delta: float) -> bool:
 		_next()
 		return false
 	var t := _frames - _start
+	RenderingServer.render_loop_enabled = t % 12 == 0 or t > 112
 	if t == 120:
 		_shot(String(_stages[_at]))
 	if t == 124:
@@ -133,6 +136,11 @@ func _next() -> void:
 			for i in 3:
 				_net().call("_dispatch", "w:bird_flown", { "by": "pal" if i > 0 else "me", "name": "Moss Wren", "at": [at.x - 30.0 * i, at.y + 20.0 * i], "seed": seeds[i], "paper": i * 2, "t": 0 })
 				k.birds()[k.birds().size() - 1]["t0"] -= ages[i]
+		var there when there.begins_with("at:"):
+			var p := there.substr(3).split_floats(",")
+			_stand(Vector2(p[0], p[1]), Vector2(p[0] - 26, p[1] + 8))
+		"way_home":
+			_stand(Vector2(-1400, 800), Vector2(-1370, 812))
 		"green":
 			lr.set_turned(-1)
 			_let_out(4)
@@ -226,6 +234,6 @@ func _let_out(n: int) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/loftreach_%s.png" % [_out, tag]
+	var path := "%s/loftreach_%s.png" % [_out, tag.replace(":", "_").replace(",", "_")]
 	img.save_png(path)
 	print("SHOT saved ", path)

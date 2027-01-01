@@ -4,10 +4,10 @@ uniform sampler2D ground : filter_linear, repeat_disable;      // the land's col
 uniform vec4 ground_rect;
 uniform sampler2D gusts : filter_linear, repeat_enable;
 uniform sampler2D way : filter_linear, repeat_enable;          // which way the grass is brushed
-uniform float clock = 0.0;
 uniform vec4 folk[10];                                         // whoever throws a shadow: where their feet are, how tall, how wide
 uniform int folk_n = 0;
-const vec2 WIND = vec2(0.9326, -0.3610);
+uniform vec2 wind = vec2(0.9326, -0.3610);                     // which way it blows
+uniform float lean = -0.3693;                                  // and how far round the grass goes with it
 const vec3 LAMP = vec3(-0.478, -0.558, 0.678);                 // (the room's light, up and to the left, on paint that stands off the canvas)
 const vec3 SUNNY = vec3(1.0, 0.94, 0.635);
 const vec3 GRASS = vec3(0.90, 0.94, 0.90);                     // (how the land's colours are let down before they are laid, and the clouds')
@@ -28,9 +28,9 @@ float rand(float a) {
 
 // How hard it's blowing somewhere just now, 0..1: long soft bands running with the wind.
 float gust_at(vec2 p) {
-	float v = -p.x * WIND.y + p.y * WIND.x;
-	float u = dot(p, WIND) + 18.0 * sin(v / 46.0);
-	return smoothstep(0.50, 0.80, textureLod(gusts, vec2(fract(u / 2176.0 - clock * 95.0 / 2176.0), v / 3968.0), 0.0).r);
+	float v = -p.x * wind.y + p.y * wind.x;
+	float u = dot(p, wind) + 18.0 * sin(v / 46.0);
+	return smoothstep(0.50, 0.80, textureLod(gusts, vec2(fract(u / 2176.0 - TIME * 95.0 / 2176.0), v / 3968.0), 0.0).r);
 }
 
 // Which way a blade lies there, in radians.

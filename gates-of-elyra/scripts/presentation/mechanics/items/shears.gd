@@ -14,6 +14,7 @@ const LINES := {
 const TUFT := "res://assets/sprites/plants/tuft_%s%s.png"
 
 var _core: Dictionary = {}
+var _picture := TUFT
 var _day := -1
 var _plants: Array = []          # PlantRules.cuttable
 var _by_node: Dictionary = {}    # node -> its entry
@@ -49,6 +50,7 @@ func configure(data: Dictionary) -> void:
 ## Lay out what can be cut here today.
 func _build() -> void:
 	_day = DayClock.day_of(Net.server_unix_ms())
+	_picture = String(kit.style.entity("understory").get("tufts", TUFT))      # (a world may draw its own: 22 px square over its foot)
 	for s: Sprite2D in _tufts.values():
 		if is_instance_valid(s):
 			s.queue_free()
@@ -65,11 +67,16 @@ func _build() -> void:
 		(_cells[c] as Array).append(p)
 		if p["of"] == "tuft":
 			var s := Sprite2D.new()
-			s.texture = load(TUFT % [p["kind"], ""])
+			s.texture = load(_picture % [p["kind"], ""])
 			s.centered = false
 			s.offset = Vector2(-11, -22)
 			s.position = p["pos"]
 			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if _picture != TUFT:
+				var k := HiArt.scale_of(_picture)
+				s.scale = Vector2.ONE * k
+				s.offset /= k
+				s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			s.set_meta("understory", true)
 			kit.scenery.add_child(s)
 			_tufts[p["node"]] = s
@@ -98,7 +105,7 @@ func _set_cut(node: String, on: bool) -> void:
 		"tuft":
 			var s: Sprite2D = _tufts.get(node)
 			if s != null and is_instance_valid(s):
-				s.texture = load(TUFT % [p["kind"], "_cut" if on else ""])
+				s.texture = load(_picture % [p["kind"], "_cut" if on else ""])
 		"tree":
 			var tv: TreeView = (kit.scenery as Scenery).spec_tree(int(node.substr(1)))
 			if tv != null:

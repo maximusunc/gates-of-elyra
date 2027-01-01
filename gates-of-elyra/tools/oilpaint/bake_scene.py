@@ -7,21 +7,21 @@ import sys; WHAT=sys.argv[5]; ONLY=sys.argv[6:]; del sys.argv[5:]
 from scene import *
 import scene as Z
 Z.SAG=.10                                # people walk on it: hardly any sag
-THING=3.
+THING=3.; CROP_H=2560                    # (the land's whole picture: 3260 x 2560 game px)
 def clear(keep):
     for o in list(bpy.data.objects):
         if o not in keep: bpy.data.objects.remove(o)
     Z.IDS.clear()
+KINDS=('round','birch','oak','pine','gold','blossom','fruit'); STAND=dict(kite_stake=stake,hammock=hammock,barrel=barrel,sign=sign,pennant=pennant,kite_table=table,boulder=boulder,standing_stone=stone,lamp=lamp,planter=planter,bench=bench,haystack=haystack,perch=perch,vane=vane,windmill=mill)
 if WHAT=='ground':
-    for i in SKY['islands']:
-        if i['id'] in('kite','millstone'): island(i)
-    trail((29,722),(120,738),(208,778)); trail((520,622),(430,690),(330,742)); trail((-220,653),(-330,640),(-470,600)); had=set(bpy.data.objects)
-    for t in SPEC['trees']:
-        if -560<t[0]<620 and 430<t[1]<1060: tree(t[0],t[1],t[2] if t[2] in('round','birch') else 'round')
-    st=dict(kite_stake=stake,hammock=hammock,barrel=barrel,sign=sign,pennant=pennant,kite_table=table)
+    s.render.resolution_y=round(s.render.resolution_x*CROP_H/CROP[2])
+    for i in SKY['islands']: island(i)
+    trails(); had=set(bpy.data.objects)
+    for t in SPEC['trees']: tree(t[0],t[1],t[2])
+    for t in SPEC['landmarks']: tree(*t['position'],t['type'],True)
     for q in SPEC['props']:
-        x,y=q['position']; t=q['type'][3:]
-        if 0<x<620 and 430<y<1060 and t in st: st[t](x,y)
+        if q['type'][3:] in STAND: STAND[q['type'][3:]](*q['position'])
+    for q in SPEC['portals']: gate(*q['position'])
     for o in bpy.data.objects:
         if o not in had: o.visible_camera=False
     light_and_look(); shoot('ref')
@@ -47,14 +47,27 @@ else:
     def one(name,x,y,w,dy,fn,seed=1):
         """fn stands the thing at x,y; the picture is w wide and its middle is dy above the foot."""
         if ONLY and name not in ONLY: return
-        clear(keep); Z.rng.seed(seed); fn(); Z.CROP[:]=[x,y-dy,w]; cam.location=at(x,y-dy)+BACK*40; cam.data.ortho_scale=w/PX; s.render.resolution_x=round(w*THING); s.render.resolution_y=round(w*THING*9/16); shoot(name); OUTS[name]=dict(foot=[x,y])
-    for k in range(3): one('round_%d'%k,300,800,190,46,lambda:tree(300,800,'round'),seed=11+k)
-    for k in range(2): one('birch_%d'%k,300,800,240,62,lambda:tree(300,800,'birch'),seed=21+k)
-    one('hammock',100,890,100,12,lambda:hammock(100,890)); one('barrel',177,944,64,8,lambda:barrel(177,944)); one('sign',250,810,84,16,lambda:sign(250,810)); one('stake',150,750,60,8,lambda:stake(150,750)); one('pennant',380,700,140,30,lambda:pennant(380,700)); one('table',316,847,90,8,lambda:table(316,847))
-    def face(c,c2):
-        thing('kite',0); r=.60; m=Matrix.Translation(at(300,800))@turn('X',90-43)
-        V=[m@Vector(q) for q in((0,1.15*r,0),(-.82*r,.25*r,0),(0,-1.25*r,0),(.82*r,.25*r,0),(0,.25*r,.10*r))]; mesh(V,[(0,1,4),(2,3,4)],flat(c),False); mesh(V,[(1,2,4),(3,0,4)],flat(c2),False); tag()
-    def bow(c): thing('kite',0); m=Matrix.Translation(at(300,800))@turn('X',90-43); mesh([m@Vector(q) for q in((0,0,0),(-.2,.13,0),(-.2,-.13,0),(.2,.13,0),(.2,-.13,0))],[(0,1,2),(0,4,3)],flat(c),False); tag()
-    for k,(c,c2) in enumerate((('ef4f3a','ffd98a'),('8a5cd0','ffc857'),('f07aa8','fff0d6'))): one('kite_%d'%k,300,800,90,0,lambda:face(c,c2)); one('bow_%d'%k,300,800,24,0,lambda:bow(c))
-    B_=[b for b in SKY['bridges'] if b['id']=='millstone_kite'][0]; one('bridge',-95,690,340,14,lambda:bridge(B_))
-    json.dump(OUTS,open(OUT+'/things.json','w'))
+        clear(keep); Z.rng.seed(seed); fn(); Z.CROP[:]=[x,y-dy,w]; cam.location=at(x,y-dy)+BACK*40; cam.data.ortho_scale=w/PX; s.render.resolution_x=round(w*(2. if name=='below' else THING)); s.render.resolution_y=round(w*THING*9/16); shoot(name); OUTS[name]=dict(foot=[x,y])
+    for n,w,up,many in(('round',190,46,3),('birch',240,62,2),('oak',200,44,2),('pine',220,48,2),('gold',190,42,2),('blossom',190,42,2),('fruit',190,44,1)):
+        for k in range(many): one('%s_%d'%(n,k),300,800,w,up,lambda:tree(300,800,n),seed=sum(map(ord,n))*3+k if n not in('round','birch') else dict(round=11,birch=21)[n]+k)
+    for n in('great_apple','great_oak'): one(n,300,800,330,82,lambda:tree(300,800,n,True),seed=len(n)+40)
+    for n,w,up,fn in(('hammock',100,12,hammock),('barrel',64,8,barrel),('sign',84,16,sign),('stake',60,8,stake),('pennant',140,30,pennant),('table',90,8,table),('stone',80,14,stone),('lamp',96,20,lamp),('planter',72,8,planter),('bench',80,8,bench),('haystack',90,12,haystack),
+            ('perch',100,22,perch),('vane',110,23,vane),('mill',250,40,mill),('nest',76,5,nest),('lost_kite',90,6,lost_kite),('post',64,12,post),('stump',56,4,stump),('gate',140,30,gate)): one(n,300,800,w,up,lambda:fn(300,800),seed=5)
+    for k in range(3): one('boulder_%d'%k,300,800,80,6,lambda:boulder(300,800,(1.,.82,1.12)[k]),seed=31+k)
+    one('tuft',300,800,64,5,lambda:puff(300,800,((0,0,.16,.22),(-.24,0,.10,.17),(.26,0,.11,.18),(.06,-.1,.30,.14),(-.1,-.16,.08,.14))))
+    for k,(n,w_,h_) in enumerate((('puff_0',5,2),('puff_1',8,2),('puff_2',2,2))):
+        def heap():
+            r_=random.Random(60+k); wd=(1.45,2.1,.42)[k]; L=[]
+            for _ in range((26,40,11)[k]): t=max(-1,min(1,r_.gauss(0,.5))); f=(1-abs(t)**1.8)**.5; L.append((t*wd,r_.uniform(-.3,.3)*f,r_.uniform(-.25,.55)*f*(.9 if k<2 else .7),r_.uniform(.24,.42)*(.55+.5*f)*(1 if k<2 else .8)))
+            puff(300,800,L)
+        one(n,300,800,(150,200,76)[k],0,heap)
+    for n,c,f in(('bush_a',('4f9a3c','3f8a4a'),None),('bush_b',('6db648','8fbf3a'),None),('bush_bloom',('4f9a3c','3f8a4a'),('f0a0b8','fff4e2'))): one('understory_'+n,300,800,60,6,lambda:bush(300,800,c,f))
+    for n in('grass','flower','straw','bramble'):
+        for c in(0,1): one('tuft_'+n+('_cut' if c else ''),300,800,44,6,lambda:blades(300,800,n,c))
+    for n in Z.KITES:
+        for q in('main','accent'): one('kite_%s_%s'%(n,q),300,800,76,0,lambda:kite_part(300,800,n,q))
+    one('bow',300,800,24,0,lambda:white_bow(300,800)); one('sail',300,800,230,0,lambda:sail(300,800)); one('arrow',300,800,48,0,lambda:arrow(300,800)); one('fray',300,800,64,12,lambda:fray(300,800))
+    for k in range(3): one('paper_%d'%k,300,800,80,0,lambda:paper(300,800,(0,.5,1)[k])); one('fly_%d'%k,300,800,40,0,lambda:fly(300,800,(.28,.68,1)[k]))
+    for b_ in SKY['bridges']: m_=[(p+q)/2 for p,q in zip(b_['a'],b_['b'])]; one('bridge_'+b_['id'],*m_,max(abs(b_['a'][0]-b_['b'][0])+110,(abs(b_['a'][1]-b_['b'][1])+130)*16/9),8,lambda:bridge(b_))
+    one('below',300,800,640,0,lambda:country(300,800))
+    had=json.load(open(OUT+'/things.json')) if os.path.exists(OUT+'/things.json') else {}; json.dump({**had,**OUTS},open(OUT+'/things.json','w'))
