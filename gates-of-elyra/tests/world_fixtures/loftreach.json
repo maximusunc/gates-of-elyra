@@ -2391,8 +2391,8 @@
 		{"id": 1223, "key": "lr_paper_bird", "name": "Paper Bird", "category": "trinket", "color": [0.97, 0.95, 0.9]}
 	],
 	"seats": [
-		{"id": "lr_kite_hammock", "at": [100, 888], "face": [-1, 0], "off": [100, 904], "pose": "lie", "pose_lift": -4},
-		{"id": "lr_pasture_hammock", "at": [958, 555], "face": [-1, 0], "off": [958, 571], "pose": "lie", "pose_lift": -4}
+		{"id": "lr_kite_hammock", "at": [100, 888], "face": [-1, 0], "off": [100, 904], "pose": "lie", "pose_lift": 1},
+		{"id": "lr_pasture_hammock", "at": [958, 555], "face": [-1, 0], "off": [958, 571], "pose": "lie", "pose_lift": 1}
 	],
 	"sit_lines": ["You lie back. The hammock sways over the drop, and the wind does the rest.", "The ropes creak. Below you there is nothing but cloud."],
 	"hangout": {

@@ -55,7 +55,7 @@ func _draw_kite(k: Dictionary, vis: Rect2, cull: bool) -> void:
 	var tip := LrSky.kite_tip(anchor, float(k.get("len", 160.0)), _wind, up, _time, phase)
 	if cull and not vis.grow(60.0).intersects(Rect2(anchor, Vector2.ZERO).expand(tip).grow(30.0)):
 		return
-	OilKites.draw_line(self, anchor + Vector2(0, -12), tip, _time * 0.9 + phase, 15.0)
+	OilKites.draw_line(self, anchor - Vector2(0, 12 if k.has("stake") else 0), tip, _time * 0.9 + phase, 15.0)
 	OilKites.draw_kite(self, tip, size, { "shape": "diamond", "main": c, "accent": light, "tail": "bows" }, _time * 0.9 + phase)
 
 

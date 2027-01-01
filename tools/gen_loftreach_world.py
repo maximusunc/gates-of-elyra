@@ -574,7 +574,7 @@ ALL_PROPS.append(prop("pasture_hammock", "lr_hammock", hp, "a hammock",
 HAMMOCKS.append(ALL_PROPS[-1])
 for h in HAMMOCKS:
     x, y = h["position"]
-    seat("lr_" + h["id"], (x, y - 2), [-1, 0], (x, y + 14), pose="lie", pose_lift=-4)
+    seat("lr_" + h["id"], (x, y - 2), [-1, 0], (x, y + 14), pose="lie", pose_lift=1)
 SIT_LINES = ["You lie back. The hammock sways over the drop, and the wind does the rest.",
              "The ropes creak. Below you there is nothing but cloud."]
 DROP = {

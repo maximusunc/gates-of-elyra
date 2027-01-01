@@ -6,6 +6,7 @@ extends Node
 ## Which picture is which: the art block's tree kinds name theirs (`picture`), and `props.pictures` has a list for each type of thing, one of them chosen by where it is.
 
 const LEAF := { "fruit_0": "round", "great_apple": "round", "great_oak": "oak" }      # (what an axe shakes out of it; else its own name)
+const TRUNK := { "birch": 12.0, "gold": 9.0, "pine": 5.0, "great_apple": 11.0, "great_oak": 11.0 }     # (px of it below the leaves; else 5)
 const LAMP := Vector2(7, -31)                  # where a lamp's light is
 const VANE := Vector2(0, -32)                  # where a vane's arrow turns
 
@@ -88,7 +89,8 @@ func _dress(tree: TreeView) -> void:
 	tree.shadow_r = 0.0
 	tree.sway_gain = 0.0                 # (its leaves do that)
 	tree.see_through = true
-	tree.veil_to = 0.10
+	tree.veil_to = 0.22
+	tree.stays = float(TRUNK.get(n, TRUNK.get(n.get_slice("_", 0), 5.0)))
 	tree.stuffing = _ground.picture("leaf_" + String(LEAF.get(n, n.get_slice("_", 0))))
 	tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if _ground.leaves(n) != null:
@@ -128,8 +130,8 @@ func _stand_prop(p: Dictionary, pictures: Array) -> void:
 			var front := _stand("hammock", at + Vector2(0, 2))
 			var size := front.texture.get_size()
 			front.region_enabled = true
-			front.region_rect = Rect2(0, size.y * 0.52, size.x, size.y * 0.48)
-			front.offset += Vector2(0, size.y * 0.52 - 2.0 * OilGround.PX)
+			front.region_rect = Rect2(0, size.y * 0.56, size.x, size.y * 0.44)
+			front.offset += Vector2(0, size.y * 0.56 - 2.0 * OilGround.PX)
 			_slings.append([front, at])
 
 

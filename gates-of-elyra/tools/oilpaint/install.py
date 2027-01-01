@@ -22,7 +22,8 @@ for n in TILES:
 flies=[]
 for n in names:
     o=json.load(open('%s/%s.json'%(SRC,n))); im,f=rd(n),o['foot']
-    if n.startswith('tuft_'): im,f=canvas(im,f,66,72,(33,66)),(33,66)
+    if n.startswith('tuft_'):
+        k=min(1,62/im.shape[1]); im=cv2.resize(im,None,fx=k,fy=k,interpolation=cv2.INTER_AREA); f=[v*k for v in f]; im,f=canvas(im,f,66,72,(33,66)),(33,66)
     elif n.startswith('understory_'): w=2*math.ceil(max(f[0],im.shape[1]-f[0]))+2; h=math.ceil(f[1])+15; im,f=canvas(im,f,w,h,(w/2,h-15)),(w/2,h-15)
     elif n=='gate': w=2*math.ceil(max(f[0],im.shape[1]-f[0]))+2; h=math.ceil(f[1])+12; im,f=canvas(im,f,w,h,(w/2,h-12)),(w/2,h-12); gate=(im,f)
     elif n.startswith('fly_'): flies.append((n,canvas(im:=cv2.resize(im,None,fx=.74,fy=.74,interpolation=cv2.INTER_AREA),(im.shape[1]/2,im.shape[0]/2),42,42,(21,21)))); continue

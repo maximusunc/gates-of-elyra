@@ -49,6 +49,7 @@ const VEIL_ALPHA := 0.38
 var veil_to := VEIL_ALPHA
 ## Leaves that are drawn by themselves, over its picture (OilLeaves): they go wherever the picture goes, and thin out with it.
 var leafage: OilLeaves = null
+var stays := 0.0            # how much of its trunk, px up from its foot, stays solid while the rest is see-through
 var shift := 0.0            # how far right of its foot the middle of its picture is, px
 const TRUNK_VEIL_ALPHA := 0.5
 # Where the art's feet are, in px below the node's origin: the bottom edge of the image sits this far down. -1
@@ -509,7 +510,12 @@ func _blit(t: Texture2D, off_x: float, base_y: float, alpha := 1.0) -> void:
 	off_x += shift
 	var sz := t.get_size() * tex_scale
 	var m := Color(1, 1, 1, alpha)
-	if tex_scale == 1.0:
+	if stays > 0.0 and alpha < 1.0:
+		var low := (stays + foot) / tex_scale
+		var size := t.get_size()
+		draw_texture_rect_region(t, Rect2(off_x - sz.x * 0.5, base_y - sz.y, sz.x, sz.y - stays - foot), Rect2(0, 0, size.x, size.y - low), m)
+		draw_texture_rect_region(t, Rect2(off_x - sz.x * 0.5, -stays, sz.x, stays + foot), Rect2(0, size.y - low, size.x, low))
+	elif tex_scale == 1.0:
 		draw_texture(t, Vector2(off_x - sz.x * 0.5, base_y - sz.y), m)
 	else:
 		draw_texture_rect(t, Rect2(Vector2(off_x - sz.x * 0.5, base_y - sz.y), sz), false, m)
