@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://g0xrws3xqvbt"
-path="res://.godot/imported/bridge_vane_pennant@3x.png-e1d0046d3d37f0546c98af73f6ee1d80.ctex"
+uid="uid://cfgw12p67cdp4"
+path="res://.godot/imported/bridge_landing_orchard@2x.png-ec8abd09c20ec62a1eebae1bab9297ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_vane_pennant@3x.png"
-dest_files=["res://.godot/imported/bridge_vane_pennant@3x.png-e1d0046d3d37f0546c98af73f6ee1d80.ctex"]
+source_file="res://assets/sprites/oil/bridge_landing_orchard@2x.png"
+dest_files=["res://.godot/imported/bridge_landing_orchard@2x.png-ec8abd09c20ec62a1eebae1bab9297ca.ctex"]
 
 [params]
 

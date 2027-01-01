@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1onaabctmdxe"
-path="res://.godot/imported/bridge_vane_perch@3x.png-1ff3b544cd296ff2adeb2d673a38727c.ctex"
+uid="uid://cdg7eqhhgd5u7"
+path="res://.godot/imported/bridge_vane_pennant@2x.png-70c94bb947fdb2b17f5f04cca283e465.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_vane_perch@3x.png"
-dest_files=["res://.godot/imported/bridge_vane_perch@3x.png-1ff3b544cd296ff2adeb2d673a38727c.ctex"]
+source_file="res://assets/sprites/oil/bridge_vane_pennant@2x.png"
+dest_files=["res://.godot/imported/bridge_vane_pennant@2x.png-70c94bb947fdb2b17f5f04cca283e465.ctex"]
 
 [params]
 

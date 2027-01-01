@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfpv8j4b5figs"
-path="res://.godot/imported/bridge_kite_pasture@3x.png-ab8af36c6d4cb6c455f2dbef4467b23e.ctex"
+uid="uid://dheb4bduht83e"
+path="res://.godot/imported/bridge_kite_pasture@2x.png-41bd2ffee01374fbf9a80d50efacbe10.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_kite_pasture@3x.png"
-dest_files=["res://.godot/imported/bridge_kite_pasture@3x.png-ab8af36c6d4cb6c455f2dbef4467b23e.ctex"]
+source_file="res://assets/sprites/oil/bridge_kite_pasture@2x.png"
+dest_files=["res://.godot/imported/bridge_kite_pasture@2x.png-41bd2ffee01374fbf9a80d50efacbe10.ctex"]
 
 [params]
 

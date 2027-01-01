@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bouy46wlixhad"
-path="res://.godot/imported/bridge_pasture_pennant@3x.png-65f4358a5d7358cd8e2265fc1af9b9c3.ctex"
+uid="uid://8pm5er0qwjju"
+path="res://.godot/imported/bridge_millstone_vane@2x.png-cf1e82044638b9d8ddda7c46e3371bfe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_pasture_pennant@3x.png"
-dest_files=["res://.godot/imported/bridge_pasture_pennant@3x.png-65f4358a5d7358cd8e2265fc1af9b9c3.ctex"]
+source_file="res://assets/sprites/oil/bridge_millstone_vane@2x.png"
+dest_files=["res://.godot/imported/bridge_millstone_vane@2x.png-cf1e82044638b9d8ddda7c46e3371bfe.ctex"]
 
 [params]
 

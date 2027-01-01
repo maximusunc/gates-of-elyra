@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm8m1kohgco44"
-path="res://.godot/imported/bridge_millstone_vane@3x.png-a6d98077e277957dbefcb1366498babf.ctex"
+uid="uid://x7s7evkpyorc"
+path="res://.godot/imported/bridge_orchard_millstone@2x.png-859a2f3afc87813a69080acef69986e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_millstone_vane@3x.png"
-dest_files=["res://.godot/imported/bridge_millstone_vane@3x.png-a6d98077e277957dbefcb1366498babf.ctex"]
+source_file="res://assets/sprites/oil/bridge_orchard_millstone@2x.png"
+dest_files=["res://.godot/imported/bridge_orchard_millstone@2x.png-859a2f3afc87813a69080acef69986e9.ctex"]
 
 [params]
 

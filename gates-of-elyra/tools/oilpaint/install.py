@@ -1,6 +1,6 @@
 """Put Loftreach's pictures (pack.py's) into the game: install.py <packed dir> [--godot <path>]
 
-  assets/sprites/oil/<name>@3x.png   everything that stands or flies, 3 texels a game px (below@2x.png, the country far down, 2)
+  assets/sprites/oil/<name>@3x.png   everything that stands or flies, 3 texels a game px (the bridges and below@2x.png, the country far down, 2)
   assets/sprites/oil/*.png           the paints, brushes and soft pictures the shaders lay the land and the sky from (pack.py brushes, ground, sky)
   assets/sprites/oil/dabs.scn        every stroke that belongs to a place, ready to draw: leaves, hanging grass, flowers (dabs.gd)
   data/lr_oil.json                   where the land lies, and where each picture's foot is (texels)
@@ -27,6 +27,8 @@ for n in names:
     elif n.startswith('understory_'): w=2*math.ceil(max(f[0],im.shape[1]-f[0]))+2; h=math.ceil(f[1])+15; im,f=canvas(im,f,w,h,(w/2,h-15)),(w/2,h-15)
     elif n=='gate': w=2*math.ceil(max(f[0],im.shape[1]-f[0]))+2; h=math.ceil(f[1])+12; im,f=canvas(im,f,w,h,(w/2,h-12)),(w/2,h-12); gate=(im,f)
     elif n.startswith('fly_'): flies.append((n,canvas(im:=cv2.resize(im,None,fx=.74,fy=.74,interpolation=cv2.INTER_AREA),(im.shape[1]/2,im.shape[0]/2),42,42,(21,21)))); continue
+    elif n.startswith('bridge_'):                                             # (big, and a phone shows two dots to a game px: 2 is enough, its foot still said in 3s)
+        h,w=(math.ceil(v/3)*3 for v in im.shape[:2]); im=canvas(im,(0,0),w,h,(0,0)); wr(n+'@2x',cv2.resize(im,(w//3*2,h//3*2),interpolation=cv2.INTER_AREA)); feet[n]=[round(float(v),1) for v in f]; continue
     if o.get('leaves'): leaves[n]=o['leaves']
     feet[n]=[round(float(v),1) for v in f]; wr(n+('@2x' if n=='below' else '@3x'),im)
 if flies: wr('butterfly@3x',np.hstack([im for _,im in sorted(flies,reverse=True)]))

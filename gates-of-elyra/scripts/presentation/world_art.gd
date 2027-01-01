@@ -356,7 +356,11 @@ func _load_prop_sprites() -> void:
 		# A world's art override can ADD its own prop types ("extra_types") without restating the shared list.
 		for t in props_cfg.get("types", []) + props_cfg.get("extra_types", []):
 			var ty := String(t)
-			if (props_cfg.get("pictures", {}) as Dictionary).has(ty):   # (a pillow world's, by the picture's own name)
+			if (props_cfg.get("pictures", {}) as Dictionary).has(ty):   # (a pillow or an oil world's, by the picture's own name)
+				if OilGround.wanted(_style):
+					_prop_base[ty] = load("%s%s@3x.png" % [_style.entity("ground")["tiles"], props_cfg["pictures"][ty][0]])
+					_prop_scale[ty] = 1.0 / OilGround.PX
+					continue
 				_prop_base[ty] = Sewn.named(String(props_cfg["pictures"][ty][0]))
 				_prop_scale[ty] = 1.0 / Sewn.TX
 				continue

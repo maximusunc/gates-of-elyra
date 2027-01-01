@@ -79,6 +79,8 @@ painting turns.
 re-dealt about 33,000 strokes on the main thread in one go (now a stroke works itself out from nothing but its number, so nothing is dealt). If a device still can't
 hold 56 frames a second, `_keep_pace` lays fewer strokes by itself. Here a whole frame's scripts take about 5.5 ms, of which the paint is 0.3; Dozewood takes 6 to 7.
 MEMORY_LINE
+- **What it weighs:** the pictures are stored lossy (what the shaders read as data is exact), in downloads of 8 MB or less (`packs.json`, `listed`).
+  The bridges are 2 texels to a game px, all a phone shows; the country far below is fetched as the clouds part and let go after.
 - **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
 - **Open:** how it holds up with a crowd on a phone.
 

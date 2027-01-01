@@ -152,7 +152,7 @@ func folder() -> String:
 
 func picture(n: String) -> Texture2D:
 	if not _kept.has(n):
-		_kept[n] = load(_dir + n + "@3x.png")     # (something drawn from code doesn't hold on to its picture)
+		_kept[n] = load(_dir + n + ("@2x.png" if n.begins_with("bridge_") else "@3x.png"))     # (something drawn from code doesn't hold on to its picture)
 	return _kept[n]
 
 
@@ -252,6 +252,9 @@ func set_wind(d: Vector2) -> void:
 
 ## The clouds part: `tex`, the country far below, at `at`, seen through a gap `radius` across, `amount` open.
 func part(tex: Texture2D, at: Vector2, radius: float, amount: float) -> void:
+	if _far != null and amount <= 0.0:                # (a big picture: it's held only while it's seen)
+		_far.queue_free()
+		_far = null
 	if _far == null:
 		if amount <= 0.0 or tex == null:
 			return

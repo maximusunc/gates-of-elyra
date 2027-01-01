@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fc7q4u3nhr62"
-path="res://.godot/imported/bridge_sky_bridge@3x.png-ff9c29f6f219cfbc790bb59b886b2e5d.ctex"
+uid="uid://4dp77f462gr4"
+path="res://.godot/imported/bridge_sky_bridge@2x.png-019329d3a17b325f2e41293eca3a8913.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_sky_bridge@3x.png"
-dest_files=["res://.godot/imported/bridge_sky_bridge@3x.png-ff9c29f6f219cfbc790bb59b886b2e5d.ctex"]
+source_file="res://assets/sprites/oil/bridge_sky_bridge@2x.png"
+dest_files=["res://.godot/imported/bridge_sky_bridge@2x.png-019329d3a17b325f2e41293eca3a8913.ctex"]
 
 [params]
 

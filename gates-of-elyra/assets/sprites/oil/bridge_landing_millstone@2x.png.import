@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddmsf11eneq82"
-path="res://.godot/imported/bridge_landing_millstone@3x.png-e6c01a29e22a33adae82eb53dcf69dcf.ctex"
+uid="uid://dghnss6i37c2e"
+path="res://.godot/imported/bridge_landing_millstone@2x.png-56894998bb551e5292bd10b90c38bd26.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_landing_millstone@3x.png"
-dest_files=["res://.godot/imported/bridge_landing_millstone@3x.png-e6c01a29e22a33adae82eb53dcf69dcf.ctex"]
+source_file="res://assets/sprites/oil/bridge_landing_millstone@2x.png"
+dest_files=["res://.godot/imported/bridge_landing_millstone@2x.png-56894998bb551e5292bd10b90c38bd26.ctex"]
 
 [params]
 

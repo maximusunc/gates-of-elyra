@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d14gxga5wfbjq"
-path="res://.godot/imported/bridge_millstone_kite@3x.png-c2213ea558034d7a90dfd2849cfcde88.ctex"
+uid="uid://bvjn4upu3nfsd"
+path="res://.godot/imported/bridge_vane_perch@2x.png-7c51759ed85c1a0a222c4dc8fdee4995.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/oil/bridge_millstone_kite@3x.png"
-dest_files=["res://.godot/imported/bridge_millstone_kite@3x.png-c2213ea558034d7a90dfd2849cfcde88.ctex"]
+source_file="res://assets/sprites/oil/bridge_vane_perch@2x.png"
+dest_files=["res://.godot/imported/bridge_vane_perch@2x.png-7c51759ed85c1a0a222c4dc8fdee4995.ctex"]
 
 [params]
 

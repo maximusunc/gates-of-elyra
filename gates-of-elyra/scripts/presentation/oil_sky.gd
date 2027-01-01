@@ -4,6 +4,7 @@ extends SkyLayer
 ## gives under every foot on it and can unspool (assets/oil_bridge), and passes on the wind, the clouds parting and who is standing where. Its near rope is drawn
 ## again in the scenery, over whoever is on it. In the air: OilAir.
 
+const FINE := 2.0            # texels a game px in a bridge's picture (its foot is given in OilGround.PX's, like everyone's)
 const CELLS := 14
 const NEAR := 7              # pieces of the near rope
 const FEET := 8
@@ -45,7 +46,7 @@ func _hang(b: Dictionary) -> void:
 	deck.texture = _ground.picture(n)
 	deck.material = mat
 	deck.position = ((b["a"] as Vector2) + (b["b"] as Vector2)) * 0.5
-	deck.mesh = _sheet(deck.texture.get_size(), _ground.foot(n))
+	deck.mesh = _sheet(deck.texture.get_size() * OilGround.PX / FINE, _ground.foot(n))
 	add_child(deck)
 	var p := { "deck": deck, "mat": mat, "rope": [], "fed": 0, "ends": [] }
 	if b["hidden"]:
@@ -95,7 +96,7 @@ func rope(scenery: Node2D) -> void:
 			var pts := PackedVector2Array([ends[0] + Vector2(0, -25), ends[1] + Vector2(0, -25), ends[1] + Vector2(0, -7), ends[0] + Vector2(0, -7)])
 			var uv := PackedVector2Array()
 			for k in 4:
-				uv.append((pts[k] - deck.position) * OilGround.PX + foot)
+				uv.append((pts[k] - deck.position) * FINE + foot * FINE / OilGround.PX)
 				pts[k] -= at
 			poly.polygon = pts
 			poly.uv = uv

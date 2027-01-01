@@ -170,9 +170,6 @@ func configure(data: Dictionary) -> void:
 				_drop_seats[si] = true
 	_night = DeepNight.from_spec({ "lie_seconds": _drop.get("sit_seconds", 3.5), "fade_in": _drop.get("fade_in", 6.0),
 		"linger": _drop.get("linger", 8.0), "fade_out": _drop.get("fade_out", 6.0) })
-	var below: Dictionary = _drop.get("below", {})
-	var bp := String(below.get("texture", ""))
-	_below_tex = load(bp) if bp != "" and ResourceLoader.exists(bp) else null
 	# the tuft (hidden until the bird has read today's picture)
 	_tuft = { "pos": Vector2.ZERO, "label": String(_clouds.get("label", "a tuft of cloudwool")), "id": "lr_cloud_tuft",
 		"tags": ["soft", "high", "odd"], "kind": "prop", "render_index": -1, "lore": "", "affordances": {},
@@ -518,6 +515,10 @@ func _update_drop(delta: float) -> void:
 	var look: Array = _drop.get("look", [0, 230])
 	var v := LrSky.drop_view(_drop_at, Vector2(float(look[0]), float(look[1])), float(_drop.get("zoom", 0.82)), lv)
 	var below: Dictionary = _drop.get("below", {})
+	if lv <= 0.0:
+		_below_tex = null
+	elif _below_tex == null and ResourceLoader.exists(String(below.get("texture", ""))):     # (big, so it's fetched as the clouds part and let go after)
+		_below_tex = load(below["texture"])
 	if _layer != null:
 		var anchor := _drop_at + Vector2(float(look[0]), float(look[1]))
 		_layer.set_below(_below_tex, anchor, float(below.get("parallax", 0.3)), lv, float(below.get("part_radius", 330.0)),
