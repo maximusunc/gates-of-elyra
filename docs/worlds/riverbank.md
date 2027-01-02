@@ -9,9 +9,13 @@ fire, no chimes, no garden bed, no lamps and no daily find. Everything else is t
 (`scripts/presentation/mechanics/worlds/riverbank.gd`), over the pure `RbRiver` (`scripts/world/rb_river.gd`), with a
 server hook for what the server must decide (`server/lib/server/worlds/riverbank.ex`). The Riverbank had no generator
 script; `tools/gen_riverbank_world.py` now loads the hand-authored seed, replaces only the keys it owns (`items`,
-`props`, `seats`, `sit_lines`, `art`, `riverbank`) and writes the seed and the test fixture. The art is drawn by
-`gates-of-elyra/tools/gen_riverbank.py` (Pillow; run the world script first, it reads the brook's path from the seed).
-Shots are in `shots/riverbank/`.
+`props`, `seats`, `sit_lines`, `riverbank`, and how it looks: `art`, `atmosphere`, `collision`, `fences`,
+`camera_zoom`) and writes the seed and the test fixture. Shots are in `shots/riverbank/`.
+
+**It is made of modelling clay, filmed in stop-motion** (2027-01-02): see "The Riverbank in modelling clay" in
+`docs/world-mediums-design.md`. Everything below is unchanged by it except how it is drawn: `ClayThings` stands and
+floats all of it (the director only says what is where), and its pictures are made by `gates-of-elyra/tools/riverbank_look/`.
+**Move a tree, a rock, the brook or the path and they must be baked again** (its README).
 
 **The current.** Things come down the river, all day, for everyone at once: a branch, a leaf, a tuft of foam, a duck
 and her ducklings, a dragonfly on a twig, a frog on a lily pad, and now and then a windfall apple, a heron's feather or
@@ -26,13 +30,14 @@ house too) and gone from everyone's river. Your first catch of a UTC day is 3 co
 is the river being a river: everything it carries is somebody else's, passing, and you have to be there when it comes.
 - Spec: `items` (`rb_windfall_apple` 1300, `rb_heron_feather` 1301, `rb_red_float` 1302), `riverbank.current`
   (`period_s`, `salt`, `from_x`, `to_x`, `lanes`, `speed`, `reach`, `slack`, `sway`, `notice`, `visit_bond`,
-  `sprite`, `kinds` with `weight`, `frame`, `item`, `watch`, `lore`; `gift`, `lines`).
+  `kinds` with `weight`, `item`, `watch`, `lore`; `gift`, `lines`).
 - Server: `catch` -> `taken` to everyone, `take_ok` to you (with the coins), `take_refused` ("away", "gone",
   "taken", "too_soon"); `taken_list` on join. Pure twins `floater/2`, `floater_pos/3`, `washed?/3`, held to the
   client's vectors. Taken things are remembered in the shared `Server.Lamps` table (key `rb_take:<n>`) until they'd
   be long gone anyway. The coins are a reward with a fixed correlation id per player and day.
 - Client: `RbRiver.floater` / `floater_pos` / `live_slots` / `catchable` / `sway`; six pooled examine entries follow
-  whatever can be caught. Drawn from `rb_drift.png` with a small ring of wake on the water.
+  whatever can be caught. Drawn by `ClayThings.float_by`, each with a small
+  wake, carried round the rocks as the ropes are.
 
 **The Wash.** At the west end of the bank, where the river bends, a gravel bar keeps what nobody caught: driftwood,
 apples, feathers and floats lie at their own places on it for six minutes after they come ashore, then the river takes
@@ -52,12 +57,11 @@ whoever's comes out of the mouth first is named. Alone it is just a nice thing t
 the bank by the mouth to see it come out. It could only be here because it needs running water that goes under
 something and out the other side, into a bigger river that carries it on.
 - Spec: `riverbank.brook` (`bridge`, `path`, `drop`, `race`, `tail`, `tail_speed`, `speed`, `window_s`, `reach`,
-  `sprite`, `bridge_sprite`, `bridge_front`, `bridge_at`, `watch`, `label`, `lore`, `lines`).
+  `watch`, `label`, `lore`, `lines`).
 - Server: `stick` -> `stick` to everyone (`by`, `name`, `at`, `seed`), `stick_refused` ("away", "too_soon").
   Stateless: it only stamps and relays.
 - Client: `RbRiver.stick_run` (pace and up to two snags from the seed) / `stick_dist` / `exit_s` / `races` /
-  `race_winner`. The bridge's front rail is drawn over whoever stands on it.
-- Art: `rb_brook.png`, `rb_bridge.png`, `rb_bridge_front.png`.
+  `race_winner`. The bridge's front rail is drawn over whoever stands on it, and sticks go under its planks.
 
 **The warm stone.** Five long flat stones lie along the top of the bank. The sun lingers on one at a time, moving
 downstream every three minutes (a pure function of the shared clock), and on the warm one two to four of the river's
@@ -71,7 +75,6 @@ quiet enough.
   `riverbank.sun` (`stones`, `stone_s`, `salt`, `count`, `shy`, `return_s`, `every_s`, `glow`, `lines`).
 - Client only (nothing to decide): `RbRiver.warm_stone` / `basking_count` / `basking_out`. Movement is watched from
   positions the world already has (the player, the companion, friends' presence), every quarter second.
-- Art: `prop_rb_sun_stone_base.png`; the salamanders are a few rects drawn by the director.
 
 **Windfall days.** About one UTC day in six, never announced, an orchard somewhere upstream lets its apples go, and
 most of what comes down the river all day is apples (and leaves). The first time you come near the water on one, a
@@ -82,8 +85,8 @@ because it is news from upstream: something happened somewhere you can't see, an
 - Client and server: `RbRiver.is_windfall` / `kind_weights`, `Riverbank.windfall?/2`.
 
 **Cost.** Nothing is simulated or sent as the river runs: every screen computes the same floaters from the clock. The
-director looks for what's near four times a second, and redraws its river layer at 15 frames a second only while
-something it draws is near the view. Six and ten pooled examine entries, never rebuilt.
+director looks for what's near four times a second, and the river and what it carries take a new picture six times a
+second, only what is near the view. Six and ten pooled examine entries, never rebuilt.
 
 **Tests.**
 - `tests/test_rb_river.gd`: the current's vectors (the same as the server's), drift and the Wash, stick runs and
@@ -95,5 +98,5 @@ something it draws is near the view. Six and ten pooled examine entries, never r
 - `server/test/riverbank_living_test.exs`: the committed seed (what was there is kept), the vectors, the Wash, then
   the channel catching (once for everyone, the first of the day paid, refusals), taking from the Wash, and dropping
   sticks.
-- To look at it: `tests/shot_riverbank.gd -- <dir> current ducks wash sticks windfall sun`. Put `sun` last, because
-  it sits you down.
+- To look at it: `tests/shot_riverbank.gd -- <dir> current ducks wash sticks windfall turned elder sun`, or any
+  `<x>,<y>`. Put `sun` last, because it sits you down.

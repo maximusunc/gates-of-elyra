@@ -990,6 +990,17 @@ func rebuild_solids_dropping(slab_id: String) -> void:
 	_companion.set_solids(solids, _bounds_rect, _body_radius, _collision_margin, _ground_test(data_copy))
 
 
+## These rocks (numbers in the spec's "rocks") have been turned over: where rocks are in the way, they are in the way where they lie now.
+func rocks_over(which: Array) -> void:
+	if not _collision_cfg.has("rock_radius"):
+		return
+	var over: Dictionary = _world_data.get("rocks_over", {})
+	for i: int in which:
+		over[i] = true
+	_world_data["rocks_over"] = over
+	rebuild_world_solids()
+
+
 ## Rebuild the barriers from the world's data as it stands now (your house was just finished: its furniture
 ## walls in). The companion's walkability grid is rebuilt with them.
 func rebuild_world_solids() -> void:
@@ -2680,6 +2691,8 @@ func _on_prop_flared(prop_id: String) -> void:
 ## HuntDirector calls this once its goal resolves.
 func open_completion_portal(at: Vector2) -> void:
 	var pos := at + Vector2(46, -28)
+	if _world_art.clay_ground() != null:      # (stones want to stand on the bank, not in the river)
+		pos.y = minf(pos.y, ClayGround.bank(pos.x) - 20.0)
 	var tint := Color(0.74, 0.66, 0.96)
 	var render_index := _world_art.add_interactable(pos, tint, "portal")
 	_scenery.add_portal(pos, "portal", tint, _style)

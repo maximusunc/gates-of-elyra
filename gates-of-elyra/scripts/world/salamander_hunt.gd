@@ -174,6 +174,11 @@ func unexamined_contents() -> Array:
 	return out
 
 
+## What a rock with a decoy under it hides, in words, without turning it over.
+func decoy_label(index: int) -> String:
+	return String(_decoy_def_for(index).get("label", ""))
+
+
 ## The decoy definition assigned to a rock (empty dict if none / not a decoy).
 func _decoy_def_for(index: int) -> Dictionary:
 	if not _decoy_at.has(index) or _decoy_defs.is_empty():

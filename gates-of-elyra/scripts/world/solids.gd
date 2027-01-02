@@ -20,6 +20,9 @@ const SOLID_TYPES := {
 }
 
 
+const ROCK_OVER := Vector2(20, 0)      # how far over a turned rock goes
+
+
 ## Build the full list of solid circles [{ center: Vector2, radius: float }] from the
 ## world data: hand-placed trees + the border ring, great-tree landmarks, the tall
 ## props, and (optionally) ponds. `border_pts` is the world's border treeline, generated
@@ -56,6 +59,10 @@ static func build(world_data: Dictionary, border_pts: Array, cfg: Dictionary) ->
 			continue
 		var r := float(it.get("collision_radius", SOLID_TYPES.get(type, 8.0)))
 		solids.append({ "center": WorldData.to_vec2(it["position"]), "radius": r })
+	# A hunt's rocks, where they are big enough to be in the way ("rock_radius"). One that has been turned over ("rocks_over") lies beside where it was.
+	var rock_r := float(cfg.get("rock_radius", 0.0))
+	for i in (world_data.get("rocks", []).size() if rock_r > 0.0 else 0):
+		solids.append({ "center": WorldData.to_vec2(world_data["rocks"][i]) + (ROCK_OVER if world_data.get("rocks_over", {}).has(i) else Vector2.ZERO), "radius": rock_r })
 	if pond_blocks:
 		if world_data.has("pond"):
 			solids.append(_pond_solid(world_data["pond"], organic))

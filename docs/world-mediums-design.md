@@ -86,10 +86,10 @@ are bigger, as in every redrawn world. Thimblewick closed the page at 301.
 - **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
 - **Open:** how it holds up with a crowd on a phone.
 
-## The Riverbank in modelling clay (CHOSEN from two samples, 2027-01-02; a walkable piece of it is built, the world itself isn't changed yet)
+## The Riverbank in modelling clay (CHOSEN from two samples, 2027-01-02; the whole world is built)
 
 Both show the Brook Bridge, to the world's own layout, with the game's own player and fox. Pictures (the renders, brightened a little) in `docs/worlds/shots/riverbank/`;
-made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` and `tools/oilpaint/scene.py`).
+made by an earlier `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` and `tools/oilpaint/scene.py`).
 
 - **Modelling clay** (`clay_sample.jpg`, `clay_sample_close.jpg`): grass, path and sand are dabs of clay put down with a thumb, its print
   left in each; the river is long rolled ropes of blue and white that part round the rocks. In the game it would be filmed in stop-motion:
@@ -98,23 +98,28 @@ made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` 
   are pale; wet ones are deep and shiny, so the river is where the mosaic is wet, and you leave a wet trail when you come out of it. The
   risks: a busy floor (small finds on the ground must still be easy to see), and things that move being harder to make out of stones.
 
-**How it moves** (`clay_moving.mp4`, made by `tools/riverbank_look/film.py`): like stop-motion. You and your companion get a new pose 12 times
+**How it moves** (`clay_moving.mp4`): like stop-motion. You and your companion get a new pose 12 times
 a second, a touch squashed by the maker's hands each time; the river, the leaves and the ducks move 6 times a second. The river's ropes are
 carried along with their marbling, the two-coloured twists showing best how it runs. Footprints stay in the clay. The ground's colours were
 calmed after the sample, which looked a little like camouflage.
 
-**The walkable piece** (2027-01-02; `clay_piece.jpg`): the Brook Bridge, its brook and a stretch of river, as a page of its own (`tools/riverbank_look/demo/`; test
-`smoke_clay_bridge`, look with `tests/shot_clay_bridge.gd`). Its art isn't in the live game's download (`export_presets.cfg` leaves it out).
-- **Pictures:** `bake.py` photographs the clip's scene in parts (the floor with everybody's shadow on it, each standing thing, nine straight ropes), `pack.py`
-  develops them the way the clip was and packs them into `assets/sprites/clay/` (about 5 MB).
-- **The river** is one quad (`assets/clay_river.gdshader`): which rope lies where is worked out once into a small map (how they part round the rocks doesn't
-  change), and each dot then needs one look at the map and one or two at the ropes. `ClayGround` lays it, the brook and the floor.
-- **Stop-motion** is `StopMotion`: people and animals hold a pose for a twelfth of a second, the river, leaves and ducks for a sixth. Only the pose waits;
-  where you are is drawn every frame. The page's button makes the poses smooth, to compare.
+A walkable piece of it came first (`clay_piece.jpg`; the owner: "FPS is 60, it was fun to walk around, let's build the world!"). Then the whole world:
+
+- **Pictures** (`tools/riverbank_look/`, its README): one Blender scene of the whole bank. `plan.py` is the one place the plan is written, and reads the world's own trees,
+  rocks, brook and path. The land is four pictures side by side, with the shadow of everything that never moves already in them; whatever can go away (a tree, a rock, a
+  stone you pick up, the elder) has its shadow as a picture of its own. Everything that stands or floats is in one sheet. About 15 MB in the repository, less once it's packed.
+- **The river** is one quad (`assets/clay_river.gdshader`): which rope lies where is worked out beforehand into a small map (`bends.exr`; how they part round the rocks
+  doesn't change), and each dot then needs one look at the map and one or two at the ropes. `ClayGround` lays it, the brook and the floor. **The ropes begin where the water
+  really begins** (`ClayGround.bank`, `clay_actor.gdshader` and `plan.py` say the same line).
+- **Stop-motion** is `StopMotion`: people and animals hold a pose for a twelfth of a second; the river, leaves and whatever floats by, for a sixth. Only the pose waits;
+  where you are is drawn every frame, and sitting down shows at once.
 - **People and animals** are lit in the scene's own light from the sheets Nocthollow uses (`assets/clay_actor.gdshader`, `told_sheet.gdshaderinc`), with fingerprints
   pressed in again as they move, and stand up to their middle in the river. Footprints are `PillowPrints` with a clay stamp.
-- **Before it's the whole world:** the floor baked in tiles for all 2760 px, the trees as `TreeView`s (they can be chopped), ducks for everyone by the shared
-  clock, and the living pieces (the current, the Wash, stick races, the warm stone, windfall days) made in clay.
+- **What stands and floats** is `ClayThings`. Trees are still `TreeView`s (chopped, shaken and tapped as anywhere) and pickups still `PickupView`s; they're only told what
+  to wear. A rock of the hunt goes up on its edge and over on its side, damp underneath, and in the dent where it lay is whatever was hiding there: a salamander with its
+  tail swinging, or the feather, button, snail, glass, fish or beetle the line names.
+- **Solid now, since they're big:** the hunt's rocks (a turned one where it lies now: `collision.rock_radius`, `Solids.ROCK_OVER`), the long warm stones, and the bridge's rails.
+- **Nearer:** `camera_zoom` 1.4, so the thumbprints show.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 

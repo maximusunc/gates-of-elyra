@@ -16,7 +16,7 @@ varying float wet;              // how deep they stand, px
 varying vec4 tint;
 
 float depth_at(vec2 at) {
-	float edge = 31.0 + 4.0 * sin(at.x * 0.021) + 2.5 * sin(at.x * 0.053 + 1.0);
+	float edge = 30.0 + 7.0 * sin(at.x * 0.017 + 4.3131853) + 3.5 * sin(at.x * 0.011 - 6.9010965);      // (ClayGround.bank)
 	float d = 9.0 * smoothstep(edge + 2.0, edge + 15.0, at.y);
 	if (at.y < edge && !(at.y > -69.0 && at.y < -31.0)) {
 		for (int i = 0; i < brook_n - 1; i++) {

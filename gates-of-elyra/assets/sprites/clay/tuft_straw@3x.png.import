@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkbboeqxt3mqg"
-path="res://.godot/imported/floor.png-7f987f9e41d5010c6c9cc408acccaad4.ctex"
+uid="uid://3abp1fbkl08u"
+path="res://.godot/imported/tuft_straw@3x.png-665c21e2d9dd5ea84c5bbc35420df46a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/clay/floor.png"
-dest_files=["res://.godot/imported/floor.png-7f987f9e41d5010c6c9cc408acccaad4.ctex"]
+source_file="res://assets/sprites/clay/tuft_straw@3x.png"
+dest_files=["res://.godot/imported/tuft_straw@3x.png-665c21e2d9dd5ea84c5bbc35420df46a.ctex"]
 
 [params]
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

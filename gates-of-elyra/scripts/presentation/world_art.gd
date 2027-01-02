@@ -1551,6 +1551,11 @@ func interactable_type(index: int) -> String:
 	return String(_interactables[index]["type"])
 
 
+## How one stands just now ("examined", "content", ...), for whoever draws it in our place.
+func interactable(index: int) -> Dictionary:
+	return _interactables[index] if index >= 0 and index < _interactables.size() else {}
+
+
 func interactable_position(index: int) -> Vector2:
 	return _interactables[index]["pos"]
 
@@ -1598,10 +1603,11 @@ func pulse_interactable(index: int) -> void:
 ## of acknowledgement. Called by world_controller after the hunt resolves the examine.
 ## `missed` flags a rock flipped by the end-of-hunt run-out reveal (not by the player) — those
 ## draw dimmed, reading as "here's what you missed" rather than a triumphant find.
-func reveal_rock(index: int, content: String, missed: bool = false) -> void:
+func reveal_rock(index: int, content: String, missed: bool = false, what: String = "") -> void:
 	if index >= 0 and index < _interactables.size():
 		_interactables[index]["examined"] = true
 		_interactables[index]["content"] = content
+		_interactables[index]["what"] = what          # (in words: a world with pictures of its finds goes by it)
 		_interactables[index]["missed"] = missed
 		_interactables[index]["pulse"] = 0.0 if missed else 1.0
 		_stirred[index] = true
@@ -1815,7 +1821,7 @@ func _draw() -> void:
 	# a pixel-art tile, fill the band with tiled water drifting downstream; otherwise the flat
 	# fill with a couple of drifting ripple lines. Either way a soft brighter rim traces the near
 	# (top) bank where land meets water.
-	if not _river.is_empty() and _facet == null:   # (a faceted ground draws its own water)
+	if not _river.is_empty() and _facet == null and _clay == null:   # (a faceted ground draws its own water, and so does clay)
 		var rrect: Rect2 = _river["rect"]
 		var top_bank := _river_bank(rrect, rrect.position.y, _phase_for(rrect.position))
 		var bot_bank := _river_bank(rrect, rrect.end.y, _phase_for(rrect.end))
@@ -1882,7 +1888,7 @@ func _draw() -> void:
 
 	# flowers (a petal dot with a bright center), nodding in the breeze (pixel flowers ride with the
 	# ground's details instead)
-	for f in ([] if _detail_tex != null and not _details.is_empty() else _flowers):
+	for f in ([] if _clay != null or (_detail_tex != null and not _details.is_empty()) else _flowers):
 		if cull and not vis.has_point(f["pos"]):
 			continue
 		var fp: Vector2 = f["pos"] + Vector2(_sway(f["phase"], 0.45), 0.0)

@@ -69,6 +69,7 @@ defmodule Server.Plants do
       clear?([get_in(core, ["secret", "position"])], x, y, 200) and
       not Enum.any?(List.wrap(core["ponds"]) ++ List.wrap(core["pond"]), &pond?(&1, x, y)) and
       not river?(core["river"], x, y) and
+      clear?(core["no_tufts"] || [], x, y, 30) and
       clear?(core["trees"] || [], x, y, 30) and
       clear?(at(core["landmarks"]), x, y, 90) and
       clear?(at(core["props"]), x, y, 40) and

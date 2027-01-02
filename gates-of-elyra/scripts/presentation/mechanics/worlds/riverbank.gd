@@ -26,7 +26,6 @@ extends WorldKitDirector
 ## only while something it draws is near the view. Per frame: a timer; the real work runs on a quarter-second look.
 
 const LOOK_STEP := 0.25
-const DRAW_STEP := 1.0 / 15.0
 const NEAR_VIEW := Vector2(420, 260)          # half the view (and a margin) round the player
 const FLOATER_ENTRIES := 6
 const BANK_SEED := 4.313185307179586           # WorldArt._phase_for([-200, 30]), the river's top bank
@@ -37,98 +36,15 @@ var send_world: Callable = func(event: String, payload: Dictionary) -> void: Net
 var time_offset_ms := 0
 
 
-## The brook, the sticks on it, and the bridge deck over them (sticks go under the bridge).
-class Brook extends Node2D:
-	var brook_tex: Texture2D
-	var brook_at := Vector2.ZERO
-	var bridge_tex: Texture2D
-	var bridge_at := Vector2.ZERO
-	var path: Array = []
-	var flecks: Array = []       # [Vector2]
-	var sticks: Array = []       # [{ pos, a (angle), mine, splash (0..1) }]
-	var tail: Array = []         # sticks out in the river: [{ pos, a, alpha }]
-
-	func _ready() -> void:
-		texture_filter = TEXTURE_FILTER_NEAREST
-
-	func _draw() -> void:
-		if brook_tex != null:
-			draw_texture(brook_tex, brook_at)
-		for f in flecks:
-			draw_rect(Rect2((f as Vector2).floor(), Vector2(1, 2)), Color(0.82, 0.92, 0.95, 0.85))
-		for s in sticks + tail:
-			_stick(s)
-		if bridge_tex != null:
-			draw_texture(bridge_tex, bridge_at)
-
-	func _stick(s: Dictionary) -> void:
-		var p: Vector2 = (s["pos"] as Vector2).floor()
-		var al := float(s.get("alpha", 1.0))
-		var d := Vector2.from_angle(float(s["a"]))
-		var wood := Color(0.50, 0.36, 0.22, al) if bool(s.get("mine", false)) else Color(0.42, 0.32, 0.22, al)
-		var lit := Color(0.70, 0.54, 0.34, al)
-		draw_line(p - d * 3.5, p + d * 3.5, Color(0.16, 0.12, 0.10, al * 0.9), 2.0)
-		draw_line(p - d * 3.0, p + d * 3.0, wood, 1.0)
-		draw_rect(Rect2(p - d * 2.0, Vector2.ONE), lit)
-		var sp := float(s.get("splash", 0.0))
-		if sp > 0.0:
-			draw_arc(p, 2.0 + 5.0 * (1.0 - sp), 0.0, TAU, 12, Color(0.9, 0.96, 1.0, 0.8 * sp), 1.0)
-
-
-## What the current carries, and what lies at the Wash.
-class Drift extends Node2D:
-	var tex: Texture2D
-	var items: Array = []        # [{ pos, frame (Rect2), alpha, lit }]
-
-	func _ready() -> void:
-		texture_filter = TEXTURE_FILTER_NEAREST
-
-	func _draw() -> void:
-		for it in items:
-			var p: Vector2 = (it["pos"] as Vector2).floor()
-			var fr: Rect2 = it["frame"]
-			var al := float(it.get("alpha", 1.0))
-			if bool(it.get("water", true)):
-				# a soft ring in the water round it, pushed out ahead by the current
-				draw_arc(p + Vector2(-2, 2), fr.size.x * 0.28 + 2.0, PI * 0.15, PI * 0.85, 10, Color(0.85, 0.93, 0.96, 0.55 * al), 1.0)
-				draw_arc(p + Vector2(-5, 2), fr.size.x * 0.20 + 1.0, PI * 0.55, PI * 1.05, 8, Color(0.85, 0.93, 0.96, 0.35 * al), 1.0)
-			if bool(it.get("lit", false)):
-				draw_circle(p, 9.0, Color(1.0, 0.97, 0.85, 0.18 * al))
-			draw_texture_rect_region(tex, Rect2(p - fr.size * 0.5, fr.size), fr, Color(1, 1, 1, al))
-
-
-## The warm stone's light and its salamanders.
+## The warm stone's light, on the clay round it.
 class Sun extends Node2D:
 	var glow := Color(1.0, 0.86, 0.52)
 	var warm_at := Vector2.INF
-	var warmth := 0.0
-	var lizards: Array = []      # [{ pos, face (+1 east / -1 west), phase }]
-	var t := 0.0
 
 	func _draw() -> void:
-		if warm_at != Vector2.INF and warmth > 0.01:
-			SoftGlow.draw(self, warm_at + Vector2(0, 2), 30.0, Color(glow.r, glow.g, glow.b, 0.30 * warmth), 0.45)
-			SoftGlow.draw(self, warm_at + Vector2(0, 2), 16.0, Color(1.0, 0.95, 0.78, 0.22 * warmth), 0.45)
-		for lz in lizards:
-			_lizard(lz["pos"], float(lz["face"]), float(lz["phase"]))
-
-	# The same little russet salamander the hunt turns up (WorldArt._draw_salamander), drawn smaller and splayed flat
-	# in the sun, the tail lazily curling.
-	func _lizard(p: Vector2, face: float, ph: float) -> void:
-		var warm := Color(0.86, 0.42, 0.30)
-		var dark := Color(0.58, 0.24, 0.18)
-		var belly := Color(0.96, 0.76, 0.42)
-		var wig := sin(t * 1.3 + ph) * 1.2
-		var f := Vector2(face, 1.0)
-		draw_line(p + Vector2(-1.5, 0.5) * f, p + Vector2(-6.5, 1.0 + wig) * f, dark, 1.4)
-		draw_line(p + Vector2(-1.5, 0.0) * f, p + Vector2(-6.0, 0.6 + wig) * f, warm, 1.0)
-		for leg in [Vector2(-1.0, 1.0), Vector2(1.5, 1.0), Vector2(-1.0, -1.0), Vector2(1.5, -1.0)]:
-			draw_line(p + leg * f, p + (leg + Vector2(sign(leg.x) * 1.0, sign(leg.y) * 1.6)) * f, dark, 1.0)
-		draw_rect(Rect2(p + Vector2(-2, -1), Vector2(4, 2)), warm)
-		draw_rect(Rect2(p + Vector2(-1, 0), Vector2(2, 1)), belly)
-		var h := p + Vector2(2.5 * face, -0.5)
-		draw_rect(Rect2(h + Vector2(-1, -1), Vector2(2, 2)), warm)
-		draw_rect(Rect2(h + Vector2(0.5 * face - 0.25, -1), Vector2(1, 1)), Color(0.10, 0.10, 0.12))
+		if warm_at != Vector2.INF:
+			SoftGlow.draw(self, warm_at + Vector2(0, 2), 46.0, Color(glow.r, glow.g, glow.b, 0.26), 0.5)
+			SoftGlow.draw(self, warm_at + Vector2(0, 2), 24.0, Color(1.0, 0.95, 0.78, 0.20), 0.5)
 
 
 # the spec
@@ -144,9 +60,7 @@ var _stones: Array = []              # [Vector2]
 var _sun_seats := {}                 # seat index -> stone index
 
 # the scene
-var _brook: Brook
-var _front: Sprite2D
-var _drift: Drift
+var _clay: ClayThings = null         # everything that stands or floats here, in modelling clay
 var _sun: Sun
 var _floater_entries: Array = []
 var _wash_entries: Array = []
@@ -177,7 +91,6 @@ var _out := 0
 var _last_pos := {}                  # "p" / "c" / remote index -> Vector2, for "who moved"
 var _remote_last: Array = []
 var _sat_watch := false
-var _fleck_t := 0.0
 var _catches := 0
 
 
@@ -214,38 +127,19 @@ func configure(data: Dictionary) -> void:
 			var si := PlayerView.seats.index_of(String(ids[i]))
 			if si >= 0:
 				_sun_seats[si] = i
+	if is_instance_valid(_clay):
+		_clay.queue_free()
+	_clay = ClayThings.new()
+	add_child(_clay)
+	_clay.setup(kit, kit.world_art.clay_ground())
 	_build_brook()
 	_build_drift()
 	_build_sun()
 
 
-func _tex(path: String) -> Texture2D:
-	return load(path) as Texture2D if path != "" and ResourceLoader.exists(path) else null
-
-
 func _build_brook() -> void:
 	if _brook_cfg.is_empty():
 		return
-	_brook = Brook.new()
-	_brook.name = "RbBrook"
-	_brook.brook_tex = _tex(String(_brook_cfg.get("sprite", "")))
-	_brook.brook_at = WorldData.to_vec2(_brook_cfg.get("sprite_at", [0, 0]))
-	_brook.bridge_tex = _tex(String(_brook_cfg.get("bridge_sprite", "")))
-	_brook.bridge_at = WorldData.to_vec2(_brook_cfg.get("bridge_at", [0, 0]))
-	for p in _brook_cfg.get("path", []):
-		_brook.path.append(WorldData.to_vec2(p))
-	kit.world_art.add_child(_brook)
-	var front := _tex(String(_brook_cfg.get("bridge_front", "")))
-	if front != null and kit.scenery != null:
-		_front = Sprite2D.new()
-		_front.name = "RbBridgeFront"
-		_front.texture = front
-		_front.centered = false
-		_front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var deck_h := float(_brook.bridge_tex.get_height()) if _brook.bridge_tex != null else 26.0
-		_front.position = _brook.bridge_at + Vector2(0, deck_h - 1.0)
-		_front.offset = Vector2(0, -front.get_height())
-		kit.scenery.add_child(_front)
 	var lines: Dictionary = _brook_cfg.get("lines", {})
 	_bridge_entry = {
 		"pos": _bridge, "label": String(_brook_cfg.get("label", "the Brook Bridge")), "id": "rb_bridge",
@@ -259,10 +153,6 @@ func _build_brook() -> void:
 func _build_drift() -> void:
 	if _current.is_empty():
 		return
-	_drift = Drift.new()
-	_drift.name = "RbDrift"
-	_drift.tex = _tex(String(_current.get("sprite", "")))
-	kit.world_art.add_child(_drift)
 	# a small pool of entries for the things going by near you (moved on the look), and one per place at the Wash
 	for i in FLOATER_ENTRIES:
 		var e := {
@@ -290,6 +180,7 @@ func _build_sun() -> void:
 	var g: Array = _sun_cfg.get("glow", [1.0, 0.86, 0.52])
 	_sun.glow = Color(float(g[0]), float(g[1]), float(g[2]))
 	kit.world_art.add_child(_sun)
+	_clay.set_stones(_stones)
 	for i in _stones.size():
 		var found: Dictionary = {}
 		for e in kit.interactables:
@@ -305,8 +196,9 @@ func now_ms() -> int:
 
 
 func update(delta: float) -> void:
-	if delta <= 0.0 or (_current.is_empty() and _brook_cfg.is_empty() and _sun_cfg.is_empty()):
+	if delta <= 0.0 or _clay == null:
 		return
+	_clay.see([kit.player, kit.companion] + kit.presence.drawn_nodes(), delta, ViewCull.visible_world_rect(kit.scenery, 0.0))
 	_acc += delta
 	if _acc >= LOOK_STEP:
 		_look(_acc)
@@ -320,8 +212,7 @@ func update(delta: float) -> void:
 		if at != Vector2.INF and kit.companion != null:
 			kit.companion.listen_toward(at, 0.85)
 	_draw_acc += delta
-	if _draw_acc >= DRAW_STEP:
-		_fleck_t += _draw_acc
+	if _clay.floats_on():
 		_redraw(_draw_acc)
 		_draw_acc = 0.0
 
@@ -704,73 +595,40 @@ func sun_state() -> Dictionary:
 
 
 # ------------------------------------------------------------------------------------------- drawing
-func _redraw(_dt: float) -> void:
+func _redraw(dt: float) -> void:
 	var now := now_ms()
-	if _brook != null:
-		var sd := _stick_draw(now)
-		var near := _near_view(_bridge) or not (sd[1] as Array).is_empty()
-		if near or not _brook.sticks.is_empty() or not _brook.tail.is_empty():
-			_brook.sticks = sd[0]
-			_brook.tail = sd[1]
-			_brook.flecks = _flecks() if _near_view(_bridge) else []
-			_brook.queue_redraw()
-	if _drift != null and _drift.tex != null:
-		var items: Array = []
-		var sway := float(_current.get("sway", 3.0))
-		for e in _live:
-			var f: Dictionary = e["f"]
-			var pos := RbRiver.floater_pos(f, now, _current)
-			if pos == Vector2.INF or not _near_view(pos):
-				continue
-			pos.y += RbRiver.sway(f, now, sway)
-			var kind := _kind(f)
-			var fr: Array = kind.get("frame", [0, 0, 32, 16])
-			var bob := sin(float(now) / 1000.0 * 2.1 + float(int(f["slot"]) % 7)) * 0.6
-			items.append({ "pos": pos + Vector2(0, bob), "frame": Rect2(float(fr[0]), float(fr[1]), float(fr[2]), float(fr[3])),
-				"lit": int(f["slot"]) == _near_catch })
-		for e in _washed:
-			var f2: Dictionary = e["f"]
-			var spot: Vector2 = _wash_spots[int(e["spot"])] if int(e["spot"]) < _wash_spots.size() else Vector2.ZERO
-			var k := clampf(float(now - int(f2["t_arr"])) / 4000.0, 0.0, 1.0)
-			var from := Vector2(float(_current.get("to_x", -60)), float(f2["lane"]))
-			var at := from.lerp(spot, k * k * (3.0 - 2.0 * k))
-			if not _near_view(at):
-				continue
-			var fr2: Array = _kind(f2).get("frame", [0, 0, 32, 16])
-			items.append({ "pos": at, "frame": Rect2(float(fr2[0]), float(fr2[1]), float(fr2[2]), float(fr2[3])),
-				"water": k < 1.0, "lit": int(e["spot"]) == _near_wash })
-		if not items.is_empty() or not _drift.items.is_empty():
-			_drift.items = items
-			_drift.queue_redraw()
+	var sd := _stick_draw(now)
+	_clay.sticks(sd[0] + sd[1])
+	var items: Array = []
+	var sway := float(_current.get("sway", 3.0))
+	for e in _live:
+		var f: Dictionary = e["f"]
+		var pos := RbRiver.floater_pos(f, now, _current)
+		if pos == Vector2.INF or not _near_view(pos):
+			continue
+		pos.y += RbRiver.sway(f, now, sway)
+		items.append({ "key": String(_kind(f).get("key", "")), "pos": pos, "water": true, "lit": int(f["slot"]) == _near_catch, "seed": int(f["slot"]) % 7 })
+	for e in _washed:
+		var f: Dictionary = e["f"]
+		var spot: Vector2 = _wash_spots[int(e["spot"])] if int(e["spot"]) < _wash_spots.size() else Vector2.ZERO
+		var k := clampf(float(now - int(f["t_arr"])) / 4000.0, 0.0, 1.0)
+		var from := Vector2(float(_current.get("to_x", -60)), float(f["lane"]))
+		var at := from.lerp(spot, k * k * (3.0 - 2.0 * k))
+		if _near_view(at):
+			items.append({ "key": String(_kind(f).get("key", "")), "pos": at, "water": k < 1.0, "lit": int(e["spot"]) == _near_wash, "seed": int(f["slot"]) % 7 })
+	_clay.float_by(items)
 	if _sun != null and _warm >= 0:
 		var stone: Vector2 = _stones[_warm]
-		if _near_view(stone):
-			_sun.t += DRAW_STEP
-			_sun.warm_at = stone
-			_sun.warmth = 1.0
-			var lz: Array = []
-			var places := [Vector2(3, 0), Vector2(13, -1), Vector2(8, 3), Vector2(18, 2)]
-			for i in mini(_out, places.size()):
-				lz.append({ "pos": (stone + places[i]).floor(), "face": -1.0 if i % 2 == 0 else 1.0, "phase": float(i) * 1.7 })
-			_sun.lizards = lz
-			_sun.queue_redraw()
-		elif _sun.warm_at != Vector2.INF:
-			_sun.warm_at = Vector2.INF
-			_sun.lizards = []
+		var near := _near_view(stone)
+		_clay.sun(_warm, _out if near else 0, dt)
+		if _sun.warm_at != (stone if near else Vector2.INF):
+			_sun.warm_at = stone if near else Vector2.INF
 			_sun.queue_redraw()
 
 
-## A few flecks of light running down the brook.
-func _flecks() -> Array:
-	var out: Array = []
-	if _brook == null or _brook.path.size() < 2:
-		return out
-	var L := RbRiver.length(_brook.path)
-	for i in 7:
-		var d := fposmod(_fleck_t * 16.0 + float(i) * L / 7.0, L)
-		var p := RbRiver.along(_brook.path, d)
-		out.append(p + Vector2(sin(float(i) * 2.3) * 2.0, 0))
-	return out
+## Everything that stands or floats here (tests).
+func clay() -> ClayThings:
+	return _clay
 
 
 # ------------------------------------------------------------------------------------------- the kit seam

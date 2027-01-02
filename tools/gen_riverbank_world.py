@@ -3,14 +3,14 @@
 
 The Riverbank's seed (server/priv/world_seeds/riverbank.json) was authored by hand long before the world kit, and
 everything it already had (the salamander hunt's rocks and goal, the stones and driftwood to pick up, the elder's
-secret, the companion's tuning, the portal) is kept exactly as it is. This script owns only what LIVING BY THE RIVER
-adds (docs/worlds/riverbank.md): the river's own items, the sunning stones (props and seats), the art block naming
-their sprite, and the `riverbank` block the world director (scripts/presentation/mechanics/worlds/riverbank.gd) and
+secret, the companion's tuning, the portal) is kept exactly as it is. This script owns what LIVING BY THE RIVER
+adds (docs/worlds/riverbank.md): the river's own items, the sunning stones (props and seats), and the `riverbank` block the world director (scripts/presentation/mechanics/worlds/riverbank.gd) and
 server hook (server/lib/server/worlds/riverbank.ex) read. It reads the seed, replaces those keys, and writes the seed
 and the fixture (gates-of-elyra/tests/world_fixtures/riverbank.json) identically. Run it again any time: the result is
-the same.
+the same. It also owns HOW IT LOOKS: modelling clay (the art block, the light, what's solid and how near the camera is).
 
-Then bake the art that reads the brook's path from the seed:  python3 gates-of-elyra/tools/gen_riverbank.py
+The clay's pictures are made from the seed this writes: tools/riverbank_look/ in the Godot project (plan.py, bake.py,
+pack.py). Move a tree, a rock, the brook or the path and they must be baked again.
 
 Run from anywhere:  python3 tools/gen_riverbank_world.py
 """
@@ -36,7 +36,9 @@ def waterline(x):
 with open(SEED) as f:
     seed = json.load(f)
 
-OWNED = ["_living_comment", "items", "props", "seats", "sit_lines", "art", "riverbank"]
+OWNED = ["_living_comment", "items", "props", "seats", "sit_lines", "art", "riverbank", "_look_comment", "camera_zoom",
+         "atmosphere", "fences", "collision",
+         "no_tufts"]
 for k in OWNED:
     seed.pop(k, None)
 
@@ -59,35 +61,27 @@ for i in range(10):
     x = -128 + i * 21
     WASH.append([x, round(waterline(x) - 7)])
 
-# frames in rb_drift.png: 32 x 16 cells, in this order (gen_riverbank.py draws them)
-DRIFT_ORDER = ["foam", "leaf", "ducks", "dragonfly", "lily", "branch", "apple", "feather", "float"]
-
-
-def frame(key):
-    return [DRIFT_ORDER.index(key) * 32, 0, 32, 16]
-
-
 KINDS = [
-    {"key": "foam", "weight": 14, "label": "a raft of foam", "frame": frame("foam"),
+    {"key": "foam", "weight": 14, "label": "a raft of foam",
      "lore": "A raft of foam from the weir upstream, turning slowly as it goes."},
-    {"key": "leaf", "weight": 14, "label": "a yellow leaf", "frame": frame("leaf"),
+    {"key": "leaf", "weight": 14, "label": "a yellow leaf",
      "lore": "One leaf from a long way up the river, riding the current like a little boat."},
-    {"key": "ducks", "weight": 8, "label": "a duck and her ducklings", "frame": frame("ducks"), "watch": True,
+    {"key": "ducks", "weight": 8, "label": "a duck and her ducklings", "watch": True,
      "lore": "A brown duck letting the current do the work, her ducklings strung out behind her in a line."},
-    {"key": "dragonfly", "weight": 8, "label": "a twig with a dragonfly on it", "frame": frame("dragonfly"),
+    {"key": "dragonfly", "weight": 8, "label": "a twig with a dragonfly on it",
      "lore": "A blue dragonfly riding a twig down the river, as if it had paid for the trip."},
-    {"key": "lily", "weight": 6, "label": "a lily pad with a frog on it", "frame": frame("lily"), "watch": True,
+    {"key": "lily", "weight": 6, "label": "a lily pad with a frog on it", "watch": True,
      "lore": "A frog sitting on a lily pad that has come loose, going wherever the river goes."},
-    {"key": "branch", "weight": 18, "label": "a branch, bobbing", "frame": frame("branch"), "item": "driftwood",
+    {"key": "branch", "weight": 18, "label": "a branch, bobbing", "item": "driftwood",
      "item_name": "a piece of driftwood",
      "lore": "A branch the river has been carrying a while, smooth and pale already. Good driftwood."},
-    {"key": "apple", "weight": 12, "label": "a windfall apple", "frame": frame("apple"), "item": "rb_windfall_apple",
+    {"key": "apple", "weight": 12, "label": "a windfall apple", "item": "rb_windfall_apple",
      "item_name": "a windfall apple",
      "lore": "An apple from an orchard somewhere upstream, bobbing red in the water."},
-    {"key": "feather", "weight": 10, "label": "a heron's grey feather", "frame": frame("feather"),
+    {"key": "feather", "weight": 10, "label": "a heron's grey feather",
      "item": "rb_heron_feather", "item_name": "a heron's feather",
      "lore": "A long grey feather, so light it barely touches the water."},
-    {"key": "float", "weight": 10, "label": "a lost red float", "frame": frame("float"), "item": "rb_red_float",
+    {"key": "float", "weight": 10, "label": "a lost red float", "item": "rb_red_float",
      "item_name": "a red float",
      "lore": "An angler's red-topped float, its line long gone. Somebody upstream lost this."},
 ]
@@ -95,7 +89,6 @@ KINDS = [
 CURRENT = {
     "period_s": 40, "salt": 31, "from_x": 2720, "to_x": -60, "lanes": [44, 104], "speed": [10.0, 14.0],
     "reach": 28, "slack": 24, "sway": 3.0, "notice": [170, 380], "visit_bond": 0.45,
-    "sprite": SPRITES + "rb_drift.png",
     "kinds": KINDS,
     "wash": {"spots": WASH, "life_s": 360, "reach": 30},
     "gift": {"coins": 3},
@@ -135,8 +128,6 @@ TAIL = [RACE_PATH[-1], [770, 60], [600, 66], [420, 70]]
 BROOK_SPEC = {
     "path": BROOK, "race": RACE_PATH, "length": round(plen(RACE_PATH), 1), "tail": TAIL, "tail_speed": 12.0,
     "bridge": BRIDGE, "reach": 22, "speed": 20.0, "window_s": 6.0,
-    "sprite": SPRITES + "rb_brook.png", "sprite_at": [770, -236],
-    "bridge_sprite": SPRITES + "rb_bridge.png", "bridge_front": SPRITES + "rb_bridge_front.png", "bridge_at": [773, -60],
     "watch": [800, 14],
     "label": "the Brook Bridge",
     "lore": "A plank bridge over the brook, its rails worn smooth by elbows. Drop a stick off the upstream side and look over "
@@ -174,7 +165,7 @@ SEATS = []
 for i, (x, y) in enumerate(STONES):
     PROPS.append({"id": "rb_sun_stone_%d" % i, "type": "rb_sun_stone", "position": [x, y], "color": [1.0, 1.0, 1.0],
                   "label": "a sunning stone", "tags": ["stone", "warm"], "interactive": True,
-                  "lore": SUN["lines"]["cold_lore"]})
+                  "lore": SUN["lines"]["cold_lore"], "solid": True, "collision_rect": [x - 29, y - 7, 58, 12]})
     SEATS.append({"id": "rb_sun_seat_%d" % i, "at": [x - 12, y - 1], "face": [0, 1], "off": [x - 12, y - 14],
                   "pose_lift": -3})
 SUN["seats"] = [s["id"] for s in SEATS]
@@ -182,7 +173,33 @@ SUN["seats"] = [s["id"] for s in SEATS]
 SIT_LINES = ["You sit on the warm stone and watch the river go by.",
              "You sit a while. The river doesn't stop for anyone, and that's restful."]
 
-ART = {"entities": {"props": {"extra_types": ["rb_sun_stone"]}}}
+# ── HOW IT LOOKS: modelling clay, photographed a picture at a time ─────────────────────────────────────────────────
+CLAY = SPRITES + "clay/"
+GATE = json.load(open(os.path.join(ROOT, "gates-of-elyra", "data", "rb_clay.json")))["gate"]      # (its picture's own foot)
+UNSEEN = ["rock", "rb_sun_stone", "elder_salamander"]      # ClayThings stands these up
+ART = {
+    "actor_look": {"clay": True},
+    "daycycle": {"enabled": False},
+    "entities": {
+        "ground": {"render": "clay", "tiles": CLAY, "index": "res://data/rb_clay.json"},
+        "portal": {"render": "sprite", "frame": CLAY + "gate@3x.png", "swirl": CLAY + "gate_swirl@3x.png", "frames": 8,
+                   "fps": 6.0, "anchor_y": GATE["anchor"], "opening": [0, -30, 16, 22], "motes": 0, "halo": False, "glide": False},
+        "understory": {"render": "sprite", "types": [], "density": 0, "tufts": CLAY + "tuft_%s%s@3x.png"},
+        "ambient_life": {
+            "butterflies": {"count": 7, "picture": CLAY + "butterfly@3x.png",
+                            "colors": [[1.0, 0.80, 0.26], [0.96, 0.56, 0.66], [0.56, 0.74, 1.0], [1.0, 0.62, 0.34]]},
+            "fireflies": {"count": 0}, "clouds": {"count": 0}, "leaves": {"rate": 0}},
+        "tree": {"render": "sprite", "variants": [{"picture": p} for p in
+                                                  ("round_0", "pine_0", "round_1", "round_3", "round_2", "pine_1")]},
+        "props": {"extra_types": ["rb_sun_stone"], "unseen": UNSEEN},
+    },
+}
+ATMOSPHERE = {"day_tint": [1.0, 1.0, 1.0], "vignette": {"strength": 0.0, "color": [0.05, 0.06, 0.1]},
+              "wind": {"strength": 1.2, "speed": 0.7}, "pollen": {"amount": 0}, "region_tint_alpha": 0.0,
+              "grass": {"max": 0}, "sparkles": {"count": 0}}
+COLLISION = {"tree_radius": 7, "great_tree_radius": 16, "rock_radius": 11, "pond_blocks": False, "body_radius": 6, "margin": 2}
+# the bridge's rails
+FENCES = [{"from": [BRIDGE[0] - 30, BRIDGE[1] + dy], "to": [BRIDGE[0] + 30, BRIDGE[1] + dy], "thickness": 4} for dy in (-20, 20)]
 
 seed["_living_comment"] = (
     "LIVING BY THE RIVER (docs/worlds/riverbank.md; written by tools/gen_riverbank_world.py, which keeps everything "
@@ -194,6 +211,14 @@ seed["props"] = PROPS
 seed["seats"] = SEATS
 seed["sit_lines"] = SIT_LINES
 seed["art"] = ART
+seed["_look_comment"] = (
+    "HOW IT LOOKS: modelling clay, stop-motion (docs/world-mediums-design.md; written by tools/gen_riverbank_world.py, baked "
+    "by gates-of-elyra/tools/riverbank_look). The camera is a little nearer than elsewhere.")
+seed["camera_zoom"] = 1.4
+seed["atmosphere"] = ATMOSPHERE
+seed["collision"] = COLLISION
+seed["fences"] = FENCES
+seed["no_tufts"] = [[round(x), round(y)] for x, y in BROOK]      # nothing for the shears grows in the brook
 seed["riverbank"] = {"current": CURRENT, "brook": BROOK_SPEC, "sun": SUN}
 
 text = json.dumps(seed, indent="\t", ensure_ascii=False) + "\n"

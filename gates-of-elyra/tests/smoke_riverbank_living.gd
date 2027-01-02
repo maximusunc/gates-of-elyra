@@ -83,9 +83,11 @@ func _kit_checks() -> void:
 	_check(picks.size() == 11, "the stones and driftwood still lie by the water (%d)" % picks.size())
 	_check(_world._hunt_dir._goal_active and _world._hunt_dir._rocks.size() == 24, "the salamander hunt is laid out as before")
 	_check(PlayerView.seats.index_of("rb_sun_seat_0") >= 0 and PlayerView.seats.index_of("rb_sun_seat_4") >= 0, "the sunning stones are seats")
-	_check(rb._brook != null and rb._brook.brook_tex != null and rb._brook.bridge_tex != null, "the brook and the bridge are drawn")
-	_check(rb._front != null and rb._front.get_parent() == _world._scenery, "the bridge's downstream rail stands in the scenery")
-	_check(rb._drift != null and rb._drift.tex != null and rb._sun != null, "the current and the warm stone have their drawing")
+	var g: Node2D = _world._world_art.clay_ground()
+	_check(g != null and g.get_node_or_null("River") != null and g.get_node_or_null("Brook") != null and g.get_node_or_null("deck") != null, "the land, the river, the brook and the bridge's planks are clay")
+	_check(_world._scenery.get_node_or_null("rail_front") != null and _world._scenery.get_node_or_null("rail_back") != null, "the bridge's rails stand in the scenery")
+	_check(rb.clay() != null and rb._sun != null, "the current and the warm stone have their drawing")
+	_clay_checks(rb, g)
 	_check(not _spec.has("hangout"), "none of the kit's furniture")
 
 
@@ -116,7 +118,7 @@ func _current_checks() -> void:
 	_tick(rb, 0.3)
 	_check(rb.near_catch() == slot, "in reach of it as it passes")
 	_check(rb.place_action().get("verb", "") == "Catch", "Use says Catch")
-	_check(not rb._drift.items.is_empty(), "it's drawn on the water")
+	_check(not rb.clay().afloat().is_empty(), "it's drawn on the water")
 	_sent.clear()
 	rb.place_use()
 	_check(_sent.size() == 1 and _sent[0][0] == "catch" and int(_sent[0][1]["slot"]) == slot, "the hook is asked for that one")
@@ -181,7 +183,7 @@ func _stick_checks() -> void:
 	_net._dispatch("w:stick", { "by": "friend", "name": "Pale Heron", "at": now + 1500, "seed": 202 })
 	_check(rb.sticks().size() == 2, "two sticks in the brook")
 	_tick(rb, 1.0)
-	_check(rb._brook.sticks.size() == 2, "both drawn, going down")
+	_check(_laid(rb, "stick_") == 2, "both drawn, going down")
 	var named := false
 	for _k in 30:
 		_tick(rb, 0.5)
@@ -191,8 +193,61 @@ func _stick_checks() -> void:
 			break
 	_check(named, "the first out from under the bridge is named: %s" % _world._hint.text)
 	_tick(rb, 2.0)
-	_check(not rb._brook.tail.is_empty(), "and the river takes them on")
+	_check(_laid(rb, "stick_") > 0, "and the river takes them on")
 	rb.time_offset_ms = _base
+
+
+## How many pictures of a kind lie on the brook and the river just now.
+func _laid(rb, kind: String) -> int:
+	var n := 0
+	for s in _world._world_art.clay_ground().get_children():
+		if s is Sprite2D and s.visible and s.texture != null:
+			for k in ["mine", "theirs"]:
+				n += 1 if s.texture == _world._world_art.clay_ground().picture(kind + k) else 0
+	return n
+
+
+## Everything here is modelling clay, and what can be turned over, picked up or cut down is ready to be.
+func _clay_checks(rb, g: Node2D) -> void:
+	_check(String(_world._player.get_meta("redrawn_in", "")) == "clay" and String(_world._companion.get_meta("redrawn_in", "")) == "clay", "the two of you are clay")
+	var img: Image = (g.material_for("river").get_shader_parameter("bends") as Texture2D).get_image()
+	var far := 0.0
+	var off := func(x: float) -> float: return g.bank(x) - 30.0
+	for x in range(0, 2500, 90):                 # where the ropes begin is where the water really begins
+		var y := 40
+		while y > 0 and img.get_pixel(int((x + 200) / 4.0), y).g > 0.5:
+			y -= 1
+		far = maxf(far, absf(21.0 + y * 2.0 - 30.0 - off.call(x)))
+	_check(far < 8.0, "the river's ropes start where the water does (%.1f px out at most)" % far)
+	var trees := 0
+	for n in _world._scenery.get_children():
+		trees += 1 if "picture" in n and "tex_scale" in n and n.tex is AtlasTexture and n.tex_scale < 0.34 else 0
+	_check(trees == WorldData.load_json("res://tests/world_fixtures/riverbank.json")["trees"].size(), "every tree is clay (%d)" % trees)
+	var rocks: Array = _world._hunt_dir._rocks
+	var hunt = _world._hunt_dir._hunt
+	_check(rb.clay()._rocks.size() == rocks.size(), "and every rock of the hunt")
+	for want in ["salamander", "decoy", "empty"]:
+		for i in rocks.size():
+			if hunt.content_kind(int(rocks[i]["hunt_index"])) == want:
+				var was: Texture2D = rb.clay().rock_state(i)["picture"]
+				_world._world_art.reveal_rock(int(rocks[i]["render_index"]), want, false, hunt.decoy_label(int(rocks[i]["hunt_index"])))
+				for _k in 8:
+					rb.clay()._next_picture()
+				var now: Dictionary = rb.clay().rock_state(i)
+				_check(now["over"] and now["picture"] != was and (now["find"] != null) == (want != "empty"), "turned over, one hides: %s" % want)
+				break
+	var before: int = _solid_at(WorldData.to_vec2(_spec["rocks"][3]))
+	_world.rocks_over([3])
+	_check(before == 1 and _solid_at(WorldData.to_vec2(_spec["rocks"][3])) == 0 and _solid_at(WorldData.to_vec2(_spec["rocks"][3]) + Solids.ROCK_OVER) == 1, "a rock is in the way where it lies, before and after")
+	rb.clay()._look_round()
+	for view in _world._scenery.get_children():
+		if String(view.name).begins_with("Pickup_"):
+			_check(not view._worn.is_empty(), "what you can pick up is clay")
+			break
+
+
+func _solid_at(p: Vector2) -> int:
+	return _world._player._solids.filter(func(s: Dictionary) -> bool: return s.has("center") and (s["center"] as Vector2).distance_to(p) < 1.0).size()
 
 
 func _sun_checks() -> void:
@@ -219,7 +274,7 @@ func _sun_checks() -> void:
 	_check(int(rb.sun_state()["out"]) >= 1, "keep still and they come back")
 	_tick(rb, 8.0)
 	_check(int(rb.sun_state()["out"]) == int(st["count"]), "all of them, one by one")
-	_check(not rb._sun.lizards.is_empty() and rb._sun.warm_at != Vector2.INF, "drawn sunning in the warm light")
+	_check(not rb.clay().lizards().is_empty() and rb._sun.warm_at != Vector2.INF, "drawn sunning in the warm light")
 	_world._player.stand_up()
 	rb.time_offset_ms = _base
 
@@ -246,6 +301,7 @@ func _tick(rb, secs: float) -> void:
 	var n := int(ceil(secs / 0.05))
 	for _k in n:
 		rb.time_offset_ms += 50
+		rb.clay()._floats = -1                 # (our clock, not the pictures' own)
 		rb.update(0.05)
 
 

@@ -35,6 +35,7 @@ var _frame_tint := Color(1, 1, 1)
 var _tex_scale := 1.0             # world px a texel ("@3x" art is drawn at a third)
 var _bare := false                 # its stones are drawn by something else (the Vale's): only the sparks are ours
 var _soft_light := true           # false ("halo": false): no soft halo, hot heart or square sparks; its light is drawn into the art
+var _glides := true               # false ("glide": false): a picture at a time, as clay moves
 var _front: DrawProxy = null       # its frame, when that is lit by something its light isn't (light_frame)
 var _time := 0.0
 var _phase := 0.0
@@ -62,6 +63,7 @@ func setup(p_kind: String, p_color: Color, style: ArtStyle) -> void:
 		_frame_tint = WorldData.to_color(cfg["frame_tint"])
 	_tex_scale = HiArt.scale_of(String(cfg.get("frame", "")))
 	_soft_light = bool(cfg.get("halo", true))
+	_glides = bool(cfg.get("glide", true))
 	_bare = bool(cfg.get("bare", false))
 	# Ohmstead: a doorway drawn as linework, like everything else there (the art block's portal "wire": the
 	# wire_actor shader's colours and knobs). The stone ring and its swirl become outlines of light.
@@ -165,7 +167,7 @@ func _draw() -> void:
 		# cross-fade each frame into the next, so even a slow turn glides instead of ticking
 		var tf := _time * _fps + _phase
 		var f := int(floorf(tf)) % _frames
-		var blend := tf - floorf(tf)
+		var blend := tf - floorf(tf) if _glides else 0.0
 		var dest := Rect2(top_left, sz)
 		draw_texture_rect_region(_swirl_tex, dest, Rect2(Vector2(f * tz.x, 0), tz), Color(c.r, c.g, c.b, 1.0))
 		var f2 := (f + 1) % _frames
