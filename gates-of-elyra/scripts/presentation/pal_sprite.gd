@@ -107,6 +107,19 @@ static func draw(ci: CanvasItem, tex: Texture2D, params: Dictionary, cfg: Dictio
 		col = cols + int((t + phase) * float(cfg.get("idle_fps", 5.0))) % idle_cols
 	if pose.is_empty() and clock != null and not StrideClock.flight(cfg).is_empty():
 		offset.y += clock.height(cfg, moving and clock.in_air(cfg), t)   # a bird taking off, or landing
+	if ci.has_meta("redrawn_in"):   # (made of clay: a new pose 12 times a second)
+		var held := StopMotion.hold(ci, [tex, cfg, col, row, flip, bounce, squash, tilt])
+		tex = held[0]
+		cfg = held[1]
+		col = held[2]
+		row = held[3]
+		flip = held[4]
+		bounce = held[5]
+		squash = held[6]
+		tilt = held[7]
+		frame = cfg.get("frame", [32, 32])
+		fw = int(frame[0])
+		fh = int(frame[1])
 	if lit != null:
 		(lit as LitFigure).pose_animal(col, row, flip, offset + Vector2(0.0, bounce), squash)
 		return

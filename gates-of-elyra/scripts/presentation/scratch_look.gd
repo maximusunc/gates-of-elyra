@@ -74,7 +74,7 @@ static func redrawn(ci: CanvasItem, tex: Texture2D, cfg: Dictionary, col := 0) -
 	var medium := "brick" if bricks else String(ci.get_meta("redrawn_in"))
 	if medium == "pillow":      # nothing to redraw: an animal has a sheet of its own sewn ready, a person's is made from their model
 		return [] if cfg.has("plan") else PillowPals.sheet(tex, cfg)
-	if medium == "glow":
+	if medium == "glow" or medium == "clay":      # (the same: what colour each dot of them is and which way it faces; the ground's own shader lights them)
 		return [] if cfg.has("plan") else GlowPals.sheet(tex, cfg)
 	var key := "%s:%d" % [medium, tex.get_instance_id()]
 	var e: Entry = _entries.get(key)

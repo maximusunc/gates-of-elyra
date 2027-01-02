@@ -313,6 +313,8 @@ func _redraw_if_pose_changed() -> void:
 	_was_moving = moving
 	if _avatar_layers.is_empty():
 		return   # nothing to draw yet (the sheet is still being built): a redraw comes when it's ready
+	if not _shown.is_empty() and StopMotion.posed(self):
+		return   # (made of clay: they hold this pose for the rest of the picture)
 	var shown := SpriteActor.pick(_pose(), _avatar_layers[0]["cfg"])
 	if shown != _shown or _seat != _shown_seat:
 		_shown = shown

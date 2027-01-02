@@ -53,6 +53,7 @@ var _grit: GritGround = null     # a pastel-on-sandpaper world's floor (Hollowso
 var _paint: PaintGround = null    # a painted world's floor, paths and water (the Vale)
 var _thread: ThreadGround = null # an embroidered world's floor and hedges (the Maze)
 var _paper: PaperGround = null    # a cut-paper world's floor, and the light everything there stands in (Lanternfold)
+var _clay: ClayGround = null      # a world of modelling clay: its ground, its rope river and its brook (the Riverbank)
 var _oil: OilGround = null        # a world painted in oils: its sky, its land, and every stroke that moves over them
 var _aglow: GlowGround = null     # a world always aglow: its moss, and the one light everything there is seen by
 var _pillow: PillowGround = null  # a pillow world's duvet, and the warm light everything there stands in (Dozewood)
@@ -631,6 +632,10 @@ func pillow_ground() -> PillowGround:
 	return _pillow
 
 
+func clay_ground() -> ClayGround:
+	return _clay
+
+
 func oil_ground() -> OilGround:
 	return _oil
 
@@ -886,6 +891,9 @@ func _build_pixel_ground(data: Dictionary) -> void:
 	if _aglow != null:
 		_aglow.queue_free()
 		_aglow = null
+	if _clay != null:
+		_clay.queue_free()
+		_clay = null
 	if _oil != null:
 		_oil.queue_free()
 		_oil = null
@@ -942,6 +950,12 @@ func _build_pixel_ground(data: Dictionary) -> void:
 		_aglow.name = "GlowGround"
 		add_child(_aglow)
 		_aglow.build(_bounds, data, _paths.map(func(q: Dictionary) -> Array: return Array(q["pts"])))
+		return
+	if ClayGround.wanted(_style):
+		_clay = ClayGround.new()
+		_clay.name = "ClayGround"
+		add_child(_clay)
+		_clay.build(_bounds, _style)
 		return
 	if PillowGround.wanted(_style):
 		_pillow = PillowGround.new()
@@ -1390,7 +1404,7 @@ func _scatter_grass() -> void:
 	_grass.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 0xC0FFEE
-	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _stone != null:
+	if _soft or _grass_max <= 0 or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _clay != null or _stone != null:
 		return  # a soft world has no blades of grass (nor a faceted one)
 	var count := int(clampf(_bounds.size.x * _bounds.size.y / 26000.0, 40, _grass_max))
 	var base := _style.color("grass")
@@ -1725,7 +1739,7 @@ func _draw() -> void:
 	# ground: a soft vertical palette gradient, with the dapple noise laid over it. Drawn whole
 	# (clipping the full-bounds textures would seam), and it's a fixed cost regardless of size.
 	# (With the pixel ground, the GroundLayer child draws the floor, the paths and the shores instead.)
-	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _paper == null and _pillow == null and _aglow == null and _oil == null and _stone == null:
+	if _ground == null and _sky_layer == null and _grid == null and _plaza == null and _facet == null and _scratch == null and _ink == null and _wood == null and _glass == null and _wash == null and _grit == null and _thread == null and _paint == null and _paper == null and _pillow == null and _aglow == null and _oil == null and _clay == null and _stone == null:
 		if _ground_grad != null:
 			draw_texture_rect(_ground_grad, _bounds, false, Color(1, 1, 1, 1))
 		else:
@@ -1734,7 +1748,7 @@ func _draw() -> void:
 			draw_texture_rect(_ground_noise, _bounds, false, Color(1, 1, 1, 1))
 
 	# per-region mood wash, so each named area feels distinct underfoot
-	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _stone != null else _region_tints):  # (these grounds tint themselves)
+	for rt in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _clay != null or _stone != null else _region_tints):  # (these grounds tint themselves)
 		if cull and not vis.intersects(rt["rect"]):
 			continue
 		var c: Color = rt["color"]
@@ -1778,7 +1792,7 @@ func _draw() -> void:
 	# worn paths (or, on a glowing world, luminous veins of moss with a breathing thread of light),
 	# following their curves. On the pixel ground a dirt trail is part of the floor shader instead.
 	for p in _paths:
-		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _stone != null:
+		if (_ground != null and not p["glow"]) or _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _clay != null or _stone != null:
 			continue   # (the pixel, faceted and stone grounds draw their own trails)
 		if cull and not vis.intersects((p["box"] as Rect2).grow(8.0)):
 			continue
@@ -1831,7 +1845,7 @@ func _draw() -> void:
 	# ripples. Both keep a lighter rim where the bank meets the water — all the water first, then
 	# the (pre-baked, see render_world) shores, so overlapping ponds join without a seam.
 	var shown: Array = []  # the ponds on screen, whose shores the rim pass then draws
-	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null else _ponds):   # (a faceted or scratched ground draws its own water)
+	for pond in ([] if _facet != null or _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _clay != null else _ponds):   # (a faceted or scratched ground draws its own water)
 		var center: Vector2 = pond["center"]
 		var radius: float = pond["radius"]
 		var rmax := radius * 1.25  # the organic bank can bulge past the nominal radius
@@ -2354,7 +2368,7 @@ func _draw_form_highlight(p: Vector2) -> void:
 ## y-sorted Scenery layer as a PortalView, so you can walk behind it. The Gateway's light drifts
 ## through the hues in step with its PortalView (same clock source: both start with the scene).
 func _draw_portal_ground(p: Vector2, color: Color, kind: String) -> void:
-	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null:
+	if _scratch != null or _ink != null or _wood != null or _glass != null or _wash != null or _grit != null or _thread != null or _paint != null or _paper != null or _pillow != null or _aglow != null or _oil != null or _clay != null:
 		return   # (the doorway's light there is scratched round it, and the dark's own)
 	var c := PortalView.tint_at(kind, color, _time)
 	var breathe := 0.5 + 0.5 * sin(_time * 1.6 + _phase_for(p))
