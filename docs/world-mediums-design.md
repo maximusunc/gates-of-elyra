@@ -32,7 +32,7 @@
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | an ant's eye, in live 3D | you're the size of one |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
-| The Riverbank | modelling clay, or a mosaic of river stones (two samples made, not decided; see below) | everything there is made of the river: its clay, or its stones |
+| The Riverbank | modelling clay, filmed in stop-motion (chosen 2027-01-02; see below) | everything there is made of the river's own clay |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
 | Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
@@ -86,7 +86,7 @@ are bigger, as in every redrawn world. Thimblewick closed the page at 301.
 - **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
 - **Open:** how it holds up with a crowd on a phone.
 
-## The Riverbank: two samples (2027-01-02, NOT decided; nothing in the world is changed)
+## The Riverbank in modelling clay (CHOSEN from two samples, 2027-01-02; nothing in the world is changed yet)
 
 Both show the Brook Bridge, to the world's own layout, with the game's own player and fox. Pictures (the renders, brightened a little) in `docs/worlds/shots/riverbank/`;
 made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` and `tools/oilpaint/scene.py`).
@@ -97,6 +97,11 @@ made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` 
 - **River stones** (`stones_sample.jpg`, `stones_sample_close.jpg`): everything is laid in pebbles, speckled, banded and veined. Dry ones
   are pale; wet ones are deep and shiny, so the river is where the mosaic is wet, and you leave a wet trail when you come out of it. The
   risks: a busy floor (small finds on the ground must still be easy to see), and things that move being harder to make out of stones.
+
+**How it moves** (`clay_moving.mp4`, made by `tools/riverbank_look/film.py`): like stop-motion. You and your companion get a new pose 12 times
+a second, a touch squashed by the maker's hands each time; the river, the leaves and the ducks move 6 times a second. The river's ropes are
+carried along with their marbling, the two-coloured twists showing best how it runs. Footprints stay in the clay. The ground's colours were
+calmed after the sample, which looked a little like camouflage.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 

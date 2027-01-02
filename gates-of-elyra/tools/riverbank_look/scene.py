@@ -5,11 +5,11 @@ import sys,os; MODE=sys.argv.pop(5); HERE=os.path.dirname(os.path.abspath(__file
 from base import *
 import base as B, importlib.util
 q_=importlib.util.spec_from_file_location('oil',HERE+'/../oilpaint/scene.py'); O=importlib.util.module_from_spec(q_); q_.loader.exec_module(O)
-CLAY=MODE=='clay'; W0=json.load(open(REPO+'server/priv/world_seeds/riverbank.json')); BR=W0['riverbank']['brook']['path']; rng.seed(3); thing,tag=O.thing,O.tag
+FILM=MODE=='film'; CLAY=MODE in('clay','film'); W0=json.load(open(REPO+'server/priv/world_seeds/riverbank.json')); BR=W0['riverbank']['brook']['path']; rng.seed(3); thing,tag=O.thing,O.tag
 # ---- clay: marbled, never quite smooth, with the maker's fingerprints in it
-CL={}
-def clay(c,c2=None,marb=.30,pr=1.,score=0,gloss=.42,pad=False,small=1.):
-    k=(c,c2,marb,pr,score,gloss,pad,small)
+CL={}; DRIFT=[]; TM=[0.]; BF={}
+def clay(c,c2=None,marb=.30,pr=1.,score=0,gloss=.42,pad=False,small=1.,flow=None):
+    k=(c,c2,marb,pr,score,gloss,pad,small,flow)
     if k in CL: return CL[k]
     m=bpy.data.materials.new('clay'); CL[k]=m; m.use_nodes=True; t=m.node_tree; L=t.links.new; p=t.nodes['Principled BSDF']
     def N(ty,**kw):
@@ -26,6 +26,7 @@ def clay(c,c2=None,marb=.30,pr=1.,score=0,gloss=.42,pad=False,small=1.):
     def noise(sc,det=3,vec=None): n=N('TexNoise',Scale=sc,Detail=det); L(vec or pos,n.inputs['Vector']); return n.outputs[0]
     def ramp(v,a,b): n=N('MapRange',interpolation_type='SMOOTHSTEP'); L(v,n.inputs[0]); n.inputs[1].default_value=a; n.inputs[2].default_value=b; return n.outputs[0]
     pos=t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+    if flow is not None: DRIFT.append((flow,N('VectorMath',operation='ADD'))); L(pos,DRIFT[-1][1].inputs[0]); pos=DRIFT[-1][1].outputs[0]      # the clay is carried along, its marbling and prints with it
     if pad: a=N('Attribute'); a.attribute_name='col'; base=a.outputs['Color']
     else: a=N('RGB'); a.outputs[0].default_value=lin(c); base=a.outputs[0]
     st=N('Mapping'); st.inputs['Scale'].default_value=(1,2.6,2.2); st.inputs['Rotation'].default_value=(.3,.2,.5); L(pos,st.inputs[0])
@@ -93,7 +94,7 @@ def mat(c,**k): return clay(c,**k) if CLAY else stone(c,polish=.35)
 O_flat=O.flat; O.flat=lambda c,rough=.9,vary=.12: clay(c,small=.42,marb=.16,pr=1.1,score={'7a3f22':7,'f08734':0}.get(c,0),gloss=.46) if CLAY else stone(c,polish=.8,grain=.6)
 # ---- pads: a bit of clay put down and smeared with a thumb
 PADS=[]
-def pad(c,n,d,l,w,col,th=.06,lip=.05): PADS.append((tuple(c),tuple(n),tuple(d),l,w,*hexf(col)*rng.uniform(.88,1.12),th,lip,rng.random()*99))
+def pad(c,n,d,l,w,col,th=.06,lip=.05): PADS.append((tuple(c),tuple(n),tuple(d),l,w,*hexf(col)*rng.uniform(.94,1.06),th,lip,rng.random()*99))
 def pads():
     if not PADS: return
     A=np.array(PADS); PADS.clear(); return A
@@ -108,7 +109,7 @@ def lay():
     F=[(0,1+i,1+(i+1)%S) for i in range(S)]+[(1+j*S+i,1+(j+1)*S+i,1+(j+1)*S+(i+1)%S,1+j*S+(i+1)%S) for j in range(len(RR)-1) for i in range(S)]; T=np.array([f for f in F if len(f)==3]); Q=np.array([f for f in F if len(f)==4]); off=(np.arange(m)*k)[:,None,None]
     t_=(T[None]+off).reshape(-1,3); q_=(Q[None]+off).reshape(-1,4); me=bpy.data.meshes.new('pads'); me.vertices.add(m*k); me.vertices.foreach_set('co',P.astype('f').ravel()); lo=np.r_[t_.ravel(),q_.ravel()]; me.loops.add(len(lo)); me.loops.foreach_set('vertex_index',lo.astype('i')); me.polygons.add(len(t_)+len(q_)); me.polygons.foreach_set('loop_start',np.r_[np.arange(len(t_))*3,len(t_)*3+np.arange(len(q_))*4].astype('i')); me.update(calc_edges=True); me.shade_smooth()
     me.attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(np.c_[q[:,2:5],np.ones(m)],k,0).astype('f').ravel()); me.attributes.new('lp','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.stack([u*l[:,None]+.55*l[:,None],v*w[:,None],0*u],-1).astype('f').ravel())
-    me.materials.append(clay('888888',pad=True,marb=.10) if CLAY else soft('888888',attr=True,sheen=0,vary=.03)); link(bpy.data.objects.new('pads',me)); tag()
+    me.materials.append(clay('888888',pad=True,marb=.05) if CLAY else soft('888888',attr=True,sheen=0,vary=.03)); link(bpy.data.objects.new('pads',me)); tag()
 Z=Vector((0,0,1)); ndir=lambda a:Vector((math.cos(a),math.sin(a),0))
 # ---- where things are
 bank=lambda x:31+4*math.sin(x*.021)+2.5*math.sin(x*.053+1)
@@ -167,12 +168,12 @@ def ground():
     if STONES: thing('grass',-9999); stone_floor(); tag(); return
     thing('grass',-9999); x0,x1=VC.x-12,VC.x+12; g=lambda y,z:at(795,y,z).y
     mesh([(x0,g(-420,0),-.03),(x1,g(-420,0),-.03)]+[tuple(at(795+(x1-x0)*PX*(t/60-.5),bank(795+(x1-x0)*PX*(t/60-.5))-1,-.03)) for t in range(60,-1,-1)],[tuple(range(63))],mat('5f8f3a'),False); tag()
-    G=('6fa03c','86b447','5a8f3e','97bd4c','6fa03c','4f8442'); S_=('d9b57c','c99f66','e6c88f'); T_=('b98553','c99663','a87245','d2a673')
+    G=('699c40','72a441','7aac43','82b245','8ab848','75a642'); S_=('d9b781','d3b079','dfbf8b'); T_=('b98757','bf8e5d','b38051','c4945f')
     thing('grass',-9998); n=0
     while n<(3000 if CLAY else 5200):
         x,y=rng.uniform(430,1160),rng.uniform(-300,34); k=abs(y-trail(x)); bk=bank(x)-y
         if abs(x-brook(y))<21 or bk<15 or k<15: continue
-        q=MN.noise(Vector((x*.011,y*.018,2))); c=G[int(np.clip((q+.5)*6+rng.uniform(-1.2,1.2),0,5))]; a=1.6*MN.noise(Vector((x*.006,y*.009,7)))+rng.uniform(-.45,.45)-.35; pad(at(x,y,rng.uniform(-.02,.05)),Z-ndir(a)*.13+Vector((rng.gauss(0,.04),rng.gauss(0,.04),0)),ndir(a),rng.uniform(.34,.58),rng.uniform(.20,.30),c); n+=1
+        q=MN.noise(Vector((x*.011,y*.018,2))); c=G[int(np.clip((q+.5)*6+rng.uniform(-.7,.7),0,5))]; a=1.6*MN.noise(Vector((x*.006,y*.009,7)))+rng.uniform(-.45,.45)-.35; pad(at(x,y,rng.uniform(-.03,.07)),Z-ndir(a)*.13+Vector((rng.gauss(0,.04),rng.gauss(0,.04),0)),ndir(a),rng.uniform(.34,.58),rng.uniform(.20,.30),c); n+=1
     lay(); thing('trail',-9000)
     for _ in range(640):
         x=rng.uniform(430,1160); y=trail(x)+rng.gauss(0,1)*7.5
@@ -187,9 +188,13 @@ def ground():
     if CLAY:
         for k,(dy,z,r,c) in enumerate(((2,-.04,.10,'b98a58'),(4,-.16,.11,'96683f'))): tube(mat(c,marb=.4),[at(x,bank(x)+dy,z+.02*math.sin(x*.1)) for x in np.arange(430,1161,5) if abs(x-786)>11],r*1.0)
     tag()
+def brook_ropes():
+    down=lambda y,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(y-a)/(b-a))))
+    for dx,c,w in((-7.5,'2a6fa8',.10),(-4,'3f97c4',.085),(-.8,'e6f3f2',.07),(2.2,'2f7fb4',.095),(5.2,'5cb0d2',.08),(8,'256296',.09)):
+        Y=[*range(-300,24,4),*range(24,58,2)]; tube(mat(c,marb=.5,**BF),[at(brook(min(y,36))+dx*(1+.5*down(y,20,44))+1.5*math.sin(y*.09+dx-TM[0]*5)-26*max(0,(y-30)/28)**2,y-3*max(0,(y-44)/14),.0-.20*down(y,24,40)) for y in Y],[w*(1+.1*math.sin(y*.3+dx-TM[0]*9))*(1-.7*down(y,48,58)) for y in Y])
 def water():
     if STONES: return
-    thing('water',-12000,wet=1); mesh([at(x,y,-.36) for x,y in((380,10),(1210,10),(1210,260),(380,260))],[(0,3,2,1)],mat('1f5f8c'),False); mesh([at(brook(y)+s_*14,y,-.022) for y in np.linspace(-300,24,29) for s_ in(-1,1)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(28)],mat('1f5f8c'),False); tag()
+    thing('water',-12000,wet=1); mesh([at(x,y,-.36) for x,y in((380,10),(1210,10),(1210,260),(380,260))],[(0,3,2,1)],mat('1f5f8c'),False); mesh([at(brook(y)+s_*14,y,-.022) for y in np.linspace(-300,20,29) for s_ in(-1,1)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(28)],mat('1f5f8c'),False); tag()
     if not CLAY: return
     thing('water',-11000,wet=1); pal=('2f7fb4','2a6fa8','3f97c4','256296','5cb0d2','2f7fb4','3a8cc0'); b=34.
     while b<215:
@@ -201,7 +206,7 @@ def water():
             else: tube(mat(c,marb=.55,c2=rng.choice(('7cc4dc','1f5f98','4fa6cf'))),P,list(rr))
             x+=ln+rng.uniform(-2,3)
         b+=r*PX*1.72
-    for dx,c,w in((-7.5,'2a6fa8',.10),(-4,'3f97c4',.085),(-.8,'e6f3f2',.07),(2.2,'2f7fb4',.095),(5.2,'5cb0d2',.08),(8,'256296',.09)): tube(mat(c,marb=.5),[at(brook(y)+dx+1.5*math.sin(y*.09+dx),y,.0-(.24 if y>26 else 0)) for y in range(-300,39,4)],[w*(1+.1*math.sin(y*.3+dx)) for y in range(-300,39,4)])
+    brook_ropes()
     for s_ in(-1,1): tube(mat('a87245',marb=.5),[at(brook(y)+s_*13.5+1.2*math.sin(y*.12+s_),y,.02) for y in range(-300,32,4)],.10)
     for rx,ry,r in ROCKS:
         if ry>28: [tube(mat('f2f8f5',marb=.3,c2='9ad2e2'),[at(rx+math.cos(a)*(r+4+k*4)*1.05,ry+3+math.sin(a)*(r+4+k*4)*.62,-.15+k*.0) for a in np.linspace(-.2+k*.5,math.pi+.2-k*.4,26)],[.065*(1-k*.25)*math.sin(math.pi*min(1,max(.06,i/25)))**.4 for i in range(26)]) for k in(0,1)]
@@ -282,7 +287,7 @@ def prints(P,deep='57803a'):
     if not CLAY: return
     thing('print',-8500)
     for x,y,a,l,w,c in P:
-        m=put(at(x,y,.18),('Z',a)); n=24; rr=(0,.45,.7,.86,1.,1.12); zz=(.0,.0,.012,.045,.035,-.10); v=[m@Vector((0,0,zz[0]))]+[m@Vector((math.cos(t)*r*l,math.sin(t)*r*w,z)) for r,z in zip(rr[1:],zz[1:]) for t in np.linspace(0,2*math.pi,n,False)]; mesh(v,[(0,1+i,1+(i+1)%n) for i in range(n)]+[(1+j*n+i,1+(j+1)*n+i,1+(j+1)*n+(i+1)%n,1+j*n+(i+1)%n) for j in range(4) for i in range(n)],mat(c,small=.5,pr=0))
+        m=put(at(x,y,.165),('Z',a)); n=28; rr=(0,.5,.78,.92,1.08,1.45,1.8); zz=(.012,.008,.010,.030,.062,.050,-.08); v=[m@Vector((0,0,zz[0]))]+[m@Vector((math.cos(t)*q_*l,math.sin(t)*q_*w*(1+.10*math.cos(t)),z)) for q_,z in zip(rr[1:],zz[1:]) for t in np.linspace(0,2*math.pi,n,False)]; mesh(v,[(0,1+i,1+(i+1)%n) for i in range(n)]+[(1+j*n+i,1+(j+1)*n+i,1+(j+1)*n+(i+1)%n,1+j*n+(i+1)%n) for j in range(5) for i in range(n)],mat(c,small=.5,pr=0))
     tag()
 def everything():
     ground(); water(); bridge(); [rock(*r) for r in ROCKS]; sun_stone(1000,-14)
@@ -290,10 +295,11 @@ def everything():
     duck(690,72,1.,'a9744a','8a5a38'); [duck(690+34+i*19,72+(3,-3,2)[i],.52,'f0c64e','f4d468') for i in range(3)]
     q=[]; [q.append((668+i*15,-38+i*1.7+(4 if i%2 else -4),-8,.13,.075,'a87245' if i<1 else '5a8f3e')) for i in range(1,5)]; [q.append((824+i*7,-38+i*6+(3 if i%2 else -3),-45,.13,.075,'6fa03c')) for i in range(3)]; prints(q)
     O.person(850,-10,-16,'bob',O.YOU); O.pal(884,-1,-50,'sit',2,O.FOX)
-everything()
-if CLAY:
+if not FILM: everything()
+def lights():
     R.world('cfe0f5',.42); R.light((-9,7,13),'ffe9c8',2750,3.2,'AREA',rot=(math.radians(-28),math.radians(-35),0)); R.light(tuple(VC+Vector((12,-6,9))),'bcd4ff',420,5,'AREA',rot=(math.radians(35),math.radians(50),0))
-    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=float(os.environ.get('EXP','1.15')); s.cycles.max_bounces=4; done('clay.png')
-else:
+    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=float(os.environ.get('EXP','1.45')); s.cycles.max_bounces=4
+if MODE=='clay': lights(); done('clay.png')
+if STONES:
     R.world('d6e4f5',.40); R.light((-9,7,13),'ffecd0',3300,1.1,'AREA',rot=(math.radians(-28),math.radians(-35),0)); R.light(tuple(VC+Vector((12,-6,9))),'bcd4ff',300,5,'AREA',rot=(math.radians(35),math.radians(50),0))
     s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=float(os.environ.get('EXP','1.0')); s.cycles.max_bounces=4; done('stones.png')
