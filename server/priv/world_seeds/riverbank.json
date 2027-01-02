@@ -893,7 +893,8 @@
 				],
 				"motes": 0,
 				"halo": false,
-				"glide": false
+				"glide": false,
+				"runes": ""
 			},
 			"understory": {
 				"render": "sprite",
@@ -968,7 +969,8 @@
 				"unseen": [
 					"rock",
 					"rb_sun_stone",
-					"elder_salamander"
+					"elder_salamander",
+					"portal"
 				]
 			}
 		}

@@ -176,14 +176,14 @@ SIT_LINES = ["You sit on the warm stone and watch the river go by.",
 # ── HOW IT LOOKS: modelling clay, photographed a picture at a time ─────────────────────────────────────────────────
 CLAY = SPRITES + "clay/"
 GATE = json.load(open(os.path.join(ROOT, "gates-of-elyra", "data", "rb_clay.json")))["gate"]      # (its picture's own foot)
-UNSEEN = ["rock", "rb_sun_stone", "elder_salamander"]      # ClayThings stands these up
+UNSEEN = ["rock", "rb_sun_stone", "elder_salamander", "portal"]      # ClayThings stands these up (and a gate has its own shadow)
 ART = {
     "actor_look": {"clay": True},
     "daycycle": {"enabled": False},
     "entities": {
         "ground": {"render": "clay", "tiles": CLAY, "index": "res://data/rb_clay.json"},
         "portal": {"render": "sprite", "frame": CLAY + "gate@3x.png", "swirl": CLAY + "gate_swirl@3x.png", "frames": 8,
-                   "fps": 6.0, "anchor_y": GATE["anchor"], "opening": [0, -30, 16, 22], "motes": 0, "halo": False, "glide": False},
+                   "fps": 6.0, "anchor_y": GATE["anchor"], "opening": [0, -30, 16, 22], "motes": 0, "halo": False, "glide": False, "runes": ""},
         "understory": {"render": "sprite", "types": [], "density": 0, "tufts": CLAY + "tuft_%s%s@3x.png"},
         "ambient_life": {
             "butterflies": {"count": 7, "picture": CLAY + "butterfly@3x.png",
