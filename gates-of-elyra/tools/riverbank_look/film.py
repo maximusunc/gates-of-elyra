@@ -58,7 +58,10 @@ def leaners():
     L=[made(lambda a=a:tree(*a)) for a in((582,-192,'round',1),(722,-178,'pine'),(862,-205,'round',3),(1002,-176,'pine',0,1.05),(1096,-112,'round',2,.92),(530,-88,'round',0,1.0))]; g=made(small); by={}
     for o in g: by.setdefault(o.pass_index,[]).append(o)
     K=O.IDS; AMP=dict(tuft=.10,flower=.10,reed=.055); return [(l,.030) for l in L]+[(l,AMP[K[i]['kind']]) for i,l in by.items() if K[i]['kind'] in AMP and K[i]['y']!=48]
-still(); TREES=leaners(); bpy.context.view_layer.update(); LEAN=[(l,a,[o.matrix_world.copy() for o in l],n*1.7) for n,(l,a) in enumerate(TREES)]; SC.BF['flow']=2; lights()
+still(); TREES=leaners(); bpy.context.view_layer.update(); LEAN=[(l,a,[o.matrix_world.copy() for o in l],n*1.7) for n,(l,a) in enumerate(TREES)]; FOOT=link(bpy.data.objects.new('foot',None))      # (an object can't hold a slant itself, only what it hangs from can)
+for l,_,m0,_ in LEAN:
+    for o,m in zip(l,m0): o.parent=FOOT; o.matrix_basis=m
+SC.BF['flow']=2; lights()
 if not hasattr(SC,'s'): SC.s=bpy.context.scene
 c_=s.cycles; c_.seed=5; s.render.use_persistent_data=True; cam=s.camera; from bpy_extras.object_utils import world_to_camera_view as wcv
 def sole(d,i):
@@ -81,7 +84,7 @@ for k in range(A_,Z_):
         t2=(k//2)*2/12; drop(WAT); WAT=made(lambda:river(t2)); q=__import__('random').Random(k//2)
         for l,a,m0,ph in LEAN:
             e=a*(math.sin(t2*1.9+ph*.35)+.35*math.sin(t2*4.3+ph))+q.uniform(-.12,.12)*a; S_=Matrix.Identity(4); S_[0][2]=e
-            for o,m in zip(l,m0): o.matrix_world=S_@m
+            for o in l: o.matrix_parent_inverse=S_
     FIG,you,fox=shot(k,0); bpy.context.view_layer.update(); s.render.use_border=not whole; now=area(you,fox)
     if not whole: p=area(*pw); a=(min(p[0],now[0]),max(p[1],now[1]),min(p[2],now[2]),max(p[3],now[3])); s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a; s.render.use_crop_to_border=False
     f=OUT+'/f%03d.png'%k; s.render.filepath=f if whole else OUT+'/part.png'; bpy.ops.render.render(write_still=True)

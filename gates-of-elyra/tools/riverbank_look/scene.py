@@ -186,7 +186,7 @@ def ground():
         a=rng.uniform(-.35,.35); pad(at(x,y,.05+rng.uniform(0,.03)),Z-ndir(a)*.16+Vector((0,-.12,0)),ndir(a),rng.uniform(.3,.5),rng.uniform(.14,.22),rng.choice(S_),.05,.04)
     lay()
     if CLAY:
-        for k,(dy,z,r,c) in enumerate(((2,-.04,.10,'b98a58'),(4,-.16,.11,'96683f'))): tube(mat(c,marb=.4),[at(x,bank(x)+dy,z+.02*math.sin(x*.1)) for x in np.arange(430,1161,5) if abs(x-786)>11],r*1.0)
+        for k,(dy,z,r,c) in enumerate(((2,-.04,.10,'b98a58'),(4,-.16,.11,'96683f'))): [tube(mat(c,marb=.4),[at(x,bank(x)+dy,z+.02*math.sin(x*.1)) for x in X_],r*1.0) for X_ in(np.arange(430,777,5),np.arange(798,1161,5))]
     tag()
 def brook_ropes():
     down=lambda y,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(y-a)/(b-a))))
