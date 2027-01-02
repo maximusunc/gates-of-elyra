@@ -32,7 +32,7 @@
 | Hollowsong | **pastel on sandpaper (built)** | gritty chalk rubbed over dark rough paper; echoes are chalk too (a travel poster was tried first) |
 | Thimblewick | an ant's eye, in live 3D | you're the size of one |
 | Ebbmere | **watercolour (built)** | water doing the drawing |
-| The Riverbank | watercolour | the same, with a river |
+| The Riverbank | modelling clay, or a mosaic of river stones (two samples made, not decided; see below) | everything there is made of the river: its clay, or its stones |
 | Drifthallow | **woodblock print, bright (built)** | snow is the uncut paper |
 | Stillglass | **glass painting (built)** | the lake is a second pane behind the first |
 | Farmeadow | stays pixel art | on purpose: it's the old game seen from inside |
@@ -85,6 +85,18 @@ are bigger, as in every redrawn world. Thimblewick closed the page at 301.
   The bridges are 2 texels to a game px, all a phone shows; the country far below is fetched as the clouds part and let go after.
 - **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
 - **Open:** how it holds up with a crowd on a phone.
+
+## The Riverbank: two samples (2027-01-02, NOT decided; nothing in the world is changed)
+
+Both show the Brook Bridge, to the world's own layout, with the game's own player and fox. Pictures (being rendered) in `docs/worlds/shots/riverbank/`;
+made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` and `tools/oilpaint/scene.py`).
+
+- **Modelling clay** (`clay_sample.jpg`, `clay_sample_close.jpg`): grass, path and sand are dabs of clay put down with a thumb, its print
+  left in each; the river is long rolled ropes of blue and white that part round the rocks. In the game it would be filmed in stop-motion:
+  the ropes pushed along, living things moving in small steps, your feet leaving prints. The risk: staying apart from Dozewood's pillows.
+- **River stones** (`stones_sample.jpg`, `stones_sample_close.jpg`): everything is laid in pebbles, speckled, banded and veined. Dry ones
+  are pale; wet ones are deep and shiny, so the river is where the mosaic is wet, and you leave a wet trail when you come out of it. The
+  risks: a busy floor (small finds on the ground must still be easy to see), and things that move being harder to make out of stones.
 
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 
