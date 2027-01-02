@@ -62,7 +62,11 @@ void fragment() {
 			n *= min(1.0, 0.98 / max(length(n), 0.001));
 			vec3 f = vec3(n, sqrt(1.0 - dot(n, n)));
 			vec3 mine = pow(c.rgb, vec3(2.2));
-			mine = max(mix(vec3(dot(mine, vec3(0.25, 0.65, 0.10))), mine, person ? 1.38 : 1.12), vec3(0.002)) * (person ? 0.80 : 0.92);      // (clay comes in strong colours)
+			// Clay comes in strong colours, so clothes are made stronger. Skin isn't: pushed like that, tan and brown came out orange.
+			float hue = (mine.g - mine.b) / max(mine.r - mine.b, 0.001);
+			float skin = person ? smoothstep(0.16, 0.22, hue) * smoothstep(0.56, 0.46, hue) * smoothstep(0.80, 0.68, 1.0 - c.b / max(c.r, 0.01)) * step(c.g, c.r) : 0.0;
+			mine = max(mix(vec3(dot(mine, vec3(0.25, 0.65, 0.10))), mine, person ? mix(1.38, 1.06, skin) : 1.12), vec3(0.002)) * (person ? 0.80 : 0.92);
+			mine *= mix(vec3(1.0), vec3(0.84, 0.70, 0.63), skin);
 			float marble = smoothstep(0.52, 0.64, smear(p * vec2(0.16, 0.34) + 0.6 * smear(p * 0.4)));
 			mine = mix(mine, min(mine * 1.5 + 0.010, vec3(1.0)), marble * 0.28);
 			float open = 0.44 + 0.56 * smoothstep(-0.9, 0.7, f.y + f.z * 0.55);                                   // how much of the sky it sees
