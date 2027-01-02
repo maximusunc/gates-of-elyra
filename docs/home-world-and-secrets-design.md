@@ -1307,7 +1307,7 @@ changes the pitch; if any of it is wrong, say so and it is data or a small edit.
 listed and featured, with the standard small portal home in view of the arrival spot.
 
 **What it is.** `server/priv/world_seeds/loftreach.json` (and the test fixture) from `tools/gen_loftreach_world.py`; art from
-`gates-of-elyra/tools/gen_loftreach.py` over `tools/pixelart/loftreach.py`.
+`gates-of-elyra/tools/oilpaint/` (an oil painting since 2027-01-01: `docs/world-mediums-design.md`).
 
 **The secret: reveal type `skyview`.** Spec shape (`secret.reveal`): `species` (bird), `bridge` (the hidden bridge's id), `vantage`
 (where the bird hangs), `targets` (what must be in view: the nest and the bridge's head), `head`, then every number and `lines`.

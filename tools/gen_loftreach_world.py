@@ -15,14 +15,22 @@ Procedural (seeded): the island outlines (egg shapes leaning toward the nest), t
 The island polygons ARE the world: the walkable ground, the collision fence (SkyRealm.solids) and the drawn
 turf. A hidden bridge has no gap in the fence until revealed.
 
-Art comes from gates-of-elyra/tools/gen_loftreach.py. Writes the server seed and the client test fixture.
+It's an oil painting (gates-of-elyra/tools/oilpaint/, which paints the islands below: bake them again after moving anything). Writes the server seed and the client test fixture.
 Run from the repo root:  python3 tools/gen_loftreach_world.py
 """
 import json
 import math
+import os
 import random
 
 random.seed(0x10F7)
+OIL = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gates-of-elyra", "data", "lr_oil.json")))
+
+
+def look(n):
+    """A find, as one of the painted pictures."""
+    return {"sprite": "res://assets/sprites/oil/%s@3x.png" % n, "foot": [round(v / 3, 1) for v in OIL["feet"][n]]}
+
 
 BOUNDS_MIN = (-1700, -1300)
 BOUNDS_MAX = (1700, 1300)
@@ -495,7 +503,7 @@ CLOUDS = {
     "see_alt": 0.72, "see_secs": 1.2, "margin": 40.0,
     "label": "a tuft of cloudwool",
     "lore": "A wisp of cloud, caught in the grass and not yet melted. It is cool to the touch and weighs nothing at all.",
-    "look": {"sprite": "res://assets/sprites/lr_cloudwool_tuft.png", "foot": [11, 13]},
+    "look": look("tuft"),
     "notice": 170.0,
     "lines": {
         "waiting": "Your companion keeps glancing up at the high clouds.",
@@ -533,7 +541,7 @@ LOST_FIND = {
     "key": "lr_lost_kite", "spots": LOST_SPOTS, "rule": LOST_RULE, "reach": 60, "coins": 4, "item": "lr_lost_kite", "count": 1,
     "per": "day", "label": "a kite, come down", "item_name": "the lost kite",
     "lore": "A kite somebody lost, blown all the way here on the turned wind and caught in the grass. Its string is tied to nothing.",
-    "look": {"sprite": "res://assets/sprites/lr_lost_kite.png", "foot": [14, 22]}, "show": "always", "notice": 220,
+    "look": look("lost_kite"), "show": "always", "notice": 220,
     "verb": "Take", "icon": "lr_lost_kite",
     "lines": {"given": "You wind up the lost kite's string. %d coins{item}.",
               "already": "You've had today's. The wind will turn again some other day.",
@@ -566,7 +574,7 @@ ALL_PROPS.append(prop("pasture_hammock", "lr_hammock", hp, "a hammock",
 HAMMOCKS.append(ALL_PROPS[-1])
 for h in HAMMOCKS:
     x, y = h["position"]
-    seat("lr_" + h["id"], (x, y - 2), [-1, 0], (x, y + 14), pose="lie", pose_lift=-4)
+    seat("lr_" + h["id"], (x, y - 2), [-1, 0], (x, y + 14), pose="lie", pose_lift=1)
 SIT_LINES = ["You lie back. The hammock sways over the drop, and the wind does the rest.",
              "The ropes creak. Below you there is nothing but cloud."]
 DROP = {
@@ -576,7 +584,7 @@ DROP = {
     "seats": ["lr_" + h["id"] for h in HAMMOCKS],
     "sit_seconds": 3.5, "fade_in": 6.0, "linger": 8.0, "fade_out": 6.0,
     "look": [0, 230], "zoom": 0.82, "ease": 0.9,
-    "below": {"texture": "res://assets/sprites/lr_below.png", "parallax": 0.30, "scale": 1.0, "part_radius": 330.0, "alpha": 0.92},
+    "below": {"texture": "res://assets/sprites/oil/below@2x.png", "parallax": 0.30, "scale": 1.0, "part_radius": 330.0, "alpha": 0.92},
     "lines": {
         "lie": "You lie back in the hammock, over the long drop. The clouds below are thinning.",
         "open": "Far down, through a gap in the cloud: fields, a river, a little town. A whole world, the size of your hand.",
@@ -694,13 +702,8 @@ for i, (cid, dx, dy, ln) in enumerate([("pasture", 40, -20, 200), ("pennant", 90
 
 SKY = {
     "colors": {"top": [0.46, 0.70, 0.96], "mid": [0.66, 0.84, 0.99], "bottom": [0.90, 0.95, 1.0]},
-    "turf": "res://assets/sprites/lr_turf.png", "rock": "res://assets/sprites/lr_rock.png",
-    "details": "res://assets/sprites/lr_details.png", "details_index": "res://data/lr_details.json",
-    "clouds": {"textures": ["lr_cloud_a", "lr_cloud_b", "lr_cloud_c", "lr_cloud_d"], "count": 150, "parallax": 0.72, "drift": [9.0, -3.0], "alpha": 0.92, "seed": 17},
-    "hiclouds": {"textures": ["lr_hicloud_a", "lr_hicloud_b"], "alpha": 0.95},
-    "cliff_depth": 58.0, "edge_radius": 5.0, "rail_radius": 3.0,
-    "shadow": [0.30, 0.44, 0.68, 0.20],
-    "litter_density": 0.00055,
+    "clouds": {"drift": [9.0, -3.0]},                     # the way the wind usually takes them, px a second
+    "edge_radius": 5.0, "rail_radius": 3.0,
     "islands": [{"id": i[0], "name": i[1], "poly": [[round(p[0], 1), round(p[1], 1)] for p in POLYS[i[0]]]} for i in ISLANDS],
     "bridges": BRIDGE_OBJS,
     "windmills": [{"pos": [WIND_POS[0], WIND_POS[1]], "hub": [WIND_POS[0], WIND_POS[1] - 72], "blade": 54.0, "speed": 0.5}],
@@ -712,8 +715,17 @@ SKY = {
 S = "res://assets/sprites/"
 
 
-def tree_variants(names):
-    return [{"trunk": S + "lr_%s_trunk.png" % n, "canopy": S + "lr_%s_canopy.png" % n} for n in names]
+PROP_PICTURES = {"lr_windmill": ["mill"], "lr_kite_stake": ["stake"], "lr_vane": ["vane"], "lr_sign": ["sign"], "lr_boulder": ["boulder_0", "boulder_1", "boulder_2"],
+                 "lr_barrel": ["barrel"], "lr_haystack": ["haystack"], "lr_planter": ["planter"], "lr_lamp": ["lamp"], "lr_bench": ["bench"],
+                 "lr_pennant": ["pennant"], "lr_perch": ["perch"], "lr_standing_stone": ["stone"], "lr_hammock": ["hammock"],
+                 "lr_kite_table": ["table"], "lr_nest": ["nest"]}
+O = S + "oil/"                   # everything here is painted in oils (gates-of-elyra/tools/oilpaint/)
+GATE = OIL["gate"]
+
+
+def pictures(*names):
+    """A tree kind drawn as one of these (OilLoft dresses it)."""
+    return {"render": "sprite", "variants": [{"picture": n} for n in names]}
 
 
 ART = {
@@ -724,37 +736,39 @@ ART = {
         "shadow": [0.20, 0.30, 0.50], "grass": [0.41, 0.69, 0.35],
     },
     "light": {"shadow_alpha": 0.20, "rim_strength": 0.22},
+    # whoever comes here is painted too (assets/oil_actor)
+    "actor_look": {"oil": True},
     "entities": {
-        "portal": {"frame_tint": [0.80, 0.92, 1.0]},
-        "ground": {"render": "none"},
-        "understory": {"render": "sprite", "prefix": S + "lr_understory_", "types": ["bush_a", "bush_b", "bush_bloom", "stump"], "density": 0.35},
-        "ambient_life": {"butterflies": {"count": 10, "colors": [[1.0, 0.86, 0.3], [1.0, 0.7, 0.85], [0.7, 0.85, 1.0]]},
+        "ground": {"render": "oil", "tiles": O, "index": "res://data/lr_oil.json"},
+        "portal": {"render": "sprite", "frame": O + "gate@3x.png", "swirl": O + "gate_swirl@3x.png", "frames": 8, "fps": 6.0,
+                   "anchor_y": GATE["anchor"], "opening": GATE["opening"], "motes": 0, "halo": False},
+        "understory": {"render": "sprite", "prefix": O + "understory_", "types": ["bush_a", "bush_b", "bush_bloom"], "density": 0.35, "tufts": O + "tuft_%s%s@3x.png"},
+        "ambient_life": {"butterflies": {"count": 10, "colors": [[1.0, 0.86, 0.3], [1.0, 0.7, 0.85], [0.7, 0.85, 1.0]], "picture": O + "butterfly@3x.png"},
                          "fireflies": {"count": 0}, "clouds": {"count": 0},
-                         "leaves": {"rate": 0.5, "colors": [[1.0, 0.8, 0.86], [0.9, 0.96, 0.6], [1.0, 0.95, 0.8]]}},
-        "tree": {"render": "sprite", "sway": 0.5, "variants": tree_variants(["round_a", "round_b", "oak_a", "birch_a"])},
-        "round": {"render": "sprite", "sway": 0.5, "variants": tree_variants(["round_a", "round_b"])},
-        "oak": {"render": "sprite", "sway": 0.4, "variants": tree_variants(["oak_a"])},
-        "birch": {"render": "sprite", "sway": 0.6, "variants": tree_variants(["birch_a", "birch_b"])},
-        "pine": {"render": "sprite", "sway": 0.3, "variants": tree_variants(["pine_a", "pine_b"])},
-        "blossom": {"render": "sprite", "sway": 0.5, "variants": tree_variants(["blossom_a", "blossom_b"])},
-        "fruit": {"render": "sprite", "sway": 0.4, "variants": tree_variants(["fruit_a"])},
-        "gold": {"render": "sprite", "sway": 0.5, "variants": tree_variants(["gold_a"])},
-        "great_tree": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_oak"])},
-        "great_apple": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_apple"])},
-        "great_oak": {"render": "sprite", "sway": 0.25, "variants": tree_variants(["great_oak"])},
-        "props": {"extra_types": ["lr_windmill", "lr_kite_stake", "lr_vane", "lr_sign", "lr_boulder", "lr_barrel", "lr_haystack", "lr_planter",
-                                  "lr_lamp", "lr_bench", "lr_pennant", "lr_perch", "lr_standing_stone", "lr_hammock",
-                                  "lr_kite_table"]},
+                         "leaves": {"rate": 0.5, "dabs": True, "colors": [[1.0, 0.72, 0.82], [0.80, 0.92, 0.36], [1.0, 0.90, 0.56]]}},
+        "tree": pictures("round_0", "round_1", "round_2", "oak_0"),
+        "round": pictures("round_0", "round_1", "round_2"),
+        "oak": pictures("oak_0", "oak_1"),
+        "birch": pictures("birch_0", "birch_1"),
+        "pine": pictures("pine_0", "pine_1"),
+        "blossom": pictures("blossom_0", "blossom_1"),
+        "fruit": pictures("fruit_0"),
+        "gold": pictures("gold_0", "gold_1"),
+        "great_tree": pictures("great_oak"),
+        "great_apple": pictures("great_apple"),
+        "great_oak": pictures("great_oak"),
+        # What each thing is drawn as, one of them by where it stands. WorldArt draws none of them, only knows when they're touched.
+        "props": {"unseen": list(PROP_PICTURES), "extra_types": list(PROP_PICTURES), "pictures": PROP_PICTURES},
     },
     "daycycle": {"enabled": True, "period_sec": 600, "loop": True, "stops": [
-        {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.40, 0.58, 0.86], "vstrength": 0.12},
-        {"t": 1.0, "tint": [1.0, 0.96, 0.92], "vignette": [0.46, 0.56, 0.84], "vstrength": 0.16},
+        {"t": 0.0, "tint": [1.0, 1.0, 1.0], "vignette": [0.34, 0.50, 0.84], "vstrength": 0.07},
+        {"t": 1.0, "tint": [1.0, 0.96, 0.92], "vignette": [0.44, 0.46, 0.80], "vstrength": 0.10},
     ]},
 }
 
 ATMOSPHERE = {
     "day_tint": [1.0, 1.0, 1.0],
-    "vignette": {"strength": 0.12, "color": [0.40, 0.58, 0.86]},
+    "vignette": {"strength": 0.07, "color": [0.34, 0.50, 0.84]},
     "wind": {"strength": 3.4, "speed": 1.3},
     "pollen": {"amount": 0},
     "region_tint_alpha": 0.0,
@@ -774,9 +788,9 @@ HEADER = ("LOFTREACH - sky islands. Grassy islets float in open sky (3400 x 2600
           "see SkyRealm), bridges (walkable strips; one is hidden until your companion has seen it from above), the windmill and kites, "
           "and 'picture' (the high clouds that make an arrow, seen only from far up). Eight islands (Anchor Landing where you arrive, Millstone Lea, "
           "Kite Green, Cloud Orchard, Vane Hill, Pennant Crag, Lantern Pasture, High Perch) and an islet you cannot walk to (The Rookery). It "
-          "RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): its own turf, rock, trees (tree entries [x, y, kind]: "
+          "RE-SKINS ITSELF through its 'art' block (deep-merged over data/art.json): painted in oils (OilGround, OilSky, OilLoft; tree entries [x, y, kind]: "
           "round/oak/birch/pine/blossom/fruit/gold). Its secret is a nest: see the 'secret' block (reveal type 'skyview'). Generated by "
-          "tools/gen_loftreach_world.py (art: gates-of-elyra/tools/gen_loftreach.py) - edit that and re-run, don't hand-tune positions.")
+          "tools/gen_loftreach_world.py (art: gates-of-elyra/tools/oilpaint/) - edit that and re-run, don't hand-tune positions.")
 
 SECRET_COMMENT = ("This world's one SECRET (docs/home-world-and-secrets-design.md, 'Loftreach'). reveal.type 'skyview': shift the companion into "
                   "a bird (reveal.species) and tell it to Go up; the camera rises with it and, from the 'vantage', the high clouds ('sky.picture') "

@@ -40,6 +40,52 @@
 Your own chosen style would show in the Vale, at home, and in worlds with no strong look of their own. Issue #200 is the
 related one.
 
+## Loftreach as a moving oil painting: THE WHOLE WORLD, live (2027-01-01)
+
+The owner chose Loftreach next (2026-12-31) and asked for "a starter image that I can judge". The idea: up there everything belongs to the wind,
+and in thick oil paint **the brushstrokes are the wind**. They stream across the sea of cloud and comb the grass; when the wind turns, the whole
+painting turns.
+
+- **The sample** is the west end of Kite Green to the world's own plan, at the size the game shows it (`shots/loftreach/oil_sample.jpg`), and close
+  up on you and a fox (`oil_sample_close.jpg`). A still: nothing moves yet, and nothing in the game has changed.
+- **How:** `gates-of-elyra/tools/oilpaint/`. `scene.py` builds the place in 3D (never seen itself), with the game's own player and fox; `paint.py` lays
+  about 27,000 strokes over it (`stroke.c`). A stroke is loaded with two colours, its bristles land and lift in their own time, and it stands up off the
+  canvas and is lit. No picture is filtered: everything seen is a stroke.
+- **Learned on the way:** open blue below an island reads as the SEA, whatever is painted on it, so the drop must be mostly heaped cloud with small gaps
+  of blue, and birds far down say how high it is. Trees need their own blue-green shade or they melt into the lawn.
+- **The owner**: "Yes, I love this direction."
+- **The clip** (`oil_wind.mp4`, six seconds; `film_scene.py`, `film.py`): about 13,000 of the strokes move, each keeping its place and colours from picture
+  to picture. Cloud strokes are born, slide along the wind (17 px a second) and are painted over within 3 s, over cloud that itself stays put; a
+  gust (95 px a second) combs grass flat and shows its pale side; leaves flutter slowly; bridges and rock don't move. You, the fox and the kites are painted
+  afresh 12 times a second, and your shadow turns the grass strokes under it blue. Painted slowly by a script, NOT by the game: whether a phone
+  can lay this many strokes is what a small live piece has to show.
+- **The owner**: "I like it. Go ahead with the small walkable piece" (2026-12-31).
+- **The small walkable piece** (the west end of Kite Green, no server; `oil_green.jpg`, `oil_green_bridge.jpg`). **The owner**, on their phone: "I like it. The fps was
+  fine, 60fps for the most part, but there were some jitters and it would drop down to 50fps. Let's go ahead and put it in the world."
+
+**How the game paints it.** No finished painting of the land is kept, only a small soft picture of its colours and sixteen brushstrokes; the paint is laid as you look.
+
+- `OilGround` (`ground` render `"oil"`): one quad for the cloud and one for the land, made of whole strokes that stay put, then the strokes that move, in two
+  drawings (`assets/oil_stroke.gdshader`). They are spread over the VIEW, so a bigger world costs no more, and from high up they are bigger, not more. Grass
+  hanging over the edges, flowers and leaves are strokes that belong to a place (`dabs.scn`).
+- `OilSky` (bridges: one painted picture each, that gives under feet and unspools), `OilAir` (the mill's sails, kites, the clouds' pictures), `OilLoft` (trees, props,
+  lamps, vanes, the nest, and who throws a shadow), `OilKites` (kites in any colours), `OilLeaves`. What's alive is painted afresh 12 times a second.
+- **Everyone is redrawn** by the same step as in the other worlds (`actor_look.oil`, `assets/oil_actor.gdshader`).
+- **A tree you stand behind** goes see-through but for the foot of its trunk (`TreeView.veil_to`, `stays`), and its leaves come away.
+- Nothing about the secret, the kites' rules or where anything stands has changed; only how high you lie in a hammock.
+- **Pictures:** `tools/oilpaint/`: `bake_scene.py` (3D), `pack.py` (strokes), `install.py` (into the game). See its README. The old pixel art is
+  deleted, all but the item icons, and so is the code that drew with it.
+
+**The jitters.** Two causes, both gone: every frame wrote the wind into more than 200 materials (now one clock the shaders keep themselves), and walking far enough
+re-dealt about 33,000 strokes on the main thread in one go (now a stroke works itself out from nothing but its number, so nothing is dealt). If a device still can't
+hold 56 frames a second, `_keep_pace` lays fewer strokes by itself. Here a whole frame's scripts take about 5.5 ms, of which the paint is 0.3; Dozewood takes 6 to 7.
+In the real web build it holds 239 MB of graphics memory (Stillglass 207, Dozewood 214, the Vale 211), and about 35 more when your companion is a cat or a wolf, whose sheets
+are bigger, as in every redrawn world. Thimblewick closed the page at 301.
+- **What it weighs:** the pictures are stored lossy (what the shaders read as data is exact), in downloads of 8 MB or less (`packs.json`, `listed`).
+  The bridges are 2 texels to a game px, all a phone shows; the country far below is fetched as the clouds part and let go after.
+- **Traps:** a picture loaded inside `_draw` is let go again before it's drawn, and shows as a plain box: keep it. `pow(sin(PI * k))` goes a hair under zero at the ends.
+- **Open:** how it holds up with a crowd on a phone.
+
 ## Dozewood: pillows (chosen 2026-12-28; a test view built)
 
 The owner chose Dozewood as the next world and asked to see felt (Claude's idea) "plus one where everything is made of fluffy pillows".

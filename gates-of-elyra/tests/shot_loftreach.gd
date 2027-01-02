@@ -10,7 +10,8 @@ extends SceneTree
 ## "drop" (lying in the hammock: the cloud parted on the world far below), "bridge" (you and your companion on a rope
 ## bridge, giving under you), "own_kite" (your own kite and a friend's flying from your hands on Kite Green, your
 ## companion after the tail), "kite_bird" (your companion as a bird, up beside your kite), "kite_sheet" (the kite-maker's
-## table's sheet), "paper_bird" (paper birds let go on the wind).
+## table's sheet), "paper_bird" (paper birds let go on the wind), "way_home" (where you arrive), "trees", "hammock", and "at:<x>,<y>" for anywhere else.
+## Only the frames that matter are drawn, or a software renderer would take all day over it.
 
 const LR_ID := "12121212-1212-1212-1212-121212121212"
 
@@ -21,6 +22,7 @@ var _stages: Array = []
 var _at := -1
 var _start := 0
 var _spec: Dictionary
+var _later := Callable()
 
 
 func _process(_delta: float) -> bool:
@@ -49,6 +51,7 @@ func _process(_delta: float) -> bool:
 	if gate != null and gate.visible:
 		gate.visible = false
 	if _frames < 100:
+		RenderingServer.render_loop_enabled = _frames % 5 == 0
 		return false
 	if _frames == 100:
 		for n in ["DebugOverlay", "UI"]:
@@ -61,7 +64,11 @@ func _process(_delta: float) -> bool:
 		root.get_node("/root/Net")._my_id = "me"
 		_next()
 		return false
+	root.get_node("/root/Net")._my_id = "me"       # (giving up on a server that isn't there clears it)
 	var t := _frames - _start
+	RenderingServer.render_loop_enabled = t % 12 == 0 or t > 112
+	if t == 108 and _later.is_valid():
+		_later.call()
 	if t == 120:
 		_shot(String(_stages[_at]))
 	if t == 124:
@@ -133,6 +140,20 @@ func _next() -> void:
 			for i in 3:
 				_net().call("_dispatch", "w:bird_flown", { "by": "pal" if i > 0 else "me", "name": "Moss Wren", "at": [at.x - 30.0 * i, at.y + 20.0 * i], "seed": seeds[i], "paper": i * 2, "t": 0 })
 				k.birds()[k.birds().size() - 1]["t0"] -= ages[i]
+		var there when there.begins_with("at:"):
+			var p := there.substr(3).split_floats(",")
+			_stand(Vector2(p[0], p[1]), Vector2(p[0] - 26, p[1] + 8))
+		"trees":                  # one tree felled, one going over, one with you behind it
+			_stand(Vector2(425, 890), Vector2(390, 900))
+			var by: Array = _world._scenery.get_children().filter(func(n: Node) -> bool: return n is TreeView and n.position.distance_to(Vector2(425, 926)) > 5.0)
+			by.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.position.distance_to(Vector2(425, 926)) < b.position.distance_to(Vector2(425, 926)))
+			by[0].set_felled_now()
+			_later = func() -> void: by[1].fell(1.0)
+		"hammock":
+			lr._night.lie_for = 99.0
+			_world._seat_dir.sit_on(PlayerView.seats.index_of("lr_kite_hammock"))
+		"way_home":
+			_stand(Vector2(-1400, 800), Vector2(-1370, 812))
 		"green":
 			lr.set_turned(-1)
 			_let_out(4)
@@ -208,6 +229,7 @@ func _peer_at(pid: String, at: Vector2) -> void:
 	_net().emit_signal("state_received", pid, { "p": at, "pf": Vector2.DOWN, "c": at + Vector2(20, 10), "cl": Vector2.DOWN })
 	pd.flush_puppets()
 	var pair: Dictionary = pd._remote_pairs[pid]
+	pd._apply_remote_identity(pid, { "companion_form": { "species": "fox", "variant": 0 } })
 	pair["player"].position = at
 	pair["player"].set_remote_state(at, Vector2.DOWN)
 	pair["companion"].position = at + Vector2(20, 10)
@@ -226,6 +248,6 @@ func _let_out(n: int) -> void:
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	var path := "%s/loftreach_%s.png" % [_out, tag]
+	var path := "%s/loftreach_%s.png" % [_out, tag.replace(":", "_").replace(",", "_")]
 	img.save_png(path)
 	print("SHOT saved ", path)

@@ -27,7 +27,7 @@ const MEDIUMS := { "scratch": "res://assets/scratch_actor.gdshader", "ink": "res
 	"wood": "res://assets/wood_actor.gdshader", "glass": "res://assets/glass_actor.gdshader",
 	"wash": "res://assets/wash_actor.gdshader", "grit": "res://assets/grit_actor.gdshader",
 	"thread": "res://assets/thread_actor.gdshader", "etch": "res://assets/etch_actor.gdshader",
-	"line": "res://assets/line_actor.gdshader", "paper": "res://assets/paper_actor.gdshader" }
+	"line": "res://assets/line_actor.gdshader", "paper": "res://assets/paper_actor.gdshader", "oil": "res://assets/oil_actor.gdshader" }
 const BRICKS := "res://assets/brick_actor.gdshader"
 static var _entries: Dictionary = {}      # "<medium>:<the sheet's instance id>" -> Entry
 var _queue: Array = []

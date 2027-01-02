@@ -46,6 +46,11 @@ var cull_frame := 0         # Scenery's cull: the frame it was last on screen
 var see_through := false
 var _veil := 1.0
 const VEIL_ALPHA := 0.38
+var veil_to := VEIL_ALPHA
+## Leaves that are drawn by themselves, over its picture (OilLeaves): they go wherever the picture goes, and thin out with it.
+var leafage: OilLeaves = null
+var stays := 0.0            # how much of its trunk, px up from its foot, stays solid while the rest is see-through
+var shift := 0.0            # how far right of its foot the middle of its picture is, px
 const TRUNK_VEIL_ALPHA := 0.5
 # Where the art's feet are, in px below the node's origin: the bottom edge of the image sits this far down. -1
 # keeps the house default (6 for a tree, 8 for a great tree). Lingerlong's art bakes a polished-floor reflection
@@ -220,10 +225,12 @@ func hides(p: Vector2) -> bool:
 
 ## Ease the crown toward see-through (someone is behind it) or solid; redraws only while it is changing.
 func set_veiled(veiled: bool, delta: float) -> void:
-	var want := VEIL_ALPHA if veiled else 1.0
+	var want := veil_to if veiled else 1.0
 	if _veil == want:
 		return
 	_veil = move_toward(_veil, want, delta * 3.0)
+	if leafage != null:
+		leafage.thin_to(1.0 - _veil)
 	queue_redraw()
 
 
@@ -282,10 +289,12 @@ func _draw_tree() -> void:
 		return
 	if felled:
 		_draw_stump()
+		if leafage != null:
+			leafage.visible = _time - _fell_at < FALL_TIME
 		var t := _time - _fell_at
 		if t < FALL_TIME:
 			var k := t / FALL_TIME
-			draw_set_transform(Vector2.ZERO, _fall_dir * 1.45 * k * k, Vector2.ONE)
+			_pose(Vector2.ZERO, _fall_dir * 1.45 * k * k, Vector2.ONE)
 			_draw_normal()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif t < FALL_TIME + POOF_TIME and stuffing == null:
@@ -296,17 +305,27 @@ func _draw_tree() -> void:
 		var k := clampf(g / GROW_TIME, 0.0, 1.0)
 		k = 1.0 - pow(1.0 - k, 3.0)
 		_draw_stump()
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.25 + 0.75 * k, 0.15 + 0.85 * k))
+		_pose(Vector2.ZERO, 0.0, Vector2(0.25 + 0.75 * k, 0.15 + 0.85 * k))
 		_draw_normal()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	var sh := _time - _shake_at
 	if sh < 0.3:
-		draw_set_transform(Vector2(sin(sh * 60.0) * 1.5 * (1.0 - sh / 0.3), 0.0), 0.0, Vector2.ONE)
+		_pose(Vector2(sin(sh * 60.0) * 1.5 * (1.0 - sh / 0.3), 0.0), 0.0, Vector2.ONE)
 		_draw_normal()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
+	if leafage != null:
+		_pose(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_normal()
+
+
+## Everything drawn next goes here, turned and drawn out so; its leaves with it.
+func _pose(at: Vector2, turn: float, size: Vector2) -> void:
+	draw_set_transform(at, turn, size)
+	if leafage != null:
+		leafage.transform = Transform2D(turn, size, 0.0, at)
+		leafage.visible = true
 
 
 ## What's left of a felled tree: a short trunk with its cut face up, rings and all.
@@ -488,9 +507,15 @@ static func angle_frame(n: int, front_facing: float, view_yaw: float) -> int:
 
 
 func _blit(t: Texture2D, off_x: float, base_y: float, alpha := 1.0) -> void:
+	off_x += shift
 	var sz := t.get_size() * tex_scale
 	var m := Color(1, 1, 1, alpha)
-	if tex_scale == 1.0:
+	if stays > 0.0 and alpha < 1.0:
+		var low := (stays + foot) / tex_scale
+		var size := t.get_size()
+		draw_texture_rect_region(t, Rect2(off_x - sz.x * 0.5, base_y - sz.y, sz.x, sz.y - stays - foot), Rect2(0, 0, size.x, size.y - low), m)
+		draw_texture_rect_region(t, Rect2(off_x - sz.x * 0.5, -stays, sz.x, stays + foot), Rect2(0, size.y - low, size.x, low))
+	elif tex_scale == 1.0:
 		draw_texture(t, Vector2(off_x - sz.x * 0.5, base_y - sz.y), m)
 	else:
 		draw_texture_rect(t, Rect2(Vector2(off_x - sz.x * 0.5, base_y - sz.y), sz), false, m)

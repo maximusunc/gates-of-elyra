@@ -45,8 +45,13 @@ def merge(a, b):
 GLOW = HERE + "/assets/sprites/glow/things.png"      # Nocthollow's own (tools/nightlight/pack.py), which its trees name a picture of
 
 
+OIL = {}      # Loftreach's (tools/oilpaint/install.py), a file each, while it's that world's turn: {"at": their folder, "feet": where each one's foot is}
+
+
 def files(art):
     """The pictures it is drawn from: [(which, where)]."""
+    if art.get("picture") and OIL:
+        return [(art["picture"], OIL["at"] + art["picture"] + "@3x.png")]
     if art.get("picture"):
         return [(art["picture"], GLOW)]
     keys = ("trunk", "canopy") if art.get("trunk") and art.get("canopy") else ("sprite",)
@@ -72,6 +77,13 @@ def px_of(path):
 
 def picture(art):
     """The kind's picture as an array of how solid each world pixel is, or None."""
+    if art.get("picture") and OIL:       # as OilLoft stands it: its foot in the middle
+        im = Image.open(files(art)[0][1]).convert("RGBA").getchannel("A")
+        fx, fy = OIL["feet"][art["picture"]]
+        half = max(fx, im.width - fx)
+        cut = Image.new("L", (round(half * 2), round(fy) + 24))
+        cut.paste(im, (round(half - fx), 0))
+        return np.asarray(cut.resize((round(cut.width / 3), round(cut.height / 3)), Image.BOX)) / 255.0
     if art.get("picture"):   # cut out as GlowWood does: its foot in the middle
         x, y, w, h, fx, _fy, px = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][art["picture"]]
         half = max(fx, w - fx)
@@ -134,6 +146,9 @@ def main():
         solid = world.get("collision", {})
         kinds = {(t[2] if len(t) > 2 else "tree"): False for t in world["trees"] + world.get("border_trees", [])}
         kinds.update({m.get("type", "great_tree"): True for m in world.get("landmarks", [])})
+        OIL.clear()
+        if ents.get("ground", {}).get("render") == "oil":
+            OIL.update(at=ents["ground"]["tiles"].replace("res://", HERE + "/"), feet=json.load(open(ents["ground"]["index"].replace("res://", HERE + "/")))["feet"])
         marks[name] = mark_of(kinds, ents)
         found = {}
         for kind, great in sorted(kinds.items()):
@@ -147,7 +162,9 @@ def main():
             pictures = [picture(a) for a in arts]
             foot = float(art.get("foot", -1))
             foot = (8.0 if great else 6.0) if foot < 0 else foot
-            if arts[0].get("picture"):
+            if OIL:
+                foot = 8.0
+            elif arts[0].get("picture"):
                 q = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][arts[0]["picture"]]
                 foot = (q[3] - q[5]) / q[6]
             radius = solid.get("kind_radius", {}).get(kind, solid.get("great_tree_radius", 16) if great else solid.get("tree_radius", 7))

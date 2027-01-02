@@ -15,7 +15,7 @@ extends WorldKitDirector
 ##     pays it once a day (`cloud_gift`, judged like a daily find).
 ##   * THE WIND TURNS: about one day in six (the kit's lost-kite find's rule), never announced, every vane swings round
 ##     to point at a lost kite come down at one island's edge, the kites stream that way and the cloud sea drifts with
-##     it. The vanes' arrows are drawn here (one small node), turning, with a little swing every day.
+##     it. The vanes' arrows turn here (OilLoft draws them), with a little swing every day.
 ##   * OVER THE DROP: lie in a hammock a while and, on your screen only, the view drifts out over the edge, the cloud sea
 ##     parts and far, far down there are fields, a river and a little town (SkyLayer.set_below). DeepNight's timing.
 ##   * BRIDGES THAT GIVE: every rope bridge dips under each foot on it, yours, your companion's, a friend's across the
@@ -25,15 +25,13 @@ extends WorldKitDirector
 ##     folded there and let go on the wind. Run by loftreach_kites.gd (pure rules LrKite; server Server.Worlds.LrKite).
 ##
 ## Cost: per frame, six warmth reads for the kites and the feet of whoever is here handed to the sky (a handful of
-## positions); the sky layer redraws every frame anyway. The vanes redraw at ~12 fps and only while one is on screen.
+## positions). The vanes turn at ~12 fps.
 ## The picture check runs only while the bird is up; the drop only while you lie there or it is fading. The UTC day is
 ## looked at every 30 s.
 
 const DAY_CHECK := 30.0
 const STEP := 0.25
 const VANE_FPS := 12.0
-const VANE_PIVOT := Vector2(-2.0, -30.0)   # from a vane prop's position to its arrow's pivot (prop_lr_vane: px (11, 8))
-const PUFF := "res://assets/sprites/lr_hicloud_puff.png"
 const LAND_LOOK := 3.5
 const KitesRun := preload("res://scripts/presentation/mechanics/worlds/loftreach_kites.gd")
 
@@ -45,35 +43,10 @@ static var _read_days: Dictionary = {}
 static var _had_days: Dictionary = {}
 
 
-## The vanes' arrows: one node over the flat layer (props are drawn flat, so an arrow over its post sits right).
-class Vanes extends Node2D:
-	const GOLD := Color(0.98, 0.78, 0.26)
-	const GOLD_HI := Color(1.0, 0.94, 0.58)
-	const DARK := Color(0.42, 0.28, 0.10)
-	var vanes: Array = []   # [{ pos (pivot), angle }]
-
-	func _draw() -> void:
-		for v in vanes:
-			var p: Vector2 = v["pos"]
-			var a: float = v["angle"]
-			# a horizontal arrow seen from above and in front: its depth foreshortened like the ground
-			var d := Vector2(cos(a), sin(a) * 0.5)
-			var side := Vector2(-d.y, d.x).normalized() if d.length() > 0.01 else Vector2.UP
-			var tip := p + d * 10.0
-			var tail := p - d * 8.0
-			draw_line(tail, tip, DARK, 3.0)
-			draw_line(tail, tip, GOLD, 1.4)
-			var head := PackedVector2Array([tip + d * 3.0, tip - d * 1.5 + side * 3.0, tip - d * 1.5 - side * 3.0])
-			draw_colored_polygon(head, GOLD_HI)
-			draw_polyline(PackedVector2Array([head[0], head[1], head[2], head[0]]), DARK, 1.0)
-			var fin := PackedVector2Array([tail, tail - d * 3.0 + side * 3.5, tail + d * 2.0, tail - d * 3.0 - side * 3.5])
-			draw_colored_polygon(fin, GOLD.darkened(0.2))
-			draw_circle(p, 1.4, GOLD_HI)
-
-
 var _cfg: Dictionary = {}
 var _air: SkyAir = null
 var _layer: SkyLayer = null
+var _loft: OilLoft = null            # everything standing here, painted
 var _sky: SkyDirector = null
 var _sky_acc := 0.0
 var _day := -2147483648
@@ -110,7 +83,7 @@ var _turned := -1
 var _turned_at := Vector2.INF
 var _normal := Vector2(0.934, -0.356)
 var _base_drift := Vector2(9.0, -3.0)
-var _vanes: Vanes = null
+var _vanes: Array = []             # [{ pos, angle }], the arrows OilLoft turns
 var _vane_phase: Array = []
 var _vane_acc := 0.0
 var _stake_pos: Array = []
@@ -171,7 +144,7 @@ func configure(data: Dictionary) -> void:
 			_stakes[String(it["id"])] = i
 			_stake_pos.append(WorldData.to_vec2(it["position"]))
 		elif String(it.get("type", "")) == "lr_vane":
-			vane_list.append({ "pos": WorldData.to_vec2(it["position"]) + VANE_PIVOT, "angle": _normal.angle() })
+			vane_list.append({ "pos": WorldData.to_vec2(it["position"]), "angle": _normal.angle() })
 	# the wind: the lost kite's spots and rule are the kit find's own (so the vanes and the find always agree)
 	for f in (data.get("hangout", {}) as Dictionary).get("daily_finds", []):
 		if f is Dictionary and String((f as Dictionary).get("key", "")) == String(_wind.get("find", "")):
@@ -179,14 +152,15 @@ func configure(data: Dictionary) -> void:
 			_lost_spots = []
 			for p in (f as Dictionary).get("spots", []):
 				_lost_spots.append(WorldData.to_vec2(p))
-	if not vane_list.is_empty():
-		_vanes = Vanes.new()
-		_vanes.name = "LrVanes"
-		_vanes.vanes = vane_list
-		kit.world_art.add_child(_vanes)
-		_vane_phase = []
-		for i in vane_list.size():
-			_vane_phase.append(float(i) * 1.9)
+	_vanes = vane_list
+	_vane_phase = []
+	for i in _vanes.size():
+		_vane_phase.append(float(i) * 1.9)
+	if is_instance_valid(_loft):
+		_loft.queue_free()
+	_loft = OilLoft.new()
+	add_child(_loft)
+	_loft.setup(kit, kit.world_art.oil_ground(), data)
 	# the drop
 	_drop_seats = {}
 	if PlayerView.seats != null:
@@ -196,9 +170,6 @@ func configure(data: Dictionary) -> void:
 				_drop_seats[si] = true
 	_night = DeepNight.from_spec({ "lie_seconds": _drop.get("sit_seconds", 3.5), "fade_in": _drop.get("fade_in", 6.0),
 		"linger": _drop.get("linger", 8.0), "fade_out": _drop.get("fade_out", 6.0) })
-	var below: Dictionary = _drop.get("below", {})
-	var bp := String(below.get("texture", ""))
-	_below_tex = load(bp) if bp != "" and ResourceLoader.exists(bp) else null
 	# the tuft (hidden until the bird has read today's picture)
 	_tuft = { "pos": Vector2.ZERO, "label": String(_clouds.get("label", "a tuft of cloudwool")), "id": "lr_cloud_tuft",
 		"tags": ["soft", "high", "odd"], "kind": "prop", "render_index": -1, "lore": "", "affordances": {},
@@ -247,6 +218,7 @@ func update(delta: float) -> void:
 		if _sky_acc <= 0.0:
 			_sky_acc = 1.0
 			_find_sky()
+	_loft.update(delta)
 	_update_kites()
 	_update_feet()
 	_update_vanes(delta)
@@ -294,8 +266,7 @@ func _check_day() -> void:
 	_see_t = 0.0
 	var isl := int(_today["island"])
 	if _air != null and isl >= 0 and int(_today["shape"]) >= 0:
-		var tex: Texture2D = load(PUFF) if ResourceLoader.exists(PUFF) else null
-		_air.set_day_picture((pics[int(_today["shape"])] as Dictionary).get("puffs", []), picture_center(), tex)
+		_air.set_day_picture((pics[int(_today["shape"])] as Dictionary).get("puffs", []), picture_center(), kit.world_art.oil_ground().picture("puff_2"))
 	_tuft["_taken"] = true
 	_place_tuft()
 	if _read_days.has(day) and not _had_days.has(day):
@@ -319,6 +290,7 @@ func _update_kites() -> void:
 	for id in _stakes:
 		var up := kit.world_art.prop_warmth(int(_stakes[id]))
 		_air.set_kite_up(String(id), up)
+		_loft.fold(String(id), up < 0.04)
 		var was := float(_kite_was.get(id, 0.0))
 		_kite_was[id] = up
 		if was <= 0.01 and up > 0.01 and kit.companion.is_met():
@@ -351,6 +323,8 @@ func set_turned(spot: int) -> void:
 	var w := LrSky.wind_dir(_normal, _turned_at, kite_green)
 	if _air != null:
 		_air.set_wind(w)
+	if kit.world_art.oil_ground() != null:
+		kit.world_art.oil_ground().set_wind(w)
 	if _layer != null:
 		_layer.set_drift(_base_drift if spot < 0 else w * _base_drift.length())
 
@@ -365,34 +339,26 @@ func turned_at() -> Vector2:
 
 ## Where vane `i`'s arrow is pointing right now (tests).
 func vane_angle(i: int) -> float:
-	return float(_vanes.vanes[i]["angle"]) if _vanes != null and i < _vanes.vanes.size() else 0.0
+	return float(_vanes[i]["angle"]) if i < _vanes.size() else 0.0
 
 
 func vane_count() -> int:
-	return _vanes.vanes.size() if _vanes != null else 0
+	return _vanes.size()
 
 
 func _update_vanes(delta: float) -> void:
-	if _vanes == null:
-		return
 	_vane_acc += delta
 	if _vane_acc < 1.0 / VANE_FPS:
 		return
 	var step := _vane_acc
 	_vane_acc = 0.0
-	var vis := ViewCull.visible_world_rect(_vanes, 40.0)
-	var any := not vis.has_area()
 	var swing := float(_wind.get("swing", 0.1))
 	var rate := float(_wind.get("settle", 0.6))
-	for i in _vanes.vanes.size():
-		var v: Dictionary = _vanes.vanes[i]
-		var p: Vector2 = v["pos"]
-		var to := LrSky.vane_angle(LrSky.wind_dir(_normal, _turned_at, p), _clock, float(_vane_phase[i]), swing)
+	for i in _vanes.size():
+		var v: Dictionary = _vanes[i]
+		var to := LrSky.vane_angle(LrSky.wind_dir(_normal, _turned_at, v["pos"]), _clock, float(_vane_phase[i]), swing)
 		v["angle"] = LrSky.ease_angle(float(v["angle"]), to, step, rate)
-		if vis.has_area() and vis.has_point(p):
-			any = true
-	if any:
-		_vanes.queue_redraw()
+		_loft.turn_vane(i, v["angle"])
 
 
 # ------------------------------------------------------------------------------------------------- the clouds
@@ -549,6 +515,10 @@ func _update_drop(delta: float) -> void:
 	var look: Array = _drop.get("look", [0, 230])
 	var v := LrSky.drop_view(_drop_at, Vector2(float(look[0]), float(look[1])), float(_drop.get("zoom", 0.82)), lv)
 	var below: Dictionary = _drop.get("below", {})
+	if lv <= 0.0:
+		_below_tex = null
+	elif _below_tex == null and ResourceLoader.exists(String(below.get("texture", ""))):     # (big, so it's fetched as the clouds part and let go after)
+		_below_tex = load(below["texture"])
 	if _layer != null:
 		var anchor := _drop_at + Vector2(float(look[0]), float(look[1]))
 		_layer.set_below(_below_tex, anchor, float(below.get("parallax", 0.3)), lv, float(below.get("part_radius", 330.0)),
@@ -580,11 +550,9 @@ func _look_round() -> void:
 	if _turned >= 0 and not _said.has("wind"):
 		var near := false
 		var r := float(_wind.get("notice", 160.0))
-		if _vanes != null:
-			for v in _vanes.vanes:
-				if p.distance_to(v["pos"]) < r:
-					near = true
-					break
+		for v: Dictionary in _vanes:
+			if p.distance_to(v["pos"]) < r:
+				near = true
 		for sp in _stake_pos:
 			if p.distance_to(sp) < r:
 				near = true
