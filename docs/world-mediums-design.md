@@ -88,7 +88,7 @@ are bigger, as in every redrawn world. Thimblewick closed the page at 301.
 
 ## The Riverbank: two samples (2027-01-02, NOT decided; nothing in the world is changed)
 
-Both show the Brook Bridge, to the world's own layout, with the game's own player and fox. Pictures (being rendered) in `docs/worlds/shots/riverbank/`;
+Both show the Brook Bridge, to the world's own layout, with the game's own player and fox. Pictures (the renders, brightened a little) in `docs/worlds/shots/riverbank/`;
 made by `tools/riverbank_look/scene.py` (Blender, over `tools/softwood/base.py` and `tools/oilpaint/scene.py`).
 
 - **Modelling clay** (`clay_sample.jpg`, `clay_sample_close.jpg`): grass, path and sand are dabs of clay put down with a thumb, its print
