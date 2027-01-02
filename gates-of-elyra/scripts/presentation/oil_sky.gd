@@ -74,7 +74,15 @@ func _sheet(size: Vector2, foot: Vector2) -> ArrayMesh:
 	var white := PackedColorArray()
 	white.resize(v.size())
 	white.fill(Color.WHITE)
-	return _mesh(v, white, uv, idx)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_COLOR] = white
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
 
 
 ## The rope nearest you, again, in pieces that sort by where each one hangs: it passes over whoever is on the bridge. (Once the scenery is up.)

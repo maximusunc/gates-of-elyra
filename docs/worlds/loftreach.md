@@ -17,8 +17,7 @@ There is no fire, no chimes, no garden bed and no gestures. Everything else is L
 - the pure `LrSky`, `scripts/world/lr_sky.gd`, which it reads;
 - a server hook for what the server must judge itself (the cloud tuft, your own kite, paper birds),
   `server/lib/server/worlds/loftreach.ex`;
-- small additive hooks on the sky's own drawing, `SkyAir`, `SkyLayer` and `SkyView`. Only worlds with a `sky` block
-  use these, and their defaults draw the sky exactly as before.
+- small additive hooks on the sky, `SkyAir`, `SkyLayer` and `SkyView`. Only a world with a `sky` block uses these.
 
 Layout, words and numbers are in `tools/gen_loftreach_world.py`, in the "LIVING IN LOFTREACH" section and the spec's
 `loftreach` block. The new trees and props use their own random stream, so nothing that was already there moved. Shots
@@ -28,7 +27,7 @@ are in `shots/loftreach/`.
 (a `SkyLayer`) the bridges, `OilAir` (a `SkyAir`) what flies, `OilLoft` everything that stands; the pictures are made by
 `gates-of-elyra/tools/oilpaint/` and live in `assets/sprites/oil/`. The plan, what was learned and what it costs are in
 `docs/world-mediums-design.md` ("Loftreach as a moving oil painting"). Item icons are still the pixel ones, from
-`gen_loftreach.py`.
+`gen_loftreach.py`; the rest of the old pixel art is deleted.
 
 ![Kite Green](shots/loftreach/loftreach_green.jpg)
 
@@ -52,7 +51,7 @@ is made of.
   - `loftreach.kites` (`stakes`, `lines.up`).
 - Client:
   - `WorldArt.prop_warmth` -> `SkyAir.set_kite_up`;
-  - `SkyAir._draw_folded_kite`;
+  - `OilLoft`, which lays a folded kite by its stake;
   - `LrSky.kite_tip` (the same as the old fixed kite when the wind is the usual one and the kite is all the way up).
 
 ## What the clouds drew
@@ -87,7 +86,7 @@ go up for.
     the client only shows the tuft after it has.
 - Client:
   - `LrSky.cloud_today`, `in_view`, `see_step`;
-  - `SkyAir.set_day_picture` (round `lr_hicloud_puff` puffs, drawn only while the picture fades in at altitude).
+  - `SkyAir.set_day_picture` (round puffs, drawn only while the picture fades in at altitude).
 - Art: `oil/hicloud@3x.png`, `oil/cloudwool@3x.png`, `items/lr_cloudwool.png`.
 
 ## The wind turns

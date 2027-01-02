@@ -73,7 +73,8 @@ painting turns.
 - **Everyone is redrawn** by the same step as in the other worlds (`actor_look.oil`, `assets/oil_actor.gdshader`).
 - **A tree you stand behind** goes see-through but for the foot of its trunk (`TreeView.veil_to`, `stays`), and its leaves come away.
 - Nothing about the secret, the kites' rules or where anything stands has changed; only how high you lie in a hammock.
-- **Pictures:** `tools/oilpaint/`: `bake_scene.py` (3D), `pack.py` (strokes), `install.py` (into the game). See its README.
+- **Pictures:** `tools/oilpaint/`: `bake_scene.py` (3D), `pack.py` (strokes), `install.py` (into the game). See its README. The old pixel art is
+  deleted, all but the item icons, and so is the code that drew with it.
 
 **The jitters.** Two causes, both gone: every frame wrote the wind into more than 200 materials (now one clock the shaders keep themselves), and walking far enough
 re-dealt about 33,000 strokes on the main thread in one go (now a stroke works itself out from nothing but its number, so nothing is dealt). If a device still can't
