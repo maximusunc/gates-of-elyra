@@ -370,6 +370,7 @@ class PickupView extends Node2D:
 	var _alpha := 1.0
 	var _target := 1.0
 	var _lift := 0.0
+	var _worn: Array = []               # [its picture, its shadow's, px a texel]: what its world's own helper dressed it in (ClayThings)
 	var _pic: Texture2D = null          # assets/sprites/pickup_<kind>@3x.png (or @2x), if the world drew one
 
 	func _ready() -> void:
@@ -381,6 +382,14 @@ class PickupView extends Node2D:
 		elif suffix != "":
 			_pic = load(stem + suffix)
 			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	## A picture out of a sheet, and its shadow's, each with where its foot is.
+	func wear(picture: Texture2D, shade: Texture2D, px: float) -> void:
+		_worn = [picture, shade, px]
+		queue_redraw()
+
+	func undressed() -> bool:
+		return _worn.is_empty()
 
 	func set_taken(taken: bool, animate: bool) -> void:
 		_target = 0.0 if taken else 1.0
@@ -413,6 +422,11 @@ class PickupView extends Node2D:
 		var a := _alpha
 		var up := Vector2(0, -_lift)
 		if has_meta("lit_body"):   # drawn from 3D, in a room painted by light: its shadow is the room's
+			return
+		if not _worn.is_empty():
+			for i in [1, 0]:
+				var px: float = _worn[2] * (2.0 if i == 1 else 1.0)      # (a shadow is half as fine)
+				draw_texture_rect(_worn[i], Rect2(up * (1.0 - i) - _worn[i].get_meta("foot") * px, _worn[i].get_size() * px), false, Color(1, 1, 1, a))
 			return
 		if not _pic is CanvasTexture:   # (on the duvet nothing has a round shadow)
 			draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.4))

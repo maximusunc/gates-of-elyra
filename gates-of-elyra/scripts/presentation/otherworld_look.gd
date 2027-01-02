@@ -104,6 +104,14 @@ static func apply(actor: CanvasItem, look: Dictionary, size := 1.0) -> void:
 			(actor as PlayerView).set_sheet_style("pillow")
 		actor.queue_redraw()
 		return
+	# The Riverbank: everyone is modelling clay, by their own models' shapes (ClayThings gives them assets/clay_actor.gdshader; StopMotion, their poses).
+	if look.has("clay"):
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		actor.set_meta("redrawn_in", "clay")
+		if actor is PlayerView:
+			(actor as PlayerView).set_sheet_style("aglow")
+		actor.queue_redraw()
+		return
 	# A world always aglow: GlowWood gives everyone its light, people and animals by their own models' shapes (assets/glow_actor.gdshader, GlowPals).
 	if look.has("glow"):
 		actor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

@@ -865,6 +865,11 @@ not a blocker** — pick it up if/when a shared world wants it.
 > the wind per thing, that's what made it jitter. Bridges `OilSky`, what flies `OilAir` + `OilKites`, what stands `OilLoft` (a tree kind names its `picture`,
 > `props.pictures` the rest); everyone redrawn by the same step (`actor_look.oil`, `assets/oil_actor.gdshader`). `@3x` art in `assets/sprites/oil/`, from `tools/oilpaint/`
 > (its README); run `tools/gen_cover.py` after a tree's picture changes. Look with `tests/shot_loftreach.gd`.
+> **The Riverbank is modelling clay, filmed in stop-motion:** everyone alive takes a new pose 12 times a second, the river and what it carries 6 (`StopMotion`; only
+> poses wait, never where somebody is). Land `ClayGround` (`ground` render `"clay"`) with a river of rolled ropes in one shader (`assets/clay_river.gdshader`), all that
+> stands or floats `ClayThings`, everyone redrawn by the same step (`actor_look.clay`, `assets/clay_actor.gdshader`). Shadows of what never moves are in the floor's
+> pictures: **move a tree, a rock, the brook or the path and they must be baked again** (`tools/riverbank_look/`, its README), then run `tools/gen_cover.py`. Look with
+> `tests/shot_riverbank.gd`.
 > **Thimblewick is an ant's eye, in live 3D:** the spec's `view.solid` makes `PerspectiveView` hand its drawing to `AntGarden`
 > (`scripts/presentation/ant3d/`): real 3D plants, props and people round you, made as you walk, lit by one sun with no engine lights, seen through
 > a hive of lenses (`assets/ant_eye.gdshader`). Only the drawing is 3D; the flat world goes on underneath and is the fallback. A new

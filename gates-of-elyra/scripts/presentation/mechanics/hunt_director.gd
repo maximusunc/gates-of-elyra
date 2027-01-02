@@ -125,7 +125,8 @@ func examine_rock(entry: Dictionary) -> void:
 	if bool(result["already_examined"]):
 		return
 	var kind := String(result["kind"])
-	_world_art.reveal_rock(int(entry["render_index"]), kind)
+	_world_art.reveal_rock(int(entry["render_index"]), kind, false, String(result["label"]))
+	_host.rocks_over([int(entry["hunt_index"])])
 	# Let the companion feel about what surfaced — high appeal for a salamander, mild for a decoy,
 	# little for bare sand. A kind-keyed id so repeated finds habituate gently rather than each
 	# rock being a brand-new wonder.
@@ -164,10 +165,11 @@ func _on_hunt_won(at: Vector2, found: int) -> void:
 ## bond deepens, the companion's tell sharpens and the next visit goes better.
 func _on_hunt_run_out(at: Vector2, found: int) -> void:
 	_hunt_over = true
+	_host.rocks_over(range(_rocks.size()))
 	for r in _rocks:
 		var hi := int(r["hunt_index"])
 		if not _hunt.is_examined(hi):
-			_world_art.reveal_rock(int(r["render_index"]), _hunt.content_kind(hi), true)
+			_world_art.reveal_rock(int(r["render_index"]), _hunt.content_kind(hi), true, _hunt.decoy_label(hi))
 	_host.open_completion_portal(at)
 	_completion_hint = "Out of flips. Here's what the river was hiding — come back and let your companion help you find them."
 	_host.show_hint(_completion_hint)

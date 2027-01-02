@@ -91,6 +91,8 @@ static func _open(core: Dictionary, x: int, y: int) -> bool:
 		var rc: Array = river["rect"]
 		if x > float(rc[0]) - 10 and x < float(rc[0]) + float(rc[2]) + 10 and y > float(rc[1]) - 10 and y < float(rc[1]) + float(rc[3]) + 10:
 			return false
+	if not _clear(core.get("no_tufts", []), x, y, 30):      # (a world's own say: a brook that only its drawing knows of)
+		return false
 	if not _clear(core.get("trees", []), x, y, 30) or not _clear(_at(core.get("landmarks")), x, y, 90):
 		return false
 	if not _clear(_at(core.get("props")), x, y, 40) or not _clear(_at(core.get("pickups")), x, y, 30):

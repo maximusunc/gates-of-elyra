@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev tool: screenshot THE RIVERBANK's living-by-the-river pieces (docs/worlds/riverbank.md) at chosen moments of the
 ## shared clock. Needs a real renderer (not --headless):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path gates-of-elyra --resolution 1280x720 \
-##     --script res://tests/shot_riverbank.gd -- <out_dir> [current] [ducks] [wash] [sticks] [sun] [windfall] [bridge]
+##     --script res://tests/shot_riverbank.gd -- <out_dir> [current] [ducks] [wash] [sticks] [sun] [windfall] [bridge] [turned] [elder] [<x>,<y>]
 ## Each writes <out_dir>/riverbank_<name>.png. The HUD is hidden.
 
 const SETTLE := 70
@@ -58,6 +58,9 @@ func _process(_delta: float) -> bool:
 		var now: int = _rb().now_ms()
 		_net._dispatch("w:stick", { "by": "me", "name": "Me", "at": now - 2600, "seed": 101 })
 		_net._dispatch("w:stick", { "by": "friend", "name": "Pale Heron", "at": now - 1900, "seed": 202 })
+	if nm == "sun" and t == SETTLE - 2 and not _world._player._avatar_layers[0]["cfg"]["has"].has("sit"):
+		_phase_start += 1                       # (their sheet hasn't got to sitting yet)
+		return false
 	if t == SETTLE:
 		_shot(String(_names[_at]))
 	if t == SETTLE + 4:
@@ -107,6 +110,15 @@ func _next() -> void:
 			var f := _bring("float", 1120.0)
 			p = Vector2(1100, -14)
 			c = Vector2(1060, 14)
+		"turned", "elder":                     # every rock over, as it is when the hunt is done; the elder who comes then
+			for rock in _world._hunt_dir._rocks:
+				if int(rock["hunt_index"]) % 5 != 0:
+					_world._hunt_dir._world_art.reveal_rock(int(rock["render_index"]), _world._hunt_dir._hunt.content_kind(int(rock["hunt_index"])), false, _world._hunt_dir._hunt.decoy_label(int(rock["hunt_index"])))
+			p = WorldData.to_vec2(WorldData.load_json("res://tests/world_fixtures/riverbank.json")["rocks"][7]) + Vector2(-60, -24)
+			if name == "elder":
+				_world._secret_dir.on_hunt_won(9)
+				p = Vector2(1294, -4)
+			c = p + Vector2(-30, 8)
 		"ducks":
 			var _f2 := _bring("ducks", 1500.0)
 			p = Vector2(1440, -30)
@@ -165,6 +177,9 @@ func _next() -> void:
 						rb.time_offset_ms = at - real3
 			p = Vector2(best_x, -20)
 			c = p + Vector2(-30, 20)
+	if name.contains(","):
+		p = Vector2(name.get_slice(",", 0).to_float(), name.get_slice(",", 1).to_float())
+		c = p + Vector2(-30, 8)
 	if name != "sun":
 		_world._player.position = p
 	_world._companion.position = c

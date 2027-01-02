@@ -54,13 +54,6 @@
 	"border": {
 		"ring": false
 	},
-	"collision": {
-		"tree_radius": 7,
-		"great_tree_radius": 16,
-		"pond_blocks": false,
-		"body_radius": 6,
-		"margin": 2
-	},
 	"ground_color": [
 		0.55,
 		0.6,
@@ -84,44 +77,6 @@
 			0.86,
 			0.88
 		]
-	},
-	"atmosphere": {
-		"day_tint": [
-			1.0,
-			0.99,
-			0.94
-		],
-		"vignette": {
-			"strength": 0.3,
-			"color": [
-				0.05,
-				0.06,
-				0.1
-			]
-		},
-		"wind": {
-			"strength": 1.2,
-			"speed": 0.7
-		},
-		"ground_noise": {
-			"contrast": 0.1,
-			"tint": [
-				0.34,
-				0.42,
-				0.28
-			]
-		},
-		"pollen": {
-			"amount": 16,
-			"color": [
-				0.95,
-				0.97,
-				0.82
-			]
-		},
-		"glow": {
-			"pulse_speed": 1.4
-		}
 	},
 	"player_spawn": [
 		130,
@@ -706,7 +661,14 @@
 				"warm"
 			],
 			"interactive": true,
-			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+			"solid": true,
+			"collision_rect": [
+				2351,
+				-21,
+				58,
+				12
+			]
 		},
 		{
 			"id": "rb_sun_stone_1",
@@ -726,7 +688,14 @@
 				"warm"
 			],
 			"interactive": true,
-			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+			"solid": true,
+			"collision_rect": [
+				1871,
+				-23,
+				58,
+				12
+			]
 		},
 		{
 			"id": "rb_sun_stone_2",
@@ -746,7 +715,14 @@
 				"warm"
 			],
 			"interactive": true,
-			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+			"solid": true,
+			"collision_rect": [
+				1451,
+				-19,
+				58,
+				12
+			]
 		},
 		{
 			"id": "rb_sun_stone_3",
@@ -766,7 +742,14 @@
 				"warm"
 			],
 			"interactive": true,
-			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+			"solid": true,
+			"collision_rect": [
+				971,
+				-21,
+				58,
+				12
+			]
 		},
 		{
 			"id": "rb_sun_stone_4",
@@ -786,7 +769,14 @@
 				"warm"
 			],
 			"interactive": true,
-			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water."
+			"lore": "A long flat stone, cool now. The sun warms the stones along the bank one after another, walking down the river with the water.",
+			"solid": true,
+			"collision_rect": [
+				401,
+				-19,
+				58,
+				12
+			]
 		}
 	],
 	"seats": [
@@ -876,14 +866,224 @@
 		"You sit a while. The river doesn't stop for anyone, and that's restful."
 	],
 	"art": {
+		"actor_look": {
+			"clay": true
+		},
+		"daycycle": {
+			"enabled": false
+		},
 		"entities": {
+			"ground": {
+				"render": "clay",
+				"tiles": "res://assets/sprites/clay/",
+				"index": "res://data/rb_clay.json"
+			},
+			"portal": {
+				"render": "sprite",
+				"frame": "res://assets/sprites/clay/gate@3x.png",
+				"swirl": "res://assets/sprites/clay/gate_swirl@3x.png",
+				"frames": 8,
+				"fps": 6.0,
+				"anchor_y": 75.6,
+				"opening": [
+					0,
+					-30,
+					16,
+					22
+				],
+				"motes": 0,
+				"halo": false,
+				"glide": false,
+				"runes": ""
+			},
+			"understory": {
+				"render": "sprite",
+				"types": [],
+				"density": 0,
+				"tufts": "res://assets/sprites/clay/tuft_%s%s@3x.png"
+			},
+			"ambient_life": {
+				"butterflies": {
+					"count": 7,
+					"picture": "res://assets/sprites/clay/butterfly@3x.png",
+					"colors": [
+						[
+							1.0,
+							0.8,
+							0.26
+						],
+						[
+							0.96,
+							0.56,
+							0.66
+						],
+						[
+							0.56,
+							0.74,
+							1.0
+						],
+						[
+							1.0,
+							0.62,
+							0.34
+						]
+					]
+				},
+				"fireflies": {
+					"count": 0
+				},
+				"clouds": {
+					"count": 0
+				},
+				"leaves": {
+					"rate": 0
+				}
+			},
+			"tree": {
+				"render": "sprite",
+				"variants": [
+					{
+						"picture": "round_0"
+					},
+					{
+						"picture": "pine_0"
+					},
+					{
+						"picture": "round_1"
+					},
+					{
+						"picture": "round_3"
+					},
+					{
+						"picture": "round_2"
+					},
+					{
+						"picture": "pine_1"
+					}
+				]
+			},
 			"props": {
 				"extra_types": [
 					"rb_sun_stone"
+				],
+				"unseen": [
+					"rock",
+					"rb_sun_stone",
+					"elder_salamander",
+					"portal"
 				]
 			}
 		}
 	},
+	"_look_comment": "HOW IT LOOKS: modelling clay, stop-motion (docs/world-mediums-design.md; written by tools/gen_riverbank_world.py, baked by gates-of-elyra/tools/riverbank_look). The camera is a little nearer than elsewhere.",
+	"camera_zoom": 1.4,
+	"atmosphere": {
+		"day_tint": [
+			1.0,
+			1.0,
+			1.0
+		],
+		"vignette": {
+			"strength": 0.0,
+			"color": [
+				0.05,
+				0.06,
+				0.1
+			]
+		},
+		"wind": {
+			"strength": 1.2,
+			"speed": 0.7
+		},
+		"pollen": {
+			"amount": 0
+		},
+		"region_tint_alpha": 0.0,
+		"grass": {
+			"max": 0
+		},
+		"sparkles": {
+			"count": 0
+		}
+	},
+	"collision": {
+		"tree_radius": 7,
+		"great_tree_radius": 16,
+		"rock_radius": 11,
+		"pond_blocks": false,
+		"body_radius": 6,
+		"margin": 2
+	},
+	"fences": [
+		{
+			"from": [
+				760,
+				-68
+			],
+			"to": [
+				820,
+				-68
+			],
+			"thickness": 4
+		},
+		{
+			"from": [
+				760,
+				-28
+			],
+			"to": [
+				820,
+				-28
+			],
+			"thickness": 4
+		}
+	],
+	"no_tufts": [
+		[
+			796,
+			-232
+		],
+		[
+			790,
+			-198
+		],
+		[
+			798,
+			-166
+		],
+		[
+			791,
+			-132
+		],
+		[
+			786,
+			-100
+		],
+		[
+			792,
+			-74
+		],
+		[
+			791,
+			-58
+		],
+		[
+			790,
+			-40
+		],
+		[
+			788,
+			-20
+		],
+		[
+			784,
+			2
+		],
+		[
+			786,
+			37
+		]
+	],
 	"riverbank": {
 		"current": {
 			"period_s": 40,
@@ -906,42 +1106,23 @@
 				380
 			],
 			"visit_bond": 0.45,
-			"sprite": "res://assets/sprites/rb_drift.png",
 			"kinds": [
 				{
 					"key": "foam",
 					"weight": 14,
 					"label": "a raft of foam",
-					"frame": [
-						0,
-						0,
-						32,
-						16
-					],
 					"lore": "A raft of foam from the weir upstream, turning slowly as it goes."
 				},
 				{
 					"key": "leaf",
 					"weight": 14,
 					"label": "a yellow leaf",
-					"frame": [
-						32,
-						0,
-						32,
-						16
-					],
 					"lore": "One leaf from a long way up the river, riding the current like a little boat."
 				},
 				{
 					"key": "ducks",
 					"weight": 8,
 					"label": "a duck and her ducklings",
-					"frame": [
-						64,
-						0,
-						32,
-						16
-					],
 					"watch": true,
 					"lore": "A brown duck letting the current do the work, her ducklings strung out behind her in a line."
 				},
@@ -949,24 +1130,12 @@
 					"key": "dragonfly",
 					"weight": 8,
 					"label": "a twig with a dragonfly on it",
-					"frame": [
-						96,
-						0,
-						32,
-						16
-					],
 					"lore": "A blue dragonfly riding a twig down the river, as if it had paid for the trip."
 				},
 				{
 					"key": "lily",
 					"weight": 6,
 					"label": "a lily pad with a frog on it",
-					"frame": [
-						128,
-						0,
-						32,
-						16
-					],
 					"watch": true,
 					"lore": "A frog sitting on a lily pad that has come loose, going wherever the river goes."
 				},
@@ -974,12 +1143,6 @@
 					"key": "branch",
 					"weight": 18,
 					"label": "a branch, bobbing",
-					"frame": [
-						160,
-						0,
-						32,
-						16
-					],
 					"item": "driftwood",
 					"item_name": "a piece of driftwood",
 					"lore": "A branch the river has been carrying a while, smooth and pale already. Good driftwood."
@@ -988,12 +1151,6 @@
 					"key": "apple",
 					"weight": 12,
 					"label": "a windfall apple",
-					"frame": [
-						192,
-						0,
-						32,
-						16
-					],
 					"item": "rb_windfall_apple",
 					"item_name": "a windfall apple",
 					"lore": "An apple from an orchard somewhere upstream, bobbing red in the water."
@@ -1002,12 +1159,6 @@
 					"key": "feather",
 					"weight": 10,
 					"label": "a heron's grey feather",
-					"frame": [
-						224,
-						0,
-						32,
-						16
-					],
 					"item": "rb_heron_feather",
 					"item_name": "a heron's feather",
 					"lore": "A long grey feather, so light it barely touches the water."
@@ -1016,12 +1167,6 @@
 					"key": "float",
 					"weight": 10,
 					"label": "a lost red float",
-					"frame": [
-						256,
-						0,
-						32,
-						16
-					],
 					"item": "rb_red_float",
 					"item_name": "a red float",
 					"lore": "An angler's red-topped float, its line long gone. Somebody upstream lost this."
@@ -1198,17 +1343,6 @@
 			"reach": 22,
 			"speed": 20.0,
 			"window_s": 6.0,
-			"sprite": "res://assets/sprites/rb_brook.png",
-			"sprite_at": [
-				770,
-				-236
-			],
-			"bridge_sprite": "res://assets/sprites/rb_bridge.png",
-			"bridge_front": "res://assets/sprites/rb_bridge_front.png",
-			"bridge_at": [
-				773,
-				-60
-			],
 			"watch": [
 				800,
 				14

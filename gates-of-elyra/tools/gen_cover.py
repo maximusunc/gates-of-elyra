@@ -45,6 +45,7 @@ def merge(a, b):
 GLOW = HERE + "/assets/sprites/glow/things.png"      # Nocthollow's own (tools/nightlight/pack.py), which its trees name a picture of
 
 
+CLAY = {}     # The Riverbank's (tools/riverbank_look/pack.py), all in one sheet, while it's that world's turn: {"sheet": where it is, "at": where each one is in it}
 OIL = {}      # Loftreach's (tools/oilpaint/install.py), a file each, while it's that world's turn: {"at": their folder, "feet": where each one's foot is}
 
 
@@ -53,7 +54,7 @@ def files(art):
     if art.get("picture") and OIL:
         return [(art["picture"], OIL["at"] + art["picture"] + "@3x.png")]
     if art.get("picture"):
-        return [(art["picture"], GLOW)]
+        return [(art["picture"], CLAY["sheet"] if CLAY else GLOW)]
     keys = ("trunk", "canopy") if art.get("trunk") and art.get("canopy") else ("sprite",)
     paths = [(k, str(art.get(k, "")).replace("res://", HERE + "/")) for k in keys]
     return [(k, p) for k, p in paths if p and os.path.exists(p)]
@@ -83,6 +84,12 @@ def picture(art):
         half = max(fx, im.width - fx)
         cut = Image.new("L", (round(half * 2), round(fy) + 24))
         cut.paste(im, (round(half - fx), 0))
+        return np.asarray(cut.resize((round(cut.width / 3), round(cut.height / 3)), Image.BOX)) / 255.0
+    if art.get("picture") and CLAY:      # as ClayThings stands it: its foot in the middle, and every kind's as far up
+        x, y, w, h, fx, fy, _sort = CLAY["at"][art["picture"]]
+        half = max(fx, w - fx)
+        cut = Image.new("L", (round(half * 2), round(fy) + 24))
+        cut.paste(Image.open(CLAY["sheet"]).convert("RGBA").getchannel("A").crop((x, y, x + w, y + h)), (round(half - fx), 0))
         return np.asarray(cut.resize((round(cut.width / 3), round(cut.height / 3)), Image.BOX)) / 255.0
     if art.get("picture"):   # cut out as GlowWood does: its foot in the middle
         x, y, w, h, fx, _fy, px = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][art["picture"]]
@@ -147,6 +154,9 @@ def main():
         kinds = {(t[2] if len(t) > 2 else "tree"): False for t in world["trees"] + world.get("border_trees", [])}
         kinds.update({m.get("type", "great_tree"): True for m in world.get("landmarks", [])})
         OIL.clear()
+        CLAY.clear()
+        if ents.get("ground", {}).get("render") == "clay":
+            CLAY.update(sheet=ents["ground"]["tiles"].replace("res://", HERE + "/") + "things.png", at=json.load(open(ents["ground"]["index"].replace("res://", HERE + "/")))["things"])
         if ents.get("ground", {}).get("render") == "oil":
             OIL.update(at=ents["ground"]["tiles"].replace("res://", HERE + "/"), feet=json.load(open(ents["ground"]["index"].replace("res://", HERE + "/")))["feet"])
         marks[name] = mark_of(kinds, ents)
@@ -162,7 +172,7 @@ def main():
             pictures = [picture(a) for a in arts]
             foot = float(art.get("foot", -1))
             foot = (8.0 if great else 6.0) if foot < 0 else foot
-            if OIL:
+            if OIL or CLAY:
                 foot = 8.0
             elif arts[0].get("picture"):
                 q = json.load(open(HERE + "/data/nh_glow.json"))["things"]["at"][arts[0]["picture"]]
